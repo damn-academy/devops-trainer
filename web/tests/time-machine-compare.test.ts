@@ -13,7 +13,7 @@ import {
   DEFAULT_PICK, FIRST, LATEST, buildComparison, cellAt, compareHref, compareRow, normalizeVersion,
   parseCompareQuery, parsePick, quickPicks, replacementsBetween, sortVersions, transition, type CompareState,
 } from '../src/blocks/time-machine/maps/compare';
-import { compareSentence, kindCountsLine, mountCompare } from '../src/blocks/time-machine/maps/compare-view';
+import { compareSentence, differLine, kindCountsLine, mountCompare } from '../src/blocks/time-machine/maps/compare-view';
 import { hashQuery } from '../src/blocks/time-machine/maps/links';
 import { lintRuStyle } from '../scripts/lint-ru-style.mjs';
 import { href, parseRoute } from '../src/core/router';
@@ -42,9 +42,11 @@ describe('change between versions', () => {
     expect(transition('beta', 'removed')).toBe('removed');
     expect(transition('removed', 'beta')).toBe('restored');
     expect(transition('ga', 'ga')).toBeUndefined();
-    // A feature that came and went between two picked versions: no transition, but the row differs.
-    expect(transition('absent', 'removed')).toBeUndefined();
-    expect(compareRow(f('petset'), ['v1.2', 'v1.30']).differs).toBe(true);
+    // A feature that came and went between two picked versions both appeared and was removed.
+    expect(transition('absent', 'removed')).toBe('passed');
+    const petset = compareRow(f('petset'), ['v1.2', 'v1.30']);
+    expect(petset.differs).toBe(true);
+    expect([...petset.kinds].sort()).toEqual(['appeared', 'passed', 'removed']);
   });
 
   it('builds a row per feature with one transition per neighbouring pair', () => {
@@ -109,6 +111,17 @@ describe('replacements', () => {
     const ps = replacementsBetween(['v1.4', 'v1.30']).find((r) => r.from.id === 'petset')!;
     expect(ps.before).toBe('v1.4');
     expect(ps.after).toBe('v1.30');
+  });
+
+  it('shows the main replacements between v0.2 and v1.36, although the old features lived and died in between', () => {
+    const pairs = replacementsBetween(['v0.2', 'v1.36']).map((r) => `${r.from.id}>${r.to.id}`);
+    for (const p of ['petset>statefulset', 'thirdpartyresource>crd', 'pod-security-policy>pod-security-admission', 'scheduledjob>cronjob', 'api-extensions-v1beta1>api-apps-v1', 'kubecfg>kubectl']) expect(pairs).toContain(p);
+  });
+
+  it('does not call a feature replaced while it is neither deprecated nor removed', () => {
+    const pairs = replacementsBetween(['v0.2', 'v1.36']).map((r) => `${r.from.id}>${r.to.id}`);
+    expect(pairs).not.toContain('replication-controller>deployment');
+    expect(pairs).not.toContain('ingress>gateway-api');
   });
 
   it('shows none when both versions are past the replacement', () => {
@@ -237,7 +250,7 @@ describe('the comparison view', () => {
     host.querySelector<HTMLButtonElement>('tr[data-feature="crd"] .tmc-fname')!.click();
     const card = host.querySelector('.tmm-card')!;
     expect(card.hasAttribute('hidden')).toBe(false);
-    expect(card.textContent).toContain('In the picked versions');
+    expect(card.textContent).toContain('In the selected versions');
     expect(card.querySelectorAll('.tmm-stages li').length).toBe(f('crd').stages.length);
     expect(states.at(-1)!.feature).toBe('crd');
     m.dispose();
@@ -246,12 +259,21 @@ describe('the comparison view', () => {
   it('says what happened between the versions in a sentence', () => {
     const c = buildComparison(['v0.2', 'v1.36']);
     const sEn = compareSentence(c.versions, c.counts, c.differing, c.shown);
-    expect(sEn).toContain('Picked: v0.2 (September 2014) and v1.36 (April 2026).');
-    expect(sEn).toContain(`${c.counts.appeared} features of the map appeared`);
+    expect(sEn).toContain('You are comparing v0.2 (September 2014) and v1.36 (April 2026).');
+    expect(sEn).toContain(`${c.counts.appeared} features on the map appeared`);
+    const none = compareSentence(['v1.36', 'v1.36'], { appeared: 0, matured: 0, deprecated: 0, removed: 0 }, 0, 140);
+    expect(none).toContain('No feature on the map changed stage');
+    expect(none).not.toMatch(/\b0 /);
+    expect(differLine(1, 13)).toBe('1 of 13 differs');
     setLang('ru');
     const sRu = compareSentence(c.versions, c.counts, c.differing, c.shown);
     expect(sRu).toContain('Выбраны v0.2 (сентябрь 2014) и v1.36 (апрель 2026).');
     expect(kindCountsLine({ appeared: 0, matured: 0, deprecated: 0, removed: 0 })).toBe('без изменений');
+    expect(differLine(1, 13)).toBe('различается 1 из 13');
+    expect(differLine(0, 30)).toBe('не различается ни одна из 30');
+    expect(differLine(17, 17)).toBe('различаются все 17');
+    expect(compareSentence(['v1.36', 'v1.37'], { appeared: 0, matured: 2, deprecated: 0, removed: 0 }, 2, 144))
+      .toBe('Выбраны v1.36 (апрель 2026) и v1.37 (август 2026). Между ними 2 возможности перешли в бету или стали общедоступными (GA). Стадии различаются у 2 из 144 возможностей, которые есть хотя бы в одной из версий.');
   });
 });
 

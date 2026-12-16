@@ -37,8 +37,13 @@ export interface CompareHandle {
   dispose(): void;
 }
 
-/** Text of a cell: the stage, or "not yet" before the first stage. */
-export const CELL_TITLES: Record<Cell, Bi> = { ...STAGE_TITLES, absent: bi('ещё нет', 'not yet') };
+/** Text of a cell: the stage as a noun or an adverb, since feature names have every gender in Russian. */
+export const CELL_TITLES: Record<Cell, Bi> = {
+  ...STAGE_TITLES,
+  deprecated: bi('устаревание', 'deprecated'),
+  removed: bi('уже нет', 'removed'),
+  absent: bi('ещё нет', 'not yet'),
+};
 
 const KIND_TITLES: Record<CountKind, Bi> = {
   appeared: bi('появились', 'appeared'),
@@ -47,20 +52,20 @@ const KIND_TITLES: Record<CountKind, Bi> = {
   removed: bi('удалены', 'removed'),
 };
 
-/** What happened to one feature, said about it, with the version it happened by. */
-function transitionText(k: Transition, to: Cell, v: string): string {
-  // Nouns, not verbs: feature names have every grammatical gender in Russian.
+/** What happened to one feature between the versions `from` and `v`. Nouns, not verbs: feature names have every gender in Russian. */
+function transitionText(k: Transition, to: Cell, from: string, v: string): string {
   const by: Record<Transition, Bi> = {
     appeared: bi('появление к {v}', 'appeared by {v}'),
-    matured: to === 'ga' ? bi('GA к {v}', 'GA by {v}') : bi('бета к {v}', 'beta by {v}'),
+    matured: to === 'ga' ? bi('переход в GA к {v}', 'GA by {v}') : bi('переход в бету к {v}', 'beta by {v}'),
     deprecated: bi('устаревание к {v}', 'deprecated by {v}'),
     removed: bi('удаление к {v}', 'removed by {v}'),
-    restored: bi('возвращение к {v}', 'back by {v}'),
+    restored: bi('повторное появление к {v}', 'returned by {v}'),
+    passed: bi('появление и удаление между {a} и {v}', 'came and went between {a} and {v}'),
   };
-  return t(fmt(by[k], { v }));
+  return t(fmt(by[k], { v, a: from }));
 }
 
-const MARK: Record<Transition, string> = { appeared: '+', matured: '↑', deprecated: '!', removed: '×', restored: '↺' };
+const MARK: Record<Transition, string> = { appeared: '+', matured: '↑', deprecated: '!', removed: '×', restored: '↺', passed: '±' };
 
 /** "появились: 12 · удалены: 3", skipping zeros. */
 export function kindCountsLine(c: KindCounts): string {
@@ -68,23 +73,53 @@ export function kindCountsLine(c: KindCounts): string {
   return parts.length ? parts.join(' · ') : t(bi('без изменений', 'no changes'));
 }
 
-/** Russian verb agreeing with a number: 1, 21 → singular; otherwise plural. */
-const ruVerb = (n: number, one: string, many: string) => (n % 10 === 1 && n % 100 !== 11 ? one : many);
+/** Russian form by a number: 1, 21 → one; otherwise many. */
+const ruOne = (n: number) => n % 10 === 1 && n % 100 !== 11;
+const ruVerb = (n: number, one: string, many: string) => (ruOne(n) ? one : many);
+const FEAT_RU: [string, string, string] = ['возможность', 'возможности', 'возможностей'];
 
-/** The sentence over the comparison: which versions, and what happened between them. */
+/** "различаются 3 из 13", "различаются все 17", "не различается ни одна из 30". */
+export function differLine(d: number, n: number): string {
+  if (lang() === 'ru') {
+    if (!n) return 'в выбранных версиях возможностей слоя ещё нет';
+    if (!d) return `не различается ни одна из ${n}`;
+    if (d === n) return `различаются все ${n}`;
+    return `${ruVerb(d, 'различается', 'различаются')} ${d} из ${n}`;
+  }
+  if (!n) return 'no features yet';
+  if (!d) return `none of ${n} differ`;
+  if (d === n) return `all ${n} differ`;
+  return `${d} of ${n} ${d === 1 ? 'differs' : 'differ'}`;
+}
+
+/** The sentence over the comparison: which versions, and what happened between them. Zero counts are left out. */
 export function compareSentence(versions: readonly string[], c: KindCounts, differing: number, shown: number): string {
   const vs = versions.map((id) => `${id} (${monthYear(versionById(id)!.date)})`);
   const list = vs.length > 1 ? `${vs.slice(0, -1).join(', ')} ${t(bi('и', 'and'))} ${vs[vs.length - 1]}` : vs[0];
+  const join = (p: string[], and: string) => (p.length > 1 ? `${p.slice(0, -1).join(', ')} ${and} ${p[p.length - 1]}` : p[0]);
   if (lang() === 'ru') {
-    const parts = [
-      `${ruVerb(c.appeared, 'появилась', 'появились')} ${count(c.appeared, ['возможность', 'возможности', 'возможностей'], ['', ''])} карты`,
-      `${c.matured} ${ruVerb(c.matured, 'перешла', 'перешли')} в бету или GA`,
-      `${c.deprecated} ${ruVerb(c.deprecated, 'объявлена устаревшей', 'объявлены устаревшими')}`,
-      `${c.removed} ${ruVerb(c.removed, 'удалена', 'удалены')}`,
-    ];
-    return `Выбраны ${list}. Между ними ${parts.slice(0, -1).join(', ')} и ${parts[parts.length - 1]}. Состояние различается у ${differing} из ${count(shown, ['возможности', 'возможностей', 'возможностей'], ['', ''])}, которые есть хотя бы в одной из версий.`;
+    const n = (x: number) => count(x, FEAT_RU, ['', '']);
+    const parts: string[] = [];
+    if (c.appeared) parts.push(`${ruVerb(c.appeared, 'появилась', 'появились')} ${n(c.appeared)} карты`);
+    if (c.matured) parts.push(`${n(c.matured)} ${ruVerb(c.matured, 'перешла в бету или стала общедоступной (GA)', 'перешли в бету или стали общедоступными (GA)')}`);
+    if (c.deprecated) parts.push(`${n(c.deprecated)} ${ruVerb(c.deprecated, 'объявлена устаревшей', 'объявлены устаревшими')}`);
+    if (c.removed) parts.push(`${n(c.removed)} ${ruVerb(c.removed, 'удалена', 'удалены')}`);
+    const what = parts.length ? `Между ними ${join(parts, 'и')}.` : 'Между ними ни одна возможность карты не сменила стадию.';
+    const diff = !differing ? '' : differing === shown
+      ? `Стадии различаются у всех ${shown} ${ruOne(shown) ? 'возможности' : 'возможностей'}, которые есть хотя бы в одной из версий.`
+      : `Стадии различаются у ${differing} из ${count(shown, ['возможности', 'возможностей', 'возможностей'], ['', ''])}, которые есть хотя бы в одной из версий.`;
+    return `Выбраны ${list}. ${what}${diff ? ` ${diff}` : ''}`;
   }
-  return `Picked: ${list}. Between them, ${count(c.appeared, ['', '', ''], ['feature', 'features'])} of the map appeared, ${c.matured} moved to beta or GA, ${c.deprecated} ${c.deprecated === 1 ? 'was' : 'were'} deprecated and ${c.removed} ${c.removed === 1 ? 'was' : 'were'} removed. The state differs for ${differing} of the ${shown} features present in at least one of the versions.`;
+  const parts: string[] = [];
+  if (c.appeared) parts.push(`${count(c.appeared, ['', '', ''], ['feature', 'features'])} on the map appeared`);
+  if (c.matured) parts.push(`${c.matured} moved to beta or GA`);
+  if (c.deprecated) parts.push(`${c.deprecated} ${c.deprecated === 1 ? 'was' : 'were'} deprecated`);
+  if (c.removed) parts.push(`${c.removed} ${c.removed === 1 ? 'was' : 'were'} removed`);
+  const what = parts.length ? `Between these versions, ${join(parts, 'and')}.` : 'No feature on the map changed stage between these versions.';
+  const diff = !differing ? '' : differing === shown
+    ? `All ${shown} features found in at least one of these versions differ between them.`
+    : `${differing} of the ${shown} features found in at least one of these versions ${differing === 1 ? 'differs' : 'differ'} between them.`;
+  return `You are comparing ${list}. ${what}${diff ? ` ${diff}` : ''}`;
 }
 
 const QUICK_TITLES: Record<QuickPick['id'], Bi> = {
@@ -156,9 +191,9 @@ export function mountCompare(host: HTMLElement, opts: CompareOptions = {}): Comp
   const glyph = (c: Cell) => cellGlyph(c, defs);
   const legend = h('div.tmm-legend', {},
     h('span.tmm-legend-title', {}, t(bi('Легенда', 'Legend'))),
-    ...(['absent', 'alpha', 'beta', 'ga', 'deprecated', 'removed'] as Cell[]).map((c) => h('span.tmm-legend-item', {}, glyph(c), t(c === 'alpha' ? bi('альфа, включают флагом', 'alpha, switched on by a flag') : c === 'ga' ? bi('GA, общедоступна', 'GA, generally available') : CELL_TITLES[c]))),
-    h('span.tmm-legend-item', {}, h('span.tmc-legend-diff', { 'aria-hidden': 'true' }), t(bi('подсвеченная строка различается в выбранных версиях', 'a highlighted row differs between the picked versions'))),
-    h('span.tmm-legend-item', {}, h('span.tmc-legend-pick', { 'aria-hidden': 'true' }), t(bi('выбранная версия на миниатюре карты', 'a picked version on the miniature of the map'))),
+    ...(['absent', 'alpha', 'beta', 'ga', 'deprecated', 'removed'] as Cell[]).map((c) => h('span.tmm-legend-item', {}, glyph(c), t(c === 'alpha' ? bi('альфа-версия, её включают флагом', 'alpha, switched on by a flag') : c === 'ga' ? bi('GA, общедоступная возможность', 'GA, generally available') : CELL_TITLES[c]))),
+    h('span.tmm-legend-item', {}, h('span.tmc-legend-diff', { 'aria-hidden': 'true' }), t(bi('подсвечена строка, у которой в выбранных версиях разные стадии', 'a highlighted row has different stages in the selected versions'))),
+    h('span.tmm-legend-item', {}, h('span.tmc-legend-pick', { 'aria-hidden': 'true' }), t(bi('выбранная версия на миниатюре карты', 'a selected version on the mini-map'))),
     s('svg', { width: 0, height: 0, class: 'tmm-defs-holder', 'aria-hidden': 'true' }, defs.el));
 
   const summaryEl = h('p.tmm-slice.tmc-summary', { 'aria-live': 'polite' });
@@ -181,7 +216,7 @@ export function mountCompare(host: HTMLElement, opts: CompareOptions = {}): Comp
     chipsEl.append(...picked.map((id) => h('span.tmc-chip', { 'data-version': id }, h('b', {}, id), ' ', h('span.tmm-muted', {}, monthYear(versionById(id)!.date)),
       picked.length > 2 ? h('button.tmc-chip-x', { type: 'button', 'aria-label': t(fmt(bi('Убрать {v} из сравнения', 'Remove {v} from the comparison'), { v: id })), onclick: () => toggleVersion(id, false) }, '×') : null)));
     pickNote.textContent = picked.length <= 2
-      ? t(bi('Отметьте ещё версии, чтобы увидеть путь через них; снять галочку можно, когда выбрано больше двух.', 'Tick more versions to see the road through them; a box can be unticked once more than two are picked.'))
+      ? t(bi('Отметьте ещё версии, и сравнение покажет, что менялось на каждом отрезке между ними. Снять галочку можно, когда выбрано больше двух версий.', 'Tick more versions to follow each feature through them. You can untick a box once more than two versions are selected.'))
       : '';
     const cmp = buildComparison(picked);
     summaryEl.textContent = compareSentence(picked, cmp.counts, cmp.differing, cmp.shown);
@@ -193,10 +228,10 @@ export function mountCompare(host: HTMLElement, opts: CompareOptions = {}): Comp
   function renderSwaps(): void {
     clear(swapsEl);
     if (!swaps.length) return;
-    swapsEl.append(h('h3', {}, t(bi('Замены между выбранными версиями', 'Replacements between the picked versions'))),
+    swapsEl.append(h('h3', {}, t(bi('Замены между выбранными версиями', 'Replacements between the selected versions'))),
       h('ul', {}, ...swaps.map((r) => h('li', { 'data-from': r.from.id, 'data-to': r.to.id },
         featBtn(r.from), ` (${r.before}: ${t(CELL_TITLES[cellOf(r.from, r.before)])})`, h('span.tmc-arrow', { 'aria-hidden': 'true' }, ' → '),
-        h('span.sr-only', {}, t(bi(' заменена на ', ' replaced by '))),
+        h('span.sr-only', {}, t(bi(' — на смену пришла возможность ', ' — replaced by '))),
         featBtn(r.to), ` (${r.after}: ${t(CELL_TITLES[cellOf(r.to, r.after)])})`))));
   }
 
@@ -232,19 +267,19 @@ export function mountCompare(host: HTMLElement, opts: CompareOptions = {}): Comp
         h('th', { scope: 'rowgroup', colspan: picked.length + 2 },
           h('div.tmc-layer-in', {}, toggle,
             h('span.tmc-layer-counts', { 'data-layer-counts': lc.layer }, kindCountsLine(lc.counts)),
-            h('span.tmm-muted', {}, t(fmt(bi('различаются {d} из {n}', '{d} of {n} differ'), { d: lc.differing, n: lc.rows.length }))))));
+            h('span.tmm-muted', {}, differLine(lc.differing, lc.rows.length)))));
       const body = h('tbody', { 'data-layer': lc.layer }, headRow);
       if (isCollapsed) return body;
       if (!shownRows.length) {
         body.append(h('tr.tmc-none', {}, h('td', { colspan: picked.length + 2 }, t(diffOnly
-          ? bi('В этом слое ни одна возможность не изменилась между выбранными версиями.', 'No feature of this layer changed between the picked versions.')
-          : bi('Ни одной возможности этого слоя нет в выбранных версиях.', 'No feature of this layer exists in the picked versions.')))));
+          ? bi('В этом слое ни одна возможность не изменилась между выбранными версиями.', 'No feature in this layer changed between the selected versions.')
+          : bi('Ни одной возможности этого слоя нет в выбранных версиях.', 'None of this layer’s features exist in the selected versions.')))));
         return body;
       }
       for (const r of shownRows) body.append(featureRow(r));
       return body;
     });
-    const table = h('table', { class: 'tmc-table' }, h('caption.sr-only', {}, t(bi('Стадии возможностей Kubernetes в выбранных версиях', 'Stages of Kubernetes features in the picked versions'))),
+    const table = h('table', { class: 'tmc-table' }, h('caption.sr-only', {}, t(bi('Стадии возможностей Kubernetes в выбранных версиях', 'Stages of Kubernetes features in the selected versions'))),
       h('thead', {}, head), ...bodies);
     clear(scroll);
     scroll.append(table);
@@ -260,11 +295,11 @@ export function mountCompare(host: HTMLElement, opts: CompareOptions = {}): Comp
     const f = r.feature;
     const notes: Child[] = [];
     r.transitions.forEach((k, i) => {
-      if (k) notes.push(h(`span.tmc-badge.tr-${k}`, {}, `${MARK[k]} ${transitionText(k, r.cells[i + 1], picked[i + 1])}`));
+      if (k) notes.push(h(`span.tmc-badge.tr-${k}`, {}, `${MARK[k]} ${transitionText(k, r.cells[i + 1], picked[i], picked[i + 1])}`));
     });
     for (const sw of swaps) {
-      if (sw.from.id === f.id) notes.push(h('span.tmc-swap', {}, t(bi('→ на смену пришла возможность «', '→ replaced by “')), jumpBtn(sw.to), t(bi('»', '”'))));
-      if (sw.to.id === f.id) notes.push(h('span.tmc-swap', {}, t(bi('← пришла на смену возможности «', '← replaced “')), jumpBtn(sw.from), t(bi('»', '”'))));
+      if (sw.from.id === f.id) notes.push(h('span.tmc-swap', {}, t(bi('→ на смену пришла возможность «', '→ replaced by ')), jumpBtn(sw.to), t(bi('»', ''))));
+      if (sw.to.id === f.id) notes.push(h('span.tmc-swap', {}, t(bi('← пришла на смену возможности «', '← replaces ')), jumpBtn(sw.from), t(bi('»', ''))));
     }
     const tr = h('tr.tmc-row', { 'data-feature': f.id, class: [r.differs ? 'is-diff' : '', swaps.some((x) => x.from.id === f.id || x.to.id === f.id) ? 'is-swap' : ''].filter(Boolean).join(' ') },
       h('th.tmc-name', { scope: 'row' },
@@ -298,7 +333,7 @@ export function mountCompare(host: HTMLElement, opts: CompareOptions = {}): Comp
 
   /** Version labels over the miniature column, at the positions of the picked versions. */
   function miniHeader(): SVGElement {
-    const svg = s('svg.tmc-mini-svg', { width: mini.width, height: 34, viewBox: `0 0 ${mini.width} 34`, role: 'img', 'aria-label': t(fmt(bi('Миниатюра карты с {a} по {b}', 'Miniature of the map from {a} to {b}'), { a: VERSIONS[0].id, b: VERSIONS[VERSIONS.length - 1].id })) });
+    const svg = s('svg.tmc-mini-svg', { width: mini.width, height: 34, viewBox: `0 0 ${mini.width} 34`, role: 'img', 'aria-label': t(fmt(bi('Миниатюра карты с {a} по {b}', 'Mini-map from {a} to {b}'), { a: VERSIONS[0].id, b: VERSIONS[VERSIONS.length - 1].id })) });
     for (const y of mini.years) if (y.year % 2 === 0 && y.year >= 2014) svg.append(s('text.tmc-mini-year', { x: y.x + 1, y: 10 }, String(y.year)));
     for (const id of picked) {
       const x = mini.xOfVersion(id) + MINI_COL / 2;
@@ -330,7 +365,7 @@ export function mountCompare(host: HTMLElement, opts: CompareOptions = {}): Comp
     if (!f) return;
     selected = id;
     const r = compareRow(f, picked);
-    const now = h('p.tmm-card-now.tmc-card-now', {}, t(bi('В выбранных версиях: ', 'In the picked versions: ')),
+    const now = h('p.tmm-card-now.tmc-card-now', {}, t(bi('В выбранных версиях: ', 'In the selected versions: ')),
       ...picked.flatMap((v, i) => [i ? ' · ' : '', h('b', {}, v), ' ', h(`span.tmm-chip.st-${r.cells[i] === 'absent' ? 'absent' : r.cells[i]}`, {}, t(CELL_TITLES[r.cells[i]]))]));
     card.open(`feature:${id}`, t(f.title), featureCardBody(f, {
       now: [now],

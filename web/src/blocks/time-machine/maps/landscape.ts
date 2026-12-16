@@ -59,15 +59,28 @@ export function ecosystemSentence(year: number): string {
   const c = e.counts;
   const at = year === LAST_YEAR ? fullDate(e.date) : null;
   if (lang() === 'ru') {
+    const one = (x: number) => x % 10 === 1 && x % 100 !== 11;
+    const pr = (x: number) => count(x, ['проект', 'проекта', 'проектов'], ['', '']);
     const when = at ? `На ${at}` : `К концу ${year} года`;
-    const levels = [`${c.graduated} на уровне Graduated`, `${c.incubating} на уровне Incubating`, `${c.sandbox} в Sandbox`];
-    if (c.archived) levels.push(`${c.archived} в архиве`);
-    return `${when} из проектов карты существовало ${count(n, ['проект', 'проекта', 'проектов'], ['project', 'projects'])}. В CNCF из них ${levels.join(', ')}, а ${c.none} ${c.none === 1 ? 'проект развивался' : 'развивались'} вне CNCF или ещё не ${c.none === 1 ? 'вступил' : 'вступили'} в неё.`;
+    const levels: string[] = [];
+    if (c.graduated) levels.push(`${pr(c.graduated)} на уровне Graduated`);
+    if (c.incubating) levels.push(`${pr(c.incubating)} на уровне Incubating`);
+    if (c.sandbox) levels.push(`${pr(c.sandbox)} на уровне Sandbox`);
+    if (c.archived) levels.push(`${pr(c.archived)} в архиве`);
+    const single = levels.length === 1 && one(c.graduated + c.incubating + c.sandbox + c.archived);
+    const inCncf = levels.length ? `В CNCF ${single ? 'был' : 'были'} ${levels.length > 1 ? `${levels.slice(0, -1).join(', ')} и ${levels[levels.length - 1]}` : levels[0]}` : 'В CNCF ещё не было ни одного проекта карты';
+    const none = c.none ? `, а ${pr(c.none)} ${one(c.none) ? 'развивался' : 'развивались'} вне CNCF или ещё не ${one(c.none) ? 'вступил' : 'вступили'} в фонд` : '';
+    return `${when} ${one(n) ? 'существовал' : 'существовало'} ${pr(n)} карты. ${inCncf}${none}.`;
   }
-  const when = at ? `On ${at}` : `By the end of ${year}`;
-  const levels = [`${c.graduated} graduated`, `${c.incubating} incubating`, `${c.sandbox} in the sandbox`];
+  const when = at ? `As of ${at}` : `By the end of ${year}`;
+  const levels: string[] = [];
+  if (c.graduated) levels.push(`${c.graduated} graduated`);
+  if (c.incubating) levels.push(`${c.incubating} incubating`);
+  if (c.sandbox) levels.push(`${c.sandbox} at the Sandbox level`);
   if (c.archived) levels.push(`${c.archived} archived`);
-  return `${when}, ${count(n, ['', '', ''], ['project', 'projects'])} of the map existed. In CNCF, ${levels.join(', ')}; ${c.none} grew outside CNCF or had not joined it yet.`;
+  const counted = levels.length ? `Of these, the CNCF counted ${levels.length > 1 ? `${levels.slice(0, -1).join(', ')} and ${levels[levels.length - 1]}` : levels[0]}` : 'None of them was in the CNCF yet';
+  const outside = c.none && levels.length ? `; the other ${c.none} ${at ? 'are developed outside the CNCF or have not joined it yet' : 'were developed outside the CNCF or had not joined it yet'}` : '';
+  return `${when}, ${count(n, ['', '', ''], ['project', 'projects'])} on the map existed. ${counted}${outside}.`;
 }
 
 export function mountLandscape(host: HTMLElement, opts: LandscapeOptions = {}): LandscapeHandle {
@@ -109,9 +122,9 @@ export function mountLandscape(host: HTMLElement, opts: LandscapeOptions = {}): 
   const item = (glyph: Element, text: Bi) => h('span.tmm-legend-item', {}, glyph, t(text));
   const legend = h('div.tmm-legend', {},
     h('span.tmm-legend-title', {}, t(bi('Легенда', 'Legend'))),
-    item(segGlyph('none'), bi('проект вне CNCF или до вступления в неё', 'outside CNCF or before joining it')),
+    item(segGlyph('none'), bi('проект вне CNCF или до вступления в фонд', 'outside the CNCF or before joining it')),
     item(segGlyph('sandbox'), bi('Sandbox, первый уровень CNCF', 'Sandbox, the first CNCF level')),
-    item(segGlyph('incubating'), bi('Incubating', 'Incubating')),
+    item(segGlyph('incubating'), bi('Incubating, второй уровень', 'Incubating, the second level')),
     item(segGlyph('graduated'), bi('Graduated, высший уровень', 'Graduated, the top level')),
     item(segGlyph('archived'), bi('Archived, проект в архиве', 'Archived')),
     item(markGlyph, bi('буква в кружке отмечает дату, когда проект перешёл на уровень (S, I, G, A)', 'a lettered circle marks the date the project reached a level (S, I, G, A)')),
@@ -194,7 +207,7 @@ export function mountLandscape(host: HTMLElement, opts: LandscapeOptions = {}): 
     }
     gutter.append(h('div.tmm-lane-label.tmm-feature-label', { style: `top:${fl.y}px;height:${fl.h}px` },
       h('strong', {}, t(bi('Возможности Kubernetes', 'Kubernetes features'))),
-      h('span.tmm-lane-n', {}, t(bi('на которые опираются проекты', 'the projects build on')))));
+      h('span.tmm-lane-n', {}, t(bi('на которые опираются проекты', 'that projects build on')))));
     if (!layout.lanes.length) plotSvg.append(s('text.tmm-empty', { x: 12, y: 24 }, t(bi('Ни один проект не подходит под поиск. Очистите поле поиска.', 'No project matches the search. Clear the search box.'))));
     updateYear(false);
     markSelection();
@@ -337,7 +350,7 @@ export function mountLandscape(host: HTMLElement, opts: LandscapeOptions = {}): 
     const first = f.stages[0];
     card.open(`feature:${id}`, t(f.title), [
       h('p.tmm-card-summary', {}, t(f.summary)),
-      h('p', {}, t(fmt(bi('Впервые появилась в {v} на стадии «{s}».', 'First appeared in {v} at the {s} stage.'), { v: first.version, s: t(STAGE_TITLES[first.stage]) })), ' ',
+      h('p', {}, t(fmt(bi('Эта возможность впервые появилась в {v} в стадии «{s}».', 'This feature first appeared in {v} at the {s} stage.'), { v: first.version, s: t(STAGE_TITLES[first.stage]) })), ' ',
         h('a', { href: versionHref(first.version) }, t(fmt(bi('Страница {v}', 'The {v} page'), { v: first.version })))),
       cardSection(t(bi('Проекты, которые на неё опираются', 'Projects that build on it')),
         h('p', {}, ...join(users.map((p) => h('button.tmm-link', { type: 'button', 'data-project': p.id, onclick: () => openProject(p.id, true) }, p.title))))),
@@ -359,10 +372,10 @@ export function mountLandscape(host: HTMLElement, opts: LandscapeOptions = {}): 
     const st = cncfStageOn(p, yearCutoff(year));
     const notYet = p.started > yearCutoff(year).slice(0, 7);
     const nowLine = notYet
-      ? fmt(bi('В выбранном {y} году проекта ещё не было.', 'In the chosen year {y} the project did not exist yet.'), { y: year })
+      ? fmt(bi('В выбранном {y} году проекта ещё не было.', 'The project did not exist yet in {y}, the chosen year.'), { y: year })
       : st
-        ? fmt(bi('К концу выбранного {y} года проект был на уровне {s}.', 'By the end of the chosen year {y} the project was at the {s} level.'), { y: year, s: t(CNCF_TITLES[st]) })
-        : fmt(bi('В выбранном {y} году проект развивался вне CNCF.', 'In the chosen year {y} the project grew outside CNCF.'), { y: year });
+        ? fmt(bi('К концу выбранного {y} года проект был на уровне {s}.', 'By the end of {y}, the chosen year, the project was at the {s} level.'), { y: year, s: t(CNCF_TITLES[st]) })
+        : fmt(bi('В выбранном {y} году проект развивался вне CNCF.', 'In {y}, the chosen year, the project was developed outside the CNCF.'), { y: year });
     const fs = (p.features ?? []).map((id) => featureById(id)).filter((f): f is Feature => !!f);
     const tasks = (p.tasks ?? []).filter((id) => TASK_TITLES[id]);
     return [
@@ -373,11 +386,11 @@ export function mountLandscape(host: HTMLElement, opts: LandscapeOptions = {}): 
         tasks.length ? h('ul', {}, ...tasks.map((id) => h('li', {}, taskLinks ? h('a', { href: taskHref(id) }, t(TASK_TITLES[id])) : t(TASK_TITLES[id])))) : null),
       cardSection(t(bi('Уровни в CNCF', 'CNCF levels')), p.cncf.length
         ? h('ul.tmm-stages', {}, ...p.cncf.map((c) => h('li', {}, h(`span.tmm-chip.cn-${c.stage}`, {}, t(CNCF_TITLES[c.stage])), ` ${fullDate(c.date)}. `, ext(c.source, t(bi('источник', 'source'))))))
-        : h('p', {}, t(bi('Проект не проходил уровней CNCF: он развивается вне фонда или как подпроект Kubernetes.', 'The project has no CNCF levels of its own: it grows outside the foundation or as a Kubernetes subproject.')))),
+        : h('p', {}, t(bi('Проект не проходил уровней CNCF: он развивается вне фонда или как подпроект Kubernetes.', 'The project has never gone through the CNCF levels: it is developed outside the foundation or as a Kubernetes subproject.')))),
       fs.length ? cardSection(t(bi('Возможности Kubernetes, на которые он опирается', 'Kubernetes features it builds on')),
         h('p', {}, ...join(fs.map((f) => h('a', { href: mapHref({ feature: f.id }), 'data-feature': f.id }, t(f.title)))))) : null,
       cardSection(t(bi('Ссылки', 'Links')), h('p', {}, ext(p.url, p.url.replace(/^https:\/\//, ''))),
-        h('p.tmm-sources', {}, t(bi('Источники дат: ', 'Sources of the dates: ')), ...join(p.sources.map((u) => ext(u, u.replace(/^https:\/\//, '').replace(/\/$/, '')))))),
+        h('p.tmm-sources', {}, t(bi('Источники дат: ', 'Date sources: ')), ...join(p.sources.map((u) => ext(u, u.replace(/^https:\/\//, '').replace(/\/$/, '')))))),
     ];
   }
 
