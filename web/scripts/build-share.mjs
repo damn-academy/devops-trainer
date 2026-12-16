@@ -1,120 +1,122 @@
-// Share pages: one static URL per profession, course, block and help page, so a
-// link posted to a messenger shows that page's own title, text and picture
-// instead of the platform's front page. The app itself routes by '#/...'
-// fragments, which messengers never send, so each share page carries the
-// preview tags and forwards the reader to the route in the right language.
+// The pictures of the share pages: a screenshot of every page of the site in
+// each language, dist/s/<slug>/og.jpg (Russian interface) and
+// dist/en/s/<slug>/og.jpg (English interface). The pages themselves, with
+// their own titles and descriptions, are written by `npm run build`
+// (src/core/share.ts through manifest-plugin.ts), which also writes
+// dist/share-pages.json, the list this script works from.
 //
-// Run against a built app served by `npm run preview`:
+// Run against the built app served by `npm run preview`:
 //   npm run build && npm run preview &   then   npm run build:share
-// The pages and pictures land in public/s/ (Russian) and public/en/s/ (English)
-// and are committed, so the cluster build ships them as they are.
 //
-// The short addresses of courses (/deep, /en/deep…, scripts/share-aliases.mjs)
-// are written too; `--aliases` writes only them, with no browser or server.
-import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
-import { join } from 'node:path';
-import { writeAliases } from './share-aliases.mjs';
+// The pictures are not in git: there are about two thousand of them. The
+// deploy build (deploy/build/build.sh) runs this step after `npm run build`
+// with SHARE_PREVIOUS=https://<site>: a picture whose page kept its title and
+// description is downloaded from the running site instead of being taken
+// again, so a deploy photographs only new and changed pages.
+//
+// Env: SHARE_BASE (the served build, default http://localhost:4173),
+// SHARE_PREVIOUS (the running site to reuse pictures from), SHARE_WORKERS
+// (pages photographed at once, default 3), SHARE_ONLY (a substring of the
+// routes to photograph, for a quick local check).
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 
 const BASE = process.env.SHARE_BASE ?? 'http://localhost:4173';
-const SITE = 'https://damn.academy';
-const OUT = new URL('../public/', import.meta.url).pathname;
-const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const clip = (s, n) => { s = s.replace(/\s+/g, ' ').trim(); return s.length <= n ? s : s.slice(0, s.lastIndexOf(' ', n - 1)) + '…'; };
-const slugOf = (route) => route.replace(/^#\//, '').replace(/\//g, '-') || 'home';
+const PREVIOUS = process.env.SHARE_PREVIOUS?.replace(/\/$/, '');
+const WORKERS = Number(process.env.SHARE_WORKERS ?? 3);
+const ONLY = process.env.SHARE_ONLY;
+const DIST = new URL('../dist/', import.meta.url).pathname;
 
-const aliasPages = writeAliases(OUT);
-console.log('aliases', aliasPages.join(' '));
-if (process.argv.includes('--aliases')) process.exit(0);
+const shots = JSON.parse(readFileSync(join(DIST, 'share-pages.json'), 'utf8')).filter((s) => !ONLY || s.route.includes(ONLY));
+const todo = [];
+let reused = 0;
+
+// Pictures of unchanged pages from the running site.
+if (PREVIOUS) {
+  const before = await fetch(`${PREVIOUS}/share-pages.json`).then((r) => (r.ok ? r.json() : [])).catch(() => []);
+  const keys = new Map(before.map((s) => [`${s.lang} ${s.route}`, s.key]));
+  const queue = [...shots];
+  await Promise.all(Array.from({ length: 16 }, async () => {
+    for (let s = queue.shift(); s; s = queue.shift()) {
+      if (keys.get(`${s.lang} ${s.route}`) === s.key) {
+        const res = await fetch(`${PREVIOUS}/${s.image}`).catch(() => null);
+        const type = res?.headers.get('content-type') ?? '';
+        if (res?.ok && type.startsWith('image/')) {
+          mkdirSync(dirname(join(DIST, s.image)), { recursive: true });
+          writeFileSync(join(DIST, s.image), Buffer.from(await res.arrayBuffer()));
+          reused++;
+          continue;
+        }
+      }
+      todo.push(s);
+    }
+  }));
+} else todo.push(...shots);
+console.log(`share pictures: ${shots.length}, reused ${reused}, to take ${todo.length}`);
 
 const { chromium } = await import('@playwright/test');
 const browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH } : {});
-const routes = new Set(['#/professions', '#/courses', '#/local-lab', '#/about']);
+const failed = [];
+let taken = 0;
 
-async function open(page, route) {
-  await page.goto(`${BASE}/${route}`, { waitUntil: 'networkidle' });
-  await page.waitForTimeout(700);
-}
-async function links(page, prefix) {
-  return page.$$eval(`a[href^="${prefix}"]`, (as) => [...new Set(as.map((a) => a.getAttribute('href')))]);
-}
+const STYLE = '*{animation:none!important;transition:none!important}.feedback-fab,[data-feedback],.toast{display:none!important}';
+const READY = 'main h1, main h2, main .lab-page, main .explainer';
 
-// Discover the routes from the app itself, in Russian.
-{
-  const ctx = await browser.newContext({ viewport: { width: 1600, height: 840 } });
-  await ctx.addInitScript(() => localStorage.setItem('dt.lang', 'ru'));
-  const page = await ctx.newPage();
-  await open(page, '#/professions');
-  for (const h of await links(page, '#/profession/')) routes.add(h);
-  await open(page, '#/courses');
-  for (const h of await links(page, '#/course/')) routes.add(h);
-  for (const r of [...routes].filter((r) => r.startsWith('#/profession/') || r.startsWith('#/course/'))) {
-    await open(page, r);
-    for (const h of await links(page, '#/block/')) if (!h.endsWith('/placement')) routes.add(h);
+// Each worker keeps one tab per language and moves between pages by the hash,
+// as a reader does, so the app starts once per tab instead of once per page;
+// the tab is opened anew every 80 pages and for a page that did not draw.
+async function worker() {
+  const tabs = {};
+  const open = async (lang) => {
+    if (tabs[lang]) await tabs[lang].page.context().close();
+    const ctx = await browser.newContext({ viewport: { width: 1600, height: 840 }, deviceScaleFactor: 0.75 });
+    // Pictures are shot in the platform's dark theme, its usual face, with the interface in the page's language.
+    await ctx.addInitScript((l) => { try { localStorage.setItem('dt.lang', l); localStorage.setItem('dt.theme', 'dark'); } catch {} }, lang);
+    const page = await ctx.newPage();
+    await page.goto(`${BASE}/#/`, { waitUntil: 'load' });
+    await page.waitForSelector(READY, { timeout: 30000 });
+    await page.addStyleTag({ content: STYLE });
+    tabs[lang] = { page, used: 0 };
+  };
+  const shoot = async (s, fresh) => {
+    if (fresh || !tabs[s.lang] || tabs[s.lang].used >= 80) await open(s.lang);
+    const tab = tabs[s.lang];
+    tab.used++;
+    const { page } = tab;
+    await page.evaluate((route) => {
+      document.querySelector('main')?.replaceChildren();
+      if (location.hash === route) window.dispatchEvent(new HashChangeEvent('hashchange'));
+      else location.hash = route;
+    }, s.route);
+    await page.waitForSelector(READY, { timeout: 20000 });
+    await page.waitForTimeout(300);
+    const lang = await page.evaluate(() => document.documentElement.lang);
+    if (lang !== s.lang) throw new Error(`the interface is in ${lang}`);
+    // A part of the help is one page with the others; its picture starts at its own heading.
+    await page.evaluate((route) => {
+      const part = route.startsWith('#/about/') && document.getElementById(`ab-${route.split('/')[2]}`);
+      if (part) part.scrollIntoView({ block: 'start' });
+      else window.scrollTo(0, 0);
+    }, s.route);
+    mkdirSync(dirname(join(DIST, s.image)), { recursive: true });
+    await page.screenshot({ path: join(DIST, s.image), type: 'jpeg', quality: 80 });
+  };
+  for (let s = todo.shift(); s; s = todo.shift()) {
+    try {
+      await shoot(s, false).catch(() => shoot(s, true));
+      if (++taken % 100 === 0) console.log(`  ${taken} taken`);
+    } catch (e) {
+      failed.push(`${s.lang} ${s.route}: ${String(e).split('\n')[0]}`);
+    }
   }
-  await open(page, '#/about');
-  // One share page per part of the help; the links to its sections stay inside the page.
-  for (const h of await links(page, '#/about/')) if (h.split('/').length === 3) routes.add(h);
-  await ctx.close();
+  for (const t of Object.values(tabs)) await t.page.context().close();
 }
 
-rmSync(join(OUT, 's'), { recursive: true, force: true });
-rmSync(join(OUT, 'en/s'), { recursive: true, force: true });
-const index = [];
-for (const lang of ['ru', 'en']) {
-  const ctx = await browser.newContext({ viewport: { width: 1600, height: 840 }, deviceScaleFactor: 0.75 });
-  // Previews are shot in the platform's dark theme, its usual face.
-  await ctx.addInitScript((l) => { localStorage.setItem('dt.lang', l); localStorage.setItem('dt.theme', 'dark'); }, lang);
-  const page = await ctx.newPage();
-  for (const route of [...routes].sort()) {
-    await open(page, route);
-    const info = await page.evaluate((route) => {
-      // A part of the help page is shared under its own heading and opening text.
-      const part = route.startsWith('#/about/') ? document.getElementById(`ab-${route.split('/')[2]}`) : null;
-      const main = part ?? document.querySelector('main') ?? document.body;
-      const h1 = main.querySelector('h1, h2')?.textContent?.trim() ?? '';
-      const paras = [...main.querySelectorAll('p')].map((p) => p.textContent.trim()).filter((t) => t.length > 40);
-      return { h1, text: paras[0] ?? '', title: document.title };
-    }, route);
-    if (!info.h1) { console.warn('skip (no heading)', lang, route); continue; }
-    await page.addStyleTag({ content: '*{animation:none!important;transition:none!important}.feedback-fab,[data-feedback],.toast{display:none!important}' });
-    await page.evaluate(() => window.scrollTo(0, 0));
-    const slug = slugOf(route);
-    const dir = join(OUT, lang === 'ru' ? 's' : 'en/s', slug);
-    mkdirSync(dir, { recursive: true });
-    await page.screenshot({ path: join(dir, 'og.jpg'), type: 'jpeg', quality: 84 });
-    const path = `${lang === 'ru' ? '' : '/en'}/s/${slug}/`;
-    const title = `${info.h1} — damn.academy`;
-    const desc = clip(info.text || info.title, 200);
-    const img = `${SITE}${path}og.jpg`;
-    writeFileSync(join(dir, 'index.html'), `<!doctype html>
-<html lang="${lang}">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(title)}</title>
-<meta name="description" content="${esc(desc)}">
-<link rel="canonical" href="${SITE}${path}">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="damn.academy">
-<meta property="og:title" content="${esc(info.h1)}">
-<meta property="og:description" content="${esc(desc)}">
-<meta property="og:url" content="${SITE}${path}">
-<meta property="og:image" content="${img}">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:locale" content="${lang === 'ru' ? 'ru_RU' : 'en_US'}">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="${img}">
-<meta name="robots" content="noindex, follow">
-<script>try{localStorage.setItem('dt.lang','${lang}')}catch(e){}location.replace('/${route}')</script>
-</head>
-<body><p><a href="/${route}">${esc(info.h1)}</a></p></body>
-</html>
-`);
-    index.push(`${lang}\t${SITE}${path}\t${info.h1}`);
-    console.log(lang, path, '·', info.h1);
-  }
-  await ctx.close();
-}
+await Promise.all(Array.from({ length: Math.max(1, WORKERS) }, worker));
 await browser.close();
-writeFileSync(join(OUT, 's', 'index.tsv'), index.join('\n') + '\n');
+const missing = shots.filter((s) => !existsSync(join(DIST, s.image)));
+console.log(`share pictures taken: ${taken}`);
+if (failed.length || missing.length) {
+  console.error([...failed, ...missing.map((s) => `${s.lang} ${s.route}: no picture`)].join('\n'));
+  process.exit(1);
+}

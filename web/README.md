@@ -101,6 +101,20 @@ The route is in `src/core/route.ts`. Blocks are listed in route order; a block t
 - The RV64 track.
 - Splitting the main bundle by block. Today the main chunk is about 4.9 MB, 1.6 MB gzipped.
 
+## Share addresses
+
+Every page of the site has two permanent addresses to give people, one per language, and each shows that page's own preview in its language: the title, a description from the page's own text and a screenshot of the page with the interface in that language.
+
+- `https://damn.academy/s/<slug>/` is the Russian page and `https://damn.academy/en/s/<slug>/` is the English one. The slug is the app route with slashes turned into dashes: `#/course/deep` becomes `course-deep`, `#/time-machine/task/rollout/v1.2` becomes `time-machine-task-rollout-v1.2`.
+- Short aliases are copies of a share page under a shorter path: `/deep` and `/en/deep`, `/time-machine` and `/en/time-machine` (`SHARE_ALIASES`). `/en/` is the English front page; the Russian front page `/` keeps the preview of `index.html`.
+- A link with `#/` is never given to people: messengers and social networks do not send the fragment to the server, so such a link always shows the Russian preview of the front page.
+
+The pages are listed from the data in `src/core/share.ts`: every catalog item (hidden ones included), every block, lesson, explainer and exam, every part of a workshop, the help, the sandbox and its emulators, the lab pages, and the Time Machine with its maps, every version, every task, every stop of a task and each stop compared with the previous one. A new course or lesson gets its pages with the next build without any list to edit. `npm run build` writes the HTML (`dist/s/`, `dist/en/s/`, the aliases, `dist/en/index.html`) and `dist/share-pages.json`, and fails when two pages share a description or a preview is not in its language.
+
+`npm run build:share` takes the pictures `og.jpg` from the built app served by `npm run preview`. There are about two thousand of them, so they are not in git: the deploy build (`deploy/build/build.sh`) takes them after `npm run build` and reuses the picture of every page whose title and description have not changed from the running site (`SHARE_PREVIOUS`). `SHARE_ONLY=<part of a route>` takes only some pages for a quick local check.
+
+`tests/share-pages.test.ts` fails when a kind of route has neither share pages nor a reason in `SHARE_EXCLUDED`, when a catalog item, block, lesson, explainer, exam, workshop part, emulator, lab page or Time Machine page has no share page, when two pages share a description, when a preview is in the wrong language or uses the common `og-image.png`, and when `deploy/nginx.conf` or the deploy build would not serve the pages and their pictures.
+
 ## Tests
 
 - `npm test` runs 520 unit tests. Reference solutions run against the simulators and prove that every lab task can be solved. The content linter runs over the whole build.

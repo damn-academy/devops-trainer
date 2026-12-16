@@ -15,12 +15,8 @@ import { store } from '../core/store';
 import { openDoc } from '../engine/docs/viewer';
 import { emptyState, prose, setDescription, setTitle, type Page } from './common';
 
-const HOST_FILES = import.meta.glob<string>('../workshops/*/host.*.md', { query: '?raw', import: 'default', eager: true });
-
-/** The presenter material of a workshop in the current language (English if there is none). */
-export function hostMarkdown(id: string): string | undefined {
-  return HOST_FILES[`../workshops/${id}/host.${lang()}.md`] ?? HOST_FILES[`../workshops/${id}/host.en.md`];
-}
+export { hostMarkdown } from './workshop-host';
+import { hostMarkdown } from './workshop-host';
 
 function workshopOf(id: string): Product | undefined {
   const p = productById(id);

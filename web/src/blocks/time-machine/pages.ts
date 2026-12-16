@@ -12,10 +12,11 @@ import { compareHref } from './maps/compare';
 import { fullDate as fullDateLabel } from './maps/labels';
 import { TASKS } from './tasks';
 import { solvedStops } from './tasks/solved';
+import { HUB_DESCRIPTION, TOOL_TITLE, versionDescription } from './pages/texts';
 import type { Task } from './tasks/types';
 import './time-machine.css';
 
-export const TOOL_TITLE = bi('Машина времени Kubernetes', 'Kubernetes Time Machine');
+export { TOOL_TITLE } from './pages/texts';
 
 export const ERAS: { id: Era; range: string; title: Bi; text: Bi }[] = [
   {
@@ -75,7 +76,7 @@ async function markPublished(root: HTMLElement): Promise<void> {
 
 export function timeMachinePage(): Page {
   setTitle(t(TOOL_TITLE));
-  setDescription(t(bi('Все версии Kubernetes с 2014 года, у каждой своя песочница с настоящим control plane той версии.', 'Every Kubernetes version since 2014, each with a sandbox running that version’s real control plane.')));
+  setDescription(t(HUB_DESCRIPTION));
   const eras = ERAS.map((era) => {
     const vs = VERSIONS.filter((v) => v.era === era.id);
     const years = [...new Set(vs.map((v) => v.date.slice(0, 4)))];
@@ -150,7 +151,7 @@ export function versionPage(id: string): Page {
   const v = versionById(id);
   if (!v) return { el: emptyState(UI.notFound, undefined, { label: bi('Ко всем версиям', 'All versions'), href: href({ name: 'time-machine' }) }) };
   setTitle(`Kubernetes ${v.id}`, t(TOOL_TITLE));
-  setDescription(t(bi(`Kubernetes ${v.id}, ${fullDate(v.date)}: документация, список изменений версии и песочница с control plane этой версии.`, `Kubernetes ${v.id}, ${fullDate(v.date)}: docs, release notes and a sandbox with this version’s control plane.`)));
+  setDescription(versionDescription(v));
   const era = ERAS.find((e) => e.id === v.era)!;
   const i = VERSIONS.indexOf(v);
   const prev = VERSIONS[i - 1];

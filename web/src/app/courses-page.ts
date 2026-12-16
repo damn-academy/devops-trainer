@@ -4,6 +4,7 @@ import { PRODUCTS } from '../core/products';
 import { setTitle, type Page } from './common';
 import { categoryFilter, courseCatalog, inCategory, savedCategory } from './course-catalog';
 import { productTile } from './home';
+import { COURSES_LEDE, PROFESSIONS_LEDE } from './page-texts';
 
 export function coursesPage(): Page {
   setTitle(t(bi('Курсы', 'Courses')));
@@ -13,7 +14,7 @@ export function coursesPage(): Page {
   return { el: h('div.courses-page', {},
     h('nav.crumbs', {}, h('a', { href: '#/' }, t(bi('Начало', 'Start'))), ' › ', t(bi('Курсы', 'Courses'))),
     h('h1', {}, t(bi('Курсы', 'Courses'))),
-    h('p.lede', {}, t(bi('Курс учит отдельному навыку или области работы, которую можно освоить без смены профессии.', 'A course teaches one skill or area of work you can learn without changing your profession.'))),
+    h('p.lede', {}, t(COURSES_LEDE)),
     filter,
     grid) };
 }
@@ -23,6 +24,6 @@ export function professionsPage(): Page {
   return { el: h('div.courses-page', {},
     h('nav.crumbs', {}, h('a', { href: '#/' }, t(bi('Начало', 'Start'))), ' › ', t(bi('Профессии', 'Professions'))),
     h('h1', {}, t(bi('Профессии', 'Professions'))),
-    h('p.lede', {}, t(bi('Профессия — долгий путь к новой работе: теория, практика, проверки уровня и экзамены.', 'A profession is a long road to a new job: theory, practice, level checks and exams.'))),
+    h('p.lede', {}, t(PROFESSIONS_LEDE)),
     h('ul.catalog-grid.bento', {}, ...PRODUCTS.filter(p => p.kind === 'profession' && !p.hidden).map(p => productTile(p, 'hero')))) };
 }

@@ -77,6 +77,14 @@ images)
     lab_cache_push "$lab_key" || echo "warning: lab cache: $lab_key was not stored" >&2
   fi
   VITE_FEEDBACK_URL="https://$DT_HOST/api/feedback" npm run build
+  # The pictures of the share pages (scripts/build-share.mjs): a screenshot of
+  # every page in each language; pages whose title and description did not
+  # change reuse the picture of the running site.
+  npx vite preview --port 4173 --strictPort >/dev/null 2>&1 &
+  preview=$!
+  node -e 'const t=Date.now();(async()=>{for(;;){try{if((await fetch("http://localhost:4173/")).ok)return}catch{}if(Date.now()-t>60000)process.exit(1);await new Promise(r=>setTimeout(r,500))}})()'
+  SHARE_BASE=http://localhost:4173 SHARE_PREVIOUS="https://$DT_HOST" SHARE_WORKERS=4 npm run build:share
+  kill "$preview"
 
   # Layers: the v86 images (hundreds of MB) apart from the site, so an
   # unchanged layer is stored once.
