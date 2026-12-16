@@ -12,6 +12,7 @@ import { featureById } from '../src/blocks/time-machine/data/features';
 import { compareVersions, versionById, VERSIONS } from '../src/blocks/time-machine/data/versions';
 import { axisIndex, previousStop, snapIndex, stopAt, taskById, TASKS } from '../src/blocks/time-machine/tasks';
 import { lineDiff } from '../src/blocks/time-machine/tasks/diff';
+import { TASK_TITLES } from '../src/blocks/time-machine/maps/labels';
 import { apiFacts, Discovery, type Facts, type ObjectView } from '../src/blocks/time-machine/tasks/facts';
 import { evaluate, evaluateGoals, fillPods, getPath, getPaths } from '../src/blocks/time-machine/tasks/goals';
 import type { Http } from '../src/engine/time-machine/nodes/kubelet';
@@ -81,6 +82,9 @@ describe('time machine task data', () => {
     // tm-v1.7-native "create -f /tmp/tsc-web.yaml" (apps/v1beta1 with topologySpreadConstraints).
     const s19 = taskById('scheduling')!.stops.find((s) => s.version === 'v1.19')!.failsBefore!;
     expect(new RegExp(s19.expect).test('error: error validating "/tmp/tsc-web.yaml": error validating data: found invalid field topologySpreadConstraints for v1.PodSpec; if you choose to ignore these errors, turn validation off with --validate=false')).toBe(true);
+  });
+  it('the maps name every task by the title its page shows', () => {
+    for (const task of TASKS) expect(TASK_TITLES[task.id], task.id).toEqual(task.title);
   });
   it('every command check has a chip with the same command that names its goal', () => {
     for (const task of TASKS) for (const stop of task.stops) for (const g of stop.goals) {

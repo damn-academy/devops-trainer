@@ -82,17 +82,18 @@ export const ERA_TITLES: Record<Era, Bi> = {
   D: bi('Эпоха D: etcd третьей версии', 'Era D: etcd v3'),
 };
 
+/** The titles of the ten tasks, as their pages show them (tasks/*.ts). */
 export const TASK_TITLES: Record<string, Bi> = {
-  replicas: bi('Запустить приложение в трёх копиях и пережить потерю пода', 'Run an application in three copies and survive the loss of a pod'),
-  rollout: bi('Выкатить новую версию и откатить неудачную', 'Roll out a new version and roll back a bad one'),
-  expose: bi('Открыть приложение пользователям', 'Expose an application to users'),
-  config: bi('Передать приложению настройки и пароль', 'Pass settings and a password to an application'),
-  stateful: bi('Запустить базу данных, которая переживает перезапуск', 'Run a database that survives a restart'),
-  jobs: bi('Выполнить разовую задачу и задачу по расписанию', 'Run a one-off job and a scheduled job'),
-  access: bi('Дать разработчику доступ только к своему пространству имён', 'Give a developer access to their own namespace only'),
-  extend: bi('Добавить в API свой тип объекта', 'Add your own object type to the API'),
-  admission: bi('Запретить привилегированные контейнеры', 'Forbid privileged containers'),
-  scheduling: bi('Разложить копии приложения по разным узлам', 'Spread the copies of an application across nodes'),
+  replicas: bi('Держать три копии веб-сервера', 'Keep three copies of a web server'),
+  rollout: bi('Выкатить новый образ и откатить его', 'Roll out a new image and roll it back'),
+  expose: bi('Дать веб-серверу постоянный адрес и пустить к нему трафик снаружи', 'Give a web server a stable address and let outside traffic reach it'),
+  config: bi('Передать приложению настройки и пароль', 'Hand an application its settings and a password'),
+  stateful: bi('Запустить базу данных, данные которой переживают под', 'Run a database whose data outlives its pod'),
+  jobs: bi('Запустить резервное копирование один раз и по расписанию', 'Run a backup once and on a schedule'),
+  access: bi('Дать разработчику доступ только к своему пространству имён', 'Give a developer access to one namespace only'),
+  extend: bi('Добавить в кластер свой тип объекта', 'Add your own object type to the cluster'),
+  admission: bi('Не пустить привилегированные контейнеры', 'Keep privileged containers out'),
+  scheduling: bi('Разложить копии по разным узлам', 'Spread the copies over different nodes'),
 };
 
 const MONTHS_RU = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь'];

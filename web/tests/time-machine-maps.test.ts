@@ -231,10 +231,10 @@ describe('cards', () => {
     }
     expect(card().querySelector('[data-feature="petset"]')).not.toBeNull();
     for (const p of sf.projects ?? []) expect(hrefs()).toContain(`#/time-machine/landscape?project=${p}`);
-    // Task pages are not there yet: task names are plain text.
+    // Task names link to the task pages.
     for (const id of sf.tasks ?? []) {
       expect(card().textContent).toContain(TASK_TITLES[id].en);
-      expect(hrefs()).not.toContain(`#/time-machine/task/${id}`);
+      expect(hrefs()).toContain(`#/time-machine/task/${id}`);
     }
     // The replaced feature opens its own card, which links back.
     (card().querySelector('[data-feature="petset"]') as HTMLElement).click();

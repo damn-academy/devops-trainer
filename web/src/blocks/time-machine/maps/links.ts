@@ -2,8 +2,8 @@
 // not depend on the router: #/time-machine/<version>, #/time-machine/map,
 // #/time-machine/landscape and, from milestone 3, #/time-machine/task/<id>.
 
-/** Task pages arrive in milestone 3; until then task names are shown without links. */
-export const TASK_PAGES_READY = false;
+/** The task pages are in place: task names on the maps link to them. */
+export const TASK_PAGES_READY = true;
 
 export const versionHref = (id: string) => `#/time-machine/${encodeURIComponent(id)}`;
 export const taskHref = (id: string) => `#/time-machine/task/${encodeURIComponent(id)}`;
