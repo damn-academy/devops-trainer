@@ -11,13 +11,12 @@ import { compareHref, FIRST, LATEST } from '../maps/compare';
 import '../maps/maps.css';
 import { TOOL_TITLE, crumbs, howto, theory } from './common';
 
-export const MAP_TITLE = bi('Карта функциональности Kubernetes', 'Kubernetes functionality map');
+export { MAP_TITLE } from './texts';
+import { MAP_DESCRIPTION, MAP_TITLE } from './texts';
 
 export function featureMapPage(): Page {
   setTitle(t(MAP_TITLE), t(TOOL_TITLE));
-  setDescription(t(bi(
-    'Все возможности Kubernetes на шкале версий от v0.2 до v1.37: когда каждая появилась, перешла в бету и GA, устарела и была удалена.',
-    'Every Kubernetes feature on a timeline of versions from v0.2 to v1.37: when each appeared, reached beta and GA, was deprecated and removed.')));
+  setDescription(t(MAP_DESCRIPTION));
   const q = hashQuery(location.hash);
   const vars = { n: count(FEATURES.length, ['возможность', 'возможности', 'возможностей'], ['feature', 'features']), m: VERSIONS.length };
   const mapHost = h('div.tmm-host');

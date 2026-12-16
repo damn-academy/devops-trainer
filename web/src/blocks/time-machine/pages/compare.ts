@@ -11,13 +11,12 @@ import { hashQuery, landscapeHref, mapHref } from '../maps/links';
 import '../maps/maps.css';
 import { TOOL_TITLE, crumbs, howto, theory } from './common';
 
-export const COMPARE_TITLE = bi('Сравнение версий Kubernetes', 'Comparing Kubernetes versions');
+export { COMPARE_TITLE } from './texts';
+import { COMPARE_DESCRIPTION, COMPARE_TITLE } from './texts';
 
 export function comparePage(): Page {
   setTitle(t(COMPARE_TITLE), t(TOOL_TITLE));
-  setDescription(t(bi(
-    'Отметьте любые версии Kubernetes от v0.2 до v1.37 и сравните их рядом: страница покажет, какие возможности были в каждой версии и в какой стадии, и что между версиями появилось, перешло в бету или GA, устарело или было удалено.',
-    'Tick any Kubernetes versions from v0.2 to v1.37 and compare them side by side: the page shows which features each version had and at which stage, and what appeared, moved to beta or GA, was deprecated or removed between them.')));
+  setDescription(t(COMPARE_DESCRIPTION));
   const state = parseCompareQuery(hashQuery(location.hash));
   const host = h('div.tmm-host');
   const el = h('div.tm-page.tmm-page.tmc-page', {},

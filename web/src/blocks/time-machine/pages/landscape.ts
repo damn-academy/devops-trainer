@@ -9,13 +9,12 @@ import { hashQuery, landscapeHref, mapHref } from '../maps/links';
 import '../maps/maps.css';
 import { TOOL_TITLE, crumbs, howto, theory } from './common';
 
-export const LANDSCAPE_TITLE = bi('Карта проектов cloud native', 'Cloud native landscape');
+export { LANDSCAPE_TITLE } from './texts';
+import { LANDSCAPE_DESCRIPTION, LANDSCAPE_TITLE } from './texts';
 
 export function landscapePage(): Page {
   setTitle(t(LANDSCAPE_TITLE), t(TOOL_TITLE));
-  setDescription(t(bi(
-    'Проекты вокруг Kubernetes на той же шкале версий: когда каждый появился, когда прошёл уровни CNCF и на какие возможности Kubernetes он опирается.',
-    'The projects around Kubernetes on the same timeline of versions: when each started, when it moved through the CNCF maturity levels and which Kubernetes features it builds on.')));
+  setDescription(t(LANDSCAPE_DESCRIPTION));
   const q = hashQuery(location.hash);
   const year = q.year && /^\d{4}$/.test(q.year) ? Number(q.year) : undefined;
   const host = h('div.tmm-host');

@@ -14,16 +14,13 @@ import { h } from '../core/dom';
 import { bi, t, type Bi } from '../core/i18n';
 import { href } from '../core/router';
 import { emptyState, prose, setTitle, type Page } from './common';
+import { ABOUT_LEDE } from './page-texts';
 import { ABOUT_PAGES, ABOUT_TITLE, type AboutPageDef, type AboutPageId } from './about-content';
 
 export { ABOUT_PAGES, ABOUT_TITLE } from './about-content';
 
 export const ABOUT_LINK = bi('Справка о платформе', 'About the platform');
 
-const ABOUT_LEDE = bi(
-  'Здесь собрана вся справка о платформе: как проходить профессии и курсы и где хранится прогресс, как устроены симуляторы и настоящие машины, как развернуть платформу в своей компании или школе и как предложить в неё исправление.',
-  'All the help about the platform is gathered here: how to take professions and courses and where progress is kept, how the simulators and real machines are built, how to run the platform in your own company or school, and how to propose a fix to it.',
-);
 
 /** The link to the help page, or to one of its parts or sections. */
 export function aboutHref(page?: AboutPageId, section?: string): string {
