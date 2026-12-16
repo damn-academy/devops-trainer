@@ -226,8 +226,24 @@ export function podInfoMap(containers: { name: string; image: string }[], podIP:
   return out;
 }
 
+/**
+ * The PodInfo of v0.2 and v0.3: container name → docker.Container of
+ * go-dockerclient. The apiserver counts a container as running by
+ * State.Running and takes the pod IP from the "net" container.
+ */
+export function dockerPodInfoMap(containers: { name: string; image: string }[], podIP: string, startedAt: string): Obj {
+  const c = (name: string, image: string) => ({
+    ID: `${name}-emulated`, Name: name, Image: image, Config: { Image: image },
+    State: { Running: true, StartedAt: startedAt }, NetworkSettings: { IPAddress: podIP },
+  });
+  const out: Obj = { net: c('net', 'kubernetes/pause:latest') };
+  for (const x of containers) out[x.name] = c(x.name, x.image);
+  return out;
+}
+
 /** The body of a /podInfo answer in the shape the version's apiserver decodes. */
-export function podInfoBody(shape: 'map' | 'containerInfo' | 'statusResult', pod: { name: string; namespace: string; containers: { name: string; image: string }[] }, node: NodeSpec, podIP: string, startedAt: string): Obj {
+export function podInfoBody(shape: 'dockerMap' | 'map' | 'containerInfo' | 'statusResult', pod: { name: string; namespace: string; containers: { name: string; image: string }[] }, node: NodeSpec, podIP: string, startedAt: string): Obj {
+  if (shape === 'dockerMap') return dockerPodInfoMap(pod.containers, podIP, startedAt);
   const info = podInfoMap(pod.containers, podIP, startedAt);
   if (shape === 'map') return info;
   if (shape === 'containerInfo') return { kind: 'PodContainerInfo', apiVersion: 'v1beta1', containerInfo: info };

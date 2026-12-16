@@ -144,6 +144,7 @@ describe('time machine publish.mjs', () => {
 describe('time machine node profiles', () => {
   it('follows what each tag’s kubelet did', () => {
     const p = (v: string) => nodeProfile(v);
+    expect(p('v0.2').podInfo).toBe('dockerMap');
     expect(p('v0.4')).toMatchObject({ manifests: 'etcd-hosts', podInfo: 'map', nodeStatus: 'none', registers: false, lease: false, conditionTrue: 'Full' });
     expect(p('v0.5').manifests).toBe('etcd-boundpods');
     expect(p('v0.7').podInfo).toBe('containerInfo');
@@ -190,6 +191,7 @@ describe('time machine wire shapes', () => {
     const map = podInfoBody('map', pod, node, '10.244.1.2', clock.now());
     expect(Object.keys(map)).toEqual(['net', 'hello']);
     expect(map.net).toEqual({ state: { running: { startedAt: clock.now() } }, restartCount: 0, podIP: '10.244.1.2', image: 'kubernetes/pause:latest' });
+    expect(podInfoBody('dockerMap', pod, node, '10.244.1.2', clock.now())).toMatchObject({ net: { NetworkSettings: { IPAddress: '10.244.1.2' } }, hello: { State: { Running: true } } });
     expect(podInfoBody('containerInfo', pod, node, '10.244.1.2', clock.now())).toMatchObject({ kind: 'PodContainerInfo', apiVersion: 'v1beta1', containerInfo: { hello: { podIP: '10.244.1.2' } } });
     expect(podInfoBody('statusResult', pod, node, '10.244.1.2', clock.now())).toMatchObject({ kind: 'PodStatusResult', apiVersion: 'v1beta1', state: { status: 'Running', host: 'node-1', podIP: '10.244.1.2' } });
   });

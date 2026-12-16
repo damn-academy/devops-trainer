@@ -7,7 +7,9 @@
 //     etcd-boundpods  v0.5–v0.12 the same file: /registry/nodes/<host>/boundpods, a BoundPods object
 //     api             v0.13+     pkg/kubelet/config/apiserver.go: pods from the apiserver, selected by host
 //   podInfo    how the apiserver learned pod status by polling the kubelet (pkg/client/kubelet.go):
-//     map             v0.2–v0.6  GET /podInfo, a PodInfo map (container name → status)
+//     dockerMap       v0.2–v0.3  GET /podInfo, a PodInfo map of Docker containers (docker.Container:
+//                                State.Running, NetworkSettings.IPAddress of the "net" container)
+//     map             v0.4–v0.6  GET /podInfo, a PodInfo map (container name → ContainerStatus)
 //     containerInfo   v0.7–v0.8  GET /api/v1beta1/podInfo, a v1beta1 PodContainerInfo
 //     statusResult    v0.9–v0.13 GET /api/v1beta1/podInfo, a v1beta1 PodStatusResult
 //     none            v0.14+     the kubelet writes pod status itself (pkg/kubelet/status_manager.go)
@@ -20,7 +22,7 @@
 import { compareVersions } from '../../../blocks/time-machine/data/versions';
 
 export type ManifestSource = 'etcd-hosts' | 'etcd-boundpods' | 'api';
-export type PodInfoShape = 'map' | 'containerInfo' | 'statusResult' | 'none';
+export type PodInfoShape = 'dockerMap' | 'map' | 'containerInfo' | 'statusResult' | 'none';
 
 export interface NodeProfile {
   version: string;
@@ -42,7 +44,7 @@ export function nodeProfile(version: string): NodeProfile {
   return {
     version,
     manifests: at('v0.4') <= 0 ? 'etcd-hosts' : at('v0.12') <= 0 ? 'etcd-boundpods' : 'api',
-    podInfo: at('v0.6') <= 0 ? 'map' : at('v0.8') <= 0 ? 'containerInfo' : at('v0.13') <= 0 ? 'statusResult' : 'none',
+    podInfo: at('v0.3') <= 0 ? 'dockerMap' : at('v0.6') <= 0 ? 'map' : at('v0.8') <= 0 ? 'containerInfo' : at('v0.13') <= 0 ? 'statusResult' : 'none',
     nodeStatus: at('v0.13') <= 0 ? 'none' : at('v0.15') <= 0 ? 'update' : 'status',
     registers: at('v0.18') >= 0,
     lease: at('v1.14') >= 0,
