@@ -65,10 +65,14 @@ images)
   # The in-tab Cozystack of the Cozystack courses (tools/cozy-wasm/pack.sh,
   # deploy/cozystack-kw.ref) is optional in the same way: without the file
   # the site has no /cozystack-kw/ and its labs say they are not published.
+  # The Kubernetes Time Machine builds (tools/time-machine/pack.sh,
+  # deploy/time-machine.ref) are optional too: without the file the site has
+  # no /rv64/time-machine/ and the sandboxes say the version is not published.
   layers=(-f "$stage/v86.tar")
-  for part in node registry cozystack; do
+  for part in node registry cozystack time-machine; do
     file=$src/deploy/kube-$part.ref
     [[ $part == cozystack ]] && file=$src/deploy/cozystack-kw.ref
+    [[ $part == time-machine ]] && file=$src/deploy/time-machine.ref
     [[ -s $file ]] || continue
     ref=$(tr -d '[:space:]' < "$file")
     [[ $ref =~ ^sankofa/devops-trainer-$part@sha256:[0-9a-f]{64}$ ]] || { echo "bad ${file#"$src"/}: $ref" >&2; exit 1; }
