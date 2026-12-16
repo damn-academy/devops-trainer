@@ -27,7 +27,7 @@ postgres-orders   …     2           1       Waiting for the instances to becom
 export const labFailoverService: Lesson = {
   id: `${BLOCK}.lab-failover-service`,
   block: BLOCK,
-  title: bi('Лабораторная «Сервис переживает переключение»', 'Lab: the service survives a failover'),
+  title: bi('Лабораторная работа «Сервис переживает переключение»', 'Lab: the service survives a failover'),
   summary: bi(
     'Вы запускаете постоянную запись в базу `orders` через `postgres-orders-rw`, выключаете узел с основным экземпляром, следите, как запись прерывается и после короткого перерыва продолжается на новом основном экземпляре, а потом по числу строк в таблице считаете, сколько записей не дошло.',
     'You start constant writes to the database `orders` through `postgres-orders-rw`, power off the node with the primary, watch the writes stop and, after a short break, resume on the new primary, and then count the rows in the table to find how many writes did not get through.',

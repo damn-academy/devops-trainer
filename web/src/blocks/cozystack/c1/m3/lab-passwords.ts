@@ -26,7 +26,7 @@ postgres-orders.web      Postgres/orders   web      Minted      41m`;
 export const labTeamPasswords: Lesson = {
   id: `${BLOCK}.lab-team-passwords`,
   block: BLOCK,
-  title: bi('Лабораторная «Пароли команды»', 'Lab: the team’s passwords'),
+  title: bi('Лабораторная работа «Пароли команды»', 'Lab: the team’s passwords'),
   summary: bi(
     'Вы выдаёте пароль пользователю `web` и входите с ним в базу `orders`, убеждаетесь, что `report` не может писать, отзываете пароль `web` и видите отказ при входе со старым паролем, выдаёте новый и входите снова, а потом добавляете в манифест пользователя `batch` и убираете его, следя за его объектом Credential.',
     'You mint a password for the user `web` and sign in to the database `orders` with it, make sure that `report` cannot write, revoke the password of `web` and see the old password refused, mint a new one and sign in again, and then add the user `batch` to the manifest and remove it, watching its Credential object.',
