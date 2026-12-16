@@ -54,3 +54,27 @@ describe('hook Job scripts', () => {
     expect(results[0].error).toBe('job data-volume-resize-hook failed: BackoffLimitExceeded');
   });
 });
+
+describe('hook Jobs with a shell construct', () => {
+  it('runs no container of a Job whose main container is not a kubectl list', async () => {
+    const job = `apiVersion: batch/v1
+kind: Job
+metadata:
+  name: repair
+spec:
+  template:
+    spec:
+      initContainers:
+        - name: wait
+          command: [sh, -ec]
+          args: ["kubectl get job repair"]
+      containers:
+        - name: run
+          command: [bash, /scripts/run.sh]
+`;
+    const calls: string[][] = [];
+    const [result] = await runHookScripts([job], 'tenant-academy', async (args) => { calls.push(args); return { code: 0, stdout: '', stderr: '' }; });
+    expect(calls).toEqual([]);
+    expect(result.skipped).toMatch(/runs no shell script/);
+  });
+});

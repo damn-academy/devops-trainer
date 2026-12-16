@@ -3,6 +3,9 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { afterAll, describe, expect, it } from 'vitest';
 import { bootCozystack, type CozystackTab } from '../src/engine/cozystack-kw/platform';
+import { hardTimeout } from './heavy-timeout';
+
+hardTimeout('cozystack-gc');
 
 const dir = process.env.COZYSTACK_KW;
 describe.skipIf(!dir)('E3 dependency graph GC', () => {

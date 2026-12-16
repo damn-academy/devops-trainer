@@ -13,6 +13,9 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { ChunkedDecoder, httpRequest, type ByteConn } from '../src/engine/cozystack-kw/http';
 import { chartFor, metadataField, renderRelease, withLabels, type Bundle } from '../src/engine/cozystack-kw/helm';
 import { identityHeaders, IDENTITIES, type CozystackTab } from '../src/engine/cozystack-kw/platform';
+import { hardTimeout } from './heavy-timeout';
+
+hardTimeout('cozystack-kw');
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();

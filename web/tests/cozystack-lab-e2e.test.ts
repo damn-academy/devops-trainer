@@ -17,6 +17,9 @@ import type { CozystackTab, Identity } from '../src/engine/cozystack-kw/platform
 import type { Recorder } from '../src/engine/cozystack-kw/record';
 import type { CozyShell } from '../src/engine/cozystack-kw/shell';
 import type { ShellIO } from '../src/engine/cloudlab/shell';
+import { hardTimeout } from './heavy-timeout';
+
+hardTimeout('cozystack-lab-e2e');
 
 const DIR = process.env.COZYSTACK_KW ?? '';
 const enabled = !!DIR && ['kube.wasm', 'wasm_exec.js', 'cozy.wasm', 'cozystack-bundle.json'].every((f) => existsSync(`${DIR}/${f}`));

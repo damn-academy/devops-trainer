@@ -9,6 +9,9 @@ import { Kube } from '../src/engine/cozystack-kw/client';
 import { FluxCli } from '../src/engine/cloudlab/gitops/flux-cli';
 import type { FluxControllers } from '../src/engine/cloudlab/gitops/controllers';
 import type { CozystackTab } from '../src/engine/cozystack-kw/platform';
+import { hardTimeout } from './heavy-timeout';
+
+hardTimeout('cozystack-e4');
 const ok = (stdout = '') => ({ stdout, stderr: '', code: 0 });
 const endpoint = () => ({ server: 'https://front.tab.invalid', token: 'capability', client: new Kube(async () => new Response('{}')), kubectl: vi.fn(async () => ok('tenant\n')) });
 afterEach(() => { endpoints.clear(); workspace.fs.cwd = '/home/student'; });

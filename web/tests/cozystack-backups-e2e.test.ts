@@ -9,6 +9,9 @@ import { databaseFor } from '../src/engine/cozystack-kw/psql';
 import { s3store } from '../src/engine/cozystack-kw/apps/s3store';
 import { collectExtensionFacts } from '../src/engine/cozystack-kw/ext';
 import { newRecorder } from '../src/engine/cozystack-kw/record';
+import { hardTimeout } from './heavy-timeout';
+
+hardTimeout('cozystack-backups-e2e');
 const DIR = process.env.COZYSTACK_KW ?? '';
 const enabled = !!DIR && existsSync(`${DIR}/cozystack-bundle.json`);
 const CNPG = 'postgresql.cnpg.io/v1';

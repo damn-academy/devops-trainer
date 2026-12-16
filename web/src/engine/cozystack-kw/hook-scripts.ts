@@ -111,6 +111,9 @@ export async function runHookScripts(docs: string[], releaseNamespace: string, k
     const as = `system:serviceaccount:${ns}:${pod.serviceAccountName ?? 'default'}`;
     const result: HookScriptResult = { job: name, ran: [] };
     results.push(result);
+    // Plan every container first: a Job runs whole or not at all, so an init
+    // container's kubectl lines never run when its main container cannot.
+    const plans: string[][][] = [];
     for (const container of [...(pod.initContainers ?? []), ...(pod.containers ?? [])] as Obj[]) {
       const script = containerScript(container);
       if (script === undefined) { result.skipped = `container ${container.name} runs no shell script`; break; }
@@ -118,19 +121,18 @@ export async function runHookScripts(docs: string[], releaseNamespace: string, k
       const env = Object.fromEntries(((container.env ?? []) as Obj[]).filter((e) => typeof e.value === 'string').map((e) => [e.name, e.value]));
       const plan = scriptCommands(script, env);
       if ('skipped' in plan) { result.skipped = plan.skipped; break; }
-      for (const args of plan.commands) {
-        const namespaced = args.some((a) => a === '-n' || a === '--namespace' || a.startsWith('--namespace=') || a === '-A' || a === '--all-namespaces');
-        const full = [...args, ...(namespaced ? [] : ['-n', ns]), `--as=${as}`];
-        const r = await kubectl(full);
-        result.ran.push(args);
-        if (r.code !== 0) {
-          // `sh -e`: the first failing command fails the container, and the Job after its retries.
-          onLog(`hook ${ns}/${name}: kubectl ${args.join(' ')}: ${(r.stderr || r.stdout).trim()}`);
-          result.error = `job ${name} failed: BackoffLimitExceeded`;
-          break;
-        }
+      plans.push(plan.commands);
+    }
+    if (!result.skipped) for (const args of plans.flat()) {
+      const namespaced = args.some((a) => a === '-n' || a === '--namespace' || a.startsWith('--namespace=') || a === '-A' || a === '--all-namespaces');
+      const r = await kubectl([...args, ...(namespaced ? [] : ['-n', ns]), `--as=${as}`]);
+      result.ran.push(args);
+      if (r.code !== 0) {
+        // `sh -e`: the first failing command fails the container, and the Job after its retries.
+        onLog(`hook ${ns}/${name}: kubectl ${args.join(' ')}: ${(r.stderr || r.stdout).trim()}`);
+        result.error = `job ${name} failed: BackoffLimitExceeded`;
+        break;
       }
-      if (result.error) break;
     }
     if (result.skipped) onLog(`hook ${ns}/${name}: not run in the tab (${result.skipped})`);
     if (result.error) break;

@@ -10,6 +10,9 @@ import { splitArgs } from '../src/engine/kube-wasm/loader';
 import { requestHttp } from '../src/engine/cozystack-kw/net/curl';
 import { readLogs } from '../src/engine/cozystack-kw/obs/logs';
 import type { Obj } from '../src/engine/cozystack-kw/client';
+import { hardTimeout } from './heavy-timeout';
+
+hardTimeout('cozystack-e2');
 const dir = process.env.COZYSTACK_KW ?? '';
 const enabled = !!dir && existsSync(`${dir}/cozy.wasm`);
 const ns = 'tenant-academy';

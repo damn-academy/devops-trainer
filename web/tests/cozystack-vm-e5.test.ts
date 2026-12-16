@@ -7,6 +7,9 @@ import { afterAll, describe, expect, it } from 'vitest';
 import type { Bundle } from '../src/engine/cozystack-kw/helm';
 import type { CozystackTab } from '../src/engine/cozystack-kw/platform';
 import type { Obj } from '../src/engine/cozystack-kw/client';
+import { hardTimeout } from './heavy-timeout';
+
+hardTimeout('cozystack-vm-e5');
 
 const DIR = process.env.COZYSTACK_KW ?? '';
 const enabled = !!DIR && ['kube.wasm', 'wasm_exec.js', 'cozy.wasm', 'cozystack-bundle.json'].every((f) => existsSync(`${DIR}/${f}`));

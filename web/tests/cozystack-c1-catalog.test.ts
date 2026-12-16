@@ -6,6 +6,9 @@ import { apiPath, type Obj } from '../src/engine/cozystack-kw/client';
 import { IDENTITIES, type CozystackTab } from '../src/engine/cozystack-kw/platform';
 import { extensionCommand, type CommandCtx } from '../src/engine/cozystack-kw/ext';
 import { newRecorder } from '../src/engine/cozystack-kw/record';
+import { hardTimeout } from './heavy-timeout';
+
+hardTimeout('cozystack-c1-catalog');
 
 const DIR = process.env.COZYSTACK_KW ?? '';
 describe.skipIf(!DIR || !existsSync(`${DIR}/cozy.wasm`))('C1 catalog against real platform', () => {
