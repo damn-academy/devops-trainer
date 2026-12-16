@@ -93,7 +93,7 @@ async function solveTask(browser, devQuery, task, v, available) {
     await page.waitForTimeout(1500);
   };
   const chips = page.locator('.tm-task-main .tm-cmd');
-  const ids = await page.locator('.tm-task-main .tm-goal').evaluateAll((els) => els.map((e) => e.dataset.goal));
+  const ids = await page.locator('.tm-task-page .tm-goal').evaluateAll((els) => els.map((e) => e.dataset.goal));
   if (await page.locator('.tm-task-main .tm-cmd[data-goal]').count()) {
     // The chips in the order the learner reads them; a chip marked with a
     // goal's id (TaskCommand.goal) brings it about, so after the last chip of
@@ -160,7 +160,13 @@ async function comparePage(browser, devQuery, task, a, b) {
   page.on('pageerror', (e) => log({ compare: true, pageerror: e.message }));
   const ts = Date.now();
   await page.goto(`${base}${devQuery}#/time-machine/compare/${task}/${a}/${b}`);
-  await page.waitForSelector('.tm-compare-frame');
+  // The summary: the stops in between, the steps table and the manifests diffed against the earlier stop.
+  await page.waitForSelector('.tm-compare-col button');
+  expect(await page.locator('.tm-compare-stops li').count() > 0, `compare ${a}/${b}: the stops in between are listed`);
+  expect(await page.locator('.tm-compare-steps tbody tr').count() > 0, `compare ${a}/${b}: the steps table has rows`);
+  // The sandboxes start on demand: two control planes in one tab only when asked.
+  expect(await page.locator('.tm-compare-frame').count() === 0, `compare ${a}/${b}: no sandbox before the buttons`);
+  for (const btn of await page.locator('.tm-compare-col button').all()) await btn.click();
   expect(await page.locator('.tm-compare-frame').count() === 2, `compare ${a}/${b}: two iframes`);
   for (const [i, v] of [a, b].entries()) {
     const frame = page.frameLocator('.tm-compare-frame').nth(i);

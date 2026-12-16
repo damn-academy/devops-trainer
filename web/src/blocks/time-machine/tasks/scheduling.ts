@@ -103,6 +103,13 @@ const three: Goal = { id: 'three', text: bi('Работают три копии 
 const spread: Goal = { id: 'spread', text: bi('Все три копии стоят на разных узлах.', 'All three copies sit on different nodes.'), check: { type: 'spread', labels: { app: 'web' }, nodes: 3 } };
 const recovers: Goal = { id: 'recovers', text: bi('После удаления одного пода снова работают три копии.', 'After one pod is deleted, three copies run again.'), check: { type: 'recovers', labels: { app: 'web' }, count: 3 } };
 const goals = [three, spread, recovers];
+/** v1.19: what anti-affinity cannot do. Six copies on three nodes, two on each; three stays met when the copies grow. */
+const sixGoals: Goal[] = [
+  { ...three, check: { type: 'running', labels: { app: 'web' }, count: 3, atLeast: true } },
+  spread,
+  recovers,
+  { id: 'six', after: 'recovers', text: bi('После масштабирования до шести копий на каждом узле стоят ровно две.', 'After scaling to six copies, every node holds exactly two.'), check: { type: 'spread', labels: { app: 'web' }, nodes: 3, maxPerNode: 2, count: 6 } },
+];
 
 const deleteOne = { cmd: 'kubectl delete pod {pod:app=web}', goal: 'recovers', note: bi('удаляет одну из копий: имя работающего пода подставится само', 'deletes one of the copies: the name of a running pod is filled in') };
 const podsWide = { cmd: 'kubectl get pods -o wide', note: bi('показывает, на каком узле стоит каждая копия', 'shows the node of every copy') };
@@ -237,9 +244,9 @@ export const SCHEDULING: Task = {
         { cmd: 'kubectl create -f ~/web.yaml', goal: 'three', note: bi('создаёт Deployment с правилом равномерного распределения', 'creates the Deployment with the even spread rule') },
         podsWide,
         deleteOne,
-        { cmd: 'kubectl scale deployment web --replicas=6', note: bi('шесть копий ложатся по две на узел', 'six copies go two per node') },
+        { cmd: 'kubectl scale deployment web --replicas=6', goal: 'six', note: bi('шесть копий ложатся по две на узел', 'six copies go two per node') },
       ],
-      goals,
+      goals: sixGoals,
       failsBefore: {
         version: 'v1.7',
         cmd: 'kubectl create -f ~/web.yaml',

@@ -6,7 +6,7 @@
 // (hostPath cannot be resized) and v1.24 (resize accepted, no expander).
 
 import { bi } from '../../../core/i18n';
-import type { Goal, Task, TaskFile } from './types';
+import type { Goal, Task, TaskCommand, TaskFile } from './types';
 
 const K = 'https://github.com/kubernetes/kubernetes';
 const W = 'https://github.com/kubernetes/website/blob';
@@ -106,7 +106,13 @@ const dbYaml = (parts: string[]): TaskFile => ({ name: 'db.yaml', body: parts.jo
 
 const runningGoal = (count: number): Goal => ({ id: 'running', text: count === 1 ? bi('Под db с меткой app=db работает.', 'The db pod labelled app=db is running.') : bi('Работают обе копии базы db-0 и db-1.', 'Both database copies, db-0 and db-1, are running.'), check: { type: 'running', labels: db, count } });
 const boundGoal = (i: number): Goal => ({ id: `bound-${i}`, text: bi(`Заявка data-db-${i} привязана к постоянному тому.`, `The data-db-${i} claim is bound to a persistent volume.`), check: { type: 'field', kind: 'PersistentVolumeClaim', name: `data-db-${i}`, namespace: 'default', path: 'status.phase', equals: 'Bound' } });
-const setGoals = [runningGoal(2), boundGoal(0), boundGoal(1)];
+/** The point of the task: db-0, recreated, comes back with its own claim. */
+const recreateGoals: Goal[] = [
+  { id: 'recovers', text: bi('После удаления пода db-0 снова работают обе копии.', 'After the db-0 pod is deleted, both copies run again.'), check: { type: 'recovers', labels: db, count: 2 } },
+  { id: 'kept', after: 'recovers', text: bi('Новый под db-0 подключил ту же заявку data-db-0, а значит, и тот же диск.', 'The new db-0 pod mounts the same data-db-0 claim, and so the same disk.'), check: { type: 'field', kind: 'Pod', name: 'db-0', namespace: 'default', path: 'spec.volumes.*.persistentVolumeClaim.claimName', equals: 'data-db-0' } },
+];
+const deleteDb0: TaskCommand = { cmd: 'kubectl delete pod db-0', goal: 'recovers', note: bi('удаляет копию db-0; контроллер создаёт её заново под тем же именем', 'deletes the db-0 copy; the controller creates it again under the same name') };
+const setGoals = [runningGoal(2), boundGoal(0), boundGoal(1), ...recreateGoals];
 
 export const STATEFUL: Task = {
   id: 'stateful',
@@ -184,6 +190,7 @@ export const STATEFUL: Task = {
         { cmd: 'kubectl create -f ~/db.yaml', goal: 'running', note: bi('создаёт тома, сервис db и PetSet с двумя копиями', 'creates the volumes, the db service and a PetSet with two copies') },
         { cmd: 'kubectl get pods', note: bi('показывает копии db-0 и db-1', 'shows the db-0 and db-1 copies') },
         { cmd: 'kubectl get pvc', note: bi('показывает заявку каждой копии и том, к которому она привязана', 'shows each copy’s claim and the volume it is bound to') },
+        deleteDb0,
       ],
       goals: setGoals,
       easier: bi(
@@ -208,6 +215,7 @@ export const STATEFUL: Task = {
         { cmd: 'kubectl create -f ~/db.yaml', goal: 'running', note: bi('создаёт тома, сервис db и StatefulSet с двумя копиями', 'creates the volumes, the db service and a StatefulSet with two copies') },
         { cmd: 'kubectl get statefulsets', note: bi('показывает StatefulSet и число готовых копий', 'shows the StatefulSet and the number of ready copies') },
         { cmd: 'kubectl get pvc', note: bi('показывает заявки копий', 'shows the copies’ claims') },
+        deleteDb0,
       ],
       goals: setGoals,
       easier: bi(
@@ -231,6 +239,7 @@ export const STATEFUL: Task = {
         { cmd: 'kubectl create -f ~/db.yaml', goal: 'running', note: bi('создаёт класс local, тома, сервис db и StatefulSet', 'creates the local class, the volumes, the db service and the StatefulSet') },
         { cmd: 'kubectl get statefulsets', note: bi('показывает StatefulSet и число готовых копий', 'shows the StatefulSet and the number of ready copies') },
         { cmd: 'kubectl get pvc', note: bi('показывает заявки, их класс и привязанные тома', 'shows the claims, their class and the bound volumes') },
+        deleteDb0,
       ],
       goals: setGoals,
       failsBefore: {
@@ -262,6 +271,7 @@ export const STATEFUL: Task = {
       commands: [
         { cmd: 'kubectl create -f ~/db.yaml', goal: 'running', note: bi('создаёт класс local с разрешённым расширением, тома, сервис и StatefulSet', 'creates the local class with expansion allowed, the volumes, the service and the StatefulSet') },
         { cmd: 'kubectl get pvc', note: bi('показывает, что заявки привязаны', 'shows that the claims are bound') },
+        deleteDb0,
         { cmd: 'kubectl patch pvc data-db-0 -p \'{"spec":{"resources":{"requests":{"storage":"2Gi"}}}}\'', goal: 'resized', note: bi('просит для копии db-0 диск в 2Gi', 'asks for a 2Gi disk for the db-0 copy') },
         { cmd: 'kubectl describe pvc data-db-0', note: bi('показывает новый запрос и событие контроллера расширения', 'shows the new request and the expansion controller’s event') },
       ],

@@ -16,7 +16,7 @@ import { bi, t, UI } from '../../../core/i18n';
 import { href, type Route } from '../../../core/router';
 import { emptyState, setDescription, setTitle, type Page } from '../../../app/common';
 import type { SandboxHandle, SandboxSession } from '../../../engine/time-machine/sandbox';
-import { versionById, VERSIONS } from '../data/versions';
+import { compareVersions, versionById, VERSIONS } from '../data/versions';
 import { crumbs, TOOL_TITLE } from '../pages';
 import { lineDiff } from './diff';
 import { apiFacts, type Facts } from './facts';
@@ -46,18 +46,21 @@ const L = {
   diffNote: (prev: string) => bi(`Строки, изменившиеся с ${prev}, выделены.`, `Lines changed since ${prev} are highlighted.`),
   goals: bi('Цели', 'Goals'),
   goalsIdle: bi('Цели отмечаются по фактам из кластера, когда песочница запущена.', 'Goals are checked off automatically from what the running cluster reports.'),
-  goalsDone: bi('Все цели выполнены: кластер этой версии решает задачу сам.', 'All goals are met: this version’s cluster now handles the task on its own.'),
+  goalsDone: (stop: string) => bi(`Все цели выполнены: задача решена способом ${stop}.`, `All goals are met: the task is solved the ${stop} way.`),
   easier: bi('Что стало проще', 'What became easier'),
   before: (v: string) => bi(`Что было до ${v}`, `What happened before ${v}`),
   runBefore: (v: string) => bi(`Запустить эту команду в ${v}`, `Run this command in ${v}`),
   ranBefore: (v: string) => bi(`Ответ настоящего Kubernetes ${v}:`, `What the real Kubernetes ${v} answered:`),
-  reproduced: bi('Ошибка совпала с записанной.', 'The error matches the recorded one.'),
-  notReproduced: bi('Ответ отличается от записанной ошибки.', 'The answer differs from the recorded error.'),
   docs: bi('Документация', 'Documentation'),
   compare: bi('Сравнить с другой версией', 'Compare with another version'),
   compareWith: (v: string) => bi(`Сравнить с ${v}`, `Compare with ${v}`),
   sandbox: (v: string) => bi(`Песочница Kubernetes ${v}`, `Kubernetes ${v} sandbox`),
   tasks: bi('Задачи', 'Tasks'),
+  startSandbox: (v: string) => bi(`Запустить песочницу ${v}`, `Start the ${v} sandbox`),
+  changes: (a: string, b: string) => bi(`Что менялось после ${a} до ${b} включительно`, `What changed after ${a}, up to and including ${b}`),
+  steps: bi('Одни и те же цели, разные команды', 'The same goals, different commands'),
+  goal: bi('Цель', 'Goal'),
+  sameStop: (a: string, b: string, stop: string) => bi(`В ${a} и ${b} задача решается одинаково, способом ${stop}.`, `In ${a} and ${b} the task is solved the same way, the ${stop} way.`),
   frameTitle: (v: string) => bi(`Песочница задачи в Kubernetes ${v}`, `The task’s sandbox in Kubernetes ${v}`),
 };
 
@@ -95,7 +98,7 @@ function fileList(stop: TaskStop, prev: TaskStop | undefined): HTMLElement {
 }
 
 /** The goals with their state; update() takes one evaluation round. */
-function goalList(goals: Goal[]): { el: HTMLElement; update(r: Map<string, GoalResult>): void } {
+function goalList(goals: Goal[], stop: string): { el: HTMLElement; update(r: Map<string, GoalResult>): void } {
   const items = new Map(goals.map((g) => [g.id, h('li.tm-goal', { 'data-goal': g.id, 'data-met': '0' }, h('span.tm-goal-mark', { 'aria-hidden': 'true' }), h('span', {}, t(g.text)), h('span.tm-goal-seen'))]));
   const note = h('p.tm-task-hint', { role: 'status', 'aria-live': 'polite' }, t(L.goalsIdle));
   const list = h('ul.tm-goals', { 'data-done': '0' }, ...items.values());
@@ -111,7 +114,7 @@ function goalList(goals: Goal[]): { el: HTMLElement; update(r: Map<string, GoalR
         all &&= !!res?.met;
       }
       list.dataset.done = all ? '1' : '0';
-      note.textContent = t(all ? L.goalsDone : L.goalsIdle);
+      note.textContent = t(all ? L.goalsDone(stop) : L.goalsIdle);
     },
   };
 }
@@ -201,7 +204,7 @@ export function taskPage(id: string, version?: string): Page {
   const pending: string[] = [];
   let facts: Facts | undefined;
   const type = (cmd: string) => (handle ? typeChip(handle, facts, cmd) : pending.push(cmd));
-  const goals = goalList(stop.goals);
+  const goals = goalList(stop.goals, stop.version);
   const box = h('div.tm-sandbox-box');
   const others = task.stops.filter((s) => s !== stop);
 
@@ -227,8 +230,7 @@ export function taskPage(id: string, version?: string): Page {
     const out = beforeBlock.querySelector('.tm-before-out')!;
     out.prepend(h('div.tm-before-result', { 'data-reproduced': d.matches ? '1' : '0' },
       h('p', {}, t(L.ranBefore(d.ran ?? ''))),
-      h('pre', {}, d.out ?? ''),
-      h('p.tm-task-hint', {}, t(d.matches ? L.reproduced : L.notReproduced))));
+      h('pre', {}, d.out ?? '')));
   };
   window.addEventListener('message', onMessage);
 
@@ -250,12 +252,11 @@ export function taskPage(id: string, version?: string): Page {
         prev ? h('div.tm-task-block', {}, h('h3', {}, t(L.easier)), h('p', {}, t(stop.easier))) : h('p', {}, t(stop.easier)),
         commandList(stop, prev, type),
         fileList(stop, prev),
-        goals.el,
         h('div.tm-task-block', {}, h('h3', {}, t(L.docs)),
           h('ul', {}, ...stop.docs.map((d) => h('li', {}, h('a', { href: d.url, rel: 'noopener', target: '_blank' }, t(d.label)))))),
         others.length ? h('nav.tm-task-block.tm-compare-links', {}, h('h3', {}, t(L.compare)),
           h('ul', {}, ...others.map((o) => h('li', {}, h('a', { href: href({ name: 'time-machine', view: 'compare', task: task.id, version: v.id, b: o.version }) }, t(L.compareWith(o.version))))))) : null),
-      h('div.tm-task-side', {}, h('h2', {}, t(L.sandbox(v.id))), box, beforeBlock)));
+      h('div.tm-task-side', {}, h('h2', {}, t(L.sandbox(v.id))), box, goals.el, beforeBlock)));
 
   if (focusSlider) {
     focusSlider = false;
@@ -285,19 +286,43 @@ export function taskPage(id: string, version?: string): Page {
   };
 }
 
+/** Rows of the compare table: one per goal of the later stop, with the commands each stop runs for it. */
+function stepRows(a: TaskStop, b: TaskStop): { text: Goal['text']; a: string[]; b: string[] }[] {
+  const ids = [...new Set([...b.goals, ...a.goals].map((g) => g.id))];
+  return ids.map((id) => ({
+    text: (b.goals.find((g) => g.id === id) ?? a.goals.find((g) => g.id === id))!.text,
+    a: a.commands.filter((c) => c.goal === id).map((c) => c.cmd),
+    b: b.commands.filter((c) => c.goal === id).map((c) => c.cmd),
+  })).filter((r) => r.a.length || r.b.length);
+}
+
 export function comparePage(id: string, a: string, b: string): Page {
   const task = taskById(id);
   const va = versionById(a);
   const vb = versionById(b);
   if (!task || !va || !vb) return notFound();
   setTitle(`${t(task.title)} · ${a} / ${b}`, t(TOOL_TITLE));
+  const sa = stopAt(task, a).stop;
+  const sb = stopAt(task, b).stop;
+  const [lo, hi] = compareVersions(sa.version, sb.version) <= 0 ? [sa, sb] : [sb, sa];
+  const between = task.stops.filter((s) => compareVersions(s.version, lo.version) > 0 && compareVersions(s.version, hi.version) <= 0);
+  const cmdCell = (cmds: string[]) => h('td', {}, ...cmds.map((c) => h('code', {}, c.replace(/\{pod:([^}]*)\}/g, '<pod $1>'))));
   const column = (v: string) => {
     const at = stopAt(task, v);
+    const slot = h('div.tm-compare-slot');
+    const start = h('button.btn', { type: 'button' }, t(L.startSandbox(v))) as HTMLButtonElement;
+    start.addEventListener('click', () => {
+      start.remove();
+      slot.append(h('iframe.tm-compare-frame', { src: frameSrc(task.id, v), title: t(L.frameTitle(v)) }));
+    });
+    slot.append(start);
     return h('section.tm-compare-col', { 'data-version': v },
       h('h2', {}, `${v}: ${t(at.stop.title)}`),
+      at.exact ? null : h('p.tm-task-note', {}, t(at.early ? L.early(v, at.stop.version) : L.sameAs(v, at.stop.version))),
       h('p', {}, t(at.stop.explain)),
-      h('iframe.tm-compare-frame', { src: frameSrc(task.id, v), title: t(L.frameTitle(v)), loading: 'lazy' }));
+      slot);
   };
+  const rows = stepRows(sa, sb);
   const el = h('div.tm-page.tm-compare-page', {},
     crumbs(t(task.title)),
     h('section.hero', {},
@@ -305,6 +330,18 @@ export function comparePage(id: string, a: string, b: string): Page {
       h('h1', {}, t(bi(`${task.title.ru}: ${a} и ${b}`, `${task.title.en}: ${a} and ${b}`))),
       h('p.lede', {}, t(task.situation)),
       h('p', {}, h('a', { href: href(taskRoute(task.id, a)) }, `← ${t(task.title)}, ${a}`))),
+    sa === sb ? h('p.tm-task-note', {}, t(L.sameStop(a, b, sa.version))) : h('div.tm-compare-summary', {},
+      h('section.tm-task-block', {},
+        h('h3', {}, t(L.changes(lo.version, hi.version))),
+        h('ol.tm-compare-stops', {}, ...between.map((s) => h('li', {},
+          h('a', { href: href(taskRoute(task.id, s.version)) }, `${s.version}: ${t(s.title)}`),
+          h('p', {}, t(s.easier)))))),
+      rows.length ? h('section.tm-task-block', {},
+        h('h3', {}, t(L.steps)),
+        h('table.tm-compare-steps', {},
+          h('thead', {}, h('tr', {}, h('th', {}, t(L.goal)), h('th', {}, a), h('th', {}, b))),
+          h('tbody', {}, ...rows.map((r) => h('tr', {}, h('th', { scope: 'row' }, t(r.text)), cmdCell(r.a), cmdCell(r.b)))))) : null,
+      fileList(sb, sa)),
     h('div.tm-compare-grid', {}, column(a), column(b)));
   return { el };
 }
@@ -321,7 +358,7 @@ export function framePage(id: string, version: string, before: boolean): Page {
   setTitle(t(L.frameTitle(runVersion)), t(TOOL_TITLE));
   let handle: SandboxHandle | undefined;
   let facts: Facts | undefined;
-  const goals = fb ? null : goalList(stop.goals);
+  const goals = fb ? null : goalList(stop.goals, stop.version);
   const box = h('div.tm-sandbox-box');
   const el = h('div.tm-frame-page', { 'data-version': runVersion },
     fb ? null : commandList(stop, undefined, (cmd) => { if (handle) typeChip(handle, facts, cmd); }),
