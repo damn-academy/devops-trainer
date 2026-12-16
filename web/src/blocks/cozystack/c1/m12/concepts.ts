@@ -16,7 +16,7 @@ export const M12_CONCEPTS: Concept[] = [
     'Tenant dashboards are the ready Grafana dashboards of a tenant’s monitoring, one per kind of application: CloudNativePG for Postgres, Redis, MariaDB, Kafka, ClickHouse, virtual machines, ingress controllers. The platform ships the list of dashboards, and its metrics agent collects the data for them and writes it to the tenant’s VictoriaMetrics storage.',
   ], { ru: ['панелей тенанта', 'панели Grafana'], en: ['tenant dashboard'] }),
   c('cozy.alert-rule', 'metrics-dashboards', ['правило оповещения', 'alert rule'], [
-    'Правило оповещения — выражение над метриками с длительностью `for` и меткой `severity`. Компонент vmalert мониторинга проверяет правило каждые 15 секунд, и если выражение остаётся истинным дольше `for`, правило срабатывает и отправляет оповещение в Alertmanager, а оттуда в Alerta.',
+    'Правило оповещения — выражение над метриками с длительностью `for` и меткой `severity`. Компонент vmalert мониторинга проверяет правило каждые 15 секунд, и если выражение остаётся истинным дольше `for`, правило срабатывает и отправляет оповещение в Alertmanager, а оттуда в Alerta.',
     'An alert rule is an expression over metrics with a duration `for` and a label `severity`. The monitoring’s vmalert component evaluates the rule every 15 seconds, and when the expression stays true longer than `for`, the rule fires and sends an alert to Alertmanager and from there to Alerta.',
   ], { ru: ['правила оповещения', 'правило оповещения', 'правил оповещения'], en: ['alert rules'] }),
   c('cozy.alerta', 'metrics-dashboards', ['Alerta', 'Alerta'], [
