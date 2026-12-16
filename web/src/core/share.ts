@@ -263,6 +263,7 @@ export const SECTION_COVERS: { id: string; route: string }[] = [
   { id: 'about', route: '#/about' },
   { id: 'sandbox', route: '#/sandbox' },
   { id: 'labs', route: '#/local-lab' },
+  { id: 'projects', route: '#/projects' },
 ];
 
 /** Every cover: one per catalog item (named by its share slug, hidden items too) and one per section. */
@@ -312,6 +313,8 @@ export function coverOf(route: string, r: Registry): string {
     }
     case 'time-machine':
       return 'time-machine';
+    case 'projects':
+      return 'projects';
     case 'about':
       return 'about';
     case 'sandbox':
