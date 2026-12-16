@@ -18,7 +18,8 @@
 //   #/time-machine         the Kubernetes Time Machine: every version on a timeline;
 //                          #/time-machine/<version> one version's page and sandbox
 //   #/time-machine/map     the Kubernetes Time Machine functionality map (?feature=<id>&v=<version>);
-//                          #/time-machine/landscape the cloud native landscape (?project=<id>&year=<YYYY>)
+//                          #/time-machine/landscape the cloud native landscape (?project=<id>&year=<YYYY>);
+//                          #/time-machine/compare any versions side by side (?v=v0.2,v1.36&diff=1&feature=<id>)
 //   #/local-lab            how to install the local lab dtlab on your own computer
 //   #/about                the «Справка» page: all the help on one page (optionally #/about/<part> and
 //                          #/about/<part>/<section>, which scroll to that part; #/help is the same route)
@@ -43,7 +44,7 @@ export type Route =
   | { name: 'lab'; id: string }
   | { name: 'workshop'; id: string; part?: 'run' | 'host' }
   | { name: 'local-lab' }
-  | { name: 'time-machine'; version?: string; page?: 'map' | 'landscape' }
+  | { name: 'time-machine'; version?: string; page?: 'map' | 'landscape' | 'compare' }
   | { name: 'sandbox'; id?: string }
   | { name: 'about'; page?: string; section?: string }
   | { name: 'notfound'; path: string };
@@ -77,7 +78,7 @@ export function parseRoute(hash: string): Route {
       break;
     case 'time-machine':
       if (parts.length === 1) return { name: 'time-machine' };
-      if ((id === 'map' || id === 'landscape') && parts.length === 2) return { name: 'time-machine', page: id };
+      if ((id === 'map' || id === 'landscape' || id === 'compare') && parts.length === 2) return { name: 'time-machine', page: id };
       if (id && /^v\d+\.\d+$/.test(id) && parts.length === 2) return { name: 'time-machine', version: id };
       break;
     case 'sandbox':

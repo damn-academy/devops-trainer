@@ -375,30 +375,7 @@ export function mountFeatureMap(host: HTMLElement, opts: FeatureMapOptions = {})
     const nowLine = st
       ? fmt(bi('В выбранной версии {v} эта возможность: {s}.', 'In the chosen version {v} this feature is: {s}.'), { v, s: t(STAGE_TITLES[st]) })
       : fmt(bi('В выбранной версии {v} этой возможности ещё нет.', 'In the chosen version {v} this feature does not exist yet.'), { v });
-    const stages = h('ol.tmm-stages', {}, ...f.stages.map((sg, i) => {
-      const ver = VERSIONS.find((x) => x.id === sg.version)!;
-      return h('li', {},
-        h(`span.tmm-chip.st-${sg.stage}`, {}, t(STAGE_TITLES[sg.stage])), ' ',
-        t(bi('В ', 'In ')), h('a', { href: versionHref(sg.version) }, sg.version), ` (${fullDate(ver.date)}) `,
-        t(bi('возможность ', 'it ')), t(i === 0 && sg.stage !== 'deprecated' && sg.stage !== 'removed' ? FIRST_STAGE_EVENTS[sg.stage] : STAGE_EVENTS[sg.stage]), '. ',
-        sg.note ? h('span', {}, t(sg.note), ' ') : null,
-        ext(sg.source, t(bi('источник', 'source'))));
-    }));
-    const replaced = (f.replaces ?? []).map((id) => featureById(id)).filter((x): x is Feature => !!x);
-    const by = replacedBy(f.id);
-    const featBtn = (x: Feature) => h('button.tmm-link', { type: 'button', 'data-feature': x.id, onclick: () => openFeature(x.id, true) }, t(x.title));
-    const tasks = (f.tasks ?? []).filter((id) => TASK_TITLES[id]);
-    const projects = (f.projects ?? []).map((id) => projectById(id)).filter((p) => !!p);
-    return [
-      h('p.tmm-card-summary', {}, t(f.summary)),
-      h('p.tmm-card-now', {}, t(nowLine)),
-      cardSection(t(bi('Стадии', 'Stages')), stages),
-      f.kep ? h('p', {}, ext(f.kep, t(bi('Предложение об улучшении (KEP) в kubernetes/enhancements', 'Enhancement proposal (KEP) in kubernetes/enhancements')))) : null,
-      replaced.length ? cardSection(t(bi('Заменила собой', 'Replaced')), h('p', {}, ...join(replaced.map(featBtn)))) : null,
-      by.length ? cardSection(t(bi('На смену ей пришла', 'Replaced by')), h('p', {}, ...join(by.map(featBtn)))) : null,
-      tasks.length ? cardSection(t(bi('Задачи, в которых она нужна', 'Tasks that need it')), h('ul', {}, ...tasks.map((id) => h('li', {}, taskLinks ? h('a', { href: taskHref(id) }, t(TASK_TITLES[id])) : t(TASK_TITLES[id]))))) : null,
-      projects.length ? cardSection(t(bi('Проекты cloud native вокруг неё', 'Cloud native projects around it')), h('p', {}, ...join(projects.map((p) => h('a', { href: landscapeHref({ project: p!.id }) }, p!.title))))) : null,
-    ];
+    return featureCardBody(f, { now: [h('p.tmm-card-now', {}, t(nowLine))], onFeature: (id) => openFeature(id, true), taskLinks });
   }
 
   function eraCard(era: Era): void {
@@ -479,6 +456,45 @@ export function mountFeatureMap(host: HTMLElement, opts: FeatureMapOptions = {})
     closeCard: () => card.close(),
     dispose: () => card.dispose(),
   };
+}
+
+export interface FeatureCardContext {
+  /** What the feature is like in the version(s) the learner looks at, shown under the summary. */
+  now: Child[];
+  /** Opens another feature's card (replaced, replaced by). */
+  onFeature(id: string): void;
+  taskLinks: boolean;
+  /** Extra links at the end of the card. */
+  more?: Child[];
+}
+
+/** The card of a feature, shared by the map and the comparison: summary, stages with sources, KEP, replacements, tasks, projects. */
+export function featureCardBody(f: Feature, ctx: FeatureCardContext): Child[] {
+  const stages = h('ol.tmm-stages', {}, ...f.stages.map((sg, i) => {
+    const ver = VERSIONS.find((x) => x.id === sg.version)!;
+    return h('li', {},
+      h(`span.tmm-chip.st-${sg.stage}`, {}, t(STAGE_TITLES[sg.stage])), ' ',
+      t(bi('В ', 'In ')), h('a', { href: versionHref(sg.version) }, sg.version), ` (${fullDate(ver.date)}) `,
+      t(bi('возможность ', 'it ')), t(i === 0 && sg.stage !== 'deprecated' && sg.stage !== 'removed' ? FIRST_STAGE_EVENTS[sg.stage] : STAGE_EVENTS[sg.stage]), '. ',
+      sg.note ? h('span', {}, t(sg.note), ' ') : null,
+      ext(sg.source, t(bi('источник', 'source'))));
+  }));
+  const replaced = (f.replaces ?? []).map((id) => featureById(id)).filter((x): x is Feature => !!x);
+  const by = replacedBy(f.id);
+  const featBtn = (x: Feature) => h('button.tmm-link', { type: 'button', 'data-feature': x.id, onclick: () => ctx.onFeature(x.id) }, t(x.title));
+  const tasks = (f.tasks ?? []).filter((id) => TASK_TITLES[id]);
+  const projects = (f.projects ?? []).map((id) => projectById(id)).filter((p) => !!p);
+  return [
+    h('p.tmm-card-summary', {}, t(f.summary)),
+    ...ctx.now,
+    cardSection(t(bi('Стадии', 'Stages')), stages),
+    f.kep ? h('p', {}, ext(f.kep, t(bi('Предложение об улучшении (KEP) в kubernetes/enhancements', 'Enhancement proposal (KEP) in kubernetes/enhancements')))) : null,
+    replaced.length ? cardSection(t(bi('Заменила собой', 'Replaced')), h('p', {}, ...join(replaced.map(featBtn)))) : null,
+    by.length ? cardSection(t(bi('На смену ей пришла', 'Replaced by')), h('p', {}, ...join(by.map(featBtn)))) : null,
+    tasks.length ? cardSection(t(bi('Задачи, в которых она нужна', 'Tasks that need it')), h('ul', {}, ...tasks.map((id) => h('li', {}, ctx.taskLinks ? h('a', { href: taskHref(id) }, t(TASK_TITLES[id])) : t(TASK_TITLES[id]))))) : null,
+    projects.length ? cardSection(t(bi('Проекты cloud native вокруг неё', 'Cloud native projects around it')), h('p', {}, ...join(projects.map((p) => h('a', { href: landscapeHref({ project: p!.id }) }, p!.title))))) : null,
+    ...(ctx.more ?? []),
+  ];
 }
 
 /** The card of a harness era, opened from the era band over the axis. */
