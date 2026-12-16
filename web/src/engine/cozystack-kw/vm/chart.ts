@@ -34,6 +34,8 @@ export async function vmChartDocuments(kube: Kube, hr: Obj, chart: string, docs:
   const name = hr.metadata.name;
   const v = hr.spec?.values ?? {};
   const objects: Obj[] = docs.map(d => parse(d));
+  // A chart without the documents this expansion edits is left as rendered.
+  if (!objects.some(o => o.kind === (chart === 'vm-disk' ? 'DataVolume' : 'VirtualMachine'))) return docs;
   if (chart === 'vm-disk') {
     const dv = objects.find(o => o.kind === 'DataVolume')!;
     const existing = await kube.getOr(apiPath(CDI, 'datavolumes', ns, name));

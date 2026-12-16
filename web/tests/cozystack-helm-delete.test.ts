@@ -12,7 +12,8 @@ describe('E3 Helm deletion during reconciliation', () => {
     let hr: Obj = { metadata: { name: `${chart}-db`, namespace: 'tenant-root', generation: 1, finalizers: ['finalizers.fluxcd.io'] }, spec: { chartRef: { name: `cozystack-${chart}-application-default-${chart}` } } };
     const commands: string[][] = [];
     const kube = {
-      informer: (_path: string, cb: typeof event) => { event = cb; return () => {}; },
+      // The emulator also watches Secrets and ConfigMaps for valuesFrom (E1).
+      informer: (path: string, cb: typeof event) => { if (path.includes('helmreleases')) event = cb; return () => {}; },
       getOr: async () => structuredClone(hr),
       get: async () => ({ items: [] }),
       merge: async (_path: string, patch: Obj) => {

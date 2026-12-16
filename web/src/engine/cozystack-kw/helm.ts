@@ -9,6 +9,7 @@ import { accountName } from './credentials';
 import { manifestIdentity, releaseAnnotations, renderChart, validateStorage } from './helm-render';
 import { registerState } from './ext';
 import { kafkaPoolManifests } from './apps/kafka-hooks';
+import { runHookScripts } from './hook-scripts';
 import { vmChartDocuments } from './vm/chart';
 
 /** A value of a chart the emulator substitutes: `token` in the manifest becomes the value at `path` of the release's values. */
@@ -352,7 +353,9 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
       await remove(pre.filter((d) => /before-hook-creation/.test(hookPolicy(d))));
       await apply(pre);
       if (chartName === 'kafka') await apply(kafkaPoolManifests(pre, hr));
-      const preError = await waitJobs(hr, hr.metadata.namespace, pre, durationMs(timeout));
+      // The kubectl scripts of the chart's hook Jobs (hook-scripts.ts): the tab runs no containers.
+      const runScripts = async (set: string[]) => bundle.charts[chartName].files ? (await runHookScripts(set, hr.metadata.namespace, kubectl, (s) => onLog(`${key}: ${s}`))).find((r) => r.error)?.error : undefined;
+      const preError = (await runScripts(pre)) ?? await waitJobs(hr, hr.metadata.namespace, pre, durationMs(timeout));
       if (preError) throw new Error(`failed pre-${action}: ${preError}`);
       await remove(pre.filter((d) => /hook-succeeded/.test(hookPolicy(d))));
       await apply(main);
@@ -367,7 +370,7 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
       // whose policy says hook-succeeded are deleted, their pods with them.
       await remove(post.filter((d) => /before-hook-creation/.test(hookPolicy(d))));
       await apply(post);
-      const hookError = await waitJobs(hr, hr.metadata.namespace, post, durationMs(timeout));
+      const hookError = (await runScripts(post)) ?? await waitJobs(hr, hr.metadata.namespace, post, durationMs(timeout));
       if (hookError) {
         // The release fails as helm fails it: the hook objects stay for inspection, the history entry says failed.
         const failed = failedRelease({ action, ns: hr.metadata.namespace, name: hr.metadata.name, chart: `${realChart}@${version}`, phase: `post-${action}`, error: hookError, gen, previous: hr.status?.history?.[0] });
