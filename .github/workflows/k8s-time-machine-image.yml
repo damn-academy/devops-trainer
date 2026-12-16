@@ -1,0 +1,102 @@
+name: k8s-time-machine image
+
+# Builds the standalone Kubernetes Time Machine image
+# (tools/time-machine/standalone/Dockerfile): the Time Machine pages and every
+# version build published on damn.academy, each object checked against its
+# SHA-256. Distribution files and the instructions live in
+# https://github.com/damn-academy/k8s-time-machine.
+#
+#   pull request  builds amd64 with two versions and checks the container
+#   main          pushes ghcr.io/damn-academy/k8s-time-machine:main and :sha-<commit>
+#   tag k8s-time-machine-v1.2.3
+#                 pushes :1.2.3, :1.2 and :latest
+#   by hand       gh workflow run k8s-time-machine-image.yml -R damn-academy/devops-trainer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['k8s-time-machine-v[0-9]+.[0-9]+.[0-9]+']
+    paths: &paths
+      - .github/workflows/k8s-time-machine-image.yml
+      - tools/time-machine/standalone/**
+      - deploy/headers.conf
+      - web/time-machine.html
+      - web/vite.time-machine.config.ts
+      - web/package-lock.json
+      - web/src/time-machine/**
+      - web/src/app/page-head.ts
+      - web/src/blocks/time-machine/**
+      - web/src/engine/time-machine/**
+      - web/src/engine/kube-wasm/**
+      - web/src/engine/cloudlab/**
+      - web/src/engine/rv64/**
+      - web/src/core/**
+      - web/src/styles/**
+  pull_request:
+    paths: *paths
+
+permissions:
+  contents: read
+
+concurrency:
+  group: k8s-time-machine-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGE: ghcr.io/damn-academy/k8s-time-machine
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: check a small image
+        # Two versions are enough to check the pages, the manifest and the
+        # objects; the full set is built only for the pushed image.
+        run: |
+          docker buildx build --load -f tools/time-machine/standalone/Dockerfile \
+            --build-arg TM_VERSIONS="v0.2 v1.36" -t tm-check .
+          docker run -d --name tm -p 8080:8080 tm-check
+          for i in $(seq 30); do curl -fs http://localhost:8080/healthz && break; sleep 1; done
+          curl -fsS http://localhost:8080/ | grep -q 'src/time-machine\|assets/index-'
+          curl -fsSI http://localhost:8080/ | grep -qi '^cross-origin-embedder-policy: require-corp'
+          curl -fsS http://localhost:8080/rv64/time-machine/time-machine.json | jq -e '.versions | has("v0.2") and has("v1.36")'
+          curl -fsS http://localhost:8080/rv64/node/node.json | jq -e '.kubeWasm.sha256'
+          sha=$(curl -fsS http://localhost:8080/rv64/time-machine/time-machine.json | jq -r '.versions["v0.2"].wasm.sha256')
+          curl -fsS "http://localhost:8080/rv64/time-machine/objects/$sha.zstd" | zstd -dc | sha256sum | grep -q "^$sha "
+          docker rm -f tm
+      - if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - if: github.event_name != 'pull_request'
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=raw,value=main,enable=${{ github.ref == 'refs/heads/main' }}
+            type=sha,prefix=sha-,enable=${{ github.ref == 'refs/heads/main' }}
+            type=match,pattern=k8s-time-machine-v(\d+\.\d+\.\d+),group=1
+            type=match,pattern=k8s-time-machine-v(\d+\.\d+)\.\d+,group=1
+            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/k8s-time-machine-v') }}
+      - if: github.event_name != 'pull_request'
+        # The last stage only copies files, so arm64 needs no emulation.
+        run: |
+          version=${GITHUB_REF_NAME#k8s-time-machine-v}
+          [[ $GITHUB_REF == refs/tags/* ]] || version=main
+          tags=()
+          while read -r t; do [[ -n $t ]] && tags+=(-t "$t"); done <<< "${{ steps.meta.outputs.tags }}"
+          docker buildx build --push --platform linux/amd64,linux/arm64 \
+            -f tools/time-machine/standalone/Dockerfile \
+            --build-arg VERSION="$version" --build-arg REVISION="$GITHUB_SHA" \
+            "${tags[@]}" .
+          echo "pushed: ${{ steps.meta.outputs.tags }}" | tr '\n' ' '

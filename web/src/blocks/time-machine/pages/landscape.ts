@@ -2,7 +2,7 @@
 
 import { h } from '../../../core/dom';
 import { bi, fmt, t } from '../../../core/i18n';
-import { setDescription, setTitle, type Page } from '../../../app/common';
+import { setDescription, setTitle, type Page } from '../../../app/page-head';
 import { PROJECTS } from '../data/landscape';
 import { mountLandscape } from '../maps/landscape';
 import { hashQuery, landscapeHref, mapHref } from '../maps/links';

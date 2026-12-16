@@ -4,7 +4,7 @@
 
 import { h } from '../../../core/dom';
 import { bi, t } from '../../../core/i18n';
-import { setDescription, setTitle, type Page } from '../../../app/common';
+import { setDescription, setTitle, type Page } from '../../../app/page-head';
 import { compareHref, parseCompareQuery } from '../maps/compare';
 import { mountCompare } from '../maps/compare-view';
 import { hashQuery, landscapeHref, mapHref } from '../maps/links';

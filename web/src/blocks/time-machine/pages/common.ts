@@ -1,14 +1,14 @@
 // Pieces the two map pages share: breadcrumbs, the howto panel and theory paragraphs.
 
 import { h } from '../../../core/dom';
-import { bi, t, type Bi } from '../../../core/i18n';
+import { t, type Bi } from '../../../core/i18n';
 
-import { TOOL_TITLE } from '../pages';
+import { startCrumb, TOOL_TITLE } from '../pages';
 
 export { TOOL_TITLE };
 
 export const crumbs = (here: Bi) => h('nav.crumbs', {},
-  h('a', { href: '#/' }, t(bi('Начало', 'Start'))), ' › ',
+  ...startCrumb(),
   h('a', { href: '#/time-machine' }, t(TOOL_TITLE)), ' › ', t(here));
 
 /** The howto panel; on a phone it starts folded, so the map is not three screens down. */

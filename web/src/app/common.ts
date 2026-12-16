@@ -1,6 +1,6 @@
 // Shared pieces of the app pages: levels, glossary links, sources, prose.
 
-import { clear, h, icon } from '../core/dom';
+import { clear, h } from '../core/dom';
 import { bi, t, UI, lang, type Bi } from '../core/i18n';
 import { defaultProfession, productById } from '../core/products';
 import { renderInline, renderMd } from '../core/markdown';
@@ -12,11 +12,7 @@ import { docChip, openDoc } from '../engine/docs/viewer';
 
 export { chosenLevel, setDescription, setTitle } from './status';
 
-export interface Page {
-  el: HTMLElement;
-  title?: string;
-  dispose?(): void;
-}
+export { emptyState, type Page } from './page-head';
 
 /** The learner's level in a block: chosen, else Beginner. */
 export function levelFor(block: BlockId | undefined): Level {
@@ -136,16 +132,6 @@ export function openRef(ref: DocRef): void {
   if (!openDoc(ref)) {
     if (ref.url) window.open(ref.url, '_blank', 'noopener,noreferrer');
   }
-}
-
-export function emptyState(title: Bi, body?: Bi, action?: { label: Bi; href: string }): HTMLElement {
-  return h(
-    'div.empty',
-    {},
-    h('h2', {}, t(title)),
-    body ? h('p', {}, t(body)) : null,
-    action ? h('a.btn.primary', { href: action.href }, t(action.label), icon('next')) : null,
-  );
 }
 
 export function replace(el: HTMLElement, ...children: Node[]): void {

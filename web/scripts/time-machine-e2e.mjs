@@ -14,7 +14,7 @@
 // Prints JSON lines; exits 1 when a check fails.
 //
 //   SHOTS=/w/shots [TM_PUBLISHED=/w/tm-pub] [TM_DEV=/w/tm-dist] [VERSIONS=v1.37,v0.4]
-//   [ONLY=versions|tasks] [TASKS=replicas,jobs] [TASK_VERSIONS=v1.6,v1.19,v1.37|stops] node scripts/time-machine-e2e.mjs
+//   [BASE=http://localhost:8080/] [ONLY=versions|tasks] [TASKS=replicas,jobs] [TASK_VERSIONS=v1.6,v1.19,v1.37|stops] node scripts/time-machine-e2e.mjs
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
@@ -23,8 +23,10 @@ import { timeMachineServer } from './time-machine-vite.mjs';
 const shots = path.resolve(process.env.SHOTS ?? 'tm-shots');
 fs.mkdirSync(shots, { recursive: true });
 const port = Number(process.env.PORT ?? 5198);
-const server = await timeMachineServer({ port, logLevel: 'silent' });
-const base = `http://127.0.0.1:${port}/`;
+// BASE=http://localhost:8080/ checks a running copy instead (the standalone
+// image of tools/time-machine/standalone/); give VERSIONS then.
+const server = process.env.BASE ? null : await timeMachineServer({ port, logLevel: 'silent' });
+const base = process.env.BASE ?? `http://127.0.0.1:${port}/`;
 const t0 = Date.now();
 const log = (o) => console.log(JSON.stringify({ s: Math.round((Date.now() - t0) / 100) / 10, ...o }));
 let failed = 0;
@@ -263,7 +265,7 @@ try {
   }
 } finally {
   await browser.close();
-  await server.close();
+  await server?.close();
 }
 log({ done: true, failed, shots });
 process.exit(failed ? 1 : 0);
