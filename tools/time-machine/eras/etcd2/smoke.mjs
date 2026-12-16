@@ -173,7 +173,7 @@ function rcJSON(v, name) {
 function nodeJSON(v, name, i) {
   if (v === 'v1beta1' || v === 'v1beta2') {
     return { kind: 'Minion', apiVersion: v, id: name, hostIP: `10.240.0.${10 + i}`,
-      resources: { capacity: { cpu: 2000, memory: 4294967296 } },
+      resources: { capacity: { cpu: 2000, memory: 4294967296, pods: 20 } },
       status: { conditions: [{ kind: 'Ready', status: 'Full' }] } };
   }
   const cap = { cpu: '2', memory: '4Gi', pods: '20' };
@@ -216,19 +216,51 @@ try {
   result.steps.listNodesMs = nodes.ms;
   if (nodes.code !== 0) fail(`list nodes: ${nodes.stderr}${nodes.stdout}`);
   if (!/node-1/.test(nodes.stdout)) {
-    const machines = JSON.stringify(info.args || {}).includes('--machines');
-    if (!machines) {
-      for (const [i, n] of NODES.entries()) {
-        const r = await cli(tool === 'kubecfg' ? ['-c', '-', 'create', 'minions'] : ['create', '-f', '-'], JSON.stringify(nodeJSON(v, n, i + 1)));
-        if (r.code !== 0) fail(`create node ${n}: ${r.stderr}${r.stdout}`);
+    // Releases without -machines, and v0.18 to v1.0, where the flag is
+    // deprecated and makes no nodes, wait for the kubelets to register:
+    // register them as a kubelet would. A node -machines made in the
+    // meantime answers "already exists".
+    for (const [i, n] of NODES.entries()) {
+      const node = nodeJSON(v, n, i + 1);
+      let r = await cli(tool === 'kubecfg' ? ['-c', '-', 'create', 'minions'] : ['create', '-f', '-'], JSON.stringify(node));
+      if (r.code !== 0 && /error validating/.test(r.stderr + r.stdout)) {
+        // The client-side schema of each release wants other NodeStatus
+        // fields (allocatable from v1.2 on, images required in v1.2); the
+        // apiserver accepts the node either way.
+        r = await cli(['create', '--validate=false', '-f', '-'], JSON.stringify(node));
       }
-      result.steps.registeredNodes = true;
+      if (r.code !== 0 && !/already exists/.test(r.stderr + r.stdout)) fail(`create node ${n}: ${r.stderr}${r.stdout}`);
     }
+    result.steps.registeredNodes = true;
     for (let k = 0; k < 100 && !/node-1/.test(nodes.stdout); k++) {
       await sleep(300);
       nodes = await listNodes();
     }
     if (!/node-1/.test(nodes.stdout)) fail(`nodes did not appear: ${nodes.stdout}${nodes.stderr}`);
+  }
+  // v0.14 to v0.17: the node controller made the nodes from -machines, and
+  // their kubelets post the Ready condition (PUT on the node until v0.15,
+  // on its status subresource from v0.16). Post it as they would.
+  if (/Unknown|NotReady/.test(nodes.stdout)) {
+    const flatV = v === 'v1beta1' || v === 'v1beta2';
+    const base = flatV ? `/api/${v}/minions` : `/api/${v}/nodes`;
+    for (const n of NODES) {
+      const cur = await http('GET', `${base}/${n}`);
+      if (cur.status !== 200) fail(`get node ${n}: ${cur.status} ${cur.body}`);
+      const o = JSON.parse(cur.body);
+      const t = new Date().toISOString();
+      o.status = { ...(o.status || {}), conditions: [flatV
+        ? { kind: 'Ready', status: 'True', reason: 'kubelet is posting ready status', lastProbeTime: t, lastTransitionTime: t }
+        : { type: 'Ready', status: 'True', reason: 'KubeletReady', lastProbeTime: t, lastHeartbeatTime: t, lastTransitionTime: t }] };
+      let r = await http('PUT', `${base}/${n}/status`, JSON.stringify(o));
+      if (r.status >= 400) r = await http('PUT', `${base}/${n}`, JSON.stringify(o));
+      if (r.status >= 400) fail(`update node ${n}: ${r.status} ${r.body}`);
+    }
+    result.steps.postedNodeStatus = true;
+    for (let k = 0; k < 50 && /Unknown|NotReady/.test(nodes.stdout); k++) {
+      await sleep(200);
+      nodes = await listNodes();
+    }
   }
   console.log(nodes.stdout.trimEnd());
 

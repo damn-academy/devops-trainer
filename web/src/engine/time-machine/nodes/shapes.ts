@@ -260,7 +260,9 @@ export function parseBoundPods(source: 'etcd-hosts' | 'etcd-boundpods', value: s
 /** A new node object, as a kubelet that registers itself sends it (v0.18+), or the fallback minion of v1beta1. */
 export function nodeObject(n: NodeSpec, v: string, version: string, clock: Clock = systemClock, bootID = '00000000-0000-0000-0000-000000000000'): Obj {
   if (flat(v)) {
-    return { kind: 'Minion', apiVersion: v, id: n.name, hostIP: n.ip, resources: { capacity: { cpu: n.cpu * 1000, memory: n.memoryMi * (1 << 20) } } };
+    // pods: from v0.14 the scheduler's PodFitsResources compares the pods on a
+    // node with capacity.pods, and a minion without it takes none.
+    return { kind: 'Minion', apiVersion: v, id: n.name, hostIP: n.ip, resources: { capacity: { cpu: n.cpu * 1000, memory: n.memoryMi * (1 << 20), pods: n.pods } } };
   }
   return {
     kind: 'Node', apiVersion: v,

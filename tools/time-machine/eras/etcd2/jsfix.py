@@ -425,17 +425,120 @@ for d in vendor_dirs("github.com/golang/glog"):
     replace_in(d + "/glog.go", 'flag.BoolVar(&logging.toStderr, "logtostderr", false,',
                'flag.BoolVar(&logging.toStderr, "logtostderr", true,')
 
-# Docker of early 2015 (v0.8 to v0.11) vendors code.google.com/p/go's
-# archive/tar under github.com/docker/docker/vendor/src and imports it by
-# that path. Go now reads any directory named vendor as a vendor root and
-# wants the import relative to it.
-for d in vendor_dirs("github.com/docker/docker"):
-    for root, _, names in os.walk(p(d)):
-        for n in names:
-            if not n.endswith(".go"):
-                continue
-            rel = os.path.relpath(os.path.join(root, n), p(""))
-            replace_in(rel, '"github.com/docker/docker/vendor/src/', '"src/')
+# Vendored packages with vendor directories of their own import their
+# dependencies by the full path through that directory: Docker of early 2015
+# (v0.8 to v0.11) imports "github.com/docker/docker/vendor/src/code.google.com/
+# p/go/src/pkg/archive/tar", go-dockerclient (v0.18 to v1.0)
+# "github.com/fsouza/go-dockerclient/vendor/github.com/docker/docker/...".
+# Go now reads any directory named vendor as a vendor root and wants the
+# import relative to it.
+for root_rel in VROOTS:
+    if not exists(root_rel):
+        continue
+    for root, dirs, _ in os.walk(p(root_rel)):
+        if "vendor" not in dirs:
+            continue
+        owner = os.path.relpath(root, p(root_rel))
+        if owner == ".":
+            continue
+        prefix = '"' + owner.replace(os.sep, "/") + "/vendor/"
+        for r2, _, names in os.walk(root):
+            for n in names:
+                if n.endswith(".go"):
+                    rel = os.path.relpath(os.path.join(r2, n), p(""))
+                    replace_in(rel, prefix, '"')
+
+# --- copies nested in other vendored packages -------------------------------
+# go-dockerclient carries its own Docker and logrus under external/ and
+# vendor/ (v0.18 to v1.2); vendor_dirs() does not see them.
+def nested_dirs(suffix):
+    """Every directory under the vendor roots whose path ends with suffix."""
+    found = []
+    for root_rel in VROOTS:
+        if not exists(root_rel):
+            continue
+        for root, dirs, _ in os.walk(p(root_rel)):
+            rel = os.path.relpath(root, src)
+            if rel.replace(os.sep, "/").endswith("/" + suffix):
+                found.append(rel)
+    return found
+
+for d in nested_dirs("github.com/Sirupsen/logrus"):
+    if d in vendor_dirs("github.com/Sirupsen/logrus"):
+        continue
+    for f in ("terminal_notwindows.go", "terminal_windows.go"):
+        if exists(d + "/" + f):
+            m = re.search(r"^func IsTerminal\(([^)]*)\) bool", read(d + "/" + f), re.M)
+            if m:
+                params = m.group(1)
+                imp = 'import "io"\n\n' if "io." in params else ""
+                write(d + "/terminal_tmjs_js.go",
+                      "//go:build js\n// +build js\n\n// Added by tools/time-machine/eras/etcd2/jsfix.py.\n\n"
+                      f"package logrus\n\n{imp}// IsTerminal: there is no terminal under GOOS=js.\nfunc IsTerminal({params}) bool {{ return false }}\n")
+                break
+
+# Docker's pkg/system: no mknod under GOOS=js, and the stat of the
+# "unsupported" platforms reads the BSD field Mtimespec, which js names
+# Mtime and MtimeNsec.
+for d in nested_dirs("github.com/docker/docker/pkg/system"):
+    shim(d, "syscall.Mknod(", "tmjsMknod(",
+         'import "syscall"\n\n// tmjsMknod: GOOS=js has no device nodes.\nfunc tmjsMknod(path string, mode uint32, dev int) error { return syscall.ENOSYS }',
+         "func tmjsMknod(path string, mode uint32, dev int) error { return syscall.Mknod(path, mode, dev) }",
+         imports_other='import "syscall"\n\n')
+    rel = d + "/stat_unsupported.go"
+    if exists(rel) and "s.Mtimespec" in read(rel):
+        t = read(rel)
+        exclude_js(rel)
+        i = header_end(t)
+        write(d + "/stat_tmjs_js.go", "//go:build js\n// +build js\n\n// Added by tools/time-machine/eras/etcd2/jsfix.py: stat_unsupported.go\n"
+              "// with the js names of the modification time.\n\n"
+              + t[i:].replace("s.Mtimespec", "syscall.Timespec{Sec: s.Mtime, Nsec: s.MtimeNsec}"))
+
+# godbus/dbus: no Unix sockets with credentials under GOOS=js; without the
+# unix transport a connection fails with "unknown transport".
+for d in nested_dirs("github.com/godbus/dbus"):
+    exclude_js(d + "/transport_unix.go")
+
+# boltdb (through etcd's storage backend, v1.2 and v1.3): the map size lives
+# in per-architecture files and the file locking in a Unix file.
+for d in nested_dirs("github.com/boltdb/bolt"):
+    if not exists(d + "/bolt_unix.go") or exists(d + "/bolt_tmjs_js.go"):
+        continue
+    exclude_js(d + "/bolt_unix.go")
+    js_body = """import (
+	"errors"
+	"os"
+	"time"
+)
+
+// maxMapSize and maxAllocSize as on 32-bit platforms.
+const maxMapSize = 0x7FFFFFFF
+const maxAllocSize = 0xFFFFFFF
+
+var brokenUnaligned = false
+
+var errTMJS = errors.New("bolt: memory-mapped files are not available under GOOS=js")
+
+func flock(f *os.File, exclusive bool, timeout time.Duration) error { return nil }
+func funlock(f *os.File) error                                      { return nil }
+func mmap(db *DB, sz int) error                                     { return errTMJS }
+func munmap(db *DB) error                                           { return nil }
+"""
+    t = "//go:build js\n// +build js\n\n// Added by tools/time-machine/eras/etcd2/jsfix.py.\n\npackage bolt\n\n" + js_body
+    # Releases whose bolt has no brokenUnaligned do not declare it.
+    if "brokenUnaligned" not in read(d + "/db.go") + read(d + "/bucket.go"):
+        t = t.replace("var brokenUnaligned = false\n\n", "")
+    if "madvise" in read(d + "/bolt_unix.go"):
+        t += "func madvise(b []byte, advice int) error { return nil }\n"
+    write(d + "/bolt_tmjs_js.go", t)
+
+# armon/go-metrics (through hashicorp raft, v1.2): the default dump signal
+# SIGUSR1, which GOOS=js lacks; the Windows variant uses SIGBREAK.
+for d in nested_dirs("github.com/armon/go-metrics"):
+    if exists(d + "/const_unix.go") and "SIGUSR1" in read(d + "/const_unix.go"):
+        exclude_js(d + "/const_unix.go")
+        js_file(d + "/const_tmjs_js.go", "metrics", ["syscall"],
+                "// DefaultSignal: GOOS=js has no SIGUSR1; the signal never arrives.\nconst DefaultSignal = syscall.SIGTERM")
 
 # --- start-up delays ---------------------------------------------------------
 # Before the controller-manager allocates node CIDRs it lists the nodes with
