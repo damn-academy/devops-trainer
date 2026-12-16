@@ -51,16 +51,19 @@ export function axisIndex(version: string): number {
 }
 
 /**
- * Where a slider released by the pointer lands: on a stop within radius
- * positions, else where it was released. Keyboard steps are not snapped, so
- * every version stays selectable.
+ * Where the slider lands: the stop nearest to index (the earlier one on a tie).
+ * The slider moves only between the task's stops, the versions where the way to
+ * solve it changed.
  */
-export function snapIndex(index: number, stopIndices: number[], radius = 1): number {
-  let best = index;
-  let dist = radius + 1;
-  for (const s of stopIndices) {
-    const d = Math.abs(s - index);
-    if (d <= radius && d < dist) { best = s; dist = d; }
-  }
+export function nearestStop(index: number, stopIndices: number[]): number {
+  let best = stopIndices[0];
+  for (const s of stopIndices) if (Math.abs(s - index) < Math.abs(best - index)) best = s;
   return best;
+}
+
+/** The stop dir steps away from index (-1 earlier, +1 later), or the first or last stop at the ends. */
+export function stepStop(index: number, stopIndices: number[], dir: -1 | 1): number {
+  const sorted = [...stopIndices].sort((a, b) => a - b);
+  if (dir > 0) return sorted.find((s) => s > index) ?? sorted[sorted.length - 1];
+  return [...sorted].reverse().find((s) => s < index) ?? sorted[0];
 }

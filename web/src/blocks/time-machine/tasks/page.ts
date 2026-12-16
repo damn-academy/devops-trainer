@@ -21,7 +21,7 @@ import { crumbs, TOOL_TITLE } from '../pages';
 import { lineDiff } from './diff';
 import { apiFacts, type Facts } from './facts';
 import { evaluateGoals, fillPods, normalizeLine, type GoalResult } from './goals';
-import { axisIndex, previousStop, snapIndex, stopAt, taskById } from './index';
+import { axisIndex, nearestStop, previousStop, stepStop, stopAt, taskById } from './index';
 import { markSolved, solvedStops } from './solved';
 import type { Goal, Task, TaskFile, TaskStop } from './types';
 import './tasks.css';
@@ -175,34 +175,48 @@ function watchGoals(s: SandboxSession, facts: Facts, goals: Goal[], update: (r: 
   return () => { stopped = true; clearInterval(timer); };
 }
 
-/** The slider over every version, 2014 to 2026, with the stops marked; release by pointer snaps to a near stop. */
+/** The slider over the timeline 2014 to 2026 that moves only between the task's stops. */
 function slider(task: Task, version: string, go: (v: string) => void): HTMLElement {
   const n = VERSIONS.length;
   const stopIdx = task.stops.map((s) => axisIndex(s.version));
   const pos = (i: number) => `${(i / (n - 1)) * 100}%`;
   const current = h('output.tm-slider-value', {}, version);
   const input = h('input.tm-slider-input', { type: 'range', min: '0', max: String(n - 1), step: '1', value: String(axisIndex(version)), 'aria-label': t(L.version) }) as HTMLInputElement;
-  let byPointer = false;
-  input.addEventListener('pointerdown', () => { byPointer = true; });
-  input.addEventListener('keydown', () => { byPointer = false; });
   const label = (i: number) => {
     const v = VERSIONS[i];
     const at = stopAt(task, v.id);
     return t(L.sliderValue(v.id, v.date.slice(0, 4), at.early ? undefined : at.stop.version));
   };
-  input.setAttribute('aria-valuetext', label(Number(input.value)));
-  input.addEventListener('input', () => {
-    current.textContent = label(Number(input.value));
+  const show = (i: number) => {
+    input.value = String(i);
+    current.textContent = label(i);
     input.setAttribute('aria-valuetext', current.textContent);
-  });
-  // Arrow keys move one version per press; go there once the keys rest, so passing
-  // through versions does not tear down a running sandbox at every step.
+  };
+  show(Number(input.value));
+  // Dragging lands only on stops; going there waits until the slider is released.
+  input.addEventListener('input', () => show(nearestStop(Number(input.value), stopIdx)));
+  // Arrow keys step from stop to stop; go there once the keys rest, so passing
+  // through stops does not tear down a running sandbox at every step.
   let timer = 0;
-  input.addEventListener('change', () => {
-    let i = Number(input.value);
+  const goSoon = () => {
     clearTimeout(timer);
-    if (byPointer) { i = snapIndex(i, stopIdx); byPointer = false; go(VERSIONS[i].id); return; }
-    timer = window.setTimeout(() => go(VERSIONS[i].id), 700);
+    timer = window.setTimeout(() => go(VERSIONS[Number(input.value)].id), 700);
+  };
+  input.addEventListener('keydown', (e) => {
+    const i = Number(input.value);
+    const sorted = [...stopIdx].sort((a, b) => a - b);
+    const to = { ArrowRight: stepStop(i, stopIdx, 1), ArrowUp: stepStop(i, stopIdx, 1), PageUp: stepStop(i, stopIdx, 1),
+      ArrowLeft: stepStop(i, stopIdx, -1), ArrowDown: stepStop(i, stopIdx, -1), PageDown: stepStop(i, stopIdx, -1),
+      Home: sorted[0], End: sorted[sorted.length - 1] }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    if (to !== i) { show(to); goSoon(); }
+  });
+  input.addEventListener('change', () => {
+    clearTimeout(timer);
+    const i = nearestStop(Number(input.value), stopIdx);
+    show(i);
+    if (VERSIONS[i].id !== version) go(VERSIONS[i].id);
   });
   const years = [...new Set(VERSIONS.map((v) => v.date.slice(0, 4)))];
   // A stop closer than about a label's width to the previous one on the upper row goes to the lower row.

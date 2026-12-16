@@ -10,7 +10,7 @@ import { href, parseRoute } from '../src/core/router';
 import { TASK_IDS, TASK_STOPS } from '../src/blocks/time-machine/data/tasks-stops';
 import { featureById } from '../src/blocks/time-machine/data/features';
 import { compareVersions, versionById, VERSIONS } from '../src/blocks/time-machine/data/versions';
-import { axisIndex, previousStop, snapIndex, stopAt, taskById, TASKS } from '../src/blocks/time-machine/tasks';
+import { axisIndex, nearestStop, previousStop, stepStop, stopAt, taskById, TASKS } from '../src/blocks/time-machine/tasks';
 import { lineDiff } from '../src/blocks/time-machine/tasks/diff';
 import { TASK_TITLES } from '../src/blocks/time-machine/maps/labels';
 import { apiFacts, Discovery, type Facts, type ObjectView } from '../src/blocks/time-machine/tasks/facts';
@@ -148,18 +148,21 @@ describe('time machine task slider', () => {
     expect(stopAt(task, 'v0.4')).toMatchObject({ exact: false, early: false, index: 0 });
     expect(stopAt({ ...task, stops: task.stops.slice(2) }, 'v0.4')).toMatchObject({ early: true, index: 0 });
   });
-  it('snaps a pointer release to a near stop and keeps every version reachable', () => {
+  it('moves the slider only between stops', () => {
     const stops = task.stops.map((s) => axisIndex(s.version));
     expect(axisIndex('v0.2')).toBe(0);
     expect(axisIndex('v1.37')).toBe(VERSIONS.length - 1);
     const i = axisIndex('v1.16');
-    expect(snapIndex(i + 1, stops)).toBe(i);
-    expect(snapIndex(i - 1, stops)).toBe(i);
-    // v1.18 sits next to the v1.19 stop; v1.10 is far from every stop.
-    expect(snapIndex(i + 2, stops)).toBe(axisIndex('v1.19'));
-    expect(snapIndex(i + 2, stops, 0)).toBe(i + 2);
-    const mid = axisIndex('v1.10');
-    expect(snapIndex(mid, stops)).toBe(mid);
+    expect(nearestStop(i + 1, stops)).toBe(i);
+    expect(nearestStop(i - 1, stops)).toBe(i);
+    // v1.18 sits next to the v1.19 stop; a version far from every stop still lands on the nearest one.
+    expect(nearestStop(i + 2, stops)).toBe(axisIndex('v1.19'));
+    expect(stops).toContain(nearestStop(axisIndex('v1.10'), stops));
+    expect(stops).toContain(nearestStop(VERSIONS.length - 1, stops));
+    expect(stepStop(i, stops, 1)).toBe(axisIndex('v1.19'));
+    expect(stepStop(axisIndex('v1.19'), stops, -1)).toBe(i);
+    expect(stepStop(stops[0], stops, -1)).toBe(stops[0]);
+    expect(stepStop(Math.max(...stops), stops, 1)).toBe(Math.max(...stops));
   });
 });
 
