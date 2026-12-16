@@ -240,7 +240,7 @@ function draw(g: SVGGElement, f: Frame<TwoState>, v: { animate: boolean; p: Para
     // Before the order the pods do not exist yet and are drawn pale; a pod that stopped is red.
     g.append(el('cp', scene, on || s.front ? '' : 'pale', rect(b.x, b.y, b.w, b.h, lost ? 'box box-err' : on ? 'chip-hit' : 'chip', 4),
       text(b.x + 8, b.y + 16, `control plane ${i + 1}${lost ? t(bi(': остановлен', ': stopped')) : ''}`, lost ? 'dx-small dx-errt' : 'dx-small'),
-      text(b.x + 8, b.y + 32, 'kube-apiserver, scheduler…', 'dx-mono dx-small dx-muted')));
+      text(b.x + 8, b.y + 32, 'kube-apiserver…', 'dx-mono dx-small dx-muted')));
   }
   const e = etcdBox(lo);
   g.append(el('etcd', scene, s.etcd ? '' : 'pale', rect(e.x, e.y, e.w, e.h, s.etcd ? 'chip' : 'chip pale', 4),
@@ -303,8 +303,9 @@ function draw(g: SVGGElement, f: Frame<TwoState>, v: { animate: boolean; p: Para
     const cp0 = cpBox(lo, 0);
     const cls = s.api ? 'wire-dash' : 'wire-err';
     if (lo.lane !== undefined) add(path(`M${cp0.x} ${cp0.y + cp0.h / 2} H${lo.lane} V${a.y + a.h / 2} H${a.x}`, cls));
-    else add(line([cp0.x + cp0.w, cp0.y + cp0.h / 2], [a.x, a.y + a.h / 2], cls));
-    add(text(v.narrow ? lo.lane! + 4 : cp0.x + cp0.w + 14, v.narrow ? a.y + a.h + 14 : cp0.y + cp0.h / 2 - 22, t(bi('тот же kube-apiserver', 'the same kube-apiserver')), 'dx-small dx-muted'));
+    // On a wide screen the line leaves the top of the first control plane pod and runs above the namespace box, so it crosses neither etcd nor the labels.
+    else add(path(`M${cp0.x + cp0.w - 24} ${cp0.y} V${py + 45} H${a.x - 16} V${a.y + a.h / 2} H${a.x}`, cls));
+    add(text(v.narrow ? lo.lane! + 4 : px + 236, v.narrow ? a.y + a.h + 14 : py + 40, t(bi('тот же kube-apiserver', 'the same kube-apiserver')), 'dx-small dx-muted'));
   }
   s.nodes.forEach((st, i) => {
     if (st === null) return;
@@ -333,8 +334,8 @@ export const twoScene: Scene<TwoState> = {
   id: 'cozy.x.two-clusters',
   title: bi('Два кластера', 'Two clusters'),
   summary: bi(
-    'Слева кластер платформы, справа собственный кластер команды `front`. Всё, что кластер front делает для команды, физически работает слева, в пространстве имён тенанта: поды control plane, etcd и виртуальные машины рабочих узлов. Пунктир связывает то, что слева, с тем, как это видит команда справа. Зелёным отмечено то, что работает, красным то, что остановилось, а бледным то, чего ещё нет. Конверт изображает запрос kubectl команды.',
-    'On the left is the platform cluster, on the right the team’s own cluster `front`. Everything cluster front does for the team physically runs on the left, in the tenant’s namespace: the control plane pods, etcd and the worker machines. Dashed lines link what is on the left with how the team sees it on the right. Green marks what works, red what has stopped, and pale what does not exist yet. The envelope is a kubectl request of the team.',
+    'Слева кластер платформы, справа собственный кластер команды front. Всё, что кластер front делает для команды, физически работает слева, в пространстве имён тенанта: поды control plane, etcd и виртуальные машины рабочих узлов. Пунктир связывает то, что слева, с тем, как это видит команда справа. Зелёным отмечено то, что работает, красным то, что остановилось, а бледным то, чего ещё нет. Конверт изображает запрос kubectl команды.',
+    'On the left is the platform cluster, on the right the team’s own cluster front. Everything cluster front does for the team physically runs on the left, in the tenant’s namespace: the control plane pods, etcd and the worker machines. Dashed lines link what is on the left with how the team sees it on the right. Green marks what works, red what has stopped, and pale what does not exist yet. The envelope is a kubectl request of the team.',
   ),
   legend: [
     { cls: 'sw-ok', text: bi('Работает: под, участник etcd, узел', 'Works: a pod, an etcd member, a node') },

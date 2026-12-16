@@ -123,7 +123,7 @@ export const insideCluster = lesson({
       'Даже только что заказанный кластер не пуст, потому что платформа всегда ставит в него Cilium, который связывает поды сетью, CoreDNS, который отвечает на имена сервисов, и metrics-server, по данным которого работают `kubectl top` и автомасштабирование подов. На хранилище LINSTOR платформа ставит ещё драйвер CSI, через который PVC кластера получают тома из хранилища платформы. Остальное — [[cozy.cluster-addons|дополнения кластера]], которые команда включает в поле `addons` приложения `front`: ingress-nginx, cert-manager, Gateway API, агенты мониторинга, Velero для резервных копий и GPU Operator. Каждое дополнение платформа ставит в своё пространство имён кластера, например cert-manager в `cozy-cert-manager`, и обновляет его вместе с кластером.',
       'Even a freshly ordered cluster is not empty, because the platform always installs Cilium, which connects the pods over the network, CoreDNS, which answers service names, and metrics-server, whose data drives `kubectl top` and pod autoscaling. On LINSTOR storage the platform also installs a CSI driver, through which the cluster’s PVCs get volumes from the platform’s storage. Everything else is a [[cozy.cluster-addons|cluster addon]] that the team turns on in the field `addons` of application `front`: ingress-nginx, cert-manager, Gateway API, monitoring agents, Velero for backups and the GPU Operator. The platform installs each addon into a namespace of its own in the cluster, such as `cozy-cert-manager` for cert-manager, and upgrades it together with the cluster.',
     ),
-    figure('addons', ADDONS),
+    figure('addons-yaml', ADDONS),
     quiz('check-addon', 'cozy.q.c1-m9-addon'),
     ...more(
       text(
