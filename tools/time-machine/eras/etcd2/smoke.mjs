@@ -241,19 +241,30 @@ try {
   // v0.14 to v0.17: the node controller made the nodes from -machines, and
   // their kubelets post the Ready condition (PUT on the node until v0.15,
   // on its status subresource from v0.16). Post it as they would.
+  // Until v0.13 the node controller probes the kubelets' /healthz and marks
+  // the nodes Ready itself within a few seconds.
+  for (let k = 0; k < 15 && /Unknown|NotReady/.test(nodes.stdout); k++) {
+    await sleep(200);
+    nodes = await listNodes();
+  }
   if (/Unknown|NotReady/.test(nodes.stdout)) {
     const flatV = v === 'v1beta1' || v === 'v1beta2';
     const base = flatV ? `/api/${v}/minions` : `/api/${v}/nodes`;
     for (const n of NODES) {
-      const cur = await http('GET', `${base}/${n}`);
-      if (cur.status !== 200) fail(`get node ${n}: ${cur.status} ${cur.body}`);
-      const o = JSON.parse(cur.body);
-      const t = new Date().toISOString();
-      o.status = { ...(o.status || {}), conditions: [flatV
-        ? { kind: 'Ready', status: 'True', reason: 'kubelet is posting ready status', lastProbeTime: t, lastTransitionTime: t }
-        : { type: 'Ready', status: 'True', reason: 'KubeletReady', lastProbeTime: t, lastHeartbeatTime: t, lastTransitionTime: t }] };
-      let r = await http('PUT', `${base}/${n}/status`, JSON.stringify(o));
-      if (r.status >= 400) r = await http('PUT', `${base}/${n}`, JSON.stringify(o));
+      // 409: the node controller wrote the node in between; read it again.
+      let r;
+      for (let k = 0; k < 5; k++) {
+        const cur = await http('GET', `${base}/${n}`);
+        if (cur.status !== 200) fail(`get node ${n}: ${cur.status} ${cur.body}`);
+        const o = JSON.parse(cur.body);
+        const t = new Date().toISOString();
+        o.status = { ...(o.status || {}), conditions: [flatV
+          ? { kind: 'Ready', status: 'True', reason: 'kubelet is posting ready status', lastProbeTime: t, lastTransitionTime: t }
+          : { type: 'Ready', status: 'True', reason: 'KubeletReady', lastProbeTime: t, lastHeartbeatTime: t, lastTransitionTime: t }] };
+        r = await http('PUT', `${base}/${n}/status`, JSON.stringify(o));
+        if (r.status >= 400 && r.status !== 409) r = await http('PUT', `${base}/${n}`, JSON.stringify(o));
+        if (r.status !== 409) break;
+      }
       if (r.status >= 400) fail(`update node ${n}: ${r.status} ${r.body}`);
     }
     result.steps.postedNodeStatus = true;
