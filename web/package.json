@@ -26,7 +26,7 @@
     "build:lab-snapshots": "node scripts/build-lab-snapshots.mjs",
     "measure:lab-snapshots": "node scripts/measure-lab-snapshots.mjs",
     "lint:explainers": "node scripts/lint-explainers.mjs",
-    "build:share": "node scripts/build-share.mjs",
+    "build:covers": "node scripts/build-covers.mjs",
     "annotate:texts": "node scripts/textkit-annotate.mjs"
   },
   "dependencies": {
