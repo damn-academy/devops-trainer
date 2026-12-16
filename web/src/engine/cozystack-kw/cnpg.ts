@@ -14,7 +14,7 @@
 
 import { databaseRecoveryGate } from './state/backups';
 import { apiPath, ApiError, Kube, setCondition, type Obj } from './client';
-import { quantityBytes } from './tenant';
+import { quantityBytes, quantityCores } from './tenant';
 import { registerState } from './ext';
 import { withStateMutation } from './state/barrier';
 import { dropDatabase } from './psql';
@@ -31,6 +31,25 @@ export const PHASE = {
 } as const;
 
 const b64 = (s: string) => btoa(s);
+
+/** The image an instance pod runs: spec.imageName, else the operator's default. */
+const targetImage = (c: Obj): string => c.spec?.imageName ?? 'ghcr.io/cloudnative-pg/postgresql:18';
+
+/**
+ * Pod resources compared by value: the API server stores a Pod's quantities
+ * in canonical form (0.5 becomes 500m, 1024Mi becomes 1Gi), while the
+ * Cluster keeps them as written, so a text comparison would restart the
+ * instances for ever (CNPG compares parsed quantities too).
+ */
+export function sameResources(a: Obj | undefined, b: Obj | undefined): boolean {
+  const value = (q: unknown) => { const s = String(q); return s.endsWith('m') && !s.endsWith('Mi') ? quantityCores(s) : quantityBytes(s); };
+  for (const part of ['requests', 'limits']) {
+    const x = a?.[part] ?? {}, y = b?.[part] ?? {};
+    const keys = new Set([...Object.keys(x), ...Object.keys(y)]);
+    for (const k of keys) if (!(k in x) || !(k in y) || value(x[k]) !== value(y[k])) return false;
+  }
+  return true;
+}
 function password(): string {
   const a = new Uint8Array(24);
   crypto.getRandomValues(a);
@@ -84,7 +103,7 @@ export function startCnpg(kube: Kube, onLog: (s: string) => void = () => {}, ste
       spec: {
         hostname: name, subdomain: `${c.metadata.name}-any`,
         affinity: { podAntiAffinity: { preferredDuringSchedulingIgnoredDuringExecution: [{ weight: 100, podAffinityTerm: { topologyKey: 'kubernetes.io/hostname', labelSelector: { matchExpressions: [{ key: 'cnpg.io/cluster', operator: 'In', values: [c.metadata.name] }, { key: 'cnpg.io/podRole', operator: 'In', values: ['instance'] }] } } }] } },
-        containers: [{ name: 'postgres', image: c.spec?.imageName ?? 'ghcr.io/cloudnative-pg/postgresql:18', ports: [{ name: 'postgresql', containerPort: 5432 }, { name: 'metrics', containerPort: 9187 }], resources: c.spec?.resources ?? {} }],
+        containers: [{ name: 'postgres', image: targetImage(c), ports: [{ name: 'postgresql', containerPort: 5432 }, { name: 'metrics', containerPort: 9187 }], resources: c.spec?.resources ?? {} }],
         volumes: [{ name: 'pgdata', persistentVolumeClaim: { claimName: name } }],
         terminationGracePeriodSeconds: 1800,
       },
@@ -237,12 +256,12 @@ export function startCnpg(kube: Kube, onLog: (s: string) => void = () => {}, ste
     if (pods.length === n && pods.every(podReady)) {
       const stale = [...pods].sort((a, b) => Number(a.metadata.name === primaryName) - Number(b.metadata.name === primaryName)).find((p) => {
         const container = p.spec.containers.find((x: Obj) => x.name === 'postgres');
-        return container?.image !== c.spec.imageName || JSON.stringify(container?.resources ?? {}) !== JSON.stringify(c.spec.resources ?? {});
+        return container?.image !== targetImage(c) || !sameResources(container?.resources, c.spec.resources);
       });
       if (stale) {
         // CNPG 1.30.0 cluster_upgrade.go and specs/podspec_diff.go.
         const image = stale.spec.containers.find((x: Obj) => x.name === 'postgres')?.image;
-        const reason = image !== c.spec.imageName ? `the instance is using a different image: ${image} -> ${c.spec.imageName}` : 'original and target PodSpec differ in containers: container postgres differs in resources';
+        const reason = image !== targetImage(c) ? `the instance is using a different image: ${image} -> ${targetImage(c)}` : 'original and target PodSpec differ in containers: container postgres differs in resources';
         await setStatus(c, { phase: stale.metadata.name === primaryName ? PHASE.restartingPrimary : PHASE.upgrading, phaseReason: `Restarting instance ${stale.metadata.name}, because: ${reason}`, conditions: conditionsFor(c, false, 'ClusterIsNotReady', 'Cluster Is Not Ready') });
         await kube.del(apiPath('v1', 'pods', ns, stale.metadata.name), { gracePeriodSeconds: 0 });
         return;

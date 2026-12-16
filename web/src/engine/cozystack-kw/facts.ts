@@ -115,6 +115,8 @@ export async function collectFacts(tab: CozystackTab, rec: Recorder): Promise<Co
     const kind = hr.metadata.labels?.['apps.cozystack.io/application.kind'];
     const name = hr.metadata.labels?.['apps.cozystack.io/application.name'];
     if (!kind || !name || ['Tenant', 'Postgres', 'VMDisk', 'VMInstance', 'Info'].includes(kind)) continue;
+    // Kinds listed through APP_PLURALS already have their full fact.
+    if (appFacts.some((a) => a.kind === kind && a.name === name && a.ns === hr.metadata.namespace)) continue;
     appFacts.push({ kind, name, ns: hr.metadata.namespace, ready: cond(hr, 'Ready'), workloadsReady: null, spec: hr.spec?.values ?? {}, managers: [], deleting: !!hr.metadata.deletionTimestamp });
   }
 
