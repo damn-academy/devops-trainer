@@ -105,12 +105,12 @@ describe.skipIf(!enabled)('C1 E2: real platform contracts', () => {
     expect(await shell.run(`PGPASSWORD=wrong psql -h ${address} -p 5432 -U app app`, io)).toBe(2);
     expect(output).toContain('password authentication failed for user "app"');
     output = '';
-    expect(await shell.run(`PGPASSWORD=${issuedPassword} psql -h ${address} -p 5432 -U web orders`, io)).toBe(0);
+    expect(await shell.run(`PGPASSWORD=${issuedPassword} psql -h ${address} -p 5432 -U web app`, io)).toBe(0);
     expect(output).toContain('psql (18');
     await shell.run('\\q', io);
     await tab.client.merge(`/api/v1/namespaces/${ns}/services/postgres-orders-external-write`, { spec: { type: 'ClusterIP' } });
     await until(async () => !(await tab.client.get(`/api/v1/namespaces/${ns}/services/postgres-orders-external-write`)).status?.loadBalancer?.ingress?.length);
-    expect(await shell.run(`PGPASSWORD=${issuedPassword} psql -h ${address} -p 5432 -U web orders`, io)).toBe(2);
+    expect(await shell.run(`PGPASSWORD=${issuedPassword} psql -h ${address} -p 5432 -U web app`, io)).toBe(2);
     await until(async () => readLogs(ns, 'postgres-orders-1').length > 0);
     const response = await consoleHost(tab, () => admin).fetch(`/apis/cozystack.io/v1alpha1/namespaces/${ns}/logs/select/logsql/query?query=*&limit=100`);
     expect(response.status, await response.clone().text()).toBe(200);
