@@ -22,12 +22,60 @@ tools)
   ;;
 images)
   crane() { "$work/bin/crane" --insecure "$@"; }
+  lab_repo=sankofa/devops-trainer-lab-cache
+  # One layer: lab/ (web/public/v86/lab as the build left it) and lab.sha256,
+  # the checksum of every file in it, checked after the pull.
+  lab_cache_pull() {
+    local ip manifest blob dir=$work/lab-cache
+    for ip in "${regs[@]}"; do
+      manifest=$(crane manifest "$ip:5000/$lab_repo:$1" 2>/dev/null) || continue
+      blob=$(node -e '
+        const m = JSON.parse(require("fs").readFileSync(0, "utf8"));
+        if (m.layers?.length !== 1) process.exit(1);
+        console.log(m.layers[0].digest);' <<<"$manifest") || continue
+      rm -rf "$dir" && mkdir -p "$dir"
+      if crane blob "$ip:5000/$lab_repo@$blob" > "$dir/layer.tar.gz" &&
+        [[ sha256:$(sha256sum "$dir/layer.tar.gz" | cut -d' ' -f1) == "$blob" ]] &&
+        tar -xzf "$dir/layer.tar.gz" -C "$dir" &&
+        (cd "$dir/lab" && sha256sum --check --quiet --strict ../lab.sha256); then
+        rm -rf public/v86/lab && mkdir -p public/v86 && mv "$dir/lab" public/v86/lab
+        rm -rf "$dir"
+        return 0
+      fi
+      echo "warning: lab cache: the copy of $1 in $ip is broken, trying the next" >&2
+    done
+    rm -rf "$dir"
+    return 1
+  }
+  lab_cache_push() {
+    local dir=$work/lab-cache ip digest
+    rm -rf "$dir" && mkdir -p "$dir"
+    (cd public/v86/lab && find . -type f | LC_ALL=C sort | xargs -d '\n' sha256sum) > "$dir/lab.sha256"
+    tar --owner=0 --group=0 --numeric-owner --sort=name --mtime='2020-01-01T00:00:00Z' \
+      -cf "$dir/layer.tar" -C public/v86 lab -C "$dir" lab.sha256
+    crane append -f "$dir/layer.tar" -t "${regs[0]}:5000/$lab_repo:$1" >/dev/null || { rm -rf "$dir"; return 1; }
+    rm -rf "$dir"
+    digest=$(crane digest "${regs[0]}:5000/$lab_repo:$1")
+    for ip in "${regs[@]:1}"; do crane copy "${regs[0]}:5000/$lab_repo@$digest" "$ip:5000/$lab_repo:$1" || return 1; done
+  }
   src=$work/src
   cd "$src/web"
   npm ci --no-audit --no-fund
   node scripts/fetch-v86.mjs
-  npm run build:lab-image
-  npm run build:lab-snapshots
+  # The lab image and the boot snapshots (web/public/v86/lab/) take most of
+  # the build, and they change rarely: they are kept in the node-local
+  # registry under a key over their inputs (deploy/build/lab-cache-key.mjs)
+  # and built again only when the key is new.
+  read -ra regs <<<"$REGISTRIES"
+  lab_key=$(node "$src/deploy/build/lab-cache-key.mjs" "$src")
+  if lab_cache_pull "$lab_key"; then
+    echo "lab cache: reused $lab_key"
+  else
+    echo "lab cache: building $lab_key"
+    npm run build:lab-image
+    npm run build:lab-snapshots
+    lab_cache_push "$lab_key" || echo "warning: lab cache: $lab_key was not stored" >&2
+  fi
   VITE_FEEDBACK_URL="https://$DT_HOST/api/feedback" npm run build
 
   # Layers: the v86 images (hundreds of MB) apart from the site, so an

@@ -84,6 +84,18 @@ isolation headers and that `/admin` asks for credentials. A build takes about
 `km -n devops-trainer logs -f job/<name> -c images`. Finished Jobs are removed
 after a day.
 
+The lab image and the boot snapshots (`web/public/v86/lab/`) are kept in the
+node registries as `sankofa/devops-trainer-lab-cache:<key>`. The key
+(`deploy/build/lab-cache-key.mjs`) is a SHA-256 over everything the two
+scripts read: the lab image and snapshot scripts with their locks and overlay
+directories, the machine code the snapshots run (`machine.ts` and what it
+imports), the v86 version pinned in `package-lock.json` and the OpenTofu
+provider binary. While the key is unchanged, the build pulls that layer,
+checks every file against the checksums stored with it and skips both steps;
+the log says `lab cache: reused <key>` or `lab cache: building <key>`. To
+force a rebuild for an input the key does not see, change `SCHEMA` in the key
+script.
+
 `smoke.sh` runs `web/scripts/smoke-public.mjs` as a Job, also in the cluster:
 the home page (and that it is cross-origin isolated), an explainer, a goal in
 the simulated terminal, a real-Linux v86 lab started from its boot snapshot,
