@@ -192,6 +192,15 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
   const busy = new Set<string>();
   const releases = new Map<string, Obj>();
   const attempted = new Map<string, number>();
+  // Failed attempts of the current generation. helm-controller requeues a
+  // failed release with a growing delay (controller-runtime's per-item
+  // exponential backoff); retrying a broken chart every few seconds would
+  // re-render and re-apply it without end and starve the tab's one thread.
+  const failures = new Map<string, { gen: number; count: number }>();
+  const retryDelay = (key: string, gen: number) => {
+    const f = failures.get(key);
+    return f && f.gen === gen ? Math.min(10_000 * 2 ** (f.count - 1), 300_000) : 10_000;
+  };
   // Like controller-runtime's workqueue, retain changes received while a key
   // is in flight. Dropping a deletion here leaves Helm's finalizer and all
   // children alive until the next informer relist; dropping a forced
@@ -267,9 +276,10 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
       return;
     }
     if (!force && hr.status?.observedGeneration === gen && (hr.status?.conditions ?? []).some((c: Obj) => c.type === 'Ready' && c.status === 'True')) return;
-    if (!force && Date.now() - (attempted.get(key) ?? 0) < 10_000) return;
+    if (!force && Date.now() - (attempted.get(key) ?? 0) < retryDelay(key, gen)) return;
     busy.add(key);
     attempted.set(key, Date.now());
+    let succeeded = false;
     // helm-controller v2 reconcile/atomic_release.go: "Helm <action> failed for release ...: <helm error>".
     let failedAs = '';
     try {
@@ -412,6 +422,7 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
       const forced = hr.metadata.annotations?.['reconcile.fluxcd.io/forceAt'];
       await status(hr, { conditions: conds, observedGeneration: gen, history, lastAppliedRevision: version, ...(forced ? { lastHandledForceAt: forced, lastHandledReconcileAt: forced } : {}) });
       onLog(`${key}: ${done}`);
+      succeeded = true;
     } catch (e) {
       onLog(`${key}: ${String(e)}`);
       // Flux helm-controller reports a failed Helm action through the Released
@@ -426,6 +437,8 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
         await status(hr, { conditions, observedGeneration: gen, lastAttemptedGeneration: gen }).catch(() => {});
       }
     } finally {
+      if (succeeded) failures.delete(key);
+      else if (!hr.metadata.deletionTimestamp) failures.set(key, { gen, count: (failures.get(key)?.gen === gen ? failures.get(key)!.count : 0) + 1 });
       release(hr);
     }
   };
@@ -463,7 +476,7 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
 
   const stop = kube.informer('/apis/helm.toolkit.fluxcd.io/v2/helmreleases', (type, hr) => {
     const key = `${hr.metadata.namespace}/${hr.metadata.name}`;
-    if (type === 'DELETED') { releases.delete(key); attempted.delete(key); }
+    if (type === 'DELETED') { releases.delete(key); attempted.delete(key); failures.delete(key); }
     else {
       releases.set(key, hr);
       // Flux 2.x: forceAt equal to requestedAt forces a Helm upgrade (re-render) once.
