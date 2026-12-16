@@ -10,7 +10,8 @@
 //   linear     the Go program's WebAssembly memory (instance.exports.mem)
 //   jsHeap     JSHeapUsedSize of the page (CDP Performance.getMetrics)
 //   rss        resident memory of the tab's renderer process (ps), the number
-//              the operating system charges for the tab
+//              the operating system charges for the tab; rssBefore is the same
+//              for the page before the start button
 //   uaMemory   performance.measureUserAgentSpecificMemory(), where the page is
 //              cross-origin isolated (otherwise null)
 // and a screenshot of the sandbox. Prints one JSON line per version.
@@ -91,6 +92,10 @@ for (const v of versions) {
     });
     await page.goto(`${base}${query}#/time-machine/${v}`);
     await page.waitForSelector('.tm-startbar button:not([disabled])', { timeout: 60_000 });
+    // The page alone, before the control plane loads.
+    await page.waitForTimeout(1000);
+    const before = rendererRss(userDataDir);
+    res.rssBefore = before === null ? null : before * 1024;
     const t0 = Date.now();
     await page.click('.tm-startbar button');
     const ready = await page.waitForSelector('.tm-sandbox[data-ready="1"]', { timeout: 600_000 }).then(() => true, () => false);
