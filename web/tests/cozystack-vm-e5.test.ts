@@ -98,8 +98,8 @@ describe.skipIf(!enabled)('E5: virtual machine application lifecycle', () => {
     const service = await tab.client.get(`/api/v1/namespaces/${NS}/services/vm-instance-billing`);
     expect(service.spec.type).toBe('LoadBalancer');
     expect(service.spec.ports.map((p: Obj) => p.port)).toEqual([22, 8080]);
-    // E2 allocates the external address after merge; E5 itself leaves it empty.
-    expect(service.status?.loadBalancer?.ingress ?? []).toEqual([]);
+    // E2's MetalLB model gives the external Service one address of the tenant pool.
+    await until('LoadBalancer address', async () => (await tab.client.get(`/api/v1/namespaces/${NS}/services/vm-instance-billing`)).status?.loadBalancer?.ingress?.length === 1);
   }, 400_000);
 
   it('keeps the VMI identity on migration and live resize, and restarts for a new seed', async () => {
