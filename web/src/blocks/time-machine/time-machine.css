@@ -1,6 +1,10 @@
 /* The Time Machine pages: the era timeline and a version page. */
-.tm-era { margin: 28px 0; max-width: 980px; }
-.tm-era h2 { margin: 0 0 6px; }
+.tm-era { margin: 18px 0; max-width: 980px; }
+.tm-era h2, .tm-era h3 { margin: 0 0 6px; }
+.tm-era-more { margin: 6px 0 0; }
+.tm-era-more summary { cursor: pointer; color: var(--ink-2); font-size: 0.9em; }
+.tm-era-more .tm-era-text { margin-top: 6px; }
+.tm-hero-short { padding-bottom: 4px; }
 .tm-era-text { font-family: var(--font-text); color: var(--ink-2); max-width: var(--measure); margin: 0 0 10px; }
 .tm-years { border-left: 3px solid var(--line-2); padding-left: 12px; }
 .tm-era[data-era="A"] .tm-years { border-color: var(--c-l1, var(--line-2)); }

@@ -26,8 +26,8 @@ const L = {
   start: (v: string) => bi(`Запустить Kubernetes ${v}`, `Start Kubernetes ${v}`),
   checking: bi('Проверяем, опубликована ли сборка этой версии на сайте…', 'Checking whether this version’s build is published on the site…'),
   missing: (v: string) => bi(
-    `Сборка control plane ${v} ещё не опубликована на этом сайте, поэтому запустить её здесь пока нельзя. Ссылки на документацию и список изменений версии выше работают.`,
-    `The ${v} control plane build is not published on this site yet, so it cannot start here. The documentation and release notes above are available.`),
+    `Сборка control plane ${v} ещё не опубликована на этом сайте, поэтому запустить её здесь пока нельзя. Ссылки на документацию и список изменений версии на этой странице работают.`,
+    `The ${v} control plane build is not published on this site yet, so it cannot start here. The documentation and release notes on this page are available.`),
   reload: bi('В этой вкладке уже работает control plane другой версии. Вкладка перезагрузится и запустит эту версию.', 'This tab already runs another version’s control plane. The tab reloads and starts this version.'),
   loading: (part: string) => ({
     wasm_exec: bi('Загружаем обвязку Go…', 'Loading the Go glue…'),

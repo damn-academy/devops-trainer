@@ -13,11 +13,11 @@ const aliases = ALIASES as Alias[];
 const root = new URL('..', import.meta.url).pathname;
 
 describe('course aliases', () => {
-  it('names /deep, a course of the catalog (hidden ones included)', () => {
-    expect(aliases.map((a) => a.alias)).toEqual(['deep']);
+  it('names /deep, a course of the catalog (hidden ones included), and /time-machine', () => {
+    expect(aliases.map((a) => a.alias)).toEqual(['deep', 'time-machine']);
     for (const a of aliases) {
-      const id = a.route.replace('#/course/', '');
-      expect(productById(id)?.kind).toBe('course');
+      if (a.route.startsWith('#/course/')) expect(productById(a.route.replace('#/course/', ''))?.kind).toBe('course');
+      else expect(a.route).toBe('#/time-machine');
       expect(a.title.ru && a.title.en && a.description.ru && a.description.en).toBeTruthy();
     }
   });
@@ -25,7 +25,7 @@ describe('course aliases', () => {
   it('writes a page per language that sets the language and opens the route', () => {
     const out = mkdtempSync(join(tmpdir(), 'aliases-'));
     try {
-      expect(writeAliases(out)).toEqual(['/deep/', '/en/deep/']);
+      expect(writeAliases(out)).toEqual(['/deep/', '/en/deep/', '/time-machine/', '/en/time-machine/']);
       const ru = readFileSync(join(out, 'deep', 'index.html'), 'utf8');
       const en = readFileSync(join(out, 'en', 'deep', 'index.html'), 'utf8');
       expect(ru).toContain(`localStorage.setItem('dt.lang','ru')`);
@@ -33,6 +33,10 @@ describe('course aliases', () => {
       expect(ru).toContain('<link rel="canonical" href="https://damn.academy/deep/">');
       expect(en).toContain(`localStorage.setItem('dt.lang','en')`);
       expect(en).toContain('<meta property="og:url" content="https://damn.academy/en/deep/">');
+      expect(en).toContain('<meta property="og:image" content="https://damn.academy/og-image.png">');
+      const tm = readFileSync(join(out, 'en', 'time-machine', 'index.html'), 'utf8');
+      expect(tm).toContain('<meta property="og:image" content="https://damn.academy/og-time-machine.png">');
+      expect(tm).toContain('<meta property="og:locale" content="en_US">');
     } finally {
       rmSync(out, { recursive: true, force: true });
     }

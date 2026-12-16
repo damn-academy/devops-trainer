@@ -24,6 +24,16 @@ export const ALIASES = [
       en: 'How Kubernetes works on the inside, starting with the container: namespaces, a root made of image layers, control groups, the container network and the runc runtime.',
     },
   },
+  {
+    alias: 'time-machine',
+    route: '#/time-machine',
+    image: 'og-time-machine.png',
+    title: { ru: 'Kubernetes Time Machine', en: 'Kubernetes Time Machine' },
+    description: {
+      ru: 'Все версии Kubernetes от v0.2 (2014) до v1.37 (2026) во вкладке браузера: настоящий control plane каждой версии, десять задач на разных версиях, карта функциональности и сравнение любых версий.',
+      en: 'Every Kubernetes version from v0.2 (2014) to v1.37 (2026) in a browser tab: the real control plane of each version, ten tasks across versions, a functionality map and a comparison of any versions.',
+    },
+  },
 ];
 
 /** Top-level paths the site already uses: an alias never shadows them. */
@@ -41,7 +51,7 @@ export function aliasPage(a, lang) {
   const path = aliasPath(a.alias, lang);
   const title = a.title[lang];
   const desc = a.description[lang];
-  const img = `${SITE}/og-image.png`;
+  const img = `${SITE}/${a.image ?? 'og-image.png'}`;
   return `<!doctype html>
 <html lang="${lang}">
 <head>
