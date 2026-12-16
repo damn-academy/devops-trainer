@@ -169,11 +169,12 @@ export const REPLICAS: Task = {
       version: 'v1.16',
       title: bi('Deployment остался только в группе apps/v1', 'Deployment only in apps/v1'),
       explain: bi(
-        'В v1.9 Deployment стал стабильным в группе apps/v1, где поле selector обязательно, а в v1.16 API-сервер перестал обслуживать Deployment в группах extensions/v1beta1, apps/v1beta1 и apps/v1beta2. Теперь kubectl отклоняет манифест прошлой остановки с ошибкой «no matches for kind "Deployment" in version "extensions/v1beta1"», поэтому в манифесте стоит apiVersion: apps/v1 и явный selector, совпадающий с метками шаблона пода.',
-        'In v1.9 Deployment became stable in the apps/v1 group, where the selector field is required, and in v1.16 the API server stopped serving Deployment from extensions/v1beta1, apps/v1beta1 and apps/v1beta2. Now kubectl rejects the previous stop’s manifest with “no matches for kind "Deployment" in version "extensions/v1beta1"”, so the manifest says apiVersion: apps/v1 and has an explicit selector that matches the pod template’s labels.',
+        'Поле apiVersion состоит из группы API и версии объекта в ней: extensions/v1beta1 — группа extensions, бета-версия v1beta1, которую разработчики Kubernetes вправе изменить или убрать, а apps/v1 — группа apps, стабильная версия v1. В v1.9 Deployment стал стабильным в группе apps/v1, где поле selector обязательно, а в v1.16 API-сервер перестал обслуживать Deployment в группах extensions/v1beta1, apps/v1beta1 и apps/v1beta2. Теперь kubectl отклоняет манифест прошлой остановки с ошибкой «no matches for kind "Deployment" in version "extensions/v1beta1"», поэтому в манифесте стоит apiVersion: apps/v1 и явный selector, совпадающий с метками шаблона пода.',
+        'The apiVersion field names an API group and the object’s version in it: extensions/v1beta1 is the extensions group in its beta version v1beta1, which the Kubernetes developers may change or remove, and apps/v1 is the apps group in its stable version v1. In v1.9 Deployment became stable in the apps/v1 group, where the selector field is required, and in v1.16 the API server stopped serving Deployment from extensions/v1beta1, apps/v1beta1 and apps/v1beta2. Now kubectl rejects the previous stop’s manifest with “no matches for kind "Deployment" in version "extensions/v1beta1"”, so the manifest says apiVersion: apps/v1 and has an explicit selector that matches the pod template’s labels.',
       ),
-      files: [deployment('apps/v1', true)],
+      files: [deployment('apps/v1', true), { ...deployment('extensions/v1beta1', false), name: 'web-v1.4.yaml' }],
       commands: [
+        { cmd: 'kubectl create -f ~/web-v1.4.yaml', note: bi('пробует манифест прошлой остановки: v1.16 его уже не принимает', 'tries the previous stop’s manifest: v1.16 no longer accepts it') },
         { cmd: 'kubectl create -f ~/web.yaml', goal: 'exists', note: bi('создаёт Deployment из манифеста', 'creates the Deployment from the manifest') },
         ...commonCommands,
       ],

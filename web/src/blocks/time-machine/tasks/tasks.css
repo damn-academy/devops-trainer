@@ -77,3 +77,4 @@ html.tm-frame main.page { padding: 8px; max-width: none; }
   .tm-stops-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0 4px; }
   .tm-stops-row-label { flex-basis: 100%; font-size: .75rem; color: var(--muted); }
 }
+.tm-task-solved { font-family: var(--font-ui) !important; font-size: .85rem; color: var(--c-ok) !important; }

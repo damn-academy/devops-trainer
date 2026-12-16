@@ -50,7 +50,9 @@ describe('time machine task data', () => {
           if (f.name.endsWith('.json')) expect(() => JSON.parse(f.body)).not.toThrow();
           else if (f.name.endsWith('.yaml')) expect(f.body).toMatch(/^apiVersion: /);
           if (compareVersions(stop.version, 'v0.19') < 0) expect(f.name.endsWith('.yaml'), f.name).toBe(false);
-          if (api && f.body.includes(`kind: ${api.kind}`)) expect(f.body).toContain(`apiVersion: ${api.apiVersion}`);
+          // web-v1.4.yaml and the like: an earlier stop's manifest, kept to show that this version rejects it.
+          const earlier = /-v\d+\.\d+\.yaml$/.test(f.name);
+          if (api && !earlier && f.body.includes(`kind: ${api.kind}`)) expect(f.body).toContain(`apiVersion: ${api.apiVersion}`);
         }
         const fb = stop.failsBefore;
         if (fb) {
