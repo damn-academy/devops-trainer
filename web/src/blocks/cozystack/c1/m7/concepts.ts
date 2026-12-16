@@ -1,0 +1,53 @@
+// Concepts of module 7 «Резервные копии и восстановление»: the WAL archive
+// and point-in-time recovery, the BackupClass and its strategies, BackupJob,
+// Plan, RestoreJob, Velero and the restore drill. Checked on Cozystack 1.8.0:
+// golden 11-backup.txt and 09-access-levels.txt, the postgres chart README,
+// api/backups/v1alpha1, packages/system/backupstrategy-controller,
+// examples/backups/postgres.
+
+import { bi } from '../../../../core/i18n';
+import type { Concept } from '../../../../core/types';
+
+const c = (id: string, introducedIn: string, term: [string, string], short: [string, string], forms?: Concept['forms']): Concept => ({
+  id,
+  term: bi(term[0], term[1]),
+  short: bi(short[0], short[1]),
+  introducedIn: `cozystack-app-teams.${introducedIn}`,
+  scan: false,
+  ...(forms ? { forms } : {}),
+});
+
+export const M7_CONCEPTS: Concept[] = [
+  c('cozy.wal-archive', 'backup-what-where', ['архив журнала WAL', 'WAL archive'], [
+    'Архив журнала WAL — копия журнала предзаписи PostgreSQL в объектном хранилище. PostgreSQL сначала записывает каждое изменение в журнал, а модуль barman-cloud оператора CloudNativePG отправляет закрытые сегменты журнала в бакет. Базовая копия вместе с архивом журнала позволяет восстановить базу на любой момент после этой копии.',
+    'The WAL archive is a copy of PostgreSQL’s write-ahead log in object storage. PostgreSQL first writes every change to the log, and the barman-cloud plugin of the CloudNativePG operator ships the closed log segments to a bucket. A base backup together with the WAL archive can restore the database to any moment after that backup.',
+  ], { ru: ['архива журнала', 'архиве журнала', 'архив журнала'], en: ['WAL archiving'] }),
+  c('cozy.pitr', 'backup-what-where', ['восстановление на момент времени', 'point-in-time recovery'], [
+    'Восстановление на момент времени (point-in-time recovery, PITR) — восстановление базы в состояние на заданную секунду. Оператор берёт последнюю базовую копию до этого момента и проигрывает поверх неё архив журнала WAL до заданного времени; в Cozystack время задают полем `recoveryTime` в RFC 3339.',
+    'Point-in-time recovery (PITR) restores a database to its state at a given second. The operator takes the last base backup before that moment and replays the WAL archive on top of it up to the given time; in Cozystack the time is set in the `recoveryTime` field in RFC 3339.',
+  ], { ru: ['восстановления на момент времени'], en: ['PITR'] }),
+  c('cozy.backup-class', 'backup-what-where', ['BackupClass', 'BackupClass'], [
+    'BackupClass — объект группы `backups.cozystack.io` на всю платформу, который сопоставляет каждому виду приложения стратегию резервного копирования: Postgres — стратегию CNPG, VMInstance и VMDisk — Velero, Kubernetes — копию ключей etcd. Стратегия знает, в какой бакет писать. Классы создаёт администратор платформы, а команда только выбирает класс по имени, например `cozy-default`.',
+    'A BackupClass is a platform-wide object of the `backups.cozystack.io` group that maps each kind of application to a backup strategy: Postgres to the CNPG strategy, VMInstance and VMDisk to Velero, Kubernetes to a copy of its etcd keys. The strategy knows which bucket to write to. The platform administrator creates the classes, and a team only picks a class by name, such as `cozy-default`.',
+  ], { en: ['BackupClasses', 'backup class'] }),
+  c('cozy.backup-job', 'backup-what-where', ['BackupJob', 'BackupJob'], [
+    'BackupJob — разовый заказ резервной копии одного приложения тенанта: ссылка на приложение и имя BackupClass. Контроллер проходит фазы `Pending`, `Running`, `Succeeded` или `Failed` и, когда копия готова, создаёт объект Backup с тем же именем, на который потом ссылается восстановление.',
+    'A BackupJob is a one-off order for a backup of one tenant application: a reference to the application and the name of a BackupClass. The controller walks it through the phases `Pending`, `Running`, `Succeeded` or `Failed`, and when the copy is ready it creates a Backup object of the same name, which a restore later refers to.',
+  ], { en: ['BackupJobs'] }),
+  c('cozy.backup-plan', 'backup-what-where', ['Plan', 'Plan'], [
+    'Plan — расписание резервных копий одного приложения: та же ссылка на приложение и BackupClass, что у BackupJob, и выражение cron в `schedule.cron`. Когда наступает время по расписанию, контроллер сам создаёт новый BackupJob.',
+    'A Plan is a backup schedule for one application: the same application reference and BackupClass as a BackupJob, plus a cron expression in `schedule.cron`. When the scheduled time comes, the controller creates a new BackupJob itself.',
+  ], { ru: ['Plan', 'расписание копий'], en: ['backup plan'] }),
+  c('cozy.restore-job', 'backup-what-where', ['RestoreJob', 'RestoreJob'], [
+    'RestoreJob — заказ восстановления из объекта Backup. Без `targetApplicationRef` данные возвращаются в то же приложение и заменяют текущие, а с ним попадают в другое приложение того же вида в том же тенанте. Для Postgres в `options.recoveryTime` можно задать момент, на который нужно восстановить базу.',
+    'A RestoreJob is an order to restore from a Backup object. Without `targetApplicationRef` the data goes back into the same application and replaces what is there; with it, the data goes into another application of the same kind in the same tenant. For Postgres, `options.recoveryTime` sets the moment to restore the database to.',
+  ], { en: ['RestoreJobs'] }),
+  c('cozy.velero', 'backup-what-where', ['Velero', 'Velero'], [
+    'Velero — программа резервного копирования ресурсов Kubernetes и их томов. В Cozystack стратегия Velero сохраняет виртуальные машины и их диски: объекты VMInstance и VMDisk вместе с данными томов.',
+    'Velero is a backup tool for Kubernetes resources and their volumes. In Cozystack the Velero strategy saves virtual machines and their disks: the VMInstance and VMDisk objects together with the volumes’ data.',
+  ]),
+  c('cozy.restore-drill', 'backup-check', ['проба восстановления', 'restore drill'], [
+    'Проба восстановления — регулярное восстановление последней копии в отдельное приложение с проверкой данных. Копия, которую ни разу не восстанавливали, ничего не обещает: проба показывает, что копия полная, что её можно прочитать и сколько времени займёт восстановление.',
+    'A restore drill is a regular restore of the latest backup into a separate application, followed by a check of the data. A backup that was never restored promises nothing: the drill shows that the copy is complete, that it can be read, and how long a restore takes.',
+  ], { ru: ['пробы восстановления', 'пробу восстановления', 'пробой восстановления'], en: ['restore drills'] }),
+];
