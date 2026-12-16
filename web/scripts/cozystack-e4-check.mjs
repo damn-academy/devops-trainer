@@ -10,6 +10,17 @@ try {
   await page.goto(`${process.env.E4_URL ?? 'http://127.0.0.1:5184/'}#/sandbox/cozystack`);
   await page.locator('.sb-controls button.btn.primary').click();
   await page.waitForFunction(() => !!globalThis.__cozystackTab, null, { timeout: 240000 });
+  const rss = async () => {
+    const cdp = await browser.newBrowserCDPSession();
+    const processes = await cdp.send('SystemInfo.getProcessInfo');
+    await cdp.detach();
+    return processes.processInfo.filter((p) => p.type === 'renderer').map((p) => {
+      try { return Number(/^VmRSS:\s+(\d+)/m.exec(fs.readFileSync(`/proc/${p.id}/status`, 'utf8'))?.[1]); } catch { return 0; }
+    });
+  };
+  // Booted platform without a tenant cluster: the baseline the E4 cost is measured on.
+  const baselineRssKiB = await rss();
+  const baselineWasm = await page.evaluate(() => ({ management: globalThis.__cozystackTab.loaded.kube.wasmMemoryBytes(), cozy: globalThis.__cozystackTab.loaded.cozy.wasmMemoryBytes?.() }));
   const fixtures = process.env.E4_FIXTURES ? Object.fromEntries(['tenant-crds', 'kubernetes', 'kubernetes-nodes'].map((f) => [f, parseAllDocuments(fs.readFileSync(`${process.env.E4_FIXTURES}/${f}.yaml`, 'utf8')).map((d) => d.toJS()).filter(Boolean)])) : undefined;
   const result = await page.evaluate(async (fixtures) => {
     const tab = globalThis.__cozystackTab;
@@ -72,13 +83,50 @@ try {
       if (!pruned.code) throw new Error('Flux failed to prune frontend');
       const tenant = { stdout: JSON.stringify(drift) };
 
-      return { startupMs, gitops: { driftCorrected: true, pruned: true, revision }, tenant: JSON.parse(tenant.stdout).status, managementIsolation: management.code !== 0, tenantMemory: await runtime.memory(), managementWasm: tab.loaded.kube.wasmMemoryBytes(), cozyWasm: tab.loaded.cozy.wasmMemoryBytes?.() };
+      // GitOps into the management API: a Kustomization whose kubeConfig.secretRef names the
+      // tenant-admin kubeconfig of tenant academy creates a Cozystack app through cozystack-api.
+      files['academy.kubeconfig'] = tab.managementKubeconfig;
+      await command('kubectl create secret generic academy-kubeconfig -n flux-system --from-file=value=academy.kubeconfig');
+      files['team/platform/pg.yaml'] = JSON.stringify({ apiVersion: 'apps.cozystack.io/v1alpha1', kind: 'Postgres', metadata: { name: 'flux-db', namespace: 'tenant-academy' }, spec: {} });
+      files['team/platform/kustomization.yaml'] = 'resources: [pg.yaml]\n';
+      await command('git -C team add .'); await command('git -C team commit -m "Add database"'); await command('git -C team push');
+      await command('flux create kustomization academy --source=GitRepository/team --path=./platform --prune --interval=1s --kubeconfig-secret-ref=academy-kubeconfig');
+      await command('flux reconcile kustomization academy --with-source');
+      const remote = await tab.kubectl(['get', 'postgreses.apps.cozystack.io', 'flux-db', '-n', 'tenant-academy', '-o', 'json']);
+      if (remote.code) throw new Error(`remote Kustomization did not create the Postgres app: ${remote.stderr}`);
+      const remoteManager = JSON.parse(remote.stdout).metadata.managedFields?.map((m) => m.manager);
+      const kustomizations = await command('flux get kustomizations');
+
+      // What the operators wrote on the chart objects (fixtures only).
+      let chart;
+      if (fixtures) {
+        const get = async (args) => { const r = await tab.kubectl([...args, '-n', 'tenant-academy', '-o', 'json']); return r.code ? { error: r.stderr } : JSON.parse(r.stdout); };
+        const kcp = await get(['get', 'kamajicontrolplanes.controlplane.cluster.x-k8s.io', 'kubernetes-front']);
+        const tcp = await get(['get', 'tenantcontrolplanes.kamaji.clastix.io', 'kubernetes-front']);
+        const capi = await get(['get', 'clusters.cluster.x-k8s.io', 'kubernetes-front']);
+        const machines = await get(['get', 'machines.cluster.x-k8s.io']);
+        const etcd = await get(['get', 'etcdclusters.etcd-operator.cozystack.io']);
+        const members = await get(['get', 'etcdmembers.etcd-operator.cozystack.io']);
+        const secret = await get(['get', 'secret', 'kubernetes-front-admin-kubeconfig']);
+        const cpPods = await tab.kubectl(['get', 'pods', '-n', 'tenant-academy', '-l', 'kamaji.clastix.io/name=kubernetes-front', '-o', 'jsonpath={.items[*].status.phase}']);
+        // Learner path: tenantsecret -> base64 -d -> home file -> kubectl --kubeconfig.
+        const admin = new CozyShell(tab, () => ({ id: 'platform-admin', user: 'admin', groups: ['system:masters'] }), splitArgs, { files: () => files });
+        const saved = await admin.exec("kubectl get tenantsecret kubernetes-front-admin-kubeconfig -n tenant-academy -o jsonpath='{.data.super-admin\\.conf}' | base64 -d > front2.kubeconfig");
+        const viaFile = saved.exit ? { error: saved.out } : (await admin.exec('kubectl --kubeconfig front2.kubeconfig get nodes')).out;
+        chart = {
+          kcp: kcp.status, tcp: tcp.status?.kubernetesResources?.version, cluster: capi.status,
+          machines: machines.items?.map((m) => ({ name: m.metadata.name, phase: m.status?.phase, nodeRef: m.status?.nodeRef?.name })),
+          etcd: etcd.items?.map((e) => ({ name: e.metadata.name, readyMembers: e.status?.readyMembers, conditions: e.status?.conditions?.map((c) => `${c.type}=${c.status} ${c.reason}`) })),
+          etcdMembers: members.items?.map((m) => m.metadata.name),
+          adminKubeconfigKeys: Object.keys(secret.data ?? {}), controlPlanePods: cpPods.stdout,
+          tenantsecretToFile: viaFile,
+        };
+      }
+
+      return { startupMs, chart, gitops: { driftCorrected: true, pruned: true, revision, remote: { created: true, managers: remoteManager, kustomizations } }, tenant: JSON.parse(tenant.stdout).status, managementIsolation: management.code !== 0, tenantMemory: await runtime.memory(), managementWasm: tab.loaded.kube.wasmMemoryBytes(), cozyWasm: tab.loaded.cozy.wasmMemoryBytes?.() };
     } finally { clearInterval(timer); globalThis.__e4runtime = runtime; }
   }, fixtures);
-  const cdp = await browser.newBrowserCDPSession();
-  const processes = await cdp.send('SystemInfo.getProcessInfo');
-  result.rendererRssKiB = processes.processInfo.filter((p) => p.type === 'renderer').map((p) => {
-    try { return Number(/^VmRSS:\s+(\d+)/m.exec(fs.readFileSync(`/proc/${p.id}/status`, 'utf8'))?.[1]); } catch { return 0; }
-  });
+  result.baseline = { rendererRssKiB: baselineRssKiB, ...baselineWasm };
+  result.rendererRssKiB = await rss();
   console.log(JSON.stringify(result, null, 2));
 } finally { await browser.close(); }
