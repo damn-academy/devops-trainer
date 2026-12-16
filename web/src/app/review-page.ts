@@ -16,7 +16,7 @@ import { conceptLink, emptyState, levelFor, prose, setTitle, type Page } from '.
 import { mountLab } from './terminal-section';
 import './review-page.css';
 
-type Source = { kind: 'quiz'; item: QuizItem } | { kind: 'task'; task: Task; setup: TerminalSetup; lesson: string };
+type Source = { kind: 'quiz'; item: QuizItem } | { kind: 'task'; task: Task; setup: TerminalSetup; lesson: string; intro?: Bi };
 
 /** Everything in the build that can review a concept: bank items, lesson quiz items, lesson sandbox tasks. */
 export function reviewSources(): Map<string, Source & { concepts: ConceptId[] }> {
@@ -25,8 +25,12 @@ export function reviewSources(): Map<string, Source & { concepts: ConceptId[] }>
   for (const l of registry.lessons.values()) {
     for (const s of l.sections) {
       if (s.kind === 'quiz') for (const it of s.items) if (typeof it !== 'string' && it.concepts?.length && !out.has(it.id)) out.set(it.id, { kind: 'quiz', item: it, concepts: it.concepts });
+      // A review card runs one task alone on the section's start machine, with the section's intro above it.
+      // A later task usually builds on the earlier ones, so it is a card only when it says it stands alone.
       if (s.kind === 'terminal')
-        for (const task of s.tasks) if (task.concepts?.length && !task.beyond) out.set(`task:${l.id}/${s.id}/${task.id}`, { kind: 'task', task, setup: s.setup, lesson: l.id, concepts: task.concepts });
+        for (const [i, task] of s.tasks.entries())
+          if (task.concepts?.length && !task.beyond && (i === 0 || s.reviewEach || task.reviewPrompt))
+            out.set(`task:${l.id}/${s.id}/${task.id}`, { kind: 'task', task: task.reviewPrompt ? { ...task, prompt: task.reviewPrompt } : task, setup: s.setup, lesson: l.id, intro: s.intro, concepts: task.concepts });
     }
   }
   return out;
@@ -235,6 +239,7 @@ export function reviewPage(): Page {
         mountLab(lab, {
           key: `review/${entry.candidate.id}`,
           setup: src.setup,
+          intro: src.intro,
           tasks: [{ ...src.task, id: `${src.task.id}-r${Date.now().toString(36)}` }],
           level: levelFor(block?.id),
           block: block?.id,
