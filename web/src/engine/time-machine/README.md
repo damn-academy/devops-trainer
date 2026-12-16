@@ -123,3 +123,24 @@ published v1.37 kube.wasm), serves a publish directory at
 `/?tm-dev=/tm-dev/#/time-machine/v0.4` loads `tm-v0.4.wasm` from there;
 `?tm=<url>` loads another `time-machine.json`. `RECORD=<dir>` makes the e2e
 script save the v1.37 objects the unit tests use as fixtures.
+
+## The standalone image
+
+`ghcr.io/damn-academy/k8s-time-machine` runs only the Time Machine, without
+the rest of the site. `web/vite.time-machine.config.ts` builds the entry
+`web/time-machine.html` (`web/src/time-machine/`: a top bar with the Time
+Machine's pages, language and theme), which reuses the pages of
+`web/src/blocks/time-machine/` and this engine. `tools/time-machine/standalone/Dockerfile`
+adds every build published on damn.academy (`fetch-builds.sh` checks each
+object against the SHA-256 of its decoded bytes) and serves both with nginx
+on port 8080. The workflow `.github/workflows/k8s-time-machine-image.yml`
+pushes the image from `main` (`:main`, `:sha-<commit>`) and from tags
+`k8s-time-machine-v1.2.3` (`:1.2.3`, `:1.2`, `:latest`). Instructions for
+running it, the Compose file and the Helm chart are in
+<https://github.com/damn-academy/k8s-time-machine>.
+
+```sh
+docker build -f tools/time-machine/standalone/Dockerfile -t k8s-time-machine .
+docker run --rm -p 8080:8080 k8s-time-machine
+BASE=http://localhost:8080/ VERSIONS=v0.2,v1.36,v1.37 node web/scripts/time-machine-e2e.mjs
+```

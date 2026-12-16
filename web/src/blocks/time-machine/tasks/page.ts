@@ -14,7 +14,7 @@
 import { clear, h } from '../../../core/dom';
 import { bi, t, UI } from '../../../core/i18n';
 import { href, type Route } from '../../../core/router';
-import { emptyState, setDescription, setTitle, type Page } from '../../../app/common';
+import { emptyState, setDescription, setTitle, type Page } from '../../../app/page-head';
 import type { SandboxHandle, SandboxSession } from '../../../engine/time-machine/sandbox';
 import { compareVersions, versionById, VERSIONS } from '../data/versions';
 import { crumbs, TOOL_TITLE } from '../pages';

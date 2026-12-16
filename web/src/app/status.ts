@@ -1,7 +1,6 @@
 // Small helpers the route map shares with the content pages. Kept apart from
 // common.ts and lesson.ts so the home page does not pull in their engines.
 
-import { t, UI } from '../core/i18n';
 import { registry } from '../core/registry';
 import { store } from '../core/store';
 import { LEVELS, type BlockId, type ConceptId, type Exam, type Lesson, type Level } from '../core/types';
@@ -51,20 +50,7 @@ export function lessonComplete(l: Pick<Lesson, 'id'>): boolean {
   return st === 'done' || st === 'credited';
 }
 
-export function setTitle(...parts: string[]): void {
-  document.title = [...parts.filter(Boolean), t(UI.course)].join(' · ');
-}
-
-/** Keep <meta name="description"> in sync with the open page for crawlers that render JS. */
-export function setDescription(text: string): void {
-  let el = document.querySelector<HTMLMetaElement>('head meta[name="description"]');
-  if (!el) {
-    el = document.createElement('meta');
-    el.name = 'description';
-    document.head.append(el);
-  }
-  el.content = text;
-}
+export { setDescription, setTitle } from './page-head';
 
 /** The passed level check that credits a block: the highest level passed, the latest attempt at it. */
 export function placementCredit(block: BlockId): PlacementRecord | undefined {

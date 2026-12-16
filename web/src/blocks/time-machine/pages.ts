@@ -5,7 +5,7 @@
 import { clear, h } from '../../core/dom';
 import { bi, fmt, lang, t, UI, type Bi } from '../../core/i18n';
 import { href } from '../../core/router';
-import { emptyState, setDescription, setTitle, type Page } from '../../app/common';
+import { emptyState, setDescription, setTitle, type Page } from '../../app/page-head';
 import { compareVersions, servedApiVersions, versionById, VERSIONS, type Era, type TMVersion } from './data/versions';
 import { landscapeHref, mapHref } from './maps/links';
 import { compareHref } from './maps/compare';
@@ -57,8 +57,15 @@ function shortDate(iso: string): string {
   return new Intl.DateTimeFormat(lang() === 'ru' ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(d);
 }
 
+/** Set by the standalone build (src/time-machine/main.ts), where the Time Machine is the whole site. */
+export const site = { standalone: false };
+
+/** The site's start page in breadcrumbs; the standalone build has none above the Time Machine. */
+export const startCrumb = (): (HTMLElement | string)[] =>
+  site.standalone ? [] : [h('a', { href: href({ name: 'home' }) }, t(bi('Начало', 'Start'))), ' › '];
+
 export const crumbs = (here?: string) => h('nav.crumbs', {},
-  h('a', { href: href({ name: 'home' }) }, t(bi('Начало', 'Start'))), ' › ',
+  ...startCrumb(),
   here ? h('a', { href: href({ name: 'time-machine' }) }, t(TOOL_TITLE)) : t(TOOL_TITLE),
   ...(here ? [' › ', here] : []));
 

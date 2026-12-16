@@ -12,7 +12,7 @@
 //   - no console errors and no sideways scroll of the page itself.
 // Screenshots go to SHOTS. Prints JSON lines; exits 1 when a check fails.
 //
-//   SHOTS=/w/shots node scripts/time-machine-maps-e2e.mjs
+//   SHOTS=/w/shots [BASE=http://localhost:8080/] node scripts/time-machine-maps-e2e.mjs
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
@@ -21,9 +21,11 @@ import { createServer } from 'vite';
 const shots = path.resolve(process.env.SHOTS ?? 'tm-maps-shots');
 fs.mkdirSync(shots, { recursive: true });
 const port = Number(process.env.PORT ?? 5199);
-const server = await createServer({ server: { port, host: '127.0.0.1', strictPort: true }, logLevel: 'silent' });
-await server.listen();
-const base = `http://127.0.0.1:${port}/`;
+// BASE=http://localhost:8080/ checks a running copy instead (the standalone
+// image of tools/time-machine/standalone/).
+const server = process.env.BASE ? null : await createServer({ server: { port, host: '127.0.0.1', strictPort: true }, logLevel: 'silent' });
+await server?.listen();
+const base = process.env.BASE ?? `http://127.0.0.1:${port}/`;
 const t0 = Date.now();
 const log = (o) => console.log(JSON.stringify({ s: Math.round((Date.now() - t0) / 100) / 10, ...o }));
 let failed = 0;
@@ -164,7 +166,7 @@ try {
   log({ error: String(e && e.stack || e) });
 } finally {
   await browser.close();
-  await server.close();
+  await server?.close();
 }
 log({ done: true, failed, shots });
 process.exit(failed ? 1 : 0);

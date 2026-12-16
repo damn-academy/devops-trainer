@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="Every Kubernetes version since 2014, each with a sandbox running that version’s real control plane in the browser." />
+    <meta name="theme-color" content="#353a6e" />
+    <title>Kubernetes Time Machine</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='2' y='2' width='20' height='20' rx='4' fill='%23353a6e'/%3E%3Cpath d='M12 5 6 8.5v7l6 3.5 6-3.5v-7L12 5ZM6 8.5l6 3.5 6-3.5M12 12v7' stroke='%23f4efe4' stroke-width='1.5' fill='none' stroke-linejoin='round'/%3E%3C/svg%3E" />
+    <script>
+      // Apply the stored theme and language before first paint.
+      try {
+        var t = localStorage.getItem('dt.theme');
+        if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+        var l = localStorage.getItem('dt.lang');
+        if (l === 'en' || l === 'ru') document.documentElement.lang = l;
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <noscript>The Kubernetes Time Machine needs JavaScript: every sandbox runs in the browser.</noscript>
+    <script type="module" src="/src/time-machine/main.ts"></script>
+  </body>
+</html>

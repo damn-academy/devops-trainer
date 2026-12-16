@@ -2,7 +2,7 @@
 
 import { h } from '../../../core/dom';
 import { bi, count, fmt, t } from '../../../core/i18n';
-import { setDescription, setTitle, type Page } from '../../../app/common';
+import { setDescription, setTitle, type Page } from '../../../app/page-head';
 import { FEATURES } from '../data/features';
 import { VERSIONS } from '../data/versions';
 import { mountFeatureMap } from '../maps/feature-map';
