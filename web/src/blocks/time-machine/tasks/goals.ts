@@ -177,7 +177,7 @@ export async function evaluateGoals(goals: Goal[], facts: Facts, o: { commands: 
     // repeats it to read the answer, but the goal is the learner's own step.
     const cmd = (g.check as { cmd?: string }).cmd;
     if (o.ran && cmd && !o.ran.has(normalizeLine(cmd)) && !previous?.get(g.id)?.met) {
-      out.set(g.id, { met: false, seen: bi('выполните эту команду в терминале', 'run this command in the terminal') });
+      out.set(g.id, { met: false, seen: bi(`отметится, когда вы запустите в терминале ${cmd}`, `ticks once you run ${cmd} in the terminal`) });
       continue;
     }
     const prev = previous?.get(g.id);

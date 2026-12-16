@@ -66,7 +66,8 @@ const L = {
   sameWay: (v: string, stop: string) => bi(`В ${v} задача решается так же, как в ${stop}; ниже описан способ ${stop}, а песочница запускает ${v}.`, `In ${v} the task is solved the same way as in ${stop}; below is the ${stop} way, and the sandbox runs ${v}.`),
   startSandbox: (v: string) => bi(`Запустить песочницу ${v}`, `Start the ${v} sandbox`),
   changes: (a: string, b: string) => bi(`Что менялось после ${a} до ${b} включительно`, `What changed after ${a}, up to and including ${b}`),
-  steps: bi('Одни и те же цели, разные команды', 'The same goals, different commands'),
+  steps: bi('Цели задачи и команды, которыми их достигают в каждой версии', 'The task’s goals and the commands that reach them in each version'),
+  noStep: (v: string) => bi(`в ${v} такой цели нет`, `no such goal in ${v}`),
   goal: bi('Цель', 'Goal'),
   sameStop: (a: string, b: string, stop: string) => bi(`В ${a} и ${b} задача решается одинаково, способом ${stop}.`, `In ${a} and ${b} the task is solved the same way, the ${stop} way.`),
   frameTitle: (v: string) => bi(`Песочница задачи в Kubernetes ${v}`, `The task’s sandbox in Kubernetes ${v}`),
@@ -344,7 +345,7 @@ export function comparePage(id: string, x: string, y: string): Page {
   const sb = stopAt(task, b).stop;
   const [lo, hi] = compareVersions(sa.version, sb.version) <= 0 ? [sa, sb] : [sb, sa];
   const between = task.stops.filter((s) => compareVersions(s.version, lo.version) > 0 && compareVersions(s.version, hi.version) <= 0);
-  const cmdCell = (cmds: string[]) => h('td', {}, ...cmds.map((c) => h('code', {}, c.replace(/\{pod:([^}]*)\}/g, '<pod $1>'))));
+  const cmdCell = (v: string, cmds: string[]) => h('td', { 'data-version': v }, ...(cmds.length ? cmds.map((c) => h('code', {}, c.replace(/\{pod:([^}]*)\}/g, '<pod $1>'))) : [h('span.tm-task-hint', {}, t(L.noStep(v)))]));
   const column = (v: string) => {
     const at = stopAt(task, v);
     const slot = h('div.tm-compare-slot');
@@ -378,7 +379,7 @@ export function comparePage(id: string, x: string, y: string): Page {
         h('h3', {}, t(L.steps)),
         h('table.tm-compare-steps', {},
           h('thead', {}, h('tr', {}, h('th', {}, t(L.goal)), h('th', {}, a), h('th', {}, b))),
-          h('tbody', {}, ...rows.map((r) => h('tr', {}, h('th', { scope: 'row' }, t(r.text)), cmdCell(r.a), cmdCell(r.b)))))) : null,
+          h('tbody', {}, ...rows.map((r) => h('tr', {}, h('th', { scope: 'row' }, t(r.text)), cmdCell(a, r.a), cmdCell(b, r.b)))))) : null,
       fileList(sb, sa)),
     h('div.tm-compare-grid', {}, column(a), column(b)));
   return { el };
