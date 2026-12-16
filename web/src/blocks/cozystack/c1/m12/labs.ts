@@ -67,7 +67,7 @@ export const labThreeBroken = lesson({
     'Three things are broken in tenant academy: a new Redis does not start, the reports database stopped accepting writes, and the frontend cannot connect to the orders database. You find the cause of each failure by its trace and fix it.',
   ),
   introduces: [],
-  uses: ['cozy.not-ready-causes', 'cozy.app-diagnosis', 'cozy.app-conditions', 'cozy.tenant-quota', 'cozy.pod-quota-refusal', 'cozy.resources-preset', 'cozy.console-logs', 'cozy.alert-rule', 'cozy.cluster-kubeconfig', 'k8s.events', 'k8s.secret', 'k8s.deployment'],
+  uses: ['cozy.not-ready-causes', 'cozy.app-diagnosis', 'cozy.app-conditions', 'cozy.tenant-quota', 'cozy.pod-quota-refusal', 'cozy.resources-preset', 'cozy.console-logs', 'cozy.alert-rule', 'k8s.events', 'k8s.secret', 'k8s.deployment', 'k8s.kubeconfig'],
   minutes: 45,
   sources: src([S.events, S.logs, S.credentials, S.postgresApp, S.alerts, S.pgErrors]),
   sections: [
