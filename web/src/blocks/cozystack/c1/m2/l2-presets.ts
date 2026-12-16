@@ -29,7 +29,7 @@ export const PRESETS_QUIZ: QuizItem[] = [
     options(
       [bi('2 процессора и 1 ГиБ, потому что явные ресурсы заменяют пресет', '2 CPUs and 1 GiB, because explicit resources replace the preset'), bi('Чарт берёт пресет, только когда `resources` пусты. Здесь они заданы, и пресет не используется.', 'The chart uses the preset only when `resources` are empty. Here they are set, and the preset is not used.')],
       [bi('1 процессор и 512 МиБ, потому что пресет важнее', '1 CPU and 512 MiB, because the preset wins'), bi('Наоборот, пресет действует, только пока `resources` не заданы.', 'The other way round: the preset applies only while `resources` are not set.')],
-      [bi('3 процессора и 1,5 ГиБ, потому что значения складываются', '3 CPUs and 1.5 GiB, because the values add up'), bi('Значения не складываются, и действует только одно из двух описаний.', 'The values do not add up, and only one of the two descriptions applies.')],
+      [bi('3 процессора и 1,5 ГиБ, потому что значения пресета и `resources` складываются', '3 CPUs and 1.5 GiB, because the preset values and `resources` add up'), bi('Значения не складываются, и действует только одно из двух описаний.', 'The values do not add up, and only one of the two descriptions applies.')],
     ),
     ['cozy.resources-preset'],
   ),

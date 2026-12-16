@@ -87,7 +87,7 @@ spec:
     ),
     options(
       [bi('Нет, без времени база восстанавливается на конец архива, а он наступил после удаления', 'No, without a time the database is restored to the end of the archive, which came after the deletion'), bi('Чтобы получить строки, нужно `recoveryTime` раньше 14:05.', 'To get the rows, you need a `recoveryTime` before 14:05.')],
-      [bi('Да, восстановление всегда возвращает состояние на момент базовой копии', 'Yes, a restore always returns the state at the moment of the base backup'), bi('С архивом журнала оператор проигрывает журнал после базовой копии до конца или до заданного времени.', 'With the WAL archive the operator replays the log after the base backup to the end or to the given time.')],
+      [bi('Да, восстановление без времени всегда возвращает состояние базы на момент последней базовой копии', 'Yes, a restore without a time always returns the database to its state at the moment of the last base backup'), bi('С архивом журнала оператор проигрывает журнал после базовой копии до конца или до заданного времени.', 'With the WAL archive the operator replays the log after the base backup to the end or to the given time.')],
       [bi('Да, если базовая копия была сделана до 14:05', 'Yes, if the base backup was taken before 14:05'), bi('Базовая копия служит отправной точкой, а итоговое состояние определяет, до какого места проигран журнал.', 'The base backup is only the starting point, and the final state depends on how far the log is replayed.')],
     ),
     ['cozy.pitr'],

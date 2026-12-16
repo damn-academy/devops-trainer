@@ -67,7 +67,7 @@ export const M8_FINAL_QUIZ: QuizItem[] = [
     options(
       [bi('Поставить `runStrategy: Halted`, дождаться, пока VMI пропадёт, и вернуть `Always`', 'Set `runStrategy: Halted`, wait for the VMI to disappear, and set `Always` back'), bi('Перезапуск применяет все изменения, которые ждали загрузки.', 'The restart applies all the changes that waited for a boot.')],
       [bi('Удалить и заново создать приложение VMInstance', 'Delete and recreate the VMInstance application'), bi('Так тоже сработает, но риск здесь лишний, потому что перезапуска полем `runStrategy` достаточно.', 'That works too, but it is an extra risk: a restart through `runStrategy` is enough.')],
-      [bi('Ничего: KubeVirt применит изменение живой миграцией', 'Nothing: KubeVirt applies the change through live migration'), bi('Живая миграция переносит машину как есть; список дисков гостевая система читает только при загрузке.', 'Live migration moves the machine as it is; the guest reads the disk list only at boot.')],
+      [bi('Ничего: KubeVirt применит изменение сам, перенеся машину живой миграцией на новый под', 'Nothing: KubeVirt applies the change on its own, moving the machine to a new pod by live migration'), bi('Живая миграция переносит машину как есть; список дисков гостевая система читает только при загрузке.', 'Live migration moves the machine as it is; the guest reads the disk list only at boot.')],
     ),
     ['cozy.restart-required'],
   ),

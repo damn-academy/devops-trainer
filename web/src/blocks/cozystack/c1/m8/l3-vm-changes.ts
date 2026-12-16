@@ -26,7 +26,7 @@ export const VM_CHANGES_QUIZ: QuizItem[] = [
     options(
       [bi('KubeVirt перенесёт её живой миграцией на новый под с 4 ГиБ памяти, не останавливая программу', 'KubeVirt moves it by live migration to a new pod with 4 GiB of memory without stopping the program'), bi('Cozystack включает режим LiveUpdate, и рост памяти доходит до работающей машины через миграцию.', 'Cozystack turns on LiveUpdate mode, and growing memory reaches the running machine through a migration.')],
       [bi('Машина перезагрузится, и программа будет недоступна минуту', 'The machine reboots, and the program is unavailable for a minute'), bi('Перезапуск нужен при уменьшении памяти или смене дисков, а рост проходит на ходу.', 'A restart is needed to reduce memory or change disks, while growth happens on the fly.')],
-      [bi('Ничего, потому что тип применится только при следующем создании машины', 'Nothing, because the type applies only the next time the machine is created'), bi('Чарт сразу меняет тип у объекта машины KubeVirt, а режим LiveUpdate доносит изменение до работающей машины.', 'The chart changes the type on the KubeVirt machine object right away, and LiveUpdate mode carries the change to the running machine.')],
+      [bi('Ничего, потому что новый тип экземпляра применится только при следующем создании машины с нуля', 'Nothing, because the new instance type applies only the next time the machine is created from scratch'), bi('Чарт сразу меняет тип у объекта машины KubeVirt, а режим LiveUpdate доносит изменение до работающей машины.', 'The chart changes the type on the KubeVirt machine object right away, and LiveUpdate mode carries the change to the running machine.')],
     ),
     ['cozy.live-update', 'cozy.live-migration'],
   ),

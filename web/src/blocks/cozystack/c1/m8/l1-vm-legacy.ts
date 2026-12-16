@@ -21,7 +21,7 @@ export const VM_LEGACY_QUIZ: QuizItem[] = [
     ),
     options(
       [bi('Системный диск можно пересоздать из нового образа, а данные останутся на своём диске', 'The system disk can be recreated from a new image while the data stays on its own disk'), bi('Диски — отдельные приложения со своими томами, поэтому замена одного не трогает другой.', 'The disks are separate applications with their own volumes, so replacing one does not touch the other.')],
-      [bi('Диск без `source` быстрее, потому что CDI не копирует в него образ', 'A disk without `source` is faster because CDI does not copy an image into it'), bi('Скорость диска определяет класс хранения, а не то, откуда взялось содержимое.', 'A disk’s speed is set by the storage class, not by where its content came from.')],
+      [bi('Диск без `source` создаётся и подключается быстрее, потому что CDI не копирует в него образ', 'A disk without `source` is created and attached faster because CDI does not copy an image into it'), bi('Скорость диска определяет класс хранения, а не то, откуда взялось содержимое.', 'A disk’s speed is set by the storage class, not by where its content came from.')],
       [bi('Пустой диск не учитывается в квоте тенанта', 'An empty disk does not count against the tenant’s quota'), bi('Квота считает запрошенный объём тома, пустой он или нет.', 'The quota counts the requested volume size, empty or not.')],
     ),
     ['cozy.vmdisk', 'cozy.vm-image-collection'],

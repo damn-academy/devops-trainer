@@ -16,7 +16,7 @@ export const LAB_UPGRADE_QUIZ: QuizItem[] = [
     options(
       [bi('Ничего: HelmRelease повторит обновление сам и станет Ready', 'Nothing: the HelmRelease retries the upgrade on its own and becomes Ready'), bi('HelmRelease приложений повторяет неудачное обновление сам, и на эталонной платформе после увеличения квоты он стал Ready без чьих-либо команд.', 'An application HelmRelease retries a failed upgrade on its own, and on the reference platform it became Ready after the quota grew, with nobody running a command.')],
       [bi('Удалить приложение и заказать его заново', 'Delete the application and order it again'), bi('Удаление уничтожит тома с данными, а для повтора обновления оно не нужно.', 'Deletion destroys the volumes with the data, and a retry does not need it.')],
-      [bi('Вернуть прежний пресет и поменять его ещё раз', 'Set the old preset back and change it again'), bi('Повторная правка не нужна: HelmRelease и так пробует снова, пока обновление не пройдёт.', 'A second change is not needed: the HelmRelease keeps trying until the upgrade goes through.')],
+      [bi('Вернуть прежний пресет, дождаться, пока приложение станет Ready, и поменять пресет ещё раз', 'Set the old preset back, wait until the application is Ready, and then change the preset once again'), bi('Повторная правка не нужна: HelmRelease и так пробует снова, пока обновление не пройдёт.', 'A second change is not needed: the HelmRelease keeps trying until the upgrade goes through.')],
     ),
     ['cozy.upgrade-hooks', 'k8s.helm-release'],
   ),

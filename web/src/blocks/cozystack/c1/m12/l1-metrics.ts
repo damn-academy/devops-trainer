@@ -22,7 +22,7 @@ export const METRICS_QUIZ: QuizItem[] = [
     options(
       [bi('В хранилище `longterm`, потому что оно держит метрики 14 дней с точками раз в пять минут', 'In the storage `longterm`: it keeps metrics for 14 days with a point every five minutes'), bi('Хранилище `shortterm` держит подробные метрики с шагом 15 секунд только три дня, а `longterm` хранит две недели, но с шагом пять минут, поэтому короткие всплески там сглажены.', 'The storage `shortterm` keeps detailed metrics with a 15-second step for only three days, while `longterm` keeps two weeks with a five-minute step, so short spikes are smoothed out there.')],
       [bi('В хранилище `shortterm`, потому что оно подробнее', 'In the storage `shortterm`: it is more detailed'), bi('Подробное хранилище держит данные только три дня, и десятидневных точек в нём уже нет.', 'The detailed storage keeps data for only three days, and ten-day-old points are already gone from it.')],
-      [bi('Нигде, потому что мониторинг хранит метрики только сутки', 'Nowhere: the monitoring keeps metrics for one day only'), bi('По умолчанию метрики хранятся дольше: три дня в `shortterm` и 14 дней в `longterm`.', 'By default metrics are kept longer: three days in `shortterm` and 14 days in `longterm`.')],
+      [bi('Нигде, потому что мониторинг тенанта хранит любые метрики только сутки, а потом удаляет их', 'Nowhere: the tenant’s monitoring keeps any metrics for one day only and then deletes them'), bi('По умолчанию метрики хранятся дольше: три дня в `shortterm` и 14 дней в `longterm`.', 'By default metrics are kept longer: three days in `shortterm` and 14 days in `longterm`.')],
     ),
     ['cozy.tenant-monitoring', 'cozy.tenant-dashboards'],
   ),
@@ -32,7 +32,7 @@ export const METRICS_QUIZ: QuizItem[] = [
     options(
       [bi('Ничего, потому что условие продержалось меньше 15 минут и правило не сработало', 'Nothing: the condition held for less than 15 minutes, and the rule did not fire'), bi('Поле `for` требует, чтобы выражение оставалось истинным всё указанное время. Десятиминутный всплеск правило переждало, а на графике в Grafana он виден.', 'The field `for` requires the expression to stay true for the whole time given. The rule waited out the ten-minute spike, while the Grafana chart still shows it.')],
       [bi('Оповещение через 15 секунд после начала всплеска', 'An alert 15 seconds after the spike began'), bi('Каждые 15 секунд vmalert только проверяет выражение; срабатывает правило после `for`.', 'Every 15 seconds vmalert only evaluates the expression; the rule fires after `for`.')],
-      [bi('Оповещение, которое появится через 15 минут после конца всплеска', 'An alert that appears 15 minutes after the spike ended'), bi('Когда нагрузка спала, выражение стало ложным, и отсчёт `for` начался заново.', 'Once the load dropped, the expression became false, and the `for` countdown started over.')],
+      [bi('Оповещение в Alerta, которое появится через 15 минут после конца всплеска, когда истечёт `for`', 'An alert in Alerta that appears 15 minutes after the spike ended, when the `for` period is over'), bi('Когда нагрузка спала, выражение стало ложным, и отсчёт `for` начался заново.', 'Once the load dropped, the expression became false, and the `for` countdown started over.')],
     ),
     ['cozy.alert-rule'],
   ),
