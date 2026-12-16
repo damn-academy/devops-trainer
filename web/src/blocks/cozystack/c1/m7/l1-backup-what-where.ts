@@ -198,20 +198,20 @@ export const backupWhatWhere: Lesson = {
       'Саму копию команда заказывает объектом [[cozy.backup-job|BackupJob]] в пространстве имён своего тенанта: ссылка на приложение и имя класса. Создавать BackupJob, Plan и RestoreJob может уровень доступа `admin`, а уровни `view` и `use` только читают их и готовые копии. Контроллер ведёт BackupJob по фазам `Pending`, `Running` и `Succeeded` или `Failed`, а когда копия готова, создаёт объект Backup с тем же именем. На этот объект потом ссылается восстановление:',
       'The team orders the backup itself with a [[cozy.backup-job|BackupJob]] in its tenant’s namespace: a reference to the application and the name of a class. The `admin` access level may create BackupJobs, Plans and RestoreJobs, while `view` and `use` only read them and the finished backups. The controller walks a BackupJob through the phases `Pending`, `Running` and `Succeeded` or `Failed`, and when the copy is ready it creates a Backup object of the same name. A restore later refers to that object:',
     ),
-    figure('job', JOB),
+    figure('job-code', JOB),
     text(
       'plan',
       'Разовая копия нужна перед рискованным изменением, а для ежедневной работы команда заводит [[cozy.backup-plan|Plan]], расписание в формате cron. Plan сам ничего не копирует: в назначенное время контроллер создаёт по нему новый BackupJob. Этот Plan делает копию базы `orders` каждую ночь в два часа:',
       'A one-off backup is for the moment before a risky change, while for everyday work the team sets up a [[cozy.backup-plan|Plan]], a schedule in cron format. A Plan copies nothing itself: at the set time the controller creates a new BackupJob from it. This Plan backs up the database `orders` every night at two o’clock:',
     ),
-    figure('plan', PLAN),
+    figure('plan-code', PLAN),
     quiz('check-plan', 'cozy.q.c1-m7-who-schedules'),
     text(
       'restore',
       'Восстановление заказывают объектом [[cozy.restore-job|RestoreJob]] со ссылкой на Backup. Если не указать `targetApplicationRef`, данные вернутся в то же приложение и заменят текущие. Безопаснее восстанавливать в новое приложение того же вида: команда заранее заказывает пустой Postgres `orders-restored`, а RestoreJob наполняет его данными копии, и рабочая база при этом не меняется. Поле `options.recoveryTime` задаёт момент, на который нужно восстановить базу; без него база восстанавливается на последний момент, который есть в архиве:',
       'A restore is ordered with a [[cozy.restore-job|RestoreJob]] that refers to a Backup. Without `targetApplicationRef` the data goes back into the same application and replaces what is there. It is safer to restore into a new application of the same kind: the team first orders an empty Postgres `orders-restored`, and the RestoreJob fills it with the backup’s data, while the working database stays untouched. The field `options.recoveryTime` sets the moment to restore the database to; without it the database is restored to the latest moment the archive holds:',
     ),
-    figure('restore', RESTORE),
+    figure('restore-code', RESTORE),
     quiz('check-pitr', 'cozy.q.c1-m7-pitr'),
     ...more(
       text(

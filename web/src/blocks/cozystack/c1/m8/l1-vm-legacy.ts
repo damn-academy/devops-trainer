@@ -161,7 +161,7 @@ export const vmLegacy: Lesson = {
       'Программе расчёта счетов команда заводит два диска. Системный диск `system` берёт образ `ubuntu-24.04` из коллекции. Диск данных `data` объявлен без поля `source`, поэтому платформа создаёт пустой том нужного размера. Данные лежат отдельно от системы, и когда поставщик потребует новую версию дистрибутива, команда пересоздаст системный диск из нового образа, а файлы программы останутся на своём:',
       'The team sets up two disks for the invoicing program. The system disk `system` takes the image `ubuntu-24.04` from the collection. The data disk `data` is declared without a `source` field, so the platform creates an empty volume of the requested size. The data lives apart from the system, and when the vendor asks for a newer distribution, the team will recreate the system disk from a new image while the program’s files stay on their own disk:',
     ),
-    figure('disks', DISKS),
+    figure('disks-code', DISKS),
     quiz('check-disks', 'cozy.q.c1-m8-data-disk', 'cozy.q.c1-m8-image-size'),
     text(
       'bus',

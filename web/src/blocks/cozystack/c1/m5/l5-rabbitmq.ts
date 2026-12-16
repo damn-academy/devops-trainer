@@ -20,10 +20,10 @@ export const RABBIT_QUIZ: QuizItem[] = [
     pairs: [
       { id: 'invoice', left: bi('раздать задания на счета пяти копиям программы так, чтобы каждое задание выполнила одна копия', 'hand invoice tasks to five copies of the program so that each task is done by one copy'), right: 'RabbitMQ' },
       { id: 'fanout', left: bi('сообщить о новом заказе складу, аналитике и программе счетов, чтобы каждый прочитал событие в своём темпе', 'tell the warehouse, analytics and the invoicing program about a new order so that each reads the event at its own pace'), right: 'Kafka' },
-      { id: 'replay', left: bi('перечитать события заказов за прошлую неделю, когда в отчёте нашли ошибку', 'reread last week’s order events when a bug is found in a report'), right: 'Kafka' },
+      { id: 'ledger', left: bi('хранить сами заказы так, чтобы итог дня считался запросом и платёж с заказом записывались в одной транзакции', 'store the orders themselves so that the day’s total is computed by a query and a payment is written together with its order in one transaction'), right: 'PostgreSQL' },
       { id: 'cache', left: bi('запомнить ответ медленного склада на пять минут', 'remember the slow warehouse’s answer for five minutes'), right: 'Redis' },
     ],
-    explain: bi('RabbitMQ отдаёт каждое сообщение одному исполнителю и удаляет его после подтверждения, а Kafka хранит журнал событий, который читают несколько групп и который можно перечитать.', 'RabbitMQ gives each message to one worker and deletes it after acknowledgement, while Kafka keeps an event log that several groups read and that can be reread.'),
+    explain: bi('RabbitMQ отдаёт каждое сообщение одному исполнителю и удаляет его после подтверждения, Kafka хранит журнал событий, который читают несколько групп, Redis держит в памяти данные, которые можно быстро получить заново, а сами заказы с запросами и транзакциями хранит PostgreSQL.', 'RabbitMQ gives each message to one worker and deletes it after acknowledgement, Kafka keeps an event log that several groups read, Redis keeps in memory data that can quickly be fetched again, and the orders themselves, with queries and transactions, are kept in PostgreSQL.'),
     concepts: ['cozy.rabbitmq', 'cozy.kafka'],
   },
   {

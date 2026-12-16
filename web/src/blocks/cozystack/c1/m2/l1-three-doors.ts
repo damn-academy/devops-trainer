@@ -117,7 +117,7 @@ export const threeDoors: Lesson = {
     'The console, kubectl and Terraform change one and the same application object, and the API returns it whole, with every default value. The object does not remember who changed it or through which door, and Terraform returns the fields of its file on its next run if another door changed them. So each of the team’s applications needs one door through which it is changed.',
   ),
   introduces: [],
-  uses: ['cozy.three-doors', 'cozy.application', 'cozy.apps-api', 'cozy.console', 'iac.terraform', 'iac.plan', 'iac.drift', 'k8s.helm-release'],
+  uses: ['cozy.three-doors', 'cozy.application', 'cozy.apps-api', 'cozy.console', 'iac.provider', 'iac.plan', 'iac.drift', 'k8s.helm-release'],
   tier: 'core',
   minutes: 25,
   verifiedVersion: VERIFIED,
