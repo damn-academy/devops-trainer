@@ -72,6 +72,11 @@ html.tm-frame main.page { padding: 8px; max-width: none; }
   .tm-task-grid, .tm-compare-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 600px) {
+  .tm-compare-steps thead { display: none; }
+  .tm-compare-steps tr, .tm-compare-steps th, .tm-compare-steps td { display: block; width: auto; }
+  .tm-compare-steps tbody th { border-top: 1px solid var(--line); font-weight: 600; width: auto; }
+  .tm-compare-steps td { border-top: 0; padding-top: 0; }
+  .tm-compare-steps td::before { content: attr(data-version); display: block; font: 600 .78rem var(--font-mono); color: var(--muted); }
   .tm-axis-year:nth-child(odd) { display: none; }
   .tm-slider nav.tm-stops { display: none; }
   .tm-stops-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0 4px; }
