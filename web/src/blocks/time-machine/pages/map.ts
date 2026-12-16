@@ -7,6 +7,7 @@ import { FEATURES } from '../data/features';
 import { VERSIONS } from '../data/versions';
 import { mountFeatureMap } from '../maps/feature-map';
 import { hashQuery, landscapeHref, mapHref } from '../maps/links';
+import { compareHref, FIRST, LATEST } from '../maps/compare';
 import '../maps/maps.css';
 import { TOOL_TITLE, crumbs, howto, theory } from './common';
 
@@ -20,6 +21,12 @@ export function featureMapPage(): Page {
   const q = hashQuery(location.hash);
   const vars = { n: FEATURES.length, m: VERSIONS.length };
   const mapHost = h('div.tmm-host');
+  const compareLink = h('a.tmm-compare-link', { 'data-compare': '' });
+  const setCompare = (v: string) => {
+    compareLink.setAttribute('href', compareHref({ versions: [v, v === LATEST ? FIRST : LATEST] }));
+    compareLink.textContent = t(fmt(bi('Сравнить {v} с другими версиями рядом, галочками →', 'Compare {v} with other versions side by side →'), { v }));
+  };
+  setCompare(q.v ?? LATEST);
   const el = h('div.tm-page.tmm-page', {},
     crumbs(bi('Карта функциональности', 'Functionality map')),
     h('section.hero', {},
@@ -40,8 +47,9 @@ export function featureMapPage(): Page {
         'Бегунок «Версия» над картой выбирает срез. Столбец выбранной версии подсвечен, полосы возможностей, которых в ней ещё не было или которые к ней уже удалили, бледнеют, а у каждого слоя слева написано, сколько его возможностей были в этой версии в GA, в бете и в альфе. Бегунок двигают мышью, стрелками на клавиатуре, кнопками «←» и «→» или щелчком по номеру версии на шкале. Под картой список «Что изменилось» называет возможности, которые в выбранной версии появились, перешли в бету или GA, были объявлены устаревшими или удалены.',
         'The “Version” slider over the map picks a slice. The column of the chosen version is highlighted, bars of features that did not exist yet or were already removed fade, and each layer on the left says how many of its features were in GA, beta and alpha in that version. Move the slider with the mouse, the arrow keys, the “←” and “→” buttons or a click on a version number on the scale. Under the map, the “What changed” list names the features that appeared, reached beta or GA, were deprecated or removed in the chosen version.'),
       bi(
-        'Щелчок по полосе открывает карточку возможности: что она делает, в каких версиях она меняла стадию, со ссылками на источники, что она заменила и какие проекты cloud native на неё опираются. Дуга со стрелкой ведёт от старой возможности к той, что пришла ей на смену. Поле поиска и список слоёв оставляют на карте только нужное, а щелчок по названию слоя сворачивает его в столбики, высота которых показывает, сколько возможностей слоя работало в каждой версии. Карта прокручивается в обе стороны, на телефоне её листают пальцем.',
-        'A click on a bar opens the feature’s card: what it does, in which versions it changed stage, with links to the sources, what it replaced and which cloud native projects build on it. An arrowed arc leads from an old feature to the one that replaced it. The search box and the layer list keep only what you need on the map, and a click on a layer name collapses it into columns whose height shows how many of its features worked in each version. The map scrolls both ways; on a phone, swipe it.')),
+        'Щелчок по полосе открывает карточку возможности: что она делает, в каких версиях она меняла стадию, со ссылками на источники, что она заменила и какие проекты cloud native на неё опираются. Дуга со стрелкой ведёт от старой возможности к той, что пришла ей на смену. Поле поиска и список слоёв оставляют на карте только нужное, а щелчок по названию слоя сворачивает его в столбики, высота которых показывает, сколько возможностей слоя работало в каждой версии. Карта прокручивается в обе стороны, на телефоне её листают пальцем. Ссылка над картой открывает сравнение выбранной версии с любыми другими: версии отмечают галочками и видят их рядом, слой за слоем.',
+        'A click on a bar opens the feature’s card: what it does, in which versions it changed stage, with links to the sources, what it replaced and which cloud native projects build on it. An arrowed arc leads from an old feature to the one that replaced it. The search box and the layer list keep only what you need on the map, and a click on a layer name collapses it into columns whose height shows how many of its features worked in each version. The map scrolls both ways; on a phone, swipe it. The link over the map opens a comparison of the chosen version with any others: tick the versions and see them side by side, layer by layer.')),
+    h('p.tmm-compare-p', {}, compareLink),
     mapHost,
     theory(bi(
       'Номер версии в карточке открывает страницу этой версии с песочницей, где работает настоящий control plane той версии, поэтому карту можно проверить руками. Например, в v1.4 базу данных ещё описывали объектом PetSet, а в v1.5 этот тип объекта удалили, и на его место пришёл StatefulSet. Как вокруг этих возможностей выросли проекты экосистемы, показывает карта проектов cloud native.',
@@ -50,7 +58,10 @@ export function featureMapPage(): Page {
   const handle = mountFeatureMap(mapHost, {
     ...(q.feature ? { feature: q.feature } : {}),
     ...(q.v ? { version: q.v } : {}),
-    onState: (st) => history.replaceState(history.state, '', mapHref({ feature: st.feature, v: st.version })),
+    onState: (st) => {
+      history.replaceState(history.state, '', mapHref({ feature: st.feature, v: st.version }));
+      setCompare(st.version);
+    },
   });
   return { el, dispose: () => handle.dispose() };
 }

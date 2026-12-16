@@ -3,11 +3,12 @@
 //   #/time-machine/<version>  one version: what it is, its links, its sandbox
 
 import { clear, h } from '../../core/dom';
-import { bi, lang, t, UI, type Bi } from '../../core/i18n';
+import { bi, fmt, lang, t, UI, type Bi } from '../../core/i18n';
 import { href } from '../../core/router';
 import { emptyState, setDescription, setTitle, type Page } from '../../app/common';
 import { compareVersions, servedApiVersions, versionById, VERSIONS, type Era, type TMVersion } from './data/versions';
 import { landscapeHref, mapHref } from './maps/links';
+import { compareHref } from './maps/compare';
 import './time-machine.css';
 
 export const TOOL_TITLE = bi('Машина времени Kubernetes', 'Kubernetes Time Machine');
@@ -101,14 +102,26 @@ export function timeMachinePage(): Page {
     h('section.tm-maps', {},
       h('h2', {}, t(bi('Две карты всей истории', 'Two maps of the whole history'))),
       h('p', {}, t(bi(
-        'Карта функциональности показывает на шкале всех версий, когда каждая возможность Kubernetes появилась, стала общедоступной, устарела и была удалена. Карта проектов cloud native показывает на той же шкале, когда появились проекты экосистемы и на какие возможности Kubernetes они опираются.',
-        'The functionality map shows on a timeline of all versions when each Kubernetes feature appeared, became generally available, was deprecated and removed. The cloud native landscape shows on the same timeline when the ecosystem projects appeared and which Kubernetes features they build on.'))),
+        'Карта функциональности показывает на шкале всех версий, когда каждая возможность Kubernetes появилась, стала общедоступной, устарела и была удалена. На ней же можно отметить галочками любые версии, например v0.2 и v1.36, и сравнить их рядом: что в какой версии было и чего не было. Карта проектов cloud native показывает на той же шкале, когда появились проекты экосистемы и на какие возможности Kubernetes они опираются.',
+        'The functionality map shows on a timeline of all versions when each Kubernetes feature appeared, became generally available, was deprecated and removed. On the same map you can tick any versions, such as v0.2 and v1.36, and compare them side by side: what each version had and what it lacked. The cloud native landscape shows on the same timeline when the ecosystem projects appeared and which Kubernetes features they build on.'))),
       h('p.tm-maps-links', {},
         h('a', { href: mapHref() }, t(bi('Карта функциональности →', 'Functionality map →'))),
+        h('a', { href: compareHref({ versions: ['v0.2', VERSIONS[VERSIONS.length - 1].id] }) }, t(bi('Сравнить любые версии →', 'Compare any versions →'))),
         h('a', { href: landscapeHref() }, t(bi('Карта проектов cloud native →', 'Cloud native landscape →'))))),
     ...eras);
   void markPublished(el).catch(() => undefined);
   return { el };
+}
+
+/** "Compare v1.4 with [v1.37] →": a version list and a link to the comparison of the two. */
+function compareWith(id: string): HTMLElement {
+  const latest = VERSIONS[VERSIONS.length - 1].id;
+  const other = id === latest ? VERSIONS[0].id : latest;
+  const link = h('a.tm-compare-go', { href: compareHref({ versions: [id, other] }) }, t(bi('Сравнить →', 'Compare →')));
+  const sel = h('select.tm-compare-sel', { 'aria-label': t(fmt(bi('Версия, с которой сравнить {v}', 'Version to compare {v} with'), { v: id })) },
+    ...VERSIONS.filter((x) => x.id !== id).map((x) => h('option', { value: x.id, ...(x.id === other ? { selected: true } : {}) }, x.id))) as HTMLSelectElement;
+  sel.addEventListener('change', () => link.setAttribute('href', compareHref({ versions: [id, sel.value] })));
+  return h('span.tm-compare', {}, h('label', {}, t(fmt(bi('Сравнить {v} с', 'Compare {v} with'), { v: id })), ' ', sel), ' ', link);
 }
 
 function nodeWay(v: TMVersion): Bi {
@@ -158,6 +171,7 @@ export function versionPage(id: string): Page {
       prev ? h('a', { href: href({ name: 'time-machine', version: prev.id }) }, `← ${prev.id}`) : h('span'),
       h('a', { href: href({ name: 'time-machine' }) }, t(bi('Все версии', 'All versions'))),
       h('a', { href: mapHref({ v: v.id }) }, t(bi('Эта версия на карте функциональности', 'This version on the functionality map'))),
+      compareWith(v.id),
       next ? h('a', { href: href({ name: 'time-machine', version: next.id }) }, `${next.id} →`) : h('span')),
     h('section.tm-sandbox-section', {},
       h('h2', {}, t(bi(`Песочница Kubernetes ${v.id}`, `Kubernetes ${v.id} sandbox`))),

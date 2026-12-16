@@ -25,6 +25,7 @@ import { sandboxEmulatorPage, sandboxPage } from './sandbox/page';
 import { timeMachinePage, versionPage } from '../blocks/time-machine/pages';
 import { featureMapPage } from '../blocks/time-machine/pages/map';
 import { landscapePage } from '../blocks/time-machine/pages/landscape';
+import { comparePage } from '../blocks/time-machine/pages/compare';
 
 export { closeDoc } from '../engine/docs/viewer';
 
@@ -67,7 +68,7 @@ export function renderPage(r: Exclude<Route, { name: 'home' }>): Page {
     case 'local-lab':
       return localLabPage();
     case 'time-machine':
-      return r.page === 'map' ? featureMapPage() : r.page === 'landscape' ? landscapePage() : r.version ? versionPage(r.version) : timeMachinePage();
+      return r.page === 'map' ? featureMapPage() : r.page === 'landscape' ? landscapePage() : r.page === 'compare' ? comparePage() : r.version ? versionPage(r.version) : timeMachinePage();
     case 'sandbox':
       return r.id ? sandboxEmulatorPage(r.id) : sandboxPage();
     case 'about':
