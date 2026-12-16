@@ -135,7 +135,8 @@ export class NodeCore {
       const hit = mine.get(`${ns}/${id}`) ?? [...mine.values()].find((l) => l.pod.name === id);
       if (!hit) return { status: 404, body: 'Pod does not exist', type: 'text/plain' };
       // /podInfo answers a PodInfo map; the versioned path answers the v1beta1 object of the time.
-      const shape = url.pathname === '/podInfo' ? 'map' : this.profile.podInfo === 'map' ? 'containerInfo' : this.profile.podInfo;
+      const shape = url.pathname === '/podInfo' ? (this.profile.podInfo === 'dockerMap' ? 'dockerMap' : 'map')
+        : this.profile.podInfo === 'map' || this.profile.podInfo === 'dockerMap' ? 'containerInfo' : this.profile.podInfo;
       this.emit({ node, kind: 'poll', pod: id, text: bi(
         `Apiserver спросил узел ${node}, как дела у пода ${id} (${url.pathname}), и узел ответил, что контейнеры работают.`,
         `The apiserver asked node ${node} about pod ${id} (${url.pathname}); the node answered that its containers are running.`) });
