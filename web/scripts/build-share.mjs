@@ -74,7 +74,7 @@ const READY = 'main h1, main h2, main .lab-page, main .ex-host > *';
 
 // Each worker keeps one tab per language and moves between pages by the hash,
 // as a reader does, so the app starts once per tab instead of once per page;
-// the tab is opened anew every 80 pages and for a page that did not draw.
+// the tab is opened anew every 30 pages and for a page that did not draw.
 async function worker() {
   const tabs = {};
   const open = async (lang) => {
@@ -89,7 +89,7 @@ async function worker() {
     tabs[lang] = { page, used: 0 };
   };
   const shoot = async (s, fresh) => {
-    if (fresh || !tabs[s.lang] || tabs[s.lang].used >= 80) await open(s.lang);
+    if (fresh || !tabs[s.lang] || tabs[s.lang].used >= 30) await open(s.lang);
     const tab = tabs[s.lang];
     tab.used++;
     const { page } = tab;

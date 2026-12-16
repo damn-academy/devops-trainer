@@ -83,7 +83,7 @@ images)
   npx vite preview --port 4173 --strictPort >/dev/null 2>&1 &
   preview=$!
   node -e 'const t=Date.now();(async()=>{for(;;){try{if((await fetch("http://localhost:4173/")).ok)return}catch{}if(Date.now()-t>60000)process.exit(1);await new Promise(r=>setTimeout(r,500))}})()'
-  SHARE_BASE=http://localhost:4173 SHARE_PREVIOUS="https://$DT_HOST" SHARE_WORKERS=4 npm run build:share
+  SHARE_BASE=http://localhost:4173 SHARE_PREVIOUS="https://$DT_HOST" SHARE_WORKERS=1 npm run build:share
   kill "$preview"
 
   # Layers: the v86 images (hundreds of MB) apart from the site, so an
