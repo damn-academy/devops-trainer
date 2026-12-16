@@ -103,7 +103,9 @@ export function mountFeatureMap(host: HTMLElement, opts: FeatureMapOptions = {})
   const taskLinks = opts.taskLinks ?? TASK_PAGES_READY;
   const axis: Axis = makeAxis({ colW: phone ? 22 : 24 });
   const defs = makeDefs();
-  let cursor = Math.max(0, VERSIONS.findIndex((v) => v.id === (opts.version ?? 'v1.37')));
+  // An unknown version in the address falls back to the latest, like no version at all.
+  const asked = VERSIONS.findIndex((v) => v.id === opts.version);
+  let cursor = asked >= 0 ? asked : VERSIONS.length - 1;
   let selected: string | undefined;
   let query = '';
   let onlyLayer: Layer | '' = '';

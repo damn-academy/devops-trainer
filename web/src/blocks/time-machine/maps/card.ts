@@ -22,23 +22,40 @@ export function makeCard(onClose: () => void): CardHost {
   const kickerEl = h('p.tmm-card-kicker');
   const body = h('div.tmm-card-body');
   let key: string | undefined;
+  // Where focus was before the card opened, so that closing it returns the learner to the same row or bar.
+  let opener: HTMLElement | SVGElement | null = null;
   const close = () => {
     if (key === undefined) return;
     key = undefined;
     el.hidden = true;
     onClose();
+    const back = opener;
+    opener = null;
+    if (back && back.isConnected) back.focus({ preventScroll: true });
   };
   const closeBtn = h('button.tmm-card-close', { type: 'button', 'aria-label': t(bi('Закрыть карточку', 'Close the card')), onclick: close }, icon('close'));
   const el = h('aside.tmm-card', { role: 'dialog', 'aria-labelledby': id, hidden: true },
     h('div.tmm-card-head', {}, h('div', {}, kickerEl, heading), closeBtn),
     body);
   const onKey = (e: KeyboardEvent) => {
-    if (e.key === 'Escape' && key !== undefined) close();
+    if (key === undefined) return;
+    if (e.key === 'Escape') close();
+    else if (e.key === 'Tab' && el.contains(document.activeElement)) {
+      // Keep Tab inside the open card, as in a dialog.
+      const items = [...el.querySelectorAll<HTMLElement>('a[href], button, [tabindex="-1"]')].filter((x) => !x.hidden);
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
   };
   document.addEventListener('keydown', onKey);
   return {
     el,
     open(k, title, children, kicker) {
+      const active = document.activeElement as HTMLElement | SVGElement | null;
+      if (active && active !== document.body && !el.contains(active)) opener = active;
       key = k;
       heading.textContent = title;
       kickerEl.textContent = kicker ?? '';

@@ -298,8 +298,8 @@ export function mountCompare(host: HTMLElement, opts: CompareOptions = {}): Comp
       if (k) notes.push(h(`span.tmc-badge.tr-${k}`, {}, `${MARK[k]} ${transitionText(k, r.cells[i + 1], picked[i], picked[i + 1])}`));
     });
     for (const sw of swaps) {
-      if (sw.from.id === f.id) notes.push(h('span.tmc-swap', {}, t(bi('→ на смену пришла возможность «', '→ replaced by ')), jumpBtn(sw.to), t(bi('»', ''))));
-      if (sw.to.id === f.id) notes.push(h('span.tmc-swap', {}, t(bi('← пришла на смену возможности «', '← replaces ')), jumpBtn(sw.from), t(bi('»', ''))));
+      if (sw.from.id === f.id) notes.push(h('span.tmc-swap', {}, t(bi('→ на смену пришла возможность ', '→ replaced by ')), jumpBtn(sw.to)));
+      if (sw.to.id === f.id) notes.push(h('span.tmc-swap', {}, t(bi('← пришла на смену возможности ', '← replaces ')), jumpBtn(sw.from)));
     }
     const tr = h('tr.tmc-row', { 'data-feature': f.id, class: [r.differs ? 'is-diff' : '', swaps.some((x) => x.from.id === f.id || x.to.id === f.id) ? 'is-swap' : ''].filter(Boolean).join(' ') },
       h('th.tmc-name', { scope: 'row' },
@@ -312,18 +312,17 @@ export function mountCompare(host: HTMLElement, opts: CompareOptions = {}): Comp
     return tr;
   }
 
-  const jumpBtn = (f: Feature) => h('button.tmm-link', { type: 'button', 'data-jump': f.id, onclick: () => jumpTo(f.id) }, t(f.title));
+  // The quotes are part of the button so that a line break never leaves one of them alone.
+  const jumpBtn = (f: Feature) => h('button.tmm-link', { type: 'button', 'data-jump': f.id, onclick: () => jumpTo(f.id) }, lang() === 'ru' ? `«${t(f.title)}»` : t(f.title));
 
   /** Scrolls to a feature's row (revealing it when the switch or a folded layer hides it) and flashes it. */
   function jumpTo(id: string): void {
     const f = featureById(id);
     if (!f) return;
-    let changed = false;
-    if (collapsed.delete(f.layer)) changed = true;
-    if (diffOnly && !compareRow(f, picked).differs) { diffOnly = false; changed = true; }
-    if (changed) { renderTable(); diffBox.checked = diffOnly; emit(); }
+    if (collapsed.delete(f.layer)) renderTable();
     const tr = rows.get(id);
-    if (!tr) return;
+    // A row hidden by "Differences only" stays hidden: its card says what it is instead.
+    if (!tr) { openFeature(id); return; }
     tr.scrollIntoView({ block: 'center', behavior: 'smooth' });
     tr.classList.remove('is-flash');
     void tr.offsetWidth;
@@ -405,6 +404,8 @@ export function mountCompare(host: HTMLElement, opts: CompareOptions = {}): Comp
 
   render();
   if (opts.feature && featureById(opts.feature)) openFeature(opts.feature);
+  // The address may have named unknown versions: write back what is shown.
+  else emit();
 
   return {
     root,

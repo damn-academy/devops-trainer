@@ -66,6 +66,8 @@ for (const [label, width, height, lang] of [['desktop', 1440, 900, 'ru'], ['phon
       await page.screenshot({ path: `${SHOTS}/${label}-compare-card.png` });
       await page.keyboard.press('Escape');
       await expect(card).toBeHidden();
+      // Closing the card returns focus to the name it was opened from.
+      await expect(page.locator('tr[data-feature="statefulset"] .tmc-fname')).toBeFocused();
 
       // The feature names stay in place when the columns scroll sideways.
       const scroll = page.locator('.tmc-scroll');
@@ -87,6 +89,14 @@ for (const [label, width, height, lang] of [['desktop', 1440, 900, 'ru'], ['phon
       await expect(page.locator('thead .tmc-vhead')).toHaveCount(2);
       // From a column to the version page and to the map slice.
       await expect(page.locator('th[data-version="v1.30"] a[href="#/time-machine/map?v=v1.30"]')).toHaveCount(1);
+      await open(page, '#/time-machine/map?v=v1.16');
+      await page.locator('a[data-compare]').click();
+      await expect(page).toHaveURL(/compare\?v=v1\.16,v1\.37$/);
+      // An unknown version in the address shows the latest one, not the first.
+      await open(page, '#/time-machine/map?v=v9.9');
+      await expect(page.locator('.tmm-ver-out')).toContainText('v1.37');
+      await open(page, '#/time-machine/compare?v=v9.9,foo');
+      await expect(page).toHaveURL(/compare\?v=v0\.2,v1\.37$/);
       await open(page, '#/time-machine/map?v=v1.16');
       await page.locator('a[data-compare]').click();
       await expect(page).toHaveURL(/compare\?v=v1\.16,v1\.37$/);
