@@ -16,7 +16,7 @@ import type { Exam, Lesson, QuizItem } from '../../core/types';
 import { STORY_RU } from './stories-ru';
 import { clipText, COURSE } from './data';
 import { DIALOGUE_M3, PARTICLES_M3, PHRASAL_M3, PHRASAL_SENTENCES_M3, PHRASAL_WORDS_M3, SPEAKERS_M3, TOUR_SCENARIO, WORDS_M3, WRITE_PROCESS } from './data-m3';
-import { BLOCK, CAMBRIDGE, forms, KOKORO, lesson, mcqMaker, quiz, rule, src, text, widget } from './kit';
+import { BLOCK, CAMBRIDGE, forms, KOKORO, lesson, mcqMaker, quiz, rule, src, text, widget, listenTask } from './kit';
 
 const mcq = mcqMaker();
 const NATIVE = 'https://www.native-english.ru/grammar/';
@@ -156,13 +156,16 @@ const EXAM_ITEMS: QuizItem[] = [
   mcq('x3.10', 'A visitor asks: “How are these lamps made?” Which answer is natural?', 'They’re made by hand in our workshop.', [['They make by hand in our workshop.', 'Make needs an object, and without be the sentence is not a passive: they’re made by hand.'], ['They are making by hand in our workshop.', 'This is active: the lamps would be making something.']], 'The passive with be: they’re made by hand.'),
 ];
 
+/** The listening question of the check: a short recording, at most two plays, no text on screen. */
+const LISTEN = listenTask(mcq('x3.l1', 'Listen. What happens to every lamp before it is sent to the customer?', 'It is checked by hand.', [['It is designed in the north.', 'The lamps are designed in Lisbon; the shades are made in the north.'], ['Its shade is made in Lisbon.', 'The shades are made by a small company in the north.']], 'The speaker says: “Every lamp is checked by hand before it’s sent to the customer.”'), 'lst-m3');
+
 export const MODULE3_EXAM: Exam = {
   id: `${BLOCK}.m3.check`,
   block: BLOCK,
   title: bi('Проверка модуля «Как всё устроено и делается»', 'Check: Processes'),
-  intro: bi('Проверка состоит из десяти вопросов по всему модулю, и все они построены на фразах, которых не было в уроках. Вопросы касаются пассива в разных временах, шагов процесса, ударения в длинных словах и фразовых глаголов. Для зачёта нужно 70 % верных ответов, а пересдать проверку можно через сутки.', 'Ten new questions covering the whole module: the passive in different tenses, the steps of a process, stress in long words and phrasal verbs. You need 70% to pass, and you can retake the check after 24 hours.'),
+  intro: bi('Проверка состоит из десяти вопросов по всему модулю, и все они построены на фразах, которых не было в уроках. Вопросы касаются пассива в разных временах, шагов процесса, ударения в длинных словах и фразовых глаголов. В конце есть вопрос на слух: вы слушаете короткую запись, текста которой нет на экране, и прослушать её можно не больше двух раз. Для зачёта нужно 70 % верных ответов, а пересдать проверку можно через сутки.', 'Ten new questions covering the whole module: the passive in different tenses, the steps of a process, stress in long words and phrasal verbs. The last question is a listening question: you hear a short recording with no text on screen, and you can play it at most twice. You need 70% to pass, and you can retake the check after 24 hours.'),
   minutes: 15,
   pass: 0.7,
   allowedDocs: [],
-  tasks: EXAM_ITEMS.map((item) => ({ id: item.id.split('.').pop()!, weight: 1, kind: 'quiz' as const, item })),
+  tasks: [...EXAM_ITEMS.map((item) => ({ id: item.id.split('.').pop()!, weight: 1, kind: 'quiz' as const, item })), LISTEN],
 };

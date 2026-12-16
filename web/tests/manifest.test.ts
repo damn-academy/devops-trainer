@@ -11,8 +11,9 @@ const manifest = toManifest(registry);
 const json = JSON.stringify(manifest);
 // Raised with each content wave; the English school and the journalism course brought it past 155 kB,
 // the journalism course on sources and interviews (16 lessons) past 165 kB,
-// and the Cozystack Fundamentals course (31 lessons and an exam) past 170 kB.
-const MANIFEST_BUDGET = 180_000;
+// the Cozystack Fundamentals course (31 lessons and an exam) past 170 kB,
+// and module 5 of English B1 (9 lessons and a check) past 180 kB.
+const MANIFEST_BUDGET = 185_000;
 
 describe('course manifest', () => {
   it('is plain data that survives JSON', () => {
@@ -23,7 +24,8 @@ describe('course manifest', () => {
     // Budget for the first visit; raised from 120 000 when the sales partners module arrived,
     // from 125 000 when the Kubernetes Deep Dive course and its trainer arrived (26 lessons, ~5 KB),
     // from 130 000 when its modules 2 to 8 arrived (82 lessons and seven exams),
-    // and from 150 000 when the proofreader profession's punctuation module arrived (8 lessons).
+    // from 150 000 when the proofreader profession's punctuation module arrived (8 lessons),
+    // and later with each content wave, as listed next to MANIFEST_BUDGET above.
     expect(json.length).toBeLessThan(MANIFEST_BUDGET);
     expect(new TextEncoder().encode(json).byteLength).toBeLessThan(MANIFEST_BUDGET);
   });

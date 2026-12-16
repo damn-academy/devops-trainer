@@ -1,0 +1,5 @@
+{
+ "kind": "BoundPods", "apiVersion": "v1beta1", "resourceVersion": 19, "host": "node-1",
+ "items": [ { "id": "web-x1z9a", "uid": "7d0c", "namespace": "default",
+  "spec": { "volumes": null, "containers": [ { "name": "web", "image": "nginx", "ports": [ { "containerPort": 80, "protocol": "TCP" } ] } ], "restartPolicy": { "always": {} } } } ]
+}

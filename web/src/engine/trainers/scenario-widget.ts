@@ -5,11 +5,11 @@
 // explicit self-review, as the other trainers do.
 
 import { copyText, h } from '../../core/dom';
-import { bi, t } from '../../core/i18n';
+import { bi, count, fmt, t } from '../../core/i18n';
 import type { Mounted, WidgetCtx } from '../../core/types';
 import type { ChatMessage } from '../ai/client';
 import { ai, type AiService } from '../ai/service';
-import { copyScenarioPrompt, debriefPrompt, parseDebrief, parsePastedDebrief, scenarioSystemPrompt, turnData, type Debrief, type Scenario, type Turn } from './scenario';
+import { copyScenarioPrompt, countPastedReplies, debriefPrompt, minReplies, parseDebrief, parsePastedDebrief, scenarioSystemPrompt, turnData, type Debrief, type Scenario, type Turn } from './scenario';
 import { clearDraft, loadDraft, saveDraft } from './storage';
 import './scenario.css';
 
@@ -23,7 +23,7 @@ const S = {
   selfReview: bi('Закончить без разбора', 'Finish without feedback'),
   pasteLabel: bi('Разбор из другого чата: вставьте его сюда целиком', 'Feedback from another chat: paste all of it here'),
   pasteSave: bi('Показать разбор на странице', 'Show the feedback on this page'),
-  pasteBad: bi('В тексте не нашлось блока JSON с вашими репликами. Попросите нейросеть повторить его в конце разбора.', 'The text has no JSON block with your turns. Ask the AI to repeat it at the end of the feedback.'),
+  pasteBad: bi('В тексте не нашлось блока JSON с вашими репликами. Попросите нейросеть повторить его в конце разбора.', 'The text has no JSON block with your replies. Ask the AI to repeat it at the end of the feedback.'),
   input: bi('Ваша реплика по-английски', 'Your turn, in English'),
   busy: bi('Собеседник отвечает…', 'Your partner is answering…'),
   sendNeedsAi: bi('Кнопка «Отправить» заработает, когда вы подключите нейросеть в настройках. Без неё скопируйте упражнение кнопкой выше.', '“Send” works once you connect an AI in the settings. Without one, copy the exercise with the button above.'),
@@ -35,10 +35,17 @@ const S = {
   well: bi('Что получилось', 'What went well'),
   next: bi('Следующий шаг', 'Next steps'),
   scores: bi('Оценка по критериям', 'Scores'),
-  lowered: bi('этой цитаты нет в ваших репликах, поэтому оценка снижена до 1', 'the quote is not in your turns, so the score was lowered to 1'),
+  lowered: bi('этой цитаты нет в ваших репликах, поэтому оценка снижена до 1', 'the quote is not in your replies, so the score was lowered to 1'),
   said: bi('Вы сказали', 'You said'),
   better: bi('Лучше', 'Better'),
-  howto: bi('Пишите реплики по-английски и нажимайте «Отправить». Когда разговор закончится, нажмите «Разбор разговора»: разбор начнётся с того, что у вас получилось, а потом покажет, что улучшить.', 'Write your turns in English and press Send. When the conversation ends, press Debrief: the feedback starts with what went well and then shows what to improve.'),
+  needReplies: bi('Разбор откроется, когда вы напишете собеседнику {need}; осталось написать ещё {left}.', 'The Debrief button works once you have sent {need}; {left} to go.'),
+  repliesHow: bi('Ролевая игра засчитывается, когда вы сами напишете собеседнику хотя бы {need}, на этой странице или в другом чате.', 'The role-play counts once you have sent your partner at least {need}, on this page or in another chat.'),
+  selfPasteLabel: bi('Вы разговаривали в другом чате? Вставьте сюда свои реплики из него, каждую с новой строки, и страница засчитает игру.', 'Did you talk in another chat? Paste your own replies from it here, one per line, and the page will count the role-play.'),
+  selfPasteSave: bi('Засчитать по моим репликам', 'Count my replies'),
+  selfShort: bi('Вы вставили {have}, а нужно хотя бы {need}. Поговорите ещё и вставьте все свои реплики.', 'You have pasted {have}; you need at least {need}. Talk a little more and paste all your replies.'),
+  pasteShort: bi('Разбор показан ниже, но, судя по нему, вы написали собеседнику только {have}, а игра засчитывается после {need}. Поговорите ещё и попросите разбор заново.', 'The feedback is shown below, but the conversation in it has only {have} from you; the role-play counts after {need}. Talk a little more and ask for the feedback again.'),
+  selfDone: bi('Ролевая игра засчитана. Разбор можно получить позже: подключите нейросеть или вставьте разбор из другого чата.', 'The role-play counts. You can still get feedback later: connect an AI or paste the feedback from another chat.'),
+  howto: bi('Пишите реплики по-английски и нажимайте «Отправить». Когда разговор закончится, нажмите «Разбор разговора»: разбор начнётся с того, что у вас получилось, а потом покажет, что улучшить.', 'Write your replies in English and press Send. When the conversation ends, press Debrief: the feedback starts with what went well and then shows what to improve.'),
 };
 
 export function mountScenario(el: HTMLElement, s: Scenario, ctx: WidgetCtx, service?: Pick<AiService, 'status' | 'ready' | 'onChange' | 'stream'>): Mounted {
@@ -65,13 +72,22 @@ export function mountScenario(el: HTMLElement, s: Scenario, ctx: WidgetCtx, serv
   const paste = h('textarea.sc-input', { rows: 4, 'aria-label': t(S.pasteLabel), lang: 'en', spellcheck: 'false' }) as HTMLTextAreaElement;
   const pasteBtn = h('button.btn', { type: 'button' }, t(S.pasteSave)) as HTMLButtonElement;
   const pasteBox = h('details.sc-paste', {}, h('summary', {}, t(S.pasteLabel)), paste, h('div.tr-actions', {}, pasteBtn));
+  // Finishing without feedback still needs the learner's own replies: from this page, or pasted from another chat.
+  const need = minReplies(s);
+  const replies = (n: number) => count(n, ['реплику', 'реплики', 'реплик'], ['reply', 'replies']);
+  const repliesAfter = (n: number) => count(n, ['реплики', 'реплик', 'реплик'], ['reply', 'replies']);
+  const selfPaste = h('textarea.sc-input', { rows: 4, 'aria-label': t(S.selfPasteLabel), lang: 'en', spellcheck: 'false' }) as HTMLTextAreaElement;
+  selfPaste.value = loadDraft(`${key}.replies`, '');
+  const selfPasteBtn = h('button.btn', { type: 'button' }, t(S.selfPasteSave)) as HTMLButtonElement;
+  const selfBox = h('div.sc-self', { hidden: true }, h('label', {}, t(S.selfPasteLabel), selfPaste), h('div.tr-actions', {}, selfPasteBtn));
   const root = h('section.course-trainer.sc-roleplay', {},
     h('h3', {}, t(s.title)),
     h('p', {}, t(s.task)),
-    h('p.task-guide', {}, t(S.howto)),
+    h('p.task-guide', {}, t(S.howto), ' ', t(fmt(S.repliesHow, { need: replies(need) }))),
     // Without a connected AI the way to talk is the copy button: say so before the chat, not under it.
     noAi,
     h('div.tr-actions', {}, copy, self),
+    selfBox,
     log,
     h('label', {}, t(S.input), input),
     h('div.tr-actions', {}, send, debrief, restart),
@@ -82,6 +98,7 @@ export function mountScenario(el: HTMLElement, s: Scenario, ctx: WidgetCtx, serv
   el.append(root);
 
   const persist = () => saveDraft(key, { seed, turns });
+  const learnerTurns = () => turns.filter((x) => x.who === 'learner').length;
   const draw = () => {
     log.replaceChildren(...turns.map((x) => h(`p.sc-turn.sc-${x.who}`, { lang: 'en' }, h('b', {}, x.who === 'learner' ? `${t(S.you)}: ` : `${s.character.split(/[,.]/)[0]}: `), x.text)));
   };
@@ -89,10 +106,11 @@ export function mountScenario(el: HTMLElement, s: Scenario, ctx: WidgetCtx, serv
     if (disposed) return;
     const ready = svc.status.configured && !svc.status.locked;
     send.disabled = busy || !ready || !input.value.trim();
-    debrief.disabled = busy || !ready || !turns.some((x) => x.who === 'learner');
+    const said = learnerTurns();
+    debrief.disabled = busy || !ready || said < need;
     noAi.hidden = ready;
     // Next to the greyed Send, say why it is grey: the explanation above may be off screen on a phone.
-    status.textContent = busy ? t(S.busy) : ready ? '' : t(S.sendNeedsAi);
+    status.textContent = busy ? t(S.busy) : !ready ? t(S.sendNeedsAi) : said > 0 && said < need ? t(fmt(S.needReplies, { need: replies(need), left: replies(need - said) })) : '';
   };
   draw();
   sync();
@@ -162,7 +180,19 @@ export function mountScenario(el: HTMLElement, s: Scenario, ctx: WidgetCtx, serv
     // The confirmation on the button itself, where the learner is looking.
     if (ok) { copy.textContent = `✓ ${t(bi("Скопировано", "Copied"))}`; window.setTimeout(() => { if (!disposed) copy.textContent = t(S.copy); }, 2500); }
   });
-  self.addEventListener('click', () => ctx.complete());
+  self.addEventListener('click', () => {
+    if (learnerTurns() >= need) { status.textContent = t(S.selfDone); ctx.complete(); return; }
+    selfBox.hidden = false;
+    selfPaste.focus();
+  });
+  selfPaste.addEventListener('input', () => saveDraft(`${key}.replies`, selfPaste.value));
+  selfPasteBtn.addEventListener('click', () => {
+    const have = countPastedReplies(selfPaste.value, s.character.split(/[,.]/)[0]);
+    if (have < need) { status.textContent = t(fmt(S.selfShort, { have: replies(have), need: replies(need) })); return; }
+    ctx.record({ kind: 'x.scenario.self', scenario: s.id, replies: have });
+    status.textContent = t(S.selfDone);
+    ctx.complete();
+  });
   pasteBtn.addEventListener('click', () => {
     const d = parsePastedDebrief(paste.value, s);
     if (!d) { status.textContent = t(S.pasteBad); return; }
@@ -170,11 +200,21 @@ export function mountScenario(el: HTMLElement, s: Scenario, ctx: WidgetCtx, serv
     saveDraft(`${key}.pasted`, paste.value);
     showDebrief(d, paste.value);
     ctx.record({ kind: 'x.scenario.pasted', scenario: s.id, scores: d.scores.map((x) => x.score) });
+    const have = pastedTurns(paste.value);
+    if (have < need) { status.textContent = t(fmt(S.pasteShort, { have: replies(have), need: repliesAfter(need) })); return; }
     ctx.complete();
   });
 
   input.addEventListener('input', () => { saveDraft(`${key}.input`, input.value); sync(); });
   input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) send.click(); });
+
+  /** The learner's turns inside a pasted debrief (its JSON block). */
+  function pastedTurns(text: string): number {
+    try {
+      const learner = (JSON.parse(/\{[\s\S]*\}/.exec(text)?.[0] ?? '{}') as { learner?: unknown }).learner;
+      return Array.isArray(learner) ? learner.filter((x) => typeof x === 'string' && x.trim()).length : 0;
+    } catch { return 0; }
+  }
 
   function showDebrief(d: Debrief | null, raw: string): void {
     if (!d) {

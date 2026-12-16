@@ -30,6 +30,14 @@ image `sankofa/devops-trainer-cozystack@sha256:…` (built by
 `tools/cozy-wasm/pack.sh`, see "Publishing on the site" in
 `tools/cozy-wasm/README.md`), the build appends that layer; without the file
 the labs say they are not published on this site yet.
+`/rv64/time-machine/` serves the Kubernetes Time Machine builds: one
+control plane per minor version as content-addressed objects and the
+manifest `time-machine.json`. They are optional in the same way: when
+`deploy/time-machine.ref` names a one-layer image
+`sankofa/devops-trainer-time-machine@sha256:…` (`tools/time-machine/publish.mjs`
+writes the directory, `tools/time-machine/pack.sh` packs it), the build
+appends that layer; without the file the sandboxes say the version is not
+published on this site yet.
 
 ## Requirements
 
@@ -75,6 +83,18 @@ isolation headers and that `/admin` asks for credentials. A build takes about
 15–25 minutes; follow it with
 `km -n devops-trainer logs -f job/<name> -c images`. Finished Jobs are removed
 after a day.
+
+The lab image and the boot snapshots (`web/public/v86/lab/`) are kept in the
+node registries as `sankofa/devops-trainer-lab-cache:<key>`. The key
+(`deploy/build/lab-cache-key.mjs`) is a SHA-256 over everything the two
+scripts read: the lab image and snapshot scripts with their locks and overlay
+directories, the machine code the snapshots run (`machine.ts` and what it
+imports), the v86 version pinned in `package-lock.json` and the OpenTofu
+provider binary. While the key is unchanged, the build pulls that layer,
+checks every file against the checksums stored with it and skips both steps;
+the log says `lab cache: reused <key>` or `lab cache: building <key>`. To
+force a rebuild for an input the key does not see, change `SCHEMA` in the key
+script.
 
 `smoke.sh` runs `web/scripts/smoke-public.mjs` as a Job, also in the cluster:
 the home page (and that it is cross-origin isolated), an explainer, a goal in

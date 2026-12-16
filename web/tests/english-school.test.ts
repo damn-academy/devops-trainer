@@ -12,6 +12,7 @@ import { LESSONS, MODULE2_EXAM } from '../src/blocks/en-b1/lessons';
 import { LESSONS_M1, MODULE1_EXAM } from '../src/blocks/en-b1/lessons-m1';
 import { LESSONS_M3, MODULE3_EXAM } from '../src/blocks/en-b1/lessons-m3';
 import { LESSONS_M4 } from '../src/blocks/en-b1/lessons-m4';
+import { LESSONS_M5 } from '../src/blocks/en-b1/lessons-m5';
 import { DIALOGUE_M1, NEWCOMER_SCENARIO } from '../src/blocks/en-b1/data-m1';
 import { TOUR_SCENARIO } from '../src/blocks/en-b1/data-m3';
 import { forPhrase, nowSentence, nowTenseFor, runNow, nowlineScene, sincePhrase, startMonth } from '../src/blocks/en-b1/nowline';
@@ -55,16 +56,17 @@ describe('the languages shelf and the track kind', () => {
     expect(el.querySelector('a.course-card')?.getAttribute('href')).toBe('#/course/en-b1');
   });
 
-  it('renders the B1 course with modules 1 to 4 and the other modules coming', () => {
+  it('renders the B1 course with modules 1 to 5 and the other modules coming', () => {
     const el = coursePage('en-b1').el;
-    expect([...el.querySelectorAll('a.course-card')].filter((a) => a.getAttribute('href')?.includes('/lesson/'))).toHaveLength(LESSONS_M1.length + 9 + LESSONS_M3.length + LESSONS_M4.length);
+    expect([...el.querySelectorAll('a.course-card')].filter((a) => a.getAttribute('href')?.includes('/lesson/'))).toHaveLength(LESSONS_M1.length + 9 + LESSONS_M3.length + LESSONS_M4.length + LESSONS_M5.length);
     // Each module ends with its check, which counts towards the certificate.
     expect(el.querySelector('a[href*="en-b1.m1.check"]')).not.toBeNull();
     expect(el.querySelector('a[href*="en-b1.m2.check"]')).not.toBeNull();
     expect(el.querySelector('a[href*="en-b1.m3.check"]')).not.toBeNull();
     expect(el.querySelector('a[href*="en-b1.m4.check"]')).not.toBeNull();
+    expect(el.querySelector('a[href*="en-b1.m5.check"]')).not.toBeNull();
     expect(el.querySelector('a[href*="en-b1.m2.check"]')?.textContent).not.toMatch(/машин|machine/);
-    expect(el.querySelectorAll('.course-module.coming')).toHaveLength(6);
+    expect(el.querySelectorAll('.course-module.coming')).toHaveLength(5);
     expect(el.querySelector('nav.crumbs a')?.getAttribute('href')).toBe('#/track/english');
   });
 });
@@ -410,7 +412,8 @@ describe('module check result page (persona pass of 11.12.2026)', () => {
     expect([...page.el.querySelectorAll<HTMLElement>('.quiz-item .task-guide')].filter((g) => !g.hidden)).toHaveLength(1);
     [...page.el.querySelectorAll<HTMLButtonElement>('button')].find((b) => /Завершить проверку|Finish the check/.test(b.textContent ?? ''))!.click();
     const items = [...page.el.querySelectorAll('.ex2-results li')];
-    expect(items.length).toBe(10);
+    // Ten questions and the listening question at the end.
+    expect(items.length).toBe(11);
     expect(page.el.querySelectorAll('.ex2-results li.skip')).toHaveLength(0);
     const missed = items.filter((li) => !li.classList.contains('ok'));
     expect(missed.length).toBeGreaterThan(0);
@@ -610,7 +613,7 @@ describe('module 3: processes', () => {
   });
 
   it('has a module check of ten questions that credits the module lessons', () => {
-    expect(MODULE3_EXAM.tasks).toHaveLength(10);
+    expect(MODULE3_EXAM.tasks.filter((x) => x.kind !== 'quiz' || !x.listen)).toHaveLength(10);
     store.record({ kind: 'exam.result', exam: MODULE3_EXAM.id, mode: 'exam', score: 1, passed: true });
     expect(creditedByModuleCheck(LESSONS_M3[0].id)).toBe(true);
   });

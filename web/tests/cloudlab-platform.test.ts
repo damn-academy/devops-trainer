@@ -14,7 +14,8 @@ import { makeIdentity, tlsServer } from '../src/engine/cloudlab/tls';
 import { httpServer } from '../src/engine/cloudlab/httpserve';
 import { cut, filter, splitPipes } from '../src/engine/cloudlab/shell';
 import { t } from '../src/core/i18n';
-import { ALL_GOALS, PARTS, type StepFacts } from '../src/engine/cloudlab/steps';
+import { ALL_GOALS, INTRO, PARTS, type StepFacts } from '../src/engine/cloudlab/steps';
+import { isWidget } from '../src/engine/workshop/types';
 import type { LabTab } from '../src/engine/cloudlab/platform';
 
 /** A Node TLS client talking to our TLS server through an in-memory duplex. */
@@ -94,14 +95,48 @@ describe('cloudlab: shell pipes', () => {
 });
 
 describe('cloudlab: steps', () => {
-  it('has seven parts with unique goal ids and a hint for each goal', () => {
-    expect(PARTS).toHaveLength(7);
+  it('has eight parts with unique goal ids and a hint for each goal', () => {
+    expect(PARTS).toHaveLength(8);
+    expect(PARTS.map((p) => p.id)).toEqual(['cluster', 'database', 'app', 'gitops', 'autoscaling', 'failover', 'state', 'recap']);
     const ids = ALL_GOALS.map((g) => g.id);
     expect(new Set(ids).size).toBe(ids.length);
+    // The recap times these goals, so they must keep their ids.
+    for (const id of ['kill-primary', 'failover', 'nuke', 'flux-back', 'restored']) expect(ids).toContain(id);
     for (const g of ALL_GOALS) expect(t(g.hint, 'en').length).toBeGreaterThan(5);
     // Every learner-visible text has both languages, so the site's language picks it.
-    const texts = PARTS.flatMap((p) => [p.title, ...p.body, ...p.goals.flatMap((g) => [g.text, g.hint])]);
-    for (const x of texts) expect(x.ru && x.en, JSON.stringify(x)).toBeTruthy();
+    const prose = (b: unknown) => !isWidget(b as never);
+    const texts = [INTRO.title, ...INTRO.body.filter(prose), ...PARTS.flatMap((p) => [p.title, ...p.body.filter(prose), ...p.goals.flatMap((g) => [g.text, g.hint, ...(g.answer ? [g.answer] : [])])])];
+    for (const x of texts as { ru: string; en: string }[]) expect(x.ru && x.en, JSON.stringify(x)).toBeTruthy();
+  });
+
+  it('adds up to 90 minutes, part after part', () => {
+    let end = 0;
+    for (const p of PARTS) {
+      const [from, to] = p.minutes.split('–').map(Number);
+      expect(from, p.id).toBe(end);
+      end = to!;
+    }
+    expect(end).toBe(90);
+    expect(PARTS[0]!.minutes).toBe('0–14');
+  });
+
+  it('has at least six commands the learner builds alone, in parts 2 to 7', () => {
+    const own = PARTS.slice(1, 7).flatMap((p) => p.goals.filter((g) => g.answer));
+    expect(own.length).toBeGreaterThanOrEqual(6);
+    // The hint names the parts but does not give the whole command away.
+    for (const g of own) {
+      const cmd = /`([^`]+)`/.exec(t(g.answer!, 'en'))![1]!;
+      expect(t(g.hint, 'en'), g.id).not.toContain(cmd);
+    }
+  });
+
+  it('reminds how to stop every watch command in the text', () => {
+    for (const lang of ['ru', 'en'] as const) {
+      const all = PARTS.flatMap((p) => p.body.filter((b) => !isWidget(b as never)).map((b) => t(b as never, lang)));
+      for (const text of all) {
+        for (const line of text.split('\n')) if (/`[^`]*\s-w`/.test(line)) expect(line, line).toMatch(/Ctrl\+C/);
+      }
+    }
   });
 
   it('ticks the first part from cluster facts and typed commands', () => {
@@ -111,14 +146,55 @@ describe('cloudlab: steps', () => {
         deployments: [{ ns: 'default', name: 'hello', replicas: 3, ready: 3 }],
         deletedPods: [{ ns: 'default', name: 'hello-x', owner: 'ReplicaSet' }],
       } },
-      typed: [{ line: 'kubectl get nodes -o wide', at: 1, exit: 0 }],
+      typed: [
+        { line: 'kubectl get nodes -o wide', at: 1, exit: 0 },
+        { line: 'kubectl get deployment hello -o yaml', at: 1, exit: 0 },
+        { line: 'kubectl get pods -o wide -w', at: 1 },
+      ],
       done: new Map(),
       now: 2,
     };
-    const part = PARTS[0];
-    expect(part.goals.map((g) => g.check(f))).toEqual([true, true, true]);
+    const part = PARTS[0]!;
+    expect(part.goals.map((g) => g.id)).toEqual(['nodes', 'deploy', 'yaml', 'watch', 'scale', 'heal', 'apply', 'apply4', 'hand-scale']);
+    expect(part.goals.map((g) => g.check(f))).toEqual([true, true, true, true, true, true, false, false, false]);
+    f.typed.push({ line: 'kubectl apply -f hello.yaml', at: 3, exit: 0 });
+    (f.p.cluster as { deployments: { replicas: number }[] }).deployments[0]!.replicas = 2;
+    expect(part.goals[6]!.check(f)).toBe(true);
+    f.done.set('apply', 3);
+    f.typed.push({ line: 'kubectl apply -f hello.yaml', at: 4, exit: 0 });
+    (f.p.cluster as { deployments: { replicas: number }[] }).deployments[0]!.replicas = 4;
+    expect(part.goals[7]!.check(f)).toBe(true);
+    // The manual scale ticks only once ten seconds have passed with one copy left.
+    f.done.set('apply4', 4);
+    f.typed.push({ line: 'kubectl scale deployment hello --replicas=1', at: 5, exit: 0 });
+    (f.p.cluster as { deployments: { replicas: number }[] }).deployments[0]!.replicas = 1;
+    f.now = 5000;
+    expect(part.goals[8]!.check(f)).toBe(false);
+    f.now = 10_005;
+    expect(part.goals[8]!.check(f)).toBe(true);
     f.typed = [];
-    expect(part.goals[0].check(f)).toBe(false);
+    expect(part.goals[0]!.check(f)).toBe(false);
+  });
+
+  it('ticks namespaces, the app and its log in parts 2 and 3', () => {
+    const f: StepFacts = {
+      p: { cluster: {
+        namespaces: ['default', 'duckeats'],
+        deployments: [{ ns: 'duckeats', name: 'duckeats', replicas: 2, ready: 2, labels: {} }],
+        clusters: [{ ns: 'duckeats', name: 'orders-db', ready: 3 }],
+      } },
+      typed: [
+        { line: 'kubectl get ns', at: 1, exit: 0 },
+        { line: 'kubectl get pods -A', at: 1, exit: 0 },
+        { line: 'kubectl logs duckeats-abc -n duckeats', at: 2, exit: 0 },
+        { line: 'kubectl describe cluster orders-db -n duckeats', at: 2, exit: 0 },
+      ],
+      done: new Map(),
+      now: 3,
+    };
+    const goal = (id: string) => ALL_GOALS.find((g) => g.id === id)!;
+    for (const id of ['ns', 'db-created', 'db-ready', 'status', 'app-applied', 'app-up', 'logs']) expect(goal(id).check(f), id).toBe(true);
+    expect(goal('adopted').check(f)).toBe(false);
   });
 });
 

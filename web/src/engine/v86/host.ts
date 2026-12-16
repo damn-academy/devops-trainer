@@ -63,6 +63,20 @@ export function symlinkSizes(fs: Fs9p | undefined): void {
 
 const fs9pOf = (emu: V86 | null) => (emu as unknown as { fs9p?: Fs9p } | null)?.fs9p;
 
+/**
+ * The learner's serial line reports a connected terminal (carrier detect), as
+ * a real serial console does. Without it every open of /dev/ttyS0 that is not
+ * marked local waits for a carrier that never comes: getty leaves the line
+ * without CLOCAL, so `setup-disk` stopped at `stty speed < /dev/ttyS0`
+ * (learner report, 10.12.2026), and setting CLOCAL from outside does not hold,
+ * because the shell restores its saved terminal settings after each line.
+ * Raising the carrier after a restore also wakes an open that was already
+ * waiting in a machine saved before this fix.
+ */
+function raiseCarrier(emu: V86): void {
+  emu.serial_set_carrier_detect(0, true);
+}
+
 /** Read a boot file: fetch in the browser, the file system for a plain path in Node (the integration tests). */
 export async function loadFile(url: string): Promise<ArrayBuffer> {
   const fs = (globalThis as { process?: { getBuiltinModule?(id: string): unknown } }).process?.getBuiltinModule?.('fs') as
@@ -197,6 +211,7 @@ export function createHost(post: Post, close: () => void = () => {}): (m: Worker
             symlinkSizes(fs9pOf(emu));
             if (c.kernel) rebootWithKernel(emu!, c.kernel, loadFile, (e) => post({ op: 'error', message: `reboot: ${e.message}` }));
             if (c.initialState) await emu!.run();
+            raiseCarrier(emu!);
             post({ op: 'ready', ms: Math.round(performance.now() - started), restored: !!c.initialState });
           });
           break;
@@ -231,6 +246,7 @@ export function createHost(post: Post, close: () => void = () => {}): (m: Worker
           await emu.restore_state(m.state);
           symlinkSizes(fs9pOf(emu));
           await emu.run();
+          raiseCarrier(emu);
           post({ op: 'restored', id: m.id });
           break;
         }

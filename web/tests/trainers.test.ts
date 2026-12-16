@@ -185,7 +185,7 @@ it.each(['rubric', 'roleplay'] as const)('completes %s after external chat self-
     // An unsent reply is not a conversation; the summary of a game played elsewhere is.
     expect(finish.disabled).toBe(true);
     const summary = w.host.querySelectorAll('textarea')[2];
-    summary.value = 'Met a DBA, agreed on a follow-up call'; summary.dispatchEvent(new Event('input'));
+    summary.value = 'Met a DBA from a fintech company who runs PostgreSQL on old servers, talked about backups and failover, and agreed on a follow-up call next week'; summary.dispatchEvent(new Event('input'));
   }
   expect(finish.disabled).toBe(false);
   finish.click();

@@ -226,6 +226,8 @@ export interface TerminalSection extends SectionBase {
   setup: TerminalSetup;
   tasks: Task[];
   intro?: Bi;
+  /** Every task of this section stands alone on its start machine, so each can be a review card. */
+  reviewEach?: boolean;
 }
 
 /** Quiz items inline, or ids of items from the bank (BlockModule.quiz). */
@@ -352,6 +354,13 @@ export type HintLevel = 'H1' | 'H2' | 'H3' | 'H4' | 'H5';
 export interface Task {
   id: string;
   prompt: Bi;
+  /**
+   * The prompt on a review card, where the task runs alone on the section's
+   * start machine. A task other than the first of its section becomes a review
+   * card only with it (or with `reviewEach` on the section), because its
+   * prompt and its machine usually build on the tasks before it.
+   */
+  reviewPrompt?: Bi;
   check: Check;
   /**
    * The hint ladder H1–H5 (01 §16.2). The doc ladder reshapes it: at DL2 the
@@ -901,10 +910,23 @@ export interface ExamExplain {
  */
 export type ExamTask = { id: string; weight: number; critical?: boolean; beyond?: boolean; pool?: string } & (
   | { kind: 'task'; setup: TerminalSetup; task: Task }
-  | { kind: 'quiz'; item: QuizItem }
+  | { kind: 'quiz'; item: QuizItem; listen?: ExamListen }
   | { kind: 'real'; real: RealTask }
   | { kind: 'write'; write: ExamWrite }
 );
+
+/**
+ * A listening question of a language check: the page plays a recording above
+ * the question, and the learner may start it only `plays` times. The count
+ * is kept with the attempt, so a reload does not give the plays back. The
+ * recording has no transcript: the question checks the ear.
+ */
+export interface ExamListen {
+  /** The course whose rendered audio holds the clip (web/public/media/<course>/audio). */
+  course: string;
+  clip: string;
+  plays: number;
+}
 
 /**
  * A free answer in a module check of a language course: the learner writes a

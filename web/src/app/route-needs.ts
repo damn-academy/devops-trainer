@@ -27,9 +27,17 @@ export interface NeedLookup {
 /**
  * Where an old address now lives: #/lab/<id> of a workshop (its own id or a
  * former lab id, e.g. #/lab/cloud-90 on printed QR codes) moved to
- * #/workshop/<id>/run. The query after the route (autostart=1) carries over.
+ * #/workshop/<id>/run, and a workshop's former id moves to its current one.
+ * The query after the route (autostart=1) carries over.
  */
 export function movedHash(r: Route, hash: string): string | null {
+  if (r.name === 'workshop') {
+    // A renamed workshop: #/workshop/<old id>[/run|/host] keeps working.
+    const renamed = PRODUCTS.find((p) => p.kind === 'workshop' && p.workshop?.formerIds?.includes(r.id));
+    if (!renamed) return null;
+    const q = hash.indexOf('?');
+    return href({ ...r, id: renamed.id }) + (q >= 0 ? hash.slice(q) : '');
+  }
   if (r.name !== 'lab') return null;
   const w = PRODUCTS.find((p) => p.kind === 'workshop' && (p.id === r.id || p.workshop?.formerLabIds?.includes(r.id)));
   if (!w) return null;
@@ -45,12 +53,14 @@ export function routeNeeds(r: Route, lookup: NeedLookup): Need {
       return r.id === 'devops' || productById(r.id)?.courses ? { kind: 'manifest' } : { kind: 'blocks', blocks: [r.id] };
     case 'home':
     case 'professions':
+    case 'projects':
     case 'track':
     case 'courses':
       return { kind: 'manifest' };
     case 'about':
     case 'messages':
     case 'notfound':
+    case 'time-machine':
       return { kind: 'pages' };
     case 'plan':
       if (!r.n) {

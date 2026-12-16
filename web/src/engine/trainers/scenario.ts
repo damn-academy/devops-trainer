@@ -45,6 +45,24 @@ export interface Scenario {
   debriefLanguage?: 'en' | 'en+ru';
   /** Turns after which the character wraps up. */
   maxTurns?: number;
+  /** Replies the learner must give before the role-play counts (MIN_REPLIES when absent). */
+  minTurns?: number;
+}
+
+/** The replies a role-play needs before it counts, whichever way it is finished. */
+export const MIN_REPLIES = 3;
+export const minReplies = (s: Pick<Scenario, 'minTurns'>): number => s.minTurns ?? MIN_REPLIES;
+
+/**
+ * Replies the learner pasted from a chat on another site, one per line: a
+ * line counts when it has at least two words in Latin letters, so an empty
+ * line or a stray word is not a reply.
+ */
+export function countPastedReplies(text: string, partner = ''): number {
+  // Lines of the other side of the chat ("Sam: …", "ChatGPT: …") are not the learner's replies.
+  const names = ['ai', 'assistant', 'chatgpt', 'claude', 'gemini', 'bot', partner.trim().toLowerCase()].filter(Boolean);
+  const theirs = (line: string) => names.includes((line.match(/^\s*([A-Za-z][\w .-]{0,30}?)\s*:/)?.[1] ?? '').toLowerCase());
+  return text.split(/\n+/).filter((line) => !theirs(line) && (line.match(/[A-Za-z][A-Za-z'’-]*/g) ?? []).length >= 2).length;
 }
 
 export interface Turn {

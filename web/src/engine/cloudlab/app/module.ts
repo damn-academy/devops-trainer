@@ -335,7 +335,7 @@ export const startAppModule: LabModule = {
       const until = spec.durationMs ? `for ${Math.round(spec.durationMs / 1000)} s` : spec.count ? `until ${spec.count} requests are sent` : 'until "load stop"';
       io.out(`Sending ${spec.rate} requests per second (${spec.method} ${spec.url}) in the background ${until}.\nWatch it with "dashboard"; the summary goes to the log when the load ends, and "load status" shows it here.\n`);
       return 0;
-    }, 'hey -z 3m -q 100 -m POST http://duckeats.duckeats.svc/orders   background HTTP load (see hey -h)');
+    }, 'hey -z 3m -q 25 -c 4 -m POST http://duckeats.duckeats.svc/orders   background HTTP load, a real tool (see hey -h)');
 
     lab.command('load', async (args, io) => {
       const [sub, a1, a2] = args;
@@ -361,6 +361,29 @@ export const startAppModule: LabModule = {
       io.err('usage: load start <rps> [url] | load stop | load status\n');
       return 2;
     }, 'load start <rps> | load stop | load status   simple background load on DuckEats orders');
+
+    // kubectl logs: the pods of this lab run no containers, but DuckEats keeps a log as its program would print it.
+    lab.command('kubectl-logs', async (args, io) => {
+      const pos = args.filter((a, i) => !a.startsWith('-') && !['-n', '--namespace', '--tail'].includes(args[i - 1] ?? ''));
+      const ni = args.findIndex((a) => a === '-n' || a === '--namespace');
+      const ns = ni >= 0 ? args[ni + 1] : 'default';
+      const ti = args.indexOf('--tail');
+      const tail = ti >= 0 ? Number(args[ti + 1]) : Infinity;
+      let name = pos[0] ?? '';
+      if (!name) { io.err('error: expected a pod name: kubectl logs <pod> -n <namespace>\n'); return 1; }
+      if (/^(deploy|deployment|deployments)\//.test(name) && name.endsWith(`/${APP}`)) name = [...app.runtime.pods.keys()][0] ?? '';
+      name = name.replace(/^pods?\//, '');
+      const lines = ns === NAMESPACE ? app.runtime.logs(name) : undefined;
+      if (!lines) {
+        io.err(ns === NAMESPACE || name.startsWith(APP)
+          ? `error: pods "${name}" not found in namespace "${ns}"\n`
+          : `${name}: the pods of this lab run no programs except DuckEats, so only the DuckEats pods have a log (kubectl logs <duckeats pod> -n duckeats)\n`);
+        return 1;
+      }
+      const shown = Number.isFinite(tail) ? lines.slice(-tail) : lines;
+      io.out(shown.length ? `${shown.join('\n')}\n` : '');
+      return 0;
+    }, 'kubectl logs <pod> -n <ns> [--tail N]   the log of a DuckEats pod');
 
     lab.command('dashboard', (_args, io) => runDashboard(app, io as KeyIO), 'dashboard   live view of traffic, latency, errors, autoscaling and the database (q to quit)');
 

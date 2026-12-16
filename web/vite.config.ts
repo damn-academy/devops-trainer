@@ -20,7 +20,13 @@ export default defineConfig({
   // sw.js + manifest.webmanifest for offline use (design 09 §3.2);
   // every dynamic import retried on a dropped connection (chunk-load.ts).
   plugins: [lessonMediaPlugin(), feedbackPlugin(), publicRawPlugin(), manifestPlugin(), pwaPlugin(), chunkRetryPlugin()],
-  server: { headers: isolation, ...(process.env.RV64_MEASURE === '1' ? { hmr: false, watch: null } : {}) },
+  // RV64_PROXY=https://damn.academy serves /rv64 (kube.wasm of the published
+  // node) from the site during development and e2e runs of the cloud workshop.
+  server: {
+    headers: isolation,
+    ...(process.env.RV64_MEASURE === '1' ? { hmr: false, watch: null } : {}),
+    ...(process.env.RV64_PROXY ? { proxy: { '/rv64': { target: process.env.RV64_PROXY, changeOrigin: true } } } : {}),
+  },
   preview: { headers: isolation },
   // PGlite loads its WebAssembly and data files next to its own module
   // (new URL('pglite.data', import.meta.url)); pre-bundled into

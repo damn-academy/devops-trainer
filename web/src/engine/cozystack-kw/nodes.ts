@@ -99,7 +99,10 @@ registerState('nodes', {
   },
 });
 
-export async function startNodes(kube: Kube, onLog: (s: string) => void = () => {}): Promise<NodeSim> {
+/** How long a pod stays Pending before it runs, and Terminating before it goes; zero by default. */
+export interface PodTiming { startMs?: number; graceMs?: number }
+
+export async function startNodes(kube: Kube, onLog: (s: string) => void = () => {}, timing: PodTiming = {}): Promise<NodeSim> {
   const byName = new Map(NODES.map((n) => [n.name, n]));
   for (const n of NODES) {
     const created = await kube.ensure('/api/v1/nodes', nodeObject(n));
@@ -156,6 +159,8 @@ export async function startNodes(kube: Kube, onLog: (s: string) => void = () => 
 
   // Pods bound to our nodes: Running (Job pods: Succeeded after a moment); deleted ones confirmed.
   const podAddresses = new Map<string, string>();
+  const dying = new Set<string>();
+  const starting = new Map<string, number>();
   const stopPods = kube.informer('/api/v1/pods', async (type, pod) => {
     if (type === 'DELETED') { podAddresses.delete(pod.metadata.uid); return; }
     if (pod.status?.podIP) podAddresses.set(pod.metadata.uid, pod.status.podIP);
@@ -163,11 +168,28 @@ export async function startNodes(kube: Kube, onLog: (s: string) => void = () => 
     if (!node || down.has(node.name)) return;
     const path = apiPath('v1', 'pods', pod.metadata.namespace, pod.metadata.name);
     if (pod.metadata.deletionTimestamp) {
-      await kube.del(path, { apiVersion: 'v1', kind: 'DeleteOptions', gracePeriodSeconds: 0 });
+      const kill = () => kube.del(path, { apiVersion: 'v1', kind: 'DeleteOptions', gracePeriodSeconds: 0 }).catch(() => {});
+      // A short grace period lets a watch show the pod as Terminating, as a real kubelet would.
+      if (!timing.graceMs) await kill();
+      else if (!dying.has(pod.metadata.uid)) {
+        dying.add(pod.metadata.uid);
+        setTimeout(() => { dying.delete(pod.metadata.uid); void kill(); }, timing.graceMs);
+      }
       return;
     }
     const phase = pod.status?.phase ?? 'Pending';
     const isJob = (pod.metadata.ownerReferences ?? []).some((o: Obj) => o.kind === 'Job');
+    if (phase === 'Pending' && !pod.status?.podIP && timing.startMs) {
+      // Stay Pending for a moment, so a watch shows the pod before it runs; a status touch calls the informer again.
+      const uid: string = pod.metadata.uid;
+      if (!starting.has(uid)) {
+        starting.set(uid, Date.now() + timing.startMs);
+        setTimeout(() => void kube.merge(`${path}/status`, { status: { conditions: [{ type: 'PodScheduled', status: 'True', lastTransitionTime: now() }] } }).catch(() => {}), timing.startMs);
+        return;
+      }
+      if (Date.now() < starting.get(uid)! - 200) return;
+      starting.delete(uid);
+    }
     if (phase === 'Pending' && !pod.status?.podIP) {
       // Kube-OVN gives the address a pod asks for (a VM keeps its own across nodes); otherwise the next one of the node's range.
       const asked: string | undefined = pod.metadata.annotations?.['ovn.kubernetes.io/ip_address'];

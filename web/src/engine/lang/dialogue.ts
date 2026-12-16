@@ -156,8 +156,9 @@ export function mountDialogue(el: HTMLElement, p: DialogueProps, ctx: WidgetCtx)
           : r.perfectDated ? t(fmt(S.perfectDated, { phrase: r.perfectDated }))
           : r.missingBe ? t(fmt(S.missingBe, { phrase: r.missingBe }))
           : r.conditional ? t(fmt(S[r.conditional.kind], { phrase: r.conditional.phrase }))
+          : r.reported ? t(fmt(S[r.reported.kind], { phrase: r.reported.phrase }))
           : t(fmt(r.near ? S.nearUnits : S.missingUnits, { list: r.missing.map(label).join('; ') }));
-        const knownMistake = !r.ok && Boolean(r.bareVerb || r.presentFor || r.sinceLength || r.perfectDated || r.missingBe || r.conditional);
+        const knownMistake = !r.ok && Boolean(r.bareVerb || r.presentFor || r.sinceLength || r.perfectDated || r.missingBe || r.conditional || r.reported);
         const mine = r.ok || knownMistake ? null : h('button.btn.ghost.small', { type: 'button', onclick: () => { out.className = 'lang-feedback lang-good'; out.replaceChildren(t(S.replyMine)); accept(true); } }, t(S.mineToo));
         out.replaceChildren(why, ' ', h('span.small.muted', {}, `${t(S.model)}: `), h('span.small', { lang: 'en' }, l.text), mine ? h('div', {}, mine) : '');
         ctx.record({ kind: 'x.lang.reply', clip: l.clip, round, ok: r.ok });

@@ -1,0 +1,160 @@
+/*
+Copyright 2026 The damn.academy Authors.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/
+
+// Package tmflag stands in for the standard flag package in one main
+// package of a Kubernetes tree that tools/time-machine/eras/etcd2/mainify.py
+// turned into a library. Each such package gets its own copy, so its flags
+// live in a FlagSet of its own: in one process the apiserver, the
+// controller-manager, the scheduler and the CLIs of 2014 define the same
+// flag names (-port, -address, -master), which the shared flag.CommandLine
+// would refuse. The process-wide flags (glog's -v, -logtostderr, verflag's
+// -version) stay in flag.CommandLine and are accepted here as well.
+package tmflag
+
+import (
+	goflag "flag"
+	"fmt"
+	"os"
+	"time"
+)
+
+type (
+	Value         = goflag.Value
+	Getter        = goflag.Getter
+	Flag          = goflag.Flag
+	FlagSet       = goflag.FlagSet
+	ErrorHandling = goflag.ErrorHandling
+)
+
+const (
+	ContinueOnError = goflag.ContinueOnError
+	ExitOnError     = goflag.ExitOnError
+	PanicOnError    = goflag.PanicOnError
+)
+
+var ErrHelp = goflag.ErrHelp
+
+// CommandLine is this program's own flag set.
+var CommandLine = goflag.NewFlagSet(os.Args[0], goflag.ContinueOnError)
+
+// Usage prints the defaults of this program's flags.
+var Usage = func() {
+	fmt.Fprintf(os.Stderr, "Usage of %s:\n", CommandLine.Name())
+	CommandLine.PrintDefaults()
+}
+
+var (
+	args []string
+	set  = map[string]bool{}
+)
+
+// Has reports whether the program defines a flag of that name.
+func Has(name string) bool { return CommandLine.Lookup(name) != nil }
+
+// SetArgs gives the program its command line for the next Parse. Flags set
+// by an earlier run go back to their defaults, as in a new process.
+func SetArgs(a []string) {
+	args = a
+	for name := range set {
+		if f := CommandLine.Lookup(name); f != nil {
+			f.Value.Set(f.DefValue)
+		}
+	}
+	set = map[string]bool{}
+	fresh := goflag.NewFlagSet(CommandLine.Name(), goflag.ContinueOnError)
+	CommandLine.VisitAll(func(f *goflag.Flag) {
+		fresh.Var(f.Value, f.Name, f.Usage)
+		fresh.Lookup(f.Name).DefValue = f.DefValue
+	})
+	CommandLine = fresh
+}
+
+// Parse parses the command line given to SetArgs, with the process-wide
+// flags. -h prints the usage and exits 0; an error exits 2, as the flag
+// package's ExitOnError does.
+func Parse() {
+	goflag.CommandLine.VisitAll(func(f *goflag.Flag) {
+		if CommandLine.Lookup(f.Name) == nil {
+			CommandLine.Var(f.Value, f.Name, f.Usage)
+			CommandLine.Lookup(f.Name).DefValue = f.DefValue
+		}
+	})
+	CommandLine.Usage = Usage
+	err := CommandLine.Parse(args)
+	CommandLine.Visit(func(f *goflag.Flag) { set[f.Name] = true })
+	if err == goflag.ErrHelp {
+		os.Exit(0)
+	}
+	if err != nil {
+		os.Exit(2)
+	}
+}
+
+func Parsed() bool               { return CommandLine.Parsed() }
+func Args() []string             { return CommandLine.Args() }
+func Arg(i int) string           { return CommandLine.Arg(i) }
+func NArg() int                  { return CommandLine.NArg() }
+func NFlag() int                 { return CommandLine.NFlag() }
+func Lookup(name string) *Flag   { return CommandLine.Lookup(name) }
+func Set(name, value string) error { return CommandLine.Set(name, value) }
+func Visit(fn func(*Flag))       { CommandLine.Visit(fn) }
+func VisitAll(fn func(*Flag))    { CommandLine.VisitAll(fn) }
+func PrintDefaults()             { CommandLine.PrintDefaults() }
+
+func NewFlagSet(name string, h ErrorHandling) *FlagSet { return goflag.NewFlagSet(name, h) }
+
+func Var(v Value, name, usage string) { CommandLine.Var(v, name, usage) }
+
+func Bool(name string, value bool, usage string) *bool { return CommandLine.Bool(name, value, usage) }
+func BoolVar(p *bool, name string, value bool, usage string) {
+	CommandLine.BoolVar(p, name, value, usage)
+}
+func Int(name string, value int, usage string) *int { return CommandLine.Int(name, value, usage) }
+func IntVar(p *int, name string, value int, usage string) {
+	CommandLine.IntVar(p, name, value, usage)
+}
+func Int64(name string, value int64, usage string) *int64 { return CommandLine.Int64(name, value, usage) }
+func Int64Var(p *int64, name string, value int64, usage string) {
+	CommandLine.Int64Var(p, name, value, usage)
+}
+func Uint(name string, value uint, usage string) *uint { return CommandLine.Uint(name, value, usage) }
+func UintVar(p *uint, name string, value uint, usage string) {
+	CommandLine.UintVar(p, name, value, usage)
+}
+func Uint64(name string, value uint64, usage string) *uint64 {
+	return CommandLine.Uint64(name, value, usage)
+}
+func Uint64Var(p *uint64, name string, value uint64, usage string) {
+	CommandLine.Uint64Var(p, name, value, usage)
+}
+func String(name string, value string, usage string) *string {
+	return CommandLine.String(name, value, usage)
+}
+func StringVar(p *string, name string, value string, usage string) {
+	CommandLine.StringVar(p, name, value, usage)
+}
+func Float64(name string, value float64, usage string) *float64 {
+	return CommandLine.Float64(name, value, usage)
+}
+func Float64Var(p *float64, name string, value float64, usage string) {
+	CommandLine.Float64Var(p, name, value, usage)
+}
+func Duration(name string, value time.Duration, usage string) *time.Duration {
+	return CommandLine.Duration(name, value, usage)
+}
+func DurationVar(p *time.Duration, name string, value time.Duration, usage string) {
+	CommandLine.DurationVar(p, name, value, usage)
+}

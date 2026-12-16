@@ -165,6 +165,10 @@
 .hint .prose { font-size: 1rem; }
 .lab-status p { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: var(--r); margin: 10px 0 0; font-size: 0.95rem; }
 .lab-fail { background: var(--c-warn-bg); }
+.lab-reset-note { background: var(--c-warn-bg); padding: 8px 12px; border-radius: var(--r-lg); margin: 0 0 8px; }
+.goal-redo { margin-top: 6px; }
+.goal-redo > summary { cursor: pointer; color: var(--muted); font-family: var(--font-ui); }
+.goal-redo .chips { margin-top: 6px; }
 .lab-ok { background: var(--c-ok-bg); }
 .goal-sample-h { margin: 8px 0 4px; color: var(--muted); }
 .goal-sample { margin: 0; max-height: 18em; overflow: auto; padding: 8px 10px; border-radius: var(--r); background: var(--term-bg); color: var(--term-fg); font: 0.78rem/1.5 var(--font-mono); white-space: pre-wrap; word-break: break-word; }
@@ -222,6 +226,8 @@
 .doc-map-why { font-size: 0.72rem; line-height: 1.3; color: var(--muted); }
 .doc-body { padding: 4px 14px; min-width: 0; }
 .doc-sec h4 { font: 700 0.82rem/1 var(--font-mono); letter-spacing: 0.04em; margin: 16px 0 6px; }
+.doc-sec h4:has(+ .doc-sec-why) { margin-bottom: 2px; }
+.doc-sec-why { margin: 0 0 6px; font-size: 0.75rem; line-height: 1.3; color: var(--muted); }
 .doc-sec pre { margin: 0; font-size: 0.82rem; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
 .doc-sec.dim { opacity: 0.38; }
 .doc-line.hl { background: var(--highlight); outline: 1.5px solid color-mix(in oklch, var(--c-warn) 70%, transparent); border-radius: 2px; }

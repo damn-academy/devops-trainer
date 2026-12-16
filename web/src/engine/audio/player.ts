@@ -22,6 +22,10 @@ export interface PlayerOptions {
   speakers?: Record<string, string>;
   /** Limit on how many times playback may start (dictation); unlimited when absent. */
   maxPlays?: number;
+  /** Plays already used before this mount (an exam restored from its draft keeps its count). */
+  usedPlays?: number;
+  /** Called with the new count each time a listen is counted (a start from the beginning, not a resume). */
+  onCount?(plays: number): void;
   /**
    * Tap a word of the transcript to see its meaning and hear it (lang/gloss.ts);
    * on by default. Off: a tap jumps to the word and plays from there.
@@ -57,7 +61,7 @@ export function mountPlayer(el: HTMLElement, o: PlayerOptions): Player {
 
   let side: Sidecar | null = null;
   let a: number | null = null, b: number | null = null, looping = false;
-  let plays = 0;
+  let plays = o.usedPlays ?? 0;
   audio.defaultPlaybackRate = lastRate;
   audio.playbackRate = lastRate;
   // A listen is counted when playback starts from the beginning or after the end,
@@ -70,9 +74,10 @@ export function mountPlayer(el: HTMLElement, o: PlayerOptions): Player {
   const time = h('span.au-time', { 'aria-live': 'off' }, '0:00');
   const canvas = h('canvas.au-wave', { role: 'slider', tabindex: '-1', 'aria-label': t(S.waveform), title: t(S.synthetic), 'aria-valuemin': 0, 'aria-valuenow': 0 }) as HTMLCanvasElement;
   const speed = h('select.au-speed', { 'aria-label': t(S.speed) }, ...SPEEDS.map((v) => h('option', { value: String(v), selected: v === lastRate }, `${v}×`))) as HTMLSelectElement;
-  const aBtn = h('button.btn.ghost.au-mark', { type: 'button', title: t(S.setA) }, 'A');
-  const bBtn = h('button.btn.ghost.au-mark', { type: 'button', title: t(S.setB) }, 'B');
-  const loopBtn = h('button.btn.ghost.au-loop', { type: 'button', 'aria-pressed': 'false', title: t(S.loop) }, '⟲ A–B');
+  // Each button says what it does on its face; the tooltip says how the three work together.
+  const aBtn = h('button.btn.ghost.au-mark', { type: 'button', title: t(S.setATip) }, t(S.setA));
+  const bBtn = h('button.btn.ghost.au-mark', { type: 'button', title: t(S.setBTip) }, t(S.setB));
+  const loopBtn = h('button.btn.ghost.au-loop', { type: 'button', 'aria-pressed': 'false', title: t(S.loopTip) }, t(S.loop));
   const textBtn = h('button.btn.ghost.au-text-btn', { type: 'button', 'aria-expanded': String(o.transcript === 'shown') }, t(o.transcript === 'shown' ? S.hideText : S.showText));
   const playsLine = h('span.au-plays.small.muted');
   const transcript = h('div.au-transcript', { hidden: o.transcript !== 'shown' });
@@ -220,7 +225,7 @@ export function mountPlayer(el: HTMLElement, o: PlayerOptions): Player {
   // A recording that does play was loaded after all: drop an earlier error.
   audio.addEventListener('playing', () => { if (status.textContent === t(S.loadError)) status.textContent = ''; });
   audio.addEventListener('play', () => {
-    if (fresh) { plays++; fresh = false; }
+    if (fresh) { plays++; fresh = false; o.onCount?.(plays); }
     setMediaSession();
     syncPlays();
     playBtn.textContent = '❚❚';

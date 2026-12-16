@@ -37,7 +37,10 @@ const ART: Record<string, Art> = {
 ART.english = { hue: 352, paths: ['M4.5 5.5h15a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H11l-4.5 3.5V16.5h-2A1.5 1.5 0 0 1 3 15V7a1.5 1.5 0 0 1 1.5-1.5Z', 'M7 9.5h10', 'M7 12.5h6'] };
 ART['en-b1'] = ART.english;
 // A cloud with a lightning bolt: the cloud you build and then break.
-ART['build-and-break-a-cloud'] = { hue: 200, paths: ['M7 18.5a4 4 0 0 1-.6-7.95 5.5 5.5 0 0 1 10.6-1.3A4.25 4.25 0 0 1 17.5 18.5', 'M12.5 12.5 10.5 16h3l-2 3.5'] };
+ART['kubernetes-in-90-minutes'] = { hue: 200, paths: ['M7 18.5a4 4 0 0 1-.6-7.95 5.5 5.5 0 0 1 10.6-1.3A4.25 4.25 0 0 1 17.5 18.5', 'M12.5 12.5 10.5 16h3l-2 3.5'] };
+
+// A clock whose hand turns back: the Kubernetes Time Machine.
+ART['time-machine'] = { hue: 262, paths: ['M4.5 12a7.5 7.5 0 1 0 2.2-5.3', 'M4 4v3.5h3.5', 'M12 8v4l2.8 1.8'] };
 
 const FALLBACK: Art = { hue: 238, paths: ['M5 5h14v14H5z'] };
 

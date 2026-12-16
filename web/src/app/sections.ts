@@ -141,7 +141,8 @@ export function renderSection(s: Section, c: SectionCtx): { el: HTMLElement; mou
       const host = h('div.widget-host');
       el.append(host);
       if (ownFinish) el.append(h('button.btn', { type: 'button', onclick: done }, t(bi('Завершить сравнение', 'Finish comparison'))));
-      el.append(completion);
+      // A rule box counts as read, like a text section, so it carries no completion line of its own.
+      if (s.widget !== 'lang.rule') el.append(completion);
       let feedbackFacts: unknown = { unavailable: 'No facts received from widget yet' };
       const unregisterFeedback = registerFeedbackSnapshot(host, () => ({ widget: s.widget, facts: feedbackFacts }));
       const mounted = w.mount(host, s.props, { reportFacts: facts => { feedbackFacts = facts; }, lessonId: c.lesson.id, sectionId: s.id, level: c.level, sharedDocument: c.sharedDocument, complete: selfReviewed ? () => {} : done, record: (e) => store.record(e), openDoc: (r) => openDoc(r) });

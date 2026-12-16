@@ -66,10 +66,12 @@ it('resumes placement and does not charge a completely skipped attempt', () => {
   expect(store.state.placement.orient?.length ?? 0).toBe(prior);
   page.dispose?.(); second.dispose?.();
 });
-it('shows Russian headings and a task gloss', () => {
+it('keeps the original section names with a Russian line under them, and a task gloss', () => {
+  // Lessons and real terminals say NAME, SYNOPSIS, OPTIONS (learner report, 12.12.2026).
   const page = corpus.findMan('nproc')!;
   expect(refLabel({ page: page.id, anchor: 'DESCRIPTION' })).toBe('Справка по nproc');
-  expect(renderPage(page).querySelector('.doc-map-name')!.textContent).not.toBe('NAME');
+  expect(renderPage(page).querySelector('.doc-map-name')!.textContent).toBe('NAME');
+  expect(renderPage(page).querySelector('.doc-map-why')!.textContent).toBe('как называется и что делает — одной строкой');
   expect(docFragment({ page: page.id, anchor: 'DESCRIPTION', gloss: bi('Число доступных процессоров.', 'Available CPUs.') })!.textContent).toContain('Число доступных процессоров');
 });
 it('supports CPU inspection, grep context and conventional diff ordering', async () => {

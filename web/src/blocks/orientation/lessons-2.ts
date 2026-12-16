@@ -455,6 +455,7 @@ export const placesLesson: Lesson = {
         {
           id: 'prod',
           prompt: bi('Теперь запустите ту же программу так, как она работает в рабочем окружении, то есть с файлом `config/prod.conf`. Код не менялся. Что изменилось в ответе?', 'The same program in production: start it with `config/prod.conf`. The code did not change; what changed in the answer?'),
+          reviewPrompt: bi('Запустите программу магазина `app.sh` так, как она работает в рабочем окружении, то есть с файлом настроек `config/prod.conf`. Программа берёт путь к файлу настроек из последнего слова команды.', 'Start the shop program `app.sh` as it works in production, that is, with the settings file `config/prod.conf`. The program takes the path to its settings file from the last word of the command.'),
           check: { stdout: /Welcome to the tea shop/ },
           chips: 'bash app.sh config/prod.conf',
           concepts: ['orient.environments', 'orient.config'],
@@ -463,6 +464,7 @@ export const placesLesson: Lesson = {
         {
           id: 'green',
           prompt: bi('Отдел маркетинга просит сделать страницу в рабочем окружении зелёной. Не трогая `app.sh`, поменяйте цвет в `config/prod.conf` на `green` и снова запустите программу с prod.conf. Учтите, что знак `>>` дописывает строку в конец файла, а программа берёт последнюю строку, которая начинается с `color=`.', 'Marketing asks for the production page to be green. Without touching `app.sh`, change the colour in `config/prod.conf` to `green` and start the program with prod.conf again. A hint: `>>` appends a line to the end of a file, and the program takes the last line with `color=`.'),
+          reviewPrompt: bi('Отдел маркетинга просит сделать страницу магазина в рабочем окружении зелёной. Не трогая программу `app.sh`, поменяйте цвет в файле настроек `config/prod.conf` на `green` и запустите программу с этим файлом командой `bash app.sh config/prod.conf`. Знак `>>` дописывает строку в конец файла, а программа берёт последнюю строку, которая начинается с `color=`.', 'Marketing asks for the shop page in production to be green. Without touching the program `app.sh`, change the colour in the settings file `config/prod.conf` to `green` and start the program with that file: `bash app.sh config/prod.conf`. `>>` appends a line to the end of a file, and the program takes the last line that starts with `color=`.'),
           check: {
             when: prodGreen,
             fail: [
@@ -597,7 +599,7 @@ export const togetherLesson: Lesson = {
       tasks: [
         {
           id: 'diff',
-          prompt: bi('Сравните копии строчку за строчкой командой `diff menu-anna.txt menu-boris.txt`. Строчка со знаком `<` взята из первого файла, а строчка со знаком `>` — из второго.', 'Compare the copies line by line: `diff menu-anna.txt menu-boris.txt`. A line with `<` is from the first file, with `>` from the second.'),
+          prompt: bi('Сравните копии строчку за строчкой командой `diff menu-anna.txt menu-boris.txt`. В ответе команды строчка, которая начинается со знака `<`, взята из первого файла, а строчка, которая начинается со знака `>`, — из второго. Строчка `2c2` означает, что вторая строчка первого файла заменена второй строчкой второго файла, а `---` отделяет одну копию от другой.', 'Compare the copies line by line: `diff menu-anna.txt menu-boris.txt`. In the output, a line that starts with `<` comes from the first file, and a line that starts with `>` comes from the second. The line `2c2` means that line 2 of the first file was changed to line 2 of the second file, and `---` separates the two copies.'),
           check: { stdout: /Black tea — 280/ },
           chips: 'diff menu-anna.txt menu-boris.txt',
           docRef: man('diff.1'),
@@ -705,7 +707,7 @@ export const reviewQuiz: QuizItem[] = [
     id: 'orient.q.r.sale-bill',
     kind: 'mcq',
     concepts: ['orient.cloud'],
-    prompt: bi('Машину за два цента в час арендовали на трёхдневную распродажу, а удалить забыли, и она простояла ещё месяц. Во сколько раз счёт оказался больше, чем был бы при удалении сразу после распродажи?', 'You rent a virtual machine at two cents an hour for a three-day sale. After the sale you forget to delete it, and it is billed for 30 more days. How many times larger is the total bill than it would have been if you had deleted the machine right after the sale?'),
+    prompt: bi('Машину за два цента в час арендовали на трёхдневную распродажу, а удалить забыли, и она простояла ещё 30 дней. Во сколько раз счёт оказался больше, чем был бы при удалении сразу после распродажи?', 'You rent a virtual machine at two cents an hour for a three-day sale. After the sale you forget to delete it, and it is billed for 30 more days. How many times larger is the total bill than it would have been if you had deleted the machine right after the sale?'),
     options: [
       { id: 'eleven', text: bi('Примерно в одиннадцать раз', 'About eleven times'), correct: true, why: bi('Три дня распродажи составляют 72 часа, то есть 1,44 доллара. С забытым месяцем набирается 72 + 720 = 792 часа, то есть 15,84 доллара, а это в одиннадцать раз больше.', 'The three days of the sale are 72 hours, or $1.44. With the forgotten month there are 72 + 720 = 792 hours, or $15.84, which is eleven times as much.') },
       { id: 'same', text: bi('Счёт не изменился, потому что после распродажи машина простаивала', 'The bill did not change, because after the sale the machine stood idle'), why: bi('В облаке платят за то, что машина существует, а не за работу, которую она делает.', 'In the cloud you pay for the machine existing, not for the work it does.') },
@@ -723,7 +725,7 @@ export const reviewQuiz: QuizItem[] = [
       { id: 'major', text: '3.0.0', why: bi('Числа в номере версии не переносятся, как разряды в обычной записи числа. Первое число растёт только при несовместимом изменении, а здесь всё старое работает.', 'The numbers in a version do not carry over like the digits of an ordinary number. The first one grows only with an incompatible change, and here everything old still works.') },
       { id: 'patch', text: '2.9.10', why: bi('Последнее число растёт при исправлении ошибки, а новая возможность увеличивает среднее и обнуляет последнее.', 'The last number grows for a bug fix, while a new feature raises the middle one and resets the last.') },
     ],
-    explain: bi('Каждое из трёх чисел считают отдельно, и после девяти идёт десять. Номер 2.10.0 больше, чем 2.9.9, хотя если сравнивать номера как слова, знак за знаком слева направо, он кажется меньшим.', 'Each of the three numbers is counted separately, and ten follows nine. The number 2.10.0 is greater than 2.9.9, although compared as strings of text it looks smaller.'),
+    explain: bi('Каждое из трёх чисел считают отдельно, и после девяти идёт десять, поэтому 2.10.0 новее, чем 2.9.9. Об этом стоит помнить, когда версии сортируют как обычный текст, например в списке файлов: там 2.10.0 окажется выше 2.9.9, потому что знак «1» идёт раньше знака «9».', 'Each of the three numbers is counted separately, and ten follows nine, so 2.10.0 is newer than 2.9.9. Keep this in mind when versions are sorted as plain text, for example in a list of files: there 2.10.0 comes before 2.9.9, because the character “1” sorts before “9”.'),
   },
   {
     id: 'orient.q.r.prod-only',

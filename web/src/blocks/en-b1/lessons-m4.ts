@@ -14,7 +14,7 @@ import { bi } from '../../core/i18n';
 import type { Exam, Lesson, QuizItem } from '../../core/types';
 import { AUDIO, clipText, COURSE } from './data';
 import { DIALOGUE_M4, PARTICLES_M4, PHRASAL_M4, PHRASAL_SENTENCES_M4, PHRASAL_WORDS_M4, SPEAKERS_M4, WHATIF_SCENARIO, WORDS_M4, WRITE_ANYWHERE, WRITE_CHECK_M4 } from './data-m4';
-import { BLOCK, CAMBRIDGE, forms, KOKORO, lesson, mcqMaker, quiz, rule, src, text, widget } from './kit';
+import { BLOCK, CAMBRIDGE, forms, KOKORO, lesson, mcqMaker, quiz, rule, src, text, widget, listenTask } from './kit';
 import { STORY_RU } from './stories-ru';
 
 const mcq = mcqMaker();
@@ -165,16 +165,20 @@ const EXAM_ITEMS: QuizItem[] = [
   mcq('x4.10', 'A friend asks: “Where would you live if you could choose any city?” Which answer is natural?', 'I’d live in Vienna.', [['I’ll live in Vienna.', 'The question is about an imagined choice, so the answer takes would.'], ['I would to live in Vienna.', 'Would takes the base verb without to.']], 'An imagined situation: answer with would (’d) + base verb.'),
 ];
 
+/** The listening question of the check: a short recording, at most two plays, no text on screen. */
+const LISTEN = listenTask(mcq('x4.l1', 'Listen. Which sentence is true?', 'Her kitchen is small, so she usually meets her friends in a café.', [['She cooks for her friends every weekend.', 'She only would if she had a bigger kitchen: “If I had a bigger kitchen, I’d cook…”.'], ['She is going to buy a bigger flat.', 'She does not talk about a real plan to move.']], '“If I had a bigger kitchen” means her kitchen is not big: “my flat is tiny, so we usually meet in a café.”'), 'lst-m4');
+
 export const MODULE4_EXAM: Exam = {
   id: `${BLOCK}.m4.check`,
   block: BLOCK,
   title: bi('Проверка модуля «Если бы всё было иначе»', 'Check: Imagined worlds'),
-  intro: bi('Проверка состоит из десяти вопросов по всему модулю и одного свободного ответа. Вопросы построены на фразах, которых не было в уроках, и касаются воображаемых и реальных условий, wish и hope, сокращения ’d и фразовых глаголов. Свободный ответ проверяет платформа, а оценивает по рубрике ваша нейросеть или вы сами. Для зачёта нужно 70 % от общего балла, а пересдать проверку можно через сутки.', 'The check has ten new questions on the whole module and one free answer. The questions are about imagined and real conditions, wish and hope, the short ’d and phrasal verbs. The platform checks the free answer, and your AI grades it on a rubric, or you grade it yourself. You need 70% of the total score to pass, and you can retake the check after a day.'),
+  intro: bi('Проверка состоит из десяти вопросов по всему модулю и одного свободного ответа. Вопросы построены на фразах, которых не было в уроках, и касаются воображаемых и реальных условий, wish и hope, сокращения ’d и фразовых глаголов. Свободный ответ проверяет платформа, а оценивает по рубрике ваша нейросеть или вы сами. Перед свободным ответом есть вопрос на слух: вы слушаете короткую запись, текста которой нет на экране, и прослушать её можно не больше двух раз. Для зачёта нужно 70 % от общего балла, а пересдать проверку можно через сутки.', 'The check has ten new questions on the whole module and one free answer. The questions are about imagined and real conditions, wish and hope, the short ’d and phrasal verbs. The platform checks the free answer, and your AI grades it on a rubric, or you grade it yourself. Before the free answer there is a listening question: you hear a short recording with no text on screen, and you can play it at most twice. You need 70% of the total score to pass, and you can retake the check after a day.'),
   minutes: 25,
   pass: 0.7,
   allowedDocs: [],
   tasks: [
     ...EXAM_ITEMS.map((item) => ({ id: item.id.split('.').pop()!, weight: 1, kind: 'quiz' as const, item })),
+    LISTEN,
     { id: 'free', weight: 2, kind: 'write' as const, write: WRITE_CHECK_M4 },
   ],
 };

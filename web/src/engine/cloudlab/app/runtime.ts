@@ -55,7 +55,11 @@ export interface PodState {
   counter: RateCounter;
   pod: Obj;
   unserve?: () => void;
+  /** The pod's log, as kubectl logs shows it: the newest lines, at most LOG_LINES. */
+  log: string[];
 }
+
+const LOG_LINES = 200;
 
 export function isReady(pod: Obj): boolean {
   return pod.status?.phase === 'Running' && !pod.metadata.deletionTimestamp && (pod.status?.conditions ?? []).some((c: Obj) => c.type === 'Ready' && c.status === 'True');
@@ -92,11 +96,16 @@ export class DuckEatsRuntime {
     }
     let s = this.pods.get(name);
     if (!s) {
-      s = { name, node: '', phase: '', ready: false, serving: false, requestMilli: 0, limitMilli: 0, counter: new RateCounter(this.deps.now), pod };
+      s = { name, node: '', phase: '', ready: false, serving: false, requestMilli: 0, limitMilli: 0, counter: new RateCounter(this.deps.now), pod, log: [] };
       this.pods.set(name, s);
     }
     s.pod = pod;
     s.node = pod.spec?.nodeName ?? '';
+    // The program starts once the scheduler has put the pod on a node, so the log names it.
+    if (!s.log.length && s.node) {
+      this.logLine(s, `duckeats 1.0 starting on node ${s.node}`);
+      this.logLine(s, 'reading DATABASE_URL from the environment (secret orders-db-app, key uri)');
+    }
     s.phase = pod.metadata.deletionTimestamp ? 'Terminating' : pod.status?.phase ?? 'Pending';
     s.requestMilli = sumCpu(pod, 'requests');
     s.limitMilli = sumCpu(pod, 'limits');
@@ -107,11 +116,22 @@ export class DuckEatsRuntime {
     if (want && !s.serving) {
       s.unserve = this.deps.serve({ namespace: NAMESPACE, service: APP, podLabel: { [POD_LABEL]: name } }, this.handler(name));
       s.serving = true;
+      this.logLine(s, 'listening on :8080; ready (GET /healthz answers ok)');
     } else if (!want && s.serving) {
       s.unserve?.();
       s.unserve = undefined;
       s.serving = false;
     }
+  }
+
+  private logLine(s: PodState, line: string): void {
+    s.log.push(`${new Date(this.deps.now()).toISOString().replace(/\.\d+Z$/, 'Z')} ${line}`);
+    if (s.log.length > LOG_LINES) s.log.splice(0, s.log.length - LOG_LINES);
+  }
+
+  /** The log of a pod of the app, or undefined when there is no such pod. */
+  logs(name: string): string[] | undefined {
+    return this.pods.get(name)?.log;
   }
 
   load(name: string): PodLoad {
@@ -139,6 +159,13 @@ export class DuckEatsRuntime {
       let res: Response;
       if (fate.shed) res = json(503, { error: `${name} is overloaded: CPU at its limit (${s.limitMilli}m), request dropped` }, name);
       else res = await this.route(req, s).catch((e) => json(500, { error: String(e) }, name));
+      const path = new URL(req.url, 'http://duckeats').pathname;
+      if (path !== '/healthz') {
+        let detail = '';
+        if (res.status >= 400) detail = await res.clone().json().then((b: { error?: string }) => b.error ?? '', () => '');
+        else if (req.method === 'POST' && path.startsWith('/orders')) detail = await res.clone().json().then((b: { id?: number; item?: string }) => `order ${b.id} (${b.item}) written to the orders table`, () => '');
+        this.logLine(s, `${req.method} ${path} ${res.status} ${this.deps.now() - t0}ms${detail ? ` ${detail}` : ''}`);
+      }
       this.stats.record(this.deps.now() - t0, res.status < 500);
       return res;
     };

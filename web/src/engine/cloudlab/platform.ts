@@ -91,7 +91,8 @@ export async function bootLab(o: BootLabOptions): Promise<LabTab> {
   const kubectl = (args: string[], stdin?: string) => kw.kubectl(args, stdin);
 
   await kube.ensure('/apis/storage.k8s.io/v1/storageclasses', { apiVersion: 'storage.k8s.io/v1', kind: 'StorageClass', metadata: { name: 'local', annotations: { 'storageclass.kubernetes.io/is-default-class': 'true' } }, provisioner: 'local.csi.lab', volumeBindingMode: 'WaitForFirstConsumer', allowVolumeExpansion: true });
-  const rawNodes = await startNodes(kube, log);
+  // Pods stay Pending and Terminating for a moment, so a learner's watch shows both states.
+  const rawNodes = await startNodes(kube, log, { startMs: 1500, graceMs: 2000 });
   const cap = o.nodeCapacity ?? { cpu: '2', memory: '4Gi', pods: '110' };
   const size = async (name: string) => {
     const r = { cpu: cap.cpu, memory: cap.memory, pods: cap.pods ?? '110' };
@@ -417,9 +418,12 @@ async function clusterFacts(tab: LabTab, pods: Map<string, Obj>): Promise<Record
     deployments: (deploys.items ?? []).map((d: Obj) => ({ ns: d.metadata.namespace, name: d.metadata.name, replicas: d.spec?.replicas ?? 1, ready: d.status?.readyReplicas ?? 0, labels: d.metadata.labels ?? {}, annotations: d.metadata.annotations ?? {} })),
     pods: podList.map((p) => ({ ns: p.metadata.namespace, name: p.metadata.name, node: p.spec?.nodeName ?? '', phase: p.status?.phase ?? 'Pending', labels: p.metadata.labels ?? {}, deleting: !!p.metadata.deletionTimestamp })),
     hpas: (hpas?.items ?? []).map((h: Obj) => ({ ns: h.metadata.namespace, name: h.metadata.name, min: h.spec?.minReplicas ?? 1, max: h.spec?.maxReplicas, current: h.status?.currentReplicas ?? 0, desired: h.status?.desiredReplicas ?? 0 })),
-    clusters: (clusters?.items ?? []).map((c: Obj) => ({ ns: c.metadata.namespace, name: c.metadata.name, instances: c.spec?.instances, ready: c.status?.readyInstances ?? 0, primary: c.status?.currentPrimary ?? '', phase: c.status?.phase ?? '', recovery: !!c.spec?.bootstrap?.recovery, backup: !!(c.spec?.backup || c.spec?.plugins?.length) })),
+    clusters: (clusters?.items ?? []).map((c: Obj) => ({ ns: c.metadata.namespace, name: c.metadata.name, instances: c.spec?.instances, ready: c.status?.readyInstances ?? 0, primary: c.status?.currentPrimary ?? '', phase: c.status?.phase ?? '', phaseReason: c.status?.phaseReason ?? '', recovery: !!c.spec?.bootstrap?.recovery, backup: !!(c.spec?.backup || c.spec?.plugins?.length) })),
     backups: (backups?.items ?? []).map((b: Obj) => ({ ns: b.metadata.namespace, name: b.metadata.name, cluster: b.spec?.cluster?.name ?? '', phase: b.status?.phase ?? '' })),
     namespaces: (await k.get('/api/v1/namespaces')).items.map((n: Obj) => n.metadata.name),
+    // What the database operator created next to the cluster, for the lifecycle model.
+    appSecrets: ((await k.getOr('/api/v1/namespaces/duckeats/secrets').catch(() => undefined))?.items ?? []).map((x: Obj) => x.metadata.name),
+    appServices: ((await k.getOr('/api/v1/namespaces/duckeats/services').catch(() => undefined))?.items ?? []).map((x: Obj) => x.metadata.name),
   };
 }
 

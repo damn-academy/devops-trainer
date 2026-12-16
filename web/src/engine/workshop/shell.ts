@@ -8,17 +8,24 @@
 import { clear, h } from '../../core/dom';
 import { bi, t } from '../../core/i18n';
 import type { Mounted } from '../../core/types';
-import type { GoalFacts, Stage, Text, WorkshopDef } from './types';
+import { ROLE_LABEL, type Token } from './anatomy';
+import { isWidget, type Block, type GoalFacts, type Stage, type Text, type WorkshopDef } from './types';
 import './workshop.css';
 
 const UI = {
   steps: bi("Шаги", 'Steps'),
   parts: bi("Части", 'Parts'),
-  minutes: bi('{m}\u00a0мин', 'minutes {m}'),
+  minutes: bi('{m}\u00a0мин', '{m} min'),
   next: bi("Дальше:", 'Next:'),
   goalsReached: bi("Достигнуто целей", 'Goals reached'),
   of: bi("из", 'of'),
   didNotStart: bi("Лаборатория не запустилась:", 'The lab did not start:'),
+  learn: bi("Что вы узнаете", 'What you will learn'),
+  plan: bi("Как устроено занятие", 'How the session goes'),
+  close: bi("Закрыть", 'Close'),
+  intro: bi("Введение", 'Introduction'),
+  showAnswer: bi("Показать команду целиком", 'Show the whole command'),
+  partsOf: bi("Из чего состоит команда", 'What the command is made of'),
 };
 
 export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: WorkshopDef<F>): Mounted {
@@ -27,10 +34,16 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
   let stopAll = () => {};
   const start = h('button.btn.primary.cl-start', { type: 'button' }, t(def.landing.start)) as HTMLButtonElement;
   const note = h('p.small.muted', {}, t(def.landing.note));
+  const status = h('p.small.cl-status', { role: 'status', 'aria-live': 'polite' });
+  const learn = def.landing.learn?.length
+    ? h('section.cl-learn', {}, h('h2', {}, t(def.landing.learnTitle ?? UI.learn)), h('ul', {}, ...def.landing.learn.map((x) => h('li', {}, t(x)))))
+    : null;
+  const plan = h('section.cl-plan', {}, h('h2', {}, t(def.landing.planTitle ?? UI.plan)),
+    h('ol', {}, ...def.parts.map((p) => h('li', {}, h('span.cl-plan-min', {}, t(UI.minutes).replace('{m}', p.minutes)), ' ', t(p.title)))));
   const landing = h('div.cl-landing', {},
     h('h1', {}, t(def.landing.title)),
     h('p', {}, t(def.landing.intro)),
-    start, note);
+    start, status, note, learn, plan);
   root.append(h('div.cl', {}, landing));
   start.addEventListener('click', () => {
     start.disabled = true;
@@ -42,8 +55,6 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
   if (def.autostart || /[?&]autostart=1/.test(location.hash)) start.click();
 
   async function boot() {
-    const status = h('p.small.cl-status', { role: 'status', 'aria-live': 'polite' });
-    landing.append(status);
     const stage: Stage<F> = def.stage();
     stopAll = () => stage.dispose();
     await stage.boot((text) => { status.textContent = text; });
@@ -57,41 +68,79 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
 
     // A persistent stage can hydrate previously reached goals in facts().
     const done = new Map<string, number>();
-    const parts = def.parts;
+    // The intro, when there is one, is page 0 and has no number; the parts keep theirs.
+    const intro = def.intro ? { id: '_intro', title: def.intro.title, minutes: '', body: def.intro.body, goals: [], isIntro: true } : null;
+    const parts = def.parts.map((p) => ({ ...p, isIntro: false }));
+    const pages = intro ? [intro, ...parts] : parts;
+    const offset = intro ? 1 : 0;
     let current = 0;
     let last: F | null = null;
     const typeCmd = (cmd: string) => stage.type(cmd);
-    const text = (s: string) => prose(s, stage, t(def.typeLabel), typeCmd);
+    // Live widgets hear the facts after every check, until the part is drawn again.
+    let listeners: ((f: unknown) => void)[] = [];
+    const ctx = { type: typeCmd, typeLabel: t(def.typeLabel), subscribe: (fn: (f: unknown) => void) => { listeners.push(fn); if (last) fn(last); } };
+    const pop = commandPopover(def, typeCmd);
+    const text = (s: string) => prose(s, stage, t(def.typeLabel), def.labCommands, pop);
+    const block = (b: Block): HTMLElement => (isWidget(b) ? b.widget(ctx) : text(t(b)));
+    // A file the learner printed opens here, above the part, until closed.
+    let drawerFile: string | null = null;
+    stage.onFileShown?.((name) => {
+      if (!def.files?.[name]) return;
+      drawerFile = name;
+      render();
+      // Scroll only the parts column: scrollIntoView would move the page and hide the drawer's header.
+      const d = steps.querySelector('.cl-drawer');
+      if (d) steps.scrollTop += d.getBoundingClientRect().top - steps.getBoundingClientRect().top - 48;
+    });
     const open = (i: number) => {
       current = i;
       sessionStorage.setItem(def.partKey, String(i));
       render();
+      steps.scrollTop = 0;
     };
     const render = () => {
+      listeners = [];
+      pop.hide();
       clear(steps);
-      steps.append(h('nav.cl-parts', { 'aria-label': t(UI.parts) }, ...parts.map((p, i) => {
+      steps.append(h('nav.cl-parts', { 'aria-label': t(UI.parts) }, ...pages.map((p, i) => {
         const all = p.goals.length > 0 && p.goals.every((g) => done.has(g.id));
-        const b = h('button.cl-part-tab', { type: 'button', 'aria-current': i === current ? 'step' : undefined, 'data-done': all ? '1' : undefined, title: t(p.title) }, String(i + 1)) as HTMLButtonElement;
+        const b = h('button.cl-part-tab', { type: 'button', 'aria-current': i === current ? 'step' : undefined, 'data-done': all ? '1' : undefined, title: t(p.title) }, p.isIntro ? '0' : String(i - offset + 1)) as HTMLButtonElement;
         b.addEventListener('click', () => open(i));
         return b;
       })));
-      const p = parts[current];
-      steps.append(h('h2.cl-part-title', {}, `${current + 1}. ${t(p.title)}`), h('p.small.muted', {}, t(UI.minutes).replace('{m}', p.minutes)));
-      for (const para of p.body) steps.append(text(t(para)));
-      if (p.goals.length) {
+      const file = drawerFile && def.files?.[drawerFile];
+      if (file) {
+        const close = h('button.btn.small.ghost.cl-drawer-close', { type: 'button', 'aria-label': t(UI.close), title: t(UI.close) }, '×') as HTMLButtonElement;
+        close.addEventListener('click', () => { drawerFile = null; render(); stage.focus?.(); });
+        steps.append(h('section.cl-drawer', { 'aria-label': t(file.title) }, h('div.cl-drawer-head', {}, h('b', {}, t(file.title)), close), file.widget.widget(ctx)));
+      }
+      const p = pages[current];
+      steps.append(h('h2.cl-part-title', {}, p.isIntro ? t(p.title) : `${current - offset + 1}. ${t(p.title)}`));
+      if (!p.isIntro) steps.append(h('p.small.muted', {}, t(UI.minutes).replace('{m}', p.minutes)));
+      for (const b of p.body) steps.append(block(b));
+      if (p.isIntro) {
+        // nothing to check: the intro only leads to part 1
+      } else if (p.goals.length) {
         const ul = h('ul.cl-goals');
         for (const g of p.goals) {
-          const hint = text(t(g.hint));
-          hint.classList.add('cl-hint');
-          hint.hidden = true;
+          const hint = h('div.cl-hint', { hidden: true }, text(t(g.hint)));
+          if (g.answer) {
+            // A command the learner builds alone: the parts first, the whole command only on a second request.
+            const answer = text(t(g.answer));
+            answer.classList.add('cl-answer');
+            answer.hidden = true;
+            const reveal = h('button.btn.small.ghost.cl-reveal', { type: 'button' }, t(UI.showAnswer)) as HTMLButtonElement;
+            reveal.addEventListener('click', () => { answer.hidden = false; reveal.remove(); });
+            hint.append(reveal, answer);
+          }
           const btn = h('button.cl-goal', { type: 'button', 'aria-expanded': 'false' }, h('span.cl-tick', { 'aria-hidden': 'true' }, done.has(g.id) ? '✓' : ''), t(g.text)) as HTMLButtonElement;
           btn.addEventListener('click', () => { hint.hidden = !hint.hidden; btn.setAttribute('aria-expanded', String(!hint.hidden)); });
           ul.append(h('li', { 'data-done': done.has(g.id) ? '1' : undefined }, btn, hint));
         }
         steps.append(h('p.small.muted', {}, t(def.goalsNote)), ul);
       } else steps.append(recapBox(def, done));
-      if (current < parts.length - 1) {
-        const next = h('button.btn.small', { type: 'button' }, `${t(UI.next)} ${t(parts[current + 1].title)}`) as HTMLButtonElement;
+      if (current < pages.length - 1) {
+        const next = h('button.btn.small', { type: 'button' }, `${t(UI.next)} ${t(pages[current + 1].title)}`) as HTMLButtonElement;
         next.addEventListener('click', () => open(current + 1));
         steps.append(next);
       }
@@ -102,8 +151,15 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
       const previousCount = done.size;
       const f = await stage.facts(done);
       last = f;
+      for (const fn of listeners) {
+        try {
+          fn(f);
+        } catch {
+          /* a widget's drawing error must not stop the checks */
+        }
+      }
       let changed = done.size !== previousCount;
-      for (const part of parts) for (const g of part.goals) {
+      for (const part of def.parts) for (const g of part.goals) {
         if (done.has(g.id)) continue;
         let ok = false;
         try {
@@ -118,8 +174,8 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
         }
       }
       if (changed) {
-        const p = parts[current];
-        if (p.goals.length && p.goals.every((g) => done.has(g.id)) && current < parts.length - 1) {
+        const p = pages[current];
+        if (p.goals.length && p.goals.every((g) => done.has(g.id)) && current < pages.length - 1) {
           // Move on by itself once the part is complete.
           current++;
           sessionStorage.setItem(def.partKey, String(current));
@@ -133,10 +189,11 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
       checking = true;
       void check().finally(() => { checking = false; });
     }, 2000);
-    if (def.debugGlobal) (globalThis as Record<string, unknown>)[def.debugGlobal] = { done, facts: () => last, parts, type: (c: string, run = true) => stage.type(c, run) };
+    if (def.debugGlobal) (globalThis as Record<string, unknown>)[def.debugGlobal] = { done, facts: () => last, parts: def.parts, type: (c: string, run = true) => stage.type(c, run) };
 
     stopAll = () => {
       clearInterval(stepsTimer);
+      pop.dispose();
       stage.dispose();
     };
     if (disposed) stopAll();
@@ -156,14 +213,18 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
  * become buttons that type the command. Lines that start with "- " become a
  * list, so each command can get its own explanation.
  */
-function prose<F extends GoalFacts>(text: string, stage: Stage<F>, typeLabel: string, typeCmd: (c: string) => void): HTMLElement {
+function prose<F extends GoalFacts>(text: string, stage: Stage<F>, typeLabel: string, lab: WorkshopDef<F>['labCommands'], pop: Popover): HTMLElement {
   const inline = (line: string, into: HTMLElement): HTMLElement => {
     line.split(/(`[^`]+`)/).forEach((part) => {
       if (part.startsWith('`') && part.endsWith('`')) {
         const cmd = part.slice(1, -1);
         if (stage.isCommand(cmd)) {
-          const b = h('button.cl-cmd', { type: 'button', title: typeLabel }, cmd);
-          b.addEventListener('click', () => typeCmd(cmd.replace(/<[^>]+>/g, '')));
+          // A command of the lab itself (it simulates something) carries a badge and says what it stands for.
+          const sim = lab?.commands[cmd.split(/\s+/)[0]];
+          const b = sim
+            ? h('button.cl-cmd.cl-cmd-lab', { type: 'button', title: `${t(sim)} ${typeLabel}.`, 'data-lab': '1' }, cmd, h('span.cl-lab-badge', { 'aria-hidden': 'true' }, t(lab!.badge)))
+            : h('button.cl-cmd', { type: 'button', title: typeLabel }, cmd);
+          pop.attach(b, cmd);
           into.append(b);
         } else into.append(h('code', {}, cmd));
       } else into.append(part);
@@ -184,6 +245,94 @@ function prose<F extends GoalFacts>(text: string, stage: Stage<F>, typeLabel: st
     }
   }
   return box;
+}
+
+interface Popover {
+  attach(button: HTMLElement, cmd: string): void;
+  hide(): void;
+  dispose(): void;
+}
+
+/**
+ * The popover of a command in the text: every part of the command with what it
+ * means. It opens when the pointer rests on the command or the command gets
+ * focus; a click types the command. On a touch screen the first tap opens the
+ * popover, and its button types the command.
+ */
+function commandPopover<F extends GoalFacts>(def: WorkshopDef<F>, typeCmd: (c: string) => void): Popover {
+  const box = h('div.ws-pop', { role: 'tooltip', hidden: true });
+  document.body.append(box);
+  let owner: HTMLElement | null = null;
+  let timer = 0;
+  const clean = (cmd: string) => cmd.replace(/<[^>]+>/g, '');
+  const hide = () => {
+    clearTimeout(timer);
+    box.hidden = true;
+    owner?.removeAttribute('aria-describedby');
+    owner = null;
+  };
+  const later = () => { clearTimeout(timer); timer = window.setTimeout(hide, 250); };
+  box.id = `ws-pop-${Math.random().toString(36).slice(2, 8)}`;
+  box.addEventListener('mouseenter', () => clearTimeout(timer));
+  box.addEventListener('mouseleave', later);
+  const show = (b: HTMLElement, cmd: string, tokens: Token[]) => {
+    clearTimeout(timer);
+    owner = b;
+    clear(box);
+    box.append(h('p.ws-pop-head', {}, t(UI.partsOf)),
+      h('dl.ws-pop-parts', {}, ...tokens.flatMap((tk) => [
+        h('dt', {}, h('code.ws-an-tok', { 'data-role': tk.role }, tk.text)),
+        h('dd', {}, h('span.ws-an-role', { 'data-role': tk.role }, t(ROLE_LABEL[tk.role])), ' ', inlineCode(t(tk.note))),
+      ])));
+    const go = h('button.btn.small.ws-pop-type', { type: 'button' }, t(def.typeLabel)) as HTMLButtonElement;
+    go.addEventListener('click', () => { typeCmd(clean(cmd)); hide(); });
+    box.append(go);
+    box.hidden = false;
+    b.setAttribute('aria-describedby', box.id);
+    const r = b.getBoundingClientRect();
+    const w = Math.min(380, window.innerWidth - 16);
+    box.style.width = `${w}px`;
+    box.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - w - 8))}px`;
+    const below = r.bottom + 6;
+    const height = box.offsetHeight;
+    box.style.top = `${below + height > window.innerHeight && r.top - height - 6 > 0 ? r.top - height - 6 : below}px`;
+  };
+  return {
+    attach(b, cmd) {
+      const tokens = def.explain?.(clean(cmd)) ?? null;
+      // On a touch screen the first tap opens the popover (its button types the command);
+      // the focus that the tap gives the button must not count as "already open".
+      let touch = false;
+      let openBefore = false;
+      // After a click types the command, the popover stays away until the pointer leaves,
+      // so it does not cover the terminal's buttons.
+      let quiet = false;
+      b.addEventListener('pointerdown', (e) => { touch = e.pointerType === 'touch'; openBefore = owner === b && !box.hidden; });
+      b.addEventListener('click', () => {
+        if (touch && tokens && !openBefore) { show(b, cmd, tokens); return; }
+        quiet = true;
+        hide();
+        typeCmd(clean(cmd));
+      });
+      if (!tokens) return;
+      // The popover says more than a tooltip would, so the native one would only get in the way.
+      b.removeAttribute('title');
+      b.addEventListener('mouseenter', () => { if (!quiet) timer = window.setTimeout(() => show(b, cmd, tokens), 350); });
+      b.addEventListener('mouseleave', () => { quiet = false; later(); });
+      b.addEventListener('focus', () => { if (!quiet && !touch) show(b, cmd, tokens); });
+      b.addEventListener('blur', (e) => { if (!box.contains((e as FocusEvent).relatedTarget as Node)) later(); });
+      b.addEventListener('keydown', (e) => { if ((e as KeyboardEvent).key === 'Escape') hide(); });
+    },
+    hide,
+    dispose: () => { hide(); box.remove(); },
+  };
+}
+
+/** Text with `code` spans as <code>. */
+function inlineCode(text: string): DocumentFragment {
+  const f = document.createDocumentFragment();
+  text.split(/(`[^`]+`)/).forEach((part) => f.append(part.startsWith('`') && part.endsWith('`') ? h('code', {}, part.slice(1, -1)) : part));
+  return f;
 }
 
 function recapBox<F extends GoalFacts>(def: WorkshopDef<F>, done: Map<string, number>): HTMLElement {

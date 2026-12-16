@@ -8,6 +8,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runnerImport, type Plugin, type ViteDevServer } from 'vite';
 import type { Manifest } from './manifest';
+import type { ShareFile } from './share';
 import { publicRawPlugin } from './public-raw-plugin.ts';
 import { bi } from './i18n.ts';
 
@@ -24,15 +25,15 @@ const noStyles: Plugin = {
   load: (id) => (id === STUB_CSS ? 'export default "";' : undefined),
 };
 
-async function compute(root: string): Promise<{ source: string; courses: string }> {
-  const { module } = await runnerImport<{ manifest: Manifest }>(BUILDER, { root, configFile: false, logLevel: 'error', plugins: [noStyles, publicRawPlugin()] });
+async function compute(root: string): Promise<{ source: string; courses: string; share: { files: ShareFile[] } }> {
+  const { module } = await runnerImport<{ manifest: Manifest; share: { files: ShareFile[] } }>(BUILDER, { root, configFile: false, logLevel: 'error', plugins: [noStyles, publicRawPlugin()] });
   const hours = Object.fromEntries(module.manifest.blocks.map(b => [b.id, b.hours]));
   const hoursSource = "// Generated from lesson minutes by manifest-plugin.ts. Do not edit by hand.\nexport const ROUTE_HOURS: Record<string, Record<import('./types').Level, number>> = " + JSON.stringify(hours, null, 2) + ';\n';
   const hoursPath = resolve(root, 'src/core/route-hours.ts');
   if (await readFile(hoursPath, 'utf8').catch(() => '') !== hoursSource) await writeFile(hoursPath, hoursSource);
   const json = JSON.stringify(module.manifest);
   // JSON.parse of a string literal is faster to start than the same object literal.
-  return { source: `export default JSON.parse(${JSON.stringify(json)});\n`, courses: JSON.stringify([
+  return { share: module.share, source: `export default JSON.parse(${JSON.stringify(json)});\n`, courses: JSON.stringify([
     // The route-map blocks form the profession; each hidden block (but the demo) is a separate business course.
     { id: 'devops', title: bi('Профессия DevOps-инженер', 'DevOps engineer profession') },
     ...module.manifest.blocks.filter(b => b.hidden && b.id !== 'demo').map(({ id, title }) => ({ id, title })),
@@ -58,7 +59,10 @@ export function manifestPlugin(): Plugin {
     },
     async generateBundle() {
       cached ??= compute(root);
-      this.emitFile({ type: 'asset', fileName: 'catalog-courses.json', source: (await cached).courses });
+      const done = await cached;
+      this.emitFile({ type: 'asset', fileName: 'catalog-courses.json', source: done.courses });
+      // Share pages (core/share.ts): /s/<slug>/, /en/s/<slug>/, the aliases and /en/.
+      for (const f of done.share.files) this.emitFile({ type: 'asset', fileName: f.file, source: f.html });
       this.emitFile({ type: 'asset', fileName: 'catalog-labels.json', source: JSON.stringify({
         academy: { title: bi('Все курсы damn.academy', 'All damn.academy courses'), description: bi('Профессия DevOps и деловые курсы: уроки, объяснения, задания, тесты и документация.', 'The DevOps profession and the business courses: lessons, explainers, exercises, quizzes and documentation.') },
         v86: { title: bi('Машины Linux во вкладке', 'In-tab Linux machines'), description: bi('Эмулятор, ядра и образы Linux для практических заданий.', 'Emulator, kernels and Linux images for hands-on exercises.') },

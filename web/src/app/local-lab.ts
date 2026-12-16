@@ -8,6 +8,7 @@ import { h } from '../core/dom';
 import { bi, lang, t, type Bi } from '../core/i18n';
 import { LAB_REMOVAL } from '../engine/locallab/client';
 import { prose, setTitle, type Page } from './common';
+import { LOCAL_LAB_INTRO } from './page-texts';
 import { LOCAL_LAB_LINK } from './help';
 
 export const DTLAB_REPO = 'https://github.com/damn-academy/devops-trainer';
@@ -88,10 +89,6 @@ const NEEDS: { what: Bi; mem: Bi; cores: string; disk: Bi; measured: Bi }[] = [
   },
 ];
 
-const INTRO = bi(
-  'Начинать курс без лаборатории можно. Уроки и экзамены до блока «Kubernetes, этап 2: настоящие машины» идут прямо в браузере, а у экзаменов по Linux и сетям, которые сдают на своих машинах, есть варианты во вкладке: в них настоящий Linux работает в браузере, и ничего ставить не нужно.\n\nЛаборатория впервые понадобится на этапе 2 блока Kubernetes, где кластер собирают своими руками через kubeadm, а потом в блоках о выкладке, GitOps и мониторинге, которым нужен работающий кластер. Такие машины можно арендовать в облаке, но там за каждую машину платят каждый час, пока она не удалена. Программа dtlab даёт другой путь: она бесплатно запускает те же машины на вашем компьютере, а когда они больше не нужны, одной командой убирает их за собой. На ней же можно сдать и экзамены по Linux и сетям на настоящих машинах.',
-  'You can start the course without the lab. The lessons and exams up to the block “Kubernetes, stage 2: real machines” run right in the browser, and the Linux and Networks exams taken on your own machines have in-tab variants, where real Linux runs in the browser and nothing needs installing.\n\nThe lab is first needed at stage 2 of the Kubernetes block, where you assemble a cluster by hand with kubeadm, and then in the blocks about deploys, GitOps and monitoring, which need a running cluster. Such machines can be rented in a cloud, but there every machine is paid for every hour until it is deleted. The dtlab program offers another way: it runs the same machines on your computer for free, and when they are no longer needed, removes them with one command. The Linux and Networks exams on real machines can be taken on it too.',
-);
 
 const WHAT = bi(
   'Лаборатория запускает виртуальные машины, то есть отдельные компьютеры со своей системой, которые работают внутри вашего компьютера и не трогают его файлы. Машина `learner` нужна для экзаменов по Linux и сетям, и на ней же стоит kubectl, программа для работы с кластером. Docker на ней заранее не установлен, но для настоящей сборки образов его ставит одна команда `sudo apt install docker.io`. Чистые машины Ubuntu `cp-1`, `worker-1` и `worker-2` ждут, когда вы соберёте на них Kubernetes через kubeadm, поэтому ничего от Kubernetes на них заранее не установлено. На машине `kr-1` работает готовый кластер kuberoot для блоков, которые идут после этапа установки.\n\nВсе машины подключены к одной частной сети `10.10.1.0/24`, той же, что в уроках, и знают друг друга по именам: `learner` получает адрес `10.10.1.10`, `cp-1` — `10.10.1.11`, `worker-1` — `10.10.1.21`, `worker-2` — `10.10.1.22`, а `kr-1` — `10.10.1.30`. Образы машин лаборатория скачивает один раз, при первом запуске, и потом создаёт и пересоздаёт машины без интернета. Пакеты, которые вы ставите внутри машин по ходу уроков, по-прежнему скачиваются из интернета.\n\nВсе данные лаборатории лежат в одном каталоге: `~/.dtlab` на Linux и macOS и `%LOCALAPPDATA%\\dtlab` на Windows.',
@@ -249,7 +246,7 @@ export function localLabPage(): Page {
     'div.local-lab',
     {},
     h('h1', {}, t(title)),
-    prose(INTRO, 'prose.lede'),
+    prose(LOCAL_LAB_INTRO, 'prose.lede'),
     sec('what', bi('Что запускает лаборатория', 'What the lab runs'), prose(WHAT)),
     sec('needs', bi('Что нужно компьютеру', 'What your computer needs'), needsTable(), prose(NEEDS_NOTE)),
     sec(

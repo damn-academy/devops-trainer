@@ -46,6 +46,17 @@ function buyVsRent(p: P, work: number): Bi {
   if (r >= 2) return fmtb(bi('Купить {n} такой мощности стоило бы около {b}, примерно в {r} больше этого счёта.', 'Buying {nEn} of such power would cost about {b}, roughly {r} times this bill.'), { n: machinesAcc(p.count), nEn: p.count === 1 ? 'one machine' : `${p.count} machines`, b: money(buy), r: bi(timesRu(r), String(r)) });
   return fmtb(bi('Купить {n} такой мощности стоило бы около {b}, то есть почти столько же, сколько этот счёт. Машину, которая нужна долго и на полную мощность, часто выгоднее купить, а облако выигрывает на коротких сроках.', 'Buying {nEn} of such power would cost about {b}, that is, almost as much as this bill. A machine needed for a long time at full power is often cheaper to buy, and the cloud wins on short terms.'), { n: machinesAcc(p.count), nEn: p.count === 1 ? 'one machine' : `${p.count} machines`, b: money(buy) });
 }
+/**
+ * The order on its arrow: `3 × (2 CPU, 2 ГБ)`. The brackets show that the
+ * multiplier takes the whole machine, and the comma keeps "2 CPU · 2 ГБ" from
+ * reading as a product (learner report, 11.12.2026). One machine needs neither.
+ */
+export function orderLabel(count: number, s: { cpu: number; ram: number }): Bi {
+  const ru = `${s.cpu}\u00a0CPU, ${s.ram}\u00a0ГБ`;
+  const en = `${s.cpu}\u00a0CPU, ${s.ram}\u00a0GB`;
+  return count > 1 ? bi(`${count} × (${ru})`, `${count} × (${en})`) : bi(ru, en);
+}
+
 const cpus = (n: number) => `${n} ${pluralRu(n, ['процессор', 'процессора', 'процессоров'])}`;
 const hoursRu = (n: number) => `${n} ${pluralRu(n, ['час', 'часа', 'часов'])}`;
 
@@ -177,7 +188,7 @@ export const rentModel = defineModel<P>({
         caption: fmtb(bi('Вы заказываете в панели {n}, {each} {cpu} и {ram} ГБ памяти, а час работы {cost} ${h}. Потом вы нажимаете «Создать». Ни договора на год, ни оплаты вперёд не нужно.', 'You order {n} × {cpu} CPU and {ram} GB at ${h} an hour each. No contract, no payment up front.'), { n: bi(machinesAcc(p.count), String(p.count)), each: p.count > 1 ? bi('и у каждой из них будет', '') : bi('и у неё будет', ''), cost: p.count > 1 ? bi('каждой стоит', '') : bi('стоит', ''), cpu: bi(cpus(s.cpu), String(s.cpu)), ram: s.ram, h: bi(s.perHour.toFixed(2).replace('.', ','), s.perHour.toFixed(2)) }),
         focus: ['e-order', 'panel'],
         reveal: ['e-order'],
-        tokens: [{ edge: 'e-order', label: bi(`${p.count} × ${s.cpu} CPU · ${s.ram} ГБ`, `${p.count} × ${s.cpu} CPU · ${s.ram} GB`) }],
+        tokens: [{ edge: 'e-order', label: orderLabel(p.count, s) }],
         say: { panel: bi('Панель принимает заказ и передаёт его в дата-центр.', 'The panel takes the order to the data centre.') },
         states: { panel: 'on' },
         metrics: { cost: 0, hours: 0 },
@@ -218,10 +229,8 @@ export const rentModel = defineModel<P>({
           broken: { at: 'rackA', message: 'Instance my-server was restarted on another host due to a hardware failure.', caption: bi('Беда случилась на стойке A, где сгорел сервер. За железо отвечает провайдер, а за копии важных данных отвечаете вы. Сообщение ниже в жизни присылает провайдер: машину перезапустили на другом сервере из-за поломки железа.', 'The trouble happened at rack A, where a server burnt out. The hardware is the provider’s worry, and copies of important data are yours. The message below is what the provider sends in real life: the machine was restarted on another server because of a hardware failure.') },
         },
       );
-      return steps;
-    }
-    steps.push(
-      {
+    } else
+      steps.push({
         id: 'boot',
         label: bi('запуск', 'start'),
         caption: bi('Через минуту машина включается, и у неё есть своя операционная система и свой адрес в интернете. Для вас она выглядит как обычный сервер.', 'A minute later the machine is on, with its own system and address.'),
@@ -231,13 +240,21 @@ export const rentModel = defineModel<P>({
         say: { vm: bi('Машина включилась и получила свой адрес в интернете.', 'The machine is on, with its own address.') },
         states: { vm: 'on' },
         metrics: { cost: 0, hours: 0 },
-      },
+      });
+    // After a fire the machine runs again on rack B, and the story goes on to
+    // the work and the bill: without them every sum of the run was $0.00
+    // (learner report, 11.12.2026).
+    const fire = broken.has('fire');
+    steps.push(
       {
         id: 'work',
         label: bi('работа', 'work'),
-        caption: fmtb(bi('Вы подключаетесь к машине по сети и работаете с ней {h}. Вы печатаете команды у себя, а выполняются они в дата-центре.', 'You connect over the network and work for {h} h.'), { h: bi(hoursRu(p.hours), String(p.hours)) }),
+        caption: fire
+          ? fmtb(bi('Машина снова работает, теперь на стойке B. Вы подключаетесь к ней по сети, заново кладёте на неё свои данные и работаете с ней {h}.', 'The machine runs again, now on rack B. You connect over the network, put your data back on it and work for {h} h.'), { h: bi(hoursRu(p.hours), String(p.hours)) })
+          : fmtb(bi('Вы подключаетесь к машине по сети и работаете с ней {h}. Вы печатаете команды у себя, а выполняются они в дата-центре.', 'You connect over the network and work for {h} h.'), { h: bi(hoursRu(p.hours), String(p.hours)) }),
         focus: ['e-connect', 'vm'],
-        reveal: ['e-connect'],
+        reveal: fire ? ['vm', 'e-connect'] : ['e-connect'],
+        ...(fire ? { states: { vm: 'on' as const } } : {}),
         tokens: [{ edge: 'e-connect', label: bi('команды', 'commands') }],
         say: { vm: bi('Машина выполняет команды, которые вы присылаете по сети.', 'The machine runs the commands you send.') },
         metrics: { cost: 0, hours: 0 },
@@ -245,7 +262,7 @@ export const rentModel = defineModel<P>({
       {
         id: 'meter',
         label: bi('счёт', 'bill'),
-        caption: fmtb(bi('Пока машина существует, провайдер прибавляет к счёту каждый час. За {h} работы {n} в счёте набралось {c}.', 'Every hour the machine exists is billed: {c} for {h} h.'), { h: bi(hoursRu(p.hours), String(p.hours)), n: p.count > 1 ? bi(`${p.count} машин`, '') : bi('одной машины', ''), c: money(work) }),
+        caption: fmtb(bi('Пока машина существует, провайдер прибавляет к счёту каждый час. За {h} работы {n} в счёте набралось {c}.{fire}', 'Every hour the machine exists is billed: {c} for {h} h.{fire}'), { h: bi(hoursRu(p.hours), String(p.hours)), n: p.count > 1 ? bi(`${p.count} машин`, '') : bi('одной машины', ''), c: money(work), fire: fire ? bi(' Пожар на счёт не повлиял, потому что за сгоревшее железо платит провайдер, а вы платите только за часы своей машины.', ' The fire did not change the bill: the provider pays for the burnt hardware, and you pay only for the hours of your machine.') : bi('', '') }),
         focus: ['e-meter', 'bill'],
         reveal: ['bill', 'e-meter'],
         tokens: [{ edge: 'e-meter', label: bi(`${p.hours} ч × ${p.count}`, `${p.hours} h × ${p.count}`) }],
@@ -280,7 +297,7 @@ export const rentModel = defineModel<P>({
       caption: fmtb(bi('Проект закончен, вы удаляете {m}, и счёт останавливается на {c}. {buy}', 'The project is over, you delete the {m}, and the bill stops at {c}. {buy}'), { c: money(work), m: p.count > 1 ? bi('машины', 'machines') : bi('машину', 'machine'), buy: buyVsRent(p, work) }),
       focus: ['bill'],
       say: { bill: fmtb(bi('{m}, и счёт остановился на {c}.', 'The machine is deleted; the bill stops at {c}.'), { c: money(work), m: p.count > 1 ? bi('Машины удалили', '') : bi('Машину удалили', '') }) },
-      states: { vm: 'off', bill: 'ok', rackA: 'off' },
+      states: fire ? { vm: 'off', bill: 'ok', rackB: 'off' } : { vm: 'off', bill: 'ok', rackA: 'off' },
       metrics: { cost: work, hours: p.hours * p.count },
     });
     return steps;

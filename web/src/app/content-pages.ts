@@ -14,7 +14,7 @@ import { localLabPage } from './local-lab';
 import { lessonPage } from './lesson';
 import { explainerPage } from './pages';
 import { reviewPage } from './review-page';
-import { coursesPage, professionsPage } from './courses-page';
+import { coursesPage, professionsPage, projectsPage } from './courses-page';
 import { coursePage } from './course-page';
 import { trackPage } from './track-page';
 import { workshopHostPage, workshopPage, workshopRunPage } from './workshop-page';
@@ -22,6 +22,11 @@ import { lessonPlanPage, planPage } from './plan-page';
 import { professionPage } from './home';
 import { settingsPage } from './settings';
 import { sandboxEmulatorPage, sandboxPage } from './sandbox/page';
+import { timeMachinePage, versionPage } from '../blocks/time-machine/pages';
+import { featureMapPage } from '../blocks/time-machine/pages/map';
+import { landscapePage } from '../blocks/time-machine/pages/landscape';
+import { comparePage as versionsComparePage } from '../blocks/time-machine/pages/compare';
+import { comparePage as taskComparePage, framePage, taskPage } from '../blocks/time-machine/tasks/page';
 
 export { closeDoc } from '../engine/docs/viewer';
 
@@ -51,6 +56,8 @@ export function renderPage(r: Exclude<Route, { name: 'home' }>): Page {
       return coursesPage();
     case 'professions':
       return professionsPage();
+    case 'projects':
+      return projectsPage();
     case 'course':
       return coursePage(r.id);
     case 'track':
@@ -63,6 +70,11 @@ export function renderPage(r: Exclude<Route, { name: 'home' }>): Page {
       return r.part === 'run' ? workshopRunPage(r.id) : r.part === 'host' ? workshopHostPage(r.id) : workshopPage(r.id);
     case 'local-lab':
       return localLabPage();
+    case 'time-machine':
+      if (r.view === 'task') return taskPage(r.task ?? '', r.version);
+      if (r.view === 'compare') return taskComparePage(r.task ?? '', r.version ?? '', r.b ?? '');
+      if (r.view === 'frame' || r.view === 'before') return framePage(r.task ?? '', r.version ?? '', r.view === 'before');
+      return r.page === 'map' ? featureMapPage() : r.page === 'landscape' ? landscapePage() : r.page === 'compare' ? versionsComparePage() : r.version ? versionPage(r.version) : timeMachinePage();
     case 'sandbox':
       return r.id ? sandboxEmulatorPage(r.id) : sandboxPage();
     case 'about':

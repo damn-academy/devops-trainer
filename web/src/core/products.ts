@@ -3,8 +3,10 @@
 // can lead to changing careers; a course is a smaller standalone unit that
 // does not imply entering a profession. A workshop is a hands-on session of
 // an hour or two, run live by a presenter or alone. Every product belongs to
-// one category, by which the catalog filters and groups. Hidden products stay
-// reachable by direct link but do not appear on the catalog page.
+// one category, by which the catalog filters and groups. A tool is an open
+// project of the academy rather than a course (the Kubernetes Time Machine);
+// tools make the Projects section of home and the #/projects page. Hidden
+// products stay reachable by direct link but do not appear on the catalog page.
 
 import { bi, type Bi } from './i18n';
 import type { Route } from './router';
@@ -57,8 +59,14 @@ export interface WorkshopInfo {
   prerequisites: Bi[];
   /** Where and when the workshop was held, newest first. */
   held: WorkshopRun[];
+  /** What the participants learn, one concept or group of concepts each. */
+  learn?: Bi[];
+  /** How the session is laid out: the minutes and the title of each part, in order. */
+  plan?: { minutes: string; title: Bi }[];
   /** Old #/lab/<id> addresses (printed QR codes) that now open the workshop's interactive part. */
   formerLabIds?: string[];
+  /** Old ids of the workshop: #/workshop/<old id>[/run|/host] moves to the same page under the current id. */
+  formerIds?: string[];
 }
 
 export interface Product {
@@ -66,9 +74,10 @@ export interface Product {
    * profession: a route of blocks that leads to a new job; course: one block;
    * track: a route of level courses (General English A1–C2) taken in order,
    * without the promise of a career change; workshop: a hands-on session of
-   * an hour or two, run live with a presenter or alone (see `workshop`).
+   * an hour or two, run live with a presenter or alone (see `workshop`);
+   * tool: an interactive instrument with its own pages (the Kubernetes Time Machine).
    */
-  kind: 'profession' | 'course' | 'track' | 'workshop';
+  kind: 'profession' | 'course' | 'track' | 'workshop' | 'tool';
   id: string;
   title: Bi;
   summary: Bi;
@@ -444,32 +453,69 @@ export const PRODUCTS: Product[] = [
     category: 'languages',
     title: bi('Английский B1: самостоятельный пользователь', 'English B1: independent user'),
     summary: bi('Курс уровня B1 в линейке общего английского.', 'The B1 level of General English.'),
-    subtitle: bi('Правила даются по-английски, а краткий пересказ по-русски открывается кнопкой «Подробнее». Сейчас открыты модули с первого по четвёртый: «Что с вами уже случалось», «Рассказы о прошлом», «Как всё устроено и делается» и «Если бы всё было иначе».', 'Rules and explanations are in English. Modules 1 to 4, “Life so far”, “Narratives”, “Processes” and “Imagined worlds”, are open.'),
+    subtitle: bi('Правила даются по-английски, а краткий пересказ по-русски открывается кнопкой «Подробнее». Сейчас открыты модули с первого по пятый: «Что с вами уже случалось», «Рассказы о прошлом», «Как всё устроено и делается», «Если бы всё было иначе» и «Кто что сказал».', 'Rules and explanations are in English. Modules 1 to 5, “Life so far”, “Narratives”, “Processes”, “Imagined worlds” and “Who said what”, are open.'),
   },
   {
     kind: 'workshop',
-    id: 'build-and-break-a-cloud',
+    id: 'kubernetes-in-90-minutes',
     category: 'infra',
-    title: bi("Построить и сломать облако за 90 минут", 'Build and break a cloud in 90 minutes'),
-    card: bi("Настоящий кластер Kubernetes во вкладке браузера. Вы построите маленькое облако с управляемой базой данных, GitOps и автомасштабированием, а потом выключите узел и восстановите всё, что сломалось.",
-      'A real Kubernetes cluster in your browser tab: build a small cloud with a managed database, GitOps and autoscaling, then pull the plug on a node and bring everything back.',
+    title: bi("Kubernetes за 90 минут: namespaces, reconcile loop, операторы, автомасштабирование и GitOps", 'Kubernetes in 90 minutes: namespaces, the reconcile loop, operators, autoscaling and GitOps'),
+    card: bi("Воркшоп на живом кластере Kubernetes во вкладке браузера. Вы запустите базу данных, которой управляет оператор, и своё приложение, переведёте приложение на GitOps и автомасштабирование, а потом выключите узел, удалите всё и восстановите.",
+      'A workshop on a live Kubernetes cluster in your browser tab. You run a database managed by an operator and your own app, move the app to GitOps and autoscaling, then power off a node, delete everything and bring it back.',
     ),
-    summary: bi("В этой вкладке браузера работает настоящий кластер Kubernetes с тремя узлами, оператором баз данных, GitOps и автомасштабированием. Вы построите маленькое облако для приложения DuckEats, нагрузите его, выключите один из узлов, удалите всё и восстановите обратно. Вся работа идёт в терминале.",
-      'You get a real Kubernetes cluster in this browser tab, with three nodes, a database operator, GitOps and autoscaling. You will build a small cloud for the DuckEats app, load it, pull the plug on a node, delete everything, and bring it back. Everything happens in the terminal.',
+    summary: bi("Воркшоп идёт на живом кластере Kubernetes, который работает в этой вкладке браузера: три узла, оператор баз данных, GitOps и автомасштабирование. Вы построите маленькое облако для приложения доставки еды DuckEats, нагрузите его, выключите один из узлов, удалите всё и восстановите. Опыт с Kubernetes не нужен: каждое понятие, каждая команда и каждая строка файлов YAML объясняются по ходу работы.",
+      'The workshop runs on a live Kubernetes cluster inside this browser tab, with three nodes, a database operator, GitOps and autoscaling. You build a small cloud for the DuckEats food delivery app, load it, power off one of its nodes, delete everything and bring it back. You need no Kubernetes experience: every concept, every command and every line of YAML is explained as you go.',
     ),
     workshop: {
       minutes: 90,
       level: bi("Опыт работы с Kubernetes не нужен", 'No Kubernetes experience needed'),
-      builds: bi("Маленькое облако для приложения доставки еды. В нём есть кластер PostgreSQL под управлением оператора, приложение, которое Flux разворачивает из git, автомасштабирование, резервные копии в объектном хранилище и восстановление базы на момент времени.",
-        'A small cloud for a food delivery app: a PostgreSQL cluster run by an operator, the app deployed from git by Flux, an autoscaler, backups to object storage and a restore to a point in time.',
+      builds: bi("Маленькое облако для приложения доставки еды. В нём работают кластер PostgreSQL под управлением оператора и приложение, которое вы сначала запускаете сами, а потом передаёте Flux, чтобы тот разворачивал его из git. К ним вы добавите автомасштабирование, резервные копии в объектном хранилище и восстановление базы на заданный момент времени.",
+        'A small cloud for a food delivery app: a PostgreSQL cluster run by an operator, an app you run yourself and then let Flux deploy from git, an autoscaler, backups to object storage and a restore to a point in time.',
       ),
+      learn: [
+        bi("Что такое кластер, узел и под и как Deployment и ReplicaSet держат нужное число копий программы", 'What a cluster, a node and a pod are, and how a Deployment and a ReplicaSet keep the right number of copies of a program running'),
+        bi("Как устроен reconcile loop: контроллер сравнивает желаемое состояние с настоящим и устраняет разницу, откуда бы это состояние ни пришло, из команды или из файла", 'How the reconcile loop works: a controller compares the desired state with the current one and removes the difference, whether that state came from a command or a file'),
+        bi("Как устроена команда kubectl, как следить за кластером командами с флагом -w и что делает каждая строка файла YAML", 'How a kubectl command is built, how to watch the cluster with -w, and what each line of a YAML file does'),
+        bi("Что такое пространство имён (namespace) и зачем приложение, Flux и резервные копии лежат в разных пространствах", 'What a namespace is and why the app, Flux and the backups live in different ones'),
+        bi("Чем оператор отличается от обычного контроллера и как он превращает одно описание в базу данных из трёх экземпляров вместе с Secret и Service", 'How an operator differs from an ordinary controller and turns one description into a database of three instances with its Secret and Services'),
+        bi("Как запустить своё приложение: образ, пароль из Secret, запросы ресурсов, проверки здоровья, журнал и Service", 'How to run your own app: the image, a password from a Secret, resource requests, health checks, the log and a Service'),
+        bi("Как Flux по принципу GitOps берёт приложение под управление и отменяет ручные правки, сверяя кластер с git", 'How Flux, following GitOps, takes the app over and undoes changes made by hand by comparing the cluster with git'),
+        bi("Как метрики и HorizontalPodAutoscaler меняют число копий под нагрузкой", 'How metrics and the HorizontalPodAutoscaler change the number of copies under load'),
+        bi("Что происходит, когда сервер выключается, и как база переключается на реплику", 'What happens when a server powers off, and how the database fails over to a replica'),
+        bi("Как резервные копии и журнал изменений базы возвращают данные на нужный момент времени", 'How backups and the database\'s change log bring the data back to a chosen moment'),
+      ],
+      plan: [
+        { minutes: '0–14', title: bi("Настоящий кластер и reconcile loop", 'A real cluster and the reconcile loop') },
+        { minutes: '14–28', title: bi("Пространства имён и оператор базы данных", 'Namespaces and a database operator') },
+        { minutes: '28–38', title: bi("Своё приложение в кластере", 'Your own app in the cluster') },
+        { minutes: '38–48', title: bi("Приложение приходит из git", 'The app comes from git') },
+        { minutes: '48–60', title: bi("Автомасштабирование — это цикл с обратной связью", 'Autoscaling is a feedback loop') },
+        { minutes: '60–68', title: bi("Выдернуть вилку из розетки", 'Pull the plug') },
+        { minutes: '68–86', title: bi("Где хранится состояние", 'Where state lives') },
+        { minutes: '86–90', title: bi("Что вы увидели", 'What you saw') },
+      ],
       prerequisites: [
-        bi("Ноутбук с браузером и около 1,5 ГБ свободной памяти", 'A laptop with a desktop browser and about 1.5 GB of free memory'),
-        bi("Умение набирать команды в терминале", 'Basic comfort with typing commands in a terminal'),
+        bi("Ноутбук с браузером и около 1,5\u00a0ГБ свободной памяти", 'A laptop with a desktop browser and about 1.5 GB of free memory'),
+        bi("Умение набирать команды в терминале; всё остальное объясняется по ходу работы", 'Basic comfort with typing commands in a terminal; everything else is explained as you go'),
       ],
       held: [{ place: bi("Технологический институт Стивенса", 'Stevens Institute of Technology'), date: '2026-12-10' }],
       formerLabIds: ['cloud-90'],
+      formerIds: ['build-and-break-a-cloud'],
     },
+  },
+  {
+    kind: 'tool',
+    id: 'time-machine',
+    category: 'infra',
+    title: bi('Машина времени Kubernetes', 'Kubernetes Time Machine'),
+    card: bi(
+      'Все версии Kubernetes от v0.2 (2014 год) до v1.37 запускаются прямо в браузере, и у каждой версии есть песочница с её настоящим control plane. Десять задач проводят вас по версиям и показывают, как одну и ту же работу делали в разные годы, а карта возможностей и сравнение версий показывают, когда каждая возможность появилась, стала стабильной и была удалена.',
+      'Every Kubernetes version from v0.2 (2014) to v1.37 runs right in your browser, each with a sandbox holding its real control plane. Ten tasks take you through the versions and show how the same job was done in different years, while the feature map and the version comparison show when each feature appeared, became stable and was removed.',
+    ),
+    summary: bi(
+      'Все минорные версии Kubernetes от v0.2 (2014 год) до v1.37 (2026 год) на одной шкале. На странице каждой версии есть ссылки на её документацию и заметки о выпуске, а в песочнице работает настоящий kube-apiserver той версии с её скедулером, контроллерами и командной строкой той эпохи.',
+      'Every minor version of Kubernetes from v0.2 (2014) to v1.37 (2026) on one timeline. Each version’s page links its documentation and release notes, and its sandbox runs that version’s real kube-apiserver with its scheduler, controllers and the command-line tool of its time.',
+    ),
   },
 ];
 
@@ -479,6 +525,8 @@ export function productRoute(p: Product): Route {
   if (p.kind === 'profession') return { name: 'profession', id: p.id };
   if (p.kind === 'track') return { name: 'track', id: p.id };
   if (p.kind === 'workshop') return { name: 'workshop', id: p.id };
+  // The only tool so far; a second one gets its own route here.
+  if (p.kind === 'tool') return { name: 'time-machine' };
   return { name: 'course', id: p.id };
 }
 

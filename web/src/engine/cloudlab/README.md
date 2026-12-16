@@ -1,38 +1,50 @@
-# cloudlab: build and break a cloud in 90 minutes
+# cloudlab: Kubernetes in 90 minutes
 
-This engine runs the workshop lab "Build and break a cloud in 90 minutes" in
+This engine runs the workshop lab "Kubernetes in 90 minutes: namespaces, the
+reconcile loop, operators, autoscaling and GitOps" in
 one browser tab. The cluster is a real Kubernetes control plane (kube.wasm:
 kube-apiserver, kube-controller-manager, kube-scheduler and etcd compiled to
 WebAssembly) with three nodes `srv1`–`srv3` simulated by a JavaScript
 kubelet. CNCF projects around it (CloudNativePG, Flux, the metrics API and
 the DuckEats app) are modules that plug into the platform through one
 contract, `types.ts`. Everything is done in a terminal. The page is
-`#/workshop/build-and-break-a-cloud/run` (the old `#/lab/cloud-90` redirects
-there): the workshop shell of `engine/workshop` runs the parts, and this
+`#/workshop/kubernetes-in-90-minutes/run` (the old `#/lab/cloud-90` and
+`#/workshop/build-and-break-a-cloud` redirect there): the workshop shell of `engine/workshop` runs the parts, and this
 engine is its stage, the right-hand side with the cluster and the terminals.
 
 ## The flow
 
-The steps panel (`steps.ts`) walks through seven parts. Each part has goals
-that tick themselves from facts: the cluster's objects, the modules' facts
-and the commands typed in the terminal.
+The steps panel (`steps.ts`) starts with an introduction (page 0: what the
+session teaches, the reconcile loop, the terminals, the lab commands) and
+walks through eight parts. Each part has goals that tick themselves from
+facts: the cluster's objects, the modules' facts and the commands typed in
+the terminal. Goals with an `answer` are commands the learner builds alone:
+the hint names the parts, the whole command opens on a second request.
 
 | Part | Minutes | What the learner sees |
 |---|---|---|
-| A real cluster | 0–10 | A deleted pod comes back: Kubernetes is a reconciliation loop |
-| A managed database is an operator | 10–25 | One manifest becomes three Postgres instances on three nodes |
-| The app comes from git | 25–40 | Flux deploys DuckEats from an in-tab git repository and reverts a manual scale |
-| Autoscaling is a feedback loop | 40–55 | Load, metrics, the HPA, Pending pods, scale-down |
-| Pull the plug | 55–65 | The primary's node powers off, a replica takes over |
-| Where state lives | 65–85 | Backup, `nuke`, Flux brings the app back, point-in-time recovery brings the orders back |
-| What you saw | 85–90 | A recap with the learner's own timings |
+| A real cluster and the reconcile loop | 0–14 | The kubectl grammar, defaults filled in by the API server, scale, a deleted pod comes back, the same state from `hello.yaml` |
+| Namespaces and a database operator | 14–28 | Namespaces, what an operator adds to a controller, one manifest becomes three Postgres instances, the status the operator writes |
+| Your own app in the cluster | 28–38 | `app.yaml` field by field, `kubectl logs`, an order written to the database |
+| The app comes from git | 38–48 | Flux adopts the running objects and reverts a manual scale: a second loop on top of the first |
+| Autoscaling is a feedback loop | 48–60 | Load, metrics, the HPA, Pending pods, scale-down |
+| Pull the plug | 60–68 | The primary's node powers off, a replica takes over |
+| Where state lives | 68–86 | Backup, `nuke`, Flux brings the app back, point-in-time recovery brings the orders back |
+| What you saw | 86–90 | A recap with the learner's own timings |
+
+Every command in the text has a popover with each of its parts
+(`explain.ts`, a dictionary of programs, verbs, kinds and flags; a test
+checks that no part falls back to a generic note). Every annotated file
+(`annotations.ts`) has a note for each line, found by the line's key path,
+and `cat <file>` opens it in a drawer on the left. `lifecycle.ts` is a live
+model of the operator's work, fed by the cluster facts.
 
 ## The contract for modules
 
 A module exports `start<Name>Module(lab: Lab)` from `cnpg/module.ts`,
 `gitops/module.ts` or `app/module.ts`. `platform.ts` finds these files with
 `import.meta.glob`, so the platform builds and boots without them, and a
-module that throws is reported in the events pane while the others start.
+module that throws is reported in the bar above the terminals while the others start.
 
 - `lab.command(name, fn, help)` adds a terminal command. The platform
   registers `node`, `nuke` and a plain `curl` first; a module can replace
@@ -67,8 +79,8 @@ Conventions the step texts use: the app and the database live in the
 namespace `duckeats`; the CNPG cluster is `orders-db`; the app's Deployment
 and Service are `duckeats`, with `/orders` taking POSTed orders; backups go
 to `s3://backups/orders-db` at `http://s3.storage`. The learner's home
-directory holds `db.yaml`, `backup.yaml`, `backup-now.yaml` and
-`restore.yaml`; `nuke` writes the moment just before it into
+directory holds `hello.yaml`, `db.yaml`, `app.yaml`, `backup.yaml`,
+`backup-now.yaml` and `restore.yaml`; `nuke` writes the moment just before it into
 `restore.yaml`.
 
 ## Files
@@ -82,20 +94,25 @@ directory holds `db.yaml`, `backup.yaml`, `backup-now.yaml` and
 | `commands.ts` | `node`, `nuke`, `curl`, the learner's files |
 | `shell.ts` | The command interpreter: kubectl, `watch`, built-ins, pipes, module commands |
 | `panes.ts` | Terminal panes with a line editor, history and pane switching |
-| `steps.ts` | The seven parts, their goals and checks |
+| `steps.ts` | The introduction and the eight parts, their goals and checks |
+| `explain.ts` | The parts of every command, for the popovers |
+| `annotations.ts` | The line-by-line notes of the annotated files |
+| `lifecycle.ts` | The live model of the operator's lifecycle |
 | `stage.ts` | The stage for the workshop shell: boot, nodes bar, panes, facts |
-| `widget.ts`, `module.ts`, `cloudlab.css` | The workshop definition and the widget `lab:build-and-break-a-cloud` |
+| `widget.ts`, `module.ts`, `cloudlab.css` | The workshop definition and the widget `lab:kubernetes-in-90-minutes` |
 
 ## The terminal
 
-Three panes: the main shell, a watch pane, and the events pane with cluster
-events and lab messages. The watch pane starts with every pod, its status and
-its node in narrow custom columns, and switches to the `duckeats` namespace
-once it exists, unless the learner runs their own command there. `watch`
-cuts each line at the pane's width, as watch(1) does, so nothing wraps. Ctrl+B then an arrow key or 1–3 (or Alt+1..3) moves
-between panes; Ctrl+C stops a command; A− and A+ change the text size for a
-projector. `kubectl get -w` is emulated by polling, because kube.wasm runs
-one kubectl at a time and a real watch would hold it.
+One terminal at first. "+ Terminal" or Ctrl+B then c (or % or ") opens a
+second and a third; Ctrl+B then 1–3 or an arrow switches, Ctrl+B then x
+closes the current one. Commands typed from the text go to the terminal
+focused last. There are no special watch panes: the learner watches with
+real commands (`kubectl get pods -o wide -w`, `kubectl get events -w`,
+`kubectl get hpa -w`, `kubectl get cluster -w`), and the terminal's header
+shows "Ctrl+C: stop watching" while one runs. The bar above shows the nodes
+and the latest lab message. A− and A+ change the text size for a projector.
+`kubectl get -w` is emulated by polling, because kube.wasm runs one kubectl
+at a time and a real watch would hold it.
 
 ## Limits
 

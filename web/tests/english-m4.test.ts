@@ -94,7 +94,7 @@ describe('module 4', () => {
     expect(LESSONS_M4).toHaveLength(9);
     expect(LESSONS_M4.some((l) => l.sections.some((s) => s.kind === 'widget' && s.widget === 'lang.write'))).toBe(true);
     expect(MODULE4_EXAM.tasks.filter((x) => x.kind === 'write')).toHaveLength(1);
-    expect(MODULE4_EXAM.tasks.filter((x) => x.kind === 'quiz')).toHaveLength(10);
+    expect(MODULE4_EXAM.tasks.filter((x) => x.kind === 'quiz' && !x.listen)).toHaveLength(10);
     // A check of quiz questions and free answers is still a module check, not a machine exam.
     expect(isQuizCheck(MODULE4_EXAM)).toBe(true);
     expect(WRITE_CHECK_M4.minWords).toBeLessThan(WRITE_CHECK_M4.maxWords);

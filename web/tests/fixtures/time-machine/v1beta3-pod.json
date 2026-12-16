@@ -1,0 +1,7 @@
+{
+ "kind": "Pod", "apiVersion": "v1beta3",
+ "metadata": { "name": "hello", "namespace": "default", "uid": "9f3e2c1a-e2a1-11e4-8a00-0800279696e1", "resourceVersion": "41", "labels": { "app": "hello" } },
+ "spec": { "volumes": null, "containers": [ { "name": "hello", "image": "nginx", "ports": [ { "containerPort": 80, "protocol": "TCP" } ], "resources": {}, "terminationMessagePath": "/dev/termination-log", "imagePullPolicy": "IfNotPresent" } ],
+  "restartPolicy": "Always", "dnsPolicy": "ClusterFirst", "host": "node-1" },
+ "status": { "phase": "Pending" }
+}
