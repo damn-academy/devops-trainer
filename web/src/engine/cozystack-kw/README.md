@@ -46,8 +46,11 @@ measurements is in the course plan's `SPIKE.md`.
   instance type, the `virt-launcher-…` pod the real scheduler places, and
   its disruption budget; when the VMI's node is cordoned it live-migrates the
   machine (a VirtualMachineInstanceMigration, a target pod on another node,
-  same uid). `virtctl console -n <ns> <vmi>` opens the serial console of a
-  CirrOS guest after the API allowed `virtualmachineinstances/console`.
+  same uid). `virtctl console -n <ns> <vmi>` opens a real Alpine Linux guest
+  in v86 after the API allowed `virtualmachineinstances/console`. The VM
+  Console tab uses the same guest. Missing v86 assets select an explicitly
+  labeled CirrOS compatibility shell. See [the C1 VM contract](vm/README.md)
+  for cloud-init, external ports, lab facts and guest storage boundaries.
 
 ## The lab stage
 
@@ -92,7 +95,8 @@ application was ordered through the console or kubectl.
 | `credentials.ts` | The credential controller of cozystack-controller: a seeded account Secret for every user of an application, its record mirrored into the CredentialTemplate status (mint and revoke themselves are served by the real cozystack-api); SCRAM-SHA-256 verifiers that the tab's `psql` checks a password against |
 | `platform-pods.ts` | The platform's own DaemonSets and Deployments with resource requests, so the nodes show what the platform takes before any order |
 | `packages.ts` | The status of the platform's Packages and PackageSources, written once at boot as the package operator writes it |
-| `guest.ts` | The serial console of a CirrOS guest |
+| `guest.ts` | CirrOS compatibility console when v86 assets are unavailable |
+| `vm/` | C1 disk/chart adaptation, default image metadata, real Alpine guest, cloud-config, network routes and VM facts |
 | `psql.ts` | psql prompt on PGlite, table facts |
 | `console.ts` | The console frame and the fetch host the console shim calls |
 | `shell.ts` | The terminal: kubectl as the chosen identity, psql, virtctl console, node controls, home files with `nano` and `cp`, pipes, watch |
@@ -108,13 +112,19 @@ install; the other applications get a HelmRelease that stays `Ready=False`
 with a message that their chart is not part of the in-tab platform. Pods run
 no containers. Platform-admin `kubectl logs` reads the simulated log buffers;
 tenant identities receive the real API refusal. `exec` is unsupported except
-`kubectl exec <instance> -- psql`. VMDisk takes an HTTP source and
-VMInstance its first disk. The KubeVirt and CDI CRDs are written by hand
+`kubectl exec <instance> -- psql`. VMDisk supports HTTP, default images,
+blank disks and disk clones; VMInstance attaches its ordered disks.
+The KubeVirt and CDI CRDs are written by hand
 with the real printer columns, and a migration starts when the VMI's node is
 cordoned rather than from the eviction webhook. kubectl runs one command at
 a time in the tab, so a `kubectl drain` without its own `--timeout` gets
 `--timeout=240s`, and `kubectl get -w` is a poll every 1.5 s. The CirrOS shell
 knows a few commands (`help` lists them). A tab can hold one kube.wasm, so the labs and the real-cluster lesson
+
+`--timeout=240s`, and `kubectl get -w` is a poll every 1.5 s. The VM console
+boots a real Alpine Linux guest in v86; without the v86 files it falls back
+to a CirrOS shell that knows a few commands (`help` lists them). The state is lost on reload, and a
+tab can hold one kube.wasm, so the labs and the real-cluster lesson
 terminals cannot run in the same tab.
 
 ## Tests

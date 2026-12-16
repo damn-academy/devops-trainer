@@ -9,6 +9,7 @@ import { accountName } from './credentials';
 import { manifestIdentity, releaseAnnotations, renderChart, validateStorage } from './helm-render';
 import { registerState } from './ext';
 import { kafkaPoolManifests } from './apps/kafka-hooks';
+import { vmChartDocuments } from './vm/chart';
 
 /** A value of a chart the emulator substitutes: `token` in the manifest becomes the value at `path` of the release's values. */
 export interface ChartSubst {
@@ -215,6 +216,8 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
     }
     const all = docs(renderRelease(hr, bundle.charts[chartName], bundle.tokens));
     if (chartName === 'postgres') return [...all, ...credentialTemplates(hr)];
+    // E5: preserve the real chart while expanding its variable VM sections.
+    if (chartName === 'vm-disk' || chartName === 'vm-instance') return vmChartDocuments(kube, hr, chartName, all);
     if (chartName !== 'tenant') return all;
     const ns: string = hr.metadata.namespace;
     const own = tenantNamespace(String(hr.metadata.name).replace(/^tenant-/, ''), ns);
@@ -349,7 +352,7 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
       await remove(pre.filter((d) => /before-hook-creation/.test(hookPolicy(d))));
       await apply(pre);
       if (chartName === 'kafka') await apply(kafkaPoolManifests(pre, hr));
-      const preError = await waitJobs(hr.metadata.namespace, pre, durationMs(timeout));
+      const preError = await waitJobs(hr, hr.metadata.namespace, pre, durationMs(timeout));
       if (preError) throw new Error(`failed pre-${action}: ${preError}`);
       await remove(pre.filter((d) => /hook-succeeded/.test(hookPolicy(d))));
       await apply(main);
@@ -394,6 +397,8 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
         for (;;) {
           if (cancelled(hr)) throw new Error('release reconciliation cancelled');
           const cur = await kube.getOr(apiPath(o.apiVersion, plural[o.kind], hr.metadata.namespace, o.name));
+          // A deliberately halted VM has no ready VMI; its Helm action is complete.
+          if (o.kind === 'VirtualMachine' && ['Halted', 'Manual'].includes(cur?.spec?.runStrategy)) break;
           if ((cur?.status?.conditions ?? []).some((c: Obj) => c.type === 'Ready' && c.status === 'True')) break;
           if (Date.now() > deadline) throw new Error(`timed out waiting for ${o.kind}/${o.name}`);
           await new Promise((r) => setTimeout(r, 1000));
@@ -406,11 +411,16 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
       onLog(`${key}: ${done}`);
     } catch (e) {
       onLog(`${key}: ${String(e)}`);
+      // Flux helm-controller reports a failed Helm action through the Released
+      // and Ready conditions, so apps.cozystack.io shows the chart's error
+      // instead of an endless Progressing (E1 and E5).
       const current = await kube.getOr(apiPath('helm.toolkit.fluxcd.io/v2', 'helmreleases', hr.metadata.namespace, hr.metadata.name));
       if (current && !current.metadata.deletionTimestamp) {
         const reason = hr.status?.history?.length ? 'UpgradeFailed' : 'InstallFailed';
-        const conditions = setCondition(current.status?.conditions, { type: 'Ready', status: 'False', reason, message: `${failedAs}${e instanceof Error ? e.message : String(e)}`, observedGeneration: gen }).filter((c) => c.type !== 'Reconciling');
-        await status(hr, { conditions, observedGeneration: gen });
+        const message = `${failedAs}${e instanceof Error ? e.message : String(e)}`;
+        let conditions = setCondition(current.status?.conditions, { type: 'Released', status: 'False', reason, message, observedGeneration: gen });
+        conditions = setCondition(conditions, { type: 'Ready', status: 'False', reason, message, observedGeneration: gen }).filter((c) => c.type !== 'Reconciling');
+        await status(hr, { conditions, observedGeneration: gen, lastAttemptedGeneration: gen }).catch(() => {});
       }
     } finally {
       release(hr);

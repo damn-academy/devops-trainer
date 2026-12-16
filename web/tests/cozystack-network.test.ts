@@ -120,3 +120,12 @@ it('keeps the initial root inventory, then materializes its controller when inhe
   expect([...objects.values()].find((o) => o.kind === 'Deployment')?.spec.template.spec.containers[0].resources.requests.cpu).toBe('50m');
   expect((await requestHttp('http://unknown.child.example.org')).status).toBe(404);
 });
+
+// E5: the VM guest runtime (vm/runtime.ts) owns the routes of a VMInstance's external Service.
+it('allocates an address to a VMInstance Service but leaves its ports to the VM guest', async () => {
+  const vm: Obj = { apiVersion: 'v1', kind: 'Service', metadata: { name: 'vm-instance-billing', namespace: 'tenant-academy' }, spec: { type: 'LoadBalancer', externalTrafficPolicy: 'Local', ports: [{ name: 'port-8080', port: 8080, targetPort: 8080 }], selector: { 'app.kubernetes.io/name': 'vm-instance', 'app.kubernetes.io/instance': 'vm-instance-billing' } } };
+  const { kube, objects, key } = fakeKube([{ apiVersion: 'v1', kind: 'Namespace', metadata: { name: 'tenant-academy' } }, vm]);
+  await reconcileNetwork(kube);
+  expect(objects.get(key(vm))!.status.loadBalancer.ingress[0].ip).toMatch(/^192\.168\.100\./);
+  expect(allRoutes().some((r) => r.id.startsWith('e2:service:tenant-academy/vm-instance-billing:'))).toBe(false);
+});

@@ -95,6 +95,13 @@ export function rebootWithKernel(emu: V86, kernel: NonNullable<BootConfig['kerne
   let files: Promise<[ArrayBuffer, ArrayBuffer | undefined]> | null = null;
   let busy = false;
   cpu.reboot_internal = function (this: RebootCpu) {
+    // Reset at once: if the CPU went on, Linux would try its next reboot
+    // method in the same slice, a triple fault through an empty IDT, which
+    // v86 cannot handle ("Unimplemented: #GP handler"). The firmware runs
+    // until the loop stops, without the old kernel's ROM; the reset below
+    // then boots the kernel.
+    cpu.option_roms = cpu.option_roms.filter((r) => r.name !== KERNEL_ROM);
+    reboot.call(cpu);
     if (busy) return;
     busy = true;
     // Called from inside the CPU loop: stop at the end of this slice, reboot once the files are here.

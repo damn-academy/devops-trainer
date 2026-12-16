@@ -151,6 +151,9 @@ export async function reconcileNetwork(kube: Kube): Promise<void> {
       const id = `e2:service:${key}:${p.port}`;
       if (svc.spec.selector?.['app.kubernetes.io/name'] === 'ingress-nginx') {
         register({ id, ip, port: p.port, tls: { trusted: false }, http: async () => ingressResponse(kube, ns, nginxError(404, `ingress-nginx ${ns}`)) });
+      } else if (svc.spec.selector?.['app.kubernetes.io/name'] === 'vm-instance') {
+        // E5: vm/runtime.ts routes this address to the port the v86 guest listens on.
+        continue;
       } else if (svc.spec.selector?.['cnpg.io/cluster']) {
         register({ id, ip, port: p.port, tcp: { protocol: 'postgres', ns, service: svc.metadata.name } });
       } else {

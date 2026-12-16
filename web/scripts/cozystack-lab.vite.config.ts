@@ -11,6 +11,10 @@ export default mergeConfig(base, {
   server: {
     hmr: false,
     watch: null,
-    proxy: { '/rv64': { target: 'https://damn.academy', changeOrigin: true, secure: true } },
+    proxy: {
+      '/rv64': { target: 'https://damn.academy', changeOrigin: true, secure: true },
+      // E5 reuses the Linux labs' Alpine kernel and demand-loaded 9p root.
+      '/v86': { target: 'https://damn.academy', changeOrigin: true, secure: true },
+    },
   },
 });

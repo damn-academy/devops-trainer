@@ -34,3 +34,7 @@ import './state/backups';
 import './state/tenantsecrets';
 import './tenantk8s/controller';
 import './tenantk8s/facts';
+import './vm/curl';
+import './vm/facts';
+import './vm/images';
+import './vm/runtime';

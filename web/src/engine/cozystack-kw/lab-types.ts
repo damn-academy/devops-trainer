@@ -134,6 +134,21 @@ export interface VmFact {
   nodesSeen: string[];
   /** Whether the VMI stopped running at any time since it first ran. */
   interrupted: boolean;
+  // E5: VM configuration and evidence from the real Linux guest.
+  disks?: { name: string; size: string; bus: string; optical: boolean }[];
+  instanceType?: string;
+  /** Requested type can differ until the VMI restarts. */
+  requestedInstanceType?: string;
+  restartRequired?: boolean;
+  externalAddress?: string;
+  externalPorts?: { port: number; targetPort: number; protocol: string }[];
+  guest?: {
+    backend: 'v86' | 'fallback' | 'stopped';
+    loggedIn: boolean;
+    commands: string[];
+    listeningPorts: number[];
+    curlReached: boolean;
+  };
 }
 
 export interface DataVolumeFact {
