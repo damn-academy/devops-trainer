@@ -55,7 +55,7 @@ spec:
     bug: [8],
     why: {
       8: bi('С `minReplicas: 1` cluster-autoscaler может держать в группе одну машину, а MachineHealthCheck в группе из одной машины не срабатывает: 50% от одной машины округляется до нуля. Для сервиса, который переживает отказ машины, нужно не меньше двух.', 'With `minReplicas: 1` the cluster autoscaler may keep one machine in the pool, and the MachineHealthCheck does not act in a pool of one: 50% of one machine rounds down to zero. A service that survives a machine failure needs at least two.'),
-      4: bi('Здесь всё верно: имя `front-workers` начинается с имени кластера, как требует чарт.', 'This line is right: the name `front-workers` starts with the cluster’s name, as the chart requires.'),
+      4: bi('Здесь всё верно, потому что имя `front-workers` начинается с имени кластера, как требует чарт.', 'This line is right: the name `front-workers` starts with the cluster’s name, as the chart requires.'),
       9: bi('Здесь всё верно: верхняя граница не мешает держать две машины и оставляет cluster-autoscaler место для третьей.', 'This line is right: the upper bound does not prevent keeping two machines and leaves the cluster autoscaler room for a third.'),
       10: bi('Здесь всё верно: размер машины не влияет на то, переживёт ли сервис отказ одной из них.', 'This line is right: the machine size does not decide whether the service survives the loss of one machine.'),
     },
@@ -69,7 +69,7 @@ spec:
     ),
     options(
       [bi('Кластер front создаст замену поду на втором узле, а через пять минут MachineHealthCheck заменит машину новой', 'Cluster front creates a replacement pod on the second node, and after five minutes the MachineHealthCheck replaces the machine with a new one'), bi('Это две независимые петли: поды заменяет Deployment кластера front, а машину — Cluster API по проверке группы, ведь 50% от двух машин — одна.', 'These are two independent loops: the Deployment of cluster front replaces the pod, and Cluster API replaces the machine through the pool’s check, since 50% of two machines is one.')],
-      [bi('Ничего: группа из двух машин замену не запускает', 'Nothing: a pool of two machines starts no replacement'), bi('Не запускает замену группа из одной машины; в группе из двух порог равен одной машине, и её заменят.', 'It is a pool of one machine that starts no replacement; in a pool of two the threshold is one machine, and it is replaced.')],
+      [bi('Ничего не произойдёт, потому что группа из двух машин замену не запускает', 'Nothing: a pool of two machines starts no replacement'), bi('Не запускает замену группа из одной машины; в группе из двух порог равен одной машине, и её заменят.', 'It is a pool of one machine that starts no replacement; in a pool of two the threshold is one machine, and it is replaced.')],
       [bi('Платформа перенесёт под `web` живой миграцией вместе с машиной', 'The platform moves the pod of `web` by live migration together with the machine'), bi('Выключенную машину нельзя перенести живой миграцией, а поды кластера front платформа не видит.', 'A machine that is down cannot be live-migrated, and the platform does not see the pods of cluster front.')],
     ),
     ['cozy.machine-health-check'],
@@ -79,8 +79,8 @@ spec:
     kind: 'multi',
     prompt: bi('Квота тенанта academy почти исчерпана. Какие изменения освободят в ней процессор? Отметьте все верные варианты.', 'The quota of tenant academy is almost used up. Which changes free CPU in it? Select all that apply.'),
     options: [
-      { id: 'cp', text: bi('поставить `controlPlane.replicas: 1` у кластера front', 'set `controlPlane.replicas: 1` on cluster front'), correct: true, why: bi('Один экземпляр control plane освобождает около 3,7 процессора, но API-сервер кластера тогда зависит от одного узла платформы.', 'Dropping one control plane instance frees about 3.7 CPUs, but the cluster’s API server then depends on one platform node.') },
-      { id: 'max', text: bi('уменьшить `maxReplicas` группы, в которой машин меньше этой границы', 'lower `maxReplicas` of a pool that has fewer machines than that bound'), why: bi('Верхняя граница квоту не резервирует: её занимают только машины, которые уже работают.', 'The upper bound reserves no quota: only machines that already run take it up.') },
+      { id: 'cp', text: bi('поставить `controlPlane.replicas: 1` у кластера front', 'set `controlPlane.replicas: 1` on cluster front'), correct: true, why: bi('Один экземпляр control plane освобождает около 3,7 процессора, но API-сервер кластера тогда зависит от одного узла платформы.', 'Dropping one control plane instance frees about 3.7 CPUs, but the cluster’s API server then depends on one platform node.') },
+      { id: 'max', text: bi('уменьшить `maxReplicas` группы, в которой машин меньше этой границы', 'lower `maxReplicas` of a pool that has fewer machines than that bound'), why: bi('Верхняя граница квоту не резервирует, потому что квоту занимают только машины, которые уже работают.', 'The upper bound reserves no quota: only machines that already run take it up.') },
       { id: 'smaller', text: bi('перевести машины группы с `u1.large` на `u1.medium`', 'move the pool’s machines from `u1.large` to `u1.medium`'), correct: true, why: bi('У машины `u1.medium` один процессор, у `u1.large` два, а квоту каждая машина занимает по своему размеру.', 'A `u1.medium` machine has one CPU and a `u1.large` two, and each machine takes quota by its size.') },
       { id: 'pods', text: bi('уменьшить Deployment `web` в кластере front до одного пода', 'scale Deployment `web` in cluster front down to one pod'), why: bi('Поды внутри кластера квоту тенанта не занимают; освободить её может только машина, которую cluster-autoscaler уберёт с опустевшего узла.', 'Pods inside the cluster take no tenant quota; only a machine the cluster autoscaler removes from an emptied node can free it.') },
     ],
@@ -94,7 +94,7 @@ spec:
     answers: ['minReplicas'],
     misconceptions: [
       { match: '^maxReplicas$', why: bi('Верхняя граница только разрешает третью машину, а добавит её cluster-autoscaler лишь тогда, когда подам не хватит места.', 'The upper bound only allows a third machine, and the cluster autoscaler adds it only when pods run out of room.') },
-      { match: '^replicas$', why: bi('Поля `replicas` у группы нет: число машин выбирает cluster-autoscaler между `minReplicas` и `maxReplicas`.', 'A pool has no field `replicas`: the cluster autoscaler picks the number of machines between `minReplicas` and `maxReplicas`.') },
+      { match: '^replicas$', why: bi('Поля `replicas` у группы нет, потому что число машин выбирает cluster-autoscaler между `minReplicas` и `maxReplicas`.', 'A pool has no field `replicas`: the cluster autoscaler picks the number of machines between `minReplicas` and `maxReplicas`.') },
     ],
     concepts: ['cozy.cluster-autoscaler'],
   } as QuizItem,

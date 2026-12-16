@@ -16,7 +16,7 @@ const NB = ' ';
 
 export const labOrderCluster = lesson({
   slug: 'lab-order-cluster',
-  title: bi('Лабораторная: заказать кластер', 'Lab: order a cluster'),
+  title: bi('Лабораторная «Заказать кластер»', 'Lab: order a cluster'),
   summary: bi(
     'От имени администратора тенанта academy вы заказываете кластер Kubernetes `front` и группу узлов `front-workers` из двух машин, следите, как в пространстве имён тенанта появляются поды control plane, etcd и виртуальные машины, а затем читаете kubeconfig кластера через `tenantsecrets` и выводите узлы своего кластера.',
     'As the administrator of tenant academy you order the Kubernetes cluster `front` and the node pool `front-workers` with two machines, watch the control plane pods, etcd and the virtual machines appear in the tenant’s namespace, and then read the cluster’s kubeconfig through `tenantsecrets` and list the nodes of your own cluster.',
@@ -41,7 +41,7 @@ export const labOrderCluster = lesson({
     ...after(
       text(
         'saw',
-        'Один манифест дал в пространстве имён тенанта много объектов, и каждый из них вы видели на схеме. Поды `kubernetes-front-…` с пятью контейнерами, от kube-apiserver до talos-csr-signer, — это control plane, который запустил Kamaji, поды `kubernetes-front-etcd-…` — участники etcd, а поды virt-launcher с именами `kubernetes-front-workers-…` — машины группы. После того как поды появились, квота тенанта уменьшилась примерно на 13 процессоров, хотя внутри кластера пока не работает ни одного пода команды.',
+        'Один манифест дал в пространстве имён тенанта много объектов, и каждый из них вы видели на схеме. Поды `kubernetes-front-…` с пятью контейнерами, от kube-apiserver до talos-csr-signer, — это control plane, который запустил Kamaji, поды `kubernetes-front-etcd-…` — участники etcd, а поды virt-launcher с именами `kubernetes-front-workers-…` — машины группы. После того как поды появились, квота тенанта уменьшилась примерно на 13 процессоров, хотя внутри кластера пока не работает ни одного пода команды.',
         'One manifest gave the tenant’s namespace many objects, and you saw each of them in the diagram. The pods `kubernetes-front-…` with five containers, from the kube-apiserver to talos-csr-signer, are the control plane Kamaji started, the pods `kubernetes-front-etcd-…` are the etcd members, and the virt-launcher pods named `kubernetes-front-workers-…` are the pool’s machines. Once the pods appeared, the tenant’s free quota shrank by about 13 CPUs, although no pod of the team runs inside the cluster yet.',
         'review',
       ),
@@ -57,7 +57,7 @@ export const labOrderCluster = lesson({
 
 export const labFrontCluster = lesson({
   slug: 'lab-front-cluster',
-  title: bi('Лабораторная: фронтенд в своём кластере', 'Lab: the frontend in your own cluster'),
+  title: bi('Лабораторная «Фронтенд в своём кластере»', 'Lab: the frontend in your own cluster'),
   summary: bi(
     'В кластере `front` вы запускаете Deployment `web` с двумя подами и Service `web`, увеличиваете Deployment до трёх подов и проверяете, что квота тенанта при этом не изменилась, читаете журнал пода командой `kubectl logs`, которая в кластере платформы получает отказ, и возвращаете два пода.',
     'In cluster `front` you run Deployment `web` with two pods and Service `web`, scale the Deployment to three pods and check that the tenant quota did not change, read a pod’s log with `kubectl logs`, which is refused in the platform cluster, and bring back two pods.',
