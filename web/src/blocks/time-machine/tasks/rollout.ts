@@ -11,7 +11,7 @@
 // The v1.9 error is recorded on the v1.6 build.
 
 import { bi } from '../../../core/i18n';
-import type { Goal, Task, TaskFile } from './types';
+import type { Goal, LabelMatch, Task, TaskFile } from './types';
 
 /** A v1beta1 replication controller of the v0.9 stop (field names: pkg/api/v1beta1/types.go of v0.9.0). */
 const rc1beta1 = (name: string, version: string, image: string): TaskFile => ({
@@ -61,7 +61,7 @@ const text = {
 };
 
 /** Goals on an object field: the image of the pod template. */
-function imageGoals(kind: string, podImage: string, labels: Record<string, string>, exists: Goal['text']): Goal[] {
+function imageGoals(kind: string, podImage: string, labels: LabelMatch, exists: Goal['text']): Goal[] {
   return [
     { id: 'exists', text: exists, check: { type: 'exists', kind, name: 'web' } },
     { id: 'three', text: text.three, check: { type: 'running', labels, count: 3, atLeast: true } },
@@ -160,7 +160,8 @@ export const ROLLOUT: Task = {
         { cmd: 'kubectl get rc', note: bi('показывает, что после выкатки снова один контроллер web', 'shows that after the rollout there is one controller web again') },
         { cmd: 'kubectl rolling-update web --image=nginx --update-period=5s', goal: 'rolledBack', note: bi('откатывает: такая же замена с прежним образом', 'rolls back: the same replacement with the previous image') },
       ],
-      goals: imageGoals('ReplicationController', 'spec.containers.0.image', { 'run-container': 'web' }, bi('В кластере есть ReplicationController с именем web.', 'The cluster has a ReplicationController named web.')),
+      // kubectl run-container labels the copies run-container=web; the kubectl of v1.x, run=web.
+      goals: imageGoals('ReplicationController', 'spec.containers.0.image', [{ 'run-container': 'web' }, { run: 'web' }], bi('В кластере есть ReplicationController с именем web.', 'The cluster has a ReplicationController named web.')),
       easier: bi(
         'Для смены образа больше не нужен второй манифест с ручной меткой version: kubectl строит новый контроллер сам и возвращает ему прежнее имя, поэтому скрипты, которые обращаются к контроллеру web, продолжают работать.',
         'Changing the image no longer needs a second manifest with a hand-made version label: kubectl builds the new controller itself and gives it back the old name, so scripts that refer to the controller web keep working.',

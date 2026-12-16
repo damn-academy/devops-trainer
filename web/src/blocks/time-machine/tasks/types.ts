@@ -10,6 +10,8 @@ import type { TaskId } from '../data/tasks-stops';
 
 /** A label selector: every pair must match. */
 export type Labels = Record<string, string>;
+/** Labels a pod must carry; a list means any one of the sets (kubectl of different years labelled differently). */
+export type LabelMatch = Labels | Labels[];
 
 /**
  * A declarative check over the facts of the running cluster. The facts are
@@ -18,19 +20,19 @@ export type Labels = Record<string, string>;
  */
 export type GoalCheck =
   /** An object of this kind exists; name, a name pattern (regular expression source), namespace and labels narrow it down. */
-  | { type: 'exists'; kind: string; name?: string; namePattern?: string; namespace?: string; labels?: Labels }
+  | { type: 'exists'; kind: string; name?: string; namePattern?: string; namespace?: string; labels?: LabelMatch }
   /**
    * Pods with these labels are in the phase (Running by default): exactly
    * count, or at least count with atLeast. where narrows the pods to those
    * whose field equals the value (the image of the first container).
    */
-  | { type: 'running'; labels: Labels; count: number; atLeast?: boolean; namespace?: string; phase?: string; where?: { path: string; equals: string | number | boolean } }
+  | { type: 'running'; labels: LabelMatch; count: number; atLeast?: boolean; namespace?: string; phase?: string; where?: { path: string; equals: string | number | boolean } }
   /**
    * Running pods with these labels sit on at least this many distinct nodes;
    * with maxPerNode no node holds more than that many, with count exactly
    * that many pods run.
    */
-  | { type: 'spread'; labels: Labels; nodes: number; namespace?: string; maxPerNode?: number; count?: number }
+  | { type: 'spread'; labels: LabelMatch; nodes: number; namespace?: string; maxPerNode?: number; count?: number }
   /**
    * A field of one object equals the value; path is dotted, numbers index
    * arrays (spec.template.spec.containers.0.image), and * matches any element
@@ -48,7 +50,7 @@ export type GoalCheck =
    * marked for deletion), and count pods with these labels run again: the
    * controller replaced the lost copy. Once met, it stays met.
    */
-  | { type: 'recovers'; labels: Labels; count: number; namespace?: string };
+  | { type: 'recovers'; labels: LabelMatch; count: number; namespace?: string };
 
 export interface Goal {
   id: string;

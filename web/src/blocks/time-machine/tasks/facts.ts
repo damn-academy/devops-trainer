@@ -102,6 +102,9 @@ export class Discovery {
 }
 
 export function viewOf(kind: string, raw: Obj, apiVersion: string): ObjectView {
+  // A v1beta1 pod keeps its containers in desiredState.manifest: goals name them
+  // by the later path spec.containers, which is added here.
+  if (kind === 'Pod' && !raw.spec && raw.desiredState?.manifest?.containers) raw = { ...raw, spec: { containers: raw.desiredState.manifest.containers } };
   const meta = raw.metadata ?? {};
   const v: ObjectView = {
     kind,

@@ -4,7 +4,7 @@
 
 import { bi, type Bi } from '../../../core/i18n';
 import type { Facts, ObjectView } from './facts';
-import type { Goal, GoalCheck, Labels } from './types';
+import type { Goal, GoalCheck, LabelMatch, Labels } from './types';
 
 export interface GoalResult {
   met: boolean;
@@ -15,8 +15,9 @@ export interface GoalResult {
   memo?: { names: string[]; lost: boolean };
 }
 
-export function matchesLabels(view: ObjectView, labels?: Labels): boolean {
+export function matchesLabels(view: ObjectView, labels?: LabelMatch): boolean {
   if (!labels) return true;
+  if (Array.isArray(labels)) return labels.some((set) => matchesLabels(view, set));
   return Object.entries(labels).every(([k, v]) => view.labels[k] === v);
 }
 
