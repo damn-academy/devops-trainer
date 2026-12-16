@@ -14,7 +14,7 @@ import { BLOCK, VERIFIED, after, lab, S, src, text } from '../m4/shared';
 export const labBucket: Lesson = {
   id: 'cozystack-app-teams.lab-bucket',
   block: BLOCK,
-  title: bi('Лабораторная: бакет для выгрузок', 'Lab: a bucket for exports'),
+  title: bi('Лабораторная работа «Бакет для выгрузок»', 'Lab: a bucket for exports'),
   summary: bi(
     'От имени администратора тенанта academy вы заказываете бакет `exports` в тенанте без хранилища и находите причину, по которой он не создаётся. Администратор платформы включает тенанту SeaweedFS, вы заказываете бакет заново, берёте ключи через `tenantsecrets`, загружаете файл выгрузки и выводите список, а только читающий пользователь получает отказ при загрузке.',
     'As the administrator of tenant academy you order the bucket `exports` in a tenant without a store and find the reason it is not created. The platform administrator turns on SeaweedFS for the tenant, you order the bucket again, take the keys through `tenantsecrets`, upload an export file and list the bucket, and the read-only user is refused on upload.',

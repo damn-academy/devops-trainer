@@ -18,7 +18,7 @@ orders-adhoc   Succeeded`;
 export const labBackupOrders: Lesson = {
   id: 'cozystack-app-teams.lab-backup-orders',
   block: BLOCK,
-  title: bi('Лабораторная: копия базы заказов', 'Lab: a backup of the orders database'),
+  title: bi('Лабораторная работа «Копия базы заказов»', 'Lab: a backup of the orders database'),
   summary: bi(
     'От имени администратора тенанта `academy` вы находите класс резервного копирования, включаете у Postgres `orders` архив журнала, заказываете разовую копию объектом BackupJob, следите за её фазами и находите файлы копии в бакете, а затем сами заводите ежедневное расписание копий.',
     'As the administrator of tenant `academy` you find the backup class, turn on the WAL archive of Postgres `orders`, order a one-off backup with a BackupJob, follow its phases and find the backup’s files in the bucket, and then set up a daily backup schedule on your own.',
@@ -63,7 +63,7 @@ export const labBackupOrders: Lesson = {
 export const labRestoreOrders: Lesson = {
   id: 'cozystack-app-teams.lab-restore-orders',
   block: BLOCK,
-  title: bi('Лабораторная: восстановление после ошибки', 'Lab: restoring after a mistake'),
+  title: bi('Лабораторная работа «Восстановление после ошибки»', 'Lab: restoring after a mistake'),
   summary: bi(
     'Сервис с ошибкой удаляет строки из таблицы `orders`. От имени администратора тенанта `academy` вы заказываете пустой Postgres `orders-restored`, восстанавливаете в него копию базы на момент до ошибки объектом RestoreJob и находите в нём удалённые строки, а затем сравниваете с восстановлением на последний момент архива.',
     'A buggy service deletes rows from the table `orders`. As the administrator of tenant `academy` you order an empty Postgres `orders-restored`, restore the database backup into it as of a moment before the mistake with a RestoreJob and find the deleted rows there, and then compare it with a restore to the latest moment of the archive.',

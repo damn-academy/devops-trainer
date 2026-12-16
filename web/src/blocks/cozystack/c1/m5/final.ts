@@ -66,7 +66,7 @@ The reporting service only reads warehouse answers from the cache, and the team 
       { id: 'svc', text: bi('Service `rfrm-redis-cache` начинает вести к новому основному экземпляру', 'the Service `rfrm-redis-cache` starts leading to the new primary') },
       { id: 'reconnect', text: bi('сервис заказов переподключается по тому же адресу и снова пишет в кэш', 'the order service reconnects to the same address and writes to the cache again') },
     ],
-    explain: bi('Решение принимает большинство Sentinel, поэтому их три. Сервису нужно только переподключиться: адрес `rfrm-redis-cache` после переключения не меняется.', 'The decision is taken by a majority of Sentinels, which is why there are three. The service only needs to reconnect: the address `rfrm-redis-cache` stays the same after the switchover.'),
+    explain: bi('Решение принимает большинство Sentinel, поэтому их три. Сервису нужно только переподключиться, потому что адрес `rfrm-redis-cache` после переключения не меняется.', 'The decision is taken by a majority of Sentinels, which is why there are three. The service only needs to reconnect: the address `rfrm-redis-cache` stays the same after the switchover.'),
     concepts: ['cozy.redis-sentinel'],
   },
   {
@@ -119,7 +119,7 @@ spec:
       { id: 'key', text: bi('события одного заказа с ключом-номером заказа читаются в том порядке, в каком их отправили', 'events of one order keyed by the order number are read in the order they were sent'), correct: true, why: bi('События с одним ключом попадают в один раздел, а внутри раздела порядок сохраняется.', 'Events with one key land in one partition, and order holds within a partition.') },
       { id: 'groups', text: bi('склад и аналитика в разных группах потребителей получают каждый все события', 'the warehouse and analytics in different consumer groups each get all the events'), correct: true, why: bi('Каждая группа читает журнал целиком и помнит своё место в нём.', 'Each group reads the whole log and remembers its own place in it.') },
       { id: 'broker', text: bi('после выключения одного брокера разделы топика остаются доступны', 'after one broker goes down the topic’s partitions stay available'), correct: true, why: bi('У каждого раздела три копии на трёх брокерах, и ведущим становится брокер с копией.', 'Each partition has three copies on three brokers, and a broker with a copy becomes the leader.') },
-      { id: 'delete', text: bi('прочитанное складом событие удаляется, и аналитика его уже не получит', 'an event read by the warehouse is deleted, and analytics no longer gets it'), why: bi('Kafka не удаляет прочитанное: события хранятся до конца срока хранения топика.', 'Kafka does not delete what has been read: events are kept until the topic’s retention runs out.') },
+      { id: 'delete', text: bi('прочитанное складом событие удаляется, и аналитика его уже не получит', 'an event read by the warehouse is deleted, and analytics no longer gets it'), why: bi('Kafka не удаляет прочитанное и хранит события до конца срока хранения топика.', 'Kafka does not delete what has been read: events are kept until the topic’s retention runs out.') },
       { id: 'five', text: bi('пять копий потребителя склада в одной группе читают топик впятером', 'five copies of the warehouse consumer in one group read the topic five at a time'), why: bi('Внутри группы каждый раздел читает один потребитель, поэтому работу получат только три копии.', 'Within a group each partition is read by one consumer, so only three copies get work.') },
     ],
     concepts: ['cozy.kafka-partition'],
@@ -130,7 +130,7 @@ spec:
     options(
       [bi('брокер откажет при подключении к vhost, ещё до первой команды', 'the broker refuses on connecting to the vhost, before the first command'), bi('Права на vhost выдаёт объект Permission, а чарт создаёт его только для пользователей из ролей. Без него брокер не пускает пользователя в vhost.', 'Rights to a vhost come from a Permission object, which the chart creates only for users in roles. Without it the broker does not let the user into the vhost.')],
       [bi('подключение пройдёт, но публиковать сообщения брокер не даст', 'the connection succeeds, but the broker does not allow publishing'), bi('Так ведёт себя пользователь с ролью `readonly`. У `reports` нет вообще никаких прав на `invoices`.', 'That is how a user with the `readonly` role behaves. `reports` has no rights on `invoices` at all.')],
-      [bi('подключение пройдёт с правами по умолчанию на чтение', 'the connection succeeds with default read rights'), bi('Прав по умолчанию на vhost в RabbitMQ нет: каждое право выдаётся явно.', 'RabbitMQ has no default rights on a vhost: every right is granted explicitly.')],
+      [bi('подключение пройдёт с правами по умолчанию на чтение', 'the connection succeeds with default read rights'), bi('Прав на vhost в RabbitMQ по умолчанию нет, и каждое право выдаётся явно.', 'RabbitMQ has no default rights on a vhost: every right is granted explicitly.')],
     ),
     ['cozy.rabbitmq-vhost'],
   ),

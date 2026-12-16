@@ -15,7 +15,7 @@ import { BLOCK, VERIFIED, after, lab, S, src, text } from '../m4/shared';
 export const labRedis: Lesson = {
   id: 'cozystack-app-teams.lab-redis',
   block: BLOCK,
-  title: bi('Лабораторная: кэш для каталога', 'Lab: a cache for the catalog'),
+  title: bi('Лабораторная работа «Кэш для каталога»', 'Lab: a cache for the catalog'),
   summary: bi(
     'От имени администратора тенанта academy вы заказываете Redis `cache`, достаёте его пароль через `tenantsecrets`, записываете и читаете ключ клиентом `redis-cli`, а потом удаляете под основного экземпляра и проверяете, что Sentinel сделал основным другой экземпляр и ключ по-прежнему читается.',
     'As the administrator of tenant academy you order Redis `cache`, get its password through `tenantsecrets`, write and read a key with the `redis-cli` client, then delete the primary’s pod and check that Sentinel made the other instance the primary and the key can still be read.',
@@ -59,7 +59,7 @@ export const labRedis: Lesson = {
 export const labKafka: Lesson = {
   id: 'cozystack-app-teams.lab-kafka',
   block: BLOCK,
-  title: bi('Лабораторная: очередь событий заказов', 'Lab: the order event queue'),
+  title: bi('Лабораторная работа «Очередь событий заказов»', 'Lab: the order event queue'),
   summary: bi(
     'От имени администратора тенанта academy вы заказываете Kafka `events` с топиком `orders` из трёх разделов, отправляете и читаете событие заказа клиентами Kafka, а затем добавляете топик `payments` правкой заказа.',
     'As the administrator of tenant academy you order Kafka `events` with the topic `orders` of three partitions, send and read an order event with the Kafka clients, and then add the topic `payments` by editing the order.',
@@ -103,7 +103,7 @@ export const labKafka: Lesson = {
 export const labRabbitmq: Lesson = {
   id: 'cozystack-app-teams.lab-rabbitmq',
   block: BLOCK,
-  title: bi('Лабораторная: очередь задач для счетов', 'Lab: a task queue for invoices'),
+  title: bi('Лабораторная работа «Очередь задач для счетов»', 'Lab: a task queue for invoices'),
   summary: bi(
     'От имени администратора тенанта academy вы заказываете RabbitMQ `jobs` с vhost `invoices` и пользователями с разными правами, публикуете задание на счёт и забираете его из очереди, а затем проверяете, что пользователь без прав на vhost получает отказ.',
     'As the administrator of tenant academy you order RabbitMQ `jobs` with the vhost `invoices` and users with different rights, publish an invoice task and take it from the queue, and then check that a user without rights on the vhost is refused.',

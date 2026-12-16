@@ -31,7 +31,7 @@ Helm upgrade failed for release tenant-academy/postgres-orders with chart postgr
 export const labChangeApp: Lesson = {
   id: `${BLOCK}.lab-change-app`,
   block: BLOCK,
-  title: bi('Лабораторная: изменить работающее приложение', 'Lab: change a running application'),
+  title: bi('Лабораторная работа «Изменить работающее приложение»', 'Lab: change a running application'),
   summary: bi(
     'Вы увеличиваете размер экземпляра и тома у работающей базы `orders`, следите, как CloudNativePG по одному заменяет экземпляры и расширяет тома, проверяете, что база отвечала всё это время, а потом пробуете уменьшить том и находите, где и почему это отклонено.',
     'You raise the instance size and the volume of the running database `orders`, watch CloudNativePG replace the instances one at a time and grow the volumes, check that the database answered all along, and then try to shrink the volume and find where and why that is refused.',
@@ -51,7 +51,7 @@ export const labChangeApp: Lesson = {
     ),
     text(
       'what',
-      'Лабораторная работает от имени администратора тенанта academy. В тенанте работает база `orders` из двух экземпляров `t1.micro` с томами по 2 ГиБ, и в ней уже есть таблица с заказами. Вы запустите в терминале проверку, которая раз в секунду пишет в базу строку и печатает ответ, и оставите её работать. Потом допишете в заготовку манифеста больший размер экземпляра и том в 4 ГиБ, примените правку и будете следить за подами, HelmRelease и томами, пока база снова не станет Ready. Затем проверите по числу строк, сколько записей база приняла за время обновления. В конце без готовой команды попробуете уменьшить том до 2 ГиБ и найдёте, кто и с каким сообщением отклонил эту правку.',
+      'Лабораторная работает от имени администратора тенанта academy. В тенанте работает база `orders` из двух экземпляров `t1.micro` с томами по 2 ГиБ, и в ней уже есть таблица с заказами. Вы запустите в терминале проверку, которая раз в секунду пишет в базу строку и печатает ответ, и оставите её работать. Потом допишете в заготовку манифеста больший размер экземпляра и том в 4 ГиБ, примените правку и будете следить за подами, HelmRelease и томами, пока база снова не станет Ready. Затем проверите по числу строк, сколько записей база приняла за время обновления. В конце без готовой команды попробуете уменьшить том до 2 ГиБ и найдёте, кто и с каким сообщением отклонил эту правку.',
       'The lab acts as the administrator of tenant academy. The tenant runs the database `orders` with two `t1.micro` instances and 2 GiB volumes, and it already holds a table with orders. You will start a check in the terminal that writes a row to the database every second and prints the answer, and leave it running. Then you will fill a larger instance size and a 4 GiB volume into a draft manifest, apply the change and watch the pods, the HelmRelease and the volumes until the database is Ready again. After that you will count the rows to see how many writes the database took during the upgrade. Finally, with no ready command, you will try to shrink the volume to 2 GiB and find who refused that change and with what message.',
     ),
     lab('c1.change-app'),

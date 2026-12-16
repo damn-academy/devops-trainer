@@ -45,16 +45,17 @@ spec:
     why: {
       12: bi('Цель восстановления — та же база `orders`, из которой сделана копия. Контроллер удалит её Cluster и тома и создаст заново из копии, и заказы после копии пропадут. Здесь должно стоять `orders-restored`.', 'The restore target is the same database `orders` the backup was taken from. The controller deletes its Cluster and volumes and creates them again from the backup, and the orders after the backup are lost. It should say `orders-restored` here.'),
       8: bi('Здесь всё верно: RestoreJob ссылается на объект Backup, а он называется так же, как BackupJob.', 'This line is right: a RestoreJob refers to a Backup object, which has the same name as its BackupJob.'),
-      11: bi('Здесь всё верно: восстанавливать Postgres можно только в приложение того же вида.', 'This line is right: Postgres can only be restored into an application of the same kind.'),
+      11: bi('Здесь всё верно, потому что восстанавливать Postgres можно только в приложение того же вида.', 'This line is right, because Postgres can only be restored into an application of the same kind.'),
     },
     concepts: ['cozy.restore-job'],
   },
   {
     id: 'cozy.q.c1-m7f-describe',
     kind: 'fill-command',
+    // The empty PHASE column: goldens/1.8.0/transcripts/11-backup.txt.
     prompt: bi(
-      'BackupJob `orders-adhoc` в тенанте `academy` уже минуту стоит с пустой фазой. Допишите команду, которая покажет условие с причиной.',
-      'The BackupJob `orders-adhoc` in tenant `academy` has had an empty phase for a minute. Complete the command that shows the condition with the cause.',
+      'BackupJob `orders-adhoc` в тенанте `academy` уже минуту стоит с пустой фазой, и список заданий выглядит так:\n\n```\n$ kubectl get backupjobs -n tenant-academy\nNAME           PHASE\norders-adhoc\n```\n\nДопишите команду, которая покажет условие с причиной.',
+      'The BackupJob `orders-adhoc` in tenant `academy` has had an empty phase for a minute, and the list of jobs looks like this:\n\n```\n$ kubectl get backupjobs -n tenant-academy\nNAME           PHASE\norders-adhoc\n```\n\nComplete the command that shows the condition with the cause.',
     ),
     template: 'kubectl ___ -n tenant-academy orders-adhoc',
     answers: ['describe backupjob', 'describe backupjobs', 'describe backupjob.backups.cozystack.io', 'describe backupjobs.backups.cozystack.io'],
@@ -62,7 +63,7 @@ spec:
       { match: '^get\\s+backupjobs?\\s*$', why: bi('`kubectl get` покажет только столбец PHASE, а он пустой. Причина записана в условии Ready, его выводит `kubectl describe backupjob`.', '`kubectl get` shows only the PHASE column, and it is empty. The cause is in the Ready condition, which `kubectl describe backupjob` prints.') },
       { match: '^logs', why: bi('Журналы через API тенанту не доступны, и у BackupJob нет пода: это объект контроллера.', 'Logs are not available to the tenant through the API, and a BackupJob has no pod: it is a controller’s object.') },
     ],
-    explain: bi('В эталоне 1.8.0 так нашлась причина `CredentialsProjectionPending`: у системного бакета не было хранилища.', 'In the 1.8.0 reference this is how the cause `CredentialsProjectionPending` was found: the system bucket had no storage.'),
+    explain: bi('На эталонной платформе 1.8.0 эта команда показала, что причина `CredentialsProjectionPending` возникла из-за системного бакета без хранилища.', 'On the 1.8.0 reference platform this command showed that the cause `CredentialsProjectionPending` came from a system bucket without storage.'),
     concepts: ['cozy.backup-job'],
   },
   {
@@ -85,8 +86,8 @@ spec:
       'The service deleted rows at 14:05, and the team restored the backup into `orders-restored` without `recoveryTime`. Will the deleted rows be in the new database?',
     ),
     options(
-      [bi('Нет: без времени база восстанавливается на конец архива, а он наступил после удаления', 'No: without a time the database is restored to the end of the archive, which came after the deletion'), bi('Чтобы получить строки, нужно `recoveryTime` раньше 14:05.', 'To get the rows, you need a `recoveryTime` before 14:05.')],
-      [bi('Да: восстановление всегда возвращает состояние на момент базовой копии', 'Yes: a restore always returns the state at the moment of the base backup'), bi('С архивом журнала оператор проигрывает журнал после базовой копии до конца или до заданного времени.', 'With the WAL archive the operator replays the log after the base backup to the end or to the given time.')],
+      [bi('Нет, без времени база восстанавливается на конец архива, а он наступил после удаления', 'No, without a time the database is restored to the end of the archive, which came after the deletion'), bi('Чтобы получить строки, нужно `recoveryTime` раньше 14:05.', 'To get the rows, you need a `recoveryTime` before 14:05.')],
+      [bi('Да, восстановление всегда возвращает состояние на момент базовой копии', 'Yes, a restore always returns the state at the moment of the base backup'), bi('С архивом журнала оператор проигрывает журнал после базовой копии до конца или до заданного времени.', 'With the WAL archive the operator replays the log after the base backup to the end or to the given time.')],
       [bi('Да, если базовая копия была сделана до 14:05', 'Yes, if the base backup was taken before 14:05'), bi('Базовая копия служит отправной точкой, а итоговое состояние определяет, до какого места проигран журнал.', 'The base backup is only the starting point, and the final state depends on how far the log is replayed.')],
     ),
     ['cozy.pitr'],
@@ -100,7 +101,7 @@ spec:
     options(
       [bi('Создать BackupJob или Plan с `kind: VMInstance` и тем же классом: стратегию Velero выберет класс', 'Create a BackupJob or a Plan with `kind: VMInstance` and the same class: the class picks the Velero strategy'), bi('Объекты заказа те же, меняется только ссылка на приложение. Класс `cozy-default` сопоставляет VMInstance стратегию Velero.', 'The order objects are the same; only the application reference changes. The class `cozy-default` maps VMInstance to the Velero strategy.')],
       [bi('Установить Velero в тенант самой', 'Install Velero into the tenant itself'), bi('Velero работает как стратегия платформы, ставить его команде не нужно и нельзя.', 'Velero runs as a platform strategy; the team need not and cannot install it.')],
-      [bi('Включить значения `backup` у VMInstance', 'Turn on the `backup` values of the VMInstance'), bi('Значений `backup` у чарта машины нет: они есть у Postgres для архива журнала.', 'The machine’s chart has no `backup` values: Postgres has them for the WAL archive.')],
+      [bi('Включить значения `backup` у VMInstance', 'Turn on the `backup` values of the VMInstance'), bi('Значения `backup` есть у Postgres для архива журнала, а у чарта машины их нет.', 'Postgres has `backup` values for the WAL archive, and the machine’s chart has none.')],
     ),
     ['cozy.velero', 'cozy.backup-class'],
   ),

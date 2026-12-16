@@ -122,6 +122,6 @@ describe('the quota model, details', () => {
   });
   it('jumps to the stop after a change', () => {
     const frames = quotaScene.run({ ...defaults, order: 'tenant', childCpu: 6 } as never, new Set());
-    expect(frames[quotaScene.jump!({ kind: 'param', id: 'childCpu', from: 3, to: 6 }, frames, defaults as never)!].state.order).toBe('refused');
+    expect(frames[quotaScene.jump!({ kind: 'param', id: 'childCpu', value: 6 }, frames, defaults as never)!].state.order).toBe('refused');
   });
 });
