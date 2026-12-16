@@ -114,6 +114,9 @@ export async function evaluate(check: GoalCheck, facts: Facts, prev?: GoalResult
       if (!obj) return { met: false, seen: bi('объекта пока нет', 'no such object yet') };
       const values = getPaths(obj.raw, check.path);
       const value = values.length === 1 ? values[0] : values;
+      // The API omits a false boolean (omitempty), so a missing field reads as false.
+      if (check.equals === false && values.every((x) => x === undefined))
+        return { met: true, seen: bi(`${check.path} не задано, то есть false`, `${check.path} unset, that is false`) };
       return { met: values.includes(check.equals), seen: bi(`${check.path} = ${JSON.stringify(value)}`, `${check.path} = ${JSON.stringify(value)}`) };
     }
     case 'length': {
