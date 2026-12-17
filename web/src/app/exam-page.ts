@@ -19,7 +19,7 @@ import { href } from '../core/router';
 import { store } from '../core/store';
 import type { Exam, ExamTask, Facts, Mounted } from '../core/types';
 import { openDoc } from '../engine/docs/viewer';
-import { examGate, newSeed, pickExplain, pickTasks, protocol, scoreExam, type ExamProtocol } from '../engine/quiz/exam';
+import { examGate, newSeed, pickExplain, retakeSeed, pickTasks, protocol, scoreExam, type ExamProtocol } from '../engine/quiz/exam';
 import { mountQuiz } from '../engine/quiz/render';
 import { blockCrumbs, conceptLink, emptyState, levelFor, prose, setTitle, type Page } from './common';
 import { productById } from '../core/products';
@@ -174,7 +174,7 @@ export function examPage(id: string): Page {
     clear(root);
     const key = `exam/${exam.id}/${mode}`;
     const draft = readDraft<{ seed: string; started: string; results: [string, number][]; elapsedMs?: number; plays?: [string, number][] }>(key);
-    const seed = draft?.seed ?? newSeed();
+    const seed = draft?.seed ?? (mode === 'exam' ? retakeSeed(exam, store.state.exams[exam.id] ?? []) : newSeed());
     const tasks = pickTasks(exam, seed);
     const started = draft ? new Date(draft.started) : new Date();
     const results = new Map<string, number>(draft?.results ?? tasks.map((x) => [x.id, 0]));
@@ -334,7 +334,7 @@ export function examPage(id: string): Page {
   const result = (mode: 'exam' | 'training', seed: string, tasks: ExamTask[], results: Map<string, number>, started: Date, finished: Date, explain: ExamProtocol['explain']) => {
     clearDraft(`exam/${exam.id}/${mode}`);
     const s = scoreExam(exam, tasks, results);
-    store.record({ kind: 'exam.result', exam: exam.id, mode, score: s.score, passed: mode === 'exam' && s.passed });
+    store.record({ kind: 'exam.result', exam: exam.id, mode, score: s.score, passed: mode === 'exam' && s.passed, seed });
     const minutes = Math.max(1, Math.round((finished.getTime() - started.getTime()) / 60000));
     const docOpens = store.state.docTrail.filter((d) => d.at >= started.toISOString() && d.at <= finished.toISOString());
     const proto = protocol({
