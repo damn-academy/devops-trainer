@@ -248,6 +248,22 @@ export interface CozyStepFacts extends GoalFacts {
 export type CozyPart = WorkshopPart<CozyStepFacts>;
 
 /**
+ * A step of a lab's preparation beyond creating missing objects. Every step
+ * must be idempotent: it runs again when the learner reopens the lab on the
+ * saved tenant.
+ * - `kubectl`: a command as the platform administrator (a `patch` of an object
+ *   that exists); a failure is logged, not fatal, unless `required`.
+ * - `sql`: SQL run as the database owner on a Postgres cluster
+ *   (`<namespace>/postgres-<name>`) once its primary is ready.
+ * - `wait`: polls `kubectl get …` as the platform administrator until its
+ *   output matches `match` (a regular expression).
+ */
+export type PrepareStep =
+  | { kubectl: string[]; stdin?: string; required?: boolean }
+  | { sql: { cluster: string; sql: string } }
+  | { wait: { args: string[]; match: string; timeoutSec?: number } };
+
+/**
  * One lab. `prepare` brings the shared platform to the lab's starting state
  * (idempotently: it creates what is missing and leaves what the learner made
  * in earlier labs); `identity` is the identity the console and terminal start
@@ -259,8 +275,12 @@ export interface CozyLab {
   /** One paragraph on the lab's landing, before Start. */
   intro: Bi;
   identity: IdentityId;
-  /** Manifests (YAML) applied as the platform administrator before the lab starts, if their objects are missing. */
-  prepare?: string[];
+  /**
+   * The lab's starting state, in order: a manifest (YAML) is created as the
+   * platform administrator if its object is missing; a step does what a
+   * manifest cannot (change an object that exists, seed a database, wait).
+   */
+  prepare?: (string | PrepareStep)[];
   /** Files in the learner's home directory: name → content (a Bi gives the comments of a draft in the page's language). */
   files?: Record<string, string | Bi>;
   /** The panel the stage opens on (console by default). */

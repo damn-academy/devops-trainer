@@ -12,6 +12,7 @@ import './apps/redis';
 import './apps/s3store';
 import './clients/aws';
 import './clients/clickhouse';
+import './clients/date';
 import './clients/facts';
 import './clients/kafka';
 import './clients/lifecycle';

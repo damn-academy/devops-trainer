@@ -70,19 +70,41 @@ registerCommand({ names: ['redis-cli'], complete: ['-h', '-p', '-a', 'PING', 'SE
   if (password) { if (!await login(password)) io.err('AUTH failed: WRONGPASS invalid username-password pair or user is disabled.\n'); }
   let i = 0;
   while (i < args.length && args[i].startsWith('-')) { if (['-h', '-p', '-a', '--pass'].includes(args[i])) i += 2; else i++; }
+  const dataPods = async (): Promise<Obj[]> => ((await ctx.tab.client.get(apiPath('v1', 'pods', t.ns))).items ?? [])
+    .filter((p: Obj) => p.metadata.labels?.['app.kubernetes.io/name'] === t.app && p.metadata.labels?.['app.kubernetes.io/component'] === 'redis' && !p.metadata.deletionTimestamp);
+  // The Service sends the connection to one pod: rfrm to the pod the operator labels
+  // master, rfrs to a replica. The connection stays with that pod until it goes away.
+  const selected = (pods: Obj[]) => pods.find((p) => Object.entries(t.service.spec.selector ?? {}).every(([k, v]) => p.metadata.labels?.[k] === v));
+  let peer = selected(await dataPods())?.metadata.uid as string | undefined;
   const run = async (words: string[]) => {
     const command = words[0]?.toUpperCase();
     if (command === 'QUIT' || command === 'EXIT') return false;
-    if (command === 'AUTH') { io.out(await login(words.at(-1) ?? '') ? 'OK\n' : '(error) WRONGPASS invalid username-password pair or user is disabled.\n'); return true; }
-    if (!authenticated) { recordAttempt(t.ns, t.app, 'default', 'NOAUTH Authentication required.'); io.out('(error) NOAUTH Authentication required.\n'); return true; }
-    if (command === 'INFO' || command === 'SENTINEL') {
-      const pods: Obj[] = (await ctx.tab.client.get(apiPath('v1', 'pods', t.ns))).items ?? [];
-      const data = pods.filter((p) => p.metadata.labels?.['app.kubernetes.io/name'] === t.app && p.metadata.labels?.['app.kubernetes.io/component'] === 'redis' && !p.metadata.deletionTimestamp);
-      const master = data.find((p) => p.metadata.labels?.['redisfailovers-role'] === 'master');
-      if (command === 'SENTINEL') io.out(words[1]?.toLowerCase() === 'get-master-addr-by-name' && words[2] === 'mymaster' && master ? `1) "${master.status?.podIP}"\n2) "6379"\n` : '(nil)\n');
-      else io.out(`# Replication\nrole:${t.service.metadata.name.startsWith('rfrs-') ? 'slave' : 'master'}\nconnected_slaves:${Math.max(0, data.length - 1)}\nmaster_replid:${'0'.repeat(40)}\nmaster_repl_offset:0\n`);
+    const pods = await dataPods();
+    if (peer && !pods.some((p) => p.metadata.uid === peer)) {
+      // redis-cli.c cliReadReply: the server closed the socket; the next command reconnects (and re-sends AUTH).
+      io.out('Error: Server closed the connection\n');
+      peer = selected(pods)?.metadata.uid;
       return true;
     }
+    if (!peer) peer = selected(pods)?.metadata.uid;
+    if (command === 'AUTH') { io.out(await login(words.at(-1) ?? '') ? 'OK\n' : '(error) WRONGPASS invalid username-password pair or user is disabled.\n'); return true; }
+    if (!authenticated) { recordAttempt(t.ns, t.app, 'default', 'NOAUTH Authentication required.'); io.out('(error) NOAUTH Authentication required.\n'); return true; }
+    const me = pods.find((p) => p.metadata.uid === peer);
+    const master = pods.find((p) => p.metadata.labels?.['redisfailovers-role'] === 'master');
+    const replicas = pods.filter((p) => p !== master);
+    // Without data pods to tell (a test double) the Service's name decides.
+    const isMaster = me ? me === master : !t.service.metadata.name.startsWith('rfrs-');
+    if (command === 'SENTINEL') { io.out(words[1]?.toLowerCase() === 'get-master-addr-by-name' && words[2] === 'mymaster' && master ? `1) "${master.status?.podIP}"\n2) "6379"\n` : '(nil)\n'); return true; }
+    if (command === 'INFO') {
+      // Redis 8 src/server.c genRedisInfoString, section "replication".
+      const offset = Object.keys(redisKeys(key)).length * 87 + 1024;
+      io.out(isMaster
+        ? `# Replication\nrole:master\nconnected_slaves:${replicas.length}\n${replicas.map((p, n) => `slave${n}:ip=${p.status?.podIP ?? ''},port=6379,state=online,offset=${offset},lag=0\n`).join('')}master_failover_state:no-failover\nmaster_replid:${(master?.metadata.uid ?? '').replace(/-/g, '').padEnd(40, '0').slice(0, 40)}\nmaster_repl_offset:${offset}\n`
+        : `# Replication\nrole:slave\nmaster_host:${master?.status?.podIP ?? ''}\nmaster_port:6379\nmaster_link_status:${master ? 'up' : 'down'}\nslave_read_only:1\nslave_repl_offset:${offset}\nconnected_slaves:0\n`);
+      return true;
+    }
+    // A replica refuses writes (src/server.c processCommand, shared.roslaveerr).
+    if (!isMaster && ['SET', 'DEL', 'EXPIRE'].includes(command ?? '')) { io.out("(error) READONLY You can't write against a read only replica.\n"); return true; }
     io.out(redisCommand(key, words)); return true;
   };
   if (args.slice(i).length) await run(args.slice(i)); else await lines(io, `${host}:${port}> `, (line) => run(line.match(/"[^"]*"|'[^']*'|\S+/g)?.map((w) => w.replace(/^['"]|['"]$/g, '')) ?? []));

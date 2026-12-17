@@ -54,6 +54,11 @@ measurements is in the course plan's `SPIKE.md`.
 
 ## The lab stage
 
+A lab's `prepare` list (lab-types.ts) holds manifests, created when their
+object is missing, and idempotent steps: `kubectl` (change an object that
+exists, as the platform administrator), `sql` (seed a Postgres cluster once
+its primary is ready) and `wait` (poll a `kubectl get` until it matches).
+
 `lab.ts` exports `mountCozyLab(el, { lab, mode }, ctx, labs)`, the widget
 `cozystack.lab`. In a lesson it shows a card with the lab's title, intro and
 a Start button; Start opens a full-screen workspace with the lab's steps on
@@ -159,7 +164,10 @@ Clients, in `clients/`, connect by Service name (`<svc>.<namespace>`) and
 check passwords through `checkPassword` of `credentials.ts`: `mysql`,
 `clickhouse-client` (PGlite with a small dialect layer), `redis-cli`,
 `kafka-console-producer.sh`, `kafka-console-consumer.sh`, `kafka-topics.sh`,
-`rabbitmqadmin` and `aws s3`. Every attempt goes to `credentialConnections`;
+`rabbitmqadmin` (management API: only users with a management tag, which the
+chart's users lack), `amqp-declare-queue`, `amqp-publish` and `amqp-get` of
+rabbitmq-c (AMQP with the broker's vhost and permission refusals), `aws s3`
+and `date`. Every attempt goes to `credentialConnections`;
 the data goes to the `clients` facts (`ClientsFact` in `lab-types.ts`) and the
 saved state.
 
