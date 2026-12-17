@@ -273,8 +273,8 @@ export function mountRealLab(exam: Exam & { real: RealLab }, key: string, onChan
 }
 
 /** The three steps of a real-machine exam, shown once above its tasks. */
-export function realHowTo(where: 'own' | 'tab'): HTMLElement {
-  return h('section.rl-how', {}, h('h3', {}, t(L.howTitle)), h('ol', {}, ...(where === 'tab' ? L.howTab : L.howOwn).map((b) => h('li', {}, ...renderInline(t(b))))));
+export function realHowTo(where: 'own' | 'tab', steps?: Bi[]): HTMLElement {
+  return h('section.rl-how', {}, h('h3', {}, t(L.howTitle)), h('ol', {}, ...(steps ?? (where === 'tab' ? L.howTab : L.howOwn)).map((b) => h('li', {}, ...renderInline(t(b))))));
 }
 
 export interface RealCardView {

@@ -892,7 +892,12 @@ export interface Exam {
    * machines through `WidgetCtx.reportFacts`, and tasks of kind 'real' are
    * judged on them as on pasted collector blocks.
    */
-  inTab?: { widget: string; props?: unknown };
+  inTab?: {
+    widget: string;
+    props?: unknown;
+    /** The steps of «How these tasks are taken» when the widget differs from machines the learner starts (the default text). */
+    how?: Bi[];
+  };
 }
 
 /** An interview-style question at the end of an exam, self-checked against its key points. */
