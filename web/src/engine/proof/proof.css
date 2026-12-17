@@ -39,9 +39,11 @@
   font: 600 0.78rem/1 var(--font-ui); color: var(--c-tls); background: var(--surface); padding: 0 2px; border-radius: 2px;
 }
 .tm-delsign { color: var(--c-err); }
-.tm-ins { position: relative; display: inline-block; width: 0; }
-.tm-ins .tm-caret { position: absolute; left: -0.3em; top: 0.35em; color: var(--c-tls); font-weight: 700; line-height: 1; }
-.tm-ins .tm-sup { bottom: 1.35em; left: -0.3em; }
+/* An inline box without width: unlike an inline-block it adds no break opportunity,
+   so the caret stays on the line of the word before the gap instead of moving to the next line. */
+.tm-ins { position: relative; display: inline; }
+.tm-ins .tm-caret { position: absolute; left: -0.3em; bottom: -0.45em; color: var(--c-tls); font-weight: 700; line-height: 1; }
+.tm-ins .tm-sup { bottom: 1.1em; left: -0.3em; }
 .tm-inv .tm-nbsp { background: color-mix(in oklch, var(--c-tls) 12%, transparent); }
 
 /* results on the text */

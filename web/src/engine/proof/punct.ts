@@ -25,8 +25,16 @@ export interface PunctProps extends TextProps {
 /** A stable index from a string: the same learner sees the same first text after a reload. */
 const startIndex = (key: string, n: number) => [...key].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % n;
 
-/** Between clauses joined without a conjunction each accepted mark has its own rule: show the one the learner chose. */
+/**
+ * Where the key accepts several marks, each mark has its own rule: show the one the learner chose.
+ * Between clauses joined without a conjunction and before an apposition the rule follows the mark.
+ */
 const ASYNDETIC: Record<string, string> = { ',': 'punct.asyndetic-comma', ';': 'punct.asyndetic-semicolon', ':': 'punct.asyndetic-colon', '—': 'punct.asyndetic-dash' };
+const APPOSITION: Record<string, string> = { ',': 'punct.apposition', ':': 'punct.apposition-colon', '—': 'punct.apposition-dash' };
+const ruleOfMark = (rules: string[], mark: string): string | undefined =>
+  rules.some((r) => r.startsWith('punct.asyndetic-')) ? ASYNDETIC[mark]
+  : rules.some((r) => r === 'punct.apposition' || r === 'punct.apposition-dash') ? APPOSITION[mark]
+  : undefined;
 
 const PALETTE = [',', '—', ':', ';', '«', '»', '(', ')', '.', '!', '?', '…'];
 
@@ -89,10 +97,12 @@ export function mountPunct(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
   };
   /** The rules to show at a gap: for an accepted variant between asyndetic clauses, the rule of the learner's mark. */
   const rulesAt = (g: GapExercise['gaps'][number]) => {
-    if (!altChosen(g)) return g.rules;
-    const m = normalizeMarks(answers[g.id] ?? '');
-    return g.rules.some((r) => r.startsWith('punct.asyndetic-')) && ASYNDETIC[m] ? [ASYNDETIC[m]] : g.rules;
+    // The mark whose rule is shown: the learner's accepted variant, otherwise the mark of the text.
+    const m = altChosen(g) ? normalizeMarks(answers[g.id] ?? '') : normalizeMarks(g.expected);
+    const own = ruleOfMark(g.rules, m);
+    return own ? [own] : g.rules;
   };
+
 
   const draw = () => {
     const paras: HTMLElement[] = [h('p.tm-p')];

@@ -264,6 +264,22 @@ describe('punctuation trainer (interactives findings)', () => {
     expect(root.querySelector('.pf-detail')!.textContent).toContain('вводными не бывают');
   });
 
+  it('explains a colon before an apposition with the colon note of § 82, not the dash rule (Viktor)', () => {
+    const root = document.createElement('div');
+    document.body.append(root);
+    const topic = TOPICS.find((t) => t.id === 'proofreader.punct-detached')!;
+    mountPunct(root, { ...topic.trainer, texts: ['chekhov-lady-1'] }, ctx);
+    const ex = buildGapExercise(ann('chekhov-lady-1'), topic.trainer);
+    const g = gapAt(ex, 'новое лицо', 'дама')!;
+    click(root.querySelector(`[data-gap="${g.id}"]`));
+    click([...root.querySelectorAll('.pf-q')].find((b) => b.textContent === ':'));
+    click(button(root, 'Проверить'));
+    click(root.querySelector(`[data-gap="${g.id}"]`));
+    const detail = root.querySelector('.pf-detail')!.textContent!;
+    expect(detail).toContain('Правило: двоеточие перед приложением');
+    expect(detail).toContain('§ 82');
+  });
+
   it('keeps one tab stop for the whole text', () => {
     const root = document.createElement('div');
     document.body.append(root);

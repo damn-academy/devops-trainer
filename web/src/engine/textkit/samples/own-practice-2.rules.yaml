@@ -2,18 +2,22 @@
 punct:
   - { at: "без выходных‸, и письма", rule: punct.compound }
   - { at: "о заказах‸, оплате", rule: punct.homogeneous }
+  - { at: "и доставке‸, поэтому", rule: punct.subordinate }
   - { at: "Письмо‸, пришедшее", rule: punct.participial }
   - { at: "после полуночи‸, разбирают", rule: punct.participial }
   - { at: "Ответив покупателю‸, оператор", rule: punct.adverbial }
   - { at: "Марина Белова‸, старший", rule: punct.apposition }
   - { at: "оператор смены‸, проверяет", rule: punct.apposition }
   - { at: "К сожалению‸, не все", rule: punct.intro }
+  - { at: "‸«Коллеги", rule: punct.speech-quotes }
   - { at: "Коллеги‸, не забывайте", rule: punct.address }
+  - { at: "с покупателем!‸»", rule: punct.speech-quotes }
+  - { at: "покупателем!» ‸— напоминает", rule: punct.speech-dash }
   - { at: "быть вежливым‸, но не", rule: punct.homogeneous-adversative }
   - { at: "покупатель недоволен‸, оператор", rule: punct.subordinate }
   # Lopatin 2006, § 129, note 2: a dash may replace the colon of cause.
-  - { at: "Заказ задерживается‸:", rule: punct.asyndetic-colon, alt: ["—"] }
-  - { at: "в течение недели ‸— деньги", rule: punct.asyndetic-dash }
+  - { at: "особенно много‸:", rule: punct.asyndetic-colon, alt: ["—"] }
+  - { at: "Покупатели волнуются‸, и Марина", rule: punct.compound }
   - { at: "‸«Где мой", rule: punct.speech-quotes }
   - { at: "мой заказ?‸»", rule: punct.speech-quotes }
   - { at: "заказ?» ‸— спрашивает", rule: punct.speech-dash }
@@ -23,8 +27,14 @@ punct:
   - { at: "отвечает Марина‸, —", rule: punct.speech-comma }
   - { at: "Марина, ‸— и приедет", rule: punct.speech-dash }
   - { at: "приедет завтра‸»", rule: punct.speech-quotes }
+  - { at: "вернуть книгу‸, и Марина", rule: punct.compound }
+  - { at: "Марина пишет ему‸:", rule: punct.speech-colon }
+  - { at: "пишет ему: ‸«Вернёте", rule: punct.speech-quotes }
+  - { at: "в течение недели ‸— деньги", rule: punct.asyndetic-dash }
+  - { at: "придут на карту‸»", rule: punct.speech-quotes }
   - { at: "должно быть всё‸:", rule: punct.generalizing-colon }
   - { at: "номер заказа‸, дата", rule: punct.homogeneous }
   - { at: "на звонки‸, вечерняя", rule: punct.asyndetic-comma }
+  # With a slight pause the dash of an omitted word may be left out (Lopatin 2006, § 16, note).
   - { at: "вечерняя ‸— на письма", rule: punct.ellipsis-dash, optional: true }
   - { at: "Скорость ответа ‸— главный", rule: punct.subject-dash }
