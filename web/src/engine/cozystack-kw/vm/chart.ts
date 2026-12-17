@@ -119,5 +119,6 @@ export async function vmChartDocuments(kube: Kube, hr: Obj, chart: string, docs:
     const oldService = await kube.getOr(apiPath('v1', 'services', ns, name));
     if (oldService && oldService.spec.type !== service.spec.type && !hr.metadata.deletionTimestamp) await kube.del(apiPath('v1', 'services', ns, name));
   }
-  return objects.map(o => stringify(o));
+  // YAML 1.1 for kube.wasm's kubectl (helm-render.ts releaseAnnotations).
+  return objects.map(o => stringify(o, { version: '1.1' }));
 }
