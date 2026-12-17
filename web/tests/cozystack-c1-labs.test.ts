@@ -72,6 +72,8 @@ describe('C1 labs', () => {
         const goals = lab.parts.flatMap((p) => p.goals);
         expect(new Set(goals.map((g) => g.id)).size, id).toBe(goals.length);
         for (const g of goals) expect(g.hint, `${id}/${g.id}`).toBeTruthy();
+        // The exam's stage has no steps of its own: the exam tasks are its goals (tests/cozystack-c1-final.test.ts).
+        if (!goals.length) return;
         const last = goals.at(-1)!;
         for (const s of [last.hint!.ru, last.hint!.en]) expect(COMMAND.test(s), `${id}/${last.id}: ${s}`).toBe(false);
       });
