@@ -74,7 +74,8 @@ describe.skipIf(!enabled)('Kafka and RabbitMQ in a full tenant', () => {
     expect((await h.run('kubectl apply -f k.yaml')).out).toContain('kafka.apps.cozystack.io/events created');
     const seen = await h.until('a FailedCreate of a broker claim', async () => (await refusals(/Claim data-\d+-kafka-events-/)).length > 0, 600_000);
     expect(seen).toBe(true);
-    expect(await workloads('kafkas.apps.cozystack.io', 'events')).toBe('False');
+    // The monitors count the pods within a few seconds (golden 08: WorkloadsReady=False while the pods are refused).
+    await h.until('WorkloadsReady=False', async () => (await workloads('kafkas.apps.cozystack.io', 'events')) === 'False', 120_000);
     expect(await brokers()).toBe(0);
     await quota({ cpu: '8', memory: '16Gi', storage: '60Gi' });
     await h.until('events True True', async () => (await row('kafkas.apps.cozystack.io', 'events')) === 'True True', 600_000);
@@ -94,6 +95,7 @@ describe.skipIf(!enabled)('Kafka and RabbitMQ in a full tenant', () => {
     expect(await claims()).toBe(6);
     expect((await h.run('kubectl apply -f k.yaml')).out).toContain('kafka.apps.cozystack.io/events created');
     await h.until('a broker in CrashLoopBackOff', async () => /kafka-events-b-\S+\s+0\/1\s+CrashLoopBackOff/.test((await h.run('kubectl get pods -n tenant-academy')).out), 600_000);
+    await h.until('WorkloadsReady=False', async () => (await workloads('kafkas.apps.cozystack.io', 'events')) === 'False', 120_000);
     for (let i = 0; i < 10; i++) {
       expect(await brokers()).toBe(0);
       expect(await workloads('kafkas.apps.cozystack.io', 'events')).toBe('False');
@@ -113,6 +115,7 @@ describe.skipIf(!enabled)('Kafka and RabbitMQ in a full tenant', () => {
     await h.until('a FailedCreate of a Kafka pod', async () => (await refusals(/create Pod kafka-events-/)).length > 0, 600_000);
     // Let the platform settle: the release installs, the monitors count, and nothing pretends the brokers run.
     await h.until('Ready True', async () => (await row('kafkas.apps.cozystack.io', 'events'))?.startsWith('True'), 600_000);
+    await h.until('WorkloadsReady=False', async () => (await workloads('kafkas.apps.cozystack.io', 'events')) === 'False', 120_000);
     for (let i = 0; i < 10; i++) {
       expect(await brokers()).toBe(0);
       expect(await workloads('kafkas.apps.cozystack.io', 'events')).toBe('False');
@@ -134,7 +137,7 @@ describe.skipIf(!enabled)('Kafka and RabbitMQ in a full tenant', () => {
     h.home.files['r.yaml'] = RABBIT;
     expect((await h.run('kubectl apply -f r.yaml')).out).toContain('created');
     await h.until('a FailedCreate of a RabbitMQ claim', async () => (await refusals(/Claim persistence-rabbitmq-jobs-server-\d/)).length > 0, 600_000);
-    expect(await workloads('rabbitmqs.apps.cozystack.io', 'jobs')).toBe('False');
+    await h.until('WorkloadsReady=False', async () => (await workloads('rabbitmqs.apps.cozystack.io', 'jobs')) === 'False', 120_000);
     await quota({ cpu: '8', memory: '16Gi', storage: '60Gi' });
     await h.until('jobs True True', async () => (await row('rabbitmqs.apps.cozystack.io', 'jobs')) === 'True True', 600_000);
   }, 1_800_000);
