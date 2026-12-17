@@ -27,3 +27,17 @@ it('uses the instance types and the image collection of 1.8.0', () => {
   expect(all).toContain('u1.medium');
   expect(all).toMatch(/vm-instance-(billing|demo)/);
 });
+
+it('gives the RestartRequired item of the module test its cause in the prompt, as the lesson teaches it', () => {
+  // KubeVirt v1.9.0 pkg/virt-controller/watch/vm/vm.go: memory grows on the fly only for a
+  // migratable VMI; otherwise the VM gets RestartRequired with this message.
+  const message = 'memory updated in template spec. Memory-hotplug is only available for migratable VMs';
+  const item = M8_QUIZ.find((q) => q.id === 'cozy.q.c1-m8f-golden')!;
+  for (const lang of ['ru', 'en'] as const) {
+    expect(item.prompt[lang]).toContain('LiveMigratable');
+    expect(item.prompt[lang]).toContain(message);
+  }
+  const lesson = JSON.stringify(M8_LESSONS.find((l) => l.id === 'cozystack-app-teams.vm-changes'));
+  expect(lesson).toContain('LiveMigratable');
+  expect(lesson).toContain(message);
+});
