@@ -20,6 +20,10 @@ const note = (event: string) => { history.push(`${new Date().toISOString().slice
 /** The latest open, park, drop and restore events of the tab's databases (diagnostics). */
 export function databaseHistory(): string[] { return [...history]; }
 let lastListing = '';
+/** Which databases are open and parked now (diagnostics). */
+export function databaseDebug(): { open: string[]; parked: string[]; counts: string[] } {
+  return { open: [...dbs.keys()], parked: [...saved.keys()], counts: [...savedCounts.keys()] };
+}
 note(`psql.ts evaluated (copy ${copies}) at ${new Error().stack?.split('\n')[2]?.trim() ?? ''}`);
 const identifier = (name: string) => `"${name.replace(/"/g, '""')}"`;
 const saved = new Map<string, Blob>();

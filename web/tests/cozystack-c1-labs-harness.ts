@@ -199,6 +199,9 @@ export function harness(label: string): Harness {
       const psql = await import('../src/engine/cozystack-kw/psql');
       log.push(`SQL FACTS ${await psql.sqlFacts().then((x) => JSON.stringify(x), (err) => `failed: ${String(err)}`)}`);
       log.push(`DB HISTORY\n${psql.databaseHistory().join('\n')}`);
+      log.push(`DB NOW ${JSON.stringify(psql.databaseDebug())}`);
+      const probe = await h.run("psql -h postgres-orders-rw.tenant-academy app -c 'SELECT count(*) FROM orders'").catch((err) => ({ out: String(err) }));
+      log.push(`DB PROBE ${probe.out.replace(/\n/g, ' | ')} ; after: ${JSON.stringify(psql.databaseDebug())} ; history tail ${psql.databaseHistory().slice(-4).join(' / ')}`);
       const c = last!;
       log.push(`FACTS ${JSON.stringify({ apps: c.apps.map((a) => ({ ...a, spec: undefined })), releases: c.releases.filter((r) => r.ns !== 'cozy-system'), postgres: c.postgres, pods: c.pods.filter((p) => p.ns.startsWith('tenant-')), tenants: c.tenants })}`);
       throw e;
