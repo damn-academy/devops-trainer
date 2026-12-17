@@ -362,6 +362,8 @@ spec:
         h.log.push(`PROBE archive ${JSON.stringify(archiveStats)}`);
         void import('../src/engine/cozystack-kw/psql').then(async ({ sqlFacts }) => h.log.push(`PROBE sql ${JSON.stringify((await sqlFacts())[`${NS}/postgres-orders`] ?? {})}`));
       }, 20_000);
+      h.log.push(`PVC at the start of the restore part ${(await h.tab.kubectl(['get', 'pvc', '-n', NS])).stdout}`);
+      const pvcProbe = setInterval(() => { void h.tab.kubectl(['get', 'resourcequota,pvc', '-n', NS]).then((r) => h.log.push(`PROBE pvc ${r.stdout}`)); }, 120_000);
       try {
       const pw = await mint('orders', 'web');
       const [now] = await sql('psql -h postgres-orders-rw.tenant-academy -U web orders', pw, ['SELECT now();']);
@@ -382,7 +384,7 @@ spec:
       const [rows] = await sql('psql -h postgres-orders-back-rw.tenant-academy -U web orders', pwBack, ['SELECT * FROM orders;']);
       expect(rows).toMatch(/\(3 rows\)/);
       await reach(lab, undefined, 300_000);
-      } finally { clearInterval(probe); }
+      } finally { clearInterval(probe); clearInterval(pvcProbe); }
     }, 3_600_000);
   });
 
