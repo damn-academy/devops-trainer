@@ -9,16 +9,24 @@ import type { Mounted, WidgetCtx } from '../../core/types';
 import { scoreSlots, type SlotScore } from '../refcompare/gaps';
 import { buildGapExercise, normalizeMarks } from '../textkit/gaps';
 import type { GapExercise } from '../textkit/types';
-import { disputeButton, disputesFooter, markName, PASS_SCORE, pct, pickTexts, precisionText, ruleShort, ruleTitle, textHeader, type TextProps } from './common';
+import { disputeButton, disputesFooter, learnerId, markName, PASS_SCORE, pct, pickTexts, precisionText, ruleShort, ruleTitle, textHeader, type TextProps } from './common';
 import { L } from './strings';
 import './proof.css';
 
 export interface PunctProps extends TextProps {
   /** Remove only marks of these rule codes (prefixes end with a dot). */
   rules?: string[];
+  /** What the lesson says about places that take no mark, shown under an extra mark after the check. */
+  extraHint?: { ru: string; en: string };
   /** Keep sentence ends (default true). */
   keepEnds?: boolean;
 }
+
+/** A stable index from a string: the same learner sees the same first text after a reload. */
+const startIndex = (key: string, n: number) => [...key].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % n;
+
+/** Between clauses joined without a conjunction each accepted mark has its own rule: show the one the learner chose. */
+const ASYNDETIC: Record<string, string> = { ',': 'punct.asyndetic-comma', ';': 'punct.asyndetic-semicolon', ':': 'punct.asyndetic-colon', '—': 'punct.asyndetic-dash' };
 
 const PALETTE = [',', '—', ':', ';', '«', '»', '(', ')', '.', '!', '?', '…'];
 
@@ -29,7 +37,8 @@ export function mountPunct(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
     root.append(h('p.err', {}, 'proof.punct: no text has marks of these rules'));
     return { dispose() {} };
   }
-  let current = texts[0];
+  // Each learner starts at a text of their own, so two learners do not open the same sentences first.
+  let current = texts[startIndex(`${learnerId()}:${ctx.lessonId ?? ''}`, texts.length)];
   let ex: GapExercise;
   let answers: Record<string, string> = {};
   let active: string | null = null;
@@ -51,7 +60,7 @@ export function mountPunct(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
   const checkBtn = h('button.btn', { type: 'button' }, t(L.check)) as HTMLButtonElement;
   const resetBtn = h('button.btn.ghost', { type: 'button' }, t(L.reset)) as HTMLButtonElement;
   // With several texts the learner can move on to a text with other sentences.
-  const nextBtn = texts.length > 1 ? (h('button.btn.ghost', { type: 'button', onclick: () => { current = texts[(texts.indexOf(current) + 1) % texts.length]; start(); } }, t(L.anotherText)) as HTMLButtonElement) : null;
+  const nextBtn = texts.length > 1 ? (h('button.btn.ghost', { type: 'button', onclick: () => { current = texts[(texts.indexOf(current) + 1) % texts.length]; start(); box.scrollIntoView?.({ block: 'start', behavior: 'smooth' }); } }, t(L.anotherText)) as HTMLButtonElement) : null;
   const footer = disputesFooter();
   box.append(head, h('p.pf-howto', {}, t(L.howtoPunct)), text, palette, info, h('div.pf-actions', {}, checkBtn, resetBtn, nextBtn), out, footer);
   root.append(box);
@@ -72,6 +81,18 @@ export function mountPunct(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
   };
 
   const gapById = (id: string) => ex.gaps.find((g) => g.id === id)!;
+
+  /** The learner's accepted mark differs from the one in the text. */
+  const altChosen = (g: GapExercise['gaps'][number]) => {
+    const m = normalizeMarks(answers[g.id] ?? '');
+    return !!result && !!m && m !== normalizeMarks(g.expected) && g.accept.map(normalizeMarks).includes(m);
+  };
+  /** The rules to show at a gap: for an accepted variant between asyndetic clauses, the rule of the learner's mark. */
+  const rulesAt = (g: GapExercise['gaps'][number]) => {
+    if (!altChosen(g)) return g.rules;
+    const m = normalizeMarks(answers[g.id] ?? '');
+    return g.rules.some((r) => r.startsWith('punct.asyndetic-')) && ASYNDETIC[m] ? [ASYNDETIC[m]] : g.rules;
+  };
 
   const draw = () => {
     const paras: HTMLElement[] = [h('p.tm-p')];
@@ -104,12 +125,13 @@ export function mountPunct(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
         };
         paras[paras.length - 1].append(btn);
         // After the check every gap where a mark stood shows its rule under the text.
-        if (result && g.expected) paras[paras.length - 1].append(h('sub.gp-rule', {}, g.rules.map(ruleShort).join('; ')));
+        if (result && g.expected) paras[paras.length - 1].append(h('sub.gp-rule', {}, rulesAt(g).map(ruleShort).join('; ')));
       }
     }
     text.replaceChildren(...paras);
     // Redrawing replaces the buttons: keep the keyboard on the active gap.
     if (active && !result && keyboardFocus) (text.querySelector(`[data-gap="${active}"]`) as HTMLElement | null)?.focus({ preventScroll: true });
+    queueMicrotask(keepActiveVisible);
     palette.replaceChildren();
     if (active && !result) {
       const id = active;
@@ -125,6 +147,15 @@ export function mountPunct(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
     }
   };
 
+  /** The palette sticks to the bottom of the window: scroll so that it never covers the line being edited. */
+  const keepActiveVisible = () => {
+    if (!active || result || typeof window === 'undefined') return;
+    const el = text.querySelector(`[data-gap="${active}"]`) as HTMLElement | null;
+    if (!el?.getBoundingClientRect) return;
+    const covered = el.getBoundingClientRect().bottom - (window.innerHeight - palette.getBoundingClientRect().height - 12);
+    if (covered > 0) window.scrollBy?.({ top: covered, behavior: 'smooth' });
+  };
+
   const showDetail = () => {
     if (!detail || !result) return;
     const g = gapById(detail);
@@ -135,8 +166,10 @@ export function mountPunct(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
       h('p', {}, h('strong', {}, `${t(status)}.`), g.optional ? ` ${t(L.optionalMark)}` : ''),
       h('p.small', {}, `${t(L.place)}: ${neighbourhood(g.id).trim()}`),
       h('p', {}, `${t(L.expected)}: ${named(g.accept.filter(Boolean).join(' / ') ? g.accept : [''])} · ${t(L.yours)}: ${named([st.learner])}`),
-      g.rules.length ? h('p.small', {}, `${t(L.rule)}: ${g.rules.map(ruleTitle).join('; ')}`) : st.status === 'extra' ? h('p.small', {}, t(L.noRuleHere)) : null,
-      st.status !== 'correct' && st.status !== 'empty'
+      altChosen(g) && rulesAt(g) === g.rules ? h('p.small', {}, t(L.altMark)) : null,
+      g.rules.length ? h('p.small', {}, `${t(L.rule)}: ${rulesAt(g).map(ruleTitle).join('; ')}`) : st.status === 'extra' ? h('p.small', {}, t(L.noRuleHere), props.extraHint ? ` ${t(props.extraHint)}` : '') : null,
+      // Any place can be disputed, a right mark too: the learner may object to the rule it is shown with.
+      st.status !== 'empty' || g.expected
         ? disputeButton({ exercise: `proof.punct:${current.id}`, textId: current.id, itemId: g.id, rule: g.rules[0], shown: neighbourhood(g.id), learner: st.learner, expected: g.accept.join(' / ') }, () => (footer as HTMLElement & { redraw?: () => void }).redraw?.())
         : null,
     );
@@ -170,7 +203,13 @@ export function mountPunct(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
   };
 
   const onKey = (e: KeyboardEvent) => {
-    if (!active || result || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (result || e.metaKey || e.ctrlKey || e.altKey) return;
+    // A gap reached with Tab takes marks and arrows at once; Enter and Space still open it as a click.
+    if (!active && e.key !== 'Enter' && e.key !== ' ' && e.key !== 'Tab') {
+      const focused = (e.target as HTMLElement | null)?.closest?.('[data-gap]') as HTMLElement | null;
+      if (focused && box.contains(focused)) { active = focused.dataset.gap!; keyboardFocus = true; }
+    }
+    if (!active) return;
     // Only keys typed into this trainer: a comment form or another exercise on the page keeps its own input.
     const target = e.target as HTMLElement | null;
     if (target instanceof HTMLElement && target !== document.body && target !== document.documentElement && !box.contains(target)) return;

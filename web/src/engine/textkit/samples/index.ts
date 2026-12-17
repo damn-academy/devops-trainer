@@ -55,6 +55,7 @@ import ownSpeech2 from './own-speech-2.json';
 import ownOptional2 from './own-optional-2.json';
 import ownPractice1 from './own-practice-1.json';
 import ownPractice2 from './own-practice-2.json';
+import ownComplex2 from './own-complex-2.json';
 import tolstoyAnna from './tolstoy-anna-1.json';
 
 /** The classic passages: the default set of the trainers on #/lab/proof and in the practice lesson. */
@@ -94,6 +95,7 @@ export const TOPIC_TEXTS: AnnotatedText[] = [
   ownOptional2,
   ownPractice1,
   ownPractice2,
+  ownComplex2,
 ] as unknown as AnnotatedText[];
 
 const ALL = [...SAMPLE_TEXTS, ...TOPIC_TEXTS];

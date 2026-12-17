@@ -59,6 +59,7 @@ const TITLE_EN: Record<string, string> = {
   'own-intro-1': 'Introductory words and forms of address: fifteen sentences',
   'own-intro-2': 'Introductory words and forms of address: a magazine newsletter',
   'own-complex-1': 'Multi-clause sentences: a help-desk article',
+  'own-complex-2': 'Multi-clause sentences: a help page on account recovery',
   'own-speech-1': 'Direct speech and quotations: an interview on a company blog',
   'own-speech-2': 'Direct speech and quotations: a newsroom meeting',
   'own-dash-colon-1': 'The dash and the colon: fourteen sentences',

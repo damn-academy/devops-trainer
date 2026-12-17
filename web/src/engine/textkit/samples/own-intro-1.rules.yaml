@@ -12,7 +12,7 @@ punct:
   - { at: "длинный‸, во-вторых", rule: punct.intro, alt: [";"] }
   - { at: "во-вторых‸, в нём", rule: punct.intro }
   - { at: "По-моему‸, заголовок", rule: punct.intro }
-  - { at: "Да‸, я согласен", rule: punct.interjection }
+  - { at: "Да‸, я согласен", rule: punct.yes-no }
   # An intensifying «ах» before «какая» may go without a comma (Lopatin 2006, § 108, note).
   - { at: "Ах‸, какая", rule: punct.interjection, optional: true }
   - { at: "Ребята‸, кто", rule: punct.address }

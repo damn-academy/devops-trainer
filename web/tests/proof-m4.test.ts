@@ -167,7 +167,7 @@ describe('punctuation trainer (interactives findings)', () => {
   it('opens a quote from the keyboard after a colon and closes it at the end of the speech', () => {
     const root = document.createElement('div');
     document.body.append(root);
-    mountPunct(root, { texts: ['own-speech-1', 'own-speech-2'], rules: ['punct.speech-dash', 'punct.speech-comma', 'punct.speech-quotes', 'punct.speech-colon'] }, ctx);
+    mountPunct(root, { texts: ['own-speech-1'], rules: ['punct.speech-dash', 'punct.speech-comma', 'punct.speech-quotes', 'punct.speech-colon'] }, ctx);
     const ex = buildGapExercise(ann('own-speech-1'), { rules: ['punct.speech-dash', 'punct.speech-comma', 'punct.speech-quotes', 'punct.speech-colon'] });
     const open = gapAt(ex, 'Котова сказала', 'Мы')!;
     const close = gapAt(ex, 'течение часа', '')!;
@@ -189,7 +189,8 @@ describe('punctuation trainer (interactives findings)', () => {
     expect(completed).toBe(0);
     // Copy the key that the check has shown, then check the same text again.
     click(button(root, 'Убрать все мои правки'));
-    const ex = buildGapExercise(ann('own-homogeneous-1'), { rules: ['punct.homogeneous', 'punct.homogeneous-adversative'] });
+    const shown = (root.querySelector('.pf-pick select') as HTMLSelectElement).value;
+    const ex = buildGapExercise(ann(shown), { rules: ['punct.homogeneous', 'punct.homogeneous-adversative'] });
     for (const g of ex.gaps.filter((x) => x.expected)) {
       click(root.querySelector(`[data-gap="${g.id}"]`));
       click([...root.querySelectorAll('.pf-q')].find((b) => b.textContent === g.expected));
@@ -208,6 +209,59 @@ describe('punctuation trainer (interactives findings)', () => {
     expect(root.querySelectorAll('.gp-optional').length).toBeGreaterThanOrEqual(4);
     expect(root.querySelector('.pf-result')!.textContent).toContain('обведены пунктиром');
     expect(root.querySelector('.pf-result')!.textContent).toContain('«Другой текст»');
+  });
+
+  it('starts different learners at different texts', () => {
+    const first = new Set<string>();
+    for (const learner of ['a', 'b', 'c', 'd', 'e', 'f']) {
+      localStorage.setItem('dt.learner.v1', learner);
+      const root = document.createElement('div');
+      document.body.append(root);
+      mountPunct(root, { texts: ['own-intro-1', 'own-intro-2'], rules: ['punct.intro'] }, ctx);
+      first.add((root.querySelector('.pf-pick select') as HTMLSelectElement).value);
+      root.remove();
+    }
+    expect(first.size).toBe(2);
+  });
+
+  it('names the rule of the mark the learner chose when the key accepts several (Maxim, 3 runs of 3)', () => {
+    const root = document.createElement('div');
+    document.body.append(root);
+    const rules = ['punct.compound', 'punct.subordinate', 'punct.asyndetic-comma', 'punct.asyndetic-semicolon', 'punct.asyndetic-colon', 'punct.asyndetic-dash'];
+    mountPunct(root, { texts: ['own-complex-1'], rules }, ctx);
+    const ex = buildGapExercise(ann('own-complex-1'), { rules });
+    const g = gapAt(ex, 'круглосуточно', 'операторы')!;
+    click(root.querySelector(`[data-gap="${g.id}"]`));
+    click([...root.querySelectorAll('.pf-q')].find((b) => b.textContent === '—'));
+    click(button(root, 'Проверить'));
+    click(root.querySelector(`[data-gap="${g.id}"]`));
+    const detail = root.querySelector('.pf-detail')!.textContent!;
+    expect(detail).toContain('Правило: тире в бессоюзном сложном предложении');
+    expect(detail).not.toContain('Правило: запятая между частями бессоюзного');
+  });
+
+  it('takes a mark typed on a gap reached with Tab, without Enter (Andrey, Maxim)', () => {
+    const root = document.createElement('div');
+    document.body.append(root);
+    mountPunct(root, { texts: ['own-intro-1'], rules: ['punct.intro'] }, ctx);
+    const first = root.querySelector('[data-gap][tabindex="0"]') as HTMLElement;
+    first.focus();
+    first.dispatchEvent(new KeyboardEvent('keydown', { key: ',', bubbles: true, cancelable: true }));
+    expect((root.querySelector(`[data-gap="${first.dataset.gap}"]`) as HTMLElement).textContent).toContain(',');
+  });
+
+  it('explains an extra mark with what the lesson says about places without a mark (Andrey, 3 runs of 3)', () => {
+    const root = document.createElement('div');
+    document.body.append(root);
+    const topic = TOPICS.find((t) => t.id === 'proofreader.punct-intro')!;
+    mountPunct(root, { ...topic.trainer, texts: ['own-intro-1'] }, ctx);
+    const ex = buildGapExercise(ann('own-intro-1'), topic.trainer);
+    const g = gapAt(ex, 'Вдруг', 'в дверь')!;
+    click(root.querySelector(`[data-gap="${g.id}"]`));
+    click([...root.querySelectorAll('.pf-q')].find((b) => b.textContent === ','));
+    click(button(root, 'Проверить'));
+    click(root.querySelector(`[data-gap="${g.id}"]`));
+    expect(root.querySelector('.pf-detail')!.textContent).toContain('вводными не бывают');
   });
 
   it('keeps one tab stop for the whole text', () => {

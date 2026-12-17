@@ -1,0 +1,19 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "забыли пароль‸, нажмите", rule: punct.subordinate }
+  - { at: "на адрес‸, который", rule: punct.subordinate }
+  - { at: "действует сутки‸, и воспользоваться", rule: punct.compound }
+  # A condition in the first clause takes a dash (Lopatin 2006, § 130).
+  - { at: "не пришло ‸— проверьте", rule: punct.asyndetic-dash }
+  # A cause in the second clause takes a colon; a dash may replace it (Lopatin 2006, § 129, note 2).
+  - { at: "быть длинным‸:", rule: punct.asyndetic-colon, alt: ["—"] }
+  - { at: "и сообщит‸, подходит", rule: punct.subordinate }
+  - { at: "менеджере паролей‸, а записку", rule: punct.compound }
+  # The second clause has commas of its own; a colon or a dash (explanation, consequence) is also right.
+  - { at: "закрываются сразу‸;", rule: punct.asyndetic-semicolon, alt: [":", "—"] }
+  - { at: "на телефоне‸, планшете", rule: punct.homogeneous }
+  - { at: "открытом виде‸, поэтому", rule: punct.subordinate }
+  - { at: "нового устройства ‸— мы", rule: punct.asyndetic-dash }
+  - { at: "вашего входа‸, сразу", rule: punct.subordinate }
+  - { at: "‸«Забыли", rule: punct.quotes }
+  - { at: "пароль?‸»", rule: punct.quotes }

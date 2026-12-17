@@ -1,7 +1,8 @@
 # Overrides for the annotation pipeline (README "The annotation pipeline").
 punct:
   # «дама с собачкой» is an apposition without a predicate, not a clause: a colon or a dash.
-  - { at: "новое лицо‸: дама", rule: punct.apposition-dash, alt: ["—"] }
+  # An apposition with dependent words after its noun takes a comma by the general rule (Lopatin 2006, § 61); Chekhov chose the colon, a dash is right too.
+  - { at: "новое лицо‸: дама", rule: punct.apposition-dash, alt: ["—", ","] }
   - { at: "просто так‸: дама", rule: punct.apposition-dash, alt: ["—"] }
   - { at: "молодая дама‸, невысокого", rule: punct.apposition }
   - { at: "роста блондинка‸, в берете", rule: punct.detached }
