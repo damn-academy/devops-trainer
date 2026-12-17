@@ -691,7 +691,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     wrapEl.append(h('p.dx-hint', {}, t(L.hint)));
     if (scene.cardUnderStage) cardEl();
 
-    if (f.stop) wrapEl.append(h('div.dx-stop', { role: 'status' }, h('p.dx-ask-title', {}, t(scene.stopTitle ?? L.stoppedAt)), h('pre.dx-tool', {}, f.stop.tool), h('p', {}, t(f.stop.note))));
+    if (f.stop) wrapEl.append(h('div.dx-stop', { role: 'status' }, h('p.dx-ask-title', {}, t(scene.stopTitle ?? L.stoppedAt)), h('pre.dx-tool', {}, f.stop.tool), h('p', {}, ...inline(t(f.stop.note)))));
 
     const below = scene.below?.(f, p, api, frames, index);
     if (below) wrapEl.append(below);
