@@ -57,7 +57,7 @@ export const threeBroken: CozyLab = {
   title: bi('Три сломанных приложения', 'Three broken applications'),
   intro: bi(
     'В тенанте academy сломаны три вещи: новый Redis `sessions` не запускается, база отчётов `reports` перестала принимать запись, а фронтенд в кластере `front` не может подключиться к базе заказов. Вы найдёте причину каждого сбоя по её следу и почините его средствами команды.',
-    'Three things are broken in tenant academy: the new Redis `sessions` does not start, the reports database `reports` stopped accepting writes, and the frontend in cluster `front` cannot connect to the orders database. You will find the cause of each failure by its trace and fix it with the team’s own means.',
+    'Three things are broken in tenant academy: the new Redis `sessions` does not start, the reports database `reports` stopped accepting writes, and the frontend in cluster `front` cannot connect to the orders database. You will find the cause of each failure by its trace and fix it with the team’s own tools.',
   ),
   identity: 'academy-admin',
   panel: 'console',
@@ -138,8 +138,8 @@ export const threeBroken: CozyLab = {
       minutes: '15–30',
       body: [
         bi(
-          'База `reports` работала, но отчёты перестали сохраняться. Найдите причину на вкладке «Мониторинг» и в журналах консоли и почините базу так, чтобы данные в ней остались. В Alerta тенанта об этой беде оповещения нет: правило о заполненном томе `KubePersistentVolumeFillingUp` считается в мониторинге корневого тенанта, и его получает платформенная команда.',
-          'The database `reports` worked, but reports stopped being saved. Find the cause on the Monitoring tab and in the console’s logs, and fix the database so that its data stays. The tenant’s Alerta has no alert about this trouble: the rule about a full volume, `KubePersistentVolumeFillingUp`, is evaluated in the root tenant’s monitoring, and the platform team gets it.',
+          'База `reports` работала, но отчёты перестали сохраняться. Найдите причину на вкладке «Мониторинг» и в журналах консоли и почините базу так, чтобы данные в ней остались. В Alerta тенанта об этом сбое оповещения нет: правило о заполненном томе `KubePersistentVolumeFillingUp` считается в мониторинге корневого тенанта, и его получает платформенная команда.',
+          'The database `reports` worked, but reports stopped being saved. Find the cause on the Monitoring tab and in the console’s logs, and fix the database so that its data stays. The tenant’s Alerta has no alert about this failure: the rule about a full volume, `KubePersistentVolumeFillingUp`, is evaluated in the root tenant’s monitoring, and the platform team gets it.',
         ),
       ],
       goals: [
@@ -176,7 +176,7 @@ export const threeBroken: CozyLab = {
       goals: [
         {
           id: 'cred-cause-read',
-          text: bi('Причина найдена: пароль web отозван', 'The cause is found: the password of `web` is revoked'),
+          text: bi('Найдена причина сбоя, и это отозванный пароль web', 'The cause is found, and it is the revoked password of `web`'),
           hint: bi('Журнал пода фронтенда читают в кластере front, а состояние пароля показывает список Credential тенанта.', 'A frontend pod’s log is read in cluster front, and the state of a password is in the tenant’s list of Credentials.'),
           check: (f) => !!typedIn(f.c, 'cluster', /\blogs\b/, (t) => t.exit === 0 && /password authentication failed/.test(t.out))
             || !!typedIn(f.c, 'platform', /\bget\s+credentials?(\.core\.cozystack\.io)?\b/, (t) => t.exit === 0 && /postgres-orders\.web\s.*Revoked/.test(t.out))

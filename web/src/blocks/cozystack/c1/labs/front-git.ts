@@ -114,7 +114,7 @@ export const frontGit: CozyLab = {
   title: bi('Фронтенд из Git', 'The frontend from Git'),
   intro: bi(
     'Команда хочет, чтобы описание фронтенда жило в репозитории, а кластер сам приходил к записанному там. Вы установите в кластер `front` контроллеры Flux, направите их на папку `front` репозитория команды, поменяете число подов фронтенда коммитом и проследите, как изменение дойдёт до кластера, а затем сами проверите, что правку в обход Git кластер не удерживает.',
-    'The team wants the description of its frontend to live in the repository and the cluster to come to what is written there by itself. You will install the Flux controllers into cluster `front`, point them at the folder `front` of the team’s repository, change the number of frontend pods with a commit and follow the change into the cluster, and then check for yourself that the cluster does not keep a change made bypassing Git.',
+    'The team wants the description of its frontend to live in the repository and the cluster to follow what is written there on its own. You will install the Flux controllers into cluster `front`, point them at the folder `front` of the team’s repository, change the number of frontend pods with a commit and follow the change into the cluster, and then check for yourself that the cluster does not keep a change made outside Git.',
   ),
   identity: 'academy-admin',
   panel: 'terminal',
@@ -205,7 +205,7 @@ export const frontGit: CozyLab = {
         },
         {
           id: 'applied',
-          text: bi('Flux применил коммит: у web три готовых пода', 'Flux applied the commit: `web` has three ready pods'),
+          text: bi('Flux применил коммит, и у web три готовых пода', 'Flux applied the commit, and `web` has three ready pods'),
           hint: bi('Подождите сверку или запустите её командой `flux reconcile kustomization front-apps --with-source --context front`.', 'Wait for the reconciliation or start it with `flux reconcile kustomization front-apps --with-source --context front`.'),
           check: (f) => {
             const c = threeCommit(f.c);
@@ -218,12 +218,12 @@ export const frontGit: CozyLab = {
     },
     {
       id: 'drift',
-      title: bi('Правка в обход Git', 'A change bypassing Git'),
+      title: bi('Правка в обход Git', 'A change outside Git'),
       minutes: '28–35',
       body: [
         bi(
           'Проверьте сами, что кластер не держит правку, сделанную в обход Git: поменяйте число подов фронтенда прямо в кластере `front` и убедитесь, что через минуту оно вернулось к записанному в репозитории. Готовых команд здесь нет.',
-          'Check for yourself that the cluster does not keep a change made bypassing Git: change the number of frontend pods right in cluster `front` and make sure that a minute later it is back to what the repository records. There are no ready commands here.',
+          'Check for yourself that the cluster does not keep a change made outside Git: change the number of frontend pods right in cluster `front` and make sure that a minute later it is back to what the repository records. There are no ready commands here.',
         ),
       ],
       goals: [
