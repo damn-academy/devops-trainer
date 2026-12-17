@@ -198,6 +198,7 @@ export function harness(label: string): Harness {
       // The SQL facts come from every open database at once: one broken handle empties them all.
       const psql = await import('../src/engine/cozystack-kw/psql');
       log.push(`SQL FACTS ${await psql.sqlFacts().then((x) => JSON.stringify(x), (err) => `failed: ${String(err)}`)}`);
+      log.push(`DB HISTORY\n${psql.databaseHistory().join('\n')}`);
       const c = last!;
       log.push(`FACTS ${JSON.stringify({ apps: c.apps.map((a) => ({ ...a, spec: undefined })), releases: c.releases.filter((r) => r.ns !== 'cozy-system'), postgres: c.postgres, pods: c.pods.filter((p) => p.ns.startsWith('tenant-')), tenants: c.tenants })}`);
       throw e;

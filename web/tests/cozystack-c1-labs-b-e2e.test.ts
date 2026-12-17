@@ -240,6 +240,7 @@ describe.skipIf(!enabled)('c1.backup-orders', () => {
       const c = await h.tab.client.getOr('/apis/postgresql.cnpg.io/v1/namespaces/tenant-academy/clusters/postgres-orders');
       const { barrierHolder } = await import('../src/engine/cozystack-kw/state/barrier');
       h.log.push(`BACKUP STUCK cnpg backup ${JSON.stringify(b?.status ?? null)}; cluster ${c?.status?.phase}; transaction open ${await databaseTransactionOpen('tenant-academy/postgres-orders')}; barrier ${JSON.stringify(barrierHolder() ?? null)}`);
+      h.log.push(`DB HISTORY\n${(await import('../src/engine/cozystack-kw/psql')).databaseHistory().join('\n')}`);
       throw e;
     });
     await h.run('kubectl get backups.backups.cozystack.io -n tenant-academy');

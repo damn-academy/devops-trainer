@@ -10,6 +10,13 @@ import { withStateMutation } from './state/barrier';
 import { pgliteOptions } from './pglite-options';
 
 const dbs = new Map<string, Promise<PGlite>>();
+// What happened to each database (open, park, drop, restore), for a trace that asks why
+// facts, backups and psql disagree; bounded.
+const history: string[] = [];
+let instances = 0;
+const note = (event: string) => { history.push(`${new Date().toISOString().slice(11, 23)} ${event}`); if (history.length > 300) history.shift(); };
+/** The latest open, park, drop and restore events of the tab's databases (diagnostics). */
+export function databaseHistory(): string[] { return [...history]; }
 const identifier = (name: string) => `"${name.replace(/"/g, '""')}"`;
 const saved = new Map<string, Blob>();
 const savedCounts = new Map<string, Record<string, number>>();
@@ -66,6 +73,7 @@ export async function dumpDatabaseTar(cluster: string): Promise<Uint8Array> {
 /** Load lazily so restoring a tab does not instantiate every database at boot. */
 export async function restoreDatabase(cluster: string, archive: Blob): Promise<void> {
   const existing = dbs.get(cluster);
+  note(`restore ${cluster} (open instance ${existing ? 'closed' : 'none'}, archive ${archive.size} B)`);
   dbs.delete(cluster);
   rawExec.delete(cluster); rawQuery.delete(cluster); txOpen.delete(cluster); archiveWrites.delete(cluster);
   if (existing) await (await existing).close();
@@ -169,7 +177,10 @@ export function databaseFor(cluster: string): Promise<PGlite> {
   if (!db) {
     db = import('@electric-sql/pglite').then(async ({ PGlite }) => {
       const archive = saved.get(cluster);
+      const id = ++instances;
+      note(`open ${cluster} #${id} from ${archive ? `archive ${archive.size} B` : 'nothing (new database)'}`);
       const pg = await PGlite.create({ ...await pgliteOptions(), ...(archive ? { loadDataDir: archive } : {}) });
+      note(`opened ${cluster} #${id}`);
       saved.delete(cluster);
       await pg.exec(`CREATE ROLE app LOGIN; CREATE DATABASE app OWNER app;`).catch(() => {});
       // PGlite tracks the backend's BEGIN/COMMIT/ROLLBACK command tags through
@@ -261,6 +272,7 @@ export function parkDatabase(cluster: string): Promise<void> {
     const promise = dbs.get(cluster);
     if (!promise) return;
     const pg = await promise;
+    note(`park ${cluster}`);
     // The raw method avoids recursively acquiring the mutation barrier.
     await rawExec.get(cluster)!('ROLLBACK;');
     savedCounts.set(cluster, (await sqlFacts())[cluster] ?? {});
@@ -283,6 +295,7 @@ export function parkDatabase(cluster: string): Promise<void> {
 export function dropDatabase(cluster: string): Promise<void> {
   return withStateMutation(async () => {
     const promise = dbs.get(cluster);
+    note(`drop ${cluster} (${promise ? 'open' : 'not open'})`);
     dbs.delete(cluster); rawExec.delete(cluster); rawQuery.delete(cluster); txOpen.delete(cluster); archiveWrites.delete(cluster); saved.delete(cluster); savedCounts.delete(cluster);
     if (promise) await (await promise).close();
     for (const closed of closeObservers) closed(cluster);
