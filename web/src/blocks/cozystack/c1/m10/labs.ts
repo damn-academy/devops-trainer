@@ -6,7 +6,7 @@
 // reports, the Service postgres-reports-external-write with an address from
 // the pool, psql over TLS with a minted password, a refused plain connection,
 // then external access off and the address released). The labs themselves
-// are drafted in ../labs/front-https.draft.md and ../labs/db-external.draft.md.
+// are ../labs/front-https.ts and ../labs/db-external.ts.
 
 import { bi } from '../../../../core/i18n';
 import { NAMES, S, after, lab, lesson, src, text } from './shared';
