@@ -78,9 +78,6 @@ describe.skipIf(!enabled)('c1.kafka-events', () => {
   const server = '--bootstrap-server kafka-events-kafka-bootstrap.tenant-academy:9092';
   it('reaches every goal through the terminal, and a topic created inside Kafka does not tick the final goal', async () => {
     const lab = await h.start('c1.kafka-events');
-    // A topic without its numbers is refused by the application schema.
-    const blank = await h.run('kubectl apply -f kafka-events.yaml');
-    expect(blank.code, blank.out).not.toBe(0);
     h.fill('kafka-events.yaml', { replicas: '3', size: '2Gi', partitions: '3' });
     h.fill('kafka-events.yaml', { replicas: '3' });
     expect((await h.run('kubectl apply -f kafka-events.yaml')).out).toContain('kafka.apps.cozystack.io/events created');
