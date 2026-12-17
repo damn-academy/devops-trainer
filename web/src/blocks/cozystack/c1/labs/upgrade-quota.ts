@@ -1,0 +1,196 @@
+// Lab c1.upgrade-quota «Обновление, которое упёрлось в квоту» (module 2,
+// lesson lab-upgrade-quota). It repeats goldens/1.8.0 transcript 10: a preset
+// change of Postgres orders stalls on the chart's pre-upgrade hook Job
+// postgres-orders-preflight, whose pod the quota tenant-quota-allocated
+// refuses; the learner goes from the application's conditions to the events
+// and the quotas, frees quota and sees the HelmRelease retry on its own
+// (RetryOnFailure) and become Ready. No tenant level reads HelmReleases or
+// Jobs, so the trail goes through the application's conditions and the
+// events; only super-admin writes tenants, so academy's super-admin cuts
+// teama and the platform team (or the root tenant's super-admin) raises
+// academy (review-03-expert-m1-m3). Used limits at the start, as in the
+// transcript: orders 2 x 500m, Redis cache 3.25, VM demo 1 = 5.25 of 6.
+
+import { bi } from '../../../../core/i18n';
+import type { CozyFacts, CozyLab, LabSetup } from '../../../../engine/cozystack-kw/lab-types';
+import { NS, POSTGRES_ORDERS, TENANT_ACADEMY, TENANT_TEAMA, answered, app, choice, ensureAbsent, ensureOrders, ensureSpec, getJson, isTrue, release, typedOk, untilReady, type ChoiceOption } from './common';
+import { VM_INSTANCE_DEMO } from '../../c0/labs/common';
+
+const ID = 'c1.upgrade-quota';
+const WHO = 'academy-admin';
+const PATCH = `kubectl patch postgreses.apps.cozystack.io -n tenant-academy orders --type=merge -p '{"spec":{"resourcesPreset":"t1.small"}}'`;
+const CONDITIONS = `kubectl get postgreses.apps.cozystack.io -n tenant-academy orders -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.reason}: {.message}{"\\n"}{end}'`;
+
+/** goldens/1.8.0/yaml/redis-cache.yaml */
+const REDIS_CACHE = `apiVersion: apps.cozystack.io/v1alpha1
+kind: Redis
+metadata:
+  name: cache
+  namespace: tenant-academy
+spec:
+  replicas: 2
+  size: 1Gi
+  resourcesPreset: t1.nano
+`;
+
+/** The disk of the C0 lab vm (goldens/1.8.0/yaml/vm-disk-cirros.yaml); the CDI emulator imports it inside the tab. */
+const VM_DISK = `apiVersion: apps.cozystack.io/v1alpha1
+kind: VMDisk
+metadata:
+  name: cirros
+  namespace: tenant-academy
+spec:
+  source:
+    http:
+      url: https://download.cirros-cloud.net/0.6.3/cirros-0.6.3-x86_64-disk.img
+  storage: 1Gi
+  storageClass: replicated
+`;
+
+const orders = (c: CozyFacts) => app(c, 'Postgres', 'orders');
+const patchedAt = (c: CozyFacts) => c.typed.find((x) => x.exit === 0 && x.who === WHO && /\b(patch|apply|edit)\b/.test(x.line) && /\borders\b|orders-/.test(x.line) && /patched|configured|edited/.test(x.out))?.at;
+
+const LEFT: ChoiceOption[] = [
+  { text: bi('750m', '750m'), right: true, why: bi('В `tenant-quota-allocated` лимит 6 процессоров, занято 5250m: база, кэш и машина. Заданию preflight нужен целый процессор, и 750m ему мало.', 'The limit in `tenant-quota-allocated` is 6 CPUs, and 5250m are used by the database, the cache and the machine. The preflight job needs a whole CPU, and 750m is not enough.') },
+  { text: bi('2750m', '2750m'), right: false, why: bi('Это остаток в `tenant-quota`. Два процессора из него выданы teama, и поды academy их занять не могут, поэтому квота отказала заданию, хотя здесь места хватает.', 'That is what `tenant-quota` has left. Two CPUs of it are given to teama, and academy’s pods cannot take them, so the quota refused the job even though there seems to be room here.') },
+  { text: bi('75m', '75m'), right: false, why: bi('Это остаток запросов процессора. Отказ в событии назвал лимиты, `limits.cpu=1`, поэтому сравнивать нужно со строкой LIMIT.', 'That is what is left of CPU requests. The refusal in the event named the limits, `limits.cpu=1`, so compare it with the LIMIT column.') },
+];
+
+async function create(p: LabSetup, manifest: string): Promise<void> {
+  const r = await p.kubectl(['create', '-f', '-'], manifest);
+  if (r.code !== 0 && !/AlreadyExists|already exists/.test(r.stderr)) throw new Error(r.stderr || r.stdout);
+}
+
+export const upgradeQuota: CozyLab = {
+  id: ID,
+  title: bi('Обновление, которое упёрлось в квоту', 'An upgrade that ran into the quota'),
+  intro: bi(
+    'Команде «Заказы» нужен более быстрый экземпляр базы, а в квоте тенанта почти нет запаса. Вы смените пресет базы `orders`, увидите, что обновление стоит, пройдёте от условий приложения к событиям и квотам тенанта, найдёте причину и освободите квоту так, чтобы обновление прошло само.',
+    'The Orders team needs a faster database instance, while the tenant’s quota has almost no headroom. You will change the preset of the database `orders`, see that the upgrade is stuck, go from the application’s conditions to the events and the tenant’s quotas, find the cause and free quota so that the upgrade goes through on its own.',
+  ),
+  identity: WHO,
+  panel: 'terminal',
+  prepare: [TENANT_ACADEMY, TENANT_TEAMA, POSTGRES_ORDERS],
+  async setup(p) {
+    // The start of transcript 10: academy 8 CPUs, teama 2, orders on t1.micro, Redis cache and a VM, nothing else.
+    await ensureSpec(p, 'tenants', 'academy', (s) => String(s.resourceQuotas?.cpu) !== '8', JSON.stringify({ spec: { resourceQuotas: { cpu: '8', memory: '16Gi', storage: '60Gi' } } }), 'tenant-root');
+    await ensureSpec(p, 'tenants', 'teama', (s) => String(s.resourceQuotas?.cpu) !== '2', JSON.stringify({ spec: { resourceQuotas: { cpu: '2', memory: '4Gi' } } }));
+    await ensureAbsent(p, 'postgreses', 'reports');
+    await ensureAbsent(p, 'postgreses', 'audit');
+    await ensureOrders(p);
+    if (await ensureSpec(p, 'postgreses', 'orders', (s) => s.resourcesPreset !== 't1.micro' || !!s.resources, JSON.stringify({ spec: { resourcesPreset: 't1.micro', resources: null } }))) {
+      await p.until('orders back on t1.micro', async () => {
+        const hr = await getJson(p, 'hr', '-n', NS, 'postgres-orders');
+        return (hr?.status?.conditions ?? []).some((c: { type: string; status: string; message?: string }) => c.type === 'Ready' && c.status === 'True' && /upgrade succeeded/.test(c.message ?? ''));
+      });
+    }
+    await untilReady(p, 'postgreses', 'orders');
+    await create(p, REDIS_CACHE);
+    await create(p, VM_DISK);
+    await create(p, VM_INSTANCE_DEMO);
+    await untilReady(p, 'redises', 'cache');
+    await untilReady(p, 'vminstances', 'demo', NS, 600_000);
+  },
+  sample: {
+    command: 'kubectl get events -n tenant-academy --field-selector involvedObject.name=postgres-orders-preflight | tail -1',
+    output: '27s   Warning   FailedCreate   job/postgres-orders-preflight   Error creating: pods "postgres-orders-preflight-crjrp" is forbidden: exceeded quota: tenant-quota-allocated, requested: limits.cpu=1, used: limits.cpu=5750m, limited: limits.cpu=6',
+  },
+  parts: [
+    {
+      id: 'patch',
+      title: bi('Смена пресета', 'The preset change'),
+      minutes: '0–5',
+      body: [
+        bi(
+          'Вы работаете в терминале от имени `erin@example.org`, администратора тенанта academy. В тенанте работают база `orders` на пресете `t1.micro`, кэш Redis `cache` и машина `demo`, а дочернему тенанту teama выдано 2 процессора. Поменяйте пресет базы на `t1.small` одним полем, командой `' + PATCH + '`.',
+          'You work in the terminal as `erin@example.org`, the administrator of tenant academy. The tenant runs the database `orders` on the `t1.micro` preset, the Redis cache `cache` and the machine `demo`, and the child tenant teama has 2 CPUs. Change the database’s preset to `t1.small`, one field, with `' + PATCH + '`.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'patched',
+          text: bi('Пресет базы orders сменён на t1.small', 'The preset of `orders` is changed to t1.small'),
+          hint: bi('Наберите `' + PATCH + '`.', 'Type `' + PATCH + '`.'),
+          check: (f) => orders(f.c)?.spec.resourcesPreset === 't1.small' && patchedAt(f.c) !== undefined,
+        },
+      ],
+    },
+    {
+      id: 'stuck',
+      title: bi('Обновление стоит', 'The upgrade is stuck'),
+      minutes: '5–12',
+      body: [
+        bi(
+          'Посмотрите на приложение командой `kubectl get postgreses.apps.cozystack.io -n tenant-academy orders`: READY стоит в Unknown, хотя WORKLOADS по-прежнему True. Чем занят контроллер, видно в условиях приложения. Объект HelmRelease администратору тенанта не виден, но cozystack-api переносит его условия в статус приложения, и их можно прочитать командой `' + CONDITIONS + '`. Через пару минут условие Ready всё ещё говорит, что идёт обновление, а поды базы командой `kubectl get pods -n tenant-academy` те же, что были до правки.',
+          'Look at the application with `kubectl get postgreses.apps.cozystack.io -n tenant-academy orders`: READY is Unknown, while WORKLOADS is still True. What the controller is busy with shows in the application’s conditions. A tenant administrator does not see the HelmRelease object, but cozystack-api carries its conditions over into the application’s status, and they can be read with `' + CONDITIONS + '`. A couple of minutes later the Ready condition still says an upgrade is running, while `kubectl get pods -n tenant-academy` shows the same database pods as before the change.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'stuck',
+          text: bi('Найдено, что обновление базы не идёт', 'Found that the database upgrade is not moving'),
+          hint: bi('Наберите `' + CONDITIONS + '` и найдите условие Ready.', 'Type `' + CONDITIONS + '` and find the Ready condition.'),
+          check: (f) => {
+            const at = patchedAt(f.c);
+            return at !== undefined && f.c.typed.some((x) => x.at > at && x.who === WHO && /Running 'upgrade' action/.test(x.out));
+          },
+        },
+      ],
+    },
+    {
+      id: 'cause',
+      title: bi('Причина в событиях', 'The cause in the events'),
+      minutes: '12–20',
+      body: [
+        bi(
+          'Обновление ждёт задания, и задания тоже скрыты от администратора тенанта, зато события пространства имён видны. Найдите отказы создать под командой `kubectl get events -n tenant-academy --field-selector reason=FailedCreate`. Прочитайте, какое задание не может создать свой под, какая квота его не пропускает и сколько процессора просит под. Затем выведите квоты тенанта командой `kubectl get resourcequota -n tenant-academy` и сравните запрос с остатком в обеих строках.',
+          'The upgrade is waiting for a job, and jobs are hidden from the tenant administrator too, but the namespace’s events are visible. Find the refusals to create a pod: `kubectl get events -n tenant-academy --field-selector reason=FailedCreate`. Read which job cannot create its pod, which quota keeps the pod out and how much CPU the pod asks for. Then list the tenant’s quotas with `kubectl get resourcequota -n tenant-academy` and compare the request with what is left in both lines.',
+        ),
+        choice(`${ID}/left`, bi('Сколько лимитов процессора осталось для подов academy?', 'How much CPU limit is left for academy’s pods?'), LEFT),
+      ],
+      goals: [
+        {
+          id: 'read-event',
+          text: bi('Прочитан отказ задания preflight', 'The refusal of the preflight job is read'),
+          hint: bi('Наберите `kubectl get events -n tenant-academy --field-selector reason=FailedCreate`.', 'Type `kubectl get events -n tenant-academy --field-selector reason=FailedCreate`.'),
+          check: (f) => f.done.has('patched') && !!typedOk(f.c, /\b(get\s+(events?|ev)|describe)\b/, [/postgres-orders-preflight[\s\S]*exceeded quota: tenant-quota-allocated, requested: limits\.cpu=1/], WHO),
+        },
+        {
+          id: 'read-quota',
+          text: bi('Найдено, сколько лимитов процессора осталось для подов academy', 'Found how much CPU limit is left for academy’s pods'),
+          hint: bi('Наберите `kubectl get resourcequota -n tenant-academy` и ответьте на вопрос под текстом шага.', 'Type `kubectl get resourcequota -n tenant-academy` and answer the question below the step’s text.'),
+          check: (f) => {
+            const at = patchedAt(f.c);
+            return at !== undefined && f.c.typed.some((x) => x.at > at && x.exit === 0 && /\bget\s+(resourcequotas?|quota)\b/.test(x.line) && x.out.includes('tenant-quota-allocated')) && answered(`${ID}/left`);
+          },
+        },
+      ],
+    },
+    {
+      id: 'free',
+      title: bi('Освободить квоту', 'Free the quota'),
+      minutes: '20–32',
+      body: [
+        bi(
+          'Эту задачу решите сами, без готовой команды. Сделайте так, чтобы обновление прошло и база `orders` стала Ready на пресете `t1.small`, не удаляя её и не возвращая прежний пресет. Квоту тенанта меняет только уровень `super-admin`. Уменьшить квоту дочернего тенанта teama может суперадминистратор academy, а увеличить квоту самой academy может платформенная команда. Обе роли есть в списке «Работать как» над терминалом. Помните, что выросшие экземпляры займут ещё один процессор, а после обновления чарт запускает ещё одно задание с лимитом в один процессор.',
+          'Solve this task yourself, with no command given. Make the upgrade go through so that the database `orders` becomes Ready on the `t1.small` preset, without deleting it and without going back to the old preset. Only the `super-admin` level changes a tenant’s quota. Academy’s super-admin can cut the quota of the child tenant teama, and the platform team can raise the quota of academy itself. Both roles are in the Act as list above the terminal. Remember that the grown instances take one more CPU, and after the upgrade the chart runs one more job with a limit of one CPU.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'upgraded',
+          text: bi('База orders обновлена до t1.small и Ready', 'The database `orders` is upgraded to t1.small and Ready'),
+          hint: bi('Посчитайте: выросшие экземпляры займут ещё один процессор, и заданию после обновления нужен ещё один. Повторять обновление руками не нужно, потому что контроллер сам пробует снова.', 'Count: the grown instances take one more CPU, and the job after the upgrade needs one more. There is no need to retry the upgrade by hand: the controller tries again on its own.'),
+          answer: bi('Выберите в списке «Работать как» администратора платформы и наберите `kubectl patch tenants.apps.cozystack.io -n tenant-root academy --type=merge -p \'{"spec":{"resourceQuotas":{"cpu":"10","memory":"16Gi","storage":"60Gi"}}}\'`.', 'Pick the platform administrator in the Act as list and type `kubectl patch tenants.apps.cozystack.io -n tenant-root academy --type=merge -p \'{"spec":{"resourceQuotas":{"cpu":"10","memory":"16Gi","storage":"60Gi"}}}\'`.'),
+          check: (f) => {
+            const a = orders(f.c);
+            const hr = release(f.c, 'postgres-orders');
+            const deleted = f.c.typed.some((x) => /\bdelete\b.*\b(postgres|postgreses|pg)\b.*\borders\b/.test(x.line));
+            return f.done.has('read-event') && !!a && !deleted && a.spec.resourcesPreset === 't1.small' && isTrue(a) && isTrue(a, 'workloadsReady')
+              && hr?.ready?.status === 'True' && /upgrade succeeded/.test(hr.ready.message ?? '');
+          },
+        },
+      ],
+    },
+  ],
+};

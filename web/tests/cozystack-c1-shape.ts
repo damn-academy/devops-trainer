@@ -39,7 +39,7 @@ export function ruStrings(lessons: Lesson[], bank: QuizItem[], concepts: Concept
 }
 
 // The owner's dictionary (STYLE-RU.md and the global rules): forms that must not appear.
-const FORBIDDEN: [RegExp, string][] = [
+export const FORBIDDEN: [RegExp, string][] = [
   [/(^|[^а-яё])молча/i, '«молча» about programs'],
   [/(^|[^а-яё])против([^а-яё]|$)/i, '«против» for a comparison'],
   [/плоскост[ьи] управления|управляющ\w+ плоскост/i, 'control plane stays in English'],

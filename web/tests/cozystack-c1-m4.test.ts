@@ -6,7 +6,7 @@ import { M4_CONCEPTS, M4_EXPLAINERS, M4_LESSONS, M4_MODULE, M4_QUIZ } from '../s
 import { checkModule } from './cozystack-c1-shape';
 
 /** Labs of this module drafted in c1/labs/*.draft.md; phase 2 registers them and empties this list. */
-export const PENDING_C1_LABS = ['c1.mariadb-billing', 'c1.clickhouse-analytics'] as const;
+export const PENDING_C1_LABS = [] as const;
 
 checkModule('C1 module 4', M4_LESSONS, M4_CONCEPTS, M4_QUIZ, { 'cozystack-app-teams.lab-mariadb': 'c1.mariadb-billing', 'cozystack-app-teams.lab-clickhouse': 'c1.clickhouse-analytics' }, 'cozystack-app-teams.m4-final', PENDING_C1_LABS);
 

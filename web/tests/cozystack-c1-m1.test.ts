@@ -14,7 +14,7 @@ import { free, podRefusal, quotaScene, start, type QuotaState } from '../src/blo
 import { checkC1Module } from './cozystack-c1-shape';
 
 /** Labs whose lesson exists but whose steps are still a draft (c1/labs/<slug>.draft.md); phase 2 empties this list. */
-export const PENDING_C1_LABS = ['c1.own-tenant'] as const;
+export const PENDING_C1_LABS = [] as const;
 
 checkC1Module('C1 module 1', M1_LESSONS, M1_CONCEPTS, M1_QUIZ, { 'cozystack-app-teams.lab-own-tenant': 'c1.own-tenant' }, 'cozystack-app-teams.m1-final', PENDING_C1_LABS);
 

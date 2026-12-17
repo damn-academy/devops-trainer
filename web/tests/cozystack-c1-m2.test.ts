@@ -6,7 +6,7 @@ import { M2_CONCEPTS, M2_EXPLAINERS, M2_LESSONS, M2_MODULE, M2_QUIZ } from '../s
 import { checkModule } from './cozystack-c1-shape';
 
 /** Labs of this module drafted in c1/labs/*.draft.md; phase 2 registers them and empties this list. */
-export const PENDING_C1_LABS = ['c1.change-app', 'c1.upgrade-quota'] as const;
+export const PENDING_C1_LABS = [] as const;
 
 checkModule('C1 module 2', M2_LESSONS, M2_CONCEPTS, M2_QUIZ, { 'cozystack-app-teams.lab-change-app': 'c1.change-app', 'cozystack-app-teams.lab-upgrade-quota': 'c1.upgrade-quota' }, 'cozystack-app-teams.m2-final', PENDING_C1_LABS);
 
