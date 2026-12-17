@@ -40,3 +40,25 @@ describe('a frontend connected to a platform database', () => {
     expect(patches.find((p) => p.status?.containerStatuses)!.status.conditions.find((c: Obj) => c.type === 'Ready').status).toBe('True');
   });
 });
+
+describe('kubectl logs of a workload in a tenant cluster', () => {
+  it('reads the first pod a deployment selects and says which one', async () => {
+    const { tenantKubectl } = await import('../src/engine/cozystack-kw/tenantk8s/commands');
+    const { appendLog } = await import('../src/engine/cozystack-kw/obs/logs');
+    const pods = [
+      { metadata: { name: 'web-b', creationTimestamp: '2026-12-17T01:00:02Z', labels: { app: 'web' } }, spec: { containers: [{ name: 'web' }] } },
+      { metadata: { name: 'web-a', creationTimestamp: '2026-12-17T01:00:01Z', labels: { app: 'web' } }, spec: { containers: [{ name: 'web' }] } },
+    ];
+    const client = new Kube(async (path) => {
+      if (path.includes('/deployments/web')) return Response.json({ spec: { selector: { matchLabels: { app: 'web' } } } });
+      if (path.includes('/pods?labelSelector=')) return Response.json({ items: pods });
+      const pod = pods.find((p) => path.endsWith(`/pods/${p.metadata.name}`));
+      return pod ? Response.json(pod) : new Response('{}', { status: 404 });
+    });
+    appendLog('front/default', 'web-a', 'web', 'hello from a');
+    const r = await tenantKubectl({ client } as never, 'front', ['logs', 'deployment/web']);
+    expect(r).toMatchObject({ code: 0, stderr: 'Found 2 pods, using pod/web-a\n' });
+    expect(r.stdout).toContain('hello from a');
+    expect((await tenantKubectl({ client } as never, 'front', ['logs', 'deploy/missing'])).stderr).toContain('NotFound');
+  });
+});

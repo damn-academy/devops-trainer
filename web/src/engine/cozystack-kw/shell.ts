@@ -777,6 +777,7 @@ export function drainOrder(stdout: string, stderr: string): [string, string] {
 }
 
 /** A command's output as the lab keeps it: the start and the end of a long one. */
+/** Output kept for lab goals: enough for the event list of a busy tenant (a goal looks for one line in it). */
 function clip(out: string): string {
-  return out.length > 6000 ? `${out.slice(0, 3000)}\n…\n${out.slice(-3000)}` : out;
+  return out.length > 40000 ? `${out.slice(0, 20000)}\n…\n${out.slice(-20000)}` : out;
 }
