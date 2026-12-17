@@ -230,5 +230,7 @@ describe('C1 load-alert: the clients of a load, their log lines and the Monitori
     expect(metricSeries().map((m) => m.pod).sort()).toEqual(['postgres-orders-1', 'postgres-orders-2']);
     expect(metricSeries().find((m) => m.pod === 'postgres-orders-1')!.points.at(-1)!.waiting).toBe(0);
     expect(metricSeries().find((m) => m.pod === 'postgres-orders-2')!.points.at(-1)!.waiting).toBeUndefined();
+    // Neither pod mounts a claim here, so neither has a volume chart.
+    expect(metricSeries().every((m) => m.volumes === 0)).toBe(true);
   });
 });

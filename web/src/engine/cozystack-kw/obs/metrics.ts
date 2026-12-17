@@ -4,7 +4,7 @@ import { podApp, emitFailure } from './logs';
 import { onVolumeFull } from '../psql';
 
 export interface MetricPoint { at: number; cpu: number; memory: number; disk: number; /** cnpg_backends_waiting_total of a Postgres primary. */ waiting?: number }
-export interface PodMetrics { ns: string; app: string; pod: string; cpuLimit: number; memoryLimit: number; diskCapacity: number; points: MetricPoint[]; peak: MetricPoint }
+export interface PodMetrics { ns: string; app: string; pod: string; cpuLimit: number; memoryLimit: number; diskCapacity: number; /** Persistent volume claims the pod mounts (a pod without one has no volume chart). */ volumes?: number; points: MetricPoint[]; peak: MetricPoint }
 export interface Alert { rule: string; ns: string; app: string; pod: string; state: 'pending' | 'firing' | 'resolved'; since: number; firedAt?: number; resolvedAt?: number }
 type AppPeak = { ns: string; app: string; peakCPU: number; peakMemory: number; peakDisk: number; peakWaiting?: number; /** The fullest volume ratio at the last sample. */ currentDisk?: number };
 const peaks = new Map<string, AppPeak>();
@@ -69,7 +69,7 @@ export function samplePods(pods: Obj[], now = Date.now(), claims?: Obj[]): void 
     const loaded = loadUntil >= now;
     let m = series.get(key);
     if (!m) { m = { ns, app, pod, cpuLimit, memoryLimit, diskCapacity, points: [], peak: { at: now, cpu: 0, memory: 0, disk: 0 } }; series.set(key, m); }
-    m.cpuLimit = cpuLimit; m.memoryLimit = memoryLimit; m.diskCapacity = diskCapacity;
+    m.cpuLimit = cpuLimit; m.memoryLimit = memoryLimit; m.diskCapacity = diskCapacity; m.volumes = claimNames.length;
     const prev = m.points.at(-1);
     const elapsed = Math.max(0, now - (prev?.at ?? now)) / 5000;
     const activeElapsed = Math.max(0, Math.min(now, loadUntil) - Math.max(prev?.at ?? now, starts.get(`${ns}/${app}`) ?? now)) / 5000;
