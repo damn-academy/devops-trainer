@@ -50,7 +50,9 @@ export function scoreSlots(keys: readonly SlotKey[], answers: Readonly<Record<st
   for (const members of groups.values()) {
     if (!members.every((m) => m.ok)) continue;
     const n = Math.max(...members.map((m) => m.k.variants!.length));
-    const consistent = Array.from({ length: n }, (_, i) => i).some((i) => members.every((m) => norm(m.k.variants![i] ?? '') === m.learner || (!m.mustChange && !m.changed)));
+    // Every member must give the same variant: an opening quote without its closing one is not a pair,
+    // even when the closing place could be left empty in another variant.
+    const consistent = Array.from({ length: n }, (_, i) => i).some((i) => members.every((m) => norm(m.k.variants![i] ?? '') === m.learner));
     if (!consistent) for (const m of members) if (m.changed) m.ok = false;
   }
   const slots: SlotResult[] = [];

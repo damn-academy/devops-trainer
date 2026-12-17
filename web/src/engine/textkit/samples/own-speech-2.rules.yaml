@@ -1,0 +1,31 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "начала планёрку словами‸:", rule: punct.speech-colon }
+  - { at: "словами: ‸«Сегодня", rule: punct.speech-quotes }
+  - { at: "свободная колонка‸»", rule: punct.speech-quotes }
+  - { at: "‸«Кто возьмёт", rule: punct.speech-quotes }
+  - { at: "библиотеки?‸»", rule: punct.speech-quotes }
+  - { at: "библиотеки?» ‸— спросила", rule: punct.speech-dash }
+  - { at: "‸«Я возьму", rule: punct.speech-quotes }
+  - { at: "Я возьму‸, —", rule: punct.speech-comma }
+  - { at: "возьму, ‸— ответил", rule: punct.speech-dash }
+  - { at: "ответил Игорь. ‸— Только", rule: punct.speech-dash }
+  - { at: "нужен фотограф‸»", rule: punct.speech-quotes }
+  - { at: "‸«Фотограф будет", rule: punct.speech-quotes }
+  - { at: "Фотограф будет‸, —", rule: punct.speech-comma }
+  - { at: "будет, ‸— пообещала", rule: punct.speech-dash }
+  - { at: "пообещала Ольга‸, —", rule: punct.speech-comma }
+  - { at: "Ольга, ‸— но не", rule: punct.speech-dash }
+  - { at: "раньше четверга‸»", rule: punct.speech-quotes }
+  - { at: "Сомова напомнила‸, что", rule: punct.subordinate }
+  - { at: "что ‸«в прошлом", rule: punct.quotes }
+  - { at: "с опечатками‸»", rule: punct.quotes }
+  - { at: "‸— Больше", rule: punct.speech-dash }
+  - { at: "не повторится‸, —", rule: punct.speech-comma }
+  - { at: "повторится, ‸— сказал", rule: punct.speech-dash }
+  - { at: "‸— Обещаете", rule: punct.speech-dash }
+  - { at: "‸— Обещаю", rule: punct.speech-dash }
+  - { at: "Уходя с планёрки‸, Игорь", rule: punct.adverbial }
+  - { at: "Игорь подумал‸:", rule: punct.speech-colon }
+  - { at: "подумал: ‸«Успеть", rule: punct.speech-quotes }
+  - { at: "к четвергу‸»", rule: punct.speech-quotes }

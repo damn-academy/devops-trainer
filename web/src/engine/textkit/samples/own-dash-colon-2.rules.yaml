@@ -7,13 +7,13 @@ punct:
   - { at: "Поиск, экспорт‸, настройки", rule: punct.homogeneous }
   - { at: "настройки печати ‸— всё", rule: punct.generalizing-dash }
   - { at: "новинка ‸— тёмная", rule: punct.subject-dash }
-  - { at: "лишний шаг‸:", rule: punct.asyndetic-colon }
+  - { at: "лишний шаг‸:", rule: punct.asyndetic-colon, alt: ["—"] }
   - { at: "Откройте файл ‸— программа", rule: punct.asyndetic-dash }
   - { at: "занимала минуту‸, теперь", rule: punct.asyndetic-comma }
-  - { at: "теперь ‸— несколько", rule: punct.ellipsis-dash }
+  - { at: "теперь ‸— несколько", rule: punct.ellipsis-dash, optional: true }
   - { at: "одна вещь ‸— стабильное", rule: punct.apposition-dash, alt: [":"] }
   - { at: "Обновление ‸— не", rule: punct.subject-dash }
   - { at: "процедура‸, а рекомендация", rule: punct.homogeneous-adversative }
-  - { at: "Смотрите‸:", rule: punct.asyndetic-colon }
+  - { at: "Смотрите‸:", rule: punct.asyndetic-colon, alt: [",", "—"] }
   - { at: "в марте‸, для телефонов", rule: punct.asyndetic-comma }
-  - { at: "для телефонов ‸— в апреле", rule: punct.ellipsis-dash }
+  - { at: "для телефонов ‸— в апреле", rule: punct.ellipsis-dash, optional: true }

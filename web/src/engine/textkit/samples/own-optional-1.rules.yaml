@@ -12,3 +12,8 @@ punct:
   - { at: "длинная‸, но интересная", rule: punct.homogeneous-adversative }
   - { at: "на дождь‸, мы", rule: punct.circumstance }
   - { at: "Возможно‸, это", rule: punct.intro }
+  # Before «не» the dash is optional: Rosenthal allows it for emphasis, Lopatin 2006, § 15 leaves it out.
+  - { at: "Сердце ‸— не камень", rule: punct.subject-dash, optional: true }
+  # A dash no rule provides for: the author's mark.
+  - { at: "редактор ‸— молчал", rule: punct.author, optional: true }
+  - { at: "на усталость‸, корректор", rule: punct.circumstance }

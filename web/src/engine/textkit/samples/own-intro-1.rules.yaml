@@ -9,11 +9,12 @@ punct:
   - { at: "Скажите‸, доктор", rule: punct.address }
   - { at: "доктор‸, это", rule: punct.address }
   - { at: "Во-первых‸, текст", rule: punct.intro }
-  - { at: "длинный‸, во-вторых", rule: punct.intro }
+  - { at: "длинный‸, во-вторых", rule: punct.intro, alt: [";"] }
   - { at: "во-вторых‸, в нём", rule: punct.intro }
   - { at: "По-моему‸, заголовок", rule: punct.intro }
-  - { at: "Да‸, я согласен", rule: punct.interjection }
-  - { at: "Ах‸, какая", rule: punct.interjection }
+  - { at: "Да‸, я согласен", rule: punct.yes-no }
+  # An intensifying «ах» before «какая» may go without a comma (Lopatin 2006, § 108, note).
+  - { at: "Ах‸, какая", rule: punct.interjection, optional: true }
   - { at: "Ребята‸, кто", rule: punct.address }
-  - { at: "решение‸, безусловно", rule: punct.intro }
-  - { at: "безусловно‸, правильное", rule: punct.intro }
+  - { at: "Это‸, видимо", rule: punct.intro }
+  - { at: "видимо‸, верное", rule: punct.intro }

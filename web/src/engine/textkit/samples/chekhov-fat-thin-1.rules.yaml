@@ -1,12 +1,14 @@
 # Overrides for the annotation pipeline (README "The annotation pipeline").
 # `pair`: the two marks around an apposition choose one variant together:
-# Chekhov's dash and comma, two dashes, or two commas.
+# Chekhov's dash and comma, or two dashes.
 punct:
   - { at: "один толстый‸, другой", rule: punct.asyndetic-comma }
-  - { at: "‸— его жена", rule: punct.apposition-dash, alt: ["—", ","], pair: wife }
-  - { at: "его жена‸, и высокий", rule: punct.apposition, alt: ["—", ","], pair: wife }
-  # An extended apposition after its noun takes a comma; the dash stresses it.
-  - { at: "прищуренным глазом ‸— его сын", rule: punct.apposition-dash, alt: [","] }
+  # An apposition to one of the homogeneous parts takes dashes, not commas, or it reads as one more item of the list (Lopatin 2006, § 65).
+  - { at: "‸— его жена", rule: punct.apposition-dash, alt: ["—"], pair: wife }
+  - { at: "его жена‸, и высокий", rule: punct.apposition, alt: ["—"], pair: wife }
+  - { at: "прищуренным глазом ‸— его сын", rule: punct.apposition-dash }
+  # Lopatin 2006, § 129, note 2: a dash may replace the colon.
+  - { at: "два приятеля‸:", rule: punct.asyndetic-colon, alt: ["—"] }
   - { at: "Сколько зим‸, сколько лет", rule: punct.asyndetic-comma }
   - { at: "друг на друга глаза‸, полные", rule: punct.detached }
   # A comparative phrase next to the verb may read as the manner of action: the comma is the author's choice.

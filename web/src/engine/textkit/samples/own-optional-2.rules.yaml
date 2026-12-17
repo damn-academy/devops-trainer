@@ -1,0 +1,18 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  # «благодаря», «ввиду»: setting off the circumstance is the writer's choice (Lopatin 2006, § 75).
+  - { at: "помощи коллег‸, номер", rule: punct.circumstance, optional: true }
+  - { at: "печатной машины‸, тираж", rule: punct.circumstance, optional: true }
+  # «не… а»: the contrast requires the dash (Lopatin 2006, § 15).
+  - { at: "Работа корректора ‸— не", rule: punct.subject-dash }
+  - { at: "призвание‸, а ремесло", rule: punct.homogeneous-adversative }
+  - { at: "поздний час‸, корректор", rule: punct.circumstance }
+  # The dash before «и» marks surprise; whether there is one, the author decides.
+  - { at: "кнопку ‸— и машина", rule: punct.dash-and, optional: true }
+  # A dash no rule provides for: the author's mark.
+  - { at: "Типография ‸— спала", rule: punct.author, optional: true }
+  - { at: "Правка‸, конечно", rule: punct.intro }
+  - { at: "конечно‸, заняла", rule: punct.intro }
+  - { at: "больше времени‸, чем", rule: punct.subordinate }
+  - { at: "тираж привезли‸, редакция", rule: punct.subordinate }
+  - { at: "спорил долго‸, но", rule: punct.homogeneous-adversative }
