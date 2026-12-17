@@ -66,7 +66,7 @@ describe('the model «Два кластера»', () => {
     const one = run({ cp: '1' }, new Set(['cp-node']));
     const lost = one.find((f) => f.id === 'cp-lost')!;
     expect(lost.state.api).toBe(false);
-    expect(lost.stop?.tool).toContain('WorkloadsReady=False');
+    expect(one.find((f) => f.id === 'cp-gone')!.stop?.tool).toContain('WorkloadsReady=False');
     expect(run({}, new Set(['cp-node'])).find((f) => f.id === 'cp-lost')!.state.api).toBe(true);
     for (const p of [{}, { cp: '1' }]) expect(run(p, new Set(['cp-node'])).at(-1)!.state.api).toBe(true);
   });
@@ -113,6 +113,22 @@ describe('the model «Два кластера»', () => {
     expect(row.indexOf('Ready')).toBe(head.indexOf('STATUS'));
     const down = run({ cp: '1' }, new Set(['cp-node'])).find((f) => f.id === 'cp-lost')!;
     expect(below(down)).toContain('Unable to connect to the server');
+  });
+
+  // goldens/1.8.0/live-2026-12-17/claim1-tenant-apiserver-eof.txt: a ready endpoint that does not answer gives a TLS
+  // handshake timeout, an endpoint that is not ready (or no pod) gives EOF.
+  it('times kubectl out while the endpoint is still ready, and prints EOF once it is gone', () => {
+    const below = (f: Frame<TwoState>) => (scene.below!(f, defaults as never, {} as never, [], 0) as HTMLElement).textContent!;
+    const frames = run({ cp: '1' }, new Set(['cp-node']));
+    const ids = frames.map((f) => f.id);
+    expect(ids.indexOf('cp-gone')).toBe(ids.indexOf('cp-lost') + 1);
+    const hang = below(frames.find((f) => f.id === 'cp-lost')!);
+    expect(hang).toContain('Unable to connect to the server: net/http: TLS handshake timeout');
+    expect(hang).not.toContain('EOF');
+    const gone = below(frames.find((f) => f.id === 'cp-gone')!);
+    expect(gone).toContain('Unable to connect to the server: EOF');
+    expect(frames.find((f) => f.id === 'cp-lost')!.caption.en).toContain('TLS handshake timeout');
+    expect(frames.find((f) => f.id === 'cp-gone')!.caption.ru).toContain('`Unable to connect to the server: EOF`');
   });
 
   it('resolves every prediction to the answer of the real system', () => {

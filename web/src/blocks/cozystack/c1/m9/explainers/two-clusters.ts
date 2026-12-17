@@ -53,6 +53,8 @@ export interface TwoState {
   front: boolean;
   /** The API server of front answers. */
   api: boolean;
+  /** The API server does not answer, but the Service still lists its pod as ready: kubectl times out in the TLS handshake. */
+  apiHang?: boolean;
   team: boolean;
   /** The node index of every pod of web; -1 is Pending. */
   pods: number[];
@@ -157,10 +159,17 @@ export function twoRun(p: Params, broken: Set<string>): Frame<TwoState>[] {
         'Platform node 1 goes down, and with it control plane pod 1 and one of the three etcd members. Control plane pod 2 on node 2 keeps answering, so the team’s kubectl works as before. The two remaining etcd members are a majority of three and accept writes, and the WorkloadMonitor counts the cluster as healthy, because one instance of two runs.',
       ), 'platnode-1', { cp: left, platDown: 0, at: 'api', from: 'team' });
     } else {
+      // Checked on Cozystack 1.8.0 (goldens/1.8.0/live-2026-12-17/claim1-tenant-apiserver-eof.txt): while the Service
+      // kubernetes-front still lists the stopped pod as ready, kubectl waits 10 s and prints `net/http: TLS handshake timeout`;
+      // once the endpoint is not ready, or there is no control plane pod at all, it prints `Unable to connect to the server: EOF`.
       push('cp-lost', cap(
-        'Выключается узел платформы 1, на котором работали единственный под control plane и один из участников etcd. Два других участника etcd продолжают работу, но API-сервера кластера front больше нет, и kubectl команды не может подключиться. Поды `web` продолжают отвечать на запросы, но перезапустить их или выполнить `kubectl scale` нельзя, пока control plane не вернётся.',
-        'Platform node 1 goes down, and with it the only control plane pod and one of the etcd members. The other two etcd members carry on, but cluster front has no API server any more, and the team’s kubectl cannot connect. The pods of `web` keep serving requests, but no one can restart them or run `kubectl scale` until the control plane is back.',
-      ), 'platnode-1', { cp: 0, api: false, platDown: 0 }, {
+        'Выключается узел платформы 1, на котором работали единственный под control plane и один из участников etcd. Два других участника etcd продолжают работу, но API-сервер кластера front больше не отвечает. Первые секунды Service `kubernetes-front` в пространстве имён тенанта ещё считает под готовым и направляет к нему соединения, поэтому kubectl команды ждёт ответа десять секунд и выводит `net/http: TLS handshake timeout`. Поды `web` продолжают отвечать на запросы, но перезапустить их или выполнить `kubectl scale` нельзя, пока control plane не вернётся.',
+        'Platform node 1 goes down, and with it the only control plane pod and one of the etcd members. The other two etcd members carry on, but the API server of cluster front no longer answers. For the first seconds the Service `kubernetes-front` in the tenant’s namespace still counts the pod as ready and sends connections to it, so the team’s kubectl waits ten seconds for an answer and prints `net/http: TLS handshake timeout`. The pods of `web` keep serving requests, but no one can restart them or run `kubectl scale` until the control plane is back.',
+      ), 'platnode-1', { cp: 0, api: false, apiHang: true, platDown: 0, at: 'api', from: 'team' });
+      push('cp-gone', cap(
+        'Когда Kubernetes отмечает узел платформы 1 как NotReady, под control plane перестаёт считаться готовым и выпадает из адресов Service `kubernetes-front`. Теперь kubectl команды выводит `Unable to connect to the server: EOF`, и тот же ответ он получает, когда пода control plane нет совсем.',
+        'Once Kubernetes marks platform node 1 NotReady, the control plane pod is no longer counted as ready and drops out of the addresses of the Service `kubernetes-front`. Now the team’s kubectl prints `Unable to connect to the server: EOF`, the same answer it gets when there is no control plane pod at all.',
+      ), 'api', { apiHang: false }, {
         tool: '$ kubectl get kuberneteses.apps.cozystack.io -n tenant-academy front \\\n    -o jsonpath=\'{range .status.conditions[*]}{.type}={.status} {.reason}: {.message}{"\\n"}{end}\' | grep Workloads\nWorkloadsReady=False WorkloadMonitorCheck: One or more workloads are not operational',
         note: cap('Единственный экземпляр control plane остановился вместе с узлом платформы. В кластере платформы это видно по условию WorkloadsReady приложения `front`, а у команды kubectl перестаёт получать ответы, хотя сайт работает.', 'The only control plane instance stopped together with the platform node. In the platform cluster this shows in the WorkloadsReady condition of the application `front`, while the team’s kubectl stops getting answers although the site works.'),
       });
@@ -349,7 +358,7 @@ function draw(g: SVGGElement, f: Frame<TwoState>, v: { animate: boolean; p: Para
   const a = apiBox(lo);
   g.append(el('api', scene, s.front ? '' : 'pale', rect(a.x, a.y, a.w, a.h, !s.front ? 'chip pale' : s.api ? 'chip-hit' : 'box box-err', 4),
     text(a.x + 8, a.y + 16, t(bi('API-сервер кластера front', 'API server of cluster front')), 'dx-small'),
-    text(a.x + 8, a.y + 32, s.front && !s.api ? t(bi('не отвечает: нет пода control plane', 'no answer: no control plane pod')) : t(bi('его процессы работают в подах слева', 'its processes run in the pods on the left')), s.front && !s.api ? 'dx-small dx-errt' : 'dx-small dx-muted')));
+    text(a.x + 8, a.y + 32, s.front && !s.api ? t(s.apiHang ? bi('не отвечает: его под на выключенном узле', 'no answer: its pod is on the node that is down') : bi('не отвечает: нет пода control plane', 'no answer: no control plane pod')) : t(bi('его процессы работают в подах слева', 'its processes run in the pods on the left')), s.front && !s.api ? 'dx-small dx-errt' : 'dx-small dx-muted')));
   for (let i = 0; i < Math.max(s.nodes.length, 1); i++) {
     const b = nodeBox(lo, i);
     const st = s.nodes[i] ?? null;
@@ -578,8 +587,11 @@ export const twoScene: Scene<TwoState> = {
     if (!s.front) return null;
     const lines = ['$ kubectl --kubeconfig front.kubeconfig get nodes'];
     // The API server is published through the tenant ingress with ssl-passthrough (kubernetes templates/cluster.yaml,
-    // network.ingress); with no control plane pod behind the Service the proxy closes the connection during the TLS handshake.
-    if (!s.api) lines.push('Unable to connect to the server: EOF');
+    // network.ingress). Checked on Cozystack 1.8.0 (goldens/1.8.0/live-2026-12-17/claim1-tenant-apiserver-eof.txt): with a
+    // ready endpoint whose API server does not answer kubectl times out in the TLS handshake after 10 s; with no ready
+    // control plane pod behind the Service it prints EOF.
+    if (!s.api && s.apiHang) lines.push('Unable to connect to the server: net/http: TLS handshake timeout');
+    else if (!s.api) lines.push('Unable to connect to the server: EOF');
     else if (!s.nodes.length) lines.push('No resources found');
     else lines.push(...nodeLines(s));
     if (s.pods.length && s.api) {
