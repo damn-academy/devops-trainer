@@ -22,6 +22,15 @@ const INFRA = 'infrastructure.cluster.x-k8s.io/v1alpha1';
 export interface TenantCluster { name: string; ns: string; phase: string; runtime: TenantRuntime; endpoint: ClusterEndpoint }
 export const tenantClusters = new Map<string, TenantCluster>();
 const restored = new Map<string, { state: ClusterState; token: string }>();
+/** Five characters from the alphabet of k8s.io/apimachinery util/rand.String (no vowels, no 0/1/3), derived from `seed` so every tick names the same machines. */
+export const capiRandom = (seed: string): string => {
+  const alphabet = 'bcdfghjklmnpqrstvwxz2456789';
+  let h = 2166136261;
+  for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  let out = '';
+  for (let i = 0; i < 5; i++) { out += alphabet[h % alphabet.length]; h = Math.imul(h ^ (h >>> 13), 2246822519) >>> 0; }
+  return out;
+};
 const owner = (o: Obj) => [{ apiVersion: o.apiVersion, kind: o.kind, name: o.metadata.name, uid: o.metadata.uid, controller: true, blockOwnerDeletion: true }];
 export function controlPlaneDeployment(kcp: Obj): Obj {
   const name = kcp.metadata.name;
@@ -101,8 +110,11 @@ export function startTenantClusters(env: EmulatorEnv) {
       const tpl = await env.client.get(apiPath(INFRA, 'kubevirtmachinetemplates', ns, ref.name));
       let running = 0;
       const count = poolSize(md);
-      const suffix = String(ref.name).slice(-10);
-      const names = Array.from({ length: count }, (_, i) => `${md.metadata.name}-${suffix}-${i.toString(36).padStart(5, '0')}`);
+      // CAPI v1.14 (capi-providers-core appVersion): the MachineSet is named <MachineDeployment>-<5 random>, a new one
+      // per template (the KubevirtMachineTemplate name carries nodegroup.yaml's content hash), and each Machine
+      // (and its KubevirtMachine, VM and Node) {{ .machineSet.name }}-{{ .random }}. Stable pseudo-random suffixes here.
+      const machineSet = `${md.metadata.name}-${capiRandom(String(ref.name))}`;
+      const names = Array.from({ length: count }, (_, i) => `${machineSet}-${capiRandom(`${machineSet}/${i}`)}`);
       const existingVMs: Obj[] = (await env.client.get(apiPath('kubevirt.io/v1', 'virtualmachines', ns))).items.filter((v: Obj) => v.metadata.ownerReferences?.some((r: Obj) => r.uid === md.metadata.uid));
       const obsolete = existingVMs.filter((v) => !names.includes(v.metadata.name));
       let surgeSlots = count + 1 - existingVMs.length;

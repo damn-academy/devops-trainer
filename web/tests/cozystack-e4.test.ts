@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Contexts, clusterConfig, endpoints } from '../src/engine/cozystack-kw/tenantk8s/contexts';
 import { base64Filter, outputRedirect } from '../src/engine/cozystack-kw/tenantk8s/pipes';
 import { RepositoryWorkspace, workspace } from '../src/engine/cozystack-kw/gitops/repository';
-import { controlPlaneDeployment, poolSize } from '../src/engine/cozystack-kw/tenantk8s/controller';
+import { capiRandom, controlPlaneDeployment, poolSize } from '../src/engine/cozystack-kw/tenantk8s/controller';
 import { CozyShell } from '../src/engine/cozystack-kw/shell';
 import { splitArgs } from '../src/engine/kube-wasm/loader';
 import { Kube } from '../src/engine/cozystack-kw/client';
@@ -157,6 +157,16 @@ describe('E4 shared API boundaries', () => {
 });
 
 describe('E4 worker nodes', () => {
+  it('names machines as CAPI v1.14 does: <MachineDeployment>-<5>-<5>, stable, from the util/rand alphabet', () => {
+    const tpl = 'kubernetes-front-workers-10e0ac';
+    const ms = `kubernetes-front-workers-${capiRandom(tpl)}`;
+    const node = `${ms}-${capiRandom(`${ms}/0`)}`;
+    expect(node).toMatch(/^kubernetes-front-workers-[bcdfghjklmnpqrstvwxz2456789]{5}-[bcdfghjklmnpqrstvwxz2456789]{5}$/);
+    expect(node).not.toContain('workers-ers');
+    expect(capiRandom(tpl)).toBe(capiRandom(tpl));
+    expect(capiRandom(tpl)).not.toBe(capiRandom('kubernetes-front-workers-77aa01'));
+  });
+
   it('reports the Kubernetes version the pool renders from the chart version map as the kubelet version', async () => {
     const { reconcileWorkers } = await import('../src/engine/cozystack-kw/tenantk8s/kubelet');
     const patches: { path: string; body: string }[] = [];
