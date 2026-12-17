@@ -100,6 +100,8 @@
 .dx-svg .ghost-err { fill: none; stroke: var(--c-err); stroke-width: 1.6; stroke-dasharray: 5 3; }
 /* Labels that must stay readable on a phone, where the drawing is scaled down. */
 .dx-svg .dx-small.dx-lab12 { font-size: 12px; }
+/* A label drawn over lines and block edges: a halo of the background keeps it readable. */
+.dx-svg .dx-halo { paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
 .dx-svg .hatch { fill: url(#dx-hatch); }
 .dx-svg .hatch-line { stroke: var(--c-err); stroke-width: 1.5; }
 .dx-svg .line-high { stroke: var(--c-warn); stroke-width: 2.5; stroke-dasharray: 7 4; }
@@ -159,6 +161,7 @@
 .dx-sw.sw-pale { background: var(--surface); opacity: 0.35; }
 .dx-sw.sw-ok { background: var(--c-ok-bg); border-color: var(--c-ok); }
 .dx-sw.sw-err { background: var(--c-err-bg); border-color: var(--c-err); }
+.dx-sw.sw-warn { background: var(--c-warn-bg); border-color: var(--c-warn); }
 
 /* Locked breaks, folded knobs and a sideways-scrolling drawing on a phone (kit options breaksAfter, compactPhone, scrollOnPhone). */
 .dx-lock { margin: 2px 0 0; font-size: 0.85rem; color: var(--muted); }
