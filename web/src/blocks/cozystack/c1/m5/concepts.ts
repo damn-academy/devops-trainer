@@ -17,7 +17,7 @@ const c = (id: string, introducedIn: string, term: [string, string], short: [str
 
 export const M5_CONCEPTS: Concept[] = [
   c('cozy.redis-sentinel', 'redis-cache', ['Redis с Sentinel', 'Redis with Sentinel'], [
-    'Redis с Sentinel — устройство приложения Redis в Cozystack: два пода с данными `rfr-redis-<имя>-N`, один из которых основной, и три пода Sentinel `rfs-redis-<имя>-…`, которые следят за ним. Если основной экземпляр пропадает, Sentinel большинством голосов делает основным другой, и Service `rfrm-redis-<имя>` начинает вести к нему. Пароль лежит в секрете `redis-<имя>-auth` под ключом `password`.',
+    'Redis с Sentinel — устройство приложения Redis в Cozystack: два пода с данными `rfr-redis-<имя>-N`, один из которых основной, и три пода Sentinel `rfs-redis-<имя>-…`, которые следят за ним. Если основной экземпляр пропадает, Sentinel большинством голосов назначает основным другой экземпляр, и Service `rfrm-redis-<имя>` начинает вести к нему. Пароль лежит в секрете `redis-<имя>-auth` под ключом `password`.',
     'Redis with Sentinel is how the Redis application is built in Cozystack: two data pods `rfr-redis-<name>-N`, one of which is the primary, and three Sentinel pods `rfs-redis-<name>-…` that watch it. When the primary goes away, the Sentinels vote by majority to make another instance the primary, and the Service `rfrm-redis-<name>` starts leading to it. The password is in the secret `redis-<name>-auth` under the key `password`.',
   ], { en: ['Sentinel'] }),
   c('cozy.kafka', 'kafka-topics', ['Kafka в Cozystack', 'Kafka in Cozystack'], [
