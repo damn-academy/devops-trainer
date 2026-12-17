@@ -40,12 +40,13 @@ function expectUnique(ids: string[], what: string) {
 }
 
 describe('versions', () => {
-  it('lists the 58 minor versions v0.2…v0.21 and v1.0…v1.37 in order', () => {
-    expect(VERSIONS).toHaveLength(58);
+  it('lists the 59 minor versions v0.2…v0.21 and v1.0…v1.38 in order', () => {
+    expect(VERSIONS).toHaveLength(59);
     expect(VERSIONS[0].id).toBe('v0.2');
     expect(VERSIONS[19].id).toBe('v0.21');
     expect(VERSIONS[20].id).toBe('v1.0');
     expect(VERSIONS[57].id).toBe('v1.37');
+    expect(VERSIONS[58].id).toBe('v1.38');
     expectUnique(VERSIONS.map((v) => v.id), 'version');
     for (let i = 1; i < VERSIONS.length; i++) {
       expect(compareVersions(VERSIONS[i - 1].id, VERSIONS[i].id)).toBeLessThan(0);

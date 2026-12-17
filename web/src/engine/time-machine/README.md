@@ -2,7 +2,7 @@
 
 This engine runs the sandbox of the Kubernetes Time Machine
 (`#/time-machine/<version>`): the real control plane of one minor version,
-v0.2 (2014) to v1.37 (2026), built for WebAssembly, with that version's CLI
+v0.2 (2014) to v1.38 (2026), built for WebAssembly, with that version's CLI
 in a terminal and three worker nodes emulated in JavaScript that speak the
 version's own protocol. The design is `design/k8s-time-machine/DESIGN.ru.md`;
 the builds come from `tools/time-machine/`.

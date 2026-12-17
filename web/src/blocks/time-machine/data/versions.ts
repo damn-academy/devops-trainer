@@ -1,4 +1,4 @@
-// Kubernetes Time Machine: every minor version from v0.2 to v1.37 (no patch
+// Kubernetes Time Machine: every minor version from v0.2 to v1.38 (no patch
 // versions), the tag each sandbox is built from, the harness era, the CLI of
 // that time, the API versions a learner meets there, notable changes and the
 // links to the documentation, release notes and release blog post.
@@ -65,21 +65,21 @@ const DEPRECATION_GUIDE = 'https://kubernetes.io/docs/reference/using-api/deprec
 
 /**
  * How the docs link of each version was chosen, checked on 2026-12-13 with
- * curl from the coordinator's machine:
- * - https://v1-33 … v1-36.docs.kubernetes.io/docs/home/ answer 200 over HTTPS;
+ * curl from the coordinator's machine and again on 2026-12-17, after v1.38:
+ * - https://v1-33 … v1-37.docs.kubernetes.io/docs/home/ answer 200 over HTTPS;
  * - https://v1-0 … v1-32.docs.kubernetes.io/ resolve to Netlify but fail the
  *   TLS certificate check (curl exit code 60), and over plain HTTP they answer
  *   404, so these archives are not reachable today;
- * - https://kubernetes.io/docs/home/ answers 200 and documents v1.37;
+ * - https://kubernetes.io/docs/home/ answers 200 and documents v1.38;
  * - the docs/ folder of the kubernetes/kubernetes tag exists for v0.2 … v1.3
  *   (until v1.3 the user guide lived in the main repository);
  * - kubernetes/website has branches release-1.4 … release-1.36; the docs are
  *   in docs/ up to release-1.9 and in content/en/docs from release-1.10.
  */
 export const DOCS_LINK_CHECK = {
-  checked: '2026-12-13',
-  liveArchives: ['v1.33', 'v1.34', 'v1.35', 'v1.36'],
-  current: 'v1.37',
+  checked: '2026-12-17',
+  liveArchives: ['v1.33', 'v1.34', 'v1.35', 'v1.36', 'v1.37'],
+  current: 'v1.38',
   deadArchives: 'v1-0 … v1-32.docs.kubernetes.io: TLS certificate error over HTTPS, 404 over HTTP',
   repoDocs: 'v0.2 … v1.3: docs/ of the kubernetes/kubernetes tag',
   websiteDocs: 'v1.4 … v1.9: kubernetes/website release-1.N/docs; v1.10 … v1.32: release-1.N/content/en/docs',
@@ -96,7 +96,7 @@ function docsLink(id: string, tag: string): string {
   if (major === 0 || minor <= 3) return TREE(tag, 'docs');
   if (minor <= 9) return `https://github.com/kubernetes/website/tree/release-1.${minor}/docs`;
   if (minor <= 32) return `https://github.com/kubernetes/website/tree/release-1.${minor}/content/en/docs`;
-  if (minor <= 36) return `https://v1-${minor}.docs.kubernetes.io/docs/home/`;
+  if (minor <= 37) return `https://v1-${minor}.docs.kubernetes.io/docs/home/`;
   return 'https://kubernetes.io/docs/home/';
 }
 
@@ -147,6 +147,7 @@ const BLOGS: Record<string, string> = {
   'v1.35': BLOG('2025/12/17/kubernetes-v1-35-release'),
   'v1.36': BLOG('2026/04/22/kubernetes-v1-36-release'),
   'v1.37': BLOG('2026/08/26/kubernetes-v1-37-release'),
+  'v1.38': BLOG('2026/12/16/kubernetes-v1-38-release'),
 };
 
 /** The release blog post of a version, if kubernetes.io has one (all checked: HTTP 200). */
@@ -1011,6 +1012,17 @@ const ROWS: Row[] = [
       h('HorizontalPodAutoscaler научился уменьшать число копий до нуля в бета-версии.',
         'HorizontalPodAutoscaler can scale to zero, in beta.',
         BLOGS['v1.37'] as string),
+    ],
+  },
+  {
+    id: 'v1.38', tag: 'v1.38.0', date: '2026-12-16', era: 'D', clis: ['kubectl'],
+    highlights: [
+      h('Ресурсы, заданные на уровне всего пода, и их изменение на ходу стали стабильными, как и разбиение устройств на части (partitionable devices) в Dynamic Resource Allocation.',
+        'Resources set for the whole pod and their in-place resize became stable, and so did partitionable devices in Dynamic Resource Allocation.',
+        BLOGS['v1.38'] as string),
+      h('Команды kubectl exec, attach, cp и port-forward окончательно перешли с SPDY на WebSocket, а файл пользовательских настроек kubectl kuberc стал стабильным.',
+        'kubectl exec, attach, cp and port-forward completed their move from SPDY to WebSockets, and kuberc, the kubectl user preferences file, became stable.',
+        BLOGS['v1.38'] as string),
     ],
   },
 ];

@@ -1100,6 +1100,25 @@ export const FEATURES: Feature[] = [
     kep: 'https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/1287-in-place-update-pod-resources',
   },
   {
+    id: 'dynamic-containers',
+    layer: 'workloads',
+    title: bi(
+      'Добавление контейнеров в работающий под',
+      'Adding containers to a running pod',
+    ),
+    summary: bi(
+      'Через подресурс pods/dynamic в работающий под можно добавить обычный контейнер или убрать его, не пересоздавая под. Так нагрузка, которая часто запускает короткие задачи, например агент ИИ, может каждый раз использовать уже готовый под.',
+      'Through the pods/dynamic subresource, a regular container can be added to a running pod or removed from it without recreating the pod. A workload that often starts short tasks, such as an AI agent, can then reuse a pod that is already running.',
+    ),
+    stages: [
+      { stage: 'alpha', version: 'v1.38', source: 'https://github.com/kubernetes/kubernetes/blob/master/CHANGELOG/CHANGELOG-1.38.md', note: bi(
+          'Включается флагом DynamicContainers и работает только для подов Linux; право изменять pods/dynamic не входит в стандартные роли admin, edit и view.',
+          'The DynamicContainers feature gate turns it on, for Linux pods only; permission to update pods/dynamic is not part of the default admin, edit and view roles.',
+        ) },
+    ],
+    kep: 'https://github.com/kubernetes/enhancements/tree/master/keps/sig-node/5972-dynamic-containers',
+  },
+  {
     id: 'runtime-class',
     layer: 'workloads',
     title: bi(
