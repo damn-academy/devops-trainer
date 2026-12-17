@@ -1,4 +1,5 @@
 // Altinity 0.25.2 pkg/model/chi/namer/patterns.go and v1/type_status.go.
+import { apiPath, type Obj } from '../client';
 import { registerEmulator } from '../ext';
 import { ensureObjects, ownedPods, pod, pvc, ready, service, watchOperator, writeStatus } from './operator';
 
@@ -30,6 +31,15 @@ registerEmulator('clickhouse', (env) => {
       objects.push(svc);
     }
     await ensureObjects(env, objects);
+    // A removed host takes its claims along: Altinity 0.25.2 pkg/controller/chi/worker-deleter.go
+    // deleteHost -> deletePVC, under the default storageManagement.reclaimPolicy Delete.
+    const wanted = new Set(objects.filter((x) => x.kind === 'PersistentVolumeClaim').map((x) => x.metadata.name));
+    const claims = ((await env.client.get(apiPath('v1', 'persistentvolumeclaims', o.metadata.namespace))).items ?? []) as Obj[];
+    for (const c of claims) {
+      if (!wanted.has(c.metadata.name) && !c.metadata.deletionTimestamp && c.metadata.ownerReferences?.some((r: Obj) => r.uid === o.metadata.uid)) {
+        await env.client.del(apiPath('v1', 'persistentvolumeclaims', o.metadata.namespace, c.metadata.name));
+      }
+    }
     const done = (await ownedPods(env, o)).filter(ready).length;
     // Altinity 0.25.2 chi/normalizer/normalizer.go endpoints() honors namespaceDomainPattern.
     const namespaceDomain = (o.spec.namespaceDomainPattern ?? '%s.svc.cluster.local').replace('%s', o.metadata.namespace);
