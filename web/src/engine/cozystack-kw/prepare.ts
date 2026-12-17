@@ -75,6 +75,13 @@ export function labSetup(p: LabHome, lab: CozyLab, say: (s: string) => void): La
       await workspace.ready();
       await workspace.server.commitFiles(repo, files, message);
     },
+    async sql(ns, app, statements) {
+      const { configurePostgres, databaseFor } = await import('./psql');
+      const cluster = `${ns}/postgres-${app}`;
+      const values = (await p.tab.client.getOr(`/apis/helm.toolkit.fluxcd.io/v2/namespaces/${ns}/helmreleases/postgres-${app}`))?.spec?.values ?? {};
+      await configurePostgres(cluster, values);
+      await (await databaseFor(cluster)).exec(statements);
+    },
     say,
   };
 }
