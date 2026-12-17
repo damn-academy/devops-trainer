@@ -17,6 +17,7 @@ let instances = 0;
 const note = (event: string) => { history.push(`${new Date().toISOString().slice(11, 23)} ${event}`); if (history.length > 300) history.shift(); };
 /** The latest open, park, drop and restore events of the tab's databases (diagnostics). */
 export function databaseHistory(): string[] { return [...history]; }
+let lastListing = '';
 const identifier = (name: string) => `"${name.replace(/"/g, '""')}"`;
 const saved = new Map<string, Blob>();
 const savedCounts = new Map<string, Record<string, number>>();
@@ -220,6 +221,7 @@ export function databaseFor(cluster: string): Promise<PGlite> {
           if (pg.closed) return REOPEN;
           const result = await exec(sql, options); await changed(); return result;
         });
+        if (result === REOPEN) note(`exec on a closed instance of ${cluster}: reopened`);
         return result === REOPEN ? (await databaseFor(cluster)).exec(sql, options) : result;
       });
       pg.query = ((...args: Parameters<PGlite['query']>) => use(cluster, async () => {
@@ -282,6 +284,7 @@ export function parkDatabase(cluster: string): Promise<void> {
     const tar = await pg.dumpDataDir('none');
     saved.set(cluster, tar);
     void compressParked(cluster, tar);
+    note(`parked ${cluster} (${tar.size} B)`);
     dbs.delete(cluster);
     rawExec.delete(cluster); rawQuery.delete(cluster); txOpen.delete(cluster); archiveWrites.delete(cluster);
     await pg.close();
@@ -305,6 +308,8 @@ export function dropDatabase(cluster: string): Promise<void> {
 /** Tables and their row counts in every database opened so far, by "<namespace>/<cluster>" (the lab facts). */
 export async function sqlFacts(): Promise<Record<string, Record<string, number>>> {
   const out: Record<string, Record<string, number>> = Object.fromEntries(savedCounts);
+  const listing = `facts: open ${[...dbs.keys()].join(',') || 'none'}; parked ${[...saved.keys()].join(',') || 'none'}`;
+  if (listing !== lastListing) { note(listing); lastListing = listing; }
   for (const [key, p] of dbs) {
     const db = await p.catch(() => undefined);
     if (!db) continue;
