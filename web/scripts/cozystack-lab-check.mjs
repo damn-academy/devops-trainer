@@ -6,6 +6,7 @@
 //
 //   npx vite --config scripts/cozystack-lab.vite.config.ts --host 127.0.0.1 --port 5173 &
 //   node scripts/cozystack-lab-check.mjs --url http://127.0.0.1:5173/ [--shots <dir>]
+//     [--lesson <lesson id>] [--command '<a command of the first step that ticks the first goal>']
 //
 // Needs web/public/cozystack-kw (tools/cozy-wasm/publish.mjs).
 import fs from 'node:fs';
@@ -17,6 +18,7 @@ const { values } = parseArgs({ options: {
   url: { type: 'string', default: 'http://127.0.0.1:5173/' },
   lesson: { type: 'string', default: 'cozystack-fundamentals.lab-first-look' },
   shots: { type: 'string', default: '' },
+  command: { type: 'string', default: 'kubectl get nodes -o wide' },
 } });
 if (values.shots) fs.mkdirSync(values.shots, { recursive: true });
 const shot = async (page, name) => { if (values.shots) await page.screenshot({ path: path.join(values.shots, `${name}.png`) }); };
@@ -53,8 +55,8 @@ await frame.locator('body').waitFor({ timeout: 60_000 });
 await page.waitForFunction(() => (document.querySelector('.ckl-console iframe')?.contentDocument?.body?.innerText ?? '').length > 50, null, { timeout: 120_000, polling: 500 });
 step('console rendered');
 await shot(page, '2-workspace');
-// The first goal of c0.first-look: list the nodes; the command is typed by clicking it in the steps.
-const cmd = page.locator('.cl-steps .cl-cmd', { hasText: 'kubectl get nodes -o wide' }).first();
+// The first goal (of c0.first-look by default: list the nodes); the command is typed by clicking it in the steps.
+const cmd = page.locator('.cl-steps .cl-cmd', { hasText: values.command }).first();
 await cmd.click();
 await page.locator('.ckl-term .xterm').click();
 await page.keyboard.press('Enter');

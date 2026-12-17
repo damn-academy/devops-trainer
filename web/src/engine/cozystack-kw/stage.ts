@@ -325,7 +325,7 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
 
     clock: () => p?.record.clock() ?? 0,
 
-    isCommand: (code) => /^(kubectl|k|psql|virtctl|node|curl|load|watch|cat|ls|help|nano|vi|vim|cp|echo|PGPASSWORD=\S*)\b|^(SELECT|INSERT|CREATE|\\dt|\\q)\b/i.test(code),
+    isCommand: (code) => /^(kubectl|k|psql|virtctl|node|curl|load|watch|cat|ls|help|nano|vi|vim|cp|echo|writer|mysql|clickhouse-client|PGPASSWORD=\S*)\b|^(SELECT|INSERT|CREATE|\\dt|\\q)\b/i.test(code),
 
     type(cmd, run) {
       if (!pane) return;
