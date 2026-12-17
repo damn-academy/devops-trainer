@@ -7,9 +7,10 @@
 //   brokers come up and the topic of the order is created;
 // - deleting Kafka leaves its claims (deleteClaim: false in 1.8.0), and a Kafka
 //   ordered again over them crash-loops with WorkloadsReady=False;
-// - a Kafka whose brokers do not fit the CPU quota shows WorkloadsReady=False
-//   with no broker running (the WorkloadMonitor of 1.8.0 counts ready broker
-//   pods), and comes up once the quota allows it;
+// - a Kafka whose pods do not fit the CPU quota shows WorkloadsReady=False
+//   while a monitor counts no ready pod (the WorkloadMonitor of 1.8.0 counts
+//   ready broker and controller pods against minReplicas 1), and comes up
+//   once the quota allows it;
 // - RabbitMQ refused by the storage quota leaves the same FailedCreate.
 //
 //   COZYSTACK_KW=/w/kw npx vitest run tests/cozystack-kafka-quota-e2e.test.ts --maxWorkers=1
@@ -110,15 +111,19 @@ describe.skipIf(!enabled)('Kafka and RabbitMQ in a full tenant', () => {
     await h.until('claims gone', async () => (await claims()) === 0, 300_000);
   }, 1_800_000);
 
+  // The 1.8.0 WorkloadMonitor (internal/controller/workloadmonitor_controller.go) is operational
+  // while availableReplicas >= minReplicas, and the Kafka chart sets minReplicas 1 on the broker
+  // and the controller monitors: one CPU lets at most one of their pods start, so one monitor counts none.
   it('a Kafka ordered into a CPU quota without room stays WorkloadsReady=False until its brokers run', async () => {
-    await quota({ cpu: '2', memory: '16Gi', storage: '60Gi' });
+    await quota({ cpu: '1', memory: '16Gi', storage: '60Gi' });
     expect((await h.run('kubectl apply -f k.yaml')).out).toContain('kafka.apps.cozystack.io/events created');
     await h.until('a FailedCreate of a Kafka pod', async () => (await refusals(/create Pod kafka-events-/)).length > 0, 600_000);
     // Let the platform settle: the release installs, the monitors count, and nothing pretends the brokers run.
     await h.until('Ready True', async () => (await row('kafkas.apps.cozystack.io', 'events'))?.startsWith('True'), 600_000);
     await h.until('WorkloadsReady=False', async () => (await workloads('kafkas.apps.cozystack.io', 'events')) === 'False', 120_000);
     for (let i = 0; i < 10; i++) {
-      expect(await brokers()).toBe(0);
+      const running = (await h.facts()).pods.filter((p) => p.ns === 'tenant-academy' && /^kafka-events-[bc]-/.test(p.name) && p.ready).length;
+      expect(running).toBeLessThanOrEqual(1);
       expect(await workloads('kafkas.apps.cozystack.io', 'events')).toBe('False');
       await new Promise((r) => setTimeout(r, 3000));
     }
