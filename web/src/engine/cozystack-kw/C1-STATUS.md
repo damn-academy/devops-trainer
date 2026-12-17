@@ -204,7 +204,7 @@ All in the work pod, branch `c1/engine`.
 
 | What | Revision | Result |
 |---|---|---|
-| `npx tsc --noEmit` | 45ff9cd5 | green |
+| `npx tsc --noEmit` | 36fdadf6 | green |
 | Unit `tests/cozystack-*.test.ts` without the module, lab and heavy files (25 files) | 3f0a45f4 | 151/151 |
 | `cozystack-kubectl-wait.test.ts`, `cozystack-lab.test.ts` | 075203d9 | 3/3, 27/27 |
 | `cozystack-backups.test.ts` | 59d5c90f | 12/12 |
@@ -221,7 +221,7 @@ All in the work pod, branch `c1/engine`.
 | Browser `cozystack-state-check.mjs` (dev and prod) | 0c0942e1 | PASS, reload 47 s (prod) |
 | Browser `cozystack-kw-measure.mjs` (prod) | 0c0942e1 | PSS 1771–1852 MB |
 | Browser `cozystack-c1-check.mjs` (one order per catalog kind, every client) | 075203d9 | PASS (failed before 5e2503d8 and 075203d9: kubectl wait held kubectl) |
-| Browser `cozystack-vm-check.mjs` | VM_RUN | VM_RESULT |
+| Browser `cozystack-vm-check.mjs` (v86 login, cloud-init, disks, HTTP, migration, restart) | 36fdadf6 | PASS (failed at its last step before 45ff9cd5 and 36fdadf6) |
 
 ## Fixed while integrating
 
@@ -282,8 +282,10 @@ All in the work pod, branch `c1/engine`.
   checks the condition with `--timeout=0s` once a second. Test:
   `cozystack-kubectl-wait.test.ts`; found by the C1 browser check.
 - `fix(cozystack-kw): forget a resumed guest's listening ports until it has
-  rebooted`: after a restart the v86 guest reported its old nginx port
-  while rebooting, and HTTP during the boot was reset.
+  rebooted` and `give the guest port probe a deadline`: after a restart the
+  v86 guest kept reporting its old nginx port, because the probe's command
+  sent while the guest went down never answered and every later probe was
+  skipped; HTTP to the restarted guest was reset.
 - `fix(cozystack-kw): a chart bootstrap without recoveryTime replays the
   archive to its end`, with the RestoreJob fix of labs-b (660fec05)
   cherry-picked: CloudNativePG without a recovery target replays the WAL
