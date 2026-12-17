@@ -382,7 +382,7 @@ const PRESENT_AFTER_IF = ['am', 'is', 'are', 'have', 'has', 'can', 'do not', 'do
 export const PAST_FORM = String.raw`(did not|didn't|was|were|had|could|knew|spoke|lived|went|got|won|took|made|found|came|saw|lost|left|spent|bought|sold|met|said|told|became|began|chose|drove|felt|gave|grew|heard|kept|paid|put|read|sat|slept|stood|swam|taught|thought|understood|wore|wrote|ran|(?!need\b|feed\b|speed\b|bleed\b)\w+ed)`;
 
 /** Words that can follow the subject of an if clause without being its verb, or that are not a present form: if I really want, if I had. */
-const NOT_PRESENT = String.raw`(?:${PAST_FORM}|would|wouldn't|will|won't|could|might|should|must|had|did|really|only|ever|just|still|also|never|always|even|already|not|'d)\b`;
+const NOT_PRESENT = String.raw`(?:${PAST_FORM}|would|wouldn't|will|won't|could|might|should|must|had|did|really|only|ever|just|still|also|never|always|even|already|sometimes|often|\w+ly|not|'d)\b`;
 
 /** If meaning whether, after a verb of asking or knowing ("I don't know if she will come"): an indirect question, where will and would are right. */
 // One object or adverb may stand between the verb and if (asked him if, don't know yet if); "as if" compares and is not a condition.
@@ -405,7 +405,8 @@ export function conditionalSlip(reply: string): ConditionalSlip | null {
     const st = ` ${replyText(sentence)} `;
     const rawS = ` ${rawText(sentence)} `;
     // Any verb after the subject that is not a past form, a modal or an adverb: if I travel, if she lives, if I do not have.
-    const present = rawS.match(new RegExp(String.raw`${NOT_WHETHER}\bif\s+${SUBJ_PRON}\s+(?!${NOT_PRESENT})(?:do not |does not |don't |doesn't )?[a-z]+\b`))
+    // An adverb may stand between the subject and its verb: if you suddenly had, if I really want.
+    const present = rawS.match(new RegExp(String.raw`${NOT_WHETHER}\bif\s+${SUBJ_PRON}\s+(?:(?:\w+ly|really|only|ever|just|still|also|never|always|even|already|sometimes|often|ever)\s+)?(?!${NOT_PRESENT})(?:do not |does not |don't |doesn't )?[a-z]+\b`))
       ?? st.match(new RegExp(String.raw`${NOT_WHETHER}\bif\s+${SUBJ}\s+(${PRESENT_AFTER_IF.join('|')})\b`));
     // Would like, would be happy, would you…: polite phrases that go with if + present (If you need anything, I'd be happy to help).
     const polite = /\b(would|'d)\s+(like|love|prefer|be happy|be glad|be grateful)\b/.test(rawS) || /(^|\s)(would|could) you\b/.test(rawS);

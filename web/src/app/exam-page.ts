@@ -188,6 +188,8 @@ export function examPage(id: string): Page {
     );
   };
 
+  // The answers of the attempt, kept for the result page, which shows the learner's own wrong choices.
+  let lastAnswers = new Map<string, unknown>();
   const run = (mode: 'exam' | 'training') => {
     disposeAll();
     clear(root);
@@ -203,6 +205,7 @@ export function examPage(id: string): Page {
     const plays = new Map<string, number>(draft?.plays ?? []);
     // What the learner answered, by task: a quiz keeps its answer so that a reload shows it again; a free answer is marked once it is graded.
     const answers = new Map<string, unknown>(draft?.answers ?? []);
+    lastAnswers = answers;
     const save = () => writeDraft(key, { seed, started: started.toISOString(), results: [...results], answers: [...answers], ...(canPause ? { elapsedMs: activeTimer.elapsed() } : {}), ...(plays.size ? { plays: [...plays] } : {}) });
     const setResult = (id: string, score: number) => { results.set(id, score); save(); };
     save();
@@ -415,7 +418,7 @@ export function examPage(id: string): Page {
           const part = r > 0 && r < 1;
           const earned = Math.round(r * x.weight * 10) / 10;
           const worth = part ? t(fmt(E.earned, { n: String(earned).replace('.', lang() === 'ru' ? ',' : '.'), of: count(x.weight, ['балла', 'баллов', 'баллов'], ['point', 'points']) })) : count(x.weight, ['балл', 'балла', 'баллов'], ['point', 'points']);
-          return h('li', { class: ok ? 'ok' : part ? 'part' : x.critical ? 'err' : 'miss' }, h('span.st-icon', { 'aria-hidden': 'true' }, ok ? '✓' : part ? '◐' : '⨯'), h('div', {}, ...renderInline(taskTitle(x)), x.kind === 'quiz' ? referenceAnswer(x.item) : null), h('span.muted.small', {}, ` — ${worth}${x.critical ? ', ' + t(E.critical) : ''}${x.beyond ? ', ' + t(E.beyond) : ''}`));
+          return h('li', { class: ok ? 'ok' : part ? 'part' : x.critical ? 'err' : 'miss' }, h('span.st-icon', { 'aria-hidden': 'true' }, ok ? '✓' : part ? '◐' : '⨯'), h('div', {}, ...renderInline(taskTitle(x)), x.kind === 'quiz' ? referenceAnswer(x.item, lastAnswers.get(x.id)) : null), h('span.muted.small', {}, ` — ${worth}${x.critical ? ', ' + t(E.critical) : ''}${x.beyond ? ', ' + t(E.beyond) : ''}`));
         }),
       ),
       explain.length ? h('p', {}, t(proto.readinessMark ? E.ready : E.notReady)) : null,

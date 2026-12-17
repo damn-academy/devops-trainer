@@ -68,8 +68,9 @@ export function coursePage(id: string): Page {
     h('h1', {}, t(product.title)),
     h('p.lede', {}, t(product.subtitle ?? product.summary)),
     totalLine(groups),
-    // The level changes only how lessons are told; it is chosen on the block page.
-    h('p.small.course-level', {}, t(bi('Уровень подачи: ', 'Your level: ')), h('strong', {}, t(UI.levels[chosenLevel(id) ?? 'beginner'])), ' · ',
+    // The level changes only how lessons are told; it is chosen on the block page. A language course has its CEFR level
+    // in its title and tells its lessons one way, so a second "level" there would only contradict it.
+    block?.cefr ? null : h('p.small.course-level', {}, t(bi('Уровень подачи: ', 'Your level: ')), h('strong', {}, t(UI.levels[chosenLevel(id) ?? 'beginner'])), ' · ',
       h('a', { href: href({ name: 'block', id }) }, t(bi('сменить уровень', 'change the level')))),
     ...groups.map((group, gi) => group.title && !group.lessons.length ? h('section.course-module.coming', {},
       h('h2', {}, t(group.title)),

@@ -4,9 +4,18 @@ import { bi, t } from '../../core/i18n';
 import { renderInline, renderMd } from '../../core/markdown';
 import type { QuizItem, QText } from '../../core/types';
 
-export function referenceAnswer(item: QuizItem): HTMLElement {
+export function referenceAnswer(item: QuizItem, given?: unknown): HTMLElement {
   const root = h('div.assessment-reference');
   const add = (text: QText) => root.append(h('p', {}, ...renderInline(t(text))));
+  // The learner's own wrong choice comes first, with why it does not fit: the right answer alone does not say what was wrong.
+  if ((item.kind === 'mcq' || item.kind === 'predict-output') && typeof given === 'string') {
+    const mine = (item.options ?? []).find((o) => o.id === given && !o.correct);
+    if (mine) {
+      root.append(h('strong', {}, t(bi('Ваш ответ', 'Your answer'))));
+      add(mine.text);
+      if (mine.why) root.append(renderMd(t(mine.why)));
+    }
+  }
   root.append(h('strong', {}, t(bi('Правильный ответ', 'Reference answer'))));
   switch (item.kind) {
     case 'mcq': case 'multi': case 'predict-output':

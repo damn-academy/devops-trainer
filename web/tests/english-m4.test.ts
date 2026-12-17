@@ -431,3 +431,10 @@ describe('review round of 17.12.2026: Galina’s findings kept as tests', () => 
     expect(src).toContain('not winned');
   });
 });
+
+describe('review round of 17.12.2026: Denis’s findings kept as tests', () => {
+  it('reads an adverb between the subject and the verb after if', () => {
+    for (const x of ['If I suddenly had a whole free month, I would go to Japan.', 'If you suddenly had a free month, what would you do?', 'If I really wanted it, I’d do it.']) expect(conditionalSlip(x), x).toBeNull();
+    expect(conditionalSlip('If I suddenly have a free month, I would go to Japan.')?.kind).toBe('presentWould');
+  });
+});
