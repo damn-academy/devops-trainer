@@ -4,6 +4,7 @@
 // Older published token bundles remain readable through renderRelease below.
 
 import { apiPath, Kube, now, setCondition, type Obj } from './client';
+import { milliOf } from './quota';
 import { parseNamespaceValues, tenantNamespace, tenantObjects } from './tenant';
 import { accountName } from './credentials';
 import { manifestIdentity, releaseAnnotations, renderChart, validateStorage } from './helm-render';
@@ -388,9 +389,12 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
       const rolledOut = async (c: Obj | undefined): Promise<boolean> => {
         if (!c) return false;
         const pods: Obj[] = (await kube.get(`/api/v1/namespaces/${c.metadata.namespace}/pods?labelSelector=${encodeURIComponent(`cnpg.io/cluster=${c.metadata.name},cnpg.io/podRole=instance`)}`)).items ?? [];
-        const want = JSON.stringify(c.spec?.resources ?? {});
+        // The API server sorts a pod's resource lists and canonicalizes quantities; a Cluster keeps them as written.
+        // Only what the Cluster asks for is compared: a LimitRange may add defaults to the pod.
+        const want: Obj = c.spec?.resources ?? {};
+        const matches = (r: Obj | undefined) => ['limits', 'requests'].every((k) => Object.entries(want[k] ?? {}).every(([n, q]) => milliOf(r?.[k]?.[n]) === milliOf(q)));
         const live = pods.filter((p) => !p.metadata.deletionTimestamp && (p.status?.conditions ?? []).some((x: Obj) => x.type === 'Ready' && x.status === 'True'));
-        return live.length >= (c.spec?.instances ?? 1) && live.every((p) => JSON.stringify(p.spec?.containers?.[0]?.resources ?? {}) === want);
+        return live.length >= (c.spec?.instances ?? 1) && live.every((p) => matches(p.spec?.containers?.[0]?.resources));
       };
       const waitReady = async () => {
         const plural: Record<string, string> = { Cluster: 'clusters', DataVolume: 'datavolumes', VirtualMachine: 'virtualmachines' };
