@@ -88,7 +88,8 @@ spec:
 const flux = (c: CozyFacts, kind: string, name: string) => front(c)?.inside.flux.find((x) => x.kind === kind && x.name === name && x.ns === 'flux-system');
 const commits = (c: CozyFacts) => (c.git?.commits ?? []).filter((x) => x.repo === 'team');
 const auditFile = (files: Record<string, string>) => files['platform/postgres-audit.yaml'] ?? '';
-const describesAudit = (text: string) => /^kind:\s*Postgres\s*$/m.test(text) && /^\s+name:\s*audit\s*$/m.test(text);
+// The learner's file keeps the draft's comments after the values.
+const describesAudit = (text: string) => /^kind:\s*Postgres\s*(#.*)?$/m.test(text) && /^\s+name:\s*["']?audit["']?\s*(#.*)?$/m.test(text);
 /** The repository's newest commit: the Git server lists commits in the order they were made. */
 const head = (c: CozyFacts) => commits(c).at(-1);
 
