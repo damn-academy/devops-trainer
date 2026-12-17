@@ -36,6 +36,15 @@ const open = async (page, route) => {
   await expect(page.locator('main#main')).not.toBeEmpty();
 };
 
+// A lab shows its start button only after it has fetched the image manifest, so the
+// button is often not there yet right after the lesson renders. Wait for the button,
+// or for the boot progress or a terminal if the lab started by itself, instead of
+// looking only once.
+const startLab = async (lab, start) => {
+  await expect(start.or(lab.locator('.v86-phase, .xterm')).first()).toBeVisible({ timeout: 60_000 });
+  if (await start.isVisible()) await start.click();
+};
+
 await step('home', async (page) => {
   await open(page, '#/');
   await expect(page.locator('ul.catalog-grid li').first()).toBeVisible();
@@ -71,8 +80,8 @@ await step('v86-real-linux', async (page) => {
   const lab = page.locator('.rl-lab').first();
   await lab.scrollIntoViewIfNeeded();
   const start = lab.locator('.v86-offer button.btn.primary');
-  if (await start.isVisible().catch(() => false)) await start.click();
   const t0 = Date.now();
+  await startLab(lab, start);
   await expect(lab.locator('.v86-status')).toContainText(/new 10\.0\.0\.11/, { timeout: 240_000 });
   console.log(`v86: ready ${Date.now() - t0} ms after start; status: ${(await lab.locator('.v86-status').innerText()).slice(0, 200)}`);
   const goal = lab.locator('li.goal[data-task="gpt"]');
@@ -86,7 +95,7 @@ await step('cloud-lab', async (page) => {
   const lab = page.locator('.lab.cl').first();
   await lab.scrollIntoViewIfNeeded();
   const start = lab.getByRole('button', { name: /Start the lab|Запустить лабораторию/ });
-  if (await start.isVisible().catch(() => false)) await start.click();
+  await startLab(lab, start);
   const goal = lab.locator('li.goal[data-task="public"]');
   const chip = goal.locator('button.chip.cmd');
   const t0 = Date.now();
