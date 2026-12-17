@@ -32,6 +32,7 @@ import './obs/rbac';
 import './obs/writer';
 import './psql';
 import './state/backups';
+import './state/tenant-projection';
 import './state/tenantsecrets';
 import './tenantk8s/controller';
 import './tenantk8s/facts';
