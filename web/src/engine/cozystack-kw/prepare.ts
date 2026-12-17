@@ -64,6 +64,7 @@ export async function prepareLab(p: LabHome, lab: CozyLab, say: (s: string) => v
       },
       say,
       setEnv: (name, value) => { p.env = { ...p.env, [name]: value }; },
+      setFile: (name, content) => { if (p.files[name] === undefined) p.files[name] = t(content); },
     });
   }
   p.files = { ...Object.fromEntries(Object.entries(lab.files ?? {}).map(([k, v]) => [k, t(v)])), ...p.files };

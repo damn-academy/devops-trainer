@@ -274,6 +274,8 @@ export interface LabSetup {
   say(s: string): void;
   /** Sets an environment variable of the learner's terminal (kept with the lab's home). */
   setEnv(name: string, value: string): void;
+  /** Puts a file into the learner's home directory unless the learner already has one by that name (a Bi gives it in the page's language); it takes the place of the lab's `files` entry. */
+  setFile(name: string, content: string | Bi): void;
 }
 
 /**
