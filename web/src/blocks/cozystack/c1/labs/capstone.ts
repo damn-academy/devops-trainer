@@ -5,7 +5,10 @@
 // with users, a password minted through the Credentials API and backups to
 // the platform's backup bucket; Redis; Kafka with a topic; the cluster `front`
 // with the frontend delivered from Git by Flux; HTTPS publishing through the
-// ingress-nginx addon; load and the CPU alert; the failure of the node with
+// ingress-nginx addon; a jam behind a forgotten transaction that fires
+// CloudNativePG's BackendsWaiting in the tenant's Alerta (cnpg-default-alerts.yaml:
+// cnpg_backends_waiting_total > 300 for 1m; max_connections 100 by default in
+// the postgres chart, so the team raises it); the failure of the node with
 // the database primary; and the recovery from a backup after a mistake.
 //
 // Every goal is checked on the facts of the platform (CozyFacts), as in the
@@ -216,7 +219,8 @@ export const publishedHttps = (c: CozyFacts) =>
   !!front(c)?.inside.ingresses.some((i) => i.name === 'web' && i.hosts.includes(FRONT_HOST)) &&
   !!c.net?.requests.some((r) => r.url.startsWith(`https://${FRONT_HOST}`) && r.status === 200 && /^pod .*\/web-/.test(r.from));
 
-export const loadAlert = (c: CozyFacts) => !!c.alerts?.some((a) => a.ns === NS && /orders/.test(a.app) && a.rule === 'CPUHigh' && !!a.firedAt);
+/** BackendsWaiting fired on Postgres orders, and the transaction that held the lock is over (the alert resolved). */
+export const loadAlert = (c: CozyFacts) => !!c.alerts?.some((a) => a.ns === NS && /(^|-)orders$/.test(a.app) && a.rule === 'BackendsWaiting' && !!a.firedAt && a.state === 'resolved');
 
 const pgFact = (c: CozyFacts, name: string) => c.postgres.find((p) => p.name === name && p.ns === NS);
 export const failedOver = (c: CozyFacts) => (pgFact(c, 'orders')?.failovers ?? 0) >= 1;
@@ -264,8 +268,8 @@ export const capstone: CozyLab = {
       minutes: '0–25',
       body: [
         bi(
-          'Вы работаете от имени `erin@example.org`, администратора тенанта academy. Команда платформы завела этот тенант с квотой в 64 процессора, 128 ГиБ памяти и 300 ГиБ хранилища и включила системный бакет `cozy-backups`, в который класс `cozy-default` сохраняет копии баз. Заказывать можно в консоли или манифестами через kubectl, как вам удобнее; если пишете манифест, пишите его целиком, потому что частичный манифест, отправленный через `kubectl apply`, сотрёт пользователей и базы, которых в нём нет.',
-          'You work as `erin@example.org`, the administrator of tenant academy. The platform team set this tenant up with a quota of 64 CPUs, 128 GiB of memory and 300 GiB of storage and turned on the system bucket `cozy-backups`, where the class `cozy-default` keeps database backups. You may order in the console or with manifests through kubectl, whichever suits you; if you write a manifest, write it in full, because a partial manifest sent with `kubectl apply` wipes the users and databases it leaves out.',
+          'Вы работаете от имени `erin@example.org`, администратора тенанта academy. Команда платформы завела этот тенант и выделила на весь сервис квоту в 64 процессора, 128 ГиБ памяти и 300 ГиБ хранилища и включила системный бакет `cozy-backups`, в который класс `cozy-default` сохраняет копии баз. Заказывать можно в консоли или манифестами через kubectl, как вам удобнее; если пишете манифест, пишите его целиком, потому что частичный манифест, отправленный через `kubectl apply`, сотрёт пользователей и базы, которых в нём нет.',
+          'You work as `erin@example.org`, the administrator of tenant academy. The platform team set this tenant up and granted the whole service a quota of 64 CPUs, 128 GiB of memory and 300 GiB of storage and turned on the system bucket `cozy-backups`, where the class `cozy-default` keeps database backups. You may order in the console or with manifests through kubectl, whichever suits you; if you write a manifest, write it in full, because a partial manifest sent with `kubectl apply` wipes the users and databases it leaves out.',
         ),
         bi(
           'Сервису нужна база PostgreSQL `orders` из двух экземпляров с двумя пользователями: `web`, от имени которого пишет сервис, и `report`, от имени которого отдел отчётов только читает. В базе данных `orders` пользователь `web` должен быть администратором, а `report` — читателем. Архив журнала базы должен уходить в системный бакет платформы. Когда база станет готова, выпустите пароль пользователя `web` через Credentials API, войдите с ним в базу `orders`, создайте таблицу `orders` и добавьте в неё хотя бы три заказа.',
@@ -384,15 +388,15 @@ export const capstone: CozyLab = {
       minutes: '90–105',
       body: [
         bi(
-          'Перед запуском сервис должен выдержать час пик и отказ сервера. Дайте базе `orders` нагрузку, достаточную, чтобы сработало правило оповещения о процессоре, и найдите его на вкладке «Мониторинг». Затем выясните, на каком узле работает основной экземпляр базы, выключите этот узел, дождитесь, пока база переключится на другой экземпляр, и верните узел. В конце база снова должна работать из двух экземпляров.',
-          'Before launch the service must survive a rush hour and a server failure. Give the database `orders` enough load for the CPU alert rule to fire, and find the rule on the Monitoring tab. Then find out which node runs the database primary, power that node off, wait until the database fails over to the other instance, and bring the node back. At the end the database must run with two instances again.',
+          'Перед запуском сервис должен выдержать час пик и отказ сервера. Сначала проверьте, что команда узнает о заторе в базе раньше пользователей. Смоделируйте забытую транзакцию: пусть она держит блокировку таблицы `load_requests`, пока сотни клиентов команды `load` пытаются в неё писать, и дождитесь, пока в Alerta тенанта сработает правило CloudNativePG BackendsWaiting о соединениях, которые ждут блокировку. Правило срабатывает, когда ждут больше 300 соединений, а база по умолчанию принимает только 100, поэтому сначала увеличьте в заказе базы параметр PostgreSQL `max_connections`. Когда правило сработает, завершите транзакцию и убедитесь, что оповещение закрылось. Затем выясните, на каком узле работает основной экземпляр базы, выключите этот узел, дождитесь, пока база переключится на другой экземпляр, и верните узел. В конце база снова должна работать из двух экземпляров.',
+          'Before launch the service must survive a rush hour and a server failure. First make sure the team learns about a jam in the database before the users do. Model a forgotten transaction: let it hold a lock on the table `load_requests` while hundreds of clients of the command `load` try to write to it, and wait until the CloudNativePG rule BackendsWaiting about connections waiting for a lock fires in the tenant’s Alerta. The rule fires when more than 300 connections wait, and the database accepts only 100 by default, so first raise the PostgreSQL parameter `max_connections` in the database’s order. When the rule has fired, end the transaction and make sure the alert resolved. Then find out which node runs the database primary, power that node off, wait until the database fails over to the other instance, and bring the node back. At the end the database must run with two instances again.',
         ),
       ],
       goals: [
         {
           id: 'load',
-          text: bi('Под нагрузкой на базе `orders` сработало правило CPUHigh', 'Under load the rule CPUHigh fired on the database `orders`'),
-          hint: bi('Нагрузку даёт команда `load` терминала; правилу нужна минута высокой загрузки процессора.', 'The terminal command `load` gives load; the rule needs a minute of high CPU use.'),
+          text: bi('Правило BackendsWaiting сработало на базе `orders` и закрылось после конца транзакции', 'The rule BackendsWaiting fired on the database `orders` and resolved after the transaction ended'),
+          hint: bi('Параметры PostgreSQL задаёт раздел `postgresql.parameters` заказа; у команды `load` есть ключ числа клиентов и запуск в фоне, а блокировку держит открытая транзакция в psql, как в модуле 12. Правило ждёт минуту, пока условие держится.', 'The section `postgresql.parameters` of the order sets PostgreSQL parameters; the command `load` has a key for the number of clients and runs in the background, and an open transaction in psql holds the lock, as in module 12. The rule waits a minute while the condition holds.'),
           check: (f) => loadAlert(f.c),
         },
         {

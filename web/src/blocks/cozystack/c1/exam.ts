@@ -17,7 +17,7 @@
 //     (8) + 1 quiz item;
 //   buckets and backups 10 — a backup of a database in the platform bucket
 //     (8, required) + 1 quiz item;
-//   observability and troubleshooting 10 — an alert that fired under load,
+//   observability and troubleshooting 10 — BackendsWaiting fired behind a held lock,
 //     or a revoked password found in the console logs (8) + 1 quiz item.
 // Every real task has a pool of alternatives with other names, and a retake
 // (after 24 hours) gets another variant of names in every pool
@@ -231,11 +231,11 @@ const alertTask: ExamTask = real(
   'obs-alert',
   8,
   bi(
-    'Команда хочет убедиться, что узнает о перегрузке базы раньше пользователей. Дайте любой базе тенанта нагрузку, при которой срабатывает правило оповещения о процессоре, и найдите сработавшее правило на вкладке «Мониторинг».',
-    'The team wants to make sure it learns about an overloaded database before the users do. Load any database of the tenant until the CPU alert rule fires, and find the fired rule on the Monitoring tab.',
+    'Команда хочет убедиться, что узнает о заторе в базе раньше пользователей. Смоделируйте в любой базе Postgres тенанта забытую транзакцию, за блокировкой которой встают в очередь сотни клиентов команды `load`, и дождитесь, пока в Alerta тенанта сработает правило CloudNativePG BackendsWaiting. Учтите, что правило срабатывает, когда ждут больше 300 соединений, а база по умолчанию принимает только 100.',
+    'The team wants to make sure it learns about a jam in a database before the users do. In any Postgres database of the tenant, model a forgotten transaction behind whose lock hundreds of clients of the command `load` queue up, and wait until the CloudNativePG rule BackendsWaiting fires in the tenant’s Alerta. Keep in mind that the rule fires when more than 300 connections wait, while the database accepts only 100 by default.',
   ),
-  ['cozy.alert-rule', 'cozy.tenant-monitoring'],
-  [goal('fired', bi('На базе тенанта сработало правило CPUHigh.', 'The rule CPUHigh fired on a database of the tenant.'), (c) => !!c.alerts?.some((a) => a.ns === NS && a.rule === 'CPUHigh' && !!a.firedAt))],
+  ['cozy.alert-rule', 'cozy.alerta', 'cozy.tenant-monitoring'],
+  [goal('fired', bi('На базе тенанта сработало правило BackendsWaiting.', 'The rule BackendsWaiting fired on a database of the tenant.'), (c) => !!c.alerts?.some((a) => a.ns === NS && a.rule === 'BackendsWaiting' && !!a.firedAt))],
   { pool: 'obs' },
 );
 

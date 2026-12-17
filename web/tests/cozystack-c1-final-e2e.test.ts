@@ -187,8 +187,6 @@ const sql = async (connect: string, password: string, lines: string[]) => {
 describe.skipIf(!enabled)('C1 capstone and exam on a fresh platform', () => {
   beforeAll(async () => {
     vm.runInThisContext(readFileSync(`${DIR}/wasm_exec.js`, 'utf8'));
-    // GOMEMLIMIT 400MiB of platform.ts never reaches the API with the C1 catalog (log-eng2: 950MiB/GOGC 30 boots in about a minute).
-    (globalThis as { __cozystackGoEnv?: unknown }).__cozystackGoEnv = { kube: { GOMEMLIMIT: process.env.KUBE_GOMEMLIMIT ?? '950MiB', GOGC: '30' } };
     const [kubeMod, cozyMod] = await Promise.all([WebAssembly.compile(readFileSync(`${DIR}/kube.wasm`)), WebAssembly.compile(readFileSync(`${DIR}/cozy.wasm`))]);
     const platform = await import('../src/engine/cozystack-kw/platform');
     h.ids = platform.IDENTITIES;
@@ -313,7 +311,19 @@ spec:
     }, 3_000_000);
 
     it('lives through load and the failure of the primary’s node', async () => {
-      await run('load postgres orders --for 90s');
+      // max_connections 100 by default: raise it with the full manifest so that 400 clients can wait.
+      await apply('orders.yaml', h.home.files['orders.yaml'] + '  postgresql:\n    parameters:\n      max_connections: "500"\n');
+      await until('max_connections applied', async () => /500/.test((await run('kubectl get postgreses.apps.cozystack.io orders -n tenant-academy -o jsonpath={.spec.postgresql.parameters.max_connections}')).out) && /^orders\s+True\s+True/m.test((await run('kubectl get postgreses.apps.cozystack.io -n tenant-academy')).out), 600_000);
+      const bg = await run('load postgres orders --clients 400 --for 300s &');
+      expect(bg.code, bg.out).toBe(0);
+      await until('load_requests exists', async () => /load_requests/.test(JSON.stringify((await h.collect(h.tab, h.record)).sql[`${NS}/postgres-orders`] ?? {})), 120_000);
+      expect((await run('psql -h postgres-orders-rw.tenant-academy app')).code).toBe(0);
+      await run('BEGIN;');
+      expect((await run('LOCK TABLE load_requests;')).out).not.toMatch(/ERROR/);
+      await until('BackendsWaiting fired', async () => (await h.collect(h.tab, h.record)).alerts?.some((a) => a.rule === 'BackendsWaiting' && a.ns === NS && !!a.firedAt), 300_000);
+      await notYet(lab, 'load');
+      await run('COMMIT;');
+      await run('\\q');
       await reach(lab, 'load', 300_000);
       await run('kubectl get clusters.postgresql.cnpg.io -n tenant-academy');
       const node = (await h.collect(h.tab, h.record)).postgres.find((p) => p.name === 'orders' && p.ns === NS)!.primaryNode;
@@ -396,8 +406,18 @@ spec:
         await until(`${name} ready`, async () => new RegExp(`^${name}\\s+True\\s+True`, 'm').test((await run(`kubectl get postgreses.apps.cozystack.io -n ${NS}`)).out), 600_000);
         await apply(`${name}-backup.yaml`, backupJob(`${name}-adhoc`, name));
       } else if (t.id === 'obs-alert') {
-        const target = tasks.find((x) => x.pool === 'lifecycle')!;
-        await run(`load postgres ${arg(target, /database `([a-z]+)`/)} --for 90s`);
+        // A database of its own with room for 400 clients (max_connections is 100 by default).
+        const db = 'jam';
+        await apply('jam.yaml', postgres(db, '  replicas: 1\n  postgresql:\n    parameters:\n      max_connections: "500"\n'));
+        await until(`${db} ready`, async () => new RegExp(`^${db}\\s+True\\s+True`, 'm').test((await run(`kubectl get postgreses.apps.cozystack.io -n ${NS}`)).out), 600_000);
+        expect((await run(`load postgres ${db} --clients 400 --for 300s &`)).code).toBe(0);
+        await until('load_requests exists', async () => /load_requests/.test(JSON.stringify((await h.collect(h.tab, h.record)).sql[`${NS}/postgres-${db}`] ?? {})), 120_000);
+        expect((await run(`psql -h postgres-${db}-rw.${NS} app`)).code).toBe(0);
+        await run('BEGIN;');
+        await run('LOCK TABLE load_requests;');
+        await solved(t);
+        await run('COMMIT;');
+        await run('\\q');
       } else if (t.id === 'obs-revoked') {
         await apply('watch.yaml', postgres('watch', '  replicas: 1\n  users:\n    svc: {}\n'));
         const pw = await mint('watch', 'svc');

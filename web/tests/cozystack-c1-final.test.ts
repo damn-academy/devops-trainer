@@ -93,7 +93,7 @@ describe('the course exam', () => {
     const texts = labs.flatMap((l) => [l.title.ru, l.intro.ru, ...l.parts.flatMap((p) => [p.title.ru, ...p.body.map((b) => (b as { ru: string }).ru), ...p.goals.flatMap((g) => [g.text.ru, g.hint.ru])])]);
     const findings = texts.flatMap((ru) => [
       ...lintRuStyle(ru.replace(/`[^`]*`/g, 'код')).map((x: { rules: string[]; sentence: string }) => `[${x.rules.join(',')}] ${x.sentence}`),
-      ...(/выпуск|молча|(^|[^а-яё])против([^а-яё]|$)/i.test(ru) ? [`forbidden form: ${ru.slice(0, 80)}`] : []),
+      ...(/выпуск|(^|[^а-яё])молча|(^|[^а-яё])против([^а-яё]|$)/i.test(ru) ? [`forbidden form: ${ru.slice(0, 80)}`] : []),
       ...(/\d (ГиБ|процессор|мин)/.test(ru) ? [`no non-breaking space: ${ru.slice(0, 80)}`] : []),
     ]);
     expect(findings).toEqual([]);
