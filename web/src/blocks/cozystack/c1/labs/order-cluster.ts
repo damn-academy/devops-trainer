@@ -23,7 +23,19 @@ spec:
   version: ""             # впишите: версию v1.35
   controlPlane:
     replicas: ""          # впишите: два экземпляра control plane, число без кавычек
----
+`, `apiVersion: apps.cozystack.io/v1alpha1
+kind: Kubernetes
+metadata:
+  name: ""                # fill in: the cluster name front
+  namespace: tenant-academy
+spec:
+  version: ""             # fill in: version v1.35
+  controlPlane:
+    replicas: ""          # fill in: two control plane instances, a number without quotes
+`);
+
+// cozystack-basics clusterroles.yaml (v1.8.0): cozy:tenant:admin lists kuberneteses, not kubernetesnodeses; super-admin has apps.cozystack.io '*'.
+const WORKERS_BLANK = bi(`# Группу узлов заказывает суперадминистратор тенанта (dana@example.org).
 apiVersion: apps.cozystack.io/v1alpha1
 kind: KubernetesNodes
 metadata:
@@ -34,16 +46,7 @@ spec:
   minReplicas: ""         # впишите: не меньше двух машин
   maxReplicas: ""         # впишите: не больше трёх машин
   instanceType: ""        # впишите: тип машины u1.medium
-`, `apiVersion: apps.cozystack.io/v1alpha1
-kind: Kubernetes
-metadata:
-  name: ""                # fill in: the cluster name front
-  namespace: tenant-academy
-spec:
-  version: ""             # fill in: version v1.35
-  controlPlane:
-    replicas: ""          # fill in: two control plane instances, a number without quotes
----
+`, `# A node pool is ordered by the tenant's super-admin (dana@example.org).
 apiVersion: apps.cozystack.io/v1alpha1
 kind: KubernetesNodes
 metadata:
@@ -71,12 +74,12 @@ export const orderCluster: CozyLab = {
   id: 'c1.order-cluster',
   title: bi('Заказать кластер', 'Order a cluster'),
   intro: bi(
-    'Фронтенду команды «Заказы» нужен свой кластер Kubernetes. От имени администратора тенанта academy вы проверите квоту тенанта, допишете манифест кластера `front` и его группы узлов `front-workers`, проследите, как в пространстве имён тенанта появляются control plane, etcd и машины узлов, а затем сами получите kubeconfig кластера и выведете его узлы.',
-    'The Orders team’s frontend needs a Kubernetes cluster of its own. As the administrator of tenant academy you will check the tenant quota, fill in the manifest of cluster `front` and its node pool `front-workers`, watch the control plane, etcd and the node machines appear in the tenant’s namespace, and then get the cluster’s kubeconfig yourself and list its nodes.',
+    'Фронтенду команды «Заказы» нужен свой кластер Kubernetes. От имени администратора тенанта academy вы проверите квоту тенанта и закажете кластер `front`, от имени суперадминистратора — его группу узлов `front-workers`, проследите, как в пространстве имён тенанта появляются control plane, etcd и машины узлов, а затем сами получите kubeconfig кластера и выведете его узлы.',
+    'The Orders team’s frontend needs a Kubernetes cluster of its own. As the administrator of tenant academy you will check the tenant quota and order cluster `front`, and as the super-admin its node pool `front-workers`, watch the control plane, etcd and the node machines appear in the tenant’s namespace, and then get the cluster’s kubeconfig yourself and list its nodes.',
   ),
   identity: 'academy-admin',
   panel: 'terminal',
-  files: { 'front.yaml': FRONT_BLANK },
+  files: { 'front.yaml': FRONT_BLANK, 'front-workers.yaml': WORKERS_BLANK },
   async setup(s) {
     await ensureClusterQuota(s);
     if (s.reached.length) return;
@@ -105,8 +108,8 @@ export const orderCluster: CozyLab = {
           'You work in the terminal as `erin@example.org`, the administrator of tenant academy. The team’s cluster will take up the tenant quota, so start with it: `kubectl get resourcequota -n tenant-academy` prints the object `tenant-quota`, which shows how much CPU, memory and storage the tenant already uses and how much it may use. Vellum’s platform team has raised the quota of academy for the cluster in advance; note how much CPU is free now.',
         ),
         bi(
-          'В домашней папке лежит заготовка `front.yaml` из двух объектов. Первый — приложение Kubernetes `front`: впишите версию `v1.35` и два экземпляра control plane. Второй — группа узлов KubernetesNodes: её имя начинается с имени кластера, поэтому группа называется `front-workers`, а в поле `cluster` указан кластер `front`. Группе нужно от двух до трёх машин типа `u1.medium`. Откройте файл командой `nano front.yaml`, впишите значения, отправьте его командой `kubectl apply -f front.yaml` и выведите оба приложения командой `kubectl get kuberneteses.apps.cozystack.io,kubernetesnodeses.apps.cozystack.io -n tenant-academy`.',
-          'Your home folder has the draft `front.yaml` with two objects. The first is the Kubernetes application `front`: fill in version `v1.35` and two control plane instances. The second is the KubernetesNodes node pool: its name starts with the cluster name, so the pool is called `front-workers`, and its `cluster` field names cluster `front`. The pool needs two to three machines of type `u1.medium`. Open the file with `nano front.yaml`, fill in the values, send it with `kubectl apply -f front.yaml` and list both applications with `kubectl get kuberneteses.apps.cozystack.io,kubernetesnodeses.apps.cozystack.io -n tenant-academy`.',
+          'В домашней папке лежат две заготовки. В `front.yaml` — приложение Kubernetes `front`: откройте файл командой `nano front.yaml`, впишите версию `v1.35` и два экземпляра control plane и отправьте его командой `kubectl apply -f front.yaml`. Вторая заготовка, `front-workers.yaml`, — группа узлов KubernetesNodes: её имя начинается с имени кластера, поэтому группа называется `front-workers`, а в поле `cluster` указан кластер `front`; группе нужно от двух до трёх машин типа `u1.medium`. Группы узлов заказывает только суперадминистратор тенанта, поэтому выберите в списке над консолью пользователя `dana@example.org`, отправьте второй файл командой `kubectl apply -f front-workers.yaml` и вернитесь к `erin@example.org`. Выведите оба приложения командой `kubectl get kuberneteses.apps.cozystack.io,kubernetesnodeses.apps.cozystack.io -n tenant-academy`.',
+          'Your home folder has two drafts. `front.yaml` holds the Kubernetes application `front`: open it with `nano front.yaml`, fill in version `v1.35` and two control plane instances, and send it with `kubectl apply -f front.yaml`. The second draft, `front-workers.yaml`, is the KubernetesNodes node pool: its name starts with the cluster name, so the pool is called `front-workers`, and its `cluster` field names cluster `front`; the pool needs two to three machines of type `u1.medium`. Only the tenant’s super-admin orders node pools, so pick the user `dana@example.org` in the list above the console, send the second file with `kubectl apply -f front-workers.yaml` and switch back to `erin@example.org`. List both applications with `kubectl get kuberneteses.apps.cozystack.io,kubernetesnodeses.apps.cozystack.io -n tenant-academy`.',
         ),
       ],
       goals: [
@@ -120,8 +123,8 @@ export const orderCluster: CozyLab = {
           id: 'ordered',
           text: bi('Заказаны кластер front с двумя экземплярами control plane и группа front-workers из 2–3 машин u1.medium', 'Cluster `front` with two control plane instances and the pool `front-workers` of 2–3 `u1.medium` machines are ordered'),
           hint: bi(
-            'Впишите значения в `front.yaml` и отправьте файл командой `kubectl apply -f front.yaml`. Если группа узлов называется просто `workers`, её чарт не установится: условие Ready назовёт префикс `front-`, с которого должно начинаться имя. Удалите такую группу командой `kubectl delete kubernetesnodeses.apps.cozystack.io workers -n tenant-academy` и закажите `front-workers`.',
-            'Fill in the values in `front.yaml` and send the file with `kubectl apply -f front.yaml`. If the pool is named just `workers`, its chart does not install: the Ready condition names the prefix `front-` the name must start with. Delete that pool with `kubectl delete kubernetesnodeses.apps.cozystack.io workers -n tenant-academy` and order `front-workers`.',
+            'Впишите значения в `front.yaml` и `front-workers.yaml`. Первый файл отправляет администратор тенанта, а второй — суперадминистратор `dana@example.org`: администратору тенанта API откажет в заказе группы узлов. Если группа узлов называется просто `workers`, её чарт не установится: условие Ready назовёт префикс `front-`, с которого должно начинаться имя. Удалите такую группу от имени суперадминистратора командой `kubectl delete kubernetesnodeses.apps.cozystack.io workers -n tenant-academy` и закажите `front-workers`.',
+            'Fill in the values in `front.yaml` and `front-workers.yaml`. The tenant administrator sends the first file, and the super-admin `dana@example.org` sends the second: the API refuses a node pool to a tenant administrator. If the pool is named just `workers`, its chart does not install: the Ready condition names the prefix `front-` the name must start with. Delete that pool as the super-admin with `kubectl delete kubernetesnodeses.apps.cozystack.io workers -n tenant-academy` and order `front-workers`.',
           ),
           check: (f) => ordered(f.c),
         },

@@ -73,7 +73,7 @@ const run = async (line: string, keys: string[] = [], stopAfterMs = 0): Promise<
   h.log.push(`${Date.now() - h.t0} [${h.home.identity}] $ ${line} -> ${code}\n${out.slice(0, 800)}`);
   return { code, out };
 };
-export const as = (id: IdentityId) => { h.home.identity = id; };
+const as = (id: IdentityId) => { h.home.identity = id; };
 
 /** The learner's edit of a home file: each [field, value] fills the next blank `field: ""` in order. */
 const fill = (file: string, values: [string, string][]) => {
@@ -162,9 +162,17 @@ describe.skipIf(!enabled)('C1 labs: every lab reaches its goals', () => {
       const lab = await start('c1.order-cluster');
       expect(h.home.identity).toBe('academy-admin');
       await run('kubectl get resourcequota -n tenant-academy');
-      fill('front.yaml', [['name', 'front'], ['version', 'v1.35'], ['replicas', '2'], ['name', 'front-workers'], ['cluster', 'front'], ['minReplicas', '2'], ['maxReplicas', '3'], ['instanceType', 'u1.medium']]);
+      fill('front.yaml', [['name', 'front'], ['version', 'v1.35'], ['replicas', '2']]);
       const a = await run('kubectl apply -f front.yaml');
       expect(a.code, a.out).toBe(0);
+      fill('front-workers.yaml', [['name', 'front-workers'], ['cluster', 'front'], ['minReplicas', '2'], ['maxReplicas', '3'], ['instanceType', 'u1.medium']]);
+      // Wrong path: a tenant administrator may not order a node pool (cozy:tenant:admin has no kubernetesnodeses).
+      const refused = await run('kubectl apply -f front-workers.yaml');
+      expect(refused.out).toMatch(/forbidden/i);
+      as('academy-super-admin');
+      const w = await run('kubectl apply -f front-workers.yaml');
+      expect(w.code, w.out).toBe(0);
+      as('academy-admin');
       await run('kubectl get kuberneteses.apps.cozystack.io,kubernetesnodeses.apps.cozystack.io -n tenant-academy');
       await reach(lab, 'ordered');
       await until('etcd and machines among the tenant pods', async () => {
@@ -265,12 +273,15 @@ describe.skipIf(!enabled)('C1 labs: every lab reaches its goals', () => {
     const HOST = 'front.academy.192-168-100-201.sslip.io';
     it('publishes web over HTTPS with the addons, the node role and a CA certificate, then shows the 503 without pods', async () => {
       const lab = await start('c1.front-https');
-      let t = h.home.files['front-addons.yaml'];
-      t = t.replace(/(- )""/, `$1${HOST}`).replace(/(roles:\n\s+- )""/, '$1ingress-nginx');
-      h.home.files['front-addons.yaml'] = t;
+      h.home.files['front-addons.yaml'] = h.home.files['front-addons.yaml'].replace(/(- )""/, `$1${HOST}`);
       fill('front-addons.yaml', [['enabled', 'true'], ['exposeMethod', 'Proxied'], ['enabled', 'true']]);
       const a = await run('kubectl apply -f front-addons.yaml');
       expect(a.code, a.out).toBe(0);
+      h.home.files['front-workers-role.yaml'] = h.home.files['front-workers-role.yaml'].replace(/(roles:\n\s+- )""/, '$1ingress-nginx');
+      as('academy-super-admin');
+      const role = await run('kubectl apply -f front-workers-role.yaml');
+      expect(role.code, role.out).toBe(0);
+      as('academy-admin');
       await reach(lab, 'addons');
       await until('both nodes with the role', async () => ((await run('kubectl --context front get nodes -L node-role.kubernetes.io/ingress-nginx')).out.match(/\sReady\s/g)?.length ?? 0) >= 2 && C1_LABS['c1.front-https'].parts[0].goals[1].check({ c: await h.collect(h.tab, h.record), done: new Map(), now: 0 }), 1_500_000);
       await run('kubectl get ingress -n tenant-academy');
