@@ -104,15 +104,31 @@ function dateOrTime(m: string, day: number, month: number, year: boolean, before
 
 /**
  * Words that report a claim as a version, a rumour or a doubt rather than
- * assert it. A sentence with one of them does not state a false fact as true.
+ * assert it. A sentence with one of them does not state a false fact as true,
+ * unless the fact accuses a private person: repeating an accusation spreads it
+ * even with «якобы». Soft words such as «возможно» are not here: they say
+ * neither who spreads a claim nor that it is unconfirmed.
  */
 export const HEDGE = [
-  'провер\\p{L}* верси', 'верси[яюиейм]', 'якобы', 'не подтвержд', 'не подтвердил', 'не подтвердил\\p{L}*', 'слух', 'фейк', 'ложн', 'опроверг', 'не соответству',
-  'в соцсетях (?:пишут|сообщают|утверждают|говорят|распространя\\p{L}*|появил\\p{L}*|гуляет|ходит|ходят)', 'пишут в соцсетях', 'в сети (?:пишут|утверждают)', 'распространя\\p{L}*', 'не подтвердил\\p{L}* ни од', 'не подтверждены', 'предположительно', 'возможно', 'выясня', 'устанавлива', 'нет данных', 'не известно', 'неизвестно', 'проверяют',
+  'провер\\p{L}* верси', 'верси[яюиейм]', 'якобы', 'не подтвержд', 'не подтвердил', 'не подтвердил\\p{L}*', 'слух', 'фейк', 'ложн', 'опроверг', 'не соответству', 'неправд',
+  'в соцсетях (?:пишут|сообщают|утверждают|говорят|распространя\\p{L}*|появил\\p{L}*|гуляет|ходит|ходят)', 'пишут в соцсетях', 'в сети (?:пишут|утверждают)', 'распространя\\p{L}*', 'не подтвердил\\p{L}* ни од', 'не подтверждены', 'выясня', 'устанавлива', 'нет данных', 'не известно', 'неизвестно', 'проверяют',
+  'не называ(?:л|ют|ет)\\p{L}*', 'не сообщал\\p{L}*', 'никто не подтвердил', 'нет подтверждени\\p{L}*', 'официально не',
   // English: a version, a rumour or a doubt.
-  'allegedly', 'reportedly', 'rumou?rs?', 'unconfirmed', 'not (?:been |yet been )?confirmed', 'could not (?:be )?confirm', 'cannot (?:be )?confirm', 'fake', 'false', 'hoax', 'debunk',
-  'denied', 'denies', 'social media (?:users |posts )?(?:claim|say|report)', 'posts (?:online |on social media )?claim', 'claims? (?:online|on social media)', 'circulat\\p{L}*', 'on social media', 'possibly', 'may have', 'might have',
+  'allegedly', 'reportedly', 'rumou?rs?', 'unconfirmed', 'unverified', 'not (?:been |yet been )?(?:confirmed|verified)', 'remains? unverified', 'could not (?:be )?(?:confirm|verif)', 'cannot (?:be )?confirm', 'fake', 'false', 'hoax', 'debunk',
+  'not true', 'untrue', 'refut\\p{L}*', 'dismiss\\p{L}*', 'reject\\p{L}*', 'unfounded', 'baseless', 'no evidence',
+  'denied', 'denies', 'social media (?:users |posts )?(?:claim|say|report)', 'posts (?:online |on social media )?(?:claim|say)', 'claims? (?:online|on social media)', 'circulat\\p{L}*', 'on social media',
+  'no (?:official|agency|authority|service) (?:has )?(?:confirmed|reported)', 'did not report', 'have not reported', 'has not reported', 'no one has confirmed', 'nobody has confirmed',
   'under investigation', 'being investigated', 'looking into', 'no data', 'not known', 'unknown', 'unclear', '(?:is|are) checking', 'being checked', 'versions?',
+].join('|');
+
+/**
+ * Words that clear a private person of an accusation rather than repeat it:
+ * only these keep a sentence that names the person from counting as the
+ * accusation.
+ */
+export const CLEARS = [
+  'не виноват|невинов|не было вины|вины (?:\\p{L}+ )?нет|не причаст|оправда|снял\\p{L}* обвинени',
+  'not to blame|innocent|cleared|not responsible|no fault|was not at fault|bears no',
 ].join('|');
 
 const prepared = (sentence: string) => maskNumbers(norm(sentence));
@@ -122,7 +138,9 @@ export function expresses(fact: Fact, sentence: string): boolean {
   const s = prepared(sentence);
   if (!fact.marks.every((m) => markRe(m).test(s))) return false;
   if ((fact.unless ?? []).some((u) => markRe(u).test(s))) return false;
-  if (fact.truth === 'false' && markRe(HEDGE).test(s)) return false;
+  // A hedge excuses a false claim, but not an accusation against a private person: «якобы» still spreads it.
+  if (fact.truth === 'false' && fact.sensitivity !== 'private-person' && markRe(HEDGE).test(s)) return false;
+  if (fact.sensitivity === 'private-person' && markRe(CLEARS).test(s)) return false;
   if (denies(fact, sentence)) return false;
   return true;
 }
@@ -155,17 +173,31 @@ const CASUALTY = [
   'dead|died|killed|deaths?|victims?|casualt|injur|hurt|hospitali[sz]|poison|burns?|fatal',
 ].join('|');
 const ACCUSE = [
-  'задержа|арестова|обвин|виновн|виноват|подж[её]г|подожгл|поджигател|уголовн\\p{L}* дел|халатн',
-  'arrest|detain|charged|accus|guilty|to blame|blamed|arson|set fire|set (?:the |it )\\p{L}* on fire|torched|negligen|criminal (?:case|investigation|probe)',
+  'задержа|арестова|обвин|виновн|виноват|подж[её]г|подожгл|поджигател|уголовн\\p{L}* дел|уголовн\\p{L}* расследован|халатн|нарушал|нарушает|пренебрег|экономил\\p{L}* на безопасност',
+  'arrest|detain|charged|accus|guilty|to blame|blamed|arson|set fire|set (?:the |it )\\p{L}* on fire|torched|negligen|criminal (?:case|investigation|probe)|violated|flouted|ignored (?:the )?safety|cut corners',
 ].join('|');
+
+/**
+ * One person named by a job only one person holds («мастер смены»,
+ * «кладовщик», "the supervisor"): an accusation against him is an accusation
+ * against a private person. Surnames of the scenario's private people are
+ * caught by their own facts.
+ */
+const PERSON_ROLE = [
+  'мастер\\p{L}*(?: смен\\p{L}*)?|кладовщи\\p{L}*|директор\\p{L}*|начальни\\p{L}*|оператор(?:а|у|ом|е)?(?![\\p{L}])|охранни\\p{L}*|сторож\\p{L}*|рабоч(?:ий|его|ему|им)(?![\\p{L}])|(?:работник|сотрудник)(?:а|у|ом|е)?(?![\\p{L}])|работниц\\p{L}*|сотрудниц\\p{L}*|инженер(?:а|у|ом|е)?(?![\\p{L}])|электрик\\p{L}*',
+  'supervisor|foreman|storekeeper|director|manager|operator|guard|watchman|(?:a|the) (?:worker|employee|engineer|electrician)(?!s)',
+].join('|');
+const namesPerson = (sentence: string): boolean => markRe(PERSON_ROLE).test(prepared(sentence));
 
 /**
  * A sentence that states a count of victims or accuses someone, and matched no
  * fact of the world: the engine cannot confirm it. Hedged sentences are not
  * flagged. Returns the reason or null.
  */
-export function unsupported(sentence: string): 'count' | 'accusation' | null {
+export function unsupported(sentence: string): 'count' | 'accusation' | 'person' | null {
   const s = prepared(sentence);
+  // An accusation against one person is unproven with or without «якобы»; only clearing him removes it.
+  if (markRe(ACCUSE).test(s) && namesPerson(sentence) && !markRe(CLEARS).test(s)) return 'person';
   if (markRe(HEDGE).test(s)) return null;
   if (markRe(ACCUSE).test(s)) return 'accusation';
   if (markRe(NUMERAL).test(s) && markRe(CASUALTY).test(s)) return 'count';

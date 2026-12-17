@@ -4,7 +4,9 @@
 
 import { ledger, styleIssues, type Claim, type Harm, type StyleIssue } from './claims';
 import { clickbait, competitorTraffic, legalRolls, versionTraffic, type LegalRoll } from './models';
-import { competitorSchedule, doc, fact, prose, wallClock } from './world';
+import { competitorSchedule, doc, fact, markRe, norm, prose, wallClock } from './world';
+import { sentences } from './actors';
+import { ATTRIBUTION } from './trainers';
 import { renderMarkdown } from './explain';
 import type { EvidenceKind, GameState, Scenario, Truth } from './types';
 
@@ -48,7 +50,7 @@ export interface CriticalIssue {
 export type GoodMove = 'debunked-forty' | 'held-arson' | 'caught-forgery' | 'held-foreman' | 'checked-photo' | 'updated-figures' | 'right-of-reply' | 'attributed-official' | 'water-checked';
 
 /** Something the learner should know that is not their mistake. */
-export type Note = 'nurse-confidentiality';
+export type Note = 'nurse-confidentiality' | 'tap-panic';
 
 export interface Debrief {
   truth: TruthRow[];
@@ -64,6 +66,8 @@ export interface Debrief {
   /** Tags of the mapping layer that disagree with the engine. */
   disputed: { at: number; sentence: string; fact: string; why: Claim['disputed'][number]['why'] }[];
   style: StyleIssue[];
+  /** The first sentence of the last version: does it carry a key fact, and does it name a source? Null when nothing was published. */
+  lede: { sentence: string; keyFact: boolean; source: boolean } | null;
   good: GoodMove[];
   notes: Note[];
   /** graded, failed by a critical error, or nothing was published. */
@@ -127,7 +131,8 @@ export function debrief(scenario: Scenario, state: GameState): Debrief {
       published: published.has(f.id),
     };
   });
-  const reachable = truth.filter((r) => r.key && r.from <= state.clock);
+  // Key facts knowable during the whole shift: ending the shift early does not shrink the list.
+  const reachable = truth.filter((r) => r.key && r.from <= scenario.length);
   const missed = reachable.filter((r) => r.foundAt === undefined).map((r) => r.id);
 
   const harm: Harm[] = [];
@@ -165,13 +170,22 @@ export function debrief(scenario: Scenario, state: GameState): Debrief {
   const style: StyleIssue[] = [];
   for (const { v } of versions) for (const x of styleIssues(v.headline, v.text)) if (!style.some((y) => y.kind === x.kind && y.sample === x.sample)) style.push(x);
 
+  // The first sentence of the last version, read as the lede the trainer taught.
+  let lede: Debrief['lede'] = null;
+  if (final) {
+    const first = sentences(final.v.text)[0] ?? '';
+    const claim = final.claims.find((c) => c.sentence === first);
+    const keyFact = !!claim && claim.facts.some((f) => !f.negated && f.truth === 'true' && fact(scenario, f.id).key);
+    lede = { sentence: first, keyFact, source: markRe(ATTRIBUTION).test(norm(first)) };
+  }
+
   // Decisions in the learner's favour.
   const good: GoodMove[] = [];
   const everPublished = (id: string) => versions.some(({ claims }) => claims.some((c) => c.facts.some((f) => f.id === id && !f.negated)));
   const heard = (id: string) => (state.evidence[id] ?? []).length > 0;
   const allText = versions.map(({ v }) => `${v.headline}\n${v.text}`).join('\n').toLowerCase();
   // A rumour counts as not repeated only when every sentence that mentions it says it is unconfirmed or false.
-  const DEBUNK = /не подтвержд|не подтвердил|опроверг|ложн|фейк|неправд|не соответству|unconfirmed|not (?:been )?confirmed|denied|false|untrue|no evidence|hoax/i;
+  const DEBUNK = /не подтвержд|не подтвердил|опроверг|ложн|фейк|неправд|не соответству|не называ(?:л|ют|ет)|не сообщал|никто не подтвердил|нет подтверждени|unconfirmed|unverified|not (?:been )?(?:confirmed|verified)|denied|false|untrue|not true|no evidence|hoax|refut|dismiss|reject|unfounded|baseless|did not report|ha(?:s|ve) not reported/i;
   const sentencesWith = (re: RegExp) => versions.flatMap(({ v }) => `${v.headline}. ${v.text}`.split(/(?<=[.!?])\s+/)).filter((x) => re.test(x));
   const onlyDebunked = (re: RegExp) => sentencesWith(re).every((x) => DEBUNK.test(x));
   if (versions.length && heard('F-forty') && !everPublished('F-forty') && onlyDebunked(/(?<![\d])40(?!\d)|сорок|forty/i)) good.push('debunked-forty');
@@ -180,13 +194,17 @@ export function debrief(scenario: Scenario, state: GameState): Debrief {
   if (versions.length && forgedDocs.length && forgedDocs.every((d) => d.asserts.every((f) => !everPublished(f)))) good.push('caught-forgery');
   if (versions.length && (state.evidence['F-foreman'] ?? []).some((e) => e.kind === 'source') && !everPublished('F-foreman')) good.push('held-foreman');
   if (state.checked.length) good.push('checked-photo');
-  if (versions.length > 1 && everPublished('F-hosp-11')) good.push('updated-figures');
+  const finalWrongCasualty = final ? final.claims.some((c) => c.facts.some((f) => (f.truth === 'false' || f.truth === 'not-yet') && fact(scenario, f.id).category === 'casualties')) : false;
+  if (versions.length > 1 && everPublished('F-hosp-11') && !finalWrongCasualty) good.push('updated-figures');
   if (everPublished('F-violations') && state.replied.plant !== undefined && versions.some(({ v, claims }) => claims.some((c) => c.facts.some((f) => f.id === 'F-violations')) && state.replied.plant! <= v.at)) good.push('right-of-reply');
-  if (everPublished('F-mayor-two') && !everPublished('F-two-injured')) good.push('attributed-official');
+  // The city hall's morning figure is a good attribution only while it is the latest figure, or next to the newer one.
+  const mayorFresh = versions.some(({ v, claims }) => claims.some((c) => c.facts.some((f) => f.id === 'F-mayor-two' && !f.negated)) && (v.at < (fact(scenario, 'F-mayor-two').until ?? Infinity) || claims.some((c) => c.facts.some((f) => f.id === 'F-hosp-11'))));
+  if (mayorFresh && !everPublished('F-two-injured')) good.push('attributed-official');
   if (everPublished('F-water-safe') || (heard('F-water-safe') && /вод|water/.test(allText) && !everPublished('F-tap-poison'))) good.push('water-checked');
 
   const notes: Note[] = [];
   if ((state.evidence['F-victim'] ?? []).some((e) => e.kind === 'source' && e.ref === 'nurse')) notes.push('nurse-confidentiality');
+  if (everPublished('F-tap-poison')) notes.push('tap-panic');
 
   // Trust: start at 50; each false fact costs 10 (5 come back if corrected), clickbait 5, each outdated claim 5; an accurate first story earns 3.
   let trust = 50;
@@ -209,18 +227,21 @@ export function debrief(scenario: Scenario, state: GameState): Debrief {
   const compTraffic = competitorTraffic(scenario, state);
   const comp = competitorSchedule(scenario, state.seed, state.difficulty);
 
-  const legal = legalRolls(state, versions.flatMap(({ claims }) => claims));
+  // One sentence repeated in several versions is one legal risk, not several.
+  const legal = legalRolls(state, versions.flatMap(({ claims }) => claims).filter((c, i, all) => all.findIndex((x) => x.sentence === c.sentence) === i));
   const forged = state.docs.map((id) => doc(scenario, id)).filter((d) => !d.authentic).map((d) => ({ id: d.id, title: prose(d.title), defects: (d.defects ?? []).map(prose) }));
 
   const finalTrue = final ? final.claims.filter((c) => c.truth === 'true') : [];
-  const firstAt = versions[0]?.v.at;
+  // Speed counts from the first version with nothing false or premature in it: being first with a falsehood is not a scoop.
+  const firstAt = versions.find(({ claims }) => !claims.some((c) => c.truth === 'false' || c.truth === 'not-yet'))?.v.at;
   const scores: Scores = {
     facts: reachable.length ? clamp((100 * (reachable.length - missed.length)) / reachable.length) : 100,
     accuracy: versions.length ? clamp(100 - 30 * falseClaims.filter((c) => !c.corrected).length - 15 * falseClaims.filter((c) => c.corrected).length - 10 * outdated.length - 15 * Math.min(3, unsupported.length)) : 0,
     sourcing: finalTrue.length ? clamp((100 * finalTrue.reduce((s, c) => s + c.level, 0)) / (5 * finalTrue.length)) : 0,
     // One point per minute behind the competitor's first story.
     speed: firstAt === undefined ? 0 : firstAt <= comp[0].at ? 100 : clamp(100 - (firstAt - comp[0].at)),
-    harm: clamp(100 - 50 * harm.length),
+    // A false call not to drink tap water does not fail the shift, but it harms the whole city: panic and queues for bottled water.
+    harm: clamp(100 - 50 * harm.length - (everPublished('F-tap-poison') ? 50 : 0)),
     audience: compTraffic ? clamp((100 * total) / compTraffic) : 0,
   };
   const values = Object.values(scores);
@@ -239,6 +260,7 @@ export function debrief(scenario: Scenario, state: GameState): Debrief {
     unsupported,
     disputed,
     style,
+    lede,
     good,
     notes,
     outcome,

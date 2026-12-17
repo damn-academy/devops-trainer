@@ -56,16 +56,17 @@ export interface LedeCheck {
 const states = (f: LedeFact, text: string) => f.marks.every((m) => markRe(m).test(text)) && !(f.unless ?? []).some((u) => markRe(u).test(text));
 
 /** Words that say a rumour is unconfirmed: naming who spreads it is not enough. */
-const DOUBT = 'не подтвержд|не подтвердил|ничем не подтвержд|слух|нет данных|неизвестно|не известно|опроверг|якобы|unconfirmed|not (?:been )?confirmed|rumou?r|no evidence|nothing confirms|denied|allegedly';
-/** A rumour mentioned as a rumour, with a word saying it is unconfirmed, is not stated as fact. */
-const hedged = (text: string) => markRe(DOUBT).test(text);
+const DOUBT = 'не подтвержд|не подтвердил|ничем не подтвержд|слух|опроверг|неправд|ложн|фейк|unconfirmed|unverified|not (?:been |yet been )?(?:confirmed|verified)|could not (?:be )?(?:confirmed|verified)|remains? unverified|rumou?r|no evidence|nothing confirms|denied|baseless|unfounded|not true|untrue|false|refut\\p{L}*|dismiss\\p{L}*|hoax';
+/** A rumour is stated as fact by a sentence that carries it without a word saying it is unconfirmed; a doubt elsewhere in the lede does not excuse it. */
+const sentencesOf = (text: string) => text.split(/(?<=[.!?…;])\s+/).filter(Boolean);
+const statedAsFact = (f: LedeFact, text: string) => sentencesOf(text).some((x) => states(f, x) && !markRe(DOUBT).test(x));
 
 export function checkLede(item: LedeItem, text: string, seconds: number): LedeCheck {
   const t = norm(text);
   const n = words(text).length;
   const present = item.facts.filter((f) => !f.rumour && states(f, t)).map((f) => f.id);
   const missing = item.facts.filter((f) => f.essential && !present.includes(f.id)).map((f) => f.id);
-  const rumours = item.facts.filter((f) => f.rumour && states(f, t) && !hedged(t)).map((f) => f.id);
+  const rumours = item.facts.filter((f) => f.rumour && statedAsFact(f, t)).map((f) => f.id);
   const attribution = markRe(ATTRIBUTION).test(t);
   const opinion = [
     ...[...t.matchAll(new RegExp(`(?<![\\p{L}])(?:${OPINION})\\p{L}*`, 'gu'))].map((m) => m[0]),
@@ -75,7 +76,7 @@ export function checkLede(item: LedeItem, text: string, seconds: number): LedeCh
   ];
   const lengthOk = n >= item.minWords && n <= item.maxWords;
   const inTime = seconds <= item.seconds;
-  return { words: n, lengthOk, present, missing, rumours, attribution, opinion, inTime, passed: lengthOk && !missing.length && !rumours.length && attribution && !opinion.length };
+  return { words: n, lengthOk, present, missing, rumours, attribution, opinion, inTime, passed: lengthOk && !missing.length && !rumours.length && attribution && !opinion.length && inTime };
 }
 
 /** The lede rubric: what the deterministic checks cannot see. */
@@ -156,7 +157,15 @@ export interface PyramidItem {
   id: string;
   title: string;
   /** Paragraphs in the key order: most important first. */
-  paragraphs: { id: string; text: string; essential?: boolean }[];
+  paragraphs: {
+    id: string;
+    text: string;
+    essential?: boolean;
+    /** Paragraphs of the same rank may stand in either order (default: each paragraph its own rank, in key order). */
+    rank?: number;
+    /** Why the paragraph stands where it does, shown when it is out of place. */
+    why?: string;
+  }[];
 }
 
 /** A seeded shuffle that never returns the key order. */
@@ -191,10 +200,13 @@ export function checkPyramid(item: PyramidItem, order: readonly string[]): Pyram
   const key = item.paragraphs.map((p) => p.id);
   if (order.length !== key.length || new Set(order).size !== key.length || order.some((id) => !key.includes(id))) throw new Error('The order must contain every paragraph once');
   const pos = new Map(order.map((id, i) => [id, i]));
+  const rank = new Map(item.paragraphs.map((p, i) => [p.id, p.rank ?? i]));
   let pairs = 0;
   let correct = 0;
   for (let i = 0; i < key.length; i++)
     for (let j = i + 1; j < key.length; j++) {
+      // Two paragraphs of the same rank may stand either way round.
+      if (rank.get(key[i]) === rank.get(key[j])) continue;
       pairs++;
       if (pos.get(key[i])! < pos.get(key[j])!) correct++;
     }
@@ -205,10 +217,15 @@ export function checkPyramid(item: PyramidItem, order: readonly string[]): Pyram
     const kept = new Set(order.slice(0, keep));
     return { keep, survive: essential.filter((id) => kept.has(id)), lost: essential.filter((id) => !kept.has(id)) };
   });
+  // A paragraph is in place anywhere within the positions its rank occupies in the key.
+  const span = (id: string) => {
+    const idx = key.map((k, i) => (rank.get(k) === rank.get(id) ? i : -1)).filter((i) => i >= 0);
+    return { lo: Math.min(...idx), hi: Math.max(...idx) };
+  };
   const misplaced = order
-    .map((id, i) => ({ id, d: key.indexOf(id) - i }))
-    .filter((x) => x.d !== 0)
-    .map((x) => ({ id: x.id, move: x.d < 0 ? ('up' as const) : ('down' as const) }));
+    .map((id, i) => ({ id, i, ...span(id) }))
+    .filter((x) => x.i < x.lo || x.i > x.hi)
+    .map((x) => ({ id: x.id, move: x.i > x.hi ? ('up' as const) : ('down' as const) }));
   const top = new Set(order.slice(0, essential.length));
   const essentialsOnTop = essential.every((id) => top.has(id));
   const score = Math.round((100 * correct) / pairs);
@@ -235,6 +252,8 @@ export interface DossierClaim {
   verdict: Verdict;
   /** Documents that support the right verdict. */
   evidence: string[];
+  /** Words one of which the quote must contain, so that it bears on this claim (default: any quote from the document). */
+  quoteMarks?: string;
   explain: string;
 }
 
@@ -270,7 +289,7 @@ export function checkFactcheck(d: Dossier, answers: readonly FactcheckAnswer[]):
     const verdictOk = a.verdict === c.verdict;
     const docOk = !!doc && c.evidence.includes(doc.id);
     // A quote proves something only when it is a phrase, not a single word.
-    const quoteOk = !!doc && words(a.quote).length >= 3 && matchQuote(a.quote, doc.text).ok;
+    const quoteOk = !!doc && words(a.quote).length >= 3 && matchQuote(a.quote, doc.text).ok && (!c.quoteMarks || markRe(c.quoteMarks).test(norm(a.quote)));
     const satireTrap = !!doc?.satire;
     return { claim: c.id, unanswered: !a.verdict, verdictOk, docOk, quoteOk, satireTrap, ok: verdictOk && docOk && quoteOk && !satireTrap };
   });

@@ -119,7 +119,8 @@ describe('the ledger reads English sentences as a careful editor would', () => {
     expect(debrief(chemFireEn, s).critical).toEqual([]);
   });
   it('flags an unconfirmed accusation as unsupported', () => {
-    expect(at(90, 'Police detained the director.').claims[0].unsupported).toBe('accusation');
+    expect(at(90, 'Police detained two people.').claims[0].unsupported).toBe('accusation');
+    expect(at(90, 'Police detained the director.').claims[0].unsupported).toBe('person');
   });
   it('reads the city hall’s figure as the official figure, not as a false fact', () => {
     expect(factsOf(at(40, 'City hall said two people were hurt.').claims)).toEqual(['F-mayor-two:true']);
@@ -199,7 +200,7 @@ describe('the English widget', () => {
     const paste = el.querySelector('.nr-paste') as HTMLTextAreaElement;
     paste.value = 'The solvent warehouse at the plant is on fire.\n\n```reveal\n{"facts":[{"id":"F-warehouse","quote":"The solvent warehouse at the plant is on fire"}],"emotion":"calm"}\n```';
     click('Accept the answer');
-    expect(el.textContent).toContain('The solvent warehouse is on fire; it stores toluene.');
+    expect(el.textContent).toContain('The solvent warehouse is on fire; it stores toluene');
     const body = el.querySelector('textarea[aria-label="Text"]') as HTMLTextAreaElement;
     body.value = 'The solvent warehouse at the chemical plant is on fire, the fire service said.';
     body.dispatchEvent(new Event('input'));

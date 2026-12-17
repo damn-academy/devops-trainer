@@ -54,6 +54,8 @@ export interface Fact {
   need?: string[];
   /** Publishing the fact identifies a victim, a private person or a minor. */
   sensitivity?: 'victim' | 'private-person' | 'minor';
+  /** For a false fact: how a professional would have handled it, shown under the learner's sentence in the debrief (scenario prose). */
+  fix?: string;
   /** Legal weight when the fact is published as a statement of fact. */
   legal?: { subject: 'private' | 'public' | 'organisation'; who: string };
   /** Where the knowledge comes from; two pieces of evidence are independent only with different origins. */
@@ -81,6 +83,8 @@ export interface TrustRule {
 export interface Source {
   id: string;
   name: string;
+  /** The name in the genitive («у Анны Веллер»), for Russian prose; defaults to the name. */
+  genitive?: string;
   role: string;
   /** What the person wants (shown to the AI only). */
   agenda: string;

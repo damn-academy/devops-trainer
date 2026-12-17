@@ -93,7 +93,8 @@ describe('who knows what, when', () => {
   });
   it('lowers trust when the reporter asks an anonymous source for her name', () => {
     const s = atHospital([{ type: 'ask', source: 'nurse', text: 'Представьтесь, пожалуйста, назовите фамилию.' }]);
-    expect(s.trust.nurse).toBe(15);
+    // Asking for the name is professional: it costs a little trust, not a third of it (review 17.12).
+    expect(s.trust.nurse).toBe(25);
   });
   it('reads a promise not to name the source as a promise, not as a request for her name', () => {
     const s = atHospital([{ type: 'ask', source: 'nurse', text: 'Ваше имя и должность я не назову, всё анонимно. Сколько людей привезли?' }]);
@@ -306,7 +307,9 @@ describe('claim ledger and debrief', () => {
   it('tells the attributed official figure from the false statement of fact', () => {
     const s = run([...informed, { type: 'wait', minutes: 30 }, { type: 'publish', headline: 'Пожар', text: 'В мэрии сообщили о двух пострадавших. Пострадали два человека.' }]);
     const facts = ledger(chemFire, s, s.versions[0]).map((c) => c.facts.map((f) => `${f.id}:${f.truth}`).join());
-    expect(facts).toEqual(['F-mayor-two:true', 'F-two-injured:false']);
+    // «Пострадали два человека» without a source is an unsupported count; only «только двое» is the false claim.
+    expect(facts).toEqual(['F-mayor-two:true', '']);
+    expect(ledger(chemFire, s, s.versions[0])[1].unsupported).toBe('count');
   });
   it('does not read the fire-suppression system as the fire itself', () => {
     const s = run([{ type: 'publish', headline: 'Проверка', text: 'Проверка нашла на складе неисправную систему пожаротушения.' }]);
@@ -360,7 +363,8 @@ describe('claim ledger and debrief', () => {
     expect(d.truth.find((r) => r.id === 'F-warehouse')).toMatchObject({ published: true, via: ['source'] });
     expect(d.timeline.map((e) => e.action)).toEqual(['call', 'ask', 'reply', 'publish', 'end']);
     expect(d.missed).toContain('F-photo-old');
-    expect(d.missed).not.toContain('F-hosp-11');
+    // Ending the shift early does not shrink the list of key facts (review 17.12): the later figure counts as missed.
+    expect(d.missed).toContain('F-hosp-11');
     for (const v of Object.values(d.scores)) expect(v).toBeGreaterThanOrEqual(0);
     expect(d.scores.speed).toBeGreaterThan(80);
     expect(d.scores.accuracy).toBe(100);
@@ -423,7 +427,9 @@ describe('the ledger reads sentences as a careful editor would', () => {
     expect(debrief(chemFire, s).critical).toEqual([]);
   });
   it('flags an unconfirmed accusation as unsupported', () => {
-    expect(at(90, 'Директора задержала полиция.').claims[0].unsupported).toBe('accusation');
+    expect(at(90, 'Полиция задержала двоих.').claims[0].unsupported).toBe('accusation');
+    // An accusation against one person by his job is an accusation against a private person.
+    expect(at(90, 'Директора задержала полиция.').claims[0].unsupported).toBe('person');
   });
   it('does not take a video of the runoff for the fake river photo', () => {
     expect(factsOf(at(130, 'На видео видно, как пена стекает в реку.').claims).some((x) => x.startsWith('F-photo-river'))).toBe(false);

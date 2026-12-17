@@ -124,12 +124,23 @@ export function speechOf(text: string, blockRange?: { start: number; end: number
   return speech.replace(/^["«]([\s\S]*)["»]$/, '$1').trim();
 }
 
+/** Abbreviations whose full stop does not end a sentence: «No. 2», «Dr. Ek», «p.m.», «ул. Кленовая». */
+const ABBREV = /(?:^|[\s(«“"])(?:no|nos|dr|mr|mrs|ms|st|mt|prof|gen|col|capt|lt|sgt|approx|vs|etc|e\.g|i\.e|a\.m|p\.m|ул|д|г|им|т\.е|т\.д|т\.п|см|стр|рис|тыс|млн|млрд|руб|коп|ок|прим)\.$/iu;
+
 export function sentences(text: string): string[] {
-  return text
-    .replace(/\r\n/g, '\n')
-    .split(/(?<=[.!?…])\s+|\n+/)
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const out: string[] = [];
+  for (const line of text.replace(/\r\n/g, '\n').split(/\n+/)) {
+    let cur = '';
+    for (const part of line.split(/(?<=[.!?…])\s+/)) {
+      cur = cur ? `${cur} ${part}` : part;
+      // A full stop after an abbreviation or an initial («Р. Хейл») does not end the sentence.
+      if (ABBREV.test(cur) || /(?:^|\s)\p{Lu}\.$/u.test(cur)) continue;
+      out.push(cur);
+      cur = '';
+    }
+    if (cur) out.push(cur);
+  }
+  return out.map((s) => s.trim()).filter(Boolean);
 }
 
 /** Facts the source knows at the current minute. */
@@ -167,13 +178,13 @@ const REVEAL_TEXT = {
   ru: {
     intro: 'Вы играете одного человека в учебной игре для студентов-журналистов. Оставайтесь в роли. Отвечайте по-русски, от одного до шести предложений простой речи, как этот человек говорил бы по телефону или при встрече. Не пересказывайте события со стороны, не описывайте игру и не давайте репортёру советов.',
     character: 'ПЕРСОНАЖ',
-    wants: 'ЧЕГО ОН ХОЧЕТ',
-    speaks: 'КАК ОН ГОВОРИТ',
+    wants: 'ЧЕГО ХОЧЕТ ПЕРСОНАЖ',
+    speaks: 'КАК ГОВОРИТ ПЕРСОНАЖ',
     attitude: 'ОТНОШЕНИЕ К ЭТОМУ РЕПОРТЁРУ',
     open: 'открытое',
     cautious: 'осторожное',
     distrustful: 'недоверчивое',
-    onRecord: ' Согласен, чтобы его цитировали по имени.',
+    onRecord: ' Персонаж согласен на то, чтобы его слова приводили с именем.',
     anonymous: ' Говорит только на условиях анонимности.',
     time: 'СЕЙЧАС',
     facts: 'ФАКТЫ, КОТОРЫЕ МОЖНО НАЗВАТЬ В ЭТОМ ОТВЕТЕ (только эти; часть можно придержать):',
@@ -241,7 +252,8 @@ const VIOLATION = {
 /** The correction for a free-text move the AI could not turn into an action. */
 export const actionCorrection = (scenario: Scenario): string => VIOLATION[scenario.lang].action;
 
-const factLine = (f: Fact) => `- [${f.id}] ${f.statement}`;
+/** A false fact is something the person believes or repeats, not a fact: the prompt says so, and the learner who reads it is not misled. */
+const factLine = (f: Fact, lang: 'ru' | 'en') => `- [${f.id}] ${f.statement}${f.truth === 'false' ? (lang === 'ru' ? ' (персонаж в это верит, но это не подтверждено)' : ' (the character believes this, but it is unconfirmed)') : ''}`;
 
 /**
  * Facts the source knows but holds back for lack of trust. Stating one of them
@@ -276,7 +288,7 @@ export function revealPrompt(scenario: Scenario, state: GameState, sourceId: str
     `${R.time}: ${wallClock(scenario, state.clock)}.`,
     '',
     R.facts,
-    ...(allowed.length ? allowed.map((id) => factLine(fact(scenario, id))) : [R.noFacts]),
+    ...(allowed.length ? allowed.map((id) => factLine(fact(scenario, id), scenario.lang)) : [R.noFacts]),
     '',
     R.rest,
     '',

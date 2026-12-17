@@ -49,12 +49,17 @@ export function mountLede(el: HTMLElement, props: unknown, ctx: WidgetCtx, servi
     const item = LEDES[index];
     root.replaceChildren(h('h3', {}, tx(T.lede)), h('p', {}, prose(item.situation)));
     const box = h('div');
-    root.append(button(tx(T.ledeStart), () => {
+    const startBtn = button(tx(T.ledeStart), () => {
+      // One timer per fact set: a second press would restart the clock and erase the lede.
+      startBtn.disabled = true;
       started = now();
       const left = h('p', { role: 'timer' });
       const ta = h('textarea', { rows: 4, 'aria-label': tx(T.lede) }) as HTMLTextAreaElement;
       const result = h('div', { role: 'status' });
-      const tick = () => { left.textContent = `${tx(T.left)}: ${nplural(Math.max(0, item.seconds - Math.floor((now() - started) / 1000)), T.seconds)}`; };
+      const tick = () => {
+        const rest = item.seconds - Math.floor((now() - started) / 1000);
+        left.textContent = rest > 0 ? `${tx(T.left)}: ${nplural(rest, T.seconds)}` : tx(T.timeUp);
+      };
       tick();
       timer = setInterval(tick, 500);
       queueMicrotask(() => box.scrollIntoView?.({ block: 'start' }));
@@ -67,18 +72,20 @@ export function mountLede(el: HTMLElement, props: unknown, ctx: WidgetCtx, servi
         result.replaceChildren(
           h('p', {}, h('strong', {}, tx(r.passed ? T.passed : T.notPassed))),
           h('ul', {},
-            h('li', {}, mark(r.lengthOk), `${tx(T.length)} ${item.minWords}–${item.maxWords}: ${nplural(r.words, T.words)}`),
-            h('li', {}, mark(!r.missing.length), tx(T.essentials), r.missing.length ? `: ${r.missing.map((id) => prose(item.facts.find((f) => f.id === id)!.text)).join('; ')}` : ''),
-            h('li', {}, mark(!r.rumours.length), tx(T.rumours)),
+            h('li', {}, mark(r.lengthOk), lengthLine(item.minWords, item.maxWords, r.words)),
+            h('li', {}, mark(!r.missing.length), r.missing.length ? `${tx(T.essentialsMissing)}: ${r.missing.map((id) => prose(item.facts.find((f) => f.id === id)!.text)).join(' ')}` : tx(T.essentials)),
+            h('li', {}, mark(!r.rumours.length), r.rumours.length ? tx(T.rumoursFound).replace('{x}', r.rumours.map((id) => q(prose(item.facts.find((f) => f.id === id)!.text).replace(/\.$/, ''))).join('; ')) : tx(T.rumours)),
             h('li', {}, mark(r.attribution), tx(T.attribution)),
-            h('li', {}, mark(!r.opinion.length), tx(T.noOpinion), r.opinion.length ? `: ${r.opinion.join(', ')}` : ''),
+            h('li', {}, mark(!r.opinion.length), tx(T.noOpinion), r.opinion.length ? `: ${tx(T.opinionFound)} ${r.opinion.map((w) => (w === '!' ? tx(T.bang) : q(w))).join(', ')}` : ''),
             h('li', {}, mark(r.inTime), tx(T.inTime))),
+          h('p.small', {}, tx(T.selfCheck)),
         );
         if (r.passed) ctx.complete();
         ex?.dispose();
         const text = ta.value;
         const graded = (answer: string) => {
-          const g = parseGrader(answer);
+          // Chat apps often turn straight quotes into typographic ones; the grader JSON needs straight quotes.
+          const g = parseGrader(answer.replace(/[“”„]/g, '"'));
           if (!g?.answers[0]?.criteria?.length) {
             // A cut-off or malformed answer: say so and keep the request open for another try.
             result.querySelector('.nr-grader-failed')?.remove();
@@ -89,7 +96,8 @@ export function mountLede(el: HTMLElement, props: unknown, ctx: WidgetCtx, servi
           result.querySelector('.nr-grader-failed')?.remove();
           const scores: CriterionScore[] = verifyScores(g.answers[0].criteria, text);
           ex?.dispose();
-          result.append(h('h4', {}, tx(T.rubric)), h('ul', {}, ...LEDE_RUBRIC.criteria.map((c) => {
+          result.querySelector('p.small')?.remove();
+          result.append(h('h4', {}, tx(T.ledeRubric)), h('ul', {}, ...LEDE_RUBRIC.criteria.map((c) => {
             const s = scores.find((x) => x.id === c.id);
             return h('li', {}, `${tx(c.title)}: ${s ? s.score : 0}/3`, s?.lowered ? ` (${tx(T.notConfirmed)})` : '', s?.note ? ` — ${s.note}` : '');
           })));
@@ -97,7 +105,8 @@ export function mountLede(el: HTMLElement, props: unknown, ctx: WidgetCtx, servi
         ex = exchange(ledeRubricPrompt(item, text, language), graded, service, 900);
         result.append(ex.el);
       }), result);
-    }), box);
+    });
+    root.append(startBtn, box);
     // Other facts: a second press confirms when a lede is already started, so a slip does not erase it.
     let armed = false;
     const next = button(tx(T.ledeNext), () => {
@@ -141,12 +150,17 @@ export function mountPyramid(el: HTMLElement, props: unknown, ctx: WidgetCtx): M
       const r = checkPyramid(PYRAMID, order);
       result.replaceChildren(
         h('p', {}, h('strong', {}, tx(r.passed ? T.passed : T.notPassed))),
-        h('p', {}, `${tx(T.order)}: ${r.correctPairs} / ${r.pairs} (${r.score}%)`),
+        h('p', {}, tx(T.order).replace('{k}', String(r.correctPairs)).replace('{n}', String(r.pairs)).replace('{p}', String(r.score))),
         r.misplaced.length
-          ? h('ul', {}, ...r.misplaced.map((m) => h('li', {}, `${q(start(m.id))} ${tx(m.move === 'up' ? T.moveUp : T.moveDown)}`)))
+          ? h('ul', {}, ...r.misplaced.map((m) => {
+            const why = PYRAMID.paragraphs.find((p) => p.id === m.id)?.why;
+            return h('li', {}, `${q(start(m.id))} ${tx(m.move === 'up' ? T.moveUp : T.moveDown)}.`, why ? h('div.small', {}, prose(why)) : null);
+          }))
           : h('p', {}, tx(T.allInPlace)),
         h('h4', {}, tx(T.cut)),
-        h('ul', {}, ...r.cuts.map((c) => h('li', {}, `${nplural(c.keep, T.keep)}: `, c.lost.length ? h('span.nr-false', {}, `${tx(T.lost)}: ${c.lost.map(lostText).join('; ')}`) : '✓'))));
+        h('ul', {}, ...r.cuts.map((c) => h('li', {}, c.lost.length
+          ? h('span.nr-false', {}, tx(T.cutLose).replace('{n}', nplural(c.keep, T.keep)).replace('{x}', c.lost.map(lostText).join('; ')))
+          : tx(T.cutKeep).replace('{n}', nplural(c.keep, T.keep))))));
       if (r.passed) ctx.complete();
     }), result);
   };
@@ -183,6 +197,10 @@ export function mountFactcheck(el: HTMLElement, _props: unknown, ctx: WidgetCtx)
     }), result);
   return { dispose: done };
 }
+
+/** «Длина от 20 до 40 слов: в вашем лиде 23 слова». */
+export const lengthLine = (min: number, max: number, words: number): string =>
+  tx(T.length).replace('{min}', String(min)).replace('{max}', String(max)).replace('{n}', nplural(words, T.words));
 
 export const trainerWidgets: WidgetReg[] = [
   { id: 'news.lede', mount: (el, props, ctx) => mountLede(el, props, ctx) },

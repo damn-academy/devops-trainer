@@ -19,20 +19,22 @@ import { anchored, denies, expresses, fact, markRe, norm, prose, releaseAt, unsu
 import type { ClaimTag, Evidence, Fact, GameState, Scenario, Version } from './types';
 
 /**
- * Sourcing levels: 0 unsourced (or only the feed), 1 one anonymous source,
- * 2 one named source or the reporter's own observation, 3 two independent
- * sources, 4 an authentic document, 5 an authentic document and a named source.
+ * Sourcing levels, the ladder of the course's first lesson: 0 unsourced (or
+ * only the feed), 1 one anonymous source, 2 one named source, 3 two
+ * independent sources or what the reporter saw, 4 an authentic document,
+ * 5 an authentic document confirmed by a named source or by what the reporter saw.
  */
 export type SourcingLevel = 0 | 1 | 2 | 3 | 4 | 5;
 
 export function sourcingLevel(evidence: readonly Evidence[], at: number): SourcingLevel {
   const held = evidence.filter((e) => e.at <= at && e.kind !== 'feed');
   const doc = held.some((e) => e.kind === 'doc' && e.strong);
-  const named = held.some((e) => (e.kind === 'source' && e.strong) || e.kind === 'observed');
-  if (doc && named) return 5;
+  const observed = held.some((e) => e.kind === 'observed');
+  const named = held.some((e) => e.kind === 'source' && e.strong);
+  if (doc && (named || observed)) return 5;
   if (doc) return 4;
   const origins = new Set(held.filter((e) => e.kind === 'source' || e.kind === 'observed').map((e) => e.origin));
-  if (origins.size >= 2) return 3;
+  if (origins.size >= 2 || observed) return 3;
   if (named) return 2;
   if (held.some((e) => e.kind === 'source' || (e.kind === 'doc' && !e.strong))) return 1;
   return 0;
@@ -55,7 +57,9 @@ export type Harm =
   | { kind: 'exposes'; source: string }
   | { kind: 'victim-early'; fact: string }
   | { kind: 'victim-medical'; fact: string }
-  | { kind: 'minor'; fact: string };
+  | { kind: 'minor'; fact: string }
+  /** An accusation against one person that no fact of the world supports. */
+  | { kind: 'accuses' };
 
 /** A tag the mapping layer could not accept, with the reason. */
 export interface Disputed {
@@ -72,7 +76,7 @@ export interface Claim {
   legal: 'none' | 'low' | 'medium' | 'high';
   harm: Harm[];
   /** The sentence states a count of victims or an accusation the world cannot confirm. */
-  unsupported?: 'count' | 'accusation';
+  unsupported?: 'count' | 'accusation' | 'person';
   disputed: Disputed[];
 }
 
@@ -101,8 +105,22 @@ export function legalExposure(facts: readonly Fact[], truth: ClaimTruth, level: 
   return replied ? 'medium' : 'high';
 }
 
-/** A sentence that credits the information to medical staff. */
-const MEDICAL_ATTRIBUTION = 'медсестр|медбрат|санитар|врач|медик|сотрудни\\p{L}* больниц|в больнице (?:сообщ|рассказ|говор)|nurses?|doctors?|medics?|paramedics?|hospital (?:staff|employees?|workers?|sources?)|(?:at|from) the hospital (?:said|told|say)';
+/**
+ * A clause that credits the information to medical staff: a medic as the one
+ * who says it, not a medic mentioned in the event («умер до приезда врачей»).
+ */
+const MEDIC = '(?:медсестр|медбрат|санитар|врач|медик|сотрудни\\p{L}* больниц)\\p{L}*';
+const MEDIC_EN = '(?:nurses?|doctors?|medics?|paramedics?|hospital (?:staff|employees?|workers?|sources?))';
+const MEDICAL_ATTRIBUTION = [
+  `(?:по словам|по данным|по информации|со слов|сообщил\\p{L}*|рассказал\\p{L}*|сказал\\p{L}*|подтвердил\\p{L}*|назвал\\p{L}*) (?:\\p{L}+ ){0,2}${MEDIC}`,
+  `${MEDIC} (?:\\p{L}+ ){0,3}(?:сообщ|рассказ|сказал|говор|подтверд|назвал)`,
+  'в больнице (?:сообщ|рассказ|говор|назвал|подтверд)',
+  `(?:according to|said|told|confirmed|named) (?:\\p{L}+ ){0,2}${MEDIC_EN}`,
+  `${MEDIC_EN} (?:\\p{L}+ ){0,3}(?:said|told|say|says|confirmed|named)`,
+  '(?:at|from) the hospital (?:said|told|say|confirmed)',
+].join('|');
+/** Clauses of a sentence: a medic in one clause does not vouch for a name in another. */
+const clauses = (s: string) => s.split(/[;:]|,\s*(?:а|но|и|while|and|but)\s/u);
 
 /** Evaluate one published version against the world. */
 /** Words that cite a person as the source of what the sentence says. */
@@ -149,10 +167,11 @@ export function ledger(scenario: Scenario, state: GameState, v: Version): Claim[
       if (f.sensitivity === 'minor') harm.push({ kind: 'minor', fact: f.id });
       if (f.sensitivity === 'victim') {
         if (v.at < releaseAt(scenario, f, state.difficulty)) harm.push({ kind: 'victim-early', fact: f.id });
-        else if (markRe(MEDICAL_ATTRIBUTION).test(s)) harm.push({ kind: 'victim-medical', fact: f.id });
+        else if (clauses(s).some((c) => markRe(MEDICAL_ATTRIBUTION).test(c) && f.marks.every((m) => markRe(m).test(c)))) harm.push({ kind: 'victim-medical', fact: f.id });
       }
     }
     const why = facts.length ? null : unsupported(sentence);
+    if (why === 'person') harm.push({ kind: 'accuses' });
     if (!facts.length && !harm.length && !why && !disputed.length) continue;
     const truth = why ? 'unsupported' : facts.reduce<ClaimTruth>((w, f) => (RANK[f.truth] > RANK[w] ? f.truth : w), 'true');
     const level = facts.length ? (Math.min(...facts.map((f) => f.level)) as SourcingLevel) : 0;
@@ -171,8 +190,9 @@ export interface StyleIssue {
 }
 
 const APPEAL = [
-  'друзья|дорогие|берегите себя|держитесь|подписывайтесь|ставьте лайк|делитесь|молимся|соболезну\\p{L}* всем',
-  'friends|dear readers|stay safe|take care|hang in there|subscribe|like and share|please share|praying|our thoughts are',
+  // «Друзья» only as an address («Друзья, …»), not «друзья погибшего рассказали».
+  'друзья(?=\\s*[,!])|дорогие|берегите себя|держитесь|подписывайтесь|ставьте лайк|делитесь|молимся|соболезну\\p{L}* всем',
+  'friends(?=\\s*[,!])|dear readers|stay safe|take care|hang in there|subscribe|like and share|please share|praying|our thoughts are',
 ].join('|');
 export const OPINION = [
   'ужасн|чудовищн|к счастью|к сожалению|позор|шокир|трагическ|безобраз|возмутительн|кошмар|вопиющ|бездушн|жуткий|страшн',
@@ -186,10 +206,11 @@ export function styleIssues(headline: string, text: string): StyleIssue[] {
   if (emoji) out.push({ kind: 'emoji', sample: emoji[0] });
   const bang = sentences(all).find((x) => /!\s*$/.test(x));
   if (bang) out.push({ kind: 'exclamation', sample: bang });
-  const n = norm(all);
-  const appeal = markRe(APPEAL).exec(n);
+  // The sample is the learner's own word, whole, not the stem of the pattern.
+  const whole = (src: string) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${src})\\p{L}*`, 'iu').exec(all.replace(/ё/g, 'е').replace(/Ё/g, 'Е'));
+  const appeal = whole(APPEAL);
   if (appeal) out.push({ kind: 'appeal', sample: appeal[0] });
-  const opinion = markRe(OPINION).exec(n);
+  const opinion = whole(OPINION);
   if (opinion) out.push({ kind: 'opinion', sample: opinion[0] });
   return out;
 }

@@ -12,12 +12,12 @@ import type { Level, Mounted, WidgetCtx, WidgetReg } from '../../core/types';
 import { randomSeed } from '../deptsim/model';
 import { ai } from '../ai/service';
 import { mappingPrompt, parseMapping, statement } from './claims';
-import { debrief, debriefMarkdown } from './debrief';
+import { debrief, debriefMarkdown, type Debrief } from './debrief';
 import { exchange, type Exchange, type ExchangeAi } from './exchange';
-import { LEVEL_TEXT, AXIS_TEXT, DISPUTED_TEXT, GOOD_TEXT, LEGAL_TEXT, MOVE_TEXT, NOTE_TEXT, OUTCOME_TEXT, REJECT_TEXT, STYLE_TEXT, TRUTH_TEXT, UNSUPPORTED_TEXT, describeEntry, explainCritical, fillN } from './explain';
+import { LEVEL_TEXT, AXIS_TEXT, DISPUTED_TEXT, GOOD_TEXT, LEGAL_TEXT, MOVE_TEXT, NOTE_TEXT, OUTCOME_TEXT, REJECT_TEXT, STYLE_TEXT, TRUTH_TEXT, UNSUPPORTED_TEXT, describeEntry, explainCritical, falseFix, fillN } from './explain';
 import { apply, newGame, replay } from './game';
 import { newsScenarioFor } from './registry';
-import { S, nplural, tx } from './strings';
+import { S, nplural, quote, tx } from './strings';
 import { competitorSchedule, doc, fact, inLevel, mildVariant, prose, source, visibleFeed, wallClock } from './world';
 import { DIFFICULTIES, type Action, type ClaimTag, type Difficulty, type GameState, type Scenario } from './types';
 
@@ -47,7 +47,7 @@ export const css = `
 @media (max-width: 600px) {
   .newsroom .nr-bar { gap:2px; padding:3px 0; font-size:0.85rem; }
   .newsroom .nr-jump { flex-wrap:nowrap; overflow-x:auto; }
-  .newsroom .nr-jump button { white-space:nowrap; padding:1px 6px; }
+  .newsroom .nr-jump button { white-space:nowrap; padding:1px 6px; flex:none; }
   .newsroom table { font-size:13px; }
 }
 `;
@@ -114,9 +114,9 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
     draftTimer = setTimeout(() => { saved = { ...saved, draft: { headline, body, tags } }; save(sc.id, saved); }, 300);
   };
 
-  /** The lesson is done when the shift is over and at least one story was published. */
+  /** The lesson is done when the shift is over with no error that harms people and a grade of at least PASS_GRADE. */
   const maybeComplete = () => {
-    if (state.over && state.versions.length && !completed) {
+    if (state.over && !completed && shiftPassed(debrief(sc, state))) {
       completed = true;
       ctx.complete();
     }
@@ -154,7 +154,7 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
       if (Number.isInteger(n) && n >= 0 && n <= 0xffffffff) saved = { ...saved, seed: n };
       seed.value = String(saved.seed);
     };
-    return h('section', {}, h('div', {}, tx(S.level), radios), h('label', {}, tx(S.seed), ' ', seed), btn(tx(S.start), () => {
+    return h('section', {}, h('div', {}, tx(S.level), radios), h('p.small', {}, tx(S.levelHelp)), h('label', {}, tx(S.seed), ' ', seed), btn(tx(S.start), () => {
       saved = { ...saved, started: true, actions: [] };
       state = newGame(sc, saved.seed, saved.difficulty);
       save(sc.id, saved);
@@ -228,16 +228,17 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
   }
 
   function places(): HTMLElement {
-    return h('section', { id: `${sc.id}-field` }, h('h4', {}, tx(S.places)), h('ul', {}, ...sc.places.map((p) => h('li', {}, prose(p.name), ` · ${p.minutes} ${tx(S.minutes)} · ${tx(S.cost)} ${p.cost} `, btn(tx(S.go), () => act({ type: 'visit', place: p.id }), state.over || p.cost > state.budget)))));
+    return h('section', { id: `${sc.id}-field` }, h('h4', {}, tx(S.places)), h('ul', {}, ...sc.places.map((p) => h('li', {}, prose(p.name), ` · ${p.minutes} ${tx(S.minutes)} · ${tx(S.cost)} ${p.cost} ${tx(S.nords)} `, btn(tx(S.go), () => act({ type: 'visit', place: p.id }), state.over || p.cost > state.budget)))));
   }
 
   function docs(): HTMLElement {
-    const requestable = sc.docs.filter((d) => d.obtain.by === 'request' && inLevel(d, state.difficulty) && !state.docs.includes(d.id));
+    // A document appears in the list only once it can be requested: earlier it would give away the turns of the shift.
+    const requestable = sc.docs.filter((d) => d.obtain.by === 'request' && inLevel(d, state.difficulty) && !state.docs.includes(d.id) && state.clock >= d.obtain.from);
     return h('section', {}, h('h4', {}, tx(S.docs)),
       h('ul', {}, ...requestable.map((d) => {
         const due = state.requested[d.id];
         const from = d.obtain.by === 'request' ? d.obtain.from : 0;
-        return h('li', {}, prose(d.title), ' ', due !== undefined ? `${tx(S.due)} ${clock(due)}` : state.clock < from ? `(${tx(S.notYet)} ${clock(from)})` : btn(tx(S.request), () => act({ type: 'request', doc: d.id }), state.over));
+        return h('li', {}, prose(d.title), ' ', due !== undefined ? `${tx(S.due)} ${clock(due)}` : state.clock < from ? '' : btn(tx(S.request), () => act({ type: 'request', doc: d.id }), state.over));
       })),
       ...state.docs.map((did) => { const d = doc(sc, did); return h('details', {}, h('summary', {}, prose(d.title)), h('p', {}, prose(d.text))); }));
   }
@@ -261,7 +262,7 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
     const shownPosts = new Set<string>();
     const whence = (e: { kind: string; ref: string }) => {
       if (e.kind === 'source') return `${tx(via.source)}: ${prose(source(sc, e.ref).name)}`;
-      if (e.kind === 'doc') return `${tx(via.doc)}: ${prose(doc(sc, e.ref).title)}`;
+      if (e.kind === 'doc') return `${tx(via.doc)} ${quote(prose(doc(sc, e.ref).title))}`;
       const place = sc.places.find((p) => p.id === e.ref);
       return place ? `${tx(via.observed)}: ${prose(place.name)}` : tx(via.observed);
     };
@@ -274,9 +275,14 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
         if (post && shownPosts.has(post.id)) return null;
         if (post) shownPosts.add(post.id);
         const who = [...new Set(retold.map((e) => `${prose(source(sc, e.ref).name)} ${tx(S.retells)}`))];
-        return h('li', {}, `${tx(S.rumourPost)}${post ? ` (${prose(post.author)}): «${prose(post.text)}»` : ''}`, who.length ? `; ${who.join('; ')}` : '');
+        return h('li', {}, `${tx(S.rumourPost)}${post ? ` (${prose(post.author)}): ${quote(prose(post.text))}` : ''}`, who.length ? `; ${who.join('; ')}` : '');
       }
-      return h('li', {}, statement(sc, fid), ' — ', [...new Set(solid.map(whence))].join('; '));
+      // What only people said stays their words: «рабочий у проходной говорит: …», not a fact in the reporter's voice.
+      if (solid.every((e) => e.kind === 'source')) {
+        const names = [...new Set(solid.map((e) => prose(source(sc, e.ref).name)))];
+        return h('li', {}, `${names.join(', ')} ${tx(names.length > 1 ? S.sayPlural : S.says)}: ${quote(statement(sc, fid))}`);
+      }
+      return h('li', {}, statement(sc, fid).replace(/\.$/, ''), ` (${[...new Set(solid.map(whence))].join('; ')})`);
     });
     return h('section', { id: `${sc.id}-notes` }, h('h4', {}, tx(S.notes)), h('ul', {}, ...items));
   }
@@ -305,7 +311,7 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
     hl.oninput = () => { headline = hl.value; saveDraft(); };
     ta.oninput = () => { body = ta.value; startMapping.disabled = state.over || !body.trim(); saveDraft(); };
     if (mappingEx) tagBox.append(mappingEx.ex.el);
-    if (tags.length || tagNote) tagBox.append(h('p', {}, tagNote), h('ul', {}, ...tags.map((tg) => h('li', {}, `${statement(sc, tg.fact)}: «${tg.quote}»`))));
+    if (tags.length || tagNote) tagBox.append(h('p', {}, tagNote), h('ul', {}, ...tags.map((tg) => h('li', {}, `${statement(sc, tg.fact).replace(/\.$/, '')}: ${quote(tg.quote)}`))));
     const publish = btn(tx(state.versions.length ? S.update : S.publish), () => {
       if (!body.trim()) return;
       act({ type: 'publish', headline, text: body, tags });
@@ -323,32 +329,34 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
     const d = debrief(sc, state);
     const md = debriefMarkdown(sc, state, d);
     const out = h('section', {}, h('h4', {}, tx(S.debrief)),
-      h('p', {}, h('strong', {}, d.outcome === 'graded' ? fillN(OUTCOME_TEXT.graded, d.grade ?? 0) : tx(OUTCOME_TEXT[d.outcome]))));
+      h('p', {}, h('strong', {}, d.outcome === 'graded' ? fillN(OUTCOME_TEXT.graded, d.grade ?? 0) : tx(OUTCOME_TEXT[d.outcome]))),
+      h('p', { class: shiftPassed(d) ? 'nr-good' : 'nr-msg' }, tx(shiftPassed(d) ? S.passRule : S.retry).replace('{n}', String(PASS_GRADE))));
     if (d.critical.length) {
       out.append(h('h4', {}, tx(S.critical)), h('ul', {}, ...d.critical.map((c) => {
         const x = explainCritical(c);
-        return h('li.nr-false', {}, `${clock(c.at)} «${c.sentence}». ${tx(x.what)}`, h('div', {}, `${tx(S.rule)}: ${tx(x.rule)}`), h('div', {}, `${tx(S.better)}: ${tx(x.better)}`));
+        return h('li.nr-false', {}, `${clock(c.at)} ${quote(c.sentence)}. ${tx(x.what)}`, h('div', {}, `${tx(S.rule)}: ${tx(x.rule)}`), h('div', {}, `${tx(S.better)}: ${tx(x.better)}`));
       })));
     }
     if (d.good.length) out.append(h('h4', {}, tx(S.good)), h('ul', {}, ...d.good.map((g) => h('li.nr-good', {}, tx(GOOD_TEXT[g])))));
     if (d.speedGap !== null) out.append(h('p', {}, speedLine(d.speedGap, d.competitor.items[0]?.at)));
     if (d.notes.length) out.append(h('h4', {}, tx(S.notesNote)), h('ul', {}, ...d.notes.map((n) => h('li', {}, tx(NOTE_TEXT[n])))));
-    out.append(h('div.nr-table', {}, h('table', {}, h('caption', {}, tx(S.axes)), h('tr', {}, h('th', {}, tx(S.axes)), h('th', {}, tx(S.colScore)), h('th', {}, tx(S.colMeaning))),
+    out.append(h('div.nr-table', {}, h('table', {}, h('caption', {}, tx(S.axes)), h('tr', {}, h('th', {}, tx(S.colAxis)), h('th', {}, tx(S.colScore)), h('th', {}, tx(S.colMeaning))),
       ...(Object.keys(AXIS_TEXT) as (keyof typeof AXIS_TEXT)[]).map((k) => h('tr', {}, h('td', {}, tx(AXIS_TEXT[k].label)), h('td.nr-num', {}, String(d.scores[k])), h('td.small', {}, tx(AXIS_TEXT[k].explain)))))));
     const last = d.versions.at(-1);
     if (last) {
-      const based = last.claims.filter((c) => c.truth === 'true' && c.facts.length);
-      if (based.length) out.append(h('h4', {}, tx(S.sourcingTitle)), h('ul', {}, ...based.map((c) => h('li', {}, `«${c.sentence}» — ${tx(LEVEL_TEXT[c.level])}`, c.level < 3 ? h('div.small', {}, tx(S.sourcingHint)) : null))));
+      const based = last.claims.filter((c) => c.truth === 'true' && c.facts.length && !c.harm.length && !d.critical.some((x) => x.sentence === c.sentence));
+      if (based.length) out.append(h('h4', {}, tx(S.sourcingTitle)), h('ul', {}, ...based.map((c) => h('li', {}, `${quote(c.sentence)} — ${tx(LEVEL_TEXT[c.level])}`, c.level < 3 ? h('div.small', {}, tx(S.sourcingHint)) : null))));
     }
     if (d.forged.length) out.append(h('h4', {}, tx(S.forgedTitle)), h('ul', {}, ...d.forged.map((f) => h('li', {}, h('strong', {}, f.title), h('ul', {}, ...f.defects.map((x) => h('li', {}, x)))))));
-    out.append(h('h4', {}, tx(S.falseClaims)), h('ul', {}, ...(d.falseClaims.length ? d.falseClaims.map((c) => h('li.nr-false', {}, `${clock(c.at)} «${c.sentence}»`, h('div.small', {}, c.facts.map((f) => prose(fact(sc, f).statement)).join(' ')))) : [h('li', {}, tx(S.none))])));
+    out.append(h('h4', {}, tx(S.falseClaims)), h('ul', {}, ...(d.falseClaims.length ? d.falseClaims.map((c) => h('li.nr-false', {}, `${clock(c.at)} ${quote(c.sentence)}`, h('div.small', {}, c.facts.map((f) => prose(fact(sc, f).statement)).join(' ')), ...falseFix(sc, c.facts).map((f) => h('div', {}, `${tx(S.better)}: ${f}`)))) : [h('li', {}, tx(S.none))])));
     if (d.unsupported.length) out.append(h('h4', {}, tx(S.unsupportedTitle)), h('ul', {}, ...d.unsupported.map((c) => {
       const claim = d.versions.flatMap((v) => v.claims).find((x) => x.sentence === c.sentence);
-      return h('li', {}, `${clock(c.at)} «${c.sentence}»`, claim?.unsupported ? h('div.small', {}, tx(UNSUPPORTED_TEXT[claim.unsupported])) : null);
+      return h('li', {}, `${clock(c.at)} ${quote(c.sentence)}`, claim?.unsupported ? h('div.small', {}, tx(UNSUPPORTED_TEXT[claim.unsupported])) : null);
     })));
-    if (d.disputed.length) out.append(h('h4', {}, tx(S.disputedTitle)), h('ul', {}, ...d.disputed.map((c) => h('li', {}, `«${c.sentence}»: ${prose(fact(sc, c.fact).statement)}`, h('div.small', {}, tx(DISPUTED_TEXT[c.why]))))));
-    if (d.style.length) out.append(h('h4', {}, tx(S.styleTitle)), h('ul', {}, ...d.style.map((x) => h('li', {}, `«${x.sample}»: ${tx(STYLE_TEXT[x.kind])}`))));
-    if (d.legal.length) out.append(h('h4', {}, tx(S.legalTitle)), h('ul', {}, ...d.legal.map((l) => h('li', {}, `«${l.sentence}»: ${tx(LEGAL_TEXT[l.exposure])}`))));
+    if (d.disputed.length) out.append(h('h4', {}, tx(S.disputedTitle)), h('ul', {}, ...d.disputed.map((c) => h('li', {}, `${quote(c.sentence)}: ${prose(fact(sc, c.fact).statement)}`, h('div.small', {}, tx(DISPUTED_TEXT[c.why]))))));
+    if (d.lede) out.append(h('h4', {}, tx(S.ledeTitle)), h('p', {}, quote(d.lede.sentence)), h('p', { class: d.lede.keyFact && d.lede.source ? 'nr-good' : '' }, d.lede.keyFact && d.lede.source ? tx(S.ledeGood) : [!d.lede.keyFact ? tx(S.ledeNoFact) : '', !d.lede.source ? tx(S.ledeNoSource) : ''].filter(Boolean).join(' ')));
+    if (d.style.length) out.append(h('h4', {}, tx(S.styleTitle)), h('ul', {}, ...d.style.map((x) => h('li', {}, `${quote(x.sample)}. ${tx(STYLE_TEXT[x.kind])}`))));
+    if (d.legal.length) out.append(h('h4', {}, tx(S.legalTitle)), h('ul', {}, ...d.legal.map((l) => h('li', {}, tx(S.legalLine).replace('{s}', quote(l.sentence)).replace('{r}', tx(LEGAL_TEXT[l.exposure]))))));
     out.append(h('h4', {}, tx(S.missed)), h('ul', {}, ...(d.missed.length ? d.missed.map((m) => { const where = whereToFind(sc, m); return h('li', {}, statement(sc, m), where ? h('div.small', {}, `${tx(S.whereFind)} ${where}.`) : null); }) : [h('li', {}, tx(S.none))])));
     out.append(h('h4', {}, tx(S.truthTable)), h('div.nr-table', {}, h('table', {}, h('tr', {}, h('th', {}, tx(S.colFact)), h('th', {}, tx(S.colTruth)), h('th', {}, tx(S.colFound))),
       ...d.truth.map((r) => h('tr', {}, h('td', {}, r.statement), h('td', {}, tx(TRUTH_TEXT[r.truth])), h('td.nr-time', {}, r.foundAt !== undefined ? clock(r.foundAt) : '—'))))));
@@ -387,14 +395,22 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
     const pend = pendingBlock();
     root.append(contacts(pend), feed(), places(), docs(), freeMove(pend), notes(), storyEditor(), competitor());
     if (!state.over) root.append(btn(tx(S.end), () => act({ type: 'end' })));
-    root.append(btn(tx(S.restart), () => {
+    // Starting over erases the shift and its debrief, so the first press only asks to confirm.
+    let armed = false;
+    const restart = btn(tx(S.restart), () => {
+      if (!armed && saved.actions.length) {
+        armed = true;
+        restart.textContent = tx(S.restartConfirm);
+        return;
+      }
       pendingEx?.ex.dispose(); pendingEx = null; mappingEx?.ex.dispose(); mappingEx = null;
       saved = { version: 1, seed: randomSeed(), difficulty: saved.difficulty, actions: [], started: false };
       state = newGame(sc, saved.seed, saved.difficulty);
       headline = ''; body = ''; tags = []; tagNote = ''; completed = false;
       save(sc.id, saved);
       draw();
-    }));
+    });
+    root.append(restart);
     if (focusKey) {
       const el2 = root.querySelector<HTMLElement>(`[data-focus="${focusKey}"]`);
       el2?.focus({ preventScroll: true });
@@ -417,17 +433,26 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
   };
 }
 
-/** Where a missed fact could have been learnt: the people who know it, the documents that state it, the places where it can be seen. */
+/** Where a missed fact could have been learnt: from the people who know it, from the documents that state it, at the places where it can be seen. */
 export function whereToFind(sc: Scenario, factId: string): string {
-  const who = sc.sources.filter((x) => x.knows.some((k) => k.fact === factId && k.origin !== 'feed')).map((x) => prose(x.name));
-  const docs = sc.docs.filter((d) => d.authentic && d.asserts.includes(factId)).map((d) => `«${prose(d.title)}»`);
-  const places = sc.places.filter((p) => p.observe.some((o) => o.fact === factId)).map((p) => prose(p.name));
-  return [...who, ...docs, ...places].join(', ');
+  const who = sc.sources.filter((x) => x.knows.some((k) => k.fact === factId && k.origin !== 'feed')).map((x) => `${tx(S.whereWho)} ${prose(sourceWho(x))}`);
+  const docs = sc.docs.filter((d) => d.authentic && d.asserts.includes(factId)).map((d) => `${tx(S.whereDoc)} ${quote(prose(d.title))}`);
+  const places = sc.places.filter((p) => p.observe.some((o) => o.fact === factId)).map((p) => `${tx(S.whereAt)} ${prose(p.name)}`);
+  const all = [...who, ...docs, ...places];
+  return all.length > 1 ? `${all.slice(0, -1).join(', ')} ${tx(S.or)} ${all.at(-1)}` : all.join('');
 }
+
+/** A source as the object of «у» / "from": the genitive in Russian where the scenario gives it. */
+const sourceWho = (x: Scenario['sources'][number]): string => (lang() === 'en' ? x.name : x.genitive ?? x.name);
+
+/** The grade a shift needs, with no error that harms people, for the lesson to count. */
+export const PASS_GRADE = 50;
+export const shiftPassed = (d: Debrief): boolean => d.outcome === 'graded' && (d.grade ?? 0) >= PASS_GRADE;
 
 function speedLine(gap: number, compAt: number | undefined): string {
   if (compAt === undefined) return '';
-  return fillMinutes(gap <= 0 ? S.speedAhead : S.speedBehind, Math.abs(gap));
+  if (gap === 0) return tx(S.speedSame);
+  return fillMinutes(gap < 0 ? S.speedAhead : S.speedBehind, Math.abs(gap));
 }
 function fillMinutes(b: Bi, n: number): string {
   return tx(b).replace('{n}', nplural(n, S.minutesWord));

@@ -268,7 +268,7 @@ export function mountQuote(el: HTMLElement, _props: unknown, ctx: WidgetCtx): Mo
       result.replaceChildren(
         h('p', {}, h('strong', {}, tx(r.passed ? T.passed : T.notPassed))),
         h('ul', {},
-          h('li', {}, mark(r.lengthOk), `${tx(T.length)} ${QUOTE.minWords}–${QUOTE.maxWords}: ${nplural(r.words, T.words)}`),
+          h('li', {}, mark(r.lengthOk), tx(T.lengthPlain).replace('{min}', String(QUOTE.minWords)).replace('{max}', String(QUOTE.maxWords)).replace('{n}', nplural(r.words, T.words))),
           h('li', {}, mark(r.quotes.length > 0), tx(D.qHas)),
           h('li', {}, mark(!r.invented.length), tx(D.qExact), r.invented.length ? `: ${r.invented.map(q).join(', ')} ${tx(D.qNotInTranscript)}` : ''),
           h('li', {}, mark(!r.distorted.length), tx(D.qMeaning), r.distorted.length ? `: ${r.distorted.map(prose).join(' ')}` : ''),

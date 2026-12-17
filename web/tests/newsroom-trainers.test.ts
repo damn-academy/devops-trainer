@@ -140,7 +140,7 @@ describe('widgets', () => {
     const paste = el.querySelector('.nr-paste') as HTMLTextAreaElement;
     paste.value = 'Горит склад растворителей на химзаводе.\n\n```reveal\n{"facts":[{"id":"F-warehouse","quote":"Горит склад растворителей"}],"emotion":"calm"}\n```';
     click('Принять ответ');
-    expect(el.textContent).toContain('Горит склад растворителей, в нём хранится толуол.');
+    expect(el.textContent).toContain('Горит склад растворителей, в нём хранится толуол');
     const body = el.querySelector('textarea[aria-label="Текст"]') as HTMLTextAreaElement;
     body.value = 'На химзаводе горит склад растворителей, сообщили в пожарной службе.';
     body.dispatchEvent(new Event('input'));
