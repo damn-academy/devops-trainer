@@ -191,7 +191,7 @@ export function mountFactcheck(el: HTMLElement, _props: unknown, ctx: WidgetCtx)
         const c = DOSSIER.claims.find((y) => y.id === x.claim)!;
         if (x.unanswered) return h('li', {}, mark(false), prose(c.text), ` — ${tx(T.unanswered)}`);
         const why = [!x.verdictOk && tx(T.wrongVerdict), x.satireTrap && tx(T.satire), !x.satireTrap && !x.docOk && tx(T.wrongDoc), !x.quoteOk && tx(T.quoteMissing)].filter(Boolean).join('; ');
-        return h('li', {}, mark(x.ok), prose(c.text), why ? ` — ${why}` : '', x.ok ? null : h('div.small', {}, prose(c.explain)));
+        return h('li', {}, mark(x.ok), prose(c.text), why ? ` — ${why}` : '', h('div.small', {}, prose(c.explain)));
       })));
       if (r.passed) ctx.complete();
     }), result);

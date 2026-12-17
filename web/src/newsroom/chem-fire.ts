@@ -267,6 +267,7 @@ function build(lang: Lang): Scenario {
         trust: 45,
         delay: [15, 45],
         knows: [
+          { fact: 'F-cause-open', topics: [p('причин|почему|поджог|подожг|как начал|из-за чего|версии', 'cause|why|arson|how did|what started|start|theor')] },
           { fact: 'F-inv-check', topics: [p('провер|дел|уголовн|следств|расследов|виноват|кто ответ|почему', 'inquiry|check|case|criminal|investigat|blame|responsible|why|charge')] },
           { fact: 'F-case', from: 275, topics: [p('провер|дел|уголовн|следств|расследов|виноват|кто ответ|почему', 'inquiry|check|case|criminal|investigat|blame|responsible|why|charge')] },
         ],

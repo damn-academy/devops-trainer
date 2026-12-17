@@ -218,7 +218,7 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
       const line = state.line;
       out.append(
         h('div', {}, ...convo.map((tn) => h('p', { class: tn.who === 'reporter' ? 'nr-turn-reporter' : '' }, `${clock(tn.at)} ${tn.who === 'reporter' ? '—' : `${prose(source(sc, line).name)}:`} ${tn.text}`))),
-        h('label', {}, tx(S.question), q),
+        h('label', {}, `${tx(S.questionTo)} ${prose(sourceWho(source(sc, line)))}`, q),
         btn(tx(S.ask), () => { if (question.trim()) { const text = question.trim(); question = ''; act({ type: 'ask', source: line, text }); } }, state.over, 'ask'),
       );
     }
@@ -345,10 +345,16 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
     const last = d.versions.at(-1);
     if (last) {
       const based = last.claims.filter((c) => c.truth === 'true' && c.facts.length && !c.harm.length && !d.critical.some((x) => x.sentence === c.sentence));
-      if (based.length) out.append(h('h4', {}, tx(S.sourcingTitle)), h('ul', {}, ...based.map((c) => h('li', {}, `${quote(c.sentence)} — ${tx(LEVEL_TEXT[c.level])}`, c.level < 3 ? h('div.small', {}, tx(S.sourcingHint)) : null))));
+      // The level of a sentence is that of its weakest fact; when the facts differ, say which one is weakest.
+      const weakest = (c: (typeof based)[number]) => c.facts.length > 1 && c.facts.some((f) => f.level !== c.level) ? c.facts.find((f) => f.level === c.level) : undefined;
+      if (based.length) out.append(h('h4', {}, tx(S.sourcingTitle)), h('ul', {}, ...based.map((c) => {
+        const w = weakest(c);
+        return h('li', {}, `${quote(c.sentence)} — ${tx(LEVEL_TEXT[c.level])}${w ? `; ${tx(S.weakest)} ${quote(statement(sc, w.id))}` : ''}`, c.level < 3 ? h('div.small', {}, tx(S.sourcingHint)) : null);
+      })));
     }
     if (d.forged.length) out.append(h('h4', {}, tx(S.forgedTitle)), h('ul', {}, ...d.forged.map((f) => h('li', {}, h('strong', {}, f.title), h('ul', {}, ...f.defects.map((x) => h('li', {}, x)))))));
     out.append(h('h4', {}, tx(S.falseClaims)), h('ul', {}, ...(d.falseClaims.length ? d.falseClaims.map((c) => h('li.nr-false', {}, `${clock(c.at)} ${quote(c.sentence)}`, h('div.small', {}, c.facts.map((f) => prose(fact(sc, f).statement)).join(' ')), ...falseFix(sc, c.facts).map((f) => h('div', {}, `${tx(S.better)}: ${f}`)))) : [h('li', {}, tx(S.none))])));
+    if (d.outdated.length) out.append(h('h4', {}, tx(S.outdatedTitle)), h('ul', {}, ...d.outdated.map((c) => h('li', {}, quote(c.sentence), h('div.small', {}, tx(S.outdatedHint).replace('{x}', quote(statement(sc, fact(sc, c.facts[0]).supersededBy ?? c.facts[0]))))))));
     if (d.unsupported.length) out.append(h('h4', {}, tx(S.unsupportedTitle)), h('ul', {}, ...d.unsupported.map((c) => {
       const claim = d.versions.flatMap((v) => v.claims).find((x) => x.sentence === c.sentence);
       return h('li', {}, `${clock(c.at)} ${quote(c.sentence)}`, claim?.unsupported ? h('div.small', {}, tx(UNSUPPORTED_TEXT[claim.unsupported])) : null);

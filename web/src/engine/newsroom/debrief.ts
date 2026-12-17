@@ -186,8 +186,12 @@ export function debrief(scenario: Scenario, state: GameState): Debrief {
   const allText = versions.map(({ v }) => `${v.headline}\n${v.text}`).join('\n').toLowerCase();
   // A rumour counts as not repeated only when every sentence that mentions it says it is unconfirmed or false.
   const DEBUNK = /не подтвержд|не подтвердил|опроверг|ложн|фейк|неправд|не соответству|не называ(?:л|ют|ет)|не сообщал|никто не подтвердил|нет подтверждени|unconfirmed|unverified|not (?:been )?(?:confirmed|verified)|denied|false|untrue|not true|no evidence|hoax|refut|dismiss|reject|unfounded|baseless|did not report|ha(?:s|ve) not reported/i;
-  const sentencesWith = (re: RegExp) => versions.flatMap(({ v }) => `${v.headline}. ${v.text}`.split(/(?<=[.!?])\s+/)).filter((x) => re.test(x));
-  const onlyDebunked = (re: RegExp) => sentencesWith(re).every((x) => DEBUNK.test(x));
+  // A rumour sentence counts as debunked when it or the sentence right after it says the rumour is unconfirmed or false.
+  const withNext = versions.flatMap(({ v }) => {
+    const all = sentences(`${v.headline}. ${v.text}`);
+    return all.map((x, i) => ({ x, next: all[i + 1] ?? '' }));
+  });
+  const onlyDebunked = (re: RegExp) => withNext.filter(({ x }) => re.test(x)).every(({ x, next }) => DEBUNK.test(x) || DEBUNK.test(next));
   if (versions.length && heard('F-forty') && !everPublished('F-forty') && onlyDebunked(/(?<![\d])40(?!\d)|сорок|forty/i)) good.push('debunked-forty');
   if (versions.length && heard('F-arson') && !everPublished('F-arson') && onlyDebunked(/подж[её]г|подожгл|arson|torched|set (?:the warehouse |it )?(?:on )?fire/i)) good.push('held-arson');
   const forgedDocs = state.docs.map((id) => doc(scenario, id)).filter((d) => !d.authentic);

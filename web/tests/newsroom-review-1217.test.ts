@@ -166,6 +166,19 @@ describe('trainers', () => {
   });
 });
 
+describe('persona Oleg', () => {
+  beforeAll(() => setLang('ru'));
+  it('reads a rumour attributed to an account as a rumour, with the denial in the next sentence', () => {
+    const { claims, d } = story(chemFire, 40, 'Анонимный аккаунт @city_truth_now пишет в соцсетях о 40 погибших. Ни пожарные, ни мэрия этого не подтверждают.', [{ type: 'call', source: 'fire' }, { type: 'ask', source: 'fire', text: 'Сколько пострадавших?' }, { type: 'reply', text: reveal('Информация уточняется.', 'F-fire', '') }], 20);
+    expect(claims.some((c) => c.unsupported)).toBe(false);
+    expect(factsOf(claims)).not.toContain('F-forty:false');
+    expect(d.good).toContain('debunked-forty');
+  });
+  it('lets the investigators say the cause is being established', () => {
+    expect(chemFire.sources.find((x) => x.id === 'investigators')!.knows.some((k) => k.fact === 'F-cause-open')).toBe(true);
+  });
+});
+
 describe('the shift widget', () => {
   const ctx = (): WidgetCtx & { done: number } => { const c = { level: 'intermediate' as const, done: 0, complete() { c.done++; }, record() {}, openDoc() {} }; return c; };
   const offline = { status: { configured: false, hasKey: false, settings: null, locked: false }, stream: () => { throw new Error('no AI'); } };
