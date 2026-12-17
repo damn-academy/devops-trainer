@@ -11,7 +11,7 @@ import { seenEnough } from '../src/core/dom';
 import { setLang } from '../src/core/i18n';
 import { registry } from '../src/core/registry';
 import { MemoryBackend, store } from '../src/core/store';
-import { lessonPage } from '../src/app/lesson';
+import { leftItems, lessonPage, sectionName } from '../src/app/lesson';
 import { mountModel } from '../src/engine/explainer/render';
 import { POINTS } from '../src/engine/flowlab/board';
 import { counterfactuals } from '../src/engine/flowlab/bots';
@@ -105,6 +105,16 @@ describe('lessons: counting sections', () => {
     expect(seenEnough(entry(0.12, 600), 0.25)).toBe(true);
     expect(seenEnough(entry(0.12, 300), 0.25)).toBe(false);
     expect(seenEnough({ ...entry(0, 0), isIntersecting: false }, 0.25)).toBe(false);
+  });
+  it('names sections that share a name once, with their number (persona report 14-alexey)', () => {
+    setLang('en');
+    const names = ['the lesson text', 'the lesson text', 'the check questions', 'the lesson text', '“Summary”'];
+    expect(leftItems(names)).toEqual([{ name: 'the lesson text (3 sections)', first: 0 }, { name: 'the check questions', first: 2 }, { name: '“Summary”', first: 4 }]);
+    expect(sectionName({ id: 'w', kind: 'widget', widget: 'nope' } as never, 1)).toBe('the exercise');
+    setLang('ru');
+    expect(leftItems(['текст урока', 'текст урока']).map((x) => x.name)).toEqual(['текст урока (2\u00a0раздела)']);
+    expect(leftItems(Array(5).fill('текст урока'))[0].name).toBe('текст урока (5\u00a0разделов)');
+    expect(leftItems(Array(21).fill('текст урока'))[0].name).toBe('текст урока (21\u00a0раздел)');
   });
   it('says at the end of a lesson which sections are left, and nothing once it is done', () => {
     const lesson = registry.lessons.get('orient.text')!;
