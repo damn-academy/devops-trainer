@@ -18,6 +18,34 @@ import type { ShellIO } from '../src/engine/cloudlab/shell';
 export const DIR = process.env.COZYSTACK_KW ?? '';
 export const enabled = !!DIR && ['kube.wasm', 'wasm_exec.js', 'cozy.wasm', 'cozystack-bundle.json'].every((f) => existsSync(`${DIR}/${f}`));
 
+/**
+ * The in-order walk (cozystack-c1-walk-e2e.test.ts): every lab file's harness
+ * is one harness on one platform, as a learner who takes the course in order
+ * keeps one saved platform, and `stop` waits for the walk's end (walkStop).
+ */
+export const WALK = !!process.env.C1_WALK;
+const shared = globalThis as { c1Walk?: Harness };
+export function walkStop(): void {
+  const h = shared.c1Walk;
+  if (!h) return;
+  h.tab?.stop();
+  if (process.env.COZYSTACK_LAB_LOG) writeFileSync(process.env.COZYSTACK_LAB_LOG, h.log.join('\n'));
+}
+
+/** Who the quota of tenant academy counts after a lab, for the trace: used/hard of CPU, memory and storage, and each claim with its owner. */
+export async function quotaLine(tab: CozystackTab, label: string): Promise<string> {
+  const ns = 'tenant-academy';
+  const qs = (await tab.client.getOr(`/api/v1/namespaces/${ns}/resourcequotas`))?.items ?? [];
+  const keys = ['limits.cpu', 'requests.cpu', 'limits.memory', 'requests.storage'];
+  const quotas = qs.map((q: { metadata: { name: string }; status?: { used?: Record<string, string>; hard?: Record<string, string> } }) =>
+    `${q.metadata.name}{${keys.filter((k) => q.status?.hard?.[k] !== undefined).map((k) => `${k}=${q.status?.used?.[k] ?? '0'}/${q.status?.hard?.[k]}`).join(' ')}}`).join(' ');
+  const pvcs = (await tab.client.getOr(`/api/v1/namespaces/${ns}/persistentvolumeclaims`))?.items ?? [];
+  const claims = pvcs.map((c: { metadata: { name: string; ownerReferences?: { kind: string; name: string }[] }; spec: { resources: { requests: { storage: string } } } }) =>
+    `${c.metadata.name}=${c.spec.resources.requests.storage}<-${c.metadata.ownerReferences?.[0] ? `${c.metadata.ownerReferences[0].kind}/${c.metadata.ownerReferences[0].name}` : 'none'}`);
+  const apps = ((await tab.kubectl(['get', 'apps.cozystack.io', '-n', ns, '--no-headers', '-o', 'custom-columns=K:.kind,N:.metadata.name'])).stdout ?? '').trim().split('\n').filter(Boolean).map((l: string) => l.trim().split(/\s+/).join('/'));
+  return `QUOTA after ${label}: ${quotas}; apps ${apps.length}: ${apps.join(', ')}; claims ${claims.length}: ${claims.join(', ')}`;
+}
+
 export interface Harness {
   tab: CozystackTab;
   record: Recorder;
@@ -43,6 +71,7 @@ export interface Harness {
 }
 
 export function harness(label: string): Harness {
+  if (WALK && shared.c1Walk) return shared.c1Walk;
   let sh: CozyShell;
   let ids: Identity[] = [];
   let collect: (tab: CozystackTab, r: Recorder) => Promise<CozyFacts>;
@@ -55,6 +84,7 @@ export function harness(label: string): Harness {
     home: { tab: undefined as unknown as CozystackTab, files: {} as Record<string, string>, identity: 'platform-admin' as IdentityId },
   } as Harness;
   const identity = () => ids.find((i) => i.id === h.home.identity)!;
+  if (WALK) { shared.c1Walk = h; (h.home as { goals?: Record<string, [string, number][]> }).goals = {}; }
 
   h.until = async <T>(what: string, fn: () => Promise<T | undefined | false>, timeout = 240_000): Promise<T> => {
     const end = Date.now() + timeout;
@@ -67,6 +97,7 @@ export function harness(label: string): Harness {
   };
 
   h.boot = async () => {
+    if (h.tab) return;
     vm.runInThisContext(readFileSync(`${DIR}/wasm_exec.js`, 'utf8'));
     const [kubeMod, cozyMod] = await Promise.all([WebAssembly.compile(readFileSync(`${DIR}/kube.wasm`)), WebAssembly.compile(readFileSync(`${DIR}/cozy.wasm`))]);
     const platform = await import('../src/engine/cozystack-kw/platform');
@@ -79,6 +110,10 @@ export function harness(label: string): Harness {
       stepMs: 300,
     });
     h.home.tab = h.tab;
+    // Tenant clusters (modules 9-12) run their own kube.wasm in a worker thread.
+    const { configureTenantRuntime } = await import('../src/engine/cozystack-kw/tenantk8s/runtime');
+    const { nodeTenantRuntime } = await import('./cozystack-tenant-runtime-node');
+    configureTenantRuntime(await nodeTenantRuntime(DIR, kubeMod));
     const [{ newRecorder }, { CozyShell }, { splitArgs }, facts, prep] = await Promise.all([
       import('../src/engine/cozystack-kw/record'), import('../src/engine/cozystack-kw/shell'), import('../src/engine/kube-wasm/loader'),
       import('../src/engine/cozystack-kw/facts'), import('../src/engine/cozystack-kw/prepare'),
@@ -91,6 +126,7 @@ export function harness(label: string): Harness {
   };
 
   h.stop = () => {
+    if (WALK) return;
     h.tab?.stop();
     // COZYSTACK_LAB_LOG=<file> keeps the whole trace (vitest drops console output of passing runs).
     if (process.env.COZYSTACK_LAB_LOG) writeFileSync(process.env.COZYSTACK_LAB_LOG, log.join('\n'));

@@ -10,7 +10,7 @@
 //   (COZYSTACK_LAB_LOG=<file> keeps the trace; C1_LABS_ONLY=c1.own-tenant,c1.change-app runs a few)
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { enabled, harness } from './cozystack-c1-labs-harness';
+import { WALK, enabled, harness } from './cozystack-c1-labs-harness';
 import { hardTimeout } from './heavy-timeout';
 
 hardTimeout('cozystack-c1-labs-e2e', Number(process.env.HEAVY_TEST_TIMEOUT_MS ?? 120 * 60_000));
@@ -25,7 +25,8 @@ describe.skipIf(!enabled)('C1 labs end to end', () => {
   beforeAll(async () => { await h.boot(); }, 300_000);
   afterAll(() => h.stop());
 
-  describe('engine: writer and psql -c', () => {
+  // Not a lab: the in-order walk leaves it out, so the tenant starts as a learner's does.
+  describe.skipIf(WALK)('engine: writer and psql -c', () => {
     it('writes once a second through -rw, refuses writes through -ro and counts with psql -c', async () => {
       h.as('platform-admin');
       for (const m of [
