@@ -1,7 +1,216 @@
 // The capstone «Сервис заказов целиком» and the closing lesson with the exam
-// of the course «Cozystack для команд приложений».
+// of the course «Cozystack для команд приложений» (design C1-DESIGN.ru.md,
+// «Итоговый проект и экзамен»). The capstone is the lab c1.capstone
+// (labs/capstone.ts) on a clean platform of its own; the closing lesson puts
+// the course together, names the next courses of the line (cozystack/
+// PLAN.ru.md: C2 platform operator, C3 platform administrator, C4 a public
+// cloud of one's own) and leads to the exam (exam.ts). Its self-check before
+// the exam rests on golden 11-backup.txt (the BackupJob condition without the
+// system bucket), golden 09-access-levels.txt (secrets refused, tenantsecrets
+// allowed), golden 04 (Credentials) and the backups.cozystack.io objects of
+// Cozystack 1.8.0.
 
+import { bi } from '../../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../../core/types';
+import { FRONT_HOST } from '../labs/capstone';
+import { S as S10, after, callout, lab, lesson, mcq, options, quiz, src, text } from '../m10/shared';
 
-export const FINAL_LESSONS: Lesson[] = [];
-export const FINAL_QUIZ: QuizItem[] = [];
+const S = {
+  ...S10,
+  backups: { title: 'Backup and recovery — Cozystack documentation v1.8', url: 'https://cozystack.io/docs/v1.8/operations/services/backups/' },
+  backupController: { title: 'The backupstrategy-controller chart: the system bucket and the default strategies — Cozystack v1.8.0 source', url: 'https://github.com/cozystack/cozystack/tree/v1.8.0/packages/system/backupstrategy-controller' },
+  guides: { title: 'Cozystack documentation v1.8', url: 'https://cozystack.io/docs/v1.8/' },
+};
+
+export const capstoneLesson = lesson({
+  slug: 'capstone',
+  title: bi('Итоговый проект «Сервис заказов целиком»', 'Capstone: the whole Orders service'),
+  summary: bi(
+    'Вы собираете сервис команды «Заказы» на чистой платформе по заданию без пошаговых команд: база с пользователями и копиями, кэш, очередь событий, свой кластер с фронтендом из Git, публикация по HTTPS, нагрузка, отказ узла и восстановление после ошибки.',
+    'You build the Orders team’s service on a clean platform from a task without step-by-step commands: a database with users and backups, a cache, an event queue, a cluster of your own with the frontend from Git, HTTPS publishing, load, a node failure and recovery after a mistake.',
+  ),
+  introduces: [],
+  uses: ['cozy.pg-users', 'cozy.credential', 'cozy.backup-class', 'cozy.backup-job', 'cozy.restore-job', 'cozy.redis-sentinel', 'cozy.kafka', 'cozy.kubernetes-nodes', 'cozy.cluster-addons', 'cozy.tenant-kubeconfig', 'cozy.gitops', 'cozy.flux-kustomization', 'cozy.ingress-proxied', 'cozy.alert-rule', 'cozy.failover', 'cozy.cnpg-services'],
+  minutes: 120,
+  sources: src([S.postgresApp, S.credentials, S.backups, S.backupController, S.kubernetesApp, S.kubernetesChart, S.nodesValues, S.gitRepository, S.kustomization, S.ingressNginx, S.monitoring]),
+  sections: [
+    text(
+      'why',
+      'Каждая лабораторная курса двигала сервис заказов на один шаг и начиналась с готовой заготовки. В настоящей работе такого не бывает: команде приходит задача «запустить сервис к понедельнику», и порядок шагов, имена полей и команды она выбирает сама. Итоговый проект проверяет это умение. Вы соберёте весь сервис «Заказов» с нуля и проведёте его через первые неприятности, которые обычно случаются в первую неделю работы.',
+      'Every lab of the course moved the Orders service one step forward and started from a ready draft. Real work does not look like that: the team gets a task such as “launch the service by Monday” and chooses the order of the steps, the field names and the commands itself. The capstone checks exactly this skill. You will build the whole Orders service from scratch and take it through the first troubles that usually come in its first week.',
+      'hook',
+    ),
+    text(
+      'what',
+      `Проект идёт на своей, чистой платформе. На ней команда платформы уже завела тенант academy с квотой в 64 процессора и включила системный бакет \`cozy-backups\`, куда класс \`cozy-default\` сохраняет копии баз, а всё остальное делаете вы от имени администратора тенанта. Тенант, который вы собирали в лабораторных курса, при этом сохраняется отдельно: проект его не трогает, а если открыть после проекта любую лабораторную, страница перезагрузится и вернёт вашу прежнюю платформу.\n\nЗадание состоит из шести частей. Сначала вы заказываете базу \`orders\` с пользователями \`web\` и \`report\` и копиями в системный бакет, получаете пароль через Credentials API и записываете первые заказы. Потом добавляете кэш \`cache\` и очередь событий \`events\`, делаете копию базы и поднимаете кластер \`front\`, куда фронтенд приходит из репозитория команды через Flux и откуда открывается по HTTPS по имени \`${FRONT_HOST}\`. В конце вы нагружаете базу, выключаете узел с её основным экземпляром и возвращаете заказы, которые удалила ошибка в новой версии сервиса.\n\nЗаказывать можно в консоли или манифестами, а цели проверяют только результат: состояние приложений, кластера, репозитория и данных. Подсказки к целям называют место, где искать, и модуль, где это разбиралось, но не дают готовых команд. На весь проект нужно около двух часов, и его можно делать с перерывами: платформа проекта сохраняется в браузере.`,
+      `The project runs on a clean platform of its own. On it the platform team has already set up tenant academy with a quota of 64 CPUs and turned on the system bucket \`cozy-backups\`, where the class \`cozy-default\` keeps database backups; you do everything else as the tenant administrator. The tenant you built in the labs of the course is saved separately: the project does not touch it, and if you open any lab after the project, the page reloads and brings your earlier platform back.\n\nThe task has six parts. First you order the database \`orders\` with the users \`web\` and \`report\` and backups to the system bucket, mint a password and write the first orders. Then you add the cache \`cache\` and the event queue \`events\`, take a backup of the database and bring up the cluster \`front\`, where the frontend arrives from the team’s repository through Flux and opens over HTTPS at the name \`${FRONT_HOST}\`. At the end you load the database, power off the node with its primary and bring back the orders that a bug in the new version of the service deleted.\n\nYou may order in the console or with manifests, and the goals check only the result: the state of the applications, the cluster, the repository and the data. The hints of the goals name the place to look and the module where it was covered, but give no ready commands. The whole project takes about two hours, and you can do it with breaks: the project’s platform is saved in the browser.`,
+    ),
+    lab('c1.capstone'),
+    ...after(
+      text(
+        'saw',
+        'Сервис собрался из тех же кирпичей, что и в лабораторных, но порядок шагов вы выбирали сами, и некоторые шаги зависели друг от друга. Копия базы имела смысл только после того, как в ней появились заказы, кластер `front` уместился в квоту только потому, что вы сначала посмотрели, сколько её осталось, а фронтенд пришёл в кластер лишь после того, как Flux получил адрес репозитория. Когда вы выключили узел с основным экземпляром, оператор CloudNativePG сделал основным второй экземпляр, и Service `postgres-orders-rw` после короткого перерыва снова повёл к живой базе, поэтому сервису не пришлось менять адрес.',
+        'The service came together from the same bricks as in the labs, but you chose the order of the steps, and some steps depended on others. A backup of the database made sense only after orders appeared in it, cluster `front` fitted into the quota only because you first checked how much was left, and the frontend reached the cluster only after Flux got the address of the repository. When you powered off the node with the primary, the CloudNativePG operator made the second instance the primary, and after a short break the Service `postgres-orders-rw` again led to a live database, so the service did not have to change its address.',
+        'review',
+      ),
+      text(
+        'saw-restore',
+        'Восстановление показало, зачем копии нужны и при двух экземплярах базы. Реплика повторила удаление заказов вслед за основным экземпляром, поэтому спасла только копия, которую вы сделали заранее. Восстановление шло в новую базу, а не поверх рабочей: так команда сначала убеждается, что в копии есть нужные строки, и только потом решает, как вернуть их сервису, например перенести недостающие заказы в рабочую базу или переключить сервис на восстановленную.',
+        'The restore showed why backups are needed even with two database instances. The replica repeated the deletion of the orders after the primary, so only the backup you had taken in advance saved them. The restore went into a new database rather than over the working one: this way the team first makes sure the backup has the rows it needs, and only then decides how to give them back to the service, for example by moving the missing orders into the working database or by switching the service to the restored one.',
+        'review',
+      ),
+    ),
+  ],
+});
+
+// ── the closing lesson: a self-check before the exam ──
+
+const BACKUP_OUT = `$ kubectl describe backupjobs.backups.cozystack.io -n tenant-academy orders-adhoc
+...
+Status:
+  Conditions:
+    Message:               source credentials Secret tenant-root/bucket-cozy-backups-system-credentials not found
+    Reason:                CredentialsProjectionPending
+    Status:                False
+    Type:                  Ready`;
+
+export const FINAL_QUIZ: QuizItem[] = [
+  mcq(
+    'cozy.q.c1-final-backup-pending',
+    bi(
+      `Команда заказала копию базы \`orders\` по классу \`cozy-default\`, и через десять минут у задания нет фазы. В описании задания команда нашла условие, которое приведено ниже.\n\n\`\`\`\n${BACKUP_OUT}\n\`\`\`\n\nЧто команде делать дальше?`,
+      `The team ordered a backup of the database \`orders\` with the class \`cozy-default\`, and ten minutes later the job has no phase. The team found the condition below in the job’s description.\n\n\`\`\`\n${BACKUP_OUT}\n\`\`\`\n\nWhat should the team do next?`,
+    ),
+    options(
+      [bi('Передать сообщение команде платформы: системный бакет `cozy-backups` в корневом тенанте не получил хранилища, и починить это может только она', 'Pass the message to the platform team: the system bucket `cozy-backups` in the root tenant got no storage, and only that team can fix it'), bi('Секрет с ключами системного бакета создаётся в `tenant-root`, куда у тенанта academy нет доступа, поэтому команда может только сообщить о проблеме.', 'The Secret with the keys of the system bucket is created in `tenant-root`, which tenant academy cannot reach, so the team can only report the problem.')],
+      [bi('Удалить задание и заказать его заново, потому что контроллер пропустил первую попытку', 'Delete the job and order it again, because the controller missed the first attempt'), bi('Новое задание остановится на том же условии: ключей бакета от повторного заказа не появится.', 'A new job stops at the same condition: a repeated order does not make the bucket’s keys appear.')],
+      [bi('Создать в своём тенанте Secret `bucket-cozy-backups-system-credentials` с ключами своего бакета', 'Create the Secret `bucket-cozy-backups-system-credentials` with the keys of the team’s own bucket in its tenant'), bi('Контроллер ищет этот Secret в `tenant-root`, а не в пространстве имён тенанта, и роли тенанта не дают создавать Secret.', 'The controller looks for this Secret in `tenant-root`, not in the tenant’s namespace, and the tenant roles do not allow creating Secrets.')],
+      [bi('Включить у Postgres `orders` поле `backup.enabled`, потому что без него задание не начинается', 'Turn on `backup.enabled` of Postgres `orders`, because the job does not start without it'), bi('Условие говорит не о значениях базы, а о ключах системного бакета, которых нет.', 'The condition speaks not of the database’s values but of the system bucket’s keys, which are missing.')],
+    ),
+    ['cozy.backup-job', 'cozy.backup-class'],
+  ),
+  {
+    id: 'cozy.q.c1-final-kubeconfig',
+    kind: 'fill-command',
+    prompt: bi(
+      'Администратор тенанта academy сохраняет kubeconfig своего кластера `front` в файл. Допишите вид ресурса, через который тенант читает секреты своих приложений.',
+      'The administrator of tenant academy saves the kubeconfig of the cluster `front` to a file. Fill in the kind of resource through which a tenant reads the secrets of its applications.',
+    ),
+    template: "kubectl get ___ -n tenant-academy kubernetes-front-admin-kubeconfig -o jsonpath='{.data.super-admin\\.conf}' | base64 -d > front.kubeconfig",
+    answers: ['tenantsecret', 'tenantsecrets', 'tenantsecrets.core.cozystack.io'],
+    misconceptions: [
+      { match: '^secrets?$', why: bi('Читать объекты Secret не может ни один уровень доступа тенанта: в эталоне 09 такой запрос получил отказ Forbidden. Секреты своих приложений тенант видит через `tenantsecrets`.', 'No tenant access level may read Secret objects: in golden 09 such a request was refused with Forbidden. A tenant sees the secrets of its applications through `tenantsecrets`.') },
+      { match: '^kubernetes$', why: bi('Приложение Kubernetes описывает кластер, но kubeconfig в его статусе не лежит, а хранится в секрете с именем релиза.', 'The Kubernetes application describes the cluster, but the kubeconfig is not in its status: it is kept in a secret named after the release.') },
+    ],
+    concepts: ['cozy.tenantsecrets', 'cozy.cluster-kubeconfig'],
+  } as QuizItem,
+  {
+    id: 'cozy.q.c1-final-restore-order',
+    kind: 'order',
+    prompt: bi(
+      'Новая версия сервиса удалила заказы из базы `orders`. Расставьте по порядку, как команда возвращает их, не рискуя рабочей базой.',
+      'A new version of the service deleted orders from the database `orders`. Arrange in order how the team brings them back without risking the working database.',
+    ),
+    steps: [
+      { id: 'backup', text: bi('найти готовую копию (Backup в состоянии Ready), сделанную до ошибки', 'find a ready backup (Backup in the state Ready) taken before the mistake') },
+      { id: 'restore', text: bi('создать RestoreJob из этой копии в новое приложение Postgres', 'create a RestoreJob from this backup into a new Postgres application') },
+      { id: 'wait', text: bi('дождаться фазы `Succeeded` у RestoreJob', 'wait for the phase `Succeeded` of the RestoreJob') },
+      { id: 'check', text: bi('прочитать в новой базе строки, которых нет в рабочей', 'read the rows in the new database that are missing from the working one') },
+      { id: 'return', text: bi('перенести недостающие заказы в рабочую базу или переключить сервис', 'move the missing orders into the working database or switch the service') },
+    ],
+    explain: bi(
+      'Сначала нужна копия, сделанная до ошибки, затем восстановление в отдельную базу, чтобы не затереть то, что сервис успел записать после ошибки. Возвращать данные сервису стоит только после того, как вы увидели нужные строки в восстановленной базе.',
+      'First you need a backup taken before the mistake, then a restore into a separate database, so as not to overwrite what the service wrote after the mistake. The data should go back to the service only after you have seen the rows you need in the restored database.',
+    ),
+    concepts: ['cozy.restore-job', 'cozy.restore-drill'],
+  } as QuizItem,
+  {
+    id: 'cozy.q.c1-final-symptoms',
+    kind: 'match',
+    prompt: bi('Сопоставьте то, что увидела команда, с причиной.', 'Match what the team saw with the cause.'),
+    pairs: [
+      { id: '503', left: bi('`curl` по имени фронтенда получил ответ 503 от ingress-nginx кластера front', '`curl` at the frontend’s name got 503 from the ingress-nginx of cluster front'), right: bi('у Service `web` нет готовых подов', 'Service `web` has no ready pods') },
+      { id: 'auth', left: bi('сервис пишет в журнал `password authentication failed for user "web"`', 'the service logs `password authentication failed for user "web"`'), right: bi('пароль `web` отозван или выпущен заново', 'the password of `web` was revoked or minted again') },
+      { id: 'quota', left: bi('событие `exceeded quota: tenant-quota` у подов нового приложения', 'the event `exceeded quota: tenant-quota` for the pods of a new application'), right: bi('квоте тенанта не хватает места для заказа', 'the tenant’s quota has no room for the order') },
+      { id: 'flux', left: bi('правка числа подов в кластере front через минуту пропала', 'a change of the pod count in cluster front was gone a minute later'), right: bi('Flux вернул состояние из Git', 'Flux restored the state from Git') },
+    ],
+    explain: bi(
+      'Каждый признак ведёт к своему месту: ответ 503 даёт ingress, когда за Service нет подов; отказ в пароле идёт от базы, когда Credential сменил состояние; квота отказывает подам в событиях; а Flux возвращает всё, что поменяли в обход репозитория.',
+      'Each sign leads to its own place: ingress answers 503 when a Service has no pods behind it; the database refuses a password when the Credential changed state; the quota refuses pods in the events; and Flux brings back whatever was changed bypassing the repository.',
+    ),
+    concepts: ['cozy.app-diagnosis', 'cozy.not-ready-causes', 'cozy.gitops'],
+  } as QuizItem,
+  {
+    id: 'cozy.q.c1-final-rights',
+    kind: 'multi',
+    prompt: bi(
+      'Что администратор тенанта academy (уровень `admin`) может сделать сам, не обращаясь к команде платформы? Отметьте все верные варианты.',
+      'What can the administrator of tenant academy (level `admin`) do without asking the platform team? Select all that apply.',
+    ),
+    options: [
+      { id: 'mint', text: bi('выпустить и отозвать пароль пользователя Postgres', 'mint and revoke the password of a Postgres user'), correct: true, why: bi('Выпустить и отозвать пароль — действия над Credential, которые роли тенанта разрешают.', 'Minting and revoking are actions on a Credential that the tenant roles allow.') },
+      { id: 'cluster', text: bi('заказать свой кластер Kubernetes в пределах квоты', 'order a Kubernetes cluster of the team’s own within the quota'), correct: true, why: bi('Kubernetes — приложение каталога, и уровень `admin` заказывает его так же, как базу.', 'Kubernetes is a catalog application, and the `admin` level orders it just like a database.') },
+      { id: 'restore', text: bi('восстановить копию базы в новое приложение', 'restore a database backup into a new application'), correct: true, why: bi('RestoreJob создаётся в пространстве имён тенанта, и уровень `admin` может его создать.', 'A RestoreJob is created in the tenant’s namespace, and the `admin` level may create it.') },
+      { id: 'quota', text: bi('увеличить квоту своего тенанта', 'raise the quota of the team’s tenant'), why: bi('Объекты Tenant меняет только уровень `super-admin`, поэтому квоту увеличивает команда платформы.', 'Only the `super-admin` level changes Tenant objects, so the platform team raises the quota.') },
+      { id: 'logs', text: bi('прочитать журнал пода базы командой `kubectl logs`', 'read the log of a database pod with `kubectl logs`'), why: bi('Журналы подов платформы тенанту открыты только в консоли; через API запрос получает отказ, как в эталоне 09.', 'Pod logs of the platform are open to a tenant only in the console; through the API the request is refused, as in golden 09.') },
+    ],
+    concepts: ['cozy.access-level'],
+  } as QuizItem,
+  mcq(
+    'cozy.q.c1-final-partial-apply',
+    bi(
+      'В Git лежит полный манифест Postgres `orders` с пользователями и базами. Коллега написал короткий манифест, где в `spec` есть только `replicas: 3`, и отправил его командой `kubectl apply`. Что случится с базой?',
+      'Git holds the full manifest of Postgres `orders` with users and databases. A colleague wrote a short manifest whose `spec` has only `replicas: 3` and sent it with `kubectl apply`. What happens to the database?',
+    ),
+    options(
+      [bi('Из заказа пропадут пользователи и базы, которых нет в коротком манифесте, и чарт удалит их из Postgres', 'The users and databases that the short manifest leaves out disappear from the order, and the chart removes them from Postgres'), bi('kubectl apply удаляет поля, которые были в прошлой применённой версии и пропали из новой, поэтому менять заказ безопасно только полным манифестом.', 'kubectl apply removes the fields that were in the last applied version and are missing from the new one, so the order is safe to change only with a full manifest.')],
+      [bi('Изменится только число экземпляров, а остальные поля останутся прежними', 'Only the number of instances changes, and the other fields stay as they were'), bi('Так ведёт себя `kubectl patch`, а `apply` сравнивает манифест с прошлой применённой версией и убирает пропавшие поля.', 'That is how `kubectl patch` behaves, while `apply` compares the manifest with the last applied version and removes the missing fields.')],
+      [bi('API откажет, потому что в манифесте нет обязательных полей', 'The API refuses, because the manifest lacks required fields'), bi('Пользователи и базы — необязательные поля схемы, и без них заказ проходит проверку.', 'Users and databases are optional fields of the schema, and an order without them passes validation.')],
+      [bi('Flux сразу вернёт полный манифест, и ничего не пропадёт', 'Flux immediately brings back the full manifest, and nothing is lost'), bi('Flux вернёт манифест только на следующей сверке, а чарт к этому времени уже удалит пользователей вместе с их паролями.', 'Flux brings the manifest back only at the next reconciliation, and by then the chart has already removed the users along with their passwords.')],
+    ),
+    ['cozy.pg-users', 'cozy.three-doors'],
+  ),
+];
+
+export const courseFinal = lesson({
+  slug: 'course-final',
+  title: bi('Курс в одной картине и экзамен', 'The course in one picture and the exam'),
+  summary: bi(
+    'Итоговый урок собирает курс в одну картину, называет, что вы теперь умеете, ведёт к следующим курсам линейки и к экзамену, а короткая проверка перед экзаменом показывает, что стоит повторить.',
+    'The closing lesson puts the course together in one picture, names what you can now do, leads to the next courses of the line and to the exam, and a short self-check before the exam shows what to review.',
+  ),
+  introduces: [],
+  uses: ['cozy.tenant', 'cozy.access-level', 'cozy.tenantsecrets', 'cozy.credential', 'cozy.backup-job', 'cozy.restore-job', 'cozy.tenant-kubernetes', 'cozy.gitops', 'cozy.ingress-proxied', 'cozy.app-diagnosis'],
+  minutes: 15,
+  sources: src([S.guides, S.changelog]),
+  sections: [
+    text(
+      'picture',
+      'Курс начался с того, что команда «Заказы» получила тенант academy и права его администратора, а закончился сервисом, который пережил отказ сервера и ошибку в собственной новой версии. Между этими точками вы прошли весь путь команды, которая работает на платформе для построения облаков, не трогая самой платформы. Вы заказывали базы, кэш, очереди и бакеты, передавали сервису пароли и отзывали их, делали копии и восстанавливали из них данные, поднимали машину для старой программы и свой кластер Kubernetes, публиковали сервис наружу, вели заказы через Git и по симптому находили причину сбоя.',
+      'The course began with the Orders team getting tenant academy and the rights of its administrator, and it ended with a service that survived a server failure and a bug in its own new version. Between these points you walked the whole path of a team that works on a platform for building clouds without touching the platform itself. You ordered databases, a cache, queues and buckets, handed passwords to the service and revoked them, took backups and restored data from them, brought up a machine for an old program and a Kubernetes cluster of your own, published the service, ran the orders through Git and found the cause of a failure from its symptom.',
+      'review',
+    ),
+    text(
+      'can-do',
+      'Теперь вы можете запустить сервис в продакшене на Cozystack, имея только права своего тенанта, и знаете, где кончаются эти права. Квоту тенанта увеличивает и системный бакет для копий настраивает команда платформы, журналы подов платформы читаются только в консоли, а секреты своих приложений тенант видит через `tenantsecrets`. Вы умеете читать состояние приложения по его условиям и событиям и отличать то, что команда чинит сама, от того, о чём нужно написать команде платформы.',
+      'You can now run a service in production on Cozystack with only the rights of your tenant, and you know where those rights end. The platform team raises the tenant’s quota and sets up the system bucket for backups, the logs of the platform’s pods are read only in the console, and a tenant sees the secrets of its applications through `tenantsecrets`. You can read an application’s state from its conditions and events and tell what the team fixes itself from what it has to report to the platform team.',
+      'review',
+    ),
+    text(
+      'next',
+      'Следующие курсы линейки готовятся для другой стороны платформы. Курс «Оператор платформы» нужен инженерам, которые обслуживают готовую установку для многих команд: в нём вы будете подключать команды, строить дерево тенантов и делить квоты, выдавать доступ через Keycloak, вести каталог и резервные копии и закрывать типовые обращения, то есть делать то, о чём в этом курсе вы просили команду платформы. Курс «Администратор платформы» учит ставить, обновлять и чинить сам Cozystack, а курс «Своё публичное облако на Cozystack» рассказывает, как превратить каталог платформы в услуги провайдера для клиентов.',
+      'The next courses of the line are being prepared for the other side of the platform. The course “Platform operator” is for engineers who look after a ready installation for many teams: in it you will onboard teams, build the tenant tree and share out quotas, give access through Keycloak, run the catalog and the backups, and close typical requests, that is, do what in this course you asked the platform team for. The course “Platform administrator” teaches how to install, upgrade and repair Cozystack itself, and the course “A public cloud of your own on Cozystack” shows how to turn the platform’s catalog into a provider’s services for customers.',
+      'review',
+    ),
+    quiz('self-check', 'cozy.q.c1-final-backup-pending', 'cozy.q.c1-final-kubeconfig', 'cozy.q.c1-final-restore-order', 'cozy.q.c1-final-symptoms', 'cozy.q.c1-final-rights', 'cozy.q.c1-final-partial-apply'),
+    callout(
+      'exam',
+      'note',
+      ['Экзамен курса', 'The course exam'],
+      'На [экзамене курса](#/exam/cozystack-app-teams.exam) вы работаете на свежей платформе в этой вкладке, как в итоговом проекте, только без подсказок к целям. Задачи экзамена покрывают весь курс: жизненный цикл приложений, свой кластер тенанта, базы и очереди, машины, публикацию, бакеты и копии, наблюдаемость и поиск неисправностей. Засчитывается состояние платформы, а не набранные команды; вопросы из тестов модулей проверяют, как вы понимаете платформу, а вопросы «объясните» в конце помогают подготовиться к разговору с коллегой или на собеседовании. Экзамен сдан, если вы набрали не меньше 70 баллов из 100 и решили все обязательные задачи. Если не получилось, пересдать можно через сутки, и тогда в задачах будут другие имена приложений.',
+      'In [the course exam](#/exam/cozystack-app-teams.exam) you work on a fresh platform in this tab, as in the capstone, but without hints to the goals. The exam tasks cover the whole course: the application lifecycle, the tenant’s own cluster, databases and queues, machines, publishing, buckets and backups, observability and troubleshooting. What counts is the state of the platform, not the commands you typed; questions from the module quizzes check how you understand the platform, and the “explain” questions at the end help you prepare for a talk with a colleague or a job interview. You pass the exam with at least 70 points of 100 and every required task solved. If it does not work out, you can retake it after a day, and then the tasks will use other application names.',
+    ),
+  ],
+});
+
+export const FINAL_LESSONS: Lesson[] = [capstoneLesson, courseFinal];
