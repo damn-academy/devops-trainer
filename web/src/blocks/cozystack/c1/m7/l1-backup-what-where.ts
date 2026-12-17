@@ -22,8 +22,8 @@ export const BACKUP_WHAT_QUIZ: QuizItem[] = [
       'A new version of the order service had a bug, and the service deleted yesterday’s rows from the table `orders`. The database `orders` has two instances. Will the replica help get the rows back?',
     ),
     options(
-      [bi('Нет: реплика повторяет каждое изменение основного экземпляра, в том числе удаление', 'No: the replica repeats every change of the primary, the deletion included'), bi('Реплика защищает от потери узла, а не от ошибки в данных. Вернуть строки может только копия, сделанная до удаления.', 'A replica protects against the loss of a node, not against a mistake in the data. Only a backup taken before the deletion can bring the rows back.')],
-      [bi('Да: реплика отстаёт на несколько минут, и строки там ещё есть', 'Yes: the replica lags a few minutes behind, and the rows are still there'), bi('CloudNativePG держит реплику как можно ближе к основному экземпляру, и удаление доходит до неё за доли секунды, а не за минуты.', 'CloudNativePG keeps the replica as close to the primary as it can, and the deletion reaches it in a fraction of a second, not minutes.')],
+      [bi('Нет, реплика повторяет каждое изменение основного экземпляра, в том числе удаление', 'No, the replica repeats every change of the primary, the deletion included'), bi('Реплика защищает от потери узла, а не от ошибки в данных. Вернуть строки может только копия, сделанная до удаления.', 'A replica protects against the loss of a node, not against a mistake in the data. Only a backup taken before the deletion can bring the rows back.')],
+      [bi('Да, реплика отстаёт от основного экземпляра на несколько минут, и строки там ещё есть', 'Yes, the replica lags a few minutes behind the primary, and the rows are still there'), bi('CloudNativePG держит реплику как можно ближе к основному экземпляру, и удаление доходит до неё за доли секунды, а не за минуты.', 'CloudNativePG keeps the replica as close to the primary as it can, and the deletion reaches it in a fraction of a second, not minutes.')],
       [bi('Да, если переключить сервис на Service `postgres-orders-ro`', 'Yes, if the service is switched to the Service `postgres-orders-ro`'), bi('`-ro` ведёт на ту же реплику, в которой строк уже нет: сменился только адрес, а данные остались прежними.', '`-ro` leads to the same replica, where the rows are already gone: only the address changed, not the data.')],
     ),
     ['cozy.wal-archive'],
@@ -55,7 +55,7 @@ export const BACKUP_WHAT_QUIZ: QuizItem[] = [
     ),
     options(
       [bi('Контроллер резервного копирования создаёт новый BackupJob для базы `orders`', 'The backup controller creates a new BackupJob for the database `orders`'), bi('Plan сам ничего не копирует: в назначенное время он порождает BackupJob, а дальше всё идёт так же, как при разовой копии.', 'A Plan copies nothing itself: at the set time it produces a BackupJob, and from there everything goes the same way as for a one-off backup.')],
-      [bi('Kubernetes запускает CronJob в пространстве имён тенанта', 'Kubernetes runs a CronJob in the tenant’s namespace'), bi('Расписание читает контроллер `backups.cozystack.io`, а не встроенный CronJob, и в пространстве имён тенанта никакого CronJob не появляется.', 'The schedule is read by the `backups.cozystack.io` controller, not by a built-in CronJob, and no CronJob appears in the tenant’s namespace.')],
+      [bi('Kubernetes по расписанию плана запускает CronJob, созданный в пространстве имён тенанта', 'Kubernetes runs, on the plan’s schedule, a CronJob created in the tenant’s namespace'), bi('Расписание читает контроллер `backups.cozystack.io`, а не встроенный CronJob, и в пространстве имён тенанта никакого CronJob не появляется.', 'The schedule is read by the `backups.cozystack.io` controller, not by a built-in CronJob, and no CronJob appears in the tenant’s namespace.')],
       [bi('CloudNativePG начинает писать архив журнала WAL', 'CloudNativePG starts writing the WAL archive'), bi('Архив журнала пишется всё время, а не по расписанию. По расписанию делается базовая копия.', 'The WAL archive is written all the time, not on a schedule. The schedule makes a base backup.')],
       [bi('Контроллер удаляет копии старше 30 дней', 'The controller deletes backups older than 30 days'), bi('Срок хранения задаёт стратегия (`retentionPolicy: "30d"` у `cozy-default-cnpg`), а Plan задаёт только время новых копий.', 'The retention period is set by the strategy (`retentionPolicy: "30d"` in `cozy-default-cnpg`), while a Plan only sets when new backups are taken.')],
     ),
@@ -198,20 +198,20 @@ export const backupWhatWhere: Lesson = {
       'Саму копию команда заказывает объектом [[cozy.backup-job|BackupJob]] в пространстве имён своего тенанта: ссылка на приложение и имя класса. Создавать BackupJob, Plan и RestoreJob может уровень доступа `admin`, а уровни `view` и `use` только читают их и готовые копии. Контроллер ведёт BackupJob по фазам `Pending`, `Running` и `Succeeded` или `Failed`, а когда копия готова, создаёт объект Backup с тем же именем. На этот объект потом ссылается восстановление:',
       'The team orders the backup itself with a [[cozy.backup-job|BackupJob]] in its tenant’s namespace: a reference to the application and the name of a class. The `admin` access level may create BackupJobs, Plans and RestoreJobs, while `view` and `use` only read them and the finished backups. The controller walks a BackupJob through the phases `Pending`, `Running` and `Succeeded` or `Failed`, and when the copy is ready it creates a Backup object of the same name. A restore later refers to that object:',
     ),
-    figure('job', JOB),
+    figure('job-code', JOB),
     text(
       'plan',
       'Разовая копия нужна перед рискованным изменением, а для ежедневной работы команда заводит [[cozy.backup-plan|Plan]], расписание в формате cron. Plan сам ничего не копирует: в назначенное время контроллер создаёт по нему новый BackupJob. Этот Plan делает копию базы `orders` каждую ночь в два часа:',
       'A one-off backup is for the moment before a risky change, while for everyday work the team sets up a [[cozy.backup-plan|Plan]], a schedule in cron format. A Plan copies nothing itself: at the set time the controller creates a new BackupJob from it. This Plan backs up the database `orders` every night at two o’clock:',
     ),
-    figure('plan', PLAN),
+    figure('plan-code', PLAN),
     quiz('check-plan', 'cozy.q.c1-m7-who-schedules'),
     text(
       'restore',
       'Восстановление заказывают объектом [[cozy.restore-job|RestoreJob]] со ссылкой на Backup. Если не указать `targetApplicationRef`, данные вернутся в то же приложение и заменят текущие. Безопаснее восстанавливать в новое приложение того же вида: команда заранее заказывает пустой Postgres `orders-restored`, а RestoreJob наполняет его данными копии, и рабочая база при этом не меняется. Поле `options.recoveryTime` задаёт момент, на который нужно восстановить базу; без него база восстанавливается на последний момент, который есть в архиве:',
       'A restore is ordered with a [[cozy.restore-job|RestoreJob]] that refers to a Backup. Without `targetApplicationRef` the data goes back into the same application and replaces what is there. It is safer to restore into a new application of the same kind: the team first orders an empty Postgres `orders-restored`, and the RestoreJob fills it with the backup’s data, while the working database stays untouched. The field `options.recoveryTime` sets the moment to restore the database to; without it the database is restored to the latest moment the archive holds:',
     ),
-    figure('restore', RESTORE),
+    figure('restore-code', RESTORE),
     quiz('check-pitr', 'cozy.q.c1-m7-pitr'),
     ...more(
       text(

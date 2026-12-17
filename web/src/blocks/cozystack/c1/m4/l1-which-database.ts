@@ -57,7 +57,7 @@ export const WHICH_DB_QUIZ: QuizItem[] = [
     options(
       [bi('семь подов, то есть четыре экземпляра ClickHouse и три экземпляра Keeper', 'seven pods, that is, four ClickHouse instances and three Keeper instances'), bi('Каждый из двух шардов хранится в двух копиях, это четыре пода ClickHouse, а Keeper по умолчанию работает в трёх экземплярах.', 'Each of the two shards is kept in two copies, which is four ClickHouse pods, and Keeper runs three instances by default.')],
       [bi('четыре пода, по два экземпляра на каждый шард', 'four pods, two instances for each shard'), bi('Экземпляры ClickHouse посчитаны верно, но рядом с ними работают ещё три экземпляра Keeper, которые согласуют репликацию.', 'The ClickHouse instances are counted right, but three Keeper instances run next to them to coordinate replication.')],
-      [bi('пять подов, потому что два шарда, две реплики и один Keeper складываются', 'five pods, because two shards, two replicas and one Keeper add up'), bi('Шарды и реплики не складываются: каждый шард хранится в `replicas` копиях, поэтому экземпляров ClickHouse два на два, то есть четыре.', 'Shards and replicas do not add up: each shard is kept in `replicas` copies, so there are two times two ClickHouse instances, that is, four.')],
+      [bi('пять подов, потому что два шарда, две реплики и один Keeper складываются', 'five pods, because the two shards, the two replicas and the one Keeper add up'), bi('Шарды и реплики не складываются: каждый шард хранится в `replicas` копиях, поэтому экземпляров ClickHouse два на два, то есть четыре.', 'Shards and replicas do not add up: each shard is kept in `replicas` copies, so there are two times two ClickHouse instances, that is, four.')],
     ),
     ['cozy.clickhouse'],
   ),

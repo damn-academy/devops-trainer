@@ -16,7 +16,7 @@ export const LAB_UPGRADE_QUIZ: QuizItem[] = [
     options(
       [bi('Ничего: HelmRelease повторит обновление сам и станет Ready', 'Nothing: the HelmRelease retries the upgrade on its own and becomes Ready'), bi('HelmRelease приложений повторяет неудачное обновление сам, и на эталонной платформе после увеличения квоты он стал Ready без чьих-либо команд.', 'An application HelmRelease retries a failed upgrade on its own, and on the reference platform it became Ready after the quota grew, with nobody running a command.')],
       [bi('Удалить приложение и заказать его заново', 'Delete the application and order it again'), bi('Удаление уничтожит тома с данными, а для повтора обновления оно не нужно.', 'Deletion destroys the volumes with the data, and a retry does not need it.')],
-      [bi('Вернуть прежний пресет и поменять его ещё раз', 'Set the old preset back and change it again'), bi('Повторная правка не нужна: HelmRelease и так пробует снова, пока обновление не пройдёт.', 'A second change is not needed: the HelmRelease keeps trying until the upgrade goes through.')],
+      [bi('Вернуть прежний пресет, дождаться, пока приложение станет Ready, и поменять пресет ещё раз', 'Set the old preset back, wait until the application is Ready, and then change the preset once again'), bi('Повторная правка не нужна: HelmRelease и так пробует снова, пока обновление не пройдёт.', 'A second change is not needed: the HelmRelease keeps trying until the upgrade goes through.')],
     ),
     ['cozy.upgrade-hooks', 'k8s.helm-release'],
   ),
@@ -44,7 +44,7 @@ postgres-orders   31m   True    Helm upgrade succeeded for release tenant-academ
 export const labUpgradeQuota: Lesson = {
   id: `${BLOCK}.lab-upgrade-quota`,
   block: BLOCK,
-  title: bi('Лабораторная: обновление, которое упёрлось в квоту', 'Lab: an upgrade that ran into the quota'),
+  title: bi('Лабораторная работа «Обновление, которое упёрлось в квоту»', 'Lab: an upgrade that ran into the quota'),
   summary: bi(
     'Вы меняете пресет базы `orders`, видите, что обновление не идёт, проходите от HelmRelease к заданию preflight, его событиям и квотам тенанта, освобождаете квоту и видите, как HelmRelease сам повторяет обновление и становится Ready.',
     'You change the preset of the database `orders`, see that the upgrade does not move, go from the HelmRelease to the preflight job, its events and the tenant’s quotas, free quota and watch the HelmRelease retry the upgrade on its own and become Ready.',
@@ -64,28 +64,28 @@ export const labUpgradeQuota: Lesson = {
     ),
     text(
       'what',
-      'Лабораторная работает от имени администратора тенанта academy. В тенанте работают база `orders`, кэш Redis и машина, а дочернему тенанту teama выдано 2 процессора, так что запаса в квоте почти нет. Вы смените пресет базы `orders` с `t1.micro` на `t1.small` и увидите, что через несколько минут HelmRelease всё ещё выполняет обновление. Дальше вы сами пройдёте от HelmRelease к заданиям тенанта, найдёте задание, которое не может создать под, прочитаете его события и сравните запрос с квотами. В конце без готовой команды освободите столько квоты, чтобы обновление прошло, и дождётесь, пока база станет Ready.',
+      'Лабораторная работает от имени администратора тенанта academy. В тенанте работают база `orders`, кэш Redis и машина, а дочернему тенанту teama выдано 2 процессора, так что запаса в квоте почти нет. Вы смените пресет базы `orders` с `t1.micro` на `t1.small` и увидите, что через несколько минут HelmRelease всё ещё выполняет обновление. Дальше вы сами пройдёте от HelmRelease к заданиям тенанта, найдёте задание, которое не может создать под, прочитаете его события и сравните запрос с квотами. В конце без готовой команды освободите столько квоты, чтобы обновление прошло, и дождётесь, пока база станет Ready.',
       'The lab acts as the administrator of tenant academy. The tenant runs the database `orders`, a Redis cache and a machine, and the child tenant teama has 2 CPUs, so the quota has almost no headroom. You will change the preset of the database `orders` from `t1.micro` to `t1.small` and see that a few minutes later the HelmRelease is still running the upgrade. Then you will go from the HelmRelease to the tenant’s jobs on your own, find the job that cannot create a pod, read its events and compare the request with the quotas. Finally, with no ready command, you will free enough quota for the upgrade to go through and wait until the database is Ready.',
     ),
     lab('c1.upgrade-quota'),
     ...after(
       text(
         'saw',
-        'Обновление остановилось ещё до экземпляров базы, на задании preflight, которое чарт запускает перед обновлением. Заданию нужен один процессор лимитов, а в `tenant-quota-allocated` оставалось 250m, потому что 2 процессора academy выдала дочернему тенанту teama. В `tenant-quota` при этом свободно больше двух процессоров, и если смотреть только на неё, причину не найти. Так этот след выглядел на эталонной платформе:',
+        'Обновление остановилось ещё до экземпляров базы, на задании preflight, которое чарт запускает перед обновлением. Заданию нужен один процессор лимитов, а в `tenant-quota-allocated` оставалось 250m, потому что 2 процессора academy выдала дочернему тенанту teama. В `tenant-quota` при этом свободно больше двух процессоров, и если смотреть только на неё, причину не найти. Так этот след выглядел на эталонной платформе:',
         'The upgrade stopped before reaching the database instances, at the preflight job the chart runs before an upgrade. The job needs one CPU of limits, while `tenant-quota-allocated` had 250m left, because academy gave 2 CPUs to the child tenant teama. At the same time `tenant-quota` shows more than two CPUs free, and someone looking only at it will not find the cause. This is how the trail looked on the reference platform:',
         'review',
       ),
       figure('saw-stall', STALL),
       text(
         'saw-again',
-        'Освободить квоту можно двумя путями, и на эталонной платформе испробовали оба. Сначала квоту дочернего тенанта уменьшили до одного процессора. Задание preflight прошло, экземпляры базы перешли на `t1.small` и заняли освободившийся процессор, и обновление встало снова, теперь на задании проверки сортировки строк после обновления. Условия приложения в этот момент показывали обе стороны: работа базы в порядке, а выпуск новой версии чарта не прошёл:',
+        'Освободить квоту можно двумя путями, и на эталонной платформе испробовали оба. Сначала квоту дочернего тенанта уменьшили до одного процессора. Задание preflight прошло, экземпляры базы перешли на `t1.small` и заняли освободившийся процессор, и обновление встало снова, теперь на задании проверки сортировки строк после обновления. Условия приложения в этот момент показывали обе стороны: работа базы в порядке, а обновление чарта до новой версии не прошло:',
         'Quota can be freed in two ways, and both were tried on the reference platform. First the child tenant’s quota was cut to one CPU. The preflight job went through, the database instances moved to `t1.small` and took up the freed CPU, and the upgrade stopped again, this time at the collation repair job after the upgrade. The application’s conditions at that moment showed both sides: the database works fine, while the release of the new chart version failed:',
         'review',
       ),
       figure('saw-conditions', AGAIN),
       text(
         'saw-ready',
-        'Помогло второе решение: администратор родительского тенанта поднял квоту academy с 8 до 10 процессоров. Никто не перезапускал обновление руками: HelmRelease приложения повторяет неудачное обновление сам, и при следующей попытке все задания нашли место в квоте:',
+        'Помогло второе решение: администратор родительского тенанта поднял квоту academy с 8 до 10 процессоров. Никто не перезапускал обновление руками: HelmRelease приложения повторяет неудачное обновление сам, и при следующей попытке все задания нашли место в квоте:',
         'The second fix worked: the administrator of the parent tenant raised academy’s quota from 8 to 10 CPUs. Nobody restarted the upgrade by hand: an application’s HelmRelease retries a failed upgrade on its own, and on the next try every job found room in the quota:',
         'review',
       ),

@@ -16,19 +16,19 @@ export const QUOTA_QUIZ: QuizItem[] = [
     'cozy.q.c1-quota-left',
     bi('Перед заказом новой базы администратор academy выводит квоты тенанта. Сколько лимитов процессора осталось для новых подов самого academy?\n\n```\n$ kubectl get resourcequota -n tenant-academy\nNAME                     REQUEST                                     LIMIT\ntenant-quota             requests.cpu: 455m/800m, …                  limits.cpu: 5600m/8, limits.memory: 2621654528/16Gi\ntenant-quota-allocated   requests.cpu: 455m/600m, …                  limits.cpu: 5600m/6, limits.memory: 2621654528/12Gi\n```', 'Before ordering a new database, the administrator of academy lists the tenant’s quotas. How much CPU limit is left for new pods of academy itself?\n\n```\n$ kubectl get resourcequota -n tenant-academy\nNAME                     REQUEST                                     LIMIT\ntenant-quota             requests.cpu: 455m/800m, …                  limits.cpu: 5600m/8, limits.memory: 2621654528/16Gi\ntenant-quota-allocated   requests.cpu: 455m/600m, …                  limits.cpu: 5600m/6, limits.memory: 2621654528/12Gi\n```'),
     options(
-      ['400m', bi('Собственные поды academy ограничивает и `tenant-quota-allocated`, где предел уже уменьшен на квоту дочерних тенантов: 6 − 5,6 = 0,4 процессора.', 'Academy’s own pods are also bound by `tenant-quota-allocated`, whose limit is already reduced by the child tenants’ quota: 6 − 5.6 = 0.4 CPU.')],
-      ['2400m', bi('Это остаток в `tenant-quota`, но 2 процессора из него уже выданы дочернему тенанту, и поды academy их не получат.', 'That is what is left in `tenant-quota`, but 2 CPUs of it are already given to a child tenant, and academy’s pods will not get them.')],
+      ['400m', bi('Собственные поды academy ограничивает и `tenant-quota-allocated`, где предел уже уменьшен на квоту дочерних тенантов: 6 − 5,6 = 0,4 процессора.', 'Academy’s own pods are also bound by `tenant-quota-allocated`, whose limit is already reduced by the child tenants’ quota: 6 − 5.6 = 0.4 CPU.')],
+      ['2400m', bi('Это остаток в `tenant-quota`, но 2 процессора из него уже выданы дочернему тенанту, и поды academy их не получат.', 'That is what is left in `tenant-quota`, but 2 CPUs of it are already given to a child tenant, and academy’s pods will not get them.')],
       ['145m', bi('Это остаток запросов процессора. Лимит каждого пода в 10 раз больше его запроса, и упирается тенант раньше в лимиты.', 'That is what is left of the CPU requests. Each pod’s limit is ten times its request, and the tenant hits the limits first.')],
     ),
     ['cozy.tenant-quota', 'cozy.hierarchical-quota'],
   ),
   mcq(
     'cozy.q.c1-quota-where',
-    bi('Администратор заказал Postgres, экземпляр которого просит 4 процессора, в тенанте с квотой 2 процессора. Где он увидит отказ?', 'An administrator ordered a Postgres whose instance asks for 4 CPUs, in a tenant with a quota of 2 CPUs. Where will they see the refusal?'),
+    bi('Администратор заказал Postgres, экземпляр которого просит 4 процессора, в тенанте с квотой 2 процессора. Где он увидит отказ?', 'An administrator ordered a Postgres whose instance asks for 4 CPUs, in a tenant with a quota of 2 CPUs. Where will they see the refusal?'),
     options(
-      [bi('В событиях пространства имён: объект принят, а под задания initdb не прошёл квоту', 'In the namespace’s events: the object was accepted, and the initdb job’s pod did not pass the quota'), bi('Приложения cozystack-api при создании по квоте не проверяет. Отказ получает под, и виден он в событии FailedCreate с текстом exceeded quota.', 'cozystack-api does not check applications against the quota at creation. The pod gets the refusal, and it shows in a FailedCreate event with the text exceeded quota.')],
+      [bi('В событиях пространства имён, потому что объект принят, а под задания initdb не прошёл квоту', 'In the namespace’s events, because the object was accepted and the initdb job’s pod did not pass the quota'), bi('Приложения cozystack-api при создании по квоте не проверяет. Отказ получает под, и виден он в событии FailedCreate с текстом exceeded quota.', 'cozystack-api does not check applications against the quota at creation. The pod gets the refusal, and it shows in a FailedCreate event with the text exceeded quota.')],
       [bi('Сразу в ответе на `kubectl apply`', 'At once, in the reply to `kubectl apply`'), bi('Так отказывают дочернему тенанту, который просит больше остатка. Приложение `kubectl apply` создаёт без ошибки.', 'That is how a child tenant asking for more than is left gets refused. `kubectl apply` creates an application with no error.')],
-      [bi('В условии Ready приложения через несколько секунд с причиной QuotaExceeded', 'In the application’s Ready condition a few seconds later, with reason QuotaExceeded'), bi('Такой причины нет. Через 10 минут Ready станет False с причиной InstallFailed и сообщением о таймауте, где о квоте ни слова.', 'There is no such reason. After 10 minutes Ready becomes False with reason InstallFailed and a timeout message that says nothing about the quota.')],
+      [bi('В условии Ready объекта приложения через несколько секунд после `kubectl apply`, с причиной QuotaExceeded', 'In the Ready condition of the application object, a few seconds after `kubectl apply`, with the reason QuotaExceeded'), bi('Такой причины нет. Через 10 минут Ready станет False с причиной InstallFailed и сообщением о таймауте, где о квоте ни слова.', 'There is no such reason. After 10 minutes Ready becomes False with reason InstallFailed and a timeout message that says nothing about the quota.')],
     ),
     ['cozy.pod-quota-refusal'],
   ),
@@ -82,7 +82,7 @@ spec:
 export const quotaRefusals: Lesson = {
   id: `${BLOCK}.quota-refusals`,
   block: BLOCK,
-  title: bi('Квоты: почему заказ отклонён', 'Quotas: why an order is refused'),
+  title: bi('Почему квота отклоняет заказ', 'Why the quota refuses an order'),
   summary: bi(
     'Квота тенанта останавливает заказ в одном из двух мест. Дочерний тенант, который просит больше остатка родителя, cozystack-api отклоняет сразу и называет остаток. Приложение принимается всегда, а квоту встречают его поды: под, которому не хватило места, не создаётся, причину показывают события, а через 10 минут HelmRelease завершается ошибкой по таймауту. Контейнеры без своих лимитов получают лимиты по умолчанию из LimitRange тенанта.',
     'A tenant quota stops an order in one of two places. A child tenant that asks for more than its parent has left is refused by cozystack-api at once, with the remainder named. An application is always accepted, and its pods meet the quota: a pod that does not fit is not created, the events show the cause, and after 10 minutes the HelmRelease fails on a timeout. Containers without limits of their own get the default limits from the tenant’s LimitRange.',
@@ -114,13 +114,13 @@ export const quotaRefusals: Lesson = {
     quiz('check-left', 'cozy.q.c1-quota-left'),
     text(
       'tenant-refusal',
-      'Первое место отказа — создание дочернего тенанта. Сервер cozystack-api считает остаток родителя: квота минус выданное другим дочерним тенантам минус занятое собственными подами. Тенант, который просит больше, не создаётся вовсе, а сообщение раскладывает остаток на части:',
+      'Впервые квота может отказать, когда создают дочерний тенант. Сервер cozystack-api считает остаток родителя: квота минус выданное другим дочерним тенантам минус занятое собственными подами. Тенант, который просит больше, не создаётся вовсе, а сообщение раскладывает остаток на части:',
       'The first place of refusal is the creation of a child tenant. The server cozystack-api computes what the parent has left: the quota minus what other child tenants got minus what its own pods use. A tenant that asks for more is not created at all, and the message breaks the remainder down:',
     ),
     figure('toobig', TOOBIG),
     text(
       'pod-refusal',
-      'Второе место — поды приложения, и здесь всё иначе. Приложения cozystack-api при создании по квоте не проверяет, поэтому `kubectl apply` проходит без ошибки, HelmRelease ставит чарт, и оператор начинает создавать поды. Каждый под Kubernetes сверяет с квотой в момент создания, и под, которому не хватило места, не создаётся: это [[cozy.pod-quota-refusal|отказ пода по квоте]]. Оператор повторяет попытки, а через 10 минут контроллер Helm перестаёт ждать, и установка завершается ошибкой, в которой о квоте нет ни слова. Вот база `big` в дочернем тенанте teama с квотой 2 процессора, у которой экземпляр просит 4:',
+      'Во второй раз квота проверяет поды приложения, и здесь всё устроено иначе. Приложения cozystack-api при создании по квоте не проверяет, поэтому `kubectl apply` проходит без ошибки, HelmRelease ставит чарт, и оператор начинает создавать поды. Каждый под Kubernetes сверяет с квотой в момент создания, и под, которому не хватило места, не создаётся: это [[cozy.pod-quota-refusal|отказ пода по квоте]]. Оператор повторяет попытки, а через 10 минут контроллер Helm перестаёт ждать, и установка завершается ошибкой, в которой о квоте нет ни слова. Вот база `big` в дочернем тенанте teama с квотой 2 процессора, у которой экземпляр просит 4:',
       'The second place is the application’s pods, and here everything is different. cozystack-api does not check applications against the quota at creation, so `kubectl apply` succeeds, the HelmRelease installs the chart, and the operator starts creating pods. Kubernetes checks every pod against the quota when it is created, and a pod that does not fit is not created: this is a [[cozy.pod-quota-refusal|pod refusal by the quota]]. The operator keeps retrying, and after 10 minutes the Helm controller stops waiting, and the install fails with a message that says nothing about the quota. This is the database `big` in the child tenant teama with a quota of 2 CPUs, whose instance asks for 4:',
     ),
     figure('big', BIG),
@@ -133,7 +133,7 @@ export const quotaRefusals: Lesson = {
       'quota-model',
       'cozy.x.c1-quota',
       bi(
-        'Схема показывает тенант academy и его дочерний тенант teama. У каждого есть шкалы процессора и памяти, у academy ещё и хранилища: сиреневая часть шкалы выдана дочерним тенантам, зелёная занята приложениями, серая свободна. Сверху стоят участники заказа: администратор или суперадминистратор, сервер cozystack-api и оператор CloudNativePG. Конверт показывает, что передаётся на каждом шаге, а красным отмечено то, что квота не пропустила. Под схемой видно, что в этот момент покажет kubectl.',
+        'Схема показывает тенант academy и его дочерний тенант teama. У каждого есть шкалы процессора и памяти, у academy ещё и хранилища: сиреневая часть шкалы выдана дочерним тенантам, зелёная занята приложениями, серая свободна. Сверху стоят участники заказа, то есть администратор или суперадминистратор, сервер cozystack-api и оператор CloudNativePG. Конверт показывает, что передаётся на каждом шаге, а красным отмечено то, что квота не пропустила. Под схемой видно, что в этот момент покажет kubectl.',
         'The diagram shows tenant academy and its child tenant teama. Each has CPU and memory bars, and academy also has a storage bar: the lilac part of a bar is given to child tenants, the green part is used by applications, the grey part is free. Above them stand the parties of an order: the administrator or super-admin, the server cozystack-api and the CloudNativePG operator. The envelope shows what is handed over at each step, and red marks what the quota did not let in. Under the diagram you see what kubectl shows at that moment.',
       ),
       bi(

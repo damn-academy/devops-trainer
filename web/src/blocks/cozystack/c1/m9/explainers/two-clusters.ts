@@ -13,7 +13,7 @@
 // type control-plane has minReplicas 1, so WorkloadsReady turns False), and a
 // worker machine goes down (the node turns NotReady, the cluster front moves
 // the pods, and the MachineHealthCheck replaces the machine after 5 minutes of
-// Ready=Unknown). Facts: packages/apps/kubernetes (README, values.yaml:
+// Ready=Unknown; in a pool of one the check never acts, maxUnhealthy 50% rounds down to zero, and KubeVirt restarts the VM, runStrategy Always). Facts: packages/apps/kubernetes (README, values.yaml:
 // controlPlane.replicas 2, etcd.replicas 3, templates/cluster.yaml: the
 // WorkloadMonitor with replicas 2 and minReplicas 1), packages/apps/
 // kubernetes-nodes (values: readyUnknownTimeout 5m, readyFalseTimeout 10m,
@@ -161,15 +161,26 @@ export function twoRun(p: Params, broken: Set<string>): Frame<TwoState>[] {
         'Через несколько минут контроллеры кластера front считают узел потерянным, и Deployment `web` создаёт замену подам, но других узлов в группе нет. Новые поды остаются в состоянии Pending, и сайт не отвечает, пока не появится новый узел.',
         'A few minutes later the controllers of cluster front treat the node as lost, and the Deployment `web` creates replacement pods, but the pool has no other nodes. The new pods stay Pending, and the site does not answer until a new node appears.',
       ), others > 0 ? 'pod' : 'pending', { pods: moved });
-    const nodesNew: (NodeState | null)[] = nodes0.map((s, i) => (i === 0 ? 'new' : s));
-    push('mhc', cap(
-      'Узел пять минут не отвечает, и MachineHealthCheck группы удаляет его машину. Cluster API создаёт новую виртуальную машину, она загружает Talos и регистрируется в кластере front новым узлом.',
-      'The node has not answered for five minutes, so the pool’s MachineHealthCheck deletes its machine. Cluster API creates a new virtual machine, which boots Talos and registers in cluster front as a new node.',
-    ), 'capi', { vms: nodes0.map(() => true), nodes: nodesNew });
-    push('rejoin', others > 0
-      ? cap('Поды `web` остаются там, куда их переложил скедулер кластера front, а на новый узел попадут поды, которые команда создаст потом.', 'The pods of `web` stay where the scheduler of cluster front moved them, and the pods the team creates later will land on the new node.')
-      : cap('Скедулер кластера front ставит на новый узел поды, которые ждали в Pending, и сайт снова отвечает.', 'The scheduler of cluster front puts the pods that waited in Pending on the new node, and the site answers again.'),
-      'pod', { pods: others > 0 ? moved : spread(web, nodesNew.map((x) => (x ? 'ready' : null))) });
+    // MachineHealthCheck remediates only while the unhealthy count is at or
+    // below maxUnhealthy scaled to the pool and rounded down: "50%" of one
+    // machine is zero, so a pool of one is never remediated (kubernetes-nodes
+    // values.yaml, maxUnhealthy). The worker VM has runStrategy Always
+    // (templates/nodegroup.yaml), so KubeVirt starts it again and the same
+    // node comes back.
+    if (others > 0) {
+      const nodesNew: (NodeState | null)[] = nodes0.map((s, i) => (i === 0 ? 'new' : s));
+      push('mhc', cap(
+        'Узел пять минут не отвечает, и MachineHealthCheck группы удаляет его машину. Cluster API создаёт новую виртуальную машину, она загружает Talos и регистрируется в кластере front новым узлом.',
+        'The node has not answered for five minutes, so the pool’s MachineHealthCheck deletes its machine. Cluster API creates a new virtual machine, which boots Talos and registers in cluster front as a new node.',
+      ), 'capi', { vms: nodes0.map(() => true), nodes: nodesNew });
+      push('rejoin', cap('Поды `web` остаются там, куда их переложил скедулер кластера front, а на новый узел попадут поды, которые команда создаст потом.', 'The pods of `web` stay where the scheduler of cluster front moved them, and the pods the team creates later will land on the new node.'), 'pod', { pods: moved });
+    } else {
+      push('mhc', cap(
+        'MachineHealthCheck в группе из одной машины замену не запускает: порог `maxUnhealthy` в 50% от одной машины округляется до нуля. Машину возвращает KubeVirt, потому что у неё стоит `runStrategy: Always`: он запускает её снова, она загружает Talos и возвращается в кластер front тем же узлом.',
+        'The MachineHealthCheck does not replace anything in a pool of one machine: the `maxUnhealthy` threshold of 50% of one machine rounds down to zero. KubeVirt brings the machine back, because it has `runStrategy: Always`: KubeVirt starts it again, it boots Talos and returns to cluster front as the same node.',
+      ), 'capi', { vms: nodes0.map(() => true), nodes: nodes0 });
+      push('rejoin', cap('Скедулер кластера front ставит на вернувшийся узел поды, которые ждали в Pending, и сайт снова отвечает.', 'The scheduler of cluster front puts the pods that waited in Pending on the returned node, and the site answers again.'), 'pod', { pods: spread(web, nodes0) });
+    }
   }
   return out;
 }
@@ -229,7 +240,7 @@ function draw(g: SVGGElement, f: Frame<TwoState>, v: { animate: boolean; p: Para
     // Before the order the pods do not exist yet and are drawn pale; a pod that stopped is red.
     g.append(el('cp', scene, on || s.front ? '' : 'pale', rect(b.x, b.y, b.w, b.h, lost ? 'box box-err' : on ? 'chip-hit' : 'chip', 4),
       text(b.x + 8, b.y + 16, `control plane ${i + 1}${lost ? t(bi(': остановлен', ': stopped')) : ''}`, lost ? 'dx-small dx-errt' : 'dx-small'),
-      text(b.x + 8, b.y + 32, 'kube-apiserver, scheduler…', 'dx-mono dx-small dx-muted')));
+      text(b.x + 8, b.y + 32, 'kube-apiserver…', 'dx-mono dx-small dx-muted')));
   }
   const e = etcdBox(lo);
   g.append(el('etcd', scene, s.etcd ? '' : 'pale', rect(e.x, e.y, e.w, e.h, s.etcd ? 'chip' : 'chip pale', 4),
@@ -292,8 +303,9 @@ function draw(g: SVGGElement, f: Frame<TwoState>, v: { animate: boolean; p: Para
     const cp0 = cpBox(lo, 0);
     const cls = s.api ? 'wire-dash' : 'wire-err';
     if (lo.lane !== undefined) add(path(`M${cp0.x} ${cp0.y + cp0.h / 2} H${lo.lane} V${a.y + a.h / 2} H${a.x}`, cls));
-    else add(line([cp0.x + cp0.w, cp0.y + cp0.h / 2], [a.x, a.y + a.h / 2], cls));
-    add(text(v.narrow ? lo.lane! + 4 : cp0.x + cp0.w + 14, v.narrow ? a.y + a.h + 14 : cp0.y + cp0.h / 2 - 22, t(bi('тот же kube-apiserver', 'the same kube-apiserver')), 'dx-small dx-muted'));
+    // On a wide screen the line leaves the top of the first control plane pod and runs between the namespace label and the etcd box, so it crosses neither.
+    else add(path(`M${cp0.x + cp0.w - 24} ${cp0.y} V${py + 78} H${a.x - 16} V${a.y + a.h / 2} H${a.x}`, cls));
+    add(text(v.narrow ? lo.lane! + 4 : px + 236, v.narrow ? a.y + a.h + 14 : py + 74, t(bi('тот же kube-apiserver', 'the same kube-apiserver')), 'dx-small dx-muted'));
   }
   s.nodes.forEach((st, i) => {
     if (st === null) return;
@@ -322,8 +334,8 @@ export const twoScene: Scene<TwoState> = {
   id: 'cozy.x.two-clusters',
   title: bi('Два кластера', 'Two clusters'),
   summary: bi(
-    'Слева кластер платформы, справа собственный кластер команды `front`. Всё, что кластер front делает для команды, физически работает слева, в пространстве имён тенанта: поды control plane, etcd и виртуальные машины рабочих узлов. Пунктир связывает то, что слева, с тем, как это видит команда справа. Зелёным отмечено то, что работает, красным то, что остановилось, а бледным то, чего ещё нет. Конверт — запрос kubectl команды.',
-    'On the left is the platform cluster, on the right the team’s own cluster `front`. Everything cluster front does for the team physically runs on the left, in the tenant’s namespace: the control plane pods, etcd and the worker machines. Dashed lines link what is on the left with how the team sees it on the right. Green marks what works, red what has stopped, and pale what does not exist yet. The envelope is a kubectl request of the team.',
+    'Слева кластер платформы, справа собственный кластер команды front. Всё, что кластер front делает для команды, физически работает слева, в пространстве имён тенанта: поды control plane, etcd и виртуальные машины рабочих узлов. Пунктир связывает то, что слева, с тем, как это видит команда справа. Зелёным отмечено то, что работает, красным то, что остановилось, а бледным то, чего ещё нет. Конверт изображает запрос kubectl команды.',
+    'On the left is the platform cluster, on the right the team’s own cluster front. Everything cluster front does for the team physically runs on the left, in the tenant’s namespace: the control plane pods, etcd and the worker machines. Dashed lines link what is on the left with how the team sees it on the right. Green marks what works, red what has stopped, and pale what does not exist yet. The envelope is a kubectl request of the team.',
   ),
   legend: [
     { cls: 'sw-ok', text: bi('Работает: под, участник etcd, узел', 'Works: a pod, an etcd member, a node') },
@@ -388,7 +400,7 @@ export const twoScene: Scene<TwoState> = {
       id: 'cp-two',
       prompt: bi('Платформа держит два экземпляра control plane кластера front, и узел платформы с одним из них выключился. Что увидит команда?', 'The platform keeps two control plane instances of cluster front, and the platform node with one of them went down. What will the team see?'),
       options: [
-        { id: 'works', text: bi('Ничего не заметит: второй экземпляр отвечает', 'Nothing: the second instance answers') },
+        { id: 'works', text: bi('Ничего не заметит, потому что второй экземпляр отвечает', 'Nothing: the second instance answers') },
         { id: 'api-down', text: bi('kubectl не получает ответа, пока экземпляр не вернётся', 'kubectl gets no answer until the instance returns') },
         { id: 'all-down', text: bi('Сайт перестанет отвечать', 'The site stops answering') },
       ],
@@ -410,28 +422,28 @@ export const twoScene: Scene<TwoState> = {
     },
     {
       id: 'worker-one',
-      prompt: bi('В группе front-workers одна машина, и она выключилась. Control plane кластера front работает. Когда сайт снова ответит?', 'The pool front-workers has one machine, and it went down. The control plane of cluster front works. When will the site answer again?'),
+      prompt: bi('В группе front-workers одна машина, и она выключилась. Control plane кластера front работает, а `maxUnhealthy` у группы по умолчанию равен 50%. Когда сайт снова ответит?', 'The pool front-workers has one machine, and it went down. The control plane of cluster front works, and the pool’s `maxUnhealthy` is the default 50%. When will the site answer again?'),
       options: [
-        { id: 'new-node', text: bi('Когда MachineHealthCheck заменит машину и новый узел примет поды', 'When the MachineHealthCheck replaces the machine and the new node takes the pods') },
+        { id: 'restart', text: bi('Когда KubeVirt снова запустит машину и её узел вернётся в кластер', 'When KubeVirt starts the machine again and its node returns to the cluster') },
+        { id: 'new-node', text: bi('Когда MachineHealthCheck заменит машину новой', 'When the MachineHealthCheck replaces the machine with a new one') },
         { id: 'soon', text: bi('Через несколько секунд: Deployment сразу создаст поды заново', 'In a few seconds: the Deployment recreates the pods at once') },
-        { id: 'never', text: bi('Только после того, как команда закажет группу узлов заново', 'Only after the team orders the node pool again') },
       ],
       trigger: (c, p) => c.kind === 'break' && c.id === 'worker' && c.on && Number(p.workers) <= 1,
-      resolve: (frames) => (frames.find((f) => f.id === 'evict')?.state.pods.some((n: number) => n < 0) ? 'new-node' : 'soon'),
-      why: bi('Новым подам некуда встать, пока в кластере нет готового узла. Поэтому для сервиса, который должен переживать отказ машины, в группе держат хотя бы две машины.', 'The new pods have nowhere to go while the cluster has no ready node. That is why a pool behind a service that must survive a machine failure keeps at least two machines.'),
+      resolve: (frames) => (frames.find((f) => f.id === 'evict')?.state.pods.some((n: number) => n < 0) ? (frames.find((f) => f.id === 'mhc')?.state.nodes[0] === 'new' ? 'new-node' : 'restart') : 'soon'),
+      why: bi('Новым подам некуда встать, пока в кластере нет готового узла, а MachineHealthCheck в группе из одной машины не срабатывает: 50% от одной машины округляется до нуля. Поэтому для сервиса, который должен переживать отказ машины, в группе держат хотя бы две машины.', 'The new pods have nowhere to go while the cluster has no ready node, and the MachineHealthCheck does not act in a pool of one machine: 50% of one machine rounds down to zero. That is why a pool behind a service that must survive a machine failure keeps at least two machines.'),
     },
   ],
   cards: {
-    platform: { title: bi('Кластер платформы', 'Platform cluster'), what: bi('Кластер Kubernetes, на котором работает Cozystack и все тенанты. В нём работает всё, из чего сделан кластер front, но команда видит в нём только своё пространство имён и только через приложения и учётные данные тенанта.', 'The Kubernetes cluster that runs Cozystack and every tenant. Everything cluster front is made of runs here, but the team sees only its namespace in it, and only through the tenant’s applications and credentials.'), who: bi('Платформенная команда: узлы, обновления, Kamaji, Cluster API и KubeVirt.', 'The platform team: nodes, upgrades, Kamaji, Cluster API and KubeVirt.'), see: 'kubectl get kuberneteses.apps.cozystack.io -n tenant-academy' },
+    platform: { title: bi('Кластер платформы', 'Platform cluster'), what: bi('Кластер Kubernetes, на котором работает Cozystack и все тенанты. В нём работает всё, из чего сделан кластер front, но команда видит в нём только своё пространство имён и только через приложения и учётные данные тенанта.', 'The Kubernetes cluster that runs Cozystack and every tenant. Everything cluster front is made of runs here, but the team sees only its namespace in it, and only through the tenant’s applications and credentials.'), who: bi('Платформенная команда отвечает за узлы, обновления, Kamaji, Cluster API и KubeVirt.', 'The platform team: nodes, upgrades, Kamaji, Cluster API and KubeVirt.'), see: 'kubectl get kuberneteses.apps.cozystack.io -n tenant-academy' },
     namespace: { title: bi('Пространство имён tenant-academy', 'Namespace tenant-academy'), what: bi('Пространство имён тенанта в кластере платформы. Поды control plane, etcd и машины рабочих узлов кластера front работают здесь и занимают квоту тенанта.', 'The tenant’s namespace in the platform cluster. The control plane pods, etcd and the worker machines of cluster front run here and take up the tenant’s quota.'), who: bi('Cozystack при создании тенанта.', 'Cozystack, when the tenant is created.'), see: 'kubectl get resourcequota -n tenant-academy' },
     cp: { title: bi('Под control plane', 'Control plane pod'), what: bi('Под, который Kamaji запускает для кластера front: в нём работают kube-apiserver, controller-manager и скедулер этого кластера. Их число задаёт `controlPlane.replicas`, по умолчанию два.', 'A pod Kamaji runs for cluster front: it holds the kube-apiserver, controller manager and scheduler of that cluster. Their number is set by `controlPlane.replicas`, two by default.'), who: bi('Kamaji по заказу приложения `kubernetes`; за его работу отвечает платформа.', 'Kamaji, from the order of the `kubernetes` application; the platform is responsible for it.'), see: 'kubectl get kuberneteses.apps.cozystack.io -n tenant-academy front -o yaml' },
     etcd: { title: bi('etcd кластера front', 'etcd of cluster front'), what: bi('Собственное хранилище состояния кластера front, объект EtcdCluster `kubernetes-front-etcd` из трёх участников. Пока работают два участника из трёх, хранилище принимает записи.', 'The own state store of cluster front, the EtcdCluster `kubernetes-front-etcd` with three members. While two of three members work, the store accepts writes.'), who: bi('Платформа создаёт и удаляет его вместе с кластером.', 'The platform creates and deletes it together with the cluster.'), see: 'kubectl get pods -n tenant-academy' },
-    capi: { title: bi('Cluster API и группа узлов', 'Cluster API and the node pool'), what: bi('Группа узлов `front-workers` — приложение KubernetesNodes. По нему Cluster API держит MachineDeployment `kubernetes-front-workers` и MachineHealthCheck, которая заменяет машину, если её узел пять минут не отвечает.', 'The node pool `front-workers` is a KubernetesNodes application. From it Cluster API keeps the MachineDeployment `kubernetes-front-workers` and a MachineHealthCheck that replaces a machine when its node has not answered for five minutes.'), who: bi('Команда заказывает группу, Cluster API создаёт и заменяет машины.', 'The team orders the pool, Cluster API creates and replaces the machines.'), see: 'kubectl get kubernetesnodeses.apps.cozystack.io -n tenant-academy' },
+    capi: { title: bi('Cluster API и группа узлов', 'Cluster API and the node pool'), what: bi('Группу узлов `front-workers` команда заказала приложением KubernetesNodes. По нему Cluster API держит MachineDeployment `kubernetes-front-workers` и MachineHealthCheck, которая заменяет машину, если её узел пять минут не отвечает.', 'The node pool `front-workers` is a KubernetesNodes application. From it Cluster API keeps the MachineDeployment `kubernetes-front-workers` and a MachineHealthCheck that replaces a machine when its node has not answered for five minutes.'), who: bi('Команда заказывает группу, Cluster API создаёт и заменяет машины.', 'The team orders the pool, Cluster API creates and replaces the machines.'), see: 'kubectl get kubernetesnodeses.apps.cozystack.io -n tenant-academy' },
     vm: { title: bi('Машина рабочего узла', 'Worker machine'), what: bi('Виртуальная машина KubeVirt с Talos Linux, которая служит узлом кластера front. Её под virt-launcher работает в пространстве имён тенанта и занимает его квоту.', 'A KubeVirt virtual machine with Talos Linux that serves as a node of cluster front. Its virt-launcher pod runs in the tenant’s namespace and takes up its quota.'), who: bi('Cluster API по группе узлов.', 'Cluster API, from the node pool.'), see: 'kubectl get pods -n tenant-academy' },
     secret: { title: bi('Секрет с kubeconfig', 'Secret with the kubeconfig'), what: bi('Секрет `kubernetes-front-admin-kubeconfig` с файлами доступа к кластеру front: `admin.conf`, `admin.svc`, `super-admin.conf` и `super-admin.svc`.', 'The secret `kubernetes-front-admin-kubeconfig` with the access files of cluster front: `admin.conf`, `admin.svc`, `super-admin.conf` and `super-admin.svc`.'), who: bi('Платформа; команда читает его через `tenantsecrets`.', 'The platform; the team reads it through `tenantsecrets`.'), see: 'kubectl get tenantsecrets.core.cozystack.io -n tenant-academy' },
-    front: { title: bi('Кластер front', 'Cluster front'), what: bi('Собственный кластер команды «Заказы». В нём команда — администратор: создаёт пространства имён, ставит операторы, читает журналы подов.', 'The Orders team’s own cluster. The team is an administrator in it: it creates namespaces, installs operators, reads pod logs.'), who: bi('Команда отвечает за всё внутри кластера, платформа — за то, на чём он работает.', 'The team is responsible for everything inside the cluster, the platform for what it runs on.'), see: 'kubectl --kubeconfig front.kubeconfig get namespaces' },
+    front: { title: bi('Кластер front', 'Cluster front'), what: bi('Собственный кластер команды «Заказы». В нём команда работает администратором, поэтому создаёт пространства имён, ставит операторы и читает журналы подов.', 'The Orders team’s own cluster. The team is an administrator in it: it creates namespaces, installs operators, reads pod logs.'), who: bi('Команда отвечает за всё внутри кластера, платформа — за то, на чём он работает.', 'The team is responsible for everything inside the cluster, the platform for what it runs on.'), see: 'kubectl --kubeconfig front.kubeconfig get namespaces' },
     api: { title: bi('API-сервер кластера front', 'API server of cluster front'), what: bi('Точка, куда команда отправляет запросы kubectl. Его процессы работают в подах control plane слева, поэтому, когда все такие поды остановились, API-сервер не отвечает.', 'The endpoint the team sends kubectl requests to. Its processes run in the control plane pods on the left, so when all those pods have stopped, the API server does not answer.'), who: bi('Kamaji в кластере платформы.', 'Kamaji, in the platform cluster.'), see: 'kubectl --kubeconfig front.kubeconfig cluster-info' },
-    node: { title: bi('Узел кластера front', 'Node of cluster front'), what: bi('Узел, на который скедулер кластера front ставит поды. Каждый узел — одна машина группы `front-workers` слева.', 'A node the scheduler of cluster front places pods on. Each node is one machine of the pool `front-workers` on the left.'), who: bi('Машина регистрируется в кластере сама, когда загружается.', 'The machine registers in the cluster itself when it boots.'), see: 'kubectl --kubeconfig front.kubeconfig get nodes' },
+    node: { title: bi('Узел кластера front', 'Node of cluster front'), what: bi('Узел, на который скедулер кластера front ставит поды. Каждому узлу соответствует одна машина группы `front-workers` слева.', 'A node the scheduler of cluster front places pods on. Each node is one machine of the pool `front-workers` on the left.'), who: bi('Машина регистрируется в кластере сама, когда загружается.', 'The machine registers in the cluster itself when it boots.'), see: 'kubectl --kubeconfig front.kubeconfig get nodes' },
     pod: { title: bi('Под web', 'Pod of web'), what: bi('Под Deployment `web` с фронтендом сервиса заказов. Его ставит на узел скедулер кластера front, а не скедулер платформы.', 'A pod of the Deployment `web` with the order service’s frontend. The scheduler of cluster front places it on a node, not the platform’s scheduler.'), who: bi('Команда «Заказы» через Deployment.', 'The Orders team, through the Deployment.'), see: 'kubectl --kubeconfig front.kubeconfig get pods -o wide' },
     pending: { title: bi('Поды в Pending', 'Pending pods'), what: bi('Поды, которым скедулер кластера front не нашёл готового узла. Они ждут, пока появится узел.', 'Pods for which the scheduler of cluster front found no ready node. They wait until a node appears.'), who: bi('Deployment `web` создал их взамен пропавших.', 'The Deployment `web` created them to replace the lost ones.'), see: 'kubectl --kubeconfig front.kubeconfig get pods' },
     svc: { title: bi('Service web', 'Service web'), what: bi('Service кластера front, который раздаёт запросы между готовыми подами `web`. Поды на узле в NotReady запросов не получают.', 'A Service of cluster front that spreads requests over the ready pods of `web`. Pods on a NotReady node get no requests.'), who: bi('Команда «Заказы».', 'The Orders team.'), see: 'kubectl --kubeconfig front.kubeconfig get endpointslices' },

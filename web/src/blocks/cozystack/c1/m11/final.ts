@@ -45,8 +45,8 @@ export const M11_FINAL_QUIZ: QuizItem[] = [
   mcq(
     'cozy.q.c1-m11f-status',
     bi(
-      `После утреннего коммита фронтенд перестал обновляться. Вы смотрите состояние Flux в кластере \`front\`:\n\n\`\`\`\n${PATH_ERR}\n\`\`\`\n\nЧто случилось?`,
-      `After a morning commit the frontend stopped updating. You look at Flux’s state in cluster \`front\`:\n\n\`\`\`\n${PATH_ERR}\n\`\`\`\n\nWhat happened?`,
+      `После утреннего коммита фронтенд перестал обновляться. Что случилось, если состояние Flux в кластере \`front\` выглядит так?\n\n\`\`\`\n${PATH_ERR}\n\`\`\``,
+      `After a morning commit the frontend stopped updating. What happened, if Flux’s state in cluster \`front\` looks like this?\n\n\`\`\`\n${PATH_ERR}\n\`\`\``,
     ),
     options(
       [bi('В Kustomization `front-apps` поле `path` указывает на папку `frontt`, которой нет в репозитории', 'The field `path` of the Kustomization `front-apps` points to a folder `frontt` that does not exist in the repository'), bi('Версия репозитория скачана, и Kustomization `platform` её применила, а `front-apps` не нашла в ней своей папки. Кластер остаётся в последнем применённом состоянии, пока путь не исправят.', 'The repository revision was downloaded, and the Kustomization `platform` applied it, while `front-apps` did not find its folder in it. The cluster stays in its last applied state until the path is fixed.')],
@@ -80,9 +80,9 @@ spec:
     bug: [9],
     why: {
       9: bi('С `prune: false` Flux не удаляет объекты, файлы которых исчезли из Git, поэтому база осталась. Чтобы Git описывал тенант целиком, нужно `prune: true`.', 'With `prune: false` Flux does not delete objects whose files left Git, so the database stayed. For Git to describe the whole tenant, `prune: true` is needed.'),
-      10: bi('Здесь всё верно: приложения тенанта живут в пространстве имён `tenant-academy`.', 'This line is right: the tenant’s applications live in the namespace `tenant-academy`.'),
-      13: bi('Здесь всё верно: Secret с kubeconfig администратора тенанта лежит в том же пространстве имён, что и Kustomization.', 'This line is right: the Secret with the tenant administrator’s kubeconfig is in the same namespace as the Kustomization.'),
-      8: bi('Здесь всё верно: папка `platform` и есть та, из которой удалили файл.', 'This line is right: `platform` is the folder the file was deleted from.'),
+      10: bi('Здесь всё верно, потому что приложения тенанта работают в пространстве имён `tenant-academy`.', 'This line is right, because the tenant’s applications run in the namespace `tenant-academy`.'),
+      13: bi('Здесь всё верно, потому что Secret с kubeconfig администратора тенанта лежит в том же пространстве имён, что и Kustomization.', 'This line is right, because the Secret with the tenant administrator’s kubeconfig is in the same namespace as the Kustomization.'),
+      8: bi('Здесь всё верно, потому что папка `platform` и есть та, из которой удалили файл.', 'This line is right, because `platform` is the folder the file was deleted from.'),
     },
     concepts: ['cozy.flux-kustomization', 'cozy.platform-from-git'],
   },
@@ -93,7 +93,7 @@ spec:
     template: 'flux ___ kustomization front-apps',
     answers: ['suspend'],
     misconceptions: [
-      { match: 'stop', why: bi('Такой команды у Flux нет: сверку приостанавливает `suspend`, а возвращает `resume`.', 'Flux has no such command: `suspend` pauses the reconciliation and `resume` brings it back.') },
+      { match: 'stop', why: bi('Такой команды у Flux нет, а сверку приостанавливает `suspend` и возвращает `resume`.', 'Flux has no such command: `suspend` pauses the reconciliation and `resume` brings it back.') },
       { match: 'delete', why: bi('Удаление Kustomization с `prune: true` удалит и все объекты, которые она создала, то есть сам фронтенд.', 'Deleting a Kustomization with `prune: true` deletes every object it created as well, that is, the frontend itself.') },
       { match: 'pause', why: bi('Команда называется `suspend`; слово pause встречается у Deployment, а не у Flux.', 'The command is `suspend`; the word pause belongs to Deployments, not to Flux.') },
     ],
@@ -104,7 +104,7 @@ spec:
     kind: 'multi',
     prompt: bi('Что верно для заказов платформы, которые Flux применяет из кластера front по kubeconfig администратора тенанта academy? Отметьте все верные варианты.', 'Which is true of platform orders that Flux applies from cluster front with the kubeconfig of tenant academy’s administrator? Select all that apply.'),
     options: [
-      { id: 'path', text: bi('заказ проходит через cozystack-api с той же проверкой прав и схемы, что и заказ из консоли', 'the order goes through cozystack-api with the same rights and schema check as an order from the console'), correct: true, why: bi('Для платформы Flux — ещё один клиент API `apps.cozystack.io`.', 'For the platform Flux is one more client of the `apps.cozystack.io` API.') },
+      { id: 'path', text: bi('заказ проходит через cozystack-api с той же проверкой прав и схемы, что и заказ из консоли', 'the order goes through cozystack-api with the same rights and schema check as an order from the console'), correct: true, why: bi('Для платформы Flux остаётся ещё одним клиентом API `apps.cozystack.io`.', 'For the platform Flux is one more client of the `apps.cozystack.io` API.') },
       { id: 'labels', text: bi('приложение несёт метки Flux, по которым тот находит его при удалении файла', 'the application carries Flux’s labels, by which Flux finds it when the file is deleted'), correct: true, why: bi('Cozystack хранит метки приложения, поэтому `prune` работает и для заказов платформы.', 'Cozystack keeps an application’s labels, so `prune` works for platform orders too.') },
       { id: 'tenant', text: bi('Flux может создать дочерний тенант', 'Flux can create a child tenant'), why: bi('Дочерние тенанты создаёт только уровень `super-admin`, а у Flux права уровня `admin`.', 'Only the level `super-admin` creates child tenants, while Flux has the rights of the level `admin`.') },
       { id: 'front', text: bi('база `audit` работает внутри кластера front, потому что Flux установлен там', 'the database `audit` runs inside cluster front, because Flux is installed there'), why: bi('Flux только отправляет заказ в API платформы, а база работает в пространстве имён `tenant-academy`, как любое приложение тенанта.', 'Flux only sends the order to the platform’s API, and the database runs in the namespace `tenant-academy`, like any application of the tenant.') },

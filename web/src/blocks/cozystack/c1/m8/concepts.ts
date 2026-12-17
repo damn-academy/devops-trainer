@@ -20,7 +20,7 @@ const c = (id: string, introducedIn: string, term: [string, string], short: [str
 
 export const M8_CONCEPTS: Concept[] = [
   c('cozy.vm-image-collection', 'vm-legacy', ['коллекция образов', 'image collection'], [
-    'Коллекция образов — готовые системные диски популярных дистрибутивов Linux, которые администратор платформы загружает один раз в пространство имён `cozy-public`. Диск VMDisk с полем `source.image.name`, например `ubuntu-24.04` или `rocky-9`, получает копию такого образа за секунды, без скачивания из интернета. Образы занимают 20 ГиБ, поэтому диск из коллекции не может быть меньше.',
+    'Коллекция образов — готовые системные диски популярных дистрибутивов Linux, которые администратор платформы загружает один раз в пространство имён `cozy-public`. Диск VMDisk с полем `source.image.name`, например `ubuntu-24.04` или `rocky-9`, получает копию такого образа за секунды, без скачивания из интернета. Образы занимают 20 ГиБ, поэтому диск из коллекции не может быть меньше.',
     'The image collection is a set of ready system disks of popular Linux distributions that the platform administrator loads once into the namespace `cozy-public`. A VMDisk with the field `source.image.name`, such as `ubuntu-24.04` or `rocky-9`, gets a copy of such an image within seconds, with no download from the internet. The images take 20 GiB, so a disk from the collection cannot be smaller.',
   ], { ru: ['коллекции образов', 'коллекцию образов', 'коллекцией образов'], en: ['default images'] }),
   c('cozy.cloud-init', 'vm-legacy', ['cloud-init', 'cloud-init'], [
@@ -36,7 +36,7 @@ export const M8_CONCEPTS: Concept[] = [
     'LiveUpdate is a KubeVirt mode in which some changes to a machine reach the running machine without a restart. Cozystack turns it on for the whole platform. Memory and CPUs can be added on the fly: KubeVirt moves the machine by live migration to a new pod with more resources. Reducing memory, changing disks and `cloudInitSeed` need a restart.',
   ]),
   c('cozy.restart-required', 'vm-changes', ['RestartRequired', 'RestartRequired'], [
-    'RestartRequired — условие машины KubeVirt, которое говорит, что изменение принято, но до работающей машины дойдёт только после перезапуска. Его сообщение объясняет причину, например «a non-live-updatable field was changed in the template spec». Перезапускают машину в Cozystack полем `runStrategy`: сначала `Halted`, потом снова `Always`.',
+    'RestartRequired — условие машины KubeVirt, которое говорит, что изменение принято, но до работающей машины дойдёт только после перезапуска. Его сообщение объясняет причину, например «a non-live-updatable field was changed in the template spec». Перезапускают машину в Cozystack полем `runStrategy`, которому сначала задают значение `Halted`, а потом снова `Always`.',
     'RestartRequired is a condition of a KubeVirt machine saying a change was accepted but will reach the running machine only after a restart. Its message explains why, for example "a non-live-updatable field was changed in the template spec". In Cozystack a machine is restarted with the `runStrategy` field: first `Halted`, then `Always` again.',
   ]),
 ];

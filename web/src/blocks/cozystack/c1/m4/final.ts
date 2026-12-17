@@ -122,7 +122,7 @@ An intern with the \`view\` level needs the password of the user \`loader\` of t
     options(
       [bi('переподключиться по тому же адресу, когда оператор сделает основным другой экземпляр', 'reconnect to the same address once the operator makes another instance the primary'), bi('Оператор переводит Service `-primary` на новый основной экземпляр, поэтому адрес в настройках менять не нужно.', 'The operator moves the `-primary` Service to the new primary, so the address in the settings does not change.')],
       [bi('сменить в настройках адрес на `mariadb-billing-1`', 'change the address in the settings to `mariadb-billing-1`'), bi('Тогда программа будет зависеть от имени конкретного экземпляра и остановится при следующем переключении.', 'Then the program would depend on a particular instance’s name and stop at the next switchover.')],
-      [bi('ждать, пока узел включат снова, потому что реплика запись не примет', 'wait until the node is back, because the replica does not accept writes'), bi('Реплика не принимает запись, пока она реплика. Когда оператор делает её основным экземпляром, она начинает принимать запись.', 'The replica does not accept writes while it is a replica. Once the operator makes it the primary, it starts accepting writes.')],
+      [bi('ждать, пока узел включат снова, потому что реплика `mariadb-billing-1` запись не примет', 'wait until the node is back, because the replica `mariadb-billing-1` does not accept writes'), bi('Реплика не принимает запись, пока она реплика. Когда оператор делает её основным экземпляром, она начинает принимать запись.', 'The replica does not accept writes while it is a replica. Once the operator makes it the primary, it starts accepting writes.')],
     ),
     ['cozy.mariadb'],
   ),

@@ -25,7 +25,7 @@ postgres-big   9m19s   1                   Setting up primary`;
 export const labOwnTenant: Lesson = {
   id: `${BLOCK}.lab-own-tenant`,
   block: BLOCK,
-  title: bi('Лабораторная: свой тенант', 'Lab: your own tenant'),
+  title: bi('Лабораторная работа «Свой тенант»', 'Lab: your own tenant'),
   summary: bi(
     'От имени администратора тенанта academy вы выводите квоту и находите, сколько процессора осталось, получаете отказ при попытке создать дочерний тенант и прочитать Secret, находите секреты тенанта через `tenantsecrets`, заказываете базу больше квоты, находите отказ её пода и возвращаете заказ в квоту.',
     'As the administrator of tenant academy you list the quota and find how much CPU is left, get refused when you try to create a child tenant and read a Secret, find the tenant’s secrets through `tenantsecrets`, order a database larger than the quota, find its pod’s refusal and bring the order back within the quota.',
