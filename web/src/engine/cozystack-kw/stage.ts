@@ -103,6 +103,9 @@ export function ensurePlatform(status: (s: string) => void = () => {}): Promise<
     };
     platformP = (async () => {
       for (const l of listeners) l(t(L.checking));
+      // Where a reload spends its time before bootCozystack's own marks start.
+      const t0 = performance.now();
+      const took = (what: string) => console.info(`[cozystack-kw] ${what} at ${Math.round(performance.now() - t0)} ms`);
       const head = await fetch(`${ASSETS}cozystack-bundle.json`, { method: 'HEAD' }).catch(() => undefined);
       if (!head?.ok || !/json/.test(head.headers.get('content-type') ?? '')) throw new AssetsMissing(t(L.missing));
       const { bootCozystack, IDENTITIES } = await import('./platform');
@@ -110,12 +113,15 @@ export function ensurePlatform(status: (s: string) => void = () => {}): Promise<
       if (!response.ok) throw new Error(`Bundle: HTTP ${response.status}`);
       const bundleText = await response.text();
       const bundle = JSON.parse(bundleText);
+      took('bundle fetched and parsed');
       const key = await checkpointKey(bundle.cozystack, bundleText);
+      took('checkpoint key hashed');
       const store = indexedDBStore();
       const restore = await readCheckpoint(store, key, (reason) => say(t(reason === 'version' ? L.discarded : L.invalid))).catch((e) => {
         say(`${t(L.saveFailed)} ${String(e)}`);
         return undefined;
       });
+      took(restore ? 'checkpoint read' : 'no checkpoint');
       const tab = await bootCozystack({
         kube: await kubeSource(),
         cozy: `${ASSETS}cozy.wasm`,
@@ -124,6 +130,7 @@ export function ensurePlatform(status: (s: string) => void = () => {}): Promise<
         onMark: (m, ms) => say(`${t(MARKS[m] ?? bi(m, m))} ${t(bi(`${(ms / 1000).toFixed(1).replace('.', ',')}\u00a0с`, `${(ms / 1000).toFixed(1)} s`))}`),
         onLog: (l) => console.info(`[cozystack-kw] ${l}`),
       });
+      took('platform booted');
       (globalThis as unknown as { __cozystackTab?: unknown }).__cozystackTab = tab;
       const checkpoint = checkpoints(tab, key, store);
       const p: Platform = {
@@ -221,7 +228,9 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
       p = await ensurePlatform(status);
       status(t(L.preparing));
       const [shellMod, panes, factsMod, { splitArgs }] = await Promise.all([import('./shell'), import('../cloudlab/panes'), import('./facts'), import('../kube-wasm/loader')]);
+      const prepared = performance.now();
       await prepareLab(p, o.lab, (x) => status(`${t(L.preparing)}: ${x}`));
+      console.info(`[cozystack-kw] lab ${o.lab.id} prepared in ${Math.round(performance.now() - prepared)} ms`);
       Pane = panes.Pane;
       collect = factsMod.collectFacts;
       shell = new shellMod.CozyShell(p.tab, identity, splitArgs, { files: () => p!.files, record: p.record, onContext: (name) => { if (contextLabel) contextLabel.textContent = name; } });
