@@ -32,8 +32,8 @@ export function featureMapPage(): Page {
       h('p.kicker', {}, t(TOOL_TITLE)),
       h('h1', {}, t(MAP_TITLE)),
       h('p.lede', {}, t(fmt(bi(
-        'Каждая возможность Kubernetes прошла свой путь: появилась в альфа-версии, перешла в бету, стала общедоступной, а иногда была объявлена устаревшей и удалена. На этой карте {n} из восьми слоёв системы, и каждая стоит на шкале всех {m} минорных версий, от v0.2 в сентябре 2014 года до v1.37 в августе 2026 года.',
-        'Every Kubernetes feature has travelled its own road: it appeared in alpha, moved to beta, became generally available, and sometimes was deprecated and removed. This map holds {n} from eight layers of the system, each placed on a timeline of all {m} minor versions, from v0.2 in September 2014 to v1.37 in August 2026.'), vars)))),
+        'Каждая возможность Kubernetes прошла свой путь: появилась в альфа-версии, перешла в бету, стала общедоступной, а иногда была объявлена устаревшей и удалена. На этой карте {n} из восьми слоёв системы, и каждая стоит на шкале всех {m} минорных версий, от v0.2 в сентябре 2014 года до v1.38 в декабре 2026 года.',
+        'Every Kubernetes feature has travelled its own road: it appeared in alpha, moved to beta, became generally available, and sometimes was deprecated and removed. This map holds {n} from eight layers of the system, each placed on a timeline of all {m} minor versions, from v0.2 in September 2014 to v1.38 in December 2026.'), vars)))),
     theory(
       bi(
         'Карта отвечает на вопрос, который возникает у каждого, кто читает старую инструкцию или чужой манифест: была ли эта возможность в нужной версии и насколько на неё тогда можно было полагаться. Альфа-версия выключена по умолчанию, её включают флагом, и в следующей версии она может измениться или исчезнуть. Возможность в бете уже испытана, но её поля ещё могут изменить. Общедоступную возможность (GA) разработчики Kubernetes обязуются сохранять. Возможностью, объявленной устаревшей, ещё можно пользоваться, но в одной из следующих версий её удалят.',

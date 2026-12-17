@@ -151,7 +151,7 @@ describe('time machine task slider', () => {
   it('moves the slider only between stops', () => {
     const stops = task.stops.map((s) => axisIndex(s.version));
     expect(axisIndex('v0.2')).toBe(0);
-    expect(axisIndex('v1.37')).toBe(VERSIONS.length - 1);
+    expect(axisIndex('v1.38')).toBe(VERSIONS.length - 1);
     const i = axisIndex('v1.16');
     expect(nearestStop(i + 1, stops)).toBe(i);
     expect(nearestStop(i - 1, stops)).toBe(i);

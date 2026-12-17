@@ -9,7 +9,7 @@ import { VERSIONS, type Era } from '../data/versions';
 
 /** The day the data was gathered: the landscape's "now". */
 export const DATA_DATE = '2026-12-13';
-/** The right end of the axis: after v1.37, up to the end of 2026. */
+/** The right end of the axis: after v1.38, up to the end of 2026. */
 export const AXIS_END_DATE = '2027-01-01';
 
 export interface AxisOptions {

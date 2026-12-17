@@ -494,12 +494,12 @@ export const PRODUCTS: Product[] = [
     category: 'infra',
     title: bi('Машина времени Kubernetes', 'Kubernetes Time Machine'),
     card: bi(
-      'Все версии Kubernetes от v0.2 (2014 год) до v1.37 запускаются прямо в браузере, и у каждой версии есть песочница с её настоящим control plane. Десять задач проводят вас по версиям и показывают, как одну и ту же работу делали в разные годы, а карта возможностей и сравнение версий показывают, когда каждая возможность появилась, стала стабильной и была удалена.',
-      'Every Kubernetes version from v0.2 (2014) to v1.37 runs right in your browser, each with a sandbox holding its real control plane. Ten tasks take you through the versions and show how the same job was done in different years, while the feature map and the version comparison show when each feature appeared, became stable and was removed.',
+      'Все версии Kubernetes от v0.2 (2014 год) до v1.38 запускаются прямо в браузере, и у каждой версии есть песочница с её настоящим control plane. Десять задач проводят вас по версиям и показывают, как одну и ту же работу делали в разные годы, а карта возможностей и сравнение версий показывают, когда каждая возможность появилась, стала стабильной и была удалена.',
+      'Every Kubernetes version from v0.2 (2014) to v1.38 runs right in your browser, each with a sandbox holding its real control plane. Ten tasks take you through the versions and show how the same job was done in different years, while the feature map and the version comparison show when each feature appeared, became stable and was removed.',
     ),
     summary: bi(
-      'Все минорные версии Kubernetes от v0.2 (2014 год) до v1.37 (2026 год) на одной шкале. На странице каждой версии есть ссылки на её документацию и заметки о выпуске, а в песочнице работает настоящий kube-apiserver той версии с её скедулером, контроллерами и командной строкой той эпохи.',
-      'Every minor version of Kubernetes from v0.2 (2014) to v1.37 (2026) on one timeline. Each version’s page links its documentation and release notes, and its sandbox runs that version’s real kube-apiserver with its scheduler, controllers and the command-line tool of its time.',
+      'Все минорные версии Kubernetes от v0.2 (2014 год) до v1.38 (2026 год) на одной шкале. На странице каждой версии есть ссылки на её документацию и заметки о выпуске, а в песочнице работает настоящий kube-apiserver той версии с её скедулером, контроллерами и командной строкой той эпохи.',
+      'Every minor version of Kubernetes from v0.2 (2014) to v1.38 (2026) on one timeline. Each version’s page links its documentation and release notes, and its sandbox runs that version’s real kube-apiserver with its scheduler, controllers and the command-line tool of its time.',
     ),
   },
 ];
