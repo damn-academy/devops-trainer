@@ -103,7 +103,7 @@ export const ownAddress = lesson({
   introduces: ['cozy.external-service', 'cozy.tcp-balancer'],
   uses: ['cozy.tenant', 'cozy.tenant-ingress', 'cozy.metallb', 'cozy.ingress-proxied', 'cozy.application', 'cozy.cloudnative-pg', 'k8s.service'],
   minutes: 15,
-  sources: src([S.postgresApp, S.postgresChart, S.kccm, S.metallb, S.pgSsl, S.tcpBalancer, S.tcpChart]),
+  sources: src([S.postgresApp, S.postgresChart, S.kccm, S.metallb, S.metallbL2, S.metallbAnnounce, S.l2Advertisement, S.pgSsl, S.tcpBalancer, S.tcpChart]),
   sections: [
     text(
       'hook',
@@ -117,6 +117,14 @@ export const ownAddress = lesson({
       `Any LoadBalancer Service gets an address of its own from the pool: MetalLB gives it an address, and at that address a client can use any TCP protocol. This way is open to both a cluster and catalog applications. If the cluster’s ingress-nginx addon is switched to LoadBalancer mode, the cluster’s controller gets a LoadBalancer Service. The KubeVirt cloud controller, which the chart installs next to every tenant cluster, creates a Service for the cluster’s controller in \`tenant-academy\`, and MetalLB gives it an address such as ${NAMES.lbIp}. The rule in the tenant ingress disappears at the same time, so the name has to be tied to the new address with a DNS record.\n\nCatalog applications get an [[cozy.external-service|external address]] with the field \`external: true\`. For Postgres the chart creates the Service \`postgres-<name>-external-write\`, which leads only to the primary:`,
     ),
     figure('external', EXTERNAL),
+    // Verified: Cozystack v1.8.0 hack/e2e-post-install-prep.sh (L2Advertisement for the pool cozystack),
+    // postgres/templates/external-svc.yaml (externalTrafficPolicy: Local, selector role: primary),
+    // MetalLB v0.16.1 speaker/layer2_controller.go ShouldAnnounce (Local: nodesWithEndpoint), concepts/layer2.
+    text(
+      'failover-address',
+      'MetalLB на платформе курса работает в режиме L2, как его настраивают и тесты самой Cozystack 1.8.0. В этом режиме адрес из пула объявляет в локальной сети один узел, и весь входящий трафик этого адреса проходит через него. У Service `postgres-<имя>-external-write` задано `externalTrafficPolicy: Local`, и для такого Service MetalLB выбирает объявляющий узел только среди узлов, где работает готовый под этого Service, то есть основной экземпляр базы. Когда база переключается на другой экземпляр, CloudNativePG помечает новый основной под ролью `primary`, Service начинает вести на него, и MetalLB объявляет адрес уже с узла нового основного экземпляра. Адрес базы при этом не меняется, но открытые соединения обрываются, и клиенты подключаются заново, как только новый основной экземпляр начал принимать соединения.',
+      'MetalLB on the platform of the course runs in L2 mode, as Cozystack 1.8.0 configures it in its own tests. In this mode one node announces an address of the pool to the local network, and all incoming traffic of that address goes through that node. The Service `postgres-<name>-external-write` has `externalTrafficPolicy: Local`, and for such a Service MetalLB picks the announcing node only among the nodes that run a ready pod of the Service, that is, the database primary. When the database fails over to another instance, CloudNativePG labels the new primary pod with the role `primary`, the Service starts leading to it, and MetalLB announces the address from the node of the new primary. The database keeps its address, but open connections break, and clients connect again as soon as the new primary accepts connections.',
+    ),
     quiz('check-way', 'cozy.q.c1-m10-way'),
     text(
       'external-tls',
