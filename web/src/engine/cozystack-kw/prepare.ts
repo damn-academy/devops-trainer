@@ -24,6 +24,16 @@ function namespaceOf(doc: string): string | undefined {
  * (lab-types.ts PrepareStep) run in their place in the list.
  */
 export async function prepareLab(p: LabHome, lab: CozyLab, say: (s: string) => void = () => {}): Promise<void> {
+  // Patches first: they set objects that exist from boot, which the manifests may rely on.
+  for (const x of lab.preparePatches ?? []) {
+    const args = ['patch', x.resource, x.name, ...(x.namespace ? ['-n', x.namespace] : []), '--type', 'merge', '-p', JSON.stringify(x.patch)];
+    for (let attempt = 0; ; attempt++) {
+      const r = await p.tab.kubectl(args);
+      if (r.code === 0) break;
+      if (attempt > 20) throw new Error(`prepare ${lab.id}: ${r.stderr || r.stdout}`);
+      await new Promise((res) => setTimeout(res, 1000));
+    }
+  }
   for (const m of lab.prepare ?? []) {
     if (typeof m !== 'string') { await step(p, lab, m, say); continue; }
     const ns = namespaceOf(m);

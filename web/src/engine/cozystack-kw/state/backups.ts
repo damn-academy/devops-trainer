@@ -103,7 +103,9 @@ export function cronDue(schedule: string, date: Date): boolean {
 }
 
 function template(value: string, app: Obj, parameters: Obj): string {
-  return value.replace(/{{\s*\.Application\.metadata\.(name|namespace|uid)\s*}}/g, (_, field: string) => app.metadata[field] ?? '')
+  // text/template `{{ with .Application.metadata.<f> }}…{{ . }}…{{ end }}` (strategy-cnpg-default.yaml serverName).
+  return value.replace(/{{\s*with\s+\.Application\.metadata\.(name|namespace|uid)\s*}}(.*?){{\s*end\s*}}/g, (_, field: string, body: string) => app.metadata[field] ? body.replace(/{{\s*\.\s*}}/g, app.metadata[field]) : '')
+    .replace(/{{\s*\.Application\.metadata\.(name|namespace|uid)\s*}}/g, (_, field: string) => app.metadata[field] ?? '')
     .replace(/{{\s*\.Parameters\.(\w+)\s*}}/g, (_, field: string) => parameters[field] ?? '');
 }
 
@@ -304,6 +306,26 @@ export function startBackups(env: EmulatorEnv) {
     const kinds: [string, string, string?][] = [['Postgres', 'CNPG'], ['MariaDB', 'MariaDB'], ['Etcd', 'Etcd'], ['ClickHouse', 'Altinity'], ['MongoDB', 'MongoDB'], ['RabbitMQ', 'Rabbitmq'], ['Redis', 'Redis'], ['Valkey', 'Redis'], ['Kubernetes', 'Kubernetes'], ['Kafka', 'Kafka'], ['VMInstance', 'Velero', 'velero-vminstance'], ['VMDisk', 'Velero', 'velero-vmdisk']];
     await kube.ensure(apiPath(GROUP, 'backupclasses'), { apiVersion: GROUP, kind: 'BackupClass', metadata: { name: 'cozy-default' }, spec: { strategies: kinds.map(([kind, strategy, suffix]) => ({ application: { apiGroup: 'apps.cozystack.io', kind }, strategyRef: { apiGroup: 'strategy.backups.cozystack.io', kind: strategy, name: `cozy-default-${suffix ?? strategy.toLowerCase()}` } })) } });
   };
+  // packages/system/backupstrategy-controller (1.8.0): bucket.yaml orders the
+  // Bucket cozy-backups (user `system`) in tenant-root; once COSI has given its
+  // BucketClaim a bucket name and the system user's credentials Secret exists,
+  // the DefaultObjectsGate re-renders the chart and strategy-cnpg-default.yaml
+  // creates the CNPG strategy cozy-default-cnpg with the bucket and the
+  // endpoint (`https://` + the Secret's endpoint, _helpers.tpl).
+  const defaultStrategies = async () => {
+    const claim = await kube.getOr(apiPath('objectstorage.k8s.io/v1alpha1', 'bucketclaims', 'tenant-root', 'bucket-cozy-backups'));
+    const secret = await kube.getOr(apiPath('v1', 'secrets', 'tenant-root', 'bucket-cozy-backups-system-credentials'));
+    const bucket = claim?.status?.bucketName;
+    if (!bucket || !secret?.data?.endpoint) return;
+    const endpoint = `https://${atob(secret.data.endpoint).trim().replace(/^https?:\/\//, '')}`;
+    await put(STRATEGY, 'cnpgs', {
+      apiVersion: STRATEGY, kind: 'CNPG', metadata: { name: 'cozy-default-cnpg', annotations: { 'backups.cozystack.io/endpoint': endpoint } },
+      spec: { template: {
+        serverName: '{{ .Application.metadata.namespace }}-{{ .Application.metadata.name }}{{ with .Application.metadata.uid }}-{{ . }}{{ end }}',
+        barmanObjectStore: { destinationPath: `s3://${bucket}/{{ .Application.metadata.namespace }}/{{ .Application.metadata.name }}/`, endpointURL: endpoint, retentionPolicy: '30d', s3Credentials: { secretRef: { name: 'cozy-backups-creds' } }, data: { compression: 'gzip' }, wal: { compression: 'gzip' } },
+      } },
+    });
+  };
   const job = async (j: Obj) => {
     if (['Succeeded', 'Failed'].includes(j.status?.phase) || j.metadata.deletionTimestamp) return;
     const ns = j.metadata.namespace;
@@ -316,6 +338,12 @@ export function startBackups(env: EmulatorEnv) {
         if (j.status?.conditions?.[0]?.message !== message) await status(GROUP, 'backupjobs', j, { conditions: condition(j, false, 'CredentialsProjectionPending', message) });
         return;
       }
+      // The backup controller projects the system bucket's keys into the
+      // application's namespace as cozy-backups-creds (the secretRef of the default strategies).
+      const keys = { AWS_ACCESS_KEY_ID: source.data?.accessKey ?? '', AWS_SECRET_ACCESS_KEY: source.data?.secretKey ?? '' };
+      const projected = await kube.getOr(apiPath('v1', 'secrets', ns, 'cozy-backups-creds'));
+      if (!projected) await kube.create(apiPath('v1', 'secrets', ns), { apiVersion: 'v1', kind: 'Secret', metadata: { name: 'cozy-backups-creds', namespace: ns }, type: 'Opaque', data: keys });
+      else if (JSON.stringify(projected.data) !== JSON.stringify(keys)) await kube.merge(apiPath('v1', 'secrets', ns, 'cozy-backups-creds'), { data: keys });
     }
     const klass = await kube.getOr(apiPath(GROUP, 'backupclasses', undefined, j.spec.backupClassName));
     const entry = klass?.spec?.strategies?.find((s: Obj) => s.application.kind === application.kind && (!s.application.apiGroup || s.application.apiGroup === (application.apiGroup ?? 'apps.cozystack.io')));
@@ -434,6 +462,7 @@ export function startBackups(env: EmulatorEnv) {
     active = true;
     try {
       await defaultClass();
+      await defaultStrategies();
       for (const hr of await list('helm.toolkit.fluxcd.io/v2', 'helmreleases')) {
         try { await configureChart(hr); configurationErrors.delete(hr.metadata.uid); }
         catch (e) {

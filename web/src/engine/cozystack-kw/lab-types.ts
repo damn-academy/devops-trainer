@@ -287,6 +287,12 @@ export interface CozyLab {
    * manifest cannot (change an object that exists, seed a database, wait).
    */
   prepare?: (string | PrepareStep)[];
+  /**
+   * Merge patches the platform administrator applies before `prepare`, on every
+   * start (they are idempotent): settings of objects that exist from boot,
+   * such as `seaweedfs: true` on the root tenant for the platform backup bucket.
+   */
+  preparePatches?: { resource: string; name: string; namespace?: string; patch: Record<string, unknown> }[];
   /** Files in the learner's home directory: name → content (a Bi gives the comments of a draft in the page's language). */
   files?: Record<string, string | Bi>;
   /** The panel the stage opens on (console by default). */
