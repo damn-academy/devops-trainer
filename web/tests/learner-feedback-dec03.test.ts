@@ -27,6 +27,12 @@ describe('multi-select feedback names the missed options', () => {
     expect(g.correct).toBe(true);
     expect(g.feedback.some((b) => b.ru.includes('не отметили'))).toBe(false);
   });
+  it('explains the right options after a fully right answer (persona reports: no text after «Correct»)', () => {
+    const g = gradeMulti(item, ['a', 'b']);
+    const whys = item.options.filter((o) => o.correct && o.why).map((o) => o.why!.en);
+    expect(whys.length).toBeGreaterThan(0);
+    for (const w of whys) expect(g.feedback.map((f) => f.en)).toContain(w);
+  });
   it('does not add the note when nothing right was picked', () => {
     const g = gradeMulti(item, ['c']);
     expect(g.feedback.some((b) => b.ru.includes('не отметили'))).toBe(false);
