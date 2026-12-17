@@ -70,6 +70,10 @@ export function labSetup(p: LabHome, lab: CozyLab, say: (s: string) => void): La
     get files() { return p.files; },
     reached: (p.goals?.[lab.id] ?? []).map(([id]) => id),
     managementKubeconfig: () => p.tab.managementKubeconfig ?? '',
+    serviceAccountKubeconfig: (ns, name) => {
+      if (!p.tab.serviceAccountKubeconfig) throw new Error('the platform cannot issue service account kubeconfigs');
+      return p.tab.serviceAccountKubeconfig(ns, name);
+    },
     async gitCommit(repo, files, message) {
       const { workspace } = await import('./gitops/repository');
       await workspace.ready();

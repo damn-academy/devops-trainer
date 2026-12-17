@@ -203,7 +203,7 @@ export interface TenantClusterFact {
     pods: { name: string; ns: string; phase: string; ready: boolean; node?: string }[];
     services: { name: string; ns: string; type: string; clusterIP: string }[];
     ingresses: { name: string; ns: string; hosts: string[] }[];
-    flux: { name: string; ns: string; kind: string; ready: boolean; revision: string }[];
+    flux: { name: string; ns: string; kind: string; ready: boolean; revision: string; suspended?: boolean; prune?: boolean; path?: string; targetNamespace?: string; kubeConfigSecret?: string; message?: string }[];
     // cert-manager addon (tenantk8s/certmanager.ts), Secrets by keys only, Ingress TLS and backends.
     certificates?: { name: string; ns: string; ready: boolean; secretName: string; issuer: string }[];
     clusterIssuers?: { name: string; ready: boolean }[];
@@ -299,6 +299,8 @@ export interface LabSetup {
   reached: string[];
   /** A kubeconfig of tenant academy's administrator, for programs such as Flux (context `academy`). */
   managementKubeconfig(): string;
+  /** A kubeconfig that acts as a ServiceAccount of a tenant namespace (the account and its RoleBindings are the lab's to create). */
+  serviceAccountKubeconfig(ns: string, name: string): string;
   /** Commits files to the main branch of a repository of the tab's Git server (null deletes a file); creates the repository if needed. */
   gitCommit(repo: string, files: Record<string, string | null>, message: string): Promise<void>;
   /** Runs SQL as the database owner in the Postgres application `app` of `ns`, after its declared users and databases exist (tables of database <db> live in schema db_<db>). */

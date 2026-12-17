@@ -48,9 +48,11 @@ export class Contexts {
     if (!entry) throw new Error(`error: context "${name ?? ''}" does not exist`);
     const cluster = config.clusters?.find((c: any) => c.name === entry.cluster)?.cluster;
     const user = config.users?.find((u: any) => u.name === entry.user)?.user;
-    const endpoint = endpoints.get(cluster?.server);
-    if (!endpoint) throw new Error(`Unable to connect to the server: ${cluster?.server ?? 'no server configured'}`);
-    if (!user?.token || user.token !== endpoint.token) throw new Error('error: You must be logged in to the server (Unauthorized)');
+    const server = endpoints.get(cluster?.server);
+    if (!server) throw new Error(`Unable to connect to the server: ${cluster?.server ?? 'no server configured'}`);
+    // One server, several credentials: a token of its own endpoint (platform.ts serviceAccountKubeconfig) selects that identity.
+    const endpoint = user?.token && user.token !== server.token ? endpoints.get(`${cluster?.server}#${user.token}`) : server;
+    if (!endpoint || !user?.token || user.token !== endpoint.token) throw new Error('error: You must be logged in to the server (Unauthorized)');
     if (rest.some((a) => /^(--as(?:-group|-uid)?|--server|--token|--username|--password|--client-certificate|--client-key)(=|$)/.test(a) || a === '-s')) throw new Error('error: credential and server overrides are not supported for an in-tab kubeconfig');
     this.set(name);
     return { args: rest, endpoint, namespace: entry.namespace };

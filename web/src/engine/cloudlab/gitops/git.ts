@@ -56,6 +56,9 @@ export class GitServer {
     for (const [path, text] of Object.entries(files)) {
       if (text === null) tree.delete(path); else tree.set(path, text);
     }
+    // Nothing to commit: the branch already holds these files.
+    const head = parent ? repo.commits.get(parent) : undefined;
+    if (head && head.tree.size === tree.size && [...tree].every(([k, v]) => head.tree.get(k) === v)) return head;
     const c = await makeCommit(tree, message, author, this.clock(), parent);
     repo.commits.set(c.sha, c);
     repo.branches.set(branch, c.sha);

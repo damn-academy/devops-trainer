@@ -12,7 +12,8 @@ export function startFlux(endpoint: ClusterEndpoint, log: (s: string) => void): 
     const ref = k.spec?.kubeConfig?.secretRef;
     if (!ref) return endpoint.client;
     const secret = await endpoint.client.get(`/api/v1/namespaces/${k.metadata.namespace}/secrets/${ref.name}`);
-    const encoded = secret.data?.[ref.key ?? 'value'];
+    // kustomize-controller reads `value`, then `value.yaml`, unless secretRef.key names another key.
+    const encoded = ref.key ? secret.data?.[ref.key] : secret.data?.value ?? secret.data?.['value.yaml'];
     if (!encoded) throw new Error(`kubeconfig Secret ${ref.name} has no key ${ref.key ?? 'value'}`);
     const selected = new Contexts().select(['--kubeconfig', 'remote'], {}, { remote: atob(encoded) });
     if (!selected.endpoint) throw new Error('remote kubeconfig has no endpoint');

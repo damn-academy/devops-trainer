@@ -21,6 +21,25 @@ describe('GitServer.commitFiles', () => {
     const fresh = await git.commitFiles('other', { 'a.txt': 'a' }, 'first');
     expect(git.repos.get('other')!.commits.size).toBe(2);
     expect(fresh.tree.get('a.txt')).toBe('a');
+    // The same files again make no new commit, so a lab's setup can run on every start.
+    expect((await git.commitFiles('team', { 'front/web.yaml': 'kind: Deployment\n' }, 'again')).sha).toBe(c.sha);
+  });
+});
+
+describe('kubeconfigs of several identities on one server', () => {
+  it('selects the endpoint of a service account token and refuses an unknown token', async () => {
+    const { Contexts, clusterConfig, endpoints } = await import('../src/engine/cozystack-kw/tenantk8s/contexts');
+    const { Kube } = await import('../src/engine/cozystack-kw/client');
+    const mk = (token: string) => ({ server: 'https://management.tab.invalid', token, client: new Kube(async () => new Response('{}')), kubectl: async () => ({ code: 0, stdout: token, stderr: '' }) });
+    endpoints.set('https://management.tab.invalid', mk('admin'));
+    endpoints.set('https://management.tab.invalid#sa', mk('sa'));
+    try {
+      const files = { admin: clusterConfig('academy', 'https://management.tab.invalid', 'admin'), sa: clusterConfig('academy', 'https://management.tab.invalid', 'sa'), bad: clusterConfig('academy', 'https://management.tab.invalid', 'nope') };
+      const c = new Contexts();
+      expect(c.select(['--kubeconfig', 'admin', 'get', 'ns'], {}, files).endpoint?.token).toBe('admin');
+      expect(c.select(['--kubeconfig', 'sa', 'get', 'ns'], {}, files).endpoint?.token).toBe('sa');
+      expect(() => c.select(['--kubeconfig', 'bad', 'get', 'ns'], {}, files)).toThrow('Unauthorized');
+    } finally { endpoints.clear(); }
   });
 });
 
