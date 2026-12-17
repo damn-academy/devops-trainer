@@ -13,7 +13,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab, CozyStepFacts, WriterRun } from '../../../../engine/cozystack-kw/lab-types';
-import { NS, POSTGRES_ORDERS, TENANT_ACADEMY, answered, choice, ensureOrders, mint, typedOk, writerRuns, type ChoiceOption } from './common';
+import { NS, POSTGRES_ORDERS, TENANT_ACADEMY, answered, choice, ensureAbsent, ensureOrders, mint, typedOk, writerRuns, type ChoiceOption } from './common';
 
 const ID = 'c1.failover-service';
 const WHO = 'academy-admin';
@@ -69,6 +69,9 @@ export const failoverService: CozyLab = {
   panel: 'terminal',
   prepare: [TENANT_ACADEMY, POSTGRES_ORDERS],
   async setup(p) {
+    // The Redis cache and the machine of the quota lab of module 2 only filled the quota; changes of orders need room for the chart's jobs.
+    await ensureAbsent(p, 'redises', 'cache');
+    await ensureAbsent(p, 'vminstances', 'demo');
     await ensureOrders(p);
     await p.until('two instances of orders on different nodes', async () => {
       const r = await p.kubectl(['get', 'pods', '-n', NS, '-l', 'cnpg.io/cluster=postgres-orders', '-o', 'jsonpath={range .items[*]}{.spec.nodeName} {.status.phase}{"\\n"}{end}']);

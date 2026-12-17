@@ -8,7 +8,9 @@
 // that takes writes. Sources (Cozystack 1.8.0): packages/apps/mariadb
 // (templates/mariadb.yaml: required anti-affinity on kubernetes.io/hostname,
 // replication when replicas > 1; templates/secret.yaml: one key per user and
-// root; values.schema.json: maxUserConnections required),
+// root; values.schema.json: maxUserConnections required, checked when Helm
+// renders the chart, not by cozystack-api: the e2e run shows the order accepted
+// and the HelmRelease failing with "missing property 'maxUserConnections'"),
 // packages/system/mariadb-rd/cozyrds/mariadb.yaml; mariadb-operator v25.10.2
 // (primary index 0, the -primary and -secondary Services); golden 09 (no
 // tenant level reads secrets; tenantsecrets from `use` up).
@@ -85,8 +87,8 @@ export const mariadbBilling: CozyLab = {
       minutes: '0–10',
       body: [
         bi(
-          'Вы работаете в терминале от имени `erin@example.org`, администратора тенанта academy. Откройте заготовку командой `nano mariadb-billing.yaml` и впишите два экземпляра, том `5Gi`, ограничение в 50 подключений для пользователя `app` и самого `app` в администраторы базы `invoices`. Поле `maxUserConnections` в схеме приложения обязательное, поэтому без него API заказ не примет. Сохраните файл и отправьте заказ командой `kubectl apply -f mariadb-billing.yaml`.',
-          'You work in the terminal as `erin@example.org`, the administrator of tenant academy. Open the draft with `nano mariadb-billing.yaml` and fill in two instances, a `5Gi` volume, a limit of 50 connections for the user `app`, and `app` itself as an administrator of the database `invoices`. The application schema requires the `maxUserConnections` field, so without it the API does not accept the order. Save the file and send the order with `kubectl apply -f mariadb-billing.yaml`.',
+          'Вы работаете в терминале от имени `erin@example.org`, администратора тенанта academy. Откройте заготовку командой `nano mariadb-billing.yaml` и впишите два экземпляра, том `5Gi`, ограничение в 50 подключений для пользователя `app` и самого `app` в администраторы базы `invoices`. Поле `maxUserConnections` обязательно в схеме значений чарта MariaDB: заказ без него API примет, но установка чарта не пройдёт, и в условиях приложения появится ошибка `missing property \'maxUserConnections\'`. Сохраните файл и отправьте заказ командой `kubectl apply -f mariadb-billing.yaml`.',
+          'You work in the terminal as `erin@example.org`, the administrator of tenant academy. Open the draft with `nano mariadb-billing.yaml` and fill in two instances, a `5Gi` volume, a limit of 50 connections for the user `app`, and `app` itself as an administrator of the database `invoices`. The values schema of the MariaDB chart requires the `maxUserConnections` field: the API accepts an order without it, but the chart install fails, and the application’s conditions show the error `missing property \'maxUserConnections\'`. Save the file and send the order with `kubectl apply -f mariadb-billing.yaml`.',
         ),
         bi(
           `Следите за приложением командой \`${GET}\`, пока READY и WORKLOADS не станут True, и остановите наблюдение сочетанием Ctrl+C.`,

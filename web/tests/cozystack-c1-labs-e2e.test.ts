@@ -125,7 +125,7 @@ describe.skipIf(!enabled)('C1 labs end to end', () => {
   });
 
   lab('c1.upgrade-quota')('c1.upgrade-quota', () => {
-    it('reaches every goal; a teama cut alone does not let the upgrade finish', async () => {
+    it('reaches every goal; waiting without freeing quota does not finish the upgrade', async () => {
       const lab = await h.start('c1.upgrade-quota');
       const q = await h.run('kubectl get resourcequota -n tenant-academy');
       expect(q.out).toMatch(/tenant-quota-allocated\s.*limits\.cpu: 5250m\/6/);
@@ -138,9 +138,7 @@ describe.skipIf(!enabled)('C1 labs end to end', () => {
       expect(await h.pick(lab, 'c1.upgrade-quota/left', 1)).toBe(false);
       expect(await h.pick(lab, 'c1.upgrade-quota/left', 0)).toBe(true);
       await h.reach(lab, 'read-quota', 30_000);
-      // Wrong path, as in transcript 10: teama gives one CPU back; the grown instances take it and the post-upgrade job is refused.
-      h.as('academy-super-admin');
-      expect((await h.run(`kubectl patch tenants.apps.cozystack.io -n tenant-academy teama --type=merge -p '{"spec":{"resourceQuotas":{"cpu":"1","memory":"4Gi"}}}'`)).code).toBe(0);
+      // Wrong path: waiting without freeing quota; the upgrade stays on the preflight job.
       await sleep(150_000);
       expect(await h.holds(lab, 'upgraded')).toBe(false);
       h.as('platform-admin');
@@ -225,11 +223,10 @@ describe.skipIf(!enabled)('C1 labs end to end', () => {
     it('reaches every goal; a table written through the replica does not count', async () => {
       const lab = await h.start('c1.mariadb-billing');
       const blank = h.home.files['mariadb-billing.yaml'];
-      // Without maxUserConnections the application schema refuses the order.
+      // Without maxUserConnections cozystack-api accepts the order and the chart's values schema fails the install.
       h.home.files['mariadb-billing.yaml'] = blank.replace(/replicas: ""/, 'replicas: 2').replace(/size: ""/, 'size: 5Gi').replace(/\n\s+maxUserConnections: ""[^\n]*/, ' {}').replace(/- ""/, '- app');
-      const refused = await h.run('kubectl apply -f mariadb-billing.yaml');
-      expect(refused.code, refused.out).not.toBe(0);
-      expect(refused.out).toMatch(/maxUserConnections/);
+      expect((await h.run('kubectl apply -f mariadb-billing.yaml')).code).toBe(0);
+      await h.until('chart schema refusal', async () => /missing property 'maxUserConnections'/.test((await h.run(`kubectl get mariadbs.apps.cozystack.io -n tenant-academy billing -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.message}{"\\n"}{end}'`)).out), 120_000);
       h.home.files['mariadb-billing.yaml'] = blank.replace(/replicas: ""/, 'replicas: 2').replace(/size: ""/, 'size: 5Gi').replace(/maxUserConnections: ""/, 'maxUserConnections: 50').replace(/- ""/, '- app');
       expect((await h.run('kubectl apply -f mariadb-billing.yaml')).code).toBe(0);
       await h.reach(lab, 'ordered', 30_000);

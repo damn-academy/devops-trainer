@@ -11,7 +11,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab, CredentialFact } from '../../../../engine/cozystack-kw/lab-types';
-import { CREDENTIAL_REQUEST, NS, POSTGRES_ORDERS, SEED_ORDERS_TABLE, TENANT_ACADEMY, app, ensureOrders, isTrue, release, typedOk } from './common';
+import { CREDENTIAL_REQUEST, NS, POSTGRES_ORDERS, SEED_ORDERS_TABLE, TENANT_ACADEMY, app, ensureAbsent, ensureOrders, isTrue, release, typedOk } from './common';
 
 const WHO = 'academy-admin';
 const MINT = (user: string) => `kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-orders.${user}/mint -f credential-request.json`;
@@ -76,6 +76,9 @@ export const teamPasswords: CozyLab = {
   panel: 'terminal',
   prepare: [TENANT_ACADEMY, POSTGRES_ORDERS],
   async setup(p) {
+    // The Redis cache and the machine of the quota lab of module 2 only filled the quota; changes of orders need room for the chart's jobs.
+    await ensureAbsent(p, 'redises', 'cache');
+    await ensureAbsent(p, 'vminstances', 'demo');
     await ensureOrders(p);
     await p.sql(`${NS}/postgres-orders`, SEED_ORDERS_TABLE);
   },
