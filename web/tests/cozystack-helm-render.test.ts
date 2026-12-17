@@ -32,3 +32,22 @@ describe('Helm values and release ownership', () => {
     expect(manifestIdentity(doc, 'tenant-academy')).toBe(manifestIdentity(result, 'tenant-academy'));
   });
 });
+
+describe('chart versions as helm-controller reports them', () => {
+  it('keeps a recorded digest and gives other charts a 0.0.0+<12 hex> digest that Chart.yaml renders with', async () => {
+    const { chartRevision, renderChart } = await import('../src/engine/cozystack-kw/helm-render');
+    // goldens 03-postgres.txt: chart postgres@0.0.0+746fab0ad290, WorkloadMonitor VERSION 0.0.0+746fab0ad290.
+    expect(await chartRevision({ prefix: 'postgres-', manifest: '', version: '0.0.0+746fab0ad290', files: {} })).toBe('0.0.0+746fab0ad290');
+    const chart = { prefix: 'kubernetes-', manifest: '', files: { 'Chart.yaml': btoa('apiVersion: v2\nname: kubernetes\nversion: 0.0.0 # Placeholder\n'), 'values.yaml': btoa('version: v1.35\n') } };
+    const v = await chartRevision(chart);
+    expect(v).toMatch(/^0\.0\.0\+[0-9a-f]{12}$/);
+    expect(await chartRevision(chart)).toBe(v);
+    let sent: { files: Record<string, string> } | undefined;
+    (globalThis as { cozyWasm?: unknown }).cozyWasm = { renderChart: (input: string) => { sent = JSON.parse(input); return ''; } };
+    try {
+      await renderChart(new Kube(async () => Response.json({})), { metadata: { name: 'kubernetes-front', namespace: 'tenant-academy' }, spec: {} }, chart, { defaultValues: {} } as never);
+    } finally { delete (globalThis as { cozyWasm?: unknown }).cozyWasm; }
+    expect(atob(sent!.files['Chart.yaml'])).toContain(`version: ${v}\n`);
+    expect(sent!.files['values.yaml']).toBe(chart.files['values.yaml']);
+  });
+});

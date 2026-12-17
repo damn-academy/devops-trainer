@@ -7,7 +7,7 @@ import { apiPath, Kube, now, setCondition, type Obj } from './client';
 import { milliOf } from './quota';
 import { parseNamespaceValues, tenantNamespace, tenantObjects } from './tenant';
 import { accountName } from './credentials';
-import { manifestIdentity, releaseAnnotations, renderChart, validateStorage } from './helm-render';
+import { chartRevision, manifestIdentity, releaseAnnotations, renderChart, validateStorage } from './helm-render';
 import { registerState } from './ext';
 import { kafkaPoolManifests } from './apps/kafka-hooks';
 import { runHookScripts } from './hook-scripts';
@@ -302,7 +302,7 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
       }
       const chart = bundle.charts[chartName];
       const realChart = chart.chart ?? chartName;
-      const version = chart.version ?? chartVersion;
+      const version = (await chartRevision(chart)) ?? chartVersion;
       const action = (hr.status?.history ?? []).length ? 'upgrade' : 'install';
       failedAs = `Helm ${action} failed for release ${hr.metadata.namespace}/${hr.metadata.name} with chart ${realChart}@${version}: `;
       const timeout = action === 'install' ? hr.spec?.install?.timeout ?? '10m0s' : hr.spec?.upgrade?.timeout ?? '10m0s';

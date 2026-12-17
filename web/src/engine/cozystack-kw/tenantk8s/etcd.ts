@@ -18,13 +18,17 @@ export async function reconcileEtcd(kube: Kube, ns: string, name: string): Promi
   for (const [index, member] of members.entries()) {
     const n = member.metadata.name;
     if (index >= s.replicas) { await kube.del(apiPath(API, 'etcdmembers', ns, n)); continue; }
-    const labels = { 'etcd-operator.cozystack.io/cluster': name, 'app.kubernetes.io/instance': name, ...(s.additionalMetadata?.labels ?? {}) };
+    // The operator's labels on member pods; cozy-lib v1.8.0 _etcd.tpl selects the WorkloadMonitor's pods by
+    // app.kubernetes.io/instance, app.kubernetes.io/managed-by: etcd-operator and app.kubernetes.io/name: etcd.
+    const labels = { 'etcd-operator.cozystack.io/cluster': name, 'app.kubernetes.io/instance': name, 'app.kubernetes.io/managed-by': 'etcd-operator', 'app.kubernetes.io/name': 'etcd', ...(s.additionalMetadata?.labels ?? {}) };
     const metadata = { name: n, namespace: ns, labels, ownerReferences: owner(member) };
     // Create only what is missing: the API runs quota admission before it notices an existing object,
     // so a create of an existing claim or pod in a full tenant answers 403 instead of 409.
     if (!(await kube.getOr(apiPath('v1', 'persistentvolumeclaims', ns, `data-${n}`)))) await kube.ensure(apiPath('v1', 'persistentvolumeclaims', ns), { apiVersion: 'v1', kind: 'PersistentVolumeClaim', metadata: { ...metadata, name: `data-${n}` }, spec: { accessModes: ['ReadWriteOnce'], storageClassName: s.storage.storageClassName, resources: { requests: { storage: s.storage.size } } } });
     if (!(await kube.getOr(apiPath('v1', 'pods', ns, n)))) await kube.ensure(apiPath('v1', 'pods', ns), { apiVersion: 'v1', kind: 'Pod', metadata, spec: { hostname: n, subdomain: name, automountServiceAccountToken: false, affinity: s.affinity, topologySpreadConstraints: s.topologySpreadConstraints, containers: [{ name: 'etcd', image: `quay.io/coreos/etcd:v${String(s.version).replace(/^v/, '')}`, resources: s.resources, ports: [{ name: 'client', containerPort: 2379 }, { name: 'peer', containerPort: 2380 }], volumeMounts: [{ name: 'data', mountPath: '/var/lib/etcd' }] }], volumes: [{ name: 'data', persistentVolumeClaim: { claimName: `data-${n}` } }] } });
     const pod = await kube.get(apiPath('v1', 'pods', ns, n));
+    // A member made before the labels above (a saved platform) gets them, as the operator's reconcile would.
+    if (Object.entries(labels).some(([k, v]) => pod.metadata.labels?.[k] !== v)) await kube.merge(apiPath('v1', 'pods', ns, n), { metadata: { labels } });
     const ready = pod.status?.conditions?.some((c: Obj) => c.type === 'Ready' && c.status === 'True');
     if (ready) readyMembers++;
     await kube.merge(apiPath(API, 'etcdmembers', ns, n, 'status'), { status: { podName: n, pvcName: `data-${n}` } });
