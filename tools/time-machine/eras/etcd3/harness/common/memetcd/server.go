@@ -51,7 +51,12 @@ func Serve(store *Store, lis net.Listener) *grpc.Server {
 	return srv
 }
 
+// kvServer and watchServer embed their service interface (nil) too, so that
+// they satisfy it in etcd releases whose generated servers require
+// mustEmbedUnimplemented… (3.7). Methods the vendored release adds that the
+// apiserver calls get their own file (rangestream.go.txt).
 type kvServer struct {
+	pb.KVServer
 	s *Store
 }
 
@@ -138,7 +143,8 @@ func (c *clusterServer) MemberList(context.Context, *pb.MemberListRequest) (*pb.
 }
 
 type watchServer struct {
-		s *Store
+	pb.WatchServer
+	s *Store
 }
 
 // watcher is one watch on a stream; next is the first revision not yet sent.

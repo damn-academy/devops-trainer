@@ -1,0 +1,36 @@
+/*
+Copyright 2026 The damn.academy Authors.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+*/
+
+package memetcd
+
+import (
+	pb "go.etcd.io/etcd/api/v3/etcdserverpb"
+	"google.golang.org/grpc"
+)
+
+// RangeStream answers the KV.RangeStream RPC of etcd 3.7, which
+// kube-apiserver v1.38 uses for lists (feature gate EtcdRangeStream, beta
+// and on by default). The whole range goes in one chunk: the etcd client
+// takes Header, More and Count from the last chunk, and here that is the
+// only one. build.sh copies this file only where the vendored KVServer has
+// the method.
+func (k *kvServer) RangeStream(r *pb.RangeRequest, stream grpc.ServerStreamingServer[pb.RangeStreamResponse]) error {
+	resp, err := k.s.Range(r)
+	if err != nil {
+		return err
+	}
+	return stream.Send(&pb.RangeStreamResponse{RangeResponse: resp})
+}
