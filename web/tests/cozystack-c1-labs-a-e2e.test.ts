@@ -81,6 +81,8 @@ describe.skipIf(!enabled)('C1 labs end to end', () => {
       expect((await h.run('kubectl get secrets -n tenant-academy')).out).toMatch(/forbidden/i);
       await h.until('tenantsecrets of orders', async () => /postgres-orders/.test((await h.run('kubectl get tenantsecrets -n tenant-academy')).out), 120_000);
       await h.reach(lab, 'tenantsecrets', 30_000);
+      // The platform signs people in through Keycloak: the info chart creates no token Secret tenant-academy.
+      expect((await h.run('kubectl get tenantsecrets -n tenant-academy')).out).not.toMatch(/service-account-token/);
       h.fill('postgres-reports.yaml', { cpu: '"6"' });
       expect((await h.run('kubectl apply -f postgres-reports.yaml')).code).toBe(0);
       await h.reach(lab, 'big-accepted', 60_000);
