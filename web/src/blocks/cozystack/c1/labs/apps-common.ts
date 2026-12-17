@@ -47,13 +47,17 @@ export const ACADEMY: (string | PrepareStep)[] = [TENANT_ACADEMY, { wait: { args
 
 /**
  * The quota of academy from module 5 on: the platform team raises it before
- * the module, because Kafka with three brokers and three KRaft controllers
- * takes 6 CPUs of limits and 21 GiB of claims (3 × 2Gi data, 3 × 5Gi
- * controllerStorageSize), RabbitMQ 3 CPUs and 6 GiB, and the databases of
- * module 4 and the machine billing of module 8 still run (measured in course
- * order by tests/cozystack-c1-walk-e2e.test.ts).
+ * the module. Measured in course order (tests/cozystack-c1-walk-e2e.test.ts):
+ * the tenant comes to module 5 with 5.5 CPUs of limits and 43 GiB of claims
+ * (Postgres orders, MariaDB billing, ClickHouse analytics); Redis cache adds
+ * 3.25 CPUs, Kafka with three brokers and three KRaft controllers 6 CPUs and
+ * 21 GiB (3 × 2Gi data, 3 × 5Gi controllerStorageSize) until its lab frees
+ * them, RabbitMQ 3 CPUs and 6 GiB, the tenant's own SeaweedFS of module 6
+ * about 7.25 CPUs and 30 GiB, then the restored databases of module 7 and the
+ * machine billing of module 8 (u1.small, 20 + 3 GiB of disks, a second pod
+ * while it migrates).
  */
-export const BROKERS_QUOTA = { cpu: '20', memory: '32Gi', storage: '100Gi' };
+export const BROKERS_QUOTA = { cpu: '32', memory: '48Gi', storage: '160Gi' };
 
 const gib = (q: string) => { const m = /^(\d+(?:\.\d+)?)(Gi|Mi|Ti)?$/.exec(q.trim()); return m ? Number(m[1]) * ({ Mi: 1 / 1024, Gi: 1, Ti: 1024 } as Record<string, number>)[m[2] ?? 'Gi'] : 0; };
 

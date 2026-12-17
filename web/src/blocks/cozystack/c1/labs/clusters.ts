@@ -87,6 +87,34 @@ export async function frontNodesReady(s: LabSetup): Promise<number> {
   return r.code === 0 ? r.stdout.split('\n').filter((x) => x.trim() === 'True').length : 0;
 }
 
+/**
+ * The applications modules 4-6 tried out and the cluster labs do not use:
+ * before module 9 the team removes them and the platform team turns off the
+ * tenant's own SeaweedFS of module 6 (m9/labs.ts says so). Measured in course
+ * order (tests/cozystack-c1-walk-e2e.test.ts): with them the tenant holds
+ * about 25 CPUs of limits and 2.5 CPUs of requests, and cluster front's 3.1
+ * CPUs of requests no longer fit the 4.8 that a quota of 48 allows. Kafka's
+ * and SeaweedFS's volume claims have no owner (deleteClaim: false, the
+ * volume servers' claim templates) and go by name.
+ */
+const TRIAL_APPS: [string, string][] = [['mariadbs', 'billing'], ['clickhouses', 'analytics'], ['rabbitmqs', 'jobs'], ['kafkas', 'events']];
+export async function clearTrialApps(s: LabSetup): Promise<void> {
+  for (const [plural, name] of TRIAL_APPS) {
+    if ((await s.kubectl(['get', `${plural}.apps.cozystack.io`, name, '-n', NS, '-o', 'name'])).code !== 0) continue;
+    await s.kubectl(['delete', `${plural}.apps.cozystack.io`, name, '-n', NS, '--wait=false']);
+    await s.until(`${plural}/${name} removed`, async () => (await s.kubectl(['get', `${plural}.apps.cozystack.io`, name, '-n', NS, '-o', 'name'])).code !== 0);
+  }
+  const t = await s.kubectl(['get', 'tenants.apps.cozystack.io', 'academy', '-n', 'tenant-root', '-o', 'jsonpath={.spec.seaweedfs}']);
+  if (t.code === 0 && t.stdout.trim() === 'true') {
+    await s.kubectl(['patch', 'tenants.apps.cozystack.io', 'academy', '-n', 'tenant-root', '--type', 'merge', '-p', '{"spec":{"seaweedfs":false}}']);
+    await s.until('SeaweedFS of academy removed', async () => (await s.kubectl(['get', 'hr', 'seaweedfs', '-n', NS, '-o', 'name'])).code !== 0);
+  }
+  const claims = await s.kubectl(['get', 'pvc', '-n', NS, '-o', 'jsonpath={range .items[*]}{.metadata.name}{"\\n"}{end}']);
+  for (const c of claims.stdout.split('\n').map((x) => x.trim()).filter((x) => /^data-\d+-kafka-events-|^data\d*-seaweedfs-/.test(x))) {
+    await s.kubectl(['delete', 'pvc', c, '-n', NS, '--wait=false']);
+  }
+}
+
 /** Tenant academy exists and has at least the quota the cluster needs. */
 export async function ensureClusterQuota(s: LabSetup): Promise<void> {
   if ((await s.kubectl(['get', 'tenants.apps.cozystack.io', 'academy', '-n', 'tenant-root', '-o', 'name'])).code !== 0) {
@@ -97,6 +125,7 @@ export async function ensureClusterQuota(s: LabSetup): Promise<void> {
     const r = await s.kubectl(['patch', 'tenants.apps.cozystack.io', 'academy', '-n', 'tenant-root', '--type', 'merge', '-p', JSON.stringify({ spec: { resourceQuotas: CLUSTER_QUOTA } })]);
     if (r.code) throw new Error(`quota of academy: ${r.stderr}`);
   }
+  await clearTrialApps(s);
   await s.until('tenant academy', async () => (await s.kubectl(['get', 'tenants.apps.cozystack.io', 'academy', '-n', 'tenant-root', '-o', kubeTrue])).stdout.trim() === 'True');
   await s.until('namespace tenant-academy', async () => (await s.kubectl(['get', 'ns', NS, '-o', 'name'])).code === 0);
 }
