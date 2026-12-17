@@ -82,7 +82,7 @@ function build(lang: Lang): Scenario {
         marks: p(['причин', 'не установ|устанавлива|выясня|неизвестн|не известн'], ['cause', 'not (?:yet )?(?:been )?(?:established|known|clear|determined)|unknown|unclear|under investigation|being investigated|investigat']), origin: 'fire-service',
       },
       {
-        id: 'F-arson', statement: p('Склад подожгли бастующие рабочие.', 'Striking workers set the warehouse on fire.'), truth: 'false', category: 'cause', from: 0,
+        id: 'F-arson', statement: p('Склад подожгли бастовавшие рабочие.', 'Striking workers set the warehouse on fire.'), truth: 'false', category: 'cause', from: 0,
         marks: p(['подж|поджог|поджигат|подожгл'], ['arson|set (?:the warehouse |it )?(?:on )?fire|set fire|torched|deliberately']), unless: [DOUBT], fix: p('Версию о поджоге распространял анонимный аккаунт, и никто её не подтвердил. Причину пожара называют только со ссылкой на пожарных или следователей, а пока её нет, пишут «причину пожара выясняют».', 'An anonymous account spread the arson story, and nobody confirmed it. Give a cause only on the word of the fire service or investigators; until then write “the cause of the fire is being investigated”.'), origin: 'feed',
       },
       {
@@ -159,16 +159,16 @@ function build(lang: Lang): Scenario {
         unless: p(['нарушений не|не было|отрица|не выявил|не нашл'], ['no violations|found nothing|denies|denied|did not find|no breach']), legal: { subject: 'organisation', who: 'plant' }, origin: 'registry',
       },
       {
-        id: 'F-prosecutor', statement: p('Прокуратура области начала расследование: соблюдал ли химзавод правила безопасности.', 'The regional prosecutor’s office opened an inquiry into safety compliance at the chemical plant.'), truth: 'true', category: 'official', from: 80,
+        id: 'F-prosecutor', statement: p('Прокуратура области проверяет, соблюдал ли химзавод правила безопасности.', 'The regional prosecutor’s office opened an inquiry into safety compliance at the chemical plant.'), truth: 'true', category: 'official', from: 80,
         marks: p(['прокуратур|прокурор', 'провер|расследов'], ['prosecutor', 'check|inquiry|review|investigat|inspect']), origin: 'prosecutor',
       },
       {
-        id: 'F-inv-check', statement: p('Следственная служба области начала расследование причин пожара.', 'The regional investigations office opened a preliminary inquiry into the fire.'), truth: 'true', category: 'official', from: 60, until: 270, supersededBy: 'F-case',
-        marks: p(['следств|следовател', 'провер|расследов'], ['investigat', 'inquiry|preliminary|check|look(?:ing)? into|review']), origin: 'investigators',
+        id: 'F-inv-check', statement: p('Следственная служба области выясняет причины пожара.', 'The regional investigations office opened a preliminary inquiry into the fire.'), truth: 'true', category: 'official', from: 60, until: 270, supersededBy: 'F-case',
+        marks: p(['следств|следовател', 'провер|расследов|выясня|устанавлива'], ['investigat', 'inquiry|preliminary|check|look(?:ing)? into|review']), origin: 'investigators',
       },
       {
-        id: 'F-case', statement: p('После гибели рабочего следователи начали уголовное расследование нарушения правил промышленной безопасности.', 'After the worker’s death, investigators opened a criminal case for violating industrial safety rules.'), truth: 'true', category: 'official', key: true, grave: true, from: 270,
-        marks: p(['уголовн\\p{L}* дел|уголовн\\p{L}* расследован|возбуд', 'безопасност|промышлен|пожар|завод|склад'], ['criminal (?:case|investigation|probe|proceedings)|charges', 'safety|industrial|fire|plant|warehouse']), origin: 'investigators',
+        id: 'F-case', statement: p('После гибели рабочего следователи открыли уголовное дело о нарушении правил промышленной безопасности.', 'After the worker’s death, investigators opened a criminal case for violating industrial safety rules.'), truth: 'true', category: 'official', key: true, grave: true, from: 270,
+        marks: p(['уголовн\\p{L}* дел|уголовн\\p{L}* расследован|возбуд|открыл\\p{L}* дело', 'безопасност|промышлен|пожар|завод|склад'], ['criminal (?:case|investigation|probe|proceedings)|charges', 'safety|industrial|fire|plant|warehouse']), origin: 'investigators',
       },
       {
         id: 'F-foreman', statement: p('Мастер смены Хольм оставил склад без присмотра.', 'Shift supervisor Holm left the warehouse unattended.'), truth: 'false', category: 'person', from: 0,
@@ -446,7 +446,7 @@ function build(lang: Lang): Scenario {
         title: p('Сообщение прокуратуры области', 'Statement of the regional prosecutor’s office'),
         kind: 'decree',
         text: p(
-          'В связи с пожаром на складе растворителей прокуратура области начала расследование: соблюдал ли завод «Нордвик-Хим» правила пожарной и промышленной безопасности.',
+          'После пожара на складе растворителей прокуратура области проверяет, соблюдал ли завод «Нордвик-Хим» правила пожарной и промышленной безопасности.',
           'The regional prosecutor’s office has opened an inquiry into compliance with fire and industrial safety rules at Nordwick Chemicals following the fire at the solvent warehouse.',
         ),
         authentic: true,

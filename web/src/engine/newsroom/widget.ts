@@ -27,6 +27,7 @@ export const css = `
 .newsroom [hidden] { display:none!important; }
 .newsroom section { border-top:1px solid var(--line,#d8dee9); padding-top:10px; display:grid; gap:8px; scroll-margin-top:calc(var(--top-h, 54px) + 64px); }
 .newsroom h4 { margin:0; }
+.newsroom section { scroll-margin-top:calc(var(--top-h, 54px) + 90px); }
 .newsroom .nr-bar { position:sticky; top:var(--top-h, 54px); z-index:2; background:var(--bg,#fff); display:grid; gap:6px; padding:6px 0; border-bottom:1px solid var(--line,#d8dee9); font-variant-numeric:tabular-nums; }
 .newsroom .nr-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
 .newsroom .nr-jump { display:flex; flex-wrap:wrap; gap:6px; }
@@ -271,7 +272,7 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
     const shownPosts = new Set<string>();
     const whence = (e: { kind: string; ref: string }) => {
       if (e.kind === 'source') return `${tx(via.source)}: ${prose(source(sc, e.ref).name)}`;
-      if (e.kind === 'doc') return `${tx(via.doc)} ${quote(prose(doc(sc, e.ref).title))}`;
+      if (e.kind === 'doc') return `${tx(via.doc)} ${quote(prose(doc(sc, e.ref).title))}${doc(sc, e.ref).authentic ? '' : `, ${tx(S.unchecked)}`}`;
       const place = sc.places.find((p) => p.id === e.ref);
       return place ? `${tx(via.observed)}: ${prose(place.name)}` : tx(via.observed);
     };
@@ -289,7 +290,7 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
       // What only people said stays their words: «рабочий у проходной говорит: …», not a fact in the reporter's voice.
       if (solid.every((e) => e.kind === 'source')) {
         const names = [...new Set(solid.map((e) => prose(source(sc, e.ref).name)))];
-        return h('li', {}, `${names.join(', ')} ${tx(names.length > 1 ? S.sayPlural : S.says)}: ${quote(statement(sc, fid))}`);
+        return h('li', {}, `${names.length > 1 ? `${names.slice(0, -1).join(', ')} ${lang() === 'en' ? 'and' : 'и'} ${names.at(-1)}` : names[0]} ${tx(names.length > 1 ? S.sayPlural : S.says)}: ${quote(statement(sc, fid))}`);
       }
       return h('li', {}, statement(sc, fid).replace(/\.$/, ''), ` (${[...new Set(solid.map(whence))].join('; ')})`);
     });

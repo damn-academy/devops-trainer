@@ -15,7 +15,8 @@ export function nplural(n: number, forms: Bi): string {
 /** A learner's sentence in the quotes of the page language, without its closing full stop: «…без присмотра», not «…без присмотра.». */
 export const quote = (s: string): string => {
   const t = s.trim().replace(/(?<!\.\.)\.$/, '');
-  return lang() === 'en' ? `“${t}”` : `«${t}»`;
+  // Quotes inside quotes take the other design: «…„…“…», “…‘…’…”.
+  return lang() === 'en' ? `“${t.replace(/“([^”]*)”/g, '‘$1’')}”` : `«${t.replace(/«([^»]*)»/g, '„$1“')}»`;
 };
 
 export const S = {
@@ -31,6 +32,7 @@ export const S = {
   harmNow: bi('Фраза {s} вредит людям, и смена уже провалена: опубликованное не отзовёшь. Закончите смену, чтобы прочитать разбор, или продолжайте, чтобы потренироваться.', 'The sentence {s} harms people, and the shift has already failed: what is published cannot be taken back. End the shift to read the debrief, or carry on to practise.'),
   restartConfirm: bi('Нажмите ещё раз: смена и разбор пропадут', 'Press again: the shift and its debrief will be erased'),
   says: bi('говорит', 'says'),
+  unchecked: bi('подлинность документа не проверена', 'the document has not been checked'),
   sayPlural: bi('говорят', 'say'),
   time: bi('Время', 'Time'),
   shiftEnds: bi('смена до', 'shift ends at'),

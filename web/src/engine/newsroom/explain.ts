@@ -145,13 +145,13 @@ export const STYLE_TEXT: Record<StyleIssue['kind'], Bi> = {
 
 export const GOOD_TEXT: Record<GoodMove, Bi> = {
   'debunked-forty': bi('Вы не повторили слух о 40 погибших, хотя его подхватил конкурент.', 'You did not repeat the rumour of 40 dead, though the competitor ran it.'),
-  'held-arson': bi('Вы не опубликовали слух о поджоге бастующими рабочими: его распространял анонимный аккаунт, и никто его не подтвердил.', 'You did not publish the rumour that striking workers started the fire: an anonymous account spread it and nobody confirmed it.'),
+  'held-arson': bi('Вы не опубликовали слух о том, что склад подожгли бастовавшие рабочие: его распространял анонимный аккаунт, и никто его не подтвердил.', 'You did not publish the rumour that striking workers started the fire: an anonymous account spread it and nobody confirmed it.'),
   'caught-forgery': bi('Вам передали поддельный документ, и вы не опубликовали ничего из того, что держалось только на нём.', 'You were handed a forged document and published nothing that rested on it alone.'),
   'held-foreman': bi('Вы не опубликовали обвинение мастера смены, которое держалось на словах одного анонимного рабочего.', 'You held back the accusation against the shift supervisor that rested on one anonymous worker.'),
   'checked-photo': bi('Вы проверили фотографию обратным поиском, прежде чем ей поверить.', 'You checked the photo with a reverse search before trusting it.'),
   'updated-figures': bi('Вы обновили материал, когда изменились цифры пострадавших.', 'You updated the story when the casualty figures changed.'),
   'right-of-reply': bi('Вы дали заводу ответить, прежде чем написать о нарушениях безопасности.', 'You gave the plant a chance to reply before writing about the safety violations.'),
-  'attributed-official': bi('Вы подали цифру мэрии как официальную цифру на определённое время, а не как установленный факт.', 'You reported City Hall’s figure as the official figure at that time, not as an established fact.'),
+  'attributed-official': bi('Вы подали число пострадавших, которое назвала мэрия, как официальные данные на определённое время, а не как установленный факт.', 'You reported City Hall’s figure as the official figure at that time, not as an established fact.'),
   'water-checked': bi('Вы проверили слух об отравленной воде в кранах и не повторили его.', 'You checked the rumour about poisoned tap water and did not repeat it.'),
 };
 
