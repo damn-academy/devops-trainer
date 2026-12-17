@@ -355,6 +355,7 @@ spec:
       const probe = setInterval(() => {
         const t = Date.now();
         void withStateMutation(async () => {}).then(() => h.log.push(`PROBE barrier ${Date.now() - t} ms`));
+        void import('../src/engine/cozystack-kw/state/barrier').then(({ barrierHolder }) => { const b = barrierHolder(); if (b && b.heldMs > 30_000) h.log.push(`PROBE barrier held ${b.heldMs} ms by\n${b.stack}`); });
         const k = Date.now();
         void h.tab.kubectl(['get', 'ns', 'tenant-academy']).then(() => h.log.push(`PROBE kubectl ${Date.now() - k} ms`));
         const g = Date.now();
