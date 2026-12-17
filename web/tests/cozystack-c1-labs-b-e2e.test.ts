@@ -101,7 +101,8 @@ describe.skipIf(!enabled)('c1.kafka-events', () => {
     await h.reach(lab, 'payments');
     // The last part: delete Kafka, see its claims still in the quota, and let the platform team remove them.
     expect((await h.run('kubectl delete kafkas.apps.cozystack.io -n tenant-academy events')).code).toBe(0);
-    await h.until('Kafka pods gone', async () => !/kafka-events-/.test((await h.run('kubectl get pods -n tenant-academy')).out), 600_000);
+    // Broker and controller pods; the pods of the chart's hook Jobs stay until their TTL.
+    await h.until('Kafka pods gone', async () => !/^kafka-events-[bc]-/m.test((await h.run('kubectl get pods -n tenant-academy')).out), 600_000);
     expect((await h.run('kubectl get resourcequota -n tenant-academy')).out).toMatch(/requests\.storage: [1-9]\d*Gi\//);
     await h.reach(lab, 'deleted', 60_000);
     // Wrong path: the tenant administrator cannot delete the claims.

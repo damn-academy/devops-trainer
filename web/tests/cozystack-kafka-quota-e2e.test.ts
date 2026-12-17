@@ -87,7 +87,8 @@ describe.skipIf(!enabled)('Kafka and RabbitMQ in a full tenant', () => {
   const claims = async () => ((await h.tab.client.getOr('/api/v1/namespaces/tenant-academy/persistentvolumeclaims'))?.items ?? []).filter((c: { metadata: { name: string } }) => /kafka-events/.test(c.metadata.name)).length;
   const dropKafka = async () => {
     expect((await h.run('kubectl delete kafkas.apps.cozystack.io -n tenant-academy events')).code).toBe(0);
-    await h.until('Kafka pods gone', async () => !(await h.facts()).pods.some((p) => p.ns === 'tenant-academy' && /^kafka-events-/.test(p.name)), 600_000);
+    // Broker and controller pods (<cluster>-<pool>-<id>); the hook Jobs' pods stay until their TTL.
+    await h.until('Kafka pods gone', async () => !(await h.facts()).pods.some((p) => p.ns === 'tenant-academy' && /^kafka-events-[bc]-[0-9a-z]+-\d+$/.test(p.name)), 600_000);
   };
 
   it('deleting Kafka leaves its claims, and a Kafka ordered again over them does not start (deleteClaim: false)', async () => {

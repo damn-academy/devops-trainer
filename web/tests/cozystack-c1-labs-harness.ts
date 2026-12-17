@@ -98,8 +98,12 @@ export function harness(label: string): Harness {
     }
   };
 
+  let live: ReturnType<typeof setInterval> | undefined;
   h.boot = async () => {
     if (h.tab) return;
+    // The trace every 15 s (COZYSTACK_LAB_LOG), so a run that is stopped or killed still leaves it.
+    const file = process.env.COZYSTACK_LAB_LOG;
+    if (file && !WALK) live = setInterval(() => { try { writeFileSync(file, log.join('\n')); } catch { /* the next tick retries */ } }, 15_000);
     vm.runInThisContext(readFileSync(`${DIR}/wasm_exec.js`, 'utf8'));
     const [kubeMod, cozyMod] = await Promise.all([WebAssembly.compile(readFileSync(`${DIR}/kube.wasm`)), WebAssembly.compile(readFileSync(`${DIR}/cozy.wasm`))]);
     const platform = await import('../src/engine/cozystack-kw/platform');
@@ -129,6 +133,7 @@ export function harness(label: string): Harness {
 
   h.stop = () => {
     if (WALK) return;
+    clearInterval(live);
     h.tab?.stop();
     // COZYSTACK_LAB_LOG=<file> keeps the whole trace (vitest drops console output of passing runs).
     if (process.env.COZYSTACK_LAB_LOG) writeFileSync(process.env.COZYSTACK_LAB_LOG, log.join('\n'));
