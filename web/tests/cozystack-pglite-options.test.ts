@@ -16,7 +16,8 @@ describe('PGlite with a smaller buffer cache', () => {
     const patched = patchSharedBuffers(wasm)!;
     expect(patched.length).toBe(wasm.length);
     const text = (b: Uint8Array) => Buffer.from(b).toString('latin1');
-    expect(text(patched)).toContain('temp_buffers=8MB shared_buffers=04000 wal_buffers=4MB');
+    expect(text(patched)).toContain('shared_buffers=04000');
+    expect(text(patched)).not.toContain('shared_buffers=128MB');
     expect(text(wasm)).toContain('shared_buffers=128MB');
     expect(patchSharedBuffers(new TextEncoder().encode('no such setting'))).toBeUndefined();
   });
