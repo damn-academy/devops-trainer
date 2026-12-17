@@ -1,4 +1,4 @@
-import { bi, t } from '../core/i18n';
+import { bi, count, t } from '../core/i18n';
 import { h } from '../core/dom';
 import { href } from '../core/router';
 import { registry } from '../core/registry';
@@ -14,7 +14,7 @@ import { PRESENTER_UI, presenterOn } from './presenter';
 const isQuizCheckId = (id: string) => { const exam = registry.exams.get(id); return !!exam && isQuizCheck(exam); };
 
 /** The card of a module exam at the end of its module, with the last result if there is one. */
-function examCard(id: string): HTMLElement | null {
+function examCard(id: string, ofCourse = false): HTMLElement | null {
   const exam = registry.exams.get(id);
   if (!exam) return null;
   const passed = (store.state.exams[id] ?? []).some((r) => r.mode === 'exam' && r.passed);
@@ -23,8 +23,39 @@ function examCard(id: string): HTMLElement | null {
     h('h3', {}, t(exam.title)),
     h('p', {}, t(check
       ? bi('Проверка задаёт вопросы по всему модулю и не даёт подсказок. Если тема вам знакома, начните с проверки: сданная проверка засчитает уроки модуля.', 'Questions on the whole module, without hints. If you already know the topic, start with the check: passing it counts the lessons of the module as done.')
-      : bi('Экзамен модуля на настоящей машине: задачи без подсказок, справка открыта.', 'The module exam on a real machine: tasks without hints, the documentation open.'))),
+      : ofCourse
+        ? bi('Экзамен всего курса идёт без подсказок к задачам, засчитывает состояние системы и оставляет открытой справку.', 'The exam of the whole course gives no hints to its tasks, counts the state of the system and keeps the documentation open.')
+        : bi('Экзамен модуля на настоящей машине: задачи без подсказок, справка открыта.', 'The module exam on a real machine: tasks without hints, the documentation open.'))),
     h('p.small.muted', {}, exam.minutes ? t(bi(`≈${exam.minutes} мин`, `≈${exam.minutes} min`)) : '', passed ? h('span.course-card-done', {}, ' · ✓ ', t(check ? bi('сдана', 'passed') : bi('сдан', 'passed'))) : null));
+}
+
+/** A duration for the course total: minutes up to an hour and a half, whole hours above; `about` puts it after «около» (genitive). */
+function span(min: number, about = false): string {
+  const n = min < 90
+    ? count(min, about ? ['минуты', 'минут', 'минут'] : ['минута', 'минуты', 'минут'], ['minute', 'minutes'])
+    : count(Math.round(min / 60), about ? ['часа', 'часов', 'часов'] : ['час', 'часа', 'часов'], ['hour', 'hours']);
+  return n.replace(' ', '\u00a0');
+}
+
+/**
+ * How long the whole course takes: the lessons (labs and the capstone are
+ * lessons too) and the exams. A module check that stands in for its lessons
+ * is not added. A manager plans the team's time by this line (persona report
+ * reviews/C1/15-olga).
+ */
+export function courseTotal(groups: { lessons: string[]; exam?: string }[]): { lessons: number; exams: number } | null {
+  const lessons = groups.flatMap((g) => g.lessons).reduce((sum, id) => sum + (registry.lessons.get(id)?.minutes ?? 0), 0);
+  const exams = groups.reduce((sum, g) => sum + (g.exam && !isQuizCheckId(g.exam) ? registry.exams.get(g.exam)?.minutes ?? 0 : 0), 0);
+  return lessons + exams > 0 ? { lessons, exams } : null;
+}
+
+function totalLine(groups: { lessons: string[]; exam?: string }[]): HTMLElement | null {
+  const total = courseTotal(groups);
+  if (!total) return null;
+  const all = span(total.lessons + total.exams, true);
+  return h('p.small.course-total', {}, total.exams
+    ? t(bi(`Весь курс займёт около ${all}: уроки и лабораторные — ${span(total.lessons)}, экзамен — ${span(total.exams)}.`, `The whole course takes about ${all}: ${span(total.lessons)} of lessons and labs and ${span(total.exams)} for the exam.`))
+    : t(bi(`Весь курс займёт около ${all}.`, `The whole course takes about ${all}.`)));
 }
 
 export function coursePage(id: string): Page {
@@ -36,6 +67,7 @@ export function coursePage(id: string): Page {
   return { el: h('div.courses-page', {}, blockCrumbs(id),
     h('h1', {}, t(product.title)),
     h('p.lede', {}, t(product.subtitle ?? product.summary)),
+    totalLine(groups),
     // The level changes only how lessons are told; it is chosen on the block page.
     h('p.small.course-level', {}, t(bi('Уровень подачи: ', 'Your level: ')), h('strong', {}, t(UI.levels[chosenLevel(id) ?? 'beginner'])), ' · ',
       h('a', { href: href({ name: 'block', id }) }, t(bi('сменить уровень', 'change the level')))),
@@ -56,7 +88,7 @@ export function coursePage(id: string): Page {
           h('p', {}, t(lesson.summary ?? lesson.title)),
           h('p.small.muted', {}, t(bi(`≈${lesson.minutes ?? 0} мин`, `≈${lesson.minutes ?? 0} min`)), done ? h('span.course-card-done', {}, ' · ✓ ', t(st === 'credited' ? (creditedByModuleCheck(id) ? bi('засчитан проверкой модуля', 'credited by the module check') : bi('зачтён проверкой уровня', 'credited by the level check')) : bi('пройден', 'done'))) : null));
       }),
-      group.exam ? examCard(group.exam) : null))),
+      group.exam ? examCard(group.exam, group.exam === block.exam || (gi === groups.length - 1 && groups.filter((g) => g.exam).length === 1)) : null))),
     certificateSection(id, [id]),
   ) };
 }
