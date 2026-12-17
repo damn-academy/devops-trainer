@@ -59,7 +59,7 @@ export const IDENTITIES: Identity[] = [
 
 /** Go runtime settings of the two programs (measured in tools/cozy-wasm/README.md). */
 export const GO_MEMORY = {
-  kube: { GOMEMLIMIT: '400MiB' },
+  kube: { GOGC: '30', GOMEMLIMIT: '950MiB' },
   cozy: { GOMEMLIMIT: '96MiB' },
 };
 
