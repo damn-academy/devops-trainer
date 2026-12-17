@@ -426,8 +426,11 @@ for rel in ("pkg/controller/node/nodecontroller.go", "pkg/controller/node/ipam/c
 # set it up. The function that closes onlyOneSignalHandler (SetupSignalHandler
 # until v1.17, SetupSignalContext later) runs once; later calls get its result.
 SIGNAL_FUNCS = (("SetupSignalContext", "context.Context"), ("SetupSignalHandler", "<-chan struct{}"))
+# v1.38 moved it to the package k8s.io/apiserver/pkg/server/signals.
 for rel in ("staging/src/k8s.io/apiserver/pkg/server/signal.go",
-            "vendor/k8s.io/apiserver/pkg/server/signal.go"):
+            "vendor/k8s.io/apiserver/pkg/server/signal.go",
+            "staging/src/k8s.io/apiserver/pkg/server/signals/signal.go",
+            "vendor/k8s.io/apiserver/pkg/server/signals/signal.go"):
     if not exists(rel) or "tmjsSignalOnce" in read(rel):
         continue
     text = read(rel)
