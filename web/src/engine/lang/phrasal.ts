@@ -140,14 +140,17 @@ export function mountPhrasal(el: HTMLElement, p: PhrasalProps, ctx: WidgetCtx): 
         if (r === 'wrong') misses++;
         // The particle is right and only the verb's form differs (take up for taken up): say so, and keep the answer back once more.
         const tw = typed.trim().toLowerCase().split(/\s+/);
-        const formOnly = r === 'wrong' && tw.length >= 2 && x.answers.some((a) => { const aw = a.toLowerCase().split(' '); return aw.length >= tw.length && aw.slice(aw.length - tw.length + 1).join(' ') === tw.slice(1).join(' ') && aw[aw.length - tw.length] !== tw[0]; });
+        // Same particle, another verb: a form of the lesson's verb (take for taken, come for came) is a form slip; another verb altogether (figure out for work out) is a different word.
+        const sameParticle = r === 'wrong' && tw.length >= 2 && x.answers.some((a) => { const aw = a.toLowerCase().split(' '); return aw.length >= tw.length && aw.slice(aw.length - tw.length + 1).join(' ') === tw.slice(1).join(' ') && aw[aw.length - tw.length] !== tw[0]; });
+        const formOnly = sameParticle && x.answers.some((a) => { const v = a.toLowerCase().split(' ')[0]; return verbForm(v, tw[0]) || v.slice(0, 3) === tw[0].slice(0, 3); });
+        const otherVerb = sameParticle && !formOnly;
         // The verb is right but the particle is missing (settled for settled in): say that, not "wrong verb".
         const noParticle = r === 'wrong' && tw.length >= 1 && x.answers.some((a) => { const aw = a.toLowerCase().split(' '); return aw.length > tw.length && aw.slice(0, tw.length).join(' ') === tw.join(' '); });
         // The verb and particle are right, but a pronoun follows although the sentence already has its object (turned down it the offer).
         const extraPronoun = r === 'wrong' && x.answers.some((a) => new RegExp(`^${a}\\s+(it|them|her|him)$`, 'i').test(typed.trim()));
         // A near miss earns one more try before the answer is shown, not endless ones.
-        const limit = formOnly || noParticle || extraPronoun ? 3 : 2;
-        mark.textContent = r === 'typo' ? ` ${t(S.typo)}: ${x.answers[0]}` : r === 'wrong' ? (misses >= limit ? ` ${t(fmt(S.phrasalAnswer, { answer: x.answers[0] }))}` : ` ${t(extraPronoun ? S.phrasalPronoun : noParticle ? S.phrasalParticle : formOnly ? S.phrasalForm : S.phrasalTryAgain)}`) : ' ✓';
+        const limit = formOnly || noParticle || extraPronoun || otherVerb ? 3 : 2;
+        mark.textContent = r === 'typo' ? ` ${t(S.typo)}: ${x.answers[0]}` : r === 'wrong' ? (misses >= limit ? ` ${t(fmt(S.phrasalAnswer, { answer: x.answers[0] }))}` : ` ${t(extraPronoun ? S.phrasalPronoun : noParticle ? S.phrasalParticle : formOnly ? S.phrasalForm : otherVerb ? S.phrasalOtherVerb : S.phrasalTryAgain)}`) : ' ✓';
         if (r !== 'wrong') { solved.add(i); saveDraft(`${key}.used`, [...solved]); input.readOnly = true; maybeComplete(); }
       };
       input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') go(); });

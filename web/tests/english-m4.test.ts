@@ -447,3 +447,27 @@ describe('review round of 17.12.2026: Igor’s findings kept as tests', () => {
     expect(sc).toContain('moves an event away from the speaker');
   });
 });
+
+describe('review round of 17.12.2026: Kamila’s findings kept as tests', () => {
+  it('asks for the form the example needs on a production card', async () => {
+    const { gapForm } = await import('../src/engine/lang/lexicon');
+    const { PHRASAL_WORDS_M4 } = await import('../src/blocks/en-b1/data-m4');
+    expect(gapForm(PHRASAL_WORDS_M4.find((w) => w.word === 'come up with')!)).toBe('came up with');
+  });
+
+  it('refuses a reply about something else that only shares a common word', async () => {
+    const { onTopic } = await import('../src/engine/lang/dialogue');
+    const keys = DIALOGUE_M4.find((l) => l.clip === 'dlg-m4-12')!.keys!;
+    expect(onTopic('I’d buy a new laptop first.', keys)).toBe(false);
+    expect(onTopic('I’d take her up to the castle.', keys)).toBe(true);
+  });
+
+  it('does not count a role-play without the trained forms', async () => {
+    const { pastedReplies } = await import('../src/engine/trainers/scenario');
+    const { WHATIF_SCENARIO } = await import('../src/blocks/en-b1/data-m4');
+    const test = (text: string) => { const plain = pastedReplies(text, 'Sophie').join('\n').toLowerCase().replace(/[’‘]/g, "'"); return WHATIF_SCENARIO.selfNeeds!.every((n) => n.re.test(plain)); };
+    expect(test('Maybe travel.\nMaybe Lisbon, I like it.\nI dont know, maybe more free time.')).toBe(false);
+    expect(test('Sophie: What would you do if you didn’t have to work?\nIf I didn’t have to work, I’d travel.\nI’d live in Lisbon because I love the light.\nI wish I had more free time.')).toBe(true);
+    expect(test('Sophie: If you could, would you move?\nYes, maybe.\nMaybe Lisbon.\nI like the sea.')).toBe(false);
+  });
+});

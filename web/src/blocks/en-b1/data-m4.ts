@@ -95,7 +95,7 @@ export const DIALOGUE_M4: DialogueLine[] = [
     u('последствие воображаемой ситуации: I’d или would + глагол (I’d travel)', 'the result: I’d or would + verb (I’d travel)', [], [WOULD]),
   ] },
   { clip: 'dlg-m4-03', speaker: 'emma', text: 'Really? Would you miss Lisbon?' },
-  { clip: 'dlg-m4-04', speaker: 'george', text: 'Of course I would. If I lived somewhere else, I’d miss the light and the food here.', keys: ['of course', 'lived somewhere else', 'miss', 'light', 'food'], units: [
+  { clip: 'dlg-m4-04', speaker: 'george', text: 'Of course I would. If I lived somewhere else, I’d miss the light and the food here.', keys: ['lived somewhere else', 'miss', 'light', 'food'], units: [
     u('воображаемое условие: if + прошедшая форма (if I lived)', 'the imagined condition: if + past form (if I lived)', [], [IF_PAST]),
     u('последствие воображаемой ситуации: I’d miss', 'the result: I’d miss', [], [WOULD]),
   ] },
@@ -111,12 +111,12 @@ export const DIALOGUE_M4: DialogueLine[] = [
     u('что сделал бы я: I’d + глагол (I’d invite)', 'what I would do: I’d + verb (I’d invite)', [], [WOULD]),
   ] },
   { clip: 'dlg-m4-09', speaker: 'emma', text: 'That’s what I was thinking too. But what if she doesn’t like it?' },
-  { clip: 'dlg-m4-10', speaker: 'george', text: 'Honestly, I think she’ll love it. If she comes in May, we’ll show her the tile workshop.', keys: ['honestly', 'she’ll love it', 'comes in May', 'we’ll show her'], units: [
+  { clip: 'dlg-m4-10', speaker: 'george', text: 'Honestly, I think she’ll love it. If she comes in May, we’ll show her the tile workshop.', keys: ['she’ll love it', 'love it', 'comes in May', 'we’ll show her', 'workshop'], units: [
     u('реальный план: if + настоящее время (if she comes)', 'a real plan: if + present (if she comes)', [/\b(if|when)\s+(\w+\s+){1,2}?(comes|come|visits|visit|is|are|has|have|likes|like|stays|stay|gets|get|arrives|arrive|wants|want|(?!was\b)\w+s)\b/]),
     u('что будет: will + глагол (we’ll show her)', 'the result: will + verb (we’ll show her)', [/\b(will|is going to|are going to|am going to|can)\s+(?!to\b)(\w+\s+)?[a-z]+/]),
   ] },
   { clip: 'dlg-m4-11', speaker: 'emma', text: 'You’re right. I’ll call her tonight. What would you show her first?' },
-  { clip: 'dlg-m4-12', speaker: 'george', text: 'I’d take her up to the castle first. The view would make her want to stay.', keys: ['take her', 'castle', 'first', 'view', 'want to stay'], units: [
+  { clip: 'dlg-m4-12', speaker: 'george', text: 'I’d take her up to the castle first. The view would make her want to stay.', keys: ['take her', 'castle', 'view', 'want to stay'], units: [
     u('воображаемый план: I’d + глагол (I’d take her)', 'an imagined plan: I’d + verb (I’d take her)', [], [WOULD]),
   ] },
 ];
@@ -147,6 +147,10 @@ export const WHATIF_SCENARIO: Scenario = {
   ],
   debriefLanguage: 'en+ru',
   maxTurns: 8,
+  selfNeeds: [
+    { label: bi('воображаемое условие: if + прошедшая форма', 'an imagined condition: if + past form'), re: IF_PAST },
+    { label: bi('последствие с would или ’d', 'a result with would or ’d'), re: WOULD },
+  ],
 };
 
 // ── Writing tasks, checked by the learner's own AI with a rubric ──────────────

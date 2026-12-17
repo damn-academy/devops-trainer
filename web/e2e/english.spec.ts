@@ -211,7 +211,7 @@ test.describe('module 4 review findings', () => {
     const write = page.locator('.lang-write');
     await write.locator('textarea.lw-text').fill('If I would live anywhere, I would live in Japan for a year because I love the food, the old temples and the quiet gardens there. I would walk a lot, learn some Japanese and take photos every day. I would miss my friends and my family very much, and I wish I had more holidays in my normal life. If I have time next month, I will start a Japanese course online.');
     await write.getByRole('button', { name: 'Проверить текст' }).click();
-    await expect(write.locator('.lw-checks')).toContainText('would стоит сразу после if');
+    await expect(write.locator('.lw-checks')).toContainText('would стоит в части с if');
   });
 
   test('the check explains how the free answer is graded before the start', async ({ page }) => {
@@ -244,5 +244,50 @@ test.describe('module 5 and platform items', () => {
     await expect(player.getByRole('button', { name: /A: начало отрезка/ })).toBeVisible();
     await expect(player.getByRole('button', { name: /B: конец отрезка/ })).toBeVisible();
     await expect(player.getByRole('button', { name: /Повторять отрезок/ })).toBeVisible();
+  });
+});
+
+// Module 4, review round of 17.12.2026: confirmed findings of the reviewers and the persona agents, kept as browser checks.
+test.describe('module 4, round of 17.12.2026', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('dt.lang', 'ru'));
+    await page.setViewportSize({ width: 1366, height: 900 });
+  });
+
+  test('the two worlds model hides wish before its lesson and keeps the fact in the real world', async ({ page }) => {
+    await page.goto('/#/lesson/en-b1.second-conditional');
+    await expect(page.getByText('Как сказать', { exact: true })).toHaveCount(0);
+    await page.locator('[data-dx-key="fwd"]').first().click();
+    await expect(page.locator('.dx-caption').first()).toContainText('В настоящем мире всё остаётся как есть');
+    await page.locator('[data-dx-key="fwd"]').first().click();
+    await expect(page.getByText('Перевёрнутый факт появился в воображаемом мире')).toBeVisible();
+  });
+
+  test('the module check keeps a given answer over a reload and warns about the rest', async ({ page }) => {
+    await page.goto('/#/exam/en-b1.m4.check');
+    await page.getByRole('button', { name: 'Экзамен', exact: true }).click();
+    const card = page.locator('li.ex2-card').nth(1);
+    await card.getByText('would get', { exact: true }).click();
+    await card.locator('.q-actions button').click();
+    await expect(card).toContainText('Ответ записан');
+    await page.reload();
+    await expect(page.locator('.ex2-resume')).toContainText('записано ответов: 1');
+    await page.getByRole('button', { name: 'Экзамен', exact: true }).click();
+    await expect(page.locator('li.ex2-card').nth(1)).toContainText('Ответ записан');
+    await page.getByRole('button', { name: 'Завершить проверку' }).click();
+    await expect(page.locator('.ex2-open')).toContainText('Без ответа осталось вопросов');
+  });
+
+  test('a lesson of the module points to the module check', async ({ page }) => {
+    await page.goto('/#/lesson/en-b1.real-or-imagined');
+    await expect(page.locator('.lesson-check-hint a')).toHaveAttribute('href', /exam\/en-b1\.m4\.check/);
+  });
+
+  test('a real condition with a noun subject passes the writing check', async ({ page }) => {
+    await page.goto('/#/lesson/en-b1.writing-m4');
+    const write = page.locator('.lang-write');
+    await write.locator('textarea.lw-text').fill('If I could live anywhere for a year, I would live in Lisbon because I love the light, the river and the old streets. I would walk a lot, learn Portuguese and work from a small café every morning. I would miss my friends and my family, and I wish I had more holidays in my normal life. If my boss agrees, I will work from Lisbon for one week next spring.');
+    await write.getByRole('button', { name: 'Проверить текст' }).click();
+    await expect(write.locator('.lw-checks')).not.toContainText('will стоит в части с if');
   });
 });

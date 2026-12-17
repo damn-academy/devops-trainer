@@ -12,7 +12,7 @@ import { store } from '../../core/store';
 import { mountPlayer, type Player } from '../audio/player';
 import { shuffle } from '../quiz/shuffle';
 import { checkTyped } from './grade';
-import { buildLexCards, cardKey, daysUntil, dueLexCards, gapExample, LEX_ADD, LEX_GRADE, lexRating, type LexCard, type LexItem } from './lexicon';
+import { buildLexCards, cardKey, daysUntil, dueLexCards, gapExample, gapForm, LEX_ADD, LEX_GRADE, lexRating, type LexCard, type LexItem } from './lexicon';
 import { S } from './strings';
 import './lang.css';
 
@@ -90,6 +90,8 @@ export function mountVocab(el: HTMLElement, p: VocabProps, ctx: WidgetCtx): Moun
     const started = performance.now();
     const feedback = h('p.lang-feedback', { 'aria-live': 'polite' });
     const next = h('button.btn', { type: 'button', hidden: true, onclick: () => { pos++; drawCard(); } }, t(S.next)) as HTMLButtonElement;
+    // The word the feedback names: the form the gap needs on a production card, the dictionary form elsewhere.
+    let answerWord = it.word;
     const grade = (result: 'ok' | 'typo' | 'wrong') => {
       const ms = performance.now() - started;
       const rating = lexRating(c.dir, result, ms);
@@ -98,7 +100,7 @@ export function mountVocab(el: HTMLElement, p: VocabProps, ctx: WidgetCtx): Moun
       const days = after ? daysUntil(after.card, new Date()) : 0;
       feedback.className = `lang-feedback ${result === 'wrong' ? 'lang-bad' : 'lang-good'}`;
       feedback.replaceChildren(
-        result === 'ok' ? t(S.right) : result === 'typo' ? t(fmt(S.rightTypo, { word: it.word })) : c.dir === 'recognition' ? t(fmt(S.wrongMeaning, { word: it.word, meaning: it.meaning })) : t(fmt(S.wrong, { word: it.word })),
+        result === 'ok' ? t(S.right) : result === 'typo' ? t(fmt(S.rightTypo, { word: answerWord })) : c.dir === 'recognition' ? t(fmt(S.wrongMeaning, { word: it.word, meaning: it.meaning })) : t(fmt(S.wrong, { word: answerWord })),
         ' ',
         h('span.small.muted', {}, days > 0 ? t(fmt(S.nextIn, { when: inDays(days) })) : t(result === 'wrong' ? S.againToday : S.nextToday)),
         // After the answer, the Russian interface adds the translation, so a learner without a dictionary is not left with a definition alone.
@@ -127,7 +129,10 @@ export function mountVocab(el: HTMLElement, p: VocabProps, ctx: WidgetCtx): Moun
       const submit = () => {
         if (check.disabled || !input.value.trim()) return;
         check.disabled = true; input.readOnly = true;
-        grade(checkTyped(input.value, [it.word, ...(it.forms ?? [])]));
+        // With the example as a gap, the answer is the form the sentence needs (She came up with…), not any form of the word.
+        const need = c.dir === 'production' ? gapForm(it) : null;
+        answerWord = need ?? it.word;
+        grade(checkTyped(input.value, need ? [need] : [it.word, ...(it.forms ?? [])]));
       };
       check.addEventListener('click', submit);
       input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') submit(); });

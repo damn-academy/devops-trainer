@@ -92,6 +92,7 @@ export const S = {
   phrasalTryAgain: bi('Это не тот глагол или не та форма. Подумайте, какое значение придаёт глаголу частица, и попробуйте ещё раз.', 'That is not the right verb, or not the right form. Think about what the particle adds to the verb, and try again.'),
   phrasalNotHere: bi('Не сюда.', 'Not here.'),
   phrasalPronoun: bi('Глагол и частица верные, но дополнение в предложении уже есть, поэтому местоимение после частицы не нужно.', 'The verb and the particle are right, but the sentence already has its object, so no pronoun is needed after the particle.'),
+  phrasalOtherVerb: bi('Частица верная, но глагол другой. Так тоже говорят, но здесь нужен один из глаголов урока с этой частицей.', 'The particle is right, but the verb is different. People say that too, but here you need one of the lesson’s verbs with this particle.'),
   phrasalParticle: bi('Глагол верный, но без частицы он значит другое. Допишите частицу.', 'The verb is right, but without its particle it means something else. Add the particle.'),
   phrasalForm: bi('Частица верная, а форма глагола другая. Посмотрите на время в предложении: нужна ли форма прошедшего времени или третья форма после have?', 'The particle is right, but the form of the verb is not. Look at the tense of the sentence: does it need the past simple, or the past participle after have?'),
   phrasalAnswer: bi('Здесь нужно {answer}.', 'The answer is {answer}.'),
