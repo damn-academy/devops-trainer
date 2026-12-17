@@ -13,7 +13,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
-import { NS, POSTGRES_ORDERS, TENANT_ACADEMY, TENANT_TEAMA, answered, app, choice, ensureOrders, ensureSpec, isTrue, typedOk, untilReady, writerRuns, type ChoiceOption } from './common';
+import { NS, POSTGRES_ORDERS, SEED_ORDERS_TABLE, TENANT_ACADEMY, TENANT_TEAMA, answered, app, choice, ensureOrders, ensureSpec, isTrue, typedOk, untilReady, writerRuns, type ChoiceOption } from './common';
 
 const ID = 'c1.change-app';
 const WHO = 'academy-admin';
@@ -89,6 +89,8 @@ export const changeApp: CozyLab = {
     await untilReady(p, 'postgreses', 'orders');
     // The writer's table starts empty, so the row count can be compared with the ok lines of this run.
     await p.sql(`${NS}/postgres-orders`, 'DROP TABLE IF EXISTS public.ticks;');
+    // The orders table the lesson speaks of (lab-change-app, «what»).
+    await p.sql(`${NS}/postgres-orders`, SEED_ORDERS_TABLE);
   },
   files: { 'orders-change.yaml': ORDERS_CHANGE_BLANK },
   sample: {
