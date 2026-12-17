@@ -63,6 +63,12 @@ registerState('helm-inventories', {
 const docs = (t: string) => t.split(/^---\s*$/m).map((d) => d.trim()).filter((d) => /^kind:/m.test(d));
 const isHook = (d: string) => /^\s+helm\.sh\/hook:\s*(\S+)/m.exec(d)?.[1];
 const hookPolicy = (d: string) => /^\s+helm\.sh\/hook-delete-policy:\s*(.+)$/m.exec(d)?.[1] ?? '';
+const hookWeight = (d: string) => Number(/^\s+helm\.sh\/hook-weight:\s*["']?(-?\d+)/m.exec(d)?.[1] ?? 0);
+/** The hooks of one phase in the order Helm 3 runs them: by weight, then by name (pkg/action/hooks.go hookByWeight). */
+export function orderedHooks(set: string[]): string[] {
+  const name = (d: string) => metadataField(d, 'name') ?? '';
+  return [...set].sort((a, b) => hookWeight(a) - hookWeight(b) || (name(a) < name(b) ? -1 : name(a) > name(b) ? 1 : 0));
+}
 
 /** Which bundled chart a HelmRelease installs. */
 export function chartFor(hr: Obj, bundle: Bundle): string | undefined {
@@ -366,12 +372,28 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
           if (result.code && !/no matches for kind/.test(result.stderr)) throw new Error(result.stderr || result.stdout);
         }
       };
-      await remove(pre.filter((d) => /before-hook-creation/.test(hookPolicy(d))));
-      await apply(pre);
-      if (chartName === 'kafka') await apply(kafkaPoolManifests(pre, hr));
       // The kubectl scripts of the chart's hook Jobs (hook-scripts.ts): the tab runs no containers.
       const runScripts = async (set: string[]) => bundle.charts[chartName].files ? (await runHookScripts(set, hr.metadata.namespace, kubectl, (s) => onLog(`${key}: ${s}`))).find((r) => r.error)?.error : undefined;
-      const preError = (await runScripts(pre)) ?? await waitJobs(hr, hr.metadata.namespace, pre, durationMs(timeout));
+      // Helm 3 pkg/action/hooks.go execHook: the hooks of a phase run one at a time, sorted by
+      // helm.sh/hook-weight and then by name; each is deleted first if its policy says
+      // before-hook-creation, created, and, if it is a Job, waited for until it completes, so the
+      // next hook's Job starts only after the previous one finished. The tenant quota therefore
+      // holds one hook pod of a release at a time (postgres: init-job at weight -5, then
+      // collation-repair-start at weight 1, one CPU each, templates/_postgresjobs.tpl).
+      const runHooks = async (set: string[]): Promise<string | undefined> => {
+        for (const d of orderedHooks(set)) {
+          if (/before-hook-creation/.test(hookPolicy(d))) await remove([d]);
+          await apply([d]);
+          if (chartName === 'kafka') {
+            const pools = kafkaPoolManifests([d], hr);
+            if (pools.length) await apply(pools);
+          }
+          const error = (await runScripts([d])) ?? await waitJobs(hr, hr.metadata.namespace, [d], durationMs(timeout));
+          if (error) return error;
+        }
+        return undefined;
+      };
+      const preError = await runHooks(pre);
       if (preError) throw new Error(`failed pre-${action}: ${preError}`);
       await remove(pre.filter((d) => /hook-succeeded/.test(hookPolicy(d))));
       await apply(main);
@@ -420,9 +442,7 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
         }
       };
       await waitReady();
-      await remove(post.filter((d) => /before-hook-creation/.test(hookPolicy(d))));
-      await apply(post);
-      const hookError = (await runScripts(post)) ?? await waitJobs(hr, hr.metadata.namespace, post, durationMs(timeout));
+      const hookError = await runHooks(post);
       if (hookError) {
         // The release fails as helm fails it: the hook objects stay for inspection, the history entry says failed.
         const failed = failedRelease({ action, ns: hr.metadata.namespace, name: hr.metadata.name, chart: `${realChart}@${version}`, phase: `post-${action}`, error: hookError, gen, previous: hr.status?.history?.[0] });

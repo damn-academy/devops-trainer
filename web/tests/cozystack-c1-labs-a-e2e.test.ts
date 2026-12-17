@@ -87,12 +87,12 @@ describe.skipIf(!enabled)('C1 labs end to end', () => {
       await h.until('exceeded quota event', async () => /postgres-reports-1-initdb[\s\S]*exceeded quota: tenant-quota-allocated/.test((await h.run('kubectl get events -n tenant-academy')).out), 180_000);
       await h.run('kubectl get clusters.postgresql.cnpg.io -n tenant-academy');
       await h.reach(lab, 'big-event', 30_000);
-      // Wrong path: 5 CPUs fit the instance but not the hook jobs (one CPU each).
+      // Wrong path: 5 CPUs fit the instance but not the hook jobs (one CPU, one job at a time).
       h.home.files['postgres-reports.yaml'] = h.home.files['postgres-reports.yaml'].replace('cpu: "6"', 'cpu: "5"');
       expect((await h.run('kubectl apply -f postgres-reports.yaml')).code).toBe(0);
       await sleep(60_000);
       expect(await h.holds(lab, 'fixed')).toBe(false);
-      h.home.files['postgres-reports.yaml'] = h.home.files['postgres-reports.yaml'].replace('cpu: "5"', 'cpu: "2"');
+      h.home.files['postgres-reports.yaml'] = h.home.files['postgres-reports.yaml'].replace('cpu: "5"', 'cpu: "4"');
       expect((await h.run('kubectl apply -f postgres-reports.yaml')).code).toBe(0);
       await h.reach(lab, undefined, 600_000);
     }, 1_200_000);
