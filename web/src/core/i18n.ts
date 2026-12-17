@@ -139,9 +139,9 @@ export function pluralRu(n: number, forms: [string, string, string]): string {
   return forms[2];
 }
 
-/** "5 уроков" / "5 lessons". */
+/** "5 уроков" / "5 lessons"; in Russian the number and the word are joined by a non-breaking space. */
 export function count(n: number, ru: [string, string, string], en: [string, string]): string {
-  return current === 'ru' ? `${n} ${pluralRu(n, ru)}` : `${n} ${n === 1 ? en[0] : en[1]}`;
+  return current === 'ru' ? `${n}\u00a0${pluralRu(n, ru)}` : `${n} ${n === 1 ? en[0] : en[1]}`;
 }
 
 /** Interface strings of the platform itself. Content strings live in the blocks. */

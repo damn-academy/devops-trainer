@@ -167,7 +167,7 @@ export function copyScenarioPrompt(s: Scenario, seed: number): string {
   return [
     `Let's do a speaking exercise. I am learning English, and you play a character in a short chat with me.`,
     `Character: ${s.character}`,
-    `During the chat, also try to find out this: ${s.goal}`,
+    `During the chat, also follow this plan (“the learner” is me): ${s.goal}`,
     `Language limits: ${s.limits}`,
     vary ? `This time, also: ${vary}` : '',
     `Stay in character. Write one short turn of 1–3 sentences, as in a real chat between friends, and ask one question at a time.`,

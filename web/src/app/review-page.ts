@@ -14,6 +14,7 @@ import { buildCards, buildQueue, DAILY_MINUTES, FORMAT_SECONDS, forecast, queueM
 import { mountQuiz } from '../engine/quiz/render';
 import { conceptLink, emptyState, levelFor, prose, setTitle, type Page } from './common';
 import { mountLab } from './terminal-section';
+import { addedLexItems, mountVocab, vocabOfLessons } from '../engine/lang/vocab';
 import './review-page.css';
 
 type Source = { kind: 'quiz'; item: QuizItem } | { kind: 'task'; task: Task; setup: TerminalSetup; lesson: string; intro?: Bi };
@@ -67,6 +68,8 @@ const R = {
   upcoming: bi('Ближайшие повторения', 'Coming up'),
   of: bi('из', 'of'),
   summary: bi('Повторено понятий: {n}. Следующее повторение — {d}.', 'Concepts reviewed: {n}. The next review is {d}.'),
+  words: bi('Слова', 'Words'),
+  wordsLede: bi('Слова и фразовые глаголы из уроков языковых курсов возвращаются сюда тогда, когда их пора вспомнить.', 'Words and phrasal verbs from the lessons of the language courses come back here when it is time to remember them.'),
 };
 
 function relDays(d: Date, now: Date): string {
@@ -120,13 +123,30 @@ export function reviewPage(): Page {
     return h('p.calibration', {}, t(bi(`Когда вы отвечали «знаю», вы были правы в ${p}% случаев.`, `When you said “I know”, you were right ${p}% of the time.`)));
   };
 
+  // The word cards of the language courses: every word the learner has already met, one widget per course.
+  const words = () => {
+    const added = addedLexItems();
+    if (!added.size) return null;
+    const section = h('section.rv-words', {}, h('h2', {}, t(R.words)), h('p.small.muted', {}, t(R.wordsLede)));
+    for (const [course, items] of vocabOfLessons(registry.lessons.values())) {
+      const mine = items.filter((it) => added.has(it.id));
+      if (!mine.length) continue;
+      const box = h('div');
+      section.append(box);
+      mounts.push(mountVocab(box, { course, items: mine, add: false }, { level: 'experienced', complete() {}, record: (e) => store.record(e), openDoc() {} }));
+    }
+    return section.childElementCount > 2 ? section : null;
+  };
+
   const intro = () => {
     clear(root);
-    put(root, head());
+    const wordCards = words();
+    put(root, head(), wordCards);
     if (!queue.length) {
       const upcoming = [...cards.values()].sort((a, b) => a.card.due.getTime() - b.card.due.getTime()).slice(0, 8);
       put(root, 
-        emptyState(R.nothing, R.nothingBody, { label: UI.backHome, href: href({ name: 'home' }) }),
+        // With word cards on the page, "nothing to review" would contradict them.
+        wordCards ? null : emptyState(R.nothing, R.nothingBody, { label: UI.backHome, href: href({ name: 'home' }) }),
         upcoming.length
           ? h('section.rv-upcoming', {}, h('h2', {}, t(R.upcoming)), h('ul', {}, ...upcoming.map((c) => h('li', {}, conceptLink(c.concept), h('span.muted', {}, ` — ${relDays(c.card.due, now)}`)))))
           : null,

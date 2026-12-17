@@ -104,6 +104,8 @@ export interface ExamScore {
   failed: string[];
   /** Critical tasks that did not pass. */
   criticalFailed: string[];
+  /** Required tasks that earned nothing. */
+  requiredFailed: string[];
   /** Weight share of beyond-the-course tasks that passed, of their total. */
   beyondSolved: number;
 }
@@ -119,9 +121,10 @@ export function scoreExam(exam: Exam, tasks: readonly ExamTask[], results: Reado
   const bGot = beyond.reduce((s, t) => s + t.weight * (results.get(t.id) ?? 0), 0);
   const score = total ? got / total : 0;
   const criticalOk = criticalFailed.length === 0;
+  const requiredFailed = tasks.filter((t) => t.required && (results.get(t.id) ?? 0) <= 0).map((t) => t.id);
   // Compare in whole points so 0.7 * 100 does not fail on floating point.
-  const passed = criticalOk && Math.round(score * 10000) >= Math.round(exam.pass * 10000);
-  return { total, got, score, criticalOk, passed, failed, criticalFailed, beyondSolved: bTotal ? bGot / bTotal : 0 };
+  const passed = criticalOk && requiredFailed.length === 0 && Math.round(score * 10000) >= Math.round(exam.pass * 10000);
+  return { total, got, score, criticalOk, passed, failed, criticalFailed, requiredFailed, beyondSolved: bTotal ? bGot / bTotal : 0 };
 }
 
 /** Share of the practice weight on beyond-the-course tasks in a variant. */

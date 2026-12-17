@@ -7,7 +7,7 @@
 
 import { h } from '../../core/dom';
 import { fmt, lang, t } from '../../core/i18n';
-import type { Mounted, WidgetCtx } from '../../core/types';
+import type { Lesson, Mounted, WidgetCtx } from '../../core/types';
 import { store } from '../../core/store';
 import { mountPlayer, type Player } from '../audio/player';
 import { shuffle } from '../quiz/shuffle';
@@ -21,6 +21,8 @@ export interface VocabProps {
   items: LexItem[];
   /** Cards per session. */
   max?: number;
+  /** Put the items into the dictionary on mount (a lesson does; the Review page only shows words already added). */
+  add?: boolean;
 }
 
 /** «через 1 день», «через 3 дня», «через 5 дней» and the English plural. */
@@ -35,7 +37,7 @@ export function mountVocab(el: HTMLElement, p: VocabProps, ctx: WidgetCtx): Moun
   const byId = new Map(p.items.map((x) => [x.id, x]));
   // Add the lesson's words that are not in the dictionary yet.
   const added = new Set(store.log.filter((e) => e.kind === LEX_ADD).map((e) => (e as unknown as { item: string }).item));
-  for (const it of p.items) if (!added.has(it.id)) ctx.record({ kind: LEX_ADD, item: it.id, source: ctx.lessonId ?? '' });
+  if (p.add !== false) for (const it of p.items) if (!added.has(it.id)) ctx.record({ kind: LEX_ADD, item: it.id, source: ctx.lessonId ?? '' });
 
   let queue: LexCard[] = [];
   let pos = 0;
@@ -150,4 +152,26 @@ function dayLabel(due: Date, now: Date): string {
   if (diff <= 0) return t(S.today);
   if (diff === 1) return t(S.tomorrow);
   return due.toLocaleDateString(lang(), { day: 'numeric', month: 'short' });
+}
+
+/** The word items of the given lessons' word-card sections, by course: what a lesson adds to the dictionary when it is opened. */
+export function vocabOfLessons(lessons: Iterable<Lesson>): Map<string, LexItem[]> {
+  const out = new Map<string, LexItem[]>();
+  const seen = new Set<string>();
+  for (const l of lessons)
+    for (const s of l.sections)
+      if (s.kind === 'widget' && s.widget === 'lang.vocab') {
+        const p = s.props as VocabProps;
+        for (const it of p.items) {
+          if (seen.has(it.id)) continue;
+          seen.add(it.id);
+          (out.get(p.course) ?? out.set(p.course, []).get(p.course)!).push(it);
+        }
+      }
+  return out;
+}
+
+/** Ids of the words already in the learner's dictionary. */
+export function addedLexItems(): Set<string> {
+  return new Set(store.log.filter((e) => e.kind === LEX_ADD).map((e) => (e as unknown as { item: string }).item));
 }

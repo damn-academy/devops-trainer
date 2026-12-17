@@ -44,6 +44,7 @@ const S = {
   selfPasteSave: bi('Засчитать по моим репликам', 'Count my replies'),
   selfShort: bi('Вы вставили {have}, а нужно хотя бы {need}. Поговорите ещё и вставьте все свои реплики.', 'You have pasted {have}; you need at least {need}. Talk a little more and paste all your replies.'),
   pasteShort: bi('Разбор показан ниже, но, судя по нему, вы написали собеседнику только {have}, а игра засчитывается после {need}. Поговорите ещё и попросите разбор заново.', 'The feedback is shown below, but the conversation in it has only {have} from you; the role-play counts after {need}. Talk a little more and ask for the feedback again.'),
+  selfCheck: bi('Перечитайте свои реплики и отметьте, что в них есть. Так вы увидите, чего не хватило, и сможете попробовать ещё раз:', 'Read your replies again and tick what is in them. This shows you what was missing, so you can try again:'),
   selfDone: bi('Ролевая игра засчитана. Разбор можно получить позже: подключите нейросеть или вставьте разбор из другого чата.', 'The role-play counts. You can still get feedback later: connect an AI or paste the feedback from another chat.'),
   howto: bi('Пишите реплики по-английски и нажимайте «Отправить». Когда разговор закончится, нажмите «Разбор разговора»: разбор начнётся с того, что у вас получилось, а потом покажет, что улучшить.', 'Write your replies in English and press Send. When the conversation ends, press Debrief: the feedback starts with what went well and then shows what to improve.'),
 };
@@ -191,6 +192,9 @@ export function mountScenario(el: HTMLElement, s: Scenario, ctx: WidgetCtx, serv
     if (have < need) { status.textContent = t(fmt(S.selfShort, { have: replies(have), need: replies(need) })); return; }
     ctx.record({ kind: 'x.scenario.self', scenario: s.id, replies: have });
     status.textContent = t(S.selfDone);
+    // Without an AI there is no debrief, so the criteria of the scenario become a checklist the learner reads the replies against.
+    selfBox.querySelector('.sc-selfcheck')?.remove();
+    selfBox.append(h('div.sc-selfcheck', {}, h('p.small', {}, t(S.selfCheck)), h('ul.sc-selfcheck-list', {}, ...s.criteria.map((c) => h('li', {}, h('label', {}, h('input', { type: 'checkbox' }), ' ', t(c.title)))))));
     ctx.complete();
   });
   pasteBtn.addEventListener('click', () => {

@@ -141,7 +141,10 @@ export function mountDialogue(el: HTMLElement, p: DialogueProps, ctx: WidgetCtx)
           drawRoundNav();
         }
       };
+      // How many times this line was checked: "my answer is right too" appears only from the second try, after the learner has tried to fix it.
+      let tries = 0;
       check.addEventListener('click', () => {
+        tries++;
         const r0 = checkReply(input.value, l.units ?? [], p.watch ?? 'past');
         // The grammar is right but the reply is about something else: none of the line's content words is there.
         const offTopic = r0.ok && !onTopic(input.value, l.keys ?? []);
@@ -159,7 +162,8 @@ export function mountDialogue(el: HTMLElement, p: DialogueProps, ctx: WidgetCtx)
           : r.reported ? t(fmt(S[r.reported.kind], { phrase: r.reported.phrase }))
           : t(fmt(r.near ? S.nearUnits : S.missingUnits, { list: r.missing.map(label).join('; ') }));
         const knownMistake = !r.ok && Boolean(r.bareVerb || r.presentFor || r.sinceLength || r.perfectDated || r.missingBe || r.conditional || r.reported);
-        const mine = r.ok || knownMistake ? null : h('button.btn.ghost.small', { type: 'button', onclick: () => { out.className = 'lang-feedback lang-good'; out.replaceChildren(t(S.replyMine)); accept(true); } }, t(S.mineToo));
+        // A reply about something else is never accepted by the learner's own word: the grammar alone does not answer the line.
+        const mine = r.ok || knownMistake || offTopic || tries < 2 ? null : h('button.btn.ghost.small', { type: 'button', onclick: () => { out.className = 'lang-feedback lang-good'; out.replaceChildren(t(S.replyMine)); accept(true); } }, t(S.mineToo));
         out.replaceChildren(why, ' ', h('span.small.muted', {}, `${t(S.model)}: `), h('span.small', { lang: 'en' }, l.text), mine ? h('div', {}, mine) : '');
         ctx.record({ kind: 'x.lang.reply', clip: l.clip, round, ok: r.ok });
         if (r.ok) accept(false);

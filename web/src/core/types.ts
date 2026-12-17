@@ -915,7 +915,15 @@ export interface ExamExplain {
  * A task of an exam. Tasks that share a `pool` are alternatives: the variant
  * seed picks one of them (names, ports, which fault is planted).
  */
-export type ExamTask = { id: string; weight: number; critical?: boolean; beyond?: boolean; pool?: string } & (
+export type ExamTask = {
+  id: string;
+  weight: number;
+  critical?: boolean;
+  /** The task must earn something (more than 0), not its full score: a free answer without which the check cannot pass. */
+  required?: boolean;
+  beyond?: boolean;
+  pool?: string;
+} & (
   | { kind: 'task'; setup: TerminalSetup; task: Task }
   | { kind: 'quiz'; item: QuizItem; listen?: ExamListen }
   | { kind: 'real'; real: RealTask }

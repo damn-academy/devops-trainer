@@ -264,3 +264,86 @@ describe('persona pass: findings kept as tests', () => {
     expect(passiveWithoutBe('The lamps made here and sold abroad are expensive.')).toBeNull();
   });
 });
+
+describe('review round of 17.12.2026: findings kept as tests', () => {
+  const line = (clip: string) => DIALOGUE_M4.find((l) => l.clip === clip)!.units!;
+
+  it('leaves if meaning whether alone with an object or an adverb before it, and as if', () => {
+    for (const s of ['I asked him if he would help me.', 'She asked me if I will be at home on Sunday.', 'I don’t know yet if I will have time.', 'She looked as if she would cry.', 'My mum asked me if I would come home.']) expect(conditionalSlip(s), s).toBeNull();
+    expect(conditionalSlip('If I would have time, I’d go.')?.kind).toBe('wouldIf');
+  });
+
+  it('reads ’d before a past participle as had', () => {
+    for (const s of ['If I’d chosen a different job, I’d be richer now.', 'If I’d driven, I would be there now.', 'If I’d forgotten her birthday, she’d be angry.']) expect(conditionalSlip(s), s).toBeNull();
+  });
+
+  it('catches the present after if with would for any verb after a pronoun', () => {
+    for (const s of ['If I travel, I’d start in Brazil.', 'If I choose Italy, I’d live in Rome.', 'If I stay there for a year, I would learn Italian.', 'If I visit Japan, I would see temples.']) expect(conditionalSlip(s)?.kind, s).toBe('presentWould');
+    expect(conditionalSlip('If I had a choice, I’d choose Rome.')).toBeNull();
+    expect(conditionalSlip('If my best friend lived closer, we would meet every week.')).toBeNull();
+  });
+
+  it('does not read I’d as I had in the imagined condition of a dialogue reply', () => {
+    expect(checkReply('If I travel, I’d start in Brazil.', line('dlg-m4-02'), 'conditional').ok).toBe(false);
+    expect(checkReply('If I didn’t have to work, I’d travel for a year.', line('dlg-m4-02'), 'conditional').ok).toBe(true);
+  });
+
+  it('accepts an imagined part and a real plan in one sentence', () => {
+    expect(conditionalSlip('I would live in Rome for a year, but if I have time next month, I’ll visit my aunt.')).toBeNull();
+  });
+
+  it('catches would and will after if with a noun phrase or there as the subject', () => {
+    for (const s of ['If there would be more time, I would travel.', 'If my best friend would live closer, we would meet often.', 'If someone would ask me, I would say yes.']) expect(conditionalSlip(s)?.kind, s).toBe('wouldIf');
+    expect(conditionalSlip('If there will be time, I will go.')?.kind).toBe('willIf');
+  });
+
+  it('reads contractions typed without an apostrophe', () => {
+    expect(conditionalSlip('If I wouldnt have to work, I would travel.')?.kind).toBe('wouldIf');
+    expect(checkReply('If I didnt have to work, Id travel for a year.', line('dlg-m4-02'), 'conditional').ok).toBe(true);
+  });
+
+  it('catches a past form after if with will or can for any verb', () => {
+    for (const s of ['If my company offered me a job, I will take it.', 'If I bought a car, I will drive to the mountains.', 'If I lived in London, I can see my mum every weekend.']) expect(conditionalSlip(s)?.kind, s).toBe('pastWill');
+    expect(conditionalSlip('If the shop is closed, we will go to the market.')).toBeNull();
+  });
+
+  it('leaves the polite if you would just… alone', () => {
+    expect(conditionalSlip('If you would just wait here a moment, I’ll get the manager.')).toBeNull();
+  });
+
+  it('does not count could after wish as the result with would', () => {
+    expect(checkWrite(WRITE_CHECK_M4, 'I travel to Japan because I love it and the food is very good there and the people are kind to me. I wish I could speak Japanese.').missing.some((u) => (u.label as { en: string }).en.startsWith('the result'))).toBe(true);
+  });
+
+  it('shows Emma’s story from the paragraph about London in the writing lesson', () => {
+    const story = LESSONS_M4.find((l) => l.id.endsWith('writing-m4'))!.sections.find((s) => s.id === 'story') as { body?: { en: string }; text?: { en: string } };
+    expect(JSON.stringify(story)).toContain('I’d see my mum every weekend');
+  });
+
+  it('cannot pass the check without the free answer', async () => {
+    const { scoreExam } = await import('../src/engine/quiz/exam');
+    const results = new Map(MODULE4_EXAM.tasks.map((x) => [x.id, x.kind === 'write' ? 0 : 1]));
+    const s = scoreExam(MODULE4_EXAM, MODULE4_EXAM.tasks, results);
+    expect(s.score).toBeGreaterThan(0.7);
+    expect(s.passed).toBe(false);
+    results.set('free', 0.25);
+    expect(scoreExam(MODULE4_EXAM, MODULE4_EXAM.tasks, results).passed).toBe(true);
+  });
+
+  it('asks a prediction question in the real and the wish modes too', () => {
+    const ids = (worldsScene.asks ?? []).map((a) => a.id);
+    expect(ids).toContain('after-if-real-mum');
+    expect(ids).toContain('after-wish-here');
+  });
+
+  it('counts the eleven questions of the check in its introduction', () => {
+    expect(MODULE4_EXAM.tasks.filter((x) => x.kind === 'quiz')).toHaveLength(11);
+    expect(MODULE4_EXAM.intro.ru).toContain('одиннадцати вопросов');
+    expect(MODULE4_EXAM.intro.en).toContain('eleven');
+  });
+
+  it('keeps calques of the DevOps exam out of the English check page', () => {
+    const src = readFileSync(join(__dirname, '../src/app/exam-page.ts'), 'utf8');
+    for (const w of ['over the norm', 'Download the protocol', 'The exam is already passed', 'a new variant', 'goes into the protocol']) expect(src, w).not.toContain(w);
+  });
+});

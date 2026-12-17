@@ -88,6 +88,12 @@ export function mountGaps(el: HTMLElement, p: GapsProps, ctx: WidgetCtx): Mounte
     if (right === inputs.length) ctx.complete();
   });
   reveal.addEventListener('click', () => {
+    if (!p.clip) {
+      // Written forms are the learner's own practice: the answers appear under the fields, and the exercise counts once the learner has typed them in and checked.
+      inputs.forEach(({ gap }, k) => { notes[k].textContent = t(fmt(S.gapShown, { a: gap.answer })); });
+      result.textContent = t(S.formsRevealed);
+      return;
+    }
     inputs.forEach(({ input, gap }, k) => { input.value = gap.answer; notes[k].textContent = ''; input.classList.remove('lang-gap-err', 'lang-gap-typo'); input.classList.add('lang-gap-shown'); });
     ctx.complete();
   });

@@ -257,6 +257,11 @@ export function mountWriting(host: HTMLElement, task: WriteTask, o: WritingOptio
     h('h3', {}, t(task.title)),
     h('p', {}, t(task.brief)),
     task.words?.length ? h('p.small.muted', {}, t(fmt(S.writeWords, { list: task.words.join(', ') }))) : null,
+    // The rubric is shown before the writing, so the grade does not punish for what nobody asked for.
+    h('details.lw-rubric-preview', {},
+      h('summary', {}, t(S.writeRubricPreview)),
+      h('ul.small', {}, ...task.rubric.criteria.map((c) => h('li', {}, h('strong', {}, t(c.title)), `. ${t(fmt(S.writeRubricTop, { top: t(c.anchors[3]) }))}`))),
+    ),
     h('label.lang-label', {}, t(S.writeField), area),
     counter,
     h('div.tr-actions', {}, checkBtn),
