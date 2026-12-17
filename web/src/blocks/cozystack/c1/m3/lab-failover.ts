@@ -1,5 +1,5 @@
 // Module 3, the lab lesson «Сервис переживает переключение» (lab
-// c1.failover-service, steps drafted in ../labs/failover-service.draft.md):
+// c1.failover-service, steps in ../labs/failover-service.ts):
 // the learner starts constant writes through postgres-orders-rw with the
 // terminal command `writer`, finds the node of the primary, powers it off,
 // watches the writes stop and resume on the new primary, counts the rows of

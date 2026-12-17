@@ -4,6 +4,7 @@
 // Older published token bundles remain readable through renderRelease below.
 
 import { apiPath, Kube, now, setCondition, type Obj } from './client';
+import { milliOf } from './quota';
 import { parseNamespaceValues, tenantNamespace, tenantObjects } from './tenant';
 import { accountName } from './credentials';
 import { manifestIdentity, releaseAnnotations, renderChart, validateStorage } from './helm-render';
@@ -383,6 +384,42 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
       // Post hooks, as helm runs them: the previous run's objects go first
       // (before-hook-creation), the Jobs run to completion, and the objects
       // whose policy says hook-succeeded are deleted, their pods with them.
+      // kstatus wait (helm-controller runs Helm actions with wait): after the manifests are applied and
+      // before the post hooks run, every applied object that has a Ready condition must report True.
+      // Here: the CloudNativePG Cluster, the CDI DataVolume and the KubeVirt VirtualMachine, the kinds whose
+      // emulators write Ready. A Cluster counts as ready once its instances run with its current resources:
+      // during a rolling update CloudNativePG reports the cluster as upgrading, so the post-upgrade hooks of
+      // transcript 10 met the grown instances (collation-repair-start refused after the rollout).
+      /** The instances of a CloudNativePG Cluster all run, Ready, with the Cluster's current resources. */
+      const rolledOut = async (c: Obj | undefined): Promise<boolean> => {
+        if (!c) return false;
+        const pods: Obj[] = (await kube.get(`/api/v1/namespaces/${c.metadata.namespace}/pods?labelSelector=${encodeURIComponent(`cnpg.io/cluster=${c.metadata.name},cnpg.io/podRole=instance`)}`)).items ?? [];
+        // The API server sorts a pod's resource lists and canonicalizes quantities; a Cluster keeps them as written.
+        // Only what the Cluster asks for is compared: a LimitRange may add defaults to the pod.
+        const want: Obj = c.spec?.resources ?? {};
+        const matches = (r: Obj | undefined) => ['limits', 'requests'].every((k) => Object.entries(want[k] ?? {}).every(([n, q]) => milliOf(r?.[k]?.[n]) === milliOf(q)));
+        const live = pods.filter((p) => !p.metadata.deletionTimestamp && (p.status?.conditions ?? []).some((x: Obj) => x.type === 'Ready' && x.status === 'True'));
+        return live.length >= (c.spec?.instances ?? 1) && live.every((p) => matches(p.spec?.containers?.[0]?.resources));
+      };
+      const waitReady = async () => {
+        const plural: Record<string, string> = { Cluster: 'clusters', DataVolume: 'datavolumes', VirtualMachine: 'virtualmachines' };
+        const waitFor = main.map((d) => ({ apiVersion: /^apiVersion:\s*(\S+)/m.exec(d)?.[1] ?? '', kind: /^kind:\s*(\S+)/m.exec(d)?.[1] ?? '', name: metadataField(d, 'name') ?? '' }))
+          .filter((o) => (o.kind === 'Cluster' && o.apiVersion.startsWith('postgresql.cnpg.io')) || (o.kind === 'DataVolume' && o.apiVersion.startsWith('cdi.kubevirt.io')) || (o.kind === 'VirtualMachine' && o.apiVersion.startsWith('kubevirt.io')));
+        const deadline = Date.now() + 10 * 60_000;
+        for (const o of waitFor) {
+          for (;;) {
+            if (cancelled(hr)) throw new Error('release reconciliation cancelled');
+            const cur = await kube.getOr(apiPath(o.apiVersion, plural[o.kind], hr.metadata.namespace, o.name));
+            // A deliberately halted VM has no ready VMI; its Helm action is complete.
+            if (o.kind === 'VirtualMachine' && ['Halted', 'Manual'].includes(cur?.spec?.runStrategy)) break;
+            const rolled = o.kind !== 'Cluster' || await rolledOut(cur);
+            if (rolled && (cur?.status?.conditions ?? []).some((c: Obj) => c.type === 'Ready' && c.status === 'True')) break;
+            if (Date.now() > deadline) throw new Error(`timed out waiting for ${o.kind}/${o.name}`);
+            await new Promise((r) => setTimeout(r, 1000));
+          }
+        }
+      };
+      await waitReady();
       await remove(post.filter((d) => /before-hook-creation/.test(hookPolicy(d))));
       await apply(post);
       const hookError = (await runScripts(post)) ?? await waitJobs(hr, hr.metadata.namespace, post, durationMs(timeout));
@@ -405,23 +442,7 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
       conds = setCondition(conds, { type: 'Released', status: 'True', reason: action === 'install' ? 'InstallSucceeded' : 'UpgradeSucceeded', message: done, observedGeneration: gen });
       await status(hr, { conditions: conds, history });
 
-      // kstatus wait: every applied object that has a Ready condition must report True.
-      // Here: the CloudNativePG Cluster, the CDI DataVolume and the KubeVirt VirtualMachine, the kinds whose emulators write Ready.
-      const plural: Record<string, string> = { Cluster: 'clusters', DataVolume: 'datavolumes', VirtualMachine: 'virtualmachines' };
-      const waitFor = main.map((d) => ({ apiVersion: /^apiVersion:\s*(\S+)/m.exec(d)?.[1] ?? '', kind: /^kind:\s*(\S+)/m.exec(d)?.[1] ?? '', name: metadataField(d, 'name') ?? '' }))
-        .filter((o) => (o.kind === 'Cluster' && o.apiVersion.startsWith('postgresql.cnpg.io')) || (o.kind === 'DataVolume' && o.apiVersion.startsWith('cdi.kubevirt.io')) || (o.kind === 'VirtualMachine' && o.apiVersion.startsWith('kubevirt.io')));
-      const deadline = Date.now() + 10 * 60_000;
-      for (const o of waitFor) {
-        for (;;) {
-          if (cancelled(hr)) throw new Error('release reconciliation cancelled');
-          const cur = await kube.getOr(apiPath(o.apiVersion, plural[o.kind], hr.metadata.namespace, o.name));
-          // A deliberately halted VM has no ready VMI; its Helm action is complete.
-          if (o.kind === 'VirtualMachine' && ['Halted', 'Manual'].includes(cur?.spec?.runStrategy)) break;
-          if ((cur?.status?.conditions ?? []).some((c: Obj) => c.type === 'Ready' && c.status === 'True')) break;
-          if (Date.now() > deadline) throw new Error(`timed out waiting for ${o.kind}/${o.name}`);
-          await new Promise((r) => setTimeout(r, 1000));
-        }
-      }
+      await waitReady();
       conds = setCondition(conds, { type: 'Ready', status: 'True', reason: action === 'install' ? 'InstallSucceeded' : 'UpgradeSucceeded', message: done, observedGeneration: gen });
       conds = conds.filter((c) => c.type !== 'Reconciling');
       const forced = hr.metadata.annotations?.['reconcile.fluxcd.io/forceAt'];

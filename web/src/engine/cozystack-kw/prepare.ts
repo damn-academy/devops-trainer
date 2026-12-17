@@ -12,6 +12,8 @@ export interface LabHome {
   identity: IdentityId;
   /** Goals reached per lab (the stage's saved session); absent in tests. */
   goals?: Record<string, [string, number][]>;
+  /** Environment variables of the terminal that a lab's setup gave (PGPASSWORD of a minted user). */
+  env?: Record<string, string>;
 }
 
 /** The namespace a manifest names in its metadata (the first one). */
@@ -170,5 +172,7 @@ export function labSetup(p: LabHome, lab: CozyLab, say: (s: string) => void): La
       return { code, out };
     },
     say,
+    setEnv: (name, value) => { p.env = { ...p.env, [name]: value }; },
+    setFile: (name, content) => { if (p.files[name] === undefined) p.files[name] = t(content); },
   };
 }

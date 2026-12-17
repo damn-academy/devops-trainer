@@ -15,7 +15,7 @@ import { M9_CONCEPTS, M9_EXPLAINERS, M9_LESSONS, M9_MODULE, M9_QUIZ } from '../s
 import { twoScene, type TwoState } from '../src/blocks/cozystack/c1/m9/explainers/two-clusters';
 import { checkModule } from './cozystack-c1-shape';
 
-/** Labs of this module drafted in c1/labs/*.draft.md; phase 2 registers them and empties this list. */
+/** Labs of this module whose lesson exists but whose lab is not yet registered in c1/labs/index.ts. */
 export const PENDING_C1_LABS = [] as const;
 
 checkModule('C1 module 9', M9_LESSONS, M9_CONCEPTS, M9_QUIZ, { 'cozystack-app-teams.lab-order-cluster': 'c1.order-cluster', 'cozystack-app-teams.lab-front-cluster': 'c1.front-cluster' }, 'cozystack-app-teams.m9-final', PENDING_C1_LABS);

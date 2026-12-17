@@ -73,6 +73,8 @@ interface Platform {
   record: Recorder;
   files: Record<string, string>;
   identity: IdentityId;
+  /** The terminal's environment from the lab's setup (prepare.ts). */
+  env?: Record<string, string>;
   identities: Identity[];
   goals: Record<string, [string, number][]>;
   checkpoint: ReturnType<typeof checkpoints>;
@@ -238,7 +240,7 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
       console.info(`[cozystack-kw] lab ${o.lab.id} prepared in ${Math.round(performance.now() - prepared)} ms (${Math.round(performance.now())} ms after navigation)`);
       Pane = panes.Pane;
       collect = factsMod.collectFacts;
-      shell = new shellMod.CozyShell(p.tab, identity, splitArgs, { files: () => p!.files, record: p.record, onContext: (name) => { if (contextLabel) contextLabel.textContent = name; } });
+      shell = new shellMod.CozyShell(p.tab, identity, splitArgs, { files: () => p!.files, env: () => p!.env ?? {}, record: p.record, onContext: (name) => { if (contextLabel) contextLabel.textContent = name; } });
     },
 
     mount() {
@@ -337,7 +339,7 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
 
     clock: () => p?.record.clock() ?? 0,
 
-    isCommand: (code) => /^(kubectl|k|psql|virtctl|node|curl|load|watch|cat|ls|help|nano|vi|vim|cp|echo|PGPASSWORD=\S*)\b|^(SELECT|INSERT|CREATE|\\dt|\\q)\b/i.test(code),
+    isCommand: (code) => /^(kubectl|k|psql|virtctl|node|curl|load|watch|cat|ls|help|nano|vi|vim|cp|echo|writer|mysql|clickhouse-client|PGPASSWORD=\S*)\b|^(SELECT|INSERT|CREATE|\\dt|\\q)\b/i.test(code),
 
     type(cmd, run) {
       if (!pane) return;

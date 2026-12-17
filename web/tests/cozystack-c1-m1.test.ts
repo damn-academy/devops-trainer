@@ -13,8 +13,8 @@ import { M1_CONCEPTS, M1_EXPLAINERS, M1_LESSONS, M1_MODULE, M1_QUIZ } from '../s
 import { free, podRefusal, quotaOut, quotaScene, start, type QuotaState } from '../src/blocks/cozystack/c1/m1/explainers/quota';
 import { checkC1Module } from './cozystack-c1-shape';
 
-/** Labs whose lesson exists but whose steps are still a draft (c1/labs/<slug>.draft.md); phase 2 empties this list. */
-export const PENDING_C1_LABS = ['c1.own-tenant'] as const;
+/** Labs of this module whose lesson exists but whose lab is not yet registered in c1/labs/index.ts. */
+export const PENDING_C1_LABS = [] as const;
 
 checkC1Module('C1 module 1', M1_LESSONS, M1_CONCEPTS, M1_QUIZ, { 'cozystack-app-teams.lab-own-tenant': 'c1.own-tenant' }, 'cozystack-app-teams.m1-final', PENDING_C1_LABS);
 

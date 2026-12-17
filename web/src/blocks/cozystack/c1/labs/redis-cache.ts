@@ -18,7 +18,7 @@ metadata:
   namespace: tenant-academy
 spec:
   replicas: ""        # впишите: два экземпляра с данными, число без кавычек
-  size: ""            # впишите: том 1 ГиБ для каждого экземпляра
+  size: ""            # впишите: том 1 ГиБ для каждого экземпляра
   resourcesPreset: t1.nano
 `, `apiVersion: apps.cozystack.io/v1alpha1
 kind: Redis
@@ -62,7 +62,7 @@ export const redisCache: CozyLab = {
       minutes: '0–8',
       body: [
         bi(
-          'Вы работаете как `erin@example.org`, администратор тенанта academy. В домашней папке лежит заготовка `redis-cache.yaml`: Redis `cache`, у которого не заполнены число экземпляров с данными `replicas` и размер тома `size`. Откройте её командой `nano redis-cache.yaml`, впишите два экземпляра (`2`) и том 1 ГиБ (`1Gi`) и сохраните файл. Отправьте заказ командой `kubectl apply -f redis-cache.yaml`.',
+          'Вы работаете как `erin@example.org`, администратор тенанта academy. В домашней папке лежит заготовка `redis-cache.yaml`: Redis `cache`, у которого не заполнены число экземпляров с данными `replicas` и размер тома `size`. Откройте её командой `nano redis-cache.yaml`, впишите два экземпляра (`2`) и том 1 ГиБ (`1Gi`) и сохраните файл. Отправьте заказ командой `kubectl apply -f redis-cache.yaml`.',
           'You work as `erin@example.org`, the administrator of tenant academy. Your home folder has a draft, `redis-cache.yaml`: Redis `cache` with the number of data instances `replicas` and the volume size `size` left empty. Open it with `nano redis-cache.yaml`, fill in two instances (`2`) and a 1 GiB volume (`1Gi`), and save the file. Send the order with `kubectl apply -f redis-cache.yaml`.',
         ),
         bi(
@@ -73,7 +73,7 @@ export const redisCache: CozyLab = {
       goals: [
         {
           id: 'ordered',
-          text: bi('Redis cache заказан с двумя экземплярами и томом 1 ГиБ', 'Redis `cache` is ordered with two instances and a 1 GiB volume'),
+          text: bi('Redis cache заказан с двумя экземплярами и томом 1 ГиБ', 'Redis `cache` is ordered with two instances and a 1 GiB volume'),
           hint: bi('Впишите в `redis-cache.yaml` значения `replicas: 2` и `size: 1Gi`, затем наберите `kubectl apply -f redis-cache.yaml`.', 'Put `replicas: 2` and `size: 1Gi` into `redis-cache.yaml`, then type `kubectl apply -f redis-cache.yaml`.'),
           check: (f) => {
             const a = app(f.c, 'Redis', 'cache');

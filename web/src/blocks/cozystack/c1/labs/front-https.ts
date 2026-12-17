@@ -96,7 +96,7 @@ spec:
   - ""                      # fill in: the role ingress-nginx
 `);
 
-const ISSUER = bi(`# Выдающий сертификаты учебного центра сертификации «Веллума». Его ключ
+const ISSUER = bi(`# ClusterIssuer учебного центра сертификации «Веллума». Его ключ
 # платформенная команда положила в Secret academy-ca пространства имён cozy-cert-manager.
 apiVersion: cert-manager.io/v1
 kind: ClusterIssuer
@@ -122,7 +122,7 @@ metadata:
   name: web
   namespace: default
   annotations:
-    cert-manager.io/cluster-issuer: ""    # впишите: выдающий сертификаты academy-ca
+    cert-manager.io/cluster-issuer: ""    # впишите: ClusterIssuer academy-ca
 spec:
   ingressClassName: nginx
   tls:
@@ -239,12 +239,12 @@ export const frontHttps: CozyLab = {
       minutes: '12–25',
       body: [
         bi(
-          'Найдите поды контроллера: `kubectl --context front get pods -n cozy-ingress-nginx -o wide`. Их выпускает DaemonSet, по одному на каждый узел с ролью. Затем примените выдающий сертификаты, который платформенная команда подготовила для учебного центра сертификации: `kubectl --context front apply -f academy-ca-issuer.yaml`. ClusterIssuer `academy-ca` подписывает сертификаты ключом из Secret `academy-ca`, а файл `academy-ca.crt` в домашней папке — его открытая часть, по которой клиент проверит сертификат.',
-          'Find the controller pods: `kubectl --context front get pods -n cozy-ingress-nginx -o wide`. A DaemonSet runs them, one on each node with the role. Then apply the issuer the platform team prepared for the training certificate authority: `kubectl --context front apply -f academy-ca-issuer.yaml`. The ClusterIssuer `academy-ca` signs certificates with the key from the Secret `academy-ca`, and the file `academy-ca.crt` in the home folder is its public part, with which a client checks the certificate.',
+          'Найдите поды контроллера командой `kubectl --context front get pods -n cozy-ingress-nginx -o wide`. Их создаёт DaemonSet, по одному на каждый узел с ролью. Затем примените ClusterIssuer, который платформенная команда подготовила для учебного центра сертификации, командой `kubectl --context front apply -f academy-ca-issuer.yaml`. ClusterIssuer `academy-ca` подписывает сертификаты ключом из Secret `academy-ca`, а файл `academy-ca.crt` в домашней папке — его открытая часть, по которой клиент проверит сертификат.',
+          'Find the controller pods with `kubectl --context front get pods -n cozy-ingress-nginx -o wide`. A DaemonSet creates them, one on each node with the role. Then apply the ClusterIssuer the platform team prepared for the training certificate authority with `kubectl --context front apply -f academy-ca-issuer.yaml`. The ClusterIssuer `academy-ca` signs certificates with the key from the Secret `academy-ca`, and the file `academy-ca.crt` in the home folder is its public part, with which a client checks the certificate.',
         ),
         bi(
-          `Допишите заготовку \`web-ingress.yaml\`. Аннотация \`cert-manager.io/cluster-issuer\` связывает Ingress с выдающим: увидев её, cert-manager сам создаст Certificate для имён из раздела \`tls\` и положит ключ и сертификат в секрет \`front-tls\`, откуда их возьмёт ingress-nginx. Впишите \`academy-ca\`, имя фронтенда в разделе \`tls\` и в правиле, секрет \`front-tls\` и порт 80 Service \`web\`. Примените файл в кластере \`front\`, дождитесь, пока \`kubectl --context front get certificate\` покажет \`front-tls\` в состоянии True, и проверьте страницу: \`curl --cacert academy-ca.crt https://${FRONT_HOST}/\`. Без \`--cacert\` curl не доверится сертификату, потому что учебного центра нет в системном хранилище.`,
-          `Fill in the draft \`web-ingress.yaml\`. The annotation \`cert-manager.io/cluster-issuer\` ties the Ingress to the issuer: when cert-manager sees it, it creates a Certificate for the names in the \`tls\` section and puts the key and the certificate into the secret \`front-tls\`, where ingress-nginx takes them. Fill in \`academy-ca\`, the frontend’s name in the \`tls\` section and in the rule, the secret \`front-tls\` and port 80 of Service \`web\`. Apply the file in cluster \`front\`, wait until \`kubectl --context front get certificate\` shows \`front-tls\` as True, and check the page: \`curl --cacert academy-ca.crt https://${FRONT_HOST}/\`. Without \`--cacert\` curl does not trust the certificate, because the training authority is not in the system store.`,
+          `Допишите заготовку \`web-ingress.yaml\`. Аннотация \`cert-manager.io/cluster-issuer\` связывает Ingress с ClusterIssuer: увидев её, cert-manager сам создаст Certificate для имён из раздела \`tls\` и положит ключ и сертификат в секрет \`front-tls\`, откуда их возьмёт ingress-nginx. Впишите \`academy-ca\`, имя фронтенда в разделе \`tls\` и в правиле, секрет \`front-tls\` и порт 80 Service \`web\`. Примените файл в кластере \`front\`, дождитесь, пока \`kubectl --context front get certificate\` покажет \`front-tls\` в состоянии True, и проверьте страницу: \`curl --cacert academy-ca.crt https://${FRONT_HOST}/\`. Без \`--cacert\` curl не доверится сертификату, потому что учебного центра нет в системном хранилище.`,
+          `Fill in the draft \`web-ingress.yaml\`. The annotation \`cert-manager.io/cluster-issuer\` ties the Ingress to the ClusterIssuer: when cert-manager sees it, it creates a Certificate for the names in the \`tls\` section and puts the key and the certificate into the secret \`front-tls\`, where ingress-nginx takes them. Fill in \`academy-ca\`, the frontend’s name in the \`tls\` section and in the rule, the secret \`front-tls\` and port 80 of Service \`web\`. Apply the file in cluster \`front\`, wait until \`kubectl --context front get certificate\` shows \`front-tls\` as True, and check the page: \`curl --cacert academy-ca.crt https://${FRONT_HOST}/\`. Without \`--cacert\` curl does not trust the certificate, because the training authority is not in the system store.`,
         ),
       ],
       goals: [
@@ -278,7 +278,7 @@ export const frontHttps: CozyLab = {
         {
           id: 'page',
           text: bi('curl получил страницу фронтенда по HTTPS с проверкой сертификата', 'curl got the frontend’s page over HTTPS with the certificate checked'),
-          hint: bi(`Наберите \`curl --cacert academy-ca.crt https://${FRONT_HOST}/\`. Ответ с ключом \`-k\` не считается: он не проверяет сертификат.`, `Type \`curl --cacert academy-ca.crt https://${FRONT_HOST}/\`. An answer with \`-k\` does not count: it does not check the certificate.`),
+          hint: bi(`Наберите \`curl --cacert academy-ca.crt https://${FRONT_HOST}/\`. Ответ, полученный с ключом \`-k\`, не считается, потому что с этим ключом curl не проверяет сертификат.`, `Type \`curl --cacert academy-ca.crt https://${FRONT_HOST}/\`. An answer received with \`-k\` does not count, because with this flag curl does not check the certificate.`),
           check: (f) => requests(f.c).some((r) => r.status === 200 && r.verified === true && fromPod(r.from)),
         },
       ],
@@ -290,7 +290,7 @@ export const frontHttps: CozyLab = {
       body: [
         bi(
           'Тестировщики спрашивают, что увидит пользователь, если фронтенд перестанет работать. Сделайте так, чтобы у фронтенда не осталось ни одного пода, получите ответ curl по его адресу, а затем верните два пода и убедитесь, что страница снова открывается. Готовых команд здесь нет.',
-          'The testers ask what a user will see if the frontend stops working. Make the frontend have no pods at all, get curl’s answer at its address, then bring back two pods and make sure the page opens again. There are no ready commands here.',
+          'The testers ask what a user will see if the frontend stops working. Leave the frontend with no pods at all, get curl’s answer at its address, then bring back two pods and make sure the page opens again. There are no ready commands here.',
         ),
       ],
       goals: [

@@ -1,5 +1,5 @@
-// Module 1, the lab lesson «Свой тенант» (lab c1.own-tenant, steps drafted in
-// ../labs/own-tenant.draft.md): as academy's administrator the learner reads
+// Module 1, the lab lesson «Свой тенант» (lab c1.own-tenant, steps in
+// ../labs/own-tenant.ts): as academy's administrator the learner reads
 // the quota and finds the CPU left, is refused a child tenant and a Secret,
 // finds the tenant's secrets through tenantsecrets, orders Postgres reports
 // larger than the quota, sees the object accepted and its pod refused with

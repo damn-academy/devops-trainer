@@ -71,7 +71,7 @@ metadata:
   namespace: tenant-academy
 spec:
   runStrategy: Always
-  instanceType: ${type}${cmt('впишите: u1.small, один vCPU и 2 ГиБ памяти', 'fill in: u1.small, one vCPU and 2 GiB of memory')}
+  instanceType: ${type}${cmt('впишите: u1.small, один vCPU и 2 ГиБ памяти', 'fill in: u1.small, one vCPU and 2 GiB of memory')}
   instanceProfile: ubuntu
   disks:
   - name: ${first}${cmt('впишите: системный диск, с него машина загружается', 'fill in: the system disk, the machine boots from it')}
@@ -117,14 +117,14 @@ export const billingVm: CozyLab = {
       minutes: '0–8',
       body: [
         bi(
-          'Вы работаете как `erin@example.org`, администратор тенанта academy. Машине нужны два диска: на системном стоит Linux из коллекции образов платформы, а на втором, пустом, будут лежать данные программы, чтобы систему можно было переустановить, не трогая их. Откройте заготовку командой `nano disks.yaml`, впишите системному диску образ `ubuntu-24.04` и размер `20Gi`, диску данных размер `3Gi` и примените файл командой `kubectl apply -f disks.yaml`. Образы коллекции занимают 20 ГиБ, поэтому диск-копия не может быть меньше.',
+          'Вы работаете как `erin@example.org`, администратор тенанта academy. Машине нужны два диска: на системном стоит Linux из коллекции образов платформы, а на втором, пустом, будут лежать данные программы, чтобы систему можно было переустановить, не трогая их. Откройте заготовку командой `nano disks.yaml`, впишите системному диску образ `ubuntu-24.04` и размер `20Gi`, диску данных размер `3Gi` и примените файл командой `kubectl apply -f disks.yaml`. Образы коллекции занимают 20 ГиБ, поэтому диск-копия не может быть меньше.',
           'You work as `erin@example.org`, the administrator of tenant academy. The machine needs two disks: the system disk carries Linux from the platform’s image collection, and the second, empty one will hold the program’s data, so that the system can be reinstalled without touching it. Open the draft with `nano disks.yaml`, give the system disk the image `ubuntu-24.04` and the size `20Gi`, the data disk the size `3Gi`, and apply the file with `kubectl apply -f disks.yaml`. The collection’s images take 20 GiB, so a copy cannot be smaller.',
         ),
       ],
       goals: [
         {
           id: 'disks-ordered',
-          text: bi('Заказаны диск system из ubuntu-24.04 и пустой диск data на 3 ГиБ', 'The disk `system` from `ubuntu-24.04` and the empty 3 GiB disk `data` are ordered'),
+          text: bi('Заказаны диск system из ubuntu-24.04 и пустой диск data на 3 ГиБ', 'The disk `system` from `ubuntu-24.04` and the empty 3 GiB disk `data` are ordered'),
           hint: bi('Впишите в `disks.yaml` образ `ubuntu-24.04`, размеры `20Gi` и `3Gi` и наберите `kubectl apply -f disks.yaml`.', 'Put the image `ubuntu-24.04` and the sizes `20Gi` and `3Gi` into `disks.yaml` and type `kubectl apply -f disks.yaml`.'),
           check: (f) => {
             const s = app(f.c, 'VMDisk', 'system'), d = app(f.c, 'VMDisk', 'data');
@@ -210,7 +210,7 @@ export const billingVm: CozyLab = {
       minutes: '28–32',
       body: [
         bi(
-          'Выведите блочные устройства гостевой системы командой `lsblk`. Найдите среди них системный диск на 20 ГиБ и диск данных на 3 ГиБ: размеры совпадают с заказанными, а порядок — с порядком в списке `disks`.',
+          'Выведите блочные устройства гостевой системы командой `lsblk`. Найдите среди них системный диск на 20 ГиБ и диск данных на 3 ГиБ: размеры совпадают с заказанными, а порядок — с порядком в списке `disks`.',
           'List the guest’s block devices with `lsblk`. Find among them the 20 GiB system disk and the 3 GiB data disk: the sizes match the order, and the sequence matches the `disks` list.',
         ),
       ],

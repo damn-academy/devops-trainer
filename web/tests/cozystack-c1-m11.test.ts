@@ -5,7 +5,7 @@ import { expect, it } from 'vitest';
 import { M11_CONCEPTS, M11_EXPLAINERS, M11_LESSONS, M11_MODULE, M11_QUIZ } from '../src/blocks/cozystack/c1/m11';
 import { checkModule } from './cozystack-c1-shape';
 
-/** Labs of this module drafted in c1/labs/*.draft.md; phase 2 registers them and empties this list. */
+/** Labs of this module whose lesson exists but whose lab is not yet registered in c1/labs/index.ts. */
 export const PENDING_C1_LABS = [] as const;
 
 checkModule('C1 module 11', M11_LESSONS, M11_CONCEPTS, M11_QUIZ, { 'cozystack-app-teams.lab-front-git': 'c1.front-git', 'cozystack-app-teams.lab-db-git': 'c1.db-git' }, 'cozystack-app-teams.m11-final', PENDING_C1_LABS);

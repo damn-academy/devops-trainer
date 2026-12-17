@@ -1,0 +1,241 @@
+// Lab c1.own-tenant «Свой тенант» (module 1, lesson lab-own-tenant), as the
+// administrator of tenant academy: the learner reads the quota and finds the
+// CPU left for academy's own pods, is refused a child tenant and a Secret,
+// finds the tenant's secrets through tenantsecrets, orders Postgres reports
+// larger than what is left, finds the pod refused with exceeded quota and
+// brings the order back within the quota until it is Ready.
+// Outputs: goldens/1.8.0 transcripts 02, 04, 08 and 09; the refusal of the
+// initdb job's pod is transcript 08, lines 84-89. The instance size is given
+// by explicit `resources` (one CPU number, as in goldens yaml/postgres-toobig.yaml):
+// presets come in module 2 (review-01-methodist, finding 3).
+
+import { bi } from '../../../../core/i18n';
+import type { CozyFacts, CozyLab, LabSetup } from '../../../../engine/cozystack-kw/lab-types';
+import { NS, POSTGRES_ORDERS, TENANT_ACADEMY, TENANT_TEAMA, answered, app, choice, ensureOrders, getJson, isTrue, livePods, typedAny, typedOk, type ChoiceOption } from './common';
+
+const ID = 'c1.own-tenant';
+const WHO = 'academy-admin';
+/** tenant-quota-allocated of academy: limits.cpu 6 (8 minus teama's 2); orders on t1.micro takes 2 x 500m. */
+const FREE_CPU = 5;
+/** The Postgres chart's hook jobs (init-job, collation-repair-start after the install, preflight before an upgrade) have a limit of one CPU (templates/_postgresjobs.tpl). */
+const HOOK_CPU = 1;
+
+export const POSTGRES_REPORTS_BLANK = bi(`apiVersion: apps.cozystack.io/v1alpha1
+kind: Postgres
+metadata:
+  name: reports
+  namespace: tenant-academy
+spec:
+  replicas: 1
+  size: 2Gi
+  resources:
+    cpu: ""        # впишите: число процессоров одного экземпляра, например "6"
+    memory: 1Gi
+`, `apiVersion: apps.cozystack.io/v1alpha1
+kind: Postgres
+metadata:
+  name: reports
+  namespace: tenant-academy
+spec:
+  replicas: 1
+  size: 2Gi
+  resources:
+    cpu: ""        # fill in: the CPUs of one instance, for example "6"
+    memory: 1Gi
+`);
+
+const TENANT_SANDBOX = `apiVersion: apps.cozystack.io/v1alpha1
+kind: Tenant
+metadata:
+  name: sandbox
+  namespace: tenant-academy
+spec:
+  resourceQuotas:
+    cpu: "1"
+    memory: 1Gi
+`;
+
+/** CPU of a quantity in cores: "8", 8, "2500m". */
+export function cores(q: unknown): number {
+  const s = String(q ?? '').trim();
+  if (!s) return NaN;
+  return s.endsWith('m') ? Number(s.slice(0, -1)) / 1000 : Number(s);
+}
+
+const reports = (c: CozyFacts) => app(c, 'Postgres', 'reports');
+const reportsCpu = (c: CozyFacts) => cores((reports(c)?.spec.resources as { cpu?: unknown } | undefined)?.cpu);
+const reportsPods = (c: CozyFacts) => livePods(c).filter((p) => p.ns === NS && p.labels['cnpg.io/cluster'] === 'postgres-reports' && p.phase === 'Running');
+
+const QUOTA_LEFT: ChoiceOption[] = [
+  { text: bi('5 процессоров', '5 CPUs'), right: true, why: bi('В `tenant-quota-allocated` лимит 6: восемь процессоров academy без двух, выданных teama. Из них база `orders` занимает 1, так что для новых подов academy остаётся 5.', 'The limit in `tenant-quota-allocated` is 6: academy’s eight CPUs minus the two given to teama. The database `orders` takes 1 of them, so 5 are left for academy’s new pods.') },
+  { text: bi('7 процессоров', '7 CPUs'), right: false, why: bi('Это остаток в `tenant-quota`, но два процессора из восьми выданы дочернему тенанту teama, и поды academy их занять не могут. Остаток для своих подов показывает меньшая квота, `tenant-quota-allocated`.', 'That is what `tenant-quota` has left, but two of the eight CPUs are given to the child tenant teama, and academy’s pods cannot take them. What is left for your own pods is shown by the smaller quota, `tenant-quota-allocated`.') },
+  { text: bi('500m', '500m'), right: false, why: bi('Это остаток запросов процессора (`requests.cpu`). Квота тенанта ограничивает и запросы, и лимиты, а заказ базы упирается в лимиты: запрос пода в десять раз меньше его лимита.', 'That is what is left of CPU requests (`requests.cpu`). The tenant quota limits both requests and limits, and a database order runs into the limits: a pod’s request is a tenth of its limit.') },
+];
+
+/** Reports, if it is the C0 lab's database (no `resources`): the lab starts without it. */
+async function removeOldReports(p: LabSetup): Promise<void> {
+  const r = await getJson(p, 'postgreses.apps.cozystack.io', '-n', NS, 'reports');
+  if (!r || r.spec?.resources) return;
+  await p.kubectl(['delete', 'postgreses.apps.cozystack.io', '-n', NS, 'reports', '--wait=false']);
+  await p.until('postgreses/reports deleted', async () => !(await getJson(p, 'postgreses.apps.cozystack.io', '-n', NS, 'reports')));
+}
+
+export const ownTenant: CozyLab = {
+  id: ID,
+  title: bi('Свой тенант', 'Your own tenant'),
+  intro: bi(
+    'Команда «Заказы» компании «Веллум» получила тенант academy и хочет знать его границы до того, как запустит в нём сервис. От имени администратора тенанта вы найдёте остаток квоты, увидите, какие команды платформа не пропустит, найдёте секреты тенанта, закажете базу больше остатка и сами вернёте её в квоту.',
+    'Vellum’s Orders team got tenant academy and wants to know its boundaries before running a service in it. As the tenant administrator you will find what is left of the quota, see which commands the platform does not let through, find the tenant’s secrets, order a database larger than what is left and bring it back within the quota yourself.',
+  ),
+  identity: WHO,
+  panel: 'terminal',
+  prepare: [TENANT_ACADEMY, TENANT_TEAMA, POSTGRES_ORDERS],
+  async setup(p) {
+    await ensureOrders(p);
+    await removeOldReports(p);
+  },
+  files: { 'postgres-reports.yaml': POSTGRES_REPORTS_BLANK, 'tenant-sandbox.yaml': TENANT_SANDBOX },
+  sample: {
+    command: 'kubectl get events -n tenant-academy-teama | grep exceeded',
+    output: '8m49s   Warning   FailedCreate   job/postgres-big-1-initdb   Error creating: pods "postgres-big-1-initdb-jdrsv" is forbidden: exceeded quota: tenant-quota, requested: limits.cpu=4,limits.memory=8Gi,requests.cpu=400m,requests.memory=8589934592, used: limits.cpu=0,limits.memory=0,requests.cpu=0,requests.memory=0, limited: limits.cpu=2,limits.memory=4Gi,requests.cpu=200m,requests.memory=4294967296',
+  },
+  parts: [
+    {
+      id: 'quota',
+      title: bi('Квота тенанта', 'The tenant’s quota'),
+      minutes: '0–8',
+      body: [
+        bi(
+          'Вы работаете в терминале от имени `erin@example.org`, администратора тенанта academy с уровнем доступа `admin`. Команде нужно знать, сколько ещё можно заказать, прежде чем заказ упрётся в квоту. Выведите квоты тенанта командой `kubectl get resourcequota -n tenant-academy`. Строк в ответе две: `tenant-quota` описывает всю квоту academy, а `tenant-quota-allocated` — квоту без той части, которую academy выдала дочернему тенанту teama. Столбец LIMIT показывает, сколько лимитов занято и сколько разрешено, например `limits.cpu: 1/6`.',
+          'You work in the terminal as `erin@example.org`, the administrator of tenant academy with the `admin` access level. The team needs to know how much more it can order before an order runs into the quota. List the tenant’s quotas with `kubectl get resourcequota -n tenant-academy`. The answer has two lines: `tenant-quota` describes all of academy’s quota, and `tenant-quota-allocated` the quota without the part academy gave to the child tenant teama. The LIMIT column shows how much of the limits is used and how much is allowed, for example `limits.cpu: 1/6`.',
+        ),
+        choice(`${ID}/quota-left`, bi('Сколько лимитов процессора свободно для новых подов academy?', 'How much CPU limit is free for academy’s new pods?'), QUOTA_LEFT),
+      ],
+      goals: [
+        {
+          id: 'quota-read',
+          text: bi('Квоты тенанта academy выведены', 'The quotas of tenant academy are listed'),
+          hint: bi('Наберите `kubectl get resourcequota -n tenant-academy`.', 'Type `kubectl get resourcequota -n tenant-academy`.'),
+          check: (f) => !!typedOk(f.c, /\b(get|describe)\s+(resourcequotas?|quota)\b/, ['tenant-quota-allocated'], WHO),
+        },
+        {
+          id: 'quota-left',
+          text: bi('Найдено, сколько процессора свободно для новых подов academy', 'Found how much CPU is free for academy’s new pods'),
+          hint: bi('Ответьте на вопрос под текстом шага. Смотрите на меньшую из двух квот и на лимиты, а не на запросы.', 'Answer the question below the step’s text. Look at the smaller of the two quotas and at the limits, not the requests.'),
+          check: (f) => f.done.has('quota-read') && answered(`${ID}/quota-left`),
+        },
+      ],
+    },
+    {
+      id: 'refused',
+      title: bi('Чего команде нельзя', 'What the team may not do'),
+      minutes: '8–15',
+      body: [
+        bi(
+          'Попробуйте две вещи, которые в своём кластере вы делали бы не задумываясь. Создайте дочерний тенант из готового файла командой `kubectl apply -f tenant-sandbox.yaml`, а потом попробуйте прочитать секреты пространства имён командой `kubectl get secrets -n tenant-academy`. Обе команды получат ответ Forbidden. Первую не пропустит RBAC, потому что создавать тенанты может только уровень `super-admin`. Вторую не пропустит потому, что объекты Secret в пространстве имён тенанта не читает ни один уровень доступа тенанта.',
+          'Try two things you would do without a second thought in your own cluster. Create a child tenant from the ready file with `kubectl apply -f tenant-sandbox.yaml`, and then try to read the namespace’s secrets with `kubectl get secrets -n tenant-academy`. Both commands get a Forbidden answer. RBAC refuses the first one because only the `super-admin` level may create tenants. It refuses the second one because no access level of the tenant reads Secret objects in the tenant’s namespace.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'no-tenant',
+          text: bi('Получен отказ при создании дочернего тенанта', 'Refused when creating a child tenant'),
+          hint: bi('Наберите `kubectl apply -f tenant-sandbox.yaml`.', 'Type `kubectl apply -f tenant-sandbox.yaml`.'),
+          check: (f) => {
+            const x = typedAny(f.c, /\bkubectl\s+(apply|create)\b.*tenant-sandbox/, [/forbidden/i], WHO);
+            return !!x && x.exit > 0 && !f.c.tenants.some((t) => t.name === 'sandbox');
+          },
+        },
+        {
+          id: 'no-secret',
+          text: bi('Получен отказ при чтении Secret', 'Refused when reading a Secret'),
+          hint: bi('Наберите `kubectl get secrets -n tenant-academy`.', 'Type `kubectl get secrets -n tenant-academy`.'),
+          check: (f) => {
+            const x = typedAny(f.c, /\bget\s+(secrets?)\b/, [/forbidden/i], WHO);
+            return !!x && x.exit > 0;
+          },
+        },
+      ],
+    },
+    {
+      id: 'tenantsecrets',
+      title: bi('Секреты тенанта', 'The tenant’s secrets'),
+      minutes: '15–20',
+      body: [
+        bi(
+          'Секреты, которые тенанту положено видеть, отдаёт ресурс `tenantsecrets` из группы `core.cozystack.io`. Выведите их список командой `kubectl get tenantsecrets -n tenant-academy` и найдите среди них kubeconfig тенанта и сертификат базы `orders`, по которому клиенты базы проверяют её сервер.',
+          'The secrets the tenant is meant to see are served by the `tenantsecrets` resource of the group `core.cozystack.io`. List them with `kubectl get tenantsecrets -n tenant-academy` and find the tenant’s kubeconfig and the certificate of the database `orders` among them; the database’s clients check its server with that certificate.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'tenantsecrets',
+          text: bi('Секреты тенанта найдены через tenantsecrets', 'The tenant’s secrets are found through tenantsecrets'),
+          hint: bi('Наберите `kubectl get tenantsecrets -n tenant-academy`.', 'Type `kubectl get tenantsecrets -n tenant-academy`.'),
+          check: (f) => !!typedOk(f.c, /\bget\s+tenantsecrets?(\.core\.cozystack\.io)?\b/, ['postgres-orders', /kubeconfig/], WHO),
+        },
+      ],
+    },
+    {
+      id: 'big',
+      title: bi('Заказ больше квоты', 'An order larger than the quota'),
+      minutes: '20–30',
+      body: [
+        bi(
+          'В домашней папке лежит заготовка `postgres-reports.yaml`: база `reports` из одного экземпляра, у которой размер экземпляра задан явно, полем `resources`. В нём не заполнено число процессоров `cpu`. Откройте файл командой `nano postgres-reports.yaml` и впишите шесть процессоров, `"6"` в кавычках: столько просит отдел отчётов, а свободно только пять. Сохраните файл сочетанием Ctrl+S, выйдите сочетанием Ctrl+X и закажите базу командой `kubectl apply -f postgres-reports.yaml`.',
+          'Your home folder has a draft, `postgres-reports.yaml`: the database `reports` with one instance, whose instance size is given explicitly in the `resources` field. Its number of CPUs, `cpu`, is left empty. Open the file with `nano postgres-reports.yaml` and fill in six CPUs, `"6"` in quotes: that is what the reporting team asks for, while only five are free. Save the file with Ctrl+S, leave with Ctrl+X and order the database with `kubectl apply -f postgres-reports.yaml`.',
+        ),
+        bi(
+          'API примет заказ, потому что квота тенанта проверяет поды, а не приложения. Убедитесь в этом командой `kubectl get postgreses.apps.cozystack.io -n tenant-academy`, а потом найдите, почему у базы нет ни одного пода. Посмотрите на объект Cluster командой `kubectl get clusters.postgresql.cnpg.io -n tenant-academy` и на события пространства имён командой `kubectl get events -n tenant-academy`. Отказ записан в событии задания `postgres-reports-1-initdb`: это задание создаёт базу перед первым экземпляром, и его под получает тот же размер, что и экземпляр.',
+          'The API accepts the order: the tenant quota checks pods, not applications. Make sure of it with `kubectl get postgreses.apps.cozystack.io -n tenant-academy`, and then find why the database has no pod at all. Look at the Cluster object with `kubectl get clusters.postgresql.cnpg.io -n tenant-academy` and at the namespace’s events with `kubectl get events -n tenant-academy`. The refusal is in an event of the job `postgres-reports-1-initdb`: this job creates the database before the first instance, and its pod gets the same size as the instance.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'big-accepted',
+          text: bi('База reports больше остатка квоты принята API', 'The database `reports`, larger than what is left of the quota, is accepted by the API'),
+          hint: bi('Впишите в `postgres-reports.yaml` значение `cpu: "6"` и наберите `kubectl apply -f postgres-reports.yaml`.', 'Put `cpu: "6"` into `postgres-reports.yaml` and type `kubectl apply -f postgres-reports.yaml`.'),
+          check: (f) => {
+            const a = reports(f.c);
+            return !!a && reportsCpu(f.c) * Number(a.spec.replicas ?? 1) > FREE_CPU && reportsPods(f.c).length === 0;
+          },
+        },
+        {
+          id: 'big-event',
+          text: bi('Найдено событие exceeded quota у задания базы reports', 'Found the exceeded quota event of the database `reports`’s job'),
+          hint: bi('Наберите `kubectl get events -n tenant-academy` и найдите строку задания `postgres-reports-1-initdb`.', 'Type `kubectl get events -n tenant-academy` and find the line of the job `postgres-reports-1-initdb`.'),
+          check: (f) => f.done.has('big-accepted') && !!typedOk(f.c, /\b(get\s+(events?|ev)|describe)\b/, [/postgres-reports-1-initdb[\s\S]*exceeded quota: tenant-quota-allocated|exceeded quota: tenant-quota-allocated[\s\S]*postgres-reports-1-initdb/], WHO),
+        },
+      ],
+    },
+    {
+      id: 'fix',
+      title: bi('Вернуть заказ в квоту', 'Bring the order back within the quota'),
+      minutes: '30–35',
+      body: [
+        bi(
+          'Эту задачу решите сами, без готовой команды. Сделайте так, чтобы база `reports` стала Ready и WorkloadsReady, не удаляя её и не трогая квоту тенанта. Остаток квоты вы нашли в первой части. Учтите, что после установки чарт запускает служебные задания с лимитом в один процессор, пока экземпляр базы уже работает, поэтому заказ, который займёт весь остаток до последнего процессора, снова остановится, теперь на задании.',
+          'Solve this task yourself, with no command given. Make the database `reports` Ready and WorkloadsReady without deleting it and without touching the tenant’s quota. You found what is left of the quota in the first part. Keep in mind that after the install the chart runs service jobs with a limit of one CPU while the database instance is already running, so an order that takes every last CPU of what is left stops again, this time at a job.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'fixed',
+          text: bi('База reports помещается в квоту и готова', 'The database `reports` fits the quota and is ready'),
+          hint: bi('Квота должна вместить экземпляры базы и ещё один процессор для служебных заданий, которые чарт запускает после установки. Тот же манифест можно применить снова, изменив одно значение.', 'The quota has to hold the database instances plus one more CPU for the service jobs the chart runs after the install. The same manifest can be applied again with one value changed.'),
+          answer: bi('Впишите в `postgres-reports.yaml` значение `cpu: "2"` и наберите `kubectl apply -f postgres-reports.yaml`.', 'Put `cpu: "2"` into `postgres-reports.yaml` and type `kubectl apply -f postgres-reports.yaml`.'),
+          check: (f) => {
+            const a = reports(f.c);
+            const academy = f.c.tenants.find((x) => x.name === 'academy' && x.parentNs === 'tenant-root');
+            const since = f.done.get('big-accepted');
+            // The same application: no delete of reports was typed or sent from the console after the big order.
+            const deleted = since !== undefined && (f.c.typed.some((x) => x.at >= since && /\bdelete\b.*\b(postgres|postgreses|pg)\b.*\breports\b/.test(x.line))
+              || f.c.console.requests.some((r) => r.at >= since && r.method === 'DELETE' && /\/postgreses\/reports$/.test(r.path)));
+            return f.done.has('big-event') && !!a && !deleted && isTrue(a) && isTrue(a, 'workloadsReady')
+              && reportsCpu(f.c) * Number(a.spec.replicas ?? 1) + HOOK_CPU <= FREE_CPU && String(academy?.quotas.cpu) === '8';
+          },
+        },
+      ],
+    },
+  ],
+};

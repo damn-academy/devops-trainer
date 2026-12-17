@@ -213,7 +213,22 @@ export interface TenantClusterFact {
     ingressRules?: { name: string; ns: string; tls: { hosts: string[]; secretName: string }[]; issuer: string; backends: { host: string; service: string; port: number }[] }[];
   };
 }
+/** One run of the terminal's `writer` (obs/writer.ts): a try per second, each a new connection and one INSERT. */
+export interface WriterRun {
+  ns: string; app: string; cluster: string; service: string; host: string;
+  user: string; database: string; table: string; managed: boolean;
+  /** Stage clock, ms. */
+  started: number; stopped?: number;
+  ok: number; errors: number;
+  /** Every try: its number (the row's n), when, whether the row was committed, the primary at the time and the client's error. */
+  tries: { n: number; at: number; ok: boolean; primary?: string; error?: string }[];
+  /** Only in facts: whether it still writes. */
+  running?: boolean;
+}
+
 export interface CozyFacts {
+  /** Runs of the terminal's writer (C1 labs of modules 2 and 3), oldest first. */
+  writer?: WriterRun[];
   // E1: populated by the clients extension.
   clients?: ClientsFact;
   // E2 extension facts are optional for older saved labs and fixtures.
@@ -349,6 +364,10 @@ export interface LabSetup {
   flux(cluster: string, args: string[], ns?: string): Promise<{ code: number; out: string }>;
   /** Progress line for the lab card. */
   say(s: string): void;
+  /** Sets an environment variable of the learner's terminal (PGPASSWORD of a password the lab minted). */
+  setEnv(name: string, value: string): void;
+  /** Puts a file into the learner's home directory unless the learner already has one by that name (a Bi gives it in the page's language). */
+  setFile(name: string, content: string | Bi): void;
 }
 
 // E1: application client state, keyed by namespace/release/resource.

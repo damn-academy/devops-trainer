@@ -21,7 +21,7 @@ export const enabled = !!DIR && ['kube.wasm', 'wasm_exec.js', 'cozy.wasm', 'cozy
 export interface Harness {
   tab: CozystackTab;
   record: Recorder;
-  home: { tab: CozystackTab; files: Record<string, string>; identity: IdentityId };
+  home: { tab: CozystackTab; files: Record<string, string>; identity: IdentityId; env?: Record<string, string> };
   log: string[];
   boot(): Promise<void>;
   stop(): void;
@@ -38,6 +38,8 @@ export interface Harness {
   reach(lab: CozyLab, upTo?: string, timeout?: number): Promise<Map<string, number>>;
   /** Whether a goal holds now on fresh facts (without marking it reached). */
   holds(lab: CozyLab, goal: string): Promise<boolean>;
+  /** Picks option `index` of the lab's question `key` in the steps panel, with the facts of the moment; returns whether it was right. */
+  pick(lab: CozyLab, key: string, index: number): Promise<boolean>;
 }
 
 export function harness(label: string): Harness {
@@ -82,7 +84,7 @@ export function harness(label: string): Harness {
       import('../src/engine/cozystack-kw/facts'), import('../src/engine/cozystack-kw/prepare'),
     ]);
     h.record = newRecorder();
-    sh = new CozyShell(h.tab, identity, splitArgs, { files: () => h.home.files, record: h.record });
+    sh = new CozyShell(h.tab, identity, splitArgs, { files: () => h.home.files, env: () => h.home.env ?? {}, record: h.record });
     collect = facts.collectFacts;
     prepareLab = prep.prepareLab;
     await h.until('three Ready nodes', async () => (await collect(h.tab, h.record)).nodes.filter((n) => n.ready).length === 3);
@@ -106,7 +108,7 @@ export function harness(label: string): Harness {
     } as unknown as ShellIO;
     if (stopAfterMs) setTimeout(() => ac.abort(), stopAfterMs);
     const code = await sh.run(line, io);
-    log.push(`${Date.now() - t0} [${h.home.identity}] $ ${line} -> ${code}\n${out.slice(0, 1500)}`);
+    log.push(`${Date.now() - t0} [${h.home.identity}] $ ${line} -> ${code}\n${out.slice(0, 4000)}`);
     return { code, out };
   };
 
@@ -162,6 +164,16 @@ export function harness(label: string): Harness {
     const done = new Map(reached.get(lab.id) ?? []);
     done.delete(goal);
     return g.check({ c: await collect(h.tab, h.record), done, now: h.record.clock() });
+  };
+
+  h.pick = async (lab, key, index) => {
+    const { answer } = await import('../src/blocks/cozystack/c1/labs/common');
+    const w = lab.parts.flatMap((p) => p.body).find((b) => (b as { choice?: { key: string } }).choice?.key === key) as { choice: { key: string; options: Parameters<typeof answer>[1] } } | undefined;
+    expect(w, key).toBeTruthy();
+    const done = reached.get(lab.id) ?? new Map<string, number>();
+    const ok = answer(key, w!.choice.options, index, { c: await collect(h.tab, h.record), done, now: h.record.clock() });
+    log.push(`${Date.now() - t0} pick ${key} #${index} -> ${ok}`);
+    return ok;
   };
 
   void label;

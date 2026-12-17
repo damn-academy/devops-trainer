@@ -1,5 +1,5 @@
 // Module 3, the lab lesson «Пароли команды» (lab c1.team-passwords, steps
-// drafted in ../labs/team-passwords.draft.md): the learner mints a password
+// in ../labs/team-passwords.ts): the learner mints a password
 // for web and signs in with it, sees report refused a write, revokes web and
 // sees the old password refused, mints a new one and signs in again, adds the
 // user batch and sees its Credential appear, removes it and sees the

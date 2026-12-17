@@ -5,8 +5,8 @@ import { expect, it } from 'vitest';
 import { M4_CONCEPTS, M4_EXPLAINERS, M4_LESSONS, M4_MODULE, M4_QUIZ } from '../src/blocks/cozystack/c1/m4';
 import { checkModule } from './cozystack-c1-shape';
 
-/** Labs of this module drafted in c1/labs/*.draft.md; phase 2 registers them and empties this list. */
-export const PENDING_C1_LABS = ['c1.mariadb-billing', 'c1.clickhouse-analytics'] as const;
+/** Labs of this module whose lesson exists but whose lab is not yet registered in c1/labs/index.ts. */
+export const PENDING_C1_LABS = [] as const;
 
 checkModule('C1 module 4', M4_LESSONS, M4_CONCEPTS, M4_QUIZ, { 'cozystack-app-teams.lab-mariadb': 'c1.mariadb-billing', 'cozystack-app-teams.lab-clickhouse': 'c1.clickhouse-analytics' }, 'cozystack-app-teams.m4-final', PENDING_C1_LABS);
 
