@@ -13,7 +13,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
-import { NS, POSTGRES_ORDERS, SEED_ORDERS_TABLE, TENANT_ACADEMY, TENANT_TEAMA, answered, app, choice, ensureOrders, ensureSpec, isTrue, typedOk, untilReady, writerRuns, type ChoiceOption } from './common';
+import { NS, POSTGRES_ORDERS, SEED_ORDERS_TABLE, TENANT_ACADEMY, TENANT_TEAMA, answered, app, choice, ensureOrders, ensureSpec, isTrue, typedOk, untilReady, writerRuns, type ChoiceOption, OWNER_PASSWORD, ownerPgpass } from './common';
 
 const ID = 'c1.change-app';
 const WHO = 'academy-admin';
@@ -92,6 +92,7 @@ export const changeApp: CozyLab = {
     await p.sql(NS, 'orders', 'DROP TABLE IF EXISTS public.ticks;');
     // The orders table the lesson speaks of (lab-change-app, «what»).
     await p.sql(NS, 'orders', SEED_ORDERS_TABLE);
+    await ownerPgpass(p);
   },
   files: { 'orders-change.yaml': ORDERS_CHANGE_BLANK },
   sample: {
@@ -165,6 +166,7 @@ export const changeApp: CozyLab = {
       title: bi('Сколько записей прошло', 'How many writes went through'),
       minutes: '20–25',
       body: [
+        OWNER_PASSWORD,
         bi(
           'Остановите проверку командой `writer stop`: она напечатает итог, сколько было попыток, сколько из них прошло (`ok`) и сколько получило ошибку. Ошибки пришлись на те секунды, когда перезапускался основной экземпляр. Затем посчитайте строки, которые база действительно сохранила: `psql -h postgres-orders-rw.tenant-academy app -c \'select count(*) from ticks\'`. Сравните число строк с числом `ok`: каждая запись, которую база подтвердила, должна остаться в таблице.',
           'Stop the check with `writer stop`: it prints the total, how many tries there were, how many went through (`ok`) and how many got an error. The errors fell on the seconds when the primary was restarting. Then count the rows the database actually kept: `psql -h postgres-orders-rw.tenant-academy app -c \'select count(*) from ticks\'`. Compare the row count with the `ok` number: every write the database confirmed must still be in the table.',

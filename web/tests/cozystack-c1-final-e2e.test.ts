@@ -208,7 +208,7 @@ describe.skipIf(!enabled)('C1 capstone and exam on a fresh platform', () => {
       import('../src/engine/cozystack-kw/facts'), import('../src/engine/cozystack-kw/prepare'),
     ]);
     h.record = newRecorder();
-    h.sh = new CozyShell(h.tab, identity, splitArgs, { files: () => h.home.files, record: h.record });
+    h.sh = new CozyShell(h.tab, identity, splitArgs, { files: () => h.home.files, env: () => (h.home as { env?: Record<string, string> }).env ?? {}, record: h.record });
     h.collect = facts.collectFacts;
     await until('three Ready nodes', async () => (await h.collect(h.tab, h.record)).nodes.filter((n) => n.ready).length === 3);
     const lab = C1_LABS[PART === 'exam' ? 'c1.exam' : 'c1.capstone'];
@@ -458,11 +458,13 @@ spec:
       } else if (t.id === 'obs-alert') {
         // A database of its own with room for 400 clients (max_connections is 100 by default).
         const db = 'jam';
-        await apply('jam.yaml', postgres(db, '  replicas: 1\n  postgresql:\n    parameters:\n      max_connections: "500"\n'));
+        // A user of its own: the tenant signs in only with a password it can mint (CloudNativePG's pg_hba asks every client).
+        await apply('jam.yaml', postgres(db, `  replicas: 1\n  users:\n    web: {}\n  databases:\n    ${db}:\n      roles:\n        admin:\n        - web\n  postgresql:\n    parameters:\n      max_connections: "500"\n`));
         await until(`${db} ready`, async () => new RegExp(`^${db}\\s+True\\s+True`, 'm').test((await run(`kubectl get postgreses.apps.cozystack.io -n ${NS}`)).out), 600_000);
+        const jamPassword = await mint(db, 'web');
         expect((await run(`load postgres ${db} --clients 400 --for 300s &`)).code).toBe(0);
         await until('load_requests exists', async () => /load_requests/.test(JSON.stringify((await h.collect(h.tab, h.record)).sql[`${NS}/postgres-${db}`] ?? {})), 120_000);
-        expect((await run(`psql -h postgres-${db}-rw.${NS} app`)).code).toBe(0);
+        expect((await run(`psql -h postgres-${db}-rw.${NS} -U web ${db}`, [`${jamPassword}\r`])).code).toBe(0);
         await run('BEGIN;');
         await run('LOCK TABLE load_requests;');
         await solved(t);

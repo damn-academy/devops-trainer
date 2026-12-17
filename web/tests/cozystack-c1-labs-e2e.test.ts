@@ -145,7 +145,7 @@ describe.skipIf(!enabled)('C1 labs: every lab reaches its goals', () => {
       import('../src/engine/cozystack-kw/facts'), import('../src/engine/cozystack-kw/prepare'), import('../src/engine/cozystack-kw/console'),
     ]);
     h.record = newRecorder();
-    h.sh = new CozyShell(h.tab, identity, splitArgs, { files: () => h.home.files, record: h.record });
+    h.sh = new CozyShell(h.tab, identity, splitArgs, { files: () => h.home.files, env: () => (h.home as { env?: Record<string, string> }).env ?? {}, record: h.record });
     h.collect = facts.collectFacts;
     h.prepareLab = prep.prepareLab;
     h.consoleHost = con.consoleHost;
@@ -467,7 +467,9 @@ describe.skipIf(!enabled)('C1 labs: every lab reaches its goals', () => {
       const { recordMonitoringView } = await import('../src/engine/cozystack-kw/obs/metrics');
       recordMonitoringView('tenant-academy/postgres-reports', 'academy-admin');
       await reach(lab, 'disk-cause-read');
-      expect((await run('psql -h postgres-reports-rw.tenant-academy app')).code).toBe(0);
+      // The owner's password is in CloudNativePG's Secret postgres-reports-app (the check reads it as the platform).
+      const owner = atob((await h.tab.kubectl(['get', 'secret', 'postgres-reports-app', '-n', 'tenant-academy', '-o', 'jsonpath={.data.password}'])).stdout.trim());
+      expect((await run(`PGPASSWORD=${owner} psql -h postgres-reports-rw.tenant-academy -U app app`)).code).toBe(0);
       expect((await run("INSERT INTO db_reports.daily_totals VALUES ('2026-12-17', 1, 1);")).out).toContain('No space left on device');
       await run('\\q');
       expect((await run(`kubectl patch postgreses.apps.cozystack.io reports -n tenant-academy --type merge -p '{"spec":{"size":"10Gi"}}'`)).code).toBe(0);

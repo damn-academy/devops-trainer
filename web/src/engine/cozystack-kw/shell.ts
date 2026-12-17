@@ -38,7 +38,7 @@ const HELP: [string, string][] = [
   ['kubectl <args>', 'kubectl against the platform, as the identity chosen above (k is short for it)'],
   ['kubectl get <what> -w', 'watch the rows change; Ctrl+C stops it'],
   ['watch [-n SEC] <command>', 'run a command every 2 seconds; Ctrl+C stops it'],
-  ['psql -h <cluster>-rw[.<namespace>] [db]', 'a psql prompt on the Postgres of an application (PGlite); \\q leaves it'],
+  ['psql -h <cluster>-rw[.<namespace>] [-U user] [db]', 'a psql prompt on the Postgres of an application; it asks for the password (PGPASSWORD, PGUSER and ~/.pgpass work); \\q leaves it'],
   ['virtctl console -n <ns> <vmi>', 'the serial console of a virtual machine; Ctrl+] leaves it'],
   ['node fail|recover <srv1|srv2|srv3>', 'power a server off (no more heartbeats) or on again'],
   ['ls, cat <file>', 'the files in your home directory'],
@@ -93,6 +93,12 @@ export interface ShellOptions {
   env?: () => Record<string, string>;
   /** Called when a command line has finished (the stage saves the platform soon after a change). */
   onCommand?: (line: string, exit: number) => void;
+  /**
+   * The labs of the course «Основы Cozystack» let the database owner `app` in
+   * without a password and use it as psql's default user, and say so in their
+   * text. Everywhere else psql asks for the password a real server asks for.
+   */
+  trustDatabaseOwner?: boolean;
 }
 
 export class CozyShell implements Machine {
@@ -665,11 +671,12 @@ export class CozyShell implements Machine {
   }
 
   private async psql(args: string[], io: ShellIO, env: Record<string, string> = {}): Promise<number> {
-    let host = '';
+    let host = env.PGHOST ?? '';
     let port = 5432;
-    let user = 'app';
-    let db = '';
-    let password = env.PGPASSWORD;
+    // libpq: PGUSER, else the name of the operating-system user (the identity's name before @).
+    let user = env.PGUSER ?? (this.o.trustDatabaseOwner ? 'app' : this.identity().user.split('@')[0]);
+    let db = env.PGDATABASE ?? '';
+    let password: string | undefined = env.PGPASSWORD;
     let command: string | undefined;
     let sslmode = env.PGSSLMODE;
     // libpq connection strings: 'host=… user=… dbname=… sslmode=…' as one argument or several words.
@@ -716,7 +723,8 @@ export class CozyShell implements Machine {
     }
     const [svcPart, nsPart] = host.split('.');
     const svc = tcp?.service ?? svcPart;
-    const ns = tcp?.ns ?? nsPart ?? 'tenant-root';
+    // A bare Service name resolves in the namespace of the tenant the identity works in, as from a pod there (DNS search path).
+    const ns = tcp?.ns ?? nsPart ?? this.identity().groups.find((g) => /^tenant-.*-(super-admin|admin|view|use)$/.test(g))?.replace(/-(super-admin|admin|view|use)$/, '') ?? 'tenant-root';
     const service = await this.tab.client.getOr(`/api/v1/namespaces/${ns}/services/${svc}`);
     if (tcp && (service?.metadata?.deletionTimestamp || service?.spec?.type !== 'LoadBalancer' || !service?.status?.loadBalancer?.ingress?.some((entry: { ip?: string }) => entry.ip === external))) {
       io.err(`psql: error: connection to server at "${host}" (${external}), port ${port} failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?\n`);
@@ -753,9 +761,32 @@ export class CozyShell implements Machine {
       return 2;
     }
     const template = await this.tab.client.getOr(`/apis/cozystack.io/v1alpha1/namespaces/${ns}/credentialtemplates/${cluster}.${accountName(user)}`);
-    // C0's unmanaged bootstrap role remains available; a declared app user must authenticate.
     const managed = !!template || wasManagedAccount(ns, cluster, user);
-    if (user !== 'app' || managed) {
+    // libpq reads a password it was not given from ~/.pgpass: host:port:database:username:password, * matches anything.
+    password ??= pgpass(this.files()['.pgpass'], host, port, db || user, user);
+    if (user === 'app' && !managed && !this.o.trustDatabaseOwner) {
+      // CloudNativePG's default pg_hba rule `host all all all scram-sha-256` (postgresql_conf, 1.30): the owner `app`
+      // signs in with the password CloudNativePG keeps in the Secret <cluster>-app, which a tenant's roles do not
+      // read (cozystack-basics clusterroles.yaml). A restored cluster keeps the roles of its source (physical copy).
+      if (password === undefined) {
+        if (this.oneLine || !(io.keys ?? io.onKey)) {
+          recordConnection({ ns, app: cluster.replace(/^postgres-/, ''), kind: 'Postgres', user, result: 'fe_sendauth: no password supplied' });
+          io.err(`psql: error: connection to server at "${host}" (${ip}), port 5432 failed: fe_sendauth: no password supplied\n`);
+          return 2;
+        }
+        io.out(`Password for user ${user}: `);
+        const typed = await this.readSecret(io);
+        io.out('\n');
+        if (typed === null) return 130;
+        password = typed;
+      }
+      if (!(await ownerPasswords(this.tab, ns, cluster)).includes(password)) {
+        const error = `FATAL:  password authentication failed for user "${user}"`;
+        recordConnection({ ns, app: cluster.replace(/^postgres-/, ''), kind: 'Postgres', user, result: error, tls, address: host });
+        io.err(`psql: error: connection to server at "${host}" (${ip}), port 5432 failed: ${error}\n`);
+        return 2;
+      }
+    } else if (user !== 'app' || managed) {
       if (password === undefined) {
         if (this.oneLine || !(io.keys ?? io.onKey)) {
           recordConnection({ ns, app: cluster.replace(/^postgres-/, ''), kind: 'Postgres', user, result: 'fe_sendauth: no password supplied' });
@@ -1020,4 +1051,39 @@ export async function serverVersion(tab: CozystackTab, cluster: string): Promise
   const c = await Promise.resolve(tab.client?.getOr(`/apis/postgresql.cnpg.io/v1/namespaces/${ns}/clusters/${name}`)).catch(() => undefined);
   const image: string = c?.status?.image ?? c?.spec?.imageName ?? '';
   return /:(\d+(?:\.\d+)?)/.exec(image)?.[1] ?? '18.7';
+}
+
+/** The password libpq takes from a .pgpass file for this connection (the first matching line), if any. */
+export function pgpass(text: string | undefined, host: string, port: number, db: string, user: string): string | undefined {
+  for (const raw of (text ?? '').split('\n')) {
+    if (!raw.trim() || raw.startsWith('#')) continue;
+    const fields: string[] = [];
+    let cur = '';
+    for (let i = 0; i < raw.length; i++) {
+      if (raw[i] === '\\' && i + 1 < raw.length) { cur += raw[++i]; continue; }
+      if (raw[i] === ':' && fields.length < 4) { fields.push(cur); cur = ''; continue; }
+      cur += raw[i];
+    }
+    fields.push(cur);
+    if (fields.length !== 5) continue;
+    const [h, p, d, u, pw] = fields;
+    const ok = (pattern: string, value: string) => pattern === '*' || pattern === value;
+    if (ok(h, host) && ok(p, String(port)) && ok(d, db) && ok(u, user)) return pw;
+  }
+  return undefined;
+}
+
+/** Passwords the owner `app` of a cluster signs in with: its Secret <cluster>-app, and those of the clusters it was restored from. */
+async function ownerPasswords(tab: CozystackTab, ns: string, cluster: string): Promise<string[]> {
+  const { databaseRestores } = await import('./state/backup-data');
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (let key = `${ns}/${cluster}`; key && !seen.has(key);) {
+    seen.add(key);
+    const [n, c] = key.split('/');
+    const secret = await tab.client.getOr(`/api/v1/namespaces/${n}/secrets/${c}-app`);
+    if (secret?.data?.password) out.push(atob(secret.data.password));
+    key = databaseRestores().find((r) => r.target === key)?.source ?? '';
+  }
+  return out;
 }

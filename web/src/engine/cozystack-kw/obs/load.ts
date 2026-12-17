@@ -137,12 +137,15 @@ registerCommand({ names: ['load'], help: [[usage, t(help)]], async run(ctx, args
     // The server refuses by the value its running instances loaded: a changed max_connections counts after the restart (cnpg.ts).
     const maxConnections = Number(serverSettingOf(`${ns}/${app}`, 'max_connections') ?? values.postgresql?.parameters?.max_connections ?? 100);
     if (clients > maxConnections) { io.err(`load: FATAL:  sorry, too many clients already (max_connections = ${maxConnections})\n`); return 1; }
-    // The database the clients write into: --dbname, else the application's database of the same name, else
-    // its only one, else the owner's database `app` (Cozystack v1.8.0 init-script.yaml: a declared database
-    // belongs to <db>_admin, whose members create tables in it; the emulator keeps it in schema db_<db>).
+    // The database the clients write into: --dbname, else the one that already has a table load_requests, else
+    // the application's database of the same name, else its only one, else the owner's database `app` (Cozystack
+    // v1.8.0 init-script.yaml: a declared database belongs to <db>_admin, whose members create tables in it; the
+    // emulator keeps it in schema db_<db>).
     const declared = Object.keys(values.databases ?? {});
     const di = Math.max(args.indexOf('-d'), args.indexOf('--dbname'));
-    dbname = di >= 0 ? args[di + 1] ?? '' : declared.includes(args[1]) ? args[1] : declared.length === 1 ? declared[0] : 'app';
+    const existing = await (await databaseFor(`${ns}/${app}`)).query<{ s: string }>("SELECT schemaname AS s FROM pg_tables WHERE tablename = 'load_requests' ORDER BY schemaname").then((r) => r.rows.map((x) => x.s)).catch(() => [] as string[]);
+    const has = (db: string) => existing.includes(db === 'app' ? 'public' : `db_${db}`);
+    dbname = di >= 0 ? args[di + 1] ?? '' : [...declared, 'app'].find(has) ?? (declared.includes(args[1]) ? args[1] : declared.length === 1 ? declared[0] : 'app');
     if (dbname !== 'app' && !declared.includes(dbname)) { io.err(`load: FATAL:  database "${dbname}" does not exist\n`); return 1; }
     const key = `${ns}/${app}`;
     const table = dbname === 'app' ? 'load_requests' : `${identifier(`db_${dbname}`)}.load_requests`;

@@ -130,7 +130,7 @@ describe.skipIf(!enabled)('cozystack lab: every C0 lab reaches its goals', () =>
       import('../src/engine/cozystack-kw/facts'), import('../src/engine/cozystack-kw/prepare'), import('../src/engine/cozystack-kw/console'),
     ]);
     record = newRecorder();
-    sh = new CozyShell(tab, identity, splitArgs, { files: () => home.files, record });
+    sh = new CozyShell(tab, identity, splitArgs, { files: () => home.files, record, trustDatabaseOwner: true });
     collect = facts.collectFacts;
     prepareLab = prep.prepareLab;
     consoleHost = con.consoleHost;

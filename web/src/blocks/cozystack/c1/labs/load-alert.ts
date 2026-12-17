@@ -22,6 +22,7 @@
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
 import { NS, POSTGRES_ORDERS, ensurePostgres, waitPostgres } from './clusters';
+import { OWNER_PASSWORD, ownerPgpass } from './common';
 
 const APP = 'postgres-orders';
 const academy = (who: string) => who.startsWith('academy-');
@@ -49,6 +50,7 @@ export const loadAlert: CozyLab = {
       await waitPostgres(s, 'orders');
     }
     await s.sql(NS, 'orders', 'CREATE TABLE IF NOT EXISTS load_requests (at timestamptz DEFAULT now());');
+    await ownerPgpass(s);
   },
   // golden 09-access-levels.txt: no tenant level reads pods/log, so logs are read in the console.
   sample: { command: 'kubectl auth can-i get pods/log -n tenant-academy', output: 'no' },
@@ -81,9 +83,10 @@ export const loadAlert: CozyLab = {
           'Перейдите на вкладку «Терминал» и запустите нагрузку в фоне, поставив знак `&` в конце команды: `load postgres orders --clients 400 --for 180s &`. Четыреста клиентов будут три минуты писать строки в таблицу `load_requests`, а терминал останется свободным. Команда «Заказы» подняла в значениях базы `max_connections` до 500: при стандартных 100 подключениях сервер отказал бы четырёмстам клиентам сразу.',
           'Go to the Terminal tab and start the load in the background with `&` at the end of the command: `load postgres orders --clients 400 --for 180s &`. Four hundred clients will write rows into the table `load_requests` for three minutes, and the terminal stays free. The team raised `max_connections` to 500 in the database’s values: with the default 100 connections the server would refuse four hundred clients at once.',
         ),
+        OWNER_PASSWORD,
         bi(
-          'Теперь откройте psql владельцем базы: `psql -h postgres-orders-rw.tenant-academy app` (учебная платформа пускает владельца `app` без пароля) и заблокируйте таблицу так, как это сделала бы забытая транзакция: `BEGIN;`, затем `LOCK TABLE load_requests;`. Не завершайте транзакцию и вернитесь на вкладку «Мониторинг»: каждый клиент встаёт в очередь, как только отправляет следующую запись, поэтому за полминуты с небольшим число ждущих подключений поднимется до четырёхсот, а правило `BackendsWaiting` появится в списке в состоянии pending. Через минуту оно перейдёт в firing. Если нагрузка закончится раньше, запустите её снова той же командой: psql для этого покидать не нужно, а вкладку «Терминал» можно открыть в любой момент.',
-          'Now open psql as the database owner: `psql -h postgres-orders-rw.tenant-academy app` (the training platform lets the owner `app` in without a password) and lock the table the way a forgotten transaction would: `BEGIN;`, then `LOCK TABLE load_requests;`. Do not end the transaction and go back to the Monitoring tab: every client joins the queue as soon as it sends its next write, so within forty seconds or so the number of waiting connections rises to four hundred, and the rule `BackendsWaiting` appears in the list as pending. A minute later it goes to firing. If the load ends earlier, start it again with the same command: you do not need to leave psql for that, and you can open the Terminal tab at any moment.',
+          'Теперь откройте psql владельцем базы: `psql -h postgres-orders-rw.tenant-academy app` и заблокируйте таблицу так, как это сделала бы забытая транзакция: `BEGIN;`, затем `LOCK TABLE load_requests;`. Не завершайте транзакцию и вернитесь на вкладку «Мониторинг»: каждый клиент встаёт в очередь, как только отправляет следующую запись, поэтому за полминуты с небольшим число ждущих подключений поднимется до четырёхсот, а правило `BackendsWaiting` появится в списке в состоянии pending. Через минуту оно перейдёт в firing. Если нагрузка закончится раньше, запустите её снова той же командой: psql для этого покидать не нужно, а вкладку «Терминал» можно открыть в любой момент.',
+          'Now open psql as the database owner: `psql -h postgres-orders-rw.tenant-academy app` and lock the table the way a forgotten transaction would: `BEGIN;`, then `LOCK TABLE load_requests;`. Do not end the transaction and go back to the Monitoring tab: every client joins the queue as soon as it sends its next write, so within forty seconds or so the number of waiting connections rises to four hundred, and the rule `BackendsWaiting` appears in the list as pending. A minute later it goes to firing. If the load ends earlier, start it again with the same command: you do not need to leave psql for that, and you can open the Terminal tab at any moment.',
         ),
       ],
       goals: [
