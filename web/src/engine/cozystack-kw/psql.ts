@@ -7,6 +7,7 @@ import type { PGlite } from '@electric-sql/pglite';
 import type { Obj } from './client';
 import { registerState } from './ext';
 import { withStateMutation } from './state/barrier';
+import { pgliteOptions } from './pglite-options';
 
 const dbs = new Map<string, Promise<PGlite>>();
 const identifier = (name: string) => `"${name.replace(/"/g, '""')}"`;
@@ -91,7 +92,7 @@ export function databaseFor(cluster: string): Promise<PGlite> {
   if (!db) {
     db = import('@electric-sql/pglite').then(async ({ PGlite }) => {
       const archive = saved.get(cluster);
-      const pg = await PGlite.create(archive ? { loadDataDir: archive } : {});
+      const pg = await PGlite.create({ ...await pgliteOptions(), ...(archive ? { loadDataDir: archive } : {}) });
       saved.delete(cluster);
       await pg.exec(`CREATE ROLE app LOGIN; CREATE DATABASE app OWNER app;`).catch(() => {});
       // PGlite tracks the backend's BEGIN/COMMIT/ROLLBACK command tags through

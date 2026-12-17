@@ -3,12 +3,13 @@ import type { PGlite } from '@electric-sql/pglite';
 import { registerState, type CommandCtx } from '../ext';
 import type { ShellIO } from '../../cloudlab/shell';
 import { application, authenticate, lines, option, target } from './common';
+import { pgliteOptions } from '../pglite-options';
 
 type Dialect = 'mariadb' | 'clickhouse';
 let engine: Promise<PGlite> | undefined;
 const schemas = new Map<string, string>();
 const pg = () => engine ??= import('@electric-sql/pglite').then(async ({ PGlite }) => {
-  const db = await PGlite.create();
+  const db = await PGlite.create(await pgliteOptions());
   await db.exec('REVOKE EXECUTE ON FUNCTION pg_catalog.set_config(text,text,boolean) FROM PUBLIC');
   return db;
 });
@@ -92,7 +93,7 @@ registerState('client-sql', {
     if (!data) return;
     const saved = data as { schemas: [string, string][]; dump: Blob };
     for (const [key, schema] of saved.schemas) schemas.set(key, schema);
-    engine = import('@electric-sql/pglite').then(({ PGlite }) => PGlite.create({ loadDataDir: saved.dump }));
+    engine = import('@electric-sql/pglite').then(async ({ PGlite }) => PGlite.create({ ...await pgliteOptions(), loadDataDir: saved.dump }));
   },
 });
 

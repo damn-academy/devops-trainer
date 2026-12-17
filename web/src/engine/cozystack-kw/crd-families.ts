@@ -26,6 +26,15 @@ export const CRD_FAMILIES: readonly (readonly string[])[] = [
   ['kamaji.clastix.io', 'cluster.x-k8s.io', 'infrastructure.cluster.x-k8s.io', 'controlplane.cluster.x-k8s.io', 'etcd-operator.cozystack.io'],
 ];
 
+/**
+ * The family a catalog chart needs before it renders: kafka's templates
+ * `lookup` their own Kafka object, which fails while its kind is unknown.
+ */
+export const CHART_GROUPS: Readonly<Record<string, string>> = {
+  mongodb: 'psmdb.percona.com', kafka: 'kafka.strimzi.io', rabbitmq: 'rabbitmq.com', mariadb: 'k8s.mariadb.com',
+  clickhouse: 'clickhouse.altinity.com', redis: 'databases.spotahome.com', kubernetes: 'kamaji.clastix.io', 'kubernetes-nodes': 'kamaji.clastix.io',
+};
+
 const familyOf = new Map<string, number>(CRD_FAMILIES.flatMap((groups, i) => groups.map((g) => [g, i] as const)));
 
 const crdGroup = (doc: string) => /^ {2}group:\s*["']?([^\s"']+)/m.exec(doc)?.[1] ?? '';

@@ -3,7 +3,7 @@
 // the first object of its groups is applied, and informers of a missing API
 // wait for the registration instead of polling every second.
 import { describe, expect, it } from 'vitest';
-import { CRD_FAMILIES, documentGroups, lazyCrds, splitCrds } from '../src/engine/cozystack-kw/crd-families';
+import { CHART_GROUPS, CRD_FAMILIES, documentGroups, lazyCrds, splitCrds } from '../src/engine/cozystack-kw/crd-families';
 import { ApiError, Kube } from '../src/engine/cozystack-kw/client';
 
 const crd = (name: string, group: string) => `apiVersion: apiextensions.k8s.io/v1\nkind: CustomResourceDefinition\nmetadata:\n  annotations:\n    controller-gen.kubebuilder.io/version: v0.16.1\n  name: ${name}\nspec:\n  group: ${group}\n  names:\n    kind: X\n`;
@@ -45,6 +45,11 @@ describe('lazy operator CRDs', () => {
     expect(lazy.get(kafka)).toHaveLength(2);
     // Kamaji's control plane and its etcd belong to one family: the controllers create each other's objects.
     expect(lazy.get(clusters)).toHaveLength(2);
+  });
+
+  it('names a lazy family for every catalog chart whose operator it needs', () => {
+    for (const [chart, group] of Object.entries(CHART_GROUPS)) expect(CRD_FAMILIES.some((f) => f.includes(group)), chart).toBe(true);
+    expect(Object.keys(CHART_GROUPS).sort()).toEqual(['clickhouse', 'kafka', 'kubernetes', 'kubernetes-nodes', 'mariadb', 'mongodb', 'rabbitmq', 'redis']);
   });
 
   it('reads the API groups of rendered documents', () => {
