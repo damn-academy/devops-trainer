@@ -436,7 +436,7 @@ export function veleroDriver(kube: Kube, log: (s: string) => void, guest: () => 
     }
     if (rules.length) {
       const name = `restore-modifiers-${j.metadata.namespace}-${j.metadata.name}`.slice(0, 253);
-      const data = { 'resource-modifier-rules.yaml': stringify({ version: 'v1', resourceModifierRules: rules }) };
+      const data = { 'resource-modifier-rules.yaml': stringify({ version: 'v1', resourceModifierRules: rules }, { version: '1.1' }) };
       const existing = await kube.getOr(apiPath('v1', 'configmaps', VELERO_NS, name));
       if (existing) await kube.merge(apiPath('v1', 'configmaps', VELERO_NS, name), { data });
       else await kube.create(apiPath('v1', 'configmaps', VELERO_NS), { apiVersion: 'v1', kind: 'ConfigMap', metadata: { name, namespace: VELERO_NS, labels: { [OWNED_NAME]: j.metadata.name, [OWNED_NS]: j.metadata.namespace } }, data });
