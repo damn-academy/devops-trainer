@@ -33,7 +33,9 @@ export class Editor {
   }
 
   text(): string {
-    return this.lines.join('\n') + '\n';
+    // The empty line a cut of the last line leaves behind is not part of the file.
+    const lines = this.lines.length > 1 && this.lines.at(-1) === '' ? this.lines.slice(0, -1) : this.lines;
+    return lines.join('\n') + '\n';
   }
 
   private get height(): number {
@@ -128,8 +130,11 @@ export class Editor {
     } else if (k === '\x0b') {
       if (!this.lastWasCut) this.cut = [];
       this.cut.push(line);
-      if (this.lines.length > 1) this.lines.splice(this.row, 1);
-      else this.lines[0] = '';
+      // As nano: cutting the last line leaves the cursor on an empty line below
+      // the text, not at the end of the line above, so the next typing starts a
+      // line of its own (personas C1, 17.12.2026).
+      if (this.lines.length > 1 && this.row < this.lines.length - 1) this.lines.splice(this.row, 1);
+      else this.lines[this.row] = '';
       this.col = 0;
       this.lastWasCut = true;
       this.modified = true;

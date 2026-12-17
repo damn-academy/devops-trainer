@@ -36,6 +36,31 @@ export interface PaneOptions {
   closeLabel?: string;
 }
 
+/**
+ * What redraws the prompt and the typed line: from the row the cursor is on
+ * (`row`, counted from the prompt's first row) up to the first row, clear
+ * below, the prompt and the line, then the cursor to its place. A line longer
+ * than the terminal wraps onto further rows; going back up first keeps the
+ * prompt from being printed again on every wrap (personas C1, 17.12.2026: a
+ * long kubectl line filled the screen with copies). Returns the cursor's row.
+ */
+export function drawInput(prompt: string, line: string, cursor: number, cols: number, row: number): { out: string; row: number } {
+  // eslint-disable-next-line no-control-regex
+  const promptLen = prompt.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '').length;
+  const width = Math.max(1, cols);
+  const end = promptLen + line.length;
+  let out = `${row > 0 ? `\x1b[${row}A` : ''}\r\x1b[J${prompt}${line}`;
+  // At the right edge the terminal waits to wrap; a space and \r make it wrap now.
+  if (end > 0 && end % width === 0) out += ' \r';
+  const endRow = Math.floor(end / width);
+  const at = promptLen + cursor;
+  const to = Math.floor(at / width);
+  if (endRow > to) out += `\x1b[${endRow - to}A`;
+  out += '\r';
+  if (at % width) out += `\x1b[${at % width}C`;
+  return { out, row: to };
+}
+
 /** True for a command line that keeps running until Ctrl+C: kubectl get … -w, watch …. */
 export const isWatch = (line: string): boolean => /^watch\b/.test(line) || (/^(kubectl|k)\s+get\b/.test(line) && /(^|\s)(-w|--watch|--watch-only)(\s|$)/.test(line));
 
@@ -51,6 +76,10 @@ export class Pane {
   /** The command line running now, if any. */
   runningLine: string | null = null;
   private pending: string[] = [];
+  /** The row of the prompt line's start the cursor is on, counted from that start: a long line wraps. */
+  private cursorRow = 0;
+  /** Whether the running command's last output ended a line; if not, the prompt starts a new one. */
+  private lineOpen = false;
   private notices: string[] = [];
   private ready: Promise<void>;
   onFocus: () => void = () => {};
@@ -167,7 +196,8 @@ export class Pane {
         this.notices.push(text);
         return;
       }
-      this.term.write(`\r\x1b[K${text}\r\n`);
+      this.term.write(`${this.toInputStart()}${text}\r\n`);
+      this.cursorRow = 0;
       this.redraw();
     });
   }
@@ -194,13 +224,25 @@ export class Pane {
     this.line = '';
     this.cursor = 0;
     this.hist = -1;
+    this.cursorRow = 0;
     this.term.write(this.promptText());
   }
 
+  /** Moves to the start of the prompt line, however many rows the typed line wrapped onto, and clears below. */
+  private toInputStart(): string {
+    return `${this.cursorRow > 0 ? `\x1b[${this.cursorRow}A` : ''}\r\x1b[J`;
+  }
+
+  /**
+   * Draws the prompt and the line again. A line longer than the terminal
+   * wraps onto further rows; going back up to the first of them before
+   * drawing keeps the prompt from being printed again on every wrap
+   * (personas C1, 17.12.2026: a long kubectl line filled the screen with copies).
+   */
   private redraw() {
-    this.term.write(`\r\x1b[K${this.promptText()}${this.line}`);
-    const back = this.line.length - this.cursor;
-    if (back > 0) this.term.write(`\x1b[${back}D`);
+    const r = drawInput(this.promptText(), this.line, this.cursor, this.term.cols, this.cursorRow);
+    this.cursorRow = r.row;
+    this.term.write(r.out);
   }
 
   private input(d: string) {
@@ -245,6 +287,7 @@ export class Pane {
         return;
       case '\x0c':
         this.term.clear();
+        this.cursorRow = 0;
         this.redraw();
         return;
       case '\x15':
@@ -263,10 +306,10 @@ export class Pane {
         this.redraw();
         return;
       case '\x1b[D':
-        if (this.cursor > 0) { this.cursor--; this.term.write(d); }
+        if (this.cursor > 0) { this.cursor--; this.redraw(); }
         return;
       case '\x1b[C':
-        if (this.cursor < this.line.length) { this.cursor++; this.term.write(d); }
+        if (this.cursor < this.line.length) { this.cursor++; this.redraw(); }
         return;
       case '\x1b[A':
       case '\x1b[B': {
@@ -286,7 +329,10 @@ export class Pane {
           const word = this.line.slice(0, this.cursor).split(/\s+/).pop() ?? '';
           this.insert(`${c[0].slice(word.length)} `);
         } else if (c.length > 1) {
+          this.cursor = this.line.length;
+          this.redraw();
           this.term.write(`\r\n${c.join('  ')}\r\n`);
+          this.cursorRow = 0;
           this.redraw();
         }
         return;
@@ -312,14 +358,26 @@ export class Pane {
     const line = this.line;
     this.runningLine = line.trim();
     this.hint.hidden = !isWatch(this.runningLine);
+    // Below the whole typed line, however many rows it took.
+    this.cursor = this.line.length;
+    this.redraw();
     this.term.write('\r\n');
+    this.cursorRow = 0;
+    this.lineOpen = false;
     const ctrl = new AbortController();
     this.running = ctrl;
     const term = this.term;
+    const wrote = (s: string) => {
+      // Leaving the full-screen editor restores the screen with the cursor below the command.
+      if (s.includes('\x1b[?1049l')) { this.lineOpen = false; return; }
+      // eslint-disable-next-line no-control-regex
+      const text = s.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '');
+      if (text) this.lineOpen = !/\n$/.test(text);
+    };
     const io: ShellIO = {
-      out: (s) => term.write(s),
-      err: (s) => term.write(`\x1b[31m${s}\x1b[0m`),
-      clear: () => term.write('\x1b[H\x1b[2J\x1b[3J'),
+      out: (s) => { wrote(s); term.write(s); },
+      err: (s) => { wrote(s); term.write(`\x1b[31m${s}\x1b[0m`); },
+      clear: () => { this.lineOpen = false; term.write('\x1b[H\x1b[2J\x1b[3J'); },
       signal: ctrl.signal,
       cols: term.cols,
       rows: term.rows,
@@ -338,10 +396,13 @@ export class Pane {
       this.hint.hidden = true;
       this.keyListeners.clear();
       if (ctrl.signal.aborted) term.write('\r\n');
-      // Keep the cursor at the start of a fresh line.
+      // Keep the cursor at the start of a fresh line. The terminal parses
+      // writes later, so its cursor position is not known yet here: output that
+      // did not end its line (jsonpath without {"\n"}, curl of a page without a
+      // final newline) gets one, or the next prompt would draw over it.
       term.write('\x1b[0m');
-      const buf = term.buffer.active;
-      if (buf.cursorX !== 0) term.write('\r\n');
+      if (this.lineOpen && !ctrl.signal.aborted) term.write('\r\n');
+      this.lineOpen = false;
       for (const n of this.notices.splice(0)) term.write(`${n}\r\n`);
       this.showPrompt();
       const next = this.pending.shift();

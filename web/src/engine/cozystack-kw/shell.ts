@@ -25,6 +25,7 @@ import './extensions';
 import { Contexts, type ClusterEndpoint } from './tenantk8s/contexts';
 import { outputRedirect, base64Filter } from './tenantk8s/pipes';
 import { workspace } from './gitops/repository';
+import { sed, sedArgs, sedFilter } from './sed';
 
 const DIM = '\x1b[2m';
 const BOLD = '\x1b[1m';
@@ -43,8 +44,10 @@ const HELP: [string, string][] = [
   ['ls, cat <file>', 'the files in your home directory'],
   ['nano <file>', 'edit a file (Ctrl+S saves, Ctrl+X leaves); vi and edit open the same editor'],
   ['cp <from> <to>', 'copy a file in your home directory'],
-  ['<cmd> | grep|head|tail|wc|sort', 'filter the output of a command'],
-  ['history, clear, echo', 'the usual shell built-ins'],
+  ["sed [-i] 's/old/new/' <file>", 'replace text in a file (-i writes it back); also after a pipe'],
+  ['<cmd> | grep|head|tail|wc|sort|sed|base64 -d', 'filter the output of a command'],
+  ['export NAME=value, $NAME, $(command)', 'variables and command substitution, as in bash'],
+  ['history, clear, echo, env', 'the usual shell built-ins'],
 ];
 
 const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((res) => {
@@ -60,6 +63,8 @@ export interface ShellOptions {
   onContext?: (context: string) => void;
   /** Environment variables the lab gives the terminal (a lab's setup, prepare.ts); `export` overrides them. */
   env?: () => Record<string, string>;
+  /** Called when a command line has finished (the stage saves the platform soon after a change). */
+  onCommand?: (line: string, exit: number) => void;
 }
 
 export class CozyShell implements Machine {
@@ -94,7 +99,7 @@ export class CozyShell implements Machine {
     const words = line.split(/\s+/);
     const word = words.at(-1) ?? '';
     const pool = words.length <= 1
-      ? ['kubectl', 'psql', 'virtctl', 'node', 'help', 'clear', 'watch', 'ls', 'cat', 'nano', 'cp', 'history', 'echo', ...extensionCommands().flatMap((x) => x.names)]
+      ? ['kubectl', 'psql', 'virtctl', 'node', 'help', 'clear', 'watch', 'ls', 'cat', 'nano', 'cp', 'sed', 'export', 'env', 'history', 'echo', ...extensionCommands().flatMap((x) => x.names)]
       : ['get', 'describe', 'delete', 'apply', 'create', 'explain', 'api-resources', 'cordon', 'drain', 'uncordon', 'console', 'nodes', 'pods', 'pvc', 'tenants', 'postgreses', 'vmdisks', 'vminstances', 'applicationdefinitions', 'helmreleases', 'hr', 'resourcequota', 'namespaces', 'storageclasses', 'datavolumes', 'virtualmachines', 'virtualmachineinstances', 'vmi', 'tenant-root', 'tenant-academy', '-n', '-o', 'wide', 'yaml', '-A', '-w', '--ignore-daemonsets', '--delete-emptydir-data', 'srv1', 'srv2', 'srv3', 'fail', 'recover', ...Object.keys(this.files())];
     return [...new Set(pool)].filter((w) => w.startsWith(word) && word.length > 0);
   }
@@ -121,6 +126,7 @@ export class CozyShell implements Machine {
       if (r.quit) this.session = null;
       io.out(r.out);
       this.track(line, 0, r.out, true);
+      this.o.onCommand?.(`psql> ${line.trim()}`, 0);
       return 0;
     }
     const trimmed = line.trim();
@@ -135,9 +141,79 @@ export class CozyShell implements Machine {
       fact.out = clip(captured);
     };
     const tee: ShellIO = { ...io, out: (s) => { seen(s); io.out(s); }, err: (s) => { seen(s); io.err(s); } };
-    const redirect = outputRedirect(trimmed);
+    let expanded: string;
+    try { expanded = await this.expand(trimmed, tee); }
+    catch (e) { tee.err(`${(e as Error).message}\n`); fact.exit = 2; return 2; }
+    const code = await this.pipeline(expanded, tee, io);
+    this.lastExit = code;
+    fact.exit = code;
+    fact.out = clip(captured);
+    fact.at = this.record.clock();
+    // The cluster the command went to: kubectl and flux select it from the kubeconfig (tenantk8s/contexts.ts).
+    if (this.ranIn) fact.context = this.ranIn;
+    this.o.onCommand?.(trimmed, code);
+    return code;
+  }
+
+  /** The exit code of the last command line, for `$?`. */
+  private lastExit = 0;
+
+  /**
+   * Parameter and command substitution as bash does it before running a line:
+   * `$NAME`, `${NAME}`, `$?` and `$(command)`, but not inside single quotes.
+   * An unquoted value becomes one word (bash would split it at spaces; the
+   * labs pass keys and passwords this way, which have none); an empty
+   * unquoted value disappears, as in bash.
+   */
+  async expand(line: string, io: ShellIO): Promise<string> {
+    if (!line.includes('$')) return line;
+    const env = { ...this.o.env?.(), ...this.env };
+    let out = '';
+    let quote: '' | '"' | "'" = '';
+    const put = (value: string) => {
+      if (quote === '"') out += value.replace(/(["\\$`])/g, '\\$1');
+      else if (value) out += `'${value.replace(/'/g, "'\\''")}'`;
+    };
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (quote === "'") { out += c; if (c === "'") quote = ''; continue; }
+      if (c === '\\' && i + 1 < line.length) { out += c + line[++i]; continue; }
+      if (c === '"' || c === "'") { if (!quote) quote = c; else if (quote === c) quote = ''; out += c; continue; }
+      if (c !== '$') { out += c; continue; }
+      const rest = line.slice(i + 1);
+      if (rest.startsWith('(')) {
+        let depth = 0;
+        let q = '';
+        let j = i + 1;
+        for (; j < line.length; j++) {
+          const d = line[j];
+          if (q) { if (d === q) q = ''; continue; }
+          if (d === '"' || d === "'") q = d;
+          else if (d === '(') depth++;
+          else if (d === ')' && --depth === 0) break;
+        }
+        if (j >= line.length) throw new Error('bash: unexpected end of line while looking for matching `)\'');
+        const inner = line.slice(i + 2, j);
+        let buf = '';
+        const cap: ShellIO = { ...io, out: (s) => { buf += s; }, clear: () => {} };
+        this.lastExit = await this.pipeline(await this.expand(inner.trim(), io), cap, cap);
+        put(buf.replace(/\n+$/, ''));
+        i = j;
+        continue;
+      }
+      const m = /^(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*)|(\?))/.exec(rest);
+      if (!m || !m[0]) { out += c; continue; }
+      put(m[3] ? String(this.lastExit) : env[m[1] ?? m[2]] ?? '');
+      i += m[0].length;
+    }
+    return out;
+  }
+
+  /** One command line after substitution: an output redirection, pipes and filters. */
+  private async pipeline(line: string, tee: ShellIO, io: ShellIO): Promise<number> {
+    const redirect = outputRedirect(line);
     const targets = redirect.target === undefined ? [] : this.split(redirect.target);
-    if (redirect.target !== undefined && targets.length !== 1) { tee.err('error: expected one output file\n'); fact.exit = 2; return 2; }
+    if (redirect.target !== undefined && targets.length !== 1) { tee.err('error: expected one output file\n'); return 2; }
     let redirected = '';
     const output: ShellIO = targets.length ? { ...tee, out: (s) => { redirected += s; } } : tee;
     const stages = splitPipes(redirect.line);
@@ -150,10 +226,10 @@ export class CozyShell implements Machine {
       for (const st of stages.slice(1)) {
         const argv = this.split(st);
         let r: string | null;
-        try { r = base64Filter(argv, buf) ?? filter(argv, buf); }
+        try { r = base64Filter(argv, buf) ?? sedFilter(argv, buf) ?? filter(argv, buf); }
         catch (e) { tee.err(`${(e as Error).message}\n`); code = 1; buf = ''; break; }
         if (r === null) {
-          tee.err(`${argv[0]}: only base64, grep, head, tail, wc and sort work after a pipe here\n`);
+          tee.err(`${argv[0]}: only base64, sed, grep, head, tail, wc and sort work after a pipe here\n`);
           code = 127;
           buf = '';
           break;
@@ -166,11 +242,6 @@ export class CozyShell implements Machine {
       const path = workspace.path(targets[0]);
       this.files()[path] = (redirect.append ? this.files()[path] ?? '' : '') + redirected;
     }
-    fact.exit = code;
-    fact.out = clip(captured);
-    fact.at = this.record.clock();
-    // The cluster the command went to: kubectl and flux select it from the kubeconfig (tenantk8s/contexts.ts).
-    if (this.ranIn) fact.context = this.ranIn;
     return code;
   }
 
@@ -186,6 +257,12 @@ export class CozyShell implements Machine {
       env[k] = v.join('=');
       argv = argv.slice(1);
     }
+    // NAME=value alone sets a shell variable (PASSWORD=$(… | jq …) in the lessons), kept like an exported one.
+    if (argv.length === 1 && /^[A-Za-z_][A-Za-z0-9_]*=/.test(argv[0])) {
+      const [k, ...v] = argv[0].split('=');
+      this.env[k] = v.join('=');
+      return 0;
+    }
     const [cmd, ...args] = argv;
     if (!cmd) return 0;
     switch (cmd) {
@@ -196,9 +273,30 @@ export class CozyShell implements Machine {
       case 'clear': io.clear(); return 0;
       case 'history': this.history.forEach((h, i) => io.out(`${String(i + 1).padStart(5)}  ${h}\n`)); return 0;
       case 'export':
-        for (const a of args) { const m = /^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/.exec(a); if (!m) { io.err('export: expected NAME=value\n'); return 2; } this.env[m[1]] = m[2]; }
+        if (!args.length || args[0] === '-p') {
+          for (const [k, v] of Object.entries({ ...this.o.env?.(), ...this.env }).sort()) io.out(`declare -x ${k}="${v}"\n`);
+          return 0;
+        }
+        for (const a of args) {
+          const m = /^([A-Za-z_][A-Za-z0-9_]*)(?:=(.*))?$/.exec(a);
+          if (!m) { io.err(`export: \`${a}': not a valid identifier\n`); return 1; }
+          if (m[2] !== undefined) this.env[m[1]] = m[2];
+        }
         return 0;
-      case 'echo': io.out(`${args.join(' ')}\n`); return 0;
+      case 'unset': for (const a of args) delete this.env[a]; return 0;
+      case 'env':
+      case 'printenv': {
+        const all = { ...this.o.env?.(), ...this.env };
+        if (args.length) { const v = all[args[0]]; if (v === undefined) return 1; io.out(`${v}\n`); return 0; }
+        for (const [k, v] of Object.entries(all).sort()) io.out(`${k}=${v}\n`);
+        return 0;
+      }
+      case 'echo': {
+        const noNewline = args[0] === '-n';
+        io.out(`${(noNewline ? args.slice(1) : args).join(' ')}${noNewline ? '' : '\n'}`);
+        return 0;
+      }
+      case 'sed': return this.sed(args, io);
       case 'ls': { workspace.pullFiles(this.files()); const names = workspace.fs.list(workspace.fs.resolve(args[0] ?? '.')); io.out(names.join('  ') + (names.length ? '\n' : '')); return 0; }
       case 'cat': {
         let code = 0;
@@ -672,6 +770,26 @@ export class CozyShell implements Machine {
   }
 
   /** A nano-like full-screen editor on a home file (the gitops lab's editor); raw keys only, so not in the one-line Sandbox terminal. */
+  /** sed on files of the home directory; -i writes the result back (a pipe goes through sedFilter). */
+  private sed(args: string[], io: ShellIO): number {
+    try {
+      const a = sedArgs(args);
+      if (!a.files.length) { io.err('sed: no input files (pipe a command into sed, or name a file)\n'); return 1; }
+      for (const name of a.files) {
+        const path = workspace.path(name);
+        const text = this.files()[path];
+        if (text === undefined) { io.err(`sed: can't read ${name}: No such file or directory\n`); return 2; }
+        const result = sed(a.scripts, text, a);
+        if (a.inPlace) this.files()[path] = result;
+        else io.out(result);
+      }
+      return 0;
+    } catch (e) {
+      io.err(`${(e as Error).message}\n`);
+      return 1;
+    }
+  }
+
   private async edit(cmd: string, args: string[], io: ShellIO): Promise<number> {
     const arg = args.find((a) => !a.startsWith('-'));
     const f = arg ? workspace.path(arg) : undefined;
@@ -680,8 +798,8 @@ export class CozyShell implements Machine {
     if (!listen || this.oneLine) { io.err(`${cmd}: this terminal cannot run a full-screen editor\n`); return 1; }
     const files = this.files();
     const ed = new Editor(files[f] ?? '', f, io.cols, io.rows, files[f] === undefined);
-    // As nano by default: Enter starts the new line at the left edge.
-    ed.autoIndent = false;
+    // Enter keeps the indentation of the line, as nano does with autoindent on:
+    // the labs' drafts are YAML (personas C1, 17.12.2026).
     io.out('\x1b[?1049h\x1b[2J');
     io.out(ed.render());
     return new Promise<number>((resolve) => {
