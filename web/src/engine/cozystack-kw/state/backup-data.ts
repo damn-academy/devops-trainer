@@ -74,7 +74,7 @@ export async function takeDatabaseBackup(cluster: string, location: ArchiveLocat
 }
 
 /** Counters of the archive's work, for diagnosing a slow terminal (tests read them). */
-export const archiveStats = { checkpoints: 0, materialized: 0, full: 0, ms: 0, bytes: 0, dumpMs: 0, deltaMs: 0, fingerprintMs: 0 };
+export const archiveStats = { checkpoints: 0, materialized: 0, full: 0, ms: 0, bytes: 0, dumpMs: 0, deltaMs: 0, fingerprintMs: 0, stage: '' };
 async function checkpoint(cluster: string, at: number, seed?: { data: Uint8Array; fingerprint: string }): Promise<void> {
   const started = Date.now();
   try { await writeCheckpoint(cluster, at, seed); } finally { archiveStats.ms += Date.now() - started; }
@@ -162,9 +162,13 @@ export async function recoverDatabase(source: string, target: string, options: {
   const wal = time === undefined ? undefined : (checkpoints.get(source) ?? []).filter((c) => c.at >= selected.at && c.at <= time && c.bucket === selected.bucket && c.key.startsWith(`${selected.prefix}/wals/`)).at(-1);
   const object = s3store.get(wal?.bucket ?? selected.bucket, wal?.key ?? selected.key);
   if (!object?.data) throw new Error('backup data not found in object store');
+  const stage = (what: string) => { archiveStats.stage = `${new Date().toISOString().slice(11, 19)} recover ${target}: ${what}`; };
+  stage(wal ? 'replaying the archive' : 'loading the base backup');
   // PGlite loads the tar as it is; compressing 30 MB here held the barrier for minutes under load.
   await restoreDatabase(target, wal ? new Blob([await materialize(source, wal.key, wal.bucket) as Uint8Array<ArrayBuffer>], { type: 'application/x-tar' }) : object.data);
+  stage('reading the restored database');
   const dataMatched = await fingerprint(target) === (wal?.fingerprint ?? selected.fingerprint);
+  stage('done');
   restored.set(target, { source, target, dataMatched, at: time ?? selected.at });
   if (!dataMatched) throw new Error('restored database contents do not match the archived checkpoint');
   return selected;
