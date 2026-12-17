@@ -163,6 +163,10 @@ describe.skipIf(!enabled)('C1 labs: every lab reaches its goals', () => {
     const line = `STORAGE after ${ctx.task.name.slice(0, 40)}: used ${q?.status?.used?.['requests.storage']} of ${q?.status?.hard?.['requests.storage']}; claims ${pvcs.length}: ${pvcs.map((c: { metadata: { name: string }; spec: { resources: { requests: { storage: string } } } }, i: number) => `${c.metadata.name}=${c.spec.resources.requests.storage}<-${owners[i]}`).join(', ')}`;
     h.log.push(line);
     console.log(line);
+    // The databases' state after each lab, so that a database stuck before Ready shows why.
+    const pg = await h.tab.kubectl(['get', 'clusters.postgresql.cnpg.io', '-n', 'tenant-academy', '-o', 'jsonpath={range .items[*]}{.metadata.name} {.status.phase} | {.status.phaseReason} | ready={.status.readyInstances}{"\\n"}{end}']);
+    const pods = await h.tab.kubectl(['get', 'pods', '-n', 'tenant-academy', '-l', 'cnpg.io/podRole=instance', '-o', 'wide']);
+    console.log(`POSTGRES after ${ctx.task.name.slice(0, 40)}:\n${pg.stdout}${pg.stderr}\n${pods.stdout}`);
   });
   afterAll(() => {
     h.tab?.stop();
