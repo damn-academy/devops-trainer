@@ -1,13 +1,14 @@
-# Time Machine runtime, era D (v1.6 to v1.36)
+# Time Machine runtime, era D (v1.6 to v1.38)
 
 Era D of the Kubernetes Time Machine (design: `design/k8s-time-machine/DESIGN.ru.md`)
 covers every minor release from v1.6, the first one whose apiserver stores
-objects in etcd v3 by default, to v1.36. For each release, `build.sh` compiles
+objects in etcd v3 by default, to v1.36, and also v1.38. For each release, `build.sh` compiles
 the real kube-apiserver, kube-controller-manager, kube-scheduler and kubectl of
 that release, together with an in-memory etcd v3, into one
 `GOOS=js GOARCH=wasm` binary `tm-<version>.wasm`, using today's Go (1.27). The
 binary runs the whole control plane in one browser tab. v1.37 is
-`tools/kube-wasm`, on which this runtime is modelled.
+`tools/kube-wasm`, on which this runtime is modelled; v1.38 is built here
+again, with the glue of v1.28 and later.
 
 ## Layout
 
