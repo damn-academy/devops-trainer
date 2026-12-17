@@ -62,7 +62,8 @@ if (values.command) {
   await cmd.click();
   await page.locator('.ckl-term .xterm').click();
   await page.keyboard.press('Enter');
-  await page.waitForFunction(() => document.querySelector('.cl-goals li[data-done="1"]') !== null, null, { timeout: 60_000, polling: 500 });
+  await page.waitForFunction(() => document.querySelector('.cl-goals li[data-done="1"]') !== null, null, { timeout: 60_000, polling: 500 })
+    .catch(async (e) => { console.log('TERMINAL', (await page.locator('.ckl-term .xterm-rows').textContent().catch(() => ''))?.slice(-1500)); await fail(e); });
   step(`first goal ticked: ${(await page.locator('.cl-goals li[data-done="1"]').first().textContent())?.trim()}`);
   await shot(page, '3-goal');
 }
