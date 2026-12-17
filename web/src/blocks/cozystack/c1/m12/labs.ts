@@ -30,8 +30,8 @@ export const labLoadAlert = lesson({
   slug: 'lab-load-alert',
   title: bi('Лабораторная работа «Нагрузка и оповещение»', 'Lab: load and an alert'),
   summary: bi(
-    'Вы задерживаете блокировку таблицы в базе `orders` и даёте нагрузку записью, находите на панели CloudNativePG рост ждущих подключений, дожидаетесь, пока в Alerta тенанта сработает правило `BackendsWaiting`, находите в журналах консоли ждавшие запросы и снимаете блокировку.',
-    'You hold a table lock in the database `orders` and load it with writes, find the rise of waiting connections on the CloudNativePG dashboard, wait for the rule `BackendsWaiting` to fire in the tenant’s Alerta, find the waiting queries in the console’s logs and release the lock.',
+    'Вы задерживаете блокировку таблицы в базе `orders` и даёте нагрузку записью, находите на вкладке «Мониторинг» рост ждущих подключений, дожидаетесь, пока в Alerta тенанта сработает правило `BackendsWaiting`, находите в журналах консоли ждавшие запросы и снимаете блокировку.',
+    'You hold a table lock in the database `orders` and load it with writes, find the rise of waiting connections on the Monitoring tab, wait for the rule `BackendsWaiting` to fire in the tenant’s Alerta, find the waiting queries in the console’s logs and release the lock.',
   ),
   introduces: [],
   uses: ['cozy.tenant-dashboards', 'cozy.alert-rule', 'cozy.alerta', 'cozy.console-logs', 'cozy.tenant-monitoring', 'cozy.cloudnative-pg', 'cozy.access-level'],
