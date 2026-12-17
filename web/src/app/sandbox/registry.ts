@@ -526,8 +526,8 @@ export const EMULATORS: SandboxEmulator[] = [
       'This runs the real `cozystack-api` 1.8 as an aggregated API server of the real kube-apiserver in the tab, with the platform’s real CRDs and ApplicationDefinitions. The Cozystack console is the same build the platform ships. The platform has three servers; databases are ordered through `apps.cozystack.io`, while their operators and Helm are emulated. Postgres answers SQL through PGlite.',
     ),
     limits: bi(
-      'Пока из каталога устанавливаются только тенанты и Postgres, а остальные приложения остаются в состоянии «не готово». Поды здесь не запускают контейнеры, кроме Postgres на PGlite. После перезагрузки страницы платформа запускается заново с чистого состояния.',
-      'Only tenants and Postgres install; other applications stay not ready. Pods run no containers, apart from Postgres on PGlite. The state is lost when the page reloads.',
+      'Из каталога устанавливаются тенанты, Postgres, диски и виртуальные машины (VMDisk и VMInstance) и Info, а остальные приложения остаются в состоянии «не готово». Поды здесь не запускают контейнеры, кроме Postgres на PGlite и консоли гостевой системы CirrOS. После перезагрузки страницы платформа запускается заново с чистого состояния.',
+      'Tenants, Postgres, VMDisk, VMInstance and Info install; other applications stay not ready. Pods run no containers, apart from Postgres on PGlite and the serial console of a CirrOS guest. The state is lost when the page reloads.',
     ),
     needs: { downloadMB: 71, ramMB: 2400, device: 'computer' },
     source: ['tools/cozy-wasm', 'web/src/engine/cozystack-kw'],
