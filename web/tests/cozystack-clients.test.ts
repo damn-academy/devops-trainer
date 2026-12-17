@@ -4,6 +4,7 @@ import { clientSqlFacts, executeSql, sqlDialect } from '../src/engine/cozystack-
 import { awsProfile } from '../src/engine/cozystack-kw/clients/aws';
 import { stateParts } from '../src/engine/cozystack-kw/ext';
 import { kafkaPoolManifests } from '../src/engine/cozystack-kw/apps/kafka-hooks';
+import { isPlatformBucket } from '../src/engine/cozystack-kw/apps/bucket';
 import { stringify, parse } from 'yaml';
 
 describe('C1 application clients', () => {
@@ -46,5 +47,10 @@ describe('C1 application clients', () => {
     const [rendered] = kafkaPoolManifests([hook], { apiVersion: 'helm.toolkit.fluxcd.io/v2', kind: 'HelmRelease', metadata: { name: 'kafka-events', uid: 'release-uid' } });
     expect(parse(rendered).spec).toEqual({ replicas: 3, roles: ['broker'] });
     expect(parse(rendered).metadata.ownerReferences[0].uid).toBe('release-uid');
+  });
+  it('forces the system release only for the platform bucket, as backupstrategy-controller of 1.8.0 does', () => {
+    expect(isPlatformBucket('tenant-root', 'bucket-cozy-backups')).toBe(true);
+    expect(isPlatformBucket('tenant-academy', 'bucket-exports')).toBe(false);
+    expect(isPlatformBucket('tenant-root', 'bucket-artifacts')).toBe(false);
   });
 });

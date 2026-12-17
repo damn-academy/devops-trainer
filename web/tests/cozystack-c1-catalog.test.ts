@@ -116,7 +116,14 @@ describe.skipIf(!DIR || !existsSync(`${DIR}/cozy.wasm`))('C1 catalog against rea
     await until(async () => !!await tab.client.getOr(apiPath('v1', 'secrets', ns, 'bucket-artifacts-writer')), 'BucketInfo credentials', 150_000);
     const info = JSON.parse(await secret('bucket-artifacts-writer', 'BucketInfo'));
     expect(Object.keys(info.spec.secretS3).sort()).toEqual(['accessKeyID', 'accessSecretKey', 'endpoint', 'region']);
-    // system/bucket/templates/user-credentials.yaml: the learner-facing Secret.
+    // system/bucket/templates/user-credentials.yaml: the learner-facing Secret. bucket-artifacts-system
+    // rendered before the driver's Secret existed, and 1.8.0 forces only the platform bucket's release,
+    // so the Secret stays missing until the platform team forces the upgrade (forceAt = requestedAt).
+    await new Promise((r) => setTimeout(r, 5000));
+    expect(await tab.client.getOr(apiPath('v1', 'secrets', ns, 'bucket-artifacts-writer-credentials'))).toBeFalsy();
+    const at = new Date().toISOString();
+    const forced = await tab.kubectl(['annotate', 'helmreleases.helm.toolkit.fluxcd.io', 'bucket-artifacts-system', '-n', ns, '--overwrite', `reconcile.fluxcd.io/requestedAt=${at}`, `reconcile.fluxcd.io/forceAt=${at}`]);
+    expect(forced.code, forced.stderr).toBe(0);
     await until(async () => !!await tab.client.getOr(apiPath('v1', 'secrets', ns, 'bucket-artifacts-writer-credentials')), 'user credentials Secret', 60_000);
     const user = (await tab.client.get(apiPath('v1', 'secrets', ns, 'bucket-artifacts-writer-credentials')));
     expect(user.metadata.labels?.['apps.cozystack.io/user-secret']).toBe('true');
