@@ -221,12 +221,22 @@ export function databaseFor(cluster: string): Promise<PGlite> {
         for (const observe of observers) await observe(cluster, Date.now());
       };
       archiveWrites.set(cluster, changed);
+      // PGlite starts Postgres with search_path=pg_catalog on its command line
+      // (its bootstrap needs it) and sets the session to public afterwards, so
+      // RESET search_path (or RESET ALL, or SET … TO DEFAULT) goes back to
+      // pg_catalog: the next CREATE TABLE of a lab or a learner lands in the
+      // system catalog, invisible to the facts and to backups (after the
+      // failover lab's setup, module 7's orders table did). The session keeps
+      // PostgreSQL's own default instead.
+      const keepSearchPath = async (sql: string) => {
+        if (/\breset\s+(search_path|all)\b|\bsearch_path\s*(to|=)\s*default\b/i.test(sql)) await exec('SET search_path TO "$user", public').catch(() => {});
+      };
       // A caller that took this instance before it was closed for idleness
       // (closeIdleDatabases) runs its statement on the reopened database.
       pg.exec = (sql, options) => use(cluster, async () => {
         const result = await withStateMutation(async () => {
           if (pg.closed) return REOPEN;
-          const result = await exec(sql, options); await changed(); return result;
+          const result = await exec(sql, options); await keepSearchPath(sql); await changed(); return result;
         });
         if (result === REOPEN) note(`exec on a closed instance of ${cluster}: reopened`);
         return result === REOPEN ? (await databaseFor(cluster)).exec(sql, options) : result;
@@ -234,7 +244,7 @@ export function databaseFor(cluster: string): Promise<PGlite> {
       pg.query = ((...args: Parameters<PGlite['query']>) => use(cluster, async () => {
         const result = await withStateMutation(async () => {
           if (pg.closed) return REOPEN;
-          const result = await query(...args); await changed(); return result;
+          const result = await query(...args); await keepSearchPath(String(args[0])); await changed(); return result;
         });
         return result === REOPEN ? (await databaseFor(cluster)).query(...args) : result;
       })) as PGlite['query'];
