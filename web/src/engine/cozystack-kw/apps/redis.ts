@@ -1,7 +1,8 @@
 // Golden 05-redis.txt; freshworks-oss redis-operator v3.3.5 (Cozystack fork):
 // rfr data StatefulSet, rfs sentinel Deployment, rfrm/rfrs role Services.
-import { apiPath } from '../client';
-import { registerEmulator, registerFacts, registerState } from '../ext';
+import { apiPath, type Obj } from '../client';
+import { milliOf } from '../quota';
+import { registerEmulator, registerFacts, registerState, type EmulatorEnv } from '../ext';
 import { ensureObjects, ownedMeta, ownedPods, pod, pvc, ready, service, watchOperator } from './operator';
 
 /** The data pods that were the primary, in order, by "<namespace>/<RedisFailover>": Sentinel's promotions. */
@@ -46,10 +47,25 @@ registerEmulator('redis', (env) => watchOperator(env, 'redis', 'databases.spotah
   await ensureObjects(env, objects);
   const sentinelLabels = { ...labels, 'app.kubernetes.io/component': 'sentinel' };
   // Deployment controller supplies the pod-template hash and generated pod suffix.
-  await env.client.ensure(apiPath('apps/v1', 'deployments', ns), { apiVersion: 'apps/v1', kind: 'Deployment', metadata: ownedMeta(o, `rfs-${name}`), spec: {
+  const sentinel = { apiVersion: 'apps/v1', kind: 'Deployment', metadata: ownedMeta(o, `rfs-${name}`), spec: {
     replicas: s.replicas ?? 3, selector: { matchLabels: sentinelLabels }, template: { metadata: { labels: sentinelLabels }, spec: {
       containers: [{ name: 'sentinel', image: s.image, resources: s.resources, ports: [{ name: 'sentinel', containerPort: 26379 }] }],
       topologySpreadConstraints: s.topologySpreadConstraints, ...(s.affinity ? { affinity: s.affinity } : {}),
     } },
-  } });
+  } };
+  await ensureSentinelDeployment(env, sentinel);
 }));
+
+/** redis-operator EnsureSentinelDeployment creates or updates the Deployment: a changed preset rolls the sentinels. */
+export async function ensureSentinelDeployment(env: Pick<EmulatorEnv, 'client'>, sentinel: Obj): Promise<void> {
+  const { namespace: ns, name } = sentinel.metadata;
+  if (await env.client.ensure(apiPath('apps/v1', 'deployments', ns), sentinel)) return;
+  const path = apiPath('apps/v1', 'deployments', ns, name);
+  const cur = await env.client.getOr(path);
+  const c = cur?.spec?.template?.spec?.containers?.[0];
+  const want = sentinel.spec.template.spec.containers[0];
+  const same = (a: Obj | undefined, b: Obj | undefined) => ['limits', 'requests'].every((k) => Object.entries(b?.[k] ?? {}).every(([n, q]) => milliOf(a?.[k]?.[n]) === milliOf(q)));
+  if (cur && (c?.image !== want.image || !same(c?.resources, want.resources) || cur.spec.replicas !== sentinel.spec.replicas)) {
+    await env.client.merge(path, { spec: { replicas: sentinel.spec.replicas, template: { spec: { containers: sentinel.spec.template.spec.containers } } } });
+  }
+}

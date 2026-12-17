@@ -130,6 +130,16 @@ describe('the capstone goals', () => {
     expect(restoredAfterMistake(c)).toBe(false);
     c.typed.push({ line: 'psql -h postgres-orders-back-rw.tenant-academy -U web orders -c "SELECT * FROM orders"', at: 1, exit: 0, out: ' id | item\n(3 rows)\n', who: 'academy-admin' });
     expect(restoredAfterMistake(c)).toBe(true);
+    // Read in an interactive psql connected to the restored database (the e2e and most learners).
+    c.typed = [];
+    expect(restoredAfterMistake(c)).toBe(false);
+    c.typed.push({ line: 'psql -h postgres-orders-back-rw.tenant-academy -U web orders', at: 1, exit: 0, out: 'psql (18.1, server 18.1)\n', who: 'academy-admin' });
+    c.typed.push({ line: 'psql> SELECT * FROM orders;', at: 2, exit: 0, out: ' id | item\n(3 rows)\n', who: 'academy-admin' });
+    expect(restoredAfterMistake(c)).toBe(true);
+    // The same SELECT in a session to the working database does not count.
+    c.typed = [{ line: 'psql -h postgres-orders-rw.tenant-academy -U web orders', at: 1, exit: 0, out: '', who: 'academy-admin' }, { line: 'psql> SELECT * FROM orders;', at: 2, exit: 0, out: '(0 rows)\n', who: 'academy-admin' }];
+    expect(restoredAfterMistake(c)).toBe(false);
+    c.typed.push({ line: 'psql -h postgres-orders-back-rw.tenant-academy -U web orders -c "SELECT * FROM orders"', at: 3, exit: 0, out: ' id | item\n(3 rows)\n', who: 'academy-admin' });
     // A restore taken before anything was deleted: the working database has the same rows.
     c.sql[`${NS}/postgres-orders`].orders = 3;
     expect(restoredAfterMistake(c)).toBe(false);

@@ -155,3 +155,47 @@ describe('E4 shared API boundaries', () => {
     expect(out).toMatch(/secretRef:\n\s+name: academy-kubeconfig/);
   });
 });
+
+describe('E4 worker nodes', () => {
+  it('reports the Kubernetes version the pool renders from the chart version map as the kubelet version', async () => {
+    const { reconcileWorkers } = await import('../src/engine/cozystack-kw/tenantk8s/kubelet');
+    const patches: { path: string; body: string }[] = [];
+    const kube = new Kube(async (path, init) => {
+      if (init?.method === 'PATCH') patches.push({ path, body: init.body! });
+      return Response.json(path.endsWith('/nodes') || path.endsWith('/pods') ? { items: [] } : {});
+    });
+    const vm = { metadata: { name: 'kubernetes-front-workers-abc-00000' }, spec: { domain: { cpu: { cores: 1 } } }, status: { phase: 'Running', conditions: [{ type: 'Ready', status: 'True' }] } };
+    // Cozystack v1.8.0 packages/apps/kubernetes/files/versions.yaml: "v1.35": "v1.35.6".
+    await reconcileWorkers(kube, [vm], 'tenant-academy/kubernetes-front', undefined, () => 'v1.35.6');
+    const status = patches.find((p) => p.path.endsWith('/nodes/kubernetes-front-workers-abc-00000/status'))!;
+    expect(JSON.parse(status.body).status.nodeInfo.kubeletVersion).toBe('v1.35.6');
+  });
+});
+
+describe('E4 a saved kubeconfig is judged by its content', () => {
+  it('records the file a redirect wrote, so the go-template of the chart NOTES.txt counts like jsonpath and base64 -d', async () => {
+    const { newRecorder } = await import('../src/engine/cozystack-kw/record');
+    const { frontKubeconfigFile } = await import('../src/blocks/cozystack/c1/labs/order-cluster');
+    const config = clusterConfig('front', 'https://kubernetes-front.tenant-academy.tab.invalid', 'capability');
+    // kubectl's go-template output of `printf "%s\n" (index .data "super-admin.conf" | base64decode)` (kubernetes chart NOTES.txt).
+    const tab = { kubectl: vi.fn(async () => ok(`${config}\n`)) } as unknown as CozystackTab;
+    const files: Record<string, string> = {};
+    const record = newRecorder();
+    const shell = new CozyShell(tab, () => ({ id: 'academy-admin', user: 'erin@example.org', groups: [] }), splitArgs, { files: () => files, record });
+    await shell.exec(`kubectl get tenantsecret kubernetes-front-admin-kubeconfig -n tenant-academy -o go-template='{{ printf "%s\\n" (index .data "super-admin.conf" | base64decode) }}' > front.kubeconfig`);
+    const fact = record.typed.at(-1)!;
+    expect(fact.wrote).toEqual({ path: 'front.kubeconfig', content: `${config}\n` });
+    expect(frontKubeconfigFile(fact.wrote!.content)).toBe(true);
+    // The base64 value itself, saved without decoding, is not a kubeconfig.
+    expect(frontKubeconfigFile(btoa(config))).toBe(false);
+  });
+});
+
+describe('psql reports the server version of the image the Cluster runs', () => {
+  it('takes 18.7 from the image the postgres chart of v1.8.0 renders for v18', async () => {
+    const { serverVersion } = await import('../src/engine/cozystack-kw/shell');
+    // goldens yaml/live/cnpg-cluster-postgres-orders.yaml: image ghcr.io/cloudnative-pg/postgresql:18.7-standard-trixie.
+    const tab = { client: new Kube(async () => Response.json({ spec: { imageName: 'ghcr.io/cloudnative-pg/postgresql:18.7-standard-trixie' }, status: { image: 'ghcr.io/cloudnative-pg/postgresql:18.7-standard-trixie' } })) } as unknown as CozystackTab;
+    expect(await serverVersion(tab, 'tenant-academy/postgres-orders')).toBe('18.7');
+  });
+});

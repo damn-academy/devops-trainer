@@ -11,6 +11,7 @@
 .cl-part-tab { width: 2rem; height: 2rem; border-radius: 50%; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); cursor: pointer; font-weight: 600; }
 .cl-part-tab[aria-current="step"] { background: var(--focus); color: #fff; border-color: var(--focus); }
 .cl-part-tab[data-done="1"]:not([aria-current]) { background: var(--c-ok-bg); border-color: var(--c-ok); }
+.cl-part-done { margin: .75rem 0 .35rem; font-weight: 600; }
 .cl-part-title { margin: .6rem 0 0; font-size: 1.2rem; }
 .cl-prose { margin: .5rem 0; }
 .cl-prose > p { margin: 0 0 .35rem; }

@@ -82,9 +82,9 @@ export function mountCozyLab(el: HTMLElement, props: { lab: string; mode?: 'less
     card.append(doneLine);
   };
 
-  const onKey = (e: KeyboardEvent) => {
-    if (e.key === 'Escape' && overlay && !overlay.hidden && !(e.target as HTMLElement)?.closest?.('.xterm, iframe')) close();
-  };
+  // The lab closes only by its own «back» button: Escape also closes the «Act as» list,
+  // an editor's prompt or a popover, and a stray Escape must not drop the learner out of
+  // the lab (personas C1, 17.12.2026).
   const close = () => {
     if (!overlay) return;
     overlay.hidden = true;
@@ -105,7 +105,6 @@ export function mountCozyLab(el: HTMLElement, props: { lab: string; mode?: 'less
     overlay = h('div.ckl-overlay', { role: 'dialog', 'aria-modal': 'true', 'aria-label': t(lab.title) }, h('div.ckl-top', {}, back, h('b', {}, t(lab.title))), body);
     document.body.append(overlay);
     document.body.classList.add('ckl-open');
-    document.addEventListener('keydown', onKey);
     workshop = mountWorkshop(body, {
       landing: { title: lab.title, intro: lab.intro, note: L.note, start: L.start },
       parts: lab.parts,
@@ -128,7 +127,6 @@ export function mountCozyLab(el: HTMLElement, props: { lab: string; mode?: 'less
   return {
     dispose() {
       window.removeEventListener('resize', resize);
-      document.removeEventListener('keydown', onKey);
       workshop?.dispose();
       overlay?.remove();
       document.body.classList.remove('ckl-open');

@@ -12,8 +12,8 @@
 // transcript: orders 2 x 500m, Redis cache 3.25, VM demo 1 = 5.25 of 6.
 
 import { bi } from '../../../../core/i18n';
-import type { CozyFacts, CozyLab, LabSetup } from '../../../../engine/cozystack-kw/lab-types';
-import { NS, POSTGRES_ORDERS, TENANT_ACADEMY, TENANT_TEAMA, answered, app, choice, ensureAbsent, ensureOrders, ensureSpec, getJson, isTrue, release, typedOk, untilReady, type ChoiceOption } from './common';
+import type { CozyFacts, CozyLab, CozyStepFacts, LabSetup } from '../../../../engine/cozystack-kw/lab-types';
+import { NS, POSTGRES_ORDERS, TENANT_ACADEMY, TENANT_TEAMA, answered, app, choice, ensureAbsent, ensureOrders, ensureSpec, getJson, isTrue, release, untilReady, type ChoiceOption } from './common';
 import { VM_INSTANCE_DEMO } from '../../c0/labs/common';
 import { academyQuota, milli } from './own-tenant';
 
@@ -49,7 +49,25 @@ spec:
 `;
 
 const orders = (c: CozyFacts) => app(c, 'Postgres', 'orders');
-const patchedAt = (c: CozyFacts) => c.typed.find((x) => x.exit === 0 && x.who === WHO && /\b(patch|apply|edit)\b/.test(x.line) && /\borders\b|orders-/.test(x.line) && /patched|configured|edited/.test(x.out))?.at;
+const isPatch = (x: CozyFacts['typed'][number]) => x.exit === 0 && x.who === WHO && /\b(patch|apply|edit)\b/.test(x.line) && /\borders\b|orders-/.test(x.line) && /patched|configured|edited/.test(x.out);
+/**
+ * When the learner changed the preset in this lab. The terminal's history
+ * spans the earlier labs of the course platform, so this is the last change of
+ * orders typed before the goal `patched` was reached (setup brings orders back
+ * to t1.micro, so that goal is reached only by a change made in this lab).
+ */
+const patchedAt = (f: CozyStepFacts) => {
+  const reached = f.done.get('patched');
+  return reached === undefined ? undefined : f.c.typed.filter((x) => x.at <= reached && isPatch(x)).at(-1)?.at;
+};
+/** Seconds in an event's LAST SEEN column (`27s`, `8m49s`, `2h`). */
+const ageSeconds = (age: string) => [...age.matchAll(/(\d+)([dhms])/g)].reduce((n, [, v, u]) => n + Number(v) * { d: 86400, h: 3600, m: 60, s: 1 }[u as 'd' | 'h' | 'm' | 's'], 0);
+/** An event line of the preflight job's quota refusal that was seen after the preset change, not one left from an earlier lab. */
+const freshRefusal = (x: CozyFacts['typed'][number], since: number) => x.out.split('\n').some((line) => {
+  if (!/postgres-orders-preflight.*exceeded quota: tenant-quota-allocated, requested: limits\.cpu=1/.test(line)) return false;
+  const age = /^\s*(\d+[dhms](?:\d+[dhms])?)\s/.exec(line)?.[1];
+  return age !== undefined && ageSeconds(age) <= (x.at - since) / 1000 + 5;
+});
 
 /**
  * The quota at the moment of the question: on a clean run as in transcript
@@ -133,7 +151,7 @@ export const upgradeQuota: CozyLab = {
           id: 'patched',
           text: bi('Пресет базы orders сменён на t1.small', 'The preset of `orders` is changed to t1.small'),
           hint: bi('Наберите `' + PATCH + '`.', 'Type `' + PATCH + '`.'),
-          check: (f) => orders(f.c)?.spec.resourcesPreset === 't1.small' && patchedAt(f.c) !== undefined,
+          check: (f) => orders(f.c)?.spec.resourcesPreset === 't1.small' && f.c.typed.some(isPatch),
         },
       ],
     },
@@ -153,7 +171,7 @@ export const upgradeQuota: CozyLab = {
           text: bi('Найдено, что обновление базы не идёт', 'Found that the database upgrade is not moving'),
           hint: bi('Наберите `' + CONDITIONS + '` и найдите условие Ready.', 'Type `' + CONDITIONS + '` and find the Ready condition.'),
           check: (f) => {
-            const at = patchedAt(f.c);
+            const at = patchedAt(f);
             return at !== undefined && f.c.typed.some((x) => x.at > at && x.who === WHO && /Running 'upgrade' action/.test(x.out));
           },
         },
@@ -165,8 +183,8 @@ export const upgradeQuota: CozyLab = {
       minutes: '12–20',
       body: [
         bi(
-          'Обновление ждёт задания, и задания тоже скрыты от администратора тенанта, зато события пространства имён видны. Найдите отказы создать под командой `kubectl get events -n tenant-academy --field-selector reason=FailedCreate`. Прочитайте, какое задание не может создать свой под, какая квота его не пропускает и сколько процессора просит под. Затем выведите квоты тенанта командой `kubectl get resourcequota -n tenant-academy` и сравните запрос с остатком в обеих строках.',
-          'The upgrade is waiting for a job, and jobs are hidden from the tenant administrator too, but the namespace’s events are visible. Find the refusals to create a pod: `kubectl get events -n tenant-academy --field-selector reason=FailedCreate`. Read which job cannot create its pod, which quota keeps the pod out and how much CPU the pod asks for. Then list the tenant’s quotas with `kubectl get resourcequota -n tenant-academy` and compare the request with what is left in both lines.',
+          'Обновление ждёт задания, и задания тоже скрыты от администратора тенанта, зато события пространства имён видны. Найдите отказы создать под командой `kubectl get events -n tenant-academy --field-selector reason=FailedCreate --sort-by=.lastTimestamp`: она сортирует события по времени, и свежие оказываются внизу списка, а строки выше могут остаться от прошлых лабораторных, например отказы базы `reports`. Прочитайте, какое задание не может создать свой под, какая квота его не пропускает и сколько процессора просит под. Затем выведите квоты тенанта командой `kubectl get resourcequota -n tenant-academy` и сравните запрос с остатком в обеих строках.',
+          'The upgrade is waiting for a job, and jobs are hidden from the tenant administrator too, but the namespace’s events are visible. Find the refusals to create a pod with `kubectl get events -n tenant-academy --field-selector reason=FailedCreate --sort-by=.lastTimestamp`: it sorts the events by time, so the newest are at the bottom of the list, while the lines above may be left from earlier labs, such as the refusals of the database `reports`. Read which job cannot create its pod, which quota keeps the pod out and how much CPU the pod asks for. Then list the tenant’s quotas with `kubectl get resourcequota -n tenant-academy` and compare the request with what is left in both lines.',
         ),
         choice(`${ID}/left`, bi('Сколько лимитов процессора осталось для подов academy?', 'How much CPU limit is left for academy’s pods?'), LEFT),
       ],
@@ -174,15 +192,18 @@ export const upgradeQuota: CozyLab = {
         {
           id: 'read-event',
           text: bi('Прочитан отказ задания preflight', 'The refusal of the preflight job is read'),
-          hint: bi('Наберите `kubectl get events -n tenant-academy --field-selector reason=FailedCreate`.', 'Type `kubectl get events -n tenant-academy --field-selector reason=FailedCreate`.'),
-          check: (f) => f.done.has('patched') && !!typedOk(f.c, /\b(get\s+(events?|ev)|describe)\b/, [/postgres-orders-preflight[\s\S]*exceeded quota: tenant-quota-allocated, requested: limits\.cpu=1/], WHO),
+          hint: bi('Наберите `kubectl get events -n tenant-academy --field-selector reason=FailedCreate --sort-by=.lastTimestamp` и смотрите на нижние строки.', 'Type `kubectl get events -n tenant-academy --field-selector reason=FailedCreate --sort-by=.lastTimestamp` and look at the bottom lines.'),
+          check: (f) => {
+            const at = patchedAt(f);
+            return at !== undefined && f.c.typed.some((x) => x.at > at && x.exit === 0 && x.who === WHO && /\bget\s+(events?|ev)\b/.test(x.line) && freshRefusal(x, at));
+          },
         },
         {
           id: 'read-quota',
           text: bi('Найдено, сколько лимитов процессора осталось для подов academy', 'Found how much CPU limit is left for academy’s pods'),
           hint: bi('Наберите `kubectl get resourcequota -n tenant-academy` и ответьте на вопрос под текстом шага.', 'Type `kubectl get resourcequota -n tenant-academy` and answer the question below the step’s text.'),
           check: (f) => {
-            const at = patchedAt(f.c);
+            const at = patchedAt(f);
             return at !== undefined && f.c.typed.some((x) => x.at > at && x.exit === 0 && /\bget\s+(resourcequotas?|quota)\b/.test(x.line) && x.out.includes('tenant-quota-allocated')) && answered(`${ID}/left`);
           },
         },

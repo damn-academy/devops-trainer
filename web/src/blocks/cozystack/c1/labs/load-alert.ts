@@ -1,6 +1,8 @@
 // Lab c1.load-alert «Нагрузка и оповещение» (module 12, lesson
 // lab-load-alert): the learner looks at the database `orders` at rest on the
-// Monitoring tab (the tenant's Grafana and Alerta), holds a lock on
+// Monitoring tab (the training platform's stand-in for the tenant's Grafana
+// and Alerta; its waiting chart is cnpg_backends_waiting_total, the series of
+// the Blocked Queries panel of dashboards/db/cloudnativepg.json), holds a lock on
 // load_requests in psql, runs a load of 400 writing clients in the
 // background, watches the waiting connections rise and the CloudNativePG
 // rule BackendsWaiting go from pending to firing, ends the transaction so
@@ -9,7 +11,9 @@
 // Sources: Cozystack v1.8.0 packages/system/postgres-operator/alerts/
 // cnpg-default-alerts.yaml (BackendsWaiting: cnpg_backends_waiting_total >
 // 300, for 1m, warning), packages/apps/postgres/values.yaml (max_connections
-// 100 by default, postgresql.parameters), PostgreSQL 18 log_statement = mod;
+// 100 by default, postgresql.parameters), PostgreSQL 18 log_statement = mod
+// (src/backend/tcop/postgres.c exec_simple_query logs a statement before it
+// runs, so a statement that waits for a lock is logged when it was sent);
 // golden 09-access-levels.txt (`get pods/log` refused to every tenant level).
 
 import { bi } from '../../../../core/i18n';
@@ -52,8 +56,8 @@ export const loadAlert: CozyLab = {
       minutes: '0–5',
       body: [
         bi(
-          'Вкладка «Мониторинг» над консолью показывает Grafana мониторинга тенанта и список оповещений его Alerta. Выберите в списке приложение `tenant-academy/postgres-orders` и посмотрите на графики обоих экземпляров базы: процессор и память почти не заняты, а у основного экземпляра есть ещё график подключений, которые ждут чужую блокировку, и сейчас он держится на нуле. В список оповещений Alerta тенанта приходят правила CloudNativePG; среди них `BackendsWaiting`, которое срабатывает, когда больше 300 подключений ждут блокировку дольше минуты.',
-          'The Monitoring tab above the console shows the Grafana of the tenant’s monitoring and the alert list of its Alerta. Pick the application `tenant-academy/postgres-orders` in the list and look at the charts of both database instances: CPU and memory are almost idle, and the primary also has a chart of connections waiting for someone else’s lock, which stays at zero now. The CloudNativePG rules reach the tenant’s Alerta; among them is `BackendsWaiting`, which fires when more than 300 connections wait for a lock for longer than a minute.',
+          'Вкладка «Мониторинг» над консолью заменяет в учебной платформе Grafana и Alerta тенанта. Выберите в списке приложение `tenant-academy/postgres-orders` и посмотрите на графики обоих экземпляров базы: процессор и память почти не заняты, а у основного экземпляра есть ещё график подключений, которые ждут чужую блокировку, и сейчас он держится на нуле. В Grafana тенанта тот же ряд `cnpg_backends_waiting_total` показывает график Blocked Queries на панели `db/cloudnativepg`. В список оповещений Alerta тенанта приходят правила CloudNativePG; среди них `BackendsWaiting`, которое срабатывает, когда больше 300 подключений ждут блокировку дольше минуты.',
+          'The Monitoring tab above the console stands in for the tenant’s Grafana and Alerta in the training platform. Pick the application `tenant-academy/postgres-orders` in the list and look at the charts of both database instances: CPU and memory are almost idle, and the primary also has a chart of connections waiting for someone else’s lock, which stays at zero now. In the tenant’s Grafana the same series, `cnpg_backends_waiting_total`, is the Blocked Queries panel of the dashboard `db/cloudnativepg`. The CloudNativePG rules reach the tenant’s Alerta; among them is `BackendsWaiting`, which fires when more than 300 connections wait for a lock for longer than a minute.',
         ),
       ],
       goals: [
@@ -75,8 +79,8 @@ export const loadAlert: CozyLab = {
           'Go to the Terminal tab and start the load in the background with `&` at the end of the command: `load postgres orders --clients 400 --for 180s &`. Four hundred clients will write rows into the table `load_requests` for three minutes, and the terminal stays free. The team raised `max_connections` to 500 in the database’s values: with the default 100 connections the server would refuse four hundred clients at once.',
         ),
         bi(
-          'Теперь откройте psql владельцем базы: `psql -h postgres-orders-rw.tenant-academy app` (учебная платформа пускает владельца `app` без пароля) и заблокируйте таблицу так, как это сделала бы забытая транзакция: `BEGIN;`, затем `LOCK TABLE load_requests;`. Не завершайте транзакцию и вернитесь на вкладку «Мониторинг»: число ждущих подключений поднимется до четырёхсот, а правило `BackendsWaiting` появится в списке в состоянии pending. Через минуту оно перейдёт в firing. Если нагрузка закончится раньше, запустите её снова той же командой: psql для этого покидать не нужно, а вкладку «Терминал» можно открыть в любой момент.',
-          'Now open psql as the database owner: `psql -h postgres-orders-rw.tenant-academy app` (the training platform lets the owner `app` in without a password) and lock the table the way a forgotten transaction would: `BEGIN;`, then `LOCK TABLE load_requests;`. Do not end the transaction and go back to the Monitoring tab: the number of waiting connections rises to four hundred, and the rule `BackendsWaiting` appears in the list as pending. A minute later it goes to firing. If the load ends earlier, start it again with the same command: you do not need to leave psql for that, and you can open the Terminal tab at any moment.',
+          'Теперь откройте psql владельцем базы: `psql -h postgres-orders-rw.tenant-academy app` (учебная платформа пускает владельца `app` без пароля) и заблокируйте таблицу так, как это сделала бы забытая транзакция: `BEGIN;`, затем `LOCK TABLE load_requests;`. Не завершайте транзакцию и вернитесь на вкладку «Мониторинг»: каждый клиент встаёт в очередь, как только отправляет следующую запись, поэтому за полминуты с небольшим число ждущих подключений поднимется до четырёхсот, а правило `BackendsWaiting` появится в списке в состоянии pending. Через минуту оно перейдёт в firing. Если нагрузка закончится раньше, запустите её снова той же командой: psql для этого покидать не нужно, а вкладку «Терминал» можно открыть в любой момент.',
+          'Now open psql as the database owner: `psql -h postgres-orders-rw.tenant-academy app` (the training platform lets the owner `app` in without a password) and lock the table the way a forgotten transaction would: `BEGIN;`, then `LOCK TABLE load_requests;`. Do not end the transaction and go back to the Monitoring tab: every client joins the queue as soon as it sends its next write, so within forty seconds or so the number of waiting connections rises to four hundred, and the rule `BackendsWaiting` appears in the list as pending. A minute later it goes to firing. If the load ends earlier, start it again with the same command: you do not need to leave psql for that, and you can open the Terminal tab at any moment.',
         ),
       ],
       goals: [
@@ -117,8 +121,8 @@ export const loadAlert: CozyLab = {
       minutes: '20–30',
       body: [
         bi(
-          'Найдите в журналах строки запросов, которые ждали блокировку, и сравните их время с моментом, когда вы завершили транзакцию. Готовой команды здесь нет: вспомните, где команда тенанта читает журналы и каким фильтром оставить только запись в таблицу `load_requests`.',
-          'Find in the logs the lines of the queries that waited for the lock and compare their time with the moment you ended the transaction. There is no ready command here: remember where a tenant’s team reads logs and which filter keeps only the writes into the table `load_requests`.',
+          'Найдите в журналах строки запросов, которые ждали блокировку, и сравните их время с моментом, когда вы завершили транзакцию. Каждый клиент нагрузки работает в своём подключении, поэтому у его строк свой `process_id`, а PostgreSQL записывает запрос в журнал в момент, когда получил его, ещё до того, как запрос встанет за блокировкой. Готовой команды здесь нет: вспомните, где команда тенанта читает журналы и каким фильтром оставить только запись в таблицу `load_requests`.',
+          'Find in the logs the lines of the queries that waited for the lock and compare their time with the moment you ended the transaction. Every client of the load works over its own connection, so its lines carry their own `process_id`, and PostgreSQL logs a query when it receives it, before the query queues up behind the lock. There is no ready command here: remember where a tenant’s team reads logs and which filter keeps only the writes into the table `load_requests`.',
         ),
       ],
       goals: [

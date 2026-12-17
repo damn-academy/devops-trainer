@@ -60,4 +60,44 @@ describe('etcd members in a full tenant', () => {
     expect(await reconcileEtcd(kube, 'tenant-academy', 'kubernetes-front-etcd')).toBe(true);
     expect(posts.filter((p) => !p.endsWith('/services'))).toEqual([]);
   });
+  it('carry the labels the WorkloadMonitor of cozy-lib _etcd.tpl selects, also on a member made before them', async () => {
+    const { reconcileEtcd } = await import('../src/engine/cozystack-kw/tenantk8s/etcd');
+    const patches: { path: string; body: string }[] = [];
+    const cluster = { apiVersion: 'etcd-operator.cozystack.io/v1alpha2', kind: 'EtcdCluster', metadata: { name: 'kubernetes-front-etcd', namespace: 'tenant-academy', uid: 'c1', generation: 1 }, spec: { replicas: 1, version: 'v3.5', storage: { size: '4Gi' } } };
+    const member = { metadata: { name: 'kubernetes-front-etcd-abc', namespace: 'tenant-academy' }, spec: { clusterName: 'kubernetes-front-etcd' } };
+    const kube = new Kube(async (path, init) => {
+      const method = init?.method ?? 'GET';
+      if (method === 'POST') return new Response('{}', { status: 409 });
+      if (method === 'PATCH') { patches.push({ path, body: init!.body! }); return Response.json({}); }
+      if (path.endsWith('/etcdclusters/kubernetes-front-etcd')) return Response.json(cluster);
+      if (path.endsWith('/etcdmembers')) return Response.json({ items: [member] });
+      if (path.endsWith('/persistentvolumeclaims/data-kubernetes-front-etcd-abc')) return Response.json({ metadata: { name: 'data-kubernetes-front-etcd-abc' } });
+      // A member pod of an older platform, with the cluster label only.
+      if (path.endsWith('/pods/kubernetes-front-etcd-abc')) return Response.json({ metadata: { name: 'kubernetes-front-etcd-abc', labels: { 'etcd-operator.cozystack.io/cluster': 'kubernetes-front-etcd' } }, status: { conditions: [{ type: 'Ready', status: 'True' }] } });
+      return new Response('{}', { status: 404 });
+    });
+    expect(await reconcileEtcd(kube, 'tenant-academy', 'kubernetes-front-etcd')).toBe(true);
+    const labels = JSON.parse(patches.find((p) => p.path.endsWith('/pods/kubernetes-front-etcd-abc'))!.body).metadata.labels;
+    // cozy-lib v1.8.0 templates/_etcd.tpl, the WorkloadMonitor's selector.
+    expect(labels).toMatchObject({ 'app.kubernetes.io/instance': 'kubernetes-front-etcd', 'app.kubernetes.io/managed-by': 'etcd-operator', 'app.kubernetes.io/name': 'etcd' });
+  });
+});
+
+describe('Redis sentinels after a smaller preset', () => {
+  it('updates the sentinel Deployment, so a set refused by the quota can roll onto the new size', async () => {
+    const { ensureSentinelDeployment } = await import('../src/engine/cozystack-kw/apps/redis');
+    const patches: Obj[] = [];
+    const old = { metadata: { name: 'rfs-redis-sessions', namespace: 'tenant-academy' }, spec: { replicas: 3, template: { spec: { containers: [{ name: 'sentinel', image: 'redis:8', resources: { limits: { cpu: '32', memory: '16Gi' } } }] } } } };
+    const kube = new Kube(async (_path, init) => {
+      const method = init?.method ?? 'GET';
+      if (method === 'POST') return new Response('{}', { status: 409 });
+      if (method === 'PATCH') { patches.push(JSON.parse(String(init!.body))); return Response.json({}); }
+      return Response.json(old);
+    });
+    const want = (cpu: string, memory: string) => ({ apiVersion: 'apps/v1', kind: 'Deployment', metadata: { name: 'rfs-redis-sessions', namespace: 'tenant-academy' }, spec: { replicas: 3, template: { spec: { containers: [{ name: 'sentinel', image: 'redis:8', resources: { limits: { cpu, memory } } }] } } } });
+    await ensureSentinelDeployment({ client: kube }, want('32', '16Gi'));
+    expect(patches).toEqual([]);
+    await ensureSentinelDeployment({ client: kube }, want('250m', '256Mi'));
+    expect(patches[0].spec.template.spec.containers[0].resources.limits).toEqual({ cpu: '250m', memory: '256Mi' });
+  });
 });

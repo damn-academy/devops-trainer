@@ -3,7 +3,7 @@ import { appendLog, readLogs, applicationLog, emitActivity } from '../src/engine
 import { samplePods, raiseLoad, metricSeries, alertFacts, metricFacts, setWaiting, fillVolume, volumeFull, recordMonitoringView, monitoringViews } from '../src/engine/cozystack-kw/obs/metrics';
 import { observabilityResponse } from '../src/engine/cozystack-kw/obs/proxy';
 import { extensionCommand, stateParts } from '../src/engine/cozystack-kw/ext';
-import { postgresLoadBatch } from '../src/engine/cozystack-kw/obs/load';
+import { LoadClients, postgresLoadBatch } from '../src/engine/cozystack-kw/obs/load';
 import { setRoute, removeRoute } from '../src/engine/cozystack-kw/net/routes';
 import '../src/engine/cozystack-kw/obs/access';
 import { networkRequests, requestHttp } from '../src/engine/cozystack-kw/net/curl';
@@ -20,12 +20,12 @@ describe('E2 bounded logs and console proxy contract (Cozystack 1.8 proxy.ts)', 
     expect(line.record.message).toBe('password authentication failed for user "web"');
   });
   it('keeps a per-pod ring and restores structured state', async () => {
-    for (let i = 0; i < 300; i++) appendLog('tenant-academy', 'postgres-orders-1', 'postgres', `line ${i}`);
-    expect(readLogs('tenant-academy')).toHaveLength(256);
-    expect(readLogs('tenant-academy')[0].line).toBe('line 44');
+    for (let i = 0; i < 4100; i++) appendLog('tenant-academy', 'postgres-orders-1', 'postgres', `line ${i}`);
+    expect(readLogs('tenant-academy')).toHaveLength(4096);
+    expect(readLogs('tenant-academy')[0].line).toBe('line 4');
     const state = await stateParts().get('logs')!.save();
     await stateParts().get('logs')!.load(state);
-    expect(readLogs('tenant-academy').at(-1)?.line).toBe('line 299');
+    expect(readLogs('tenant-academy').at(-1)?.line).toBe('line 4099');
     expect(readLogs('tenant-other')).toEqual([]);
   });
   it('returns NDJSON to the real namespace and application log views', async () => {
@@ -194,5 +194,43 @@ describe('E2 load and alerts', () => {
     maxConnections = '500'; out = '';
     expect(await command.run(ctx, ['postgres', 'orders', '--clients', '400', '--for', '60s', '&'], io, {})).toBe(1);
     expect(out).toMatch(/Postgres is unavailable|Postgres недоступен/);
+  });
+});
+
+describe('C1 load-alert: the clients of a load, their log lines and the Monitoring tab', () => {
+  it('gives every client its own backend, at most ten statements a second, and logs a waiting statement once, when it was sent', () => {
+    const pool = new LoadClients(400, 0);
+    expect(pool.interval).toBe(40_000);
+    const first = pool.round(1000, false);
+    expect(first.logged.length).toBeGreaterThanOrEqual(10);
+    expect(first.logged.length).toBeLessThanOrEqual(11);
+    expect(new Set(first.logged.map((l) => l.pid)).size).toBe(first.logged.length);
+    expect(first.rows).toBe(first.logged.length);
+    // The lock: each client's next statement is logged as it is sent and then waits; nothing more from it.
+    let logged = 0;
+    for (let t = 2000; t <= 60_000; t += 1000) { const r = pool.round(t, true); expect(r.rows).toBe(0); logged += r.logged.length; }
+    expect(pool.waiting.size).toBe(400);
+    expect(logged).toBe(400);
+    // COMMIT: every waiting statement completes, and the clients go on.
+    const after = pool.round(61_000, false);
+    expect(after.rows).toBe(400 + after.logged.length);
+    expect(pool.waiting.size).toBe(0);
+  });
+  it('writes the process_id of the backend into the CNPG record', () => {
+    emitActivity('tenant-academy', 'postgres-orders-1', 'postgres', 'postgres', { query: 'INSERT INTO load_requests VALUES (now());', pid: 4123 });
+    const record = JSON.parse(readLogs('tenant-academy', 'postgres-orders-1').at(-1)!.line).record;
+    expect(record.process_id).toBe('4123');
+    expect(record.message).toBe('statement: INSERT INTO load_requests VALUES (now());');
+  });
+  it('charts no Job pods and no finished pods, and the waiting backends of the primary only', () => {
+    const replica = { ...pod, metadata: { ...pod.metadata, name: 'postgres-orders-2', labels: { 'cnpg.io/cluster': 'postgres-orders', 'cnpg.io/instanceRole': 'replica' } } };
+    const job = { ...pod, metadata: { name: 'postgres-orders-2-join-5kt2m', namespace: 'tenant-academy', labels: { 'cnpg.io/cluster': 'postgres-orders' }, ownerReferences: [{ kind: 'Job', name: 'postgres-orders-2-join' }] } };
+    const initdb = { ...pod, metadata: { ...pod.metadata, name: 'postgres-orders-1-initdb-abcde', labels: { 'cnpg.io/cluster': 'postgres-orders' } }, status: { phase: 'Succeeded' } };
+    samplePods([pod, replica, job, initdb], 1000);
+    expect(metricSeries().map((m) => m.pod).sort()).toEqual(['postgres-orders-1', 'postgres-orders-2']);
+    expect(metricSeries().find((m) => m.pod === 'postgres-orders-1')!.points.at(-1)!.waiting).toBe(0);
+    expect(metricSeries().find((m) => m.pod === 'postgres-orders-2')!.points.at(-1)!.waiting).toBeUndefined();
+    // Neither pod mounts a claim here, so neither has a volume chart.
+    expect(metricSeries().every((m) => m.volumes === 0)).toBe(true);
   });
 });

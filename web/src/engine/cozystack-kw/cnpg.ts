@@ -13,7 +13,7 @@
 // yaml/live/cnpg-cluster-postgres-orders.yaml, recorded 2026-12-09).
 
 import { databaseRecoveryGate } from './state/backups';
-import { apiPath, ApiError, Kube, setCondition, type Obj } from './client';
+import { apiPath, Kube, setCondition, type Obj } from './client';
 import { quantityBytes, quantityCores } from './tenant';
 import { registerState } from './ext';
 import { withStateMutation } from './state/barrier';
@@ -156,13 +156,8 @@ export function startCnpg(kube: Kube, onLog: (s: string) => void = () => {}, ste
     }
     throw new Error(`job ${name} did not complete`);
   };
-  const ensure = async (path: string, obj: Obj) => {
-    try {
-      await kube.create(path, obj);
-    } catch (e) {
-      if (!(e instanceof ApiError && e.status === 409)) throw e;
-    }
-  };
+  // Look before creating (Kube.ensure): a create that ends in 409 still charges the tenant quota.
+  const ensure = (path: string, obj: Obj) => kube.ensure(path, obj);
 
   const conditionsFor = (c: Obj, ready: boolean, reason: string, message: string) => setCondition(c.status?.conditions, { type: 'Ready', status: ready ? 'True' : 'False', reason, message });
   // The conditions a real cluster reports after i of n instances are up (goldens/1.8.0/yaml/live/cnpg-cluster-postgres-orders.yaml).

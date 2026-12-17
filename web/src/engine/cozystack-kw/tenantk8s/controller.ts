@@ -93,6 +93,8 @@ export function startTenantClusters(env: EmulatorEnv) {
     cluster.phase = 'Ready';
     const mds = await env.client.getOr(apiPath(CAPI, 'machinedeployments', ns));
     const workerVMs: Obj[] = [];
+    // The Kubernetes version of each worker: its pool's MachineDeployment (nodegroup.yaml, versions.yaml), else the control plane's.
+    const versions = new Map<string, string>();
     for (const md of mds?.items ?? []) {
       if (md.spec.clusterName !== name) continue;
       const ref = md.spec.template.spec.infrastructureRef;
@@ -125,7 +127,7 @@ export function startTenantClusters(env: EmulatorEnv) {
         }
         await apply(vm);
         const vmi = await env.client.getOr(apiPath('kubevirt.io/v1', 'virtualmachineinstances', ns, machineName));
-        if (vmi) workerVMs.push(vmi);
+        if (vmi) { workerVMs.push(vmi); versions.set(machineName, md.spec.template.spec.version ?? kcp.spec.version); }
         const isRunning = !!vmi && workerReady(vmi);
         if (isRunning) running++;
         await apply({ apiVersion: CAPI, kind: 'Machine', metadata, spec: { ...md.spec.template.spec, infrastructureRef: { apiVersion: INFRA, kind: 'KubevirtMachine', name: machineName } } });
@@ -140,11 +142,11 @@ export function startTenantClusters(env: EmulatorEnv) {
         if (deleteBudget > 0 || !oldVMIs[index] || !workerReady(oldVMIs[index]!)) {
           if (oldVMIs[index] && workerReady(oldVMIs[index]!)) deleteBudget--;
           for (const [version, plural] of [['kubevirt.io/v1', 'virtualmachines'], [CAPI, 'machines'], [INFRA, 'kubevirtmachines']]) await env.client.del(apiPath(version, plural, ns, vm.metadata.name));
-        } else if (oldVMIs[index]) workerVMs.push(oldVMIs[index]!);
+        } else if (oldVMIs[index]) { workerVMs.push(oldVMIs[index]!); versions.set(vm.metadata.name, md.spec.template.spec.version ?? kcp.spec.version); }
       }
       await env.client.merge(apiPath(CAPI, 'machinedeployments', ns, md.metadata.name, 'status'), { status: { replicas: count, readyReplicas: running, availableReplicas: running, updatedReplicas: count, observedGeneration: md.metadata.generation, phase: running === count ? 'Running' : 'ScalingUp' } });
     }
-    await reconcileWorkers(cluster.runtime.client, workerVMs, key, (p) => databaseProbe(env.client, cluster!.runtime.client, key, p));
+    await reconcileWorkers(cluster.runtime.client, workerVMs, key, (p) => databaseProbe(env.client, cluster!.runtime.client, key, p), (vm) => versions.get(vm.metadata.name) ?? kcp.spec.version);
     await syncTenantVolumes(env.client, cluster.runtime.client, ns, name).catch((e) => env.log(`tenant CSI ${key}: ${String(e)}`));
     await reconcileLoadBalancers(env.client, cluster.runtime.client, ns, kcp);
     const app = await env.client.getOr(`/apis/apps.cozystack.io/v1alpha1/namespaces/${ns}/kuberneteses/${name.replace(/^kubernetes-/, '')}`);

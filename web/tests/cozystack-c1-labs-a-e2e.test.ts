@@ -81,6 +81,8 @@ describe.skipIf(!enabled)('C1 labs end to end', () => {
       expect((await h.run('kubectl get secrets -n tenant-academy')).out).toMatch(/forbidden/i);
       await h.until('tenantsecrets of orders', async () => /postgres-orders/.test((await h.run('kubectl get tenantsecrets -n tenant-academy')).out), 120_000);
       await h.reach(lab, 'tenantsecrets', 30_000);
+      // The platform signs people in through Keycloak: the info chart creates no token Secret tenant-academy.
+      expect((await h.run('kubectl get tenantsecrets -n tenant-academy')).out).not.toMatch(/service-account-token/);
       h.fill('postgres-reports.yaml', { cpu: '"6"' });
       expect((await h.run('kubectl apply -f postgres-reports.yaml')).code).toBe(0);
       await h.reach(lab, 'big-accepted', 60_000);
@@ -89,12 +91,12 @@ describe.skipIf(!enabled)('C1 labs end to end', () => {
       expect((await h.run('kubectl get clusters.postgresql.cnpg.io -n tenant-academy')).out).toMatch(/forbidden/i);
       expect((await h.run(`kubectl get postgreses.apps.cozystack.io -n tenant-academy reports -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.reason}: {.message}{"\\n"}{end}'`)).out).toContain("Running 'install' action with timeout of 10m0s");
       await h.reach(lab, 'big-event', 30_000);
-      // Wrong path: 5 CPUs fit the instance but not the hook jobs (one CPU each).
+      // Wrong path: 5 CPUs fit the instance but not the hook jobs (one CPU, one job at a time).
       h.home.files['postgres-reports.yaml'] = h.home.files['postgres-reports.yaml'].replace('cpu: "6"', 'cpu: "5"');
       expect((await h.run('kubectl apply -f postgres-reports.yaml')).code).toBe(0);
       await sleep(60_000);
       expect(await h.holds(lab, 'fixed')).toBe(false);
-      h.home.files['postgres-reports.yaml'] = h.home.files['postgres-reports.yaml'].replace('cpu: "5"', 'cpu: "2"');
+      h.home.files['postgres-reports.yaml'] = h.home.files['postgres-reports.yaml'].replace('cpu: "5"', 'cpu: "4"');
       expect((await h.run('kubectl apply -f postgres-reports.yaml')).code).toBe(0);
       await h.reach(lab, undefined, 600_000);
     }, 1_200_000);
@@ -135,17 +137,19 @@ describe.skipIf(!enabled)('C1 labs end to end', () => {
       await h.reach(lab, 'patched', 30_000);
       await h.until('upgrade running', async () => /Running 'upgrade' action/.test((await h.run(`kubectl get postgreses.apps.cozystack.io -n tenant-academy orders -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.reason}: {.message}{"\\n"}{end}'`)).out), 120_000);
       await h.reach(lab, 'stuck', 30_000);
-      await h.until('preflight refused', async () => /postgres-orders-preflight[\s\S]*exceeded quota: tenant-quota-allocated, requested: limits\.cpu=1/.test((await h.run('kubectl get events -n tenant-academy --field-selector reason=FailedCreate')).out), 240_000);
+      await h.until('preflight refused', async () => /postgres-orders-preflight[\s\S]*exceeded quota: tenant-quota-allocated, requested: limits\.cpu=1/.test((await h.run('kubectl get events -n tenant-academy --field-selector reason=FailedCreate --sort-by=.lastTimestamp')).out), 240_000);
       await h.run('kubectl get resourcequota -n tenant-academy');
       expect(await h.pick(lab, 'c1.upgrade-quota/left', 1)).toBe(false);
       expect(await h.pick(lab, 'c1.upgrade-quota/left', 0)).toBe(true);
       await h.reach(lab, 'read-quota', 30_000);
       // Wrong path, as in transcript 10: teama gives one CPU back, the preflight job passes, the instances
-      // grow into the freed CPU, and the post-upgrade job collation-repair-start is refused in its turn.
+      // grow into the freed CPU, and a post-upgrade job is refused in its turn. On the reference platform it
+      // was collation-repair-start (Helm's wait ended while the rollout was still running, so init-job got in);
+      // the tab waits for the whole rollout and runs the hooks one at a time, so init-job, the first, is refused.
       h.as('academy-super-admin');
       expect((await h.run(`kubectl patch tenants.apps.cozystack.io -n tenant-academy teama --type=merge -p '{"spec":{"resourceQuotas":{"cpu":"1","memory":"4Gi"}}}'`)).code).toBe(0);
       h.as('academy-admin');
-      await h.until('collation repair refused after the rollout', async () => /postgres-orders-collation-repair-start[\s\S]*exceeded quota: tenant-quota-allocated/.test((await h.run('kubectl get events -n tenant-academy --field-selector reason=FailedCreate')).out), 600_000);
+      await h.until('a post-upgrade job refused after the rollout', async () => /postgres-orders-(init-job|collation-repair-start)[\s\S]*exceeded quota: tenant-quota-allocated/.test((await h.run('kubectl get events -n tenant-academy --field-selector reason=FailedCreate')).out), 600_000);
       expect((await h.facts()).pods.filter((p) => /^postgres-orders-\d$/.test(p.name) && p.ready).length).toBe(2);
       await sleep(30_000);
       expect(await h.holds(lab, 'upgraded')).toBe(false);
@@ -181,7 +185,11 @@ describe.skipIf(!enabled)('C1 labs end to end', () => {
       await h.run(`PGPASSWORD=${web2} psql -h postgres-orders-rw.tenant-academy -U web orders`);
       await h.run('\\q');
       await h.reach(lab, 'web-again', 30_000);
-      await h.run('kubectl get events -n tenant-academy');
+      // The step's command lists the database's own events in time order: the mints and the revoke, newest last.
+      const audit = (await h.run('kubectl get events -n tenant-academy --field-selector involvedObject.kind=Postgres,involvedObject.name=orders --sort-by=.lastTimestamp')).out;
+      expect(audit).toMatch(/CredentialIssued\s+postgres\/orders\s+password of user web issued by erin@example\.org/);
+      expect(audit).toMatch(/CredentialRevoked\s+postgres\/orders\s+password of user web revoked by erin@example\.org/);
+      expect(audit).not.toMatch(/redis|demo/i);
       // batch: added under users and readonly.
       const base = h.home.files['orders-users.yaml'];
       h.home.files['orders-users.yaml'] = base.replace('    report: {}\n', '    report: {}\n    batch: {}\n').replace('        - report\n', '        - report\n        - batch\n');

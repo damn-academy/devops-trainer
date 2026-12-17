@@ -50,7 +50,11 @@ export const DOORS_QUIZ: QuizItem[] = [
   ),
 ];
 
-/** goldens/1.8.0/yaml/live/postgres-orders.yaml, the spec trimmed to the fields of the order and a few defaults. */
+/**
+ * goldens/1.8.0/yaml/live/postgres-orders.yaml, the spec trimmed to the fields of the order and a few defaults.
+ * The reference order named its database `shop`; the course's orders (labs/common.ts POSTGRES_ORDERS, the
+ * lesson on users and databases of module 3) name it `orders`, so the database is renamed here to match.
+ */
 const LIVE = `$ kubectl get postgreses.apps.cozystack.io -n tenant-academy orders -o yaml
 apiVersion: apps.cozystack.io/v1alpha1
 kind: Postgres
@@ -62,7 +66,7 @@ spec:
     enabled: false
     …
   databases:
-    shop:
+    orders:
       roles:
         admin:
           - web

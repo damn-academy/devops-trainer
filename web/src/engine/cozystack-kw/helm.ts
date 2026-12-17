@@ -7,7 +7,7 @@ import { apiPath, Kube, now, setCondition, type Obj } from './client';
 import { milliOf } from './quota';
 import { parseNamespaceValues, tenantNamespace, tenantObjects } from './tenant';
 import { accountName } from './credentials';
-import { manifestIdentity, releaseAnnotations, renderChart, validateStorage } from './helm-render';
+import { chartRevision, manifestIdentity, releaseAnnotations, renderChart, validateStorage } from './helm-render';
 import { registerState } from './ext';
 import { kafkaPoolManifests } from './apps/kafka-hooks';
 import { runHookScripts } from './hook-scripts';
@@ -63,6 +63,12 @@ registerState('helm-inventories', {
 const docs = (t: string) => t.split(/^---\s*$/m).map((d) => d.trim()).filter((d) => /^kind:/m.test(d));
 const isHook = (d: string) => /^\s+helm\.sh\/hook:\s*(\S+)/m.exec(d)?.[1];
 const hookPolicy = (d: string) => /^\s+helm\.sh\/hook-delete-policy:\s*(.+)$/m.exec(d)?.[1] ?? '';
+const hookWeight = (d: string) => Number(/^\s+helm\.sh\/hook-weight:\s*["']?(-?\d+)/m.exec(d)?.[1] ?? 0);
+/** The hooks of one phase in the order Helm 3 runs them: by weight, then by name (pkg/action/hooks.go hookByWeight). */
+export function orderedHooks(set: string[]): string[] {
+  const name = (d: string) => metadataField(d, 'name') ?? '';
+  return [...set].sort((a, b) => hookWeight(a) - hookWeight(b) || (name(a) < name(b) ? -1 : name(a) > name(b) ? 1 : 0));
+}
 
 /** Which bundled chart a HelmRelease installs. */
 export function chartFor(hr: Obj, bundle: Bundle): string | undefined {
@@ -302,7 +308,7 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
       }
       const chart = bundle.charts[chartName];
       const realChart = chart.chart ?? chartName;
-      const version = chart.version ?? chartVersion;
+      const version = (await chartRevision(chart)) ?? chartVersion;
       const action = (hr.status?.history ?? []).length ? 'upgrade' : 'install';
       failedAs = `Helm ${action} failed for release ${hr.metadata.namespace}/${hr.metadata.name} with chart ${realChart}@${version}: `;
       const timeout = action === 'install' ? hr.spec?.install?.timeout ?? '10m0s' : hr.spec?.upgrade?.timeout ?? '10m0s';
@@ -366,12 +372,28 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
           if (result.code && !/no matches for kind/.test(result.stderr)) throw new Error(result.stderr || result.stdout);
         }
       };
-      await remove(pre.filter((d) => /before-hook-creation/.test(hookPolicy(d))));
-      await apply(pre);
-      if (chartName === 'kafka') await apply(kafkaPoolManifests(pre, hr));
       // The kubectl scripts of the chart's hook Jobs (hook-scripts.ts): the tab runs no containers.
       const runScripts = async (set: string[]) => bundle.charts[chartName].files ? (await runHookScripts(set, hr.metadata.namespace, kubectl, (s) => onLog(`${key}: ${s}`))).find((r) => r.error)?.error : undefined;
-      const preError = (await runScripts(pre)) ?? await waitJobs(hr, hr.metadata.namespace, pre, durationMs(timeout));
+      // Helm 3 pkg/action/hooks.go execHook: the hooks of a phase run one at a time, sorted by
+      // helm.sh/hook-weight and then by name; each is deleted first if its policy says
+      // before-hook-creation, created, and, if it is a Job, waited for until it completes, so the
+      // next hook's Job starts only after the previous one finished. The tenant quota therefore
+      // holds one hook pod of a release at a time (postgres: init-job at weight -5, then
+      // collation-repair-start at weight 1, one CPU each, templates/_postgresjobs.tpl).
+      const runHooks = async (set: string[]): Promise<string | undefined> => {
+        for (const d of orderedHooks(set)) {
+          if (/before-hook-creation/.test(hookPolicy(d))) await remove([d]);
+          await apply([d]);
+          if (chartName === 'kafka') {
+            const pools = kafkaPoolManifests([d], hr);
+            if (pools.length) await apply(pools);
+          }
+          const error = (await runScripts([d])) ?? await waitJobs(hr, hr.metadata.namespace, [d], durationMs(timeout));
+          if (error) return error;
+        }
+        return undefined;
+      };
+      const preError = await runHooks(pre);
       if (preError) throw new Error(`failed pre-${action}: ${preError}`);
       await remove(pre.filter((d) => /hook-succeeded/.test(hookPolicy(d))));
       await apply(main);
@@ -420,9 +442,7 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
         }
       };
       await waitReady();
-      await remove(post.filter((d) => /before-hook-creation/.test(hookPolicy(d))));
-      await apply(post);
-      const hookError = (await runScripts(post)) ?? await waitJobs(hr, hr.metadata.namespace, post, durationMs(timeout));
+      const hookError = await runHooks(post);
       if (hookError) {
         // The release fails as helm fails it: the hook objects stay for inspection, the history entry says failed.
         const failed = failedRelease({ action, ns: hr.metadata.namespace, name: hr.metadata.name, chart: `${realChart}@${version}`, phase: `post-${action}`, error: hookError, gen, previous: hr.status?.history?.[0] });
@@ -431,6 +451,7 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
         conds = conds.filter((c) => c.type !== 'Reconciling');
         await status(hr, { conditions: conds, observedGeneration: gen, history: [failed.history, ...(hr.status?.history ?? [])].slice(0, 5), failures: (hr.status?.failures ?? 0) + 1, [action === 'install' ? 'installFailures' : 'upgradeFailures']: ((action === 'install' ? hr.status?.installFailures : hr.status?.upgradeFailures) ?? 0) + 1 });
         onLog(`${key}: ${failed.ready.message}`);
+        await helmEvent(kube, hr, failed.ready.reason, failed.ready.message);
         return;
       }
       await remove(post.filter((d) => /hook-succeeded/.test(hookPolicy(d))));
@@ -448,6 +469,7 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
       const forced = hr.metadata.annotations?.['reconcile.fluxcd.io/forceAt'];
       await status(hr, { conditions: conds, observedGeneration: gen, history, lastAppliedRevision: version, ...(forced ? { lastHandledForceAt: forced, lastHandledReconcileAt: forced } : {}) });
       onLog(`${key}: ${done}`);
+      await helmEvent(kube, hr, action === 'install' ? 'InstallSucceeded' : 'UpgradeSucceeded', done);
       succeeded = true;
     } catch (e) {
       onLog(`${key}: ${String(e)}`);
@@ -461,6 +483,7 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
         let conditions = setCondition(current.status?.conditions, { type: 'Released', status: 'False', reason, message, observedGeneration: gen });
         conditions = setCondition(conditions, { type: 'Ready', status: 'False', reason, message, observedGeneration: gen }).filter((c) => c.type !== 'Reconciling');
         await status(hr, { conditions, observedGeneration: gen, lastAttemptedGeneration: gen }).catch(() => {});
+        if (!/release reconciliation cancelled/.test(message)) await helmEvent(kube, hr, reason, message);
       }
     } finally {
       if (succeeded) failures.delete(key);
@@ -537,6 +560,25 @@ export function hookJobResult(job: Obj | undefined, name: string): { done: boole
 }
 
 /** A Flux duration (10m0s, 5m, 300s) in ms. */
+/**
+ * The event helm-controller records on the HelmRelease for the outcome of a
+ * Helm action (goldens 03-postgres.txt, 08-quota.txt, 10-change-and-events.txt):
+ * Normal InstallSucceeded/UpgradeSucceeded with the Ready message, Warning
+ * InstallFailed/UpgradeFailed with the first line of the error and "...".
+ */
+export async function helmEvent(kube: Kube, hr: Obj, reason: string, message: string): Promise<void> {
+  const failed = /Failed$/.test(reason);
+  const at = now();
+  const ns = hr.metadata.namespace;
+  await kube.create(apiPath('v1', 'events', ns), {
+    apiVersion: 'v1', kind: 'Event',
+    metadata: { name: `${hr.metadata.name}.${(Date.now() * 1000 + Math.floor(Math.random() * 1000)).toString(16)}`, namespace: ns },
+    involvedObject: { apiVersion: 'helm.toolkit.fluxcd.io/v2', kind: 'HelmRelease', name: hr.metadata.name, namespace: ns, uid: hr.metadata.uid },
+    type: failed ? 'Warning' : 'Normal', reason, message: failed ? `${message.split('\n')[0]}...` : message,
+    source: { component: 'helm-controller' }, reportingComponent: 'helm-controller', firstTimestamp: at, lastTimestamp: at, count: 1,
+  }).catch(() => {});
+}
+
 export function durationMs(d: string): number {
   let ms = 0;
   for (const [, n, u] of d.matchAll(/(\d+(?:\.\d+)?)(h|ms|m|s)/g)) ms += Number(n) * ({ h: 3_600_000, m: 60_000, s: 1000, ms: 1 } as Record<string, number>)[u];
