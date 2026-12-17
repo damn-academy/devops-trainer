@@ -78,3 +78,16 @@ describe('C1 labs', () => {
     });
   }
 });
+
+describe('c1.three-broken: the broken Redis cannot fit', () => {
+  it('needs more CPU for one pod than the quota of module 9 has left next to cluster front', async () => {
+    const { BROKEN_PRESET } = await import('../src/blocks/cozystack/c1/labs/three-broken');
+    const { CLUSTER_QUOTA } = await import('../src/blocks/cozystack/c1/labs/clusters');
+    // cozy-lib v1.8.0 _resourcepresets.tpl (CPU limits of the t1 presets) and _resources.tpl (requests = limits / 10);
+    // cluster front with two u1.medium workers: 17 CPU of limits and 2.345 of requests (lesson node-groups, chart render).
+    const t1: Record<string, number> = { 't1.large': 4, 't1.xlarge': 8, 't1.2xlarge': 16, 't1.4xlarge': 32 };
+    const limit = t1[BROKEN_PRESET];
+    expect(limit).toBeGreaterThan(Number(CLUSTER_QUOTA.cpu) - 17);
+    expect(limit / 10).toBeGreaterThan(Number(CLUSTER_QUOTA.cpu) / 10 - 2.345);
+  });
+});

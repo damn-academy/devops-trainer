@@ -92,8 +92,8 @@ export const labThreeBroken = lesson({
     ...after(
       text(
         'saw-redis',
-        'Redis `sessions` не запустился из-за квоты. Коллега выбрал пресет `t1.large`, при котором каждому из пяти подов нужен лимит в 4 процессора, и контроллеры StatefulSet и Deployment получили отказ `exceeded quota`, который вы прочитали в событиях. Подов не было вовсе, поэтому ни журналов, ни графиков у этого приложения не нашлось. Меньший пресет поместился в квоту, и приложение стало Ready без вмешательства платформенной команды.',
-        'Redis `sessions` did not start because of the quota. The colleague picked the preset `t1.large`, which needs a limit of 4 CPUs for each of the five pods, and the StatefulSet and Deployment controllers got the `exceeded quota` refusal that you read in the events. There were no pods at all, so this application had neither logs nor charts. A smaller preset fit into the quota, and the application became Ready without the platform team’s help.',
+        'Redis `sessions` не запустился из-за квоты. Коллега выбрал пресет `t1.4xlarge`, при котором каждому из пяти подов нужен лимит в 32 процессора. Это больше, чем осталось во всей квоте тенанта рядом с кластером front, поэтому контроллеры StatefulSet и Deployment не смогли создать даже первый под и получили отказ `exceeded quota`, который вы прочитали в событиях. Подов не было вовсе, поэтому ни журналов, ни графиков у этого приложения не нашлось. Меньший пресет поместился в квоту, и приложение стало Ready без вмешательства платформенной команды.',
+        'Redis `sessions` did not start because of the quota. The colleague picked the preset `t1.4xlarge`, which needs a limit of 32 CPUs for each of the five pods. That is more than the whole tenant quota has left next to cluster front, so the StatefulSet and Deployment controllers could not create even the first pod and got the `exceeded quota` refusal that you read in the events. There were no pods at all, so this application had neither logs nor charts. A smaller preset fit into the quota, and the application became Ready without the platform team’s help.',
         'review',
       ),
       text(

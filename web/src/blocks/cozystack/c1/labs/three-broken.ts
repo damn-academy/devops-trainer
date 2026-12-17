@@ -1,9 +1,12 @@
 // Lab c1.three-broken «Три сломанных приложения» (module 12, lesson
 // lab-three-broken): the lab breaks three things before the learner starts
 // and the learner finds each cause by its trace and fixes it. Redis
-// `sessions` with resourcesPreset t1.large (5 pods × 4 CPU of limits) does
-// not fit the rest of academy's quota next to cluster front: the StatefulSet
-// and Deployment controllers record FailedCreate with `exceeded quota`.
+// `sessions` with resourcesPreset t1.4xlarge needs 32 CPU of limits and 3.2
+// of requests for each of its five pods. academy's quota is set back to the
+// 48 CPU of module 9 (4.8 of requests), and cluster front alone takes 17 of
+// the limits and 2.345 of the requests, so not even the first pod fits on any
+// platform the course reaches: the StatefulSet and Deployment controllers
+// record FailedCreate with `exceeded quota`.
 // Postgres `reports` has a full volume: the log says `No space left on
 // device` and the volume chart sits at 100%; a larger `size` expands the
 // claim in place and the rows stay. The frontend `web` in cluster front
@@ -12,7 +15,8 @@
 // failed` and are not ready; a new mint, the Secret updated and a restart
 // bring them back. Sources: goldens 08-quota.txt and 10-change-and-events.txt
 // (quota refusals), 04-postgres-credentials.txt (Credentials API), 09
-// (`get pods/log` refused to tenants); cozy-lib presets (t1.large 4 CPU / 2Gi);
+// (`get pods/log` refused to tenants); cozy-lib _resourcepresets.tpl (t1.4xlarge
+// 32 CPU / 16Gi) and _resources.tpl (requests = limits / cpuAllocationRatio 10);
 // redis 1.8.0 values (replicas 2, three Sentinels sized like the data pods);
 // CloudNativePG resizeInUseVolumes; kube-controller-manager
 // stateful_pod_control.go (FailedCreate).
@@ -22,6 +26,9 @@ import type { CozyFacts, CozyLab, LabSetup } from '../../../../engine/cozystack-
 import { POSTGRES_REPORTS } from './db-external';
 import { CLUSTER_QUOTA, NS, POSTGRES_ORDERS, app, deployment, ensureFront, ensurePostgres, ensureWeb, front, isTrue, typedIn, waitPostgres } from './clusters';
 
+/** The preset the colleague picked: one pod of it needs more CPU than the whole quota has left next to cluster front. */
+export const BROKEN_PRESET = 't1.4xlarge';
+
 const REDIS_SESSIONS = `apiVersion: apps.cozystack.io/v1alpha1
 kind: Redis
 metadata:
@@ -29,7 +36,7 @@ metadata:
   namespace: tenant-academy
 spec:
   replicas: 2
-  resourcesPreset: t1.large
+  resourcesPreset: ${BROKEN_PRESET}
 `;
 
 const REQUEST = '{"apiVersion":"core.cozystack.io/v1alpha1","kind":"CredentialRequest"}\n';
@@ -69,9 +76,15 @@ export const threeBroken: CozyLab = {
     await s.sql(NS, 'reports', `CREATE TABLE IF NOT EXISTS db_reports.daily_totals (day date PRIMARY KEY, orders integer, revenue numeric(12,2));
       INSERT INTO db_reports.daily_totals VALUES ('2026-12-14', 412, 18240.50), ('2026-12-15', 389, 17115.00), ('2026-12-16', 451, 20310.75) ON CONFLICT DO NOTHING;`);
     if (s.reached.length) return;
-    // 1. Redis sessions too big for what the quota has left.
+    // 1. Redis sessions too big for what the quota has left. The quota goes back to the one of module 9,
+    // which the goal compares with, in case an earlier lab left it higher.
+    const quota = await s.kubectl(['get', 'tenants.apps.cozystack.io', 'academy', '-n', 'tenant-root', '-o', 'jsonpath={.spec.resourceQuotas.cpu} {.spec.resourceQuotas.memory}']);
+    if (quota.stdout.trim() !== `${CLUSTER_QUOTA.cpu} ${CLUSTER_QUOTA.memory}`) {
+      const r = await s.kubectl(['patch', 'tenants.apps.cozystack.io', 'academy', '-n', 'tenant-root', '--type', 'merge', '-p', JSON.stringify({ spec: { resourceQuotas: CLUSTER_QUOTA } })]);
+      if (r.code) throw new Error(`quota of academy: ${r.stderr}`);
+    }
     if ((await s.kubectl(['get', 'redises.apps.cozystack.io', 'sessions', '-n', NS, '-o', 'name'])).code === 0) {
-      await s.kubectl(['patch', 'redises.apps.cozystack.io', 'sessions', '-n', NS, '--type', 'merge', '-p', '{"spec":{"resourcesPreset":"t1.large","resources":null}}']);
+      await s.kubectl(['patch', 'redises.apps.cozystack.io', 'sessions', '-n', NS, '--type', 'merge', '-p', JSON.stringify({ spec: { resourcesPreset: BROKEN_PRESET, resources: null } })]);
     } else await s.kubectl(['create', '-f', '-'], REDIS_SESSIONS);
     // 2. The volume of reports is full.
     await waitPostgres(s, 'reports');
@@ -126,7 +139,7 @@ export const threeBroken: CozyLab = {
           check: (f) => {
             const r = app(f.c, 'Redis', 'sessions');
             const t = f.c.tenants.find((x) => x.name === 'academy' && x.parentNs === 'tenant-root');
-            return isTrue(r) && isTrue(r, 'workloadsReady') && r!.spec.resourcesPreset !== 't1.large'
+            return isTrue(r) && isTrue(r, 'workloadsReady') && r!.spec.resourcesPreset !== BROKEN_PRESET
               && !!t && t.quotas.cpu === CLUSTER_QUOTA.cpu && t.quotas.memory === CLUSTER_QUOTA.memory;
           },
         },
@@ -169,8 +182,8 @@ export const threeBroken: CozyLab = {
       minutes: '30–45',
       body: [
         bi(
-          'Поды фронтенда `web` в кластере `front` не могут подключиться к базе `orders`. Найдите причину и верните подключение. Подсказок с командами здесь нет: вспомните, где в своём кластере вы читаете журнал пода, где в тенанте видно состояние пароля и как передать сервису новый пароль.',
-          'The pods of the frontend `web` in cluster `front` cannot connect to the database `orders`. Find the cause and bring the connection back. There are no hints with commands here: remember where in your own cluster you read a pod’s log, where the tenant shows the state of a password, and how to hand a new password to a service.',
+          'Поды фронтенда `web` в кластере `front` не могут подключиться к базе `orders`. Найдите причину и верните подключение. Готовую команду даёт только подсказка к выпуску нового пароля, а остальное вспомните сами: где в своём кластере вы читаете журнал пода, где в тенанте видно состояние пароля и как передать сервису новый пароль.',
+          'The pods of the frontend `web` in cluster `front` cannot connect to the database `orders`. Find the cause and bring the connection back. Only the hint for minting a new password gives a ready command; remember the rest yourself: where in your own cluster you read a pod’s log, where the tenant shows the state of a password, and how to hand a new password to a service.',
         ),
       ],
       goals: [
@@ -181,6 +194,15 @@ export const threeBroken: CozyLab = {
           check: (f) => !!typedIn(f.c, 'cluster', /\blogs\b/, (t) => t.exit === 0 && /password authentication failed/.test(t.out))
             || !!typedIn(f.c, 'platform', /\bget\s+credentials?(\.core\.cozystack\.io)?\b/, (t) => t.exit === 0 && /postgres-orders\.web\s.*Revoked/.test(t.out))
             || (f.c.logs ?? []).some((l) => l.ns === NS && academy(l.who) && /password|FATAL/i.test(l.query)),
+        },
+        {
+          id: 'cred-minted',
+          text: bi('Для пользователя web выпущен новый пароль', 'A new password is minted for user `web`'),
+          hint: bi(
+            'Пароль выпускает подресурс `mint` объекта Credential, а тело запроса уже лежит в файле `credential-request.json` в домашней папке: `kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-orders.web/mint -f credential-request.json`. Новый пароль будет в поле `status.password` ответа.',
+            'The subresource `mint` of the Credential mints a password, and the request body is already in the file `credential-request.json` in the home folder: `kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-orders.web/mint -f credential-request.json`. The new password is in the field `status.password` of the answer.',
+          ),
+          check: (f) => { const w = web(f.c); return !!w && w.state === 'Minted' && w.revokes >= 1; },
         },
         {
           id: 'cred-fixed',
