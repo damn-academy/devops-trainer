@@ -21,7 +21,7 @@
 // Keycloak; the tab's identities stand in for them. Only super-admin writes
 // tenants, so the tenant and its quota come from the platform team (prepare);
 // a tenant cluster takes about 17 CPU of the quota (kcsi-controller, kccm,
-// control plane, etcd), hence the 64 CPU here.
+// control plane, etcd), with the databases, Kafka and the restored copies the platform team grants 128 CPU (12.8 of requests), 256Gi and 800Gi; a smaller grant ran out of storage and CPU requests in the end-to-end run.
 
 import { bi } from '../../../../core/i18n';
 import type { AppFact, CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
@@ -38,9 +38,9 @@ metadata:
   namespace: tenant-root
 spec:
   resourceQuotas:
-    cpu: "64"
-    memory: 128Gi
-    storage: 300Gi
+    cpu: "128"
+    memory: 256Gi
+    storage: 800Gi
 `;
 
 /** backupstrategy-controller 1.8.0 templates/bucket.yaml: the platform's backup bucket with the user `system`. */
@@ -263,7 +263,11 @@ export const capstone: CozyLab = {
   identity: 'academy-admin',
   platform: 'own',
   panel: 'terminal',
-  preparePatches: [{ resource: 'tenants.apps.cozystack.io', name: 'root', namespace: 'tenant-root', patch: { spec: { seaweedfs: true } } }],
+  preparePatches: [
+    { resource: 'tenants.apps.cozystack.io', name: 'root', namespace: 'tenant-root', patch: { spec: { seaweedfs: true } } },
+    // The platform's ingress at the address of the course story (NAMES of module 10), so that the sslip.io name resolves to it, as in lab c1.front-https.
+    { resource: 'service', name: 'root-ingress-controller', namespace: 'tenant-root', patch: { metadata: { annotations: { 'metallb.io/loadBalancerIPs': NAMES.ingressIp } } } },
+  ],
   prepare: [TENANT_ACADEMY_CAPSTONE, SYSTEM_BUCKET],
   files: { 'web.yaml': WEB_BLANK, 'credential-request.json': '{"apiVersion":"core.cozystack.io/v1alpha1","kind":"CredentialRequest"}\n' },
   sample: {
@@ -277,8 +281,8 @@ export const capstone: CozyLab = {
       minutes: '0–25',
       body: [
         bi(
-          'Вы работаете от имени `erin@example.org`, администратора тенанта academy. Команда платформы завела этот тенант и выделила на весь сервис квоту в 64 процессора, 128 ГиБ памяти и 300 ГиБ хранилища и включила системный бакет `cozy-backups`, в который класс `cozy-default` сохраняет копии баз. Заказывать можно в консоли или манифестами через kubectl, как вам удобнее; если пишете манифест, пишите его целиком, потому что частичный манифест, отправленный через `kubectl apply`, сотрёт пользователей и базы, которых в нём нет.',
-          'You work as `erin@example.org`, the administrator of tenant academy. The platform team set this tenant up and granted the whole service a quota of 64 CPUs, 128 GiB of memory and 300 GiB of storage and turned on the system bucket `cozy-backups`, where the class `cozy-default` keeps database backups. You may order in the console or with manifests through kubectl, whichever suits you; if you write a manifest, write it in full, because a partial manifest sent with `kubectl apply` wipes the users and databases it leaves out.',
+          'Вы работаете от имени `erin@example.org`, администратора тенанта academy. Команда платформы завела этот тенант и выделила на весь сервис квоту в 128 процессоров, 256 ГиБ памяти и 800 ГиБ хранилища и включила системный бакет `cozy-backups`, в который класс `cozy-default` сохраняет копии баз. Заказывать можно в консоли или манифестами через kubectl, как вам удобнее; если пишете манифест, пишите его целиком, потому что частичный манифест, отправленный через `kubectl apply`, сотрёт пользователей и базы, которых в нём нет.',
+          'You work as `erin@example.org`, the administrator of tenant academy. The platform team set this tenant up and granted the whole service a quota of 128 CPUs, 256 GiB of memory and 800 GiB of storage and turned on the system bucket `cozy-backups`, where the class `cozy-default` keeps database backups. You may order in the console or with manifests through kubectl, whichever suits you; if you write a manifest, write it in full, because a partial manifest sent with `kubectl apply` wipes the users and databases it leaves out.',
         ),
         bi(
           'Сервису нужна база PostgreSQL `orders` из двух экземпляров с двумя пользователями: `web`, от имени которого пишет сервис, и `report`, от имени которого отдел отчётов только читает. В базе данных `orders` пользователь `web` должен быть администратором, а `report` — читателем. Архив журнала базы должен уходить в системный бакет платформы. Когда база станет готова, выпустите пароль пользователя `web` через Credentials API, войдите с ним в базу `orders`, создайте таблицу `orders` и добавьте в неё хотя бы три заказа.',

@@ -33,7 +33,9 @@ describe('the last module in the course', () => {
     expect(C1_LABS['c1.exam'].parts).toEqual([]);
     expect(C1_EXAM.inTab).toEqual({ widget: 'cozystack.lab', props: { lab: 'c1.exam', mode: 'exam' } });
     // The platform team's part: the root tenant's SeaweedFS and the system bucket (backupstrategy-controller templates/bucket.yaml).
-    expect(capstone.preparePatches).toEqual([{ resource: 'tenants.apps.cozystack.io', name: 'root', namespace: 'tenant-root', patch: { spec: { seaweedfs: true } } }]);
+    expect(capstone.preparePatches?.[0]).toEqual({ resource: 'tenants.apps.cozystack.io', name: 'root', namespace: 'tenant-root', patch: { spec: { seaweedfs: true } } });
+    // The root ingress at the address the sslip.io name of the frontend points to (lab c1.front-https does the same).
+    expect(capstone.preparePatches?.[1]).toEqual({ resource: 'service', name: 'root-ingress-controller', namespace: 'tenant-root', patch: { metadata: { annotations: { 'metallb.io/loadBalancerIPs': '192.168.100.201' } } } });
     expect(capstone.prepare!.join('\n')).toContain('name: cozy-backups');
     // The final goal has a hint without a command line.
     const final = capstone.parts.at(-1)!.goals.at(-1)!;
