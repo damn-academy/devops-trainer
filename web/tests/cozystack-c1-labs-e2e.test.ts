@@ -166,11 +166,20 @@ describe.skipIf(!enabled)('c1.bucket-exports', () => {
     if (!await hasKeys()) {
       h.log.push('keys missing after the re-order: forcing bucket-exports-system as the platform administrator');
       h.as('platform-admin');
+      // The driver's Secret bucket-exports-uploader is what the forced render reads.
+      await h.until('the COSI Secret of uploader', async () => (await h.run('kubectl get secret -n tenant-academy bucket-exports-uploader')).code === 0, 180_000);
+      await h.run('kubectl get hr -n tenant-academy bucket-exports-system -o yaml');
       const at = new Date().toISOString();
       expect((await h.run(`kubectl annotate hr -n tenant-academy bucket-exports-system --overwrite reconcile.fluxcd.io/requestedAt=${at} reconcile.fluxcd.io/forceAt=${at}`)).code).toBe(0);
       h.as('academy-admin');
     }
-    await h.until('keys', hasKeys, 120_000);
+    await h.until('keys', hasKeys, 120_000).catch(async (e) => {
+      h.as('platform-admin');
+      await h.run('kubectl get secrets -n tenant-academy');
+      await h.run('kubectl get hr -n tenant-academy bucket-exports-system -o yaml');
+      await h.run('kubectl get bucketaccesses.objectstorage.k8s.io -n tenant-academy -o yaml');
+      throw e;
+    });
     await h.reach(lab, 'keys');
     const bucket = await key('uploader', 'bucketName'), endpoint = await key('uploader', 'endpoint');
     await h.run(`export AWS_ACCESS_KEY_ID=${await key('uploader', 'accessKey')}`);
