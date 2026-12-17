@@ -245,6 +245,20 @@ describe('persona Timofey', () => {
   });
 });
 
+describe('persona Rustam', () => {
+  beforeAll(() => setLang('ru'));
+  it('accepts the investigators saying they will not name the guilty before a court', async () => {
+    const { checkReveal } = await import('../src/engine/newsroom');
+    const s = replay(chemFire, 7, 'like-life', [...waits(100), { type: 'call', source: 'investigators' }, { type: 'ask', source: 'investigators', text: 'Кто виноват в пожаре?' }]);
+    const allowed = (s.pending as { allowed: string[] }).allowed;
+    const r = checkReveal(chemFire, s, 'investigators', reveal('Следственная служба начала расследование причин пожара. Называть виновных до суда мы не будем.', 'F-inv-check', 'Следственная служба начала расследование причин пожара'), allowed);
+    expect(r.violations).toEqual([]);
+  });
+  it('reads a rumour attributed to an anonymous account as a rumour', () => {
+    expect(story(chemFire, 40, 'В соцсетях анонимный аккаунт @city_truth_now пишет о 40 погибших. Это сообщение ничем не подтверждено.').claims.some((c) => c.unsupported)).toBe(false);
+  });
+});
+
 describe('the shift widget', () => {
   const ctx = (): WidgetCtx & { done: number } => { const c = { level: 'intermediate' as const, done: 0, complete() { c.done++; }, record() {}, openDoc() {} }; return c; };
   const offline = { status: { configured: false, hasKey: false, settings: null, locked: false }, stream: () => { throw new Error('no AI'); } };

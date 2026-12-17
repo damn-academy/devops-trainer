@@ -193,6 +193,7 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
     else if (last.noMove) text = tx(MOVE_TEXT.noMove);
     else if (last.note.startsWith('could not classify')) text = tx(S.classifyFailed);
     else if (last.action.type === 'reply' && last.rejected?.length && !(last.learned ?? []).length) text = tx(S.droppedFacts);
+    else if (last.action.type === 'visit' && !last.note.startsWith('not enough') && !(last.learned ?? []).length) text = tx(S.visitNothing);
     else if (last.action.type === 'publish' && state.versions.length) {
       // A harmful sentence fails the shift the moment it is published, as in a real newsroom: say so at once.
       const bad = ledger(sc, state, state.versions.at(-1)!).find((c) => c.harm.length);
