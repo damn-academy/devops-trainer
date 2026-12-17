@@ -3,7 +3,7 @@
 .ckl-card h3 { margin: 0; }
 .ckl-card p { margin: 0; }
 .ckl-done { color: var(--c-ok); font-weight: 600; }
-.ckl-sample { width: 100%; overflow-x: auto; font-size: .78rem; background: var(--term-bg, #1f2228); color: #e6e6e6; padding: .6rem; border-radius: 6px; margin: 0; }
+.ckl-sample { width: 100%; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .78rem; background: var(--term-bg, #1f2228); color: #e6e6e6; padding: .6rem; border-radius: 6px; margin: 0; }
 
 body.ckl-open { overflow: hidden; }
 .ckl-overlay { position: fixed; inset: 0; z-index: 1000; background: var(--bg); display: flex; flex-direction: column; padding: .4rem .8rem .6rem; }
