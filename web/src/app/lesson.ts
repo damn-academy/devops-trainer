@@ -48,6 +48,11 @@ const WIDGET_NAMES: Record<string, ReturnType<typeof bi>> = {
   'lang.phrasal': bi('фразовые глаголы', 'the phrasal verbs'),
   'lang.dialogue': bi('диалог', 'the dialogue'),
   'audio.player': bi('прослушивание записи', 'the recording'),
+  'cozystack.lab': bi('лабораторная работа', 'the lab'),
+  'linux.lab': bi('лабораторная работа', 'the lab'),
+  'net.reallab': bi('лабораторная работа', 'the lab'),
+  'iac.cloudlab': bi('лабораторная работа', 'the lab'),
+  'deep.operator-lab': bi('лабораторная работа', 'the lab'),
 };
 
 export function sectionName(s: Section, n: number): string {
