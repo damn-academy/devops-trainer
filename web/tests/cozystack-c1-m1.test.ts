@@ -120,6 +120,18 @@ describe('the quota model, details', () => {
     expect(last.pods.map((x) => x.ok)).toEqual([true, false]);
     expect(last.conditions.join('\n')).toContain('WorkloadsReady=True');
   });
+  it('refuses the 1-CPU hook job of the chart when the instances leave less than a CPU', () => {
+    const frames = quotaScene.run({ ...defaults, where: 'teama', preset: 't1.medium', replicas: 1 } as never, new Set());
+    const last = frames.at(-1)!.state;
+    expect(last.pods.map((x) => x.ok)).toEqual([true]);
+    expect(frames.map((f) => f.id)).toContain('refused-hook');
+    expect(last.conditions.join('\n')).toContain('postgres-reports-init-job');
+    expect(last.conditions.join('\n')).toContain('WorkloadsReady=True');
+  });
+  it('prints teama\'s tenant-quota-allocated: storage from academy\'s pool', () => {
+    const frames = quotaScene.run({ ...defaults, where: 'teama', preset: 't1.small', replicas: 1 } as never, new Set());
+    expect(frames.find((f) => f.id === 'pod-1')!.state.out.join('\n')).toMatch(/tenant-quota-allocated\s+requests\.storage: 2Gi\/56Gi/);
+  });
   it('jumps to the stop after a change', () => {
     const frames = quotaScene.run({ ...defaults, order: 'tenant', childCpu: 6 } as never, new Set());
     expect(frames[quotaScene.jump!({ kind: 'param', id: 'childCpu', value: 6 }, frames, defaults as never)!].state.order).toBe('refused');

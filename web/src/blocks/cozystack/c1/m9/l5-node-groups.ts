@@ -10,18 +10,30 @@
 // (c1.medium, 2 CPU), controller manager, scheduler and konnectivity
 // (t1.micro, 500m each) and talos-csr-signer (200m) = 3.7 CPU; etcd three
 // members of 1000m and a 4Gi volume each (NOTES.txt); cluster-autoscaler
-// 512m; a u1.medium worker 1 CPU (KubeVirt derives the limit from the vCPU
-// count in a namespace whose quota limits CPU, kubernetes-nodes README
-// podCpuLimit) and a 20Gi disk. Tenant academy starts with cpu 8, memory 16Gi,
-// storage 60Gi (golden yaml/tenant-academy.yaml); the labs of this module run
-// with the quota the platform team raised to cpu 24, memory 64Gi, storage
-// 150Gi (labs/order-cluster.draft.md). The condition line of a failed
+// 512m; on the KubeVirt substrate the chart always runs two more Deployments
+// in the tenant's namespace: <release>-kcsi-controller with seven containers
+// of 512m/512Mi limits (templates/csi/deploy.yaml) and <release>-kccm with
+// 512m/512Mi (templates/kccm/manager.yaml); a u1.medium worker 1 CPU (KubeVirt
+// derives the limit from the vCPU count in a namespace whose quota limits
+// CPU, kubernetes-nodes README podCpuLimit) and a 20Gi disk. Cluster front
+// with two workers: 7.4 + 3 + 3.584 + 0.512 + 0.512 + 2 = 17.0 CPUs and 52Gi
+// of storage; a second cluster without workers 15.0 CPUs. The CSI driver
+// creates a DataVolume/PVC in the tenant's namespace for every PVC of the
+// tenant cluster (csi/deploy.yaml --infra-cluster-namespace,
+// csi/infra-cluster-service-account.yaml), kccm a Service for every
+// LoadBalancer Service. A rollout has maxUnavailable 0 and maxSurge 1
+// (kubernetes-nodes templates/nodegroup.yaml:1122-1142). Tenant academy
+// starts with cpu 8, memory 16Gi, storage 60Gi (golden yaml/tenant-academy.yaml);
+// the labs of this module run with the quota the platform team raised to cpu
+// 32, memory 64Gi, storage 150Gi: the old 8 CPUs plus the 17 of the cluster
+// leave room for a third worker and a rollout's extra machine, and a second
+// cluster (15) does not fit. The condition line of a failed
 // install is helm-controller's InstallFailed with the chart's fail message;
 // the middle of the message is elided.
 
 import { bi } from '../../../../core/i18n';
 import type { QuizItem } from '../../../../core/types';
-import { S, figure, lesson, mcq, more, options, quiz, src, summary, text } from './shared';
+import { S, figure, lesson, mcq, options, quiz, src, summary, text } from './shared';
 
 const NB = ' ';
 
@@ -41,7 +53,7 @@ export const NODE_GROUPS_QUIZ: QuizItem[] = [
     bi('В группе `front-workers` стоят `minReplicas: 2` и `maxReplicas: 3`, обе машины заняты, и команда увеличивает Deployment так, что новые поды не помещаются ни на один узел. Квоты тенанта хватает ещё на одну машину. Что произойдёт?', 'The pool `front-workers` has `minReplicas: 2` and `maxReplicas: 3`, both machines are busy, and the team scales up a Deployment so that the new pods fit on no node. The tenant quota has room for one more machine. What happens?'),
     options(
       [bi('cluster-autoscaler увидит поды в Pending и добавит в группу третью машину, а поды встанут на её узел', 'The cluster autoscaler sees the Pending pods and adds a third machine to the pool, and the pods land on its node'), bi('Число машин между `minReplicas` и `maxReplicas` выбирает cluster-autoscaler по подам, которым не хватило места.', 'The cluster autoscaler picks the number of machines between `minReplicas` and `maxReplicas` from the pods that found no room.')],
-      [bi('Поды останутся в Pending, пока команда сама не поднимет `minReplicas` до трёх', 'The pods stay Pending until the team itself raises `minReplicas` to three'), bi('Поднимать нижнюю границу не нужно, потому что в пределах `maxReplicas` машину добавляет cluster-autoscaler.', 'There is no need to raise the floor: within `maxReplicas` the cluster autoscaler adds the machine.')],
+      [bi('Поды останутся в Pending, пока команда сама не увеличит `minReplicas` до трёх', 'The pods stay Pending until the team itself raises `minReplicas` to three'), bi('Увеличивать нижнюю границу не нужно, потому что в пределах `maxReplicas` машину добавляет cluster-autoscaler.', 'There is no need to raise the floor: within `maxReplicas` the cluster autoscaler adds the machine.')],
       [bi('Скедулер кластера платформы разложит поды по своим узлам', 'The platform cluster’s scheduler places the pods on its own nodes'), bi('Поды кластера front раскладывает только его собственный скедулер по его собственным узлам.', 'Only the own scheduler of cluster front places its pods, and only on its own nodes.')],
     ),
     ['cozy.cluster-autoscaler'],
@@ -51,13 +63,25 @@ export const NODE_GROUPS_QUIZ: QuizItem[] = [
     kind: 'multi',
     prompt: bi('Что из перечисленного занимает квоту тенанта academy в кластере платформы? Отметьте все верные варианты.', 'Which of these take up the quota of tenant academy in the platform cluster? Select all that apply.'),
     options: [
+      { id: 'svc', text: bi('контроллер драйвера CSI и cloud-controller-manager кластера front', 'the CSI driver controller and the cloud-controller-manager of cluster front'), correct: true, why: bi('Чарт `kubernetes` запускает их Deployment в пространстве имён `tenant-academy`, и вместе они берут больше четырёх процессоров по лимитам.', 'The `kubernetes` chart runs their Deployments in the namespace `tenant-academy`, and together they take more than four CPUs in limits.') },
+      { id: 'pvc', text: bi('PVC на 10 ГиБ, который команда создала внутри кластера front', 'a 10 GiB PVC the team created inside cluster front'), correct: true, why: bi('Для каждого тома кластера front драйвер CSI создаёт том в пространстве имён тенанта, и этот том занимает квоту хранилища.', 'For every volume of cluster front the CSI driver creates a volume in the tenant’s namespace, and that volume takes up the storage quota.') },
       { id: 'cp', text: bi('поды control plane кластера front', 'the control plane pods of cluster front'), correct: true, why: bi('Kamaji запускает их в пространстве имён `tenant-academy`, и каждый экземпляр берёт около 3,7 процессора по лимитам.', 'Kamaji runs them in the namespace `tenant-academy`, and each instance takes about 3.7 CPUs in limits.') },
       { id: 'etcd', text: bi('участники etcd кластера front и их тома', 'the etcd members of cluster front and their volumes'), correct: true, why: bi('Три участника по одному процессору и тому в 4 ГиБ работают там же.', 'Three members of one CPU and a 4 GiB volume each run in the same namespace.') },
       { id: 'vm', text: bi('виртуальные машины рабочих узлов и их диски', 'the worker virtual machines and their disks'), correct: true, why: bi('Под virt-launcher каждой машины и её системный диск принадлежат пространству имён тенанта.', 'Each machine’s virt-launcher pod and its system disk belong to the tenant’s namespace.') },
-      { id: 'pods', text: bi('поды Deployment `web` внутри кластера front', 'the pods of Deployment `web` inside cluster front'), why: bi('Эти поды работают на узлах кластера front и тратят ресурсы машин, за которые тенант уже заплатил квотой. Квоту они не трогают, поэтому поды внутри кластера ограничивает размер группы, а не квота тенанта.', 'These pods run on the nodes of cluster front and spend the resources of machines the tenant has already paid for with quota. They do not touch the quota, so the pods inside the cluster are limited by the pool’s size, not by the tenant quota.') },
+      { id: 'pods', text: bi('поды Deployment `web` внутри кластера front', 'the pods of Deployment `web` inside cluster front'), why: bi('Эти поды работают на узлах кластера front и тратят процессор и память машин, за которые тенант уже заплатил квотой. Процессор и память квоты они не трогают, поэтому поды внутри кластера ограничивает размер группы, а не квота тенанта.', 'These pods run on the nodes of cluster front and spend the CPU and memory of machines the tenant has already paid for with quota. They do not touch the CPU and memory quota, so the pods inside the cluster are limited by the pool’s size, not by the tenant quota.') },
     ],
     concepts: ['cozy.tenant-quota', 'cozy.kubernetes-nodes'],
   } as QuizItem,
+  mcq(
+    'cozy.q.c1-m9-rollout',
+    bi('В группе `front-workers` две машины `u1.medium`, а в квоте тенанта свободен один процессор. Команда меняет у группы `instanceType` на `u1.large`, у которого два процессора. Что произойдёт?', 'The pool `front-workers` has two `u1.medium` machines, and the tenant quota has one CPU free. The team changes the pool’s `instanceType` to `u1.large`, which has two CPUs. What happens?'),
+    options(
+      [bi('Cluster API создаст первую машину `u1.large`, квота не пропустит её под, и обновление остановится, а старые машины продолжат работать', 'Cluster API creates the first `u1.large` machine, the quota refuses its pod, and the update stops while the old machines keep running'), bi('По умолчанию `maxUnavailable` равен нулю, поэтому новая машина должна заработать раньше, чем уйдёт старая. Ей нужны два процессора, а свободен один, так что машина ждёт в Pending, пока команда не освободит квоту или не поставит `maxUnavailable: 1`.', 'By default `maxUnavailable` is zero, so a new machine must be up before an old one leaves. It needs two CPUs while one is free, so the machine waits Pending until the team frees quota or sets `maxUnavailable: 1`.')],
+      [bi('Cluster API сначала удалит одну старую машину и на освободившийся процессор поставит новую', 'Cluster API first deletes one old machine and puts the new one on the freed CPU'), bi('Так было бы с `maxUnavailable: 1`. По умолчанию старая машина уходит только после того, как новая заработала.', 'That would happen with `maxUnavailable: 1`. By default an old machine leaves only after the new one is up.')],
+      [bi('Платформа отклонит изменение группы сразу, потому что новым машинам не хватит квоты', 'The platform rejects the change to the pool at once, because the new machines will not fit into the quota'), bi('Изменение приложения квоту не проверяет, как вы видели в модуле 1. Отказ придёт позже, когда квота не пропустит под новой машины.', 'A change to an application is not checked against the quota, as you saw in module 1. The refusal comes later, when the quota refuses the new machine’s pod.')],
+    ),
+    ['cozy.kubernetes-nodes', 'cozy.tenant-quota'],
+  ),
 ];
 
 const NAME_FAIL = `$ kubectl get kubernetesnodeses.apps.cozystack.io -n tenant-academy workers \\
@@ -74,11 +98,13 @@ const COST = `Экземпляр control plane (по лимитам)
   talos-csr-signer                        0,2
   итого                                   3,7 процессора
 Кластер front с двумя машинами u1.medium
-  control plane  2 × 3,7               7,4 процессора
-  etcd           3 × 1                 3   процессора, 3 × 4 ГиБ тома
-  cluster-autoscaler                   0,5 процессора
-  машины         2 × 1                 2   процессора, 2 × 20 ГиБ дисков
-  итого                               12,9 процессора, 52 ГиБ хранилища`;
+  control plane         2 × 3,7        7,4 процессора
+  etcd                  3 × 1          3   процессора, 3 × 4 ГиБ тома
+  драйвер CSI           7 × 0,512      3,6 процессора
+  cloud-controller      1 × 0,512      0,5 процессора
+  cluster-autoscaler    1 × 0,512      0,5 процессора
+  машины                2 × 1          2   процессора, 2 × 20 ГиБ дисков
+  итого                                17  процессоров, 52 ГиБ хранилища`;
 
 const COST_EN = `One control plane instance (in limits)
   kube-apiserver          c1.medium       2 CPUs
@@ -88,11 +114,13 @@ const COST_EN = `One control plane instance (in limits)
   talos-csr-signer                        0.2
   total                                   3.7 CPUs
 Cluster front with two u1.medium machines
-  control plane  2 × 3.7               7.4 CPUs
-  etcd           3 × 1                 3   CPUs, 3 × 4 GiB volumes
-  cluster-autoscaler                   0.5 CPUs
-  machines       2 × 1                 2   CPUs, 2 × 20 GiB disks
-  total                               12.9 CPUs, 52 GiB of storage`;
+  control plane         2 × 3.7        7.4 CPUs
+  etcd                  3 × 1          3   CPUs, 3 × 4 GiB volumes
+  CSI driver            7 × 0.512      3.6 CPUs
+  cloud-controller      1 × 0.512      0.5 CPUs
+  cluster-autoscaler    1 × 0.512      0.5 CPUs
+  machines              2 × 1          2   CPUs, 2 × 20 GiB disks
+  total                                17  CPUs, 52 GiB of storage`;
 
 export const nodeGroups = lesson({
   slug: 'node-groups',
@@ -114,39 +142,38 @@ export const nodeGroups = lesson({
     ),
     text(
       'pool',
-      `Группа узлов — отдельное приложение KubernetesNodes, и все машины одной группы одинаковы. Поле \`instanceType\` задаёт их размер типом экземпляра KubeVirt, по умолчанию \`u1.medium\`, то есть один процессор и 4${NB}ГиБ памяти, поле \`diskSize\` — системный диск, по умолчанию 20${NB}ГиБ, а поле \`roles\` вешает на узлы метки ролей, которые понадобятся в модуле 10. Машины разного размера держат в разных группах одного кластера. Поле \`cluster\` после создания менять нельзя, а имя группы чарт проверяет при установке: оно должно начинаться с имени кластера и дефиса, иначе объекты двух кластеров одного тенанта могли бы совпасть по именам.`,
+      `Группа узлов — отдельное приложение KubernetesNodes, и все машины одной группы одинаковы. Поле \`instanceType\` задаёт их размер типом экземпляра KubeVirt, по умолчанию \`u1.medium\`, то есть один процессор и 4${NB}ГиБ памяти, поле \`diskSize\` — системный диск, по умолчанию 20${NB}ГиБ, а поле \`roles\` ставит на узлы метки ролей, которые понадобятся в модуле 10. Машины разного размера держат в разных группах одного кластера. Поле \`cluster\` после создания менять нельзя, а имя группы чарт проверяет при установке: оно должно начинаться с имени кластера и дефиса, иначе объекты двух кластеров одного тенанта могли бы совпасть по именам.`,
       `A node pool is a separate KubernetesNodes application, and all the machines of a pool are alike. The field \`instanceType\` sets their size with a KubeVirt instance type, \`u1.medium\` by default, that is, one CPU and 4 GiB of memory; the field \`diskSize\` sets the system disk, 20 GiB by default; and the field \`roles\` puts role labels on the nodes, which you will need in module 10. Machines of different sizes go into different pools of the same cluster. The field \`cluster\` cannot be changed after creation, and the chart checks the pool’s name at installation: it must start with the cluster’s name and a hyphen, otherwise objects of two clusters in one tenant could share a name.`,
     ),
     figure('name-fail', NAME_FAIL),
     quiz('check-name', 'cozy.q.c1-m9-poolname'),
     text(
       'autoscaler',
-      `Числа узлов в группе нет, есть только границы. Для каждого кластера тенанта платформа запускает в пространстве имён тенанта [[cozy.cluster-autoscaler|cluster-autoscaler]], и число машин каждой группы выбирает он. Когда в кластере front появляются поды, которым не нашлось места ни на одном узле, cluster-autoscaler добавляет машину, но не больше \`maxReplicas\`. Когда узел долго пустует, он машину убирает, но не меньше \`minReplicas\`. По умолчанию границы равны 0 и 10, поэтому для сервиса, которому нужны узлы всегда, \`minReplicas\` задают явно, а \`maxReplicas: 0\` ставит группу на паузу и убирает все её машины.`,
-      `A pool has no node count, only bounds. For every tenant cluster the platform runs a [[cozy.cluster-autoscaler|cluster autoscaler]] in the tenant’s namespace, and it picks the number of machines in each pool. When cluster front gets pods that found no room on any node, the cluster autoscaler adds a machine, but never beyond \`maxReplicas\`. When a node stays idle for long, it removes the machine, but never below \`minReplicas\`. The defaults are 0 and 10, so for a service that always needs nodes \`minReplicas\` is set explicitly, while \`maxReplicas: 0\` pauses the pool and removes all its machines.`,
+      `Числа узлов в группе нет, есть только границы. Для каждого кластера тенанта платформа запускает в пространстве имён тенанта [[cozy.cluster-autoscaler|cluster-autoscaler]], и число машин каждой группы выбирает он. Когда в кластере front появляются поды, которым не нашлось места ни на одном узле, cluster-autoscaler добавляет машину, но не больше \`maxReplicas\`. Машину он убирает, когда поды её узла помещаются на других узлах, а сам узел загружен меньше чем наполовину, но не меньше \`minReplicas\`. В Cozystack 1.8 cluster-autoscaler запущен с \`--scale-down-unneeded-time=30s\`, так что такому узлу хватает 30${NB}секунд, чтобы его машину убрали, а поды переехали на другие узлы. Поэтому \`minReplicas\` задают не меньше числа узлов, на которых сервис должен работать всегда. По умолчанию границы равны 0 и 10, поэтому для сервиса \`minReplicas\` задают явно, а \`maxReplicas: 0\` ставит группу на паузу и убирает все её машины.`,
+      `A pool has no node count, only bounds. For every tenant cluster the platform runs a [[cozy.cluster-autoscaler|cluster autoscaler]] in the tenant’s namespace, and it picks the number of machines in each pool. When cluster front gets pods that found no room on any node, the cluster autoscaler adds a machine, but never beyond \`maxReplicas\`. It removes a machine when the pods of its node fit on other nodes and the node itself is less than half loaded, but never below \`minReplicas\`. In Cozystack 1.8 the cluster autoscaler runs with \`--scale-down-unneeded-time=30s\`, so 30${NB}seconds in that state are enough for the machine to be removed and its pods moved to other nodes. That is why \`minReplicas\` is set no lower than the number of nodes the service must always run on. The defaults are 0 and 10, so for a service \`minReplicas\` is set explicitly, while \`maxReplicas: 0\` pauses the pool and removes all its machines.`,
     ),
     quiz('check-autoscale', 'cozy.q.c1-m9-autoscale'),
     text(
       'quota',
-      `Каждая машина группы — под virt-launcher в пространстве имён тенанта, поэтому она занимает [[cozy.tenant-quota|квоту тенанта]]. Машина \`u1.medium\` берёт один процессор по лимитам и 20${NB}ГиБ хранилища под диск. Но дороже машин обходится сам кластер: каждый экземпляр control plane — это kube-apiserver с пресетом \`c1.medium\` и ещё четыре контейнера, всего 3,7${NB}процессора по лимитам, а etcd из трёх участников берёт ещё три процессора и три тома по 4${NB}ГиБ. Подсчёт для кластера front из лабораторной выглядит так:`,
-      `Each machine of a pool is a virt-launcher pod in the tenant’s namespace, so it takes up the [[cozy.tenant-quota|tenant quota]]. A \`u1.medium\` machine takes one CPU in limits and 20 GiB of storage for its disk. But the cluster itself costs more than its machines: each control plane instance is a kube-apiserver with the preset \`c1.medium\` and four more containers, 3.7 CPUs in limits altogether, and etcd with three members takes three more CPUs and three 4 GiB volumes. For cluster front from the lab the count looks like this:`,
+      `Каждая машина группы — под virt-launcher в пространстве имён тенанта, поэтому она занимает [[cozy.tenant-quota|квоту тенанта]]. Машина \`u1.medium\` берёт один процессор по лимитам и 20${NB}ГиБ хранилища под диск. Но дороже машин обходится сам кластер: каждый экземпляр control plane — это kube-apiserver с пресетом \`c1.medium\` и ещё четыре контейнера, всего 3,7${NB}процессора по лимитам, а etcd из трёх участников берёт ещё три процессора и три тома по 4${NB}ГиБ. Кроме того, приложение \`kubernetes\` запускает в пространстве имён тенанта три служебных Deployment: контроллер драйвера CSI \`kubernetes-front-kcsi-controller\` из семи контейнеров по 0,512${NB}процессора, cloud-controller-manager \`kubernetes-front-kccm\` и cluster-autoscaler, у каждого из которых лимит 0,512${NB}процессора. Подсчёт для кластера front из лабораторной выглядит так:`,
+      `Each machine of a pool is a virt-launcher pod in the tenant’s namespace, so it takes up the [[cozy.tenant-quota|tenant quota]]. A \`u1.medium\` machine takes one CPU in limits and 20 GiB of storage for its disk. But the cluster itself costs more than its machines: each control plane instance is a kube-apiserver with the preset \`c1.medium\` and four more containers, 3.7 CPUs in limits altogether, and etcd with three members takes three more CPUs and three 4 GiB volumes. Besides, the \`kubernetes\` application runs three service Deployments in the tenant’s namespace: the CSI driver controller \`kubernetes-front-kcsi-controller\` with seven containers of 0.512 CPUs each, the cloud-controller-manager \`kubernetes-front-kccm\` and the cluster autoscaler, each with a limit of 0.512 CPUs. For cluster front from the lab the count looks like this:`,
     ),
     figure('cost', COST, COST_EN),
     text(
       'quota-meaning',
-      `Тенант academy начинал курс с квотой в 8${NB}процессоров, 16${NB}ГиБ памяти и 60${NB}ГиБ хранилища, и в неё такой кластер не помещается даже пустым. Поэтому перед лабораторной платформенная команда подняла квоту тенанта до 24${NB}процессоров. Из подсчёта видно и другое: машины стоят дёшево по сравнению с control plane, так что добавить третью машину почти ничего не стоит, а второй кластер даже без машин обойдётся почти в 11${NB}процессоров. Если квота тесная, команда может держать один экземпляр control plane вместо двух или взять для kube-apiserver пресет меньше, но тогда API-сервер кластера будет зависеть от одного узла платформы, как вы видели на схеме «Два кластера». Поды внутри кластера front квоту не занимают: они тратят ресурсы машин, за которые тенант уже заплатил.`,
-      `Tenant academy started the course with a quota of 8 CPUs, 16 GiB of memory and 60 GiB of storage, and such a cluster does not fit into it even empty. That is why the platform team raised the tenant’s quota to 24 CPUs before the lab. The count shows something else too: machines are cheap compared with the control plane, so a third machine costs next to nothing, while a second cluster costs almost 11 CPUs even without machines. If the quota is tight, the team can keep one control plane instance instead of two or give the kube-apiserver a smaller preset, but then the cluster’s API server depends on one platform node, as you saw in the diagram “Two clusters”. Pods inside cluster front take no quota: they spend the resources of machines the tenant has already paid for.`,
+      `Тенант academy начинал курс с квотой в 8${NB}процессоров, 16${NB}ГиБ памяти и 60${NB}ГиБ хранилища, и в неё такой кластер не помещается даже пустым. Поэтому перед лабораторной платформенная команда увеличила квоту тенанта до 32${NB}процессоров: 17 из них уйдут кластеру, остальное останется базам, кэшу и машине \`billing\`, которые уже работали в прежней квоте, с запасом на третью машину группы и на обновление машин. Из подсчёта видно и другое: машины стоят дёшево по сравнению с control plane и служебными подами, так что добавить третью машину почти ничего не стоит, а второй кластер даже без машин обойдётся в 15${NB}процессоров и в эту квоту уже не поместится. Если квота тесная, команда может держать один экземпляр control plane вместо двух или взять для kube-apiserver пресет меньше, но тогда API-сервер кластера будет зависеть от одного узла платформы, как вы видели на схеме «Два кластера». Поды внутри кластера front процессор и память квоты не занимают: они тратят ресурсы машин, за которые тенант уже заплатил. Но каждый том, который заказывает кластер front, драйвер CSI создаёт в пространстве имён тенанта, и такой том занимает квоту хранилища. Так же для каждого Service типа LoadBalancer в кластере front cloud-controller-manager создаёт Service в пространстве имён тенанта.`,
+      `Tenant academy started the course with a quota of 8 CPUs, 16 GiB of memory and 60 GiB of storage, and such a cluster does not fit into it even empty. That is why the platform team raised the tenant’s quota to 32 CPUs before the lab: 17 of them go to the cluster, and the rest stays with the databases, the cache and the machine \`billing\`, which already ran in the old quota, with room for a third machine in the pool and for a rollout of the machines. The count shows something else too: machines are cheap compared with the control plane and the service pods, so a third machine costs next to nothing, while a second cluster costs 15 CPUs even without machines and no longer fits into this quota. If the quota is tight, the team can keep one control plane instance instead of two or give the kube-apiserver a smaller preset, but then the cluster’s API server depends on one platform node, as you saw in the diagram “Two clusters”. Pods inside cluster front take no CPU or memory quota: they spend the resources of machines the tenant has already paid for. But for every volume cluster front orders, the CSI driver creates a volume in the tenant’s namespace, and that volume takes up the storage quota. In the same way, for every Service of type LoadBalancer in cluster front the cloud-controller-manager creates a Service in the tenant’s namespace.`,
     ),
     quiz('check-quota', 'cozy.q.c1-m9-quota'),
-    ...more(
-      text(
+    text(
         'rollout',
         'Квоте нужен запас и при обновлении группы. Когда меняется тип экземпляра, образ Talos или версия Kubernetes, Cluster API заменяет машины по одной и по умолчанию сначала запускает новую машину, а потом выводит старую: поле `maxUnavailable` равно нулю. Если в квоте нет места ещё на одну машину, обновление останавливается, и новая машина ждёт в Pending, пока команда не освободит квоту или не поставит `maxUnavailable: 1`, разрешив на время обновления работать одной машиной меньше.',
         'A quota also needs headroom when a pool is updated. When the instance type, the Talos image or the Kubernetes version changes, Cluster API replaces the machines one by one, and by default it first brings up a new machine and only then retires an old one: the field `maxUnavailable` is zero. If the quota has no room for one more machine, the update stops, and the new machine waits Pending until the team frees quota or sets `maxUnavailable: 1`, allowing one machine fewer during the update.',
-      ),
     ),
+    quiz('check-rollout', 'cozy.q.c1-m9-rollout'),
     summary(
-      'Группа узлов KubernetesNodes называется `<кластер>-<группа>`, а все её машины одного типа экземпляра. Число машин выбирает cluster-autoscaler между `minReplicas` и `maxReplicas`, поэтому размер группы задают границами. Квоту тенанта занимают поды control plane, etcd, cluster-autoscaler и машины рабочих узлов, а поды внутри кластера — нет; дороже всего обходится control plane, около 3,7 процессора по лимитам на экземпляр.',
-      'A KubernetesNodes node pool is named `<cluster>-<pool>`, and all its machines have one instance type. The cluster autoscaler picks the number of machines between `minReplicas` and `maxReplicas`, so a pool’s size is set with bounds. The tenant quota is taken by the control plane pods, etcd, the cluster autoscaler and the worker machines, but not by the pods inside the cluster; the control plane costs the most, about 3.7 CPUs in limits per instance.',
+      'Группа узлов KubernetesNodes называется `<кластер>-<группа>`, а все её машины одного типа экземпляра. Число машин выбирает cluster-autoscaler между `minReplicas` и `maxReplicas`, поэтому размер группы задают границами. Квоту тенанта занимают поды control plane, etcd, служебные поды кластера (драйвер CSI, cloud-controller-manager, cluster-autoscaler), машины рабочих узлов и тома, которые заказывает кластер, а процессор и память подов внутри кластера — нет. Кластер front с двумя машинами берёт около 17 процессоров, и дороже всего обходится control plane, около 3,7 процессора по лимитам на экземпляр. Обновлению группы нужен запас квоты ещё на одну машину.',
+      'A KubernetesNodes node pool is named `<cluster>-<pool>`, and all its machines have one instance type. The cluster autoscaler picks the number of machines between `minReplicas` and `maxReplicas`, so a pool’s size is set with bounds. The tenant quota is taken by the control plane pods, etcd, the cluster’s service pods (the CSI driver, the cloud-controller-manager, the cluster autoscaler), the worker machines and the volumes the cluster orders, but not by the CPU and memory of the pods inside the cluster. Cluster front with two machines takes about 17 CPUs, and the control plane costs the most, about 3.7 CPUs in limits per instance. Updating a pool needs quota for one more machine.',
     ),
   ],
 });

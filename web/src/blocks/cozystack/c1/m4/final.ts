@@ -47,12 +47,12 @@ spec:
     prompt: bi('Расставьте по порядку шаги, которые проходит команда от заказа MariaDB `billing` до первой записи программы расчёта счетов.', 'Arrange the steps the team takes from ordering MariaDB `billing` to the invoicing program’s first write.'),
     steps: [
       { id: 'apply', text: bi('отправить заказ с пользователем `app` и базой `invoices`', 'send the order with the user `app` and the database `invoices`') },
-      { id: 'ready', text: bi('дождаться, пока приложение станет Ready и WorkloadsReady', 'wait until the application is Ready and WorkloadsReady') },
+      { id: 'ready', text: bi('дождаться, пока у приложения не появятся условия Ready и WorkloadsReady', 'wait until the application is Ready and WorkloadsReady') },
       { id: 'secret', text: bi('прочитать пароль `app` из `mariadb-billing-credentials` через `tenantsecrets`', 'read the password of `app` from `mariadb-billing-credentials` through `tenantsecrets`') },
       { id: 'config', text: bi('вписать в настройки программы адрес `mariadb-billing-primary`, имя `app` и пароль', 'put the address `mariadb-billing-primary`, the name `app` and the password into the program’s settings') },
       { id: 'write', text: bi('запустить программу и проверить, что запись дошла до основного экземпляра', 'start the program and check that the write reached the primary') },
     ],
-    explain: bi('Пароль появляется в секрете, когда чарт установлен, поэтому читать его имеет смысл после того, как приложение стало готово.', 'The password appears in the secret once the chart is installed, so it makes sense to read it after the application is ready.'),
+    explain: bi('Пароль появляется в секрете, когда чарт установлен, поэтому читать его имеет смысл после того, как приложение стало готовым.', 'The password appears in the secret once the chart is installed, so it makes sense to read it after the application is ready.'),
     concepts: ['cozy.mariadb', 'cozy.app-credentials-secret'],
   },
   mcq(
@@ -110,8 +110,8 @@ An intern with the \`view\` level needs the password of the user \`loader\` of t
     template: 'clickhouse-client --host ___ --user analyst --password',
     answers: ['chendpoint-clickhouse-analytics.tenant-academy', 'chendpoint-clickhouse-analytics', 'chendpoint-clickhouse-analytics.tenant-academy.svc'],
     misconceptions: [
-      { match: '^\\s*clickhouse-analytics', why: bi('Service с таким именем нет. Оператор Altinity добавляет к имени своего Service приставку `chendpoint-`.', 'There is no Service with that name. The Altinity operator adds the prefix `chendpoint-` to the name of its Service.') },
-      { match: '^\\s*analytics', why: bi('Объекты в Kubernetes называются по имени HelmRelease `clickhouse-analytics`, а Service, кроме того, получает приставку оператора `chendpoint-`.', 'Kubernetes objects are named after the HelmRelease `clickhouse-analytics`, and the Service also gets the operator’s prefix `chendpoint-`.') },
+      { match: '^\\s*clickhouse-analytics', why: bi('Service с таким именем нет: чарт ClickHouse в Cozystack называет свой Service с приставкой `chendpoint-`.', 'There is no Service with that name: the Cozystack ClickHouse chart names its Service with the prefix `chendpoint-`.') },
+      { match: '^\\s*analytics', why: bi('Объекты в Kubernetes называются по имени HelmRelease `clickhouse-analytics`, а Service, кроме того, получает от чарта приставку `chendpoint-`.', 'Kubernetes objects are named after the HelmRelease `clickhouse-analytics`, and the Service also gets the prefix `chendpoint-` from the chart.') },
     ],
     explain: bi('Service `chendpoint-clickhouse-analytics` принимает запросы на порт 9000 для `clickhouse-client` и на порт 8123 по HTTP и распределяет их по репликам.', 'The Service `chendpoint-clickhouse-analytics` takes queries on port 9000 for `clickhouse-client` and on port 8123 over HTTP and spreads them over the replicas.'),
     concepts: ['cozy.clickhouse'],

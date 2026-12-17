@@ -4,7 +4,11 @@
 // finds the tenant's secrets through tenantsecrets, orders Postgres reports
 // larger than the quota, sees the object accepted and its pod refused with
 // exceeded quota, and brings the order back within the quota until it is
-// Ready. Outputs after the lab: goldens transcripts 04, 08 and 09.
+// Ready. Outputs after the lab: goldens transcripts 04, 08 and 09. The fix
+// needs room for the instance and the chart's 1-CPU hook jobs
+// (packages/apps/postgres/templates/_postgresjobs.tpl); a pending install
+// takes the new values at its next attempt (HelmRelease install timeout 10m,
+// goldens/1.8.0/yaml/live/hr-postgres-orders.yaml).
 
 import { bi } from '../../../../core/i18n';
 import type { Lesson } from '../../../../core/types';
@@ -45,8 +49,8 @@ export const labOwnTenant: Lesson = {
     ),
     text(
       'what',
-      'Лабораторная работает от имени администратора тенанта academy с уровнем доступа `admin`. В тенанте уже работает база `orders`, а дочернему тенанту teama выдана часть квоты. Вы выведете квоты тенанта и найдёте, сколько лимитов процессора осталось для новых подов, попробуете создать дочерний тенант и прочитать объект Secret и найдёте секреты тенанта там, где они доступны. Потом допишете заготовку манифеста базы `reports` с размером экземпляра больше остатка, закажете её, найдёте, где и почему её под не создан, и измените заказ так, чтобы база стала Ready.',
-      'The lab acts as the administrator of tenant academy with the `admin` access level. The tenant already runs the database `orders`, and the child tenant teama got part of the quota. You will list the tenant’s quotas and find how much CPU limit is left for new pods, try to create a child tenant and to read a Secret object, and find the tenant’s secrets where they are available. Then you will finish a draft manifest of the database `reports` with an instance size larger than what is left, order it, find where and why its pod was not created, and change the order so that the database becomes Ready.',
+      'Лабораторная работает от имени администратора тенанта academy с уровнем доступа `admin`. В тенанте уже работает база `orders`, а дочернему тенанту teama выдана часть квоты. Вы выведете квоты тенанта и найдёте, сколько процессора по лимитам осталось для новых подов, попробуете создать дочерний тенант и прочитать объект Secret и найдёте секреты тенанта там, где они доступны. Потом допишете заготовку манифеста базы `reports` с размером экземпляра больше остатка, закажете её, найдёте, где и почему её под не создан, и измените заказ так, чтобы база стала Ready.',
+      'In this lab you work as the administrator of tenant academy with the `admin` access level. The tenant already runs the `orders` database, and the child tenant teama got part of the quota. You will list the tenant’s quotas and find how much CPU limit is left for new pods, try to create a child tenant and to read a Secret object, and find the tenant’s secrets where they are available. Then you will finish a draft manifest of the `reports` database with an instance size larger than what is left, order it, find where and why its pod was not created, and change the order so that the database becomes Ready.',
     ),
     lab('c1.own-tenant'),
     ...after(
@@ -59,15 +63,15 @@ export const labOwnTenant: Lesson = {
       figure('saw-matrix', FORBIDDEN),
       text(
         'saw-quota',
-        'База, заказанная больше остатка, появилась в API сразу, а её под не появился вовсе: оператор CloudNativePG пытался создать под задания initdb, и квота каждый раз отказывала. Так выглядела такая же база `big` на настоящей платформе за минуту до таймаута, и причину там тоже показывали только события:',
+        'База, заказанная больше остатка, появилась в API сразу, а её под не появился вовсе: оператор CloudNativePG пытался создать под задания initdb, и квота каждый раз отказывала. Так выглядела такая же база `big` на настоящей платформе за минуту до того, как установка завершилась ошибкой по истечении времени ожидания, и причину там тоже показывали только события:',
         'The database ordered larger than the remainder appeared in the API at once, and its pod never appeared: the CloudNativePG operator kept trying to create the initdb job’s pod, and the quota refused it every time. This is how the same kind of database `big` looked on a real platform a minute before the timeout, and there too only the events showed the cause:',
         'review',
       ),
       figure('saw-event', EVENT),
       text(
         'saw-fix',
-        'Когда вы уменьшили размер экземпляра, HelmRelease обновил объект Cluster, оператор создал под меньшего размера, и квота его пропустила. Перезаказывать базу не пришлось: правка приложения доходит до пода тем же путём, что и заказ. В следующем модуле вы будете менять работающую базу и увидите, что при этом происходит с её экземплярами.',
-        'When you reduced the instance size, the HelmRelease updated the Cluster object, the operator created a smaller pod, and the quota let it in. There was no need to order the database again: a change to an application reaches the pod along the same path as the order. In the next module you will change a running database and see what happens to its instances along the way.',
+        'Когда вы уменьшили размер экземпляра так, что в остаток поместились и экземпляр, и служебные задания чарта с лимитом в один процессор, платформа применила новый размер при следующей попытке установки, то есть в пределах десяти минут после правки. Оператор создал под меньшего размера, и квота его пропустила. Перезаказывать базу не пришлось: правка приложения доходит до пода тем же путём, что и заказ. В следующем модуле вы будете менять работающую базу и увидите, что при этом происходит с её экземплярами.',
+        'When you reduced the instance size so that the remainder held both the instance and the chart’s service jobs with their limit of one CPU, the platform applied the new size at the next install attempt, that is, within ten minutes of the change. The operator created a smaller pod, and the quota let it in. There was no need to order the database again: a change to an application reaches the pod along the same path as the order. In the next module you will change a running database and see what happens to its instances along the way.',
         'review',
       ),
     ),

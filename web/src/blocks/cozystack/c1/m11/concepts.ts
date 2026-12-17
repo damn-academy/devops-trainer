@@ -2,7 +2,7 @@
 // GitRepository and Kustomization (with drift correction and prune), and the
 // platform's orders applied from Git through a remote kubeconfig. Flux
 // itself (`cozy.flux`) is C0's. Facts: Flux v2 documentation (GitRepository,
-// Kustomization, kubeConfig, prune labels and the prune annotation) and the
+// Kustomization, kubeConfig, prune by inventory and the prune annotation) and the
 // workshop lab 5 «Инфраструктура в Git», re-checked for Cozystack 1.8.0.
 
 import type { Concept } from '../../../../core/types';
@@ -18,11 +18,11 @@ export const M11_CONCEPTS: Concept[] = [
     'A GitRepository is a Flux object of the group `source.toolkit.fluxcd.io` from which the source-controller downloads a fresh revision of a branch every interval. It applies nothing to the cluster itself and only keeps the downloaded revision for Kustomization objects.',
   ], { ru: ['GitRepository'], en: ['GitRepositories'] }),
   c('cozy.flux-kustomization', 'git-source', ['Kustomization Flux', 'Flux Kustomization'], [
-    'Kustomization Flux — объект группы `kustomize.toolkit.fluxcd.io`, по которому kustomize-controller берёт из версии GitRepository одну папку (`path`) и применяет её манифесты в кластер. Раз в интервал он применяет их снова и возвращает поля, которые кто-то поменял в кластере в обход Git; с `prune: true` он удаляет объекты, файлы которых исчезли из репозитория, а с `wait: true` считает применение законченным, только когда объекты стали готовы.',
+    'Kustomization Flux — объект группы `kustomize.toolkit.fluxcd.io`, по которому kustomize-controller берёт из версии GitRepository одну папку (`path`) и применяет её манифесты в кластер. Раз в интервал он применяет их снова и возвращает из Git прежние значения полей, которые кто-то поменял в кластере в обход Git; с `prune: true` он удаляет объекты, файлы которых исчезли из репозитория, а с `wait: true` считает применение законченным, только когда объекты стали готовы.',
     'A Flux Kustomization is an object of the group `kustomize.toolkit.fluxcd.io` from which kustomize-controller takes one folder (`path`) of a GitRepository revision and applies its manifests to the cluster. Every interval it applies them again and restores the fields someone changed in the cluster bypassing Git; with `prune: true` it deletes the objects whose files left the repository, and with `wait: true` it counts an apply as finished only once the objects are ready.',
   ], { ru: ['Kustomization'], en: ['Kustomization', 'Kustomizations'] }),
   c('cozy.platform-from-git', 'git-source', ['заказы платформы из Git', 'platform orders from Git'], [
-    'Заказы платформы из Git — приложения тенанта, манифесты которых лежат в репозитории команды и применяются Flux. Kustomization с полем `kubeConfig.secretRef` применяет папку не в свой кластер, а в API-сервер платформы по kubeconfig администратора тенанта, поэтому заказы проходят обычный путь через cozystack-api и с правами этого уровня доступа.',
-    'Platform orders from Git are a tenant’s applications whose manifests are kept in the team’s repository and applied by Flux. A Kustomization with the field `kubeConfig.secretRef` applies its folder not to its own cluster but to the platform’s API server with the tenant administrator’s kubeconfig, so the orders take the usual path through cozystack-api, with the rights of that access level.',
+    'Заказы платформы из Git — приложения тенанта, манифесты которых лежат в репозитории команды и применяются Flux. Kustomization с полем `kubeConfig.secretRef` применяет папку не в свой кластер, а в API-сервер платформы по kubeconfig отдельной сервисной учётной записи с ролью `cozy:tenant:admin`, которую заводит платформенная команда (в курсе это `flux` с секретом `flux-kubeconfig`), поэтому заказы проходят обычный путь через cozystack-api и с правами уровня `admin`.',
+    'Platform orders from Git are a tenant’s applications whose manifests are kept in the team’s repository and applied by Flux. A Kustomization with the field `kubeConfig.secretRef` applies its folder not to its own cluster but to the platform’s API server with the kubeconfig of a separate service account bound to the role `cozy:tenant:admin`, which the platform team creates, so the orders take the usual path through cozystack-api, with the rights of the level `admin`.',
   ]),
 ];

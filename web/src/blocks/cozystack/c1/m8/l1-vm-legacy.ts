@@ -5,8 +5,13 @@
 // (cloudInit with users, write_files, runcmd; sshKeys; cloudInitSeed changes
 // the SMBIOS UUID and re-runs cloud-init), instance types (u1.small 1 core
 // 2 GiB per golden 07-vm.txt; default u1.medium) and `resources` overriding
-// them. Facts: vm-disk and vm-instance values and README, vm-instance
-// templates/_helpers.tpl (stableUuid), vm-default-images values, golden 07.
+// them (cpu, sockets and memory together; a partial block next to an
+// instanceType fails the render, _helpers.tpl effectiveInstanceType), the
+// four disk sources image/upload/http/disk with an immutable `source`
+// (vm-disk values.yaml), the size check against the golden image
+// (vm-disk templates/dv.yaml:162-180, Block-mode images only). Facts: vm-disk
+// and vm-instance values and README, vm-instance templates/_helpers.tpl
+// (stableUuid), vm-default-images values, golden 07.
 
 import { bi } from '../../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../../core/types';
@@ -47,7 +52,7 @@ spec:
   storageClass: replicated`,
     bug: [10],
     why: {
-      10: bi('Образы коллекции занимают 20 ГиБ, а копия не может быть меньше оригинала. Диску нужно `storage: 20Gi` или больше.', 'Collection images take 20 GiB, and a copy cannot be smaller than the original. The disk needs `storage: 20Gi` or more.'),
+      10: bi('Образы коллекции занимают 20 ГиБ, а копия не может быть меньше оригинала. Чарт откажется устанавливать такой диск с сообщением `storage 10Gi is smaller than golden image … Set storage to 20Gi or more`, поэтому диску нужно `storage: 20Gi` или больше.', 'Collection images take 20 GiB, and a copy cannot be smaller than the original. The chart refuses to install such a disk with the message `storage 10Gi is smaller than golden image … Set storage to 20Gi or more`, so the disk needs `storage: 20Gi` or more.'),
       9: bi('Имя верное, потому что `ubuntu-24.04` есть в коллекции образов 1.8.0.', 'The name is right, because `ubuntu-24.04` is in the 1.8.0 image collection.'),
       11: bi('`replicated` — обычный класс хранения для дисков машин, с ним всё в порядке.', '`replicated` is the usual storage class for machine disks, and it is fine.'),
     },
@@ -75,11 +80,24 @@ spec:
       'The machine `billing` is already running, and the team added a new file to `cloudInit`. After a restart the file is not in the guest. Why?',
     ),
     options(
-      [bi('cloud-init применяет описание один раз на машину; чтобы применить его заново, меняют `cloudInitSeed`', 'cloud-init applies the description once per machine; to apply it again, change `cloudInitSeed`'), bi('Из `cloudInitSeed` чарт вычисляет идентификатор машины, и новый идентификатор cloud-init принимает за первый запуск.', 'The chart derives the machine’s identity from `cloudInitSeed`, and cloud-init treats a new identity as a first boot.')],
+      [bi('cloud-init применяет описание один раз на машину; чтобы применить его заново, меняют `cloudInitSeed`', 'cloud-init applies the description once per machine; to apply it again, change `cloudInitSeed`'), bi('Из `cloudInitSeed` чарт вычисляет идентификатор машины, и, увидев новый идентификатор, cloud-init считает запуск первым.', 'The chart derives the machine’s identity from `cloudInitSeed`, and cloud-init treats a new identity as a first boot.')],
       [bi('Поле `cloudInit` нельзя менять после создания машины', 'The `cloudInit` field cannot be changed after the machine is created'), bi('Менять его можно: платформа примет новое значение и передаст его гостевой системе, но та применит его только при первом запуске.', 'It can be changed: the platform accepts the new value and passes it to the guest, but the guest applies it only on a first boot.')],
       [bi('Файлы из `write_files` пишутся только на диск `data`', 'Files from `write_files` are written only to the disk `data`'), bi('cloud-init пишет файлы по путям из описания, на тот диск, где этот путь находится.', 'cloud-init writes files to the paths in the description, on whatever disk holds that path.')],
     ),
     ['cozy.cloud-init'],
+  ),
+  mcq(
+    'cozy.q.c1-m8-size',
+    bi(
+      'Программе расчёта счетов стало не хватать памяти, и команда дописала в машину `billing` рядом с `instanceType: u1.small` раздел `resources` с одним полем `memory: 6Gi`. Что сделает платформа?',
+      'The invoicing program ran short of memory, and the team added to the machine `billing`, next to `instanceType: u1.small`, a `resources` section with a single field `memory: 6Gi`. What does the platform do?',
+    ),
+    options(
+      [bi('Откажется устанавливать изменение, потому что рядом с типом экземпляра раздел `resources` должен задавать все три поля или ни одного', 'It refuses to install the change, because next to an instance type the `resources` section must set all three fields or none'), bi('Чарт видит, что `resources` задаёт размер лишь частично, и останавливается с сообщением `instanceType "u1.small" cannot be combined with a resources block that sizes the VM only in part`. Нужно либо задать `cpu`, `sockets` и `memory` вместе, либо выбрать тип с бо́льшим объёмом памяти.', 'The chart sees that `resources` sizes the machine only in part and stops with the message `instanceType "u1.small" cannot be combined with a resources block that sizes the VM only in part`. Either set `cpu`, `sockets` and `memory` together or pick a bigger type.')],
+      [bi('Даст машине 6 ГиБ памяти и один процессор из `u1.small`', 'It gives the machine 6 GiB of memory and the one CPU of `u1.small`'), bi('Тип и раздел `resources` не складываются: KubeVirt не принимает машину, у которой есть и тип экземпляра, и свои процессоры или память, поэтому чарт отказывается от такого сочетания заранее.', 'A type and a `resources` section do not add up: KubeVirt rejects a machine that has both an instance type and its own CPUs or memory, so the chart refuses such a combination up front.')],
+      [bi('Примет изменение, не сообщив об ошибке, и оставит машине 2 ГиБ из `u1.small`', 'It accepts the change without an error and leaves the machine the 2 GiB of `u1.small`'), bi('Чарт проверяет раздел `resources` и останавливается с сообщением, которое называет недостающие поля, так что изменение не проходит без следа.', 'The chart checks the `resources` section and stops with a message that names the missing fields, so the change does not pass without a trace.')],
+    ),
+    ['cozy.instance-type'],
   ),
 ];
 
@@ -147,19 +165,19 @@ export const vmLegacy: Lesson = {
   sections: [
     text(
       'hook',
-      'Счета клиентам «Веллум» выставляет старой программой расчёта счетов. Её поставщик собирает только пакет для Linux, программа хранит данные в своих файлах и отдаёт отчёты по HTTP на порту 8080, и переписывать её под контейнеры никто не будет. Команда «Заказы» переносит её в свой тенант на виртуальной машине `billing`. Урок объясняет, из каких дисков собрать такую машину и как настроить её гостевую систему при первом запуске без ручной работы в консоли.',
+      '«Веллум» выставляет клиентам счета старой программой расчёта счетов. Её поставщик собирает только пакет для Linux, программа хранит данные в своих файлах и отдаёт отчёты по HTTP на порту 8080, и переписывать её под контейнеры никто не будет. Команда «Заказы» переносит её в свой тенант на виртуальной машине `billing`. Урок объясняет, из каких дисков собрать такую машину и как настроить её гостевую систему при первом запуске без ручной работы в консоли.',
       'Vellum bills its customers with an old invoicing program. Its vendor ships only a Linux package, the program keeps its data in its own files and serves reports over HTTP on port 8080, and nobody is going to rewrite it for containers. The Orders team moves it into its tenant on a virtual machine `billing`. This lesson explains which disks make up such a machine and how to set up its guest system on the first boot without manual work in the console.',
       'hook',
     ),
     text(
       'remind',
-      'Напомним курс [«Основы Cozystack»](#/lesson/cozystack-fundamentals.vm-disk): виртуальная машина в Cozystack складывается из дисков [[cozy.vmdisk|VMDisk]], которые наполняет CDI, и самой машины [[cozy.vminstance|VMInstance]], которая для Kubernetes работает подом `virt-launcher`. Там диск качали по ссылке из интернета. Команде удобнее брать системный диск из [[cozy.vm-image-collection|коллекции образов]]: администратор платформы один раз загружает в пространство имён `cozy-public` готовые образы Ubuntu, Debian, Rocky Linux, AlmaLinux, CentOS Stream и openSUSE, и диск из коллекции получает копию образа за секунды. Образы коллекции занимают 20 ГиБ, поэтому диск из неё не может быть меньше.',
-      'Recall the course [Cozystack fundamentals](#/lesson/cozystack-fundamentals.vm-disk): a virtual machine in Cozystack is made of [[cozy.vmdisk|VMDisk]] disks, which CDI fills, and the machine itself, a [[cozy.vminstance|VMInstance]], which runs as a `virt-launcher` pod to Kubernetes. There the disk was downloaded from a link on the internet. It is handier for a team to take the system disk from the [[cozy.vm-image-collection|image collection]]: the platform administrator loads ready images of Ubuntu, Debian, Rocky Linux, AlmaLinux, CentOS Stream and openSUSE once into the namespace `cozy-public`, and a disk from the collection gets a copy of the image within seconds. Collection images take 20 GiB, so a disk from it cannot be smaller.',
+      'Напомним курс [«Основы Cozystack»](#/lesson/cozystack-fundamentals.vm-disk): виртуальная машина в Cozystack складывается из дисков [[cozy.vmdisk|VMDisk]], которые наполняет CDI, и самой машины [[cozy.vminstance|VMInstance]], которая для Kubernetes работает подом `virt-launcher`. Там диск скачивали по ссылке из интернета. Команде удобнее брать системный диск из [[cozy.vm-image-collection|коллекции образов]]: администратор платформы один раз загружает в пространство имён `cozy-public` готовые образы Ubuntu, Debian, Rocky Linux, AlmaLinux, CentOS Stream и openSUSE, и диск из коллекции получает копию образа без скачивания из интернета. Образы коллекции занимают 20 ГиБ, поэтому диск из неё не может быть меньше.',
+      'Recall the [VM disk lesson in Cozystack Fundamentals](#/lesson/cozystack-fundamentals.vm-disk): a virtual machine in Cozystack is made of [[cozy.vmdisk|VMDisk]] disks, which CDI fills, and the machine itself, a [[cozy.vminstance|VMInstance]], which Kubernetes sees as a `virt-launcher` pod. There the disk was downloaded from a link on the internet. It is handier for a team to take the system disk from the [[cozy.vm-image-collection|image collection]]: the platform administrator loads ready images of Ubuntu, Debian, Rocky Linux, AlmaLinux, CentOS Stream and openSUSE once into the namespace `cozy-public`, and a disk from the collection gets a copy of the image with no download from the internet. Collection images take 20 GiB, so a disk from it cannot be smaller.',
     ),
     text(
       'disks',
-      'Программе расчёта счетов команда заводит два диска. Системный диск `system` берёт образ `ubuntu-24.04` из коллекции. Диск данных `data` объявлен без поля `source`, поэтому платформа создаёт пустой том нужного размера. Данные лежат отдельно от системы, и когда поставщик потребует новую версию дистрибутива, команда пересоздаст системный диск из нового образа, а файлы программы останутся на своём:',
-      'The team sets up two disks for the invoicing program. The system disk `system` takes the image `ubuntu-24.04` from the collection. The data disk `data` is declared without a `source` field, so the platform creates an empty volume of the requested size. The data lives apart from the system, and when the vendor asks for a newer distribution, the team will recreate the system disk from a new image while the program’s files stay on their own disk:',
+      'Программе расчёта счетов команда заводит два диска. Системный диск `system` берёт образ `ubuntu-24.04` из коллекции. Диск данных `data` объявлен без поля `source`, поэтому платформа создаёт пустой том нужного размера. Данные лежат отдельно от системы, и когда поставщик потребует новую версию дистрибутива, команда пересоздаст системный диск из нового образа, а файлы программы останутся на своём. Кроме коллекции, диск можно наполнить образом по ссылке (`source.http.url`), загрузить в него свой файл (`source.upload`) или скопировать другой диск тенанта (`source.disk.name`). Источник задают при создании диска, и поменять его потом нельзя:',
+      'The team sets up two disks for the invoicing program. The system disk `system` takes the image `ubuntu-24.04` from the collection. The data disk `data` is declared without a `source` field, so the platform creates an empty volume of the requested size. The data lives apart from the system, and when the vendor asks for a newer distribution, the team will recreate the system disk from a new image while the program’s files stay on their own disk. Besides the collection, a disk can be filled from an image at a link (`source.http.url`), from a file you upload (`source.upload`) or as a copy of another disk of the tenant (`source.disk.name`). The source is set when the disk is created and cannot be changed later:',
     ),
     figure('disks-code', DISKS),
     quiz('check-disks', 'cozy.q.c1-m8-data-disk', 'cozy.q.c1-m8-image-size'),
@@ -183,19 +201,20 @@ export const vmLegacy: Lesson = {
     quiz('check-seed', 'cozy.q.c1-m8-seed'),
     text(
       'size',
-      'Размер машины задаёт [[cozy.instance-type|тип экземпляра]]. По умолчанию это `u1.medium`, один процессор и 4 ГиБ памяти; программе расчёта счетов хватит `u1.small`, одного процессора и 2 ГиБ памяти. Ресурсы машины учитываются в квоте тенанта так же, как ресурсы подов. Если ни один тип не подходит, вместо `instanceType` можно задать раздел `resources` с целым числом процессоров и объёмом памяти, но типы удобнее: по имени понятно, сколько машина занимает, и их легко сравнивать.',
-      'The machine’s size is set by an [[cozy.instance-type|instance type]]. The default is `u1.medium`, one CPU and 4 GiB of memory; `u1.small`, one CPU and 2 GiB of memory, is enough for the invoicing program. The machine’s resources count against the tenant’s quota just as pod resources do. If no type fits, a `resources` section with a whole number of CPUs and an amount of memory can replace `instanceType`, but types are handier: the name tells how much the machine takes, and they are easy to compare.',
+      'Размер машины задаёт [[cozy.instance-type|тип экземпляра]]. По умолчанию это `u1.medium`, один процессор и 4 ГиБ памяти; программе расчёта счетов хватит `u1.small`, одного процессора и 2 ГиБ памяти. Ресурсы машины учитываются в квоте тенанта так же, как ресурсы подов. Если ни один тип не подходит, вместо `instanceType` можно задать раздел `resources`, и тогда в нём указывают все три поля: целое число процессоров `cpu`, число сокетов `sockets` и объём памяти `memory`. Типы всё же удобнее: по имени понятно, сколько машина занимает, и их легко сравнивать.',
+      'The machine’s size is set by an [[cozy.instance-type|instance type]]. The default is `u1.medium`, one CPU and 4 GiB of memory; `u1.small`, one CPU and 2 GiB of memory, is enough for the invoicing program. The machine’s resources count against the tenant’s quota just as pod resources do. If no type fits, a `resources` section can replace `instanceType`, and then it carries all three fields: a whole number of CPUs in `cpu`, the number of sockets in `sockets` and the amount of memory in `memory`. Types are still handier: the name tells how much the machine takes, and they are easy to compare.',
     ),
+    quiz('check-size', 'cozy.q.c1-m8-size'),
     ...more(
       text(
         'profile',
         'Поле `instanceProfile` выбирает набор настроек KubeVirt под гостевую систему: тип сетевой карты, часы, прошивку. По умолчанию это `ubuntu`. Для других систем есть свои профили, например `cirros`, с которым запускали машину в эталонной записи курса «Основы Cozystack». Профиль не меняет размер машины, а только то, какое оборудование увидит гостевая система.',
-        'The `instanceProfile` field picks a set of KubeVirt settings for the guest system: the network card type, the clock, the firmware. The default is `ubuntu`. Other systems have their own profiles, such as `cirros`, which ran the machine in the reference recording of the course Cozystack fundamentals. A profile does not change the machine’s size, only the hardware the guest system sees.',
+        'The `instanceProfile` field picks a set of KubeVirt settings for the guest system: the network card type, the clock, the firmware. The default is `ubuntu`. Other systems have their own profiles, such as `cirros`, which ran the machine in the reference recording of Cozystack Fundamentals. A profile does not change the machine’s size, only the hardware the guest system sees.',
       ),
     ),
     summary(
-      'Машину под старую программу собирают из нескольких дисков: системный берут из коллекции образов полем `source.image.name` (не меньше 20 ГиБ), а диск данных заказывают пустым, без `source`, чтобы систему можно было пересоздать отдельно от данных. Порядок в `disks` задаёт порядок загрузки, а `bus` — устройство, которым диск видит гостевая система. Гостевую систему при первом запуске настраивает cloud-init по описанию из поля `cloudInit`; чтобы применить изменённое описание заново, меняют `cloudInitSeed`. Размер машины задаёт тип экземпляра, по умолчанию `u1.medium`.',
-      'A machine for an old program is built from several disks: the system disk comes from the image collection through `source.image.name` (no less than 20 GiB), and the data disk is ordered empty, without `source`, so that the system can be recreated separately from the data. The order in `disks` sets the boot order, and `bus` sets the device the guest sees the disk as. On the first boot cloud-init sets up the guest from the description in the `cloudInit` field; to apply a changed description again, change `cloudInitSeed`. The machine’s size is set by an instance type, `u1.medium` by default.',
+      'Машину под старую программу собирают из нескольких дисков: системный берут из коллекции образов полем `source.image.name` (не меньше 20 ГиБ), а диск данных заказывают пустым, без `source`, чтобы систему можно было пересоздать отдельно от данных. Порядок в `disks` задаёт порядок загрузки, а `bus` задаёт, каким устройством гостевая система видит диск. Гостевую систему при первом запуске настраивает cloud-init по описанию из поля `cloudInit`; чтобы применить изменённое описание заново, меняют `cloudInitSeed`. Размер машины задаёт тип экземпляра, по умолчанию `u1.medium`, или полный раздел `resources`.',
+      'A machine for an old program is built from several disks: the system disk comes from the image collection through `source.image.name` (no less than 20 GiB), and the data disk is ordered empty, without `source`, so that the system can be recreated separately from the data. The order in `disks` sets the boot order, and `bus` sets the device the guest sees the disk as. On the first boot cloud-init sets up the guest from the description in the `cloudInit` field; to apply a changed description again, change `cloudInitSeed`. The machine’s size is set by an instance type, `u1.medium` by default, or by a complete `resources` section.',
     ),
   ],
 };
