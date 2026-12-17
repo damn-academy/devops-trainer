@@ -5,8 +5,10 @@
 // who changed it, and Terraform's kubernetes_manifest proposes to return the
 // fields of its file when another door changed them. Outputs:
 // goldens/1.8.0/yaml/live/postgres-orders.yaml (trimmed) and transcript 10
-// (kubectl patch). The plan lines are Terraform's standard wording; no plan
-// was recorded on the reference platform.
+// (kubectl patch; the figure shows the application, which a tenant user reads,
+// not `get hr`, which only the cluster admin who recorded it reads). The plan
+// lines are Terraform's standard wording; no plan was recorded on the
+// reference platform.
 
 import { bi } from '../../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../../core/types';
@@ -15,7 +17,7 @@ import { BLOCK, VERIFIED, c0Link, figure, mcq, options, quiz, S, src, summary, t
 export const DOORS_QUIZ: QuizItem[] = [
   mcq(
     'cozy.q.c1-doors-revert',
-    bi('Базу `orders` команда описала в Terraform с `replicas: 2`. Дежурный ночью поднял в консоли число экземпляров до трёх, чтобы разгрузить основной экземпляр. Утром разработчик запускает `terraform apply` для другой правки в том же репозитории. Что станет с базой?', 'The team described the database `orders` in Terraform with `replicas: 2`. At night the on-call engineer raised the number of instances to three in the console to take load off the primary. In the morning a developer runs `terraform apply` for another change in the same repository. What happens to the database?'),
+    bi('Базу `orders` команда описала в Terraform с `replicas: 2`. Дежурный ночью увеличил в консоли число экземпляров до трёх, чтобы разгрузить основной экземпляр. Утром разработчик запускает `terraform apply` для другой правки в том же репозитории. Что станет с базой?', 'The team described the `orders` database in Terraform with `replicas: 2`. At night the on-call engineer raised the number of instances to three in the console to take load off the primary. In the morning a developer runs `terraform apply` for another change in the same repository. What happens to the database?'),
     options(
       [bi('Число экземпляров вернётся к двум, и план покажет это изменение', 'The number of instances goes back to two, and the plan shows that change'), bi('Terraform сравнивает поля своего файла с объектом в API. Поле `replicas` в файле равно 2, в API равно 3, поэтому план предлагает вернуть 2, и `apply` это сделает, если план не прочитать.', 'Terraform compares the fields of its file with the object in the API. The file says `replicas: 2`, the API says 3, so the plan proposes 2, and `apply` does it unless someone reads the plan.')],
       [bi('Останется три, потому что консоль и Terraform меняют разные объекты', 'It stays at three, because the console and Terraform change different objects'), bi('Объект один, `postgreses.apps.cozystack.io/orders`, и обе двери пишут в него.', 'There is one object, `postgreses.apps.cozystack.io/orders`, and both doors write to it.')],
@@ -26,21 +28,21 @@ export const DOORS_QUIZ: QuizItem[] = [
   {
     id: 'cozy.q.c1-doors-patch',
     kind: 'fill-command',
-    prompt: bi('Нужно поменять у базы `orders` только размер экземпляра на `t1.small`, не трогая остальные поля и не открывая редактор. Допишите команду так, как это сделали на эталонной платформе.', 'You need to change only the instance size of the database `orders` to `t1.small`, without touching the other fields and without opening an editor. Complete the command as it was done on the reference platform.'),
+    prompt: bi('Нужно поменять у базы `orders` только размер экземпляра на `t1.small`, не трогая остальные поля и не открывая редактор. Допишите команду так, как это сделали на эталонной платформе.', 'You need to change only the instance size of the `orders` database to `t1.small`, without touching the other fields and without opening an editor. Complete the command as it was done on the reference platform.'),
     template: 'kubectl patch postgreses.apps.cozystack.io -n tenant-academy orders --type=merge -p ___',
     answers: [`'{"spec":{"resourcesPreset":"t1.small"}}'`, `'{"spec": {"resourcesPreset": "t1.small"}}'`, `"{\\"spec\\":{\\"resourcesPreset\\":\\"t1.small\\"}}"`],
     misconceptions: [
       { match: 'preset"\\s*:', why: bi('Поле называется `resourcesPreset`, а не `preset`.', 'The field is called `resourcesPreset`, not `preset`.') },
       { match: '^\\s*\'?\\{\\s*"resourcesPreset"', why: bi('Поле лежит внутри `spec`, поэтому заплатка начинается с `{"spec":…}`.', 'The field is inside `spec`, so the patch starts with `{"spec":…}`.') },
     ],
-    explain: bi('Заплатка `--type=merge` меняет только названные в ней поля, а остальные оставляет как есть. В ответ kubectl печатает `postgres.apps.cozystack.io/orders patched`, и HelmRelease начинает обновление.', 'A `--type=merge` patch changes only the fields it names and leaves the rest alone. kubectl answers `postgres.apps.cozystack.io/orders patched`, and the HelmRelease starts an upgrade.'),
+    explain: bi('Заплатка `--type=merge` меняет только названные в ней поля, а остальные оставляет как есть. В ответ kubectl печатает `postgres.apps.cozystack.io/orders patched`, платформа начинает обновление, и условие Ready приложения становится Unknown.', 'A `--type=merge` patch changes only the fields it names and leaves the rest alone. kubectl answers `postgres.apps.cozystack.io/orders patched`, the platform starts an upgrade, and the application’s Ready condition becomes Unknown.'),
     concepts: ['cozy.three-doors'],
   },
   mcq(
     'cozy.q.c1-doors-who',
-    bi('Размер экземпляра базы `orders` вчера сменился, и никто в команде не признаётся. Где команда найдёт, кто это сделал?', 'Yesterday the instance size of the database `orders` changed, and nobody on the team admits to it. Where will the team find who did it?'),
+    bi('Размер экземпляра базы `orders` вчера сменился, и никто в команде не признаётся. Где команда найдёт, кто это сделал?', 'Yesterday the instance size of the `orders` database changed, and nobody on the team admits to it. Where will the team find who did it?'),
     options(
-      [bi('Нигде в самом объекте: он не хранит, кто и через какую дверь его менял, поэтому каждой базой должна владеть одна дверь', 'Nowhere in the object itself: it does not keep who changed it or through which door, so each database should be owned by one door'), bi('`cozystack-api` собирает объект приложения из HelmRelease при каждом чтении и не хранит `managedFields`. Договорённость о владельце и история в Git заменяют журнал правок.', '`cozystack-api` builds the application object from the HelmRelease on every read and keeps no `managedFields`. An agreement on the owner and the Git history stand in for a change log.')],
+      [bi('Нигде в самом объекте: он не хранит, кто и через какую дверь его менял, поэтому каждую базу меняют только через одну дверь', 'Nowhere in the object itself: it does not keep who changed it or through which door, so each database should be owned by one door'), bi('`cozystack-api` собирает объект приложения из HelmRelease при каждом чтении и не хранит `managedFields`. Договорённость о владельце и история в Git заменяют журнал правок.', '`cozystack-api` builds the application object from the HelmRelease on every read and keeps no `managedFields`. An agreement on the owner and the Git history stand in for a change log.')],
       [bi('В поле `managedFields` объекта Postgres', 'In the `managedFields` field of the Postgres object'), bi('У объектов `apps.cozystack.io` этого поля нет.', 'Objects of `apps.cozystack.io` do not have this field.')],
       [bi('В событиях HelmRelease: там записано имя пользователя', 'In the HelmRelease events: they record the user name'), bi('События HelmRelease говорят, что обновление прошло или не прошло, но не говорят, кто его вызвал.', 'HelmRelease events say whether an upgrade succeeded or failed, but not who caused it.')],
     ),
@@ -88,9 +90,9 @@ t1.micro
 $ kubectl patch postgreses.apps.cozystack.io -n tenant-academy orders --type=merge -p '{"spec":{"resourcesPreset":"t1.small"}}'
 postgres.apps.cozystack.io/orders patched
 
-$ kubectl get hr -n tenant-academy postgres-orders
-NAME              AGE   READY     STATUS
-postgres-orders   14m   Unknown   Running 'upgrade' action with timeout of 10m0s`;
+$ kubectl get postgreses.apps.cozystack.io -n tenant-academy orders
+NAME     READY     WORKLOADS   AGE   VERSION
+orders   Unknown   True        14m   746fab0ad290`;
 
 const TERRAFORM = `resource "kubernetes_manifest" "orders" {
   manifest = {
@@ -132,13 +134,13 @@ export const threeDoors: Lesson = {
     text(
       'one-object',
       'Вы уже знаете из [урока о пути заказа курса «Основы Cozystack»](' + c0Link('order-path') + '), что консоль, kubectl и Terraform отправляют один и тот же объект в API `apps.cozystack.io`. Посмотрите, каким этот объект возвращается из API. Он содержит не только поля, которые команда задала при заказе, но и все значения по умолчанию из чарта: резервное копирование выключено, внешнего адреса нет, версия PostgreSQL 18. Форма в консоли показывает те же поля, потому что её строит та же схема из ApplicationDefinition. Вот база `orders` с эталонной платформы, у которой оставлена часть полей:',
-      'You already know from [the lesson on the order path of the course Cozystack Fundamentals](' + c0Link('order-path') + ') that the console, kubectl and Terraform send one and the same object to the `apps.cozystack.io` API. Look at how this object comes back from the API. It holds not only the fields the team set when ordering but also every default value of the chart: backups off, no external address, PostgreSQL version 18. The console form shows the same fields, because the same schema from the ApplicationDefinition builds it. This is the database `orders` from the reference platform, with part of its fields kept:',
+      'You already know from [the Cozystack Fundamentals lesson on the order path](' + c0Link('order-path') + ') that the console, kubectl and Terraform send one and the same object to the `apps.cozystack.io` API. Look at how this object comes back from the API. It holds not only the fields the team set when ordering but also every default value of the chart: backups off, no external address, PostgreSQL version 18. The console form shows the same fields, because the same schema from the ApplicationDefinition builds it. This is the `orders` database from the reference platform, with part of its fields kept:',
     ),
     figure('live', LIVE),
     text(
       'patch',
-      'Любая дверь меняет этот объект целиком или по полям, и результат один. Дежурному на эталонной платформе нужно было поменять только размер экземпляра, и он отправил заплатку из одного поля командой `kubectl patch`. Остальные поля остались прежними, а через несколько секунд HelmRelease базы начал обновление:',
-      'Any door changes this object, whole or field by field, and the result is the same. On the reference platform the on-call engineer needed to change only the instance size, so they sent a one-field patch with `kubectl patch`. The other fields stayed as they were, and a few seconds later the database’s HelmRelease started an upgrade:',
+      'Любая дверь меняет этот объект целиком или по полям, и результат один. Дежурному на эталонной платформе нужно было поменять только размер экземпляра, и он отправил заплатку из одного поля командой `kubectl patch`. Остальные поля остались прежними, а через несколько секунд платформа начала обновление базы, и условие Ready приложения стало Unknown:',
+      'Any door changes this object, whole or field by field, and the result is the same. On the reference platform the on-call engineer needed to change only the instance size, so they sent a one-field patch with `kubectl patch`. The other fields stayed as they were, and a few seconds later the platform started upgrading the database, and the application’s Ready condition became Unknown:',
     ),
     figure('patch-out', PATCH),
     quiz('check-patch', 'cozy.q.c1-doors-patch'),
@@ -161,8 +163,8 @@ export const threeDoors: Lesson = {
     ),
     quiz('check-who', 'cozy.q.c1-doors-who'),
     summary(
-      'Консоль, kubectl и Terraform меняют один объект приложения, и API возвращает его со всеми значениями по умолчанию из чарта. `kubectl patch --type=merge` меняет только названные поля, а HelmRelease сразу начинает обновление. Terraform сравнивает поля своего файла с объектом и при `apply` возвращает их, если их поменяли через другую дверь. Объект не помнит, кто его менял, поэтому у каждого приложения команды одна дверь для правок, а остальные служат для чтения.',
-      'The console, kubectl and Terraform change one application object, and the API returns it with every default value of the chart. `kubectl patch --type=merge` changes only the fields it names, and the HelmRelease starts an upgrade at once. Terraform compares the fields of its file with the object and returns them on `apply` if another door changed them. The object does not remember who changed it, so each of the team’s applications has one door for changes, and the others are for reading.',
+      'Консоль, kubectl и Terraform меняют один объект приложения, и API возвращает его со всеми значениями по умолчанию из чарта. `kubectl patch --type=merge` меняет только названные поля, а платформа сразу начинает обновление. Terraform сравнивает поля своего файла с объектом и при `apply` возвращает их, если их поменяли через другую дверь. Объект не помнит, кто его менял, поэтому у каждого приложения команды одна дверь для правок, а остальные служат для чтения.',
+      'The console, kubectl and Terraform change one application object, and the API returns it with every default value of the chart. `kubectl patch --type=merge` changes only the fields it names, and the platform starts an upgrade at once. Terraform compares the fields of its file with the object and returns them on `apply` if another door changed them. The object does not remember who changed it, so each of the team’s applications has one door for changes, and the others are for reading.',
     ),
   ],
 };

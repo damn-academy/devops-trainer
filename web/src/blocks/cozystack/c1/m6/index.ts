@@ -1,6 +1,6 @@
 // Module 6 «Бакеты» of the course «Cozystack для команд приложений»
 // (design: ~/projects/damn-academy/cozystack/C1-DESIGN.ru.md): object storage
-// in a tenant, the lab c1.bucket-exports, why a bucket is not created, and the
+// in a tenant, why a bucket is not created, the lab c1.bucket-exports, and the
 // module test. The module has no live diagram in the design.
 
 import { bi } from '../../../../core/i18n';
@@ -12,7 +12,7 @@ import { M6_FINAL_QUIZ, m6Final } from './final';
 
 export { M6_CONCEPTS } from './concepts';
 
-export const M6_LESSONS: Lesson[] = [objectStorage, labBucket, bucketNotCreated, m6Final];
+export const M6_LESSONS: Lesson[] = [objectStorage, bucketNotCreated, labBucket, m6Final];
 export const M6_QUIZ: QuizItem[] = [...STORAGE_QUIZ, ...NOT_CREATED_QUIZ, ...M6_FINAL_QUIZ];
 export const M6_EXPLAINERS: ExplainerReg[] = [];
 export const M6_MODULE: CourseModule = {
