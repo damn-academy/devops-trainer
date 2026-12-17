@@ -35,30 +35,37 @@ describe.skipIf(!enabled)('C1 labs end to end', () => {
       expect((await h.tab.kubectl(['apply', '-f', '-'], 'apiVersion: apps.cozystack.io/v1alpha1\nkind: Postgres\nmetadata:\n  name: probe\n  namespace: tenant-academy\nspec:\n  replicas: 2\n  size: 1Gi\n  resourcesPreset: t1.nano\n')).code).toBe(0);
       await h.until('probe ready', async () => (await h.facts()).postgres.some((p) => p.name === 'probe' && p.readyInstances === 2), 300_000);
       h.as('academy-admin');
-      expect((await h.run('writer postgres-probe-rw.tenant-academy')).out).toContain('writer: writing into table ticks');
-      await sleep(4500);
-      const busy = await h.run('writer postgres-probe-rw.tenant-academy');
-      expect(busy.code).toBe(1);
-      const status = await h.run('writer');
-      expect(status.out).toMatch(/ ok \d+\n/);
-      const stop = await h.run('writer stop');
-      const ok = Number(/ok (\d+)/.exec(stop.out)?.[1]);
-      expect(ok).toBeGreaterThanOrEqual(3);
-      const count = await h.run("psql -h postgres-probe-rw.tenant-academy app -c 'select count(*) from ticks'");
-      expect(count.code, count.out).toBe(0);
-      expect(count.out).toMatch(new RegExp(`^\\s*${ok}\\s*$`, 'm'));
-      const bad = await h.run("psql -h postgres-probe-rw.tenant-academy app -c 'select * from nowhere'");
-      expect(bad.code).toBe(1);
-      expect(bad.out).toContain('ERROR:');
-      await h.run('writer postgres-probe-ro.tenant-academy app ro_ticks');
-      await sleep(2500);
-      await h.run('writer stop');
-      const run = (await h.facts()).writer!.at(-1)!;
-      expect(run.ok).toBe(0);
-      expect(run.tries[0].error).toContain('read-only transaction');
-      h.as('platform-admin');
-      await h.run('kubectl delete postgreses.apps.cozystack.io -n tenant-academy probe');
-    }, 420_000);
+      try {
+        // The page language is Russian under Node; the message is checked by its shape.
+        expect((await h.run('writer postgres-probe-rw.tenant-academy')).out).toMatch(/^writer: \S/);
+        await sleep(4500);
+        const busy = await h.run('writer postgres-probe-rw.tenant-academy');
+        expect(busy.code).toBe(1);
+        const status = await h.run('writer');
+        expect(status.out).toMatch(/ ok \d+\n/);
+        const stop = await h.run('writer stop');
+        const ok = Number(/ok (\d+)/.exec(stop.out)?.[1]);
+        expect(ok).toBeGreaterThanOrEqual(3);
+        const count = await h.run("psql -h postgres-probe-rw.tenant-academy app -c 'select count(*) from ticks'");
+        expect(count.code, count.out).toBe(0);
+        expect(count.out).toMatch(new RegExp(`^\\s*${ok}\\s*$`, 'm'));
+        const bad = await h.run("psql -h postgres-probe-rw.tenant-academy app -c 'select * from nowhere'");
+        expect(bad.code).toBe(1);
+        expect(bad.out).toContain('ERROR:');
+        await h.run('writer postgres-probe-ro.tenant-academy app ro_ticks');
+        await sleep(2500);
+        await h.run('writer stop');
+        const run = (await h.facts()).writer!.at(-1)!;
+        expect(run.ok).toBe(0);
+        expect(run.tries[0].error).toContain('read-only transaction');
+      } finally {
+        // The labs below must not meet the probe's writer or its quota.
+        await h.run('writer stop');
+        h.as('platform-admin');
+        await h.run('kubectl delete postgreses.apps.cozystack.io -n tenant-academy probe');
+        await h.until('probe gone', async () => !(await h.facts()).pods.some((p) => p.ns === 'tenant-academy' && /^postgres-probe-\d+$/.test(p.name)), 180_000);
+      }
+    }, 600_000);
   });
 
   lab('c1.own-tenant')('c1.own-tenant', () => {
