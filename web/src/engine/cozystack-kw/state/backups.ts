@@ -193,7 +193,9 @@ export function startBackups(env: EmulatorEnv) {
         if (!recoveryStore?.spec?.configuration) return;
         const location = archiveLocation(recoveryStore.spec.configuration.destinationPath, external.plugin.parameters?.serverName || boot.oldName);
         await validate(ns, recoveryStore.spec.configuration, location);
-        await recoverDatabase(`${ns}/${boot.oldName}`, clusterKey, { backupID: boot.backupID, targetTime: boot.recoveryTime, location });
+        // Without recoveryTime CloudNativePG has no recovery target and replays the
+        // archive to its end after the base backup (as the RestoreJob path does).
+        await recoverDatabase(`${ns}/${boot.oldName}`, clusterKey, { backupID: boot.backupID, targetTime: boot.recoveryTime ?? new Date().toISOString(), location });
         recoveryErrors.delete(clusterKey);
         restored.add(restoreKey);
       }
@@ -245,7 +247,9 @@ export function startBackups(env: EmulatorEnv) {
       await validate(ns, config, location);
       await put(BARMAN, 'objectstores', { apiVersion: BARMAN, kind: 'ObjectStore', metadata: meta(`${name}-recovery`), spec: { configuration: config } });
       await kube.merge(apiPath(CNPG, 'clusters', ns, name), { spec: { bootstrap: { initdb: null, recovery: { source: boot.oldName, ...((boot.backupID || boot.recoveryTime) ? { recoveryTarget: { ...(boot.backupID ? { backupID: boot.backupID } : {}), ...(boot.recoveryTime ? { targetTime: boot.recoveryTime } : {}) } } : {}) } }, externalClusters: [{ name: boot.oldName, plugin: { name: PLUGIN, parameters: { barmanObjectName: `${name}-recovery`, serverName: boot.serverName || boot.oldName } } }] } });
-      await recoverDatabase(source, clusterKey, { backupID: boot.backupID, targetTime: boot.recoveryTime, location });
+      // Without recoveryTime CloudNativePG has no recovery target and replays the
+      // archive to its end after the base backup (as the RestoreJob path does).
+      await recoverDatabase(source, clusterKey, { backupID: boot.backupID, targetTime: boot.recoveryTime ?? new Date().toISOString(), location });
       recoveryErrors.delete(clusterKey);
       restored.add(restoreKey);
     }
