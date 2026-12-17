@@ -154,7 +154,7 @@ export class CozyShell implements Machine {
     let expanded: string;
     try { expanded = await this.expand(trimmed, tee); }
     catch (e) { tee.err(`${(e as Error).message}\n`); fact.exit = 2; return 2; }
-    const code = await this.pipeline(expanded, tee, io);
+    const code = await this.pipeline(expanded, tee, io, (w) => { fact.wrote = w; });
     this.lastExit = code;
     fact.exit = code;
     fact.out = clip(captured);
@@ -226,7 +226,7 @@ export class CozyShell implements Machine {
   }
 
   /** One command line after substitution: an output redirection, pipes and filters. */
-  private async pipeline(line: string, tee: ShellIO, io: ShellIO): Promise<number> {
+  private async pipeline(line: string, tee: ShellIO, io: ShellIO, onWrote?: (w: { path: string; content: string }) => void): Promise<number> {
     const redirect = outputRedirect(line);
     const targets = redirect.target === undefined ? [] : this.split(redirect.target);
     if (redirect.target !== undefined && targets.length !== 1) { tee.err('error: expected one output file\n'); return 2; }
@@ -265,7 +265,7 @@ export class CozyShell implements Machine {
       const path = workspace.path(targets[0]);
       this.files()[path] = (redirect.append ? this.files()[path] ?? '' : '') + redirected;
       // What the line left in the file, so that a goal can judge a saved file by its content, whatever command wrote it.
-      fact.wrote = { path, content: this.files()[path].slice(0, 16_384) };
+      onWrote?.({ path, content: this.files()[path].slice(0, 16_384) });
     }
     return code;
   }

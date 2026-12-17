@@ -156,6 +156,18 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
     const check = async () => {
       const previousCount = done.size;
       const f = await stage.facts(done);
+      // Before this round's checks: only the goals the stage restored decide where a reload opens.
+      let moved = false;
+      if (!positioned) {
+        // After a reload the stage brings back the reached goals: open the part
+        // the learner was on in this tab, or else the first part with goals
+        // left, not part 1 (interactives review of C1, 17.12.2026).
+        positioned = true;
+        const stored = Number(sessionStorage.getItem(def.partKey) ?? NaN);
+        const left = pages.findIndex((p) => p.goals.length > 0 && !p.goals.every((g) => done.has(g.id)));
+        const target = Number.isInteger(stored) && stored >= 0 && stored < pages.length ? stored : done.size === 0 ? current : left < 0 ? pages.length - 1 : left;
+        if (target !== current) { current = target; moved = true; }
+      }
       last = f;
       for (const fn of listeners) {
         try {
@@ -164,7 +176,7 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
           /* a widget's drawing error must not stop the checks */
         }
       }
-      let changed = done.size !== previousCount;
+      let changed = moved || done.size !== previousCount;
       for (const part of def.parts) for (const g of part.goals) {
         if (done.has(g.id)) continue;
         let ok = false;
@@ -178,16 +190,6 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
           stage.announce(t(g.text).replace(/`([^`]+)`/g, '$1'));
           changed = true;
         }
-      }
-      if (!positioned) {
-        // After a reload the stage brings back the reached goals: open the part
-        // the learner was on in this tab, or else the first part with goals
-        // left, not part 1 (interactives review of C1, 17.12.2026).
-        positioned = true;
-        const stored = Number(sessionStorage.getItem(def.partKey) ?? NaN);
-        const left = pages.findIndex((p) => p.goals.length > 0 && !p.goals.every((g) => done.has(g.id)));
-        const target = Number.isInteger(stored) && stored >= 0 && stored < pages.length ? stored : done.size === 0 ? current : left < 0 ? pages.length - 1 : left;
-        if (target !== current) { current = target; changed = true; }
       }
       if (changed) {
         // The part stays where the learner is, even when it is complete: moving on by
