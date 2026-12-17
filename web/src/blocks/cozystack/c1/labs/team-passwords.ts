@@ -151,7 +151,7 @@ export const teamPasswords: CozyLab = {
           text: bi('Старый пароль web получил отказ', 'The old password of web was refused'),
           hint: bi(`Наберите \`${REVOKE}\`, потом войдите под web со старым паролем.`, `Type \`${REVOKE}\`, then sign in as web with the old password.`),
           check: (f) => (cred(f.c, 'web')?.revokes ?? 0) >= 1 && !!typedOk(f.c, /credentials\/postgres-orders\.web\/revoke/, [], WHO)
-            && f.c.typed.some((x) => /^psql\b.*-U\s*web\b/.test(x.line) && REFUSED.test(x.out)),
+            && f.c.typed.some((x) => /(^|\s)psql\b.*-U\s*web\b/.test(x.line) && REFUSED.test(x.out)),
         },
         {
           id: 'web-again',

@@ -57,7 +57,7 @@ const chPods = (c: CozyFacts) => livePods(c).filter((p) => p.ns === NS && p.labe
 const keeperPods = (c: CozyFacts) => livePods(c).filter((p) => p.ns === NS && /^chk-clickhouse-analytics-keeper-/.test(p.name) && p.phase === 'Running');
 const rows = (c: CozyFacts) => c.clients?.sql[KEY]?.order_events ?? 0;
 /** clickhouse-client runs of the learner, with what they printed (the typed SQL is echoed into the output). */
-const clientRuns = (c: CozyFacts) => c.typed.filter((x) => x.who === WHO && /^clickhouse-client\b/.test(x.line));
+const clientRuns = (c: CozyFacts) => c.typed.filter((x) => x.who === WHO && /(^|\s)clickhouse-client\b/.test(x.line));
 /** A count of order_events that printed `n` on a line of its own. */
 const counted = (out: string, n: number) => /count\s*\(\s*\)[\s\S]*order_events/i.test(out) && new RegExp(`^${n}$`, 'm').test(out);
 /** When the learner sent a change of the ClickHouse order (patch, edit or apply). */
