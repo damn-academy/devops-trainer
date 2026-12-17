@@ -3,9 +3,13 @@
 // release inventory (transcript 03: init-script Secret, Cluster,
 // CredentialTemplates, TenantProjection, WorkloadMonitor), CloudNativePG
 // removes the pods, Services and the volumes it owns, and the Credentials go
-// (transcript 12). Helm hooks are not in the inventory: the init and
-// collation repair Jobs stay until their ttlSecondsAfterFinished (3600 s) runs
-// out (templates/init-job.yaml, collation-repair.yaml). The console asks for
+// (transcript 12). Helm hooks are not in the inventory: the hook Jobs init-job
+// and collation-repair-start stay until their ttlSecondsAfterFinished (3600 s)
+// runs out (templates/init-job.yaml, collation-repair.yaml), while the Job
+// collation-repair, created by collation-repair-start with an ownerReference
+// to the Cluster and no TTL, goes with the Cluster
+// (collation-repair.yaml:135-152). The inventory lives in the HelmRelease
+// status, which only a platform administrator reads. The console asks for
 // a confirmation (ApplicationDetailPage.tsx), kubectl does not; delete is an
 // `admin` right (transcript 09).
 
@@ -17,12 +21,12 @@ export const DELETE_QUIZ: QuizItem[] = [
   {
     id: 'cozy.q.c1-delete-gone',
     kind: 'multi',
-    prompt: bi('Администратор удалил командой `kubectl delete` базу `orders` с двумя экземплярами и двумя пользователями. Что пропадёт в течение минуты? Отметьте все подходящие варианты.', 'The administrator deleted the database `orders`, with two instances and two users, using `kubectl delete`. What is gone within a minute? Select all that apply.'),
+    prompt: bi('Администратор удалил командой `kubectl delete` базу `orders` с двумя экземплярами и двумя пользователями. Что пропадёт в течение минуты? Отметьте все подходящие варианты.', 'The administrator deleted the `orders` database, with two instances and two users, using `kubectl delete`. What is gone within a minute? Select all that apply.'),
     options: [
-      { id: 'hr', text: bi('HelmRelease `postgres-orders`', 'the HelmRelease `postgres-orders`'), correct: true, why: bi('Приложение хранится как HelmRelease, и удаление приложения удаляет его.', 'An application is kept as a HelmRelease, and deleting the application deletes it.') },
+      { id: 'hr', text: bi('HelmRelease `postgres-orders`', 'the HelmRelease `postgres-orders`'), correct: true, why: bi('Приложение хранится как HelmRelease, и удаление приложения удаляет и этот HelmRelease.', 'An application is kept as a HelmRelease, and deleting the application deletes it.') },
       { id: 'pvc', text: bi('тома `postgres-orders-1` и `postgres-orders-2` вместе с данными', 'the volumes `postgres-orders-1` and `postgres-orders-2` with their data'), correct: true, why: bi('Тома принадлежат объекту Cluster, и при его удалении Kubernetes удаляет их тоже.', 'The volumes belong to the Cluster object, and when it is deleted Kubernetes deletes them too.') },
       { id: 'cred', text: bi('объекты Credential пользователей `web` и `report`', 'the Credential objects of users `web` and `report`'), correct: true, why: bi('На эталонной платформе `kubectl get credentials` сразу после удаления ответил `No resources found`.', 'On the reference platform `kubectl get credentials` answered `No resources found` right after the deletion.') },
-      { id: 'job', text: bi('завершённый под задания `postgres-orders-init-job`', 'the completed pod of the job `postgres-orders-init-job`'), why: bi('Задание начальной настройки — хук Helm, то есть задание, которое Helm запускает после установки, а Helm при удалении трогает только объекты из описи. Задание удалит Kubernetes через час после его завершения.', 'The init job is a Helm hook, a job Helm runs after the install, and on deletion Helm touches only the objects in the inventory. Kubernetes deletes the job an hour after it finished.') },
+      { id: 'job', text: bi('завершённый под задания `postgres-orders-init-job`', 'the completed pod of the job `postgres-orders-init-job`'), why: bi('Задание начальной настройки — хук Helm, то есть задание, которое Helm запускает после установки, а Helm при удалении трогает только объекты из описи. Через час после завершения Kubernetes сам удалит это задание.', 'The init job is a Helm hook, a job Helm runs after the install, and on deletion Helm touches only the objects in the inventory. Kubernetes deletes the job by itself an hour after it finished.') },
       { id: 'ns', text: bi('пространство имён `tenant-academy`', 'the namespace `tenant-academy`'), why: bi('Пространство имён принадлежит тенанту и пропадает, только когда удаляют сам тенант.', 'The namespace belongs to the tenant and is gone only when the tenant itself is deleted.') },
     ],
     concepts: ['cozy.application', 'k8s.owner'],
@@ -67,8 +71,8 @@ export const deleteLeftovers: Lesson = {
   block: BLOCK,
   title: bi('Удаление и что после него остаётся', 'Deletion and what is left after it'),
   summary: bi(
-    'Удаление приложения удаляет его HelmRelease, а с ним объекты из описи чарта: объект Cluster оператора, а за ним поды, Service и тома с данными, и объекты Credential пользователей. Задания начальной настройки и проверки сортировки строк в опись не входят и остаются до часа, пока их не удалит Kubernetes. Консоль переспрашивает перед удалением, а kubectl и Terraform удаляют сразу, поэтому базу защищают права `admin` и резервные копии.',
-    'Deleting an application deletes its HelmRelease, and with it the objects of the chart’s inventory: the operator’s Cluster object, and after it the pods, Services and volumes with the data, and the users’ Credential objects. The init and collation repair jobs are not in the inventory and stay for up to an hour, until Kubernetes deletes them. The console asks before deleting, while kubectl and Terraform delete at once, so the `admin` rights and backups are what protects a database.',
+    'Удаление приложения удаляет его HelmRelease, а с ним объекты из описи чарта: объект Cluster оператора, а за ним поды, Service и тома с данными, и объекты Credential пользователей. Задания-хуки начальной настройки и запуска проверки сортировки строк в опись не входят и остаются ещё около часа после завершения, пока их не удалит Kubernetes. Консоль переспрашивает перед удалением, а kubectl и Terraform удаляют сразу, поэтому базу защищают права `admin` и резервные копии.',
+    'Deleting an application deletes its HelmRelease, and with it the objects of the chart’s inventory: the operator’s Cluster object, and after it the pods, Services and volumes with the data, and the users’ Credential objects. The hook jobs that run the initial setup and start the collation repair are not in the inventory and stay for about an hour after they finish, until Kubernetes deletes them. The console asks before deleting, while kubectl and Terraform delete at once, so the `admin` rights and backups are what protects a database.',
   ),
   introduces: [],
   uses: ['cozy.application', 'cozy.cloudnative-pg', 'cozy.access-level', 'cozy.upgrade-hooks', 'k8s.helm-release', 'k8s.owner', 'k8s.pvc'],
@@ -85,8 +89,8 @@ export const deleteLeftovers: Lesson = {
     ),
     text(
       'chain',
-      'Удаление идёт по пути заказа в обратную сторону. Сервер cozystack-api удаляет HelmRelease приложения, и контроллер Helm удаляет всё, что записано в описи установленного чарта. У базы `orders` в опись входят секрет со скриптом начальной настройки, объект Cluster оператора CloudNativePG, объекты CredentialTemplate пользователей, TenantProjection сертификата и WorkloadMonitor:',
-      'Deletion follows the order path backwards. cozystack-api deletes the application’s HelmRelease, and the Helm controller deletes everything written in the inventory of the installed chart. For the database `orders` the inventory holds the secret with the initial setup script, the Cluster object of the CloudNativePG operator, the users’ CredentialTemplate objects, the certificate’s TenantProjection and the WorkloadMonitor:',
+      'Удаление идёт по пути заказа в обратную сторону. Сервер cozystack-api удаляет HelmRelease приложения, и контроллер Helm удаляет всё, что записано в описи установленного чарта. У базы `orders` в опись входят секрет со скриптом начальной настройки, объект Cluster оператора CloudNativePG, объекты CredentialTemplate пользователей, TenantProjection сертификата и WorkloadMonitor. Опись хранится в статусе HelmRelease, который пользователю тенанта не виден, поэтому здесь она показана так, как её видит администратор платформы:',
+      'Deletion follows the order path backwards. cozystack-api deletes the application’s HelmRelease, and the Helm controller deletes everything written in the inventory of the installed chart. For the `orders` database the inventory holds the secret with the initial setup script, the Cluster object of the CloudNativePG operator, the users’ CredentialTemplate objects, the certificate’s TenantProjection and the WorkloadMonitor. The inventory is kept in the HelmRelease status, which a tenant user cannot see, so here it is shown as a platform administrator sees it:',
     ),
     figure('inventory', INVENTORY),
     text(
@@ -98,19 +102,19 @@ export const deleteLeftovers: Lesson = {
     quiz('check-gone', 'cozy.q.c1-delete-gone'),
     text(
       'leftovers',
-      'Остаются задания, которые чарт запускает как хуки Helm, то есть до или после установки и обновления: задание начальной настройки `init-job` и задания проверки сортировки строк. Хуки не входят в опись, поэтому при удалении Helm их не трогает. У каждого из этих заданий задан срок жизни после завершения, один час, и через час Kubernetes удаляет задание вместе с его завершённым подом. Так что, если сразу после удаления базы вы видите в списке подов строки со статусом `Completed`, это не остатки сломанной базы, а задания, которые скоро пропадут сами:',
-      'What stays are the jobs the chart runs as Helm hooks, that is, before or after an install or upgrade: the init job `init-job` and the collation repair jobs. Hooks are not in the inventory, so Helm does not touch them on deletion. Each of these jobs has a time to live after it finishes, one hour, and an hour later Kubernetes deletes the job together with its completed pod. So if right after deleting a database you see lines with the status `Completed` in the pod list, they are not remains of a broken database but jobs that will soon be gone on their own:',
+      'Остаются задания, которые чарт запускает как хуки Helm, то есть до или после установки и обновления: задание начальной настройки `init-job` и задание `collation-repair-start`, которое запускает проверку сортировки строк. Хуки не входят в опись, поэтому при удалении Helm их не трогает. У каждого из этих двух заданий задан срок жизни после завершения, один час, и через час Kubernetes удаляет задание вместе с его завершённым подом. Само задание проверки `collation-repair`, которое создаёт `collation-repair-start`, принадлежит объекту Cluster и пропадает вместе с ним. Так что, если сразу после удаления базы вы видите в списке подов строки со статусом `Completed`, это не остатки сломанной базы, а задания, которые скоро пропадут сами:',
+      'What stays are the jobs the chart runs as Helm hooks, that is, before or after an install or upgrade: the init job `init-job` and the job `collation-repair-start`, which starts the collation repair. Hooks are not in the inventory, so Helm does not touch them on deletion. Each of these two jobs has a time to live after it finishes, one hour, and an hour later Kubernetes deletes the job together with its completed pod. The repair job itself, `collation-repair`, which `collation-repair-start` creates, belongs to the Cluster object and goes together with it. So if right after deleting a database you see lines with the status `Completed` in the pod list, they are not remains of a broken database but jobs that will soon be gone on their own:',
     ),
     figure('jobs', JOBS),
     text(
       'protect',
-      'Вернуть удалённую базу нельзя: тома удалены, и данные остались только в резервных копиях, если команда их делала, о чём модуль 7. Консоль перед удалением показывает окно `Delete Postgres "orders"? This cannot be undone.`, но это единственная защита, и только в консоли: `kubectl delete` и Terraform удаляют приложение без вопросов. Поэтому от случайного удаления базу защищают права и копии. Удалять приложения может уровень `admin` и выше, так что этот уровень получают только те, кто заказывает и меняет базы, а остальным хватает `view` или `use`.',
+      'Вернуть удалённую базу нельзя: тома удалены, и данные остались только в резервных копиях, если команда их делала, а о копиях рассказывает модуль 7. Консоль перед удалением показывает окно `Delete Postgres "orders"? This cannot be undone.`, но это единственная защита, и только в консоли: `kubectl delete` и Terraform удаляют приложение без вопросов. Поэтому от случайного удаления базу защищают права и копии. Удалять приложения может уровень `admin` и выше, так что этот уровень получают только те, кто заказывает и меняет базы, а остальным хватает `view` или `use`.',
       'A deleted database cannot be brought back: the volumes are deleted, and the data is left only in backups, if the team made them, which is the subject of module 7. Before deleting, the console shows the window `Delete Postgres "orders"? This cannot be undone.`, but that is the only protection, and only in the console: `kubectl delete` and Terraform delete an application without asking. So rights and backups protect a database from an accidental deletion. The `admin` level and above may delete applications, so only those who order and change databases get that level, while `view` or `use` is enough for everyone else.',
     ),
     quiz('check-protect', 'cozy.q.c1-delete-protect'),
     summary(
-      'Удаление приложения удаляет его HelmRelease, Helm удаляет объекты из описи чарта, а сборщик мусора удаляет то, чем владел объект Cluster: поды, Service и тома с данными. Объекты Credential пропадают вместе с приложением. Хуки Helm в опись не входят и остаются до часа после завершения. Удалённую базу возвращают только из резервной копии, а от случайного удаления защищают права `admin` и копии, потому что kubectl и Terraform не переспрашивают.',
-      'Deleting an application deletes its HelmRelease, Helm deletes the objects of the chart’s inventory, and the garbage collector deletes what the Cluster object owned: pods, Services and volumes with the data. Credential objects go with the application. Helm hook jobs are not in the inventory and stay for up to an hour after they finish. A deleted database comes back only from a backup, and the `admin` rights and backups protect it from an accidental deletion, because kubectl and Terraform do not ask twice.',
+      'Удаление приложения удаляет его HelmRelease, Helm удаляет объекты из описи чарта, а сборщик мусора удаляет то, чем владел объект Cluster: поды, Service и тома с данными. Объекты Credential пропадают вместе с приложением. Хуки Helm в опись не входят и остаются ещё около часа после завершения, а задание `collation-repair` пропадает вместе с объектом Cluster. Удалённую базу возвращают только из резервной копии, а от случайного удаления защищают права `admin` и копии, потому что kubectl и Terraform не переспрашивают.',
+      'Deleting an application deletes its HelmRelease, Helm deletes the objects of the chart’s inventory, and the garbage collector deletes what the Cluster object owned: pods, Services and volumes with the data. Credential objects go with the application. Helm hook jobs are not in the inventory and stay for about an hour after they finish, while the job `collation-repair` goes with the Cluster object. A deleted database comes back only from a backup, and the `admin` rights and backups protect it from an accidental deletion, because kubectl and Terraform do not ask twice.',
     ),
   ],
 };

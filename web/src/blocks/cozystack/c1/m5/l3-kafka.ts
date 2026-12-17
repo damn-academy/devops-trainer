@@ -1,4 +1,4 @@
-// Module 5, lesson «Kafka: топики, разделы, реплики». Why a team puts an
+// Module 5, lesson «Топики, разделы и копии в Kafka». Why a team puts an
 // event log between services; topics, partitions, keys, consumer groups and
 // retention; Kafka in Cozystack (Strimzi, KRaft brokers and controllers,
 // spec.topics rendered as KafkaTopic <release>-<topic>, the bootstrap Service
@@ -27,7 +27,7 @@ export const KAFKA_QUIZ: QuizItem[] = [
     id: 'cozy.q.c1-m5-bootstrap',
     kind: 'fill-command',
     prompt: bi('Сервис заказов в сети тенанта academy отправляет сообщение в топик `orders` Kafka `events`. Допишите адрес, к которому подключается производитель.', 'The order service in the network of tenant academy sends a message to the topic `orders` of Kafka `events`. Complete the address the producer connects to.'),
-    template: 'kafka-console-producer --bootstrap-server ___ --topic orders',
+    template: 'kafka-console-producer.sh --bootstrap-server ___ --topic orders',
     answers: ['kafka-events-kafka-bootstrap.tenant-academy:9092', 'kafka-events-kafka-bootstrap:9092'],
     misconceptions: [
       { match: ':9094\\s*$', why: bi('Порт 9094 у внешнего адреса, который появляется только с `external: true` и требует имя и пароль пользователя. Внутри сети тенанта подключаются к порту 9092.', 'Port 9094 belongs to the external address, which exists only with `external: true` and requires a user name and password. Inside the tenant network clients connect to port 9092.') },
@@ -46,6 +46,16 @@ export const KAFKA_QUIZ: QuizItem[] = [
       ['5', bi('Копий раздела не может быть больше, чем брокеров: Kafka не создаст топик с пятью копиями на трёх брокерах.', 'A partition cannot have more copies than there are brokers: Kafka does not create a topic with five copies on three brokers.')],
     ),
     ['cozy.kafka-partition'],
+  ),
+  mcq(
+    'cozy.q.c1-m5-kafka-reorder',
+    bi('Команда удалила Kafka `events`, а через день заказала Kafka с тем же именем `events` и теми же настройками. Что произойдёт?', 'The team deleted Kafka `events`, and a day later ordered Kafka with the same name `events` and the same settings. What happens?'),
+    options(
+      [bi('новые брокеры подключат оставшиеся тома старой Kafka и не запустятся', 'the new brokers attach the volumes left by the old Kafka and do not start'), bi('Тома создаются с `deleteClaim: false` и переживают удаление приложения, а в них записан идентификатор старого кластера. Перед повторным заказом администраторы платформы удаляют их по метке `strimzi.io/cluster=kafka-events`.', 'The volumes are created with `deleteClaim: false` and outlive the application, and they carry the old cluster’s ID. Before the new order, the platform administrators delete them by the label `strimzi.io/cluster=kafka-events`.')],
+      [bi('Kafka появится пустой, потому что тома удалились вместе с приложением', 'Kafka comes up empty, because the volumes were deleted with the application'), bi('Пулы брокеров и контроллеров создаются с `deleteClaim: false`, поэтому заявки на тома остаются в тенанте после удаления приложения.', 'The broker and controller pools are created with `deleteClaim: false`, so the volume claims stay in the tenant after the application is deleted.')],
+      [bi('Kafka запустится со всеми событиями, которые хранились до удаления', 'Kafka starts with all the events it kept before the deletion'), bi('Тома в самом деле остались, но в них записан идентификатор старого кластера, а новые брокеры с чужим идентификатором не запускаются.', 'The volumes did stay, but they carry the old cluster’s ID, and the new brokers do not start with another cluster’s ID.')],
+    ),
+    ['cozy.kafka'],
   ),
 ];
 
@@ -66,7 +76,7 @@ spec:
 export const kafkaTopics: Lesson = {
   id: 'cozystack-app-teams.kafka-topics',
   block: BLOCK,
-  title: bi('Kafka: топики, разделы, реплики', 'Kafka: topics, partitions, replicas'),
+  title: bi('Топики, разделы и копии в Kafka', 'Topics, partitions and replicas in Kafka'),
   summary: bi(
     'Kafka хранит события в журнале, который читают сразу несколько сервисов, каждый в своём темпе. Урок объясняет топики, разделы и группы потребителей, показывает, что Cozystack строит по заказу Kafka, как описать топики в заказе и к какому адресу подключаются клиенты.',
     'Kafka keeps events in a log that several services read at once, each at its own pace. The lesson explains topics, partitions and consumer groups, and shows what Cozystack builds for a Kafka order, how to describe topics in the order and which address clients connect to.',
@@ -102,12 +112,13 @@ export const kafkaTopics: Lesson = {
       'A topic has its own number of copies, `replicas`, and it is easy to confuse with the number of brokers. Brokers are the Kafka servers, and a topic’s `replicas` says on how many of them a copy of each partition is kept. One broker leads a partition and takes writes into it, and the others copy them. If that broker goes down, a broker with a copy becomes the partition’s leader. There cannot be more copies than brokers, and a single copy means the partition is unavailable until its broker comes back.',
     ),
     quiz('check-replicas', 'cozy.q.c1-m5-topic-replicas'),
+    text(
+      'delete',
+      'Удаление Kafka оставляет её тома. Пулы брокеров и контроллеров создаются с `deleteClaim: false`, поэтому после удаления приложения заявки на тома `data-0-kafka-events-…` остаются в тенанте и продолжают занимать его квоту. Если заказать Kafka с тем же именем снова, новые брокеры подключат старые тома с чужим идентификатором кластера и не запустятся. Удалить такие тома администратор тенанта не может: его уровень доступа разрешает читать заявки на тома, но не удалять их. Поэтому перед повторным заказом команда «Заказы» просит администраторов платформы выполнить `kubectl delete pvc -n tenant-academy -l strimzi.io/cluster=kafka-events`.',
+      'Deleting Kafka leaves its volumes behind. The broker and controller pools are created with `deleteClaim: false`, so after the application is deleted, the volume claims `data-0-kafka-events-…` stay in the tenant and keep using its quota. If Kafka with the same name is ordered again, the new brokers attach the old volumes with another cluster’s ID and do not start. The tenant administrator cannot delete these volumes: the access level allows reading volume claims but not deleting them. So before ordering it again, the Orders team asks the platform administrators to run `kubectl delete pvc -n tenant-academy -l strimzi.io/cluster=kafka-events`.',
+    ),
+    quiz('check-reorder', 'cozy.q.c1-m5-kafka-reorder'),
     ...more(
-      text(
-        'delete',
-        'Удаление Kafka оставляет её тома. Пулы брокеров и контроллеров создаются с `deleteClaim: false`, поэтому после удаления приложения заявки на тома `data-0-kafka-events-…` остаются в тенанте и продолжают занимать его квоту. Если заказать Kafka с тем же именем снова, новые брокеры подключат старые тома с чужим идентификатором кластера и не запустятся. Удалить такие тома администратор тенанта не может: его уровень доступа разрешает читать заявки на тома, но не удалять их. Поэтому перед повторным заказом команда просит платформенную команду выполнить `kubectl delete pvc -n tenant-academy -l strimzi.io/cluster=kafka-events`.',
-        'Deleting Kafka leaves its volumes behind. The broker and controller pools are created with `deleteClaim: false`, so after the application is deleted, the volume claims `data-0-kafka-events-…` stay in the tenant and keep using its quota. If Kafka with the same name is ordered again, the new brokers attach the old volumes with another cluster’s ID and do not start. The tenant administrator cannot delete these volumes: the access level allows reading volume claims but not deleting them. So before ordering it again, the team asks the platform team to run `kubectl delete pvc -n tenant-academy -l strimzi.io/cluster=kafka-events`.',
-      ),
       text(
         'nats',
         'Если команде нужна лёгкая шина сообщений без разделов и групп потребителей, в каталоге есть NATS: он доставляет сообщения подписчикам сразу, а с включённым по умолчанию JetStream ещё и хранит их на томе.',
