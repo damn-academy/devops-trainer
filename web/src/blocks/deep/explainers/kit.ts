@@ -151,8 +151,8 @@ export interface Scene<S> {
   cardExtra?(id: string, f: Frame<S>, p: Params, api: SceneApi): HTMLElement | null;
   /** One sentence: what changed and why. */
   delta?(prev: Frame<S>[], next: Frame<S>[], c: Change, p0: Params, p1: Params): Bi | null;
-  /** Where to go after an action: default is the first frame that differs. */
-  /** Where to go after a knob or a break changes: the index of the frame that shows its effect (default: stay on the same frame). */
+  /** Where to go after a knob, a break or an action changes the run: the index of the frame that shows its effect
+   * (default: the same frame for a knob, the stop for a break, the first new frame for an action; undefined keeps the default). */
   jump?(c: Change, frames: Frame<S>[], p: Params): number | undefined;
   /** Breaks exclude each other: they are drawn as radio buttons, with this label for "none". */
   exclusiveBreaks?: Bi;
@@ -162,6 +162,9 @@ export interface Scene<S> {
   breaksLocked?: Bi;
   /** The line shown when the walkthrough is complete: what to try next in this scene. */
   done?: Bi;
+  /** The completion line built from the outcome of the current run: a run that stopped must not read as a success.
+   * Without it, a run with a stop frame gets the kit's line about the stop and any other run gets `done`. */
+  doneFor?(frames: Frame<S>[], p: Params): { ok: boolean; text: Bi } | null;
   /** The element card opens right under the drawing, above the outputs. */
   cardUnderStage?: boolean;
   /** On a phone: knobs fold into one line above the drawing, and only the step buttons stick to the top. */
@@ -199,6 +202,13 @@ export const L = {
   legend: bi('Как читать схему', 'How to read the diagram'),
   hint: bi('Нажмите на любой элемент схемы, и появится карточка с его объяснением.', 'Click any element of the diagram to open a card that explains it.'),
   done: bi('Просмотр завершён. Можно продолжить сравнивать параметры.', 'Walkthrough complete. You can continue comparing parameters.'),
+  /** The completion line of a run that stopped: the scene's own `done` may describe the run that went through. */
+  doneStopped: (step: number): Bi => bi(
+    `Просмотр завершён, но этот прогон закончился не так, как задумано: что пошло не так, объясняет шаг ${step}. Выключите поломку или верните параметры, чтобы увидеть прогон без сбоя.`,
+    `Walkthrough complete, but this run did not end as intended: step ${step} explains what went wrong. Turn the break off or restore the parameters to see a run without the failure.`,
+  ),
+  capMore: bi('Показать подпись целиком', 'Show the whole caption'),
+  capLess: bi('Свернуть подпись', 'Fold the caption'),
   actions: bi('Действия', 'Actions'),
   controls: bi('Ручки и переключатели', 'Knobs and switches'),
 };
@@ -326,6 +336,9 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
   let narrow = false;
   let breaksOpen = !scene.breaksAfter;
   let foldOpen = false;
+  /** On a phone the sticky caption folds to a few lines; the learner opens it for the current step. */
+  let capOpen = false;
+  let capStep = -1;
 
   const title = scene.titleFor?.(p) ?? scene.title;
   // The control a drag stands for: the same action or knob a keyboard user presses.
@@ -435,7 +448,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
       index = same >= 0 ? same : Math.min(index, frames.length - 1);
       animate = false;
     }
-    const to = c.kind === 'param' || c.kind === 'break' ? scene.jump?.(c, frames, p) : undefined;
+    const to = c.kind === 'param' || c.kind === 'break' || c.kind === 'action' ? scene.jump?.(c, frames, p) : undefined;
     if (to !== undefined && to >= 0) index = Math.min(to, frames.length - 1);
     // A living scene moves its things into the new state: the stage compares what it shows with the new frame.
     if (stage) {
@@ -559,7 +572,9 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
 
     // Knobs, grouped by the part of the system they change.
     const groups = new Map<string, HTMLElement[]>();
-    for (const k of scene.knobs.filter((x) => !x.hidden && (!x.when || x.when(p)))) {
+    // While a prediction waits on a change, the controls already show the parameters it will apply.
+    const sp = shownParams();
+    for (const k of scene.knobs.filter((x) => !x.hidden && (!x.when || x.when(sp)))) {
       const g = t(k.group ?? L.knobs);
       groups.set(g, [...(groups.get(g) ?? []), knobEl(k)]);
     }
@@ -598,7 +613,8 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
       wrapEl.append(fold);
     }
 
-    if (deltaText) wrapEl.append(h('p.dx-delta', { role: 'status' }, h('strong', {}, `${t(L.changed)}. `), ...inline(t(deltaText))));
+    // The line about the last change is hidden while a prediction is open: it describes the run before the question and would read as a hint.
+    if (deltaText && !pending) wrapEl.append(h('p.dx-delta', { role: 'status' }, h('strong', {}, `${t(L.changed)}. `), ...inline(t(deltaText))));
 
     // Prediction.
     if (pending) {
@@ -622,7 +638,14 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     // Step bar: sticky above the drawing, with the caption of the frame.
     const btn = (label: Bi, icon: string, on: () => void, dis: boolean, key: string) =>
       h('button.btn.small', { type: 'button', 'aria-label': t(label), title: t(label), disabled: dis || !!pending, 'data-dx-key': key, onclick: on }, icon);
-    const caption = h('p.dx-caption', { 'aria-live': 'polite' }, ...inline(t(f.caption)));
+    // On a phone the caption sticks with the buttons, folded to a few lines, so the learner sees the caption and the change on the drawing together.
+    if (capStep !== index) { capStep = index; capOpen = false; }
+    const capText = t(f.caption);
+    const foldable = compact && capText.length > 150;
+    const caption = h(`p.dx-caption${foldable && !capOpen ? '.dx-caption-fold' : ''}`, { 'aria-live': 'polite', id: `${scene.id}-cap` }, ...inline(capText));
+    const capBtn = foldable
+      ? h('button.btn.ghost.small.dx-cap-more', { type: 'button', 'aria-expanded': String(capOpen), 'aria-controls': `${scene.id}-cap`, 'data-dx-key': 'cap-more', onclick: () => { capOpen = !capOpen; render(); } }, t(capOpen ? L.capLess : L.capMore))
+      : null;
     const bar = h(`div.dx-bar${compact ? '.dx-bar-compact' : ''}`, {},
       h('div.dx-bar-btns', {},
         btn(L.first, '⏮', () => { stopPlay(); go(0); }, index === 0, 'first'),
@@ -631,10 +654,8 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
         btn(L.fwd, '▶', () => { stopPlay(); go(index + 1, true); }, index >= frames.length - 1, 'fwd'),
         stage?.hasTime && scene.time ? (stage.relabel(), stage.controls) : null,
         h('span.dx-count', {}, `${t(L.step)} ${index + 1} ${t(L.of)} ${frames.length}`)),
-      compact ? null : caption);
+      caption, capBtn);
     wrapEl.append(bar);
-    // On a phone a long caption would cover the drawing if it stuck to the top with the buttons: it flows under them.
-    if (compact) wrapEl.append(caption);
 
     // The drawing.
     const size = scene.size(narrow);
@@ -680,7 +701,12 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     if (narrow && !compact) wrapEl.append(panel);
     if (scene.legend?.length) wrapEl.append(h('details.dx-legend', { open: true }, h('summary', {}, t(L.legend)),
       h('ul', {}, ...scene.legend.map((l) => h('li', {}, h(`span.dx-sw.${l.cls}`, { 'aria-hidden': 'true' }), t(l.text))))));
-    if (complete) wrapEl.append(h('p.task-completion.lab-ok', { role: 'status' }, t(scene.done ?? L.done)));
+    if (complete) {
+      const stopAt = frames.findIndex((x) => x.stop);
+      const outcome = scene.doneFor?.(frames, p)
+        ?? (stopAt >= 0 ? { ok: false, text: L.doneStopped(stopAt + 1) } : { ok: true, text: scene.done ?? L.done });
+      wrapEl.append(h(`p.task-completion.${outcome.ok ? 'lab-ok' : 'lab-fail'}`, { role: 'status' }, ...inline(t(outcome.text))));
+    }
 
     if (keep) (wrapEl.querySelector(`[data-dx-key="${keep}"]`) as HTMLElement | null)?.focus({ preventScroll: true });
     wrapEl.style.minHeight = '';

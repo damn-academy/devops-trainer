@@ -92,6 +92,14 @@
 .dx-svg .fill-err { fill: var(--c-err); }
 .dx-svg .fill-mem { fill: color-mix(in oklch, var(--c-l4) 55%, var(--surface)); stroke: var(--c-l3); }
 .dx-svg .fill-idle { fill: var(--bg-2); }
+/* Lilac: a share given to child tenants (cozystack C1 quota model). */
+.dx-svg .fill-given { fill: oklch(0.74 0.1 305); stroke: oklch(0.52 0.13 305); }
+/* A short-lived pod (a hook job) on a bar: dashed, it leaves again. */
+.dx-svg .fill-hook { fill: color-mix(in oklch, var(--c-ok) 35%, var(--surface)); stroke: var(--c-ok); stroke-dasharray: 3 2; }
+/* A request that did not fit: a red outline over the free part. */
+.dx-svg .ghost-err { fill: none; stroke: var(--c-err); stroke-width: 1.6; stroke-dasharray: 5 3; }
+/* Labels that must stay readable on a phone, where the drawing is scaled down. */
+.dx-svg .dx-small.dx-lab12 { font-size: 12px; }
 .dx-svg .hatch { fill: url(#dx-hatch); }
 .dx-svg .hatch-line { stroke: var(--c-err); stroke-width: 1.5; }
 .dx-svg .line-high { stroke: var(--c-warn); stroke-width: 2.5; stroke-dasharray: 7 4; }
@@ -136,6 +144,8 @@
 .dx-sw.sw-run { background: var(--c-ok); }
 .dx-sw.sw-thr { background: repeating-linear-gradient(45deg, var(--c-err) 0 2px, var(--c-err-bg) 2px 6px); }
 .dx-sw.sw-idle { background: var(--bg-2); }
+.dx-sw.sw-given { background: oklch(0.74 0.1 305); border-color: oklch(0.52 0.13 305); }
+.dx-sw.sw-hook { background: color-mix(in oklch, var(--c-ok) 35%, var(--surface)); border: 1px dashed var(--c-ok); }
 .dx-sw.sw-env { background: var(--c-warn-bg); border-color: oklch(0.55 0.1 80); }
 .dx-sw.sw-kill { background: var(--c-err-bg); border-color: var(--c-err); }
 .dx-sw.sw-ns { background: color-mix(in oklch, var(--c-ns) 12%, var(--surface)); border: 1px dashed var(--c-ns); }
@@ -157,6 +167,10 @@
 .dx-fold > summary { cursor: pointer; padding: 10px 12px; min-height: 44px; box-sizing: border-box; font: 650 0.8rem/1.6 var(--font-ui); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); }
 .dx-fold > .dx-knobs { margin: 0; padding-top: 0; }
 .dx-bar-compact { padding: 6px 8px; }
-.dx-bar-compact + .dx-caption { margin: 0 0 8px; }
+.dx-bar-compact .dx-caption { margin: 6px 0 0; min-height: 0; font-size: 0.9rem; line-height: 1.45; }
+/* A long caption on a phone folds to four lines inside the sticky bar; the button under it opens the rest. */
+.dx-caption-fold { display: -webkit-box; -webkit-line-clamp: 4; line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.dx-cap-more { margin: 2px 0 0; padding: 2px 6px; min-height: 32px; font-size: 0.8rem; }
+.dx > .task-completion { padding: 8px 12px; border-radius: var(--r); }
 .dx-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .dx-term.dx-wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
