@@ -21,6 +21,8 @@ describe('E3 Helm deletion during reconciliation', () => {
         return hr;
       },
       del: async () => {},
+      // helm-controller events of the release (helmEvent).
+      create: async () => ({}),
     } as unknown as Kube;
     const bundle = { charts: { [chart]: { prefix: `${chart}-`, manifest: 'apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: child\n' } }, tokens: { name: 'qqrelqq', namespace: 'qqnsqq', replicas: '97531', size: '97531Mi' } } as unknown as Bundle;
     const emulator = startHelmEmulator(kube, async (args) => {
@@ -51,6 +53,8 @@ describe('helm-controller retries of a failing release', () => {
       get: async () => ({ items: [] }),
       merge: async (_path: string, patch: Obj) => { if (patch.status) hr = { ...hr, status: { ...hr.status, ...patch.status } }; return hr; },
       del: async () => {},
+      // helm-controller events of the release (helmEvent).
+      create: async () => ({}),
     } as unknown as Kube;
     let applies = 0;
     const bundle = { charts: { redis: { prefix: 'redis-', manifest: 'apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: child\n' } }, tokens: { name: 'qqrelqq', namespace: 'qqnsqq', replicas: '97531', size: '97531Mi' } } as unknown as Bundle;
