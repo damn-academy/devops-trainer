@@ -1,6 +1,7 @@
 import { type Kube, type Obj } from '../client';
 import { setRoute, removeRoute, setName, type HttpRequest, type HttpResponse } from '../net/routes';
 import { appendLog } from '../obs/logs';
+import { issuedCa } from './certmanager';
 const registered = new Map<string, Set<string>>();
 export const nginxPage = '<!DOCTYPE html>\n<html>\n<head><title>Welcome to nginx!</title></head>\n<body><h1>Welcome to nginx!</h1></body>\n</html>\n';
 export async function serveIngress(kube: Kube, cluster: string, request: HttpRequest): Promise<HttpResponse> {
@@ -12,6 +13,10 @@ export async function serveIngress(kube: Kube, cluster: string, request: HttpReq
   candidates.sort((a: Obj, b: Obj) => (b.path.path?.length ?? 0) - (a.path.path?.length ?? 0));
   const matched = candidates[0];
   if (!matched) return error(404, 'Not Found');
+  // ingress-nginx: an Ingress with TLS for the host redirects plain HTTP with 308 unless ssl-redirect is "false".
+  if (request.scheme === 'http' && (matched.ingress.spec.tls ?? []).some((t: Obj) => (t.hosts ?? []).includes(request.host)) && matched.ingress.metadata.annotations?.['nginx.ingress.kubernetes.io/ssl-redirect'] !== 'false') {
+    return { status: 308, from: controller, headers: { server: 'nginx', location: `https://${request.host}${request.path}`, 'content-type': 'text/html' }, body: '<html>\r\n<head><title>308 Permanent Redirect</title></head>\r\n<body>\r\n<center><h1>308 Permanent Redirect</h1></center>\r\n<hr><center>nginx</center>\r\n</body>\r\n</html>\r\n' };
+  }
   const ns = matched.ingress.metadata.namespace;
   const svc = await kube.getOr(`/api/v1/namespaces/${ns}/services/${matched.path.backend.service.name}`);
   const port = matched.path.backend.service.port;
@@ -48,7 +53,15 @@ export async function syncIngress(kube: Kube, cluster: string, options: Obj): Pr
       next.add(id);
       const ip = address;
       setName(host, ip);
-      setRoute({ id, host, ip, port, priority: 10, http: async (request) => options.publication && !options.publication.ready ? { status: 503, from: options.publication.from, body: '503 Service Temporarily Unavailable\n' } : ready ? serveIngress(kube, cluster, request) : { status: 503, from: `ingress-nginx ${cluster}`, body: '503 Service Temporarily Unavailable\n' } });
+      // TLS ends in the cluster's ingress-nginx (ssl-passthrough through the tenant ingress): the certificate of the
+      // Ingress whose tls section names the host, or the controller's self-signed default ("Fake Certificate").
+      let tls: { trusted: boolean; hosts?: string[]; ca?: string } | undefined;
+      if (port === 443) {
+        const entry = ingresses.flatMap((i: Obj) => (i.spec.tls ?? []).map((t: Obj) => ({ ns: i.metadata.namespace, t }))).find((x: Obj) => (x.t.hosts ?? []).includes(host) && x.t.secretName);
+        const ca = entry ? await issuedCa(kube, entry.ns, entry.t.secretName) : undefined;
+        tls = ca ? { trusted: false, hosts: entry!.t.hosts, ca } : { trusted: false };
+      }
+      setRoute({ id, host, ip, port, priority: 10, tls, http: async (request) => options.publication && !options.publication.ready ? { status: 503, from: options.publication.from, body: '503 Service Temporarily Unavailable\n' } : ready ? serveIngress(kube, cluster, request) : { status: 503, from: `ingress-nginx ${cluster}`, body: '503 Service Temporarily Unavailable\n' } });
     }
   }
   if (!options.enabled) {

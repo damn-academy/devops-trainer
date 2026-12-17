@@ -54,11 +54,25 @@ function procRu(x: number): string {
   return `${n} ${w}`;
 }
 const procEn = (x: number) => `${cpuEn(x)} CPU${x === 1 ? '' : 's'}`;
+/** Genitive after «без», «из»: «1 процессора», «2 процессоров», «0,75 процессора». */
+function procGenRu(x: number): string {
+  const n = cpuRu(x);
+  const d = x % 10, dd = x % 100;
+  return `${n} ${!Number.isInteger(x) || (d === 1 && dd !== 11) ? 'процессора' : 'процессоров'}`;
+}
+/** A participle that agrees with a number: one CPU «выданного», several «выданных». */
+const agreeRu = (x: number, one: string, many: string) => (Number.isInteger(x) && x % 10 === 1 && x % 100 !== 11 ? one : many);
+/** What is still free, said so that zero reads naturally. */
+const freeRu = (x: number) => (x <= 1e-9 ? 'свободных процессоров уже не осталось' : `свободно только ${procRu(x)}`);
+const freeEn = (x: number) => (x <= 1e-9 ? 'no CPU is free any more' : `only ${procEn(x)} ${x === 1 ? 'is' : 'are'} free`);
+/** «Единственный экземпляр», «Оба экземпляра», «Все три экземпляра». */
+const allInstRu = (n: number) => (n === 1 ? 'Единственный экземпляр' : n === 2 ? 'Оба экземпляра' : 'Все три экземпляра');
+const allInstEn = (n: number) => (n === 1 ? 'The only instance' : n === 2 ? 'Both instances' : 'All three instances');
 /** «1 экземпляр», «2 экземпляра». */
 const instRu = (n: number) => `${n} ${n === 1 ? 'экземпляр' : n < 5 ? 'экземпляра' : 'экземпляров'}`;
 const instEn = (n: number) => `${n} instance${n === 1 ? '' : 's'}`;
 
-type Spot = 'admin' | 'api' | 'cnpg' | 'academy' | 'teama';
+type Spot = 'admin' | 'api' | 'helm' | 'cnpg' | 'academy' | 'teama';
 
 export interface Usage { cpu: number; mem: number; sto: number }
 export interface TenantBar {
@@ -70,6 +84,8 @@ export interface TenantBar {
   given: { cpu: number; mem: number };
   /** Used by the tenant's own pods and volumes. */
   used: Usage;
+  /** Storage used by the volumes of child tenants that do not bound storage themselves (teama), GiB: it comes out of this tenant's pool. */
+  childSto: number;
 }
 export interface QPod { name: string; tenant: 'academy' | 'teama'; cpu: number; mem: number; ok: boolean }
 export interface QuotaState {
@@ -77,6 +93,12 @@ export interface QuotaState {
   teama: TenantBar;
   /** A child tenant created in this run. */
   sandbox?: number;
+  /** A child tenant asked for and refused: its request is drawn as a ghost over what is free. */
+  sandboxAsk?: number;
+  /** The chart's post-install hook job init-job: its pod runs, has finished, or was refused by the quota. */
+  hook?: { tenant: 'academy' | 'teama'; st: 'running' | 'done' | 'refused' };
+  /** The HelmRelease of the order: installing, failed on a timeout, or installed. */
+  helm?: 'installing' | 'failed' | 'ready';
   pods: QPod[];
   /** Where the order is: not sent, accepted, refused at creation. */
   order: 'none' | 'sent' | 'accepted' | 'refused';
@@ -95,14 +117,15 @@ export function start(broken: Set<string>): QuotaState {
   const teamaMem = broken.has('child-grew') ? 8192 : 4096;
   const own: Usage = { cpu: 1, mem: 512, sto: 4 };
   if (broken.has('own-full')) {
-    // Redis cache (two data pods 250m+1, three sentinels 250m) and VM billing (1 CPU): transcript 10.
-    own.cpu += 4.25;
-    own.mem += 3072;
-    own.sto += 7;
+    // The tenant of transcript 08, which the lesson prints: besides orders, the Redis cache, the bucket
+    // artifacts and the billing VM run, 5600m of CPU limits, about 2500Mi of memory and 8Gi of storage in all.
+    own.cpu += 4.6;
+    own.mem += 1988;
+    own.sto += 4;
   }
   return {
-    academy: { cpu: 8, mem: 16384, sto: 60, given: { cpu: teamaCpu, mem: teamaMem }, used: own },
-    teama: { cpu: teamaCpu, mem: teamaMem, sto: 0, given: { cpu: 0, mem: 0 }, used: { cpu: 0, mem: 0, sto: 0 } },
+    academy: { cpu: 8, mem: 16384, sto: 60, given: { cpu: teamaCpu, mem: teamaMem }, used: own, childSto: 0 },
+    teama: { cpu: teamaCpu, mem: teamaMem, sto: 0, given: { cpu: 0, mem: 0 }, used: { cpu: 0, mem: 0, sto: 0 }, childSto: 0 },
     pods: [],
     order: 'none',
     conditions: [],
@@ -119,7 +142,12 @@ const bytes = (mi: number) => String(mi * 1048576);
 const quotaLine = (name: string, b: TenantBar, pool: boolean) => {
   const capCpu = pool ? b.cpu - b.given.cpu : b.cpu;
   const capMem = pool ? b.mem - b.given.mem : b.mem;
-  const req = `requests.cpu: ${cpuQ(b.used.cpu / 10)}/${cpuQ(capCpu / 10)}, requests.memory: ${bytes(b.used.mem)}/${bytes(capMem)}${b.sto ? `, requests.storage: ${b.used.sto}Gi/${b.sto}Gi` : ''}`;
+  // The shared storage pool: what teama's volumes took is out of academy's allocated cap, the way
+  // teama's cap is academy's pool minus academy's own claims (transcript 08; tenantquota/reconciler.go).
+  // A ResourceQuota counts only the claims of its own namespace.
+  const capSto = pool ? b.sto - b.childSto : b.sto;
+  const usedSto = b.used.sto;
+  const req = `requests.cpu: ${cpuQ(b.used.cpu / 10)}/${cpuQ(capCpu / 10)}, requests.memory: ${bytes(b.used.mem)}/${bytes(capMem)}${b.sto ? `, requests.storage: ${usedSto}Gi/${capSto}Gi` : ''}`;
   const lim = `limits.cpu: ${cpuQ(b.used.cpu)}/${cpuQ(capCpu)}, limits.memory: ${memQ(b.used.mem)}/${memQ(capMem)}`;
   return `${name.padEnd(25)}${req}   ${lim}`;
 };
@@ -155,9 +183,9 @@ export function quotaRun(p: Params, broken: Set<string>): Frame<QuotaState>[] {
   const a = base.academy;
   const fa = free(a);
   const situation = broken.has('child-grew')
-    ? cap(`Суперадминистратор academy недавно увеличил квоту дочернего тенанта teama до ${procRu(a.given.cpu)}. Поэтому из ${procRu(a.cpu)} квоты academy собственным приложениям тенанта остаётся ${procRu(a.cpu - a.given.cpu)}, а база orders уже занимает из них ${procRu(1)}.`, `A super-admin of academy recently raised the quota of the child tenant teama to ${procEn(a.given.cpu)}. So of the ${procEn(a.cpu)} of academy’s quota, the tenant’s own applications keep ${procEn(a.cpu - a.given.cpu)}, and the orders database already uses ${procEn(1)} of them.`)
+    ? cap(`Суперадминистратор academy недавно увеличил квоту дочернего тенанта teama до ${procRu(a.given.cpu)} и 8 ГиБ памяти. Поэтому из ${procGenRu(a.cpu)} квоты academy собственным приложениям тенанта остаётся ${procRu(a.cpu - a.given.cpu)}, а база orders уже занимает из них ${procRu(1)}.`, `A super-admin of academy recently raised the quota of the child tenant teama to ${procEn(a.given.cpu)} and 8 GiB of memory. So of the ${procEn(a.cpu)} of academy’s quota, the tenant’s own applications keep ${procEn(a.cpu - a.given.cpu)}, and the orders database already uses ${procEn(1)} of them.`)
     : broken.has('own-full')
-      ? cap(`В academy, кроме базы orders, уже работают кэш Redis cache и виртуальная машина billing, и вместе они занимают ${procRu(a.used.cpu)} лимитов. Дочернему тенанту teama выдано ${procRu(a.given.cpu)}, так что свободно ${procRu(fa.cpu)}.`, `Besides the orders database, academy already runs the Redis cache and the billing VM, and together they use ${procEn(a.used.cpu)} of limits. The child tenant teama got ${procEn(a.given.cpu)}, so ${procEn(fa.cpu)} are free.`)
+      ? cap(`В academy, кроме базы orders, уже работают кэш Redis cache, бакет artifacts и виртуальная машина billing, и вместе они занимают ${procRu(a.used.cpu)} лимитов, как в выводе kubectl из урока. Дочернему тенанту teama выдано ${procRu(a.given.cpu)}, так что свободно ${procRu(fa.cpu)}.`, `Besides the orders database, academy already runs the Redis cache, the bucket artifacts and the billing VM, and together they use ${procEn(a.used.cpu)} of limits, as in the kubectl output of the lesson. The child tenant teama got ${procEn(a.given.cpu)}, so ${procEn(fa.cpu)} are free.`)
       : cap(`У тенанта academy квота ${procRu(a.cpu)}, 16 ГиБ памяти и 60 ГиБ хранилища. Дочернему тенанту teama выдано ${procRu(a.given.cpu)} и 4 ГиБ, а база orders из двух экземпляров t1.micro занимает ${procRu(1)}, поэтому свободно ${procRu(fa.cpu)}.`, `Tenant academy has a quota of ${procEn(a.cpu)}, 16 GiB of memory and 60 GiB of storage. The child tenant teama got ${procEn(a.given.cpu)} and 4 GiB, and the orders database, two t1.micro instances, uses ${procEn(1)}, so ${procEn(fa.cpu)} are free.`);
   push('start', situation, 'academy', { out: quotaOut(base, 'academy') });
 
@@ -171,9 +199,9 @@ export function quotaRun(p: Params, broken: Set<string>): Frame<QuotaState>[] {
     if (want > left) {
       const msg = `The Tenant "sandbox" is invalid:\n* spec.resourceQuotas[cpu]: Forbidden: requested ${cpuQ(want)} exceeds the remaining "cpu" quota of ${cpuQ(left)} of the tenant owning namespace tenant-academy (it allows ${cpuQ(a.cpu)}, ${cpuQ(a.given.cpu)} already allocated to other sub-tenants, ${cpuQ(a.used.cpu)} currently in use by its pool); a tenant may not be granted more quota than its nearest ancestor bounding a resource has left`;
       push('refused', cap(
-        `Сервер cozystack-api проверяет квоту дочернего тенанта при создании объекта. Остаток academy равен ${procRu(a.cpu)} квоты без ${procRu(a.given.cpu)}, выданных teama, и без ${procRu(a.used.cpu)}, занятых подами academy, то есть ${procRu(left)}. Запрошено больше, и объект отклонён, а сообщение называет остаток.`,
+        `Сервер cozystack-api проверяет квоту дочернего тенанта при создании объекта. Остаток academy равен ${procRu(a.cpu)} квоты без ${procGenRu(a.given.cpu)}, ${agreeRu(a.given.cpu, 'выданного', 'выданных')} teama, и без ${procGenRu(a.used.cpu)}, ${agreeRu(a.used.cpu, 'занятого', 'занятых')} подами academy, то есть ${procRu(left)}. Запрошено больше, и объект отклонён, а сообщение называет остаток.`,
         `The server cozystack-api checks a child tenant’s quota when the object is created. Academy has ${procEn(a.cpu)} of quota minus the ${procEn(a.given.cpu)} given to teama and the ${procEn(a.used.cpu)} its pods use, that is ${procEn(left)} left. More was asked for, so the object is refused, and the message names the remainder.`,
-      ), 'api', { order: 'refused', at: 'api', from: 'admin', card: ['Tenant sandbox', 'Forbidden'], out: ['$ kubectl apply -f tenant-sandbox.yaml', msg, '[exit code 1]'] }, {
+      ), 'api', { order: 'refused', at: 'api', from: 'admin', card: ['Tenant sandbox', 'Forbidden'], sandboxAsk: want, out: ['$ kubectl apply -f tenant-sandbox.yaml', msg, '[exit code 1]'] }, {
         tool: `$ kubectl apply -f tenant-sandbox.yaml\n${msg}`,
         note: cap('Дочерний тенант отклонён при создании: объекта нет, HelmRelease не появился.', 'The child tenant was refused at creation: there is no object and no HelmRelease.'),
       });
@@ -183,7 +211,7 @@ export function quotaRun(p: Params, broken: Set<string>): Frame<QuotaState>[] {
     push('accepted', cap(
       `Остаток academy — ${procRu(left)}, и запрошенные ${procRu(want)} в него помещаются, поэтому cozystack-api принимает тенант sandbox. Его квота вычитается из квоты academy: шкала «выдано дочерним» выросла, а квота tenant-quota-allocated тенанта academy уменьшилась на ${procRu(want)}.`,
       `Academy has ${procEn(left)} left, and the ${procEn(want)} asked for fit, so cozystack-api accepts tenant sandbox. Its quota is taken out of academy’s: the bar “given to children” grew, and academy’s tenant-quota-allocated shrank by ${procEn(want)}.`,
-    ), 'academy', { order: 'accepted', at: 'academy', from: 'api', card: ['Tenant sandbox', 'Ready'], academy: next.academy, sandbox: want, out: quotaOut(next, 'academy') });
+    ), 'api', { order: 'accepted', at: 'academy', from: 'api', card: ['Tenant sandbox', 'Ready'], academy: next.academy, sandbox: want, out: quotaOut(next, 'academy') });
     push('after', cap(
       `Теперь собственным приложениям academy свободно ${procRu(free(next.academy).cpu)}. Дочерний тенант ещё ничего не запустил, но его квота уже не достанется приложениям родителя, и следующий заказ в academy встретит меньший остаток.`,
       `Academy’s own applications now have ${procEn(free(next.academy).cpu)} free. The child tenant has not run anything yet, but its quota no longer goes to the parent’s applications, and the next order in academy meets a smaller remainder.`,
@@ -201,16 +229,21 @@ export function quotaRun(p: Params, broken: Set<string>): Frame<QuotaState>[] {
     `The administrator of academy orders Postgres reports in ${where === 'academy' ? 'their own tenant' : 'the child tenant teama'}: ${instEn(n)} of size ${p.preset}, each needs ${procEn(preset.cpu)} and ${memQ(preset.mem)} of memory. The order goes to cozystack-api.`,
   ), 'admin', { order: 'sent', at: 'admin', card: ['Postgres reports', `replicas: ${n}`, `resourcesPreset: ${p.preset}`] });
   push('accepted', cap(
-    `Сервер cozystack-api проверяет права и схему, а квоту приложений при создании не проверяет. Объект reports принят, HelmRelease postgres-reports устанавливает чарт, и оператор CloudNativePG получает объект Cluster на ${instRu(n)}.`,
-    `The server cozystack-api checks rights and the schema, but does not check the quota of applications at creation. The object reports is accepted, the HelmRelease postgres-reports installs the chart, and the CloudNativePG operator gets a Cluster for ${instEn(n)}.`,
-  ), 'cnpg', {
-    order: 'accepted', at: 'cnpg', from: 'api', card: ['Cluster postgres-reports', `instances: ${n}`],
+    'Сервер cozystack-api проверяет права и схему, а квоту приложений при создании не проверяет. Он принимает объект reports и создаёт по нему HelmRelease postgres-reports, то есть передаёт заказ контроллеру Helm.',
+    'The server cozystack-api checks rights and the schema, but does not check the quota of applications at creation. It accepts the object reports and creates the HelmRelease postgres-reports from it, which hands the order to the Helm controller.',
+  ), 'api', {
+    order: 'accepted', helm: 'installing', at: 'helm', from: 'api', card: ['HelmRelease', 'postgres-reports'],
     conditions: ["Ready=Unknown Progressing: Running 'install' action with timeout of 10m0s"],
     out: [`$ kubectl get postgreses.apps.cozystack.io -n ${ns} reports`, 'NAME      READY     WORKLOADS   AGE   VERSION', 'reports   Unknown   <none>      1s    <unknown>'],
   });
+  push('install', cap(
+    `Контроллер Helm устанавливает чарт postgres и создаёт объект Cluster на ${instRu(n)}. Оператор CloudNativePG получает его и начинает создавать поды, а установка ждёт готовности Cluster не дольше 10 минут.`,
+    `The Helm controller installs the postgres chart and creates a Cluster object for ${instEn(n)}. The CloudNativePG operator gets it and starts creating pods, while the install waits for the Cluster to become ready for at most 10 minutes.`,
+  ), 'helm', { at: 'cnpg', from: 'helm', card: ['Cluster postgres-reports', `instances: ${n}`] });
 
   const pods: QPod[] = [];
   let bar = { ...out[out.length - 1].state[where] };
+  let academyNow = out[out.length - 1].state.academy;
   for (let i = 1; i <= n; i++) {
     const job = i === 1 ? `postgres-reports-1-initdb` : `postgres-reports-${i}-join`;
     const podName = `${job}-${['jdrsv', 'x7k2p', 'm4q9t'][i - 1]}`;
@@ -222,14 +255,15 @@ export function quotaRun(p: Params, broken: Set<string>): Frame<QuotaState>[] {
       const ev = podRefusal(podName, quota, preset, bar.used, capq);
       pods.push({ name: `postgres-reports-${i}`, tenant: where, cpu: preset.cpu, mem: preset.mem, ok: false });
       const evLine = `Warning   FailedCreate   job/${job}   ${ev}`;
+      const left = Math.max(0, avail.cpu);
       push(`refused-${i}`, i === 1
         ? cap(
-          `Оператор создаёт задание ${job} для первого экземпляра, но его под просит ${procRu(preset.cpu)}, а в ${where} свободно только ${procRu(Math.max(0, avail.cpu))}. ResourceQuota ${quota} не пропускает под, и Cluster остаётся в состоянии «Setting up primary» без единого пода.`,
-          `The operator creates the job ${job} for the first instance, but its pod asks for ${procEn(preset.cpu)}, while ${where} has only ${procEn(Math.max(0, avail.cpu))} free. The ResourceQuota ${quota} does not let the pod in, and the Cluster stays in “Setting up primary” without a single pod.`,
+          `Оператор создаёт задание ${job} для первого экземпляра, но его под просит ${procRu(preset.cpu)}, а в ${where} ${freeRu(left)}. ResourceQuota ${quota} не пропускает под, и Cluster остаётся в состоянии «Setting up primary» без единого пода.`,
+          `The operator creates the job ${job} for the first instance, but its pod asks for ${procEn(preset.cpu)}, while in ${where} ${freeEn(left)}. The ResourceQuota ${quota} does not let the pod in, and the Cluster stays in “Setting up primary” without a single pod.`,
         )
         : cap(
-          `Для экземпляра номер ${i} оператор создаёт задание ${job}, но свободно уже только ${procRu(Math.max(0, avail.cpu))}, а под просит ${procRu(preset.cpu)}. Квота ${quota} отказывает этому поду, хотя ${i === 2 ? 'первый экземпляр уже работает' : 'предыдущие экземпляры уже работают'}: квота проверяет каждый под отдельно, в момент его создания.`,
-          `For instance number ${i} the operator creates the job ${job}, but only ${procEn(Math.max(0, avail.cpu))} is free by now, while the pod asks for ${procEn(preset.cpu)}. The quota ${quota} refuses this pod, although ${i === 2 ? 'the first instance' : 'the earlier instances'} already ${i === 2 ? 'runs' : 'run'}: the quota checks every pod on its own, when it is created.`,
+          `Для экземпляра номер ${i} оператор создаёт задание ${job}, но ${left <= 1e-9 ? 'свободных процессоров уже не осталось' : `свободно уже только ${procRu(left)}`}, а под просит ${procRu(preset.cpu)}. Квота ${quota} отказывает этому поду, хотя ${i === 2 ? 'первый экземпляр уже работает' : 'предыдущие экземпляры уже работают'}: квота проверяет каждый под отдельно, в момент его создания.`,
+          `For instance number ${i} the operator creates the job ${job}, but ${left <= 1e-9 ? 'no CPU is free any more' : `only ${procEn(left)} ${left === 1 ? 'is' : 'are'} free by now`}, while the pod asks for ${procEn(preset.cpu)}. The quota ${quota} refuses this pod, although ${i === 2 ? 'the first instance' : 'the earlier instances'} already ${i === 2 ? 'runs' : 'run'}: the quota checks every pod on its own, when it is created.`,
         ), where, { pods: [...pods], at: where, from: 'cnpg', card: [`pod ${job}`, 'exceeded quota'], out: [`$ kubectl get events -n ${ns} | grep -i quota`, evLine] });
       const fail = `Helm install failed for release ${ns}/postgres-reports with chart ${CHART}: timeout waiting for: [Cluster/${ns}/postgres-reports status: 'InProgress']`;
       const wl = pods.some((x) => x.ok) ? 'WorkloadsReady=True WorkloadMonitorCheck: All workloads are operational' : 'WorkloadsReady=False WorkloadMonitorCheck: One or more workloads are not operational';
@@ -241,7 +275,8 @@ export function quotaRun(p: Params, broken: Set<string>): Frame<QuotaState>[] {
         : cap(
           'Через 10 минут контроллер Helm перестаёт ждать, и установка завершается ошибкой: Ready и Released становятся False с причиной InstallFailed, а WorkloadsReady остаётся False. В сообщении нет ни слова о квоте, поэтому искать причину нужно в событиях пространства имён.',
           'After 10 minutes the Helm controller stops waiting, and the install fails: Ready and Released become False with reason InstallFailed, and WorkloadsReady stays False. The message says nothing about the quota, so the cause has to be looked for in the namespace’s events.',
-        ), 'api', {
+        ), 'helm', {
+        helm: 'failed',
         conditions: [`Ready=False InstallFailed: ${fail}`, `Released=False InstallFailed: ${fail}`, wl],
       }, {
         tool: `$ kubectl get events -n ${ns} | grep -i quota\n${evLine}`,
@@ -250,29 +285,36 @@ export function quotaRun(p: Params, broken: Set<string>): Frame<QuotaState>[] {
       return out;
     }
     bar = { ...bar, used: { cpu: bar.used.cpu + preset.cpu, mem: bar.used.mem + preset.mem, sto: bar.used.sto + SIZE } };
+    // teama bounds no storage: its volume is taken from academy's pool.
+    if (where === 'teama') academyNow = { ...academyNow, childSto: academyNow.childSto + SIZE };
     pods.push({ name: `postgres-reports-${i}`, tenant: where, cpu: preset.cpu, mem: preset.mem, ok: true });
     const after = where === 'academy' ? free(bar).cpu : bar.cpu - bar.used.cpu;
+    const nowState = { ...out[out.length - 1].state, [where]: bar, ...(where === 'teama' ? { academy: academyNow } : {}) } as QuotaState;
     push(`pod-${i}`, cap(
-      `${i === 1 ? 'Под задания initdb готовит первый экземпляр, и затем оператор запускает' : 'Оператор запускает реплику'} postgres-reports-${i}. Квота пропускает под, потому что ему нужно ${procRu(preset.cpu)}, а свободно было ${procRu(avail.cpu)}. Теперь в ${where} свободно ${procRu(after)}, а том 2 ГиБ добавился к хранилищу.`,
-      `${i === 1 ? 'The initdb job’s pod prepares the first instance, and then the operator starts' : 'The operator starts the replica'} postgres-reports-${i}. The quota lets the pod in, because it needs ${procEn(preset.cpu)} and ${procEn(avail.cpu)} was free. Now ${where} has ${procEn(after)} free, and a 2 GiB volume was added to the storage.`,
-    ), where, { [where]: bar, pods: [...pods], at: where, from: 'cnpg', card: [`postgres-reports-${i}`, `${cpuQ(preset.cpu)} CPU, ${memQ(preset.mem)}`], out: quotaOut({ ...out[out.length - 1].state, [where]: bar } as QuotaState, where) } as Partial<QuotaState>);
+      `${i === 1 ? 'Под задания initdb размером с экземпляр готовит базу, затем оператор запускает' : 'Оператор запускает реплику'} postgres-reports-${i}. Квота пропускает под на ${procRu(preset.cpu)}, потому что свободно было ${procRu(avail.cpu)}. Теперь в ${where} свободно ${procRu(after)}, а том 2 ГиБ добавился к хранилищу${where === 'teama' ? ' academy, общему для обоих тенантов' : ''}.`,
+      `${i === 1 ? 'An initdb pod of the instance’s size prepares the database, then the operator starts' : 'The operator starts the replica'} postgres-reports-${i}. The quota lets the pod of ${procEn(preset.cpu)} in, because ${procEn(avail.cpu)} ${avail.cpu === 1 ? 'was' : 'were'} free. Now ${where} has ${procEn(after)} free, and a 2 GiB volume was added to ${where === 'teama' ? 'academy’s storage, which both tenants share' : 'the storage'}.`,
+    ), where, { [where]: bar, ...(where === 'teama' ? { academy: academyNow } : {}), pods: [...pods], at: where, from: 'cnpg', card: [`postgres-reports-${i}`, `${cpuQ(preset.cpu)} CPU, ${memQ(preset.mem)}`], out: quotaOut(nowState, where) } as Partial<QuotaState>);
   }
-  // The post-install hook init-job needs 1 CPU of limits on top of the instances.
+  // The post-install hook init-job needs 1 CPU and 512Mi of limits on top of the instances
+  // (packages/apps/postgres/templates/_postgresjobs.tpl, init-job.yaml); the Helm controller starts it.
   const hook = `postgres-reports-init-job`;
   const left = where === 'academy' ? free(bar) : { cpu: bar.cpu - bar.used.cpu, mem: bar.mem - bar.used.mem };
   if (left.cpu < 1 - 1e-9 || left.mem < 512) {
     const quota = where === 'academy' ? 'tenant-quota-allocated' : 'tenant-quota';
     const capq = where === 'academy' ? bar.cpu - bar.given.cpu : bar.cpu;
+    // The event names only limits.cpu, as the refusal of the preflight hook in transcript 10 does:
+    // the tenant's other containers keep requests.cpu under its cap.
     const evLine = `Warning   FailedCreate   job/${hook}   Error creating: pods "${hook}-q8w2n" is forbidden: exceeded quota: ${quota}, requested: limits.cpu=1, used: limits.cpu=${cpuQ(bar.used.cpu)}, limited: limits.cpu=${cpuQ(capq)}`;
     push('refused-hook', cap(
-      `Все экземпляры работают, но после установки чарт запускает служебное задание ${hook} с лимитом в 1 процессор, а в ${where} свободно только ${procRu(Math.max(0, left.cpu))}. Квота ${quota} не пропускает под задания, и установка не может завершиться, хотя сама база уже принимает запросы.`,
-      `All instances run, but after the install the chart starts the job ${hook} with a limit of 1 CPU, and ${where} has only ${procEn(Math.max(0, left.cpu))} free. The quota ${quota} refuses the job’s pod, so the install cannot finish, although the database already serves requests.`,
-    ), where, { at: where, from: 'cnpg', card: [`pod ${hook}`, 'exceeded quota'], out: [`$ kubectl get events -n ${ns} | grep -i quota`, evLine] });
+      `${allInstRu(n)} ${n === 1 ? 'работает' : 'работают'}, и контроллер Helm запускает служебное задание чарта ${hook} с лимитом в 1 процессор, но в ${where} ${freeRu(Math.max(0, left.cpu))}. Квота ${quota} не пропускает под задания, и установка не может завершиться, хотя сама база уже принимает запросы.`,
+      `${allInstEn(n)} ${n === 1 ? 'runs' : 'run'}, and the Helm controller starts the chart’s job ${hook} with a limit of 1 CPU, but in ${where} ${freeEn(Math.max(0, left.cpu))}. The quota ${quota} refuses the job’s pod, so the install cannot finish, although the database already serves requests.`,
+    ), where, { hook: { tenant: where, st: 'refused' }, at: where, from: 'helm', card: ['pod init-job', 'exceeded quota'], out: [`$ kubectl get events -n ${ns} | grep -i quota`, evLine] });
     const fail = `Helm install failed for release ${ns}/postgres-reports with chart ${CHART}: post-install hooks failed: failed early due to stalled resources: [Job/${ns}/${hook} status: 'Failed']`;
     push('timeout', cap(
-      'Задание так и не получает под, и установка завершается ошибкой: Ready и Released становятся False, а WorkloadsReady остаётся True, потому что экземпляры базы работают. Чтобы база стала готовой, в квоте после её экземпляров должен оставаться ещё один процессор.',
-      'The job never gets its pod, and the install fails: Ready and Released become False, while WorkloadsReady stays True, because the database instances run. For the database to become ready, one more CPU has to be left in the quota after its instances.',
-    ), 'api', {
+      'Задание так и не получает под, и контроллер Helm завершает установку ошибкой: Ready и Released становятся False, а WorkloadsReady остаётся True, потому что экземпляры базы работают. Чтобы база стала готовой, в квоте после её экземпляров должен оставаться ещё один процессор.',
+      'The job never gets its pod, and the Helm controller fails the install: Ready and Released become False, while WorkloadsReady stays True, because the database instances run. For the database to become ready, one more CPU has to be left in the quota after its instances.',
+    ), 'helm', {
+      helm: 'failed',
       conditions: [`Ready=False InstallFailed: ${fail}`, `Released=False InstallFailed: ${fail}`, 'WorkloadsReady=True WorkloadMonitorCheck: All workloads are operational'],
     }, {
       tool: `$ kubectl get events -n ${ns} | grep -i quota\n${evLine}`,
@@ -280,67 +322,129 @@ export function quotaRun(p: Params, broken: Set<string>): Frame<QuotaState>[] {
     });
     return out;
   }
+  push('hook', cap(
+    `${allInstRu(n)} ${n === 1 ? 'работает' : 'работают'}, и контроллер Helm запускает служебное задание чарта ${hook} с лимитом в 1 процессор и 512 МиБ памяти. Квота пропускает его под, потому что свободно ещё ${procRu(left.cpu)}: задание настраивает роли в базе и завершается.`,
+    `${allInstEn(n)} ${n === 1 ? 'runs' : 'run'}, and the Helm controller starts the chart’s job ${hook} with a limit of 1 CPU and 512 MiB of memory. The quota lets its pod in, because ${procEn(left.cpu)} ${left.cpu === 1 ? 'is' : 'are'} still free: the job sets up the roles in the database and finishes.`,
+  ), where, { hook: { tenant: where, st: 'running' }, at: where, from: 'helm', card: ['pod init-job', `1 CPU, 512Mi`] });
   const ok = `Helm install succeeded for release ${ns}/postgres-reports.v1 with chart ${CHART}`;
   push('ready', cap(
-    `Все ${instRu(n)} и служебные задания чарта прошли квоту, и контроллер Helm дождался готовности Cluster. Ready, Released и WorkloadsReady равны True. Попробуйте заказать больше или включить одну из поломок, чтобы увидеть, где платформа откажет.`,
-    `All ${instEn(n)} and the chart’s service jobs passed the quota, and the Helm controller saw the Cluster become ready. Ready, Released and WorkloadsReady are True. Try a bigger order or turn on one of the breaks to see where the platform refuses.`,
-  ), 'api', { conditions: [`Ready=True InstallSucceeded: ${ok}`, `Released=True InstallSucceeded: ${ok}`, 'WorkloadsReady=True WorkloadMonitorCheck: All workloads are operational'] });
+    `Под задания завершился и вернул свой процессор квоте, а контроллер Helm дождался готовности Cluster. Ready, Released и WorkloadsReady равны True. Попробуйте заказать больше или включить одну из поломок, чтобы увидеть, где платформа откажет.`,
+    `The job’s pod has finished and returned its CPU to the quota, and the Helm controller saw the Cluster become ready. Ready, Released and WorkloadsReady are True. Try a bigger order or turn on one of the breaks to see where the platform refuses.`,
+  ), 'helm', { helm: 'ready', hook: { tenant: where, st: 'done' }, conditions: [`Ready=True InstallSucceeded: ${ok}`, `Released=True InstallSucceeded: ${ok}`, 'WorkloadsReady=True WorkloadMonitorCheck: All workloads are operational'] });
   return out;
 }
 
 // ── drawing ─────────────────────────────────────────────────────────────
 
 interface Box { x: number; y: number; w: number; h: number }
-interface Layout { admin: Box; api: Box; cnpg: Box; academy: Box; teama: Box; size: { w: number; h: number } }
+interface Layout { admin: Box; api: Box; helm: Box; cnpg: Box; academy: Box; teama: Box; size: { w: number; h: number } }
 const WIDE: Layout = {
-  admin: { x: 16, y: 16, w: 170, h: 64 },
-  api: { x: 230, y: 16, w: 170, h: 64 },
-  cnpg: { x: 444, y: 16, w: 200, h: 64 },
+  admin: { x: 16, y: 16, w: 150, h: 64 },
+  api: { x: 196, y: 16, w: 150, h: 64 },
+  helm: { x: 376, y: 16, w: 180, h: 64 },
+  cnpg: { x: 586, y: 16, w: 178, h: 64 },
   academy: { x: 16, y: 112, w: 470, h: 300 },
   teama: { x: 504, y: 112, w: 260, h: 300 },
   size: { w: 780, h: 428 },
 };
+// On a phone the four participants stand two by two, and the bars get a line of their own for the label.
 const NARROW: Layout = {
-  admin: { x: 8, y: 12, w: 108, h: 64 },
-  api: { x: 126, y: 12, w: 108, h: 64 },
-  cnpg: { x: 244, y: 12, w: 108, h: 64 },
-  academy: { x: 8, y: 100, w: 344, h: 300 },
-  teama: { x: 8, y: 416, w: 344, h: 230 },
-  size: { w: 360, h: 660 },
+  admin: { x: 8, y: 12, w: 166, h: 54 },
+  api: { x: 186, y: 12, w: 166, h: 54 },
+  helm: { x: 8, y: 78, w: 166, h: 54 },
+  cnpg: { x: 186, y: 78, w: 166, h: 54 },
+  academy: { x: 8, y: 152, w: 344, h: 330 },
+  teama: { x: 8, y: 498, w: 344, h: 250 },
+  size: { w: 360, h: 760 },
 };
 const mid = (b: Box): Pt => [b.x + b.w / 2, b.y + b.h / 2];
 
-function bars(g: SVGGElement, b: Box, bar: TenantBar, pods: QPod[], who: 'academy' | 'teama', sandbox: number | undefined) {
+/** «под на 1 процессор», «под на 512Mi памяти»: what a refused pod asked for. */
+const askRu = (id: string, x: number, unit: (x: number) => string) => (id === 'cpu' ? procRu(x) : `${unit(x)} памяти`);
+const askEn = (id: string, x: number, unit: (x: number) => string) => (id === 'cpu' ? procEn(x) : `${unit(x)} of memory`);
+
+function bars(g: SVGGElement, b: Box, s: QuotaState, who: 'academy' | 'teama', narrow: boolean) {
+  const bar = s[who];
+  const pods = s.pods;
   const inner = b.w - 24;
-  const rows: { id: string; label: Bi; total: number; given: number; used: number; extra: number[]; refused: number; unit: (x: number) => string }[] = [
+  const hook = s.hook?.tenant === who ? s.hook : undefined;
+  const rows: { id: string; label: Bi; total: number; given: number; givenLabel: Bi; used: number; extra: number[]; refused: number; refusedBy: Bi | null; running: number; unit: (x: number) => string }[] = [
     {
-      id: 'cpu', label: bi('процессор, лимиты', 'CPU, limits'), total: bar.cpu, given: bar.given.cpu, used: bar.used.cpu,
-      extra: pods.filter((p) => p.ok && p.tenant === who).map((p) => p.cpu), refused: pods.filter((p) => !p.ok && p.tenant === who).reduce((x, p) => x + p.cpu, 0), unit: cpuQ,
+      id: 'cpu', label: bi('процессор, лимиты', 'CPU, limits'), total: bar.cpu, given: bar.given.cpu, givenLabel: bi('выдано дочерним', 'given to children'), used: bar.used.cpu,
+      extra: pods.filter((p) => p.ok && p.tenant === who).map((p) => p.cpu),
+      refused: hook?.st === 'refused' ? 1 : pods.filter((p) => !p.ok && p.tenant === who).reduce((x, p) => x + p.cpu, 0),
+      refusedBy: hook?.st === 'refused' ? bi('под задания init-job', 'the init-job pod') : null,
+      running: hook?.st === 'running' ? 1 : 0, unit: cpuQ,
     },
     {
-      id: 'mem', label: bi('память, лимиты', 'memory, limits'), total: bar.mem, given: bar.given.mem, used: bar.used.mem,
-      extra: pods.filter((p) => p.ok && p.tenant === who).map((p) => p.mem), refused: 0, unit: memQ,
+      id: 'mem', label: bi('память, лимиты', 'memory, limits'), total: bar.mem, given: bar.given.mem, givenLabel: bi('выдано дочерним', 'given to children'), used: bar.used.mem,
+      extra: pods.filter((p) => p.ok && p.tenant === who).map((p) => p.mem), refused: 0, refusedBy: null, running: hook?.st === 'running' ? 512 : 0, unit: memQ,
     },
   ];
-  if (bar.sto) rows.push({ id: 'sto', label: bi('хранилище', 'storage'), total: bar.sto, given: 0, used: bar.used.sto, extra: pods.filter((p) => p.ok && p.tenant === who).map(() => SIZE), refused: 0, unit: (x) => `${x}Gi` });
+  if (bar.sto) {
+    rows.push({
+      id: 'sto', label: bi('хранилище', 'storage'), total: bar.sto, given: bar.childSto, givenLabel: bi('тома teama', 'teama’s volumes'), used: bar.used.sto,
+      extra: pods.filter((p) => p.ok && p.tenant === who).map(() => SIZE), refused: 0, refusedBy: null, running: 0, unit: (x) => `${x}Gi`,
+    });
+  }
+  // A refusal under a bar may take two lines in the narrow box of teama: its rows stand further apart.
+  const step = narrow ? 76 : who === 'teama' ? 84 : 62;
+  const wrapAt = Math.floor(inner / 6.2);
   rows.forEach((r, i) => {
-    const y = b.y + 58 + i * 62;
+    const y = b.y + 58 + i * step;
+    // On a phone the label takes two lines of 12px type above the bar.
+    const by = narrow ? y + 22 : y + 8;
     const k = inner / r.total;
     const newOnes = r.extra.reduce((x, y2) => x + y2, 0);
     const oldUsed = r.used - newOnes;
+    const nums = `${r.unit(r.used)} ${t(bi('занято', 'used'))}${r.given ? ` + ${r.unit(r.given)} ${t(r.givenLabel)}` : ''} ${t(bi('из', 'of'))} ${r.unit(r.total)}`;
+    const label = narrow
+      ? text(b.x + 12, y, `${t(r.label)}:\n${nums}`, 'dx-small dx-lab12', 0, 'start', 13)
+      : text(b.x + 12, y, `${t(r.label)}: ${nums}`, 'dx-small', 0, 'start');
+    // A child tenant's request that did not fit: a ghost over what was free.
+    const ghost = r.id === 'cpu' && who === 'academy' && s.sandboxAsk ? s.sandboxAsk : 0;
+    const from = b.x + 12 + r.used * k;
+    const refusedTxt = r.refusedBy
+      ? bi(`${r.refusedBy.ru} на ${askRu(r.id, r.refused, r.unit)} не прошёл квоту`, `${r.refusedBy.en} of ${askEn(r.id, r.refused, r.unit)} did not pass the quota`)
+      : bi(`под на ${askRu(r.id, r.refused, r.unit)} не прошёл квоту`, `a pod of ${askEn(r.id, r.refused, r.unit)} did not pass the quota`);
     g.append(el(`${who}-${r.id}`, scene, '',
-      text(b.x + 12, y, `${t(r.label)}: ${r.unit(r.used)} ${t(bi('занято', 'used'))}${r.given ? ` + ${r.unit(r.given)} ${t(bi('выдано дочерним', 'given to children'))}` : ''} ${t(bi('из', 'of'))} ${r.unit(r.total)}`, 'dx-small', 0, 'start'),
-      rect(b.x + 12, y + 8, inner, 18, 'fill-idle', 3),
-      r.given ? rect(b.x + 12 + inner - r.given * k, y + 8, r.given * k, 18, 'fill-mem', 3) : null,
-      oldUsed > 0 ? rect(b.x + 12, y + 8, oldUsed * k, 18, 'fill-ok', 3) : null,
-      newOnes > 0 ? rect(b.x + 12 + oldUsed * k, y + 8, Math.max(4, newOnes * k), 18, 'fill-ok dx-pop', 3) : null,
+      label,
+      rect(b.x + 12, by, inner, 18, 'fill-idle', 3),
+      // Given to children (or used by their volumes) is drawn from the right end in lilac.
+      r.given ? rect(b.x + 12 + inner - r.given * k, by, r.given * k, 18, 'fill-given', 3) : null,
+      oldUsed > 0 ? rect(b.x + 12, by, oldUsed * k, 18, 'fill-ok', 3) : null,
+      newOnes > 0 ? rect(b.x + 12 + oldUsed * k, by, Math.max(4, newOnes * k), 18, 'fill-ok dx-pop', 3) : null,
+      // The hook job's pod while it runs: a dashed piece after the instances.
+      r.running > 0 ? rect(from, by, Math.max(4, r.running * k), 18, 'fill-hook dx-pop', 3) : null,
       // A refused pod shows where it would have gone: past the free part, in red.
-      r.refused > 0 ? rect(b.x + 12 + r.used * k, y + 30, Math.min(r.refused * k, inner - r.used * k + 6), 8, 'fill-err', 2) : null,
-      r.refused > 0 ? text(b.x + 12, y + 50, t(bi(`под на ${r.unit(r.refused)} не прошёл квоту`, `a pod of ${r.unit(r.refused)} did not pass the quota`)), 'dx-small dx-errt') : null));
+      // When the bar is already full, the red piece overlaps its end, so its size stays visible.
+      r.refused > 0 ? rect(Math.min(from, b.x + 12 + inner - Math.min(r.refused * k, inner)), by + 22, Math.min(r.refused * k, inner), 8, 'fill-err', 2) : null,
+      r.refused > 0 ? text(b.x + 12, by + 42, t(refusedTxt), 'dx-small dx-errt', wrapAt, 'start', 12) : null,
+      ghost ? rect(from, by - 3, Math.min(ghost * k, inner - r.used * k + 6), 24, 'ghost-err', 3) : null,
+      ghost ? text(b.x + 12, by + 36, t(bi(`запрошено для sandbox: ${procRu(ghost)}, свободно: ${procRu(Math.max(0, free(bar).cpu))}`, `asked for sandbox: ${procEn(ghost)}, free: ${procEn(Math.max(0, free(bar).cpu))}`)), 'dx-small dx-errt') : null));
   });
-  if (who === 'academy' && sandbox) {
-    g.append(el('sandbox', scene, 'dx-pop', rect(b.x + b.w - 130, b.y + 10, 118, 24, 'chip', 4), text(b.x + b.w - 71, b.y + 26, `sandbox: ${cpuQ(sandbox)} CPU`, 'dx-mono dx-small', 0, 'middle')));
+  if (who === 'academy' && s.sandbox) {
+    g.append(el('sandbox', scene, 'dx-pop', rect(b.x + b.w - 130, b.y + 10, 118, 24, 'chip', 4), text(b.x + b.w - 71, b.y + 26, `sandbox: ${cpuQ(s.sandbox)} CPU`, 'dx-mono dx-small', 0, 'middle')));
   }
+}
+
+/** What a participant is doing in this frame: the line under its name. */
+function doing(spot: 'api' | 'helm' | 'cnpg', s: QuotaState, isTenant: boolean): { text: Bi; err: boolean } {
+  if (spot === 'api') {
+    return s.order === 'refused' ? { text: bi('отклонил', 'refused'), err: true }
+      : s.order === 'accepted' ? { text: bi('принял', 'accepted'), err: false }
+        : { text: bi('ждёт заказ', 'waits for an order'), err: false };
+  }
+  if (isTenant) return { text: bi('в заказе тенанта не участвует', 'not part of a tenant order'), err: false };
+  if (spot === 'helm') {
+    return s.helm === 'failed' ? { text: bi('установка: ошибка через 10 мин', 'install failed after 10 min'), err: true }
+      : s.helm === 'ready' ? { text: bi('установил чарт', 'chart installed'), err: false }
+        : s.helm === 'installing' ? { text: bi('ставит чарт, ждёт до 10 мин', 'installing, waits up to 10 min'), err: false }
+          : { text: bi('ждёт HelmRelease', 'waits for a HelmRelease'), err: false };
+  }
+  if (s.pods.some((p) => !p.ok)) return { text: bi('под не создан', 'a pod was not created'), err: true };
+  if (s.hook) return { text: bi('экземпляры работают', 'the instances run'), err: false };
+  return s.pods.length ? { text: bi('создаёт поды', 'creates the pods'), err: false } : { text: bi('ждёт объект Cluster', 'waits for a Cluster'), err: false };
 }
 
 function draw(g: SVGGElement, f: Frame<QuotaState>, v: { narrow: boolean; p: Params; animate: boolean }) {
@@ -348,39 +452,53 @@ function draw(g: SVGGElement, f: Frame<QuotaState>, v: { narrow: boolean; p: Par
   const s = f.state;
   const add = (...xs: SVGElement[]) => xs.forEach((x) => g.append(x));
   const isTenant = v.p.order === 'tenant';
-  const refused = s.order === 'refused' || s.pods.some((p) => !p.ok);
-  add(line([L.admin.x + L.admin.w, mid(L.admin)[1]], [L.api.x, mid(L.api)[1]], s.order !== 'none' ? 'wire' : 'wire-dash'));
-  add(line([L.api.x + L.api.w, mid(L.api)[1]], [L.cnpg.x, mid(L.cnpg)[1]], isTenant ? 'wire-thin' : s.order === 'accepted' ? 'wire' : 'wire-dash'));
+  const refused = s.order === 'refused' || s.pods.some((p) => !p.ok) || s.hook?.st === 'refused';
+  const right = (b: Box): Pt => [b.x + b.w, mid(b)[1]];
+  const leftOf = (b: Box): Pt => [b.x, mid(b)[1]];
+  add(line(right(L.admin), leftOf(L.api), s.order !== 'none' ? 'wire' : 'wire-dash'));
+  // cozystack-api → HelmRelease: beside it on a wide screen, under it on a phone.
+  add(v.narrow ? line([mid(L.api)[0], L.api.y + L.api.h], [L.helm.x + L.helm.w - 20, L.helm.y], isTenant ? 'wire-thin' : s.helm ? 'wire' : 'wire-dash')
+    : line(right(L.api), leftOf(L.helm), isTenant ? 'wire-thin' : s.helm ? 'wire' : 'wire-dash'));
+  add(line(right(L.helm), leftOf(L.cnpg), isTenant ? 'wire-thin' : s.helm && f.id !== 'accepted' ? 'wire' : 'wire-dash'));
   g.append(el('admin', scene, '', rect(L.admin.x, L.admin.y, L.admin.w, L.admin.h, 'box'),
-    text(mid(L.admin)[0], L.admin.y + 26, isTenant ? 'super-admin' : 'admin', 'dx-mono dx-small', 0, 'middle'),
-    text(mid(L.admin)[0], L.admin.y + 44, t(bi('тенанта academy', 'of tenant academy')), 'dx-small dx-muted', 0, 'middle')));
+    text(mid(L.admin)[0], L.admin.y + 24, isTenant ? 'super-admin' : 'admin', 'dx-mono dx-small', 0, 'middle'),
+    text(mid(L.admin)[0], L.admin.y + 41, t(bi('тенанта academy', 'of tenant academy')), 'dx-small dx-muted', 0, 'middle')));
+  const api = doing('api', s, isTenant);
   g.append(el('api', scene, '', rect(L.api.x, L.api.y, L.api.w, L.api.h, s.order === 'refused' ? 'box box-err' : s.order === 'accepted' ? 'box box-ok' : 'box'),
-    text(mid(L.api)[0], L.api.y + 26, 'cozystack-api', 'dx-mono dx-small', 0, 'middle'),
-    text(mid(L.api)[0], L.api.y + 44, t(s.order === 'refused' ? bi('отклонил', 'refused') : s.order === 'accepted' ? bi('принял', 'accepted') : bi('ждёт заказ', 'waits for an order')), s.order === 'refused' ? 'dx-small dx-errt' : 'dx-small dx-muted', 0, 'middle')));
+    text(mid(L.api)[0], L.api.y + 24, 'cozystack-api', 'dx-mono dx-small', 0, 'middle'),
+    text(mid(L.api)[0], L.api.y + 41, t(api.text), api.err ? 'dx-small dx-errt' : 'dx-small dx-muted', 0, 'middle')));
+  const helm = doing('helm', s, isTenant);
+  g.append(el('helm', scene, isTenant ? 'pale' : '', rect(L.helm.x, L.helm.y, L.helm.w, L.helm.h, s.helm === 'failed' ? 'box box-err' : s.helm === 'ready' ? 'box box-ok' : 'box box-proc'),
+    text(mid(L.helm)[0], L.helm.y + 17, 'HelmRelease', 'dx-small', 0, 'middle'),
+    text(mid(L.helm)[0], L.helm.y + 31, 'postgres-reports', 'dx-mono dx-small', 0, 'middle'),
+    text(mid(L.helm)[0], L.helm.y + 47, t(helm.text), helm.err ? 'dx-small dx-errt' : 'dx-small dx-muted', 0, 'middle')));
+  const cnpg = doing('cnpg', s, isTenant);
   g.append(el('cnpg', scene, isTenant ? 'pale' : '', rect(L.cnpg.x, L.cnpg.y, L.cnpg.w, L.cnpg.h, s.pods.some((p) => !p.ok) ? 'box box-warn' : 'box box-proc'),
-    text(mid(L.cnpg)[0], L.cnpg.y + 26, v.narrow ? 'CloudNativePG' : t(bi('оператор CloudNativePG', 'CloudNativePG operator')), 'dx-small', 0, 'middle'),
-    text(mid(L.cnpg)[0], L.cnpg.y + 44, t(bi('создаёт поды', 'creates the pods')), 'dx-small dx-muted', 0, 'middle')));
+    text(mid(L.cnpg)[0], L.cnpg.y + 24, v.narrow ? 'CloudNativePG' : t(bi('оператор CloudNativePG', 'CloudNativePG operator')), 'dx-small', 0, 'middle'),
+    text(mid(L.cnpg)[0], L.cnpg.y + 41, t(cnpg.text), cnpg.err ? 'dx-small dx-errt' : 'dx-small dx-muted', 0, 'middle')));
   // the tenants
   for (const who of ['academy', 'teama'] as const) {
     const b = L[who];
-    const bar = s[who];
-    const hit = s.pods.some((p) => p.tenant === who && !p.ok) || (who === 'academy' && s.order === 'refused');
+    const hit = s.pods.some((p) => p.tenant === who && !p.ok) || (who === 'academy' && s.order === 'refused') || (s.hook?.tenant === who && s.hook.st === 'refused');
     g.append(el(who, scene, '', rect(b.x, b.y, b.w, b.h, hit ? 'box box-err' : 'box box-ns'),
       text(b.x + 12, b.y + 22, who === 'academy' ? t(bi('тенант academy', 'tenant academy')) : t(bi('дочерний тенант teama', 'child tenant teama')), 'dx-big'),
       text(b.x + 12, b.y + 38, who === 'academy' ? 'tenant-academy' : 'tenant-academy-teama', 'dx-mono dx-small dx-muted')));
-    bars(g, b, bar, s.pods, who, s.sandbox);
+    bars(g, b, s, who, v.narrow);
     const pods = s.pods.filter((p) => p.tenant === who);
+    const w = (b.w - 24 - 2 * 6) / 3;
+    // Full pod names need about 120 px; a narrower slot shows the name without the «postgres-» prefix.
+    const short = w < 120;
     pods.forEach((p, i) => {
-      const w = (b.w - 24 - 2 * 6) / 3;
       const x = b.x + 12 + i * (w + 6);
       const y = b.y + b.h - 44;
       g.append(el(`pod-${p.name}`, scene, 'dx-pop', rect(x, y, w, 32, p.ok ? 'box box-ok' : 'box box-err', 4),
-        text(x + w / 2, y + 20, v.narrow ? p.name.replace('postgres-', '') : p.name, 'dx-mono dx-small', 0, 'middle')));
+        text(x + w / 2, y + 20, short ? p.name.replace('postgres-', '') : p.name, 'dx-mono dx-small', 0, 'middle')));
     });
   }
   if (s.at && s.card) {
-    const pos = (spot: Spot): Pt => (spot === 'academy' || spot === 'teama' ? [mid(L[spot])[0], L[spot].y + L[spot].h - 70] : [mid(L[spot])[0], L[spot].y + L[spot].h + 16]);
-    g.append(mover(s.from ? pos(s.from) : undefined, pos(s.at), { narrow: v.narrow, p: v.p, animate: v.animate }, envelope(s.card, refused ? 'kill' : '', v.narrow ? 150 : 180)));
+    const pos = (spot: Spot): Pt => (spot === 'academy' || spot === 'teama' ? [mid(L[spot])[0], L[spot].y + L[spot].h - 70] : [mid(L[spot])[0], L[spot].y + L[spot].h + (v.narrow ? 2 : 16)]);
+    const envW = s.at === 'teama' || s.from === 'teama' ? Math.min(180, L.teama.w - 20) : v.narrow ? 150 : 180;
+    g.append(mover(s.from ? pos(s.from) : undefined, pos(s.at), { narrow: v.narrow, p: v.p, animate: v.animate }, envelope(s.card, refused && (s.at === 'academy' || s.at === 'teama' || s.order === 'refused') ? 'kill' : '', envW)));
   }
 }
 
@@ -388,13 +506,14 @@ export const quotaScene: Scene<QuotaState> = {
   id: 'cozy.x.c1-quota',
   title: bi('Квота тенанта', 'The tenant quota'),
   summary: bi(
-    'Шкалы показывают квоту тенанта academy и его дочернего тенанта teama: процессор, память и хранилище. Сиреневая часть выдана дочерним тенантам, зелёная занята приложениями, серая свободна. Заказ идёт от администратора к cozystack-api и к оператору, и на схеме видно, где его остановят: при создании объекта или позже, у пода, и что при этом покажет kubectl.',
-    'The bars show the quota of tenant academy and of its child tenant teama: CPU, memory and storage. The lilac part is given to child tenants, the green part is used by applications, the grey part is free. An order goes from the administrator to cozystack-api and to the operator, and the diagram shows where it is stopped, at the creation of the object or later at a pod, and what kubectl shows then.',
+    'Шкалы показывают квоту тенанта academy и его дочернего тенанта teama: процессор, память и хранилище. Сиреневая часть выдана дочерним тенантам, зелёная занята приложениями, серая свободна. Заказ идёт от администратора к cozystack-api, затем к HelmRelease и к оператору, и на схеме видно, где его остановят: при создании объекта или позже, у пода, и что при этом покажет kubectl.',
+    'The bars show the quota of tenant academy and of its child tenant teama: CPU, memory and storage. The lilac part is given to child tenants, the green part is used by applications, the grey part is free. An order goes from the administrator to cozystack-api, then to the HelmRelease and to the operator, and the diagram shows where it is stopped, at the creation of the object or later at a pod, and what kubectl shows then.',
   ),
   legend: [
-    { cls: 'sw-mem', text: bi('Выдано дочерним тенантам', 'Given to child tenants') },
-    { cls: 'sw-run', text: bi('Занято приложениями тенанта', 'Used by the tenant’s applications') },
-    { cls: 'sw-idle', text: bi('Свободно', 'Free') },
+    { cls: 'sw-given', text: bi('Сиреневое: выдано дочерним тенантам, а на шкале хранилища занято томами teama', 'Lilac: given to child tenants, and on the storage bar used by teama’s volumes') },
+    { cls: 'sw-run', text: bi('Зелёное: занято приложениями тенанта', 'Green: used by the tenant’s applications') },
+    { cls: 'sw-hook', text: bi('Пунктир: под служебного задания чарта, пока оно работает', 'Dashed: the pod of the chart’s service job while it runs') },
+    { cls: 'sw-idle', text: bi('Серое: свободно', 'Grey: free') },
     { cls: 'sw-err', text: bi('Красное: под или объект, который квота не пропустила', 'Red: a pod or an object the quota did not let in') },
   ],
   knobs: [
@@ -416,8 +535,8 @@ export const quotaScene: Scene<QuotaState> = {
     { id: 'childCpu', label: bi('Квота процессора дочернего тенанта sandbox', 'CPU quota of the child tenant sandbox'), kind: 'range', default: 6, min: 1, max: 8, step: 1, group: bi('Заказ', 'The order'), when: (p) => p.order === 'tenant' },
   ],
   breaks: [
-    { id: 'child-grew', label: bi('Суперадминистратор academy увеличил квоту дочернего тенанта teama с 2 до 6 процессоров', 'A super-admin of academy raised the quota of the child tenant teama from 2 to 6 CPUs') },
-    { id: 'own-full', label: bi('Кэш Redis cache и машина billing уже заняли в academy ещё 4,25 процессора', 'The Redis cache and the billing VM already use another 4.25 CPUs in academy') },
+    { id: 'child-grew', label: bi('Суперадминистратор academy увеличил квоту дочернего тенанта teama с 2 до 6 процессоров и с 4 до 8 ГиБ памяти', 'A super-admin of academy raised the quota of the child tenant teama from 2 to 6 CPUs and from 4 to 8 GiB of memory') },
+    { id: 'own-full', label: bi('Кэш Redis cache, бакет artifacts и машина billing уже заняли в academy ещё 4,6 процессора', 'The Redis cache, the bucket artifacts and the billing VM already use another 4.6 CPUs in academy') },
   ],
   exclusiveBreaks: bi('ничего не сломано', 'nothing broken'),
   asks: [
@@ -440,7 +559,28 @@ export const quotaScene: Scene<QuotaState> = {
         const ok = s.pods.filter((x) => x.ok).length;
         return s.pods.every((x) => x.ok) ? 'none' : ok === 0 ? 'first' : 'second';
       },
-      why: bi('Собственным приложениям academy остаётся квота без выданного дочерним тенантам: 8 − 6 = 2 процессора, и orders занимает из них 1. Первый под в оставшийся процессор помещается, второму места нет. Квота проверяет каждый под в момент его создания, поэтому заказ может остановиться на середине.', 'Academy’s own applications keep the quota minus what the children got: 8 − 6 = 2 CPUs, and the orders database uses 1 of them. The first pod fits into the remaining CPU, and there is no room for the second. The quota checks every pod when it is created, so an order can stop halfway.'),
+      why: bi('Собственным приложениям academy остаётся квота без выданного дочерним тенантам: 8 − 6 = 2 процессора, и orders занимает из них 1. Первый под в оставшийся процессор помещается, второму места нет. Квота проверяет каждый под в момент его создания, поэтому заказ может остановиться на середине.', 'Academy’s own applications keep the quota minus what the children got: 8 − 6 = 2 CPUs, and the orders database uses 1 of them. The first pod fits into the remaining CPU, and there is no room for the second. The quota checks every pod when it is created, so an order can stop halfway.'),
+    },
+    {
+      id: 'own-full',
+      prompt: bi(
+        'Кроме базы orders, в academy уже работают кэш Redis cache, бакет artifacts и машина billing, всего 5,6 процессора лимитов, а дочернему тенанту teama выдано 2 из 8 процессоров. Администратор заказывает в academy Postgres reports из двух экземпляров t1.small, по 1 процессору на экземпляр. Что произойдёт?',
+        'Besides the orders database, academy already runs the Redis cache, the bucket artifacts and the billing VM, 5.6 CPUs of limits in all, and the child tenant teama got 2 of the 8 CPUs. The administrator orders the reports Postgres database of two t1.small instances, 1 CPU each, in academy. What happens?',
+      ),
+      options: [
+        { id: 'create', text: bi('cozystack-api сразу отклонит заказ с сообщением о квоте', 'cozystack-api refuses the order at once with a quota message') },
+        { id: 'second', text: bi('Первый экземпляр запустится, а под второго квота не пропустит', 'The first instance starts, and the quota does not let the second one’s pod in') },
+        { id: 'first', text: bi('Квота не пропустит ни одного пода', 'The quota lets no pod in') },
+        { id: 'none', text: bi('Оба экземпляра запустятся, потому что в tenant-quota ещё 2,4 процессора', 'Both instances start, because tenant-quota still has 2.4 CPUs') },
+      ],
+      trigger: (c, p) => c.kind === 'break' && c.id === 'own-full' && c.on && p.order === 'postgres' && p.where === 'academy' && Number(p.replicas) === 2 && p.preset === 't1.small',
+      resolve: (frames) => {
+        const s = frames[frames.length - 1].state as QuotaState;
+        if (s.order === 'refused') return 'create';
+        const ok = s.pods.filter((x) => x.ok).length;
+        return s.pods.every((x) => x.ok) ? 'none' : ok === 0 ? 'first' : 'second';
+      },
+      why: bi('Поды academy ограничивает и tenant-quota-allocated, где предел уже уменьшен на квоту teama: 8 − 2 = 6 процессоров, и 5,6 из них заняты. Остаётся 0,4 процессора, а первому поду нужен целый, поэтому квота не пропускает даже его, хотя cozystack-api заказ принял.', 'Academy’s pods are also bounded by tenant-quota-allocated, whose limit is already reduced by teama’s quota: 8 − 2 = 6 CPUs, and 5.6 of them are used. That leaves 0.4 CPU, while the first pod needs a whole one, so the quota does not let even it in, although cozystack-api accepted the order.'),
     },
     {
       id: 'tenant',
@@ -461,15 +601,16 @@ export const quotaScene: Scene<QuotaState> = {
   cards: {
     admin: { title: bi('Кто заказывает', 'Who orders'), what: bi('Администратор тенанта academy заказывает приложения, а дочерний тенант создаёт только суперадминистратор. Права родителя действуют и в дочернем тенанте teama.', 'The administrator of tenant academy orders applications, while only a super-admin creates a child tenant. The parent’s rights also hold in the child tenant teama.'), who: bi('Заказ подаёт участник команды из группы `tenant-academy-admin` или `tenant-academy-super-admin`.', 'The order comes from a team member in the group `tenant-academy-admin` or `tenant-academy-super-admin`.'), see: 'kubectl auth can-i create postgreses.apps.cozystack.io -n tenant-academy' },
     api: { title: 'cozystack-api', what: bi('API-сервер приложений Cozystack. Приложение он принимает без проверки квоты, а дочерний тенант проверяет сразу: остаток родителя должен вместить запрошенное.', 'The API server of Cozystack applications. It accepts an application without checking the quota, but checks a child tenant at once: the parent’s remainder must hold what is asked for.'), who: bi('Его устанавливает и обслуживает платформа в пространстве имён `cozy-system`.', 'The platform installs and runs it in the namespace `cozy-system`.'), see: 'kubectl get tenants.apps.cozystack.io -n tenant-academy' },
+    helm: { title: 'HelmRelease postgres-reports', what: bi('По объекту reports cozystack-api создаёт HelmRelease, и контроллер Helm устанавливает по нему чарт postgres: создаёт объект Cluster, ждёт его готовности не дольше 10 минут, а после установки запускает служебные задания чарта, например `postgres-reports-init-job`. Если Cluster не собрался или под задания не прошёл квоту, установка завершается ошибкой, и условия Ready и Released становятся False.', 'From the object reports cozystack-api creates a HelmRelease, and the Helm controller installs the postgres chart from it: it creates the Cluster object, waits up to 10 minutes for it to become ready, and after the install starts the chart’s service jobs, such as `postgres-reports-init-job`. If the Cluster does not come up or the job’s pod does not pass the quota, the install fails, and the Ready and Released conditions become False.'), who: bi('HelmRelease создаёт cozystack-api, а устанавливает чарт контроллер Helm платформы. Прочитать HelmRelease может только администратор платформы, команде его состояние показывают условия приложения.', 'cozystack-api creates the HelmRelease, and the platform’s Helm controller installs the chart. Only a platform administrator can read the HelmRelease; the team sees its state in the application’s conditions.'), see: "kubectl get postgreses.apps.cozystack.io reports -o jsonpath='{.status.conditions}'" },
     cnpg: { title: bi('Оператор CloudNativePG', 'The CloudNativePG operator'), what: bi('Создаёт задания и поды экземпляров по объекту Cluster. Именно в этот момент Kubernetes сверяет под с ResourceQuota тенанта, и отказ оператор видит как ошибку создания пода.', 'Creates the jobs and instance pods from the Cluster object. This is the moment Kubernetes checks the pod against the tenant’s ResourceQuota, and the operator sees a refusal as a pod creation error.'), who: bi('Оператор устанавливает и обслуживает платформа.', 'The platform installs and runs the operator.'), see: 'kubectl get clusters.postgresql.cnpg.io -n tenant-academy' },
     academy: { title: bi('Тенант academy', 'Tenant academy'), what: bi('Квота тенанта из `spec.resourceQuotas` превращается в ResourceQuota `tenant-quota`. Пока у тенанта есть дочерние тенанты, его собственные поды ограничивает ещё и `tenant-quota-allocated`, то есть квота без выданного дочерним тенантам.', 'The tenant quota from `spec.resourceQuotas` becomes the ResourceQuota `tenant-quota`. While the tenant has child tenants, its own pods are also bounded by `tenant-quota-allocated`, the quota minus what the child tenants got.'), who: bi('Обе квоты создаёт Cozystack по объекту Tenant.', 'Cozystack creates both quotas from the Tenant object.'), see: 'kubectl get resourcequota -n tenant-academy' },
     teama: { title: bi('Дочерний тенант teama', 'Child tenant teama'), what: bi('Его квота вычтена из квоты academy. Поды в teama проверяет его собственная `tenant-quota`, и их расход не трогает остаток родителя по процессору и памяти, которые teama ограничил сам. Хранилище teama не ограничил, поэтому его `tenant-quota-allocated` берёт хранилище из общего запаса academy.', 'Its quota is taken out of academy’s. Pods in teama are checked by its own `tenant-quota`, and what they use does not touch the parent’s remainder of CPU and memory, which teama bounds itself. Teama does not bound storage, so its `tenant-quota-allocated` takes storage from academy’s shared pool.'), who: bi('Дочерний тенант создаёт суперадминистратор academy, и он же меняет его квоту.', 'A super-admin of academy creates the child tenant and changes its quota.'), see: 'kubectl get resourcequota -n tenant-academy-teama' },
     sandbox: { title: bi('Дочерний тенант sandbox', 'Child tenant sandbox'), what: bi('Это новый дочерний тенант, и его квота процессора сразу ушла из остатка academy.', 'This is the new child tenant, and its CPU quota left academy’s remainder at once.'), who: bi('Этот тенант создаёт суперадминистратор academy.', 'A super-admin of academy creates this tenant.'), see: 'kubectl get tenants.apps.cozystack.io -n tenant-academy' },
-    'academy-cpu': { title: bi('Процессор academy', 'Academy’s CPU'), what: bi('Шкала показывает лимиты процессора всех подов тенанта вместе. Для приложений с пресетами платформа ставит запрос процессора в десятую часть лимита, но у других контейнеров запросы бывают иными, и обычно тенант упирается в квоту по лимитам.', 'The bar shows the CPU limits of all the tenant’s pods together. For applications with presets the platform sets the CPU request to a tenth of the limit, but other containers may have other requests, and usually the tenant hits the quota by its limits.'), who: bi('Kubernetes считает этот расход по ResourceQuota.', 'Kubernetes counts this use by the ResourceQuota.'), see: 'kubectl describe resourcequota -n tenant-academy' },
-    'academy-mem': { title: bi('Память academy', 'Academy’s memory'), what: bi('Шкала показывает лимиты памяти всех подов тенанта вместе, а запросы памяти у них равны лимитам.', 'The bar shows the memory limits of all the tenant’s pods together, and their memory requests equal the limits.'), who: bi('Kubernetes считает этот расход по ResourceQuota.', 'Kubernetes counts this use by the ResourceQuota.'), see: 'kubectl describe resourcequota -n tenant-academy' },
-    'academy-sto': { title: bi('Хранилище academy', 'Academy’s storage'), what: bi('Шкала показывает сумму размеров заявок на тома. Каждый экземпляр Postgres получает свой том размера `size`, и тома дочернего тенанта teama тоже расходуют это хранилище, потому что teama своей квоты на хранилище не задал.', 'The bar shows the sum of the volume claims’ sizes. Every Postgres instance gets its own volume of size `size`, and the volumes of the child tenant teama use this storage too, because teama sets no storage quota of its own.'), who: bi('Kubernetes считает этот расход по ResourceQuota.', 'Kubernetes counts this use by the ResourceQuota.'), see: 'kubectl get pvc -n tenant-academy' },
-    'teama-cpu': { title: bi('Процессор teama', 'Teama’s CPU'), what: bi('Шкала показывает квоту процессора дочернего тенанта, выданную ему из квоты academy.', 'The bar shows the child tenant’s CPU quota, given to it out of academy’s.'), who: bi('Kubernetes считает этот расход по ResourceQuota.', 'Kubernetes counts this use by the ResourceQuota.'), see: 'kubectl describe resourcequota -n tenant-academy-teama' },
-    'teama-mem': { title: bi('Память teama', 'Teama’s memory'), what: bi('Шкала показывает квоту памяти дочернего тенанта, выданную ему из квоты academy.', 'The bar shows the child tenant’s memory quota, given to it out of academy’s.'), who: bi('Kubernetes считает этот расход по ResourceQuota.', 'Kubernetes counts this use by the ResourceQuota.'), see: 'kubectl describe resourcequota -n tenant-academy-teama' },
+    'academy-cpu': { title: bi('Процессор academy', 'Academy’s CPU'), what: bi('Шкала показывает лимиты процессора всех подов тенанта вместе. Для приложений с пресетами платформа ставит запрос процессора в десятую часть лимита, но у других контейнеров запросы бывают иными, и обычно тенант упирается в квоту по лимитам.', 'The bar shows the CPU limits of all the tenant’s pods together. For applications with presets the platform sets the CPU request to a tenth of the limit, but other containers may have other requests, and usually the tenant hits the quota by its limits.'), whoLabel: bi('Кто считает', 'Who counts it'), who: bi('Расход считает Kubernetes по ResourceQuota тенанта, когда создаётся каждый под или том.', 'Kubernetes counts the use by the tenant’s ResourceQuota whenever a pod or a volume is created.'), see: 'kubectl describe resourcequota -n tenant-academy' },
+    'academy-mem': { title: bi('Память academy', 'Academy’s memory'), what: bi('Шкала показывает лимиты памяти всех подов тенанта вместе, а запросы памяти у них равны лимитам.', 'The bar shows the memory limits of all the tenant’s pods together, and their memory requests equal the limits.'), whoLabel: bi('Кто считает', 'Who counts it'), who: bi('Расход считает Kubernetes по ResourceQuota тенанта, когда создаётся каждый под или том.', 'Kubernetes counts the use by the tenant’s ResourceQuota whenever a pod or a volume is created.'), see: 'kubectl describe resourcequota -n tenant-academy' },
+    'academy-sto': { title: bi('Хранилище academy', 'Academy’s storage'), what: bi('Шкала показывает сумму размеров заявок на тома. Каждый экземпляр Postgres получает свой том размера `size`. Тома дочернего тенанта teama тоже расходуют это хранилище, потому что teama своей квоты на хранилище не задал: на шкале они сиреневые, а в выводе kubectl их объём вычтен из предела `tenant-quota-allocated` тенанта academy.', 'The bar shows the sum of the volume claims’ sizes. Every Postgres instance gets its own volume of size `size`. The volumes of the child tenant teama use this storage too, because teama sets no storage quota of its own: on the bar they are lilac, and in the kubectl output their size is taken off academy’s `tenant-quota-allocated` limit.'), whoLabel: bi('Кто считает', 'Who counts it'), who: bi('Расход считает Kubernetes по ResourceQuota тенанта, когда создаётся каждый под или том.', 'Kubernetes counts the use by the tenant’s ResourceQuota whenever a pod or a volume is created.'), see: 'kubectl get pvc -n tenant-academy' },
+    'teama-cpu': { title: bi('Процессор teama', 'Teama’s CPU'), what: bi('Шкала показывает квоту процессора дочернего тенанта, выданную ему из квоты academy.', 'The bar shows the child tenant’s CPU quota, given to it out of academy’s.'), whoLabel: bi('Кто считает', 'Who counts it'), who: bi('Расход считает Kubernetes по ResourceQuota тенанта, когда создаётся каждый под или том.', 'Kubernetes counts the use by the tenant’s ResourceQuota whenever a pod or a volume is created.'), see: 'kubectl describe resourcequota -n tenant-academy-teama' },
+    'teama-mem': { title: bi('Память teama', 'Teama’s memory'), what: bi('Шкала показывает квоту памяти дочернего тенанта, выданную ему из квоты academy.', 'The bar shows the child tenant’s memory quota, given to it out of academy’s.'), whoLabel: bi('Кто считает', 'Who counts it'), who: bi('Расход считает Kubernetes по ResourceQuota тенанта, когда создаётся каждый под или том.', 'Kubernetes counts the use by the tenant’s ResourceQuota whenever a pod or a volume is created.'), see: 'kubectl describe resourcequota -n tenant-academy-teama' },
     'pod-postgres-reports-1': { title: 'postgres-reports-1', what: bi('Первый экземпляр базы reports. Перед ним работает под задания initdb, который квота проверяет так же, как сам экземпляр.', 'The first instance of the reports database. The initdb job’s pod runs before it, and the quota checks that pod just like the instance itself.'), who: bi('Этот под создаёт оператор CloudNativePG.', 'The CloudNativePG operator creates this pod.'), see: 'kubectl get pods -n tenant-academy' },
     'pod-postgres-reports-2': { title: 'postgres-reports-2', what: bi('Реплика базы reports. Перед ней работает под задания join, который копирует данные с основного экземпляра.', 'A replica of the reports database. The join job’s pod runs before it and copies the data from the primary.'), who: bi('Этот под создаёт оператор CloudNativePG.', 'The CloudNativePG operator creates this pod.'), see: 'kubectl get pods -n tenant-academy' },
     'pod-postgres-reports-3': { title: 'postgres-reports-3', what: bi('Вторая реплика базы reports.', 'The second replica of the reports database.'), who: bi('Этот под создаёт оператор CloudNativePG.', 'The CloudNativePG operator creates this pod.'), see: 'kubectl get pods -n tenant-academy' },
@@ -481,13 +622,24 @@ export const quotaScene: Scene<QuotaState> = {
     return stop >= 0 ? stop : frames.length - 1;
   },
   done: bi('Заказ прошёл до конца. Смените размер экземпляра или их число, закажите дочерний тенант или включите поломку в разделе «Сломать».', 'The order went all the way. Change the instance size or count, order a child tenant, or turn on a break under “Break it”.'),
+  // The completion line follows the outcome of the run the learner looks at.
+  doneFor(frames) {
+    const last = frames[frames.length - 1].state;
+    if (last.order === 'refused') return { ok: false, text: bi('Тенант sandbox не создан: cozystack-api отклонил его при создании и назвал остаток квоты academy. Уменьшите квоту sandbox до остатка или верните заказ базы.', 'Tenant sandbox was not created: cozystack-api refused it at creation and named what is left of academy’s quota. Lower the quota of sandbox to the remainder or go back to the database order.') };
+    if (last.sandbox) return { ok: true, text: bi('Тенант sandbox создан, и его квота ушла из остатка academy. Закажите теперь базу в academy и посмотрите, сколько ей осталось.', 'Tenant sandbox was created, and its quota left academy’s remainder. Now order the database in academy and see how much is left for it.') };
+    const bad = last.pods.find((x) => !x.ok);
+    if (bad) return { ok: false, text: bi(`Заказ остановился на поде ${bad.name}: квота не пропустила его, а через 10 минут установка завершилась ошибкой. Найдите строку \`exceeded quota\` в событиях под схемой.`, `The order stopped at pod ${bad.name}: the quota did not let it in, and after 10 minutes the install failed. Find the \`exceeded quota\` line in the events under the diagram.`) };
+    if (last.hook?.st === 'refused') return { ok: false, text: bi('Экземпляры базы работают, но под служебного задания init-job не прошёл квоту, и установка завершилась ошибкой. Найдите строку `exceeded quota` в событиях под схемой и оставьте в квоте ещё один процессор.', 'The database instances run, but the pod of the init-job service job did not pass the quota, and the install failed. Find the `exceeded quota` line in the events under the diagram and leave one more CPU in the quota.') };
+    return null;
+  },
   cardUnderStage: true,
   compactPhone: true,
   run: quotaRun,
   draw: (g, f, v) => draw(g, f, v),
   below(f) {
     const s = f.state;
-    const lines = s.conditions.length && !s.out.length ? [] : s.out;
+    // The stop block above already prints the refused command: it is not repeated here.
+    const lines = f.stop && f.stop.tool.startsWith(s.out[0] ?? '\u0000') ? [] : s.conditions.length && !s.out.length ? [] : s.out;
     const cond = s.conditions.length ? [`$ kubectl get postgreses.apps.cozystack.io reports -o jsonpath='{range .status.conditions[*]}…{end}'`, ...s.conditions] : [];
     const all = [...lines, ...(lines.length && cond.length ? [''] : []), ...cond];
     if (!all.length) return null;
@@ -498,12 +650,23 @@ export const quotaScene: Scene<QuotaState> = {
     const verdict = last.order === 'refused'
       ? bi('Теперь заказ останавливается при создании объекта.', 'Now the order stops at the creation of the object.')
       : last.pods.some((x) => !x.ok)
-        ? bi(`Теперь квоту проходят ${last.pods.filter((x) => x.ok).length} из ${last.pods.length} подов, и заказ останавливается на поде.`, `Now ${last.pods.filter((x) => x.ok).length} of ${last.pods.length} pods pass the quota, and the order stops at a pod.`)
-        : bi('Теперь заказ проходит квоту целиком.', 'Now the whole order passes the quota.');
+        ? passedDelta(last.pods.filter((x) => x.ok).length, last.pods.length)
+        : last.hook?.st === 'refused'
+          ? (last.pods.length === 1
+            ? bi('Теперь экземпляр проходит квоту, а под служебного задания чарта — нет.', 'Now the instance passes the quota, but the pod of the chart’s service job does not.')
+            : bi('Теперь экземпляры проходят квоту, а под служебного задания чарта — нет.', 'Now the instances pass the quota, but the pod of the chart’s service job does not.'))
+          : bi('Теперь заказ проходит квоту целиком.', 'Now the whole order passes the quota.');
     if (c.kind === 'param' || c.kind === 'break') return verdict;
     return null;
   },
 };
+
+/** «Квота не пропустила ни одного пода», «квоту прошёл 1 под из 2». */
+function passedDelta(ok: number, all: number): Bi {
+  if (ok === 0) return bi('Теперь квота не пропускает ни одного пода, и заказ останавливается на первом.', 'Now the quota lets no pod in, and the order stops at the first one.');
+  const ru = ok === 1 ? `квоту проходит 1 под из ${all}` : `квоту проходят ${ok} пода из ${all}`;
+  return bi(`Теперь ${ru}, и заказ останавливается на следующем поде.`, `Now ${ok} of ${all} pods pass the quota, and the order stops at the next pod.`);
+}
 
 // `draw` needs the scene for its cards; keep one reference.
 const scene = quotaScene;

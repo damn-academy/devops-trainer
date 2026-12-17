@@ -70,6 +70,8 @@ export class CozyShell implements Machine {
   private oneLine = false;
   readonly contexts: Contexts;
   private env: Record<string, string> = {};
+  /** The context the last kubectl or flux of the running line selected. */
+  private ranIn?: string;
 
   constructor(private tab: CozystackTab, private identity: () => Identity, private split: (line: string) => string[], private o: ShellOptions = {}) {
     this.record = o.record ?? newRecorder();
@@ -121,6 +123,7 @@ export class CozyShell implements Machine {
     }
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith('#')) return 0;
+    this.ranIn = undefined;
     if (trimmed !== this.history.at(-1)) this.history.push(trimmed);
     let captured = '';
     // The command is on record while it runs (exit -1), so a lab can see what a watch has printed so far.
@@ -164,6 +167,8 @@ export class CozyShell implements Machine {
     fact.exit = code;
     fact.out = clip(captured);
     fact.at = this.record.clock();
+    // The cluster the command went to: kubectl and flux select it from the kubeconfig (tenantk8s/contexts.ts).
+    if (this.ranIn) fact.context = this.ranIn;
     return code;
   }
 
@@ -223,6 +228,10 @@ export class CozyShell implements Machine {
       case 'k':
       case 'kubectl': return this.kubectl(args, io, env);
       default: {
+        if (cmd === 'flux') {
+          // flux selects its cluster as kubectl does; the probe has no effect on the stage's context.
+          try { const probe = new Contexts(undefined, (path) => workspace.path(path)); probe.select(args, env, this.files()); this.ranIn = probe.current; } catch { /* flux reports it */ }
+        }
         const ext = extensionCommand(cmd);
         if (ext) return ext.run(this.commandCtx(), args, io, env);
         io.err(`${cmd}: command not found (type help)\n`);
@@ -288,6 +297,7 @@ export class CozyShell implements Machine {
     try {
       selected = this.contexts.select(args, env, this.files());
       args = selected.args;
+      this.ranIn = this.contexts.current;
       if (args[0] === 'config') {
         const r = this.contexts.config(args, selected.config, selected.path, this.files());
         io.out(r.stdout); return r.code;
@@ -506,9 +516,23 @@ export class CozyShell implements Machine {
     let user = 'app';
     let db = '';
     let password = env.PGPASSWORD;
+    let sslmode = env.PGSSLMODE;
+    // libpq connection strings: 'host=… user=… dbname=… sslmode=…' as one argument or several words.
+    const conninfo = (word: string) => {
+      for (const kv of word.trim().split(/\s+/)) {
+        const m = /^([a-z_]+)=(.*)$/.exec(kv);
+        if (!m) return false;
+        const [, k, v] = m;
+        if (k === 'host' || k === 'hostaddr') host = v; else if (k === 'port') port = Number(v); else if (k === 'user') user = v;
+        else if (k === 'dbname') db = v; else if (k === 'password') password = v; else if (k === 'sslmode') sslmode = v;
+      }
+      return true;
+    };
     for (let i = 0; i < args.length; i++) {
+      if (!args[i].startsWith('-') && !args[i].includes('://') && /^[a-z_]+=/.test(args[i]) && conninfo(args[i])) continue;
       const uri = /^postgres(?:ql)?:\/\/(?:([^:@/]+)(?::([^@/]*))?@)?([^:/?]+)(?::\d+)?(?:\/([^?]*))?/.exec(args[i]);
       if (uri) {
+        sslmode = /[?&]sslmode=([a-z-]+)/.exec(args[i])?.[1] ?? sslmode;
         if (uri[1]) user = decodeURIComponent(uri[1]);
         if (uri[2] !== undefined) password = decodeURIComponent(uri[2]);
         host = uri[3];
@@ -557,6 +581,20 @@ export class CozyShell implements Machine {
     // scram-sha-256: the password is asked first, and an unknown role fails the same way as a
     // wrong password, so the answer does not tell which roles exist. The one exception is the
     // database owner `app`, which the tab lets in without a password (the lab text says so).
+    // Cozystack v1.8.0 postgres/templates/db.yaml: with tls.required (on by default when external is true)
+    // pg_hba is `hostssl all all all scram-sha-256` then `host all all all reject`, for every network client,
+    // pods of the tenant included (values.yaml, tls.required). libpq's default sslmode=prefer uses TLS.
+    const hrValues = (await this.tab.client.getOr(`/apis/helm.toolkit.fluxcd.io/v2/namespaces/${ns}/helmreleases/${cluster}`))?.spec?.values ?? {};
+    const tlsRequired = hrValues.tls?.required ?? !!hrValues.external;
+    const tls = sslmode !== 'disable';
+    const appName = cluster.replace(/^postgres-/, '');
+    const clientIp = tcp ? '192.168.100.1' : '10.244.0.1';
+    if (tlsRequired && !tls) {
+      const refusal = `FATAL:  pg_hba.conf rejects connection for host "${clientIp}", user "${user}", database "${db || user}", no encryption`;
+      recordConnection({ ns, app: appName, kind: 'Postgres', user, result: refusal, tls, address: host });
+      io.err(`psql: error: connection to server at "${host}" (${ip}), port 5432 failed: ${refusal}\n`);
+      return 2;
+    }
     const template = await this.tab.client.getOr(`/apis/cozystack.io/v1alpha1/namespaces/${ns}/credentialtemplates/${cluster}.${accountName(user)}`);
     // C0's unmanaged bootstrap role remains available; a declared app user must authenticate.
     const managed = !!template || wasManagedAccount(ns, cluster, user);
@@ -574,7 +612,7 @@ export class CozyShell implements Machine {
         password = typed;
       }
       const error = `FATAL:  password authentication failed for user "${user}"`;
-      if (!(await checkPassword(this.tab.client, { ns, app: cluster.replace(/^postgres-/, ''), kind: 'Postgres', user, password: password ?? '', error }))) {
+      if (!(await checkPassword(this.tab.client, { ns, app: cluster.replace(/^postgres-/, ''), kind: 'Postgres', user, password: password ?? '', error, tls, address: host }))) {
         io.err(`psql: error: connection to server at "${host}" (${ip}), port 5432 failed: FATAL:  password authentication failed for user "${user}"\n`);
         return 2;
       }
@@ -591,8 +629,9 @@ export class CozyShell implements Machine {
       return 2;
     }
     if (declared) await configurePostgres(`${ns}/${cluster}`, values);
-    if (user === 'app' && !managed) recordConnection({ ns, app, kind: 'Postgres', user, result: 'ok' });
-    this.open(`${ns}/${cluster}`, user, database, host, io, declared && user !== 'app');
+    if (user === 'app' && !managed) recordConnection({ ns, app, kind: 'Postgres', user, result: 'ok', tls, address: host });
+    // psql prints the TLS parameters of the session after its banner (shown when the learner chose an sslmode).
+    this.open(`${ns}/${cluster}`, user, database, host, io, declared && user !== 'app', tls && !!sslmode);
     return 0;
   }
 
@@ -614,9 +653,9 @@ export class CozyShell implements Machine {
     });
   }
 
-  private open(cluster: string, user: string, db: string, host: string, io: ShellIO, managed = false) {
+  private open(cluster: string, user: string, db: string, host: string, io: ShellIO, managed = false, ssl = false) {
     this.session = psqlSession(cluster, user, db, host, managed);
-    io.out('psql (18.1, server 18.1)\nType "help" for help.\n\n');
+    io.out(`psql (18.1, server 18.1)\n${ssl ? 'SSL connection (protocol: TLSv1.3, cipher: TLS_AES_256_GCM_SHA384, compression: off, ALPN: postgresql)\n' : ''}Type "help" for help.\n\n`);
   }
 
   /** A nano-like full-screen editor on a home file (the gitops lab's editor); raw keys only, so not in the one-line Sandbox terminal. */
@@ -779,6 +818,7 @@ export function drainOrder(stdout: string, stderr: string): [string, string] {
 }
 
 /** A command's output as the lab keeps it: the start and the end of a long one. */
+/** Output kept for lab goals: enough for the event list of a busy tenant (a goal looks for one line in it). */
 function clip(out: string): string {
-  return out.length > 6000 ? `${out.slice(0, 3000)}\n…\n${out.slice(-3000)}` : out;
+  return out.length > 40000 ? `${out.slice(0, 20000)}\n…\n${out.slice(-20000)}` : out;
 }
