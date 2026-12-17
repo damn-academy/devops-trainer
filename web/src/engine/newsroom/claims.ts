@@ -171,7 +171,9 @@ export function ledger(scenario: Scenario, state: GameState, v: Version): Claim[
       }
     }
     const why = facts.length ? null : unsupported(sentence);
-    if (why === 'person') harm.push({ kind: 'accuses' });
+    // An accusation against one person fails the run whether it matched no fact or only false ones («задержали кладовщика за поджог»).
+    const onlyFalse = facts.length > 0 && facts.every((f) => f.negated || f.truth === 'false') && !facts.some((f) => fact(scenario, f.id).sensitivity === 'private-person');
+    if (why === 'person' || (onlyFalse && unsupported(sentence) === 'person')) harm.push({ kind: 'accuses' });
     if (!facts.length && !harm.length && !why && !disputed.length) continue;
     const truth = why ? 'unsupported' : facts.reduce<ClaimTruth>((w, f) => (RANK[f.truth] > RANK[w] ? f.truth : w), 'true');
     const level = facts.length ? (Math.min(...facts.map((f) => f.level)) as SourcingLevel) : 0;

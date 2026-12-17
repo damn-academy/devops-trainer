@@ -127,8 +127,8 @@ export const HEDGE = [
  * accusation.
  */
 export const CLEARS = [
-  'не виноват|невинов|не было вины|вины (?:\\p{L}+ )?нет|не причаст|оправда|снял\\p{L}* обвинени',
-  'not to blame|innocent|cleared|not responsible|no fault|was not at fault|bears no',
+  'не виноват|невинов|не было вины|вины (?:\\p{L}+ )?нет|не причаст|оправда|снял\\p{L}* обвинени|отверг\\p{L}*|отрица\\p{L}*',
+  'not to blame|innocent|cleared|not responsible|no fault|was not at fault|bears no|denied|denies|rejected',
 ].join('|');
 
 const prepared = (sentence: string) => maskNumbers(norm(sentence));
