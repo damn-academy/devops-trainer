@@ -26,7 +26,7 @@ const shot = async (page, name) => { if (values.shots) await page.screenshot({ p
 const browser = await chromium.launch({ headless: true, args: ['--js-flags=--max-old-space-size=4096'] });
 const page = await (await browser.newContext({ viewport: { width: 1600, height: 1000 } })).newPage();
 const logs = [];
-page.on('console', (m) => { if (m.type() === 'error' || /cozystack-kw/.test(m.text())) logs.push(`${m.type()}: ${m.text().slice(0, 300)}`); });
+page.on('console', (m) => { if (m.type() === 'error' || /cozystack-kw|prepare/.test(m.text())) logs.push(`${m.type()}: ${m.text().slice(0, 300)}`); });
 page.on('pageerror', (e) => logs.push(`pageerror: ${String(e).slice(0, 300)}`));
 const t0 = Date.now();
 const step = (s) => console.log(`${((Date.now() - t0) / 1000).toFixed(1)} s  ${s}`);
@@ -46,7 +46,7 @@ step(`lab card: ${(await card.locator('h3').textContent())?.trim()}`);
 await shot(page, '1-card');
 await card.locator('button.btn.primary').click();
 step('started');
-await page.locator('.ckl-overlay .ckl-stage').waitFor({ timeout: 600_000 }); // a C1 lab's setup can wait for a VM import
+await page.locator('.ckl-overlay .ckl-stage').waitFor({ timeout: 600_000 }).catch(async (e) => { console.log('CARD', (await card.textContent().catch(() => ''))?.slice(0, 600)); await fail(e); }); // a C1 lab's setup can wait for a VM import
 step('workspace open');
 await page.waitForFunction(() => document.querySelectorAll('.ckl-node').length === 3 && [...document.querySelectorAll('.ckl-node')].every((n) => n.getAttribute('data-state') === 'ready'), null, { timeout: 120_000, polling: 500 });
 step('three Ready servers on the nodes panel');
