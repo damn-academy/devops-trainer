@@ -5,6 +5,7 @@ import { awsProfile } from '../src/engine/cozystack-kw/clients/aws';
 import { stateParts } from '../src/engine/cozystack-kw/ext';
 import { kafkaPoolManifests } from '../src/engine/cozystack-kw/apps/kafka-hooks';
 import { isPlatformBucket } from '../src/engine/cozystack-kw/apps/bucket';
+import { bucketClaimVerdict } from '../src/engine/cozystack-kw/cnpg';
 import { stringify, parse } from 'yaml';
 
 describe('C1 application clients', () => {
@@ -52,5 +53,10 @@ describe('C1 application clients', () => {
     expect(isPlatformBucket('tenant-root', 'bucket-cozy-backups')).toBe(true);
     expect(isPlatformBucket('tenant-academy', 'bucket-exports')).toBe(false);
     expect(isPlatformBucket('tenant-root', 'bucket-artifacts')).toBe(false);
+  });
+  it('reports an unprovisioned BucketClaim on the WorkloadMonitor as cozystack-controller 1.8.0 does (golden 06)', () => {
+    expect(bucketClaimVerdict({ metadata: { name: 'bucket-artifacts' }, spec: { bucketClassName: 'tenant-root' } })).toEqual({ reason: 'BucketClaimNotReady', message: 'BucketClaim bucket-artifacts of bucket class tenant-root is not provisioned' });
+    expect(bucketClaimVerdict({ metadata: { name: 'bucket-artifacts' }, spec: {}, status: { bucketReady: true } })).toEqual({ reason: '', message: '' });
+    expect(bucketClaimVerdict(undefined)).toEqual({ reason: '', message: '' });
   });
 });

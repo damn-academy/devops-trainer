@@ -369,9 +369,10 @@ export function startCnpg(kube: Kube, onLog: (s: string) => void = () => {}, ste
       const dvs = ((await kube.get(`/apis/cdi.kubevirt.io/v1beta1/namespaces/${m.metadata.namespace}/datavolumes?labelSelector=${encodeURIComponent(sel)}`).catch(() => ({ items: [] }))).items ?? []) as Obj[];
       // Golden 06: a bucket's zero-replica monitor also checks BucketClaim readiness.
       const claim = m.spec?.kind === 'bucket' ? await kube.getOr(apiPath('objectstorage.k8s.io/v1alpha1', 'bucketclaims', m.metadata.namespace, m.metadata.name)) : undefined;
-      const operational = available >= (m.spec?.minReplicas ?? 1) && dvs.every((d) => d.status?.phase === 'Succeeded') && (m.spec?.kind !== 'bucket' || claim?.status?.bucketReady === true);
-      if (m.status?.operational === operational && m.status?.availableReplicas === available && m.status?.observedReplicas === observed) continue;
-      await kube.merge(apiPath('cozystack.io/v1alpha1', 'workloadmonitors', m.metadata.namespace, m.metadata.name, 'status'), { status: { operational, observedReplicas: observed, availableReplicas: available } }).catch(() => {});
+      const verdict = bucketClaimVerdict(m.spec?.kind === 'bucket' ? claim ?? { metadata: { name: m.metadata.name }, spec: {} } : undefined);
+      const operational = available >= (m.spec?.minReplicas ?? 1) && dvs.every((d) => d.status?.phase === 'Succeeded') && !verdict.message;
+      if (m.status?.operational === operational && m.status?.availableReplicas === available && m.status?.observedReplicas === observed && (m.status?.reason ?? '') === verdict.reason && (m.status?.message ?? '') === verdict.message) continue;
+      await kube.merge(apiPath('cozystack.io/v1alpha1', 'workloadmonitors', m.metadata.namespace, m.metadata.name, 'status'), { status: { operational, observedReplicas: observed, availableReplicas: available, reason: verdict.reason || null, message: verdict.message || null } }).catch(() => {});
     }
   };
   const tick = setInterval(() => {
@@ -395,4 +396,16 @@ export function startCnpg(kube: Kube, onLog: (s: string) => void = () => {}, ste
     clusters: () => [...known.keys()],
     history: (key) => ({ ...(hist.get(key) ?? { failovers: 0, switchovers: 0 }) }),
   };
+}
+
+/**
+ * The BucketClaim part of a WorkloadMonitor's status, as cozystack-controller
+ * 1.8.0 writes it (workloadmonitor_controller.go bucketClaimsMessage and
+ * WorkloadMonitorReasonBucketClaimNotReady); cozystack-api copies the reason
+ * and message into the application's WorkloadsReady condition (golden 06).
+ */
+export function bucketClaimVerdict(claim: Obj | undefined): { reason: string; message: string } {
+  if (!claim || claim.status?.bucketReady === true) return { reason: '', message: '' };
+  const cls = claim.spec?.bucketClassName;
+  return { reason: 'BucketClaimNotReady', message: cls ? `BucketClaim ${claim.metadata.name} of bucket class ${cls} is not provisioned` : `BucketClaim ${claim.metadata.name} is not provisioned` };
 }
