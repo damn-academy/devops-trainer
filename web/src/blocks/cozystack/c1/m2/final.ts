@@ -13,7 +13,7 @@ export const M2_FINAL_QUIZ: QuizItem[] = [
   {
     id: 'cozy.q.c1-m2f-order',
     kind: 'order',
-    prompt: bi('Администратор поменял пресет базы `orders` с `t1.micro` на `t1.small`, и квоты хватает. Расставьте по порядку то, что происходит дальше.', 'The administrator changed the preset of the database `orders` from `t1.micro` to `t1.small`, and the quota is enough. Put what happens next in order.'),
+    prompt: bi('Администратор поменял пресет базы `orders` с `t1.micro` на `t1.small`, и квоты хватает. Расставьте по порядку то, что происходит дальше.', 'The administrator changed the preset of the `orders` database from `t1.micro` to `t1.small`, and the quota is enough. Put what happens next in order.'),
     steps: [
       { id: 'patch', text: bi('cozystack-api принимает изменённый объект Postgres', 'cozystack-api accepts the changed Postgres object') },
       { id: 'pre', text: bi('HelmRelease начинает обновление и запускает задание preflight', 'the HelmRelease starts an upgrade and runs the preflight job') },
@@ -43,19 +43,19 @@ spec:
     memory: 1Gi`,
     bug: [10, 11],
     why: {
-      10: bi('Явные `resources` заменяют пресет, поэтому экземпляр получает 4 процессора, а `t1.small` не используется. Уберите блок `resources`, и останется пресет.', 'Explicit `resources` replace the preset, so the instance gets 4 CPUs and `t1.small` is not used. Remove the `resources` block, and the preset remains.'),
+      10: bi('Явные `resources` переопределяют процессор и память пресета, поэтому экземпляр получает 4 процессора, а от `t1.small` не остаётся ничего. Уберите блок `resources`, и останется пресет.', 'Explicit `resources` override the preset’s CPU and memory, so the instance gets 4 CPUs and nothing of `t1.small` is left. Remove the `resources` block, and the preset remains.'),
       11: bi('Здесь задан процессор, который заменяет пресет: 4 вместо одного у `t1.small`.', 'This line sets the CPU that replaces the preset: 4 instead of the one of `t1.small`.'),
-      9: bi('Пресет записан верно, но действует он, только пока не заданы `resources`.', 'The preset is written correctly, but it applies only while `resources` are not set.'),
+      9: bi('Пресет записан верно, но оба его значения переопределены ключами `cpu` и `memory` из `resources`.', 'The preset is written correctly, but both its values are overridden by the keys `cpu` and `memory` of `resources`.'),
       8: bi('Размер тома не влияет на процессор пода.', 'The volume size does not affect the pod’s CPU.'),
     },
     concepts: ['cozy.resources-preset'],
   },
   mcq(
     'cozy.q.c1-m2f-conditions',
-    bi(`Через 15 минут после смены пресета условия базы \`orders\` выглядят так. Что с базой?\n\n\`\`\`\n${CONDITIONS}\n\`\`\``, `Fifteen minutes after a preset change the conditions of the database \`orders\` look like this. What is going on with the database?\n\n\`\`\`\n${CONDITIONS}\n\`\`\``),
+    bi(`Через 15 минут после смены пресета условия базы \`orders\` выглядят так. Что с базой?\n\n\`\`\`\n${CONDITIONS}\n\`\`\``, `Fifteen minutes after a preset change the conditions of the \`orders\` database look like this. What is going on with the database?\n\n\`\`\`\n${CONDITIONS}\n\`\`\``),
     options(
       [bi('База работает, а обновление чарта не прошло на задании preflight, и HelmRelease пробует снова', 'The database works, while the chart upgrade failed at the preflight job, and the HelmRelease is trying again'), bi('WorkloadsReady=True говорит, что экземпляры работают. Released=False с `pre-upgrade hooks failed` говорит, что задание перед обновлением не завершилось, а Progressing у Ready — что идёт новая попытка. Причину ищут в событиях задания.', 'WorkloadsReady=True says the instances work. Released=False with `pre-upgrade hooks failed` says the job before the upgrade did not finish, and Progressing on Ready says a new try is running. The cause is in the job’s events.')],
-      [bi('База остановлена, и данные недоступны', 'The database is stopped, and the data is unavailable'), bi('WorkloadsReady=True: экземпляры работают и отвечают.', 'WorkloadsReady=True: the instances work and answer.')],
+      [bi('База остановлена, и данные недоступны', 'The database is stopped, and the data is unavailable'), bi('Условие WorkloadsReady=True означает, что экземпляры работают и отвечают.', 'WorkloadsReady=True means that the instances work and answer.')],
       [bi('Обновление прошло, а сообщение осталось от прошлой попытки', 'The upgrade went through, and the message is left over from an earlier try'), bi('Тогда Ready было бы True с причиной UpgradeSucceeded.', 'Then Ready would be True with reason UpgradeSucceeded.')],
       [bi('Оператор CloudNativePG отказал в новом пресете', 'The CloudNativePG operator refused the new preset'), bi('До оператора дело не дошло: остановилось задание перед обновлением, а отказ оператора выглядел бы как ошибка admission webhook.', 'Things never reached the operator: the job before the upgrade stopped, and an operator refusal would look like an admission webhook error.')],
     ),
@@ -64,7 +64,7 @@ spec:
   {
     id: 'cozy.q.c1-m2f-quota',
     kind: 'multi',
-    prompt: bi('Администратор меняет пресет двух экземпляров базы `orders` с `t1.micro` на `t1.small`. Что из этого займёт лимиты процессора в квоте тенанта во время обновления? Отметьте все подходящие варианты.', 'The administrator changes the preset of the two instances of the database `orders` from `t1.micro` to `t1.small`. Which of these take CPU limits in the tenant’s quota during the upgrade? Select all that apply.'),
+    prompt: bi('Администратор меняет пресет двух экземпляров базы `orders` с `t1.micro` на `t1.small`. Что из этого займёт лимиты процессора в квоте тенанта во время обновления? Отметьте все подходящие варианты.', 'The administrator changes the preset of the two instances of the `orders` database from `t1.micro` to `t1.small`. Which of these take CPU limits in the tenant’s quota during the upgrade? Select all that apply.'),
     options: [
       { id: 'inst', text: bi('экземпляры базы, по 1 процессору каждый после замены', 'the database instances, 1 CPU each after the replacement'), correct: true, why: bi('Пресет `t1.small` даёт каждому экземпляру лимит в один процессор.', 'The `t1.small` limit is one CPU per instance.') },
       { id: 'pre', text: bi('задание preflight', 'the preflight job'), correct: true, why: bi('Ему нужен целый процессор лимитов.', 'It needs a whole CPU of limits.') },
@@ -84,17 +84,17 @@ spec:
       { id: 'u1', left: 'resourcesPreset: u1.small', right: bi('1 процессор, 4 ГиБ', '1 CPU, 4 GiB') },
       { id: 't1m', left: 'resourcesPreset: t1.medium', right: bi('2 процессора, 1 ГиБ', '2 CPUs, 1 GiB') },
     ],
-    explain: bi('Серия задаёт память на процессор: t1 — половина гибибайта, s1 — два, u1 — четыре. Размер в имени пресета задаёт число процессоров, и small даёт один процессор, а medium два. У машин `instanceType: u1.small` означает другое, один процессор и 2 ГиБ, потому что это таблица KubeVirt.', 'The series sets the memory per CPU: t1 half a gibibyte, s1 two, u1 four. The size sets the CPUs: small is one, medium two. For machines `instanceType: u1.small` means something else, one CPU and 2 GiB, because that is the KubeVirt table.'),
+    explain: bi('Серия задаёт память на процессор: в серии t1 на процессор приходится половина гибибайта, в s1 два гибибайта, в u1 четыре. Размер в имени пресета задаёт число процессоров, и small даёт один процессор, а medium два. У машин `instanceType: u1.small` означает другое, один процессор и 2 ГиБ, потому что это таблица KubeVirt.', 'The series sets the memory per CPU: t1 half a gibibyte, s1 two, u1 four. The size sets the CPUs: small is one, medium two. For machines `instanceType: u1.small` means something else, one CPU and 2 GiB, because that is the KubeVirt table.'),
     concepts: ['cozy.resources-preset'],
   },
   {
     id: 'cozy.q.c1-m2f-events',
     kind: 'fill-command',
-    prompt: bi('Обновление базы `orders` стоит на задании `postgres-orders-preflight`. Допишите команду, которая покажет события только этого задания.', 'The upgrade of the database `orders` is stuck on the job `postgres-orders-preflight`. Complete the command that shows the events of this job only.'),
+    prompt: bi('Обновление базы `audit` остановилось на задании `postgres-audit-preflight`. Допишите команду, которая покажет события только этого задания.', 'The upgrade of the `audit` database is stuck on the job `postgres-audit-preflight`. Complete the command that shows the events of this job only.'),
     template: 'kubectl get events -n tenant-academy --field-selector involvedObject.name=___',
-    answers: ['postgres-orders-preflight'],
+    answers: ['postgres-audit-preflight'],
     misconceptions: [
-      { match: '^\\s*postgres-orders\\s*$', why: bi('Так называется HelmRelease и объект Cluster. События отказа пишутся у задания.', 'That is the name of the HelmRelease and the Cluster object. The refusal events are written on the job.') },
+      { match: '^\\s*postgres-audit\\s*$', why: bi('Так называется HelmRelease и объект Cluster. События отказа пишутся у задания.', 'That is the name of the HelmRelease and the Cluster object. The refusal events are written on the job.') },
       { match: 'preflight-[a-z0-9]{5}', why: bi('Это имя пода, которого нет, потому что квота не дала его создать. События лежат у задания.', 'That is the name of a pod that does not exist: the quota did not let it be created. The events are on the job.') },
     ],
     explain: bi('Под, которому квота отказала, так и не появился, поэтому отказ записан в событиях его владельца, задания, с причиной FailedCreate и текстом exceeded quota.', 'The pod the quota refused never appeared, so the refusal is written in the events of its owner, the job, with reason FailedCreate and the text exceeded quota.'),
@@ -104,8 +104,8 @@ spec:
     'cozy.q.c1-m2f-delete',
     bi('Через пять минут после удаления базы `reports-test` в списке подов тенанта ещё видны строки `postgres-reports-test-init-job-…` со статусом Completed. Что это значит?', 'Five minutes after the database `reports-test` was deleted, the tenant’s pod list still shows `postgres-reports-test-init-job-…` lines with the status Completed. What does it mean?'),
     options(
-      [bi('Это хук Helm, который не входит в опись чарта: задание удалит Kubernetes через час после завершения', 'It is a Helm hook that is not in the chart’s inventory: Kubernetes deletes the job an hour after it finished'), bi('У задания начальной настройки задан срок жизни 3600 секунд после завершения, а Helm при удалении трогает только объекты из описи.', 'The init job has a time to live of 3600 seconds after it finished, while on deletion Helm touches only the objects in the inventory.')],
-      [bi('Удаление застряло, и база не удалена', 'The deletion is stuck, and the database is not deleted'), bi('Приложение, HelmRelease, Cluster и тома уже удалены. Завершённое задание удалению не мешает.', 'The application, the HelmRelease, the Cluster and the volumes are already deleted. A completed job does not block the deletion.')],
+      [bi('Это хук Helm, который не входит в опись чарта, и через час после завершения Kubernetes сам удалит это задание', 'It is a Helm hook that is not in the chart’s inventory, and Kubernetes deletes the job by itself an hour after it finished'), bi('У задания начальной настройки задан срок жизни 3600 секунд после завершения, а Helm при удалении трогает только объекты из описи.', 'The init job has a time to live of 3600 seconds after it finished, while on deletion Helm touches only the objects in the inventory.')],
+      [bi('Удаление не завершилось, и база не удалена', 'The deletion did not finish, and the database is not deleted'), bi('Приложение, HelmRelease, Cluster и тома уже удалены. Завершённое задание удалению не мешает.', 'The application, the HelmRelease, the Cluster and the volumes are already deleted. A completed job does not block the deletion.')],
       [bi('Данные базы ещё можно вернуть из этого пода', 'The database’s data can still be brought back from this pod'), bi('Под задания данных базы не хранит, а тома удалены вместе с Cluster.', 'The job’s pod holds no database data, and the volumes were deleted with the Cluster.')],
     ),
     ['cozy.upgrade-hooks', 'cozy.application'],
@@ -116,7 +116,7 @@ export const m2Final: Lesson = {
   id: `${BLOCK}.m2-final`,
   block: BLOCK,
   title: finalTitle(2),
-  summary: bi('Тест модуля проверяет, как вместе работают три двери к API, пресеты и квота, правка и удаление приложения и поиск причины, по которой обновление не идёт.', 'The module quiz checks how the three doors to the API, presets and the quota, changing and deleting an application and finding why an upgrade does not move work together.'),
+  summary: bi('Тест модуля проверяет, как вместе работают три двери к API, пресеты и квота, правка и удаление приложения и поиск причины, по которой обновление не идёт.', 'The quiz below checks the whole module together: the three doors to the API, presets and the quota, changing and deleting an application, and finding why an upgrade is stuck.'),
   introduces: [],
   uses: ['cozy.three-doors', 'cozy.resources-preset', 'cozy.upgrade-hooks', 'cozy.app-conditions', 'cozy.tenant-quota', 'cozy.cloudnative-pg'],
   tier: 'core',
@@ -126,8 +126,8 @@ export const m2Final: Lesson = {
   sections: [
     text(
       'recap',
-      'В этом модуле команда «Заказы» научилась менять свои приложения. Консоль, kubectl и Terraform меняют один и тот же объект, который не помнит, кто его менял, поэтому у каждого приложения одна дверь для правок, а Terraform при следующем запуске вернёт всё, что поменяли мимо его файла. Размер экземпляра задаёт пресет `<серия>.<размер>` или явные `resources`, которые его заменяют, и в квоту идут лимиты всех экземпляров и задания обновления, которым нужен процессор сверх того. Работающую базу оператор меняет по одному экземпляру, основной экземпляр последним, тома растут на месте, а уменьшить том нельзя, и отказ приходит от webhook CloudNativePG в условиях HelmRelease. Удаление уносит тома с данными, а остаются только завершённые задания-хуки. Если обновление не идёт, путь к причине ведёт от условий приложения к заданиям, их событиям и квоте `tenant-quota-allocated`. Тест ниже проверяет всё это вместе, а следующий модуль займётся пользователями и паролями Postgres.',
-      'In this module the Orders team learned to change its applications. The console, kubectl and Terraform change one and the same object, which does not remember who changed it, so each application has one door for changes, and on its next run Terraform returns everything changed outside its file. An instance’s size is set by a preset `<series>.<size>` or by explicit `resources`, which replace it, and the quota counts the limits of all instances plus the upgrade jobs, which need a CPU on top. The operator changes a running database one instance at a time, the primary last, volumes grow in place, and a volume cannot shrink: the refusal comes from the CloudNativePG webhook in the HelmRelease conditions. Deletion takes the volumes with the data, and only the completed hook jobs stay. If an upgrade does not move, the path to the cause goes from the application’s conditions to the jobs, their events and the quota `tenant-quota-allocated`. The quiz below checks all of this together, and the next module deals with Postgres users and passwords.',
+      'В этом модуле команда «Заказы» научилась менять свои приложения. Консоль, kubectl и Terraform меняют один и тот же объект, который не помнит, кто его менял, поэтому у каждого приложения одна дверь для правок, а Terraform при следующем запуске вернёт всё, что поменяли мимо его файла. Размер экземпляра задаёт пресет `<серия>.<размер>` или явные `resources`, которые переопределяют его по ключам, и в квоту идут лимиты всех экземпляров и задания обновления, которым нужен процессор сверх того. Работающую базу оператор меняет по одному экземпляру, основной экземпляр последним, тома растут на месте, а уменьшить том нельзя, и отказ webhook CloudNativePG виден в условии Released приложения. Удаление уносит тома с данными, а остаются только завершённые задания-хуки. Если обновление не завершается, путь к причине ведёт от условий приложения к событиям заданий и к квоте `tenant-quota-allocated`. Тест ниже проверяет всё это вместе, а следующий модуль займётся пользователями и паролями Postgres.',
+      'In this module the Orders team learned to change its applications. The console, kubectl and Terraform change one and the same object, which does not remember who changed it, so each application has one door for changes, and on its next run Terraform returns everything changed outside its file. An instance’s size is set by a preset `<series>.<size>` or by explicit `resources`, which override it key by key, and the quota counts the limits of all instances plus the upgrade jobs, which need a CPU on top. The operator changes a running database one instance at a time, the primary last, volumes grow in place, and a volume cannot shrink: the CloudNativePG webhook’s refusal shows in the application’s Released condition. Deletion takes the volumes with the data, and only the completed hook jobs stay. If an upgrade is stuck, the path to the cause goes from the application’s conditions to the jobs’ events and the quota `tenant-quota-allocated`. The quiz below checks all of this together, and the next module deals with Postgres users and passwords.',
       'review',
     ),
     moduleQuiz(2, M2_FINAL_QUIZ.map((q) => q.id)),
