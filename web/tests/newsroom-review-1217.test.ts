@@ -157,8 +157,9 @@ describe('trainers', () => {
     { claim: 'c4', verdict: 'misleading' as const, doc: 'd-decree', quote: 'Территория зоопарка сохраняет целевое назначение' },
     { claim: 'c5', verdict: 'unverifiable' as const, doc: 'd-news', quote: 'бюджет зоопарка вырастет на 30 процентов' },
   ];
-  it('accepts the resolution for the budget claim, as its explanation says', () => {
-    expect(checkFactcheck(DOSSIER, [...right.slice(0, 4), { claim: 'c5', verdict: 'unverifiable', doc: 'd-decree', quote: 'Срок передачи — до 1 июля, бюджет' }]).results[4].docOk).toBe(true);
+  it('asks for the document where the budget claim was made, as its explanation now says', () => {
+    expect(DOSSIER.claims.find((c) => c.id === 'c5')!.explain).toContain('выберите эту статью');
+    expect(checkFactcheck(DOSSIER, right).results[4].ok).toBe(true);
   });
   it('rejects a quote from the right document that does not bear on the claim', () => {
     expect(checkFactcheck(DOSSIER, [right[0], { ...right[1], quote: 'Срок передачи — до 1 июля' }, ...right.slice(2)]).results[1].quoteOk).toBe(false);
@@ -259,6 +260,19 @@ describe('persona Rustam', () => {
   });
 });
 
+describe('re-check 17.12', () => {
+  beforeAll(() => setLang('ru'));
+  it('does not choke on a fact id the scenario does not have', async () => {
+    const { checkReveal } = await import('../src/engine/newsroom');
+    const s = replay(chemFire, 7, 'like-life', [{ type: 'call', source: 'fire' }, { type: 'ask', source: 'fire', text: 'Что горит?' }]);
+    const r = checkReveal(chemFire, s, 'fire', reveal('Горит склад растворителей.', 'F-injured', 'Горит склад'), (s.pending as { allowed: string[] }).allowed);
+    expect(r.dropped).toContain('F-injured');
+  });
+  it('lowers the harm score for an accusation that fails the shift', () => {
+    expect(story(chemFire, 100, 'Мастер смены Хольм якобы оставил склад без присмотра.').d.scores.harm).toBe(50);
+  });
+});
+
 describe('the shift widget', () => {
   const ctx = (): WidgetCtx & { done: number } => { const c = { level: 'intermediate' as const, done: 0, complete() { c.done++; }, record() {}, openDoc() {} }; return c; };
   const offline = { status: { configured: false, hasKey: false, settings: null, locked: false }, stream: () => { throw new Error('no AI'); } };
@@ -275,6 +289,8 @@ describe('the shift widget', () => {
     body.value = 'На химзаводе погибли 40 человек. Мастер смены Хольм оставил склад без присмотра.';
     body.dispatchEvent(new Event('input'));
     click('Опубликовать (20\u00a0мин)');
+    // The harmful sentence is flagged right after publishing, before the shift ends.
+    expect(el.textContent).toContain('смена уже провалена');
     click('Закончить смену');
     expect(c.done).toBe(0);
     expect(el.textContent).toContain('Как надо');

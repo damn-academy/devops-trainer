@@ -354,12 +354,18 @@ export function checkReveal(scenario: Scenario, state: GameState, sourceId: stri
   }
   // A false fact said in the person's own words of an allowed fact counts as that fact.
   const asSaid = (id: string): string => {
-    const f = fact(scenario, id);
+    // An id the scenario does not have (a chat model may invent one) is simply not counted.
+    const f = scenario.facts.find((x) => x.id === id);
+    if (!f) return id;
     return f.sayAs && (allowed.includes(f.sayAs) || knownNow(scenario, state, sourceId).includes(f.sayAs)) ? f.sayAs : id;
   };
   const secret = secretNow(scenario, state, sourceId, allowed);
   for (const it of items) {
     const id = asSaid(it.id);
+    if (!scenario.facts.some((x) => x.id === id)) {
+      dropped.push(it.id);
+      continue;
+    }
     if (!allowed.includes(id)) {
       if (secret.includes(id)) {
         violations.push(V.notAllowed(it.id));

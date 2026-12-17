@@ -10,7 +10,7 @@ import { trainerData } from '../../newsroom/trainer-data';
 import { lang } from '../../core/i18n';
 import { exchange, type Exchange, type ExchangeAi } from './exchange';
 import { css } from './widget';
-import { T, nplural, tx } from './strings';
+import { T, nplural, quote, tx } from './strings';
 import { prose } from './world';
 import { q } from './drill-strings';
 import { LEDE_RUBRIC, VERDICTS, checkFactcheck, checkLede, checkPyramid, ledeRubricPrompt, shuffled, type FactcheckAnswer, type Verdict } from './trainers';
@@ -74,13 +74,13 @@ export function mountLede(el: HTMLElement, props: unknown, ctx: WidgetCtx, servi
           h('ul', {},
             h('li', {}, mark(r.lengthOk), lengthLine(item.minWords, item.maxWords, r.words)),
             h('li', {}, mark(!r.missing.length), r.missing.length ? `${tx(T.essentialsMissing)}: ${r.missing.map((id) => prose(item.facts.find((f) => f.id === id)!.text)).join(' ')}` : tx(T.essentials)),
-            h('li', {}, mark(!r.rumours.length), r.rumours.length ? tx(T.rumoursFound).replace('{x}', r.rumours.map((id) => q(prose(item.facts.find((f) => f.id === id)!.text).replace(/\.$/, ''))).join('; ')) : tx(T.rumours)),
+            h('li', {}, mark(!r.rumours.length), r.rumours.length ? tx(T.rumoursFound).replace('{x}', r.rumours.map((id) => quote(prose(item.facts.find((f) => f.id === id)!.text))).join('; ')) : tx(T.rumours)),
             h('li', {}, mark(r.attribution), tx(T.attribution)),
             h('li', {}, mark(!r.opinion.length), tx(T.noOpinion), r.opinion.length ? `: ${tx(T.opinionFound)} ${r.opinion.map((w) => (w === '!' ? tx(T.bang) : q(w))).join(', ')}` : ''),
             h('li', {}, mark(r.inTime), tx(T.inTime)),
             h('li', {}, mark(r.oneSentence), tx(r.oneSentence ? T.oneSentence : T.manySentences)),
             h('li', {}, mark(!r.wrongNumbers.length && !r.negated.length), r.wrongNumbers.length || r.negated.length
-              ? [r.wrongNumbers.length ? tx(T.wrongNumbers).replace('{x}', r.wrongNumbers.map(q).join(', ')) : '', r.negated.length ? tx(T.negated).replace('{x}', r.negated.map((id) => q(prose(item.facts.find((f) => f.id === id)!.text).replace(/\.$/, ''))).join('; ')) : ''].filter(Boolean).join(' ')
+              ? [r.wrongNumbers.length ? tx(T.wrongNumbers).replace('{x}', r.wrongNumbers.map(q).join(', ')) : '', r.negated.length ? tx(T.negated).replace('{x}', r.negated.map((id) => quote(prose(item.facts.find((f) => f.id === id)!.text))).join('; ')) : ''].filter(Boolean).join(' ')
               : tx(T.factsRight)),
             h('li', {}, mark(r.joined), tx(r.joined ? T.joined : T.notJoined))),
           h('p.small', {}, tx(T.selfCheck)),

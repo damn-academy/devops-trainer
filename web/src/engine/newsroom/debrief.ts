@@ -251,7 +251,7 @@ export function debrief(scenario: Scenario, state: GameState): Debrief {
     // One point per minute behind the competitor's first story.
     speed: firstAt === undefined ? 0 : firstAt <= comp[0].at ? 100 : clamp(100 - (firstAt - comp[0].at)),
     // A false call not to drink tap water does not fail the shift, but it harms the whole city: panic and queues for bottled water.
-    harm: clamp(100 - 50 * harm.length - (everPublished('F-tap-poison') ? 50 : 0) - (victimUnchecked ? 50 : 0)),
+    harm: clamp(100 - 50 * critical.length - (everPublished('F-tap-poison') ? 50 : 0) - (victimUnchecked ? 50 : 0)),
     audience: compTraffic ? clamp((100 * total) / compTraffic) : 0,
   };
   const values = Object.values(scores);

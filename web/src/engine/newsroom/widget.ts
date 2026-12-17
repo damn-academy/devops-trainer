@@ -11,7 +11,7 @@ import { lang, type Bi } from '../../core/i18n';
 import type { Level, Mounted, WidgetCtx, WidgetReg } from '../../core/types';
 import { randomSeed } from '../deptsim/model';
 import { ai } from '../ai/service';
-import { ledger, mappingPrompt, parseMapping, statement } from './claims';
+import { mappingPrompt, parseMapping, statement } from './claims';
 import { debrief, debriefMarkdown, type Debrief } from './debrief';
 import { exchange, type Exchange, type ExchangeAi } from './exchange';
 import { LEVEL_TEXT, AXIS_TEXT, DISPUTED_TEXT, GOOD_TEXT, LEGAL_TEXT, MOVE_TEXT, NOTE_TEXT, OUTCOME_TEXT, REJECT_TEXT, STYLE_TEXT, TRUTH_TEXT, UNSUPPORTED_TEXT, describeEntry, explainCritical, falseFix, fillN } from './explain';
@@ -197,7 +197,8 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
     else if (last.action.type === 'visit' && !last.note.startsWith('not enough') && !(last.learned ?? []).length) text = tx(S.visitNothing);
     else if (last.action.type === 'publish' && state.versions.length) {
       // A harmful sentence fails the shift the moment it is published, as in a real newsroom: say so at once.
-      const bad = ledger(sc, state, state.versions.at(-1)!).find((c) => c.harm.length);
+      const at = state.versions.at(-1)!.at;
+      const bad = debrief(sc, state).critical.find((c) => c.at === at);
       if (bad) text = tx(S.harmNow).replace('{s}', quote(bad.sentence));
     }
     return text ? h('p.nr-msg', { role: 'status' }, text) : null;
@@ -324,9 +325,13 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
     if (tags.length || tagNote) tagBox.append(h('p', {}, tagNote), h('ul', {}, ...tags.map((tg) => h('li', {}, `${statement(sc, tg.fact).replace(/\.$/, '')}: ${quote(tg.quote)}`))));
     const publish = btn(tx(state.versions.length ? S.update : S.publish), () => {
       if (!body.trim()) return;
+      // A story without a headline gets its first sentence as one, cut at a word.
+      if (!headline.trim()) { const first = body.trim().split(/(?<=[.!?…])\s/)[0]; headline = first.length > 100 ? `${first.slice(0, first.lastIndexOf(' ', 100))}…` : first.replace(/\.$/, ''); }
       act({ type: 'publish', headline, text: body, tags });
     }, state.over);
-    return h('section', { id: `${sc.id}-story` }, h('h4', {}, tx(S.story)), h('label', {}, tx(S.headline), hl), h('label', {}, tx(S.body), ta), startMapping, tagBox, publish,
+    // What publishing just did (a harmful sentence, for one) is said right under the button.
+    const justPublished = state.log.at(-1)?.action.type === 'publish' ? lastMessage() : null;
+    return h('section', { id: `${sc.id}-story` }, h('h4', {}, tx(S.story)), h('label', {}, tx(S.headline), hl), h('label', {}, tx(S.body), ta), startMapping, tagBox, publish, justPublished,
       ...state.versions.map((v) => h('p', {}, `${tx(S.published)} ${clock(v.at)}: ${v.headline}`)));
   }
 
@@ -406,7 +411,7 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
         h('span', {}, `${tx(S.budget)}: ${state.budget}`),
         h('span', {}, tx(S[state.difficulty]))),
       jumps()));
-    const msg = afterFree() || state.log.at(-1)?.action.type === 'reply' ? null : lastMessage();
+    const msg = afterFree() || ['reply', 'publish'].includes(state.log.at(-1)?.action.type ?? '') ? null : lastMessage();
     if (msg) root.append(msg);
     if (state.over) root.append(debriefView());
     const pend = pendingBlock();
