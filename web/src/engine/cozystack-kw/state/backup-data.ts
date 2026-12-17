@@ -2,7 +2,7 @@
 // replay. They preserve actual rows (including volatile SQL values), not SQL
 // statement re-execution. Object keys follow Barman cloud.py's server/base
 // and server/wals layouts; the archive payload is PGlite's portable data dir.
-import { databaseTransactionOpen, inspectDatabase, dumpDatabase, observeDatabaseWrites, observeDatabaseClose, restoreDatabase } from '../psql';
+import { databaseTransactionOpen, inspectDatabase, dumpDatabase, dumpDatabaseTar, observeDatabaseWrites, observeDatabaseClose, restoreDatabase } from '../psql';
 import { s3store } from '../apps/s3store';
 import { applyDelta, encodeDelta, gunzip, gzip } from './backup-delta';
 import { registerState } from '../ext';
@@ -60,7 +60,13 @@ export async function takeDatabaseBackup(cluster: string, location: ArchiveLocat
   return backup;
 }
 
+/** Counters of the archive's work, for diagnosing a slow terminal (tests read them). */
+export const archiveStats = { checkpoints: 0, materialized: 0, full: 0, ms: 0, bytes: 0, dumpMs: 0, deltaMs: 0, fingerprintMs: 0 };
 async function checkpoint(cluster: string, at: number, seed?: { data: Uint8Array; fingerprint: string }): Promise<void> {
+  const started = Date.now();
+  try { await writeCheckpoint(cluster, at, seed); } finally { archiveStats.ms += Date.now() - started; }
+}
+async function writeCheckpoint(cluster: string, at: number, seed?: { data: Uint8Array; fingerprint: string }): Promise<void> {
   const location = archives.get(cluster);
   if (!location || !s3store.hasBucket(location.bucket)) return;
   const items = checkpoints.get(cluster) ?? [];
@@ -72,17 +78,26 @@ async function checkpoint(cluster: string, at: number, seed?: { data: Uint8Array
   let prior = latest.get(cluster);
   if (!prior && items.length) {
     const previous = items.at(-1)!;
-    if (previous.bucket === location.bucket && previous.key.startsWith(`${location.prefix}/wals/`)) prior = { key: previous.key, bucket: previous.bucket, data: await materialize(cluster, previous.key, previous.bucket) };
+    if (previous.bucket === location.bucket && previous.key.startsWith(`${location.prefix}/wals/`)) { archiveStats.materialized++; prior = { key: previous.key, bucket: previous.bucket, data: await materialize(cluster, previous.key, previous.bucket) }; }
   }
   // A segment is stored as a delta to the previous one, so reading it back
   // replays its whole chain. Every MAX_CHAIN segments the archive stores the
   // full database instead, which keeps a restore (and the first write after
   // the baseline was lost) bounded however long the load ran.
   if (prior && chainDepth(cluster, prior.key, prior.bucket) >= MAX_CHAIN) prior = undefined;
-  const current = seed?.data ?? await gunzip(await dumpDatabase(cluster));
+  let t = Date.now();
+  const current = seed?.data ?? await dumpDatabaseTar(cluster);
+  archiveStats.dumpMs += Date.now() - t; archiveStats.bytes = current.length;
+  archiveStats.checkpoints++;
+  if (!prior) archiveStats.full++;
+  t = Date.now();
   const payload = prior ? await encodeDelta(prior.data, current) : await gzip(current);
+  archiveStats.deltaMs += Date.now() - t;
+  t = Date.now();
+  const print = seed?.fingerprint ?? await fingerprint(cluster);
+  archiveStats.fingerprintMs += Date.now() - t;
   s3store.putBinary(location.bucket, key, payload, 'application/gzip');
-  items.push({ at, key, bucket: location.bucket, fingerprint: seed?.fingerprint ?? await fingerprint(cluster), ...(prior ? { parent: { key: prior.key, bucket: prior.bucket } } : {}) });
+  items.push({ at, key, bucket: location.bucket, fingerprint: print, ...(prior ? { parent: { key: prior.key, bucket: prior.bucket } } : {}) });
   latest.set(cluster, { key, bucket: location.bucket, data: current });
   checkpoints.set(cluster, items);
 }

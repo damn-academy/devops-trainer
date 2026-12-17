@@ -38,6 +38,17 @@ export async function dumpDatabase(cluster: string): Promise<Blob> {
   return (await databaseFor(cluster)).dumpDataDir('gzip');
 }
 
+/**
+ * The uncompressed data directory (a tar), for the WAL archive's per-write
+ * checkpoints: compressing 30 MB and decompressing it again on every write
+ * kept a learner's psql waiting for minutes under load; the archive only
+ * compresses the changed blocks it stores.
+ */
+export async function dumpDatabaseTar(cluster: string): Promise<Uint8Array> {
+  if (!dbs.has(cluster) && saved.has(cluster)) return new Uint8Array(await new Response(saved.get(cluster)!.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  return new Uint8Array(await (await (await databaseFor(cluster)).dumpDataDir('none')).arrayBuffer());
+}
+
 /** Load lazily so restoring a tab does not instantiate every database at boot. */
 export async function restoreDatabase(cluster: string, archive: Blob): Promise<void> {
   const existing = dbs.get(cluster);
