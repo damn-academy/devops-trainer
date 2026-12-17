@@ -66,11 +66,29 @@ async function filesAt(chart: BundleChart): Promise<Record<string, string> | und
   return { ...chart.files, 'Chart.yaml': btoa(atob(yaml).replace(/^version:.*$/m, `version: ${version}`)) };
 }
 
+/**
+ * A release's values with the platform's sign-in setting of the tab. It is
+ * applied after valuesFrom, since the platform's values Secrets carry a
+ * `_cluster` block of their own. The platform of the courses signs people in
+ * through Keycloak (authentication.oidc.enabled), so `_cluster.oidc-enabled`
+ * is "true" whatever the published bundle carries: with it the info chart
+ * does not create the token Secret `tenant-<name>` of the service account
+ * bound to cozy:tenant (packages/extra/info/templates/serviceaccount.yaml:1-2),
+ * and tenantsecrets lists only the tenant kubeconfig and the applications'
+ * secrets. The other charts that read the flag render nothing more with it
+ * in the tab: the tenant chart's KeycloakRealmGroup needs the Keycloak
+ * operator's API (apps/tenant/templates/keycloakgroups.yaml), and the
+ * Kubernetes chart's Keycloak client needs oidc.mode System (default None).
+ */
+export function platformValues(values: Obj = {}): Obj {
+  return mergeValues(values, { _cluster: { 'oidc-enabled': 'true' } });
+}
+
 export async function renderChart(kube: Kube, hr: Obj, chart: BundleChart, bundle: Bundle): Promise<string> {
   const api = (globalThis as typeof globalThis & { cozyWasm?: CozyWasm }).cozyWasm;
   if (!api?.renderChart) throw new Error('cozy.wasm does not provide the Helm renderer; rebuild the platform assets');
   return api.renderChart(JSON.stringify({
-    files: await filesAt(chart), values: await helmValues(kube, hr, bundle.defaultValues),
+    files: await filesAt(chart), values: platformValues(await helmValues(kube, hr, bundle.defaultValues)),
     name: hr.spec?.releaseName ?? hr.metadata.name,
     namespace: hr.spec?.targetNamespace ?? hr.metadata.namespace,
     revision: (hr.status?.history?.[0]?.version ?? 0) + 1,

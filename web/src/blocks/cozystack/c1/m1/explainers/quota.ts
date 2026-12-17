@@ -102,6 +102,8 @@ export interface QuotaState {
   pods: QPod[];
   /** Where the order is: not sent, accepted, refused at creation. */
   order: 'none' | 'sent' | 'accepted' | 'refused';
+  /** The namespace of the ordered application. */
+  ns?: string;
   /** Lines of the conditions of the application, as kubectl prints them. */
   conditions: string[];
   /** What kubectl shows at this step. */
@@ -232,7 +234,7 @@ export function quotaRun(p: Params, broken: Set<string>): Frame<QuotaState>[] {
     'Сервер cozystack-api проверяет права и схему, а квоту приложений при создании не проверяет. Он принимает объект reports и создаёт по нему HelmRelease postgres-reports, то есть передаёт заказ контроллеру Helm.',
     'The server cozystack-api checks rights and the schema, but does not check the quota of applications at creation. It accepts the object reports and creates the HelmRelease postgres-reports from it, which hands the order to the Helm controller.',
   ), 'api', {
-    order: 'accepted', helm: 'installing', at: 'helm', from: 'api', card: ['HelmRelease', 'postgres-reports'],
+    order: 'accepted', ns, helm: 'installing', at: 'helm', from: 'api', card: ['HelmRelease', 'postgres-reports'],
     conditions: ["Ready=Unknown Progressing: Running 'install' action with timeout of 10m0s"],
     out: [`$ kubectl get postgreses.apps.cozystack.io -n ${ns} reports`, 'NAME      READY     WORKLOADS   AGE   VERSION', 'reports   Unknown   <none>      1s    <unknown>'],
   });
@@ -640,7 +642,7 @@ export const quotaScene: Scene<QuotaState> = {
     const s = f.state;
     // The stop block above already prints the refused command: it is not repeated here.
     const lines = f.stop && f.stop.tool.startsWith(s.out[0] ?? '\u0000') ? [] : s.conditions.length && !s.out.length ? [] : s.out;
-    const cond = s.conditions.length ? [`$ kubectl get postgreses.apps.cozystack.io reports -o jsonpath='{range .status.conditions[*]}…{end}'`, ...s.conditions] : [];
+    const cond = s.conditions.length ? [`$ kubectl get postgreses.apps.cozystack.io -n ${s.ns ?? 'tenant-academy'} reports -o jsonpath='{range .status.conditions[*]}…{end}'`, ...s.conditions] : [];
     const all = [...lines, ...(lines.length && cond.length ? [''] : []), ...cond];
     if (!all.length) return null;
     return h('div.dx-below', {}, h('h5', {}, t(bi('Что покажет kubectl', 'What kubectl shows'))), h('pre.dx-term.dx-wrap', {}, all.join('\n')));

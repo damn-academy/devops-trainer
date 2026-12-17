@@ -41,7 +41,7 @@ export const PRESETS_QUIZ: QuizItem[] = [
     'cozy.q.c1-preset-headroom',
     bi('В квоте тенанта осталось в точности столько лимитов процессора, сколько займут два экземпляра базы `orders` после смены пресета с `t1.micro` на `t1.small`, то есть ещё 1 процессор. Пройдёт ли обновление?', 'The tenant’s quota has exactly as much CPU limit left as two instances of the `orders` database will take after changing the preset from `t1.micro` to `t1.small`, that is, one more CPU. Will the upgrade go through?'),
     options(
-      [bi('Нет, после смены пресета задание проверки сортировки строк просит ещё 1 процессор, а выросшие экземпляры уже заняли весь остаток', 'No, after the preset change the collation repair job asks for one more CPU, and the grown instances have already taken all that was left'), bi('Каждому заданию обновления Postgres нужен целый процессор лимитов сверх того, что занимают экземпляры. Так на эталонной платформе обновление остановилось на задании после обновления. Держите в квоте запас хотя бы в один процессор.', 'Each Postgres upgrade job needs a whole CPU of limits on top of what the instances take. This is how an upgrade on the reference platform stopped at the job after the upgrade. Keep at least one CPU of headroom in the quota.')],
+      [bi('Нет, после смены пресета задание проверки сортировки строк просит ещё 1 процессор, а выросшие экземпляры уже заняли весь остаток', 'No, after the preset change the collation repair job asks for one more CPU, and the grown instances have already taken all that was left'), bi('Каждому заданию обновления Postgres нужен целый процессор лимитов сверх того, что занимают экземпляры. Так на эталонной платформе обновление, которому квоты хватало только на выросшие экземпляры, остановилось на задании `collation-repair-start` после обновления. Держите в квоте запас хотя бы в один процессор.', 'Each Postgres upgrade job needs a whole CPU of limits on top of what the instances take. This is how, on the reference platform, an upgrade whose quota held only the grown instances stopped at the job `collation-repair-start` after the upgrade. Keep at least one CPU of headroom in the quota.')],
       [bi('Да, квоты хватает в точности', 'Yes, the quota is exactly enough'), bi('Квоты хватает на выросшие экземпляры, но не на задание, которое запускается после них.', 'The quota is enough for the grown instances but not for the job that runs after them.')],
       [bi('Да, потому что квота не проверяет обновления, а только новые заказы', 'Yes, because the quota checks only new orders, not upgrades'), bi('Квота проверяет каждый новый под, и обновление тоже создаёт поды: задания и пересозданные экземпляры.', 'The quota checks every new pod, and an upgrade creates pods too: jobs and recreated instances.')],
     ),
@@ -76,6 +76,14 @@ pod-postgres-orders-2   postgres   postgres   50m   268435456   true
 $ kubectl get resourcequota -n tenant-academy tenant-quota
 NAME           REQUEST                                                                                       LIMIT
 tenant-quota   requests.cpu: 100m/800m, requests.memory: 536870912/17179869184, requests.storage: 4Gi/60Gi   limits.cpu: 1/8, limits.memory: 512Mi/16Gi`;
+
+/** goldens/1.8.0 transcript 10, lines 71-76: the HelmRelease events after teama gave one CPU back, newest last. */
+const STOPS = `$ kubectl get events -n tenant-academy --field-selector involvedObject.kind=HelmRelease,involvedObject.name=postgres-orders --sort-by=.lastTimestamp
+LAST SEEN   TYPE      REASON             OBJECT                        MESSAGE
+28m         Normal    InstallSucceeded   helmrelease/postgres-orders   Helm install succeeded for release tenant-academy/postgres-orders.v1 with chart postgres@0.0.0+746fab0ad290
+11m         Warning   UpgradeFailed      helmrelease/postgres-orders   Helm upgrade failed for release tenant-academy/postgres-orders with chart postgres@0.0.0+746fab0ad290: pre-upgrade hooks failed: failed early due to stalled resources: [Job/tenant-academy/postgres-orders-preflight status: 'Failed']...
+6m17s       Warning   UpgradeFailed      helmrelease/postgres-orders   Helm upgrade failed for release tenant-academy/postgres-orders with chart postgres@0.0.0+746fab0ad290: post-upgrade hooks failed: failed early due to stalled resources: [Job/tenant-academy/postgres-orders-collation-repair-start status: 'Failed']...
+46s         Warning   UpgradeFailed      helmrelease/postgres-orders   Helm upgrade failed for release tenant-academy/postgres-orders with chart postgres@0.0.0+746fab0ad290: pre-upgrade hooks failed: failed early due to stalled resources: [Job/tenant-academy/postgres-orders-preflight status: 'Failed']...`;
 
 const PREFLIGHT = `$ kubectl get events -n tenant-academy --field-selector involvedObject.name=postgres-orders-preflight --sort-by=.lastTimestamp | tail -1
 27s   Warning   FailedCreate   job/postgres-orders-preflight   Error creating: pods "postgres-orders-preflight-crjrp" is forbidden: exceeded quota: tenant-quota-allocated, requested: limits.cpu=1, used: limits.cpu=5750m, limited: limits.cpu=6`;
@@ -126,6 +134,12 @@ export const presets: Lesson = {
       'Instances are not the only thing the quota counts. On every upgrade the Postgres chart runs [[cozy.upgrade-hooks|upgrade jobs]], the jobs Helm runs before and after an upgrade (they are called Helm hooks). Before the upgrade the preflight job checks whether it can be done, and the locale check job compares the database’s language settings. After the upgrade the setup job `init-job` brings the users and rights in line with the description, and the collation repair job checks whether indexes need rebuilding. The jobs run one at a time, and each needs a whole CPU of limits on top of what the instances take. On the reference platform the preset upgrade of the `orders` database stopped right here, when the quota had less CPU left than the job asked for:',
     ),
     figure('preflight', PREFLIGHT),
+    text(
+      'hooks-after',
+      'Затем суперадминистратор academy вернул один процессор из квоты дочернего тенанта teama, и задание preflight прошло. Обновление всё равно не закончилось: экземпляры перешли на новый пресет и заняли освободившийся процессор, и теперь места не хватило уже заданию после обновления, `collation-repair-start`. Следующая попытка снова остановилась на preflight, потому что выросшие экземпляры заняли место и для него. События HelmRelease показывают эти остановки по порядку, самая свежая внизу:',
+      'Then a super-admin of academy gave back one CPU from the quota of the child tenant teama, and the preflight job went through. The upgrade still did not finish: the instances moved to the new preset and took the freed CPU, and now there was no room for the job after the upgrade, `collation-repair-start`. The next attempt stopped at preflight again, because the grown instances had taken its room too. The HelmRelease events show these stops in order, the newest at the bottom:',
+    ),
+    figure('stops', STOPS),
     callout(
       'headroom',
       'note',

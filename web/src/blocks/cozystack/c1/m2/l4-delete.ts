@@ -58,13 +58,17 @@ const INVENTORY = `  Inventory:
       Id:  tenant-academy_postgres-orders-ca_internal.cozystack.io_TenantProjection
       Id:  tenant-academy_postgres-orders_cozystack.io_WorkloadMonitor`;
 
+/**
+ * The pods of orders right after the deletion: the pod list of transcript 10 (the same pods, recorded
+ * before the deletion) without what the garbage collector removes with the Cluster, its instances
+ * postgres-orders-1 and -2 and the Job collation-repair with its pod (ownerReferences to the Cluster,
+ * collation-repair.yaml:135-152). The hook Jobs init-job and collation-repair-start keep their completed
+ * pods until ttlSecondsAfterFinished: 3600 runs out (init-job.yaml, collation-repair.yaml).
+ */
 const JOBS = `$ kubectl get pods -n tenant-academy | grep -E 'NAME|orders'
 NAME                                           READY   STATUS      RESTARTS   AGE
-postgres-orders-1                              1/1     Running     0          20m
-postgres-orders-2                              1/1     Running     0          19m
-postgres-orders-collation-repair-2c4tp         0/1     Completed   0          18m
-postgres-orders-collation-repair-start-9trjc   0/1     Completed   0          18m
-postgres-orders-init-job-6dmn4                 0/1     Completed   0          18m`;
+postgres-orders-collation-repair-start-9trjc   0/1     Completed   0          19m
+postgres-orders-init-job-6dmn4                 0/1     Completed   0          19m`;
 
 export const deleteLeftovers: Lesson = {
   id: `${BLOCK}.delete-leftovers`,
