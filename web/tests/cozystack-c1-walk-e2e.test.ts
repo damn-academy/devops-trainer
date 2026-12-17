@@ -12,7 +12,8 @@
 //     npx vitest run tests/cozystack-c1-walk-e2e.test.ts --maxWorkers=1
 
 import './cozystack-c1-walk-env';
-import { afterAll, afterEach } from 'vitest';
+import { writeFileSync } from 'node:fs';
+import { afterAll, afterEach, beforeAll } from 'vitest';
 import { harness, quotaLine, walkStop } from './cozystack-c1-labs-harness';
 // In course order; C1_LABS_ONLY narrows the walk as it narrows each file.
 import './cozystack-c1-labs-a-e2e.test';
@@ -26,4 +27,10 @@ afterEach(async (ctx) => {
   w.log.push(line);
   console.log(line);
 });
-afterAll(() => walkStop());
+// The trace every 15 s, so a run the watchdog kills still leaves it.
+let live: ReturnType<typeof setInterval> | undefined;
+beforeAll(() => {
+  const file = process.env.COZYSTACK_LAB_LOG;
+  if (file) live = setInterval(() => { try { writeFileSync(file, w.log.join('\n')); } catch { /* the next tick retries */ } }, 15_000);
+});
+afterAll(() => { clearInterval(live); walkStop(); });
