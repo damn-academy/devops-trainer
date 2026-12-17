@@ -4,7 +4,9 @@
 // Checked on Cozystack 1.8.0: packages/system/vm-default-images/values.yaml,
 // packages/apps/vm-disk and vm-instance (values, templates/service.yaml),
 // packages/system/kubevirt/templates/kubevirt-cr.yaml (vmRolloutStrategy:
-// LiveUpdate), golden 07-vm.txt.
+// LiveUpdate), golden 07-vm.txt, golden 09-access-levels.txt (the restart
+// subresource for use, admin and super-admin) and screenshot 04 (Start,
+// Restart, Stop in the console).
 
 import { bi } from '../../../../core/i18n';
 import type { Concept } from '../../../../core/types';
@@ -32,11 +34,11 @@ export const M8_CONCEPTS: Concept[] = [
     'The external address of a machine is an address from the MetalLB pool that reaches the machine from outside the cluster. It is turned on by `external: true` on a VMInstance: the chart creates a Service `vm-instance-<name>` of type LoadBalancer. In `PortList` mode (the default) only the ports listed in `externalPorts` get through from outside, 22 by default, while `WholeIP` mode gives the machine the whole address with every port.',
   ], { ru: ['внешнего адреса машины', 'внешний адрес', 'внешнего адреса'], en: ['external address', 'externalPorts'] }),
   c('cozy.live-update', 'vm-changes', ['LiveUpdate', 'LiveUpdate'], [
-    'LiveUpdate — режим KubeVirt, в котором часть изменений машины доходит до работающей машины без перезапуска. Cozystack включает его для всей платформы. Добавить памяти и процессоров можно на ходу: KubeVirt переносит машину живой миграцией на новый под с бо́льшими ресурсами. Уменьшение памяти, смена дисков и `cloudInitSeed` требуют перезапуска.',
-    'LiveUpdate is a KubeVirt mode in which some changes to a machine reach the running machine without a restart. Cozystack turns it on for the whole platform. Memory and CPUs can be added on the fly: KubeVirt moves the machine by live migration to a new pod with more resources. Reducing memory, changing disks and `cloudInitSeed` need a restart.',
+    'LiveUpdate — режим KubeVirt, в котором часть изменений машины доходит до работающей машины без перезапуска. Cozystack включает его для всей платформы. Рост памяти и процессоров KubeVirt применяет на ходу, если машину можно перенести живой миграцией: он создаёт новый под с бо́льшими ресурсами и переносит туда машину, поэтому на время переезда в квоте тенанта должно быть место для второго пода. Если перенести машину нельзя, изменение ждёт перезапуска. Уменьшение памяти, смена дисков и `cloudInitSeed` требуют перезапуска всегда.',
+    'LiveUpdate is a KubeVirt mode in which some changes to a machine reach the running machine without a restart. Cozystack turns it on for the whole platform. KubeVirt applies growing memory and CPUs on the fly if the machine can be moved by live migration: it creates a new pod with more resources and moves the machine there, so during the move the tenant’s quota must have room for a second pod. If the machine cannot be moved, the change waits for a restart. Reducing memory, changing disks and `cloudInitSeed` always need a restart.',
   ]),
   c('cozy.restart-required', 'vm-changes', ['RestartRequired', 'RestartRequired'], [
-    'RestartRequired — условие машины KubeVirt, которое говорит, что изменение принято, но до работающей машины дойдёт только после перезапуска. Его сообщение объясняет причину, например «a non-live-updatable field was changed in the template spec». Перезапускают машину в Cozystack полем `runStrategy`, которому сначала задают значение `Halted`, а потом снова `Always`.',
-    'RestartRequired is a condition of a KubeVirt machine saying a change was accepted but will reach the running machine only after a restart. Its message explains why, for example "a non-live-updatable field was changed in the template spec". In Cozystack a machine is restarted with the `runStrategy` field: first `Halted`, then `Always` again.',
+    'RestartRequired — условие машины KubeVirt, которое говорит, что изменение принято, но до работающей машины дойдёт только после перезапуска. Его сообщение объясняет причину, например «a non-live-updatable field was changed in the template spec». Перезапускают машину кнопкой Restart в консоли или командой `virtctl restart`, и это разрешено уже уровню доступа `use`. Тот же результат даёт смена `runStrategy` на `Halted` и обратно на `Always`, но это изменение приложения, и его может сделать только уровень `admin` и выше.',
+    'RestartRequired is a condition of a KubeVirt machine saying a change was accepted but will reach the running machine only after a restart. Its message explains why, for example "a non-live-updatable field was changed in the template spec". A machine is restarted with the Restart button in the console or with `virtctl restart`, which the `use` access level is already allowed to do. Setting `runStrategy` to `Halted` and back to `Always` has the same effect, but that changes the application, which only `admin` and above may do.',
   ]),
 ];

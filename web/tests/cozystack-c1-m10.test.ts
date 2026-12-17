@@ -19,14 +19,14 @@ export const PENDING_C1_LABS = ['c1.front-https', 'c1.db-external'] as const;
 checkModule('C1 module 10', M10_LESSONS, M10_CONCEPTS, M10_QUIZ, { 'cozystack-app-teams.lab-front-https': 'c1.front-https', 'cozystack-app-teams.lab-db-external': 'c1.db-external' }, 'cozystack-app-teams.m10-final', PENDING_C1_LABS);
 
 it('lists the module 10 lessons in order with the minutes of the design', () => {
-  expect(M10_MODULE.lessons).toEqual(['cozystack-app-teams.request-path', 'cozystack-app-teams.lab-front-https', 'cozystack-app-teams.lab-db-external', 'cozystack-app-teams.m10-final']);
+  expect(M10_MODULE.lessons).toEqual(['cozystack-app-teams.request-path', 'cozystack-app-teams.lab-front-https', 'cozystack-app-teams.own-address', 'cozystack-app-teams.lab-db-external', 'cozystack-app-teams.m10-final']);
   expect(M10_MODULE.title.ru).toBe('Модуль 10. Публикация наружу');
-  expect(M10_LESSONS.map((l) => l.minutes)).toEqual([25, 35, 25, 15]);
+  expect(M10_LESSONS.map((l) => l.minutes)).toEqual([20, 35, 15, 25, 15]);
 });
 
 it('names the objects as the 1.8.0 charts do', () => {
   const all = JSON.stringify(M10_LESSONS);
-  for (const name of ['kubernetes-front-ingress-nginx', 'ssl-passthrough', '30001', 'node-role.kubernetes.io/ingress-nginx', 'postgres-<имя>-external-write', 'host all all all reject', 'namespace.cozystack.io/host']) expect(all, name).toContain(name);
+  for (const name of ['kubernetes-front-ingress-nginx', 'ssl-passthrough', '30001', 'node-role.kubernetes.io/ingress-nginx', 'cert-manager.io/cluster-issuer', 'postgres-<имя>-external-write', 'host all all all reject', 'namespace.cozystack.io/host', 'whitelistHTTP']) expect(all, name).toContain(name);
 });
 
 describe('the model «Путь запроса»', () => {

@@ -1,9 +1,13 @@
 // Module 2, lesson 2 «Пресеты, ресурсы и типы экземпляров». resourcesPreset
 // `<series>.<size>` (cozy-lib _resourcepresets.tpl: series t1 1:0.5, c1 1:1,
 // s1 1:2, u1 1:4, m1 1:8; sizes nano 250m … 4xlarge 32) and explicit
-// `resources`, which replace the preset; requests are a tenth of the CPU
-// limit and equal to the memory limit (_resources.tpl, cpuAllocationRatio 10);
-// the upgrade hooks of Postgres need a whole CPU of limits (transcript 10);
+// `resources`, which override the preset key by key (mergeOverwrite in
+// cozy-lib.resources.defaultingSanitize, _resources.tpl:175-215); requests are
+// a tenth of the CPU limit and equal to the memory limit (_resources.tpl,
+// cpuAllocationRatio 10); the hooks of Postgres (preflight and locale-check
+// pre-upgrade, init-job and collation-repair-start post-install/post-upgrade)
+// each need a whole CPU of limits and run one at a time (_postgresjobs.tpl,
+// transcript 10);
 // KubeVirt instance types of VMInstance are another table with the same names
 // (kubevirt-instancetypes: u1.small = 1 vCPU, 2Gi). Outputs: transcripts 03,
 // 08 and 10.
@@ -19,7 +23,7 @@ export const PRESETS_QUIZ: QuizItem[] = [
     options(
       [bi('Лимиты 1 процессор и 2 ГиБ, запросы 100m и 2 ГиБ', 'Limits of 1 CPU and 2 GiB, requests of 100m and 2 GiB'), bi('Серия s1 даёт на процессор 2 ГиБ памяти, размер small — один процессор. Запрос процессора платформа считает десятой частью лимита, а запрос памяти равен лимиту.', 'The s1 series gives 2 GiB of memory per CPU, and the small size is one CPU. The platform counts the CPU request as a tenth of the limit, and the memory request equals the limit.')],
       [bi('Лимиты 1 процессор и 512 МиБ', 'Limits of 1 CPU and 512 MiB'), bi('Это `t1.small`, потому что в серии t1 на процессор приходится половина гибибайта.', 'That is `t1.small`: the t1 series has half a gibibyte per CPU.')],
-      [bi('Лимиты 1 процессор и 2 ГиБ, запросы равны лимитам', 'Limits of 1 CPU and 2 GiB, requests equal to the limits'), bi('Запрос процессора в десять раз меньше лимита, потому что платформа выделяет на виртуальный процессор десятую часть настоящего.', 'The CPU request is ten times smaller than the limit, because the platform reserves a tenth of a real CPU per virtual CPU.')],
+      [bi('Лимиты 1 процессор и 2 ГиБ, запросы равны лимитам', 'Limits of 1 CPU and 2 GiB, requests equal to the limits'), bi('Запрос процессора в десять раз меньше лимита, потому что платформа выделяет на виртуальный процессор десятую часть физического процессора.', 'The CPU request is ten times smaller than the limit, because the platform reserves a tenth of a physical CPU per virtual CPU.')],
     ),
     ['cozy.resources-preset'],
   ),
@@ -27,15 +31,15 @@ export const PRESETS_QUIZ: QuizItem[] = [
     'cozy.q.c1-preset-both',
     bi('В манифесте базы стоят и `resourcesPreset: t1.small`, и `resources: {cpu: "2", memory: 1Gi}`. Какие лимиты получит экземпляр?', 'A database manifest has both `resourcesPreset: t1.small` and `resources: {cpu: "2", memory: 1Gi}`. What limits does an instance get?'),
     options(
-      [bi('2 процессора и 1 ГиБ, потому что явные ресурсы заменяют пресет', '2 CPUs and 1 GiB, because explicit resources replace the preset'), bi('Чарт берёт пресет, только когда `resources` пусты. Здесь они заданы, и пресет не используется.', 'The chart uses the preset only when `resources` are empty. Here they are set, and the preset is not used.')],
-      [bi('1 процессор и 512 МиБ, потому что пресет важнее', '1 CPU and 512 MiB, because the preset wins'), bi('Наоборот, пресет действует, только пока `resources` не заданы.', 'The other way round: the preset applies only while `resources` are not set.')],
-      [bi('3 процессора и 1,5 ГиБ, потому что значения пресета и `resources` складываются', '3 CPUs and 1.5 GiB, because the preset values and `resources` add up'), bi('Значения не складываются, и действует только одно из двух описаний.', 'The values do not add up, and only one of the two descriptions applies.')],
+      [bi('2 процессора и 1 ГиБ, потому что явные ресурсы переопределяют пресет', '2 CPUs and 1 GiB, because explicit resources override the preset'), bi('Каждый ключ, заданный в `resources`, заменяет значение пресета. Здесь заданы оба ключа, `cpu` и `memory`, поэтому от пресета не остаётся ничего.', 'Each key set in `resources` replaces the preset’s value. Here both keys, `cpu` and `memory`, are set, so nothing of the preset is left.')],
+      [bi('1 процессор и 512 МиБ, потому что пресет важнее', '1 CPU and 512 MiB, because the preset wins'), bi('Наоборот, пресет даёт значения только тем ключам, которых нет в `resources`.', 'The other way round: the preset supplies values only for the keys missing from `resources`.')],
+      [bi('3 процессора и 1,5 ГиБ, потому что значения пресета и `resources` складываются', '3 CPUs and 1.5 GiB, because the preset values and `resources` add up'), bi('Значения не складываются, потому что каждый ключ, заданный в `resources`, заменяет значение пресета.', 'The values do not add up, because each key set in `resources` replaces the preset’s value.')],
     ),
     ['cozy.resources-preset'],
   ),
   mcq(
     'cozy.q.c1-preset-headroom',
-    bi('В квоте тенанта осталось в точности столько лимитов процессора, сколько займут два экземпляра базы `orders` после смены пресета с `t1.micro` на `t1.small`, то есть ещё 1 процессор. Пройдёт ли обновление?', 'The tenant’s quota has exactly as much CPU limit left as two instances of the database `orders` will take after changing the preset from `t1.micro` to `t1.small`, that is, one more CPU. Will the upgrade go through?'),
+    bi('В квоте тенанта осталось в точности столько лимитов процессора, сколько займут два экземпляра базы `orders` после смены пресета с `t1.micro` на `t1.small`, то есть ещё 1 процессор. Пройдёт ли обновление?', 'The tenant’s quota has exactly as much CPU limit left as two instances of the `orders` database will take after changing the preset from `t1.micro` to `t1.small`, that is, one more CPU. Will the upgrade go through?'),
     options(
       [bi('Нет, после смены пресета задание проверки сортировки строк просит ещё 1 процессор, а выросшие экземпляры уже заняли весь остаток', 'No, after the preset change the collation repair job asks for one more CPU, and the grown instances have already taken all that was left'), bi('Каждому заданию обновления Postgres нужен целый процессор лимитов сверх того, что занимают экземпляры. Так на эталонной платформе обновление остановилось на задании после обновления. Держите в квоте запас хотя бы в один процессор.', 'Each Postgres upgrade job needs a whole CPU of limits on top of what the instances take. This is how an upgrade on the reference platform stopped at the job after the upgrade. Keep at least one CPU of headroom in the quota.')],
       [bi('Да, квоты хватает в точности', 'Yes, the quota is exactly enough'), bi('Квоты хватает на выросшие экземпляры, но не на задание, которое запускается после них.', 'The quota is enough for the grown instances but not for the job that runs after them.')],
@@ -81,8 +85,8 @@ export const presets: Lesson = {
   block: BLOCK,
   title: bi('Пресеты, ресурсы и типы экземпляров', 'Presets, resources and instance types'),
   summary: bi(
-    'Размер экземпляра приложения задают пресетом `resourcesPreset` вида `<серия>.<размер>` или явными `resources`, которые заменяют пресет. Каждый экземпляр получает эти значения как лимиты, запрос процессора равен десятой части лимита, а запрос памяти равен лимиту, и в квоту тенанта идут лимиты всех экземпляров вместе с заданиями обновления. Размер машины задаёт тип экземпляра KubeVirt, у которого свои значения при тех же именах.',
-    'An application instance’s size is set with the preset `resourcesPreset` of the form `<series>.<size>` or with explicit `resources`, which replace the preset. Each instance gets these values as limits, the CPU request is a tenth of the limit and the memory request equals the limit, and the limits of all instances, together with the upgrade jobs, count against the tenant’s quota. A machine’s size is set by a KubeVirt instance type, which has its own values under the same names.',
+    'Размер экземпляра приложения задают пресетом `resourcesPreset` вида `<серия>.<размер>` или явными `resources`, которые переопределяют его по ключам. Каждый экземпляр получает эти значения как лимиты, запрос процессора равен десятой части лимита, а запрос памяти равен лимиту, и в квоту тенанта идут лимиты всех экземпляров вместе с заданиями обновления. Размер машины задаёт тип экземпляра KubeVirt, у которого свои значения при тех же именах.',
+    'An application instance’s size is set with the preset `resourcesPreset` of the form `<series>.<size>` or with explicit `resources`, which override it key by key. Each instance gets these values as limits, the CPU request is a tenth of the limit and the memory request equals the limit, and the limits of all instances, together with the upgrade jobs, count against the tenant’s quota. A machine’s size is set by a KubeVirt instance type, which has its own values under the same names.',
   ),
   introduces: ['cozy.resources-preset', 'cozy.upgrade-hooks'],
   uses: ['cozy.tenant-quota', 'cozy.instance-type', 'cozy.vminstance', 'k8s.resources', 'k8s.pod'],
@@ -94,7 +98,7 @@ export const presets: Lesson = {
     text(
       'hook',
       'Отчёты, которые строит база `reports`, стали медленными, и команда решила дать ей больше памяти. В манифесте для этого два поля, `resourcesPreset` и `resources`, а квота тенанта уже наполовину занята. Этот урок объясняет, что делает каждое поле, сколько процессора и памяти получит экземпляр, сколько это займёт в квоте и почему обновлению нужен запас сверх того.',
-      'The reports built by the database `reports` have become slow, and the team decided to give it more memory. A manifest has two fields for that, `resourcesPreset` and `resources`, and the tenant’s quota is already half used. This lesson explains what each field does, how much CPU and memory an instance gets, how much of the quota it takes and why an upgrade needs headroom beyond that.',
+      'The reports built by the `reports` database have become slow, and the team decided to give it more memory. A manifest has two fields for that, `resourcesPreset` and `resources`, and the tenant’s quota is already half used. This lesson explains what each field does, how much CPU and memory an instance gets, how much of the quota it takes and why an upgrade needs headroom beyond that.',
       'hook',
     ),
     text(
@@ -105,40 +109,40 @@ export const presets: Lesson = {
     figure('presets', PRESETS),
     text(
       'limits',
-      'Значения пресета становятся лимитами каждого контейнера экземпляра. Запросы чарт считает сам: запрос памяти равен лимиту, а запрос процессора составляет десятую часть лимита, потому что платформа по умолчанию выделяет на виртуальный процессор десятую часть настоящего. У Postgres пресет по умолчанию `t1.micro`, то есть 500m процессора и 256 МиБ, и для двух экземпляров базы `orders` это видно и в объектах Workload, где показаны запросы, и в квоте тенанта, где лимиты двух экземпляров складываются в один процессор:',
-      'The preset’s values become the limits of each container of an instance. The chart computes the requests itself: the memory request equals the limit, and the CPU request is a tenth of the limit, because by default the platform reserves a tenth of a real CPU per virtual CPU. The default preset of Postgres is `t1.micro`, that is 500m of CPU and 256 MiB, and for the two instances of the database `orders` this shows both in the Workload objects, which list the requests, and in the tenant’s quota, where the limits of the two instances add up to one CPU:',
+      'Значения пресета становятся лимитами каждого контейнера экземпляра. Запросы чарт считает сам: запрос памяти равен лимиту, а запрос процессора составляет десятую часть лимита, потому что платформа по умолчанию выделяет на виртуальный процессор десятую часть физического процессора. У Postgres пресет по умолчанию `t1.micro`, то есть 500m процессора и 256 МиБ, и для двух экземпляров базы `orders` это видно и в объектах Workload, где показаны запросы, и в квоте тенанта, где лимиты двух экземпляров складываются в один процессор:',
+      'The preset’s values become the limits of each container of an instance. The chart computes the requests itself: the memory request equals the limit, and the CPU request is a tenth of the limit, because by default the platform reserves a tenth of a physical CPU per virtual CPU. The default preset of Postgres is `t1.micro`, that is 500m of CPU and 256 MiB, and for the two instances of the `orders` database this shows both in the Workload objects, which list the requests, and in the tenant’s quota, where the limits of the two instances add up to one CPU:',
     ),
     figure('workloads', WORKLOADS),
     quiz('check-s1', 'cozy.q.c1-preset-s1'),
     text(
       'resources',
-      'Если ни один пресет не подходит, размер задают явно, полем `resources` с ключами `cpu` и `memory`. Тогда чарт пресет не использует вовсе, а запросы считает по тем же правилам. Например, у базы с `resources: {cpu: "4", memory: 8Gi}` из урока о квотах модуля 1 под просил лимиты 4 процессора и 8 ГиБ, а запросы 400m и 8 ГиБ.',
-      'If no preset fits, the size is set explicitly with the field `resources` and its keys `cpu` and `memory`. Then the chart does not use the preset at all and computes the requests by the same rules. For example, the database with `resources: {cpu: "4", memory: 8Gi}` from the quota lesson of module 1 had a pod asking for limits of 4 CPUs and 8 GiB and requests of 400m and 8 GiB.',
+      'Если ни один пресет не подходит, размер задают явно, полем `resources` с ключами `cpu` и `memory`. Ключи, заданные в `resources`, переопределяют значения пресета, а незаданные чарт по-прежнему берёт из `resourcesPreset`: если указать только `memory: 4Gi`, процессор придёт из пресета. Запросы чарт считает по тем же правилам. Например, у базы с `resources: {cpu: "4", memory: 8Gi}` из урока о квотах модуля 1 под просил лимиты 4 процессора и 8 ГиБ, а запросы 400m и 8 ГиБ.',
+      'If no preset fits, the size is set explicitly with the field `resources` and its keys `cpu` and `memory`. The keys set in `resources` override the preset’s values, while the chart still takes the missing ones from `resourcesPreset`: if you set only `memory: 4Gi`, the CPU comes from the preset. The chart computes the requests by the same rules. For example, the database with `resources: {cpu: "4", memory: 8Gi}` from the quota lesson of module 1 had a pod asking for limits of 4 CPUs and 8 GiB and requests of 400m and 8 GiB.',
     ),
     quiz('check-both', 'cozy.q.c1-preset-both'),
     text(
       'hooks',
-      'В квоту идут не только экземпляры. При каждом обновлении чарт Postgres запускает [[cozy.upgrade-hooks|задания обновления]]: перед обновлением задание preflight проверяет, можно ли его делать, а после обновления задание проверки сортировки строк (collation repair) смотрит, не нужно ли перестроить индексы. Каждому такому заданию нужен целый процессор лимитов, сверх того, что занимают экземпляры. На эталонной платформе обновление пресета базы `orders` остановилось как раз здесь, когда в квоте осталось меньше процессора, чем просило задание:',
-      'Instances are not the only thing the quota counts. On every upgrade the Postgres chart runs [[cozy.upgrade-hooks|upgrade jobs]]: before the upgrade the preflight job checks whether it can be done, and after the upgrade the collation repair job checks whether indexes need rebuilding. Each such job needs a whole CPU of limits, on top of what the instances take. On the reference platform the preset upgrade of the database `orders` stopped right here, when the quota had less CPU left than the job asked for:',
+      'В квоту идут не только экземпляры. При каждом обновлении чарт Postgres запускает [[cozy.upgrade-hooks|задания обновления]], то есть задания, которые Helm запускает до и после обновления (их называют хуками Helm). Перед обновлением задание preflight проверяет, можно ли его делать, и задание проверки локали сверяет настройки языка базы. После обновления задание начальной настройки `init-job` приводит пользователей и права к описанию, а задание проверки сортировки строк (collation repair) смотрит, не нужно ли перестроить индексы. Задания выполняются по одному, и каждому нужен целый процессор лимитов сверх того, что занимают экземпляры. На эталонной платформе обновление пресета базы `orders` остановилось как раз здесь, когда в квоте осталось меньше процессора, чем просило задание:',
+      'Instances are not the only thing the quota counts. On every upgrade the Postgres chart runs [[cozy.upgrade-hooks|upgrade jobs]], the jobs Helm runs before and after an upgrade (they are called Helm hooks). Before the upgrade the preflight job checks whether it can be done, and the locale check job compares the database’s language settings. After the upgrade the setup job `init-job` brings the users and rights in line with the description, and the collation repair job checks whether indexes need rebuilding. The jobs run one at a time, and each needs a whole CPU of limits on top of what the instances take. On the reference platform the preset upgrade of the `orders` database stopped right here, when the quota had less CPU left than the job asked for:',
     ),
     figure('preflight', PREFLIGHT),
     callout(
       'headroom',
       'note',
       ['Запас в квоте', 'Headroom in the quota'],
-      'Перед тем как увеличить пресет, сложите новые лимиты всех экземпляров и прибавьте один процессор на задание обновления. Если сумма не помещается в остаток квоты, освободите место или попросите больше квоты у родительского тенанта заранее, а не тогда, когда обновление уже остановилось.',
-      'Before raising a preset, add up the new limits of all instances and add one CPU for an upgrade job. If the sum does not fit in what is left of the quota, free some room or ask the parent tenant for more quota in advance, not when the upgrade has already stopped.',
+      'Перед тем как увеличить пресет, сложите новые лимиты всех экземпляров и прибавьте один процессор на задание обновления. Если сумма не помещается в остаток квоты, освободите место или заранее попросите увеличить квоту тех, кто ею распоряжается (для academy это платформенная команда), а не тогда, когда обновление уже остановилось.',
+      'Before raising a preset, add up the new limits of all instances and add one CPU for an upgrade job. If the sum does not fit in what is left of the quota, free some room or ask those who manage the quota (for academy, the platform team) to raise it in advance, not when the upgrade has already stopped.',
     ),
     quiz('check-headroom', 'cozy.q.c1-preset-headroom'),
     text(
       'instancetype',
       'У виртуальных машин своя таблица размеров. Поле `instanceType` приложения VMInstance выбирает [[cozy.instance-type|тип экземпляра]] KubeVirt ([урок о машинах курса «Основы Cozystack»](' + c0Link('vm-instance') + ')), а у этих типов те же имена серий, но другие значения: `u1.small` у машины означает один процессор и 2 ГиБ памяти, а пресет приложений с тем же именем даёт 4 ГиБ. Лимит процессора пода `virt-launcher` такой машины на эталонной платформе равнялся одному процессору, и в квоту тенанта он шёл так же, как лимит экземпляра базы.',
-      'Virtual machines have their own size table. The field `instanceType` of a VMInstance application picks a KubeVirt [[cozy.instance-type|instance type]] ([the lesson on machines of the course Cozystack Fundamentals](' + c0Link('vm-instance') + ')), and these types have the same series names but other values: `u1.small` for a machine means one CPU and 2 GiB of memory, while the application preset with the same name gives 4 GiB. On the reference platform the CPU limit of such a machine’s `virt-launcher` pod was one CPU, and it counted against the tenant’s quota just like a database instance’s limit.',
+      'Virtual machines have their own size table. The field `instanceType` of a VMInstance application picks a KubeVirt [[cozy.instance-type|instance type]] ([the Cozystack Fundamentals lesson on machines](' + c0Link('vm-instance') + ')), and these types have the same series names but other values: `u1.small` for a machine means one CPU and 2 GiB of memory, while the application preset with the same name gives 4 GiB. On the reference platform the CPU limit of such a machine’s `virt-launcher` pod was one CPU, and it counted against the tenant’s quota just like a database instance’s limit.',
     ),
     quiz('check-instancetype', 'cozy.q.c1-instancetype'),
     summary(
-      'Пресет `resourcesPreset` задаёт размер экземпляра как `<серия>.<размер>`: серия задаёт память на процессор, размер задаёт число процессоров. Явные `resources` заменяют пресет. Значения становятся лимитами, запрос процессора равен десятой части лимита, запрос памяти равен лимиту. В квоту идут лимиты всех экземпляров и задания обновления, каждому из которых нужен процессор, поэтому держите запас. Машины выбирают размер по типу экземпляра KubeVirt, у которого другие значения при тех же именах.',
-      'The preset `resourcesPreset` sets an instance’s size as `<series>.<size>`: the series sets the memory per CPU, the size sets the number of CPUs. Explicit `resources` replace the preset. The values become limits, the CPU request is a tenth of the limit, the memory request equals the limit. The quota counts the limits of all instances and the upgrade jobs, each of which needs a CPU, so keep headroom. Machines take their size from a KubeVirt instance type, which has other values under the same names.',
+      'Пресет `resourcesPreset` задаёт размер экземпляра как `<серия>.<размер>`: серия задаёт память на процессор, размер задаёт число процессоров. Явные `resources` переопределяют пресет по ключам: заданные `cpu` и `memory` берутся из них, а незаданные из пресета. Значения становятся лимитами, запрос процессора равен десятой части лимита, запрос памяти равен лимиту. В квоту идут лимиты всех экземпляров и задания обновления, каждому из которых нужен процессор, поэтому держите запас. Машины выбирают размер по типу экземпляра KubeVirt, у которого другие значения при тех же именах.',
+      'The preset `resourcesPreset` sets an instance’s size as `<series>.<size>`: the series sets the memory per CPU, the size sets the number of CPUs. Explicit `resources` override the preset key by key: the `cpu` and `memory` set there come from them, and the missing ones from the preset. The values become limits, the CPU request is a tenth of the limit, the memory request equals the limit. The quota counts the limits of all instances and the upgrade jobs, each of which needs a CPU, so keep headroom. Machines take their size from a KubeVirt instance type, which has other values under the same names.',
     ),
   ],
 };
