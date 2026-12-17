@@ -8,9 +8,10 @@ proves it, and the measured number where the design gives one. Tests live in
 `scripts/cozystack-lab.vite.config.ts`. Heavy tests (kube.wasm and cozy.wasm
 runs) need the published platform: `COZYSTACK_KW=<dir> npx vitest run …`.
 
-Branch `c1/engine`, Cozystack 1.8.0 bundle and cozy.wasm built from this
-branch with `tools/cozy-wasm/build.sh`, kube.wasm of `/w/kw`. Checked on
-2026-12-17.
+Branch `c1/engine`, Cozystack 1.8.0 bundle built from this branch with
+`tools/cozy-wasm/bundle.mjs`, cozy.wasm from `tools/cozy-wasm/build.sh`,
+kube.wasm of the published node (`/rv64/node`, the same build as `/w/kw`).
+Checked on 2026-12-17.
 
 ## Requirements
 
@@ -18,20 +19,89 @@ branch with `tools/cozy-wasm/build.sh`, kube.wasm of `/w/kw`. Checked on
 
 | Requirement | State | Proof | Measured |
 |---|---|---|---|
-| The lab state (native API objects, PGlite rows, S3 objects, home files, recorder, powered-off node) survives a reload | done | `cozystack-state.test.ts`; browser `cozystack-state-check.mjs` (Chromium, CPU throttled 2×) | RELOAD_RESULT |
-| The platform comes up from the saved state in less than 10 s | RELOAD_STATE | `cozystack-state-check.mjs`, `readyMs` after `page.reload()` | RELOAD_MS |
+| The lab state (native API objects, PGlite rows, S3 objects, home files, recorder, powered-off node) survives a reload | done | `cozystack-state.test.ts`; browser `cozystack-state-check.mjs` (Chromium, CPU throttled 2×) | PASS on the dev server and on the production build |
+| The platform comes up from the saved state in less than 10 s | **not met** | `cozystack-state-check.mjs`, `readyMs` after `page.reload()`, CPU throttled 2× | 47 s on the production build (76 s before this work); see «Memory and reload» |
 | «Начать с чистой платформы» erases the saved state | done | `cozystack-state.test.ts` («reset wins against pending saves»); `cozystack-state-check.mjs` (the reset reboots without the Postgres and the powered-off node) | |
 | A lab opened by a direct link prepares what it needs | done | `prepare.ts`; `cozystack-lab-e2e.test.ts` (every C0 lab from an empty platform) | |
-| One tab with a lab takes at most 1.6 GB | MEMORY_STATE | `cozystack-kw-measure.mjs`: boot, a Postgres ordered in the real console, psql, a running VM; renderer RSS and PSS | MEMORY_MB |
+| One tab with a lab takes at most 1.6 GB | **not met** | `cozystack-kw-measure.mjs`: boot, a Postgres ordered in the real console, psql, a running VM; renderer RSS and PSS | production build: PSS 1771–1852 MB at the end, RSS peak 1921–1944 MB at psql (2381 / 2630 MB before this work); see «Memory and reload» |
 | The garbage collector removes the children of a deleted application in the same cycle | done | `cozystack-gc.test.ts` (real Postgres and VM children before the next reconciliation) | GC_RESULT |
 
-GO_MEMORY_SECTION
+### Memory and reload
+
+Both limits of the design (one lab tab ≤ 1.6 GB, platform back from the
+saved state in < 10 s) are **not met yet**. The work below brought the tab
+from 2.4 GB to 1.8 GB and the reload from 76 s to 47 s; the rest of the gap
+and its measured causes follow.
+
+How it is measured: headless Chromium in the work pod. Memory with
+`scripts/cozystack-kw-measure.mjs` (sandbox route: boot, a Postgres ordered
+in the real console, psql, a running VM; renderer RSS and PSS from
+`/proc`, the kube.wasm, cozy.wasm and JS heap sizes at each stage). Reload
+with `scripts/cozystack-state-check.mjs` (lab `c0.first-look`, a Postgres
+with two instances, SQL rows, an S3 object, a powered-off node; time from
+`page.reload()` to the ready stage, CPU throttled 2× as in SPIKE.md;
+`PROFILE=` records a CPU profile of the restore). «dev» is the Vite dev
+server, «prod» a `vite build` served by `vite preview` with the same config.
+
+| Step | Commit | Server | Boot RSS | Peak RSS (psql) | End RSS / PSS | API ready | Reload |
+|---|---|---|---|---|---|---|---|
+| Before (GO_MEMORY.kube 950MiB/GOGC 30, 70 CRDs) | 2f4cea6b | dev | 2004 | 2630 | 2498 / 2381 | 68 s | 76 s |
+| GOMEMLIMIT 400MiB (the merged E3 value) | 2f4cea6b | dev | — | — | — | never (stalls at 1.75 GB) | never |
+| Operator CRDs registered on first use | d2067a2a | dev | 1658 | 2165 | 2014 / 1897 | 37 s | 48 s |
+| + embedded core types trimmed from operator CRD schemas | 999ebb6c | dev | 1642 | 2132 | 1940 / 1822 | 36 s | 53 s |
+| + PGlite with 16 MB shared buffers | a462de22 | prod | 1552 | 1921 | 1889 / 1771 | 35 s | — |
+| same, second run | 0c0942e1 | prod | 1551 | 1944 | 1970 / 1852 | 35 s | 47 s |
+| experiment: `--watch-cache=false` | 0c0942e1 | prod | 1557 | 1872 | 1893 / 1779 | 33 s | 52 s |
+| experiment: cozy.wasm GOGC 50 | 0c0942e1 | prod | 1516 | 1929 | 2053 / 1936 | 37 s | 50 s |
+| experiment: kube GOGC off, GOMEMLIMIT 500MiB | 0aafe0a5 | dev | 1892 | 2081 | 2094 / 1979 | 27 s | 38 s |
+| experiment: kube GOGC 100, GOMEMLIMIT 600MiB | 0aafe0a5 | dev | 1766 | 2160 | 2148 / 2032 | 28 s | 37 s |
+| experiment: kube GOMEMLIMIT 700MiB, GOGC 50 | 2f4cea6b | dev | — | — | 2388 | 59 s, console never drew | fresh boot timed out |
+
+Runs of the same build differ by about ±60 MB. GO_MEMORY.kube stays
+950MiB/GOGC 30 (feat b0f5eb6c): 400MiB never boots and 700MiB/GOGC 50
+starves the page's thread; the lower limits with GOGC 30 (500MiB: end RSS
+1959 MB, 400MiB: 1931 MB on the dev server) do not lower the tab, because
+kube.wasm's memory is set by its peak during boot and its growth while the
+controllers settle, not by the limit.
+
+Where the memory goes (prod, end of the measurement, MB): the page without
+the platform 330 (of it 116 the shared Chromium binary), kube.wasm linear
+memory 580–630 (Go live heap about 250 after GC; the rest is GC headroom,
+fragmentation and 7 500 goroutine stacks), cozy.wasm 160–185, the
+WebAssembly modules' bytes that V8 keeps (kube.wasm 230 + cozy.wasm 137)
+and their compiled code 203, the JS heap 116, one PGlite database about
+100–160 at psql. The kube.wasm heap is mostly CRD schemas and OpenAPI
+models (`go tool pprof` of the settled heap) and the informers of
+kube-controller-manager's garbage collector and quota monitor, one per
+resource type.
+
+Where the reload goes (prod, CPU 2×): bundle and checkpoint read 2.2 s,
+kube.wasm and cozy.wasm compiled 4.6 s, kube-apiserver ready at 16.5 s,
+cozystack-api at 27.3 s, platform booted at 30.8 s, stage ready at 46.9 s
+(the controllers' resync after the restore holds the page's thread for
+16 s). A CPU profile of the restore with a kube.wasm built with symbols
+(`/w/eng-kw/out`, Node, no throttling): 14.7 s to booted, of 30 s of
+samples the Go runtime takes 11.8 s (garbage collection about 9 s), OpenAPI
+v2/v3 building about 3–4 s, RSA in TLS 0.7 s. With GOGC off the same restore
+takes 10.0 s (kube-apiserver ready at 4.9 s, cozystack-api at 9.5 s): that
+is the floor of restarting kube-apiserver, kube-controller-manager and
+cozystack-api from the saved store, about 20 s at the check's 2× throttle.
+
+What is left to try, by expected effect: for memory, `wasm-opt -Oz` of
+kube.wasm and cozy.wasm (230 → ~190 MB measured for kube.wasm in
+`tools/kube-wasm/README.md`; module bytes and compiled code shrink
+together), `--watch-cache=false` (−70 MB PSS, +5 s reload), PGlite
+databases closed when idle (each further database costs ~100 MB); for the
+reload, GOGC raised only during the restore (needs `debug.SetGCPercent`
+exported by kube.wasm), and beyond the 20 s floor a restore that does not
+restart the control plane at all (a snapshot of the Go programs' memory),
+which is a different design.
 
 ### Helm rendering
 
 | Requirement | State | Proof | Measured |
 |---|---|---|---|
-| Every chart renders in the tab with the real Helm 3.20.1 engine and any values | done | `helm.ts`, `helm-render.ts`, `cozyWasm.renderChart`; `cozystack-helm-render.test.ts` (values merge, `valuesFrom`, hooks), `cozystack-c1-catalog.test.ts` (every catalog kind rendered from the bundle) | CATALOG_RESULT |
+| Every chart renders in the tab with the real Helm 3.20.1 engine and any values | done | `helm.ts`, `helm-render.ts`, `cozyWasm.renderChart`; `cozystack-helm-render.test.ts` (values merge, `valuesFrom`, hooks), `cozystack-c1-catalog.test.ts` (every catalog kind rendered from the bundle) | 9/9 with lazy CRDs and trimmed schemas, 169 s |
 | Pre and post hooks run, including the kubectl scripts of hook Jobs | done | `hook-scripts.ts`; `cozystack-hook-scripts.test.ts`, `cozystack-lab.test.ts` («fails a release whose hook Job failed») | |
 | Pruning of what the new manifest no longer has, deletion of a release | done | `cozystack-helm-delete.test.ts`; `cozystack-backups-e2e.test.ts` («disabling backup removes chart archive configuration») | |
 | A failing release does not starve the tab | done | per-generation backoff 10 s to 5 min; `cozystack-helm-delete.test.ts` («backs off instead of re-rendering») | |
@@ -154,7 +224,22 @@ TEST_RUNS
 - `fix(cozystack-kw): close configurePostgres after the E3 merge`, test
   updates after the E2 merge (external psql to the `app` database, the VM's
   external address from the MetalLB model).
-- GO_MEMORY_FIX
+- `perf(cozystack-kw): register catalog operator CRDs on first use`
+  (crd-families.ts) and `fix(cozystack-kw): register a chart's operator
+  CRDs before it renders`: the boot registers 38 platform CRDs; the 32 of
+  the catalog operators (Percona, Strimzi, RabbitMQ, MariaDB, Altinity,
+  spotahome, Cluster API/Kamaji/etcd-operator) are registered before the
+  first release that needs them renders. Until the first application of a
+  kind is ordered its operator's resources are not in discovery. Tests:
+  `cozystack-crd-families.test.ts`, the catalog run.
+- `perf(cozy-wasm): open the core types operators embed in their CRD
+  schemas` (trim-schemas.mjs): the API server no longer validates or
+  explains fields below containers, volumes, affinity, probes and the like
+  in operator CRDs; values are kept. Test: `cozystack-trim-schemas.test.ts`.
+- PGlite with 16 MB of shared buffers (pglite-options.ts). Test:
+  `cozystack-pglite-options.test.ts`.
+- GO_MEMORY.kube back to 950MiB/GOGC 30 (feat b0f5eb6c): the merged E3
+  value 400MiB never booted the catalog bundle.
 - The README section «Limits» lost a duplicated merge fragment that still
   said catalog charts were missing and the state was lost on reload.
 
