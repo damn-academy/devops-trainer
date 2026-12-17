@@ -249,3 +249,76 @@ describe.skipIf(!enabled)('c1.restore-orders', () => {
     await h.reach(lab);
   }, 1_800_000);
 });
+
+/**
+ * Under Node the guest Linux (v86) does not run, so the goals that read the
+ * guest's own evidence are checked on the collected facts with the evidence a
+ * logged-in learner leaves (vm/runtime.ts guestFacts, record.ts vmSessions);
+ * scripts/cozystack-lab-check.mjs runs the real guest in Chromium.
+ */
+const withGuest = (c: import('../src/engine/cozystack-kw/lab-types').CozyFacts, guest: Partial<NonNullable<import('../src/engine/cozystack-kw/lab-types').VmFact['guest']>>, typed: { line: string; out: string }[] = []) => {
+  const x = structuredClone(c);
+  const v = x.vms.find((m) => m.ns === 'tenant-academy' && m.name === 'billing')!;
+  v.guest = { backend: 'v86', loggedIn: true, commands: [], listeningPorts: [], curlReached: false, ...guest };
+  x.vmConsole.sessions.push({ ns: 'tenant-academy', vm: 'vm-instance-billing', loggedIn: true, user: 'learner', at: 1 });
+  for (const t of typed) x.typed.push({ ...t, at: Number.MAX_SAFE_INTEGER, exit: 0, who: 'academy-admin' });
+  return x;
+};
+const goal = (lab: import('../src/engine/cozystack-kw/lab-types').CozyLab, id: string) => lab.parts.flatMap((p) => p.goals).find((g) => g.id === id)!;
+
+describe.skipIf(!enabled)('c1.billing-vm', () => {
+  const h = harness('c1.billing-vm');
+  beforeAll(() => h.boot(), 300_000);
+  afterAll(() => h.stop());
+  it('reaches the platform goals through the terminal and the guest goals on the guest evidence; a server on another port does not tick the final goal', async () => {
+    const lab = await h.start('c1.billing-vm');
+    h.fill('disks.yaml', { name: 'ubuntu-24.04', storage: '20Gi' });
+    h.fill('disks.yaml', { storage: '3Gi' });
+    expect((await h.run('kubectl apply -f disks.yaml')).out).toContain('vmdisk.apps.cozystack.io/data created');
+    await h.until('DataVolumes', async () => (await h.run('kubectl get datavolumes.cdi.kubevirt.io -n tenant-academy')).out.match(/Succeeded\s+100\.0%/g)?.length === 2, 600_000);
+    await h.reach(lab, 'disks-ready', 300_000);
+    h.fill('billing.yaml', { instanceType: 'u1.small' });
+    h.home.files['billing.yaml'] = h.home.files['billing.yaml'].replace('- name: ""', '- name: system').replace('- name: ""', '- name: data');
+    expect((await h.run('kubectl apply -f billing.yaml')).out).toContain('vminstance.apps.cozystack.io/billing created');
+    await h.until('VMI Running', async () => /vm-instance-billing\s.*Running/.test((await h.run('kubectl get vmi -n tenant-academy')).out), 600_000);
+    await h.reach(lab, 'vm-ready', 300_000);
+    const c = await h.facts();
+    const f = (x: typeof c) => ({ c: x, done: new Map<string, number>(), now: 0 });
+    expect(goal(lab, 'guest-login').check(f(c))).toBe(false);
+    expect(goal(lab, 'guest-login').check(f(withGuest(c, { commands: ['cat /tmp/cloud-init-ran'] })))).toBe(true);
+    expect(goal(lab, 'disks-seen').check(f(withGuest(c, { commands: ['lsblk'] })))).toBe(true);
+    const nginx = ['nginx -p /tmp/ -c /home/learner/nginx.conf', 'wget -qO- http://127.0.0.1:8080/'];
+    expect(goal(lab, 'service-listens').check(f(withGuest(c, { commands: nginx, listeningPorts: [8080] })))).toBe(true);
+    // Wrong path: a server on port 80 answers, but not on 8080.
+    expect(goal(lab, 'service-listens').check(f(withGuest(c, { commands: ['nginx', 'wget -qO- http://127.0.0.1:80/'], listeningPorts: [80] })))).toBe(false);
+  }, 1_800_000);
+});
+
+describe.skipIf(!enabled)('c1.billing-external', () => {
+  const h = harness('c1.billing-external');
+  beforeAll(() => h.boot(), 300_000);
+  afterAll(() => h.stop());
+  it('prepares the machine itself on a direct link, reaches the goals, and a changed type that is not live does not tick the final goal', async () => {
+    const lab = await h.start('c1.billing-external');
+    await h.until('VMI Running', async () => /vm-instance-billing\s.*Running/.test((await h.run('kubectl get vmi -n tenant-academy')).out), 900_000);
+    await h.run('kubectl get svc -n tenant-academy');
+    await h.reach(lab, 'svc-seen');
+    h.fill('billing.yaml', { external: 'true' });
+    h.home.files['billing.yaml'] = h.home.files['billing.yaml'].replace(/(externalPorts:\n  - )""/, '$18080');
+    expect((await h.run('kubectl apply -f billing.yaml')).code).toBe(0);
+    const ip = await h.until('external address', async () => /^vm-instance-billing\s+LoadBalancer\s+\S+\s+(\d+\.\d+\.\d+\.\d+)\s/m.exec((await h.run('kubectl get svc -n tenant-academy vm-instance-billing')).out)?.[1], 300_000);
+    await h.reach(lab, 'external-on');
+    const c = await h.facts();
+    const f = (x: typeof c) => ({ c: x, done: new Map<string, number>(), now: 0 });
+    expect(goal(lab, 'curl-external').check(f(withGuest(c, { curlReached: true }, [{ line: `curl http://${ip}:8080/`, out: 'hello-from-billing' }])))).toBe(true);
+    expect(goal(lab, 'curl-external').check(f(withGuest(c, { curlReached: true }, [{ line: `curl http://${ip}:22/`, out: '' }])))).toBe(false);
+    // Wrong path: reading the VMI before changing the type.
+    await h.run('kubectl get vmi -n tenant-academy vm-instance-billing -o yaml');
+    expect(await h.holds(lab, 'type-live')).toBe(false);
+    h.home.files['billing.yaml'] = h.home.files['billing.yaml'].replace('instanceType: u1.small', 'instanceType: u1.medium');
+    expect((await h.run('kubectl apply -f billing.yaml')).code).toBe(0);
+    await h.until('VMI has 4Gi', async () => /guest: 4Gi/.test((await h.run('kubectl get vmi -n tenant-academy vm-instance-billing -o yaml')).out), 600_000);
+    await h.run('kubectl get vm -n tenant-academy vm-instance-billing -o yaml');
+    await h.reach(lab, 'type-live', 300_000);
+  }, 2_000_000);
+});

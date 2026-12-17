@@ -10,7 +10,7 @@
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab, PrepareStep } from '../../../../engine/cozystack-kw/lab-types';
 import { NS, TENANT_ACADEMY, app, isTrue, psqlOutputs } from './apps-common';
-import { ORDERS, SEED_ORDERS, SYSTEM_BUCKET } from './backup-orders';
+import { ORDERS, ROOT_SEAWEEDFS, SEED_ORDERS, SYSTEM_BUCKET } from './backup-orders';
 
 const ORDERS_WITH_BACKUP = `${ORDERS}  backup:
     enabled: true
@@ -103,6 +103,7 @@ export const restoreOrders: CozyLab = {
   ),
   identity: 'academy-admin',
   panel: 'terminal',
+  preparePatches: ROOT_SEAWEEDFS,
   prepare: [TENANT_ACADEMY, ...SYSTEM_BUCKET, ...BACKED_UP],
   files: { 'orders-restored.yaml': TARGET_BLANK, 'restorejob-orders.yaml': RESTORE_BLANK },
   sample: {

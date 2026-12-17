@@ -17,8 +17,8 @@ import { NS, TENANT_ACADEMY, app, release, typedOk } from './apps-common';
  * SeaweedFS in the root tenant and the platform bucket cozy-backups, whose keys
  * the backup controller projects for the class cozy-default.
  */
+export const ROOT_SEAWEEDFS: NonNullable<CozyLab['preparePatches']> = [{ resource: 'tenants.apps.cozystack.io', name: 'root', namespace: 'tenant-root', patch: { spec: { seaweedfs: true } } }];
 export const SYSTEM_BUCKET: (string | PrepareStep)[] = [
-  { kubectl: ['patch', 'tenants.apps.cozystack.io', 'root', '-n', 'tenant-root', '--type=merge', '-p', '{"spec":{"seaweedfs":true}}'], required: true },
   `apiVersion: apps.cozystack.io/v1alpha1
 kind: Bucket
 metadata:
@@ -102,6 +102,7 @@ export const backupOrders: CozyLab = {
   ),
   identity: 'academy-admin',
   panel: 'terminal',
+  preparePatches: ROOT_SEAWEEDFS,
   prepare: [TENANT_ACADEMY, ...SYSTEM_BUCKET, ORDERS, SEED_ORDERS],
   files: { 'orders.yaml': ORDERS_BACKUP_BLANK, 'backupjob-orders.yaml': BACKUPJOB_BLANK },
   sample: {
