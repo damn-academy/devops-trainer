@@ -6,8 +6,8 @@
 // two pods and Service `web` in cluster front, a scale to three pods, the
 // tenant quota unchanged by it, `kubectl logs` of a pod in the team's
 // cluster against the refusal in the platform cluster, and back to two
-// pods). The labs themselves are drafted in ../labs/order-cluster.draft.md
-// and ../labs/front-cluster.draft.md. The quota numbers (32 CPUs raised by
+// pods). The labs themselves are in ../labs/order-cluster.ts
+// and ../labs/front-cluster.ts. The quota numbers (32 CPUs raised by
 // the platform team, about 17 taken by cluster front, five groups of pods in
 // the tenant's namespace) are counted in l5-node-groups.ts.
 

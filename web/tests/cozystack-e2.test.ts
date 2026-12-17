@@ -120,6 +120,36 @@ describe.skipIf(!enabled)('C1 E2: real platform contracts', () => {
     await tab.client.merge(`/api/v1/namespaces/${ns}/services/web`, { spec: { selector: { app: 'missing' } } });
     expect((await requestHttp('https://web.academy.example.org')).status).toBe(503);
   }, 180000);
+  it('external: true makes pg_hba require TLS from every network client (postgres/templates/db.yaml, values.yaml tls.required)', async () => {
+    const shell = new CozyShell(tab, () => admin, splitArgs);
+    let output = '';
+    const io = { out: (s: string) => { output += s; }, err: (s: string) => { output += s; }, clear() {}, cols: 120, rows: 40, signal: new AbortController().signal };
+    const p = await tab.kubectl(['patch', 'postgreses.apps.cozystack.io', 'orders', '-n', ns, '--type', 'merge', '-p', '{"spec":{"external":true}}']);
+    expect(p.code, p.stderr).toBe(0);
+    await until(async () => (await tab.client.getOr(`/apis/helm.toolkit.fluxcd.io/v2/namespaces/${ns}/helmreleases/postgres-orders`))?.spec?.values?.external === true);
+    const address = await until(async () => {
+      const svc = await tab.client.getOr(`/api/v1/namespaces/${ns}/services/postgres-orders-external-write`);
+      return svc?.spec?.type === 'LoadBalancer' && svc.status?.loadBalancer?.ingress?.[0]?.ip;
+    }, 180000);
+    expect(await shell.run(`psql "host=${address} user=web dbname=app sslmode=disable password=${issuedPassword}"`, io)).toBe(2);
+    expect(output).toContain(`pg_hba.conf rejects connection for host "192.168.100.1", user "web", database "app", no encryption`);
+    output = '';
+    // The rule covers the tenant's own pods too: the network cannot tell them from an outside client.
+    expect(await shell.run(`PGSSLMODE=disable PGPASSWORD=${issuedPassword} psql -h postgres-orders-rw.${ns} -U web app`, io)).toBe(2);
+    expect(output).toContain('no encryption');
+    output = '';
+    expect(await shell.run(`PGPASSWORD=${issuedPassword} psql "host=${address} user=web dbname=app sslmode=require"`, io)).toBe(0);
+    expect(output).toContain('SSL connection (protocol: TLSv1.3');
+    await shell.run('\\q', io);
+    const web = (await credentialFacts(tab.client)).find((c) => c.app === 'orders' && c.user === 'web')!;
+    expect(web.connections.filter((c) => c.address === address).map((c) => [c.tls, c.result === 'ok'])).toEqual([[false, false], [true, true]]);
+    const off = await tab.kubectl(['patch', 'postgreses.apps.cozystack.io', 'orders', '-n', ns, '--type', 'merge', '-p', '{"spec":{"external":false}}']);
+    expect(off.code, off.stderr).toBe(0);
+    await until(async () => (await tab.client.getOr(`/apis/helm.toolkit.fluxcd.io/v2/namespaces/${ns}/helmreleases/postgres-orders`))?.spec?.values?.external === false);
+    output = '';
+    expect(await shell.run(`PGSSLMODE=disable PGPASSWORD=${issuedPassword} psql -h postgres-orders-rw.${ns} -U web app`, io)).toBe(0);
+    await shell.run('\\q', io);
+  }, 300000);
   it('adding and removing users reconciles Credentials and account Secrets', async () => {
     const path = `/apis/apps.cozystack.io/v1alpha1/namespaces/${ns}/postgreses/orders`;
     await tab.client.merge(path, { spec: { users: { web: null, analyst: {} } } });

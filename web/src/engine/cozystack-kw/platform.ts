@@ -93,6 +93,8 @@ export interface CozystackTab {
   marks: Record<string, number>;
   /** E4: lab-provided tenant-admin kubeconfig for remote Flux reconciliation. */
   managementKubeconfig?: string;
+  /** A kubeconfig that acts as the ServiceAccount `name` of namespace `ns` against the platform API (context: the tenant's name). */
+  serviceAccountKubeconfig?(ns: string, name: string): string;
   /** A fetch into kube-apiserver as an identity (impersonation of the platform admin, like an OIDC token would carry). */
   fetch(path: string, init?: RequestInitLite, who?: Identity): Promise<Response>;
   kubectl(args: string[], stdin?: string): Promise<{ stdout: string; stderr: string; code: number }>;
@@ -244,6 +246,21 @@ export async function bootCozystack(o: BootOptions): Promise<CozystackTab> {
   registerState('e4-management', managementState);
   // Registered after restoreStateParts above ran: a saved Flux kubeconfig keeps its token.
   if (o.restore && Object.hasOwn(o.restore.parts, 'e4-management')) await managementState.load(o.restore.parts['e4-management']);
+  // A kubeconfig with the token of a ServiceAccount of a tenant: the way a platform team hands a
+  // program (Flux) a tenant level such as `admin`. Requests act as system:serviceaccount:<ns>:<name>,
+  // so RBAC decides by the account's RoleBindings. Endpoints are keyed `<server>#<token>`.
+  const saTokens = new Map<string, string>();
+  const saEndpoint = (key: string, token: string) => {
+    const [ns, name] = key.split('/');
+    const who: Identity = { id: `sa:${key}`, user: `system:serviceaccount:${ns}:${name}`, groups: ['system:serviceaccounts', `system:serviceaccounts:${ns}`, 'system:authenticated'] };
+    endpoints.set(`${managementServer}#${token}`, { server: managementServer, token, client: new Kube((path, init) => fetchAs(path, init, who)),
+      kubectl: (args, stdin) => args.some((a) => /^(--as(?:-group|-uid)?|--server|--token|--username|--password|--client-certificate|--client-key)(=|$)/.test(a) || a === '-s')
+        ? Promise.resolve({ code: 1, stdout: '', stderr: 'error: credential and server overrides are not supported for an in-tab kubeconfig\n' })
+        : kubectl([...args, `--as=${who.user}`, ...who.groups.filter((g) => g !== 'system:authenticated').map((g) => `--as-group=${g}`)], stdin) });
+  };
+  const saState = { async save() { return [...saTokens]; }, async load(data: unknown) { if (!Array.isArray(data)) throw new Error('invalid service account state'); for (const [k, t] of data as [string, string][]) { saTokens.set(k, t); saEndpoint(k, t); } } };
+  registerState('e4-service-accounts', saState);
+  if (o.restore && Object.hasOwn(o.restore.parts, 'e4-service-accounts')) await saState.load(o.restore.parts['e4-service-accounts']);
   const extensions = startExtensions({ client, kubectl, log, stepMs: o.stepMs });
   // The package operator's status (reconciliation succeeded), written once: nothing in the tab changes packages.
   if (bundle.packages && !o.restore) void packageStatuses(client).then(() => mark('package statuses written'), (e) => log(`packages: ${(e as Error).message}`));
@@ -252,11 +269,18 @@ export async function bootCozystack(o: BootOptions): Promise<CozystackTab> {
   return {
     kube, cozy, bundle, client, nodes, kubevirt, cnpg, quota, marks,
     get managementKubeconfig() { return clusterConfig('academy', managementServer, endpoints.get(managementServer)?.token ?? managementToken); },
+    serviceAccountKubeconfig(ns: string, name: string) {
+      const key = `${ns}/${name}`;
+      let token = saTokens.get(key);
+      if (!token) { token = crypto.randomUUID(); saTokens.set(key, token); saEndpoint(key, token); }
+      return clusterConfig(ns.replace(/^tenant-/, ''), managementServer, token);
+    },
     loaded: { kube: kubeLoaded, cozy: cozyLoaded },
     fetch: fetchAs,
     kubectl,
     stop() {
       endpoints.delete(managementServer);
+      for (const t of saTokens.values()) endpoints.delete(`${managementServer}#${t}`);
       nodes.stop();
       helm.stop();
       cnpg.stop();

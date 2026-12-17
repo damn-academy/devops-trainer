@@ -1,0 +1,137 @@
+// Lab c1.load-alert «Нагрузка и оповещение» (module 12, lesson
+// lab-load-alert): the learner looks at the database `orders` at rest on the
+// Monitoring tab (the tenant's Grafana and Alerta), holds a lock on
+// load_requests in psql, runs a load of 400 writing clients in the
+// background, watches the waiting connections rise and the CloudNativePG
+// rule BackendsWaiting go from pending to firing, ends the transaction so
+// the queue drains and the alert resolves, and at the end, without a ready
+// command, finds the waiting INSERTs on the console's Logs page.
+// Sources: Cozystack v1.8.0 packages/system/postgres-operator/alerts/
+// cnpg-default-alerts.yaml (BackendsWaiting: cnpg_backends_waiting_total >
+// 300, for 1m, warning), packages/apps/postgres/values.yaml (max_connections
+// 100 by default, postgresql.parameters), PostgreSQL 18 log_statement = mod;
+// golden 09-access-levels.txt (`get pods/log` refused to every tenant level).
+
+import { bi } from '../../../../core/i18n';
+import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
+import { NS, POSTGRES_ORDERS, ensurePostgres, waitPostgres } from './clusters';
+
+const APP = 'postgres-orders';
+const academy = (who: string) => who.startsWith('academy-');
+const alert = (c: CozyFacts) => (c.alerts ?? []).filter((a) => a.rule === 'BackendsWaiting' && a.ns === NS && a.app === APP);
+/** Wall-clock time of a reached goal (facts with `at` from Date.now). */
+const wall = (f: { now: number; done: Map<string, number> }, goal: string) => { const at = f.done.get(goal); return at === undefined ? undefined : Date.now() - (f.now - at); };
+const psqlLine = (c: CozyFacts, re: RegExp) => c.typed.filter((t) => t.line.startsWith('psql>') && re.test(t.line) && !/^ERROR/m.test(t.out));
+
+export const loadAlert: CozyLab = {
+  id: 'c1.load-alert',
+  title: bi('Нагрузка и оповещение', 'Load and an alert'),
+  intro: bi(
+    'Частая причина медленного оформления заказа — транзакция, которую забыли завершить: она держит блокировку, и запись встаёт за ней в очередь. Вы сами устроите такой затор в базе `orders`, увидите на панели мониторинга, как растёт очередь ждущих подключений, дождётесь оповещения `BackendsWaiting`, снимете блокировку и найдёте в журналах консоли запросы, которые ждали.',
+    'A frequent cause of slow checkout is a transaction someone forgot to finish: it holds a lock, and writes queue up behind it. You will cause such a jam in the database `orders` yourself, see on the monitoring dashboard how the queue of waiting connections grows, wait for the alert `BackendsWaiting`, release the lock and find in the console’s logs the queries that waited.',
+  ),
+  identity: 'academy-admin',
+  panel: 'monitoring',
+  async setup(s) {
+    await ensurePostgres(s, 'orders', POSTGRES_ORDERS);
+    // The team's values: every data-changing query in the log, and room for 400 connections (the chart's default is 100).
+    const params = await s.kubectl(['get', 'postgreses.apps.cozystack.io', 'orders', '-n', NS, '-o', 'jsonpath={.spec.postgresql.parameters.log_statement} {.spec.postgresql.parameters.max_connections}']);
+    if (params.stdout.trim() !== 'mod 500') {
+      const r = await s.kubectl(['patch', 'postgreses.apps.cozystack.io', 'orders', '-n', NS, '--type', 'merge', '-p', JSON.stringify({ spec: { postgresql: { parameters: { log_statement: 'mod', max_connections: '500' } } } })]);
+      if (r.code) throw new Error(`orders parameters: ${r.stderr}`);
+      await waitPostgres(s, 'orders');
+    }
+    await s.sql(NS, 'orders', 'CREATE TABLE IF NOT EXISTS load_requests (at timestamptz DEFAULT now());');
+  },
+  // golden 09-access-levels.txt: no tenant level reads pods/log, so logs are read in the console.
+  sample: { command: 'kubectl auth can-i get pods/log -n tenant-academy', output: 'no' },
+  parts: [
+    {
+      id: 'rest',
+      title: bi('База в покое', 'The database at rest'),
+      minutes: '0–5',
+      body: [
+        bi(
+          'Вкладка «Мониторинг» над консолью показывает Grafana мониторинга тенанта и список оповещений его Alerta. Выберите в списке приложение `tenant-academy/postgres-orders` и посмотрите на графики обоих экземпляров базы: процессор и память почти не заняты, а у основного экземпляра есть ещё график подключений, которые ждут чужую блокировку, и сейчас он лежит на нуле. В список оповещений Alerta тенанта приходят правила CloudNativePG; среди них `BackendsWaiting`, которое срабатывает, когда больше 300 подключений ждут блокировку дольше минуты.',
+          'The Monitoring tab above the console shows the Grafana of the tenant’s monitoring and the alert list of its Alerta. Pick the application `tenant-academy/postgres-orders` in the list and look at the charts of both database instances: CPU and memory are almost idle, and the primary also has a chart of connections waiting for someone else’s lock, which lies at zero now. The CloudNativePG rules reach the tenant’s Alerta; among them is `BackendsWaiting`, which fires when more than 300 connections wait for a lock for longer than a minute.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'idle-seen',
+          text: bi('Графики базы orders открыты на вкладке «Мониторинг»', 'The charts of the database `orders` are open on the Monitoring tab'),
+          hint: bi('Откройте вкладку «Мониторинг» и выберите в списке `tenant-academy/postgres-orders`.', 'Open the Monitoring tab and pick `tenant-academy/postgres-orders` in the list.'),
+          check: (f) => (f.c.monitoring ?? []).some((v) => v.app === `${NS}/${APP}` && academy(v.who)),
+        },
+      ],
+    },
+    {
+      id: 'jam',
+      title: bi('Затор и оповещение', 'A jam and an alert'),
+      minutes: '5–20',
+      body: [
+        bi(
+          'Перейдите на вкладку «Терминал» и запустите нагрузку в фоне, знаком `&` в конце команды: `load postgres orders --clients 400 --for 180s &`. Четыреста клиентов будут три минуты писать строки в таблицу `load_requests`, а терминал останется свободным. Команда «Заказы» подняла в значениях базы `max_connections` до 500: при стандартных 100 подключениях сервер отказал бы четырёмстам клиентам сразу.',
+          'Go to the Terminal tab and start the load in the background with `&` at the end of the command: `load postgres orders --clients 400 --for 180s &`. Four hundred clients will write rows into the table `load_requests` for three minutes, and the terminal stays free. The team raised `max_connections` to 500 in the database’s values: with the default 100 connections the server would refuse four hundred clients at once.',
+        ),
+        bi(
+          'Теперь откройте psql владельцем базы: `psql -h postgres-orders-rw.tenant-academy app` (учебная платформа пускает владельца `app` без пароля) и заблокируйте таблицу так, как это сделала бы забытая транзакция: `BEGIN;`, затем `LOCK TABLE load_requests;`. Не завершайте транзакцию и вернитесь на вкладку «Мониторинг»: число ждущих подключений поднимется до четырёхсот, а правило `BackendsWaiting` появится в списке в состоянии pending. Через минуту оно перейдёт в firing. Если нагрузка закончится раньше, запустите её снова той же командой: psql для этого покидать не нужно, а вкладку «Терминал» можно открыть в любой момент.',
+          'Now open psql as the database owner: `psql -h postgres-orders-rw.tenant-academy app` (the training platform lets the owner `app` in without a password) and lock the table the way a forgotten transaction would: `BEGIN;`, then `LOCK TABLE load_requests;`. Do not end the transaction and go back to the Monitoring tab: the number of waiting connections rises to four hundred, and the rule `BackendsWaiting` appears in the list as pending. A minute later it goes to firing. If the load ends earlier, start it again with the same command.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'locked',
+          text: bi('Таблица load_requests заблокирована открытой транзакцией', 'The table `load_requests` is locked by an open transaction'),
+          hint: bi('В psql наберите `BEGIN;`, затем `LOCK TABLE load_requests;`.', 'In psql type `BEGIN;`, then `LOCK TABLE load_requests;`.'),
+          check: (f) => psqlLine(f.c, /\block\s+(table\s+)?load_requests\b/i).length > 0,
+        },
+        {
+          id: 'waiting',
+          text: bi('Больше 300 подключений ждут блокировку', 'More than 300 connections wait for the lock'),
+          hint: bi('Нагрузка должна идти, пока таблица заблокирована: `load postgres orders --clients 400 --for 180s &`.', 'The load must run while the table is locked: `load postgres orders --clients 400 --for 180s &`.'),
+          check: (f) => (f.c.metrics ?? []).some((m) => m.ns === NS && m.app === APP && (m.peakWaiting ?? 0) > 300)
+            && f.c.typed.some((t) => /^load\s+postgres\s+orders\b.*--clients\s+\d+/.test(t.line) && t.exit === 0),
+        },
+        {
+          id: 'fired',
+          text: bi('Правило BackendsWaiting сработало (firing)', 'The rule `BackendsWaiting` fired'),
+          hint: bi('Правило ждёт минуту, пока условие держится. Не завершайте транзакцию и следите за списком оповещений на вкладке «Мониторинг».', 'The rule waits a minute while the condition holds. Keep the transaction open and watch the alert list on the Monitoring tab.'),
+          check: (f) => { const at = wall(f, 'locked'); return at !== undefined && alert(f.c).some((a) => (a.firedAt ?? 0) >= at - 60_000); },
+        },
+        {
+          id: 'released',
+          text: bi('Транзакция завершена, очередь разошлась, оповещение закрылось', 'The transaction is ended, the queue drained, the alert resolved'),
+          hint: bi('В psql наберите `COMMIT;` и посмотрите, как исчезает очередь на графике.', 'In psql type `COMMIT;` and watch the queue disappear from the chart.'),
+          check: (f) => {
+            const fired = wall(f, 'fired');
+            return fired !== undefined && psqlLine(f.c, /^psql>\s*(commit|end|rollback)\b/i).length > 0
+              && alert(f.c).some((a) => a.state === 'resolved' && (a.resolvedAt ?? 0) >= (a.firedAt ?? Infinity));
+          },
+        },
+      ],
+    },
+    {
+      id: 'logs',
+      title: bi('Запросы в журнале', 'The queries in the log'),
+      minutes: '20–30',
+      body: [
+        bi(
+          'Найдите в журналах строки запросов, которые ждали блокировку, и сравните их время с моментом, когда вы завершили транзакцию. Готовой команды здесь нет: вспомните, где команда тенанта читает журналы и каким фильтром оставить только запись в таблицу `load_requests`.',
+          'Find in the logs the lines of the queries that waited for the lock and compare their time with the moment you ended the transaction. There is no ready command here: remember where a tenant’s team reads logs and which filter keeps only the writes into the table `load_requests`.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'logs-found',
+          text: bi('Строки нагрузки найдены в журналах консоли', 'The lines of the load are found in the console’s logs'),
+          hint: bi('Журналы тенанта открыты в консоли, а не в терминале: `kubectl logs` администратору тенанта запрещён. Строки нагрузки — это запросы INSERT в таблицу `load_requests`, и PostgreSQL пишет их текст в поле message.', 'The tenant’s logs are open in the console, not in the terminal: `kubectl logs` is forbidden to a tenant administrator. The lines of the load are INSERT queries into the table `load_requests`, and PostgreSQL writes their text into the field message.'),
+          check: (f) => {
+            const at = wall(f, 'locked');
+            return at !== undefined && (f.c.logs ?? []).some((l) => l.ns === NS && academy(l.who) && l.at >= at && /load_requests|insert/i.test(l.query));
+          },
+        },
+      ],
+    },
+  ],
+};
