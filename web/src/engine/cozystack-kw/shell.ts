@@ -45,10 +45,38 @@ const HELP: [string, string][] = [
   ['nano <file>', 'edit a file (Ctrl+S saves, Ctrl+X leaves); vi and edit open the same editor'],
   ['cp <from> <to>', 'copy a file in your home directory'],
   ["sed [-i] 's/old/new/' <file>", 'replace text in a file (-i writes it back); also after a pipe'],
-  ['<cmd> | grep|head|tail|wc|sort|sed|base64 -d', 'filter the output of a command'],
+  ['<cmd> | grep|head|tail|wc|sort|sed', 'filter the output of a command'],
+  ['<cmd> | base64 [-d]', 'encode (or decode with -d) base64, as in the data of a Secret'],
+  ['<cmd> > <file>, <cmd> >> <file>', 'write (or append) the output of a command to a file of your home directory'],
   ['export NAME=value, $NAME, $(command)', 'variables and command substitution, as in bash'],
   ['history, clear, echo, env', 'the usual shell built-ins'],
 ];
+
+/**
+ * Help lines of the commands the labs register (ext.ts) without their own:
+ * `help` lists every client the course uses, so a learner in the capstone,
+ * where hints name no commands, knows what the terminal has.
+ */
+const COMMAND_HELP: Record<string, [string, string][]> = {
+  git: [['git clone|add|commit|push|pull|status|log', 'Git against the repositories of the lab (http://git.lab/…)']],
+  cd: [['cd, pwd, mkdir, rm', 'move around and change the files of your home directory']],
+  flux: [['flux install|create|get|reconcile …', 'the Flux CLI on a tenant cluster (--kubeconfig or --context of that cluster)']],
+  'kafka-console-producer.sh': [['kafka-console-producer.sh --bootstrap-server <host:9092> --topic <t>', 'send the lines you type to a Kafka topic; Ctrl+C stops it']],
+  'kafka-console-consumer.sh': [['kafka-console-consumer.sh --bootstrap-server <host:9092> --topic <t> [--from-beginning]', 'read messages of a Kafka topic']],
+  'kafka-topics.sh': [['kafka-topics.sh --bootstrap-server <host:9092> --list|--describe', 'the topics of a Kafka cluster']],
+  'redis-cli': [['redis-cli -h <host> [-a <password>] <command>', 'a Redis client (PING, SET, GET, INFO, SENTINEL …)']],
+  mysql: [['mysql -h <host> -u <user> -p<password> [-D db] [-e "SQL"]', 'a MariaDB client']],
+  'clickhouse-client': [['clickhouse-client --host <host> --user <u> --password <p> [--query "SQL"]', 'a ClickHouse client']],
+  rabbitmqadmin: [['rabbitmqadmin -H <host> -u <user> -p <password> list queues …', 'the RabbitMQ management client']],
+  'amqp-publish': [['amqp-declare-queue, amqp-publish, amqp-get --url amqp://…', 'send and read RabbitMQ messages over AMQP']],
+  aws: [['aws --endpoint-url <url> s3 ls|cp|rm …', 'the S3 client for buckets']],
+};
+/** The help rows of the terminal: the shell's own, then every command a lab registered. */
+export function helpRows(): [string, string][] {
+  const rows = [...HELP];
+  for (const c of extensionCommands()) rows.push(...(c.help ?? c.names.flatMap((n) => COMMAND_HELP[n] ?? [])));
+  return rows;
+}
 
 const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((res) => {
   if (signal.aborted) return res();
@@ -293,7 +321,7 @@ export class CozyShell implements Machine {
     switch (cmd) {
       case 'help':
         io.out(`${BOLD}Commands${OFF}\n`);
-        for (const [c, d] of [...HELP, ...extensionCommands().flatMap((x) => x.help ?? [])]) io.out(`  ${c.padEnd(40)} ${DIM}${d}${OFF}\n`);
+        for (const [c, d] of helpRows()) io.out(`  ${c.padEnd(40)} ${DIM}${d}${OFF}\n`);
         return 0;
       case 'clear': io.clear(); return 0;
       case 'history': this.history.forEach((h, i) => io.out(`${String(i + 1).padStart(5)}  ${h}\n`)); return 0;
