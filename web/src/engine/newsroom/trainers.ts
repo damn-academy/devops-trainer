@@ -37,8 +37,8 @@ export const OPINION = OPINION_WORDS;
 const APPEAL = 'держитесь|берегите себя|друзья|дорогие|stay safe|take care|hang in there|friends|dear readers';
 /** Ways a lede names where its facts come from. */
 export const ATTRIBUTION = [
-  'по словам|по данным|по информации|по сведениям|по сообщени|сообщ|заявил|заявля|рассказал|подтверд|объявил|объявля|уточнил|пишет|написал|по оценк|пресс-служб|решил|решила|решили|по решени|постановил|утвердил|одобрил|проголосова|принял\\p{L}* решени|согласно|говорится в|как следует из|в (?:\\p{L}+ )?департамент\\p{L}* (?:сообщ|объяв|заяв|говор|уточн)|в «?горводоканал\\p{L}*»? (?:сообщ|говор|объяв|заяв|уточн)|в «?водоканал\\p{L}*»? (?:сообщ|говор|объяв|заяв|уточн)|говорят в',
-  'according to|said|says|told|announced|announces|confirmed|confirms|reported|reports|stated|states|decided|decides|voted|approved|ruled|backed|passed|agreed|spokes(?:man|woman|person)|press office|officials (?:said|say)|the (?:\\p{L}+ )*(?:department|utility|office|service|hall) (?:said|says|announced|reported|confirmed)',
+  'по словам|по данным|по информации|по сведениям|по сообщени|сообщ|заявил|заявля|рассказал|подтверд|объявил|объявля|предупред\\p{L}*|предупрежда\\p{L}*|уточнил|пишет|написал|по оценк|пресс-служб|решил|решила|решили|по решени|постановил|утвердил|одобрил|проголосова|принял\\p{L}* решени|согласно|говорится в|как следует из|в (?:\\p{L}+ )?департамент\\p{L}* (?:сообщ|объяв|заяв|говор|уточн)|в «?горводоканал\\p{L}*»? (?:сообщ|говор|объяв|заяв|уточн)|в «?водоканал\\p{L}*»? (?:сообщ|говор|объяв|заяв|уточн)|говорят в',
+  'according to|said|says|told|warned|warns|announced|announces|confirmed|confirms|reported|reports|stated|states|decided|decides|voted|approved|ruled|backed|passed|agreed|spokes(?:man|woman|person)|press office|officials (?:said|say)|the (?:\\p{L}+ )*(?:department|utility|office|service|hall) (?:said|says|announced|reported|confirmed)',
 ].join('|');
 
 export interface LedeCheck {
@@ -52,13 +52,23 @@ export interface LedeCheck {
   inTime: boolean;
   /** The lede is one sentence. */
   oneSentence: boolean;
+  /** Numbers and clock times the facts do not contain («с 16:00» when the bridge closed at 14:00). */
+  wrongNumbers: string[];
+  /** Essential facts the lede turns into their opposite («мост не закрыт»). */
+  negated: string[];
+  /** The lede reads as a sentence, not a heap of keywords: it has the small words that join a sentence. */
+  joined: boolean;
   passed: boolean;
 }
+
+/** Small words that hold a sentence together; a heap of keywords has almost none of them. */
+const JOINERS = /(?<![\p{L}])(?:в|во|на|с|со|из|из-за|по|после|для|у|к|о|об|от|до|за|при|и|а|но|что|как|который|которая|которые|in|on|at|of|to|for|from|by|with|after|because|and|but|that|which|the|a|an)(?![\p{L}])/giu;
+const NUMBERS = /\d{1,2}[:.]\d{2}|\d+(?:[.,]\d+)?/g;
 
 const states = (f: LedeFact, text: string) => f.marks.every((m) => markRe(m).test(text)) && !(f.unless ?? []).some((u) => markRe(u).test(text));
 
 /** Words that say a rumour is unconfirmed: naming who spreads it is not enough. */
-const DOUBT = 'не подтвержд|не подтвердил|ничем не подтвержд|слух|опроверг|неправд|ложн|фейк|unconfirmed|unverified|not (?:been |yet been )?(?:confirmed|verified)|could not (?:be )?(?:confirmed|verified)|remains? unverified|rumou?r|no evidence|nothing confirms|denied|baseless|unfounded|not true|untrue|false|refut\\p{L}*|dismiss\\p{L}*|hoax';
+const DOUBT = 'не подтвержд|не подтвердил|ничем не подтвержд|непровер\\p{L}*|слух|опроверг|неправд|ложн|фейк|unconfirmed|unverified|not (?:been |yet been )?(?:confirmed|verified)|could not (?:be )?(?:confirmed|verified)|remains? unverified|rumou?r|no evidence|nothing confirms|denied|baseless|unfounded|not true|untrue|false|refut\\p{L}*|dismiss\\p{L}*|hoax';
 /** A rumour is stated as fact by a sentence that carries it without a word saying it is unconfirmed; a doubt elsewhere in the lede does not excuse it. */
 const sentencesOf = (text: string) => text.split(/(?<=[.!?…;])\s+/).filter(Boolean);
 const statedAsFact = (f: LedeFact, text: string) => sentencesOf(text).some((x) => states(f, x) && !markRe(DOUBT).test(x));
@@ -80,7 +90,16 @@ export function checkLede(item: LedeItem, text: string, seconds: number): LedeCh
   const inTime = seconds <= item.seconds;
   // A semicolon joins clauses of one sentence; only a full stop, ! or ? ends it.
   const oneSentence = text.trim().split(/(?<=[.!?…])\s+/).filter(Boolean).length <= 1;
-  return { words: n, lengthOk, present, missing, rumours, attribution, opinion, inTime, oneSentence, passed: lengthOk && !missing.length && !rumours.length && attribution && !opinion.length && inTime && oneSentence };
+  // Every number and clock time of the lede must come from the facts.
+  const num = (x: string) => x.replace('.', ':').replace(/^0(?=\d)/, '');
+  const known = new Set(item.facts.flatMap((f) => f.text.match(NUMBERS) ?? []).map(num));
+  const wrongNumbers = [...new Set((text.match(NUMBERS) ?? []).filter((x) => !known.has(num(x))))];
+  // «не закрыт», «трещины нет»: an essential fact turned into its opposite.
+  // A mark that is itself a negation («нет воды», «без воды») cannot be negated.
+  const negatable = (m: string) => !/(?:^|\|)(?:нет|без|не|no|not|without|off)(?:\||$)/.test(m);
+  const negated = item.facts.filter((f) => f.essential && f.marks.filter(negatable).some((m) => markRe(`(?:не|нет|not|no|never)\\s+(?:been\\s+)?(?:${m})`).test(t) || new RegExp(`(?<![\\p{L}])(?:${m})\\p{L}*\\s+(?:нет|не было|не обнаруж)`, 'iu').test(t))).map((f) => f.id);
+  const joined = (text.match(JOINERS) ?? []).length >= Math.min(3, Math.floor(n / 8));
+  return { words: n, lengthOk, present, missing, rumours, attribution, opinion, inTime, oneSentence, wrongNumbers, negated, joined, passed: lengthOk && !missing.length && !rumours.length && attribution && !opinion.length && inTime && oneSentence && !wrongNumbers.length && !negated.length && joined };
 }
 
 /** The lede rubric: what the deterministic checks cannot see. */

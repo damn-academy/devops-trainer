@@ -78,7 +78,11 @@ export function mountLede(el: HTMLElement, props: unknown, ctx: WidgetCtx, servi
             h('li', {}, mark(r.attribution), tx(T.attribution)),
             h('li', {}, mark(!r.opinion.length), tx(T.noOpinion), r.opinion.length ? `: ${tx(T.opinionFound)} ${r.opinion.map((w) => (w === '!' ? tx(T.bang) : q(w))).join(', ')}` : ''),
             h('li', {}, mark(r.inTime), tx(T.inTime)),
-            h('li', {}, mark(r.oneSentence), tx(r.oneSentence ? T.oneSentence : T.manySentences))),
+            h('li', {}, mark(r.oneSentence), tx(r.oneSentence ? T.oneSentence : T.manySentences)),
+            h('li', {}, mark(!r.wrongNumbers.length && !r.negated.length), r.wrongNumbers.length || r.negated.length
+              ? [r.wrongNumbers.length ? tx(T.wrongNumbers).replace('{x}', r.wrongNumbers.map(q).join(', ')) : '', r.negated.length ? tx(T.negated).replace('{x}', r.negated.map((id) => q(prose(item.facts.find((f) => f.id === id)!.text).replace(/\.$/, ''))).join('; ')) : ''].filter(Boolean).join(' ')
+              : tx(T.factsRight)),
+            h('li', {}, mark(r.joined), tx(r.joined ? T.joined : T.notJoined))),
           h('p.small', {}, tx(T.selfCheck)),
         );
         if (r.passed) ctx.complete();

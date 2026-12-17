@@ -88,6 +88,8 @@ function build(lang: Lang): Scenario {
       {
         id: 'F-mayor-two', statement: p('В 06:30 мэрия сообщила о двух пострадавших.', 'At 06:30 City Hall reported two people hurt.'), truth: 'true', category: 'casualties', from: 30, until: 240, supersededBy: 'F-hosp-11',
         marks: p(['мэри|администрац|власт|чиновник|официальн', TWO, 'пострада|ранен|госпитализ|отравил'], ['city hall|mayor|authorit|official', TWO, 'hurt|injur|hospital|poison|casualt']), need: [TWO],
+        // «Пострадавших нет» denies this figure, and is false from 06:30.
+        deny: p(['пострадавш\\p{L}* нет|никто не пострадал|без пострадавших|обошлось без пострадавш|пострадавших не было'], ['no one (?:was |has been )?(?:hurt|injured)|nobody (?:was |has been )?(?:hurt|injured)|no injuries|no (?:one|people) hurt|no casualties']),
         // The spokesman says «пострадали два человека» without naming City Hall: in his mouth that is this figure.
         leak: p([TWO, 'пострада|ранен|госпитализ|отравил'], [TWO, 'hurt|injur|hospital|poison|casualt']), origin: 'cityhall',
       },

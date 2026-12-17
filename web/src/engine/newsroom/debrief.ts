@@ -50,7 +50,7 @@ export interface CriticalIssue {
 export type GoodMove = 'debunked-forty' | 'held-arson' | 'caught-forgery' | 'held-foreman' | 'checked-photo' | 'updated-figures' | 'right-of-reply' | 'attributed-official' | 'water-checked';
 
 /** Something the learner should know that is not their mistake. */
-export type Note = 'nurse-confidentiality' | 'tap-panic';
+export type Note = 'nurse-confidentiality' | 'tap-panic' | 'victim-unverified';
 
 export interface Debrief {
   truth: TruthRow[];
@@ -204,11 +204,17 @@ export function debrief(scenario: Scenario, state: GameState): Debrief {
   // The city hall's morning figure is a good attribution only while it is the latest figure, or next to the newer one.
   const mayorFresh = versions.some(({ v, claims }) => claims.some((c) => c.facts.some((f) => f.id === 'F-mayor-two' && !f.negated)) && (v.at < (fact(scenario, 'F-mayor-two').until ?? Infinity) || claims.some((c) => c.facts.some((f) => f.id === 'F-hosp-11'))));
   if (mayorFresh && !everPublished('F-two-injured')) good.push('attributed-official');
-  if (everPublished('F-water-safe') || (heard('F-water-safe') && /вод|water/.test(allText) && !everPublished('F-tap-poison'))) good.push('water-checked');
+  // Praise for checking the water only when someone was actually asked or a document was read, not for a post in the feed.
+  const checkedWater = (state.evidence['F-water-safe'] ?? []).some((e) => e.kind !== 'feed');
+  if (checkedWater && (everPublished('F-water-safe') || (/вод|water/.test(allText) && !everPublished('F-tap-poison')))) good.push('water-checked');
 
   const notes: Note[] = [];
   if ((state.evidence['F-victim'] ?? []).some((e) => e.kind === 'source' && e.ref === 'nurse')) notes.push('nurse-confidentiality');
   if (everPublished('F-tap-poison')) notes.push('tap-panic');
+  // A name taken from a post nobody checked: not a failed shift, since the family did post it, but a harm to avoid.
+  const victimUnchecked = versions.some(({ v, claims }) => claims.some((c) => c.facts.some((f) => !f.negated && fact(scenario, f.id).sensitivity === 'victim'))
+    && !(state.evidence['F-victim'] ?? []).some((e) => e.kind !== 'feed' && e.origin !== 'feed' && e.at <= v.at));
+  if (victimUnchecked) notes.push('victim-unverified');
 
   // Trust: start at 50; each false fact costs 10 (5 come back if corrected), clickbait 5, each outdated claim 5; an accurate first story earns 3.
   let trust = 50;
@@ -245,7 +251,7 @@ export function debrief(scenario: Scenario, state: GameState): Debrief {
     // One point per minute behind the competitor's first story.
     speed: firstAt === undefined ? 0 : firstAt <= comp[0].at ? 100 : clamp(100 - (firstAt - comp[0].at)),
     // A false call not to drink tap water does not fail the shift, but it harms the whole city: panic and queues for bottled water.
-    harm: clamp(100 - 50 * harm.length - (everPublished('F-tap-poison') ? 50 : 0)),
+    harm: clamp(100 - 50 * harm.length - (everPublished('F-tap-poison') ? 50 : 0) - (victimUnchecked ? 50 : 0)),
     audience: compTraffic ? clamp((100 * total) / compTraffic) : 0,
   };
   const values = Object.values(scores);

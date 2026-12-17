@@ -147,7 +147,8 @@ describe('widgets', () => {
     click('Опубликовать (20\u00a0мин)');
     expect(c.done).toBe(0);
     click('Закончить смену');
-    expect(c.done).toBe(1);
+    // One call and an early end do not make a shift (persona Alina, 17.12): the lesson needs 40 % of the key facts and 60 points.
+    expect(c.done).toBe(0);
     expect(el.textContent).toContain('Разбор смены');
     expect(JSON.parse(localStorage.getItem('dt.newsroom.news.chem-fire.mild')!).actions.map((a: { type: string }) => a.type)).toEqual(['call', 'ask', 'reply', 'publish', 'end']);
     m.dispose();

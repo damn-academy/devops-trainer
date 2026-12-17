@@ -197,6 +197,35 @@ describe('persona Vera', () => {
   });
 });
 
+describe('persona Alina', () => {
+  beforeAll(() => setLang('ru'));
+  const bridge = LEDES.find((l) => l.id === 'lede.bridge')!;
+  const water = LEDES.find((l) => l.id === 'lede.water')!;
+  it('rejects a lede with a wrong time, the wrong bridge, the opposite meaning or a heap of keywords', () => {
+    expect(checkLede(bridge, 'Сегодня с 16:00 Северный мост закрыт для машин из-за трещины в опоре, сообщил городской департамент транспорта.', 60).wrongNumbers).toEqual(['16:00']);
+    expect(checkLede(bridge, 'Сегодня с 14:00 Южный мост закрыт для машин из-за трещины в опоре, сообщил городской департамент транспорта.', 60).missing).toContain('closed');
+    expect(checkLede(bridge, 'Северный мост не закрыт и трещины в опорах нет, сообщил сегодня городской департамент транспорта, объезжать по Южному мосту не нужно.', 60).negated.length).toBeGreaterThan(0);
+    expect(checkLede(bridge, 'сегодня 14:00 Северный мост закрыт машин трещина опора инженеры нашли сообщил городской департамент транспорта Южный мост объезд 20 минут ремонт срок неизвестен', 60).joined).toBe(false);
+  });
+  it('accepts «по непроверенным данным» for a rumour and «предупредил» as attribution', () => {
+    const r = checkLede(water, 'С 9:00 в трёх районах, на Нижнем берегу, в Центре и Мельничном квартале, нет холодной воды, сообщил водоканал; по непроверенным данным из соцсетей, воду отключили из-за отравления.', 60);
+    expect(r.rumours).toEqual([]);
+    expect(checkLede(bridge, 'Сегодня с 14:00 Северный мост закрыт для машин: инженеры нашли трещину в одной из опор, предупредил городской департамент транспорта.', 60).attribution).toBe(true);
+  });
+  it('reads «пострадавших нет» after 06:30 as false', () => {
+    expect(factsOf(story(chemFire, 60, 'На химзаводе горит склад, пострадавших нет.').claims)).toContain('F-mayor-two!:false');
+  });
+  it('halves the harm score for a name taken from an unchecked post', () => {
+    const { d } = story(chemFire, 270, 'Сестра погибшего рассказала в соцсетях, что на заводе погиб оператор Симон Кесслер.');
+    expect(d.critical).toEqual([]);
+    expect(d.notes).toContain('victim-unverified');
+    expect(d.scores.harm).toBe(50);
+  });
+  it('gives no praise for checking the water when nobody was asked', () => {
+    expect(story(chemFire, 60, 'Над химзаводом горит склад, вода в кранах безопасна.').d.good).not.toContain('water-checked');
+  });
+});
+
 describe('the shift widget', () => {
   const ctx = (): WidgetCtx & { done: number } => { const c = { level: 'intermediate' as const, done: 0, complete() { c.done++; }, record() {}, openDoc() {} }; return c; };
   const offline = { status: { configured: false, hasKey: false, settings: null, locked: false }, stream: () => { throw new Error('no AI'); } };

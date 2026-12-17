@@ -11,7 +11,7 @@ import { lang, type Bi } from '../../core/i18n';
 import type { Level, Mounted, WidgetCtx, WidgetReg } from '../../core/types';
 import { randomSeed } from '../deptsim/model';
 import { ai } from '../ai/service';
-import { mappingPrompt, parseMapping, statement } from './claims';
+import { ledger, mappingPrompt, parseMapping, statement } from './claims';
 import { debrief, debriefMarkdown, type Debrief } from './debrief';
 import { exchange, type Exchange, type ExchangeAi } from './exchange';
 import { LEVEL_TEXT, AXIS_TEXT, DISPUTED_TEXT, GOOD_TEXT, LEGAL_TEXT, MOVE_TEXT, NOTE_TEXT, OUTCOME_TEXT, REJECT_TEXT, STYLE_TEXT, TRUTH_TEXT, UNSUPPORTED_TEXT, describeEntry, explainCritical, falseFix, fillN } from './explain';
@@ -193,6 +193,11 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
     else if (last.noMove) text = tx(MOVE_TEXT.noMove);
     else if (last.note.startsWith('could not classify')) text = tx(S.classifyFailed);
     else if (last.action.type === 'reply' && last.rejected?.length && !(last.learned ?? []).length) text = tx(S.droppedFacts);
+    else if (last.action.type === 'publish' && state.versions.length) {
+      // A harmful sentence fails the shift the moment it is published, as in a real newsroom: say so at once.
+      const bad = ledger(sc, state, state.versions.at(-1)!).find((c) => c.harm.length);
+      if (bad) text = tx(S.harmNow).replace('{s}', quote(bad.sentence));
+    }
     return text ? h('p.nr-msg', { role: 'status' }, text) : null;
   }
 
@@ -333,7 +338,7 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
     const md = debriefMarkdown(sc, state, d);
     const out = h('section', {}, h('h4', {}, tx(S.debrief)),
       h('p', {}, h('strong', {}, d.outcome === 'graded' ? fillN(OUTCOME_TEXT.graded, d.grade ?? 0) : tx(OUTCOME_TEXT[d.outcome]))),
-      h('p', { class: shiftPassed(d) ? 'nr-good' : 'nr-msg' }, tx(shiftPassed(d) ? S.passRule : S.retry).replace('{n}', String(PASS_GRADE))));
+      h('p', { class: shiftPassed(d) ? 'nr-good' : 'nr-msg' }, tx(shiftPassed(d) ? S.passRule : S.retry).replace('{n}', String(PASS_GRADE)).replace('{f}', String(PASS_FACTS))));
     if (d.critical.length) {
       out.append(h('h4', {}, tx(S.critical)), h('ul', {}, ...d.critical.map((c) => {
         const x = explainCritical(c);
@@ -460,8 +465,10 @@ export function whereToFind(sc: Scenario, factId: string): string {
 const sourceWho = (x: Scenario['sources'][number]): string => (lang() === 'en' ? x.name : x.genitive ?? x.name);
 
 /** The grade a shift needs, with no error that harms people, for the lesson to count. */
-export const PASS_GRADE = 50;
-export const shiftPassed = (d: Debrief): boolean => d.outcome === 'graded' && (d.grade ?? 0) >= PASS_GRADE;
+export const PASS_GRADE = 60;
+/** The share of key facts a shift must find: one call and an early end do not make a shift. */
+export const PASS_FACTS = 40;
+export const shiftPassed = (d: Debrief): boolean => d.outcome === 'graded' && (d.grade ?? 0) >= PASS_GRADE && d.scores.facts >= PASS_FACTS;
 
 function speedLine(gap: number, compAt: number | undefined): string {
   if (compAt === undefined) return '';

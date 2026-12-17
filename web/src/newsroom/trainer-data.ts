@@ -14,7 +14,7 @@ export const LEDES: LedeItem[] = [
     maxWords: 40,
     seconds: 90,
     facts: [
-      { id: 'closed', text: 'Сегодня с 14:00 Северный мост закрыт для машин.', essential: true, marks: ['мост', 'закры|перекры'] },
+      { id: 'closed', text: 'Сегодня с 14:00 Северный мост закрыт для машин.', essential: true, marks: ['мост', 'закры|перекры'], unless: ['южн\\p{L}* мост\\p{L}* (?:\\p{L}+ )?(?:закры|перекры)'] },
       { id: 'why', text: 'Инженеры нашли трещину в одной из опор моста.', essential: true, marks: ['трещин|опор|поврежд'] },
       { id: 'who', text: 'Об этом сообщил городской департамент транспорта.', marks: ['департамент|мэри|транспорт'] },
       { id: 'detour', text: 'Объезжать придётся по Южному мосту, и дорога займёт на 20 минут больше.', marks: ['объезд|южн'] },
@@ -76,7 +76,7 @@ export const LEDES_EN: LedeItem[] = [
     maxWords: 40,
     seconds: 90,
     facts: [
-      { id: 'closed', text: 'The North Bridge has been closed to cars since 14:00 today.', essential: true, marks: ['bridge', 'clos|shut'] },
+      { id: 'closed', text: 'The North Bridge has been closed to cars since 14:00 today.', essential: true, marks: ['bridge', 'clos|shut'], unless: ['south bridge (?:\\p{L}+ ){0,2}(?:clos|shut)'] },
       { id: 'why', text: 'Engineers found a crack in one of the bridge’s piers.', essential: true, marks: ['crack|pier|damage'] },
       { id: 'who', text: 'The city transport department announced the closure.', marks: ['department|city hall|transport'] },
       { id: 'detour', text: 'Drivers will have to use the South Bridge, which adds 20 minutes to the trip.', marks: ['detour|diversion|south'] },
