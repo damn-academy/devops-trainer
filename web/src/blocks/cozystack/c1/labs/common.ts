@@ -144,8 +144,7 @@ export function choice(key: string, question: Bi, options: ChoiceOption[]): Choi
     widget(ctx) {
       let last: CozyStepFacts | null = null;
       const buttons: HTMLButtonElement[] = [];
-      const label = () => options.forEach((o, i) => { const x = t(optionBi(o.text, last)); if (buttons[i].textContent !== x) buttons[i].textContent = x; });
-      ctx.subscribe((f) => { last = f as CozyStepFacts; label(); });
+      const label = () => options.forEach((o, i) => { const x = t(optionBi(o.text, last)); if (buttons[i] && buttons[i].textContent !== x) buttons[i].textContent = x; });
       const verdict = h('p.ws-an-note', { 'aria-live': 'polite' }, answered(key) ? t(UI.right) : t(UI.pick));
       const list = h('div.ws-an-tabs', { role: 'group', 'aria-label': t(question) });
       options.forEach((o, i) => {
@@ -161,6 +160,8 @@ export function choice(key: string, question: Bi, options: ChoiceOption[]): Choi
         });
         list.append(b);
       });
+      // After the buttons exist: subscribe may call back at once with the last facts.
+      ctx.subscribe((f) => { last = f as CozyStepFacts; label(); });
       return h('figure.ws-anatomy', { 'data-widget': 'choice' }, h('figcaption.ws-an-title', {}, t(question)), list, verdict);
     },
   };

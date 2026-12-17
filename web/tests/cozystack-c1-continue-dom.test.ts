@@ -104,3 +104,20 @@ describe('code in the workshop shell', () => {
     expect(root.querySelector('.cl-prose code:not(.cl-code-long)')?.textContent).toBe('kafka-events');
   });
 });
+
+describe('a lab question with live options', () => {
+  it('builds its buttons before the first facts arrive and relabels them with each round', async () => {
+    const { choice } = await import('../src/blocks/cozystack/c1/labs/common');
+    let push: (f: unknown) => void = () => {};
+    const w = choice('t/q', bi('Сколько?', 'How many?'), [
+      { text: (f) => bi(String((f as { n?: number } | null)?.n ?? 5), String((f as { n?: number } | null)?.n ?? 5)), right: true, why: bi('Потому что `x`.', 'Because `x`.') },
+    ]);
+    // The workshop shell calls back at once when it already has facts.
+    const el = w.widget({ type() {}, typeLabel: '', subscribe(fn) { push = fn; fn({ n: 1 }); } });
+    expect(el.querySelector('button')!.textContent).toBe('1');
+    push({ n: 3 });
+    expect(el.querySelector('button')!.textContent).toBe('3');
+    el.querySelector<HTMLButtonElement>('button')!.click();
+    expect(el.querySelector('.ws-an-note code')?.textContent).toBe('x');
+  });
+});
