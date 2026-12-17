@@ -201,6 +201,9 @@ export function harness(label: string): Harness {
       log.push(`DB HISTORY\n${psql.databaseHistory().join('\n')}`);
       log.push(`DB NOW ${JSON.stringify(psql.databaseDebug())}`);
       const probe = await h.run("psql -h postgres-orders-rw.tenant-academy app -c 'SELECT count(*) FROM orders'").catch((err) => ({ out: String(err) }));
+      log.push(`DB FACTS AFTER PROBE ${JSON.stringify(await psql.sqlFacts())}`);
+      const raw = await (await psql.databaseFor('tenant-academy/postgres-orders')).query("SELECT n.nspname, c.relname, c.relkind, current_user AS who, current_database() AS db FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE c.relname IN ('orders','ticks')").then((r) => JSON.stringify(r.rows), (err) => String(err));
+      log.push(`DB RAW ${raw}`);
       log.push(`DB PROBE ${probe.out.replace(/\n/g, ' | ')} ; after: ${JSON.stringify(psql.databaseDebug())} ; history tail ${psql.databaseHistory().slice(-4).join(' / ')}`);
       const c = last!;
       log.push(`FACTS ${JSON.stringify({ apps: c.apps.map((a) => ({ ...a, spec: undefined })), releases: c.releases.filter((r) => r.ns !== 'cozy-system'), postgres: c.postgres, pods: c.pods.filter((p) => p.ns.startsWith('tenant-')), tenants: c.tenants })}`);
