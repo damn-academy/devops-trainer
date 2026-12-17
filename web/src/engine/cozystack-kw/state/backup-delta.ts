@@ -5,6 +5,9 @@ export async function gzip(bytes: Uint8Array): Promise<Blob> {
   return new Response(new Blob([new Uint8Array(bytes)]).stream().pipeThrough(new CompressionStream('gzip'))).blob();
 }
 export async function gunzip(blob: Blob): Promise<Uint8Array> {
+  // A base backup is stored as the plain tar first and compressed later (takeDatabaseBackup).
+  const head = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
+  if (head[0] !== 0x1f || head[1] !== 0x8b) return new Uint8Array(await blob.arrayBuffer());
   return new Uint8Array(await new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
 }
 export async function encodeDelta(previous: Uint8Array, current: Uint8Array): Promise<Blob> {

@@ -2,7 +2,7 @@
 // replay. They preserve actual rows (including volatile SQL values), not SQL
 // statement re-execution. Object keys follow Barman cloud.py's server/base
 // and server/wals layouts; the archive payload is PGlite's portable data dir.
-import { databaseTransactionOpen, inspectDatabase, dumpDatabase, dumpDatabaseTar, observeDatabaseWrites, observeDatabaseClose, restoreDatabase } from '../psql';
+import { databaseTransactionOpen, inspectDatabase, dumpDatabaseTar, observeDatabaseWrites, observeDatabaseClose, restoreDatabase } from '../psql';
 import { s3store } from '../apps/s3store';
 import { applyDelta, encodeDelta, gunzip, gzip } from './backup-delta';
 import { registerState } from '../ext';
@@ -42,18 +42,31 @@ async function fingerprint(cluster: string): Promise<string> {
 
 export function backupID(at: number): string { return new Date(at).toISOString().replace(/[-:]/g, '').slice(0, 15); }
 
+/** Replaces a stored plain tar with its gzip copy, unless the object changed meanwhile. */
+async function compressStored(bucket: string, key: string, tar: Blob): Promise<void> {
+  try {
+    const gz = await gzip(new Uint8Array(await tar.arrayBuffer()));
+    if (s3store.get(bucket, key)?.data === tar) s3store.putBinary(bucket, key, gz, 'application/gzip');
+  } catch { /* the tar stays: restores read either form */ }
+}
+
 export async function takeDatabaseBackup(cluster: string, location: ArchiveLocation, id = backupID(Date.now())): Promise<DatabaseBackup> {
   if (!s3store.hasBucket(location.bucket)) throw new Error('The specified bucket does not exist');
   if (await databaseTransactionOpen(cluster)) throw new Error('database has an open transaction');
-  const data = await dumpDatabase(cluster);
+  // The data directory as it is: compressing 37 MB (and decompressing it again for the
+  // archive baseline) under the state barrier took ten minutes in the course walk, and every
+  // database write and checkpoint waited behind it. The object is compressed afterwards,
+  // outside the barrier, and gunzip reads either form.
+  const raw = await dumpDatabaseTar(cluster);
+  const data = new Blob([raw as Uint8Array<ArrayBuffer>], { type: 'application/x-tar' });
   const at = Date.now();
   const key = `${location.prefix}/base/${id}/data.tar.gz`;
-  s3store.putBinary(location.bucket, key, data, 'application/gzip');
+  s3store.putBinary(location.bucket, key, data, 'application/x-tar');
+  void compressStored(location.bucket, key, data);
   // Barman BackupInfo's backup.info is key=value, not a JSON status document.
   s3store.put(location.bucket, `${location.prefix}/base/${id}/backup.info`, `backup_id=${id}\nstatus=DONE\nbegin_time=${new Date(at).toISOString()}\nend_time=${new Date(at).toISOString()}\n`);
   const backup = { ...location, cluster, id, at, key, fingerprint: await fingerprint(cluster) };
   bases.set(`${cluster}/${id}`, backup);
-  const raw = await gunzip(data);
   latest.set(cluster, { key, bucket: location.bucket, data: raw });
   archives.set(cluster, location);
   await checkpoint(cluster, at, { data: raw, fingerprint: backup.fingerprint });
