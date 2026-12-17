@@ -115,7 +115,7 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
         steps.append(h('section.cl-drawer', { 'aria-label': t(file.title) }, h('div.cl-drawer-head', {}, h('b', {}, t(file.title)), close), file.widget.widget(ctx)));
       }
       const p = pages[current];
-      steps.append(h('h2.cl-part-title', {}, p.isIntro ? t(p.title) : `${current - offset + 1}. ${t(p.title)}`));
+      steps.append(h('h2.cl-part-title', {}, inlineCode(p.isIntro ? t(p.title) : `${current - offset + 1}. ${t(p.title)}`)));
       if (!p.isIntro) steps.append(h('p.small.muted', {}, t(UI.minutes).replace('{m}', p.minutes)));
       for (const b of p.body) steps.append(block(b));
       if (p.isIntro) {
@@ -133,7 +133,7 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
             reveal.addEventListener('click', () => { answer.hidden = false; reveal.remove(); });
             hint.append(reveal, answer);
           }
-          const btn = h('button.cl-goal', { type: 'button', 'aria-expanded': 'false' }, h('span.cl-tick', { 'aria-hidden': 'true' }, done.has(g.id) ? '✓' : ''), t(g.text)) as HTMLButtonElement;
+          const btn = h('button.cl-goal', { type: 'button', 'aria-expanded': 'false' }, h('span.cl-tick', { 'aria-hidden': 'true' }, done.has(g.id) ? '✓' : ''), h('span', {}, inlineCode(t(g.text)))) as HTMLButtonElement;
           btn.addEventListener('click', () => { hint.hidden = !hint.hidden; btn.setAttribute('aria-expanded', String(!hint.hidden)); });
           ul.append(h('li', { 'data-done': done.has(g.id) ? '1' : undefined }, btn, hint));
         }
@@ -169,7 +169,7 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
         }
         if (ok) {
           done.set(g.id, stage.clock());
-          stage.announce(t(g.text));
+          stage.announce(t(g.text).replace(/`([^`]+)`/g, '$1'));
           changed = true;
         }
       }

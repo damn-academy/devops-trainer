@@ -81,3 +81,26 @@ describe('code in a match question', () => {
     expect(root.querySelector('.q-selected code')?.textContent).toBe('tenantsecrets');
   });
 });
+
+describe('code in the workshop shell', () => {
+  it('renders `code` in the landing, goal texts and step prose, and lets a long command wrap', async () => {
+    const { mountWorkshop } = await import('../src/engine/workshop/shell');
+    const long = 'kafka-console-producer.sh --bootstrap-server kafka-events-kafka-bootstrap.tenant-academy:9092 --topic orders';
+    const def = {
+      landing: { title: bi('Т', 'T'), intro: bi('Kafka `events` с топиком `orders`', 'Kafka `events` with the topic `orders`'), note: bi('З', 'N'), start: bi('Начать', 'Start') },
+      parts: [{ id: 'one', title: bi('Топик `orders`', 'The topic `orders`'), minutes: '0–5', body: [bi(`Отправьте: \`${long}\`, имя \`kafka-events\`.`, `Send: \`${long}\`, the name \`kafka-events\`.`)], goals: [{ id: 'g', text: bi('Событие в топике `orders`', 'An event in the topic `orders`'), hint: bi('х', 'h'), check: () => false }] }],
+      stage: () => ({ async boot() {}, mount: () => document.createElement('div'), async attached() {}, async facts(done: Map<string, number>) { return { done, now: 0 }; }, clock: () => 0, isCommand: () => false, type() {}, announce() {}, dispose() {} }),
+      typeLabel: bi('В', 'T'), goalsNote: bi('Ц', 'G'), partKey: 'x.part', describe: 'x',
+    };
+    const root = document.createElement('div');
+    mountWorkshop(root, def as never);
+    expect([...root.querySelectorAll('.cl-landing p code')].map((c) => c.textContent)).toEqual(['events', 'orders']);
+    root.querySelector<HTMLButtonElement>('.cl-start')!.click();
+    for (let i = 0; i < 5; i++) await Promise.resolve();
+    expect(root.querySelector('.cl-goal')!.textContent).not.toContain('`');
+    expect(root.querySelector('.cl-goal code')?.textContent).toBe('orders');
+    expect(root.querySelector('.cl-part-title code')?.textContent).toBe('orders');
+    expect(root.querySelector('.cl-prose code.cl-code-long')?.textContent).toBe(long);
+    expect(root.querySelector('.cl-prose code:not(.cl-code-long)')?.textContent).toBe('kafka-events');
+  });
+});
