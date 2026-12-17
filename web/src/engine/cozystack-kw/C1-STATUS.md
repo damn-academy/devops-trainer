@@ -1,0 +1,228 @@
+# C1 engine status
+
+This file checks the in-tab engine against the section «Среда лабораторных»
+of the course design (`cozystack/C1-DESIGN.ru.md` in the project folder).
+Every row names the requirement, its state, the test or browser check that
+proves it, and the measured number where the design gives one. Tests live in
+`web/tests/`; browser checks in `web/scripts/` run in the work pod with
+`scripts/cozystack-lab.vite.config.ts`. Heavy tests (kube.wasm and cozy.wasm
+runs) need the published platform: `COZYSTACK_KW=<dir> npx vitest run …`.
+
+Branch `c1/engine`, Cozystack 1.8.0 bundle and cozy.wasm built from this
+branch with `tools/cozy-wasm/build.sh`, kube.wasm of `/w/kw`. Checked on
+2026-12-17.
+
+## Requirements
+
+### Saved state, memory and garbage collection
+
+| Requirement | State | Proof | Measured |
+|---|---|---|---|
+| The lab state (native API objects, PGlite rows, S3 objects, home files, recorder, powered-off node) survives a reload | done | `cozystack-state.test.ts`; browser `cozystack-state-check.mjs` (Chromium, CPU throttled 2×) | RELOAD_RESULT |
+| The platform comes up from the saved state in less than 10 s | RELOAD_STATE | `cozystack-state-check.mjs`, `readyMs` after `page.reload()` | RELOAD_MS |
+| «Начать с чистой платформы» erases the saved state | done | `cozystack-state.test.ts` («reset wins against pending saves»); `cozystack-state-check.mjs` (the reset reboots without the Postgres and the powered-off node) | |
+| A lab opened by a direct link prepares what it needs | done | `prepare.ts`; `cozystack-lab-e2e.test.ts` (every C0 lab from an empty platform) | |
+| One tab with a lab takes at most 1.6 GB | MEMORY_STATE | `cozystack-kw-measure.mjs`: boot, a Postgres ordered in the real console, psql, a running VM; renderer RSS and PSS | MEMORY_MB |
+| The garbage collector removes the children of a deleted application in the same cycle | done | `cozystack-gc.test.ts` (real Postgres and VM children before the next reconciliation) | GC_RESULT |
+
+GO_MEMORY_SECTION
+
+### Helm rendering
+
+| Requirement | State | Proof | Measured |
+|---|---|---|---|
+| Every chart renders in the tab with the real Helm 3.20.1 engine and any values | done | `helm.ts`, `helm-render.ts`, `cozyWasm.renderChart`; `cozystack-helm-render.test.ts` (values merge, `valuesFrom`, hooks), `cozystack-c1-catalog.test.ts` (every catalog kind rendered from the bundle) | CATALOG_RESULT |
+| Pre and post hooks run, including the kubectl scripts of hook Jobs | done | `hook-scripts.ts`; `cozystack-hook-scripts.test.ts`, `cozystack-lab.test.ts` («fails a release whose hook Job failed») | |
+| Pruning of what the new manifest no longer has, deletion of a release | done | `cozystack-helm-delete.test.ts`; `cozystack-backups-e2e.test.ts` («disabling backup removes chart archive configuration») | |
+| A failing release does not starve the tab | done | per-generation backoff 10 s to 5 min; `cozystack-helm-delete.test.ts` («backs off instead of re-rendering») | |
+
+### Catalog applications
+
+Each emulator takes its objects from the rendered 1.8.0 chart; status lines,
+columns and names cite the goldens or the pinned operator sources next to the
+code (`apps/*.ts`, `cnpg.ts`, `vm/`, `tenantk8s/`).
+
+| Application | State | Proof |
+|---|---|---|
+| Postgres: users and databases from `spec.users` and `spec.databases`, version, preset and volume size (growth; shrink refused with the CNPG admission error), external address, backups to a bucket and restore with PGlite data | done | `cozystack-c1-catalog.test.ts` («Postgres users, growth, refused shrink, rolling resources and external Service»), `cozystack-cnpg-resources.test.ts`, `cozystack-e2.test.ts`, `cozystack-backups-e2e.test.ts`, `cozystack-kw.test.ts` (failover) |
+| MariaDB: instances, primary, users, databases and grants, `mysql` | done | `cozystack-catalog-emulators.test.ts` (mariadb-operator 25.10.2 shapes), `cozystack-c1-catalog.test.ts`, `cozystack-clients.test.ts` |
+| ClickHouse: shards and replicas, users, `clickhouse-client` | done | `cozystack-catalog-emulators.test.ts` (Altinity 0.25.2), `cozystack-c1-catalog.test.ts`, `cozystack-clients.test.ts` |
+| Redis: two data instances and three sentinels, password, `redis-cli`, failover when the master pod is deleted | done | `cozystack-catalog-emulators.test.ts` (golden `05-redis.txt`), `cozystack-c1-catalog.test.ts`, `cozystack-client-auth.test.ts`, `cozystack-clients.test.ts` |
+| Kafka: KRaft brokers, topics from `spec.topics` with partitions and replicas, console producer and consumer | done | `cozystack-catalog-emulators.test.ts` (Strimzi node pools), `cozystack-c1-catalog.test.ts`, `cozystack-clients.test.ts` (chart pre-hook pools), `cozystack-client-auth.test.ts` (offsets) |
+| RabbitMQ: instances, users, vhosts and permissions, `rabbitmqadmin` | done | `cozystack-catalog-emulators.test.ts` (cluster-operator 2.9.0), `cozystack-c1-catalog.test.ts`, `cozystack-client-auth.test.ts` (vhost permission refusal) |
+| Bucket: bucket on the tenant's SeaweedFS, users, read-only user, `aws s3`; without SeaweedFS the refusal of golden `06-bucket.txt` | done | `cozystack-catalog-emulators.test.ts`, `cozystack-c1-catalog.test.ts` (both paths), `cozystack-client-auth.test.ts` (read-only upload refused) |
+| MongoDB (not in the design table, in the bundle) | done | `cozystack-catalog-emulators.test.ts` (Percona 1.22.0), `cozystack-c1-catalog.test.ts` |
+| VMDisk and VMInstance: `image` source from the image collection, blank disk, several disks, cloud-init, instance type change, external address with `externalPorts`, Linux guest in v86 | done | `cozystack-vm-models.test.ts`, `cozystack-vm-guest.test.ts`, `cozystack-vm-facts.test.ts`, `cozystack-vm-curl.test.ts`, `cozystack-vm-e5.test.ts`; browser `cozystack-vm-check.mjs` (login to the real guest, HTTP through the external port, live migration, restart) |
+| Kubernetes and KubernetesNodes: tenant control plane, worker VMs, kubeconfig in `kubernetes-<name>-admin-kubeconfig`, a second API server for the learner's application, ingress-nginx addon | done | `tenantk8s/`; `cozystack-e4.test.ts`; browser `cozystack-e4-check.mjs` with `E4_ORDER=1` (tenant academy, Kubernetes `front` and pool `front-workers` ordered through `apps.cozystack.io`) | 
+
+E4_RESULT
+
+### Credentials and tenantsecrets
+
+| Requirement | State | Proof |
+|---|---|---|
+| `Credential` per Postgres user with `NotIssued`, `Minted`, `Revoked`; mint, revoke (client refused as by the real server), re-mint gives a new password | done | `cozystack-credentials.test.ts` (encodings of `pkg/credentials/format`), `cozystack-e2.test.ts` («console lists, mints, revokes and remints … match golden 04») |
+| A user added to `spec.users` gets a Credential, a removed one loses it | done | `cozystack-e2.test.ts` («adding and removing users reconciles Credentials and account Secrets») |
+| Other catalog apps keep passwords in Secrets, no invented Credentials | done | `cozystack-tenantsecrets.test.ts`, `cozystack-client-auth.test.ts` |
+| Credentials tab of the real console with mint and revoke buttons | done | browser `cozystack-e2-check.mjs` («real Credentials UI minted password», «revoked and reminted a different password») |
+| `tenantsecrets` shows the secrets the tenant may read, including the cluster kubeconfig and bucket keys | done | `cozystack-tenantsecrets.test.ts` (1.8.0 selectors), `cozystack-e2.test.ts` («projects only allowed tenant Secrets, including an E4 kubeconfig») |
+
+### Network
+
+| Requirement | State | Proof |
+|---|---|---|
+| Ingress controller of tenant `academy` with a MetalLB address, `<app>.academy.<domain>` names, cert-manager certificate | done | `net/`; `cozystack-network.test.ts` («reconciles inherited ingress, TLS …») |
+| LoadBalancer Services take addresses from the same pool | done | `cozystack-network.test.ts` (allocation, collisions, release), `cozystack-vm-e5.test.ts`, `cozystack-e4.test.ts` (tenant LoadBalancer mirrored) |
+| `curl` by name or address: the learner's web server answers, a database answers on its external address, no ready pods gives ingress 503 | done | `cozystack-network.test.ts` («curl uses Host, --resolve …»), `cozystack-e4.test.ts` («returns controller 503 at zero replicas»), `cozystack-e2.test.ts` (psql to the external address), `cozystack-vm-curl.test.ts` |
+
+### Logs, metrics and load
+
+| Requirement | State | Proof |
+|---|---|---|
+| Log lines in each program's own format, failure lines the labs model | done | `obs/logs.ts`; `cozystack-obs.test.ts` («generates source-shaped activity for each C1 server», «pinned program timestamp formats») |
+| Logs in the console's tenant log view as in 1.8; `kubectl logs` refused to every tenant level as in golden `09-access-levels.txt`; allowed inside the learner's own cluster | done | `cozystack-obs.test.ts` («denies a tenant without the source-defined logs authorization», NDJSON to the real views), `cozystack-e2.test.ts` («exposes scoped console logs»), browser `cozystack-e2-check.mjs` (console Logs tab), `cozystack-e4.test.ts` |
+| `load` raises CPU, memory and disk; the Grafana-style tenant dashboard shows charts per application and a firing alert rule | done | `cozystack-obs.test.ts` («raises CPU, waits one minute before firing, then resolves»), browser `cozystack-e2-check.mjs` («tenant monitoring charts visible at 1366x768 and 900x768») |
+
+### Backups
+
+| Requirement | State | Proof |
+|---|---|---|
+| Postgres `backup` values: ScheduledBackup and Backup with progress, backup files in the emulated bucket | done | `state/backups.ts`, `state/BACKUPS.md`; `cozystack-backups-e2e.test.ts` («stores an actual base backup plus WAL»), `cozystack-backups.test.ts` |
+| A new Postgres restores through `bootstrap`, the check reads the rows inserted before the backup | done | `cozystack-backups-e2e.test.ts` («bootstraps a new Postgres with backup-time rows»), `cozystack-backups.test.ts` (PITR) |
+| BackupJob, Plan and RestoreJob of `backups.cozystack.io` with a backup class on the tenant's bucket | done | `cozystack-backups-e2e.test.ts` («runs CNPG BackupClass/BackupJob and restores through RestoreJob», «a Plan creates a BackupJob», golden `11-backup.txt`) |
+| A VM is saved through Velero | done | `cozystack-backups-e2e.test.ts` («backs up and restores VMInstance and VMDisk with Velero objects») |
+
+### GitOps
+
+| Requirement | State | Proof |
+|---|---|---|
+| Git server with the team repository; `git clone`, `commit`, `push` in the terminal | done | `gitops/repository.ts`; `cozystack-e4.test.ts` («E4 Git persistence») |
+| `flux install` in the learner's cluster; GitRepository and Kustomization read the repository; a change in Git reaches the cluster within a minute; a manual change is reverted | done | `gitops/flux.ts`; browser `cozystack-e4-check.mjs` (scale to 1 reverted to 3, removal from Git pruned) |
+| The same Flux with the tenant's kubeconfig applies a catalog Postgres into the tenant namespace | done | `cozystack-e4.test.ts` (`--kubeconfig-secret-ref`), browser `cozystack-e4-check.mjs` (Postgres `flux-db` created through cozystack-api) |
+
+### Facts for checks
+
+| Fact | State | Proof |
+|---|---|---|
+| `apps` for every C1 kind with full `spec`, conditions, who and how ordered | done | `facts.ts`; `cozystack-lab.test.ts` («tells console orders from kubectl orders»), the C1 lab tests |
+| `credentials` and `credentialConnections` | done | `cozystack-credentials.test.ts`, `cozystack-e2.test.ts`, `cozystack-client-auth.test.ts` |
+| `clients` (SQL tables and rows, Redis keys, Kafka messages, RabbitMQ queues, bucket objects) | done | `clients/facts.ts`; `cozystack-clients.test.ts`, `cozystack-client-auth.test.ts` |
+| `backups` and `restores` | done | `cozystack-backups-e2e.test.ts` |
+| `ingress`, `services` and `net.requests` (address, code, who answered) | done | `net/controller.ts`, `net/curl.ts`; `cozystack-network.test.ts` |
+| `clusters` with control plane phase, nodes, objects inside and Flux objects | done | `tenantk8s/facts.ts`; browser `cozystack-e4-check.mjs` asserts the cluster `front` in the facts |
+| `git` commits and what was applied | done | `gitops/repository.ts`; browser `cozystack-e4-check.mjs` asserts the commits |
+| `metrics`, `alerts`, `logs` | done | `cozystack-obs.test.ts` |
+| `vms` with disks, instance type, external address and the v86 guest | done | `vm/facts.ts`; `cozystack-vm-facts.test.ts`, browser `cozystack-vm-check.mjs` |
+
+## Test runs
+
+TEST_RUNS
+
+## Fixed while integrating
+
+- `fix(cozystack-kw): run the kubectl scripts of Helm hook Jobs`. With
+  real Helm rendering the TypeScript expansion of the VM charts no longer
+  ran, so a grown disk kept its PVC size and a VM switched to external kept
+  its headless Service. `hook-scripts.ts` now runs a hook Job's script when
+  it is a list of kubectl commands, with the Job's environment, namespace
+  and service account, and fails the hook as Helm reports a failed Job.
+- `test(cozystack): kill a heavy test that runs past its hard limit`.
+  Vitest timeouts are timers on the event loop and never fire while a Go
+  wasm program holds it, so the catalog run once waited 44 hours. Every
+  heavy test file imports `tests/heavy-timeout.ts`, a watchdog thread that
+  ends the process after `HEAVY_TEST_TIMEOUT_MS` (30 minutes by default).
+- `fix(cozy-wasm): keep the template methods the release's charts call`.
+  The method dead-code-elimination overlay of E3 kept only the methods of
+  kubectl's templates, so every chart failed with `.Files.Get is not a
+  method but has arguments`; the overlay now scans the release's charts.
+- `fix(cozy-wasm): carry the image tags charts read with .Files.Get`.
+  `bundle.mjs` dropped `images/*.tag`, so charts rendered empty images; the
+  bucket chart's s3manager Deployment was rejected with `image: Required
+  value`.
+- `fix(cozystack-kw): back off when a HelmRelease keeps failing`. The root
+  cause of the 44-hour hang of the catalog test: the broken bucket release
+  was rendered and applied every 10 s (9746 times), the tab's thread
+  starved and `v1alpha1.core.cozystack.io` timed out. Failed attempts now
+  wait 10 s doubling to 5 min, like controller-runtime's per-item backoff.
+- `fix(cozystack-kw): stop restarting CNPG instances whose resources match`.
+  Pod resources were compared as text with the canonical form the API
+  server stores, so a Postgres restarted its replica for ever after a size
+  change. Application facts no longer list a catalog application twice.
+- `fix(cozystack-kw): let the Postgres chart own its backup objects`. The
+  E3 controller wrote the barman objects the 1.8.0 chart already renders,
+  so a plugin it had merged stayed after `backup.enabled` was switched off.
+- `fix(cozystack-kw): close configurePostgres after the E3 merge`, test
+  updates after the E2 merge (external psql to the `app` database, the VM's
+  external address from the MetalLB model).
+- GO_MEMORY_FIX
+- The README section «Limits» lost a duplicated merge fragment that still
+  said catalog charts were missing and the state was lost on reload.
+
+## How to build and run the heavy tests
+
+Everything runs in the pod `work` of namespace `cozystack-c1` on the
+workshops cluster, never on the laptop:
+
+```bash
+kubectl --kubeconfig ~/workshop.txt --context admin@workshop -n cozystack-c1 exec work -- bash -lc '…'
+export PATH=/w/tools/go/bin:/w/tools/bin:$PATH
+```
+
+**The published platform.** The tests and the Vite server load
+`web/public/cozystack-kw/` (cozy.wasm, the bundle, kube.wasm,
+`wasm_exec.js`, the console). Its files are not in git. When
+`tools/cozy-wasm` and the Go sources of the branch have not changed, copy
+the published directory of `c1/engine` instead of building:
+
+```bash
+cp -a /w/eng/web/public/cozystack-kw /w/<tag>/web/public/
+```
+
+Otherwise rebuild (about 80 s for cozy.wasm with a warm cache) and publish:
+
+```bash
+cd /w/<tag>
+WORK=/w/<tag>-cozy tools/cozy-wasm/build.sh
+node tools/cozy-wasm/publish.mjs --cozy-wasm /w/<tag>-cozy/out/cozy.wasm \
+  --bundle /w/<tag>-cozy/out/cozystack-bundle.json \
+  --kube-wasm /w/kw/out/kube.wasm --wasm-exec /w/kw/out/wasm_exec.js \
+  --console /w/<tag>-cozy/console/apps/console/dist --out web/public/cozystack-kw
+```
+
+A new bundle changes the checkpoint key, so saved lab states in a browser
+are discarded with a notice.
+
+**Heavy tests.** One file at a time, under the shared lock, with an outer
+`timeout` as well as the watchdog of `tests/heavy-timeout.ts`:
+
+```bash
+cd /w/<tag>/web
+COZYSTACK_KW=/w/<tag>/web/public/cozystack-kw HEAVY_TEST_TIMEOUT_MS=1500000 \
+  timeout -k 30 1800 flock /w/heavy.lock nice -n 10 \
+  npx vitest run tests/cozystack-c1-catalog.test.ts --maxWorkers=1 > /w/<tag>/catalog.log 2>&1
+```
+
+The heavy files are `cozystack-kw`, `cozystack-gc`, `cozystack-lab-e2e`,
+`cozystack-c1-catalog`, `cozystack-e2`, `cozystack-e4`,
+`cozystack-backups-e2e` and `cozystack-vm-e5`. Without `COZYSTACK_KW` their
+WASM parts are skipped; the other `tests/cozystack-*.test.ts` are unit tests
+and run without the lock.
+
+**Browser checks.** Check `free -g` first: a tab takes up to 1.6 GB and
+Chromium more. Start Vite on a free port, run one check at a time under the
+lock, then stop Vite:
+
+```bash
+cd /w/<tag>/web
+npx vite --config scripts/cozystack-lab.vite.config.ts --host 127.0.0.1 --port <port> --strictPort &
+flock /w/heavy.lock timeout -k 20 1500 node scripts/cozystack-kw-measure.mjs --url http://127.0.0.1:<port>/
+URL=http://127.0.0.1:<port>/ flock /w/heavy.lock timeout -k 20 1200 node scripts/cozystack-state-check.mjs
+node scripts/cozystack-c1-check.mjs http://127.0.0.1:<port>/
+node scripts/cozystack-e2-check.mjs --url http://127.0.0.1:<port>/ --shots <dir>
+E4_URL=http://127.0.0.1:<port>/ E4_ORDER=1 node scripts/cozystack-e4-check.mjs
+node scripts/cozystack-vm-check.mjs --url http://127.0.0.1:<port>/ --shots <dir>
+kill %1
+```
+
+`cozystack-kw-measure.mjs --goenv '{"kube":{…}}'` and `GOENV='…'` for the
+state check override `GO_MEMORY` for an experiment.
