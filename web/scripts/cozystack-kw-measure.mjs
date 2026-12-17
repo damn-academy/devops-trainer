@@ -71,6 +71,8 @@ const sample = setInterval(() => void page.evaluate(() => ({ status: document.qu
 sample.unref();
 const t0 = Date.now();
 await page.goto(new URL('#/sandbox/cozystack', values.url).href);
+await page.locator('.sb-controls button.btn.primary').waitFor();
+await stage('page');
 await page.locator('.sb-controls button.btn.primary').click();
 const tStart = Date.now();
 await page.waitForFunction(() => !!globalThis.__cozystackTab || /did not start|not published/.test(document.querySelector(".ckw-status")?.textContent ?? ""), null, { timeout: 300_000, polling: 250 });
