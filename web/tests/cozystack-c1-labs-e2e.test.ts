@@ -149,7 +149,18 @@ describe.skipIf(!enabled)('c1.bucket-exports', () => {
     await h.until('bucket gone', async () => !/^exports\s/m.test((await h.run('kubectl get buckets.apps.cozystack.io -n tenant-academy')).out));
     expect((await h.run('kubectl apply -f bucket-exports.yaml')).code).toBe(0);
     await h.until('exports Ready', async () => /^exports\s+True\s+True\s/m.test((await h.run('kubectl get buckets.apps.cozystack.io -n tenant-academy exports')).out), 300_000);
-    await h.until('keys', async () => (await h.run('kubectl get tenantsecret -n tenant-academy bucket-exports-uploader-credentials -o yaml')).code === 0, 120_000);
+    // 1.8.0 forces only the platform bucket's -system release: if it rendered before the driver's keys,
+    // the platform administrator forces it (forceAt = requestedAt), the path the lab describes.
+    const hasKeys = async () => (await h.run('kubectl get tenantsecret -n tenant-academy bucket-exports-uploader-credentials -o yaml')).code === 0;
+    if (!await hasKeys()) await new Promise((r) => setTimeout(r, 20_000));
+    if (!await hasKeys()) {
+      h.log.push('keys missing after the re-order: forcing bucket-exports-system as the platform administrator');
+      h.as('platform-admin');
+      const at = new Date().toISOString();
+      expect((await h.run(`kubectl annotate hr -n tenant-academy bucket-exports-system --overwrite reconcile.fluxcd.io/requestedAt=${at} reconcile.fluxcd.io/forceAt=${at}`)).code).toBe(0);
+      h.as('academy-admin');
+    }
+    await h.until('keys', hasKeys, 120_000);
     await h.reach(lab, 'keys');
     const bucket = await key('uploader', 'bucketName'), endpoint = await key('uploader', 'endpoint');
     await h.run(`export AWS_ACCESS_KEY_ID=${await key('uploader', 'accessKey')}`);
