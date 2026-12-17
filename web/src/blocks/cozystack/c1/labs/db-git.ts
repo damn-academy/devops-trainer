@@ -20,7 +20,6 @@ import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-typ
 import { NS, app, ensureFront, front, isTrue, typedIn } from './clusters';
 
 const SA = 'flux';
-const LEVELS = ['admin', 'use', 'view'];
 
 const KS_BLANK = bi(`apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
@@ -97,8 +96,8 @@ export const dbGit: CozyLab = {
   id: 'c1.db-git',
   title: bi('База из Git', 'A database from Git'),
   intro: bi(
-    'Команда хочет заказывать и базы данных через Git. Вы дадите Flux в кластере `front` права администратора тенанта academy через kubeconfig, который выдала платформенная команда, направите его на папку `platform` репозитория, закажете коммитом базу `audit`, а затем сами уберёте её из тенанта так, как это делают в GitOps.',
-    'The team wants to order databases through Git as well. You will give Flux in cluster `front` the rights of tenant academy’s administrator through a kubeconfig the platform team issued, point it at the folder `platform` of the repository, order the database `audit` with a commit, and then remove it from the tenant yourself the GitOps way.',
+    'Команда хочет заказывать и базы данных через Git. Вы дадите Flux в кластере `front` уровень доступа `admin` в тенанте academy через kubeconfig сервисной учётной записи, которую завела платформенная команда, направите его на папку `platform` репозитория, закажете коммитом базу `audit`, а затем сами уберёте её из тенанта так, как это делают в GitOps.',
+    'The team wants to order databases through Git as well. You will give Flux in cluster `front` the access level `admin` in tenant academy through the kubeconfig of a service account the platform team created, point it at the folder `platform` of the repository, order the database `audit` with a commit, and then remove it from the tenant yourself the GitOps way.',
   ),
   identity: 'academy-admin',
   panel: 'terminal',
@@ -111,12 +110,14 @@ export const dbGit: CozyLab = {
       if (r.code) throw new Error(`flux install: ${r.out}`);
     }
     await s.until('Flux CRDs', async () => (await s.clusterKubectl('front', ['apply', '-f', '-'], GIT_REPOSITORY)).code === 0, 300_000);
-    // The platform team's part: a ServiceAccount of the tenant bound to the levels the admin group has.
+    // The platform team's part (as for the CI pipeline of module 1): a ServiceAccount of the tenant bound to
+    // cozy:tenant:admin (view and use aggregate into it) and a kubeconfig with its token, without an exec plugin,
+    // in a Secret labelled for tenantsecrets.
     const objs = [{ apiVersion: 'v1', kind: 'ServiceAccount', metadata: { name: SA, namespace: NS } },
-      ...LEVELS.map((l) => ({ apiVersion: 'rbac.authorization.k8s.io/v1', kind: 'RoleBinding', metadata: { name: `${SA}-${l}`, namespace: NS }, roleRef: { apiGroup: 'rbac.authorization.k8s.io', kind: 'ClusterRole', name: `cozy:tenant:${l}` }, subjects: [{ kind: 'ServiceAccount', name: SA, namespace: NS }] }))];
+      { apiVersion: 'rbac.authorization.k8s.io/v1', kind: 'RoleBinding', metadata: { name: `${SA}-admin`, namespace: NS }, roleRef: { apiGroup: 'rbac.authorization.k8s.io', kind: 'ClusterRole', name: 'cozy:tenant:admin' }, subjects: [{ kind: 'ServiceAccount', name: SA, namespace: NS }] },
+      { apiVersion: 'v1', kind: 'Secret', metadata: { name: `${SA}-kubeconfig`, namespace: NS, labels: { 'internal.cozystack.io/tenantresource': 'true' } }, type: 'Opaque', data: { kubeconfig: btoa(s.serviceAccountKubeconfig(NS, SA)) } }];
     const r = await s.kubectl(['apply', '-f', '-'], JSON.stringify({ apiVersion: 'v1', kind: 'List', items: objs }));
     if (r.code) throw new Error(`flux service account: ${r.stderr}`);
-    s.files['academy.kubeconfig'] = s.serviceAccountKubeconfig(NS, SA);
     if (!s.reached.length) {
       await s.gitCommit('team', { 'platform/.keep': '', 'platform/postgres-audit.yaml': null }, 'Add the folder for platform applications');
       if ((await s.kubectl(['get', 'postgreses.apps.cozystack.io', 'audit', '-n', NS, '-o', 'name'])).code === 0) await s.kubectl(['delete', 'postgreses.apps.cozystack.io', 'audit', '-n', NS, '--wait=false']);
@@ -129,12 +130,12 @@ export const dbGit: CozyLab = {
       minutes: '0–10',
       body: [
         bi(
-          'Flux в кластере `front` применяет объекты в свой кластер, а чтобы заказывать приложения в тенанте, ему нужен kubeconfig API-сервера платформы. Готовые kubeconfig тенанта для этого не подходят: тот, что выдаёт `tenantsecrets`, входит через Keycloak программой oidc-login, а kustomize-controller не запускает такие программы, токен же сервисной учётной записи `tenant-academy` даёт права `super-admin`. Поэтому платформенная команда «Веллума» завела для Flux отдельную учётную запись `flux` в пространстве имён `tenant-academy` с теми же ролями, что у группы администраторов тенанта, и выдала её kubeconfig: он лежит в файле `academy.kubeconfig`.',
-          'Flux in cluster `front` applies objects to its own cluster, and to order applications in the tenant it needs a kubeconfig of the platform’s API server. The tenant’s ready-made kubeconfigs do not fit: the one `tenantsecrets` gives signs in through Keycloak with the oidc-login program, which kustomize-controller does not run, and the token of the service account `tenant-academy` carries `super-admin` rights. So Vellum’s platform team created a separate account `flux` in the namespace `tenant-academy` with the same roles as the tenant’s administrator group and issued its kubeconfig: it is in the file `academy.kubeconfig`.',
+          'Flux в кластере `front` применяет объекты в свой кластер, а чтобы заказывать приложения в тенанте, ему нужен kubeconfig API-сервера платформы. Готовые kubeconfig тенанта для этого не подходят: тот, что выдаёт `tenantsecrets`, входит через Keycloak программой oidc-login, а kustomize-controller не запускает такие программы, токен же сервисной учётной записи `tenant-academy` даёт права `super-admin`. Поэтому платформенная команда «Веллума» сделала для Flux то же, что в модуле 1 для конвейера CI: завела в `tenant-academy` сервисную учётную запись `flux`, привязала её к роли `cozy:tenant:admin` привязкой `flux-admin` и положила kubeconfig с её токеном в секрет `flux-kubeconfig`, который показывает `tenantsecrets`.',
+          'Flux in cluster `front` applies objects to its own cluster, and to order applications in the tenant it needs a kubeconfig of the platform’s API server. The tenant’s ready-made kubeconfigs do not fit: the one `tenantsecrets` gives signs in through Keycloak with the oidc-login program, which kustomize-controller does not run, and the token of the service account `tenant-academy` carries `super-admin` rights. So Vellum’s platform team did for Flux what it did for the CI pipeline in module 1: it created the service account `flux` in `tenant-academy`, bound it to the role `cozy:tenant:admin` with the binding `flux-admin` and put a kubeconfig with its token into the secret `flux-kubeconfig`, which `tenantsecrets` shows.',
         ),
         bi(
-          'Сохраните файл в кластере `front` как Secret `academy-kubeconfig` в пространстве имён `flux-system`, положив его в ключ `value`: `kubectl --kubeconfig front.kubeconfig create secret generic academy-kubeconfig -n flux-system --from-file=value=academy.kubeconfig`. Затем допишите заготовку `flux-platform.yaml`: папку `./platform`, пространство имён `tenant-academy` и имя Secret. Примените её в кластере `front` и проверьте командой `flux get kustomizations --kubeconfig front.kubeconfig`, что Kustomization `platform` стала Ready: папка пока пустая, но Flux уже подключился к API-серверу платформы.',
-          'Save the file in cluster `front` as the Secret `academy-kubeconfig` in the namespace `flux-system`, under the key `value`: `kubectl --kubeconfig front.kubeconfig create secret generic academy-kubeconfig -n flux-system --from-file=value=academy.kubeconfig`. Then fill in the draft `flux-platform.yaml`: the folder `./platform`, the namespace `tenant-academy` and the Secret’s name. Apply it in cluster `front` and check with `flux get kustomizations --kubeconfig front.kubeconfig` that the Kustomization `platform` is Ready: the folder is empty for now, but Flux has already connected to the platform’s API server.',
+          'Прочитайте этот kubeconfig в файл: `kubectl get tenantsecrets -n tenant-academy flux-kubeconfig -o jsonpath=\'{.data.kubeconfig}\' | base64 -d > flux.kubeconfig`. Сохраните его в кластере `front` как Secret `academy-kubeconfig` в пространстве имён `flux-system`, положив в ключ `value`: `kubectl --context front create secret generic academy-kubeconfig -n flux-system --from-file=value=flux.kubeconfig`. Затем допишите заготовку `flux-platform.yaml`: папку `./platform`, пространство имён `tenant-academy` и имя Secret. Примените её командой `kubectl --context front apply -f flux-platform.yaml` и проверьте командой `flux get kustomizations --context front`, что Kustomization `platform` стала Ready: папка пока пустая, но Flux уже подключился к API-серверу платформы.',
+          'Read this kubeconfig into a file: `kubectl get tenantsecrets -n tenant-academy flux-kubeconfig -o jsonpath=\'{.data.kubeconfig}\' | base64 -d > flux.kubeconfig`. Save it in cluster `front` as the Secret `academy-kubeconfig` in the namespace `flux-system`, under the key `value`: `kubectl --context front create secret generic academy-kubeconfig -n flux-system --from-file=value=flux.kubeconfig`. Then fill in the draft `flux-platform.yaml`: the folder `./platform`, the namespace `tenant-academy` and the Secret’s name. Apply it with `kubectl --context front apply -f flux-platform.yaml` and check with `flux get kustomizations --context front` that the Kustomization `platform` is Ready: the folder is empty for now, but Flux has already connected to the platform’s API server.',
         ),
       ],
       goals: [
@@ -162,8 +163,8 @@ export const dbGit: CozyLab = {
           'In the cloned repository `team` create the file `platform/postgres-audit.yaml`: the draft is in the home folder, copy it with `cp postgres-audit.yaml team/platform/postgres-audit.yaml` and fill in the database `audit` with one instance and a `1Gi` volume. The file needs no namespace: the field `targetNamespace` fills it in. If the repository is not in the home folder, clone it with `git clone http://git.lab/team.git`, and if it is, update it with `git -C team pull`.',
         ),
         bi(
-          'Сделайте коммит и отправьте его: `git -C team add platform/postgres-audit.yaml`, `git -C team commit -m "Order the audit database"`, `git -C team push`. Следите за приложением в тенанте командой `kubectl get postgreses.apps.cozystack.io -n tenant-academy -w`, пока READY и WORKLOADS не станут True. Если не хотите ждать сверку, запустите её командой `flux reconcile kustomization platform --with-source --kubeconfig front.kubeconfig`.',
-          'Commit and push: `git -C team add platform/postgres-audit.yaml`, `git -C team commit -m "Order the audit database"`, `git -C team push`. Watch the application in the tenant with `kubectl get postgreses.apps.cozystack.io -n tenant-academy -w` until READY and WORKLOADS are True. If you do not want to wait for the reconciliation, start it with `flux reconcile kustomization platform --with-source --kubeconfig front.kubeconfig`.',
+          'Сделайте коммит и отправьте его: `git -C team add platform/postgres-audit.yaml`, `git -C team commit -m "Order the audit database"`, `git -C team push`. Следите за приложением в тенанте командой `kubectl get postgreses.apps.cozystack.io -n tenant-academy -w`, пока READY и WORKLOADS не станут True. Если не хотите ждать сверку, запустите её командой `flux reconcile kustomization platform --with-source --context front`.',
+          'Commit and push: `git -C team add platform/postgres-audit.yaml`, `git -C team commit -m "Order the audit database"`, `git -C team push`. Watch the application in the tenant with `kubectl get postgreses.apps.cozystack.io -n tenant-academy -w` until READY and WORKLOADS are True. If you do not want to wait for the reconciliation, start it with `flux reconcile kustomization platform --with-source --context front`.',
         ),
       ],
       goals: [

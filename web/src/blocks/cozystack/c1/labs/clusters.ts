@@ -119,6 +119,8 @@ export async function ensureFront(s: LabSetup): Promise<void> {
   if (!(await exists(s, 'kubernetesnodeses', 'front-workers'))) await s.kubectl(['create', '-f', '-'], NODES_FRONT_WORKERS);
   await s.until('cluster front', async () => (await readyApp(s, 'kuberneteses', 'front')) && (await frontNodesReady(s)) >= 2, 900_000);
   if (!s.files['front.kubeconfig']) s.files['front.kubeconfig'] = await frontKubeconfig(s);
+  // From module 10 on the lessons switch clusters with `kubectl --context front`: ~/.kube/config holds both.
+  await s.mergeKubeconfig(s.files['front.kubeconfig']);
 }
 
 /** Deployment web and Service web of module 9 in cluster front (2 pods of nginx:1.27). */

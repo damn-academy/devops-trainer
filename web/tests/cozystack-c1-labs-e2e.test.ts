@@ -272,19 +272,19 @@ describe.skipIf(!enabled)('C1 labs: every lab reaches its goals', () => {
       const a = await run('kubectl apply -f front-addons.yaml');
       expect(a.code, a.out).toBe(0);
       await reach(lab, 'addons');
-      await until('both nodes with the role', async () => ((await run('kubectl --kubeconfig front.kubeconfig get nodes -L node-role.kubernetes.io/ingress-nginx')).out.match(/\sReady\s/g)?.length ?? 0) >= 2 && C1_LABS['c1.front-https'].parts[0].goals[1].check({ c: await h.collect(h.tab, h.record), done: new Map(), now: 0 }), 1_500_000);
+      await until('both nodes with the role', async () => ((await run('kubectl --context front get nodes -L node-role.kubernetes.io/ingress-nginx')).out.match(/\sReady\s/g)?.length ?? 0) >= 2 && C1_LABS['c1.front-https'].parts[0].goals[1].check({ c: await h.collect(h.tab, h.record), done: new Map(), now: 0 }), 1_500_000);
       await run('kubectl get ingress -n tenant-academy');
       await reach(lab, 'passthrough');
-      await until('controller pods', async () => /ingress-nginx-controller/.test((await run('kubectl --kubeconfig front.kubeconfig get pods -n cozy-ingress-nginx -o wide')).out) && C1_LABS['c1.front-https'].parts[1].goals[0].check({ c: await h.collect(h.tab, h.record), done: new Map(), now: 0 }), 600_000);
-      await until('cert-manager kinds', async () => (await run('kubectl --kubeconfig front.kubeconfig apply -f academy-ca-issuer.yaml')).code === 0, 600_000);
+      await until('controller pods', async () => /ingress-nginx-controller/.test((await run('kubectl --context front get pods -n cozy-ingress-nginx -o wide')).out) && C1_LABS['c1.front-https'].parts[1].goals[0].check({ c: await h.collect(h.tab, h.record), done: new Map(), now: 0 }), 600_000);
+      await until('cert-manager kinds', async () => (await run('kubectl --context front apply -f academy-ca-issuer.yaml')).code === 0, 600_000);
       await reach(lab, 'issuer');
       let ing = h.home.files['web-ingress.yaml'];
       ing = ing.replace(/(- )""/, `$1${HOST}`);
       h.home.files['web-ingress.yaml'] = ing;
       fill('web-ingress.yaml', [['cert-manager.io/cluster-issuer', 'academy-ca'], ['secretName', 'front-tls'], ['host', HOST], ['number', '80']]);
-      const i = await run('kubectl --kubeconfig front.kubeconfig apply -f web-ingress.yaml');
+      const i = await run('kubectl --context front apply -f web-ingress.yaml');
       expect(i.code, i.out).toBe(0);
-      await until('certificate', async () => /front-tls\s+True/.test((await run('kubectl --kubeconfig front.kubeconfig get certificate')).out), 300_000);
+      await until('certificate', async () => /front-tls\s+True/.test((await run('kubectl --context front get certificate')).out), 300_000);
       await reach(lab, 'ingress');
       // Wrong paths: without the CA file curl stops at the certificate; with -k it does not check it.
       expect((await run(`curl https://${HOST}/`)).out).toContain('unable to get local issuer certificate');
@@ -294,10 +294,10 @@ describe.skipIf(!enabled)('C1 labs: every lab reaches its goals', () => {
       expect(page.out).toContain('Welcome to nginx');
       expect((await run(`curl -s -o /dev/null -w '%{http_code}' http://${HOST}/`)).out).toBe('308');
       await reach(lab, 'page');
-      await run('kubectl --kubeconfig front.kubeconfig scale deployment web --replicas=0');
+      await run('kubectl --context front scale deployment web --replicas=0');
       await until('503', async () => /503/.test((await run(`curl --cacert academy-ca.crt -s -o /dev/null -w '%{http_code}' https://${HOST}/`)).out), 300_000);
       await reach(lab, 'zero');
-      await run('kubectl --kubeconfig front.kubeconfig scale deployment web --replicas=2');
+      await run('kubectl --context front scale deployment web --replicas=2');
       await until('page again', async () => (await run(`curl --cacert academy-ca.crt -s -o /dev/null -w '%{http_code}' https://${HOST}/`)).out === '200', 300_000);
       await reach(lab);
     }, 3_000_000);
@@ -308,14 +308,14 @@ describe.skipIf(!enabled)('C1 labs: every lab reaches its goals', () => {
       // Wrong path: flux without the cluster's kubeconfig does not install anything into front.
       expect((await run('flux install --components=source-controller,kustomize-controller')).code).not.toBe(0);
       await notYet(lab, 'flux-installed');
-      const inst = await run('flux install --components=source-controller,kustomize-controller --kubeconfig front.kubeconfig');
+      const inst = await run('flux install --components=source-controller,kustomize-controller --context front');
       expect(inst.code, inst.out).toBe(0);
-      await until('flux pods', async () => /source-controller\S*\s+1\/1\s+Running/.test((await run('kubectl --kubeconfig front.kubeconfig get pods -n flux-system')).out), 600_000);
+      await until('flux pods', async () => /source-controller\S*\s+1\/1\s+Running/.test((await run('kubectl --context front get pods -n flux-system')).out), 600_000);
       await reach(lab, 'flux-seen');
       fill('flux-front.yaml', [['url', 'http://git.lab/team.git'], ['branch', 'main'], ['path', './front'], ['prune', 'true'], ['name', 'team']]);
-      const a = await run('kubectl --kubeconfig front.kubeconfig apply -f flux-front.yaml');
+      const a = await run('kubectl --context front apply -f flux-front.yaml');
       expect(a.code, a.out).toBe(0);
-      await run('flux get kustomizations --kubeconfig front.kubeconfig');
+      await run('flux get kustomizations --context front');
       await reach(lab, 'ks-ready');
       expect((await run('git clone http://git.lab/team.git')).code).toBe(0);
       await run('cd team');
@@ -325,32 +325,34 @@ describe.skipIf(!enabled)('C1 labs: every lab reaches its goals', () => {
       expect((await run('git push')).code).toBe(0);
       await run('cd ~');
       await reach(lab, 'committed');
-      await run('flux reconcile kustomization front-apps --with-source --kubeconfig front.kubeconfig');
+      await run('flux reconcile kustomization front-apps --with-source --context front');
       await reach(lab, 'applied');
       // Wrong path for the drift goal: setting three pods by hand is not Flux's correction.
-      await run('kubectl --kubeconfig front.kubeconfig scale deployment web --replicas=1');
-      await run('kubectl --kubeconfig front.kubeconfig scale deployment web --replicas=3');
-      await run('kubectl --kubeconfig front.kubeconfig get deployment web');
+      await run('kubectl --context front scale deployment web --replicas=1');
+      await run('kubectl --context front scale deployment web --replicas=3');
+      await run('kubectl --context front get deployment web');
       await notYet(lab, 'drift');
-      await run('kubectl --kubeconfig front.kubeconfig scale deployment web --replicas=1');
-      await until('Flux restores three pods', async () => /\bweb\s+3\/3\b/.test((await run('kubectl --kubeconfig front.kubeconfig get deployment web')).out), 240_000);
+      await run('kubectl --context front scale deployment web --replicas=1');
+      await until('Flux restores three pods', async () => /\bweb\s+3\/3\b/.test((await run('kubectl --context front get deployment web')).out), 240_000);
       await reach(lab);
     }, 1_800_000);
   });
   describe.runIf(runs('c1.db-git'))('c1.db-git', () => {
     it('gives Flux the service account kubeconfig, orders Postgres audit from Git and prunes it', async () => {
       const lab = await start('c1.db-git');
-      expect(h.home.files['academy.kubeconfig']).toContain('kind: Config');
+      const read = await run("kubectl get tenantsecrets -n tenant-academy flux-kubeconfig -o jsonpath='{.data.kubeconfig}' | base64 -d > flux.kubeconfig");
+      expect(read.code, read.out).toBe(0);
+      expect(h.home.files['flux.kubeconfig']).toContain('kind: Config');
       // Wrong path: a key other than value leaves the Kustomization without a cluster to apply to.
-      expect((await run('kubectl --kubeconfig front.kubeconfig create secret generic academy-kubeconfig -n flux-system --from-file=kubeconfig=academy.kubeconfig')).code).toBe(0);
+      expect((await run('kubectl --context front create secret generic academy-kubeconfig -n flux-system --from-file=kubeconfig=flux.kubeconfig')).code).toBe(0);
       await notYet(lab, 'secret');
-      await run('kubectl --kubeconfig front.kubeconfig delete secret academy-kubeconfig -n flux-system');
-      expect((await run('kubectl --kubeconfig front.kubeconfig create secret generic academy-kubeconfig -n flux-system --from-file=value=academy.kubeconfig')).code).toBe(0);
+      await run('kubectl --context front delete secret academy-kubeconfig -n flux-system');
+      expect((await run('kubectl --context front create secret generic academy-kubeconfig -n flux-system --from-file=value=flux.kubeconfig')).code).toBe(0);
       await reach(lab, 'secret');
       fill('flux-platform.yaml', [['path', './platform'], ['targetNamespace', 'tenant-academy'], ['name', 'academy-kubeconfig']]);
-      const a = await run('kubectl --kubeconfig front.kubeconfig apply -f flux-platform.yaml');
+      const a = await run('kubectl --context front apply -f flux-platform.yaml');
       expect(a.code, a.out).toBe(0);
-      await run('flux reconcile kustomization platform --with-source --kubeconfig front.kubeconfig');
+      await run('flux reconcile kustomization platform --with-source --context front');
       await reach(lab, 'ks-platform');
       if (!h.home.files['team/README.md']) expect((await run('git clone http://git.lab/team.git')).code).toBe(0);
       else expect((await run('git -C team pull')).code).toBe(0);
@@ -360,19 +362,19 @@ describe.skipIf(!enabled)('C1 labs: every lab reaches its goals', () => {
       expect((await run('git -C team commit -m "Order the audit database"')).code).toBe(0);
       expect((await run('git -C team push')).code).toBe(0);
       await reach(lab, 'committed');
-      await run('flux reconcile kustomization platform --with-source --kubeconfig front.kubeconfig');
+      await run('flux reconcile kustomization platform --with-source --context front');
       await reach(lab, 'ordered');
       await until('audit ready', async () => /^audit\s+True\s+True\s/m.test((await run('kubectl get postgreses.apps.cozystack.io -n tenant-academy')).out), 600_000);
       await reach(lab, 'ready');
       // Wrong path: a delete in the tenant while the file is still in Git; Flux orders the database again.
       expect((await run('kubectl delete postgreses.apps.cozystack.io audit -n tenant-academy')).code).toBe(0);
       await notYet(lab, 'pruned');
-      await run('flux reconcile kustomization platform --with-source --kubeconfig front.kubeconfig');
+      await run('flux reconcile kustomization platform --with-source --context front');
       await until('audit ordered again', async () => /^audit\s/m.test((await run('kubectl get postgreses.apps.cozystack.io -n tenant-academy')).out), 300_000);
       expect((await run('git -C team rm platform/postgres-audit.yaml')).code).toBe(0);
       expect((await run('git -C team commit -m "Remove the audit database"')).code).toBe(0);
       expect((await run('git -C team push')).code).toBe(0);
-      await run('flux reconcile kustomization platform --with-source --kubeconfig front.kubeconfig');
+      await run('flux reconcile kustomization platform --with-source --context front');
       await until('audit gone', async () => !/^audit\s/m.test((await run('kubectl get postgreses.apps.cozystack.io -n tenant-academy')).out), 600_000);
       await run('kubectl get postgreses.apps.cozystack.io -n tenant-academy');
       await reach(lab);
