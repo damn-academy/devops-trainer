@@ -23,7 +23,7 @@
 // requested (its eviction webhook) or the node carries the drain taint; the
 // tab has no admission webhooks, so the cordon (spec.unschedulable) starts it.
 
-import { apiPath, ApiError, Kube, now, setCondition, type Obj } from './client';
+import { apiPath, Kube, now, setCondition, type Obj } from './client';
 import { registerState } from './ext';
 import { withStateMutation } from './state/barrier';
 
@@ -142,14 +142,8 @@ export function volumeStatuses(vmi: Obj): Obj[] {
 
 export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {}, stepMs = 1500): KubevirtEmulator {
   const busy = new Set<string>();
-  const ensure = async (path: string, obj: Obj) => {
-    try {
-      return await kube.create(path, obj);
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 409) return undefined;
-      throw e;
-    }
-  };
+  // Look before creating (Kube.ensure): a create that ends in 409 still charges the tenant quota.
+  const ensure = (path: string, obj: Obj) => kube.ensure(path, obj);
   const once = async (key: string, fn: () => Promise<void>) => {
     if (busy.has(key)) return;
     busy.add(key);
