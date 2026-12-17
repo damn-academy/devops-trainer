@@ -115,6 +115,11 @@
       "href": "/#/sandbox/serverlab",
       "ru": "Лаборатория на серверах компании",
       "en": "The lab on a company’s servers"
+    },
+    {
+      "href": "/#/sandbox/cozystack",
+      "ru": "Cozystack во вкладке браузера",
+      "en": "Cozystack in the tab"
     }
   ],
   "ru": {
@@ -275,6 +280,13 @@
         "body": [
           "Компания может запускать машины уроков не во вкладке браузера, а в своём Kubernetes или на своих Linux-серверах. Для этого она устанавливает серверную лабораторию Helm-чартом deploy/server-lab, а сайт курса узнаёт о ней из файла server-lab.json. Ученик входит по приглашению или через единый вход компании, и урок предлагает запустить машины на сервере. Для урока такая машина ничем не отличается от машины во вкладке: те же адреса, те же проверки, те же факты.",
           "На damn.academy серверная лаборатория выключена, потому что её разворачивает компания у себя. Машины во вкладке на этом сайте открываются на странице настоящего Alpine Linux."
+        ]
+      },
+      {
+        "h2": "Cozystack во вкладке браузера",
+        "body": [
+          "В этой вкладке работает настоящий cozystack-api версии 1.8. Он подключён к настоящему kube-apiserver через API Aggregation Layer, а в кластер загружены те же CRD и ApplicationDefinitions, что в платформе. Консоль Cozystack собрана из того же релиза, что ставится на серверы. Платформа состоит из трёх серверов, и любой из них можно отключить, чтобы посмотреть, как база данных переключится на реплику. Базы данных заказываются через apps.cozystack.io так же, как на настоящей платформе, но их операторы и Helm здесь эмулируются, а Postgres отвечает на SQL через PGlite.",
+          "Из каталога устанавливаются тенанты, Postgres, диски и виртуальные машины (VMDisk и VMInstance) и Info, а остальные приложения остаются в состоянии «не готово». Поды здесь не запускают контейнеры, кроме Postgres на PGlite и консоли гостевой системы CirrOS. После перезагрузки страницы платформа запускается заново с чистого состояния."
         ]
       }
     ]
@@ -437,6 +449,13 @@
         "body": [
           "A company can run the lesson machines not in a browser tab but in its own Kubernetes or on its own Linux servers. It installs the server lab with the Helm chart deploy/server-lab, and the course site learns about it from the file server-lab.json. The learner signs in with an invitation or through the company’s single sign-on, and the lesson offers to start the machines on the server. To a lesson such a machine is no different from one in the tab: the same addresses, the same checks, the same facts.",
           "The server lab is off on damn.academy, because a company deploys it on its own premises. On this site the machines in the tab open on the real Alpine Linux page."
+        ]
+      },
+      {
+        "h2": "Cozystack in the tab",
+        "body": [
+          "This runs the real cozystack-api 1.8 as an aggregated API server of the real kube-apiserver in the tab, with the platform’s real CRDs and ApplicationDefinitions. The Cozystack console is the same build the platform ships. The platform has three servers; databases are ordered through apps.cozystack.io, while their operators and Helm are emulated. Postgres answers SQL through PGlite.",
+          "Tenants, Postgres, VMDisk, VMInstance and Info install; other applications stay not ready. Pods run no containers, apart from Postgres on PGlite and the serial console of a CirrOS guest. The state is lost when the page reloads."
         ]
       }
     ]
