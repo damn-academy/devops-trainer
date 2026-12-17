@@ -261,4 +261,45 @@ describe.skipIf(!enabled)('C1 labs: every lab reaches its goals', () => {
       await reach(lab);
     }, 1_200_000);
   });
+  describe.runIf(runs('c1.front-https'))('c1.front-https', () => {
+    const HOST = 'front.academy.192-168-100-201.sslip.io';
+    it('publishes web over HTTPS with the addons, the node role and a CA certificate, then shows the 503 without pods', async () => {
+      const lab = await start('c1.front-https');
+      let t = h.home.files['front-addons.yaml'];
+      t = t.replace(/(- )""/, `$1${HOST}`).replace(/(roles:\n\s+- )""/, '$1ingress-nginx');
+      h.home.files['front-addons.yaml'] = t;
+      fill('front-addons.yaml', [['enabled', 'true'], ['exposeMethod', 'Proxied'], ['enabled', 'true']]);
+      const a = await run('kubectl apply -f front-addons.yaml');
+      expect(a.code, a.out).toBe(0);
+      await reach(lab, 'addons');
+      await until('both nodes with the role', async () => ((await run('kubectl --kubeconfig front.kubeconfig get nodes -L node-role.kubernetes.io/ingress-nginx')).out.match(/\sReady\s/g)?.length ?? 0) >= 2 && C1_LABS['c1.front-https'].parts[0].goals[1].check({ c: await h.collect(h.tab, h.record), done: new Map(), now: 0 }), 1_500_000);
+      await run('kubectl get ingress -n tenant-academy');
+      await reach(lab, 'passthrough');
+      await until('controller pods', async () => /ingress-nginx-controller/.test((await run('kubectl --kubeconfig front.kubeconfig get pods -n cozy-ingress-nginx -o wide')).out) && C1_LABS['c1.front-https'].parts[1].goals[0].check({ c: await h.collect(h.tab, h.record), done: new Map(), now: 0 }), 600_000);
+      await until('cert-manager kinds', async () => (await run('kubectl --kubeconfig front.kubeconfig apply -f academy-ca-issuer.yaml')).code === 0, 600_000);
+      await reach(lab, 'issuer');
+      let ing = h.home.files['web-ingress.yaml'];
+      ing = ing.replace(/(- )""/, `$1${HOST}`);
+      h.home.files['web-ingress.yaml'] = ing;
+      fill('web-ingress.yaml', [['cert-manager.io/cluster-issuer', 'academy-ca'], ['secretName', 'front-tls'], ['host', HOST], ['number', '80']]);
+      const i = await run('kubectl --kubeconfig front.kubeconfig apply -f web-ingress.yaml');
+      expect(i.code, i.out).toBe(0);
+      await until('certificate', async () => /front-tls\s+True/.test((await run('kubectl --kubeconfig front.kubeconfig get certificate')).out), 300_000);
+      await reach(lab, 'ingress');
+      // Wrong paths: without the CA file curl stops at the certificate; with -k it does not check it.
+      expect((await run(`curl https://${HOST}/`)).out).toContain('unable to get local issuer certificate');
+      expect((await run(`curl -k https://${HOST}/`)).code).toBe(0);
+      await notYet(lab, 'page');
+      const page = await until('the page', async () => { const r = await run(`curl --cacert academy-ca.crt https://${HOST}/`); return r.code === 0 && r; }, 300_000);
+      expect(page.out).toContain('Welcome to nginx');
+      expect((await run(`curl -s -o /dev/null -w '%{http_code}' http://${HOST}/`)).out).toBe('308');
+      await reach(lab, 'page');
+      await run('kubectl --kubeconfig front.kubeconfig scale deployment web --replicas=0');
+      await until('503', async () => /503/.test((await run(`curl --cacert academy-ca.crt -s -o /dev/null -w '%{http_code}' https://${HOST}/`)).out), 300_000);
+      await reach(lab, 'zero');
+      await run('kubectl --kubeconfig front.kubeconfig scale deployment web --replicas=2');
+      await until('page again', async () => (await run(`curl --cacert academy-ca.crt -s -o /dev/null -w '%{http_code}' https://${HOST}/`)).out === '200', 300_000);
+      await reach(lab);
+    }, 3_000_000);
+  });
 });

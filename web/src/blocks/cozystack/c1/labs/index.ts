@@ -4,6 +4,7 @@
 import type { CozyLab } from '../../../../engine/cozystack-kw/lab-types';
 import { dbExternal } from './db-external';
 import { frontCluster } from './front-cluster';
+import { frontHttps } from './front-https';
 import { orderCluster } from './order-cluster';
 
 export const C1_LABS: Record<string, CozyLab> = Object.fromEntries(
@@ -11,6 +12,7 @@ export const C1_LABS: Record<string, CozyLab> = Object.fromEntries(
     // Group c (modules 9–12).
     orderCluster,
     frontCluster,
+    frontHttps,
     dbExternal,
   ].map((l) => [l.id, l]),
 );
