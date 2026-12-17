@@ -13,7 +13,7 @@ import { M3_CONCEPTS, M3_EXPLAINERS, M3_LESSONS, M3_MODULE, M3_QUIZ } from '../s
 import { passwordScene, passwordRun, parseSeq, SAFE, STEPS } from '../src/blocks/cozystack/c1/m3/explainers/password';
 import { checkModule } from './cozystack-c1-shape';
 
-/** Labs of this module drafted in c1/labs/*.draft.md; phase 2 registers them and empties this list. */
+/** Labs of this module whose lesson exists but whose lab is not yet registered in c1/labs/index.ts. */
 export const PENDING_C1_LABS = [] as const;
 
 checkModule(

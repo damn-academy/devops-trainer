@@ -1,8 +1,8 @@
 // Module 4, the lab lessons: «MariaDB для старой программы» (lab
 // c1.mariadb-billing) and «ClickHouse для аналитики» (lab
 // c1.clickhouse-analytics), both as the administrator of tenant academy. The
-// labs themselves are drafted in ../labs/mariadb-billing.draft.md and
-// ../labs/clickhouse-analytics.draft.md and become code in phase 2. Names of
+// labs themselves are ../labs/mariadb-billing.ts and
+// ../labs/clickhouse-analytics.ts. Names of
 // objects come from the charts (packages/apps/{mariadb,clickhouse}) and their
 // ApplicationDefinitions; there is no golden transcript for these apps, so
 // the «what you saw» blocks describe the result in words.

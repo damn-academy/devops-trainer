@@ -1,5 +1,5 @@
 // Module 2, lab lesson «Лабораторная: изменить работающее приложение» (lab
-// c1.change-app, steps drafted in ../labs/change-app.draft.md): the learner
+// c1.change-app, steps in ../labs/change-app.ts): the learner
 // raises the preset and the volume of Postgres orders, watches CloudNativePG
 // replace the instances one at a time (replicas first, the primary last,
 // restarted in place by default) and the volume grow in place, then tries to

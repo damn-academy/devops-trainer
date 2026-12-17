@@ -13,7 +13,7 @@ import { M10_CONCEPTS, M10_EXPLAINERS, M10_LESSONS, M10_MODULE, M10_QUIZ } from 
 import { requestScene, type ReqState } from '../src/blocks/cozystack/c1/m10/explainers/request';
 import { checkModule } from './cozystack-c1-shape';
 
-/** Labs of this module drafted in c1/labs/*.draft.md; phase 2 registers them and empties this list. */
+/** Labs of this module whose lesson exists but whose lab is not yet registered in c1/labs/index.ts. */
 export const PENDING_C1_LABS = [] as const;
 
 checkModule('C1 module 10', M10_LESSONS, M10_CONCEPTS, M10_QUIZ, { 'cozystack-app-teams.lab-front-https': 'c1.front-https', 'cozystack-app-teams.lab-db-external': 'c1.db-external' }, 'cozystack-app-teams.m10-final', PENDING_C1_LABS);
