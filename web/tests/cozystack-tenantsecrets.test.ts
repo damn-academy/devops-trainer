@@ -80,4 +80,22 @@ describe('tenantsecrets: release 1.8.0 lineage selectors', () => {
     await reconcileTenantSecrets(kube, definitions);
     expect(patched).toEqual(['kubernetes-front-admin-kubeconfig', 'kubernetes-front-oidc-kubeconfig']);
   });
+  it('walks a chart-rendered HelmRelease up to the application release (pkg/lineage), so bucket keys reach tenantsecrets', async () => {
+    // bucket-<name>-system is rendered by the bucket chart: it maps to no application itself.
+    const releases: Obj[] = [
+      { metadata: { name: 'bucket-exports', namespace: 'tenant-academy', uid: 'a', labels: labels('Bucket', 'exports') } },
+      { metadata: { name: 'bucket-exports-system', namespace: 'tenant-academy', uid: 'b', labels: { 'helm.toolkit.fluxcd.io/name': 'bucket-exports' }, annotations: { 'meta.helm.sh/release-name': 'bucket-exports' } } },
+    ];
+    const keys = secret('bucket-exports-uploader-credentials', { 'apps.cozystack.io/user-secret': 'true', 'helm.toolkit.fluxcd.io/name': 'bucket-exports-system' });
+    keys.metadata.annotations = { 'meta.helm.sh/release-name': 'bucket-exports-system' };
+    const patches: Record<string, Obj> = {};
+    const kube = new Kube(async (path, init) => {
+      if (init?.method === 'PATCH') { patches[path.split('/').at(-1)!] = JSON.parse(init.body!); return Response.json({}); }
+      if (path === '/api/v1/secrets') return Response.json({ items: [keys] });
+      if (path.endsWith('/helmreleases')) return Response.json({ items: releases });
+      return Response.json({}, { status: 404 });
+    });
+    await reconcileTenantSecrets(kube, definitions);
+    expect(patches['bucket-exports-uploader-credentials'].metadata.labels).toMatchObject({ [TENANT_RESOURCE]: 'true', 'apps.cozystack.io/application.kind': 'Bucket', 'apps.cozystack.io/application.name': 'exports' });
+  });
 });

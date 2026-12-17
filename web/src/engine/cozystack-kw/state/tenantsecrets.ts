@@ -60,6 +60,15 @@ async function ownerApp(kube: Kube, object: Obj, releases: Obj[], visited = new 
   if (release) {
     const app = appLabels(release);
     if (app) return app;
+    // pkg/lineage WalkOwnershipGraph: a HelmRelease that maps to no application
+    // (bucket-<name>-system, rendered by the bucket chart) is walked further
+    // through its own helm.toolkit.fluxcd.io/name label to the release that does.
+    const key = `helm.toolkit.fluxcd.io/v2/${ns}/HelmRelease/${release.metadata.name}`;
+    if (!visited.has(key) && visited.size < 16) {
+      visited.add(key);
+      const parent = await ownerApp(kube, release, releases.filter((r) => r !== release), visited);
+      if (parent) return parent;
+    }
   }
   for (const owner of object.metadata?.ownerReferences ?? []) {
     const key = `${owner.apiVersion}/${ns}/${owner.kind}/${owner.name}`;
