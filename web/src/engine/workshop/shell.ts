@@ -36,13 +36,13 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
   const note = h('p.small.muted', {}, t(def.landing.note));
   const status = h('p.small.cl-status', { role: 'status', 'aria-live': 'polite' });
   const learn = def.landing.learn?.length
-    ? h('section.cl-learn', {}, h('h2', {}, t(def.landing.learnTitle ?? UI.learn)), h('ul', {}, ...def.landing.learn.map((x) => h('li', {}, t(x)))))
+    ? h('section.cl-learn', {}, h('h2', {}, t(def.landing.learnTitle ?? UI.learn)), h('ul', {}, ...def.landing.learn.map((x) => h('li', {}, inlineCode(t(x))))))
     : null;
   const plan = h('section.cl-plan', {}, h('h2', {}, t(def.landing.planTitle ?? UI.plan)),
     h('ol', {}, ...def.parts.map((p) => h('li', {}, h('span.cl-plan-min', {}, t(UI.minutes).replace('{m}', p.minutes)), ' ', t(p.title)))));
   const landing = h('div.cl-landing', {},
     h('h1', {}, t(def.landing.title)),
-    h('p', {}, t(def.landing.intro)),
+    h('p', {}, inlineCode(t(def.landing.intro))),
     start, status, note, learn, plan);
   root.append(h('div.cl', {}, landing));
   start.addEventListener('click', () => {
@@ -226,7 +226,7 @@ function prose<F extends GoalFacts>(text: string, stage: Stage<F>, typeLabel: st
             : h('button.cl-cmd', { type: 'button', title: typeLabel }, cmd);
           pop.attach(b, cmd);
           into.append(b);
-        } else into.append(h('code', {}, cmd));
+        } else into.append(codeSpan(cmd));
       } else into.append(part);
     });
     return into;
@@ -328,10 +328,20 @@ function commandPopover<F extends GoalFacts>(def: WorkshopDef<F>, typeCmd: (c: s
   };
 }
 
+/**
+ * A `code` span: a short one (a name, a flag) never breaks at its hyphens; a
+ * long command wraps inside the steps column instead of pushing it sideways
+ * (personas C1, 17.12.2026: the Kafka producer line and the DELETE of
+ * restore-orders ran past the column's edge).
+ */
+function codeSpan(code: string): HTMLElement {
+  return h(code.length > 28 || /\s/.test(code) ? 'code.cl-code-long' : 'code', {}, code);
+}
+
 /** Text with `code` spans as <code>. */
 function inlineCode(text: string): DocumentFragment {
   const f = document.createDocumentFragment();
-  text.split(/(`[^`]+`)/).forEach((part) => f.append(part.startsWith('`') && part.endsWith('`') ? h('code', {}, part.slice(1, -1)) : part));
+  text.split(/(`[^`]+`)/).forEach((part) => f.append(part.startsWith('`') && part.endsWith('`') ? codeSpan(part.slice(1, -1)) : part));
   return f;
 }
 

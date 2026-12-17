@@ -38,6 +38,9 @@ const Q = {
   slot: bi('Место', 'Slot'),
 };
 
+/** A select's option cannot hold markup: `code` spans lose their backticks there (personas C1, 17.12.2026). */
+export const optionText = (q: QText): string => (typeof q === 'string' ? q : t(q).replace(/`([^`]+)`/g, '$1'));
+
 const qtext = (q: QText, cls = ''): HTMLElement => (typeof q === 'string' ? h(`code.qcode${cls}`, {}, q) : h(`span${cls}`, {}, ...renderInline(t(q))));
 
 /**
@@ -143,10 +146,12 @@ export function mountQuiz(root: HTMLElement, item: QuizItem, ctx: QuizCtx, fresh
       const rights = shuffle(item.pairs, item.id);
       const table = h('div.q-match');
       for (const p of item.pairs) {
-        const sel = h('select', { 'aria-label': typeof p.left === 'string' ? p.left : t(p.left) }, h('option', { value: '' }, t(Q.pick)), ...rights.map((r) => h('option', { value: r.id }, typeof r.right === 'string' ? r.right : t(r.right)))) as HTMLSelectElement;
+        const sel = h('select', { 'aria-label': typeof p.left === 'string' ? p.left : t(p.left) }, h('option', { value: '' }, t(Q.pick)), ...rights.map((r) => h('option', { value: r.id }, optionText(r.right)))) as HTMLSelectElement;
         const selectedText = h('p.q-selected', { 'aria-live': 'polite' });
         sel.addEventListener('change', () => {
-          selectedText.textContent = sel.value ? sel.selectedOptions[0].textContent : '';
+          const right = rights.find((r) => r.id === sel.value)?.right;
+          clear(selectedText);
+          if (right !== undefined) selectedText.append(qtext(right));
           if (sel.value) chosen[p.id] = sel.value;
           else delete chosen[p.id];
           update();
@@ -262,7 +267,7 @@ export function mountQuiz(root: HTMLElement, item: QuizItem, ctx: QuizCtx, fresh
       });
       const selects = h('div.q-label-selects');
       diagram.slots.forEach((sl, i) => {
-        const sel = h('select', { 'aria-label': `${t(Q.slot)} ${i + 1}` }, h('option', { value: '' }, t(Q.pick)), ...shuffle(item.labels, item.id).map((l) => h('option', { value: l.id }, typeof l.text === 'string' ? l.text : t(l.text)))) as HTMLSelectElement;
+        const sel = h('select', { 'aria-label': `${t(Q.slot)} ${i + 1}` }, h('option', { value: '' }, t(Q.pick)), ...shuffle(item.labels, item.id).map((l) => h('option', { value: l.id }, optionText(l.text)))) as HTMLSelectElement;
         sel.addEventListener('change', () => {
           if (sel.value) placed[sl.id] = sel.value;
           else delete placed[sl.id];

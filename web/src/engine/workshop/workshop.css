@@ -18,6 +18,7 @@
 .cl-list li { margin: .3rem 0; }
 /* Short code never breaks at its hyphens; a long command button sits as one block next to its list marker. */
 .cl-prose code, .cl-hint code, .ws-an-note code, .ws-pop code { white-space: nowrap; }
+.cl-prose code.cl-code-long, .cl-hint code.cl-code-long, .ws-an-note code.cl-code-long, .ws-pop code.cl-code-long, .cl-landing code.cl-code-long { white-space: normal; overflow-wrap: anywhere; }
 .cl-cmd { white-space: normal; overflow-wrap: anywhere; vertical-align: top; font-family: var(--mono, monospace); font-size: .85em; padding: .05rem .35rem; margin: 0 .1rem; border: 1px solid var(--line-2); border-radius: 4px; background: var(--bg-2); color: var(--ink); cursor: pointer; text-align: left; }
 .cl-cmd:hover, .cl-cmd:focus-visible { border-color: var(--focus); }
 .cl-goals { list-style: none; padding: 0; margin: .4rem 0 1rem; display: flex; flex-direction: column; gap: .3rem; }
