@@ -4,6 +4,12 @@ import { apiPath } from '../client';
 import { registerEmulator } from '../ext';
 import { ensureObjects, ownedMeta, ownedPods, pod, pvc, ready, service, watchOperator } from './operator';
 
+// The chart sets no exporter resources (redisfailover.yaml), and the operator
+// gives the exporter its own default: on 1.8.0 every rfr pod runs with CPU
+// limits 250m+1 (golden 10, the jq line), and the tenant's CPU requests add up
+// to 445m only with a 10m request for each exporter (golden 10, tenant-quota).
+const EXPORTER_DEFAULT = { requests: { cpu: '10m' }, limits: { cpu: '1' } };
+
 registerEmulator('redis', (env) => watchOperator(env, 'redis', 'databases.spotahome.com/v1', 'redisfailovers', async (o) => {
   const ns = o.metadata.namespace, name = o.metadata.name;
   const r = o.spec.redis, s = o.spec.sentinel;
@@ -22,7 +28,7 @@ registerEmulator('redis', (env) => watchOperator(env, 'redis', 'databases.spotah
     if (volume) objects.push(pvc(o, volume, claim.spec.resources.requests.storage, claim.spec.storageClassName));
     objects.push(pod(o, pn, { ...labels, 'redisfailovers-role': pn === master ? 'master' : 'slave' }, [
       { name: 'redis', image: r.image, resources: r.resources, ports: [{ name: 'redis', containerPort: 6379 }] },
-      ...(r.exporter?.enabled ? [{ name: 'redis-exporter', image: r.exporter.image, ports: [{ name: 'metrics', containerPort: 9121 }] }] : []),
+      ...(r.exporter?.enabled ? [{ name: 'redis-exporter', image: r.exporter.image, resources: r.exporter.resources ?? EXPORTER_DEFAULT, ports: [{ name: 'metrics', containerPort: 9121 }] }] : []),
     ], volume, { topologySpreadConstraints: r.topologySpreadConstraints, ...(r.affinity ? { affinity: r.affinity } : {}) }));
   }
   const headless = service(o, `rfr-${name}`, labels, 9121);

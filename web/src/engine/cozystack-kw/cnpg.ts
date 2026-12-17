@@ -114,10 +114,12 @@ export function startCnpg(kube: Kube, onLog: (s: string) => void = () => {}, ste
     metadata: { name: `${c.metadata.name}-${i}`, namespace: c.metadata.namespace, labels: { 'cnpg.io/cluster': c.metadata.name, 'cnpg.io/instanceName': `${c.metadata.name}-${i}`, 'cnpg.io/pvcRole': 'PG_DATA' }, ownerReferences: owner(c) },
     spec: { accessModes: ['ReadWriteOnce'], resources: { requests: { storage: c.spec?.storage?.size ?? '1Gi' } }, ...(c.spec?.storage?.storageClass ? { storageClassName: c.spec.storage.storageClass } : {}) },
   });
+  // CloudNativePG pkg/specs/jobs.go: bootstrap jobs run with the Cluster's resources, so the tenant
+  // quota refuses an initdb pod as large as the instance (golden 08, job/postgres-big-1-initdb).
   const job = (c: Obj, i: number, kind: 'initdb' | 'join'): Obj => ({
     apiVersion: 'batch/v1', kind: 'Job',
     metadata: { name: `${c.metadata.name}-${i}-${kind}`, namespace: c.metadata.namespace, labels: { 'cnpg.io/cluster': c.metadata.name, 'cnpg.io/jobRole': kind }, ownerReferences: owner(c) },
-    spec: { backoffLimit: 6, template: { metadata: { labels: { 'cnpg.io/cluster': c.metadata.name, 'cnpg.io/jobRole': kind } }, spec: { restartPolicy: 'Never', containers: [{ name: kind, image: c.spec?.imageName ?? 'ghcr.io/cloudnative-pg/postgresql:18', command: ['/controller/manager', 'instance', kind] }] } } },
+    spec: { backoffLimit: 6, template: { metadata: { labels: { 'cnpg.io/cluster': c.metadata.name, 'cnpg.io/jobRole': kind } }, spec: { restartPolicy: 'Never', containers: [{ name: kind, image: c.spec?.imageName ?? 'ghcr.io/cloudnative-pg/postgresql:18', command: ['/controller/manager', 'instance', kind], resources: c.spec?.resources ?? {} }] } } },
   });
   const service = (c: Obj, suffix: string, selector: Obj): Obj => ({
     apiVersion: 'v1', kind: 'Service',
@@ -185,7 +187,15 @@ export function startCnpg(kube: Kube, onLog: (s: string) => void = () => {}, ste
       await ensure(`/api/v1/namespaces/${ns}/persistentvolumeclaims`, claim(c, i));
       // A restored instance already completed bootstrap; do not recreate its hook job.
       if (!await kube.getOr(`/api/v1/namespaces/${ns}/pods/${c.metadata.name}-${i}`)) {
-        await ensure(`/apis/batch/v1/namespaces/${ns}/jobs`, job(c, i, i === 1 ? 'initdb' : 'join'));
+        const want = job(c, i, i === 1 ? 'initdb' : 'join');
+        // A bootstrap job left from an earlier spec whose pod the quota keeps refusing is replaced
+        // when the Cluster's resources change (the learner lowers the size of a pending order).
+        const old = await kube.getOr(`/apis/batch/v1/namespaces/${ns}/jobs/${want.metadata.name}`);
+        if (old && !(old.status?.succeeded > 0) && JSON.stringify(old.spec?.template?.spec?.containers?.[0]?.resources ?? {}) !== JSON.stringify(want.spec.template.spec.containers[0].resources)) {
+          await kube.del(`/apis/batch/v1/namespaces/${ns}/jobs/${want.metadata.name}`, { propagationPolicy: 'Background' }).catch(() => {});
+          for (let k = 0; k < 40 && await kube.getOr(`/apis/batch/v1/namespaces/${ns}/jobs/${want.metadata.name}`); k++) await sleep(250);
+        }
+        await ensure(`/apis/batch/v1/namespaces/${ns}/jobs`, want);
         await waitJob(c, `${c.metadata.name}-${i}-${i === 1 ? 'initdb' : 'join'}`);
       }
       await ensure(`/api/v1/namespaces/${ns}/pods`, instancePod(c, i, i === 1 ? 'primary' : 'replica'));
