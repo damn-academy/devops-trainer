@@ -58,6 +58,8 @@ export interface ShellOptions {
   files?: () => Record<string, string>;
   record?: Recorder;
   onContext?: (context: string) => void;
+  /** Environment variables the lab gives the terminal (a lab's setup, prepare.ts); `export` overrides them. */
+  env?: () => Record<string, string>;
 }
 
 export class CozyShell implements Machine {
@@ -178,7 +180,7 @@ export class CozyShell implements Machine {
 
   private async one(argv: string[], io: ShellIO): Promise<number> {
     // VAR=value before a command sets it for that command only (PGPASSWORD=… psql …).
-    const env: Record<string, string> = { ...this.env };
+    const env: Record<string, string> = { ...this.o.env?.(), ...this.env };
     while (argv.length > 1 && /^[A-Za-z_][A-Za-z0-9_]*=/.test(argv[0])) {
       const [k, ...v] = argv[0].split('=');
       env[k] = v.join('=');
@@ -322,6 +324,7 @@ export class CozyShell implements Machine {
     const args0 = args;
     const w = args.findIndex((a) => a === '-w' || a === '--watch' || a === '--watch-only');
     if (w >= 0 && args[0] === 'get') return this.kubectlWatch(args.filter((_, i) => i !== w), args[w] === '--watch-only', io, target);
+    if (args[0] === 'wait') return this.kubectlWait(args, io, target);
     const dash = args.indexOf('--');
     if (!target && args[0] === 'exec' && dash > 0) return this.kubectlExec(args, dash, io);
     if (args[0] === 'edit') {
@@ -389,6 +392,36 @@ export class CozyShell implements Machine {
       for (const o of orderedByKubectl(r.stdout)) remember(this.record.ordered, { plural: o.kind.endsWith('s') ? `${o.kind}es` : `${o.kind}s`, name: o.name, ns: ns ?? this.nsOf(args, ''), via: 'kubectl', who: this.identity().user, at: this.record.clock() });
     }
     return r.code;
+  }
+
+  /**
+   * kubectl wait: kubectl's own wait holds the one in-process kubectl for as
+   * long as it waits, and the emulators' kubectl calls (Helm applying the very
+   * release the learner waits for) queue behind it until the timeout. The
+   * condition is checked with `--timeout=0s`, which kubectl reads as «check
+   * once», every second until it holds or the learner's --timeout (kubectl's
+   * default 30s) runs out; the output is that of the last check.
+   */
+  private async kubectlWait(args: string[], io: ShellIO, target?: ClusterEndpoint): Promise<number> {
+    const ti = args.findIndex((a) => a === '--timeout' || a.startsWith('--timeout='));
+    const raw = ti < 0 ? '30s' : args[ti] === '--timeout' ? args[ti + 1] ?? '' : args[ti].slice(10);
+    const timeoutMs = waitTimeoutMs(raw);
+    if (timeoutMs === undefined) { io.err(`error: invalid argument "${raw}" for "--timeout" flag: time: invalid duration "${raw}"\n`); return 1; }
+    const once = [...(ti < 0 ? args : args.filter((_, i) => i !== ti && !(args[ti] === '--timeout' && i === ti + 1))), '--timeout=0s'];
+    const end = Date.now() + timeoutMs;
+    for (;;) {
+      const r = target ? await target.kubectl(once) : await this.tab.kubectl([...once, ...this.asArgs()]);
+      // kubectl 1.37 says «condition not met» for a check with --timeout=0s.
+      const timedOut = r.code !== 0 && /timed out waiting for the condition|condition not met/.test(r.stderr);
+      if (!timedOut || Date.now() >= end || io.signal.aborted) {
+        io.out(this.tidy(r.stdout, args));
+        // The learner waited with a timeout: kubectl reports that as a timeout.
+        const err = this.tidy(r.stderr.replace(/^error: condition not met for (.*)$/m, 'error: timed out waiting for the condition on $1'), args);
+        if (err) io.err(err);
+        return io.signal.aborted && timedOut ? 130 : r.code;
+      }
+      await sleep(Math.min(1000, Math.max(0, end - Date.now())), io.signal);
+    }
   }
 
   /**
@@ -485,6 +518,7 @@ export class CozyShell implements Machine {
     let user = 'app';
     let db = '';
     let password = env.PGPASSWORD;
+    let command: string | undefined;
     let sslmode = env.PGSSLMODE;
     // libpq connection strings: 'host=… user=… dbname=… sslmode=…' as one argument or several words.
     const conninfo = (word: string) => {
@@ -512,6 +546,8 @@ export class CozyShell implements Machine {
       else if (args[i].startsWith('--port=')) port = Number(args[i].slice(7));
       else if (args[i] === '-U' || args[i] === '--username') user = args[++i] ?? user;
       else if (args[i] === '-d' || args[i] === '--dbname') db = args[++i] ?? db;
+      else if (args[i] === '-c' || args[i] === '--command') command = args[++i] ?? '';
+      else if (args[i].startsWith('--command=')) command = args[i].slice(10);
       else if (args[i].startsWith('--username=')) user = args[i].slice(11);
       else if (args[i].startsWith('--host=')) host = args[i].slice(7);
       else if (!args[i].startsWith('-')) db = args[i];
@@ -599,6 +635,14 @@ export class CozyShell implements Machine {
     }
     if (declared) await configurePostgres(`${ns}/${cluster}`, values);
     if (user === 'app' && !managed) recordConnection({ ns, app, kind: 'Postgres', user, result: 'ok', tls, address: host });
+    if (command !== undefined) {
+      // psql -c: one command, its result, and psql exits with 1 when the server returned an error.
+      const session = psqlSession(`${ns}/${cluster}`, user, database, host, declared && user !== 'app');
+      const r = await session.line(/;\s*$/.test(command) || command.trim().startsWith('\\') ? command : `${command};`);
+      if (/^ERROR:/m.test(r.out)) { io.err(r.out); return 1; }
+      io.out(r.out);
+      return 0;
+    }
     // psql prints the TLS parameters of the session after its banner (shown when the learner chose an sslmode).
     this.open(`${ns}/${cluster}`, user, database, host, io, declared && user !== 'app', tls && !!sslmode);
     return 0;
@@ -749,6 +793,16 @@ export class CozyShell implements Machine {
  * refused eviction ("will retry after 5s") before the line saying its pod
  * was evicted. Returns the merged output and the stderr lines left over.
  */
+/** A kubectl --timeout value (Go duration, or a bare number of seconds) in ms; 0 checks once, negative waits a week. */
+export function waitTimeoutMs(raw: string): number | undefined {
+  if (/^-?\d+$/.test(raw)) { const n = Number(raw); return n < 0 ? 7 * 86400_000 : n * 1000; }
+  const m = /^(-)?((?:\d+(?:\.\d+)?(?:ms|s|m|h))+)$/.exec(raw);
+  if (!m) return undefined;
+  let ms = 0;
+  for (const [, n, u] of m[2].matchAll(/(\d+(?:\.\d+)?)(ms|s|m|h)/g)) ms += Number(n) * { ms: 1, s: 1000, m: 60_000, h: 3_600_000 }[u as 'ms' | 's' | 'm' | 'h'];
+  return m[1] ? 7 * 86400_000 : ms;
+}
+
 export function drainOrder(stdout: string, stderr: string): [string, string] {
   const out = stdout.replace(/\n$/, '').split('\n').filter((l, i, a) => l || i < a.length - 1);
   const rest: string[] = [];
@@ -777,6 +831,7 @@ export function drainOrder(stdout: string, stderr: string): [string, string] {
 }
 
 /** A command's output as the lab keeps it: the start and the end of a long one. */
+/** Output kept for lab goals: enough for the event list of a busy tenant (a goal looks for one line in it). */
 function clip(out: string): string {
-  return out.length > 6000 ? `${out.slice(0, 3000)}\n…\n${out.slice(-3000)}` : out;
+  return out.length > 40000 ? `${out.slice(0, 20000)}\n…\n${out.slice(-20000)}` : out;
 }

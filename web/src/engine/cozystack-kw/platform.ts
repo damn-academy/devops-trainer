@@ -32,6 +32,7 @@ import './extensions';
 import { clusterConfig, endpoints } from './tenantk8s/contexts';
 import { configureTenantRuntime, workerRuntime } from './tenantk8s/runtime';
 import { platformWorkloads } from './platform-pods';
+import { lazyCrds, splitCrds, type LazyCrds } from './crd-families';
 
 export const API_IP = '10.96.100.100';
 const PKI = '/etc/cozy/pki';
@@ -91,6 +92,8 @@ export interface CozystackTab {
   cnpg: CnpgEmulator;
   quota: QuotaController;
   marks: Record<string, number>;
+  /** Operator CRDs registered on first use (crd-families.ts). */
+  crds: LazyCrds;
   /** E4: lab-provided tenant-admin kubeconfig for remote Flux reconciliation. */
   managementKubeconfig?: string;
   /** A kubeconfig that acts as the ServiceAccount `name` of namespace `ns` against the platform API (context: the tenant's name). */
@@ -190,9 +193,12 @@ export async function bootCozystack(o: BootOptions): Promise<CozystackTab> {
     return r.stdout;
   };
 
+  // The catalog operators' CRDs wait for their first release (crd-families.ts).
+  const { eager, lazy } = splitCrds(bundle.crds);
+  const crds = lazyCrds(lazy, kubectl, log);
   if (!o.restore) {
     // CRDs first (create, not apply: the CloudNativePG CRD is larger than the last-applied annotation allows).
-    await must('CRDs', ['create', '-f', '-'], [bundle.crds, KUBEVIRT_CRDS].join('\n---\n'));
+    await must('CRDs', ['create', '-f', '-'], [...eager, KUBEVIRT_CRDS].join('\n---\n'));
     await must('CRDs established', ['wait', '--for=condition=Established', 'crd', '--all', '--timeout=120s']);
     mark('CRDs established');
     await must('platform', ['create', '-f', '-'], [
@@ -226,7 +232,7 @@ export async function bootCozystack(o: BootOptions): Promise<CozystackTab> {
   if (!o.restore) await must('platform workloads', ['apply', '-f', '-'], platformWorkloads());
   mark('platform pods placed');
   const chartVersion = bundle.cozystack.replace(/^v/, '');
-  const helm: HelmEmulator = startHelmEmulator(client, kubectl, bundle, chartVersion, log);
+  const helm: HelmEmulator = startHelmEmulator(client, kubectl, bundle, chartVersion, log, crds);
   const cnpg: CnpgEmulator = startCnpg(client, log, o.stepMs);
   const kubevirt: KubevirtEmulator = startKubevirt(client, log, o.stepMs);
   const quota: QuotaController = startQuotaController(client, log);
@@ -267,7 +273,7 @@ export async function bootCozystack(o: BootOptions): Promise<CozystackTab> {
   if (o.restore) mark('saved state restored');
 
   return {
-    kube, cozy, bundle, client, nodes, kubevirt, cnpg, quota, marks,
+    kube, cozy, bundle, client, nodes, kubevirt, cnpg, quota, marks, crds,
     get managementKubeconfig() { return clusterConfig('academy', managementServer, endpoints.get(managementServer)?.token ?? managementToken); },
     serviceAccountKubeconfig(ns: string, name: string) {
       const key = `${ns}/${name}`;

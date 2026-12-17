@@ -5,7 +5,7 @@
 // turns on seaweedfs for academy; the bucket ordered again becomes Ready and
 // WorkloadsReady; the keys read through tenantsecrets, an object uploaded and
 // listed with `aws s3`, and the read-only user refused on upload. Drafted in
-// ../labs/bucket-exports.draft.md, code in phase 2. Facts: golden
+// ../labs/bucket-exports.ts. Facts: golden
 // 06-bucket.txt, packages/apps/bucket, packages/system/bucket.
 
 import { bi } from '../../../../core/i18n';

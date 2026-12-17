@@ -88,6 +88,8 @@ describe.skipIf(!DIR || !existsSync(`${DIR}/cozy.wasm`))('C1 catalog against rea
   }, 130_000);
   it('Kafka hooks, KRaft pools, topics and producer/consumer', async () => {
     await app('Kafka', 'events', { kafka: { replicas: 1, size: '1Gi', resourcesPreset: 't1.nano' }, topics: [{ name: 'orders', partitions: 2, replicas: 1 }] }); await readyPods('kafka-events', 2);
+    // Kafka knows a topic once Strimzi made its KafkaTopic Ready.
+    await until(async () => (await command('kafka-topics.sh', ['--bootstrap-server', `kafka-events-kafka-bootstrap.${ns}:9092`, '--list'])).output.includes('orders'), 'Kafka topic orders');
     const result = await command('kafka-console-producer.sh', ['--bootstrap-server', `kafka-events-kafka-bootstrap.${ns}:9092`, '--topic', 'orders'], 'order-created\n'); expect(result.code, result.output).toBe(0);
     expect((await command('kafka-console-consumer.sh', ['--bootstrap-server', `kafka-events-kafka-bootstrap.${ns}:9092`, '--topic', 'orders', '--from-beginning'])).output).toContain('order-created');
     await app('Kafka', 'events', { kafka: { replicas: 1, size: '1Gi', resourcesPreset: 't1.nano' }, topics: [{ name: 'orders', partitions: 2, replicas: 1 }, { name: 'audit', partitions: 1, replicas: 1 }] });
@@ -95,11 +97,12 @@ describe.skipIf(!DIR || !existsSync(`${DIR}/cozy.wasm`))('C1 catalog against rea
   }, 130_000);
   it('RabbitMQ topology and queue client', async () => {
     await app('RabbitMQ', 'jobs', { replicas: 1, size: '1Gi', resourcesPreset: 't1.nano', users: { worker: {} }, vhosts: { orders: { roles: { admin: ['worker'] } } } });
-    await until(async () => ((await tab.client.get(apiPath('rabbitmq.com/v1beta1', 'rabbitmqclusters', ns))).items ?? []).some((o: Obj) => o.status?.conditions?.some((c: Obj) => c.type === 'ClusterAvailable' && c.status === 'True')), 'rabbitmq');
-    const options = ['-H', `rabbitmq-jobs.${ns}`, '-u', 'worker', '-p', await secret('rabbitmq-jobs-worker-credentials', 'password'), '-V', 'orders'];
-    expect((await command('rabbitmqadmin', [...options, 'declare', 'queue', 'name=orders'])).code).toBe(0);
-    expect((await command('rabbitmqadmin', [...options, 'publish', 'routing_key=orders', 'payload=job'])).output).toContain('Message published');
-    expect((await command('rabbitmqadmin', [...options, 'get', 'queue=orders', 'ackmode=ack_requeue_false'])).output).toContain('job');
+    await until(async () => ((await tab.client.getOr(apiPath('rabbitmq.com/v1beta1', 'rabbitmqclusters', ns)))?.items ?? []).some((o: Obj) => o.status?.conditions?.some((c: Obj) => c.type === 'ClusterAvailable' && c.status === 'True')), 'rabbitmq');
+    // amqp-tools over AMQP: the chart's users have no management tag, so rabbitmqadmin is refused.
+    const url = `--url=amqp://worker:${encodeURIComponent(await secret('rabbitmq-jobs-worker-credentials', 'password'))}@rabbitmq-jobs.${ns}:5672/orders`;
+    await until(async () => (await command('amqp-declare-queue', [url, '-q', 'orders'])).code === 0, 'rabbitmq topology');
+    expect((await command('amqp-publish', [url, '-r', 'orders', '-b', 'job'])).code).toBe(0);
+    expect((await command('amqp-get', [url, '-q', 'orders'])).output).toBe('job');
   }, 130_000);
   it('MongoDB minimal replica set', async () => { await app('MongoDB', 'docs', { replicas: 1, size: '1Gi', resourcesPreset: 't1.nano' }); await readyPods('mongodb-docs', 1); }, 130_000);
   it('Bucket missing SeaweedFS reproduces golden 06', async () => {
@@ -113,7 +116,14 @@ describe.skipIf(!DIR || !existsSync(`${DIR}/cozy.wasm`))('C1 catalog against rea
     await until(async () => !!await tab.client.getOr(apiPath('v1', 'secrets', ns, 'bucket-artifacts-writer')), 'BucketInfo credentials', 150_000);
     const info = JSON.parse(await secret('bucket-artifacts-writer', 'BucketInfo'));
     expect(Object.keys(info.spec.secretS3).sort()).toEqual(['accessKeyID', 'accessSecretKey', 'endpoint', 'region']);
-    // system/bucket/templates/user-credentials.yaml: the learner-facing Secret.
+    // system/bucket/templates/user-credentials.yaml: the learner-facing Secret. bucket-artifacts-system
+    // rendered before the driver's Secret existed, and 1.8.0 forces only the platform bucket's release,
+    // so the Secret stays missing until the platform team forces the upgrade (forceAt = requestedAt).
+    await new Promise((r) => setTimeout(r, 5000));
+    expect(await tab.client.getOr(apiPath('v1', 'secrets', ns, 'bucket-artifacts-writer-credentials'))).toBeFalsy();
+    const at = new Date().toISOString();
+    const forced = await tab.kubectl(['annotate', 'helmreleases.helm.toolkit.fluxcd.io', 'bucket-artifacts-system', '-n', ns, '--overwrite', `reconcile.fluxcd.io/requestedAt=${at}`, `reconcile.fluxcd.io/forceAt=${at}`]);
+    expect(forced.code, forced.stderr).toBe(0);
     await until(async () => !!await tab.client.getOr(apiPath('v1', 'secrets', ns, 'bucket-artifacts-writer-credentials')), 'user credentials Secret', 60_000);
     const user = (await tab.client.get(apiPath('v1', 'secrets', ns, 'bucket-artifacts-writer-credentials')));
     expect(user.metadata.labels?.['apps.cozystack.io/user-secret']).toBe('true');

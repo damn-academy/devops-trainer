@@ -88,7 +88,8 @@ spec:
 const flux = (c: CozyFacts, kind: string, name: string) => front(c)?.inside.flux.find((x) => x.kind === kind && x.name === name && x.ns === 'flux-system');
 const commits = (c: CozyFacts) => (c.git?.commits ?? []).filter((x) => x.repo === 'team');
 const auditFile = (files: Record<string, string>) => files['platform/postgres-audit.yaml'] ?? '';
-const describesAudit = (text: string) => /^kind:\s*Postgres\s*$/m.test(text) && /^\s+name:\s*audit\s*$/m.test(text);
+// The learner's file keeps the draft's comments after the values.
+const describesAudit = (text: string) => /^kind:\s*Postgres\s*(#.*)?$/m.test(text) && /^\s+name:\s*["']?audit["']?\s*(#.*)?$/m.test(text);
 /** The repository's newest commit: the Git server lists commits in the order they were made. */
 const head = (c: CozyFacts) => commits(c).at(-1);
 
@@ -159,8 +160,8 @@ export const dbGit: CozyLab = {
       minutes: '10–22',
       body: [
         bi(
-          'В склонированном репозитории `team` создайте файл `platform/postgres-audit.yaml`: заготовка лежит в домашней папке, скопируйте её командой `cp postgres-audit.yaml team/platform/postgres-audit.yaml` и впишите базу `audit` из одного экземпляра с томом `1Gi`. Пространство имён в файле не нужно: его подставит поле `targetNamespace`. Если репозитория в домашней папке нет, склонируйте его командой `git clone http://git.lab/team.git`, а если он есть, обновите командой `git -C team pull`.',
-          'In the cloned repository `team` create the file `platform/postgres-audit.yaml`: the draft is in the home folder, copy it with `cp postgres-audit.yaml team/platform/postgres-audit.yaml` and fill in the database `audit` with one instance and a `1Gi` volume. The file needs no namespace: the field `targetNamespace` fills it in. If the repository is not in the home folder, clone it with `git clone http://git.lab/team.git`, and if it is, update it with `git -C team pull`.',
+          'В склонированном репозитории `team` создайте файл `platform/postgres-audit.yaml`: заготовка лежит в домашней папке, скопируйте её командой `cp postgres-audit.yaml team/platform/postgres-audit.yaml` и впишите базу `audit` из одного экземпляра с томом `1Gi`. Пространство имён в файле указывать не нужно, потому что его подставит поле `targetNamespace`. Если репозитория в домашней папке нет, склонируйте его командой `git clone http://git.lab/team.git`, а если он есть, обновите командой `git -C team pull`.',
+          'In the cloned repository `team` create the file `platform/postgres-audit.yaml`: the draft is in the home folder, copy it with `cp postgres-audit.yaml team/platform/postgres-audit.yaml` and fill in the database `audit` with one instance and a `1Gi` volume. The file needs no namespace, because the field `targetNamespace` fills it in. If the repository is not in the home folder, clone it with `git clone http://git.lab/team.git`, and if it is, update it with `git -C team pull`.',
         ),
         bi(
           'Сделайте коммит и отправьте его: `git -C team add platform/postgres-audit.yaml`, `git -C team commit -m "Order the audit database"`, `git -C team push`. Следите за приложением в тенанте командой `kubectl get postgreses.apps.cozystack.io -n tenant-academy -w`, пока READY и WORKLOADS не станут True. Если не хотите ждать сверку, запустите её командой `flux reconcile kustomization platform --with-source --context front`.',

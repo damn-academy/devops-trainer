@@ -23,7 +23,7 @@
 
 import { h } from '../../../../../core/dom';
 import { bi, t, type Bi } from '../../../../../core/i18n';
-import { el, envelope, line, mover, path, rect, text, type Frame, type Params, type Pt, type Scene } from '../../../../deep/explainers/kit';
+import { el, envelope, line, mover, path, rect, text, wrap, type Frame, type Params, type Pt, type Scene } from '../../../../deep/explainers/kit';
 import { NAMES } from '../shared';
 
 export type Station = 'browser' | 'dns' | 'metallb' | 'tingress' | 'proxy' | 'fingress' | 'route' | 'pods';
@@ -33,7 +33,9 @@ export const STATIONS: Station[] = ['browser', 'dns', 'metallb', 'tingress', 'pr
 export const PODS = ['web-6f8d9c7b5-k2x4m', 'web-6f8d9c7b5-q7vzn', 'web-6f8d9c7b5-t9hwd'];
 const HOST = NAMES.frontHost;
 const SHORT = 'front.academy…';
-const CURL = (scheme: string, k = false) => `$ curl ${k ? '-k ' : ''}-sS -o /dev/null -w '%{http_code}\\n' ${scheme}://${HOST}/`;
+const CURL = (scheme: string, k = false, follow = false) => `$ curl ${follow ? '-L ' : ''}${k ? '-k ' : ''}-sS -o /dev/null -w '%{http_code}\\n' ${scheme}://${HOST}/`;
+/** curl without -k when the server shows a certificate it signed itself (the controller's Fake Certificate). */
+const CURL_TLS = [`$ curl -sS https://${HOST}/`, 'curl: (60) SSL certificate problem: self-signed certificate'];
 
 export interface ReqState {
   /** Stations the request has passed: drawn lit. */
@@ -56,6 +58,8 @@ export interface ReqState {
   curl: string[];
   /** The final HTTP code, or 'tls' when curl refused the certificate. */
   code?: string;
+  /** What curl without -k ends with: 'tls' when a certificate for another name stops it first. */
+  plainCode?: string;
 }
 
 const cap = (ru: string, en: string): Bi => bi(ru, en);
@@ -85,8 +89,8 @@ export function requestRun(p: Params, broken: Set<string>): Frame<ReqState>[] {
   }
 
   push('start', cap(
-    `Тестировщик проверяет фронтенд командой curl по адресу ${scheme}://${SHORT}. Прежде чем что-то отправить, curl должен узнать, какой IP-адрес стоит за этим именем, и спрашивает DNS.`,
-    `A tester checks the frontend with curl at ${scheme}://${SHORT}. Before sending anything, curl has to learn which IP address this name points to, so it asks DNS.`,
+    `По адресу ${scheme}://${SHORT} тестировщик проверяет фронтенд командой curl. Прежде чем что-то отправить, curl должен узнать, какой IP-адрес стоит за этим именем, и спрашивает DNS.`,
+    `At ${scheme}://${SHORT} a tester checks the frontend with curl. Before sending anything, curl has to learn which IP address this name points to, so it asks DNS.`,
   ), 'browser', { at: 'browser', env: { lines: [`${scheme.toUpperCase()} ${SHORT}`], sealed: false }, ...(lb ? { reached: ['browser'] } : {}) });
 
   push('dns', cap(
@@ -94,9 +98,13 @@ export function requestRun(p: Params, broken: Set<string>): Frame<ReqState>[] {
     `The name ends in ${NAMES.rootHost}, and sslip.io answers with the address written in the name itself. So the frontend's name turns into ${NAMES.ingressIp}, the address of the ingress controller through which tenant academy publishes its sites.`,
   ), 'dns', { at: 'dns', from: 'browser', env: { lines: ['A?', SHORT, `→ ${NAMES.ingressIp}`], sealed: false } });
 
+  // Over https without a passthrough rule the tenant's ingress ends TLS itself with its default certificate, issued
+  // for no tenant name (the built-in Fake Certificate unless the platform sets a wildcard secret,
+  // packages/extra/ingress/tests/default_ssl_certificate_test.yaml): curl stops there without -k, and gets 404 with -k.
   const stopNoRule = (id: string, why: Bi, note: Bi) => {
-    push(id, why, 'tingress', { at: 'tingress', from: 'metallb', env: { lines: ['404', 'default backend'], sealed: false }, stop: 'tingress', code: '404', curl: [CURL(scheme, scheme === 'https'), '404'] }, {
-      tool: `${CURL(scheme, scheme === 'https')}\n404`,
+    const lines = scheme === 'https' ? [...CURL_TLS, CURL('https', true), '404'] : [CURL('http'), '404'];
+    push(id, why, 'tingress', { at: 'tingress', from: 'metallb', env: { lines: ['404', 'default backend'], sealed: false }, stop: 'tingress', code: '404', plainCode: scheme === 'https' ? 'tls' : '404', curl: lines }, {
+      tool: lines.join('\n'),
       note,
     });
   };
@@ -127,11 +135,11 @@ export function requestRun(p: Params, broken: Set<string>): Frame<ReqState>[] {
     push('redirect', cap(
       'ingress-nginx кластера front находит Ingress `web` и видит у него раздел `tls`. По умолчанию такой Ingress не обслуживает запросы по HTTP, и контроллер отвечает кодом 308 с адресом той же страницы по HTTPS.',
       'The ingress-nginx of cluster front finds Ingress `web` and sees its `tls` section. By default such an Ingress does not serve HTTP requests, so the controller answers with 308 and the address of the same page over HTTPS.',
-    ), 'fingress', { at: 'fingress', from: 'proxy', env: { lines: ['308', `Location: https://${SHORT}`], sealed: false }, curl: [CURL('http'), '308'] });
+    ), 'fingress', { at: 'fingress', from: 'proxy', env: { lines: ['308', 'Location: https://…'], sealed: false }, curl: [CURL('http'), '308'] });
     push('follow', cap(
       'curl печатает код 308 и на этом останавливается. Браузер на его месте сразу повторил бы запрос по HTTPS, а curl делает так же с ключом -L, поэтому дальше схема показывает повторный запрос по HTTPS. Адрес имени клиент уже знает и второй раз в DNS не обращается.',
       'curl prints 308 and stops there. A browser would repeat the request over HTTPS at once, and curl does the same with -L, so from here the diagram shows the repeated request over HTTPS. The client already knows the name\'s address and does not ask DNS again.',
-    ), 'browser', { at: 'browser', from: 'fingress', env: { lines: ['308', `→ https://${SHORT}`], sealed: false } });
+    ), 'browser', { at: 'browser', from: 'fingress', env: { lines: ['308', '→ https://…'], sealed: false } });
   }
 
   // ── HTTPS ──
@@ -164,9 +172,9 @@ export function requestRun(p: Params, broken: Set<string>): Frame<ReqState>[] {
     push('tls-fail', cap(
       'В кластере front нет секрета `front-tls`, и ingress-nginx предъявляет свой встроенный сертификат Kubernetes Ingress Controller Fake Certificate. Этот сертификат подписан самим контроллером и выписан не на имя фронтенда, поэтому curl разрывает соединение.',
       'Cluster front has no secret `front-tls`, so ingress-nginx shows its built-in Kubernetes Ingress Controller Fake Certificate. The controller signed this certificate itself, and it is not issued for the frontend\'s name, so curl breaks the connection.',
-    ), 'fingress', { at: 'fingress', from: 'proxy', env: { lines: ['Fake Certificate', 'self-signed'], sealed: true }, stop: 'fingress', code: 'tls', curl: [`$ curl -sS https://${HOST}/`, 'curl: (60) SSL certificate problem: self-signed certificate'] }, {
-      tool: `$ curl -sS https://${HOST}/\ncurl: (60) SSL certificate problem: self-signed certificate`,
-      note: cap('Запрос остановился в кластере front, на расшифровке. Платформа передаёт поток, не заглядывая внутрь, поэтому сертификат для имени фронтенда выдаёт сама команда в своём кластере.', 'The request stopped in cluster front, at decryption. The platform passes the stream without looking inside, so the team issues the certificate for the frontend\'s name itself, in its own cluster.'),
+    ), 'fingress', { at: 'fingress', from: 'proxy', env: { lines: ['Fake Certificate', 'self-signed'], sealed: true }, stop: 'fingress', code: 'tls', plainCode: 'tls', curl: [...CURL_TLS, CURL('https', true), '200'] }, {
+      tool: [...CURL_TLS, CURL('https', true), '200'].join('\n'),
+      note: cap('Запрос остановился в кластере front, на расшифровке. С ключом -k curl принимает чужой сертификат и получает страницу с кодом 200, а без имени в `hosts` получил бы 404, поэтому -k различает эти два сбоя. Платформа передаёт поток, не заглядывая внутрь, и сертификат для имени фронтенда команда выдаёт сама в своём кластере.', 'The request stopped in cluster front, at decryption. With -k curl accepts the wrong certificate and gets the page with 200, while without the name in `hosts` it would get 404, so -k tells these two failures apart. The platform passes the stream without looking inside, and the team issues the certificate for the frontend\'s name itself, in its own cluster.'),
     });
     return out;
   }
@@ -201,7 +209,7 @@ export function requestRun(p: Params, broken: Set<string>): Frame<ReqState>[] {
   push('back', cap(
     'Ответ возвращается тем же путём. ingress-nginx кластера front шифрует его, контроллер тенанта передаёт поток обратно, не заглядывая внутрь, и curl печатает код 200.',
     'The answer goes back the same way. The ingress-nginx of cluster front encrypts it, the tenant\'s controller passes the stream back without looking inside, and curl prints the code 200.',
-  ), 'browser', { at: 'browser', from: 'pods', env: { lines: ['200 OK', 'TLS'], sealed: true }, code: '200', curl: [CURL('https'), '200'] });
+  ), 'browser', { at: 'browser', from: 'pods', env: { lines: ['200 OK', 'TLS'], sealed: true }, code: '200', plainCode: '200', curl: scheme === 'http' ? [CURL('http'), '308', CURL('http', false, true), '200'] : [CURL('https'), '200'] });
   return out;
 }
 
@@ -217,13 +225,14 @@ const wide = (): Layout => {
     proxy: { x: 604, y: bot, w: 180, h: bh }, fingress: { x: 408, y: bot, w: 170, h: bh }, route: { x: 212, y: bot, w: 170, h: bh }, pods: { x: 16, y: bot, w: 170, h: bh },
   };
   const env = Object.fromEntries(STATIONS.map((s) => [s, [box[s].x + box[s].w / 2, 172] as Pt])) as Record<Station, Pt>;
-  return { size: { w: 800, h: 404 }, box, env, envW: 168, wrapAt: 24 };
+  return { size: { w: 800, h: 404 }, box, env, envW: 168, wrapAt: 23 };
 };
 
 const narrowL = (): Layout => {
-  const box = Object.fromEntries(STATIONS.map((s, i) => [s, { x: 12, y: 10 + i * 112, w: 214, h: i === 7 ? 150 : 98 }])) as Record<Station, Box>;
-  const env = Object.fromEntries(STATIONS.map((s) => [s, [300, box[s].y + 50] as Pt])) as Record<Station, Pt>;
-  return { size: { w: 372, h: 10 + 7 * 112 + 160 }, box, env, envW: 136, wrapAt: 30 };
+  // The envelope travels in the column right of the blocks and stays inside the drawing: its right edge is at 360.
+  const box = Object.fromEntries(STATIONS.map((s, i) => [s, { x: 12, y: 10 + i * 112, w: 204, h: i === 7 ? 150 : 98 }])) as Record<Station, Box>;
+  const env = Object.fromEntries(STATIONS.map((s) => [s, [290, box[s].y + 50] as Pt])) as Record<Station, Pt>;
+  return { size: { w: 372, h: 10 + 7 * 112 + 160 }, box, env, envW: 136, wrapAt: 29 };
 };
 
 const LAYOUTS = { wide: wide(), narrow: narrowL() };
@@ -269,23 +278,27 @@ function draw(g: SVGGElement, f: Frame<ReqState>, v: { animate: boolean; p: Para
     add(line([B.proxy.x, cy(B.proxy)], [B.fingress.x + B.fingress.w, cy(B.fingress)], wire('proxy', 'fingress')));
     add(line([B.fingress.x, cy(B.fingress)], [B.route.x + B.route.w, cy(B.route)], wire('fingress', 'route')));
     add(line([B.route.x, cy(B.route)], [B.pods.x + B.pods.w, cy(B.pods)], wire('route', 'pods')));
-    add(text(cx(B.dns), 134, t(bi('соединение с адресом из DNS', 'connection to the address from DNS')), 'dx-small dx-muted', 0, 'middle'));
+    // The label stands between the bottom of the DNS block and the line it names.
+    add(text(cx(B.dns), 137, t(bi('соединение с адресом из DNS', 'connection to the address from DNS')), 'dx-small dx-muted dx-halo', 0, 'middle'));
   }
   for (const st of STATIONS) {
     const b = B[st];
     const c = content(st, s, v.p);
     const cls = s.stop === st ? 'box box-err' : lit(st) ? 'box box-ok' : 'box';
     const front = st === 'fingress' || st === 'route' || st === 'pods';
+    // Long tags wrap at a space; long names without spaces (an address, a Service) are cut into pieces that fit the block.
+    const tagLines = wrap(t(c.tag), Math.floor((b.w - 20) / 5.6));
     const kids: SVGElement[] = [
       rect(b.x, b.y, b.w, b.h, front && !lit(st) ? 'box box-proc' : cls),
-      text(b.x + 10, b.y + 16, t(c.tag), 'dx-small dx-muted'),
-      text(b.x + 10, b.y + 34, c.title, 'dx-small'),
+      text(b.x + 10, b.y + 16, tagLines.join('\n'), 'dx-small dx-muted', 0, 'start', 13),
     ];
-    let y = b.y + 52;
+    let y = b.y + 34 + (tagLines.length - 1) * 13;
+    kids.push(text(b.x + 10, y, c.title, 'dx-small'));
+    y += 18;
     for (const l of c.lines) {
-      const node = text(b.x + 10, y, l, 'dx-mono dx-small', Lo.wrapAt);
-      kids.push(node);
-      y += 14 * Math.max(1, Math.ceil(l.length / Lo.wrapAt));
+      const parts = wrap(l, Lo.wrapAt).flatMap((w) => (w.length > Lo.wrapAt ? w.match(new RegExp(`.{1,${Lo.wrapAt}}`, 'g')) ?? [w] : [w]));
+      kids.push(text(b.x + 10, y, parts.join('\n'), 'dx-mono dx-small', 0, 'start', 14));
+      y += 14 * parts.length;
     }
     g.append(el(st, scene, lit(st) || s.stop === st ? '' : 'pale', ...kids));
   }
@@ -334,6 +347,31 @@ export const requestScene: Scene<ReqState> = {
   breaksAfter: 'back',
   breaksLocked: bi('Поломки откроются, когда запрос впервые дойдёт до пода и вернётся.', 'The breaks open once the request has reached a pod and come back for the first time.'),
   asks: [
+    {
+      id: 'nocert',
+      prompt: bi('В кластере front не выпущен сертификат для имени фронтенда, всё остальное осталось как было. Что напечатает curl без ключа -k?', 'No certificate was issued in cluster front for the frontend\'s name, and nothing else changed. What will curl print without -k?'),
+      options: [
+        { id: 'tls', text: bi('Ошибку сертификата: curl не примет сертификат, выписанный не на это имя', 'A certificate error: curl does not accept a certificate issued for another name') },
+        { id: '404', text: bi('Код 404: ответит ingress тенанта', 'The code 404: the tenant\'s ingress answers') },
+        { id: '503', text: bi('Код 503: ответит ingress-nginx кластера front', 'The code 503: the ingress-nginx of cluster front answers') },
+        { id: '200', text: bi('Страницу с кодом 200: платформа подставит свой сертификат', 'The page with 200: the platform puts in its own certificate') },
+      ],
+      trigger: (c) => c.kind === 'break' && c.id === 'nocert' && c.on,
+      resolve: (frames) => String(frames[frames.length - 1].state.plainCode),
+      why: bi('Расшифровывает поток ingress-nginx кластера front, и без секрета `front-tls` он предъявляет встроенный Fake Certificate, который curl без -k не принимает. Так же выглядит сбой, когда имени нет в `hosts`. Различает их ключ -k, ведь без сертификата curl с -k получит страницу с кодом 200, а без имени в списке получит 404 от ingress тенанта.', 'The ingress-nginx of cluster front decrypts the stream, and without the secret `front-tls` it shows its built-in Fake Certificate, which curl does not accept without -k. A missing name in `hosts` looks the same. The -k flag tells them apart, because without a certificate curl with -k gets the page with 200, while without the name in the list it gets 404 from the tenant\'s ingress.'),
+    },
+    {
+      id: 'wronghost',
+      prompt: bi('Имени фронтенда нет в списке `addons.ingressNginx.hosts` кластера front, всё остальное осталось как было. Что напечатает curl без ключа -k?', 'The frontend\'s name is missing from `addons.ingressNginx.hosts` of cluster front, and nothing else changed. What will curl print without -k?'),
+      options: [
+        { id: 'tls', text: bi('Ошибку сертификата', 'A certificate error') },
+        { id: '404', text: bi('Код 404 от ingress тенанта', 'The code 404 from the tenant\'s ingress') },
+        { id: '503', text: bi('Код 503 от ingress-nginx кластера front', 'The code 503 from the ingress-nginx of cluster front') },
+      ],
+      trigger: (c, p) => c.kind === 'break' && c.id === 'wronghost' && c.on && String(p.scheme) !== 'http',
+      resolve: (frames) => String(frames[frames.length - 1].state.plainCode),
+      why: bi('Правила passthrough для имени нет, поэтому ingress тенанта сам завершает TLS и предъявляет свой сертификат по умолчанию, выписанный не на это имя. curl без -k останавливается на нём, а код 404 этот контроллер вернёт только запросу с -k. Без -k этот сбой не отличить от сертификата, не выпущенного в кластере front, а с -k он даёт 404 там, где тот дал бы 200.', 'There is no passthrough rule for the name, so the tenant\'s ingress ends TLS itself and shows its default certificate, issued for another name. curl without -k stops there, and this controller returns 404 only to a request with -k. Without -k this failure cannot be told from a certificate never issued in cluster front, and with -k it gives 404 where that one would give 200.'),
+    },
     {
       id: 'nopods',
       prompt: bi('Deployment web в кластере front уменьшили до нуля подов, всё остальное осталось как было. Что напечатает curl по адресу фронтенда?', 'Deployment web in cluster front was scaled down to zero pods, and nothing else changed. What will curl print for the frontend\'s address?'),
@@ -384,13 +422,23 @@ export const requestScene: Scene<ReqState> = {
     return undefined;
   },
   done: bi('Запрос дошёл до пода и вернулся. Теперь начните адрес с http:// или включите по очереди поломки в разделе «Сломать».', 'The request reached a pod and came back. Now start the address with http:// or switch on the breaks one by one under “Break it”.'),
+  // The completion line names where the request stopped and what curl printed there.
+  doneFor(frames) {
+    const s = frames[frames.length - 1].state;
+    if (!s.stop) return null;
+    if (s.code === '503') return { ok: false, text: bi('Запрос остановился у Service `web` без подов, и ingress-nginx кластера front ответил кодом 503. Верните поды, и запрос снова дойдёт до пода.', 'The request stopped at Service `web` with no pods, and the ingress-nginx of cluster front answered 503. Bring the pods back, and the request reaches a pod again.') };
+    if (s.code === 'tls') return { ok: false, text: bi('Запрос остановился на расшифровке в кластере front: без секрета `front-tls` curl без ключа -k получает ошибку сертификата, а с ключом -k получает 200.', 'The request stopped at decryption in cluster front: without the secret `front-tls` curl without -k gets a certificate error, and with -k it gets 200.') };
+    if (s.lb) return { ok: false, text: bi(`Запрос остановился в ingress тенанта, потому что имя по-прежнему ведёт к ${NAMES.ingressIp}, а правила для кластера front там больше нет. Новый адрес ${NAMES.lbIp} нужно связать с именем.`, `The request stopped in the tenant's ingress, because the name still leads to ${NAMES.ingressIp}, and there is no rule for cluster front there any more. The new address ${NAMES.lbIp} has to be tied to a name.`) };
+    return { ok: false, text: bi('Запрос остановился в ingress тенанта: curl без ключа -k получил ошибку сертификата, а с ключом -k получил 404. Добавьте имя фронтенда в `addons.ingressNginx.hosts`.', 'The request stopped in the tenant\'s ingress: curl without -k got a certificate error, and with -k it got 404. Add the frontend\'s name to `addons.ingressNginx.hosts`.') };
+  },
   cardUnderStage: true,
   compactPhone: true,
   run: requestRun,
   draw: (g, f, v) => draw(g, f, v),
   below(f) {
     const s = f.state;
-    if (!s.curl.length) return null;
+    // On a stop the block «Остановилось» already prints what curl printed.
+    if (!s.curl.length || f.stop) return null;
     return h('div.dx-below', {}, h('h5', {}, t(bi('Что напечатает curl', 'What curl prints'))), h('pre.dx-term.dx-wrap', {}, s.curl.join('\n')));
   },
   delta(_prev, next, c) {
@@ -401,6 +449,7 @@ export const requestScene: Scene<ReqState> = {
       : bi('Запрос снова идёт по HTTPS: зашифрованным от curl до ingress-nginx кластера front.', 'The request goes over HTTPS again: encrypted from curl to the ingress-nginx of cluster front.');
     if (c.kind === 'break' && c.on) {
       const code = last.code === 'tls' ? bi('ошибку сертификата', 'a certificate error') : bi(`код ${last.code}`, `the code ${last.code}`);
+      if (last.plainCode === 'tls' && last.code !== 'tls') return bi(`Запрос теперь останавливается раньше: curl без ключа -k получает ошибку сертификата, а с ключом -k — ${code.ru}.`, `The request now stops earlier: curl without -k gets a certificate error, and with -k ${code.en}.`);
       return bi(`Запрос теперь останавливается раньше, и curl получает ${code.ru}.`, `The request now stops earlier, and curl gets ${code.en}.`);
     }
     return null;

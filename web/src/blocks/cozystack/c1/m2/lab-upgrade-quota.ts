@@ -1,5 +1,5 @@
 // Module 2, lab lesson «Лабораторная: обновление, которое упёрлось в квоту»
-// (lab c1.upgrade-quota, steps drafted in ../labs/upgrade-quota.draft.md). It
+// (lab c1.upgrade-quota, steps in ../labs/upgrade-quota.ts). It
 // repeats goldens/1.8.0/transcripts/10-change-and-events.txt: a preset change
 // of Postgres orders stalls on the preflight hook Job, the learner goes from
 // the application's conditions to the events of the preflight Job and the

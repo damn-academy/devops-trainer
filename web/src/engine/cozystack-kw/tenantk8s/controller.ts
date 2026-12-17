@@ -8,6 +8,7 @@ import { reconcileLoadBalancers } from './loadbalancer';
 import { tenantControlPlane } from './control-plane';
 import { syncIngress, clearIngress } from './ingress';
 import { syncCertManager } from './certmanager';
+import { syncTenantVolumes } from './csi';
 import { tenantKubectl } from './commands';
 import { createTenantRuntime, type TenantRuntime } from './runtime';
 import { reconcileWorkers, workerReady } from './kubelet';
@@ -144,6 +145,7 @@ export function startTenantClusters(env: EmulatorEnv) {
       await env.client.merge(apiPath(CAPI, 'machinedeployments', ns, md.metadata.name, 'status'), { status: { replicas: count, readyReplicas: running, availableReplicas: running, updatedReplicas: count, observedGeneration: md.metadata.generation, phase: running === count ? 'Running' : 'ScalingUp' } });
     }
     await reconcileWorkers(cluster.runtime.client, workerVMs, key, (p) => databaseProbe(env.client, cluster!.runtime.client, key, p));
+    await syncTenantVolumes(env.client, cluster.runtime.client, ns, name).catch((e) => env.log(`tenant CSI ${key}: ${String(e)}`));
     await reconcileLoadBalancers(env.client, cluster.runtime.client, ns, kcp);
     const app = await env.client.getOr(`/apis/apps.cozystack.io/v1alpha1/namespaces/${ns}/kuberneteses/${name.replace(/^kubernetes-/, '')}`);
     const options = app?.spec?.addons?.ingressNginx ?? {};

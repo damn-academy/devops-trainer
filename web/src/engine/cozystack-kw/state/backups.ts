@@ -195,7 +195,9 @@ export function startBackups(env: EmulatorEnv) {
         if (!recoveryStore?.spec?.configuration) return;
         const location = archiveLocation(recoveryStore.spec.configuration.destinationPath, external.plugin.parameters?.serverName || boot.oldName);
         await validate(ns, recoveryStore.spec.configuration, location);
-        await recoverDatabase(`${ns}/${boot.oldName}`, clusterKey, { backupID: boot.backupID, targetTime: boot.recoveryTime, location });
+        // Without recoveryTime CloudNativePG has no recovery target and replays the
+        // archive to its end after the base backup (as the RestoreJob path does).
+        await recoverDatabase(`${ns}/${boot.oldName}`, clusterKey, { backupID: boot.backupID, targetTime: boot.recoveryTime ?? new Date().toISOString(), location });
         recoveryErrors.delete(clusterKey);
         restored.add(restoreKey);
       }
@@ -247,7 +249,9 @@ export function startBackups(env: EmulatorEnv) {
       await validate(ns, config, location);
       await put(BARMAN, 'objectstores', { apiVersion: BARMAN, kind: 'ObjectStore', metadata: meta(`${name}-recovery`), spec: { configuration: config } });
       await kube.merge(apiPath(CNPG, 'clusters', ns, name), { spec: { bootstrap: { initdb: null, recovery: { source: boot.oldName, ...((boot.backupID || boot.recoveryTime) ? { recoveryTarget: { ...(boot.backupID ? { backupID: boot.backupID } : {}), ...(boot.recoveryTime ? { targetTime: boot.recoveryTime } : {}) } } : {}) } }, externalClusters: [{ name: boot.oldName, plugin: { name: PLUGIN, parameters: { barmanObjectName: `${name}-recovery`, serverName: boot.serverName || boot.oldName } } }] } });
-      await recoverDatabase(source, clusterKey, { backupID: boot.backupID, targetTime: boot.recoveryTime, location });
+      // Without recoveryTime CloudNativePG has no recovery target and replays the
+      // archive to its end after the base backup (as the RestoreJob path does).
+      await recoverDatabase(source, clusterKey, { backupID: boot.backupID, targetTime: boot.recoveryTime ?? new Date().toISOString(), location });
       recoveryErrors.delete(clusterKey);
       restored.add(restoreKey);
     }
@@ -522,7 +526,11 @@ registerFacts('backups', async (tab) => {
   const collect = async (version: string, plural: string) => (await tab.client.getOr(apiPath(version, plural)))?.items ?? [];
   const cnpg = await collect(CNPG, 'backups');
   const cozy = await collect(GROUP, 'backups');
+  const ref = (o: Obj) => ({ namespace: o.metadata.namespace, name: o.metadata.name, kind: o.spec?.applicationRef?.kind ?? '', app: o.spec?.applicationRef?.name ?? '', backupClassName: o.spec?.backupClassName ?? '' });
   return {
+    backupJobs: (await collect(GROUP, 'backupjobs')).map((j: Obj) => ({ ...ref(j), phase: j.status?.phase ?? '', plan: j.spec?.planRef?.name ?? '' })),
+    plans: (await collect(GROUP, 'plans')).map((p: Obj) => ({ ...ref(p), scheduleType: p.spec?.schedule?.type ?? '', cron: p.spec?.schedule?.cron ?? '' })),
+    restoreJobs: (await collect(GROUP, 'restorejobs')).map((j: Obj) => ({ namespace: j.metadata.namespace, name: j.metadata.name, backup: j.spec?.backupRef?.name ?? '', target: j.spec?.targetApplicationRef?.name ?? '', recoveryTime: j.spec?.options?.recoveryTime ?? '', phase: j.status?.phase ?? '' })),
     backups: [...cnpg.map((b: Obj) => {
       const record = databaseBackups().find((x) => x.cluster === `${b.metadata.namespace}/${b.spec.cluster.name}` && x.id === b.status?.backupId);
       return { kind: 'Backup.postgresql.cnpg.io', namespace: b.metadata.namespace, name: b.metadata.name, app: b.spec.cluster.name.replace(/^postgres-/, ''), phase: b.status?.phase ?? '', bucket: record?.bucket ?? '', prefix: record?.prefix ?? '' };

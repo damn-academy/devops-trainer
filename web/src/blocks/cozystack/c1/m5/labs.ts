@@ -1,8 +1,8 @@
 // Module 5, the lab lessons: «Кэш для каталога» (lab c1.redis-cache),
 // «Очередь событий заказов» (lab c1.kafka-events) and «Очередь задач для
 // счетов» (lab c1.rabbitmq-jobs), all as the administrator of tenant academy.
-// The labs are drafted in ../labs/{redis-cache,kafka-events,rabbitmq-jobs}.draft.md
-// and become code in phase 2. Facts: golden 05-redis.txt (Redis objects and
+// The labs are ../labs/{redis-cache,kafka-events,rabbitmq-jobs}.ts
+// Facts: golden 05-redis.txt (Redis objects and
 // names), packages/apps/{redis,kafka,rabbitmq} of v1.8.0 and the tenant roles
 // in packages/system/cozystack-basics/templates/clusterroles.yaml (the tenant
 // admin may delete pods, reads events, and does not read the operators'
@@ -42,8 +42,8 @@ export const labRedis: Lesson = {
     ...after(
       text(
         'saw',
-        'Когда вы удалили под основного экземпляра, соединение `redis-cli` оборвалось. Два из трёх Sentinel согласились, что основной экземпляр недоступен, и назначили основным экземпляром бывшую реплику, а оператор перенёс на неё метку `redisfailovers-role=master`, по которой Service `rfrm-redis-cache` выбирает под. Поэтому при повторном подключении по тому же адресу ответил уже другой под, а `INFO replication` показал у него роль `master`. Удалённый под StatefulSet создал заново, и Sentinel сделал его репликой нового основного экземпляра.',
-        'When you deleted the primary’s pod, the `redis-cli` connection dropped. Two of the three Sentinels agreed that the primary was unavailable and made the former replica the primary, and the operator moved the label `redisfailovers-role=master`, by which the Service `rfrm-redis-cache` selects its pod, to it. That is why a different pod answered when you reconnected to the same address, and `INFO replication` showed it with the role `master`. The StatefulSet recreated the deleted pod, and Sentinel made it a replica of the new primary.',
+        'Когда вы удалили под основного экземпляра, все соединения с ним оборвались. Два из трёх Sentinel согласились, что основной экземпляр недоступен, и назначили основным экземпляром бывшую реплику, а оператор перенёс на неё метку `redisfailovers-role=master`, по которой Service `rfrm-redis-cache` выбирает под. Поэтому при повторном подключении по тому же адресу ответил уже другой под, а `INFO replication` показал у него роль `master`. Удалённый под StatefulSet создал заново, и Sentinel сделал его репликой нового основного экземпляра.',
+        'When you deleted the primary’s pod, every connection to it dropped. Two of the three Sentinels agreed that the primary was unavailable and made the former replica the primary, and the operator moved the label `redisfailovers-role=master`, by which the Service `rfrm-redis-cache` selects its pod, to it. That is why a different pod answered when you reconnected to the same address, and `INFO replication` showed it with the role `master`. The StatefulSet recreated the deleted pod, and Sentinel made it a replica of the new primary.',
         'review',
       ),
       text(
@@ -123,8 +123,8 @@ export const labRabbitmq: Lesson = {
     ),
     text(
       'what',
-      'В этой лабораторной вы работаете от имени `erin@example.org`, администратора тенанта academy. В заготовке заказа RabbitMQ `jobs` вы впишете трёх пользователей, `billing`, `audit` и `reports`, vhost `invoices` и роли: `billing` получит роль `admin`, `audit` — роль `readonly`, а `reports` не получит никакой. Когда приложение станет готовым, вы найдёте Service `rabbitmq-jobs` и прочитаете пароль `billing` из секрета `rabbitmq-jobs-billing-credentials` через `tenantsecrets`. От имени `billing` вы объявите в `invoices` очередь, опубликуете в неё задание на счёт и заберёте его. В последней части вы без подсказки попробуете подключиться к `invoices` от имени `reports` и прочитаете отказ брокера. Шаги и цели ждут вас в панели лабораторной слева.',
-      'In this lab you work as `erin@example.org`, the administrator of tenant academy. In the draft order of RabbitMQ `jobs` you will fill in three users, `billing`, `audit` and `reports`, the vhost `invoices` and the roles: `billing` gets the `admin` role, `audit` the `readonly` role, and `reports` none. Once the application is ready, you will find the Service `rabbitmq-jobs` and read the password of `billing` from the secret `rabbitmq-jobs-billing-credentials` through `tenantsecrets`. As `billing` you will declare a queue in `invoices`, publish an invoice task to it and take the task. In the last part you will try, with no hint, to connect to `invoices` as `reports` and read the broker’s refusal. The steps and the goals wait for you in the lab panel on the left.',
+      'В этой лабораторной вы работаете от имени `erin@example.org`, администратора тенанта academy. В заготовке заказа RabbitMQ `jobs` уже перечислены три пользователя, `billing`, `audit` и `reports`, и vhost `invoices`, а вы впишете роли: `billing` получит роль `admin`, `audit` — роль `readonly`, а `reports` не получит никакой. Когда приложение станет готовым, вы найдёте Service `rabbitmq-jobs` и прочитаете пароль `billing` из секрета `rabbitmq-jobs-billing-credentials` через `tenantsecrets`. От имени `billing` вы объявите в `invoices` очередь, опубликуете в неё задание на счёт и заберёте его. В последней части вы без подсказки попробуете подключиться к `invoices` от имени `reports` и прочитаете отказ брокера. Шаги и цели ждут вас в панели лабораторной слева.',
+      'In this lab you work as `erin@example.org`, the administrator of tenant academy. The draft order of RabbitMQ `jobs` already lists three users, `billing`, `audit` and `reports`, and the vhost `invoices`, and you will fill in the roles: `billing` gets the `admin` role, `audit` the `readonly` role, and `reports` none. Once the application is ready, you will find the Service `rabbitmq-jobs` and read the password of `billing` from the secret `rabbitmq-jobs-billing-credentials` through `tenantsecrets`. As `billing` you will declare a queue in `invoices`, publish an invoice task to it and take the task. In the last part you will try, with no hint, to connect to `invoices` as `reports` and read the broker’s refusal. The steps and the goals wait for you in the lab panel on the left.',
     ),
     lab('c1.rabbitmq-jobs'),
     ...after(

@@ -34,8 +34,8 @@ spec:
   instanceType: u1.medium
 `;
 
-/** The quota the platform team gives academy for its cluster (lesson node-groups: front with two u1.medium machines takes 17 CPU, ~20 GiB and 52 GiB by the v1.8.0 charts). */
-export const CLUSTER_QUOTA = { cpu: '32', memory: '64Gi', storage: '150Gi' };
+/** The quota the platform team gives academy for its cluster (lesson node-groups): front takes 17 CPU of limits and about 3.1 of requests, and the tenant chart allows requests of a tenth of the cpu quota, so 32 left nothing for the databases. */
+export const CLUSTER_QUOTA = { cpu: '48', memory: '96Gi', storage: '200Gi' };
 
 /** The kubeconfig secret of a cluster (Kamaji admin-kubeconfig, read through tenantsecrets). */
 export const FRONT_SECRET = 'kubernetes-front-admin-kubeconfig';
@@ -164,10 +164,13 @@ export async function ensureWeb(s: LabSetup, replicas = 2): Promise<void> {
     const r = await s.clusterKubectl('front', ['apply', '-f', '-'], WEB);
     if (r.code) throw new Error(`web in front: ${r.stderr}`);
   }
-  await s.clusterKubectl('front', ['scale', 'deployment', 'web', '-n', 'default', `--replicas=${replicas}`]);
+  // After module 11 Flux owns Deployment web and keeps the replicas Git records: then only wait for it to be ready.
+  const flux = (await s.clusterKubectl('front', ['get', 'deployment', 'web', '-n', 'default', '-o', 'jsonpath={.metadata.labels.kustomize\\.toolkit\\.fluxcd\\.io/name}'])).stdout.trim();
+  if (!flux) await s.clusterKubectl('front', ['scale', 'deployment', 'web', '-n', 'default', `--replicas=${replicas}`]);
   await s.until('web in front', async () => {
-    const r = await s.clusterKubectl('front', ['get', 'deployment', 'web', '-n', 'default', '-o', 'jsonpath={.status.readyReplicas}']);
-    return Number(r.stdout.trim() || 0) === replicas;
+    const r = await s.clusterKubectl('front', ['get', 'deployment', 'web', '-n', 'default', '-o', 'jsonpath={.spec.replicas} {.status.readyReplicas}']);
+    const [want, ready] = r.stdout.trim().split(' ').map(Number);
+    return flux ? want >= 1 && ready === want : ready === replicas;
   });
 }
 

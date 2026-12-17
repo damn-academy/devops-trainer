@@ -18,6 +18,10 @@ registerEmulator('mariadb', (env) => {
     }
     const internal = service(o, `${name}-internal`, labels, 3306); internal.spec.clusterIP = 'None';
     objects.push(internal, service(o, name, labels, 3306, o.spec.service?.type), service(o, `${name}-primary`, { ...labels, 'statefulset.kubernetes.io/pod-name': primary }, 3306, o.spec.primaryService?.type));
+    // With replication the operator also keeps <name>-secondary, whose endpoints are the replicas
+    // (mariadb-operator v25.10.2 pkg/controller/service, endpoints); a pod-name selector stands for them here.
+    const secondary = Array.from({ length: count }, (_, i) => `${name}-${i}`).find((pn) => pn !== primary);
+    if (o.spec.replication?.enabled && secondary) objects.push(service(o, `${name}-secondary`, { ...labels, 'statefulset.kubernetes.io/pod-name': secondary }, 3306, o.spec.secondaryService?.type));
     await ensureObjects(env, objects);
     const running = (await ownedPods(env, o)).filter(ready);
     const healthy = running.length === count;

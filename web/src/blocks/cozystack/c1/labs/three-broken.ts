@@ -57,7 +57,7 @@ export const threeBroken: CozyLab = {
   title: bi('Три сломанных приложения', 'Three broken applications'),
   intro: bi(
     'В тенанте academy сломаны три вещи: новый Redis `sessions` не запускается, база отчётов `reports` перестала принимать запись, а фронтенд в кластере `front` не может подключиться к базе заказов. Вы найдёте причину каждого сбоя по её следу и почините его средствами команды.',
-    'Three things are broken in tenant academy: the new Redis `sessions` does not start, the reports database `reports` stopped accepting writes, and the frontend in cluster `front` cannot connect to the orders database. You will find the cause of each failure by its trace and fix it with the team’s own means.',
+    'Three things are broken in tenant academy: the new Redis `sessions` does not start, the reports database `reports` stopped accepting writes, and the frontend in cluster `front` cannot connect to the orders database. You will find the cause of each failure by its trace and fix it with the team’s own tools.',
   ),
   identity: 'academy-admin',
   panel: 'console',
@@ -82,8 +82,15 @@ export const threeBroken: CozyLab = {
     const minted = await s.kubectl(['create', '--raw', `${CRED}/mint`, '-f', '-'], REQUEST);
     const password: string | undefined = JSON.parse(minted.stdout || '{}')?.status?.password;
     if (minted.code || !password) throw new Error(`mint web: ${minted.stderr}`);
-    await s.clusterKubectl('front', ['apply', '-f', '-'], JSON.stringify({ apiVersion: 'v1', kind: 'Secret', metadata: { name: 'orders-db', namespace: 'default' }, type: 'Opaque', stringData: { password } }));
-    await s.clusterKubectl('front', ['apply', '-f', '-'], WEB_WITH_DB(2));
+    const secret = await s.clusterKubectl('front', ['apply', '-f', '-'], JSON.stringify({ apiVersion: 'v1', kind: 'Secret', metadata: { name: 'orders-db', namespace: 'default' }, type: 'Opaque', stringData: { password } }));
+    if (secret.code) throw new Error(`orders-db: ${secret.stderr}`);
+    // Server-side apply under its own manager: Flux (module 11) keeps owning the replicas it applies from Git.
+    const current = Number((await s.clusterKubectl('front', ['get', 'deployment', 'web', '-n', 'default', '-o', 'jsonpath={.spec.replicas}'])).stdout.trim() || 2);
+    // Recreate first (a merge patch can drop the default rollingUpdate), so that every pod gets the new environment.
+    const strategy = await s.clusterKubectl('front', ['patch', 'deployment', 'web', '-n', 'default', '--type', 'merge', '-p', '{"spec":{"strategy":{"type":"Recreate","rollingUpdate":null}}}']);
+    if (strategy.code) throw new Error(`web strategy: ${strategy.stderr}`);
+    const applied = await s.clusterKubectl('front', ['apply', '--server-side', '--force-conflicts', '--field-manager=vellum-ops', '-f', '-'], WEB_WITH_DB(current));
+    if (applied.code) throw new Error(`web with the database: ${applied.stderr}`);
     await s.until('the password of web minted', async () => (await origin(s)) === 'Minted', 120_000);
     const r = await s.kubectl(['create', '--raw', `${CRED}/revoke`, '-f', '-'], REQUEST);
     if (r.code) throw new Error(`revoke web: ${r.stderr}`);
@@ -131,8 +138,8 @@ export const threeBroken: CozyLab = {
       minutes: '15–30',
       body: [
         bi(
-          'База `reports` работала, но отчёты перестали сохраняться. Найдите причину на вкладке «Мониторинг» и в журналах консоли и почините базу так, чтобы данные в ней остались. В Alerta тенанта об этой беде оповещения нет: правило о заполненном томе `KubePersistentVolumeFillingUp` считается в мониторинге корневого тенанта, и его получает платформенная команда.',
-          'The database `reports` worked, but reports stopped being saved. Find the cause on the Monitoring tab and in the console’s logs, and fix the database so that its data stays. The tenant’s Alerta has no alert about this trouble: the rule about a full volume, `KubePersistentVolumeFillingUp`, is evaluated in the root tenant’s monitoring, and the platform team gets it.',
+          'База `reports` работала, но отчёты перестали сохраняться. Найдите причину на вкладке «Мониторинг» и в журналах консоли и почините базу так, чтобы данные в ней остались. В Alerta тенанта об этом сбое оповещения нет: правило о заполненном томе `KubePersistentVolumeFillingUp` считается в мониторинге корневого тенанта, и его получает платформенная команда.',
+          'The database `reports` worked, but reports stopped being saved. Find the cause on the Monitoring tab and in the console’s logs, and fix the database so that its data stays. The tenant’s Alerta has no alert about this failure: the rule about a full volume, `KubePersistentVolumeFillingUp`, is evaluated in the root tenant’s monitoring, and the platform team gets it.',
         ),
       ],
       goals: [
@@ -169,7 +176,7 @@ export const threeBroken: CozyLab = {
       goals: [
         {
           id: 'cred-cause-read',
-          text: bi('Причина найдена: пароль web отозван', 'The cause is found: the password of `web` is revoked'),
+          text: bi('Найдена причина сбоя, и это отозванный пароль web', 'The cause is found, and it is the revoked password of `web`'),
           hint: bi('Журнал пода фронтенда читают в кластере front, а состояние пароля показывает список Credential тенанта.', 'A frontend pod’s log is read in cluster front, and the state of a password is in the tenant’s list of Credentials.'),
           check: (f) => !!typedIn(f.c, 'cluster', /\blogs\b/, (t) => t.exit === 0 && /password authentication failed/.test(t.out))
             || !!typedIn(f.c, 'platform', /\bget\s+credentials?(\.core\.cozystack\.io)?\b/, (t) => t.exit === 0 && /postgres-orders\.web\s.*Revoked/.test(t.out))
@@ -177,7 +184,7 @@ export const threeBroken: CozyLab = {
         },
         {
           id: 'cred-fixed',
-          text: bi('Фронтенд снова подключается к orders, оба пода готовы', 'The frontend connects to `orders` again, both pods are ready'),
+          text: bi('Фронтенд снова подключается к orders, все его поды готовы', 'The frontend connects to `orders` again, all its pods are ready'),
           hint: bi('Выпустите новый пароль, положите его в Secret, из которого Deployment берёт пароль, и перезапустите Deployment: переменные окружения под читает при старте.', 'Mint a new password, put it into the Secret the Deployment takes the password from, and restart the Deployment: a pod reads its environment at start.'),
           check: (f) => {
             const w = web(f.c);
@@ -185,8 +192,9 @@ export const threeBroken: CozyLab = {
             const pods = (front(f.c)?.inside.pods ?? []).filter((p) => p.ns === 'default' && p.name.startsWith('web-') && p.phase === 'Running');
             // The pods' latest connection got through (earlier ones were refused after the revoke).
             const fromPods = (w?.connections ?? []).filter((x) => (x.address ?? '').startsWith('pod '));
+            // Flux may keep the number of pods Git records (module 11): every pod the Deployment wants is ready.
             return !!w && w.state === 'Minted' && w.revokes >= 1 && fromPods.some((x) => x.result !== 'ok') && fromPods.at(-1)?.result === 'ok'
-              && !!d && d.replicas === 2 && d.ready === 2 && pods.length >= 2 && pods.every((p) => p.ready);
+              && !!d && d.replicas >= 2 && d.ready === d.replicas && pods.length >= d.replicas && pods.every((p) => p.ready);
           },
         },
       ],

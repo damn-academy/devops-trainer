@@ -7,7 +7,7 @@ import { M8_CONCEPTS, M8_EXPLAINERS, M8_LESSONS, M8_MODULE, M8_QUIZ } from '../s
 import { checkModule } from './cozystack-c1-shape';
 
 /** Labs of this module drafted in c1/labs/*.draft.md; phase 2 registers them and empties this list. */
-export const PENDING_C1_LABS = ['c1.billing-vm', 'c1.billing-external'] as const;
+export const PENDING_C1_LABS = [] as const;
 
 checkModule('C1 module 8', M8_LESSONS, M8_CONCEPTS, M8_QUIZ, { 'cozystack-app-teams.lab-billing-vm': 'c1.billing-vm', 'cozystack-app-teams.lab-billing-external': 'c1.billing-external' }, 'cozystack-app-teams.m8-final', PENDING_C1_LABS);
 

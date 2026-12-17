@@ -1,7 +1,7 @@
 // Module 7, the lab lessons «Копия базы заказов» (lab c1.backup-orders) and
 // «Восстановление после ошибки» (lab c1.restore-orders). The labs themselves
-// are drafted in ../labs/backup-orders.draft.md and restore-orders.draft.md
-// and are built in phase 2 on the engine's backup facts (stream E3).
+// are ../labs/backup-orders.ts and ../labs/restore-orders.ts, on the engine's
+// backup facts (stream E3).
 // The first backup rolls the database instances (barman-cloud attached,
 // condition PluginRolledOut/AttachingPlugin); a restore reaches only WAL
 // already shipped to the bucket (examples/backups/postgres/45-restorejob-pitr.yaml).

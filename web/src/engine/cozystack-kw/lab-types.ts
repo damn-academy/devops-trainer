@@ -213,7 +213,22 @@ export interface TenantClusterFact {
     ingressRules?: { name: string; ns: string; tls: { hosts: string[]; secretName: string }[]; issuer: string; backends: { host: string; service: string; port: number }[] }[];
   };
 }
+/** One run of the terminal's `writer` (obs/writer.ts): a try per second, each a new connection and one INSERT. */
+export interface WriterRun {
+  ns: string; app: string; cluster: string; service: string; host: string;
+  user: string; database: string; table: string; managed: boolean;
+  /** Stage clock, ms. */
+  started: number; stopped?: number;
+  ok: number; errors: number;
+  /** Every try: its number (the row's n), when, whether the row was committed, the primary at the time and the client's error. */
+  tries: { n: number; at: number; ok: boolean; primary?: string; error?: string }[];
+  /** Only in facts: whether it still writes. */
+  running?: boolean;
+}
+
 export interface CozyFacts {
+  /** Runs of the terminal's writer (C1 labs of modules 2 and 3), oldest first. */
+  writer?: WriterRun[];
   // E1: populated by the clients extension.
   clients?: ClientsFact;
   // E2 extension facts are optional for older saved labs and fixtures.
@@ -230,7 +245,13 @@ export interface CozyFacts {
   // E3: backup objects and verified restore provenance.
   backups?: { kind: string; namespace: string; name: string; app: string; phase: string; bucket: string; prefix: string }[];
   restores?: { source: string; target: string; dataMatched: boolean; at?: number }[];
+  /** BackupJobs, Plans and RestoreJobs of backups.cozystack.io as the learner wrote them, with their phase. */
+  backupJobs?: { namespace: string; name: string; kind: string; app: string; backupClassName: string; phase: string; plan: string }[];
+  plans?: { namespace: string; name: string; kind: string; app: string; backupClassName: string; scheduleType: string; cron: string }[];
+  restoreJobs?: { namespace: string; name: string; backup: string; target: string; recoveryTime: string; phase: string }[];
 
+  /** RedisFailovers: the current primary pod and the pods that were primary before it, oldest first. */
+  redis?: { ns: string; name: string; master: string; history: string[] }[];
   // E4
   clusters?: TenantClusterFact[];
   git?: { applied: { cluster: string; ns: string; name: string; revision: string; ready: boolean }[]; commits: { repo: string; sha: string; message: string; files: Record<string, string> }[] };
@@ -259,6 +280,22 @@ export interface CozyStepFacts extends GoalFacts {
 export type CozyPart = WorkshopPart<CozyStepFacts>;
 
 /**
+ * A step of a lab's preparation beyond creating missing objects. Every step
+ * must be idempotent: it runs again when the learner reopens the lab on the
+ * saved tenant.
+ * - `kubectl`: a command as the platform administrator (a `patch` of an object
+ *   that exists); a failure is logged, not fatal, unless `required`.
+ * - `sql`: SQL run as the database owner on a Postgres cluster
+ *   (`<namespace>/postgres-<name>`) once its primary is ready.
+ * - `wait`: polls `kubectl get …` as the platform administrator until its
+ *   output matches `match` (a regular expression).
+ */
+export type PrepareStep =
+  | { kubectl: string[]; stdin?: string; required?: boolean }
+  | { sql: { cluster: string; sql: string } }
+  | { wait: { args: string[]; match: string; timeoutSec?: number } };
+
+/**
  * One lab. `prepare` brings the shared platform to the lab's starting state
  * (idempotently: it creates what is missing and leaves what the learner made
  * in earlier labs); `identity` is the identity the console and terminal start
@@ -276,8 +313,12 @@ export interface CozyLab {
    * platform that carries the tenant from lab to lab.
    */
   platform?: 'course' | 'own';
-  /** Manifests (YAML) applied as the platform administrator before the lab starts, if their objects are missing. */
-  prepare?: string[];
+  /**
+   * The lab's starting state, in order: a manifest (YAML) is created as the
+   * platform administrator if its object is missing; a step does what a
+   * manifest cannot (change an object that exists, seed a database, wait).
+   */
+  prepare?: (string | PrepareStep)[];
   /**
    * Merge patches the platform administrator applies before `prepare`, on every
    * start (they are idempotent): settings of objects that exist from boot,
@@ -329,6 +370,10 @@ export interface LabSetup {
   flux(cluster: string, args: string[], ns?: string): Promise<{ code: number; out: string }>;
   /** Progress line for the lab card. */
   say(s: string): void;
+  /** Sets an environment variable of the learner's terminal (PGPASSWORD of a password the lab minted). */
+  setEnv(name: string, value: string): void;
+  /** Puts a file into the learner's home directory unless the learner already has one by that name (a Bi gives it in the page's language). */
+  setFile(name: string, content: string | Bi): void;
 }
 
 // E1: application client state, keyed by namespace/release/resource.

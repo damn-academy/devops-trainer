@@ -54,6 +54,11 @@ measurements is in the course plan's `SPIKE.md`.
 
 ## The lab stage
 
+A lab's `prepare` list (lab-types.ts) holds manifests, created when their
+object is missing, and idempotent steps: `kubectl` (change an object that
+exists, as the platform administrator), `sql` (seed a Postgres cluster once
+its primary is ready) and `wait` (poll a `kubectl get` until it matches).
+
 `lab.ts` exports `mountCozyLab(el, { lab, mode }, ctx, labs)`, the widget
 `cozystack.lab`. In a lesson it shows a card with the lab's title, intro and
 a Start button; Start opens a full-screen workspace with the lab's steps on
@@ -107,25 +112,22 @@ application was ordered through the console or kubectl.
 
 ## Limits
 
-The root tenant, child tenants, Postgres, VMDisk, VMInstance and Info
-install; the other applications get a HelmRelease that stays `Ready=False`
-with a message that their chart is not part of the in-tab platform. Pods run
-no containers. Platform-admin `kubectl logs` reads the simulated log buffers;
-tenant identities receive the real API refusal. `exec` is unsupported except
-`kubectl exec <instance> -- psql`. VMDisk supports HTTP, default images,
-blank disks and disk clones; VMInstance attaches its ordered disks.
-The KubeVirt and CDI CRDs are written by hand
-with the real printer columns, and a migration starts when the VMI's node is
-cordoned rather than from the eviction webhook. kubectl runs one command at
-a time in the tab, so a `kubectl drain` without its own `--timeout` gets
-`--timeout=240s`, and `kubectl get -w` is a poll every 1.5 s. The CirrOS shell
-knows a few commands (`help` lists them). A tab can hold one kube.wasm, so the labs and the real-cluster lesson
-
-`--timeout=240s`, and `kubectl get -w` is a poll every 1.5 s. The VM console
-boots a real Alpine Linux guest in v86; without the v86 files it falls back
-to a CirrOS shell that knows a few commands (`help` lists them). The state is lost on reload, and a
-tab can hold one kube.wasm, so the labs and the real-cluster lesson
-terminals cannot run in the same tab.
+Every application of the C1 catalog installs: its chart is rendered in the
+tab and an emulated operator brings its objects to Ready (see the E1 section
+below). Pods run no containers. Platform-admin `kubectl logs` reads the
+simulated log buffers; tenant identities receive the real API refusal.
+`exec` is unsupported except `kubectl exec <instance> -- psql` and, inside a
+tenant cluster, the commands listed in the E4 section. The KubeVirt and CDI
+CRDs are written by hand with the real printer columns, and a migration
+starts when the VMI's node is cordoned rather than from the eviction
+webhook. kubectl runs one command at a time in the tab, so a `kubectl drain`
+without its own `--timeout` gets `--timeout=240s`, and `kubectl get -w` is a
+poll every 1.5 s, and `kubectl wait` checks its condition once a second
+(`--timeout=0s`) until its own `--timeout`. The VM console boots a real Alpine Linux guest in v86;
+without the v86 files it falls back to a CirrOS shell that knows a few
+commands (`help` lists them). The lab state survives a reload (see «Saved
+lab state» below). A tab can hold one management kube.wasm, so the labs and
+the real-cluster lesson terminals cannot run in the same tab.
 
 ## Tests
 
@@ -159,7 +161,10 @@ Clients, in `clients/`, connect by Service name (`<svc>.<namespace>`) and
 check passwords through `checkPassword` of `credentials.ts`: `mysql`,
 `clickhouse-client` (PGlite with a small dialect layer), `redis-cli`,
 `kafka-console-producer.sh`, `kafka-console-consumer.sh`, `kafka-topics.sh`,
-`rabbitmqadmin` and `aws s3`. Every attempt goes to `credentialConnections`;
+`rabbitmqadmin` (management API: only users with a management tag, which the
+chart's users lack), `amqp-declare-queue`, `amqp-publish` and `amqp-get` of
+rabbitmq-c (AMQP with the broker's vhost and permission refusals), `aws s3`
+and `date`. Every attempt goes to `credentialConnections`;
 the data goes to the `clients` facts (`ClientsFact` in `lab-types.ts`) and the
 saved state.
 

@@ -1,0 +1,245 @@
+// Lab c1.restore-orders «Восстановление после ошибки» (module 7, lesson
+// cozystack-app-teams.lab-restore-orders), as the administrator of tenant
+// academy. Facts: backups.cozystack.io v1alpha1 RestoreJob (backupRef,
+// targetApplicationRef, options.recoveryTime in RFC 3339; phases
+// Pending/Running/Succeeded/Failed; RecoveryTargetUnreachable when the time is
+// outside the archive), the CNPG strategy of 1.8.0 (an existing empty
+// target is purged and recovered), CloudNativePG archive_timeout (a WAL
+// segment reaches the bucket at the latest five minutes after a change).
+
+import { bi } from '../../../../core/i18n';
+import type { CozyFacts, CozyLab, PrepareStep } from '../../../../engine/cozystack-kw/lab-types';
+import { NS, ACADEMY, app, isTrue, psqlOutputs } from './apps-common';
+import { ORDERS, ROOT_SEAWEEDFS, SEED_ORDERS, SYSTEM_BUCKET } from './backup-orders';
+
+const ORDERS_WITH_BACKUP = `${ORDERS}  backup:
+    enabled: true
+    useSystemBucket: true
+`;
+
+/** The state lab c1.backup-orders leaves: Postgres orders with the WAL archive and the backup orders-adhoc of five rows. */
+const BACKED_UP: (string | PrepareStep)[] = [
+  ORDERS_WITH_BACKUP,
+  { kubectl: ['patch', 'postgreses.apps.cozystack.io', 'orders', '-n', NS, '--type=merge', '-p', '{"spec":{"backup":{"enabled":true,"useSystemBucket":true}}}'], required: true },
+  SEED_ORDERS,
+  { sql: { cluster: `${NS}/postgres-orders`, sql: "INSERT INTO orders (item) SELECT unnest(ARRAY['lamp', 'desk']) WHERE (SELECT count(*) FROM orders) < 5;" } },
+  `apiVersion: backups.cozystack.io/v1alpha1
+kind: BackupJob
+metadata:
+  name: orders-adhoc
+  namespace: tenant-academy
+spec:
+  applicationRef:
+    apiGroup: apps.cozystack.io
+    kind: Postgres
+    name: orders
+  backupClassName: cozy-default
+`,
+  { wait: { args: ['backups.backups.cozystack.io', '-n', NS, 'orders-adhoc'], match: '^orders-adhoc\\s', timeoutSec: 900 } },
+];
+
+const TARGET_BLANK = bi(`apiVersion: apps.cozystack.io/v1alpha1
+kind: Postgres
+metadata:
+  name: ""              # впишите: orders-restored
+  namespace: tenant-academy
+spec:
+  replicas: 1
+  size: ""              # впишите: тот же размер тома, что у orders
+  resourcesPreset: t1.small
+`, `apiVersion: apps.cozystack.io/v1alpha1
+kind: Postgres
+metadata:
+  name: ""              # fill in: orders-restored
+  namespace: tenant-academy
+spec:
+  replicas: 1
+  size: ""              # fill in: the same volume size as orders
+  resourcesPreset: t1.small
+`);
+
+const RESTORE_BLANK = bi(`apiVersion: backups.cozystack.io/v1alpha1
+kind: RestoreJob
+metadata:
+  name: orders-to-restored
+  namespace: tenant-academy
+spec:
+  backupRef:
+    name: ""            # впишите: копия из прошлой лабораторной
+  targetApplicationRef:
+    apiGroup: apps.cozystack.io
+    kind: Postgres
+    name: ""            # впишите: база, в которую восстанавливаете
+  options:
+    recoveryTime: ""    # впишите: время, которое вы записали, в кавычках
+`, `apiVersion: backups.cozystack.io/v1alpha1
+kind: RestoreJob
+metadata:
+  name: orders-to-restored
+  namespace: tenant-academy
+spec:
+  backupRef:
+    name: ""            # fill in: the backup from the previous lab
+  targetApplicationRef:
+    apiGroup: apps.cozystack.io
+    kind: Postgres
+    name: ""            # fill in: the database you restore into
+  options:
+    recoveryTime: ""    # fill in: the time you noted, in quotes
+`);
+
+const rows = (c: CozyFacts, cluster: string) => c.sql[`${NS}/postgres-${cluster}`]?.orders;
+const restoreJob = (c: CozyFacts, target: string, timed: boolean) => (c.restoreJobs ?? []).find((j) => j.namespace === NS && j.backup === 'orders-adhoc' && j.target === target && !!j.recoveryTime === timed);
+/** The learner printed the rows of a restored database and saw the row added after the backup (or not). */
+const selected = (c: CozyFacts, cluster: string, afterBackup: boolean) => psqlOutputs(c, new RegExp(`postgres-${cluster}-rw\\b`))
+  .some((t) => /^psql> \s*select\b/i.test(t.line) && /\borders\b/i.test(t.line) && t.out.includes('after-backup') === afterBackup && /\(\d+ rows?\)/.test(t.out));
+
+export const restoreOrders: CozyLab = {
+  id: 'c1.restore-orders',
+  title: bi('Восстановление после ошибки', 'Restoring after a mistake'),
+  intro: bi(
+    'Новая версия сервиса заказов удалила старые заказы. Вы повторите эту ошибку на базе `orders`, восстановите копию в отдельную базу `orders-restored` на момент перед ошибкой и найдёте в ней и строки из копии, и строку, добавленную после копии, а затем восстановите ту же копию без времени и сравните результат.',
+    'A new version of the order service deleted old orders. You will repeat this mistake on the database `orders`, restore the backup into a separate database `orders-restored` to the moment before the mistake, and find there both the rows from the backup and the row added after it, and then restore the same backup without a time and compare the result.',
+  ),
+  identity: 'academy-admin',
+  panel: 'terminal',
+  preparePatches: ROOT_SEAWEEDFS,
+  prepare: [...ACADEMY, ...SYSTEM_BUCKET, ...BACKED_UP],
+  files: { 'orders-restored.yaml': TARGET_BLANK, 'restorejob-orders.yaml': RESTORE_BLANK },
+  sample: {
+    command: 'kubectl get restorejobs.backups.cozystack.io -n tenant-academy',
+    output: 'NAME                 PHASE       AGE\norders-to-restored   Succeeded   2m3s',
+  },
+  parts: [
+    {
+      id: 'time',
+      title: bi('Ещё одна строка и время', 'One more row and the time'),
+      minutes: '0–6',
+      body: [
+        bi(
+          'Вы работаете как `erin@example.org`, администратор тенанта academy. У базы `orders` есть копия `orders-adhoc` с пятью заказами, её показывает `kubectl get backups.backups.cozystack.io -n tenant-academy`. Подключитесь к базе: `psql -h postgres-orders-rw.tenant-academy app` и добавьте заказ, которого в копии нет: `INSERT INTO orders (item) VALUES (\'after-backup\');`. Выйдите из psql командой `\\q` и выполните `date -u +%Y-%m-%dT%H:%M:%SZ`. Скопируйте напечатанное время, потому что на этот момент вы будете восстанавливать базу.',
+          'You work as `erin@example.org`, the administrator of tenant academy. The database `orders` has the backup `orders-adhoc` with five orders; `kubectl get backups.backups.cozystack.io -n tenant-academy` shows it. Connect to the database with `psql -h postgres-orders-rw.tenant-academy app` and add an order that the backup does not have: `INSERT INTO orders (item) VALUES (\'after-backup\');`. Leave psql with `\\q` and run `date -u +%Y-%m-%dT%H:%M:%SZ`. Copy the printed time: you will restore the database to this moment.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'time-noted',
+          text: bi('Добавлена строка after-backup, и записано время после неё', 'The row `after-backup` is added, and the time after it is noted'),
+          hint: bi('Добавьте строку командой `INSERT INTO orders (item) VALUES (\'after-backup\');` в psql, выйдите и наберите `date -u +%Y-%m-%dT%H:%M:%SZ`.', 'Add the row with `INSERT INTO orders (item) VALUES (\'after-backup\');` in psql, leave it and type `date -u +%Y-%m-%dT%H:%M:%SZ`.'),
+          check: (f) => {
+            const insert = psqlOutputs(f.c, /postgres-orders-rw\b/).find((t) => /insert\s+into\s+orders\b.*after-backup/i.test(t.line) && /INSERT 0 1/.test(t.out));
+            return !!insert && f.c.typed.some((t) => t.exit === 0 && /^date\b.*-u/.test(t.line) && t.at > insert.at);
+          },
+        },
+      ],
+    },
+    {
+      id: 'mistake',
+      title: bi('Ошибка сервиса', 'The service’s mistake'),
+      minutes: '6–9',
+      body: [
+        bi(
+          'Ошибка в новой версии сервиса удалила все заказы, кроме сегодняшнего. Повторите её: подключитесь к `orders` снова и выполните `DELETE FROM orders WHERE item <> \'after-backup\';`. Запрос `SELECT * FROM orders;` покажет одну строку.',
+          'The bug in the new version of the service deleted every order except today’s. Repeat it: connect to `orders` again and run `DELETE FROM orders WHERE item <> \'after-backup\';`. The query `SELECT * FROM orders;` shows one row.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'rows-deleted',
+          text: bi('В рабочей базе осталась одна строка', 'One row is left in the working database'),
+          hint: bi('В psql базы `orders` наберите `DELETE FROM orders WHERE item <> \'after-backup\';`.', 'In the psql of the database `orders` type `DELETE FROM orders WHERE item <> \'after-backup\';`.'),
+          check: (f) => f.done.has('time-noted') && rows(f.c, 'orders') === 1,
+        },
+      ],
+    },
+    {
+      id: 'target',
+      title: bi('База для восстановления', 'A database to restore into'),
+      minutes: '9–14',
+      body: [
+        bi(
+          'Копию восстанавливают в отдельную базу, чтобы рабочая база и новые заказы в ней остались нетронутыми, пока команда не сравнит данные. Откройте заготовку командой `nano orders-restored.yaml`, впишите имя `orders-restored` и тот же размер тома, что у `orders` (его покажет `kubectl get postgreses.apps.cozystack.io -n tenant-academy orders -o jsonpath=\'{.spec.size}\'`), примените файл и дождитесь, пока приложение станет Ready.',
+          'A backup is restored into a separate database, so that the working database and the new orders in it stay untouched until the team has compared the data. Open the draft with `nano orders-restored.yaml`, fill in the name `orders-restored` and the same volume size as `orders` has (`kubectl get postgreses.apps.cozystack.io -n tenant-academy orders -o jsonpath=\'{.spec.size}\'` shows it), apply the file and wait until the application is Ready.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'target-ready',
+          text: bi('Postgres orders-restored того же размера, что orders, готов', 'Postgres `orders-restored` of the same size as `orders` is ready'),
+          hint: bi('Впишите в `orders-restored.yaml` имя и размер, наберите `kubectl apply -f orders-restored.yaml`, затем `kubectl get postgreses.apps.cozystack.io -n tenant-academy orders-restored -w`.', 'Fill in the name and size in `orders-restored.yaml`, type `kubectl apply -f orders-restored.yaml`, then `kubectl get postgreses.apps.cozystack.io -n tenant-academy orders-restored -w`.'),
+          check: (f) => {
+            const t = app(f.c, 'Postgres', 'orders-restored');
+            return !!t && t.spec.size === app(f.c, 'Postgres', 'orders')?.spec.size && isTrue(t);
+          },
+        },
+      ],
+    },
+    {
+      id: 'restore',
+      title: bi('Восстановление на записанное время', 'Restoring to the noted time'),
+      minutes: '14–24',
+      body: [
+        bi(
+          'Откройте заготовку командой `nano restorejob-orders.yaml` и впишите копию `orders-adhoc`, базу `orders-restored` и записанное время в кавычках, например `"2026-12-17T09:41:05Z"`. Время должно лежать между копией и удалением строк: тогда в восстановленной базе будут пять заказов из копии и строка `after-backup`, а удаления не будет. Примените файл командой `kubectl apply -f restorejob-orders.yaml`.',
+          'Open the draft with `nano restorejob-orders.yaml` and fill in the backup `orders-adhoc`, the database `orders-restored` and the noted time in quotes, for example `"2026-12-17T09:41:05Z"`. The time must lie between the backup and the deletion: then the restored database has the five orders from the backup and the row `after-backup`, and no deletion. Apply the file with `kubectl apply -f restorejob-orders.yaml`.',
+        ),
+        bi(
+          'Следите за фазой командой `kubectl get restorejobs.backups.cozystack.io -n tenant-academy -w`. Пока задание в фазе Running, стратегия CNPG заменяет кластер базы `orders-restored` новым, собранным из базовой копии и архива журнала, который проигрывается до записанного времени. Журнал попадает в бакет сегментами, и CloudNativePG отправляет сегмент не позже чем через пять минут после изменения. Если время ещё не дошло до архива, задание завершится фазой Failed с причиной RecoveryTargetUnreachable; тогда подождите несколько минут, удалите задание и примените файл снова.',
+          'Watch the phase with `kubectl get restorejobs.backups.cozystack.io -n tenant-academy -w`. While the job is Running, the CNPG strategy replaces the cluster of the database `orders-restored` with a new one built from the base backup and the WAL archive, replayed up to the noted time. The log reaches the bucket in segments, and CloudNativePG ships a segment at the latest five minutes after a change. If the archive does not cover the time yet, the job ends with the phase Failed and the reason RecoveryTargetUnreachable; then wait a few minutes, delete the job and apply the file again.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'restore-created',
+          text: bi('RestoreJob восстанавливает orders-adhoc в orders-restored на записанное время', 'A RestoreJob restores `orders-adhoc` into `orders-restored` to the noted time'),
+          hint: bi('Впишите в `restorejob-orders.yaml` копию `orders-adhoc`, цель `orders-restored` и время из `date -u` и наберите `kubectl apply -f restorejob-orders.yaml`. Цель `orders` не годится, потому что восстановление перезаписало бы рабочую базу.', 'Put the backup `orders-adhoc`, the target `orders-restored` and the time from `date -u` into `restorejob-orders.yaml` and type `kubectl apply -f restorejob-orders.yaml`. The target `orders` does not fit: the restore would overwrite the working database.'),
+          check: (f) => !!restoreJob(f.c, 'orders-restored', true),
+        },
+        {
+          id: 'restore-succeeded',
+          text: bi('Восстановление завершилось фазой Succeeded', 'The restore finished with the phase Succeeded'),
+          hint: bi('Наберите `kubectl get restorejobs.backups.cozystack.io -n tenant-academy -w` и дождитесь фазы Succeeded.', 'Type `kubectl get restorejobs.backups.cozystack.io -n tenant-academy -w` and wait for the phase Succeeded.'),
+          check: (f) => restoreJob(f.c, 'orders-restored', true)?.phase === 'Succeeded',
+        },
+      ],
+    },
+    {
+      id: 'check',
+      title: bi('Строки на месте', 'The rows are back'),
+      minutes: '24–28',
+      body: [
+        bi(
+          'Подключитесь к восстановленной базе: `psql -h postgres-orders-restored-rw.tenant-academy app` и выведите все заказы запросом `SELECT * FROM orders;`. Найдите пять заказов из копии и строку `after-backup`, которую копия не содержала: её восстановил архив журнала.',
+          'Connect to the restored database with `psql -h postgres-orders-restored-rw.tenant-academy app` and print every order with `SELECT * FROM orders;`. Find the five orders from the backup and the row `after-backup`, which the backup did not hold: the WAL archive restored it.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'rows-back',
+          text: bi('В orders-restored есть строки из копии и строка after-backup', '`orders-restored` holds the rows from the backup and the row `after-backup`'),
+          hint: bi('Наберите `psql -h postgres-orders-restored-rw.tenant-academy app`, затем `SELECT * FROM orders;`.', 'Type `psql -h postgres-orders-restored-rw.tenant-academy app`, then `SELECT * FROM orders;`.'),
+          check: (f) => (rows(f.c, 'orders-restored') ?? 0) >= 6 && selected(f.c, 'orders-restored', true),
+        },
+      ],
+    },
+    {
+      id: 'latest',
+      title: bi('Восстановление на последний момент', 'A restore to the latest moment'),
+      minutes: '28–35',
+      body: [
+        bi(
+          'Сами, без подсказки команды, восстановите ту же копию ещё раз, в новую базу `orders-latest` и без времени восстановления. Сравните строки в ней со строками `orders-restored` и объясните себе разницу. Когда закончите, удалите `orders-restored` и `orders-latest`, чтобы они не занимали квоту тенанта.',
+          'On your own, with no command given, restore the same backup once more, into a new database `orders-latest` and without a recovery time. Compare its rows with those of `orders-restored` and work out the difference. When you are done, delete `orders-restored` and `orders-latest` so that they do not take up the tenant’s quota.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'latest-restored',
+          text: bi('orders-latest восстановлена без времени, и её строки выведены', '`orders-latest` is restored without a time, and its rows are printed'),
+          hint: bi('Нужны те же два объекта, что для `orders-restored`: пустая база и задание восстановления, только без раздела `options`. Без времени архив журнала проигрывается до конца, вместе с ошибкой сервиса.', 'You need the same two objects as for `orders-restored`: an empty database and a restore job, only without the `options` section. Without a time the WAL archive is replayed to its end, the service’s mistake included.'),
+          check: (f) => restoreJob(f.c, 'orders-latest', false)?.phase === 'Succeeded' && rows(f.c, 'orders-latest') === 1 && selected(f.c, 'orders-latest', true),
+        },
+      ],
+    },
+  ],
+};

@@ -97,6 +97,14 @@ node tools/cozy-wasm/publish.mjs --cozy-wasm /w/cozy-wasm/out/cozy.wasm \
   --console /w/cozy-wasm/console/apps/console/dist --out web/public/cozystack-kw
 ```
 
+Before publishing, shrink both Go programs with `tools/cozy-wasm/wasm-opt.sh`
+(binaryen version_124, `-Oz`): cozy.wasm 137 156 077 → 115 011 805 bytes in
+176 s and 4.7 GB of memory, kube.wasm (the published node's build)
+229 844 206 → 189 366 872 bytes in 372 s and 9.2 GB. Run it in a pod of its
+own, not in the shared work pod (the script's header has the recipe), and
+pass the shrunk files to `publish.mjs`. The page loads the platform's own
+`kube.wasm` when the site has it, and the published node's otherwise.
+
 `go build` of cozy.wasm took 11 s with a warm build cache (a native build of the same packages takes 51 s from a clean one), the bundle a few
 seconds, the console 6 s. Then `npm run dev` in `web/` and open
 `/#/sandbox/cozystack`. The page takes kube.wasm from the published node

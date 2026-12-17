@@ -6,7 +6,7 @@ import { M5_CONCEPTS, M5_EXPLAINERS, M5_LESSONS, M5_MODULE, M5_QUIZ } from '../s
 import { checkModule } from './cozystack-c1-shape';
 
 /** Labs of this module drafted in c1/labs/*.draft.md; phase 2 registers them and empties this list. */
-export const PENDING_C1_LABS = ['c1.redis-cache', 'c1.kafka-events', 'c1.rabbitmq-jobs'] as const;
+export const PENDING_C1_LABS = [] as const;
 
 checkModule('C1 module 5', M5_LESSONS, M5_CONCEPTS, M5_QUIZ, {
   'cozystack-app-teams.lab-redis': 'c1.redis-cache',

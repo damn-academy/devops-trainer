@@ -4,6 +4,8 @@ import { clientSqlFacts, executeSql, sqlDialect } from '../src/engine/cozystack-
 import { awsProfile } from '../src/engine/cozystack-kw/clients/aws';
 import { stateParts } from '../src/engine/cozystack-kw/ext';
 import { kafkaPoolManifests } from '../src/engine/cozystack-kw/apps/kafka-hooks';
+import { isPlatformBucket } from '../src/engine/cozystack-kw/apps/bucket';
+import { bucketClaimVerdict } from '../src/engine/cozystack-kw/cnpg';
 import { stringify, parse } from 'yaml';
 
 describe('C1 application clients', () => {
@@ -36,6 +38,12 @@ describe('C1 application clients', () => {
   it('loads named AWS profiles without leaking another profile into them', () => {
     expect(awsProfile('[default]\naws_access_key_id=one\n[reader]\naws_access_key_id=two\naws_secret_access_key=secret\n', 'reader')).toEqual({ aws_access_key_id: 'two', aws_secret_access_key: 'secret' });
   });
+  it('runs ClickHouse DDL ON CLUSTER with a replicated engine as one table of the tab', async () => {
+    expect(sqlDialect("CREATE TABLE order_events ON CLUSTER clickhouse (ts DateTime, region String, amount Decimal(10, 2)) ENGINE = ReplicatedMergeTree ORDER BY ts;", 'clickhouse'))
+      .toBe('CREATE TABLE order_events (ts TIMESTAMP, region TEXT, amount Decimal(10, 2));');
+    await executeSql('clickhouse/ns/analytics/default', "CREATE TABLE order_events ON CLUSTER clickhouse (ts DateTime, region String, amount Decimal(10, 2)) ENGINE = ReplicatedMergeTree ORDER BY ts; INSERT INTO order_events VALUES (now(), 'north', 120.50), (now(), 'south', 80.00);", 'clickhouse');
+    expect(await executeSql('clickhouse/ns/analytics/default', 'SELECT count() FROM order_events;', 'clickhouse')).toBe('count\n2\n');
+  }, 30_000);
   it('keeps quoted strings intact in simple SQL dialect translation', () => {
     expect(sqlDialect('SELECT count() FROM orders', 'clickhouse')).toBe('SELECT count(*) FROM orders');
     expect(sqlDialect("SELECT 'String count() UInt32'", 'clickhouse')).toBe("SELECT 'String count() UInt32'");
@@ -46,5 +54,15 @@ describe('C1 application clients', () => {
     const [rendered] = kafkaPoolManifests([hook], { apiVersion: 'helm.toolkit.fluxcd.io/v2', kind: 'HelmRelease', metadata: { name: 'kafka-events', uid: 'release-uid' } });
     expect(parse(rendered).spec).toEqual({ replicas: 3, roles: ['broker'] });
     expect(parse(rendered).metadata.ownerReferences[0].uid).toBe('release-uid');
+  });
+  it('forces the system release only for the platform bucket, as backupstrategy-controller of 1.8.0 does', () => {
+    expect(isPlatformBucket('tenant-root', 'bucket-cozy-backups')).toBe(true);
+    expect(isPlatformBucket('tenant-academy', 'bucket-exports')).toBe(false);
+    expect(isPlatformBucket('tenant-root', 'bucket-artifacts')).toBe(false);
+  });
+  it('reports an unprovisioned BucketClaim on the WorkloadMonitor as cozystack-controller 1.8.0 does (golden 06)', () => {
+    expect(bucketClaimVerdict({ metadata: { name: 'bucket-artifacts' }, spec: { bucketClassName: 'tenant-root' } })).toEqual({ reason: 'BucketClaimNotReady', message: 'BucketClaim bucket-artifacts of bucket class tenant-root is not provisioned' });
+    expect(bucketClaimVerdict({ metadata: { name: 'bucket-artifacts' }, spec: {}, status: { bucketReady: true } })).toEqual({ reason: '', message: '' });
+    expect(bucketClaimVerdict(undefined)).toEqual({ reason: '', message: '' });
   });
 });

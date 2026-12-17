@@ -5,6 +5,8 @@ import { ownedMeta, watchOperator, writeStatus } from './operator';
 import { s3store } from './s3store';
 
 const version = 'objectstorage.k8s.io/v1alpha1';
+/** The bucket whose <bucket>-system release backupstrategy-controller of 1.8.0 forces: cozy-backups in tenant-root. */
+export const isPlatformBucket = (ns: string, claim: string) => ns === 'tenant-root' && claim === 'bucket-cozy-backups';
 registerEmulator('bucket', (env) => {
   const claims = watchOperator(env, 'bucket', version, 'bucketclaims', async (o) => {
     const cls = await env.client.getOr(apiPath(version, 'bucketclasses', undefined, o.spec.bucketClassName));
@@ -34,12 +36,15 @@ registerEmulator('bucket', (env) => {
       const info = { metadata: { name: claim.status.bucketName, creationTimestamp: null }, spec: { bucketName: claim.status.bucketName, authenticationType: 'KEY', secretS3: { endpoint, region: '', accessKeyID: random(), accessSecretKey: random() }, secretAzure: null, protocols: ['s3'] } };
       await env.client.ensure(apiPath('v1', 'secrets', o.metadata.namespace), { apiVersion: 'v1', kind: 'Secret', metadata: ownedMeta(o, o.spec.credentialsSecretName), type: 'Opaque', data: { BucketInfo: btoa(JSON.stringify(info)) } });
       // system/bucket/templates/user-credentials.yaml reads this Secret with lookup and is
-      // skipped until the <bucket>-system release is re-rendered. In 1.8.0 the
-      // backupstrategy-controller's DefaultObjectsGate forces that release with
-      // reconcile.fluxcd.io/forceAt (for the platform bucket); the tab applies the same
-      // repair to every bucket so that <bucket>-<user>-credentials appears for the learner.
+      // skipped permanently when the <bucket>-system release rendered before it existed.
+      // In 1.8.0 only the platform bucket is repaired: backupstrategy-controller's
+      // DefaultObjectsGate forces bucket-cozy-backups-system in tenant-root
+      // (BACKUP_CREDENTIALS_HELMRELEASE_* in its deployment.yaml) with
+      // reconcile.fluxcd.io/forceAt + requestedAt. Tenant buckets keep the chart's
+      // behaviour: a change of the order's users or ui, or the platform team's
+      // forced upgrade, draws the credentials Secret.
       const hr = apiPath('helm.toolkit.fluxcd.io/v2', 'helmreleases', o.metadata.namespace, `${o.spec.bucketClaimName}-system`);
-      if (await env.client.getOr(hr)) {
+      if (isPlatformBucket(o.metadata.namespace, o.spec.bucketClaimName) && await env.client.getOr(hr)) {
         const at = new Date().toISOString();
         await env.client.merge(hr, { metadata: { annotations: { 'reconcile.fluxcd.io/requestedAt': at, 'reconcile.fluxcd.io/forceAt': at } } });
       }
