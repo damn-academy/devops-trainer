@@ -117,7 +117,8 @@ CRDs are written by hand with the real printer columns, and a migration
 starts when the VMI's node is cordoned rather than from the eviction
 webhook. kubectl runs one command at a time in the tab, so a `kubectl drain`
 without its own `--timeout` gets `--timeout=240s`, and `kubectl get -w` is a
-poll every 1.5 s. The VM console boots a real Alpine Linux guest in v86;
+poll every 1.5 s, and `kubectl wait` checks its condition once a second
+(`--timeout=0s`) until its own `--timeout`. The VM console boots a real Alpine Linux guest in v86;
 without the v86 files it falls back to a CirrOS shell that knows a few
 commands (`help` lists them). The lab state survives a reload (see «Saved
 lab state» below). A tab can hold one management kube.wasm, so the labs and

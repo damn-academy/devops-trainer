@@ -312,6 +312,7 @@ export class CozyShell implements Machine {
     const args0 = args;
     const w = args.findIndex((a) => a === '-w' || a === '--watch' || a === '--watch-only');
     if (w >= 0 && args[0] === 'get') return this.kubectlWatch(args.filter((_, i) => i !== w), args[w] === '--watch-only', io, target);
+    if (args[0] === 'wait') return this.kubectlWait(args, io, target);
     const dash = args.indexOf('--');
     if (!target && args[0] === 'exec' && dash > 0) return this.kubectlExec(args, dash, io);
     if (args[0] === 'edit') {
@@ -379,6 +380,34 @@ export class CozyShell implements Machine {
       for (const o of orderedByKubectl(r.stdout)) remember(this.record.ordered, { plural: o.kind.endsWith('s') ? `${o.kind}es` : `${o.kind}s`, name: o.name, ns: ns ?? this.nsOf(args, ''), via: 'kubectl', who: this.identity().user, at: this.record.clock() });
     }
     return r.code;
+  }
+
+  /**
+   * kubectl wait: kubectl's own wait holds the one in-process kubectl for as
+   * long as it waits, and the emulators' kubectl calls (Helm applying the very
+   * release the learner waits for) queue behind it until the timeout. The
+   * condition is checked with `--timeout=0s`, which kubectl reads as «check
+   * once», every second until it holds or the learner's --timeout (kubectl's
+   * default 30s) runs out; the output is that of the last check.
+   */
+  private async kubectlWait(args: string[], io: ShellIO, target?: ClusterEndpoint): Promise<number> {
+    const ti = args.findIndex((a) => a === '--timeout' || a.startsWith('--timeout='));
+    const raw = ti < 0 ? '30s' : args[ti] === '--timeout' ? args[ti + 1] ?? '' : args[ti].slice(10);
+    const timeoutMs = waitTimeoutMs(raw);
+    if (timeoutMs === undefined) { io.err(`error: invalid argument "${raw}" for "--timeout" flag: time: invalid duration "${raw}"\n`); return 1; }
+    const once = [...(ti < 0 ? args : args.filter((_, i) => i !== ti && !(args[ti] === '--timeout' && i === ti + 1))), '--timeout=0s'];
+    const end = Date.now() + timeoutMs;
+    for (;;) {
+      const r = target ? await target.kubectl(once) : await this.tab.kubectl([...once, ...this.asArgs()]);
+      const timedOut = r.code !== 0 && /timed out waiting for the condition/.test(r.stderr);
+      if (!timedOut || Date.now() >= end || io.signal.aborted) {
+        io.out(this.tidy(r.stdout, args));
+        const err = this.tidy(r.stderr, args);
+        if (err) io.err(err);
+        return io.signal.aborted && timedOut ? 130 : r.code;
+      }
+      await sleep(Math.min(1000, Math.max(0, end - Date.now())), io.signal);
+    }
   }
 
   /**
@@ -710,6 +739,16 @@ export class CozyShell implements Machine {
  * refused eviction ("will retry after 5s") before the line saying its pod
  * was evicted. Returns the merged output and the stderr lines left over.
  */
+/** A kubectl --timeout value (Go duration, or a bare number of seconds) in ms; 0 checks once, negative waits a week. */
+export function waitTimeoutMs(raw: string): number | undefined {
+  if (/^-?\d+$/.test(raw)) { const n = Number(raw); return n < 0 ? 7 * 86400_000 : n * 1000; }
+  const m = /^(-)?((?:\d+(?:\.\d+)?(?:ms|s|m|h))+)$/.exec(raw);
+  if (!m) return undefined;
+  let ms = 0;
+  for (const [, n, u] of m[2].matchAll(/(\d+(?:\.\d+)?)(ms|s|m|h)/g)) ms += Number(n) * { ms: 1, s: 1000, m: 60_000, h: 3_600_000 }[u as 'ms' | 's' | 'm' | 'h'];
+  return m[1] ? 7 * 86400_000 : ms;
+}
+
 export function drainOrder(stdout: string, stderr: string): [string, string] {
   const out = stdout.replace(/\n$/, '').split('\n').filter((l, i, a) => l || i < a.length - 1);
   const rest: string[] = [];
