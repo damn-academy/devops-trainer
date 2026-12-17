@@ -1,12 +1,18 @@
-// Module 1, lesson 2 «Как войти: kubeconfig, токен и консоль». Three ways in:
-// the console; a kubeconfig whose user runs `kubectl oidc-login get-token`
-// against Keycloak (Secret kubeconfig-<namespace> of the info chart, rendered
-// when OIDC is on); the token of the service account tenant-<name> (Secret
-// <namespace> of type service-account-token). Both come through
-// tenantsecrets, which use, admin and super-admin read. The service account
-// tenant-academy is a subject of every tenant role binding, super-admin
-// included. Sources: packages/extra/info/templates (kubeconfig.yaml,
-// serviceaccount.yaml) and goldens transcripts 04 and 09.
+// Module 1, lesson 2 «Как войти: kubeconfig, токен и консоль». The platform
+// of Vellum signs people in through Keycloak. Three ways in: the console with
+// a Keycloak account; a kubeconfig whose user runs `kubectl oidc-login
+// get-token` (Secret kubeconfig-<namespace> of the info chart); for a program,
+// a ServiceAccount that the platform team creates in the tenant namespace and
+// binds to a tenant level role, with its kubeconfig in a Secret labelled
+// internal.cozystack.io/tenantresource=true, so that tenantsecrets serves it
+// (pkg/registry/core/tenantsecret/rest.go). No tenant level creates
+// ServiceAccounts or RoleBindings (cozystack-basics clusterroles.yaml). The
+// token Secret tenant-<name> exists only when OIDC is off
+// (packages/extra/info/templates/serviceaccount.yaml:1-2), and then the
+// console takes that token (dashboard gatekeeper); the service account
+// tenant-<name> is bound to cozy:tenant, which grants '*' on apps.cozystack.io.
+// The reference transcript 04 was recorded with OIDC off: the figure below
+// drops its line `tenant-academy kubernetes.io/service-account-token`.
 
 import { bi } from '../../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../../core/types';
@@ -25,11 +31,12 @@ export const SIGNIN_QUIZ: QuizItem[] = [
   ),
   mcq(
     'cozy.q.c1-sa-token',
-    bi('Конвейер CI команды должен заказывать базы для стендов без участия человека, и инженер берёт для него токен из секрета `tenant-academy` в `tenantsecrets`. Какие права получит конвейер?', 'The team’s CI pipeline must order databases for test stands with no person involved, and an engineer takes the token from the secret `tenant-academy` in `tenantsecrets` for it. What rights will the pipeline get?'),
+    bi('Платформенная команда «Веллума» создала для конвейера CI сервисную учётную запись `ci` в пространстве имён `tenant-academy` и привязала её там к роли `cozy:tenant:admin`. Что сможет конвейер с kubeconfig этой учётной записи?', 'The Vellum platform team created a service account `ci` for the CI pipeline in the namespace `tenant-academy` and bound it there to the role `cozy:tenant:admin`. What can the pipeline do with this account’s kubeconfig?'),
     options(
-      [bi('Права всех четырёх уровней, включая `super-admin`, в academy и его дочерних тенантах', 'The rights of all four levels, `super-admin` included, in academy and its child tenants'), bi('Сервисная учётная запись `tenant-academy` стоит в каждой привязке ролей тенанта, в том числе в `cozy:tenant:super-admin`. Храните этот токен как самый сильный ключ тенанта.', 'The service account `tenant-academy` is in every role binding of the tenant, `cozy:tenant:super-admin` included. Keep this token as the tenant’s strongest key.')],
-      [bi('Только права `view`, потому что сервисным учётным записям заказ приложений в тенанте запрещён', 'Only `view` rights, because service accounts are not allowed to order applications in a tenant'), bi('Привязки ролей тенанта перечисляют `ServiceAccount:tenant-academy` и в `cozy:tenant:admin`, и в `cozy:tenant:super-admin`.', 'The tenant’s role bindings list `ServiceAccount:tenant-academy` in `cozy:tenant:admin` and in `cozy:tenant:super-admin` alike.')],
-      [bi('Права того человека, который прочитал токен', 'The rights of the person who read the token'), bi('Токен принадлежит сервисной учётной записи, а не человеку: кто бы его ни прочитал, права у него одни.', 'The token belongs to a service account, not to a person: whoever read it, its rights are the same.')],
+      [bi('Заказывать, менять и удалять приложения в `tenant-academy`, но не в дочернем тенанте teama и без права создавать тенанты', 'Order, change and delete applications in `tenant-academy`, but not in the child tenant teama, and without creating tenants'), bi('Привязка ролей действует только в своём пространстве имён, а тенанты создаёт только уровень `super-admin`. Для заказов в teama платформенной команде пришлось бы создать вторую привязку в `tenant-academy-teama`.', 'A role binding works only in its own namespace, and only the `super-admin` level creates tenants. For orders in teama the platform team would have to create a second binding in `tenant-academy-teama`.')],
+      [bi('Всё то же, что администратор academy, который входит через Keycloak, включая заказы в teama', 'Everything that an academy administrator signing in through Keycloak can do, orders in teama included'), bi('Группа `tenant-academy-admin` записана в привязки ролей и academy, и его дочерних тенантов, а привязку учётной записи `ci` платформенная команда создала только в `tenant-academy`.', 'The group `tenant-academy-admin` is listed in the role bindings of academy and of its child tenants, while the platform team created the binding of the account `ci` only in `tenant-academy`.')],
+      [bi('Права всех четырёх уровней, включая `super-admin`, как у токена `tenant-academy`', 'The rights of all four levels, `super-admin` included, like the token `tenant-academy`'), bi('Такой токен чарт `info` создаёт, только когда вход через Keycloak выключен. Учётная запись `ci` получает только ту роль, к которой её привязали.', 'The chart `info` creates that token only when sign-in through Keycloak is off. The account `ci` gets only the role it is bound to.')],
+      [bi('Права того человека, который скачал kubeconfig из `tenantsecrets`', 'The rights of the person who downloaded the kubeconfig from `tenantsecrets`'), bi('В этом kubeconfig лежит токен сервисной учётной записи, а не команда входа: кто бы его ни прочитал, права у него одни.', 'This kubeconfig holds a service account token, not a sign-in command: whoever reads it, its rights are the same.')],
     ),
     ['cozy.tenant-kubeconfig', 'cozy.tenantsecrets'],
   ),
@@ -38,8 +45,7 @@ export const SIGNIN_QUIZ: QuizItem[] = [
 const TENANTSECRETS = `$ kubectl get tenantsecrets.core.cozystack.io -n tenant-academy
 NAME                        TYPE                                  AGE
 kubeconfig-tenant-academy   Opaque                                3m22s
-postgres-orders.tenant-ca   Opaque                                2m42s
-tenant-academy              kubernetes.io/service-account-token   3m22s`;
+postgres-orders.tenant-ca   Opaque                                2m42s`;
 
 /** The user part of packages/extra/info/templates/kubeconfig.yaml, as the chart writes it; the host names are placeholders of the template. */
 const KUBECONFIG = `users:
@@ -57,18 +63,34 @@ const KUBECONFIG = `users:
 
 const KUBECONFIG_EN = KUBECONFIG.replace('<домен платформы>', '<platform domain>');
 
-const BINDINGS = `$ kubectl get rolebindings -n tenant-academy -o json | jq -r '.items[] | [.metadata.name, .roleRef.name, ([.subjects[]? | .kind+":"+.name] | join(","))] | @tsv' | column -t
-cozy:tenant:admin        cozy:tenant:admin        ServiceAccount:tenant-academy,Group:tenant-academy-admin,Group:tenant-academy-super-admin,ServiceAccount:tenant-root,Group:tenant-root-admin,Group:tenant-root-super-admin
-cozy:tenant:super-admin  cozy:tenant:super-admin  ServiceAccount:tenant-academy,Group:tenant-academy-super-admin,ServiceAccount:tenant-root,Group:tenant-root-super-admin
-…`;
+/** What the platform team applies in the tenant namespace for the pipeline: a ServiceAccount and its RoleBinding to a tenant level role (RBAC semantics; the roles are those of cozystack-basics). */
+const BINDING = `apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ci
+  namespace: tenant-academy
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: ci-admin
+  namespace: tenant-academy
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cozy:tenant:admin
+subjects:
+- kind: ServiceAccount
+  name: ci
+  namespace: tenant-academy`;
 
 export const signIn: Lesson = {
   id: `${BLOCK}.sign-in`,
   block: BLOCK,
   title: bi('Как войти: kubeconfig, токен и консоль', 'How to sign in: kubeconfig, token and console'),
   summary: bi(
-    'В тенант входят тремя путями. Человек открывает консоль Cozystack в браузере или работает с kubectl по kubeconfig тенанта, который получает токен через вход в Keycloak (модуль kubelogin). Программе без человека, например конвейеру CI, нужен токен сервисной учётной записи тенанта, а у него права `super-admin`. Оба файла отдаёт `tenantsecrets`.',
-    'There are three ways into a tenant. A person opens the Cozystack console in a browser or works with kubectl through the tenant kubeconfig, which gets a token by signing in to Keycloak (the kubelogin plugin). A program with no person behind it, such as a CI pipeline, needs the token of the tenant’s service account, which has `super-admin` rights. `tenantsecrets` serves both.',
+    'В тенант входят тремя путями. Человек открывает консоль Cozystack в браузере или работает с kubectl по kubeconfig тенанта, который получает токен через вход в Keycloak (модуль kubelogin). Программе без человека, например конвейеру CI, платформенная команда создаёт сервисную учётную запись с нужным уровнем доступа и кладёт её kubeconfig в секреты тенанта. Оба файла команда читает через `tenantsecrets`.',
+    'There are three ways into a tenant. A person opens the Cozystack console in a browser or works with kubectl through the tenant kubeconfig, which gets a token by signing in to Keycloak (the kubelogin plugin). For a program with no person behind it, such as a CI pipeline, the platform team creates a service account with the access level it needs and puts its kubeconfig among the tenant’s secrets. The team reads both files through `tenantsecrets`.',
   ),
   introduces: ['cozy.tenant-kubeconfig'],
   uses: ['cozy.tenant', 'cozy.access-level', 'cozy.console', 'cozy.tenantsecrets', 'k8s.kubeconfig', 'k8s.oidc', 'k8s.serviceaccount', 'k8s.rbac'],
@@ -79,19 +101,19 @@ export const signIn: Lesson = {
   sections: [
     text(
       'hook',
-      'В команду «Заказы» пришёл новый разработчик, и в первый день ему нужны две вещи: открыть консоль тенанта, чтобы посмотреть, что уже заказано, и настроить kubectl на ноутбуке. Через неделю команда подключит конвейер CI, который будет заказывать базы для стендов сам. У этих трёх задач разные способы входа, и урок разбирает, где взять каждый и чем они отличаются по безопасности.',
-      'A new developer joined the Orders team, and on the first day they need two things: to open the tenant’s console to see what has already been ordered, and to set up kubectl on their laptop. A week later the team will connect a CI pipeline that orders databases for test stands by itself. These three tasks have different ways in, and the lesson shows where to get each one and how they differ in security.',
+      'В команду «Заказы» пришёл новый разработчик, и в первый день ему нужны две вещи: открыть консоль тенанта, чтобы посмотреть, что уже заказано, и настроить kubectl на ноутбуке. Через неделю команда подключит конвейер CI, который будет сам заказывать базы для тестовых стендов. У этих трёх задач разные способы входа, и урок разбирает, где взять каждый и чем они отличаются по безопасности.',
+      'A new developer joined the Orders team, and on the first day they need two things: to open the tenant’s console to see what has already been ordered, and to set up kubectl on their laptop. A week later the team will connect a CI pipeline that orders databases for test environments by itself. These three tasks have different ways in, and the lesson shows where to get each one and how they differ in security.',
       'hook',
     ),
     text(
       'console',
-      'Консоль Cozystack открывается в браузере по адресу, который дал администратор платформы. На платформе, где включён вход через Keycloak, человек входит своей учётной записью, и консоль показывает ему всё, что разрешает его уровень доступа: обзор тенанта со шкалами квоты, заказанные приложения, каталог Marketplace и, начиная с версии 1.8, журналы. Консоль принимает и токен: эталонные снимки экрана для курса записаны после входа по токену сервисной учётной записи тенанта.',
-      'The Cozystack console opens in a browser at the address the platform administrator gave. On a platform with sign-in through Keycloak, a person signs in with their own account, and the console shows them what their access level allows: the tenant overview with quota gauges, the ordered applications, the Marketplace catalog and, since version 1.8, the logs. The console also accepts a token: the course’s reference screenshots were taken after signing in with the tenant’s service account token.',
+      'Консоль Cozystack открывается в браузере по адресу, который дал администратор платформы. На платформе «Веллума» включён вход через Keycloak, поэтому человек входит своей учётной записью, и консоль показывает ему всё, что разрешает его уровень доступа: обзор тенанта со шкалами квоты, заказанные приложения, каталог Marketplace и, начиная с версии 1.8, журналы. Если вход через Keycloak на платформе выключен, консоль вместо этого просит токен сервисной учётной записи тенанта; так записаны эталонные снимки экрана курса.',
+      'The Cozystack console opens in a browser at the address the platform administrator gave. The Vellum platform has sign-in through Keycloak turned on, so a person signs in with their own account, and the console shows them what their access level allows: the tenant overview with quota gauges, the ordered applications, the Marketplace catalog and, since version 1.8, the logs. If a platform has Keycloak sign-in turned off, the console asks for the token of the tenant’s service account instead; the course’s reference screenshots were taken that way.',
     ),
     text(
       'tenantsecrets',
-      'Файлы для kubectl лежат в `tenantsecrets`, которые читают уровни `use`, `admin` и `super-admin`. В эталонном тенанте academy их три: kubeconfig тенанта, сертификат центра сертификации базы `orders` и токен сервисной учётной записи с именем самого тенанта.',
-      'The files for kubectl are in `tenantsecrets`, which the `use`, `admin` and `super-admin` levels read. The reference tenant academy has three of them: the tenant kubeconfig, the certificate authority of the database `orders`, and the token of the service account named after the tenant itself.',
+      'Файлы для kubectl лежат в `tenantsecrets`, которые читают уровни `use`, `admin` и `super-admin`. В тенанте academy на платформе «Веллума» их пока два: kubeconfig тенанта и сертификат центра сертификации базы `orders`. На платформе без Keycloak там есть и третий секрет, `tenant-academy` с токеном сервисной учётной записи тенанта: чарт `info` создаёт его, только когда вход через Keycloak выключен, и у этой учётной записи права всех уровней, включая `super-admin`. Файл `kubeconfig-tenant-academy` чарт кладёт в обоих режимах, но без Keycloak войти по нему нельзя.',
+      'The files for kubectl are in `tenantsecrets`, which the `use`, `admin` and `super-admin` levels read. In tenant academy on the Vellum platform there are two of them so far: the tenant kubeconfig and the certificate authority of the database `orders`. On a platform without Keycloak there is a third secret as well, `tenant-academy`, with the token of the tenant’s service account: the chart `info` creates it only when sign-in through Keycloak is off, and that account has the rights of every level, `super-admin` included. The chart writes the file `kubeconfig-tenant-academy` in both modes, but without Keycloak nobody can sign in with it.',
     ),
     figure('tenantsecrets-out', TENANTSECRETS),
     text(
@@ -102,27 +124,32 @@ export const signIn: Lesson = {
     figure('kubeconfig', KUBECONFIG, KUBECONFIG_EN),
     text(
       'oidc-login',
-      'Команда `kubectl oidc-login` — модуль kubectl, который называется kubelogin и ставится отдельно, например через `kubectl krew install oidc-login`. При первом запросе он печатает адрес входа в Keycloak (флаг `--skip-open-browser` не даёт ему самому открыть браузер), человек входит своей учётной записью, и модуль сохраняет полученный токен до конца его срока. Права определяет группа человека в Keycloak, например `tenant-academy-admin`, поэтому в самом файле секрета нет, и его можно раздать всей команде.',
+      'Команда `kubectl oidc-login` — модуль kubectl, который называется kubelogin и ставится отдельно, например через `kubectl krew install oidc-login`. При первом запросе он печатает адрес входа в Keycloak (флаг `--skip-open-browser` не даёт ему самому открыть браузер), человек входит своей учётной записью, и модуль сохраняет полученный токен до конца срока его действия. Права определяет группа человека в Keycloak, например `tenant-academy-admin`, поэтому в самом файле секрета нет, и его можно раздать всей команде.',
       'The command `kubectl oidc-login` is a kubectl plugin called kubelogin, installed separately, for example with `kubectl krew install oidc-login`. On the first request it prints a Keycloak sign-in address (the flag `--skip-open-browser` keeps it from opening a browser itself), the person signs in with their own account, and the plugin keeps the token it got until the token expires. The person’s group in Keycloak, such as `tenant-academy-admin`, decides the rights, so the file itself holds no secret and can be handed to the whole team.',
     ),
     quiz('check-kubeconfig', 'cozy.q.c1-kubeconfig-repo'),
     text(
       'token',
-      'Конвейер CI не может войти в Keycloak в браузере, и ему нужен токен. Секрет `tenant-academy` типа `kubernetes.io/service-account-token` хранит токен сервисной учётной записи `tenant-academy`, а он достаётся командой `kubectl get tenantsecrets -n tenant-academy tenant-academy -o jsonpath=\'{.data.token}\' | base64 -d`. Перед тем как отдать этот токен конвейеру, посмотрите, в какие привязки ролей входит его учётная запись:',
-      'A CI pipeline cannot sign in to Keycloak in a browser, so it needs a token. The secret `tenant-academy` of type `kubernetes.io/service-account-token` holds the token of the service account `tenant-academy`, which you read with `kubectl get tenantsecrets -n tenant-academy tenant-academy -o jsonpath=\'{.data.token}\' | base64 -d`. Before giving this token to a pipeline, look at which role bindings its account is in:',
+      'Конвейер CI не может войти в Keycloak через браузер, поэтому ему нужен свой токен. Сервисную учётную запись для него команда сама не создаст: ни один уровень тенанта не создаёт объекты ServiceAccount и привязки ролей. Поэтому «Заказы» просят платформенную команду, и та делает в пространстве имён `tenant-academy` три вещи. Она создаёт сервисную учётную запись `ci`, привязывает её к роли того уровня, которого хватает конвейеру (для заказа баз это `cozy:tenant:admin`), и кладёт kubeconfig с токеном этой учётной записи в секрет `ci-kubeconfig` с меткой `internal.cozystack.io/tenantresource=true`, по которой секрет показывает `tenantsecrets`. Учётная запись и привязка выглядят так:',
+      'A CI pipeline cannot sign in to Keycloak through a browser, so it needs a token of its own. The team cannot create a service account for it: no tenant level creates ServiceAccount objects or role bindings. So the Orders team asks the platform team, which does three things in the namespace `tenant-academy`. It creates a service account `ci`, binds it to the role of the level the pipeline needs (for ordering databases that is `cozy:tenant:admin`), and puts a kubeconfig with this account’s token into the secret `ci-kubeconfig` with the label `internal.cozystack.io/tenantresource=true`, by which `tenantsecrets` shows the secret. The account and the binding look like this:',
     ),
-    figure('bindings', BINDINGS),
+    figure('binding', BINDING),
+    text(
+      'ci-kubeconfig',
+      'Команда читает этот файл так же, как kubeconfig тенанта: `kubectl get tenantsecrets -n tenant-academy ci-kubeconfig -o jsonpath=\'{.data.kubeconfig}\' | base64 -d`, и кладёт его в хранилище секретов CI. Привязка действует только в своём пространстве имён. Поэтому конвейер заказывает базы в `tenant-academy`, а в дочернем тенанте `tenant-academy-teama` получит Forbidden, пока платформенная команда не создаст там вторую привязку.',
+      'The team reads this file the same way as the tenant kubeconfig, `kubectl get tenantsecrets -n tenant-academy ci-kubeconfig -o jsonpath=\'{.data.kubeconfig}\' | base64 -d`, and puts it into the CI secret store. A role binding works only in its own namespace. So the pipeline orders databases in `tenant-academy`, while in the child tenant `tenant-academy-teama` it gets Forbidden until the platform team creates a second binding there.',
+    ),
     callout(
       'token-power',
       'warn',
-      ['Токен тенанта открывает всё', 'The tenant token opens everything'],
-      'Сервисная учётная запись `tenant-academy` стоит в каждой привязке ролей тенанта, в том числе в `cozy:tenant:super-admin`. Кто получил её токен, тот может удалить любую базу команды и создать дочерний тенант, а уйти из команды вместе с ним токен не может. Храните его только в хранилище секретов CI и не кладите в репозиторий.',
-      'The service account `tenant-academy` is in every role binding of the tenant, `cozy:tenant:super-admin` included. Whoever has its token may delete any of the team’s databases and create a child tenant, and the token does not leave the team together with a person. Keep it only in the CI secret store and never put it into a repository.',
+      ['Токен конвейера работает без человека', 'The pipeline’s token works without a person'],
+      'В отличие от kubeconfig тенанта, файл `ci-kubeconfig` сам даёт права: кто получил токен учётной записи `ci`, тот действует с уровнем `admin` и может удалить любую базу команды. Когда человек, видевший токен, уходит из команды, токен продолжает работать, пока платформенная команда его не заменит. Поэтому учётной записи дают наименьший уровень, которого хватает конвейеру, а файл хранят только в хранилище секретов CI и не кладут в репозиторий.',
+      'Unlike the tenant kubeconfig, the file `ci-kubeconfig` grants rights by itself: whoever has the token of the account `ci` acts with the `admin` level and may delete any of the team’s databases. When a person who saw the token leaves the team, the token keeps working until the platform team replaces it. So the account gets the lowest level that is enough for the pipeline, and the file is kept only in the CI secret store and never put into a repository.',
     ),
     quiz('check-token', 'cozy.q.c1-sa-token'),
     summary(
-      'Человек входит в консоль Cozystack своей учётной записью или работает с kubectl по kubeconfig тенанта `kubeconfig-tenant-academy`. В этом файле нет секрета: команда `kubectl oidc-login get-token` получает токен при входе в Keycloak, и права определяет группа человека. Программе без человека нужен токен сервисной учётной записи из секрета `tenant-academy`, а у неё права всех уровней, включая `super-admin`. Оба файла отдаёт `tenantsecrets`, который читают уровни `use` и выше.',
-      'A person signs in to the Cozystack console with their own account or works with kubectl through the tenant kubeconfig `kubeconfig-tenant-academy`. That file holds no secret: the command `kubectl oidc-login get-token` gets a token on sign-in to Keycloak, and the person’s group decides the rights. A program with no person needs the service account token from the secret `tenant-academy`, and that account has the rights of every level, `super-admin` included. `tenantsecrets` serves both, and the `use` level and above read it.',
+      'Человек входит в консоль Cozystack своей учётной записью или работает с kubectl по kubeconfig тенанта `kubeconfig-tenant-academy`. В этом файле нет секрета: команда `kubectl oidc-login get-token` получает токен при входе в Keycloak, и права определяет группа человека. Программе без человека платформенная команда создаёт сервисную учётную запись, привязывает её к роли нужного уровня в пространстве имён тенанта и кладёт её kubeconfig в секрет, который видно через `tenantsecrets`. Этот файл сам даёт права, поэтому его хранят только в хранилище секретов CI. Токен `tenant-academy` с правами всех уровней бывает только на платформе без Keycloak.',
+      'A person signs in to the Cozystack console with their own account or works with kubectl through the tenant kubeconfig `kubeconfig-tenant-academy`. That file holds no secret: the command `kubectl oidc-login get-token` gets a token on sign-in to Keycloak, and the person’s group decides the rights. For a program with no person, the platform team creates a service account, binds it to the role of the needed level in the tenant’s namespace and puts its kubeconfig into a secret that `tenantsecrets` shows. This file grants rights by itself, so it is kept only in the CI secret store. The token `tenant-academy` with the rights of every level exists only on a platform without Keycloak.',
     ),
   ],
 };
