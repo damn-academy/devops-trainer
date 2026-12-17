@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the era D Time Machine runtime for one Kubernetes minor release
-# (v1.6 to v1.36): kube-apiserver, kube-controller-manager, kube-scheduler
+# (v1.6 to v1.36, and v1.38): kube-apiserver, kube-controller-manager, kube-scheduler
 # and kubectl of that release plus an in-memory etcd v3, in one
 # GOOS=js GOARCH=wasm binary, with the Go toolchain on PATH (1.27).
 #
