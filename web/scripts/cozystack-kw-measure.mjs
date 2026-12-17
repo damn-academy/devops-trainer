@@ -56,7 +56,17 @@ page.on('response', async (r) => {
   bytes += len;
 });
 
-const result = { cpuSlowdown: Number(values.cpu) };
+const result = { cpuSlowdown: Number(values.cpu), rssAt: {} };
+// Renderer RSS (MB) and the wasm memories at each stage: where the tab's memory comes from.
+const stage = async (name) => {
+  try {
+    const info = await browser.newBrowserCDPSession().then((s) => s.send('SystemInfo.getProcessInfo'));
+    const rss = info.processInfo.filter((p) => p.type === 'renderer').map((p) => { try { return Math.round(Number(/VmRSS:\s+(\d+)/.exec(fs.readFileSync(`/proc/${p.id}/status`, 'utf8'))?.[1] ?? 0) / 1000); } catch { return 0; } });
+    const wasm = await page.evaluate(() => { const t = globalThis.__cozystackTab; return t ? { kube: Math.round(t.loaded.kube.wasmMemoryBytes() / 1e6), cozy: Math.round(t.loaded.cozy.wasmMemoryBytes() / 1e6), js: Math.round((performance.memory?.usedJSHeapSize ?? 0) / 1e6) } : null; });
+    result.rssAt[name] = { rssMB: Math.max(...rss, 0), ...wasm };
+    console.log('STAGE', name, JSON.stringify(result.rssAt[name]));
+  } catch (e) { console.log('STAGE', name, String(e)); }
+};
 const sample = setInterval(() => void page.evaluate(() => ({ status: document.querySelector('.ckw-status')?.textContent, go: globalThis.__cozystackTab ? { kube: globalThis.__cozystackTab.kube.memStats?.(), cozy: globalThis.__cozystackTab.cozy.memStats?.() } : null })).then((value) => console.log('SAMPLE', JSON.stringify(value))).catch(() => {}), 30000);
 sample.unref();
 const t0 = Date.now();
@@ -67,6 +77,7 @@ await page.waitForFunction(() => !!globalThis.__cozystackTab || /did not start|n
 if (!(await page.evaluate(() => !!globalThis.__cozystackTab))) await fail(new Error("the platform did not start"));
 result.apiReadyMs = Date.now() - tStart;
 console.log('PROGRESS api-ready', result.apiReadyMs);
+await stage('booted');
 result.marks = await page.evaluate(() => globalThis.__cozystackTab.marks);
 await page.waitForSelector('iframe.ckw-console');
 const frame = page.frameLocator('iframe.ckw-console');
@@ -98,6 +109,7 @@ for (let i = 0; ; i++) {
   await page.waitForTimeout(500);
 }
 result.postgresReadyMs = Date.now() - tOrder;
+await stage('postgres-ready');
 result.pageToPostgresReadyMs = Date.now() - t0;
 await go('/cozystack-kw/console/console/postgreses/db');
 await page.waitForTimeout(3000);
@@ -128,6 +140,7 @@ await run('CREATE TABLE notes (id int, body text);', 'CREATE TABLE');
 await run("INSERT INTO notes VALUES (1, 'hello from the tab');", 'INSERT 0 1');
 await run('SELECT * FROM notes;', '(1 row)');
 result.psqlFirstQueryMs = Date.now() - tSql;
+await stage('psql-done');
 await page.keyboard.type('\\q\n');
 await page.waitForTimeout(500);
 await page.locator('#ckw-who').selectOption('platform-admin');
@@ -158,6 +171,7 @@ for (let attempt = 0; ; attempt++) {
   await page.waitForTimeout(500);
 }
 result.vmRunning = true;
+await stage('vm-running');
 
 // Memory of the renderer.
 const info = await browser.newBrowserCDPSession().then((s) => s.send('SystemInfo.getProcessInfo'));
