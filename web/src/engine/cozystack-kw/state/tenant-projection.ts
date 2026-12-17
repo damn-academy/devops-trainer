@@ -3,7 +3,7 @@
 // sourceSecretName <release>-ca, sourceKey ca.crt) and the controller
 // publishes the key-free Secret "<release>.tenant-ca" with ca.crt only, which
 // the tenant reads through tenantsecrets (golden 04: postgres-orders.tenant-ca,
-// Opaque). CloudNativePG keeps its self-signed CA in <cluster>-ca (ca.crt and
+// Opaque), selected by the label internal.cozystack.io/tenant-ca of postgres-rd. CloudNativePG keeps its self-signed CA in <cluster>-ca (ca.crt and
 // ca.key); the CNPG emulator runs no TLS, so the first projection of a cluster
 // creates that Secret with a placeholder certificate.
 
@@ -46,7 +46,7 @@ export async function reconcileProjections(kube: Kube): Promise<void> {
       const appLabels = Object.fromEntries(Object.entries(hr?.metadata?.labels ?? {}).filter(([k]) => k.startsWith(PREFIX)));
       const secret = {
         apiVersion: 'v1', kind: 'Secret', type: 'Opaque',
-        metadata: { name, namespace: ns, labels: appLabels, ownerReferences: [{ apiVersion: 'internal.cozystack.io/v1alpha1', kind: 'TenantProjection', name: p.metadata.name, uid: p.metadata.uid, controller: true }] },
+        metadata: { name, namespace: ns, labels: { ...appLabels, 'internal.cozystack.io/tenant-ca': 'true' }, ownerReferences: [{ apiVersion: 'internal.cozystack.io/v1alpha1', kind: 'TenantProjection', name: p.metadata.name, uid: p.metadata.uid, controller: true }] },
         data: { 'ca.crt': crt },
       };
       if (existing) await kube.merge(apiPath('v1', 'secrets', ns, name), { data: secret.data });
