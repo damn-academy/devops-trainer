@@ -399,10 +399,12 @@ export class CozyShell implements Machine {
     const end = Date.now() + timeoutMs;
     for (;;) {
       const r = target ? await target.kubectl(once) : await this.tab.kubectl([...once, ...this.asArgs()]);
-      const timedOut = r.code !== 0 && /timed out waiting for the condition/.test(r.stderr);
+      // kubectl 1.37 says «condition not met» for a check with --timeout=0s.
+      const timedOut = r.code !== 0 && /timed out waiting for the condition|condition not met/.test(r.stderr);
       if (!timedOut || Date.now() >= end || io.signal.aborted) {
         io.out(this.tidy(r.stdout, args));
-        const err = this.tidy(r.stderr, args);
+        // The learner waited with a timeout: kubectl reports that as a timeout.
+        const err = this.tidy(r.stderr.replace(/^error: condition not met for (.*)$/m, 'error: timed out waiting for the condition on $1'), args);
         if (err) io.err(err);
         return io.signal.aborted && timedOut ? 130 : r.code;
       }

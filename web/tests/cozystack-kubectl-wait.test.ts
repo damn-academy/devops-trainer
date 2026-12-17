@@ -7,7 +7,8 @@ import { splitArgs } from '../src/engine/kube-wasm/loader';
 import type { CozystackTab } from '../src/engine/cozystack-kw/platform';
 
 const admin = () => ({ id: 'platform-admin', user: 'admin', groups: ['system:masters'] });
-const TIMED_OUT = { code: 1, stdout: '', stderr: 'error: timed out waiting for the condition on helmreleases/mariadb-browser\n' };
+// What kubectl 1.37 prints for a check with --timeout=0s whose condition does not hold.
+const TIMED_OUT = { code: 1, stdout: '', stderr: 'error: condition not met for helmreleases/mariadb-browser\n' };
 
 describe('kubectl wait in the terminal', () => {
   it('checks once per second with --timeout=0s and prints the check that succeeds', async () => {
@@ -30,7 +31,7 @@ describe('kubectl wait in the terminal', () => {
     const t0 = Date.now();
     const r = await shell.exec('kubectl wait hr/mariadb-browser -n tenant-root --for=condition=Ready --timeout=2s');
     expect(r.exit).toBe(1);
-    expect(r.out).toContain('timed out waiting for the condition');
+    expect(r.out).toContain('error: timed out waiting for the condition on helmreleases/mariadb-browser');
     expect(Date.now() - t0).toBeGreaterThanOrEqual(1900);
     expect(kubectl.mock.calls.length).toBeGreaterThanOrEqual(2);
 
