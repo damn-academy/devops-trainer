@@ -72,9 +72,18 @@ describe.skipIf(!enabled)('the platform backup bucket cozy-backups', () => {
     const uid = (await tab.client.get(apiPath(APPS, 'postgreses', ns, 'orders'))).metadata.uid;
     expect(s3store.list(claim.status.bucketName).some((o) => o.key.startsWith(`${ns}/orders/${ns}-orders-${uid}/base/`))).toBe(true);
 
+    // A restore to a time before the deletion brings the rows back; one without a time
+    // replays the archive to its end, deletion included (CloudNativePG recovery).
+    await new Promise((r) => setTimeout(r, 1500));
+    const before = new Date().toISOString();
+    await new Promise((r) => setTimeout(r, 1500));
     await pg.exec('DELETE FROM orders;');
-    await tab.client.create(apiPath(GROUP, 'restorejobs', ns), { apiVersion: GROUP, kind: 'RestoreJob', metadata: { name: 'orders-back', namespace: ns }, spec: { backupRef: { name: 'orders-adhoc' }, targetApplicationRef: { apiGroup: 'apps.cozystack.io', kind: 'Postgres', name: 'orders-restored' } } });
-    await until('RestoreJob Succeeded', async () => (await tab.client.get(apiPath(GROUP, 'restorejobs', ns, 'orders-back'))).status?.phase === 'Succeeded');
-    expect((await (await databaseFor(`${ns}/postgres-orders-restored`)).query('SELECT count(*)::int AS n FROM orders')).rows).toEqual([{ n: 2 }]);
+    const restore = async (name: string, target: string, options?: { recoveryTime: string }) => {
+      await tab.client.create(apiPath(GROUP, 'restorejobs', ns), { apiVersion: GROUP, kind: 'RestoreJob', metadata: { name, namespace: ns }, spec: { backupRef: { name: 'orders-adhoc' }, targetApplicationRef: { apiGroup: 'apps.cozystack.io', kind: 'Postgres', name: target }, ...(options ? { options } : {}) } });
+      await until(`RestoreJob ${name} Succeeded`, async () => (await tab.client.get(apiPath(GROUP, 'restorejobs', ns, name))).status?.phase === 'Succeeded');
+      return (await (await databaseFor(`${ns}/postgres-${target}`)).query('SELECT count(*)::int AS n FROM orders')).rows;
+    };
+    expect(await restore('orders-back', 'orders-restored', { recoveryTime: before })).toEqual([{ n: 2 }]);
+    expect(await restore('orders-latest', 'orders-latest')).toEqual([{ n: 0 }]);
   }, 400_000);
 });

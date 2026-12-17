@@ -426,7 +426,10 @@ export function startBackups(env: EmulatorEnv) {
         if (!restored.has(restoreKey)) {
           const spec = b.status?.underlyingResources?.spec ?? {};
           await kube.ensure(apiPath('apps.cozystack.io/v1alpha1', plural, ns), { apiVersion: 'apps.cozystack.io/v1alpha1', kind: target.kind, metadata: { name: target.name, namespace: ns }, spec: { ...spec, bootstrap: { enabled: false } } });
-          await recoverDatabase(source, dest, { backupID: b.spec.driverMetadata.backupID, targetTime: j.spec.options?.recoveryTime ?? j.spec.options?.targetTime });
+          // Without options.recoveryTime the CNPG strategy sets no recovery target, and
+          // CloudNativePG replays the WAL archive to its end (the latest moment the
+          // archive holds), not only the base backup.
+          await recoverDatabase(source, dest, { backupID: b.spec.driverMetadata.backupID, targetTime: j.spec.options?.recoveryTime ?? j.spec.options?.targetTime ?? new Date().toISOString() });
           restored.add(restoreKey);
         }
         const cluster = await kube.getOr(apiPath(CNPG, 'clusters', ns, `postgres-${target.name}`));
