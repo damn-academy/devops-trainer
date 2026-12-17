@@ -37,7 +37,8 @@ it('marks wrong pairs and clears selection on retry', () => {
   mountQuiz(root, { id: 'round2.match', kind: 'match', prompt: bi('Пары', 'Pairs'), pairs: [{ id: 'a', left: 'a', right: 'A' }, { id: 'b', left: 'b', right: 'B' }] }, { context: 'lesson' });
   for (const select of root.querySelectorAll('select')) { select.value = 'b'; select.dispatchEvent(new Event('change')); }
   button(root, 'Проверить').click(); expect(root.querySelectorAll('.is-wrong')).toHaveLength(1);
-  expect(root.querySelectorAll('.q-correction')).toHaveLength(2);
+  expect(root.querySelectorAll('.q-correction')).toHaveLength(1);
+  expect(root.querySelector('.is-wrong .q-correction')?.textContent).toContain('A');
   button(root, 'Ещё раз').click(); expect([...root.querySelectorAll('select')].every(s => s.value === '')).toBe(true);
   expect(button(root, 'Проверить').disabled).toBe(true);
 });

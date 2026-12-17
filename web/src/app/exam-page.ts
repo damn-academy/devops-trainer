@@ -13,7 +13,7 @@ import { ActiveTimer } from '../core/active-timer';
 import { readDraft, writeDraft, clearDraft } from '../core/draft';
 import { renderInline } from '../core/markdown';
 import { clear, put, downloadFile, h, icon } from '../core/dom';
-import { bi, count, fmt, lang, t, UI } from '../core/i18n';
+import { bi, count, fmt, lang, t, UI, type Bi } from '../core/i18n';
 import { registry } from '../core/registry';
 import { href } from '../core/router';
 import { store } from '../core/store';
@@ -36,10 +36,12 @@ export function examsOfBlock(blockId: string): Exam[] {
   return all.sort((a, c) => Number(c.id === b?.exam) - Number(a.id === b?.exam) || a.id.localeCompare(c.id));
 }
 
-export const HONESTY = bi(
-  'Мы не следим за вами и не проверяем, открыта ли у вас другая вкладка. Экзамен проверяет состояние системы, а не текст: сервис либо отвечает, либо нет. Встроенный наставник здесь выключен, открыта только официальная документация — как на настоящей работе и на CKA. Выберите режим честно. «Экзамен» — вы работаете только с документацией; так вы узнаете, где вы на самом деле, и закроете блок. «Тренировка» — с любыми помощниками; вы получите полный разбор, но блок не закроется. Если нейросеть сделает задание за вас, вы получите зелёную галочку и не получите умения, а на собеседовании вас попросят сделать то же самое при всех. Оба режима нормальные: тренировка ничем не наказывается.',
-  'We do not watch you and do not check whether another tab is open. The exam checks the state of the system, not text: the service either answers or it does not. The built-in mentor is off here and only the official documentation is open — as at a real job and at the CKA. Choose the mode honestly. “Exam”: you work with the documentation only; this shows where you really are and closes the block. “Training”: any helpers you like; you get a full review, but the block does not close. If an AI does the task for you, you get a green tick and no skill, and at the interview you will be asked to do the same thing in front of people. Both modes are normal: training is never penalised.',
+/** The honesty note of an exam; `unit` is what a passed exam closes: the block of a profession or the whole course. */
+export const honesty = (unit: Bi = bi('блок', 'the block')) => bi(
+  `Мы не следим за вами и не проверяем, открыта ли у вас другая вкладка. Экзамен проверяет состояние системы, а не текст: сервис либо отвечает, либо нет. Встроенный наставник здесь выключен, открыта только официальная документация — как на настоящей работе и на CKA. Выберите режим честно. «Экзамен» — вы работаете только с документацией; так вы узнаете, где вы на самом деле, и закроете ${unit.ru}. «Тренировка» — с любыми помощниками; вы получите полный разбор, но ${unit.ru} не закроется. Если нейросеть сделает задание за вас, вы получите зелёную галочку и не получите умения, а на собеседовании вас попросят сделать то же самое при всех. Оба режима нормальные: тренировка ничем не наказывается.`,
+  `We do not watch you and do not check whether another tab is open. The exam checks the state of the system, not text: the service either answers or it does not. The built-in mentor is off here and only the official documentation is open — as at a real job and at the CKA. Choose the mode honestly. “Exam”: you work with the documentation only; this shows where you really are and closes ${unit.en}. “Training”: any helpers you like; you get a full review, but ${unit.en} does not close. If an AI does the task for you, you get a green tick and no skill, and at the interview you will be asked to do the same thing in front of people. Both modes are normal: training is never penalised.`,
 );
+export const HONESTY = honesty();
 
 /** The free answer in a check: written without help, graded afterwards by the learner's AI or by the learner, at most half of it then. */
 export const CHECK_WRITE_NOTE = bi(
@@ -60,9 +62,9 @@ const E = {
   minutes: bi('мин', 'min'),
   soft: bi('Мягкий таймер: время пишется в протокол, но не обрывает экзамен.', 'Soft timer: the time goes into the protocol but never cuts the exam short.'),
   hard: bi('Жёсткий таймер: когда время выйдет, работа сдаётся сама.', 'Hard timer: when time is up the work is submitted automatically.'),
-  pass: bi('Зачёт: {p}% и все критические задания.', 'Pass: {p}% and every critical task.'),
+  pass: bi('Зачёт: {p}% и все критические задачи.', 'Pass: {p}% and every critical task.'),
   passOnly: bi('Зачёт: {p}%.', 'Pass: {p}%.'),
-  critical: bi('критическое: без него экзамен не сдан', 'critical: the exam fails without it'),
+  critical: bi('критическая: без неё экзамен не сдан', 'critical: the exam fails without it'),
   beyond: bi('вне курса', 'beyond the course'),
   pts: bi('балл.', 'pts'),
   earned: bi('{n} из {of}', '{n} of {of}'),
@@ -70,6 +72,7 @@ const E = {
   passedBefore: bi('Экзамен уже сдан. Можно пройти его ещё раз новым вариантом.', 'The exam is already passed. You can take it again with a new variant.'),
   submit: bi('Сдать практику', 'Submit the practice'),
   explainH: bi('Два вопроса, как на собеседовании', 'Two questions, as at an interview'),
+  explainNext: bi('Когда вы нажмёте «Сдать практику», экзамен задаст ещё {n} «объясните»: ответьте на них своими словами и сравните ответ с эталоном. Баллов эти вопросы не приносят.', 'When you press “Submit the practice”, the exam asks {n} of the “explain” kind: answer them in your own words and compare the answer with the reference. These questions earn no points.'),
   explainLede: bi('Ответьте своими словами, затем отметьте, какие пункты вы действительно назвали. В балл экзамена это не входит: это отметка «готовность к собеседованию».', 'Answer in your own words, then tick the points you really covered. This does not count towards the exam score: it is the interview-readiness mark.'),
   points: bi('Ключевые пункты', 'Key points'),
   finish: bi('Завершить', 'Finish'),
@@ -77,7 +80,7 @@ const E = {
   failed: bi('Экзамен пока не сдан', 'Exam not passed yet'),
   trainingDone: bi('Тренировка завершена', 'Training finished'),
   threshold: bi('порог', 'threshold'),
-  notCritical: bi('не все критические задания', 'not every critical task'),
+  notCritical: bi('не все критические задачи', 'not every critical task'),
   ready: bi('Готовность к собеседованию по блоку: отмечена.', 'Interview readiness for the block: marked.'),
   notReady: bi('Готовность к собеседованию: пока нет — назовите больше ключевых пунктов.', 'Interview readiness: not yet — cover more of the key points.'),
   trail: bi('Где вы искали', 'Where you looked'),
@@ -153,10 +156,10 @@ export function examPage(id: string): Page {
         'ul.ex2-facts',
         {},
         exam.minutes ? h('li', {}, icon('bolt'), ' ', `${exam.minutes} ${t(E.minutes)}. `, t(exam.hardTimer ? E.hard : E.soft)) : null,
-        h('li', {}, icon('check'), ' ', t(fmt(critical ? E.pass : E.passOnly, { p: Math.round(exam.pass * 100) })), critical ? ` ${count(critical, ['критическое задание', 'критических задания', 'критических заданий'], ['critical task', 'critical tasks'])}.` : ''),
+        h('li', {}, icon('check'), ' ', t(fmt(critical ? E.pass : E.passOnly, { p: Math.round(exam.pass * 100) })), critical ? ` ${count(critical, ['критическая задача', 'критические задачи', 'критических задач'], ['critical task', 'critical tasks'])}.` : ''),
         exam.allowedDocs.length ? h('li', {}, icon('doc'), ' ', `${t(E.allowed)}: `, exam.allowedDocs.join(', ')) : null,
       ),
-      h('blockquote.ex2-honesty', {}, t(check ? CHECK_HONESTY : HONESTY)),
+      h('blockquote.ex2-honesty', {}, t(check ? CHECK_HONESTY : product?.kind === 'course' ? honesty(bi('курс', 'the course')) : HONESTY)),
       check && exam.tasks.some((x) => x.kind === 'write') ? h('p.ex2-honesty-write', {}, t(CHECK_WRITE_NOTE)) : null,
       gate.passed ? h('p.small', {}, t(E.passedBefore)) : null,
       !gate.allowed && gate.opensAt ? h('p.small.muted', {}, t(fmt(E.gate, { d: fmtDate(gate.opensAt) }))) : null,
@@ -276,6 +279,9 @@ export function examPage(id: string): Page {
         );
     });
     const submitBtn = h('button.btn.primary', { type: 'button', onclick: () => submit() }, t(check ? E.submitCheck : E.submit));
+    // The explain questions come only after the practice is submitted: say so where the learner looks for them.
+    const explainCount = check ? 0 : pickExplain(exam, seed).length;
+    const explainNote = explainCount ? h('p.small.ex2-explain-next', {}, t(fmt(E.explainNext, { n: count(explainCount, ['вопрос', 'вопроса', 'вопросов'], ['question', 'questions']) }))) : null;
     let warned = false;
     const submit = (force = false) => {
       if (submitted) return;
@@ -296,7 +302,7 @@ export function examPage(id: string): Page {
       for (const child of [...root.children]) if (!child.classList.contains('exam-head') && !child.classList.contains('exam-pause-note')) (child as HTMLElement).inert = activeTimer.paused;
       pauseBtn!.textContent = t(activeTimer.paused ? bi('Продолжить попытку', 'Resume attempt') : bi('Приостановить попытку', 'Pause attempt'));
     } }, t(bi('Приостановить попытку', 'Pause attempt'))) : null;
-    put(root, h('header.exam-head', {}, h('h1', {}, t(exam.title)), h('span.badge', {}, t(mode === 'exam' ? E.exam : E.training)), timer, docsBtn, pauseBtn), canPause ? h('p.exam-pause-note', {}, t(bi('На выполнение отведено 60 минут активной работы: попытку можно приостановить и продолжить позже, а задания во время паузы недоступны.', 'You have 60 minutes of active work: pause and resume later; tasks are unavailable while paused.'))) : null, draft ? h('p.exam-resumed', { role: 'status' }, t(bi('Вы продолжаете сохранённую попытку: выполненные задания восстановлены.', 'You are continuing a saved attempt: completed tasks have been restored.'))) : null, exam.story ? h('details.ex2-story-mini', {}, h('summary', {}, t(E.story)), prose(exam.story)) : null, lab?.el ?? null, tabLab?.el ?? null, tasks.some((x) => x.kind === 'real') ? realHowTo(exam.inTab ? 'tab' : 'own') : null, list, submitBtn);
+    put(root, h('header.exam-head', {}, h('h1', {}, t(exam.title)), h('span.badge', {}, t(mode === 'exam' ? E.exam : E.training)), timer, docsBtn, pauseBtn), canPause ? h('p.exam-pause-note', {}, t(bi('На выполнение отведено 60 минут активной работы: попытку можно приостановить и продолжить позже, а задания во время паузы недоступны.', 'You have 60 minutes of active work: pause and resume later; tasks are unavailable while paused.'))) : null, draft ? h('p.exam-resumed', { role: 'status' }, t(bi('Вы продолжаете сохранённую попытку: выполненные задания восстановлены.', 'You are continuing a saved attempt: completed tasks have been restored.'))) : null, exam.story ? h('details.ex2-story-mini', {}, h('summary', {}, t(E.story)), prose(exam.story)) : null, lab?.el ?? null, tabLab?.el ?? null, tasks.some((x) => x.kind === 'real') ? realHowTo(exam.inTab ? 'tab' : 'own', exam.inTab?.how) : null, list, explainNote, submitBtn);
   };
 
   const explainStep = (mode: 'exam' | 'training', seed: string, tasks: ExamTask[], results: Map<string, number>, started: Date) => {

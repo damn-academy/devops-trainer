@@ -260,6 +260,8 @@ export interface CalloutSection extends SectionBase {
   tone: 'note' | 'warn' | 'why' | 'cost' | 'cleanup';
   title?: Bi;
   body: Bi;
+  /** A button under the text, for the step the callout leads to (the exam from a closing lesson). */
+  action?: { label: Bi; href: string };
 }
 
 /** An engine-specific widget registered by a module (flowlab board, cluster view…). */
@@ -892,7 +894,12 @@ export interface Exam {
    * machines through `WidgetCtx.reportFacts`, and tasks of kind 'real' are
    * judged on them as on pasted collector blocks.
    */
-  inTab?: { widget: string; props?: unknown };
+  inTab?: {
+    widget: string;
+    props?: unknown;
+    /** The steps of «How these tasks are taken» when the widget differs from machines the learner starts (the default text). */
+    how?: Bi[];
+  };
 }
 
 /** An interview-style question at the end of an exam, self-checked against its key points. */

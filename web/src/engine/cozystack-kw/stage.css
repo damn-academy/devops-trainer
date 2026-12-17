@@ -3,7 +3,7 @@
 .ckl-card h3 { margin: 0; }
 .ckl-card p { margin: 0; }
 .ckl-done { color: var(--c-ok); font-weight: 600; }
-.ckl-sample { width: 100%; overflow-x: auto; font-size: .78rem; background: var(--term-bg, #1f2228); color: #e6e6e6; padding: .6rem; border-radius: 6px; margin: 0; }
+.ckl-sample { width: 100%; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .78rem; background: var(--term-bg, #1f2228); color: #e6e6e6; padding: .6rem; border-radius: 6px; margin: 0; }
 
 body.ckl-open { overflow: hidden; }
 .ckl-overlay { position: fixed; inset: 0; z-index: 1000; background: var(--bg); display: flex; flex-direction: column; padding: .4rem .8rem .6rem; }
@@ -40,6 +40,15 @@ body.ckl-open { overflow: hidden; }
 .ckl-console iframe { flex: 1; width: 100%; min-height: 0; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
 .ckl-term .cl-pane { flex: 1; }
 .ckl-exam { min-height: 640px; height: 80vh; }
+/* On a narrow screen the nodes stack above the console, so the exam box grows
+   with its content instead of a fixed height: the console then cannot spill
+   over the text below it. The console keeps part of the screen free, so a
+   finger outside it still scrolls the page and not the console's menu. */
+@media (max-width: 1100px) {
+  .ckl-exam { height: auto; min-height: 0; }
+  .ckl-exam .ckl-stage { height: auto; }
+  .ckl-exam .ckl-work { flex: none; height: 70svh; min-height: 420px; }
+}
 
 @media (max-width: 1500px) {
   .ckl-tabs { display: flex; }

@@ -10,8 +10,8 @@
 // allowed), golden 04 (Credentials) and the backups.cozystack.io objects of
 // Cozystack 1.8.0.
 
-import { bi } from '../../../../core/i18n';
-import type { Lesson, QuizItem } from '../../../../core/types';
+import { bi, type Bi } from '../../../../core/i18n';
+import type { CalloutSection, Lesson, QuizItem, Section } from '../../../../core/types';
 import { FRONT_HOST } from '../labs/capstone';
 import { S as S10, after, callout, lab, lesson, mcq, options, quiz, src, text } from '../m10/shared';
 
@@ -172,6 +172,9 @@ export const FINAL_QUIZ: QuizItem[] = [
   ),
 ];
 
+/** A callout with a button to the step it leads to. */
+const withAction = (s: Section, label: Bi, href: string): Section => ({ ...(s as CalloutSection), action: { label, href } });
+
 export const courseFinal = lesson({
   slug: 'course-final',
   title: bi('Курс в одной картине и экзамен', 'The course in one picture and the exam'),
@@ -196,6 +199,17 @@ export const courseFinal = lesson({
       'You can now run a service in production on Cozystack with only the rights of your tenant, and you know where those rights end. The platform team raises the tenant’s quota and sets up the system bucket for backups, the logs of the platform’s pods are read only in the console, and a tenant sees the secrets of its applications through `tenantsecrets`. You can read an application’s state from its conditions and events and tell what the team fixes itself from what it has to report to the platform team.',
       'review',
     ),
+    // Data protection in one place, only from what the course teaches: rights matrix (golden 09-access-levels,
+    // module 1), tenantsecrets (module 1), console logs through the observability proxy (module 12, lesson
+    // console-logs), Credential events with the requester (module 3, lesson credentials), the system bucket
+    // and its 30-day retention (module 7, backupstrategy-controller v1.8.0), TLS for `external: true` (module 10).
+    callout(
+      'data',
+      'why',
+      ['Как защищены данные команды', 'How the team’s data is protected'],
+      'Руководителю, который отвечает за чувствительные данные, полезно знать, что из пройденного защищает данные команды без её участия. Права тенанта действуют в его пространстве имён и в дочерних тенантах, а в родительский тенант `tenant-root` ни один уровень доступа не заглядывает. Ни один уровень тенанта не читает объекты Secret, не выполняет `exec` в поды и не читает журналы подов через API. Секреты своих приложений команда получает через `tenantsecrets`, причём уровень `view` их не видит. Журналы приложений читают в консоли, и прокси платформы перед каждым ответом проверяет права пользователя и отдаёт только строки тех тенантов, журналы которых ему разрешено читать. Пароли баз выдаёт и отзывает Credentials API: каждая выдача и каждый отзыв оставляют у приложения событие с именем того, кто отправил запрос, а сам пароль в событие не попадает. Копии баз по классу `cozy-default` уходят в системный бакет `cozy-backups` корневого тенанта и хранятся там 30 дней, а база, открытая наружу полем `external: true`, требует TLS от всех клиентов, которые подключаются по сети.\n\nОстальное лежит на команде платформы. Она задаёт квоту тенанта, создаёт класс копий BackupClass и системный бакет, а от того, как она настроила вход в консоль, зависит, чьё имя попадёт в событие о пароле: человека, вошедшего через Keycloak, или сервисной учётной записи тенанта. Вопросы о том, как устроены и защищены диски и хранилище копий самой платформы, команда приложения задаёт команде платформы.',
+      'A manager responsible for sensitive data should know which parts of the course protect the team’s data without the team doing anything. A tenant’s rights hold in its namespace and in its child tenants, and no access level looks into the parent tenant `tenant-root`. No tenant level reads Secret objects, runs `exec` in pods or reads pod logs through the API. The team gets the secrets of its applications through `tenantsecrets`, and the `view` level does not see them. Application logs are read in the console, and before every answer the platform’s proxy checks the user’s rights and returns only the lines of the tenants whose logs that user may read. Database passwords are minted and revoked through the Credentials API: every mint and every revoke leaves an event on the application with the name of whoever sent the request, and the password itself never gets into the event. Database backups made with the class `cozy-default` go to the system bucket `cozy-backups` of the root tenant and are kept there for 30 days, and a database opened to the outside with `external: true` requires TLS from every client that connects over the network.\n\nThe rest lies with the platform team. It sets the tenant’s quota, creates the BackupClass and the system bucket, and the way it set up sign-in to the console decides whose name an event about a password carries: a person signed in through Keycloak or the tenant’s service account. Questions about how the platform’s own disks and backup storage are built and protected are for the application team to ask the platform team.',
+    ),
     text(
       'next',
       'Следующие курсы линейки готовятся для другой стороны платформы. Курс «Оператор платформы» нужен инженерам, которые обслуживают готовую установку для многих команд: в нём вы будете подключать команды, строить дерево тенантов и делить квоты, выдавать доступ через Keycloak, вести каталог и резервные копии и закрывать типовые обращения, то есть делать то, о чём в этом курсе вы просили команду платформы. Курс «Администратор платформы» учит ставить, обновлять и чинить сам Cozystack, а курс «Своё публичное облако на Cozystack» рассказывает, как превратить каталог платформы в услуги провайдера для клиентов.',
@@ -203,13 +217,13 @@ export const courseFinal = lesson({
       'review',
     ),
     quiz('self-check', 'cozy.q.c1-final-backup-pending', 'cozy.q.c1-final-kubeconfig', 'cozy.q.c1-final-restore-order', 'cozy.q.c1-final-symptoms', 'cozy.q.c1-final-rights', 'cozy.q.c1-final-partial-apply'),
-    callout(
+    withAction(callout(
       'exam',
       'note',
       ['Экзамен курса', 'The course exam'],
-      'На [экзамене курса](#/exam/cozystack-app-teams.exam) вы работаете на свежей платформе в этой вкладке, как в итоговом проекте, только без подсказок к целям. Задачи экзамена покрывают весь курс: жизненный цикл приложений, свой кластер тенанта, базы и очереди, машины, публикацию, бакеты и копии, наблюдаемость и поиск неисправностей. Засчитывается состояние платформы, а не набранные команды; вопросы из тестов модулей проверяют, как вы понимаете платформу, а вопросы «объясните» в конце помогают подготовиться к разговору с коллегой или на собеседовании. Экзамен сдан, если вы набрали не меньше 70 баллов из 100 и решили все обязательные задачи. Если не получилось, пересдать можно через сутки, и тогда в задачах будут другие имена приложений.',
-      'In [the course exam](#/exam/cozystack-app-teams.exam) you work on a fresh platform in this tab, as in the capstone, but without hints to the goals. The exam tasks cover the whole course: the application lifecycle, the tenant’s own cluster, databases and queues, machines, publishing, buckets and backups, observability and troubleshooting. What counts is the state of the platform, not the commands you typed; questions from the module quizzes check how you understand the platform, and the “explain” questions at the end help you prepare for a talk with a colleague or a job interview. You pass the exam with at least 70 points of 100 and every required task solved. If it does not work out, you can retake it after a day, and then the tasks will use other application names.',
-    ),
+      'На [экзамене курса](#/exam/cozystack-app-teams.exam) вы работаете на свежей платформе в этой вкладке, как в итоговом проекте, только без подсказок к целям. Задачи экзамена покрывают весь курс: жизненный цикл приложений, свой кластер тенанта, базы и очереди, машины, публикацию, бакеты и копии, наблюдаемость и поиск неисправностей. Засчитывается состояние платформы, а не набранные команды; вопросы из тестов модулей проверяют, как вы понимаете платформу, а два вопроса «объясните», которые экзамен задаёт после практики, помогают подготовиться к разговору с коллегой или на собеседовании. Экзамен сдан, если вы набрали не меньше 70 баллов из 100 и решили все три критические задачи. Если не получилось, пересдать можно через сутки, и тогда в задачах будут другие имена приложений.',
+      'In [the course exam](#/exam/cozystack-app-teams.exam) you work on a fresh platform in this tab, as in the capstone, but without hints to the goals. The exam tasks cover the whole course: the application lifecycle, the tenant’s own cluster, databases and queues, machines, publishing, buckets and backups, observability and troubleshooting. What counts is the state of the platform, not the commands you typed; questions from the module quizzes check how you understand the platform, and two questions of the “explain” kind, which the exam asks after the practice, help you prepare for a talk with a colleague or a job interview. You pass the exam with at least 70 points of 100 and all three critical tasks solved. If it does not work out, you can retake it after a day, and then the tasks will use other application names.',
+    ), bi('Перейти к экзамену курса', 'Go to the course exam'), '#/exam/cozystack-app-teams.exam'),
   ],
 });
 
