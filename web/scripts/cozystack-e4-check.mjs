@@ -38,7 +38,10 @@ try {
         const r = await tab.fetch(`/apis/apps.cozystack.io/v1alpha1/namespaces/${ns}/${plural}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ apiVersion: 'apps.cozystack.io/v1alpha1', kind, metadata: { name }, spec }) });
         if (!r.ok && r.status !== 409) throw new Error(`${kind} ${name}: ${await r.text()}`);
       };
-      await post('tenant-root', 'tenants', 'Tenant', 'academy', { resourceQuotas: { cpu: '24', memory: '64Gi', storage: '150Gi' } });
+      // A quota that fits two u1.medium workers with the control plane and etcd:
+      // the tenant chart turns cpu into requests.cpu with Cozystack's allocation
+      // ratio of 10 (transcripts 02 and 08), so 24 CPU admit only 2.4 cores of requests.
+      await post('tenant-root', 'tenants', 'Tenant', 'academy', { resourceQuotas: { cpu: '100', memory: '256Gi', storage: '500Gi' } });
       for (let n = 0; n < 120; n++) { if (!(await tab.kubectl(['get', 'ns', 'tenant-academy'])).code) break; await new Promise((r) => setTimeout(r, 1000)); }
       await post('tenant-academy', 'kuberneteses', 'Kubernetes', 'front', { version: 'v1.35', controlPlane: { replicas: 2 } });
       await post('tenant-academy', 'kubernetesnodeses', 'KubernetesNodes', 'front-workers', { cluster: 'front', minReplicas: 2, maxReplicas: 3, instanceType: 'u1.medium' });
