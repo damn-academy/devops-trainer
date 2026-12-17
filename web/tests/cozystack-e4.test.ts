@@ -155,3 +155,19 @@ describe('E4 shared API boundaries', () => {
     expect(out).toMatch(/secretRef:\n\s+name: academy-kubeconfig/);
   });
 });
+
+describe('E4 worker nodes', () => {
+  it('reports the Kubernetes version the pool renders from the chart version map as the kubelet version', async () => {
+    const { reconcileWorkers } = await import('../src/engine/cozystack-kw/tenantk8s/kubelet');
+    const patches: { path: string; body: string }[] = [];
+    const kube = new Kube(async (path, init) => {
+      if (init?.method === 'PATCH') patches.push({ path, body: init.body! });
+      return Response.json(path.endsWith('/nodes') || path.endsWith('/pods') ? { items: [] } : {});
+    });
+    const vm = { metadata: { name: 'kubernetes-front-workers-abc-00000' }, spec: { domain: { cpu: { cores: 1 } } }, status: { phase: 'Running', conditions: [{ type: 'Ready', status: 'True' }] } };
+    // Cozystack v1.8.0 packages/apps/kubernetes/files/versions.yaml: "v1.35": "v1.35.6".
+    await reconcileWorkers(kube, [vm], 'tenant-academy/kubernetes-front', undefined, () => 'v1.35.6');
+    const status = patches.find((p) => p.path.endsWith('/nodes/kubernetes-front-workers-abc-00000/status'))!;
+    expect(JSON.parse(status.body).status.nodeInfo.kubeletVersion).toBe('v1.35.6');
+  });
+});
