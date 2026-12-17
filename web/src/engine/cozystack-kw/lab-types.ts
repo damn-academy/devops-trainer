@@ -223,8 +223,10 @@ export interface CozyFacts {
   ingress?: NetworkIngressFact[];
   credentialConnections?: import('./credentials').ConnectionAttempt[];
   logs?: { ns: string; app?: string; query: string; who: string; at: number }[];
-  metrics?: { ns: string; app: string; peakCPU: number; peakMemory: number; peakDisk: number }[];
+  metrics?: { ns: string; app: string; peakCPU: number; peakMemory: number; peakDisk: number; peakWaiting?: number }[];
   alerts?: import('./obs/metrics').Alert[];
+  /** Applications the learner looked at on the Monitoring tab (`<ns>/<app>`), with the identity. */
+  monitoring?: { app: string; who: string; at: number }[];
   // E3: backup objects and verified restore provenance.
   backups?: { kind: string; namespace: string; name: string; app: string; phase: string; bucket: string; prefix: string }[];
   restores?: { source: string; target: string; dataMatched: boolean; at?: number }[];

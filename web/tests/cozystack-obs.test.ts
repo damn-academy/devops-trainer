@@ -1,6 +1,6 @@
 import { describe, expect, it, beforeEach, vi } from 'vitest';
 import { appendLog, readLogs, applicationLog, emitActivity } from '../src/engine/cozystack-kw/obs/logs';
-import { samplePods, raiseLoad, metricSeries, alertFacts, metricFacts } from '../src/engine/cozystack-kw/obs/metrics';
+import { samplePods, raiseLoad, metricSeries, alertFacts, metricFacts, setWaiting, fillVolume, volumeFull, recordMonitoringView, monitoringViews } from '../src/engine/cozystack-kw/obs/metrics';
 import { observabilityResponse } from '../src/engine/cozystack-kw/obs/proxy';
 import { extensionCommand, stateParts } from '../src/engine/cozystack-kw/ext';
 import { postgresLoadBatch } from '../src/engine/cozystack-kw/obs/load';
@@ -96,29 +96,51 @@ describe('E2 load and alerts', () => {
     samplePods([replica], 70000);
     expect(metricFacts()[0].peakCPU).toBe(.95);
   });
-  it('raises CPU, waits one minute before firing, then resolves after recovery', () => {
+  it('raises CPU under load and lowers it after, without inventing alert rules', () => {
     samplePods([pod], 1000);
     const idle = metricSeries()[0].points[0];
     raiseLoad('tenant-academy', 'postgres-orders', 65000, 1000);
-    samplePods([pod], 1000); expect(alertFacts()[0].state).toBe('pending');
-    samplePods([pod], 61000); expect(alertFacts()[0].state).toBe('firing');
+    samplePods([pod], 1000);
+    samplePods([pod], 61000);
     expect(metricSeries()[0].points.at(-1)!.cpu).toBeGreaterThan(idle.cpu);
-    samplePods([pod], 71000); expect(alertFacts()[0].state).toBe('resolved');
+    samplePods([pod], 71000);
     expect(metricSeries()[0].peak.cpu).toBe(.475);
+    // CPU throttling and filling volumes are rules of the root tenant's monitoring, not of the tenant's Alerta.
+    expect(alertFacts()).toEqual([]);
     samplePods([], 72000);
     expect(metricFacts()[0].peakCPU).toBe(.475);
   });
-  it('fires after a 60s load even when the sampler wakes slightly after its deadline', () => {
-    raiseLoad('tenant-academy', 'postgres-orders', 60000, 1000);
-    samplePods([pod], 1000);
-    samplePods([pod], 56000);
-    samplePods([pod], 61020);
-    expect(alertFacts().find((a) => a.rule === 'CPUHigh')?.state).toBe('firing');
-    samplePods([pod], 61000);
-    expect(metricSeries()[0].points.at(-1)?.at).toBe(61020);
-    samplePods([pod], 71000);
+  it('fires the CloudNativePG rule BackendsWaiting after a minute above 300 waiting backends and resolves when they drain', () => {
+    const primary = { ...pod, metadata: { ...pod.metadata, labels: { 'cnpg.io/cluster': 'postgres-orders', 'cnpg.io/instanceRole': 'primary' } } };
+    const replica = { ...pod, metadata: { ...pod.metadata, name: 'postgres-orders-2', labels: { 'cnpg.io/cluster': 'postgres-orders', 'cnpg.io/instanceRole': 'replica' } } };
+    setWaiting('tenant-academy', 'postgres-orders', 400);
+    samplePods([primary, replica], 1000);
+    expect(alertFacts()).toMatchObject([{ rule: 'BackendsWaiting', pod: 'postgres-orders-1', state: 'pending' }]);
+    samplePods([primary, replica], 61000);
+    expect(alertFacts()[0]).toMatchObject({ state: 'firing', firedAt: 61000 });
+    expect(metricFacts()[0].peakWaiting).toBe(400);
+    setWaiting('tenant-academy', 'postgres-orders', 0);
+    samplePods([primary, replica], 66000);
+    expect(alertFacts()[0]).toMatchObject({ state: 'resolved', firedAt: 61000 });
+    setWaiting('tenant-academy', 'postgres-orders', 200);
+    samplePods([primary, replica], 70000);
     expect(alertFacts()[0].state).toBe('resolved');
-    expect(alertFacts()[0].firedAt).toBe(61020);
+    setWaiting('tenant-academy', 'postgres-orders', 0);
+  });
+  it('keeps a filled volume full until its claim grows', () => {
+    const claim = (size: string) => [{ metadata: { name: 'data', namespace: 'tenant-academy' }, spec: { resources: { requests: { storage: size } } }, status: { capacity: { storage: size } } }];
+    const withVolume = { ...pod, spec: { ...pod.spec, volumes: [{ persistentVolumeClaim: { claimName: 'data' } }] } };
+    fillVolume('tenant-academy', 'postgres-orders-1', 1024 ** 3);
+    samplePods([withVolume], 1000, claim('1Gi'));
+    expect(volumeFull('tenant-academy', 'postgres-orders-1')).toBe(true);
+    expect(readLogs('tenant-academy', 'postgres-orders-1').some((l) => l.line.includes('No space left on device'))).toBe(true);
+    samplePods([withVolume], 6000, claim('2Gi'));
+    expect(volumeFull('tenant-academy', 'postgres-orders-1')).toBe(false);
+    expect(metricSeries()[0].points.at(-1)!.disk).toBe(.5);
+  });
+  it('records which application the learner looked at on the Monitoring tab', () => {
+    recordMonitoringView('tenant-academy/postgres-orders', 'academy-admin', 5);
+    expect(monitoringViews.at(-1)).toEqual({ app: 'tenant-academy/postgres-orders', who: 'academy-admin', at: 5 });
   });
   it('returns Prometheus matrices with CPU in cores, scoped to application pods', async () => {
     samplePods([pod], 1000);
@@ -154,5 +176,23 @@ describe('E2 load and alerts', () => {
     const command = extensionCommand('load')!;
     const code = await command.run({} as never, ['postgres', 'orders', '--for', 'forever'], { err: (s: string) => { error += s; } } as never, {});
     expect(code).toBe(2); expect(error).toMatch(/Usage|Использование/); expect(metricSeries()).toEqual([]);
+  });
+  it('refuses more clients than max_connections and runs in the background with &', async () => {
+    const command = extensionCommand('load')!;
+    let maxConnections: string | undefined;
+    const client = new Kube(async (path) => Response.json(
+      path.includes('/clusters/postgres-orders') ? { status: { currentPrimary: 'postgres-orders-1' } }
+        : path.includes('/helmreleases/postgres-orders') ? { spec: { values: { postgresql: { parameters: maxConnections ? { max_connections: maxConnections } : {} } } } }
+          : path.endsWith('/pods/postgres-orders-1') ? { metadata: { name: 'postgres-orders-1' }, status: { conditions: [{ type: 'Ready', status: 'False' }] } }
+            : { items: [] }));
+    const ctx = { tab: { client }, identity: () => ({ id: 'academy-admin', user: 'erin@example.org', groups: ['tenant-academy-admin'] }), allowed: async () => true } as never;
+    let out = '';
+    const io = { out: (x: string) => { out += x; }, err: (x: string) => { out += x; }, signal: new AbortController().signal } as never;
+    expect(await command.run(ctx, ['postgres', 'orders', '--clients', '400', '--for', '60s'], io, {})).toBe(1);
+    expect(out).toContain('sorry, too many clients already (max_connections = 100)');
+    // With max_connections raised the check passes; the primary is not Ready here, so the load stops at once.
+    maxConnections = '500'; out = '';
+    expect(await command.run(ctx, ['postgres', 'orders', '--clients', '400', '--for', '60s', '&'], io, {})).toBe(1);
+    expect(out).toMatch(/Postgres is unavailable|Postgres недоступен/);
   });
 });

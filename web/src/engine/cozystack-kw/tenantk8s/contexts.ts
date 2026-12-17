@@ -96,6 +96,17 @@ export class Contexts {
       this.set(args[2]);
       return ok(`Switched to context "${args[2]}".\n`);
     }
+    if (args[1] === 'rename-context') {
+      const [from, to] = [args[2], args[3]];
+      const entry = (c.contexts ?? []).find((r: any) => r.name === from);
+      if (!entry || !to) throw new Error(`error: cannot rename the context "${from ?? ''}", it's not in ${path ?? 'the kubeconfig'}`);
+      if ((c.contexts ?? []).some((r: any) => r.name === to)) throw new Error(`error: cannot rename the context "${from}", the context "${to}" already exists in ${path ?? 'the kubeconfig'}`);
+      entry.name = to;
+      if (c['current-context'] === from) c['current-context'] = to;
+      if (path) files[path] = stringify(c);
+      // client-go kubectl config rename-context output.
+      return ok(`Context "${from}" renamed to "${to}".\n`);
+    }
     if (args[1] === 'view') return ok(stringify(c));
     throw new Error(`error: unsupported config command "${args[1] ?? ''}"`);
   }

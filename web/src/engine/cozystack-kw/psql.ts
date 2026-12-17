@@ -16,6 +16,15 @@ const rawExec = new Map<string, PGlite['exec']>();
 const rawQuery = new Map<string, PGlite['query']>();
 const txOpen = new Map<string, () => Promise<boolean>>();
 const closeObservers = new Set<(cluster: string) => void>();
+/** Tables a psql session locked explicitly (LOCK TABLE) in its open transaction, by cluster. */
+const sessionLocks = new Map<string, Set<string>>();
+/** A load client blocks on this table while a session holds a LOCK TABLE on it inside an open transaction. */
+export async function tableLocked(cluster: string, table: string): Promise<boolean> {
+  return !!sessionLocks.get(cluster)?.has(table) && await databaseTransactionOpen(cluster);
+}
+/** Write checks of a full volume, set by the stage (obs/metrics.ts volumeFull) so psql stays free of metrics imports. */
+let fullCheck: ((cluster: string) => boolean) | undefined;
+export function onVolumeFull(fn: (cluster: string) => boolean): void { fullCheck = fn; }
 export function observeDatabaseClose(fn: (cluster: string) => void): void { closeObservers.add(fn); }
 const observers = new Set<(cluster: string, at: number) => Promise<void>>();
 export function observeDatabaseWrites(fn: (cluster: string, at: number) => Promise<void>): () => void {
@@ -254,7 +263,7 @@ export function psqlSession(cluster: string, user: string, dbname: string, host:
       const t = input.trim();
       if (!buffer && t.startsWith('\\')) {
         const [cmd] = t.split(/\s+/);
-        if (cmd === '\\q') { await parkDatabase(cluster); return { out: '', quit: true }; }
+        if (cmd === '\\q') { sessionLocks.delete(cluster); await parkDatabase(cluster); return { out: '', quit: true }; }
         if (cmd === '\\conninfo') return { out: `You are connected to database "${dbname}" as user "${user}" on host "${host}" at port "5432".\n`, quit: false };
         if (cmd === '\\?') return { out: 'General\n  \\q                     quit psql\n  \\conninfo              information about the current connection\nInformational\n  \\dt                    list tables\n  \\l                     list databases\n  \\du                    list roles\n', quit: false };
         const sql = META[cmd];
@@ -269,6 +278,11 @@ export function psqlSession(cluster: string, user: string, dbname: string, host:
       const sql = buffer;
       buffer = '';
       const db = await databaseFor(cluster);
+      // PostgreSQL storage/smgr/md.c mdextend: a write that needs a new block on a full volume.
+      if (fullCheck?.(cluster) && /^\s*(insert|update|create|copy|alter)\b/im.test(sql)) return { out: 'ERROR:  could not extend file "base/16384/16385": No space left on device\nHINT:  Check free disk space.\n', quit: false };
+      const lock = /\block\s+(?:table\s+)?(?:only\s+)?(?:"?[\w]+"?\.)?"?(\w+)"?/i.exec(sql);
+      if (lock) { const set = sessionLocks.get(cluster) ?? new Set<string>(); set.add(lock[1].toLowerCase()); sessionLocks.set(cluster, set); }
+      if (/^\s*(commit|rollback|end|abort)\b/im.test(sql)) sessionLocks.delete(cluster);
       try {
         const results = managed ? await db.transaction(async (tx) => {
           await tx.exec(`SET LOCAL search_path TO ${identifier(`db_${dbname}`)}; SET LOCAL ROLE ${identifier(user)}`);

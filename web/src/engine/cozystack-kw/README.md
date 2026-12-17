@@ -246,7 +246,21 @@ records for other application clients; `appendLog` accepts their own lines.
 `logs` facts record `{ns, app?, query, who, at}`. The source console
 contains no Grafana link; use the stage's Monitoring tab for the tenant charts.
 The panel uses the selected identity's metrics permission, with SVG charts per
-application/pod and CPUHigh/PVCNearlyFull alert states.
+application/pod, a waiting-backends chart for Postgres primaries and the
+alert states of the tenant's own rules. Only CloudNativePG's rules run in a
+tenant's monitoring (1.8.0 cnpg-default-alerts.yaml); the tab evaluates
+BackendsWaiting (`cnpg_backends_waiting_total > 300` for 1m). General
+Kubernetes rules (CPU throttling, filling volumes) belong to the root
+tenant's monitoring and are not modelled. `load postgres <app> --clients N`
+(N up to the app's `max_connections`, 100 by default) makes N backends wait
+while a psql session holds `LOCK TABLE load_requests` in an open
+transaction; `load … &` runs in the background. `fillVolume` (metrics.ts)
+keeps a pod volume full until its claim grows; psql then refuses writes with
+PostgreSQL's `No space left on device`. A tenant-cluster pod with PGHOST,
+PGUSER and PGPASSWORD connects to the platform's Postgres every 10 s through
+`checkPassword` (tenantk8s/dbclient.ts) and is Ready only while that works.
+`monitoring` facts record `{app, who, at}` when the Monitoring tab shows an
+application.
 
 `metrics` facts use `{ns, app, peakCPU, peakMemory, peakDisk}`: cores, bytes,
 and fraction of disk capacity. CPU/memory sum simultaneous pod samples; disk

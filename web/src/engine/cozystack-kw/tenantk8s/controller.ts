@@ -11,6 +11,7 @@ import { syncCertManager } from './certmanager';
 import { tenantKubectl } from './commands';
 import { createTenantRuntime, type TenantRuntime } from './runtime';
 import { reconcileWorkers, workerReady } from './kubelet';
+import { databaseProbe } from './dbclient';
 import { startFlux, stopFlux } from '../gitops/flux';
 import type { ClusterState } from '../../kube-wasm/loader';
 
@@ -142,7 +143,7 @@ export function startTenantClusters(env: EmulatorEnv) {
       }
       await env.client.merge(apiPath(CAPI, 'machinedeployments', ns, md.metadata.name, 'status'), { status: { replicas: count, readyReplicas: running, availableReplicas: running, updatedReplicas: count, observedGeneration: md.metadata.generation, phase: running === count ? 'Running' : 'ScalingUp' } });
     }
-    await reconcileWorkers(cluster.runtime.client, workerVMs, key);
+    await reconcileWorkers(cluster.runtime.client, workerVMs, key, (p) => databaseProbe(env.client, cluster!.runtime.client, key, p));
     await reconcileLoadBalancers(env.client, cluster.runtime.client, ns, kcp);
     const app = await env.client.getOr(`/apis/apps.cozystack.io/v1alpha1/namespaces/${ns}/kuberneteses/${name.replace(/^kubernetes-/, '')}`);
     const options = app?.spec?.addons?.ingressNginx ?? {};

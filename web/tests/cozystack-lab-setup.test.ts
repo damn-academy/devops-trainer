@@ -55,6 +55,8 @@ describe('kubeconfigs of several identities on one server', () => {
       expect(c.select(['--context', 'front', 'get', 'pods'], {}, files).endpoint?.server).toBe('https://front.tab.invalid');
       expect(c.current).toBe('front');
       expect(c.config(['config', 'get-contexts', '-o', 'name'], c.select(['config', 'get-contexts'], {}, files).config, '.kube/config', files).stdout).toBe('management\nfront\n');
+      expect(c.config(['config', 'rename-context', 'front', 'shop'], c.select(['config'], {}, files).config, '.kube/config', files).stdout).toBe('Context "front" renamed to "shop".\n');
+      expect(c.select(['--context', 'shop', 'get', 'pods'], {}, files).endpoint?.server).toBe('https://front.tab.invalid');
     } finally { endpoints.clear(); }
   });
 });
