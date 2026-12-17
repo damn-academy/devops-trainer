@@ -7,18 +7,28 @@
 //
 //   COZYSTACK_KW=/w/kw flock /w/heavy.lock nice -n 10 npx vitest run tests/cozystack-c1-labs-e2e.test.ts -t c1.redis-cache --maxWorkers=1
 
+import { writeFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { enabled, harness } from './cozystack-c1-labs-harness';
 import { hardTimeout } from './heavy-timeout';
 
 hardTimeout('cozystack-c1-labs-e2e');
 
+/** Writes the harness trace to COZYSTACK_LAB_LOG every 15 s, so a run the watchdog kills still leaves it. */
+const live = (h: { log: string[] }) => {
+  const file = process.env.COZYSTACK_LAB_LOG;
+  if (!file) return () => {};
+  const t = setInterval(() => { try { writeFileSync(file, h.log.join('\n')); } catch { /* the next tick retries */ } }, 15_000);
+  return () => clearInterval(t);
+};
+
 const secretOf = (out: string) => out.trim().split('\n').at(-1)!.trim();
 
 describe.skipIf(!enabled)('c1.redis-cache', () => {
   const h = harness('c1.redis-cache');
-  beforeAll(() => h.boot(), 300_000);
-  afterAll(() => h.stop());
+  let stopLive = () => {};
+  beforeAll(() => { stopLive = live(h); return h.boot(); }, 300_000);
+  afterAll(() => { stopLive(); h.stop(); });
   it('reaches every goal through the terminal, and a wrong path does not tick the final goal', async () => {
     const lab = await h.start('c1.redis-cache');
     expect(h.home.identity).toBe('academy-admin');
@@ -62,8 +72,9 @@ describe.skipIf(!enabled)('c1.redis-cache', () => {
 
 describe.skipIf(!enabled)('c1.kafka-events', () => {
   const h = harness('c1.kafka-events');
-  beforeAll(() => h.boot(), 300_000);
-  afterAll(() => h.stop());
+  let stopLive = () => {};
+  beforeAll(() => { stopLive = live(h); return h.boot(); }, 300_000);
+  afterAll(() => { stopLive(); h.stop(); });
   const server = '--bootstrap-server kafka-events-kafka-bootstrap.tenant-academy:9092';
   it('reaches every goal through the terminal, and a topic created inside Kafka does not tick the final goal', async () => {
     const lab = await h.start('c1.kafka-events');
@@ -96,8 +107,9 @@ describe.skipIf(!enabled)('c1.kafka-events', () => {
 
 describe.skipIf(!enabled)('c1.rabbitmq-jobs', () => {
   const h = harness('c1.rabbitmq-jobs');
-  beforeAll(() => h.boot(), 300_000);
-  afterAll(() => h.stop());
+  let stopLive = () => {};
+  beforeAll(() => { stopLive = live(h); return h.boot(); }, 300_000);
+  afterAll(() => { stopLive(); h.stop(); });
   const url = (user: string, pw: string) => `--url=amqp://${user}:${pw}@rabbitmq-jobs.tenant-academy:5672/invoices`;
   const password = async (user: string) => secretOf((await h.run(`kubectl get tenantsecret -n tenant-academy rabbitmq-jobs-${user}-credentials -o jsonpath='{.data.password}' | base64 -d`)).out);
   it('reaches every goal through the terminal, and a wrong password does not tick the final goal', async () => {
@@ -126,8 +138,9 @@ describe.skipIf(!enabled)('c1.rabbitmq-jobs', () => {
 
 describe.skipIf(!enabled)('c1.bucket-exports', () => {
   const h = harness('c1.bucket-exports');
-  beforeAll(() => h.boot(), 300_000);
-  afterAll(() => h.stop());
+  let stopLive = () => {};
+  beforeAll(() => { stopLive = live(h); return h.boot(); }, 300_000);
+  afterAll(() => { stopLive(); h.stop(); });
   const key = async (user: string, field: string) => secretOf((await h.run(`kubectl get tenantsecret -n tenant-academy bucket-exports-${user}-credentials -o jsonpath='{.data.${field}}' | base64 -d`)).out);
   it('reaches every goal through the terminal, and a listing with the auditor keys does not tick the final goal', async () => {
     const lab = await h.start('c1.bucket-exports');
@@ -182,8 +195,9 @@ describe.skipIf(!enabled)('c1.bucket-exports', () => {
 
 describe.skipIf(!enabled)('c1.backup-orders', () => {
   const h = harness('c1.backup-orders');
-  beforeAll(() => h.boot(), 300_000);
-  afterAll(() => h.stop());
+  let stopLive = () => {};
+  beforeAll(() => { stopLive = live(h); return h.boot(); }, 300_000);
+  afterAll(() => { stopLive(); h.stop(); });
   it('reaches every goal through the terminal, and a weekly Plan does not tick the final goal', async () => {
     const lab = await h.start('c1.backup-orders');
     const classes = await h.run('kubectl get backupclasses.backups.cozystack.io');
@@ -219,8 +233,9 @@ describe.skipIf(!enabled)('c1.backup-orders', () => {
 
 describe.skipIf(!enabled)('c1.restore-orders', () => {
   const h = harness('c1.restore-orders');
-  beforeAll(() => h.boot(), 300_000);
-  afterAll(() => h.stop());
+  let stopLive = () => {};
+  beforeAll(() => { stopLive = live(h); return h.boot(); }, 300_000);
+  afterAll(() => { stopLive(); h.stop(); });
   it('prepares the backup itself on a direct link, reaches every goal, and a restore after the deletion does not bring the rows back', async () => {
     const lab = await h.start('c1.restore-orders');
     expect((await h.run('kubectl get backups.backups.cozystack.io -n tenant-academy')).out).toMatch(/^orders-adhoc\s/m);
@@ -279,8 +294,9 @@ const goal = (lab: import('../src/engine/cozystack-kw/lab-types').CozyLab, id: s
 
 describe.skipIf(!enabled)('c1.billing-vm', () => {
   const h = harness('c1.billing-vm');
-  beforeAll(() => h.boot(), 300_000);
-  afterAll(() => h.stop());
+  let stopLive = () => {};
+  beforeAll(() => { stopLive = live(h); return h.boot(); }, 300_000);
+  afterAll(() => { stopLive(); h.stop(); });
   it('reaches the platform goals through the terminal and the guest goals on the guest evidence; a server on another port does not tick the final goal', async () => {
     const lab = await h.start('c1.billing-vm');
     h.fill('disks.yaml', { name: 'ubuntu-24.04', storage: '20Gi' });
@@ -307,8 +323,9 @@ describe.skipIf(!enabled)('c1.billing-vm', () => {
 
 describe.skipIf(!enabled)('c1.billing-external', () => {
   const h = harness('c1.billing-external');
-  beforeAll(() => h.boot(), 300_000);
-  afterAll(() => h.stop());
+  let stopLive = () => {};
+  beforeAll(() => { stopLive = live(h); return h.boot(); }, 300_000);
+  afterAll(() => { stopLive(); h.stop(); });
   it('prepares the machine itself on a direct link, reaches the goals, and a changed type that is not live does not tick the final goal', async () => {
     const lab = await h.start('c1.billing-external');
     await h.until('VMI Running', async () => /vm-instance-billing\s.*Running/.test((await h.run('kubectl get vmi -n tenant-academy')).out), 900_000);
