@@ -149,7 +149,8 @@ export async function recoverDatabase(source: string, target: string, options: {
   const wal = time === undefined ? undefined : (checkpoints.get(source) ?? []).filter((c) => c.at >= selected.at && c.at <= time && c.bucket === selected.bucket && c.key.startsWith(`${selected.prefix}/wals/`)).at(-1);
   const object = s3store.get(wal?.bucket ?? selected.bucket, wal?.key ?? selected.key);
   if (!object?.data) throw new Error('backup data not found in object store');
-  await restoreDatabase(target, wal ? await gzip(await materialize(source, wal.key, wal.bucket)) : object.data);
+  // PGlite loads the tar as it is; compressing 30 MB here held the barrier for minutes under load.
+  await restoreDatabase(target, wal ? new Blob([await materialize(source, wal.key, wal.bucket) as Uint8Array<ArrayBuffer>], { type: 'application/x-tar' }) : object.data);
   const dataMatched = await fingerprint(target) === (wal?.fingerprint ?? selected.fingerprint);
   restored.set(target, { source, target, dataMatched, at: time ?? selected.at });
   if (!dataMatched) throw new Error('restored database contents do not match the archived checkpoint');
