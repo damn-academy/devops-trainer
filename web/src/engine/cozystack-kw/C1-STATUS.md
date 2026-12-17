@@ -28,8 +28,30 @@ Checked on 2026-12-17.
 
 ### Memory and reload
 
+**Decision for this release (coordinator):** the reload of 44–47 s is
+accepted; the 10 s design is recorded in `cozystack/C1-NEXT.ru.md`
+«После C1». A tab of about 1.8 GB is accepted for an 8 GB laptop as long as
+the module 9 peak does not grow. After the second round (46bf5e0e) the
+module 9 peak is 2.37 GB RSS, down from 2.56 GB:
+
+| Module 9 peak (`E4_ORDER=1 cozystack-e4-check.mjs`, dev server) | Commit | After boot | With the tenant cluster |
+|---|---|---|---|
+| Before | fe5e2694 | 1 678 MB | 2 557 MB |
+| wasm-opt'ed binaries, idle PGlite closed | 46bf5e0e | 1 699 MB | 2 365 MB |
+
+The second round: `tools/cozy-wasm/wasm-opt.sh` (binaryen 124, `-Oz`, run
+in a pod of its own: kube.wasm needs 9.2 GB) shrinks cozy.wasm from 137 to
+115 MB and kube.wasm from 230 to 189 MB; compiled code fell from 203 to
+176 MB. The tab loads the platform's own kube.wasm when the site has it
+(the shrunk one, streamed) and the published node's otherwise. PGlite
+databases without a statement for 60 s are dumped and closed and reopen on
+the next statement (`cozystack-pglite-idle.test.ts`); the measurement has
+one database, so this shows in labs with several Postgres applications and
+restored copies, about 100 MB per database that is not in use.
+
+
 Both limits of the design (one lab tab ≤ 1.6 GB, platform back from the
-saved state in < 10 s) are **not met yet**. The work below brought the tab
+saved state in < 10 s) are **not met**. The work below brought the tab
 from 2.4 GB to 1.8 GB and the reload from 76 s to 47 s; the rest of the gap
 and its measured causes follow.
 
@@ -51,6 +73,7 @@ server, «prod» a `vite build` served by `vite preview` with the same config.
 | + embedded core types trimmed from operator CRD schemas | 999ebb6c | dev | 1642 | 2132 | 1940 / 1822 | 36 s | 53 s |
 | + PGlite with 16 MB shared buffers | a462de22 | prod | 1552 | 1921 | 1889 / 1771 | 35 s | — |
 | same, second run | 0c0942e1 | prod | 1551 | 1944 | 1970 / 1852 | 35 s | 47 s |
+| + wasm-opt'ed kube.wasm and cozy.wasm, idle PGlite closed | 46bf5e0e | prod | 1461–1465 | 1838–1845 | 1844 / 1726, 2024 / 1907 | 34 s | 44 s |
 | experiment: `--watch-cache=false` | 0c0942e1 | prod | 1557 | 1872 | 1893 / 1779 | 33 s | 52 s |
 | experiment: cozy.wasm GOGC 50 | 0c0942e1 | prod | 1516 | 1929 | 2053 / 1936 | 37 s | 50 s |
 | experiment: kube GOGC off, GOMEMLIMIT 500MiB | 0aafe0a5 | dev | 1892 | 2081 | 2094 / 1979 | 27 s | 38 s |
@@ -222,6 +245,9 @@ All in the work pod, branch `c1/engine`.
 | Browser `cozystack-kw-measure.mjs` (prod) | 0c0942e1 | PSS 1771–1852 MB |
 | Browser `cozystack-c1-check.mjs` (one order per catalog kind, every client) | 075203d9 | PASS (failed before 5e2503d8 and 075203d9: kubectl wait held kubectl) |
 | Browser `cozystack-vm-check.mjs` (v86 login, cloud-init, disks, HTTP, migration, restart) | 36fdadf6 | PASS (failed at its last step before 45ff9cd5 and 36fdadf6) |
+| Round 2 heavy suite on the wasm-opt'ed binaries: kw, gc, lab-e2e, c1-catalog, e2, e4, backups-e2e, vm-e5 | 46bf5e0e | 13/13, 2/2, 8/8, 9/9, 6/6, 12/12, 11/11, 4/4 |
+| Round 2 unit `tests/cozystack-*.test.ts` without module and heavy files (34 files), tsc | 46bf5e0e | 177 passed, 9 skipped; tsc green |
+| Round 2 browser: measure ×2, reload check, E4 ordered check | 46bf5e0e | PASS; numbers above |
 
 ## Fixed while integrating
 
