@@ -8,7 +8,7 @@
 // language. After checking, every wrong gap says why.
 
 import { h } from '../../core/dom';
-import { fmt, t, type Bi } from '../../core/i18n';
+import { fmt, lang, t, type Bi } from '../../core/i18n';
 import type { Mounted, WidgetCtx } from '../../core/types';
 import { mountPlayer, type Player } from '../audio/player';
 import { loadDraft, saveDraft } from '../trainers/storage';
@@ -24,6 +24,12 @@ export interface GapsProps {
   /** The text with gaps: "the train [had] just left". Lines are separated by blank lines. A Bi
    * carries cues of its own per interface; the gaps must be the same in both halves. */
   text: string | Bi;
+}
+
+/** The note of a gap in the interface language: "English // Russian" gives the Russian interface its own text. */
+function whyText(why: string): string {
+  const [en, ru] = why.split(' // ');
+  return lang() === 'ru' && ru ? ru : en;
 }
 
 /** A gap; `why`, written as a last variant starting with ?, says why another answer is wrong. */
@@ -80,7 +86,7 @@ export function mountGaps(el: HTMLElement, p: GapsProps, ctx: WidgetCtx): Mounte
       input.classList.toggle('lang-gap-ok', r === 'ok');
       input.classList.toggle('lang-gap-typo', r === 'typo');
       input.classList.toggle('lang-gap-err', r === 'wrong');
-      notes[k].textContent = r === 'typo' ? t(S.typo) : r === 'wrong' && input.value.trim() ? (gap.why ?? t(S.gapWrong)) : r === 'wrong' ? t(S.gapEmpty) : '';
+      notes[k].textContent = r === 'typo' ? t(S.typo) : r === 'wrong' && input.value.trim() ? (gap.why ? whyText(gap.why) : t(S.gapWrong)) : r === 'wrong' ? t(S.gapEmpty) : '';
       if (r === 'ok') right++;
     });
     ctx.record({ kind: 'x.lang.gaps', clip: p.clip ?? 'written', right, total: inputs.length });

@@ -70,7 +70,7 @@ export function renderReview(ops: DictationOp[]): HTMLElement {
     h('p.lang-row', {}, h('span.lang-row-l.small.muted', {}, t(S.inRecording)), h('span', { lang: 'en' }, ...ref)),
     diffs.length ? h('ul.lang-diffs.small', {}, ...diffs.slice(0, 8).map((o) => h('li', {},
       o.kind === 'missing' ? h('b', { lang: 'en' }, o.word) : o.kind === 'extra' ? h('s', { lang: 'en' }, o.typed) : [h('span', { lang: 'en' }, o.typed), ' → ', h('b', { lang: 'en' }, o.word)],
-      ` — ${t(LABEL[o.kind])}`, NOTE[o.kind] ? `. ${t(NOTE[o.kind]!)}` : ''))) : null,
+      ` — ${t(LABEL[o.kind])}`, noteOf(o) ? `. ${t(noteOf(o)!)}` : ''))) : null,
   );
 }
 
@@ -81,6 +81,14 @@ const clean = (w: string) => w.replace(/^[^\p{L}\p{N}’']+|[^\p{L}\p{N}’']+$/
 const NOTE: Partial<Record<DictationOp['kind'], typeof S.errForm>> = {
   form: S.noteForm, missing: S.noteMissing, contraction: S.noteContraction, spelling: S.noteSpelling,
 };
+
+/** Words that are weak in fast speech; the note about short words fits only them, not a missed wish or think. */
+const WEAK = new Set(['a', 'an', 'the', 'to', 'of', 'for', 'at', 'in', 'on', 'and', 'but', 'or', 'as', 'if', 'than', 'that', 'some', 'can', 'could', 'would', 'should', 'will', 'shall', 'must', 'have', 'has', 'had', 'do', 'does', 'did', 'is', 'are', 'was', 'were', 'be', 'been', 'am', 'i', 'you', 'he', 'she', 'it', 'we', 'they', 'me', 'him', 'her', 'us', 'them', 'my', 'your', 'his', 'our', 'their']);
+
+function noteOf(o: DictationOp): typeof S.errForm | undefined {
+  if (o.kind === 'missing' && !WEAK.has(clean(o.word).toLowerCase())) return S.noteMissingWord;
+  return NOTE[o.kind];
+}
 
 export function mountDictation(el: HTMLElement, p: DictationProps, ctx: WidgetCtx): Mounted {
   const key = `lang.dictation.${ctx.lessonId}.${ctx.sectionId}`;
@@ -159,7 +167,8 @@ export function mountDictation(el: HTMLElement, p: DictationProps, ctx: WidgetCt
         })()) : null;
       if (tries === 1) first = { right: score, ops: r.ops };
       // The summary counts every try: the first one shows best what the ear misses.
-      for (const o of r.ops) if (o.kind !== 'ok' && o.kind !== 'punctuation') tally[o.kind] = (tally[o.kind] ?? 0) + 1;
+      // Each kind counts once per sentence and try, so the numbers say in how many sentences it happened, not how many words were marked.
+      for (const k of new Set(r.ops.map((o) => o.kind))) if (k !== 'ok' && k !== 'punctuation') tally[k] = (tally[k] ?? 0) + 1;
       result.replaceChildren(
         r.passed && !r.counts.punctuation ? h('p.lang-good', {}, t(S.dictationPerfect))
           : heard && spelled ? h('p.lang-good', {}, t(S.dictationHeard))

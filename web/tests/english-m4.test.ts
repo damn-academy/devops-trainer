@@ -401,3 +401,18 @@ describe('review round of 17.12.2026: interactives kept as tests', () => {
     }
   });
 });
+
+describe('review round of 17.12.2026: persona findings kept as tests', () => {
+  it('counts the full form of a contraction as heard in a dictation', () => {
+    for (const [ref, typed] of [['If I had more time, I’d learn to play the guitar.', 'If I had more time, I would learn to play the guitar.'], ['If my sister lived nearer, she’d help me with the kids.', 'If my sister lived nearer, she would help me with the kids.'], ['We’d already eaten when they called.', 'We had already eaten when they called.']]) {
+      const r = gradeDictation(ref, typed);
+      expect(r.counts.extra + r.counts.wrong, typed).toBe(0);
+    }
+  });
+
+  it('calls a gap without its apostrophe a spelling slip', async () => {
+    const { checkGap } = await import('../src/engine/lang/grade');
+    expect(checkGap('Id', 'I’d', ['I\'d', 'I would'])).toBe('typo');
+    expect(checkGap('wouldnt', 'wouldn’t')).toBe('typo');
+  });
+});

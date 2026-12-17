@@ -3,7 +3,7 @@
 import { bi } from '../../core/i18n';
 
 export const S = {
-  more: bi('Подробнее', 'More detail'),
+  more: bi('Кратко по-русски', 'More detail'),
   check: bi('Проверить', 'Check'),
   next: bi('Дальше', 'Next'),
   again: bi('Ещё раз', 'Try again'),
@@ -29,10 +29,12 @@ export const S = {
   attempts: bi('Первая попытка: {a} из {total}, вторая: {b} из {total}.', 'First try: {a} of {total}; second try: {b} of {total}.'),
   fixedWords: bi('Со второй попытки вы услышали: {list}.', 'On the second try you heard: {list}.'),
   firstTry: bi('Первая попытка: что было отмечено', 'First try: what was marked'),
-  stillMissed: bi('Пока не услышано: {list}. Включите запись ниже и следите за текстом: так легче заметить, где прячется короткое слово.', 'Still not heard: {list}. Play the recording below and follow the text: it is easier to notice where a short word hides.'),
+  stillMissed: bi('Пока не услышано: {list}. Включите запись ниже и следите за текстом: так легче заметить, где прячется пропущенное слово.', 'Still not heard: {list}. Play the recording below and follow the text: it is easier to notice where a short word hides.'),
   listenWithText: bi('Послушайте фразу ещё раз, следя за текстом. Теперь слушать можно сколько угодно раз.', 'Listen to the sentence again and follow the text. You can now play it as many times as you like.'),
-  dictationTally: bi('По итогам диктанта чаще всего вы ошибались так: {list}. Правило ниже объясняет, как слышать такие места.', 'Dictation summary. Your most common mistakes: {list}. The rule below explains how to hear these places.'),
+  dictationTally: bi('По итогам диктанта чаще всего вы ошибались так (в скобках — в скольких фразах): {list}. Правило ниже объясняет, как слышать такие места.', 'Dictation summary. Your most common mistakes (in brackets, in how many sentences): {list}. The rule below explains how to hear these places.'),
   noteForm: bi('Слово услышано, но в записи другая его форма: послушайте окончание', 'You heard the word, but the recording has another form of it: listen to the ending'),
+  phrasesNav: bi('Фразы урока', 'Phrases of the lesson'),
+  noteMissingWord: bi('Это слово пропущено; найдите его в записи и послушайте это место ещё раз', 'This word is missing; find it in the recording and listen to that part again'),
   noteMissing: bi('Такие короткие слова в быстрой речи звучат слабо; найдите это место в записи и послушайте его ещё раз', 'Short words like this are weak in fast speech; find the place in the recording and listen again'),
   noteContraction: bi('Короткое ’s, ’ve, ’d или ’ll почти сливается со словом перед ним', 'The short ’s, ’ve, ’d or ’ll almost merges with the word before it'),
   noteSpelling: bi('Слово услышано верно, ошибка только в написании', 'You heard the word; only the spelling is wrong'),

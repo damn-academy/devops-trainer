@@ -91,19 +91,25 @@ export function mountShadowing(el: HTMLElement, p: ShadowingProps, ctx: WidgetCt
     const item = p.items[index];
     const playerHost = h('div'), recHost = h('div'), out = h('div', { 'aria-live': 'polite' });
     const nav = h('div.tr-actions', {},
-      index > 0 ? h('button.btn.ghost', { type: 'button', onclick: () => { index--; saveDraft(key, index); draw(); } }, '←') : null,
-      index < p.items.length - 1 ? h('button.btn', { type: 'button', onclick: () => { index++; saveDraft(key, index); draw(); } }, t(S.next)) : null);
+      index > 0 ? h('button.btn.ghost', { type: 'button', onclick: () => go(index - 1) }, '←') : null,
+      index < p.items.length - 1 ? h('button.btn', { type: 'button', onclick: () => go(index + 1) }, t(S.next)) : null);
     const counter = h('p.small.muted');
-    const showCount = () => { counter.textContent = `${t(fmt(S.phrase, { n: index + 1, total: p.items.length }))} · ${t(fmt(S.phrasesDone, { n: done.size, total: p.items.length }))}`; };
+    // One dot per phrase, ticked when it counts: the learner sees which phrases are left and goes to any of them.
+    const dots = h('div.lang-dots', { role: 'group', 'aria-label': t(S.phrasesNav) });
+    const go = (k: number) => { index = k; saveDraft(key, index); draw(); body.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+    const showCount = () => {
+      counter.textContent = `${t(fmt(S.phrase, { n: index + 1, total: p.items.length }))} · ${t(fmt(S.phrasesDone, { n: done.size, total: p.items.length }))}`;
+      dots.replaceChildren(...p.items.map((_, k) => h('button.btn.ghost.small.lang-dot', { type: 'button', 'aria-current': k === index ? 'step' : undefined, 'aria-label': t(fmt(S.phrase, { n: k + 1, total: p.items.length })), onclick: () => go(k) }, done.has(k) ? `✓${k + 1}` : `${k + 1}`)));
+    };
     showCount();
     const status = h('p.small', { 'aria-live': 'polite' }, done.has(index) ? t(S.phraseDone) : '');
     // Always available: a learner without a microphone, or in a noisy car, repeats aloud and moves on.
     const fallback = h('button.btn', { type: 'button', disabled: done.has(index), onclick: () => {
       finish(index); fallback.disabled = true; showCount();
       status.textContent = t(done.size === p.items.length ? S.shadowSaidAll : S.phraseDone);
-      if (done.size < p.items.length && index < p.items.length - 1) { index++; saveDraft(key, index); window.setTimeout(draw, 700); }
+      // The learner moves on with "Next" or a dot: the phrase does not switch by itself, so nothing is skipped by a second press.
     } }, t(S.noMic)) as HTMLButtonElement;
-    body.replaceChildren(counter, playerHost, recHost, h('div.tr-actions', {}, fallback), status, out, nav);
+    body.replaceChildren(counter, dots, playerHost, recHost, h('div.tr-actions', {}, fallback), status, out, nav);
     player = mountPlayer(playerHost, { course: p.course, clip: item.clip, transcript: 'shown' });
     if (!models.has(item.clip)) models.set(item.clip, decodeTo16k(clipUrl(p.course, item.clip, 'opus')));
     rec = mountRecorderUi(recHost, {

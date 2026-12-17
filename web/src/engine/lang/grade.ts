@@ -139,8 +139,35 @@ const tokens = (s: string) => s.replace(/[“”"]/g, '').split(/\s+/).filter(Bo
  * words, where a substitution of a typo or another form costs less than of an
  * unrelated word) and classify every difference.
  */
+/** The full forms a contraction stands for: I'd is I would or I had, wouldn't is would not. */
+const FULL: Record<string, string[]> = { d: ['would', 'had'], ll: ['will'], ve: ['have'], s: ['is', 'has'], re: ['are'], m: ['am'], "n't": ['not'] };
+
+/**
+ * The learner who writes the full form of a contraction ("I would" for "I'd",
+ * "would not" for "wouldn't") heard it: the two words are joined into the
+ * reference's contraction before the alignment, so they count as right.
+ */
+function joinFullForms(ref: string[], got: string[]): string[] {
+  const shorts = new Map<string, string>();
+  for (const r of ref) {
+    const m = /^(.+?)('d|'ll|'ve|'s|'re|'m|n't)$/.exec(bare(r));
+    if (m) shorts.set(`${m[1]}|${m[2].replace(/^'/, '')}`, r.replace(/[^\p{L}\p{N}'’]+$/u, ''));
+  }
+  if (!shorts.size) return got;
+  // "If I had more time, I'd…": a pair the reference itself has in full is left as typed.
+  const pairs = new Set(ref.slice(1).map((r, i) => `${bare(ref[i])} ${bare(r)}`));
+  const out: string[] = [];
+  for (let j = 0; j < got.length; j++) {
+    const a = bare(got[j]), b = j + 1 < got.length ? bare(got[j + 1]) : '';
+    const hit = [...shorts.entries()].find(([k]) => { const [stem, suf] = k.split('|'); return stem === a && (FULL[suf] ?? []).includes(b) && !pairs.has(`${a} ${b}`); });
+    if (hit) { out.push(hit[1] + got[j + 1].replace(/^[\p{L}\p{N}'’]+/u, '')); j++; }
+    else out.push(got[j]);
+  }
+  return out;
+}
+
 export function gradeDictation(reference: string, typed: string): DictationResult {
-  const ref = tokens(reference), got = tokens(typed);
+  const ref = tokens(reference), got = joinFullForms(ref, tokens(typed));
   const subCost = (r: string, g: string) => (bare(r) === bare(g) ? 0 : bare(r).replace(/'/g, '') === bare(g).replace(/'/g, '') || isTypo(g, r) || sameLemma(g, r) ? 0.6 : 1);
   const n = ref.length, m = got.length;
   const d = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
@@ -191,6 +218,8 @@ function caseOk(r: string, g: string, first: boolean): boolean {
 export function checkGap(typed: string, answer: string, variants: readonly string[] = []): 'ok' | 'typo' | 'wrong' {
   const x = normalise(typed).replace(/[.,!?;:]+$/, '');
   for (const a of [answer, ...variants]) if (x === normalise(a)) return 'ok';
+  // "Id" for "I'd": the short form is heard, only the apostrophe is missing, as in the dictation.
+  if ([answer, ...variants].some((a) => normalise(a).includes("'") && x.replace(/'/g, '') === normalise(a).replace(/'/g, ''))) return 'typo';
   // Another form of the same verb ("is pour in" for "is poured in") is the grammar slip the task
   // is about, not a spelling slip, even when only a letter or two differ.
   const words = (w: string) => normalise(w).replace(/[.,!?;:]+$/, '').split(' ');

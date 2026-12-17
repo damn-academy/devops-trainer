@@ -161,3 +161,7 @@
 .lang-first { margin-bottom: .5rem; }
 .lang-first > summary { cursor: pointer; font-size: .85rem; color: var(--muted, inherit); }
 .lang-write .nr-prompt, .lang-write .nr-live { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; }
+
+/* Shadowing: one dot per phrase, the current one outlined. */
+.lang-dots { display: flex; flex-wrap: wrap; gap: .3rem; margin: .3rem 0; }
+.lang-dot[aria-current='step'] { outline: 2px solid var(--c-flow, var(--accent)); }
