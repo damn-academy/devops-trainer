@@ -1,8 +1,12 @@
 // Module 8, the final lesson: a recap and the module test (disks and their
 // sources, cloud-init and cloudInitSeed, LiveUpdate and RestartRequired, the
-// external address, reading golden 07-vm.txt). The golden item asks what a
-// RestartRequired after a type change means, not what the VMI prints after a
-// live update: hot memory growth is not recorded on 1.8.0.
+// external address, reading golden 07-vm.txt). The golden item starts from
+// the VMI line of golden 07 (Running … 2Gi) and gives in its prompt what the
+// answer rests on: the VMI condition LiveMigratable=False and the KubeVirt
+// v1.9.0 message «memory updated in template spec. Memory-hotplug is only
+// available for migratable VMs» (pkg/virt-controller/watch/vm/vm.go), so the
+// answer follows from the lesson vm-changes. The type change itself is not
+// recorded on 1.8.0.
 
 import { bi } from '../../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../../core/types';
@@ -14,10 +18,10 @@ export const M8_FINAL_QUIZ: QuizItem[] = [
     kind: 'match',
     prompt: bi('Сопоставьте диск машины с тем, как его заказать.', 'Match each machine disk with how to order it.'),
     pairs: [
-      { id: 'image', left: bi('системный диск с Rocky Linux 9 из коллекции', 'a system disk with Rocky Linux 9 from the collection'), right: '`source.image.name: rocky-9`' },
+      { id: 'image', left: bi('системный диск с Rocky Linux 9 из коллекции', 'a system disk with Rocky Linux 9 from the collection'), right: 'source.image.name: rocky-9' },
       { id: 'empty', left: bi('пустой диск под данные программы', 'an empty disk for the program’s data'), right: bi('без `source`, только `storage`', 'no `source`, only `storage`') },
-      { id: 'clone', left: bi('копия уже настроенного диска `system`', 'a copy of the already set-up disk `system`'), right: '`source.disk.name: system`' },
-      { id: 'http', left: bi('образ поставщика по ссылке', 'a vendor image from a link'), right: '`source.http.url`' },
+      { id: 'clone', left: bi('копия уже настроенного диска `system`', 'a copy of the already set-up disk `system`'), right: 'source.disk.name: system' },
+      { id: 'http', left: bi('образ поставщика по ссылке', 'a vendor image from a link'), right: 'source.http.url' },
     ],
     explain: bi('Источник диска задаёт, чем CDI наполнит том при создании, а дальше диск с источником больше не связан.', 'A disk’s source sets what CDI fills the volume with on creation, and after that the disk is no longer tied to its source.'),
     concepts: ['cozy.vmdisk', 'cozy.vm-image-collection'],
@@ -26,11 +30,11 @@ export const M8_FINAL_QUIZ: QuizItem[] = [
     id: 'cozy.q.c1-m8f-golden',
     kind: 'mcq',
     prompt: bi(
-      'В эталонной записи у машины `demo` с типом `u1.small` команда\n\n```\nkubectl get virtualmachineinstances.kubevirt.io -n tenant-academy vm-instance-demo -o jsonpath=\'{.status.phase} {.status.interfaces[0].ipAddress} {.spec.domain.cpu.cores} cores {.spec.domain.memory.guest}{"\\n"}\'\n```\n\nвывела `Running 10.244.0.140 1 cores 2Gi`. Команда сменила тип на `u1.medium`, через минуту та же команда снова вывела `2Gi`, а у VirtualMachine `vm-instance-demo` появилось условие RestartRequired. Что это значит?',
-      'In the reference recording, for the machine `demo` with type `u1.small`, the command\n\n```\nkubectl get virtualmachineinstances.kubevirt.io -n tenant-academy vm-instance-demo -o jsonpath=\'{.status.phase} {.status.interfaces[0].ipAddress} {.spec.domain.cpu.cores} cores {.spec.domain.memory.guest}{"\\n"}\'\n```\n\nprinted `Running 10.244.0.140 1 cores 2Gi`. The team changed the type to `u1.medium`, a minute later the same command printed `2Gi` again, and the VirtualMachine `vm-instance-demo` got the RestartRequired condition. What does this mean?',
+      'Для машины `demo` с типом `u1.small` команда\n\n```\nkubectl get virtualmachineinstances.kubevirt.io -n tenant-academy vm-instance-demo -o jsonpath=\'{.status.phase} {.status.interfaces[0].ipAddress} {.spec.domain.cpu.cores} cores {.spec.domain.memory.guest}{"\\n"}\'\n```\n\nвыводит `Running 10.244.0.140 1 cores 2Gi`, а у её VMI условие `LiveMigratable` равно `False`. Команда сменила тип на `u1.medium`. Через минуту та же команда снова вывела `2Gi`, а у VirtualMachine `vm-instance-demo` появилось условие RestartRequired с сообщением «memory updated in template spec. Memory-hotplug is only available for migratable VMs». Что это значит?',
+      'For the machine `demo` with type `u1.small`, the command\n\n```\nkubectl get virtualmachineinstances.kubevirt.io -n tenant-academy vm-instance-demo -o jsonpath=\'{.status.phase} {.status.interfaces[0].ipAddress} {.spec.domain.cpu.cores} cores {.spec.domain.memory.guest}{"\\n"}\'\n```\n\nprints `Running 10.244.0.140 1 cores 2Gi`, and its VMI has the condition `LiveMigratable` set to `False`. The team changed the type to `u1.medium`. A minute later the same command printed `2Gi` again, and the VirtualMachine `vm-instance-demo` got the RestartRequired condition with the message "memory updated in template spec. Memory-hotplug is only available for migratable VMs". What does this mean?',
     ),
     options: [
-      { id: 'a', text: bi('новый тип принят, но до работающей машины не дошёл; машина получит 4 ГиБ после перезапуска', 'the new type was accepted but did not reach the running machine; it gets 4 GiB after a restart'), correct: true, why: bi('Условие RestartRequired ставят на изменение, которое записано в объект машины, но ждёт загрузки. Рост памяти ждёт её, когда машину нельзя перенести живой миграцией, а эталон записан на одном узле, где переезжать некуда.', 'RestartRequired marks a change that is written into the machine object but waits for a boot. Growing memory waits for one when the machine cannot be moved by live migration, and the reference was recorded on a single node with nowhere to move.') },
+      { id: 'a', text: bi('новый тип принят, но до работающей машины не дошёл; машина получит 4 ГиБ после перезапуска', 'the new type was accepted but did not reach the running machine; it gets 4 GiB after a restart'), correct: true, why: bi('Условие RestartRequired ставят на изменение, которое записано в объект машины, но ждёт загрузки. Память KubeVirt добавляет на ходу только через живую миграцию, а условие `LiveMigratable=False` и сообщение говорят, что эту машину перенести нельзя.', 'RestartRequired marks a change that is written into the machine object but waits for a boot. KubeVirt adds memory on the fly only through live migration, and the condition `LiveMigratable=False` and the message say this machine cannot be moved.') },
       { id: 'b', text: bi('платформа отклонила тип `u1.medium`, и в объекте машины остался `u1.small`', 'the platform rejected the type `u1.medium`, and the machine object still has `u1.small`'), why: bi('Отклонённое изменение не дошло бы до объекта VirtualMachine, и условия RestartRequired на нём не было бы. Условие как раз говорит, что изменение принято.', 'A rejected change would never reach the VirtualMachine object, and it would have no RestartRequired condition. The condition says exactly that the change was accepted.') },
       { id: 'c', text: bi('машина уже перезапустилась сама, но гостевая система не увидела новой памяти', 'the machine has already restarted on its own, but the guest did not see the new memory'), why: bi('KubeVirt сам машину не перезапускает. Условие ждёт, пока перезапуск сделает команда, кнопкой Restart или командой `virtctl restart`.', 'KubeVirt does not restart the machine on its own. The condition waits for the team to restart it, with the Restart button or `virtctl restart`.') },
       { id: 'd', text: bi('у `u1.medium` столько же памяти, сколько у `u1.small`', '`u1.medium` has as much memory as `u1.small`'), why: bi('`u1.small` даёт машине 2 ГиБ памяти, а `u1.medium` даёт 4 ГиБ. Процессор у обоих один, и различаются они только памятью.', '`u1.small` gives 2 GiB and `u1.medium` 4 GiB. Both have one CPU, and they differ only in memory.') },

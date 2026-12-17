@@ -11,7 +11,9 @@
 // (vm-disk values.yaml), the size check against the golden image
 // (vm-disk templates/dv.yaml:162-180, Block-mode images only). Facts: vm-disk
 // and vm-instance values and README, vm-instance templates/_helpers.tpl
-// (stableUuid), vm-default-images values, golden 07.
+// (stableUuid), vm-default-images values, golden 07; the view level reads
+// every apps.cozystack.io object, cloudInit included (cozystack-basics
+// clusterroles.yaml, cozy:tenant:view:base).
 
 import { bi } from '../../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../../core/types';
@@ -66,9 +68,9 @@ spec:
       'Match each task for the first boot of the machine `billing` with the cloud-init section that does it.',
     ),
     pairs: [
-      { id: 'users', left: bi('создать пользователя `learner` с паролем', 'create the user `learner` with a password'), right: '`users`' },
-      { id: 'files', left: bi('положить файл настроек веб-сервиса', 'put the web service’s config file in place'), right: '`write_files`' },
-      { id: 'cmd', left: bi('выполнить команду после настройки', 'run a command after the setup'), right: '`runcmd`' },
+      { id: 'users', left: bi('создать пользователя `learner` с паролем', 'create the user `learner` with a password'), right: 'users' },
+      { id: 'files', left: bi('положить файл настроек веб-сервиса', 'put the web service’s config file in place'), right: 'write_files' },
+      { id: 'cmd', left: bi('выполнить команду после настройки', 'run a command after the setup'), right: 'runcmd' },
     ],
     explain: bi('Все три раздела — часть одного описания `#cloud-config` в поле `cloudInit`. Ключи SSH можно передать отдельным полем `sshKeys`.', 'All three sections are part of one `#cloud-config` description in the `cloudInit` field. SSH keys can go into the separate `sshKeys` field.'),
     concepts: ['cozy.cloud-init'],
@@ -176,23 +178,28 @@ export const vmLegacy: Lesson = {
     ),
     text(
       'disks',
-      'Программе расчёта счетов команда заводит два диска. Системный диск `system` берёт образ `ubuntu-24.04` из коллекции. Диск данных `data` объявлен без поля `source`, поэтому платформа создаёт пустой том нужного размера. Данные лежат отдельно от системы, и когда поставщик потребует новую версию дистрибутива, команда пересоздаст системный диск из нового образа, а файлы программы останутся на своём. Кроме коллекции, диск можно наполнить образом по ссылке (`source.http.url`), загрузить в него свой файл (`source.upload`) или скопировать другой диск тенанта (`source.disk.name`). Источник задают при создании диска, и поменять его потом нельзя:',
-      'The team sets up two disks for the invoicing program. The system disk `system` takes the image `ubuntu-24.04` from the collection. The data disk `data` is declared without a `source` field, so the platform creates an empty volume of the requested size. The data lives apart from the system, and when the vendor asks for a newer distribution, the team will recreate the system disk from a new image while the program’s files stay on their own disk. Besides the collection, a disk can be filled from an image at a link (`source.http.url`), from a file you upload (`source.upload`) or as a copy of another disk of the tenant (`source.disk.name`). The source is set when the disk is created and cannot be changed later:',
+      'Программе расчёта счетов команда заводит два диска. Системный диск `system` берёт образ `ubuntu-24.04` из коллекции. Диск данных `data` объявлен без поля `source`, поэтому платформа создаёт пустой том нужного размера. Данные лежат отдельно от системы, и когда поставщик потребует новую версию дистрибутива, команда пересоздаст системный диск из нового образа, а файлы программы останутся на своём. Кроме коллекции, диск можно наполнить образом по ссылке (`source.http.url`), загрузить в него свой файл (`source.upload`) или скопировать другой диск тенанта (`source.disk.name`). Источник задают при создании диска, и поменять его потом нельзя. Тем, кто работал в vSphere, коллекция образов знакома по библиотеке контента: диск из образа — полная копия тома с образом, как диск машины, развёрнутой из шаблона, и после создания он с образом больше не связан. Отличие в том, что образ здесь — только диск, а размер машины и настройку гостевой системы задают отдельно, типом экземпляра и описанием cloud-init, о которых рассказано ниже:',
+      'The team sets up two disks for the invoicing program. The system disk `system` takes the image `ubuntu-24.04` from the collection. The data disk `data` is declared without a `source` field, so the platform creates an empty volume of the requested size. The data lives apart from the system, and when the vendor asks for a newer distribution, the team will recreate the system disk from a new image while the program’s files stay on their own disk. Besides the collection, a disk can be filled from an image at a link (`source.http.url`), from a file you upload (`source.upload`) or as a copy of another disk of the tenant (`source.disk.name`). The source is set when the disk is created and cannot be changed later. Those who worked with vSphere know the image collection as a content library: a disk from an image is a full copy of the image’s volume, like the disk of a machine deployed from a template, and once created it is no longer tied to the image. The difference is that an image here is only a disk, while the machine’s size and the guest setup are given separately, by an instance type and a cloud-init description, both covered below:',
     ),
     figure('disks-code', DISKS),
     quiz('check-disks', 'cozy.q.c1-m8-data-disk', 'cozy.q.c1-m8-image-size'),
     text(
       'bus',
-      'Машина подключает диски в том порядке, в каком они перечислены в `disks`, и по умолчанию загружается с первого. Если нужно загрузиться с другого диска, например с установочного образа, ему задают `bootOrder: 1`, не переставляя список. Поле `bus` выбирает, каким устройством диск увидит гостевая система. `virtio` работает быстрее всего, но гостевой системе нужен драйвер virtio, а он есть во всех образах коллекции. `sata` медленнее, зато его понимают и старые системы без этого драйвера.',
-      'The machine attaches the disks in the order they are listed in `disks` and boots from the first one by default. To boot from another disk, such as an installer image, give it `bootOrder: 1` without reordering the list. The `bus` field chooses which device the guest sees the disk as. `virtio` is the fastest, but the guest needs a virtio driver, which every image in the collection has. `sata` is slower, but even old systems without that driver understand it.',
+      'Машина подключает диски в том порядке, в каком они перечислены в `disks`, и по умолчанию загружается с первого. Если нужно загрузиться с другого диска, например с установочного образа, ему задают `bootOrder: 1`, не переставляя список. Поле `bus` выбирает, каким устройством диск увидит гостевая система. `virtio` работает быстрее всего, но гостевой системе нужен драйвер virtio, а он есть во всех образах коллекции; Linux называет такие диски `vda`, `vdb` и дальше по алфавиту. `sata` медленнее, зато его понимают и старые системы без этого драйвера, и в Linux он виден как `sda`.',
+      'The machine attaches the disks in the order they are listed in `disks` and boots from the first one by default. To boot from another disk, such as an installer image, give it `bootOrder: 1` without reordering the list. The `bus` field chooses which device the guest sees the disk as. `virtio` is the fastest, but the guest needs a virtio driver, which every image in the collection has; Linux names such disks `vda`, `vdb` and so on. `sata` is slower, but even old systems without that driver understand it, and Linux shows it as `sda`.',
     ),
     text(
       'cloud-init',
-      'Гостевую систему нужно настроить, то есть завести пользователя, положить файлы и выполнить первые команды. Делать это руками в консоли каждой новой машины долго, и шаги легко забыть. Образы коллекции содержат [[cozy.cloud-init|cloud-init]], программу, которая при первом запуске системы читает описание в формате `#cloud-config` и выполняет его. В Cozystack описание передают полем `cloudInit` машины, а ключи SSH — отдельным полем `sshKeys`. Вот машина `billing` с обоими дисками и описанием, которое создаёт пользователя `learner`, кладёт страницу для веб-сервиса и оставляет отметку о том, что настройка прошла:',
-      'The guest system needs setting up: a user, some files, the first commands. Doing this by hand in the console of every new machine is slow, and steps are easy to forget. The collection images include [[cozy.cloud-init|cloud-init]], a program that reads a `#cloud-config` description on the system’s first boot and carries it out. In Cozystack the description is passed in the machine’s `cloudInit` field, and SSH keys in the separate `sshKeys` field. Here is the machine `billing` with both disks and a description that creates the user `learner`, puts a page in place for the web service and leaves a mark that the setup ran:',
+      'Гостевую систему нужно настроить, то есть завести пользователя, положить файлы и выполнить первые команды. Делать это руками в консоли каждой новой машины долго, и шаги легко забыть. Образы коллекции содержат [[cozy.cloud-init|cloud-init]], программу, которая при первом запуске системы читает описание в формате `#cloud-config` и выполняет его; в vSphere ту же работу делает спецификация настройки гостевой системы (customization specification). В Cozystack описание передают полем `cloudInit` машины, а ключи SSH — отдельным полем `sshKeys`. Вот машина `billing` с обоими дисками и описанием, которое создаёт пользователя `learner`, кладёт страницу для веб-сервиса и оставляет отметку о том, что настройка прошла:',
+      'The guest system needs setting up: a user, some files, the first commands. Doing this by hand in the console of every new machine is slow, and steps are easy to forget. The collection images include [[cozy.cloud-init|cloud-init]], a program that reads a `#cloud-config` description on the system’s first boot and carries it out; in vSphere a guest customization specification does the same job. In Cozystack the description is passed in the machine’s `cloudInit` field, and SSH keys in the separate `sshKeys` field. Here is the machine `billing` with both disks and a description that creates the user `learner`, puts a page in place for the web service and leaves a mark that the setup ran:',
     ),
     figure('vm', VM),
     quiz('check-cloud-init', 'cozy.q.c1-m8-cloud-init'),
+    text(
+      'password',
+      'Описание `cloudInit` хранится в самом приложении VMInstance открытым текстом, и его может прочитать каждый, у кого есть доступ к тенанту, начиная с уровня `view`; консоль Cozystack показывает его и на странице машины. Пароль в описании выше нужен учебной лабораторной, а в боевой машине пользователя заводят без пароля и передают ему ключ SSH полем `sshKeys`.',
+      'The `cloudInit` description is stored in the VMInstance application itself as plain text, and anyone with access to the tenant can read it, from the `view` level up; the Cozystack console shows it on the machine’s page as well. The password in the description above serves the lab, while on a production machine the user is created without a password and gets an SSH key through the `sshKeys` field.',
+    ),
     text(
       'seed',
       'cloud-init выполняет описание один раз на машину: при следующих запусках он видит, что эту машину уже настраивал, и ничего не повторяет. Чарт вычисляет идентификатор машины из её имени и поля `cloudInitSeed`. Если команда поменяла описание и хочет, чтобы гостевая система применила его заново, она меняет `cloudInitSeed`, например с `billing-1` на `billing-2`, и перезапускает машину. Тогда cloud-init видит новый идентификатор и принимает запуск за первый.',
@@ -208,8 +215,8 @@ export const vmLegacy: Lesson = {
     ...more(
       text(
         'profile',
-        'Поле `instanceProfile` выбирает набор настроек KubeVirt под гостевую систему: тип сетевой карты, часы, прошивку. По умолчанию это `ubuntu`. Для других систем есть свои профили, например `cirros`, с которым запускали машину в эталонной записи курса «Основы Cozystack». Профиль не меняет размер машины, а только то, какое оборудование увидит гостевая система.',
-        'The `instanceProfile` field picks a set of KubeVirt settings for the guest system: the network card type, the clock, the firmware. The default is `ubuntu`. Other systems have their own profiles, such as `cirros`, which ran the machine in the reference recording of Cozystack Fundamentals. A profile does not change the machine’s size, only the hardware the guest system sees.',
+        'Поле `instanceProfile` выбирает набор настроек KubeVirt под гостевую систему: тип сетевой карты, часы, прошивку. По умолчанию это `ubuntu`. Для других систем есть свои профили, например `cirros`, с которым машина `demo` курса «Основы Cozystack» работала на платформе, где записывали материалы курсов. Профиль не меняет размер машины, а только то, какое оборудование увидит гостевая система.',
+        'The `instanceProfile` field picks a set of KubeVirt settings for the guest system: the network card type, the clock, the firmware. The default is `ubuntu`. Other systems have their own profiles, such as `cirros`, which the machine `demo` of Cozystack Fundamentals used on the platform where the course materials were recorded. A profile does not change the machine’s size, only the hardware the guest system sees.',
       ),
     ),
     summary(
