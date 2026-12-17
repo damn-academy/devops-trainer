@@ -46,7 +46,7 @@ step(`lab card: ${(await card.locator('h3').textContent())?.trim()}`);
 await shot(page, '1-card');
 await card.locator('button.btn.primary').click();
 step('started');
-await page.locator('.ckl-overlay .ckl-stage').waitFor({ timeout: 240_000 });
+await page.locator('.ckl-overlay .ckl-stage').waitFor({ timeout: 600_000 }); // a C1 lab's setup can wait for a VM import
 step('workspace open');
 await page.waitForFunction(() => document.querySelectorAll('.ckl-node').length === 3 && [...document.querySelectorAll('.ckl-node')].every((n) => n.getAttribute('data-state') === 'ready'), null, { timeout: 120_000, polling: 500 });
 step('three Ready servers on the nodes panel');
