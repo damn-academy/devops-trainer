@@ -179,7 +179,11 @@ describe.skipIf(!enabled)('C1 labs end to end', () => {
       await h.run(`PGPASSWORD=${web2} psql -h postgres-orders-rw.tenant-academy -U web orders`);
       await h.run('\\q');
       await h.reach(lab, 'web-again', 30_000);
-      await h.run('kubectl get events -n tenant-academy');
+      // The step's command lists the database's own events in time order: the mints and the revoke, newest last.
+      const audit = (await h.run('kubectl get events -n tenant-academy --field-selector involvedObject.kind=Postgres,involvedObject.name=orders --sort-by=.lastTimestamp')).out;
+      expect(audit).toMatch(/CredentialIssued\s+postgres\/orders\s+password of user web issued by erin@example\.org/);
+      expect(audit).toMatch(/CredentialRevoked\s+postgres\/orders\s+password of user web revoked by erin@example\.org/);
+      expect(audit).not.toMatch(/redis|demo/i);
       // batch: added under users and readonly.
       const base = h.home.files['orders-users.yaml'];
       h.home.files['orders-users.yaml'] = base.replace('    report: {}\n', '    report: {}\n    batch: {}\n').replace('        - report\n', '        - report\n        - batch\n');
