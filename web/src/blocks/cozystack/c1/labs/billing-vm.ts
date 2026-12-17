@@ -90,7 +90,7 @@ export const BILLING_YAML = MACHINE('u1.small', 'system', 'data', '', noCmt);
 const vm = (c: CozyFacts): VmFact | undefined => c.vms.find((v) => v.ns === NS && v.name === 'billing');
 const guest = (c: CozyFacts) => vm(c)?.guest;
 const guestRan = (c: CozyFacts, re: RegExp) => (guest(c)?.commands ?? []).some((x) => re.test(x));
-const gi = (q: unknown) => { const m = /^(\d+(?:\.\d+)?)(Gi|Mi|Ti)?$/.exec(String(q ?? '')); return m ? Number(m[1]) * ({ Mi: 1 / 1024, Gi: 1, Ti: 1024 } as Record<string, number>)[m[2] ?? 'Gi'] : 0; };
+const gi = (q: unknown) => { const m = /^(\d+(?:\.\d+)?)(Gi|Mi|Ti)?$/.exec(String(q ?? '').trim()); return m ? Number(m[1]) * ({ Mi: 1 / 1024, Gi: 1, Ti: 1024 } as Record<string, number>)[m[2] ?? 'Gi'] : 0; };
 
 export const billingVm: CozyLab = {
   id: 'c1.billing-vm',
@@ -128,7 +128,10 @@ export const billingVm: CozyLab = {
           hint: bi('Впишите в `disks.yaml` образ `ubuntu-24.04`, размеры `20Gi` и `3Gi` и наберите `kubectl apply -f disks.yaml`.', 'Put the image `ubuntu-24.04` and the sizes `20Gi` and `3Gi` into `disks.yaml` and type `kubectl apply -f disks.yaml`.'),
           check: (f) => {
             const s = app(f.c, 'VMDisk', 'system'), d = app(f.c, 'VMDisk', 'data');
-            return (s?.spec.source as { image?: { name?: string } } | undefined)?.image?.name === 'ubuntu-24.04' && gi(s?.spec.storage) >= 20 && !!d && !d.spec.source && gi(d.spec.storage) === 3;
+            // The application API may default an empty `source: {}`: a blank disk is one with no kind of source.
+            const src = (d?.spec.source ?? {}) as Record<string, unknown>;
+            const blank = !['image', 'http', 'disk', 'upload'].some((k) => src[k]);
+            return (s?.spec.source as { image?: { name?: string } } | undefined)?.image?.name === 'ubuntu-24.04' && gi(s?.spec.storage) >= 20 && !!d && blank && gi(d.spec.storage) === 3;
           },
         },
       ],

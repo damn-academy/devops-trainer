@@ -311,6 +311,7 @@ describe.skipIf(!enabled)('c1.billing-vm', () => {
     // DataVolumes are not visible to the tenant (cozystack-basics clusterroles.yaml); the disks' conditions are.
     expect((await h.run('kubectl get datavolumes.cdi.kubevirt.io -n tenant-academy')).out).toMatch(/forbidden/i);
     await h.until('disks Ready', async () => (await h.run('kubectl get vmdisks.apps.cozystack.io -n tenant-academy')).out.match(/^(system|data)\s+True\s+True\s/gm)?.length === 2, 600_000);
+    h.log.push(`VMDISKS ${JSON.stringify((await h.facts()).apps.filter((a) => a.kind === 'VMDisk').map((a) => ({ name: a.name, spec: a.spec })))}`);
     await h.reach(lab, 'disks-ready', 300_000);
     h.fill('billing.yaml', { instanceType: 'u1.small' });
     h.home.files['billing.yaml'] = h.home.files['billing.yaml'].replace('- name: ""', '- name: system').replace('- name: ""', '- name: data');
@@ -357,6 +358,7 @@ describe.skipIf(!enabled)('c1.billing-external', () => {
     await h.until('VMI has 4Gi', async () => /guest: 4Gi/.test((await h.run('kubectl get vmi -n tenant-academy vm-instance-billing -o yaml')).out), 600_000);
     h.as('academy-admin');
     await h.run('kubectl get vm -n tenant-academy vm-instance-billing -o yaml');
-    await h.reach(lab, 'type-live', 300_000);
+    // curl-external needs the guest (checked above on its evidence), so the final goal is checked on its own.
+    await h.until('type-live holds', () => h.holds(lab, 'type-live'), 300_000);
   }, 2_000_000);
 });
