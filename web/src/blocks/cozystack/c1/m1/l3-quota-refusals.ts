@@ -39,6 +39,16 @@ export const QUOTA_QUIZ: QuizItem[] = [
     ),
     ['cozy.pod-quota-refusal'],
   ),
+  mcq(
+    'cozy.q.c1-quota-defaults',
+    bi('В пространство имён тенанта academy добавили под с одним контейнером, для которого никто не задал ни запросов, ни лимитов. Сколько процессора по лимитам он займёт в квоте тенанта?', 'A pod with one container for which nobody set requests or limits was added to the namespace of tenant academy. How much CPU limit does it take in the tenant’s quota?'),
+    options(
+      ['250m', bi('LimitRange `tenant-range-limits` подставляет контейнеру без своих значений лимит в 250m процессора и запрос в 25m, и квота считает эти значения.', 'The LimitRange `tenant-range-limits` gives a container without its own values a limit of 250m CPU and a request of 25m, and the quota counts these values.')],
+      [bi('нисколько, потому что у контейнера нет лимитов', 'none, because the container has no limits'), bi('Квота, которая считает лимиты, не пропустила бы такой под, поэтому LimitRange заранее подставляет ему значения по умолчанию.', 'A quota that counts limits would refuse such a pod, so the LimitRange fills in default values beforehand.')],
+      ['25m', bi('Это запрос по умолчанию. Лимит по умолчанию в десять раз больше.', 'That is the default request. The default limit is ten times larger.')],
+    ),
+    ['cozy.tenant-quota'],
+  ),
 ];
 
 const QUOTAS = `$ kubectl get resourcequota -n tenant-academy
@@ -134,7 +144,7 @@ export const quotaRefusals: Lesson = {
     text(
       'pod-refusal',
       'Во второй раз квота проверяет поды приложения, и здесь всё устроено иначе. cozystack-api не проверяет квоту, когда создаёт приложение, поэтому `kubectl apply` проходит без ошибки, HelmRelease ставит чарт, и оператор начинает создавать поды. Каждый под Kubernetes сверяет с квотой в момент создания, и под, которому не хватило места, не создаётся: это [[cozy.pod-quota-refusal|отказ пода по квоте]]. Оператор повторяет попытки, а через 10 минут контроллер Helm перестаёт ждать, и установка завершается ошибкой, в которой о квоте нет ни слова. Вот база `big` в дочернем тенанте teama с квотой 2 процессора, у которой экземпляр просит 4. Пользователь тенанта видит её так: поды, события пространства имён и условия самого приложения, которые повторяют сообщение установки:',
-      'The second place is the application’s pods, and here everything is different. cozystack-api does not check applications against the quota at creation, so `kubectl apply` succeeds, the HelmRelease installs the chart, and the operator starts creating pods. Kubernetes checks every pod against the quota when it is created, and a pod that does not fit is not created: this is a [[cozy.pod-quota-refusal|pod refusal by the quota]]. The operator keeps retrying, and after 10 minutes the Helm controller stops waiting, and the install fails with a message that says nothing about the quota. This is the database `big` in the child tenant teama with a quota of 2 CPUs, whose instance asks for 4. A tenant user sees it like this: the pods, the namespace events and the conditions of the application itself, which repeat the install message:',
+      'The second place is the application’s pods, and here everything is different. cozystack-api does not check applications against the quota at creation, so `kubectl apply` succeeds, the HelmRelease installs the chart, and the operator starts creating pods. Kubernetes checks every pod against the quota when it is created, and a pod that does not fit is not created: this is a [[cozy.pod-quota-refusal|pod refusal by the quota]]. The operator keeps retrying, and after 10 minutes the Helm controller stops waiting, and the install fails with a message that says nothing about the quota. This is the `big` database in the child tenant teama with a quota of 2 CPUs, whose instance asks for 4. A tenant user sees it like this: the pods, the namespace events and the conditions of the application itself, which repeat the install message:',
     ),
     figure('big', BIG),
     text(
@@ -162,6 +172,7 @@ export const quotaRefusals: Lesson = {
       'One question remains: how do containers for which a chart set no limits pass the quota? A quota that counts limits would refuse such a pod, so the tenant chart creates the LimitRange `tenant-range-limits` next to it. It gives every container without its own values a limit of 250m CPU and 128 MiB of memory and a request of 25m and 128 MiB:',
     ),
     figure('limitrange', LIMITRANGE),
+    quiz('check-defaults', 'cozy.q.c1-quota-defaults'),
     summary(
       'У тенанта с дочерними тенантами две квоты: `tenant-quota` и `tenant-quota-allocated`, из которой вычтено выданное дочерним тенантам, и остаток для новых заказов показывает меньшая. У дочернего тенанта `tenant-quota-allocated` связывает с запасом родителя ресурсы, которые он сам не ограничил. Дочерний тенант, который просит больше остатка, cozystack-api отклоняет при создании и называет остаток. Приложение принимается всегда, а квоту проходит каждый его под отдельно, включая служебные задания чарта с лимитом в один процессор: отказ виден в событии FailedCreate с текстом exceeded quota, а через 10 минут установка завершается ошибкой по истечении времени ожидания, которую повторяют условия приложения. Контейнеры без лимитов получают значения по умолчанию из LimitRange `tenant-range-limits`.',
       'A tenant with child tenants has two quotas: `tenant-quota` and `tenant-quota-allocated`, which has what the child tenants got taken out, and the smaller one shows what is left for new orders. In a child tenant `tenant-quota-allocated` ties to the parent’s pool the resources the child does not bound itself. A child tenant that asks for more than the remainder is refused by cozystack-api at creation, with the remainder named. An application is always accepted, and each of its pods passes the quota on its own, the chart’s service jobs with a limit of one CPU included: a refusal shows in a FailedCreate event with the text exceeded quota, and after 10 minutes the install fails on a timeout, which the application’s conditions repeat. Containers without limits get default values from the LimitRange `tenant-range-limits`.',

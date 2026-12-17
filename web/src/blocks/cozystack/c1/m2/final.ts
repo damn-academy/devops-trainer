@@ -102,7 +102,7 @@ spec:
   },
   mcq(
     'cozy.q.c1-m2f-delete',
-    bi('Через пять минут после удаления базы `reports-test` в списке подов тенанта ещё видны строки `postgres-reports-test-init-job-…` со статусом Completed. Что это значит?', 'Five minutes after the database `reports-test` was deleted, the tenant’s pod list still shows `postgres-reports-test-init-job-…` lines with the status Completed. What does it mean?'),
+    bi('Через пять минут после удаления базы `reports-test` в списке подов тенанта ещё видны строки `postgres-reports-test-init-job-…` со статусом Completed. Что это значит?', 'Five minutes after the `reports-test` database was deleted, the tenant’s pod list still shows `postgres-reports-test-init-job-…` lines with the status Completed. What does it mean?'),
     options(
       [bi('Это хук Helm, который не входит в опись чарта, и через час после завершения Kubernetes сам удалит это задание', 'It is a Helm hook that is not in the chart’s inventory, and Kubernetes deletes the job by itself an hour after it finished'), bi('У задания начальной настройки задан срок жизни 3600 секунд после завершения, а Helm при удалении трогает только объекты из описи.', 'The init job has a time to live of 3600 seconds after it finished, while on deletion Helm touches only the objects in the inventory.')],
       [bi('Удаление не завершилось, и база не удалена', 'The deletion did not finish, and the database is not deleted'), bi('Приложение, HelmRelease, Cluster и тома уже удалены. Завершённое задание удалению не мешает.', 'The application, the HelmRelease, the Cluster and the volumes are already deleted. A completed job does not block the deletion.')],
