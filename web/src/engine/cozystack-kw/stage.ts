@@ -105,7 +105,8 @@ export function ensurePlatform(status: (s: string) => void = () => {}): Promise<
       for (const l of listeners) l(t(L.checking));
       // Where a reload spends its time before bootCozystack's own marks start.
       const t0 = performance.now();
-      const took = (what: string) => console.info(`[cozystack-kw] ${what} at ${Math.round(performance.now() - t0)} ms`);
+      const took = (what: string) => console.info(`[cozystack-kw] ${what} at ${Math.round(performance.now() - t0)} ms (${Math.round(performance.now())} ms after navigation)`);
+      took('platform requested');
       const head = await fetch(`${ASSETS}cozystack-bundle.json`, { method: 'HEAD' }).catch(() => undefined);
       if (!head?.ok || !/json/.test(head.headers.get('content-type') ?? '')) throw new AssetsMissing(t(L.missing));
       const { bootCozystack, IDENTITIES } = await import('./platform');
@@ -230,7 +231,7 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
       const [shellMod, panes, factsMod, { splitArgs }] = await Promise.all([import('./shell'), import('../cloudlab/panes'), import('./facts'), import('../kube-wasm/loader')]);
       const prepared = performance.now();
       await prepareLab(p, o.lab, (x) => status(`${t(L.preparing)}: ${x}`));
-      console.info(`[cozystack-kw] lab ${o.lab.id} prepared in ${Math.round(performance.now() - prepared)} ms`);
+      console.info(`[cozystack-kw] lab ${o.lab.id} prepared in ${Math.round(performance.now() - prepared)} ms (${Math.round(performance.now())} ms after navigation)`);
       Pane = panes.Pane;
       collect = factsMod.collectFacts;
       shell = new shellMod.CozyShell(p.tab, identity, splitArgs, { files: () => p!.files, record: p.record, onContext: (name) => { if (contextLabel) contextLabel.textContent = name; } });
