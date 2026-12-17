@@ -115,7 +115,7 @@ describe.skipIf(!enabled)('C1 labs end to end', () => {
       await h.run("psql -h postgres-orders-rw.tenant-academy app -c 'select count(*) from ticks'");
       await h.reach(lab, 'counted', 30_000);
       await h.run(`kubectl patch postgreses.apps.cozystack.io -n tenant-academy orders --type=merge -p '{"spec":{"size":"2Gi"}}'`);
-      await h.until('shrink refused in the conditions', async () => /can't shrink existing storage from 4Gi to 2Gi/.test((await h.run('kubectl get postgreses.apps.cozystack.io -n tenant-academy orders -o yaml')).out), 240_000);
+      await h.until('shrink refused in the conditions', async () => /can'{1,2}t\s+shrink\s+existing\s+storage\s+from\s+4Gi\s+to\s+2Gi/.test((await h.run('kubectl get postgreses.apps.cozystack.io -n tenant-academy orders -o yaml')).out), 240_000);
       await h.reach(lab, 'shrink-refused', 30_000);
       await sleep(10_000);
       expect(await h.holds(lab, 'restored')).toBe(false);

@@ -108,7 +108,7 @@ export function harness(label: string): Harness {
     } as unknown as ShellIO;
     if (stopAfterMs) setTimeout(() => ac.abort(), stopAfterMs);
     const code = await sh.run(line, io);
-    log.push(`${Date.now() - t0} [${h.home.identity}] $ ${line} -> ${code}\n${out.slice(0, 1500)}`);
+    log.push(`${Date.now() - t0} [${h.home.identity}] $ ${line} -> ${code}\n${out.slice(0, 4000)}`);
     return { code, out };
   };
 

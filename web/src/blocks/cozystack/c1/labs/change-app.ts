@@ -17,7 +17,8 @@ import { NS, POSTGRES_ORDERS, SEED_ORDERS_TABLE, TENANT_ACADEMY, TENANT_TEAMA, a
 
 const ID = 'c1.change-app';
 const WHO = 'academy-admin';
-const SHRINK = "can't shrink existing storage from 4Gi to 2Gi";
+/** The webhook's refusal as kubectl prints it: YAML doubles the apostrophe and may fold the line. */
+const SHRINK = /can'{1,2}t\s+shrink\s+existing\s+storage\s+from\s+4Gi\s+to\s+2Gi/;
 
 const ORDERS_CHANGE_BLANK = bi(`apiVersion: apps.cozystack.io/v1alpha1
 kind: Postgres
