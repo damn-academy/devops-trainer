@@ -602,7 +602,10 @@ export function failedRelease(o: { action: 'install' | 'upgrade'; ns: string; na
   return {
     released: { type: 'Released', status: 'False', reason, message, observedGeneration: o.gen },
     ready: { type: 'Ready', status: 'False', reason, message, observedGeneration: o.gen },
-    history: { action: o.action, apiVersion: 'v2', chartName, chartVersion, firstDeployed: o.previous?.firstDeployed ?? t, lastDeployed: t, name: o.name, namespace: o.ns, status: 'failed', version: (o.previous?.version ?? 0) + 1 },
+    // configDigest and digest are required by the HelmRelease CRD's status.history schema (helm-controller v1.5
+    // api/v2 snapshot types): without them the API refused the whole status update with 422, the failure was
+    // never recorded, and the release was retried as if nothing had happened.
+    history: { action: o.action, apiVersion: 'v2', chartName, chartVersion, configDigest: `sha256:${'0'.repeat(64)}`, digest: `sha256:${'0'.repeat(64)}`, firstDeployed: o.previous?.firstDeployed ?? t, lastDeployed: t, name: o.name, namespace: o.ns, status: 'failed', version: (o.previous?.version ?? 0) + 1 },
   };
 }
 

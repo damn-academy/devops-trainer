@@ -168,6 +168,8 @@ describe('cozystack lab: helpers', () => {
     expect(f.ready.message).toBe('Helm install failed for release tenant-academy/postgres-orders with chart postgres@0.0.0+abc: failed post-install: 1 error occurred:\n\t* job postgres-orders-init-job failed: BackoffLimitExceeded');
     expect(f.history).toMatchObject({ action: 'install', status: 'failed', version: 1, chartName: 'postgres', chartVersion: '0.0.0+abc' });
     expect(failedRelease({ action: 'upgrade', ns: 'n', name: 'r', chart: 'c@1', phase: 'post-upgrade', error: 'timed out waiting for the condition', gen: 2, previous: { version: 3, firstDeployed: 'x' } }).history).toMatchObject({ status: 'failed', version: 4, firstDeployed: 'x' });
+    // The HelmRelease CRD requires both digests in every history entry; without them the status update got 422.
+    expect(f.history).toMatchObject({ configDigest: expect.stringMatching(/^sha256:[0-9a-f]{64}$/), digest: expect.stringMatching(/^sha256:[0-9a-f]{64}$/) });
     expect([durationMs('10m0s'), durationMs('5m'), durationMs('300s'), durationMs('1h30m'), durationMs('')]).toEqual([600_000, 300_000, 300_000, 5_400_000, 600_000]);
   });
 
