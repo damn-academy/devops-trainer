@@ -20,3 +20,16 @@ describe('lab terminal help', () => {
     }
   });
 });
+
+describe('lab terminal help in the language of the page', () => {
+  it('describes the commands in Russian on the Russian site and in English on the English one', async () => {
+    const { setLang } = await import('../src/core/i18n');
+    setLang('ru');
+    const ru = helpRows().map(([, d]) => d).join('\n');
+    expect(ru).toContain('файлы домашней папки');
+    expect(ru).not.toContain('the files in your home directory');
+    setLang('en');
+    const en = helpRows().map(([, d]) => d).join('\n');
+    expect(en).toContain('the files in your home directory');
+  });
+});

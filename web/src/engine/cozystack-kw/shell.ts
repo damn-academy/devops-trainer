@@ -19,7 +19,7 @@ import { Editor } from '../cloudlab/gitops/editor';
 import { newRecorder, orderedByKubectl, remember, type Recorder } from './record';
 import { accountName, checkPassword, recordConnection, wasManagedAccount } from './credentials';
 import { findRoute, resolveName } from './net/routes';
-import { bi, t } from '../../core/i18n';
+import { bi, t, type Bi } from '../../core/i18n';
 import { extensionCommand, extensionCommands, type CommandCtx } from './ext';
 import './extensions';
 import { Contexts, type ClusterEndpoint } from './tenantk8s/contexts';
@@ -34,22 +34,22 @@ const OFF = '\x1b[0m';
 /** kubectl drain waits forever for a pod a disruption budget protects; one kubectl runs at a time in the tab, so a drain without its own --timeout gets this one. */
 export const DRAIN_TIMEOUT = '240s';
 
-const HELP: [string, string][] = [
-  ['kubectl <args>', 'kubectl against the platform, as the identity chosen above (k is short for it)'],
-  ['kubectl get <what> -w', 'watch the rows change; Ctrl+C stops it'],
-  ['watch [-n SEC] <command>', 'run a command every 2 seconds; Ctrl+C stops it'],
-  ['psql -h <cluster>-rw[.<namespace>] [-U user] [db]', 'a psql prompt on the Postgres of an application; it asks for the password (PGPASSWORD, PGUSER and ~/.pgpass work); \\q leaves it'],
-  ['virtctl console -n <ns> <vmi>', 'the serial console of a virtual machine; Ctrl+] leaves it'],
-  ['node fail|recover <srv1|srv2|srv3>', 'power a server off (no more heartbeats) or on again'],
-  ['ls, cat <file>', 'the files in your home directory'],
-  ['nano <file>', 'edit a file (Ctrl+S saves, Ctrl+X leaves); vi and edit open the same editor'],
-  ['cp <from> <to>', 'copy a file in your home directory'],
-  ["sed [-i] 's/old/new/' <file>", 'replace text in a file (-i writes it back); also after a pipe'],
-  ['<cmd> | grep|head|tail|wc|sort|sed', 'filter the output of a command'],
-  ['<cmd> | base64 [-d]', 'encode (or decode with -d) base64, as in the data of a Secret'],
-  ['<cmd> > <file>, <cmd> >> <file>', 'write (or append) the output of a command to a file of your home directory'],
-  ['export NAME=value, $NAME, $(command)', 'variables and command substitution, as in bash'],
-  ['history, clear, echo, env', 'the usual shell built-ins'],
+const HELP: [string, Bi][] = [
+  ['kubectl <args>', bi('kubectl к платформе от имени учётной записи, выбранной выше (k — короткая форма)', 'kubectl against the platform, as the identity chosen above (k is short for it)')],
+  ['kubectl get <what> -w', bi('следить, как меняются строки; Ctrl+C останавливает', 'watch the rows change; Ctrl+C stops it')],
+  ['watch [-n SEC] <command>', bi('запускать команду каждые 2 секунды; Ctrl+C останавливает', 'run a command every 2 seconds; Ctrl+C stops it')],
+  ['psql -h <cluster>-rw[.<namespace>] [-U user] [db]', bi('приглашение psql к Postgres приложения; спрашивает пароль (работают PGPASSWORD, PGUSER и ~/.pgpass); \\q выходит', 'a psql prompt on the Postgres of an application; it asks for the password (PGPASSWORD, PGUSER and ~/.pgpass work); \\q leaves it')],
+  ['virtctl console -n <ns> <vmi>', bi('последовательная консоль виртуальной машины; Ctrl+] выходит', 'the serial console of a virtual machine; Ctrl+] leaves it')],
+  ['node fail|recover <srv1|srv2|srv3>', bi('выключить сервер (он перестаёт отвечать) или включить снова', 'power a server off (no more heartbeats) or on again')],
+  ['ls, cat <file>', bi('файлы домашней папки', 'the files in your home directory')],
+  ['nano <file>', bi('редактировать файл (Ctrl+S сохраняет, Ctrl+X выходит); vi и edit открывают тот же редактор', 'edit a file (Ctrl+S saves, Ctrl+X leaves); vi and edit open the same editor')],
+  ['cp <from> <to>', bi('скопировать файл в домашней папке', 'copy a file in your home directory')],
+  ["sed [-i] 's/old/new/' <file>", bi('заменить текст в файле (-i записывает обратно); работает и после конвейера', 'replace text in a file (-i writes it back); also after a pipe')],
+  ['<cmd> | grep|head|tail|wc|sort|sed', bi('отфильтровать вывод команды', 'filter the output of a command')],
+  ['<cmd> | base64 [-d]', bi('закодировать в base64 (или раскодировать с -d), как данные Secret', 'encode (or decode with -d) base64, as in the data of a Secret')],
+  ['<cmd> > <file>, <cmd> >> <file>', bi('записать (или дописать) вывод команды в файл домашней папки', 'write (or append) the output of a command to a file of your home directory')],
+  ['export NAME=value, $NAME, $(command)', bi('переменные и подстановка команд, как в bash', 'variables and command substitution, as in bash')],
+  ['history, clear, echo, env', bi('обычные встроенные команды оболочки', 'the usual shell built-ins')],
 ];
 
 /**
@@ -57,24 +57,24 @@ const HELP: [string, string][] = [
  * `help` lists every client the course uses, so a learner in the capstone,
  * where hints name no commands, knows what the terminal has.
  */
-const COMMAND_HELP: Record<string, [string, string][]> = {
-  git: [['git clone|add|commit|push|pull|status|log', 'Git against the repositories of the lab (http://git.lab/…)']],
-  cd: [['cd, pwd, mkdir, rm', 'move around and change the files of your home directory']],
-  flux: [['flux install|create|get|reconcile …', 'the Flux CLI on a tenant cluster (--kubeconfig or --context of that cluster)']],
-  'kafka-console-producer.sh': [['kafka-console-producer.sh --bootstrap-server <host:9092> --topic <t>', 'send the lines you type to a Kafka topic; Ctrl+C stops it']],
-  'kafka-console-consumer.sh': [['kafka-console-consumer.sh --bootstrap-server <host:9092> --topic <t> [--from-beginning]', 'read messages of a Kafka topic']],
-  'kafka-topics.sh': [['kafka-topics.sh --bootstrap-server <host:9092> --list|--describe', 'the topics of a Kafka cluster']],
-  'redis-cli': [['redis-cli -h <host> [-a <password>] <command>', 'a Redis client (PING, SET, GET, INFO, SENTINEL …)']],
-  mysql: [['mysql -h <host> -u <user> -p<password> [-D db] [-e "SQL"]', 'a MariaDB client']],
-  'clickhouse-client': [['clickhouse-client --host <host> --user <u> --password <p> [--query "SQL"]', 'a ClickHouse client']],
-  rabbitmqadmin: [['rabbitmqadmin -H <host> -u <user> -p <password> list queues …', 'the RabbitMQ management client']],
-  'amqp-publish': [['amqp-declare-queue, amqp-publish, amqp-get --url amqp://…', 'send and read RabbitMQ messages over AMQP']],
-  aws: [['aws --endpoint-url <url> s3 ls|cp|rm …', 'the S3 client for buckets']],
+const COMMAND_HELP: Record<string, [string, Bi][]> = {
+  git: [['git clone|add|commit|push|pull|status|log', bi('Git с репозиториями лабораторной (http://git.lab/…)', 'Git against the repositories of the lab (http://git.lab/…)')]],
+  cd: [['cd, pwd, mkdir, rm', bi('переходить по папкам и менять файлы домашней папки', 'move around and change the files of your home directory')]],
+  flux: [['flux install|create|get|reconcile …', bi('Flux CLI для кластера тенанта (--kubeconfig или --context этого кластера)', 'the Flux CLI on a tenant cluster (--kubeconfig or --context of that cluster)')]],
+  'kafka-console-producer.sh': [['kafka-console-producer.sh --bootstrap-server <host:9092> --topic <t>', bi('отправлять набранные строки в топик Kafka; Ctrl+C останавливает', 'send the lines you type to a Kafka topic; Ctrl+C stops it')]],
+  'kafka-console-consumer.sh': [['kafka-console-consumer.sh --bootstrap-server <host:9092> --topic <t> [--from-beginning]', bi('читать сообщения топика Kafka', 'read messages of a Kafka topic')]],
+  'kafka-topics.sh': [['kafka-topics.sh --bootstrap-server <host:9092> --list|--describe', bi('топики кластера Kafka', 'the topics of a Kafka cluster')]],
+  'redis-cli': [['redis-cli -h <host> [-a <password>] <command>', bi('клиент Redis (PING, SET, GET, INFO, SENTINEL …)', 'a Redis client (PING, SET, GET, INFO, SENTINEL …)')]],
+  mysql: [['mysql -h <host> -u <user> -p<password> [-D db] [-e "SQL"]', bi('клиент MariaDB', 'a MariaDB client')]],
+  'clickhouse-client': [['clickhouse-client --host <host> --user <u> --password <p> [--query "SQL"]', bi('клиент ClickHouse', 'a ClickHouse client')]],
+  rabbitmqadmin: [['rabbitmqadmin -H <host> -u <user> -p <password> list queues …', bi('клиент управления RabbitMQ', 'the RabbitMQ management client')]],
+  'amqp-publish': [['amqp-declare-queue, amqp-publish, amqp-get --url amqp://…', bi('отправлять и читать сообщения RabbitMQ по AMQP', 'send and read RabbitMQ messages over AMQP')]],
+  aws: [['aws --endpoint-url <url> s3 ls|cp|rm …', bi('клиент S3 для бакетов', 'the S3 client for buckets')]],
 };
 /** The help rows of the terminal: the shell's own, then every command a lab registered. */
 export function helpRows(): [string, string][] {
-  const rows = [...HELP];
-  for (const c of extensionCommands()) rows.push(...(c.help ?? c.names.flatMap((n) => COMMAND_HELP[n] ?? [])));
+  const rows: [string, string][] = HELP.map(([c, d]) => [c, t(d)]);
+  for (const c of extensionCommands()) rows.push(...(c.help ?? c.names.flatMap((n) => (COMMAND_HELP[n] ?? []).map(([cmd, d]): [string, string] => [cmd, t(d)]))));
   return rows;
 }
 
@@ -326,7 +326,7 @@ export class CozyShell implements Machine {
     if (!cmd) return 0;
     switch (cmd) {
       case 'help':
-        io.out(`${BOLD}Commands${OFF}\n`);
+        io.out(`${BOLD}${t(bi("Команды", "Commands"))}${OFF}\n`);
         for (const [c, d] of helpRows()) io.out(`  ${c.padEnd(40)} ${DIM}${d}${OFF}\n`);
         return 0;
       case 'clear': io.clear(); return 0;
