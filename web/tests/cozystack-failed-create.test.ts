@@ -88,7 +88,7 @@ describe('Redis sentinels after a smaller preset', () => {
     const { ensureSentinelDeployment } = await import('../src/engine/cozystack-kw/apps/redis');
     const patches: Obj[] = [];
     const old = { metadata: { name: 'rfs-redis-sessions', namespace: 'tenant-academy' }, spec: { replicas: 3, template: { spec: { containers: [{ name: 'sentinel', image: 'redis:8', resources: { limits: { cpu: '32', memory: '16Gi' } } }] } } } };
-    const kube = new Kube(async (path, init) => {
+    const kube = new Kube(async (_path, init) => {
       const method = init?.method ?? 'GET';
       if (method === 'POST') return new Response('{}', { status: 409 });
       if (method === 'PATCH') { patches.push(JSON.parse(String(init!.body))); return Response.json({}); }
