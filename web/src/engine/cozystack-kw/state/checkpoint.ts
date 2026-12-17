@@ -24,7 +24,19 @@ export async function checkpointKey(version: string, bundle: string): Promise<st
   return `cozystack:1:${version}:${Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('')}`;
 }
 
-export function indexedDBStore(): CheckpointStore {
+/**
+ * Where a lab's platform lives: the course's shared platform ('course'), a
+ * platform of the lab's own (`lab:<id>`, CozyLab.platform 'own'), or, for an
+ * exam, a fresh platform that is never restored or saved (null).
+ */
+export type PlatformScope = string | null;
+export function platformScope(lab: { id: string; platform?: 'course' | 'own' }, exam: boolean): PlatformScope {
+  if (exam) return null;
+  return lab.platform === 'own' ? `lab:${lab.id}` : 'course';
+}
+
+/** One checkpoint per scope: a lab with a platform of its own keeps the course's checkpoint intact. */
+export function indexedDBStore(scope = 'course'): CheckpointStore {
   let opening: Promise<IDBDatabase> | undefined;
   const open = () => opening ??= new Promise((resolve, reject) => {
     const request = indexedDB.open('damn-academy-cozystack', 1);
@@ -44,14 +56,16 @@ export function indexedDBStore(): CheckpointStore {
     });
   }
   return {
-    async read() { return (await transaction('readonly', (s) => s.getAll()))[0]; },
+    async read() { return (await transaction('readonly', (s) => s.get(scope))) as Checkpoint | undefined; },
     async write(value) {
       await transaction('readwrite', (s) => {
-        s.clear();
-        return s.put(value, value.key);
+        // Checkpoints of the single-slot layout were keyed by their version key (cozystack:1:…).
+        const keys = s.getAllKeys();
+        keys.onsuccess = () => { for (const k of keys.result) if (typeof k === 'string' && k.startsWith('cozystack:')) s.delete(k); };
+        return s.put(value, scope);
       });
     },
-    async clear() { await transaction('readwrite', (s) => s.clear()); },
+    async clear() { await transaction('readwrite', (s) => s.delete(scope)); },
   };
 }
 

@@ -259,6 +259,12 @@ export interface CozyLab {
   /** One paragraph on the lab's landing, before Start. */
   intro: Bi;
   identity: IdentityId;
+  /**
+   * 'own': the lab runs on a clean platform of its own, saved apart from the
+   * course's shared platform (the capstone); 'course' (default): the shared
+   * platform that carries the tenant from lab to lab.
+   */
+  platform?: 'course' | 'own';
   /** Manifests (YAML) applied as the platform administrator before the lab starts, if their objects are missing. */
   prepare?: string[];
   /** Files in the learner's home directory: name → content (a Bi gives the comments of a draft in the page's language). */

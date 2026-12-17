@@ -77,7 +77,7 @@ export function mountCozyLab(el: HTMLElement, props: { lab: string; mode?: 'less
         if (!window.confirm(t(L.confirmReset))) return;
         reset.disabled = true;
         // Available even when a corrupt checkpoint prevented WASM from booting.
-        void import('./stage').then(({ resetPlatform }) => resetPlatform()).catch((e) => {
+        void Promise.all([import('./stage'), import('./state/checkpoint')]).then(([{ resetPlatform }, { platformScope }]) => resetPlatform(platformScope(lab, false))).catch((e) => {
           reset.disabled = false;
           card.append(h('p.err', { role: 'alert' }, `${t(L.resetFailed)} ${String(e)}`));
         });

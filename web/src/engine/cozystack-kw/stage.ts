@@ -21,7 +21,7 @@ import type { Recorder } from './record';
 import { prepareLab } from './prepare';
 import { ASSETS, IDENTITY_LABELS, countOf, kubeSource } from './widget';
 import './stage.css';
-import { checkpoints, checkpointKey, indexedDBStore, readCheckpoint } from './state/checkpoint';
+import { checkpoints, checkpointKey, indexedDBStore, platformScope, readCheckpoint, type PlatformScope } from './state/checkpoint';
 import { session } from './state/session';
 
 const L = {
@@ -32,6 +32,7 @@ const L = {
   saveFailed: bi('Не удалось сохранить платформу.', 'Could not save the platform.'), // ru-review
   saved: bi('Платформа сохранена', 'Platform saved'), // ru-review
   checking: bi('Проверяем файлы платформы', 'Checking the platform files'),
+  switching: bi('Эта работа идёт на своей платформе, а во вкладке помещается только одна платформа, поэтому страница сохранит текущую и перезагрузится. После перезагрузки откройте работу ещё раз.', 'This work runs on a platform of its own, and a tab holds only one platform, so the page will save the current one and reload. After the reload, open the work again.'),
   starting: bi('Платформа запускается', 'The platform is starting'),
   preparing: bi('Готовим лабораторную', 'Preparing the lab'),
   missing: bi('Лабораторные этого курса на сайте пока не опубликованы: файлов платформы нет, поэтому запустить её здесь нельзя.', 'The labs of this course are not published on this site yet: the platform files are missing, so the lab cannot run here.'),
@@ -75,16 +76,18 @@ interface Platform {
   identity: IdentityId;
   identities: Identity[];
   checkpoint: ReturnType<typeof checkpoints>;
+  scope: PlatformScope;
   saveError?: string;
 }
 
 let platformP: Promise<Platform> | null = null;
+let platformScopeNow: PlatformScope | undefined;
 let activePlatform: Platform | undefined;
 
 /** Also callable from the lab card when a damaged snapshot prevented boot. */
-export async function resetPlatform(): Promise<void> {
-  if (activePlatform) await activePlatform.checkpoint.reset();
-  else await indexedDBStore().clear();
+export async function resetPlatform(scope: PlatformScope = 'course'): Promise<void> {
+  if (activePlatform && activePlatform.scope === scope) await activePlatform.checkpoint.reset();
+  else if (scope !== null) await indexedDBStore(scope).clear();
   location.reload();
 }
 const progress: string[] = [];
@@ -92,8 +95,23 @@ let listeners: ((s: string) => void)[] = [];
 
 export class AssetsMissing extends Error {}
 
-/** Boots the platform once per page visit; later calls return the same one. */
-export function ensurePlatform(status: (s: string) => void = () => {}): Promise<Platform> {
+/**
+ * Boots the platform once per page visit; later calls return the same one.
+ * A tab holds one kube.wasm, so a lab of another scope (the capstone's own
+ * platform, a fresh exam platform) saves the running platform and reloads the
+ * page: the first lab started after the reload boots its own.
+ */
+export function ensurePlatform(status: (s: string) => void = () => {}, scope: PlatformScope = 'course'): Promise<Platform> {
+  if (platformP && platformScopeNow !== scope) {
+    status(t(L.switching));
+    return (async () => {
+      const running = await platformP!.catch(() => undefined);
+      if (running && running.scope !== null) await running.checkpoint.save().catch(() => {});
+      location.reload();
+      return new Promise<Platform>(() => {});
+    })();
+  }
+  platformScopeNow = scope;
   listeners.push(status);
   if (progress.length) status(progress.join(' · '));
   if (!platformP) {
@@ -111,8 +129,9 @@ export function ensurePlatform(status: (s: string) => void = () => {}): Promise<
       const bundleText = await response.text();
       const bundle = JSON.parse(bundleText);
       const key = await checkpointKey(bundle.cozystack, bundleText);
-      const store = indexedDBStore();
-      const restore = await readCheckpoint(store, key, (reason) => say(t(reason === 'version' ? L.discarded : L.invalid))).catch((e) => {
+      const store = indexedDBStore(scope ?? 'exam');
+      // An exam platform is always fresh: nothing is restored into it and it is never saved.
+      const restore = scope === null ? undefined : await readCheckpoint(store, key, (reason) => say(t(reason === 'version' ? L.discarded : L.invalid))).catch((e) => {
         say(`${t(L.saveFailed)} ${String(e)}`);
         return undefined;
       });
@@ -125,9 +144,10 @@ export function ensurePlatform(status: (s: string) => void = () => {}): Promise<
         onLog: (l) => console.info(`[cozystack-kw] ${l}`),
       });
       (globalThis as unknown as { __cozystackTab?: unknown }).__cozystackTab = tab;
-      const checkpoint = checkpoints(tab, key, store);
+      const saving = checkpoints(tab, key, store);
+      const checkpoint: typeof saving = scope === null ? { save: async () => {}, reset: async () => {} } : saving;
       const p: Platform = {
-        tab, record: session.record, identities: IDENTITIES, checkpoint,
+        tab, record: session.record, identities: IDENTITIES, checkpoint, scope,
         get files() { return session.files; }, set files(v) { session.files = v; },
         get identity() { return session.identity; }, set identity(v) { session.identity = v; },
       };
@@ -140,7 +160,7 @@ export function ensurePlatform(status: (s: string) => void = () => {}): Promise<
       activePlatform = p;
       return p;
     })();
-    platformP.catch(() => { platformP = null; progress.length = 0; });
+    platformP.catch(() => { platformP = null; platformScopeNow = undefined; progress.length = 0; });
   }
   return platformP.finally(() => { listeners = listeners.filter((l) => l !== status); });
 }
@@ -218,7 +238,7 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
 
   return {
     async boot(status) {
-      p = await ensurePlatform(status);
+      p = await ensurePlatform(status, platformScope(o.lab, !!o.exam));
       status(t(L.preparing));
       const [shellMod, panes, factsMod, { splitArgs }] = await Promise.all([import('./shell'), import('../cloudlab/panes'), import('./facts'), import('../kube-wasm/loader')]);
       await prepareLab(p, o.lab, (x) => status(`${t(L.preparing)}: ${x}`));
@@ -277,7 +297,7 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
       reset.addEventListener('click', () => {
         if (!window.confirm(t(L.confirmReset))) return;
         reset.disabled = true;
-        void resetPlatform().catch((e) => {
+        void resetPlatform(p!.scope).catch((e) => {
           reset.disabled = false;
           toast.textContent = `${t(L.saveFailed)} ${String(e)}`;
         });
