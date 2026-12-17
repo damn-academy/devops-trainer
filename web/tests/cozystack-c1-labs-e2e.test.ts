@@ -14,7 +14,7 @@
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { C1_LABS } from '../src/blocks/cozystack/c1/labs';
 import type { Bundle } from '../src/engine/cozystack-kw/helm';
 import type { CozyFacts, CozyLab, CozyStepFacts, IdentityId } from '../src/engine/cozystack-kw/lab-types';
@@ -151,6 +151,19 @@ describe.skipIf(!enabled)('C1 labs: every lab reaches its goals', () => {
     h.consoleHost = con.consoleHost;
     await until('three Ready nodes', async () => (await h.collect(h.tab, h.record)).nodes.filter((n) => n.ready).length === 3);
   }, 600_000);
+  // After each lab: the tenant's storage quota in use and every claim with its owner, so a leak shows up (COZYSTACK_LAB_LOG).
+  afterEach(async (ctx) => {
+    if (!h.tab) return;
+    const q = await h.tab.client.getOr('/api/v1/namespaces/tenant-academy/resourcequotas/tenant-quota');
+    const pvcs = (await h.tab.client.getOr('/api/v1/namespaces/tenant-academy/persistentvolumeclaims'))?.items ?? [];
+    const owners = await Promise.all(pvcs.map(async (c: { metadata: { name: string; ownerReferences?: { kind: string; name: string; apiVersion: string }[] } }) => {
+      const o = c.metadata.ownerReferences?.[0];
+      return o ? `${o.kind}/${o.name}` : 'none';
+    }));
+    const line = `STORAGE after ${ctx.task.name.slice(0, 40)}: used ${q?.status?.used?.['requests.storage']} of ${q?.status?.hard?.['requests.storage']}; claims ${pvcs.length}: ${pvcs.map((c: { metadata: { name: string }; spec: { resources: { requests: { storage: string } } } }, i: number) => `${c.metadata.name}=${c.spec.resources.requests.storage}<-${owners[i]}`).join(', ')}`;
+    h.log.push(line);
+    console.log(line);
+  });
   afterAll(() => {
     h.tab?.stop();
     // COZYSTACK_LAB_LOG=<file> keeps the whole trace (vitest drops console output of passing runs).
