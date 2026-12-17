@@ -5,14 +5,19 @@ export interface LogLine { ns: string; pod: string; container: string; line: str
 const buffers = new Map<string, LogLine[]>();
 const opened: { ns: string; app?: string; query: string; who: string; at: number }[] = [];
 const subscribers = new Set<(line: LogLine) => void>();
-const LIMIT = 256;
-const CHAR_BUDGET = 2 * 1024 * 1024;
-let characters = 0;
-function trimBudget(): void {
-  characters = [...buffers.values()].reduce((n, rows) => n + rows.reduce((s, l) => s + l.line.length + l.pod.length + l.container.length + l.ns.length + l.at.length, 0), 0);
+// A database under the load of many clients logs a statement per client (obs/load.ts): the lines of the
+// statements that waited for a lock must outlive the load that runs on after it.
+const LIMIT = 4096;
+const CHAR_BUDGET = 4 * 1024 * 1024;
+let characters = 0, sinceCount = 0;
+const size = (l: LogLine) => l.line.length + l.pod.length + l.container.length + l.ns.length + l.at.length;
+/** Keeps the logs within the budget; `added` counts one new line without walking every buffer (a full count every 200 lines). */
+function trimBudget(added?: number): void {
+  if (added === undefined || ++sinceCount >= 200) { characters = [...buffers.values()].reduce((n, rows) => n + rows.reduce((s, l) => s + size(l), 0), 0); sinceCount = 0; }
+  else characters += added;
   while (characters > CHAR_BUDGET && buffers.size) {
     const key = buffers.keys().next().value!, rows = buffers.get(key)!;
-    for (const l of rows) characters -= l.line.length + l.pod.length + l.container.length + l.ns.length + l.at.length;
+    for (const l of rows) characters -= size(l);
     buffers.delete(key);
   }
 }
@@ -23,7 +28,7 @@ export function appendLog(ns: string, pod: string, container: string, line: stri
   if (rows.length > LIMIT) rows.splice(0, rows.length - LIMIT);
   buffers.set(key, rows);
   if (buffers.size > 128) buffers.delete(buffers.keys().next().value!);
-  trimBudget();
+  trimBudget(size(rows[rows.length - 1]));
   for (const sub of subscribers) {
     try { sub(rows[rows.length - 1]); } catch { subscribers.delete(sub); }
   }
@@ -42,10 +47,10 @@ export function podApp(pod: Obj): string {
 }
 
 /** Envelopes verified against the pinned sources (see each branch). */
-export function applicationLog(kind: string, pod: string, message: string, now = new Date()): string {
+export function applicationLog(kind: string, pod: string, message: string, now = new Date(), pid = 28): string {
   const iso = now.toISOString(), date = iso.slice(0, 10), time = iso.slice(11, 23);
   // golden screenshots/09-logs.png: CNPG JSON envelope and PostgreSQL record.
-  if (kind === 'postgres') return JSON.stringify({ level: 'info', ts: iso, logger: 'postgres', msg: 'record', logging_pod: pod, record: { log_time: `${date} ${time} UTC`, process_id: '28', error_severity: message.startsWith('FATAL') ? 'FATAL' : message.startsWith('ERROR') ? 'ERROR' : 'LOG', message: message.replace(/^(?:FATAL|ERROR):\s*/, '') } });
+  if (kind === 'postgres') return JSON.stringify({ level: 'info', ts: iso, logger: 'postgres', msg: 'record', logging_pod: pod, record: { log_time: `${date} ${time} UTC`, process_id: String(pid), error_severity: message.startsWith('FATAL') ? 'FATAL' : message.startsWith('ERROR') ? 'ERROR' : 'LOG', message: message.replace(/^(?:FATAL|ERROR):\s*/, '') } });
   // redis 8.4.0 src/server.c serverLogRaw, also golden 09-logs.png sentinel.
   if (kind === 'redis' || kind === 'sentinel') {
     const month = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][now.getUTCMonth()];
@@ -67,11 +72,11 @@ export function applicationLog(kind: string, pod: string, message: string, now =
 /** Activity records for clients/operators; call when the corresponding operation
  * happens, rather than emitting fake connection activity from an idle server.
  * Kafka, ClickHouse and SeaweedFS activity records use verbose logging levels. */
-export function emitActivity(ns: string, pod: string, container: string, kind: string, details: { query?: string; path?: string; offset?: number; at?: Date } = {}): void {
+export function emitActivity(ns: string, pod: string, container: string, kind: string, details: { query?: string; path?: string; offset?: number; at?: Date; /** The PostgreSQL backend that ran the query (process_id). */ pid?: number } = {}): void {
   const now = details.at ?? new Date();
   let line: string;
   // PostgreSQL 17 src/backend/tcop/postgres.c exec_simple_query log_statement.
-  if (kind === 'postgres') line = applicationLog(kind, pod, `statement: ${details.query ?? 'SELECT 1'}`, now);
+  if (kind === 'postgres') line = applicationLog(kind, pod, `statement: ${details.query ?? 'SELECT 1'}`, now, details.pid);
   // Redis 8.4.0 src/rdb.c backgroundSaveDoneHandlerDisk.
   else if (kind === 'redis') line = applicationLog(kind, pod, 'Background saving terminated with success', now);
   // golden screenshots/09-logs.png; redis sentinel.c sentinelFlushConfig.

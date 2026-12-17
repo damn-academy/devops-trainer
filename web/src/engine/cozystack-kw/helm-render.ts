@@ -36,11 +36,41 @@ export async function helmValues(kube: Kube, hr: Obj, defaults: Obj = {}): Promi
   return mergeValues(values, hr.spec?.values ?? {});
 }
 
+const revisions = new WeakMap<BundleChart, Promise<string | undefined>>();
+/**
+ * The chart's version as helm-controller sees it in 1.8.0: the placeholder
+ * 0.0.0 of Chart.yaml with the digest of the chart's artifact, 0.0.0+<12 hex>
+ * (goldens 03-postgres.txt `postgres@0.0.0+746fab0ad290`, the WorkloadMonitor
+ * VERSION `0.0.0+746fab0ad290`). The bundle records the digests the goldens
+ * show; for a chart the goldens never printed, the digest is the SHA-256 of
+ * the chart's files, in the same format.
+ */
+export function chartRevision(chart: BundleChart): Promise<string | undefined> {
+  if (chart.version) return Promise.resolve(chart.version);
+  if (!chart.files) return Promise.resolve(undefined);
+  let r = revisions.get(chart);
+  if (!r) {
+    const text = Object.keys(chart.files).sort().map((k) => `${k}\0${chart.files![k]}\0`).join('');
+    r = crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
+      .then((d) => `0.0.0+${[...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 12)}`);
+    revisions.set(chart, r);
+  }
+  return r;
+}
+
+/** The chart's files with Chart.yaml at the release's version, so that `.Chart.Version` renders as helm-controller has it. */
+async function filesAt(chart: BundleChart): Promise<Record<string, string> | undefined> {
+  const version = await chartRevision(chart);
+  const yaml = chart.files?.['Chart.yaml'];
+  if (!version || !yaml) return chart.files;
+  return { ...chart.files, 'Chart.yaml': btoa(atob(yaml).replace(/^version:.*$/m, `version: ${version}`)) };
+}
+
 export async function renderChart(kube: Kube, hr: Obj, chart: BundleChart, bundle: Bundle): Promise<string> {
   const api = (globalThis as typeof globalThis & { cozyWasm?: CozyWasm }).cozyWasm;
   if (!api?.renderChart) throw new Error('cozy.wasm does not provide the Helm renderer; rebuild the platform assets');
   return api.renderChart(JSON.stringify({
-    files: chart.files, values: await helmValues(kube, hr, bundle.defaultValues),
+    files: await filesAt(chart), values: await helmValues(kube, hr, bundle.defaultValues),
     name: hr.spec?.releaseName ?? hr.metadata.name,
     namespace: hr.spec?.targetNamespace ?? hr.metadata.namespace,
     revision: (hr.status?.history?.[0]?.version ?? 0) + 1,

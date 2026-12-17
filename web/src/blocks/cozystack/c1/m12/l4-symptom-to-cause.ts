@@ -77,14 +77,14 @@ kubectl get resourcequota -n tenant-academy
 kubectl get credentials.core.cozystack.io -n tenant-academy
 # then: the tenant's dashboards and alerts, the Metrics and Logs tabs in the console`;
 
-const TRACES = `# 1. quota (golden 08-quota.txt)
+const TRACES = `# 1. quota
 Warning  FailedCreate  job/postgres-big-1-initdb  Error creating: pods "postgres-big-1-initdb-jdrsv" is forbidden: exceeded quota: tenant-quota, requested: limits.cpu=4,limits.memory=8Gi,…
 
-# 4. a dependency (golden 06-bucket.txt)
+# 4. a dependency
 WorkloadsReady=False BucketClaimNotReady: BucketClaim bucket-artifacts of bucket class tenant-root is not provisioned
 Warning  FailedCreateBucket  19s (x21 over 6m41s)  cosi-controller-manager  bucketclasses.objectstorage.k8s.io "tenant-root" not found
 
-# 5. a chart check (packages/apps/postgres/templates/init-script.yaml)
+# 5. a chart check
 Released=False InstallFailed: Helm install failed for release tenant-academy/postgres-audit … \`users.postgres\` is forbidden by policy. Use a different username.`;
 
 export const symptomToCause = lesson({

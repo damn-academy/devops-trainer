@@ -7,7 +7,12 @@ export const workerReady = (vm: Obj): boolean => vm.status?.phase === 'Running' 
 /** A readiness check of a pod beyond "its container started" (undefined: the pod has none). */
 export type ReadinessProbe = (pod: Obj) => Promise<boolean | undefined>;
 
-export async function reconcileWorkers(kube: Kube, workers: Obj[], cluster = 'tenant', probe?: ReadinessProbe): Promise<void> {
+/**
+ * `version` gives each worker's Kubernetes version: the MachineDeployment's
+ * spec.template.spec.version, which the kubernetes-nodes chart renders from
+ * files/versions.yaml (v1.35 → v1.35.6 in v1.8.0), and the kubelet reports it.
+ */
+export async function reconcileWorkers(kube: Kube, workers: Obj[], cluster = 'tenant', probe?: ReadinessProbe, version: (vm: Obj) => string | undefined = () => undefined): Promise<void> {
   const liveNames = new Set(workers.map((w) => w.metadata.name));
   const nodes = await kube.get('/api/v1/nodes');
   for (const n of nodes.items ?? []) if (!liveNames.has(n.metadata.name)) await kube.del(`/api/v1/nodes/${n.metadata.name}`);
@@ -22,7 +27,7 @@ export async function reconcileWorkers(kube: Kube, workers: Obj[], cluster = 'te
       capacity: { cpu, memory, pods: '110' }, allocatable: { cpu, memory, pods: '110' },
       addresses: [{ type: 'InternalIP', address: vm.status?.interfaces?.[0]?.ipAddress ?? `10.0.0.${index + 10}` }],
       conditions: [{ type: 'Ready', status: ready ? 'True' : 'False', reason: ready ? 'KubeletReady' : 'KubeletNotReady', message: ready ? 'kubelet is posting ready status' : 'container runtime is down', lastHeartbeatTime: now(), lastTransitionTime: now() }],
-      nodeInfo: { kubeletVersion: 'v1.37.2', operatingSystem: 'linux', architecture: 'amd64', containerRuntimeVersion: 'containerd://2.1.6', osImage: 'Talos', kernelVersion: '6.18.12-talos', machineID: name, systemUUID: name, bootID: name },
+      nodeInfo: { kubeletVersion: version(vm) ?? 'v1.37.2', operatingSystem: 'linux', architecture: 'amd64', containerRuntimeVersion: 'containerd://2.1.6', osImage: 'Talos', kernelVersion: '6.18.12-talos', machineID: name, systemUUID: name, bootID: name },
     } });
   }
   const pods = await kube.get('/api/v1/pods');

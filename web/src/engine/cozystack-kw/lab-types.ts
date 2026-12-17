@@ -170,6 +170,8 @@ export interface TypedFact {
   who: string;
   /** The kubeconfig context a kubectl or flux command went to ('management' for the platform), when the line ran one. */
   context?: string;
+  /** The home file the line's output redirection wrote (path from home) and its content afterwards. */
+  wrote?: { path: string; content: string };
 }
 
 export interface ConsoleFact {
