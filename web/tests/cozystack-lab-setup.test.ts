@@ -41,6 +41,22 @@ describe('kubeconfigs of several identities on one server', () => {
       expect(() => c.select(['--kubeconfig', 'bad', 'get', 'ns'], {}, files)).toThrow('Unauthorized');
     } finally { endpoints.clear(); }
   });
+
+  it('keeps the platform and a tenant cluster side by side in ~/.kube/config', async () => {
+    const { Contexts, clusterConfig, endpoints, mergedConfig } = await import('../src/engine/cozystack-kw/tenantk8s/contexts');
+    const { Kube } = await import('../src/engine/cozystack-kw/client');
+    endpoints.set('https://front.tab.invalid', { server: 'https://front.tab.invalid', token: 't', client: new Kube(async () => new Response('{}')), kubectl: async () => ({ code: 0, stdout: '', stderr: '' }) });
+    try {
+      const files = { '.kube/config': mergedConfig([clusterConfig('front', 'https://front.tab.invalid', 't')]) };
+      const c = new Contexts();
+      const platform = c.select(['get', 'pods'], {}, files);
+      expect(platform.endpoint).toBeUndefined();
+      expect(c.current).toBe('management');
+      expect(c.select(['--context', 'front', 'get', 'pods'], {}, files).endpoint?.server).toBe('https://front.tab.invalid');
+      expect(c.current).toBe('front');
+      expect(c.config(['config', 'get-contexts', '-o', 'name'], c.select(['config', 'get-contexts'], {}, files).config, '.kube/config', files).stdout).toBe('management\nfront\n');
+    } finally { endpoints.clear(); }
+  });
 });
 
 describe('prepareLab runs a lab setup', () => {

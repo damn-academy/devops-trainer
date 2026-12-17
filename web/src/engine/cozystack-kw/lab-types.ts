@@ -307,6 +307,8 @@ export interface LabSetup {
   gitCommit(repo: string, files: Record<string, string | null>, message: string): Promise<void>;
   /** Runs SQL as the database owner in the Postgres application `app` of `ns`, after its declared users and databases exist (tables of database <db> live in schema db_<db>). */
   sql(ns: string, app: string, statements: string): Promise<void>;
+  /** Adds the contexts of a kubeconfig to ~/.kube/config next to the platform's context `management` (current). */
+  mergeKubeconfig(text: string): Promise<void>;
   /** Runs the flux CLI (`install`, `create`, `reconcile` …) against a running tenant cluster. */
   flux(cluster: string, args: string[], ns?: string): Promise<{ code: number; out: string }>;
   /** Progress line for the lab card. */

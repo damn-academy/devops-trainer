@@ -11,7 +11,23 @@ export interface ClusterEndpoint {
   kubectl(args: string[], stdin?: string): Promise<KubectlResult>;
 }
 export const endpoints = new Map<string, ClusterEndpoint>();
+/**
+ * The server of a kubeconfig context that means "the platform, as the identity chosen in the stage"
+ * (what `kubectl` without a kubeconfig reaches). Lets ~/.kube/config hold the platform and a tenant
+ * cluster side by side, so `kubectl --context front` and plain `kubectl` both work.
+ */
+export const PLATFORM_SERVER = 'https://platform.tab.invalid';
 export const homePath = (p: string): string => p.replace(/^~\//, '').replace(/^\/home\/student\//, '').replace(/^\.\//, '');
+
+/** ~/.kube/config with the platform (current) and the contexts of other kubeconfig files. */
+export function mergedConfig(others: string[]): string {
+  const merged: Record<string, any> = { apiVersion: 'v1', kind: 'Config', clusters: [{ name: 'management', cluster: { server: PLATFORM_SERVER } }], users: [{ name: 'stage-identity', user: {} }], contexts: [{ name: 'management', context: { cluster: 'management', user: 'stage-identity' } }], 'current-context': 'management' };
+  for (const text of others) {
+    const c = parse(text);
+    for (const k of ['clusters', 'users', 'contexts']) for (const item of c?.[k] ?? []) if (!merged[k].some((x: any) => x.name === item.name)) merged[k].push(item);
+  }
+  return stringify(merged);
+}
 
 export function clusterConfig(name: string, server: string, token: string): string {
   return stringify({ apiVersion: 'v1', kind: 'Config', clusters: [{ name, cluster: { server } }], users: [{ name: `${name}-admin`, user: { token } }], contexts: [{ name, context: { cluster: name, user: `${name}-admin` } }], 'current-context': name });
@@ -48,6 +64,11 @@ export class Contexts {
     if (!entry) throw new Error(`error: context "${name ?? ''}" does not exist`);
     const cluster = config.clusters?.find((c: any) => c.name === entry.cluster)?.cluster;
     const user = config.users?.find((u: any) => u.name === entry.user)?.user;
+    if (cluster?.server === PLATFORM_SERVER) {
+      if (rest.some((a) => /^(--as(?:-group|-uid)?|--server|--token)(=|$)/.test(a))) throw new Error('error: credential and server overrides are not supported for an in-tab kubeconfig');
+      this.set(name);
+      return { args: rest, namespace: entry.namespace };
+    }
     const server = endpoints.get(cluster?.server);
     if (!server) throw new Error(`Unable to connect to the server: ${cluster?.server ?? 'no server configured'}`);
     // One server, several credentials: a token of its own endpoint (platform.ts serviceAccountKubeconfig) selects that identity.

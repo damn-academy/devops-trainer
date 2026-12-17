@@ -86,6 +86,17 @@ export function labSetup(p: LabHome, lab: CozyLab, say: (s: string) => void): La
       await configurePostgres(cluster, values);
       await (await databaseFor(cluster)).exec(statements);
     },
+    async mergeKubeconfig(text) {
+      const { mergedConfig } = await import('./tenantk8s/contexts');
+      const { parse } = await import('yaml');
+      const current = p.files['.kube/config'];
+      const others = current ? [current, text] : [text];
+      // The platform context stays current: plain kubectl keeps going to the platform.
+      const merged = parse(mergedConfig(others));
+      merged['current-context'] = 'management';
+      const { stringify } = await import('yaml');
+      p.files['.kube/config'] = stringify(merged);
+    },
     async flux(cluster, args, ns = 'tenant-academy') {
       const { tenantClusters } = await import('./tenantk8s/controller');
       const { fluxOn } = await import('./gitops/flux');
