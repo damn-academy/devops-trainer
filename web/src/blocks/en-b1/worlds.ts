@@ -179,7 +179,7 @@ const asks: Ask[] = (Object.keys(SITUATIONS) as WorldSituation[]).map((sit) => {
   const cut = (x: string) => x.replace(/,$/, '');
   return {
     id: `after-if-${sit}`,
-    prompt: bi('Факт перешёл в воображаемый мир. Какая форма глагола будет стоять после if?', 'The fact has crossed into the imagined world. Which form of the verb goes after if?'),
+    prompt: bi('Перевёрнутый факт появился в воображаемом мире. Какая форма глагола будет стоять после if?', 'The fact, turned over, has appeared in the imagined world. Which form of the verb goes after if?'),
     options: [
       { id: 'present', text: bi(`настоящее время: ${cut(s.ifNow)}`, `the present: ${cut(s.ifNow)}`) },
       { id: 'past', text: bi(`прошедшая форма: ${cut(s.ifBack)}`, `the past form: ${cut(s.ifBack)}`) },
@@ -248,7 +248,7 @@ function factLabel(st: WState): string {
 export const worldsScene: Scene<WState> = {
   id: 'en-b1.x.worlds',
   title: bi('Настоящий мир и воображаемый', 'The real world and an imagined one'),
-  summary: bi('Настоящий мир показывает факт о том, как обстоят дела сейчас, а воображаемый мир в пунктирной рамке тоже относится к «сейчас». Когда ситуация воображаемая, факт переходит в воображаемый мир, его глагол отступает на одну форму назад, а результат строится с would. Реальная возможность остаётся в настоящем мире и строится с настоящим временем и will. С wish глагол делает тот же шаг назад: желание остаётся в настоящем мире, а говорит о воображаемом. Жёлтая карточка показывает форму, которую ещё нужно исправить, а красная отмечает ошибку.', 'The real world shows a fact about how things are now, and an imagined world with a dashed border is about now too. When the situation is imagined, the fact crosses into the imagined world, its verb steps one form back and the result takes would. A real possibility stays in the real world, with the present and will. After wish the verb takes the same step back: the wish stays in the real world but is about the imagined one. A yellow card shows a form still to be fixed, and a red one marks a mistake.'),
+  summary: bi('Настоящий мир показывает факт о том, как обстоят дела сейчас, а воображаемый мир в пунктирной рамке тоже относится к «сейчас». Когда ситуация воображаемая, факт остаётся в настоящем мире, а в воображаемом появляется его перевёрнутая копия: глагол в ней отступает на одну форму назад, а последствие строится с would. Реальная возможность остаётся в настоящем мире и строится с настоящим временем и will. С wish глагол делает тот же шаг назад: желание остаётся в настоящем мире, а говорит о воображаемом. Жёлтая карточка показывает форму, которую ещё нужно исправить, а красная отмечает ошибку.', 'The real world shows a fact about how things are now, and an imagined world with a dashed border is about now too. When the situation is imagined, the fact stays in the real world and its opposite appears in the imagined one: there the verb steps one form back and the result takes would. A real possibility stays in the real world, with the present and will. After wish the verb takes the same step back: the wish stays in the real world but is about the imagined one. A yellow card shows a form still to be fixed, and a red one marks a mistake.'),
   knobs,
   breaks: [{ id: 'would-if', label: bi('Поставить would и после if, как «бы» в обеих частях', 'Put would after if as well'), when: (p) => (p.mode ?? 'if') === 'if' && (p.likely ?? 'imagined') === 'imagined' }],
   breakTitle: bi('Привычка, перенесённая из русского языка', 'A common mistake'),
