@@ -125,7 +125,7 @@ describe.skipIf(!enabled)('C1 labs end to end', () => {
   });
 
   lab('c1.upgrade-quota')('c1.upgrade-quota', () => {
-    it('reaches every goal; waiting without freeing quota does not finish the upgrade', async () => {
+    it('reaches every goal; a teama cut alone does not let the upgrade finish', async () => {
       const lab = await h.start('c1.upgrade-quota');
       const q = await h.run('kubectl get resourcequota -n tenant-academy');
       expect(q.out).toMatch(/tenant-quota-allocated\s.*limits\.cpu: 5250m\/6/);
@@ -138,8 +138,14 @@ describe.skipIf(!enabled)('C1 labs end to end', () => {
       expect(await h.pick(lab, 'c1.upgrade-quota/left', 1)).toBe(false);
       expect(await h.pick(lab, 'c1.upgrade-quota/left', 0)).toBe(true);
       await h.reach(lab, 'read-quota', 30_000);
-      // Wrong path: waiting without freeing quota; the upgrade stays on the preflight job.
-      await sleep(150_000);
+      // Wrong path, as in transcript 10: teama gives one CPU back, the preflight job passes, the instances
+      // grow into the freed CPU, and the post-upgrade job collation-repair-start is refused in its turn.
+      h.as('academy-super-admin');
+      expect((await h.run(`kubectl patch tenants.apps.cozystack.io -n tenant-academy teama --type=merge -p '{"spec":{"resourceQuotas":{"cpu":"1","memory":"4Gi"}}}'`)).code).toBe(0);
+      h.as('academy-admin');
+      await h.until('collation repair refused after the rollout', async () => /postgres-orders-collation-repair-start[\s\S]*exceeded quota: tenant-quota-allocated/.test((await h.run('kubectl get events -n tenant-academy --field-selector reason=FailedCreate')).out), 600_000);
+      expect((await h.facts()).pods.filter((p) => /^postgres-orders-\d$/.test(p.name) && p.ready).length).toBe(2);
+      await sleep(30_000);
       expect(await h.holds(lab, 'upgraded')).toBe(false);
       h.as('platform-admin');
       expect((await h.run(`kubectl patch tenants.apps.cozystack.io -n tenant-root academy --type=merge -p '{"spec":{"resourceQuotas":{"cpu":"10","memory":"16Gi","storage":"60Gi"}}}'`)).code).toBe(0);
