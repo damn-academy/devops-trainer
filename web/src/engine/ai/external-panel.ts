@@ -179,10 +179,12 @@ export function answeredQuiz(item: QuizItem, answer: unknown, grade: QuizGrade, 
     case 'predict-output': correct = actual ?? correct; break;
   }
   const task = [t(item.prompt), item.kind === 'bugfind' ? item.code : item.kind === 'predict-output' ? item.command : item.kind === 'fill-command' ? item.template : ''].filter(Boolean).join('\n');
+  // Items of a language lesson often carry no lesson reference; the page they were answered on is that lesson.
+  const lessonId = item.refs?.lesson ?? (typeof location !== 'undefined' ? /#\/lesson\/([^?/#]+)/.exec(location.hash)?.[1] : undefined);
   const want = right
-    ? t(languageLesson(item.refs?.lesson)
+    ? t(languageLesson(lessonId)
       ? bi('Мой ответ верный, но я хочу разобраться глубже: почему здесь именно эта форма, как её говорят в живой речи и в каких ещё фразах она мне пригодится.', 'I answered correctly but want to go deeper: why this form is used here, how people say it in real speech and in which other sentences I can use it.')
-      : businessLesson(item.refs?.lesson)
+      : businessLesson(lessonId)
       ? bi('Мой ответ верный, но я хочу разобраться глубже: почему это так, где это встречается на практике и как это проверить в своей работе.', 'I answered correctly but want to go deeper: why it is so, where it shows up in practice and how to check it in my own work.')
       : bi('Мой ответ верный, но я хочу разобраться глубже: почему это так, где это встречается на практике и что спросят об этом на собеседовании.', 'I answered correctly but want to go deeper: why it is so, where it shows up in practice and what an interviewer might ask about it.'))
     : undefined;

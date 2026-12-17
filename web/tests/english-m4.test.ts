@@ -438,3 +438,12 @@ describe('review round of 17.12.2026: Denis’s findings kept as tests', () => {
     expect(conditionalSlip('If I suddenly have a free month, I would go to Japan.')?.kind).toBe('presentWould');
   });
 });
+
+describe('review round of 17.12.2026: Igor’s findings kept as tests', () => {
+  it('tells wish + past form from wish + would and explains the past form as distance', () => {
+    const wish = JSON.stringify(LESSONS_M4.find((l) => l.id.endsWith('.wish') || l.id === 'wish'));
+    expect(wish).toContain('I wish you would call more often');
+    const sc = JSON.stringify(LESSONS_M4.find((l) => l.id.endsWith('second-conditional')));
+    expect(sc).toContain('moves an event away from the speaker');
+  });
+});
