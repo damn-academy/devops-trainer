@@ -41,6 +41,15 @@ describe.skipIf(!enabled)('the platform backup bucket cozy-backups', () => {
     await until('root tenant ready', async () => (await tab.client.get(apiPath(APPS, 'tenants', ns, 'root'))).status?.conditions?.some((c: { type: string; status: string }) => c.type === 'Ready' && c.status === 'True'));
   }, 300_000);
 
+  it('lets the tenant admin level order backups and the view level only read them (golden 09)', async () => {
+    type Rule = { apiGroups?: string[]; resources?: string[]; verbs?: string[] };
+    const can = async (role: string, verb: string) => ((await tab.client.getOr(`/apis/rbac.authorization.k8s.io/v1/clusterroles/${encodeURIComponent(role)}`))?.rules as Rule[] | undefined ?? [])
+      .some((r) => r.apiGroups?.includes('backups.cozystack.io') && r.resources?.includes('backupjobs') && r.verbs?.includes(verb));
+    await until('cozy:tenant:admin aggregates cozy:backups:admin', async () => (await can('cozy:tenant:admin', 'create')) && (await can('cozy:tenant:admin', 'get')));
+    expect(await can('cozy:tenant:view', 'get')).toBe(true);
+    expect(await can('cozy:tenant:view', 'create')).toBe(false);
+  });
+
   it('backs up to the system bucket and restores from it', async () => {
     const r = await tab.kubectl(['patch', 'tenants.apps.cozystack.io', 'root', '-n', ns, '--type', 'merge', '-p', '{"spec":{"seaweedfs":true}}']);
     expect(r.code, r.stderr).toBe(0);
