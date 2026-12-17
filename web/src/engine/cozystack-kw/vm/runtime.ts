@@ -112,10 +112,11 @@ async function diskSizes(kube: Kube, vmi: Obj): Promise<number[]> {
   return out;
 }
 async function probe(r: Runtime, kube: Kube) {
-  if (r.stopped || r.rebooting || !r.machine || r.machine.phase !== 'ready') return;
+  if (r.stopped || !r.machine || r.machine.phase !== 'ready') return;
   const result = await r.machine.exec("ss -H -ltn | awk '{print $4}'");
   if (r.stopped) return;
-  r.facts.listeningPorts = [...new Set(result.out.split('\n').map(s => Number(s.match(/:(\d+)\s*$/)?.[1])).filter(n => n > 0))];
+  // While a resumed guest reboots, what it still listens on is about to go away.
+  r.facts.listeningPorts = r.rebooting ? [] : [...new Set(result.out.split('\n').map(s => Number(s.match(/:(\d+)\s*$/)?.[1])).filter(n => n > 0))];
   const routes = new Set<string>();
   const add = (ip: string, port: number, target: number) => {
     const id = `vm:${r.ns}/${r.name}:${ip}:${port}`;

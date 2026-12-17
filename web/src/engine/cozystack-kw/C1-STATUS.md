@@ -24,7 +24,7 @@ Checked on 2026-12-17.
 | «Начать с чистой платформы» erases the saved state | done | `cozystack-state.test.ts` («reset wins against pending saves»); `cozystack-state-check.mjs` (the reset reboots without the Postgres and the powered-off node) | |
 | A lab opened by a direct link prepares what it needs | done | `prepare.ts`; `cozystack-lab-e2e.test.ts` (every C0 lab from an empty platform) | |
 | One tab with a lab takes at most 1.6 GB | **not met** | `cozystack-kw-measure.mjs`: boot, a Postgres ordered in the real console, psql, a running VM; renderer RSS and PSS | production build: PSS 1771–1852 MB at the end, RSS peak 1921–1944 MB at psql (2381 / 2630 MB before this work); see «Memory and reload» |
-| The garbage collector removes the children of a deleted application in the same cycle | done | `cozystack-gc.test.ts` (real Postgres and VM children before the next reconciliation) | GC_RESULT |
+| The garbage collector removes the children of a deleted application in the same cycle | done | `cozystack-gc.test.ts` (real Postgres and VM children before the next reconciliation) | 2/2 |
 
 ### Memory and reload
 
@@ -125,7 +125,21 @@ code (`apps/*.ts`, `cnpg.ts`, `vm/`, `tenantk8s/`).
 | VMDisk and VMInstance: `image` source from the image collection, blank disk, several disks, cloud-init, instance type change, external address with `externalPorts`, Linux guest in v86 | done | `cozystack-vm-models.test.ts`, `cozystack-vm-guest.test.ts`, `cozystack-vm-facts.test.ts`, `cozystack-vm-curl.test.ts`, `cozystack-vm-e5.test.ts`; browser `cozystack-vm-check.mjs` (login to the real guest, HTTP through the external port, live migration, restart) |
 | Kubernetes and KubernetesNodes: tenant control plane, worker VMs, kubeconfig in `kubernetes-<name>-admin-kubeconfig`, a second API server for the learner's application, ingress-nginx addon | done | `tenantk8s/`; `cozystack-e4.test.ts`; browser `cozystack-e4-check.mjs` with `E4_ORDER=1` (tenant academy, Kubernetes `front` and pool `front-workers` ordered through `apps.cozystack.io`) | 
 
-E4_RESULT
+Browser check `E4_ORDER=1 node scripts/cozystack-e4-check.mjs` (fe5e2694,
+dev server): tenant academy, Kubernetes `front` (2 control plane replicas)
+and pool `front-workers` (2× u1.medium) ordered through the API; the
+control plane, three etcd members and both workers Ready, the admin
+kubeconfig read from tenantsecrets into a home file, a Deployment rolled
+out inside, Flux drift correction and pruning, the Postgres `flux-db`
+created through cozystack-api by a Kustomization with the tenant
+kubeconfig, and the `clusters` and `git` facts. Time from the order to the
+tenant API: 59 s. The tab grows from 1.68 GB RSS after boot to 2.56 GB with
+the tenant cluster (a second kube.wasm in a Worker; the management
+kube.wasm at 782 MB): module 9 is the heaviest point for the memory limit.
+With the tenant quota cpu 24 the tenant chart admits 2.4 cores of requests
+(allocation ratio 10) and the second worker and the etcd members are
+refused; the check uses cpu 100, the course raises academy to cpu 48 in
+module 9.
 
 ### Credentials and tenantsecrets
 
@@ -186,7 +200,28 @@ E4_RESULT
 
 ## Test runs
 
-TEST_RUNS
+All in the work pod, branch `c1/engine`.
+
+| What | Revision | Result |
+|---|---|---|
+| `npx tsc --noEmit` | 45ff9cd5 | green |
+| Unit `tests/cozystack-*.test.ts` without the module, lab and heavy files (25 files) | 3f0a45f4 | 151/151 |
+| `cozystack-kubectl-wait.test.ts`, `cozystack-lab.test.ts` | 075203d9 | 3/3, 27/27 |
+| `cozystack-backups.test.ts` | 59d5c90f | 12/12 |
+| Heavy `cozystack-kw` | 0c0942e1 | 13/13 |
+| Heavy `cozystack-gc` | 0c0942e1 | 2/2 |
+| Heavy `cozystack-lab-e2e` (every C0 lab) | 0c0942e1 | 8/8 |
+| Heavy `cozystack-c1-catalog` | 0c0942e1 | 9/9 (169 s) |
+| Heavy `cozystack-e2` | 0c0942e1 | 5/5 |
+| Heavy `cozystack-e4` | 0c0942e1 | 12/12 |
+| Heavy `cozystack-backups-e2e` | 59d5c90f | 11/11 |
+| Heavy `cozystack-vm-e5` | 0c0942e1 | 4/4 |
+| Browser `cozystack-e2-check.mjs` | 0c0942e1 | PASS |
+| Browser `cozystack-e4-check.mjs` with `E4_ORDER=1` | fe5e2694 | PASS |
+| Browser `cozystack-state-check.mjs` (dev and prod) | 0c0942e1 | PASS, reload 47 s (prod) |
+| Browser `cozystack-kw-measure.mjs` (prod) | 0c0942e1 | PSS 1771–1852 MB |
+| Browser `cozystack-c1-check.mjs` (one order per catalog kind, every client) | 075203d9 | PASS (failed before 5e2503d8 and 075203d9: kubectl wait held kubectl) |
+| Browser `cozystack-vm-check.mjs` | VM_RUN | VM_RESULT |
 
 ## Fixed while integrating
 
@@ -240,6 +275,19 @@ TEST_RUNS
   `cozystack-pglite-options.test.ts`.
 - GO_MEMORY.kube back to 950MiB/GOGC 30 (feat b0f5eb6c): the merged E3
   value 400MiB never booted the catalog bundle.
+- `fix(cozystack-kw): let kubectl wait in the terminal poll instead of
+  holding kubectl`: kubectl in kube.wasm runs one command at a time, so a
+  learner's `kubectl wait` for a HelmRelease held it and Helm's own apply of
+  that release queued behind it until the wait timed out. The terminal
+  checks the condition with `--timeout=0s` once a second. Test:
+  `cozystack-kubectl-wait.test.ts`; found by the C1 browser check.
+- `fix(cozystack-kw): forget a resumed guest's listening ports until it has
+  rebooted`: after a restart the v86 guest reported its old nginx port
+  while rebooting, and HTTP during the boot was reset.
+- `fix(cozystack-kw): a chart bootstrap without recoveryTime replays the
+  archive to its end`, with the RestoreJob fix of labs-b (660fec05)
+  cherry-picked: CloudNativePG without a recovery target replays the WAL
+  archive to its end.
 - The README section «Limits» lost a duplicated merge fragment that still
   said catalog charts were missing and the state was lost on reload.
 
