@@ -460,6 +460,12 @@ spec:
       } else if (t.id === 'obs-revoked') {
         await apply('watch.yaml', postgres('watch', '  replicas: 1\n  users:\n    svc: {}\n'));
         const pw = await mint('watch', 'svc');
+        // The new Postgres refuses connections until its primary runs, as a real one does.
+        await until('postgres watch accepts connections', async () => {
+          if ((await run('psql -h postgres-watch-rw.tenant-academy -U svc app', [`${pw}\r`])).code !== 0) return false;
+          await run('\\q');
+          return true;
+        }, 300_000);
         await sql('psql -h postgres-watch-rw.tenant-academy -U svc app', pw, []);
         expect((await run(`kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/${NS}/credentials/postgres-watch.svc/revoke -f credential-request.json`)).code).toBe(0);
         await until('refused', async () => /password authentication failed/.test((await run('psql -h postgres-watch-rw.tenant-academy -U svc app', [`${pw}\r`])).out), 120_000);
