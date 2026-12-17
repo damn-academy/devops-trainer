@@ -36,3 +36,28 @@ describe('FailedCreate events for refused operator pods', () => {
     expect(events.has('rfr-redis-sessions.failedcreate.rfr-redis-sessions-1')).toBe(false);
   });
 });
+
+describe('etcd members in a full tenant', () => {
+  it('do not try to create an existing claim or pod again (quota admission would refuse it before AlreadyExists)', async () => {
+    const { reconcileEtcd } = await import('../src/engine/cozystack-kw/tenantk8s/etcd');
+    const posts: string[] = [];
+    const cluster = { apiVersion: 'etcd-operator.cozystack.io/v1alpha2', kind: 'EtcdCluster', metadata: { name: 'kubernetes-front-etcd', namespace: 'tenant-academy', uid: 'c1', generation: 1 }, spec: { replicas: 1, version: 'v3.5', storage: { size: '4Gi' } } };
+    const member = { metadata: { name: 'kubernetes-front-etcd-abc', namespace: 'tenant-academy' }, spec: { clusterName: 'kubernetes-front-etcd' } };
+    const kube = new Kube(async (path, init) => {
+      const method = init?.method ?? 'GET';
+      if (method === 'POST') {
+        posts.push(path);
+        // The tenant is full: every create is refused by the quota, existing or not.
+        return path.endsWith('/services') ? new Response('{}', { status: 409 }) : new Response(JSON.stringify({ message: 'exceeded quota: tenant-quota' }), { status: 403 });
+      }
+      if (method === 'PATCH') return Response.json({});
+      if (path.endsWith('/etcdclusters/kubernetes-front-etcd')) return Response.json(cluster);
+      if (path.endsWith('/etcdmembers')) return Response.json({ items: [member] });
+      if (path.endsWith('/persistentvolumeclaims/data-kubernetes-front-etcd-abc')) return Response.json({ metadata: { name: 'data-kubernetes-front-etcd-abc' } });
+      if (path.endsWith('/pods/kubernetes-front-etcd-abc')) return Response.json({ metadata: { name: 'kubernetes-front-etcd-abc' }, status: { conditions: [{ type: 'Ready', status: 'True' }] } });
+      return new Response('{}', { status: 404 });
+    });
+    expect(await reconcileEtcd(kube, 'tenant-academy', 'kubernetes-front-etcd')).toBe(true);
+    expect(posts.filter((p) => !p.endsWith('/services'))).toEqual([]);
+  });
+});
