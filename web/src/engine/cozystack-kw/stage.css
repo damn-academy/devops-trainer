@@ -73,3 +73,5 @@ body.ckl-open { overflow: hidden; }
 .ckl-reset-status.err { color: var(--c-err); }
 .ckl-files { margin: 0; font-size: .85rem; color: var(--muted, inherit); }
 .ckl-files code { font-size: .95em; }
+/* .btn sets display, which would beat the hidden attribute of the reset button while its question is open. */
+.ckl-reset-box .ckl-reset[hidden] { display: none; }
