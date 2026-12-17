@@ -510,7 +510,7 @@ export class CozyShell implements Machine {
       io.err(p.stderr || `error: pod ${pod} is not an instance of a Postgres cluster\n`);
       return 1;
     }
-    this.open(`${ns}/${p.stdout.trim()}`, 'postgres', 'postgres', '/var/run/postgresql', io);
+    await this.open(`${ns}/${p.stdout.trim()}`, 'postgres', 'postgres', '/var/run/postgresql', io);
     return 0;
   }
 
@@ -646,7 +646,7 @@ export class CozyShell implements Machine {
       return 0;
     }
     // psql prints the TLS parameters of the session after its banner (shown when the learner chose an sslmode).
-    this.open(`${ns}/${cluster}`, user, database, host, io, declared && user !== 'app', tls && !!sslmode);
+    await this.open(`${ns}/${cluster}`, user, database, host, io, declared && user !== 'app', tls && !!sslmode);
     return 0;
   }
 
@@ -668,9 +668,9 @@ export class CozyShell implements Machine {
     });
   }
 
-  private open(cluster: string, user: string, db: string, host: string, io: ShellIO, managed = false, ssl = false) {
+  private async open(cluster: string, user: string, db: string, host: string, io: ShellIO, managed = false, ssl = false) {
     this.session = psqlSession(cluster, user, db, host, managed);
-    io.out(`psql (18.1, server 18.1)\n${ssl ? 'SSL connection (protocol: TLSv1.3, cipher: TLS_AES_256_GCM_SHA384, compression: off, ALPN: postgresql)\n' : ''}Type "help" for help.\n\n`);
+    io.out(`psql (18.1, server ${await serverVersion(this.tab, cluster)})\n${ssl ? 'SSL connection (protocol: TLSv1.3, cipher: TLS_AES_256_GCM_SHA384, compression: off, ALPN: postgresql)\n' : ''}Type "help" for help.\n\n`);
   }
 
   /** A nano-like full-screen editor on a home file (the gitops lab's editor); raw keys only, so not in the one-line Sandbox terminal. */
@@ -836,4 +836,18 @@ export function drainOrder(stdout: string, stderr: string): [string, string] {
 /** Output kept for lab goals: enough for the event list of a busy tenant (a goal looks for one line in it). */
 function clip(out: string): string {
   return out.length > 40000 ? `${out.slice(0, 20000)}\n…\n${out.slice(-20000)}` : out;
+}
+
+/**
+ * The PostgreSQL version the server reports: the tag of the image its
+ * CloudNativePG Cluster runs (status.image, else spec.imageName), which the
+ * postgres chart takes from files/versions.yaml (v1.8.0: v18 -> 18.7, image
+ * ghcr.io/cloudnative-pg/postgresql:18.7-standard-trixie in the goldens'
+ * cnpg-cluster-postgres-orders.yaml).
+ */
+export async function serverVersion(tab: CozystackTab, cluster: string): Promise<string> {
+  const [ns, name] = cluster.split('/');
+  const c = await Promise.resolve(tab.client?.getOr(`/apis/postgresql.cnpg.io/v1/namespaces/${ns}/clusters/${name}`)).catch(() => undefined);
+  const image: string = c?.status?.image ?? c?.spec?.imageName ?? '';
+  return /:(\d+(?:\.\d+)?)/.exec(image)?.[1] ?? '18.7';
 }

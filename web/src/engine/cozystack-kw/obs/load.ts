@@ -5,17 +5,67 @@ import { raiseLoad, samplePods, metricSeries, setWaiting } from './metrics';
 import { emitActivity } from './logs';
 import { databaseFor, tableLocked } from '../psql';
 import { requestHttp } from '../net/curl';
-/** One acknowledged SQL batch: unavailable primaries never receive writes. */
-export async function postgresLoadBatch(client: Kube, ns: string, app: string, write: (sql: string) => Promise<unknown>): Promise<boolean> {
+/** The statement each load client sends; PostgreSQL logs it (log_statement = mod) when it starts, before it waits for a lock. */
+export const LOAD_STATEMENT = 'INSERT INTO load_requests VALUES (now());';
+/** A statement a backend sent in this round, as the server logs it. */
+export interface LoggedStatement { pid: number; at: Date }
+
+/**
+ * One acknowledged round of SQL: unavailable primaries never receive writes.
+ * `write` runs the round's SQL; `logged` then names the backends whose
+ * statements started in the round (one line each, with its process_id).
+ */
+export async function postgresLoadBatch(client: Kube, ns: string, app: string, write: (sql: string) => Promise<unknown>, logged: () => LoggedStatement[] = () => [{ pid: 28, at: new Date() }]): Promise<boolean> {
   const cluster = await client.getOr(`/apis/postgresql.cnpg.io/v1/namespaces/${ns}/clusters/${app}`);
   const primary = cluster?.status?.currentPrimary;
   if (!primary) return false;
   const pod = await client.getOr(`/api/v1/namespaces/${ns}/pods/${primary}`);
   if (!pod || pod.metadata.deletionTimestamp || !(pod.status?.conditions ?? []).some((c: Record<string, unknown>) => c.type === 'Ready' && c.status === 'True')) return false;
-  const sql = 'INSERT INTO load_requests SELECT now() FROM generate_series(1, 100);';
-  await write(sql);
-  emitActivity(ns, primary, 'postgres', 'postgres', { query: sql });
+  await write(LOAD_STATEMENT);
+  for (const l of logged()) emitActivity(ns, primary, 'postgres', 'postgres', { query: LOAD_STATEMENT, at: l.at, pid: l.pid });
   return true;
+}
+
+/**
+ * The clients of `load postgres`: each has its own connection (backend pid)
+ * and sends LOAD_STATEMENT on its own schedule, so that all of them together
+ * send at most ten statements a second. A client whose statement meets a
+ * table lock waits: its statement is logged when it starts, and it sends
+ * nothing more until the lock goes; then every waiting statement completes.
+ */
+export class LoadClients {
+  readonly interval: number;
+  private last: number;
+  private readonly t0: number;
+  /** Clients whose statement waits for the lock. */
+  readonly waiting = new Set<number>();
+  constructor(readonly clients: number, start = Date.now(), readonly firstPid = 4100) {
+    this.interval = Math.max(1000, clients * 100);
+    this.t0 = start;
+    this.last = start - 1;
+  }
+  /** The clients whose statement is due in (last round, now], with when. */
+  due(now: number): { client: number; at: number }[] {
+    const out: { client: number; at: number }[] = [];
+    for (let i = 0; i < this.clients; i++) {
+      const phase = this.t0 + (i * this.interval) / this.clients;
+      for (let k = Math.max(0, Math.ceil((this.last + 1 - phase) / this.interval)), at = phase + k * this.interval; at <= now; k++, at = phase + k * this.interval) out.push({ client: i, at });
+    }
+    this.last = now;
+    return out.sort((a, b) => a.at - b.at);
+  }
+  /** One round at `now`: the rows written (0 while the table is locked) and the statements the server logs. */
+  round(now: number, locked: boolean): { rows: number; logged: LoggedStatement[] } {
+    const logged: LoggedStatement[] = [];
+    let rows = 0;
+    if (!locked) { rows += this.waiting.size; this.waiting.clear(); }
+    for (const d of this.due(now)) {
+      if (this.waiting.has(d.client)) continue;
+      logged.push({ pid: this.firstPid + d.client, at: new Date(d.at) });
+      if (locked) this.waiting.add(d.client); else rows++;
+    }
+    return { rows, logged };
+  }
 }
 const usage = 'load postgres <app> [--clients N] --for 60s [&] | load http <url> --for 60s [&]';
 const help = bi('Создать нагрузку', 'Generate load'); // ru-review
@@ -45,15 +95,20 @@ registerCommand({ names: ['load'], help: [[usage, t(help)]], async run(ctx, args
     const values = (await ctx.tab.client.getOr(`/apis/helm.toolkit.fluxcd.io/v2/namespaces/${ns}/helmreleases/${app}`))?.spec?.values ?? {};
     const maxConnections = Number(values.postgresql?.parameters?.max_connections ?? 100);
     if (clients > maxConnections) { io.err(`load: FATAL:  sorry, too many clients already (max_connections = ${maxConnections})\n`); return 1; }
-    perform = () => postgresLoadBatch(ctx.tab.client, ns, app, async (sql) => {
+    const pool = new LoadClients(clients);
+    let logged: LoggedStatement[] = [];
+    perform = () => postgresLoadBatch(ctx.tab.client, ns, app, async () => {
       const cluster = `${ns}/${app}`;
       blocked = await tableLocked(cluster, 'load_requests');
-      setWaiting(ns, app, blocked ? clients : 0);
-      if (blocked) return;
+      const r = pool.round(Date.now(), blocked);
+      logged = r.logged;
+      // cnpg_backends_waiting_total: the backends whose statement waits for the lock.
+      setWaiting(ns, app, pool.waiting.size);
+      if (!r.rows) return;
       const db = await databaseFor(cluster);
       await db.exec('CREATE TABLE IF NOT EXISTS load_requests (at timestamptz DEFAULT now());');
-      await db.exec(sql);
-    });
+      await db.exec(`INSERT INTO load_requests SELECT now() FROM generate_series(1, ${r.rows});`);
+    }, () => logged);
   } else {
     perform = async () => {
       const r = await requestHttp(args[1], { who: ctx.identity().id });

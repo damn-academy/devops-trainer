@@ -190,3 +190,12 @@ describe('E4 a saved kubeconfig is judged by its content', () => {
     expect(frontKubeconfigFile(btoa(config))).toBe(false);
   });
 });
+
+describe('psql reports the server version of the image the Cluster runs', () => {
+  it('takes 18.7 from the image the postgres chart of v1.8.0 renders for v18', async () => {
+    const { serverVersion } = await import('../src/engine/cozystack-kw/shell');
+    // goldens yaml/live/cnpg-cluster-postgres-orders.yaml: image ghcr.io/cloudnative-pg/postgresql:18.7-standard-trixie.
+    const tab = { client: new Kube(async () => Response.json({ spec: { imageName: 'ghcr.io/cloudnative-pg/postgresql:18.7-standard-trixie' }, status: { image: 'ghcr.io/cloudnative-pg/postgresql:18.7-standard-trixie' } })) } as unknown as CozystackTab;
+    expect(await serverVersion(tab, 'tenant-academy/postgres-orders')).toBe('18.7');
+  });
+});

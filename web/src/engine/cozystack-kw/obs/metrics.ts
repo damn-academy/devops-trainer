@@ -55,7 +55,11 @@ export function samplePods(pods: Obj[], now = Date.now(), claims?: Obj[]): void 
   const alive = new Set<string>();
   for (const p of pods) {
     const ns = p.metadata.namespace, pod = p.metadata.name, app = podApp(p), key = `${ns}/${pod}`;
+    // A Job's pods (initdb, join, preflight, collation-repair, etcd-defrag, bootstrap-token) are not an application's workload:
+    // the dashboards of the tenant and the console's Metrics tab chart an application's own instances.
+    if ((p.metadata.ownerReferences ?? []).some((o: Obj) => o.kind === 'Job') || p.metadata.labels?.['batch.kubernetes.io/job-name'] || p.metadata.labels?.['job-name']) continue;
     alive.add(key);
+    if (p.status?.phase === 'Succeeded' || p.status?.phase === 'Failed') { series.delete(key); continue; }
     if (p.status?.phase !== 'Running') continue;
     const cpuLimit = (p.spec?.containers ?? []).reduce((n: number, c: Obj) => n + quantity(c.resources?.limits?.cpu, 1), 0) || 1;
     const memoryLimit = (p.spec?.containers ?? []).reduce((n: number, c: Obj) => n + quantity(c.resources?.limits?.memory, 256 * 1024 ** 2), 0) || 256 * 1024 ** 2;
@@ -73,7 +77,7 @@ export function samplePods(pods: Obj[], now = Date.now(), claims?: Obj[]): void 
     const blend = (target: number, old: number) => loaded ? target : old + (target - old) * (1 - Math.pow(.65, idleElapsed));
     const primary = !p.metadata.labels?.['cnpg.io/instanceRole'] || p.metadata.labels['cnpg.io/instanceRole'] === 'primary';
     const isPostgres = !!p.metadata.labels?.['cnpg.io/cluster'];
-    const point: MetricPoint = { at: now, cpu: blend(cpuLimit * (loaded ? .95 : .03), prev?.cpu ?? cpuLimit * .03), memory: blend(memoryLimit * (loaded ? .75 : .18), prev?.memory ?? memoryLimit * .18), disk: filled.has(key) ? Math.min(1, filled.get(key)! / diskCapacity) : Math.max(.1, Math.min(1, (prev?.disk ?? .1) + .008 * activeElapsed - .003 * idleElapsed)), ...(isPostgres ? { waiting: primary ? waiting.get(`${ns}/${app}`) ?? 0 : 0 } : {}) };
+    const point: MetricPoint = { at: now, cpu: blend(cpuLimit * (loaded ? .95 : .03), prev?.cpu ?? cpuLimit * .03), memory: blend(memoryLimit * (loaded ? .75 : .18), prev?.memory ?? memoryLimit * .18), disk: filled.has(key) ? Math.min(1, filled.get(key)! / diskCapacity) : Math.max(.1, Math.min(1, (prev?.disk ?? .1) + .008 * activeElapsed - .003 * idleElapsed)), ...(isPostgres && primary ? { waiting: waiting.get(`${ns}/${app}`) ?? 0 } : {}) };
     m.points.push(point); if (m.points.length > 180) m.points.shift();
     m.peak = { at: now, cpu: Math.max(m.peak.cpu, point.cpu), memory: Math.max(m.peak.memory, point.memory), disk: Math.max(m.peak.disk, point.disk) };
     if (isPostgres) evaluate(m, point, 'BackendsWaiting', (point.waiting ?? 0) > 300, 60000);
