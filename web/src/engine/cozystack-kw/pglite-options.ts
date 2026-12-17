@@ -18,12 +18,12 @@ const FROM = 'shared_buffers=128MB';
 const TO = 'shared_buffers=04000';
 
 /** pglite.wasm with 16 MB of shared buffers, or undefined if this PGlite has no such setting. */
-export function patchSharedBuffers(wasm: Uint8Array): Uint8Array | undefined {
+export function patchSharedBuffers(wasm: Uint8Array): Uint8Array<ArrayBuffer> | undefined {
   const from = new TextEncoder().encode(FROM);
   const to = new TextEncoder().encode(TO);
   outer: for (let i = 0; i <= wasm.length - from.length; i++) {
     for (let j = 0; j < from.length; j++) if (wasm[i + j] !== from[j]) continue outer;
-    const out = wasm.slice();
+    const out = new Uint8Array(wasm);
     out.set(to, i);
     return out;
   }
