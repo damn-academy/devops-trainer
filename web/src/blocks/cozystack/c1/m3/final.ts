@@ -13,10 +13,10 @@ const REVOKED = `$ kubectl get credentials.core.cozystack.io -n tenant-academy
 NAME                     APPLICATION       USER     ORIGIN    AGE
 postgres-orders.report   Postgres/orders   report   Revoked   3d
 postgres-orders.web      Postgres/orders   web      Minted    3d
-postgres-orders.web2     Postgres/orders   web2     NotIssued 3d
+postgres-orders.web2     Postgres/orders   web2     NotIssued 3d`;
 
-$ kubectl logs deploy/reports-api | tail -1
-FATAL:  password authentication failed for user "report"`;
+/** The last line of the service's own log, which the team ships to its log system (no tenant level reads pod logs through the API, transcript 09). */
+const SERVICE_LOG = 'FATAL:  password authentication failed for user "report"';
 
 export const M3_FINAL_QUIZ: QuizItem[] = [
   {
@@ -65,7 +65,7 @@ spec:
   },
   mcq(
     'cozy.q.c1-m3f-revoked',
-    bi(`Утром сервис отчётов \`reports-api\` перестал открывать новые соединения с базой, хотя старые соединения работают. Дежурный выполнил две команды. Что произошло?\n\n\`\`\`\n${REVOKED}\n\`\`\``, `In the morning the reports service \`reports-api\` stopped opening new connections to the database, although the old ones keep working. The on-call engineer ran two commands. What happened?\n\n\`\`\`\n${REVOKED}\n\`\`\``),
+    bi(`Утром сервис отчётов \`reports-api\` перестал открывать новые соединения с базой, хотя старые соединения работают. Дежурный вывел список объектов Credential, а в системе журналов, куда команда пересылает журнал сервиса, нашёл его последнюю строку. Что произошло?\n\n\`\`\`\n${REVOKED}\n\`\`\`\n\nПоследняя строка журнала сервиса:\n\n\`\`\`\n${SERVICE_LOG}\n\`\`\``, `In the morning the reports service \`reports-api\` stopped opening new connections to the database, although the old ones keep working. The on-call engineer listed the Credential objects and found the service’s last log line in the log system where the team ships the service’s log. What happened?\n\n\`\`\`\n${REVOKED}\n\`\`\`\n\nThe last line of the service’s log:\n\n\`\`\`\n${SERVICE_LOG}\n\`\`\``),
     options(
       [bi('Сервис всё ещё входит в базу как `report`, а пароль `report` отозван', 'The service still signs in as `report`, whose password was revoked'), bi('Состояние `Revoked` значит, что в базе у `report` случайный пароль, которого никто не знает. Открытые соединения проверку пароля уже прошли, а каждое новое получает отказ, поэтому сервису нужно выдать новый пароль `report` и перезапустить его поды.', 'The state `Revoked` means that `report` has a random password in the database that nobody knows. Open connections have already passed the password check, while every new one is refused, so a new password has to be minted for `report` and the service’s pods restarted.')],
       [bi('База потеряла основной экземпляр, и сервис ждёт переключения', 'The database lost its primary, and the service waits for the failover'), bi('При отказе основного экземпляра ошибка была бы о соединении с сервером. Здесь сервер ответил и отказал в пароле.', 'With a lost primary the error would be about the connection to the server. Here the server answered and refused the password.')],
