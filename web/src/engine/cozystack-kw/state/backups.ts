@@ -1,12 +1,13 @@
 // E3: Cozystack 1.8.0 packages/apps/postgres/{values.yaml,templates/db.yaml,
 // backup.yaml}, api/backups/{v1alpha1,strategy/v1alpha1}, and
-// internal/backupcontroller/{cnpgstrategy,backupjob,restorejob,plan}_controller.go.
+// internal/backupcontroller/{cnpgstrategy,backupjob,restorejob,plan}_controller.go
+// and factory/backupjob.go. The Velero strategy (VMInstance, VMDisk) is in velero.ts.
 // CNPG 1.30 phases are lowercase; Cozystack jobs use Succeeded; Velero 1.18
 // Backup/Restore use Completed (the versions pinned by the release).
 import { apiPath, now, type Kube, setCondition, type Obj } from '../client';
 import { registerEmulator, registerFacts, registerState, type EmulatorEnv } from '../ext';
 import { databaseTransactionOpen } from '../psql';
-import { archiveChecksum, resourceArchive } from './backup-archive';
+import { VELERO_NS, veleroDriver, veleroState, type VMGuestData } from './velero';
 import { withStateMutation } from './barrier';
 import { s3store } from '../apps/s3store';
 import { archiveDatabase, backupID, databaseBackups, databaseRestores, expireDatabaseBackups, recoverDatabase, stopArchiving, takeDatabaseBackup, type ArchiveLocation } from './backup-data';
@@ -17,21 +18,17 @@ const STRATEGY = 'strategy.backups.cozystack.io/v1alpha1';
 const PLUGIN = 'barman-cloud.cloudnative-pg.io';
 const BARMAN = 'barmancloud.cnpg.io/v1';
 const restored = new Set<string>();
-export interface VMBackupData {
-  save(namespace: string, application: Obj): Promise<unknown>;
-  load(namespace: string, target: Obj, data: unknown): Promise<void>;
-  matches(namespace: string, target: Obj, data: unknown): Promise<boolean>;
-}
-let vmData: VMBackupData | undefined;
+export type { VMGuestData as VMBackupData } from './velero';
+let vmData: VMGuestData | undefined;
 /** A guest engine registers its actual disk/filesystem state here. */
-export function registerVMBackupData(adapter: VMBackupData): void { vmData = adapter; }
-const vmCopies = new Map<string, { application: Obj; disks: Obj[]; bucket: string; prefix: string; guestData?: unknown; checksum?: string }>();
-const vmRestores = new Map<string, { source: string; target: string; dataMatched: boolean }>();
+export function registerVMBackupData(adapter: VMGuestData): void { vmData = adapter; }
 const schedules = new Map<string, number>();
 const recoveryErrors = new Map<string, string>();
 const configured = new Map<string, string>();
 const keyOf = (o: Obj) => `${o.metadata.namespace}/${o.metadata.name}`;
-const appPlural = (kind: string) => ({ Postgres: 'postgreses', VMInstance: 'vminstances', VMDisk: 'vmdisks' })[kind];
+const appPlural = (kind: string) => ({ Postgres: 'postgreses', VMInstance: 'vminstances', VMDisk: 'vmdisks' } as Record<string, string>)[kind];
+// restorejob_controller.go: every RestoreJob carries this finalizer until its cleanup ran.
+const RESTORE_FINALIZER = 'backups.cozystack.io/cleanup';
 const owner = (o: Obj) => [{ apiVersion: o.apiVersion, kind: o.kind, name: o.metadata.name, uid: o.metadata.uid, controller: true, blockOwnerDeletion: true }];
 
 /** CNPG must not provision an empty database while chart recovery is pending. */
@@ -114,6 +111,7 @@ export function startBackups(env: EmulatorEnv) {
   let stopped = false;
   let active = false;
   const configurationErrors = new Map<string, string>();
+  const velero = veleroDriver(kube, env.log, () => vmData);
   const list = async (version: string, plural: string): Promise<Obj[]> => (await kube.getOr(apiPath(version, plural)))?.items ?? [];
   const put = async (version: string, plural: string, object: Obj) => {
     const path = apiPath(version, plural, object.metadata.namespace, object.metadata.name);
@@ -296,12 +294,17 @@ export function startBackups(env: EmulatorEnv) {
       configurationErrors.set(o.metadata.uid, message);
     });
     let due = !schedules.has(key) && o.spec?.immediate;
+    let at = Math.floor(time / 1000);
     // Catch ticks delayed by checkpoint compression; at most one job per cycle.
-    for (let second = Math.max(Math.floor(previous / 1000) + 1, Math.floor(time / 1000) - 60); !due && second <= Math.floor(time / 1000); second++) due = cronDue(expression || '', new Date(second * 1000));
+    for (let second = Math.max(Math.floor(previous / 1000) + 1, Math.floor(time / 1000) - 60); !due && second <= Math.floor(time / 1000); second++) {
+      due = cronDue(expression || '', new Date(second * 1000));
+      if (due) at = second;
+    }
     schedules.set(key, time);
     if (!due) return;
-    const name = `${o.metadata.name}-${Math.floor(time / 1000)}`;
-    const spec = plan ? { applicationRef: o.spec.applicationRef, backupClassName: o.spec.backupClassName, planRef: { name: o.metadata.name } } : { cluster: o.spec.cluster, method: o.spec.method ?? 'plugin', pluginConfiguration: o.spec.pluginConfiguration ?? { name: PLUGIN } };
+    // factory/backupjob.go names a Plan's job <plan>-<scheduled time in Unix minutes>.
+    const name = plan ? `${o.metadata.name}-${Math.floor(at / 60)}` : `${o.metadata.name}-${Math.floor(time / 1000)}`;
+    const spec = plan ? { applicationRef: { ...o.spec.applicationRef, apiGroup: o.spec.applicationRef?.apiGroup ?? 'apps.cozystack.io' }, backupClassName: o.spec.backupClassName, planRef: { name: o.metadata.name } } : { cluster: o.spec.cluster, method: o.spec.method ?? 'plugin', pluginConfiguration: o.spec.pluginConfiguration ?? { name: PLUGIN } };
     await kube.ensure(apiPath(plan ? GROUP : CNPG, plan ? 'backupjobs' : 'backups', o.metadata.namespace), { apiVersion: plan ? GROUP : CNPG, kind: plan ? 'BackupJob' : 'Backup', metadata: { name, namespace: o.metadata.namespace, ownerReferences: owner(o) }, spec });
     if (!plan) await status(CNPG, 'scheduledbackups', o, { lastScheduleTime: now(), lastCheckTime: now() });
   };
@@ -329,6 +332,33 @@ export function startBackups(env: EmulatorEnv) {
         barmanObjectStore: { destinationPath: `s3://${bucket}/{{ .Application.metadata.namespace }}/{{ .Application.metadata.name }}/`, endpointURL: endpoint, retentionPolicy: '30d', s3Credentials: { secretRef: { name: 'cozy-backups-creds' } }, data: { compression: 'gzip' }, wal: { compression: 'gzip' } },
       } },
     });
+    // velero-bsl.yaml and strategy-velero-{vminstance,vmdisk}-default.yaml (velero.bslEnabled: true).
+    await kube.ensure(apiPath('v1', 'namespaces'), { apiVersion: 'v1', kind: 'Namespace', metadata: { name: VELERO_NS } });
+    await put('velero.io/v1', 'backupstoragelocations', {
+      apiVersion: 'velero.io/v1', kind: 'BackupStorageLocation', metadata: { name: 'cozy-default', namespace: VELERO_NS, annotations: { 'backups.cozystack.io/endpoint': endpoint } },
+      spec: { provider: 'aws', default: false, objectStorage: { bucket, prefix: 'velero' }, credential: { name: 'cozy-backups-creds', key: 'cloud' }, config: { region: 'us-east-1', s3ForcePathStyle: 'true', s3Url: endpoint } },
+    });
+    const selectors = (prefix: string) => [
+      { matchLabels: { 'app.kubernetes.io/instance': `${prefix}-{{ .Application.metadata.name }}` } },
+      { matchLabels: { 'apps.cozystack.io/application.kind': '{{ .Application.kind }}', 'apps.cozystack.io/application.name': '{{ .Application.metadata.name }}' } },
+    ];
+    const common = { includeClusterResources: false, storageLocation: 'cozy-default', snapshotVolumes: true, snapshotMoveData: true, ttl: '720h0m0s', itemOperationTimeout: '24h0m0s' };
+    const vmResources = ['helmreleases.helm.toolkit.fluxcd.io', 'virtualmachines.kubevirt.io', 'virtualmachineinstances.kubevirt.io', 'pods', 'persistentvolumeclaims', 'configmaps', 'secrets', 'controllerrevisions.apps'];
+    await put(STRATEGY, 'veleroes', {
+      apiVersion: STRATEGY, kind: 'Velero', metadata: { name: 'cozy-default-velero-vminstance', annotations: { 'backups.cozystack.io/endpoint': endpoint } },
+      spec: { template: {
+        restoreSpec: { existingResourcePolicy: 'update', includedNamespaces: ['{{ .Application.metadata.namespace }}'], orLabelSelectors: selectors('vm-instance'), includedResources: vmResources, includeClusterResources: false, excludedResources: ['datavolumes.cdi.kubevirt.io'] },
+        spec: { includedNamespaces: ['{{ .Application.metadata.namespace }}'], orLabelSelectors: selectors('vm-instance'), includedResources: [...vmResources.slice(0, 4), 'datavolumes.cdi.kubevirt.io', ...vmResources.slice(4)], ...common },
+      } },
+    });
+    const diskResources = ['helmreleases.helm.toolkit.fluxcd.io', 'persistentvolumeclaims', 'configmaps'];
+    await put(STRATEGY, 'veleroes', {
+      apiVersion: STRATEGY, kind: 'Velero', metadata: { name: 'cozy-default-velero-vmdisk', annotations: { 'backups.cozystack.io/endpoint': endpoint } },
+      spec: { template: {
+        restoreSpec: { existingResourcePolicy: 'update', includedNamespaces: ['{{ .Application.metadata.namespace }}'], orLabelSelectors: selectors('vm-disk'), includedResources: diskResources, includeClusterResources: false },
+        spec: { includedNamespaces: ['{{ .Application.metadata.namespace }}'], orLabelSelectors: selectors('vm-disk'), includedResources: diskResources, ...common },
+      } },
+    });
   };
   const job = async (j: Obj) => {
     if (['Succeeded', 'Failed'].includes(j.status?.phase) || j.metadata.deletionTimestamp) return;
@@ -352,9 +382,13 @@ export function startBackups(env: EmulatorEnv) {
     const klass = await kube.getOr(apiPath(GROUP, 'backupclasses', undefined, j.spec.backupClassName));
     const entry = klass?.spec?.strategies?.find((s: Obj) => s.application.kind === application.kind && (!s.application.apiGroup || s.application.apiGroup === (application.apiGroup ?? 'apps.cozystack.io')));
     if (!entry || !appPlural(application.kind)) return;
+    if (entry.strategyRef.kind === 'Velero') {
+      await velero.backupJob(j, entry.strategyRef, entry.parameters ?? {});
+      return;
+    }
     const app = await kube.getOr(apiPath('apps.cozystack.io/v1alpha1', appPlural(application.kind)!, ns, application.name));
     if (!app) return;
-    const strategy = await kube.getOr(apiPath(STRATEGY, entry.strategyRef.kind === 'CNPG' ? 'cnpgs' : 'veleroes', undefined, entry.strategyRef.name));
+    const strategy = await kube.getOr(apiPath(STRATEGY, 'cnpgs', undefined, entry.strategyRef.name));
     if (!strategy) return;
     const artifactName = j.metadata.name;
     if (entry.strategyRef.kind === 'CNPG') {
@@ -386,37 +420,21 @@ export function startBackups(env: EmulatorEnv) {
       if (!saved) return;
       await kube.ensure(apiPath(GROUP, 'backups', ns), { apiVersion: GROUP, kind: 'Backup', metadata: { name: artifactName, namespace: ns }, spec: { applicationRef: application, strategyRef: entry.strategyRef, takenAt: new Date(saved.at).toISOString(), driverMetadata: { backupID: saved.id, clusterName, serverName, destinationPath: config.destinationPath }, ...(j.spec.planRef ? { planRef: j.spec.planRef } : {}) }, status: { phase: 'Ready', artifact: { uri: `s3://${saved.bucket}/${saved.key}`, sizeBytes: s3store.get(saved.bucket, saved.key)?.size }, underlyingResources: { apiVersion: 'apps.cozystack.io/v1alpha1', kind: 'Postgres', spec: app.spec } } });
       await status(GROUP, 'backupjobs', j, { phase: 'Succeeded', completedAt: now(), backupRef: { name: artifactName }, conditions: condition(j, true, 'BackupCompleted', 'cnpg.io Backup completed') });
-    } else if (entry.strategyRef.kind === 'Velero') {
-      const storageName = entry.parameters?.backupStorageLocationName || strategy.spec.template.spec.storageLocation;
-      const storage = await kube.getOr(apiPath('velero.io/v1', 'backupstoragelocations', 'cozy-velero', storageName));
-      const bucket = storage?.spec?.objectStorage?.bucket;
-      if (!bucket || !s3store.hasBucket(bucket)) return;
-      await kube.ensure(apiPath('v1', 'namespaces'), { apiVersion: 'v1', kind: 'Namespace', metadata: { name: 'cozy-velero' } });
-      const name = `${ns}-${j.metadata.name}`;
-      const object = await put('velero.io/v1', 'backups', { apiVersion: 'velero.io/v1', kind: 'Backup', metadata: { name, namespace: 'cozy-velero' }, spec: { ...strategy.spec.template.spec, includedNamespaces: [ns], storageLocation: storageName } });
-      await status('velero.io/v1', 'backups', object, { phase: 'InProgress', startTimestamp: now() });
-      const disks: Obj[] = [];
-      if (application.kind === 'VMInstance') {
-        for (const disk of app.spec?.disks ?? []) {
-          const d = await kube.getOr(apiPath('apps.cozystack.io/v1alpha1', 'vmdisks', ns, disk.name));
-          if (d) disks.push(d);
-        }
-      }
-      const prefix = `${storage.spec.objectStorage.prefix ? `${storage.spec.objectStorage.prefix}/` : ''}backups/${name}`;
-      const copy = { application: { apiVersion: app.apiVersion, kind: app.kind, metadata: { name: app.metadata.name, namespace: ns }, spec: structuredClone(app.spec) }, disks: disks.map((d) => ({ apiVersion: d.apiVersion, kind: d.kind, metadata: { name: d.metadata.name, namespace: ns }, spec: structuredClone(d.spec) })), bucket, prefix, guestData: await vmData?.save(ns, app) };
-      const archive = await resourceArchive(Object.fromEntries([copy.application, ...copy.disks].map((resource) => [`resources/${resource.kind}/${resource.metadata.name}.json`, JSON.stringify(resource)])));
-      const checksum = await archiveChecksum(archive);
-      vmCopies.set(`${ns}/${artifactName}`, { ...copy, checksum });
-      s3store.putBinary(bucket, `${prefix}/${name}.tar.gz`, archive, 'application/gzip');
-      await status('velero.io/v1', 'backups', object, { phase: 'Completed', completionTimestamp: now(), progress: { totalItems: disks.length + 1, itemsBackedUp: disks.length + 1 } });
-      await kube.ensure(apiPath(GROUP, 'backups', ns), { apiVersion: GROUP, kind: 'Backup', metadata: { name: artifactName, namespace: ns }, spec: { applicationRef: application, strategyRef: entry.strategyRef, takenAt: now(), driverMetadata: { veleroBackupName: name, veleroNamespace: 'cozy-velero' } }, status: { phase: 'Ready', artifact: { uri: `s3://${bucket}/${prefix}/${name}.tar.gz` }, underlyingResources: { apiVersion: app.apiVersion, kind: app.kind, dataVolumes: disks.map((d) => ({ dataVolumeName: `vm-disk-${d.metadata.name}`, applicationName: d.metadata.name })) } } });
-      await status(GROUP, 'backupjobs', j, { phase: 'Succeeded', startedAt: j.status?.startedAt ?? now(), completedAt: now(), backupRef: { name: artifactName } });
     }
   };
   const restore = async (j: Obj) => {
-    if (['Succeeded', 'Failed'].includes(j.status?.phase) || j.metadata.deletionTimestamp) return;
+    const path = apiPath(GROUP, 'restorejobs', j.metadata.namespace, j.metadata.name);
+    if (j.metadata.deletionTimestamp) {
+      if (!(j.metadata.finalizers ?? []).includes(RESTORE_FINALIZER)) return;
+      await velero.cleanup(j);
+      await kube.merge(path, { metadata: { finalizers: j.metadata.finalizers.filter((f: string) => f !== RESTORE_FINALIZER) } });
+      return;
+    }
+    if (!(j.metadata.finalizers ?? []).includes(RESTORE_FINALIZER)) j = await kube.merge(path, { metadata: { finalizers: [...(j.metadata.finalizers ?? []), RESTORE_FINALIZER] } });
+    if (['Succeeded', 'Failed'].includes(j.status?.phase)) return;
     const ns = j.metadata.namespace;
     const b = await kube.getOr(apiPath(GROUP, 'backups', ns, j.spec.backupRef.name));
+    if (b?.spec?.strategyRef?.kind === 'Velero') { await velero.restoreJob(j, b); return; }
     if (!b || b.status?.phase !== 'Ready') return;
     const target = j.spec.targetApplicationRef ?? b.spec.applicationRef;
     const plural = appPlural(target.kind);
@@ -438,28 +456,6 @@ export function startBackups(env: EmulatorEnv) {
         }
         const cluster = await kube.getOr(apiPath(CNPG, 'clusters', ns, `postgres-${target.name}`));
         if (cluster?.status?.phase !== 'Cluster in healthy state') return;
-        await status(GROUP, 'restorejobs', j, { phase: 'Succeeded', completedAt: now() });
-      } else {
-        const copy = vmCopies.get(`${ns}/${b.metadata.name}`);
-        if (!copy) throw new Error('backup artifact not found');
-        const name = `${ns}-${j.metadata.name}`;
-        const object = await put('velero.io/v1', 'restores', { apiVersion: 'velero.io/v1', kind: 'Restore', metadata: { name, namespace: 'cozy-velero' }, spec: { backupName: b.spec.driverMetadata.veleroBackupName, includedNamespaces: [ns] } });
-        await status('velero.io/v1', 'restores', object, { phase: 'InProgress', startTimestamp: now() });
-        const artifact = s3store.get(copy.bucket, `${copy.prefix}/${b.spec.driverMetadata.veleroBackupName}.tar.gz`);
-        if (!artifact?.data) throw new Error('backup data not found in object store');
-        if (!copy.checksum || await archiveChecksum(artifact.data) !== copy.checksum) throw new Error('backup archive checksum mismatch');
-        for (const disk of copy.disks) await put('apps.cozystack.io/v1alpha1', 'vmdisks', disk);
-        const targetObject = { ...copy.application, metadata: { name: target.name, namespace: ns } };
-        await put('apps.cozystack.io/v1alpha1', plural, targetObject);
-        if (copy.guestData !== undefined) {
-          if (!vmData) throw new Error('guest backup data adapter is not registered');
-          await vmData.load(ns, targetObject, copy.guestData);
-        }
-        await status('velero.io/v1', 'restores', object, { phase: 'Completed', completionTimestamp: now() });
-        const actual = await kube.get(apiPath('apps.cozystack.io/v1alpha1', plural, ns, target.name));
-        const dataMatched = JSON.stringify(actual.spec) === JSON.stringify(copy.application.spec) && (copy.guestData === undefined || !!vmData && await vmData.matches(ns, targetObject, copy.guestData));
-        vmRestores.set(keyOf(j), { source: `${ns}/${b.spec.applicationRef.name}`, target: `${ns}/${target.name}`, dataMatched });
-        if (!dataMatched) throw new Error('restored application does not match backup');
         await status(GROUP, 'restorejobs', j, { phase: 'Succeeded', completedAt: now() });
       }
     } catch (e) { await status(GROUP, 'restorejobs', j, { phase: 'Failed', completedAt: now(), message: (e as Error).message }); }
@@ -507,6 +503,7 @@ export function startBackups(env: EmulatorEnv) {
       for (const b of await list(CNPG, 'backups')) await cnpgBackup(b);
       for (const j of await list(GROUP, 'backupjobs')) await job(j);
       for (const j of await list(GROUP, 'restorejobs')) await restore(j);
+      await velero.server();
     } catch (e) { env.log(`backups: ${(e as Error).message}`); }
     finally { active = false; }
   };
@@ -538,18 +535,18 @@ registerFacts('backups', async (tab) => {
       const uri = /^s3:\/\/([^/]+)\/(.*)$/.exec(b.status?.artifact?.uri ?? '');
       return { kind: 'Backup.backups.cozystack.io', namespace: b.metadata.namespace, name: b.metadata.name, app: b.spec.applicationRef.name, phase: b.status?.phase ?? '', bucket: uri?.[1] ?? '', prefix: uri?.[2]?.replace(/\/[^/]+$/, '') ?? '' };
     })],
-    restores: [...databaseRestores(), ...vmRestores.values()],
+    restores: [...databaseRestores(), ...veleroState.restores.values()],
   };
 });
 registerState('backup-controller', {
-  async save() { return { configured: [...configured], restored: [...restored], vmCopies: [...vmCopies], vmRestores: [...vmRestores], schedules: [...schedules] }; },
+  async save() { return { configured: [...configured], restored: [...restored], veleroCopies: [...veleroState.copies], veleroRestores: [...veleroState.restores], schedules: [...schedules] }; },
   async load(data) {
-    const d = data as { configured: [string, string][]; restored: string[]; vmCopies: [string, { application: Obj; disks: Obj[]; bucket: string; prefix: string; guestData?: unknown; checksum?: string }][]; vmRestores: [string, { source: string; target: string; dataMatched: boolean }][]; schedules: [string, number][] };
-    restored.clear(); vmCopies.clear(); vmRestores.clear(); schedules.clear(); configured.clear();
+    const d = data as { configured: [string, string][]; restored: string[]; veleroCopies?: [string, typeof veleroState.copies extends Map<string, infer V> ? V : never][]; veleroRestores?: [string, { source: string; target: string; dataMatched: boolean }][]; schedules: [string, number][] };
+    restored.clear(); veleroState.copies.clear(); veleroState.restores.clear(); schedules.clear(); configured.clear();
     for (const [k, v] of d.configured ?? []) configured.set(k, v);
     for (const k of d.restored) restored.add(k);
-    for (const [k, v] of d.vmCopies) vmCopies.set(k, v);
-    for (const [k, v] of d.vmRestores) vmRestores.set(k, v);
+    for (const [k, v] of d.veleroCopies ?? []) veleroState.copies.set(k, v);
+    for (const [k, v] of d.veleroRestores ?? []) veleroState.restores.set(k, v);
     for (const [k, v] of d.schedules) schedules.set(k, v);
   },
 });

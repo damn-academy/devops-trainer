@@ -157,6 +157,11 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
   };
 
   // ── CDI ──
+  // CDI marks a claim it populated for a DataVolume with storage.populatedFor;
+  // a Velero copy of the claim carries the mark, and CDI then adopts the
+  // restored claim for the recreated DataVolume (Cozystack v1.8.0
+  // velerostrategy_controller.go prepareForRestore, step 5).
+  const markPopulated = (ns: string, name: string) => kube.merge(apiPath('v1', 'persistentvolumeclaims', ns, name), { metadata: { annotations: { 'cdi.kubevirt.io/storage.populatedFor': name } } }).catch(() => {});
   const importDv = async (dv: Obj) => {
     const ns = dv.metadata.namespace;
     const name = dv.metadata.name;
@@ -215,6 +220,7 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
       await sleep(stepMs);
       conds = setCondition(conds, { type: 'Ready', status: 'True', reason: '', message: '' });
       await st({ phase: 'Succeeded', progress: '100.0%', conditions: conds });
+      await markPopulated(ns, name);
       return;
     }
     if (source.upload) { await st({ phase: 'UploadReady', progress: 'N/A', conditions: conds }); return; }
@@ -245,6 +251,7 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
     conds = setCondition(conds, { type: 'Running', status: 'False', reason: 'Completed', message: 'Import Complete' });
     conds = setCondition(conds, { type: 'Ready', status: 'True', reason: '', message: '' });
     await st({ phase: 'Succeeded', progress: '100.0%', conditions: conds });
+    await markPopulated(ns, name);
     await kube.del(`/api/v1/namespaces/${ns}/pods/${pod}`);
     onLog(`${ns}/${name}: import Succeeded`);
   };

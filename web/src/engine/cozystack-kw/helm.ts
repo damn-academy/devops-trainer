@@ -283,6 +283,9 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
       await uninstall(hr);
       return;
     }
+    // helm-controller v1.5: a suspended release is left alone ("Reconciliation
+    // is suspended for this object"); resuming it reconciles the new generation.
+    if (hr.spec?.suspend === true) return;
     if (!force && hr.status?.observedGeneration === gen && (hr.status?.conditions ?? []).some((c: Obj) => c.type === 'Ready' && c.status === 'True')) return;
     if (!force && Date.now() - (attempted.get(key) ?? 0) < retryDelay(key, gen)) return;
     busy.add(key);
