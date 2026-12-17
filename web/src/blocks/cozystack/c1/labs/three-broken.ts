@@ -82,10 +82,15 @@ export const threeBroken: CozyLab = {
     const minted = await s.kubectl(['create', '--raw', `${CRED}/mint`, '-f', '-'], REQUEST);
     const password: string | undefined = JSON.parse(minted.stdout || '{}')?.status?.password;
     if (minted.code || !password) throw new Error(`mint web: ${minted.stderr}`);
-    await s.clusterKubectl('front', ['apply', '-f', '-'], JSON.stringify({ apiVersion: 'v1', kind: 'Secret', metadata: { name: 'orders-db', namespace: 'default' }, type: 'Opaque', stringData: { password } }));
+    const secret = await s.clusterKubectl('front', ['apply', '-f', '-'], JSON.stringify({ apiVersion: 'v1', kind: 'Secret', metadata: { name: 'orders-db', namespace: 'default' }, type: 'Opaque', stringData: { password } }));
+    if (secret.code) throw new Error(`orders-db: ${secret.stderr}`);
     // Server-side apply under its own manager: Flux (module 11) keeps owning the replicas it applies from Git.
     const current = Number((await s.clusterKubectl('front', ['get', 'deployment', 'web', '-n', 'default', '-o', 'jsonpath={.spec.replicas}'])).stdout.trim() || 2);
-    await s.clusterKubectl('front', ['apply', '--server-side', '--force-conflicts', '--field-manager=vellum-ops', '-f', '-'], WEB_WITH_DB(current));
+    // Recreate first (a merge patch can drop the default rollingUpdate), so that every pod gets the new environment.
+    const strategy = await s.clusterKubectl('front', ['patch', 'deployment', 'web', '-n', 'default', '--type', 'merge', '-p', '{"spec":{"strategy":{"type":"Recreate","rollingUpdate":null}}}']);
+    if (strategy.code) throw new Error(`web strategy: ${strategy.stderr}`);
+    const applied = await s.clusterKubectl('front', ['apply', '--server-side', '--force-conflicts', '--field-manager=vellum-ops', '-f', '-'], WEB_WITH_DB(current));
+    if (applied.code) throw new Error(`web with the database: ${applied.stderr}`);
     await s.until('the password of web minted', async () => (await origin(s)) === 'Minted', 120_000);
     const r = await s.kubectl(['create', '--raw', `${CRED}/revoke`, '-f', '-'], REQUEST);
     if (r.code) throw new Error(`revoke web: ${r.stderr}`);
