@@ -9,6 +9,8 @@ process.on('SIGTERM', async () => { await browser.close(); process.exit(143); })
 const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
 // GOENV='{"kube":{"GOMEMLIMIT":"950MiB"}}' overrides the Go runtime settings for an experiment.
 if (process.env.GOENV) await context.addInitScript((env) => { globalThis.__cozystackGoEnv = JSON.parse(env); }, process.env.GOENV);
+// KUBEARGS='{"apiserver":["--watch-cache=false"]}' appends kube-apiserver/controller-manager flags.
+if (process.env.KUBEARGS) await context.addInitScript((args) => { globalThis.__cozystackKubeArgs = JSON.parse(args); }, process.env.KUBEARGS);
 const page = await context.newPage();
 const cdp = await context.newCDPSession(page);
 await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.CPU ?? 2) });
