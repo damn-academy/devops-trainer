@@ -37,8 +37,16 @@ export function observeDatabaseWrites(fn: (cluster: string, at: number) => Promi
 
 /** A physical PGlite data-directory archive, independent of subsequent writes. */
 export async function dumpDatabase(cluster: string): Promise<Blob> {
-  if (!dbs.has(cluster) && saved.has(cluster)) return saved.get(cluster)!;
+  if (!dbs.has(cluster) && saved.has(cluster)) {
+    const blob = saved.get(cluster)!;
+    // A parked database may still be the plain tar (parkDatabase compresses it later).
+    return await isGzip(blob) ? blob : new Response(blob.stream().pipeThrough(new CompressionStream('gzip'))).blob();
+  }
   return (await databaseFor(cluster)).dumpDataDir('gzip');
+}
+async function isGzip(blob: Blob): Promise<boolean> {
+  const head = new Uint8Array(await blob.slice(0, 2).arrayBuffer());
+  return head[0] === 0x1f && head[1] === 0x8b;
 }
 
 /**
@@ -48,7 +56,10 @@ export async function dumpDatabase(cluster: string): Promise<Blob> {
  * compresses the changed blocks it stores.
  */
 export async function dumpDatabaseTar(cluster: string): Promise<Uint8Array> {
-  if (!dbs.has(cluster) && saved.has(cluster)) return new Uint8Array(await new Response(saved.get(cluster)!.stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+  if (!dbs.has(cluster) && saved.has(cluster)) {
+    const blob = saved.get(cluster)!;
+    return new Uint8Array(await (await isGzip(blob) ? new Response(blob.stream().pipeThrough(new DecompressionStream('gzip'))) : new Response(blob)).arrayBuffer());
+  }
   return new Uint8Array(await (await (await databaseFor(cluster)).dumpDataDir('none')).arrayBuffer());
 }
 
@@ -86,11 +97,13 @@ registerState('pglite', {
 
 /** Cozystack postgres/templates/init-script.yaml: database owner/admin/readonly roles. */
 export async function configurePostgres(cluster: string, values: Obj): Promise<void> {
-  await databaseFor(cluster);
   // One batch on the raw methods under one barrier, archived once at the end:
   // archiving after each of its statements made every psql connection pay a
-  // WAL checkpoint per role and grant.
+  // WAL checkpoint per role and grant. The database is opened inside the
+  // barrier: opened before it, a park queued ahead (\q, an idle close) could
+  // close it again before the batch runs.
   return withStateMutation(async () => {
+  await databaseFor(cluster);
   const pg = { exec: rawExec.get(cluster)!, query: rawQuery.get(cluster)! };
   const role = async (name: string, login = false) => {
     if (!(await pg.query('SELECT 1 FROM pg_roles WHERE rolname=$1', [name])).rows.length) await pg.exec(`CREATE ROLE ${identifier(name)} ${login ? 'LOGIN' : 'NOLOGIN'}`);
@@ -235,6 +248,13 @@ export async function inspectDatabase<T>(cluster: string, sql: string) {
   return rawQuery.get(cluster)!<T>(sql);
 }
 
+async function compressParked(cluster: string, tar: Blob): Promise<void> {
+  try {
+    const gz = await new Response(tar.stream().pipeThrough(new CompressionStream('gzip'))).blob();
+    if (saved.get(cluster) === tar) saved.set(cluster, gz);
+  } catch { /* the tar stays: PGlite loads either */ }
+}
+
 /** Close an unused database after rollback, retaining its compressed data and facts. */
 export function parkDatabase(cluster: string): Promise<void> {
   return withStateMutation(async () => {
@@ -244,7 +264,12 @@ export function parkDatabase(cluster: string): Promise<void> {
     // The raw method avoids recursively acquiring the mutation barrier.
     await rawExec.get(cluster)!('ROLLBACK;');
     savedCounts.set(cluster, (await sqlFacts())[cluster] ?? {});
-    saved.set(cluster, await pg.dumpDataDir('gzip'));
+    // The tar as it is: compressing 30 MB under load took minutes, and every
+    // database write and checkpoint waited behind the barrier meanwhile. It is
+    // compressed afterwards, outside the barrier, if it is still parked then.
+    const tar = await pg.dumpDataDir('none');
+    saved.set(cluster, tar);
+    void compressParked(cluster, tar);
     dbs.delete(cluster);
     rawExec.delete(cluster); rawQuery.delete(cluster); txOpen.delete(cluster); archiveWrites.delete(cluster);
     await pg.close();

@@ -49,7 +49,18 @@ export class Kube {
     }
   }
   create(path: string, obj: Obj): Promise<Obj> { return this.req('POST', path, obj); }
+  /**
+   * Creates the object unless it exists (undefined then). It looks first:
+   * the API server runs quota admission before it notices that the name is
+   * taken, so a create that ends in 409 still adds the object's requests to
+   * the namespace's ResourceQuota status, and nothing takes them back until
+   * kube-controller-manager's full resync (5 minutes). Emulators that ensured
+   * their pods and claims every round filled a tenant's quota this way while
+   * the live objects took a fraction of it (the capstone's failover).
+   */
   async ensure(path: string, obj: Obj): Promise<Obj | undefined> {
+    const name = obj.metadata?.name;
+    if (name && await this.getOr(`${path.replace(/\?.*$/, '')}/${encodeURIComponent(name)}`)) return undefined;
     try {
       return await this.create(path, obj);
     } catch (e) {
