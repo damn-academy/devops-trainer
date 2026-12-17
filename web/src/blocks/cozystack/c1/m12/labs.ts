@@ -1,25 +1,25 @@
 // Module 12, the lab lessons: «Нагрузка и оповещение» (lab c1.load-alert: the
-// learner loads Postgres orders with `load postgres orders`, finds the CPU rise
-// on the stage's Monitoring tab, sees the lab rule CPUHigh go from pending to
-// firing and finds the statement lines of the load on the console's Logs
-// page) and «Три сломанных приложения» (lab c1.three-broken: Redis sessions
-// short of the tenant's CPU quota, Postgres reports with a full volume, and
-// Deployment web in cluster front connecting to Postgres orders with a
-// revoked password of user web; each is fixed, and the typed commands show
-// the cause was read). The labs themselves are drafted in
-// ../labs/load-alert.draft.md and ../labs/three-broken.draft.md.
-// The lab rule CPUHigh (CPU above 80% of the limit for 60 s) is the engine's
-// (engine/cozystack-kw/obs/metrics.ts), shortened from the platform rule
-// CPUThrottlingHigh (15m) so it fires within a lab. The volume rule the
-// lessons name is the platform's own KubePersistentVolumeFillingUp, critical
-// variant (less than 3% free for 1m, packages/system/monitoring-agents/alerts/
-// kubernetes-storage.yaml); the engine's PVCNearlyFull is to be renamed to it
-// by the labs (lab-findings.md). The lab's Monitoring tab shows in one place
-// what the platform keeps in two: the tenant's monitoring (CloudNativePG
-// rules) and the root tenant's (pod CPU, memory and volumes, the general
-// Kubernetes rules, seen by the platform team); the statement lines
-// need `log_statement: mod` in postgresql.parameters (PostgreSQL 18
-// runtime-config-logging), which the lab sets on Postgres orders.
+// learner holds a lock on load_requests in psql, runs
+// `load postgres orders --clients 400 --for 120s`, watches waiting backends
+// rise on the CloudNativePG dashboard of the tenant's Grafana (the Monitoring
+// tab) and CPU and memory in the console's Metrics tab, sees the CloudNativePG
+// rule BackendsWaiting (cnpg_backends_waiting_total > 300, for: 1m, warning,
+// packages/system/postgres-operator/alerts/cnpg-default-alerts.yaml) go from
+// pending to firing in the tenant's Alerta, finds the waiting INSERTs on the
+// console's Logs page, and commits to release the lock so the alert
+// resolves) and «Три сломанных приложения» (lab c1.three-broken: Redis
+// sessions short of the tenant's CPU quota, Postgres reports with a full
+// volume, and Deployment web in cluster front connecting to Postgres orders
+// with a revoked password of user web; each is fixed, and the typed commands
+// show the cause was read). The only rules in academy's Alerta are
+// CloudNativePG's; CPUThrottlingHigh and KubePersistentVolumeFillingUp fire in
+// tenant-root's monitoring (packages/system/monitoring-agents, global.target
+// tenant-root), so the full volume leaves no alert in academy's Alerta, only
+// `No space left on device` and the database size chart. 400 clients need
+// max_connections above the chart's default 100, which the lab sets together
+// with `log_statement: mod` (PostgreSQL 18 runtime-config-logging). The labs
+// themselves are drafted in ../labs/load-alert.draft.md and
+// ../labs/three-broken.draft.md.
 
 import { bi } from '../../../../core/i18n';
 import { S, after, lab, lesson, src, text } from '../m10/shared';
@@ -28,37 +28,37 @@ export const labLoadAlert = lesson({
   slug: 'lab-load-alert',
   title: bi('Лабораторная работа «Нагрузка и оповещение»', 'Lab: load and an alert'),
   summary: bi(
-    'Вы нагружаете базу `orders` записью, находите рост процессора на вкладке «Мониторинг», дожидаетесь, пока сработает правило оповещения, и находите в журналах консоли строки, которые оставила нагрузка.',
-    'You load the database `orders` with writes, find the CPU rise on the Monitoring tab, wait for an alert rule to fire and find the lines the load left in the console’s logs.',
+    'Вы задерживаете блокировку таблицы в базе `orders` и даёте нагрузку записью, находите на панели CloudNativePG рост ждущих подключений, дожидаетесь, пока в Alerta тенанта сработает правило `BackendsWaiting`, находите в журналах консоли ждавшие запросы и снимаете блокировку.',
+    'You hold a table lock in the database `orders` and load it with writes, find the rise of waiting connections on the CloudNativePG dashboard, wait for the rule `BackendsWaiting` to fire in the tenant’s Alerta, find the waiting queries in the console’s logs and release the lock.',
   ),
   introduces: [],
   uses: ['cozy.tenant-dashboards', 'cozy.alert-rule', 'cozy.alerta', 'cozy.console-logs', 'cozy.tenant-monitoring', 'cozy.cloudnative-pg', 'cozy.access-level'],
   minutes: 30,
-  sources: src([S.monitoring, S.alerting, S.logs, S.alerts, S.victoriaLogs]),
+  sources: src([S.monitoring, S.alerting, S.logs, S.cnpgAlerts, S.victoriaLogs]),
   sections: [
     text(
       'why',
-      'Жалоба на медленное оформление заказа обычно приходит позже, чем начинается сама нагрузка, и к этому времени нужно уже знать, что происходило с базой. В этой лабораторной вы сами устроите базе `orders` час пик, а потом пройдёте тот путь, по которому команда разбирает такие жалобы: график, оповещение, журнал.',
-      'A complaint about slow checkout usually arrives later than the load itself begins, and by then you need to know what was happening to the database. In this lab you will give the database `orders` a rush hour yourself and then walk the path the team takes with such complaints: a chart, an alert, a log.',
+      'Жалоба на медленное оформление заказа обычно приходит позже, чем начинается сама проблема, и к этому времени нужно уже знать, что происходило с базой. Частая причина таких жалоб — транзакция, которую кто-то забыл завершить: она держит блокировку, а все запросы на запись встают за ней в очередь. В этой лабораторной вы сами устроите базе `orders` такой затор, а потом пройдёте тот путь, по которому команда разбирает жалобы: график, оповещение, журнал.',
+      'A complaint about slow checkout usually arrives later than the problem itself begins, and by then you need to know what was happening to the database. A frequent cause of such complaints is a transaction someone forgot to finish: it holds a lock, and every write queues up behind it. In this lab you will cause such a jam in the database `orders` yourself and then walk the path the team takes with complaints: a chart, an alert, a log.',
       'hook',
     ),
     text(
       'what',
-      'Над консолью лабораторной расположены три вкладки «Консоль», «Терминал» и «Мониторинг». Вкладка «Мониторинг» сводит здесь в одно место то, что на платформе лежит в двух: графики процессора, памяти и заполнения тома для каждого пода приложений тенанта, которые на платформе собираются в мониторинг корневого тенанта, и список оповещений обоих мониторингов. Чтобы оповещение успело сработать за время лабораторной, на её платформе работает учебное правило CPUHigh: оно срабатывает, когда под тратит больше 80 % своего лимита процессора дольше минуты, тогда как правило платформы `CPUThrottlingHigh` ждёт 15 минут и срабатывает в мониторинге корневого тенанта. В значениях Postgres `orders` команда включила `log_statement: mod`, и PostgreSQL пишет в журнал каждый запрос, который меняет данные.\n\nСначала вы посмотрите на графики базы в спокойном состоянии. Затем запустите в терминале команду `load postgres orders --for 90s`, которая полторы минуты записывает в таблицу `load_requests` по сто строк в секунду, и проследите на вкладке «Мониторинг», как растёт процессор основного экземпляра и как правило CPUHigh переходит из состояния pending в firing. В конце вы без подсказки найдёте на странице Logs консоли строки, которые оставила нагрузка. Команды и цели ждут вас в панели лабораторной слева.',
-      'Above the lab’s console there are three tabs: Console, Terminal and Monitoring. The Monitoring tab brings into one place what the platform keeps in two: the CPU, memory and volume charts for every pod of the tenant’s applications, which the platform collects into the root tenant’s monitoring, and the alert lists of both monitorings. So that an alert has time to fire during the lab, its platform runs a training rule CPUHigh: it fires when a pod uses more than 80% of its CPU limit for longer than a minute, whereas the platform’s rule `CPUThrottlingHigh` waits 15 minutes and fires in the root tenant’s monitoring. In the values of Postgres `orders` the team turned on `log_statement: mod`, so PostgreSQL logs every query that changes data.\n\nFirst you will look at the database’s charts at rest. Then you will run `load postgres orders --for 90s` in the terminal, which writes a hundred rows a second into the table `load_requests` for a minute and a half, and follow on the Monitoring tab how the primary’s CPU grows and how the rule CPUHigh goes from pending to firing. At the end you will find, with no hint, the lines the load left on the console’s Logs page. The commands and the goals wait for you in the lab panel on the left.',
+      'Над консолью лабораторной расположены три вкладки «Консоль», «Терминал» и «Мониторинг». Вкладка «Мониторинг» показывает Grafana мониторинга тенанта с панелью `db/cloudnativepg` и список оповещений его Alerta, а процессор и память подов показывает вкладка Metrics приложения в консоли. В Alerta тенанта приходят правила CloudNativePG, и лабораторная работает с одним из них: `BackendsWaiting` срабатывает с уровнем warning, когда больше 300 подключений ждут чужую блокировку и это продолжается минуту. В значениях Postgres `orders` команда подняла `max_connections`, чтобы база приняла столько подключений, и включила `log_statement: mod`, чтобы PostgreSQL писал в журнал каждый запрос, который меняет данные.\n\nСначала вы посмотрите на панель базы в спокойном состоянии. Затем в одном окне терминала откроете psql и заблокируете таблицу командами `BEGIN;` и `LOCK TABLE load_requests;`, а в другом запустите `load postgres orders --clients 400 --for 120s`: четыреста клиентов попытаются записать в таблицу и встанут в очередь за блокировкой. Вы проследите на панели, как растёт число ждущих подключений, и как правило `BackendsWaiting` переходит из состояния pending в firing. Потом вы завершите транзакцию командой `COMMIT;` и увидите, как очередь расходится, а оповещение гаснет. В конце вы без подсказки найдёте на странице Logs консоли строки запросов, которые ждали блокировку. Команды и цели ждут вас в панели лабораторной слева.',
+      'Above the lab’s console there are three tabs: Console, Terminal and Monitoring. The Monitoring tab shows the Grafana of the tenant’s monitoring with the dashboard `db/cloudnativepg` and the alert list of its Alerta, while the CPU and memory of pods are in an application’s Metrics tab in the console. The CloudNativePG rules reach the tenant’s Alerta, and the lab works with one of them: `BackendsWaiting` fires with the level warning when more than 300 connections wait for someone else’s lock and this goes on for a minute. In the values of Postgres `orders` the team raised `max_connections` so that the database accepts that many connections, and turned on `log_statement: mod` so that PostgreSQL logs every query that changes data.\n\nFirst you will look at the database’s dashboard at rest. Then in one terminal window you will open psql and lock the table with `BEGIN;` and `LOCK TABLE load_requests;`, and in another you will run `load postgres orders --clients 400 --for 120s`: four hundred clients try to write into the table and queue up behind the lock. You will follow on the dashboard how the number of waiting connections grows and how the rule `BackendsWaiting` goes from pending to firing. Then you will end the transaction with `COMMIT;` and watch the queue drain and the alert resolve. At the end you will find, with no hint, the lines of the queries that waited for the lock on the console’s Logs page. The commands and the goals wait for you in the lab panel on the left.',
     ),
     lab('c1.load-alert'),
     ...after(
       text(
         'saw',
-        'Пока работала команда `load`, график процессора базы поднялся от нескольких процентов лимита почти до потолка, а после её конца плавно опустился. Правило CPUHigh сначала перешло в состояние pending, потому что выражение стало истинным, и только через минуту перешло в firing. Если бы нагрузка кончилась раньше, правило вернулось бы в спокойное состояние, так и не отправив оповещения. На настоящей платформе правило о процессоре подов считается в мониторинге корневого тенанта, поэтому его оповещение ушло бы в Alerta платформенной команды, а в чат команды попало бы, только если платформенная команда его перешлёт. Правила CloudNativePG, например о долгой транзакции, команда получает в своей Alerta сама.',
-        'While the command `load` ran, the database’s CPU chart rose from a few percent of the limit almost to the ceiling, and after it ended the chart went down gradually. The rule CPUHigh first went to pending, because its expression became true, and only a minute later went to firing. Had the load ended earlier, the rule would have gone back to inactive without sending an alert. On a real platform the rule about pod CPU is evaluated in the root tenant’s monitoring, so its alert would have gone to the platform team’s Alerta and would reach the team’s chat only if the platform team forwarded it. The CloudNativePG rules, such as the one about a long transaction, reach the team’s own Alerta directly.',
+        'Пока транзакция держала блокировку, число ждущих подключений на панели `db/cloudnativepg` поднялось до четырёх сотен, а процессор во вкладке Metrics почти не вырос: база не работала, а ждала. Поэтому по одному графику процессора такой затор не заметить. Правило `BackendsWaiting` сначала перешло в состояние pending, потому что выражение стало истинным, и только через минуту перешло в firing; если бы вы завершили транзакцию раньше, правило вернулось бы в спокойное состояние, так и не отправив оповещения. После `COMMIT;` очередь разошлась за секунды, и оповещение в Alerta перешло в закрытые. Это правило CloudNativePG, поэтому на настоящей платформе оно пришло бы в Alerta тенанта и оттуда в чат команды, а правило о нехватке процессора `CPUThrottlingHigh` срабатывает в мониторинге корневого тенанта, у платформенной команды.',
+        'While the transaction held the lock, the number of waiting connections on the dashboard `db/cloudnativepg` rose to four hundred, while the CPU in the Metrics tab barely moved: the database was waiting, not working. That is why such a jam does not show on a CPU chart alone. The rule `BackendsWaiting` first went to pending, because its expression became true, and only a minute later went to firing; had you ended the transaction earlier, the rule would have gone back to inactive without sending an alert. After `COMMIT;` the queue cleared within seconds, and the alert in Alerta moved to the closed ones. This is a CloudNativePG rule, so on a real platform it would reach the tenant’s Alerta and from there the team’s chat, while the CPU rule `CPUThrottlingHigh` fires in the root tenant’s monitoring, with the platform team.',
         'review',
       ),
       text(
         'saw-logs',
-        'На странице Logs строки нагрузки нашлись по слову `load_requests` или по фразе `"INSERT INTO load_requests"`, и все они пришли от основного экземпляра, потому что запись принимает только он. Время этих строк совпало с подъёмом графика, и так связывают график с причиной: по графику видно, когда началось, а по журналу видно, что база в это время делала. Попытка `kubectl logs` от имени администратора тенанта, если вы её сделали, получила отказ, потому что журналы тенанту открыты только в консоли.',
-        'On the Logs page the lines of the load turned up by the word `load_requests` or the phrase `"INSERT INTO load_requests"`, and all of them came from the primary, because only the primary accepts writes. Their times matched the rise of the chart, and that is how a chart is tied to a cause: the chart shows when it began, and the log shows what the database was doing at the time. An attempt at `kubectl logs` as the tenant administrator, if you made one, was refused, because logs are open to a tenant only in the console.',
+        'На странице Logs строки нагрузки нашлись по фразе `"INSERT INTO load_requests"`, и все они пришли от основного экземпляра, потому что запись принимает только он. Время, которое PostgreSQL записал у этих запросов, совпало с моментом `COMMIT;`, и так связывают график с причиной: по графику видно, когда началось, а по журналу видно, что база в это время делала. Попытка `kubectl logs` от имени администратора тенанта, если вы её сделали, получила отказ, потому что журналы тенанту открыты только в консоли.',
+        'On the Logs page the lines of the load turned up by the phrase `"INSERT INTO load_requests"`, and all of them came from the primary, because only the primary accepts writes. The time PostgreSQL recorded for these queries matched the moment of `COMMIT;`, and that is how a chart is tied to a cause: the chart shows when it began, and the log shows what the database was doing at the time. An attempt at `kubectl logs` as the tenant administrator, if you made one, was refused, because logs are open to a tenant only in the console.',
         'review',
       ),
     ),
@@ -98,8 +98,8 @@ export const labThreeBroken = lesson({
       ),
       text(
         'saw-rest',
-        'База `reports` оставила другой след: строку `No space left on device` в журнале и правило `KubePersistentVolumeFillingUp` на вкладке «Мониторинг», которое срабатывает с уровнем critical, когда на томе свободно меньше 3 % дольше минуты. На настоящей платформе это правило считается в мониторинге корневого тенанта, и его оповещение получила бы платформенная команда, а команда увидела бы рост размера базы на панели `db/cloudnativepg`. Больший `size` расширил том на месте, и запись пошла снова, а прежние данные сохранились. Фронтенд выдал себя строкой `password authentication failed for user "web"` в журнале базы и в журнале своих подов, который в кластере `front` вы читали командой `kubectl logs`, а состояние Revoked у Credential `postgres-orders.web` объяснило, откуда взялся отказ. Новый пароль в Secret и перезапуск Deployment вернули подключение. Все три сбоя нашлись по порядку поиска, и ни разу не понадобилось гадать.',
-        'The database `reports` left another trace: the line `No space left on device` in the log and the rule `KubePersistentVolumeFillingUp` on the Monitoring tab, which fires with the level critical when less than 3% of a volume has been free for longer than a minute. On a real platform this rule is evaluated in the root tenant’s monitoring, so the platform team would get its alert, while the team would see the database size grow on the dashboard `db/cloudnativepg`. A larger `size` expanded the volume in place, writes went through again, and the data stayed where it was. The frontend gave itself away with the line `password authentication failed for user "web"` in the database’s log and in the log of its own pods, which you read in cluster `front` with `kubectl logs`, and the Revoked state of Credential `postgres-orders.web` explained where the refusal came from. A new password in the Secret and a restart of the Deployment brought the connection back. All three failures turned up by following the troubleshooting sequence, and not once did you have to guess.',
+        'База `reports` оставила другой след: строку `No space left on device` в журнале и график размера базы на панели `db/cloudnativepg`, который упёрся в размер тома. В Alerta тенанта оповещения об этом не было: правило `KubePersistentVolumeFillingUp` считается в мониторинге корневого тенанта, и его получает платформенная команда. Больший `size` расширил том на месте, и запись пошла снова, а прежние данные сохранились. Фронтенд выдал себя строкой `password authentication failed for user "web"` в журнале базы и в журнале своих подов, который в кластере `front` вы читали командой `kubectl logs`, а состояние Revoked у Credential `postgres-orders.web` объяснило, откуда взялся отказ. Новый пароль в Secret и перезапуск Deployment вернули подключение. Все три сбоя нашлись по порядку поиска, и ни разу не понадобилось гадать.',
+        'The database `reports` left another trace: the line `No space left on device` in the log and the database size chart on the dashboard `db/cloudnativepg`, which hit the volume size. The tenant’s Alerta had no alert about it: the rule `KubePersistentVolumeFillingUp` is evaluated in the root tenant’s monitoring, and the platform team gets it. A larger `size` expanded the volume in place, writes went through again, and the data stayed where it was. The frontend gave itself away with the line `password authentication failed for user "web"` in the database’s log and in the log of its own pods, which you read in cluster `front` with `kubectl logs`, and the Revoked state of Credential `postgres-orders.web` explained where the refusal came from. A new password in the Secret and a restart of the Deployment brought the connection back. All three failures turned up by following the troubleshooting sequence, and not once did you have to guess.',
         'review',
       ),
     ),

@@ -8,9 +8,10 @@
 // kubeconfig needs the exec plugin kubectl oidc-login, which kustomize-controller
 // refuses by default; the token of the service account tenant-academy is in
 // every tenant role binding, super-admin included), so in the course story
-// Vellum's platform team makes a service account flux-academy in
-// tenant-academy bound to the ClusterRole cozy:tenant:admin and hands the team
-// a kubeconfig with its token.
+// Vellum's platform team makes, as for CI in module 1, a ServiceAccount flux in
+// tenant-academy, a RoleBinding flux-admin to the ClusterRole cozy:tenant:admin
+// and a Secret flux-kubeconfig labeled internal.cozystack.io/tenantresource=true,
+// which the team reads through tenantsecrets.
 // Facts: Flux v2 documentation (flux install, GitRepository v1,
 // Kustomization v1: interval, path, prune with status.inventory, wait,
 // targetNamespace, kubeConfig with the key `value` and exec plugins refused
@@ -53,11 +54,11 @@ export const GIT_QUIZ: QuizItem[] = [
   {
     id: 'cozy.q.c1-m11-rights',
     kind: 'multi',
-    prompt: bi('Kustomization `platform` применяет папку `platform` репозитория в тенант academy по kubeconfig сервисной учётной записи `flux-academy`, которую платформенная команда привязала к роли `cozy:tenant:admin`. Какие манифесты из этой папки Flux сможет применить? Отметьте все верные варианты.', 'The Kustomization `platform` applies the repository folder `platform` to tenant academy with the kubeconfig of the service account `flux-academy`, which the platform team bound to the role `cozy:tenant:admin`. Which manifests from this folder will Flux be able to apply? Select all that apply.'),
+    prompt: bi('Kustomization `platform` применяет папку `platform` репозитория в тенант academy по kubeconfig сервисной учётной записи `flux`, которую платформенная команда привязала к роли `cozy:tenant:admin`. Какие манифесты из этой папки Flux сможет применить? Отметьте все верные варианты.', 'The Kustomization `platform` applies the repository folder `platform` to tenant academy with the kubeconfig of the service account `flux`, which the platform team bound to the role `cozy:tenant:admin`. Which manifests from this folder will Flux be able to apply? Select all that apply.'),
     options: [
       { id: 'pg', text: bi('Postgres `audit`', 'Postgres `audit`'), correct: true, why: bi('Уровень `admin` заказывает и меняет приложения каталога, а Flux работает с правами учётной записи этого уровня.', 'The level `admin` orders and changes catalog applications, and Flux works with the rights of an account at that level.') },
       { id: 'redis', text: bi('Redis `cache` с другим числом экземпляров', 'Redis `cache` with a different number of instances'), correct: true, why: bi('Изменение приложения каталога разрешено тому же уровню, что и заказ.', 'Changing a catalog application is allowed to the same level as ordering one.') },
-      { id: 'tenant', text: bi('дочерний тенант `reports-team`', 'a child tenant `reports-team`'), why: bi('Дочерние тенанты создаёт только уровень `super-admin`, а у `flux-academy` роль `cozy:tenant:admin`, поэтому Flux получит отказ. С токеном учётной записи `tenant-academy` этот манифест прошёл бы.', 'Only the level `super-admin` creates child tenants, while `flux-academy` has the role `cozy:tenant:admin`, so Flux gets a refusal. With the token of the service account `tenant-academy` this manifest would go through.') },
+      { id: 'tenant', text: bi('дочерний тенант `reports-team`', 'a child tenant `reports-team`'), why: bi('Дочерние тенанты создаёт только уровень `super-admin`, а у `flux` роль `cozy:tenant:admin`, поэтому Flux получит отказ.', 'Only the level `super-admin` creates child tenants, while `flux` has the role `cozy:tenant:admin`, so Flux gets a refusal.') },
       { id: 'hr', text: bi('HelmRelease `postgres-audit`', 'the HelmRelease `postgres-audit`'), why: bi('Ни один уровень доступа тенанта не может ни создать, ни прочитать HelmRelease: их создаёт cozystack-api из объектов приложений.', 'No tenant access level can create or even read a HelmRelease: cozystack-api creates them from application objects.') },
     ],
     concepts: ['cozy.platform-from-git', 'cozy.access-level'],
@@ -129,13 +130,15 @@ spec:
   targetNamespace: tenant-academy
   kubeConfig:
     secretRef:
-      name: academy-kubeconfig     # key "value": the kubeconfig of the service account flux-academy
+      name: academy-kubeconfig     # key "value": the kubeconfig of the service account flux
   sourceRef:
     kind: GitRepository
     name: team`;
 
-const KEY = `$ kubectl --context front create secret generic academy-kubeconfig \\
-    -n flux-system --from-file=value=flux-academy.kubeconfig
+const KEY = `$ kubectl get tenantsecrets -n tenant-academy flux-kubeconfig \\
+    -o jsonpath='{.data.kubeconfig}' | base64 -d > flux.kubeconfig
+$ kubectl --context front create secret generic academy-kubeconfig \\
+    -n flux-system --from-file=value=flux.kubeconfig
 secret/academy-kubeconfig created`;
 
 const STATUS = `$ flux get sources git
@@ -194,14 +197,14 @@ export const gitSource = lesson({
     figure('platform-yaml', PLATFORM),
     text(
       'platform-key',
-      'Ни один из двух готовых ключей тенанта, которые вы видели в модуле 1, Flux не подходит. [[cozy.tenant-kubeconfig|Kubeconfig тенанта]] `kubeconfig-tenant-academy` входит через Keycloak: токен для него получает модуль `kubectl oidc-login`, а kustomize-controller по умолчанию отказывается запускать команды из kubeconfig, поэтому Kustomization с этим файлом не станет Ready. Токен учётной записи `tenant-academy` сработал бы, но эта учётная запись стоит во всех привязках ролей тенанта, включая `cozy:tenant:super-admin`, и Flux с её токеном мог бы создать дочерний тенант или удалить любое приложение. Поэтому платформенная команда «Веллума» заводит для Flux отдельную сервисную учётную запись `flux-academy` в пространстве имён `tenant-academy`, привязывает её к роли `cozy:tenant:admin` и передаёт команде kubeconfig с токеном этой учётной записи. Команда кладёт файл в Secret кластера `front`, на который ссылается Kustomization:',
-      'Neither of the two ready keys of the tenant you saw in module 1 fits Flux. The [[cozy.tenant-kubeconfig|tenant kubeconfig]] `kubeconfig-tenant-academy` signs in through Keycloak: the plugin `kubectl oidc-login` gets its token, and kustomize-controller refuses by default to run commands from a kubeconfig, so a Kustomization with this file never becomes Ready. The token of the service account `tenant-academy` would work, but that account is in every role binding of the tenant, `cozy:tenant:super-admin` included, and Flux with its token could create a child tenant or delete any application. So Vellum’s platform team creates a separate service account `flux-academy` for Flux in the namespace `tenant-academy`, binds it to the role `cozy:tenant:admin` and hands the team a kubeconfig with that account’s token. The team puts the file into the Secret of cluster `front` that the Kustomization refers to:',
+      'Готовый [[cozy.tenant-kubeconfig|kubeconfig тенанта]] `kubeconfig-tenant-academy` из модуля 1 Flux не подходит. Он входит через Keycloak: токен для него получает модуль `kubectl oidc-login`, а kustomize-controller по умолчанию отказывается запускать команды из kubeconfig, поэтому Kustomization с этим файлом не станет Ready. Токена учётной записи `tenant-academy` на платформе «Веллума» нет, потому что вход через Keycloak включён, а там, где он есть, он даёт права всех уровней, включая `super-admin`. Поэтому для Flux команда поступает так же, как для конвейера CI в модуле 1: просит платформенную команду, и та создаёт в пространстве имён `tenant-academy` сервисную учётную запись `flux`, привязку ролей `flux-admin` к роли `cozy:tenant:admin` и секрет `flux-kubeconfig` с kubeconfig этой учётной записи и меткой `internal.cozystack.io/tenantresource=true`. Команда читает его через `tenantsecrets` и кладёт в Secret кластера `front`, на который ссылается Kustomization:',
+      'The ready [[cozy.tenant-kubeconfig|tenant kubeconfig]] `kubeconfig-tenant-academy` from module 1 does not fit Flux. It signs in through Keycloak: the plugin `kubectl oidc-login` gets its token, and kustomize-controller refuses by default to run commands from a kubeconfig, so a Kustomization with this file never becomes Ready. The Vellum platform has no token of the service account `tenant-academy`, because sign-in through Keycloak is on, and where that token exists it carries the rights of every level, `super-admin` included. So for Flux the team does what it did for the CI pipeline in module 1: it asks the platform team, which creates in the namespace `tenant-academy` a service account `flux`, a role binding `flux-admin` to the role `cozy:tenant:admin`, and a secret `flux-kubeconfig` with this account’s kubeconfig and the label `internal.cozystack.io/tenantresource=true`. The team reads it through `tenantsecrets` and puts it into the Secret of cluster `front` that the Kustomization refers to:',
     ),
     figure('key-secret', KEY),
     text(
       'platform-rights',
-      'Роль учётной записи ограничивает и то, что Flux может заказать. Kustomization `platform` заказывает и меняет приложения каталога, потому что это разрешено уровню `admin`. Дочерний тенант она создать не сможет, потому что это право есть только у уровня `super-admin`; с токеном `tenant-academy` такой манифест прошёл бы, и поэтому этот токен Flux не отдают. HelmRelease в папку `platform` класть бессмысленно, потому что ни один уровень доступа тенанта не может ни создать, ни прочитать HelmRelease, и cozystack-api создаёт их сам из объектов приложений.',
-      'The account’s role also limits what Flux can order. The Kustomization `platform` orders and changes catalog applications, because the level `admin` is allowed to. It cannot create a child tenant: only the level `super-admin` has that right. With the token of `tenant-academy` such a manifest would go through, which is why that token is not given to Flux. Putting a HelmRelease into the folder `platform` makes no sense, because no tenant access level can create or even read a HelmRelease, and cozystack-api creates them itself from application objects.',
+      'Роль учётной записи ограничивает и то, что Flux может заказать. Kustomization `platform` заказывает и меняет приложения каталога, потому что это разрешено уровню `admin`. Дочерний тенант она создать не сможет, потому что это право есть только у уровня `super-admin`. Привязка `flux-admin` к тому же действует только в `tenant-academy`, поэтому в дочерний тенант `teama` Flux ничего не закажет, пока платформенная команда не создаст привязку и там. HelmRelease в папку `platform` класть бессмысленно, потому что ни один уровень доступа тенанта не может ни создать, ни прочитать HelmRelease, и cozystack-api создаёт их сам из объектов приложений.',
+      'The account’s role also limits what Flux can order. The Kustomization `platform` orders and changes catalog applications, because the level `admin` is allowed to. It cannot create a child tenant: only the level `super-admin` has that right. The binding `flux-admin` also works only in `tenant-academy`, so Flux orders nothing in the child tenant `teama` until the platform team creates a binding there as well. Putting a HelmRelease into the folder `platform` makes no sense, because no tenant access level can create or even read a HelmRelease, and cozystack-api creates them itself from application objects.',
     ),
     quiz('check-rights', 'cozy.q.c1-m11-rights'),
     text(
@@ -218,8 +221,8 @@ export const gitSource = lesson({
     figure('status-cmds', STATUS),
     quiz('check-status', 'cozy.q.c1-m11-status'),
     summary(
-      'Flux в кластере команды скачивает репозиторий объектом GitRepository и применяет его папки объектами Kustomization. Раз в интервал он применяет их снова, поэтому изменение в обход Git держится только до следующей сверки, а срочную правку делают через `flux suspend`, коммит и `flux resume`, который возобновляет сверку. С `prune: true` Flux удаляет объекты, файлы которых исчезли из Git, и базы с ценными данными защищают аннотацией `kustomize.toolkit.fluxcd.io/prune: disabled`. Kustomization с `kubeConfig.secretRef` заказывает приложения платформы по kubeconfig учётной записи `flux-academy` с ролью `cozy:tenant:admin`, которую заводит платформенная команда, так что фронтенд и базы команды описаны в одном репозитории.',
-      'Flux in the team’s cluster downloads the repository with a GitRepository object and applies its folders with Kustomization objects. Every interval it applies them again, so a change made bypassing Git lasts only until the next reconciliation, and an urgent change goes through `flux suspend`, a commit and `flux resume`. With `prune: true` Flux deletes the objects whose files left Git, and databases with valuable data are protected by the annotation `kustomize.toolkit.fluxcd.io/prune: disabled`. A Kustomization with `kubeConfig.secretRef` orders platform applications with the kubeconfig of the account `flux-academy`, which the platform team binds to the role `cozy:tenant:admin`, so the team’s frontend and databases are described in one repository.',
+      'Flux в кластере команды скачивает репозиторий объектом GitRepository и применяет его папки объектами Kustomization. Раз в интервал он применяет их снова, поэтому изменение в обход Git держится только до следующей сверки, а срочную правку делают через `flux suspend`, коммит и `flux resume`, который возобновляет сверку. С `prune: true` Flux удаляет объекты, файлы которых исчезли из Git, и базы с ценными данными защищают аннотацией `kustomize.toolkit.fluxcd.io/prune: disabled`. Kustomization с `kubeConfig.secretRef` заказывает приложения платформы по kubeconfig учётной записи `flux` с ролью `cozy:tenant:admin`, которую заводит платформенная команда, так что фронтенд и базы команды описаны в одном репозитории.',
+      'Flux in the team’s cluster downloads the repository with a GitRepository object and applies its folders with Kustomization objects. Every interval it applies them again, so a change made bypassing Git lasts only until the next reconciliation, and an urgent change goes through `flux suspend`, a commit and `flux resume`. With `prune: true` Flux deletes the objects whose files left Git, and databases with valuable data are protected by the annotation `kustomize.toolkit.fluxcd.io/prune: disabled`. A Kustomization with `kubeConfig.secretRef` orders platform applications with the kubeconfig of the account `flux`, which the platform team binds to the role `cozy:tenant:admin`, so the team’s frontend and databases are described in one repository.',
     ),
   ],
 });
