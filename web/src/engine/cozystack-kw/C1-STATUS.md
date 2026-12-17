@@ -197,7 +197,7 @@ module 9.
 | Postgres `backup` values: ScheduledBackup and Backup with progress, backup files in the emulated bucket | done | `state/backups.ts`, `state/BACKUPS.md`; `cozystack-backups-e2e.test.ts` («stores an actual base backup plus WAL»), `cozystack-backups.test.ts` |
 | A new Postgres restores through `bootstrap`, the check reads the rows inserted before the backup | done | `cozystack-backups-e2e.test.ts` («bootstraps a new Postgres with backup-time rows»), `cozystack-backups.test.ts` (PITR) |
 | BackupJob, Plan and RestoreJob of `backups.cozystack.io` with a backup class on the tenant's bucket | done | `cozystack-backups-e2e.test.ts` («runs CNPG BackupClass/BackupJob and restores through RestoreJob», «a Plan creates a BackupJob», golden `11-backup.txt`) |
-| A VM is saved through Velero | done | `cozystack-backups-e2e.test.ts` («backs up and restores VMInstance and VMDisk with Velero objects») |
+| A VM is saved through Velero and restored in place or into a child tenant as 1.8.0 does | done | `cozystack-velero.test.ts`, `cozystack-backups-e2e.test.ts` («backs up a VMInstance with Velero and restores it into a child tenant and in place») |
 
 ### GitOps
 

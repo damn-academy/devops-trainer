@@ -575,10 +575,14 @@ export function veleroDriver(kube: Kube, log: (s: string) => void, guest: () => 
   const collect = async (spec: Obj): Promise<{ gr: string; obj: Obj }[]> => {
     const found = new Map<string, { gr: string; obj: Obj }>();
     const add = (gr: string, obj: Obj) => { found.set(`${gr}/${obj.metadata.namespace}/${obj.metadata.name}`, { gr, obj }); };
-    for (const ns of spec.includedNamespaces ?? []) {
-      for (const [gr, version, plural] of RESOURCES) {
-        if (!resourceScope(spec, gr)) continue;
-        for (const o of await list(version, plural, ns)) if (labelScope(spec, o.metadata.labels)) add(gr, o);
+    // No includedNamespaces (or '*') means every namespace but the excluded ones.
+    const namespaces: string[] = spec.includedNamespaces ?? [];
+    const every = !namespaces.length || namespaces.includes('*');
+    for (const [gr, version, plural] of RESOURCES) {
+      if (!resourceScope(spec, gr)) continue;
+      for (const o of every ? await list(version, plural) : (await Promise.all(namespaces.map((ns) => list(version, plural, ns)))).flat()) {
+        if ((spec.excludedNamespaces ?? []).includes(o.metadata.namespace) || !labelScope(spec, o.metadata.labels)) continue;
+        add(gr, o);
       }
     }
     const extra = async (gr: string, ns: string, name: string) => {
@@ -666,7 +670,7 @@ export function veleroDriver(kube: Kube, log: (s: string) => void, guest: () => 
     const chosen = new Map<string, { gr: string; obj: Obj }>();
     const pick = (i: { gr: string; obj: Obj }) => chosen.set(`${i.gr}/${i.obj.metadata.namespace}/${i.obj.metadata.name}`, i);
     for (const i of items) {
-      if ((spec.includedNamespaces?.length && !spec.includedNamespaces.includes(i.obj.metadata.namespace)) || !resourceScope(spec, i.gr) || !labelScope(spec, i.obj.metadata.labels)) continue;
+      if ((spec.includedNamespaces?.length && !spec.includedNamespaces.includes('*') && !spec.includedNamespaces.includes(i.obj.metadata.namespace)) || (spec.excludedNamespaces ?? []).includes(i.obj.metadata.namespace) || !resourceScope(spec, i.gr) || !labelScope(spec, i.obj.metadata.labels)) continue;
       // kubevirt-velero-plugin: launcher pods and VMIs owned by a VM are not restored; the VM brings them back.
       if (i.gr === 'pods' && i.obj.metadata.labels?.['kubevirt.io'] === 'virt-launcher') continue;
       if (i.gr === 'virtualmachineinstances.kubevirt.io' && i.obj.metadata.ownerReferences?.some((o: Obj) => o.kind === 'VirtualMachine')) continue;
