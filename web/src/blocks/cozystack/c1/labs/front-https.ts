@@ -183,6 +183,9 @@ export const frontHttps: CozyLab = {
   async setup(s) {
     // The platform's ingress at the address of the course story, so that the sslip.io name resolves to it.
     await s.kubectl(['annotate', 'service', 'root-ingress-controller', '-n', 'tenant-root', `metallb.io/loadBalancerIPs=${INGRESS_IP}`, '--overwrite']);
+    // The lab's names lead to this address only once MetalLB has moved the controller to it (on a platform
+    // continued from other labs the controller may still hold the first address of the pool).
+    await s.until(`the platform's ingress at ${INGRESS_IP}`, async () => (await s.kubectl(['get', 'service', 'root-ingress-controller', '-n', 'tenant-root', '-o', 'jsonpath={.status.loadBalancer.ingress[0].ip}'])).stdout.trim() === INGRESS_IP, 120_000);
     await ensureFront(s);
     await ensureWeb(s, s.reached.includes('zero') && !s.reached.includes('back') ? 0 : 2);
     // The platform team's part: the training CA's key pair in the namespace the cert-manager addon uses.

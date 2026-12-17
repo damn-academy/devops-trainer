@@ -306,6 +306,8 @@ describe.skipIf(!enabled)('C1 labs: every lab reaches its goals', () => {
     const HOST = 'front.academy.192-168-100-201.sslip.io';
     it('publishes web over HTTPS with the addons, the node role and a CA certificate, then shows the 503 without pods', async () => {
       const lab = await start('c1.front-https');
+      // The name of the lab leads to the live address of the platform's ingress, also on a platform other labs used before.
+      expect((await h.tab.kubectl(['get', 'service', 'root-ingress-controller', '-n', 'tenant-root', '-o', 'jsonpath={.status.loadBalancer.ingress[0].ip}'])).stdout.trim()).toBe('192.168.100.201');
       h.home.files['front-addons.yaml'] = h.home.files['front-addons.yaml'].replace(/(- )""/, `$1${HOST}`);
       fill('front-addons.yaml', [['enabled', 'true'], ['exposeMethod', 'Proxied'], ['enabled', 'true']]);
       const a = await run('kubectl apply -f front-addons.yaml');
