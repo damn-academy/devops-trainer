@@ -132,6 +132,12 @@ export function walChainDepths(cluster: string): number[] {
 export function hasArchiveBaseline(cluster: string): boolean { return latest.has(cluster); }
 
 async function materialize(cluster: string, key: string, bucket: string): Promise<Uint8Array> {
+  // The newest segment is kept in memory as the archive's baseline: a restore to the end of
+  // the archive (a RestoreJob without recoveryTime, the most common one) needs no replay. In the
+  // course walk replaying from the compressed base under load took more than ten minutes while
+  // the backups reconcile held the state barrier.
+  const newest = latest.get(cluster);
+  if (newest && newest.key === key && newest.bucket === bucket) return newest.data;
   const index = new Map((checkpoints.get(cluster) ?? []).map((c) => [`${c.bucket}/${c.key}`, c]));
   const deltas: Blob[] = [];
   const visited = new Set<string>();

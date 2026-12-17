@@ -30,3 +30,28 @@ describe('base backups', () => {
     expect((await (await databaseFor('tenant-quick/postgres-copy2')).query<{ n: number }>('SELECT count(*)::int AS n FROM orders')).rows[0].n).toBe(3);
   }, 60_000);
 });
+
+describe('restores to the end of the archive', () => {
+  it('use the archive baseline in memory instead of decompressing and replaying the chain', async () => {
+    s3store.ensureBucket('quick-backups'); s3store.setCredentials('quick-backups', 'key', 'secret');
+    const location = archiveLocation('s3://quick-backups/latest/', 'postgres-latest');
+    const source = 'tenant-quick/postgres-latest';
+    const { archiveDatabase } = await import('../src/engine/cozystack-kw/state/backup-data');
+    const db = await databaseFor(source);
+    await db.exec('CREATE TABLE orders (id int);');
+    const backup = await takeDatabaseBackup(source, location, '20261217T000002');
+    archiveDatabase(source, location);
+    for (let i = 0; i < 3; i++) await (await databaseFor(source)).exec(`INSERT INTO orders VALUES (${i});`);
+    // Let the stored base become its gzip copy, as it does a moment after the backup.
+    for (let i = 0; i < 100 && s3store.get(backup.bucket, backup.key)!.contentType !== 'application/gzip'; i++) await new Promise((r) => setTimeout(r, 100));
+    const Original = globalThis.DecompressionStream;
+    let decompressions = 0;
+    globalThis.DecompressionStream = class extends Original { constructor(f: CompressionFormat) { super(f); decompressions++; } } as typeof DecompressionStream;
+    try {
+      await recoverDatabase(source, 'tenant-quick/postgres-latest-copy', { backupID: backup.id, targetTime: new Date().toISOString() });
+    } finally { globalThis.DecompressionStream = Original; }
+    // Before the fix the base (30 MB) and every delta were decompressed and replayed.
+    expect(decompressions).toBe(0);
+    expect((await (await databaseFor('tenant-quick/postgres-latest-copy')).query<{ n: number }>('SELECT count(*)::int AS n FROM orders')).rows[0].n).toBe(3);
+  }, 60_000);
+});
