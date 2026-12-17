@@ -423,3 +423,11 @@ describe('review round of 17.12.2026: Natalya’s findings kept as tests', () =>
     expect(conditionalSlip('If my best friend would live closer, we would meet often.')?.kind).toBe('wouldIf');
   });
 });
+
+describe('review round of 17.12.2026: Galina’s findings kept as tests', () => {
+  it('accepts study as well as learn and explains won', () => {
+    const src = JSON.stringify(LESSONS_M4.find((l) => l.id.endsWith('second-conditional')));
+    expect(src).toContain('would study');
+    expect(src).toContain('not winned');
+  });
+});

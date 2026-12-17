@@ -1,4 +1,4 @@
-import { bi, count, t } from '../core/i18n';
+import { bi, count, fmt, t } from '../core/i18n';
 import { h } from '../core/dom';
 import { href } from '../core/router';
 import { registry } from '../core/registry';
@@ -83,10 +83,13 @@ export function coursePage(id: string): Page {
         const lesson = registry.lessons.get(id)!;
         const st = lessonStatus(lesson);
         const done = st === 'done' || st === 'credited';
-        return h('a.course-card', { href: href({ name: 'lesson', id }), class: done ? 'done' : '' },
+        // A lesson begun and left halfway says so, and how far it got, so the learner finds where to continue.
+        const started = st === 'open' ? (store.state.lessons[id]?.sections?.length ?? 0) : 0;
+        const total = lesson.sections.length;
+        return h('a.course-card', { href: href({ name: 'lesson', id }), class: done ? 'done' : started ? 'started' : '' },
           h(group.title ? 'h3' : 'h2', {}, t(lesson.title)),
           h('p', {}, t(lesson.summary ?? lesson.title)),
-          h('p.small.muted', {}, t(bi(`≈${lesson.minutes ?? 0} мин`, `≈${lesson.minutes ?? 0} min`)), done ? h('span.course-card-done', {}, ' · ✓ ', t(st === 'credited' ? (creditedByModuleCheck(id) ? bi('засчитан проверкой модуля', 'credited by the module check') : bi('зачтён проверкой уровня', 'credited by the level check')) : bi('пройден', 'done'))) : null));
+          h('p.small.muted', {}, t(bi(`≈${lesson.minutes ?? 0} мин`, `≈${lesson.minutes ?? 0} min`)), done ? h('span.course-card-done', {}, ' · ✓ ', t(st === 'credited' ? (creditedByModuleCheck(id) ? bi('засчитан проверкой модуля', 'credited by the module check') : bi('зачтён проверкой уровня', 'credited by the level check')) : bi('пройден', 'done'))) : started ? h('span.course-card-started', {}, ' · ', t(fmt(bi('начат: пройдено разделов {n} из {total}, продолжить', 'started: {n} of {total} sections done, continue'), { n: Math.min(started, total), total }))) : null));
       }),
       group.exam ? examCard(group.exam, group.exam === block.exam || (gi === groups.length - 1 && groups.filter((g) => g.exam).length === 1)) : null))),
     certificateSection(id, [id]),
