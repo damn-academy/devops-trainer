@@ -32,6 +32,8 @@ export async function prepareLab(p: LabHome, lab: CozyLab, say: (s: string) => v
         await new Promise((r) => setTimeout(r, 500));
       }
     }
+    // A manifest of an operator's API registers that operator's CRDs first (crd-families.ts).
+    await p.tab.crds?.ensureFor(m.split(/^---\s*$/m));
     for (let attempt = 0; ; attempt++) {
       const r = await p.tab.kubectl(['create', '-f', '-'], m);
       if (r.code === 0 || /AlreadyExists|already exists/.test(r.stderr)) break;
