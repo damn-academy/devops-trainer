@@ -1,14 +1,15 @@
 // Shared building blocks of the B1 lessons: sections, rule boxes, quizzes
-// and production tasks. Quiz prompts and explanations are English at B1 in
-// both interfaces: the quiz engine takes a Bi, so they are passed with the
-// same text in both halves (`same`).
+// and production tasks. Quiz prompts and options are English in both
+// interfaces (`same`); their explanations follow the interface language up
+// to and including B1, with the Russian ones in quiz-ru.ts.
 
 import { bi, type Bi } from '../../core/i18n';
 import type { ExamTask, Lesson, QuizItem, Section, Sources } from '../../core/types';
 import { shuffle } from '../../engine/quiz/shuffle';
+import type { QuizRu } from './quiz-ru';
 
 export const BLOCK = 'en-b1';
-/** Target-language text in a slot typed as Bi (quiz prompts and explanations at B1). */
+/** Target-language text in a slot typed as Bi (quiz prompts and options). */
 export const same = (s: string): Bi => ({ ru: s, en: s });
 
 export const text = (id: string, ru: string, en: string, step: Section['step'] = 'hook'): Section => ({ id, kind: 'text', step, body: bi(ru, en) });
@@ -44,17 +45,25 @@ const withCues = (text: string, cued: Cued[]): Bi => ({
  * Each lesson file makes its own, so adding a module does not move the
  * answers of another.
  */
-export function mcqMaker() {
+/**
+ * Up to and including B1 the explanations of a question are in the
+ * interface language (the owner's decision of 17.12.2026): the Russian ones
+ * come from `ru`, keyed by the question's short id. The prompt and the
+ * options stay English in both interfaces: they are the language itself.
+ */
+export function mcqMaker(ru: QuizRu = {}) {
   let count = 0;
   return function mcq(id: string, prompt: string, right: string, wrong: [string, string][], explain: string): QuizItem {
     const full = `${BLOCK}.${id}`;
+    const r = ru[id];
+    const say = (en: string, k: number): Bi => ({ ru: r?.[k] ?? en, en });
     // Options as prose (a Bi), not as strings: the quiz sets a plain string in the code font.
     const correct = { id: 'a', text: same(right), correct: true };
-    const others = wrong.map(([w, why], i) => ({ id: String.fromCharCode(98 + i), text: same(w), why: same(why) }));
+    const others = wrong.map(([w, why], i) => ({ id: String.fromCharCode(98 + i), text: same(w), why: say(why, i) }));
     const target = count++ % (others.length + 1);
     const orders = Array.from({ length: others.length + 1 }, (_, at) => [...others.slice(0, at), correct, ...others.slice(at)]);
     const options = orders.find((o) => shuffle(o, full).findIndex((x) => x === correct) === target) ?? orders[0];
-    return { id: full, kind: 'mcq', prompt: same(prompt), explain: same(explain), options };
+    return { id: full, kind: 'mcq', prompt: same(prompt), explain: say(explain, wrong.length), options };
   };
 }
 

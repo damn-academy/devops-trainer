@@ -6,19 +6,21 @@
 //
 // Same two layers as modules 1 and 2: the English material is never
 // translated, the rule boxes are English with a Russian summary under
-// «Подробнее», quiz prompts and explanations are English in both interfaces.
+// «Кратко по-русски», quiz prompts are English in both interfaces, and quiz
+// explanations follow the interface language (quiz-ru.ts).
 // The English interface is for learners of any first language, so its texts
 // do not quote Russian; the Russian notes about typical slips stay in the
 // Russian interface.
 
 import { bi } from '../../core/i18n';
 import type { Exam, Lesson, QuizItem } from '../../core/types';
+import { QUIZ_RU_M3 } from './quiz-ru';
 import { STORY_RU } from './stories-ru';
 import { clipText, COURSE } from './data';
 import { DIALOGUE_M3, PARTICLES_M3, PHRASAL_M3, PHRASAL_SENTENCES_M3, PHRASAL_WORDS_M3, SPEAKERS_M3, TOUR_SCENARIO, WORDS_M3, WRITE_PROCESS } from './data-m3';
 import { BLOCK, CAMBRIDGE, forms, KOKORO, lesson, mcqMaker, quiz, rule, src, text, widget, listenTask } from './kit';
 
-const mcq = mcqMaker();
+const mcq = mcqMaker(QUIZ_RU_M3);
 const NATIVE = 'https://www.native-english.ru/grammar/';
 const PASSIVE_SRC: [string, string] = ['Cambridge Dictionary: passive voice', `${CAMBRIDGE}passive-voice`];
 const PASSIVE_RU: [string, string] = ['Passive Voice — native-english.ru', `${NATIVE}passive-voice`];
@@ -76,7 +78,7 @@ export const LESSONS_M3: Lesson[] = [
     text('hook', 'Описание процесса понятно, когда слушатель знает, какой шаг идёт за каким. Для этого в английском есть слова-связки, которые стоят в начале шага, а сами шаги обычно описывают в пассиве. После урока вы сможете рассказать по шагам, как делают что-то знакомое вам: хлеб, кофе, деталь на заводе или отчёт на работе.', 'A description of a process is clear when the listener knows which step comes after which. English links the steps with words at the start of each step, and the steps themselves are usually in the passive. After this lesson you will be able to explain step by step how something you know is made: bread, coffee, a part in a factory or a report at work.'),
     rule('rule', 'Linking the steps of a process', '**First** (or *First of all*) starts the process. **Then**, **Next** and **After that** add the next step. **Finally** gives the last step.\n\n**Once** and **When** introduce a step that must be finished before the next one starts: ***Once** the tiles **have cooled down**, they are painted.*\n\n**Before** and **After** take a clause or *-ing*: *The tiles are checked **before** they are packed. **After** drying, the clay is fired.*\n\n*At first* is not a step: it means “in the beginning, but later it changed”: ***At first** the workshop made only plain white tiles.*\n\nAfter *once* and *when* the present perfect (*have cooled down*) shows that this step is finished before the next one starts.\n\nIn a process the steps are usually in the present simple passive, because the process is the same every time: *First, the clay **is pressed** into a mould. Then it **is left** to dry.*', 'Процесс начинают со слова first или first of all, следующий шаг вводят then, next или after that, а последний шаг вводит finally. Once и when вводят шаг, который должен закончиться, прежде чем начнётся следующий: Once the tiles have cooled down, they are painted, «когда плитка остынет, её расписывают». После before и after стоит целое предложение или форма на -ing: The tiles are checked before they are packed, After drying, the clay is fired. At first не называет первый шаг: это значит «сначала было так, а потом изменилось», например At first the workshop made only plain white tiles, «сначала мастерская делала только простую белую плитку». После once и when present perfect (have cooled down) показывает, что этот шаг закончится раньше, чем начнётся следующий. Сами шаги процесса обычно описывают в пассиве в present simple, потому что процесс каждый раз повторяется одинаково.', ['**First**, the clay **is pressed** into a mould.', '**Once** the tiles **have cooled down**, they **are painted** by hand.']),
     quiz('practice', [
-      { id: `${BLOCK}.pr.making`, kind: 'order', prompt: { ru: 'Put the steps of making a tile in order.', en: 'Put the steps of making a tile in order.' }, explain: { ru: 'First the mould, then drying, the first firing, the white glaze, and finally painting and the second firing.', en: 'First the mould, then drying, the first firing, the white glaze, and finally painting and the second firing.' }, steps: [
+      { id: `${BLOCK}.pr.making`, kind: 'order', prompt: { ru: 'Put the steps of making a tile in order.', en: 'Put the steps of making a tile in order.' }, explain: { ru: QUIZ_RU_M3['pr.making'][0], en: 'First the mould, then drying, the first firing, the white glaze, and finally painting and the second firing.' }, steps: [
         { id: 'a', text: { ru: 'First, the clay is pressed into a wooden mould.', en: 'First, the clay is pressed into a wooden mould.' } },
         { id: 'b', text: { ru: 'Then the tiles are left to dry for two weeks.', en: 'Then the tiles are left to dry for two weeks.' } },
         { id: 'c', text: { ru: 'After that, they are fired in a kiln.', en: 'After that, they are fired in a kiln.' } },

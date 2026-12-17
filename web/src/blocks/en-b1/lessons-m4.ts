@@ -6,8 +6,9 @@
 // coffee that ends in a role-play.
 //
 // Same layers as modules 1 to 3: the English material is never translated,
-// the rule boxes are English with a Russian summary under «Подробнее», quiz
-// prompts and explanations are English in both interfaces, and the English
+// the rule boxes are English with a Russian summary under «Кратко по-русски», quiz
+// prompts are English in both interfaces, quiz explanations follow the
+// interface language (quiz-ru.ts), and the English
 // interface does not quote Russian.
 
 import { bi } from '../../core/i18n';
@@ -15,9 +16,10 @@ import type { Exam, Lesson, QuizItem } from '../../core/types';
 import { AUDIO, clipText, COURSE } from './data';
 import { DIALOGUE_M4, PARTICLES_M4, PHRASAL_M4, PHRASAL_SENTENCES_M4, PHRASAL_WORDS_M4, SPEAKERS_M4, WHATIF_SCENARIO, WORDS_M4, WRITE_ANYWHERE, WRITE_CHECK_M4 } from './data-m4';
 import { BLOCK, CAMBRIDGE, forms, KOKORO, lesson, mcqMaker, quiz, rule, src, text, widget, listenTask } from './kit';
+import { QUIZ_RU_M4 } from './quiz-ru';
 import { STORY_RU } from './stories-ru';
 
-const mcq = mcqMaker();
+const mcq = mcqMaker(QUIZ_RU_M4);
 const NATIVE = 'https://www.native-english.ru/grammar/';
 const COND_SRC: [string, string] = ['Cambridge Dictionary: conditionals', `${CAMBRIDGE}conditionals-if`];
 const COND_RU: [string, string] = ['Conditional Sentences — native-english.ru', `${NATIVE}conditional-sentences`];

@@ -6,16 +6,18 @@
 //
 // Same two layers as module 2 (lessons.ts): the English material is never
 // translated, the rule boxes are English with a Russian summary under
-// «Подробнее», quiz prompts and explanations are English in both interfaces.
+// «Кратко по-русски», quiz prompts are English in both interfaces, and quiz
+// explanations follow the interface language (quiz-ru.ts).
 
 import { bi } from '../../core/i18n';
 import type { Exam, Lesson, QuizItem } from '../../core/types';
+import { QUIZ_RU_M1 } from './quiz-ru';
 import { STORY_RU } from './stories-ru';
 import { clipText, COURSE } from './data';
 import { DIALOGUE_M1, NEWCOMER_SCENARIO, PARTICLES_M1, PHRASAL_M1, PHRASAL_SENTENCES_M1, PHRASAL_WORDS_M1, SPEAKERS_M1, WORDS_M1 } from './data-m1';
 import { BLOCK, CAMBRIDGE, forms, KOKORO, lesson, mcqMaker, quiz, rule, src, text, widget, listenTask } from './kit';
 
-const mcq = mcqMaker();
+const mcq = mcqMaker(QUIZ_RU_M1);
 const NATIVE = 'https://www.native-english.ru/grammar/';
 
 export const LESSONS_M1: Lesson[] = [

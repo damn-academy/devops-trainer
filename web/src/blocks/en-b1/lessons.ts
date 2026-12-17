@@ -5,17 +5,18 @@
 //
 // Two layers (core/instruction.ts): the English material is target language
 // and is never translated; the explanation layer follows the B1 policy, an
-// English rule box with a Russian summary under «Подробнее». Quiz prompts and
-// explanations are English at B1 in both interfaces: the quiz engine takes a
-// Bi, so they are passed with the same text in both halves (`same`).
+// English rule box with a Russian summary under «Кратко по-русски». Quiz prompts
+// and options are English in both interfaces; explanations follow the
+// interface language (quiz-ru.ts).
 
 import { bi } from '../../core/i18n';
 import type { Exam, Lesson, QuizItem } from '../../core/types';
+import { QUIZ_RU_M2 } from './quiz-ru';
 import { STORY_RU } from './stories-ru';
 import { clipText, COURSE, DIALOGUE, PARTICLES, PHRASAL, PHRASAL_SENTENCES, SPEAKERS, TRIP_SCENARIO, WORDS } from './data';
 import { BLOCK, CAMBRIDGE, forms, KOKORO, lesson, mcqMaker, quiz, rule, same, src, text, widget, listenTask } from './kit';
 
-const mcq = mcqMaker();
+const mcq = mcqMaker(QUIZ_RU_M2);
 
 export const LESSONS: Lesson[] = [
   lesson('porto', bi('Выходные в Порту', 'A weekend in Porto'), bi('Вы послушаете рассказ о выходных в Порту и запомните десять слов, которые пригодятся в ваших собственных историях.', 'Listen to a story about a weekend in Porto and learn ten words for telling your own.'), 15, [
@@ -78,7 +79,7 @@ export const LESSONS: Lesson[] = [
     text('hook', 'Связки сообщают слушателю, в каком порядке шли события и какое из них важнее. Без связок рассказ превращается в список отдельных фраз.', 'Linking words tell the listener in which order things happened and which matters more. Without them a story turns into a list of sentences.'),
     rule('rule', 'Linking words for stories', '**Time:** *when* (an event), *while* / *as* (something in progress), *as soon as* (immediately after), *by the time* (before or at that moment, often with the past perfect), *then*, *after that*.\n\n**The end:** *eventually* (after a long time or problems), *in the end* (the final result), *finally* (the last in a list or after a long wait).\n\n**Contrast and result:** *although*, *but*, *so*.', 'Время показывают несколько связок. When вводит событие, while и as вводят то, что шло в это время, а as soon as значит «сразу после». By the time значит «к тому моменту или раньше него» и чаще всего идёт вместе с past perfect, а then и after that значат «потом». Конец истории отмечают eventually, то есть «в конце концов, после долгого времени или трудностей», in the end, то есть «в итоге», и finally, которое значит «наконец» после долгого ожидания или «последним» в перечне. Противопоставление и результат выражают although, but и so.', ['**As soon as** we arrived, it started to rain.', '**By the time** we found the hotel, it **had got** dark.', 'We got lost twice, but **eventually** we found the way.']),
     quiz('practice', [
-      { id: `${BLOCK}.ln.order`, kind: 'order', prompt: same('Put the story in order.'), explain: same('“Then” and “in the end” show the order; “by the time” refers back to the arrival.'), steps: [
+      { id: `${BLOCK}.ln.order`, kind: 'order', prompt: same('Put the story in order.'), explain: { ru: QUIZ_RU_M2['ln.order'][0], en: '“Then” and “in the end” show the order; “by the time” refers back to the arrival.' }, steps: [
         { id: '1', text: same('We set off early in the morning.') },
         { id: '2', text: same('While we were driving through the mountains, the car broke down.') },
         { id: '3', text: same('Then we waited two hours for a mechanic.') },
