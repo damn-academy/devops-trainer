@@ -233,7 +233,14 @@ describe.skipIf(!enabled)('c1.backup-orders', () => {
     await h.reach(lab, 'rows-added');
     h.fill('backupjob-orders.yaml', { kind: 'Postgres', name: 'orders', backupClassName: 'cozy-default' });
     expect((await h.run('kubectl apply -f backupjob-orders.yaml')).out).toContain('backupjob.backups.cozystack.io/orders-adhoc created');
-    await h.until('job Succeeded', async () => /^orders-adhoc\s+Succeeded\b/m.test((await h.run('kubectl get backupjobs.backups.cozystack.io -n tenant-academy')).out), 600_000);
+    await h.until('job Succeeded', async () => /^orders-adhoc\s+Succeeded\b/m.test((await h.run('kubectl get backupjobs.backups.cozystack.io -n tenant-academy')).out), 600_000).catch(async (e) => {
+      // What the backup waits for: the CNPG Backup's phase, the cluster's phase and an open transaction in the database.
+      const { databaseTransactionOpen } = await import('../src/engine/cozystack-kw/psql');
+      const b = await h.tab.client.getOr('/apis/postgresql.cnpg.io/v1/namespaces/tenant-academy/backups/orders-adhoc');
+      const c = await h.tab.client.getOr('/apis/postgresql.cnpg.io/v1/namespaces/tenant-academy/clusters/postgres-orders');
+      h.log.push(`BACKUP STUCK cnpg backup ${JSON.stringify(b?.status ?? null)}; cluster ${c?.status?.phase}; transaction open ${await databaseTransactionOpen('tenant-academy/postgres-orders')}`);
+      throw e;
+    });
     await h.run('kubectl get backups.backups.cozystack.io -n tenant-academy');
     await h.reach(lab, 'job-succeeded');
     const art = await h.run("kubectl get backups.backups.cozystack.io -n tenant-academy orders-adhoc -o jsonpath='{.status.artifact.uri}{\"\\n\"}{.status.artifact.sizeBytes}{\"\\n\"}'");
