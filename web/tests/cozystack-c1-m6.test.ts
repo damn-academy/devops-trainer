@@ -6,7 +6,7 @@ import { M6_CONCEPTS, M6_EXPLAINERS, M6_LESSONS, M6_MODULE, M6_QUIZ } from '../s
 import { checkModule } from './cozystack-c1-shape';
 
 /** Labs of this module drafted in c1/labs/*.draft.md; phase 2 registers them and empties this list. */
-export const PENDING_C1_LABS = ['c1.bucket-exports'] as const;
+export const PENDING_C1_LABS = [] as const;
 
 checkModule('C1 module 6', M6_LESSONS, M6_CONCEPTS, M6_QUIZ, { 'cozystack-app-teams.lab-bucket': 'c1.bucket-exports' }, 'cozystack-app-teams.m6-final', PENDING_C1_LABS);
 

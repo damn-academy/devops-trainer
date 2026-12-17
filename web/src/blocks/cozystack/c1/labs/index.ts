@@ -2,5 +2,16 @@
 // (c1.<slug>); the widget cozystack.lab looks them up together with C0's.
 
 import type { CozyLab } from '../../../../engine/cozystack-kw/lab-types';
+import { backupOrders } from './backup-orders';
+import { bucketExports } from './bucket-exports';
+import { kafkaEvents } from './kafka-events';
+import { rabbitmqJobs } from './rabbitmq-jobs';
+import { redisCache } from './redis-cache';
+import { restoreOrders } from './restore-orders';
 
-export const C1_LABS: Record<string, CozyLab> = {};
+export const C1_LABS: Record<string, CozyLab> = Object.fromEntries(
+  [
+    // Labs of modules 5-8 (group b).
+    redisCache, kafkaEvents, rabbitmqJobs, bucketExports, backupOrders, restoreOrders,
+  ].map((l) => [l.id, l]),
+);
