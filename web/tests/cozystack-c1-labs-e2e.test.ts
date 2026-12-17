@@ -216,7 +216,8 @@ describe.skipIf(!enabled)('C1 labs: every lab reaches its goals', () => {
       await run('kubectl get resourcequota -n tenant-academy');
       await run('kubectl --kubeconfig front.kubeconfig scale deployment web --replicas=3');
       await reach(lab, 'scaled');
-      await run('kubectl get resourcequota -n tenant-academy');
+      // Hook jobs of the cluster come and go; the learner compares once the third pod settled.
+      await until('the quota as before', async () => { await run('kubectl get resourcequota -n tenant-academy'); return C1_LABS['c1.front-cluster'].parts[1].goals[2].check({ c: await h.collect(h.tab, h.record), done: new Map(h.home.goals['c1.front-cluster'] ?? []), now: h.record.clock() }); }, 300_000);
       await reach(lab, 'quota-same');
       // Wrong path for the last part: a log from the platform cluster is refused and does not count as the frontend's log.
       const pod = (await run('kubectl get pods -n tenant-academy -o name')).out.split('\n').find((l) => l.startsWith('pod/kubernetes-front-etcd'))!.slice(4);
@@ -254,10 +255,8 @@ describe.skipIf(!enabled)('C1 labs: every lab reaches its goals', () => {
       expect(rows.out).toMatch(/\(3 rows\)/);
       await run('\\q');
       await reach(lab, 'plain-refused');
-      // Wrong path: a manifest with only `external: false` also drops users and databases, and analyst with them.
-      h.home.files['partial.yaml'] = 'apiVersion: apps.cozystack.io/v1alpha1\nkind: Postgres\nmetadata:\n  name: reports\n  namespace: tenant-academy\nspec:\n  external: false\n';
-      expect((await run('kubectl apply -f partial.yaml')).code).toBe(0);
-      await until('external service gone', async () => !/postgres-reports-external-write/.test((await run('kubectl get svc -n tenant-academy')).out));
+      // Wrong path: deleting the Service leaves external: true in the order, so access is not closed.
+      await run('kubectl delete svc postgres-reports-external-write -n tenant-academy');
       await notYet(lab, 'closed');
       h.home.files['reports-external.yaml'] = h.home.files['reports-external.yaml'].replace('external: true', 'external: false');
       expect((await run('kubectl apply -f reports-external.yaml')).code).toBe(0);

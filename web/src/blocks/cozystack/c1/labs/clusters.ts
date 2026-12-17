@@ -34,8 +34,8 @@ spec:
   instanceType: u1.medium
 `;
 
-/** The quota the platform team gives academy for its cluster (lesson node-groups: front with two u1.medium machines takes 17 CPU, ~20 GiB and 52 GiB by the v1.8.0 charts). */
-export const CLUSTER_QUOTA = { cpu: '32', memory: '64Gi', storage: '150Gi' };
+/** The quota the platform team gives academy for its cluster (lesson node-groups): front takes 17 CPU of limits and about 3.1 of requests, and the tenant chart allows requests of a tenth of the cpu quota, so 32 left nothing for the databases. */
+export const CLUSTER_QUOTA = { cpu: '48', memory: '96Gi', storage: '200Gi' };
 
 /** The kubeconfig secret of a cluster (Kamaji admin-kubeconfig, read through tenantsecrets). */
 export const FRONT_SECRET = 'kubernetes-front-admin-kubeconfig';
