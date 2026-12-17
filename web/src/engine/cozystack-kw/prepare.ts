@@ -14,6 +14,47 @@ export interface LabHome {
   goals?: Record<string, [string, number][]>;
   /** Environment variables of the terminal that a lab's setup gave (PGPASSWORD of a minted user). */
   env?: Record<string, string>;
+  /** Which lab laid out each home file (state/session.ts); absent in tests that do not care. */
+  origins?: Record<string, string>;
+  /** What the last prepareLab did with the lab's drafts, for the stage to tell the learner. */
+  laidOut?: LaidOut;
+}
+
+/** The drafts of a lab in the home directory after prepareLab. */
+export interface LaidOut {
+  /** Drafts put in the home directory now (new, or replacing another lab's file). */
+  laid: string[];
+  /** Drafts of this lab the learner already has: left as they are. */
+  kept: string[];
+  /** Another lab's file of the same name, kept under a new name: [draft, copy]. */
+  moved: [string, string][];
+}
+
+/**
+ * Puts the lab's drafts into the home directory. A lab that continues the
+ * learner's platform finds the previous labs' files there; before
+ * 17.12.2026 a file of the same name was kept, so a lab whose draft shared a
+ * name with an earlier lab's file (billing.yaml) opened that file instead of
+ * its own (personas C1). Now a draft replaces a file another lab laid out or
+ * the learner wrote, which is kept as `<name>.bak`; a draft this lab laid
+ * out earlier stays as the learner edited it.
+ */
+export function layOutFiles(files: Record<string, string>, origins: Record<string, string>, labId: string, drafts: Record<string, string>): LaidOut {
+  const r: LaidOut = { laid: [], kept: [], moved: [] };
+  for (const [name, text] of Object.entries(drafts)) {
+    const current = files[name];
+    if (current !== undefined && origins[name] === labId) { r.kept.push(name); continue; }
+    if (current !== undefined && current !== text) {
+      let copy = `${name}.bak`;
+      for (let i = 2; files[copy] !== undefined && files[copy] !== current; i++) copy = `${name}.bak${i}`;
+      files[copy] = current;
+      r.moved.push([name, copy]);
+    }
+    files[name] = text;
+    origins[name] = labId;
+    r.laid.push(name);
+  }
+  return r;
 }
 
 /** The namespace a manifest names in its metadata (the first one). */
@@ -52,7 +93,11 @@ export async function prepareLab(p: LabHome, lab: CozyLab, say: (s: string) => v
       await new Promise((res) => setTimeout(res, 1000));
     }
   }
-  p.files = { ...Object.fromEntries(Object.entries(lab.files ?? {}).map(([k, v]) => [k, t(v)])), ...p.files };
+  const files = { ...p.files };
+  const origins = p.origins ?? {};
+  p.laidOut = layOutFiles(files, origins, lab.id, Object.fromEntries(Object.entries(lab.files ?? {}).map(([k, v]) => [k, t(v)])));
+  p.files = files;
+  p.origins = origins;
   if (lab.setup) await lab.setup(labSetup(p, lab, say));
   p.identity = lab.identity;
 }
@@ -144,6 +189,10 @@ export function labSetup(p: LabHome, lab: CozyLab, say: (s: string) => void): La
       await configurePostgres(cluster, values);
       await (await databaseFor(cluster)).exec(statements);
     },
+    async startGuest(ns, vmi, service) {
+      const { startGuest } = await import('./vm/runtime');
+      await startGuest(p.tab, ns, vmi, service);
+    },
     async fillVolume(ns, pod) {
       const { fillVolume, quantity } = await import('./obs/metrics');
       const object = await p.tab.client.getOr(`/api/v1/namespaces/${ns}/pods/${pod}`);
@@ -173,6 +222,11 @@ export function labSetup(p: LabHome, lab: CozyLab, say: (s: string) => void): La
     },
     say,
     setEnv: (name, value) => { p.env = { ...p.env, [name]: value }; },
-    setFile: (name, content) => { if (p.files[name] === undefined) p.files[name] = t(content); },
+    setFile: (name, content) => {
+      // A draft the lab's setup writes follows the same rule as the lab's `files` (layOutFiles).
+      const r = layOutFiles(p.files, p.origins ??= {}, lab.id, { [name]: t(content) });
+      const all = p.laidOut ??= { laid: [], kept: [], moved: [] };
+      all.laid.push(...r.laid); all.kept.push(...r.kept); all.moved.push(...r.moved);
+    },
   };
 }

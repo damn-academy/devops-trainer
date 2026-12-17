@@ -9,7 +9,22 @@ export class RepositoryWorkspace {
   readonly git = new GitCli(this.server, this.fs);
   private restoredFiles = false;
   private homeFiles?: () => Record<string, string>;
-  bindFiles(files: () => Record<string, string>): void { this.homeFiles = files; if (this.restoredFiles) { this.pushFiles(files()); this.restoredFiles = false; } }
+  /**
+   * The home directory of the stage. After a restore the saved home files
+   * came back twice, here and in the lab session (state/session.ts), from the
+   * same checkpoint; by the time the first terminal binds, the lab being
+   * opened has added its drafts to the session's copy. Replacing the session's
+   * files with this copy removed those drafts after every reload (personas
+   * C1, 17.12.2026: the next lab opened without its files), so only files the
+   * session lacks are added.
+   */
+  bindFiles(files: () => Record<string, string>): void {
+    this.homeFiles = files;
+    if (!this.restoredFiles) return;
+    this.restoredFiles = false;
+    const home = files();
+    for (const [p, text] of this.fs.files) if (p.startsWith(HOME + '/') && home[p.slice(HOME.length + 1)] === undefined) home[p.slice(HOME.length + 1)] = text;
+  }
   private seeded?: Promise<unknown>;
   ready(): Promise<unknown> {
     return this.seeded ??= this.server.repos.has('team') ? Promise.resolve() : this.server.seed('team', { 'README.md': '# Team applications\n' }, 'Initialize team repository', 'Academy Team <team@example.org>');
