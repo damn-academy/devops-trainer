@@ -79,6 +79,10 @@ elif [ -d "$SRC/vendor/go.etcd.io/etcd/etcdserver/etcdserverpb" ]; then
 else
 	ETCDPB=github.com/coreos/etcd/etcdserver/etcdserverpb MVCCPB=github.com/coreos/etcd/mvcc/mvccpb
 fi
+# etcd 3.7 adds KV.RangeStream, which kube-apiserver v1.38 calls for lists.
+if grep -qs 'RangeStream(\*RangeRequest' "$SRC/vendor/$ETCDPB"/*.go; then
+	cp "$HERE/harness/common/memetcd/rangestream.go.txt" "$DST/memetcd/rangestream.go"
+fi
 sed -i -e "s#go.etcd.io/etcd/api/v3/etcdserverpb#$ETCDPB#" -e "s#go.etcd.io/etcd/api/v3/mvccpb#$MVCCPB#" "$DST"/memetcd/*.go
 # Old etcd API packages take golang.org/x/net/context, not context.
 if grep -qs '"golang.org/x/net/context"' "$SRC/vendor/$ETCDPB"/rpc.pb.go; then
