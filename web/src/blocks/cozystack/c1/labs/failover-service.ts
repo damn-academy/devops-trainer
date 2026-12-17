@@ -79,7 +79,7 @@ export const failoverService: CozyLab = {
       return running.length >= 2 && new Set(running).size >= 2;
     });
     // An empty table for this run (lesson section «what»), and the password of web in the terminal.
-    await p.sql(`${NS}/postgres-orders`, `SET search_path TO db_orders; DROP TABLE IF EXISTS ${TABLE}; SET ROLE web; CREATE TABLE ${TABLE} (n integer PRIMARY KEY, at timestamptz DEFAULT now()); RESET ROLE; RESET search_path;`);
+    await p.sql(NS, 'orders', `SET search_path TO db_orders; DROP TABLE IF EXISTS ${TABLE}; SET ROLE web; CREATE TABLE ${TABLE} (n integer PRIMARY KEY, at timestamptz DEFAULT now()); RESET ROLE; RESET search_path;`);
     p.setEnv('PGPASSWORD', await mint(p, 'orders', 'web'));
   },
   sample: {

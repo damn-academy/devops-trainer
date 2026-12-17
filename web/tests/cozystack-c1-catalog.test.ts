@@ -95,7 +95,7 @@ describe.skipIf(!DIR || !existsSync(`${DIR}/cozy.wasm`))('C1 catalog against rea
   }, 130_000);
   it('RabbitMQ topology and queue client', async () => {
     await app('RabbitMQ', 'jobs', { replicas: 1, size: '1Gi', resourcesPreset: 't1.nano', users: { worker: {} }, vhosts: { orders: { roles: { admin: ['worker'] } } } });
-    await until(async () => ((await tab.client.get(apiPath('rabbitmq.com/v1beta1', 'rabbitmqclusters', ns))).items ?? []).some((o: Obj) => o.status?.conditions?.some((c: Obj) => c.type === 'ClusterAvailable' && c.status === 'True')), 'rabbitmq');
+    await until(async () => ((await tab.client.getOr(apiPath('rabbitmq.com/v1beta1', 'rabbitmqclusters', ns)))?.items ?? []).some((o: Obj) => o.status?.conditions?.some((c: Obj) => c.type === 'ClusterAvailable' && c.status === 'True')), 'rabbitmq');
     const options = ['-H', `rabbitmq-jobs.${ns}`, '-u', 'worker', '-p', await secret('rabbitmq-jobs-worker-credentials', 'password'), '-V', 'orders'];
     expect((await command('rabbitmqadmin', [...options, 'declare', 'queue', 'name=orders'])).code).toBe(0);
     expect((await command('rabbitmqadmin', [...options, 'publish', 'routing_key=orders', 'payload=job'])).output).toContain('Message published');

@@ -96,6 +96,26 @@ describe('the model «Пароль в работе»', () => {
     expect(heal.pods.every((p) => p.conns > 0)).toBe(true);
   });
 
+  it('builds the completion line from the outcome and lands on the refusal after an action', () => {
+    expect(scene.doneFor!(run(SAFE), { seq: SAFE })).toBeNull();
+    const refused = scene.doneFor!(run('mint-web'), { seq: 'mint-web' })!;
+    expect(refused.ok).toBe(false);
+    expect(refused.text.ru).toContain('отказ при входе');
+    expect(scene.doneFor!(run('-'), { seq: '-' })).toMatchObject({ ok: false });
+    // the frame the kit shows after the action «revoke web» is the refused login, not the step before it
+    const seq = 'mint-web2,secret,revoke-web';
+    const frames = run(seq);
+    const at = scene.jump!({ kind: 'action', id: 'revoke-web' }, frames, { seq })!;
+    expect(frames[at].state.attempt?.ok).toBe(false);
+    expect(frames[at].id).toBe('revoke-web-2-try');
+  });
+
+  it('gives the new pods of a rollout new names', () => {
+    const last = run('mint-web2,secret,restart').at(-1)!.state;
+    const first = run('-')[0].state;
+    for (const p of last.pods) expect(first.pods.map((x) => x.name.split('-').at(-1))).not.toContain(p.name.split('-').at(-1));
+  });
+
   it('keeps the step list bounded and ignores unknown steps', () => {
     expect(parseSeq('mint-web,bogus,restart')).toEqual(['mint-web', 'restart']);
     expect(parseSeq(Array(20).fill('restart').join(',')).length).toBeLessThanOrEqual(10);

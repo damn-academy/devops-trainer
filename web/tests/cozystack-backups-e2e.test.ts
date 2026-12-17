@@ -35,6 +35,7 @@ describe.skipIf(!enabled)('E3: backup and restore against real API schemas', () 
     expect((await tab.kubectl(['get', 'crd', 'backups.postgresql.cnpg.io', 'scheduledbackups.postgresql.cnpg.io', 'objectstores.barmancloud.cnpg.io', 'backups.velero.io'])).code).toBe(0);
   }, 300_000);
 
+  let beforeChange = '';
   const backupConfig = { enabled: true, schedule: '0 2 * * *', destinationPath: 's3://tenant-backups/orders/', endpointURL: 'https://seaweedfs-s3.tenant-root.svc', s3AccessKey: 'access', s3SecretKey: 'secret', retentionPolicy: '30d' };
   it('renders legacy chart backup values and stores an actual base backup plus WAL', async () => {
     s3store.ensureBucket('tenant-backups'); s3store.setCredentials('tenant-backups', 'access', 'secret');
@@ -50,16 +51,24 @@ describe.skipIf(!enabled)('E3: backup and restore against real API schemas', () 
     await until('base completed', async () => (await tab.client.get(apiPath(CNPG, 'backups', ns, 'base-one'))).status?.phase === 'completed');
     expect(s3store.list('tenant-backups').some((o) => o.key.endsWith('/data.tar.gz') && o.size > 100)).toBe(true);
     expect(s3store.list('tenant-backups').some((o) => o.key.includes('/wals/'))).toBe(true);
+    await new Promise((r) => setTimeout(r, 50));
+    beforeChange = new Date().toISOString();
+    await new Promise((r) => setTimeout(r, 50));
     await pg.exec('INSERT INTO orders VALUES (2); DELETE FROM orders WHERE id = 1;');
   }, 180_000);
 
-  it('bootstraps a new Postgres with backup-time rows after the source changes', async () => {
+  it('bootstraps a new Postgres from a backup: to its recoveryTime, or to the end of the archive without one', async () => {
     const b = await tab.client.get(apiPath(CNPG, 'backups', ns, 'base-one'));
+    // With recoveryTime before the change: the rows of the backup.
+    await tab.client.create(apiPath(APPS, 'postgreses', ns), { apiVersion: APPS, kind: 'Postgres', metadata: { name: 'orders-at-backup', namespace: ns }, spec: { replicas: 1, size: '1Gi', backup: backupConfig, bootstrap: { enabled: true, oldName: 'postgres-orders', backupID: b.status.backupId, recoveryTime: beforeChange } } });
+    await until('point-in-time cluster ready', async () => (await tab.client.getOr(apiPath(CNPG, 'clusters', ns, 'postgres-orders-at-backup')))?.status?.phase === 'Cluster in healthy state');
+    expect((await (await databaseFor(`${ns}/postgres-orders-at-backup`)).query('SELECT * FROM orders')).rows).toEqual([{ id: 1 }]);
+    // Without recoveryTime CloudNativePG sets no recovery target and replays the archived WAL to its end.
     await tab.client.create(apiPath(APPS, 'postgreses', ns), { apiVersion: APPS, kind: 'Postgres', metadata: { name: 'orders-restored', namespace: ns }, spec: { replicas: 1, size: '1Gi', backup: backupConfig, bootstrap: { enabled: true, oldName: 'postgres-orders', backupID: b.status.backupId } } });
     await until('restored cluster ready', async () => (await tab.client.getOr(apiPath(CNPG, 'clusters', ns, 'postgres-orders-restored')))?.status?.phase === 'Cluster in healthy state');
     const pg = await databaseFor(`${ns}/postgres-orders-restored`);
-    expect((await pg.query('SELECT * FROM orders')).rows).toEqual([{ id: 1 }]);
-  }, 180_000);
+    expect((await pg.query('SELECT * FROM orders')).rows).toEqual([{ id: 2 }]);
+  }, 240_000);
 
   it('a valid but wrong recovery bucket cannot produce a healthy empty target', async () => {
     s3store.ensureBucket('empty-backups'); s3store.setCredentials('empty-backups', 'access', 'secret');

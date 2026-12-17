@@ -14,6 +14,14 @@ export class ApiError extends Error {
   }
 }
 
+// Informers of an API the tab has not registered yet (crd-families.ts) wait
+// for it instead of asking every second; registering CRDs wakes them.
+const apiWaiters = new Set<() => void>();
+/** Wakes the informers waiting for an API that did not exist. */
+export function apisChanged(): void {
+  for (const wake of [...apiWaiters]) wake();
+}
+
 export class Kube {
   constructor(private f: KFetch) {}
 
@@ -65,10 +73,12 @@ export class Kube {
    */
   informer(path: string, onEvent: (type: 'ADDED' | 'MODIFIED' | 'DELETED', obj: Obj) => void | Promise<void>): () => void {
     const ctrl = new AbortController();
+    let missing = 0;
     const run = async () => {
       while (!ctrl.signal.aborted) {
         try {
           const list = await this.get(path);
+          missing = 0;
           if (ctrl.signal.aborted) return;
           for (const o of list.items ?? []) {
             if (ctrl.signal.aborted) return;
@@ -104,6 +114,17 @@ export class Kube {
           }
         } catch (e) {
           if (ctrl.signal.aborted) return;
+          if (e instanceof ApiError && e.status === 404) {
+            // No such resource yet: back off up to 30 s, or until CRDs are registered.
+            missing++;
+            await new Promise<void>((resolve) => {
+              const wake = () => { apiWaiters.delete(wake); clearTimeout(timer); resolve(); };
+              const timer = setTimeout(wake, Math.min(1000 * 2 ** (missing - 1), 30_000));
+              apiWaiters.add(wake);
+              ctrl.signal.addEventListener('abort', wake, { once: true });
+            });
+            continue;
+          }
           console.warn(`informer ${path}: ${String(e)}`);
           await new Promise((r) => setTimeout(r, 1000));
         }

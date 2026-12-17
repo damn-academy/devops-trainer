@@ -89,9 +89,9 @@ export const changeApp: CozyLab = {
     }
     await untilReady(p, 'postgreses', 'orders');
     // The writer's table starts empty, so the row count can be compared with the ok lines of this run.
-    await p.sql(`${NS}/postgres-orders`, 'DROP TABLE IF EXISTS public.ticks;');
+    await p.sql(NS, 'orders', 'DROP TABLE IF EXISTS public.ticks;');
     // The orders table the lesson speaks of (lab-change-app, «what»).
-    await p.sql(`${NS}/postgres-orders`, SEED_ORDERS_TABLE);
+    await p.sql(NS, 'orders', SEED_ORDERS_TABLE);
   },
   files: { 'orders-change.yaml': ORDERS_CHANGE_BLANK },
   sample: {

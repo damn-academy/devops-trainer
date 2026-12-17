@@ -80,7 +80,7 @@ export const teamPasswords: CozyLab = {
     await ensureAbsent(p, 'redises', 'cache');
     await ensureAbsent(p, 'vminstances', 'demo');
     await ensureOrders(p);
-    await p.sql(`${NS}/postgres-orders`, SEED_ORDERS_TABLE);
+    await p.sql(NS, 'orders', SEED_ORDERS_TABLE);
     // The manifest in the home folder is the order as it runs now: an earlier lab may have grown the
     // volume (which cannot shrink back) or changed the preset, and applying the file must change only the users.
     const spec = (await getJson(p, 'postgreses.apps.cozystack.io', '-n', NS, 'orders'))?.spec ?? {};

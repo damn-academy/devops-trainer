@@ -7,6 +7,10 @@ const url = process.env.URL ?? 'http://127.0.0.1:5183/';
 const browser = await chromium.launch({ headless: true });
 process.on('SIGTERM', async () => { await browser.close(); process.exit(143); });
 const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
+// GOENV='{"kube":{"GOMEMLIMIT":"950MiB"}}' overrides the Go runtime settings for an experiment.
+if (process.env.GOENV) await context.addInitScript((env) => { globalThis.__cozystackGoEnv = JSON.parse(env); }, process.env.GOENV);
+// KUBEARGS='{"apiserver":["--watch-cache=false"]}' appends kube-apiserver/controller-manager flags.
+if (process.env.KUBEARGS) await context.addInitScript((args) => { globalThis.__cozystackKubeArgs = JSON.parse(args); }, process.env.KUBEARGS);
 const page = await context.newPage();
 const cdp = await context.newCDPSession(page);
 await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.CPU ?? 2) });
@@ -42,9 +46,9 @@ try {
   }
   console.log('Postgres ready');
   const before = await page.evaluate(async () => {
-    const { ensurePlatform } = await import('/src/engine/cozystack-kw/stage.ts');
-    const { databaseFor } = await import('/src/engine/cozystack-kw/psql.ts');
-    const { s3store } = await import('/src/engine/cozystack-kw/apps/s3store.ts');
+    // A production build has no /src modules: stage.ts hands them over as __cozystackLab.
+    const lab = globalThis.__cozystackLab ?? { ...await import('/src/engine/cozystack-kw/stage.ts'), ...await import('/src/engine/cozystack-kw/psql.ts'), ...await import('/src/engine/cozystack-kw/apps/s3store.ts') };
+    const { ensurePlatform, databaseFor, s3store } = lab;
     const p = await ensurePlatform();
     await (await databaseFor('tenant-root/postgres-persist')).exec('CREATE TABLE reload_rows (id int); INSERT INTO reload_rows VALUES (42);');
     p.files['saved.txt'] = 'home survives';
@@ -59,14 +63,32 @@ try {
   console.log('Snapshot committed', before);
   await page.reload();
   const start = Date.now();
+  // PROFILE=<file>: a CPU profile of the restore, and its self time by script.
+  if (process.env.PROFILE) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 1000 }); await cdp.send('Profiler.start'); }
   await open();
   const readyMs = Date.now() - start;
+  if (process.env.PROFILE) {
+    const { profile } = await cdp.send('Profiler.stop');
+    (await import('node:fs')).writeFileSync(process.env.PROFILE, JSON.stringify(profile));
+    const dt = new Map(); const byScript = new Map(); const byFn = new Map();
+    for (let i = 0; i < profile.samples.length; i++) dt.set(profile.samples[i], (dt.get(profile.samples[i]) ?? 0) + (profile.timeDeltas[i] ?? 0));
+    for (const n of profile.nodes) {
+      const us = dt.get(n.id) ?? 0; if (!us) continue;
+      const url = (n.callFrame.url || `(${n.callFrame.functionName || 'program'})`).replace(/^https?:\/\/[^/]+/, '').replace(/\?.*$/, '');
+      byScript.set(url, (byScript.get(url) ?? 0) + us);
+      const fn = `${n.callFrame.functionName || '(anonymous)'} ${url}:${n.callFrame.lineNumber}`;
+      byFn.set(fn, (byFn.get(fn) ?? 0) + us);
+    }
+    const top = (m) => [...m].sort((a, b) => b[1] - a[1]).slice(0, 15).map(([k, v]) => `${Math.round(v / 1000)} ms ${k}`);
+    console.log('PROFILE by script\n' + top(byScript).join('\n'));
+    console.log('PROFILE by function\n' + top(byFn).join('\n'));
+  }
   console.log('Restored platform ready', readyMs);
   page.setDefaultTimeout(120_000);
   const after = await page.evaluate(async () => {
-    const { ensurePlatform } = await import('/src/engine/cozystack-kw/stage.ts');
-    const { databaseFor } = await import('/src/engine/cozystack-kw/psql.ts');
-    const { s3store } = await import('/src/engine/cozystack-kw/apps/s3store.ts');
+    // A production build has no /src modules: stage.ts hands them over as __cozystackLab.
+    const lab = globalThis.__cozystackLab ?? { ...await import('/src/engine/cozystack-kw/stage.ts'), ...await import('/src/engine/cozystack-kw/psql.ts'), ...await import('/src/engine/cozystack-kw/apps/s3store.ts') };
+    const { ensurePlatform, databaseFor, s3store } = lab;
     const p = await ensurePlatform();
     const rows = (await (await databaseFor('tenant-root/postgres-persist')).query('SELECT * FROM reload_rows')).rows;
     const pods = (await p.tab.client.get('/api/v1/namespaces/tenant-root/pods')).items.filter((p) => p.metadata.labels?.['cnpg.io/cluster'] === 'postgres-persist' && p.metadata.labels?.['cnpg.io/podRole'] === 'instance');

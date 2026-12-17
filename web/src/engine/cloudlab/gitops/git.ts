@@ -47,6 +47,24 @@ export class GitServer {
     return repo;
   }
 
+  /** A commit on top of a branch, as a push from someone else would make it (null removes a file). */
+  async commitFiles(name: string, files: Record<string, string | null>, message: string, author = 'Academy Team <team@example.org>', branch = 'main'): Promise<Commit> {
+    let repo = this.repos.get(name);
+    if (!repo) repo = await this.seed(name, {}, 'Initialize repository', author);
+    const parent = repo.branches.get(branch);
+    const tree: Tree = new Map(parent ? repo.commits.get(parent)?.tree : []);
+    for (const [path, text] of Object.entries(files)) {
+      if (text === null) tree.delete(path); else tree.set(path, text);
+    }
+    // Nothing to commit: the branch already holds these files.
+    const head = parent ? repo.commits.get(parent) : undefined;
+    if (head && head.tree.size === tree.size && [...tree].every(([k, v]) => head.tree.get(k) === v)) return head;
+    const c = await makeCommit(tree, message, author, this.clock(), parent);
+    repo.commits.set(c.sha, c);
+    repo.branches.set(branch, c.sha);
+    return c;
+  }
+
   /** The repository of a URL such as http://git.lab/duckeats.git, or undefined. */
   lookup(url: string): Repo | undefined {
     const m = /^(?:https?|ssh):\/\/(?:git@)?([^/]+)\/(.+?)(?:\.git)?\/?$/.exec(url.trim());

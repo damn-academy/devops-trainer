@@ -180,6 +180,10 @@ export interface ConnectionAttempt {
   user: string;
   result: string;
   at: number;
+  /** Whether the client used TLS, when the client reports it (psql). */
+  tls?: boolean;
+  /** The address the client connected to (a Service name or an external address). */
+  address?: string;
 }
 export interface PasswordCheck {
   ns: string;
@@ -192,6 +196,8 @@ export interface PasswordCheck {
   secret?: { name: string; key: string; format?: PasswordFormat; usernameKey?: string };
   /** The client's native refusal text, recorded verbatim in facts. */
   error: string;
+  tls?: boolean;
+  address?: string;
 }
 const connections: ConnectionAttempt[] = [];
 export function recordConnection(attempt: Omit<ConnectionAttempt, 'at'>, at = Date.now()): void {
@@ -231,7 +237,7 @@ export async function checkPassword(kube: Kube, check: PasswordCheck): Promise<b
       ok = ref.format === 'scram-sha-256' ? await verify(password, stored) : await encodePassword(ref.format ?? 'plaintext', password) === stored;
     }
   }
-  recordConnection({ ns, app, kind, user, result: ok ? 'ok' : check.error });
+  recordConnection({ ns, app, kind, user, result: ok ? 'ok' : check.error, ...(check.tls === undefined ? {} : { tls: check.tls }), ...(check.address ? { address: check.address } : {}) });
   if (!ok) {
     const pods: Obj[] = (await kube.get(`/api/v1/namespaces/${ns}/pods`).catch(() => ({ items: [] }))).items ?? [];
     const pod = pods.find((p) => p.metadata.labels?.['cnpg.io/cluster'] === release && p.metadata.labels?.['cnpg.io/instanceRole'] === 'primary')

@@ -4,7 +4,10 @@ import { apiPath, now, type Kube, type Obj } from '../client';
 /** Virtual kubelet for worker VMs; scheduling and workload controllers are real. */
 export const workerReady = (vm: Obj): boolean => vm.status?.phase === 'Running' && vm.status?.conditions?.some((c: Obj) => c.type === 'Ready' && c.status === 'True');
 
-export async function reconcileWorkers(kube: Kube, workers: Obj[], cluster = 'tenant'): Promise<void> {
+/** A readiness check of a pod beyond "its container started" (undefined: the pod has none). */
+export type ReadinessProbe = (pod: Obj) => Promise<boolean | undefined>;
+
+export async function reconcileWorkers(kube: Kube, workers: Obj[], cluster = 'tenant', probe?: ReadinessProbe): Promise<void> {
   const liveNames = new Set(workers.map((w) => w.metadata.name));
   const nodes = await kube.get('/api/v1/nodes');
   for (const n of nodes.items ?? []) if (!liveNames.has(n.metadata.name)) await kube.del(`/api/v1/nodes/${n.metadata.name}`);
@@ -30,7 +33,20 @@ export async function reconcileWorkers(kube: Kube, workers: Obj[], cluster = 'te
     if (!worker || !workerReady(worker)) continue;
     const path = apiPath('v1', 'pods', p.metadata.namespace, p.metadata.name);
     if (p.metadata.deletionTimestamp) { await kube.del(path, { gracePeriodSeconds: 0 }); continue; }
-    if (p.status?.phase === 'Running' && p.status?.conditions?.some((c: Obj) => c.type === 'Ready' && c.status === 'True')) continue;
+    const probed = probe ? await probe(p).catch(() => undefined) : undefined;
+    const isReady = p.status?.conditions?.some((c: Obj) => c.type === 'Ready' && c.status === 'True');
+    if (p.status?.phase === 'Running' && probed !== undefined) {
+      // Kubernetes readiness: a failing probe keeps the container running and the pod out of its Service's endpoints.
+      if (probed !== isReady) {
+        const at = now();
+        await kube.merge(`${path}/status`, { status: {
+          conditions: ['Initialized', 'PodScheduled', 'ContainersReady', 'Ready'].map((type) => ({ type, status: type === 'Ready' || type === 'ContainersReady' ? String(probed === true ? 'True' : 'False') : 'True', lastTransitionTime: at })),
+          containerStatuses: (p.status?.containerStatuses ?? []).map((c: Obj) => ({ ...c, ready: probed })),
+        } });
+      }
+      continue;
+    }
+    if (p.status?.phase === 'Running' && isReady) continue;
     const startedAt = p.status?.startTime ?? now();
     for (const c of p.spec.containers ?? []) if (!p.status?.startTime && /(^|\/)nginx(?=:|@|$)/.test(c.image)) {
       // nginxinc/docker-nginx docker-entrypoint.sh startup message.

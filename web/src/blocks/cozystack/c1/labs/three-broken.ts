@@ -1,0 +1,203 @@
+// Lab c1.three-broken «Три сломанных приложения» (module 12, lesson
+// lab-three-broken): the lab breaks three things before the learner starts
+// and the learner finds each cause by its trace and fixes it. Redis
+// `sessions` with resourcesPreset t1.large (5 pods × 4 CPU of limits) does
+// not fit the rest of academy's quota next to cluster front: the StatefulSet
+// and Deployment controllers record FailedCreate with `exceeded quota`.
+// Postgres `reports` has a full volume: the log says `No space left on
+// device` and the volume chart sits at 100%; a larger `size` expands the
+// claim in place and the rows stay. The frontend `web` in cluster front
+// reads the password of user `web` of `orders` from Secret `orders-db`, and
+// that password was revoked: its pods log libpq's `password authentication
+// failed` and are not ready; a new mint, the Secret updated and a restart
+// bring them back. Sources: goldens 08-quota.txt and 10-change-and-events.txt
+// (quota refusals), 04-postgres-credentials.txt (Credentials API), 09
+// (`get pods/log` refused to tenants); cozy-lib presets (t1.large 4 CPU / 2Gi);
+// redis 1.8.0 values (replicas 2, three Sentinels sized like the data pods);
+// CloudNativePG resizeInUseVolumes; kube-controller-manager
+// stateful_pod_control.go (FailedCreate).
+
+import { bi } from '../../../../core/i18n';
+import type { CozyFacts, CozyLab, LabSetup } from '../../../../engine/cozystack-kw/lab-types';
+import { POSTGRES_REPORTS } from './db-external';
+import { CLUSTER_QUOTA, NS, POSTGRES_ORDERS, app, deployment, ensureFront, ensurePostgres, ensureWeb, front, isTrue, typedIn, waitPostgres } from './clusters';
+
+const REDIS_SESSIONS = `apiVersion: apps.cozystack.io/v1alpha1
+kind: Redis
+metadata:
+  name: sessions
+  namespace: tenant-academy
+spec:
+  replicas: 2
+  resourcesPreset: t1.large
+`;
+
+const REQUEST = '{"apiVersion":"core.cozystack.io/v1alpha1","kind":"CredentialRequest"}\n';
+const CRED = `/apis/core.cozystack.io/v1alpha1/namespaces/${NS}/credentials/postgres-orders.web`;
+
+/** Deployment web of module 9 that reads the orders password through libpq variables (Recreate: every pod gets the new environment). */
+const WEB_WITH_DB = (replicas: number) => JSON.stringify({
+  apiVersion: 'apps/v1', kind: 'Deployment', metadata: { name: 'web', namespace: 'default' },
+  spec: { replicas, strategy: { type: 'Recreate' }, selector: { matchLabels: { app: 'web' } }, template: { metadata: { labels: { app: 'web' } }, spec: { containers: [{
+    name: 'web', image: 'nginx:1.27', ports: [{ containerPort: 80 }],
+    env: [{ name: 'PGHOST', value: `postgres-orders-rw.${NS}` }, { name: 'PGUSER', value: 'web' }, { name: 'PGDATABASE', value: 'orders' }, { name: 'PGPASSWORD', valueFrom: { secretKeyRef: { name: 'orders-db', key: 'password' } } }],
+  }] } } },
+});
+
+async function origin(s: LabSetup): Promise<string> {
+  const r = await s.kubectl(['get', '--raw', CRED]);
+  try { return JSON.parse(r.stdout)?.status?.password?.origin ?? ''; } catch { return ''; }
+}
+
+const web = (c: CozyFacts) => (c.credentials ?? []).find((x) => x.ns === NS && x.app === 'orders' && x.user === 'web');
+const academy = (who: string) => who.startsWith('academy-');
+
+export const threeBroken: CozyLab = {
+  id: 'c1.three-broken',
+  title: bi('Три сломанных приложения', 'Three broken applications'),
+  intro: bi(
+    'В тенанте academy сломаны три вещи: новый Redis `sessions` не запускается, база отчётов `reports` перестала принимать запись, а фронтенд в кластере `front` не может подключиться к базе заказов. Вы найдёте причину каждого сбоя по её следу и почините его средствами команды.',
+    'Three things are broken in tenant academy: the new Redis `sessions` does not start, the reports database `reports` stopped accepting writes, and the frontend in cluster `front` cannot connect to the orders database. You will find the cause of each failure by its trace and fix it with the team’s own means.',
+  ),
+  identity: 'academy-admin',
+  panel: 'console',
+  files: { 'credential-request.json': REQUEST },
+  async setup(s) {
+    await ensureFront(s);
+    await ensurePostgres(s, 'orders', POSTGRES_ORDERS);
+    await ensurePostgres(s, 'reports', POSTGRES_REPORTS);
+    await s.sql(NS, 'reports', `CREATE TABLE IF NOT EXISTS db_reports.daily_totals (day date PRIMARY KEY, orders integer, revenue numeric(12,2));
+      INSERT INTO db_reports.daily_totals VALUES ('2026-12-14', 412, 18240.50), ('2026-12-15', 389, 17115.00), ('2026-12-16', 451, 20310.75) ON CONFLICT DO NOTHING;`);
+    if (s.reached.length) return;
+    // 1. Redis sessions too big for what the quota has left.
+    if ((await s.kubectl(['get', 'redises.apps.cozystack.io', 'sessions', '-n', NS, '-o', 'name'])).code === 0) {
+      await s.kubectl(['patch', 'redises.apps.cozystack.io', 'sessions', '-n', NS, '--type', 'merge', '-p', '{"spec":{"resourcesPreset":"t1.large","resources":null}}']);
+    } else await s.kubectl(['create', '-f', '-'], REDIS_SESSIONS);
+    // 2. The volume of reports is full.
+    await waitPostgres(s, 'reports');
+    await s.fillVolume(NS, 'postgres-reports-1');
+    // 3. The frontend holds a password of web that is then revoked.
+    await ensureWeb(s, 2);
+    // The platform administrator mints a password for the frontend, the Secret gets it, then the password is revoked.
+    const minted = await s.kubectl(['create', '--raw', `${CRED}/mint`, '-f', '-'], REQUEST);
+    const password: string | undefined = JSON.parse(minted.stdout || '{}')?.status?.password;
+    if (minted.code || !password) throw new Error(`mint web: ${minted.stderr}`);
+    const secret = await s.clusterKubectl('front', ['apply', '-f', '-'], JSON.stringify({ apiVersion: 'v1', kind: 'Secret', metadata: { name: 'orders-db', namespace: 'default' }, type: 'Opaque', stringData: { password } }));
+    if (secret.code) throw new Error(`orders-db: ${secret.stderr}`);
+    // Server-side apply under its own manager: Flux (module 11) keeps owning the replicas it applies from Git.
+    const current = Number((await s.clusterKubectl('front', ['get', 'deployment', 'web', '-n', 'default', '-o', 'jsonpath={.spec.replicas}'])).stdout.trim() || 2);
+    // Recreate first (a merge patch can drop the default rollingUpdate), so that every pod gets the new environment.
+    const strategy = await s.clusterKubectl('front', ['patch', 'deployment', 'web', '-n', 'default', '--type', 'merge', '-p', '{"spec":{"strategy":{"type":"Recreate","rollingUpdate":null}}}']);
+    if (strategy.code) throw new Error(`web strategy: ${strategy.stderr}`);
+    const applied = await s.clusterKubectl('front', ['apply', '--server-side', '--force-conflicts', '--field-manager=vellum-ops', '-f', '-'], WEB_WITH_DB(current));
+    if (applied.code) throw new Error(`web with the database: ${applied.stderr}`);
+    await s.until('the password of web minted', async () => (await origin(s)) === 'Minted', 120_000);
+    const r = await s.kubectl(['create', '--raw', `${CRED}/revoke`, '-f', '-'], REQUEST);
+    if (r.code) throw new Error(`revoke web: ${r.stderr}`);
+    await s.until('the password of web revoked', async () => (await origin(s)) === 'Revoked', 120_000);
+  },
+  // golden 08-quota.txt: a quota refusal in the tenant's events.
+  sample: {
+    command: "kubectl get events -n tenant-academy-teama --sort-by=.lastTimestamp | grep -iE 'quota|forbidden|exceeded' | tail -1",
+    output: '16s         Warning   FailedCreate                  job/postgres-big-1-initdb                  (combined from similar events): Error creating: pods "postgres-big-1-initdb-n9qjv" is forbidden: exceeded quota: tenant-quota, requested: limits.cpu=4,limits.memory=8Gi,requests.cpu=400m,requests.memory=8589934592, used: limits.cpu=0,limits.memory=0,requests.cpu=0,requests.memory=0, limited: limits.cpu=2,limits.memory=4Gi,requests.cpu=200m,requests.memory=4294967296',
+  },
+  parts: [
+    {
+      id: 'redis',
+      title: bi('Redis sessions не готов', 'Redis sessions is not ready'),
+      minutes: '0–15',
+      body: [
+        bi(
+          'Redis `sessions` со вчерашнего дня не готов. Найдите, почему, начав с условий приложения и событий пространства имён, и почините его, не трогая квоту тенанта: квоту меняет платформенная команда, а ваша задача — уложить приложение в то, что есть.',
+          'Redis `sessions` has not been ready since yesterday. Find out why, starting from the application’s conditions and the namespace’s events, and fix it without touching the tenant’s quota: the platform team changes the quota, and your task is to fit the application into what there is.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'redis-cause-read',
+          text: bi('Причина найдена в событиях тенанта', 'The cause is found in the tenant’s events'),
+          hint: bi('Подов у приложения нет. Кто и почему отказался их создавать, записано в событиях пространства имён.', 'The application has no pods. Who refused to create them, and why, is written in the namespace’s events.'),
+          check: (f) => !!typedIn(f.c, 'platform', /\b(get\s+(events?|ev)\b|events\b|describe\b)/, (t) => t.exit === 0 && academy(t.who) && /exceeded quota/.test(t.out)),
+        },
+        {
+          id: 'redis-fixed',
+          text: bi('Redis sessions готов, квота тенанта прежняя', 'Redis `sessions` is ready, the tenant quota is unchanged'),
+          hint: bi('Размер подов задаёт пресет приложения; выберите меньший, такой, чтобы пять подов поместились в остаток квоты.', 'The application’s preset sets the size of its pods; pick a smaller one so that five pods fit into what is left of the quota.'),
+          check: (f) => {
+            const r = app(f.c, 'Redis', 'sessions');
+            const t = f.c.tenants.find((x) => x.name === 'academy' && x.parentNs === 'tenant-root');
+            return isTrue(r) && isTrue(r, 'workloadsReady') && r!.spec.resourcesPreset !== 't1.large'
+              && !!t && t.quotas.cpu === CLUSTER_QUOTA.cpu && t.quotas.memory === CLUSTER_QUOTA.memory;
+          },
+        },
+      ],
+    },
+    {
+      id: 'reports',
+      title: bi('Отчёты перестали сохраняться', 'Reports stopped being saved'),
+      minutes: '15–30',
+      body: [
+        bi(
+          'База `reports` работала, но отчёты перестали сохраняться. Найдите причину на вкладке «Мониторинг» и в журналах консоли и почините базу так, чтобы данные в ней остались. В Alerta тенанта об этой беде оповещения нет: правило о заполненном томе `KubePersistentVolumeFillingUp` считается в мониторинге корневого тенанта, и его получает платформенная команда.',
+          'The database `reports` worked, but reports stopped being saved. Find the cause on the Monitoring tab and in the console’s logs, and fix the database so that its data stays. The tenant’s Alerta has no alert about this trouble: the rule about a full volume, `KubePersistentVolumeFillingUp`, is evaluated in the root tenant’s monitoring, and the platform team gets it.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'disk-cause-read',
+          text: bi('След найден на графике тома или в журнале базы', 'The trace is found on the volume chart or in the database’s log'),
+          hint: bi('Откройте графики `tenant-academy/postgres-reports` на вкладке «Мониторинг» или журнал этой базы на странице Logs консоли.', 'Open the charts of `tenant-academy/postgres-reports` on the Monitoring tab or this database’s log on the console’s Logs page.'),
+          check: (f) => (f.c.monitoring ?? []).some((v) => v.app === `${NS}/postgres-reports` && academy(v.who))
+            || (f.c.logs ?? []).some((l) => l.ns === NS && academy(l.who) && (/space/i.test(l.query) || l.app === 'postgres-reports')),
+        },
+        {
+          id: 'disk-fixed',
+          text: bi('Том базы reports увеличен, база готова, данные на месте', 'The volume of `reports` is larger, the database is ready, the data is in place'),
+          hint: bi('Том базы задаёт поле `size` приложения. Удалить и заказать базу заново — плохой выход: вместе с томом пропадут отчёты; уменьшить том тоже нельзя.', 'The application’s `size` field sets the database volume. Deleting and ordering the database again is a poor way out: the reports go with the volume; shrinking the volume is refused too.'),
+          check: (f) => {
+            const a = app(f.c, 'Postgres', 'reports');
+            const m = (f.c.metrics ?? []).find((x) => x.ns === NS && x.app === 'postgres-reports');
+            const rows = Object.entries(f.c.sql[`${NS}/postgres-reports`] ?? {}).find(([k]) => /daily_totals$/.test(k))?.[1] ?? 0;
+            return isTrue(a) && isTrue(a, 'workloadsReady') && !!m && (m.currentDisk ?? 1) < 1 && rows >= 3;
+          },
+        },
+      ],
+    },
+    {
+      id: 'frontend',
+      title: bi('Фронтенд не видит базу', 'The frontend cannot reach the database'),
+      minutes: '30–45',
+      body: [
+        bi(
+          'Поды фронтенда `web` в кластере `front` не могут подключиться к базе `orders`. Найдите причину и верните подключение. Подсказок с командами здесь нет: вспомните, где в своём кластере вы читаете журнал пода, где в тенанте видно состояние пароля и как передать сервису новый пароль.',
+          'The pods of the frontend `web` in cluster `front` cannot connect to the database `orders`. Find the cause and bring the connection back. There are no hints with commands here: remember where in your own cluster you read a pod’s log, where the tenant shows the state of a password, and how to hand a new password to a service.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'cred-cause-read',
+          text: bi('Причина найдена: пароль web отозван', 'The cause is found: the password of `web` is revoked'),
+          hint: bi('Журнал пода фронтенда читают в кластере front, а состояние пароля показывает список Credential тенанта.', 'A frontend pod’s log is read in cluster front, and the state of a password is in the tenant’s list of Credentials.'),
+          check: (f) => !!typedIn(f.c, 'cluster', /\blogs\b/, (t) => t.exit === 0 && /password authentication failed/.test(t.out))
+            || !!typedIn(f.c, 'platform', /\bget\s+credentials?(\.core\.cozystack\.io)?\b/, (t) => t.exit === 0 && /postgres-orders\.web\s.*Revoked/.test(t.out))
+            || (f.c.logs ?? []).some((l) => l.ns === NS && academy(l.who) && /password|FATAL/i.test(l.query)),
+        },
+        {
+          id: 'cred-fixed',
+          text: bi('Фронтенд снова подключается к orders, все его поды готовы', 'The frontend connects to `orders` again, all its pods are ready'),
+          hint: bi('Выпустите новый пароль, положите его в Secret, из которого Deployment берёт пароль, и перезапустите Deployment: переменные окружения под читает при старте.', 'Mint a new password, put it into the Secret the Deployment takes the password from, and restart the Deployment: a pod reads its environment at start.'),
+          check: (f) => {
+            const w = web(f.c);
+            const d = deployment(f.c, 'web');
+            const pods = (front(f.c)?.inside.pods ?? []).filter((p) => p.ns === 'default' && p.name.startsWith('web-') && p.phase === 'Running');
+            // The pods' latest connection got through (earlier ones were refused after the revoke).
+            const fromPods = (w?.connections ?? []).filter((x) => (x.address ?? '').startsWith('pod '));
+            // Flux may keep the number of pods Git records (module 11): every pod the Deployment wants is ready.
+            return !!w && w.state === 'Minted' && w.revokes >= 1 && fromPods.some((x) => x.result !== 'ok') && fromPods.at(-1)?.result === 'ok'
+              && !!d && d.replicas >= 2 && d.ready === d.replicas && pods.length >= d.replicas && pods.every((p) => p.ready);
+          },
+        },
+      ],
+    },
+  ],
+};

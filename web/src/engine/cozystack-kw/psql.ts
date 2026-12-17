@@ -7,6 +7,7 @@ import type { PGlite } from '@electric-sql/pglite';
 import type { Obj } from './client';
 import { registerState } from './ext';
 import { withStateMutation } from './state/barrier';
+import { pgliteOptions } from './pglite-options';
 
 const dbs = new Map<string, Promise<PGlite>>();
 const identifier = (name: string) => `"${name.replace(/"/g, '""')}"`;
@@ -16,6 +17,15 @@ const rawExec = new Map<string, PGlite['exec']>();
 const rawQuery = new Map<string, PGlite['query']>();
 const txOpen = new Map<string, () => Promise<boolean>>();
 const closeObservers = new Set<(cluster: string) => void>();
+/** Tables a psql session locked explicitly (LOCK TABLE) in its open transaction, by cluster. */
+const sessionLocks = new Map<string, Set<string>>();
+/** A load client blocks on this table while a session holds a LOCK TABLE on it inside an open transaction. */
+export async function tableLocked(cluster: string, table: string): Promise<boolean> {
+  return !!sessionLocks.get(cluster)?.has(table) && await databaseTransactionOpen(cluster);
+}
+/** Write checks of a full volume, set by the stage (obs/metrics.ts volumeFull) so psql stays free of metrics imports. */
+let fullCheck: ((cluster: string) => boolean) | undefined;
+export function onVolumeFull(fn: (cluster: string) => boolean): void { fullCheck = fn; }
 export function observeDatabaseClose(fn: (cluster: string) => void): void { closeObservers.add(fn); }
 const observers = new Set<(cluster: string, at: number) => Promise<void>>();
 export function observeDatabaseWrites(fn: (cluster: string, at: number) => Promise<void>): () => void {
@@ -85,13 +95,48 @@ export async function configurePostgres(cluster: string, values: Obj): Promise<v
   }
 }
 
+// Idle databases are closed. Each open PGlite takes about 100 MB of the tab
+// (C1-STATUS.md, memory), and a course tenant collects several Postgres
+// applications and restored copies. A database nobody used for
+// IDLE_CLOSE_MS, with no statement running, no open transaction and no
+// table a psql session locked, is dumped and closed like `\q` does
+// (parkDatabase); its table counts stay in the facts and the next
+// statement reopens it from the dump.
+export const IDLE_CLOSE_MS = 60_000;
+const REOPEN = Symbol('reopen');
+const lastUse = new Map<string, number>();
+const inflight = new Map<string, number>();
+async function use<T>(cluster: string, run: () => Promise<T>): Promise<T> {
+  inflight.set(cluster, (inflight.get(cluster) ?? 0) + 1);
+  lastUse.set(cluster, Date.now());
+  try { return await run(); } finally {
+    inflight.set(cluster, (inflight.get(cluster) ?? 1) - 1);
+    lastUse.set(cluster, Date.now());
+  }
+}
+/** Closes the databases idle for idleMs; returns the clusters it closed. */
+export async function closeIdleDatabases(now = Date.now(), idleMs = IDLE_CLOSE_MS): Promise<string[]> {
+  const closed: string[] = [];
+  for (const cluster of [...dbs.keys()]) {
+    if ((inflight.get(cluster) ?? 0) > 0 || now - (lastUse.get(cluster) ?? 0) < idleMs || sessionLocks.has(cluster)) continue;
+    if (await databaseTransactionOpen(cluster)) continue;
+    if ((inflight.get(cluster) ?? 0) > 0) continue;
+    await parkDatabase(cluster);
+    closed.push(cluster);
+  }
+  return closed;
+}
+const idleSweep = setInterval(() => { void closeIdleDatabases().catch(() => {}); }, 15_000);
+(idleSweep as { unref?: () => void }).unref?.();
+
 /** The database of a cluster, created or restored lazily on first use. */
 export function databaseFor(cluster: string): Promise<PGlite> {
+  lastUse.set(cluster, Date.now());
   let db = dbs.get(cluster);
   if (!db) {
     db = import('@electric-sql/pglite').then(async ({ PGlite }) => {
       const archive = saved.get(cluster);
-      const pg = await PGlite.create(archive ? { loadDataDir: archive } : {});
+      const pg = await PGlite.create({ ...await pgliteOptions(), ...(archive ? { loadDataDir: archive } : {}) });
       saved.delete(cluster);
       await pg.exec(`CREATE ROLE app LOGIN; CREATE DATABASE app OWNER app;`).catch(() => {});
       // PGlite tracks the backend's BEGIN/COMMIT/ROLLBACK command tags through
@@ -123,17 +168,31 @@ export function databaseFor(cluster: string): Promise<PGlite> {
         archivedLSN = lsn;
         for (const observe of observers) await observe(cluster, Date.now());
       };
-      pg.exec = (sql, options) => withStateMutation(async () => {
-        const result = await exec(sql, options); await changed(); return result;
+      // A caller that took this instance before it was closed for idleness
+      // (closeIdleDatabases) runs its statement on the reopened database.
+      pg.exec = (sql, options) => use(cluster, async () => {
+        const result = await withStateMutation(async () => {
+          if (pg.closed) return REOPEN;
+          const result = await exec(sql, options); await changed(); return result;
+        });
+        return result === REOPEN ? (await databaseFor(cluster)).exec(sql, options) : result;
       });
-      pg.query = ((...args: Parameters<PGlite['query']>) => withStateMutation(async () => {
-        const result = await query(...args); await changed(); return result;
+      pg.query = ((...args: Parameters<PGlite['query']>) => use(cluster, async () => {
+        const result = await withStateMutation(async () => {
+          if (pg.closed) return REOPEN;
+          const result = await query(...args); await changed(); return result;
+        });
+        return result === REOPEN ? (await databaseFor(cluster)).query(...args) : result;
       })) as PGlite['query'];
       // Managed psql sessions (shell.ts) run each statement in a transaction
       // with the user's role; the backup observer must see those writes too.
       const transaction = pg.transaction.bind(pg);
-      pg.transaction = ((...args: Parameters<PGlite['transaction']>) => withStateMutation(async () => {
-        const result = await transaction(...args); await changed(); return result;
+      pg.transaction = ((...args: Parameters<PGlite['transaction']>) => use(cluster, async () => {
+        const result = await withStateMutation(async () => {
+          if (pg.closed) return REOPEN;
+          const result = await transaction(...args); await changed(); return result;
+        });
+        return result === REOPEN ? (await databaseFor(cluster)).transaction(...args) : result;
       })) as PGlite['transaction'];
       return pg;
     });
@@ -254,7 +313,7 @@ export function psqlSession(cluster: string, user: string, dbname: string, host:
       const t = input.trim();
       if (!buffer && t.startsWith('\\')) {
         const [cmd] = t.split(/\s+/);
-        if (cmd === '\\q') { await parkDatabase(cluster); return { out: '', quit: true }; }
+        if (cmd === '\\q') { sessionLocks.delete(cluster); await parkDatabase(cluster); return { out: '', quit: true }; }
         if (cmd === '\\conninfo') return { out: `You are connected to database "${dbname}" as user "${user}" on host "${host}" at port "5432".\n`, quit: false };
         if (cmd === '\\?') return { out: 'General\n  \\q                     quit psql\n  \\conninfo              information about the current connection\nInformational\n  \\dt                    list tables\n  \\l                     list databases\n  \\du                    list roles\n', quit: false };
         const sql = META[cmd];
@@ -269,6 +328,11 @@ export function psqlSession(cluster: string, user: string, dbname: string, host:
       const sql = buffer;
       buffer = '';
       const db = await databaseFor(cluster);
+      // PostgreSQL storage/smgr/md.c mdextend: a write that needs a new block on a full volume.
+      if (fullCheck?.(cluster) && /^\s*(insert|update|create|copy|alter)\b/im.test(sql)) return { out: 'ERROR:  could not extend file "base/16384/16385": No space left on device\nHINT:  Check free disk space.\n', quit: false };
+      const lock = /\block\s+(?:table\s+)?(?:only\s+)?(?:"?[\w]+"?\.)?"?(\w+)"?/i.exec(sql);
+      if (lock) { const set = sessionLocks.get(cluster) ?? new Set<string>(); set.add(lock[1].toLowerCase()); sessionLocks.set(cluster, set); }
+      if (/^\s*(commit|rollback|end|abort)\b/im.test(sql)) sessionLocks.delete(cluster);
       try {
         const results = managed ? await db.transaction(async (tx) => {
           await tx.exec(`SET LOCAL search_path TO ${identifier(`db_${dbname}`)}; SET LOCAL ROLE ${identifier(user)}`);

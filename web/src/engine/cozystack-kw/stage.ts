@@ -76,6 +76,7 @@ interface Platform {
   /** The terminal's environment from the lab's setup (prepare.ts). */
   env?: Record<string, string>;
   identities: Identity[];
+  goals: Record<string, [string, number][]>;
   checkpoint: ReturnType<typeof checkpoints>;
   saveError?: string;
 }
@@ -105,6 +106,10 @@ export function ensurePlatform(status: (s: string) => void = () => {}): Promise<
     };
     platformP = (async () => {
       for (const l of listeners) l(t(L.checking));
+      // Where a reload spends its time before bootCozystack's own marks start.
+      const t0 = performance.now();
+      const took = (what: string) => console.info(`[cozystack-kw] ${what} at ${Math.round(performance.now() - t0)} ms (${Math.round(performance.now())} ms after navigation)`);
+      took('platform requested');
       const head = await fetch(`${ASSETS}cozystack-bundle.json`, { method: 'HEAD' }).catch(() => undefined);
       if (!head?.ok || !/json/.test(head.headers.get('content-type') ?? '')) throw new AssetsMissing(t(L.missing));
       const { bootCozystack, IDENTITIES } = await import('./platform');
@@ -112,12 +117,15 @@ export function ensurePlatform(status: (s: string) => void = () => {}): Promise<
       if (!response.ok) throw new Error(`Bundle: HTTP ${response.status}`);
       const bundleText = await response.text();
       const bundle = JSON.parse(bundleText);
+      took('bundle fetched and parsed');
       const key = await checkpointKey(bundle.cozystack, bundleText);
+      took('checkpoint key hashed');
       const store = indexedDBStore();
       const restore = await readCheckpoint(store, key, (reason) => say(t(reason === 'version' ? L.discarded : L.invalid))).catch((e) => {
         say(`${t(L.saveFailed)} ${String(e)}`);
         return undefined;
       });
+      took(restore ? 'checkpoint read' : 'no checkpoint');
       const tab = await bootCozystack({
         kube: await kubeSource(),
         cozy: `${ASSETS}cozy.wasm`,
@@ -126,12 +134,16 @@ export function ensurePlatform(status: (s: string) => void = () => {}): Promise<
         onMark: (m, ms) => say(`${t(MARKS[m] ?? bi(m, m))} ${t(bi(`${(ms / 1000).toFixed(1).replace('.', ',')}\u00a0с`, `${(ms / 1000).toFixed(1)} s`))}`),
         onLog: (l) => console.info(`[cozystack-kw] ${l}`),
       });
+      took('platform booted');
       (globalThis as unknown as { __cozystackTab?: unknown }).__cozystackTab = tab;
+      // The reload check (scripts/cozystack-state-check.mjs) reaches the lab through this in a production build too.
+      void Promise.all([import('./psql'), import('./apps/s3store')]).then(([psql, s3]) => { (globalThis as unknown as { __cozystackLab?: unknown }).__cozystackLab = { ensurePlatform, databaseFor: psql.databaseFor, s3store: s3.s3store }; });
       const checkpoint = checkpoints(tab, key, store);
       const p: Platform = {
         tab, record: session.record, identities: IDENTITIES, checkpoint,
         get files() { return session.files; }, set files(v) { session.files = v; },
         get identity() { return session.identity; }, set identity(v) { session.identity = v; },
+        get goals() { return session.goals; },
       };
       const save = () => { void checkpoint.save().then(() => { p.saveError = undefined; }, (e) => { p.saveError = `${t(L.saveFailed)} ${String(e)}`; }); };
       // pagehide is best effort: browsers may kill a page before async work finishes.
@@ -223,7 +235,9 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
       p = await ensurePlatform(status);
       status(t(L.preparing));
       const [shellMod, panes, factsMod, { splitArgs }] = await Promise.all([import('./shell'), import('../cloudlab/panes'), import('./facts'), import('../kube-wasm/loader')]);
+      const prepared = performance.now();
       await prepareLab(p, o.lab, (x) => status(`${t(L.preparing)}: ${x}`));
+      console.info(`[cozystack-kw] lab ${o.lab.id} prepared in ${Math.round(performance.now() - prepared)} ms (${Math.round(performance.now())} ms after navigation)`);
       Pane = panes.Pane;
       collect = factsMod.collectFacts;
       shell = new shellMod.CozyShell(p.tab, identity, splitArgs, { files: () => p!.files, env: () => p!.env ?? {}, record: p.record, onContext: (name) => { if (contextLabel) contextLabel.textContent = name; } });

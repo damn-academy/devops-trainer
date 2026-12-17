@@ -101,7 +101,7 @@ export async function collectFacts(tab: CozystackTab, rec: Recorder): Promise<Co
     const o = [...rec.ordered].reverse().find((x) => x.plural === plural && x.name === a.metadata.name && (!x.ns || x.ns === a.metadata.namespace));
     return {
       kind, name: a.metadata.name, ns: a.metadata.namespace, ready: cond(a, 'Ready'), workloadsReady: cond(a, 'WorkloadsReady'),
-      spec: a.spec ?? {}, managers: [...new Set((a.metadata.managedFields ?? []).map((m: Obj) => String(m.manager)))] as string[],
+      spec: a.spec ?? {}, labels: a.metadata.labels ?? {}, managers: [...new Set((a.metadata.managedFields ?? []).map((m: Obj) => String(m.manager)))] as string[],
       createdBy: o?.who, via: o?.via, deleting: !!a.metadata.deletionTimestamp,
     };
   };

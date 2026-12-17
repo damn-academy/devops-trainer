@@ -11,7 +11,23 @@ export interface ClusterEndpoint {
   kubectl(args: string[], stdin?: string): Promise<KubectlResult>;
 }
 export const endpoints = new Map<string, ClusterEndpoint>();
+/**
+ * The server of a kubeconfig context that means "the platform, as the identity chosen in the stage"
+ * (what `kubectl` without a kubeconfig reaches). Lets ~/.kube/config hold the platform and a tenant
+ * cluster side by side, so `kubectl --context front` and plain `kubectl` both work.
+ */
+export const PLATFORM_SERVER = 'https://platform.tab.invalid';
 export const homePath = (p: string): string => p.replace(/^~\//, '').replace(/^\/home\/student\//, '').replace(/^\.\//, '');
+
+/** ~/.kube/config with the platform (current) and the contexts of other kubeconfig files. */
+export function mergedConfig(others: string[]): string {
+  const merged: Record<string, any> = { apiVersion: 'v1', kind: 'Config', clusters: [{ name: 'management', cluster: { server: PLATFORM_SERVER } }], users: [{ name: 'stage-identity', user: {} }], contexts: [{ name: 'management', context: { cluster: 'management', user: 'stage-identity' } }], 'current-context': 'management' };
+  for (const text of others) {
+    const c = parse(text);
+    for (const k of ['clusters', 'users', 'contexts']) for (const item of c?.[k] ?? []) if (!merged[k].some((x: any) => x.name === item.name)) merged[k].push(item);
+  }
+  return stringify(merged);
+}
 
 export function clusterConfig(name: string, server: string, token: string): string {
   return stringify({ apiVersion: 'v1', kind: 'Config', clusters: [{ name, cluster: { server } }], users: [{ name: `${name}-admin`, user: { token } }], contexts: [{ name, context: { cluster: name, user: `${name}-admin` } }], 'current-context': name });
@@ -48,9 +64,16 @@ export class Contexts {
     if (!entry) throw new Error(`error: context "${name ?? ''}" does not exist`);
     const cluster = config.clusters?.find((c: any) => c.name === entry.cluster)?.cluster;
     const user = config.users?.find((u: any) => u.name === entry.user)?.user;
-    const endpoint = endpoints.get(cluster?.server);
-    if (!endpoint) throw new Error(`Unable to connect to the server: ${cluster?.server ?? 'no server configured'}`);
-    if (!user?.token || user.token !== endpoint.token) throw new Error('error: You must be logged in to the server (Unauthorized)');
+    if (cluster?.server === PLATFORM_SERVER) {
+      if (rest.some((a) => /^(--as(?:-group|-uid)?|--server|--token)(=|$)/.test(a))) throw new Error('error: credential and server overrides are not supported for an in-tab kubeconfig');
+      this.set(name);
+      return { args: rest, namespace: entry.namespace };
+    }
+    const server = endpoints.get(cluster?.server);
+    if (!server) throw new Error(`Unable to connect to the server: ${cluster?.server ?? 'no server configured'}`);
+    // One server, several credentials: a token of its own endpoint (platform.ts serviceAccountKubeconfig) selects that identity.
+    const endpoint = user?.token && user.token !== server.token ? endpoints.get(`${cluster?.server}#${user.token}`) : server;
+    if (!endpoint || !user?.token || user.token !== endpoint.token) throw new Error('error: You must be logged in to the server (Unauthorized)');
     if (rest.some((a) => /^(--as(?:-group|-uid)?|--server|--token|--username|--password|--client-certificate|--client-key)(=|$)/.test(a) || a === '-s')) throw new Error('error: credential and server overrides are not supported for an in-tab kubeconfig');
     this.set(name);
     return { args: rest, endpoint, namespace: entry.namespace };
@@ -72,6 +95,17 @@ export class Contexts {
       if (path) files[path] = stringify(c);
       this.set(args[2]);
       return ok(`Switched to context "${args[2]}".\n`);
+    }
+    if (args[1] === 'rename-context') {
+      const [from, to] = [args[2], args[3]];
+      const entry = (c.contexts ?? []).find((r: any) => r.name === from);
+      if (!entry || !to) throw new Error(`error: cannot rename the context "${from ?? ''}", it's not in ${path ?? 'the kubeconfig'}`);
+      if ((c.contexts ?? []).some((r: any) => r.name === to)) throw new Error(`error: cannot rename the context "${from}", the context "${to}" already exists in ${path ?? 'the kubeconfig'}`);
+      entry.name = to;
+      if (c['current-context'] === from) c['current-context'] = to;
+      if (path) files[path] = stringify(c);
+      // client-go kubectl config rename-context output.
+      return ok(`Context "${from}" renamed to "${to}".\n`);
     }
     if (args[1] === 'view') return ok(stringify(c));
     throw new Error(`error: unsupported config command "${args[1] ?? ''}"`);
