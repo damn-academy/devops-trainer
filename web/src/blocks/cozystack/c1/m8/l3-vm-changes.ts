@@ -113,8 +113,8 @@ export const vmChanges: Lesson = {
     quiz('check-restart', 'cozy.q.c1-m8-restart'),
     text(
       'internal',
-      'Теперь о доступе снаружи. Пока поле `external` не задано, у машины есть только Service без собственного адреса (headless), через который машину находят внутри кластера. Так он выглядел у машины `demo` в эталонной записи:',
-      'Now to access from outside. Until the `external` field is set, a machine has only a headless Service with no address of its own, through which the machine is found inside the cluster. This is how it looked for the machine `demo` in the reference recording:',
+      'Теперь о доступе снаружи. Пока поле `external` не задано, у машины есть только Service без собственного адреса (headless), через который машину находят внутри кластера. Так он выглядел у машины `demo` на платформе Cozystack 1.8.0, где записывали материалы курсов:',
+      'Now to access from outside. Until the `external` field is set, a machine has only a headless Service with no address of its own, through which the machine is found inside the cluster. This is how it looked for the machine `demo` on the Cozystack 1.8.0 platform where the course materials were recorded:',
     ),
     figure('internal-code', INTERNAL),
     text(

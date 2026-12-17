@@ -191,8 +191,8 @@ export const billingVm: CozyLab = {
       minutes: '22–28',
       body: [
         bi(
-          'Откройте последовательную консоль машины командой `virtctl console -n tenant-academy vm-instance-billing`. Нажмите Enter, чтобы увидеть приглашение `login:`, и войдите как `learner` с паролем `lab-password`. Команда `cat /tmp/cloud-init-ran` напечатает `configured`, а `cat /srv/index.html` покажет страницу, и это значит, что cloud-init отработал. Выйти из консоли, оставив машину работать, можно сочетанием Ctrl+].',
-          'Open the machine’s serial console: `virtctl console -n tenant-academy vm-instance-billing`. Press Enter to see the `login:` prompt and log in as `learner` with the password `lab-password`. Make sure cloud-init has run: `cat /tmp/cloud-init-ran` prints `configured`, and `cat /srv/index.html` prints the page. Ctrl+] leaves the console and keeps the machine running.',
+          'Откройте последовательную консоль машины командой `virtctl console -n tenant-academy vm-instance-billing`. Нажмите Enter, чтобы увидеть приглашение `login:`, и войдите как `learner` с паролем `lab-password`. Команда `cat /tmp/cloud-init-ran` напечатает `configured`, а `cat /srv/index.html` покажет страницу, и это значит, что cloud-init отработал. Выйти из консоли, оставив машину работать, можно сочетанием Ctrl+]. Ту же консоль показывает и веб-консоль Cozystack на вкладке Console страницы машины, а вкладка VNC в этой лабораторной не подключится: у машин учебной среды нет графического экрана, поэтому в веб-консоли в гостевую систему входят через вкладку Console.',
+          'Open the machine’s serial console: `virtctl console -n tenant-academy vm-instance-billing`. Press Enter to see the `login:` prompt and log in as `learner` with the password `lab-password`. Make sure cloud-init has run: `cat /tmp/cloud-init-ran` prints `configured`, and `cat /srv/index.html` prints the page. Ctrl+] leaves the console and keeps the machine running. The Cozystack console shows the same console on the Console tab of the machine’s page, while the VNC tab does not connect in this lab: the machines of the lab environment have no graphical screen, so in the web console you log in to the guest on the Console tab.',
         ),
       ],
       goals: [
@@ -210,8 +210,8 @@ export const billingVm: CozyLab = {
       minutes: '28–32',
       body: [
         bi(
-          'Выведите блочные устройства гостевой системы командой `lsblk`. Найдите среди них системный диск на 20 ГиБ и диск данных на 3 ГиБ: размеры совпадают с заказанными, а порядок — с порядком в списке `disks`.',
-          'List the guest’s block devices with `lsblk`. Find among them the 20 GiB system disk and the 3 GiB data disk: the sizes match the order, and the sequence matches the `disks` list.',
+          'Выведите блочные устройства гостевой системы командой `lsblk`. Найдите среди них системный диск на 20 ГиБ и диск данных на 3 ГиБ: размеры совпадают с заказанными, а порядок — с порядком в списке `disks`. Имена устройств здесь отличаются от настоящей платформы. Учебная среда подключает оба диска одним и тем же контроллером, и Linux называет их `sda` и `sdb`, какую бы шину ни задавал `bus`, а `sr0` — привод компакт-дисков самой учебной среды. На настоящей платформе KubeVirt подключает диск с `bus: virtio` как `vda`, диск с `bus: sata` — как `sda`, а описание cloud-init приходит отдельным маленьким диском virtio.',
+          'List the guest’s block devices with `lsblk`. Find among them the 20 GiB system disk and the 3 GiB data disk: the sizes match the order, and the sequence matches the `disks` list. The device names here differ from a real platform. The lab environment attaches both disks through the same controller, so Linux names them `sda` and `sdb` whatever bus `bus` sets, and `sr0` is the lab environment’s own CD drive. On a real platform KubeVirt attaches a disk with `bus: virtio` as `vda`, a disk with `bus: sata` as `sda`, and the cloud-init description arrives as a separate small virtio disk.',
         ),
       ],
       goals: [

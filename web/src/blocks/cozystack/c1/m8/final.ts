@@ -18,10 +18,10 @@ export const M8_FINAL_QUIZ: QuizItem[] = [
     kind: 'match',
     prompt: bi('Сопоставьте диск машины с тем, как его заказать.', 'Match each machine disk with how to order it.'),
     pairs: [
-      { id: 'image', left: bi('системный диск с Rocky Linux 9 из коллекции', 'a system disk with Rocky Linux 9 from the collection'), right: '`source.image.name: rocky-9`' },
+      { id: 'image', left: bi('системный диск с Rocky Linux 9 из коллекции', 'a system disk with Rocky Linux 9 from the collection'), right: 'source.image.name: rocky-9' },
       { id: 'empty', left: bi('пустой диск под данные программы', 'an empty disk for the program’s data'), right: bi('без `source`, только `storage`', 'no `source`, only `storage`') },
-      { id: 'clone', left: bi('копия уже настроенного диска `system`', 'a copy of the already set-up disk `system`'), right: '`source.disk.name: system`' },
-      { id: 'http', left: bi('образ поставщика по ссылке', 'a vendor image from a link'), right: '`source.http.url`' },
+      { id: 'clone', left: bi('копия уже настроенного диска `system`', 'a copy of the already set-up disk `system`'), right: 'source.disk.name: system' },
+      { id: 'http', left: bi('образ поставщика по ссылке', 'a vendor image from a link'), right: 'source.http.url' },
     ],
     explain: bi('Источник диска задаёт, чем CDI наполнит том при создании, а дальше диск с источником больше не связан.', 'A disk’s source sets what CDI fills the volume with on creation, and after that the disk is no longer tied to its source.'),
     concepts: ['cozy.vmdisk', 'cozy.vm-image-collection'],
