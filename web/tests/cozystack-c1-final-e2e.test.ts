@@ -409,8 +409,8 @@ spec:
         await apply(`${name}.yaml`, postgres(name, `  replicas: 1\n  external: true\n  users:\n    analyst: {}\n  databases:\n    ${name}:\n      roles:\n        readonly:\n        - analyst\n`));
         const ip = await until('external address', async () => new RegExp(`postgres-${name}-external-write\\s+LoadBalancer\\s+\\S+\\s+(\\d+\\.\\d+\\.\\d+\\.\\d+)`).exec((await run(`kubectl get svc -n ${NS}`)).out)?.[1], 600_000);
         const pw = await mint(name, 'analyst');
-        const r = await run(`PGPASSWORD=${pw} psql "host=${ip} user=analyst dbname=${name} sslmode=require"`);
-        expect(r.code, r.out).toBe(0);
+        // The address comes before the database accepts connections on it.
+        await until('psql at the external address', async () => (await run(`PGPASSWORD=${pw} psql "host=${ip} user=analyst dbname=${name} sslmode=require"`)).code === 0, 600_000);
         await run('\\q');
       } else if (t.pool === 'backup') {
         const name = arg(t, /Order Postgres `([a-z]+)`/);
