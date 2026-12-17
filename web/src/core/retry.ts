@@ -24,7 +24,7 @@ export async function withRetry<T>(step: (attempt: number) => Promise<T>, o: Ret
       return await step(attempt);
     } catch (e) {
       if (attempt >= delays.length || (o.retryIf && !o.retryIf(e))) throw e;
-      await sleep(delays[attempt]);
+      await sleep(Math.max(0, delays[attempt]));
     }
   }
 }
