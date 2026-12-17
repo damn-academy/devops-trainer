@@ -14,7 +14,8 @@
 // logsparams.go, packages/system/observability-proxy/templates/
 // tenant-clusterroles.yaml (cozy:observability:view aggregated into
 // tenant view), the v1.8.0 changelog (#5167, #5214, #5217, #5218, #5220),
-// Cozystack 1.8.0.
+// Cozystack 1.8.0. The proxy published at observability-proxy.<host>
+// (publishing.exposedServices, off by default): changelog v1.8.0.
 
 import { bi } from '../../../../core/i18n';
 import type { QuizItem } from '../../../../core/types';
@@ -45,7 +46,7 @@ export const LOGS_QUIZ: QuizItem[] = [
       { id: 'view', text: bi('наблюдатель тенанта academy (уровень `view`)', 'a viewer of tenant academy (the level `view`)'), correct: true, why: bi('Право читать журналы и метрики платформа добавляет в роль `view`, а от неё его получают все уровни выше.', 'The platform adds the right to read logs and metrics to the role `view`, and every higher level inherits it from there.') },
       { id: 'root', text: bi('администратор тенанта root, родителя academy', 'an administrator of tenant root, the parent of academy'), correct: true, why: bi('Группы родительского тенанта привязаны к ролям в пространстве имён дочернего, поэтому прокси разрешает им чтение.', 'The parent tenant’s groups are bound to the roles in the child’s namespace, so the proxy lets them read.') },
       { id: 'teama', text: bi('администратор дочернего тенанта teama', 'an administrator of the child tenant teama'), why: bi('У teama нет ролей в пространстве имён `tenant-academy`, поэтому API-сервер ответит прокси отказом: права переходят от родительского тенанта к дочерним, а не обратно.', 'teama has no roles in the namespace `tenant-academy`, so the API server answers the proxy with a refusal: rights pass from a parent tenant to its children, not the other way round.') },
-      { id: 'anyone', text: bi('любой пользователь платформы, если знает имя пода', 'any user of the platform who knows the pod’s name'), why: bi('Перед каждым ответом прокси спрашивает API-сервер, может ли пользователь читать журналы в этом пространстве имён, и без роли тенанта получает отказ.', 'Before every answer the proxy asks the API server whether the user may read logs in this namespace, and without a tenant role it gets a refusal.') },
+      { id: 'anyone', text: bi('любой пользователь платформы, если знает имя пода', 'any user of the platform who knows the pod’s name'), why: bi('Перед каждым ответом прокси спрашивает API-сервер, может ли пользователь читать журналы в этом пространстве имён, и пользователь без роли тенанта получает отказ.', 'Before every answer the proxy asks the API server whether the user may read logs in this namespace, and without a tenant role it gets a refusal.') },
     ],
     concepts: ['cozy.console-logs', 'cozy.access-level'],
   },
@@ -80,7 +81,7 @@ export const consoleLogs = lesson({
   slug: 'console-logs',
   title: bi('Журналы в консоли', 'Logs in the console'),
   summary: bi(
-    'Строки журналов подов тенанта собирает Fluent Bit и хранит VictoriaLogs, а с версии 1.8 консоль показывает их на странице Logs тенанта и во вкладке Logs приложения, с фильтром на языке LogsQL. Через API Kubernetes журналы не читает ни один уровень доступа тенанта: консоль получает их через прокси наблюдаемости, который проверяет права и ограничивает запрос пространством имён тенанта.',
+    'Fluent Bit собирает строки журналов подов тенанта, а VictoriaLogs их хранит; с версии 1.8 консоль показывает их на странице Logs тенанта и во вкладке Logs приложения, с фильтром на языке LogsQL. Через API Kubernetes журналы не читает ни один уровень доступа тенанта: консоль получает их через прокси наблюдаемости, который проверяет права и ограничивает запрос пространством имён тенанта.',
     'Fluent Bit collects the log lines of a tenant’s pods and VictoriaLogs keeps them, and since version 1.8 the console shows them on the tenant’s Logs page and in an application’s Logs tab, with a LogsQL filter. No tenant access level reads logs through the Kubernetes API: the console gets them through the observability proxy, which checks the rights and limits the query to the tenant’s namespace.',
   ),
   introduces: ['cozy.console-logs'],
@@ -109,8 +110,8 @@ export const consoleLogs = lesson({
     figure('page-shot', LOG_LINES),
     text(
       'read',
-      'Каждая программа пишет журнал в своём формате, и его стоит узнавать в лицо. Экземпляр PostgreSQL под управлением CloudNativePG пишет строку JSON: уровень важности лежит в поле `error_severity` (LOG, ERROR, FATAL), а текст сообщения — в поле `message`. Redis и Sentinel пишут одну строку текста с датой и временем, а буква после номера процесса говорит, кто писал строку: M пишет основной экземпляр Redis, S пишет реплика, а X пишет Sentinel. В поле фильтра пишут на языке LogsQL. Слово без кавычек оставляет строки, в которых это слово встречается, несколько слов подряд оставляют строки, где есть каждое из них, а фраза в кавычках ищется целиком. Слова можно соединять через AND и OR, а выбор пода в списке Pod сужает поиск до его строк.',
-      'Each program writes its log in its own format, and it pays to recognise them on sight. A PostgreSQL instance managed by CloudNativePG writes a JSON line: the severity is in the field `error_severity` (LOG, ERROR, FATAL), and the message text is in the field `message`. Redis and Sentinel write a single line of text with the date and time, and the letter after the process number tells who wrote the line: M is the Redis primary, S a replica and X Sentinel. The filter field takes LogsQL. A word without quotes keeps the lines where that word occurs, several words in a row keep the lines that have each of them, and a phrase in quotes is matched whole. Words can be joined with AND and OR, and picking a pod in the Pod list narrows the search to its lines.',
+      'Каждая программа пишет журнал в своём формате, и его стоит узнавать в лицо. Экземпляр PostgreSQL под управлением CloudNativePG пишет строку JSON: уровень важности лежит в поле `error_severity` (LOG, ERROR, FATAL), а текст сообщения — в поле `message`. Redis и Sentinel пишут одну строку текста с датой и временем, а буква после номера процесса говорит, кто записал строку: буква M означает основной экземпляр Redis, S означает реплику, а X означает Sentinel. В поле фильтра пишут на языке LogsQL. Слово без кавычек оставляет строки, в которых это слово встречается, несколько слов подряд оставляют строки, где есть каждое из них, а фраза в кавычках ищется целиком. Слова можно соединять через AND и OR, а выбор пода в списке Pod сужает поиск до его строк.',
+      'Each program writes its log in its own format, and it pays to recognize them on sight. A PostgreSQL instance managed by CloudNativePG writes a JSON line: the severity is in the field `error_severity` (LOG, ERROR, FATAL), and the message text is in the field `message`. Redis and Sentinel write a single line of text with the date and time, and the letter after the process number tells who wrote the line: M is the Redis primary, S a replica and X Sentinel. The filter field takes LogsQL. A word without quotes keeps the lines where that word occurs, several words in a row keep the lines that have each of them, and a phrase in quotes is matched whole. Words can be joined with AND and OR, and picking a pod in the Pod list narrows the search to its lines.',
     ),
     quiz('check-filter', 'cozy.q.c1-m12-logs-filter'),
     text(
@@ -125,9 +126,14 @@ export const consoleLogs = lesson({
         'В версии 1.8 Fluent Bit кладёт разобранные поля строки JSON не в корень записи, а в поле `log_processed`. Так строка журнала приложения больше не может подделать служебные поля, по которым платформа разделяет журналы тенантов. Запросы LogsQL и внешние панели, которые читали такие поля из корня записи, после обновления до 1.8 нужно поправить.',
         'In version 1.8 Fluent Bit puts the parsed fields of a JSON line not at the root of the record but under the field `log_processed`. This way an application’s log line can no longer forge the service fields the platform uses to separate the tenants’ logs. LogsQL queries and external dashboards that read such fields from the record root need fixing after the upgrade to 1.8.',
       ),
+      text(
+        'proxy-api',
+        'Прокси наблюдаемости обслуживает не только консоль. Платформенная команда может опубликовать его по адресу `observability-proxy.<домен платформы>` (по умолчанию он закрыт), и тогда программа команды читает те же журналы и метрики тенанта запросом к пути `/apis/cozystack.io/v1alpha1/namespaces/<пространство имён>/logs/` с токеном пользователя тенанта. Так журналы попадают в систему сбора самой команды. Сам API-сервер этот путь не обслуживает, поэтому `kubectl get --raw` к нему не сработает.',
+        'The observability proxy serves more than the console. The platform team can publish it at `observability-proxy.<platform domain>` (it is closed by default), and then a program of the team reads the same logs and metrics of the tenant with a request to the path `/apis/cozystack.io/v1alpha1/namespaces/<namespace>/logs/` and a tenant user’s token. That is how logs get into the team’s own collection system. The API server itself does not serve this path, so `kubectl get --raw` against it does not work.',
+      ),
     ),
     summary(
-      'Журналы подов тенанта собирает Fluent Bit и хранит VictoriaLogs мониторинга тенанта, а консоль показывает их на странице Logs тенанта и во вкладке Logs приложения, с фильтром LogsQL, списками подов и контейнеров и кнопкой Follow. Команда `kubectl logs` в тенанте получает отказ на любом уровне доступа, потому что роли тенанта не дают подресурс `pods/log`. Консоль читает журналы через прокси наблюдаемости: он пускает уровень `view` и выше и ограничивает каждый запрос пространством имён тенанта.',
+      'Fluent Bit собирает журналы подов тенанта, VictoriaLogs мониторинга тенанта их хранит, а консоль показывает их на странице Logs тенанта и во вкладке Logs приложения, с фильтром LogsQL, списками подов и контейнеров и кнопкой Follow. Команда `kubectl logs` в тенанте получает отказ на любом уровне доступа, потому что роли тенанта не дают подресурс `pods/log`. Консоль читает журналы через прокси наблюдаемости: он пускает уровень `view` и выше и ограничивает каждый запрос пространством имён тенанта.',
       'Fluent Bit collects the logs of a tenant’s pods and the VictoriaLogs of the tenant monitoring keeps them, while the console shows them on the tenant’s Logs page and in an application’s Logs tab, with a LogsQL filter, pod and container lists and the Follow button. The command `kubectl logs` in a tenant is refused at any access level, because the tenant roles do not grant the subresource `pods/log`. The console reads logs through the observability proxy, which admits the level `view` and above and limits every query to the tenant’s namespace.',
     ),
   ],
