@@ -442,7 +442,7 @@ describe('the ledger reads sentences as a careful editor would', () => {
   });
   it('notes the style of a post passed off as news', () => {
     const { s } = at(60, 'Друзья, на химзаводе горит склад растворителей 😱 Берегите себя!');
-    expect(debrief(chemFire, s).style.map((x) => x.kind).sort()).toEqual(['appeal', 'emoji', 'exclamation']);
+    expect(debrief(chemFire, s).style.map((x) => x.kind).filter((k, i, a) => a.indexOf(k) === i).sort()).toEqual(['appeal', 'emoji', 'exclamation']);
   });
 });
 

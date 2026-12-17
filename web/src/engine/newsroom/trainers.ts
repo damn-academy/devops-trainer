@@ -7,7 +7,7 @@
 import { matchQuote, rubricLines, type Rubric, words } from '../quiz/rubric';
 import { GRADER_TEXT } from './grader-text';
 import { mulberry32 } from '../deptsim/model';
-import { OPINION as OPINION_WORDS } from './claims';
+import { ADDRESS, OPINION as OPINION_WORDS } from './claims';
 import { markRe, norm, prose } from './world';
 
 // ── Lede ────────────────────────────────────────────────────────────────────
@@ -34,7 +34,7 @@ export interface LedeItem {
 
 /** Words of judgement, appeals to readers and emoji: none of them belongs in a lede. */
 export const OPINION = OPINION_WORDS;
-const APPEAL = 'держитесь|берегите себя|друзья|дорогие|stay safe|take care|hang in there|friends|dear readers';
+const APPEAL = 'держитесь|берегите себя|друзья|дорогие|уважаемые|напоминаем|закладывайте|будьте осторожн|следите за обновлени|не забудьте|stay safe|take care|hang in there|friends|dear readers|we remind|please allow|be careful|stay tuned|don\'t forget';
 /** Ways a lede names where its facts come from. */
 export const ATTRIBUTION = [
   'по словам|по данным|по информации|по сведениям|по сообщени|сообщ|заявил|заявля|рассказал|подтверд|объявил|объявля|предупред\\p{L}*|предупрежда\\p{L}*|уточнил|пишет|написал|по оценк|пресс-служб|решил|решила|решили|по решени|постановил|утвердил|одобрил|проголосова|принял\\p{L}* решени|согласно|говорится в|как следует из|в (?:\\p{L}+ )?департамент\\p{L}* (?:сообщ|объяв|заяв|говор|уточн)|в «?горводоканал\\p{L}*»? (?:сообщ|говор|объяв|заяв|уточн)|в «?водоканал\\p{L}*»? (?:сообщ|говор|объяв|заяв|уточн)|говорят в',
@@ -85,6 +85,7 @@ export function checkLede(item: LedeItem, text: string, seconds: number): LedeCh
     ...[...t.matchAll(new RegExp(`(?<![\\p{L}])(?:${APPEAL})`, 'gu'))].map((m) => m[0]),
     ...(text.match(/\p{Extended_Pictographic}/gu) ?? []),
     ...(/!/.test(text) ? ['!'] : []),
+    ...((ADDRESS.exec(text.trim()) ?? []).slice(1, 2)),
   ];
   const lengthOk = n >= item.minWords && n <= item.maxWords;
   const inTime = seconds <= item.seconds;

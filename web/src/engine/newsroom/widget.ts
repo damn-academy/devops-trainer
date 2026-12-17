@@ -15,7 +15,7 @@ import { ledger, mappingPrompt, parseMapping, statement } from './claims';
 import { debrief, debriefMarkdown, type Debrief } from './debrief';
 import { exchange, type Exchange, type ExchangeAi } from './exchange';
 import { LEVEL_TEXT, AXIS_TEXT, DISPUTED_TEXT, GOOD_TEXT, LEGAL_TEXT, MOVE_TEXT, NOTE_TEXT, OUTCOME_TEXT, REJECT_TEXT, STYLE_TEXT, TRUTH_TEXT, UNSUPPORTED_TEXT, describeEntry, explainCritical, falseFix, fillN } from './explain';
-import { apply, newGame, replay } from './game';
+import { COST, apply, newGame, replay } from './game';
 import { newsScenarioFor } from './registry';
 import { S, nplural, quote, tx } from './strings';
 import { competitorSchedule, doc, fact, inLevel, mildVariant, prose, source, visibleFeed, wallClock } from './world';
@@ -213,7 +213,7 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
       const s = source(sc, cid);
       const trust = state.trust[cid] ?? s.trust;
       const mood = trust >= 60 ? S.moodOpen : trust >= 35 ? S.moodCautious : S.moodCold;
-      return h('li', {}, h('strong', {}, prose(s.name)), `, ${prose(s.role)} `, state.line === cid ? h('em', {}, `${tx(S.onLine)} · ${tx(mood)}`) : btn(tx(S.call), () => act({ type: 'call', source: cid }), state.over));
+      return h('li', {}, h('strong', {}, prose(s.name)), `, ${prose(s.role)} `, state.line === cid ? h('em', {}, `${tx(S.onLine)} · ${tx(mood)}`) : btn(`${tx(S.call)} (${COST.call + s.delay[0]}–${COST.call + s.delay[1]} ${tx(S.minutes)})`, () => act({ type: 'call', source: cid }), state.over));
     }));
     const out = h('section', { id: `${sc.id}-talk` }, h('h4', {}, tx(S.contacts)), list);
     if (state.line) {

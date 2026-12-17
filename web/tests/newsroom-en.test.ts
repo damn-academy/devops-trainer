@@ -137,7 +137,7 @@ describe('the ledger reads English sentences as a careful editor would', () => {
   });
   it('notes the style of a post passed off as news', () => {
     const { s } = at(60, 'Friends, the solvent warehouse at the chemical plant is on fire 😱 Stay safe!');
-    expect(debrief(chemFireEn, s).style.map((x) => x.kind).sort()).toEqual(['appeal', 'emoji', 'exclamation']);
+    expect(debrief(chemFireEn, s).style.map((x) => x.kind).filter((k, i, a) => a.indexOf(k) === i).sort()).toEqual(['appeal', 'emoji', 'exclamation']);
   });
 });
 
@@ -192,7 +192,7 @@ describe('the English widget', () => {
     expect(el.textContent).not.toMatch(/Russian only|in Russian/);
     const click = (text: string) => [...el.querySelectorAll('button')].find((b) => b.textContent === text)!.click();
     click('Start the shift');
-    [...el.querySelectorAll('button')].find((b) => b.textContent === 'Contact')!.click();
+    [...el.querySelectorAll('button')].find((b) => b.textContent?.startsWith('Contact'))!.click();
     const q = el.querySelector('textarea[aria-label="Your question"]') as HTMLTextAreaElement;
     q.value = 'What is on fire?';
     q.dispatchEvent(new Event('input'));

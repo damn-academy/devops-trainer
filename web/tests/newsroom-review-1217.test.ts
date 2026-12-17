@@ -226,6 +226,25 @@ describe('persona Alina', () => {
   });
 });
 
+describe('persona Timofey', () => {
+  beforeAll(() => setLang('ru'));
+  const bridge = LEDES.find((l) => l.id === 'lede.bridge')!;
+  it('catches an address to readers and advice in a lede', () => {
+    expect(checkLede(bridge, 'Водители, сегодня с 14:00 Северный мост закрыт для машин из-за трещины в опоре, сообщил городской департамент транспорта.', 60).opinion).toContain('Водители');
+    expect(checkLede(bridge, 'Сегодня с 14:00 Северный мост закрыт из-за трещины в опоре, сообщил департамент транспорта, закладывайте на дорогу лишние 20 минут.', 60).opinion.length).toBeGreaterThan(0);
+  });
+  it('lists every exclamation, appeal and emoji of a post-like story', () => {
+    const { d } = story(chemFire, 20, 'Друзья, на химзаводе пожар 😱 Закройте окна и берегите себя! Следите за обновлениями 🙏');
+    const samples = d.style.map((x) => x.sample.toLowerCase());
+    expect(samples).toContain('берегите себя');
+    expect(samples.some((x) => x.startsWith('следите за обновлени'))).toBe(true);
+    expect(d.style.find((x) => x.kind === 'emoji')!.sample).toContain('🙏');
+  });
+  it('does not take «вода не отравлена» for the poisoned-water rumour', () => {
+    expect(factsOf(story(chemFire, 60, 'Вода в городском водопроводе не отравлена, сообщил главный инженер водоканала.').claims)).not.toContain('F-tap-poison:false');
+  });
+});
+
 describe('the shift widget', () => {
   const ctx = (): WidgetCtx & { done: number } => { const c = { level: 'intermediate' as const, done: 0, complete() { c.done++; }, record() {}, openDoc() {} }; return c; };
   const offline = { status: { configured: false, hasKey: false, settings: null, locked: false }, stream: () => { throw new Error('no AI'); } };

@@ -193,25 +193,33 @@ export interface StyleIssue {
 
 const APPEAL = [
   // «Друзья» only as an address («Друзья, …»), not «друзья погибшего рассказали».
-  'друзья(?=\\s*[,!])|дорогие|берегите себя|держитесь|подписывайтесь|ставьте лайк|делитесь|молимся|соболезну\\p{L}* всем',
-  'friends(?=\\s*[,!])|dear readers|stay safe|take care|hang in there|subscribe|like and share|please share|praying|our thoughts are',
+  'друзья(?=\\s*[,!])|дорогие|уважаемые|берегите себя|держитесь|подписывайтесь|ставьте лайк|делитесь|молимся|соболезну\\p{L}* всем|напоминаем|закладывайте|будьте осторожн\\p{L}*|следите за обновлени\\p{L}*|не забудьте|рекомендуем вам|советуем вам|закройте окна',
+  'friends(?=\\s*[,!])|dear readers|stay safe|take care|hang in there|subscribe|like and share|please share|praying|our thoughts are|we remind|please allow|be careful|stay tuned|follow (?:our )?updates|don\'t forget|we recommend|close your windows',
 ].join('|');
 export const OPINION = [
   'ужасн|чудовищн|к счастью|к сожалению|позор|шокир|трагическ|безобраз|возмутительн|кошмар|вопиющ|бездушн|жуткий|страшн',
   'terribl|horribl|horrific|tragic|shocking|outrag|disgrac|appalling|scandalous|fortunately|unfortunately|sadly|luckily|nightmar|heartless|dreadful|awful',
 ].join('|');
 
+/** Readers addressed at the start of a sentence. */
+export const ADDRESS = /^(водители|жители|горожане|родители|читатели|соседи|уважаемые \p{L}+|drivers|residents|parents|readers|neighbou?rs)\s*[,!]/iu;
+
 export function styleIssues(headline: string, text: string): StyleIssue[] {
   const all = `${headline}\n${text}`;
   const out: StyleIssue[] = [];
-  const emoji = all.match(/\p{Extended_Pictographic}/u);
-  if (emoji) out.push({ kind: 'emoji', sample: emoji[0] });
-  const bang = sentences(all).find((x) => /!\s*$/.test(x));
-  if (bang) out.push({ kind: 'exclamation', sample: bang });
+  const emoji = [...new Set(all.match(/\p{Extended_Pictographic}/gu) ?? [])];
+  if (emoji.length) out.push({ kind: 'emoji', sample: emoji.join(' ') });
+  // Every sentence that exclaims and every appeal is listed, not only the first one.
+  for (const bang of sentences(all).filter((x) => /!\s*$/.test(x))) out.push({ kind: 'exclamation', sample: bang });
   // The sample is the learner's own word, whole, not the stem of the pattern.
   const whole = (src: string) => new RegExp(`(?<![\\p{L}\\p{N}])(?:${src})\\p{L}*`, 'iu').exec(all.replace(/ё/g, 'е').replace(/Ё/g, 'Е'));
-  const appeal = whole(APPEAL);
-  if (appeal) out.push({ kind: 'appeal', sample: appeal[0] });
+  const plain = all.replace(/ё/g, 'е').replace(/Ё/g, 'Е');
+  for (const m of plain.matchAll(new RegExp(`(?<![\\p{L}\\p{N}])(?:${APPEAL})\\p{L}*`, 'giu'))) if (!out.some((x) => x.kind === 'appeal' && x.sample.toLowerCase() === m[0].toLowerCase())) out.push({ kind: 'appeal', sample: m[0] });
+  // An address opens a sentence: «Водители, …», "Residents, …"; «жители Заречья, которые…» inside a sentence is not one.
+  for (const x of sentences(all)) {
+    const m = ADDRESS.exec(x.trim());
+    if (m && !out.some((y) => y.kind === 'appeal' && y.sample.toLowerCase() === m[1].toLowerCase())) out.push({ kind: 'appeal', sample: m[1] });
+  }
   const opinion = whole(OPINION);
   if (opinion) out.push({ kind: 'opinion', sample: opinion[0] });
   return out;
