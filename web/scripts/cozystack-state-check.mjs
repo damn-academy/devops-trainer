@@ -46,9 +46,9 @@ try {
   }
   console.log('Postgres ready');
   const before = await page.evaluate(async () => {
-    const { ensurePlatform } = await import('/src/engine/cozystack-kw/stage.ts');
-    const { databaseFor } = await import('/src/engine/cozystack-kw/psql.ts');
-    const { s3store } = await import('/src/engine/cozystack-kw/apps/s3store.ts');
+    // A production build has no /src modules: stage.ts hands them over as __cozystackLab.
+    const lab = globalThis.__cozystackLab ?? { ...await import('/src/engine/cozystack-kw/stage.ts'), ...await import('/src/engine/cozystack-kw/psql.ts'), ...await import('/src/engine/cozystack-kw/apps/s3store.ts') };
+    const { ensurePlatform, databaseFor, s3store } = lab;
     const p = await ensurePlatform();
     await (await databaseFor('tenant-root/postgres-persist')).exec('CREATE TABLE reload_rows (id int); INSERT INTO reload_rows VALUES (42);');
     p.files['saved.txt'] = 'home survives';
@@ -86,9 +86,9 @@ try {
   console.log('Restored platform ready', readyMs);
   page.setDefaultTimeout(120_000);
   const after = await page.evaluate(async () => {
-    const { ensurePlatform } = await import('/src/engine/cozystack-kw/stage.ts');
-    const { databaseFor } = await import('/src/engine/cozystack-kw/psql.ts');
-    const { s3store } = await import('/src/engine/cozystack-kw/apps/s3store.ts');
+    // A production build has no /src modules: stage.ts hands them over as __cozystackLab.
+    const lab = globalThis.__cozystackLab ?? { ...await import('/src/engine/cozystack-kw/stage.ts'), ...await import('/src/engine/cozystack-kw/psql.ts'), ...await import('/src/engine/cozystack-kw/apps/s3store.ts') };
+    const { ensurePlatform, databaseFor, s3store } = lab;
     const p = await ensurePlatform();
     const rows = (await (await databaseFor('tenant-root/postgres-persist')).query('SELECT * FROM reload_rows')).rows;
     const pods = (await p.tab.client.get('/api/v1/namespaces/tenant-root/pods')).items.filter((p) => p.metadata.labels?.['cnpg.io/cluster'] === 'postgres-persist' && p.metadata.labels?.['cnpg.io/podRole'] === 'instance');

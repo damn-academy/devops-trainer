@@ -133,6 +133,8 @@ export function ensurePlatform(status: (s: string) => void = () => {}): Promise<
       });
       took('platform booted');
       (globalThis as unknown as { __cozystackTab?: unknown }).__cozystackTab = tab;
+      // The reload check (scripts/cozystack-state-check.mjs) reaches the lab through this in a production build too.
+      void Promise.all([import('./psql'), import('./apps/s3store')]).then(([psql, s3]) => { (globalThis as unknown as { __cozystackLab?: unknown }).__cozystackLab = { ensurePlatform, databaseFor: psql.databaseFor, s3store: s3.s3store }; });
       const checkpoint = checkpoints(tab, key, store);
       const p: Platform = {
         tab, record: session.record, identities: IDENTITIES, checkpoint,
