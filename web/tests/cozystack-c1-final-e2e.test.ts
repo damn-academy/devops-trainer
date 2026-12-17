@@ -100,7 +100,7 @@ const reach = async (lab: CozyLab, upTo?: string, timeout = 300_000) => {
     return missing.length === 0;
   }, timeout).catch((e) => {
     const c = last!;
-    h.log.push(`FACTS ${JSON.stringify({ apps: c.apps.filter((a) => a.ns === NS).map((a) => ({ ...a, spec: undefined })), clusters: c.clusters, postgres: c.postgres, backups: c.backups, restores: c.restores, sql: c.sql, alerts: c.alerts, git: c.git?.applied, requests: c.net?.requests.slice(-5) })}`);
+    h.log.push(`FACTS ${JSON.stringify({ apps: c.apps.filter((a) => a.ns === NS).map((a) => ({ ...a, spec: undefined })), clusters: c.clusters, postgres: c.postgres, backups: c.backups, restores: c.restores, sql: c.sql, alerts: c.alerts, git: c.git?.applied, requests: c.net?.requests.slice(-5), pvcs: c.pvcs.filter((p) => p.ns === NS).map((p) => `${p.name} ${p.size} ${p.phase}`) })}`);
     throw e;
   });
 };
@@ -317,6 +317,7 @@ spec:
       await reach(lab, 'git', 900_000);
       await until('the page over HTTPS', async () => { const r = await run(`curl -k https://${FRONT_HOST}/`); return r.code === 0 && /nginx/.test(r.out); }, 600_000);
       await reach(lab, 'https', 120_000);
+      h.log.push(`PVC before the failure ${(await h.tab.kubectl(['get', 'pvc', '-n', NS])).stdout}`);
     }, 3_000_000);
 
     it('lives through load and the failure of the primary’s node', async () => {
@@ -341,6 +342,9 @@ spec:
       await reach(lab, 'failover', 600_000);
       expect((await run(`node recover ${node}`)).code).toBe(0);
       await reach(lab, 'recovered', 900_000);
+      // The tenant's claims after the failure (a leak here once filled 800Gi of quota).
+      h.log.push(`PVC ${(await h.tab.kubectl(['get', 'pvc', '-n', NS])).stdout}`);
+      h.log.push(`QUOTA ${(await h.tab.kubectl(['get', 'resourcequota', '-n', NS])).stdout}`);
     }, 2_000_000);
 
     it('brings the deleted orders back to the moment before the mistake, and a restore to the end does not count', async () => {
