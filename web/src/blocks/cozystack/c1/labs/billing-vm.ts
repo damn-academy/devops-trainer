@@ -340,8 +340,8 @@ export const billingExternal: CozyLab = {
           'Send a request to the machine’s external address and port 8080: `curl http://<external address>:8080/`, with the address from the EXTERNAL-IP column. Nginx in the guest answers with the page cloud-init put in place. A request to port 22 of the same address fails: that port is no longer in the list.',
         ),
         bi(
-          'Гостевая система учебной платформы работает во вкладке браузера и после перезагрузки страницы загружается заново, примерно полторы минуты; nginx в ней снова запускает подготовка этой лабораторной. Пока загрузка идёт, curl получает отказ в соединении, и запрос нужно повторить через минуту.',
-          'The training platform’s guest runs in the browser tab and boots again after the page reloads, which takes about a minute and a half; the preparation of this lab starts nginx in it again. While it boots, curl gets a refused connection, and the request should be repeated a minute later.',
+          'Гостевая система учебной платформы работает во вкладке браузера и после перезагрузки страницы загружается заново, от полутора до трёх минут; nginx в ней снова запускает подготовка этой лабораторной. Пока загрузка идёт, curl не может соединиться с машиной, и запрос нужно повторить через минуту.',
+          'The training platform’s guest runs in the browser tab and boots again after the page reloads, which takes one and a half to three minutes; the preparation of this lab starts nginx in it again. While it boots, curl cannot connect to the machine, and the request should be repeated a minute later.',
         ),
       ],
       goals: [
