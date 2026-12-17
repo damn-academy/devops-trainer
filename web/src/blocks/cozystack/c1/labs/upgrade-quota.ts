@@ -65,8 +65,8 @@ export const upgradeQuota: CozyLab = {
   id: ID,
   title: bi('Обновление, которое упёрлось в квоту', 'An upgrade that ran into the quota'),
   intro: bi(
-    'Команде «Заказы» нужен более быстрый экземпляр базы, а в квоте тенанта почти нет запаса. Вы смените пресет базы `orders`, увидите, что обновление стоит, пройдёте от условий приложения к событиям и квотам тенанта, найдёте причину и освободите квоту так, чтобы обновление прошло само.',
-    'The Orders team needs a faster database instance, while the tenant’s quota has almost no headroom. You will change the preset of the database `orders`, see that the upgrade is stuck, go from the application’s conditions to the events and the tenant’s quotas, find the cause and free quota so that the upgrade goes through on its own.',
+    'Команде «Заказы» нужен более быстрый экземпляр базы, а в квоте тенанта почти нет запаса. Вы смените пресет базы orders, увидите, что обновление стоит, пройдёте от условий приложения к событиям и квотам тенанта, найдёте причину и освободите квоту так, чтобы обновление прошло само.',
+    'The Orders team needs a faster database instance, while the tenant’s quota has almost no headroom. You will change the preset of the database orders, see that the upgrade is stuck, go from the application’s conditions to the events and the tenant’s quotas, find the cause and free quota so that the upgrade goes through on its own.',
   ),
   identity: WHO,
   panel: 'terminal',

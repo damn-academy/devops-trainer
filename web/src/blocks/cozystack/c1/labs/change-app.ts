@@ -75,8 +75,8 @@ export const changeApp: CozyLab = {
   id: ID,
   title: bi('Изменить работающее приложение', 'Change a running application'),
   intro: bi(
-    'В базе `orders` команды «Заказы» лежат настоящие заказы, поэтому заказать её заново с другими параметрами нельзя. Вы увеличите размер экземпляров и тома у работающей базы, пока фоновая проверка пишет в неё раз в секунду, посчитаете, сколько записей база приняла за время обновления, а потом попробуете уменьшить том и найдёте, кто и каким сообщением это отклонил.',
-    'The database `orders` of the Orders team holds real orders, so it cannot be ordered again with other parameters. You will raise the instance size and the volume of the running database while a background check writes into it once a second, count how many writes the database took during the upgrade, and then try to shrink the volume and find who refused it and with what message.',
+    'В базе orders команды «Заказы» лежат настоящие заказы, поэтому заказать её заново с другими параметрами нельзя. Вы увеличите размер экземпляров и тома у работающей базы, пока фоновая проверка пишет в неё раз в секунду, посчитаете, сколько записей база приняла за время обновления, а потом попробуете уменьшить том и найдёте, кто и каким сообщением это отклонил.',
+    'The database orders of the Orders team holds real orders, so it cannot be ordered again with other parameters. You will raise the instance size and the volume of the running database while a background check writes into it once a second, count how many writes the database took during the upgrade, and then try to shrink the volume and find who refused it and with what message.',
   ),
   identity: WHO,
   panel: 'terminal',

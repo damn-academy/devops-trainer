@@ -64,8 +64,8 @@ export const mariadbBilling: CozyLab = {
   id: 'c1.mariadb-billing',
   title: bi('MariaDB для старой программы', 'MariaDB for an old program'),
   intro: bi(
-    'Программа расчёта счетов «Веллума» написана под MySQL, поэтому команде нужна MariaDB, а не Postgres. Вы допишете заказ базы `billing`, найдёте её экземпляры и Service, достанете пароль пользователя из секретов тенанта, спросите основной экземпляр его имя и сами создадите таблицу счетов там, где база принимает запись.',
-    'Vellum’s invoicing program is written for MySQL, so the team needs MariaDB rather than Postgres. You will finish the order of the database `billing`, find its instances and Services, get the user’s password from the tenant’s secrets, ask the primary its name and create an invoices table yourself where the database takes writes.',
+    'Программа расчёта счетов «Веллума» написана под MySQL, поэтому команде нужна MariaDB, а не Postgres. Вы допишете заказ базы billing, найдёте её экземпляры и Service, достанете пароль пользователя из секретов тенанта, спросите основной экземпляр его имя и сами создадите таблицу счетов там, где база принимает запись.',
+    'Vellum’s invoicing program is written for MySQL, so the team needs MariaDB rather than Postgres. You will finish the order of the database billing, find its instances and Services, get the user’s password from the tenant’s secrets, ask the primary its name and create an invoices table yourself where the database takes writes.',
   ),
   identity: WHO,
   panel: 'terminal',

@@ -69,8 +69,8 @@ export const teamPasswords: CozyLab = {
   id: 'c1.team-passwords',
   title: bi('Пароли команды', 'The team’s passwords'),
   intro: bi(
-    'Сервис заказов пишет в базу под пользователем `web`, а отчёты читают её под пользователем `report`. Вы выпустите им пароли через Credentials API, проверите, что `report` только читает, смените пароль `web` так, как это делают после утечки, и добавите пользователя для ночной выгрузки через манифест базы, а потом уберёте его.',
-    'The order service writes to the database as the user `web`, and the reports read it as the user `report`. You will mint their passwords through the Credentials API, check that `report` only reads, change the password of `web` the way it is done after a leak, and add a user for the nightly export through the database’s manifest, and then remove it.',
+    'Сервис заказов пишет в базу под пользователем web, а отчёты читают её под пользователем report. Вы выпустите им пароли через Credentials API, проверите, что report только читает, смените пароль web так, как это делают после утечки, и добавите пользователя для ночной выгрузки через манифест базы, а потом уберёте его.',
+    'The order service writes to the database as the user web, and the reports read it as the user report. You will mint their passwords through the Credentials API, check that report only reads, change the password of web the way it is done after a leak, and add a user for the nightly export through the database’s manifest, and then remove it.',
   ),
   identity: WHO,
   panel: 'terminal',
