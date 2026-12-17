@@ -124,6 +124,7 @@ describe.skipIf(!enabled)('C1 E2: real platform contracts', () => {
     const shell = new CozyShell(tab, () => admin, splitArgs);
     let output = '';
     const io = { out: (s: string) => { output += s; }, err: (s: string) => { output += s; }, clear() {}, cols: 120, rows: 40, signal: new AbortController().signal };
+    const started = Date.now();
     const p = await tab.kubectl(['patch', 'postgreses.apps.cozystack.io', 'orders', '-n', ns, '--type', 'merge', '-p', '{"spec":{"external":true}}']);
     expect(p.code, p.stderr).toBe(0);
     await until(async () => (await tab.client.getOr(`/apis/helm.toolkit.fluxcd.io/v2/namespaces/${ns}/helmreleases/postgres-orders`))?.spec?.values?.external === true);
@@ -141,8 +142,9 @@ describe.skipIf(!enabled)('C1 E2: real platform contracts', () => {
     expect(await shell.run(`PGPASSWORD=${issuedPassword} psql "host=${address} user=web dbname=app sslmode=require"`, io)).toBe(0);
     expect(output).toContain('SSL connection (protocol: TLSv1.3');
     await shell.run('\\q', io);
+    // Only this test's attempts on the address: the earlier test connected there too (with TLS, libpq's default prefer).
     const web = (await credentialFacts(tab.client)).find((c) => c.app === 'orders' && c.user === 'web')!;
-    expect(web.connections.filter((c) => c.address === address).map((c) => [c.tls, c.result === 'ok'])).toEqual([[false, false], [true, true]]);
+    expect(web.connections.filter((c) => c.address === address && c.at >= started).map((c) => [c.tls, c.result === 'ok'])).toEqual([[false, false], [true, true]]);
     const off = await tab.kubectl(['patch', 'postgreses.apps.cozystack.io', 'orders', '-n', ns, '--type', 'merge', '-p', '{"spec":{"external":false}}']);
     expect(off.code, off.stderr).toBe(0);
     await until(async () => (await tab.client.getOr(`/apis/helm.toolkit.fluxcd.io/v2/namespaces/${ns}/helmreleases/postgres-orders`))?.spec?.values?.external === false);

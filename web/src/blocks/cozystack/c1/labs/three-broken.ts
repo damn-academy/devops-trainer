@@ -83,7 +83,9 @@ export const threeBroken: CozyLab = {
     const password: string | undefined = JSON.parse(minted.stdout || '{}')?.status?.password;
     if (minted.code || !password) throw new Error(`mint web: ${minted.stderr}`);
     await s.clusterKubectl('front', ['apply', '-f', '-'], JSON.stringify({ apiVersion: 'v1', kind: 'Secret', metadata: { name: 'orders-db', namespace: 'default' }, type: 'Opaque', stringData: { password } }));
-    await s.clusterKubectl('front', ['apply', '-f', '-'], WEB_WITH_DB(2));
+    // Server-side apply under its own manager: Flux (module 11) keeps owning the replicas it applies from Git.
+    const current = Number((await s.clusterKubectl('front', ['get', 'deployment', 'web', '-n', 'default', '-o', 'jsonpath={.spec.replicas}'])).stdout.trim() || 2);
+    await s.clusterKubectl('front', ['apply', '--server-side', '--force-conflicts', '--field-manager=vellum-ops', '-f', '-'], WEB_WITH_DB(current));
     await s.until('the password of web minted', async () => (await origin(s)) === 'Minted', 120_000);
     const r = await s.kubectl(['create', '--raw', `${CRED}/revoke`, '-f', '-'], REQUEST);
     if (r.code) throw new Error(`revoke web: ${r.stderr}`);
@@ -177,7 +179,7 @@ export const threeBroken: CozyLab = {
         },
         {
           id: 'cred-fixed',
-          text: bi('Фронтенд снова подключается к orders, оба пода готовы', 'The frontend connects to `orders` again, both pods are ready'),
+          text: bi('Фронтенд снова подключается к orders, все его поды готовы', 'The frontend connects to `orders` again, all its pods are ready'),
           hint: bi('Выпустите новый пароль, положите его в Secret, из которого Deployment берёт пароль, и перезапустите Deployment: переменные окружения под читает при старте.', 'Mint a new password, put it into the Secret the Deployment takes the password from, and restart the Deployment: a pod reads its environment at start.'),
           check: (f) => {
             const w = web(f.c);
@@ -185,8 +187,9 @@ export const threeBroken: CozyLab = {
             const pods = (front(f.c)?.inside.pods ?? []).filter((p) => p.ns === 'default' && p.name.startsWith('web-') && p.phase === 'Running');
             // The pods' latest connection got through (earlier ones were refused after the revoke).
             const fromPods = (w?.connections ?? []).filter((x) => (x.address ?? '').startsWith('pod '));
+            // Flux may keep the number of pods Git records (module 11): every pod the Deployment wants is ready.
             return !!w && w.state === 'Minted' && w.revokes >= 1 && fromPods.some((x) => x.result !== 'ok') && fromPods.at(-1)?.result === 'ok'
-              && !!d && d.replicas === 2 && d.ready === 2 && pods.length >= 2 && pods.every((p) => p.ready);
+              && !!d && d.replicas >= 2 && d.ready === d.replicas && pods.length >= d.replicas && pods.every((p) => p.ready);
           },
         },
       ],
