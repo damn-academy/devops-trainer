@@ -7,6 +7,7 @@ import { reconcileEtcd } from './etcd';
 import { reconcileLoadBalancers } from './loadbalancer';
 import { tenantControlPlane } from './control-plane';
 import { syncIngress, clearIngress } from './ingress';
+import { syncCertManager } from './certmanager';
 import { tenantKubectl } from './commands';
 import { createTenantRuntime, type TenantRuntime } from './runtime';
 import { reconcileWorkers, workerReady } from './kubelet';
@@ -151,6 +152,7 @@ export function startTenantClusters(env: EmulatorEnv) {
     const ingressName = `${ingressNs.replace(/^tenant-/, '')}-ingress-controller`;
     const parent = await env.client.getOr(apiPath('v1', 'services', ingressNs, ingressName));
     const parentDeployment = await env.client.getOr(apiPath('apps/v1', 'deployments', ingressNs, ingressName));
+    await syncCertManager(cluster.runtime.client, !!app?.spec?.addons?.certManager?.enabled).catch((e) => env.log(`tenant cert-manager ${key}: ${String(e)}`));
     await syncIngress(cluster.runtime.client, key, { ...options, ...(options.exposeMethod !== 'LoadBalancer' ? { publication: { ip: parent?.status?.loadBalancer?.ingress?.[0]?.ip, ready: (parentDeployment?.status?.readyReplicas ?? 0) > 0, from: `ingress-nginx ${ingressNs}` } } : {}) });
   };
   const tick = async () => {

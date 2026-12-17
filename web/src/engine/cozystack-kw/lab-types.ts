@@ -196,14 +196,19 @@ export interface CredentialFact {
 // E4: tenant Kubernetes and repository facts, optional for older C0 fixtures.
 export interface TenantClusterFact {
   name: string; ns: string; controlPlane: string;
-  nodes: { name: string; ready: boolean }[];
+  nodes: { name: string; ready: boolean; labels?: Record<string, string> }[];
   inside: {
     namespaces: string[];
     deployments: { name: string; ns: string; replicas: number; ready: number }[];
-    pods: { name: string; ns: string; phase: string; ready: boolean }[];
+    pods: { name: string; ns: string; phase: string; ready: boolean; node?: string }[];
     services: { name: string; ns: string; type: string; clusterIP: string }[];
     ingresses: { name: string; ns: string; hosts: string[] }[];
     flux: { name: string; ns: string; kind: string; ready: boolean; revision: string }[];
+    // cert-manager addon (tenantk8s/certmanager.ts), Secrets by keys only, Ingress TLS and backends.
+    certificates?: { name: string; ns: string; ready: boolean; secretName: string; issuer: string }[];
+    clusterIssuers?: { name: string; ready: boolean }[];
+    secrets?: { name: string; ns: string; keys: string[]; revision: string }[];
+    ingressRules?: { name: string; ns: string; tls: { hosts: string[]; secretName: string }[]; issuer: string; backends: { host: string; service: string; port: number }[] }[];
   };
 }
 export interface CozyFacts {
@@ -296,6 +301,8 @@ export interface LabSetup {
   managementKubeconfig(): string;
   /** Commits files to the main branch of a repository of the tab's Git server (null deletes a file); creates the repository if needed. */
   gitCommit(repo: string, files: Record<string, string | null>, message: string): Promise<void>;
+  /** Runs SQL as the database owner in the Postgres application `app` of `ns`, after its declared users and databases exist (tables of database <db> live in schema db_<db>). */
+  sql(ns: string, app: string, statements: string): Promise<void>;
   /** Progress line for the lab card. */
   say(s: string): void;
 }
