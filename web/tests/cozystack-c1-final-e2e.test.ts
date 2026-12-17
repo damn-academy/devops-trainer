@@ -324,7 +324,6 @@ spec:
       // max_connections 100 by default: raise it with the full manifest so that 400 clients can wait.
       await apply('orders.yaml', h.home.files['orders.yaml'] + '  postgresql:\n    parameters:\n      max_connections: "500"\n');
       await until('max_connections applied', async () => /500/.test((await run('kubectl get postgreses.apps.cozystack.io orders -n tenant-academy -o jsonpath={.spec.postgresql.parameters.max_connections}')).out) && /^orders\s+True\s+True/m.test((await run('kubectl get postgreses.apps.cozystack.io -n tenant-academy')).out), 600_000);
-      const loadStarted = Date.now();
       const bg = await run('load postgres orders --clients 400 --for 240s &');
       expect(bg.code, bg.out).toBe(0);
       await until('load_requests exists', async () => /load_requests/.test(JSON.stringify((await h.collect(h.tab, h.record)).sql[`${NS}/postgres-orders`] ?? {})), 120_000);
@@ -336,8 +335,7 @@ spec:
       await run('COMMIT;');
       await run('\\q');
       await reach(lab, 'load', 300_000);
-      // Let the background load end before the node goes down: a load paused by a failover held the database for 24 minutes in run 4.
-      await new Promise((r) => setTimeout(r, Math.max(0, loadStarted + 250_000 - Date.now())));
+
       await run('kubectl get clusters.postgresql.cnpg.io -n tenant-academy');
       const node = (await h.collect(h.tab, h.record)).postgres.find((p) => p.name === 'orders' && p.ns === NS)!.primaryNode;
       expect(node).toMatch(/^srv\d$/);
