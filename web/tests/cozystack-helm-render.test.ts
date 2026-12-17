@@ -51,3 +51,19 @@ describe('chart versions as helm-controller reports them', () => {
     expect(sent!.files['values.yaml']).toBe(chart.files['values.yaml']);
   });
 });
+
+describe('the events helm-controller records on a HelmRelease', () => {
+  it('records success with the Ready message and failure with its first line and an ellipsis, as the goldens show', async () => {
+    const { helmEvent } = await import('../src/engine/cozystack-kw/helm');
+    const posted: { path: string; body: Record<string, any> }[] = [];
+    const kube = new Kube(async (path, init) => { posted.push({ path, body: JSON.parse(init!.body!) }); return Response.json({}); });
+    const hr = { metadata: { name: 'postgres-orders', namespace: 'tenant-academy', uid: 'u1' } };
+    // goldens 03-postgres.txt and 10-change-and-events.txt.
+    await helmEvent(kube, hr, 'InstallSucceeded', 'Helm install succeeded for release tenant-academy/postgres-orders.v1 with chart postgres@0.0.0+746fab0ad290');
+    await helmEvent(kube, hr, 'UpgradeFailed', "Helm upgrade failed for release tenant-academy/postgres-orders with chart postgres@0.0.0+746fab0ad290: pre-upgrade hooks failed: failed early due to stalled resources: [Job/tenant-academy/postgres-orders-preflight status: 'Failed']\n\t* detail");
+    expect(posted[0].path).toBe('/api/v1/namespaces/tenant-academy/events');
+    expect(posted[0].body).toMatchObject({ type: 'Normal', reason: 'InstallSucceeded', involvedObject: { kind: 'HelmRelease', name: 'postgres-orders' }, source: { component: 'helm-controller' } });
+    expect(posted[1].body.type).toBe('Warning');
+    expect(posted[1].body.message).toBe("Helm upgrade failed for release tenant-academy/postgres-orders with chart postgres@0.0.0+746fab0ad290: pre-upgrade hooks failed: failed early due to stalled resources: [Job/tenant-academy/postgres-orders-preflight status: 'Failed']...");
+  });
+});

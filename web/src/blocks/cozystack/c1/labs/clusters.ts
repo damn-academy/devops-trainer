@@ -34,7 +34,7 @@ spec:
   instanceType: u1.medium
 `;
 
-/** The quota the platform team gives academy for its cluster (lesson node-groups): front takes 17 CPU of limits and about 3.1 of requests, and the tenant chart allows requests of a tenth of the cpu quota, so 32 left nothing for the databases. */
+/** The quota the platform team gives academy for its cluster (lesson node-groups): front takes 17 CPU of limits and 2.345 of requests, and the tenant chart allows requests of a tenth of the cpu quota, so 32 left less than one CPU of requests for the databases. */
 export const CLUSTER_QUOTA = { cpu: '48', memory: '96Gi', storage: '200Gi' };
 
 /** The kubeconfig secret of a cluster (Kamaji admin-kubeconfig, read through tenantsecrets). */

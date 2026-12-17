@@ -431,6 +431,7 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
         conds = conds.filter((c) => c.type !== 'Reconciling');
         await status(hr, { conditions: conds, observedGeneration: gen, history: [failed.history, ...(hr.status?.history ?? [])].slice(0, 5), failures: (hr.status?.failures ?? 0) + 1, [action === 'install' ? 'installFailures' : 'upgradeFailures']: ((action === 'install' ? hr.status?.installFailures : hr.status?.upgradeFailures) ?? 0) + 1 });
         onLog(`${key}: ${failed.ready.message}`);
+        await helmEvent(kube, hr, failed.ready.reason, failed.ready.message);
         return;
       }
       await remove(post.filter((d) => /hook-succeeded/.test(hookPolicy(d))));
@@ -448,6 +449,7 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
       const forced = hr.metadata.annotations?.['reconcile.fluxcd.io/forceAt'];
       await status(hr, { conditions: conds, observedGeneration: gen, history, lastAppliedRevision: version, ...(forced ? { lastHandledForceAt: forced, lastHandledReconcileAt: forced } : {}) });
       onLog(`${key}: ${done}`);
+      await helmEvent(kube, hr, action === 'install' ? 'InstallSucceeded' : 'UpgradeSucceeded', done);
       succeeded = true;
     } catch (e) {
       onLog(`${key}: ${String(e)}`);
@@ -461,6 +463,7 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
         let conditions = setCondition(current.status?.conditions, { type: 'Released', status: 'False', reason, message, observedGeneration: gen });
         conditions = setCondition(conditions, { type: 'Ready', status: 'False', reason, message, observedGeneration: gen }).filter((c) => c.type !== 'Reconciling');
         await status(hr, { conditions, observedGeneration: gen, lastAttemptedGeneration: gen }).catch(() => {});
+        if (!/release reconciliation cancelled/.test(message)) await helmEvent(kube, hr, reason, message);
       }
     } finally {
       if (succeeded) failures.delete(key);
@@ -537,6 +540,25 @@ export function hookJobResult(job: Obj | undefined, name: string): { done: boole
 }
 
 /** A Flux duration (10m0s, 5m, 300s) in ms. */
+/**
+ * The event helm-controller records on the HelmRelease for the outcome of a
+ * Helm action (goldens 03-postgres.txt, 08-quota.txt, 10-change-and-events.txt):
+ * Normal InstallSucceeded/UpgradeSucceeded with the Ready message, Warning
+ * InstallFailed/UpgradeFailed with the first line of the error and "...".
+ */
+export async function helmEvent(kube: Kube, hr: Obj, reason: string, message: string): Promise<void> {
+  const failed = /Failed$/.test(reason);
+  const at = now();
+  const ns = hr.metadata.namespace;
+  await kube.create(apiPath('v1', 'events', ns), {
+    apiVersion: 'v1', kind: 'Event',
+    metadata: { name: `${hr.metadata.name}.${(Date.now() * 1000 + Math.floor(Math.random() * 1000)).toString(16)}`, namespace: ns },
+    involvedObject: { apiVersion: 'helm.toolkit.fluxcd.io/v2', kind: 'HelmRelease', name: hr.metadata.name, namespace: ns, uid: hr.metadata.uid },
+    type: failed ? 'Warning' : 'Normal', reason, message: failed ? `${message.split('\n')[0]}...` : message,
+    source: { component: 'helm-controller' }, reportingComponent: 'helm-controller', firstTimestamp: at, lastTimestamp: at, count: 1,
+  }).catch(() => {});
+}
+
 export function durationMs(d: string): number {
   let ms = 0;
   for (const [, n, u] of d.matchAll(/(\d+(?:\.\d+)?)(h|ms|m|s)/g)) ms += Number(n) * ({ h: 3_600_000, m: 60_000, s: 1000, ms: 1 } as Record<string, number>)[u];
