@@ -111,6 +111,21 @@ describe('keys accept what the reference books allow (expert findings 1–11, 13
   });
 });
 
+describe('rule cards (personas, confirmed in 3 runs of 3)', () => {
+  it('cites the paragraphs of the dash between subject and predicate, numerals included (Polina)', () => {
+    const rule = ruleByCode('punct.subject-dash')!;
+    expect(rule.ref).toBe('Лопатин, § 10, 13, 15');
+    expect(rule.title.ru).toContain('числительными');
+  });
+
+  it('keeps interjections apart from да and нет (Andrey)', () => {
+    expect(ruleByCode('punct.interjection')!.short!.ru).toBe('междометие');
+    expect(ruleByCode('punct.yes-no')!.ref).toBe('Лопатин, § 110');
+    const ex = buildGapExercise(ann('own-intro-1'), {});
+    expect(gapAt(ex, 'Да', 'я согласен')!.rules).toEqual(['punct.yes-no']);
+  });
+});
+
 describe('lesson texts (methodist finding 2)', () => {
   it('gives every text of a topic lesson at least eight required places of the lesson’s rules', () => {
     for (const topic of TOPICS) {
@@ -293,9 +308,7 @@ describe('timed page (interactives finding 2)', () => {
     const root = document.createElement('div');
     document.body.append(root);
     const m = mountProofPage(root, { timed: 300, text: 'chekhov-lady-1', mix: { 'punct-remove': 3, 'punct-insert': 1 } }, ctx);
-    const reset = button(root, 'Убрать все мои правки')!;
-    expect(reset.hidden).toBe(true);
-    click(reset);
+    expect(button(root, 'Убрать все мои правки')).toBeUndefined();
     expect(root.querySelector('.pf-text')!.textContent).toContain('Начать вычитку на время');
     expect(root.querySelector('.pf-howto + .pf-howto')!.textContent).toContain('только в знаках препинания');
     m.dispose();

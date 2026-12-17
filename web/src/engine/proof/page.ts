@@ -69,8 +69,8 @@ export function mountProofPage(root: HTMLElement, raw: unknown, ctx: WidgetCtx):
   // On the timed page the clock stays in view while the learner scrolls the text.
   if (props.timed) clock.classList.add('pf-clock-sticky');
   // The timed page has no reset: starting the same variant again would run it without the clock.
-  if (props.timed) resetBtn.hidden = true;
-  box.append(head, howto, clock, text, tools, h('div.pf-actions', {}, checkBtn, resetBtn, againBtn), out, footer);
+  // The button is left out of the page, not hidden: the button style would override the hidden attribute.
+  box.append(head, howto, clock, text, tools, h('div.pf-actions', {}, checkBtn, props.timed ? null : resetBtn, againBtn), out, footer);
   if (!punctOnly) box.append(h('p.small.muted.pf-credit', {}, t(L.morphCredit)));
   root.append(box);
 
