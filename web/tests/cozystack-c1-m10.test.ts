@@ -54,6 +54,19 @@ describe('the model «Путь запроса»', () => {
     expect(http.at(-1)!.state.code).toBe('200');
   });
 
+  it('tells the two certificate errors apart only with -k, and prints the http run as curl -L', () => {
+    const noRule = run({}, new Set(['wronghost'])).at(-1)!.state;
+    expect(noRule.plainCode).toBe('tls');
+    expect(noRule.curl.join('\n')).toMatch(/curl: \(60\)[\s\S]*curl -k[\s\S]*404/);
+    const noCert = run({}, new Set(['nocert'])).at(-1)!.state;
+    expect(noCert.curl.join('\n')).toMatch(/curl: \(60\)[\s\S]*curl -k[\s\S]*200/);
+    const http = run({ scheme: 'http' }, new Set()).at(-1)!.state;
+    expect(http.curl.join('\n')).toMatch(/308[\s\S]*curl -L -sS[^\n]*http:\/\/[\s\S]*200$/);
+    // the stop block prints curl, so the output under the diagram is not repeated
+    const stop = run({}, new Set(['nopods'])).find((f) => f.stop)!;
+    expect(scene.below!(stop, defaults as never, {} as never, [], 0)).toBeNull();
+  });
+
   it('stops each break where the real system stops it, with its answer', () => {
     const want: Record<string, [string, string]> = { nopods: ['route', '503'], nocert: ['fingress', 'tls'], wronghost: ['tingress', '404'], lbmode: ['tingress', '404'] };
     for (const b of breaks) {
@@ -78,7 +91,9 @@ describe('the model «Путь запроса»', () => {
   });
 
   it('resolves every prediction to the expected option', () => {
-    const expected: Record<string, string> = { nopods: '503', lbmode: '404' };
+    const expected: Record<string, string> = { nopods: '503', lbmode: '404', nocert: 'tls', wronghost: 'tls' };
+    // the panel «Как пользоваться схемой» promises a prediction before every break
+    expect((scene.asks ?? []).map((a) => a.id).sort()).toEqual([...breaks].sort());
     for (const a of scene.asks ?? []) {
       const r = a.resolve(run({}, new Set([a.id])), defaults as never);
       expect(a.options.map((o) => o.id), a.id).toContain(r);
