@@ -148,7 +148,7 @@ spec:
     kind: Postgres
     name: ${target}
 `;
-const cluster = (name: string, extra = '', roles = '[]') => `apiVersion: apps.cozystack.io/v1alpha1
+const cluster = (name: string, extra = '') => `apiVersion: apps.cozystack.io/v1alpha1
 kind: Kubernetes
 metadata:
   name: ${name}
@@ -157,8 +157,9 @@ spec:
   version: v1.35
   controlPlane:
     replicas: 2
-${extra}---
-apiVersion: apps.cozystack.io/v1alpha1
+${extra}`;
+/** cozystack-basics clusterroles.yaml (1.8.0): only the tenant's super-admin may create KubernetesNodes. */
+const pool = (name: string, roles = '[]') => `apiVersion: apps.cozystack.io/v1alpha1
 kind: KubernetesNodes
 metadata:
   name: ${name}-workers
@@ -210,6 +211,8 @@ describe.skipIf(!enabled)('C1 capstone and exam on a fresh platform', () => {
     await until('three Ready nodes', async () => (await h.collect(h.tab, h.record)).nodes.filter((n) => n.ready).length === 3);
     const lab = C1_LABS[PART === 'exam' ? 'c1.exam' : 'c1.capstone'];
     await prep.prepareLab(h.home, lab, (s) => h.log.push(`${Date.now() - h.t0} prepare ${lab.id}: ${s}`));
+    // The tenant's role bindings come with its chart: wait until erin may list the tenant's applications.
+    await until('tenant academy open to its admin', async () => (await run('kubectl get postgreses.apps.cozystack.io -n tenant-academy')).code === 0, 600_000);
   }, 900_000);
   afterAll(() => {
     h.tab?.stop();
@@ -286,7 +289,13 @@ spec:
       exposeMethod: Proxied
       hosts:
       - ${FRONT_HOST}
-`, '\n  - ingress-nginx'));
+`));
+      // Wrong door first: the tenant admin may not order a node group.
+      h.home.files['front-workers.yaml'] = pool('front', '\n  - ingress-nginx');
+      expect((await run('kubectl apply -f front-workers.yaml')).out).toMatch(/kubernetesnodeses.apps.cozystack.io is forbidden/);
+      h.home.identity = 'academy-super-admin';
+      await apply('front-workers.yaml', h.home.files['front-workers.yaml']);
+      h.home.identity = 'academy-admin';
       await reach(lab, 'cluster', 1_500_000);
       await kubeconfig('front');
       let web = h.home.files['web.yaml'];
@@ -375,6 +384,9 @@ spec:
       } else if (t.pool === 'cluster') {
         const name = arg(t, /of its own, `([a-z]+)`/);
         await apply(`${name}.yaml`, cluster(name));
+        h.home.identity = 'academy-super-admin';
+        await apply(`${name}-workers.yaml`, pool(name));
+        h.home.identity = 'academy-admin';
         await until(`${name} ready`, async () => new RegExp(`^${name}\\s+True`, 'm').test((await run(`kubectl get kuberneteses.apps.cozystack.io -n ${NS}`)).out), 1_500_000);
         await kubeconfig(name);
         await until(`${name} nodes`, async () => ((await run(`kubectl --kubeconfig ${name}.kubeconfig get nodes`)).out.match(/\sReady\s/g)?.length ?? 0) >= 2, 900_000);

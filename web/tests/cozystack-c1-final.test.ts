@@ -124,7 +124,7 @@ describe('the capstone goals', () => {
   it('counts the restore only after the mistake, into a new database, read by the learner', () => {
     const c = base();
     c.restores = [{ source: `${NS}/postgres-orders`, target: `${NS}/postgres-orders-back`, dataMatched: true }];
-    c.sql = { [`${NS}/postgres-orders`]: { orders: 0 }, [`${NS}/postgres-orders-back`]: { orders: 3 } };
+    c.sql = { [`${NS}/postgres-orders`]: { orders: 0 }, [`${NS}/postgres-orders-back`]: { 'db_orders.orders': 3 } };
     expect(restoredAfterMistake(c)).toBe(false);
     c.typed.push({ line: 'psql -h postgres-orders-back-rw.tenant-academy -U web orders -c "SELECT * FROM orders"', at: 1, exit: 0, out: ' id | item\n(3 rows)\n', who: 'academy-admin' });
     expect(restoredAfterMistake(c)).toBe(true);

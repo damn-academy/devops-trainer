@@ -105,8 +105,8 @@ export const clusterTask = (id: string, name: string): ExamTask => {
     id,
     16,
     bi(
-      `Фронтенду нужен собственный кластер Kubernetes \`${name}\` с группой рабочих узлов из двух машин \`u1.medium\`. Кластер займёт около 17 процессоров квоты тенанта. Когда кластер будет готов, разверните в его пространстве имён \`default\` Deployment \`web\` из двух подов с образом \`nginx:1.27\`.`,
-      `The frontend needs a Kubernetes cluster of its own, \`${name}\`, with a group of two \`u1.medium\` worker machines. The cluster takes about 17 CPUs of the tenant’s quota. When the cluster is ready, deploy Deployment \`web\` with two pods of the image \`nginx:1.27\` in its namespace \`default\`.`,
+      `Фронтенду нужен собственный кластер Kubernetes \`${name}\` с группой рабочих узлов из двух машин \`u1.medium\`. Кластер займёт около 17 процессоров квоты тенанта. Группу узлов в Cozystack 1.8.0 заказывает только уровень \`super-admin\` тенанта, поэтому для неё переключитесь на роль \`dana@example.org\`. Когда кластер будет готов, разверните в его пространстве имён \`default\` Deployment \`web\` из двух подов с образом \`nginx:1.27\`.`,
+      `The frontend needs a Kubernetes cluster of its own, \`${name}\`, with a group of two \`u1.medium\` worker machines. The cluster takes about 17 CPUs of the tenant’s quota. In Cozystack 1.8.0 only the tenant’s \`super-admin\` level orders a node group, so switch to \`dana@example.org\` for it. When the cluster is ready, deploy Deployment \`web\` with two pods of the image \`nginx:1.27\` in its namespace \`default\`.`,
     ),
     ['cozy.tenant-kubernetes', 'cozy.kubernetes-nodes', 'cozy.cluster-kubeconfig'],
     [

@@ -173,7 +173,16 @@ spec:
 const app = (c: CozyFacts, kind: string, name: string): AppFact | undefined => c.apps.find((a) => a.kind === kind && a.name === name && a.ns === NS && !a.deleting);
 const ready = (a: AppFact | undefined) => a?.ready?.status === 'True' && a?.workloadsReady?.status === 'True';
 const typed = (c: CozyFacts, line: RegExp, out?: RegExp) => c.typed.some((t) => t.exit === 0 && line.test(t.line) && (!out || out.test(t.out)));
-const rows = (c: CozyFacts, release: string, table: string) => c.sql[`${NS}/${release}`]?.[table] ?? 0;
+/**
+ * Rows of a table in a Postgres release. The chart gives each database of
+ * `spec.databases` its own schema (`db_<name>`, packages/apps/postgres
+ * init-script.yaml), where its users create tables, so `orders` may be
+ * `db_orders.orders` in the facts.
+ */
+const rows = (c: CozyFacts, release: string, table: string) => {
+  const t = c.sql[`${NS}/${release}`] ?? {};
+  return Math.max(t[table] ?? 0, ...Object.entries(t).filter(([k]) => k.endsWith(`.${table}`)).map(([, n]) => n));
+};
 const front = (c: CozyFacts) => c.clusters?.find((x) => x.name === 'front' && x.ns === NS);
 
 /** Postgres `orders`: two instances, users web and report, database orders, backups to the platform bucket. */
@@ -353,8 +362,8 @@ export const capstone: CozyLab = {
       minutes: '55–90',
       body: [
         bi(
-          `Фронтенд работает в собственном кластере Kubernetes команды. Закажите кластер \`front\` с группой узлов \`front-workers\` из двух машин, которым дана роль \`ingress-nginx\`, и включите в кластере дополнение ingress-nginx в режиме Proxied для имени \`${FRONT_HOST}\`. Кластер займёт около 17 процессоров квоты тенанта, поэтому сначала посмотрите, сколько осталось.`,
-          `The frontend runs in the team’s own Kubernetes cluster. Order the cluster \`front\` with the node group \`front-workers\` of two machines that have the role \`ingress-nginx\`, and turn on the ingress-nginx addon of the cluster in Proxied mode for the name \`${FRONT_HOST}\`. The cluster takes about 17 CPUs of the tenant’s quota, so check first how much is left.`,
+          `Фронтенд работает в собственном кластере Kubernetes команды. Закажите кластер \`front\` с группой узлов \`front-workers\` из двух машин, которым дана роль \`ingress-nginx\`, и включите в кластере дополнение ingress-nginx в режиме Proxied для имени \`${FRONT_HOST}\`. Кластер займёт около 17 процессоров квоты тенанта, поэтому сначала посмотрите, сколько осталось. Группу узлов в Cozystack 1.8.0 может заказать только уровень \`super-admin\` тенанта: роль \`admin\` приложения KubernetesNodes не включает. Поэтому группу узлов закажите от имени \`dana@example.org\`, суперадминистратора тенанта academy, выбрав эту роль в списке «Работать как», а потом вернитесь к роли \`erin@example.org\`.`,
+          `The frontend runs in the team’s own Kubernetes cluster. Order the cluster \`front\` with the node group \`front-workers\` of two machines that have the role \`ingress-nginx\`, and turn on the ingress-nginx addon of the cluster in Proxied mode for the name \`${FRONT_HOST}\`. The cluster takes about 17 CPUs of the tenant’s quota, so check first how much is left. In Cozystack 1.8.0 only the tenant’s \`super-admin\` level can order a node group: the \`admin\` role does not cover the KubernetesNodes application. So order the node group as \`dana@example.org\`, the super-admin of tenant academy, chosen in the Act as list, and then go back to \`erin@example.org\`.`,
         ),
         bi(
           'Источником правды для фронтенда служит репозиторий команды `http://git.lab/team.git`. Допишите заготовку `web.yaml` (Deployment `web` из двух подов, Service и Ingress с разделом `tls` для имени фронтенда), положите её в репозиторий и отправьте коммит. Установите в кластер `front` контроллеры Flux и направьте их на этот репозиторий, чтобы фронтенд пришёл в кластер из Git, а не командой `kubectl apply`. В конце откройте фронтенд по HTTPS по его имени.',
