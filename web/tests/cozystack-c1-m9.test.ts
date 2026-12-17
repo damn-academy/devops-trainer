@@ -71,14 +71,48 @@ describe('the model «Два кластера»', () => {
     for (const p of [{}, { cp: '1' }]) expect(run(p, new Set(['cp-node'])).at(-1)!.state.api).toBe(true);
   });
 
-  it('replaces a lost machine through the MachineHealthCheck in a pool of two or more, and leaves a pool of one to KubeVirt', () => {
-    for (const workers of [2, 3]) expect(run({ workers }, new Set(['worker'])).find((f) => f.id === 'mhc')!.state.nodes[0]).toBe('new');
+  it('shows the same chain in a pool of any size: KubeVirt restarts the machine, the MachineHealthCheck replaces it only when maxUnhealthy allows', () => {
+    for (const workers of [1, 2, 3]) {
+      const frames = run({ workers }, new Set(['worker']));
+      expect(frames.map((f) => f.id).slice(-5), String(workers)).toEqual(['vm-lost', 'evict', 'kubevirt', 'mhc', 'rejoin']);
+      expect(frames.find((f) => f.id === 'kubevirt')!.caption.en).toContain('runStrategy: Always');
+      expect(frames.find((f) => f.id === 'vm-lost')!.state.platDown).toBe(2);
+    }
+    for (const workers of [2, 3]) {
+      const mhc = run({ workers }, new Set(['worker'])).find((f) => f.id === 'mhc')!.state;
+      expect(mhc.nodes[0]).toBe('new');
+      // the new machine registers under a new name, and the old node is gone from the output
+      expect(mhc.names[0]).not.toBe('kubernetes-front-workers-7b9f6-k2x4q');
+      expect(mhc.names).not.toContain('kubernetes-front-workers-7b9f6-k2x4q');
+    }
     const one = run({ workers: 1 }, new Set(['worker']));
     expect(one.find((f) => f.id === 'evict')!.state.pods.every((n) => n < 0)).toBe(true);
     const mhc = one.find((f) => f.id === 'mhc')!;
     expect(mhc.state.nodes[0]).toBe('ready');
-    expect(mhc.caption.en).toContain('runStrategy: Always');
+    expect(mhc.state.names[0]).toBe('kubernetes-front-workers-7b9f6-k2x4q');
     expect(one.at(-1)!.state.pods.every((n) => n >= 0)).toBe(true);
+  });
+
+  it('puts the platform nodes under everything: a node going down stops what ran on it', () => {
+    const frames = run({ cp: '2' }, new Set(['cp-node']));
+    expect(frames.map((f) => f.id).slice(0, 4)).toEqual(['platform', 'etcd', 'cp', 'api']);
+    const lost = frames.find((f) => f.id === 'cp-lost')!;
+    expect(lost.state.platDown).toBe(0);
+    expect(lost.state.cpNode[0]).toBe(0);
+    expect(frames.at(-1)!.state.cpNode[0]).not.toBe(0);
+  });
+
+  it('prints kubectl as it prints, with AGE and aligned columns, and a real error without an API server', () => {
+    const below = (f: Frame<TwoState>) => (scene.below!(f, defaults as never, {} as never, [], 0) as HTMLElement).textContent!;
+    const ok = run({}, new Set()).at(-1)!;
+    const text = below(ok);
+    expect(text).toMatch(/NAME\s+STATUS\s+ROLES\s+AGE\s+VERSION/);
+    const lines = text.split('\n');
+    const head = lines.find((l) => l.startsWith('NAME'))!;
+    const row = lines.find((l) => l.startsWith('kubernetes-front-workers'))!;
+    expect(row.indexOf('Ready')).toBe(head.indexOf('STATUS'));
+    const down = run({ cp: '1' }, new Set(['cp-node'])).find((f) => f.id === 'cp-lost')!;
+    expect(below(down)).toContain('Unable to connect to the server');
   });
 
   it('resolves every prediction to the answer of the real system', () => {
