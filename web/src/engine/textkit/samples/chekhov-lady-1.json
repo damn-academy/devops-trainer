@@ -118,7 +118,7 @@
   ],
   "punct": [
     {"s":8,"e":9,"mark":",","rule":"punct.subordinate"},
-    {"s":48,"e":49,"mark":":","rule":"punct.apposition-dash","alt":["—"]},
+    {"s":48,"e":49,"mark":":","rule":"punct.apposition-dash","alt":["—",","]},
     {"s":65,"e":66,"mark":".","rule":"punct.end"},
     {"s":88,"e":89,"mark":",","rule":"punct.participial"},
     {"s":137,"e":138,"mark":",","rule":"punct.participial"},

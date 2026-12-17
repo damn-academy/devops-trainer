@@ -106,7 +106,7 @@
     {"s":329,"e":330,"mark":".","rule":"punct.end"},
     {"s":340,"e":341,"mark":",","rule":"punct.intro"},
     {"s":367,"e":368,"mark":".","rule":"punct.end"},
-    {"s":372,"e":373,"mark":",","rule":"punct.interjection"},
+    {"s":372,"e":373,"mark":",","rule":"punct.yes-no"},
     {"s":399,"e":400,"mark":".","rule":"punct.end"},
     {"s":404,"e":405,"mark":",","rule":"punct.interjection","optional":true},
     {"s":418,"e":419,"mark":"!","rule":"punct.end"},

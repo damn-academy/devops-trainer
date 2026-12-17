@@ -147,7 +147,7 @@
     {"s":502,"e":503,"mark":",","rule":"punct.comparative","optional":true},
     {"s":514,"e":515,"mark":",","rule":"punct.subordinate"},
     {"s":551,"e":552,"mark":".","rule":"punct.end"},
-    {"s":595,"e":596,"mark":"—","rule":"punct.apposition-dash","alt":[":"]},
+    {"s":595,"e":596,"mark":"—","rule":"punct.apposition-dash","alt":[":",","]},
     {"s":600,"e":601,"mark":".","rule":"punct.end"},
     {"s":617,"e":618,"mark":",","rule":"punct.detached"},
     {"s":644,"e":645,"mark":",","rule":"punct.detached"},

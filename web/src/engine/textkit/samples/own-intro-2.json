@@ -120,7 +120,7 @@
     {"s":297,"e":298,"mark":".","rule":"punct.end"},
     {"s":305,"e":306,"mark":",","rule":"punct.address"},
     {"s":350,"e":351,"mark":"!","rule":"punct.end"},
-    {"s":355,"e":356,"mark":",","rule":"punct.interjection"},
+    {"s":355,"e":356,"mark":",","rule":"punct.yes-no"},
     {"s":390,"e":391,"mark":".","rule":"punct.end"},
     {"s":425,"e":426,"mark":",","rule":"punct.compound"},
     {"s":448,"e":449,"mark":".","rule":"punct.end"},
