@@ -35,6 +35,8 @@ const LAUNCHER_IMAGE = 'quay.io/kubevirt/virt-launcher:v1.9.0';
 const CPU_ALLOCATION_RATIO = 10;
 /** What KubeVirt adds to the guest memory for the launcher (virt-launcher, QEMU, page tables) for a small guest. */
 const MEMORY_OVERHEAD_MI = 246;
+/** KubeVirt's default maxHotplugRatio: maxGuest is four times the memory a VMI boots with. */
+const MAX_HOTPLUG_RATIO = 4;
 
 const rand = (n = 5) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => 'bcdfghjklmnpqrstvwxz2456789'[b % 27]).join('');
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -108,6 +110,11 @@ function parseMi(q: string): number {
   return Number(m[1]) * ({ Ki: 1 / 1024, Mi: 1, Gi: 1024, Ti: 1024 * 1024 }[m[2] ?? 'Mi'] ?? 1);
 }
 
+/** A quantity in the largest whole unit, as KubeVirt prints it: 4096 → 4Gi, 1536 → 1536Mi. */
+export function miQ(mi: number): string {
+  return mi % 1024 === 0 ? `${mi / 1024}Gi` : `${Math.round(mi)}Mi`;
+}
+
 // E3: keep migration history keyed by the original VMI UID after reload.
 const histories = new Map<string, VmHistory>();
 const addresses = new Map<string, string>();
@@ -142,6 +149,7 @@ export function volumeStatuses(vmi: Obj): Obj[] {
 
 export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {}, stepMs = 1500): KubevirtEmulator {
   const busy = new Set<string>();
+  let stopped = false;
   // Look before creating (Kube.ensure): a create that ends in 409 still charges the tenant quota.
   const ensure = (path: string, obj: Obj) => kube.ensure(path, obj);
   const once = async (key: string, fn: () => Promise<void>) => {
@@ -366,7 +374,7 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
   const pdbOf = async (vmi: Obj) => ((await kube.get(`/apis/policy/v1/namespaces/${vmi.metadata.namespace}/poddisruptionbudgets?labelSelector=${encodeURIComponent(`kubevirt.io/created-by=${vmi.metadata.uid}`)}`)).items ?? [])[0] as Obj | undefined;
 
   /** Live migration off the VMI's node: VMIM phases, a target pod, the switch, the source pod completing. */
-  const migrate = async (vmi: Obj, reason: 'evacuation' | 'user') => {
+  const migrate = async (vmi: Obj, reason: 'evacuation' | 'workload-update') => {
     const ns = vmi.metadata.namespace;
     const migrations = ((await kube.get(apiPath(KV, 'virtualmachineinstancemigrations', ns))).items ?? []) as Obj[];
     const unfinished = migrations.find((m) => m.spec?.vmiName === vmi.metadata.name && !['Succeeded', 'Failed'].includes(m.status?.phase));
@@ -387,7 +395,9 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
     const sourcePod = pods.find((p) => p.spec?.nodeName === source && p.status?.phase === 'Running');
     const target = pods.find((p) => p.metadata.labels?.['kubevirt.io/migrationJobUID'] === vmim.metadata.uid && !p.metadata.deletionTimestamp) ?? launcherPod(vmi, { migration: vmim.metadata.uid, avoid: source });
     if (!target.metadata.uid) await kube.create(`/api/v1/namespaces/${ns}/pods`, target);
-    const running = await waitPod(ns, target.metadata.name, 60_000);
+    // A workload update waits in Scheduling while no node has room for the target pod, and the VMI keeps running
+    // with its old memory (claim2-vm-memory-growth.txt, part 3: event migrationTargetPodUnschedulable).
+    const running = reason === 'workload-update' ? await waitTarget(vmim, target.metadata.name) : await waitPod(ns, target.metadata.name, 60_000);
     if (!running) {
       await phase('Failed');
       await kube.del(`/api/v1/namespaces/${ns}/pods/${target.metadata.name}`);
@@ -435,6 +445,33 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
     onLog(`${ns}/${vmi.metadata.name}: live-migrated from ${source} to ${targetNode}`);
   };
 
+  /** Waits for a migration's target pod without a deadline; reports once when the scheduler finds no node for it. */
+  const waitTarget = async (vmim: Obj, pod: string): Promise<Obj | undefined> => {
+    const ns = vmim.metadata.namespace;
+    let reported = false;
+    const since = Date.now();
+    while (!stopped) {
+      const p = await kube.getOr(`/api/v1/namespaces/${ns}/pods/${pod}`);
+      if (!p || p.metadata.deletionTimestamp) return undefined;
+      if (p.status?.phase === 'Running' && p.spec?.nodeName) return p;
+      const unschedulable = (p.status?.conditions ?? []).some((c: Obj) => c.type === 'PodScheduled' && c.status === 'False') || (!p.spec?.nodeName && Date.now() - since > 5000);
+      if (unschedulable && !reported) {
+        reported = true;
+        await event(vmim, 'Warning', 'migrationTargetPodUnschedulable', `Migration target pod for VMI [${ns}/${vmim.spec.vmiName}] is currently unschedulable.`);
+        onLog(`${ns}/${vmim.spec.vmiName}: migration ${vmim.metadata.name} waits in Scheduling, no node has room for ${pod}`);
+      }
+      await sleep(500);
+    }
+    return undefined;
+  };
+
+  const event = (o: Obj, type: 'Normal' | 'Warning', reason: string, message: string) => kube.create(apiPath('v1', 'events', o.metadata.namespace), {
+    apiVersion: 'v1', kind: 'Event',
+    metadata: { name: `${o.metadata.name}.${rand(8)}`, namespace: o.metadata.namespace },
+    involvedObject: { apiVersion: o.apiVersion ?? KV, kind: o.kind ?? 'VirtualMachineInstanceMigration', name: o.metadata.name, namespace: o.metadata.namespace, uid: o.metadata.uid },
+    type, reason, message, source: { component: 'virtualmachine-controller' }, firstTimestamp: now(), lastTimestamp: now(), count: 1,
+  }).catch(() => {});
+
   /** The VirtualMachine controller: a VMI for a running strategy, the VM's printable status. */
   const reconcileVm = async (vm: Obj) => {
     if (vm.metadata.deletionTimestamp) return;
@@ -463,7 +500,10 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
       }
       const size = await instanceSize(vm);
       const tpl = vm.spec?.template ?? {};
-      const domain = { ...(tpl.spec?.domain ?? {}), cpu: { cores: size.cores, sockets: size.sockets, threads: 1, model: tpl.spec?.domain?.cpu?.model ?? 'host-model' }, memory: { guest: size.memory }, resources: { requests: { memory: size.memory } } };
+      // KubeVirt v1.9.0 with LiveUpdate gives a guest of at least 1Gi a hotplug ceiling of four times its boot size
+      // (maxHotplugRatio 4): goldens/1.8.0/live-2026-12-17/claim2-vm-memory-growth.txt, guest=1Gi maxGuest=4Gi.
+      const maxGuest = parseMi(size.memory) >= 1024 ? miQ(parseMi(size.memory) * MAX_HOTPLUG_RATIO) : undefined;
+      const domain = { ...(tpl.spec?.domain ?? {}), cpu: { cores: size.cores, sockets: size.sockets, threads: 1, model: tpl.spec?.domain?.cpu?.model ?? 'host-model' }, memory: { guest: size.memory, ...(maxGuest ? { maxGuest } : {}) }, resources: { requests: { memory: size.memory } } };
       if (domain.devices?.disks) domain.devices = { ...domain.devices, disks: domain.devices.disks.map((d: Obj) => ({ ...d, ...(d.disk ? { disk: { bus: 'virtio', ...d.disk } } : {}), ...(d.cdrom ? { cdrom: { bus: 'sata', ...d.cdrom } } : {}) })) };
       vmi = await kube.create(apiPath(KV, 'virtualmachineinstances', ns), {
         apiVersion: KV, kind: 'VirtualMachineInstance',
@@ -474,7 +514,7 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
         },
         spec: { ...(tpl.spec ?? {}), domain },
       });
-      await kube.merge(`${vmiPath}/status`, { status: { phase: 'Pending', phaseTransitionTimestamps: [{ phase: 'Pending', phaseTransitionTimestamp: now() }] } });
+      await kube.merge(`${vmiPath}/status`, { status: { phase: 'Pending', phaseTransitionTimestamps: [{ phase: 'Pending', phaseTransitionTimestamp: now() }], memory: { guestAtBoot: size.memory, guestCurrent: size.memory, guestRequested: size.memory } } });
       await kube.merge(apiPath(KV, 'virtualmachines', ns, name, 'status'), { status: { printableStatus: 'Starting', created: true, ready: false, conditions: [{ type: 'Ready', status: 'False', reason: 'GuestNotRunning', message: 'Guest VM is not reported as running', lastProbeTime: null, lastTransitionTime: now() }] } });
       void once(`vmi ${ns}/${name}`, () => startVmi(vmi!));
       return;
@@ -482,9 +522,12 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
     if (vmi && !vmi.metadata.deletionTimestamp && ['Pending', 'Scheduling', 'Scheduled', undefined].includes(vmi.status?.phase) && strategy !== 'Halted') {
       void once(`vmi ${ns}/${name}`, () => startVmi(vmi!));
     }
-    // KubeVirt v1.9.0 vm.go syncRestartRequired. Cozystack enables
-    // LiveUpdate: instance-type growth updates the running VMI, but firmware
-    // and disk changes need a restart. The original boot template is retained.
+    // KubeVirt v1.9.0 vm.go syncRestartRequired. Cozystack enables LiveUpdate: a new instance type reaches the
+    // running VMI where KubeVirt can hotplug it, and disk and firmware changes need a restart. The original boot
+    // template is retained. Memory, as a live Cozystack 1.8.0 stand showed it
+    // (goldens/1.8.0/live-2026-12-17/claim2-vm-memory-growth.txt): growing and shrinking both apply live, by a
+    // migration to a new virt-launcher pod, while the new size stays between the boot size and maxGuest; below
+    // 1Gi or above maxGuest the VM gets RestartRequired with the messages recorded there.
     let restartRequired = false;
     let restartMessage = 'a non-live-updatable field was changed in the template spec';
     if (vmi?.status?.phase === 'Running') {
@@ -495,22 +538,45 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
       }
       restartRequired = JSON.stringify(previous) !== JSON.stringify(desired);
       const size = await instanceSize(vm);
-      if (!restartRequired && (vmi.spec.domain.cpu.cores !== size.cores || vmi.spec.domain.cpu.sockets !== size.sockets || vmi.spec.domain.memory.guest !== size.memory || vmi.metadata.annotations?.['kubevirt.io/cluster-instancetype-name'] !== (vm.spec?.instancetype?.name ?? ''))) {
-        if (parseMi(size.memory) < parseMi(vmi.spec.domain.memory.guest)) {
+      const typeName = vm.spec?.instancetype?.name ?? '';
+      if (!restartRequired && (vmi.spec.domain.cpu.cores !== size.cores || vmi.spec.domain.cpu.sockets !== size.sockets || vmi.spec.domain.memory.guest !== size.memory || vmi.metadata.annotations?.['kubevirt.io/cluster-instancetype-name'] !== typeName)) {
+        const patch: Obj = {};
+        const want = parseMi(size.memory);
+        if (want !== parseMi(vmi.spec.domain.memory.guest)) {
+          const boot = parseMi(vmi.status?.memory?.guestAtBoot ?? vmi.spec.domain.memory.guest);
+          const max = vmi.spec.domain.memory.maxGuest ? parseMi(vmi.spec.domain.memory.maxGuest) : boot;
+          if (want < 1024) {
+            restartRequired = true;
+            restartMessage = 'memory hotplug not supported, Memory hotplug is only available for VMs with at least 1Gi of guest memory';
+          } else if (want > max) {
+            restartRequired = true;
+            restartMessage = 'memory hotplug not supported, Guest memory is greater than the configured maxGuest memory';
+          } else if (want < boot) {
+            // vm.go: not reproduced on the stand, whose machines booted with 1Gi, so this message is from the code.
+            restartRequired = true;
+            restartMessage = 'memory updated in template spec to a value lower than what the VM started with';
+          } else if (!(await liveMigratable(vmi))) {
+            // vm.go: a path seen only in the code; Cozystack's VMDisk refuses classes without ReadWriteMany.
+            restartRequired = true;
+            restartMessage = 'memory updated in template spec. Memory-hotplug is only available for migratable VMs';
+          } else {
+            patch.memory = { guest: size.memory };
+            patch.resources = { requests: { memory: size.memory } };
+          }
+        }
+        if (size.sockets < Number(vmi.spec.domain.cpu.sockets ?? 1)) {
+          if (!restartRequired) restartMessage = 'Reduction of CPU socket count requires a restart';
           restartRequired = true;
-          restartMessage = 'memory updated in template spec to a value lower than what the VM started with';
-        } else if (size.sockets < Number(vmi.spec.domain.cpu.sockets ?? 1)) {
-          restartRequired = true;
-          restartMessage = 'Reduction of CPU socket count requires a restart';
         } else if (size.cores !== Number(vmi.spec.domain.cpu.cores ?? 1)) {
           restartRequired = true;
-        } else if (!(await liveMigratable(vmi))) {
-          restartRequired = true;
-          restartMessage = 'memory updated in template spec. Memory-hotplug is only available for migratable VMs';
-        } else {
-          await kube.merge(vmiPath, { metadata: { annotations: { 'kubevirt.io/cluster-instancetype-name': vm.spec?.instancetype?.name ?? '' } }, spec: { domain: { cpu: { cores: size.cores, sockets: size.sockets }, memory: { guest: size.memory }, resources: { requests: { memory: size.memory } } } } });
-          // LiveUpdate memory is applied by KubeVirt through live migration.
-          if (await liveMigratable(vmi)) await migrate(await kube.get(vmiPath), 'user');
+        } else if (size.sockets > Number(vmi.spec.domain.cpu.sockets ?? 1)) {
+          patch.cpu = { cores: size.cores, sockets: size.sockets };
+        }
+        if (Object.keys(patch).length || !restartRequired) {
+          await kube.merge(vmiPath, { metadata: { annotations: restartRequired ? {} : { 'kubevirt.io/cluster-instancetype-name': typeName } }, spec: { domain: patch } });
+          if (patch.memory) await vmiStatus(vmi, { memory: { ...(vmi.status?.memory ?? {}), guestRequested: size.memory } });
+          // The workload updater applies the change by a live migration to a launcher pod of the new size.
+          if (Object.keys(patch).length && await liveMigratable(vmi)) void once(`vmi ${ns}/${name}`, async () => migrate(await kube.get(vmiPath), 'workload-update'));
           vmi = await kube.get(vmiPath);
         }
       }
@@ -598,6 +664,7 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
   return {
     history: (uid) => histories.get(uid),
     stop() {
+      stopped = true;
       clearInterval(timer);
       stopDv();
       stopVm();

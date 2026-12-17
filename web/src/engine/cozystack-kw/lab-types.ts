@@ -145,6 +145,10 @@ export interface VmFact {
   /** Requested type can differ until the VMI restarts. */
   requestedInstanceType?: string;
   restartRequired?: boolean;
+  /** VMI status.memory: what the VMI asks for now, what the guest has, and the size it booted with (KubeVirt v1.9.0). */
+  memoryRequested?: string;
+  memoryCurrent?: string;
+  memoryAtBoot?: string;
   externalAddress?: string;
   externalPorts?: { port: number; targetPort: number; protocol: string }[];
   guest?: {

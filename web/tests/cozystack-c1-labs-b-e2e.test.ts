@@ -386,5 +386,11 @@ describe.skipIf(!enabled)('c1.billing-external', () => {
     await h.run('kubectl get vm -n tenant-academy vm-instance-billing -o yaml');
     // curl-external needs the guest (checked above on its evidence), so the final goal is checked on its own.
     await h.until('type-live holds', () => h.holds(lab, 'type-live'), 300_000);
+    // claim2-vm-memory-growth.txt: the VMI asks for 4Gi, and the guest, without virtio_mem, keeps the 2Gi it booted with.
+    h.as('platform-admin');
+    const mem = await h.run('kubectl get vmi -n tenant-academy vm-instance-billing -o yaml');
+    expect(mem.out).toMatch(/guestRequested: 4Gi/);
+    expect(mem.out).toMatch(/guestCurrent: 2Gi/);
+    expect(mem.out).toMatch(/maxGuest: 8Gi/);
   }, 2_000_000);
 });
