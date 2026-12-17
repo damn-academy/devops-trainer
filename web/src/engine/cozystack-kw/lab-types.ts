@@ -69,6 +69,8 @@ export interface AppFact {
   spec: Record<string, unknown>;
   /** managedFields[].manager of the create: 'kubectl-client-side-apply', 'kubectl-create', 'cozystack-console'… */
   managers: string[];
+  /** metadata.labels (cozystack-api keeps an application's labels). */
+  labels?: Record<string, string>;
   /** The user who created it, when the stage saw the request (console or terminal). */
   createdBy?: string;
   /** How it was created, when the stage saw the request. */
@@ -305,6 +307,8 @@ export interface LabSetup {
   gitCommit(repo: string, files: Record<string, string | null>, message: string): Promise<void>;
   /** Runs SQL as the database owner in the Postgres application `app` of `ns`, after its declared users and databases exist (tables of database <db> live in schema db_<db>). */
   sql(ns: string, app: string, statements: string): Promise<void>;
+  /** Runs the flux CLI (`install`, `create`, `reconcile` …) against a running tenant cluster. */
+  flux(cluster: string, args: string[], ns?: string): Promise<{ code: number; out: string }>;
   /** Progress line for the lab card. */
   say(s: string): void;
 }

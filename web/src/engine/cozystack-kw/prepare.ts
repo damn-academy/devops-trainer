@@ -86,6 +86,15 @@ export function labSetup(p: LabHome, lab: CozyLab, say: (s: string) => void): La
       await configurePostgres(cluster, values);
       await (await databaseFor(cluster)).exec(statements);
     },
+    async flux(cluster, args, ns = 'tenant-academy') {
+      const { tenantClusters } = await import('./tenantk8s/controller');
+      const { fluxOn } = await import('./gitops/flux');
+      const c = tenantClusters.get(`${ns}/kubernetes-${cluster}`);
+      if (!c || c.phase !== 'Ready') return { code: 1, out: `cluster ${cluster} is not running\n` };
+      let out = '';
+      const code = await fluxOn(p.tab.bundle.crds, c.endpoint, args, { out: (x) => { out += x; }, err: (x) => { out += x; } }).catch((e) => { out += String(e); return 1; });
+      return { code, out };
+    },
     say,
   };
 }
