@@ -274,7 +274,7 @@ export const QUIZ_RU_M3: QuizRu = {
   'tiles.first': [
     'Плитку расписывают после первого обжига.',
     'До обжига глину вдавливают в форму, и она сохнет две недели.',
-    '«First, the clay is pressed into a wooden mould and left to dry for about two weeks».',
+    'В рассказе сказано: «First, the clay is pressed into a wooden mould and left to dry for about two weeks».',
   ],
   'tiles.now': [
     'Через интернет плитку начнут продавать в следующем году.',
@@ -613,7 +613,7 @@ export const QUIZ_RU_M5: QuizRu = {
   'rp.5': [
     'Неделю спустя tomorrow — уже не завтра, а will отступает до would.',
     'После said человека без to не называют: she told me… или she said…',
-    'Will → would, tomorrow → the next day.',
+    'Will отступает до would, а tomorrow становится the next day.',
   ],
   'rq.1': [
     'Пересказанный вопрос уже не вопрос: подлежащее стоит первым, the meeting room was.',
