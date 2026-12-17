@@ -58,6 +58,8 @@ export interface ShellOptions {
   files?: () => Record<string, string>;
   record?: Recorder;
   onContext?: (context: string) => void;
+  /** Environment variables the lab gives the terminal (a lab's setup, prepare.ts); `export` overrides them. */
+  env?: () => Record<string, string>;
 }
 
 export class CozyShell implements Machine {
@@ -173,7 +175,7 @@ export class CozyShell implements Machine {
 
   private async one(argv: string[], io: ShellIO): Promise<number> {
     // VAR=value before a command sets it for that command only (PGPASSWORD=… psql …).
-    const env: Record<string, string> = { ...this.env };
+    const env: Record<string, string> = { ...this.o.env?.(), ...this.env };
     while (argv.length > 1 && /^[A-Za-z_][A-Za-z0-9_]*=/.test(argv[0])) {
       const [k, ...v] = argv[0].split('=');
       env[k] = v.join('=');
@@ -475,6 +477,7 @@ export class CozyShell implements Machine {
     let user = 'app';
     let db = '';
     let password = env.PGPASSWORD;
+    let command: string | undefined;
     for (let i = 0; i < args.length; i++) {
       const uri = /^postgres(?:ql)?:\/\/(?:([^:@/]+)(?::([^@/]*))?@)?([^:/?]+)(?::\d+)?(?:\/([^?]*))?/.exec(args[i]);
       if (uri) {
@@ -488,6 +491,8 @@ export class CozyShell implements Machine {
       else if (args[i].startsWith('--port=')) port = Number(args[i].slice(7));
       else if (args[i] === '-U' || args[i] === '--username') user = args[++i] ?? user;
       else if (args[i] === '-d' || args[i] === '--dbname') db = args[++i] ?? db;
+      else if (args[i] === '-c' || args[i] === '--command') command = args[++i] ?? '';
+      else if (args[i].startsWith('--command=')) command = args[i].slice(10);
       else if (args[i].startsWith('--username=')) user = args[i].slice(11);
       else if (args[i].startsWith('--host=')) host = args[i].slice(7);
       else if (!args[i].startsWith('-')) db = args[i];
@@ -561,6 +566,14 @@ export class CozyShell implements Machine {
     }
     if (declared) await configurePostgres(`${ns}/${cluster}`, values);
     if (user === 'app' && !managed) recordConnection({ ns, app, kind: 'Postgres', user, result: 'ok' });
+    if (command !== undefined) {
+      // psql -c: one command, its result, and psql exits with 1 when the server returned an error.
+      const session = psqlSession(`${ns}/${cluster}`, user, database, host, declared && user !== 'app');
+      const r = await session.line(/;\s*$/.test(command) || command.trim().startsWith('\\') ? command : `${command};`);
+      if (/^ERROR:/m.test(r.out)) { io.err(r.out); return 1; }
+      io.out(r.out);
+      return 0;
+    }
     this.open(`${ns}/${cluster}`, user, database, host, io, declared && user !== 'app');
     return 0;
   }

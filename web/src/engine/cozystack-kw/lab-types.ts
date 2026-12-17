@@ -204,7 +204,22 @@ export interface TenantClusterFact {
     flux: { name: string; ns: string; kind: string; ready: boolean; revision: string }[];
   };
 }
+/** One run of the terminal's `writer` (obs/writer.ts): a try per second, each a new connection and one INSERT. */
+export interface WriterRun {
+  ns: string; app: string; cluster: string; service: string; host: string;
+  user: string; database: string; table: string; managed: boolean;
+  /** Stage clock, ms. */
+  started: number; stopped?: number;
+  ok: number; errors: number;
+  /** Every try: its number (the row's n), when, whether the row was committed, the primary at the time and the client's error. */
+  tries: { n: number; at: number; ok: boolean; primary?: string; error?: string }[];
+  /** Only in facts: whether it still writes. */
+  running?: boolean;
+}
+
 export interface CozyFacts {
+  /** Runs of the terminal's writer (C1 labs of modules 2 and 3), oldest first. */
+  writer?: WriterRun[];
   // E1: populated by the clients extension.
   clients?: ClientsFact;
   // E2 extension facts are optional for older saved labs and fixtures.
@@ -247,6 +262,20 @@ export interface CozyStepFacts extends GoalFacts {
 
 export type CozyPart = WorkshopPart<CozyStepFacts>;
 
+/** What a lab's `setup` may do on the platform (prepare.ts). */
+export interface LabSetup {
+  /** kubectl as the platform administrator. */
+  kubectl(args: string[], stdin?: string): Promise<{ code: number; stdout: string; stderr: string }>;
+  /** Runs SQL as the database owner on the Postgres of "<namespace>/postgres-<name>"; returns the rows of the last statement. */
+  sql(cluster: string, sql: string): Promise<Record<string, unknown>[]>;
+  /** Polls `fn` every half second until it is true; throws after `timeoutMs` (default 5 minutes). */
+  until(what: string, fn: () => Promise<boolean>, timeoutMs?: number): Promise<void>;
+  /** A progress line for the lab card while the platform is being prepared. */
+  say(s: string): void;
+  /** Sets an environment variable of the learner's terminal (kept with the lab's home). */
+  setEnv(name: string, value: string): void;
+}
+
 /**
  * One lab. `prepare` brings the shared platform to the lab's starting state
  * (idempotently: it creates what is missing and leaves what the learner made
@@ -261,6 +290,14 @@ export interface CozyLab {
   identity: IdentityId;
   /** Manifests (YAML) applied as the platform administrator before the lab starts, if their objects are missing. */
   prepare?: string[];
+  /**
+   * After `prepare`: brings a tenant that earlier labs left behind to this
+   * lab's start, as the platform administrator (reset a field an earlier lab
+   * changed, add users, seed rows, wait until an application is Ready). It
+   * runs on every start, so it must be idempotent and keep what the learner
+   * made that the lab does not depend on.
+   */
+  setup?: (p: LabSetup) => Promise<void>;
   /** Files in the learner's home directory: name → content (a Bi gives the comments of a draft in the page's language). */
   files?: Record<string, string | Bi>;
   /** The panel the stage opens on (console by default). */

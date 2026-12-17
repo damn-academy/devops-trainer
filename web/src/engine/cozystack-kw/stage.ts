@@ -73,6 +73,8 @@ interface Platform {
   record: Recorder;
   files: Record<string, string>;
   identity: IdentityId;
+  /** The terminal's environment from the lab's setup (prepare.ts). */
+  env?: Record<string, string>;
   identities: Identity[];
   checkpoint: ReturnType<typeof checkpoints>;
   saveError?: string;
@@ -224,7 +226,7 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
       await prepareLab(p, o.lab, (x) => status(`${t(L.preparing)}: ${x}`));
       Pane = panes.Pane;
       collect = factsMod.collectFacts;
-      shell = new shellMod.CozyShell(p.tab, identity, splitArgs, { files: () => p!.files, record: p.record, onContext: (name) => { if (contextLabel) contextLabel.textContent = name; } });
+      shell = new shellMod.CozyShell(p.tab, identity, splitArgs, { files: () => p!.files, env: () => p!.env ?? {}, record: p.record, onContext: (name) => { if (contextLabel) contextLabel.textContent = name; } });
     },
 
     mount() {

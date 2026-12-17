@@ -29,6 +29,7 @@ import './obs/load';
 import './obs/logs';
 import './obs/metrics';
 import './obs/rbac';
+import './obs/writer';
 import './psql';
 import './state/backups';
 import './state/tenantsecrets';

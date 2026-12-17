@@ -10,6 +10,8 @@ export interface LabHome {
   tab: CozystackTab;
   files: Record<string, string>;
   identity: IdentityId;
+  /** Environment variables of the terminal that a lab's setup gave (PGPASSWORD of a minted user). */
+  env?: Record<string, string>;
 }
 
 /** The namespace a manifest names in its metadata (the first one). */
@@ -39,6 +41,30 @@ export async function prepareLab(p: LabHome, lab: CozyLab, say: (s: string) => v
       if (attempt > 20) throw new Error(`prepare ${lab.id}: ${r.stderr || r.stdout}`);
       await new Promise((res) => setTimeout(res, 1000));
     }
+  }
+  if (lab.setup) {
+    const { configurePostgres, databaseFor } = await import('./psql');
+    await lab.setup({
+      kubectl: (args, stdin) => p.tab.kubectl(args, stdin),
+      sql: async (cluster, sql) => {
+        // The roles and schemas of the order's users and databases, as psql sets them up on login.
+        const [ns, name] = cluster.split('/');
+        const values = (await p.tab.client.getOr(`/apis/helm.toolkit.fluxcd.io/v2/namespaces/${ns}/helmreleases/${name}`))?.spec?.values;
+        if (values) await configurePostgres(cluster, values);
+        const r = await (await databaseFor(cluster)).exec(sql);
+        return (r.at(-1)?.rows ?? []) as Record<string, unknown>[];
+      },
+      until: async (what, fn, timeoutMs = 300_000) => {
+        const end = Date.now() + timeoutMs;
+        for (let i = 0; !(await fn()); i++) {
+          if (Date.now() > end) throw new Error(`prepare ${lab.id}: timed out waiting for ${what}`);
+          if (i % 10 === 0) say(what);
+          await new Promise((r) => setTimeout(r, 500));
+        }
+      },
+      say,
+      setEnv: (name, value) => { p.env = { ...p.env, [name]: value }; },
+    });
   }
   p.files = { ...Object.fromEntries(Object.entries(lab.files ?? {}).map(([k, v]) => [k, t(v)])), ...p.files };
   p.identity = lab.identity;
