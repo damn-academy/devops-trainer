@@ -243,6 +243,27 @@ describe.skipIf(!enabled)('C1 labs: every lab reaches its goals', () => {
       await reach(lab);
     }, 1_800_000);
   });
+  describe.runIf(runs('c1.front-cluster'))('tenant cluster volumes', () => {
+    it('a PVC in front takes tenant storage, is refused by the quota when too big, and is released with the claim', async () => {
+      const used = async () => (await h.tab.client.get('/api/v1/namespaces/tenant-academy/resourcequotas/tenant-quota')).status?.used?.['requests.storage'] as string;
+      const before = await used();
+      h.home.files['pvc.yaml'] = 'apiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: cache\n  namespace: default\nspec:\n  accessModes: [ReadWriteOnce]\n  resources:\n    requests:\n      storage: 3Gi\n';
+      expect((await run('kubectl --kubeconfig front.kubeconfig apply -f pvc.yaml')).code).toBe(0);
+      await until('the inner claim bound', async () => /cache\s+Bound\s+pvc-/.test((await run('kubectl --kubeconfig front.kubeconfig get pvc cache')).out), 300_000);
+      const uid = (await run("kubectl --kubeconfig front.kubeconfig get pvc cache -o jsonpath='{.metadata.uid}'")).out.trim();
+      expect((await run(`kubectl get pvc pvc-${uid} -n tenant-academy`)).out).toMatch(/Bound/);
+      const during = await used();
+      h.log.push(`VOLUMES storage before ${before}, with a 3Gi claim in front ${during}`);
+      expect(parseInt(during) - parseInt(before)).toBe(3);
+      h.home.files['big.yaml'] = h.home.files['pvc.yaml'].replace('name: cache', 'name: big').replace('3Gi', '500Gi');
+      expect((await run('kubectl --kubeconfig front.kubeconfig apply -f big.yaml')).code).toBe(0);
+      await until('the quota refusal on the inner claim', async () => /ProvisioningFailed.*exceeded quota: tenant-quota/.test((await run('kubectl --kubeconfig front.kubeconfig get events --field-selector involvedObject.name=big')).out), 120_000);
+      expect((await run('kubectl --kubeconfig front.kubeconfig delete pvc cache big')).code).toBe(0);
+      await until('the outer claim released', async () => (await run(`kubectl get pvc pvc-${uid} -n tenant-academy`)).code !== 0, 300_000);
+      await until('storage back', async () => (await used()) === before, 120_000);
+    }, 900_000);
+  });
+
   describe.runIf(runs('c1.db-external'))('c1.db-external', () => {
     const mint = async () => {
       const m = await run('kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-reports.analyst/mint -f credential-request.json');
