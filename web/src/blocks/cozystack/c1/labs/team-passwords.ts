@@ -11,7 +11,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab, CredentialFact } from '../../../../engine/cozystack-kw/lab-types';
-import { CREDENTIAL_REQUEST, NS, POSTGRES_ORDERS, SEED_ORDERS_TABLE, TENANT_ACADEMY, app, ensureAbsent, ensureOrders, isTrue, release, typedOk } from './common';
+import { CREDENTIAL_REQUEST, NS, POSTGRES_ORDERS, SEED_ORDERS_TABLE, TENANT_ACADEMY, app, ensureAbsent, ensureOrders, getJson, isTrue, release, typedOk } from './common';
 
 const WHO = 'academy-admin';
 const MINT = (user: string) => `kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-orders.${user}/mint -f credential-request.json`;
@@ -81,8 +81,16 @@ export const teamPasswords: CozyLab = {
     await ensureAbsent(p, 'vminstances', 'demo');
     await ensureOrders(p);
     await p.sql(`${NS}/postgres-orders`, SEED_ORDERS_TABLE);
+    // The manifest in the home folder is the order as it runs now: an earlier lab may have grown the
+    // volume (which cannot shrink back) or changed the preset, and applying the file must change only the users.
+    const spec = (await getJson(p, 'postgreses.apps.cozystack.io', '-n', NS, 'orders'))?.spec ?? {};
+    const size = String(spec.size ?? '2Gi'), preset = String(spec.resourcesPreset ?? 't1.micro'), replicas = Number(spec.replicas ?? 2);
+    p.setFile('orders-users.yaml', bi(
+      ORDERS_USERS_BLANK.ru.replace('replicas: 2', `replicas: ${replicas}`).replace('size: 2Gi', `size: ${size}`).replace('resourcesPreset: t1.micro', `resourcesPreset: ${preset}`),
+      ORDERS_USERS_BLANK.en.replace('replicas: 2', `replicas: ${replicas}`).replace('size: 2Gi', `size: ${size}`).replace('resourcesPreset: t1.micro', `resourcesPreset: ${preset}`),
+    ));
   },
-  files: { 'credential-request.json': CREDENTIAL_REQUEST, 'orders-users.yaml': ORDERS_USERS_BLANK },
+  files: { 'credential-request.json': CREDENTIAL_REQUEST },
   sample: {
     command: 'kubectl get credentials.core.cozystack.io -n tenant-academy',
     output: 'NAME                     APPLICATION       USER     ORIGIN      AGE\npostgres-orders.report   postgres-orders   report   NotIssued   4m\npostgres-orders.web      postgres-orders   web      Minted      4m',

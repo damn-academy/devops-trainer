@@ -45,6 +45,9 @@ export async function getJson(p: LabSetup, ...args: string[]): Promise<Record<st
   try { return JSON.parse(r.stdout); } catch { return undefined; }
 }
 
+/** GiB of a size such as 4Gi or 512Mi. */
+const gib = (q: unknown) => { const m = /^(\d+(?:\.\d+)?)(Gi|Mi|Ti)?$/.exec(String(q ?? '')); return m ? Number(m[1]) * ({ Mi: 1 / 1024, Gi: 1, Ti: 1024 } as Record<string, number>)[m[2] ?? 'Gi'] : NaN; };
+
 const cond = (o: Record<string, any> | undefined, type: string) => (o?.status?.conditions ?? []).find((c: { type: string }) => c.type === type)?.status;
 
 /** Waits until an application of apps.cozystack.io is Ready and WorkloadsReady. */
@@ -67,6 +70,10 @@ export async function ensureSpec(p: LabSetup, plural: string, name: string, diff
 /** Orders with users web and report and the database orders, Ready. */
 export async function ensureOrders(p: LabSetup): Promise<void> {
   await ensureSpec(p, 'postgreses', 'orders', (s) => !s.users?.web || !s.users?.report || !s.databases?.orders?.roles?.readonly?.includes('report'), ORDERS_USERS_PATCH);
+  // A shrink left in place (the last task of c1.change-app) keeps the release failed: give the order its volume size back.
+  const claim = await getJson(p, 'pvc', '-n', 'tenant-academy', 'postgres-orders-1');
+  const have = String(claim?.spec?.resources?.requests?.storage ?? '');
+  if (have) await ensureSpec(p, 'postgreses', 'orders', (s) => gib(s.size) < gib(have), JSON.stringify({ spec: { size: have } }));
   await untilReady(p, 'postgreses', 'orders');
 }
 
