@@ -182,7 +182,7 @@ export const threeBroken: CozyLab = {
       minutes: '30–45',
       body: [
         bi(
-          'Поды фронтенда `web` в кластере `front` не могут подключиться к базе `orders`. Найдите причину и верните подключение. Готовую команду даёт только подсказка к выпуску нового пароля, а остальное вспомните сами: где в своём кластере вы читаете журнал пода, где в тенанте видно состояние пароля и как передать сервису новый пароль.',
+          'Поды фронтенда `web` в кластере `front` не могут подключиться к базе `orders`. Найдите причину и верните подключение. Готовую команду даёт только подсказка о новом пароле, а остальное вспомните сами: где в своём кластере вы читаете журнал пода, где в тенанте видно состояние пароля и как передать сервису новый пароль.',
           'The pods of the frontend `web` in cluster `front` cannot connect to the database `orders`. Find the cause and bring the connection back. Only the hint for minting a new password gives a ready command; remember the rest yourself: where in your own cluster you read a pod’s log, where the tenant shows the state of a password, and how to hand a new password to a service.',
         ),
       ],
@@ -199,7 +199,7 @@ export const threeBroken: CozyLab = {
           id: 'cred-minted',
           text: bi('Для пользователя web выпущен новый пароль', 'A new password is minted for user `web`'),
           hint: bi(
-            'Пароль выпускает подресурс `mint` объекта Credential, а тело запроса уже лежит в файле `credential-request.json` в домашней папке: `kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-orders.web/mint -f credential-request.json`. Новый пароль будет в поле `status.password` ответа.',
+            'Новый пароль выдаёт подресурс `mint` объекта Credential, а тело запроса уже лежит в файле `credential-request.json` в домашней папке: `kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-orders.web/mint -f credential-request.json`. Новый пароль будет в поле `status.password` ответа.',
             'The subresource `mint` of the Credential mints a password, and the request body is already in the file `credential-request.json` in the home folder: `kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-orders.web/mint -f credential-request.json`. The new password is in the field `status.password` of the answer.',
           ),
           check: (f) => { const w = web(f.c); return !!w && w.state === 'Minted' && w.revokes >= 1; },
