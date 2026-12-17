@@ -1,4 +1,9 @@
 # agent-proof gate. This file is a gate file: changing it needs owner approval.
+#
+# The vitest jobs give the verdict a run of the whole Vitest suite on the head
+# and, for a pull request, a run of the changed test files against the base
+# code, so a fix(...) pull request is judged on whether its new tests fail
+# before the fix (AP-TEST-006).
 name: agent-proof
 on:
   pull_request:
@@ -7,7 +12,18 @@ on:
     types: [submitted, dismissed]
 permissions: {}
 jobs:
+  vitest:
+    name: vitest
+    permissions: {contents: read}
+    uses: tym83/agent-proof/.github/workflows/vitest.yml@f6a10d19389b2ca338ff69c639d51d87920f7021 # v0.5.0
+    with:
+      working-directory: web
+      shards: 2
   verdict:
     name: agent-proof
+    needs: [vitest]
+    if: ${{ always() }} # a skipped required check counts as passed
     permissions: {contents: read, pull-requests: read, actions: read}
-    uses: tym83/agent-proof/.github/workflows/acceptance.yml@5583b0ebf2e1b241ada54df3623ebbbe07bc5b05 # v0.3.0
+    uses: tym83/agent-proof/.github/workflows/acceptance.yml@f6a10d19389b2ca338ff69c639d51d87920f7021 # v0.5.0
+    with:
+      vitest-tests: agent-proof-vitest
