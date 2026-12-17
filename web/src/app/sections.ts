@@ -65,7 +65,7 @@ export function renderSection(s: Section, c: SectionCtx): { el: HTMLElement; mou
     }
     case 'callout': {
       el.classList.add(`callout`, `tone-${s.tone}`);
-      el.append(h('p.callout-tag', {}, icon(s.tone === 'warn' || s.tone === 'cost' ? 'warn' : 'doc'), t(s.title ?? CALLOUT[s.tone])), prose(s.body));
+      el.append(h('p.callout-tag', {}, icon(s.tone === 'warn' || s.tone === 'cost' ? 'warn' : 'doc'), t(s.title ?? CALLOUT[s.tone])), prose(s.body), s.action ? h('p.callout-action', {}, h('a.btn.primary', { href: s.action.href }, t(s.action.label))) : '');
       onVisible(el, done, 0.25);
       return { el };
     }

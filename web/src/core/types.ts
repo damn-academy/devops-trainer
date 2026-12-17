@@ -260,6 +260,8 @@ export interface CalloutSection extends SectionBase {
   tone: 'note' | 'warn' | 'why' | 'cost' | 'cleanup';
   title?: Bi;
   body: Bi;
+  /** A button under the text, for the step the callout leads to (the exam from a closing lesson). */
+  action?: { label: Bi; href: string };
 }
 
 /** An engine-specific widget registered by a module (flowlab board, cluster view…). */
