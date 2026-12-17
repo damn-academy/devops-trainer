@@ -74,6 +74,11 @@ async function checkpoint(cluster: string, at: number, seed?: { data: Uint8Array
     const previous = items.at(-1)!;
     if (previous.bucket === location.bucket && previous.key.startsWith(`${location.prefix}/wals/`)) prior = { key: previous.key, bucket: previous.bucket, data: await materialize(cluster, previous.key, previous.bucket) };
   }
+  // A segment is stored as a delta to the previous one, so reading it back
+  // replays its whole chain. Every MAX_CHAIN segments the archive stores the
+  // full database instead, which keeps a restore (and the first write after
+  // the baseline was lost) bounded however long the load ran.
+  if (prior && chainDepth(cluster, prior.key, prior.bucket) >= MAX_CHAIN) prior = undefined;
   const current = seed?.data ?? await gunzip(await dumpDatabase(cluster));
   const payload = prior ? await encodeDelta(prior.data, current) : await gzip(current);
   s3store.putBinary(location.bucket, key, payload, 'application/gzip');
@@ -82,6 +87,21 @@ async function checkpoint(cluster: string, at: number, seed?: { data: Uint8Array
   checkpoints.set(cluster, items);
 }
 observeDatabaseWrites(checkpoint);
+
+const MAX_CHAIN = 32;
+/** How many deltas lie between this archived object and a full copy of the database. */
+function chainDepth(cluster: string, key: string, bucket: string): number {
+  const index = new Map((checkpoints.get(cluster) ?? []).map((c) => [`${c.bucket}/${c.key}`, c]));
+  let depth = 0;
+  for (let c = index.get(`${bucket}/${key}`); c?.parent && depth <= MAX_CHAIN; c = index.get(`${c.parent.bucket}/${c.parent.key}`)) depth++;
+  return depth;
+}
+/** The delta-chain depths of a cluster's archived WAL segments, oldest first (tests). */
+export function walChainDepths(cluster: string): number[] {
+  return (checkpoints.get(cluster) ?? []).filter((c) => c.key.includes('/wals/')).map((c) => chainDepth(cluster, c.key, c.bucket));
+}
+/** Whether the last archived content is kept in memory, so the next segment needs no replay (tests). */
+export function hasArchiveBaseline(cluster: string): boolean { return latest.has(cluster); }
 
 async function materialize(cluster: string, key: string, bucket: string): Promise<Uint8Array> {
   const index = new Map((checkpoints.get(cluster) ?? []).map((c) => [`${c.bucket}/${c.key}`, c]));

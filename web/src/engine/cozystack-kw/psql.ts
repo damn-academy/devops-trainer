@@ -177,7 +177,9 @@ export function parkDatabase(cluster: string): Promise<void> {
     dbs.delete(cluster);
     rawExec.delete(cluster); rawQuery.delete(cluster); txOpen.delete(cluster);
     await pg.close();
-    for (const closed of closeObservers) closed(cluster);
+    // Parking keeps the data as it is, so observers of a closed (replaced or
+    // dropped) database are not told: the WAL archive keeps its in-memory
+    // baseline, and the next write after `\q` does not replay the archive.
   });
 }
 
