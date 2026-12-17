@@ -22,13 +22,42 @@ try {
   const baselineRssKiB = await rss();
   const baselineWasm = await page.evaluate(() => ({ management: globalThis.__cozystackTab.loaded.kube.wasmMemoryBytes(), cozy: globalThis.__cozystackTab.loaded.cozy.wasmMemoryBytes?.() }));
   const fixtures = process.env.E4_FIXTURES ? Object.fromEntries(['tenant-crds', 'kubernetes', 'kubernetes-nodes'].map((f) => [f, parseAllDocuments(fs.readFileSync(`${process.env.E4_FIXTURES}/${f}.yaml`, 'utf8')).map((d) => d.toJS()).filter(Boolean)])) : undefined;
-  const result = await page.evaluate(async (fixtures) => {
+  // E4_ORDER=1: the learner's path of module 9. Tenant academy and the applications
+  // Kubernetes front and KubernetesNodes front-workers are ordered through
+  // apps.cozystack.io; the 1.8.0 charts render in the tab and the E4 controller
+  // builds the cluster from what they render (lab draft order-cluster).
+  const order = !!process.env.E4_ORDER;
+  const result = await page.evaluate(async ({ fixtures, order }) => {
     const tab = globalThis.__cozystackTab;
     const { createTenantRuntime } = await import('/src/engine/cozystack-kw/tenantk8s/runtime.ts');
     const { reconcileWorkers } = await import('/src/engine/cozystack-kw/tenantk8s/kubelet.ts');
     const start = performance.now();
     let runtime;
-    if (fixtures) {
+    if (order) {
+      const post = async (ns, plural, kind, name, spec) => {
+        const r = await tab.fetch(`/apis/apps.cozystack.io/v1alpha1/namespaces/${ns}/${plural}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ apiVersion: 'apps.cozystack.io/v1alpha1', kind, metadata: { name }, spec }) });
+        if (!r.ok && r.status !== 409) throw new Error(`${kind} ${name}: ${await r.text()}`);
+      };
+      // A quota that fits two u1.medium workers with the control plane and etcd:
+      // the tenant chart turns cpu into requests.cpu with Cozystack's allocation
+      // ratio of 10 (transcripts 02 and 08), so 24 CPU admit only 2.4 cores of requests.
+      await post('tenant-root', 'tenants', 'Tenant', 'academy', { resourceQuotas: { cpu: '100', memory: '256Gi', storage: '500Gi' } });
+      for (let n = 0; n < 120; n++) { if (!(await tab.kubectl(['get', 'ns', 'tenant-academy'])).code) break; await new Promise((r) => setTimeout(r, 1000)); }
+      await post('tenant-academy', 'kuberneteses', 'Kubernetes', 'front', { version: 'v1.35', controlPlane: { replicas: 2 } });
+      await post('tenant-academy', 'kubernetesnodeses', 'KubernetesNodes', 'front-workers', { cluster: 'front', minReplicas: 2, maxReplicas: 3, instanceType: 'u1.medium' });
+      const { tenantClusters } = await import('/src/engine/cozystack-kw/tenantk8s/controller.ts');
+      for (let n = 0; n < 600 && !runtime; n++) { await new Promise((r) => setTimeout(r, 1000)); runtime = tenantClusters.get('tenant-academy/kubernetes-front')?.runtime; }
+      if (!runtime) {
+        const hr = await tab.kubectl(['get', 'hr,kamajicontrolplanes,machines', '-n', 'tenant-academy']);
+        throw new Error(`ordered cluster did not start its tenant API in 600 s\n${hr.stdout}${hr.stderr}`);
+      }
+      for (let n = 0; n < 300; n++) {
+        const nodes = JSON.parse((await runtime.kubectl(['get', 'nodes', '-o', 'json'])).stdout || '{"items":[]}').items;
+        if (nodes.filter((x) => x.status?.conditions?.some((c) => c.type === 'Ready' && c.status === 'True')).length >= 2) break;
+        if (n === 299) throw new Error(`worker nodes not Ready: ${nodes.map((x) => x.metadata.name).join(' ')}`);
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+    } else if (fixtures) {
       const crds = await tab.kubectl(['create', '-f', '-'], JSON.stringify({ apiVersion: 'v1', kind: 'List', items: fixtures['tenant-crds'] }));
       if (crds.code && !crds.stderr.includes('AlreadyExists')) throw new Error(crds.stderr);
       await tab.kubectl(['wait', '--for=condition=Established', 'crd', '--all', '--timeout=90s']);
@@ -43,9 +72,10 @@ try {
     } else runtime = await createTenantRuntime();
     const startupMs = performance.now() - start;
     const vm = { metadata: { name: 'front-worker-00000' }, spec: { domain: { cpu: { cores: 2 }, memory: { guest: '4Gi' } } }, status: { phase: 'Running', conditions: [{ type: 'Ready', status: 'True' }] } };
-    const timer = fixtures ? undefined : setInterval(() => reconcileWorkers(runtime.client, [vm]).catch(console.error), 1000);
+    const real = !!(fixtures || order);
+    const timer = real ? undefined : setInterval(() => reconcileWorkers(runtime.client, [vm]).catch(console.error), 1000);
     try {
-      if (!fixtures) await reconcileWorkers(runtime.client, [vm]);
+      if (!real) await reconcileWorkers(runtime.client, [vm]);
       const created = await runtime.kubectl(['create', 'deployment', 'web', '--image=nginx:1.27', '--replicas=2']);
       if (created.code) throw new Error(created.stderr);
       const rollout = await runtime.kubectl(['rollout', 'status', 'deployment/web', '--timeout=90s']);
@@ -97,9 +127,9 @@ try {
       const remoteManager = JSON.parse(remote.stdout).metadata.managedFields?.map((m) => m.manager);
       const kustomizations = await command('flux get kustomizations');
 
-      // What the operators wrote on the chart objects (fixtures only).
+      // What the operators wrote on the chart objects (fixtures or ordered applications).
       let chart;
-      if (fixtures) {
+      if (real) {
         const get = async (args) => { const r = await tab.kubectl([...args, '-n', 'tenant-academy', '-o', 'json']); return r.code ? { error: r.stderr } : JSON.parse(r.stdout); };
         const kcp = await get(['get', 'kamajicontrolplanes.controlplane.cluster.x-k8s.io', 'kubernetes-front']);
         const tcp = await get(['get', 'tenantcontrolplanes.kamaji.clastix.io', 'kubernetes-front']);
@@ -123,9 +153,16 @@ try {
         };
       }
 
-      return { startupMs, chart, gitops: { driftCorrected: true, pruned: true, revision, remote: { created: true, managers: remoteManager, kustomizations } }, tenant: JSON.parse(tenant.stdout).status, managementIsolation: management.code !== 0, tenantMemory: await runtime.memory(), managementWasm: tab.loaded.kube.wasmMemoryBytes(), cozyWasm: tab.loaded.cozy.wasmMemoryBytes?.() };
+      // The lab facts module 9 and 11 check: clusters (control plane, nodes, objects inside, Flux) and git.
+      const { collectExtensionFacts } = await import('/src/engine/cozystack-kw/ext.ts');
+      await import('/src/engine/cozystack-kw/extensions.ts');
+      const allFacts = await collectExtensionFacts(tab, undefined);
+      const facts = { clusters: allFacts.clusters?.map((c) => ({ name: c.name, ns: c.ns, controlPlane: c.controlPlane, nodes: c.nodes, flux: c.inside?.flux })), git: { commits: allFacts.git?.commits?.map((c) => c.message), applied: allFacts.git?.applied } };
+      if (real && !facts.clusters?.some((c) => c.name === 'front' && c.ns === 'tenant-academy')) throw new Error(`clusters facts lack front: ${JSON.stringify(facts.clusters)}`);
+      if (!facts.git.commits?.includes('Add database')) throw new Error(`git facts lack the commits: ${JSON.stringify(facts.git)}`);
+      return { startupMs, chart, facts, gitops: { driftCorrected: true, pruned: true, revision, remote: { created: true, managers: remoteManager, kustomizations } }, tenant: JSON.parse(tenant.stdout).status, managementIsolation: management.code !== 0, tenantMemory: await runtime.memory(), managementWasm: tab.loaded.kube.wasmMemoryBytes(), cozyWasm: tab.loaded.cozy.wasmMemoryBytes?.() };
     } finally { clearInterval(timer); globalThis.__e4runtime = runtime; }
-  }, fixtures);
+  }, { fixtures, order });
   result.baseline = { rendererRssKiB: baselineRssKiB, ...baselineWasm };
   result.rendererRssKiB = await rss();
   console.log(JSON.stringify(result, null, 2));

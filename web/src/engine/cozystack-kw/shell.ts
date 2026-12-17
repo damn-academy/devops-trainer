@@ -70,6 +70,8 @@ export class CozyShell implements Machine {
   private oneLine = false;
   readonly contexts: Contexts;
   private env: Record<string, string> = {};
+  /** The context the last kubectl or flux of the running line selected. */
+  private ranIn?: string;
 
   constructor(private tab: CozystackTab, private identity: () => Identity, private split: (line: string) => string[], private o: ShellOptions = {}) {
     this.record = o.record ?? newRecorder();
@@ -121,6 +123,7 @@ export class CozyShell implements Machine {
     }
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith('#')) return 0;
+    this.ranIn = undefined;
     if (trimmed !== this.history.at(-1)) this.history.push(trimmed);
     let captured = '';
     // The command is on record while it runs (exit -1), so a lab can see what a watch has printed so far.
@@ -164,6 +167,8 @@ export class CozyShell implements Machine {
     fact.exit = code;
     fact.out = clip(captured);
     fact.at = this.record.clock();
+    // The cluster the command went to: kubectl and flux select it from the kubeconfig (tenantk8s/contexts.ts).
+    if (this.ranIn) fact.context = this.ranIn;
     return code;
   }
 
@@ -223,6 +228,10 @@ export class CozyShell implements Machine {
       case 'k':
       case 'kubectl': return this.kubectl(args, io, env);
       default: {
+        if (cmd === 'flux') {
+          // flux selects its cluster as kubectl does; the probe has no effect on the stage's context.
+          try { const probe = new Contexts(undefined, (path) => workspace.path(path)); probe.select(args, env, this.files()); this.ranIn = probe.current; } catch { /* flux reports it */ }
+        }
         const ext = extensionCommand(cmd);
         if (ext) return ext.run(this.commandCtx(), args, io, env);
         io.err(`${cmd}: command not found (type help)\n`);
@@ -288,6 +297,7 @@ export class CozyShell implements Machine {
     try {
       selected = this.contexts.select(args, env, this.files());
       args = selected.args;
+      this.ranIn = this.contexts.current;
       if (args[0] === 'config') {
         const r = this.contexts.config(args, selected.config, selected.path, this.files());
         io.out(r.stdout); return r.code;
@@ -312,6 +322,7 @@ export class CozyShell implements Machine {
     const args0 = args;
     const w = args.findIndex((a) => a === '-w' || a === '--watch' || a === '--watch-only');
     if (w >= 0 && args[0] === 'get') return this.kubectlWatch(args.filter((_, i) => i !== w), args[w] === '--watch-only', io, target);
+    if (args[0] === 'wait') return this.kubectlWait(args, io, target);
     const dash = args.indexOf('--');
     if (!target && args[0] === 'exec' && dash > 0) return this.kubectlExec(args, dash, io);
     if (args[0] === 'edit') {
@@ -379,6 +390,36 @@ export class CozyShell implements Machine {
       for (const o of orderedByKubectl(r.stdout)) remember(this.record.ordered, { plural: o.kind.endsWith('s') ? `${o.kind}es` : `${o.kind}s`, name: o.name, ns: ns ?? this.nsOf(args, ''), via: 'kubectl', who: this.identity().user, at: this.record.clock() });
     }
     return r.code;
+  }
+
+  /**
+   * kubectl wait: kubectl's own wait holds the one in-process kubectl for as
+   * long as it waits, and the emulators' kubectl calls (Helm applying the very
+   * release the learner waits for) queue behind it until the timeout. The
+   * condition is checked with `--timeout=0s`, which kubectl reads as «check
+   * once», every second until it holds or the learner's --timeout (kubectl's
+   * default 30s) runs out; the output is that of the last check.
+   */
+  private async kubectlWait(args: string[], io: ShellIO, target?: ClusterEndpoint): Promise<number> {
+    const ti = args.findIndex((a) => a === '--timeout' || a.startsWith('--timeout='));
+    const raw = ti < 0 ? '30s' : args[ti] === '--timeout' ? args[ti + 1] ?? '' : args[ti].slice(10);
+    const timeoutMs = waitTimeoutMs(raw);
+    if (timeoutMs === undefined) { io.err(`error: invalid argument "${raw}" for "--timeout" flag: time: invalid duration "${raw}"\n`); return 1; }
+    const once = [...(ti < 0 ? args : args.filter((_, i) => i !== ti && !(args[ti] === '--timeout' && i === ti + 1))), '--timeout=0s'];
+    const end = Date.now() + timeoutMs;
+    for (;;) {
+      const r = target ? await target.kubectl(once) : await this.tab.kubectl([...once, ...this.asArgs()]);
+      // kubectl 1.37 says «condition not met» for a check with --timeout=0s.
+      const timedOut = r.code !== 0 && /timed out waiting for the condition|condition not met/.test(r.stderr);
+      if (!timedOut || Date.now() >= end || io.signal.aborted) {
+        io.out(this.tidy(r.stdout, args));
+        // The learner waited with a timeout: kubectl reports that as a timeout.
+        const err = this.tidy(r.stderr.replace(/^error: condition not met for (.*)$/m, 'error: timed out waiting for the condition on $1'), args);
+        if (err) io.err(err);
+        return io.signal.aborted && timedOut ? 130 : r.code;
+      }
+      await sleep(Math.min(1000, Math.max(0, end - Date.now())), io.signal);
+    }
   }
 
   /**
@@ -475,9 +516,23 @@ export class CozyShell implements Machine {
     let user = 'app';
     let db = '';
     let password = env.PGPASSWORD;
+    let sslmode = env.PGSSLMODE;
+    // libpq connection strings: 'host=… user=… dbname=… sslmode=…' as one argument or several words.
+    const conninfo = (word: string) => {
+      for (const kv of word.trim().split(/\s+/)) {
+        const m = /^([a-z_]+)=(.*)$/.exec(kv);
+        if (!m) return false;
+        const [, k, v] = m;
+        if (k === 'host' || k === 'hostaddr') host = v; else if (k === 'port') port = Number(v); else if (k === 'user') user = v;
+        else if (k === 'dbname') db = v; else if (k === 'password') password = v; else if (k === 'sslmode') sslmode = v;
+      }
+      return true;
+    };
     for (let i = 0; i < args.length; i++) {
+      if (!args[i].startsWith('-') && !args[i].includes('://') && /^[a-z_]+=/.test(args[i]) && conninfo(args[i])) continue;
       const uri = /^postgres(?:ql)?:\/\/(?:([^:@/]+)(?::([^@/]*))?@)?([^:/?]+)(?::\d+)?(?:\/([^?]*))?/.exec(args[i]);
       if (uri) {
+        sslmode = /[?&]sslmode=([a-z-]+)/.exec(args[i])?.[1] ?? sslmode;
         if (uri[1]) user = decodeURIComponent(uri[1]);
         if (uri[2] !== undefined) password = decodeURIComponent(uri[2]);
         host = uri[3];
@@ -526,6 +581,20 @@ export class CozyShell implements Machine {
     // scram-sha-256: the password is asked first, and an unknown role fails the same way as a
     // wrong password, so the answer does not tell which roles exist. The one exception is the
     // database owner `app`, which the tab lets in without a password (the lab text says so).
+    // Cozystack v1.8.0 postgres/templates/db.yaml: with tls.required (on by default when external is true)
+    // pg_hba is `hostssl all all all scram-sha-256` then `host all all all reject`, for every network client,
+    // pods of the tenant included (values.yaml, tls.required). libpq's default sslmode=prefer uses TLS.
+    const hrValues = (await this.tab.client.getOr(`/apis/helm.toolkit.fluxcd.io/v2/namespaces/${ns}/helmreleases/${cluster}`))?.spec?.values ?? {};
+    const tlsRequired = hrValues.tls?.required ?? !!hrValues.external;
+    const tls = sslmode !== 'disable';
+    const appName = cluster.replace(/^postgres-/, '');
+    const clientIp = tcp ? '192.168.100.1' : '10.244.0.1';
+    if (tlsRequired && !tls) {
+      const refusal = `FATAL:  pg_hba.conf rejects connection for host "${clientIp}", user "${user}", database "${db || user}", no encryption`;
+      recordConnection({ ns, app: appName, kind: 'Postgres', user, result: refusal, tls, address: host });
+      io.err(`psql: error: connection to server at "${host}" (${ip}), port 5432 failed: ${refusal}\n`);
+      return 2;
+    }
     const template = await this.tab.client.getOr(`/apis/cozystack.io/v1alpha1/namespaces/${ns}/credentialtemplates/${cluster}.${accountName(user)}`);
     // C0's unmanaged bootstrap role remains available; a declared app user must authenticate.
     const managed = !!template || wasManagedAccount(ns, cluster, user);
@@ -543,7 +612,7 @@ export class CozyShell implements Machine {
         password = typed;
       }
       const error = `FATAL:  password authentication failed for user "${user}"`;
-      if (!(await checkPassword(this.tab.client, { ns, app: cluster.replace(/^postgres-/, ''), kind: 'Postgres', user, password: password ?? '', error }))) {
+      if (!(await checkPassword(this.tab.client, { ns, app: cluster.replace(/^postgres-/, ''), kind: 'Postgres', user, password: password ?? '', error, tls, address: host }))) {
         io.err(`psql: error: connection to server at "${host}" (${ip}), port 5432 failed: FATAL:  password authentication failed for user "${user}"\n`);
         return 2;
       }
@@ -560,8 +629,9 @@ export class CozyShell implements Machine {
       return 2;
     }
     if (declared) await configurePostgres(`${ns}/${cluster}`, values);
-    if (user === 'app' && !managed) recordConnection({ ns, app, kind: 'Postgres', user, result: 'ok' });
-    this.open(`${ns}/${cluster}`, user, database, host, io, declared && user !== 'app');
+    if (user === 'app' && !managed) recordConnection({ ns, app, kind: 'Postgres', user, result: 'ok', tls, address: host });
+    // psql prints the TLS parameters of the session after its banner (shown when the learner chose an sslmode).
+    this.open(`${ns}/${cluster}`, user, database, host, io, declared && user !== 'app', tls && !!sslmode);
     return 0;
   }
 
@@ -583,9 +653,9 @@ export class CozyShell implements Machine {
     });
   }
 
-  private open(cluster: string, user: string, db: string, host: string, io: ShellIO, managed = false) {
+  private open(cluster: string, user: string, db: string, host: string, io: ShellIO, managed = false, ssl = false) {
     this.session = psqlSession(cluster, user, db, host, managed);
-    io.out('psql (18.1, server 18.1)\nType "help" for help.\n\n');
+    io.out(`psql (18.1, server 18.1)\n${ssl ? 'SSL connection (protocol: TLSv1.3, cipher: TLS_AES_256_GCM_SHA384, compression: off, ALPN: postgresql)\n' : ''}Type "help" for help.\n\n`);
   }
 
   /** A nano-like full-screen editor on a home file (the gitops lab's editor); raw keys only, so not in the one-line Sandbox terminal. */
@@ -710,6 +780,16 @@ export class CozyShell implements Machine {
  * refused eviction ("will retry after 5s") before the line saying its pod
  * was evicted. Returns the merged output and the stderr lines left over.
  */
+/** A kubectl --timeout value (Go duration, or a bare number of seconds) in ms; 0 checks once, negative waits a week. */
+export function waitTimeoutMs(raw: string): number | undefined {
+  if (/^-?\d+$/.test(raw)) { const n = Number(raw); return n < 0 ? 7 * 86400_000 : n * 1000; }
+  const m = /^(-)?((?:\d+(?:\.\d+)?(?:ms|s|m|h))+)$/.exec(raw);
+  if (!m) return undefined;
+  let ms = 0;
+  for (const [, n, u] of m[2].matchAll(/(\d+(?:\.\d+)?)(ms|s|m|h)/g)) ms += Number(n) * { ms: 1, s: 1000, m: 60_000, h: 3_600_000 }[u as 'ms' | 's' | 'm' | 'h'];
+  return m[1] ? 7 * 86400_000 : ms;
+}
+
 export function drainOrder(stdout: string, stderr: string): [string, string] {
   const out = stdout.replace(/\n$/, '').split('\n').filter((l, i, a) => l || i < a.length - 1);
   const rest: string[] = [];
@@ -738,6 +818,7 @@ export function drainOrder(stdout: string, stderr: string): [string, string] {
 }
 
 /** A command's output as the lab keeps it: the start and the end of a long one. */
+/** Output kept for lab goals: enough for the event list of a busy tenant (a goal looks for one line in it). */
 function clip(out: string): string {
-  return out.length > 6000 ? `${out.slice(0, 3000)}\n…\n${out.slice(-3000)}` : out;
+  return out.length > 40000 ? `${out.slice(0, 20000)}\n…\n${out.slice(-20000)}` : out;
 }

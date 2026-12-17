@@ -10,7 +10,7 @@ import { setLang } from '../src/core/i18n';
 import { lintRuStyle } from '../scripts/lint-ru-style.mjs';
 import type { Frame } from '../src/blocks/deep/explainers/kit';
 import { M1_CONCEPTS, M1_EXPLAINERS, M1_LESSONS, M1_MODULE, M1_QUIZ } from '../src/blocks/cozystack/c1/m1';
-import { free, podRefusal, quotaScene, start, type QuotaState } from '../src/blocks/cozystack/c1/m1/explainers/quota';
+import { free, podRefusal, quotaOut, quotaScene, start, type QuotaState } from '../src/blocks/cozystack/c1/m1/explainers/quota';
 import { checkC1Module } from './cozystack-c1-shape';
 
 /** Labs whose lesson exists but whose steps are still a draft (c1/labs/<slug>.draft.md); phase 2 empties this list. */
@@ -57,6 +57,7 @@ describe('the model «Квота тенанта»', () => {
   it('resolves every prediction to the expected option', () => {
     const expected: Record<string, [Record<string, unknown>, Set<string>, string]> = {
       'child-grew': [{}, new Set(['child-grew']), 'second'],
+      'own-full': [{}, new Set(['own-full']), 'first'],
       tenant: [{ order: 'tenant', childCpu: 6 }, new Set(), 'refused'],
     };
     for (const a of scene.asks ?? []) {
@@ -131,6 +132,30 @@ describe('the quota model, details', () => {
   it('prints teama\'s tenant-quota-allocated: storage from academy\'s pool', () => {
     const frames = quotaScene.run({ ...defaults, where: 'teama', preset: 't1.small', replicas: 1 } as never, new Set());
     expect(frames.find((f) => f.id === 'pod-1')!.state.out.join('\n')).toMatch(/tenant-quota-allocated\s+requests\.storage: 2Gi\/56Gi/);
+  });
+  it('sends the order through the HelmRelease, and the Helm controller starts the hook job', () => {
+    const frames = quotaScene.run({ ...defaults } as never, new Set());
+    expect(frames.map((f) => f.id)).toEqual(['start', 'order', 'accepted', 'install', 'pod-1', 'pod-2', 'hook', 'ready']);
+    expect(frames.find((f) => f.id === 'install')!.state).toMatchObject({ from: 'helm', at: 'cnpg' });
+    expect(frames.find((f) => f.id === 'hook')!.state).toMatchObject({ from: 'helm', hook: { st: 'running' } });
+    const refused = quotaScene.run({ ...defaults, where: 'teama', preset: 't1.medium', replicas: 1 } as never, new Set());
+    expect(refused.find((f) => f.id === 'refused-hook')!.state).toMatchObject({ from: 'helm', hook: { tenant: 'teama', st: 'refused' } });
+    expect(refused.at(-1)!.focus).toBe('helm');
+  });
+  it('takes teama\'s volumes out of academy\'s storage pool', () => {
+    const frames = quotaScene.run({ ...defaults, where: 'teama', preset: 't1.small', replicas: 1 } as never, new Set());
+    const s = frames.find((f) => f.id === 'pod-1')!.state;
+    expect(s.academy.childSto).toBe(2);
+    expect(quotaOut(s, 'academy').join('\n')).toMatch(/tenant-quota-allocated\s+requests\.cpu.*requests\.storage: 4Gi\/58Gi/);
+  });
+  it('builds the completion line from the outcome, not from the walkthrough', () => {
+    const line = (p: Record<string, unknown>, b = new Set<string>()) => quotaScene.doneFor!(quotaScene.run({ ...defaults, ...p } as never, b), { ...defaults, ...p } as never);
+    expect(line({})).toBeNull();
+    expect(line({}, new Set(['child-grew']))).toMatchObject({ ok: false });
+    expect(line({}, new Set(['child-grew']))!.text.ru).toContain('postgres-reports-2');
+    expect(line({ where: 'teama', preset: 't1.medium', replicas: 1 })!.text.ru).toContain('init-job');
+    expect(line({ order: 'tenant', childCpu: 6 })).toMatchObject({ ok: false });
+    expect(line({ order: 'tenant', childCpu: 3 })).toMatchObject({ ok: true });
   });
   it('jumps to the stop after a change', () => {
     const frames = quotaScene.run({ ...defaults, order: 'tenant', childCpu: 6 } as never, new Set());

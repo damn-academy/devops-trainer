@@ -6,8 +6,8 @@
 // the service account flux (role cozy:tenant:admin), which the
 // platform team hands over, the application Ready, and deleting the file
 // deleting the application with prune on; the HelmRelease itself is not
-// readable by any tenant level, so its deletion is read from the events). The labs themselves are drafted in
-// ../labs/front-git.draft.md and ../labs/db-git.draft.md.
+// readable by any tenant level, so its deletion is read from the events). The labs themselves are
+// ../labs/front-git.ts and ../labs/db-git.ts.
 
 import { bi } from '../../../../core/i18n';
 import { S, after, lab, lesson, src, text } from '../m10/shared';

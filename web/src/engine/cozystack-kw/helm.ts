@@ -11,6 +11,7 @@ import { registerState } from './ext';
 import { kafkaPoolManifests } from './apps/kafka-hooks';
 import { runHookScripts } from './hook-scripts';
 import { vmChartDocuments } from './vm/chart';
+import { CHART_GROUPS, type LazyCrds } from './crd-families';
 
 /** A value of a chart the emulator substitutes: `token` in the manifest becomes the value at `path` of the release's values. */
 export interface ChartSubst {
@@ -188,7 +189,7 @@ spec:
 
 export interface HelmEmulator { stop(): void }
 
-export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, chartVersion: string, onLog: (s: string) => void = () => {}): HelmEmulator {
+export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, chartVersion: string, onLog: (s: string) => void = () => {}, crds?: LazyCrds): HelmEmulator {
   const busy = new Set<string>();
   const releases = new Map<string, Obj>();
   const attempted = new Map<string, number>();
@@ -320,7 +321,11 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
       // (lineage-controller-webhook mutatingwebhookconfiguration.yaml rules), and
       // applicationdefinition_helmreconciler.go repoints every HelmRelease labelled
       // application.kind to that kind's chart.
+      // A chart may look up its operator's objects while it renders.
+      if (CHART_GROUPS[chartName]) await crds?.ensureGroup(CHART_GROUPS[chartName]);
       const rendered = (await releaseDocs(hr, chartName)).map((d) => /^kind:\s*HelmRelease\s*$/m.test(d) ? withLabels(d, nsLabels) : withLabels(d, /^kind:\s*Namespace\s*$/m.test(d) ? nsLabels : labels));
+      // An operator's CRDs are registered before its first object is applied.
+      await crds?.ensureFor(rendered);
       const main = rendered.filter((d) => !isHook(d));
       await validateStorage(kube, main, hr.metadata.namespace);
       const pre = rendered.filter((d) => new RegExp(`pre-${action}`).test(isHook(d) ?? ''));

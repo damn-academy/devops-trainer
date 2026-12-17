@@ -35,7 +35,13 @@ export const IDENTITY_LABELS: Record<string, ReturnType<typeof bi>> = {
 };
 
 export async function kubeSource(): Promise<{ wasmUrl: string; wasmExecUrl: string; wasmObject?: { base: string; sha256: string; bytes: number; encoding?: 'gzip' | 'zstd' } }> {
-  // The published node carries kube.wasm as a checksummed object; reuse it when the site has one.
+  // The platform's own kube.wasm (tools/cozy-wasm/publish.mjs) is the one
+  // shrunk with wasm-opt (tools/cozy-wasm/wasm-opt.sh): V8 keeps a module's
+  // bytes and compiled code for the life of the page, so it costs the tab
+  // less memory, and a streamed compile lets the browser cache the code.
+  const own = await fetch(`${ASSETS}kube.wasm`, { method: 'HEAD' }).catch(() => undefined);
+  if (own?.ok && /wasm/.test(own.headers.get('content-type') ?? '')) return { wasmUrl: `${ASSETS}kube.wasm`, wasmExecUrl: `${ASSETS}wasm_exec.js` };
+  // Otherwise the published node's kube.wasm, a checksummed object the Kubernetes courses share.
   const r = await fetch(NODE_JSON).catch(() => undefined);
   if (r?.ok && /json/.test(r.headers.get('content-type') ?? '')) {
     const b = await r.json() as { objects: string; kubeWasm: { sha256: string; bytes: number }; wasmExec: { sha256: string }; encoding?: 'gzip' | 'zstd' };

@@ -94,9 +94,12 @@ spec:
     backupID: "<status.backupId>"
 ```
 
-The restored database contains the backup-time rows even after the source
-rows have changed or been deleted. `bootstrap.recoveryTime` is an RFC3339
-point-in-time target. The tab restores the last committed checkpoint at or
+Without `bootstrap.recoveryTime` CloudNativePG has no recovery target: it
+restores the base backup and replays the archived WAL to its end, so the new
+database has the source's rows as the archive last saw them, including
+changes made after the backup. `bootstrap.recoveryTime` is an RFC3339
+point-in-time target; a time before a change restores the rows as they were
+then. The tab restores the last committed checkpoint at or
 before it, including actual values produced by `random()` and other volatile
 expressions. The PGlite backend's transaction state and WAL position determine when a
 committed change needs archiving, including writes inside SELECT functions

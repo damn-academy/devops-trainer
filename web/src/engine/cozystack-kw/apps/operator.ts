@@ -1,5 +1,5 @@
 // Shared reconciliation plumbing. Each operator supplies its own upstream shapes.
-import { apiPath, type Obj } from '../client';
+import { ApiError, apiPath, now, type Obj } from '../client';
 import type { Emulator, EmulatorEnv } from '../ext';
 import { quantityBytes } from '../tenant';
 
@@ -26,6 +26,7 @@ export async function ensureObjects(env: EmulatorEnv, objects: Obj[]): Promise<v
   const plurals: Record<string, string> = { Pod: 'pods', Service: 'services', Secret: 'secrets', PersistentVolumeClaim: 'persistentvolumeclaims' };
   const desiredPods = objects.filter((o) => o.kind === 'Pod');
   let restarted = false;
+  let refused = false;
   if (desiredPods.length) {
     const actual = (await env.client.get(apiPath('v1', 'pods', desiredPods[0].metadata.namespace))).items as Obj[];
     const uid = desiredPods[0].metadata.ownerReferences[0].uid;
@@ -38,8 +39,18 @@ export async function ensureObjects(env: EmulatorEnv, objects: Obj[]): Promise<v
   for (const obj of objects) {
     const collection = apiPath(obj.apiVersion, plurals[obj.kind], obj.metadata.namespace);
     const path = `${collection}/${obj.metadata.name}`;
+    // Ordered creation as a StatefulSet's: after a refused pod the next ordinals wait.
+    if (refused && obj.kind === 'Pod') continue;
     const current = await env.client.getOr(path);
-    if (!current) { await env.client.ensure(collection, obj); continue; }
+    if (!current) {
+      try { await env.client.ensure(collection, obj); }
+      catch (e) {
+        // A pod the admission refuses (the tenant quota) leaves the event its controller records and the rest of the set waits.
+        if (obj.kind === 'Pod' && e instanceof ApiError && e.status === 403) { await failedCreate(env, obj, e); refused = true; continue; }
+        throw e;
+      }
+      continue;
+    }
     if (obj.kind === 'Pod') {
       // Compare the submitted spec, not admission-defaulted LimitRange resources.
       const changed = current.metadata.annotations?.['engine.cozystack.io/container-spec'] !== obj.metadata.annotations?.['engine.cozystack.io/container-spec'];
@@ -51,6 +62,23 @@ export async function ensureObjects(env: EmulatorEnv, objects: Obj[]): Promise<v
       if (current.spec.type !== obj.spec.type || JSON.stringify(current.spec.selector) !== JSON.stringify(obj.spec.selector)) await env.client.merge(path, { spec: { type: obj.spec.type, selector: obj.spec.selector } });
     }
   }
+}
+/**
+ * The Warning event a StatefulSet controller records when the API refuses a pod
+ * (kube-controller-manager pkg/controller/statefulset/stateful_pod_control.go:
+ * reason FailedCreate, "create Pod <pod> in StatefulSet <set> failed error: <admission error>").
+ * The operators here create the data pods of their StatefulSets (rfr-…, the set is the pod name without its ordinal).
+ */
+export async function failedCreate(env: EmulatorEnv, pod: Obj, e: ApiError): Promise<void> {
+  const ns = pod.metadata.namespace, set = String(pod.metadata.name).replace(/-\d+$/, '');
+  let message = e.body;
+  try { message = JSON.parse(e.body).message ?? e.body; } catch { /* plain text */ }
+  const name = `${set}.failedcreate.${pod.metadata.name}`;
+  const path = apiPath('v1', 'events', ns, name);
+  const text = `create Pod ${pod.metadata.name} in StatefulSet ${set} failed error: ${message}`;
+  const old = await env.client.getOr(path);
+  if (old) { await env.client.merge(path, { count: (old.count ?? 1) + 1, lastTimestamp: now(), message: text }); return; }
+  await env.client.ensure(apiPath('v1', 'events', ns), { apiVersion: 'v1', kind: 'Event', metadata: { name, namespace: ns }, involvedObject: { apiVersion: 'apps/v1', kind: 'StatefulSet', name: set, namespace: ns }, type: 'Warning', reason: 'FailedCreate', message: text, source: { component: 'statefulset-controller' }, firstTimestamp: now(), lastTimestamp: now(), count: 1 });
 }
 export function watchOperator(env: EmulatorEnv, name: string, version: string, plural: string, reconcile: (obj: Obj) => Promise<void>): Emulator {
   let stopped = false;

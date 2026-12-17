@@ -1,0 +1,253 @@
+// Lab c1.front-git «Фронтенд из Git» (module 11, lesson lab-front-git):
+// Flux's source-controller and kustomize-controller in cluster front, a
+// GitRepository and a Kustomization for the folder front of the team's
+// repository, a change of replicas through a commit, and at the end,
+// without a ready command, a change made in the cluster bypassing Git that
+// Flux reverts at the next reconciliation. Sources: Flux v2 (`flux install
+// --components`, source.toolkit.fluxcd.io/v1 GitRepository,
+// kustomize.toolkit.fluxcd.io/v1 Kustomization with prune and drift
+// correction through server-side apply); the GitOps model of E4
+// (cloudlab/gitops, cozystack-kw/gitops).
+
+import { bi } from '../../../../core/i18n';
+import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
+import { WEB_INGRESS, deployment, ensureFront, ensureWeb, front, typedIn, wentTo } from './clusters';
+
+/** The folder `front` of the team's repository: the objects module 10 left in the cluster. */
+export const REPO_FRONT: Record<string, string> = {
+  'front/web-deployment.yaml': `apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: default
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+      - name: web
+        image: nginx:1.27
+        ports:
+        - containerPort: 80
+`,
+  'front/web-service.yaml': `apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: default
+spec:
+  selector:
+    app: web
+  ports:
+  - port: 80
+    targetPort: 80
+`,
+  'front/web-ingress.yaml': WEB_INGRESS,
+};
+
+const FLUX_BLANK = bi(`apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: team
+  namespace: flux-system
+spec:
+  interval: 1m
+  url: ""                 # впишите: адрес репозитория команды http://git.lab/team.git
+  ref:
+    branch: ""            # впишите: ветку main
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: front-apps
+  namespace: flux-system
+spec:
+  interval: 1m
+  path: ""                # впишите: папку ./front
+  prune: ""               # впишите: удалять объекты, файлы которых исчезли из Git, true без кавычек
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: ""              # впишите: имя GitRepository выше
+`, `apiVersion: source.toolkit.fluxcd.io/v1
+kind: GitRepository
+metadata:
+  name: team
+  namespace: flux-system
+spec:
+  interval: 1m
+  url: ""                 # fill in: the team's repository http://git.lab/team.git
+  ref:
+    branch: ""            # fill in: the branch main
+---
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: front-apps
+  namespace: flux-system
+spec:
+  interval: 1m
+  path: ""                # fill in: the folder ./front
+  prune: ""               # fill in: delete objects whose files left Git, true without quotes
+  wait: true
+  sourceRef:
+    kind: GitRepository
+    name: ""              # fill in: the name of the GitRepository above
+`);
+
+const flux = (c: CozyFacts, kind: string, name: string) => front(c)?.inside.flux.find((x) => x.kind === kind && x.name === name && x.ns === 'flux-system');
+const head = (c: CozyFacts) => (c.git?.commits ?? []).filter((x) => x.repo === 'team');
+/** The learner's commit that sets replicas of Deployment web to 3 in front/web-deployment.yaml. */
+const threeCommit = (c: CozyFacts) => head(c).find((x) => /^\s*replicas:\s*3\s*$/m.test(x.files['front/web-deployment.yaml'] ?? ''));
+/** A command of the learner that changes the replicas of web inside the cluster. */
+const changesReplicas = /\b(scale\b.*--replicas|patch\b.*replicas|edit\s+(deploy|deployment)|apply\b|set\s+replicas)/;
+const setsThree = /--replicas[= ]3\b|"replicas"\s*:\s*3\b|replicas:\s*3\b/;
+
+export const frontGit: CozyLab = {
+  id: 'c1.front-git',
+  title: bi('Фронтенд из Git', 'The frontend from Git'),
+  intro: bi(
+    'Команда хочет, чтобы описание фронтенда жило в репозитории, а кластер сам приходил к записанному там. Вы установите в кластер `front` контроллеры Flux, направите их на папку `front` репозитория команды, поменяете число подов фронтенда коммитом и проследите, как изменение дойдёт до кластера, а затем сами проверите, что правку в обход Git кластер не удерживает.',
+    'The team wants the description of its frontend to live in the repository and the cluster to come to what is written there by itself. You will install the Flux controllers into cluster `front`, point them at the folder `front` of the team’s repository, change the number of frontend pods with a commit and follow the change into the cluster, and then check for yourself that the cluster does not keep a change made bypassing Git.',
+  ),
+  identity: 'academy-admin',
+  panel: 'terminal',
+  files: { 'flux-front.yaml': FLUX_BLANK },
+  async setup(s) {
+    await ensureFront(s);
+    // A learner who already works on the lab keeps the pods and commits they made.
+    if (s.reached.length) return;
+    await ensureWeb(s, 2);
+    await s.clusterKubectl('front', ['apply', '-f', '-'], WEB_INGRESS);
+    await s.gitCommit('team', REPO_FRONT, 'Describe the frontend of the Orders team');
+  },
+  parts: [
+    {
+      id: 'install',
+      title: bi('Flux в кластере', 'Flux in the cluster'),
+      minutes: '0–8',
+      body: [
+        bi(
+          'Установите в кластер `front` два контроллера Flux: source-controller забирает содержимое репозитория, а kustomize-controller применяет его в кластер. Команда `flux install` работает с тем кластером, на который смотрит kubeconfig, а без kubeconfig кластера она ушла бы в тенант платформы, где администратору тенанта не разрешено создавать пространства имён и CRD. Поэтому наберите `flux install --context front --components=source-controller,kustomize-controller`. Когда установка закончится, выведите поды пространства имён `flux-system` командой `kubectl --context front get pods -n flux-system`.',
+          'Install two Flux controllers into cluster `front`: source-controller fetches the repository’s contents, and kustomize-controller applies them to the cluster. `flux install` works on whichever cluster the kubeconfig points to, and without the cluster’s kubeconfig it would go to the platform’s tenant, where a tenant administrator may not create namespaces and CRDs. So type `flux install --context front --components=source-controller,kustomize-controller`. When the install finishes, list the pods of the namespace `flux-system` with `kubectl --context front get pods -n flux-system`.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'flux-installed',
+          text: bi('В кластере front работают source-controller и kustomize-controller', 'source-controller and kustomize-controller run in cluster `front`'),
+          hint: bi('Наберите `flux install --context front --components=source-controller,kustomize-controller`.', 'Type `flux install --context front --components=source-controller,kustomize-controller`.'),
+          check: (f) => ['source-controller', 'kustomize-controller'].every((n) => { const d = front(f.c)?.inside.deployments.find((x) => x.name === n && x.ns === 'flux-system'); return !!d && d.ready >= 1; }),
+        },
+        {
+          id: 'flux-seen',
+          text: bi('Поды flux-system выведены', 'The pods of `flux-system` are listed'),
+          hint: bi('Наберите `kubectl --context front get pods -n flux-system`.', 'Type `kubectl --context front get pods -n flux-system`.'),
+          check: (f) => !!typedIn(f.c, 'cluster', /\bget\s+(pods?|po)\b.*flux-system/, (t) => t.exit === 0 && t.out.includes('source-controller')),
+        },
+      ],
+    },
+    {
+      id: 'source',
+      title: bi('Flux смотрит в репозиторий', 'Flux watches the repository'),
+      minutes: '8–18',
+      body: [
+        bi(
+          'В заготовке `flux-front.yaml` два объекта. GitRepository `team` говорит source-controller, откуда и как часто забирать репозиторий, а Kustomization `front-apps` — какую папку из него применять и удалять ли объекты, файлы которых исчезли из Git. Впишите адрес `http://git.lab/team.git`, ветку `main`, папку `./front`, `prune: true` и имя `team` в ссылке на источник, примените файл командой `kubectl --context front apply -f flux-front.yaml` и следите за сверкой командой `flux get kustomizations --context front --watch`, пока `front-apps` не станет Ready с версией ветки в столбце REVISION.',
+          'The draft `flux-front.yaml` has two objects. The GitRepository `team` tells source-controller where to fetch the repository from and how often, and the Kustomization `front-apps` tells which folder of it to apply and whether to delete objects whose files left Git. Fill in the address `http://git.lab/team.git`, the branch `main`, the folder `./front`, `prune: true` and the name `team` in the source reference, apply the file with `kubectl --context front apply -f flux-front.yaml` and watch the reconciliation with `flux get kustomizations --context front --watch` until `front-apps` is Ready with the branch’s revision in the REVISION column.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'source-ready',
+          text: bi('GitRepository team готов и забрал ветку main', 'The GitRepository `team` is ready and has fetched the branch `main`'),
+          hint: bi('Впишите адрес и ветку в `flux-front.yaml` и примените его с kubeconfig кластера front.', 'Fill in the address and the branch in `flux-front.yaml` and apply it with the kubeconfig of cluster front.'),
+          check: (f) => { const g = flux(f.c, 'GitRepository', 'team'); return !!g?.ready && g.revision.startsWith('main@'); },
+        },
+        {
+          id: 'ks-ready',
+          text: bi('Kustomization front-apps применила папку ./front и удаляет пропавшие из Git объекты', 'The Kustomization `front-apps` applied the folder `./front` and prunes objects that left Git'),
+          hint: bi('Наберите `flux get kustomizations --context front`: в сообщении Ready причина, если папка или источник указаны неверно.', 'Type `flux get kustomizations --context front`: the Ready message gives the reason if the folder or the source is wrong.'),
+          check: (f) => {
+            const k = flux(f.c, 'Kustomization', 'front-apps');
+            const g = flux(f.c, 'GitRepository', 'team');
+            return !!k?.ready && k.prune === true && /^(\.\/)?front\/?$/.test(k.path ?? '') && !!g && k.revision === g.revision;
+          },
+        },
+      ],
+    },
+    {
+      id: 'change',
+      title: bi('Изменение через Git', 'A change through Git'),
+      minutes: '18–28',
+      body: [
+        bi(
+          'Склонируйте репозиторий командой `git clone http://git.lab/team.git` и перейдите в него командой `cd team`. Поменяйте в файле `front/web-deployment.yaml` число подов с двух на три командой `nano front/web-deployment.yaml`, затем `git add front/web-deployment.yaml`, `git commit -m "Run three frontend pods"` и `git push`.',
+          'Clone the repository with `git clone http://git.lab/team.git` and go into it with `cd team`. Change the number of pods in `front/web-deployment.yaml` from two to three with `nano front/web-deployment.yaml`, then run `git add front/web-deployment.yaml`, `git commit -m "Run three frontend pods"` and `git push`.',
+        ),
+        bi(
+          'Следите за подами фронтенда командой `kubectl --context front get pods -w`: третий под появится после следующей сверки, не позже чем через минуту. Если не хотите ждать, запустите сверку сразу командой `flux reconcile kustomization front-apps --with-source --context front`.',
+          'Watch the frontend pods with `kubectl --context front get pods -w`: the third pod appears after the next reconciliation, within a minute. If you do not want to wait, start the reconciliation at once with `flux reconcile kustomization front-apps --with-source --context front`.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'committed',
+          text: bi('На ветке main есть коммит, который ставит Deployment web три пода', 'A commit on `main` sets Deployment `web` to three pods'),
+          hint: bi('Поменяйте `replicas: 2` на `replicas: 3` в `front/web-deployment.yaml`, сделайте коммит и `git push`.', 'Change `replicas: 2` to `replicas: 3` in `front/web-deployment.yaml`, commit and `git push`.'),
+          check: (f) => !!threeCommit(f.c),
+        },
+        {
+          id: 'applied',
+          text: bi('Flux применил коммит: у web три готовых пода', 'Flux applied the commit: `web` has three ready pods'),
+          hint: bi('Подождите сверку или запустите её командой `flux reconcile kustomization front-apps --with-source --context front`.', 'Wait for the reconciliation or start it with `flux reconcile kustomization front-apps --with-source --context front`.'),
+          check: (f) => {
+            const c = threeCommit(f.c);
+            const d = deployment(f.c, 'web');
+            const k = flux(f.c, 'Kustomization', 'front-apps');
+            return !!c && !!d && d.replicas === 3 && d.ready === 3 && !!k && k.revision.endsWith(c.sha);
+          },
+        },
+      ],
+    },
+    {
+      id: 'drift',
+      title: bi('Правка в обход Git', 'A change bypassing Git'),
+      minutes: '28–35',
+      body: [
+        bi(
+          'Проверьте сами, что кластер не держит правку, сделанную в обход Git: поменяйте число подов фронтенда прямо в кластере `front` и убедитесь, что через минуту оно вернулось к записанному в репозитории. Готовых команд здесь нет.',
+          'Check for yourself that the cluster does not keep a change made bypassing Git: change the number of frontend pods right in cluster `front` and make sure that a minute later it is back to what the repository records. There are no ready commands here.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'drift',
+          text: bi('Число подов, изменённое в кластере, Flux вернул к записанному в Git', 'Flux brought the number of pods changed in the cluster back to what Git records'),
+          hint: bi('Число подов меняется так же, как в модуле 10, когда вы убирали поды фронтенда; затем подождите минуту и посмотрите на Deployment снова. Сами возвращать три пода не нужно, и приостанавливать Flux тоже.', 'The number of pods changes the same way as in module 10, when you removed the frontend pods; then wait a minute and look at the Deployment again. Do not bring back three pods yourself, and do not suspend Flux.'),
+          check: (f) => {
+            const at = f.done.get('applied');
+            if (at === undefined) return false;
+            const lines = f.c.typed.filter((t) => t.at > at && wentTo(t) === 'cluster' && t.exit === 0);
+            const change = lines.filter((t) => changesReplicas.test(t.line) && /\bweb\b/.test(t.line) && !setsThree.test(t.line)).at(-1);
+            if (!change) return false;
+            const after = lines.filter((t) => t.at > change.at);
+            const k = flux(f.c, 'Kustomization', 'front-apps');
+            const d = deployment(f.c, 'web');
+            return !after.some((t) => changesReplicas.test(t.line) && setsThree.test(t.line))
+              && !f.c.typed.some((t) => t.at > at && /\bflux\s+suspend\b/.test(t.line) && t.exit === 0)
+              && !!k?.ready && !k.suspended && !!d && d.replicas === 3
+              && after.some((t) => /\bget\s+(deploy|deployments?|deployment\.apps|pods?|po)\b/.test(t.line) && (/\bweb\s+3\/3\b/.test(t.out) || (t.out.match(/^web-\S+\s+1\/1\s+Running/gm)?.length ?? 0) === 3));
+          },
+        },
+      ],
+    },
+  ],
+};
+

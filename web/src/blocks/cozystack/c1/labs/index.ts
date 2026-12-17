@@ -5,14 +5,31 @@ import type { CozyLab } from '../../../../engine/cozystack-kw/lab-types';
 import { backupOrders } from './backup-orders';
 import { billingExternal, billingVm } from './billing-vm';
 import { bucketExports } from './bucket-exports';
+import { dbExternal } from './db-external';
+import { dbGit } from './db-git';
+import { frontCluster } from './front-cluster';
+import { frontGit } from './front-git';
+import { frontHttps } from './front-https';
 import { kafkaEvents } from './kafka-events';
+import { loadAlert } from './load-alert';
+import { orderCluster } from './order-cluster';
 import { rabbitmqJobs } from './rabbitmq-jobs';
 import { redisCache } from './redis-cache';
 import { restoreOrders } from './restore-orders';
+import { threeBroken } from './three-broken';
 
 export const C1_LABS: Record<string, CozyLab> = Object.fromEntries(
   [
-    // Labs of modules 5-8 (group b).
+    // Group b (modules 5-8).
     redisCache, kafkaEvents, rabbitmqJobs, bucketExports, backupOrders, restoreOrders, billingVm, billingExternal,
+    // Group c (modules 9–12).
+    orderCluster,
+    frontCluster,
+    frontHttps,
+    dbExternal,
+    frontGit,
+    dbGit,
+    loadAlert,
+    threeBroken,
   ].map((l) => [l.id, l]),
 );

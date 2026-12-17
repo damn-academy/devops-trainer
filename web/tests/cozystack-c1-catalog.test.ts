@@ -97,7 +97,7 @@ describe.skipIf(!DIR || !existsSync(`${DIR}/cozy.wasm`))('C1 catalog against rea
   }, 130_000);
   it('RabbitMQ topology and queue client', async () => {
     await app('RabbitMQ', 'jobs', { replicas: 1, size: '1Gi', resourcesPreset: 't1.nano', users: { worker: {} }, vhosts: { orders: { roles: { admin: ['worker'] } } } });
-    await until(async () => ((await tab.client.get(apiPath('rabbitmq.com/v1beta1', 'rabbitmqclusters', ns))).items ?? []).some((o: Obj) => o.status?.conditions?.some((c: Obj) => c.type === 'ClusterAvailable' && c.status === 'True')), 'rabbitmq');
+    await until(async () => ((await tab.client.getOr(apiPath('rabbitmq.com/v1beta1', 'rabbitmqclusters', ns)))?.items ?? []).some((o: Obj) => o.status?.conditions?.some((c: Obj) => c.type === 'ClusterAvailable' && c.status === 'True')), 'rabbitmq');
     // amqp-tools over AMQP: the chart's users have no management tag, so rabbitmqadmin is refused.
     const url = `--url=amqp://worker:${encodeURIComponent(await secret('rabbitmq-jobs-worker-credentials', 'password'))}@rabbitmq-jobs.${ns}:5672/orders`;
     await until(async () => (await command('amqp-declare-queue', [url, '-q', 'orders'])).code === 0, 'rabbitmq topology');

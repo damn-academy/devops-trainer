@@ -12,7 +12,8 @@ export function startFlux(endpoint: ClusterEndpoint, log: (s: string) => void): 
     const ref = k.spec?.kubeConfig?.secretRef;
     if (!ref) return endpoint.client;
     const secret = await endpoint.client.get(`/api/v1/namespaces/${k.metadata.namespace}/secrets/${ref.name}`);
-    const encoded = secret.data?.[ref.key ?? 'value'];
+    // kustomize-controller reads `value`, then `value.yaml`, unless secretRef.key names another key.
+    const encoded = ref.key ? secret.data?.[ref.key] : secret.data?.value ?? secret.data?.['value.yaml'];
     if (!encoded) throw new Error(`kubeconfig Secret ${ref.name} has no key ${ref.key ?? 'value'}`);
     const selected = new Contexts().select(['--kubeconfig', 'remote'], {}, { remote: atob(encoded) });
     if (!selected.endpoint) throw new Error('remote kubeconfig has no endpoint');
@@ -21,20 +22,24 @@ export function startFlux(endpoint: ClusterEndpoint, log: (s: string) => void): 
   controllers.set(endpoint, ctl); ctl.start(); return ctl;
 }
 export function stopFlux(endpoint: ClusterEndpoint): void { controllers.get(endpoint)?.stop(); controllers.delete(endpoint); }
+/** The flux CLI against a tenant cluster's endpoint (the terminal command and lab setups). */
+export async function fluxOn(bundleCrds: string, endpoint: ClusterEndpoint, args: string[], io: { out(s: string): void; err(s: string): void }): Promise<number> {
+  const ctl = controllers.get(endpoint);
+  if (!ctl) throw new Error('Flux reconciler is not running for this cluster');
+  if (args[0] === 'install') {
+    // Real CRDs shipped by Cozystack 1.8 packages/core/flux-aio/manifests/fluxcd.yaml.
+    const crds = parseAllDocuments(bundleCrds).map((d) => d.toJS()).filter((o) => ['gitrepositories.source.toolkit.fluxcd.io', 'kustomizations.kustomize.toolkit.fluxcd.io'].includes(o?.metadata?.name));
+    if (crds.length !== 2) throw new Error('published platform lacks Flux CRDs; rebuild its bundle');
+    for (const crd of crds) await endpoint.client.ensure('/apis/apiextensions.k8s.io/v1/customresourcedefinitions', crd);
+  }
+  return new FluxCli(endpoint.client, ctl).run(args, io as never);
+}
 registerCommand({ names: ['flux'], run: async (ctx, args, io, env) => {
   try {
     await workspace.ready();
     const selected = new Contexts(undefined, (path) => workspace.path(path)).select(args, env, ctx.files());
     const endpoint = selected.endpoint;
     if (!endpoint || !endpoints.has(endpoint.server)) throw new Error('select a tenant cluster kubeconfig before running flux');
-    const ctl = controllers.get(endpoint);
-    if (!ctl) throw new Error('Flux reconciler is not running for this cluster');
-    if (selected.args[0] === 'install') {
-      // Real CRDs shipped by Cozystack 1.8 packages/core/flux-aio/manifests/fluxcd.yaml.
-      const crds = parseAllDocuments(ctx.tab.bundle.crds).map((d) => d.toJS()).filter((o) => ['gitrepositories.source.toolkit.fluxcd.io', 'kustomizations.kustomize.toolkit.fluxcd.io'].includes(o?.metadata?.name));
-      if (crds.length !== 2) throw new Error('published platform lacks Flux CRDs; rebuild its bundle');
-      for (const crd of crds) await endpoint.client.ensure('/apis/apiextensions.k8s.io/v1/customresourcedefinitions', crd);
-    }
-    return await new FluxCli(endpoint.client, ctl).run(selected.args, io);
+    return await fluxOn(ctx.tab.bundle.crds, endpoint, selected.args, io);
   } catch (e) { io.err(`${(e as Error).message}\n`); return 1; }
 } });

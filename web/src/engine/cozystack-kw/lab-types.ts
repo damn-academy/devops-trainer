@@ -69,6 +69,8 @@ export interface AppFact {
   spec: Record<string, unknown>;
   /** managedFields[].manager of the create: 'kubectl-client-side-apply', 'kubectl-create', 'cozystack-console'… */
   managers: string[];
+  /** metadata.labels (cozystack-api keeps an application's labels). */
+  labels?: Record<string, string>;
   /** The user who created it, when the stage saw the request (console or terminal). */
   createdBy?: string;
   /** How it was created, when the stage saw the request. */
@@ -166,6 +168,8 @@ export interface TypedFact {
   out: string;
   /** IdentityId the command ran as. */
   who: string;
+  /** The kubeconfig context a kubectl or flux command went to ('management' for the platform), when the line ran one. */
+  context?: string;
 }
 
 export interface ConsoleFact {
@@ -194,14 +198,19 @@ export interface CredentialFact {
 // E4: tenant Kubernetes and repository facts, optional for older C0 fixtures.
 export interface TenantClusterFact {
   name: string; ns: string; controlPlane: string;
-  nodes: { name: string; ready: boolean }[];
+  nodes: { name: string; ready: boolean; labels?: Record<string, string> }[];
   inside: {
     namespaces: string[];
     deployments: { name: string; ns: string; replicas: number; ready: number }[];
-    pods: { name: string; ns: string; phase: string; ready: boolean }[];
+    pods: { name: string; ns: string; phase: string; ready: boolean; node?: string }[];
     services: { name: string; ns: string; type: string; clusterIP: string }[];
     ingresses: { name: string; ns: string; hosts: string[] }[];
-    flux: { name: string; ns: string; kind: string; ready: boolean; revision: string }[];
+    flux: { name: string; ns: string; kind: string; ready: boolean; revision: string; suspended?: boolean; prune?: boolean; path?: string; targetNamespace?: string; kubeConfigSecret?: string; message?: string }[];
+    // cert-manager addon (tenantk8s/certmanager.ts), Secrets by keys only, Ingress TLS and backends.
+    certificates?: { name: string; ns: string; ready: boolean; secretName: string; issuer: string }[];
+    clusterIssuers?: { name: string; ready: boolean }[];
+    secrets?: { name: string; ns: string; keys: string[]; revision: string }[];
+    ingressRules?: { name: string; ns: string; tls: { hosts: string[]; secretName: string }[]; issuer: string; backends: { host: string; service: string; port: number }[] }[];
   };
 }
 export interface CozyFacts {
@@ -214,8 +223,10 @@ export interface CozyFacts {
   ingress?: NetworkIngressFact[];
   credentialConnections?: import('./credentials').ConnectionAttempt[];
   logs?: { ns: string; app?: string; query: string; who: string; at: number }[];
-  metrics?: { ns: string; app: string; peakCPU: number; peakMemory: number; peakDisk: number }[];
+  metrics?: { ns: string; app: string; peakCPU: number; peakMemory: number; peakDisk: number; peakWaiting?: number; currentDisk?: number }[];
   alerts?: import('./obs/metrics').Alert[];
+  /** Applications the learner looked at on the Monitoring tab (`<ns>/<app>`), with the identity. */
+  monitoring?: { app: string; who: string; at: number }[];
   // E3: backup objects and verified restore provenance.
   backups?: { kind: string; namespace: string; name: string; app: string; phase: string; bucket: string; prefix: string }[];
   restores?: { source: string; target: string; dataMatched: boolean; at?: number }[];
@@ -293,6 +304,14 @@ export interface CozyLab {
    * such as `seaweedfs: true` on the root tenant for the platform backup bucket.
    */
   preparePatches?: { resource: string; name: string; namespace?: string; patch: Record<string, unknown> }[];
+  /**
+   * Steps a manifest cannot express (wait for an application, scale a
+   * Deployment in a tenant cluster, revoke a password), run after `prepare`
+   * and after the lab's files are in the home directory. It runs on every
+   * start, so it must be idempotent; `reached` tells it whether the learner
+   * already works on this lab, so that it does not undo their progress.
+   */
+  setup?: (s: LabSetup) => Promise<void>;
   /** Files in the learner's home directory: name → content (a Bi gives the comments of a draft in the page's language). */
   files?: Record<string, string | Bi>;
   /** The panel the stage opens on (console by default). */
@@ -300,6 +319,36 @@ export interface CozyLab {
   /** The lab's key command and what the real platform printed for it (goldens/1.8.0): shown instead of the lab on a phone. */
   sample?: { command: string; output: string };
   parts: CozyPart[];
+}
+
+/** What a lab's `setup` gets (prepare.ts). */
+export interface LabSetup {
+  /** kubectl in the platform cluster as the platform administrator. */
+  kubectl(args: string[], stdin?: string): Promise<{ code: number; stdout: string; stderr: string }>;
+  /** kubectl in a running tenant cluster (`front` in `tenant-academy`) as its administrator; code 1 when it does not run. */
+  clusterKubectl(cluster: string, args: string[], stdin?: string, ns?: string): Promise<{ code: number; stdout: string; stderr: string }>;
+  /** Polls `fn` every second until it is true; throws with `what` after `timeoutMs` (default 10 minutes). */
+  until(what: string, fn: () => Promise<boolean>, timeoutMs?: number): Promise<void>;
+  /** The learner's home files (name → content), editable in place. */
+  files: Record<string, string>;
+  /** Goals of this lab the learner has already reached. */
+  reached: string[];
+  /** A kubeconfig of tenant academy's administrator, for programs such as Flux (context `academy`). */
+  managementKubeconfig(): string;
+  /** A kubeconfig that acts as a ServiceAccount of a tenant namespace (the account and its RoleBindings are the lab's to create). */
+  serviceAccountKubeconfig(ns: string, name: string): string;
+  /** Commits files to the main branch of a repository of the tab's Git server (null deletes a file); creates the repository if needed. */
+  gitCommit(repo: string, files: Record<string, string | null>, message: string): Promise<void>;
+  /** Runs SQL as the database owner in the Postgres application `app` of `ns`, after its declared users and databases exist (tables of database <db> live in schema db_<db>). */
+  sql(ns: string, app: string, statements: string): Promise<void>;
+  /** Adds the contexts of a kubeconfig to ~/.kube/config next to the platform's context `management` (current). */
+  mergeKubeconfig(text: string): Promise<void>;
+  /** Fills the volume of a pod to its current capacity (obs/metrics.ts fillVolume): writes fail until the claim grows. */
+  fillVolume(ns: string, pod: string): Promise<void>;
+  /** Runs the flux CLI (`install`, `create`, `reconcile` …) against a running tenant cluster. */
+  flux(cluster: string, args: string[], ns?: string): Promise<{ code: number; out: string }>;
+  /** Progress line for the lab card. */
+  say(s: string): void;
 }
 
 // E1: application client state, keyed by namespace/release/resource.

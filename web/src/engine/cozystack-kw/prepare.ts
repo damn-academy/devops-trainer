@@ -2,7 +2,7 @@
 // end-to-end test of the labs): the lab's manifests, its home files and its
 // identity. No DOM here, so the test runs it under Node.
 
-import type { CozyLab, IdentityId, PrepareStep } from './lab-types';
+import type { CozyLab, IdentityId, LabSetup, PrepareStep } from './lab-types';
 import { t } from '../../core/i18n';
 import type { CozystackTab } from './platform';
 
@@ -10,6 +10,8 @@ export interface LabHome {
   tab: CozystackTab;
   files: Record<string, string>;
   identity: IdentityId;
+  /** Goals reached per lab (the stage's saved session); absent in tests. */
+  goals?: Record<string, [string, number][]>;
 }
 
 /** The namespace a manifest names in its metadata (the first one). */
@@ -38,6 +40,8 @@ export async function prepareLab(p: LabHome, lab: CozyLab, say: (s: string) => v
     if (typeof m !== 'string') { await step(p, lab, m, say); continue; }
     const ns = namespaceOf(m);
     if (ns) await namespace(p, ns, say);
+    // A manifest of an operator's API registers that operator's CRDs first (crd-families.ts).
+    await p.tab.crds?.ensureFor(m.split(/^---\s*$/m));
     for (let attempt = 0; ; attempt++) {
       const r = await p.tab.kubectl(['create', '-f', '-'], m);
       if (r.code === 0 || /AlreadyExists|already exists/.test(r.stderr)) break;
@@ -47,6 +51,7 @@ export async function prepareLab(p: LabHome, lab: CozyLab, say: (s: string) => v
     }
   }
   p.files = { ...Object.fromEntries(Object.entries(lab.files ?? {}).map(([k, v]) => [k, t(v)])), ...p.files };
+  if (lab.setup) await lab.setup(labSetup(p, lab, say));
   p.identity = lab.identity;
 }
 
@@ -96,4 +101,74 @@ async function step(p: LabHome, lab: CozyLab, s: PrepareStep, say: (s: string) =
   }
   const { databaseFor } = await import('./psql');
   await (await databaseFor(s.sql.cluster)).exec(s.sql.sql);
+}
+
+/** The steps of a lab's setup, as the platform administrator and the tenant clusters' administrator. */
+export function labSetup(p: LabHome, lab: CozyLab, say: (s: string) => void): LabSetup {
+  return {
+    kubectl: (args, stdin) => p.tab.kubectl(args, stdin),
+    async clusterKubectl(cluster, args, stdin, ns = 'tenant-academy') {
+      const { tenantClusters } = await import('./tenantk8s/controller');
+      const c = tenantClusters.get(`${ns}/kubernetes-${cluster}`);
+      if (!c || c.phase !== 'Ready') return { code: 1, stdout: '', stderr: `cluster ${cluster} is not running\n` };
+      return c.endpoint.kubectl(args, stdin);
+    },
+    async until(what, fn, timeoutMs = 600_000) {
+      const end = Date.now() + timeoutMs;
+      let n = 0;
+      for (;;) {
+        if (await fn().catch(() => false)) return;
+        if (Date.now() > end) throw new Error(`prepare ${lab.id}: timed out waiting for ${what}`);
+        if (n++ % 10 === 0) say(what);
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+    },
+    get files() { return p.files; },
+    reached: (p.goals?.[lab.id] ?? []).map(([id]) => id),
+    managementKubeconfig: () => p.tab.managementKubeconfig ?? '',
+    serviceAccountKubeconfig: (ns, name) => {
+      if (!p.tab.serviceAccountKubeconfig) throw new Error('the platform cannot issue service account kubeconfigs');
+      return p.tab.serviceAccountKubeconfig(ns, name);
+    },
+    async gitCommit(repo, files, message) {
+      const { workspace } = await import('./gitops/repository');
+      await workspace.ready();
+      await workspace.server.commitFiles(repo, files, message);
+    },
+    async sql(ns, app, statements) {
+      const { configurePostgres, databaseFor } = await import('./psql');
+      const cluster = `${ns}/postgres-${app}`;
+      const values = (await p.tab.client.getOr(`/apis/helm.toolkit.fluxcd.io/v2/namespaces/${ns}/helmreleases/postgres-${app}`))?.spec?.values ?? {};
+      await configurePostgres(cluster, values);
+      await (await databaseFor(cluster)).exec(statements);
+    },
+    async fillVolume(ns, pod) {
+      const { fillVolume, quantity } = await import('./obs/metrics');
+      const object = await p.tab.client.getOr(`/api/v1/namespaces/${ns}/pods/${pod}`);
+      const claim = object?.spec?.volumes?.find((v: { persistentVolumeClaim?: { claimName: string } }) => v.persistentVolumeClaim)?.persistentVolumeClaim?.claimName;
+      const pvc = claim ? await p.tab.client.getOr(`/api/v1/namespaces/${ns}/persistentvolumeclaims/${claim}`) : undefined;
+      fillVolume(ns, pod, quantity(pvc?.status?.capacity?.storage ?? pvc?.spec?.resources?.requests?.storage, 1024 ** 3));
+    },
+    async mergeKubeconfig(text) {
+      const { mergedConfig } = await import('./tenantk8s/contexts');
+      const { parse } = await import('yaml');
+      const current = p.files['.kube/config'];
+      const others = current ? [current, text] : [text];
+      // The platform context stays current: plain kubectl keeps going to the platform.
+      const merged = parse(mergedConfig(others));
+      merged['current-context'] = 'management';
+      const { stringify } = await import('yaml');
+      p.files['.kube/config'] = stringify(merged);
+    },
+    async flux(cluster, args, ns = 'tenant-academy') {
+      const { tenantClusters } = await import('./tenantk8s/controller');
+      const { fluxOn } = await import('./gitops/flux');
+      const c = tenantClusters.get(`${ns}/kubernetes-${cluster}`);
+      if (!c || c.phase !== 'Ready') return { code: 1, out: `cluster ${cluster} is not running\n` };
+      let out = '';
+      const code = await fluxOn(p.tab.bundle.crds, c.endpoint, args, { out: (x) => { out += x; }, err: (x) => { out += x; } }).catch((e) => { out += String(e); return 1; });
+      return { code, out };
+    },
+    say,
+  };
 }

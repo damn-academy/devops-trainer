@@ -57,8 +57,9 @@ export interface PwState {
 }
 
 const POD_HASH = ['5c8d7f9b4', '6f4b9c2d7', '7a1e3d5c8', '8b2f4e6d9', '9c3a5f7e1', '4d6b8a2c3'];
-const POD_TAIL = ['kx2p9', 'm4q7t', 'z8w3n'];
-const podName = (gen: number, i: number) => `orders-api-${POD_HASH[gen % POD_HASH.length]}-${POD_TAIL[i]}`;
+// Every rollout gives the new pods new random endings, as the ReplicaSet controller does.
+const POD_TAIL = [['kx2p9', 'm4q7t', 'z8w3n'], ['b7r2d', 'h9v4c', 'q3x8f'], ['t5n6j', 'w2k9s', 'c8m3p'], ['f4d7z', 'r6q2b', 'v9h5n'], ['j3s8w', 'p7c4t', 'x2f6k'], ['n8b3q', 'd5w7r', 'g4z9m']];
+const podName = (gen: number, i: number) => `orders-api-${POD_HASH[gen % POD_HASH.length]}-${POD_TAIL[gen % POD_TAIL.length][i]}`;
 const fatal = (u: User) => `FATAL:  password authentication failed for user "${u}"`;
 
 export function parseSeq(seq: unknown): Step[] {
@@ -207,14 +208,15 @@ export function passwordRun(p: Params): Frame<PwState>[] {
 interface Box { x: number; y: number; w: number; h: number }
 interface Layout { size: { w: number; h: number }; box: Record<Place, Box>; envW: number }
 
+// The gaps between the blocks are wide enough for the labels of the links between them.
 const wide = (): Layout => ({
-  size: { w: 800, h: 360 },
+  size: { w: 872, h: 360 },
   box: {
-    admin: { x: 16, y: 10, w: 590, h: 64 },
-    secret: { x: 16, y: 120, w: 160, h: 226 },
-    service: { x: 196, y: 120, w: 230, h: 226 },
-    db: { x: 446, y: 120, w: 160, h: 226 },
-    api: { x: 626, y: 10, w: 158, h: 336 },
+    admin: { x: 16, y: 10, w: 650, h: 64 },
+    secret: { x: 16, y: 120, w: 150, h: 226 },
+    service: { x: 236, y: 120, w: 226, h: 226 },
+    db: { x: 522, y: 120, w: 144, h: 226 },
+    api: { x: 716, y: 10, w: 140, h: 336 },
   },
   envW: 150,
 });
@@ -222,13 +224,13 @@ const wide = (): Layout => ({
 const narrow = (): Layout => {
   const x = 12, w = 348;
   return {
-    size: { w: 372, h: 760 },
+    size: { w: 372, h: 790 },
     box: {
       admin: { x, y: 10, w, h: 60 },
       secret: { x, y: 90, w, h: 92 },
-      service: { x, y: 202, w, h: 196 },
-      db: { x, y: 418, w, h: 120 },
-      api: { x, y: 558, w, h: 192 },
+      service: { x, y: 212, w, h: 196 },
+      db: { x, y: 438, w, h: 120 },
+      api: { x, y: 588, w, h: 192 },
     },
     envW: 150,
   };
@@ -237,7 +239,8 @@ const narrow = (): Layout => {
 const LAYOUTS = { wide: wide(), narrow: narrow() };
 const layoutOf = (n: boolean) => (n ? LAYOUTS.narrow : LAYOUTS.wide);
 
-const ORIGIN_CLS: Record<Origin, string> = { NotIssued: 'chip', Minted: 'box box-ok', Revoked: 'box box-err' };
+// The state of a Credential is told by its text colour: a green or red frame means a block acting now or a refused login.
+const ORIGIN_TXT: Record<Origin, string> = { NotIssued: 'dx-small dx-muted', Minted: 'dx-small dx-okt', Revoked: 'dx-small dx-errt' };
 
 function draw(g: SVGGElement, f: Frame<PwState>, v: { narrow?: boolean; p: Params; animate: boolean }) {
   const s = f.state;
@@ -249,17 +252,31 @@ function draw(g: SVGGElement, f: Frame<PwState>, v: { narrow?: boolean; p: Param
   const cy = (b: Box) => b.y + b.h / 2;
   const add = (...xs: SVGElement[]) => xs.forEach((x) => g.append(x));
 
-  // the open connections: one thin line per pod that holds any, from the pod to the database
+  // The links: the pods read the Secret at start, they hold connections to the database, and the
+  // Credentials API sets the password of a role. Lines go first, their labels are drawn over the blocks last.
   const podY = (i: number) => (v.narrow ? B.service.y + 40 + i * 50 : B.service.y + 44 + i * 58);
+  const labels: SVGElement[] = [];
+  const label = (x: number, y: number, str: Bi, anchor: 'start' | 'middle' | 'end' = 'middle') => labels.push(text(x, y, t(str), 'dx-small dx-muted dx-halo', 0, anchor));
   if (!v.narrow) {
     s.pods.forEach((p, i) => {
       if (p.conns > 0) add(line([B.service.x + B.service.w - 10, podY(i) + 20], [B.db.x, podY(i) + 20], 'wire-thin'));
     });
-    add(text((B.service.x + B.service.w + B.db.x) / 2, B.service.y + B.service.h - 8, t(bi('соединения', 'connections')), 'dx-small dx-muted', 0, 'middle'));
+    const gapSvc = (B.service.x + B.service.w + B.db.x) / 2;
+    label(gapSvc, B.service.y + 22, bi('соединения', 'connections'));
     add(line([B.secret.x + B.secret.w, cy(B.secret)], [B.service.x, cy(B.secret)], 'wire-dash'));
-    add(text((B.secret.x + B.secret.w + B.service.x) / 2, cy(B.secret) - 6, t(bi('при запуске', 'at start')), 'dx-small dx-muted', 0, 'middle'));
+    label((B.secret.x + B.secret.w + B.service.x) / 2, cy(B.secret) - 8, bi('при запуске', 'at start'));
     add(line([B.api.x, cy(B.db)], [B.db.x + B.db.w, cy(B.db)], 'wire-dash'));
-    add(text((B.api.x + B.db.x + B.db.w) / 2, cy(B.db) - 6, t(bi('пароль', 'password')), 'dx-small dx-muted', 0, 'middle'));
+    label((B.api.x + B.db.x + B.db.w) / 2, cy(B.db) - 8, bi('пароль', 'password'));
+  } else {
+    // On a phone the blocks stand in a column: the same links run down the gaps between them, labelled beside the line.
+    const lx = B.secret.x + 60;
+    add(line([lx, B.secret.y + B.secret.h], [lx, B.service.y], 'wire-dash'));
+    label(lx + 8, (B.secret.y + B.secret.h + B.service.y) / 2 + 4, bi('поды читают Secret при запуске', 'the pods read the Secret at start'), 'start');
+    if (s.pods.some((p) => p.conns > 0)) add(line([lx, B.service.y + B.service.h], [lx, B.db.y], 'wire-thin'));
+    label(lx + 8, (B.service.y + B.service.h + B.db.y) / 2 + 4, bi('соединения с базой', 'connections to the database'), 'start');
+    const rx = B.db.x + B.db.w - 40;
+    add(line([rx, B.api.y], [rx, B.db.y + B.db.h], 'wire-dash'));
+    label(rx - 8, (B.db.y + B.db.h + B.api.y) / 2 + 4, bi('пароль роли задаёт API', 'the API sets the role’s password'), 'end');
   }
 
   // the administrator with the password in hand
@@ -306,15 +323,17 @@ function draw(g: SVGGElement, f: Frame<PwState>, v: { narrow?: boolean; p: Param
     text(B.api.x + 10, B.api.y + 34, 'Credentials API', 'dx-small')));
   (['web', 'web2'] as User[]).forEach((u, i) => {
     const y = v.narrow ? B.api.y + 46 + i * 70 : B.api.y + 60 + i * 120;
-    g.append(el(`cred-${u}`, scene, '', rect(B.api.x + 8, y, B.api.w - 16, v.narrow ? 60 : 96, ORIGIN_CLS[s.cred[u]], 4),
+    g.append(el(`cred-${u}`, scene, '', rect(B.api.x + 8, y, B.api.w - 16, v.narrow ? 60 : 96, 'chip', 4),
       text(B.api.x + 16, y + 18, `postgres-orders.`, 'dx-mono dx-small'),
       text(B.api.x + 16, y + 32, u, 'dx-mono dx-small'),
-      text(B.api.x + 16, y + 50, s.cred[u], 'dx-small')));
+      text(B.api.x + 16, y + 50, s.cred[u], ORIGIN_TXT[s.cred[u]])));
   });
+
+  for (const l of labels) g.append(l);
 
   // the moving envelope: a password or a login
   if (s.env) {
-    const at = (x: Place): Pt => (x === 'admin' ? [v.narrow ? 270 : 470, B.admin.y + B.admin.h / 2] : [v.narrow ? 285 : cx(B[x]), v.narrow ? B[x].y + 30 : cy(B[x]) + 70]);
+    const at = (x: Place): Pt => (x === 'admin' ? [v.narrow ? 270 : 520, B.admin.y + B.admin.h / 2] : [v.narrow ? 285 : cx(B[x]), v.narrow ? B[x].y + 30 : cy(B[x]) + 70]);
     const lines = s.env.bad ? [...s.env.lines.slice(0, -1), `✕ ${s.env.lines.at(-1)}`] : s.env.lines;
     g.append(mover(s.env.from ? at(s.env.from) : undefined, at(s.env.to), { narrow: !!v.narrow, p: v.p, animate: v.animate }, envelope(lines, s.env.bad ? 'kill' : '', Lo.envW)));
   }
@@ -334,6 +353,7 @@ export const passwordScene: Scene<PwState> = {
     { cls: 'sw-env', text: bi('Конверт: пароль или вход в базу', 'Envelope: a password or a login to the database') },
     { cls: 'sw-ok', text: bi('Зелёная рамка: блок действует сейчас, вход принят', 'Green frame: the block is acting now, the login is accepted') },
     { cls: 'sw-err', text: bi('Красная рамка: база отказала во входе', 'Red frame: the database refused the login') },
+    { cls: 'sw-warn', text: bi('Жёлтая рамка у пода: пароль пода база уже не примет', 'Yellow frame on a pod: the database will no longer accept the pod’s password') },
     { cls: 'sw-pale', text: bi('Бледный блок: пока не участвовал', 'Pale block: has not taken part yet') },
   ],
   knobs: [
@@ -391,6 +411,38 @@ export const passwordScene: Scene<PwState> = {
   },
   size: (n) => layoutOf(n).size,
   done: bi('Пароль сменён, и сервис не получил ни одного отказа. Нажмите «Начать с начала» в разделе «Действия» и попробуйте другой порядок: отзовите пароль web, пока сервис работает от его имени, или выпустите новый пароль тому же пользователю web.', 'The password is changed, and the service was not refused once. Press “Start over” under “Actions” and try another order: revoke the password of web while the service runs as it, or mint a new password for the same user web.'),
+  // The completion line follows the order the learner built: a refused login or a leaked password still valid is not a success.
+  doneFor(frames) {
+    const last = frames[frames.length - 1].state;
+    if (last.fails > 0) {
+      const bad = [...last.log].reverse().find((x) => x.includes('FATAL'));
+      const pod = bad ? bad.slice(0, bad.indexOf(':')) : '';
+      return {
+        ok: false,
+        text: bi(
+          `Сервис получил отказ при входе ${last.fails === 1 ? 'один раз' : `${last.fails} ${last.fails % 10 >= 2 && last.fails % 10 <= 4 && (last.fails % 100 < 12 || last.fails % 100 > 14) ? 'раза' : 'раз'}`}: под ${pod} входил с паролем, который база уже не принимает. Нажмите «Начать с начала» в разделе «Действия» и найдите порядок шагов без отказов.`,
+          `The service was refused a login ${last.fails === 1 ? 'once' : `${last.fails} times`}: pod ${pod} signed in with a password the database no longer accepts. Press “Start over” under “Actions” and find an order of steps with no refusals.`,
+        ),
+      };
+    }
+    if (last.db.web === 1) {
+      return {
+        ok: false,
+        text: bi('Сервис входит в базу без отказов, но утёкший пароль pw-1 всё ещё действует. Добавьте шаги из раздела «Действия», чтобы перевести сервис на новый пароль и отозвать старый.', 'The service signs in with no refusals, but the leaked password pw-1 still works. Add steps under “Actions” to move the service to a new password and revoke the old one.'),
+      };
+    }
+    return null;
+  },
+  // After an action, the model shows the refused login the action led to, if there is one.
+  jump(c, frames, p) {
+    if (c.kind !== 'action') return undefined;
+    const seq = parseSeq(p.seq);
+    if (!seq.length) return undefined;
+    // The frames the action added are named after its step and its place in the order.
+    const from = frames.findIndex((f) => f.id.startsWith(`${seq[seq.length - 1]}-${seq.length - 1}`));
+    const i = frames.findIndex((f, k) => k >= Math.max(1, from) && f.state.fails > frames[k - 1].state.fails);
+    return from >= 0 && i >= 0 ? i : undefined;
+  },
   cardUnderStage: true,
   compactPhone: true,
   run: (p) => passwordRun(p),
