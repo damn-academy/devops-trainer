@@ -18,6 +18,36 @@ import type { ShellIO } from '../src/engine/cloudlab/shell';
 export const DIR = process.env.COZYSTACK_KW ?? '';
 export const enabled = !!DIR && ['kube.wasm', 'wasm_exec.js', 'cozy.wasm', 'cozystack-bundle.json'].every((f) => existsSync(`${DIR}/${f}`));
 
+/**
+ * The in-order walk (cozystack-c1-walk-e2e.test.ts): every lab file's harness
+ * is one harness on one platform, as a learner who takes the course in order
+ * keeps one saved platform, and `stop` waits for the walk's end (walkStop).
+ */
+export const WALK = !!process.env.C1_WALK;
+const shared = globalThis as { c1Walk?: Harness };
+export function walkStop(): void {
+  const h = shared.c1Walk;
+  if (!h) return;
+  h.tab?.stop();
+  if (process.env.COZYSTACK_LAB_LOG) writeFileSync(process.env.COZYSTACK_LAB_LOG, h.log.join('\n'));
+}
+
+/** Who the quota of tenant academy counts after a lab, for the trace: used/hard of CPU, memory and storage, and each claim with its owner. */
+export async function quotaLine(tab: CozystackTab, label: string): Promise<string> {
+  const ns = 'tenant-academy';
+  const qs = (await tab.client.getOr(`/api/v1/namespaces/${ns}/resourcequotas`))?.items ?? [];
+  const keys = ['limits.cpu', 'requests.cpu', 'limits.memory', 'requests.storage'];
+  const quotas = qs.map((q: { metadata: { name: string }; status?: { used?: Record<string, string>; hard?: Record<string, string> } }) =>
+    `${q.metadata.name}{${keys.filter((k) => q.status?.hard?.[k] !== undefined).map((k) => `${k}=${q.status?.used?.[k] ?? '0'}/${q.status?.hard?.[k]}`).join(' ')}}`).join(' ');
+  const pvcs = (await tab.client.getOr(`/api/v1/namespaces/${ns}/persistentvolumeclaims`))?.items ?? [];
+  const claims = pvcs.map((c: { metadata: { name: string; ownerReferences?: { kind: string; name: string }[] }; spec: { resources: { requests: { storage: string } } } }) =>
+    `${c.metadata.name}=${c.spec.resources.requests.storage}<-${c.metadata.ownerReferences?.[0] ? `${c.metadata.ownerReferences[0].kind}/${c.metadata.ownerReferences[0].name}` : 'none'}`);
+  // The applications, by their HelmReleases (every apps.cozystack.io kind has one).
+  const hrs = (await tab.client.getOr(`/apis/helm.toolkit.fluxcd.io/v2/namespaces/${ns}/helmreleases`))?.items ?? [];
+  const apps = hrs.map((r: { metadata: { name: string; labels?: Record<string, string> } }) => `${r.metadata.labels?.['apps.cozystack.io/application.kind'] ?? '?'}/${r.metadata.labels?.['apps.cozystack.io/application.name'] ?? r.metadata.name}`);
+  return `QUOTA after ${label}: ${quotas}; apps ${apps.length}: ${apps.join(', ')}; claims ${claims.length}: ${claims.join(', ')}`;
+}
+
 export interface Harness {
   tab: CozystackTab;
   record: Recorder;
@@ -43,6 +73,7 @@ export interface Harness {
 }
 
 export function harness(label: string): Harness {
+  if (WALK && shared.c1Walk) return shared.c1Walk;
   let sh: CozyShell;
   let ids: Identity[] = [];
   let collect: (tab: CozystackTab, r: Recorder) => Promise<CozyFacts>;
@@ -55,6 +86,7 @@ export function harness(label: string): Harness {
     home: { tab: undefined as unknown as CozystackTab, files: {} as Record<string, string>, identity: 'platform-admin' as IdentityId },
   } as Harness;
   const identity = () => ids.find((i) => i.id === h.home.identity)!;
+  if (WALK) { shared.c1Walk = h; (h.home as { goals?: Record<string, [string, number][]> }).goals = {}; }
 
   h.until = async <T>(what: string, fn: () => Promise<T | undefined | false>, timeout = 240_000): Promise<T> => {
     const end = Date.now() + timeout;
@@ -66,7 +98,12 @@ export function harness(label: string): Harness {
     }
   };
 
+  let live: ReturnType<typeof setInterval> | undefined;
   h.boot = async () => {
+    if (h.tab) return;
+    // The trace every 15 s (COZYSTACK_LAB_LOG), so a run that is stopped or killed still leaves it.
+    const file = process.env.COZYSTACK_LAB_LOG;
+    if (file && !WALK) live = setInterval(() => { try { writeFileSync(file, log.join('\n')); } catch { /* the next tick retries */ } }, 15_000);
     vm.runInThisContext(readFileSync(`${DIR}/wasm_exec.js`, 'utf8'));
     const [kubeMod, cozyMod] = await Promise.all([WebAssembly.compile(readFileSync(`${DIR}/kube.wasm`)), WebAssembly.compile(readFileSync(`${DIR}/cozy.wasm`))]);
     const platform = await import('../src/engine/cozystack-kw/platform');
@@ -79,6 +116,10 @@ export function harness(label: string): Harness {
       stepMs: 300,
     });
     h.home.tab = h.tab;
+    // Tenant clusters (modules 9-12) run their own kube.wasm in a worker thread.
+    const { configureTenantRuntime } = await import('../src/engine/cozystack-kw/tenantk8s/runtime');
+    const { nodeTenantRuntime } = await import('./cozystack-tenant-runtime-node');
+    configureTenantRuntime(await nodeTenantRuntime(DIR, kubeMod));
     const [{ newRecorder }, { CozyShell }, { splitArgs }, facts, prep] = await Promise.all([
       import('../src/engine/cozystack-kw/record'), import('../src/engine/cozystack-kw/shell'), import('../src/engine/kube-wasm/loader'),
       import('../src/engine/cozystack-kw/facts'), import('../src/engine/cozystack-kw/prepare'),
@@ -91,6 +132,8 @@ export function harness(label: string): Harness {
   };
 
   h.stop = () => {
+    if (WALK) return;
+    clearInterval(live);
     h.tab?.stop();
     // COZYSTACK_LAB_LOG=<file> keeps the whole trace (vitest drops console output of passing runs).
     if (process.env.COZYSTACK_LAB_LOG) writeFileSync(process.env.COZYSTACK_LAB_LOG, log.join('\n'));
@@ -151,7 +194,10 @@ export function harness(label: string): Harness {
       const missing = want.filter((g) => !done.has(g.id)).map((g) => g.id);
       if (missing.length) log.push(`${Date.now() - t0} ${lab.id}: waiting for ${missing.join(', ')}`);
       return missing.length === 0;
-    }, timeout).catch((e) => {
+    }, timeout).catch(async (e) => {
+      // The SQL facts come from every open database at once: one broken handle empties them all.
+      const psql = await import('../src/engine/cozystack-kw/psql');
+      log.push(`SQL FACTS ${await psql.sqlFacts().then((x) => JSON.stringify(x), (err) => `failed: ${String(err)}`)}`);
       const c = last!;
       log.push(`FACTS ${JSON.stringify({ apps: c.apps.map((a) => ({ ...a, spec: undefined })), releases: c.releases.filter((r) => r.ns !== 'cozy-system'), postgres: c.postgres, pods: c.pods.filter((p) => p.ns.startsWith('tenant-')), tenants: c.tenants })}`);
       throw e;

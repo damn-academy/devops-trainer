@@ -24,6 +24,7 @@ import type { CozyShell } from '../src/engine/cozystack-kw/shell';
 import type { ShellIO } from '../src/engine/cloudlab/shell';
 import { hardTimeout } from './heavy-timeout';
 import { nodeTenantRuntime } from './cozystack-tenant-runtime-node';
+import { WALK, harness, quotaLine } from './cozystack-c1-labs-harness';
 
 hardTimeout('cozystack-c1-labs-e2e', Number(process.env.HEAVY_TEST_TIMEOUT_MS ?? 120 * 60_000));
 
@@ -126,6 +127,24 @@ const start = async (id: string) => {
 
 describe.skipIf(!enabled)('C1 labs: every lab reaches its goals', () => {
   beforeAll(async () => {
+    if (WALK) {
+      // The in-order walk: the platform, the home and the trace of the labs before (cozystack-c1-walk-e2e.test.ts).
+      const w = harness('walk');
+      await w.boot();
+      h.tab = w.tab; h.record = w.record; h.log = w.log;
+      h.home = w.home as typeof h.home;
+      h.home.goals ??= {};
+      const [platform, { CozyShell }, { splitArgs }, facts, prep, con] = await Promise.all([
+        import('../src/engine/cozystack-kw/platform'), import('../src/engine/cozystack-kw/shell'), import('../src/engine/kube-wasm/loader'),
+        import('../src/engine/cozystack-kw/facts'), import('../src/engine/cozystack-kw/prepare'), import('../src/engine/cozystack-kw/console'),
+      ]);
+      h.ids = platform.IDENTITIES;
+      h.sh = new CozyShell(h.tab, identity, splitArgs, { files: () => h.home.files, record: h.record });
+      h.collect = facts.collectFacts;
+      h.prepareLab = prep.prepareLab;
+      h.consoleHost = con.consoleHost;
+      return;
+    }
     vm.runInThisContext(readFileSync(`${DIR}/wasm_exec.js`, 'utf8'));
     const [kubeMod, cozyMod] = await Promise.all([WebAssembly.compile(readFileSync(`${DIR}/kube.wasm`)), WebAssembly.compile(readFileSync(`${DIR}/cozy.wasm`))]);
     const platform = await import('../src/engine/cozystack-kw/platform');
@@ -151,20 +170,15 @@ describe.skipIf(!enabled)('C1 labs: every lab reaches its goals', () => {
     h.consoleHost = con.consoleHost;
     await until('three Ready nodes', async () => (await h.collect(h.tab, h.record)).nodes.filter((n) => n.ready).length === 3);
   }, 600_000);
-  // After each lab: the tenant's storage quota in use and every claim with its owner, so a leak shows up (COZYSTACK_LAB_LOG).
+  // After each lab: the tenant's quota in use (CPU, memory, storage) and every claim with its owner, so a leak shows up (COZYSTACK_LAB_LOG).
   afterEach(async (ctx) => {
-    if (!h.tab) return;
-    const q = await h.tab.client.getOr('/api/v1/namespaces/tenant-academy/resourcequotas/tenant-quota');
-    const pvcs = (await h.tab.client.getOr('/api/v1/namespaces/tenant-academy/persistentvolumeclaims'))?.items ?? [];
-    const owners = await Promise.all(pvcs.map(async (c: { metadata: { name: string; ownerReferences?: { kind: string; name: string; apiVersion: string }[] } }) => {
-      const o = c.metadata.ownerReferences?.[0];
-      return o ? `${o.kind}/${o.name}` : 'none';
-    }));
-    const line = `STORAGE after ${ctx.task.name.slice(0, 40)}: used ${q?.status?.used?.['requests.storage']} of ${q?.status?.hard?.['requests.storage']}; claims ${pvcs.length}: ${pvcs.map((c: { metadata: { name: string }; spec: { resources: { requests: { storage: string } } } }, i: number) => `${c.metadata.name}=${c.spec.resources.requests.storage}<-${owners[i]}`).join(', ')}`;
+    if (!h.tab || WALK) return;
+    const line = await quotaLine(h.tab, ctx.task.name.slice(0, 40));
     h.log.push(line);
     console.log(line);
   });
   afterAll(() => {
+    if (WALK) return;
     h.tab?.stop();
     // COZYSTACK_LAB_LOG=<file> keeps the whole trace (vitest drops console output of passing runs).
     if (process.env.COZYSTACK_LAB_LOG) writeFileSync(process.env.COZYSTACK_LAB_LOG, h.log.join('\n'));

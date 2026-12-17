@@ -98,8 +98,22 @@ describe.skipIf(!enabled)('c1.kafka-events', () => {
     h.home.files['kafka-events.yaml'] += '  - name: payments\n    partitions: 3\n    replicas: 3\n';
     expect((await h.run('kubectl apply -f kafka-events.yaml')).code).toBe(0);
     await h.until('payments listed', async () => /^payments$/m.test((await h.run(`kafka-topics.sh ${server} --list`)).out));
-    await h.reach(lab);
-  }, 1_200_000);
+    await h.reach(lab, 'payments');
+    // The last part: delete Kafka, see its claims still in the quota, and let the platform team remove them.
+    expect((await h.run('kubectl delete kafkas.apps.cozystack.io -n tenant-academy events')).code).toBe(0);
+    // Broker and controller pods; the pods of the chart's hook Jobs stay until their TTL.
+    await h.until('Kafka pods gone', async () => !/^kafka-events-[bc]-/m.test((await h.run('kubectl get pods -n tenant-academy')).out), 600_000);
+    expect((await h.run('kubectl get resourcequota -n tenant-academy')).out).toMatch(/requests\.storage: [1-9]\d*Gi\//);
+    await h.reach(lab, 'deleted', 60_000);
+    // Wrong path: the tenant administrator cannot delete the claims.
+    expect((await h.run('kubectl delete pvc -n tenant-academy -l strimzi.io/cluster=kafka-events')).out).toMatch(/forbidden/i);
+    expect(await h.holds(lab, 'claims')).toBe(false);
+    h.as('platform-admin');
+    expect((await h.run('kubectl delete pvc -n tenant-academy -l strimzi.io/cluster=kafka-events')).code).toBe(0);
+    h.as('academy-admin');
+    await h.run('kubectl get resourcequota -n tenant-academy');
+    await h.reach(lab, undefined, 300_000);
+  }, 1_800_000);
 });
 
 describe.skipIf(!enabled)('c1.rabbitmq-jobs', () => {
@@ -219,7 +233,15 @@ describe.skipIf(!enabled)('c1.backup-orders', () => {
     await h.reach(lab, 'rows-added');
     h.fill('backupjob-orders.yaml', { kind: 'Postgres', name: 'orders', backupClassName: 'cozy-default' });
     expect((await h.run('kubectl apply -f backupjob-orders.yaml')).out).toContain('backupjob.backups.cozystack.io/orders-adhoc created');
-    await h.until('job Succeeded', async () => /^orders-adhoc\s+Succeeded\b/m.test((await h.run('kubectl get backupjobs.backups.cozystack.io -n tenant-academy')).out), 600_000);
+    await h.until('job Succeeded', async () => /^orders-adhoc\s+Succeeded\b/m.test((await h.run('kubectl get backupjobs.backups.cozystack.io -n tenant-academy')).out), 600_000).catch(async (e) => {
+      // What the backup waits for: the CNPG Backup's phase, the cluster's phase and an open transaction in the database.
+      const { databaseTransactionOpen } = await import('../src/engine/cozystack-kw/psql');
+      const b = await h.tab.client.getOr('/apis/postgresql.cnpg.io/v1/namespaces/tenant-academy/backups/orders-adhoc');
+      const c = await h.tab.client.getOr('/apis/postgresql.cnpg.io/v1/namespaces/tenant-academy/clusters/postgres-orders');
+      const { barrierHolder } = await import('../src/engine/cozystack-kw/state/barrier');
+      h.log.push(`BACKUP STUCK cnpg backup ${JSON.stringify(b?.status ?? null)}; cluster ${c?.status?.phase}; transaction open ${await databaseTransactionOpen('tenant-academy/postgres-orders')}; barrier ${JSON.stringify(barrierHolder() ?? null)}`);
+      throw e;
+    });
     await h.run('kubectl get backups.backups.cozystack.io -n tenant-academy');
     await h.reach(lab, 'job-succeeded');
     const art = await h.run("kubectl get backups.backups.cozystack.io -n tenant-academy orders-adhoc -o jsonpath='{.status.artifact.uri}{\"\\n\"}{.status.artifact.sizeBytes}{\"\\n\"}'");
