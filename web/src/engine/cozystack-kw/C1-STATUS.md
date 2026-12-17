@@ -20,10 +20,10 @@ Checked on 2026-12-17.
 | Requirement | State | Proof | Measured |
 |---|---|---|---|
 | The lab state (native API objects, PGlite rows, S3 objects, home files, recorder, powered-off node) survives a reload | done | `cozystack-state.test.ts`; browser `cozystack-state-check.mjs` (Chromium, CPU throttled 2×) | PASS on the dev server and on the production build |
-| The platform comes up from the saved state in less than 10 s | **not met** | `cozystack-state-check.mjs`, `readyMs` after `page.reload()`, CPU throttled 2× | 47 s on the production build (76 s before this work); see «Memory and reload» |
+| The platform comes up from the saved state in less than 10 s | **not met, accepted for this release** | `cozystack-state-check.mjs`, `readyMs` after `page.reload()`, CPU throttled 2× | 44 s on the production build (76 s before this work); see «Memory and reload» |
 | «Начать с чистой платформы» erases the saved state | done | `cozystack-state.test.ts` («reset wins against pending saves»); `cozystack-state-check.mjs` (the reset reboots without the Postgres and the powered-off node) | |
 | A lab opened by a direct link prepares what it needs | done | `prepare.ts`; `cozystack-lab-e2e.test.ts` (every C0 lab from an empty platform) | |
-| One tab with a lab takes at most 1.6 GB | **not met** | `cozystack-kw-measure.mjs`: boot, a Postgres ordered in the real console, psql, a running VM; renderer RSS and PSS | production build: PSS 1771–1852 MB at the end, RSS peak 1921–1944 MB at psql (2381 / 2630 MB before this work); see «Memory and reload» |
+| One tab with a lab takes at most 1.6 GB | **not met, about 1.8 GB accepted** | `cozystack-kw-measure.mjs`: boot, a Postgres ordered in the real console, psql, a running VM; renderer RSS and PSS | production build: PSS 1726–1907 MB at the end, RSS peak 1838–1845 MB at psql (2381 / 2630 MB before this work); module 9 peak 2365 MB (2557 before); about 1.8 GB accepted; see «Memory and reload» |
 | The garbage collector removes the children of a deleted application in the same cycle | done | `cozystack-gc.test.ts` (real Postgres and VM children before the next reconciliation) | 2/2 |
 
 ### Memory and reload
