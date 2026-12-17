@@ -34,8 +34,8 @@ spec:
   instanceType: u1.medium
 `;
 
-/** The quota the platform team gives academy for its cluster (lesson node-groups counts ~12.9 CPU and 52Gi for front). */
-export const CLUSTER_QUOTA = { cpu: '24', memory: '64Gi', storage: '150Gi' };
+/** The quota the platform team gives academy for its cluster (lesson node-groups: front with two u1.medium machines takes 17 CPU, ~20 GiB and 52 GiB by the v1.8.0 charts). */
+export const CLUSTER_QUOTA = { cpu: '32', memory: '64Gi', storage: '150Gi' };
 
 /** The kubeconfig secret of a cluster (Kamaji admin-kubeconfig, read through tenantsecrets). */
 export const FRONT_SECRET = 'kubernetes-front-admin-kubeconfig';
@@ -198,3 +198,40 @@ spec:
             port:
               number: 80
 `;
+
+/** Postgres `orders` of modules 2–3 (users web and report, database orders). */
+export const POSTGRES_ORDERS = `apiVersion: apps.cozystack.io/v1alpha1
+kind: Postgres
+metadata:
+  name: orders
+  namespace: tenant-academy
+spec:
+  replicas: 2
+  size: 2Gi
+  resourcesPreset: t1.micro
+  users:
+    web: {}
+    report: {}
+  databases:
+    orders:
+      roles:
+        admin: [web]
+        readonly: [report]
+`;
+
+/** A Postgres application of academy exists (created from `manifest` if missing) and its instances work. */
+export async function ensurePostgres(s: LabSetup, name: string, manifest: string): Promise<void> {
+  if ((await s.kubectl(['get', 'tenants.apps.cozystack.io', 'academy', '-n', 'tenant-root', '-o', 'name'])).code !== 0) await s.kubectl(['create', '-f', '-'], TENANT_ACADEMY);
+  await s.until('namespace tenant-academy', async () => (await s.kubectl(['get', 'ns', NS, '-o', 'name'])).code === 0);
+  if ((await s.kubectl(['get', 'postgreses.apps.cozystack.io', name, '-n', NS, '-o', 'name'])).code !== 0) {
+    await s.until(`order ${name}`, async () => (await s.kubectl(['create', '-f', '-'], manifest)).code === 0, 120_000);
+  }
+  await waitPostgres(s, name);
+}
+
+export async function waitPostgres(s: LabSetup, name: string): Promise<void> {
+  await s.until(`database ${name}`, async () => {
+    const r = await s.kubectl(['get', 'postgreses.apps.cozystack.io', name, '-n', NS, '-o', 'jsonpath={.status.conditions[?(@.type=="Ready")].status} {.status.conditions[?(@.type=="WorkloadsReady")].status}']);
+    return r.stdout.trim() === 'True True';
+  }, 900_000);
+}

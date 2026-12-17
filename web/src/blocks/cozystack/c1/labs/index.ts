@@ -7,6 +7,8 @@ import { dbGit } from './db-git';
 import { frontCluster } from './front-cluster';
 import { frontGit } from './front-git';
 import { frontHttps } from './front-https';
+import { loadAlert } from './load-alert';
+import { threeBroken } from './three-broken';
 import { orderCluster } from './order-cluster';
 
 export const C1_LABS: Record<string, CozyLab> = Object.fromEntries(
@@ -18,5 +20,7 @@ export const C1_LABS: Record<string, CozyLab> = Object.fromEntries(
     dbExternal,
     frontGit,
     dbGit,
+    loadAlert,
+    threeBroken,
   ].map((l) => [l.id, l]),
 );

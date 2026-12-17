@@ -380,4 +380,62 @@ describe.skipIf(!enabled)('C1 labs: every lab reaches its goals', () => {
       await reach(lab);
     }, 2_400_000);
   });
+  describe.runIf(runs('c1.load-alert'))('c1.load-alert', () => {
+    it('jams orders behind a lock, sees BackendsWaiting fire and resolve, and finds the INSERTs in the console logs', async () => {
+      const lab = await start('c1.load-alert');
+      const { recordMonitoringView } = await import('../src/engine/cozystack-kw/obs/metrics');
+      // The Monitoring tab shows the application (obs/panel.ts records the view).
+      recordMonitoringView('tenant-academy/postgres-orders', 'academy-admin');
+      await reach(lab, 'idle-seen');
+      const bg = await run('load postgres orders --clients 400 --for 300s &');
+      expect(bg.code, bg.out).toBe(0);
+      expect((await run('psql -h postgres-orders-rw.tenant-academy app')).code).toBe(0);
+      await run('BEGIN;');
+      expect((await run('LOCK TABLE load_requests;')).out).not.toMatch(/ERROR/);
+      await reach(lab, 'waiting', 120_000);
+      await reach(lab, 'fired', 240_000);
+      await run('COMMIT;');
+      await reach(lab, 'released', 120_000);
+      await run('\\q');
+      // Wrong path: the tenant may not read pod logs through the API.
+      expect((await run('kubectl logs postgres-orders-1 -n tenant-academy')).out).toMatch(/forbidden/i);
+      await notYet(lab, 'logs-found');
+      const r = await h.consoleHost(h.tab, identity, h.record).fetch(`/apis/cozystack.io/v1alpha1/namespaces/tenant-academy/logs/select/logsql/query?query=${encodeURIComponent('"INSERT INTO load_requests"')}&limit=100`);
+      expect(r.status, await r.clone().text()).toBe(200);
+      expect(await r.text()).toContain('load_requests');
+      await reach(lab);
+    }, 1_200_000);
+  });
+
+  describe.runIf(runs('c1.three-broken'))('c1.three-broken', () => {
+    it('finds and fixes the quota, the full volume and the revoked password', async () => {
+      const lab = await start('c1.three-broken');
+      // Redis sessions: the cause is in the events.
+      await until('quota refusal event', async () => /exceeded quota/.test((await run('kubectl get events -n tenant-academy')).out), 300_000);
+      await reach(lab, 'redis-cause-read');
+      expect((await run(`kubectl patch redises.apps.cozystack.io sessions -n tenant-academy --type merge -p '{"spec":{"resourcesPreset":"t1.nano"}}'`)).code).toBe(0);
+      await reach(lab, 'redis-fixed', 900_000);
+      // Reports: the trace on the chart, writes refused, a larger size.
+      const { recordMonitoringView } = await import('../src/engine/cozystack-kw/obs/metrics');
+      recordMonitoringView('tenant-academy/postgres-reports', 'academy-admin');
+      await reach(lab, 'disk-cause-read');
+      expect((await run('psql -h postgres-reports-rw.tenant-academy app')).code).toBe(0);
+      expect((await run("INSERT INTO db_reports.daily_totals VALUES ('2026-12-17', 1, 1);")).out).toContain('No space left on device');
+      await run('\\q');
+      expect((await run(`kubectl patch postgreses.apps.cozystack.io reports -n tenant-academy --type merge -p '{"spec":{"size":"10Gi"}}'`)).code).toBe(0);
+      await reach(lab, 'disk-fixed', 900_000);
+      // The frontend: a restart without a new password does not help.
+      await until('the refusal in the frontend log', async () => /password authentication failed/.test((await run('kubectl --context front logs deployment/web')).out), 300_000);
+      await reach(lab, 'cred-cause-read');
+      await run('kubectl --context front rollout restart deployment web');
+      await new Promise((r) => setTimeout(r, 20_000));
+      await notYet(lab, 'cred-fixed');
+      const m = await run('kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-orders.web/mint -f credential-request.json');
+      const password = /"password":\s*"([^"]+)"/.exec(m.out)![1];
+      await run('kubectl --context front delete secret orders-db');
+      expect((await run(`kubectl --context front create secret generic orders-db --from-literal=password=${password}`)).code).toBe(0);
+      await run('kubectl --context front rollout restart deployment web');
+      await reach(lab, undefined, 600_000);
+    }, 3_000_000);
+  });
 });
