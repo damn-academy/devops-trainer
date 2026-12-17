@@ -139,7 +139,7 @@ export const teamPasswords: CozyLab = {
         {
           id: 'report-refused',
           text: bi('report прочитал заказы, но не смог записать', 'report read the orders but could not write'),
-          hint: bi('Под пользователем report наберите `INSERT INTO orders (item) VALUES (\'lamp\');`.', 'As the user report, type `INSERT INTO orders (item) VALUES (\'lamp\');`.'),
+          hint: bi('Цели нужны оба запроса под пользователем report: чтение `SELECT count(*) FROM orders;`, которое пройдёт, и запись `INSERT INTO orders (item) VALUES (\'lamp\');`, которую база отклонит.', 'The goal needs both queries as the user report: the read `SELECT count(*) FROM orders;`, which goes through, and the write `INSERT INTO orders (item) VALUES (\'lamp\');`, which the database refuses.'),
           check: (f) => tries(f.c, 'report').some((x) => x.result === 'ok')
             && f.c.typed.some((x) => /^psql>\s*select\s+count/i.test(x.line) && /^\s*\d+\s*$/m.test(x.out))
             && f.c.typed.some((x) => /^psql>\s*(insert|update|delete)\b/i.test(x.line) && /permission denied for table orders/.test(x.out)),

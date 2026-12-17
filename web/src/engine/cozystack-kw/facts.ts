@@ -93,6 +93,8 @@ export async function collectFacts(tab: CozystackTab, rec: Recorder): Promise<Co
       nsExists: !!nsObj && !nsObj.metadata.deletionTimestamp, nsLabels: nsObj?.metadata?.labels ?? {},
       quotaObject: q ? (q.status?.hard ?? q.spec?.hard ?? {}) : null,
       allocatedQuota: qa ? (qa.status?.hard ?? qa.spec?.hard ?? {}) : null,
+      quotaUsed: q?.status?.used ?? {},
+      allocatedUsed: qa?.status?.used ?? {},
     };
   });
 

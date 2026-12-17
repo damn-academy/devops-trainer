@@ -268,6 +268,15 @@ export const billingExternal: CozyLab = {
   identity: 'academy-admin',
   panel: 'terminal',
   prepare: [...ACADEMY, ...DISKS_YAML.split('---\n'), BILLING_RUNNING],
+  // The guest of the tab boots again after a page reload, and nginx the
+  // learner started by hand in c1.billing-vm does not come back by itself:
+  // start the guest in the background and nginx in it, as the text promises.
+  async setup(s) {
+    void (async () => {
+      await s.until('vm-instance-billing Running', async () => (await s.kubectl(['get', 'vmi', '-n', NS, 'vm-instance-billing', '-o', 'jsonpath={.status.phase}'])).stdout === 'Running');
+      await s.startGuest(NS, 'vm-instance-billing', { port: 8080, command: "su learner -c 'nginx -p /tmp/ -c /home/learner/nginx.conf'" });
+    })().catch((e) => console.warn(`[c1.billing-external] guest: ${String(e)}`));
+  },
   files: {
     'billing.yaml': bi(MACHINE('u1.small', 'system', 'data', EXTERNAL('""', '""', blankCmt('ru')), noCmt), MACHINE('u1.small', 'system', 'data', EXTERNAL('""', '""', blankCmt('en')), noCmt)),
   },
@@ -329,6 +338,10 @@ export const billingExternal: CozyLab = {
         bi(
           'Отправьте запрос на внешний адрес машины и порт 8080: `curl http://<внешний адрес>:8080/`, подставив адрес из столбца EXTERNAL-IP. Ответит nginx из гостевой системы страницей, которую положил cloud-init. Запрос на порт 22 того же адреса не пройдёт: этого порта больше нет в списке.',
           'Send a request to the machine’s external address and port 8080: `curl http://<external address>:8080/`, with the address from the EXTERNAL-IP column. Nginx in the guest answers with the page cloud-init put in place. A request to port 22 of the same address fails: that port is no longer in the list.',
+        ),
+        bi(
+          'Гостевая система учебной платформы работает во вкладке браузера и после перезагрузки страницы загружается заново, примерно полторы минуты; nginx в ней снова запускает подготовка этой лабораторной. Пока загрузка идёт, curl получает отказ в соединении, и запрос нужно повторить через минуту.',
+          'The training platform’s guest runs in the browser tab and boots again after the page reloads, which takes about a minute and a half; the preparation of this lab starts nginx in it again. While it boots, curl gets a refused connection, and the request should be repeated a minute later.',
         ),
       ],
       goals: [

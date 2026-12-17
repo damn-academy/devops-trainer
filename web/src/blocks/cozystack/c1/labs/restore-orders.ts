@@ -239,6 +239,16 @@ export const restoreOrders: CozyLab = {
           hint: bi('Нужны те же два объекта, что для `orders-restored`: пустая база и задание восстановления, только без раздела `options`. Без времени архив журнала проигрывается до конца, вместе с ошибкой сервиса.', 'You need the same two objects as for `orders-restored`: an empty database and a restore job, only without the `options` section. Without a time the WAL archive is replayed to its end, the service’s mistake included.'),
           check: (f) => restoreJob(f.c, 'orders-latest', false)?.phase === 'Succeeded' && rows(f.c, 'orders-latest') === 1 && selected(f.c, 'orders-latest', true),
         },
+        {
+          // The cleanup is a goal of its own: the platform is saved when the last
+          // goal is reached, and a deletion after that save was lost when the
+          // learner closed the browser (personas C1, 17.12.2026).
+          id: 'cleaned-up',
+          text: bi('Проверочные базы orders-restored и orders-latest удалены', 'The check databases `orders-restored` and `orders-latest` are deleted'),
+          hint: bi('Базы удаляются так же, как любое приложение тенанта: командой удаления с видом приложения `postgreses.apps.cozystack.io` и именами обеих баз.', 'The databases are deleted like any application of the tenant: with a delete command naming the application kind `postgreses.apps.cozystack.io` and both databases.'),
+          answer: bi('Наберите `kubectl delete postgreses.apps.cozystack.io -n tenant-academy orders-restored orders-latest`.', 'Type `kubectl delete postgreses.apps.cozystack.io -n tenant-academy orders-restored orders-latest`.'),
+          check: (f) => f.done.has('latest-restored') && ['orders-restored', 'orders-latest'].every((n) => { const a = app(f.c, 'Postgres', n); return !a || a.deleting; }),
+        },
       ],
     },
   ],

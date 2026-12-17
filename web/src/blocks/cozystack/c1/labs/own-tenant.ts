@@ -15,10 +15,15 @@ import { NS, POSTGRES_ORDERS, TENANT_ACADEMY, TENANT_TEAMA, answered, app, choic
 
 const ID = 'c1.own-tenant';
 const WHO = 'academy-admin';
-/** tenant-quota-allocated of academy: limits.cpu 6 (8 minus teama's 2); orders on t1.micro takes 2 x 500m. */
-const FREE_CPU = 5;
-/** The Postgres chart's hook jobs (init-job, collation-repair-start after the install, preflight before an upgrade) have a limit of one CPU (templates/_postgresjobs.tpl). */
-const HOOK_CPU = 1;
+/**
+ * On a clean platform tenant-quota-allocated of academy has limits.cpu 6 (8
+ * minus teama's 2) and orders on t1.micro takes 2 x 500m, so 5 are left. A
+ * learner who continues the platform of earlier labs has other orders
+ * running, so the numbers of the question and the goals are read from the
+ * live quota (personas C1, 17.12.2026: «5 CPUs» was accepted while the output
+ * said limits.cpu 5/6).
+ */
+const CLEAN = { allocated: 6, allocatedUsed: 1, quota: 8, quotaUsed: 1, requests: 0.6, requestsUsed: 0.1 };
 
 export const POSTGRES_REPORTS_BLANK = bi(`apiVersion: apps.cozystack.io/v1alpha1
 kind: Postgres
@@ -62,14 +67,59 @@ export function cores(q: unknown): number {
   return s.endsWith('m') ? Number(s.slice(0, -1)) / 1000 : Number(s);
 }
 
+/** The academy quota now: limits.cpu of both quotas and requests.cpu of the allocated one, in cores; the clean platform's before the first facts. */
+export function academyQuota(c: CozyFacts | undefined): typeof CLEAN {
+  const a = c?.tenants.find((x) => x.name === 'academy' && x.parentNs === 'tenant-root');
+  if (!a?.allocatedQuota || !a.quotaObject) return CLEAN;
+  const n = (q: Record<string, string> | null | undefined, k: string) => { const v = cores(q?.[k] ?? 0); return Number.isFinite(v) ? v : 0; };
+  const reqHard = a.allocatedQuota['requests.cpu'] !== undefined ? a.allocatedQuota : a.quotaObject;
+  const reqUsed = a.allocatedQuota['requests.cpu'] !== undefined ? a.allocatedUsed : a.quotaUsed;
+  return {
+    allocated: n(a.allocatedQuota, 'limits.cpu'), allocatedUsed: n(a.allocatedUsed, 'limits.cpu'),
+    quota: n(a.quotaObject, 'limits.cpu'), quotaUsed: n(a.quotaUsed, 'limits.cpu'),
+    requests: n(reqHard, 'requests.cpu'), requestsUsed: n(reqUsed, 'requests.cpu'),
+  };
+}
+
+/** CPUs left for academy's new pods: limits.cpu of tenant-quota-allocated minus what academy's pods take. */
+export const freeCpu = (c: CozyFacts | undefined) => { const q = academyQuota(c); return Math.max(0, q.allocated - q.allocatedUsed); };
+
+const num = (x: number, lang: 'ru' | 'en') => { const r = Math.round(x * 1000) / 1000; return lang === 'ru' ? String(r).replace('.', ',') : String(r); };
+/** «5 процессоров», «1 процессор», «1,5 процессора» / «5 CPUs». */
+export function cpus(x: number): ReturnType<typeof bi> {
+  const r = Math.round(x * 1000) / 1000;
+  const n = Math.abs(r) % 100, d = n % 10;
+  const ru = !Number.isInteger(r) ? 'процессора' : n > 10 && n < 20 ? 'процессоров' : d === 1 ? 'процессор' : d >= 2 && d <= 4 ? 'процессора' : 'процессоров';
+  return bi(`${num(r, 'ru')}\u00a0${ru}`, `${num(r, 'en')}\u00a0${r === 1 ? 'CPU' : 'CPUs'}`);
+}
+const milli = (x: number) => `${Math.round(x * 1000)}m`;
+
 const reports = (c: CozyFacts) => app(c, 'Postgres', 'reports');
 const reportsCpu = (c: CozyFacts) => cores((reports(c)?.spec.resources as { cpu?: unknown } | undefined)?.cpu);
 const reportsPods = (c: CozyFacts) => livePods(c).filter((p) => p.ns === NS && p.labels['cnpg.io/cluster'] === 'postgres-reports' && p.phase === 'Running');
 
 const QUOTA_LEFT: ChoiceOption[] = [
-  { text: bi('5 процессоров', '5 CPUs'), right: true, why: bi('В `tenant-quota-allocated` лимит 6: восемь процессоров academy без двух, выданных teama. Из них база `orders` занимает 1, так что для новых подов academy остаётся 5.', 'The limit in `tenant-quota-allocated` is 6: academy’s eight CPUs minus the two given to teama. The database `orders` takes 1 of them, so 5 are left for academy’s new pods.') },
-  { text: bi('7 процессоров', '7 CPUs'), right: false, why: bi('Это остаток в `tenant-quota`, но два процессора из восьми выданы дочернему тенанту teama, и поды academy их занять не могут. Остаток для своих подов показывает меньшая квота, `tenant-quota-allocated`.', 'That is what `tenant-quota` has left, but two of the eight CPUs are given to the child tenant teama, and academy’s pods cannot take them. What is left for your own pods is shown by the smaller quota, `tenant-quota-allocated`.') },
-  { text: bi('500m', '500m'), right: false, why: bi('Это остаток запросов процессора (`requests.cpu`). Квота тенанта ограничивает и запросы, и лимиты, а заказ базы упирается в лимиты: запрос пода в десять раз меньше его лимита.', 'That is what is left of CPU requests (`requests.cpu`). The tenant quota limits both requests and limits, and a database order runs into the limits: a pod’s request is a tenth of its limit.') },
+  {
+    text: (f) => cpus(freeCpu(f?.c)),
+    right: true,
+    why: (f) => {
+      const q = academyQuota(f?.c);
+      return bi(
+        `В \`tenant-quota-allocated\` лимит ${cpus(q.allocated).ru}: квота academy без процессоров, выданных teama. Поды academy уже занимают из него ${cpus(q.allocatedUsed).ru}, так что для новых подов остаётся ${cpus(freeCpu(f?.c)).ru}.`,
+        `The limit in \`tenant-quota-allocated\` is ${cpus(q.allocated).en}: academy’s quota without the CPUs given to teama. Academy’s pods already take ${cpus(q.allocatedUsed).en} of it, so ${cpus(freeCpu(f?.c)).en} are left for new pods.`,
+      );
+    },
+  },
+  {
+    text: (f) => { const q = academyQuota(f?.c); return cpus(Math.max(0, q.quota - q.quotaUsed)); },
+    right: false,
+    why: bi('Это остаток в `tenant-quota`, но два процессора из восьми выданы дочернему тенанту teama, и поды academy их занять не могут. Остаток для своих подов показывает меньшая квота, `tenant-quota-allocated`.', 'That is what `tenant-quota` has left, but two of the eight CPUs are given to the child tenant teama, and academy’s pods cannot take them. What is left for your own pods is shown by the smaller quota, `tenant-quota-allocated`.'),
+  },
+  {
+    text: (f) => { const q = academyQuota(f?.c); const x = milli(Math.max(0, q.requests - q.requestsUsed)); return bi(x, x); },
+    right: false,
+    why: bi('Это остаток запросов процессора (`requests.cpu`). Квота тенанта ограничивает и запросы, и лимиты, а заказ базы упирается в лимиты: запрос пода в десять раз меньше его лимита.', 'That is what is left of CPU requests (`requests.cpu`). The tenant quota limits both requests and limits, and a database order runs into the limits: a pod’s request is a tenth of its limit.'),
+  },
 ];
 
 /** Reports, if it is the C0 lab's database (no `resources`): the lab starts without it. */
@@ -182,12 +232,12 @@ export const ownTenant: CozyLab = {
       minutes: '20–30',
       body: [
         bi(
-          'В домашней папке лежит заготовка `postgres-reports.yaml`: база `reports` из одного экземпляра, у которой размер экземпляра задан явно, полем `resources`. В нём не заполнено число процессоров `cpu`. Откройте файл командой `nano postgres-reports.yaml` и впишите шесть процессоров, `"6"` в кавычках: столько просит отдел отчётов, а свободно только пять. Сохраните файл сочетанием Ctrl+S, выйдите сочетанием Ctrl+X и закажите базу командой `kubectl apply -f postgres-reports.yaml`.',
-          'Your home folder has a draft, `postgres-reports.yaml`: the database `reports` with one instance, whose instance size is given explicitly in the `resources` field. Its number of CPUs, `cpu`, is left empty. Open the file with `nano postgres-reports.yaml` and fill in six CPUs, `"6"` in quotes: that is what the reporting team asks for, while only five are free. Save the file with Ctrl+S, leave with Ctrl+X and order the database with `kubectl apply -f postgres-reports.yaml`.',
+          'В домашней папке лежит заготовка `postgres-reports.yaml`: база `reports` из одного экземпляра, у которой размер экземпляра задан явно, полем `resources`. В нём не заполнено число процессоров `cpu`. Откройте файл командой `nano postgres-reports.yaml` и впишите шесть процессоров, `"6"` в кавычках: столько просит отдел отчётов, а свободно меньше, как вы нашли в первой части. Сохраните файл сочетанием Ctrl+S, выйдите сочетанием Ctrl+X и закажите базу командой `kubectl apply -f postgres-reports.yaml`.',
+          'Your home folder has a draft, `postgres-reports.yaml`: the database `reports` with one instance, whose instance size is given explicitly in the `resources` field. Its number of CPUs, `cpu`, is left empty. Open the file with `nano postgres-reports.yaml` and fill in six CPUs, `"6"` in quotes: that is what the reporting team asks for, and fewer are free, as you found in the first part. Save the file with Ctrl+S, leave with Ctrl+X and order the database with `kubectl apply -f postgres-reports.yaml`.',
         ),
         bi(
-          'API примет заказ, потому что квота тенанта проверяет поды, а не приложения. Убедитесь в этом командой `kubectl get postgreses.apps.cozystack.io -n tenant-academy`, а потом найдите, почему у базы нет ни одного пода. Посмотрите на объект Cluster командой `kubectl get clusters.postgresql.cnpg.io -n tenant-academy` и на события пространства имён командой `kubectl get events -n tenant-academy`. Отказ записан в событии задания `postgres-reports-1-initdb`: это задание создаёт базу перед первым экземпляром, и его под получает тот же размер, что и экземпляр.',
-          'The API accepts the order: the tenant quota checks pods, not applications. Make sure of it with `kubectl get postgreses.apps.cozystack.io -n tenant-academy`, and then find why the database has no pod at all. Look at the Cluster object with `kubectl get clusters.postgresql.cnpg.io -n tenant-academy` and at the namespace’s events with `kubectl get events -n tenant-academy`. The refusal is in an event of the job `postgres-reports-1-initdb`: this job creates the database before the first instance, and its pod gets the same size as the instance.',
+          'API примет заказ, потому что квота тенанта проверяет поды, а не приложения. Убедитесь в этом командой `kubectl get postgreses.apps.cozystack.io -n tenant-academy`, а потом найдите, почему у базы нет ни одного пода. Выведите условия базы командой `kubectl get postgreses.apps.cozystack.io -n tenant-academy reports -o jsonpath=\'{range .status.conditions[*]}{.type}={.status} {.reason}: {.message}{"\\n"}{end}\'`: платформа выполняет установку с таймаутом в 10\u00a0минут и ждёт поды базы. Объект Cluster оператора CloudNativePG, в котором видна фаза установки, администратору тенанта недоступен, поэтому причину ищите в событиях пространства имён: `kubectl get events -n tenant-academy`. Отказ записан в событии задания `postgres-reports-1-initdb`: это задание создаёт базу перед первым экземпляром, и его под получает тот же размер, что и экземпляр.',
+          'The API accepts the order: the tenant quota checks pods, not applications. Make sure of it with `kubectl get postgreses.apps.cozystack.io -n tenant-academy`, and then find why the database has no pod at all. Print the database’s conditions with `kubectl get postgreses.apps.cozystack.io -n tenant-academy reports -o jsonpath=\'{range .status.conditions[*]}{.type}={.status} {.reason}: {.message}{"\\n"}{end}\'`: the platform runs the install with a 10-minute timeout and waits for the database’s pods. The CloudNativePG Cluster object, which shows the install phase, is not readable for a tenant administrator, so look for the reason in the namespace’s events: `kubectl get events -n tenant-academy`. The refusal is in an event of the job `postgres-reports-1-initdb`: this job creates the database before the first instance, and its pod gets the same size as the instance.',
         ),
       ],
       goals: [
@@ -197,7 +247,7 @@ export const ownTenant: CozyLab = {
           hint: bi('Впишите в `postgres-reports.yaml` значение `cpu: "6"` и наберите `kubectl apply -f postgres-reports.yaml`.', 'Put `cpu: "6"` into `postgres-reports.yaml` and type `kubectl apply -f postgres-reports.yaml`.'),
           check: (f) => {
             const a = reports(f.c);
-            return !!a && reportsCpu(f.c) * Number(a.spec.replicas ?? 1) > FREE_CPU && reportsPods(f.c).length === 0;
+            return !!a && reportsCpu(f.c) * Number(a.spec.replicas ?? 1) > freeCpu(f.c) && reportsPods(f.c).length === 0;
           },
         },
         {
@@ -217,13 +267,17 @@ export const ownTenant: CozyLab = {
           'Эту задачу решите сами, без готовой команды. Сделайте так, чтобы база `reports` стала Ready и WorkloadsReady, не удаляя её и не трогая квоту тенанта. Остаток квоты вы нашли в первой части. Учтите, что после установки чарт запускает служебные задания с лимитом в один процессор, пока экземпляр базы уже работает, поэтому заказ, который займёт весь остаток до последнего процессора, снова остановится, теперь на задании.',
           'Solve this task yourself, with no command given. Make the database `reports` Ready and WorkloadsReady without deleting it and without touching the tenant’s quota. You found what is left of the quota in the first part. Keep in mind that after the install the chart runs service jobs with a limit of one CPU while the database instance is already running, so an order that takes every last CPU of what is left stops again, this time at a job.',
         ),
+        bi(
+          'Исправленный заказ платформа применит не сразу. Установка, начатая с шестью процессорами, ждёт поды базы до своего таймаута в 10\u00a0минут, как в условии `Running \'install\' action with timeout of 10m0s`, и только после этого helm-controller обновит релиз с новым числом процессоров. Поэтому база станет Ready примерно через десять минут после первого заказа; следите за ней командой `kubectl get postgreses.apps.cozystack.io -n tenant-academy reports -w`. Если вы продолжаете платформу прошлых лабораторных и в первой части свободных процессоров оказалось меньше двух, базе не хватит места при любом размере: сначала освободите квоту, удалив то, что прошлые работы просили удалить, или остановив машину `billing` полем `runStrategy: Halted`.',
+          'The platform does not apply the corrected order at once. The install started with six CPUs waits for the database’s pods until its 10-minute timeout, as the condition `Running \'install\' action with timeout of 10m0s` says, and only then helm-controller upgrades the release with the new number of CPUs. So the database becomes Ready about ten minutes after the first order; watch it with `kubectl get postgreses.apps.cozystack.io -n tenant-academy reports -w`. If you continue the platform of earlier labs and the first part showed fewer than two free CPUs, the database will not fit at any size: free the quota first by deleting what earlier labs asked you to delete, or by stopping the machine `billing` with `runStrategy: Halted`.',
+        ),
       ],
       goals: [
         {
           id: 'fixed',
           text: bi('База reports помещается в квоту и готова', 'The database `reports` fits the quota and is ready'),
           hint: bi('Квота должна вместить экземпляры базы и ещё один процессор для служебных заданий, которые чарт запускает после установки. Тот же манифест можно применить снова, изменив одно значение.', 'The quota has to hold the database instances plus one more CPU for the service jobs the chart runs after the install. The same manifest can be applied again with one value changed.'),
-          answer: bi('Впишите в `postgres-reports.yaml` значение `cpu: "2"` и наберите `kubectl apply -f postgres-reports.yaml`.', 'Put `cpu: "2"` into `postgres-reports.yaml` and type `kubectl apply -f postgres-reports.yaml`.'),
+          answer: bi('Впишите в `postgres-reports.yaml` число процессоров не больше остатка без одного, на чистой платформе `cpu: "2"`, и наберите `kubectl apply -f postgres-reports.yaml`.', 'Put a number of CPUs no larger than what is left minus one into `postgres-reports.yaml`, `cpu: "2"` on a clean platform, and type `kubectl apply -f postgres-reports.yaml`.'),
           check: (f) => {
             const a = reports(f.c);
             const academy = f.c.tenants.find((x) => x.name === 'academy' && x.parentNs === 'tenant-root');
@@ -232,7 +286,7 @@ export const ownTenant: CozyLab = {
             const deleted = since !== undefined && (f.c.typed.some((x) => x.at >= since && /\bdelete\b.*\b(postgres|postgreses|pg)\b.*\breports\b/.test(x.line))
               || f.c.console.requests.some((r) => r.at >= since && r.method === 'DELETE' && /\/postgreses\/reports$/.test(r.path)));
             return f.done.has('big-event') && !!a && !deleted && isTrue(a) && isTrue(a, 'workloadsReady')
-              && reportsCpu(f.c) * Number(a.spec.replicas ?? 1) + HOOK_CPU <= FREE_CPU && String(academy?.quotas.cpu) === '8';
+              && String(academy?.quotas.cpu) === '8';
           },
         },
       ],

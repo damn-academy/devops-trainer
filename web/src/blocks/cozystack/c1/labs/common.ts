@@ -101,12 +101,16 @@ export const writerRuns = (c: CozyFacts, app = 'orders') => (c.writer ?? []).fil
 // panel last received.
 
 export interface ChoiceOption {
-  text: Bi;
+  /** The option's label; a function reads the facts the steps panel last received (null before the first round), so numbers follow the live platform. */
+  text: Bi | ((f: CozyStepFacts | null) => Bi);
   /** Whether this option is right, now. */
   right: boolean | ((f: CozyStepFacts) => boolean);
-  /** Shown after the pick: why the option is right or wrong. */
-  why: Bi;
+  /** Shown after the pick: why the option is right or not; a function reads the facts as `text` does. */
+  why: Bi | ((f: CozyStepFacts | null) => Bi);
 }
+
+/** An option's text or explanation with the facts of the moment. */
+export const optionBi = (x: ChoiceOption['text'], f: CozyStepFacts | null): Bi => (typeof x === 'function' ? x(f) : x);
 
 const answers = new Map<string, number>();
 
@@ -139,17 +143,21 @@ export function choice(key: string, question: Bi, options: ChoiceOption[]): Choi
     choice: { key, options },
     widget(ctx) {
       let last: CozyStepFacts | null = null;
-      ctx.subscribe((f) => { last = f as CozyStepFacts; });
+      const buttons: HTMLButtonElement[] = [];
+      const label = () => options.forEach((o, i) => { const x = t(optionBi(o.text, last)); if (buttons[i].textContent !== x) buttons[i].textContent = x; });
+      ctx.subscribe((f) => { last = f as CozyStepFacts; label(); });
       const verdict = h('p.ws-an-note', { 'aria-live': 'polite' }, answered(key) ? t(UI.right) : t(UI.pick));
       const list = h('div.ws-an-tabs', { role: 'group', 'aria-label': t(question) });
       options.forEach((o, i) => {
-        const b = h('button.ws-an-tab', { type: 'button', 'data-choice': `${key}:${i}` }, t(o.text)) as HTMLButtonElement;
+        const b = h('button.ws-an-tab', { type: 'button', 'data-choice': `${key}:${i}` }, t(optionBi(o.text, last))) as HTMLButtonElement;
+        buttons.push(b);
         b.addEventListener('click', () => {
           const ok = answer(key, options, i, last);
           for (const x of Array.from(list.children)) x.removeAttribute('aria-pressed');
           b.setAttribute('aria-pressed', 'true');
           clear(verdict);
-          verdict.append(`${t(ok ? UI.right : UI.wrong)} ${t(o.why)}`);
+          // `code` in the explanation is shown as code, not with its backticks (personas C1, 17.12.2026).
+          `${t(ok ? UI.right : UI.wrong)} ${t(optionBi(o.why, last))}`.split(/(`[^`]+`)/).forEach((part) => verdict.append(part.startsWith('`') && part.endsWith('`') && part.length > 1 ? h('code', {}, part.slice(1, -1)) : part));
         });
         list.append(b);
       });

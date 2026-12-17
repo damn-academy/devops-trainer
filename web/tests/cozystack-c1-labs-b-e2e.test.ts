@@ -278,6 +278,10 @@ describe.skipIf(!enabled)('c1.restore-orders', () => {
     await h.run('psql -h postgres-orders-latest-rw.tenant-academy app');
     expect((await h.run('SELECT * FROM orders;')).out).toContain('(1 row)');
     await h.run('\\q');
+    await h.reach(lab, 'latest-restored');
+    // The cleanup the last step asks for is a goal too.
+    expect(await h.holds(lab, 'cleaned-up')).toBe(false);
+    expect((await h.run('kubectl delete postgreses.apps.cozystack.io -n tenant-academy orders-restored orders-latest')).code).toBe(0);
     await h.reach(lab);
   }, 1_800_000);
 });

@@ -304,6 +304,38 @@ export async function openVmConsole(tab: Pick<CozystackTab, 'client'>, vmi: Obj,
     close,
   };
 }
+/**
+ * Boots the guest of a running VMI with no console attached (a console
+ * session is opened and detached at once; the guest keeps running), waits
+ * until it is configured, and runs `service.command` as root unless the
+ * guest already listens on `service.port`. The guest of a tab boots again
+ * after every page reload, so what the learner started by hand in a
+ * previous lab (nginx of c1.billing-vm) is gone; c1.billing-external
+ * starts it here so that its text holds (personas C1, 17.12.2026).
+ */
+export async function startGuest(tab: Pick<CozystackTab, 'client'>, ns: string, name: string, service?: { port: number; command: string }, timeoutMs = 300_000): Promise<void> {
+  if (typeof Worker === 'undefined') return;
+  const vmi = await tab.client.getOr(`/apis/kubevirt.io/v1/namespaces/${ns}/virtualmachineinstances/${name}`);
+  if (!vmi || vmi.status?.phase !== 'Running') return;
+  const serial = await openVmConsole(tab, vmi);
+  serial.start();
+  serial.close();
+  const r = runtimes.get(key(ns, name));
+  if (!r || r.fallback) return;
+  await r.boot;
+  const end = Date.now() + timeoutMs;
+  while (!r.stopped && (r.machine?.phase !== 'ready' || r.rebooting)) {
+    if (Date.now() > end) throw new Error(`guest ${ns}/${name} did not boot`);
+    await new Promise((res) => setTimeout(res, 1000));
+  }
+  if (!service || r.stopped || !r.machine) return;
+  const ports = await r.machine.exec("ss -H -ltn | awk '{print $4}'");
+  if (new RegExp(`:${service.port}\\s*$`, 'm').test(ports.out)) return;
+  const started = await r.machine.exec(service.command);
+  if (started.exit) throw new Error(`${service.command}: ${started.out}`);
+  await probe(r, tab.client as Kube);
+}
+
 registerEmulator('vm-guest', ({ client }) => {
   const unwatch = client.informer('/apis/kubevirt.io/v1/virtualmachineinstances', (type, vmi) => {
     const r = runtimes.get(key(vmi.metadata.namespace, vmi.metadata.name));

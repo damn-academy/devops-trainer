@@ -57,6 +57,9 @@ export interface TenantFact {
   quotaObject: Record<string, string> | null;
   /** The ResourceQuota tenant-quota-allocated the tenant quota controller writes when the tenant shares a pool: hard limits, or null. */
   allocatedQuota?: Record<string, string> | null;
+  /** status.used of tenant-quota and tenant-quota-allocated: what the tenant's pods take now (a lab's numbers follow the live platform). */
+  quotaUsed?: Record<string, string>;
+  allocatedUsed?: Record<string, string>;
 }
 
 export interface AppFact {
@@ -366,6 +369,14 @@ export interface LabSetup {
   mergeKubeconfig(text: string): Promise<void>;
   /** Fills the volume of a pod to its current capacity (obs/metrics.ts fillVolume): writes fail until the claim grows. */
   fillVolume(ns: string, pod: string): Promise<void>;
+  /**
+   * Boots the Linux guest of a running VMI without a console, as a running
+   * machine of the platform is running whether anyone looks at it or not
+   * (vm/runtime.ts startGuest), and starts a service in it if its port is
+   * not listening. Resolves once the guest serves the port; a lab need not
+   * wait for it. Does nothing where no v86 guest runs (Node tests).
+   */
+  startGuest(ns: string, vmi: string, service?: { port: number; command: string }): Promise<void>;
   /** Runs the flux CLI (`install`, `create`, `reconcile` …) against a running tenant cluster. */
   flux(cluster: string, args: string[], ns?: string): Promise<{ code: number; out: string }>;
   /** Progress line for the lab card. */
