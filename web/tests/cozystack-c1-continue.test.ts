@@ -60,13 +60,13 @@ describe('drafts of a lab that continues the platform', () => {
 });
 
 describe('the lab terminal', () => {
-  const shell = (kubectl = vi.fn(async () => ({ code: 0, stdout: '', stderr: '' }))) => new CozyShell({ kubectl } as unknown as CozystackTab, admin, splitArgs, { files: () => files });
+  const shell = (kubectl: unknown = vi.fn(async () => ({ code: 0, stdout: '', stderr: '' }))) => new CozyShell({ kubectl } as unknown as CozystackTab, admin, splitArgs, { files: () => files });
   let files: Record<string, string> = {};
 
   it('expands $VAR, ${VAR}, $? and $(…) with pipes, and leaves single quotes alone', async () => {
     files = {};
     const key = Buffer.from('AKIAEXAMPLE').toString('base64');
-    const kubectl = vi.fn(async () => ({ code: 0, stdout: key, stderr: '' }));
+    const kubectl = vi.fn(async (_args: string[]) => ({ code: 0, stdout: key, stderr: '' }));
     const s = shell(kubectl);
     expect((await s.exec("export AWS_ACCESS_KEY_ID=$(kubectl get tenantsecret -n tenant-academy x -o jsonpath='{.data.accessKey}' | base64 -d)")).exit).toBe(0);
     expect(kubectl.mock.calls[0][0]).toContain('jsonpath={.data.accessKey}');
@@ -208,5 +208,29 @@ describe('goals and hints the personas tripped over', () => {
       for (const f of named) if (!(lab.files && f in lab.files) && !/orders-users\.yaml|latest\.yaml/.test(f)) missing.push(`${id}: ${f}`);
     }
     expect(missing).toEqual([]);
+  });
+});
+
+describe('the lab terminal, round 2 (13-irina)', () => {
+  it('pipes into kubectl -f -, takes -f <(…), and shows the folder `cd` went to in the prompt', async () => {
+    const { workspace } = await import('../src/engine/cozystack-kw/gitops/repository');
+    const { HOME } = await import('../src/engine/cloudlab/gitops/fs');
+    const files: Record<string, string> = {};
+    const kubectl = vi.fn(async (_args: string[], _stdin?: string) => ({ code: 0, stdout: '{"status":{"password":"x"}}\n', stderr: '' }));
+    const s = new CozyShell({ kubectl } as unknown as CozystackTab, admin, splitArgs, { files: () => files });
+    const req = '{"apiVersion":"core.cozystack.io/v1alpha1","kind":"CredentialRequest"}';
+    const piped = await s.exec(`echo '${req}' | kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-orders.web/mint -f -`);
+    expect(piped.out).toBe('{"status":{"password":"x"}}\n');
+    expect(piped.exit).toBe(0);
+    expect(kubectl.mock.calls[0][1]).toBe(`${req}\n`);
+    expect((await s.exec(`kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-orders.web/mint -f <(echo '${req}')`)).exit).toBe(0);
+    expect(kubectl.mock.calls[1][1]).toBe(`${req}\n`);
+    expect(kubectl.mock.calls[1][0]).toContain('-f');
+    expect((await s.exec('cat <(echo inside)')).out).toBe('inside\n');
+    workspace.fs.mkdirp(`${HOME}/team`);
+    await s.exec('cd team');
+    expect(s.prompt()).toContain('~/team');
+    await s.exec('cd');
+    expect(s.prompt()).toMatch(/:\x1b\[34m~\x1b\[0m\$ $/);
   });
 });

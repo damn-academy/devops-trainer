@@ -88,11 +88,20 @@ export class CozyShell implements Machine {
 
   prompt(): string {
     if (this.session) return this.session.prompt();
-    return `\x1b[32m${this.identity().user.split('@')[0]}@cozystack\x1b[0m:\x1b[34m~\x1b[0m$ `;
+    // The folder `cd` went to, as bash shows it (~, ~/team).
+    return `\x1b[32m${this.identity().user.split('@')[0]}@cozystack\x1b[0m:\x1b[34m${workspace.fs.pretty()}\x1b[0m$ `;
   }
 
   private files(): Record<string, string> {
     return this.o.files?.() ?? {};
+  }
+
+  /** What `<(command)` printed, under the /dev/fd path bash would give it; cleared before every line. */
+  private procFiles = new Map<string, string>();
+
+  /** A file a command reads: the output of a process substitution or a file of the home directory. */
+  private readFile(name: string): string | undefined {
+    return this.procFiles.get(name) ?? this.files()[workspace.path(name)];
   }
 
   complete(line: string): string[] {
@@ -132,6 +141,7 @@ export class CozyShell implements Machine {
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith('#')) return 0;
     this.ranIn = undefined;
+    this.procFiles.clear();
     if (trimmed !== this.history.at(-1)) this.history.push(trimmed);
     let captured = '';
     // The command is on record while it runs (exit -1), so a lab can see what a watch has printed so far.
@@ -166,7 +176,7 @@ export class CozyShell implements Machine {
    * unquoted value disappears, as in bash.
    */
   async expand(line: string, io: ShellIO): Promise<string> {
-    if (!line.includes('$')) return line;
+    if (!line.includes('$') && !line.includes('<(')) return line;
     const env = { ...this.o.env?.(), ...this.env };
     let out = '';
     let quote: '' | '"' | "'" = '';
@@ -179,7 +189,8 @@ export class CozyShell implements Machine {
       if (quote === "'") { out += c; if (c === "'") quote = ''; continue; }
       if (c === '\\' && i + 1 < line.length) { out += c + line[++i]; continue; }
       if (c === '"' || c === "'") { if (!quote) quote = c; else if (quote === c) quote = ''; out += c; continue; }
-      if (c !== '$') { out += c; continue; }
+      const proc = !quote && c === '<' && line[i + 1] === '(';
+      if (c !== '$' && !proc) { out += c; continue; }
       const rest = line.slice(i + 1);
       if (rest.startsWith('(')) {
         let depth = 0;
@@ -197,7 +208,12 @@ export class CozyShell implements Machine {
         let buf = '';
         const cap: ShellIO = { ...io, out: (s) => { buf += s; }, clear: () => {} };
         this.lastExit = await this.pipeline(await this.expand(inner.trim(), io), cap, cap);
-        put(buf.replace(/\n+$/, ''));
+        if (proc) {
+          // <(command): bash hands the command a pipe named /dev/fd/63.
+          const path = `/dev/fd/${63 + this.procFiles.size}`;
+          this.procFiles.set(path, buf);
+          out += path;
+        } else put(buf.replace(/\n+$/, ''));
         i = j;
         continue;
       }
@@ -225,11 +241,18 @@ export class CozyShell implements Machine {
       code = await this.one(this.split(stages[0]), cap);
       for (const st of stages.slice(1)) {
         const argv = this.split(st);
+        // A command that reads stdin: … | kubectl apply -f - (or create --raw … -f -).
+        if (argv[0] === 'kubectl' || argv[0] === 'k') {
+          let next = '';
+          code = await this.one(argv, { ...cap, out: (s) => { next += s; } }, buf);
+          buf = next;
+          continue;
+        }
         let r: string | null;
         try { r = base64Filter(argv, buf) ?? sedFilter(argv, buf) ?? filter(argv, buf); }
         catch (e) { tee.err(`${(e as Error).message}\n`); code = 1; buf = ''; break; }
         if (r === null) {
-          tee.err(`${argv[0]}: only base64, sed, grep, head, tail, wc and sort work after a pipe here\n`);
+          tee.err(`${argv[0]}: only kubectl, base64, sed, grep, head, tail, wc and sort work after a pipe here\n`);
           code = 127;
           buf = '';
           break;
@@ -249,7 +272,7 @@ export class CozyShell implements Machine {
     return remember(this.record.typed, { line: inPsql ? `psql> ${line}` : line, at: this.record.clock(), exit, out: clip(out), who: this.identity().id });
   }
 
-  private async one(argv: string[], io: ShellIO): Promise<number> {
+  private async one(argv: string[], io: ShellIO, stdin?: string): Promise<number> {
     // VAR=value before a command sets it for that command only (PGPASSWORD=… psql …).
     const env: Record<string, string> = { ...this.o.env?.(), ...this.env };
     while (argv.length > 1 && /^[A-Za-z_][A-Za-z0-9_]*=/.test(argv[0])) {
@@ -301,7 +324,7 @@ export class CozyShell implements Machine {
       case 'cat': {
         let code = 0;
         for (const f of args) {
-          const t = this.files()[workspace.path(f)];
+          const t = this.readFile(f);
           if (t === undefined) {
             io.err(`cat: ${f}: No such file or directory\n`);
             code = 1;
@@ -326,7 +349,7 @@ export class CozyShell implements Machine {
       case 'psql': return this.psql(args, io, env);
       case 'virtctl': return this.virtctl(args, io);
       case 'k':
-      case 'kubectl': return this.kubectl(args, io, env);
+      case 'kubectl': return this.kubectl(args, io, env, stdin);
       default: {
         if (cmd === 'flux') {
           // flux selects its cluster as kubectl does; the probe has no effect on the stage's context.
@@ -392,7 +415,7 @@ export class CozyShell implements Machine {
     return out;
   }
 
-  private async kubectl(args: string[], io: ShellIO, env: Record<string, string> = this.env): Promise<number> {
+  private async kubectl(args: string[], io: ShellIO, env: Record<string, string> = this.env, piped?: string): Promise<number> {
     let selected: ReturnType<Contexts['select']>;
     try {
       selected = this.contexts.select(args, env, this.files());
@@ -415,7 +438,7 @@ export class CozyShell implements Machine {
       const eq = value.indexOf('=');
       const path = eq < 0 ? value : value.slice(eq + 1);
       const key = eq < 0 ? path.split('/').at(-1)! : value.slice(0, eq);
-      const content = this.files()[workspace.path(path)];
+      const content = this.readFile(path);
       if (content === undefined) { io.err(`error: the path "${path}" does not exist\n`); return 1; }
       args.splice(i, separate ? 2 : 1, `--from-literal=${key}=${content}`);
     }
@@ -464,8 +487,9 @@ export class CozyShell implements Machine {
     if (fi >= 0) {
       const a = args[fi];
       const path = a === '-f' || a === '--filename' ? args[fi + 1] : a.startsWith('--filename=') ? a.slice(11) : a.slice(2);
-      if (path && path !== '-' && !/^https?:/.test(path)) {
-        const text = this.files()[workspace.path(path)];
+      if (path === '-' && piped !== undefined) stdin = piped;
+      else if (path && path !== '-' && !/^https?:/.test(path)) {
+        const text = this.readFile(path);
         if (text === undefined) {
           io.err(`error: the path "${path}" does not exist\n`);
           return 1;

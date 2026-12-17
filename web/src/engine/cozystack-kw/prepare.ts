@@ -93,6 +93,10 @@ export async function prepareLab(p: LabHome, lab: CozyLab, say: (s: string) => v
       await new Promise((res) => setTimeout(res, 1000));
     }
   }
+  // Every lab starts in the home folder, not where `cd` left the previous one (personas C1, 17.12.2026).
+  const { workspace } = await import('./gitops/repository');
+  const { HOME } = await import('../cloudlab/gitops/fs');
+  workspace.fs.cwd = HOME;
   const files = { ...p.files };
   const origins = p.origins ?? {};
   p.laidOut = layOutFiles(files, origins, lab.id, Object.fromEntries(Object.entries(lab.files ?? {}).map(([k, v]) => [k, t(v)])));
