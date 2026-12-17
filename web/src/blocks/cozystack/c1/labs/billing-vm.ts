@@ -13,7 +13,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab, VmFact } from '../../../../engine/cozystack-kw/lab-types';
-import { NS, ACADEMY, app, isTrue, ran, typedOk } from './apps-common';
+import { NS, ACADEMY, app, isTrue, seenReady, typedOk } from './apps-common';
 
 const DISKS = (system: string, systemSize: string, dataSize: string, cmt: (ru: string, en: string) => string) => `apiVersion: apps.cozystack.io/v1alpha1
 kind: VMDisk
@@ -139,19 +139,19 @@ export const billingVm: CozyLab = {
       minutes: '8–14',
       body: [
         bi(
-          'Каждый диск платформа превращает в DataVolume, а CDI, импортёр дисков KubeVirt, наполняет его том. Системный диск получает копию образа из пространства имён `cozy-public`, а пустой диск готов почти сразу. Следите за обоими командой `kubectl get datavolumes.cdi.kubevirt.io -n tenant-academy -w`, пока у `vm-disk-system` и `vm-disk-data` не будет фазы Succeeded и 100.0% в столбце PROGRESS. Тома этих дисков покажет `kubectl get pvc -n tenant-academy`.',
-          'The platform turns each disk into a DataVolume, and CDI, KubeVirt’s disk importer, fills its volume. The system disk gets a copy of the image from the namespace `cozy-public`, while the empty disk is ready almost at once. Watch both with `kubectl get datavolumes.cdi.kubevirt.io -n tenant-academy -w` until `vm-disk-system` and `vm-disk-data` show the phase Succeeded and 100.0% under PROGRESS. `kubectl get pvc -n tenant-academy` shows the volumes of these disks.',
+          'Каждый диск платформа превращает в DataVolume, а CDI, импортёр дисков KubeVirt, наполняет его том. Системный диск получает копию образа из пространства имён `cozy-public`, а пустой диск готов почти сразу. Сами объекты DataVolume администратору тенанта не видны, зато их готовность платформа переносит в условия дисков. Следите за дисками командой `kubectl get vmdisks.apps.cozystack.io -n tenant-academy -w`, пока у `system` и `data` в столбцах READY и WORKLOADS не будет True: WORKLOADS становится True, когда импорт тома закончен.',
+          'The platform turns each disk into a DataVolume, and CDI, KubeVirt’s disk importer, fills its volume. The system disk gets a copy of the image from the namespace `cozy-public`, while the empty disk is ready almost at once. A tenant administrator does not see the DataVolume objects themselves, but the platform carries their readiness into the disks’ conditions. Watch the disks with `kubectl get vmdisks.apps.cozystack.io -n tenant-academy -w` until `system` and `data` show True under READY and WORKLOADS: WORKLOADS becomes True once the volume’s import is done.',
         ),
       ],
       goals: [
         {
           id: 'disks-ready',
-          text: bi('Оба DataVolume в фазе Succeeded, диски готовы', 'Both DataVolumes are Succeeded, and the disks are ready'),
-          hint: bi('Наберите `kubectl get datavolumes.cdi.kubevirt.io -n tenant-academy -w`.', 'Type `kubectl get datavolumes.cdi.kubevirt.io -n tenant-academy -w`.'),
+          text: bi('Тома обоих дисков наполнены, диски готовы', 'The volumes of both disks are filled, and the disks are ready'),
+          hint: bi('Наберите `kubectl get vmdisks.apps.cozystack.io -n tenant-academy -w`.', 'Type `kubectl get vmdisks.apps.cozystack.io -n tenant-academy -w`.'),
           check: (f) => ['system', 'data'].every((n) => {
             const a = app(f.c, 'VMDisk', n);
-            return isTrue(a) && f.c.dataVolumes.some((d) => d.ns === NS && d.name === `vm-disk-${n}` && d.phase === 'Succeeded');
-          }) && f.c.typed.some((t) => ran(t) && /\bget\s+(datavolumes?|dv|pvc|persistentvolumeclaims?)\b/.test(t.line) && /vm-disk-system/.test(t.out)),
+            return isTrue(a) && isTrue(a, 'workloadsReady') && f.c.dataVolumes.some((d) => d.ns === NS && d.name === `vm-disk-${n}` && d.phase === 'Succeeded');
+          }) && seenReady(f.c, /vmdisks?/, 'system') && seenReady(f.c, /vmdisks?/, 'data'),
         },
       ],
     },
@@ -165,8 +165,8 @@ export const billingVm: CozyLab = {
           'Open the machine’s draft with `nano billing.yaml`. Fill in the type `u1.small`, and in the `disks` list `system` first and `data` second: the machine boots from the first disk. The draft already has the cloud-init description. At the first boot it creates the user `learner` with the password `lab-password`, puts the page `/srv/index.html` and the web server’s config file `/home/learner/nginx.conf` in place, and leaves the mark `/tmp/cloud-init-ran`. Apply the file with `kubectl apply -f billing.yaml` and wait until `kubectl get vminstances.apps.cozystack.io -n tenant-academy billing` shows READY True.',
         ),
         bi(
-          'Платформа создаст VirtualMachine и VirtualMachineInstance `vm-instance-billing` и под `virt-launcher-vm-instance-billing-…`, в котором работает машина. Команда `kubectl get vmi -n tenant-academy` покажет её фазу Running и адрес.',
-          'The platform creates the VirtualMachine and VirtualMachineInstance `vm-instance-billing` and the pod `virt-launcher-vm-instance-billing-…`, where the machine runs. `kubectl get vmi -n tenant-academy` shows its phase Running and its address.',
+          'Платформа создаст VirtualMachine и VirtualMachineInstance `vm-instance-billing` и под `virt-launcher-vm-instance-billing-…`, в котором работает машина. Администратору тенанта видна VirtualMachine: команда `kubectl get vm -n tenant-academy` покажет её состояние Running, а `kubectl get pods -n tenant-academy` — под `virt-launcher`.',
+          'The platform creates the VirtualMachine and VirtualMachineInstance `vm-instance-billing` and the pod `virt-launcher-vm-instance-billing-…`, where the machine runs. A tenant administrator sees the VirtualMachine: `kubectl get vm -n tenant-academy` shows its status Running, and `kubectl get pods -n tenant-academy` shows the `virt-launcher` pod.',
         ),
       ],
       goals: [
@@ -346,19 +346,19 @@ export const billingExternal: CozyLab = {
       minutes: '18–30',
       body: [
         bi(
-          'Сами, без подсказки команды, дайте машине `billing` больше памяти, сменив тип на `u1.medium`, и проверьте, дошло ли изменение до работающей машины: у VMI должно стать 4 ГиБ памяти, а условия RestartRequired у машины быть не должно. Если платформа отметит, что изменению нужен перезапуск, перезапустите машину так, как это делали в уроке.',
-          'On your own, with no command given, give the machine `billing` more memory by changing its type to `u1.medium`, and check whether the change reached the running machine: the VMI must have 4 GiB of memory, and the machine must have no RestartRequired condition. If the platform marks that the change needs a restart, restart the machine the way the lesson did.',
+          'Сами, без подсказки команды, дайте машине `billing` больше памяти, сменив тип на `u1.medium`, и проверьте по объекту VirtualMachine, дошло ли изменение до работающей машины: в нём должен стоять новый тип, а условия RestartRequired быть не должно. Если платформа отметит, что изменению нужен перезапуск, перезапустите машину так, как это делали в уроке.',
+          'On your own, with no command given, give the machine `billing` more memory by changing its type to `u1.medium`, and check on the VirtualMachine object whether the change reached the running machine: it must show the new type and no RestartRequired condition. If the platform marks that the change needs a restart, restart the machine the way the lesson did.',
         ),
       ],
       goals: [
         {
           id: 'type-live',
           text: bi('Машина работает с типом u1.medium, перезапуск не нужен', 'The machine runs with the type `u1.medium`, and no restart is needed'),
-          hint: bi('Тип экземпляра — поле манифеста машины, который вы уже меняли в этой лабораторной. Размер памяти работающей машины виден у объекта VirtualMachineInstance, а условие RestartRequired — у VirtualMachine.', 'The instance type is a field of the machine’s manifest you have already changed in this lab. The running machine’s memory size is shown on the VirtualMachineInstance object, and the RestartRequired condition on the VirtualMachine.'),
+          hint: bi('Тип экземпляра — поле манифеста машины, который вы уже меняли в этой лабораторной. Тип, который применён к машине, и условие RestartRequired видны у объекта VirtualMachine, если вывести его целиком.', 'The instance type is a field of the machine’s manifest you have already changed in this lab. The type applied to the machine and the RestartRequired condition are shown on the VirtualMachine object when you print all of it.'),
           check: (f) => {
             const a = app(f.c, 'VMInstance', 'billing'), v = vm(f.c);
             return a?.spec.instanceType === 'u1.medium' && v?.instanceType === 'u1.medium' && v.phase === 'Running' && !v.restartRequired
-              && f.c.typed.some((t) => t.exit === 0 && /\bget\s+(vmi|virtualmachineinstances?|vm|virtualmachines?)(\.kubevirt\.io)?\b/.test(t.line) && /4Gi|u1\.medium/.test(t.out));
+              && f.c.typed.some((t) => t.exit === 0 && /\bget\s+(vm|virtualmachines?)(\.kubevirt\.io)?\b/.test(t.line) && /u1\.medium/.test(t.out));
           },
         },
       ],

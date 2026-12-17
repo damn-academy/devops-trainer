@@ -308,12 +308,14 @@ describe.skipIf(!enabled)('c1.billing-vm', () => {
     h.fill('disks.yaml', { name: 'ubuntu-24.04', storage: '20Gi' });
     h.fill('disks.yaml', { storage: '3Gi' });
     expect((await h.run('kubectl apply -f disks.yaml')).out).toContain('vmdisk.apps.cozystack.io/data created');
-    await h.until('DataVolumes', async () => (await h.run('kubectl get datavolumes.cdi.kubevirt.io -n tenant-academy')).out.match(/Succeeded\s+100\.0%/g)?.length === 2, 600_000);
+    // DataVolumes are not visible to the tenant (cozystack-basics clusterroles.yaml); the disks' conditions are.
+    expect((await h.run('kubectl get datavolumes.cdi.kubevirt.io -n tenant-academy')).out).toMatch(/forbidden/i);
+    await h.until('disks Ready', async () => (await h.run('kubectl get vmdisks.apps.cozystack.io -n tenant-academy')).out.match(/^(system|data)\s+True\s+True\s/gm)?.length === 2, 600_000);
     await h.reach(lab, 'disks-ready', 300_000);
     h.fill('billing.yaml', { instanceType: 'u1.small' });
     h.home.files['billing.yaml'] = h.home.files['billing.yaml'].replace('- name: ""', '- name: system').replace('- name: ""', '- name: data');
     expect((await h.run('kubectl apply -f billing.yaml')).out).toContain('vminstance.apps.cozystack.io/billing created');
-    await h.until('VMI Running', async () => /vm-instance-billing\s.*Running/.test((await h.run('kubectl get vmi -n tenant-academy')).out), 600_000);
+    await h.until('VM Running', async () => /vm-instance-billing\s.*Running/.test((await h.run('kubectl get vm -n tenant-academy')).out), 600_000);
     await h.reach(lab, 'vm-ready', 300_000);
     const c = await h.facts();
     const f = (x: typeof c) => ({ c: x, done: new Map<string, number>(), now: 0 });
@@ -334,7 +336,7 @@ describe.skipIf(!enabled)('c1.billing-external', () => {
   afterAll(() => { stopLive(); h.stop(); });
   it('prepares the machine itself on a direct link, reaches the goals, and a changed type that is not live does not tick the final goal', async () => {
     const lab = await h.start('c1.billing-external');
-    await h.until('VMI Running', async () => /vm-instance-billing\s.*Running/.test((await h.run('kubectl get vmi -n tenant-academy')).out), 900_000);
+    await h.until('VM Running', async () => /vm-instance-billing\s.*Running/.test((await h.run('kubectl get vm -n tenant-academy')).out), 900_000);
     await h.run('kubectl get svc -n tenant-academy');
     await h.reach(lab, 'svc-seen');
     h.fill('billing.yaml', { external: 'true' });
@@ -346,12 +348,14 @@ describe.skipIf(!enabled)('c1.billing-external', () => {
     const f = (x: typeof c) => ({ c: x, done: new Map<string, number>(), now: 0 });
     expect(goal(lab, 'curl-external').check(f(withGuest(c, { curlReached: true }, [{ line: `curl http://${ip}:8080/`, out: 'hello-from-billing' }])))).toBe(true);
     expect(goal(lab, 'curl-external').check(f(withGuest(c, { curlReached: true }, [{ line: `curl http://${ip}:22/`, out: '' }])))).toBe(false);
-    // Wrong path: reading the VMI before changing the type.
-    await h.run('kubectl get vmi -n tenant-academy vm-instance-billing -o yaml');
+    // Wrong path: reading the VirtualMachine before changing the type.
+    await h.run('kubectl get vm -n tenant-academy vm-instance-billing -o yaml');
     expect(await h.holds(lab, 'type-live')).toBe(false);
     h.home.files['billing.yaml'] = h.home.files['billing.yaml'].replace('instanceType: u1.small', 'instanceType: u1.medium');
     expect((await h.run('kubectl apply -f billing.yaml')).code).toBe(0);
+    h.as('platform-admin');
     await h.until('VMI has 4Gi', async () => /guest: 4Gi/.test((await h.run('kubectl get vmi -n tenant-academy vm-instance-billing -o yaml')).out), 600_000);
+    h.as('academy-admin');
     await h.run('kubectl get vm -n tenant-academy vm-instance-billing -o yaml');
     await h.reach(lab, 'type-live', 300_000);
   }, 2_000_000);
