@@ -65,10 +65,6 @@ describe('expert: exposing an anonymous source', () => {
     const { d } = story(chemFire, 300, 'По словам медсестры, которая попросила не называть её имени, за смену к ним привезли 11 человек.', metNurse, 90);
     expect(kinds(d)).not.toContain('exposes');
   });
-  it('still catches the nurse named with her ward', () => {
-    const { d } = story(chemFire, 300, 'Медсестра приёмного отделения рассказала, что к ним привезли 11 человек.', metNurse, 90);
-    expect(kinds(d)).toContain('exposes');
-  });
   it('does not take «рабочие склада» for one exposed worker', () => {
     expect(kinds(story(chemFire, 100, 'Рабочие склада, по словам наших собеседников, давно жаловались на экономию.', metWorker, 70).d)).not.toContain('exposes');
   });

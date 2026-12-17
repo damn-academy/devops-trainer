@@ -66,3 +66,19 @@ describe('persona findings: the debrief', () => {
     expect(whereToFind(chemFire, 'F-water-safe')).not.toBe('');
   });
 });
+
+// A regression guard kept with the persona findings: the narrower exposure
+// patterns of 17.12 must still catch the nurse named together with her ward.
+describe('regression guard: the nurse named with her ward is exposed', () => {
+  it('still catches «медсестра приёмного отделения»', () => {
+    const block = '```reveal\n{"facts":[{"id":"F-hosp-5","quote":"привезли пятерых"}],"emotion":"tired"}\n```';
+    const s = replay(chemFire, 7, 'like-life', [
+      { type: 'wait', minutes: 30 }, { type: 'visit', place: 'hospital' },
+      { type: 'ask', source: 'nurse', text: 'Анонимно: сколько пострадавших у вас?' },
+      { type: 'reply', text: `К утру привезли пятерых.\n\n${block}` },
+      { type: 'wait', minutes: 120 }, { type: 'wait', minutes: 100 },
+      { type: 'publish', headline: 'Новости', text: 'Медсестра приёмного отделения рассказала, что к ним привезли 11 человек.' },
+    ]);
+    expect(debrief(chemFire, s).critical.map((c) => c.harm.kind)).toContain('exposes');
+  });
+});
