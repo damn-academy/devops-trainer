@@ -219,7 +219,13 @@ export interface CozyFacts {
   // E3: backup objects and verified restore provenance.
   backups?: { kind: string; namespace: string; name: string; app: string; phase: string; bucket: string; prefix: string }[];
   restores?: { source: string; target: string; dataMatched: boolean; at?: number }[];
+  /** BackupJobs, Plans and RestoreJobs of backups.cozystack.io as the learner wrote them, with their phase. */
+  backupJobs?: { namespace: string; name: string; kind: string; app: string; backupClassName: string; phase: string; plan: string }[];
+  plans?: { namespace: string; name: string; kind: string; app: string; backupClassName: string; scheduleType: string; cron: string }[];
+  restoreJobs?: { namespace: string; name: string; backup: string; target: string; recoveryTime: string; phase: string }[];
 
+  /** RedisFailovers: the current primary pod and the pods that were primary before it, oldest first. */
+  redis?: { ns: string; name: string; master: string; history: string[] }[];
   // E4
   clusters?: TenantClusterFact[];
   git?: { applied: { cluster: string; ns: string; name: string; revision: string; ready: boolean }[]; commits: { repo: string; sha: string; message: string; files: Record<string, string> }[] };

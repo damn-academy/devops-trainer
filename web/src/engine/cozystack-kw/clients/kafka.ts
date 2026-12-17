@@ -22,8 +22,10 @@ for (const command of ['kafka-console-producer.sh', 'kafka-console-consumer.sh',
   let t; try { t = await target(ctx, host); } catch (e) { io.err(`${(e as Error).message}\n`); return 1; }
   const created = clientTopics.get(`${t.ns}/${t.app}`) ?? [];
   // Strimzi creates a topic in Kafka once its KafkaTopic is Ready; until then Kafka does not know it.
-  const topics: Obj[] = [...((await ctx.tab.client.get(apiPath('kafka.strimzi.io/v1', 'kafkatopics', t.ns))).items ?? []).filter((o: Obj) => o.metadata.labels?.['strimzi.io/cluster'] === t.app && (o.status?.conditions ?? []).some((c: Obj) => c.type === 'Ready' && c.status === 'True')),
-    ...created.map((c) => ({ metadata: { name: c.name }, spec: { topicName: c.name, partitions: c.partitions, replicas: c.replicas } }))];
+  const managed: Obj[] = ((await ctx.tab.client.get(apiPath('kafka.strimzi.io/v1', 'kafkatopics', t.ns))).items ?? []).filter((o: Obj) => o.metadata.labels?.['strimzi.io/cluster'] === t.app && (o.status?.conditions ?? []).some((c: Obj) => c.type === 'Ready' && c.status === 'True'));
+  // A KafkaTopic for a topic a client created adopts it: Kafka has one topic of that name.
+  const topics: Obj[] = [...managed, ...created.filter((c) => !managed.some((o) => (o.spec.topicName ?? o.metadata.name) === c.name))
+    .map((c) => ({ metadata: { name: c.name }, spec: { topicName: c.name, partitions: c.partitions, replicas: c.replicas } }))];
   const topic = option(args, ['--topic']), resource = topics.find((o) => (o.spec.topicName ?? o.metadata.name) === topic);
   recordAttempt(t.ns, t.app, 'ANONYMOUS', 'ok');
   if (command === 'kafka-topics.sh' && args.includes('--create')) {
