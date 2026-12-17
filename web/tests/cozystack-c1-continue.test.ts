@@ -175,6 +175,15 @@ describe('c1.own-tenant follows the live quota', () => {
     expect(cpus(1).en).toBe('1\u00a0CPU');
   });
 
+  it('c1.upgrade-quota: the left-over CPU options follow the live quota too', () => {
+    const up = C1_LABS['c1.upgrade-quota'];
+    const w = up.parts.flatMap((p) => p.body).find((b) => (b as { choice?: unknown }).choice) as unknown as { choice: { options: ChoiceOption[] } };
+    const labels = (f: CozyStepFacts | null) => w.choice.options.map((o) => optionBi(o.text, f).en);
+    expect(labels(null)).toEqual(['750m', '2750m', '75m']);
+    expect(labels(facts(academy('5750m', '5750m', '575m')))).toEqual(['250m', '2250m', '25m']);
+    expect(optionBi(w.choice.options[0].why, facts(academy('5750m', '5750m', '575m'))).en).toContain('5750m are used');
+  });
+
   it('asks the tenant administrator for nothing it cannot read and tells how long the corrected order takes', () => {
     const text = JSON.stringify(lab.parts);
     expect(text).not.toContain('clusters.postgresql.cnpg.io');

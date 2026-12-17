@@ -121,3 +121,37 @@ describe('a lab question with live options', () => {
     expect(el.querySelector('.ws-an-note code')?.textContent).toBe('x');
   });
 });
+
+describe('the part a reloaded lab opens on', () => {
+  const def = (hydrated: string[], key: string) => ({
+    landing: { title: bi('Т', 'T'), intro: bi('И', 'I'), note: bi('З', 'N'), start: bi('Начать', 'Start') },
+    parts: ['one', 'two', 'three'].map((id) => ({ id, title: bi(id, id), minutes: '0–5', body: [], goals: [{ id: `g-${id}`, text: bi(id, id), hint: bi('х', 'h'), check: () => false }] })),
+    stage: () => ({
+      async boot() {}, mount: () => document.createElement('div'), async attached() {},
+      // A persistent stage restores the goals reached before the reload.
+      async facts(done: Map<string, number>) { for (const g of hydrated) if (!done.has(g)) done.set(g, 1); return { done, now: 0 }; },
+      clock: () => 0, isCommand: () => false, type() {}, announce() {}, dispose() {},
+    }),
+    typeLabel: bi('В', 'T'), goalsNote: bi('Ц', 'G'), partKey: key, describe: 'x',
+  });
+  const mountAndWait = async (d: ReturnType<typeof def>) => {
+    const { mountWorkshop } = await import('../src/engine/workshop/shell');
+    const root = document.createElement('div');
+    mountWorkshop(root, d as never);
+    root.querySelector<HTMLButtonElement>('.cl-start')!.click();
+    await new Promise((r) => setTimeout(r, 2300));
+    return root.querySelector('.cl-part-title')!.textContent;
+  };
+  it('opens on the first part with goals left when this tab has no part stored', async () => {
+    sessionStorage.removeItem('reload.a');
+    expect(await mountAndWait(def(['g-one', 'g-two'], 'reload.a'))).toBe('3. three');
+  });
+  it('opens on the part stored in this tab', async () => {
+    sessionStorage.setItem('reload.b', '2');
+    expect(await mountAndWait(def(['g-one'], 'reload.b'))).toBe('3. three');
+  });
+  it('stays on part 1 of a fresh lab', async () => {
+    sessionStorage.removeItem('reload.c');
+    expect(await mountAndWait(def([], 'reload.c'))).toBe('1. one');
+  });
+});

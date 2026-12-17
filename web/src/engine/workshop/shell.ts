@@ -147,6 +147,7 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
     };
     render();
 
+    let positioned = false;
     const check = async () => {
       const previousCount = done.size;
       const f = await stage.facts(done);
@@ -172,6 +173,16 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
           stage.announce(t(g.text).replace(/`([^`]+)`/g, '$1'));
           changed = true;
         }
+      }
+      if (!positioned) {
+        // After a reload the stage brings back the reached goals: open the part
+        // the learner was on in this tab, or else the first part with goals
+        // left, not part 1 (interactives review of C1, 17.12.2026).
+        positioned = true;
+        const stored = Number(sessionStorage.getItem(def.partKey) ?? NaN);
+        const left = pages.findIndex((p) => p.goals.length > 0 && !p.goals.every((g) => done.has(g.id)));
+        const target = Number.isInteger(stored) && stored >= 0 && stored < pages.length ? stored : done.size === 0 ? current : left < 0 ? pages.length - 1 : left;
+        if (target !== current) { current = target; changed = true; }
       }
       if (changed) {
         const p = pages[current];

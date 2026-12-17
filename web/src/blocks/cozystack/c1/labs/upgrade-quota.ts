@@ -15,6 +15,7 @@ import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab, LabSetup } from '../../../../engine/cozystack-kw/lab-types';
 import { NS, POSTGRES_ORDERS, TENANT_ACADEMY, TENANT_TEAMA, answered, app, choice, ensureAbsent, ensureOrders, ensureSpec, getJson, isTrue, release, typedOk, untilReady, type ChoiceOption } from './common';
 import { VM_INSTANCE_DEMO } from '../../c0/labs/common';
+import { academyQuota, milli } from './own-tenant';
 
 const ID = 'c1.upgrade-quota';
 const WHO = 'academy-admin';
@@ -50,10 +51,31 @@ spec:
 const orders = (c: CozyFacts) => app(c, 'Postgres', 'orders');
 const patchedAt = (c: CozyFacts) => c.typed.find((x) => x.exit === 0 && x.who === WHO && /\b(patch|apply|edit)\b/.test(x.line) && /\borders\b|orders-/.test(x.line) && /patched|configured|edited/.test(x.out))?.at;
 
+/**
+ * The quota at the moment of the question: on a clean run as in transcript
+ * 10 (5250m of 6 used), on a continued platform whatever the learner's
+ * orders take (interactives review of C1, 17.12.2026: the numbers differed
+ * from the learner's output).
+ */
+const AT_START = { allocated: 6, allocatedUsed: 5.25, quota: 8, quotaUsed: 5.25, requests: 0.6, requestsUsed: 0.525 };
+const q = (f: { c: CozyFacts } | null) => academyQuota(f?.c, AT_START);
+/** CPU as kubectl prints a quota: whole cores as a number, the rest in millicores. */
+const k = (x: number) => { const r = Math.max(0, Math.round(x * 1000) / 1000); return Number.isInteger(r) ? String(r) : milli(r); };
+const m = (x: number) => bi(k(x), k(x));
 const LEFT: ChoiceOption[] = [
-  { text: bi('750m', '750m'), right: true, why: bi('В `tenant-quota-allocated` лимит 6 процессоров, занято 5250m: база, кэш и машина. Заданию preflight нужен целый процессор, и 750m ему мало.', 'The limit in `tenant-quota-allocated` is 6 CPUs, and 5250m are used by the database, the cache and the machine. The preflight job needs a whole CPU, and 750m is not enough.') },
-  { text: bi('2750m', '2750m'), right: false, why: bi('Это остаток в `tenant-quota`. Два процессора из него выданы teama, и поды academy их занять не могут, поэтому квота отказала заданию, хотя здесь места хватает.', 'That is what `tenant-quota` has left. Two CPUs of it are given to teama, and academy’s pods cannot take them, so the quota refused the job even though there seems to be room here.') },
-  { text: bi('75m', '75m'), right: false, why: bi('Это остаток запросов процессора. Отказ в событии назвал лимиты, `limits.cpu=1`, поэтому сравнивать нужно со строкой LIMIT.', 'That is what is left of CPU requests. The refusal in the event named the limits, `limits.cpu=1`, so compare it with the LIMIT column.') },
+  {
+    text: (f) => m(q(f).allocated - q(f).allocatedUsed),
+    right: true,
+    why: (f) => {
+      const x = q(f), left = k(x.allocated - x.allocatedUsed);
+      return bi(
+        `В \`tenant-quota-allocated\` лимит ${k(x.allocated)}, занято ${k(x.allocatedUsed)}: база, кэш, машина и всё, что ещё работает в тенанте. Заданию preflight нужен целый процессор, а остаётся ${left}.`,
+        `The limit in \`tenant-quota-allocated\` is ${k(x.allocated)}, and ${k(x.allocatedUsed)} are used by the database, the cache, the machine and whatever else runs in the tenant. The preflight job needs a whole CPU, and ${left} is left.`,
+      );
+    },
+  },
+  { text: (f) => m(q(f).quota - q(f).quotaUsed), right: false, why: bi('Это остаток в `tenant-quota`. Два процессора из него выданы teama, и поды academy их занять не могут, поэтому квота отказала заданию, хотя здесь места хватает.', 'That is what `tenant-quota` has left. Two CPUs of it are given to teama, and academy’s pods cannot take them, so the quota refused the job even though there seems to be room here.') },
+  { text: (f) => m(q(f).requests - q(f).requestsUsed), right: false, why: bi('Это остаток запросов процессора. Отказ в событии назвал лимиты, `limits.cpu=1`, поэтому сравнивать нужно со строкой LIMIT.', 'That is what is left of CPU requests. The refusal in the event named the limits, `limits.cpu=1`, so compare it with the LIMIT column.') },
 ];
 
 async function create(p: LabSetup, manifest: string): Promise<void> {

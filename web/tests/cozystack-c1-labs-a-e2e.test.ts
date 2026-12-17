@@ -85,7 +85,9 @@ describe.skipIf(!enabled)('C1 labs end to end', () => {
       expect((await h.run('kubectl apply -f postgres-reports.yaml')).code).toBe(0);
       await h.reach(lab, 'big-accepted', 60_000);
       await h.until('exceeded quota event', async () => /postgres-reports-1-initdb[\s\S]*exceeded quota: tenant-quota-allocated/.test((await h.run('kubectl get events -n tenant-academy')).out), 180_000);
-      await h.run('kubectl get clusters.postgresql.cnpg.io -n tenant-academy');
+      // The tenant administrator reads the application's conditions, not the CNPG Cluster (Forbidden).
+      expect((await h.run('kubectl get clusters.postgresql.cnpg.io -n tenant-academy')).out).toMatch(/forbidden/i);
+      expect((await h.run(`kubectl get postgreses.apps.cozystack.io -n tenant-academy reports -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.reason}: {.message}{"\\n"}{end}'`)).out).toContain("Running 'install' action with timeout of 10m0s");
       await h.reach(lab, 'big-event', 30_000);
       // Wrong path: 5 CPUs fit the instance but not the hook jobs (one CPU each).
       h.home.files['postgres-reports.yaml'] = h.home.files['postgres-reports.yaml'].replace('cpu: "6"', 'cpu: "5"');
@@ -204,7 +206,8 @@ describe.skipIf(!enabled)('C1 labs end to end', () => {
       expect((await h.run('writer -U web postgres-orders-rw.tenant-academy orders ticks')).code).toBe(0);
       await sleep(6500);
       await h.reach(lab, 'writer-on', 30_000);
-      await h.run('kubectl get pods -n tenant-academy -l cnpg.io/cluster=postgres-orders -o wide');
+      const primaryRow = (await h.run('kubectl get pods -n tenant-academy -l cnpg.io/cluster=postgres-orders,cnpg.io/instanceRole=primary -o wide')).out;
+      expect(primaryRow.trim().split('\n')).toHaveLength(2);
       const primaryNode = (await h.facts()).postgres.find((p) => p.name === 'orders')!.primaryNode;
       const nodes = ['srv1', 'srv2', 'srv3'];
       expect(await h.pick(lab, 'c1.failover-service/primary-node', nodes.indexOf(nodes.find((n) => n !== primaryNode)!))).toBe(false);

@@ -44,7 +44,7 @@ function failedOver(r: WriterRun, after = 5): boolean {
 const node = (n: string): ChoiceOption => ({
   text: bi(n, n),
   right: (f: CozyStepFacts) => pg(f.c)?.primaryNode === n,
-  why: bi(`Основной экземпляр назван в столбце PRIMARY объекта Cluster, а его узел — в столбце NODE пода с тем же именем. Сейчас это ${n}?`, `The primary is named in the PRIMARY column of the Cluster object, and its node in the NODE column of the pod with that name. Is it ${n} now?`),
+  why: bi(`Основной экземпляр — под с меткой \`cnpg.io/instanceRole=primary\`, а его узел стоит в столбце NODE. Сейчас это ${n}?`, `The primary is the pod labelled \`cnpg.io/instanceRole=primary\`, and its node is in the NODE column. Is it ${n} now?`),
 });
 
 const gapIs = (lo: number, hi: number) => (f: CozyStepFacts) => {
@@ -83,8 +83,9 @@ export const failoverService: CozyLab = {
     p.setEnv('PGPASSWORD', await mint(p, 'orders', 'web'));
   },
   sample: {
-    command: 'kubectl get clusters.postgresql.cnpg.io -n tenant-academy',
-    output: 'NAME              AGE   INSTANCES   READY   STATUS                     PRIMARY\npostgres-orders   12m   2           2       Cluster in healthy state   postgres-orders-2',
+    // goldens/1.8.0 transcript 03, lines 136-140: the tenant administrator cannot read the CNPG Cluster.
+    command: 'kubectl get pods -n tenant-academy -o wide',
+    output: 'NAME                                           READY   STATUS      RESTARTS   AGE    IP             NODE      NOMINATED NODE   READINESS GATES\npostgres-orders-1                              1/1     Running     0          115s   10.244.0.119   cozy-01   <none>           <none>\npostgres-orders-2                              1/1     Running     0          55s    10.244.0.121   cozy-01   <none>           <none>\npostgres-orders-collation-repair-2c4tp         0/1     Completed   0          11s    10.244.0.129   cozy-01   <none>           <none>',
   },
   parts: [
     {
@@ -112,8 +113,8 @@ export const failoverService: CozyLab = {
       minutes: '5–10',
       body: [
         bi(
-          'Найдите, какой под базы сейчас основной экземпляр и на каком узле он работает. Имя основного экземпляра стоит в столбце PRIMARY вывода `kubectl get clusters.postgresql.cnpg.io -n tenant-academy`, а узел пода — в столбце NODE вывода `kubectl get pods -n tenant-academy -l cnpg.io/cluster=postgres-orders -o wide`.',
-          'Find which database pod is the primary now and which node it runs on. The primary’s name is in the PRIMARY column of `kubectl get clusters.postgresql.cnpg.io -n tenant-academy`, and the pod’s node in the NODE column of `kubectl get pods -n tenant-academy -l cnpg.io/cluster=postgres-orders -o wide`.',
+          'Найдите, какой под базы сейчас основной экземпляр и на каком узле он работает. Объект Cluster оператора CloudNativePG, где записано имя основного экземпляра, администратору тенанта недоступен, но оператор ставит основному поду метку `cnpg.io/instanceRole=primary`. Выведите его вместе с узлом командой `kubectl get pods -n tenant-academy -l cnpg.io/cluster=postgres-orders,cnpg.io/instanceRole=primary -o wide`: узел стоит в столбце NODE. Без второй метки команда покажет оба экземпляра базы.',
+          'Find which database pod is the primary now and which node it runs on. The CloudNativePG Cluster object, which records the primary’s name, is not readable for a tenant administrator, but the operator labels the primary pod `cnpg.io/instanceRole=primary`. List it with its node: `kubectl get pods -n tenant-academy -l cnpg.io/cluster=postgres-orders,cnpg.io/instanceRole=primary -o wide`; the node is in the NODE column. Without the second label the command shows both instances of the database.',
         ),
         choice(`${ID}/primary-node`, bi('На каком узле работает основной экземпляр?', 'Which node runs the primary?'), ['srv1', 'srv2', 'srv3'].map(node)),
       ],
@@ -121,7 +122,7 @@ export const failoverService: CozyLab = {
         {
           id: 'primary-found',
           text: bi('Найден узел основного экземпляра', 'Found the node of the primary'),
-          hint: bi('Наберите `kubectl get pods -n tenant-academy -l cnpg.io/cluster=postgres-orders -o wide` и ответьте на вопрос под текстом шага.', 'Type `kubectl get pods -n tenant-academy -l cnpg.io/cluster=postgres-orders -o wide` and answer the question below the step’s text.'),
+          hint: bi('Наберите `kubectl get pods -n tenant-academy -l cnpg.io/cluster=postgres-orders,cnpg.io/instanceRole=primary -o wide` и ответьте на вопрос под текстом шага.', 'Type `kubectl get pods -n tenant-academy -l cnpg.io/cluster=postgres-orders,cnpg.io/instanceRole=primary -o wide` and answer the question below the step’s text.'),
           check: (f) => !!typedOk(f.c, /\bget\s+(pods?|po)\b.*-o\s*wide/, ['postgres-orders-'], WHO) && answered(`${ID}/primary-node`),
         },
       ],
@@ -132,8 +133,8 @@ export const failoverService: CozyLab = {
       minutes: '10–22',
       body: [
         bi(
-          'На работе узел выключает администратор платформы или сам сбой оборудования, а в учебной среде эту роль берёт на себя команда `node fail`: она выключает сервер без корректного завершения, как если бы пропало питание. Выключите узел основного экземпляра командой `node fail <имя узла>`. Следите за выводом `watch writer` и за объектом Cluster: `kubectl get clusters.postgresql.cnpg.io -n tenant-academy -w`. Отметьте, сколько секунд запись получала ошибки и какой под стал основным. Адрес, по которому пишет `writer`, при этом не меняется.',
-          'At work a node is powered off by the platform administrator or by a hardware failure itself; in the training environment the command `node fail` plays that role: it powers the server off with no clean shutdown, as if the power were cut. Power off the primary’s node: `node fail <node name>`. Watch the output of `watch writer` and the Cluster object: `kubectl get clusters.postgresql.cnpg.io -n tenant-academy -w`. Note how many seconds the writes got errors and which pod became the primary. The address `writer` writes to does not change meanwhile.',
+          'На работе узел выключает администратор платформы или сам сбой оборудования, а в учебной среде эту роль берёт на себя команда `node fail`: она выключает сервер без корректного завершения, как если бы пропало питание. Выключите узел основного экземпляра командой `node fail <имя узла>`. Следите за выводом `watch writer` и за подами базы: `kubectl get pods -n tenant-academy -l cnpg.io/cluster=postgres-orders -L cnpg.io/instanceRole -w`. Столбец INSTANCEROLE покажет, какой под стал основным. Отметьте, сколько секунд запись получала ошибки и какой под стал основным. Адрес, по которому пишет `writer`, при этом не меняется.',
+          'At work a node is powered off by the platform administrator or by a hardware failure itself; in the training environment the command `node fail` plays that role: it powers the server off with no clean shutdown, as if the power were cut. Power off the primary’s node: `node fail <node name>`. Watch the output of `watch writer` and the database pods: `kubectl get pods -n tenant-academy -l cnpg.io/cluster=postgres-orders -L cnpg.io/instanceRole -w`. The INSTANCEROLE column shows which pod became the primary. Note how many seconds the writes got errors and which pod became the primary. The address `writer` writes to does not change meanwhile.',
         ),
         choice(`${ID}/gap`, bi('Сколько примерно длился перерыв в записи?', 'About how long was the break in writes?'), GAP),
       ],

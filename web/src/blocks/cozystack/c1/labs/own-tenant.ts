@@ -68,9 +68,9 @@ export function cores(q: unknown): number {
 }
 
 /** The academy quota now: limits.cpu of both quotas and requests.cpu of the allocated one, in cores; the clean platform's before the first facts. */
-export function academyQuota(c: CozyFacts | undefined): typeof CLEAN {
+export function academyQuota(c: CozyFacts | undefined, clean: typeof CLEAN = CLEAN): typeof CLEAN {
   const a = c?.tenants.find((x) => x.name === 'academy' && x.parentNs === 'tenant-root');
-  if (!a?.allocatedQuota || !a.quotaObject) return CLEAN;
+  if (!a?.allocatedQuota || !a.quotaObject) return clean;
   const n = (q: Record<string, string> | null | undefined, k: string) => { const v = cores(q?.[k] ?? 0); return Number.isFinite(v) ? v : 0; };
   const reqHard = a.allocatedQuota['requests.cpu'] !== undefined ? a.allocatedQuota : a.quotaObject;
   const reqUsed = a.allocatedQuota['requests.cpu'] !== undefined ? a.allocatedUsed : a.quotaUsed;
@@ -92,7 +92,7 @@ export function cpus(x: number): ReturnType<typeof bi> {
   const ru = !Number.isInteger(r) ? 'процессора' : n > 10 && n < 20 ? 'процессоров' : d === 1 ? 'процессор' : d >= 2 && d <= 4 ? 'процессора' : 'процессоров';
   return bi(`${num(r, 'ru')}\u00a0${ru}`, `${num(r, 'en')}\u00a0${r === 1 ? 'CPU' : 'CPUs'}`);
 }
-const milli = (x: number) => `${Math.round(x * 1000)}m`;
+export const milli = (x: number) => `${Math.round(x * 1000)}m`;
 
 const reports = (c: CozyFacts) => app(c, 'Postgres', 'reports');
 const reportsCpu = (c: CozyFacts) => cores((reports(c)?.spec.resources as { cpu?: unknown } | undefined)?.cpu);
