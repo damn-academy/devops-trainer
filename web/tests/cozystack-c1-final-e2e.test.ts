@@ -187,6 +187,8 @@ const sql = async (connect: string, password: string, lines: string[]) => {
 describe.skipIf(!enabled)('C1 capstone and exam on a fresh platform', () => {
   beforeAll(async () => {
     vm.runInThisContext(readFileSync(`${DIR}/wasm_exec.js`, 'utf8'));
+    // GOMEMLIMIT 400MiB of platform.ts never reaches the API with the C1 catalog (log-eng2: 950MiB/GOGC 30 boots in about a minute).
+    (globalThis as { __cozystackGoEnv?: unknown }).__cozystackGoEnv = { kube: { GOMEMLIMIT: process.env.KUBE_GOMEMLIMIT ?? '950MiB', GOGC: '30' } };
     const [kubeMod, cozyMod] = await Promise.all([WebAssembly.compile(readFileSync(`${DIR}/kube.wasm`)), WebAssembly.compile(readFileSync(`${DIR}/cozy.wasm`))]);
     const platform = await import('../src/engine/cozystack-kw/platform');
     h.ids = platform.IDENTITIES;

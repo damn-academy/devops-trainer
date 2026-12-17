@@ -36,6 +36,8 @@ describe.skipIf(!enabled)('the platform backup bucket cozy-backups', () => {
 
   it('boots', async () => {
     vm.runInThisContext(readFileSync(`${DIR}/wasm_exec.js`, 'utf8'));
+    // GOMEMLIMIT 400MiB of platform.ts never reaches the API with the C1 catalog (log-eng2: 950MiB/GOGC 30 boots in about a minute).
+    (globalThis as { __cozystackGoEnv?: unknown }).__cozystackGoEnv = { kube: { GOMEMLIMIT: process.env.KUBE_GOMEMLIMIT ?? '950MiB', GOGC: '30' } };
     const [kube, cozy] = await Promise.all(['kube', 'cozy'].map((name) => WebAssembly.compile(readFileSync(`${DIR}/${name}.wasm`))));
     tab = await bootCozystack({ kube: { wasmUrl: '', wasmModule: kube, wasmExecUrl: '' }, cozy, bundle: JSON.parse(readFileSync(`${DIR}/cozystack-bundle.json`, 'utf8')), stepMs: 200, onLog: (s) => logs.push(s) });
     await until('root tenant ready', async () => (await tab.client.get(apiPath(APPS, 'tenants', ns, 'root'))).status?.conditions?.some((c: { type: string; status: string }) => c.type === 'Ready' && c.status === 'True'));
