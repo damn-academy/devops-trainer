@@ -369,8 +369,8 @@ export function passiveWithoutBe(reply: string): string | null {
 /** A slip with if in an imagined situation: would or will after if, the present after if with would in the result, or a past form after if with will in the result. */
 export interface ConditionalSlip { kind: 'wouldIf' | 'willIf' | 'presentWould' | 'pastWill'; phrase: string }
 
-/** The subject of an if clause before would or will: a pronoun or a short noun phrase (if my best friend would…). */
-const SUBJ_WIDE = String.raw`(i|you|we|they|he|she|it|there|this|that|someone|somebody|anyone|anybody|everyone|everybody|people|(?:my|our|your|his|her|their|the|a) (?:\w+ ){0,2}?\w+)`;
+/** The subject of an if clause before would or will: a pronoun or a noun phrase of at most two words after its determiner (if my best friend would…), so that "if my manager agrees, I will" is not read as one subject. */
+const SUBJ_WIDE = String.raw`(i|you|we|they|he|she|it|there|this|that|someone|somebody|anyone|anybody|everyone|everybody|people|(?:my|our|your|his|her|their|the|a) (?:\w+ )?\w+)`;
 /** A pronoun subject: the word after it is the verb (or an adverb), so any verb can be read there. */
 const SUBJ_PRON = String.raw`(i|you|we|they|he|she|it|there|someone|somebody|anyone|anybody|everyone|everybody|people)`;
 /** A noun subject of one word after its determiner, read only with known verbs, so that "if my best friend lived" is not read as "my best" + "friend". */

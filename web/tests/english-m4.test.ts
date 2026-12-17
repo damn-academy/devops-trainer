@@ -416,3 +416,10 @@ describe('review round of 17.12.2026: persona findings kept as tests', () => {
     expect(checkGap('wouldnt', 'wouldn’t')).toBe('typo');
   });
 });
+
+describe('review round of 17.12.2026: Natalya’s findings kept as tests', () => {
+  it('leaves a real condition with a noun subject and will in the result alone', () => {
+    for (const x of ['If my boss agrees, I will present it.', 'I will start a course online, and if my manager agrees, I will try to work one week from another city.']) expect(conditionalSlip(x), x).toBeNull();
+    expect(conditionalSlip('If my best friend would live closer, we would meet often.')?.kind).toBe('wouldIf');
+  });
+});

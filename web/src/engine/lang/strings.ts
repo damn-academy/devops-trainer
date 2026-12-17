@@ -174,6 +174,7 @@ export const S = {
   // In a lesson the section counts after any grade, so the verdict says both: the practice is done and the text can still grow.
   writeRubricWeakSelf: bi('Раздел засчитан, но по рубрике текст пока слабый: перечитайте критерии с оценкой ниже 2, поправьте текст и оцените его снова.', 'The section counts, but the text is still weak on the rubric: read the criteria scored below 2 again, improve the text and grade it again.'),
   writeRubricWeak: bi('Раздел засчитан, но по рубрике текст пока слабый: исправьте ошибки из списка и проверьте текст снова.', 'The section counts, but the text is still weak on the rubric: fix the mistakes in the list and check the text again.'),
+  writeRubricEngineFirst: bi('Оценка по рубрике записана, но проверки платформы ещё не пройдены: исправьте отмеченное крестиком, и текст засчитается.', 'The rubric grade is saved, but the platform checks have not passed yet: fix the points marked with a cross, and the text will count.'),
   writeRubricMore: bi('По рубрике текст пока не засчитан: исправьте ошибки из списка и проверьте снова.', 'The text does not pass the rubric yet: fix the mistakes in the list and check again.'),
   writeFixes: bi('Что исправить', 'What to fix'),
   writeStrong: bi('Получилось', 'What works'),

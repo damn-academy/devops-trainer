@@ -110,6 +110,7 @@ const E = {
   checkPassed: bi('Проверка сдана', 'Check passed'),
   checkFailed: bi('Проверка пока не сдана', 'Check not passed yet'),
   wordsAdded: bi('Слова и фразовые глаголы модуля добавлены в ваш словарь: они будут возвращаться на странице «Повторение».', 'The words and phrasal verbs of the module are now in your word list: they will come back on the Review page.'),
+  resumeHint: bi('У вас есть начатая попытка, записано ответов: {n}. Нажмите «Экзамен», чтобы продолжить её с того же места.', 'You have a started attempt with {n} answers saved. Press “Exam” to continue it where you left off.'),
   credited: bi('Уроки этого модуля засчитаны: на странице курса у них стоит отметка «засчитан проверкой модуля».', 'The lessons of this module now count as done: the course page marks them as credited by the module check.'),
 };
 
@@ -170,6 +171,12 @@ export function examPage(id: string): Page {
       ),
       h('blockquote.ex2-honesty', {}, t(check ? CHECK_HONESTY : product?.kind === 'course' ? honesty(bi('курс', 'the course')) : HONESTY)),
       check && exam.tasks.some((x) => x.kind === 'write') ? h('p.ex2-honesty-write', {}, t(CHECK_WRITE_NOTE)) : null,
+      // A started attempt waits behind the same button: say so, and how much is already saved.
+      (() => {
+        const saved = readDraft<{ answers?: [string, unknown][] }>(`exam/${exam.id}/exam`);
+        if (!check || !saved) return null;
+        return h('p.small.ex2-resume', { role: 'status' }, t(fmt(E.resumeHint, { n: saved.answers?.length ?? 0 })));
+      })(),
       gate.passed ? h('p.small', {}, t(check ? E.passedBeforeCheck : E.passedBefore)) : null,
       !gate.allowed && gate.opensAt ? h('p.small.muted', {}, t(fmt(check ? E.gateCheck : E.gate, { d: fmtDate(gate.opensAt) }))) : null,
       h(
