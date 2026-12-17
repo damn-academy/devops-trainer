@@ -2,27 +2,54 @@ import { bi, t } from '../../../core/i18n';
 import type { Kube } from '../client';
 import { registerCommand } from '../ext';
 import { raiseLoad, samplePods, metricSeries, setWaiting } from './metrics';
-import { emitActivity } from './logs';
-import { databaseFor, tableLocked } from '../psql';
+import { emitActivity, emitPostgresRecord } from './logs';
+import { databaseFor, lockHolderPid, tableLocked } from '../psql';
 import { requestHttp } from '../net/curl';
 /** The statement each load client sends; PostgreSQL logs it (log_statement = mod) when it starts, before it waits for a lock. */
 export const LOAD_STATEMENT = 'INSERT INTO load_requests VALUES (now());';
 /** A statement a backend sent in this round, as the server logs it. */
 export interface LoggedStatement { pid: number; at: Date }
+/**
+ * A lock-wait report of a backend (PostgreSQL 18 src/backend/storage/lmgr/proc.c
+ * ProcSleep with log_lock_waits = on): «still waiting» once the wait passes
+ * deadlock_timeout (1s by default; neither CloudNativePG 1.30 nor the Cozystack
+ * chart change it), and «acquired» when the lock is granted after such a report.
+ */
+export interface LockWait { pid: number; at: Date; ms: number; kind: 'waiting' | 'acquired' }
+/** deadlock_timeout of PostgreSQL 18 (src/backend/utils/misc/guc_tables.c), in ms. */
+export const DEADLOCK_TIMEOUT = 1000;
+/** The values of a Postgres application that decide what its server logs (Cozystack v1.8.0 db.yaml passes postgresql.parameters through). */
+export interface LogSettings { statements: boolean; lockWaits: boolean; holder?: number; relation?: string; queue?: () => number[] }
+const on = (v: unknown) => ['on', 'true', 'yes', '1'].includes(String(v ?? '').toLowerCase());
+/** log_statement = mod or all logs an INSERT; log_lock_waits logs lock waits (both off by default in PostgreSQL 18). */
+export function logSettings(parameters: Record<string, unknown> | undefined): LogSettings {
+  return { statements: ['mod', 'all'].includes(String(parameters?.log_statement ?? 'none').toLowerCase()), lockWaits: on(parameters?.log_lock_waits) };
+}
+const millis = (ms: number, pid: number) => `${Math.floor(ms)}.${String((pid * 37) % 1000).padStart(3, '0')}`;
+/** The CNPG record of a lock-wait report, with the statement in `query` (LOG passes log_min_error_statement = ERROR, elog.c is_log_level_output). */
+export function lockWaitRecord(w: LockWait, holder: number, relation: string, queue: number[]): { message: string; detail?: string; query: string } {
+  const what = `RowExclusiveLock on ${relation} after ${millis(w.ms, w.pid)} ms`;
+  if (w.kind === 'acquired') return { message: `process ${w.pid} acquired ${what}`, query: LOAD_STATEMENT };
+  return { message: `process ${w.pid} still waiting for ${what}`, detail: `Process holding the lock: ${holder}. Wait queue: ${queue.join(', ')}.`, query: LOAD_STATEMENT };
+}
 
 /**
  * One acknowledged round of SQL: unavailable primaries never receive writes.
  * `write` runs the round's SQL; `logged` then names the backends whose
  * statements started in the round (one line each, with its process_id).
  */
-export async function postgresLoadBatch(client: Kube, ns: string, app: string, write: (sql: string) => Promise<unknown>, logged: () => LoggedStatement[] = () => [{ pid: 28, at: new Date() }]): Promise<boolean> {
+export async function postgresLoadBatch(client: Kube, ns: string, app: string, write: (sql: string) => Promise<unknown>, logged: () => LoggedStatement[] = () => [{ pid: 28, at: new Date() }], settings: LogSettings = { statements: true, lockWaits: false }, waits: () => LockWait[] = () => []): Promise<boolean> {
   const cluster = await client.getOr(`/apis/postgresql.cnpg.io/v1/namespaces/${ns}/clusters/${app}`);
   const primary = cluster?.status?.currentPrimary;
   if (!primary) return false;
   const pod = await client.getOr(`/api/v1/namespaces/${ns}/pods/${primary}`);
   if (!pod || pod.metadata.deletionTimestamp || !(pod.status?.conditions ?? []).some((c: Record<string, unknown>) => c.type === 'Ready' && c.status === 'True')) return false;
   await write(LOAD_STATEMENT);
-  for (const l of logged()) emitActivity(ns, primary, 'postgres', 'postgres', { query: LOAD_STATEMENT, at: l.at, pid: l.pid });
+  if (settings.statements) for (const l of logged()) emitActivity(ns, primary, 'postgres', 'postgres', { query: LOAD_STATEMENT, at: l.at, pid: l.pid });
+  if (settings.lockWaits) {
+    const queue = settings.queue?.() ?? [];
+    for (const w of waits()) emitPostgresRecord(ns, primary, w.at, w.pid, lockWaitRecord(w, settings.holder ?? 0, settings.relation ?? 'relation 16385 of database 16384', queue));
+  }
   return true;
 }
 
@@ -39,6 +66,10 @@ export class LoadClients {
   private readonly t0: number;
   /** Clients whose statement waits for the lock. */
   readonly waiting = new Set<number>();
+  /** When each waiting client's statement began to wait, and whether its «still waiting» report is out. */
+  private readonly since = new Map<number, { at: number; reported: boolean }>();
+  /** The backends waiting now, in the order they queued (the «Wait queue» of a lock-wait report). */
+  queue(): number[] { return [...this.since.keys()].map((c) => this.firstPid + c); }
   constructor(readonly clients: number, start = Date.now(), readonly firstPid = 4100) {
     this.interval = Math.max(1000, clients * 100);
     this.t0 = start;
@@ -55,16 +86,26 @@ export class LoadClients {
     return out.sort((a, b) => a.at - b.at);
   }
   /** One round at `now`: the rows written (0 while the table is locked) and the statements the server logs. */
-  round(now: number, locked: boolean): { rows: number; logged: LoggedStatement[] } {
+  round(now: number, locked: boolean): { rows: number; logged: LoggedStatement[]; waits: LockWait[] } {
     const logged: LoggedStatement[] = [];
+    const waits: LockWait[] = [];
     let rows = 0;
-    if (!locked) { rows += this.waiting.size; this.waiting.clear(); }
+    if (!locked) {
+      rows += this.waiting.size; this.waiting.clear();
+      for (const [c, w] of this.since) if (w.reported) waits.push({ pid: this.firstPid + c, at: new Date(now), ms: now - w.at, kind: 'acquired' });
+      this.since.clear();
+    }
     for (const d of this.due(now)) {
       if (this.waiting.has(d.client)) continue;
       logged.push({ pid: this.firstPid + d.client, at: new Date(d.at) });
-      if (locked) this.waiting.add(d.client); else rows++;
+      if (locked) { this.waiting.add(d.client); this.since.set(d.client, { at: d.at, reported: false }); } else rows++;
     }
-    return { rows, logged };
+    for (const [c, w] of this.since) if (!w.reported && now - w.at >= DEADLOCK_TIMEOUT) {
+      w.reported = true;
+      waits.push({ pid: this.firstPid + c, at: new Date(w.at + DEADLOCK_TIMEOUT), ms: DEADLOCK_TIMEOUT, kind: 'waiting' });
+    }
+    waits.sort((a, b) => a.at.getTime() - b.at.getTime());
+    return { rows, logged, waits };
   }
 }
 const usage = 'load postgres <app> [--clients N] --for 60s [&] | load http <url> --for 60s [&]';
@@ -97,18 +138,27 @@ registerCommand({ names: ['load'], help: [[usage, t(help)]], async run(ctx, args
     if (clients > maxConnections) { io.err(`load: FATAL:  sorry, too many clients already (max_connections = ${maxConnections})\n`); return 1; }
     const pool = new LoadClients(clients);
     let logged: LoggedStatement[] = [];
+    let waits: LockWait[] = [];
+    const settings: LogSettings = { ...logSettings(values.postgresql?.parameters), queue: () => pool.queue() };
     perform = () => postgresLoadBatch(ctx.tab.client, ns, app, async () => {
       const cluster = `${ns}/${app}`;
       blocked = await tableLocked(cluster, 'load_requests');
       const r = pool.round(Date.now(), blocked);
-      logged = r.logged;
+      logged = r.logged; waits = r.waits;
+      if (settings.lockWaits && waits.length && !settings.relation) {
+        // The OIDs PostgreSQL names in a lock tag (lmgr.c DescribeLockTag): the table's and its database's.
+        const ids = await (await databaseFor(cluster)).query<{ rel: number; db: number }>("SELECT 'load_requests'::regclass::oid::int AS rel, (SELECT oid::int FROM pg_database WHERE datname = current_database()) AS db").catch(() => undefined);
+        const row = ids?.rows[0];
+        settings.relation = `relation ${row?.rel ?? 16385} of database ${row?.db ?? 16384}`;
+        settings.holder = lockHolderPid(cluster);
+      }
       // cnpg_backends_waiting_total: the backends whose statement waits for the lock.
       setWaiting(ns, app, pool.waiting.size);
       if (!r.rows) return;
       const db = await databaseFor(cluster);
       await db.exec('CREATE TABLE IF NOT EXISTS load_requests (at timestamptz DEFAULT now());');
       await db.exec(`INSERT INTO load_requests SELECT now() FROM generate_series(1, ${r.rows});`);
-    }, () => logged);
+    }, () => logged, settings, () => waits);
   } else {
     perform = async () => {
       const r = await requestHttp(args[1], { who: ctx.identity().id });

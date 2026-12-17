@@ -444,9 +444,13 @@ describe.skipIf(!enabled)('C1 labs: every lab reaches its goals', () => {
       // Wrong path: the tenant may not read pod logs through the API.
       expect((await run('kubectl logs postgres-orders-1 -n tenant-academy')).out).toMatch(/forbidden/i);
       await notYet(lab, 'logs-found');
-      const r = await h.consoleHost(h.tab, identity, h.record).fetch(`/apis/cozystack.io/v1alpha1/namespaces/tenant-academy/logs/select/logsql/query?query=${encodeURIComponent('"INSERT INTO load_requests"')}&limit=100`);
+      const r = await h.consoleHost(h.tab, identity, h.record).fetch(`/apis/cozystack.io/v1alpha1/namespaces/tenant-academy/logs/select/logsql/query?query=${encodeURIComponent('"still waiting"')}&limit=100`);
       expect(r.status, await r.clone().text()).toBe(200);
-      expect(await r.text()).toContain('load_requests');
+      const body = await r.text();
+      // log_lock_waits: the report after deadlock_timeout, with the holder, the queue and the statement.
+      expect(body).toMatch(/still waiting for RowExclusiveLock on relation \d+ of database \d+ after 1000\.\d{3} ms/);
+      expect(body).toContain('Process holding the lock:');
+      expect(body).toContain('INSERT INTO load_requests');
       await reach(lab);
     }, 1_200_000);
   });

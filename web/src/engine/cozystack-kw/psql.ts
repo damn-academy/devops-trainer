@@ -25,6 +25,12 @@ const sessionLocks = new Map<string, Set<string>>();
 export async function tableLocked(cluster: string, table: string): Promise<boolean> {
   return !!sessionLocks.get(cluster)?.has(table) && await databaseTransactionOpen(cluster);
 }
+/** The backend pid of the psql session that holds a LOCK TABLE on the cluster (the «Process holding the lock» of a lock-wait report); stable per cluster. */
+export function lockHolderPid(cluster: string): number {
+  let h = 0;
+  for (const c of cluster) h = (h * 31 + c.charCodeAt(0)) % 1000;
+  return 2000 + h;
+}
 /** Write checks of a full volume, set by the stage (obs/metrics.ts volumeFull) so psql stays free of metrics imports. */
 let fullCheck: ((cluster: string) => boolean) | undefined;
 export function onVolumeFull(fn: (cluster: string) => boolean): void { fullCheck = fn; }

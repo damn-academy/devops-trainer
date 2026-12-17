@@ -3,7 +3,7 @@ import { appendLog, readLogs, applicationLog, emitActivity } from '../src/engine
 import { samplePods, raiseLoad, metricSeries, alertFacts, metricFacts, setWaiting, fillVolume, volumeFull, recordMonitoringView, monitoringViews } from '../src/engine/cozystack-kw/obs/metrics';
 import { observabilityResponse } from '../src/engine/cozystack-kw/obs/proxy';
 import { extensionCommand, stateParts } from '../src/engine/cozystack-kw/ext';
-import { LoadClients, postgresLoadBatch } from '../src/engine/cozystack-kw/obs/load';
+import { DEADLOCK_TIMEOUT, LoadClients, logSettings, postgresLoadBatch } from '../src/engine/cozystack-kw/obs/load';
 import { setRoute, removeRoute } from '../src/engine/cozystack-kw/net/routes';
 import '../src/engine/cozystack-kw/obs/access';
 import { networkRequests, requestHttp } from '../src/engine/cozystack-kw/net/curl';
@@ -215,6 +215,36 @@ describe('C1 load-alert: the clients of a load, their log lines and the Monitori
     const after = pool.round(61_000, false);
     expect(after.rows).toBe(400 + after.logged.length);
     expect(pool.waiting.size).toBe(0);
+  });
+  it('reports a lock wait as PostgreSQL 18 does with log_lock_waits: after deadlock_timeout, then when acquired', () => {
+    const pool = new LoadClients(10, 0);
+    pool.round(500, false);
+    const first = pool.round(1000, true);
+    expect(first.waits).toEqual([]);
+    const later = pool.round(3000, true);
+    const waiting = later.waits.filter((w) => w.kind === 'waiting');
+    expect(waiting.length).toBeGreaterThan(0);
+    for (const w of waiting) expect(w.ms).toBe(DEADLOCK_TIMEOUT);
+    expect(pool.queue().length).toBe(pool.waiting.size);
+    const commit = pool.round(9000, false);
+    const acquired = commit.waits.filter((w) => w.kind === 'acquired');
+    expect(acquired.map((w) => w.pid).sort()).toEqual(waiting.map((w) => w.pid).sort());
+    for (const w of acquired) expect(w.ms).toBeGreaterThan(DEADLOCK_TIMEOUT);
+  });
+  it('logs statements only under log_statement = mod or all, and lock waits only under log_lock_waits (both off in PostgreSQL 18)', async () => {
+    expect(logSettings(undefined)).toEqual({ statements: false, lockWaits: false });
+    expect(logSettings({ log_statement: 'mod', log_lock_waits: 'on' })).toEqual({ statements: true, lockWaits: true });
+    const client = new Kube(async (path) => Response.json(path.includes('/clusters/') ? { status: { currentPrimary: 'postgres-locks-1' } } : { metadata: { name: 'postgres-locks-1' }, status: { conditions: [{ type: 'Ready', status: 'True' }] } }));
+    const at = new Date(5000);
+    await postgresLoadBatch(client, 'tenant-academy', 'postgres-locks', async () => {}, () => [{ pid: 4101, at }], logSettings({}), () => [{ pid: 4101, at, ms: 1000, kind: 'waiting' }]);
+    expect(readLogs('tenant-academy', 'postgres-locks-1')).toEqual([]);
+    await postgresLoadBatch(client, 'tenant-academy', 'postgres-locks', async () => {}, () => [{ pid: 4101, at }], { ...logSettings({ log_lock_waits: 'on' }), holder: 2001, relation: 'relation 16390 of database 16384', queue: () => [4101, 4102] }, () => [{ pid: 4101, at, ms: 1000, kind: 'waiting' }]);
+    const records = readLogs('tenant-academy', 'postgres-locks-1').map((l) => JSON.parse(l.line).record);
+    expect(records).toHaveLength(1);
+    expect(records[0].message).toMatch(/^process 4101 still waiting for RowExclusiveLock on relation 16390 of database 16384 after 1000\.\d{3} ms$/);
+    expect(records[0].detail).toBe('Process holding the lock: 2001. Wait queue: 4101, 4102.');
+    expect(records[0].query).toBe('INSERT INTO load_requests VALUES (now());');
+    expect(records[0].process_id).toBe('4101');
   });
   it('writes the process_id of the backend into the CNPG record', () => {
     emitActivity('tenant-academy', 'postgres-orders-1', 'postgres', 'postgres', { query: 'INSERT INTO load_requests VALUES (now());', pid: 4123 });
