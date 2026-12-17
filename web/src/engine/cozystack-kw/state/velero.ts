@@ -427,7 +427,8 @@ export function veleroDriver(kube: Kube, log: (s: string) => void, guest: () => 
     spec.backupName = veleroBackupName;
     if (target.isCopy) spec.namespaceMapping = { ...(spec.namespaceMapping ?? {}), [b.metadata.namespace]: target.namespace };
     if (b.spec.applicationRef.kind === 'VMInstance') for (const dv of ur?.dataVolumes ?? []) spec.orLabelSelectors = [...(spec.orLabelSelectors ?? []), { matchLabels: { [APP_KIND]: 'VMDisk', [APP_NAME]: dv.applicationName } }];
-    // createResourceModifiersConfigMap: strip the PVC binding for a copy; keep the OVN address (keepOriginalIpAndMac defaults to true, for a copy too).
+    // createResourceModifiersConfigMap: strip the PVC binding for a copy; keep the OVN address (keepOriginalIpAndMac
+    // defaults to true). The rules name the target namespace; for a copy they change nothing (see restoreItems).
     const rules: Obj[] = [];
     if (target.isCopy) rules.push({ conditions: { groupResource: 'persistentvolumeclaims', resourceNameRegex: '.*', namespaces: [target.namespace] }, mergePatches: [{ patchData: stringify({ spec: { selector: null, volumeName: null } }) }] });
     if (opts.keepOriginalIpAndMac !== false && (ur?.ip || ur?.mac)) {
@@ -709,9 +710,14 @@ export function veleroDriver(kube: Kube, log: (s: string) => void, guest: () => 
         item = { ...item, spec: { ...item.spec } };
         delete item.spec.volumeName;
       }
+      // On a live Cozystack 1.8.0 stand (goldens/1.8.0/live-2026-12-17/claim3-velero-copy-ip-mac.txt) the modifiers
+      // of a copy into another namespace changed nothing there: the PVC kept its selector, the VirtualMachine got no
+      // OVN address, and the copy came up with a new IP and MAC whatever keepOriginalIpAndMac said (default and
+      // false were both run). Matching the conditions against the namespace the backup holds reproduces that: an
+      // in-place restore, where the two namespaces are the same, still gets the source machine's address.
       for (const rule of rules) {
         const c = rule.conditions ?? {};
-        if (c.groupResource !== gr || (c.namespaces?.length && !c.namespaces.includes(ns)) || (c.resourceNameRegex && !new RegExp(c.resourceNameRegex).test(meta.name))) continue;
+        if (c.groupResource !== gr || (c.namespaces?.length && !c.namespaces.includes(obj.metadata.namespace)) || (c.resourceNameRegex && !new RegExp(c.resourceNameRegex).test(meta.name))) continue;
         for (const p of rule.mergePatches ?? []) item = applyMerge(item, parse(p.patchData) ?? {});
       }
       const path = apiPath(r[1], r[2], ns, meta.name);

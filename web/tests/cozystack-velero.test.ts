@@ -259,12 +259,23 @@ describe('Velero strategy of Cozystack 1.8.0 for virtual machines', () => {
       expect((await get(`/apis/helm.toolkit.fluxcd.io/v2/namespaces/${NS}/helmreleases/${name}`)).spec.suspend).toBeUndefined();
     }
     expect((await get(`/api/v1/namespaces/${NS}-check/persistentvolumeclaims/vm-disk-cirros`)).spec.volumeName).toBeUndefined();
+    // claim3-velero-copy-ip-mac.txt: a copy into another namespace gets new addresses; no OVN address is carried over.
+    expect((await get(`/apis/kubevirt.io/v1/namespaces/${NS}-check/virtualmachines/vm-instance-billing`)).spec.template.metadata?.annotations?.['ovn.kubernetes.io/ip_address']).toBeUndefined();
     expect((await get(`/apis/kubevirt.io/v1/namespaces/${NS}/virtualmachines/vm-instance-billing`)).spec.runStrategy).toBe('Always');
     expect(await getOr(`/apis/kubevirt.io/v1/namespaces/${NS}/virtualmachineinstances/vm-instance-billing`)).toBeDefined();
     expect((await get(`/api/v1/namespaces/${NS}/persistentvolumeclaims`)).items.map((p: Obj) => p.metadata.name)).toEqual(['vm-disk-cirros']);
     // A second copy into the same namespace finds the application there.
     const again = await restore('billing-check-2', 'billing-backup', { options: { targetNamespace: `${NS}-check` } });
     expect(again.status.message).toBe(`target application "billing" already exists in namespace "${NS}-check"; set options.failIfTargetExists=false to overwrite`);
+  });
+
+  it('gives a copy new addresses with keepOriginalIpAndMac: false as well, as the live 1.8.0 stand did', async () => {
+    await backup('billing-backup', 'VMInstance', 'billing');
+    const job = await restore('billing-check', 'billing-backup', { options: { targetNamespace: `${NS}-check`, keepOriginalIpAndMac: false } });
+    expect(job.status.phase).toBe('Succeeded');
+    const annotations = (await get(`/apis/kubevirt.io/v1/namespaces/${NS}-check/virtualmachines/vm-instance-billing`)).spec.template.metadata?.annotations ?? {};
+    expect(annotations['ovn.kubernetes.io/ip_address']).toBeUndefined();
+    expect(annotations['ovn.kubernetes.io/mac_address']).toBeUndefined();
   });
 
   it('refuses a target namespace that is missing or outside the tenant', async () => {
