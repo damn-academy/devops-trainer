@@ -8,16 +8,42 @@ import { pgliteOptions } from '../pglite-options';
 type Dialect = 'mariadb' | 'clickhouse';
 let engine: Promise<PGlite> | undefined;
 const schemas = new Map<string, string>();
+// Closed for idleness (as psql.ts does with Postgres databases): its dump, reopened on the next statement, and its facts.
+let parked: { dump: Blob; facts: Record<string, Record<string, number>> } | undefined;
 const pg = () => engine ??= import('@electric-sql/pglite').then(async ({ PGlite }) => {
+  const restore = parked;
+  parked = undefined;
+  if (restore) return PGlite.create({ ...await pgliteOptions(), loadDataDir: restore.dump });
   const db = await PGlite.create(await pgliteOptions());
   await db.exec('REVOKE EXECUTE ON FUNCTION pg_catalog.set_config(text,text,boolean) FROM PUBLIC');
   return db;
 });
 const ident = (name: string) => `"${name.replace(/"/g, '""')}"`;
 let queue = Promise.resolve();
-async function serial<T>(run: () => Promise<T>): Promise<T> {
-  const result = queue.then(run); queue = result.then(() => {}, () => {}); return result;
+let lastUse = 0;
+let running = 0;
+/** One statement at a time; `touch` false for reads that must not keep the database open (facts). */
+async function serial<T>(run: () => Promise<T>, touch = true): Promise<T> {
+  if (touch) { lastUse = Date.now(); running++; }
+  const result = queue.then(run); queue = result.then(() => {}, () => {});
+  try { return await result; } finally { if (touch) { running--; lastUse = Date.now(); } }
 }
+/** Closes the client database after idleMs without a statement; true if it did. */
+export async function closeIdleClientDatabase(now = Date.now(), idleMs = 60_000): Promise<boolean> {
+  if (!engine || running > 0 || now - lastUse < idleMs) return false;
+  return serial(async () => {
+    if (!engine || running > 0) return false;
+    const facts = await countTables(await engine);
+    const db = await engine;
+    const dump = await db.dumpDataDir();
+    await db.close();
+    engine = undefined;
+    parked = { dump, facts };
+    return true;
+  }, false);
+}
+const idleSweep = setInterval(() => { void closeIdleClientDatabase().catch(() => {}); }, 15_000);
+(idleSweep as { unref?: () => void }).unref?.();
 async function schemaFor(key: string): Promise<string> {
   let schema = schemas.get(key);
   if (!schema) {
@@ -64,21 +90,25 @@ export async function executeSql(key: string, input: string, dialect: Dialect, r
     });
   });
 }
+async function countTables(db: PGlite): Promise<Record<string, Record<string, number>>> {
+  const out: Record<string, Record<string, number>> = {};
+  for (const [key, schema] of schemas) {
+    const tables = await db.query<{ tablename: string }>('SELECT tablename FROM pg_tables WHERE schemaname=$1', [schema]);
+    out[key] = {};
+    for (const { tablename } of tables.rows) out[key][tablename] = Number((await db.query<{ count: number }>(`SELECT count(*)::int AS count FROM ${ident(schema)}.${ident(tablename)}`)).rows[0].count);
+  }
+  return out;
+}
+
 export async function clientSqlFacts(): Promise<Record<string, Record<string, number>>> {
-  if (!engine) return {};
-  return serial(async () => {
-    const db = await pg(), out: Record<string, Record<string, number>> = {};
-    for (const [key, schema] of schemas) {
-      const tables = await db.query<{ tablename: string }>('SELECT tablename FROM pg_tables WHERE schemaname=$1', [schema]);
-      out[key] = {};
-      for (const { tablename } of tables.rows) out[key][tablename] = Number((await db.query<{ count: number }>(`SELECT count(*)::int AS count FROM ${ident(schema)}.${ident(tablename)}`)).rows[0].count);
-    }
-    return out;
-  });
+  if (!engine) return parked?.facts ?? {};
+  return serial(async () => engine ? countTables(await engine) : parked?.facts ?? {}, false);
 }
 
 export async function dropClientSql(namespace: string, release: string): Promise<void> {
-  if (!engine) return;
+  if (!engine && !parked) return;
+  const mine = (key: string) => key.startsWith(`mariadb/${namespace}/${release}/`) || key.startsWith(`clickhouse/${namespace}/${release}/`);
+  if (![...schemas.keys()].some(mine)) return;
   await serial(async () => {
     for (const [key, schema] of schemas) if (key.startsWith(`mariadb/${namespace}/${release}/`) || key.startsWith(`clickhouse/${namespace}/${release}/`)) {
       await (await pg()).exec(`DROP SCHEMA ${ident(schema)} CASCADE; DROP OWNED BY ${schema}_writer, ${schema}_reader; DROP ROLE ${schema}_writer, ${schema}_reader`);
@@ -87,9 +117,12 @@ export async function dropClientSql(namespace: string, release: string): Promise
   });
 }
 registerState('client-sql', {
-  async save() { return engine ? { schemas: [...schemas], dump: await serial(async () => (await pg()).dumpDataDir()) } : null; },
+  async save() {
+    if (engine) return { schemas: [...schemas], dump: await serial(async () => (await pg()).dumpDataDir(), false) };
+    return parked ? { schemas: [...schemas], dump: parked.dump } : null;
+  },
   async load(data) {
-    if (engine) await (await engine).close(); engine = undefined; schemas.clear();
+    if (engine) await (await engine).close(); engine = undefined; parked = undefined; schemas.clear();
     if (!data) return;
     const saved = data as { schemas: [string, string][]; dump: Blob };
     for (const [key, schema] of saved.schemas) schemas.set(key, schema);

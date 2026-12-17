@@ -95,8 +95,43 @@ export async function configurePostgres(cluster: string, values: Obj): Promise<v
   }
 }
 
+// Idle databases are closed. Each open PGlite takes about 100 MB of the tab
+// (C1-STATUS.md, memory), and a course tenant collects several Postgres
+// applications and restored copies. A database nobody used for
+// IDLE_CLOSE_MS, with no statement running, no open transaction and no
+// table a psql session locked, is dumped and closed like `\q` does
+// (parkDatabase); its table counts stay in the facts and the next
+// statement reopens it from the dump.
+export const IDLE_CLOSE_MS = 60_000;
+const REOPEN = Symbol('reopen');
+const lastUse = new Map<string, number>();
+const inflight = new Map<string, number>();
+async function use<T>(cluster: string, run: () => Promise<T>): Promise<T> {
+  inflight.set(cluster, (inflight.get(cluster) ?? 0) + 1);
+  lastUse.set(cluster, Date.now());
+  try { return await run(); } finally {
+    inflight.set(cluster, (inflight.get(cluster) ?? 1) - 1);
+    lastUse.set(cluster, Date.now());
+  }
+}
+/** Closes the databases idle for idleMs; returns the clusters it closed. */
+export async function closeIdleDatabases(now = Date.now(), idleMs = IDLE_CLOSE_MS): Promise<string[]> {
+  const closed: string[] = [];
+  for (const cluster of [...dbs.keys()]) {
+    if ((inflight.get(cluster) ?? 0) > 0 || now - (lastUse.get(cluster) ?? 0) < idleMs || sessionLocks.has(cluster)) continue;
+    if (await databaseTransactionOpen(cluster)) continue;
+    if ((inflight.get(cluster) ?? 0) > 0) continue;
+    await parkDatabase(cluster);
+    closed.push(cluster);
+  }
+  return closed;
+}
+const idleSweep = setInterval(() => { void closeIdleDatabases().catch(() => {}); }, 15_000);
+(idleSweep as { unref?: () => void }).unref?.();
+
 /** The database of a cluster, created or restored lazily on first use. */
 export function databaseFor(cluster: string): Promise<PGlite> {
+  lastUse.set(cluster, Date.now());
   let db = dbs.get(cluster);
   if (!db) {
     db = import('@electric-sql/pglite').then(async ({ PGlite }) => {
@@ -133,17 +168,31 @@ export function databaseFor(cluster: string): Promise<PGlite> {
         archivedLSN = lsn;
         for (const observe of observers) await observe(cluster, Date.now());
       };
-      pg.exec = (sql, options) => withStateMutation(async () => {
-        const result = await exec(sql, options); await changed(); return result;
+      // A caller that took this instance before it was closed for idleness
+      // (closeIdleDatabases) runs its statement on the reopened database.
+      pg.exec = (sql, options) => use(cluster, async () => {
+        const result = await withStateMutation(async () => {
+          if (pg.closed) return REOPEN;
+          const result = await exec(sql, options); await changed(); return result;
+        });
+        return result === REOPEN ? (await databaseFor(cluster)).exec(sql, options) : result;
       });
-      pg.query = ((...args: Parameters<PGlite['query']>) => withStateMutation(async () => {
-        const result = await query(...args); await changed(); return result;
+      pg.query = ((...args: Parameters<PGlite['query']>) => use(cluster, async () => {
+        const result = await withStateMutation(async () => {
+          if (pg.closed) return REOPEN;
+          const result = await query(...args); await changed(); return result;
+        });
+        return result === REOPEN ? (await databaseFor(cluster)).query(...args) : result;
       })) as PGlite['query'];
       // Managed psql sessions (shell.ts) run each statement in a transaction
       // with the user's role; the backup observer must see those writes too.
       const transaction = pg.transaction.bind(pg);
-      pg.transaction = ((...args: Parameters<PGlite['transaction']>) => withStateMutation(async () => {
-        const result = await transaction(...args); await changed(); return result;
+      pg.transaction = ((...args: Parameters<PGlite['transaction']>) => use(cluster, async () => {
+        const result = await withStateMutation(async () => {
+          if (pg.closed) return REOPEN;
+          const result = await transaction(...args); await changed(); return result;
+        });
+        return result === REOPEN ? (await databaseFor(cluster)).transaction(...args) : result;
       })) as PGlite['transaction'];
       return pg;
     });
