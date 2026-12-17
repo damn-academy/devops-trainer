@@ -133,17 +133,19 @@ describe.skipIf(!enabled)('C1 labs end to end', () => {
       await h.reach(lab, 'patched', 30_000);
       await h.until('upgrade running', async () => /Running 'upgrade' action/.test((await h.run(`kubectl get postgreses.apps.cozystack.io -n tenant-academy orders -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.reason}: {.message}{"\\n"}{end}'`)).out), 120_000);
       await h.reach(lab, 'stuck', 30_000);
-      await h.until('preflight refused', async () => /postgres-orders-preflight[\s\S]*exceeded quota: tenant-quota-allocated, requested: limits\.cpu=1/.test((await h.run('kubectl get events -n tenant-academy --field-selector reason=FailedCreate')).out), 240_000);
+      await h.until('preflight refused', async () => /postgres-orders-preflight[\s\S]*exceeded quota: tenant-quota-allocated, requested: limits\.cpu=1/.test((await h.run('kubectl get events -n tenant-academy --field-selector reason=FailedCreate --sort-by=.lastTimestamp')).out), 240_000);
       await h.run('kubectl get resourcequota -n tenant-academy');
       expect(await h.pick(lab, 'c1.upgrade-quota/left', 1)).toBe(false);
       expect(await h.pick(lab, 'c1.upgrade-quota/left', 0)).toBe(true);
       await h.reach(lab, 'read-quota', 30_000);
       // Wrong path, as in transcript 10: teama gives one CPU back, the preflight job passes, the instances
-      // grow into the freed CPU, and the post-upgrade job collation-repair-start is refused in its turn.
+      // grow into the freed CPU, and a post-upgrade job is refused in its turn. On the reference platform it
+      // was collation-repair-start (Helm's wait ended while the rollout was still running, so init-job got in);
+      // the tab waits for the whole rollout and runs the hooks one at a time, so init-job, the first, is refused.
       h.as('academy-super-admin');
       expect((await h.run(`kubectl patch tenants.apps.cozystack.io -n tenant-academy teama --type=merge -p '{"spec":{"resourceQuotas":{"cpu":"1","memory":"4Gi"}}}'`)).code).toBe(0);
       h.as('academy-admin');
-      await h.until('collation repair refused after the rollout', async () => /postgres-orders-collation-repair-start[\s\S]*exceeded quota: tenant-quota-allocated/.test((await h.run('kubectl get events -n tenant-academy --field-selector reason=FailedCreate')).out), 600_000);
+      await h.until('a post-upgrade job refused after the rollout', async () => /postgres-orders-(init-job|collation-repair-start)[\s\S]*exceeded quota: tenant-quota-allocated/.test((await h.run('kubectl get events -n tenant-academy --field-selector reason=FailedCreate')).out), 600_000);
       expect((await h.facts()).pods.filter((p) => /^postgres-orders-\d$/.test(p.name) && p.ready).length).toBe(2);
       await sleep(30_000);
       expect(await h.holds(lab, 'upgraded')).toBe(false);
