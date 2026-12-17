@@ -91,7 +91,7 @@ export const teamRights: Lesson = {
     text(
       'hook',
       'В компании «Веллум» платформа Cozystack уже работает, и команда «Заказы» получила свой тенант `academy`. Теперь базу для нового сервиса заказов не нужно просить у администраторов: команда заказывает её сама. Но в первый же день разработчик получит Forbidden на команду, которая в его собственном кластере всегда работала, и потратит час, выясняя, сломалось ли что-то или так задумано. Этот урок отвечает на этот вопрос заранее: что каждому участнику команды разрешено в тенанте, чего нельзя никому и чем это заменить.',
-      'At Vellum the Cozystack platform already works, and the Orders team got its own tenant `academy`. A database for the new order service no longer has to be requested from the administrators: the team orders it itself. But on the first day a developer will get Forbidden for a command that always worked in their own cluster and will spend an hour finding out whether something broke or this is by design. This lesson answers that question in advance: what each team member may do in the tenant, what nobody may do and what to use instead.',
+      'The company Vellum already runs the Cozystack platform, and its Orders team got its own tenant `academy`. A database for the new order service no longer has to be requested from the administrators: the team orders it itself. But on the first day a developer will get Forbidden for a command that always worked in their own cluster and will spend an hour finding out whether something broke or this is by design. This lesson answers that question in advance: what each team member may do in the tenant, what nobody may do and what to use instead.',
       'hook',
     ),
     text(

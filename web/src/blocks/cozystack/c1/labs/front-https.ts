@@ -1,8 +1,8 @@
 // Lab c1.front-https «Фронтенд по HTTPS» (module 10, lesson
 // lab-front-https): the learner turns on the ingress-nginx addon (Proxied,
 // with the frontend's name) and the cert-manager addon of cluster front,
-// gives the pool front-workers the role ingress-nginx (the platform replaces
-// the pool's machines with labelled ones), finds the controller pods on
+// gives the group front-workers the role ingress-nginx (the platform replaces
+// the group's machines with labelled ones), finds the controller pods on
 // both workers, applies the training ClusterIssuer, writes Ingress `web`
 // with a `tls` section and the cert-manager annotation, checks the page with
 // the CA file, and at the end, without a ready command, sees what a user
@@ -80,8 +80,8 @@ spec:
   instanceType: u1.medium
   roles:
   - ""                      # впишите: роль ingress-nginx
-`, `# The tenant's super-admin (dana@example.org) changes node pools. The manifest is complete:
-# without minReplicas the pool would be left with no machines.
+`, `# The tenant's super-admin (dana@example.org) changes node groups. The manifest is complete:
+# without minReplicas the group would be left with no machines.
 apiVersion: apps.cozystack.io/v1alpha1
 kind: KubernetesNodes
 metadata:
@@ -105,7 +105,7 @@ metadata:
 spec:
   ca:
     secretName: academy-ca
-`, `# The issuer of Vellum's training certificate authority. The platform team put its key
+`, `# The issuer of the training certificate authority of the company Vellum. The platform team put its key
 # into the Secret academy-ca of the namespace cozy-cert-manager.
 apiVersion: cert-manager.io/v1
 kind: ClusterIssuer
@@ -175,7 +175,7 @@ export const frontHttps: CozyLab = {
   title: bi('Фронтенд по HTTPS', 'The frontend over HTTPS'),
   intro: bi(
     'Тестировщикам нужен фронтенд по имени и по HTTPS. Вы включите кластеру `front` дополнения ingress-nginx и cert-manager, дадите группе узлов роль для контроллера, опубликуете фронтенд через Ingress с сертификатом от учебного центра сертификации и проверите страницу, а затем сами посмотрите, что увидит пользователь, если у фронтенда не останется подов.',
-    'The testers need the frontend under a name and over HTTPS. You will turn on the ingress-nginx and cert-manager addons of cluster `front`, give the node pool the role for the controller, publish the frontend through an Ingress with a certificate from the training certificate authority and check the page, and then see for yourself what a user gets when the frontend has no pods left.',
+    'The testers need the frontend under a name and over HTTPS. You will turn on the ingress-nginx and cert-manager addons of cluster `front`, give the node group the role for the controller, publish the frontend through an Ingress with a certificate from the training certificate authority and check the page, and then see for yourself what a user gets when the frontend has no pods left.',
   ),
   identity: 'academy-admin',
   panel: 'terminal',
@@ -198,11 +198,11 @@ export const frontHttps: CozyLab = {
       body: [
         bi(
           `Фронтенд нужно открыть тестировщикам по имени \`${FRONT_HOST}\`. В заготовке \`front-addons.yaml\` полный манифест кластера \`front\` из модуля 9 с добавленными дополнениями: впишите дополнение ingress-nginx в режиме Proxied с этим именем и дополнение cert-manager и отправьте файл командой \`kubectl apply -f front-addons.yaml\`. Контроллер ingress-nginx работает только на узлах с ролью \`ingress-nginx\`, а роль задаёт группа узлов. Группы узлов меняет только суперадминистратор тенанта, поэтому впишите роль в \`front-workers-role.yaml\`, выберите в списке над консолью \`dana@example.org\`, отправьте файл командой \`kubectl apply -f front-workers-role.yaml\` и вернитесь к \`erin@example.org\`.`,
-          `The frontend has to open for the testers under the name \`${FRONT_HOST}\`. The draft \`front-addons.yaml\` holds the complete manifest of cluster \`front\` from module 9 with the addons added: fill in the ingress-nginx addon in Proxied mode with this name and the cert-manager addon, and send the file with \`kubectl apply -f front-addons.yaml\`. The ingress-nginx controller runs only on nodes with the role \`ingress-nginx\`, and the node pool sets the role. Only the tenant’s super-admin changes node pools, so fill in the role in \`front-workers-role.yaml\`, pick \`dana@example.org\` in the list above the console, send the file with \`kubectl apply -f front-workers-role.yaml\` and switch back to \`erin@example.org\`.`,
+          `The frontend has to open for the testers under the name \`${FRONT_HOST}\`. The draft \`front-addons.yaml\` holds the complete manifest of cluster \`front\` from module 9 with the addons added: fill in the ingress-nginx addon in Proxied mode with this name and the cert-manager addon, and send the file with \`kubectl apply -f front-addons.yaml\`. The ingress-nginx controller runs only on nodes with the role \`ingress-nginx\`, and the node group sets the role. Only the tenant’s super-admin changes node groups, so fill in the role in \`front-workers-role.yaml\`, pick \`dana@example.org\` in the list above the console, send the file with \`kubectl apply -f front-workers-role.yaml\` and switch back to \`erin@example.org\`.`,
         ),
         bi(
           'Роль меняет шаблон машин группы, поэтому платформа по одной заменяет машины `front-workers` новыми, уже с меткой роли, и поды фронтенда на это время переезжают. Следите за узлами кластера командой `kubectl --context front get nodes -L node-role.kubernetes.io/ingress-nginx`, пока оба узла не станут Ready с меткой в последнем столбце. Затем выведите Ingress тенанта командой `kubectl get ingress -n tenant-academy`: правило `kubernetes-front-ingress-nginx` передаёт запросы с этим именем в кластер `front`, не расшифровывая их.',
-          'The role changes the template of the pool’s machines, so the platform replaces the machines of `front-workers` one by one with new ones that carry the role’s label, and the frontend pods move meanwhile. Watch the cluster’s nodes with `kubectl --context front get nodes -L node-role.kubernetes.io/ingress-nginx` until both nodes are Ready with the label in the last column. Then list the tenant’s Ingresses with `kubectl get ingress -n tenant-academy`: the rule `kubernetes-front-ingress-nginx` passes requests for this name to cluster `front` without decrypting them.',
+          'The role changes the template of the group’s machines, so the platform replaces the machines of `front-workers` one by one with new ones that carry the role’s label, and the frontend pods move meanwhile. Watch the cluster’s nodes with `kubectl --context front get nodes -L node-role.kubernetes.io/ingress-nginx` until both nodes are Ready with the label in the last column. Then list the tenant’s Ingresses with `kubectl get ingress -n tenant-academy`: the rule `kubernetes-front-ingress-nginx` passes requests for this name to cluster `front` without decrypting them.',
         ),
       ],
       goals: [
@@ -218,7 +218,7 @@ export const frontHttps: CozyLab = {
         {
           id: 'role',
           text: bi('Оба узла front работают с ролью ingress-nginx', 'Both nodes of `front` run with the role ingress-nginx'),
-          hint: bi('Роль задаёт поле `roles` группы `front-workers`, а файл `front-workers-role.yaml` отправляет суперадминистратор `dana@example.org`. Замена машин занимает несколько минут; следите за узлами командой `kubectl --context front get nodes -L node-role.kubernetes.io/ingress-nginx`.', 'The pool’s `roles` field sets the role, and the super-admin `dana@example.org` sends the file `front-workers-role.yaml`. Replacing the machines takes a few minutes; watch the nodes with `kubectl --context front get nodes -L node-role.kubernetes.io/ingress-nginx`.'),
+          hint: bi('Роль задаёт поле `roles` группы `front-workers`, а файл `front-workers-role.yaml` отправляет суперадминистратор `dana@example.org`. Замена машин занимает несколько минут; следите за узлами командой `kubectl --context front get nodes -L node-role.kubernetes.io/ingress-nginx`.', 'The group’s `roles` field sets the role, and the super-admin `dana@example.org` sends the file `front-workers-role.yaml`. Replacing the machines takes a few minutes; watch the nodes with `kubectl --context front get nodes -L node-role.kubernetes.io/ingress-nginx`.'),
           check: (f) => {
             const roles = (app(f.c, 'KubernetesNodes', 'front-workers')?.spec.roles ?? []) as string[];
             const nodes = (front(f.c)?.nodes ?? []).filter((n) => n.ready);

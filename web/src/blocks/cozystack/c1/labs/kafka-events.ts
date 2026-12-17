@@ -3,7 +3,7 @@
 // Facts: packages/apps/kafka of v1.8.0 (kafka.replicas, kafka.size,
 // controllerStorageSize, topics[] with required name/partitions/replicas,
 // one KafkaTopic kafka-events-<topic> per topic, the plain listener on 9092
-// of Service kafka-events-kafka-bootstrap), Strimzi KRaft node pools, Apache
+// of Service kafka-events-kafka-bootstrap), Strimzi KRaft node groups, Apache
 // Kafka 4.x console tools (bin/*.sh). Tenant roles do not read
 // kafka.strimzi.io objects, so topics are listed through Kafka itself.
 
