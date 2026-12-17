@@ -39,6 +39,8 @@ interface Runtime {
   fallback?: GuestConsole;
   saving?: Promise<void>;
   awaitingLogin?: boolean;
+  /** A resumed guest is rebooting: what it listened on before is not what it will serve. */
+  rebooting?: boolean;
 }
 const runtimes = new Map<string, Runtime>();
 let active: Runtime | undefined;
@@ -110,7 +112,7 @@ async function diskSizes(kube: Kube, vmi: Obj): Promise<number[]> {
   return out;
 }
 async function probe(r: Runtime, kube: Kube) {
-  if (r.stopped || !r.machine || r.machine.phase !== 'ready') return;
+  if (r.stopped || r.rebooting || !r.machine || r.machine.phase !== 'ready') return;
   const result = await r.machine.exec("ss -H -ltn | awk '{print $4}'");
   if (r.stopped) return;
   r.facts.listeningPorts = [...new Set(result.out.split('\n').map(s => Number(s.match(/:(\d+)\s*$/)?.[1])).filter(n => n > 0))];
@@ -201,13 +203,17 @@ async function boot(r: Runtime, kube: Kube, vmi: Obj) {
   };
   r.facts.backend = 'v86';
   const loginPrompt = () => { r.awaitingLogin = true; m.write('exec /bin/login\r', false); };
-  m.on(e => { if (e.t === 'machine.reboot') void configure().then(loginPrompt).catch(e => print(r, `${String(e)}\r\n`)); });
+  m.on(e => { if (e.t === 'machine.reboot') void configure().then(() => { r.rebooting = false; loginPrompt(); }).catch(e => print(r, `${String(e)}\r\n`)); });
   if (m.resumed) {
     // A replacement VMI has a new pod IP/MAC. Keep its guest files, but
     // refresh the persisted NIC config before rebooting the saved machine.
     const machineId = (await m.exec('cat /etc/machine-id')).out.trim();
     const identity = await m.exec(identityScript(m.identity, { sshd: true, newKeys: false, random: { machineId } }));
     if (identity.exit) throw new Error(`Guest network setup failed: ${identity.out}`);
+    // The saved guest's services are about to go down with the reboot: no
+    // listening ports or routes until the new boot has been configured.
+    r.rebooting = true;
+    r.facts.listeningPorts = [];
     await m.exec("nohup sh -c 'sleep 1; reboot' >/dev/null 2>&1 &");
   }
   else { await configure(); loginPrompt(); }
