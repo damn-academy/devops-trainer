@@ -18,15 +18,14 @@ import type { Stage } from '../workshop/types';
 import type { CozyFacts, CozyLab, CozyStepFacts, IdentityId } from './lab-types';
 import type { CozystackTab, Identity } from './platform';
 import type { Recorder } from './record';
-import { prepareLab } from './prepare';
+import { prepareLab, type LaidOut } from './prepare';
 import { ASSETS, IDENTITY_LABELS, countOf, kubeSource } from './widget';
+import { resetButton } from './reset-confirm';
 import './stage.css';
 import { checkpoints, checkpointKey, indexedDBStore, platformScope, readCheckpoint, type PlatformScope } from './state/checkpoint';
 import { session } from './state/session';
 
 const L = {
-  reset: bi('Начать с чистой платформы', 'Start from a clean platform'), // ru-review
-  confirmReset: bi('Удалить заказы и данные платформы?', 'Delete the platform orders and data?'), // ru-review
   discarded: bi('Версия платформы изменилась. Сохранённое состояние удалено.', 'The platform version changed. The saved state was discarded.'), // ru-review
   invalid: bi('Сохранённое состояние повреждено. Платформа запустится заново.', 'The saved state is damaged. The platform will start fresh.'), // ru-review
   saveFailed: bi('Не удалось сохранить платформу.', 'Could not save the platform.'), // ru-review
@@ -50,6 +49,9 @@ const L = {
   reached: bi('Цель достигнута', 'Goal reached'),
   greeting: bi('Наберите \x1b[1mhelp\x1b[0m, чтобы увидеть команды этого терминала.', 'Type \x1b[1mhelp\x1b[0m for the commands of this terminal.'),
   nowAs: bi('Теперь команды выполняются от имени', 'Commands now run as'),
+  laid: bi('Заготовки этой лабораторной в домашней папке:', 'This lab’s drafts in your home folder:'), // ru-review
+  kept: bi('Уже начатые вами в этой лабораторной файлы оставлены как есть:', 'Files you already started in this lab are left as they are:'), // ru-review
+  moved: bi('Файл прошлой работы с тем же именем сохранён как', 'The file of an earlier lab with the same name is kept as'), // ru-review
   consoleLoading: bi('Консоль загружается: страница консоли и её первые запросы к API занимают до минуты.', 'The console is loading: its page and its first API requests take up to a minute.'),
 };
 
@@ -78,6 +80,8 @@ interface Platform {
   env?: Record<string, string>;
   identities: Identity[];
   goals: Record<string, [string, number][]>;
+  origins: Record<string, string>;
+  laidOut?: LaidOut;
   checkpoint: ReturnType<typeof checkpoints>;
   scope: PlatformScope;
   saveError?: string;
@@ -164,6 +168,7 @@ export function ensurePlatform(status: (s: string) => void = () => {}, scope: Pl
         get files() { return session.files; }, set files(v) { session.files = v; },
         get identity() { return session.identity; }, set identity(v) { session.identity = v; },
         get goals() { return session.goals; },
+        get origins() { return session.origins; }, set origins(v) { session.origins = v; },
       };
       const save = () => { void checkpoint.save().then(() => { p.saveError = undefined; }, (e) => { p.saveError = `${t(L.saveFailed)} ${String(e)}`; }); };
       // pagehide is best effort: browsers may kill a page before async work finishes.
@@ -260,7 +265,7 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
       console.info(`[cozystack-kw] lab ${o.lab.id} prepared in ${Math.round(performance.now() - prepared)} ms (${Math.round(performance.now())} ms after navigation)`);
       Pane = panes.Pane;
       collect = factsMod.collectFacts;
-      shell = new shellMod.CozyShell(p.tab, identity, splitArgs, { files: () => p!.files, env: () => p!.env ?? {}, record: p.record, onContext: (name) => { if (contextLabel) contextLabel.textContent = name; } });
+      shell = new shellMod.CozyShell(p.tab, identity, splitArgs, { files: () => p!.files, env: () => p!.env ?? {}, record: p.record, onContext: (name) => { if (contextLabel) contextLabel.textContent = name; }, onCommand: (line, exit) => { if (exit === 0 && changes(line)) saveSoon(); } });
     },
 
     mount() {
@@ -308,21 +313,19 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
         window.dispatchEvent(new Event('cozystack-identity'));
         consoleView?.reload();
         pane?.notice(`\x1b[2m${t(L.nowAs)} ${identity().user}\x1b[0m`);
+        // The list keeps the keyboard otherwise, and letters typed next pick
+        // other identities instead of reaching the terminal (personas C1, 17.12.2026).
+        if (termBox.offsetParent !== null) pane?.focus();
+        else who.blur();
       });
-      const reset = h('button.btn.small.ckl-reset', { type: 'button' }, t(L.reset)) as HTMLButtonElement;
-      reset.addEventListener('click', () => {
-        if (!window.confirm(t(L.confirmReset))) return;
-        reset.disabled = true;
-        void resetPlatform(p!.scope).catch((e) => {
-          reset.disabled = false;
-          toast.textContent = `${t(L.saveFailed)} ${String(e)}`;
-        });
-      });
+      const reset = resetButton(() => resetPlatform(p!.scope), t(L.saveFailed));
       const sh = shell!;
       pane = new Pane!({ title: t(L.terminal), shell: sh, prompt: () => sh.prompt(), fontSize: window.innerWidth >= 1700 ? 15 : 13 });
       termBox.append(pane.el);
+      const files = filesNote(p!.laidOut);
       return h('div.ckl-stage', { 'data-exam': o.exam ? '1' : undefined },
         h('div.ckl-bar', {}, h('label.ckl-who', { for: who.id }, h('span', {}, t(L.who)), who), contextLabel, tabs, reset, saveStatus, toast),
+        ...(files ? [files.el] : []),
         nodesBar,
         work);
     },
@@ -333,6 +336,8 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
       stops.push(() => window.removeEventListener('resize', onResize));
       requestAnimationFrame(onResize);
       pane?.notice(t(L.greeting));
+      const files = filesNote(p?.laidOut);
+      if (files) pane?.notice(`\x1b[2m${files.text}\x1b[0m`);
       if (o.lab.panel === 'terminal') {
         pane?.refit();
         pane?.focus();
@@ -359,7 +364,8 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
 
     clock: () => p?.record.clock() ?? 0,
 
-    isCommand: (code) => /^(kubectl|k|psql|virtctl|node|curl|load|watch|cat|ls|help|nano|vi|vim|cp|echo|writer|mysql|clickhouse-client|PGPASSWORD=\S*)\b|^(SELECT|INSERT|CREATE|\\dt|\\q)\b/i.test(code),
+    // Every program of the terminal (shell.ts and the ext.ts commands) and the SQL a psql prompt takes.
+    isCommand: (code) => /^(kubectl|k|psql|virtctl|node|curl|load|watch|cat|ls|help|nano|vi|vim|cp|echo|export|sed|writer|mysql|clickhouse-client|redis-cli|rabbitmqadmin|amqp-[a-z-]+|kafka-[a-z-]+\.sh|aws|git|flux|date)(?=\s|$)|^(SELECT|INSERT|UPDATE|DELETE|CREATE|DROP|ALTER|GRANT|SET|\\dt|\\du|\\l|\\q)\b/i.test(code) || /^[A-Z][A-Z0-9_]*=\S*\s/.test(code),
 
     type(cmd, run) {
       if (!pane) return;
@@ -386,6 +392,47 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
 }
 
 let lastAt = 0;
+
+/** A command line that changes the platform or the home files, not one that only reads. */
+export const changes = (line: string): boolean =>
+  /^(?:\S+=\S*\s+)*(?:kubectl|k)\s+(?:\S+\s+)*?(apply|create|delete|patch|replace|label|annotate|scale|cordon|uncordon|drain|rollout|set|edit)\b/.test(line)
+  || /^(?:nano|vi|vim|edit|cp|rm|mv|git|flux|node|psql|aws|mysql|clickhouse-client|redis-cli|rabbitmqadmin)(?=\s|$)|^(?:kafka-|amqp-)|^sed\s+(?:\S+\s+)*-i\b/.test(line)
+  || /^psql>\s*(insert|update|delete|create|drop|alter|grant|revoke|truncate)\b/i.test(line);
+
+let saveTimer: ReturnType<typeof setTimeout> | undefined;
+/**
+ * Saves the platform 10 s after the last command that changed something.
+ * The save after the last goal comes before the cleanup a step asks for at
+ * the end, and the next minute's save is lost when the learner closes the
+ * browser at once (personas C1, 17.12.2026: two databases deleted at the end
+ * of c1.restore-orders were back in the next lab).
+ */
+function saveSoon(): void {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { void activePlatform?.checkpoint.save().catch(() => {}); }, 10_000);
+}
+
+/**
+ * Which drafts the lab put in the home folder, for the line above the
+ * servers and the terminal: a lab that continues the learner's platform
+ * finds earlier labs' files there too, and the learner should not have to
+ * guess which file is this lab's.
+ */
+export function filesNote(r: LaidOut | undefined): { el: HTMLElement; text: string } | undefined {
+  if (!r || (!r.laid.length && !r.kept.length)) return undefined;
+  const el = h('p.ckl-files', { role: 'status' });
+  const parts: string[] = [];
+  const list = (label: string, names: string[]) => {
+    el.append(`${el.childNodes.length ? ' ' : ''}${label} `);
+    names.forEach((n, i) => el.append(...(i ? [', '] : []), h('code', {}, n)));
+    el.append('.');
+    parts.push(`${label} ${names.join(', ')}.`);
+  };
+  if (r.laid.length) list(t(L.laid), r.laid);
+  if (r.kept.length) list(t(L.kept), r.kept);
+  for (const [, copy] of r.moved) list(t(L.moved), [copy]);
+  return { el, text: parts.join(' ') };
+}
 
 /** Re-exported for the exam page: a `dt.facts/v1` shell around the lab facts. */
 export function examFacts(c: CozyFacts): import('../../core/types').Facts {

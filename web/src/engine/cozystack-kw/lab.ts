@@ -13,13 +13,13 @@
 
 import { clear, h } from '../../core/dom';
 import { bi, t } from '../../core/i18n';
+import { renderInline } from '../../core/markdown';
 import type { Mounted, WidgetCtx } from '../../core/types';
 import type { CozyLab } from './lab-types';
+import { resetButton } from './reset-confirm';
 import './stage.css';
 
 const L = {
-  reset: bi('Начать с чистой платформы', 'Start from a clean platform'), // ru-review
-  confirmReset: bi('Удалить заказы и данные платформы?', 'Delete the platform orders and data?'), // ru-review
   resetFailed: bi('Не удалось очистить платформу.', 'Could not clear the platform.'), // ru-review
   start: bi('Запустить лабораторную', 'Start the lab'),
   open: bi('Открыть лабораторную', 'Open the lab'),
@@ -65,23 +65,18 @@ export function mountCozyLab(el: HTMLElement, props: { lab: string; mode?: 'less
 
   const renderCard = () => {
     clear(card);
-    card.append(h('h3', {}, t(lab.title)), h('p', {}, t(lab.intro)));
+    card.append(h('h3', {}, t(lab.title)), h('p', {}, ...renderInline(t(lab.intro))));
     if (window.innerWidth < NARROW) {
       card.append(h('p.small', {}, t(L.narrow)));
       if (lab.sample) card.append(h('pre.ckl-sample', {}, h('code', {}, `$ ${lab.sample.command}\n${lab.sample.output}`)));
     } else {
       const btn = h('button.btn.primary', { type: 'button' }, t(overlay ? L.open : L.start)) as HTMLButtonElement;
       btn.addEventListener('click', open);
-      const reset = h('button.btn.small', { type: 'button' }, t(L.reset)) as HTMLButtonElement;
-      reset.addEventListener('click', () => {
-        if (!window.confirm(t(L.confirmReset))) return;
-        reset.disabled = true;
-        // Available even when a corrupt checkpoint prevented WASM from booting.
-        void Promise.all([import('./stage'), import('./state/checkpoint')]).then(([{ resetPlatform }, { platformScope }]) => resetPlatform(platformScope(lab, false))).catch((e) => {
-          reset.disabled = false;
-          card.append(h('p.err', { role: 'alert' }, `${t(L.resetFailed)} ${String(e)}`));
-        });
-      });
+      // Available even when a corrupt checkpoint prevented WASM from booting.
+      const reset = resetButton(async () => {
+        const [{ resetPlatform }, { platformScope }] = await Promise.all([import('./stage'), import('./state/checkpoint')]);
+        await resetPlatform(platformScope(lab, false));
+      }, t(L.resetFailed));
       card.append(btn, reset, h('p.small.muted', {}, t(L.note)));
     }
     card.append(doneLine);
