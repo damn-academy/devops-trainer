@@ -1,0 +1,34 @@
+# Overrides for the annotation pipeline (README "The annotation pipeline").
+punct:
+  - { at: "с планёрки‸, и опаздывать", rule: punct.compound }
+  - { at: "Ольга Лаптева‸, главный", rule: punct.apposition }
+  - { at: "редактор газеты‸, раздаёт", rule: punct.apposition }
+  - { at: "только автор‸, но и", rule: punct.homogeneous-adversative }
+  - { at: "получает полосы‸, проверяет", rule: punct.homogeneous }
+  - { at: "Полоса‸, свёрстанная", rule: punct.participial }
+  - { at: "накануне‸, лежит", rule: punct.participial }
+  - { at: "Вера Сомова‸, прочитав", rule: punct.adverbial }
+  - { at: "первый абзац‸, нахмурилась", rule: punct.adverbial }
+  - { at: "В заметке‸, по-видимому", rule: punct.intro }
+  - { at: "по-видимому‸, перепутаны", rule: punct.intro }
+  - { at: "Вера‸, проверьте", rule: punct.address }
+  - { at: "проверьте‸, пожалуйста", rule: punct.intro }
+  - { at: "пожалуйста‸, ещё", rule: punct.intro }
+  - { at: "со снимками‸, читатели", rule: punct.subordinate }
+  # Lopatin 2006, § 129, note 2: a dash may replace the colon.
+  - { at: "сдать вовремя‸:", rule: punct.asyndetic-colon, alt: ["—"] }
+  - { at: "в командировку ‸— правку", rule: punct.asyndetic-dash }
+  - { at: "‸«Эту запятую", rule: punct.speech-quotes }
+  - { at: "я оставлю‸»", rule: punct.speech-quotes }
+  - { at: "оставлю»‸,", rule: punct.speech-comma }
+  - { at: "оставлю», ‸— сказал", rule: punct.speech-dash }
+  - { at: "Вера ответила‸:", rule: punct.speech-colon }
+  - { at: "ответила: ‸«Тогда", rule: punct.speech-quotes }
+  - { at: "на полях‸»", rule: punct.speech-quotes }
+  - { at: "было готово‸:", rule: punct.generalizing-colon }
+  - { at: "полосы‸, подписи", rule: punct.homogeneous }
+  - { at: "подписи‸, заголовки", rule: punct.homogeneous }
+  - { at: "в печать в пять‸, другая", rule: punct.asyndetic-comma }
+  # With a slight pause the dash of an omitted word may be left out (Lopatin 2006, § 16, note).
+  - { at: "другая ‸— в шесть", rule: punct.ellipsis-dash, optional: true }
+  - { at: "Вечерний выпуск ‸— самая", rule: punct.subject-dash }

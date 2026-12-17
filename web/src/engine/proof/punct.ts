@@ -37,6 +37,10 @@ export function mountPunct(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
   let detail: string | null = null;
   /** The learner reached a gap with the keyboard: redraws give the focus back to it. */
   let keyboardFocus = false;
+  /** Texts whose key the learner has already seen after a check: a new attempt on them trains but does not pass the lesson. */
+  const revealed = new Set<string>();
+  /** The key of the current text was shown before this attempt started. */
+  let seenBefore = false;
 
   const box = h('div.pf');
   const head = h('div');
@@ -54,6 +58,8 @@ export function mountPunct(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
 
   const start = () => {
     ex = buildGapExercise(current, props);
+    // With a single text there is nothing else to move to, so a retry on it still counts.
+    seenBefore = texts.length > 1 && revealed.has(current.id);
     answers = {};
     active = null;
     result = null;
@@ -80,10 +86,12 @@ export function mountPunct(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
         if (active === g.id) cls.push('gp-active');
         if (st) cls.push(`gp-${st}`);
         if (result && g.optional) cls.push('gp-optional');
-        const btn = h(`button.${cls.join('.')}`, { type: 'button', 'data-gap': g.id, 'aria-label': value || t(L.gap) },
+        // One tab stop for the whole text: the arrows move between gaps, so Tab does not walk through every space.
+        const tabStop = active ? active === g.id : g.id === ex.gaps[0]?.id;
+        const btn = h(`button.${cls.join('.')}`, { type: 'button', 'data-gap': g.id, tabindex: tabStop ? '0' : '-1', 'aria-label': value || t(L.gap) },
           value || (result && (st === 'missed') ? '' : ' '),
           result && st === 'missed' ? h('span.gp-expect', {}, g.expected) : null,
-          result && st === 'wrong' ? h('span.gp-expect', {}, g.expected) : null);
+          result && st === 'wrong' ? h('span.gp-expect.gp-expect-wrong', { title: t(L.expected) }, `→${g.expected}`) : null);
         btn.onfocus = () => { keyboardFocus = true; };
         btn.onclick = () => {
           if (result) {
@@ -124,7 +132,8 @@ export function mountPunct(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
     const status = st.status === 'correct' || st.status === 'empty' ? L.correct : st.status === 'missed' ? L.missedMark : st.status === 'extra' ? L.extraMark : L.wrong;
     clear(info);
     put(info,
-      h('p', {}, h('strong', {}, t(status)), g.optional ? ` · ${t(L.optionalMark)}` : ''),
+      h('p', {}, h('strong', {}, `${t(status)}.`), g.optional ? ` ${t(L.optionalMark)}` : ''),
+      h('p.small', {}, `${t(L.place)}: ${neighbourhood(g.id).trim()}`),
       h('p', {}, `${t(L.expected)}: ${named(g.accept.filter(Boolean).join(' / ') ? g.accept : [''])} · ${t(L.yours)}: ${named([st.learner])}`),
       g.rules.length ? h('p.small', {}, `${t(L.rule)}: ${g.rules.map(ruleTitle).join('; ')}`) : st.status === 'extra' ? h('p.small', {}, t(L.noRuleHere)) : null,
       st.status !== 'correct' && st.status !== 'empty'
@@ -147,8 +156,25 @@ export function mountPunct(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
     return `${piece(i - 1).slice(-30)}${piece(i)}${piece(i + 1).slice(0, 30)}`;
   };
 
+  /** An unclosed «…» before the gap: the keyboard quote closes it, otherwise it opens a new one. */
+  const insideQuote = (id: string) => {
+    let depth = 0;
+    const count = (str: string) => { for (const c of str) { if (c === '«') depth++; else if (c === '»') depth = Math.max(0, depth - 1); } };
+    for (const p of ex.pieces) {
+      if (p.t === 'para') depth = 0;
+      else if (p.t === 'text') count(p.text);
+      else if (p.id === id) { count(answers[id] ?? ''); break; }
+      else count(answers[p.id] ?? '');
+    }
+    return depth > 0;
+  };
+
   const onKey = (e: KeyboardEvent) => {
-    if (!active || result || e.metaKey || e.ctrlKey) return;
+    if (!active || result || e.metaKey || e.ctrlKey || e.altKey) return;
+    // Only keys typed into this trainer: a comment form or another exercise on the page keeps its own input.
+    const target = e.target as HTMLElement | null;
+    if (target instanceof HTMLElement && target !== document.body && target !== document.documentElement && !box.contains(target)) return;
+    if (target?.closest?.('input, textarea, select, [contenteditable=""], [contenteditable="true"]')) return;
     const id = active;
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
       // Arrows move between gaps, so the keyboard reaches every gap without Tab.
@@ -161,9 +187,16 @@ export function mountPunct(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
       return;
     }
     if (e.key === 'Backspace') answers[id] = (answers[id] ?? '').slice(0, -1);
-    else if (e.key === 'Escape') active = null;
+    else if (e.key === 'Escape') {
+      // The focus stays on the gap the learner left, not at the top of the page.
+      active = null;
+      draw();
+      (text.querySelector(`[data-gap="${id}"]`) as HTMLElement | null)?.focus({ preventScroll: true });
+      e.preventDefault();
+      return;
+    }
     else if (e.key === '-' || e.key === '—') answers[id] = (answers[id] ?? '') + '—';
-    else if (PALETTE.includes(e.key) || e.key === '"') answers[id] = (answers[id] ?? '') + (e.key === '"' ? (answers[id] ? '»' : '«') : e.key);
+    else if (PALETTE.includes(e.key) || e.key === '"') answers[id] = (answers[id] ?? '') + (e.key === '"' ? (insideQuote(id) ? '»' : '«') : e.key);
     else return;
     e.preventDefault();
     draw();
@@ -182,10 +215,13 @@ export function mountPunct(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mou
       `${t(L.correct)}: ${got} / ${need} (${pct(result.recall)})`, ' · ',
       `${t(L.precision)}: ${precisionText(result.precision, result.put, t(L.noChanges))}`),
       h('p.small', {}, t(L.legend)),
-      h('p', {}, t(result.score >= PASS_SCORE ? L.passed : L.notPassed)));
-    ctx.record({ kind: 'x.proof.punct', text: current.id, score: result.score, recall: result.recall, precision: result.precision, extra: result.extra });
-    // A lesson counts only from the pass line: an empty check is not a passed lesson.
-    if (result.score >= PASS_SCORE) ctx.complete();
+      h('p.small.muted', {}, t(L.scoreHowPunct)),
+      h('p', {}, t(result.score < PASS_SCORE ? (texts.length > 1 ? L.notPassedPunct : L.notPassedPunctOne) : seenBefore ? L.seenKey : L.passed)));
+    ctx.record({ kind: 'x.proof.punct', text: current.id, score: result.score, recall: result.recall, precision: result.precision, extra: result.extra, retry: seenBefore });
+    revealed.add(current.id);
+    // A lesson counts only from the pass line: an empty check is not a passed lesson,
+    // and a text whose key the learner has already seen trains but does not pass it.
+    if (result.score >= PASS_SCORE && !seenBefore) ctx.complete();
   };
   resetBtn.onclick = start;
   start();

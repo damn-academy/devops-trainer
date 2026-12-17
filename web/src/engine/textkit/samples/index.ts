@@ -51,6 +51,10 @@ import ownNormLexical1 from './own-norm-lexical-1.json';
 import ownNormLexical2 from './own-norm-lexical-2.json';
 import ownNormGrammar1 from './own-norm-grammar-1.json';
 import ownNormGrammar2 from './own-norm-grammar-2.json';
+import ownSpeech2 from './own-speech-2.json';
+import ownOptional2 from './own-optional-2.json';
+import ownPractice1 from './own-practice-1.json';
+import ownPractice2 from './own-practice-2.json';
 import tolstoyAnna from './tolstoy-anna-1.json';
 
 /** The classic passages: the default set of the trainers on #/lab/proof and in the practice lesson. */
@@ -86,6 +90,10 @@ export const TOPIC_TEXTS: AnnotatedText[] = [
   ownNormLexical2,
   ownNormGrammar1,
   ownNormGrammar2,
+  ownSpeech2,
+  ownOptional2,
+  ownPractice1,
+  ownPractice2,
 ] as unknown as AnnotatedText[];
 
 const ALL = [...SAMPLE_TEXTS, ...TOPIC_TEXTS];

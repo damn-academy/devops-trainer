@@ -139,3 +139,17 @@
 .ly-r-folio, .ly-r-folio .ly-text { text-align: center; text-align-last: center; font-size: 0.85em; margin-top: 4px; }
 /* A space of another lesson, shown when invisible characters are on: not a slot. */
 .ty-fixed { color: var(--c-muted, #888); }
+
+/* Review of module 4, 17.12.2026: optional places, the right mark after a wrong one, touch targets, the timed clock. */
+.gp-gap.gp-optional { outline: 1px dotted var(--muted); outline-offset: 1px; }
+.gp-expect-wrong { color: var(--c-ok); margin-left: 3px; }
+.pf-clock-sticky { position: sticky; top: 0; z-index: 2; padding: 6px 0; background: var(--bg); }
+.pf-clock { font-family: var(--font-ui); }
+@media (pointer: coarse) {
+  .gp-gap { min-width: 1.6em; min-height: 1.9em; padding: 0 5px; }
+  .pf-q { min-height: 44px; }
+}
+@media (max-width: 600px) {
+  /* On a phone the rule names would break every line: a tap on a space shows the rule instead. */
+  .gp-rule { display: none; }
+}

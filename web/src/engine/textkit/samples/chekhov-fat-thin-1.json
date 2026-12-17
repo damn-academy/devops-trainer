@@ -120,7 +120,7 @@
     {"s":765,"e":775,"lemma":"ошеломить","pos":"PRTS","gr":["perf","past","pssv","plur"]}
   ],
   "punct": [
-    {"s":64,"e":65,"mark":":","rule":"punct.asyndetic-colon"},
+    {"s":64,"e":65,"mark":":","rule":"punct.asyndetic-colon","alt":["—"]},
     {"s":78,"e":79,"mark":",","rule":"punct.asyndetic-comma"},
     {"s":93,"e":94,"mark":".","rule":"punct.end"},
     {"s":133,"e":134,"mark":",","rule":"punct.compound"},
@@ -132,9 +132,9 @@
     {"s":297,"e":298,"mark":",","rule":"punct.homogeneous"},
     {"s":318,"e":319,"mark":".","rule":"punct.end"},
     {"s":359,"e":360,"mark":".","rule":"punct.end"},
-    {"s":429,"e":430,"mark":"—","rule":"punct.apposition-dash","alt":["—",","],"pair":"wife"},
-    {"s":439,"e":440,"mark":",","rule":"punct.apposition","alt":["—",","],"pair":"wife"},
-    {"s":482,"e":483,"mark":"—","rule":"punct.apposition-dash","alt":[","]},
+    {"s":429,"e":430,"mark":"—","rule":"punct.apposition-dash","alt":["—"],"pair":"wife"},
+    {"s":439,"e":440,"mark":",","rule":"punct.apposition","alt":["—"],"pair":"wife"},
+    {"s":482,"e":483,"mark":"—","rule":"punct.apposition-dash"},
     {"s":491,"e":492,"mark":".","rule":"punct.end"},
     {"s":494,"e":495,"mark":"—","rule":"punct.speech-dash"},
     {"s":504,"e":505,"mark":"!","rule":"punct.end"},
