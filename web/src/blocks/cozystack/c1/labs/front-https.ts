@@ -20,9 +20,8 @@ import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
 import { typedOk } from '../../c0/labs/common';
 import { ACADEMY_CA_CRT, ACADEMY_CA_KEY } from './academy-ca';
-import { app, deployment, ensureFront, ensureWeb, front, frontUp, isTrue, typedIn } from './clusters';
+import { FRONT_HOST, app, deployment, ensureFront, ensureWeb, front, frontUp, isTrue, typedIn } from './clusters';
 
-export const FRONT_HOST = 'front.academy.192-168-100-201.sslip.io';
 /** The tenant ingress address of the course story (c1/m10/shared.ts NAMES.ingressIp). */
 const INGRESS_IP = '192.168.100.201';
 const ROLE_LABEL = 'node-role.kubernetes.io/ingress-nginx';

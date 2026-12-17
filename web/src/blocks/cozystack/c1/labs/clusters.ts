@@ -168,3 +168,31 @@ export async function ensureWeb(s: LabSetup, replicas = 2): Promise<void> {
     return Number(r.stdout.trim() || 0) === replicas;
   });
 }
+
+/** Ingress web of module 10 (lab front-https): the frontend's name with a certificate from the training CA. */
+export const FRONT_HOST = 'front.academy.192-168-100-201.sslip.io';
+export const WEB_INGRESS = `apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: web
+  namespace: default
+  annotations:
+    cert-manager.io/cluster-issuer: academy-ca
+spec:
+  ingressClassName: nginx
+  tls:
+  - hosts:
+    - ${FRONT_HOST}
+    secretName: front-tls
+  rules:
+  - host: ${FRONT_HOST}
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: web
+            port:
+              number: 80
+`;

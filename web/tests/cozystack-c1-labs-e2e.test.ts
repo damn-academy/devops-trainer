@@ -302,4 +302,80 @@ describe.skipIf(!enabled)('C1 labs: every lab reaches its goals', () => {
       await reach(lab);
     }, 3_000_000);
   });
+  describe.runIf(runs('c1.front-git'))('c1.front-git', () => {
+    it('installs Flux in front, reconciles the folder front, changes replicas by a commit and reverts drift', async () => {
+      const lab = await start('c1.front-git');
+      // Wrong path: flux without the cluster's kubeconfig does not install anything into front.
+      expect((await run('flux install --components=source-controller,kustomize-controller')).code).not.toBe(0);
+      await notYet(lab, 'flux-installed');
+      const inst = await run('flux install --components=source-controller,kustomize-controller --kubeconfig front.kubeconfig');
+      expect(inst.code, inst.out).toBe(0);
+      await until('flux pods', async () => /source-controller\S*\s+1\/1\s+Running/.test((await run('kubectl --kubeconfig front.kubeconfig get pods -n flux-system')).out), 600_000);
+      await reach(lab, 'flux-seen');
+      fill('flux-front.yaml', [['url', 'http://git.lab/team.git'], ['branch', 'main'], ['path', './front'], ['prune', 'true'], ['name', 'team']]);
+      const a = await run('kubectl --kubeconfig front.kubeconfig apply -f flux-front.yaml');
+      expect(a.code, a.out).toBe(0);
+      await run('flux get kustomizations --kubeconfig front.kubeconfig');
+      await reach(lab, 'ks-ready');
+      expect((await run('git clone http://git.lab/team.git')).code).toBe(0);
+      await run('cd team');
+      h.home.files['team/front/web-deployment.yaml'] = h.home.files['team/front/web-deployment.yaml'].replace('replicas: 2', 'replicas: 3');
+      expect((await run('git add front/web-deployment.yaml')).code).toBe(0);
+      expect((await run('git commit -m "Run three frontend pods"')).code).toBe(0);
+      expect((await run('git push')).code).toBe(0);
+      await run('cd ~');
+      await reach(lab, 'committed');
+      await run('flux reconcile kustomization front-apps --with-source --kubeconfig front.kubeconfig');
+      await reach(lab, 'applied');
+      // Wrong path for the drift goal: setting three pods by hand is not Flux's correction.
+      await run('kubectl --kubeconfig front.kubeconfig scale deployment web --replicas=1');
+      await run('kubectl --kubeconfig front.kubeconfig scale deployment web --replicas=3');
+      await run('kubectl --kubeconfig front.kubeconfig get deployment web');
+      await notYet(lab, 'drift');
+      await run('kubectl --kubeconfig front.kubeconfig scale deployment web --replicas=1');
+      await until('Flux restores three pods', async () => /\bweb\s+3\/3\b/.test((await run('kubectl --kubeconfig front.kubeconfig get deployment web')).out), 240_000);
+      await reach(lab);
+    }, 1_800_000);
+  });
+  describe.runIf(runs('c1.db-git'))('c1.db-git', () => {
+    it('gives Flux the service account kubeconfig, orders Postgres audit from Git and prunes it', async () => {
+      const lab = await start('c1.db-git');
+      expect(h.home.files['academy.kubeconfig']).toContain('kind: Config');
+      // Wrong path: a key other than value leaves the Kustomization without a cluster to apply to.
+      expect((await run('kubectl --kubeconfig front.kubeconfig create secret generic academy-kubeconfig -n flux-system --from-file=kubeconfig=academy.kubeconfig')).code).toBe(0);
+      await notYet(lab, 'secret');
+      await run('kubectl --kubeconfig front.kubeconfig delete secret academy-kubeconfig -n flux-system');
+      expect((await run('kubectl --kubeconfig front.kubeconfig create secret generic academy-kubeconfig -n flux-system --from-file=value=academy.kubeconfig')).code).toBe(0);
+      await reach(lab, 'secret');
+      fill('flux-platform.yaml', [['path', './platform'], ['targetNamespace', 'tenant-academy'], ['name', 'academy-kubeconfig']]);
+      const a = await run('kubectl --kubeconfig front.kubeconfig apply -f flux-platform.yaml');
+      expect(a.code, a.out).toBe(0);
+      await run('flux reconcile kustomization platform --with-source --kubeconfig front.kubeconfig');
+      await reach(lab, 'ks-platform');
+      if (!h.home.files['team/README.md']) expect((await run('git clone http://git.lab/team.git')).code).toBe(0);
+      else expect((await run('git -C team pull')).code).toBe(0);
+      fill('postgres-audit.yaml', [['name', 'audit'], ['replicas', '1'], ['size', '1Gi']]);
+      expect((await run('cp postgres-audit.yaml team/platform/postgres-audit.yaml')).code).toBe(0);
+      expect((await run('git -C team add platform/postgres-audit.yaml')).code).toBe(0);
+      expect((await run('git -C team commit -m "Order the audit database"')).code).toBe(0);
+      expect((await run('git -C team push')).code).toBe(0);
+      await reach(lab, 'committed');
+      await run('flux reconcile kustomization platform --with-source --kubeconfig front.kubeconfig');
+      await reach(lab, 'ordered');
+      await until('audit ready', async () => /^audit\s+True\s+True\s/m.test((await run('kubectl get postgreses.apps.cozystack.io -n tenant-academy')).out), 600_000);
+      await reach(lab, 'ready');
+      // Wrong path: a delete in the tenant while the file is still in Git; Flux orders the database again.
+      expect((await run('kubectl delete postgreses.apps.cozystack.io audit -n tenant-academy')).code).toBe(0);
+      await notYet(lab, 'pruned');
+      await run('flux reconcile kustomization platform --with-source --kubeconfig front.kubeconfig');
+      await until('audit ordered again', async () => /^audit\s/m.test((await run('kubectl get postgreses.apps.cozystack.io -n tenant-academy')).out), 300_000);
+      expect((await run('git -C team rm platform/postgres-audit.yaml')).code).toBe(0);
+      expect((await run('git -C team commit -m "Remove the audit database"')).code).toBe(0);
+      expect((await run('git -C team push')).code).toBe(0);
+      await run('flux reconcile kustomization platform --with-source --kubeconfig front.kubeconfig');
+      await until('audit gone', async () => !/^audit\s/m.test((await run('kubectl get postgreses.apps.cozystack.io -n tenant-academy')).out), 600_000);
+      await run('kubectl get postgreses.apps.cozystack.io -n tenant-academy');
+      await reach(lab);
+    }, 2_400_000);
+  });
 });
