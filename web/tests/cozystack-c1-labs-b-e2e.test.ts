@@ -98,8 +98,21 @@ describe.skipIf(!enabled)('c1.kafka-events', () => {
     h.home.files['kafka-events.yaml'] += '  - name: payments\n    partitions: 3\n    replicas: 3\n';
     expect((await h.run('kubectl apply -f kafka-events.yaml')).code).toBe(0);
     await h.until('payments listed', async () => /^payments$/m.test((await h.run(`kafka-topics.sh ${server} --list`)).out));
-    await h.reach(lab);
-  }, 1_200_000);
+    await h.reach(lab, 'payments');
+    // The last part: delete Kafka, see its claims still in the quota, and let the platform team remove them.
+    expect((await h.run('kubectl delete kafkas.apps.cozystack.io -n tenant-academy events')).code).toBe(0);
+    await h.until('Kafka pods gone', async () => !/kafka-events-/.test((await h.run('kubectl get pods -n tenant-academy')).out), 600_000);
+    expect((await h.run('kubectl get resourcequota -n tenant-academy')).out).toMatch(/requests\.storage: [1-9]\d*Gi\//);
+    await h.reach(lab, 'deleted', 60_000);
+    // Wrong path: the tenant administrator cannot delete the claims.
+    expect((await h.run('kubectl delete pvc -n tenant-academy -l strimzi.io/cluster=kafka-events')).out).toMatch(/forbidden/i);
+    expect(await h.holds(lab, 'claims')).toBe(false);
+    h.as('platform-admin');
+    expect((await h.run('kubectl delete pvc -n tenant-academy -l strimzi.io/cluster=kafka-events')).code).toBe(0);
+    h.as('academy-admin');
+    await h.run('kubectl get resourcequota -n tenant-academy');
+    await h.reach(lab, undefined, 300_000);
+  }, 1_800_000);
 });
 
 describe.skipIf(!enabled)('c1.rabbitmq-jobs', () => {

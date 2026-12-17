@@ -42,7 +42,9 @@ export async function quotaLine(tab: CozystackTab, label: string): Promise<strin
   const pvcs = (await tab.client.getOr(`/api/v1/namespaces/${ns}/persistentvolumeclaims`))?.items ?? [];
   const claims = pvcs.map((c: { metadata: { name: string; ownerReferences?: { kind: string; name: string }[] }; spec: { resources: { requests: { storage: string } } } }) =>
     `${c.metadata.name}=${c.spec.resources.requests.storage}<-${c.metadata.ownerReferences?.[0] ? `${c.metadata.ownerReferences[0].kind}/${c.metadata.ownerReferences[0].name}` : 'none'}`);
-  const apps = ((await tab.kubectl(['get', 'apps.cozystack.io', '-n', ns, '--no-headers', '-o', 'custom-columns=K:.kind,N:.metadata.name'])).stdout ?? '').trim().split('\n').filter(Boolean).map((l: string) => l.trim().split(/\s+/).join('/'));
+  // The applications, by their HelmReleases (every apps.cozystack.io kind has one).
+  const hrs = (await tab.client.getOr(`/apis/helm.toolkit.fluxcd.io/v2/namespaces/${ns}/helmreleases`))?.items ?? [];
+  const apps = hrs.map((r: { metadata: { name: string; labels?: Record<string, string> } }) => `${r.metadata.labels?.['apps.cozystack.io/application.kind'] ?? '?'}/${r.metadata.labels?.['apps.cozystack.io/application.name'] ?? r.metadata.name}`);
   return `QUOTA after ${label}: ${quotas}; apps ${apps.length}: ${apps.join(', ')}; claims ${claims.length}: ${claims.join(', ')}`;
 }
 

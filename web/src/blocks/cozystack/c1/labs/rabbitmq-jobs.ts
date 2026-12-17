@@ -11,7 +11,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
-import { NS, ACADEMY, app, connections, isTrue, seenReady, typedOk } from './apps-common';
+import { NS, ACADEMY, app, connections, isTrue, seenReady, typedOk, BROKERS_QUOTA, ensureQuotaAtLeast } from './apps-common';
 
 const RABBITMQ_BLANK = bi(`apiVersion: apps.cozystack.io/v1alpha1
 kind: RabbitMQ
@@ -70,6 +70,8 @@ export const rabbitmqJobs: CozyLab = {
   identity: 'academy-admin',
   panel: 'terminal',
   prepare: [...ACADEMY],
+  // From module 5 on, the quota the platform team raised before the module (apps-common.ts BROKERS_QUOTA).
+  setup: (s) => ensureQuotaAtLeast(s, BROKERS_QUOTA),
   files: { 'rabbitmq-jobs.yaml': RABBITMQ_BLANK },
   sample: {
     command: 'amqp-get --url=amqp://reports:<password>@rabbitmq-jobs.tenant-academy:5672/invoices -q invoices',

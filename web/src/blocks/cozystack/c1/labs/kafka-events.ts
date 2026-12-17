@@ -9,7 +9,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
-import { NS, ACADEMY, app, isTrue, seenReady, typedOk } from './apps-common';
+import { NS, ACADEMY, app, isTrue, seenReady, typedOk, BROKERS_QUOTA, ensureQuotaAtLeast } from './apps-common';
 
 const KAFKA_BLANK = bi(`apiVersion: apps.cozystack.io/v1alpha1
 kind: Kafka
@@ -50,12 +50,14 @@ export const kafkaEvents: CozyLab = {
   id: 'c1.kafka-events',
   title: bi('Очередь событий заказов', 'The order event queue'),
   intro: bi(
-    'Склад, аналитика и программа расчёта счетов должны узнавать о каждом заказе. Вы закажете Kafka `events` с топиком `orders`, отправите и прочитаете событие заказа клиентами Kafka, а затем добавите топик `payments` правкой заказа.',
-    'The warehouse, analytics and the invoicing program must learn about each order. You will order Kafka `events` with the topic `orders`, send and read an order event with the Kafka clients, and then add the topic `payments` by editing the order.',
+    'Склад, аналитика и программа расчёта счетов должны узнавать о каждом заказе. Вы закажете Kafka `events` с топиком `orders`, отправите и прочитаете событие заказа клиентами Kafka, затем добавите топик `payments` правкой заказа, а в конце удалите Kafka и вместе с платформенной командой освободите место, которое она занимала в квоте.',
+    'The warehouse, analytics and the invoicing program must learn about each order. You will order Kafka `events` with the topic `orders`, send and read an order event with the Kafka clients, then add the topic `payments` by editing the order, and at the end delete Kafka and, together with the platform team, free the room it took in the quota.',
   ),
   identity: 'academy-admin',
   panel: 'terminal',
   prepare: [...ACADEMY],
+  // From module 5 on, the quota the platform team raised before the module (apps-common.ts BROKERS_QUOTA).
+  setup: (s) => ensureQuotaAtLeast(s, BROKERS_QUOTA),
   files: { 'kafka-events.yaml': KAFKA_BLANK },
   sample: {
     command: 'kafka-topics.sh --bootstrap-server kafka-events-kafka-bootstrap.tenant-academy:9092 --list',
@@ -164,6 +166,42 @@ export const kafkaEvents: CozyLab = {
           text: bi('Топик payments добавлен в заказ и есть в списке топиков Kafka', 'The topic `payments` is added to the order and is in Kafka’s list of topics'),
           hint: bi('Источник правды о топиках — заказ приложения: топик, созданный командой внутри Kafka, платформа не знает и при следующей правке заказа не опишет. Измените файл заказа и отправьте его тем же способом, что и в первой части, а список топиков спросите у Kafka её клиентом для топиков.', 'The application order is the source of truth about topics: a topic created by a command inside Kafka is unknown to the platform and is not described by the next change of the order. Change the order file and send it the same way as in the first part, and ask Kafka for the list of topics with its topics client.'),
           check: (f) => threeByThree(topic(f.c, 'payments')) && f.c.typed.some((t) => t.exit === 0 && /^kafka-topics(\.sh)?\b.*--list\b/.test(t.line) && /^payments$/m.test(t.out)),
+        },
+      ],
+    },
+    {
+      id: 'free',
+      title: bi('Освободить квоту', 'Free the quota'),
+      minutes: '35–45',
+      body: [
+        bi(
+          'Испытание Kafka закончено, и команда «Заказы» освобождает квоту для очереди заданий в следующей лабораторной. Kafka `events` с тремя брокерами и тремя контроллерами занимает 6\u00a0процессоров по лимитам и 21\u00a0ГиБ хранилища: три тома брокеров по 2\u00a0ГиБ и три тома контроллеров по 5\u00a0ГиБ. Удалите приложение командой `kubectl delete kafkas.apps.cozystack.io -n tenant-academy events`. Когда поды `kafka-events-` исчезнут из вывода `kubectl get pods -n tenant-academy`, выведите квоту командой `kubectl get resourcequota -n tenant-academy`: процессор и память освободились, а занятое хранилище `requests.storage` осталось прежним.',
+          'The Kafka trial is over, and the Orders team frees the quota for the job queue of the next lab. Kafka `events` with three brokers and three controllers takes 6 CPUs of limits and 21 GiB of storage: three broker volumes of 2 GiB and three controller volumes of 5 GiB. Delete the application with `kubectl delete kafkas.apps.cozystack.io -n tenant-academy events`. When the `kafka-events-` pods are gone from the output of `kubectl get pods -n tenant-academy`, list the quota with `kubectl get resourcequota -n tenant-academy`: the CPU and memory are free again, while the storage in use, `requests.storage`, has not changed.',
+        ),
+        bi(
+          'Хранилище не освободилось, потому что пулы брокеров и контроллеров Kafka создаются с `deleteClaim: false`, и заявки на тома `data-0-kafka-events-…` пережили приложение. Администратор тенанта удалить их не может, это делает платформенная команда. Эту часть закончите сами, без готовой команды: выберите в списке «Работать как» администратора платформы, удалите от его имени заявки этой Kafka, их объединяет метка `strimzi.io/cluster=kafka-events`, вернитесь к `erin@example.org` и убедитесь по квоте, что `requests.storage` уменьшилось на 21\u00a0ГиБ.',
+          'The storage was not freed because the Kafka broker and controller pools are created with `deleteClaim: false`, and the volume claims `data-0-kafka-events-…` outlived the application. The tenant administrator cannot delete them; the platform team does it. Finish this part yourself, with no command given: pick the platform administrator in the “Act as” list, delete this Kafka’s claims on its behalf (they share the label `strimzi.io/cluster=kafka-events`), go back to `erin@example.org` and make sure from the quota that `requests.storage` is 21 GiB lower.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'deleted',
+          text: bi('Kafka events удалена, а заявки на её тома остались в квоте', 'Kafka `events` is deleted, and the claims of its volumes stayed in the quota'),
+          hint: bi('Наберите `kubectl delete kafkas.apps.cozystack.io -n tenant-academy events`, дождитесь, пока исчезнут поды `kafka-events-`, и выведите квоту командой `kubectl get resourcequota -n tenant-academy`.', 'Type `kubectl delete kafkas.apps.cozystack.io -n tenant-academy events`, wait for the `kafka-events-` pods to go, and list the quota with `kubectl get resourcequota -n tenant-academy`.'),
+          check: (f) => {
+            if (!f.done.has('payments') || f.c.apps.some((a) => a.kind === 'Kafka' && a.name === 'events' && a.ns === NS)) return false;
+            if (f.c.pods.some((p) => p.ns === NS && /^kafka-events-/.test(p.name))) return false;
+            // The quota was listed while the claims were still there.
+            const gone = f.c.typed.find((t) => /\bdelete\b.*\bkafkas?\b.*\bevents\b|\bdelete\b.*\bevents\b.*\bkafkas?\b/.test(t.line));
+            return !!gone && f.c.typed.some((t) => t.at > gone.at && t.exit === 0 && /\bget\s+(resourcequotas?|quota)\b/.test(t.line) && /requests\.storage:\s*([1-9]\d*)Gi\//.test(t.out));
+          },
+        },
+        {
+          id: 'claims',
+          text: bi('Платформенная команда удалила заявки на тома Kafka, и хранилище квоты освободилось', 'The platform team deleted the Kafka volume claims, and the quota’s storage is free again'),
+          hint: bi('Заявки на тома удаляет администратор платформы, а администратору тенанта kubectl откажет. Удалять их по одной не нужно, потому что команда удаления выбирает объекты по метке так же, как команда вывода.', 'The platform administrator deletes volume claims, and kubectl refuses the tenant administrator. There is no need to delete them one by one, since a delete selects objects by label just as a get does.'),
+          answer: bi('Выберите в списке «Работать как» администратора платформы и наберите `kubectl delete pvc -n tenant-academy -l strimzi.io/cluster=kafka-events`.', 'Pick the platform administrator in the “Act as” list and type `kubectl delete pvc -n tenant-academy -l strimzi.io/cluster=kafka-events`.'),
+          check: (f) => f.done.has('deleted') && !f.c.pvcs.some((c) => c.ns === NS && /kafka-events/.test(c.name)),
         },
       ],
     },
