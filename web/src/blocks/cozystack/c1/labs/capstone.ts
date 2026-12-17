@@ -172,7 +172,6 @@ spec:
 
 const app = (c: CozyFacts, kind: string, name: string): AppFact | undefined => c.apps.find((a) => a.kind === kind && a.name === name && a.ns === NS && !a.deleting);
 const ready = (a: AppFact | undefined) => a?.ready?.status === 'True' && a?.workloadsReady?.status === 'True';
-const typed = (c: CozyFacts, line: RegExp, out?: RegExp) => c.typed.some((t) => t.exit === 0 && line.test(t.line) && (!out || out.test(t.out)));
 /**
  * Rows of a table in a Postgres release. The chart gives each database of
  * `spec.databases` its own schema (`db_<name>`, packages/apps/postgres
