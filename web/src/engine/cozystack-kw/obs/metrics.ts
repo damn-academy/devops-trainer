@@ -6,7 +6,7 @@ import { onVolumeFull } from '../psql';
 export interface MetricPoint { at: number; cpu: number; memory: number; disk: number; /** cnpg_backends_waiting_total of a Postgres primary. */ waiting?: number }
 export interface PodMetrics { ns: string; app: string; pod: string; cpuLimit: number; memoryLimit: number; diskCapacity: number; points: MetricPoint[]; peak: MetricPoint }
 export interface Alert { rule: string; ns: string; app: string; pod: string; state: 'pending' | 'firing' | 'resolved'; since: number; firedAt?: number; resolvedAt?: number }
-type AppPeak = { ns: string; app: string; peakCPU: number; peakMemory: number; peakDisk: number; peakWaiting?: number };
+type AppPeak = { ns: string; app: string; peakCPU: number; peakMemory: number; peakDisk: number; peakWaiting?: number; /** The fullest volume ratio at the last sample. */ currentDisk?: number };
 const peaks = new Map<string, AppPeak>();
 const starts = new Map<string, number>();
 const series = new Map<string, PodMetrics>();
@@ -92,7 +92,7 @@ export function samplePods(pods: Obj[], now = Date.now(), claims?: Obj[]): void 
   }
   for (const [key, total] of current) {
     const old = peaks.get(key);
-    peaks.set(key, { ...total, peakCPU: Math.max(old?.peakCPU ?? 0, total.peakCPU), peakMemory: Math.max(old?.peakMemory ?? 0, total.peakMemory), peakDisk: Math.max(old?.peakDisk ?? 0, total.peakDisk), peakWaiting: Math.max(old?.peakWaiting ?? 0, total.peakWaiting ?? 0) });
+    peaks.set(key, { ...total, currentDisk: total.peakDisk, peakCPU: Math.max(old?.peakCPU ?? 0, total.peakCPU), peakMemory: Math.max(old?.peakMemory ?? 0, total.peakMemory), peakDisk: Math.max(old?.peakDisk ?? 0, total.peakDisk), peakWaiting: Math.max(old?.peakWaiting ?? 0, total.peakWaiting ?? 0) });
   }
   for (const k of series.keys()) if (!alive.has(k)) series.delete(k);
   for (const a of alerts.values()) if (!alive.has(`${a.ns}/${a.pod}`) && a.state !== 'resolved') { a.state = 'resolved'; a.since = now; a.resolvedAt = now; }

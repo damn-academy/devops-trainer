@@ -223,7 +223,7 @@ export interface CozyFacts {
   ingress?: NetworkIngressFact[];
   credentialConnections?: import('./credentials').ConnectionAttempt[];
   logs?: { ns: string; app?: string; query: string; who: string; at: number }[];
-  metrics?: { ns: string; app: string; peakCPU: number; peakMemory: number; peakDisk: number; peakWaiting?: number }[];
+  metrics?: { ns: string; app: string; peakCPU: number; peakMemory: number; peakDisk: number; peakWaiting?: number; currentDisk?: number }[];
   alerts?: import('./obs/metrics').Alert[];
   /** Applications the learner looked at on the Monitoring tab (`<ns>/<app>`), with the identity. */
   monitoring?: { app: string; who: string; at: number }[];
@@ -311,6 +311,8 @@ export interface LabSetup {
   sql(ns: string, app: string, statements: string): Promise<void>;
   /** Adds the contexts of a kubeconfig to ~/.kube/config next to the platform's context `management` (current). */
   mergeKubeconfig(text: string): Promise<void>;
+  /** Fills the volume of a pod to its current capacity (obs/metrics.ts fillVolume): writes fail until the claim grows. */
+  fillVolume(ns: string, pod: string): Promise<void>;
   /** Runs the flux CLI (`install`, `create`, `reconcile` …) against a running tenant cluster. */
   flux(cluster: string, args: string[], ns?: string): Promise<{ code: number; out: string }>;
   /** Progress line for the lab card. */

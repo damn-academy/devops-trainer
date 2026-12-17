@@ -86,6 +86,13 @@ export function labSetup(p: LabHome, lab: CozyLab, say: (s: string) => void): La
       await configurePostgres(cluster, values);
       await (await databaseFor(cluster)).exec(statements);
     },
+    async fillVolume(ns, pod) {
+      const { fillVolume, quantity } = await import('./obs/metrics');
+      const object = await p.tab.client.getOr(`/api/v1/namespaces/${ns}/pods/${pod}`);
+      const claim = object?.spec?.volumes?.find((v: { persistentVolumeClaim?: { claimName: string } }) => v.persistentVolumeClaim)?.persistentVolumeClaim?.claimName;
+      const pvc = claim ? await p.tab.client.getOr(`/api/v1/namespaces/${ns}/persistentvolumeclaims/${claim}`) : undefined;
+      fillVolume(ns, pod, quantity(pvc?.status?.capacity?.storage ?? pvc?.spec?.resources?.requests?.storage, 1024 ** 3));
+    },
     async mergeKubeconfig(text) {
       const { mergedConfig } = await import('./tenantk8s/contexts');
       const { parse } = await import('yaml');

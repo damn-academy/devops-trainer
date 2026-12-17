@@ -11,6 +11,8 @@ import { checkPassword } from '../credentials';
 import { appendLog } from '../obs/logs';
 
 const last = new Map<string, { at: number; ok: boolean }>();
+/** Environment variables are resolved when the container starts: a changed Secret needs a new pod. */
+const started = new Map<string, Record<string, string | undefined>>();
 const EVERY = 10_000;
 
 export async function databaseProbe(management: Kube, tenant: Kube, cluster: string, pod: Obj): Promise<boolean | undefined> {
@@ -30,9 +32,11 @@ export async function databaseProbe(management: Kube, tenant: Kube, cluster: str
     const data = secret?.data?.[ref.key];
     return data === undefined ? undefined : atob(data);
   };
-  const host = (await value('PGHOST')) ?? '';
-  const user = (await value('PGUSER')) ?? 'app';
-  const password = (await value('PGPASSWORD')) ?? '';
+  let envs = started.get(key);
+  if (!envs) { envs = { PGHOST: await value('PGHOST'), PGUSER: await value('PGUSER'), PGPASSWORD: await value('PGPASSWORD') }; started.set(key, envs); if (started.size > 500) started.delete(started.keys().next().value!); }
+  const host = envs.PGHOST ?? '';
+  const user = envs.PGUSER ?? 'app';
+  const password = envs.PGPASSWORD ?? '';
   const m = /^postgres-([a-z0-9-]+?)-(rw|ro|r)\.([a-z0-9-]+)/.exec(host);
   let ok = false;
   let error = `could not translate host name "${host}" to address: Name or service not known`;
