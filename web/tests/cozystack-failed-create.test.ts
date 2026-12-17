@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { Kube, type Obj } from '../src/engine/cozystack-kw/client';
-import { ensureObjects, pod } from '../src/engine/cozystack-kw/apps/operator';
+import { ensureObjects, pod, pvc } from '../src/engine/cozystack-kw/apps/operator';
 
 describe('FailedCreate events for refused operator pods', () => {
   it('records the admission message on the StatefulSet and counts repeats', async () => {
@@ -34,6 +34,36 @@ describe('FailedCreate events for refused operator pods', () => {
     expect(e.message).toBe(`create Pod rfr-redis-sessions-0 in StatefulSet rfr-redis-sessions failed error: ${refusal}`);
     // The set waits for its first pod: the next ordinal is not tried.
     expect(events.has('rfr-redis-sessions.failedcreate.rfr-redis-sessions-1')).toBe(false);
+  });
+  it('records a claim the storage quota refuses on the StatefulSet and does not create its pod', async () => {
+    const events = new Map<string, Obj>();
+    const posts: string[] = [];
+    const refusal = 'persistentvolumeclaims "data-0-kafka-events-b-1-0" is forbidden: exceeded quota: tenant-quota-allocated, requested: requests.storage=2Gi, used: requests.storage=59Gi, limited: requests.storage=60Gi';
+    const kube = new Kube(async (path, init) => {
+      const method = init?.method ?? 'GET';
+      if (path.includes('/events')) {
+        const name = path.split('/events')[1]?.replace(/^\//, '');
+        if (method === 'GET') return events.has(name) ? Response.json(events.get(name)) : new Response('{}', { status: 404 });
+        const body = JSON.parse(String(init!.body));
+        if (method === 'POST') { events.set(body.metadata.name, body); return Response.json(body); }
+        events.set(name, { ...events.get(name), ...body }); return Response.json(events.get(name));
+      }
+      if (method === 'GET' && path.endsWith('/pods')) return Response.json({ items: [] });
+      if (method === 'GET') return new Response('{}', { status: 404 });
+      if (method === 'POST') posts.push(path);
+      if (method === 'POST' && path.endsWith('/persistentvolumeclaims')) return new Response(JSON.stringify({ kind: 'Status', message: refusal }), { status: 403 });
+      return Response.json({});
+    });
+    const owner = { apiVersion: 'kafka.strimzi.io/v1', kind: 'KafkaNodePool', metadata: { name: 'b-1', namespace: 'tenant-academy', uid: 'u2' } };
+    const env = { client: kube, kubectl: async () => ({ code: 0, stdout: '', stderr: '' }), log: () => {} };
+    const objects = [0, 1].flatMap((i) => [pvc(owner, `data-0-kafka-events-b-1-${i}`, '2Gi'), pod(owner, `kafka-events-b-1-${i}`, {}, [{ name: 'kafka', image: 'kafka' }], `data-0-kafka-events-b-1-${i}`)]);
+    await ensureObjects(env, objects);
+    const e = events.get('kafka-events-b-1.failedcreate.data-0-kafka-events-b-1-0')!;
+    expect(e).toMatchObject({ type: 'Warning', reason: 'FailedCreate', involvedObject: { kind: 'StatefulSet', name: 'kafka-events-b-1' }, count: 1 });
+    expect(e.message).toBe(`create Claim data-0-kafka-events-b-1-0 for Pod kafka-events-b-1-0 in StatefulSet kafka-events-b-1 failed error: ${refusal}`);
+    // No pod without its claim, and the next ordinal waits for the first.
+    expect(posts.filter((p) => p.endsWith('/pods'))).toEqual([]);
+    expect(posts.filter((p) => p.endsWith('/persistentvolumeclaims'))).toHaveLength(1);
   });
 });
 

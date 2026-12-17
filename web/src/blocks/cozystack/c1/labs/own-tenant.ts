@@ -145,9 +145,11 @@ export const ownTenant: CozyLab = {
     await removeOldReports(p);
   },
   files: { 'postgres-reports.yaml': POSTGRES_REPORTS_BLANK, 'tenant-sandbox.yaml': TENANT_SANDBOX },
+  // Recorded on the in-tab platform of this lab (Cozystack 1.8.0, cozy.wasm) after the reference path of part «big»:
+  // the database reports with cpu "6" in tenant-academy, refused by the quota without teama's share.
   sample: {
-    command: 'kubectl get events -n tenant-academy-teama | grep exceeded',
-    output: '8m49s   Warning   FailedCreate   job/postgres-big-1-initdb   Error creating: pods "postgres-big-1-initdb-jdrsv" is forbidden: exceeded quota: tenant-quota, requested: limits.cpu=4,limits.memory=8Gi,requests.cpu=400m,requests.memory=8589934592, used: limits.cpu=0,limits.memory=0,requests.cpu=0,requests.memory=0, limited: limits.cpu=2,limits.memory=4Gi,requests.cpu=200m,requests.memory=4294967296',
+    command: 'kubectl get events -n tenant-academy | grep exceeded',
+    output: '1s          Warning   FailedCreate           job/postgres-reports-1-initdb                      Error creating: pods "postgres-reports-1-initdb-jt64p" is forbidden: exceeded quota: tenant-quota-allocated, requested: limits.cpu=6,requests.cpu=600m, used: limits.cpu=1,requests.cpu=100m, limited: limits.cpu=6,requests.cpu=600m',
   },
   parts: [
     {

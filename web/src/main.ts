@@ -15,6 +15,7 @@ import './styles/explainer.css';
 
 import manifest from 'virtual:dt-manifest';
 import { installNetworkNotice } from './app/network-notice';
+import { installWidePre } from './core/wide-pre';
 import { startApp } from './app/shell';
 import { initLang } from './core/i18n';
 import { loadSiteConfig } from './core/site-config';
@@ -30,6 +31,7 @@ async function boot(): Promise<void> {
   void store.requestPersist();
   const root = document.getElementById('app');
   if (root) startApp(root);
+  installWidePre();
 }
 
 void boot();

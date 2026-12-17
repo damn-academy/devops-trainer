@@ -25,13 +25,14 @@ const L = {
   open: bi('Открыть лабораторную', 'Open the lab'),
   back: bi('Вернуться к уроку', 'Back to the lesson'),
   note: bi(
-    'Платформа сохраняется в браузере каждую минуту и после лабораторной. После перезагрузки откроется последнее сохранённое состояние. Для работы нужен компьютер.', // ru-review
-    'The platform is saved in your browser every minute and after each lab. Reloading opens the last saved state. Use a computer for the lab.',
+    'Платформа сохраняется в браузере каждую минуту и после лабораторной. После перезагрузки откроется последнее сохранённое состояние.', // ru-review
+    'The platform is saved in your browser every minute and after each lab. Reloading opens the last saved state.',
   ),
   narrow: bi(
-    'Лабораторной нужен компьютер с широким экраном. Ниже показан вывод настоящей платформы Cozystack.', // ru-review
-    'The lab needs a computer with a wide screen. The output below comes from the real Cozystack platform.',
+    'На телефоне лабораторная тоже запускается, но шаги, узлы платформы и терминал встают на экране друг под другом, а длинные команды придётся набирать на экранной клавиатуре, поэтому удобнее работать на компьютере.', // ru-review
+    'The lab starts on a phone as well, but the steps, the platform’s nodes and the terminal stack one under another on the screen, and long commands have to be typed on the on-screen keyboard, so a computer is more comfortable.',
   ),
+  sample: bi('Так выглядит вывод платформы в этой лабораторной:', 'This is what the platform prints in this lab:'),
   done: bi('Все цели лабораторной достигнуты, раздел пройден.', 'Every goal of the lab is reached, the section is complete.'),
   goalsNote: bi('Цели отмечаются сами, когда платформа приходит в нужное состояние. Щёлкните по цели, чтобы увидеть подсказку.', 'Goals tick by themselves once the platform reaches the state they describe. Click a goal for a hint.'),
   typeLabel: bi('Набрать в терминале', 'Type it into the terminal'),
@@ -66,10 +67,11 @@ export function mountCozyLab(el: HTMLElement, props: { lab: string; mode?: 'less
   const renderCard = () => {
     clear(card);
     card.append(h('h3', {}, t(lab.title)), h('p', {}, ...renderInline(t(lab.intro))));
-    if (window.innerWidth < NARROW) {
-      card.append(h('p.small', {}, t(L.narrow)));
-      if (lab.sample) card.append(h('pre.ckl-sample', {}, h('code', {}, `$ ${lab.sample.command}\n${lab.sample.output}`)));
-    } else {
+    // On a phone the lab starts as well (the exam runs the same platform there); the note says
+    // what is harder on a small screen, and the sample shows what the lab is about (persona report reviews/C1/15-olga).
+    const narrow = window.innerWidth < NARROW;
+    if (narrow) card.append(h('p.small.ckl-narrow', {}, t(L.narrow)));
+    {
       const btn = h('button.btn.primary', { type: 'button' }, t(overlay ? L.open : L.start)) as HTMLButtonElement;
       btn.addEventListener('click', open);
       // Available even when a corrupt checkpoint prevented WASM from booting.
@@ -78,6 +80,7 @@ export function mountCozyLab(el: HTMLElement, props: { lab: string; mode?: 'less
         await resetPlatform(platformScope(lab, false));
       }, t(L.resetFailed));
       card.append(btn, reset, h('p.small.muted', {}, t(L.note)));
+      if (narrow && lab.sample) card.append(h('p.small', {}, t(L.sample)), h('pre.ckl-sample', {}, h('code', {}, `$ ${lab.sample.command}\n${lab.sample.output}`)));
     }
     card.append(doneLine);
   };

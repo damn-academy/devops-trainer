@@ -12,7 +12,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
-import { NS, ACADEMY, app, connections, isTrue, ran, typedOk } from './apps-common';
+import { NS, ACADEMY, app, connections, isTrue, ran, typedOk, BROKERS_QUOTA, ensureQuotaAtLeast } from './apps-common';
 
 const BUCKET_BLANK = bi(`apiVersion: apps.cozystack.io/v1alpha1
 kind: Bucket
@@ -57,6 +57,8 @@ export const bucketExports: CozyLab = {
   identity: 'academy-admin',
   panel: 'terminal',
   prepare: [...ACADEMY],
+  // From module 5 on, the quota the platform team raised before the module (apps-common.ts BROKERS_QUOTA).
+  setup: (s) => ensureQuotaAtLeast(s, BROKERS_QUOTA),
   files: { 'bucket-exports.yaml': BUCKET_BLANK, [EXPORT]: EXPORT_CSV },
   sample: {
     command: "kubectl get buckets.apps.cozystack.io -n tenant-academy exports -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.reason}{\"\\n\"}{end}'",

@@ -10,7 +10,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab, PrepareStep } from '../../../../engine/cozystack-kw/lab-types';
-import { NS, ACADEMY, app, release, typedOk } from './apps-common';
+import { NS, ACADEMY, app, release, typedOk, BROKERS_QUOTA, ensureQuotaAtLeast } from './apps-common';
 import { OWNER_PASSWORD, ownerPgpass } from './common';
 
 /**
@@ -105,7 +105,8 @@ export const backupOrders: CozyLab = {
   panel: 'terminal',
   preparePatches: ROOT_SEAWEEDFS,
   prepare: [...ACADEMY, ...SYSTEM_BUCKET, ORDERS, SEED_ORDERS],
-  setup: (s) => ownerPgpass(s),
+  // From module 5 on, the quota the platform team raised before the module (apps-common.ts BROKERS_QUOTA).
+  async setup(s) { await ensureQuotaAtLeast(s, BROKERS_QUOTA); await ownerPgpass(s); },
   files: { 'orders.yaml': ORDERS_BACKUP_BLANK, 'backupjob-orders.yaml': BACKUPJOB_BLANK },
   sample: {
     command: 'kubectl get backupjobs.backups.cozystack.io -n tenant-academy',

@@ -36,17 +36,26 @@ export async function ensureObjects(env: EmulatorEnv, objects: Obj[]): Promise<v
     // Operators retain PVCs on scale-down; their owner still collects them on app deletion.
     for (const old of owned) if (!names.has(old.metadata.name)) await env.client.del(apiPath('v1', 'pods', old.metadata.namespace, old.metadata.name), { gracePeriodSeconds: 0 });
   }
+  // Claims the API refused (the tenant's storage quota), by name: their pods are not created.
+  const refusedClaims = new Map<string, { claim: Obj; error: ApiError }>();
   for (const obj of objects) {
     const collection = apiPath(obj.apiVersion, plurals[obj.kind], obj.metadata.namespace);
     const path = `${collection}/${obj.metadata.name}`;
-    // Ordered creation as a StatefulSet's: after a refused pod the next ordinals wait.
-    if (refused && obj.kind === 'Pod') continue;
+    // Ordered creation as a StatefulSet's: after a refused pod (or a refused claim of a pod) the next ordinals wait.
+    if (refused && (obj.kind === 'Pod' || obj.kind === 'PersistentVolumeClaim')) continue;
+    if (obj.kind === 'Pod') {
+      const claim = (obj.spec.volumes ?? []).map((v: Obj) => refusedClaims.get(v.persistentVolumeClaim?.claimName)).find(Boolean);
+      // kube-controller-manager stateful_pod_control.go createPersistentVolumeClaims: the claim's
+      // refusal is recorded on the set, and the pod is not created without its claim.
+      if (claim) { await failedCreate(env, obj, claim.error, claim.claim); refused = true; continue; }
+    }
     const current = await env.client.getOr(path);
     if (!current) {
       try { await env.client.ensure(collection, obj); }
       catch (e) {
-        // A pod the admission refuses (the tenant quota) leaves the event its controller records and the rest of the set waits.
+        // A pod or claim the admission refuses (the tenant quota) leaves the event its controller records and the rest of the set waits.
         if (obj.kind === 'Pod' && e instanceof ApiError && e.status === 403) { await failedCreate(env, obj, e); refused = true; continue; }
+        if (obj.kind === 'PersistentVolumeClaim' && e instanceof ApiError && e.status === 403) { refusedClaims.set(obj.metadata.name, { claim: obj, error: e }); continue; }
         throw e;
       }
       continue;
@@ -65,17 +74,21 @@ export async function ensureObjects(env: EmulatorEnv, objects: Obj[]): Promise<v
 }
 /**
  * The Warning event a StatefulSet controller records when the API refuses a pod
- * (kube-controller-manager pkg/controller/statefulset/stateful_pod_control.go:
- * reason FailedCreate, "create Pod <pod> in StatefulSet <set> failed error: <admission error>").
- * The operators here create the data pods of their StatefulSets (rfr-…, the set is the pod name without its ordinal).
+ * or the claim of a pod (kube-controller-manager pkg/controller/statefulset/stateful_pod_control.go:
+ * reason FailedCreate, "create Pod <pod> in StatefulSet <set> failed error: <admission error>",
+ * recordClaimEvent "create Claim <claim> for Pod <pod> in StatefulSet <set> failed error: <admission error>").
+ * The operators here create the data pods of their StatefulSets (rfr-…, the set is the pod name without its ordinal),
+ * so a tenant that cannot read the set still finds the refusal among its namespace's events.
  */
-export async function failedCreate(env: EmulatorEnv, pod: Obj, e: ApiError): Promise<void> {
+export async function failedCreate(env: EmulatorEnv, pod: Obj, e: ApiError, claim?: Obj): Promise<void> {
   const ns = pod.metadata.namespace, set = String(pod.metadata.name).replace(/-\d+$/, '');
   let message = e.body;
   try { message = JSON.parse(e.body).message ?? e.body; } catch { /* plain text */ }
-  const name = `${set}.failedcreate.${pod.metadata.name}`;
+  const name = claim ? `${set}.failedcreate.${claim.metadata.name}` : `${set}.failedcreate.${pod.metadata.name}`;
   const path = apiPath('v1', 'events', ns, name);
-  const text = `create Pod ${pod.metadata.name} in StatefulSet ${set} failed error: ${message}`;
+  const text = claim
+    ? `create Claim ${claim.metadata.name} for Pod ${pod.metadata.name} in StatefulSet ${set} failed error: ${message}`
+    : `create Pod ${pod.metadata.name} in StatefulSet ${set} failed error: ${message}`;
   const old = await env.client.getOr(path);
   if (old) { await env.client.merge(path, { count: (old.count ?? 1) + 1, lastTimestamp: now(), message: text }); return; }
   await env.client.ensure(apiPath('v1', 'events', ns), { apiVersion: 'v1', kind: 'Event', metadata: { name, namespace: ns }, involvedObject: { apiVersion: 'apps/v1', kind: 'StatefulSet', name: set, namespace: ns }, type: 'Warning', reason: 'FailedCreate', message: text, source: { component: 'statefulset-controller' }, firstTimestamp: now(), lastTimestamp: now(), count: 1 });

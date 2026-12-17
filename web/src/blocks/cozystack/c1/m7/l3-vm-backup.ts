@@ -124,7 +124,8 @@ spec:
   backupRef:
     name: billing-nightly-29957940
   options:
-    targetNamespace: tenant-academy-check`;
+    targetNamespace: tenant-academy-check
+    keepOriginalIpAndMac: false`;
 
 export const vmBackup: Lesson = {
   id: 'cozystack-app-teams.vm-backup',
@@ -178,8 +179,8 @@ export const vmBackup: Lesson = {
     quiz('check-in-place', 'cozy.q.c1-m7-vm-inplace'),
     text(
       'copy',
-      'Второй способ — копией рядом, когда работающую машину трогать нельзя, например для проверочного восстановления. Под другим именем в то же пространство имён машину восстановить не получится: Velero возвращает тома под их прежними именами, и контроллер отказывает в таком восстановлении. Копию восстанавливают в пространство имён дочернего тенанта, которое указывают в `options.targetNamespace`. Тенант должен уже существовать и быть дочерним для тенанта, где лежит копия, иначе контроллер откажет. Исходная машина при этом продолжает работать, а копия получает новые адреса IP и MAC:',
-      'The second way is a copy alongside, when the running machine must not be touched, for example for a test restore. A machine cannot be restored under another name into the same namespace: Velero brings the volumes back under their old names, and the controller refuses such a restore. The copy is restored into a child tenant’s namespace, given in `options.targetNamespace`. That tenant must already exist and be a child of the tenant holding the backup, or the controller refuses. The source machine keeps running, and the copy gets new IP and MAC addresses:',
+      'Второй способ — копией рядом, когда работающую машину трогать нельзя, например для проверочного восстановления. Под другим именем в то же пространство имён машину восстановить не получится: Velero возвращает тома под их прежними именами, и контроллер отказывает в таком восстановлении. Копию восстанавливают в пространство имён дочернего тенанта, которое указывают в `options.targetNamespace`. Тенант должен уже существовать и быть дочерним для тенанта, где лежит копия, иначе контроллер откажет. Исходная машина при этом продолжает работать. Адреса IP и MAC копии задаёт поле `options.keepOriginalIpAndMac`: по умолчанию оно равно `true`, и контроллер переносит на копию адреса исходной машины. Чтобы копия получила от сети новые адреса и не мешала исходной машине, в RestoreJob копии указывают `keepOriginalIpAndMac: false`:',
+      'The second way is a copy alongside, when the running machine must not be touched, for example for a test restore. A machine cannot be restored under another name into the same namespace: Velero brings the volumes back under their old names, and the controller refuses such a restore. The copy is restored into a child tenant’s namespace, given in `options.targetNamespace`. That tenant must already exist and be a child of the tenant holding the backup, or the controller refuses. The source machine keeps running. The copy’s IP and MAC addresses depend on the field `options.keepOriginalIpAndMac`: it defaults to `true`, and the controller then gives the copy the source machine’s addresses. For the copy to get new addresses from the network and stay out of the source machine’s way, its RestoreJob sets `keepOriginalIpAndMac: false`:',
     ),
     figure('copy-code', COPY),
     quiz('check-copy', 'cozy.q.c1-m7-vm-copy'),

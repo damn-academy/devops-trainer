@@ -9,7 +9,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
-import { NS, ACADEMY, app, isTrue, seenReady, typedAfter, typedOk } from './apps-common';
+import { NS, ACADEMY, app, isTrue, seenReady, typedAfter, typedOk, BROKERS_QUOTA, ensureQuotaAtLeast } from './apps-common';
 
 const REDIS_BLANK = bi(`apiVersion: apps.cozystack.io/v1alpha1
 kind: Redis
@@ -50,6 +50,8 @@ export const redisCache: CozyLab = {
   identity: 'academy-admin',
   panel: 'terminal',
   prepare: [...ACADEMY],
+  // From module 5 on, the quota the platform team raised before the module (apps-common.ts BROKERS_QUOTA).
+  setup: (s) => ensureQuotaAtLeast(s, BROKERS_QUOTA),
   files: { 'redis-cache.yaml': REDIS_BLANK },
   sample: {
     command: 'kubectl get pods -n tenant-academy',

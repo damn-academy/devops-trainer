@@ -195,7 +195,8 @@ The BackupJob goes through `Running` to `Succeeded`; its `backupRef` refers
 to a `backups.cozystack.io/Backup` with phase `Ready`. The RestoreJob reaches
 `Succeeded` after the target Cluster becomes healthy. A Plan uses the same
 `applicationRef` and `backupClassName`, plus `schedule: {type: cron,
-cron: "* * * * *"}`. It creates owned BackupJobs at schedule boundaries.
+cron: "* * * * *"}`. It creates owned BackupJobs at schedule boundaries,
+named `<plan>-<scheduled time in Unix minutes>` (factory/backupjob.go).
 Schedules use UTC, support field ranges, steps, lists, month/weekday names
 and standard hourly/daily/weekly/monthly/yearly descriptors. Invalid Plan
 schedules are rejected by the same parser rules. The 1.8.0 controller writes
@@ -206,22 +207,57 @@ backup reconciliations. Time-zone prefixes and
 
 ## VM strategy and extension contract
 
-A `Velero` strategy selects a `velero.io/v1` BackupStorageLocation in
-`cozy-velero`; its `objectStorage.bucket` must exist. The class maps
-`VMInstance` and/or `VMDisk` to that strategy. The emulator emits Velero
-Backup/Restore objects with `InProgress` then `Completed`, writes a genuine
-gzip tar resource archive to `<prefix>/backups/<name>/<name>.tar.gz`, and
-restores application and dependent-disk specifications. A SHA-256 checksum
-of the actual tar artifact is verified before restore; a replaced or damaged
-object fails the RestoreJob instead of reporting a match.
+`velero.ts` reproduces the Velero strategy of Cozystack 1.8.0
+(`internal/backupcontroller/velerostrategy_controller.go`) and the part of
+Velero 1.18.4 it drives. Once the system bucket is ready, the default
+strategies `cozy-default-velero-vminstance` and `cozy-default-velero-vmdisk`
+and the BackupStorageLocation `cozy-velero/cozy-default` (bucket prefix
+`velero`) appear as the backupstrategy-controller chart renders them.
 
-The base CirrOS console has no writable guest block storage. Consequently,
-its VM backup contains the emulated resource specifications, not invented
-disk bytes. A guest engine providing writable files/disks registers
-`registerVMBackupData({save, load, matches})` from `backups.ts`; its state is
-included in saved controller bookkeeping and restored/verified with the VM.
-Without that engine and adapter, guest filesystem backup/restore cannot be
-verified. Guest-state portability inside the tar artifact is not provided.
+A BackupJob of a VMInstance or VMDisk gets `startedAt`, then the controller
+creates a Velero Backup with `generateName: <namespace>.<job>-`, the labels
+`backups.cozystack.io/owned-by.BackupJobName/Namespace`, the strategy's
+templated spec, extra `orLabelSelectors` for a VMInstance's disks and the
+annotation `backups.cozystack.io/underlying-resources` (disks, and the OVN
+address of the launcher pod). The Normal event `VeleroBackupCreated` says
+`Created Velero Backup cozy-velero/<namespace>.<job>-` (the controller prints
+the generateName). The job turns `Running`; when Velero reports `Completed`,
+the controller creates the Backup `<job>` with `driverMetadata`
+`velero.io/backup-name` and `velero.io/backup-namespace`, the artifact
+`velero://cozy-velero/<velero backup>` and the underlying resources, and the
+job turns `Succeeded`. Failures use the controller's messages: a missing
+application, `Velero Backup failed with phase …`, `StrategyNotReady`.
+
+The emulated Velero server validates the BackupStorageLocation (Available
+when its bucket exists), collects the label-selected objects and the
+additional items (a VirtualMachine brings its DataVolumes and PVCs), and
+writes a gzip tar to `<prefix>/backups/<name>/<name>.tar.gz` with
+`resources/<group-resource>/namespaces/<ns>/<name>.json`. A restore reads that
+archive back: a damaged object ends the Velero Restore `PartiallyFailed`.
+
+A RestoreJob carries the finalizer `backups.cozystack.io/cleanup`. Without
+`options.targetNamespace` it restores in place: condition `PreparationStarted`,
+the HelmReleases `vm-instance-<name>` and `vm-disk-<disk>` suspended, the
+VirtualMachine set to `runStrategy: Halted`, each disk's PV switched to
+`Retain` and its claim kept as `<claim>-orig-<first 4 hex of sha256(job
+name)>`, the DataVolumes deleted, then a Velero Restore
+(`existingResourcePolicy: update`) that recreates the claims and returns the
+HelmReleases to their backed-up spec, which resumes them; Flux recreates the
+DataVolume and CDI adopts the restored claim. Every step is a
+`PrepareForRestore` event with the controller's text. With
+`options.targetNamespace` it restores a copy through `namespaceMapping` into a
+namespace that exists and carries `tenant.cozystack.io/<source namespace>`
+(a child tenant), and refuses an existing target application unless
+`failIfTargetExists: false`. A new application name in the same namespace is
+refused with the controller's message, as are a VMDisk in use by a running
+VM and an `-orig-` claim that another RestoreJob made. A failure after
+preparation names the suspended HelmReleases and kept claims it left.
+
+The base CirrOS console has no writable guest block storage, so a restored
+claim is a new claim and no disk bytes are invented. A guest engine providing
+writable files or disks registers `registerVMBackupData({save, load,
+matches})` from `backups.ts`; its state travels with the Velero backup and is
+loaded into the restored machine.
 
 ## Facts and persistence
 
@@ -235,7 +271,7 @@ restores: { source: string; target: string; dataMatched: boolean; at?: number }[
 
 Kinds distinguish `Backup.postgresql.cnpg.io` and
 `Backup.backups.cozystack.io`. Sources/targets for Postgres use
-`<namespace>/postgres-<name>`. VM source/target names use the application name.
+`<namespace>/postgres-<name>`. VM sources and targets are `<namespace>/<application>`; a copy names the target tenant's namespace.
 An explicit `\q` rolls back an open transaction, compresses the data directory
 and closes that PGlite instance; reconnect restores it lazily. SQL table facts
 remain available while the database is parked.

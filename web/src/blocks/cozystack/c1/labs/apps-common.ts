@@ -2,8 +2,8 @@
 // buckets, backups, virtual machines). They read CozyFacts
 // (engine/cozystack-kw/lab-types.ts) the way the C0 labs do.
 
-import type { CozyFacts, PrepareStep, TypedFact } from '../../../../engine/cozystack-kw/lab-types';
-import { TENANT_ACADEMY } from '../../c0/labs/common';
+import type { CozyFacts, LabSetup, PrepareStep, TypedFact } from '../../../../engine/cozystack-kw/lab-types';
+import { NS as TENANT_NS, TENANT_ACADEMY } from '../../c0/labs/common';
 
 export { NS, TENANT_ACADEMY, app, isTrue, livePods, release, typedOk } from '../../c0/labs/common';
 
@@ -44,3 +44,37 @@ export function psqlOutputs(c: CozyFacts, host: RegExp): TypedFact[] {
  * still being installed (a direct link boots a fresh platform).
  */
 export const ACADEMY: (string | PrepareStep)[] = [TENANT_ACADEMY, { wait: { args: ['tenants.apps.cozystack.io', '-n', 'tenant-root', 'academy'], match: '^academy\\s+True\\b', timeoutSec: 600 } }];
+
+/**
+ * The quota of academy from module 5 on: the platform team raises it before
+ * the module. Measured in course order (tests/cozystack-c1-walk-e2e.test.ts):
+ * the tenant comes to module 5 with 5.5 CPUs of limits and 43 GiB of claims
+ * (Postgres orders, MariaDB billing, ClickHouse analytics); Redis cache adds
+ * 3.25 CPUs, Kafka with three brokers and three KRaft controllers 6 CPUs and
+ * 21 GiB (3 × 2Gi data, 3 × 5Gi controllerStorageSize) until its lab frees
+ * them, RabbitMQ 3 CPUs and 6 GiB, the tenant's own SeaweedFS of module 6
+ * about 7.25 CPUs and 30 GiB, then the restored databases of module 7 and the
+ * machine billing of module 8 (u1.small, 20 + 3 GiB of disks, a second pod
+ * while it migrates).
+ */
+export const BROKERS_QUOTA = { cpu: '32', memory: '48Gi', storage: '160Gi' };
+
+const gib = (q: string) => { const m = /^(\d+(?:\.\d+)?)(Gi|Mi|Ti)?$/.exec(q.trim()); return m ? Number(m[1]) * ({ Mi: 1 / 1024, Gi: 1, Ti: 1024 } as Record<string, number>)[m[2] ?? 'Gi'] : 0; };
+
+/** Tenant academy has at least `quota` (raised as the platform administrator, never lowered: module 9 raises it further). */
+export async function ensureQuotaAtLeast(s: LabSetup, quota: { cpu: string; memory: string; storage: string }): Promise<void> {
+  const r = await s.kubectl(['get', 'tenants.apps.cozystack.io', 'academy', '-n', 'tenant-root', '-o', 'json']);
+  if (r.code !== 0) return;
+  const cur = (JSON.parse(r.stdout).spec?.resourceQuotas ?? {}) as Record<string, string>;
+  const raise: Record<string, string> = {};
+  if (Number(cur.cpu ?? 0) < Number(quota.cpu)) raise.cpu = quota.cpu;
+  if (gib(String(cur.memory ?? '0')) < gib(quota.memory)) raise.memory = quota.memory;
+  if (gib(String(cur.storage ?? '0')) < gib(quota.storage)) raise.storage = quota.storage;
+  if (!Object.keys(raise).length) return;
+  const p = await s.kubectl(['patch', 'tenants.apps.cozystack.io', 'academy', '-n', 'tenant-root', '--type', 'merge', '-p', JSON.stringify({ spec: { resourceQuotas: raise } })]);
+  if (p.code) throw new Error(`quota of academy: ${p.stderr}`);
+  await s.until('the raised quota of academy', async () => {
+    const q = await s.kubectl(['get', 'resourcequota', 'tenant-quota', '-n', TENANT_NS, '-o', 'jsonpath={.status.hard.limits\\.cpu}']);
+    return q.code === 0 && Number(q.stdout.trim()) >= Number(raise.cpu ?? 0);
+  });
+}

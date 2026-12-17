@@ -13,7 +13,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab, VmFact } from '../../../../engine/cozystack-kw/lab-types';
-import { NS, ACADEMY, app, isTrue, seenReady, typedOk } from './apps-common';
+import { NS, ACADEMY, app, isTrue, seenReady, typedOk, BROKERS_QUOTA, ensureQuotaAtLeast } from './apps-common';
 
 const DISKS = (system: string, systemSize: string, dataSize: string, cmt: (ru: string, en: string) => string) => `apiVersion: apps.cozystack.io/v1alpha1
 kind: VMDisk
@@ -102,6 +102,8 @@ export const billingVm: CozyLab = {
   identity: 'academy-admin',
   panel: 'terminal',
   prepare: [...ACADEMY],
+  // From module 5 on, the quota the platform team raised before the module (apps-common.ts BROKERS_QUOTA).
+  setup: (s) => ensureQuotaAtLeast(s, BROKERS_QUOTA),
   files: {
     'disks.yaml': bi(DISKS('""', '""', '""', blankCmt('ru')), DISKS('""', '""', '""', blankCmt('en'))),
     'billing.yaml': bi(MACHINE('""', '""', '""', '', blankCmt('ru')), MACHINE('""', '""', '""', '', blankCmt('en'))),

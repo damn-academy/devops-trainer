@@ -137,33 +137,112 @@ describe.skipIf(!enabled)('E3: backup and restore against real API schemas', () 
     await tab.client.create(apiPath(GROUP, 'plans', ns), { apiVersion: GROUP, kind: 'Plan', metadata: { name: 'minute-copy', namespace: ns }, spec: { applicationRef: { kind: 'Postgres', name: 'orders' }, backupClassName: 'tenant-backups', schedule: { type: 'cron', cron: '* * * * *' } } });
     const job = await until('Plan scheduled job', async () => (await tab.client.get(apiPath(GROUP, 'backupjobs', ns))).items?.find((j: { spec: { planRef?: { name: string } }; status?: { phase: string } }) => j.spec.planRef?.name === 'minute-copy' && j.status?.phase === 'Succeeded'), 90_000);
     expect(job.spec.applicationRef.name).toBe('orders');
+    // factory/backupjob.go: <plan>-<scheduled time in Unix minutes>.
+    expect(Number(job.metadata.name.replace('minute-copy-', ''))).toBeCloseTo(Date.now() / 60_000, -1);
     await tab.client.del(apiPath(GROUP, 'plans', ns, 'minute-copy'));
   }, 100_000);
 
-  it('backs up and restores VMInstance and VMDisk with Velero objects', async () => {
+  // Cozystack v1.8.0 velerostrategy_controller.go: a VM backup goes through a
+  // Velero Backup; a restore either goes back in place (suspend, halt, keep
+  // the disk as -orig-<hash>) or into a child tenant through
+  // options.targetNamespace; a new name in the same namespace is refused.
+  it('backs up a VMInstance with Velero and restores it into a child tenant and in place', async () => {
+    const VELERO = 'velero.io/v1';
+    const STRATEGY = 'strategy.backups.cozystack.io/v1alpha1';
+    const kv = (plural: string, namespace: string, name: string) => apiPath('kubevirt.io/v1', plural, namespace, name);
+    const running = (namespace: string) => until(`VM billing running in ${namespace}`, async () => (await tab.client.getOr(kv('virtualmachineinstances', namespace, 'vm-instance-billing')))?.status?.phase === 'Running', 240_000);
+    // velero-bsl.yaml and strategy-velero-{vminstance,vmdisk}-default.yaml, on the test's bucket.
     await tab.client.ensure(apiPath('v1', 'namespaces'), { apiVersion: 'v1', kind: 'Namespace', metadata: { name: 'cozy-velero' } });
-    await tab.client.create(apiPath('velero.io/v1', 'backupstoragelocations', 'cozy-velero'), { apiVersion: 'velero.io/v1', kind: 'BackupStorageLocation', metadata: { name: 'tenant-store', namespace: 'cozy-velero' }, spec: { provider: 'aws', objectStorage: { bucket: 'tenant-backups', prefix: 'velero' }, config: { region: 'us-east-1', s3Url: backupConfig.endpointURL } } });
-    await tab.client.create(apiPath('strategy.backups.cozystack.io/v1alpha1', 'veleroes'), { apiVersion: 'strategy.backups.cozystack.io/v1alpha1', kind: 'Velero', metadata: { name: 'tenant-velero' }, spec: { template: { spec: { storageLocation: 'tenant-store' } } } });
-    await tab.client.create(apiPath(GROUP, 'backupclasses'), { apiVersion: GROUP, kind: 'BackupClass', metadata: { name: 'tenant-vms' }, spec: { strategies: ['VMInstance', 'VMDisk'].map((kind) => ({ application: { kind }, strategyRef: { apiGroup: 'strategy.backups.cozystack.io', kind: 'Velero', name: 'tenant-velero' } })) } });
+    await tab.client.create(apiPath(VELERO, 'backupstoragelocations', 'cozy-velero'), { apiVersion: VELERO, kind: 'BackupStorageLocation', metadata: { name: 'tenant-store', namespace: 'cozy-velero' }, spec: { provider: 'aws', default: false, objectStorage: { bucket: 'tenant-backups', prefix: 'velero' }, config: { region: 'us-east-1', s3ForcePathStyle: 'true', s3Url: backupConfig.endpointURL } } });
+    const selectors = (prefix: string) => [
+      { matchLabels: { 'app.kubernetes.io/instance': `${prefix}-{{ .Application.metadata.name }}` } },
+      { matchLabels: { 'apps.cozystack.io/application.kind': '{{ .Application.kind }}', 'apps.cozystack.io/application.name': '{{ .Application.metadata.name }}' } },
+    ];
+    const common = { includeClusterResources: false, storageLocation: 'tenant-store', snapshotVolumes: true, snapshotMoveData: true, ttl: '720h0m0s', itemOperationTimeout: '24h0m0s' };
+    const vmResources = ['helmreleases.helm.toolkit.fluxcd.io', 'virtualmachines.kubevirt.io', 'virtualmachineinstances.kubevirt.io', 'pods', 'persistentvolumeclaims', 'configmaps', 'secrets', 'controllerrevisions.apps'];
+    const diskResources = ['helmreleases.helm.toolkit.fluxcd.io', 'persistentvolumeclaims', 'configmaps'];
+    await tab.client.create(apiPath(STRATEGY, 'veleroes'), { apiVersion: STRATEGY, kind: 'Velero', metadata: { name: 'tenant-velero-vminstance' }, spec: { template: {
+      restoreSpec: { existingResourcePolicy: 'update', includedNamespaces: ['{{ .Application.metadata.namespace }}'], orLabelSelectors: selectors('vm-instance'), includedResources: vmResources, includeClusterResources: false, excludedResources: ['datavolumes.cdi.kubevirt.io'] },
+      spec: { includedNamespaces: ['{{ .Application.metadata.namespace }}'], orLabelSelectors: selectors('vm-instance'), includedResources: [...vmResources.slice(0, 4), 'datavolumes.cdi.kubevirt.io', ...vmResources.slice(4)], ...common },
+    } } });
+    await tab.client.create(apiPath(STRATEGY, 'veleroes'), { apiVersion: STRATEGY, kind: 'Velero', metadata: { name: 'tenant-velero-vmdisk' }, spec: { template: {
+      restoreSpec: { existingResourcePolicy: 'update', includedNamespaces: ['{{ .Application.metadata.namespace }}'], orLabelSelectors: selectors('vm-disk'), includedResources: diskResources, includeClusterResources: false },
+      spec: { includedNamespaces: ['{{ .Application.metadata.namespace }}'], orLabelSelectors: selectors('vm-disk'), includedResources: diskResources, ...common },
+    } } });
+    await tab.client.create(apiPath(GROUP, 'backupclasses'), { apiVersion: GROUP, kind: 'BackupClass', metadata: { name: 'tenant-vms' }, spec: { strategies: [['VMInstance', 'tenant-velero-vminstance'], ['VMDisk', 'tenant-velero-vmdisk']].map(([kind, name]) => ({ application: { apiGroup: 'apps.cozystack.io', kind }, strategyRef: { apiGroup: 'strategy.backups.cozystack.io', kind: 'Velero', name } })) } });
+    // A child tenant: its namespace carries tenant.cozystack.io/tenant-root (packages/apps/tenant/templates/_helpers.tpl).
+    await tab.client.create(apiPath(APPS, 'tenants', ns), { apiVersion: APPS, kind: 'Tenant', metadata: { name: 'check', namespace: ns }, spec: {} });
+    const child = await until('child tenant namespace', async () => { const n = await tab.client.getOr(apiPath('v1', 'namespaces', undefined, 'tenant-check')); return n?.metadata?.labels?.['tenant.cozystack.io/tenant-root'] !== undefined && n; }, 180_000);
+    expect(child.metadata.name).toBe('tenant-check');
     await tab.client.create(apiPath(APPS, 'vmdisks', ns), { apiVersion: APPS, kind: 'VMDisk', metadata: { name: 'cirros', namespace: ns }, spec: { source: { http: { url: 'https://download.cirros-cloud.net/0.6.3/cirros-0.6.3-x86_64-disk.img' } }, storage: '1Gi', storageClass: 'replicated' } });
     await tab.client.create(apiPath(APPS, 'vminstances', ns), { apiVersion: APPS, kind: 'VMInstance', metadata: { name: 'billing', namespace: ns }, spec: { instanceType: 'u1.small', instanceProfile: 'cirros', runStrategy: 'Always', disks: [{ name: 'cirros' }] } });
-    for (const [kind, name, plural] of [['VMInstance', 'billing', 'vminstances'], ['VMDisk', 'cirros', 'vmdisks']]) {
-      await tab.client.create(apiPath(GROUP, 'backupjobs', ns), { apiVersion: GROUP, kind: 'BackupJob', metadata: { name: `${name}-backup`, namespace: ns }, spec: { applicationRef: { kind, name }, backupClassName: 'tenant-vms' } });
-      await until('Velero backup completed', async () => (await tab.client.get(apiPath(GROUP, 'backupjobs', ns, `${name}-backup`))).status?.phase === 'Succeeded');
-      expect((await tab.client.get(apiPath('velero.io/v1', 'backups', 'cozy-velero', `${ns}-${name}-backup`))).status.phase).toBe('Completed');
-      await tab.client.create(apiPath(GROUP, 'restorejobs', ns), { apiVersion: GROUP, kind: 'RestoreJob', metadata: { name: `${name}-restore`, namespace: ns }, spec: { backupRef: { name: `${name}-backup` }, targetApplicationRef: { kind, name: `${name}-restored` } } });
-      await until('Velero restore completed', async () => (await tab.client.get(apiPath(GROUP, 'restorejobs', ns, `${name}-restore`))).status?.phase === 'Succeeded');
-      expect((await tab.client.get(apiPath('velero.io/v1', 'restores', 'cozy-velero', `${ns}-${name}-restore`))).status.phase).toBe('Completed');
-      expect((await tab.client.get(apiPath(APPS, plural, ns, `${name}-restored`))).spec).toEqual((await tab.client.get(apiPath(APPS, plural, ns, name))).spec);
-    }
+    await running(ns);
+
+    await tab.client.create(apiPath(GROUP, 'backupjobs', ns), { apiVersion: GROUP, kind: 'BackupJob', metadata: { name: 'billing-backup', namespace: ns }, spec: { applicationRef: { apiGroup: 'apps.cozystack.io', kind: 'VMInstance', name: 'billing' }, backupClassName: 'tenant-vms' } });
+    await until('VM BackupJob Succeeded', async () => (await tab.client.get(apiPath(GROUP, 'backupjobs', ns, 'billing-backup'))).status?.phase === 'Succeeded');
+    const backup = await tab.client.get(apiPath(GROUP, 'backups', ns, 'billing-backup'));
+    const veleroName = backup.spec.driverMetadata['velero.io/backup-name'];
+    expect(veleroName).toMatch(/^tenant-root\.billing-backup-[a-z0-9]{5}$/);
+    expect(backup.status.artifact.uri).toBe(`velero://cozy-velero/${veleroName}`);
+    expect(backup.status.underlyingResources.dataVolumes).toEqual([{ dataVolumeName: 'vm-disk-cirros', applicationName: 'cirros' }]);
+    expect((await tab.client.get(apiPath(VELERO, 'backups', 'cozy-velero', veleroName))).status.phase).toBe('Completed');
+    expect(s3store.list('tenant-backups').some((o) => o.key === `velero/backups/${veleroName}/${veleroName}.tar.gz`)).toBe(true);
+    const created = await tab.kubectl(['get', 'events', '-n', ns, '--field-selector', 'involvedObject.name=billing-backup', '-o', 'jsonpath={.items[*].message}']);
+    expect(created.stdout).toBe('Created Velero Backup cozy-velero/tenant-root.billing-backup-');
+
+    // A new name in the same namespace is refused before anything changes.
+    await tab.client.create(apiPath(GROUP, 'restorejobs', ns), { apiVersion: GROUP, kind: 'RestoreJob', metadata: { name: 'billing-renamed', namespace: ns }, spec: { backupRef: { name: 'billing-backup' }, targetApplicationRef: { apiGroup: 'apps.cozystack.io', kind: 'VMInstance', name: 'billing-restored' } } });
+    const refused = await until('rename refused', async () => { const j = await tab.client.get(apiPath(GROUP, 'restorejobs', ns, 'billing-renamed')); return j.status?.phase === 'Failed' && j; });
+    expect(refused.status.message).toBe('restoring to the same namespace with a different application name is not supported due to Velero DataUpload limitations: data is always uploaded to PVCs with the original name. Use options.targetNamespace to restore into a different namespace');
+    expect(await tab.client.getOr(apiPath(APPS, 'vminstances', ns, 'billing-restored'))).toBeUndefined();
+
+    // A copy into the child tenant leaves the source running.
+    await tab.client.create(apiPath(GROUP, 'restorejobs', ns), { apiVersion: GROUP, kind: 'RestoreJob', metadata: { name: 'billing-check', namespace: ns }, spec: { backupRef: { name: 'billing-backup' }, options: { targetNamespace: 'tenant-check' } } });
+    await until('copy RestoreJob Succeeded', async () => (await tab.client.get(apiPath(GROUP, 'restorejobs', ns, 'billing-check'))).status?.phase === 'Succeeded');
+    expect((await tab.client.get(apiPath(APPS, 'vminstances', 'tenant-check', 'billing'))).spec).toEqual((await tab.client.get(apiPath(APPS, 'vminstances', ns, 'billing'))).spec);
+    await running('tenant-check');
+    expect((await tab.client.get(kv('virtualmachines', ns, 'vm-instance-billing'))).spec.runStrategy).toBe('Always');
+    expect((await tab.client.get(apiPath('helm.toolkit.fluxcd.io/v2', 'helmreleases', ns, 'vm-instance-billing'))).spec.suspend).toBeUndefined();
+
+    // In place: the controller suspends, halts and keeps the disk aside; Velero restores it and Flux resumes the machine.
+    const before = (await tab.client.get(apiPath('v1', 'persistentvolumeclaims', ns, 'vm-disk-cirros'))).metadata.uid;
+    await tab.client.create(apiPath(GROUP, 'restorejobs', ns), { apiVersion: GROUP, kind: 'RestoreJob', metadata: { name: 'billing-restore', namespace: ns }, spec: { backupRef: { name: 'billing-backup' } } });
+    const done = await until('in-place RestoreJob Succeeded', async () => { const j = await tab.client.get(apiPath(GROUP, 'restorejobs', ns, 'billing-restore')); return ['Succeeded', 'Failed'].includes(j.status?.phase) && j; }, 240_000);
+    expect(done.status.message).toBeUndefined();
+    expect(done.status.phase).toBe('Succeeded');
+    const prepared = await tab.kubectl(['get', 'events', '-n', ns, '--field-selector', 'involvedObject.name=billing-restore', '-o', 'jsonpath={range .items[*]}{.message}{"\\n"}{end}']);
+    for (const line of ['Suspended HelmRelease vm-instance-billing', 'Suspended HelmRelease vm-disk-cirros', 'VM vm-instance-billing is halted', 'Deleted DataVolume vm-disk-cirros', 'Pre-restore preparation complete']) expect(prepared.stdout).toContain(line);
+    expect(prepared.stdout).toMatch(/Keep old PVC vm-disk-cirros as vm-disk-cirros-orig-[0-9a-f]{4} \(PV: pvc-/);
+    // The PV binder binds the kept claim to the original volume on its next pass.
+    const orig = await until('kept claim bound', async () => ((await tab.client.get(apiPath('v1', 'persistentvolumeclaims', ns))).items as { metadata: { name: string }; spec: { volumeName?: string }; status?: { phase?: string } }[])
+      .find((c) => /^vm-disk-cirros-orig-[0-9a-f]{4}$/.test(c.metadata.name) && c.status?.phase === 'Bound'));
+    expect((await tab.client.get(apiPath('v1', 'persistentvolumes', undefined, orig.spec.volumeName!))).spec.persistentVolumeReclaimPolicy).toBe('Retain');
+    const restoredDisk = await until('restored claim bound', async () => { const c = await tab.client.getOr(apiPath('v1', 'persistentvolumeclaims', ns, 'vm-disk-cirros')); return c?.status?.phase === 'Bound' && c; });
+    expect(restoredDisk.metadata.uid).not.toBe(before);
+    expect(restoredDisk.metadata.labels['velero.io/restore-name']).toMatch(/^tenant-root\.billing-restore-/);
+    await running(ns);
+    for (const name of ['vm-instance-billing', 'vm-disk-cirros']) expect((await tab.client.get(apiPath('helm.toolkit.fluxcd.io/v2', 'helmreleases', ns, name))).spec.suspend).toBeUndefined();
+    const facts = await collectExtensionFacts(tab, newRecorder());
+    expect(facts.restores).toEqual(expect.arrayContaining([
+      expect.objectContaining({ source: `${ns}/billing`, target: 'tenant-check/billing', dataMatched: true }),
+      expect.objectContaining({ source: `${ns}/billing`, target: `${ns}/billing`, dataMatched: true }),
+    ]));
+  }, 900_000);
+
+  it('refuses a VMDisk restore while the machine uses it, and fails on a damaged archive naming what it left', async () => {
+    await tab.client.create(apiPath(GROUP, 'backupjobs', ns), { apiVersion: GROUP, kind: 'BackupJob', metadata: { name: 'cirros-backup', namespace: ns }, spec: { applicationRef: { apiGroup: 'apps.cozystack.io', kind: 'VMDisk', name: 'cirros' }, backupClassName: 'tenant-vms' } });
+    await until('VMDisk BackupJob Succeeded', async () => (await tab.client.get(apiPath(GROUP, 'backupjobs', ns, 'cirros-backup'))).status?.phase === 'Succeeded');
+    await tab.client.create(apiPath(GROUP, 'restorejobs', ns), { apiVersion: GROUP, kind: 'RestoreJob', metadata: { name: 'cirros-restore', namespace: ns }, spec: { backupRef: { name: 'cirros-backup' } } });
+    const inUse = await until('disk in use', async () => { const j = await tab.client.get(apiPath(GROUP, 'restorejobs', ns, 'cirros-restore')); return j.status?.phase === 'Failed' && j; });
+    expect(inUse.status.message).toMatch(/^pre-restore preparation failed: the disk is in use by pod\/virt-launcher-vm-instance-billing-[a-z0-9]+ \(PVC vm-disk-cirros\); stop the VM that uses it, or restore that VMInstance instead, then create a new RestoreJob; nothing was changed$/);
+
     const b = await tab.client.get(apiPath(GROUP, 'backups', ns, 'billing-backup'));
-    const path = b.status.artifact.uri.replace('s3://tenant-backups/', '');
-    s3store.putBinary('tenant-backups', path, new Blob(['corrupt archive']));
-    await tab.client.create(apiPath(GROUP, 'restorejobs', ns), { apiVersion: GROUP, kind: 'RestoreJob', metadata: { name: 'corrupt-restore', namespace: ns }, spec: { backupRef: { name: 'billing-backup' }, targetApplicationRef: { kind: 'VMInstance', name: 'corrupt-target' } } });
-    const failed = await until('corrupt archive rejected', async () => { const j = await tab.client.get(apiPath(GROUP, 'restorejobs', ns, 'corrupt-restore')); return j.status?.phase === 'Failed' && j; });
-    expect(failed.status.message).toBe('backup archive checksum mismatch');
-    expect(await tab.client.getOr(apiPath(APPS, 'vminstances', ns, 'corrupt-target'))).toBeUndefined();
-  }, 180_000);
+    const name = b.spec.driverMetadata['velero.io/backup-name'];
+    s3store.putBinary('tenant-backups', `velero/backups/${name}/${name}.tar.gz`, new Blob(['corrupt archive']));
+    await tab.client.create(apiPath(GROUP, 'restorejobs', ns), { apiVersion: GROUP, kind: 'RestoreJob', metadata: { name: 'corrupt-restore', namespace: ns }, spec: { backupRef: { name: 'billing-backup' } } });
+    const failed = await until('corrupt archive rejected', async () => { const j = await tab.client.get(apiPath(GROUP, 'restorejobs', ns, 'corrupt-restore')); return j.status?.phase === 'Failed' && j; }, 240_000);
+    expect(failed.status.message).toMatch(/^Velero Restore failed with phase: PartiallyFailed; preparation suspended HelmRelease vm-instance-billing, vm-disk-cirros and kept the original data in PVC vm-disk-cirros-orig-[0-9a-f]{4}; /);
+  }, 600_000);
 
   it('disabling backup removes chart archive configuration and stops new WAL objects', async () => {
     await tab.client.merge(apiPath(APPS, 'postgreses', ns, 'orders'), { spec: { backup: { enabled: false } } });
