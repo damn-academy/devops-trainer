@@ -241,6 +241,26 @@ export const recovered = (c: CozyFacts) => failedOver(c) && c.nodes.length === 3
  * working database holds fewer rows than the restored one; a restore made
  * before anything was deleted does not count.
  */
+/**
+ * The learner read rows from the host: `psql -h <host> ... -c "SELECT ..."`,
+ * or a SELECT typed in an interactive psql connected to it (the terminal
+ * records those lines as `psql> ...`, after the connecting line).
+ */
+function readFrom(c: CozyFacts, host: RegExp): boolean {
+  let connected = false;
+  for (const t of c.typed) {
+    if (t.line.startsWith('psql> ')) {
+      if (connected && t.exit === 0 && /\(\d+ rows?\)/.test(t.out)) return true;
+      if (/^psql> \\q\b/.test(t.line)) connected = false;
+      continue;
+    }
+    if (!/^psql\b/.test(t.line)) continue;
+    if (t.exit === 0 && host.test(t.line) && /\(\d+ rows?\)/.test(t.out)) return true;
+    connected = t.exit === 0 && host.test(t.line);
+  }
+  return false;
+}
+
 export function restoredAfterMistake(c: CozyFacts): boolean {
   for (const r of c.restores ?? []) {
     if (r.source !== `${NS}/postgres-orders` || !r.dataMatched || !r.target.startsWith(`${NS}/postgres-`)) continue;
@@ -248,7 +268,7 @@ export function restoredAfterMistake(c: CozyFacts): boolean {
     if (release === 'postgres-orders') continue;
     const back = rows(c, release, 'orders');
     const name = release.replace(/^postgres-/, '');
-    if (back >= 3 && rows(c, 'postgres-orders', 'orders') < back && typed(c, new RegExp(`psql\\b.*postgres-${name}-r[wo]\\b.*`), /\(\d+ rows?\)/)) return true;
+    if (back >= 3 && rows(c, 'postgres-orders', 'orders') < back && readFrom(c, new RegExp(`postgres-${name}-r[wo]\\b`))) return true;
   }
   return false;
 }
