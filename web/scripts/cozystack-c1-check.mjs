@@ -25,7 +25,12 @@ try {
       files['app.json'] = JSON.stringify({ apiVersion: 'apps.cozystack.io/v1alpha1', kind, metadata: { name, namespace: ns }, spec });
       await run('kubectl apply -f app.json');
       const release = `${kind.toLowerCase()}-${name}`;
-      await run(`kubectl wait helmrelease/${release} -n ${ns} --for=condition=Ready --timeout=120s`);
+      try { await run(`kubectl wait helmrelease/${release} -n ${ns} --for=condition=Ready --timeout=120s`); }
+      catch (e) {
+        // What the release and its namespace said when the wait gave up.
+        const k = async (a) => { const r = await tab.kubectl(a); return r.stdout + r.stderr; };
+        throw new Error(`${e.message}\n${await k(['get', 'hr', release, '-n', ns, '-o', 'jsonpath={range .status.conditions[*]}{.type}={.status} {.reason}: {.message}{"\\n"}{end}'])}\n${await k(['get', 'events', '-n', ns, '--sort-by=.lastTimestamp'])}`.slice(0, 6000));
+      }
       if (expected) await wait(async () => ((await tab.client.get(`/api/v1/namespaces/${ns}/pods`)).items ?? []).filter((p) => (p.metadata.labels?.['app.kubernetes.io/instance'] === release || p.metadata.labels?.['app.kubernetes.io/name'] === release) && p.status?.phase === 'Running').length >= expected, release);
       return release;
     };
