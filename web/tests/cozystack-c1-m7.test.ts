@@ -11,13 +11,13 @@ export const PENDING_C1_LABS = [] as const;
 checkModule('C1 module 7', M7_LESSONS, M7_CONCEPTS, M7_QUIZ, { 'cozystack-app-teams.lab-backup-orders': 'c1.backup-orders', 'cozystack-app-teams.lab-restore-orders': 'c1.restore-orders' }, 'cozystack-app-teams.m7-final', PENDING_C1_LABS);
 
 it('lists the module 7 lessons in order', () => {
-  expect(M7_MODULE.lessons).toEqual(['cozystack-app-teams.backup-what-where', 'cozystack-app-teams.lab-backup-orders', 'cozystack-app-teams.restore-how', 'cozystack-app-teams.lab-restore-orders', 'cozystack-app-teams.backup-check', 'cozystack-app-teams.m7-final']);
+  expect(M7_MODULE.lessons).toEqual(['cozystack-app-teams.backup-what-where', 'cozystack-app-teams.lab-backup-orders', 'cozystack-app-teams.restore-how', 'cozystack-app-teams.lab-restore-orders', 'cozystack-app-teams.vm-backup', 'cozystack-app-teams.backup-check', 'cozystack-app-teams.m7-final']);
   expect(M7_MODULE.title.ru).toBe('Модуль 7. Резервные копии и восстановление');
   expect(M7_EXPLAINERS).toEqual([]);
 });
 
-it('keeps the minutes of the design (~150 min with practice)', () => {
-  expect(M7_LESSONS.map((l) => l.minutes)).toEqual([15, 35, 10, 35, 20, 15]);
+it('keeps the minutes of the design (~160 min with practice)', () => {
+  expect(M7_LESSONS.map((l) => l.minutes)).toEqual([15, 35, 10, 35, 10, 20, 15]);
 });
 
 it('quotes the strategies of cozy-default and the stalled BackupJob from golden 11', () => {
@@ -25,4 +25,18 @@ it('quotes the strategies of cozy-default and the stalled BackupJob from golden 
   expect(all).toContain('VMInstance -> Velero/cozy-default-velero-vminstance');
   expect(all).toContain('CredentialsProjectionPending');
   expect(all).toContain('bucket-cozy-backups-system-credentials');
+});
+
+it('teaches backing up and restoring a machine as Cozystack 1.8.0 does it', () => {
+  const lesson = JSON.stringify([M7_LESSONS.find((l) => l.id === 'cozystack-app-teams.vm-backup'), M7_QUIZ.filter((q) => q.id.startsWith('cozy.q.c1-m7-vm-'))]);
+  // strategy-velero-vminstance-default.yaml: volume snapshots moved into the bucket, kept 720h.
+  expect(lesson).toContain('snapshotMoveData: true');
+  expect(lesson).toContain('ttl: 720h0m0s');
+  // velerostrategy_controller.go: the in-place restore keeps the old volumes as <name>-orig-<hash>,
+  // a copy goes to options.targetNamespace, and a new name in the same namespace is refused.
+  expect(lesson).toContain('-orig-');
+  expect(lesson).toContain('targetNamespace');
+  expect(lesson).toContain('restoring to the same namespace with a different application name is not supported');
+  // factory/backupjob.go: a Plan names its BackupJob <plan>-<minutes since the epoch>.
+  expect(lesson).toContain('billing-nightly-29957940');
 });

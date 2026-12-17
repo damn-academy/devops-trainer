@@ -3,7 +3,7 @@
 // Plan, RestoreJob, Velero and the test restore. Checked on Cozystack 1.8.0:
 // golden 11-backup.txt and 09-access-levels.txt, the postgres chart README,
 // api/backups/v1alpha1, packages/system/backupstrategy-controller,
-// examples/backups/postgres.
+// examples/backups/postgres and examples/backups/vmi.
 
 import { bi } from '../../../../core/i18n';
 import type { Concept } from '../../../../core/types';
@@ -39,12 +39,12 @@ export const M7_CONCEPTS: Concept[] = [
     'A Plan is a backup schedule for one application: the same application reference and BackupClass as a BackupJob, plus a cron expression in `schedule.cron`. When the scheduled time comes, the controller creates a new BackupJob itself.',
   ], { ru: ['Plan', 'расписание копий'], en: ['backup plan'] }),
   c('cozy.restore-job', 'restore-how', ['RestoreJob', 'RestoreJob'], [
-    'RestoreJob заказывает восстановление из объекта Backup. Без `targetApplicationRef` данные возвращаются в то же приложение и заменяют текущие, а с ним попадают в другое приложение того же вида в том же тенанте. Для Postgres в `options.recoveryTime` можно задать момент, на который нужно восстановить базу.',
-    'A RestoreJob is an order to restore from a Backup object. Without `targetApplicationRef` the data goes back into the same application and replaces what is there; with it, the data goes into another application of the same kind in the same tenant. For Postgres, `options.recoveryTime` sets the moment to restore the database to.',
+    'RestoreJob заказывает восстановление из объекта Backup. Без `targetApplicationRef` данные возвращаются в то же приложение и заменяют текущие. Базу Postgres можно восстановить и в другое приложение того же тенанта, указав его в `targetApplicationRef`, а в `options.recoveryTime` задать момент, на который нужно её восстановить. Машину под другим именем в том же пространстве имён восстановить нельзя: её копию восстанавливают в пространство имён дочернего тенанта через `options.targetNamespace`.',
+    'A RestoreJob is an order to restore from a Backup object. Without `targetApplicationRef` the data goes back into the same application and replaces what is there. A Postgres database can also be restored into another application of the same tenant named in `targetApplicationRef`, and `options.recoveryTime` sets the moment to restore it to. A machine cannot be restored under another name in the same namespace: a copy of it is restored into a child tenant’s namespace through `options.targetNamespace`.',
   ], { en: ['RestoreJobs'] }),
   c('cozy.velero', 'backup-what-where', ['Velero', 'Velero'], [
-    'Velero — программа резервного копирования ресурсов Kubernetes и их томов. В Cozystack стратегия Velero сохраняет виртуальные машины и их диски: объекты VMInstance и VMDisk вместе с данными томов.',
-    'Velero is a backup tool for Kubernetes resources and their volumes. In Cozystack the Velero strategy saves virtual machines and their disks: the VMInstance and VMDisk objects together with the volumes’ data.',
+    'Velero — программа резервного копирования ресурсов Kubernetes и их томов. В Cozystack стратегия Velero сохраняет виртуальные машины и их диски: объекты VMInstance и VMDisk вместе с данными томов, которые она переносит из снимков в бакет.',
+    'Velero is a backup tool for Kubernetes resources and their volumes. In Cozystack the Velero strategy saves virtual machines and their disks: the VMInstance and VMDisk objects together with the volumes’ data, which it moves from snapshots into the bucket.',
   ]),
   c('cozy.restore-drill', 'backup-check', ['проверочное восстановление', 'test restore'], [
     'Проверочное восстановление — регулярное восстановление последней копии в отдельное приложение с проверкой данных. Копия, которую ни разу не восстанавливали, ничего не обещает: проверочное восстановление показывает, что копия полная, что её можно прочитать и сколько времени займёт восстановление.',

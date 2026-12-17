@@ -23,6 +23,8 @@ export const S = {
   backupExamples: gh('Backup and restore examples for Postgres', 'examples/backups/postgres'),
   backupVmExamples: gh('Backup and restore examples for VMInstance', 'examples/backups/vmi'),
   backupApi: gh('The backups.cozystack.io API (BackupJob, Plan, RestoreJob, Backup)', 'api/backups/v1alpha1'),
+  srcVeleroRestore: gh('The Velero backup strategy: VM restore in place and into another namespace', 'internal/backupcontroller/velerostrategy_controller.go'),
+  kubevirtVelero: ext('KubeVirt: virt-freezer, the freeze hook Velero runs before a VM backup (v1.9.0)', 'https://github.com/kubevirt/kubevirt/blob/v1.9.0/cmd/virt-freezer/virt-freezer.go'),
   backupStrategies: gh('The platform backup strategies and the BackupClass cozy-default', 'packages/system/backupstrategy-controller/templates'),
   cnpgBackup: ext('CloudNativePG: Backup', 'https://cloudnative-pg.io/documentation/current/backup/'),
   cnpgRecovery: ext('CloudNativePG: Recovery', 'https://cloudnative-pg.io/documentation/current/recovery/'),
