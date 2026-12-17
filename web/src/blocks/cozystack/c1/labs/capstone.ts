@@ -242,7 +242,7 @@ export function restoredAfterMistake(c: CozyFacts): boolean {
 
 export const capstone: CozyLab = {
   id: 'c1.capstone',
-  title: bi('Итоговый проект: сервис заказов целиком', 'Capstone: the whole Orders service'),
+  title: bi('Итоговый проект «Сервис заказов целиком»', 'Capstone: the whole Orders service'),
   intro: bi(
     'Команда «Заказы» запускает свой сервис на чистой платформе, где для неё заведён только тенант academy. За два часа вы закажете базу с пользователями и копиями, кэш, очередь событий и свой кластер для фронтенда, доставите фронтенд из Git, опубликуете его по HTTPS, переживёте нагрузку и отказ узла с основным экземпляром базы и восстановите данные после ошибки. Пошаговых команд здесь нет: в задании сказано, что должно получиться, а проверяется состояние платформы. Проект идёт на своей платформе и не трогает тенант, который вы собрали в лабораторных курса.',
     'The Orders team launches its service on a clean platform where only the tenant academy is set up for it. In two hours you will order a database with users and backups, a cache, an event queue and a cluster of your own for the frontend, deliver the frontend from Git, publish it over HTTPS, live through load and the failure of the node with the database primary, and recover the data after a mistake. There are no step-by-step commands here: the task says what must come out, and the state of the platform is what is checked. The project runs on a platform of its own and does not touch the tenant you built in the labs of the course.',
@@ -353,7 +353,7 @@ export const capstone: CozyLab = {
           `The frontend runs in the team’s own Kubernetes cluster. Order the cluster \`front\` with the node group \`front-workers\` of two machines that have the role \`ingress-nginx\`, and turn on the ingress-nginx addon of the cluster in Proxied mode for the name \`${FRONT_HOST}\`. The cluster takes about 17 CPUs of the tenant’s quota, so check first how much is left.`,
         ),
         bi(
-          'Источник правды для фронтенда — репозиторий команды `http://git.lab/team.git`. Допишите заготовку `web.yaml` (Deployment `web` из двух подов, Service и Ingress с разделом `tls` для имени фронтенда), положите её в репозиторий и отправьте коммит. Установите в кластер `front` контроллеры Flux и направьте их на этот репозиторий, чтобы фронтенд пришёл в кластер из Git, а не командой `kubectl apply`. В конце откройте фронтенд по HTTPS по его имени.',
+          'Источником правды для фронтенда служит репозиторий команды `http://git.lab/team.git`. Допишите заготовку `web.yaml` (Deployment `web` из двух подов, Service и Ingress с разделом `tls` для имени фронтенда), положите её в репозиторий и отправьте коммит. Установите в кластер `front` контроллеры Flux и направьте их на этот репозиторий, чтобы фронтенд пришёл в кластер из Git, а не командой `kubectl apply`. В конце откройте фронтенд по HTTPS по его имени.',
           'The source of truth for the frontend is the team’s repository `http://git.lab/team.git`. Fill in the draft `web.yaml` (Deployment `web` with two pods, a Service and an Ingress with a `tls` section for the frontend’s name), put it into the repository and push a commit. Install the Flux controllers into cluster `front` and point them at this repository, so that the frontend reaches the cluster from Git rather than with `kubectl apply`. At the end, open the frontend over HTTPS by its name.',
         ),
       ],

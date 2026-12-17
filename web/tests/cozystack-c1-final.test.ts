@@ -87,6 +87,17 @@ describe('the course exam', () => {
     expect(findings).toEqual([]);
     expect(ruStrings(FINAL_LESSONS, FINAL_QUIZ, []).length).toBeGreaterThan(10);
   });
+
+  it('writes the capstone and the exam platform in Russian without style findings', () => {
+    const labs = [C1_LABS['c1.capstone'], C1_LABS['c1.exam']];
+    const texts = labs.flatMap((l) => [l.title.ru, l.intro.ru, ...l.parts.flatMap((p) => [p.title.ru, ...p.body.map((b) => (b as { ru: string }).ru), ...p.goals.flatMap((g) => [g.text.ru, g.hint.ru])])]);
+    const findings = texts.flatMap((ru) => [
+      ...lintRuStyle(ru.replace(/`[^`]*`/g, 'код')).map((x: { rules: string[]; sentence: string }) => `[${x.rules.join(',')}] ${x.sentence}`),
+      ...(/выпуск|молча|(^|[^а-яё])против([^а-яё]|$)/i.test(ru) ? [`forbidden form: ${ru.slice(0, 80)}`] : []),
+      ...(/\d (ГиБ|процессор|мин)/.test(ru) ? [`no non-breaking space: ${ru.slice(0, 80)}`] : []),
+    ]);
+    expect(findings).toEqual([]);
+  });
 });
 
 // ── the capstone's checks on hand-made facts ──
