@@ -172,8 +172,8 @@ spec:
   roles: ${roles}
 `;
 const kubeconfig = async (name: string) => {
-  const k = await run(`kubectl get tenantsecret kubernetes-${name}-admin-kubeconfig -n ${NS} -o jsonpath='{.data.super-admin\\.conf}' | base64 -d > ${name}.kubeconfig`);
-  expect(k.code, k.out).toBe(0);
+  // The Secret appears once the control plane has issued it, a little after the application is Ready.
+  await until(`${name} kubeconfig`, async () => (await run(`kubectl get tenantsecret kubernetes-${name}-admin-kubeconfig -n ${NS} -o jsonpath='{.data.super-admin\\.conf}' | base64 -d > ${name}.kubeconfig`)).code === 0, 600_000);
   expect(h.home.files[`${name}.kubeconfig`]).toContain('kind: Config');
 };
 const sql = async (connect: string, password: string, lines: string[]) => {
