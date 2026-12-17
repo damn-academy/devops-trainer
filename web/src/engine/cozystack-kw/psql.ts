@@ -12,12 +12,15 @@ import { pgliteOptions } from './pglite-options';
 const dbs = new Map<string, Promise<PGlite>>();
 // What happened to each database (open, park, drop, restore), for a trace that asks why
 // facts, backups and psql disagree; bounded.
-const history: string[] = [];
+// How many times this module was evaluated in the page or process (a second copy has its own databases).
+const copies = ((globalThis as { __psqlCopies?: number }).__psqlCopies = ((globalThis as { __psqlCopies?: number }).__psqlCopies ?? 0) + 1);
+const history: string[] = ((globalThis as { __psqlHistory?: string[] }).__psqlHistory ??= []);
 let instances = 0;
-const note = (event: string) => { history.push(`${new Date().toISOString().slice(11, 23)} ${event}`); if (history.length > 300) history.shift(); };
+const note = (event: string) => { history.push(`${new Date().toISOString().slice(11, 23)} [${copies}] ${event}`); if (history.length > 300) history.shift(); };
 /** The latest open, park, drop and restore events of the tab's databases (diagnostics). */
 export function databaseHistory(): string[] { return [...history]; }
 let lastListing = '';
+note(`psql.ts evaluated (copy ${copies}) at ${new Error().stack?.split('\n')[2]?.trim() ?? ''}`);
 const identifier = (name: string) => `"${name.replace(/"/g, '""')}"`;
 const saved = new Map<string, Blob>();
 const savedCounts = new Map<string, Record<string, number>>();
