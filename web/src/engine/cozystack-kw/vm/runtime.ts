@@ -113,8 +113,11 @@ async function diskSizes(kube: Kube, vmi: Obj): Promise<number[]> {
 }
 async function probe(r: Runtime, kube: Kube) {
   if (r.stopped || !r.machine || r.machine.phase !== 'ready') return;
-  const result = await r.machine.exec("ss -H -ltn | awk '{print $4}'");
-  if (r.stopped) return;
+  // A command sent while the guest goes down for a reboot never answers; a
+  // probe that waited for it would stop every later probe (the interval skips
+  // while one runs), and the guest's ports would never be read again.
+  const result = await Promise.race([r.machine.exec("ss -H -ltn | awk '{print $4}'"), new Promise<undefined>((res) => setTimeout(() => res(undefined), 10_000))]);
+  if (r.stopped || !result) return;
   // While a resumed guest reboots, what it still listens on is about to go away.
   r.facts.listeningPorts = r.rebooting ? [] : [...new Set(result.out.split('\n').map(s => Number(s.match(/:(\d+)\s*$/)?.[1])).filter(n => n > 0))];
   const routes = new Set<string>();
