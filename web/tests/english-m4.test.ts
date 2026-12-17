@@ -102,7 +102,7 @@ describe('module 4', () => {
 
   it('builds the sentence of each situation, real or imagined, and the mistake with would', () => {
     expect(worldSentence('portuguese', 'imagined', 'if')).toBe('If I spoke better Portuguese, I’d feel at home here sooner.');
-    expect(worldSentence('mum', 'real', 'if')).toBe('If she comes in May, we’ll show her the tile workshop.');
+    expect(worldSentence('mum', 'real', 'if')).toBe('If my mum lives closer next year, she’ll visit me every weekend.');
     expect(worldSentence('here', 'imagined', 'wish')).toBe('I wish my mum were here.');
     expect(wouldIf('time')).toBe('If I would have more free time, I’d learn to sail.');
     const broken = runWorlds({ situation: 'here', mode: 'if', likely: 'imagined' }, new Set(['would-if']));
@@ -225,7 +225,7 @@ describe('interactives review: the two worlds model', () => {
 
   it('names a hope that fits each situation', () => {
     const wish = runWorlds({ situation: 'time', mode: 'wish' }, new Set());
-    expect(wish[wish.length - 1].caption.en).toContain('free weekend');
+    expect(wish[wish.length - 1].caption.en).toContain('more free time in the summer');
   });
 });
 
@@ -345,5 +345,59 @@ describe('review round of 17.12.2026: findings kept as tests', () => {
   it('keeps calques of the DevOps exam out of the English check page', () => {
     const src = readFileSync(join(__dirname, '../src/app/exam-page.ts'), 'utf8');
     for (const w of ['over the norm', 'Download the protocol', 'The exam is already passed', 'a new variant', 'goes into the protocol']) expect(src, w).not.toContain(w);
+  });
+});
+
+describe('review round of 17.12.2026: interactives kept as tests', () => {
+  const view = { narrow: false } as never;
+  it('keeps the fact in the real world when the imagined one appears', () => {
+    for (const mode of ['if', 'wish']) {
+      const frames = runWorlds({ situation: 'portuguese', mode, likely: 'imagined' }, new Set());
+      const objs = worldsScene.objects!(frames[frames.length - 1], view);
+      const real = objs.find((o) => o.key === 'real')!;
+      const stays = objs.find((o) => o.key === 'fact-stays')!;
+      expect(stays.label, mode).toBe('I don’t speak Portuguese well.');
+      expect(stays.x! + stays.w!, mode).toBeLessThanOrEqual(real.x! + real.w!);
+    }
+    const wish = runWorlds({ situation: 'portuguese', mode: 'wish' }, new Set());
+    expect(worldsScene.objects!(wish[wish.length - 1], view).find((o) => o.key === 'flip')?.label).toBe('I speak Portuguese well.');
+  });
+
+  it('keeps one sentence when the switch turns a real possibility into an imagined one', () => {
+    for (const sit of Object.keys(SITUATIONS) as WorldSituation[]) {
+      const real = worldSentence(sit, 'real', 'if').split(',').slice(1).join(',').replace(/’ll|’d/g, '').trim();
+      const imagined = worldSentence(sit, 'imagined', 'if').split(',').slice(1).join(',').replace(/’ll|’d/g, '').trim();
+      expect(real, sit).toBe(imagined);
+    }
+  });
+
+  it('hides wish before its lesson and starts a new situation from its first step', () => {
+    const mode = worldsScene.knobs!.find((k) => k.id === 'mode')!;
+    expect(mode.when!({ ifOnly: true })).toBe(false);
+    expect(mode.when!({})).toBe(true);
+    expect(worldsScene.jump!({ kind: 'param', id: 'situation', value: 'mum' } as never, [], {})).toBe(0);
+  });
+
+  it('says “2 раза” for the plays of a listening question', async () => {
+    const { count } = await import('../src/core/i18n');
+    setLang('ru');
+    expect(count(2, ['раз', 'раза', 'раз'], ['time', 'times'])).toBe('2\u00a0раза');
+    const src = readFileSync(join(__dirname, '../src/app/exam-page.ts'), 'utf8');
+    expect(src).not.toContain("['раза', 'раз', 'раз']");
+  });
+
+  it('does not strike out the feedback of a phrasal verb put in the wrong place', () => {
+    const css = readFileSync(join(__dirname, '../src/engine/lang/lang.css'), 'utf8');
+    expect(css).toMatch(/\.lang-feedback\.lang-bad\s*\{[^}]*text-decoration:\s*none/);
+  });
+
+  it('shows sorting examples that do not give away the gap sentences', async () => {
+    const { PHRASAL_M4, PHRASAL_SENTENCES_M4 } = await import('../src/blocks/en-b1/data-m4');
+    const words = (x: string) => new Set(x.toLowerCase().replace(/[^a-z’' ]/g, '').split(' ').filter((w) => w.length > 3));
+    for (const v of PHRASAL_M4) for (const sn of PHRASAL_SENTENCES_M4) {
+      const a = words(v.example), b = words(sn.text);
+      const shared = [...a].filter((w) => b.has(w)).length;
+      expect(shared / Math.max(1, Math.min(a.size, b.size)), `${v.example} / ${sn.text}`).toBeLessThan(0.6);
+    }
   });
 });

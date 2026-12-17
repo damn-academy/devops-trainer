@@ -98,7 +98,7 @@ export function mountVocab(el: HTMLElement, p: VocabProps, ctx: WidgetCtx): Moun
       const days = after ? daysUntil(after.card, new Date()) : 0;
       feedback.className = `lang-feedback ${result === 'wrong' ? 'lang-bad' : 'lang-good'}`;
       feedback.replaceChildren(
-        result === 'ok' ? t(S.right) : result === 'typo' ? t(fmt(S.rightTypo, { word: it.word })) : t(fmt(S.wrong, { word: it.word })),
+        result === 'ok' ? t(S.right) : result === 'typo' ? t(fmt(S.rightTypo, { word: it.word })) : c.dir === 'recognition' ? t(fmt(S.wrongMeaning, { word: it.word, meaning: it.meaning })) : t(fmt(S.wrong, { word: it.word })),
         ' ',
         h('span.small.muted', {}, days > 0 ? t(fmt(S.nextIn, { when: inDays(days) })) : t(result === 'wrong' ? S.againToday : S.nextToday)),
         // After the answer, the Russian interface adds the translation, so a learner without a dictionary is not left with a definition alone.

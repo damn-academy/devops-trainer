@@ -185,7 +185,7 @@ export function examPage(id: string): Page {
     disposeAll();
     clear(root);
     const key = `exam/${exam.id}/${mode}`;
-    const draft = readDraft<{ seed: string; started: string; results: [string, number][]; elapsedMs?: number; plays?: [string, number][] }>(key);
+    const draft = readDraft<{ seed: string; started: string; results: [string, number][]; answers?: [string, unknown][]; elapsedMs?: number; plays?: [string, number][] }>(key);
     const seed = draft?.seed ?? (mode === 'exam' ? retakeSeed(exam, store.state.exams[exam.id] ?? []) : newSeed());
     const tasks = pickTasks(exam, seed);
     const started = draft ? new Date(draft.started) : new Date();
@@ -194,7 +194,9 @@ export function examPage(id: string): Page {
     const activeTimer = new ActiveTimer(draft?.elapsedMs ?? (draft ? Date.now() - started.getTime() : 0));
     // Listens used by the listening questions: kept with the attempt, so a reload does not give them back.
     const plays = new Map<string, number>(draft?.plays ?? []);
-    const save = () => writeDraft(key, { seed, started: started.toISOString(), results: [...results], ...(canPause ? { elapsedMs: activeTimer.elapsed() } : {}), ...(plays.size ? { plays: [...plays] } : {}) });
+    // What the learner answered, by task: a quiz keeps its answer so that a reload shows it again; a free answer is marked once it is graded.
+    const answers = new Map<string, unknown>(draft?.answers ?? []);
+    const save = () => writeDraft(key, { seed, started: started.toISOString(), results: [...results], answers: [...answers], ...(canPause ? { elapsedMs: activeTimer.elapsed() } : {}), ...(plays.size ? { plays: [...plays] } : {}) });
     const setResult = (id: string, score: number) => { results.set(id, score); save(); };
     save();
     let submitted = false;
@@ -230,7 +232,7 @@ export function examPage(id: string): Page {
     // A listening question: a recording without a transcript above the question, with a limited number of plays.
     const mountListen = (host: HTMLElement, id: string, l: import('../core/types').ExamListen) => {
       const slot = h('div.ex2-listen');
-      host.append(h('p.task-guide.ex2-listen-how', {}, t(fmt(E.listenHow, { n: count(l.plays, ['раза', 'раз', 'раз'], ['time', 'times']) }))), slot);
+      host.append(h('p.task-guide.ex2-listen-how', {}, t(fmt(E.listenHow, { n: count(l.plays, ['раз', 'раза', 'раз'], ['time', 'times']) }))), slot);
       let player: Mounted | null = null;
       let gone = false;
       void import('../engine/audio/player').then(({ mountPlayer }) => {
@@ -250,7 +252,7 @@ export function examPage(id: string): Page {
         // The quiz clears its own root, so it gets one under the recording.
         const quizHost = h('div');
         host.append(quizHost);
-        mounts.push(mountQuiz(quizHost, task.item, { context: 'exam', feedback: mode === 'training', md: (b) => prose(b), onAnswered: (g) => setResult(task.id, g.correct ? 1 : g.score) }));
+        mounts.push(mountQuiz(quizHost, task.item, { context: 'exam', feedback: mode === 'training', md: (b) => prose(b), saved: answers.get(task.id), onAnswered: (g, _first, a) => { answers.set(task.id, a); setResult(task.id, g.correct ? 1 : g.score); } }));
         // A quiz check explains how to answer once, above the first question, not under each of them.
         if (check && i > 0) quizHost.querySelector<HTMLElement>('.task-guide')?.setAttribute('hidden', '');
       }
@@ -263,7 +265,7 @@ export function examPage(id: string): Page {
         let gone = false;
         void import('../engine/lang/write').then(({ mountWriting }) => {
           if (gone) return;
-          mounted = mountWriting(slot, write as unknown as import('../engine/lang/write').WriteTask, { draftKey: `exam/${exam.id}/${seed}/${task.id}`, exam: mode === 'exam', onScore: (sc) => { if (sc === null) { results.delete(task.id); save(); } else setResult(task.id, sc); } });
+          mounted = mountWriting(slot, write as unknown as import('../engine/lang/write').WriteTask, { draftKey: `exam/${exam.id}/${seed}/${task.id}`, exam: mode === 'exam', onScore: (sc) => { if (sc === null) { results.delete(task.id); answers.delete(task.id); save(); } else { answers.set(task.id, true); setResult(task.id, sc); } } });
         });
         mounts.push({ dispose: () => { gone = true; mounted?.dispose(); } });
       }
@@ -295,7 +297,8 @@ export function examPage(id: string): Page {
     const submit = (force = false) => {
       if (submitted) return;
       // A check finished with questions left unanswered: say so once before it is graded.
-      const open = check ? tasks.filter((x) => (x.kind === 'quiz' || x.kind === 'write') && !results.has(x.id)).length : 0;
+      // Results start at 0 for every task, so an answer is known by the answers map, not by a result.
+      const open = check ? tasks.filter((x) => (x.kind === 'quiz' || x.kind === 'write') && !answers.has(x.id)).length : 0;
       if (open && !warned && !force) {
         warned = true;
         submitBtn.before(h('p.small.ex2-open', { role: 'status' }, t(fmt(bi('Без ответа осталось вопросов: {n}. Они будут засчитаны как неверные. Чтобы всё равно завершить проверку, нажмите кнопку ещё раз.', 'Questions without an answer: {n}. They count as wrong. To finish the check anyway, press the button again.'), { n: open }))));

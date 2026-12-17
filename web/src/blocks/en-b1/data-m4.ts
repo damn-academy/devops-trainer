@@ -42,14 +42,14 @@ export const PARTICLES_M4: ParticleMeaning[] = [
 ];
 
 export const PHRASAL_M4: PhrasalVerb[] = [
-  { verb: 'turn down', meaning: 'down-refuse', gloss: 'to say no to an offer or a request', example: 'If they offered me the job, I wouldn’t turn it down.' },
-  { verb: 'give up', meaning: 'up-stop', gloss: 'to stop trying to do something, or to stop doing it', example: 'If I were you, I wouldn’t give up.' },
-  { verb: 'put off', meaning: 'off-later', gloss: 'to decide to do something later than planned', example: 'We’ve put off the trip until next year.' },
-  { verb: 'go back', meaning: 'back-return', gloss: 'to return to a place where you were before', example: 'If I lived abroad, I’d go back home every summer.' },
-  { verb: 'move back', meaning: 'back-return', gloss: 'to go back to live in a place where you lived before', example: 'If I lost my job here, I’d move back to London.' },
-  { verb: 'come up with', meaning: 'up-appear', gloss: 'to think of an idea, a plan or an answer', example: 'She came up with a great idea for the weekend.' },
-  { verb: 'work out', meaning: 'out-answer', gloss: 'to find the answer to a problem by thinking about it', example: 'I can’t work out what to do.' },
-  { verb: 'carry on', meaning: 'on-continue', gloss: 'to continue doing something', example: 'If it started to rain, would you carry on walking?' },
+  { verb: 'turn down', meaning: 'down-refuse', gloss: 'to say no to an offer or a request', example: 'She turned down the invitation because she was busy.' },
+  { verb: 'give up', meaning: 'up-stop', gloss: 'to stop trying to do something, or to stop doing it', example: 'He gave up smoking last year.' },
+  { verb: 'put off', meaning: 'off-later', gloss: 'to decide to do something later than planned', example: 'Don’t put off your homework until Sunday night.' },
+  { verb: 'go back', meaning: 'back-return', gloss: 'to return to a place where you were before', example: 'I wouldn’t go back to my old school.' },
+  { verb: 'move back', meaning: 'back-return', gloss: 'to go back to live in a place where you lived before', example: 'After five years abroad, they moved back to their home town.' },
+  { verb: 'come up with', meaning: 'up-appear', gloss: 'to think of an idea, a plan or an answer', example: 'We came up with a name for the cat.' },
+  { verb: 'work out', meaning: 'out-answer', gloss: 'to find the answer to a problem by thinking about it', example: 'Can you work out how much we owe?' },
+  { verb: 'carry on', meaning: 'on-continue', gloss: 'to continue doing something', example: 'Carry on talking, I’m listening.' },
 ];
 
 /** The phrasal verbs as word cards, so they come back in reviews like the words of the story. */
@@ -167,8 +167,8 @@ export const WRITE_ANYWHERE: WriteTask = {
   words: [...WORDS_M4, ...PHRASAL_WORDS_M4].map((w) => w.word),
   watch: 'conditional',
   needs: [
-    u('воображаемое условие: if + прошедшая форма (If I could live anywhere…)', 'an imagined condition: if + past form (If I could live anywhere…)', [], [IF_PAST]),
-    u('последствие воображаемой ситуации: I’d или would + глагол', 'the result: I’d or would + verb', [], [WOULD]),
+    u('воображаемое условие: if + прошедшая форма (например, If I could live anywhere…)', 'an imagined condition: if + past form (for example, If I could live anywhere…)', [], [IF_PAST]),
+    u('последствие воображаемой ситуации: I’d или would + глагол (например, I’d live…)', 'the result: I’d or would + verb (for example, I’d live…)', [], [WOULD]),
     u('сожаление о настоящем: I wish + прошедшая форма', 'a wish about now: I wish + past form', [], [WISH_PAST]),
   ],
   rubric: {
@@ -199,7 +199,7 @@ export const WRITE_CHECK_M4: WriteTask = {
   watch: 'conditional',
   // The question already has the if part, so a natural answer starts with the result: I'd go to Japan because…
   needs: [
-    u('последствие воображаемой ситуации: I’d или would + глагол (I’d go…)', 'the result: I’d or would + verb (I’d go…)', [], [WOULD]),
+    u('последствие воображаемой ситуации: I’d или would + глагол (например, I’d go…)', 'the result: I’d or would + verb (for example, I’d go…)', [], [WOULD]),
     u('сожаление о настоящем: I wish + прошедшая форма', 'a wish about now: I wish + past form', [], [WISH_PAST]),
   ],
   rubric: {

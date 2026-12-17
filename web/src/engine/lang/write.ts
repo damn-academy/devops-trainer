@@ -190,7 +190,7 @@ export function mountWriting(host: HTMLElement, task: WriteTask, o: WritingOptio
         const weak = task.rubric.criteria.map((c) => ({ c, n: scores.find((x) => x.id === c.id)?.score ?? 0 })).filter((x) => x.n < 3).sort((a, b) => a.n - b.n)[0];
         return weak ? [h('p.small', {}, t(fmt(S.writeNextStep, { title: t(weak.c.title), next: t(weak.c.anchors[(weak.n + 1) as Score]) })))] : [];
       })(),
-      h('p', {}, h('strong', {}, t(passed ? S.writeRubricPass : how === 'self' ? S.writeRubricMoreSelf : S.writeRubricMore))),
+      h('p', {}, h('strong', {}, t(passed ? S.writeRubricPass : !o.exam ? (how === 'self' ? S.writeRubricWeakSelf : S.writeRubricWeak) : how === 'self' ? S.writeRubricMoreSelf : S.writeRubricMore))),
       o.exam && how === 'self' ? h('p.small', {}, t(S.writeSelfCap)) : null,
       o.exam && !lastCheck?.passed ? h('p.small', {}, t(S.writeExamZero)) : null,
       fixes.length ? h('div', {}, h('h4', {}, t(S.writeFixes)), h('ul.lw-fixes', {}, ...fixes.map((f) => h('li', {}, h('s', { lang: 'en' }, f.quote), ' → ', h('b', { lang: 'en' }, f.better), f.why ? h('div.small', {}, f.why) : null)))) : null,

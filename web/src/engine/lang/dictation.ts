@@ -8,7 +8,7 @@ import { fmt, t, type Bi } from '../../core/i18n';
 import type { Mounted, WidgetCtx } from '../../core/types';
 import { mountPlayer, type Player } from '../audio/player';
 import { loadDraft, saveDraft } from '../trainers/storage';
-import { gradeDictation, type DictationOp } from './grade';
+import { gradeDictation, normalise, type DictationOp } from './grade';
 import { S } from './strings';
 import { attachGloss, closeGloss, glossWords } from './gloss';
 import './lang.css';
@@ -33,7 +33,9 @@ const LABEL: Record<Exclude<DictationOp['kind'], 'ok'>, typeof S.errForm> = {
 export function renderOps(ops: DictationOp[], reveal = true): HTMLElement {
   return h('p.lang-diff', { lang: 'en' }, ...ops.flatMap((o) => {
     if (o.kind === 'ok') return [h('span.lang-ok', {}, o.word), ' '];
-    const label = t(LABEL[o.kind]);
+    // A missed contraction is named: "after it, ’d was not heard", not the list of every short form.
+    const short = o.kind === 'contraction' ? /'(s|ve|d|ll|re|m)$/.exec(normalise(o.word).replace(/[^a-z']+$/, '')) : null;
+    const label = short ? t(fmt(S.errContractionOne, { c: `’${short[1]}` })) : t(LABEL[o.kind]);
     if (!reveal && o.kind !== 'punctuation' && o.kind !== 'extra') return [h(`span.lang-err.lang-${o.kind}`, { title: label }, o.kind === 'missing' ? '…' : h('del', {}, o.typed), h('span.small.muted', {}, ` (${label})`)), ' '];
     if (o.kind === 'missing') return [h('ins.lang-err', { title: label }, o.word), ' '];
     if (o.kind === 'extra') return [h('del.lang-err', { title: label }, o.typed), ' '];
@@ -102,9 +104,11 @@ export function mountDictation(el: HTMLElement, p: DictationProps, ctx: WidgetCt
     let tries = 0;
     const again = h('button.btn', { type: 'button', hidden: true }, t(S.again)) as HTMLButtonElement;
     const show = h('button.btn.ghost', { type: 'button', hidden: true }, t(S.showReference)) as HTMLButtonElement;
+    // After a clean sentence the review line already is the recording, so it is not shown twice.
+    let cleanTry = false;
     const finishItem = () => {
       again.hidden = true; show.hidden = true;
-      result.append(h('p.small.muted', {}, `${t(S.reference)}: `, h('span', { lang: 'en' }, ...glossWords(item.text))));
+      if (!cleanTry) result.append(h('p.small.muted', {}, `${t(S.reference)}: `, h('span', { lang: 'en' }, ...glossWords(item.text))));
       if (item.note) result.append(h('p.lang-note', {}, t(item.note)));
       // With the answer open, the play limit goes: listening while following the text is how the ear learns where a word hides.
       player?.dispose();
@@ -140,6 +144,7 @@ export function mountDictation(el: HTMLElement, p: DictationProps, ctx: WidgetCt
       const heard = r.ops.every((o) => o.kind === 'ok' || o.kind === 'punctuation' || o.kind === 'spelling');
       const spelled = r.ops.filter((o) => o.kind === 'spelling').length;
       const done = r.passed || heard || tries >= 2;
+      cleanTry = r.passed && !r.counts.punctuation;
       const score = right + spelled;
       // The second try is reviewed against the first: what got better, and what is still to hear.
       const compare = tries === 2 && first ? h('p.small', {}, t(fmt(S.attempts, { a: first.right, b: score, total })),

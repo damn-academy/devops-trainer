@@ -127,6 +127,8 @@
 .lang-row-l { padding-top: .2rem; }
 @media (max-width: 560px) { .lang-row { grid-template-columns: 1fr; gap: 0; } }
 .lang-bad { color: var(--c-err); text-decoration: line-through; }
+/* A feedback line is read, not struck out: only a wrong word inside the text is crossed. */
+.lang-feedback.lang-bad { text-decoration: none; border-left: 3px solid var(--c-err); padding-left: .5rem; }
 .lang-warn { background: var(--c-warn-bg); border-radius: 3px; padding: 0 2px; }
 .lang-fix { color: var(--c-ok); border-bottom: 2px solid var(--c-ok); }
 .lang-gap-mark { color: var(--c-err); font-weight: 600; }
