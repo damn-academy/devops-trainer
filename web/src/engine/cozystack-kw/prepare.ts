@@ -2,7 +2,7 @@
 // end-to-end test of the labs): the lab's manifests, its home files and its
 // identity. No DOM here, so the test runs it under Node.
 
-import type { CozyLab, IdentityId } from './lab-types';
+import type { CozyLab, IdentityId, LabSetup } from './lab-types';
 import { t } from '../../core/i18n';
 import type { CozystackTab } from './platform';
 
@@ -10,6 +10,8 @@ export interface LabHome {
   tab: CozystackTab;
   files: Record<string, string>;
   identity: IdentityId;
+  /** Goals reached per lab (the stage's saved session); absent in tests. */
+  goals?: Record<string, [string, number][]>;
 }
 
 /** The namespace a manifest names in its metadata (the first one). */
@@ -41,5 +43,38 @@ export async function prepareLab(p: LabHome, lab: CozyLab, say: (s: string) => v
     }
   }
   p.files = { ...Object.fromEntries(Object.entries(lab.files ?? {}).map(([k, v]) => [k, t(v)])), ...p.files };
+  if (lab.setup) await lab.setup(labSetup(p, lab, say));
   p.identity = lab.identity;
+}
+
+/** The steps of a lab's setup, as the platform administrator and the tenant clusters' administrator. */
+export function labSetup(p: LabHome, lab: CozyLab, say: (s: string) => void): LabSetup {
+  return {
+    kubectl: (args, stdin) => p.tab.kubectl(args, stdin),
+    async clusterKubectl(cluster, args, stdin, ns = 'tenant-academy') {
+      const { tenantClusters } = await import('./tenantk8s/controller');
+      const c = tenantClusters.get(`${ns}/kubernetes-${cluster}`);
+      if (!c || c.phase !== 'Ready') return { code: 1, stdout: '', stderr: `cluster ${cluster} is not running\n` };
+      return c.endpoint.kubectl(args, stdin);
+    },
+    async until(what, fn, timeoutMs = 600_000) {
+      const end = Date.now() + timeoutMs;
+      let n = 0;
+      for (;;) {
+        if (await fn().catch(() => false)) return;
+        if (Date.now() > end) throw new Error(`prepare ${lab.id}: timed out waiting for ${what}`);
+        if (n++ % 10 === 0) say(what);
+        await new Promise((r) => setTimeout(r, 1000));
+      }
+    },
+    get files() { return p.files; },
+    reached: (p.goals?.[lab.id] ?? []).map(([id]) => id),
+    managementKubeconfig: () => p.tab.managementKubeconfig ?? '',
+    async gitCommit(repo, files, message) {
+      const { workspace } = await import('./gitops/repository');
+      await workspace.ready();
+      await workspace.server.commitFiles(repo, files, message);
+    },
+    say,
+  };
 }

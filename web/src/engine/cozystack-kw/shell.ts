@@ -70,6 +70,8 @@ export class CozyShell implements Machine {
   private oneLine = false;
   readonly contexts: Contexts;
   private env: Record<string, string> = {};
+  /** The context the last kubectl or flux of the running line selected. */
+  private ranIn?: string;
 
   constructor(private tab: CozystackTab, private identity: () => Identity, private split: (line: string) => string[], private o: ShellOptions = {}) {
     this.record = o.record ?? newRecorder();
@@ -121,6 +123,7 @@ export class CozyShell implements Machine {
     }
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith('#')) return 0;
+    this.ranIn = undefined;
     if (trimmed !== this.history.at(-1)) this.history.push(trimmed);
     let captured = '';
     // The command is on record while it runs (exit -1), so a lab can see what a watch has printed so far.
@@ -164,6 +167,8 @@ export class CozyShell implements Machine {
     fact.exit = code;
     fact.out = clip(captured);
     fact.at = this.record.clock();
+    // The cluster the command went to: kubectl and flux select it from the kubeconfig (tenantk8s/contexts.ts).
+    if (this.ranIn) fact.context = this.ranIn;
     return code;
   }
 
@@ -223,6 +228,10 @@ export class CozyShell implements Machine {
       case 'k':
       case 'kubectl': return this.kubectl(args, io, env);
       default: {
+        if (cmd === 'flux') {
+          // flux selects its cluster as kubectl does; the probe has no effect on the stage's context.
+          try { const probe = new Contexts(undefined, (path) => workspace.path(path)); probe.select(args, env, this.files()); this.ranIn = probe.current; } catch { /* flux reports it */ }
+        }
         const ext = extensionCommand(cmd);
         if (ext) return ext.run(this.commandCtx(), args, io, env);
         io.err(`${cmd}: command not found (type help)\n`);
@@ -288,6 +297,7 @@ export class CozyShell implements Machine {
     try {
       selected = this.contexts.select(args, env, this.files());
       args = selected.args;
+      this.ranIn = this.contexts.current;
       if (args[0] === 'config') {
         const r = this.contexts.config(args, selected.config, selected.path, this.files());
         io.out(r.stdout); return r.code;

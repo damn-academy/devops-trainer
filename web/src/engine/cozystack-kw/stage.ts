@@ -74,6 +74,7 @@ interface Platform {
   files: Record<string, string>;
   identity: IdentityId;
   identities: Identity[];
+  goals: Record<string, [string, number][]>;
   checkpoint: ReturnType<typeof checkpoints>;
   saveError?: string;
 }
@@ -130,6 +131,7 @@ export function ensurePlatform(status: (s: string) => void = () => {}): Promise<
         tab, record: session.record, identities: IDENTITIES, checkpoint,
         get files() { return session.files; }, set files(v) { session.files = v; },
         get identity() { return session.identity; }, set identity(v) { session.identity = v; },
+        get goals() { return session.goals; },
       };
       const save = () => { void checkpoint.save().then(() => { p.saveError = undefined; }, (e) => { p.saveError = `${t(L.saveFailed)} ${String(e)}`; }); };
       // pagehide is best effort: browsers may kill a page before async work finishes.

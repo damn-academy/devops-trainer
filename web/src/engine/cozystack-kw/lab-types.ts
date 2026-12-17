@@ -166,6 +166,8 @@ export interface TypedFact {
   out: string;
   /** IdentityId the command ran as. */
   who: string;
+  /** The kubeconfig context a kubectl or flux command went to ('management' for the platform), when the line ran one. */
+  context?: string;
 }
 
 export interface ConsoleFact {
@@ -261,6 +263,14 @@ export interface CozyLab {
   identity: IdentityId;
   /** Manifests (YAML) applied as the platform administrator before the lab starts, if their objects are missing. */
   prepare?: string[];
+  /**
+   * Steps a manifest cannot express (wait for an application, scale a
+   * Deployment in a tenant cluster, revoke a password), run after `prepare`
+   * and after the lab's files are in the home directory. It runs on every
+   * start, so it must be idempotent; `reached` tells it whether the learner
+   * already works on this lab, so that it does not undo their progress.
+   */
+  setup?: (s: LabSetup) => Promise<void>;
   /** Files in the learner's home directory: name → content (a Bi gives the comments of a draft in the page's language). */
   files?: Record<string, string | Bi>;
   /** The panel the stage opens on (console by default). */
@@ -268,6 +278,26 @@ export interface CozyLab {
   /** The lab's key command and what the real platform printed for it (goldens/1.8.0): shown instead of the lab on a phone. */
   sample?: { command: string; output: string };
   parts: CozyPart[];
+}
+
+/** What a lab's `setup` gets (prepare.ts). */
+export interface LabSetup {
+  /** kubectl in the platform cluster as the platform administrator. */
+  kubectl(args: string[], stdin?: string): Promise<{ code: number; stdout: string; stderr: string }>;
+  /** kubectl in a running tenant cluster (`front` in `tenant-academy`) as its administrator; code 1 when it does not run. */
+  clusterKubectl(cluster: string, args: string[], stdin?: string, ns?: string): Promise<{ code: number; stdout: string; stderr: string }>;
+  /** Polls `fn` every second until it is true; throws with `what` after `timeoutMs` (default 10 minutes). */
+  until(what: string, fn: () => Promise<boolean>, timeoutMs?: number): Promise<void>;
+  /** The learner's home files (name → content), editable in place. */
+  files: Record<string, string>;
+  /** Goals of this lab the learner has already reached. */
+  reached: string[];
+  /** A kubeconfig of tenant academy's administrator, for programs such as Flux (context `academy`). */
+  managementKubeconfig(): string;
+  /** Commits files to the main branch of a repository of the tab's Git server (null deletes a file); creates the repository if needed. */
+  gitCommit(repo: string, files: Record<string, string | null>, message: string): Promise<void>;
+  /** Progress line for the lab card. */
+  say(s: string): void;
 }
 
 // E1: application client state, keyed by namespace/release/resource.
