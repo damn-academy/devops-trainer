@@ -2,7 +2,8 @@
 // buckets, backups, virtual machines). They read CozyFacts
 // (engine/cozystack-kw/lab-types.ts) the way the C0 labs do.
 
-import type { CozyFacts, TypedFact } from '../../../../engine/cozystack-kw/lab-types';
+import type { CozyFacts, PrepareStep, TypedFact } from '../../../../engine/cozystack-kw/lab-types';
+import { TENANT_ACADEMY } from '../../c0/labs/common';
 
 export { NS, TENANT_ACADEMY, app, isTrue, livePods, release, typedOk } from '../../c0/labs/common';
 
@@ -36,3 +37,10 @@ export function psqlOutputs(c: CozyFacts, host: RegExp): TypedFact[] {
   }
   return out;
 }
+
+/**
+ * Tenant academy created and Ready: its chart has bound the tenant's roles,
+ * so the learner's first command as erin is not refused while the tenant is
+ * still being installed (a direct link boots a fresh platform).
+ */
+export const ACADEMY: (string | PrepareStep)[] = [TENANT_ACADEMY, { wait: { args: ['tenants.apps.cozystack.io', '-n', 'tenant-root', 'academy'], match: '^academy\\s+True\\b', timeoutSec: 600 } }];

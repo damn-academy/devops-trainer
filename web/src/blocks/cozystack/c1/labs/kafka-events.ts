@@ -9,7 +9,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
-import { NS, TENANT_ACADEMY, app, isTrue, seenReady, typedOk } from './apps-common';
+import { NS, ACADEMY, app, isTrue, seenReady, typedOk } from './apps-common';
 
 const KAFKA_BLANK = bi(`apiVersion: apps.cozystack.io/v1alpha1
 kind: Kafka
@@ -55,7 +55,7 @@ export const kafkaEvents: CozyLab = {
   ),
   identity: 'academy-admin',
   panel: 'terminal',
-  prepare: [TENANT_ACADEMY],
+  prepare: [...ACADEMY],
   files: { 'kafka-events.yaml': KAFKA_BLANK },
   sample: {
     command: 'kafka-topics.sh --bootstrap-server kafka-events-kafka-bootstrap.tenant-academy:9092 --list',

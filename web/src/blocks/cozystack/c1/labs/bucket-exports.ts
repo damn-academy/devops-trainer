@@ -12,7 +12,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
-import { NS, TENANT_ACADEMY, app, connections, isTrue, ran, typedOk } from './apps-common';
+import { NS, ACADEMY, app, connections, isTrue, ran, typedOk } from './apps-common';
 
 const BUCKET_BLANK = bi(`apiVersion: apps.cozystack.io/v1alpha1
 kind: Bucket
@@ -56,7 +56,7 @@ export const bucketExports: CozyLab = {
   ),
   identity: 'academy-admin',
   panel: 'terminal',
-  prepare: [TENANT_ACADEMY],
+  prepare: [...ACADEMY],
   files: { 'bucket-exports.yaml': BUCKET_BLANK, [EXPORT]: EXPORT_CSV },
   sample: {
     command: "kubectl get buckets.apps.cozystack.io -n tenant-academy exports -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.reason}{\"\\n\"}{end}'",

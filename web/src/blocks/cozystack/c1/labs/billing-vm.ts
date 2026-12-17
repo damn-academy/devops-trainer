@@ -13,7 +13,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab, VmFact } from '../../../../engine/cozystack-kw/lab-types';
-import { NS, TENANT_ACADEMY, app, isTrue, ran, typedOk } from './apps-common';
+import { NS, ACADEMY, app, isTrue, ran, typedOk } from './apps-common';
 
 const DISKS = (system: string, systemSize: string, dataSize: string, cmt: (ru: string, en: string) => string) => `apiVersion: apps.cozystack.io/v1alpha1
 kind: VMDisk
@@ -101,7 +101,7 @@ export const billingVm: CozyLab = {
   ),
   identity: 'academy-admin',
   panel: 'terminal',
-  prepare: [TENANT_ACADEMY],
+  prepare: [...ACADEMY],
   files: {
     'disks.yaml': bi(DISKS('""', '""', '""', blankCmt('ru')), DISKS('""', '""', '""', blankCmt('en'))),
     'billing.yaml': bi(MACHINE('""', '""', '""', '', blankCmt('ru')), MACHINE('""', '""', '""', '', blankCmt('en'))),
@@ -264,7 +264,7 @@ export const billingExternal: CozyLab = {
   ),
   identity: 'academy-admin',
   panel: 'terminal',
-  prepare: [TENANT_ACADEMY, ...DISKS_YAML.split('---\n'), BILLING_RUNNING],
+  prepare: [...ACADEMY, ...DISKS_YAML.split('---\n'), BILLING_RUNNING],
   files: {
     'billing.yaml': bi(MACHINE('u1.small', 'system', 'data', EXTERNAL('""', '""', blankCmt('ru')), noCmt), MACHINE('u1.small', 'system', 'data', EXTERNAL('""', '""', blankCmt('en')), noCmt)),
   },

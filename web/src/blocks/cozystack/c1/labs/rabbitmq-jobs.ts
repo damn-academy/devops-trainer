@@ -11,7 +11,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
-import { NS, TENANT_ACADEMY, app, connections, isTrue, seenReady, typedOk } from './apps-common';
+import { NS, ACADEMY, app, connections, isTrue, seenReady, typedOk } from './apps-common';
 
 const RABBITMQ_BLANK = bi(`apiVersion: apps.cozystack.io/v1alpha1
 kind: RabbitMQ
@@ -69,7 +69,7 @@ export const rabbitmqJobs: CozyLab = {
   ),
   identity: 'academy-admin',
   panel: 'terminal',
-  prepare: [TENANT_ACADEMY],
+  prepare: [...ACADEMY],
   files: { 'rabbitmq-jobs.yaml': RABBITMQ_BLANK },
   sample: {
     command: 'amqp-get --url=amqp://reports:<password>@rabbitmq-jobs.tenant-academy:5672/invoices -q invoices',
