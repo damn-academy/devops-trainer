@@ -179,6 +179,24 @@ describe('persona Oleg', () => {
   });
 });
 
+describe('persona Vera', () => {
+  beforeAll(() => setLang('ru'));
+  it('tells an off-topic quote from a quote that is not in the document', () => {
+    const r = checkFactcheck(DOSSIER, [{ claim: 'c1', verdict: 'false', doc: 'd-decree', quote: 'Срок передачи — до 1 июля' }]).results[0];
+    expect(r).toMatchObject({ quoteOk: false, quoteOffTopic: true });
+  });
+  it('does not accept a lede of two sentences', () => {
+    const bridge = LEDES.find((l) => l.id === 'lede.bridge')!;
+    const r = checkLede(bridge, 'Сегодня с 14:00 Северный мост закрыт для машин, сообщил городской департамент транспорта. Инженеры нашли трещину в одной из опор.', 60);
+    expect(r.oneSentence).toBe(false);
+    expect(r.passed).toBe(false);
+  });
+  it('does not list documents in the free-move request before they can be requested', () => {
+    const s = replay(chemFire, 7, 'like-life', [{ type: 'free', text: 'Позвонить автору поста' }]);
+    expect(s.pending?.prompt).not.toContain('D-decree-2');
+  });
+});
+
 describe('the shift widget', () => {
   const ctx = (): WidgetCtx & { done: number } => { const c = { level: 'intermediate' as const, done: 0, complete() { c.done++; }, record() {}, openDoc() {} }; return c; };
   const offline = { status: { configured: false, hasKey: false, settings: null, locked: false }, stream: () => { throw new Error('no AI'); } };
@@ -194,7 +212,7 @@ describe('the shift widget', () => {
     const body = el.querySelector('textarea[aria-label="Текст"]') as HTMLTextAreaElement;
     body.value = 'На химзаводе погибли 40 человек. Мастер смены Хольм оставил склад без присмотра.';
     body.dispatchEvent(new Event('input'));
-    click('Опубликовать');
+    click('Опубликовать (20\u00a0мин)');
     click('Закончить смену');
     expect(c.done).toBe(0);
     expect(el.textContent).toContain('Как надо');

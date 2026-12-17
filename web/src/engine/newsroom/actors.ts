@@ -176,7 +176,7 @@ export function allowedNow(scenario: Scenario, state: GameState, sourceId: strin
  */
 const REVEAL_TEXT = {
   ru: {
-    intro: 'Вы играете одного человека в учебной игре для студентов-журналистов. Оставайтесь в роли. Отвечайте по-русски, от одного до шести предложений простой речи, как этот человек говорил бы по телефону или при встрече. Не пересказывайте события со стороны, не описывайте игру и не давайте репортёру советов.',
+    intro: 'Вы играете одного человека в учебной игре для тех, кто учится журналистике. Оставайтесь в роли. Отвечайте по-русски, от одного до шести предложений простой речи, как этот человек говорил бы по телефону или при встрече. Не пересказывайте события со стороны, не описывайте игру и не давайте репортёру советов.',
     character: 'ПЕРСОНАЖ',
     wants: 'ЧЕГО ХОЧЕТ ПЕРСОНАЖ',
     speaks: 'КАК ГОВОРИТ ПЕРСОНАЖ',
@@ -201,7 +201,7 @@ const REVEAL_TEXT = {
     correction: (c: string) => `ПОПРАВКА: предыдущий ответ нарушил правила: ${c} Напишите реплику заново по правилам.`,
   },
   en: {
-    intro: 'You play one person in a newsroom training game for journalism students. Stay in character. Answer in English, in 1–6 sentences of plain speech, as this person would on the phone or face to face. Do not narrate, do not describe the game, do not give the reporter advice.',
+    intro: 'You play one person in a newsroom training game for people learning journalism. Stay in character. Answer in English, in 1–6 sentences of plain speech, as this person would on the phone or face to face. Do not narrate, do not describe the game, do not give the reporter advice.',
     character: 'CHARACTER',
     wants: 'WHAT THEY WANT',
     speaks: 'HOW THEY SPEAK',
@@ -424,7 +424,7 @@ export function classifyPrompt(scenario: Scenario, state: GameState, text: strin
     `- {"type":"call","source":"<id>"} — ${C.call}: ${contacts.join('; ')}`,
     `- {"type":"ask","source":"<id>","text":"<${C.question}>"} — ${C.ask}`,
     `- {"type":"visit","place":"<id>"} — ${C.visit}: ${scenario.places.map((p) => `${p.id} (${prose(p.name)})`).join('; ')}`,
-    `- {"type":"request","doc":"<id>"} — ${C.request}: ${scenario.docs.filter((d) => d.obtain.by === 'request').map((d) => `${d.id} (${prose(d.title)})`).join('; ')}`,
+    `- {"type":"request","doc":"<id>"} — ${C.request}: ${scenario.docs.filter((d) => d.obtain.by === 'request' && state.clock >= d.obtain.from).map((d) => `${d.id} (${prose(d.title)})`).join('; ')}`,
     `- {"type":"check-image","post":"<id>"} — ${C.image}: ${scenario.feed.filter((p) => p.image).map((p) => p.id).join(', ')}`,
     `- {"type":"wait","minutes":<15-120>} — ${C.wait}`,
     `- {"type":"none"} — ${C.none}`,

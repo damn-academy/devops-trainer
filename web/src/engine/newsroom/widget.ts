@@ -192,6 +192,7 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
     else if (last.reasons?.length) text = last.reasons.map((r) => tx(REJECT_TEXT[r])).join(' ');
     else if (last.noMove) text = tx(MOVE_TEXT.noMove);
     else if (last.note.startsWith('could not classify')) text = tx(S.classifyFailed);
+    else if (last.action.type === 'reply' && last.rejected?.length && !(last.learned ?? []).length) text = tx(S.droppedFacts);
     return text ? h('p.nr-msg', { role: 'status' }, text) : null;
   }
 
@@ -222,7 +223,9 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
         btn(tx(S.ask), () => { if (question.trim()) { const text = question.trim(); question = ''; act({ type: 'ask', source: line, text }); } }, state.over, 'ask'),
       );
     }
-    // The AI request for a person's answer sits right under the question.
+    // The AI request for a person's answer sits right under the question, and so does the reason a pasted answer was not accepted.
+    const why = !afterFree() ? lastMessage() : null;
+    if (why && state.log.at(-1)?.action.type === 'reply') out.append(why);
     if (pend && state.pending?.kind === 'reveal') out.append(pend);
     return out;
   }
@@ -363,7 +366,8 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
     if (d.lede) out.append(h('h4', {}, tx(S.ledeTitle)), h('p', {}, quote(d.lede.sentence)), h('p', { class: d.lede.keyFact && d.lede.source ? 'nr-good' : '' }, d.lede.keyFact && d.lede.source ? tx(S.ledeGood) : [!d.lede.keyFact ? tx(S.ledeNoFact) : '', !d.lede.source ? tx(S.ledeNoSource) : ''].filter(Boolean).join(' ')));
     if (d.style.length) out.append(h('h4', {}, tx(S.styleTitle)), h('ul', {}, ...d.style.map((x) => h('li', {}, `${quote(x.sample)}. ${tx(STYLE_TEXT[x.kind])}`))));
     if (d.legal.length) out.append(h('h4', {}, tx(S.legalTitle)), h('ul', {}, ...d.legal.map((l) => h('li', {}, tx(S.legalLine).replace('{s}', quote(l.sentence)).replace('{r}', tx(LEGAL_TEXT[l.exposure]))))));
-    out.append(h('h4', {}, tx(S.missed)), h('ul', {}, ...(d.missed.length ? d.missed.map((m) => { const where = whereToFind(sc, m); return h('li', {}, statement(sc, m), where ? h('div.small', {}, `${tx(S.whereFind)} ${where}.`) : null); }) : [h('li', {}, tx(S.none))])));
+    const late = d.missed.filter((m) => fact(sc, m).from > state.clock);
+    out.append(h('h4', {}, tx(S.missed)), late.length ? h('p.small', {}, tx(S.missedLate).replace('{end}', clock(sc.length)).replace('{t}', clock(state.clock))) : '', h('ul', {}, ...(d.missed.length ? d.missed.map((m) => { const where = whereToFind(sc, m); return h('li', {}, statement(sc, m), where ? h('div.small', {}, `${tx(S.whereFind)} ${where}.`) : null); }) : [h('li', {}, tx(S.none))])));
     out.append(h('h4', {}, tx(S.truthTable)), h('div.nr-table', {}, h('table', {}, h('tr', {}, h('th', {}, tx(S.colFact)), h('th', {}, tx(S.colTruth)), h('th', {}, tx(S.colFound))),
       ...d.truth.map((r) => h('tr', {}, h('td', {}, r.statement), h('td', {}, tx(TRUTH_TEXT[r.truth])), h('td.nr-time', {}, r.foundAt !== undefined ? clock(r.foundAt) : '—'))))));
     out.append(h('h4', {}, tx(S.timeline)), h('div.nr-table', {}, h('table', {}, h('tr', {}, h('th', {}, tx(S.colTime)), h('th', {}, tx(S.colAction)), h('th', {}, tx(S.colLearned))),
@@ -395,7 +399,7 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
         h('span', {}, `${tx(S.budget)}: ${state.budget}`),
         h('span', {}, tx(S[state.difficulty]))),
       jumps()));
-    const msg = afterFree() ? null : lastMessage();
+    const msg = afterFree() || state.log.at(-1)?.action.type === 'reply' ? null : lastMessage();
     if (msg) root.append(msg);
     if (state.over) root.append(debriefView());
     const pend = pendingBlock();
@@ -441,7 +445,11 @@ export function mountNewsroom(el: HTMLElement, props: unknown, ctx: WidgetCtx, s
 
 /** Where a missed fact could have been learnt: from the people who know it, from the documents that state it, at the places where it can be seen. */
 export function whereToFind(sc: Scenario, factId: string): string {
-  const who = sc.sources.filter((x) => x.knows.some((k) => k.fact === factId && k.origin !== 'feed')).map((x) => `${tx(S.whereWho)} ${prose(sourceWho(x))}`);
+  // A person met at a place is named with the place, so the learner knows where to find someone missing from the contacts.
+  const who = sc.sources.filter((x) => x.knows.some((k) => k.fact === factId && k.origin !== 'feed')).map((x) => {
+    const place = x.metAt ? sc.places.find((p) => p.id === x.metAt) : undefined;
+    return `${tx(S.whereWho)} ${prose(sourceWho(x))}${place ? ` (${tx(S.metAtPlace)} ${prose(place.name)})` : ''}`;
+  });
   const docs = sc.docs.filter((d) => d.authentic && d.asserts.includes(factId)).map((d) => `${tx(S.whereDoc)} ${quote(prose(d.title))}`);
   const places = sc.places.filter((p) => p.observe.some((o) => o.fact === factId)).map((p) => `${tx(S.whereAt)} ${prose(p.name)}`);
   const all = [...who, ...docs, ...places];

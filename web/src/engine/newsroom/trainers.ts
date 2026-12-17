@@ -50,6 +50,8 @@ export interface LedeCheck {
   attribution: boolean;
   opinion: string[];
   inTime: boolean;
+  /** The lede is one sentence. */
+  oneSentence: boolean;
   passed: boolean;
 }
 
@@ -76,7 +78,9 @@ export function checkLede(item: LedeItem, text: string, seconds: number): LedeCh
   ];
   const lengthOk = n >= item.minWords && n <= item.maxWords;
   const inTime = seconds <= item.seconds;
-  return { words: n, lengthOk, present, missing, rumours, attribution, opinion, inTime, passed: lengthOk && !missing.length && !rumours.length && attribution && !opinion.length && inTime };
+  // A semicolon joins clauses of one sentence; only a full stop, ! or ? ends it.
+  const oneSentence = text.trim().split(/(?<=[.!?…])\s+/).filter(Boolean).length <= 1;
+  return { words: n, lengthOk, present, missing, rumours, attribution, opinion, inTime, oneSentence, passed: lengthOk && !missing.length && !rumours.length && attribution && !opinion.length && inTime && oneSentence };
 }
 
 /** The lede rubric: what the deterministic checks cannot see. */
@@ -278,6 +282,8 @@ export interface FactcheckResult {
   verdictOk: boolean;
   docOk: boolean;
   quoteOk: boolean;
+  /** The quote is in the document but says nothing about this claim. */
+  quoteOffTopic: boolean;
   satireTrap: boolean;
   ok: boolean;
 }
@@ -289,9 +295,11 @@ export function checkFactcheck(d: Dossier, answers: readonly FactcheckAnswer[]):
     const verdictOk = a.verdict === c.verdict;
     const docOk = !!doc && c.evidence.includes(doc.id);
     // A quote proves something only when it is a phrase, not a single word.
-    const quoteOk = !!doc && words(a.quote).length >= 3 && matchQuote(a.quote, doc.text).ok && (!c.quoteMarks || markRe(c.quoteMarks).test(norm(a.quote)));
+    const inDoc = !!doc && words(a.quote).length >= 3 && matchQuote(a.quote, doc.text).ok;
+    const quoteOffTopic = inDoc && !!c.quoteMarks && !markRe(c.quoteMarks).test(norm(a.quote));
+    const quoteOk = inDoc && !quoteOffTopic;
     const satireTrap = !!doc?.satire;
-    return { claim: c.id, unanswered: !a.verdict, verdictOk, docOk, quoteOk, satireTrap, ok: verdictOk && docOk && quoteOk && !satireTrap };
+    return { claim: c.id, unanswered: !a.verdict, verdictOk, docOk, quoteOk, quoteOffTopic, satireTrap, ok: verdictOk && docOk && quoteOk && !satireTrap };
   });
   const score = Math.round((100 * results.filter((r) => r.ok).length) / results.length);
   return { results, score, passed: results.every((r) => r.ok) };

@@ -77,7 +77,8 @@ export function mountLede(el: HTMLElement, props: unknown, ctx: WidgetCtx, servi
             h('li', {}, mark(!r.rumours.length), r.rumours.length ? tx(T.rumoursFound).replace('{x}', r.rumours.map((id) => q(prose(item.facts.find((f) => f.id === id)!.text).replace(/\.$/, ''))).join('; ')) : tx(T.rumours)),
             h('li', {}, mark(r.attribution), tx(T.attribution)),
             h('li', {}, mark(!r.opinion.length), tx(T.noOpinion), r.opinion.length ? `: ${tx(T.opinionFound)} ${r.opinion.map((w) => (w === '!' ? tx(T.bang) : q(w))).join(', ')}` : ''),
-            h('li', {}, mark(r.inTime), tx(T.inTime))),
+            h('li', {}, mark(r.inTime), tx(T.inTime)),
+            h('li', {}, mark(r.oneSentence), tx(r.oneSentence ? T.oneSentence : T.manySentences))),
           h('p.small', {}, tx(T.selfCheck)),
         );
         if (r.passed) ctx.complete();
@@ -190,7 +191,7 @@ export function mountFactcheck(el: HTMLElement, _props: unknown, ctx: WidgetCtx)
       result.replaceChildren(h('p', {}, h('strong', {}, `${tx(r.passed ? T.passed : T.notPassed)} · ${r.score}%`)), h('ul', {}, ...r.results.map((x) => {
         const c = DOSSIER.claims.find((y) => y.id === x.claim)!;
         if (x.unanswered) return h('li', {}, mark(false), prose(c.text), ` — ${tx(T.unanswered)}`);
-        const why = [!x.verdictOk && tx(T.wrongVerdict), x.satireTrap && tx(T.satire), !x.satireTrap && !x.docOk && tx(T.wrongDoc), !x.quoteOk && tx(T.quoteMissing)].filter(Boolean).join('; ');
+        const why = [!x.verdictOk && tx(T.wrongVerdict), x.satireTrap && tx(T.satire), !x.satireTrap && !x.docOk && tx(T.wrongDoc), !x.quoteOk && tx(x.quoteOffTopic ? T.quoteOffTopic : T.quoteMissing)].filter(Boolean).join('; ');
         return h('li', {}, mark(x.ok), prose(c.text), why ? ` — ${why}` : '', h('div.small', {}, prose(c.explain)));
       })));
       if (r.passed) ctx.complete();

@@ -204,7 +204,7 @@ describe('the English widget', () => {
     const body = el.querySelector('textarea[aria-label="Text"]') as HTMLTextAreaElement;
     body.value = 'The solvent warehouse at the chemical plant is on fire, the fire service said.';
     body.dispatchEvent(new Event('input'));
-    click('Publish');
+    click('Publish (20\u00a0min)');
     click('End the shift');
     expect(c.done).toBe(1);
     expect(JSON.parse(localStorage.getItem('dt.newsroom.news.chem-fire.en')!).actions.map((a: { type: string }) => a.type)).toEqual(['call', 'ask', 'reply', 'publish', 'end']);

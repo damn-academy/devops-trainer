@@ -144,7 +144,7 @@ describe('widgets', () => {
     const body = el.querySelector('textarea[aria-label="Текст"]') as HTMLTextAreaElement;
     body.value = 'На химзаводе горит склад растворителей, сообщили в пожарной службе.';
     body.dispatchEvent(new Event('input'));
-    click('Опубликовать');
+    click('Опубликовать (20\u00a0мин)');
     expect(c.done).toBe(0);
     click('Закончить смену');
     expect(c.done).toBe(1);
