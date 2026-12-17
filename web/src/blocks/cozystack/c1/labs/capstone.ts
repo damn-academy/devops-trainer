@@ -432,15 +432,15 @@ export const capstone: CozyLab = {
       minutes: '105–120',
       body: [
         bi(
-          'В первый день работы новая версия сервиса удалила из таблицы `orders` все заказы. Повторите эту ошибку в базе `orders` сами, а затем без подсказки команды верните заказы из копии: восстановите её в новую базу, не трогая рабочую, и прочитайте в новой базе вернувшиеся строки.',
-          'On its first day the new version of the service deleted every order from the table `orders`. Repeat this mistake in the database `orders` yourself, then, with no command given, bring the orders back from the backup: restore it into a new database without touching the working one, and read the returned rows in the new database.',
+          'В первый день работы новая версия сервиса удалила из таблицы `orders` все заказы. Повторите эту ошибку в базе `orders` сами, но сначала узнайте у базы текущее время: на этот момент вы и будете восстанавливать данные. Затем без подсказки команды верните заказы из копии: восстановите её в новую базу на момент перед ошибкой, не трогая рабочую, и прочитайте в новой базе вернувшиеся строки. Восстановление без указанного времени не поможет: CloudNativePG доиграет архив журнала до конца, вместе с удалением.',
+          'On its first day the new version of the service deleted every order from the table `orders`. Repeat this mistake in the database `orders` yourself, but first ask the database for the current time: this is the moment you will restore the data to. Then, with no command given, bring the orders back from the backup: restore it into a new database to the moment before the mistake, without touching the working one, and read the returned rows in the new database. A restore without a time will not help: CloudNativePG replays the WAL archive to its end, the deletion included.',
         ),
       ],
       goals: [
         {
           id: 'restored',
           text: bi('Заказы, удалённые ошибкой, вернулись из копии в новую базу, и вы их прочитали', 'The orders the mistake deleted came back from the backup into a new database, and you read them'),
-          hint: bi('Копию разворачивает объект восстановления группы `backups.cozystack.io`, в котором указаны копия и новое приложение, куда её восстановить.', 'A restore object of the group `backups.cozystack.io` brings a backup back; it names the backup and the new application to restore it into.'),
+          hint: bi('Копию разворачивает объект восстановления группы `backups.cozystack.io`; в нём указаны копия, новое приложение и момент, на который нужно восстановить данные, как в модуле 7. Время в нужном формате база возвращает запросом `SELECT now();`.', 'A restore object of the group `backups.cozystack.io` brings a backup back; it names the backup, the new application and the moment to restore the data to, as in module 7. The database returns the time in the right format in answer to `SELECT now();`.'),
           check: (f) => restoredAfterMistake(f.c),
         },
       ],

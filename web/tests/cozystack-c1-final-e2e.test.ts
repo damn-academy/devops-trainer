@@ -343,23 +343,27 @@ spec:
       await reach(lab, 'recovered', 900_000);
     }, 2_000_000);
 
-    it('brings the deleted orders back from the backup, and an early restore does not count', async () => {
-      // Wrong path: a restore made before the mistake holds the same rows as the working database.
-      await apply('early.yaml', restoreJob('orders-early', 'orders-adhoc', 'orders-early'));
-      await until('early restore', async () => /Succeeded/.test((await run('kubectl get restorejobs.backups.cozystack.io -n tenant-academy orders-early -o jsonpath={.status.phase}')).out), 600_000);
-      const pwEarly = await mint('orders-early', 'web');
-      await sql('psql -h postgres-orders-early-rw.tenant-academy -U web orders', pwEarly, ['SELECT * FROM orders;']);
-      await notYet(lab, 'restored');
-      // The mistake, then the restore into a new database.
+    it('brings the deleted orders back to the moment before the mistake, and a restore to the end does not count', async () => {
       const pw = await mint('orders', 'web');
+      const [now] = await sql('psql -h postgres-orders-rw.tenant-academy -U web orders', pw, ['SELECT now();']);
+      const at = new Date(/\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(\.\d+)?\+00/.exec(now)![0].replace(' ', 'T').replace('+00', 'Z')).toISOString().replace(/\.\d+Z$/, 'Z');
+      // The WAL that holds this moment has to reach the bucket before a restore can stop there.
+      await new Promise((r) => setTimeout(r, 15_000));
       await sql('psql -h postgres-orders-rw.tenant-academy -U web orders', pw, ['DELETE FROM orders;']);
-      await apply('restore.yaml', restoreJob('orders-back', 'orders-adhoc', 'orders-back'));
-      await until('restore', async () => /Succeeded/.test((await run('kubectl get restorejobs.backups.cozystack.io -n tenant-academy orders-back -o jsonpath={.status.phase}')).out), 600_000);
+      // Wrong path: without a recovery time CloudNativePG replays the archive to its end, the deletion included.
+      await apply('latest.yaml', restoreJob('orders-latest', 'orders-adhoc', 'orders-latest'));
+      await until('restore to the end', async () => /Succeeded/.test((await run('kubectl get restorejobs.backups.cozystack.io -n tenant-academy orders-latest -o jsonpath={.status.phase}')).out), 900_000);
+      const pwLatest = await mint('orders-latest', 'web');
+      const [none] = await sql('psql -h postgres-orders-latest-rw.tenant-academy -U web orders', pwLatest, ['SELECT * FROM orders;']);
+      expect(none).toMatch(/\(0 rows\)/);
+      await notYet(lab, 'restored');
+      await apply('restore.yaml', restoreJob('orders-back', 'orders-adhoc', 'orders-back') + `  options:\n    recoveryTime: "${at}"\n`);
+      await until('restore to the moment', async () => /Succeeded/.test((await run('kubectl get restorejobs.backups.cozystack.io -n tenant-academy orders-back -o jsonpath={.status.phase}')).out), 900_000);
       const pwBack = await mint('orders-back', 'web');
       const [rows] = await sql('psql -h postgres-orders-back-rw.tenant-academy -U web orders', pwBack, ['SELECT * FROM orders;']);
       expect(rows).toMatch(/\(3 rows\)/);
       await reach(lab, undefined, 300_000);
-    }, 1_800_000);
+    }, 2_400_000);
   });
 
   describe.runIf(PART === 'exam')('c1.exam', () => {
