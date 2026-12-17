@@ -29,7 +29,7 @@ export const labTeamPasswords: Lesson = {
   title: bi('Лабораторная работа «Пароли команды»', 'Lab: the team’s passwords'),
   summary: bi(
     'Вы выдаёте пароль пользователю `web` и входите с ним в базу `orders`, убеждаетесь, что `report` не может писать, отзываете пароль `web` и видите отказ при входе со старым паролем, выдаёте новый и входите снова, а потом добавляете в манифест пользователя `batch` и убираете его, следя за его объектом Credential.',
-    'You mint a password for the user `web` and sign in to the database `orders` with it, make sure that `report` cannot write, revoke the password of `web` and see the old password refused, mint a new one and sign in again, and then add the user `batch` to the manifest and remove it, watching its Credential object.',
+    'You mint a password for the user `web` and sign in to the `orders` database with it, make sure that `report` cannot write, revoke the password of `web` and see the old password refused, mint a new one and sign in again, and then add the user `batch` to the manifest and remove it, watching its Credential object.',
   ),
   introduces: [],
   uses: ['cozy.pg-users', 'cozy.credential', 'cozy.access-level', 'cozy.application', 'k8s.events'],
@@ -41,13 +41,13 @@ export const labTeamPasswords: Lesson = {
     text(
       'why',
       'Скоро сервис заказов начнёт принимать заказы покупателей, и к этому дню у команды должны быть готовы пароли: для сервиса, для отчётов и для разовых заданий. Важнее всего научиться действовать быстро, когда пароль утёк, например попал в журнал сборки или в общий чат: отозвать его, выдать новый и убедиться, что старый больше не подходит. Эта лабораторная проводит вас по всему этому пути на базе `orders`.',
-      'Soon the order service will start working for real, and by that day the team needs its passwords ready: for the service, for reports and for one-off jobs. Most important is learning to act fast when a password leaks, for example into a build log or a shared chat: revoke it, issue a new one and make sure the old one no longer works. This lab takes you along that whole path on the database `orders`.',
+      'Soon the order service will start working for real, and by that day the team needs its passwords ready: for the service, for reports and for one-off jobs. Most important is learning to act fast when a password leaks, for example into a build log or a shared chat: revoke it, issue a new one and make sure the old one no longer works. This lab takes you along that whole path on the `orders` database.',
       'hook',
     ),
     text(
       'what',
-      'Лабораторная работает от имени администратора тенанта academy. В тенанте работает база `orders` с пользователями `web` и `report` и базой данных `orders`, в которой `web` распоряжается всем, а `report` только читает; в базе уже есть таблица заказов. Вы выпустите пароль пользователю `web`, войдёте с ним в базу клиентом `psql` и добавите заказ. Затем войдёте под `report` и попробуете сделать то же самое. После этого отзовёте пароль `web`, попробуете войти со старым паролем, выпустите новый и войдёте снова. В конце допишете в заготовку манифеста пользователя `batch` для ночной выгрузки, найдёте его объект Credential, а потом уберёте пользователя и проверите, что объект исчез.',
-      'The lab acts as the administrator of tenant academy. The tenant runs the database `orders` with the users `web` and `report` and the database `orders`, in which `web` controls everything and `report` only reads; the database already holds a table of orders. You will mint a password for the user `web`, sign in to the database with the `psql` client and add an order. Then you will sign in as `report` and try to do the same. After that you will revoke the password of `web`, try to sign in with the old password, mint a new one and sign in again. Finally, you will add the user `batch` for the nightly export to a draft manifest, find its Credential object, then remove the user and check that the object is gone.',
+      'Лабораторная работает от имени администратора тенанта academy. В тенанте работает приложение Postgres `orders` с пользователями `web` и `report`. Его база данных тоже называется `orders`, `web` распоряжается в ней всем, а `report` только читает, и в базе уже есть таблица заказов. Вы выпустите пароль пользователю `web`, войдёте с ним в базу клиентом `psql` и добавите заказ. Затем войдёте в базу как `report` и попробуете сделать то же самое. После этого отзовёте пароль `web`, попробуете войти со старым паролем, выпустите новый и войдёте снова. В конце допишете в заготовку манифеста пользователя `batch` для ночной выгрузки, найдёте его объект Credential, а потом уберёте пользователя и проверите, что объект исчез.',
+      'In this lab you work as the administrator of tenant academy. The tenant runs the Postgres application `orders` with the users `web` and `report`. Its database is also called `orders`, `web` controls everything in it while `report` only reads, and the database already holds a table of orders. You will mint a password for the user `web`, sign in to the database with the `psql` client and add an order. Then you will sign in as `report` and try to do the same. After that you will revoke the password of `web`, try to sign in with the old password, mint a new one and sign in again. Finally, you will add the user `batch` for the nightly export to a draft manifest, find its Credential object, then remove the user and check that the object is gone.',
     ),
     lab('c1.team-passwords'),
     ...after(
@@ -66,7 +66,7 @@ export const labTeamPasswords: Lesson = {
       ),
       text(
         'saw-batch',
-        'Пользователь `batch` получил свой объект Credential, как только HelmRelease применил правку манифеста, и в состоянии `NotIssued`: роль в базе уже была, а войти под ней не мог никто. Список учётных данных в этот момент выглядел так:',
+        'Пользователь `batch` получил свой объект Credential, как только HelmRelease применил правку манифеста, и в состоянии `NotIssued`: роль в базе уже была, а войти в базу с этой ролью не мог никто. Список учётных данных в этот момент выглядел так:',
         'The user `batch` got its Credential object as soon as the HelmRelease applied the manifest change, in the state `NotIssued`: the role already existed in the database, but nobody could sign in with it. The list of credentials at that moment looked like this:',
         'review',
       ),
