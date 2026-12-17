@@ -67,7 +67,14 @@ describe('workshop shell', () => {
     state.saved = true;
     await vi.advanceTimersByTimeAsync(2100);
     expect(state.announced).toEqual(['Save the file']);
-    // The part is complete, so the shell moved to the recap.
+    // The part is complete, but it stays open so its answers remain visible; the way on is highlighted.
+    expect(root.querySelector('.cl-part-title')?.textContent).toBe('1. One');
+    expect(root.querySelector('.cl-part-done')?.textContent).toContain('Every goal of this part is reached');
+    const next = root.querySelector<HTMLButtonElement>('.cl-next')!;
+    expect(next.classList.contains('primary')).toBe(true);
+    await vi.advanceTimersByTimeAsync(4100);
+    expect(root.querySelector('.cl-part-title')?.textContent).toBe('1. One');
+    next.click();
     expect(root.querySelector('.cl-part-title')?.textContent).toBe('2. Recap');
     const recap = root.querySelector('.cl-recap')!.textContent!;
     expect(recap).toContain('Goals reached1 of 1');

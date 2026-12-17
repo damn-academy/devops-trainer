@@ -26,6 +26,7 @@ const UI = {
   intro: bi("Введение", 'Introduction'),
   showAnswer: bi("Показать команду целиком", 'Show the whole command'),
   partsOf: bi("Из чего состоит команда", 'What the command is made of'),
+  partDone: bi('Все цели этой части достигнуты. Когда прочитаете ответы, переходите к следующей части.', 'Every goal of this part is reached. Once you have read the answers, go on to the next part.'),
 };
 
 export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: WorkshopDef<F>): Mounted {
@@ -140,7 +141,11 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
         steps.append(h('p.small.muted', {}, t(def.goalsNote)), ul);
       } else steps.append(recapBox(def, done));
       if (current < pages.length - 1) {
-        const next = h('button.btn.small', { type: 'button' }, `${t(UI.next)} ${t(pages[current + 1].title)}`) as HTMLButtonElement;
+        // A complete part stays open, so the learner still sees the answers to its
+        // questions («Верно» and the explanation); the way on is the highlighted button.
+        const complete = p.goals.length > 0 && p.goals.every((g) => done.has(g.id));
+        if (complete) steps.append(h('p.small.cl-part-done', { role: 'status' }, t(UI.partDone)));
+        const next = h(complete ? 'button.btn.small.primary.cl-next' : 'button.btn.small.cl-next', { type: 'button' }, `${t(UI.next)} ${t(pages[current + 1].title)}`) as HTMLButtonElement;
         next.addEventListener('click', () => open(current + 1));
         steps.append(next);
       }
@@ -174,12 +179,8 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
         }
       }
       if (changed) {
-        const p = pages[current];
-        if (p.goals.length && p.goals.every((g) => done.has(g.id)) && current < pages.length - 1) {
-          // Move on by itself once the part is complete.
-          current++;
-          sessionStorage.setItem(def.partKey, String(current));
-        }
+        // The part stays where the learner is, even when it is complete: moving on by
+        // itself hid the answer to the part's last question (personas C1, 17.12.2026).
         render();
       }
     };
