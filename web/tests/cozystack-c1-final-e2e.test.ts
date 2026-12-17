@@ -349,6 +349,20 @@ spec:
     }, 2_000_000);
 
     it('brings the deleted orders back to the moment before the mistake, and a restore to the end does not count', async () => {
+      // Where a slow terminal waits: the state barrier, kubectl in kube.wasm, a plain API read (logged every 20 s).
+      const { withStateMutation } = await import('../src/engine/cozystack-kw/state/barrier');
+      const { archiveStats } = await import('../src/engine/cozystack-kw/state/backup-data');
+      const probe = setInterval(() => {
+        const t = Date.now();
+        void withStateMutation(async () => {}).then(() => h.log.push(`PROBE barrier ${Date.now() - t} ms`));
+        const k = Date.now();
+        void h.tab.kubectl(['get', 'ns', 'tenant-academy']).then(() => h.log.push(`PROBE kubectl ${Date.now() - k} ms`));
+        const g = Date.now();
+        void h.tab.client.getOr('/api/v1/namespaces/tenant-academy').then(() => h.log.push(`PROBE api ${Date.now() - g} ms`));
+        h.log.push(`PROBE archive ${JSON.stringify(archiveStats)}`);
+        void import('../src/engine/cozystack-kw/psql').then(async ({ sqlFacts }) => h.log.push(`PROBE sql ${JSON.stringify((await sqlFacts())[`${NS}/postgres-orders`] ?? {})}`));
+      }, 20_000);
+      try {
       const pw = await mint('orders', 'web');
       const [now] = await sql('psql -h postgres-orders-rw.tenant-academy -U web orders', pw, ['SELECT now();']);
       const at = new Date(/\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(\.\d+)?\+00/.exec(now)![0].replace(' ', 'T').replace('+00', 'Z')).toISOString().replace(/\.\d+Z$/, 'Z');
@@ -368,6 +382,7 @@ spec:
       const [rows] = await sql('psql -h postgres-orders-back-rw.tenant-academy -U web orders', pwBack, ['SELECT * FROM orders;']);
       expect(rows).toMatch(/\(3 rows\)/);
       await reach(lab, undefined, 300_000);
+      } finally { clearInterval(probe); }
     }, 3_600_000);
   });
 
