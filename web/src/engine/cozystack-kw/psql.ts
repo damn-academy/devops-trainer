@@ -14,6 +14,8 @@ const saved = new Map<string, Blob>();
 const savedCounts = new Map<string, Record<string, number>>();
 const rawExec = new Map<string, PGlite['exec']>();
 const rawQuery = new Map<string, PGlite['query']>();
+/** Archives a cluster's writes once (WAL observers), for a batch run on the raw methods. */
+const archiveWrites = new Map<string, () => Promise<void>>();
 const txOpen = new Map<string, () => Promise<boolean>>();
 const closeObservers = new Set<(cluster: string) => void>();
 /** Tables a psql session locked explicitly (LOCK TABLE) in its open transaction, by cluster. */
@@ -53,7 +55,7 @@ export async function dumpDatabaseTar(cluster: string): Promise<Uint8Array> {
 export async function restoreDatabase(cluster: string, archive: Blob): Promise<void> {
   const existing = dbs.get(cluster);
   dbs.delete(cluster);
-  rawExec.delete(cluster); rawQuery.delete(cluster); txOpen.delete(cluster);
+  rawExec.delete(cluster); rawQuery.delete(cluster); txOpen.delete(cluster); archiveWrites.delete(cluster);
   if (existing) await (await existing).close();
   for (const closed of closeObservers) closed(cluster);
   saved.set(cluster, archive);
@@ -83,7 +85,12 @@ registerState('pglite', {
 
 /** Cozystack postgres/templates/init-script.yaml: database owner/admin/readonly roles. */
 export async function configurePostgres(cluster: string, values: Obj): Promise<void> {
-  const pg = await databaseFor(cluster);
+  await databaseFor(cluster);
+  // One batch on the raw methods under one barrier, archived once at the end:
+  // archiving after each of its statements made every psql connection pay a
+  // WAL checkpoint per role and grant.
+  return withStateMutation(async () => {
+  const pg = { exec: rawExec.get(cluster)!, query: rawQuery.get(cluster)! };
   const role = async (name: string, login = false) => {
     if (!(await pg.query('SELECT 1 FROM pg_roles WHERE rolname=$1', [name])).rows.length) await pg.exec(`CREATE ROLE ${identifier(name)} ${login ? 'LOGIN' : 'NOLOGIN'}`);
   };
@@ -103,6 +110,8 @@ export async function configurePostgres(cluster: string, values: Obj): Promise<v
       } else if ((settings.roles?.readonly ?? []).includes(user)) await pg.exec(`GRANT ${identifier(reader)} TO ${identifier(user)}`);
     }
   }
+  await archiveWrites.get(cluster)?.();
+  });
 }
 
 /** The database of a cluster, created or restored lazily on first use. */
@@ -143,6 +152,7 @@ export function databaseFor(cluster: string): Promise<PGlite> {
         archivedLSN = lsn;
         for (const observe of observers) await observe(cluster, Date.now());
       };
+      archiveWrites.set(cluster, changed);
       pg.exec = (sql, options) => withStateMutation(async () => {
         const result = await exec(sql, options); await changed(); return result;
       });
@@ -186,7 +196,7 @@ export function parkDatabase(cluster: string): Promise<void> {
     savedCounts.set(cluster, (await sqlFacts())[cluster] ?? {});
     saved.set(cluster, await pg.dumpDataDir('gzip'));
     dbs.delete(cluster);
-    rawExec.delete(cluster); rawQuery.delete(cluster); txOpen.delete(cluster);
+    rawExec.delete(cluster); rawQuery.delete(cluster); txOpen.delete(cluster); archiveWrites.delete(cluster);
     await pg.close();
     // Parking keeps the data as it is, so observers of a closed (replaced or
     // dropped) database are not told: the WAL archive keeps its in-memory
@@ -198,7 +208,7 @@ export function parkDatabase(cluster: string): Promise<void> {
 export function dropDatabase(cluster: string): Promise<void> {
   return withStateMutation(async () => {
     const promise = dbs.get(cluster);
-    dbs.delete(cluster); rawExec.delete(cluster); rawQuery.delete(cluster); txOpen.delete(cluster); saved.delete(cluster); savedCounts.delete(cluster);
+    dbs.delete(cluster); rawExec.delete(cluster); rawQuery.delete(cluster); txOpen.delete(cluster); archiveWrites.delete(cluster); saved.delete(cluster); savedCounts.delete(cluster);
     if (promise) await (await promise).close();
     for (const closed of closeObservers) closed(cluster);
   });

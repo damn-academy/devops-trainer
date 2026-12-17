@@ -4,13 +4,14 @@
 // with `\q` dropped the archive's in-memory baseline, and the next write then
 // replayed every delta since the base backup. Parking a database now keeps the
 // baseline, and every 32nd segment is a full copy, so a replay is bounded.
+// A connection's roles and grants are archived once, as one batch.
 
 import { afterAll, describe, expect, it } from 'vitest';
-import { databaseFor, parkDatabase } from '../src/engine/cozystack-kw/psql';
+import { configurePostgres, databaseFor, parkDatabase } from '../src/engine/cozystack-kw/psql';
 import { stateParts } from '../src/engine/cozystack-kw/ext';
 import { s3store } from '../src/engine/cozystack-kw/apps/s3store';
 import { archiveLocation } from '../src/engine/cozystack-kw/state/backups';
-import { hasArchiveBaseline, recoverDatabase, stopArchiving, takeDatabaseBackup, walChainDepths } from '../src/engine/cozystack-kw/state/backup-data';
+import { archiveStats, hasArchiveBaseline, recoverDatabase, stopArchiving, takeDatabaseBackup, walChainDepths } from '../src/engine/cozystack-kw/state/backup-data';
 
 const source = 'tenant-chain/postgres-orders';
 afterAll(async () => { stopArchiving(source); await stateParts().get('pglite')!.load({ archives: [], facts: {} }); });
@@ -40,4 +41,13 @@ describe('WAL archive chains', () => {
     await recoverDatabase(source, 'tenant-chain/postgres-copy', { targetTime: at });
     expect((await (await databaseFor('tenant-chain/postgres-copy')).query<{ n: number }>('SELECT count(*)::int AS n FROM load_requests')).rows[0].n).toBe(7000);
   }, 180_000);
+
+  it('archives the roles and grants of a psql connection once, not per statement', async () => {
+    const before = archiveStats.checkpoints;
+    await configurePostgres(source, { users: { web: {}, report: {} }, databases: { orders: { roles: { admin: ['web'], readonly: ['report'] } } } });
+    expect(archiveStats.checkpoints - before).toBe(1);
+    const again = archiveStats.checkpoints;
+    await configurePostgres(source, { users: { web: {}, report: {} }, databases: { orders: { roles: { admin: ['web'], readonly: ['report'] } } } });
+    expect(archiveStats.checkpoints - again).toBeLessThanOrEqual(1);
+  }, 60_000);
 });
