@@ -9,10 +9,12 @@
 //     --helm <helm binary> --out <dir>      # -> <dir>/cozystack-bundle.json
 //
 // Every manifest comes from the checkout unchanged, except that CRD schemas
-// lose their descriptions (see stripDescriptions); only helm templates are
+// lose their descriptions (see stripDescriptions) and the Kubernetes core
+// types operators embed in them (trim-schemas.mjs); only helm templates are
 // rendered. See tools/cozy-wasm/README.md.
 import fs from 'node:fs';
 import { tenantCRDs } from './tenant-bundle.mjs';
+import { trimEmbeddedSchemas } from './trim-schemas.mjs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
@@ -203,7 +205,7 @@ const stripDescriptions = (doc) => {
   }
   return out.join('\n');
 };
-const bundle = { format: 'dt.cozystack-bundle/v1', cozystack: version, tokens: TOKENS, defaultValues, crds: crds.map(stripDescriptions).join('\n---\n'), platform: basics.join('\n---\n'), definitions: definitions.join('\n---\n'), kubevirt: kubevirt.join('\n---\n'), packages: packages.join('\n---\n'), charts };
+const bundle = { format: 'dt.cozystack-bundle/v1', cozystack: version, tokens: TOKENS, defaultValues, crds: crds.map((d) => stripDescriptions(trimEmbeddedSchemas(d))).join('\n---\n'), platform: basics.join('\n---\n'), definitions: definitions.join('\n---\n'), kubevirt: kubevirt.join('\n---\n'), packages: packages.join('\n---\n'), charts };
 const file = path.join(OUT, 'cozystack-bundle.json');
 fs.writeFileSync(file, JSON.stringify(bundle));
 console.log(`${file}: ${crds.length} CRDs, ${definitions.length} ApplicationDefinitions, ${basics.length} platform objects, ${kubevirt.length} instance types and preferences, ${packages.length} packages and package sources, charts ${Object.keys(charts).join(', ')}; ${fs.statSync(file).size} bytes`);
