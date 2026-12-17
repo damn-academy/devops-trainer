@@ -163,8 +163,8 @@ export const ownTenant: CozyLab = {
       minutes: '15–20',
       body: [
         bi(
-          'Секреты, которые тенанту положено видеть, отдаёт ресурс `tenantsecrets` из группы `core.cozystack.io`. Выведите их список командой `kubectl get tenantsecrets -n tenant-academy` и найдите среди них kubeconfig тенанта и сертификат базы `orders`, по которому клиенты базы проверяют её сервер.',
-          'The secrets the tenant is meant to see are served by the `tenantsecrets` resource of the group `core.cozystack.io`. List them with `kubectl get tenantsecrets -n tenant-academy` and find the tenant’s kubeconfig and the certificate of the database `orders` among them; the database’s clients check its server with that certificate.',
+          'Секреты, которые тенанту положено видеть, отдаёт ресурс `tenantsecrets` из группы `core.cozystack.io`. Выведите их список командой `kubectl get tenantsecrets -n tenant-academy` и найдите среди них kubeconfig тенанта и сертификат базы `orders`, по которому клиенты базы проверяют её сервер. Секрета с токеном сервисной учётной записи `tenant-academy` в списке нет: платформа «Веллума» впускает людей через Keycloak, а такой токен чарт `info` создаёт только без Keycloak, как вы видели в уроке «Как войти».',
+          'The secrets the tenant is meant to see are served by the `tenantsecrets` resource of the group `core.cozystack.io`. List them with `kubectl get tenantsecrets -n tenant-academy` and find the tenant’s kubeconfig and the certificate of the database `orders` among them; the database’s clients check its server with that certificate. The list has no secret with the token of the service account `tenant-academy`: the Vellum platform signs people in through Keycloak, and the chart `info` creates that token only without Keycloak, as you saw in the lesson “How to sign in”.',
         ),
       ],
       goals: [

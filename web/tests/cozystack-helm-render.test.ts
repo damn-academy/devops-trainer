@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { helmValues, manifestIdentity, mergeValues, releaseAnnotations } from '../src/engine/cozystack-kw/helm-render';
+import { helmValues, manifestIdentity, mergeValues, platformValues, releaseAnnotations } from '../src/engine/cozystack-kw/helm-render';
 import { Kube } from '../src/engine/cozystack-kw/client';
 import { parse } from 'yaml';
 
@@ -30,5 +30,16 @@ describe('Helm values and release ownership', () => {
     const result = releaseAnnotations(doc, { metadata: { name: 'postgres-orders', namespace: 'tenant-academy' } });
     expect(parse(result).metadata.annotations).toEqual({ 'helm.sh/hook': 'post-install', 'meta.helm.sh/release-name': 'postgres-orders', 'meta.helm.sh/release-namespace': 'tenant-academy' });
     expect(manifestIdentity(doc, 'tenant-academy')).toBe(manifestIdentity(result, 'tenant-academy'));
+  });
+  it('renders releases as on a platform with Keycloak sign-in, so the info chart creates no tenant token Secret', () => {
+    // packages/extra/info/templates/serviceaccount.yaml renders the Secret
+    // tenant-<name> of type kubernetes.io/service-account-token only when
+    // _cluster.oidc-enabled is not "true".
+    const published = { _cluster: { 'root-host': 'example.org', 'oidc-enabled': 'false' }, _namespace: { host: 'example.org' } };
+    const values = platformValues(published);
+    expect(values._cluster).toEqual({ 'root-host': 'example.org', 'oidc-enabled': 'true' });
+    expect(values._namespace).toEqual({ host: 'example.org' });
+    expect(published._cluster['oidc-enabled']).toBe('false');
+    expect(platformValues(undefined)._cluster['oidc-enabled']).toBe('true');
   });
 });
