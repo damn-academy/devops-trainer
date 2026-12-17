@@ -13,7 +13,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
-import { NS, app, isTrue } from './clusters';
+import { NS, app, ensureClusterQuota, isTrue } from './clusters';
 
 const SVC = 'postgres-reports-external-write';
 
@@ -94,6 +94,8 @@ export const dbExternal: CozyLab = {
   panel: 'terminal',
   files: { 'reports-external.yaml': BLANK, 'credential-request.json': '{"apiVersion":"core.cozystack.io/v1alpha1","kind":"CredentialRequest"}\n' },
   async setup(s) {
+    // Tenant academy with the quota of module 9 (module 10 follows it), also on a direct link to an empty platform.
+    await ensureClusterQuota(s);
     const exists = (await s.kubectl(['get', 'postgreses.apps.cozystack.io', 'reports', '-n', NS, '-o', 'name'])).code === 0;
     if (!exists) await s.kubectl(['create', '-f', '-'], POSTGRES_REPORTS);
     else if (!s.reached.length) {
