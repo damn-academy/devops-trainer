@@ -3,7 +3,7 @@ import type { Kube } from '../client';
 import { registerCommand } from '../ext';
 import { raiseLoad, samplePods, metricSeries, setWaiting } from './metrics';
 import { emitActivity, emitPostgresRecord } from './logs';
-import { databaseFor, lockHolderPid, tableLocked } from '../psql';
+import { configurePostgres, databaseFor, identifier, lockHolderPid, serverSettingOf, tableLocked } from '../psql';
 import { requestHttp } from '../net/curl';
 /** The statement each load client sends; PostgreSQL logs it (log_statement = mod) when it starts, before it waits for a lock. */
 export const LOAD_STATEMENT = 'INSERT INTO load_requests VALUES (now());';
@@ -108,7 +108,7 @@ export class LoadClients {
     return { rows, logged, waits };
   }
 }
-const usage = 'load postgres <app> [--clients N] --for 60s [&] | load http <url> --for 60s [&]';
+const usage = 'load postgres <app> [-d db] [--clients N] --for 60s [&] | load http <url> --for 60s [&]';
 const help = bi('Создать нагрузку', 'Generate load'); // ru-review
 registerCommand({ names: ['load'], help: [[usage, t(help)]], async run(ctx, args, io) {
   // `load … &` runs in the background, as a shell job would, so the terminal stays free (e.g. for psql).
@@ -126,7 +126,7 @@ registerCommand({ names: ['load'], help: [[usage, t(help)]], async run(ctx, args
   if (!Number.isInteger(clients) || clients < 1 || clients > 1000) { io.err(t(bi('load: число клиентов от 1 до 1000\n', 'load: clients must be between 1 and 1000\n'))); return 2; } // ru-review
   /** The load's clients wait for a lock a psql session holds on load_requests: no rows, no CPU, waiting backends instead. */
   let blocked = false;
-  let app = '', perform: () => Promise<boolean>;
+  let app = '', dbname = '', perform: () => Promise<boolean>;
   if (args[0] === 'postgres') {
     if (!await ctx.allowed({ verb: 'get', group: 'apps.cozystack.io', resource: 'postgreses', namespace: ns, name: args[1] })) { io.err(t(bi('load: доступ запрещён\n', 'load: forbidden\n'))); return 1; } // ru-review
     const cluster = await ctx.tab.client.getOr(`/apis/postgresql.cnpg.io/v1/namespaces/${ns}/clusters/postgres-${args[1]}`);
@@ -134,30 +134,40 @@ registerCommand({ names: ['load'], help: [[usage, t(help)]], async run(ctx, args
     app = `postgres-${args[1]}`;
     // Cozystack v1.8.0 packages/apps/postgres/values.yaml: max_connections 100 unless postgresql.parameters raises it.
     const values = (await ctx.tab.client.getOr(`/apis/helm.toolkit.fluxcd.io/v2/namespaces/${ns}/helmreleases/${app}`))?.spec?.values ?? {};
-    const maxConnections = Number(values.postgresql?.parameters?.max_connections ?? 100);
+    // The server refuses by the value its running instances loaded: a changed max_connections counts after the restart (cnpg.ts).
+    const maxConnections = Number(serverSettingOf(`${ns}/${app}`, 'max_connections') ?? values.postgresql?.parameters?.max_connections ?? 100);
     if (clients > maxConnections) { io.err(`load: FATAL:  sorry, too many clients already (max_connections = ${maxConnections})\n`); return 1; }
+    // The database the clients write into: --dbname, else the application's database of the same name, else
+    // its only one, else the owner's database `app` (Cozystack v1.8.0 init-script.yaml: a declared database
+    // belongs to <db>_admin, whose members create tables in it; the emulator keeps it in schema db_<db>).
+    const declared = Object.keys(values.databases ?? {});
+    const di = Math.max(args.indexOf('-d'), args.indexOf('--dbname'));
+    dbname = di >= 0 ? args[di + 1] ?? '' : declared.includes(args[1]) ? args[1] : declared.length === 1 ? declared[0] : 'app';
+    if (dbname !== 'app' && !declared.includes(dbname)) { io.err(`load: FATAL:  database "${dbname}" does not exist\n`); return 1; }
+    const key = `${ns}/${app}`;
+    const table = dbname === 'app' ? 'load_requests' : `${identifier(`db_${dbname}`)}.load_requests`;
+    if (dbname !== 'app') await configurePostgres(key, values);
+    await (await databaseFor(key)).exec(dbname === 'app' ? 'CREATE TABLE IF NOT EXISTS load_requests (at timestamptz DEFAULT now());' : `BEGIN; SET LOCAL ROLE ${identifier(`${dbname}_admin`)}; CREATE TABLE IF NOT EXISTS ${table} (at timestamptz DEFAULT now()); COMMIT;`);
     const pool = new LoadClients(clients);
     let logged: LoggedStatement[] = [];
     let waits: LockWait[] = [];
     const settings: LogSettings = { ...logSettings(values.postgresql?.parameters), queue: () => pool.queue() };
     perform = () => postgresLoadBatch(ctx.tab.client, ns, app, async () => {
-      const cluster = `${ns}/${app}`;
-      blocked = await tableLocked(cluster, 'load_requests');
+      blocked = await tableLocked(key, 'load_requests');
       const r = pool.round(Date.now(), blocked);
       logged = r.logged; waits = r.waits;
       if (settings.lockWaits && waits.length && !settings.relation) {
         // The OIDs PostgreSQL names in a lock tag (lmgr.c DescribeLockTag): the table's and its database's.
-        const ids = await (await databaseFor(cluster)).query<{ rel: number; db: number }>("SELECT 'load_requests'::regclass::oid::int AS rel, (SELECT oid::int FROM pg_database WHERE datname = current_database()) AS db").catch(() => undefined);
+        const ids = await (await databaseFor(key)).query<{ rel: number; db: number }>(`SELECT '${table}'::regclass::oid::int AS rel, (SELECT oid::int FROM pg_database WHERE datname = ${dbname === 'app' ? 'current_database()' : `'${dbname}'`}) AS db`).catch(() => undefined);
         const row = ids?.rows[0];
         settings.relation = `relation ${row?.rel ?? 16385} of database ${row?.db ?? 16384}`;
-        settings.holder = lockHolderPid(cluster);
+        settings.holder = lockHolderPid(key);
       }
       // cnpg_backends_waiting_total: the backends whose statement waits for the lock.
       setWaiting(ns, app, pool.waiting.size);
       if (!r.rows) return;
-      const db = await databaseFor(cluster);
-      await db.exec('CREATE TABLE IF NOT EXISTS load_requests (at timestamptz DEFAULT now());');
-      await db.exec(`INSERT INTO load_requests SELECT now() FROM generate_series(1, ${r.rows});`);
+      const db = await databaseFor(key);
+      await db.exec(`INSERT INTO ${table} SELECT now() FROM generate_series(1, ${r.rows});`);
     }, () => logged, settings, () => waits);
   } else {
     perform = async () => {
@@ -174,7 +184,7 @@ registerCommand({ names: ['load'], help: [[usage, t(help)]], async run(ctx, args
     const started = Date.now(), until = started + ms;
     if (app && !blocked) raiseLoad(ns, app, ms, started);
     samplePods((await ctx.tab.client.get('/api/v1/pods')).items ?? [], started);
-    io.out(`${background ? '[1] ' : ''}${t(bi('Нагрузка запущена', 'Load started'))}: ${args[1]} (${ms / 1000}s${clients > 1 ? `, ${clients} ${t(bi('клиентов', 'clients'))}` : ''})\n`); // ru-review
+    io.out(`${background ? '[1] ' : ''}${t(bi('Нагрузка запущена', 'Load started'))}: ${args[1]} (${ms / 1000}s${clients > 1 ? `, ${clients} ${t(bi('клиентов', 'clients'))}` : ''})${dbname ? `, ${t(bi('таблица load_requests базы', 'table load_requests of database'))} ${dbname}` : ''}\n`); // ru-review
     const w = background ? { ...io, out: () => {}, err: () => {}, signal: new AbortController().signal } : io;
     const job = async (): Promise<number> => {
       while (!w.signal.aborted && Date.now() < until) {

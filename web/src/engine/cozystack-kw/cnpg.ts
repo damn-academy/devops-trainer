@@ -17,7 +17,7 @@ import { apiPath, Kube, setCondition, type Obj } from './client';
 import { quantityBytes, quantityCores } from './tenant';
 import { registerState } from './ext';
 import { withStateMutation } from './state/barrier';
-import { dropDatabase } from './psql';
+import { dropDatabase, onServerSetting } from './psql';
 
 const CNPG = 'postgresql.cnpg.io/v1';
 export const PHASE = {
@@ -66,11 +66,33 @@ export interface CnpgEmulator {
 
 // E3: counters are facts and must not restart on reload.
 const hist = new Map<string, { failovers: number; switchovers: number }>();
+/**
+ * Parameters of the postmaster context (PostgreSQL 18 guc_tables.c
+ * PGC_POSTMASTER): a changed value takes effect only after a restart, so
+ * CloudNativePG 1.30 restarts the instances (postgresql_conf: «If the change
+ * involves a parameter requiring a restart, the operator will perform a
+ * rolling upgrade»), replicas first, the primary in place.
+ */
+export const RESTART_PARAMETERS = new Set(['max_connections', 'shared_buffers', 'max_wal_senders', 'max_worker_processes', 'max_locks_per_transaction', 'max_pred_locks_per_transaction', 'max_prepared_transactions', 'max_replication_slots', 'wal_level', 'wal_buffers', 'wal_log_hints', 'huge_pages', 'max_files_per_process', 'superuser_reserved_connections', 'reserved_connections', 'track_commit_timestamp', 'max_logical_replication_workers', 'autovacuum_max_workers', 'track_activity_query_size', 'shared_preload_libraries']);
+/** The restart-context parameters each instance (namespace/pod) started with. */
+const loaded = new Map<string, Record<string, string>>();
+const restartParameters = (c: Obj): Record<string, string> => Object.fromEntries(Object.entries((c.spec?.postgresql?.parameters ?? {}) as Record<string, unknown>).filter(([k]) => RESTART_PARAMETERS.has(k.toLowerCase())).map(([k, v]) => [k.toLowerCase(), String(v)]).sort(([a], [b]) => a.localeCompare(b)));
+const sameParameters = (a: Record<string, string>, b: Record<string, string>) => JSON.stringify(a) === JSON.stringify(b);
+/** Primaries by cluster key, for the SHOW of a parameter in psql. */
+const primaries = new Map<string, string>();
+onServerSetting((cluster, name) => {
+  const pod = primaries.get(cluster);
+  return pod ? loaded.get(`${cluster.split('/')[0]}/${pod}`)?.[name] : undefined;
+});
 registerState('cnpg', {
-  async save() { return [...hist]; },
+  async save() { return { hist: [...hist], loaded: [...loaded], primaries: [...primaries] }; },
   async load(data) {
-    hist.clear();
-    for (const [key, value] of (data ?? []) as [string, { failovers: number; switchovers: number }][]) hist.set(key, value);
+    hist.clear(); loaded.clear(); primaries.clear();
+    // Older saves kept only the counters, as an array.
+    const d = (Array.isArray(data) ? { hist: data } : data ?? {}) as { hist?: [string, { failovers: number; switchovers: number }][]; loaded?: [string, Record<string, string>][]; primaries?: [string, string][] };
+    for (const [key, value] of d.hist ?? []) hist.set(key, value);
+    for (const [key, value] of d.loaded ?? []) loaded.set(key, value);
+    for (const [key, value] of d.primaries ?? []) primaries.set(key, value);
   },
 });
 
@@ -256,17 +278,24 @@ export function startCnpg(kube: Kube, onLog: (s: string) => void = () => {}, ste
     const cordoned = new Set(nodes.filter((x) => x.spec?.unschedulable).map((x) => x.metadata.name));
     const podReady = (p: Obj) => p.status?.phase === 'Running' && readyNodes.has(p.spec?.nodeName) && (p.status?.conditions ?? []).some((y: Obj) => y.type === 'Ready' && y.status === 'True');
     const primaryName: string = c.status?.currentPrimary ?? `${c.metadata.name}-1`;
+    primaries.set(`${ns}/${c.metadata.name}`, primaryName);
+    // An instance that became ready runs with the parameters the Cluster had when it started.
+    const wanted = restartParameters(c);
+    for (const p of pods) if (podReady(p) && !loaded.has(`${ns}/${p.metadata.name}`)) loaded.set(`${ns}/${p.metadata.name}`, wanted);
+    const pending = (p: Obj) => !sameParameters(loaded.get(`${ns}/${p.metadata.name}`) ?? wanted, wanted);
     // CNPG rolling updates replace ready replicas before the primary. Never
     // restart a second instance while a replacement is still becoming ready.
     if (pods.length === n && pods.every(podReady)) {
       const stale = [...pods].sort((a, b) => Number(a.metadata.name === primaryName) - Number(b.metadata.name === primaryName)).find((p) => {
         const container = p.spec.containers.find((x: Obj) => x.name === 'postgres');
-        return container?.image !== targetImage(c) || !sameResources(container?.resources, c.spec.resources);
+        return container?.image !== targetImage(c) || !sameResources(container?.resources, c.spec.resources) || pending(p);
       });
       if (stale) {
-        // CNPG 1.30.0 cluster_upgrade.go and specs/podspec_diff.go.
-        const image = stale.spec.containers.find((x: Obj) => x.name === 'postgres')?.image;
-        const reason = image !== targetImage(c) ? `the instance is using a different image: ${image} -> ${targetImage(c)}` : 'original and target PodSpec differ in containers: container postgres differs in resources';
+        // CNPG 1.30.0 cluster_upgrade.go and specs/podspec_diff.go; a pending restart (pg_settings.pending_restart) of a parameter.
+        const container = stale.spec.containers.find((x: Obj) => x.name === 'postgres');
+        const image = container?.image;
+        const reason = image !== targetImage(c) ? `the instance is using a different image: ${image} -> ${targetImage(c)}` : !sameResources(container?.resources, c.spec.resources) ? 'original and target PodSpec differ in containers: container postgres differs in resources' : 'Postgres needs a restart to apply some configuration changes';
+        loaded.delete(`${ns}/${stale.metadata.name}`);
         await setStatus(c, { phase: stale.metadata.name === primaryName ? PHASE.restartingPrimary : PHASE.upgrading, phaseReason: `Restarting instance ${stale.metadata.name}, because: ${reason}`, conditions: conditionsFor(c, false, 'ClusterIsNotReady', 'Cluster Is Not Ready') });
         await kube.del(apiPath('v1', 'pods', ns, stale.metadata.name), { gracePeriodSeconds: 0 });
         return;
@@ -389,6 +418,8 @@ export function startCnpg(kube: Kube, onLog: (s: string) => void = () => {}, ste
     if (type === 'DELETED') {
       const key = `${c.metadata.namespace}/${c.metadata.name}`;
       known.delete(key);
+      primaries.delete(key);
+      for (const k of [...loaded.keys()]) if (k.startsWith(`${c.metadata.namespace}/${c.metadata.name}-`)) loaded.delete(k);
       void dropDatabase(key).catch((error) => onLog(`${key}: database cleanup: ${String(error)}`));
     }
     else void run(c);
