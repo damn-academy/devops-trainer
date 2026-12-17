@@ -1,0 +1,264 @@
+// The C1 labs end to end on the in-tab Cozystack under Node, as
+// cozystack-lab-e2e.test.ts does for C0: the platform boots once, each lab's
+// prepare and setup run as the stage runs them, then a reference solution
+// goes through the learner's doors (the terminal shell as the lab's
+// identity, the console host for console steps) and every goal must tick on
+// the facts the stage collects. Each lab also tries a wrong path first and
+// checks that it does not reach the lab's final goal. Tenant clusters run
+// their own kube.wasm in a worker thread (cozystack-tenant-runtime-node.ts).
+//
+//   COZYSTACK_KW=/w/kw npx vitest run tests/cozystack-c1-labs-e2e.test.ts --maxWorkers=1
+//   C1_LABS_ONLY=c1.order-cluster,c1.front-cluster … runs only those labs (each prepares what it needs).
+//
+// One describe per lab, keyed by its id, so that the groups of labs merge without conflicts.
+
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { C1_LABS } from '../src/blocks/cozystack/c1/labs';
+import type { Bundle } from '../src/engine/cozystack-kw/helm';
+import type { CozyFacts, CozyLab, CozyStepFacts, IdentityId } from '../src/engine/cozystack-kw/lab-types';
+import type { CozystackTab, Identity } from '../src/engine/cozystack-kw/platform';
+import type { Recorder } from '../src/engine/cozystack-kw/record';
+import type { CozyShell } from '../src/engine/cozystack-kw/shell';
+import type { ShellIO } from '../src/engine/cloudlab/shell';
+import { hardTimeout } from './heavy-timeout';
+import { nodeTenantRuntime } from './cozystack-tenant-runtime-node';
+
+hardTimeout('cozystack-c1-labs-e2e', Number(process.env.HEAVY_TEST_TIMEOUT_MS ?? 120 * 60_000));
+
+const DIR = process.env.COZYSTACK_KW ?? '';
+const enabled = !!DIR && ['kube.wasm', 'wasm_exec.js', 'cozy.wasm', 'cozystack-bundle.json'].every((f) => existsSync(`${DIR}/${f}`));
+const ONLY = (process.env.C1_LABS_ONLY ?? '').split(',').filter(Boolean);
+const runs = (id: string) => !ONLY.length || ONLY.includes(id);
+
+/** The shared harness: one platform for every lab of the file. */
+const h = {
+  tab: undefined as unknown as CozystackTab,
+  record: undefined as unknown as Recorder,
+  sh: undefined as unknown as CozyShell,
+  collect: undefined as unknown as (tab: CozystackTab, r: Recorder) => Promise<CozyFacts>,
+  prepareLab: undefined as unknown as typeof import('../src/engine/cozystack-kw/prepare').prepareLab,
+  consoleHost: undefined as unknown as typeof import('../src/engine/cozystack-kw/console').consoleHost,
+  ids: [] as Identity[],
+  home: { tab: undefined as unknown as CozystackTab, files: {} as Record<string, string>, identity: 'platform-admin' as IdentityId, goals: {} as Record<string, [string, number][]> },
+  log: [] as string[],
+  t0: Date.now(),
+};
+const identity = () => h.ids.find((i) => i.id === h.home.identity)!;
+
+const until = async <T>(what: string, fn: () => Promise<T | undefined | false>, timeout = 300_000): Promise<T> => {
+  const end = Date.now() + timeout;
+  for (;;) {
+    const v = await fn();
+    if (v) return v;
+    if (Date.now() > end) throw new Error(`timed out: ${what}`);
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+};
+
+/** Runs a line in the terminal as the current identity; `keys` are typed into a command that reads raw keys. */
+const run = async (line: string, keys: string[] = [], stopAfterMs = 0): Promise<{ code: number; out: string }> => {
+  let out = '';
+  const ac = new AbortController();
+  const io = {
+    out: (s: string) => { out += s; }, err: (s: string) => { out += s; }, clear: () => {}, signal: ac.signal, cols: 200, rows: 50,
+    keys: (fn: (d: string) => void) => {
+      void (async () => { for (const k of keys) { await new Promise((r) => setTimeout(r, 50)); fn(k); } })();
+      return () => {};
+    },
+  } as unknown as ShellIO;
+  if (stopAfterMs) setTimeout(() => ac.abort(), stopAfterMs);
+  const code = await h.sh.run(line, io);
+  h.log.push(`${Date.now() - h.t0} [${h.home.identity}] $ ${line} -> ${code}\n${out.slice(0, 800)}`);
+  return { code, out };
+};
+export const as = (id: IdentityId) => { h.home.identity = id; };
+
+/** The learner's edit of a home file: each [field, value] fills the next blank `field: ""` in order. */
+const fill = (file: string, values: [string, string][]) => {
+  let t = h.home.files[file];
+  expect(t, file).toBeTruthy();
+  for (const [k, v] of values) {
+    const re = new RegExp(`(\\b${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}: )""`);
+    expect(re.test(t), `${file}: ${k}`).toBe(true);
+    t = t.replace(re, `$1${v}`);
+  }
+  expect(t, `${file} still has blanks`).not.toMatch(/: ""/);
+  h.home.files[file] = t;
+};
+
+/** Polls the facts until every goal (up to `upTo`) holds, checking them as the workshop shell does (a reached goal stays reached). */
+const reach = async (lab: CozyLab, upTo?: string, timeout = 300_000) => {
+  const goals = lab.parts.flatMap((p) => p.goals);
+  const want = upTo ? goals.slice(0, goals.findIndex((g) => g.id === upTo) + 1) : goals;
+  const done = new Map<string, number>(h.home.goals[lab.id] ?? []);
+  let last: CozyFacts | undefined;
+  await until(`${lab.id} goals ${want.map((g) => g.id).join(',')}`, async () => {
+    last = await h.collect(h.tab, h.record);
+    const f: CozyStepFacts = { c: last, done, now: h.record.clock() };
+    for (const g of goals) if (!done.has(g.id) && g.check(f)) done.set(g.id, h.record.clock());
+    h.home.goals[lab.id] = [...done];
+    const missing = want.filter((g) => !done.has(g.id)).map((g) => g.id);
+    if (missing.length) h.log.push(`${Date.now() - h.t0} ${lab.id}: waiting for ${missing.join(', ')}`);
+    return missing.length === 0;
+  }, timeout).catch((e) => {
+    const c = last!;
+    h.log.push(`FACTS ${JSON.stringify({ apps: c.apps.filter((a) => a.ns.startsWith('tenant-academy')).map((a) => ({ ...a, spec: undefined })), clusters: c.clusters, pods: c.pods.filter((p) => p.ns === 'tenant-academy').map((p) => `${p.name} ${p.phase} ${p.ready}`), typed: c.typed.slice(-6).map((t) => ({ ...t, out: t.out.slice(0, 200) })) })}`);
+    throw e;
+  });
+  return done;
+};
+
+/** A goal does not hold on the current facts (the wrong path did not reach it). */
+const notYet = async (lab: CozyLab, goal: string) => {
+  const g = lab.parts.flatMap((p) => p.goals).find((x) => x.id === goal)!;
+  const c = await h.collect(h.tab, h.record);
+  expect(g.check({ c, done: new Map(h.home.goals[lab.id] ?? []), now: h.record.clock() }), `${lab.id}: ${goal} after a wrong path`).toBe(false);
+};
+
+const start = async (id: string) => {
+  const lab = C1_LABS[id];
+  expect(lab, id).toBeTruthy();
+  await h.prepareLab(h.home, lab, (s) => h.log.push(`${Date.now() - h.t0} prepare ${id}: ${s}`));
+  return lab;
+};
+
+describe.skipIf(!enabled)('C1 labs: every lab reaches its goals', () => {
+  beforeAll(async () => {
+    vm.runInThisContext(readFileSync(`${DIR}/wasm_exec.js`, 'utf8'));
+    const [kubeMod, cozyMod] = await Promise.all([WebAssembly.compile(readFileSync(`${DIR}/kube.wasm`)), WebAssembly.compile(readFileSync(`${DIR}/cozy.wasm`))]);
+    const platform = await import('../src/engine/cozystack-kw/platform');
+    h.ids = platform.IDENTITIES;
+    h.tab = await platform.bootCozystack({
+      kube: { wasmUrl: '', wasmModule: kubeMod, wasmExecUrl: '' },
+      cozy: cozyMod,
+      bundle: JSON.parse(readFileSync(`${DIR}/cozystack-bundle.json`, 'utf8')) as Bundle,
+      onLog: (l) => h.log.push(`${Date.now() - h.t0} ${l}`),
+      stepMs: 300,
+    });
+    const { configureTenantRuntime } = await import('../src/engine/cozystack-kw/tenantk8s/runtime');
+    configureTenantRuntime(await nodeTenantRuntime(DIR, kubeMod));
+    h.home.tab = h.tab;
+    const [{ newRecorder }, { CozyShell }, { splitArgs }, facts, prep, con] = await Promise.all([
+      import('../src/engine/cozystack-kw/record'), import('../src/engine/cozystack-kw/shell'), import('../src/engine/kube-wasm/loader'),
+      import('../src/engine/cozystack-kw/facts'), import('../src/engine/cozystack-kw/prepare'), import('../src/engine/cozystack-kw/console'),
+    ]);
+    h.record = newRecorder();
+    h.sh = new CozyShell(h.tab, identity, splitArgs, { files: () => h.home.files, record: h.record });
+    h.collect = facts.collectFacts;
+    h.prepareLab = prep.prepareLab;
+    h.consoleHost = con.consoleHost;
+    await until('three Ready nodes', async () => (await h.collect(h.tab, h.record)).nodes.filter((n) => n.ready).length === 3);
+  }, 600_000);
+  afterAll(() => {
+    h.tab?.stop();
+    // COZYSTACK_LAB_LOG=<file> keeps the whole trace (vitest drops console output of passing runs).
+    if (process.env.COZYSTACK_LAB_LOG) writeFileSync(process.env.COZYSTACK_LAB_LOG, h.log.join('\n'));
+  });
+
+  describe.runIf(runs('c1.order-cluster'))('c1.order-cluster', () => {
+    it('orders cluster front, watches it come up and reaches it with its kubeconfig', async () => {
+      const lab = await start('c1.order-cluster');
+      expect(h.home.identity).toBe('academy-admin');
+      await run('kubectl get resourcequota -n tenant-academy');
+      fill('front.yaml', [['name', 'front'], ['version', 'v1.35'], ['replicas', '2'], ['name', 'front-workers'], ['cluster', 'front'], ['minReplicas', '2'], ['maxReplicas', '3'], ['instanceType', 'u1.medium']]);
+      const a = await run('kubectl apply -f front.yaml');
+      expect(a.code, a.out).toBe(0);
+      await run('kubectl get kuberneteses.apps.cozystack.io,kubernetesnodeses.apps.cozystack.io -n tenant-academy');
+      await reach(lab, 'ordered');
+      await until('etcd and machines among the tenant pods', async () => {
+        const r = await run('kubectl get pods -n tenant-academy');
+        return /kubernetes-front-etcd/.test(r.out) && /virt-launcher/.test(r.out);
+      }, 900_000);
+      await reach(lab, 'pods');
+      await reach(lab, 'ready', 1_200_000);
+      // Wrong paths: the secret itself is forbidden, nodes of the platform are cluster-scoped.
+      const secret = await run('kubectl get secret kubernetes-front-admin-kubeconfig -n tenant-academy');
+      expect(secret.out).toMatch(/forbidden/i);
+      const nodes = await run('kubectl get nodes');
+      expect(nodes.code).not.toBe(0);
+      await notYet(lab, 'kubeconfig');
+      await notYet(lab, 'nodes');
+      const k = await run("kubectl get tenantsecret kubernetes-front-admin-kubeconfig -n tenant-academy -o jsonpath='{.data.super-admin\\.conf}' | base64 -d > front.kubeconfig");
+      expect(k.code, k.out).toBe(0);
+      expect(h.home.files['front.kubeconfig']).toContain('kind: Config');
+      const n = await run('kubectl --kubeconfig front.kubeconfig get nodes');
+      expect(n.code, n.out).toBe(0);
+      await reach(lab);
+    }, 1_800_000);
+  });
+  describe.runIf(runs('c1.front-cluster'))('c1.front-cluster', () => {
+    it('runs web in front, scales it without touching the quota, reads its log and goes back to two pods', async () => {
+      const lab = await start('c1.front-cluster');
+      expect(h.home.files['front.kubeconfig']).toContain('kind: Config');
+      // Wrong path: the manifest without the kubeconfig goes to the platform cluster and is refused.
+      fill('web.yaml', [['replicas', '2'], ['app', 'web'], ['app', 'web'], ['port', '80']]);
+      const wrong = await run('kubectl apply -f web.yaml');
+      expect(wrong.code).not.toBe(0);
+      await notYet(lab, 'deployed');
+      const a = await run('kubectl --kubeconfig front.kubeconfig apply -f web.yaml');
+      expect(a.code, a.out).toBe(0);
+      await reach(lab, 'deployed');
+      await until('pods on both nodes', async () => {
+        await run('kubectl --kubeconfig front.kubeconfig get pods -o wide');
+        const c = await h.collect(h.tab, h.record);
+        return C1_LABS['c1.front-cluster'].parts[1].goals[0].check({ c, done: new Map(), now: 0 });
+      });
+      await run('kubectl get resourcequota -n tenant-academy');
+      await run('kubectl --kubeconfig front.kubeconfig scale deployment web --replicas=3');
+      await reach(lab, 'scaled');
+      await run('kubectl get resourcequota -n tenant-academy');
+      await reach(lab, 'quota-same');
+      // Wrong path for the last part: a log from the platform cluster is refused and does not count as the frontend's log.
+      const pod = (await run('kubectl get pods -n tenant-academy -o name')).out.split('\n').find((l) => l.startsWith('pod/kubernetes-front-etcd'))!.slice(4);
+      const refused = await run(`kubectl logs ${pod} -n tenant-academy`);
+      expect(refused.out).toMatch(/forbidden/i);
+      await notYet(lab, 'logs');
+      const logs = await run('kubectl --kubeconfig front.kubeconfig logs deployment/web');
+      expect(logs.code, logs.out).toBe(0);
+      await run('kubectl --kubeconfig front.kubeconfig scale deployment web --replicas=2');
+      await reach(lab);
+    }, 1_800_000);
+  });
+  describe.runIf(runs('c1.db-external'))('c1.db-external', () => {
+    const mint = async () => {
+      const m = await run('kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-reports.analyst/mint -f credential-request.json');
+      expect(m.code, m.out).toBe(0);
+      return /"password":\s*"([^"]+)"/.exec(m.out)![1];
+    };
+    it('opens reports on an external address, connects with TLS only, and closes it again', async () => {
+      const lab = await start('c1.db-external');
+      fill('reports-external.yaml', [['external', 'true']]);
+      const a = await run('kubectl apply -f reports-external.yaml');
+      expect(a.code, a.out).toBe(0);
+      await reach(lab, 'external');
+      const ip = await until('external address', async () => /postgres-reports-external-write\s+LoadBalancer\s+\S+\s+(\d+\.\d+\.\d+\.\d+)/.exec((await run('kubectl get svc -n tenant-academy')).out)?.[1]);
+      await reach(lab, 'address');
+      const password = await until('a fresh credential', async () => { try { return await mint(); } catch { return undefined; } }, 60_000);
+      await reach(lab, 'minted');
+      const plain = await run(`PGPASSWORD=${password} psql "host=${ip} user=analyst dbname=reports sslmode=disable"`);
+      expect(plain.out).toContain('pg_hba.conf rejects connection');
+      const tls = await run(`PGPASSWORD=${password} psql "host=${ip} user=analyst dbname=reports sslmode=require"`);
+      expect(tls.code, tls.out).toBe(0);
+      expect(tls.out).toContain('SSL connection');
+      const rows = await run('SELECT * FROM daily_totals;');
+      expect(rows.out).toMatch(/\(3 rows\)/);
+      await run('\\q');
+      await reach(lab, 'plain-refused');
+      // Wrong path: a manifest with only `external: false` also drops users and databases, and analyst with them.
+      h.home.files['partial.yaml'] = 'apiVersion: apps.cozystack.io/v1alpha1\nkind: Postgres\nmetadata:\n  name: reports\n  namespace: tenant-academy\nspec:\n  external: false\n';
+      expect((await run('kubectl apply -f partial.yaml')).code).toBe(0);
+      await until('external service gone', async () => !/postgres-reports-external-write/.test((await run('kubectl get svc -n tenant-academy')).out));
+      await notYet(lab, 'closed');
+      h.home.files['reports-external.yaml'] = h.home.files['reports-external.yaml'].replace('external: true', 'external: false');
+      expect((await run('kubectl apply -f reports-external.yaml')).code).toBe(0);
+      await reach(lab, 'closed');
+      const again = await until('analyst is back', async () => { try { return await mint(); } catch { return undefined; } }, 120_000);
+      const inside = await run(`PGPASSWORD=${again} psql -h postgres-reports-rw.tenant-academy -U analyst reports`);
+      expect(inside.code, inside.out).toBe(0);
+      await run('\\q');
+      await reach(lab);
+    }, 1_200_000);
+  });
+});

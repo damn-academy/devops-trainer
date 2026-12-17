@@ -1,0 +1,170 @@
+// Helpers of the C1 labs on the team's own cluster `front` (modules 9–12):
+// the manifests of module 9 with their values, the checks on the tenant
+// cluster facts, and the setup steps that bring a lab opened by a direct link
+// to the state the earlier labs leave. Facts: engine/cozystack-kw/tenantk8s
+// (E4), charts packages/apps/kubernetes and kubernetes-nodes of v1.8.0.
+
+import type { CozyFacts, LabSetup, TenantClusterFact, TypedFact } from '../../../../engine/cozystack-kw/lab-types';
+import { NS, TENANT_ACADEMY, app, isTrue } from '../../c0/labs/common';
+
+export { NS, TENANT_ACADEMY, app, isTrue };
+
+/** Module 9's cluster: two control plane instances, Kubernetes v1.35 (packages/apps/kubernetes/values.yaml). */
+export const KUBERNETES_FRONT = `apiVersion: apps.cozystack.io/v1alpha1
+kind: Kubernetes
+metadata:
+  name: front
+  namespace: tenant-academy
+spec:
+  version: v1.35
+  controlPlane:
+    replicas: 2
+`;
+
+/** The pool of module 9: the object is named <cluster>-<pool> (kubernetes-nodes templates/_helpers.tpl). */
+export const NODES_FRONT_WORKERS = `apiVersion: apps.cozystack.io/v1alpha1
+kind: KubernetesNodes
+metadata:
+  name: front-workers
+  namespace: tenant-academy
+spec:
+  cluster: front
+  minReplicas: 2
+  maxReplicas: 3
+  instanceType: u1.medium
+`;
+
+/** The quota the platform team gives academy for its cluster (lesson node-groups counts ~12.9 CPU and 52Gi for front). */
+export const CLUSTER_QUOTA = { cpu: '24', memory: '64Gi', storage: '150Gi' };
+
+/** The kubeconfig secret of a cluster (Kamaji admin-kubeconfig, read through tenantsecrets). */
+export const FRONT_SECRET = 'kubernetes-front-admin-kubeconfig';
+
+export const front = (c: CozyFacts): TenantClusterFact | undefined => (c.clusters ?? []).find((x) => x.name === 'front' && x.ns === NS);
+
+/** Cluster front runs: control plane Ready and at least `nodes` Ready nodes. */
+export const frontUp = (c: CozyFacts, nodes = 2): boolean => {
+  const f = front(c);
+  return !!f && f.controlPlane === 'Ready' && f.nodes.filter((n) => n.ready).length >= nodes;
+};
+
+export const deployment = (c: CozyFacts, name: string, ns = 'default') => front(c)?.inside.deployments.find((d) => d.name === name && d.ns === ns);
+
+/**
+ * Where a typed kubectl or flux line went. The context name comes from the
+ * kubeconfig the learner used, and a real platform's secret may name it
+ * otherwise, so goals only tell the platform (`management`, the tab's own
+ * identity) from a cluster reached through a kubeconfig file. The lab's
+ * tenant administrator kubeconfig for Flux (context `academy`) also points
+ * at the platform.
+ */
+export const PLATFORM_CONTEXTS = ['management', 'academy'];
+export type Where = 'platform' | 'cluster';
+export const wentTo = (t: TypedFact): Where | undefined => (t.context === undefined ? undefined : PLATFORM_CONTEXTS.includes(t.context) ? 'platform' : 'cluster');
+
+/** A command the learner typed in the platform cluster or in the team's cluster. */
+export function typedIn(c: CozyFacts, where: Where, line: RegExp, test: (t: TypedFact) => boolean = (t) => t.exit === 0): TypedFact | undefined {
+  return c.typed.find((t) => wentTo(t) === where && line.test(t.line) && test(t));
+}
+
+/** Lines of an output that look like `<name> ... Ready ...` rows of `kubectl get nodes`. */
+export const readyRows = (out: string): number => out.split('\n').filter((l) => /^\S+\s+Ready\s/.test(l)).length;
+
+const kubeTrue = 'jsonpath={.status.conditions[?(@.type=="Ready")].status}';
+
+async function readyApp(s: LabSetup, plural: string, name: string): Promise<boolean> {
+  const r = await s.kubectl(['get', `${plural}.apps.cozystack.io`, name, '-n', NS, '-o', kubeTrue]);
+  return r.code === 0 && r.stdout.trim() === 'True';
+}
+
+async function exists(s: LabSetup, plural: string, name: string): Promise<boolean> {
+  return (await s.kubectl(['get', `${plural}.apps.cozystack.io`, name, '-n', NS, '-o', 'name'])).code === 0;
+}
+
+/** Ready nodes of cluster front, as its own API server reports them. */
+export async function frontNodesReady(s: LabSetup): Promise<number> {
+  const r = await s.clusterKubectl('front', ['get', 'nodes', '-o', 'jsonpath={range .items[*]}{.status.conditions[?(@.type=="Ready")].status}{"\\n"}{end}']);
+  return r.code === 0 ? r.stdout.split('\n').filter((x) => x.trim() === 'True').length : 0;
+}
+
+/** Tenant academy exists and has at least the quota the cluster needs. */
+export async function ensureClusterQuota(s: LabSetup): Promise<void> {
+  if ((await s.kubectl(['get', 'tenants.apps.cozystack.io', 'academy', '-n', 'tenant-root', '-o', 'name'])).code !== 0) {
+    await s.kubectl(['create', '-f', '-'], TENANT_ACADEMY);
+  }
+  const cur = await s.kubectl(['get', 'tenants.apps.cozystack.io', 'academy', '-n', 'tenant-root', '-o', 'jsonpath={.spec.resourceQuotas.cpu}']);
+  if (cur.code !== 0 || Number(cur.stdout.trim() || 0) < Number(CLUSTER_QUOTA.cpu)) {
+    const r = await s.kubectl(['patch', 'tenants.apps.cozystack.io', 'academy', '-n', 'tenant-root', '--type', 'merge', '-p', JSON.stringify({ spec: { resourceQuotas: CLUSTER_QUOTA } })]);
+    if (r.code) throw new Error(`quota of academy: ${r.stderr}`);
+  }
+  await s.until('tenant academy', async () => (await s.kubectl(['get', 'tenants.apps.cozystack.io', 'academy', '-n', 'tenant-root', '-o', kubeTrue])).stdout.trim() === 'True');
+  await s.until('namespace tenant-academy', async () => (await s.kubectl(['get', 'ns', NS, '-o', 'name'])).code === 0);
+}
+
+/** The admin kubeconfig of front from its secret, as `kubectl get tenantsecret … | base64 -d` gives it. */
+export async function frontKubeconfig(s: LabSetup): Promise<string> {
+  const r = await s.kubectl(['get', 'secret', FRONT_SECRET, '-n', NS, '-o', 'jsonpath={.data.super-admin\\.conf}']);
+  if (r.code || !r.stdout.trim()) throw new Error(`kubeconfig of front: ${r.stderr}`);
+  return atob(r.stdout.trim());
+}
+
+/**
+ * Cluster front of module 9 when a lab is opened by a direct link: the
+ * quota, the two applications, a running control plane with two Ready
+ * nodes and `~/front.kubeconfig`. An existing cluster is kept as it is.
+ */
+export async function ensureFront(s: LabSetup): Promise<void> {
+  await ensureClusterQuota(s);
+  if (!(await exists(s, 'kuberneteses', 'front'))) await s.kubectl(['create', '-f', '-'], KUBERNETES_FRONT);
+  if (!(await exists(s, 'kubernetesnodeses', 'front-workers'))) await s.kubectl(['create', '-f', '-'], NODES_FRONT_WORKERS);
+  await s.until('cluster front', async () => (await readyApp(s, 'kuberneteses', 'front')) && (await frontNodesReady(s)) >= 2, 900_000);
+  if (!s.files['front.kubeconfig']) s.files['front.kubeconfig'] = await frontKubeconfig(s);
+}
+
+/** Deployment web and Service web of module 9 in cluster front (2 pods of nginx:1.27). */
+export const WEB = `apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: default
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+      - name: web
+        image: nginx:1.27
+        ports:
+        - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: default
+spec:
+  selector:
+    app: web
+  ports:
+  - port: 80
+    targetPort: 80
+`;
+
+/** Deployment web with `replicas` ready pods in front (created from WEB if missing). */
+export async function ensureWeb(s: LabSetup, replicas = 2): Promise<void> {
+  if ((await s.clusterKubectl('front', ['get', 'deployment', 'web', '-n', 'default', '-o', 'name'])).code !== 0) {
+    const r = await s.clusterKubectl('front', ['apply', '-f', '-'], WEB);
+    if (r.code) throw new Error(`web in front: ${r.stderr}`);
+  }
+  await s.clusterKubectl('front', ['scale', 'deployment', 'web', '-n', 'default', `--replicas=${replicas}`]);
+  await s.until('web in front', async () => {
+    const r = await s.clusterKubectl('front', ['get', 'deployment', 'web', '-n', 'default', '-o', 'jsonpath={.status.readyReplicas}']);
+    return Number(r.stdout.trim() || 0) === replicas;
+  });
+}
