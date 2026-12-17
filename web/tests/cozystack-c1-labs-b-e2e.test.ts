@@ -295,7 +295,15 @@ describe.skipIf(!enabled)('c1.restore-orders', () => {
     // The final goal: the same backup without a time replays the deletion too.
     h.home.files['latest.yaml'] = 'apiVersion: backups.cozystack.io/v1alpha1\nkind: RestoreJob\nmetadata:\n  name: orders-to-latest\n  namespace: tenant-academy\nspec:\n  backupRef:\n    name: orders-adhoc\n  targetApplicationRef:\n    apiGroup: apps.cozystack.io\n    kind: Postgres\n    name: orders-latest\n';
     expect((await h.run('kubectl apply -f latest.yaml')).code).toBe(0);
-    await h.until('latest Succeeded', async () => /^orders-to-latest\s+Succeeded\b/m.test((await h.run('kubectl get restorejobs.backups.cozystack.io -n tenant-academy')).out), 600_000);
+    await h.until('latest Succeeded', async () => /^orders-to-latest\s+Succeeded\b/m.test((await h.run('kubectl get restorejobs.backups.cozystack.io -n tenant-academy')).out), 600_000).catch(async (e) => {
+      // Where the restore waits: the state barrier's holder and the databases' history.
+      const { barrierHolder } = await import('../src/engine/cozystack-kw/state/barrier');
+      const psql = await import('../src/engine/cozystack-kw/psql');
+      const { archiveStats } = await import('../src/engine/cozystack-kw/state/backup-data');
+      h.log.push(`RESTORE STUCK barrier ${JSON.stringify(barrierHolder() ?? null)}; archive ${JSON.stringify(archiveStats)}; open ${JSON.stringify(psql.databaseDebug())}`);
+      h.log.push(`DB HISTORY\n${psql.databaseHistory().join('\n')}`);
+      throw e;
+    });
     // Wrong path: the rows are not printed yet, so the goal waits.
     expect(await h.holds(lab, 'latest-restored')).toBe(false);
     await h.run('psql -h postgres-orders-latest-rw.tenant-academy app');
