@@ -7,6 +7,8 @@ const url = process.env.URL ?? 'http://127.0.0.1:5183/';
 const browser = await chromium.launch({ headless: true });
 process.on('SIGTERM', async () => { await browser.close(); process.exit(143); });
 const context = await browser.newContext({ viewport: { width: 1600, height: 1000 } });
+// GOENV='{"kube":{"GOMEMLIMIT":"950MiB"}}' overrides the Go runtime settings for an experiment.
+if (process.env.GOENV) await context.addInitScript((env) => { globalThis.__cozystackGoEnv = JSON.parse(env); }, process.env.GOENV);
 const page = await context.newPage();
 const cdp = await context.newCDPSession(page);
 await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.CPU ?? 2) });
