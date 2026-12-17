@@ -274,7 +274,8 @@ spec:
     replicas: 3
 `);
       await reach(lab, 'kafka', 900_000);
-      const p = await run('kafka-console-producer --bootstrap-server kafka-events-kafka-bootstrap.tenant-academy:9092 --topic orders', ['{"order":1001,"status":"created"}\r', '\x04'], 8000);
+      // The topic follows the ready Kafka a little later (Strimzi's topic operator): a learner sends again on UNKNOWN_TOPIC_OR_PARTITION.
+      const p = await until('the event is sent', async () => { const r = await run('kafka-console-producer --bootstrap-server kafka-events-kafka-bootstrap.tenant-academy:9092 --topic orders', ['{"order":1001,"status":"created"}\r', '\x04'], 8000); return r.code === 0 && r; }, 300_000);
       h.log.push(`producer exit ${p.code}`);
       await reach(lab, 'event', 120_000);
     }, 1_200_000);
