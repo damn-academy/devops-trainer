@@ -12,7 +12,7 @@
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
 import { typedOk } from '../../c0/labs/common';
-import { FRONT_SECRET, NS, app, ensureClusterQuota, frontUp, isTrue, readyRows, typedIn } from './clusters';
+import { NS, app, ensureClusterQuota, frontUp, isTrue, readyRows, typedIn } from './clusters';
 
 const FRONT_BLANK = bi(`apiVersion: apps.cozystack.io/v1alpha1
 kind: Kubernetes
@@ -60,6 +60,10 @@ spec:
 `);
 
 const academyIds = ['academy-admin', 'academy-super-admin', 'academy-view'];
+
+/** A kubeconfig of cluster front as Kamaji writes it into kubernetes-front-admin-kubeconfig (tenantk8s/contexts.ts clusterConfig): its server is the cluster's API. */
+export const frontKubeconfigFile = (text: string): boolean => /^kind:\s*Config\s*$/m.test(text)
+  && /^\s*server:\s*https:\/\/kubernetes-front\.tenant-academy\.\S+\s*$/m.test(text) && /^\s*token:\s*\S+/m.test(text);
 
 const ordered = (c: CozyFacts): boolean => {
   const k = app(c, 'Kubernetes', 'front');
@@ -181,8 +185,11 @@ export const orderCluster: CozyLab = {
             '`kubectl get tenantsecret kubernetes-front-admin-kubeconfig -n tenant-academy -o jsonpath=\'{.data.super-admin\\.conf}\' | base64 -d > front.kubeconfig`',
             '`kubectl get tenantsecret kubernetes-front-admin-kubeconfig -n tenant-academy -o jsonpath=\'{.data.super-admin\\.conf}\' | base64 -d > front.kubeconfig`',
           ),
-          check: (f) => f.c.typed.some((t) => t.exit === 0 && t.context === 'management' && academyIds.includes(t.who)
-            && /\btenantsecrets?(\.core\.cozystack\.io)?\b/.test(t.line) && t.line.includes(FRONT_SECRET) && /\bbase64\s+(-d|--decode)\b/.test(t.line) && />\s*(~\/)?front\.kubeconfig\s*$/.test(t.line)),
+          // Judged by what the file holds, whatever command wrote it: jsonpath and base64 -d, the go-template of the chart's NOTES.txt, or another key of the same secret.
+          check: (f) => {
+            const last = f.c.typed.filter((t) => t.exit === 0 && academyIds.includes(t.who) && t.wrote?.path === 'front.kubeconfig').at(-1);
+            return !!last && frontKubeconfigFile(last.wrote!.content);
+          },
         },
         {
           id: 'nodes',

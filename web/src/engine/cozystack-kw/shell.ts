@@ -165,6 +165,8 @@ export class CozyShell implements Machine {
     if (targets.length && code === 0) {
       const path = workspace.path(targets[0]);
       this.files()[path] = (redirect.append ? this.files()[path] ?? '' : '') + redirected;
+      // What the line left in the file, so that a goal can judge a saved file by its content, whatever command wrote it.
+      fact.wrote = { path, content: this.files()[path].slice(0, 16_384) };
     }
     fact.exit = code;
     fact.out = clip(captured);

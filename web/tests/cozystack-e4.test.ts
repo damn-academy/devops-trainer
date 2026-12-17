@@ -171,3 +171,22 @@ describe('E4 worker nodes', () => {
     expect(JSON.parse(status.body).status.nodeInfo.kubeletVersion).toBe('v1.35.6');
   });
 });
+
+describe('E4 a saved kubeconfig is judged by its content', () => {
+  it('records the file a redirect wrote, so the go-template of the chart NOTES.txt counts like jsonpath and base64 -d', async () => {
+    const { newRecorder } = await import('../src/engine/cozystack-kw/record');
+    const { frontKubeconfigFile } = await import('../src/blocks/cozystack/c1/labs/order-cluster');
+    const config = clusterConfig('front', 'https://kubernetes-front.tenant-academy.tab.invalid', 'capability');
+    // kubectl's go-template output of `printf "%s\n" (index .data "super-admin.conf" | base64decode)` (kubernetes chart NOTES.txt).
+    const tab = { kubectl: vi.fn(async () => ok(`${config}\n`)) } as unknown as CozystackTab;
+    const files: Record<string, string> = {};
+    const record = newRecorder();
+    const shell = new CozyShell(tab, () => ({ id: 'academy-admin', user: 'erin@example.org', groups: [] }), splitArgs, { files: () => files, record });
+    await shell.exec(`kubectl get tenantsecret kubernetes-front-admin-kubeconfig -n tenant-academy -o go-template='{{ printf "%s\\n" (index .data "super-admin.conf" | base64decode) }}' > front.kubeconfig`);
+    const fact = record.typed.at(-1)!;
+    expect(fact.wrote).toEqual({ path: 'front.kubeconfig', content: `${config}\n` });
+    expect(frontKubeconfigFile(fact.wrote!.content)).toBe(true);
+    // The base64 value itself, saved without decoding, is not a kubeconfig.
+    expect(frontKubeconfigFile(btoa(config))).toBe(false);
+  });
+});
