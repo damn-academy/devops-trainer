@@ -144,7 +144,7 @@ export const bucketExports: CozyLab = {
       minutes: '20–28',
       body: [
         bi(
-          'Заявку первого бакета платформа создала с классом `tenant-root`, и ключей для неё драйвер не выдавал. Секрет ключей рисует релиз `bucket-exports-system` при установке бакета и только тогда, когда драйвер хранилища ключи уже выдал, а сам по себе позже он не появится. Поэтому от имени erin удалите бакет командой `kubectl delete buckets.apps.cozystack.io -n tenant-academy exports` и закажите его заново командой `kubectl apply -f bucket-exports.yaml`. Файлов в нём не было, так что команда ничего не теряет. Дождитесь, пока READY и WORKLOADS станут True.',
+          'Заявку первого бакета платформа создала с классом `tenant-root`, и ключей для неё драйвер не выдавал. Секрет ключей рисует релиз `bucket-exports-system` при установке бакета и только тогда, когда драйвер хранилища ключи уже выдал, а сам по себе позже он не появится. Поэтому от имени erin удалите бакет командой `kubectl delete buckets.apps.cozystack.io -n tenant-academy exports` и закажите его заново командой `kubectl apply -f bucket-exports.yaml`. Файлов в бакете не было, поэтому удалить его можно без опасений. Дождитесь, пока READY и WORKLOADS станут True.',
           'The platform created the first bucket’s claim with the class `tenant-root`, and the driver issued no keys for it. The keys secret is drawn by the release `bucket-exports-system` when the bucket is installed, and only if the store’s driver has already issued the keys; it does not appear later by itself. So, as erin, delete the bucket with `kubectl delete buckets.apps.cozystack.io -n tenant-academy exports` and order it again with `kubectl apply -f bucket-exports.yaml`. It held no files, so the team loses nothing. Wait until READY and WORKLOADS are True.',
         ),
         bi(
@@ -176,11 +176,11 @@ export const bucketExports: CozyLab = {
       minutes: '28–32',
       body: [
         bi(
-          'Передайте ключи клиенту через переменные окружения: `export AWS_ACCESS_KEY_ID=<accessKey>` и `export AWS_SECRET_ACCESS_KEY=<secretKey>`, подставив раскодированные значения. Загрузите файл: `aws s3 cp orders-2026-12-14.csv s3://<bucketName>/ --endpoint-url https://<endpoint>`. Имя бакета берите из поля `bucketName`: драйвер назначил бакету своё имя, и с именем `exports` хранилище ответит отказом, потому что ключам `uploader` такой бакет не принадлежит.',
+          'Передайте ключи клиенту через переменные окружения: `export AWS_ACCESS_KEY_ID=<accessKey>` и `export AWS_SECRET_ACCESS_KEY=<secretKey>`, подставив раскодированные значения. Загрузите файл командой `aws s3 cp orders-2026-12-14.csv s3://<bucketName>/ --endpoint-url https://<endpoint>`. Имя бакета берите из поля `bucketName`: драйвер назначил бакету своё имя, и с именем `exports` хранилище ответит отказом, потому что ключам `uploader` такой бакет не принадлежит.',
           'Hand the keys to the client through environment variables: `export AWS_ACCESS_KEY_ID=<accessKey>` and `export AWS_SECRET_ACCESS_KEY=<secretKey>`, with the decoded values filled in. Upload the file: `aws s3 cp orders-2026-12-14.csv s3://<bucketName>/ --endpoint-url https://<endpoint>`. Take the bucket’s name from the `bucketName` field: the driver gave the bucket a name of its own, and with the name `exports` the store answers with a refusal, because no such bucket belongs to the keys of `uploader`.',
         ),
         bi(
-          'Выведите содержимое бакета: `aws s3 ls s3://<bucketName>/ --endpoint-url https://<endpoint>`. В списке будет файл выгрузки с его размером.',
+          'Выведите содержимое бакета командой `aws s3 ls s3://<bucketName>/ --endpoint-url https://<endpoint>`. В списке будет файл выгрузки с его размером.',
           'List the bucket: `aws s3 ls s3://<bucketName>/ --endpoint-url https://<endpoint>`. The list shows the export file with its size.',
         ),
       ],
@@ -201,7 +201,7 @@ export const bucketExports: CozyLab = {
     },
     {
       id: 'readonly',
-      title: bi('Итоговая цель: аудитор только читает', 'Final goal: the auditor only reads'),
+      title: bi('Аудитор только читает', 'The auditor only reads'),
       minutes: '32–35',
       body: [
         bi(

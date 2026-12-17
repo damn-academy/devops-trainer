@@ -117,7 +117,7 @@ export const restoreOrders: CozyLab = {
       minutes: '0–6',
       body: [
         bi(
-          'Вы работаете как `erin@example.org`, администратор тенанта academy. У базы `orders` есть копия `orders-adhoc` с пятью заказами, её показывает `kubectl get backups.backups.cozystack.io -n tenant-academy`. Подключитесь к базе: `psql -h postgres-orders-rw.tenant-academy app` и добавьте заказ, которого в копии нет: `INSERT INTO orders (item) VALUES (\'after-backup\');`. Выйдите из psql командой `\\q` и выполните `date -u +%Y-%m-%dT%H:%M:%SZ`. Скопируйте напечатанное время: на этот момент вы будете восстанавливать базу.',
+          'Вы работаете как `erin@example.org`, администратор тенанта academy. У базы `orders` есть копия `orders-adhoc` с пятью заказами, её показывает `kubectl get backups.backups.cozystack.io -n tenant-academy`. Подключитесь к базе: `psql -h postgres-orders-rw.tenant-academy app` и добавьте заказ, которого в копии нет: `INSERT INTO orders (item) VALUES (\'after-backup\');`. Выйдите из psql командой `\\q` и выполните `date -u +%Y-%m-%dT%H:%M:%SZ`. Скопируйте напечатанное время, потому что на этот момент вы будете восстанавливать базу.',
           'You work as `erin@example.org`, the administrator of tenant academy. The database `orders` has the backup `orders-adhoc` with five orders; `kubectl get backups.backups.cozystack.io -n tenant-academy` shows it. Connect to the database with `psql -h postgres-orders-rw.tenant-academy app` and add an order that the backup does not have: `INSERT INTO orders (item) VALUES (\'after-backup\');`. Leave psql with `\\q` and run `date -u +%Y-%m-%dT%H:%M:%SZ`. Copy the printed time: you will restore the database to this moment.',
         ),
       ],
@@ -192,7 +192,7 @@ export const restoreOrders: CozyLab = {
         {
           id: 'restore-created',
           text: bi('RestoreJob восстанавливает orders-adhoc в orders-restored на записанное время', 'A RestoreJob restores `orders-adhoc` into `orders-restored` to the noted time'),
-          hint: bi('Впишите в `restorejob-orders.yaml` копию `orders-adhoc`, цель `orders-restored` и время из `date -u` и наберите `kubectl apply -f restorejob-orders.yaml`. Цель `orders` не годится: восстановление перезаписало бы рабочую базу.', 'Put the backup `orders-adhoc`, the target `orders-restored` and the time from `date -u` into `restorejob-orders.yaml` and type `kubectl apply -f restorejob-orders.yaml`. The target `orders` does not fit: the restore would overwrite the working database.'),
+          hint: bi('Впишите в `restorejob-orders.yaml` копию `orders-adhoc`, цель `orders-restored` и время из `date -u` и наберите `kubectl apply -f restorejob-orders.yaml`. Цель `orders` не годится, потому что восстановление перезаписало бы рабочую базу.', 'Put the backup `orders-adhoc`, the target `orders-restored` and the time from `date -u` into `restorejob-orders.yaml` and type `kubectl apply -f restorejob-orders.yaml`. The target `orders` does not fit: the restore would overwrite the working database.'),
           check: (f) => !!restoreJob(f.c, 'orders-restored', true),
         },
         {
@@ -224,7 +224,7 @@ export const restoreOrders: CozyLab = {
     },
     {
       id: 'latest',
-      title: bi('Итоговая цель: восстановление на последний момент', 'Final goal: a restore to the latest moment'),
+      title: bi('Восстановление на последний момент', 'A restore to the latest moment'),
       minutes: '28–35',
       body: [
         bi(

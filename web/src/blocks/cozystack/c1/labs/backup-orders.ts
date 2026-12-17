@@ -165,7 +165,7 @@ export const backupOrders: CozyLab = {
       minutes: '12–16',
       body: [
         bi(
-          'Подключитесь к базе владельцем `app`, как в курсе «Основы Cozystack»: `psql -h postgres-orders-rw.tenant-academy app`. В таблице `orders` уже есть три заказа, их покажет запрос `SELECT * FROM orders;`. Добавьте ещё два: `INSERT INTO orders (item) VALUES (\'lamp\'), (\'desk\');`. Эти пять строк должны оказаться в копии. Выйдите из psql командой `\\q`.',
+          'Подключитесь к базе владельцем `app`, как в курсе «Основы Cozystack»: `psql -h postgres-orders-rw.tenant-academy app`. В таблице `orders` уже есть три заказа, их покажет запрос `SELECT * FROM orders;`. Добавьте ещё два запросом `INSERT INTO orders (item) VALUES (\'lamp\'), (\'desk\');`. Эти пять строк должны оказаться в копии. Выйдите из psql командой `\\q`.',
           'Connect to the database as the owner `app`, as in Cozystack Fundamentals: `psql -h postgres-orders-rw.tenant-academy app`. The table `orders` already holds three orders; the query `SELECT * FROM orders;` shows them. Add two more: `INSERT INTO orders (item) VALUES (\'lamp\'), (\'desk\');`. These five rows must end up in the backup. Leave psql with `\\q`.',
         ),
       ],
@@ -233,7 +233,7 @@ export const backupOrders: CozyLab = {
     },
     {
       id: 'plan',
-      title: bi('Итоговая цель: копия каждую ночь', 'Final goal: a backup every night'),
+      title: bi('Копия каждую ночь', 'A backup every night'),
       minutes: '30–35',
       body: [
         bi(

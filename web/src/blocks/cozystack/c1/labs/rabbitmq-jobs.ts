@@ -82,7 +82,7 @@ export const rabbitmqJobs: CozyLab = {
       minutes: '0–10',
       body: [
         bi(
-          'Вы работаете как `erin@example.org`, администратор тенанта academy. В заготовке `rabbitmq-jobs.yaml` уже перечислены три пользователя и vhost `invoices`, то есть отдельное пространство очередей со своими правами. Откройте её командой `nano rabbitmq-jobs.yaml` и впишите в роль `admin` пользователя `billing`, а в роль `readonly` — пользователя `audit`. Пользователя `reports` не вписывайте никуда: отчётному сервису очередь счетов не нужна. Отправьте заказ командой `kubectl apply -f rabbitmq-jobs.yaml`.',
+          'Вы работаете как `erin@example.org`, администратор тенанта academy. В заготовке `rabbitmq-jobs.yaml` уже перечислены три пользователя и vhost `invoices`, то есть отдельное пространство очередей со своими правами. Откройте её командой `nano rabbitmq-jobs.yaml` и впишите в роль `admin` пользователя `billing`, а в роль `readonly` — пользователя `audit`. Пользователя `reports` не вписывайте никуда, потому что отчётному сервису очередь счетов не нужна. Отправьте заказ командой `kubectl apply -f rabbitmq-jobs.yaml`.',
           'You work as `erin@example.org`, the administrator of tenant academy. The draft `rabbitmq-jobs.yaml` already lists three users and the vhost `invoices`, a separate space of queues with rights of its own. Open it with `nano rabbitmq-jobs.yaml` and put the user `billing` in the `admin` role and the user `audit` in the `readonly` role. Leave the user `reports` out of both: the reporting service does not need the invoice queue. Send the order with `kubectl apply -f rabbitmq-jobs.yaml`.',
         ),
         bi(
@@ -137,11 +137,11 @@ export const rabbitmqJobs: CozyLab = {
       minutes: '15–24',
       body: [
         bi(
-          'В терминале есть клиенты AMQP из пакета amqp-tools. Адрес брокера они принимают в виде `amqp://<пользователь>:<пароль>@rabbitmq-jobs.tenant-academy:5672/invoices`, где после косой черты стоит имя vhost. Объявите от имени `billing` очередь `invoices`: `amqp-declare-queue --url=amqp://billing:<пароль>@rabbitmq-jobs.tenant-academy:5672/invoices -q invoices -d`, подставив пароль. Ключ `-d` делает очередь долговечной: она переживёт перезапуск брокера.',
+          'В терминале есть клиенты AMQP из пакета amqp-tools. Адрес брокера они принимают в виде `amqp://<пользователь>:<пароль>@rabbitmq-jobs.tenant-academy:5672/invoices`, где после косой черты стоит имя vhost. Объявите от имени `billing` очередь `invoices`: `amqp-declare-queue --url=amqp://billing:<пароль>@rabbitmq-jobs.tenant-academy:5672/invoices -q invoices -d`, подставив пароль. Ключ `-d` делает очередь долговечной, и она переживёт перезапуск брокера.',
           'The terminal has the AMQP clients of the amqp-tools package. They take the broker’s address as `amqp://<user>:<password>@rabbitmq-jobs.tenant-academy:5672/invoices`, where the vhost’s name follows the slash. Declare the queue `invoices` as `billing`: `amqp-declare-queue --url=amqp://billing:<password>@rabbitmq-jobs.tenant-academy:5672/invoices -q invoices -d`, with the password filled in. The `-d` flag makes the queue durable: it survives a broker restart.',
         ),
         bi(
-          'Опубликуйте задание: `amqp-publish --url=amqp://billing:<пароль>@rabbitmq-jobs.tenant-academy:5672/invoices -r invoices -b \'{"order":1042}\'`. Ключ `-r` называет очередь, в которую обменник по умолчанию доставит сообщение. Заберите задание командой `amqp-get --url=amqp://billing:<пароль>@rabbitmq-jobs.tenant-academy:5672/invoices -q invoices`: клиент напечатает его тело, а брокер удалит сообщение из очереди, потому что `amqp-get` подтверждает получение сразу. Повторный `amqp-get` ничего не напечатает и завершится с кодом 2: очередь пуста.',
+          'Опубликуйте задание командой `amqp-publish --url=amqp://billing:<пароль>@rabbitmq-jobs.tenant-academy:5672/invoices -r invoices -b \'{"order":1042}\'`. Ключ `-r` называет очередь, в которую обменник по умолчанию доставит сообщение. Заберите задание командой `amqp-get --url=amqp://billing:<пароль>@rabbitmq-jobs.tenant-academy:5672/invoices -q invoices`: клиент напечатает его тело, а брокер удалит сообщение из очереди, потому что `amqp-get` подтверждает получение сразу. Повторный `amqp-get` ничего не напечатает и завершится с кодом 2: очередь пуста.',
           'Publish the task: `amqp-publish --url=amqp://billing:<password>@rabbitmq-jobs.tenant-academy:5672/invoices -r invoices -b \'{"order":1042}\'`. The `-r` flag names the queue the default exchange delivers the message to. Take the task with `amqp-get --url=amqp://billing:<password>@rabbitmq-jobs.tenant-academy:5672/invoices -q invoices`: the client prints its body, and the broker removes the message from the queue, because `amqp-get` acknowledges it at once. A second `amqp-get` prints nothing and exits with code 2: the queue is empty.',
         ),
         bi(
@@ -166,7 +166,7 @@ export const rabbitmqJobs: CozyLab = {
     },
     {
       id: 'refused',
-      title: bi('Итоговая цель: отказ без роли', 'Final goal: refused without a role'),
+      title: bi('Отказ без роли', 'Refused without a role'),
       minutes: '24–30',
       body: [
         bi(

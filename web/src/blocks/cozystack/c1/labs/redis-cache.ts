@@ -164,14 +164,14 @@ export const redisCache: CozyLab = {
         {
           id: 'killed',
           text: bi('Под основного экземпляра удалён, основным стал другой экземпляр', 'The primary’s pod is deleted, and another instance became the primary'),
-          hint: bi('Наберите `kubectl get pods -n tenant-academy -L redisfailovers-role`, найдите под со значением master и удалите именно его командой `kubectl delete pod -n tenant-academy` с именем пода.', 'Type `kubectl get pods -n tenant-academy -L redisfailovers-role`, find the pod with the value master and delete exactly that pod with `kubectl delete pod -n tenant-academy` and the pod’s name.'),
+          hint: bi('Наберите `kubectl get pods -n tenant-academy -L redisfailovers-role`, найдите под со значением master и удалите этот под командой `kubectl delete pod -n tenant-academy` с его именем.', 'Type `kubectl get pods -n tenant-academy -L redisfailovers-role`, find the pod with the value master and delete exactly that pod with `kubectl delete pod -n tenant-academy` and the pod’s name.'),
           check: (f) => !!killedPrimary(f.c),
         },
       ],
     },
     {
       id: 'survived',
-      title: bi('Итоговая цель: ключ пережил переключение', 'Final goal: the key survived the switchover'),
+      title: bi('Ключ пережил переключение', 'The key survived the switchover'),
       minutes: '25–30',
       body: [
         bi(

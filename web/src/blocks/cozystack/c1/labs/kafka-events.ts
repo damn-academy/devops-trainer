@@ -68,7 +68,7 @@ export const kafkaEvents: CozyLab = {
       minutes: '0–10',
       body: [
         bi(
-          'Вы работаете как `erin@example.org`, администратор тенанта academy. Откройте заготовку командой `nano kafka-events.yaml` и впишите три брокера (`replicas: 3` в разделе `kafka`), том 2 ГиБ (`2Gi`) и у топика `orders` три раздела и три копии. Разделы позволяют читать топик нескольким потребителям параллельно, а копии разделов лежат на разных брокерах, поэтому потеря одного брокера не теряет событий. Отправьте заказ командой `kubectl apply -f kafka-events.yaml`.',
+          'Вы работаете как `erin@example.org`, администратор тенанта academy. Откройте заготовку командой `nano kafka-events.yaml` и впишите три брокера (`replicas: 3` в разделе `kafka`), том 2 ГиБ (`2Gi`) и у топика `orders` три раздела и три копии. Разделы позволяют читать топик нескольким потребителям параллельно, а копии разделов лежат на разных брокерах, и если один брокер выйдет из строя, события сохранятся. Отправьте заказ командой `kubectl apply -f kafka-events.yaml`.',
           'You work as `erin@example.org`, the administrator of tenant academy. Open the draft with `nano kafka-events.yaml` and fill in three brokers (`replicas: 3` in the `kafka` section), a 2 GiB volume (`2Gi`), and three partitions and three copies for the topic `orders`. Partitions let several consumers read the topic in parallel, and the copies of a partition live on different brokers, so losing one broker loses no events. Send the order with `kubectl apply -f kafka-events.yaml`.',
         ),
         bi(
@@ -122,7 +122,7 @@ export const kafkaEvents: CozyLab = {
       minutes: '15–25',
       body: [
         bi(
-          'Отправьте событие клиентом-производителем: `kafka-console-producer.sh --bootstrap-server kafka-events-kafka-bootstrap.tenant-academy:9092 --topic orders --property parse.key=true --property key.separator=:`. Клиент покажет приглашение `>`; введите строку `1042:{"order":1042,"status":"created"}` и нажмите Enter. Часть до двоеточия станет ключом сообщения: все события одного заказа с одним ключом попадают в один раздел и читаются по порядку. Закончите ввод сочетанием Ctrl+D.',
+          'Отправьте событие клиентом-производителем, набрав `kafka-console-producer.sh --bootstrap-server kafka-events-kafka-bootstrap.tenant-academy:9092 --topic orders --property parse.key=true --property key.separator=:`. Клиент покажет приглашение `>`; введите строку `1042:{"order":1042,"status":"created"}` и нажмите Enter. Часть до двоеточия станет ключом сообщения: все события одного заказа с одним ключом попадают в один раздел и читаются по порядку. Закончите ввод сочетанием Ctrl+D.',
           'Send an event with the producer client: `kafka-console-producer.sh --bootstrap-server kafka-events-kafka-bootstrap.tenant-academy:9092 --topic orders --property parse.key=true --property key.separator=:`. The client shows the prompt `>`; type the line `1042:{"order":1042,"status":"created"}` and press Enter. The part before the colon becomes the message key: all events of one order with the same key go to one partition and are read in order. Finish the input with Ctrl+D.',
         ),
         bi(
@@ -150,7 +150,7 @@ export const kafkaEvents: CozyLab = {
     },
     {
       id: 'payments',
-      title: bi('Итоговая цель: топик для платежей', 'Final goal: a topic for payments'),
+      title: bi('Топик для платежей', 'A topic for payments'),
       minutes: '25–35',
       body: [
         bi(

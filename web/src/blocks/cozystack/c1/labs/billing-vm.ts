@@ -188,7 +188,7 @@ export const billingVm: CozyLab = {
       minutes: '22–28',
       body: [
         bi(
-          'Откройте последовательную консоль машины: `virtctl console -n tenant-academy vm-instance-billing`. Нажмите Enter, чтобы увидеть приглашение `login:`, и войдите как `learner` с паролем `lab-password`. Убедитесь, что cloud-init отработал: `cat /tmp/cloud-init-ran` напечатает `configured`, а `cat /srv/index.html` — страницу. Выйти из консоли, оставив машину работать, можно сочетанием Ctrl+].',
+          'Откройте последовательную консоль машины командой `virtctl console -n tenant-academy vm-instance-billing`. Нажмите Enter, чтобы увидеть приглашение `login:`, и войдите как `learner` с паролем `lab-password`. Команда `cat /tmp/cloud-init-ran` напечатает `configured`, а `cat /srv/index.html` покажет страницу, и это значит, что cloud-init отработал. Выйти из консоли, оставив машину работать, можно сочетанием Ctrl+].',
           'Open the machine’s serial console: `virtctl console -n tenant-academy vm-instance-billing`. Press Enter to see the `login:` prompt and log in as `learner` with the password `lab-password`. Make sure cloud-init has run: `cat /tmp/cloud-init-ran` prints `configured`, and `cat /srv/index.html` prints the page. Ctrl+] leaves the console and keeps the machine running.',
         ),
       ],
@@ -222,7 +222,7 @@ export const billingVm: CozyLab = {
     },
     {
       id: 'web',
-      title: bi('Итоговая цель: веб-сервис на порту 8080', 'Final goal: the web service on port 8080'),
+      title: bi('Веб-сервис на порту 8080', 'The web service on port 8080'),
       minutes: '32–40',
       body: [
         bi(
@@ -342,7 +342,7 @@ export const billingExternal: CozyLab = {
     },
     {
       id: 'memory',
-      title: bi('Итоговая цель: больше памяти', 'Final goal: more memory'),
+      title: bi('Больше памяти', 'More memory'),
       minutes: '18–30',
       body: [
         bi(

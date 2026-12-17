@@ -1,7 +1,7 @@
 // Module 8, the lab lessons «Машина с программой расчёта счетов» (lab
 // c1.billing-vm) and «Машина отвечает снаружи» (lab c1.billing-external).
-// The labs are drafted in ../labs/billing-vm.draft.md and
-// billing-external.draft.md and built in phase 2 on the engine's VM facts
+// The labs are ../labs/billing-vm.ts (c1.billing-vm and c1.billing-external),
+// built on the engine's VM facts
 // (stream E5: a real Linux guest in the tab, Alpine with nginx, whatever image
 // the disk names; `lsblk`; `curl` to the VMI address and the external
 // address; the VMI's instance type after LiveUpdate).

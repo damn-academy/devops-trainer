@@ -1,8 +1,8 @@
 // Module 5, the lab lessons: «Кэш для каталога» (lab c1.redis-cache),
 // «Очередь событий заказов» (lab c1.kafka-events) and «Очередь задач для
 // счетов» (lab c1.rabbitmq-jobs), all as the administrator of tenant academy.
-// The labs are drafted in ../labs/{redis-cache,kafka-events,rabbitmq-jobs}.draft.md
-// and become code in phase 2. Facts: golden 05-redis.txt (Redis objects and
+// The labs are ../labs/{redis-cache,kafka-events,rabbitmq-jobs}.ts
+// Facts: golden 05-redis.txt (Redis objects and
 // names), packages/apps/{redis,kafka,rabbitmq} of v1.8.0 and the tenant roles
 // in packages/system/cozystack-basics/templates/clusterroles.yaml (the tenant
 // admin may delete pods, reads events, and does not read the operators'

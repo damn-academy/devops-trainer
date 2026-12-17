@@ -1,7 +1,7 @@
 // Module 7, the lab lessons «Копия базы заказов» (lab c1.backup-orders) and
 // «Восстановление после ошибки» (lab c1.restore-orders). The labs themselves
-// are drafted in ../labs/backup-orders.draft.md and restore-orders.draft.md
-// and are built in phase 2 on the engine's backup facts (stream E3).
+// are ../labs/backup-orders.ts and ../labs/restore-orders.ts, on the engine's
+// backup facts (stream E3).
 // Facts: examples/backups/postgres (BackupJob, RestoreJob to a copy, PITR),
 // api/backups/v1alpha1 (phases), the CNPG strategy driver (Backup named after
 // the BackupJob, bootstrap purge and re-bootstrap), barman-cloud's layout of
