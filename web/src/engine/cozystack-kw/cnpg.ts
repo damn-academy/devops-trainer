@@ -415,6 +415,47 @@ export function startCnpg(kube: Kube, onLog: (s: string) => void = () => {}, ste
     }
   };
 
+  /**
+   * The Workload objects cozystack-controller 1.8.0 keeps for a monitor
+   * (workloadmonitor_controller.go reconcilePodForMonitor and
+   * reconcilePVCForMonitor): `pod-<pod>` with the sum of the containers'
+   * requests and the pod's readiness, `pvc-<claim>` with its capacity under
+   * `<class>.storageclass.storage.k8s.io/requests.storage` and whether it is
+   * bound, each owned by its pod or claim (goldens 03-postgres.txt, `kubectl
+   * get workloads`; personas C1 round 2: the lesson's command printed «No
+   * resources found»).
+   */
+  const written = new Map<string, string>();
+  const workloadsOf = async (m: Obj, pods: Obj[], sel: string) => {
+    const ns = m.metadata.namespace;
+    const claims = ((await kube.get(`/api/v1/namespaces/${ns}/persistentvolumeclaims?labelSelector=${encodeURIComponent(sel)}`).catch(() => ({ items: [] }))).items ?? []) as Obj[];
+    const items: [string, Obj, string, Record<string, string>, boolean][] = [
+      ...pods.map((p): [string, Obj, string, Record<string, string>, boolean] => {
+        const res: Record<string, number> = {};
+        for (const c of p.spec?.containers ?? []) for (const [k, v] of Object.entries((c.resources?.requests ?? {}) as Record<string, string>)) res[k] = (res[k] ?? 0) + (k === 'cpu' ? quantityCores(v) * 1000 : quantityBytes(v));
+        const out = Object.fromEntries(Object.entries(res).map(([k, v]) => [k, k === 'cpu' ? `${Math.round(v)}m` : String(Math.round(v))]));
+        return [`pod-${p.metadata.name}`, p, 'Pod', out, (p.status?.conditions ?? []).some((c: Obj) => c.type === 'Ready' && c.status === 'True')];
+      }),
+      ...claims.map((c): [string, Obj, string, Record<string, string>, boolean] => [`pvc-${c.metadata.name}`, c, 'PersistentVolumeClaim',
+        Object.fromEntries(Object.entries((c.status?.capacity ?? {}) as Record<string, string>).map(([k, v]) => [`${c.spec?.storageClassName || 'default'}.storageclass.storage.k8s.io/requests.${k}`, v])), c.status?.phase === 'Bound']),
+    ];
+    for (const [name, owner, kind, resources, ready] of items) {
+      const obj = {
+        apiVersion: 'cozystack.io/v1alpha1', kind: 'Workload',
+        metadata: { name, namespace: ns, labels: { ...(owner.metadata.labels ?? {}), 'workloads.cozystack.io/monitor': m.metadata.name }, ownerReferences: [{ apiVersion: 'v1', kind, name: owner.metadata.name, uid: owner.metadata.uid }] },
+        status: { kind: m.spec?.kind, type: m.spec?.type, resources, operational: ready },
+      };
+      const key = `${ns}/${name}`;
+      const sig = JSON.stringify([owner.metadata.uid, obj.status]);
+      if (written.get(key) === sig) continue;
+      const path = apiPath('cozystack.io/v1alpha1', 'workloads', ns, name);
+      const cur = await kube.getOr(path);
+      if (!cur) await kube.create(apiPath('cozystack.io/v1alpha1', 'workloads', ns), obj);
+      else await kube.merge(path, { metadata: { labels: obj.metadata.labels, ownerReferences: obj.metadata.ownerReferences }, status: obj.status });
+      written.set(key, sig);
+    }
+  };
+
   // WorkloadMonitor (cozystack-controller's reconciler): the pods its selector
   // matches are counted, and the workload is operational while at least
   // minReplicas of them are ready.
@@ -433,6 +474,7 @@ export function startCnpg(kube: Kube, onLog: (s: string) => void = () => {}, ste
       const claim = m.spec?.kind === 'bucket' ? await kube.getOr(apiPath('objectstorage.k8s.io/v1alpha1', 'bucketclaims', m.metadata.namespace, m.metadata.name)) : undefined;
       const verdict = bucketClaimVerdict(m.spec?.kind === 'bucket' ? claim ?? { metadata: { name: m.metadata.name }, spec: {} } : undefined);
       const operational = available >= (m.spec?.minReplicas ?? 1) && dvs.every((d) => d.status?.phase === 'Succeeded') && !verdict.message;
+      await workloadsOf(m, live, sel).catch(() => {});
       if (m.status?.operational === operational && m.status?.availableReplicas === available && m.status?.observedReplicas === observed && (m.status?.reason ?? '') === verdict.reason && (m.status?.message ?? '') === verdict.message) continue;
       await kube.merge(apiPath('cozystack.io/v1alpha1', 'workloadmonitors', m.metadata.namespace, m.metadata.name, 'status'), { status: { operational, observedReplicas: observed, availableReplicas: available, reason: verdict.reason || null, message: verdict.message || null } }).catch(() => {});
     }
