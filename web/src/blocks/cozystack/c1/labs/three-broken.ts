@@ -159,10 +159,12 @@ export const threeBroken: CozyLab = {
       goals: [
         {
           id: 'disk-cause-read',
-          text: bi('След найден на графике тома или в журнале базы', 'The trace is found on the volume chart or in the database’s log'),
-          hint: bi('Откройте графики `tenant-academy/postgres-reports` на вкладке «Мониторинг» или журнал этой базы на странице Logs консоли.', 'Open the charts of `tenant-academy/postgres-reports` on the Monitoring tab or this database’s log on the console’s Logs page.'),
+          text: bi('След найден на графике тома и в журнале базы', 'The trace is found on the volume chart and in the database’s log'),
+          hint: bi('Откройте графики `tenant-academy/postgres-reports` на вкладке «Мониторинг» и найдите в журнале этой базы на странице Logs консоли запись об отказе записи.', 'Open the charts of `tenant-academy/postgres-reports` on the Monitoring tab, and find the record of the refused write in this database’s log on the console’s Logs page.'),
+          // The part asks for both: the chart shows the volume full, the log says why writes fail
+          // (final pass, 18.12.2026: picking the application alone was enough before).
           check: (f) => (f.c.monitoring ?? []).some((v) => v.app === `${NS}/postgres-reports` && academy(v.who))
-            || (f.c.logs ?? []).some((l) => l.ns === NS && academy(l.who) && (/space/i.test(l.query) || l.app === 'postgres-reports')),
+            && (f.c.logs ?? []).some((l) => l.ns === NS && academy(l.who) && (/space|could not extend|ENOSPC/i.test(l.query) || l.app === 'postgres-reports')),
         },
         {
           id: 'disk-fixed',

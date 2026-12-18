@@ -487,6 +487,10 @@ describe.skipIf(!enabled)('C1 labs: every lab reaches its goals', () => {
       // Reports: the trace on the chart, writes refused, a larger size.
       const { recordMonitoringView } = await import('../src/engine/cozystack-kw/obs/metrics');
       recordMonitoringView('tenant-academy/postgres-reports', 'academy-admin');
+      // The chart alone does not count: the part also asks for the log (final pass, 18.12.2026).
+      await notYet(lab, 'disk-cause-read');
+      const { recordLogView } = await import('../src/engine/cozystack-kw/obs/logs');
+      recordLogView('tenant-academy', undefined, '"No space left on device"', 'academy-admin');
       await reach(lab, 'disk-cause-read');
       // The owner's password is in CloudNativePG's Secret postgres-reports-app (the check reads it as the platform).
       const owner = atob((await h.tab.kubectl(['get', 'secret', 'postgres-reports-app', '-n', 'tenant-academy', '-o', 'jsonpath={.data.password}'])).stdout.trim());
