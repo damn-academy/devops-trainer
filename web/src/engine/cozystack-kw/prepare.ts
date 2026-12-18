@@ -3,7 +3,7 @@
 // identity. No DOM here, so the test runs it under Node.
 
 import type { CozyLab, IdentityId, LabSetup, PrepareStep } from './lab-types';
-import { t } from '../../core/i18n';
+import { bi, t } from '../../core/i18n';
 import type { CozystackTab } from './platform';
 
 export interface LabHome {
@@ -176,7 +176,7 @@ export function labSetup(p: LabHome, lab: CozyLab, say: (s: string) => void): La
       let n = 0;
       for (;;) {
         if (await fn().catch(() => false)) return;
-        if (Date.now() > end) throw new Error(`prepare ${lab.id}: timed out waiting for ${what}`);
+        if (Date.now() > end) throw new Error(t(bi(`подготовка не дождалась: ${what}. Нажмите «Начать с чистой платформы», и лабораторная подготовит всё заново.`, `the preparation gave up waiting: ${what}. Press “Start from a clean platform”, and the lab prepares everything again.`)));
         if (n++ % 10 === 0) say(what);
         await new Promise((r) => setTimeout(r, 1000));
       }

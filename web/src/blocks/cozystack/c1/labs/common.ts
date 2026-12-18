@@ -52,7 +52,7 @@ const cond = (o: Record<string, any> | undefined, type: string) => (o?.status?.c
 
 /** Waits until an application of apps.cozystack.io is Ready and WorkloadsReady. */
 export async function untilReady(p: LabSetup, plural: string, name: string, ns = 'tenant-academy', timeoutMs?: number): Promise<void> {
-  await p.until(`${plural}/${name}`, async () => {
+  await p.until(t(bi(`приложение ${name} становится готовым`, `application ${name} is getting ready`)), async () => {
     const a = await getJson(p, `${plural}.apps.cozystack.io`, '-n', ns, name);
     return cond(a, 'Ready') === 'True' && cond(a, 'WorkloadsReady') === 'True';
   }, timeoutMs);
@@ -81,7 +81,7 @@ export async function ensureOrders(p: LabSetup): Promise<void> {
 export async function ensureAbsent(p: LabSetup, plural: string, name: string, ns = 'tenant-academy'): Promise<void> {
   if (!(await getJson(p, `${plural}.apps.cozystack.io`, '-n', ns, name))) return;
   await p.kubectl(['delete', `${plural}.apps.cozystack.io`, '-n', ns, name, '--wait=false']);
-  await p.until(`${plural}/${name} deleted`, async () => !(await getJson(p, `${plural}.apps.cozystack.io`, '-n', ns, name)));
+  await p.until(t(bi(`удаляется приложение ${name}`, `application ${name} is being deleted`)), async () => !(await getJson(p, `${plural}.apps.cozystack.io`, '-n', ns, name)));
 }
 
 /** A typed command that matches `line`, with any exit code, as `who` when given, whose output has every one of `out`. */
