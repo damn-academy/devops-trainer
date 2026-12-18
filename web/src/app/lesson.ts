@@ -76,7 +76,8 @@ export function sectionName(s: Section, n: number): string {
     case 'text':
       // Sections are not numbered on the page, so "section 5" cannot be found; a text is named by its first words, which the learner can find on the page.
       {
-        const start = t(s.body).replace(/[*_`#>]/g, '').trim().split(/\s+/).slice(0, 4).join(' ').replace(/[.,:;!?]+$/, '');
+        // A glossary link [[id|text]] shows its text, and a markdown link [text](url) its text (personas C1 round 2: «[[cozy.kafka|Kafka]]» stood in the line).
+        const start = t(s.body).replace(/\[\[[^\]|]+\|([^\]]+)\]\]/g, '$1').replace(/\[\[([^\]]+)\]\]/g, '$1').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[*_`#>]/g, '').trim().split(/\s+/).slice(0, 4).join(' ').replace(/[.,:;!?]+$/, '');
         return start ? q(`${start}…`) : t(s.step === 'try' ? bi('текст задания', 'the task text') : bi('текст урока', 'the lesson text'));
       }
     default:
