@@ -126,7 +126,8 @@ describe('another text', () => {
     const before = title();
     click([...root.querySelectorAll('button')].find((b) => b.textContent === 'Другой текст'));
     expect(title()).not.toBe(before);
-    expect(title()).toBe(textById('own-homogeneous-2')!.title);
+    // The first text depends on the learner (proof-m4.test.ts); the button moves to the other one.
+    expect([textById('own-homogeneous-1')!.title, textById('own-homogeneous-2')!.title]).toContain(title());
     m.dispose();
   });
 });

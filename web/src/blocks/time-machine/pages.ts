@@ -41,7 +41,7 @@ export const ERAS: { id: Era; range: string; title: Bi; text: Bi }[] = [
       'From v0.13 the kubelet learns about its pods from the apiserver, from v0.14 it writes pod and node status itself, and from v0.18 it registers its node. v1.0 came out in July 2015 with API v1 as the default. Storage is still etcd v2.'),
   },
   {
-    id: 'D', range: 'v1.6–v1.37',
+    id: 'D', range: 'v1.6–v1.38',
     title: bi('С 2017 года: etcd третьей версии и Lease узлов', 'Since 2017: etcd v3 and node leases'),
     text: bi(
       'С v1.6 control plane хранит данные в etcd третьей версии. Узел сам регистрируется и пишет статусы, а с v1.14 ещё и продлевает свой Lease в пространстве имён kube-node-lease, по которому control plane понимает, что узел жив.',
@@ -103,8 +103,8 @@ export function timeMachinePage(): Page {
     h('section.hero.tm-hero-short', {},
       h('h1', {}, t(TOOL_TITLE)),
       h('p.lede', {}, t(bi(
-        'Все минорные версии Kubernetes от v0.2 (сентябрь 2014 года) до v1.37 (август 2026 года). Щёлкните версию, и откроется песочница, где работает настоящий control plane этой версии с командной строкой той эпохи. Версии с зелёной точкой запускаются на этом сайте.',
-        'Every minor version of Kubernetes from v0.2 (September 2014) to v1.37 (August 2026). Click a version to open a sandbox that runs that version’s real control plane with the command-line tool of its time. Versions with a green dot run on this site.')))),
+        'Все минорные версии Kubernetes от v0.2 (сентябрь 2014 года) до v1.38 (декабрь 2026 года). Щёлкните версию, и откроется песочница, где работает настоящий control plane этой версии с командной строкой той эпохи. Версии с зелёной точкой запускаются на этом сайте.',
+        'Every minor version of Kubernetes from v0.2 (September 2014) to v1.38 (December 2026). Click a version to open a sandbox that runs that version’s real control plane with the command-line tool of its time. Versions with a green dot run on this site.')))),
     h('section.tm-versions', { 'aria-label': t(bi('Версии', 'Versions')) }, ...eras),
     TASKS.length ? taskList(TASKS) : null,
     h('section.tm-maps', {},
@@ -120,7 +120,7 @@ export function timeMachinePage(): Page {
   return { el };
 }
 
-/** "Compare v1.4 with [v1.37] →": a version list and a link to the comparison of the two. */
+/** "Compare v1.4 with [v1.38] →": a version list and a link to the comparison of the two. */
 function compareWith(id: string): HTMLElement {
   const latest = VERSIONS[VERSIONS.length - 1].id;
   const other = id === latest ? VERSIONS[0].id : latest;

@@ -199,7 +199,7 @@ try {
     await page.goto(`${base}#/time-machine`);
     await page.waitForSelector('.tm-era .tm-ver');
     const chips = await page.locator('.tm-ver').count();
-    expect(chips === 58, `timeline lists 58 versions (${label})`, { chips });
+    expect(chips === 59, `timeline lists 59 versions (${label})`, { chips });
     await page.waitForTimeout(1500);
     const live = await page.locator('.tm-ver.tm-live').evaluateAll((els) => els.map((e) => e.dataset.version));
     log({ live });

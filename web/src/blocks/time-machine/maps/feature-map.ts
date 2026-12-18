@@ -22,7 +22,7 @@ import { CHANGE_ORDER, changesIn, matchesQuery, replacedBy, sliceAt, stageAtVers
 export interface FeatureMapOptions {
   /** Feature whose card opens at start. */
   feature?: string;
-  /** Cursor version at start; v1.37 by default. */
+  /** Cursor version at start; the latest version by default. */
   version?: string;
   /** Link task names to their pages (milestone 3). */
   taskLinks?: boolean;

@@ -116,7 +116,7 @@ describe('pass line, pairs and keyboard', () => {
     expect(root.querySelector(`[data-gap="${first.id}"]`)!.className).toContain('gp-correct');
     m.dispose();
   });
-  it('keeps paired marks consistent: two dashes or two commas, not a dash and a comma', () => {
+  it('keeps paired marks consistent: Chekhov’s dash and comma or two dashes, never commas alone (Lopatin § 65)', () => {
     const props = { text: 'chekhov-fat-thin-1', rules: ['punct.apposition-dash', 'punct.apposition'] };
     const pair = buildGapExercise(textById('chekhov-fat-thin-1')!, props).gaps.filter((g) => g.pair === 'wife');
     expect(pair).toHaveLength(2);
@@ -136,7 +136,7 @@ describe('pass line, pairs and keyboard', () => {
     };
     expect(run('—', ',')).toBe(true);
     expect(run('—', '—')).toBe(true);
-    expect(run(',', ',')).toBe(true);
+    expect(run(',', ',')).toBe(false);
     expect(run(',', '—')).toBe(false);
   });
   it('keeps the keyboard on the active gap and moves between gaps with the arrows', () => {
@@ -247,10 +247,10 @@ describe('platform wiring', () => {
     const page = professionPage('proofreader').el;
     expect([...page.querySelectorAll('.course-module h2')].map((x) => x.textContent).join(' ')).toContain('Пунктуация');
     expect(page.querySelectorAll('.course-module.coming')).toHaveLength(2);
-    // Modules 1 and 2 offer their check to an experienced proofreader before the lessons.
-    expect(page.querySelectorAll('.course-module p.small a[href^="#/exam/proofreader.m"]').length).toBe(2);
+    // Modules 1, 2 and 4 offer their check to an experienced proofreader before the lessons.
+    expect(page.querySelectorAll('.course-module p.small a[href^="#/exam/proofreader.m"]').length).toBe(3);
     expect(page.querySelectorAll('.course-card:not(.course-exam)').length).toBe(block.lessons.length);
-    expect(page.querySelectorAll('.course-card.course-exam')).toHaveLength(2);
+    expect(page.querySelectorAll('.course-card.course-exam')).toHaveLength(3);
     expect(page.querySelector('.crumbs a')!.getAttribute('href')).toBe('#/professions');
   });
   it('gives every punctuation lesson a sample text that has marks of its rules', () => {

@@ -8,12 +8,14 @@ punct:
   - { at: "Гранки‸, словари", rule: punct.homogeneous }
   - { at: "Гранки, словари‸, карандаши", rule: punct.homogeneous }
   - { at: "карандаши ‸— всё", rule: punct.generalizing-dash }
-  - { at: "на планёрку‸:", rule: punct.asyndetic-colon }
-  - { at: "Смотрю‸:", rule: punct.asyndetic-colon }
+  # Lopatin 2006, § 129: a dash may replace the colon; after «смотрю» a comma is possible too.
+  - { at: "на планёрку‸:", rule: punct.asyndetic-colon, alt: ["—"] }
+  - { at: "Смотрю‸:", rule: punct.asyndetic-colon, alt: [",", "—"] }
   - { at: "с текстом ‸— номер", rule: punct.asyndetic-dash }
   - { at: "к пятнице ‸— поставим", rule: punct.asyndetic-dash }
   - { at: "пишет быстро‸, другой", rule: punct.asyndetic-comma }
-  - { at: "другой ‸— медленно", rule: punct.ellipsis-dash }
+  # With a slight pause the dash of an omitted word may be left out (Lopatin 2006, § 16, note).
+  - { at: "другой ‸— медленно", rule: punct.ellipsis-dash, optional: true }
   - { at: "сотрудник ‸— верстальщик", rule: punct.apposition-dash, alt: [","] }
   - { at: "Дважды два ‸— четыре", rule: punct.subject-dash }
   - { at: "в среду‸, а в четверг", rule: punct.compound }

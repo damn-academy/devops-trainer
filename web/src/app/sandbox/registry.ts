@@ -512,18 +512,11 @@ export const EMULATORS: SandboxEmulator[] = [
     source: ['web/src/engine/serverlab', 'tools/server-lab', 'deploy/server-lab'],
     run: { kind: 'info', links: [{ href: '#/sandbox/v86', label: bi('Настоящий Alpine Linux во вкладке', 'Real Alpine Linux in the tab') }, { href: '#/about/deploy', label: bi('Как развернуть платформу у себя', 'How to run the platform yourself') }] },
   },
-];
-
-/**
- * Experiments with a page of their own but no card on the Sandbox page: they
- * open only by their address, while they are measured and reviewed.
- */
-export const HIDDEN_EMULATORS: SandboxEmulator[] = [
   {
     id: 'cozystack',
     group: 'cloud',
     icon: 'cube',
-    title: bi('Cozystack во вкладке браузера (эксперимент)', 'Cozystack in the tab (experiment)'),
+    title: bi('Cozystack во вкладке браузера', 'Cozystack in the tab'),
     tagline: bi(
       'Настоящий API и настоящая консоль Cozystack 1.8 работают поверх кластера Kubernetes прямо во вкладке браузера.',
       'The real Cozystack 1.8 API and console on top of the Kubernetes cluster in this tab.',
@@ -533,13 +526,20 @@ export const HIDDEN_EMULATORS: SandboxEmulator[] = [
       'This runs the real `cozystack-api` 1.8 as an aggregated API server of the real kube-apiserver in the tab, with the platform’s real CRDs and ApplicationDefinitions. The Cozystack console is the same build the platform ships. The platform has three servers; databases are ordered through `apps.cozystack.io`, while their operators and Helm are emulated. Postgres answers SQL through PGlite.',
     ),
     limits: bi(
-      'Пока из каталога устанавливаются только тенанты и Postgres, а остальные приложения остаются в состоянии «не готово». Поды здесь не запускают контейнеры, кроме Postgres на PGlite. После перезагрузки страницы платформа запускается заново с чистого состояния.',
-      'Only tenants and Postgres install; other applications stay not ready. Pods run no containers, apart from Postgres on PGlite. The state is lost when the page reloads.',
+      'Из каталога устанавливаются тенанты, Postgres, диски и виртуальные машины (VMDisk и VMInstance) и Info, а остальные приложения остаются в состоянии «не готово». Поды здесь не запускают контейнеры, кроме Postgres на PGlite и консоли гостевой системы CirrOS. После перезагрузки страницы платформа запускается заново с чистого состояния.',
+      'Tenants, Postgres, VMDisk, VMInstance and Info install; other applications stay not ready. Pods run no containers, apart from Postgres on PGlite and the serial console of a CirrOS guest. The state is lost when the page reloads.',
     ),
     needs: { downloadMB: 71, ramMB: 2400, device: 'computer' },
     source: ['tools/cozy-wasm', 'web/src/engine/cozystack-kw'],
     run: { kind: 'widget', widget: 'cozystack.kw' },
   },
+];
+
+/**
+ * Experiments with a page of their own but no card on the Sandbox page: they
+ * open only by their address, while they are measured and reviewed.
+ */
+export const HIDDEN_EMULATORS: SandboxEmulator[] = [
 ];
 
 export function emulator(id: string): SandboxEmulator | undefined {

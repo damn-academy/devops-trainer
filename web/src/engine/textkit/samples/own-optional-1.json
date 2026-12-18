@@ -1,10 +1,10 @@
 {
   "format": "textkit/1",
   "id": "own-optional-1",
-  "title": "Факультативные и авторские знаки. Восемь предложений",
+  "title": "Факультативные и авторские знаки. Двенадцать предложений",
   "lang": "ru",
   "source": {"author":"Редакция damn.academy","work":"Упражнения курса «Корректор»","year":2026,"license":"own","note":"Written for the course; optional and author's marks next to marks the rules require."},
-  "text": "Ввиду позднего часа, заседание перенесли на утро.\n\nЭта книга — не учебник, а сборник рассказов.\n\nОн открыл дверь — и замер.\n\nКогда корректор вернул вёрстку, автор уже уехал.\n\nПо словам редактора, правка займёт неделю.\n\nРукопись была длинная, но интересная.\n\nНесмотря на дождь, мы пошли в типографию пешком.\n\nВозможно, это лучшая её книга.",
+  "text": "Ввиду позднего часа, заседание перенесли на утро.\n\nЭта книга — не учебник, а сборник рассказов.\n\nОн открыл дверь — и замер.\n\nКогда корректор вернул вёрстку, автор уже уехал.\n\nПо словам редактора, правка займёт неделю.\n\nРукопись была длинная, но интересная.\n\nНесмотря на дождь, мы пошли в типографию пешком.\n\nВозможно, это лучшая книга автора.\n\nСердце — не камень.\n\nВ зале было тихо. А редактор — молчал.\n\nНесмотря на усталость, корректор дочитал полосу до конца.",
   "words": [
     {"s":0,"e":5,"lemma":"ввиду","pos":"PREP","gr":[]},
     {"s":6,"e":14,"lemma":"поздний","pos":"ADJF","gr":["Qual","neut","sing","gent"]},
@@ -54,8 +54,26 @@
     {"s":308,"e":316,"lemma":"возможно","pos":"CONJ","gr":["Prnt"]},
     {"s":318,"e":321,"lemma":"это","pos":"PRCL","gr":[]},
     {"s":322,"e":328,"lemma":"хороший","pos":"ADJF","gr":["Supr","Qual","femn","sing","nomn"]},
-    {"s":329,"e":331,"lemma":"её","pos":"ADJF","gr":["Fixd","Apro","Anph","masc","sing","nomn"]},
-    {"s":332,"e":337,"lemma":"книга","pos":"NOUN","gr":["inan","femn","sing","nomn"]}
+    {"s":329,"e":334,"lemma":"книга","pos":"NOUN","gr":["inan","femn","sing","nomn"]},
+    {"s":335,"e":341,"lemma":"автор","pos":"NOUN","gr":["anim","masc","sing","gent"]},
+    {"s":344,"e":350,"lemma":"сердце","pos":"NOUN","gr":["inan","neut","sing","nomn"]},
+    {"s":353,"e":355,"lemma":"не","pos":"PRCL","gr":[]},
+    {"s":356,"e":362,"lemma":"камень","pos":"NOUN","gr":["inan","masc","sing","nomn"]},
+    {"s":365,"e":366,"lemma":"в","pos":"PREP","gr":[]},
+    {"s":367,"e":371,"lemma":"зал","pos":"NOUN","gr":["inan","masc","sing","loct"]},
+    {"s":372,"e":376,"lemma":"быть","pos":"VERB","gr":["impf","intr","neut","sing","past","indc"]},
+    {"s":377,"e":381,"lemma":"тихо","pos":"ADVB","gr":[]},
+    {"s":383,"e":384,"lemma":"а","pos":"CONJ","gr":[]},
+    {"s":385,"e":393,"lemma":"редактор","pos":"NOUN","gr":["anim","masc","sing","nomn"]},
+    {"s":396,"e":402,"lemma":"молчать","pos":"VERB","gr":["impf","intr","masc","sing","past","indc"]},
+    {"s":405,"e":413,"lemma":"несмотря","pos":"PREP","gr":[]},
+    {"s":414,"e":416,"lemma":"на","pos":"PREP","gr":[]},
+    {"s":417,"e":426,"lemma":"усталость","pos":"NOUN","gr":["inan","femn","sing","nomn"]},
+    {"s":428,"e":437,"lemma":"корректор","pos":"NOUN","gr":["anim","masc","sing","nomn"]},
+    {"s":438,"e":445,"lemma":"дочитать","pos":"VERB","gr":["perf","tran","masc","sing","past","indc"]},
+    {"s":446,"e":452,"lemma":"полоса","pos":"NOUN","gr":["inan","femn","sing","accs"]},
+    {"s":453,"e":455,"lemma":"до","pos":"PREP","gr":[]},
+    {"s":456,"e":461,"lemma":"конец","pos":"NOUN","gr":["inan","masc","sing","gent"]}
   ],
   "punct": [
     {"s":19,"e":20,"mark":",","rule":"punct.circumstance","optional":true},
@@ -74,7 +92,14 @@
     {"s":275,"e":276,"mark":",","rule":"punct.circumstance"},
     {"s":305,"e":306,"mark":".","rule":"punct.end"},
     {"s":316,"e":317,"mark":",","rule":"punct.intro"},
-    {"s":337,"e":338,"mark":".","rule":"punct.end"}
+    {"s":341,"e":342,"mark":".","rule":"punct.end"},
+    {"s":351,"e":352,"mark":"—","rule":"punct.subject-dash","optional":true},
+    {"s":362,"e":363,"mark":".","rule":"punct.end"},
+    {"s":381,"e":382,"mark":".","rule":"punct.end"},
+    {"s":394,"e":395,"mark":"—","rule":"punct.author","optional":true},
+    {"s":402,"e":403,"mark":".","rule":"punct.end"},
+    {"s":426,"e":427,"mark":",","rule":"punct.circumstance"},
+    {"s":461,"e":462,"mark":".","rule":"punct.end"}
   ],
   "candidates": [
     {"s":0,"e":5,"rule":"orth.derived-prep","wrong":["В виду"]},
@@ -83,14 +108,19 @@
     {"s":178,"e":184,"rule":"gram.government","wrong":["словом"]},
     {"s":233,"e":240,"rule":"orth.nn","wrong":["длиная"]},
     {"s":270,"e":275,"rule":"gram.government","wrong":["дождя","дождю"]},
-    {"s":288,"e":298,"rule":"gram.government","wrong":["типография","типографией"]}
+    {"s":288,"e":298,"rule":"gram.government","wrong":["типография","типографией"]},
+    {"s":322,"e":328,"rule":"gram.agreement","wrong":["хорошего","хорошему"]},
+    {"s":367,"e":371,"rule":"gram.government","wrong":["зала","залу"]},
+    {"s":417,"e":426,"rule":"gram.government","wrong":["усталостью"]},
+    {"s":456,"e":461,"rule":"gram.government","wrong":["конец","концу"]}
   ],
   "inserts": [
     {"at":30,"mark":",","rule":"punct.extra.subject-predicate"},
     {"at":99,"mark":",","rule":"punct.extra.subject-predicate"},
     {"at":140,"mark":",","rule":"punct.extra.subject-predicate"},
     {"at":202,"mark":",","rule":"punct.extra.subject-predicate"},
-    {"at":227,"mark":",","rule":"punct.extra.subject-predicate"}
+    {"at":227,"mark":",","rule":"punct.extra.subject-predicate"},
+    {"at":437,"mark":",","rule":"punct.extra.subject-predicate"}
   ],
   "fragile": []
 }

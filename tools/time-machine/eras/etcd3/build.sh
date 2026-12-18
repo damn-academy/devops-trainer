@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Builds the era D Time Machine runtime for one Kubernetes minor release
-# (v1.6 to v1.36): kube-apiserver, kube-controller-manager, kube-scheduler
+# (v1.6 to v1.36, and v1.38): kube-apiserver, kube-controller-manager, kube-scheduler
 # and kubectl of that release plus an in-memory etcd v3, in one
 # GOOS=js GOARCH=wasm binary, with the Go toolchain on PATH (1.27).
 #
@@ -78,6 +78,10 @@ elif [ -d "$SRC/vendor/go.etcd.io/etcd/etcdserver/etcdserverpb" ]; then
 	ETCDPB=go.etcd.io/etcd/etcdserver/etcdserverpb MVCCPB=go.etcd.io/etcd/mvcc/mvccpb
 else
 	ETCDPB=github.com/coreos/etcd/etcdserver/etcdserverpb MVCCPB=github.com/coreos/etcd/mvcc/mvccpb
+fi
+# etcd 3.7 adds KV.RangeStream, which kube-apiserver v1.38 calls for lists.
+if grep -qs 'RangeStream(\*RangeRequest' "$SRC/vendor/$ETCDPB"/*.go; then
+	cp "$HERE/harness/common/memetcd/rangestream.go.txt" "$DST/memetcd/rangestream.go"
 fi
 sed -i -e "s#go.etcd.io/etcd/api/v3/etcdserverpb#$ETCDPB#" -e "s#go.etcd.io/etcd/api/v3/mvccpb#$MVCCPB#" "$DST"/memetcd/*.go
 # Old etcd API packages take golang.org/x/net/context, not context.

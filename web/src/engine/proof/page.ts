@@ -29,6 +29,9 @@ export interface PageProps extends TextProps {
 
 const QUICK = [',', '—', ':', ';', '«', '»', '.'];
 
+/** A fragment of the text in the quotation marks of the interface language. */
+const q = (s: string): string => t({ ru: `«${s}»`, en: `“${s}”` });
+
 export function mountProofPage(root: HTMLElement, raw: unknown, ctx: WidgetCtx): Mounted {
   const props = (raw ?? {}) as PageProps;
   const texts = pickTexts(props);
@@ -47,10 +50,14 @@ export function mountProofPage(root: HTMLElement, raw: unknown, ctx: WidgetCtx):
   let nextId = 1;
   /** The timed page has been started by the learner. */
   let running = false;
+  /** Seeds of variants whose key the learner has seen: a new attempt on them trains but does not pass the lesson. */
+  const revealed = new Set<number>();
+  /** Errors only in punctuation: the page says so, and the dictionary line does not apply. */
+  const punctOnly = !!props.mix && Object.keys(props.mix).every((k) => k.startsWith('punct'));
 
   const box = h('div.pf');
   const head = h('div');
-  const howto = h('p.pf-howto', {}, t(L.howtoPage));
+  const howto = h('div', {}, h('p.pf-howto', {}, t(L.howtoPage)), punctOnly ? h('p.pf-howto', {}, t(L.onlyPunct)) : null);
   const clock = h('p.pf-clock', { 'aria-live': 'polite' });
   const text = h('div.pf-text');
   const tools = h('div.pf-tools');
@@ -59,7 +66,12 @@ export function mountProofPage(root: HTMLElement, raw: unknown, ctx: WidgetCtx):
   const againBtn = h('button.btn.ghost', { type: 'button' }, t(L.again)) as HTMLButtonElement;
   const resetBtn = h('button.btn.ghost', { type: 'button' }, t(L.reset)) as HTMLButtonElement;
   const footer = disputesFooter();
-  box.append(head, howto, clock, text, tools, h('div.pf-actions', {}, checkBtn, resetBtn, againBtn), out, footer, h('p.small.muted.pf-credit', {}, t(L.morphCredit)));
+  // On the timed page the clock stays in view while the learner scrolls the text.
+  if (props.timed) clock.classList.add('pf-clock-sticky');
+  // The timed page has no reset: starting the same variant again would run it without the clock.
+  // The button is left out of the page, not hidden: the button style would override the hidden attribute.
+  box.append(head, howto, clock, text, tools, h('div.pf-actions', {}, checkBtn, props.timed ? null : resetBtn, againBtn), out, footer);
+  if (!punctOnly) box.append(h('p.small.muted.pf-credit', {}, t(L.morphCredit)));
   root.append(box);
 
   const start = () => {
@@ -140,7 +152,7 @@ export function mountProofPage(root: HTMLElement, raw: unknown, ctx: WidgetCtx):
     const existing = marks.filter((m) => m.start < s.end && s.start < m.end);
     const input = h('input.pf-input', { type: 'text', value: existing.length === 1 && existing[0].start === s.start && existing[0].end === s.end ? existing[0].text : original, 'aria-label': t(L.replace), autocapitalize: 'off', spellcheck: 'false' }) as HTMLInputElement;
     tools.append(
-      h('p.pf-sel', {}, `${t(L.selected)}: «${original}»`),
+      h('p.pf-sel', {}, `${t(L.selected)}: ${q(original)}`),
       h('form.pf-form', { onsubmit: (e: Event) => { e.preventDefault(); if (input.value !== original) apply({ kind: input.value ? 'replace' : 'delete', start: s.start, end: s.end, text: input.value }); } }, input, h('button.btn.small', { type: 'submit' }, t(L.replace))),
       h('div.pf-row', {},
         h('button.btn.small.ghost', { type: 'button', 'aria-label': t(L.widenLeft), title: t(L.widenLeft), onclick: () => { sel = widen(variant.text, s, -1); draw(); } }, '←+'),
@@ -159,6 +171,7 @@ export function mountProofPage(root: HTMLElement, raw: unknown, ctx: WidgetCtx):
   const check = () => {
     if (timer) clearInterval(timer);
     timer = null;
+    const seen = revealed.has(variant.seed);
     result = scoreMarks(variant.text, variant.key, marks);
     sel = null;
     checkBtn.disabled = true;
@@ -173,8 +186,8 @@ export function mountProofPage(root: HTMLElement, raw: unknown, ctx: WidgetCtx):
       rows.push(h(`li.pf-item.pf-${r.status}`, {},
         h('strong', {}, t(label)), ': ',
         around ? h('span.pf-ctx', {}, `…${around}… `) : null,
-        h('span.pf-shown', {}, `«${showSpaces(r.item.shown, true) || '⁁'}»`), ' → ', h('span.pf-accept', {}, r.item.accept[0] ? `«${showSpaces(r.item.accept[0], true)}»` : t(L.nothing)),
-        r.status === 'wrong' && r.learner !== undefined ? [' · ', `${t(L.yours)}: «${showSpaces(r.learner, true)}»`] : null,
+        h('span.pf-shown', {}, q(showSpaces(r.item.shown, true) || '⁁')), ' → ', h('span.pf-accept', {}, r.item.accept[0] ? q(showSpaces(r.item.accept[0], true)) : t(L.nothing)),
+        r.status === 'wrong' && r.learner !== undefined ? [' · ', `${t(L.yours)}: ${q(showSpaces(r.learner, true))}`] : null,
         h('br'), h('span.small', {}, `${t(L.rule)}: ${ruleTitle(r.item.rule)}`),
         r.status !== 'found' ? disputeButton({ exercise: `proof.page:${current.id}`, textId: current.id, seed: variant.seed, itemId: r.item.id, rule: r.item.rule, shown: context(r.item.span), learner, expected: r.item.accept.join(' / ') }, () => (footer as HTMLElement & { redraw?: () => void }).redraw?.()) : null));
     }
@@ -185,7 +198,7 @@ export function mountProofPage(root: HTMLElement, raw: unknown, ctx: WidgetCtx):
       rows.push(h('li.pf-item.pf-extra', {},
         h('strong', {}, t(x.trap ? L.trap : L.extra)), ': ',
         x.original.trim().length <= 2 ? h('span.pf-ctx', {}, `…${context(x.window).replace(/\s+/g, ' ').trim()}… `) : null,
-        h('span.pf-shown', {}, `«${showSpaces(x.original, true) || '⁁'}»`), ' → ', h('span', {}, x.learner ? `«${showSpaces(x.learner, true)}»` : t(L.nothing)), ' ', note,
+        h('span.pf-shown', {}, q(showSpaces(x.original, true) || '⁁')), ' → ', h('span', {}, x.learner ? q(showSpaces(x.learner, true)) : t(L.nothing)), ' ', note,
         disputeButton({ exercise: `proof.page:${current.id}`, textId: current.id, seed: variant.seed, itemId: x.trap?.id, rule: x.trap?.rule, shown: context(x.window), learner: x.learner }, () => (footer as HTMLElement & { redraw?: () => void }).redraw?.())));
     });
     const found = errors.filter((r) => r.status === 'found').length;
@@ -198,10 +211,12 @@ export function mountProofPage(root: HTMLElement, raw: unknown, ctx: WidgetCtx):
       h('ul.pf-items', {}, ...rows),
       h('p.small', {}, t(L.legendPage)),
       h('p.small.muted', {}, t(L.scoreHow)),
-      h('p', {}, t(result.score >= PASS_SCORE ? L.passed : L.notPassed)),
+      h('p', {}, t(result.score < PASS_SCORE ? L.notPassed : seen ? L.seenVariant : L.passed)),
     );
-    ctx.record({ kind: 'x.proof.check', text: current.id, seed: variant.seed, score: result.score, recall: result.recall, precision: result.precision, extra: result.extra.length, seconds, timed: !!props.timed });
-    if (result.score >= PASS_SCORE) ctx.complete();
+    ctx.record({ kind: 'x.proof.check', text: current.id, seed: variant.seed, score: result.score, recall: result.recall, precision: result.precision, extra: result.extra.length, seconds, timed: !!props.timed, retry: seen });
+    revealed.add(variant.seed);
+    // A variant whose key the learner has already seen trains but does not pass the lesson.
+    if (result.score >= PASS_SCORE && !seen) ctx.complete();
     if (result.extra.length) adjudicate(result, dictNotes);
   };
 
@@ -211,14 +226,14 @@ export function mountProofPage(root: HTMLElement, raw: unknown, ctx: WidgetCtx):
     loadMorph().then(
       (morph) => res.extra.forEach((x, i) => {
         const unknown = tokenize(x.learner).filter((tk) => tk.kind === 'word' && !morph.isKnown(tk.text)).map((tk) => tk.text);
-        notes.get(i)!.textContent = unknown.length ? `(${unknown.map((w) => `«${w}»`).join(', ')}: ${t(L.notInDict)})` : '';
+        notes.get(i)!.textContent = unknown.length ? `(${unknown.map(q).join(', ')}: ${t(L.notInDict)})` : '';
       }),
       () => { for (const n of notes.values()) n.textContent = t(L.dictFailed); },
     );
   };
 
   checkBtn.onclick = check;
-  resetBtn.onclick = () => { marks = []; sel = null; result = null; out.replaceChildren(); checkBtn.disabled = false; draw(); };
+  resetBtn.onclick = () => { if (props.timed) return; marks = []; sel = null; result = null; out.replaceChildren(); checkBtn.disabled = false; draw(); };
   // With several texts another variant is also another text, so the learner does not see the same sentences again.
   againBtn.onclick = () => { attempt++; if (texts.length > 1) current = texts[(texts.indexOf(current) + 1) % texts.length]; start(); };
   start();

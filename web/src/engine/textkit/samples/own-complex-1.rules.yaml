@@ -4,11 +4,13 @@ punct:
   - { at: "не подходит‸, воспользуйтесь", rule: punct.subordinate }
   - { at: "через минуту‸, но иногда", rule: punct.compound }
   - { at: "Проверьте‸, правильно", rule: punct.subordinate }
-  - { at: "пять минут‸:", rule: punct.asyndetic-colon }
-  - { at: "Оплата прошла ‸— заказ", rule: punct.asyndetic-dash }
-  - { at: "до приезда‸, а доставка", rule: punct.compound }
-  - { at: "круглосуточно‸, операторы", rule: punct.asyndetic-comma, alt: [";"] }
-  - { at: "Приложение обновилось‸;", rule: punct.asyndetic-semicolon, alt: [":"] }
+  # Lopatin 2006, § 129, note 2: a dash may replace the colon of explanation.
+  - { at: "действует недолго‸:", rule: punct.asyndetic-colon, alt: ["—"] }
+  - { at: "до полуночи ‸— доставим", rule: punct.asyndetic-dash }
+  - { at: "до приезда‸, а при доставке", rule: punct.compound }
+  - { at: "круглосуточно‸, операторы", rule: punct.asyndetic-comma, alt: [";", "—"] }
+  # The second clause has a comma inside; a colon or a dash (consequence, § 130) is also right.
+  - { at: "Приложение обновилось‸;", rule: punct.asyndetic-semicolon, alt: [":", "—"] }
   - { at: "начальным значениям‸, и их", rule: punct.compound }
   - { at: "не знаем‸, но сообщение", rule: punct.compound }
   - { at: "Ответ не пришёл ‸— напишите", rule: punct.asyndetic-dash }

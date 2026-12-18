@@ -8,17 +8,21 @@ punct:
   - { at: "«Отправить»‸, расположенную", rule: punct.participial }
   - { at: "Панель настроек‸, удобная", rule: punct.detached }
   - { at: "для новичков‸, открывается", rule: punct.detached }
-  - { at: "Наш помощник‸, бот", rule: punct.apposition }
-  - { at: "бот поддержки‸, отвечает", rule: punct.apposition }
+  # An explanatory apposition may also take two dashes (Lopatin 2006, § 61).
+  - { at: "Наш помощник‸, бот", rule: punct.apposition, alt: ["—"], pair: helper }
+  - { at: "бот поддержки‸, отвечает", rule: punct.apposition, alt: ["—"], pair: helper }
   - { at: "программа зависла‸, подождите", rule: punct.subordinate }
   - { at: "подождите минуту‸, не нажимая", rule: punct.adverbial }
   - { at: "Мы‸, разработчики", rule: punct.apposition }
   - { at: "приложения‸, читаем", rule: punct.apposition }
   - { at: "мигает‸, как маячок", rule: punct.comparative, optional: true }
   - { at: "как маячок‸, пока", rule: punct.subordinate }
-  - { at: "одном формате ‸— PDF", rule: punct.apposition-dash, alt: [":"] }
+  # A clarifying apposition at the end of the sentence: a dash, a colon after «в одном формате» or a comma (Lopatin 2006, § 61, 64).
+  - { at: "одном формате ‸— PDF", rule: punct.apposition-dash, alt: [":", ","] }
   - { at: "Значок корзины‸, похожий", rule: punct.detached }
   - { at: "мусорное ведро‸, удаляет", rule: punct.detached }
   - { at: "эту инструкцию‸, вы", rule: punct.adverbial }
+  - { at: "Кнопки‸, словно", rule: punct.comparative }
+  - { at: "клавиши рояля‸, стоят", rule: punct.comparative }
 skip:
   - { at: "‸PDF‸" }

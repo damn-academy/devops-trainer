@@ -38,9 +38,11 @@ export function pickTexts(p: TextProps, accept: (t: AnnotatedText) => boolean = 
   return list.filter(accept);
 }
 
+/** The full title of a rule with its paragraph in the academic reference, if the course has one. */
 export function ruleTitle(code: string): string {
   const r = ruleByCode(code);
-  return r ? t(r.title) : code;
+  if (!r) return code;
+  return r.ref ? `${t(r.title)} (${t({ ru: r.ref, en: r.ref.replace('Лопатин', 'Lopatin') })})` : t(r.title);
 }
 
 /** The short name of a rule for a mark inside the text; falls back to the full title. */
@@ -48,6 +50,31 @@ export function ruleShort(code: string): string {
   const r = ruleByCode(code);
   return r ? t(r.short ?? r.title) : code;
 }
+
+// English titles of the module 4 texts; the Russian title lives in the text itself.
+const TITLE_EN: Record<string, string> = {
+  'own-homogeneous-1': 'Homogeneous parts: twelve sentences',
+  'own-homogeneous-2': 'Homogeneous parts: product cards',
+  'own-detached-1': 'Detached constructions: a user guide',
+  'own-intro-1': 'Introductory words and forms of address: fifteen sentences',
+  'own-intro-2': 'Introductory words and forms of address: a magazine newsletter',
+  'own-complex-1': 'Multi-clause sentences: a help-desk article',
+  'own-complex-2': 'Multi-clause sentences: a help page on account recovery',
+  'own-speech-1': 'Direct speech and quotations: an interview on a company blog',
+  'own-speech-2': 'Direct speech and quotations: a newsroom meeting',
+  'own-dash-colon-1': 'The dash and the colon: fourteen sentences',
+  'own-dash-colon-2': 'The dash and the colon: release notes for a program',
+  'own-optional-1': 'Optional and author’s marks: twelve sentences',
+  'own-optional-2': 'Optional and author’s marks: a day at the printing house',
+  'own-practice-1': 'All the marks of the module: a day at a city newspaper',
+  'own-practice-2': 'All the marks of the module: the support desk of a bookshop',
+  'chekhov-fat-thin-1': 'Anton Chekhov, “The Fat and the Thin” (opening)',
+  'chekhov-lady-1': 'Anton Chekhov, “The Lady with the Dog”, chapter I (opening)',
+  'tolstoy-anna-1': 'Leo Tolstoy, Anna Karenina, part one, chapter I (opening)',
+};
+
+/** The title of a text in the interface language. */
+export const textTitle = (x: AnnotatedText): string => t({ ru: x.title, en: TITLE_EN[x.id] ?? x.title });
 
 /** The title, the source and, for several texts, a picker. */
 export function textHeader(texts: AnnotatedText[], current: AnnotatedText, onPick: (id: string) => void): HTMLElement {
@@ -61,7 +88,7 @@ export function textHeader(texts: AnnotatedText[], current: AnnotatedText, onPic
           h(
             'select',
             { onchange: (e: Event) => onPick((e.target as HTMLSelectElement).value) },
-            ...texts.map((x) => h('option', { value: x.id, selected: x.id === current.id }, x.title)),
+            ...texts.map((x) => h('option', { value: x.id, selected: x.id === current.id }, textTitle(x))),
           ),
         )
       : null;
@@ -69,7 +96,7 @@ export function textHeader(texts: AnnotatedText[], current: AnnotatedText, onPic
     'div.pf-head',
     {},
     picker,
-    h('p.pf-title', {}, current.title),
+    h('p.pf-title', {}, textTitle(current)),
     current.sample ? h('p.pf-sample.small.muted', {}, t(L.sample), current.source.url ? ' · ' : '', current.source.url ? h('a', { href: current.source.url, target: '_blank', rel: 'noopener' }, 'Wikisource') : null) : null,
   );
 }

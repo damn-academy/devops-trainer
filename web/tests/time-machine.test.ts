@@ -46,10 +46,10 @@ describe('time machine routes', () => {
 });
 
 describe('time machine versions', () => {
-  it('lists 58 minor versions in order, v0.2 to v1.37', () => {
-    expect(VERSIONS).toHaveLength(58);
+  it('lists 59 minor versions in order, v0.2 to v1.38', () => {
+    expect(VERSIONS).toHaveLength(59);
     expect(VERSIONS[0].id).toBe('v0.2');
-    expect(VERSIONS.at(-1)!.id).toBe('v1.37');
+    expect(VERSIONS.at(-1)!.id).toBe('v1.38');
     for (let i = 1; i < VERSIONS.length; i++) {
       expect(compareVersions(VERSIONS[i - 1].id, VERSIONS[i].id)).toBeLessThan(0);
       expect(VERSIONS[i - 1].date < VERSIONS[i].date).toBe(true);

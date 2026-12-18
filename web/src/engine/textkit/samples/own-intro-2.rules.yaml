@@ -8,7 +8,7 @@ punct:
   - { at: "письма мы‸, конечно", rule: punct.intro }
   - { at: "конечно‸, читаем", rule: punct.intro }
   - { at: "Мария‸, спасибо", rule: punct.address }
-  - { at: "Да‸, мы", rule: punct.interjection }
+  - { at: "Да‸, мы", rule: punct.yes-no }
   - { at: "сто писем‸, и мы", rule: punct.compound }
   - { at: "Увы‸, конкурс", rule: punct.interjection }
   - { at: "Пишите нам‸, друзья", rule: punct.address }
