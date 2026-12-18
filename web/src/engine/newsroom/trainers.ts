@@ -7,7 +7,7 @@
 import { matchQuote, rubricLines, type Rubric, words } from '../quiz/rubric';
 import { GRADER_TEXT } from './grader-text';
 import { mulberry32 } from '../deptsim/model';
-import { OPINION as OPINION_WORDS } from './claims';
+import { ADDRESS, OPINION as OPINION_WORDS } from './claims';
 import { markRe, norm, prose } from './world';
 
 // ── Lede ────────────────────────────────────────────────────────────────────
@@ -34,11 +34,11 @@ export interface LedeItem {
 
 /** Words of judgement, appeals to readers and emoji: none of them belongs in a lede. */
 export const OPINION = OPINION_WORDS;
-const APPEAL = 'держитесь|берегите себя|друзья|дорогие|stay safe|take care|hang in there|friends|dear readers';
+const APPEAL = 'держитесь|берегите себя|друзья|дорогие|уважаемые|напоминаем|закладывайте|будьте осторожн|следите за обновлени|не забудьте|stay safe|take care|hang in there|friends|dear readers|we remind|please allow|be careful|stay tuned|don\'t forget';
 /** Ways a lede names where its facts come from. */
 export const ATTRIBUTION = [
-  'по словам|по данным|по информации|по сведениям|по сообщени|сообщ|заявил|заявля|рассказал|подтверд|объявил|объявля|уточнил|пишет|написал|по оценк|пресс-служб|решил|решила|решили|по решени|постановил|утвердил|одобрил|проголосова|принял\\p{L}* решени|согласно|говорится в|как следует из|в (?:\\p{L}+ )?департамент\\p{L}* (?:сообщ|объяв|заяв|говор|уточн)|в «?горводоканал\\p{L}*»? (?:сообщ|говор|объяв|заяв|уточн)|в «?водоканал\\p{L}*»? (?:сообщ|говор|объяв|заяв|уточн)|говорят в',
-  'according to|said|says|told|announced|announces|confirmed|confirms|reported|reports|stated|states|decided|decides|voted|approved|ruled|backed|passed|agreed|spokes(?:man|woman|person)|press office|officials (?:said|say)|the (?:\\p{L}+ )*(?:department|utility|office|service|hall) (?:said|says|announced|reported|confirmed)',
+  'по словам|по данным|по информации|по сведениям|по сообщени|сообщ|заявил|заявля|рассказал|подтверд|объявил|объявля|предупред\\p{L}*|предупрежда\\p{L}*|уточнил|пишет|написал|по оценк|пресс-служб|решил|решила|решили|по решени|постановил|утвердил|одобрил|проголосова|принял\\p{L}* решени|согласно|говорится в|как следует из|в (?:\\p{L}+ )?департамент\\p{L}* (?:сообщ|объяв|заяв|говор|уточн)|в «?горводоканал\\p{L}*»? (?:сообщ|говор|объяв|заяв|уточн)|в «?водоканал\\p{L}*»? (?:сообщ|говор|объяв|заяв|уточн)|говорят в',
+  'according to|said|says|told|warned|warns|announced|announces|confirmed|confirms|reported|reports|stated|states|decided|decides|voted|approved|ruled|backed|passed|agreed|spokes(?:man|woman|person)|press office|officials (?:said|say)|the (?:\\p{L}+ )*(?:department|utility|office|service|hall) (?:said|says|announced|reported|confirmed)',
 ].join('|');
 
 export interface LedeCheck {
@@ -50,32 +50,57 @@ export interface LedeCheck {
   attribution: boolean;
   opinion: string[];
   inTime: boolean;
+  /** The lede is one sentence. */
+  oneSentence: boolean;
+  /** Numbers and clock times the facts do not contain («с 16:00» when the bridge closed at 14:00). */
+  wrongNumbers: string[];
+  /** Essential facts the lede turns into their opposite («мост не закрыт»). */
+  negated: string[];
+  /** The lede reads as a sentence, not a heap of keywords: it has the small words that join a sentence. */
+  joined: boolean;
   passed: boolean;
 }
+
+/** Small words that hold a sentence together; a heap of keywords has almost none of them. */
+const JOINERS = /(?<![\p{L}])(?:в|во|на|с|со|из|из-за|по|после|для|у|к|о|об|от|до|за|при|и|а|но|что|как|который|которая|которые|in|on|at|of|to|for|from|by|with|after|because|and|but|that|which|the|a|an)(?![\p{L}])/giu;
+const NUMBERS = /\d{1,2}[:.]\d{2}|\d+(?:[.,]\d+)?/g;
 
 const states = (f: LedeFact, text: string) => f.marks.every((m) => markRe(m).test(text)) && !(f.unless ?? []).some((u) => markRe(u).test(text));
 
 /** Words that say a rumour is unconfirmed: naming who spreads it is not enough. */
-const DOUBT = 'не подтвержд|не подтвердил|ничем не подтвержд|слух|нет данных|неизвестно|не известно|опроверг|якобы|unconfirmed|not (?:been )?confirmed|rumou?r|no evidence|nothing confirms|denied|allegedly';
-/** A rumour mentioned as a rumour, with a word saying it is unconfirmed, is not stated as fact. */
-const hedged = (text: string) => markRe(DOUBT).test(text);
+const DOUBT = 'не подтвержд|не подтвердил|ничем не подтвержд|непровер\\p{L}*|слух|опроверг|неправд|ложн|фейк|unconfirmed|unverified|not (?:been |yet been )?(?:confirmed|verified)|could not (?:be )?(?:confirmed|verified)|remains? unverified|rumou?r|no evidence|nothing confirms|denied|baseless|unfounded|not true|untrue|false|refut\\p{L}*|dismiss\\p{L}*|hoax';
+/** A rumour is stated as fact by a sentence that carries it without a word saying it is unconfirmed; a doubt elsewhere in the lede does not excuse it. */
+const sentencesOf = (text: string) => text.split(/(?<=[.!?…;])\s+/).filter(Boolean);
+const statedAsFact = (f: LedeFact, text: string) => sentencesOf(text).some((x) => states(f, x) && !markRe(DOUBT).test(x));
 
 export function checkLede(item: LedeItem, text: string, seconds: number): LedeCheck {
   const t = norm(text);
   const n = words(text).length;
   const present = item.facts.filter((f) => !f.rumour && states(f, t)).map((f) => f.id);
   const missing = item.facts.filter((f) => f.essential && !present.includes(f.id)).map((f) => f.id);
-  const rumours = item.facts.filter((f) => f.rumour && states(f, t) && !hedged(t)).map((f) => f.id);
+  const rumours = item.facts.filter((f) => f.rumour && statedAsFact(f, t)).map((f) => f.id);
   const attribution = markRe(ATTRIBUTION).test(t);
   const opinion = [
     ...[...t.matchAll(new RegExp(`(?<![\\p{L}])(?:${OPINION})\\p{L}*`, 'gu'))].map((m) => m[0]),
     ...[...t.matchAll(new RegExp(`(?<![\\p{L}])(?:${APPEAL})`, 'gu'))].map((m) => m[0]),
     ...(text.match(/\p{Extended_Pictographic}/gu) ?? []),
     ...(/!/.test(text) ? ['!'] : []),
+    ...((ADDRESS.exec(text.trim()) ?? []).slice(1, 2)),
   ];
   const lengthOk = n >= item.minWords && n <= item.maxWords;
   const inTime = seconds <= item.seconds;
-  return { words: n, lengthOk, present, missing, rumours, attribution, opinion, inTime, passed: lengthOk && !missing.length && !rumours.length && attribution && !opinion.length };
+  // A semicolon joins clauses of one sentence; only a full stop, ! or ? ends it.
+  const oneSentence = text.trim().split(/(?<=[.!?…])\s+/).filter(Boolean).length <= 1;
+  // Every number and clock time of the lede must come from the facts.
+  const num = (x: string) => x.replace('.', ':').replace(/^0(?=\d)/, '');
+  const known = new Set(item.facts.flatMap((f) => f.text.match(NUMBERS) ?? []).map(num));
+  const wrongNumbers = [...new Set((text.match(NUMBERS) ?? []).filter((x) => !known.has(num(x))))];
+  // «не закрыт», «трещины нет»: an essential fact turned into its opposite.
+  // A mark that is itself a negation («нет воды», «без воды») cannot be negated.
+  const negatable = (m: string) => !/(?:^|\|)(?:нет|без|не|no|not|without|off)(?:\||$)/.test(m);
+  const negated = item.facts.filter((f) => f.essential && f.marks.filter(negatable).some((m) => markRe(`(?:не|нет|not|no|never)\\s+(?:been\\s+)?(?:${m})`).test(t) || new RegExp(`(?<![\\p{L}])(?:${m})\\p{L}*\\s+(?:нет|не было|не обнаруж)`, 'iu').test(t))).map((f) => f.id);
+  const joined = (text.match(JOINERS) ?? []).length >= Math.min(3, Math.floor(n / 8));
+  return { words: n, lengthOk, present, missing, rumours, attribution, opinion, inTime, oneSentence, wrongNumbers, negated, joined, passed: lengthOk && !missing.length && !rumours.length && attribution && !opinion.length && inTime && oneSentence && !wrongNumbers.length && !negated.length && joined };
 }
 
 /** The lede rubric: what the deterministic checks cannot see. */
@@ -156,7 +181,15 @@ export interface PyramidItem {
   id: string;
   title: string;
   /** Paragraphs in the key order: most important first. */
-  paragraphs: { id: string; text: string; essential?: boolean }[];
+  paragraphs: {
+    id: string;
+    text: string;
+    essential?: boolean;
+    /** Paragraphs of the same rank may stand in either order (default: each paragraph its own rank, in key order). */
+    rank?: number;
+    /** Why the paragraph stands where it does, shown when it is out of place. */
+    why?: string;
+  }[];
 }
 
 /** A seeded shuffle that never returns the key order. */
@@ -191,10 +224,13 @@ export function checkPyramid(item: PyramidItem, order: readonly string[]): Pyram
   const key = item.paragraphs.map((p) => p.id);
   if (order.length !== key.length || new Set(order).size !== key.length || order.some((id) => !key.includes(id))) throw new Error('The order must contain every paragraph once');
   const pos = new Map(order.map((id, i) => [id, i]));
+  const rank = new Map(item.paragraphs.map((p, i) => [p.id, p.rank ?? i]));
   let pairs = 0;
   let correct = 0;
   for (let i = 0; i < key.length; i++)
     for (let j = i + 1; j < key.length; j++) {
+      // Two paragraphs of the same rank may stand either way round.
+      if (rank.get(key[i]) === rank.get(key[j])) continue;
       pairs++;
       if (pos.get(key[i])! < pos.get(key[j])!) correct++;
     }
@@ -205,10 +241,15 @@ export function checkPyramid(item: PyramidItem, order: readonly string[]): Pyram
     const kept = new Set(order.slice(0, keep));
     return { keep, survive: essential.filter((id) => kept.has(id)), lost: essential.filter((id) => !kept.has(id)) };
   });
+  // A paragraph is in place anywhere within the positions its rank occupies in the key.
+  const span = (id: string) => {
+    const idx = key.map((k, i) => (rank.get(k) === rank.get(id) ? i : -1)).filter((i) => i >= 0);
+    return { lo: Math.min(...idx), hi: Math.max(...idx) };
+  };
   const misplaced = order
-    .map((id, i) => ({ id, d: key.indexOf(id) - i }))
-    .filter((x) => x.d !== 0)
-    .map((x) => ({ id: x.id, move: x.d < 0 ? ('up' as const) : ('down' as const) }));
+    .map((id, i) => ({ id, i, ...span(id) }))
+    .filter((x) => x.i < x.lo || x.i > x.hi)
+    .map((x) => ({ id: x.id, move: x.i > x.hi ? ('up' as const) : ('down' as const) }));
   const top = new Set(order.slice(0, essential.length));
   const essentialsOnTop = essential.every((id) => top.has(id));
   const score = Math.round((100 * correct) / pairs);
@@ -235,6 +276,8 @@ export interface DossierClaim {
   verdict: Verdict;
   /** Documents that support the right verdict. */
   evidence: string[];
+  /** Words one of which the quote must contain, so that it bears on this claim (default: any quote from the document). */
+  quoteMarks?: string;
   explain: string;
 }
 
@@ -259,6 +302,8 @@ export interface FactcheckResult {
   verdictOk: boolean;
   docOk: boolean;
   quoteOk: boolean;
+  /** The quote is in the document but says nothing about this claim. */
+  quoteOffTopic: boolean;
   satireTrap: boolean;
   ok: boolean;
 }
@@ -270,9 +315,11 @@ export function checkFactcheck(d: Dossier, answers: readonly FactcheckAnswer[]):
     const verdictOk = a.verdict === c.verdict;
     const docOk = !!doc && c.evidence.includes(doc.id);
     // A quote proves something only when it is a phrase, not a single word.
-    const quoteOk = !!doc && words(a.quote).length >= 3 && matchQuote(a.quote, doc.text).ok;
+    const inDoc = !!doc && words(a.quote).length >= 3 && matchQuote(a.quote, doc.text).ok;
+    const quoteOffTopic = inDoc && !!c.quoteMarks && !markRe(c.quoteMarks).test(norm(a.quote));
+    const quoteOk = inDoc && !quoteOffTopic;
     const satireTrap = !!doc?.satire;
-    return { claim: c.id, unanswered: !a.verdict, verdictOk, docOk, quoteOk, satireTrap, ok: verdictOk && docOk && quoteOk && !satireTrap };
+    return { claim: c.id, unanswered: !a.verdict, verdictOk, docOk, quoteOk, quoteOffTopic, satireTrap, ok: verdictOk && docOk && quoteOk && !satireTrap };
   });
   const score = Math.round((100 * results.filter((r) => r.ok).length) / results.length);
   return { results, score, passed: results.every((r) => r.ok) };

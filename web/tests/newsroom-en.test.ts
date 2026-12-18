@@ -119,7 +119,8 @@ describe('the ledger reads English sentences as a careful editor would', () => {
     expect(debrief(chemFireEn, s).critical).toEqual([]);
   });
   it('flags an unconfirmed accusation as unsupported', () => {
-    expect(at(90, 'Police detained the director.').claims[0].unsupported).toBe('accusation');
+    expect(at(90, 'Police detained two people.').claims[0].unsupported).toBe('accusation');
+    expect(at(90, 'Police detained the director.').claims[0].unsupported).toBe('person');
   });
   it('reads the city hall’s figure as the official figure, not as a false fact', () => {
     expect(factsOf(at(40, 'City hall said two people were hurt.').claims)).toEqual(['F-mayor-two:true']);
@@ -136,7 +137,7 @@ describe('the ledger reads English sentences as a careful editor would', () => {
   });
   it('notes the style of a post passed off as news', () => {
     const { s } = at(60, 'Friends, the solvent warehouse at the chemical plant is on fire 😱 Stay safe!');
-    expect(debrief(chemFireEn, s).style.map((x) => x.kind).sort()).toEqual(['appeal', 'emoji', 'exclamation']);
+    expect(debrief(chemFireEn, s).style.map((x) => x.kind).filter((k, i, a) => a.indexOf(k) === i).sort()).toEqual(['appeal', 'emoji', 'exclamation']);
   });
 });
 
@@ -191,7 +192,7 @@ describe('the English widget', () => {
     expect(el.textContent).not.toMatch(/Russian only|in Russian/);
     const click = (text: string) => [...el.querySelectorAll('button')].find((b) => b.textContent === text)!.click();
     click('Start the shift');
-    [...el.querySelectorAll('button')].find((b) => b.textContent === 'Contact')!.click();
+    [...el.querySelectorAll('button')].find((b) => b.textContent?.startsWith('Contact'))!.click();
     const q = el.querySelector('textarea[aria-label="Your question"]') as HTMLTextAreaElement;
     q.value = 'What is on fire?';
     q.dispatchEvent(new Event('input'));
@@ -199,13 +200,14 @@ describe('the English widget', () => {
     const paste = el.querySelector('.nr-paste') as HTMLTextAreaElement;
     paste.value = 'The solvent warehouse at the plant is on fire.\n\n```reveal\n{"facts":[{"id":"F-warehouse","quote":"The solvent warehouse at the plant is on fire"}],"emotion":"calm"}\n```';
     click('Accept the answer');
-    expect(el.textContent).toContain('The solvent warehouse is on fire; it stores toluene.');
+    expect(el.textContent).toContain('The solvent warehouse is on fire; it stores toluene');
     const body = el.querySelector('textarea[aria-label="Text"]') as HTMLTextAreaElement;
     body.value = 'The solvent warehouse at the chemical plant is on fire, the fire service said.';
     body.dispatchEvent(new Event('input'));
-    click('Publish');
+    click('Publish (20\u00a0min)');
     click('End the shift');
-    expect(c.done).toBe(1);
+    // One call and an early end do not make a shift (persona Alina, 17.12): the lesson needs 40 % of the key facts and 60 points.
+    expect(c.done).toBe(0);
     expect(JSON.parse(localStorage.getItem('dt.newsroom.news.chem-fire.en')!).actions.map((a: { type: string }) => a.type)).toEqual(['call', 'ask', 'reply', 'publish', 'end']);
     m.dispose();
   });

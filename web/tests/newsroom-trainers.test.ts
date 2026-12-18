@@ -130,7 +130,7 @@ describe('widgets', () => {
     const m = mountNewsroom(el, { scenario: 'news.chem-fire' }, c, offline);
     const click = (text: string) => [...el.querySelectorAll('button')].find((b) => b.textContent === text)!.click();
     click('Начать смену');
-    [...el.querySelectorAll('button')].find((b) => b.textContent === 'Связаться')!.click();
+    [...el.querySelectorAll('button')].find((b) => b.textContent?.startsWith('Связаться'))!.click();
     const q = el.querySelector('textarea[aria-label="Ваш вопрос"]') as HTMLTextAreaElement;
     q.value = 'Что горит?';
     q.dispatchEvent(new Event('input'));
@@ -140,14 +140,15 @@ describe('widgets', () => {
     const paste = el.querySelector('.nr-paste') as HTMLTextAreaElement;
     paste.value = 'Горит склад растворителей на химзаводе.\n\n```reveal\n{"facts":[{"id":"F-warehouse","quote":"Горит склад растворителей"}],"emotion":"calm"}\n```';
     click('Принять ответ');
-    expect(el.textContent).toContain('Горит склад растворителей, в нём хранится толуол.');
+    expect(el.textContent).toContain('Горит склад растворителей, в нём хранится толуол');
     const body = el.querySelector('textarea[aria-label="Текст"]') as HTMLTextAreaElement;
     body.value = 'На химзаводе горит склад растворителей, сообщили в пожарной службе.';
     body.dispatchEvent(new Event('input'));
-    click('Опубликовать');
+    click('Опубликовать (20\u00a0мин)');
     expect(c.done).toBe(0);
     click('Закончить смену');
-    expect(c.done).toBe(1);
+    // One call and an early end do not make a shift (persona Alina, 17.12): the lesson needs 40 % of the key facts and 60 points.
+    expect(c.done).toBe(0);
     expect(el.textContent).toContain('Разбор смены');
     expect(JSON.parse(localStorage.getItem('dt.newsroom.news.chem-fire.mild')!).actions.map((a: { type: string }) => a.type)).toEqual(['call', 'ask', 'reply', 'publish', 'end']);
     m.dispose();

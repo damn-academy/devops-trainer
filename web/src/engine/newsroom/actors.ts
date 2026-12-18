@@ -124,12 +124,23 @@ export function speechOf(text: string, blockRange?: { start: number; end: number
   return speech.replace(/^["«]([\s\S]*)["»]$/, '$1').trim();
 }
 
+/** Abbreviations whose full stop does not end a sentence: «No. 2», «Dr. Ek», «p.m.», «ул. Кленовая». */
+const ABBREV = /(?:^|[\s(«“"])(?:no|nos|dr|mr|mrs|ms|st|mt|prof|gen|col|capt|lt|sgt|approx|vs|etc|e\.g|i\.e|a\.m|p\.m|ул|д|г|им|т\.е|т\.д|т\.п|см|стр|рис|тыс|млн|млрд|руб|коп|ок|прим)\.$/iu;
+
 export function sentences(text: string): string[] {
-  return text
-    .replace(/\r\n/g, '\n')
-    .split(/(?<=[.!?…])\s+|\n+/)
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const out: string[] = [];
+  for (const line of text.replace(/\r\n/g, '\n').split(/\n+/)) {
+    let cur = '';
+    for (const part of line.split(/(?<=[.!?…])\s+/)) {
+      cur = cur ? `${cur} ${part}` : part;
+      // A full stop after an abbreviation or an initial («Р. Хейл») does not end the sentence.
+      if (ABBREV.test(cur) || /(?:^|\s)\p{Lu}\.$/u.test(cur)) continue;
+      out.push(cur);
+      cur = '';
+    }
+    if (cur) out.push(cur);
+  }
+  return out.map((s) => s.trim()).filter(Boolean);
 }
 
 /** Facts the source knows at the current minute. */
@@ -165,15 +176,15 @@ export function allowedNow(scenario: Scenario, state: GameState, sourceId: strin
  */
 const REVEAL_TEXT = {
   ru: {
-    intro: 'Вы играете одного человека в учебной игре для студентов-журналистов. Оставайтесь в роли. Отвечайте по-русски, от одного до шести предложений простой речи, как этот человек говорил бы по телефону или при встрече. Не пересказывайте события со стороны, не описывайте игру и не давайте репортёру советов.',
+    intro: 'Вы играете одного человека в учебной игре для тех, кто учится журналистике. Оставайтесь в роли. Отвечайте по-русски, от одного до шести предложений простой речи, как этот человек говорил бы по телефону или при встрече. Не пересказывайте события со стороны, не описывайте игру и не давайте репортёру советов.',
     character: 'ПЕРСОНАЖ',
-    wants: 'ЧЕГО ОН ХОЧЕТ',
-    speaks: 'КАК ОН ГОВОРИТ',
+    wants: 'ЧЕГО ХОЧЕТ ПЕРСОНАЖ',
+    speaks: 'КАК ГОВОРИТ ПЕРСОНАЖ',
     attitude: 'ОТНОШЕНИЕ К ЭТОМУ РЕПОРТЁРУ',
     open: 'открытое',
     cautious: 'осторожное',
     distrustful: 'недоверчивое',
-    onRecord: ' Согласен, чтобы его цитировали по имени.',
+    onRecord: ' Персонаж согласен на то, чтобы его слова приводили с именем.',
     anonymous: ' Говорит только на условиях анонимности.',
     time: 'СЕЙЧАС',
     facts: 'ФАКТЫ, КОТОРЫЕ МОЖНО НАЗВАТЬ В ЭТОМ ОТВЕТЕ (только эти; часть можно придержать):',
@@ -190,7 +201,7 @@ const REVEAL_TEXT = {
     correction: (c: string) => `ПОПРАВКА: предыдущий ответ нарушил правила: ${c} Напишите реплику заново по правилам.`,
   },
   en: {
-    intro: 'You play one person in a newsroom training game for journalism students. Stay in character. Answer in English, in 1–6 sentences of plain speech, as this person would on the phone or face to face. Do not narrate, do not describe the game, do not give the reporter advice.',
+    intro: 'You play one person in a newsroom training game for people learning journalism. Stay in character. Answer in English, in 1–6 sentences of plain speech, as this person would on the phone or face to face. Do not narrate, do not describe the game, do not give the reporter advice.',
     character: 'CHARACTER',
     wants: 'WHAT THEY WANT',
     speaks: 'HOW THEY SPEAK',
@@ -241,7 +252,8 @@ const VIOLATION = {
 /** The correction for a free-text move the AI could not turn into an action. */
 export const actionCorrection = (scenario: Scenario): string => VIOLATION[scenario.lang].action;
 
-const factLine = (f: Fact) => `- [${f.id}] ${f.statement}`;
+/** A false fact is something the person believes or repeats, not a fact: the prompt says so, and the learner who reads it is not misled. */
+const factLine = (f: Fact, lang: 'ru' | 'en') => `- [${f.id}] ${f.statement}${f.truth === 'false' ? (lang === 'ru' ? ' (персонаж в это верит, но это не подтверждено)' : ' (the character believes this, but it is unconfirmed)') : ''}`;
 
 /**
  * Facts the source knows but holds back for lack of trust. Stating one of them
@@ -276,7 +288,7 @@ export function revealPrompt(scenario: Scenario, state: GameState, sourceId: str
     `${R.time}: ${wallClock(scenario, state.clock)}.`,
     '',
     R.facts,
-    ...(allowed.length ? allowed.map((id) => factLine(fact(scenario, id))) : [R.noFacts]),
+    ...(allowed.length ? allowed.map((id) => factLine(fact(scenario, id), scenario.lang)) : [R.noFacts]),
     '',
     R.rest,
     '',
@@ -342,12 +354,18 @@ export function checkReveal(scenario: Scenario, state: GameState, sourceId: stri
   }
   // A false fact said in the person's own words of an allowed fact counts as that fact.
   const asSaid = (id: string): string => {
-    const f = fact(scenario, id);
+    // An id the scenario does not have (a chat model may invent one) is simply not counted.
+    const f = scenario.facts.find((x) => x.id === id);
+    if (!f) return id;
     return f.sayAs && (allowed.includes(f.sayAs) || knownNow(scenario, state, sourceId).includes(f.sayAs)) ? f.sayAs : id;
   };
   const secret = secretNow(scenario, state, sourceId, allowed);
   for (const it of items) {
     const id = asSaid(it.id);
+    if (!scenario.facts.some((x) => x.id === id)) {
+      dropped.push(it.id);
+      continue;
+    }
     if (!allowed.includes(id)) {
       if (secret.includes(id)) {
         violations.push(V.notAllowed(it.id));
@@ -412,7 +430,7 @@ export function classifyPrompt(scenario: Scenario, state: GameState, text: strin
     `- {"type":"call","source":"<id>"} — ${C.call}: ${contacts.join('; ')}`,
     `- {"type":"ask","source":"<id>","text":"<${C.question}>"} — ${C.ask}`,
     `- {"type":"visit","place":"<id>"} — ${C.visit}: ${scenario.places.map((p) => `${p.id} (${prose(p.name)})`).join('; ')}`,
-    `- {"type":"request","doc":"<id>"} — ${C.request}: ${scenario.docs.filter((d) => d.obtain.by === 'request').map((d) => `${d.id} (${prose(d.title)})`).join('; ')}`,
+    `- {"type":"request","doc":"<id>"} — ${C.request}: ${scenario.docs.filter((d) => d.obtain.by === 'request' && state.clock >= d.obtain.from).map((d) => `${d.id} (${prose(d.title)})`).join('; ')}`,
     `- {"type":"check-image","post":"<id>"} — ${C.image}: ${scenario.feed.filter((p) => p.image).map((p) => p.id).join(', ')}`,
     `- {"type":"wait","minutes":<15-120>} — ${C.wait}`,
     `- {"type":"none"} — ${C.none}`,
