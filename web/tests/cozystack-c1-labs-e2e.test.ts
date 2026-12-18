@@ -444,6 +444,8 @@ describe.skipIf(!enabled)('C1 labs: every lab reaches its goals', () => {
       expect((await run('git -C team push')).code).toBe(0);
       await run('flux reconcile kustomization platform --with-source --context front');
       await until('audit gone', async () => !/^audit\s/m.test((await run('kubectl get postgreses.apps.cozystack.io -n tenant-academy')).out), 600_000);
+      // helm-controller records the uninstall on the HelmRelease, and the tenant reads it in the events.
+      expect((await run('kubectl get events -n tenant-academy')).out).toMatch(/UninstallSucceeded\s+helmrelease\/postgres-audit\s+Helm uninstall succeeded for release tenant-academy\/postgres-audit\.v\d+ with chart \S+@/);
       await run('kubectl get postgreses.apps.cozystack.io -n tenant-academy');
       await reach(lab);
     }, 2_400_000);
