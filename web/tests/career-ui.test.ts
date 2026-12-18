@@ -79,7 +79,9 @@ describe('assessment pages', () => {
     const { placementPage } = await import('../src/app/exam-placement');
     expect(reviewPage().el.textContent).toBeTruthy();
     const ex = examPage('linux.exam.first-day');
-    expect(ex.el.textContent).toContain('CKA');
+    // Courses teach skills, not certification exams: the honesty note names no exam (project rule).
+    expect(ex.el.textContent).toContain('как на настоящей работе');
+    expect(ex.el.textContent).not.toContain('CKA');
     const pl = placementPage('career');
     expect(pl.el.querySelectorAll('.level-card').length).toBe(1);
     pl.el.querySelector<HTMLButtonElement>('.level-card')!.click();
