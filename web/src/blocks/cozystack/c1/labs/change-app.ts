@@ -13,7 +13,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
-import { NS, POSTGRES_ORDERS, SEED_ORDERS_TABLE, TENANT_ACADEMY, TENANT_TEAMA, answered, app, choice, ensureOrders, ensureSpec, isTrue, typedOk, untilReady, writerRuns, type ChoiceOption, OWNER_PASSWORD, ownerPgpass } from './common';
+import { NS, POSTGRES_ORDERS, SEED_ORDERS_TABLE, TENANT_ACADEMY, TENANT_TEAMA, answered, app, choice, ensureAbsent, ensureOrders, ensureSpec, isTrue, typedOk, untilReady, writerRuns, type ChoiceOption, OWNER_PASSWORD, ownerPgpass } from './common';
 
 const ID = 'c1.change-app';
 const WHO = 'academy-admin';
@@ -82,6 +82,10 @@ export const changeApp: CozyLab = {
   panel: 'terminal',
   prepare: [TENANT_ACADEMY, TENANT_TEAMA, POSTGRES_ORDERS],
   async setup(p) {
+    // The database reports of module 1 (c1.own-tenant) takes the CPUs left in tenant-quota-allocated
+    // (6 of 6 with orders and the chart's jobs), and the upgrade's jobs would be refused; the lesson
+    // speaks of orders alone in the tenant.
+    await ensureAbsent(p, 'postgreses', 'reports');
     await ensureOrders(p);
     // The lab starts from t1.micro; a volume cannot shrink, so the size stays what it is.
     if (await ensureSpec(p, 'postgreses', 'orders', (s) => s.resourcesPreset !== 't1.micro', JSON.stringify({ spec: { resourcesPreset: 't1.micro' } }))) {

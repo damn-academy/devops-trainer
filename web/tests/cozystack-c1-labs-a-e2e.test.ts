@@ -140,7 +140,8 @@ describe.skipIf(!enabled)('C1 labs end to end', () => {
       await h.reach(lab, 'patched', 30_000);
       await h.until('upgrade running', async () => /Running 'upgrade' action/.test((await h.run(`kubectl get postgreses.apps.cozystack.io -n tenant-academy orders -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.reason}: {.message}{"\\n"}{end}'`)).out), 120_000);
       await h.reach(lab, 'stuck', 30_000);
-      await h.until('preflight refused', async () => /postgres-orders-preflight[\s\S]*exceeded quota: tenant-quota-allocated, requested: limits\.cpu=1/.test((await h.run('kubectl get events -n tenant-academy --field-selector reason=FailedCreate --sort-by=.lastTimestamp')).out), 240_000);
+      // A fresh refusal (LAST SEEN in seconds): an event of an earlier lab is not the one the goal read-event wants.
+      await h.until('preflight refused', async () => /^\s*\d{1,2}s\s.*postgres-orders-preflight.*exceeded quota: tenant-quota-allocated, requested: limits\.cpu=1/m.test((await h.run('kubectl get events -n tenant-academy --field-selector reason=FailedCreate --sort-by=.lastTimestamp')).out), 240_000);
       await h.run('kubectl get resourcequota -n tenant-academy');
       expect(await h.pick(lab, 'c1.upgrade-quota/left', 1)).toBe(false);
       expect(await h.pick(lab, 'c1.upgrade-quota/left', 0)).toBe(true);

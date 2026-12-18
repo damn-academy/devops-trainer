@@ -144,5 +144,12 @@ registerCommand({ names: ['writer'], help: [[usage, t(help)]], complete: ['stop'
 
 registerFacts('writer', async () => ({ writer: runs.map((r) => ({ ...r, tries: r.tries.slice(), running: active?.run === r })) }));
 
+/**
+ * A lab's start (prepare.ts): stops a writer an earlier lab left running, so
+ * that one lab that ended early cannot refuse the next lab's `writer`; the
+ * run stays in the facts, as no longer running and not stopped by the learner.
+ */
+export function stopWriter(): void { stopActive(); }
+
 /** Tests: stop a running writer and forget the runs. */
 export function resetWriter(): void { stopActive(); runs.splice(0); }

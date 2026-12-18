@@ -69,6 +69,8 @@ function namespaceOf(doc: string): string | undefined {
  * (lab-types.ts PrepareStep) run in their place in the list.
  */
 export async function prepareLab(p: LabHome, lab: CozyLab, say: (s: string) => void = () => {}): Promise<void> {
+  // A writer left running by a lab that ended early (obs/writer.ts) would refuse this lab's `writer`.
+  (await import('./obs/writer')).stopWriter();
   // Patches first: they set objects that exist from boot, which the manifests may rely on.
   for (const x of lab.preparePatches ?? []) {
     const args = ['patch', x.resource, x.name, ...(x.namespace ? ['-n', x.namespace] : []), '--type', 'merge', '-p', JSON.stringify(x.patch)];
