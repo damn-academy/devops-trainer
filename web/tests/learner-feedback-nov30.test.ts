@@ -112,6 +112,8 @@ describe('lessons: counting sections', () => {
     expect(leftItems(names)).toEqual([{ name: 'the lesson text (3 sections)', first: 0 }, { name: 'the check questions', first: 2 }, { name: '“Summary”', first: 4 }]);
     expect(sectionName({ id: 'w', kind: 'widget', widget: 'nope' } as never, 1)).toBe('the exercise');
     expect(sectionName({ id: 'w', kind: 'widget', widget: 'cozystack.lab' } as never, 1)).toBe('the lab');
+    // Glossary links show their text, not their markup (personas C1 round 2).
+    expect(sectionName({ id: 't', kind: 'text', body: { ru: 'В Cozystack [[cozy.kafka|Kafka]] разворачивает оператор', en: 'In Cozystack [[cozy.kafka|Kafka]] is deployed by' } } as never, 1)).toBe('“In Cozystack Kafka is…”');
     setLang('ru');
     expect(leftItems(['текст урока', 'текст урока']).map((x) => x.name)).toEqual(['текст урока (2\u00a0раздела)']);
     expect(leftItems(Array(5).fill('текст урока'))[0].name).toBe('текст урока (5\u00a0разделов)');

@@ -56,8 +56,8 @@ pre code { font-size: inherit; }
    core/wide-pre.ts sets data-wide from the block's size and scroll position. */
 pre[data-wide] { scrollbar-width: thin; }
 pre[data-wide="right"] { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 3rem), transparent); }
-pre[data-wide="left"] { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 3rem), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 3rem), transparent); }
-pre[data-wide="left right"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 3rem, #000 calc(100% - 3rem), transparent); mask-image: linear-gradient(to right, transparent, #000 3rem, #000 calc(100% - 3rem), transparent); }
+pre[data-wide="left"] { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - var(--fade-left, 3rem)), transparent); mask-image: linear-gradient(to left, #000 calc(100% - var(--fade-left, 3rem)), transparent); }
+pre[data-wide="left right"] { -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-left, 3rem), #000 calc(100% - 3rem), transparent); mask-image: linear-gradient(to right, transparent, #000 var(--fade-left, 3rem), #000 calc(100% - 3rem), transparent); }
 /* On a phone a long inline command wraps instead of pushing the page sideways. */
 @media (max-width: 640px) {
   :not(pre) > code { white-space: normal; overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone; }

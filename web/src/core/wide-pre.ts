@@ -8,8 +8,16 @@
 
 /** Marks one block: `data-wide` lists the sides where text is hidden ("right", "left right", "left"). */
 export function markWidePre(pre: HTMLElement): void {
-  const hiddenLeft = pre.scrollLeft > 1;
-  const hiddenRight = pre.scrollLeft + pre.clientWidth < pre.scrollWidth - 1;
+  // Text starts after the block's padding: a scroll within the padding hides no text, and the left
+  // fade is never wider than what the scroll hid, so it does not cover the first letters (personas C1
+  // round 2, 18.12.2026: the first letter of every line was under the fade).
+  const cs = typeof getComputedStyle === 'function' ? getComputedStyle(pre) : undefined;
+  const padLeft = parseFloat(cs?.paddingLeft ?? '') || 0;
+  const padRight = parseFloat(cs?.paddingRight ?? '') || 0;
+  const hiddenLeft = pre.scrollLeft > padLeft + 1;
+  const hiddenRight = pre.scrollLeft + pre.clientWidth < pre.scrollWidth - padRight - 1;
+  const fade = `${Math.round(Math.min(48, Math.max(0, pre.scrollLeft - padLeft)))}px`;
+  if (hiddenLeft && pre.style.getPropertyValue('--fade-left') !== fade) pre.style.setProperty('--fade-left', fade);
   const v = [hiddenLeft ? 'left' : '', hiddenRight ? 'right' : ''].filter(Boolean).join(' ');
   if (v) {
     if (pre.getAttribute('data-wide') !== v) pre.setAttribute('data-wide', v);

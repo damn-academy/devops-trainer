@@ -35,6 +35,21 @@ describe('wide code blocks', () => {
     expect(narrow.hasAttribute('data-wide')).toBe(false);
   });
 
+  it('keeps the fade off the text while the scroll stays within the padding, and no wider than the scroll', () => {
+    const wide = pre(900, 358);
+    document.body.append(wide);
+    wide.style.paddingLeft = '14px';
+    wide.style.paddingRight = '14px';
+    wide.scrollLeft = 10;
+    markWidePre(wide);
+    expect(wide.getAttribute('data-wide')).toBe('right');
+    wide.scrollLeft = 30;
+    markWidePre(wide);
+    expect(wide.getAttribute('data-wide')).toBe('left right');
+    expect(wide.style.getPropertyValue('--fade-left')).toBe('16px');
+    expect(readFileSync(resolve(__dirname, '../src/styles/base.css'), 'utf8')).toMatch(/#000 var\(--fade-left, 3rem\)/);
+  });
+
   it('follows the scroll of any block on the page', () => {
     const root = document.createElement('div');
     document.body.append(root);
