@@ -11,7 +11,7 @@
 // academy (review-03-expert-m1-m3). Used limits at the start, as in the
 // transcript: orders 2 x 500m, Redis cache 3.25, VM demo 1 = 5.25 of 6.
 
-import { bi } from '../../../../core/i18n';
+import { bi, t } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab, CozyStepFacts, LabSetup } from '../../../../engine/cozystack-kw/lab-types';
 import { NS, POSTGRES_ORDERS, TENANT_ACADEMY, TENANT_TEAMA, answered, app, choice, ensureAbsent, ensureOrders, ensureSpec, getJson, isTrue, release, untilReady, type ChoiceOption } from './common';
 import { VM_INSTANCE_DEMO } from '../../c0/labs/common';
@@ -113,23 +113,45 @@ export const upgradeQuota: CozyLab = {
   prepare: [TENANT_ACADEMY, TENANT_TEAMA, POSTGRES_ORDERS],
   async setup(p) {
     // The start of transcript 10: academy 8 CPUs, teama 2, orders on t1.micro, Redis cache and a VM, nothing else.
+    // A second run comes after the learner's own fix (orders on t1.small, teama cut, academy raised, the cache
+    // shrunk or the machine halted): academy's own applications go back first, and teama gets its 2 CPUs only
+    // once academy has room for them (personas C1 round 2, 18.12.2026: the tenant webhook refused teama with
+    // «exceeds the remaining cpu quota», and a halted machine kept the preparation waiting).
     await ensureSpec(p, 'tenants', 'academy', (s) => String(s.resourceQuotas?.cpu) !== '8', JSON.stringify({ spec: { resourceQuotas: { cpu: '8', memory: '16Gi', storage: '60Gi' } } }), 'tenant-root');
-    await ensureSpec(p, 'tenants', 'teama', (s) => String(s.resourceQuotas?.cpu) !== '2', JSON.stringify({ spec: { resourceQuotas: { cpu: '2', memory: '4Gi' } } }));
     await ensureAbsent(p, 'postgreses', 'reports');
     await ensureAbsent(p, 'postgreses', 'audit');
     await ensureOrders(p);
     if (await ensureSpec(p, 'postgreses', 'orders', (s) => s.resourcesPreset !== 't1.micro' || !!s.resources, JSON.stringify({ spec: { resourcesPreset: 't1.micro', resources: null } }))) {
-      await p.until('orders back on t1.micro', async () => {
+      await p.until(t(bi('база orders возвращается на пресет t1.micro', 'the database orders goes back to the preset t1.micro')), async () => {
         const hr = await getJson(p, 'hr', '-n', NS, 'postgres-orders');
         return (hr?.status?.conditions ?? []).some((c: { type: string; status: string; message?: string }) => c.type === 'Ready' && c.status === 'True' && /upgrade succeeded/.test(c.message ?? ''));
       });
     }
     await untilReady(p, 'postgreses', 'orders');
     await create(p, REDIS_CACHE);
+    await ensureSpec(p, 'redises', 'cache', (s) => Number(s.replicas) !== 2 || s.resourcesPreset !== 't1.nano', JSON.stringify({ spec: { replicas: 2, resourcesPreset: 't1.nano' } }));
     await create(p, VM_DISK);
     await create(p, VM_INSTANCE_DEMO);
+    await ensureSpec(p, 'vminstances', 'demo', (s) => s.runStrategy !== 'Always', JSON.stringify({ spec: { runStrategy: 'Always' } }));
+    // A machine stopped with `virtctl stop` keeps its order as it was, and its VirtualMachine Halted: start it, as `virtctl start` does.
+    const vm = await getJson(p, 'virtualmachines.kubevirt.io', '-n', NS, 'vm-instance-demo');
+    if (vm && vm.spec?.runStrategy !== 'Always') await p.kubectl(['patch', 'virtualmachines.kubevirt.io', '-n', NS, 'vm-instance-demo', '--type=merge', '-p', '{"spec":{"runStrategy":"Always"}}']);
     await untilReady(p, 'redises', 'cache');
     await untilReady(p, 'vminstances', 'demo', NS, 600_000);
+    const teama = await getJson(p, 'tenants.apps.cozystack.io', '-n', NS, 'teama');
+    if (String(teama?.spec?.resourceQuotas?.cpu) !== '2') {
+      let refusal = '';
+      await p.until(t(bi('дочерний тенант teama получает обратно 2 процессора', 'child tenant teama gets its 2 CPUs back')), async () => {
+        const r = await p.kubectl(['patch', 'tenants.apps.cozystack.io', '-n', NS, 'teama', '--type=merge', '-p', JSON.stringify({ spec: { resourceQuotas: { cpu: '2', memory: '4Gi' } } })]);
+        refusal = r.stderr || r.stdout;
+        return r.code === 0;
+      }, 300_000).catch(() => {
+        throw new Error(t(bi(
+          `В квоте тенанта academy не хватает места, чтобы вернуть тенанту teama 2 процессора: ${refusal.trim()} Нажмите «Начать с чистой платформы», и лабораторная начнётся заново.`,
+          `Tenant academy’s quota has no room to give tenant teama its 2 CPUs back: ${refusal.trim()} Press “Start from a clean platform”, and the lab starts again.`,
+        )));
+      });
+    }
   },
   sample: {
     command: 'kubectl get events -n tenant-academy --field-selector involvedObject.name=postgres-orders-preflight | tail -1',
@@ -161,8 +183,8 @@ export const upgradeQuota: CozyLab = {
       minutes: '5–12',
       body: [
         bi(
-          'Посмотрите на приложение командой `kubectl get postgreses.apps.cozystack.io -n tenant-academy orders`: READY стоит в Unknown, хотя WORKLOADS по-прежнему True. Чем занят контроллер, видно в условиях приложения. Объект HelmRelease администратору тенанта не виден, но cozystack-api переносит его условия в статус приложения, и их можно прочитать командой `' + CONDITIONS + '`. Через пару минут условие Ready всё ещё говорит, что идёт обновление, а поды базы командой `kubectl get pods -n tenant-academy` те же, что были до правки.',
-          'Look at the application with `kubectl get postgreses.apps.cozystack.io -n tenant-academy orders`: READY is Unknown, while WORKLOADS is still True. What the controller is busy with shows in the application’s conditions. A tenant administrator does not see the HelmRelease object, but cozystack-api carries its conditions over into the application’s status, and they can be read with `' + CONDITIONS + '`. A couple of minutes later the Ready condition still says an upgrade is running, while `kubectl get pods -n tenant-academy` shows the same database pods as before the change.',
+          'Посмотрите на приложение командой `kubectl get postgreses.apps.cozystack.io -n tenant-academy orders`: READY стоит в Unknown, хотя WORKLOADS по-прежнему True. Чем занят контроллер, видно в условиях приложения. Объект HelmRelease администратору тенанта не виден, но cozystack-api переносит его условия в статус приложения, и их можно прочитать командой `' + CONDITIONS + '`. Через пару минут условие Ready всё ещё говорит, что идёт обновление, а поды базы командой `kubectl get pods -n tenant-academy` те же, что были до правки. Условие Released при этом может показывать True и UpgradeSucceeded: оно говорит о прошлом удачном обновлении, а не о вашей правке. Если вы проходили курс по порядку, это обновление сделала подготовка лабораторной, когда вернула базу на пресет `t1.micro`.',
+          'Look at the application with `kubectl get postgreses.apps.cozystack.io -n tenant-academy orders`: READY is Unknown, while WORKLOADS is still True. What the controller is busy with shows in the application’s conditions. A tenant administrator does not see the HelmRelease object, but cozystack-api carries its conditions over into the application’s status, and they can be read with `' + CONDITIONS + '`. A couple of minutes later the Ready condition still says an upgrade is running, while `kubectl get pods -n tenant-academy` shows the same database pods as before the change. The Released condition may show True and UpgradeSucceeded meanwhile: it speaks of the last successful upgrade, not of your change. If you took the course in order, that upgrade was made by the lab’s preparation when it brought the database back to the preset `t1.micro`.',
         ),
       ],
       goals: [
