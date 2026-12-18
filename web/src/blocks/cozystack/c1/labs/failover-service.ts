@@ -163,8 +163,8 @@ export const failoverService: CozyLab = {
           `Stop the writes with \`writer stop\` and note the \`ok\` number from the summary line. Count the rows and the largest number in the table: \`${COUNT}\`. If there are fewer rows than \`ok\`, the difference is the confirmed writes that had not reached the replica before the node went off: replication in the database is asynchronous by default. If there are more rows, some of the tries that got an error were written even though the client got no answer.`,
         ),
         bi(
-          'Последнюю задачу решите сами, без готовой команды, и верните базе второй экземпляр. Прежний основной экземпляр должен вернуться репликой, а объект Cluster снова должен показать `Cluster in healthy state`.',
-          'Solve the last task yourself, with no command given: give the database its second instance back. The former primary has to come back as a replica, and the Cluster object has to show `Cluster in healthy state` again.',
+          'Последнюю задачу решите сами, без готовой команды, и верните базе второй экземпляр. Прежний основной экземпляр должен вернуться репликой, а приложение `orders` снова должно показать True в столбцах READY и WORKLOADS, и оба пода базы должны быть готовы.',
+          'Solve the last task yourself, with no command given: give the database its second instance back. The former primary has to come back as a replica, and the application `orders` has to show True under READY and WORKLOADS again, with both database pods ready.',
         ),
       ],
       goals: [

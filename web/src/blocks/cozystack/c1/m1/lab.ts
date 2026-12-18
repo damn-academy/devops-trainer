@@ -12,7 +12,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { Lesson } from '../../../../core/types';
-import { BLOCK, VERIFIED, after, figure, lab, S, src, text } from './shared';
+import { BLOCK, VERIFIED, after, figure, lab, matrix, S, src, text } from './shared';
 
 const FORBIDDEN = `create apps.cozystack.io/tenants (tenant-academy)                  no     no     no     yes
 get secrets (tenant-academy)                                       no     no     no     no
@@ -60,7 +60,7 @@ export const labOwnTenant: Lesson = {
         'The two refusals at the start of the lab came from RBAC, not from the quota, and the text shows it: Forbidden with the name of the resource and the verb. Only `super-admin` may create tenants, nobody in the tenant reads Secret objects, and `tenantsecrets` is open to `use` and above. In the reference rights matrix these are three rows:',
         'review',
       ),
-      figure('saw-matrix', FORBIDDEN),
+      matrix('saw-matrix', FORBIDDEN),
       text(
         'saw-quota',
         'База, заказанная больше остатка, появилась в API сразу, а её под не появился вовсе: оператор CloudNativePG пытался создать под задания initdb, и квота каждый раз отказывала. Так выглядела такая же база `big` на настоящей платформе за минуту до того, как установка завершилась ошибкой по истечении времени ожидания, и причину там тоже показывали только события. Второй вывод снял администратор платформы, потому что объект Cluster оператора CloudNativePG администратору тенанта недоступен:',

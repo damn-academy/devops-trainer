@@ -16,7 +16,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab, VmFact } from '../../../../engine/cozystack-kw/lab-types';
-import { NS, ACADEMY, app, isTrue, seenReady, typedOk, BROKERS_QUOTA, ensureQuotaAtLeast } from './apps-common';
+import { NS, ACADEMY, app, isTrue, typedOk, BROKERS_QUOTA, ensureQuotaAtLeast } from './apps-common';
 
 const DISKS = (system: string, systemSize: string, dataSize: string, cmt: (ru: string, en: string) => string) => `apiVersion: apps.cozystack.io/v1alpha1
 kind: VMDisk
@@ -159,7 +159,7 @@ export const billingVm: CozyLab = {
           check: (f) => ['system', 'data'].every((n) => {
             const a = app(f.c, 'VMDisk', n);
             return isTrue(a) && isTrue(a, 'workloadsReady') && f.c.dataVolumes.some((d) => d.ns === NS && d.name === `vm-disk-${n}` && d.phase === 'Succeeded');
-          }) && seenReady(f.c, /vmdisks?/, 'system') && seenReady(f.c, /vmdisks?/, 'data'),
+          }),
         },
       ],
     },

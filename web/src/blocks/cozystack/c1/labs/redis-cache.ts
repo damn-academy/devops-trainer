@@ -9,7 +9,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
-import { NS, ACADEMY, app, isTrue, seenReady, typedAfter, typedOk, BROKERS_QUOTA, ensureQuotaAtLeast } from './apps-common';
+import { NS, ACADEMY, app, isTrue, typedAfter, typedOk, BROKERS_QUOTA, ensureQuotaAtLeast } from './apps-common';
 
 const REDIS_BLANK = bi(`apiVersion: apps.cozystack.io/v1alpha1
 kind: Redis
@@ -88,7 +88,7 @@ export const redisCache: CozyLab = {
           hint: bi('Наберите `kubectl get redis.apps.cozystack.io -n tenant-academy cache -w` и дождитесь строки, где READY и WORKLOADS равны True.', 'Type `kubectl get redis.apps.cozystack.io -n tenant-academy cache -w` and wait for the row with True under READY and WORKLOADS.'),
           check: (f) => {
             const a = app(f.c, 'Redis', 'cache');
-            return isTrue(a) && isTrue(a, 'workloadsReady') && seenReady(f.c, /redis(es)?/, 'cache');
+            return isTrue(a) && isTrue(a, 'workloadsReady');
           },
         },
       ],
@@ -177,8 +177,8 @@ export const redisCache: CozyLab = {
       minutes: '25–30',
       body: [
         bi(
-          'Сами, без подсказки команды, убедитесь, что по тому же адресу, что и раньше, теперь отвечает основной экземпляр и что ключ `stock:42` читается со своим значением.',
-          'On your own, with no command given, make sure that the same address as before now answers as the primary and that the key `stock:42` reads with its value.',
+          'Сами, без подсказки команды, убедитесь, что по тому же адресу, что и раньше, теперь отвечает основной экземпляр, и для этого спросите у Redis его роль, как в части «Ключ в кэше», а потом прочитайте ключ `stock:42` с его значением. Цель засчитывается, когда в выводе есть и роль, и значение.',
+          'On your own, with no command given, make sure that the same address as before now answers as the primary, asking Redis for its role as in the part “A key in the cache”, and then read the key `stock:42` with its value. The goal counts once the output shows both the role and the value.',
         ),
       ],
       goals: [

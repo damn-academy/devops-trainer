@@ -12,7 +12,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../../core/types';
-import { BLOCK, VERIFIED, c0Link, figure, mcq, options, quiz, S, src, summary, text } from './shared';
+import { BLOCK, VERIFIED, c0Link, matrix, mcq, options, quiz, S, src, summary, text } from './shared';
 
 export const RIGHTS_QUIZ: QuizItem[] = [
   {
@@ -104,7 +104,7 @@ export const teamRights: Lesson = {
       'Для команды уровни различаются так. Уровень `view` нужен тем, кто смотрит: он видит приложения, их состояние, поды и записи учётных данных, но ничего не меняет. Уровень `use` вдобавок открывает последовательную консоль и экран виртуальной машины, перезапускает её и читает секреты тенанта через `tenantsecrets`, поэтому его дают тем, кто работает с уже заказанными приложениями. Уровень `admin` заказывает, меняет и удаляет приложения, выдаёт и отзывает пароли баз и запускает резервное копирование, и это рабочий уровень команды. Уровень `super-admin` вдобавок создаёт дочерние тенанты и меняет их квоты, а также заказывает модули тенанта: собственный Ingress, мониторинг, Etcd и другие. Администратору vSphere эти уровни напомнят роли vCenter: `view` похож на Read-only, `use` — на роль пользователя консоли машины (Virtual Machine Console User), а `admin` — на Administrator, выданный на пул ресурсов. Отличие в том, что уровень выдают на весь тенант, а не на отдельную машину или папку, и он действует и во всех дочерних тенантах. Вот как выглядит матрица прав, которую собрали на настоящей платформе 1.8.0, отправив по одному запросу SubjectAccessReview на каждую клетку (строки сокращены):',
       'For a team the levels differ like this. The `view` level is for those who watch: it sees the applications, their state, the pods and the credential records, but changes nothing. The `use` level also opens a virtual machine’s serial console and screen, restarts the machine and reads the tenant’s secrets through `tenantsecrets`, so it goes to those who work with what has already been ordered. The `admin` level orders, changes and deletes applications, issues and revokes database passwords and starts backups, and it is the team’s working level. The `super-admin` level also creates child tenants and changes their quotas, and it orders tenant modules: an Ingress of the tenant’s own, monitoring, Etcd and others. To a vSphere administrator these levels recall vCenter roles: `view` is like Read-only, `use` like the Virtual Machine Console User role, and `admin` like Administrator granted on a resource pool. The difference is that a level is granted on the whole tenant rather than on a single machine or folder, and it applies in every child tenant too. This is the rights matrix recorded on a real 1.8.0 platform by sending one SubjectAccessReview per cell (some rows are left out):',
     ),
-    figure('matrix', MATRIX),
+    matrix('matrix', MATRIX),
     quiz('check-levels', 'cozy.q.c1-levels-who'),
     text(
       'nobody',

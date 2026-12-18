@@ -28,7 +28,7 @@ export const M10_FINAL_QUIZ: QuizItem[] = [
     prompt: bi('Сопоставьте то, что напечатал curl по адресу фронтенда, с причиной.', 'Match what curl printed for the frontend’s address with the cause.'),
     pairs: [
       { id: '404', left: bi('`404` при запросе с ключом -k', '`404` for a request with -k'), right: bi('имени нет в `addons.ingressNginx.hosts`', 'the name is missing from `addons.ingressNginx.hosts`') },
-      { id: '503', left: '`503`', right: bi('у Service `web` нет готовых подов', 'Service `web` has no ready pods') },
+      { id: '503', left: bi('`503`', '`503`'), right: bi('у Service `web` нет готовых подов', 'Service `web` has no ready pods') },
       { id: 'tls', left: bi('`curl: (60) SSL certificate problem`, а с ключом -k curl получает код `200`', '`curl: (60) SSL certificate problem`, and `200` with -k'), right: bi('в кластере front нет сертификата для имени', 'cluster front has no certificate for the name') },
       { id: '308', left: bi('`308` при запросе по http://', '`308` for an http:// request'), right: bi('у Ingress `web` есть раздел `tls`', 'Ingress `web` has a `tls` section') },
     ],

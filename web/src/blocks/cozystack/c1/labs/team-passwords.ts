@@ -64,13 +64,21 @@ const cred = (c: CozyFacts, user: string): CredentialFact | undefined => (c.cred
 const tries = (c: CozyFacts, user: string) => (c.credentialConnections ?? []).filter((x) => x.ns === NS && x.app === 'orders' && x.kind === 'Postgres' && x.user === user);
 const orderRows = (c: CozyFacts) => c.sql[`${NS}/postgres-orders`]?.['db_orders.orders'] ?? 0;
 const REFUSED = /password authentication failed for user "web"/;
+/** An INSERT that went through in a psql session the learner opened as `user`. */
+const wroteAs = (c: CozyFacts, user: string) => {
+  let inside = false;
+  return [...c.typed].sort((x, y) => x.at - y.at).some((t) => {
+    if (!t.line.startsWith('psql> ')) { inside = /^psql\b/.test(t.line) && new RegExp(`-U\\s*${user}\\b`).test(t.line) && t.exit === 0; return false; }
+    return inside && /^psql>\s*insert\b/i.test(t.line) && /INSERT 0 1/.test(t.out);
+  });
+};
 
 export const teamPasswords: CozyLab = {
   id: 'c1.team-passwords',
   title: bi('Пароли команды', 'The team’s passwords'),
   intro: bi(
-    'Сервис заказов пишет в базу под пользователем web, а отчёты читают её под пользователем report. Вы выпустите им пароли через Credentials API, проверите, что report только читает, смените пароль web так, как это делают после утечки, и добавите пользователя для ночной выгрузки через манифест базы, а потом уберёте его.',
-    'The order service writes to the database as the user web, and the reports read it as the user report. You will mint their passwords through the Credentials API, check that report only reads, change the password of web the way it is done after a leak, and add a user for the nightly export through the database’s manifest, and then remove it.',
+    'Сервис заказов пишет в базу под пользователем web, а отчёты читают её под пользователем report. Вы выпустите им пароли через Credentials API, проверите, что report только читает, смените пароль web так, как это делают после утечки, затем без простоя переведёте сервис на второго пользователя web2 и добавите пользователя для ночной выгрузки через манифест базы, а потом уберёте его.',
+    'The order service writes to the database as the user web, and the reports read it as the user report. You will mint their passwords through the Credentials API, check that report only reads, change the password of web the way it is done after a leak, then move the service to a second user web2 without downtime, and add a user for the nightly export through the database’s manifest, and then remove it.',
   ),
   identity: WHO,
   panel: 'terminal',
@@ -178,9 +186,43 @@ export const teamPasswords: CozyLab = {
       ],
     },
     {
+      // The planned change without downtime that lesson credentials-api teaches (personas C1 round 2,
+      // 18.12.2026: the lab had only the emergency change after a leak).
+      id: 'rollover',
+      title: bi('Смена пароля без простоя', 'A password change without downtime'),
+      minutes: '25–33',
+      body: [
+        bi(
+          'Отзыв в прошлой части прервал работу сервиса: пока новый пароль не попал в его настройки, каждое подключение под `web` получало отказ. После утечки иначе нельзя, а плановую смену пароля делают без простоя, через второго пользователя с теми же правами. Откройте манифест базы командой `nano orders-users.yaml`, добавьте в `spec.users` строку `web2: {}`, а в роли `admin` базы `orders` строку `- web2` и примените файл командой `kubectl apply -f orders-users.yaml`. Дождитесь, пока у `web2` появится объект Credential, и выпустите ему пароль запросом `mint`, как для `web`.',
+          'The revoke in the previous part interrupted the service: until the new password reached its settings, every connection as `web` was refused. After a leak there is no other way, while a planned password change is done without downtime, through a second user with the same rights. Open the database’s manifest with `nano orders-users.yaml`, add the line `web2: {}` under `spec.users` and the line `- web2` under the `admin` role of the database `orders`, and apply the file with `kubectl apply -f orders-users.yaml`. Wait until `web2` has a Credential object, and mint its password with a `mint` request, as for `web`.',
+        ),
+        bi(
+          'Теперь сервис переходит на `web2`: войдите под ним командой `psql -h postgres-orders-rw.tenant-academy -U web2 orders` и добавьте заказ, как в первой части. Пока сервис переключается, `web` продолжает работать, поэтому ни одно подключение не получает отказ. Когда новый пользователь пишет заказы, отзовите пароль `web` тем же запросом `revoke`, что в прошлой части: старый пароль больше никому не нужен.',
+          'Now the service moves to `web2`: sign in as it with `psql -h postgres-orders-rw.tenant-academy -U web2 orders` and add an order as in the first part. While the service switches, `web` keeps working, so no connection is refused. Once the new user writes orders, revoke the password of `web` with the same `revoke` request as in the previous part: nobody needs the old password any more.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'web2-wrote',
+          text: bi('web2 получил пароль и записал заказ', 'web2 got a password and wrote an order'),
+          hint: bi('Пользователя записывают в манифест дважды, в `spec.users` и в роль `admin`, а пароль ему выдаёт запрос `mint` к Credential `postgres-orders.web2`.', 'A user appears in two places of the manifest: under `spec.users` and in the `admin` role. A `mint` request for the Credential `postgres-orders.web2` issues the password.'),
+          check: (f) => (cred(f.c, 'web2')?.mints ?? 0) >= 1 && tries(f.c, 'web2').some((x) => x.result === 'ok') && wroteAs(f.c, 'web2'),
+        },
+        {
+          id: 'web-retired',
+          text: bi('После перехода на web2 пароль web отозван', 'After the move to web2 the password of web is revoked'),
+          hint: bi('Отзовите пароль `web` запросом `revoke`, как в прошлой части, уже после того, как `web2` записал заказ.', 'Revoke the password of `web` with a `revoke` request, as in the previous part, after `web2` has written an order.'),
+          check: (f) => {
+            const at = f.done.get('web2-wrote');
+            return at !== undefined && cred(f.c, 'web')?.state === 'Revoked' && f.c.typed.some((x) => x.at >= at && x.exit === 0 && /credentials\/postgres-orders\.web\/revoke/.test(x.line));
+          },
+        },
+      ],
+    },
+    {
       id: 'batch',
       title: bi('Пользователь batch', 'The user batch'),
-      minutes: '25–35',
+      minutes: '33–43',
       body: [
         bi(
           'Эту задачу решите сами, без готовой команды. Ночной выгрузке нужен свой пользователь `batch`, который только читает базу `orders`. В домашней папке лежит манифест базы `orders-users.yaml`, такой же, как работающий сейчас заказ. Добавьте в него пользователя `batch` с правом только читать, примените файл и найдите объект Credential нового пользователя. Потом уберите `batch` из манифеста, примените файл снова и проверьте, что объекта больше нет.',

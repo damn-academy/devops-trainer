@@ -8,7 +8,7 @@
 import type { SourceLink } from '../../../../core/types';
 import { S as M1_SOURCES } from '../m1/shared';
 
-export { BLOCK, VERIFIED, after, c0Link, callout, concept, figure, finalTitle, howto, lab, look, mcq, moduleQuiz, more, options, quiz, src, summary, text } from '../m1/shared';
+export { BLOCK, VERIFIED, after, c0Link, callout, concept, figure, finalTitle, howto, lab, look, matrix, mcq, moduleQuiz, more, options, quiz, src, summary, text } from '../m1/shared';
 
 const gh = (title: string, path: string): SourceLink => ({ title: `${title} — Cozystack v1.8.0 source`, url: `https://github.com/cozystack/cozystack/tree/v1.8.0/${path}` });
 const ext = (title: string, url: string): SourceLink => ({ title, url });

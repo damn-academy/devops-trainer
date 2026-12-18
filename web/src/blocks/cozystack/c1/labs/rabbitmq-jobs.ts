@@ -11,7 +11,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
-import { NS, ACADEMY, app, connections, isTrue, seenReady, typedOk, BROKERS_QUOTA, ensureQuotaAtLeast } from './apps-common';
+import { NS, ACADEMY, app, connections, isTrue, typedOk, BROKERS_QUOTA, ensureQuotaAtLeast } from './apps-common';
 
 const RABBITMQ_BLANK = bi(`apiVersion: apps.cozystack.io/v1alpha1
 kind: RabbitMQ
@@ -109,7 +109,7 @@ export const rabbitmqJobs: CozyLab = {
           hint: bi('Наберите `kubectl get rabbitmqs.apps.cozystack.io -n tenant-academy jobs -w` и дождитесь строки, где READY и WORKLOADS равны True.', 'Type `kubectl get rabbitmqs.apps.cozystack.io -n tenant-academy jobs -w` and wait for the row with True under READY and WORKLOADS.'),
           check: (f) => {
             const a = app(f.c, 'RabbitMQ', 'jobs');
-            return isTrue(a) && isTrue(a, 'workloadsReady') && seenReady(f.c, /rabbitmqs?/, 'jobs');
+            return isTrue(a) && isTrue(a, 'workloadsReady');
           },
         },
       ],

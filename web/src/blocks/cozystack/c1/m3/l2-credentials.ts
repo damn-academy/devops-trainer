@@ -13,7 +13,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../../core/types';
-import { BLOCK, VERIFIED, figure, mcq, mintCmd, options, quiz, S, src, summary, text } from './shared';
+import { BLOCK, VERIFIED, figure, matrix, mcq, mintCmd, options, quiz, S, src, summary, text } from './shared';
 
 export const CREDENTIALS_QUIZ: QuizItem[] = [
   {
@@ -195,7 +195,7 @@ export const credentialsApi: Lesson = {
       'Видеть объекты Credential и их историю может любой уровень доступа тенанта, а выдавать и отзывать пароли — только `admin` и `super-admin`. В эталонной матрице прав это три строки:',
       'Any access level of the tenant may see the Credential objects and their history, while only `admin` and `super-admin` may mint and revoke passwords. In the reference rights matrix these are three rows:',
     ),
-    figure('rights', RIGHTS),
+    matrix('rights', RIGHTS),
     text(
       'audit',
       'Кроме истории в самом объекте, каждая выдача пароля и каждый отзыв оставляют событие у приложения. Событие с причиной `CredentialIssued` или `CredentialRevoked` содержит текст вида `password of user web issued by anna@vellum.example`, где в конце стоит имя того, кто отправил запрос, а сам пароль в событие не попадает. Те же кнопки выдачи и отзыва есть в консоли Cozystack на вкладке учётных данных приложения, и запрос из консоли записывается так же, от имени вошедшего в неё человека, потому что на платформе «Веллума» в консоль входят через Keycloak. На платформе без Keycloak консоль работает по токену сервисной учётной записи тенанта, и тогда в событии будет имя этой учётной записи, `system:serviceaccount:tenant-academy:tenant-academy`, а не человека.',

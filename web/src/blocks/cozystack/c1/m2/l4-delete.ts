@@ -87,8 +87,8 @@ export const deleteLeftovers: Lesson = {
   sections: [
     text(
       'hook',
-      'Учебная база `reports-test`, которую команда заказала для проверки отчётов, больше не нужна, и она занимает квоту. Удалить её можно одной командой, но перед этим команде стоит знать, что пропадёт вместе с базой, что останется в тенанте и можно ли будет вернуть удалённое. Этот урок отвечает на эти три вопроса и объясняет, почему защиту от случайного удаления дают права, а не окно подтверждения.',
-      'The training database `reports-test`, which the team ordered to test reports, is no longer needed, and it takes up quota. One command deletes it, but before that the team should know what goes away with the database, what stays in the tenant and whether the deleted data can be brought back. This lesson answers these three questions and explains why protection from an accidental deletion comes from rights, not from a confirmation window.',
+      'Учебная база `reports-test`, которую команда заказала для проверки отчётов, больше не нужна, и она занимает квоту. Удалить её можно одной командой, но перед этим команде стоит знать, что пропадёт вместе с базой, что останется в тенанте и можно ли будет вернуть удалённое. Этот урок отвечает на эти три вопроса и объясняет, почему защиту от случайного удаления дают права, а не окно подтверждения. Выводы в уроке записаны на платформе, где удаляли базу `orders`: у `reports-test` те же объекты, только их имена начинаются с `postgres-reports-test`.',
+      'The training database `reports-test`, which the team ordered to test reports, is no longer needed, and it takes up quota. One command deletes it, but before that the team should know what goes away with the database, what stays in the tenant and whether the deleted data can be brought back. This lesson answers these three questions and explains why protection from an accidental deletion comes from rights, not from a confirmation window. The outputs in this lesson were recorded on a platform where the database `orders` was deleted: `reports-test` has the same objects, only their names start with `postgres-reports-test`.',
       'hook',
     ),
     text(

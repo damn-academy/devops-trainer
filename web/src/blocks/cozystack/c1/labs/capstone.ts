@@ -404,7 +404,7 @@ export const capstone: CozyLab = {
         {
           id: 'git',
           text: bi('Deployment `web` пришёл в кластер `front` из Git через Flux, и оба пода готовы', 'Deployment `web` reached cluster `front` from Git through Flux, and both pods are ready'),
-          hint: bi('kubeconfig кластера отдаёт tenantsecret с именем релиза кластера; Flux ставится и настраивается командой `flux`, как в модуле 11.', 'A tenantsecret named after the cluster’s release gives the cluster’s kubeconfig; Flux is installed and set up with the command `flux`, as in module 11.'),
+          hint: bi('kubeconfig кластера отдаёт tenantsecret с именем релиза кластера. Значение читайте из раздела `data` и раскодируйте командой `base64 -d`: cozystack-api повторяет его в разделе `stringData` в том же закодированном виде. Flux ставится и настраивается командой `flux`, как в модуле 11.', 'A tenantsecret named after the cluster’s release gives the cluster’s kubeconfig. Read the value from the `data` section and decode it with `base64 -d`: cozystack-api repeats it in the `stringData` section in the same encoded form. Flux is installed and set up with the command `flux`, as in module 11.'),
           check: (f) => fromGit(f.c),
         },
         {

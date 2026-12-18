@@ -6,7 +6,7 @@
 // source (charts in packages/apps, the console in the in-tab build).
 
 import { bi } from '../../../../core/i18n';
-import type { Concept, SourceLink } from '../../../../core/types';
+import type { Concept, SourceLink, TextSection } from '../../../../core/types';
 import { S as C0_SOURCES } from '../../c0/m3/shared';
 
 export { after, callout, figure, finalTitle, howto, lab, look, mcq, moduleQuiz, more, options, quiz, src, summary, text } from '../../c0/m3/shared';
@@ -63,3 +63,16 @@ export const S = {
   pgAlterRole: ext('PostgreSQL: ALTER ROLE', 'https://www.postgresql.org/docs/current/sql-alterrole.html'),
   rolloutRestart: ext('kubectl rollout restart — Kubernetes documentation', 'https://kubernetes.io/docs/reference/kubectl/generated/kubectl_rollout/kubectl_rollout_restart/'),
 };
+
+/**
+ * A rights matrix of transcript 09 (access-matrix.sh: one SubjectAccessReview
+ * per cell) as a table that becomes one card per row on a phone. As a code
+ * block its four level columns went beyond the right edge of a phone screen
+ * (personas C1 round 2, 18.12.2026).
+ */
+export function matrix(id: string, out: string): TextSection {
+  const rows = out.split('\n').map((l) => /^(\S+) (\S+) \(([^)]+)\)\s+(yes|no)\s+(yes|no)\s+(yes|no)\s+(yes|no)\s*$/.exec(l)).filter((m): m is RegExpExecArray => !!m);
+  const table = (head: string, yes: string, no: string, where: string) => ['<!-- table: cards -->', `| ${head} | view | use | admin | super-admin |`, '|---|---|---|---|---|',
+    ...rows.map(([, verb, res, ns, ...cells]) => `| \`${verb} ${res}\` ${where} \`${ns}\` | ${cells.map((c) => (c === 'yes' ? yes : no)).join(' | ')} |`)].join('\n');
+  return { id, kind: 'text', step: 'explain', body: bi(table('Запрос', 'да', 'нет', 'в'), table('Request', 'yes', 'no', 'in')) };
+}

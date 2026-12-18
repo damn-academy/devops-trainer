@@ -103,10 +103,10 @@ spec:
     kind: 'match',
     prompt: bi('Сопоставьте приложение каталога с тем, где команда берёт пароль для своего сервиса.', 'Match each catalog application with where the team gets the password for its service.'),
     pairs: [
-      { id: 'redis', left: 'Redis `cache`', right: bi('секрет `redis-cache-auth` через `tenantsecrets`', 'the secret `redis-cache-auth` through `tenantsecrets`') },
-      { id: 'rabbit', left: 'RabbitMQ `jobs`', right: bi('секрет `rabbitmq-jobs-<пользователь>-credentials` через `tenantsecrets`', 'the secret `rabbitmq-jobs-<user>-credentials` through `tenantsecrets`') },
+      { id: 'redis', left: bi('Redis `cache`', 'Redis `cache`'), right: bi('секрет `redis-cache-auth` через `tenantsecrets`', 'the secret `redis-cache-auth` through `tenantsecrets`') },
+      { id: 'rabbit', left: bi('RabbitMQ `jobs`', 'RabbitMQ `jobs`'), right: bi('секрет `rabbitmq-jobs-<пользователь>-credentials` через `tenantsecrets`', 'the secret `rabbitmq-jobs-<user>-credentials` through `tenantsecrets`') },
       { id: 'kafka', left: bi('Kafka `events` внутри сети тенанта', 'Kafka `events` inside the tenant network'), right: bi('пароль не нужен, клиенты подключаются к порту 9092 без него', 'no password is needed, clients connect to port 9092 without one') },
-      { id: 'pg', left: 'Postgres `orders`', right: bi('запрос `mint` к Credentials API', 'a `mint` request to the Credentials API') },
+      { id: 'pg', left: bi('Postgres `orders`', 'Postgres `orders`'), right: bi('запрос `mint` к Credentials API', 'a `mint` request to the Credentials API') },
     ],
     explain: bi('В версии 1.8.0 Credentials API есть только у Postgres. Остальные приложения кладут пароли в секреты, которые тенант читает через `tenantsecrets`, а Kafka требует пароль только на внешнем адресе.', 'In version 1.8.0 only Postgres has the Credentials API. The other applications put their passwords into secrets the tenant reads through `tenantsecrets`, and Kafka requires a password only on its external address.'),
     concepts: ['cozy.app-credentials-secret', 'cozy.kafka', 'cozy.rabbitmq'],
