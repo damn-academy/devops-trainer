@@ -516,6 +516,11 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
           if (result.code && !/no matches for kind/.test(result.stderr)) throw new Error(result.stderr || result.stdout);
         }
       }
+      // helm-controller internal/reconcile/uninstall.go success(): Normal UninstallSucceeded on the
+      // HelmRelease, "Helm uninstall succeeded for release <ns>/<name>.v<N> with chart <chart>@<version>",
+      // recorded before the finalizer goes (personas C1 round 2: no event showed the application's removal).
+      const last = hr.status?.history?.[0];
+      if (last) await helmEvent(kube, hr, 'UninstallSucceeded', `Helm uninstall succeeded for release ${hr.metadata.namespace}/${hr.metadata.name}.v${last.version} with chart ${last.chartName}@${last.chartVersion}`);
       await kube.merge(apiPath('helm.toolkit.fluxcd.io/v2', 'helmreleases', hr.metadata.namespace, hr.metadata.name), { metadata: { finalizers: (hr.metadata.finalizers ?? []).filter((f: string) => f !== FINALIZER) } });
       inventories.delete(key);
       onLog(`${key}: uninstalled`);

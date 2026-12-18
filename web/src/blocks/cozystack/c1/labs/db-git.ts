@@ -201,8 +201,8 @@ export const dbGit: CozyLab = {
       minutes: '22–30',
       body: [
         bi(
-          'База `audit` больше не нужна. Уберите её из тенанта так, как это делают в GitOps, без команды delete в тенанте, и проверьте, что приложения `audit` больше нет в списке баз тенанта. HelmRelease приложения тенанту не виден ни на одном уровне доступа, поэтому смотрите на само приложение. Готовых команд здесь нет.',
-          'The database `audit` is no longer needed. Remove it from the tenant the GitOps way, without a delete command in the tenant, and check that the application `audit` is no longer in the tenant’s list of databases. A tenant cannot see the application’s HelmRelease at any access level, so look at the application itself. There are no ready commands here.',
+          'База `audit` больше не нужна. Уберите её из тенанта так, как это делают в GitOps, без команды delete в тенанте, и проверьте, что приложения `audit` больше нет в списке баз тенанта. HelmRelease приложения тенанту не виден ни на одном уровне доступа, поэтому смотрите на само приложение. События пространства имён тенант читает, и там удаление тоже видно: helm-controller записывает у `helmrelease/postgres-audit` событие UninstallSucceeded. Готовых команд здесь нет.',
+          'The database `audit` is no longer needed. Remove it from the tenant the GitOps way, without a delete command in the tenant, and check that the application `audit` is no longer in the tenant’s list of databases. A tenant cannot see the application’s HelmRelease at any access level, so look at the application itself. The tenant does read the namespace’s events, and the removal shows there too: helm-controller records the event UninstallSucceeded on `helmrelease/postgres-audit`. There are no ready commands here.',
         ),
       ],
       goals: [
