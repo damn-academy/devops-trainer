@@ -88,7 +88,8 @@ describe.skipIf(!enabled)('c1.kafka-events', () => {
     await h.until('topic orders in Kafka', async () => /^orders$/m.test((await h.run(`kafka-topics.sh ${server} --list`)).out));
     const p = await h.run(`kafka-console-producer.sh ${server} --topic orders --property parse.key=true --property key.separator=:`, ['1042:{"order":1042,"status":"created"}\r', '\x04']);
     expect(p.code, p.out).toBe(0);
-    const c = await h.run(`kafka-console-consumer.sh ${server} --topic orders --from-beginning --group warehouse`);
+    // The consumer waits for new messages until Ctrl+C, as kafka-console-consumer.sh does.
+    const c = await h.run(`kafka-console-consumer.sh ${server} --topic orders --from-beginning --group warehouse`, [], 3000);
     expect(c.out).toContain('{"order":1042,"status":"created"}');
     await h.reach(lab, 'consumed');
     // Wrong path: a topic created by a command inside Kafka, not by the order.

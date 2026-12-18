@@ -66,12 +66,43 @@ for (const command of ['kafka-console-producer.sh', 'kafka-console-consumer.sh',
     const group = option(args, ['--group']);
     const groupKey = `${key}/${group}`;
     const start = group && offsets.has(groupKey) ? offsets.get(groupKey)! : args.includes('--from-beginning') ? 0 : log.length;
-    const max = Number(option(args, ['--max-messages'], String(log.length)));
-    const entries = log.slice(start, start + max);
+    // ConsoleConsumer reads on until --max-messages or --timeout-ms ends it; otherwise it waits for
+    // new messages until Ctrl+C, and its shutdown hook prints the total (kafka.tools.ConsoleConsumer).
+    const maxArg = option(args, ['--max-messages']) || undefined;
+    const max = maxArg === undefined ? Infinity : Number(maxArg);
+    const timeoutArg = option(args, ['--timeout-ms']) || undefined;
+    const timeoutMs = timeoutArg === undefined ? undefined : Number(timeoutArg);
     const props = properties(args);
-    for (const message of entries) io.out(`${props['print.key'] === 'true' ? `${message.key ?? 'null'}${props['key.separator'] ?? '\t'}` : ''}${message.value}\n`);
-    if (group) offsets.set(groupKey, start + entries.length);
-    io.err(`Processed a total of ${entries.length} messages\n`);
-  }
+    let at = start, count = 0;
+    const drain = () => {
+      while (at < log.length && count < max) {
+        const message = log[at++]; count++;
+        io.out(`${props['print.key'] === 'true' ? `${message.key ?? 'null'}${props['key.separator'] ?? '\t'}` : ''}${message.value}\n`);
+      }
+      if (group) offsets.set(groupKey, at);
+    };
+    drain();
+    // A caller without a keyboard (a script, a test) cannot press Ctrl+C: the consumer stops once it has read the topic.
+    const keys = io.stdin === undefined ? io.keys ?? io.onKey : undefined;
+    let stopped: 'max' | 'timeout' | 'interrupt' = 'max';
+    if (count < max && keys) {
+      stopped = await new Promise<'timeout' | 'interrupt' | 'max'>((resolve) => {
+        let last = Date.now();
+        const done = (why: 'timeout' | 'interrupt' | 'max') => { clearInterval(timer); off(); io.signal.removeEventListener('abort', onAbort); resolve(why); };
+        const onAbort = () => done('interrupt');
+        // Ctrl+C; Ctrl+] is how the one-line Sandbox terminal ends a program that would hold the line.
+        const off = keys((d) => { if (d.includes('\x03') || d.includes('\x1d')) done('interrupt'); });
+        const timer = setInterval(() => {
+          const before = count; drain();
+          if (count > before) last = Date.now();
+          if (count >= max) done('max');
+          else if (timeoutMs !== undefined && Date.now() - last >= timeoutMs) done('timeout');
+        }, 250);
+        if (io.signal.aborted) onAbort(); else io.signal.addEventListener('abort', onAbort, { once: true });
+      });
+    }
+    if (stopped === 'timeout') io.err(`[${new Date().toISOString().replace('T', ' ').replace('Z', '').replace('.', ',')}] ERROR Error processing message, terminating consumer process:  (org.apache.kafka.tools.consumer.ConsoleConsumer)\norg.apache.kafka.common.errors.TimeoutException\n`);
+    io.err(`Processed a total of ${count} messages\n`);
+    if (stopped === 'interrupt') return 130;
   return 0;
 } });

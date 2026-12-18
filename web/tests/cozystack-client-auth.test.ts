@@ -52,6 +52,29 @@ describe('C1 clients use current credentials and permissions', () => {
     expect((await run('kafka-console-consumer.sh', [...flags, '--group', 'worker', '--from-beginning'])).output).toContain('two');
     expect((await run('kafka-topics.sh', [...flags, '--describe'])).output).toContain('PartitionCount: 2');
   });
+  it('Kafka consumer waits at a keyboard for new messages until Ctrl+C, as ConsoleConsumer does', async () => {
+    service('kafka-events', 'kafka-events-kafka-bootstrap');
+    put(`/apis/kafka.strimzi.io/v1/namespaces/${ns}/kafkatopics`, { items: [{ metadata: { name: 'kafka-events-orders', labels: { 'strimzi.io/cluster': 'kafka-events' } }, spec: { topicName: 'orders', partitions: 1, replicas: 1 }, status: { conditions: [{ type: 'Ready', status: 'True' }] } }] });
+    const flags = ['--bootstrap-server', 'kafka-events-kafka-bootstrap:9092', '--topic', 'orders'];
+    await run('kafka-console-producer.sh', flags, {}, 'first\n');
+    let output = '';
+    let press: (d: string) => void = () => {};
+    let ended = false;
+    const consumer = extensionCommand('kafka-console-consumer.sh')!.run(ctx, [...flags, '--from-beginning', '--group', 'live'], { out: (s) => output += s, err: (s) => output += s, cols: 80, rows: 24, clear() {}, signal: new AbortController().signal, keys: (fn: (d: string) => void) => { press = fn; return () => {}; } } as never, {}).then((code) => { ended = true; return code; });
+    await new Promise((r) => setTimeout(r, 400));
+    expect(output).toBe('first\n');
+    expect(ended).toBe(false);
+    await run('kafka-console-producer.sh', flags, {}, 'second\n');
+    await new Promise((r) => setTimeout(r, 400));
+    expect(output).toBe('first\nsecond\n');
+    press('\x03');
+    expect(await consumer).toBe(130);
+    expect(output).toBe('first\nsecond\nProcessed a total of 2 messages\n');
+    // --timeout-ms ends it without a key once no message came for that long.
+    const timed = await extensionCommand('kafka-console-consumer.sh')!.run(ctx, [...flags, '--from-beginning', '--timeout-ms', '300'], { out: () => {}, err: (s) => output += s, cols: 80, rows: 24, clear() {}, signal: new AbortController().signal, keys: () => () => {} } as never, {});
+    expect(timed).toBe(0);
+    expect(output).toMatch(/TimeoutException\nProcessed a total of 2 messages\n$/);
+  });
   it('RabbitMQ denies an authenticated user without permission on the selected vhost', async () => {
     service('rabbitmq-jobs', 'rabbitmq-jobs');
     put(`/apis/rabbitmq.com/v1beta1/namespaces/${ns}/users`, { items: [{ metadata: { name: 'rabbitmq-jobs-reader' }, spec: { rabbitmqClusterReference: { name: 'rabbitmq-jobs' }, importCredentialsSecret: { name: 'reader-creds' } } }] });

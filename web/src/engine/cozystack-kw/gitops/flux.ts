@@ -1,6 +1,7 @@
 import { parseAllDocuments } from 'yaml';
 import { FluxControllers } from '../../cloudlab/gitops/controllers';
 import { FluxCli } from '../../cloudlab/gitops/flux-cli';
+import { CRDS, FLUX_NS } from '../../cloudlab/gitops/crds';
 import { Contexts, endpoints, type ClusterEndpoint } from '../tenantk8s/contexts';
 import { registerCommand } from '../ext';
 import { workspace } from './repository';
@@ -39,6 +40,19 @@ registerCommand({ names: ['flux'], run: async (ctx, args, io, env) => {
     await workspace.ready();
     const selected = new Contexts(undefined, (path) => workspace.path(path)).select(args, env, ctx.files());
     const endpoint = selected.endpoint;
+    // Without a tenant cluster's kubeconfig `flux install` goes to the platform's API server, where
+    // the tenant's roles do not reach the cluster scope. flux applies the CRDs first with server-side
+    // apply (a PATCH), dry-run before the change, and fails on the first one as fluxcd/pkg/ssa
+    // validationError words it ("<Kind>/<name> dry-run failed (<Reason>): <API error>"); install.go
+    // wraps it in "install failed". The refusal itself is the platform's RBAC (a SubjectAccessReview).
+    if (!endpoint && selected.args[0] === 'install') {
+      const crd = CRDS[0].metadata.name as string;
+      if (!(await ctx.allowed({ verb: 'patch', group: 'apiextensions.k8s.io', resource: 'customresourcedefinitions', namespace: '', name: crd }))) {
+        io.out(`✚ generating manifests\n✔ manifests build completed\n► installing components in ${FLUX_NS} namespace\n`);
+        io.err(`✗ install failed: CustomResourceDefinition/${crd} dry-run failed (Forbidden): customresourcedefinitions.apiextensions.k8s.io "${crd}" is forbidden: User "${ctx.identity().user}" cannot patch resource "customresourcedefinitions" in API group "apiextensions.k8s.io" at the cluster scope\n`);
+        return 1;
+      }
+    }
     if (!endpoint || !endpoints.has(endpoint.server)) throw new Error('select a tenant cluster kubeconfig before running flux');
     return await fluxOn(ctx.tab.bundle.crds, endpoint, selected.args, io);
   } catch (e) { io.err(`${(e as Error).message}\n`); return 1; }

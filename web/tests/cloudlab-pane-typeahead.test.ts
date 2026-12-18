@@ -34,7 +34,7 @@ describe('lab terminal pane', () => {
       run: (line: string) => { ran.push(line); return new Promise<number>((r) => { finish = () => r(0); }); },
       cancelLine: () => { cancelled++; },
     };
-    const pane = new Pane({ title: 't', shell, prompt: () => '$ ' });
+    const pane = new Pane({ title: 't', shell, prompt: () => '$ ', fontSize: 13 });
     await vi.waitFor(() => expect(typeof onData).toBe('function'));
     await new Promise((r) => setTimeout(r, 0));
     for (const k of 'psql\r') onData(k);

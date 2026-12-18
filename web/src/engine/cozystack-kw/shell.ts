@@ -896,8 +896,9 @@ export class CozyShell implements Machine {
     if (!listen || this.oneLine) { io.err(`${cmd}: this terminal cannot run a full-screen editor\n`); return 1; }
     const files = this.files();
     const ed = new Editor(files[f] ?? '', f, io.cols, io.rows, files[f] === undefined);
-    // Enter keeps the indentation of the line, as nano does with autoindent on:
-    // the labs' drafts are YAML (personas C1, 17.12.2026).
+    // GNU nano 8 starts with autoindent off (`set autoindent` turns it on), so
+    // Enter starts the new line at its first column (final pass, 18.12.2026).
+    ed.autoIndent = false;
     io.out('\x1b[?1049h\x1b[2J');
     io.out(ed.render());
     return new Promise<number>((resolve) => {
