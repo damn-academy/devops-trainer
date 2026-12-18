@@ -11,7 +11,7 @@
 // its output and identity for the lab facts.
 
 import type { ExecResult, Facts, Machine } from '../../core/types';
-import { cut, filter, splitPipes, type ShellIO } from '../cloudlab/shell';
+import { cut, filter, grep, splitPipes, type ShellIO } from '../cloudlab/shell';
 import type { CozystackTab, Identity } from './platform';
 import { configurePostgres, psqlSession, type PsqlSession } from './psql';
 import { openVmConsole } from './vm/runtime';
@@ -45,6 +45,7 @@ const HELP: [string, Bi][] = [
   ['nano <file>', bi('редактировать файл (Ctrl+S сохраняет, Ctrl+X выходит); vi и edit открывают тот же редактор', 'edit a file (Ctrl+S saves, Ctrl+X leaves); vi and edit open the same editor')],
   ['cp <from> <to>', bi('скопировать файл в домашней папке', 'copy a file in your home directory')],
   ["sed [-i] 's/old/new/' <file>", bi('заменить текст в файле (-i записывает обратно); работает и после конвейера', 'replace text in a file (-i writes it back); also after a pipe')],
+  ['grep [-inv] [-A|-B|-C N] <pattern> <file>', bi('найти строки в файле домашней папки; -n печатает номера строк', 'find lines in a file of your home directory; -n prints line numbers')],
   ['<cmd> | grep|head|tail|wc|sort|sed', bi('отфильтровать вывод команды', 'filter the output of a command')],
   ['<cmd> | base64 [-d]', bi('закодировать в base64 (или раскодировать с -d), как данные Secret', 'encode (or decode with -d) base64, as in the data of a Secret')],
   ['<cmd> > <file>, <cmd> >> <file>', bi('записать (или дописать) вывод команды в файл домашней папки', 'write (or append) the output of a command to a file of your home directory')],
@@ -142,7 +143,7 @@ export class CozyShell implements Machine {
     const words = line.split(/\s+/);
     const word = words.at(-1) ?? '';
     const pool = words.length <= 1
-      ? ['kubectl', 'psql', 'virtctl', 'node', 'help', 'clear', 'watch', 'ls', 'cat', 'nano', 'cp', 'sed', 'export', 'env', 'history', 'echo', ...extensionCommands().flatMap((x) => x.names)]
+      ? ['kubectl', 'psql', 'virtctl', 'node', 'help', 'clear', 'watch', 'ls', 'cat', 'grep', 'nano', 'cp', 'sed', 'export', 'env', 'history', 'echo', ...extensionCommands().flatMap((x) => x.names)]
       : ['get', 'describe', 'delete', 'apply', 'create', 'explain', 'api-resources', 'cordon', 'drain', 'uncordon', 'console', 'nodes', 'pods', 'pvc', 'tenants', 'postgreses', 'vmdisks', 'vminstances', 'applicationdefinitions', 'helmreleases', 'hr', 'resourcequota', 'namespaces', 'storageclasses', 'datavolumes', 'virtualmachines', 'virtualmachineinstances', 'vmi', 'tenant-root', 'tenant-academy', '-n', '-o', 'wide', 'yaml', '-A', '-w', '--ignore-daemonsets', '--delete-emptydir-data', 'srv1', 'srv2', 'srv3', 'fail', 'recover', ...Object.keys(this.files())];
     return [...new Set(pool)].filter((w) => w.startsWith(word) && word.length > 0);
   }
@@ -361,6 +362,13 @@ export class CozyShell implements Machine {
         return 0;
       }
       case 'sed': return this.sed(args, io);
+      // grep on files of the home directory (a pipe goes through filter).
+      case 'grep': {
+        const r = grep(args, stdin ?? '', (name) => this.readFile(name));
+        io.out(r.out);
+        if (r.err) io.err(r.err);
+        return r.code;
+      }
       case 'ls': { workspace.pullFiles(this.files()); const names = workspace.fs.list(workspace.fs.resolve(args[0] ?? '.')); io.out(names.join('  ') + (names.length ? '\n' : '')); return 0; }
       case 'cat': {
         let code = 0;

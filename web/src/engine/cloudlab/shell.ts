@@ -65,6 +65,85 @@ export function splitPipes(line: string): string[] {
   return out.filter((s, i) => s || i === 0);
 }
 
+/**
+ * GNU grep on texts: -i, -v, -n, -c, -l, -h/-H, -w, -x, -E, -F, -e, -A/-B/-C with
+ * the `--` separator between groups. Without -E or -F the pattern is a basic
+ * regular expression, where `+ ? | ( ) { }` are plain characters unless escaped.
+ * The exit code is GNU grep's: 0 with a match, 1 without, 2 on an error.
+ */
+export function grep(args: string[], stdin: string, read?: (name: string) => string | undefined): { out: string; err: string; code: number } {
+  let ignore = false, invert = false, number = false, count = false, list = false, word = false, whole = false, fixed = false, extended = false;
+  let before = 0, after = 0, names: boolean | undefined;
+  const patterns: string[] = [];
+  const rest: string[] = [];
+  for (let i = 0; i < args.length; i++) {
+    const x = args[i];
+    const val = (v: string | undefined) => { const n = Number(v); if (!Number.isInteger(n) || n < 0) throw new Error(`grep: ${v}: invalid context length argument`); return n; };
+    if (x === '--') { rest.push(...args.slice(i + 1)); break; }
+    if (x === '-e' || x === '--regexp') { patterns.push(args[++i] ?? ''); continue; }
+    if (/^-[ABC]$/.test(x)) { const n = val(args[++i]); if (x !== '-B') after = n; if (x !== '-A') before = n; continue; }
+    if (/^-[ABC]\d+$/.test(x)) { const n = val(x.slice(2)); if (x[1] !== 'B') after = n; if (x[1] !== 'A') before = n; continue; }
+    if (/^--(after|before)-context=/.test(x)) { const n = val(x.split('=')[1]); if (x.startsWith('--after')) after = n; else before = n; continue; }
+    if (/^--context=/.test(x)) { before = after = val(x.split('=')[1]); continue; }
+    const long: Record<string, () => void> = { '--ignore-case': () => { ignore = true; }, '--invert-match': () => { invert = true; }, '--line-number': () => { number = true; }, '--count': () => { count = true; }, '--files-with-matches': () => { list = true; }, '--word-regexp': () => { word = true; }, '--line-regexp': () => { whole = true; }, '--fixed-strings': () => { fixed = true; }, '--extended-regexp': () => { extended = true; }, '--no-filename': () => { names = false; }, '--with-filename': () => { names = true; } };
+    if (long[x]) { long[x](); continue; }
+    if (/^-[a-zA-Z]+$/.test(x)) {
+      for (const f of x.slice(1)) {
+        if (f === 'i') ignore = true; else if (f === 'v') invert = true; else if (f === 'n') number = true; else if (f === 'c') count = true;
+        else if (f === 'l') list = true; else if (f === 'w') word = true; else if (f === 'x') whole = true; else if (f === 'F') fixed = true;
+        else if (f === 'E') extended = true; else if (f === 'G') extended = false; else if (f === 'h') names = false; else if (f === 'H') names = true;
+        else if (f === 's' || f === 'q') { /* quiet forms are rare in labs: treated as plain */ }
+        else return { out: '', err: `grep: invalid option -- '${f}'\nUsage: grep [OPTION]... PATTERNS [FILE]...\nTry 'grep --help' for more information.\n`, code: 2 };
+      }
+      continue;
+    }
+    rest.push(x);
+  }
+  if (!patterns.length) {
+    if (!rest.length) return { out: '', err: "Usage: grep [OPTION]... PATTERNS [FILE]...\nTry 'grep --help' for more information.\n", code: 2 };
+    patterns.push(rest.shift()!);
+  }
+  // Basic regular expressions (GNU grep's default): \+ \? \| \( \) \{ \} are the operators, the bare characters literal.
+  const bre = (p: string) => p.replace(/\\([+?|(){}])|([+?|(){}])/g, (_m, esc: string, bare: string) => (esc ? esc : `\\${bare}`));
+  const source = patterns.flatMap((p) => p.split('\n')).map((p) => (fixed ? p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') : extended ? p : bre(p)))
+    .map((p) => (whole ? `^(?:${p})$` : word ? `(?<![\\w])(?:${p})(?![\\w])` : p)).join('|');
+  let re: RegExp;
+  try { re = new RegExp(source, ignore ? 'i' : ''); }
+  catch { return { out: '', err: 'grep: Unmatched ( or \\(\n', code: 2 }; }
+  let err = '';
+  const inputs: { name?: string; text: string }[] = [];
+  if (!rest.length || !read) inputs.push({ text: stdin });
+  for (const name of read ? rest : []) {
+    const text = read!(name);
+    if (text === undefined) err += `grep: ${name}: No such file or directory\n`;
+    else inputs.push({ name, text });
+  }
+  const prefix = names ?? rest.length > 1;
+  let out = '';
+  let any = false;
+  for (const input of inputs) {
+    const lines = input.text.replace(/\n$/, '').split('\n');
+    if (input.text === '') lines.length = 0;
+    const hit = lines.map((l) => re.test(l) !== invert);
+    const n = hit.filter(Boolean).length;
+    if (n) any = true;
+    const tag = (sep: string) => (prefix && input.name ? `${input.name}${sep}` : '');
+    if (list) { if (n) out += `${input.name ?? '(standard input)'}\n`; continue; }
+    if (count) { out += `${tag(':')}${n}\n`; continue; }
+    let last = -1;
+    lines.forEach((l, i) => {
+      if (!hit[i]) return;
+      const from = Math.max(0, i - before, last + 1);
+      if ((before || after) && last >= 0 && from > last + 1) out += '--\n';
+      for (let j = from; j < i; j++) out += `${tag('-')}${number ? `${j + 1}-` : ''}${lines[j]}\n`;
+      out += `${tag(':')}${number ? `${i + 1}:` : ''}${l}\n`;
+      last = i;
+      for (let j = i + 1; j <= Math.min(lines.length - 1, i + after) && !hit[j]; j++) { out += `${tag('-')}${number ? `${j + 1}-` : ''}${lines[j]}\n`; last = j; }
+    });
+  }
+  return { out, err, code: err ? 2 : any ? 0 : 1 };
+}
+
 /** grep, head, tail, wc after a pipe; null when the command is not a filter. */
 export function filter(argv: string[], text: string): string | null {
   const [cmd, ...a] = argv;
@@ -77,17 +156,7 @@ export function filter(argv: string[], text: string): string | null {
   };
   const join = (l: string[]) => (l.length ? `${l.join('\n')}\n` : '');
   switch (cmd) {
-    case 'grep': {
-      const flags = a.filter((x) => x.startsWith('-')).join('');
-      const pat = a.find((x) => !x.startsWith('-')) ?? '';
-      let re: RegExp;
-      try {
-        re = new RegExp(pat, flags.includes('i') ? 'i' : '');
-      } catch {
-        re = new RegExp(pat.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-      }
-      return join(lines.filter((l) => re.test(l) !== flags.includes('v')));
-    }
+    case 'grep': return grep(a, text).out;
     case 'head': return join(lines.slice(0, num(10)));
     case 'tail': return join(lines.slice(-num(10)));
     case 'wc': return `${a.includes('-l') ? lines.filter((l, i) => l || i < lines.length - 1).length : text.split(/\s+/).filter(Boolean).length}\n`;
