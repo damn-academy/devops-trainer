@@ -30,7 +30,7 @@
 // platform team (the lab's prepare); a tenant cluster takes about 17 CPU of
 // the quota; manifests sent with `kubectl apply` must be full.
 
-import { bi, type Bi } from '../../../core/i18n';
+import { bi, pluralRu, type Bi } from '../../../core/i18n';
 import type { Exam, ExamTask, Facts, QuizItem, RealGoal } from '../../../core/types';
 import type { AppFact, CozyFacts } from '../../../engine/cozystack-kw/lab-types';
 import { cozy } from '../c0/m5/shared';
@@ -137,18 +137,22 @@ export const redisTask = (id: string, name: string, key: string): ExamTask => re
   { pool: 'redis' },
 );
 
+/** A retention period in words, as the task text says it («три дня», "three days"). */
+const DAYS: Record<number, [string, string]> = { 3: ['три дня', 'three days'], 7: ['семь дней', 'seven days'] };
+
 export const kafkaTask = (id: string, name: string, days: number): ExamTask => {
   const ms = String(days * 24 * 3600 * 1000);
+  const [daysRu, daysEn] = DAYS[days] ?? [`${days}\u00a0${pluralRu(days, ['день', 'дня', 'дней'])}`, `${days}\u00a0days`];
   return real(
     id,
     10,
     bi(
-      `Службе аудита нужна очередь Kafka \`${name}\` с топиком \`audit\` из трёх разделов и трёх копий, в котором события хранятся ${days} дн. и потом удаляются. Как задать срок хранения топика, в курсе не разбиралось: найдите поле в схеме приложения Kafka командой \`kubectl explain\`, а нужный параметр — в документации Kafka (срок задаётся в миллисекундах). Приложение должно перейти в состояние Ready.`,
-      `The audit service needs a Kafka queue \`${name}\` with the topic \`audit\` of three partitions and three copies, which keeps events for ${days} days and then deletes them. The course did not cover how to set a topic’s retention: find the field in the Kafka application schema with \`kubectl explain\`, and the parameter in the Kafka documentation (the period is set in milliseconds). The application must become Ready.`,
+      `Службе аудита нужна очередь Kafka \`${name}\` с топиком \`audit\` из трёх разделов и трёх копий, в котором события хранятся ${daysRu} и потом удаляются. Как задать срок хранения топика, в курсе не разбиралось: найдите поле в схеме приложения Kafka командой \`kubectl explain\`, а нужный параметр — в документации Kafka (срок задаётся в миллисекундах). Приложение должно перейти в состояние Ready.`,
+      `The audit service needs a Kafka queue \`${name}\` with the topic \`audit\` of three partitions and three copies, which keeps events for ${daysEn} and then deletes them. The course did not cover how to set a topic’s retention: find the field in the Kafka application schema with \`kubectl explain\`, and the parameter in the Kafka documentation (the period is set in milliseconds). The application must become Ready.`,
     ),
     ['cozy.kafka', 'cozy.kafka-partition'],
     [
-      goal('topic', bi(`В Kafka \`${name}\` есть топик \`audit\` (три раздела, три копии) со сроком хранения ${days} дн., и приложение готово.`, `Kafka \`${name}\` has the topic \`audit\` (three partitions, three copies) with a retention of ${days} days, and the application is ready.`), (c) => {
+      goal('topic', bi(`В Kafka \`${name}\` есть топик \`audit\` (три раздела, три копии) со сроком хранения ${daysRu}, и приложение готово.`, `Kafka \`${name}\` has the topic \`audit\` (three partitions, three copies) with a retention of ${daysEn}, and the application is ready.`), (c) => {
         const a = app(c, 'Kafka', name);
         const t = ((a?.spec.topics as { name: string; partitions?: number; replicas?: number; config?: Record<string, unknown> }[] | undefined) ?? []).find((x) => x.name === 'audit');
         return ok(a) && !!t && Number(t.partitions) === 3 && Number(t.replicas) === 3 && String(t.config?.['retention.ms']) === ms;
@@ -321,7 +325,7 @@ export const C1_EXAM: Exam = {
       pool: 'e-data',
       prompt: bi('«Зачем получать пароль базы через Credentials API, если можно один раз прописать его в сервис?» — спрашивает разработчик.', '“Why mint a database password through the Credentials API if we can put it into the service once?” a developer asks.'),
       keyPoints: [
-        bi('у каждого пользователя Postgres есть объект Credential, и команда сама выдаёт и отзывает пароль через API, не заходя в базу к самой базе', 'every Postgres user has a Credential object, and the team mints and revokes the password without access to the database itself'),
+        bi('у каждого пользователя Postgres есть объект Credential, и команда сама выдаёт и отзывает пароль через API, не заходя в саму базу', 'every Postgres user has a Credential object, and the team mints and revokes the password without access to the database itself'),
         bi('отзыв сразу закрывает вход со старым паролем, поэтому утёкший пароль перестаёт работать', 'a revoke closes sign-in with the old password at once, so a leaked password stops working'),
         bi('смену пароля без простоя делают так: выпустить новый, переключить сервис, только потом отозвать старый', 'a password change without downtime goes like this: mint a new one, switch the service, and only then revoke the old one'),
       ],
