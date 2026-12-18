@@ -75,8 +75,15 @@ describe('the lab terminal', () => {
   });
 
   it('prints «Found N pods» of kubectl logs before the log, as kubectl does', async () => {
-    const s = shell(vi.fn(async () => ({ code: 0, stdout: 'line 1\nline 2\n', stderr: 'Found 3 pods, using pod/web-1\n' })));
-    expect((await s.exec('kubectl logs deployment/web')).out).toBe('Found 3 pods, using pod/web-1\nline 1\nline 2\n');
+    // The tenant cluster front answers kubectl logs <workload> (tenantk8s/commands.ts).
+    const { endpoints } = await import('../src/engine/cozystack-kw/tenantk8s/contexts');
+    const { Kube } = await import('../src/engine/cozystack-kw/client');
+    const e = { server: 'https://front.tab.invalid', token: 'capability', client: new Kube(async () => new Response('{}')), kubectl: vi.fn(async () => ({ code: 0, stdout: 'line 1\nline 2\n', stderr: 'Found 3 pods, using pod/web-1\n' })) };
+    endpoints.set(e.server, e);
+    files = { 'front.kubeconfig': `apiVersion: v1\nkind: Config\nclusters:\n- name: front\n  cluster:\n    server: ${e.server}\ncontexts:\n- name: front\n  context:\n    cluster: front\n    user: admin\ncurrent-context: front\nusers:\n- name: admin\n  user:\n    token: ${e.token}\n` };
+    try {
+      expect((await shell().exec('kubectl --kubeconfig front.kubeconfig logs deployment/web')).out).toBe('Found 3 pods, using pod/web-1\nline 1\nline 2\n');
+    } finally { endpoints.delete(e.server); }
   });
 
   it('expands $VAR, ${VAR}, $? and $(…) with pipes, and leaves single quotes alone', async () => {
