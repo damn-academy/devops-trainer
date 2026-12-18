@@ -85,7 +85,7 @@ export async function executeSql(key: string, input: string, dialect: Dialect, r
       if (readonly) await tx.exec('SET TRANSACTION READ ONLY');
       const results = await tx.exec(sql);
       return results.map((r) => {
-        if (!r.fields.length) return dialect === 'mariadb' ? `Query OK, ${r.affectedRows ?? 0} rows affected\n` : 'Ok.\n';
+        if (!r.fields.length) return dialect === 'mariadb' ? `Query OK, ${r.affectedRows ?? 0} row${(r.affectedRows ?? 0) === 1 ? '' : 's'} affected\n` : 'Ok.\n';
         const cols = r.fields.map((f) => f.name);
         return `${cols.join('\t')}\n${r.rows.map((row) => cols.map((k) => String((row as Record<string, unknown>)[k] ?? 'NULL')).join('\t')).join('\n')}\n`;
       }).join('');
@@ -118,16 +118,26 @@ export async function dropClientSql(namespace: string, release: string): Promise
     }
   });
 }
+/**
+ * ClickHouse tables created without ON CLUSTER: a DDL statement runs on the
+ * replica that took the connection only, so the table exists there alone
+ * (lesson clickhouse-tables). Key `<ns>/<app>/<database>/<table>` → the pods
+ * that have it. The tab keeps the rows in one store, so only the replicas
+ * listed here may read or write the table.
+ */
+const localTables = new Map<string, string[]>();
 registerState('client-sql', {
   async save() {
-    if (engine) return { schemas: [...schemas], dump: await serial(async () => (await pg()).dumpDataDir(), false) };
-    return parked ? { schemas: [...schemas], dump: parked.dump } : null;
+    const local = [...localTables];
+    if (engine) return { schemas: [...schemas], local, dump: await serial(async () => (await pg()).dumpDataDir(), false) };
+    return parked ? { schemas: [...schemas], local, dump: parked.dump } : null;
   },
   async load(data) {
-    if (engine) await (await engine).close(); engine = undefined; parked = undefined; schemas.clear();
+    if (engine) await (await engine).close(); engine = undefined; parked = undefined; schemas.clear(); localTables.clear();
     if (!data) return;
-    const saved = data as { schemas: [string, string][]; dump: Blob };
+    const saved = data as { schemas: [string, string][]; dump: Blob; local?: [string, string[]][] };
     for (const [key, schema] of saved.schemas) schemas.set(key, schema);
+    for (const [key, pods] of saved.local ?? []) localTables.set(key, pods);
     engine = import('@electric-sql/pglite').then(async ({ PGlite }) => PGlite.create({ ...await pgliteOptions(), loadDataDir: saved.dump }));
   },
 });
@@ -198,11 +208,29 @@ export async function sqlClient(dialect: Dialect, ctx: CommandCtx, args: string[
   const replica = dialect === 'mariadb' && /-secondary$/.test(t.service.metadata.name);
   const readonly = dialect === 'clickhouse' ? !!values.users?.[user]?.readonly : replica || (user !== 'root' && !(roles?.admin ?? []).includes(user));
   const key = `${dialect}/${t.ns}/${t.app}/${database}`;
+  // The replica that took this connection: chendpoint balances over every replica, a host's own Service goes to one.
+  const pod = dialect === 'clickhouse' ? await answeringPod(ctx, t, true) : '';
   let buffer = '', code = 0;
   const run = async (sql: string) => {
     if (/^\s*(quit|exit|\\q)\s*;?\s*$/i.test(sql)) return false;
+    if (dialect === 'clickhouse') {
+      const own = await clickhouseSystem(ctx, t, values, pod, database, sql);
+      if (own !== undefined) {
+        if (own.err) { code = 1; io.err(own.err); } else io.out(own.out ?? '');
+        return true;
+      }
+    }
     // SELECT @@hostname: the server that answered, the pod the Service sent the connection to.
-    if (dialect === 'mariadb' && /^\s*select\s+@@hostname\s*;?\s*$/i.test(sql)) { io.out(`@@hostname\n${await answeringPod(ctx, t)}\n`); return true; }
+    // SELECT @@hostname, @@read_only…: the server's own variables, from the pod that took the connection (a replica runs read_only).
+    const vars = dialect === 'mariadb' ? /^\s*select\s+(@@\w+(?:\s*,\s*@@\w+)*)\s*;?\s*$/i.exec(sql) : null;
+    if (vars) {
+      const names = vars[1].split(',').map((v) => v.trim().toLowerCase());
+      const known: Record<string, string> = { '@@hostname': await answeringPod(ctx, t), '@@read_only': replica ? '1' : '0', '@@port': '3306' };
+      const unknown = names.find((n) => known[n] === undefined);
+      if (unknown) { code = 1; io.err(`ERROR 1193 (HY000): Unknown system variable '${unknown.slice(2)}'\n`); return true; }
+      io.out(`${names.join('\t')}\n${names.map((n) => known[n]).join('\t')}\n`);
+      return true;
+    }
     try { io.out(await executeSql(key, sql, dialect, readonly)); }
     catch (e) {
       code = 1;
@@ -211,7 +239,8 @@ export async function sqlClient(dialect: Dialect, ctx: CommandCtx, args: string[
       // MariaDB ER_OPTION_PREVENTS_STATEMENT on a replica; ClickHouse ErrorCodes::READONLY (164) for a readonly profile.
       if (denied && replica) io.err('ERROR 1290 (HY000): The MariaDB server is running with the --read-only option so it cannot execute this statement\n');
       else if (denied && dialect === 'clickhouse') io.err(`Code: 164. DB::Exception: ${user}: Cannot execute query in readonly mode. (READONLY)\n`);
-      else io.err(`${dialect === 'mariadb' ? 'ERROR 1064 (42000): ' : 'DB::Exception: '}${message}\n`);
+      else if (dialect === 'clickhouse') io.err(`${clickhouseError(message, database)}\n`);
+      else io.err(`ERROR 1064 (42000): ${message}\n`);
     }
     return true;
   };
@@ -225,11 +254,80 @@ export async function sqlClient(dialect: Dialect, ctx: CommandCtx, args: string[
   return code;
 }
 
-/** The pod a connection through the target's Service reaches: the selector's ready pods, the first one by name. */
-async function answeringPod(ctx: CommandCtx, t: Target): Promise<string> {
+/** ClickHouse's own wording for what the store reports in Postgres terms (ErrorCodes UNKNOWN_FUNCTION, UNKNOWN_TABLE, SYNTAX_ERROR). */
+function clickhouseError(message: string, database: string): string {
+  const fn = /function (\w+)\(.*\) does not exist/.exec(message);
+  if (fn) return `Code: 46. DB::Exception: Function with name '${fn[1]}' does not exist. (UNKNOWN_FUNCTION)`;
+  const rel = /relation "(?:[\w]+\.)?([^"]+)" does not exist/.exec(message);
+  if (rel) return `Code: 60. DB::Exception: Table ${database}.${rel[1]} does not exist. (UNKNOWN_TABLE)`;
+  if (/Unsupported SQL statement|syntax error/.test(message)) return `Code: 62. DB::Exception: Syntax error: ${message}. (SYNTAX_ERROR)`;
+  return `Code: 1001. DB::Exception: ${message}. (STD_EXCEPTION)`;
+}
+
+/** ClickHouse server versions of the chart (packages/apps/clickhouse/files/versions.yaml, v1.8.0), by the order's `version`. */
+const CLICKHOUSE_VERSIONS: Record<string, string> = { 'v25.8': '25.8.32.4', 'v25.3': '25.3.14.14', 'v24.9': '24.9.2.42' };
+
+/**
+ * What the ClickHouse server answers itself rather than from the store:
+ * version(), hostName(), system.clusters and SHOW CLUSTERS from the
+ * installation's hosts, and the tables created without ON CLUSTER, which
+ * exist only on the replica that ran the DDL. undefined: the store answers.
+ */
+async function clickhouseSystem(ctx: CommandCtx, t: Target, values: Record<string, any>, pod: string, database: string, sql: string): Promise<{ out?: string; err?: string } | undefined> {
+  const q = sql.trim().replace(/;\s*$/, '');
+  if (/^select\s+version\(\)$/i.test(q)) return { out: `${CLICKHOUSE_VERSIONS[String(values.version ?? 'v24.9')] ?? CLICKHOUSE_VERSIONS['v24.9']}\n` };
+  if (/^select\s+hostname\(\)$/i.test(q)) return { out: `${pod}\n` };
+  const hosts = async () => {
+    const pods: Obj[] = (await ctx.tab.client.get(`/api/v1/namespaces/${t.ns}/pods`)).items ?? [];
+    return pods.filter((p) => p.metadata.labels?.['clickhouse.altinity.com/chi'] === t.app && !!p.metadata.labels?.['clickhouse.altinity.com/shard'])
+      .map((p) => ({ cluster: p.metadata.labels['clickhouse.altinity.com/cluster'], shard: Number(p.metadata.labels['clickhouse.altinity.com/shard']) + 1, replica: Number(p.metadata.labels['clickhouse.altinity.com/replica']) + 1, host: String(p.metadata.name).replace(/-0$/, ''), ip: p.status?.podIP ?? '', local: p.metadata.name === pod }))
+      .sort((a, b) => a.shard - b.shard || a.replica - b.replica);
+  };
+  if (/^show\s+clusters$/i.test(q)) return { out: `cluster\n${[...new Set((await hosts()).map((h) => h.cluster))].join('\n')}\n` };
+  const sys = /^select\s+(.+?)\s+from\s+system\.clusters\b(?:\s+where\s+cluster\s*=\s*'([^']+)')?$/i.exec(q);
+  if (sys) {
+    const all = ['cluster', 'shard_num', 'shard_weight', 'internal_replication', 'replica_num', 'host_name', 'host_address', 'port', 'is_local'];
+    const cols = sys[1].trim() === '*' ? all : sys[1].split(',').map((c) => c.trim());
+    const bad = cols.find((c) => !all.includes(c));
+    if (bad) return { err: `Code: 47. DB::Exception: Unknown expression identifier '${bad}' in scope SELECT. (UNKNOWN_IDENTIFIER)\n` };
+    const rows = (await hosts()).filter((h) => !sys[2] || h.cluster === sys[2]).map((h) => {
+      const v: Record<string, string | number> = { cluster: h.cluster, shard_num: h.shard, shard_weight: 1, internal_replication: 1, replica_num: h.replica, host_name: h.host, host_address: h.ip, port: 9000, is_local: h.local ? 1 : 0 };
+      return cols.map((c) => String(v[c])).join('\t');
+    });
+    return { out: `${cols.join('\t')}\n${rows.join('\n')}${rows.length ? '\n' : ''}` };
+  }
+  // A table created without ON CLUSTER lives on the replica that ran CREATE.
+  const scope = `${t.ns}/${t.app}/${database}`;
+  const create = /^create\s+table\s+(?:if\s+not\s+exists\s+)?[`"]?(?:\w+\.)?(\w+)[`"]?/i.exec(q);
+  if (create) {
+    const name = `${scope}/${create[1].toLowerCase()}`;
+    const onCluster = /\bon\s+cluster\b/i.test(q);
+    const have = localTables.get(name);
+    if (onCluster) { localTables.delete(name); return undefined; }
+    if (have) {
+      if (have.includes(pod)) return undefined;
+      localTables.set(name, [...have, pod]);
+      return { out: 'Ok.\n' };
+    }
+    localTables.set(name, [pod]);
+    return undefined;
+  }
+  for (const m of q.matchAll(/\b(?:from|into|join)\s+[`"]?(?:(\w+)\.)?(\w+)[`"]?/gi)) {
+    const have = localTables.get(`${scope}/${m[2].toLowerCase()}`);
+    if (have && !have.includes(pod)) return { err: `Code: 60. DB::Exception: Table ${m[1] ?? database}.${m[2]} does not exist. (UNKNOWN_TABLE)\n` };
+  }
+  return undefined;
+}
+
+/**
+ * The pod a connection through the target's Service reaches: one of the
+ * selector's ready pods, the first by name, or, for a Service that balances
+ * (ClickHouse's chendpoint), any of them at random.
+ */
+async function answeringPod(ctx: CommandCtx, t: Target, balance = false): Promise<string> {
   const selector: Record<string, string> = t.service.spec?.selector ?? {};
   const pods: Obj[] = (await ctx.tab.client.get(`/api/v1/namespaces/${t.ns}/pods`)).items ?? [];
   const ready = pods.filter((p) => !p.metadata.deletionTimestamp && Object.entries(selector).every(([k, v]) => p.metadata.labels?.[k] === v)
     && (p.status?.conditions ?? []).some((c: Obj) => c.type === 'Ready' && c.status === 'True')).map((p) => p.metadata.name as string).sort();
-  return ready[0] ?? t.app;
+  return (balance && ready.length > 1 ? ready[Math.floor(Math.random() * ready.length)] : ready[0]) ?? t.app;
 }
