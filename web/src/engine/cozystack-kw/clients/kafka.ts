@@ -104,5 +104,6 @@ for (const command of ['kafka-console-producer.sh', 'kafka-console-consumer.sh',
     if (stopped === 'timeout') io.err(`[${new Date().toISOString().replace('T', ' ').replace('Z', '').replace('.', ',')}] ERROR Error processing message, terminating consumer process:  (org.apache.kafka.tools.consumer.ConsoleConsumer)\norg.apache.kafka.common.errors.TimeoutException\n`);
     io.err(`Processed a total of ${count} messages\n`);
     if (stopped === 'interrupt') return 130;
+  }
   return 0;
 } });
