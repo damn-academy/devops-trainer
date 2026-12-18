@@ -137,11 +137,13 @@ registerEmulator('logs', ({ client, stepMs, log }) => {
             seen.set(key, Date.now());
             if (kind === 'postgres') appendLog(p.metadata.namespace, p.metadata.name, c.name, JSON.stringify({ level: 'info', ts: new Date().toISOString(), logger: 'instance-manager', msg: 'Starting CloudNativePG Instance Manager', logging_pod: p.metadata.name }));
             appendLog(p.metadata.namespace, p.metadata.name, c.name, applicationLog(kind, p.metadata.name, startup[kind]));
-          } else if (Date.now() - seen.get(key)! > 60000 && ['postgres', 'redis', 'sentinel'].includes(kind)) {
+          } else if (Date.now() - seen.get(key)! > (kind === 'postgres' ? 300_000 : 60_000) && ['postgres', 'redis', 'sentinel'].includes(kind)) {
+            // PostgreSQL's checkpoint_timeout is 5 min by default, and the checkpointer has a pid of its own
+            // (personas C1 round 2: a checkpoint every 30 s, with the pid of the client backends).
             // Golden 09-logs.png checkpoint and sentinel configuration messages;
             // Redis 8.4.0 src/rdb.c backgroundSaveDoneHandlerDisk.
             const message = kind === 'postgres' ? 'checkpoint starting: time' : kind === 'sentinel' ? 'Sentinel new configuration saved on disk' : 'Background saving terminated with success';
-            appendLog(p.metadata.namespace, p.metadata.name, c.name, applicationLog(kind, p.metadata.name, message));
+            appendLog(p.metadata.namespace, p.metadata.name, c.name, applicationLog(kind, p.metadata.name, message, new Date(), kind === 'postgres' ? 24 : 28));
             seen.set(key, Date.now());
           }
         }
