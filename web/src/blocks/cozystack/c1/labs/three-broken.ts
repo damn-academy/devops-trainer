@@ -85,7 +85,7 @@ export const threeBroken: CozyLab = {
     }
     if ((await s.kubectl(['get', 'redises.apps.cozystack.io', 'sessions', '-n', NS, '-o', 'name'])).code === 0) {
       await s.kubectl(['patch', 'redises.apps.cozystack.io', 'sessions', '-n', NS, '--type', 'merge', '-p', JSON.stringify({ spec: { resourcesPreset: BROKEN_PRESET, resources: null } })]);
-    } else await s.kubectl(['create', '-f', '-'], REDIS_SESSIONS);
+    } else await s.kubectl(['create', '--save-config', '-f', '-'], REDIS_SESSIONS);
     // 2. The volume of reports is full.
     await waitPostgres(s, 'reports');
     await s.fillVolume(NS, 'postgres-reports-1');

@@ -136,7 +136,7 @@ export async function clearTrialApps(s: LabSetup): Promise<void> {
 /** Tenant academy exists and has at least the quota the cluster needs. */
 export async function ensureClusterQuota(s: LabSetup): Promise<void> {
   if ((await s.kubectl(['get', 'tenants.apps.cozystack.io', 'academy', '-n', 'tenant-root', '-o', 'name'])).code !== 0) {
-    await s.kubectl(['create', '-f', '-'], TENANT_ACADEMY);
+    await s.kubectl(['create', '--save-config', '-f', '-'], TENANT_ACADEMY);
   }
   const cur = await s.kubectl(['get', 'tenants.apps.cozystack.io', 'academy', '-n', 'tenant-root', '-o', 'jsonpath={.spec.resourceQuotas.cpu}']);
   if (cur.code !== 0 || Number(cur.stdout.trim() || 0) < Number(CLUSTER_QUOTA.cpu)) {
@@ -162,8 +162,8 @@ export async function frontKubeconfig(s: LabSetup): Promise<string> {
  */
 export async function ensureFront(s: LabSetup): Promise<void> {
   await ensureClusterQuota(s);
-  if (!(await exists(s, 'kuberneteses', 'front'))) await s.kubectl(['create', '-f', '-'], KUBERNETES_FRONT);
-  if (!(await exists(s, 'kubernetesnodeses', 'front-workers'))) await s.kubectl(['create', '-f', '-'], NODES_FRONT_WORKERS);
+  if (!(await exists(s, 'kuberneteses', 'front'))) await s.kubectl(['create', '--save-config', '-f', '-'], KUBERNETES_FRONT);
+  if (!(await exists(s, 'kubernetesnodeses', 'front-workers'))) await s.kubectl(['create', '--save-config', '-f', '-'], NODES_FRONT_WORKERS);
   await s.until('cluster front', async () => (await readyApp(s, 'kuberneteses', 'front')) && (await frontNodesReady(s)) >= 2, 900_000);
   if (!s.files['front.kubeconfig']) s.files['front.kubeconfig'] = await frontKubeconfig(s);
   // From module 10 on the lessons switch clusters with `kubectl --context front`: ~/.kube/config holds both.
@@ -274,7 +274,7 @@ export async function ensurePostgres(s: LabSetup, name: string, manifest: string
   // Modules 10-12 run on the quota of module 9 (a direct link starts from an empty platform).
   await ensureClusterQuota(s);
   if ((await s.kubectl(['get', 'postgreses.apps.cozystack.io', name, '-n', NS, '-o', 'name'])).code !== 0) {
-    await s.until(`order ${name}`, async () => (await s.kubectl(['create', '-f', '-'], manifest)).code === 0, 120_000);
+    await s.until(`order ${name}`, async () => (await s.kubectl(['create', '--save-config', '-f', '-'], manifest)).code === 0, 120_000);
   }
   await waitPostgres(s, name);
 }

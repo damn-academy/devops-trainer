@@ -93,7 +93,7 @@ export async function prepareLab(p: LabHome, lab: CozyLab, say: (s: string) => v
     // A manifest of an operator's API registers that operator's CRDs first (crd-families.ts).
     await p.tab.crds?.ensureFor(m.split(/^---\s*$/m));
     for (let attempt = 0; ; attempt++) {
-      const r = await p.tab.kubectl(['create', '-f', '-'], m);
+      const r = await p.tab.kubectl(['create', '--save-config', '-f', '-'], m);
       if (r.code === 0 || /AlreadyExists|already exists/.test(r.stderr)) break;
       // An application whose namespace was just created may meet a cache that does not know it yet.
       if (attempt > 20) throw new Error(`prepare ${lab.id}: ${r.stderr || r.stdout}`);
