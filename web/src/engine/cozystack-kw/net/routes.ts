@@ -73,3 +73,11 @@ export function findRoute(host: string, ip: string, port: number): Route | undef
   // E4: a delegated tenant-cluster route takes precedence over its management proxy.
   return cands.sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0) || specificity(b) - specificity(a))[0];
 }
+
+/**
+ * External addresses of virtual machines in PortList mode: cozy-proxy admits
+ * only the listed TCP and UDP ports and drops every other packet
+ * (packages/apps/vm-instance/templates/service.yaml, v1.8.0), so a client gets
+ * no answer at all and its connection times out instead of being refused.
+ */
+export const droppingIPs = new Set<string>();

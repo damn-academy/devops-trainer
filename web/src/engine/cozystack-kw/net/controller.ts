@@ -2,7 +2,7 @@ import { apiPath, now, setCondition, type Kube, type Obj } from '../client';
 import { registerEmulator, registerFacts } from '../ext';
 import { NETWORK_CRDS } from './crds';
 import { nginxError, serviceResponse } from './backends';
-import { allRoutes, removeName, removeRoute, setName, setRoute, type HttpResponse } from './routes';
+import { allRoutes, droppingIPs, removeName, removeRoute, setName, setRoute, type HttpResponse } from './routes';
 import { TAB_CERTIFICATE, TAB_PRIVATE_KEY } from './tls';
 import { CurlError, networkRequests } from './curl';
 
@@ -133,6 +133,8 @@ export async function reconcileNetwork(kube: Kube): Promise<void> {
   const liveNames = new Set<string>();
   const register = (route: Parameters<typeof setRoute>[0]) => { setRoute(route); liveRoutes.add(route.id); };
   const name = (host: string, ip: string) => { setName(host, ip); liveNames.add(host); };
+  // Rebuilt every pass, so an address a machine gave up does not drop another Service's packets.
+  const dropping = new Set<string>();
   for (const svc of services) {
     const ns = svc.metadata.namespace;
     if (svc.metadata.deletionTimestamp || (svc.metadata.annotations?.['academy.cozystack.io/network-controller'] === 'true' && !controllers.has(ns))) continue;
@@ -153,6 +155,7 @@ export async function reconcileNetwork(kube: Kube): Promise<void> {
         register({ id, ip, port: p.port, tls: { trusted: false }, http: async () => ingressResponse(kube, ns, nginxError(404, `ingress-nginx ${ns}`)) });
       } else if (svc.spec.selector?.['app.kubernetes.io/name'] === 'vm-instance') {
         // E5: vm/runtime.ts routes this address to the port the v86 guest listens on.
+        if (svc.metadata.annotations?.['networking.cozystack.io/wholeIP'] === 'false') dropping.add(ip);
         continue;
       } else if (svc.spec.selector?.['cnpg.io/cluster']) {
         register({ id, ip, port: p.port, tcp: { protocol: 'postgres', ns, service: svc.metadata.name } });
@@ -165,6 +168,8 @@ export async function reconcileNetwork(kube: Kube): Promise<void> {
       }
     }
   }
+  droppingIPs.clear();
+  for (const x of dropping) droppingIPs.add(x);
   for (const n of namespaces) {
     const controller = n.metadata.labels?.['namespace.cozystack.io/ingress'] ?? (n.metadata.name === 'tenant-root' ? 'tenant-root' : undefined);
     const host = n.metadata.labels?.['namespace.cozystack.io/host'] ?? (n.metadata.name === 'tenant-root' ? 'example.org' : undefined);

@@ -1,6 +1,6 @@
 import { bi, t } from '../../../core/i18n';
 import { registerCommand, registerState } from '../ext';
-import { allRoutes, findRoute, resolveName, type HttpRequest, type HttpResponse } from './routes';
+import { allRoutes, droppingIPs, findRoute, resolveName, type HttpRequest, type HttpResponse } from './routes';
 
 export interface NetworkRequestFact { url: string; status: number; from: string; at: number; who?: string; error?: string; /** HTTPS whose certificate the client checked (no -k). */ verified?: boolean }
 export const networkRequests: NetworkRequestFact[] = [];
@@ -25,6 +25,7 @@ export async function requestHttp(input: string, options: RequestOptions = {}): 
     const host = (headers.host ?? url.hostname).replace(/:\d+$/, '').toLowerCase();
     const route = findRoute(host, ip, port);
     if (!route?.http) {
+      if (droppingIPs.has(ip)) throw new CurlError(28, `Failed to connect to ${url.hostname} port ${port}: Connection timed out`);
       if (allRoutes().some((r) => r.ip === ip)) throw new CurlError(7, `Failed to connect to ${url.hostname} port ${port}: Connection refused`);
       throw new CurlError(28, `Failed to connect to ${url.hostname} port ${port}: Connection timed out`);
     }
@@ -82,9 +83,13 @@ registerCommand({
     try {
       const parsed = new URL(url.includes('://') ? url : `http://${url}`);
       const port = Number(parsed.port || (parsed.protocol === 'https:' ? 443 : 80));
-      if (verbose) io.err(`*   Trying ${resolve[`${parsed.hostname}:${port}`] ?? resolveName(parsed.hostname) ?? parsed.hostname}:${port}...\n> ${head ? 'HEAD' : 'GET'} ${parsed.pathname}${parsed.search} HTTP/1.1\n> Host: ${headers.Host ?? headers.host ?? parsed.host}\n> User-Agent: curl/8.10.1\n> Accept: */*\n>\n`);
+      // curl prints the request only once the connection is made: a refused or timed-out
+      // connection shows `Trying` and the error alone (personas C1 round 2, 18.12.2026).
+      const addr = resolve[`${parsed.hostname}:${port}`] ?? resolveName(parsed.hostname) ?? parsed.hostname;
+      if (verbose) io.err(`*   Trying ${addr}:${port}...\n`);
       const response = await requestHttp(url, { method: head ? 'HEAD' : 'GET', headers, resolve, insecure, cacert, who: ctx.identity().id });
       const hdr = responseHeaders(response);
+      if (verbose) io.err(`* Connected to ${parsed.hostname} (${addr}) port ${port}\n> ${head ? 'HEAD' : 'GET'} ${parsed.pathname}${parsed.search} HTTP/1.1\n> Host: ${headers.Host ?? headers.host ?? parsed.host}\n> User-Agent: curl/8.10.1\n> Accept: */*\n>\n`);
       if (verbose) io.err(hdr.trimEnd().split('\r\n').map((l) => `< ${l}\n`).join('') + '<\n');
       if (!discard) io.out(head ? hdr : response.body);
       if (format) io.out(format.replace(/%\{http_code\}/g, String(response.status)).replace(/\\n/g, '\n'));
