@@ -130,7 +130,8 @@ export const threeBroken: CozyLab = {
           id: 'redis-cause-read',
           text: bi('Причина найдена в событиях тенанта', 'The cause is found in the tenant’s events'),
           hint: bi('Подов у приложения нет. Кто и почему отказался их создавать, записано в событиях пространства имён.', 'The application has no pods. Who refused to create them, and why, is written in the namespace’s events.'),
-          check: (f) => !!typedIn(f.c, 'platform', /\b(get\s+(events?|ev)\b|events\b|describe\b)/, (t) => t.exit === 0 && academy(t.who) && /exceeded quota/.test(t.out)),
+          // The refusal of sessions' pods, not one an earlier lab left in the events.
+          check: (f) => !!typedIn(f.c, 'platform', /\b(get\s+(events?|ev)\b|events\b|describe\b)/, (t) => t.exit === 0 && academy(t.who) && /redis-sessions.*exceeded quota|exceeded quota.*redis-sessions/.test(t.out)),
         },
         {
           id: 'redis-fixed',

@@ -479,7 +479,7 @@ describe.skipIf(!enabled)('C1 labs: every lab reaches its goals', () => {
     it('finds and fixes the quota, the full volume and the revoked password', async () => {
       const lab = await start('c1.three-broken');
       // Redis sessions: the cause is in the events.
-      await until('quota refusal event', async () => /exceeded quota/.test((await run('kubectl get events -n tenant-academy')).out), 300_000);
+      await until('quota refusal event', async () => /redis-sessions.*exceeded quota/.test((await run('kubectl get events -n tenant-academy')).out), 300_000);
       await reach(lab, 'redis-cause-read');
       expect((await run(`kubectl patch redises.apps.cozystack.io sessions -n tenant-academy --type merge -p '{"spec":{"resourcesPreset":"t1.nano"}}'`)).code).toBe(0);
       await reach(lab, 'redis-fixed', 900_000);

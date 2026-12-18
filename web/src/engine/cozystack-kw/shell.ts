@@ -1033,10 +1033,15 @@ export function drainOrder(stdout: string, stderr: string): [string, string] {
   return [merged.length ? `${merged.join('\n')}\n` : '', rest.length ? `${rest.join('\n')}\n` : ''];
 }
 
-/** A command's output as the lab keeps it: the start and the end of a long one. */
-/** Output kept for lab goals: enough for the event list of a busy tenant (a goal looks for one line in it). */
-function clip(out: string): string {
-  return out.length > 40000 ? `${out.slice(0, 20000)}\n…\n${out.slice(-20000)}` : out;
+/**
+ * A command's output as the lab keeps it for goals: the start and the end of
+ * a long one, and the warning lines of the middle (a goal looks for one
+ * refusal in the event list of a tenant that a whole course has filled).
+ */
+export function clip(out: string): string {
+  if (out.length <= 40000) return out;
+  const middle = out.slice(20000, -20000).split('\n').filter((l) => /\bWarning\b|forbidden|exceeded quota/.test(l)).join('\n').slice(-20000);
+  return `${out.slice(0, 20000)}\n…\n${middle ? `${middle}\n…\n` : ''}${out.slice(-20000)}`;
 }
 
 /**
