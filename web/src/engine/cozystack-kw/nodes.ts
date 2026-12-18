@@ -137,23 +137,28 @@ export async function startNodes(kube: Kube, onLog: (s: string) => void = () => 
     await kube.merge(`/api/v1/nodes/${n.name}/status`, { status: { conditions: nodeStatus(n).conditions } });
     await readyPods(n);
   };
-  let beating = false;
-  const beat = async () => {
-    if (beating) return;
-    beating = true;
-    try {
-      for (const n of NODES) {
-        if (down.has(n.name)) continue;
-        await renew(n).catch((e) => onLog(`lease ${n.name}: ${String(e)}`));
-        if (down.has(n.name)) continue;
-        await heal(n).catch((e) => onLog(`node ${n.name}: ${String(e)}`));
-      }
-    } finally {
-      beating = false;
-    }
+  // The leases are renewed on a timer of their own, all three at once, as each kubelet renews its own:
+  // when the renewal waited behind the slower heal pass (a pod list and a status write per pod) on a
+  // platform busy with earlier labs' applications, the leases expired and the servers went NotReady
+  // in turn with nothing wrong (personas C1 round 2, 18.12.2026).
+  let renewing = false;
+  const renewAll = async () => {
+    if (renewing) return;
+    renewing = true;
+    try { await Promise.all(NODES.filter((n) => !down.has(n.name)).map((n) => renew(n).catch((e) => onLog(`lease ${n.name}: ${String(e)}`)))); }
+    finally { renewing = false; }
   };
+  let healing = false;
+  const healAll = async () => {
+    if (healing) return;
+    healing = true;
+    try { for (const n of NODES) if (!down.has(n.name)) await heal(n).catch((e) => onLog(`node ${n.name}: ${String(e)}`)); }
+    finally { healing = false; }
+  };
+  const beat = async () => { await renewAll(); await healAll(); };
   await beat();
-  const timer = setInterval(() => void beat(), 5_000);
+  const timer = setInterval(() => void renewAll(), 5_000);
+  const healTimer = setInterval(() => void healAll(), 5_000);
   const onVisible = () => { if (typeof document !== 'undefined' && document.visibilityState === 'visible') void beat(); };
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisible);
 
@@ -302,7 +307,7 @@ export async function startNodes(kube: Kube, onLog: (s: string) => void = () => 
     },
     failed: () => [...down],
     stop() {
-      clearInterval(timer);
+      clearInterval(timer); clearInterval(healTimer);
       if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisible);
       stopPods();
       stopPvc();
