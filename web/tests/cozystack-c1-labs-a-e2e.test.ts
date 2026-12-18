@@ -329,6 +329,19 @@ describe.skipIf(!enabled)('C1 labs end to end', () => {
       const analyst = await secret('analyst');
       expect((await h.run(`clickhouse-client --host chendpoint-clickhouse-analytics.tenant-academy --user analyst --password ${analyst} --query "INSERT INTO order_events VALUES (now(), 'east', 1.00);"`)).out).toContain('(READONLY)');
       await h.reach(lab, 'analyst-readonly', 30_000);
+      // The client answers as ClickHouse 24.9 of the chart: its version, the replica's host name and the cluster's hosts (personas C1 round 2).
+      const ch = (q: string) => h.run(`clickhouse-client --host chendpoint-clickhouse-analytics.tenant-academy --user loader --password ${loader} --query "${q}"`);
+      expect((await ch('SELECT version()')).out.trim()).toBe('24.9.2.42');
+      expect((await ch('SELECT hostName()')).out.trim()).toMatch(/^chi-clickhouse-analytics-clickhouse-0-[01]-0$/);
+      const clusters = (await ch('SELECT cluster, shard_num, replica_num, host_name FROM system.clusters')).out;
+      expect(clusters).toMatch(/^clickhouse\t1\t1\tchi-clickhouse-analytics-clickhouse-0-0$/m);
+      expect(clusters).toMatch(/^clickhouse\t1\t2\tchi-clickhouse-analytics-clickhouse-0-1$/m);
+      // A MergeTree table without ON CLUSTER exists on one replica only: through chendpoint some queries miss it (lesson clickhouse-tables).
+      expect((await ch('CREATE TABLE scratch (id UInt32) ENGINE = MergeTree ORDER BY id;')).code).toBe(0);
+      const answers: { code: number; out: string }[] = [];
+      for (let i = 0; i < 16; i++) answers.push(await ch('SELECT count() FROM scratch;'));
+      expect(answers.some((a) => a.code === 0)).toBe(true);
+      expect(answers.some((a) => /\(UNKNOWN_TABLE\)/.test(a.out))).toBe(true);
       // Wrong path: two shards instead of three copies.
       await h.run(`kubectl patch clickhouses.apps.cozystack.io -n tenant-academy analytics --type=merge -p '{"spec":{"shards":2}}'`);
       await sleep(30_000);
