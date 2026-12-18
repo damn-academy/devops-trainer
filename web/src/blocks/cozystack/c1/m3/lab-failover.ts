@@ -61,8 +61,8 @@ export const labFailoverService: Lesson = {
       figure('saw-writer', WRITER),
       text(
         'saw-cluster',
-        'Пока узел был выключен, объект Cluster показывал новый основной экземпляр и только один готовый экземпляр из двух, а Service `postgres-orders-ro` оставался без подов:',
-        'While the node was off, the Cluster object showed the new primary and only one ready instance out of two, and the Service `postgres-orders-ro` had no pods:',
+        'Пока узел был выключен, объект Cluster оператора CloudNativePG, который читает администратор платформы, а не тенант, показывал новый основной экземпляр и только один готовый экземпляр из двух, а Service `postgres-orders-ro` оставался без подов:',
+        'While the node was off, the CloudNativePG Cluster object, which the platform administrator reads and the tenant does not, showed the new primary and only one ready instance out of two, and the Service `postgres-orders-ro` had no pods:',
         'review',
       ),
       figure('saw-cluster-out', CLUSTER),

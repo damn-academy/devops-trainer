@@ -68,6 +68,16 @@ describe('C1 labs', () => {
         }
         expect(findings).toEqual([]);
       });
+      it('sends a tenant identity to no command the tenant roles refuse, unless the text says so', () => {
+        // Refused to erin@example.org (admin of tenant academy) on the emulator with the 1.8.0 roles
+        // (`kubectl auth can-i --list -n tenant-academy`, run 2026-12-18): the CNPG Cluster, KubeVirt VMIs and
+        // migrations, HelmReleases, BucketClaims, nodes, namespaces, Deployments, the list of PVCs and pod logs.
+        if (!String(lab.identity).startsWith('academy-')) return;
+        const refused = /`kubectl (get (clusters\.postgresql\.cnpg\.io|vmim|virtualmachineinstancemigrations|vmi|virtualmachineinstances|hr|helmreleases|bucketclaims[\w.]*|nodes|namespaces?|deployments?)\b|get pvc -n [\w-]+`|logs\s)(?![^`]*--kubeconfig)[^`]*`/;
+        const said = /Forbidden|недоступ|не виден|не дан|администратор\S* платформы|not readable|not visible|may not|platform administrator/;
+        const bad = texts(id).flatMap(({ where, t }) => [t.ru, t.en].filter((x) => refused.test(x) && !said.test(x)).map((x) => `${where}: ${x.match(refused)![0]}`));
+        expect(bad).toEqual([]);
+      });
       it('has unique goal ids, a hint for every goal and a last goal whose hint gives no ready command', () => {
         const goals = lab.parts.flatMap((p) => p.goals);
         expect(new Set(goals.map((g) => g.id)).size, id).toBe(goals.length);
