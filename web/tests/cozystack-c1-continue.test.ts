@@ -63,6 +63,17 @@ describe('the lab terminal', () => {
   const shell = (kubectl: unknown = vi.fn(async () => ({ code: 0, stdout: '', stderr: '' }))) => new CozyShell({ kubectl } as unknown as CozystackTab, admin, splitArgs, { files: () => files });
   let files: Record<string, string> = {};
 
+  it('nano starts a new line at the first column, as GNU nano does with autoindent off, and grep reads home files', async () => {
+    files = { 'f.yaml': 'a:\n  b: 1\n' };
+    const s = shell();
+    const keys = ['\x1b[B', '\x1b[F', '\r', 'c: 2', '\x13', '\x18'];
+    const io = { out: () => {}, err: () => {}, clear: () => {}, signal: new AbortController().signal, cols: 80, rows: 24, keys: (fn: (d: string) => void) => { void (async () => { for (const k of keys) { await new Promise((r) => setTimeout(r, 5)); fn(k); } })(); return () => {}; } };
+    expect(await s.run('nano f.yaml', io as never)).toBe(0);
+    expect(files['f.yaml']).toBe('a:\n  b: 1\nc: 2\n');
+    expect((await s.exec('grep -n c: f.yaml')).out).toBe('3:c: 2\n');
+    expect((await s.exec('grep -n zzz f.yaml')).exit).toBe(1);
+  });
+
   it('expands $VAR, ${VAR}, $? and $(…) with pipes, and leaves single quotes alone', async () => {
     files = {};
     const key = Buffer.from('AKIAEXAMPLE').toString('base64');
