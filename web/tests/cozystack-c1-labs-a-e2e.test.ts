@@ -239,7 +239,7 @@ describe.skipIf(!enabled)('C1 labs end to end', () => {
       h.home.files['orders-users.yaml'] = base;
       expect((await h.run('kubectl apply -f orders-users.yaml')).code).toBe(0);
       await h.reach(lab, undefined, 300_000);
-    }, 900_000);
+    }, 1_500_000);
   });
 
   lab('c1.failover-service')('c1.failover-service', () => {

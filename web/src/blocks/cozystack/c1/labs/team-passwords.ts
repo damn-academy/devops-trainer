@@ -68,7 +68,7 @@ const REFUSED = /password authentication failed for user "web"/;
 const wroteAs = (c: CozyFacts, user: string) => {
   let inside = false;
   return [...c.typed].sort((x, y) => x.at - y.at).some((t) => {
-    if (!t.line.startsWith('psql> ')) { inside = /^psql\b/.test(t.line) && new RegExp(`-U\\s*${user}\\b`).test(t.line) && t.exit === 0; return false; }
+    if (!t.line.startsWith('psql> ')) { inside = /^(?:[A-Za-z_]\w*=\S*\s+)*psql\b/.test(t.line) && new RegExp(`-U\\s*${user}\\b`).test(t.line) && t.exit === 0; return false; }
     return inside && /^psql>\s*insert\b/i.test(t.line) && /INSERT 0 1/.test(t.out);
   });
 };
