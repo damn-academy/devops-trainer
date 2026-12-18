@@ -27,7 +27,8 @@ const INGRESS_IP = '192.168.100.201';
 const ROLE_LABEL = 'node-role.kubernetes.io/ingress-nginx';
 const CLUSTER = 'tenant-academy/kubernetes-front';
 
-const ADDONS_BLANK = bi(`# Полный манифест: kubectl apply удаляет поля, которых нет в новом манифесте.
+const ADDONS_BLANK = bi(`# Полный манифест: kubectl apply удаляет поля, которые были в прошлой применённой
+# версии и пропали из новой.
 apiVersion: apps.cozystack.io/v1alpha1
 kind: Kubernetes
 metadata:
@@ -45,7 +46,8 @@ spec:
       - ""                  # впишите: имя фронтенда ${FRONT_HOST}
     certManager:
       enabled: ""           # впишите: включить cert-manager, true без кавычек
-`, `# A complete manifest: kubectl apply removes fields missing from the new manifest.
+`, `# A complete manifest: kubectl apply removes the fields that were in the last applied
+# version and are missing from the new one.
 apiVersion: apps.cozystack.io/v1alpha1
 kind: Kubernetes
 metadata:
@@ -242,8 +244,8 @@ export const frontHttps: CozyLab = {
       minutes: '12–25',
       body: [
         bi(
-          'Найдите поды контроллера командой `kubectl --context front get pods -n cozy-ingress-nginx -o wide`. Их создаёт DaemonSet, по одному на каждый узел с ролью. Затем примените ClusterIssuer, который платформенная команда подготовила для учебного центра сертификации, командой `kubectl --context front apply -f academy-ca-issuer.yaml`. ClusterIssuer `academy-ca` подписывает сертификаты ключом из Secret `academy-ca`, а файл `academy-ca.crt` в домашней папке — его открытая часть, по которой клиент проверит сертификат.',
-          'Find the controller pods with `kubectl --context front get pods -n cozy-ingress-nginx -o wide`. A DaemonSet creates them, one on each node with the role. Then apply the ClusterIssuer the platform team prepared for the training certificate authority with `kubectl --context front apply -f academy-ca-issuer.yaml`. The ClusterIssuer `academy-ca` signs certificates with the key from the Secret `academy-ca`, and the file `academy-ca.crt` in the home folder is its public part, with which a client checks the certificate.',
+          'Дальше команды идут в кластер `front` с ключом `--context front`: лабораторная добавила контекст `front` из файла `front.kubeconfig` в `~/.kube/config` терминала, рядом с контекстом платформы `management`, и `kubectl config get-contexts` покажет оба. Найдите поды контроллера командой `kubectl --context front get pods -n cozy-ingress-nginx -o wide`. Их создаёт DaemonSet, по одному на каждый узел с ролью. Затем примените ClusterIssuer, который платформенная команда подготовила для учебного центра сертификации, командой `kubectl --context front apply -f academy-ca-issuer.yaml`. ClusterIssuer `academy-ca` подписывает сертификаты ключом из Secret `academy-ca`, а файл `academy-ca.crt` в домашней папке — его открытая часть, по которой клиент проверит сертификат.',
+          'From here on commands go to cluster `front` with the flag `--context front`: the lab added the context `front` from the file `front.kubeconfig` to the terminal’s `~/.kube/config`, next to the platform’s context `management`, and `kubectl config get-contexts` shows both. Find the controller pods with `kubectl --context front get pods -n cozy-ingress-nginx -o wide`. A DaemonSet creates them, one on each node with the role. Then apply the ClusterIssuer the platform team prepared for the training certificate authority with `kubectl --context front apply -f academy-ca-issuer.yaml`. The ClusterIssuer `academy-ca` signs certificates with the key from the Secret `academy-ca`, and the file `academy-ca.crt` in the home folder is its public part, with which a client checks the certificate.',
         ),
         bi(
           `Допишите заготовку \`web-ingress.yaml\`. Аннотация \`cert-manager.io/cluster-issuer\` связывает Ingress с ClusterIssuer: увидев её, cert-manager сам создаст Certificate для имён из раздела \`tls\` и положит ключ и сертификат в секрет \`front-tls\`, откуда их возьмёт ingress-nginx. Впишите \`academy-ca\`, имя фронтенда в разделе \`tls\` и в правиле, секрет \`front-tls\` и порт 80 Service \`web\`. Примените файл в кластере \`front\`, дождитесь, пока \`kubectl --context front get certificate\` покажет \`front-tls\` в состоянии True, и проверьте страницу: \`curl --cacert academy-ca.crt https://${FRONT_HOST}/\`. Без \`--cacert\` curl не доверится сертификату, потому что учебного центра нет в системном хранилище.`,
