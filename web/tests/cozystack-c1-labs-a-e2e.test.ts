@@ -294,7 +294,8 @@ describe.skipIf(!enabled)('C1 labs end to end', () => {
       await h.reach(lab, 'password', 30_000);
       expect((await h.run('mysql -h mariadb-billing-primary.tenant-academy -u app -pwrong invoices -e "SELECT 1;"')).out).toContain("ERROR 1045 (28000): Access denied for user 'app'");
       // In the interactive client the goal ticks while the session is open, not after `exit` (personas C1 round 2).
-      const session = h.run('mysql -h mariadb-billing-primary.tenant-academy -u app -p invoices', [`${pw}\r`, 'SELECT @@hostname;\r'], 20_000);
+      // (The harness hands every key to every reader, so the password goes on the command line here.)
+      const session = h.run(`mysql -h mariadb-billing-primary.tenant-academy -u app -p${pw} invoices`, ['SELECT @@hostname;\r'], 20_000);
       await h.reach(lab, 'primary', 15_000);
       await session;
       const host = await h.run("mysql -h mariadb-billing-primary.tenant-academy -u app -p invoices -e 'SELECT @@hostname;'", [`${pw}\r`]);

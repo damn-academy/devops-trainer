@@ -148,11 +148,13 @@ export async function configurePostgres(cluster: string, values: Obj): Promise<v
     const admin = `${name}_admin`, reader = `${name}_readonly`, schema = `db_${name}`;
     await role(admin); await role(reader);
     if (!(await pg.query('SELECT 1 FROM pg_database WHERE datname=$1', [name])).rows.length) await pg.exec(`CREATE DATABASE ${identifier(name)} OWNER ${identifier(admin)}`);
-    await pg.exec(`CREATE SCHEMA IF NOT EXISTS ${identifier(schema)} AUTHORIZATION ${identifier(admin)}; GRANT USAGE ON SCHEMA ${identifier(schema)} TO ${identifier(reader)}; GRANT SELECT ON ALL TABLES IN SCHEMA ${identifier(schema)} TO ${identifier(reader)}`);
+    // init-script.yaml of v1.8.0 at every run: ALL on the existing tables and sequences to <db>_admin, so a
+    // second admin user (web2 next to web) may write the tables the first one created.
+    await pg.exec(`CREATE SCHEMA IF NOT EXISTS ${identifier(schema)} AUTHORIZATION ${identifier(admin)}; GRANT USAGE ON SCHEMA ${identifier(schema)} TO ${identifier(reader)}; GRANT SELECT ON ALL TABLES IN SCHEMA ${identifier(schema)} TO ${identifier(reader)}; GRANT ALL ON SCHEMA ${identifier(schema)} TO ${identifier(admin)}; GRANT ALL ON ALL TABLES IN SCHEMA ${identifier(schema)} TO ${identifier(admin)}; GRANT ALL ON ALL SEQUENCES IN SCHEMA ${identifier(schema)} TO ${identifier(admin)}`);
     for (const user of Object.keys(values.users ?? {})) {
       await pg.exec(`REVOKE ${identifier(admin)}, ${identifier(reader)} FROM ${identifier(user)}`);
       if ((settings.roles?.admin ?? []).includes(user)) {
-        await pg.exec(`GRANT ${identifier(admin)} TO ${identifier(user)}; ALTER DEFAULT PRIVILEGES FOR ROLE ${identifier(user)} IN SCHEMA ${identifier(schema)} GRANT SELECT ON TABLES TO ${identifier(reader)}`);
+        await pg.exec(`GRANT ${identifier(admin)} TO ${identifier(user)}; ALTER DEFAULT PRIVILEGES FOR ROLE ${identifier(user)} IN SCHEMA ${identifier(schema)} GRANT SELECT ON TABLES TO ${identifier(reader)}; ALTER DEFAULT PRIVILEGES FOR ROLE ${identifier(user)} IN SCHEMA ${identifier(schema)} GRANT ALL ON TABLES TO ${identifier(admin)}; ALTER DEFAULT PRIVILEGES FOR ROLE ${identifier(user)} IN SCHEMA ${identifier(schema)} GRANT ALL ON SEQUENCES TO ${identifier(admin)}`);
       } else if ((settings.roles?.readonly ?? []).includes(user)) await pg.exec(`GRANT ${identifier(reader)} TO ${identifier(user)}`);
     }
   }
