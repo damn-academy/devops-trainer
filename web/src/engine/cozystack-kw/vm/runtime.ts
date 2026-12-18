@@ -215,7 +215,10 @@ async function boot(r: Runtime, kube: Kube, vmi: Obj) {
     await m.exec(`printf %s ${shq(profile)} > /etc/profile.d/cozy-console.sh`);
   };
   r.facts.backend = 'v86';
-  const loginPrompt = () => { r.awaitingLogin = true; m.write('exec /bin/login\r', false); };
+  // A getty keeps offering login: BusyBox login gives up after 60 s and, run once, left the
+  // console to the boot's root shell again (personas C1 round 2, 18.12.2026); the loop asks again,
+  // after a timeout and after the learner logs out, as getty respawned by init does.
+  const loginPrompt = () => { r.awaitingLogin = true; m.write("exec sh -c 'while :; do /bin/login; done'\r", false); };
   m.on(e => { if (e.t === 'machine.reboot') void configure().then(() => { r.rebooting = false; loginPrompt(); }).catch(e => print(r, `${String(e)}\r\n`)); });
   if (m.resumed) {
     // A replacement VMI has a new pod IP/MAC. Keep its guest files, but
