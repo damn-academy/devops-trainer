@@ -87,8 +87,8 @@ export const dbExternal: CozyLab = {
   id: 'c1.db-external',
   title: bi('База по внешнему адресу', 'A database on an external address'),
   intro: bi(
-    'Аналитику нужно подключиться к базе `reports` со своего ноутбука, а протокол PostgreSQL через ingress не проходит. Вы включите базе внешний адрес, найдёте его у Service, выпустите пароль аналитику и подключитесь с шифрованием, увидите, почему сервер отклоняет подключение без него, а потом сами закроете внешний доступ.',
-    'An analyst needs to connect to the database `reports` from their laptop, and the PostgreSQL protocol does not go through ingress. You will turn on an external address for the database, find it on the Service, mint the analyst’s password and connect with encryption, see why the server refuses a connection without it, and then close the external access yourself.',
+    'Аналитику нужно подключиться к базе `reports` со своего ноутбука, а протокол PostgreSQL через ingress не проходит. Вы включите базе внешний адрес, найдёте его у Service, выпустите пароль аналитику и подключитесь с шифрованием, увидите, почему сервер отклоняет подключение без него, а потом сами закроете внешний доступ. Если в тенанте ещё работают приложения, испытанные в модулях 4–6, например MariaDB `billing`, лабораторная удалит их, как это сделали перед модулем 9, чтобы кластеру `front` хватило квоты, и напишет об этом над терминалом.',
+    'An analyst needs to connect to the database `reports` from their laptop, and the PostgreSQL protocol does not go through ingress. You will turn on an external address for the database, find it on the Service, mint the analyst’s password and connect with encryption, see why the server refuses a connection without it, and then close the external access yourself. If the tenant still runs applications tried out in modules 4 to 6, such as MariaDB `billing`, the lab deletes them, as was done before module 9, so that cluster `front` has room in the quota, and says so above the terminal.',
   ),
   identity: 'academy-admin',
   panel: 'terminal',
@@ -204,7 +204,9 @@ export const dbExternal: CozyLab = {
           hint: bi('Внешний доступ включало одно поле спецификации; верните его в прежнее значение любым способом, которым вы меняли приложение, и сохраните остальные поля заказа.', 'One field of the spec turned the external access on; set it back by any of the ways you changed the application, and keep the other fields of the order.'),
           check: (f) => {
             const a = app(f.c, 'Postgres', 'reports');
-            return f.done.has('tls-in') && !!a && a.spec.external !== true && !!(a.spec.users as Record<string, unknown> | undefined)?.analyst && !externalService(f.c);
+            // Counts once the access was opened (goal external), in whatever order the steps went:
+            // closing it before connecting did not count (personas C1 round 2, 18.12.2026).
+            return f.done.has('external') && !!a && a.spec.external !== true && !!(a.spec.users as Record<string, unknown> | undefined)?.analyst && !externalService(f.c);
           },
         },
         {

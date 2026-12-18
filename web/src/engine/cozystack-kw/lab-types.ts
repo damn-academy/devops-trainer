@@ -387,6 +387,8 @@ export interface LabSetup {
   flux(cluster: string, args: string[], ns?: string): Promise<{ code: number; out: string }>;
   /** Progress line for the lab card. */
   say(s: string): void;
+  /** Tells the learner, above the terminal and in it, what the setup changed in the tenant (an application it removed). */
+  notice(text: Bi): void;
   /** Sets an environment variable of the learner's terminal (PGPASSWORD of a password the lab minted). */
   setEnv(name: string, value: string): void;
   /** Puts a file into the learner's home directory unless the learner already has one by that name (a Bi gives it in the page's language). */
