@@ -76,8 +76,36 @@ const hist = new Map<string, { failovers: number; switchovers: number }>();
 export const RESTART_PARAMETERS = new Set(['max_connections', 'shared_buffers', 'max_wal_senders', 'max_worker_processes', 'max_locks_per_transaction', 'max_pred_locks_per_transaction', 'max_prepared_transactions', 'max_replication_slots', 'wal_level', 'wal_buffers', 'wal_log_hints', 'huge_pages', 'max_files_per_process', 'superuser_reserved_connections', 'reserved_connections', 'track_commit_timestamp', 'max_logical_replication_workers', 'autovacuum_max_workers', 'track_activity_query_size', 'shared_preload_libraries']);
 /** The restart-context parameters each instance (namespace/pod) started with. */
 const loaded = new Map<string, Record<string, string>>();
-const restartParameters = (c: Obj): Record<string, string> => Object.fromEntries(Object.entries((c.spec?.postgresql?.parameters ?? {}) as Record<string, unknown>).filter(([k]) => RESTART_PARAMETERS.has(k.toLowerCase())).map(([k, v]) => [k.toLowerCase(), String(v)]).sort(([a], [b]) => a.localeCompare(b)));
+/**
+ * Besides the parameters, the CNPG-I plugins of the Cluster (keys `plugin:<name>`):
+ * a plugin such as barman-cloud injects its sidecar into the instance pods, so
+ * adding or removing one changes the pod spec, and CloudNativePG replaces the
+ * instances one by one (cluster_upgrade.go). In Cozystack 1.8.0 the CNPG backup
+ * driver adds barman-cloud to the live Cluster at the first BackupJob
+ * (packages/apps/postgres/values.yaml, backup.schedule), and the job stays
+ * Running through that restart. The emulator keeps the pod's containers as
+ * they are: the sidecar's container is not drawn, only its restart.
+ */
+const restartParameters = (c: Obj): Record<string, string> => Object.fromEntries([
+  ...Object.entries((c.spec?.postgresql?.parameters ?? {}) as Record<string, unknown>).filter(([k]) => RESTART_PARAMETERS.has(k.toLowerCase())).map(([k, v]) => [k.toLowerCase(), String(v)]),
+  ...((c.spec?.plugins ?? []) as Obj[]).filter((p) => p.enabled !== false).map((p) => [`plugin:${p.name}`, 'on']),
+].sort(([a], [b]) => String(a).localeCompare(String(b))));
+const pluginsDiffer = (a: Record<string, string>, b: Record<string, string>) => JSON.stringify(Object.keys(a).filter((k) => k.startsWith('plugin:'))) !== JSON.stringify(Object.keys(b).filter((k) => k.startsWith('plugin:')));
 const sameParameters = (a: Record<string, string>, b: Record<string, string>) => JSON.stringify(a) === JSON.stringify(b);
+/**
+ * Whether an instance of the Cluster still runs with an older pod spec or
+ * parameters than the Cluster asks for, i.e. the rolling restart has not
+ * finished (a backup waits for it, as the plugin's sidecar takes the backup).
+ */
+export function restartPending(c: Obj): boolean {
+  const wanted = restartParameters(c);
+  const n = Number(c.spec?.instances ?? 1);
+  for (let i = 1; i <= n; i++) {
+    const have = loaded.get(`${c.metadata.namespace}/${c.metadata.name}-${i}`);
+    if (have && !sameParameters(have, wanted)) return true;
+  }
+  return false;
+}
 /** Primaries by cluster key, for the SHOW of a parameter in psql. */
 const primaries = new Map<string, string>();
 onServerSetting((cluster, name) => {
@@ -294,7 +322,7 @@ export function startCnpg(kube: Kube, onLog: (s: string) => void = () => {}, ste
         // CNPG 1.30.0 cluster_upgrade.go and specs/podspec_diff.go; a pending restart (pg_settings.pending_restart) of a parameter.
         const container = stale.spec.containers.find((x: Obj) => x.name === 'postgres');
         const image = container?.image;
-        const reason = image !== targetImage(c) ? `the instance is using a different image: ${image} -> ${targetImage(c)}` : !sameResources(container?.resources, c.spec.resources) ? 'original and target PodSpec differ in containers: container postgres differs in resources' : 'Postgres needs a restart to apply some configuration changes';
+        const reason = image !== targetImage(c) ? `the instance is using a different image: ${image} -> ${targetImage(c)}` : !sameResources(container?.resources, c.spec.resources) ? 'original and target PodSpec differ in containers: container postgres differs in resources' : pluginsDiffer(loaded.get(`${ns}/${stale.metadata.name}`) ?? wanted, wanted) ? 'original and target PodSpec differ in containers' : 'Postgres needs a restart to apply some configuration changes';
         loaded.delete(`${ns}/${stale.metadata.name}`);
         await setStatus(c, { phase: stale.metadata.name === primaryName ? PHASE.restartingPrimary : PHASE.upgrading, phaseReason: `Restarting instance ${stale.metadata.name}, because: ${reason}`, conditions: conditionsFor(c, false, 'ClusterIsNotReady', 'Cluster Is Not Ready') });
         await kube.del(apiPath('v1', 'pods', ns, stale.metadata.name), { gracePeriodSeconds: 0 });
