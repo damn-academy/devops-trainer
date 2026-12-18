@@ -77,7 +77,7 @@ spec:
   …
   replicas: 2
   resources: {}
-  resourcesPreset: t1.small
+  resourcesPreset: t1.micro
   size: 2Gi
   storageClass: ""
   users:

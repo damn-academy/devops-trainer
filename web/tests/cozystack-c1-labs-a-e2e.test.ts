@@ -199,8 +199,25 @@ describe.skipIf(!enabled)('C1 labs end to end', () => {
       expect(audit).toMatch(/CredentialIssued\s+postgres\/orders\s+password of user web issued by erin@example\.org/);
       expect(audit).toMatch(/CredentialRevoked\s+postgres\/orders\s+password of user web revoked by erin@example\.org/);
       expect(audit).not.toMatch(/redis|demo/i);
-      // batch: added under users and readonly.
+      // The planned change: web2 with the rights of web, its password, an order as web2, then web revoked.
       const base = h.home.files['orders-users.yaml'];
+      h.home.files['orders-users.yaml'] = base.replace('    report: {}\n', '    report: {}\n    web2: {}\n').replace('        - web\n', '        - web\n        - web2\n');
+      expect((await h.run('kubectl apply -f orders-users.yaml')).code).toBe(0);
+      let pw2 = '';
+      await h.until('web2 minted', async () => !!(pw2 = password((await h.run('kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-orders.web2/mint -f credential-request.json')).out)), 300_000);
+      // Wrong path: web revoked before web2 wrote anything does not retire it.
+      expect(await h.holds(lab, 'web-retired')).toBe(false);
+      await h.until('web2 writes', async () => {
+        const r = await h.run(`PGPASSWORD=${pw2} psql -h postgres-orders-rw.tenant-academy -U web2 orders`);
+        if (r.code !== 0) return false;
+        const ins = await h.run("INSERT INTO orders (item) VALUES ('desk');");
+        await h.run('\\q');
+        return /INSERT 0 1/.test(ins.out);
+      }, 180_000);
+      await h.reach(lab, 'web2-wrote', 30_000);
+      await h.run('kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-orders.web/revoke -f credential-request.json');
+      await h.reach(lab, 'web-retired', 60_000);
+      // batch: added under users and readonly.
       h.home.files['orders-users.yaml'] = base.replace('    report: {}\n', '    report: {}\n    batch: {}\n').replace('        - report\n', '        - report\n        - batch\n');
       expect((await h.run('kubectl apply -f orders-users.yaml')).code).toBe(0);
       await h.until('batch credential', async () => /postgres-orders\.batch/.test((await h.run('kubectl get credentials.core.cozystack.io -n tenant-academy')).out), 180_000);

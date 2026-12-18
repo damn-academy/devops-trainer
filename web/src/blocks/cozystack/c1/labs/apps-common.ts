@@ -15,6 +15,10 @@ export const ran = (t: TypedFact) => [0, 130, -1].includes(t.exit);
  * `name` with True under READY and WORKLOADS (columns of every
  * apps.cozystack.io kind: NAME READY WORKLOADS AGE VERSION).
  */
+/**
+ * Not for goals that name a state: «goals tick by themselves once the platform reaches the state», and a
+ * Ready goal that waited for a command stayed unticked (personas C1 round 2, 18.12.2026).
+ */
 export const seenReady = (c: CozyFacts, kind: RegExp, name: string) =>
   c.typed.some((x) => ran(x) && new RegExp(`\\bget\\s+(${kind.source})(\\.apps\\.cozystack\\.io)?\\b`).test(x.line) && new RegExp(`^${name}\\s+True\\s+True\\s`, 'm').test(x.out));
 

@@ -9,7 +9,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
-import { NS, ACADEMY, app, isTrue, seenReady, typedOk, BROKERS_QUOTA, ensureQuotaAtLeast } from './apps-common';
+import { NS, ACADEMY, app, isTrue, typedOk, BROKERS_QUOTA, ensureQuotaAtLeast } from './apps-common';
 
 const KAFKA_BLANK = bi(`apiVersion: apps.cozystack.io/v1alpha1
 kind: Kafka
@@ -67,7 +67,7 @@ export const kafkaEvents: CozyLab = {
     {
       id: 'order',
       title: bi('Заказ Kafka', 'The Kafka order'),
-      minutes: '0–10',
+      minutes: '0–8',
       body: [
         bi(
           'Вы работаете как `erin@example.org`, администратор тенанта academy. Откройте заготовку командой `nano kafka-events.yaml` и впишите три брокера (`replicas: 3` в разделе `kafka`), том 2 ГиБ (`2Gi`) и у топика `orders` три раздела и три копии. Разделы позволяют читать топик нескольким потребителям параллельно, а копии разделов лежат на разных брокерах, и если один брокер выйдет из строя, события сохранятся. Отправьте заказ командой `kubectl apply -f kafka-events.yaml`.',
@@ -94,7 +94,7 @@ export const kafkaEvents: CozyLab = {
           hint: bi('Наберите `kubectl get kafkas.apps.cozystack.io -n tenant-academy events -w` и дождитесь строки, где READY и WORKLOADS равны True.', 'Type `kubectl get kafkas.apps.cozystack.io -n tenant-academy events -w` and wait for the row with True under READY and WORKLOADS.'),
           check: (f) => {
             const a = app(f.c, 'Kafka', 'events');
-            return isTrue(a) && isTrue(a, 'workloadsReady') && seenReady(f.c, /kafkas?/, 'events');
+            return isTrue(a) && isTrue(a, 'workloadsReady');
           },
         },
       ],
@@ -102,7 +102,7 @@ export const kafkaEvents: CozyLab = {
     {
       id: 'address',
       title: bi('Адрес для клиентов', 'The address for clients'),
-      minutes: '10–15',
+      minutes: '8–12',
       body: [
         bi(
           'Выведите Service тенанта командой `kubectl get svc -n tenant-academy` и найдите `kafka-events-kafka-bootstrap` с портом 9092. Клиент Kafka подключается к этому адресу только в первый раз: брокер в ответ сообщает ему, где лежат разделы топика, и дальше клиент говорит с нужными брокерами сам. Внутри сети тенанта порт 9092 принимает клиентов без пароля, а снаружи Kafka открывается только с `external: true` на порту 9094 и пускает только пользователей из `spec.users`.',
@@ -121,7 +121,7 @@ export const kafkaEvents: CozyLab = {
     {
       id: 'event',
       title: bi('Событие от производителя к потребителю', 'An event from producer to consumer'),
-      minutes: '15–25',
+      minutes: '12–20',
       body: [
         bi(
           'Отправьте событие клиентом-производителем, набрав `kafka-console-producer.sh --bootstrap-server kafka-events-kafka-bootstrap.tenant-academy:9092 --topic orders --property parse.key=true --property key.separator=:`. Клиент покажет приглашение `>`; введите строку `1042:{"order":1042,"status":"created"}` и нажмите Enter. Часть до двоеточия станет ключом сообщения: все события одного заказа с одним ключом попадают в один раздел и читаются по порядку. Закончите ввод сочетанием Ctrl+D.',
@@ -153,7 +153,7 @@ export const kafkaEvents: CozyLab = {
     {
       id: 'payments',
       title: bi('Топик для платежей', 'A topic for payments'),
-      minutes: '25–35',
+      minutes: '20–28',
       body: [
         bi(
           'Платёжному сервису нужен свой топик. Сами, без подсказки команды, добавьте в Kafka `events` топик `payments` с тремя разделами и тремя копиями так, как команда меняет любое своё приложение, и убедитесь по списку топиков самой Kafka, что топик появился.',
@@ -172,7 +172,7 @@ export const kafkaEvents: CozyLab = {
     {
       id: 'free',
       title: bi('Освободить квоту', 'Free the quota'),
-      minutes: '35–45',
+      minutes: '28–35',
       body: [
         bi(
           'Испытание Kafka закончено, и команда «Заказы» освобождает квоту для следующих лабораторных. Kafka `events` с тремя брокерами и тремя контроллерами занимает 6\u00a0процессоров по лимитам и 21\u00a0ГиБ хранилища: три тома брокеров по 2\u00a0ГиБ и три тома контроллеров по 5\u00a0ГиБ. Удалите приложение командой `kubectl delete kafkas.apps.cozystack.io -n tenant-academy events`. Когда поды брокеров и контроллеров, `kafka-events-b-…` и `kafka-events-c-…`, исчезнут из вывода `kubectl get pods -n tenant-academy`, выведите квоту командой `kubectl get resourcequota -n tenant-academy`: процессор и память освободились, а занятое хранилище `requests.storage` осталось прежним.',
