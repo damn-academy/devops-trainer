@@ -244,6 +244,27 @@ describe('goals and hints the personas tripped over', () => {
 });
 
 describe('the lab terminal, round 2 (13-irina)', () => {
+  it('runs lists with ; && ||, takes here-documents into files and kubectl, and numbers lines with cat -n', async () => {
+    // Personas C1 round 2 (18.12.2026): `5;` went into an argument, a heredoc and cat -n did not work.
+    const files: Record<string, string> = {};
+    const kubectl = vi.fn(async (_args: string[], _stdin?: string) => ({ code: 0, stdout: 'ok\n', stderr: '' }));
+    const s = new CozyShell({ kubectl } as unknown as CozystackTab, admin, splitArgs, { files: () => files });
+    expect((await s.exec('echo a;echo b')).out).toBe('a\nb\n');
+    expect((await s.exec('echo a ; echo "x;y"')).out).toBe('a\nx;y\n');
+    expect((await s.exec('cat missing.txt && echo no || echo yes')).out).toContain('yes\n');
+    expect((await s.exec('export T=$(echo 5); echo $T')).out).toBe('5\n');
+    expect((await s.exec('cat > note.yaml <<EOF')).out).toBe('');
+    await s.exec('a: 1');
+    await s.exec('b: 2');
+    await s.exec('EOF');
+    expect(files['note.yaml']).toBe('a: 1\nb: 2\n');
+    expect((await s.exec('cat -n note.yaml')).out).toBe('     1\ta: 1\n     2\tb: 2\n');
+    await s.exec("kubectl apply -f - <<'END'");
+    await s.exec('kind: ConfigMap');
+    await s.exec('END');
+    expect(kubectl.mock.calls.at(-1)![1]).toBe('kind: ConfigMap\n');
+  });
+
   it('pipes into kubectl -f -, takes -f <(…), and shows the folder `cd` went to in the prompt', async () => {
     const { workspace } = await import('../src/engine/cozystack-kw/gitops/repository');
     const { HOME } = await import('../src/engine/cloudlab/gitops/fs');
