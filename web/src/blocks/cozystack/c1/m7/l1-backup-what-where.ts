@@ -173,6 +173,11 @@ export const backupWhatWhere: Lesson = {
     figure('strategies', STRATEGIES),
     quiz('check-strategy', 'cozy.q.c1-m7-strategy'),
     text(
+      'scope',
+      'Дальше модуль отрабатывает копии и восстановление только на базе Postgres: на ней видны оба слоя копии, архив журнала и восстановление на момент времени. Копии ClickHouse по стратегии Altinity и Kafka по стратегии Kafka заказываются тем же объектом BackupJob с тем же классом, но устроены по-своему, и в этом курсе их не разбирают.',
+      'From here on the module practises backups and restores on the Postgres database only: it shows both layers of a backup, the WAL archive and point-in-time recovery. Backups of ClickHouse with the Altinity strategy and of Kafka with the Kafka strategy are ordered with the same BackupJob object and the same class, but they work in their own ways, and this course does not cover them.',
+    ),
+    text(
       'job',
       'Саму копию команда заказывает объектом [[cozy.backup-job|BackupJob]] в пространстве имён своего тенанта, и в нём указывают ссылку на приложение и имя класса. Заказывать копии и восстановление может уровень доступа `admin`, а уровни `view` и `use` только читают эти объекты и готовые копии. Фаза у нового задания сначала пустая, потом контроллер переводит его в `Running` и в конце в `Succeeded` или `Failed`. Фазу `Pending` задание получает, только когда ждёт окончания восстановления того же приложения. Когда копия готова, контроллер создаёт объект Backup с тем же именем, и на этот объект потом ссылается восстановление:',
       'The team orders the backup itself with a [[cozy.backup-job|BackupJob]] in its tenant’s namespace: a reference to the application and the name of a class. The `admin` access level may order backups and restores, while `view` and `use` only read these objects and the finished backups. A new job starts with an empty phase, then the controller moves it to `Running` and finally to `Succeeded` or `Failed`. A job gets the phase `Pending` only while it waits for a restore of the same application to finish. When the copy is ready, the controller creates a Backup object of the same name, and a restore later refers to that object:',

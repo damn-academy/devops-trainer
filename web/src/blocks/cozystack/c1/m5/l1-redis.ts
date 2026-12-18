@@ -71,13 +71,14 @@ rfs-redis-cache-74d474fd-6wpml   1/1     Running   0          6m37s
 rfs-redis-cache-74d474fd-mb62x   1/1     Running   0          6m37s
 rfs-redis-cache-74d474fd-vf95g   1/1     Running   0          6m37s`;
 
-const SERVICES = `$ kubectl get svc -n tenant-academy | grep -E 'NAME|redis'
-NAME                  TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)     AGE
-redis-cache-metrics   ClusterIP   10.96.29.196    <none>        9121/TCP    6m38s
-rfr-redis-cache       ClusterIP   None            <none>        9121/TCP    6m37s
-rfrm-redis-cache      ClusterIP   10.96.12.171    <none>        6379/TCP    6m37s
-rfrs-redis-cache      ClusterIP   10.96.66.230    <none>        6379/TCP    6m37s
-rfs-redis-cache       ClusterIP   10.96.118.35    <none>        26379/TCP   6m37s
+// The Services of golden 05-redis.txt in narrow columns, so that the ports fit a phone screen (personas C1 round 2).
+const SERVICES = `$ kubectl get svc -n tenant-academy -o custom-columns=NAME:.metadata.name,CLUSTER-IP:.spec.clusterIP,PORT:.spec.ports[*].port | grep -E 'NAME|redis'
+NAME                  CLUSTER-IP     PORT
+redis-cache-metrics   10.96.29.196   9121
+rfr-redis-cache       None           9121
+rfrm-redis-cache      10.96.12.171   6379
+rfrs-redis-cache      10.96.66.230   6379
+rfs-redis-cache       10.96.118.35   26379
 
 $ kubectl get tenantsecrets.core.cozystack.io -n tenant-academy | grep -E 'NAME|redis'
 NAME                        TYPE                                  AGE
@@ -125,8 +126,8 @@ export const redisCache: Lesson = {
     quiz('check-addr', 'cozy.q.c1-m5-redis-addr'),
     text(
       'failover',
-      'Теперь о том, что будет, если основной экземпляр пропадёт вместе с узлом или его под удалят. Sentinel перестаёт получать ответы от основного экземпляра, два из трёх Sentinel соглашаются, что он недоступен, и назначают основным экземпляром реплику. Оператор переносит на неё метку основного экземпляра, и Service `rfrm-redis-cache` начинает вести к ней. Открытые соединения сервиса заказов при этом обрываются, и сервису нужно переподключиться. Копирование на реплику идёт асинхронно, поэтому ключи, записанные за мгновение до сбоя, могли до неё не дойти. Для кэша это не страшно: недостающий ответ сервис заказов ещё раз спросит у склада. Если же потеря записей недопустима, в заказе задают `minReplicasToWrite: 1`, и тогда основной экземпляр отказывает в записи, пока его реплика недоступна.',
-      'Now look at what happens if the primary goes away with its node or its pod is deleted. Sentinel stops getting answers from the primary, two of the three Sentinels agree that it is unavailable, and they make the replica the primary. The operator moves the primary’s label to it, and the Service `rfrm-redis-cache` starts leading to it. The order service’s open connections drop, and the service has to reconnect. Copying to the replica is asynchronous, so keys written a moment before the failure may not have reached it. For a cache this is not a problem: the order service asks the warehouse once more for any missing answer. When losing writes is not acceptable, the order sets `minReplicasToWrite: 1`, and the primary then refuses writes while its replica is unavailable.',
+      'Теперь о том, что будет, если основной экземпляр пропадёт вместе с узлом или его под удалят. Sentinel перестаёт получать ответы от основного экземпляра, два из трёх Sentinel соглашаются, что он недоступен, и назначают основным экземпляром реплику. Оператор переносит на неё метку основного экземпляра, и Service `rfrm-redis-cache` начинает вести к ней. Открытые соединения сервиса заказов при этом обрываются, и сервису нужно переподключиться. Копирование на реплику идёт асинхронно, поэтому ключи, записанные за мгновение до сбоя, могли до неё не дойти. Для кэша это не страшно: недостающий ответ сервис заказов ещё раз спросит у склада. Чтобы ограничить такую потерю, в заказе задают `minReplicasToWrite: 1`: тогда основной экземпляр отказывает в записи, пока его реплика недоступна. Полностью потерю это не исключает, потому что реплика получает записи асинхронно и последние из них при отказе основного экземпляра всё равно может не успеть получить.',
+      'Now look at what happens if the primary goes away with its node or its pod is deleted. Sentinel stops getting answers from the primary, two of the three Sentinels agree that it is unavailable, and they make the replica the primary. The operator moves the primary’s label to it, and the Service `rfrm-redis-cache` starts leading to it. The order service’s open connections drop, and the service has to reconnect. Copying to the replica is asynchronous, so keys written a moment before the failure may not have reached it. For a cache this is not a problem: the order service asks the warehouse once more for any missing answer. To limit such a loss, the order sets `minReplicasToWrite: 1`: the primary then refuses writes while its replica is unavailable. It does not rule the loss out completely, because the replica gets the writes asynchronously and may still miss the last of them when the primary fails.',
     ),
     quiz('check-failover', 'cozy.q.c1-m5-redis-failover'),
     ...more(
