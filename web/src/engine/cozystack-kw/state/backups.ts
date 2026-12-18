@@ -11,7 +11,7 @@ import { restartPending } from '../cnpg';
 import { VELERO_NS, veleroDriver, veleroState, type VMGuestData } from './velero';
 import { withStateMutation } from './barrier';
 import { s3store } from '../apps/s3store';
-import { archiveDatabase, backupID, databaseBackups, databaseRestores, expireDatabaseBackups, recoverDatabase, stopArchiving, takeDatabaseBackup, type ArchiveLocation } from './backup-data';
+import { archiveDatabase, backupID, databaseBackups, databaseRestores, expireDatabaseBackups, latestRecoverable, recoverDatabase, stopArchiving, takeDatabaseBackup, type ArchiveLocation } from './backup-data';
 
 const CNPG = 'postgresql.cnpg.io/v1';
 const GROUP = 'backups.cozystack.io/v1alpha1';
@@ -446,6 +446,27 @@ export function startBackups(env: EmulatorEnv) {
         const source = `${ns}/${b.spec.driverMetadata.clusterName}`;
         const dest = `${ns}/postgres-${target.name}`;
         const restoreKey = `job/${j.metadata.uid}`;
+        // A recoveryTime past the last archived WAL: CloudNativePG replays the whole archive and
+        // PostgreSQL stops with "recovery ended before configured recovery target was reached".
+        // The CNPG strategy of 1.8.0 keeps the job Running, says why in RecoveryConverged, and fails
+        // it RecoveryTargetUnreachable when the restore deadline (30 min, or
+        // spec.options.restoreTimeoutSeconds) runs out (cnpgstrategy_controller.go); a segment that
+        // reaches the bucket meanwhile lets the recovery converge. Before, the tab restored the end
+        // of the archive and reported Succeeded (personas C1 round 2, 18.12.2026).
+        const wanted = j.spec.options?.recoveryTime ?? j.spec.options?.targetTime;
+        const reachable = latestRecoverable(source, b.spec.driverMetadata.backupID);
+        if (!restored.has(restoreKey) && wanted && reachable !== undefined && Date.parse(wanted) > reachable) {
+          const deadline = Number(j.spec.options?.restoreTimeoutSeconds) > 0 ? Number(j.spec.options.restoreTimeoutSeconds) * 1000 : 30 * 60_000;
+          const started = Date.parse(j.status?.startedAt ?? new Date().toISOString());
+          const late = Date.now() - started > deadline;
+          const msg = late
+            ? `point-in-time recovery target ${wanted} is past the latest WAL archived to object storage: over the ${deadline / 60_000}m0s restore window recovery kept replaying all available WAL without reaching it and PostgreSQL gave up ("recovery ended before configured recovery target was reached"; most recent recovery pod: postgres-${target.name}-1-full-recovery). Pick a recoveryTime inside the recoverable window - see the PITR docs on discovering the earliest/latest restorable time.`
+            : `recovery of postgres-${target.name} has not converged: PostgreSQL replayed all archived WAL without reaching the recovery target ${wanted} ("recovery ended before configured recovery target was reached"); the restore fails when the ${deadline / 60_000}m0s window ends unless WAL up to that time reaches object storage`;
+          const conditions = setCondition(setCondition(j.status?.conditions ?? [], { type: 'RecoveryConverged', status: 'False', reason: 'RecoveryTargetUnreachable', message: msg }), { type: 'Ready', status: 'False', reason: 'RecoveryTargetUnreachable', message: msg });
+          if (late) await status(GROUP, 'restorejobs', j, { phase: 'Failed', completedAt: now(), message: msg, conditions });
+          else if (!(j.status?.conditions ?? []).some((c: Obj) => c.type === 'RecoveryConverged' && c.status === 'False')) await status(GROUP, 'restorejobs', j, { conditions: conditions.filter((c: Obj) => c.type !== 'Ready') });
+          return;
+        }
         if (!restored.has(restoreKey)) {
           const spec = b.status?.underlyingResources?.spec ?? {};
           await kube.ensure(apiPath('apps.cozystack.io/v1alpha1', plural, ns), { apiVersion: 'apps.cozystack.io/v1alpha1', kind: target.kind, metadata: { name: target.name, namespace: ns }, spec: { ...spec, bootstrap: { enabled: false } } });

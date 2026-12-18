@@ -130,6 +130,13 @@ export function walChainDepths(cluster: string): number[] {
 }
 /** Whether the last archived content is kept in memory, so the next segment needs no replay (tests). */
 export function hasArchiveBaseline(cluster: string): boolean { return latest.has(cluster); }
+/** The time of the last WAL segment (or base backup) of `cluster` in the bucket of `backupID`: the latest moment recovery can reach. */
+export function latestRecoverable(cluster: string, backupID?: string): number | undefined {
+  const base = databaseBackups().find((b) => b.cluster === cluster && (!backupID || b.id === backupID));
+  if (!base) return undefined;
+  const wals = (checkpoints.get(cluster) ?? []).filter((c) => c.at >= base.at && c.bucket === base.bucket && c.key.startsWith(`${base.prefix}/wals/`));
+  return Math.max(base.at, ...wals.map((c) => c.at));
+}
 
 async function materialize(cluster: string, key: string, bucket: string): Promise<Uint8Array> {
   // The newest segment is kept in memory as the archive's baseline: a restore to the end of
