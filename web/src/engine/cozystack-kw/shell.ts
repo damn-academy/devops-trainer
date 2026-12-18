@@ -165,11 +165,49 @@ export class CozyShell implements Machine {
 
   /** Ctrl+C on the prompt: psql clears its query buffer. */
   cancelLine(): void {
+    this.heredoc = null;
     this.session?.cancel();
   }
 
+  /** A here-document being typed: the command it feeds, its end word, the lines so far (personas C1 round 2). */
+  private heredoc: { command: string; end: string; strip: boolean; lines: string[] } | null = null;
+
   /** Pane interface (the lab stage): runs one line with streaming output; resolves with the exit code. */
-  async run(line: string, io: ShellIO): Promise<number> {
+  async run(line: string, io: ShellIO, inList = false): Promise<number> {
+    if (this.heredoc && !this.session) {
+      const h = this.heredoc;
+      const text = h.strip ? line.replace(/^\t+/, '') : line;
+      if (text !== h.end) { h.lines.push(text); return 0; }
+      this.heredoc = null;
+      return this.runLine(h.command, io, inList, h.lines.length ? `${h.lines.join('\n')}\n` : '');
+    }
+    if (!this.session) {
+      const trimmed = line.trim();
+      // cmd <<WORD (or <<'WORD', <<-WORD): the next lines up to WORD are the command's stdin.
+      if (trimmed.startsWith('#')) return 0;
+      const doc = hereDoc(trimmed);
+      if (doc) {
+        if (trimmed !== this.history.at(-1)) this.history.push(trimmed);
+        this.heredoc = { command: doc.command, end: doc.end, strip: doc.strip, lines: [] };
+        return 0;
+      }
+      // cmd1; cmd2, cmd1 && cmd2, cmd1 || cmd2 run one after another, as in bash.
+      const list = splitList(trimmed);
+      if (list.length > 1) {
+        if (!inList && trimmed !== this.history.at(-1)) this.history.push(trimmed);
+        let code = 0;
+        for (const [i, part] of list.entries()) {
+          const op = i ? list[i - 1].op : ';';
+          if ((op === '&&' && code !== 0) || (op === '||' && code === 0)) continue;
+          code = await this.run(part.command, io, true);
+        }
+        return code;
+      }
+    }
+    return this.runLine(line, io, inList);
+  }
+
+  private async runLine(line: string, io: ShellIO, inList: boolean, stdin?: string): Promise<number> {
     if (this.session) {
       const r = await this.session.line(line);
       if (r.quit) this.session = null;
@@ -182,7 +220,7 @@ export class CozyShell implements Machine {
     if (!trimmed || trimmed.startsWith('#')) return 0;
     this.ranIn = undefined;
     this.procFiles.clear();
-    if (trimmed !== this.history.at(-1)) this.history.push(trimmed);
+    if (!inList && stdin === undefined && trimmed !== this.history.at(-1)) this.history.push(trimmed);
     let captured = '';
     // The command is on record while it runs (exit -1), so a lab can see what a watch has printed so far.
     const fact = this.track(trimmed, -1, '', false);
@@ -194,7 +232,7 @@ export class CozyShell implements Machine {
     let expanded: string;
     try { expanded = await this.expand(trimmed, tee); }
     catch (e) { tee.err(`${(e as Error).message}\n`); fact.exit = 2; return 2; }
-    const code = await this.pipeline(expanded, tee, io, (w) => { fact.wrote = w; });
+    const code = await this.pipeline(expanded, tee, io, (w) => { fact.wrote = w; }, stdin);
     this.lastExit = code;
     fact.exit = code;
     fact.out = clip(captured);
@@ -266,7 +304,7 @@ export class CozyShell implements Machine {
   }
 
   /** One command line after substitution: an output redirection, pipes and filters. */
-  private async pipeline(line: string, tee: ShellIO, io: ShellIO, onWrote?: (w: { path: string; content: string }) => void): Promise<number> {
+  private async pipeline(line: string, tee: ShellIO, io: ShellIO, onWrote?: (w: { path: string; content: string }) => void, stdin?: string): Promise<number> {
     const redirect = outputRedirect(line);
     const targets = redirect.target === undefined ? [] : this.split(redirect.target);
     if (redirect.target !== undefined && targets.length !== 1) { tee.err('error: expected one output file\n'); return 2; }
@@ -274,11 +312,12 @@ export class CozyShell implements Machine {
     const output: ShellIO = targets.length ? { ...tee, out: (s) => { redirected += s; } } : tee;
     const stages = splitPipes(redirect.line);
     let code: number;
-    if (stages.length === 1) code = await this.one(this.split(stages[0]), output);
+    const fed = (x: ShellIO): ShellIO => (stdin === undefined ? x : { ...x, stdin });
+    if (stages.length === 1) code = await this.one(this.split(stages[0]), fed(output), stdin);
     else {
       let buf = '';
       const cap: ShellIO = { ...io, out: (s) => { buf += s; }, err: (s) => tee.err(s), clear: () => {} };
-      code = await this.one(this.split(stages[0]), cap);
+      code = await this.one(this.split(stages[0]), fed(cap), stdin);
       for (const st of stages.slice(1)) {
         const argv = this.split(st);
         // A command that reads stdin: … | kubectl apply -f - (or create --raw … -f -).
@@ -371,13 +410,22 @@ export class CozyShell implements Machine {
       }
       case 'ls': { workspace.pullFiles(this.files()); const names = workspace.fs.list(workspace.fs.resolve(args[0] ?? '.')); io.out(names.join('  ') + (names.length ? '\n' : '')); return 0; }
       case 'cat': {
+        // GNU cat: -n numbers the lines; with no file (or -) it copies stdin (a here-document, a pipe).
+        const number = args.includes('-n');
+        const names = args.filter((a) => a !== '-n');
         let code = 0;
-        for (const f of args) {
+        let n = 0;
+        const put = (t: string) => {
+          const body = t.endsWith('\n') ? t : `${t}\n`;
+          io.out(number ? body.slice(0, -1).split('\n').map((l) => `${String(++n).padStart(6)}\t${l}`).join('\n') + '\n' : body);
+        };
+        for (const f of names.length ? names : ['-']) {
+          if (f === '-') { if (stdin) put(stdin); continue; }
           const t = this.readFile(f);
           if (t === undefined) {
             io.err(`cat: ${f}: No such file or directory\n`);
             code = 1;
-          } else io.out(t.endsWith('\n') ? t : `${t}\n`);
+          } else put(t);
         }
         return code;
       }
@@ -1107,5 +1155,56 @@ async function ownerPasswords(tab: CozystackTab, ns: string, cluster: string): P
     if (secret?.data?.password) out.push(atob(secret.data.password));
     key = databaseRestores().find((r) => r.target === key)?.source ?? '';
   }
+  return out;
+}
+
+/**
+ * A here-document on a command line: `cat > f.yaml <<EOF`, `kubectl apply -f - <<'EOF'`,
+ * `<<-EOF` (leading tabs of the body dropped). Returns the command without the
+ * redirection and the end word; undefined when the line has none outside quotes.
+ */
+export function hereDoc(line: string): { command: string; end: string; strip: boolean } | undefined {
+  let q: string | null = null;
+  for (let i = 0; i < line.length - 1; i++) {
+    const c = line[i];
+    if (q) { if (c === q) q = null; continue; }
+    if (c === '"' || c === "'") { q = c; continue; }
+    if (c !== '<' || line[i + 1] !== '<' || line[i + 2] === '<') continue;
+    const m = /^<<(-?)\s*(['"]?)([A-Za-z_][\w-]*)\2/.exec(line.slice(i));
+    if (!m) return undefined;
+    return { command: (line.slice(0, i) + line.slice(i + m[0].length)).trim(), end: m[3], strip: m[1] === '-' };
+  }
+  return undefined;
+}
+
+/**
+ * Splits a command line at `;`, `&&` and `||` outside quotes and `$( … )`, as
+ * bash separates a list; each part carries the operator that follows it.
+ * A single `&` (a job in the background) and `|` (a pipe) stay in the part.
+ */
+export function splitList(line: string): { command: string; op: ';' | '&&' | '||' | '' }[] {
+  const out: { command: string; op: ';' | '&&' | '||' | '' }[] = [];
+  let cur = '';
+  let q: string | null = null;
+  let depth = 0;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (q) { cur += c; if (c === q) q = null; else if (c === '\\' && q === '"' && i + 1 < line.length) cur += line[++i]; continue; }
+    if (c === '\\' && i + 1 < line.length) { cur += c + line[++i]; continue; }
+    if (c === '"' || c === "'" || c === '`') { q = c; cur += c; continue; }
+    if (c === '$' && line[i + 1] === '(') { depth++; cur += '$('; i++; continue; }
+    if (c === '(' && depth) { depth++; cur += c; continue; }
+    if (c === ')' && depth) { depth--; cur += c; continue; }
+    const two = line.slice(i, i + 2);
+    if (!depth && (c === ';' || two === '&&' || two === '||')) {
+      const op = c === ';' ? ';' : (two as '&&' | '||');
+      if (cur.trim()) out.push({ command: cur.trim(), op });
+      cur = '';
+      if (op !== ';') i++;
+      continue;
+    }
+    cur += c;
+  }
+  if (cur.trim()) out.push({ command: cur.trim(), op: '' });
   return out;
 }

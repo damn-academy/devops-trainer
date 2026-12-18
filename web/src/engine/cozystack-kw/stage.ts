@@ -324,9 +324,25 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
         pane?.notice(`\x1b[2m${t(L.nowAs)} ${identity().user}\x1b[0m`);
         // The list keeps the keyboard otherwise, and letters typed next pick
         // other identities instead of reaching the terminal (personas C1, 17.12.2026).
-        if (termBox.offsetParent !== null) pane?.focus();
-        else who.blur();
+        // A name typed into the closed list changes it at its first letter, so the
+        // terminal takes the keyboard only once the typing stops, or at Enter: the
+        // rest of the name went into the command line (personas C1 round 2, 18.12.2026).
+        handOver(900);
       });
+      let handTimer = 0;
+      const handOver = (ms: number) => {
+        clearTimeout(handTimer);
+        handTimer = window.setTimeout(() => {
+          if (document.activeElement !== who) return;
+          if (termBox.offsetParent !== null) pane?.focus();
+          else who.blur();
+        }, ms);
+      };
+      who.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); handOver(0); }
+        else if (e.key.length === 1) handOver(900);
+      });
+      stops.push(() => clearTimeout(handTimer));
       const reset = resetButton(() => resetPlatform(p!.scope, o.lab.id), t(L.saveFailed));
       const sh = shell!;
       pane = new Pane!({ title: t(L.terminal), shell: sh, prompt: () => sh.prompt(), fontSize: window.innerWidth >= 1700 ? 15 : 13 });
