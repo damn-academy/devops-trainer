@@ -371,7 +371,10 @@ describe.skipIf(!enabled)('C1 labs: every lab reaches its goals', () => {
     it('installs Flux in front, reconciles the folder front, changes replicas by a commit and reverts drift', async () => {
       const lab = await start('c1.front-git');
       // Wrong path: flux without the cluster's kubeconfig does not install anything into front.
-      expect((await run('flux install --components=source-controller,kustomize-controller')).code).not.toBe(0);
+      // flux2 v2.8.0 reads the CRD gitrepositories first and stops with the platform's refusal (gitops/flux.ts).
+      const refused = await run('flux install --components=source-controller,kustomize-controller');
+      expect(refused.code).not.toBe(0);
+      expect(refused.out).toMatch(/✗ cluster info unavailable: customresourcedefinitions\.apiextensions\.k8s\.io "gitrepositories\.source\.toolkit\.fluxcd\.io" is forbidden: User "[^"]+" cannot get resource "customresourcedefinitions" in API group "apiextensions\.k8s\.io" at the cluster scope/);
       await notYet(lab, 'flux-installed');
       const inst = await run('flux install --components=source-controller,kustomize-controller --context front');
       expect(inst.code, inst.out).toBe(0);
