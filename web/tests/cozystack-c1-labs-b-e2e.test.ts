@@ -387,6 +387,11 @@ describe.skipIf(!enabled)('c1.billing-external', () => {
     expect((await h.run('kubectl apply -f billing.yaml')).code).toBe(0);
     const ip = await h.until('external address', async () => /^vm-instance-billing\s+LoadBalancer\s+\S+\s+(\d+\.\d+\.\d+\.\d+)\s/m.exec((await h.run('kubectl get svc -n tenant-academy vm-instance-billing')).out)?.[1], 300_000);
     await h.reach(lab, 'external-on');
+    // Port 22 is no longer listed: cozy-proxy drops its packets, so curl times out, and -v prints no request (personas C1 round 2).
+    await h.until('the address drops port 22', async () => /Connection timed out/.test((await h.run(`curl -v http://${ip}:22/`)).out), 60_000);
+    const dropped = await h.run(`curl -v http://${ip}:22/`);
+    expect(dropped.out).toContain(`*   Trying ${ip}:22...`);
+    expect(dropped.out).not.toContain('> GET');
     const c = await h.facts();
     const f = (x: typeof c) => ({ c: x, done: new Map<string, number>(), now: 0 });
     expect(goal(lab, 'curl-external').check(f(withGuest(c, { curlReached: true }, [{ line: `curl http://${ip}:8080/`, out: 'hello-from-billing' }])))).toBe(true);
