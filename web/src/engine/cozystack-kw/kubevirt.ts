@@ -23,7 +23,9 @@
 // requested (its eviction webhook) or the node carries the drain taint; the
 // tab has no admission webhooks, so the cordon (spec.unschedulable) starts it.
 
-import { apiPath, ApiError, Kube, now, setCondition, type Obj } from './client';
+import { apiPath, Kube, now, setCondition, type Obj } from './client';
+import { registerState } from './ext';
+import { withStateMutation } from './state/barrier';
 
 const KV = 'kubevirt.io/v1';
 const CDI = 'cdi.kubevirt.io/v1beta1';
@@ -33,11 +35,13 @@ const LAUNCHER_IMAGE = 'quay.io/kubevirt/virt-launcher:v1.9.0';
 const CPU_ALLOCATION_RATIO = 10;
 /** What KubeVirt adds to the guest memory for the launcher (virt-launcher, QEMU, page tables) for a small guest. */
 const MEMORY_OVERHEAD_MI = 246;
+/** KubeVirt's default maxHotplugRatio: maxGuest is four times the memory a VMI boots with. */
+const MAX_HOTPLUG_RATIO = 4;
 
 const rand = (n = 5) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => 'bcdfghjklmnpqrstvwxz2456789'[b % 27]).join('');
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** CRDs of KubeVirt, CDI and the instance types that the platform serves: hand-written with the printer columns of KubeVirt v1.9 and CDI v1.63 (virt-operator and cdi-operator generate the real ones at runtime). */
+/** CRDs of KubeVirt, CDI and the instance types that the platform serves: hand-written with the printer columns of KubeVirt v1.9 and CDI v1.66.1 (virt-operator and cdi-operator generate the real ones at runtime). */
 export const KUBEVIRT_CRDS = [
   crd('cdi.kubevirt.io', 'DataVolume', 'datavolumes', ['dv', 'dvs'], 'v1beta1', true, [
     { name: 'Phase', type: 'string', jsonPath: '.status.phase', description: 'The phase the data volume is in' },
@@ -106,17 +110,48 @@ function parseMi(q: string): number {
   return Number(m[1]) * ({ Ki: 1 / 1024, Mi: 1, Gi: 1024, Ti: 1024 * 1024 }[m[2] ?? 'Mi'] ?? 1);
 }
 
+/** A quantity in the largest whole unit, as KubeVirt prints it: 4096 → 4Gi, 1536 → 1536Mi. */
+export function miQ(mi: number): string {
+  return mi % 1024 === 0 ? `${mi / 1024}Gi` : `${Math.round(mi)}Mi`;
+}
+
+// E3: keep migration history keyed by the original VMI UID after reload.
+const histories = new Map<string, VmHistory>();
+const addresses = new Map<string, string>();
+registerState('kubevirt-addresses', {
+  async save() { return [...addresses]; },
+  async load(data) {
+    addresses.clear();
+    for (const [key, value] of (data ?? []) as [string, string][]) addresses.set(key, value);
+  },
+});
+registerState('kubevirt', {
+  async save() { return [...histories]; },
+  async load(data) {
+    histories.clear();
+    for (const [uid, history] of (data ?? []) as [string, VmHistory][]) histories.set(uid, history);
+  },
+});
+
+// KubeVirt v1.9.0 pkg/virt-launcher/virtwrap/converter: disk bus sets the
+// Linux target prefix; indices are counted independently for each prefix.
+export function volumeStatuses(vmi: Obj): Obj[] {
+  const next: Record<string, number> = {};
+  return (vmi.spec?.volumes ?? []).map((v: Obj) => {
+    const d = (vmi.spec?.domain?.devices?.disks ?? []).find((d: Obj) => d.name === v.name) ?? {};
+    const bus = d.disk?.bus ?? d.cdrom?.bus ?? (d.cdrom ? 'sata' : 'virtio');
+    const prefix = bus === 'virtio' ? 'vd' : 'sd';
+    const index = next[prefix] ?? 0;
+    next[prefix] = index + 1;
+    return { name: v.name, target: `${prefix}${String.fromCharCode(97 + index)}`, ...(v.dataVolume ? { persistentVolumeClaimInfo: { claimName: v.dataVolume.name } } : {}) };
+  });
+}
+
 export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {}, stepMs = 1500): KubevirtEmulator {
-  const histories = new Map<string, VmHistory>();
   const busy = new Set<string>();
-  const ensure = async (path: string, obj: Obj) => {
-    try {
-      return await kube.create(path, obj);
-    } catch (e) {
-      if (e instanceof ApiError && e.status === 409) return undefined;
-      throw e;
-    }
-  };
+  let stopped = false;
+  // Look before creating (Kube.ensure): a create that ends in 409 still charges the tenant quota.
+  const ensure = (path: string, obj: Obj) => kube.ensure(path, obj);
   const once = async (key: string, fn: () => Promise<void>) => {
     if (busy.has(key)) return;
     busy.add(key);
@@ -130,6 +165,11 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
   };
 
   // ── CDI ──
+  // CDI marks a claim it populated for a DataVolume with storage.populatedFor;
+  // a Velero copy of the claim carries the mark, and CDI then adopts the
+  // restored claim for the recreated DataVolume (Cozystack v1.8.0
+  // velerostrategy_controller.go prepareForRestore, step 5).
+  const markPopulated = (ns: string, name: string) => kube.merge(apiPath('v1', 'persistentvolumeclaims', ns, name), { metadata: { annotations: { 'cdi.kubevirt.io/storage.populatedFor': name } } }).catch(() => {});
   const importDv = async (dv: Obj) => {
     const ns = dv.metadata.namespace;
     const name = dv.metadata.name;
@@ -138,17 +178,39 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
     const sc: string = dv.spec?.storage?.storageClassName ?? dv.spec?.pvc?.storageClassName ?? 'replicated';
     const size: string = dv.spec?.storage?.resources?.requests?.storage ?? dv.spec?.pvc?.resources?.requests?.storage ?? '1Gi';
     const rwx = sc === 'replicated';
+    const source = dv.spec?.source ?? {};
+    // CDI permits prepopulated claims (vm-default-images are already imported
+    // at platform boot). Keep image bytes out of the in-tab Kubernetes store.
+    const populated = await kube.getOr(apiPath('v1', 'persistentvolumeclaims', ns, name));
+    if (populated?.metadata?.annotations?.['cdi.kubevirt.io/storage.populatedFor'] === name) {
+      await st({ phase: 'Succeeded', progress: '100.0%', claimName: name, conditions: setCondition([], { type: 'Ready', status: 'True', reason: '', message: '' }) });
+      return;
+    }
+    // CDI v1.66.1 clone-controller-base.go: absent/unpopulated sources wait.
+    if (source.pvc) {
+      const src = await kube.getOr(apiPath('v1', 'persistentvolumeclaims', source.pvc.namespace ?? ns, source.pvc.name));
+      const srcDv = await kube.getOr(apiPath(CDI, 'datavolumes', source.pvc.namespace ?? ns, source.pvc.name));
+      if (!src || (srcDv && srcDv.status?.phase !== 'Succeeded') || src.status?.phase !== 'Bound') {
+        await st({ phase: 'CloneScheduled', progress: 'N/A', conditions: setCondition([], { type: 'Ready', status: 'False', reason: 'CloneWithoutSource', message: `The source pvc ${source.pvc.name} doesn't exist` }) });
+        return;
+      }
+      if (parseMi(size) < parseMi(src.spec?.resources?.requests?.storage ?? '0')) {
+        await st({ phase: 'Pending', progress: 'N/A' });
+        return;
+      }
+    }
+
     let conds = setCondition([], { type: 'Bound', status: 'False', reason: 'Pending', message: 'PVC vm-disk is Pending' });
     conds = setCondition(conds, { type: 'Ready', status: 'False', reason: '', message: '' });
     conds = setCondition(conds, { type: 'Running', status: 'False', reason: '', message: '' });
-    await st({ phase: 'Pending', progress: 'N/A', claimName: name, conditions: conds });
+    if (!dv.status?.phase) await st({ phase: 'Pending', progress: 'N/A', claimName: name, conditions: conds });
     const owner = [{ apiVersion: CDI, kind: 'DataVolume', name, uid: dv.metadata.uid, controller: true, blockOwnerDeletion: true }];
     await ensure(`/api/v1/namespaces/${ns}/persistentvolumeclaims`, {
       apiVersion: 'v1', kind: 'PersistentVolumeClaim',
       metadata: {
         name, namespace: ns, ownerReferences: owner,
         labels: { app: 'containerized-data-importer', 'app.kubernetes.io/component': 'storage', 'app.kubernetes.io/managed-by': 'cdi-controller', ...(dv.metadata.labels ?? {}) },
-        annotations: { 'cdi.kubevirt.io/storage.contentType': 'kubevirt', 'cdi.kubevirt.io/storage.import.endpoint': dv.spec?.source?.http?.url ?? '', 'cdi.kubevirt.io/storage.import.source': 'http', 'cdi.kubevirt.io/createdForDataVolume': dv.metadata.uid },
+        annotations: { 'cdi.kubevirt.io/storage.contentType': 'kubevirt', 'cdi.kubevirt.io/storage.import.endpoint': dv.spec?.source?.http?.url ?? '', 'cdi.kubevirt.io/storage.import.source': source.blank ? 'none' : source.pvc ? 'pvc' : 'http', 'cdi.kubevirt.io/createdForDataVolume': dv.metadata.uid },
       },
       spec: { accessModes: [rwx ? 'ReadWriteMany' : 'ReadWriteOnce'], volumeMode: rwx ? 'Block' : 'Filesystem', resources: { requests: { storage: size } }, storageClassName: sc },
     });
@@ -158,14 +220,26 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
       await sleep(500);
     }
     conds = setCondition(conds, { type: 'Bound', status: 'True', reason: 'Bound', message: `PVC ${name} Bound` });
-    await st({ phase: 'ImportScheduled', conditions: conds });
+    if (source.pvc || source.blank) {
+      // CDI v1.66.1 clone-controller-base.go and import-controller.go.
+      await st({ phase: source.pvc ? 'CloneScheduled' : 'ImportScheduled', conditions: conds });
+      await sleep(stepMs);
+      await st({ phase: source.pvc ? 'CloneInProgress' : 'ImportInProgress', progress: '50.00%', conditions: conds });
+      await sleep(stepMs);
+      conds = setCondition(conds, { type: 'Ready', status: 'True', reason: '', message: '' });
+      await st({ phase: 'Succeeded', progress: '100.0%', conditions: conds });
+      await markPopulated(ns, name);
+      return;
+    }
+    if (source.upload) { await st({ phase: 'UploadReady', progress: 'N/A', conditions: conds }); return; }
+    if (dv.status?.phase !== 'ImportInProgress') await st({ phase: 'ImportScheduled', conditions: conds });
     const pod = `importer-${name}`;
     await ensure(`/api/v1/namespaces/${ns}/pods`, {
       apiVersion: 'v1', kind: 'Pod',
       metadata: { name: pod, namespace: ns, labels: { app: 'containerized-data-importer', 'app.kubernetes.io/component': 'storage', 'cdi.kubevirt.io': 'importer' }, ownerReferences: [{ apiVersion: 'v1', kind: 'PersistentVolumeClaim', name, uid: (await kube.get(`/api/v1/namespaces/${ns}/persistentvolumeclaims/${name}`)).metadata.uid, controller: true, blockOwnerDeletion: true }] },
       spec: {
         restartPolicy: 'OnFailure',
-        containers: [{ name: 'importer', image: 'quay.io/kubevirt/cdi-importer:v1.63.1', args: ['-v=1'], resources: { requests: { cpu: '10m', memory: '60M' }, limits: { cpu: '750m', memory: '600M' } } }],
+        containers: [{ name: 'importer', image: 'quay.io/kubevirt/cdi-importer:v1.66.1', args: ['-v=1'], resources: { requests: { cpu: '10m', memory: '60M' }, limits: { cpu: '750m', memory: '600M' } } }],
         volumes: [{ name: 'cdi-data-vol', persistentVolumeClaim: { claimName: name } }],
       },
     }).catch((e) => onLog(`${ns}/${pod}: ${String(e)}`));
@@ -177,7 +251,7 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
     conds = setCondition(conds, { type: 'Running', status: 'True', reason: 'Pod is running', message: '' });
     // The download: CDI reports the progress with two decimals while it streams the image.
     const steps = 8;
-    for (let s = 1; s < steps; s++) {
+    for (let s = Math.max(1, Math.ceil((parseFloat(dv.status?.progress) || 0) * steps / 100)); s < steps; s++) {
       const pct = Math.min(99.99, (100 * s) / steps + Math.random() * 3);
       await st({ phase: 'ImportInProgress', progress: `${pct.toFixed(2)}%`, conditions: conds });
       await sleep(stepMs);
@@ -185,30 +259,30 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
     conds = setCondition(conds, { type: 'Running', status: 'False', reason: 'Completed', message: 'Import Complete' });
     conds = setCondition(conds, { type: 'Ready', status: 'True', reason: '', message: '' });
     await st({ phase: 'Succeeded', progress: '100.0%', conditions: conds });
+    await markPopulated(ns, name);
     await kube.del(`/api/v1/namespaces/${ns}/pods/${pod}`);
     onLog(`${ns}/${name}: import Succeeded`);
   };
 
   // ── KubeVirt ──
-  const instanceSize = async (vm: Obj): Promise<{ cores: number; memory: string }> => {
+  const instanceSize = async (vm: Obj): Promise<{ cores: number; sockets: number; memory: string }> => {
     const name = vm.spec?.instancetype?.name;
     if (name) {
       const it = await kube.getOr(apiPath(IT, 'virtualmachineclusterinstancetypes', undefined, name));
-      if (it) return { cores: Number(it.spec?.cpu?.guest ?? 1), memory: String(it.spec?.memory?.guest ?? '1Gi') };
+      if (it) return { cores: 1, sockets: Number(it.spec?.cpu?.guest ?? 1), memory: String(it.spec?.memory?.guest ?? '1Gi') };
     }
     const d = vm.spec?.template?.spec?.domain ?? {};
-    return { cores: Number(d.cpu?.cores ?? 1) * Number(d.cpu?.sockets ?? 1), memory: String(d.memory?.guest ?? d.resources?.requests?.memory ?? '1Gi') };
+    return { cores: Number(d.cpu?.cores ?? 1), sockets: Number(d.cpu?.sockets ?? 1), memory: String(d.memory?.guest ?? d.resources?.requests?.memory ?? '1Gi') };
   };
 
   // Kube-OVN keeps a VM's address across migrations and restarts: the address
   // is bound to the VM's name, and every launcher pod of the VM asks for it
   // with the ovn.kubernetes.io/ip_address annotation (nodes.ts honours it).
-  const addresses = new Map<string, string>();
   const addressOf = (vmi: Obj): string | undefined => vmi.status?.interfaces?.[0]?.ipAddress ?? addresses.get(`${vmi.metadata.namespace}/${vmi.metadata.name}`);
 
   const launcherPod = (vmi: Obj, target?: { migration: string; avoid: string }): Obj => {
     const ip = addressOf(vmi);
-    const cores = Number(vmi.spec?.domain?.cpu?.cores ?? 1);
+    const cores = Number(vmi.spec?.domain?.cpu?.cores ?? 1) * Number(vmi.spec?.domain?.cpu?.sockets ?? 1);
     const memMi = Math.ceil(parseMi(vmi.spec?.domain?.memory?.guest ?? '1Gi')) + MEMORY_OVERHEAD_MI;
     const res = { cpu: `${Math.round((cores * 1000) / CPU_ALLOCATION_RATIO)}m`, memory: `${memMi}Mi` };
     const volumes = (vmi.spec?.volumes ?? []).filter((v: Obj) => v.dataVolume || v.persistentVolumeClaim).map((v: Obj) => ({ name: v.name, persistentVolumeClaim: { claimName: v.dataVolume?.name ?? v.persistentVolumeClaim?.claimName } }));
@@ -252,9 +326,10 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
   /** Starts a VMI: the launcher pod, then Scheduling → Scheduled → Running. */
   const startVmi = async (vmi: Obj) => {
     const ns = vmi.metadata.namespace;
-    const pod = launcherPod(vmi);
+    const existing = ((await kube.get(`/api/v1/namespaces/${ns}/pods?labelSelector=${encodeURIComponent(`kubevirt.io/created-by=${vmi.metadata.uid}`)}`)).items ?? []) as Obj[];
+    const pod = existing.find((p) => !p.metadata.deletionTimestamp && !p.metadata.labels?.['kubevirt.io/migrationJobUID']) ?? launcherPod(vmi);
     await vmiStatus(vmi, { phase: 'Scheduling', phaseTransitionTimestamps: [{ phase: 'Pending', phaseTransitionTimestamp: vmi.metadata.creationTimestamp }, { phase: 'Scheduling', phaseTransitionTimestamp: now() }], conditions: [{ type: 'Ready', status: 'False', reason: 'GuestNotRunning', message: 'Guest VM is not reported as running', lastProbeTime: null, lastTransitionTime: now() }], guestOSInfo: {}, qosClass: 'Burstable', launcherContainerImageVersion: LAUNCHER_IMAGE });
-    await kube.create(`/api/v1/namespaces/${ns}/pods`, pod);
+    if (!pod.metadata.uid) await kube.create(`/api/v1/namespaces/${ns}/pods`, pod);
     const running = await waitPod(ns, pod.metadata.name, 600_000);
     if (!running) return;
     const node: string = running.spec.nodeName;
@@ -270,10 +345,10 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
     await vmiStatus(vmi, {
       phase: 'Running', nodeName: node, conditions: conds, activePods: { [running.metadata.uid]: node },
       interfaces: [{ name: 'default', interfaceName: 'eth0', ipAddress: running.status.podIP, ipAddresses: [running.status.podIP], mac: '02:00:00:' + [0, 0, 0].map(() => Math.floor(Math.random() * 256).toString(16).padStart(2, '0')).join(':'), infoSource: 'domain, guest-agent', queueCount: 1, linkState: 'up' }],
-      guestOSInfo: { id: 'cirros', name: 'CirrOS' }, migrationMethod: migratable ? 'LiveMigration' : undefined, selinuxContext: 'none', volumeStatus: (vmi.spec?.volumes ?? []).map((v: Obj) => ({ name: v.name, target: 'vda', persistentVolumeClaimInfo: { claimName: v.dataVolume?.name } })),
+      guestOSInfo: { id: 'cirros', name: 'CirrOS' }, migrationMethod: migratable ? 'LiveMigration' : undefined, selinuxContext: 'none', volumeStatus: volumeStatuses(vmi),
     });
     const h = histories.get(vmi.metadata.uid) ?? { nodes: [], migrations: 0, interrupted: false };
-    h.nodes.push(node);
+    if (h.nodes.at(-1) !== node) h.nodes.push(node);
     histories.set(vmi.metadata.uid, h);
     if (migratable) {
       await ensure(`/apis/policy/v1/namespaces/${ns}/poddisruptionbudgets`, {
@@ -299,10 +374,12 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
   const pdbOf = async (vmi: Obj) => ((await kube.get(`/apis/policy/v1/namespaces/${vmi.metadata.namespace}/poddisruptionbudgets?labelSelector=${encodeURIComponent(`kubevirt.io/created-by=${vmi.metadata.uid}`)}`)).items ?? [])[0] as Obj | undefined;
 
   /** Live migration off the VMI's node: VMIM phases, a target pod, the switch, the source pod completing. */
-  const migrate = async (vmi: Obj, reason: 'evacuation' | 'user') => {
+  const migrate = async (vmi: Obj, reason: 'evacuation' | 'workload-update') => {
     const ns = vmi.metadata.namespace;
-    const source: string = vmi.status.nodeName;
-    const vmim = await kube.create(apiPath(KV, 'virtualmachineinstancemigrations', ns), {
+    const migrations = ((await kube.get(apiPath(KV, 'virtualmachineinstancemigrations', ns))).items ?? []) as Obj[];
+    const unfinished = migrations.find((m) => m.spec?.vmiName === vmi.metadata.name && !['Succeeded', 'Failed'].includes(m.status?.phase));
+    const source: string = unfinished ? vmi.status.migrationState?.sourceNode ?? vmi.status.nodeName : vmi.status.nodeName;
+    const vmim = unfinished ?? await kube.create(apiPath(KV, 'virtualmachineinstancemigrations', ns), {
       apiVersion: KV, kind: 'VirtualMachineInstanceMigration',
       metadata: { name: `kubevirt-${reason}-${rand()}`, namespace: ns, labels: { 'kubevirt.io/vmi-name': vmi.metadata.name } },
       spec: { vmiName: vmi.metadata.name },
@@ -316,9 +393,11 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
     await phase('Scheduling');
     const pods = ((await kube.get(`/api/v1/namespaces/${ns}/pods?labelSelector=${encodeURIComponent(`kubevirt.io/created-by=${vmi.metadata.uid}`)}`)).items ?? []) as Obj[];
     const sourcePod = pods.find((p) => p.spec?.nodeName === source && p.status?.phase === 'Running');
-    const target = launcherPod(vmi, { migration: vmim.metadata.uid, avoid: source });
-    await kube.create(`/api/v1/namespaces/${ns}/pods`, target);
-    const running = await waitPod(ns, target.metadata.name, 60_000);
+    const target = pods.find((p) => p.metadata.labels?.['kubevirt.io/migrationJobUID'] === vmim.metadata.uid && !p.metadata.deletionTimestamp) ?? launcherPod(vmi, { migration: vmim.metadata.uid, avoid: source });
+    if (!target.metadata.uid) await kube.create(`/api/v1/namespaces/${ns}/pods`, target);
+    // A workload update waits in Scheduling while no node has room for the target pod, and the VMI keeps running
+    // with its old memory (claim2-vm-memory-growth.txt, part 3: event migrationTargetPodUnschedulable).
+    const running = reason === 'workload-update' ? await waitTarget(vmim, target.metadata.name) : await waitPod(ns, target.metadata.name, 60_000);
     if (!running) {
       await phase('Failed');
       await kube.del(`/api/v1/namespaces/${ns}/pods/${target.metadata.name}`);
@@ -333,36 +412,65 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
     await phase('PreparingTarget');
     await sleep(stepMs / 2);
     await phase('TargetReady');
-    const start = now();
+    const start = vmi.status.migrationState?.migrationUid === vmim.metadata.uid ? vmi.status.migrationState.startTimestamp : now();
     await vmiStatus(vmi, { migrationState: { migrationUid: vmim.metadata.uid, sourceNode: source, targetNode, targetPod: target.metadata.name, startTimestamp: start, mode: 'PreCopy' } });
     await phase('Running');
     await sleep(stepMs);
-    await unpause(running);
-    await kube.merge(apiPath(KV, 'virtualmachineinstances', ns, vmi.metadata.name), { metadata: { labels: { 'kubevirt.io/nodeName': targetNode } } });
-    const iface = { ...(vmi.status.interfaces?.[0] ?? {}), ipAddress: running.status.podIP, ipAddresses: [running.status.podIP] };
-    await vmiStatus(vmi, {
-      nodeName: targetNode, evacuationNodeName: null, interfaces: [iface], activePods: { [running.metadata.uid]: targetNode },
-      migrationState: { migrationUid: vmim.metadata.uid, sourceNode: source, targetNode, targetPod: target.metadata.name, startTimestamp: start, endTimestamp: now(), completed: true, mode: 'PreCopy', targetNodeDomainDetected: true, targetNodeDomainReadyTimestamp: now() },
+    await withStateMutation(async () => {
+      await unpause(running);
+      await kube.merge(apiPath(KV, 'virtualmachineinstances', ns, vmi.metadata.name), { metadata: { labels: { 'kubevirt.io/nodeName': targetNode } } });
+      const stableIp = addressOf(vmi) ?? running.status.podIP;
+      const iface = { ...(vmi.status.interfaces?.[0] ?? {}), ipAddress: stableIp, ipAddresses: [stableIp] };
+      await vmiStatus(vmi, {
+        nodeName: targetNode, evacuationNodeName: null, interfaces: [iface], activePods: { [running.metadata.uid]: targetNode },
+        migrationState: { migrationUid: vmim.metadata.uid, sourceNode: source, targetNode, targetPod: target.metadata.name, startTimestamp: start, endTimestamp: now(), completed: true, mode: 'PreCopy', targetNodeDomainDetected: true, targetNodeDomainReadyTimestamp: now() },
+      });
+      await phase('Succeeded');
+      // The source launcher exits once the domain left it: the pod completes, so a drain can evict it.
+      if (sourcePod) {
+        const t = now();
+        await kube.merge(apiPath('v1', 'pods', ns, sourcePod.metadata.name, 'status'), {
+          status: {
+            phase: 'Succeeded',
+            conditions: [{ type: 'Ready', status: 'False', reason: 'PodCompleted', lastTransitionTime: t }, { type: 'ContainersReady', status: 'False', reason: 'PodCompleted', lastTransitionTime: t }, { type: 'Initialized', status: 'True', lastTransitionTime: t }, { type: 'PodScheduled', status: 'True', lastTransitionTime: t }],
+            containerStatuses: (sourcePod.status?.containerStatuses ?? []).map((c: Obj) => ({ ...c, ready: false, started: false, state: { terminated: { exitCode: 0, reason: 'Completed', finishedAt: t } } })),
+          },
+        }).catch(() => {});
+      }
+      if (pdb) await kube.merge(apiPath('policy/v1', 'poddisruptionbudgets', ns, pdb.metadata.name), { spec: { minAvailable: 1 } }).catch(() => {});
+      const h = histories.get(vmi.metadata.uid) ?? { nodes: [source], migrations: 0, interrupted: false };
+      if (h.nodes.at(-1) !== targetNode) { h.migrations++; h.nodes.push(targetNode); }
+      histories.set(vmi.metadata.uid, h);
     });
-    await phase('Succeeded');
-    // The source launcher exits once the domain left it: the pod completes, so a drain can evict it.
-    if (sourcePod) {
-      const t = now();
-      await kube.merge(apiPath('v1', 'pods', ns, sourcePod.metadata.name, 'status'), {
-        status: {
-          phase: 'Succeeded',
-          conditions: [{ type: 'Ready', status: 'False', reason: 'PodCompleted', lastTransitionTime: t }, { type: 'ContainersReady', status: 'False', reason: 'PodCompleted', lastTransitionTime: t }, { type: 'Initialized', status: 'True', lastTransitionTime: t }, { type: 'PodScheduled', status: 'True', lastTransitionTime: t }],
-          containerStatuses: (sourcePod.status?.containerStatuses ?? []).map((c: Obj) => ({ ...c, ready: false, started: false, state: { terminated: { exitCode: 0, reason: 'Completed', finishedAt: t } } })),
-        },
-      }).catch(() => {});
-    }
-    if (pdb) await kube.merge(apiPath('policy/v1', 'poddisruptionbudgets', ns, pdb.metadata.name), { spec: { minAvailable: 1 } }).catch(() => {});
-    const h = histories.get(vmi.metadata.uid) ?? { nodes: [source], migrations: 0, interrupted: false };
-    h.migrations++;
-    h.nodes.push(targetNode);
-    histories.set(vmi.metadata.uid, h);
     onLog(`${ns}/${vmi.metadata.name}: live-migrated from ${source} to ${targetNode}`);
   };
+
+  /** Waits for a migration's target pod without a deadline; reports once when the scheduler finds no node for it. */
+  const waitTarget = async (vmim: Obj, pod: string): Promise<Obj | undefined> => {
+    const ns = vmim.metadata.namespace;
+    let reported = false;
+    const since = Date.now();
+    while (!stopped) {
+      const p = await kube.getOr(`/api/v1/namespaces/${ns}/pods/${pod}`);
+      if (!p || p.metadata.deletionTimestamp) return undefined;
+      if (p.status?.phase === 'Running' && p.spec?.nodeName) return p;
+      const unschedulable = (p.status?.conditions ?? []).some((c: Obj) => c.type === 'PodScheduled' && c.status === 'False') || (!p.spec?.nodeName && Date.now() - since > 5000);
+      if (unschedulable && !reported) {
+        reported = true;
+        await event(vmim, 'Warning', 'migrationTargetPodUnschedulable', `Migration target pod for VMI [${ns}/${vmim.spec.vmiName}] is currently unschedulable.`);
+        onLog(`${ns}/${vmim.spec.vmiName}: migration ${vmim.metadata.name} waits in Scheduling, no node has room for ${pod}`);
+      }
+      await sleep(500);
+    }
+    return undefined;
+  };
+
+  const event = (o: Obj, type: 'Normal' | 'Warning', reason: string, message: string) => kube.create(apiPath('v1', 'events', o.metadata.namespace), {
+    apiVersion: 'v1', kind: 'Event',
+    metadata: { name: `${o.metadata.name}.${rand(8)}`, namespace: o.metadata.namespace },
+    involvedObject: { apiVersion: o.apiVersion ?? KV, kind: o.kind ?? 'VirtualMachineInstanceMigration', name: o.metadata.name, namespace: o.metadata.namespace, uid: o.metadata.uid },
+    type, reason, message, source: { component: 'virtualmachine-controller' }, firstTimestamp: now(), lastTimestamp: now(), count: 1,
+  }).catch(() => {});
 
   /** The VirtualMachine controller: a VMI for a running strategy, the VM's printable status. */
   const reconcileVm = async (vm: Obj) => {
@@ -372,6 +480,11 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
     const strategy = vm.spec?.runStrategy ?? (vm.spec?.running === false ? 'Halted' : 'Always');
     const vmiPath = apiPath(KV, 'virtualmachineinstances', ns, name);
     let vmi = await kube.getOr(vmiPath);
+    if (vmi && strategy === 'Halted') {
+      await kube.merge(vmiPath, { metadata: { finalizers: null } }).catch(() => {});
+      await kube.del(vmiPath);
+      return;
+    }
     if (vmi && (vmi.status?.phase === 'Failed' || vmi.status?.phase === 'Succeeded')) {
       // The VM controller replaces a finished VMI: this one goes now, a new one comes on the next round.
       await kube.merge(vmiPath, { metadata: { finalizers: null } }).catch(() => {});
@@ -379,28 +492,101 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
       return;
     }
     if (!vmi && strategy !== 'Halted' && strategy !== 'Manual') {
+      // KubeVirt waits for every DataVolume before launching the domain.
+      for (const volume of vm.spec?.template?.spec?.volumes ?? []) {
+        if (!volume.dataVolume) continue;
+        const dv = await kube.getOr(apiPath(CDI, 'datavolumes', ns, volume.dataVolume.name));
+        if (dv?.status?.phase !== 'Succeeded') return;
+      }
       const size = await instanceSize(vm);
       const tpl = vm.spec?.template ?? {};
-      const domain = { ...(tpl.spec?.domain ?? {}), cpu: { cores: size.cores, sockets: 1, threads: 1, model: 'host-model' }, memory: { guest: size.memory }, resources: { requests: { memory: size.memory } } };
+      // KubeVirt v1.9.0 with LiveUpdate gives a guest of at least 1Gi a hotplug ceiling of four times its boot size
+      // (maxHotplugRatio 4): goldens/1.8.0/live-2026-12-17/claim2-vm-memory-growth.txt, guest=1Gi maxGuest=4Gi.
+      const maxGuest = parseMi(size.memory) >= 1024 ? miQ(parseMi(size.memory) * MAX_HOTPLUG_RATIO) : undefined;
+      const domain = { ...(tpl.spec?.domain ?? {}), cpu: { cores: size.cores, sockets: size.sockets, threads: 1, model: tpl.spec?.domain?.cpu?.model ?? 'host-model' }, memory: { guest: size.memory, ...(maxGuest ? { maxGuest } : {}) }, resources: { requests: { memory: size.memory } } };
+      if (domain.devices?.disks) domain.devices = { ...domain.devices, disks: domain.devices.disks.map((d: Obj) => ({ ...d, ...(d.disk ? { disk: { bus: 'virtio', ...d.disk } } : {}), ...(d.cdrom ? { cdrom: { bus: 'sata', ...d.cdrom } } : {}) })) };
       vmi = await kube.create(apiPath(KV, 'virtualmachineinstances', ns), {
         apiVersion: KV, kind: 'VirtualMachineInstance',
         metadata: {
-          name, namespace: ns, labels: { ...(tpl.metadata?.labels ?? {}), 'kubevirt.io/vm': name }, annotations: { ...(tpl.metadata?.annotations ?? {}), 'kubevirt.io/vm-generation': String(vm.metadata.generation ?? 1), 'kubevirt.io/latest-observed-api-version': 'v1', 'kubevirt.io/storage-observed-api-version': 'v1' },
+          name, namespace: ns, labels: { ...(tpl.metadata?.labels ?? {}), 'kubevirt.io/vm': name }, annotations: { ...(tpl.metadata?.annotations ?? {}), 'kubevirt.io/cluster-instancetype-name': vm.spec?.instancetype?.name ?? '', 'dt.cozystack-kw/boot-template': JSON.stringify(tpl.spec ?? {}), 'kubevirt.io/vm-generation': String(vm.metadata.generation ?? 1), 'kubevirt.io/latest-observed-api-version': 'v1', 'kubevirt.io/storage-observed-api-version': 'v1' },
           ownerReferences: [{ apiVersion: KV, kind: 'VirtualMachine', name, uid: vm.metadata.uid, controller: true, blockOwnerDeletion: true }],
           finalizers: ['kubevirt.io/virtualMachineControllerFinalize'],
         },
         spec: { ...(tpl.spec ?? {}), domain },
       });
-      await kube.merge(`${vmiPath}/status`, { status: { phase: 'Pending', phaseTransitionTimestamps: [{ phase: 'Pending', phaseTransitionTimestamp: now() }] } });
+      await kube.merge(`${vmiPath}/status`, { status: { phase: 'Pending', phaseTransitionTimestamps: [{ phase: 'Pending', phaseTransitionTimestamp: now() }], memory: { guestAtBoot: size.memory, guestCurrent: size.memory, guestRequested: size.memory } } });
       await kube.merge(apiPath(KV, 'virtualmachines', ns, name, 'status'), { status: { printableStatus: 'Starting', created: true, ready: false, conditions: [{ type: 'Ready', status: 'False', reason: 'GuestNotRunning', message: 'Guest VM is not reported as running', lastProbeTime: null, lastTransitionTime: now() }] } });
       void once(`vmi ${ns}/${name}`, () => startVmi(vmi!));
       return;
     }
+    if (vmi && !vmi.metadata.deletionTimestamp && ['Pending', 'Scheduling', 'Scheduled', undefined].includes(vmi.status?.phase) && strategy !== 'Halted') {
+      void once(`vmi ${ns}/${name}`, () => startVmi(vmi!));
+    }
+    // KubeVirt v1.9.0 vm.go syncRestartRequired. Cozystack enables LiveUpdate: a new instance type reaches the
+    // running VMI where KubeVirt can hotplug it, and disk and firmware changes need a restart. The original boot
+    // template is retained. Memory, as a live Cozystack 1.8.0 stand showed it
+    // (goldens/1.8.0/live-2026-12-17/claim2-vm-memory-growth.txt): growing and shrinking both apply live, by a
+    // migration to a new virt-launcher pod, while the new size stays between the boot size and maxGuest; below
+    // 1Gi or above maxGuest the VM gets RestartRequired with the messages recorded there.
+    let restartRequired = false;
+    let restartMessage = 'a non-live-updatable field was changed in the template spec';
+    if (vmi?.status?.phase === 'Running') {
+      const previous = JSON.parse(vmi.metadata.annotations?.['dt.cozystack-kw/boot-template'] ?? '{}');
+      const desired = structuredClone(vm.spec?.template?.spec ?? {});
+      for (const spec of [previous, desired]) {
+        if (spec.domain) { delete spec.domain.cpu; delete spec.domain.resources; delete spec.domain.memory; }
+      }
+      restartRequired = JSON.stringify(previous) !== JSON.stringify(desired);
+      const size = await instanceSize(vm);
+      const typeName = vm.spec?.instancetype?.name ?? '';
+      if (!restartRequired && (vmi.spec.domain.cpu.cores !== size.cores || vmi.spec.domain.cpu.sockets !== size.sockets || vmi.spec.domain.memory.guest !== size.memory || vmi.metadata.annotations?.['kubevirt.io/cluster-instancetype-name'] !== typeName)) {
+        const patch: Obj = {};
+        const want = parseMi(size.memory);
+        if (want !== parseMi(vmi.spec.domain.memory.guest)) {
+          const boot = parseMi(vmi.status?.memory?.guestAtBoot ?? vmi.spec.domain.memory.guest);
+          const max = vmi.spec.domain.memory.maxGuest ? parseMi(vmi.spec.domain.memory.maxGuest) : boot;
+          if (want < 1024) {
+            restartRequired = true;
+            restartMessage = 'memory hotplug not supported, Memory hotplug is only available for VMs with at least 1Gi of guest memory';
+          } else if (want > max) {
+            restartRequired = true;
+            restartMessage = 'memory hotplug not supported, Guest memory is greater than the configured maxGuest memory';
+          } else if (want < boot) {
+            // vm.go: not reproduced on the stand, whose machines booted with 1Gi, so this message is from the code.
+            restartRequired = true;
+            restartMessage = 'memory updated in template spec to a value lower than what the VM started with';
+          } else if (!(await liveMigratable(vmi))) {
+            // vm.go: a path seen only in the code; Cozystack's VMDisk refuses classes without ReadWriteMany.
+            restartRequired = true;
+            restartMessage = 'memory updated in template spec. Memory-hotplug is only available for migratable VMs';
+          } else {
+            patch.memory = { guest: size.memory };
+            patch.resources = { requests: { memory: size.memory } };
+          }
+        }
+        if (size.sockets < Number(vmi.spec.domain.cpu.sockets ?? 1)) {
+          if (!restartRequired) restartMessage = 'Reduction of CPU socket count requires a restart';
+          restartRequired = true;
+        } else if (size.cores !== Number(vmi.spec.domain.cpu.cores ?? 1)) {
+          restartRequired = true;
+        } else if (size.sockets > Number(vmi.spec.domain.cpu.sockets ?? 1)) {
+          patch.cpu = { cores: size.cores, sockets: size.sockets };
+        }
+        if (Object.keys(patch).length || !restartRequired) {
+          await kube.merge(vmiPath, { metadata: { annotations: restartRequired ? {} : { 'kubevirt.io/cluster-instancetype-name': typeName } }, spec: { domain: patch } });
+          if (patch.memory) await vmiStatus(vmi, { memory: { ...(vmi.status?.memory ?? {}), guestRequested: size.memory } });
+          // The workload updater applies the change by a live migration to a launcher pod of the new size.
+          if (Object.keys(patch).length && await liveMigratable(vmi)) void once(`vmi ${ns}/${name}`, async () => migrate(await kube.get(vmiPath), 'workload-update'));
+          vmi = await kube.get(vmiPath);
+        }
+      }
+    }
     const running = vmi?.status?.phase === 'Running';
     const guestReady = running && ready(vmi!);
     const want = { printableStatus: running ? (vmi?.status?.migrationState && !vmi.status.migrationState.completed ? 'Migrating' : 'Running') : vmi ? 'Starting' : 'Stopped', ready: guestReady, created: !!vmi };
-    if (vm.status?.printableStatus !== want.printableStatus || vm.status?.ready !== want.ready) {
-      const conds = setCondition(vm.status?.conditions, guestReady ? { type: 'Ready', status: 'True', reason: '', message: '' } : { type: 'Ready', status: 'False', reason: running ? 'NodeUnresponsive' : 'GuestNotRunning', message: running ? 'VMI is not ready: its node does not answer' : 'Guest VM is not reported as running' });
+    if (vm.status?.printableStatus !== want.printableStatus || vm.status?.ready !== want.ready || ready(vm, 'RestartRequired') !== restartRequired) {
+      let conds = setCondition(vm.status?.conditions, guestReady ? { type: 'Ready', status: 'True', reason: '', message: '' } : { type: 'Ready', status: 'False', reason: running ? 'NodeUnresponsive' : 'GuestNotRunning', message: running ? 'VMI is not ready: its node does not answer' : 'Guest VM is not reported as running' });
+      conds = restartRequired ? setCondition(conds, { type: 'RestartRequired', status: 'True', reason: '', message: restartMessage }) : conds.filter(c => c.type !== 'RestartRequired');
       await kube.merge(apiPath(KV, 'virtualmachines', ns, name, 'status'), { status: { ...want, conditions: conds, runStrategy: strategy, desiredGeneration: vm.metadata.generation, observedGeneration: vm.metadata.generation } });
     }
   };
@@ -413,6 +599,8 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
    * or ended fails, and the VM controller starts another one.
    */
   const nodesTick = async () => {
+    const disks = ((await kube.get(`/apis/${CDI}/datavolumes`)).items ?? []) as Obj[];
+    for (const dv of disks) if (dv.status?.phase === 'CloneScheduled' && !dv.metadata.deletionTimestamp) void once(`dv ${dv.metadata.namespace}/${dv.metadata.name}`, () => importDv(dv));
     const nodes = ((await kube.get('/api/v1/nodes')).items ?? []) as Obj[];
     const byName = new Map(nodes.map((n) => [n.metadata.name, n]));
     const vmis = ((await kube.get(`/apis/${KV}/virtualmachineinstances`)).items ?? []) as Obj[];
@@ -448,7 +636,7 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
         if (!ready(vmi)) await vmiStatus(vmi, { conditions: setCondition(vmi.status.conditions, { type: 'Ready', status: 'True', reason: '', message: '' }) });
       }
       const migrating = vmi.status?.migrationState && !vmi.status.migrationState.completed;
-      if (node.spec?.unschedulable && !migrating && ready(vmi, 'LiveMigratable')) await once(key, () => migrate(vmi, 'evacuation'));
+      if ((migrating || node.spec?.unschedulable) && ready(vmi, 'LiveMigratable')) await once(key, () => migrate(vmi, 'evacuation'));
     }
     // Finalizer of the VMI: KubeVirt removes it once the domain is gone.
     for (const vmi of vmis) {
@@ -461,7 +649,7 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
   };
 
   const stopDv = kube.informer(`/apis/${CDI}/datavolumes`, (type, dv) => {
-    if (type !== 'DELETED' && !dv.status?.phase && !dv.metadata.deletionTimestamp) void once(`dv ${dv.metadata.namespace}/${dv.metadata.name}`, () => importDv(dv));
+    if (type !== 'DELETED' && !['Succeeded', 'Failed'].includes(dv.status?.phase) && !dv.metadata.deletionTimestamp) void once(`dv ${dv.metadata.namespace}/${dv.metadata.name}`, () => importDv(dv));
   });
   const stopVm = kube.informer(`/apis/${KV}/virtualmachines`, (type, vm) => {
     if (type !== 'DELETED') void once(`vm ${vm.metadata.namespace}/${vm.metadata.name}`, () => reconcileVm(vm));
@@ -476,6 +664,7 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
   return {
     history: (uid) => histories.get(uid),
     stop() {
+      stopped = true;
       clearInterval(timer);
       stopDv();
       stopVm();

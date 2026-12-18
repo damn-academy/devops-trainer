@@ -1,0 +1,82 @@
+// Module 3, the lab lesson «Пароли команды» (lab c1.team-passwords, steps
+// in ../labs/team-passwords.ts): the learner mints a password
+// for web and signs in with it, sees report refused a write, revokes web and
+// sees the old password refused, mints a new one and signs in again, adds the
+// user batch and sees its Credential appear, removes it and sees the
+// Credential go. Outputs after the lab: transcript 04 (credentials list, mint,
+// revoke) and the PostgreSQL messages for a failed password and a missing
+// privilege; the event text is pkg/registry/core/credential/event.go.
+
+import { bi } from '../../../../core/i18n';
+import type { Lesson } from '../../../../core/types';
+import { BLOCK, VERIFIED, after, figure, lab, S, src, text } from './shared';
+
+const REFUSALS = `orders=> INSERT INTO orders (item) VALUES ('test');
+ERROR:  permission denied for table orders
+
+$ psql -h postgres-orders-rw.tenant-academy -U web orders
+psql: error: connection to server at "postgres-orders-rw.tenant-academy" (10.96.165.172), port 5432 failed: FATAL:  password authentication failed for user "web"`;
+
+const LIST = `$ kubectl get credentials.core.cozystack.io -n tenant-academy
+NAME                     APPLICATION       USER     ORIGIN      AGE
+postgres-orders.batch    Postgres/orders   batch    NotIssued   12s
+postgres-orders.report   Postgres/orders   report   NotIssued   41m
+postgres-orders.web      Postgres/orders   web      Minted      41m`;
+
+export const labTeamPasswords: Lesson = {
+  id: `${BLOCK}.lab-team-passwords`,
+  block: BLOCK,
+  title: bi('Лабораторная работа «Пароли команды»', 'Lab: the team’s passwords'),
+  summary: bi(
+    'Вы выдаёте пароль пользователю `web` и входите с ним в базу `orders`, убеждаетесь, что `report` не может писать, отзываете пароль `web` и видите отказ при входе со старым паролем, выдаёте новый и входите снова, а потом добавляете в манифест пользователя `batch` и убираете его, следя за его объектом Credential.',
+    'You mint a password for the user `web` and sign in to the `orders` database with it, make sure that `report` cannot write, revoke the password of `web` and see the old password refused, mint a new one and sign in again, and then add the user `batch` to the manifest and remove it, watching its Credential object.',
+  ),
+  introduces: [],
+  uses: ['cozy.pg-users', 'cozy.credential', 'cozy.access-level', 'cozy.application', 'k8s.events'],
+  tier: 'core',
+  minutes: 35,
+  verifiedVersion: VERIFIED,
+  sources: src([S.credentials, S.credentialsRest, S.postgresDb, S.postgresInit, S.pgPrivileges]),
+  sections: [
+    text(
+      'why',
+      'Скоро сервис заказов начнёт принимать заказы покупателей, и к этому дню у команды должны быть готовы пароли: для сервиса, для отчётов и для разовых заданий. Важнее всего научиться действовать быстро, когда пароль утёк, например попал в журнал сборки или в общий чат: отозвать его, выдать новый и убедиться, что старый больше не подходит. Эта лабораторная проводит вас по всему этому пути на базе `orders`.',
+      'Soon the order service will start working for real, and by that day the team needs its passwords ready: for the service, for reports and for one-off jobs. Most important is learning to act fast when a password leaks, for example into a build log or a shared chat: revoke it, issue a new one and make sure the old one no longer works. This lab takes you along that whole path on the `orders` database.',
+      'hook',
+    ),
+    text(
+      'what',
+      'Лабораторная работает от имени администратора тенанта academy. В тенанте работает приложение Postgres `orders` с пользователями `web` и `report`. Его база данных тоже называется `orders`, `web` распоряжается в ней всем, а `report` только читает, и в базе уже есть таблица заказов. Вы выпустите пароль пользователю `web`, войдёте с ним в базу клиентом `psql` и добавите заказ. Затем войдёте в базу как `report` и попробуете сделать то же самое. После этого отзовёте пароль `web`, попробуете войти со старым паролем, выпустите новый и войдёте снова. В конце допишете в заготовку манифеста пользователя `batch` для ночной выгрузки, найдёте его объект Credential, а потом уберёте пользователя и проверите, что объект исчез.',
+      'In this lab you work as the administrator of tenant academy. The tenant runs the Postgres application `orders` with the users `web` and `report`. Its database is also called `orders`, `web` controls everything in it while `report` only reads, and the database already holds a table of orders. You will mint a password for the user `web`, sign in to the database with the `psql` client and add an order. Then you will sign in as `report` and try to do the same. After that you will revoke the password of `web`, try to sign in with the old password, mint a new one and sign in again. Finally, you will add the user `batch` for the nightly export to a draft manifest, find its Credential object, then remove the user and check that the object is gone.',
+    ),
+    lab('c1.team-passwords'),
+    ...after(
+      text(
+        'saw',
+        'Два отказа в лабораторной пришли из разных мест, и их легко различить по тексту. Пользователь `report` вошёл в базу без ошибки, а отказ получил уже на операции: роль `orders_readonly` может читать таблицы, но не писать в них. Старый пароль `web` после отзыва не пустил в базу вовсе, и PostgreSQL ответил на входе:',
+        'The two refusals in the lab came from different places, and the text tells them apart. The user `report` signed in to the database with no error and was refused only at the operation: the role `orders_readonly` may read tables but not write to them. The old password of `web` did not let anyone into the database after the revoke, and PostgreSQL answered at login:',
+        'review',
+      ),
+      figure('saw-refusals', REFUSALS),
+      text(
+        'saw-history',
+        'Каждая выдача пароля и каждый отзыв записаны дважды: в поле `status.history` объекта `postgres-orders.web` и в событиях приложения `orders` с причинами `CredentialIssued` и `CredentialRevoked`. Если пароль когда-нибудь утечёт, эти записи покажут, кто и когда выдавал пароли этому пользователю.',
+        'Each of your mints and revokes is recorded twice: in the field `status.history` of the object `postgres-orders.web` and in the events of the application `orders` with the reasons `CredentialIssued` and `CredentialRevoked`. If a password leaks for real, these records show who issued passwords to this user and when.',
+        'review',
+      ),
+      text(
+        'saw-batch',
+        'Пользователь `batch` получил свой объект Credential, как только HelmRelease применил правку манифеста, и в состоянии `NotIssued`: роль в базе уже была, а войти в базу с этой ролью не мог никто. Список учётных данных в этот момент выглядел так:',
+        'The user `batch` got its Credential object as soon as the HelmRelease applied the manifest change, in the state `NotIssued`: the role already existed in the database, but nobody could sign in with it. The list of credentials at that moment looked like this:',
+        'review',
+      ),
+      figure('saw-list', LIST),
+      text(
+        'saw-remove',
+        'Когда вы убрали `batch` из манифеста, исчез и объект Credential, а задание инициализации удалило роль из базы. Поэтому пароль, выпущенный такому пользователю, больше нигде не подходит, а таблицы, которыми он владел, переходят служебной роли `cozystack:orphaned`, и данные в них сохраняются. В следующем уроке пароль `web` понадобится уже не вам, а сервису, и вы увидите, как передать его так, чтобы сервис не остановился при смене.',
+        'When you removed `batch` from the manifest, the Credential object disappeared too, and the init job dropped the role from the database. So a password minted for such a user no longer works anywhere, while the tables it owned pass to the service role `cozystack:orphaned`, and the data in them stays. In the next lesson the password of `web` is needed not by you but by the service, and you will see how to hand it over so that the service does not stop when the password changes.',
+        'review',
+      ),
+    ),
+  ],
+};

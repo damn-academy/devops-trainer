@@ -25,6 +25,7 @@ export interface QuizCtx {
 const Q = {
   order: bi('Расставьте шаги по порядку кнопками «Выше» и «Ниже» или клавишами со стрелками', 'Put in order with the Up and Down buttons or arrow keys'),
   match: bi('Сопоставьте', 'Match'),
+  rightPair: bi('Правильно:', 'Right answer:'),
   pick: bi('— выберите —', '— choose —'),
   output: bi('Вывод на самом деле', 'The actual output'),
   yourAnswer: bi('Ваш ответ', 'Your answer'),
@@ -37,6 +38,12 @@ const Q = {
   typeOutput: bi('Что напечатает команда? Впишите вывод', 'What will the command print? Type the output'),
   slot: bi('Место', 'Slot'),
 };
+
+/** A select's option cannot hold markup: `code` spans lose their backticks there (personas C1, 17.12.2026). */
+export const optionText = (q: QText): string => (typeof q === 'string' ? q : t(q).replace(/`([^`]+)`/g, '$1'));
+
+/** A match option up to this many characters fits a closed list on a phone, so it is not repeated under the list. */
+const MATCH_SHORT = 28;
 
 const qtext = (q: QText, cls = ''): HTMLElement => (typeof q === 'string' ? h(`code.qcode${cls}`, {}, q) : h(`span${cls}`, {}, ...renderInline(t(q))));
 
@@ -143,10 +150,14 @@ export function mountQuiz(root: HTMLElement, item: QuizItem, ctx: QuizCtx, fresh
       const rights = shuffle(item.pairs, item.id);
       const table = h('div.q-match');
       for (const p of item.pairs) {
-        const sel = h('select', { 'aria-label': typeof p.left === 'string' ? p.left : t(p.left) }, h('option', { value: '' }, t(Q.pick)), ...rights.map((r) => h('option', { value: r.id }, typeof r.right === 'string' ? r.right : t(r.right)))) as HTMLSelectElement;
+        const sel = h('select', { 'aria-label': typeof p.left === 'string' ? p.left : t(p.left) }, h('option', { value: '' }, t(Q.pick)), ...rights.map((r) => h('option', { value: r.id }, optionText(r.right)))) as HTMLSelectElement;
         const selectedText = h('p.q-selected', { 'aria-live': 'polite' });
         sel.addEventListener('change', () => {
-          selectedText.textContent = sel.value ? sel.selectedOptions[0].textContent : '';
+          const right = rights.find((r) => r.id === sel.value)?.right;
+          clear(selectedText);
+          // The line under the list repeats the choice only where the list cannot show it whole:
+          // a long option is cut off in the closed list, and code in it shows only as plain text.
+          if (right !== undefined && (typeof right === 'string' ? right.length > MATCH_SHORT : /`/.test(t(right)) || optionText(right).length > MATCH_SHORT)) selectedText.append(qtext(right));
           if (sel.value) chosen[p.id] = sel.value;
           else delete chosen[p.id];
           update();
@@ -262,7 +273,7 @@ export function mountQuiz(root: HTMLElement, item: QuizItem, ctx: QuizCtx, fresh
       });
       const selects = h('div.q-label-selects');
       diagram.slots.forEach((sl, i) => {
-        const sel = h('select', { 'aria-label': `${t(Q.slot)} ${i + 1}` }, h('option', { value: '' }, t(Q.pick)), ...shuffle(item.labels, item.id).map((l) => h('option', { value: l.id }, typeof l.text === 'string' ? l.text : t(l.text)))) as HTMLSelectElement;
+        const sel = h('select', { 'aria-label': `${t(Q.slot)} ${i + 1}` }, h('option', { value: '' }, t(Q.pick)), ...shuffle(item.labels, item.id).map((l) => h('option', { value: l.id }, optionText(l.text)))) as HTMLSelectElement;
         sel.addEventListener('change', () => {
           if (sel.value) placed[sl.id] = sel.value;
           else delete placed[sl.id];
@@ -340,8 +351,10 @@ export function mountQuiz(root: HTMLElement, item: QuizItem, ctx: QuizCtx, fresh
       if (item.kind === 'match') {
         root.querySelectorAll<HTMLElement>('.q-match-row').forEach((row, i) => {
           const pair = item.pairs[i];
-          row.classList.add((a as Record<string, string>)[pair.id] === pair.id ? 'is-right' : 'is-wrong');
-          row.append(h('span.q-correction', {}, qtext(pair.right)));
+          const right = (a as Record<string, string>)[pair.id] === pair.id;
+          row.classList.add(right ? 'is-right' : 'is-wrong');
+          // A right pair is marked by its border; only a wrong one gets the right answer written out.
+          if (!right) row.append(h('span.q-correction', {}, t(Q.rightPair), ' ', qtext(pair.right)));
         });
       }
       root.querySelectorAll<HTMLInputElement>('.q-body input, .q-body select, .q-body textarea, .q-body button').forEach((x) => (x.disabled = true));

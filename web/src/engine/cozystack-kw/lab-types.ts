@@ -57,6 +57,9 @@ export interface TenantFact {
   quotaObject: Record<string, string> | null;
   /** The ResourceQuota tenant-quota-allocated the tenant quota controller writes when the tenant shares a pool: hard limits, or null. */
   allocatedQuota?: Record<string, string> | null;
+  /** status.used of tenant-quota and tenant-quota-allocated: what the tenant's pods take now (a lab's numbers follow the live platform). */
+  quotaUsed?: Record<string, string>;
+  allocatedUsed?: Record<string, string>;
 }
 
 export interface AppFact {
@@ -69,6 +72,8 @@ export interface AppFact {
   spec: Record<string, unknown>;
   /** managedFields[].manager of the create: 'kubectl-client-side-apply', 'kubectl-create', 'cozystack-console'… */
   managers: string[];
+  /** metadata.labels (cozystack-api keeps an application's labels). */
+  labels?: Record<string, string>;
   /** The user who created it, when the stage saw the request (console or terminal). */
   createdBy?: string;
   /** How it was created, when the stage saw the request. */
@@ -134,6 +139,25 @@ export interface VmFact {
   nodesSeen: string[];
   /** Whether the VMI stopped running at any time since it first ran. */
   interrupted: boolean;
+  // E5: VM configuration and evidence from the real Linux guest.
+  disks?: { name: string; size: string; bus: string; optical: boolean }[];
+  instanceType?: string;
+  /** Requested type can differ until the VMI restarts. */
+  requestedInstanceType?: string;
+  restartRequired?: boolean;
+  /** VMI status.memory: what the VMI asks for now, what the guest has, and the size it booted with (KubeVirt v1.9.0). */
+  memoryRequested?: string;
+  memoryCurrent?: string;
+  memoryAtBoot?: string;
+  externalAddress?: string;
+  externalPorts?: { port: number; targetPort: number; protocol: string }[];
+  guest?: {
+    backend: 'v86' | 'fallback' | 'stopped';
+    loggedIn: boolean;
+    commands: string[];
+    listeningPorts: number[];
+    curlReached: boolean;
+  };
 }
 
 export interface DataVolumeFact {
@@ -151,6 +175,10 @@ export interface TypedFact {
   out: string;
   /** IdentityId the command ran as. */
   who: string;
+  /** The kubeconfig context a kubectl or flux command went to ('management' for the platform), when the line ran one. */
+  context?: string;
+  /** The home file the line's output redirection wrote (path from home) and its content afterwards. */
+  wrote?: { path: string; content: string };
 }
 
 export interface ConsoleFact {
@@ -165,7 +193,77 @@ export interface VmConsoleFact {
   sessions: { ns: string; vm: string; loggedIn: boolean; user?: string; at: number }[];
 }
 
+// E2: credentials, network and observability facts. Arrays are bounded by their collectors.
+export interface NetworkServiceFact { ns: string; name: string; type: string; addresses: string[] }
+export interface NetworkIngressFact { ns: string; name: string; hosts: string[]; class: string }
+export interface CredentialFact {
+  ns: string; app: string; kind: string; user: string;
+  state: 'NotIssued' | 'Minted' | 'Revoked' | 'Migrated';
+  mints: number; revokes: number;
+  connections: import('./credentials').ConnectionAttempt[];
+}
+
+
+// E4: tenant Kubernetes and repository facts, optional for older C0 fixtures.
+export interface TenantClusterFact {
+  name: string; ns: string; controlPlane: string;
+  nodes: { name: string; ready: boolean; labels?: Record<string, string> }[];
+  inside: {
+    namespaces: string[];
+    deployments: { name: string; ns: string; replicas: number; ready: number }[];
+    pods: { name: string; ns: string; phase: string; ready: boolean; node?: string }[];
+    services: { name: string; ns: string; type: string; clusterIP: string }[];
+    ingresses: { name: string; ns: string; hosts: string[] }[];
+    flux: { name: string; ns: string; kind: string; ready: boolean; revision: string; suspended?: boolean; prune?: boolean; path?: string; targetNamespace?: string; kubeConfigSecret?: string; message?: string }[];
+    // cert-manager addon (tenantk8s/certmanager.ts), Secrets by keys only, Ingress TLS and backends.
+    certificates?: { name: string; ns: string; ready: boolean; secretName: string; issuer: string }[];
+    clusterIssuers?: { name: string; ready: boolean }[];
+    secrets?: { name: string; ns: string; keys: string[]; revision: string }[];
+    ingressRules?: { name: string; ns: string; tls: { hosts: string[]; secretName: string }[]; issuer: string; backends: { host: string; service: string; port: number }[] }[];
+  };
+}
+/** One run of the terminal's `writer` (obs/writer.ts): a try per second, each a new connection and one INSERT. */
+export interface WriterRun {
+  ns: string; app: string; cluster: string; service: string; host: string;
+  user: string; database: string; table: string; managed: boolean;
+  /** Stage clock, ms. */
+  started: number; stopped?: number;
+  ok: number; errors: number;
+  /** Every try: its number (the row's n), when, whether the row was committed, the primary at the time and the client's error. */
+  tries: { n: number; at: number; ok: boolean; primary?: string; error?: string }[];
+  /** Only in facts: whether it still writes. */
+  running?: boolean;
+}
+
 export interface CozyFacts {
+  /** Runs of the terminal's writer (C1 labs of modules 2 and 3), oldest first. */
+  writer?: WriterRun[];
+  // E1: populated by the clients extension.
+  clients?: ClientsFact;
+  // E2 extension facts are optional for older saved labs and fixtures.
+  credentials?: CredentialFact[];
+  net?: { services: NetworkServiceFact[]; ingresses: NetworkIngressFact[]; requests: import('./net/curl').NetworkRequestFact[] };
+  services?: NetworkServiceFact[];
+  ingress?: NetworkIngressFact[];
+  credentialConnections?: import('./credentials').ConnectionAttempt[];
+  logs?: { ns: string; app?: string; query: string; who: string; at: number }[];
+  metrics?: { ns: string; app: string; peakCPU: number; peakMemory: number; peakDisk: number; peakWaiting?: number; currentDisk?: number }[];
+  alerts?: import('./obs/metrics').Alert[];
+  /** Applications the learner looked at on the Monitoring tab (`<ns>/<app>`), with the identity. */
+  monitoring?: { app: string; who: string; at: number }[];
+  // E3: backup objects and verified restore provenance.
+  backups?: { kind: string; namespace: string; name: string; app: string; phase: string; bucket: string; prefix: string }[];
+  restores?: { source: string; target: string; dataMatched: boolean; at?: number }[];
+  /** BackupJobs, Plans and RestoreJobs of backups.cozystack.io as the learner wrote them, with their phase. */
+  backupJobs?: { namespace: string; name: string; kind: string; app: string; backupClassName: string; phase: string; plan: string }[];
+  plans?: { namespace: string; name: string; kind: string; app: string; backupClassName: string; scheduleType: string; cron: string }[];
+  restoreJobs?: { namespace: string; name: string; backup: string; target: string; recoveryTime: string; phase: string }[];
+
+  /** RedisFailovers: the current primary pod and the pods that were primary before it, oldest first. */
+  redis?: { ns: string; name: string; master: string; history: string[] }[];
+  // E4
+  clusters?: TenantClusterFact[];
+  git?: { applied: { cluster: string; ns: string; name: string; revision: string; ready: boolean }[]; commits: { repo: string; sha: string; message: string; files: Record<string, string> }[] };
   nodes: NodeFact[];
   tenants: TenantFact[];
   apps: AppFact[];
@@ -191,6 +289,22 @@ export interface CozyStepFacts extends GoalFacts {
 export type CozyPart = WorkshopPart<CozyStepFacts>;
 
 /**
+ * A step of a lab's preparation beyond creating missing objects. Every step
+ * must be idempotent: it runs again when the learner reopens the lab on the
+ * saved tenant.
+ * - `kubectl`: a command as the platform administrator (a `patch` of an object
+ *   that exists); a failure is logged, not fatal, unless `required`.
+ * - `sql`: SQL run as the database owner on a Postgres cluster
+ *   (`<namespace>/postgres-<name>`) once its primary is ready.
+ * - `wait`: polls `kubectl get …` as the platform administrator until its
+ *   output matches `match` (a regular expression).
+ */
+export type PrepareStep =
+  | { kubectl: string[]; stdin?: string; required?: boolean }
+  | { sql: { cluster: string; sql: string } }
+  | { wait: { args: string[]; match: string; timeoutSec?: number } };
+
+/**
  * One lab. `prepare` brings the shared platform to the lab's starting state
  * (idempotently: it creates what is missing and leaves what the learner made
  * in earlier labs); `identity` is the identity the console and terminal start
@@ -202,13 +316,89 @@ export interface CozyLab {
   /** One paragraph on the lab's landing, before Start. */
   intro: Bi;
   identity: IdentityId;
-  /** Manifests (YAML) applied as the platform administrator before the lab starts, if their objects are missing. */
-  prepare?: string[];
+  /**
+   * 'own': the lab runs on a clean platform of its own, saved apart from the
+   * course's shared platform (the capstone); 'course' (default): the shared
+   * platform that carries the tenant from lab to lab.
+   */
+  platform?: 'course' | 'own';
+  /**
+   * The lab's starting state, in order: a manifest (YAML) is created as the
+   * platform administrator if its object is missing; a step does what a
+   * manifest cannot (change an object that exists, seed a database, wait).
+   */
+  prepare?: (string | PrepareStep)[];
+  /**
+   * Merge patches the platform administrator applies before `prepare`, on every
+   * start (they are idempotent): settings of objects that exist from boot,
+   * such as `seaweedfs: true` on the root tenant for the platform backup bucket.
+   */
+  preparePatches?: { resource: string; name: string; namespace?: string; patch: Record<string, unknown> }[];
+  /**
+   * Steps a manifest cannot express (wait for an application, scale a
+   * Deployment in a tenant cluster, revoke a password), run after `prepare`
+   * and after the lab's files are in the home directory. It runs on every
+   * start, so it must be idempotent; `reached` tells it whether the learner
+   * already works on this lab, so that it does not undo their progress.
+   */
+  setup?: (s: LabSetup) => Promise<void>;
   /** Files in the learner's home directory: name → content (a Bi gives the comments of a draft in the page's language). */
   files?: Record<string, string | Bi>;
   /** The panel the stage opens on (console by default). */
-  panel?: 'console' | 'terminal';
+  panel?: 'console' | 'terminal' | 'monitoring';
   /** The lab's key command and what the real platform printed for it (goldens/1.8.0): shown instead of the lab on a phone. */
   sample?: { command: string; output: string };
   parts: CozyPart[];
+}
+
+/** What a lab's `setup` gets (prepare.ts). */
+export interface LabSetup {
+  /** kubectl in the platform cluster as the platform administrator. */
+  kubectl(args: string[], stdin?: string): Promise<{ code: number; stdout: string; stderr: string }>;
+  /** kubectl in a running tenant cluster (`front` in `tenant-academy`) as its administrator; code 1 when it does not run. */
+  clusterKubectl(cluster: string, args: string[], stdin?: string, ns?: string): Promise<{ code: number; stdout: string; stderr: string }>;
+  /** Polls `fn` every second until it is true; throws with `what` after `timeoutMs` (default 10 minutes). */
+  until(what: string, fn: () => Promise<boolean>, timeoutMs?: number): Promise<void>;
+  /** The learner's home files (name → content), editable in place. */
+  files: Record<string, string>;
+  /** Goals of this lab the learner has already reached. */
+  reached: string[];
+  /** A kubeconfig of tenant academy's administrator, for programs such as Flux (context `academy`). */
+  managementKubeconfig(): string;
+  /** A kubeconfig that acts as a ServiceAccount of a tenant namespace (the account and its RoleBindings are the lab's to create). */
+  serviceAccountKubeconfig(ns: string, name: string): string;
+  /** Commits files to the main branch of a repository of the tab's Git server (null deletes a file); creates the repository if needed. */
+  gitCommit(repo: string, files: Record<string, string | null>, message: string): Promise<void>;
+  /** Runs SQL as the database owner in the Postgres application `app` of `ns`, after its declared users and databases exist (tables of database <db> live in schema db_<db>). */
+  sql(ns: string, app: string, statements: string): Promise<void>;
+  /** Adds the contexts of a kubeconfig to ~/.kube/config next to the platform's context `management` (current). */
+  mergeKubeconfig(text: string): Promise<void>;
+  /** Fills the volume of a pod to its current capacity (obs/metrics.ts fillVolume): writes fail until the claim grows. */
+  fillVolume(ns: string, pod: string): Promise<void>;
+  /**
+   * Boots the Linux guest of a running VMI without a console, as a running
+   * machine of the platform is running whether anyone looks at it or not
+   * (vm/runtime.ts startGuest), and starts a service in it if its port is
+   * not listening. Resolves once the guest serves the port; a lab need not
+   * wait for it. Does nothing where no v86 guest runs (Node tests).
+   */
+  startGuest(ns: string, vmi: string, service?: { port: number; command: string }): Promise<void>;
+  /** Runs the flux CLI (`install`, `create`, `reconcile` …) against a running tenant cluster. */
+  flux(cluster: string, args: string[], ns?: string): Promise<{ code: number; out: string }>;
+  /** Progress line for the lab card. */
+  say(s: string): void;
+  /** Sets an environment variable of the learner's terminal (PGPASSWORD of a password the lab minted). */
+  setEnv(name: string, value: string): void;
+  /** Puts a file into the learner's home directory unless the learner already has one by that name (a Bi gives it in the page's language). */
+  setFile(name: string, content: string | Bi): void;
+}
+
+// E1: application client state, keyed by namespace/release/resource.
+export interface ClientsFact {
+  /** Keys: mariadb|clickhouse/namespace/release/database; value: table -> row count. */
+  sql: Record<string, Record<string, number>>;
+  redis: Record<string, Record<string, string>>;
+  kafka: Record<string, { partition: number; offset: number; value: string }[]>;
+  rabbitmq: Record<string, string[]>;
+  buckets: Record<string, { key: string; size: number }[]>;
 }

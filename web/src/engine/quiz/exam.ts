@@ -65,6 +65,34 @@ export function pickExplain(exam: Exam, seed: string): ExamExplain[] {
   return qs.filter((q) => !q.pool || chosen.get(q.pool) === q);
 }
 
+/**
+ * A seed for a new attempt. A retake after a failed attempt gets another
+ * variant of the practical tasks: every pool of real tasks (the names of the
+ * apps, the ports, which fault is planted) differs from the last attempt
+ * whose seed is known, so the learner cannot repeat a memorised variant
+ * (10 §6.1). Quiz pools may repeat. When no seed changes every such pool,
+ * the seed that changes the most of them wins.
+ */
+export function retakeSeed(exam: Exam, history: readonly { mode: 'exam' | 'training'; seed?: string }[], fresh: () => string = newSeed, tries = 4000): string {
+  const last = [...history].reverse().find((h) => h.mode === 'exam' && h.seed)?.seed;
+  const first = fresh();
+  if (!last) return first;
+  const realPools = [...new Set(exam.tasks.filter((t) => t.pool && t.kind === 'real').map((t) => t.pool!))];
+  if (!realPools.length) return first;
+  const choice = (seed: string) => new Map(pickTasks(exam, seed).filter((t) => t.pool).map((t) => [t.pool!, t.id]));
+  const before = choice(last);
+  let best = first;
+  let bestChanged = -1;
+  for (let i = 0; i < tries; i++) {
+    const seed = i === 0 ? first : fresh();
+    const now = choice(seed);
+    const changed = realPools.filter((p) => now.get(p) !== before.get(p)).length;
+    if (changed === realPools.length) return seed;
+    if (changed > bestChanged) [best, bestChanged] = [seed, changed];
+  }
+  return best;
+}
+
 export interface ExamScore {
   total: number;
   got: number;
@@ -106,6 +134,8 @@ export interface PastExam {
   mode: 'exam' | 'training';
   passed: boolean;
   at: string;
+  /** The variant seed of the attempt (attempts recorded before it was kept have none). */
+  seed?: string;
 }
 
 /** Retake in 24 hours with a new variant, attempts unlimited (10 §6.1). Training is always open. */

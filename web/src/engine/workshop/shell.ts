@@ -26,6 +26,7 @@ const UI = {
   intro: bi("Введение", 'Introduction'),
   showAnswer: bi("Показать команду целиком", 'Show the whole command'),
   partsOf: bi("Из чего состоит команда", 'What the command is made of'),
+  partDone: bi('Все цели этой части достигнуты. Когда прочитаете ответы, переходите к следующей части.', 'Every goal of this part is reached. Once you have read the answers, go on to the next part.'),
 };
 
 export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: WorkshopDef<F>): Mounted {
@@ -36,13 +37,13 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
   const note = h('p.small.muted', {}, t(def.landing.note));
   const status = h('p.small.cl-status', { role: 'status', 'aria-live': 'polite' });
   const learn = def.landing.learn?.length
-    ? h('section.cl-learn', {}, h('h2', {}, t(def.landing.learnTitle ?? UI.learn)), h('ul', {}, ...def.landing.learn.map((x) => h('li', {}, t(x)))))
+    ? h('section.cl-learn', {}, h('h2', {}, t(def.landing.learnTitle ?? UI.learn)), h('ul', {}, ...def.landing.learn.map((x) => h('li', {}, inlineCode(t(x))))))
     : null;
   const plan = h('section.cl-plan', {}, h('h2', {}, t(def.landing.planTitle ?? UI.plan)),
     h('ol', {}, ...def.parts.map((p) => h('li', {}, h('span.cl-plan-min', {}, t(UI.minutes).replace('{m}', p.minutes)), ' ', t(p.title)))));
   const landing = h('div.cl-landing', {},
     h('h1', {}, t(def.landing.title)),
-    h('p', {}, t(def.landing.intro)),
+    h('p', {}, inlineCode(t(def.landing.intro))),
     start, status, note, learn, plan);
   root.append(h('div.cl', {}, landing));
   start.addEventListener('click', () => {
@@ -66,7 +67,7 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
     await stage.attached();
     if (disposed) return stage.dispose();
 
-    // Goals start empty on every start: a reload starts the stage anew.
+    // A persistent stage can hydrate previously reached goals in facts().
     const done = new Map<string, number>();
     // The intro, when there is one, is page 0 and has no number; the parts keep theirs.
     const intro = def.intro ? { id: '_intro', title: def.intro.title, minutes: '', body: def.intro.body, goals: [], isIntro: true } : null;
@@ -115,7 +116,7 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
         steps.append(h('section.cl-drawer', { 'aria-label': t(file.title) }, h('div.cl-drawer-head', {}, h('b', {}, t(file.title)), close), file.widget.widget(ctx)));
       }
       const p = pages[current];
-      steps.append(h('h2.cl-part-title', {}, p.isIntro ? t(p.title) : `${current - offset + 1}. ${t(p.title)}`));
+      steps.append(h('h2.cl-part-title', {}, inlineCode(p.isIntro ? t(p.title) : `${current - offset + 1}. ${t(p.title)}`)));
       if (!p.isIntro) steps.append(h('p.small.muted', {}, t(UI.minutes).replace('{m}', p.minutes)));
       for (const b of p.body) steps.append(block(b));
       if (p.isIntro) {
@@ -133,22 +134,40 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
             reveal.addEventListener('click', () => { answer.hidden = false; reveal.remove(); });
             hint.append(reveal, answer);
           }
-          const btn = h('button.cl-goal', { type: 'button', 'aria-expanded': 'false' }, h('span.cl-tick', { 'aria-hidden': 'true' }, done.has(g.id) ? '✓' : ''), t(g.text)) as HTMLButtonElement;
+          const btn = h('button.cl-goal', { type: 'button', 'aria-expanded': 'false' }, h('span.cl-tick', { 'aria-hidden': 'true' }, done.has(g.id) ? '✓' : ''), h('span', {}, inlineCode(t(g.text)))) as HTMLButtonElement;
           btn.addEventListener('click', () => { hint.hidden = !hint.hidden; btn.setAttribute('aria-expanded', String(!hint.hidden)); });
           ul.append(h('li', { 'data-done': done.has(g.id) ? '1' : undefined }, btn, hint));
         }
         steps.append(h('p.small.muted', {}, t(def.goalsNote)), ul);
       } else steps.append(recapBox(def, done));
       if (current < pages.length - 1) {
-        const next = h('button.btn.small', { type: 'button' }, `${t(UI.next)} ${t(pages[current + 1].title)}`) as HTMLButtonElement;
+        // A complete part stays open, so the learner still sees the answers to its
+        // questions («Верно» and the explanation); the way on is the highlighted button.
+        const complete = p.goals.length > 0 && p.goals.every((g) => done.has(g.id));
+        if (complete) steps.append(h('p.small.cl-part-done', { role: 'status' }, t(UI.partDone)));
+        const next = h(complete ? 'button.btn.small.primary.cl-next' : 'button.btn.small.cl-next', { type: 'button' }, `${t(UI.next)} ${t(pages[current + 1].title)}`) as HTMLButtonElement;
         next.addEventListener('click', () => open(current + 1));
         steps.append(next);
       }
     };
     render();
 
+    let positioned = false;
     const check = async () => {
+      const previousCount = done.size;
       const f = await stage.facts(done);
+      // Before this round's checks: only the goals the stage restored decide where a reload opens.
+      let moved = false;
+      if (!positioned) {
+        // After a reload the stage brings back the reached goals: open the part
+        // the learner was on in this tab, or else the first part with goals
+        // left, not part 1 (interactives review of C1, 17.12.2026).
+        positioned = true;
+        const stored = Number(sessionStorage.getItem(def.partKey) ?? NaN);
+        const left = pages.findIndex((p) => p.goals.length > 0 && !p.goals.every((g) => done.has(g.id)));
+        const target = Number.isInteger(stored) && stored >= 0 && stored < pages.length ? stored : done.size === 0 ? current : left < 0 ? pages.length - 1 : left;
+        if (target !== current) { current = target; moved = true; }
+      }
       last = f;
       for (const fn of listeners) {
         try {
@@ -157,7 +176,7 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
           /* a widget's drawing error must not stop the checks */
         }
       }
-      let changed = false;
+      let changed = moved || done.size !== previousCount;
       for (const part of def.parts) for (const g of part.goals) {
         if (done.has(g.id)) continue;
         let ok = false;
@@ -168,17 +187,13 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
         }
         if (ok) {
           done.set(g.id, stage.clock());
-          stage.announce(t(g.text));
+          stage.announce(t(g.text).replace(/`([^`]+)`/g, '$1'));
           changed = true;
         }
       }
       if (changed) {
-        const p = pages[current];
-        if (p.goals.length && p.goals.every((g) => done.has(g.id)) && current < pages.length - 1) {
-          // Move on by itself once the part is complete.
-          current++;
-          sessionStorage.setItem(def.partKey, String(current));
-        }
+        // The part stays where the learner is, even when it is complete: moving on by
+        // itself hid the answer to the part's last question (personas C1, 17.12.2026).
         render();
       }
     };
@@ -225,7 +240,7 @@ function prose<F extends GoalFacts>(text: string, stage: Stage<F>, typeLabel: st
             : h('button.cl-cmd', { type: 'button', title: typeLabel }, cmd);
           pop.attach(b, cmd);
           into.append(b);
-        } else into.append(h('code', {}, cmd));
+        } else into.append(codeSpan(cmd));
       } else into.append(part);
     });
     return into;
@@ -327,10 +342,20 @@ function commandPopover<F extends GoalFacts>(def: WorkshopDef<F>, typeCmd: (c: s
   };
 }
 
+/**
+ * A `code` span: a short one (a name, a flag) never breaks at its hyphens; a
+ * long command wraps inside the steps column instead of pushing it sideways
+ * (personas C1, 17.12.2026: the Kafka producer line and the DELETE of
+ * restore-orders ran past the column's edge).
+ */
+function codeSpan(code: string): HTMLElement {
+  return h(code.length > 28 || /\s/.test(code) ? 'code.cl-code-long' : 'code', {}, code);
+}
+
 /** Text with `code` spans as <code>. */
 function inlineCode(text: string): DocumentFragment {
   const f = document.createDocumentFragment();
-  text.split(/(`[^`]+`)/).forEach((part) => f.append(part.startsWith('`') && part.endsWith('`') ? h('code', {}, part.slice(1, -1)) : part));
+  text.split(/(`[^`]+`)/).forEach((part) => f.append(part.startsWith('`') && part.endsWith('`') ? codeSpan(part.slice(1, -1)) : part));
   return f;
 }
 

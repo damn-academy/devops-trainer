@@ -7,10 +7,16 @@
 import { mergeConfig } from 'vite';
 import base from '../vite.config';
 
+const proxy = {
+  '/rv64': { target: 'https://damn.academy', changeOrigin: true, secure: true },
+  // E5 reuses the Linux labs' Alpine kernel and demand-loaded 9p root.
+  '/v86': { target: 'https://damn.academy', changeOrigin: true, secure: true },
+};
+
+// `vite build` then `vite preview` with this config measures the tab as
+// visitors get it (the memory and reload checks); the dev server serves
+// unbundled modules with source maps, which cost the page memory and time.
 export default mergeConfig(base, {
-  server: {
-    hmr: false,
-    watch: null,
-    proxy: { '/rv64': { target: 'https://damn.academy', changeOrigin: true, secure: true } },
-  },
+  server: { hmr: false, watch: null, proxy },
+  preview: { proxy },
 });

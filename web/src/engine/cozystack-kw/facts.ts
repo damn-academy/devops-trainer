@@ -10,6 +10,7 @@ import type { CozystackTab } from './platform';
 import { sqlFacts } from './psql';
 import type { Recorder } from './record';
 import { tenantNamespace } from './tenant';
+import { collectExtensionFacts } from './ext';
 
 /** CPU quantity in millicores. */
 export function milli(q: unknown): number {
@@ -50,7 +51,8 @@ export function pluralOf(kind: string): string {
   return k.endsWith('s') ? `${k}es` : `${k}s`;
 }
 
-const APP_PLURALS = ['tenants', 'postgreses', 'vmdisks', 'vminstances'];
+// E1: keep the first four entries stable for the C0 fact collectors.
+export const APP_PLURALS = ['tenants', 'postgreses', 'vmdisks', 'vminstances', 'mariadbs', 'clickhouses', 'mongodbs', 'redises', 'kafkas', 'rabbitmqs', 'buckets', 'kuberneteses', 'kubernetesnodeses', 'infos'];
 
 export async function collectFacts(tab: CozystackTab, rec: Recorder): Promise<CozyFacts> {
   const k = tab.client;
@@ -91,6 +93,8 @@ export async function collectFacts(tab: CozystackTab, rec: Recorder): Promise<Co
       nsExists: !!nsObj && !nsObj.metadata.deletionTimestamp, nsLabels: nsObj?.metadata?.labels ?? {},
       quotaObject: q ? (q.status?.hard ?? q.spec?.hard ?? {}) : null,
       allocatedQuota: qa ? (qa.status?.hard ?? qa.spec?.hard ?? {}) : null,
+      quotaUsed: q?.status?.used ?? {},
+      allocatedUsed: qa?.status?.used ?? {},
     };
   });
 
@@ -99,19 +103,22 @@ export async function collectFacts(tab: CozystackTab, rec: Recorder): Promise<Co
     const o = [...rec.ordered].reverse().find((x) => x.plural === plural && x.name === a.metadata.name && (!x.ns || x.ns === a.metadata.namespace));
     return {
       kind, name: a.metadata.name, ns: a.metadata.namespace, ready: cond(a, 'Ready'), workloadsReady: cond(a, 'WorkloadsReady'),
-      spec: a.spec ?? {}, managers: [...new Set((a.metadata.managedFields ?? []).map((m: Obj) => String(m.manager)))] as string[],
+      spec: a.spec ?? {}, labels: a.metadata.labels ?? {}, managers: [...new Set((a.metadata.managedFields ?? []).map((m: Obj) => String(m.manager)))] as string[],
       createdBy: o?.who, via: o?.via, deleting: !!a.metadata.deletionTimestamp,
     };
   };
   const appFacts: AppFact[] = [
     ...tenants.map((a) => appFact('Tenant', a)), ...postgreses.map((a) => appFact('Postgres', a)),
     ...vmdisks.map((a) => appFact('VMDisk', a)), ...vminstances.map((a) => appFact('VMInstance', a)),
+    ...apps.slice(4).flatMap((items) => items.map((a) => appFact(a.kind, a))),
   ];
   // Applications of other kinds, from their HelmReleases.
   for (const hr of hrs) {
     const kind = hr.metadata.labels?.['apps.cozystack.io/application.kind'];
     const name = hr.metadata.labels?.['apps.cozystack.io/application.name'];
     if (!kind || !name || ['Tenant', 'Postgres', 'VMDisk', 'VMInstance', 'Info'].includes(kind)) continue;
+    // Kinds listed through APP_PLURALS already have their full fact.
+    if (appFacts.some((a) => a.kind === kind && a.name === name && a.ns === hr.metadata.namespace)) continue;
     appFacts.push({ kind, name, ns: hr.metadata.namespace, ready: cond(hr, 'Ready'), workloadsReady: null, spec: hr.spec?.values ?? {}, managers: [], deleting: !!hr.metadata.deletionTimestamp });
   }
 
@@ -159,5 +166,6 @@ export async function collectFacts(tab: CozystackTab, rec: Recorder): Promise<Co
     typed: [...rec.typed],
     console: { requests: rec.console.map(({ method, path, who, at }) => ({ method, path, who, at })), pages: rec.pages.map((x) => ({ ...x })) },
     vmConsole: { sessions: rec.vmSessions.map((s) => ({ ...s })) },
+    ...(await collectExtensionFacts(tab, rec)),
   };
 }

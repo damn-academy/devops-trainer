@@ -11,14 +11,21 @@
 // its output and identity for the lab facts.
 
 import type { ExecResult, Facts, Machine } from '../../core/types';
-import { cut, filter, splitPipes, type ShellIO } from '../cloudlab/shell';
+import { cut, filter, grep, splitPipes, type ShellIO } from '../cloudlab/shell';
 import type { CozystackTab, Identity } from './platform';
-import { psqlSession, type PsqlSession } from './psql';
-import { GuestConsole } from './guest';
+import { configurePostgres, psqlSession, type PsqlSession } from './psql';
+import { openVmConsole } from './vm/runtime';
 import { Editor } from '../cloudlab/gitops/editor';
 import { newRecorder, orderedByKubectl, remember, type Recorder } from './record';
-import { accountName, storedVerifier, verify } from './credentials';
-import { bi, t } from '../../core/i18n';
+import { accountName, checkPassword, recordConnection, wasManagedAccount } from './credentials';
+import { findRoute, resolveName } from './net/routes';
+import { bi, t, type Bi } from '../../core/i18n';
+import { extensionCommand, extensionCommands, type CommandCtx } from './ext';
+import './extensions';
+import { Contexts, type ClusterEndpoint } from './tenantk8s/contexts';
+import { outputRedirect, base64Filter } from './tenantk8s/pipes';
+import { workspace } from './gitops/repository';
+import { sed, sedArgs, sedFilter } from './sed';
 
 const DIM = '\x1b[2m';
 const BOLD = '\x1b[1m';
@@ -27,19 +34,50 @@ const OFF = '\x1b[0m';
 /** kubectl drain waits forever for a pod a disruption budget protects; one kubectl runs at a time in the tab, so a drain without its own --timeout gets this one. */
 export const DRAIN_TIMEOUT = '240s';
 
-const HELP: [string, string][] = [
-  ['kubectl <args>', 'kubectl against the platform, as the identity chosen above (k is short for it)'],
-  ['kubectl get <what> -w', 'watch the rows change; Ctrl+C stops it'],
-  ['watch [-n SEC] <command>', 'run a command every 2 seconds; Ctrl+C stops it'],
-  ['psql -h <cluster>-rw[.<namespace>] [db]', 'a psql prompt on the Postgres of an application (PGlite); \\q leaves it'],
-  ['virtctl console -n <ns> <vmi>', 'the serial console of a virtual machine; Ctrl+] leaves it'],
-  ['node fail|recover <srv1|srv2|srv3>', 'power a server off (no more heartbeats) or on again'],
-  ['ls, cat <file>', 'the files in your home directory'],
-  ['nano <file>', 'edit a file (Ctrl+S saves, Ctrl+X leaves); vi and edit open the same editor'],
-  ['cp <from> <to>', 'copy a file in your home directory'],
-  ['<cmd> | grep|head|tail|wc|sort', 'filter the output of a command'],
-  ['history, clear, echo', 'the usual shell built-ins'],
+const HELP: [string, Bi][] = [
+  ['kubectl <args>', bi('kubectl к платформе от имени учётной записи, выбранной выше (k — короткая форма)', 'kubectl against the platform, as the identity chosen above (k is short for it)')],
+  ['kubectl get <what> -w', bi('следить, как меняются строки; Ctrl+C останавливает', 'watch the rows change; Ctrl+C stops it')],
+  ['watch [-n SEC] <command>', bi('запускать команду каждые 2 секунды; Ctrl+C останавливает', 'run a command every 2 seconds; Ctrl+C stops it')],
+  ['psql -h <cluster>-rw[.<namespace>] [-U user] [db]', bi('приглашение psql к Postgres приложения; спрашивает пароль (работают PGPASSWORD, PGUSER и ~/.pgpass); \\q выходит', 'a psql prompt on the Postgres of an application; it asks for the password (PGPASSWORD, PGUSER and ~/.pgpass work); \\q leaves it')],
+  ['virtctl console -n <ns> <vmi>', bi('последовательная консоль виртуальной машины; Ctrl+] выходит', 'the serial console of a virtual machine; Ctrl+] leaves it')],
+  ['node fail|recover <srv1|srv2|srv3>', bi('выключить сервер (он перестаёт отвечать) или включить снова', 'power a server off (no more heartbeats) or on again')],
+  ['ls, cat <file>', bi('файлы домашней папки', 'the files in your home directory')],
+  ['nano <file>', bi('редактировать файл (Ctrl+S сохраняет, Ctrl+X выходит); vi и edit открывают тот же редактор', 'edit a file (Ctrl+S saves, Ctrl+X leaves); vi and edit open the same editor')],
+  ['cp <from> <to>', bi('скопировать файл в домашней папке', 'copy a file in your home directory')],
+  ["sed [-i] 's/old/new/' <file>", bi('заменить текст в файле (-i записывает обратно); работает и после конвейера', 'replace text in a file (-i writes it back); also after a pipe')],
+  ['grep [-inv] [-A|-B|-C N] <pattern> <file>', bi('найти строки в файле домашней папки; -n печатает номера строк', 'find lines in a file of your home directory; -n prints line numbers')],
+  ['<cmd> | grep|head|tail|wc|sort|sed', bi('отфильтровать вывод команды', 'filter the output of a command')],
+  ['<cmd> | base64 [-d]', bi('закодировать в base64 (или раскодировать с -d), как данные Secret', 'encode (or decode with -d) base64, as in the data of a Secret')],
+  ['<cmd> > <file>, <cmd> >> <file>', bi('записать (или дописать) вывод команды в файл домашней папки', 'write (or append) the output of a command to a file of your home directory')],
+  ['export NAME=value, $NAME, $(command)', bi('переменные и подстановка команд, как в bash', 'variables and command substitution, as in bash')],
+  ['history, clear, echo, env', bi('обычные встроенные команды оболочки', 'the usual shell built-ins')],
 ];
+
+/**
+ * Help lines of the commands the labs register (ext.ts) without their own:
+ * `help` lists every client the course uses, so a learner in the capstone,
+ * where hints name no commands, knows what the terminal has.
+ */
+const COMMAND_HELP: Record<string, [string, Bi][]> = {
+  git: [['git clone|add|commit|push|pull|status|log', bi('Git с репозиториями лабораторной (http://git.lab/…)', 'Git against the repositories of the lab (http://git.lab/…)')]],
+  cd: [['cd, pwd, mkdir, rm', bi('переходить по папкам и менять файлы домашней папки', 'move around and change the files of your home directory')]],
+  flux: [['flux install|create|get|reconcile …', bi('Flux CLI для кластера тенанта (--kubeconfig или --context этого кластера)', 'the Flux CLI on a tenant cluster (--kubeconfig or --context of that cluster)')]],
+  'kafka-console-producer.sh': [['kafka-console-producer.sh --bootstrap-server <host:9092> --topic <t>', bi('отправлять набранные строки в топик Kafka; Ctrl+C останавливает', 'send the lines you type to a Kafka topic; Ctrl+C stops it')]],
+  'kafka-console-consumer.sh': [['kafka-console-consumer.sh --bootstrap-server <host:9092> --topic <t> [--from-beginning]', bi('читать сообщения топика Kafka', 'read messages of a Kafka topic')]],
+  'kafka-topics.sh': [['kafka-topics.sh --bootstrap-server <host:9092> --list|--describe', bi('топики кластера Kafka', 'the topics of a Kafka cluster')]],
+  'redis-cli': [['redis-cli -h <host> [-a <password>] <command>', bi('клиент Redis (PING, SET, GET, INFO, SENTINEL …)', 'a Redis client (PING, SET, GET, INFO, SENTINEL …)')]],
+  mysql: [['mysql -h <host> -u <user> -p<password> [-D db] [-e "SQL"]', bi('клиент MariaDB', 'a MariaDB client')]],
+  'clickhouse-client': [['clickhouse-client --host <host> --user <u> --password <p> [--query "SQL"]', bi('клиент ClickHouse', 'a ClickHouse client')]],
+  rabbitmqadmin: [['rabbitmqadmin -H <host> -u <user> -p <password> list queues …', bi('клиент управления RabbitMQ', 'the RabbitMQ management client')]],
+  'amqp-publish': [['amqp-declare-queue, amqp-publish, amqp-get --url amqp://…', bi('отправлять и читать сообщения RabbitMQ по AMQP', 'send and read RabbitMQ messages over AMQP')]],
+  aws: [['aws --endpoint-url <url> s3 ls|cp|rm …', bi('клиент S3 для бакетов', 'the S3 client for buckets')]],
+};
+/** The help rows of the terminal: the shell's own, then every command a lab registered. */
+export function helpRows(): [string, string][] {
+  const rows: [string, string][] = HELP.map(([c, d]) => [c, t(d)]);
+  for (const c of extensionCommands()) rows.push(...(c.help ?? c.names.flatMap((n) => (COMMAND_HELP[n] ?? []).map(([cmd, d]): [string, string] => [cmd, t(d)]))));
+  return rows;
+}
 
 const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((res) => {
   if (signal.aborted) return res();
@@ -51,6 +89,17 @@ export interface ShellOptions {
   /** Files of the learner's home directory: name → content. */
   files?: () => Record<string, string>;
   record?: Recorder;
+  onContext?: (context: string) => void;
+  /** Environment variables the lab gives the terminal (a lab's setup, prepare.ts); `export` overrides them. */
+  env?: () => Record<string, string>;
+  /** Called when a command line has finished (the stage saves the platform soon after a change). */
+  onCommand?: (line: string, exit: number) => void;
+  /**
+   * The labs of the course «Основы Cozystack» let the database owner `app` in
+   * without a password and use it as psql's default user, and say so in their
+   * text. Everywhere else psql asks for the password a real server asks for.
+   */
+  trustDatabaseOwner?: boolean;
 }
 
 export class CozyShell implements Machine {
@@ -61,25 +110,40 @@ export class CozyShell implements Machine {
   private session: PsqlSession | null = null;
   /** Set when the one-line Sandbox terminal drives the shell: no raw keys, so no full-screen editor. */
   private oneLine = false;
+  readonly contexts: Contexts;
+  private env: Record<string, string> = {};
+  /** The context the last kubectl or flux of the running line selected. */
+  private ranIn?: string;
 
   constructor(private tab: CozystackTab, private identity: () => Identity, private split: (line: string) => string[], private o: ShellOptions = {}) {
     this.record = o.record ?? newRecorder();
+    workspace.bindFiles(() => this.files());
+    this.contexts = new Contexts(o.onContext, (path) => workspace.path(path));
   }
 
   prompt(): string {
     if (this.session) return this.session.prompt();
-    return `\x1b[32m${this.identity().user.split('@')[0]}@cozystack\x1b[0m:\x1b[34m~\x1b[0m$ `;
+    // The folder `cd` went to, as bash shows it (~, ~/team).
+    return `\x1b[32m${this.identity().user.split('@')[0]}@cozystack\x1b[0m:\x1b[34m${workspace.fs.pretty()}\x1b[0m$ `;
   }
 
   private files(): Record<string, string> {
     return this.o.files?.() ?? {};
   }
 
+  /** What `<(command)` printed, under the /dev/fd path bash would give it; cleared before every line. */
+  private procFiles = new Map<string, string>();
+
+  /** A file a command reads: the output of a process substitution or a file of the home directory. */
+  private readFile(name: string): string | undefined {
+    return this.procFiles.get(name) ?? this.files()[workspace.path(name)];
+  }
+
   complete(line: string): string[] {
     const words = line.split(/\s+/);
     const word = words.at(-1) ?? '';
     const pool = words.length <= 1
-      ? ['kubectl', 'psql', 'virtctl', 'node', 'help', 'clear', 'watch', 'ls', 'cat', 'nano', 'cp', 'history', 'echo']
+      ? ['kubectl', 'psql', 'virtctl', 'node', 'help', 'clear', 'watch', 'ls', 'cat', 'grep', 'nano', 'cp', 'sed', 'export', 'env', 'history', 'echo', ...extensionCommands().flatMap((x) => x.names)]
       : ['get', 'describe', 'delete', 'apply', 'create', 'explain', 'api-resources', 'cordon', 'drain', 'uncordon', 'console', 'nodes', 'pods', 'pvc', 'tenants', 'postgreses', 'vmdisks', 'vminstances', 'applicationdefinitions', 'helmreleases', 'hr', 'resourcequota', 'namespaces', 'storageclasses', 'datavolumes', 'virtualmachines', 'virtualmachineinstances', 'vmi', 'tenant-root', 'tenant-academy', '-n', '-o', 'wide', 'yaml', '-A', '-w', '--ignore-daemonsets', '--delete-emptydir-data', 'srv1', 'srv2', 'srv3', 'fail', 'recover', ...Object.keys(this.files())];
     return [...new Set(pool)].filter((w) => w.startsWith(word) && word.length > 0);
   }
@@ -99,6 +163,11 @@ export class CozyShell implements Machine {
     return { out, exit, effects: cleared ? [{ kind: 'clear' }] : undefined };
   }
 
+  /** Ctrl+C on the prompt: psql clears its query buffer. */
+  cancelLine(): void {
+    this.session?.cancel();
+  }
+
   /** Pane interface (the lab stage): runs one line with streaming output; resolves with the exit code. */
   async run(line: string, io: ShellIO): Promise<number> {
     if (this.session) {
@@ -106,10 +175,13 @@ export class CozyShell implements Machine {
       if (r.quit) this.session = null;
       io.out(r.out);
       this.track(line, 0, r.out, true);
+      this.o.onCommand?.(`psql> ${line.trim()}`, 0);
       return 0;
     }
     const trimmed = line.trim();
     if (!trimmed || trimmed.startsWith('#')) return 0;
+    this.ranIn = undefined;
+    this.procFiles.clear();
     if (trimmed !== this.history.at(-1)) this.history.push(trimmed);
     let captured = '';
     // The command is on record while it runs (exit -1), so a lab can see what a watch has printed so far.
@@ -119,29 +191,122 @@ export class CozyShell implements Machine {
       fact.out = clip(captured);
     };
     const tee: ShellIO = { ...io, out: (s) => { seen(s); io.out(s); }, err: (s) => { seen(s); io.err(s); } };
-    const stages = splitPipes(trimmed);
+    let expanded: string;
+    try { expanded = await this.expand(trimmed, tee); }
+    catch (e) { tee.err(`${(e as Error).message}\n`); fact.exit = 2; return 2; }
+    const code = await this.pipeline(expanded, tee, io, (w) => { fact.wrote = w; });
+    this.lastExit = code;
+    fact.exit = code;
+    fact.out = clip(captured);
+    fact.at = this.record.clock();
+    // The cluster the command went to: kubectl and flux select it from the kubeconfig (tenantk8s/contexts.ts).
+    if (this.ranIn) fact.context = this.ranIn;
+    this.o.onCommand?.(trimmed, code);
+    return code;
+  }
+
+  /** The exit code of the last command line, for `$?`. */
+  private lastExit = 0;
+
+  /**
+   * Parameter and command substitution as bash does it before running a line:
+   * `$NAME`, `${NAME}`, `$?` and `$(command)`, but not inside single quotes.
+   * An unquoted value becomes one word (bash would split it at spaces; the
+   * labs pass keys and passwords this way, which have none); an empty
+   * unquoted value disappears, as in bash.
+   */
+  async expand(line: string, io: ShellIO): Promise<string> {
+    if (!line.includes('$') && !line.includes('<(')) return line;
+    const env = { ...this.o.env?.(), ...this.env };
+    let out = '';
+    let quote: '' | '"' | "'" = '';
+    const put = (value: string) => {
+      if (quote === '"') out += value.replace(/(["\\$`])/g, '\\$1');
+      else if (value) out += `'${value.replace(/'/g, "'\\''")}'`;
+    };
+    for (let i = 0; i < line.length; i++) {
+      const c = line[i];
+      if (quote === "'") { out += c; if (c === "'") quote = ''; continue; }
+      if (c === '\\' && i + 1 < line.length) { out += c + line[++i]; continue; }
+      if (c === '"' || c === "'") { if (!quote) quote = c; else if (quote === c) quote = ''; out += c; continue; }
+      const proc = !quote && c === '<' && line[i + 1] === '(';
+      if (c !== '$' && !proc) { out += c; continue; }
+      const rest = line.slice(i + 1);
+      if (rest.startsWith('(')) {
+        let depth = 0;
+        let q = '';
+        let j = i + 1;
+        for (; j < line.length; j++) {
+          const d = line[j];
+          if (q) { if (d === q) q = ''; continue; }
+          if (d === '"' || d === "'") q = d;
+          else if (d === '(') depth++;
+          else if (d === ')' && --depth === 0) break;
+        }
+        if (j >= line.length) throw new Error('bash: unexpected end of line while looking for matching `)\'');
+        const inner = line.slice(i + 2, j);
+        let buf = '';
+        const cap: ShellIO = { ...io, out: (s) => { buf += s; }, clear: () => {} };
+        this.lastExit = await this.pipeline(await this.expand(inner.trim(), io), cap, cap);
+        if (proc) {
+          // <(command): bash hands the command a pipe named /dev/fd/63.
+          const path = `/dev/fd/${63 + this.procFiles.size}`;
+          this.procFiles.set(path, buf);
+          out += path;
+        } else put(buf.replace(/\n+$/, ''));
+        i = j;
+        continue;
+      }
+      const m = /^(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*)|(\?))/.exec(rest);
+      if (!m || !m[0]) { out += c; continue; }
+      put(m[3] ? String(this.lastExit) : env[m[1] ?? m[2]] ?? '');
+      i += m[0].length;
+    }
+    return out;
+  }
+
+  /** One command line after substitution: an output redirection, pipes and filters. */
+  private async pipeline(line: string, tee: ShellIO, io: ShellIO, onWrote?: (w: { path: string; content: string }) => void): Promise<number> {
+    const redirect = outputRedirect(line);
+    const targets = redirect.target === undefined ? [] : this.split(redirect.target);
+    if (redirect.target !== undefined && targets.length !== 1) { tee.err('error: expected one output file\n'); return 2; }
+    let redirected = '';
+    const output: ShellIO = targets.length ? { ...tee, out: (s) => { redirected += s; } } : tee;
+    const stages = splitPipes(redirect.line);
     let code: number;
-    if (stages.length === 1) code = await this.one(this.split(stages[0]), tee);
+    if (stages.length === 1) code = await this.one(this.split(stages[0]), output);
     else {
       let buf = '';
       const cap: ShellIO = { ...io, out: (s) => { buf += s; }, err: (s) => tee.err(s), clear: () => {} };
       code = await this.one(this.split(stages[0]), cap);
       for (const st of stages.slice(1)) {
         const argv = this.split(st);
-        const r = filter(argv, buf);
+        // A command that reads stdin: … | kubectl apply -f - (or create --raw … -f -).
+        if (argv[0] === 'kubectl' || argv[0] === 'k') {
+          let next = '';
+          code = await this.one(argv, { ...cap, out: (s) => { next += s; } }, buf);
+          buf = next;
+          continue;
+        }
+        let r: string | null;
+        try { r = base64Filter(argv, buf) ?? sedFilter(argv, buf) ?? filter(argv, buf); }
+        catch (e) { tee.err(`${(e as Error).message}\n`); code = 1; buf = ''; break; }
         if (r === null) {
-          tee.err(`${argv[0]}: only grep, head, tail, wc and sort work after a pipe here\n`);
+          tee.err(`${argv[0]}: only kubectl, base64, sed, grep, head, tail, wc and sort work after a pipe here\n`);
           code = 127;
           buf = '';
           break;
         }
         buf = r;
       }
-      tee.out(buf);
+      output.out(buf);
     }
-    fact.exit = code;
-    fact.out = clip(captured);
-    fact.at = this.record.clock();
+    if (targets.length && code === 0) {
+      const path = workspace.path(targets[0]);
+      this.files()[path] = (redirect.append ? this.files()[path] ?? '' : '') + redirected;
+      // What the line left in the file, so that a goal can judge a saved file by its content, whatever command wrote it.
+      onWrote?.({ path, content: this.files()[path].slice(0, 16_384) });
+    }
     return code;
   }
 
@@ -149,29 +314,66 @@ export class CozyShell implements Machine {
     return remember(this.record.typed, { line: inPsql ? `psql> ${line}` : line, at: this.record.clock(), exit, out: clip(out), who: this.identity().id });
   }
 
-  private async one(argv: string[], io: ShellIO): Promise<number> {
+  private async one(argv: string[], io: ShellIO, stdin?: string): Promise<number> {
     // VAR=value before a command sets it for that command only (PGPASSWORD=… psql …).
-    const env: Record<string, string> = {};
+    const env: Record<string, string> = { ...this.o.env?.(), ...this.env };
     while (argv.length > 1 && /^[A-Za-z_][A-Za-z0-9_]*=/.test(argv[0])) {
       const [k, ...v] = argv[0].split('=');
       env[k] = v.join('=');
       argv = argv.slice(1);
     }
+    // NAME=value alone sets a shell variable (PASSWORD=$(… | jq …) in the lessons), kept like an exported one.
+    if (argv.length === 1 && /^[A-Za-z_][A-Za-z0-9_]*=/.test(argv[0])) {
+      const [k, ...v] = argv[0].split('=');
+      this.env[k] = v.join('=');
+      return 0;
+    }
     const [cmd, ...args] = argv;
     if (!cmd) return 0;
     switch (cmd) {
       case 'help':
-        io.out(`${BOLD}Commands${OFF}\n`);
-        for (const [c, d] of HELP) io.out(`  ${c.padEnd(40)} ${DIM}${d}${OFF}\n`);
+        io.out(`${BOLD}${t(bi("Команды", "Commands"))}${OFF}\n`);
+        for (const [c, d] of helpRows()) io.out(`  ${c.padEnd(40)} ${DIM}${d}${OFF}\n`);
         return 0;
       case 'clear': io.clear(); return 0;
       case 'history': this.history.forEach((h, i) => io.out(`${String(i + 1).padStart(5)}  ${h}\n`)); return 0;
-      case 'echo': io.out(`${args.join(' ')}\n`); return 0;
-      case 'ls': io.out(Object.keys(this.files()).sort().join('  ') + (Object.keys(this.files()).length ? '\n' : '')); return 0;
+      case 'export':
+        if (!args.length || args[0] === '-p') {
+          for (const [k, v] of Object.entries({ ...this.o.env?.(), ...this.env }).sort()) io.out(`declare -x ${k}="${v}"\n`);
+          return 0;
+        }
+        for (const a of args) {
+          const m = /^([A-Za-z_][A-Za-z0-9_]*)(?:=(.*))?$/.exec(a);
+          if (!m) { io.err(`export: \`${a}': not a valid identifier\n`); return 1; }
+          if (m[2] !== undefined) this.env[m[1]] = m[2];
+        }
+        return 0;
+      case 'unset': for (const a of args) delete this.env[a]; return 0;
+      case 'env':
+      case 'printenv': {
+        const all = { ...this.o.env?.(), ...this.env };
+        if (args.length) { const v = all[args[0]]; if (v === undefined) return 1; io.out(`${v}\n`); return 0; }
+        for (const [k, v] of Object.entries(all).sort()) io.out(`${k}=${v}\n`);
+        return 0;
+      }
+      case 'echo': {
+        const noNewline = args[0] === '-n';
+        io.out(`${(noNewline ? args.slice(1) : args).join(' ')}${noNewline ? '' : '\n'}`);
+        return 0;
+      }
+      case 'sed': return this.sed(args, io);
+      // grep on files of the home directory (a pipe goes through filter).
+      case 'grep': {
+        const r = grep(args, stdin ?? '', (name) => this.readFile(name));
+        io.out(r.out);
+        if (r.err) io.err(r.err);
+        return r.code;
+      }
+      case 'ls': { workspace.pullFiles(this.files()); const names = workspace.fs.list(workspace.fs.resolve(args[0] ?? '.')); io.out(names.join('  ') + (names.length ? '\n' : '')); return 0; }
       case 'cat': {
         let code = 0;
         for (const f of args) {
-          const t = this.files()[f.replace(/^~\//, '').replace(/^\.\//, '')];
+          const t = this.readFile(f);
           if (t === undefined) {
             io.err(`cat: ${f}: No such file or directory\n`);
             code = 1;
@@ -180,7 +382,7 @@ export class CozyShell implements Machine {
         return code;
       }
       case 'cp': {
-        const [from, to] = args.filter((a) => !a.startsWith('-')).map((f) => f.replace(/^~\//, '').replace(/^\.\//, ''));
+        const [from, to] = args.filter((a) => !a.startsWith('-')).map((f) => workspace.path(f));
         const t = from === undefined ? undefined : this.files()[from];
         if (!from || !to) { io.err('usage: cp <from> <to>\n'); return 1; }
         if (t === undefined) { io.err(`cp: cannot stat '${from}': No such file or directory\n`); return 1; }
@@ -196,11 +398,26 @@ export class CozyShell implements Machine {
       case 'psql': return this.psql(args, io, env);
       case 'virtctl': return this.virtctl(args, io);
       case 'k':
-      case 'kubectl': return this.kubectl(args, io);
-      default:
+      case 'kubectl': return this.kubectl(args, io, env, stdin);
+      default: {
+        if (cmd === 'flux') {
+          // flux selects its cluster as kubectl does; the probe has no effect on the stage's context.
+          try { const probe = new Contexts(undefined, (path) => workspace.path(path)); probe.select(args, env, this.files()); this.ranIn = probe.current; } catch { /* flux reports it */ }
+        }
+        const ext = extensionCommand(cmd);
+        if (ext) return ext.run(this.commandCtx(), args, io, env);
         io.err(`${cmd}: command not found (type help)\n`);
         return 127;
+      }
     }
+  }
+
+  /** What a command registered through ext.ts gets. */
+  private commandCtx(): CommandCtx {
+    return {
+      tab: this.tab, identity: this.identity, files: () => this.files(), record: this.record,
+      allowed: (a) => this.allowed(a), kubectl: (args, io) => this.kubectl(args, io),
+    };
   }
 
   private asArgs(): string[] {
@@ -247,17 +464,68 @@ export class CozyShell implements Machine {
     return out;
   }
 
-  private async kubectl(args: string[], io: ShellIO): Promise<number> {
+  private async kubectl(args: string[], io: ShellIO, env: Record<string, string> = this.env, piped?: string): Promise<number> {
+    let selected: ReturnType<Contexts['select']>;
+    try {
+      selected = this.contexts.select(args, env, this.files());
+      args = selected.args;
+      this.ranIn = this.contexts.current;
+      if (args[0] === 'config') {
+        const r = this.contexts.config(args, selected.config, selected.path, this.files());
+        io.out(r.stdout); return r.code;
+      }
+    } catch (e) { io.err(`${(e as Error).message}\n`); return 1; }
+    const target = selected.endpoint;
+    if (selected.namespace && !args.some((a) => a === '-n' || a.startsWith('--namespace'))) args = [...args, '-n', selected.namespace];
+    // Text home files become literal values for native kubectl create secret/configmap.
+    // This preserves the real API's validation and encoding without exposing the host filesystem.
+    for (let i = 0; i < args.length; i++) {
+      if (args[i] !== '--from-file' && !args[i].startsWith('--from-file=')) continue;
+      const separate = args[i] === '--from-file';
+      const value = separate ? args[i + 1] : args[i].slice(12);
+      if (!value) { io.err('error: --from-file requires a path\n'); return 1; }
+      const eq = value.indexOf('=');
+      const path = eq < 0 ? value : value.slice(eq + 1);
+      const key = eq < 0 ? path.split('/').at(-1)! : value.slice(0, eq);
+      const content = this.readFile(path);
+      if (content === undefined) { io.err(`error: the path "${path}" does not exist\n`); return 1; }
+      args.splice(i, separate ? 2 : 1, `--from-literal=${key}=${content}`);
+    }
     const args0 = args;
     const w = args.findIndex((a) => a === '-w' || a === '--watch' || a === '--watch-only');
-    if (w >= 0 && args[0] === 'get') return this.kubectlWatch(args.filter((_, i) => i !== w), args[w] === '--watch-only', io);
+    if (w >= 0 && args[0] === 'get') return this.kubectlWatch(args.filter((_, i) => i !== w), args[w] === '--watch-only', io, target);
+    if (args[0] === 'wait') return this.kubectlWait(args, io, target);
     const dash = args.indexOf('--');
-    if (args[0] === 'exec' && dash > 0) return this.kubectlExec(args, dash, io);
+    if (!target && args[0] === 'exec' && dash > 0) return this.kubectlExec(args, dash, io);
     if (args[0] === 'edit') {
       io.err('kubectl edit needs an editor; here, write the change in a file and kubectl apply -f it, or use kubectl patch\n');
       return 1;
     }
-    if (['exec', 'attach', 'port-forward', 'proxy', 'logs', 'cp'].includes(args[0])) {
+    if (!target && args[0] === 'logs') {
+      const ns = this.nsOf(args);
+      const positional = args.slice(1).filter((a, i) => !a.startsWith('-') && !['-n', '--namespace', '-c', '--container', '--tail', '--since'].includes(args[i]));
+      const pod = positional[0]?.replace(/^pods?\//, '') ?? '';
+      // Golden 09-access-levels: tenant roles cannot read pods/log.
+      if (!(await this.allowed({ verb: 'get', resource: 'pods', subresource: 'log', namespace: ns, name: pod }))) {
+        io.err(`Error from server (Forbidden): pods "${pod}" is forbidden: User "${this.identity().user}" cannot get resource "pods/log" in API group "" in the namespace "${ns}"\n`);
+        return 1;
+      }
+      const obj = await this.tab.client.getOr(`/api/v1/namespaces/${ns}/pods/${pod}`);
+      if (!obj) { io.err(`Error from server (NotFound): pods "${pod}" not found\n`); return 1; }
+      const { readLogs, subscribeLogs } = await import('./obs/logs');
+      const ci = args.findIndex((a) => a === '-c' || a === '--container'), container = ci >= 0 ? args[ci + 1] : args.find((a) => a.startsWith('--container='))?.slice(12);
+      const ti = args.indexOf('--tail'), tail = Number(ti >= 0 ? args[ti + 1] : args.find((a) => a.startsWith('--tail='))?.slice(7) ?? -1);
+      const allLines = readLogs(ns, pod, container), lines = tail >= 0 ? allLines.slice(-tail || allLines.length) : allLines;
+      io.out(lines.map((l) => args.includes('--timestamps') ? `${l.at} ${l.line}` : l.line).join('\n') + (lines.length ? '\n' : ''));
+      if ((args.includes('-f') || args.includes('--follow')) && !io.signal.aborted) {
+        await new Promise<void>((resolve) => {
+          const stop = subscribeLogs((l) => { if (l.ns === ns && l.pod === pod && (!container || l.container === container)) io.out(`${args.includes('--timestamps') ? `${l.at} ` : ''}${l.line}\n`); });
+          io.signal.addEventListener('abort', () => { stop(); resolve(); }, { once: true });
+        });
+      }
+      return 0;
+    }
+    if (!target && ['exec', 'attach', 'port-forward', 'proxy', 'cp'].includes(args[0])) {
       io.err(`kubectl ${args[0]}: the pods of this platform run no containers; read the state with get and describe (type help)\n`);
       return 1;
     }
@@ -268,8 +536,9 @@ export class CozyShell implements Machine {
     if (fi >= 0) {
       const a = args[fi];
       const path = a === '-f' || a === '--filename' ? args[fi + 1] : a.startsWith('--filename=') ? a.slice(11) : a.slice(2);
-      if (path && path !== '-' && !/^https?:/.test(path)) {
-        const text = this.files()[path.replace(/^~\//, '').replace(/^\.\//, '')];
+      if (path === '-' && piped !== undefined) stdin = piped;
+      else if (path && path !== '-' && !/^https?:/.test(path)) {
+        const text = this.readFile(path);
         if (text === undefined) {
           io.err(`error: the path "${path}" does not exist\n`);
           return 1;
@@ -278,7 +547,7 @@ export class CozyShell implements Machine {
         args = a === '-f' || a === '--filename' ? [...args.slice(0, fi), '-f', '-', ...args.slice(fi + 2)] : [...args.slice(0, fi), '-f', '-', ...args.slice(fi + 1)];
       }
     }
-    const r = await this.tab.kubectl([...args, ...this.asArgs()], stdin);
+    const r = target ? await target.kubectl(args, stdin) : await this.tab.kubectl([...args, ...this.asArgs()], stdin);
     const file = fi >= 0 && stdin !== undefined ? this.fileArg(args0, fi) : undefined;
     const err = this.tidy(r.stderr, args, file);
     if (args[0] === 'drain') {
@@ -286,8 +555,11 @@ export class CozyShell implements Machine {
       io.out(out);
       if (rest) io.err(rest);
     } else {
+      // kubectl logs <workload> says which pod it picked (stderr) before it streams that pod's log.
+      const before = args[0] === 'logs' && /^Found \d+ pods, using pod\//.test(err);
+      if (before) io.err(err);
       io.out(this.tidy(r.stdout, args, file));
-      if (err) io.err(err);
+      if (err && !before) io.err(err);
     }
     if (r.code === 0 && (args[0] === 'apply' || args[0] === 'create')) {
       const ns = stdin ? /^\s+namespace:\s*(\S+)/m.exec(stdin)?.[1] : undefined;
@@ -297,19 +569,49 @@ export class CozyShell implements Machine {
   }
 
   /**
+   * kubectl wait: kubectl's own wait holds the one in-process kubectl for as
+   * long as it waits, and the emulators' kubectl calls (Helm applying the very
+   * release the learner waits for) queue behind it until the timeout. The
+   * condition is checked with `--timeout=0s`, which kubectl reads as «check
+   * once», every second until it holds or the learner's --timeout (kubectl's
+   * default 30s) runs out; the output is that of the last check.
+   */
+  private async kubectlWait(args: string[], io: ShellIO, target?: ClusterEndpoint): Promise<number> {
+    const ti = args.findIndex((a) => a === '--timeout' || a.startsWith('--timeout='));
+    const raw = ti < 0 ? '30s' : args[ti] === '--timeout' ? args[ti + 1] ?? '' : args[ti].slice(10);
+    const timeoutMs = waitTimeoutMs(raw);
+    if (timeoutMs === undefined) { io.err(`error: invalid argument "${raw}" for "--timeout" flag: time: invalid duration "${raw}"\n`); return 1; }
+    const once = [...(ti < 0 ? args : args.filter((_, i) => i !== ti && !(args[ti] === '--timeout' && i === ti + 1))), '--timeout=0s'];
+    const end = Date.now() + timeoutMs;
+    for (;;) {
+      const r = target ? await target.kubectl(once) : await this.tab.kubectl([...once, ...this.asArgs()]);
+      // kubectl 1.37 says «condition not met» for a check with --timeout=0s.
+      const timedOut = r.code !== 0 && /timed out waiting for the condition|condition not met/.test(r.stderr);
+      if (!timedOut || Date.now() >= end || io.signal.aborted) {
+        io.out(this.tidy(r.stdout, args));
+        // The learner waited with a timeout: kubectl reports that as a timeout.
+        const err = this.tidy(r.stderr.replace(/^error: condition not met for (.*)$/m, 'error: timed out waiting for the condition on $1'), args);
+        if (err) io.err(err);
+        return io.signal.aborted && timedOut ? 130 : r.code;
+      }
+      await sleep(Math.min(1000, Math.max(0, end - Date.now())), io.signal);
+    }
+  }
+
+  /**
    * kubectl get -w: kubectl's own watch would hold the one in-process kubectl,
    * so the table is read again every 1.5 s and a row is printed when its
    * object changed, as kubectl prints a watch event. A row whose only change
    * is the growing AGE is the same object, and is not printed again.
    */
-  private async kubectlWatch(args: string[], only: boolean, io: ShellIO): Promise<number> {
+  private async kubectlWatch(args: string[], only: boolean, io: ShellIO, target?: ClusterEndpoint): Promise<number> {
     const seen = new Map<string, string>();
     let first = true;
     const wide = args.includes('-A') || args.includes('--all-namespaces');
     // The AGE column's value, wherever it is: 5s, 2m30s, 3h, 12d...
     const same = (row: string) => row.replace(/(^|\s)\d+(?:d\d+h|h\d+m|m\d+s|[smhd])(?=\s|$)/g, '$1~').replace(/\s+/g, ' ').trim();
     while (!io.signal.aborted) {
-      const r = await this.tab.kubectl([...args, ...this.asArgs()]);
+      const r = target ? await target.kubectl(args) : await this.tab.kubectl([...args, ...this.asArgs()]);
       if (r.code !== 0) {
         io.err(this.tidy(r.stderr || r.stdout, args));
         return r.code;
@@ -380,25 +682,47 @@ export class CozyShell implements Machine {
       io.err(p.stderr || `error: pod ${pod} is not an instance of a Postgres cluster\n`);
       return 1;
     }
-    this.open(`${ns}/${p.stdout.trim()}`, 'postgres', 'postgres', '/var/run/postgresql', io);
+    await this.open(`${ns}/${p.stdout.trim()}`, 'postgres', 'postgres', '/var/run/postgresql', io);
     return 0;
   }
 
   private async psql(args: string[], io: ShellIO, env: Record<string, string> = {}): Promise<number> {
-    let host = '';
-    let user = 'app';
-    let db = '';
-    let password = env.PGPASSWORD;
+    let host = env.PGHOST ?? '';
+    let port = 5432;
+    // libpq: PGUSER, else the name of the operating-system user (the identity's name before @).
+    let user = env.PGUSER ?? (this.o.trustDatabaseOwner ? 'app' : this.identity().user.split('@')[0]);
+    let db = env.PGDATABASE ?? '';
+    let password: string | undefined = env.PGPASSWORD;
+    let command: string | undefined;
+    let sslmode = env.PGSSLMODE;
+    // libpq connection strings: 'host=… user=… dbname=… sslmode=…' as one argument or several words.
+    const conninfo = (word: string) => {
+      for (const kv of word.trim().split(/\s+/)) {
+        const m = /^([a-z_]+)=(.*)$/.exec(kv);
+        if (!m) return false;
+        const [, k, v] = m;
+        if (k === 'host' || k === 'hostaddr') host = v; else if (k === 'port') port = Number(v); else if (k === 'user') user = v;
+        else if (k === 'dbname') db = v; else if (k === 'password') password = v; else if (k === 'sslmode') sslmode = v;
+      }
+      return true;
+    };
     for (let i = 0; i < args.length; i++) {
+      if (!args[i].startsWith('-') && !args[i].includes('://') && /^[a-z_]+=/.test(args[i]) && conninfo(args[i])) continue;
       const uri = /^postgres(?:ql)?:\/\/(?:([^:@/]+)(?::([^@/]*))?@)?([^:/?]+)(?::\d+)?(?:\/([^?]*))?/.exec(args[i]);
       if (uri) {
+        sslmode = /[?&]sslmode=([a-z-]+)/.exec(args[i])?.[1] ?? sslmode;
         if (uri[1]) user = decodeURIComponent(uri[1]);
         if (uri[2] !== undefined) password = decodeURIComponent(uri[2]);
         host = uri[3];
+        port = Number(new URL(args[i]).port || 5432);
         if (uri[4]) db = decodeURIComponent(uri[4]);
       } else if (args[i] === '-h' || args[i] === '--host') host = args[++i] ?? '';
+      else if (args[i] === '-p' || args[i] === '--port') port = Number(args[++i]);
+      else if (args[i].startsWith('--port=')) port = Number(args[i].slice(7));
       else if (args[i] === '-U' || args[i] === '--username') user = args[++i] ?? user;
       else if (args[i] === '-d' || args[i] === '--dbname') db = args[++i] ?? db;
+      else if (args[i] === '-c' || args[i] === '--command') command = args[++i] ?? '';
+      else if (args[i].startsWith('--command=')) command = args[i].slice(10);
       else if (args[i].startsWith('--username=')) user = args[i].slice(11);
       else if (args[i].startsWith('--host=')) host = args[i].slice(7);
       else if (!args[i].startsWith('-')) db = args[i];
@@ -407,15 +731,28 @@ export class CozyShell implements Machine {
       io.err('psql: error: connection to server on socket "/var/run/postgresql/.s.PGSQL.5432" failed: No such file or directory\n\tIs the server running locally and accepting connections on that socket?\n(give the service of a cluster with -h, e.g. psql -h postgres-orders-rw.tenant-academy app)\n');
       return 2;
     }
-    const [svc, nsPart] = host.split('.');
-    const cluster = svc.replace(/-(rw|ro|r)$/, '');
-    const ns = nsPart ?? 'tenant-root';
+    const external = resolveName(host);
+    const tcp = external ? findRoute(host, external, port)?.tcp : undefined;
+    if ((external && tcp?.protocol !== 'postgres') || port !== 5432) {
+      io.err(`psql: error: connection to server at "${host}" (${external ?? host}), port ${port} failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?\n`);
+      return 2;
+    }
+    const [svcPart, nsPart] = host.split('.');
+    const svc = tcp?.service ?? svcPart;
+    // A bare Service name resolves in the namespace of the tenant the identity works in, as from a pod there (DNS search path).
+    const ns = tcp?.ns ?? nsPart ?? this.identity().groups.find((g) => /^tenant-.*-(super-admin|admin|view|use)$/.test(g))?.replace(/-(super-admin|admin|view|use)$/, '') ?? 'tenant-root';
+    const service = await this.tab.client.getOr(`/api/v1/namespaces/${ns}/services/${svc}`);
+    if (tcp && (service?.metadata?.deletionTimestamp || service?.spec?.type !== 'LoadBalancer' || !service?.status?.loadBalancer?.ingress?.some((entry: { ip?: string }) => entry.ip === external))) {
+      io.err(`psql: error: connection to server at "${host}" (${external}), port ${port} failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?\n`);
+      return 2;
+    }
+    const cluster = service?.spec?.selector?.['cnpg.io/cluster'] ?? svc.replace(/-(rw|ro|r|external-write)$/, '');
     const c = await this.tab.kubectl(['get', 'clusters.postgresql.cnpg.io', cluster, '-n', ns, '-o', 'jsonpath={.status.readyInstances}']);
     if (c.code !== 0) {
       io.err(`psql: error: could not translate host name "${host}" to address: Name or service not known\n`);
       return 2;
     }
-    const ip = (await this.tab.kubectl(['get', 'svc', svc, '-n', ns, '-o', 'jsonpath={.spec.clusterIP}'])).stdout.trim() || '10.96.0.10';
+    const ip = external || (await this.tab.kubectl(['get', 'svc', svc, '-n', ns, '-o', 'jsonpath={.spec.clusterIP}'])).stdout.trim() || '10.96.0.10';
     if (!Number(c.stdout)) {
       io.err(`psql: error: connection to server at "${host}" (${ip}), port 5432 failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?\n`);
       return 2;
@@ -425,11 +762,31 @@ export class CozyShell implements Machine {
     // scram-sha-256: the password is asked first, and an unknown role fails the same way as a
     // wrong password, so the answer does not tell which roles exist. The one exception is the
     // database owner `app`, which the tab lets in without a password (the lab text says so).
-    if (user !== 'app') {
-      const template = await this.tab.client.getOr(`/apis/cozystack.io/v1alpha1/namespaces/${ns}/credentialtemplates/${cluster}.${accountName(user)}`);
-      const role = template && (template.spec?.username ?? '') === user ? user : undefined;
+    // Cozystack v1.8.0 postgres/templates/db.yaml: with tls.required (on by default when external is true)
+    // pg_hba is `hostssl all all all scram-sha-256` then `host all all all reject`, for every network client,
+    // pods of the tenant included (values.yaml, tls.required). libpq's default sslmode=prefer uses TLS.
+    const hrValues = (await this.tab.client.getOr(`/apis/helm.toolkit.fluxcd.io/v2/namespaces/${ns}/helmreleases/${cluster}`))?.spec?.values ?? {};
+    const tlsRequired = hrValues.tls?.required ?? !!hrValues.external;
+    const tls = sslmode !== 'disable';
+    const appName = cluster.replace(/^postgres-/, '');
+    const clientIp = tcp ? '192.168.100.1' : '10.244.0.1';
+    if (tlsRequired && !tls) {
+      const refusal = `FATAL:  pg_hba.conf rejects connection for host "${clientIp}", user "${user}", database "${db || user}", no encryption`;
+      recordConnection({ ns, app: appName, kind: 'Postgres', user, result: refusal, tls, address: host });
+      io.err(`psql: error: connection to server at "${host}" (${ip}), port 5432 failed: ${refusal}\n`);
+      return 2;
+    }
+    const template = await this.tab.client.getOr(`/apis/cozystack.io/v1alpha1/namespaces/${ns}/credentialtemplates/${cluster}.${accountName(user)}`);
+    const managed = !!template || wasManagedAccount(ns, cluster, user);
+    // libpq reads a password it was not given from ~/.pgpass: host:port:database:username:password, * matches anything.
+    password ??= pgpass(this.files()['.pgpass'], host, port, db || user, user);
+    if (user === 'app' && !managed && !this.o.trustDatabaseOwner) {
+      // CloudNativePG's default pg_hba rule `host all all all scram-sha-256` (postgresql_conf, 1.30): the owner `app`
+      // signs in with the password CloudNativePG keeps in the Secret <cluster>-app, which a tenant's roles do not
+      // read (cozystack-basics clusterroles.yaml). A restored cluster keeps the roles of its source (physical copy).
       if (password === undefined) {
         if (this.oneLine || !(io.keys ?? io.onKey)) {
+          recordConnection({ ns, app: cluster.replace(/^postgres-/, ''), kind: 'Postgres', user, result: 'fe_sendauth: no password supplied' });
           io.err(`psql: error: connection to server at "${host}" (${ip}), port 5432 failed: fe_sendauth: no password supplied\n`);
           return 2;
         }
@@ -439,13 +796,54 @@ export class CozyShell implements Machine {
         if (typed === null) return 130;
         password = typed;
       }
-      const stored = role ? await storedVerifier(this.tab.client, ns, cluster, role) : undefined;
-      if (!stored || !password || !(await verify(password, stored))) {
+      if (!(await ownerPasswords(this.tab, ns, cluster)).includes(password)) {
+        const error = `FATAL:  password authentication failed for user "${user}"`;
+        recordConnection({ ns, app: cluster.replace(/^postgres-/, ''), kind: 'Postgres', user, result: error, tls, address: host });
+        io.err(`psql: error: connection to server at "${host}" (${ip}), port 5432 failed: ${error}\n`);
+        return 2;
+      }
+    } else if (user !== 'app' || managed) {
+      if (password === undefined) {
+        if (this.oneLine || !(io.keys ?? io.onKey)) {
+          recordConnection({ ns, app: cluster.replace(/^postgres-/, ''), kind: 'Postgres', user, result: 'fe_sendauth: no password supplied' });
+          io.err(`psql: error: connection to server at "${host}" (${ip}), port 5432 failed: fe_sendauth: no password supplied\n`);
+          return 2;
+        }
+        io.out(`Password for user ${user}: `);
+        const typed = await this.readSecret(io);
+        io.out('\n');
+        if (typed === null) return 130;
+        password = typed;
+      }
+      const error = `FATAL:  password authentication failed for user "${user}"`;
+      if (!(await checkPassword(this.tab.client, { ns, app: cluster.replace(/^postgres-/, ''), kind: 'Postgres', user, password: password ?? '', error, tls, address: host }))) {
         io.err(`psql: error: connection to server at "${host}" (${ip}), port 5432 failed: FATAL:  password authentication failed for user "${user}"\n`);
         return 2;
       }
     }
-    this.open(`${ns}/${cluster}`, user, db || user, host, io);
+    const database = db || user;
+    const app = cluster.replace(/^postgres-/, '');
+    // Cozystack postgres/templates/init-script.yaml: each declared database gets
+    // <db>_admin/<db>_readonly roles and per-schema grants; CONNECT stays with
+    // PUBLIC, so an unlisted user connects and is refused on the tables.
+    const values = (await this.tab.client.getOr(`/apis/helm.toolkit.fluxcd.io/v2/namespaces/${ns}/helmreleases/${cluster}`))?.spec?.values ?? {};
+    const declared = !!values.databases?.[database];
+    if (!declared && !['app', 'postgres'].includes(database)) {
+      io.err(`psql: error: connection to server at "${host}" (${ip}), port 5432 failed: FATAL:  database "${database}" does not exist\n`);
+      return 2;
+    }
+    if (declared) await configurePostgres(`${ns}/${cluster}`, values);
+    if (user === 'app' && !managed) recordConnection({ ns, app, kind: 'Postgres', user, result: 'ok', tls, address: host });
+    if (command !== undefined) {
+      // psql -c: one command, its result, and psql exits with 1 when the server returned an error.
+      const session = psqlSession(`${ns}/${cluster}`, user, database, host, declared && user !== 'app');
+      const r = await session.line(/;\s*$/.test(command) || command.trim().startsWith('\\') ? command : `${command};`);
+      if (/^ERROR:/m.test(r.out)) { io.err(r.out); return 1; }
+      io.out(r.out);
+      return 0;
+    }
+    // psql prints the TLS parameters of the session after its banner (shown when the learner chose an sslmode).
+    await this.open(`${ns}/${cluster}`, user, database, host, io, declared && user !== 'app', tls && !!sslmode);
     return 0;
   }
 
@@ -467,21 +865,42 @@ export class CozyShell implements Machine {
     });
   }
 
-  private open(cluster: string, user: string, db: string, host: string, io: ShellIO) {
-    this.session = psqlSession(cluster, user, db, host);
-    io.out('psql (18.1, server 18.1)\nType "help" for help.\n\n');
+  private async open(cluster: string, user: string, db: string, host: string, io: ShellIO, managed = false, ssl = false) {
+    this.session = psqlSession(cluster, user, db, host, managed);
+    io.out(`psql (18.1, server ${await serverVersion(this.tab, cluster)})\n${ssl ? 'SSL connection (protocol: TLSv1.3, cipher: TLS_AES_256_GCM_SHA384, compression: off, ALPN: postgresql)\n' : ''}Type "help" for help.\n\n`);
   }
 
   /** A nano-like full-screen editor on a home file (the gitops lab's editor); raw keys only, so not in the one-line Sandbox terminal. */
+  /** sed on files of the home directory; -i writes the result back (a pipe goes through sedFilter). */
+  private sed(args: string[], io: ShellIO): number {
+    try {
+      const a = sedArgs(args);
+      if (!a.files.length) { io.err('sed: no input files (pipe a command into sed, or name a file)\n'); return 1; }
+      for (const name of a.files) {
+        const path = workspace.path(name);
+        const text = this.files()[path];
+        if (text === undefined) { io.err(`sed: can't read ${name}: No such file or directory\n`); return 2; }
+        const result = sed(a.scripts, text, a);
+        if (a.inPlace) this.files()[path] = result;
+        else io.out(result);
+      }
+      return 0;
+    } catch (e) {
+      io.err(`${(e as Error).message}\n`);
+      return 1;
+    }
+  }
+
   private async edit(cmd: string, args: string[], io: ShellIO): Promise<number> {
-    const f = args.find((a) => !a.startsWith('-'))?.replace(/^~\//, '').replace(/^\.\//, '');
+    const arg = args.find((a) => !a.startsWith('-'));
+    const f = arg ? workspace.path(arg) : undefined;
     if (!f) { io.err(`usage: ${cmd} <file>\n`); return 1; }
-    if (f.includes('/')) { io.err(`${cmd}: ${f}: only files of the home directory can be edited here\n`); return 1; }
     const listen = io.keys ?? io.onKey;
     if (!listen || this.oneLine) { io.err(`${cmd}: this terminal cannot run a full-screen editor\n`); return 1; }
     const files = this.files();
     const ed = new Editor(files[f] ?? '', f, io.cols, io.rows, files[f] === undefined);
-    // As nano by default: Enter starts the new line at the left edge.
+    // GNU nano 8 starts with autoindent off (`set autoindent` turns it on), so
+    // Enter starts the new line at its first column (final pass, 18.12.2026).
     ed.autoIndent = false;
     io.out('\x1b[?1049h\x1b[2J');
     io.out(ed.render());
@@ -528,29 +947,33 @@ export class CozyShell implements Machine {
       io.err(`Can't access VMI ${name}: Internal error occurred: Unable to connect to VM because phase is ${vmi.status?.phase ?? 'Pending'} instead of Running\n`);
       return 1;
     }
-    const iface = vmi.status?.interfaces?.[0] ?? {};
-    const memGi = String(vmi.spec?.domain?.memory?.guest ?? '1Gi');
-    const memoryMi = /Gi$/.test(memGi) ? Number(memGi.slice(0, -2)) * 1024 : Number(memGi.replace(/Mi$/, '')) || 1024;
     const session = remember(this.record.vmSessions, { ns, vm: name, loggedIn: false, at: this.record.clock() });
-    const g = new GuestConsole({ vmi: name, ip: iface.ipAddress ?? '10.244.0.2', mac: iface.mac ?? '02:00:00:00:00:01', memoryMi, diskGi: 1 }, {
-      onLogin: (user) => {
-        session.loggedIn = true;
-        session.user = user;
-      },
+    const g = await openVmConsole(this.tab, vmi, (user) => {
+      session.loggedIn = true;
+      session.user = user;
     });
+    const outputStop = g.onOutput(text => io.out(text));
     io.out(g.start());
     await new Promise<void>((resolve) => {
       const listen = io.keys ?? io.onKey ?? (() => () => {});
-      const stop = listen((d) => {
+      let stop = () => {};
+      let stopClosed = () => {};
+      const finish = () => {
+        stop(); stopClosed();
+        io.signal.removeEventListener('abort', finish);
+        resolve();
+      };
+      stop = listen((d) => {
         const out = g.key(d);
         if (out) io.out(out);
-        if (g.done) {
-          stop();
-          resolve();
-        }
+        if (g.done) finish();
       });
-      io.signal.addEventListener('abort', () => { stop(); resolve(); }, { once: true });
+      stopClosed = g.onClose(finish);
+      io.signal.addEventListener('abort', finish, { once: true });
+      if (io.signal.aborted || g.done) finish();
     });
+    outputStop();
+    g.close();
     return 0;
   }
 
@@ -590,6 +1013,16 @@ export class CozyShell implements Machine {
  * refused eviction ("will retry after 5s") before the line saying its pod
  * was evicted. Returns the merged output and the stderr lines left over.
  */
+/** A kubectl --timeout value (Go duration, or a bare number of seconds) in ms; 0 checks once, negative waits a week. */
+export function waitTimeoutMs(raw: string): number | undefined {
+  if (/^-?\d+$/.test(raw)) { const n = Number(raw); return n < 0 ? 7 * 86400_000 : n * 1000; }
+  const m = /^(-)?((?:\d+(?:\.\d+)?(?:ms|s|m|h))+)$/.exec(raw);
+  if (!m) return undefined;
+  let ms = 0;
+  for (const [, n, u] of m[2].matchAll(/(\d+(?:\.\d+)?)(ms|s|m|h)/g)) ms += Number(n) * { ms: 1, s: 1000, m: 60_000, h: 3_600_000 }[u as 'ms' | 's' | 'm' | 'h'];
+  return m[1] ? 7 * 86400_000 : ms;
+}
+
 export function drainOrder(stdout: string, stderr: string): [string, string] {
   const out = stdout.replace(/\n$/, '').split('\n').filter((l, i, a) => l || i < a.length - 1);
   const rest: string[] = [];
@@ -617,7 +1050,62 @@ export function drainOrder(stdout: string, stderr: string): [string, string] {
   return [merged.length ? `${merged.join('\n')}\n` : '', rest.length ? `${rest.join('\n')}\n` : ''];
 }
 
-/** A command's output as the lab keeps it: the start and the end of a long one. */
-function clip(out: string): string {
-  return out.length > 6000 ? `${out.slice(0, 3000)}\n…\n${out.slice(-3000)}` : out;
+/**
+ * A command's output as the lab keeps it for goals: the start and the end of
+ * a long one, and the warning lines of the middle (a goal looks for one
+ * refusal in the event list of a tenant that a whole course has filled).
+ */
+export function clip(out: string): string {
+  if (out.length <= 40000) return out;
+  const middle = out.slice(20000, -20000).split('\n').filter((l) => /\bWarning\b|forbidden|exceeded quota/.test(l)).join('\n').slice(-20000);
+  return `${out.slice(0, 20000)}\n…\n${middle ? `${middle}\n…\n` : ''}${out.slice(-20000)}`;
+}
+
+/**
+ * The PostgreSQL version the server reports: the tag of the image its
+ * CloudNativePG Cluster runs (status.image, else spec.imageName), which the
+ * postgres chart takes from files/versions.yaml (v1.8.0: v18 -> 18.7, image
+ * ghcr.io/cloudnative-pg/postgresql:18.7-standard-trixie in the goldens'
+ * cnpg-cluster-postgres-orders.yaml).
+ */
+export async function serverVersion(tab: CozystackTab, cluster: string): Promise<string> {
+  const [ns, name] = cluster.split('/');
+  const c = await Promise.resolve(tab.client?.getOr(`/apis/postgresql.cnpg.io/v1/namespaces/${ns}/clusters/${name}`)).catch(() => undefined);
+  const image: string = c?.status?.image ?? c?.spec?.imageName ?? '';
+  return /:(\d+(?:\.\d+)?)/.exec(image)?.[1] ?? '18.7';
+}
+
+/** The password libpq takes from a .pgpass file for this connection (the first matching line), if any. */
+export function pgpass(text: string | undefined, host: string, port: number, db: string, user: string): string | undefined {
+  for (const raw of (text ?? '').split('\n')) {
+    if (!raw.trim() || raw.startsWith('#')) continue;
+    const fields: string[] = [];
+    let cur = '';
+    for (let i = 0; i < raw.length; i++) {
+      if (raw[i] === '\\' && i + 1 < raw.length) { cur += raw[++i]; continue; }
+      if (raw[i] === ':' && fields.length < 4) { fields.push(cur); cur = ''; continue; }
+      cur += raw[i];
+    }
+    fields.push(cur);
+    if (fields.length !== 5) continue;
+    const [h, p, d, u, pw] = fields;
+    const ok = (pattern: string, value: string) => pattern === '*' || pattern === value;
+    if (ok(h, host) && ok(p, String(port)) && ok(d, db) && ok(u, user)) return pw;
+  }
+  return undefined;
+}
+
+/** Passwords the owner `app` of a cluster signs in with: its Secret <cluster>-app, and those of the clusters it was restored from. */
+async function ownerPasswords(tab: CozystackTab, ns: string, cluster: string): Promise<string[]> {
+  const { databaseRestores } = await import('./state/backup-data');
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (let key = `${ns}/${cluster}`; key && !seen.has(key);) {
+    seen.add(key);
+    const [n, c] = key.split('/');
+    const secret = await tab.client.getOr(`/api/v1/namespaces/${n}/secrets/${c}-app`);
+    if (secret?.data?.password) out.push(atob(secret.data.password));
+    key = databaseRestores().find((r) => r.target === key)?.source ?? '';
+  }
+  return out;
 }

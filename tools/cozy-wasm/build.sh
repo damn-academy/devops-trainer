@@ -10,6 +10,7 @@
 #   COZYSTACK_VERSION release tag (v1.8.0)
 #   GO, HELM, PNPM    tools (from PATH)
 #   CONSOLE=0         skip the console build
+#   METHOD_DCE=0      disable the method dead-code-elimination overlay
 set -euo pipefail
 
 COZYSTACK_VERSION=${COZYSTACK_VERSION:-v1.8.0}
@@ -34,6 +35,15 @@ node "$HERE/bundle.mjs" --cozystack "$SRC" --helm "$HELM" --out "$OUT"
 
 # Vendor the modules, then give three of them the js variants kube.wasm uses
 # (tools/kube-wasm/patches/0001, retargeted from the Kubernetes tree to vendor/).
+mkdir -p cmd/cozy-wasm
+cp "$HERE"/src/*.go cmd/cozy-wasm/
+cp "$HERE/../kube-wasm/src/bridge_js.go" cmd/cozy-wasm/
+# The release workflow installs Helm 3; pin the version of the recorded build.
+if [ ! -d vendor/helm.sh/helm/v3/pkg/engine ]; then
+	GOFLAGS=-mod=mod "$GO" get helm.sh/helm/v3@v3.20.1
+	GOFLAGS=-mod=mod "$GO" mod tidy
+	"$GO" mod vendor
+fi
 [ -d vendor ] || "$GO" mod vendor
 python3 - "$HERE/../kube-wasm/patches/0001-build-for-js-wasm.patch" "$WORK/js.patch" <<'EOF'
 import re, sys
@@ -46,11 +56,24 @@ for p in re.split(r'(?=^diff --git )', src, flags=re.M):
 open(sys.argv[2], 'w').write(''.join(keep))
 EOF
 if ! git apply --reverse --check "$WORK/js.patch" 2>/dev/null; then git apply "$WORK/js.patch"; fi
+# Tap is a computed resource, but advertises delete and is watched by GC.
+# Its one-shot Watch must terminate the initial events for WatchList clients.
+for patch in "$HERE"/patches/*.patch; do
+  if ! git apply --reverse --check "$patch" 2>/dev/null; then git apply "$patch"; fi
+done
+build_overlay=()
+if [ "${METHOD_DCE:-1}" = 1 ]; then
+  patch="$HERE/../kube-wasm/patches/0002-go-cmp-no-reflect-method.patch"
+  if ! git apply --reverse --check "$patch" 2>/dev/null; then git apply "$patch"; fi
+  # Keep the template methods the release's charts call through Helm.
+  overlay=$(OVERLAY_TEMPLATE_DIRS="$SRC/packages" python3 "$HERE/../kube-wasm/overlay.py" "$("$GO" env GOROOT)" "$SRC" "$WORK/overlay")
+  build_overlay=(-overlay "$overlay")
+fi
 mkdir -p cmd/cozy-wasm
 cp "$HERE"/src/*.go cmd/cozy-wasm/
 cp "$HERE/../kube-wasm/src/bridge_js.go" cmd/cozy-wasm/
 start=$(date +%s)
-GOOS=js GOARCH=wasm "$GO" build -mod=vendor -p 2 -trimpath -ldflags='-s -w' -o "$OUT/cozy.wasm" ./cmd/cozy-wasm
+GOOS=js GOARCH=wasm "$GO" build "${build_overlay[@]}" -mod=vendor -p 2 -trimpath -ldflags='-s -w' -o "$OUT/cozy.wasm" ./cmd/cozy-wasm
 echo "go build: $(($(date +%s) - start))s"
 ls -l "$OUT/cozy.wasm"
 

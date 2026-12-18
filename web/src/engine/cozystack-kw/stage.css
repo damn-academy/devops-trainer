@@ -3,7 +3,7 @@
 .ckl-card h3 { margin: 0; }
 .ckl-card p { margin: 0; }
 .ckl-done { color: var(--c-ok); font-weight: 600; }
-.ckl-sample { width: 100%; overflow-x: auto; font-size: .78rem; background: var(--term-bg, #1f2228); color: #e6e6e6; padding: .6rem; border-radius: 6px; margin: 0; }
+.ckl-sample { width: 100%; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .78rem; background: var(--term-bg, #1f2228); color: #e6e6e6; padding: .6rem; border-radius: 6px; margin: 0; }
 
 body.ckl-open { overflow: hidden; }
 .ckl-overlay { position: fixed; inset: 0; z-index: 1000; background: var(--bg); display: flex; flex-direction: column; padding: .4rem .8rem .6rem; }
@@ -40,6 +40,15 @@ body.ckl-open { overflow: hidden; }
 .ckl-console iframe { flex: 1; width: 100%; min-height: 0; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
 .ckl-term .cl-pane { flex: 1; }
 .ckl-exam { min-height: 640px; height: 80vh; }
+/* On a narrow screen the nodes stack above the console, so the exam box grows
+   with its content instead of a fixed height: the console then cannot spill
+   over the text below it. The console keeps part of the screen free, so a
+   finger outside it still scrolls the page and not the console's menu. */
+@media (max-width: 1100px) {
+  .ckl-exam { height: auto; min-height: 0; }
+  .ckl-exam .ckl-stage { height: auto; }
+  .ckl-exam .ckl-work { flex: none; height: 70svh; min-height: 420px; }
+}
 
 @media (max-width: 1500px) {
   .ckl-tabs { display: flex; }
@@ -55,3 +64,33 @@ body.ckl-open { overflow: hidden; }
 .ckl-body .cl-goals { position: sticky; bottom: 0; z-index: 1; background: var(--bg); padding-top: .3rem; max-height: 45%; overflow-y: auto; box-shadow: 0 -6px 8px -6px rgba(0, 0, 0, .25); }
 .ckl-wait { margin: auto; max-width: 28rem; text-align: center; color: var(--ink-2); font-size: .9rem; }
 .ckl-console .ckl-wait + iframe { flex: 0 0 0; border: 0; }
+
+/* E2 monitoring panel: full-width charts remain readable on laptop screens. */
+.ckl-tabs { display: flex; }
+.ckl-monitoring { display: none; overflow: auto; padding: .8rem; background: #181b1f; color: #d8d9da; }
+.ckl-work[data-show="monitoring"] { grid-template-columns: 1fr; }
+.ckl-work[data-show="monitoring"] .ckl-console, .ckl-work[data-show="monitoring"] .ckl-term { display: none; }
+.ckl-work[data-show="monitoring"] .ckl-monitoring { display: block; }
+.ckl-metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: .7rem; margin-top: .7rem; }
+.ckl-metric-card { background: #22252b; border: 1px solid #41454c; padding: .7rem; border-radius: 4px; overflow-wrap: anywhere; }
+.ckl-metric-card h3 { font-size: .95rem; margin: 0; }
+.ckl-metric-card p { font-size: .8rem; margin: .5rem 0 .2rem; }
+.ckl-metric-card svg { width: 100%; height: 64px; background: #181b1f; }
+.ckl-metric-card [data-state="firing"] { color: #ff7383; }
+.ckl-reset-box { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.ckl-reset-ask:not([hidden]) { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding: .3rem .5rem; border: 1px solid var(--c-err); border-radius: 6px; background: var(--surface); }
+.ckl-reset-status.err { color: var(--c-err); }
+.ckl-files { margin: 0; font-size: .85rem; color: var(--muted, inherit); }
+.ckl-files code { font-size: .95em; }
+/* .btn sets display, which would beat the hidden attribute of the reset button while its question is open. */
+.ckl-reset-box .ckl-reset[hidden] { display: none; }
+
+/* A phone (final pass, 18.12.2026): in a steps box of 40vh the sticky goals
+   covered a third of it and a line of text. There the steps and their goals
+   flow with the page, the goals after the text of the part, and the page
+   scrolls on to the stage below; the part tabs stay at the top. */
+@media (max-width: 700px) {
+  .ckl-body .cl-ws { height: auto; }
+  .ckl-body .cl-steps { max-height: none; overflow: visible; }
+  .ckl-body .cl-goals { position: static; max-height: none; overflow: visible; box-shadow: none; padding-top: 0; }
+}

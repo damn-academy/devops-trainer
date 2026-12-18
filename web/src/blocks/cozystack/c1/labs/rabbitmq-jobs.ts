@@ -1,0 +1,189 @@
+// Lab c1.rabbitmq-jobs «Очередь задач для счетов» (module 5, lesson
+// cozystack-app-teams.lab-rabbitmq), as the administrator of tenant academy.
+// Facts: packages/apps/rabbitmq of v1.8.0 (users, vhosts.<name>.roles.admin
+// and .readonly; per user a topology User and the Secret
+// rabbitmq-jobs-<user>-credentials visible through tenantsecrets; per role
+// member a Permission: admin configure/write/read ".*", readonly read ".*";
+// the users get no tags, so the management API refuses them). The clients are
+// rabbitmq-c's amqp-tools on AMQP port 5672; the broker's replies are those of
+// rabbit_reader and rabbit_access_control (NOT_ALLOWED on the vhost,
+// ACCESS_REFUSED on a resource).
+
+import { bi } from '../../../../core/i18n';
+import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
+import { NS, ACADEMY, app, connections, isTrue, seenReady, typedOk, BROKERS_QUOTA, ensureQuotaAtLeast } from './apps-common';
+
+const RABBITMQ_BLANK = bi(`apiVersion: apps.cozystack.io/v1alpha1
+kind: RabbitMQ
+metadata:
+  name: jobs
+  namespace: tenant-academy
+spec:
+  replicas: 3
+  size: 2Gi
+  resourcesPreset: t1.small
+  users:
+    billing: {}
+    audit: {}
+    reports: {}
+  vhosts:
+    invoices:
+      roles:
+        admin:
+        - ""          # впишите: пользователь, который публикует и забирает задания
+        readonly:
+        - ""          # впишите: пользователь, который только читает
+`, `apiVersion: apps.cozystack.io/v1alpha1
+kind: RabbitMQ
+metadata:
+  name: jobs
+  namespace: tenant-academy
+spec:
+  replicas: 3
+  size: 2Gi
+  resourcesPreset: t1.small
+  users:
+    billing: {}
+    audit: {}
+    reports: {}
+  vhosts:
+    invoices:
+      roles:
+        admin:
+        - ""          # fill in: the user who publishes and takes tasks
+        readonly:
+        - ""          # fill in: the user who only reads
+`);
+
+type Roles = { admin?: unknown[]; readonly?: unknown[] };
+const roles = (c: CozyFacts): Roles | undefined => ((app(c, 'RabbitMQ', 'jobs')?.spec.vhosts ?? {}) as Record<string, { roles?: Roles }>).invoices?.roles;
+const URL_OF = (user: string) => new RegExp(`--url[= ]amqp://${user}:[^@\\s]+@rabbitmq-jobs(\\.tenant-academy)?(\\.svc)?(:5672)?/invoices\\b`);
+const queue = (c: CozyFacts) => c.clients?.rabbitmq?.[`${NS}/rabbitmq-jobs/invoices/invoices`];
+
+export const rabbitmqJobs: CozyLab = {
+  id: 'c1.rabbitmq-jobs',
+  title: bi('Очередь задач для счетов', 'A task queue for invoices'),
+  intro: bi(
+    'Программа расчёта счетов будет брать задания из очереди, и доступ к этой очереди нужен не всем. Вы опишете в заказе RabbitMQ `jobs` права трёх пользователей на vhost `invoices`, опубликуете задание на счёт и заберёте его, а затем проверите, что пользователь без роли получает отказ брокера.',
+    'The invoicing program will take tasks from a queue, and not everyone needs access to that queue. You will describe the rights of three users on the vhost `invoices` in the order of RabbitMQ `jobs`, publish an invoice task and take it, and then check that a user without a role is refused by the broker.',
+  ),
+  identity: 'academy-admin',
+  panel: 'terminal',
+  prepare: [...ACADEMY],
+  // From module 5 on, the quota the platform team raised before the module (apps-common.ts BROKERS_QUOTA).
+  setup: (s) => ensureQuotaAtLeast(s, BROKERS_QUOTA),
+  files: { 'rabbitmq-jobs.yaml': RABBITMQ_BLANK },
+  sample: {
+    command: 'amqp-get --url=amqp://reports:<password>@rabbitmq-jobs.tenant-academy:5672/invoices -q invoices',
+    output: "logging in to AMQP server: server connection error 530, message: NOT_ALLOWED - access to vhost 'invoices' refused for user 'reports'",
+  },
+  parts: [
+    {
+      id: 'order',
+      title: bi('Заказ с ролями', 'The order with roles'),
+      minutes: '0–10',
+      body: [
+        bi(
+          'Вы работаете как `erin@example.org`, администратор тенанта academy. В заготовке `rabbitmq-jobs.yaml` уже перечислены три пользователя и vhost `invoices`, то есть отдельное пространство очередей со своими правами. Откройте её командой `nano rabbitmq-jobs.yaml` и впишите в роль `admin` пользователя `billing`, а в роль `readonly` — пользователя `audit`. Пользователя `reports` не вписывайте никуда, потому что отчётному сервису очередь счетов не нужна. Отправьте заказ командой `kubectl apply -f rabbitmq-jobs.yaml`.',
+          'You work as `erin@example.org`, the administrator of tenant academy. The draft `rabbitmq-jobs.yaml` already lists three users and the vhost `invoices`, a separate space of queues with rights of its own. Open it with `nano rabbitmq-jobs.yaml` and put the user `billing` in the `admin` role and the user `audit` in the `readonly` role. Leave the user `reports` out of both: the reporting service does not need the invoice queue. Send the order with `kubectl apply -f rabbitmq-jobs.yaml`.',
+        ),
+        bi(
+          'Следите за приложением командой `kubectl get rabbitmqs.apps.cozystack.io -n tenant-academy jobs -w`, пока READY и WORKLOADS не станут True. По ролям чарт создаёт объекты Permission, а topology-operator выдаёт по ним права в самом брокере.',
+          'Watch the application with `kubectl get rabbitmqs.apps.cozystack.io -n tenant-academy jobs -w` until READY and WORKLOADS are True. From the roles the chart creates Permission objects, and topology-operator grants the rights in the broker itself from them.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'ordered',
+          text: bi('RabbitMQ jobs заказан: billing в роли admin, audit в роли readonly, reports без роли', 'RabbitMQ `jobs` is ordered: `billing` in the `admin` role, `audit` in `readonly`, `reports` in none'),
+          hint: bi('Впишите `billing` под `admin:` и `audit` под `readonly:` в `rabbitmq-jobs.yaml`, затем наберите `kubectl apply -f rabbitmq-jobs.yaml`.', 'Put `billing` under `admin:` and `audit` under `readonly:` in `rabbitmq-jobs.yaml`, then type `kubectl apply -f rabbitmq-jobs.yaml`.'),
+          check: (f) => {
+            const r = roles(f.c);
+            const users = Object.keys((app(f.c, 'RabbitMQ', 'jobs')?.spec.users ?? {}) as object);
+            return !!r && JSON.stringify(r.admin) === '["billing"]' && (r.readonly ?? []).includes('audit') && users.includes('reports') && ![...(r.admin ?? []), ...(r.readonly ?? [])].includes('reports');
+          },
+        },
+        {
+          id: 'ready',
+          text: bi('Приложение jobs в состоянии Ready и WorkloadsReady', 'The application `jobs` is Ready and WorkloadsReady'),
+          hint: bi('Наберите `kubectl get rabbitmqs.apps.cozystack.io -n tenant-academy jobs -w` и дождитесь строки, где READY и WORKLOADS равны True.', 'Type `kubectl get rabbitmqs.apps.cozystack.io -n tenant-academy jobs -w` and wait for the row with True under READY and WORKLOADS.'),
+          check: (f) => {
+            const a = app(f.c, 'RabbitMQ', 'jobs');
+            return isTrue(a) && isTrue(a, 'workloadsReady') && seenReady(f.c, /rabbitmqs?/, 'jobs');
+          },
+        },
+      ],
+    },
+    {
+      id: 'password',
+      title: bi('Адрес и пароль', 'Address and password'),
+      minutes: '10–15',
+      body: [
+        bi(
+          'Команда `kubectl get svc -n tenant-academy` покажет Service `rabbitmq-jobs` с портом 5672, по которому программы говорят с брокером по протоколу AMQP. Пароль каждого пользователя чарт кладёт в свой секрет `rabbitmq-jobs-<пользователь>-credentials`, и все они видны через `tenantsecrets`. Прочитайте пароль `billing`: `kubectl get tenantsecret -n tenant-academy rabbitmq-jobs-billing-credentials -o jsonpath=\'{.data.password}\' | base64 -d`.',
+          'The command `kubectl get svc -n tenant-academy` shows the Service `rabbitmq-jobs` with port 5672, on which programs talk to the broker over the AMQP protocol. The chart puts each user’s password into a secret of its own, `rabbitmq-jobs-<user>-credentials`, and all of them are visible through `tenantsecrets`. Read the password of `billing`: `kubectl get tenantsecret -n tenant-academy rabbitmq-jobs-billing-credentials -o jsonpath=\'{.data.password}\' | base64 -d`.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'password',
+          text: bi('Пароль billing прочитан через tenantsecrets', 'The password of `billing` is read through `tenantsecrets`'),
+          hint: bi('Наберите `kubectl get tenantsecret -n tenant-academy rabbitmq-jobs-billing-credentials -o jsonpath=\'{.data.password}\' | base64 -d`.', 'Type `kubectl get tenantsecret -n tenant-academy rabbitmq-jobs-billing-credentials -o jsonpath=\'{.data.password}\' | base64 -d`.'),
+          check: (f) => !!typedOk(f.c, /\bget\s+tenantsecrets?(\.core\.cozystack\.io)?\b.*rabbitmq-jobs-billing-credentials/),
+        },
+      ],
+    },
+    {
+      id: 'task',
+      title: bi('Задание на счёт', 'An invoice task'),
+      minutes: '15–24',
+      body: [
+        bi(
+          'В терминале есть клиенты AMQP из пакета amqp-tools. Адрес брокера они принимают в виде `amqp://<пользователь>:<пароль>@rabbitmq-jobs.tenant-academy:5672/invoices`, где после косой черты стоит имя vhost. Объявите от имени `billing` очередь `invoices`: `amqp-declare-queue --url=amqp://billing:<пароль>@rabbitmq-jobs.tenant-academy:5672/invoices -q invoices -d`, подставив пароль. Ключ `-d` делает очередь долговечной, и она переживёт перезапуск брокера.',
+          'The terminal has the AMQP clients of the amqp-tools package. They take the broker’s address as `amqp://<user>:<password>@rabbitmq-jobs.tenant-academy:5672/invoices`, where the vhost’s name follows the slash. Declare the queue `invoices` as `billing`: `amqp-declare-queue --url=amqp://billing:<password>@rabbitmq-jobs.tenant-academy:5672/invoices -q invoices -d`, with the password filled in. The `-d` flag makes the queue durable: it survives a broker restart.',
+        ),
+        bi(
+          'Опубликуйте задание командой `amqp-publish --url=amqp://billing:<пароль>@rabbitmq-jobs.tenant-academy:5672/invoices -r invoices -b \'{"order":1042}\'`. Ключ `-r` называет очередь, в которую обменник по умолчанию доставит сообщение. Заберите задание командой `amqp-get --url=amqp://billing:<пароль>@rabbitmq-jobs.tenant-academy:5672/invoices -q invoices`: клиент напечатает его тело, а брокер удалит сообщение из очереди, потому что `amqp-get` подтверждает получение сразу. Повторный `amqp-get` ничего не напечатает и завершится с кодом 2: очередь пуста.',
+          'Publish the task: `amqp-publish --url=amqp://billing:<password>@rabbitmq-jobs.tenant-academy:5672/invoices -r invoices -b \'{"order":1042}\'`. The `-r` flag names the queue the default exchange delivers the message to. Take the task with `amqp-get --url=amqp://billing:<password>@rabbitmq-jobs.tenant-academy:5672/invoices -q invoices`: the client prints its body, and the broker removes the message from the queue, because `amqp-get` acknowledges it at once. A second `amqp-get` prints nothing and exits with code 2: the queue is empty.',
+        ),
+        bi(
+          'Прочитайте пароль `audit` тем же способом и попробуйте опубликовать задание от его имени. Брокер примет подключение, но откажет в записи: `ACCESS_REFUSED - write access to exchange \'amq.default\' in vhost \'invoices\' refused for user \'audit\'`. Роль `readonly` даёт только чтение.',
+          'Read the password of `audit` the same way and try to publish a task as that user. The broker accepts the connection but refuses the write: `ACCESS_REFUSED - write access to exchange \'amq.default\' in vhost \'invoices\' refused for user \'audit\'`. The `readonly` role gives reading only.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'published',
+          text: bi('Задание опубликовано от имени billing в очередь invoices', 'A task is published as `billing` to the queue `invoices`'),
+          hint: bi('Сначала объявите очередь командой `amqp-declare-queue`, затем наберите `amqp-publish` с ключами `-r invoices` и `-b`, как в тексте шага.', 'First declare the queue with `amqp-declare-queue`, then type `amqp-publish` with `-r invoices` and `-b`, as in the step’s text.'),
+          check: (f) => queue(f.c) !== undefined && !!typedOk(f.c, /^amqp-publish\b/) && f.c.typed.some((t) => t.exit === 0 && /^amqp-publish\b/.test(t.line) && URL_OF('billing').test(t.line) && /(-r|--routing-key)[ =]invoices\b/.test(t.line)),
+        },
+        {
+          id: 'taken',
+          text: bi('Задание забрано из очереди, очередь пуста', 'The task is taken from the queue, and the queue is empty'),
+          hint: bi('Наберите `amqp-get` с адресом `billing` и ключом `-q invoices`.', 'Type `amqp-get` with the address of `billing` and `-q invoices`.'),
+          check: (f) => (queue(f.c) ?? [1]).length === 0 && f.c.typed.some((t) => t.exit === 0 && /^amqp-get\b/.test(t.line) && URL_OF('billing').test(t.line) && t.out.trim().length > 0),
+        },
+      ],
+    },
+    {
+      id: 'refused',
+      title: bi('Отказ без роли', 'Refused without a role'),
+      minutes: '24–30',
+      body: [
+        bi(
+          'Отчётному сервису доступ к очереди счетов не положен. Сами, без подсказки команды, попробуйте подключиться к vhost `invoices` от имени `reports` с его настоящим паролем и прочитайте, что ответит брокер.',
+          'The reporting service must not have access to the invoice queue. On your own, with no command given, try to connect to the vhost `invoices` as `reports` with its real password and read what the broker answers.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'reports-refused',
+          text: bi('Брокер отказал reports в доступе к vhost invoices', 'The broker refused `reports` access to the vhost `invoices`'),
+          hint: bi('Дело не в пароле: с неверным паролем брокер откажет ещё при входе, и это другой отказ. Возьмите настоящий пароль `reports` из его секрета, как брали пароль `billing`, и подключитесь к тому же vhost любым клиентом из этой лабораторной.', 'The point is not the password: with a wrong password the broker refuses at login, and that is a different refusal. Take the real password of `reports` from its secret the way you took the password of `billing`, and connect to the same vhost with any client of this lab.'),
+          check: (f) => connections(f.c).some((x) => x.ns === NS && x.app === 'jobs' && x.user === 'reports' && /access to vhost 'invoices' refused for user 'reports'/.test(String(x.result))),
+        },
+      ],
+    },
+  ],
+};

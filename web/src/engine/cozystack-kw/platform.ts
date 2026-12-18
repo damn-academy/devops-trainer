@@ -26,7 +26,13 @@ import { KUBEVIRT_CRDS, startKubevirt, type KubevirtEmulator } from './kubevirt'
 import { startQuotaController, type QuotaController } from './quota';
 import { packageStatuses } from './packages';
 import { startCredentials, type CredentialController } from './credentials';
+import { startExtensions, registerState, restoreStateParts } from './ext';
+import type { Checkpoint } from './state/checkpoint';
+import './extensions';
+import { clusterConfig, endpoints } from './tenantk8s/contexts';
+import { configureTenantRuntime, workerRuntime } from './tenantk8s/runtime';
 import { platformWorkloads } from './platform-pods';
+import { lazyCrds, splitCrds, type LazyCrds } from './crd-families';
 
 export const API_IP = '10.96.100.100';
 const PKI = '/etc/cozy/pki';
@@ -52,7 +58,20 @@ export const IDENTITIES: Identity[] = [
   { id: 'academy-view', user: 'frank@example.org', groups: ['tenant-academy-view', 'system:authenticated'] },
 ];
 
+/** Go runtime settings of the two programs (measured in tools/cozy-wasm/README.md). */
+export const GO_MEMORY = {
+  kube: { GOGC: '30', GOMEMLIMIT: '950MiB' },
+  cozy: { GOMEMLIMIT: '96MiB' },
+};
+
+/** kube-apiserver and kube-controller-manager flags that cut memory (tools/cozy-wasm/README.md, E3 memory). */
+export const KUBE_MEMORY_ARGS: { apiserver: string[]; controllerManager: string[] } = {
+  apiserver: [],
+  controllerManager: [],
+};
+
 export interface BootOptions {
+  restore?: Checkpoint;
   kube: Omit<LoadOptions, 'onOutput'>;
   cozy: WebAssembly.Module | string;
   bundle: Bundle | string;
@@ -73,6 +92,12 @@ export interface CozystackTab {
   cnpg: CnpgEmulator;
   quota: QuotaController;
   marks: Record<string, number>;
+  /** Operator CRDs registered on first use (crd-families.ts). */
+  crds: LazyCrds;
+  /** E4: lab-provided tenant-admin kubeconfig for remote Flux reconciliation. */
+  managementKubeconfig?: string;
+  /** A kubeconfig that acts as the ServiceAccount `name` of namespace `ns` against the platform API (context: the tenant's name). */
+  serviceAccountKubeconfig?(ns: string, name: string): string;
   /** A fetch into kube-apiserver as an identity (impersonation of the platform admin, like an OIDC token would carry). */
   fetch(path: string, init?: RequestInitLite, who?: Identity): Promise<Response>;
   kubectl(args: string[], stdin?: string): Promise<{ stdout: string; stderr: string; code: number }>;
@@ -100,16 +125,26 @@ export async function bootCozystack(o: BootOptions): Promise<CozystackTab> {
   const goOut = (fd: number, text: string) => { if (fd === 2 && /^[EF]\d{4}|^Error|panic|fatal|exited/.test(text) && !/fsnotify|manifest file is empty/.test(text)) log(text); };
 
   const bundleP = typeof o.bundle === 'string' ? fetch(o.bundle).then((r) => { if (!r.ok) throw new Error(`${o.bundle}: HTTP ${r.status}`); return r.json() as Promise<Bundle>; }) : Promise.resolve(o.bundle);
-  const kubeLoaded = await loadKubeWasm({ ...o.kube, onOutput: goOut });
+  // Go's wasm memory never shrinks, so the heap's peak during the start
+  // stays for the tab's life. A soft memory limit makes the collector run
+  // before the heap grows past it (tools/cozy-wasm/README.md, E3 memory).
+  const goEnv = (globalThis as { __cozystackGoEnv?: { kube?: Record<string, string>; cozy?: Record<string, string> } }).__cozystackGoEnv;
+  // Compile cozy.wasm while kube.wasm downloads, compiles and starts its runtime.
+  const cozyModule = typeof o.cozy === 'string' ? WebAssembly.compileStreaming(fetch(o.cozy)) : Promise.resolve(o.cozy);
+  void cozyModule.catch(() => {});
+  const kubeLoaded = await loadKubeWasm({ ...o.kube, env: { ...GO_MEMORY.kube, ...o.kube.env, ...goEnv?.kube }, onOutput: goOut });
   mark('kube.wasm loaded');
-  const cozyLoaded = await loadCozyWasm(o.cozy, { onOutput: goOut, env: o.kube.env });
+  const cozyLoaded = await loadCozyWasm(await cozyModule, { onOutput: goOut, env: { ...GO_MEMORY.cozy, ...o.kube.env, ...goEnv?.cozy } });
   mark('cozy.wasm loaded');
   const kube = kubeLoaded.api;
   const cozy = cozyLoaded.api;
   const bundle = await bundleP;
 
+  // Experiments (scripts/cozystack-kw-measure.mjs --kubeargs) append flags.
+  const kubeArgs = (globalThis as { __cozystackKubeArgs?: { apiserver?: string[]; controllerManager?: string[] } }).__cozystackKubeArgs;
   await cozy.writePKI(PKI);
   await kube.start({
+    restore: o.restore?.kube,
     apiserverArgs: [
       `--requestheader-client-ca-file=${PKI}/front-proxy-ca.crt`,
       '--requestheader-allowed-names=front-proxy-client',
@@ -118,8 +153,33 @@ export async function bootCozystack(o: BootOptions): Promise<CozystackTab> {
       '--requestheader-extra-headers-prefix=X-Remote-Extra-',
       `--proxy-client-cert-file=${PKI}/front-proxy-client.crt`,
       `--proxy-client-key-file=${PKI}/front-proxy-client.key`,
+      ...KUBE_MEMORY_ARGS.apiserver, ...(kubeArgs?.apiserver ?? []),
     ],
+    controllerManagerArgs: [...KUBE_MEMORY_ARGS.controllerManager, ...(kubeArgs?.controllerManager ?? [])],
   });
+  // On restore the API objects already exist. Start the stateless API while
+  // kube-apiserver finishes its readiness hooks instead of waiting twice.
+  const startCozy = async () => {
+    pipeListener((a, cb) => kube.listen(a, cb), `${API_IP}:443`, (a, d, c) => cozy.connect(a, d, c), '127.0.0.1:443');
+    pipeListener((a, cb) => cozy.listen(a, cb), KUBE_LINK, (a, d, c) => kube.connect(a, d, c), '127.0.0.1:8080');
+    kubeLoaded.memfs.writeFile(KUBECONFIG, `apiVersion: v1\nkind: Config\nclusters:\n- name: default\n  cluster:\n    server: http://${KUBE_LINK}\nusers:\n- name: default\n  user: {}\ncontexts:\n- name: default\n  context:\n    cluster: default\n    user: default\ncurrent-context: default\n`);
+    await cozy.start([
+      '--secure-port=443', '--bind-address=127.0.0.1',
+      `--tls-cert-file=${PKI}/cozystack-api.crt`, `--tls-private-key-file=${PKI}/cozystack-api.key`,
+      // k8s.io/apiserver DelegatingAuthenticationOptions: an explicit front
+      // proxy CA avoids initially loading the old CA from a restored ConfigMap.
+      `--requestheader-client-ca-file=${PKI}/front-proxy-ca.crt`,
+      '--requestheader-allowed-names=front-proxy-client',
+      '--requestheader-username-headers=X-Remote-User',
+      '--requestheader-group-headers=X-Remote-Group',
+      '--requestheader-extra-headers-prefix=X-Remote-Extra-',
+      `--kubeconfig=${KUBECONFIG}`, `--authentication-kubeconfig=${KUBECONFIG}`, `--authorization-kubeconfig=${KUBECONFIG}`,
+      '--serve-sdn=false', '--enable-priority-and-fairness=false', '--profiling=false',
+    ]);
+  };
+  const startingCozy = o.restore ? startCozy() : undefined;
+  // The await below observes the error after the native API readiness check.
+  void startingCozy?.catch(() => {});
   await kube.ready();
   mark('kube-apiserver ready');
 
@@ -133,31 +193,28 @@ export async function bootCozystack(o: BootOptions): Promise<CozystackTab> {
     return r.stdout;
   };
 
-  // CRDs first (create, not apply: the CloudNativePG CRD is larger than the last-applied annotation allows).
-  await must('CRDs', ['create', '-f', '-'], [bundle.crds, KUBEVIRT_CRDS].join('\n---\n'));
-  await must('CRDs established', ['wait', '--for=condition=Established', 'crd', '--all', '--timeout=120s']);
-  mark('CRDs established');
-  await must('platform', ['create', '-f', '-'], [
-    'apiVersion: v1\nkind: Namespace\nmetadata:\n  name: cozy-system',
-    'apiVersion: v1\nkind: Namespace\nmetadata:\n  name: cozy-monitoring',
-    STORAGE_CLASSES,
-    bundle.platform,
-  ].join('\n---\n'));
-  await must('ApplicationDefinitions', ['create', '-f', '-'], bundle.definitions);
-  if (bundle.kubevirt) await must('instance types', ['create', '-f', '-'], bundle.kubevirt);
-  if (bundle.packages) await must('packages', ['create', '-f', '-'], bundle.packages);
-  await must('cozystack-api wiring', ['create', '-f', '-'], apiWiring());
-  mark('platform objects applied');
+  // The catalog operators' CRDs wait for their first release (crd-families.ts).
+  const { eager, lazy } = splitCrds(bundle.crds);
+  const crds = lazyCrds(lazy, kubectl, log);
+  if (!o.restore) {
+    // CRDs first (create, not apply: the CloudNativePG CRD is larger than the last-applied annotation allows).
+    await must('CRDs', ['create', '-f', '-'], [...eager, KUBEVIRT_CRDS].join('\n---\n'));
+    await must('CRDs established', ['wait', '--for=condition=Established', 'crd', '--all', '--timeout=120s']);
+    mark('CRDs established');
+    await must('platform', ['create', '-f', '-'], [
+      'apiVersion: v1\nkind: Namespace\nmetadata:\n  name: cozy-system',
+      'apiVersion: v1\nkind: Namespace\nmetadata:\n  name: cozy-monitoring',
+      STORAGE_CLASSES,
+      bundle.platform,
+    ].join('\n---\n'));
+    await must('ApplicationDefinitions', ['create', '-f', '-'], bundle.definitions);
+    if (bundle.kubevirt) await must('instance types', ['create', '-f', '-'], bundle.kubevirt);
+    if (bundle.packages) await must('packages', ['create', '-f', '-'], bundle.packages);
+    await must('cozystack-api wiring', ['create', '-f', '-'], apiWiring());
+    mark('platform objects applied');
+  }
 
-  pipeListener((a, cb) => kube.listen(a, cb), `${API_IP}:443`, (a, d, c) => cozy.connect(a, d, c), '127.0.0.1:443');
-  pipeListener((a, cb) => cozy.listen(a, cb), KUBE_LINK, (a, d, c) => kube.connect(a, d, c), '127.0.0.1:8080');
-  kubeLoaded.memfs.writeFile(KUBECONFIG, `apiVersion: v1\nkind: Config\nclusters:\n- name: default\n  cluster:\n    server: http://${KUBE_LINK}\nusers:\n- name: default\n  user: {}\ncontexts:\n- name: default\n  context:\n    cluster: default\n    user: default\ncurrent-context: default\n`);
-  await cozy.start([
-    '--secure-port=443', '--bind-address=127.0.0.1',
-    `--tls-cert-file=${PKI}/cozystack-api.crt`, `--tls-private-key-file=${PKI}/cozystack-api.key`,
-    `--kubeconfig=${KUBECONFIG}`, `--authentication-kubeconfig=${KUBECONFIG}`, `--authorization-kubeconfig=${KUBECONFIG}`,
-    '--serve-sdn=false', '--enable-priority-and-fairness=false', '--profiling=false',
-  ]);
+  await (startingCozy ?? startCozy());
   await cozy.ready();
   mark('cozystack-api ready');
   for (let i = 0; ; i++) {
@@ -168,32 +225,75 @@ export async function bootCozystack(o: BootOptions): Promise<CozystackTab> {
   }
   mark('apps.cozystack.io available');
 
+  if (o.restore) await restoreStateParts(o.restore.parts);
   const nodes = await startNodes(client, log);
   mark('three nodes registered');
   // The platform's agents and services, with their requests: the scheduler and the DaemonSet controller place them.
-  await must('platform workloads', ['apply', '-f', '-'], platformWorkloads());
+  if (!o.restore) await must('platform workloads', ['apply', '-f', '-'], platformWorkloads());
   mark('platform pods placed');
   const chartVersion = bundle.cozystack.replace(/^v/, '');
-  const helm: HelmEmulator = startHelmEmulator(client, kubectl, bundle, chartVersion, log);
+  const helm: HelmEmulator = startHelmEmulator(client, kubectl, bundle, chartVersion, log, crds);
   const cnpg: CnpgEmulator = startCnpg(client, log, o.stepMs);
   const kubevirt: KubevirtEmulator = startKubevirt(client, log, o.stepMs);
   const quota: QuotaController = startQuotaController(client, log);
   const credentials: CredentialController = startCredentials(client, log);
+  configureTenantRuntime((state) => workerRuntime({ ...o.kube, wasmModule: kubeLoaded.module, env: { ...o.kube.env, GOGC: '50', GOMEMLIMIT: '256MiB' } }, state));
+  // E4: the lab may give this kubeconfig to Flux; every request keeps tenant RBAC.
+  const managementServer = 'https://management.tenant-academy.tab.invalid';
+  const managementToken = crypto.randomUUID();
+  const academyAdmin = IDENTITIES.find((i) => i.id === 'academy-admin')!;
+  const managementClient = new Kube((path, init) => fetchAs(path, init, academyAdmin));
+  endpoints.set(managementServer, { server: managementServer, token: managementToken, client: managementClient,
+    kubectl: (args, stdin) => args.some((a) => /^(--as(?:-group|-uid)?|--server|--token|--username|--password|--client-certificate|--client-key)(=|$)/.test(a) || a === '-s')
+      ? Promise.resolve({ code: 1, stdout: '', stderr: 'error: credential and server overrides are not supported for an in-tab kubeconfig\n' })
+      : kubectl([...args, `--as=${academyAdmin.user}`, ...academyAdmin.groups.map((g) => `--as-group=${g}`)], stdin),
+  });
+  const managementState = { async save() { return endpoints.get(managementServer)?.token; }, async load(data: unknown) { if (typeof data !== 'string') throw new Error('invalid management credential state'); const endpoint = endpoints.get(managementServer); if (endpoint) endpoint.token = data; } };
+  registerState('e4-management', managementState);
+  // Registered after restoreStateParts above ran: a saved Flux kubeconfig keeps its token.
+  if (o.restore && Object.hasOwn(o.restore.parts, 'e4-management')) await managementState.load(o.restore.parts['e4-management']);
+  // A kubeconfig with the token of a ServiceAccount of a tenant: the way a platform team hands a
+  // program (Flux) a tenant level such as `admin`. Requests act as system:serviceaccount:<ns>:<name>,
+  // so RBAC decides by the account's RoleBindings. Endpoints are keyed `<server>#<token>`.
+  const saTokens = new Map<string, string>();
+  const saEndpoint = (key: string, token: string) => {
+    const [ns, name] = key.split('/');
+    const who: Identity = { id: `sa:${key}`, user: `system:serviceaccount:${ns}:${name}`, groups: ['system:serviceaccounts', `system:serviceaccounts:${ns}`, 'system:authenticated'] };
+    endpoints.set(`${managementServer}#${token}`, { server: managementServer, token, client: new Kube((path, init) => fetchAs(path, init, who)),
+      kubectl: (args, stdin) => args.some((a) => /^(--as(?:-group|-uid)?|--server|--token|--username|--password|--client-certificate|--client-key)(=|$)/.test(a) || a === '-s')
+        ? Promise.resolve({ code: 1, stdout: '', stderr: 'error: credential and server overrides are not supported for an in-tab kubeconfig\n' })
+        : kubectl([...args, `--as=${who.user}`, ...who.groups.filter((g) => g !== 'system:authenticated').map((g) => `--as-group=${g}`)], stdin) });
+  };
+  const saState = { async save() { return [...saTokens]; }, async load(data: unknown) { if (!Array.isArray(data)) throw new Error('invalid service account state'); for (const [k, t] of data as [string, string][]) { saTokens.set(k, t); saEndpoint(k, t); } } };
+  registerState('e4-service-accounts', saState);
+  if (o.restore && Object.hasOwn(o.restore.parts, 'e4-service-accounts')) await saState.load(o.restore.parts['e4-service-accounts']);
+  const extensions = startExtensions({ client, kubectl, log, stepMs: o.stepMs });
   // The package operator's status (reconciliation succeeded), written once: nothing in the tab changes packages.
-  if (bundle.packages) void packageStatuses(client).then(() => mark('package statuses written'), (e) => log(`packages: ${(e as Error).message}`));
+  if (bundle.packages && !o.restore) void packageStatuses(client).then(() => mark('package statuses written'), (e) => log(`packages: ${(e as Error).message}`));
+  if (o.restore) mark('saved state restored');
 
   return {
-    kube, cozy, bundle, client, nodes, kubevirt, cnpg, quota, marks,
+    kube, cozy, bundle, client, nodes, kubevirt, cnpg, quota, marks, crds,
+    get managementKubeconfig() { return clusterConfig('academy', managementServer, endpoints.get(managementServer)?.token ?? managementToken); },
+    serviceAccountKubeconfig(ns: string, name: string) {
+      const key = `${ns}/${name}`;
+      let token = saTokens.get(key);
+      if (!token) { token = crypto.randomUUID(); saTokens.set(key, token); saEndpoint(key, token); }
+      return clusterConfig(ns.replace(/^tenant-/, ''), managementServer, token);
+    },
     loaded: { kube: kubeLoaded, cozy: cozyLoaded },
     fetch: fetchAs,
     kubectl,
     stop() {
+      endpoints.delete(managementServer);
+      for (const t of saTokens.values()) endpoints.delete(`${managementServer}#${t}`);
       nodes.stop();
       helm.stop();
       cnpg.stop();
       kubevirt.stop();
       quota.stop();
       credentials.stop();
+      for (const e of extensions) e.stop();
     },
   };
 }

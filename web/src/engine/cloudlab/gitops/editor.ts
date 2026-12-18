@@ -1,6 +1,7 @@
 // A small full-screen text editor for the terminal, in the spirit of nano:
 // arrows, Home/End, PgUp/PgDn, typing, Enter, Backspace, Delete, Tab (two
-// spaces, for YAML), Ctrl-K to cut a line, Ctrl-S (or Ctrl-O) to save,
+// spaces, for YAML), Ctrl-K to cut a line, Ctrl-Z to undo and Ctrl-Y to redo
+// (a terminal sends Ctrl-Shift-Z as Ctrl-Z), Ctrl-S (or Ctrl-O) to save,
 // Ctrl-X to exit (asking to save a modified buffer). The class is a pure
 // state machine: feed it the bytes the terminal sends, draw what render()
 // returns.
@@ -26,6 +27,11 @@ export class Editor {
   private lastWasCut = false;
   /** Carry the indentation to a new line on Enter (nano does not by default; the gitops lab's editor does). */
   autoIndent = true;
+  /** Buffer states before each change, for Ctrl-Z, and the undone ones, for Ctrl-Y. */
+  private undoStack: { lines: string[]; row: number; col: number; modified: boolean }[] = [];
+  private redoStack: { lines: string[]; row: number; col: number; modified: boolean }[] = [];
+  /** Typing one character after another on a line is one step of undo, as in editors. */
+  private typingRow = -1;
 
   constructor(text: string, readonly name: string, public cols = 80, public rows = 24, readonly isNew = false) {
     this.lines = text.replace(/\n$/, '').split('\n');
@@ -33,7 +39,9 @@ export class Editor {
   }
 
   text(): string {
-    return this.lines.join('\n') + '\n';
+    // The empty line a cut of the last line leaves behind is not part of the file.
+    const lines = this.lines.length > 1 && this.lines.at(-1) === '' ? this.lines.slice(0, -1) : this.lines;
+    return lines.join('\n') + '\n';
   }
 
   private get height(): number {
@@ -85,6 +93,23 @@ export class Editor {
       if (k === '\x03' || k === '\x1b') { this.asking = false; this.status = '[ Cancelled ]'; }
       return undefined;
     }
+    if (k === '\x1a' || k === '\x19') {
+      const [from, to] = k === '\x1a' ? [this.undoStack, this.redoStack] : [this.redoStack, this.undoStack];
+      const state = from.pop();
+      if (state) {
+        to.push(this.snapshot());
+        this.lines = state.lines;
+        this.row = state.row;
+        this.col = state.col;
+        this.modified = state.modified;
+        this.status = k === '\x1a' ? '[ Undid the last change ]' : '[ Redid the change ]';
+      } else this.status = k === '\x1a' ? '[ Nothing to undo ]' : '[ Nothing to redo ]';
+      this.typingRow = -1;
+      this.clamp();
+      return undefined;
+    }
+    const before = this.snapshot();
+    const typing = k.length === 1 && k >= ' ' && k !== '\x7f';
     const name = KEYS[k];
     const line = this.lines[this.row];
     if (k !== '\x0b') this.lastWasCut = false;
@@ -128,8 +153,11 @@ export class Editor {
     } else if (k === '\x0b') {
       if (!this.lastWasCut) this.cut = [];
       this.cut.push(line);
-      if (this.lines.length > 1) this.lines.splice(this.row, 1);
-      else this.lines[0] = '';
+      // As nano: cutting the last line leaves the cursor on an empty line below
+      // the text, not at the end of the line above, so the next typing starts a
+      // line of its own (personas C1, 17.12.2026).
+      if (this.lines.length > 1 && this.row < this.lines.length - 1) this.lines.splice(this.row, 1);
+      else this.lines[this.row] = '';
       this.col = 0;
       this.lastWasCut = true;
       this.modified = true;
@@ -145,8 +173,18 @@ export class Editor {
       this.col++;
       this.modified = true;
     }
+    if (this.lines.length !== before.lines.length || this.lines.some((l, i) => l !== before.lines[i])) {
+      if (!(typing && this.typingRow === before.row)) this.undoStack.push(before);
+      if (this.undoStack.length > 200) this.undoStack.shift();
+      this.redoStack = [];
+      this.typingRow = typing ? this.row : -1;
+    } else if (!typing) this.typingRow = -1;
     this.clamp();
     return undefined;
+  }
+
+  private snapshot() {
+    return { lines: [...this.lines], row: this.row, col: this.col, modified: this.modified };
   }
 
   /** The whole screen as ANSI output. */
@@ -165,7 +203,7 @@ export class Editor {
     }
     const st = this.status ? inv(` ${this.status} `) : '';
     s += '\x1b[2K' + ' '.repeat(Math.max(0, Math.floor((w - this.status.length - 2) / 2))) + st + '\r\n';
-    const help = this.asking ? ' Y Yes    N No    ^C Cancel' : ' ^S Save    ^X Exit    ^K Cut line    ^U Paste    arrows Move';
+    const help = this.asking ? ' Y Yes    N No    ^C Cancel' : ' ^S Save    ^X Exit    ^K Cut line    ^U Paste    ^Z Undo    ^Y Redo    arrows Move';
     s += '\x1b[2K' + help.slice(0, w).replace(/(\^[A-Z]|Y|N)(?= )/g, (m) => inv(m));
     s += `\x1b[${this.row - this.top + 2};${this.col - left + 1}H\x1b[?25h`;
     return s;

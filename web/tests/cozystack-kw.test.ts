@@ -13,6 +13,9 @@ import { afterAll, describe, expect, it } from 'vitest';
 import { ChunkedDecoder, httpRequest, type ByteConn } from '../src/engine/cozystack-kw/http';
 import { chartFor, metadataField, renderRelease, withLabels, type Bundle } from '../src/engine/cozystack-kw/helm';
 import { identityHeaders, IDENTITIES, type CozystackTab } from '../src/engine/cozystack-kw/platform';
+import { hardTimeout } from './heavy-timeout';
+
+hardTimeout('cozystack-kw');
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -214,7 +217,11 @@ describe.skipIf(!enabled)('cozystack-kw: Cozystack in kube.wasm, end to end', ()
     const { CozyShell } = await import('../src/engine/cozystack-kw/shell');
     const { splitArgs } = await import('../src/engine/kube-wasm/loader');
     const sh = new CozyShell(tab, () => IDENTITIES[0], splitArgs);
-    expect((await sh.exec('psql -h postgres-db-rw app')).out).toContain('psql (18');
+    // CloudNativePG's pg_hba asks every network client for a password; the owner's is in the Secret postgres-db-app.
+    expect((await sh.exec('psql -h postgres-db-rw -U app app')).out).toContain('fe_sendauth: no password supplied');
+    expect((await sh.exec('PGPASSWORD=wrong psql -h postgres-db-rw -U app app')).out).toContain('password authentication failed for user "app"');
+    const owner = await tab.kubectl(['get', 'secret', 'postgres-db-app', '-n', 'tenant-root', '-o', 'jsonpath={.data.password}']);
+    expect((await sh.exec(`PGPASSWORD=${atob(owner.stdout)} psql -h postgres-db-rw -U app app`)).out).toContain('psql (18');
     expect(sh.prompt()).toBe('app=> ');
     expect((await sh.exec('CREATE TABLE notes (id int, body text);')).out).toBe('CREATE TABLE\n');
     expect((await sh.exec("INSERT INTO notes VALUES (1, 'hello');")).out).toBe('INSERT 0 1\n');

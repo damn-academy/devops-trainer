@@ -147,6 +147,8 @@ export class GuestConsole {
       case 'cat':
         if (a[0] === '/etc/cirros/version') return out('0.6.3');
         if (a[0] === '/etc/hostname') return out('cirros');
+        // MemTotal is the memory the guest booted with: CirrOS has no virtio_mem, so hotplugged memory never shows here.
+        if (a[0] === '/proc/meminfo') return out([`MemTotal:       ${String(totalKb).padStart(8)} kB`, `MemFree:        ${String(totalKb - 61620).padStart(8)} kB`, `MemAvailable:   ${String(totalKb - 52000).padStart(8)} kB`].join('\n'));
         return out(`cat: can't open '${a[0] ?? ''}': No such file or directory`);
       case 'echo': return out(a.join(' '));
       case 'ls': return out('');

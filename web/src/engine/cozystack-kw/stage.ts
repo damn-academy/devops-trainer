@@ -18,12 +18,20 @@ import type { Stage } from '../workshop/types';
 import type { CozyFacts, CozyLab, CozyStepFacts, IdentityId } from './lab-types';
 import type { CozystackTab, Identity } from './platform';
 import type { Recorder } from './record';
-import { prepareLab } from './prepare';
+import { prepareLab, type LaidOut } from './prepare';
 import { ASSETS, IDENTITY_LABELS, countOf, kubeSource } from './widget';
+import { resetButton } from './reset-confirm';
 import './stage.css';
+import { checkpoints, checkpointKey, indexedDBStore, platformScope, readCheckpoint, type PlatformScope } from './state/checkpoint';
+import { session } from './state/session';
 
 const L = {
+  discarded: bi('Версия платформы изменилась. Сохранённое состояние удалено.', 'The platform version changed. The saved state was discarded.'), // ru-review
+  invalid: bi('Сохранённое состояние повреждено. Платформа запустится заново.', 'The saved state is damaged. The platform will start fresh.'), // ru-review
+  saveFailed: bi('Не удалось сохранить платформу.', 'Could not save the platform.'), // ru-review
+  saved: bi('Платформа сохранена', 'Platform saved'), // ru-review
   checking: bi('Проверяем файлы платформы', 'Checking the platform files'),
+  switching: bi('Эта работа идёт на своей платформе, а во вкладке помещается только одна платформа, поэтому страница сохранит текущую и перезагрузится. После перезагрузки откройте работу ещё раз.', 'This work runs on a platform of its own, and a tab holds only one platform, so the page will save the current one and reload. After the reload, open the work again.'),
   starting: bi('Платформа запускается', 'The platform is starting'),
   preparing: bi('Готовим лабораторную', 'Preparing the lab'),
   missing: bi('Лабораторные этого курса на сайте пока не опубликованы: файлов платформы нет, поэтому запустить её здесь нельзя.', 'The labs of this course are not published on this site yet: the platform files are missing, so the lab cannot run here.'),
@@ -31,6 +39,7 @@ const L = {
   nodes: bi('Серверы', 'Servers'),
   console: bi('Консоль', 'Console'),
   terminal: bi('Терминал', 'Terminal'),
+  monitoring: bi('Мониторинг', 'Monitoring'), // ru-review
   off: bi('Выключить', 'Power off'),
   on: bi('Включить', 'Power on'),
   offTitle: bi('Выключить сервер: он перестанет отправлять сигналы, как при отключении питания', 'Power the server off: it stops sending heartbeats, as if it lost power'),
@@ -40,11 +49,15 @@ const L = {
   reached: bi('Цель достигнута', 'Goal reached'),
   greeting: bi('Наберите \x1b[1mhelp\x1b[0m, чтобы увидеть команды этого терминала.', 'Type \x1b[1mhelp\x1b[0m for the commands of this terminal.'),
   nowAs: bi('Теперь команды выполняются от имени', 'Commands now run as'),
+  laid: bi('Заготовки этой лабораторной в домашней папке:', 'This lab’s drafts in your home folder:'), // ru-review
+  kept: bi('Уже начатые вами в этой лабораторной файлы оставлены как есть:', 'Files you already started in this lab are left as they are:'), // ru-review
+  moved: bi('Файл прошлой работы с тем же именем сохранён как', 'The file of an earlier lab with the same name is kept as'), // ru-review
   consoleLoading: bi('Консоль загружается: страница консоли и её первые запросы к API занимают до минуты.', 'The console is loading: its page and its first API requests take up to a minute.'),
 };
 
 /** The platform's boot steps (platform.ts marks), as the status line shows them. */
 const MARKS: Record<string, ReturnType<typeof bi>> = {
+  'saved state restored': bi('сохранённое состояние восстановлено', 'saved state restored'), // ru-review
   'kube.wasm loaded': bi('kube.wasm загружен', 'kube.wasm loaded'),
   'cozy.wasm loaded': bi('cozy.wasm загружен', 'cozy.wasm loaded'),
   'kube-apiserver ready': bi('kube-apiserver готов', 'kube-apiserver ready'),
@@ -63,17 +76,55 @@ interface Platform {
   record: Recorder;
   files: Record<string, string>;
   identity: IdentityId;
+  /** The terminal's environment from the lab's setup (prepare.ts). */
+  env?: Record<string, string>;
   identities: Identity[];
+  goals: Record<string, [string, number][]>;
+  origins: Record<string, string>;
+  laidOut?: LaidOut;
+  checkpoint: ReturnType<typeof checkpoints>;
+  scope: PlatformScope;
+  saveError?: string;
 }
 
 let platformP: Promise<Platform> | null = null;
+let platformScopeNow: PlatformScope | undefined;
+let activePlatform: Platform | undefined;
+
+/** Also callable from the lab card when a damaged snapshot prevented boot. */
+/** The lab a reset was asked from: after the reload it opens again and boots the clean platform with its progress in sight. */
+export const REOPEN_KEY = 'ckl-reopen';
+
+export async function resetPlatform(scope: PlatformScope = 'course', reopen?: string): Promise<void> {
+  if (activePlatform && activePlatform.scope === scope) await activePlatform.checkpoint.reset();
+  else if (scope !== null) await indexedDBStore(scope).clear();
+  // Without it the reload left the learner at the bottom of the lesson with the lab closed,
+  // and the clean start looked like a hang (final pass, 18.12.2026).
+  if (reopen) try { sessionStorage.setItem(REOPEN_KEY, reopen); } catch { /* private mode: the card stays closed */ }
+  location.reload();
+}
 const progress: string[] = [];
 let listeners: ((s: string) => void)[] = [];
 
 export class AssetsMissing extends Error {}
 
-/** Boots the platform once per page visit; later calls return the same one. */
-export function ensurePlatform(status: (s: string) => void = () => {}): Promise<Platform> {
+/**
+ * Boots the platform once per page visit; later calls return the same one.
+ * A tab holds one kube.wasm, so a lab of another scope (the capstone's own
+ * platform, a fresh exam platform) saves the running platform and reloads the
+ * page: the first lab started after the reload boots its own.
+ */
+export function ensurePlatform(status: (s: string) => void = () => {}, scope: PlatformScope = 'course'): Promise<Platform> {
+  if (platformP && platformScopeNow !== scope) {
+    status(t(L.switching));
+    return (async () => {
+      const running = await platformP!.catch(() => undefined);
+      if (running && running.scope !== null) await running.checkpoint.save().catch(() => {});
+      location.reload();
+      return new Promise<Platform>(() => {});
+    })();
+  }
+  platformScopeNow = scope;
   listeners.push(status);
   if (progress.length) status(progress.join(' · '));
   if (!platformP) {
@@ -83,20 +134,58 @@ export function ensurePlatform(status: (s: string) => void = () => {}): Promise<
     };
     platformP = (async () => {
       for (const l of listeners) l(t(L.checking));
+      // Where a reload spends its time before bootCozystack's own marks start.
+      const t0 = performance.now();
+      const took = (what: string) => console.info(`[cozystack-kw] ${what} at ${Math.round(performance.now() - t0)} ms (${Math.round(performance.now())} ms after navigation)`);
+      took('platform requested');
       const head = await fetch(`${ASSETS}cozystack-bundle.json`, { method: 'HEAD' }).catch(() => undefined);
       if (!head?.ok || !/json/.test(head.headers.get('content-type') ?? '')) throw new AssetsMissing(t(L.missing));
-      const [{ bootCozystack, IDENTITIES }, { newRecorder }] = await Promise.all([import('./platform'), import('./record')]);
+      const { bootCozystack, IDENTITIES } = await import('./platform');
+      const response = await fetch(`${ASSETS}cozystack-bundle.json`);
+      if (!response.ok) throw new Error(`Bundle: HTTP ${response.status}`);
+      const bundleText = await response.text();
+      const bundle = JSON.parse(bundleText);
+      took('bundle fetched and parsed');
+      const key = await checkpointKey(bundle.cozystack, bundleText);
+      took('checkpoint key hashed');
+      const store = indexedDBStore(scope ?? 'exam');
+      // An exam platform is always fresh: nothing is restored into it and it is never saved.
+      const restore = scope === null ? undefined : await readCheckpoint(store, key, (reason) => say(t(reason === 'version' ? L.discarded : L.invalid))).catch((e) => {
+        say(`${t(L.saveFailed)} ${String(e)}`);
+        return undefined;
+      });
+      took(restore ? 'checkpoint read' : 'no checkpoint');
       const tab = await bootCozystack({
         kube: await kubeSource(),
         cozy: `${ASSETS}cozy.wasm`,
-        bundle: `${ASSETS}cozystack-bundle.json`,
+        bundle,
+        restore,
         onMark: (m, ms) => say(`${t(MARKS[m] ?? bi(m, m))} ${t(bi(`${(ms / 1000).toFixed(1).replace('.', ',')}\u00a0с`, `${(ms / 1000).toFixed(1)} s`))}`),
         onLog: (l) => console.info(`[cozystack-kw] ${l}`),
       });
+      took('platform booted');
       (globalThis as unknown as { __cozystackTab?: unknown }).__cozystackTab = tab;
-      return { tab, record: newRecorder(), files: {}, identity: 'platform-admin' as IdentityId, identities: IDENTITIES };
+      // The reload check (scripts/cozystack-state-check.mjs) reaches the lab through this in a production build too.
+      void Promise.all([import('./psql'), import('./apps/s3store')]).then(([psql, s3]) => { (globalThis as unknown as { __cozystackLab?: unknown }).__cozystackLab = { ensurePlatform, databaseFor: psql.databaseFor, s3store: s3.s3store }; });
+      const saving = checkpoints(tab, key, store);
+      const checkpoint: typeof saving = scope === null ? { save: async () => {}, reset: async () => {} } : saving;
+      const p: Platform = {
+        tab, record: session.record, identities: IDENTITIES, checkpoint, scope,
+        get files() { return session.files; }, set files(v) { session.files = v; },
+        get identity() { return session.identity; }, set identity(v) { session.identity = v; },
+        get goals() { return session.goals; },
+        get origins() { return session.origins; }, set origins(v) { session.origins = v; },
+      };
+      const save = () => { void checkpoint.save().then(() => { p.saveError = undefined; }, (e) => { p.saveError = `${t(L.saveFailed)} ${String(e)}`; }); };
+      // pagehide is best effort: browsers may kill a page before async work finishes.
+      // The periodic and visibility checkpoints keep the last committed snapshot.
+      window.addEventListener('pagehide', save);
+      document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+      setInterval(save, 60_000);
+      activePlatform = p;
+      return p;
     })();
-    platformP.catch(() => { platformP = null; progress.length = 0; });
+    platformP.catch(() => { platformP = null; platformScopeNow = undefined; progress.length = 0; });
   }
   return platformP.finally(() => { listeners = listeners.filter((l) => l !== status); });
 }
@@ -117,6 +206,7 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
   let p: Platform | null = null;
   let pane: PaneT | null = null;
   let consoleView: { reload(): void; dispose(): void } | null = null;
+  let contextLabel: HTMLElement | null = null;
   let shell: import('./shell').CozyShell | null = null;
   let Pane: typeof import('../cloudlab/panes').Pane | null = null;
   let collect: typeof import('./facts').collectFacts | null = null;
@@ -125,8 +215,9 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
   let completed = false;
   let last: CozyFacts | null = null;
   const nodesBar = h('div.ckl-nodes', { role: 'group' });
+  const saveStatus = h('span.small', { role: 'status' });
   const toast = h('p.ckl-toast', { role: 'status', 'aria-live': 'polite' });
-  let showPanel: (which: 'console' | 'terminal') => void = () => {};
+  let showPanel: (which: 'console' | 'terminal' | 'monitoring') => void = () => {};
 
   const identity = (): Identity => p!.identities.find((i) => i.id === p!.identity) ?? p!.identities[0];
 
@@ -162,6 +253,7 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
     refreshing = true;
     try {
       renderNodes(await facts());
+      saveStatus.textContent = p.saveError ?? '';
     } catch (e) {
       console.warn(`[cozystack-kw] facts: ${String(e)}`);
     } finally {
@@ -171,24 +263,29 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
 
   return {
     async boot(status) {
-      p = await ensurePlatform(status);
+      p = await ensurePlatform(status, platformScope(o.lab, !!o.exam));
       status(t(L.preparing));
       const [shellMod, panes, factsMod, { splitArgs }] = await Promise.all([import('./shell'), import('../cloudlab/panes'), import('./facts'), import('../kube-wasm/loader')]);
+      const prepared = performance.now();
       await prepareLab(p, o.lab, (x) => status(`${t(L.preparing)}: ${x}`));
+      console.info(`[cozystack-kw] lab ${o.lab.id} prepared in ${Math.round(performance.now() - prepared)} ms (${Math.round(performance.now())} ms after navigation)`);
       Pane = panes.Pane;
       collect = factsMod.collectFacts;
-      shell = new shellMod.CozyShell(p.tab, identity, splitArgs, { files: () => p!.files, record: p.record });
+      shell = new shellMod.CozyShell(p.tab, identity, splitArgs, { files: () => p!.files, env: () => p!.env ?? {}, record: p.record, trustDatabaseOwner: o.lab.id.startsWith('c0.'), onContext: (name) => { if (contextLabel) contextLabel.textContent = name; }, onCommand: (line, exit) => { if (exit === 0 && changes(line)) saveSoon(); } });
     },
 
     mount() {
       const consoleBox = h('div.ckl-panel.ckl-console', { 'data-panel': 'console' });
       const termBox = h('div.ckl-panel.ckl-term', { 'data-panel': 'terminal' });
+      const monitoringBox = h('div.ckl-panel.ckl-monitoring', { 'data-panel': 'monitoring' });
+      void import('./obs/panel').then(({ mountMonitoring }) => stops.push(mountMonitoring(monitoringBox, p!.tab, identity)));
       const who = h('select', { id: `ckl-who-${o.lab.id}` }) as HTMLSelectElement;
       for (const i of p!.identities) who.append(h('option', { value: i.id }, `${i.user} — ${t(IDENTITY_LABELS[i.id] ?? bi(i.id, i.id))}`));
       who.value = p!.identity;
+      contextLabel = h('span.ckl-context', { 'aria-label': t(bi('Контекст Kubernetes', 'Kubernetes context')) }, shell?.contexts.current ?? 'management'); // ru-review
       const tabs = h('div.ckl-tabs', { role: 'tablist' });
       const first = o.lab.panel ?? 'console';
-      const work = h('div.ckl-work', { 'data-show': first }, consoleBox, termBox);
+      const work = h('div.ckl-work', { 'data-show': first }, consoleBox, termBox, monitoringBox);
       const wait = h('p.ckl-wait', { role: 'status' }, t(L.consoleLoading));
       consoleBox.append(wait);
       showPanel = (which) => {
@@ -199,8 +296,8 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
           pane?.focus();
         }
       };
-      for (const which of ['console', 'terminal'] as const) {
-        const b = h('button.ckl-tab', { type: 'button', role: 'tab', 'data-panel': which, 'aria-selected': String(which === first) }, t(which === 'console' ? L.console : L.terminal));
+      for (const which of ['console', 'terminal', 'monitoring'] as const) {
+        const b = h('button.ckl-tab', { type: 'button', role: 'tab', 'data-panel': which, 'aria-selected': String(which === first) }, t(which === 'console' ? L.console : which === 'monitoring' ? L.monitoring : L.terminal));
         b.addEventListener('click', () => showPanel(which));
         tabs.append(b);
       }
@@ -219,14 +316,22 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
       });
       who.addEventListener('change', () => {
         p!.identity = who.value as IdentityId;
+        window.dispatchEvent(new Event('cozystack-identity'));
         consoleView?.reload();
         pane?.notice(`\x1b[2m${t(L.nowAs)} ${identity().user}\x1b[0m`);
+        // The list keeps the keyboard otherwise, and letters typed next pick
+        // other identities instead of reaching the terminal (personas C1, 17.12.2026).
+        if (termBox.offsetParent !== null) pane?.focus();
+        else who.blur();
       });
+      const reset = resetButton(() => resetPlatform(p!.scope, o.lab.id), t(L.saveFailed));
       const sh = shell!;
       pane = new Pane!({ title: t(L.terminal), shell: sh, prompt: () => sh.prompt(), fontSize: window.innerWidth >= 1700 ? 15 : 13 });
       termBox.append(pane.el);
+      const files = filesNote(p!.laidOut);
       return h('div.ckl-stage', { 'data-exam': o.exam ? '1' : undefined },
-        h('div.ckl-bar', {}, h('label.ckl-who', { for: who.id }, h('span', {}, t(L.who)), who), tabs, toast),
+        h('div.ckl-bar', {}, h('label.ckl-who', { for: who.id }, h('span', {}, t(L.who)), who), contextLabel, tabs, reset, saveStatus, toast),
+        ...(files ? [files.el] : []),
         nodesBar,
         work);
     },
@@ -235,12 +340,10 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
       const onResize = () => pane?.refit();
       window.addEventListener('resize', onResize);
       stops.push(() => window.removeEventListener('resize', onResize));
-      // The platform lives in the page's memory: a reload starts it again without the learner's orders, so the browser asks first.
-      const onUnload = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
-      window.addEventListener('beforeunload', onUnload);
-      stops.push(() => window.removeEventListener('beforeunload', onUnload));
       requestAnimationFrame(onResize);
       pane?.notice(t(L.greeting));
+      const files = filesNote(p?.laidOut);
+      if (files) pane?.notice(`\x1b[2m${files.text}\x1b[0m`);
       if (o.lab.panel === 'terminal') {
         pane?.refit();
         pane?.focus();
@@ -251,9 +354,14 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
     },
 
     async facts(done) {
+      for (const [id, at] of session.goals[o.lab.id] ?? []) if (!done.has(id)) done.set(id, at);
+      session.goals[o.lab.id] = [...done];
       if (!completed && goalIds.length && goalIds.every((id) => done.has(id))) {
         completed = true;
         o.onComplete?.();
+        void p!.checkpoint.save().then(() => { toast.textContent = t(L.saved); }, (e) => {
+          toast.textContent = `${t(L.saveFailed)} ${String(e)}`;
+        });
       }
       const c = last && Date.now() - lastAt < 1500 ? last : await facts();
       lastAt = Date.now();
@@ -262,7 +370,8 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
 
     clock: () => p?.record.clock() ?? 0,
 
-    isCommand: (code) => /^(kubectl|k|psql|virtctl|node|watch|cat|ls|help|nano|vi|vim|cp|echo|PGPASSWORD=\S*)\b|^(SELECT|INSERT|CREATE|\\dt|\\q)\b/i.test(code),
+    // Every program of the terminal (shell.ts and the ext.ts commands) and the SQL a psql prompt takes.
+    isCommand: (code) => /^(kubectl|k|psql|virtctl|node|curl|load|watch|cat|ls|help|nano|vi|vim|cp|echo|export|sed|writer|mysql|clickhouse-client|redis-cli|rabbitmqadmin|amqp-[a-z-]+|kafka-[a-z-]+\.sh|aws|git|flux|date)(?=\s|$)|^(SELECT|INSERT|UPDATE|DELETE|CREATE|DROP|ALTER|GRANT|SET|\\dt|\\du|\\l|\\q)\b/i.test(code) || /^[A-Z][A-Z0-9_]*=\S*\s/.test(code),
 
     type(cmd, run) {
       if (!pane) return;
@@ -289,6 +398,47 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
 }
 
 let lastAt = 0;
+
+/** A command line that changes the platform or the home files, not one that only reads. */
+export const changes = (line: string): boolean =>
+  /^(?:\S+=\S*\s+)*(?:kubectl|k)\s+(?:\S+\s+)*?(apply|create|delete|patch|replace|label|annotate|scale|cordon|uncordon|drain|rollout|set|edit)\b/.test(line)
+  || /^(?:nano|vi|vim|edit|cp|rm|mv|git|flux|node|psql|aws|mysql|clickhouse-client|redis-cli|rabbitmqadmin)(?=\s|$)|^(?:kafka-|amqp-)|^sed\s+(?:\S+\s+)*-i\b/.test(line)
+  || /^psql>\s*(insert|update|delete|create|drop|alter|grant|revoke|truncate)\b/i.test(line);
+
+let saveTimer: ReturnType<typeof setTimeout> | undefined;
+/**
+ * Saves the platform 10 s after the last command that changed something.
+ * The save after the last goal comes before the cleanup a step asks for at
+ * the end, and the next minute's save is lost when the learner closes the
+ * browser at once (personas C1, 17.12.2026: two databases deleted at the end
+ * of c1.restore-orders were back in the next lab).
+ */
+function saveSoon(): void {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { void activePlatform?.checkpoint.save().catch(() => {}); }, 10_000);
+}
+
+/**
+ * Which drafts the lab put in the home folder, for the line above the
+ * servers and the terminal: a lab that continues the learner's platform
+ * finds earlier labs' files there too, and the learner should not have to
+ * guess which file is this lab's.
+ */
+export function filesNote(r: LaidOut | undefined): { el: HTMLElement; text: string } | undefined {
+  if (!r || (!r.laid.length && !r.kept.length)) return undefined;
+  const el = h('p.ckl-files', { role: 'status' });
+  const parts: string[] = [];
+  const list = (label: string, names: string[]) => {
+    el.append(`${el.childNodes.length ? ' ' : ''}${label} `);
+    names.forEach((n, i) => el.append(...(i ? [', '] : []), h('code', {}, n)));
+    el.append('.');
+    parts.push(`${label} ${names.join(', ')}.`);
+  };
+  if (r.laid.length) list(t(L.laid), r.laid);
+  if (r.kept.length) list(t(L.kept), r.kept);
+  for (const [, copy] of r.moved) list(t(L.moved), [copy]);
+  return { el, text: parts.join(' ') };
+}
 
 /** Re-exported for the exam page: a `dt.facts/v1` shell around the lab facts. */
 export function examFacts(c: CozyFacts): import('../../core/types').Facts {

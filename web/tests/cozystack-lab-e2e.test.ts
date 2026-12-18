@@ -17,6 +17,9 @@ import type { CozystackTab, Identity } from '../src/engine/cozystack-kw/platform
 import type { Recorder } from '../src/engine/cozystack-kw/record';
 import type { CozyShell } from '../src/engine/cozystack-kw/shell';
 import type { ShellIO } from '../src/engine/cloudlab/shell';
+import { hardTimeout } from './heavy-timeout';
+
+hardTimeout('cozystack-lab-e2e');
 
 const DIR = process.env.COZYSTACK_KW ?? '';
 const enabled = !!DIR && ['kube.wasm', 'wasm_exec.js', 'cozy.wasm', 'cozystack-bundle.json'].every((f) => existsSync(`${DIR}/${f}`));
@@ -127,7 +130,7 @@ describe.skipIf(!enabled)('cozystack lab: every C0 lab reaches its goals', () =>
       import('../src/engine/cozystack-kw/facts'), import('../src/engine/cozystack-kw/prepare'), import('../src/engine/cozystack-kw/console'),
     ]);
     record = newRecorder();
-    sh = new CozyShell(tab, identity, splitArgs, { files: () => home.files, record });
+    sh = new CozyShell(tab, identity, splitArgs, { files: () => home.files, record, trustDatabaseOwner: true });
     collect = facts.collectFacts;
     prepareLab = prep.prepareLab;
     consoleHost = con.consoleHost;

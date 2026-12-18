@@ -48,7 +48,7 @@ export class FluxCli {
     const [cmd, ...rest] = args;
     try {
       switch (cmd) {
-        case 'install': return await this.install(io);
+        case 'install': return await this.install(io, flags(rest).f.components);
         case 'check': return await this.check(io);
         case 'version': return await this.version(io);
         case 'create': return await this.create(rest, io);
@@ -101,16 +101,19 @@ Examples:
     return true;
   }
 
-  private async install(io: IO): Promise<number> {
+  private async install(io: IO, selection?: string): Promise<number> {
+    const requested = selection?.split(',') ?? CONTROLLERS.map((c) => c.name);
+    if (requested.some((name) => !CONTROLLERS.some((c) => c.name === name))) throw new Error('unsupported Flux component');
+    const components = CONTROLLERS.filter((c) => requested.includes(c.name));
     io.out(`✚ generating manifests\n${OK} manifests build completed\n► installing components in ${FLUX_NS} namespace\n`);
     const line = (ref: string, created: boolean) => io.out(`${ref} ${created ? 'created' : 'unchanged'}\n`);
     for (const c of CRDS) line(`CustomResourceDefinition/${c.metadata.name}`, !!(await this.kube.ensure('/apis/apiextensions.k8s.io/v1/customresourcedefinitions', c)));
     line(`Namespace/${FLUX_NS}`, !!(await this.kube.ensure('/api/v1/namespaces', { apiVersion: 'v1', kind: 'Namespace', metadata: { name: FLUX_NS, labels: { 'app.kubernetes.io/instance': FLUX_NS, 'app.kubernetes.io/part-of': 'flux', 'pod-security.kubernetes.io/warn': 'restricted' } } })));
-    for (const c of CONTROLLERS) line(`ServiceAccount/${FLUX_NS}/${c.name}`, !!(await this.kube.ensure(`/api/v1/namespaces/${FLUX_NS}/serviceaccounts`, { apiVersion: 'v1', kind: 'ServiceAccount', metadata: { name: c.name, namespace: FLUX_NS } })));
-    for (const svc of ['notification-controller', 'source-controller']) {
+    for (const c of components) line(`ServiceAccount/${FLUX_NS}/${c.name}`, !!(await this.kube.ensure(`/api/v1/namespaces/${FLUX_NS}/serviceaccounts`, { apiVersion: 'v1', kind: 'ServiceAccount', metadata: { name: c.name, namespace: FLUX_NS } })));
+    for (const svc of ['notification-controller', 'source-controller'].filter((name) => requested.includes(name))) {
       line(`Service/${FLUX_NS}/${svc}`, !!(await this.kube.ensure(`/api/v1/namespaces/${FLUX_NS}/services`, { apiVersion: 'v1', kind: 'Service', metadata: { name: svc, namespace: FLUX_NS }, spec: { selector: { app: svc }, ports: [{ name: 'http', port: 80, targetPort: 'http' }] } })));
     }
-    for (const c of CONTROLLERS) line(`Deployment/${FLUX_NS}/${c.name}`, !!(await this.kube.ensure(`/apis/apps/v1/namespaces/${FLUX_NS}/deployments`, controllerDeployment(c))));
+    for (const c of components) line(`Deployment/${FLUX_NS}/${c.name}`, !!(await this.kube.ensure(`/apis/apps/v1/namespaces/${FLUX_NS}/deployments`, controllerDeployment(c))));
     io.out(`${OK} installed components\n${OK} reconciled components\n◎ verifying installation\n`);
     // wait for the CRDs to be served and the controllers to run
     for (const c of CRDS) {
@@ -121,7 +124,7 @@ Examples:
       }
     }
     let allReady = true;
-    for (const c of CONTROLLERS) {
+    for (const c of components) {
       const ok = await this.deploymentReady(c.name, this.waitMs);
       io.out(`${ok ? OK : FAIL} ${c.name}: deployment ${ok ? 'ready' : 'not ready'}\n`);
       allReady &&= ok;
@@ -186,7 +189,9 @@ Examples:
       const [srcNs, srcName] = sn.includes('.') ? [sn.split('.')[1], sn.split('.')[0]] : [undefined, sn];
       kind = 'Kustomization'; apiVersion = KUSTOMIZE;
       const p = f.path ?? './';
-      obj = { apiVersion, kind, metadata: { name, namespace: ns }, spec: { interval: f.interval ?? '1m0s', path: p.startsWith('./') || p === '.' ? p : `./${p}`, prune: f.prune === 'true', sourceRef: { kind: sk, name: srcName, ...(srcNs ? { namespace: srcNs } : {}) }, ...(f['target-namespace'] ? { targetNamespace: f['target-namespace'] } : {}), ...(f.wait === 'true' ? { wait: true } : {}) } };
+      obj = { apiVersion, kind, metadata: { name, namespace: ns }, spec: { interval: f.interval ?? '1m0s', path: p.startsWith('./') || p === '.' ? p : `./${p}`, prune: f.prune === 'true', sourceRef: { kind: sk, name: srcName, ...(srcNs ? { namespace: srcNs } : {}) }, ...(f['target-namespace'] ? { targetNamespace: f['target-namespace'] } : {}), ...(f.wait === 'true' ? { wait: true } : {}),
+        // flux v2 create kustomization --kubeconfig-secret-ref: Secret in the Kustomization namespace, key 'value'.
+        ...(f['kubeconfig-secret-ref'] ? { kubeConfig: { secretRef: { name: f['kubeconfig-secret-ref'] } } } : {}) } };
       path = apiPath(KUSTOMIZE, 'kustomizations', ns);
     } else {
       io.err(`${FAIL} usage: flux create source git <name> --url=<url> --branch=main --interval=30s\n       flux create kustomization <name> --source=GitRepository/<name> --path=./ --prune=true --interval=30s\n`);

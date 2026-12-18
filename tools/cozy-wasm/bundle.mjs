@@ -2,16 +2,19 @@
 // Builds the platform bundle the in-tab Cozystack applies to kube.wasm:
 // the real CRDs and ApplicationDefinitions of a Cozystack release, the
 // platform objects (cozystack-basics rendered with helm), and the charts the
-// helm-controller emulator installs, rendered once with helm and marked with
-// tokens for the values it substitutes (release name, namespace, replicas,
-// size).
+// helm-controller emulator installs, carried as raw files for the real Helm
+// loader and template engine in cozy.wasm.
 //
 //   node tools/cozy-wasm/bundle.mjs --cozystack <checkout of cozystack/cozystack> \
 //     --helm <helm binary> --out <dir>      # -> <dir>/cozystack-bundle.json
 //
-// Every manifest comes from the checkout unchanged; only helm templates are
+// Every manifest comes from the checkout unchanged, except that CRD schemas
+// lose their descriptions (see stripDescriptions) and the Kubernetes core
+// types operators embed in them (trim-schemas.mjs); only helm templates are
 // rendered. See tools/cozy-wasm/README.md.
 import fs from 'node:fs';
+import { tenantCRDs } from './tenant-bundle.mjs';
+import { trimEmbeddedSchemas } from './trim-schemas.mjs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
@@ -44,12 +47,32 @@ const crds = [
   ...ls('internal/crdinstall/manifests'),
   ...ls('packages/system/cozystack-controller/definitions'),
   ...ls('packages/system/backup-controller/definitions'),
+  // E3: the CNPG and Velero strategies the tab runs, and the Velero objects they create.
+  ...ls('packages/system/backupstrategy-controller/definitions').filter((f) => /_(cnpgs|veleroes)\.yaml$/.test(f)),
+  ...ls('packages/system/velero/charts/velero/crds').filter((f) => /\/(backups|restores|backupstoragelocations)\.yaml$/.test(f)),
   ...ls('packages/system/cozystack-scheduler/charts/cozystack-scheduler/crds'),
 ].flatMap((f) => docs(read(f)));
 crds.push(...docs(read('packages/core/flux-aio/manifests/fluxcd.yaml')).filter((d) => kindOf(d) === 'CustomResourceDefinition' && FLUX_CRDS.has(nameOf(d))));
 // cloudnative-pg wraps its CRDs in `{{- if .Values.crds.create }}`.
 const cnpg = read('packages/system/postgres-operator/charts/cloudnative-pg/templates/crds/crds.yaml').split('\n').filter((l) => !l.startsWith('{{')).join('\n');
-crds.push(...docs(cnpg).filter((d) => kindOf(d) === 'CustomResourceDefinition' && /name: clusters\.postgresql\.cnpg\.io|name: databases\.postgresql\.cnpg\.io|name: poolers\.postgresql\.cnpg\.io/.test(d)));
+crds.push(...docs(tenantCRDs(SRC)));
+crds.push(...docs(cnpg).filter((d) => kindOf(d) === 'CustomResourceDefinition' && /name: clusters\.postgresql\.cnpg\.io|name: databases\.postgresql\.cnpg\.io|name: poolers\.postgresql\.cnpg\.io|name: backups\.postgresql\.cnpg\.io|name: scheduledbackups\.postgresql\.cnpg\.io/.test(d)));
+
+// E3: plugin-barman-cloud ObjectStore, as shipped by Cozystack 1.8.0.
+const barman = read('packages/system/postgres-operator/charts/plugin-barman-cloud/templates/crds/crds.yaml').split('\n').filter((l) => !l.startsWith('{{')).join('\n');
+crds.push(...docs(barman).filter((d) => kindOf(d) === 'CustomResourceDefinition'));
+// E1: preserve upstream schemas and printer columns for the catalog operators.
+const C1_CRDS = new Set(['mariadbs.k8s.mariadb.com', 'users.k8s.mariadb.com', 'databases.k8s.mariadb.com', 'grants.k8s.mariadb.com',
+  'redisfailovers.databases.spotahome.com', 'clickhouseinstallations.clickhouse.altinity.com', 'clickhousekeeperinstallations.clickhouse-keeper.altinity.com',
+  'kafkas.kafka.strimzi.io', 'kafkanodepools.kafka.strimzi.io', 'kafkatopics.kafka.strimzi.io', 'kafkausers.kafka.strimzi.io',
+  'rabbitmqclusters.rabbitmq.com', 'users.rabbitmq.com', 'vhosts.rabbitmq.com', 'permissions.rabbitmq.com',
+  'perconaservermongodbs.psmdb.percona.com', 'bucketclaims.objectstorage.k8s.io', 'bucketaccesses.objectstorage.k8s.io',
+  'bucketclasses.objectstorage.k8s.io', 'bucketaccessclasses.objectstorage.k8s.io', 'buckets.objectstorage.k8s.io']);
+for (const operator of ['mariadb-operator', 'redis-operator', 'clickhouse-operator', 'kafka-operator', 'rabbitmq-operator', 'mongodb-operator', 'objectstorage-controller']) {
+  const dir = `packages/system/${operator}`;
+  if (!fs.existsSync(path.join(SRC, dir))) throw new Error(`missing operator chart: ${dir}`);
+  crds.push(...docs(helm(['template', operator, dir, '--include-crds'])).filter((d) => kindOf(d) === 'CustomResourceDefinition' && C1_CRDS.has(nameOf(d))));
+}
 
 // Every ApplicationDefinition of the release: each packages/system/*-rd
 // chart rendered with its default values, as the platform installs it.
@@ -77,81 +100,43 @@ basics.push('apiVersion: v1\nkind: Namespace\nmetadata:\n  name: cozy-dashboard'
 basics.push(...docs(helm(['template', 'dashboard', 'packages/system/dashboard', '-n', 'cozy-dashboard', '-f', clusterFile]))
   .filter((d) => /^(ClusterRole|ClusterRoleBinding|Role|RoleBinding|ConfigMap)$/.test(kindOf(d) ?? '')));
 
-// Charts the helm-controller emulator installs. Rendered with tokens: the
-// emulator replaces them with the HelmRelease's name, namespace and values.
+// Runtime charts are loaded and rendered by Helm in cozy.wasm. Tokens remain
+// only as a format-v1 compatibility field for older published bundles.
 const TOKENS = { name: 'qqrelqq', namespace: 'qqnsqq', replicas: '97531', size: '97531Mi' };
-const values0 = path.join(OUT, 'platform-values.yaml');
-fs.writeFileSync(values0, JSON.stringify({ _cluster: CLUSTER, _namespace: { host: 'example.org', etcd: 'tenant-root', ingress: 'tenant-root', monitoring: 'tenant-root', seaweedfs: 'tenant-root' } }));
-// The tenant chart insists on a namespace that starts with tenant-, so the
-// namespace token sits after that prefix there.
-const render = (chart, prefix, ns, extra = []) => helm(['template', `${prefix}${TOKENS.name}`, `packages/apps/${chart}`, '-n', ns, '-f', values0, ...extra]);
-// Chart revisions as a real Cozystack v1.8.0 reports them (helm-controller's
-// chartVersion is 0.0.0+<first 12 hex of the chart artifact's OCI digest>),
-// recorded on 2026-12-09 (course plan goldens/1.8.0, transcripts 02 and 03).
-const REVISIONS = { postgres: '0.0.0+746fab0ad290', tenant: '0.0.0+9aa47a033229', 'vm-disk': '0.0.0+aea640fb39be', 'vm-instance': '0.0.0+7a8ac962c5cb', info: '0.0.0+9292d850349d' };
+// Golden transcripts 02, 03, 05, 06, 07: chart artifact revisions.
+const REVISIONS = { postgres: '0.0.0+746fab0ad290', tenant: '0.0.0+9aa47a033229', redis: '0.0.0+6abda7469b6f', bucket: '0.0.0+05f500024cc2', 'vm-disk': '0.0.0+aea640fb39be', 'vm-instance': '0.0.0+7a8ac962c5cb', info: '0.0.0+9292d850349d' };
 const appVersion = (chart) => /^appVersion:\s*"?([^"\n]+)"?/m.exec(read(`packages/apps/${chart}/Chart.yaml`))?.[1] ?? '';
-
-// vm-instance looks up the instance type, the preference and the disk's
-// DataVolume in the cluster and refuses to render without them; offline
-// (helm template) there is no cluster, so a copy of the chart answers those
-// three lookups as a cluster with the objects would. Nothing else changes.
-const vmInstanceChart = () => {
-  const dir = fs.mkdtempSync(path.join(OUT, 'vm-instance-'));
-  fs.cpSync(path.join(SRC, 'packages/apps/vm-instance'), dir, { recursive: true, dereference: true });
-  const file = path.join(dir, 'templates/vm.yaml');
-  let t = fs.readFileSync(file, 'utf8');
-  const swaps = [
-    ['(not (lookup "instancetype.kubevirt.io/v1beta1" "VirtualMachineClusterInstancetype" "" $instanceType))', 'false'],
-    ['(not (lookup "instancetype.kubevirt.io/v1beta1" "VirtualMachineClusterPreference" "" .Values.instanceProfile))', 'false'],
-    ['lookup "cdi.kubevirt.io/v1beta1" "DataVolume" $.Release.Namespace (printf "vm-disk-%s" $disk.name)', 'dict "metadata" (dict "annotations" (dict "vm-disk.cozystack.io/optical" "false"))'],
-  ];
-  for (const [from, to] of swaps) {
-    if (!t.includes(from)) throw new Error(`vm-instance/templates/vm.yaml changed: ${from}`);
-    t = t.replace(from, to);
+const charts = {};
+// E1: lossless chart loader input, including cozy-lib and nested dependencies.
+// Exclude documentation and chart tests; they are not runtime render inputs.
+const chartFiles = (dir, prefix = '') => Object.fromEntries(fs.readdirSync(dir).sort().flatMap((name) => {
+  const relative = prefix + name;
+  const file = path.join(dir, name);
+  if (fs.statSync(file).isDirectory()) {
+    if (['tests', 'ci', '.git'].includes(name)) return [];
+    // images/ holds the build contexts of the chart's images (not needed) and
+    // the <image>.tag files templates read with .Files.Get (needed: the bucket
+    // chart's s3manager Deployment takes its image from images/s3manager.tag).
+    if (name === 'images') return fs.readdirSync(file).filter((f) => f.endsWith('.tag')).sort().map((f) => [`${relative}/${f}`, fs.readFileSync(path.join(file, f)).toString('base64')]);
+    return Object.entries(chartFiles(file, `${relative}/`));
   }
-  fs.writeFileSync(file, t);
-  return dir;
-};
-// Values of the VM charts the emulator substitutes, besides name and namespace.
-const VM_TOKENS = {
-  'vm-disk': [
-    { token: 'https://qqurlqq.invalid/disk.img', path: 'source.http.url', default: '' },
-    { token: '97533Mi', path: 'storage', default: '5Gi' },
-    { token: 'qqscqq', path: 'storageClass', default: 'replicated' },
-  ],
-  'vm-instance': [
-    { token: 'qqitqq', path: 'instanceType', default: 'u1.medium' },
-    { token: 'qqprofqq', path: 'instanceProfile', default: 'ubuntu' },
-    { token: 'qqdiskqq', path: 'disks.0.name', default: '' },
-    // The schema allows only the real strategies: the rendered line itself is the token.
-    { token: 'runStrategy: "Always"', path: 'runStrategy', default: 'Always', template: 'runStrategy: "{}"', fixed: true },
-  ],
-};
-const vmDir = vmInstanceChart();
-const setArgs = (list) => list.filter((s) => !s.fixed).flatMap((s) => ['--set-string', `${s.path.replace(/\.(\d+)\./, '[$1].')}=${s.token}`]);
-const charts = {
-  'vm-disk': {
-    prefix: 'vm-disk-', chart: 'vm-disk', version: REVISIONS['vm-disk'], appVersion: appVersion('vm-disk'), subst: VM_TOKENS['vm-disk'],
-    manifest: render('vm-disk', 'vm-disk-', TOKENS.namespace, setArgs(VM_TOKENS['vm-disk'])),
-  },
-  'vm-instance': {
-    prefix: 'vm-instance-', chart: 'vm-instance', version: REVISIONS['vm-instance'], appVersion: appVersion('vm-instance'), subst: VM_TOKENS['vm-instance'],
-    manifest: helm(['template', `vm-instance-${TOKENS.name}`, vmDir, '-n', TOKENS.namespace, '-f', values0, ...setArgs(VM_TOKENS['vm-instance'])]),
-  },
-  // The tenant's own info module (packages/extra/info), installed by the tenant chart's HelmRelease `info`.
-  info: { prefix: '', chart: 'info', version: REVISIONS.info, appVersion: '', manifest: helm(['template', 'info', 'packages/extra/info', '-n', TOKENS.namespace, '-f', values0]) },
-  postgres: {
-    prefix: 'postgres-', chart: 'postgres', version: REVISIONS.postgres, appVersion: appVersion('postgres'),
-    manifest: render('postgres', 'postgres-', TOKENS.namespace, ['--set', `replicas=${TOKENS.replicas}`, '--set', `size=${TOKENS.size}`]),
-  },
-  tenant: { prefix: 'tenant-', chart: 'tenant', version: REVISIONS.tenant, appVersion: appVersion('tenant'), manifest: render('tenant', 'tenant-', `tenant-${TOKENS.namespace}`) },
-  // The root tenant is a special case of the chart (no namespace of its own
-  // to create, no parent), so it is rendered as itself, without tokens.
-  'tenant-root': { prefix: 'tenant-', chart: 'tenant', version: REVISIONS.tenant, appVersion: appVersion('tenant'), manifest: helm(['template', 'tenant-root', 'packages/apps/tenant', '-n', 'tenant-root', '-f', values0]) },
-};
+  if (/^(README|LICENSE|Makefile)|\.md$/.test(name)) return [];
+  return [[relative, fs.readFileSync(file).toString('base64')]];
+}));
+const c1Apps = ['postgres', 'mariadb', 'clickhouse', 'mongodb', 'redis', 'kafka', 'rabbitmq', 'bucket', 'tenant', 'vm-disk', 'vm-instance', 'kubernetes', 'kubernetes-nodes'];
+for (const name of c1Apps) {
+  charts[name] = { prefix: `${name}-`, chart: name, version: REVISIONS[name], appVersion: appVersion(name), manifest: '' };
+  charts[name].files = chartFiles(path.join(SRC, 'packages/apps', name));
+}
+charts['tenant-root'] = { ...charts.tenant };
+charts.info = { prefix: '', chart: 'info', version: REVISIONS.info, manifest: '', files: chartFiles(path.join(SRC, 'packages/extra/info')) };
+// bucket-system: the <bucket>-system release with the users' credentials Secrets.
+for (const [name, dir] of Object.entries({ seaweedfs: 'packages/extra/seaweedfs', 'seaweedfs-system': 'packages/system/seaweedfs', 'seaweedfs-db': 'packages/system/seaweedfs-db', 'bucket-system': 'packages/system/bucket' })) {
+  charts[name] = { prefix: '', chart: name, manifest: '', files: chartFiles(path.join(SRC, dir)) };
+}
+// Values normally injected by the platform and namespace valuesFrom sources.
+const defaultValues = { _cluster: CLUSTER, _namespace: { host: 'example.org', etcd: 'tenant-root', ingress: 'tenant-root', monitoring: 'tenant-root', seaweedfs: 'tenant-root' } };
 fs.rmSync(clusterFile);
-fs.rmSync(values0);
-fs.rmSync(vmDir, { recursive: true, force: true });
 
 // The cluster-wide instance types and preferences VMInstance refers to
 // (u1.small, cirros…), as the kubevirt-instancetypes package installs them.
@@ -198,7 +183,33 @@ spec:
   variant: isp-full`);
 
 const version = execFileSync('git', ['-C', SRC, 'describe', '--tags', '--match', 'v[0-9]*', '--abbrev=0'], { encoding: 'utf8' }).trim();
-const bundle = { format: 'dt.cozystack-bundle/v1', cozystack: version, tokens: TOKENS, crds: crds.join('\n---\n'), platform: basics.join('\n---\n'), definitions: definitions.join('\n---\n'), kubevirt: kubevirt.join('\n---\n'), packages: packages.join('\n---\n'), charts };
+// E3 memory: kube-apiserver keeps every CRD schema several times (structural
+// schema, validators, OpenAPI v2 and v3), and the descriptions are most of
+// their text. The tab never shows CRD descriptions (`kubectl explain
+// postgres.spec` reads the ApplicationDefinitions, which keep theirs), so
+// they are dropped, except for KEEP_DESCRIPTIONS: a `description:` key with a value, and the more-indented
+// lines of that value. A schema property named `description` has no value on
+// its own line and stays.
+const stripDescriptions = (doc) => {
+  const out = [];
+  let skip = -1;
+  for (const line of doc.split('\n')) {
+    const indent = line.search(/\S/);
+    if (skip >= 0) {
+      if (indent < 0 || indent > skip) continue;
+      skip = -1;
+    }
+    const m = /^(\s*)description:[ \t]*(\S.*)?$/.exec(line);
+    if (m && m[2] !== undefined) { skip = m[1].length; continue; }
+    out.push(line);
+  }
+  return out.join('\n');
+};
+// The backup API of the platform keeps its descriptions: the course has the
+// learner read `kubectl explain backupjobs.spec` and `restorejobs.spec.options`
+// (where recoveryTime goes), and these few CRDs are small.
+const KEEP_DESCRIPTIONS = /\.backups\.cozystack\.io$/;
+const bundle = { format: 'dt.cozystack-bundle/v1', cozystack: version, tokens: TOKENS, defaultValues, crds: crds.map((d) => KEEP_DESCRIPTIONS.test(nameOf(d) ?? '') ? trimEmbeddedSchemas(d) : stripDescriptions(trimEmbeddedSchemas(d))).join('\n---\n'), platform: basics.join('\n---\n'), definitions: definitions.join('\n---\n'), kubevirt: kubevirt.join('\n---\n'), packages: packages.join('\n---\n'), charts };
 const file = path.join(OUT, 'cozystack-bundle.json');
 fs.writeFileSync(file, JSON.stringify(bundle));
 console.log(`${file}: ${crds.length} CRDs, ${definitions.length} ApplicationDefinitions, ${basics.length} platform objects, ${kubevirt.length} instance types and preferences, ${packages.length} packages and package sources, charts ${Object.keys(charts).join(', ')}; ${fs.statSync(file).size} bytes`);

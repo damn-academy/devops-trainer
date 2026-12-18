@@ -13,22 +13,26 @@
 
 import { clear, h } from '../../core/dom';
 import { bi, t } from '../../core/i18n';
+import { renderInline } from '../../core/markdown';
 import type { Mounted, WidgetCtx } from '../../core/types';
 import type { CozyLab } from './lab-types';
+import { resetButton } from './reset-confirm';
 import './stage.css';
 
 const L = {
+  resetFailed: bi('Не удалось очистить платформу.', 'Could not clear the platform.'), // ru-review
   start: bi('Запустить лабораторную', 'Start the lab'),
   open: bi('Открыть лабораторную', 'Open the lab'),
   back: bi('Вернуться к уроку', 'Back to the lesson'),
   note: bi(
-    'При первом запуске страница скачивает около 70 МБ, а платформа занимает во вкладке около 2,5 ГБ памяти, поэтому лабораторной нужен компьютер, а не телефон. Платформа запускается один раз за визит и остаётся во вкладке, пока вы переходите между уроками. Если перезагрузить страницу, платформа запустится заново, без ваших заказов и отмеченных целей.',
-    'The first start downloads about 70 MB, and the platform takes about 2.5 GB of memory in the tab, so the lab needs a computer, not a phone. The platform starts once per visit and stays in the tab while you move between lessons. Reloading the page starts it again, without your orders and the goals you reached.',
+    'Платформа сохраняется в браузере каждую минуту и после лабораторной. После перезагрузки откроется последнее сохранённое состояние.', // ru-review
+    'The platform is saved in your browser every minute and after each lab. Reloading opens the last saved state.',
   ),
   narrow: bi(
-    'Лабораторная работает на компьютере: платформе с тремя узлами нужен широкий экран и около 2,5 ГБ памяти. Ниже показано, что выводит настоящая платформа Cozystack на главную команду этой лабораторной.',
-    'The lab runs on a computer: a platform with three nodes needs a wide screen and about 2.5 GB of memory. Below is what the real Cozystack platform prints for the key command of this lab.',
+    'На телефоне лабораторная тоже запускается, но шаги, узлы платформы и терминал встают на экране друг под другом, а длинные команды придётся набирать на экранной клавиатуре, поэтому удобнее работать на компьютере.', // ru-review
+    'The lab starts on a phone as well, but the steps, the platform’s nodes and the terminal stack one under another on the screen, and long commands have to be typed on the on-screen keyboard, so a computer is more comfortable.',
   ),
+  sample: bi('Так выглядит вывод платформы в этой лабораторной:', 'This is what the platform prints in this lab:'),
   done: bi('Все цели лабораторной достигнуты, раздел пройден.', 'Every goal of the lab is reached, the section is complete.'),
   goalsNote: bi('Цели отмечаются сами, когда платформа приходит в нужное состояние. Щёлкните по цели, чтобы увидеть подсказку.', 'Goals tick by themselves once the platform reaches the state they describe. Click a goal for a hint.'),
   typeLabel: bi('Набрать в терминале', 'Type it into the terminal'),
@@ -62,21 +66,28 @@ export function mountCozyLab(el: HTMLElement, props: { lab: string; mode?: 'less
 
   const renderCard = () => {
     clear(card);
-    card.append(h('h3', {}, t(lab.title)), h('p', {}, t(lab.intro)));
-    if (window.innerWidth < NARROW) {
-      card.append(h('p.small', {}, t(L.narrow)));
-      if (lab.sample) card.append(h('pre.ckl-sample', {}, h('code', {}, `$ ${lab.sample.command}\n${lab.sample.output}`)));
-    } else {
+    card.append(h('h3', {}, t(lab.title)), h('p', {}, ...renderInline(t(lab.intro))));
+    // On a phone the lab starts as well (the exam runs the same platform there); the note says
+    // what is harder on a small screen, and the sample shows what the lab is about (persona report reviews/C1/15-olga).
+    const narrow = window.innerWidth < NARROW;
+    if (narrow) card.append(h('p.small.ckl-narrow', {}, t(L.narrow)));
+    {
       const btn = h('button.btn.primary', { type: 'button' }, t(overlay ? L.open : L.start)) as HTMLButtonElement;
       btn.addEventListener('click', open);
-      card.append(btn, h('p.small.muted', {}, t(L.note)));
+      // Available even when a corrupt checkpoint prevented WASM from booting.
+      const reset = resetButton(async () => {
+        const [{ resetPlatform }, { platformScope }] = await Promise.all([import('./stage'), import('./state/checkpoint')]);
+        await resetPlatform(platformScope(lab, false), lab.id);
+      }, t(L.resetFailed));
+      card.append(btn, reset, h('p.small.muted', {}, t(L.note)));
+      if (narrow && lab.sample) card.append(h('p.small', {}, t(L.sample)), h('pre.ckl-sample', {}, h('code', {}, `$ ${lab.sample.command}\n${lab.sample.output}`)));
     }
     card.append(doneLine);
   };
 
-  const onKey = (e: KeyboardEvent) => {
-    if (e.key === 'Escape' && overlay && !overlay.hidden && !(e.target as HTMLElement)?.closest?.('.xterm, iframe')) close();
-  };
+  // The lab closes only by its own «back» button: Escape also closes the «Act as» list,
+  // an editor's prompt or a popover, and a stray Escape must not drop the learner out of
+  // the lab (personas C1, 17.12.2026).
   const close = () => {
     if (!overlay) return;
     overlay.hidden = true;
@@ -97,7 +108,6 @@ export function mountCozyLab(el: HTMLElement, props: { lab: string; mode?: 'less
     overlay = h('div.ckl-overlay', { role: 'dialog', 'aria-modal': 'true', 'aria-label': t(lab.title) }, h('div.ckl-top', {}, back, h('b', {}, t(lab.title))), body);
     document.body.append(overlay);
     document.body.classList.add('ckl-open');
-    document.addEventListener('keydown', onKey);
     workshop = mountWorkshop(body, {
       landing: { title: lab.title, intro: lab.intro, note: L.note, start: L.start },
       parts: lab.parts,
@@ -112,6 +122,11 @@ export function mountCozyLab(el: HTMLElement, props: { lab: string; mode?: 'less
   }
 
   renderCard();
+  // A reset asked from this lab reloaded the page: open the lab again, so that the clean
+  // platform starts in front of the learner with its progress line (stage.ts resetPlatform).
+  try {
+    if (sessionStorage.getItem('ckl-reopen') === lab.id) { sessionStorage.removeItem('ckl-reopen'); void open(); }
+  } catch { /* no session storage: the card waits for a click */ }
   const onResize = () => { if (!overlay || overlay.hidden) renderCard(); };
   let rt = 0;
   const resize = () => { clearTimeout(rt); rt = window.setTimeout(onResize, 200); };
@@ -120,7 +135,6 @@ export function mountCozyLab(el: HTMLElement, props: { lab: string; mode?: 'less
   return {
     dispose() {
       window.removeEventListener('resize', resize);
-      document.removeEventListener('keydown', onKey);
       workshop?.dispose();
       overlay?.remove();
       document.body.classList.remove('ckl-open');
