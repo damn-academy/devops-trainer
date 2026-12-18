@@ -139,7 +139,8 @@ describe.skipIf(!enabled)('C1 labs: every lab reaches its goals', () => {
         import('../src/engine/cozystack-kw/facts'), import('../src/engine/cozystack-kw/prepare'), import('../src/engine/cozystack-kw/console'),
       ]);
       h.ids = platform.IDENTITIES;
-      h.sh = new CozyShell(h.tab, identity, splitArgs, { files: () => h.home.files, record: h.record });
+      // The terminal's environment too (PGUSER=app of the owner labs): without it psql asks erin's password and waits.
+      h.sh = new CozyShell(h.tab, identity, splitArgs, { files: () => h.home.files, env: () => (h.home as { env?: Record<string, string> }).env ?? {}, record: h.record });
       h.collect = facts.collectFacts;
       h.prepareLab = prep.prepareLab;
       h.consoleHost = con.consoleHost;
