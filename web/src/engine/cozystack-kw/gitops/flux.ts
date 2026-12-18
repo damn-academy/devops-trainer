@@ -1,7 +1,7 @@
 import { parseAllDocuments } from 'yaml';
 import { FluxControllers } from '../../cloudlab/gitops/controllers';
 import { FluxCli } from '../../cloudlab/gitops/flux-cli';
-import { CRDS, FLUX_NS } from '../../cloudlab/gitops/crds';
+import { FLUX_NS } from '../../cloudlab/gitops/crds';
 import { Contexts, endpoints, type ClusterEndpoint } from '../tenantk8s/contexts';
 import { registerCommand } from '../ext';
 import { workspace } from './repository';
@@ -40,16 +40,27 @@ registerCommand({ names: ['flux'], run: async (ctx, args, io, env) => {
     await workspace.ready();
     const selected = new Contexts(undefined, (path) => workspace.path(path)).select(args, env, ctx.files());
     const endpoint = selected.endpoint;
-    // Without a tenant cluster's kubeconfig `flux install` goes to the platform's API server, where
-    // the tenant's roles do not reach the cluster scope. flux applies the CRDs first with server-side
-    // apply (a PATCH), dry-run before the change, and fails on the first one as fluxcd/pkg/ssa
-    // validationError words it ("<Kind>/<name> dry-run failed (<Reason>): <API error>"); install.go
-    // wraps it in "install failed". The refusal itself is the platform's RBAC (a SubjectAccessReview).
+    // Without a tenant cluster's kubeconfig `flux install` goes to the platform's API server.
+    // flux2 v2.8.0 (the CLI of the controllers Cozystack 1.8.0 ships: kustomize-controller v1.8.0,
+    // packages/core/flux-aio/manifests/fluxcd.yaml):
+    //   cmd/flux/install.go:154 logger.Generatef("generating manifests")
+    //   cmd/flux/install.go:212-213 logger.Successf("manifests build completed"),
+    //     logger.Actionf("installing components in %s namespace", …)
+    //   cmd/flux/install.go:221-225 getFluxClusterInfo; an error other than NotFound returns
+    //     fmt.Errorf("cluster info unavailable: %w", err) before anything is applied
+    //   cmd/flux/cluster_info.go:60-73 the first request: GET of the CRD gitrepositories.source.toolkit.fluxcd.io
+    //   cmd/flux/main.go:201 logger.Failuref("%v", err); cmd/flux/log.go: the marks ✚ ✔ ► ✗
+    // The refusal text is the platform kube-apiserver's own answer to that GET as the learner
+    // (kubectl prints it after "Error from server (Forbidden): ").
     if (!endpoint && selected.args[0] === 'install') {
-      const crd = CRDS[0].metadata.name as string;
-      if (!(await ctx.allowed({ verb: 'patch', group: 'apiextensions.k8s.io', resource: 'customresourcedefinitions', namespace: '', name: crd }))) {
+      const crd = 'gitrepositories.source.toolkit.fluxcd.io';
+      let said = '';
+      const capture = { out: (s: string) => { said += s; }, err: (s: string) => { said += s; }, clear: () => {}, signal: io.signal, cols: io.cols, rows: io.rows } as typeof io;
+      const code = await ctx.kubectl(['get', 'customresourcedefinitions.apiextensions.k8s.io', crd], capture);
+      const forbidden = /^Error from server \(Forbidden\): (.*)$/m.exec(said);
+      if (code !== 0 && forbidden) {
         io.out(`✚ generating manifests\n✔ manifests build completed\n► installing components in ${FLUX_NS} namespace\n`);
-        io.err(`✗ install failed: CustomResourceDefinition/${crd} dry-run failed (Forbidden): customresourcedefinitions.apiextensions.k8s.io "${crd}" is forbidden: User "${ctx.identity().user}" cannot patch resource "customresourcedefinitions" in API group "apiextensions.k8s.io" at the cluster scope\n`);
+        io.err(`✗ cluster info unavailable: ${forbidden[1]}\n`);
         return 1;
       }
     }

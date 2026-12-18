@@ -66,8 +66,15 @@ for (const command of ['kafka-console-producer.sh', 'kafka-console-consumer.sh',
     const group = option(args, ['--group']);
     const groupKey = `${key}/${group}`;
     const start = group && offsets.has(groupKey) ? offsets.get(groupKey)! : args.includes('--from-beginning') ? 0 : log.length;
-    // ConsoleConsumer reads on until --max-messages or --timeout-ms ends it; otherwise it waits for
-    // new messages until Ctrl+C, and its shutdown hook prints the total (kafka.tools.ConsoleConsumer).
+    // Kafka 4.3.1 (packages/apps/kafka/files/versions.yaml "v4.3": "4.3.1"),
+    // tools/src/main/java/org/apache/kafka/tools/consumer/ConsoleConsumer.java:
+    //   105-106 process() reads while messageCount < maxMessages (or without a limit);
+    //   210-217 receive() polls and throws TimeoutException once --timeout-ms passed with no record;
+    //   114-117 that is logged as LOG.error("Error processing message, terminating consumer process: ", t);
+    //   91-93 Ctrl+C runs the shutdown hook, which wakes the consumer up (108-112: return quietly);
+    //   84 and 138-139 either way run() ends with System.err "Processed a total of N messages".
+    // config/tools-log4j2.yaml: pattern "[%d] %p %m (%c)%n" to stderr; the logger is ConsoleConsumer.class (line 54).
+    // The stack frames that follow the exception's name are not reproduced.
     const maxArg = option(args, ['--max-messages']) || undefined;
     const max = maxArg === undefined ? Infinity : Number(maxArg);
     const timeoutArg = option(args, ['--timeout-ms']) || undefined;
