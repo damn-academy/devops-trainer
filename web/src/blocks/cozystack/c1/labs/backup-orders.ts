@@ -106,7 +106,19 @@ export const backupOrders: CozyLab = {
   preparePatches: ROOT_SEAWEEDFS,
   prepare: [...ACADEMY, ...SYSTEM_BUCKET, ORDERS, SEED_ORDERS],
   // From module 5 on, the quota the platform team raised before the module (apps-common.ts BROKERS_QUOTA).
-  async setup(s) { await ensureQuotaAtLeast(s, BROKERS_QUOTA); await ownerPgpass(s); },
+  async setup(s) {
+    await ensureQuotaAtLeast(s, BROKERS_QUOTA);
+    await ownerPgpass(s);
+    // The draft is the order as the learner's platform holds it: a learner who went on from module 1
+    // has orders on t1.micro with 2Gi, and a draft with module 2's t1.small and 4Gi changed both
+    // without a word (personas C1 round 2, 18.12.2026). A draft the learner edited stays as it is.
+    const r = await s.kubectl(['get', 'postgreses.apps.cozystack.io', 'orders', '-n', NS, '-o', 'jsonpath={.spec.replicas} {.spec.size} {.spec.resourcesPreset}']);
+    const [replicas, size, preset] = r.stdout.trim().split(/\s+/);
+    const draft = s.files['orders.yaml'];
+    if (r.code === 0 && replicas && size && preset && [ORDERS_BACKUP_BLANK.ru, ORDERS_BACKUP_BLANK.en].includes(draft)) {
+      s.files['orders.yaml'] = draft.replace(/^  replicas: \d+$/m, `  replicas: ${replicas}`).replace(/^  size: \S+$/m, `  size: ${size}`).replace(/^  resourcesPreset: \S+$/m, `  resourcesPreset: ${preset}`);
+    }
+  },
   files: { 'orders.yaml': ORDERS_BACKUP_BLANK, 'backupjob-orders.yaml': BACKUPJOB_BLANK },
   sample: {
     command: 'kubectl get backupjobs.backups.cozystack.io -n tenant-academy',

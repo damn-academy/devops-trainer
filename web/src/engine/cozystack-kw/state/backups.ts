@@ -7,6 +7,7 @@
 import { apiPath, now, type Kube, setCondition, type Obj } from '../client';
 import { registerEmulator, registerFacts, registerState, type EmulatorEnv } from '../ext';
 import { databaseTransactionOpen } from '../psql';
+import { restartPending } from '../cnpg';
 import { VELERO_NS, veleroDriver, veleroState, type VMGuestData } from './velero';
 import { withStateMutation } from './barrier';
 import { s3store } from '../apps/s3store';
@@ -260,7 +261,7 @@ export function startBackups(env: EmulatorEnv) {
     const ns = b.metadata.namespace;
     const clusterName = b.spec?.cluster?.name;
     const c = await kube.getOr(apiPath(CNPG, 'clusters', ns, clusterName));
-    if (!c || c.status?.phase !== 'Cluster in healthy state' || await databaseTransactionOpen(`${ns}/${clusterName}`)) return;
+    if (!c || c.status?.phase !== 'Cluster in healthy state' || restartPending(c) || await databaseTransactionOpen(`${ns}/${clusterName}`)) return;
     const plugin = (c.spec?.plugins ?? []).find((p: Obj) => p.name === PLUGIN);
     const object = plugin && await kube.getOr(apiPath(BARMAN, 'objectstores', ns, plugin.parameters?.barmanObjectName));
     const config = object?.spec?.configuration;
