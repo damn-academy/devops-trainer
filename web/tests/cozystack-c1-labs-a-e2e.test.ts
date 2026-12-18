@@ -167,8 +167,10 @@ describe.skipIf(!enabled)('C1 labs end to end', () => {
       h.as('academy-admin');
       await h.reach(lab, undefined, 900_000);
       // A second run after the fix, with the machine stopped by the learner: the preparation brings the start back
-      // (orders on t1.micro, teama 2, academy 8, the machine running) instead of failing (personas C1 round 2).
-      expect((await h.run('virtctl stop vm-instance-demo -n tenant-academy')).code).toBe(0);
+      // (orders on t1.micro, teama 2, academy 8, the machine running) instead of failing (personas C1 round 2);
+      // the tab's virtctl has only `console`, so the machine is halted through its order, as the lesson shows.
+      expect((await h.run(`kubectl patch vminstances.apps.cozystack.io -n tenant-academy demo --type=merge -p '{"spec":{"runStrategy":"Halted"}}'`)).code).toBe(0);
+      await h.until('demo halted', async () => !/^demo\s+True\s+True\s/m.test((await h.run('kubectl get vminstances.apps.cozystack.io -n tenant-academy demo')).out), 300_000);
       await h.start('c1.upgrade-quota');
       const again = await h.run('kubectl get resourcequota -n tenant-academy');
       expect(again.out).toMatch(/tenant-quota-allocated\s.*limits\.cpu: 5250m\/6/);
