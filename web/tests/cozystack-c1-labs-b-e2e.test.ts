@@ -209,6 +209,9 @@ describe.skipIf(!enabled)('c1.bucket-exports', () => {
     // Wrong path: listing with the auditor's keys is allowed and proves nothing about writes.
     expect((await h.run(`aws s3 ls s3://${bucket}/ --endpoint-url https://${endpoint}`)).out).toContain('orders-2026-12-14.csv');
     expect(await h.holds(lab, 'readonly-refused')).toBe(false);
+    // Wrong path: a refusal on a bucket the keys were not issued for is not the read-only refusal (personas C1 round 2).
+    expect((await h.run(`aws s3 cp orders-2026-12-14.csv s3://exports/copy.csv --endpoint-url https://${endpoint}`)).out).toContain('AccessDenied');
+    expect(await h.holds(lab, 'readonly-refused')).toBe(false);
     expect((await h.run(`aws s3 cp orders-2026-12-14.csv s3://${bucket}/copy.csv --endpoint-url https://${endpoint}`)).out).toContain('AccessDenied');
     await h.reach(lab);
   }, 1_200_000);
@@ -273,7 +276,10 @@ describe.skipIf(!enabled)('c1.restore-orders', () => {
     expect((await h.run("INSERT INTO orders (item) VALUES ('after-backup');")).out).toContain('INSERT 0 1');
     await h.run('\\q');
     await new Promise((r) => setTimeout(r, 1500));
-    const time = (await h.run('date -u +%Y-%m-%dT%H:%M:%SZ')).out.trim();
+    // The time kept in a variable counts as noted (personas C1 round 2: only a printed date did).
+    expect((await h.run('export T=$(date -u +%Y-%m-%dT%H:%M:%SZ)')).code).toBe(0);
+    const time = (await h.run('echo $T')).out.trim();
+    expect(time).toMatch(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
     await new Promise((r) => setTimeout(r, 1500));
     await h.reach(lab, 'time-noted');
     await h.run('psql -h postgres-orders-rw.tenant-academy app');

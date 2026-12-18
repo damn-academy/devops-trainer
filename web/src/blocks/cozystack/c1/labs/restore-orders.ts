@@ -8,7 +8,7 @@
 // segment reaches the bucket at the latest five minutes after a change).
 
 import { bi } from '../../../../core/i18n';
-import type { CozyFacts, CozyLab, PrepareStep } from '../../../../engine/cozystack-kw/lab-types';
+import type { CozyFacts, CozyLab, CozyStepFacts, PrepareStep } from '../../../../engine/cozystack-kw/lab-types';
 import { NS, ACADEMY, app, isTrue, psqlOutputs, BROKERS_QUOTA, ensureQuotaAtLeast } from './apps-common';
 import { OWNER_PASSWORD, ownerPgpass } from './common';
 import { ORDERS, ROOT_SEAWEEDFS, SEED_ORDERS, SYSTEM_BUCKET } from './backup-orders';
@@ -92,8 +92,32 @@ spec:
 const rows = (c: CozyFacts, cluster: string) => c.sql[`${NS}/postgres-${cluster}`]?.orders;
 const restoreJob = (c: CozyFacts, target: string, timed: boolean) => (c.restoreJobs ?? []).find((j) => j.namespace === NS && j.backup === 'orders-adhoc' && j.target === target && !!j.recoveryTime === timed);
 /** The learner printed the rows of a restored database and saw the row added after the backup (or not). */
-const selected = (c: CozyFacts, cluster: string, afterBackup: boolean) => psqlOutputs(c, new RegExp(`postgres-${cluster}-rw\\b`))
-  .some((t) => /^psql> \s*select\b/i.test(t.line) && /\borders\b/i.test(t.line) && t.out.includes('after-backup') === afterBackup && /\(\d+ rows?\)/.test(t.out));
+const selected = (c: CozyFacts, cluster: string, afterBackup: boolean, count = /\(\d+ rows?\)/) => psqlOutputs(c, new RegExp(`postgres-${cluster}-rw\\b`))
+  .some((t) => /^psql> \s*select\b/i.test(t.line) && /\borders\b/i.test(t.line) && t.out.includes('after-backup') === afterBackup && count.test(t.out));
+/** The row after-backup added in the working database. */
+const inserted = (c: CozyFacts) => psqlOutputs(c, /postgres-orders-rw\b/).find((t) => /insert\s+into\s+orders\b.*after-backup/i.test(t.line) && /INSERT 0 1/.test(t.out));
+/** The service's mistake: the first DELETE that removed rows of orders in the working database. */
+const deleted = (c: CozyFacts) => psqlOutputs(c, /postgres-orders-rw\b/).find((t) => /delete\s+from\s+orders\b/i.test(t.line) && /DELETE [1-9]/.test(t.out));
+/** The wall-clock time of a fact recorded at stage time `at` (the stage clock runs with Date.now). */
+const wall = (f: CozyStepFacts, at: number) => Date.now() - (f.now - at);
+/**
+ * The time noted between the row after-backup and the mistake: a `date -u`
+ * printed it or saved it in a variable (`export T=$(date -u …)`). A date
+ * typed after the DELETE does not count: restoring to it brings the deletion
+ * back (personas C1 round 2, 18.12.2026: any date counted, and a saved one did not).
+ */
+const timeNoted = (f: CozyStepFacts) => {
+  const insert = inserted(f.c);
+  const del = deleted(f.c);
+  return !!insert && f.c.typed.some((t) => t.exit === 0 && /(^|\$\(|`)\s*date\b[^|;]*\s-u\b/.test(t.line) && t.at > insert.at && (!del || t.at < del.at));
+};
+/** A RestoreJob to orders-restored whose recovery time lies before the mistake. */
+const timedBeforeMistake = (f: CozyStepFacts) => {
+  const j = restoreJob(f.c, 'orders-restored', true);
+  const del = deleted(f.c);
+  const target = j ? Date.parse(j.recoveryTime) : NaN;
+  return j && del && Number.isFinite(target) && target < wall(f, del.at) ? j : undefined;
+};
 
 export const restoreOrders: CozyLab = {
   id: 'c1.restore-orders',
@@ -129,11 +153,8 @@ export const restoreOrders: CozyLab = {
         {
           id: 'time-noted',
           text: bi('Добавлена строка after-backup, и записано время после неё', 'The row `after-backup` is added, and the time after it is noted'),
-          hint: bi('Добавьте строку командой `INSERT INTO orders (item) VALUES (\'after-backup\');` в psql, выйдите и наберите `date -u +%Y-%m-%dT%H:%M:%SZ`.', 'Add the row with `INSERT INTO orders (item) VALUES (\'after-backup\');` in psql, leave it and type `date -u +%Y-%m-%dT%H:%M:%SZ`.'),
-          check: (f) => {
-            const insert = psqlOutputs(f.c, /postgres-orders-rw\b/).find((t) => /insert\s+into\s+orders\b.*after-backup/i.test(t.line) && /INSERT 0 1/.test(t.out));
-            return !!insert && f.c.typed.some((t) => t.exit === 0 && /^date\b.*-u/.test(t.line) && t.at > insert.at);
-          },
+          hint: bi('Добавьте строку командой `INSERT INTO orders (item) VALUES (\'after-backup\');` в psql, выйдите и наберите `date -u +%Y-%m-%dT%H:%M:%SZ`. Время можно и сохранить в переменную, например `export T=$(date -u +%Y-%m-%dT%H:%M:%SZ)`. Засчитывается время, записанное после новой строки и до удаления строк в следующей части.', 'Add the row with `INSERT INTO orders (item) VALUES (\'after-backup\');` in psql, leave it and type `date -u +%Y-%m-%dT%H:%M:%SZ`. You may also keep the time in a variable, such as `export T=$(date -u +%Y-%m-%dT%H:%M:%SZ)`. A time noted after the new row and before the rows are deleted in the next part counts.'),
+          check: timeNoted,
         },
       ],
     },
@@ -196,14 +217,14 @@ export const restoreOrders: CozyLab = {
         {
           id: 'restore-created',
           text: bi('RestoreJob восстанавливает orders-adhoc в orders-restored на записанное время', 'A RestoreJob restores `orders-adhoc` into `orders-restored` to the noted time'),
-          hint: bi('Впишите в `restorejob-orders.yaml` копию `orders-adhoc`, цель `orders-restored` и время из `date -u` и наберите `kubectl apply -f restorejob-orders.yaml`. Цель `orders` не годится, потому что восстановление перезаписало бы рабочую базу.', 'Put the backup `orders-adhoc`, the target `orders-restored` and the time from `date -u` into `restorejob-orders.yaml` and type `kubectl apply -f restorejob-orders.yaml`. The target `orders` does not fit: the restore would overwrite the working database.'),
-          check: (f) => !!restoreJob(f.c, 'orders-restored', true),
+          hint: bi('Впишите в `restorejob-orders.yaml` копию `orders-adhoc`, цель `orders-restored` и время из `date -u` и наберите `kubectl apply -f restorejob-orders.yaml`. Цель `orders` не годится, потому что восстановление перезаписало бы рабочую базу. Цель засчитывается, только если время восстановления раньше удаления строк.', 'Put the backup `orders-adhoc`, the target `orders-restored` and the time from `date -u` into `restorejob-orders.yaml` and type `kubectl apply -f restorejob-orders.yaml`. The target `orders` does not fit: the restore would overwrite the working database. The goal counts only if the recovery time is earlier than the deletion of the rows.'),
+          check: (f) => !!timedBeforeMistake(f),
         },
         {
           id: 'restore-succeeded',
           text: bi('Восстановление завершилось фазой Succeeded', 'The restore finished with the phase Succeeded'),
           hint: bi('Наберите `kubectl get restorejobs.backups.cozystack.io -n tenant-academy -w` и дождитесь фазы Succeeded.', 'Type `kubectl get restorejobs.backups.cozystack.io -n tenant-academy -w` and wait for the phase Succeeded.'),
-          check: (f) => restoreJob(f.c, 'orders-restored', true)?.phase === 'Succeeded',
+          check: (f) => timedBeforeMistake(f)?.phase === 'Succeeded',
         },
       ],
     },
@@ -241,7 +262,7 @@ export const restoreOrders: CozyLab = {
           id: 'latest-restored',
           text: bi('orders-latest восстановлена без времени, и её строки выведены', '`orders-latest` is restored without a time, and its rows are printed'),
           hint: bi('Нужны те же два объекта, что для `orders-restored`: пустая база и задание восстановления, только без раздела `options`. Без времени архив журнала проигрывается до конца, вместе с ошибкой сервиса.', 'You need the same two objects as for `orders-restored`: an empty database and a restore job, only without the `options` section. Without a time the WAL archive is replayed to its end, the service’s mistake included.'),
-          check: (f) => restoreJob(f.c, 'orders-latest', false)?.phase === 'Succeeded' && rows(f.c, 'orders-latest') === 1 && selected(f.c, 'orders-latest', true),
+          check: (f) => restoreJob(f.c, 'orders-latest', false)?.phase === 'Succeeded' && rows(f.c, 'orders-latest') === 1 && selected(f.c, 'orders-latest', true, /\(1 row\)/),
         },
         {
           // The cleanup is a goal of its own: the platform is saved when the last

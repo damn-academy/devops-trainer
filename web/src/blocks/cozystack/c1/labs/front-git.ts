@@ -107,7 +107,18 @@ const head = (c: CozyFacts) => (c.git?.commits ?? []).filter((x) => x.repo === '
 const threeCommit = (c: CozyFacts) => head(c).find((x) => /^\s*replicas:\s*3\s*$/m.test(x.files['front/web-deployment.yaml'] ?? ''));
 /** A command of the learner that changes the replicas of web inside the cluster. */
 const changesReplicas = /\b(scale\b.*--replicas|patch\b.*replicas|edit\s+(deploy|deployment)|apply\b|set\s+replicas)/;
-const setsThree = /--replicas[= ]3\b|"replicas"\s*:\s*3\b|replicas:\s*3\b/;
+const sets = (n: number) => new RegExp(`--replicas[= ]${n}\\b|"replicas"\\s*:\\s*${n}\\b|replicas:\\s*${n}\\b`);
+/**
+ * The number of pods Git records in the revision Flux applied: three after
+ * the commit of part 3, or whatever a later commit wrote (personas C1 round
+ * 2, 18.12.2026: with 2 back in Git the drift goal still waited for 3).
+ */
+const gitReplicas = (c: CozyFacts) => {
+  const k = flux(c, 'Kustomization', 'front-apps');
+  const commit = k ? head(c).find((x) => k.revision.endsWith(x.sha)) : undefined;
+  const m = /^\s*replicas:\s*(\d+)\s*$/m.exec(commit?.files['front/web-deployment.yaml'] ?? '');
+  return m ? Number(m[1]) : undefined;
+};
 
 export const frontGit: CozyLab = {
   id: 'c1.front-git',
@@ -230,20 +241,23 @@ export const frontGit: CozyLab = {
         {
           id: 'drift',
           text: bi('Число подов, изменённое в кластере, Flux вернул к записанному в Git', 'Flux brought the number of pods changed in the cluster back to what Git records'),
-          hint: bi('Число подов меняется так же, как в модуле 10, когда вы убирали поды фронтенда; затем подождите минуту и посмотрите на Deployment снова. Сами возвращать три пода не нужно, и приостанавливать Flux тоже.', 'The number of pods changes the same way as in module 10, when you removed the frontend pods; then wait a minute and look at the Deployment again. Do not bring back three pods yourself, and do not suspend Flux.'),
+          hint: bi('Число подов меняется так же, как в модуле 10, когда вы убирали поды фронтенда; затем подождите минуту и посмотрите на Deployment снова. Сами возвращать число подов, записанное в Git, не нужно, и приостанавливать Flux тоже.', 'The number of pods changes the same way as in module 10, when you removed the frontend pods; then wait a minute and look at the Deployment again. Do not bring back the number of pods Git records yourself, and do not suspend Flux.'),
           check: (f) => {
             const at = f.done.get('applied');
             if (at === undefined) return false;
+            const n = gitReplicas(f.c);
+            if (n === undefined) return false;
+            const setsGit = sets(n);
             const lines = f.c.typed.filter((t) => t.at > at && wentTo(t) === 'cluster' && t.exit === 0);
-            const change = lines.filter((t) => changesReplicas.test(t.line) && /\bweb\b/.test(t.line) && !setsThree.test(t.line)).at(-1);
+            const change = lines.filter((t) => changesReplicas.test(t.line) && /\bweb\b/.test(t.line) && !setsGit.test(t.line)).at(-1);
             if (!change) return false;
             const after = lines.filter((t) => t.at > change.at);
             const k = flux(f.c, 'Kustomization', 'front-apps');
             const d = deployment(f.c, 'web');
-            return !after.some((t) => changesReplicas.test(t.line) && setsThree.test(t.line))
+            return !after.some((t) => changesReplicas.test(t.line) && setsGit.test(t.line))
               && !f.c.typed.some((t) => t.at > at && /\bflux\s+suspend\b/.test(t.line) && t.exit === 0)
-              && !!k?.ready && !k.suspended && !!d && d.replicas === 3
-              && after.some((t) => /\bget\s+(deploy|deployments?|deployment\.apps|pods?|po)\b/.test(t.line) && (/\bweb\s+3\/3\b/.test(t.out) || (t.out.match(/^web-\S+\s+1\/1\s+Running/gm)?.length ?? 0) === 3));
+              && !!k?.ready && !k.suspended && !!d && d.replicas === n
+              && after.some((t) => /\bget\s+(deploy|deployments?|deployment\.apps|pods?|po)\b/.test(t.line) && (new RegExp(`\\bweb\\s+${n}/${n}\\b`).test(t.out) || (t.out.match(/^web-\S+\s+1\/1\s+Running/gm)?.length ?? 0) === n));
           },
         },
       ],
