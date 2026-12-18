@@ -19,6 +19,8 @@ describe('quiz grading', () => {
     const g = gradeMulti(q, ['a', 'c']);
     expect(g.correct).toBe(false);
     expect(g.feedback.map((f) => f.en)).toContain('no c');
+    // A fully right answer also explains the options left unmarked.
+    expect(gradeMulti(q, ['a', 'b']).feedback.map((f) => f.en)).toContain('no c');
   });
   it('order gives partial credit by the longest right subsequence', () => {
     const q: OrderItem = { id: 'o', kind: 'order', prompt: b('?'), steps: ['1', '2', '3', '4'].map((id) => ({ id, text: id })) };
