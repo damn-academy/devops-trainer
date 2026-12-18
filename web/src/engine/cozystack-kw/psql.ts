@@ -402,53 +402,112 @@ export interface PsqlSession {
   prompt(): string;
   /** Runs one input line; returns the output and whether the session ended. */
   line(input: string): Promise<{ out: string; quit: boolean }>;
+  /** Ctrl+C at the prompt: psql clears the query buffer and prompts anew (src/bin/psql/mainloop.c). */
+  cancel(): void;
 }
+
+/**
+ * The statements of a query buffer, each with its semicolon, as psql's lexer
+ * (src/bin/psql/psqlscan.l) cuts them: a semicolon inside quotes, a dollar
+ * quote or a comment does not end a statement. psql sends each statement on
+ * its own, so `LOCK TABLE t; SELECT 1;` fails the first and runs the second.
+ */
+export function splitStatements(sql: string): string[] {
+  const out: string[] = [];
+  let start = 0;
+  let i = 0;
+  while (i < sql.length) {
+    const c = sql[i];
+    if (c === "'" || c === '"') {
+      const end = sql.indexOf(c, i + 1);
+      i = end < 0 ? sql.length : end + 1;
+      continue;
+    }
+    if (c === '-' && sql[i + 1] === '-') { const end = sql.indexOf('\n', i); i = end < 0 ? sql.length : end; continue; }
+    if (c === '/' && sql[i + 1] === '*') { const end = sql.indexOf('*/', i + 2); i = end < 0 ? sql.length : end + 2; continue; }
+    if (c === '$') {
+      const tag = /^\$[A-Za-z_]*\$/.exec(sql.slice(i));
+      if (tag) { const end = sql.indexOf(tag[0], i + tag[0].length); i = end < 0 ? sql.length : end + tag[0].length; continue; }
+    }
+    if (c === ';') {
+      const stmt = sql.slice(start, i + 1);
+      if (stmt.replace(/--.*$/gm, '').trim() !== ';') out.push(stmt.replace(/^\s*\n/, ''));
+      start = i + 1;
+    }
+    i++;
+  }
+  const rest = sql.slice(start);
+  if (rest.trim()) out.push(rest);
+  return out;
+}
+
+/**
+ * Dates and times as PostgreSQL prints them (with the microseconds of now()),
+ * not through a JavaScript Date, which keeps milliseconds only:
+ * date, timestamp, timestamptz, time, timetz.
+ */
+const RAW_TIMES = { parsers: Object.fromEntries([1082, 1114, 1184, 1083, 1266].map((oid) => [oid, (v: string) => v])) };
 
 export function psqlSession(cluster: string, user: string, dbname: string, host: string, managed = false): PsqlSession {
   let buffer = '';
+  const meta = async (t: string): Promise<{ out: string; quit: boolean }> => {
+    const [cmd] = t.split(/\s+/);
+    if (cmd === '\\q') { sessionLocks.delete(cluster); await parkDatabase(cluster); return { out: '', quit: true }; }
+    if (cmd === '\\conninfo') return { out: `You are connected to database "${dbname}" as user "${user}" on host "${host}" at port "5432".\n`, quit: false };
+    if (cmd === '\\?') return { out: 'General\n  \\q                     quit psql\n  \\conninfo              information about the current connection\nInformational\n  \\dt                    list tables\n  \\l                     list databases\n  \\du                    list roles\n', quit: false };
+    // \r resets the query buffer (psql's «Query buffer reset (cleared).»).
+    if (cmd === '\\r') { buffer = ''; return { out: 'Query buffer reset (cleared).\n', quit: false }; }
+    const sql = META[cmd];
+    if (!sql) return { out: `invalid command ${cmd}\nTry \\? for help.\n`, quit: false };
+    const db = await databaseFor(cluster);
+    const r = await db.query<Record<string, unknown>>(sql);
+    if (cmd === '\\dt' && !r.rows.length) return { out: 'Did not find any relations.\n', quit: false };
+    return { out: formatResult(r.fields, r.rows), quit: false };
+  };
+  const statement = async (sql: string): Promise<string> => {
+    const show = /^\s*show\s+"?([a-z_.]+)"?\s*;\s*$/i.exec(sql);
+    const shown = show ? serverSetting?.(cluster, show[1].toLowerCase()) : undefined;
+    if (show && shown !== undefined) return formatResult([{ name: show[1].toLowerCase() }], [{ [show[1].toLowerCase()]: shown }]);
+    const db = await databaseFor(cluster);
+    // PostgreSQL storage/smgr/md.c mdextend: a write that needs a new block on a full volume.
+    if (fullCheck?.(cluster) && /^\s*(insert|update|create|copy|alter)\b/im.test(sql)) return 'ERROR:  could not extend file "base/16384/16385": No space left on device\nHINT:  Check free disk space.\n';
+    const lock = /^\s*lock\s+(?:table\s+)?(?:only\s+)?(?:"?[\w]+"?\.)?"?(\w+)"?/i.exec(sql);
+    if (lock) {
+      // LockTableCommand calls RequireTransactionBlock (src/backend/commands/lockcmds.c):
+      // outside BEGIN … COMMIT the lock would be released at once, so PostgreSQL refuses.
+      if (!await databaseTransactionOpen(cluster)) return 'ERROR:  LOCK TABLE can only be used in transaction blocks\n';
+      const set = sessionLocks.get(cluster) ?? new Set<string>(); set.add(lock[1].toLowerCase()); sessionLocks.set(cluster, set);
+    }
+    if (/^\s*(commit|rollback|end|abort)\b/im.test(sql)) sessionLocks.delete(cluster);
+    try {
+      // A managed user runs in its database's schema with its own role. The SET and RESET go
+      // around each statement in one query string rather than in a transaction of their own,
+      // so that BEGIN … LOCK TABLE … COMMIT typed over several lines keeps the transaction
+      // open between them (a forgotten transaction of module 12); on an error the string's
+      // implicit transaction, or the learner's ROLLBACK, undoes the SET.
+      // COMMIT and ROLLBACK go alone: in an aborted transaction a SET before them would fail and keep it open.
+      const results = managed && !/^\s*(commit|rollback|end|abort)\b/i.test(sql)
+        ? (await db.exec(`SET search_path TO ${identifier(`db_${dbname}`)}; SET ROLE ${identifier(user)};\n${sql}\nRESET ROLE; RESET search_path;`, RAW_TIMES)).slice(2, -2)
+        : await db.exec(sql, RAW_TIMES);
+      return results.map((r) => formatResult(r.fields, r.rows as Record<string, unknown>[], commandOf(sql, r.fields.length), r.affectedRows)).join('');
+    } catch (e) {
+      return `ERROR:  ${(e as Error).message}\n`;
+    }
+  };
   return {
     prompt: () => `${dbname}${buffer ? '-' : '='}> `,
+    cancel: () => { buffer = ''; },
     async line(input) {
       const t = input.trim();
-      if (!buffer && t.startsWith('\\')) {
-        const [cmd] = t.split(/\s+/);
-        if (cmd === '\\q') { sessionLocks.delete(cluster); await parkDatabase(cluster); return { out: '', quit: true }; }
-        if (cmd === '\\conninfo') return { out: `You are connected to database "${dbname}" as user "${user}" on host "${host}" at port "5432".\n`, quit: false };
-        if (cmd === '\\?') return { out: 'General\n  \\q                     quit psql\n  \\conninfo              information about the current connection\nInformational\n  \\dt                    list tables\n  \\l                     list databases\n  \\du                    list roles\n', quit: false };
-        const sql = META[cmd];
-        if (!sql) return { out: `invalid command ${cmd}\nTry \\? for help.\n`, quit: false };
-        const db = await databaseFor(cluster);
-        const r = await db.query<Record<string, unknown>>(sql);
-        if (cmd === '\\dt' && !r.rows.length) return { out: 'Did not find any relations.\n', quit: false };
-        return { out: formatResult(r.fields, r.rows), quit: false };
-      }
+      // psql runs a backslash command on any prompt, with or without a query in its buffer: \q quits.
+      if (t.startsWith('\\')) return meta(t);
       buffer += (buffer ? '\n' : '') + input;
       if (!/;\s*$/.test(buffer)) return { out: '', quit: false };
       const sql = buffer;
       buffer = '';
-      const show = /^\s*show\s+"?([a-z_.]+)"?\s*;\s*$/i.exec(sql);
-      const shown = show ? serverSetting?.(cluster, show[1].toLowerCase()) : undefined;
-      if (show && shown !== undefined) return { out: formatResult([{ name: show[1].toLowerCase() }], [{ [show[1].toLowerCase()]: shown }]), quit: false };
-      const db = await databaseFor(cluster);
-      // PostgreSQL storage/smgr/md.c mdextend: a write that needs a new block on a full volume.
-      if (fullCheck?.(cluster) && /^\s*(insert|update|create|copy|alter)\b/im.test(sql)) return { out: 'ERROR:  could not extend file "base/16384/16385": No space left on device\nHINT:  Check free disk space.\n', quit: false };
-      const lock = /\block\s+(?:table\s+)?(?:only\s+)?(?:"?[\w]+"?\.)?"?(\w+)"?/i.exec(sql);
-      if (lock) { const set = sessionLocks.get(cluster) ?? new Set<string>(); set.add(lock[1].toLowerCase()); sessionLocks.set(cluster, set); }
-      if (/^\s*(commit|rollback|end|abort)\b/im.test(sql)) sessionLocks.delete(cluster);
-      try {
-        // A managed user runs in its database's schema with its own role. The SET and RESET go
-        // around each statement in one query string rather than in a transaction of their own,
-        // so that BEGIN … LOCK TABLE … COMMIT typed over several lines keeps the transaction
-        // open between them (a forgotten transaction of module 12); on an error the string's
-        // implicit transaction, or the learner's ROLLBACK, undoes the SET.
-        // COMMIT and ROLLBACK go alone: in an aborted transaction a SET before them would fail and keep it open.
-        const results = managed && !/^\s*(commit|rollback|end|abort)\b/i.test(sql)
-          ? (await db.exec(`SET search_path TO ${identifier(`db_${dbname}`)}; SET ROLE ${identifier(user)};\n${sql}\nRESET ROLE; RESET search_path;`)).slice(2, -2)
-          : await db.exec(sql);
-        return { out: results.map((r) => formatResult(r.fields, r.rows as Record<string, unknown>[], commandOf(sql, r.fields.length), r.affectedRows)).join(''), quit: false };
-      } catch (e) {
-        return { out: `ERROR:  ${(e as Error).message}\n`, quit: false };
-      }
+      let out = '';
+      for (const one of splitStatements(sql)) out += await statement(one);
+      return { out, quit: false };
     },
   };
 }
@@ -457,5 +516,7 @@ function commandOf(sql: string, fields: number): string | undefined {
   if (fields) return undefined;
   const m = /^\s*(create|drop|alter)\s+(\w+)|^\s*(\w+)/i.exec(sql.replace(/^\s*--.*$/gm, ''));
   if (!m) return undefined;
+  // PostgreSQL's command tag of LOCK is «LOCK TABLE» (src/backend/tcop/cmdtaglist.h).
+  if (m[3] && /^lock$/i.test(m[3])) return 'LOCK TABLE';
   return (m[1] ? `${m[1]} ${m[2]}` : m[3]).toUpperCase();
 }

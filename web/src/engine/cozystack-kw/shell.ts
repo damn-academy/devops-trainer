@@ -162,6 +162,11 @@ export class CozyShell implements Machine {
     return { out, exit, effects: cleared ? [{ kind: 'clear' }] : undefined };
   }
 
+  /** Ctrl+C on the prompt: psql clears its query buffer. */
+  cancelLine(): void {
+    this.session?.cancel();
+  }
+
   /** Pane interface (the lab stage): runs one line with streaming output; resolves with the exit code. */
   async run(line: string, io: ShellIO): Promise<number> {
     if (this.session) {

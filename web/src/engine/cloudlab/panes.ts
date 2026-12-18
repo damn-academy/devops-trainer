@@ -15,6 +15,8 @@ export interface PaneShell {
   readonly history: string[];
   complete(line: string): string[];
   run(line: string, io: ShellIO): Promise<number>;
+  /** Ctrl+C on an empty prompt: a program that reads lines of its own (psql) drops what it has collected. */
+  cancelLine?(): void;
 }
 
 type XTerm = import('@xterm/xterm').Terminal;
@@ -76,6 +78,13 @@ export class Pane {
   /** The command line running now, if any. */
   runningLine: string | null = null;
   private pending: string[] = [];
+  /**
+   * Keys typed while a command runs and reads no keys itself: a terminal keeps
+   * them in its input buffer and the next prompt reads them, so `\q` or
+   * `BEGIN;` typed while psql connects is not lost (final pass, 18.12.2026).
+   * Ctrl+C flushes them, as the tty driver does on an interrupt.
+   */
+  private typeahead = '';
   /** The row of the prompt line's start the cursor is on, counted from that start: a long line wraps. */
   private cursorRow = 0;
   /** Whether the running command's last output ended a line; if not, the prompt starts a new one. */
@@ -253,9 +262,10 @@ export class Pane {
         return;
       }
       if (d === '\x03') {
+        this.typeahead = '';
         this.running.abort();
         this.term.write('^C');
-      }
+      } else this.typeahead += d;
       return;
     }
     // A pasted block: run each line in turn.
@@ -283,6 +293,7 @@ export class Pane {
         return;
       case '\x03':
         this.term.write('^C\r\n');
+        this.o.shell?.cancelLine?.();
         this.showPrompt();
         return;
       case '\x0c':
@@ -409,6 +420,12 @@ export class Pane {
       if (next !== undefined) {
         if (next.startsWith('\u0000')) this.insert(next.slice(1));
         else this.type(next, true);
+      } else if (this.typeahead) {
+        // Key by key, as typed: an Enter among them runs its line, and the
+        // keys after it wait for that command in the buffer again.
+        const keys = this.typeahead.match(/\x1b\[[0-9;?]*[A-Za-z~]|\x1b.|[\s\S]/g) ?? [];
+        this.typeahead = '';
+        for (const key of keys) this.input(key);
       }
     });
   }
