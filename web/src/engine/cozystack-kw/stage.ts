@@ -92,9 +92,15 @@ let platformScopeNow: PlatformScope | undefined;
 let activePlatform: Platform | undefined;
 
 /** Also callable from the lab card when a damaged snapshot prevented boot. */
-export async function resetPlatform(scope: PlatformScope = 'course'): Promise<void> {
+/** The lab a reset was asked from: after the reload it opens again and boots the clean platform with its progress in sight. */
+export const REOPEN_KEY = 'ckl-reopen';
+
+export async function resetPlatform(scope: PlatformScope = 'course', reopen?: string): Promise<void> {
   if (activePlatform && activePlatform.scope === scope) await activePlatform.checkpoint.reset();
   else if (scope !== null) await indexedDBStore(scope).clear();
+  // Without it the reload left the learner at the bottom of the lesson with the lab closed,
+  // and the clean start looked like a hang (final pass, 18.12.2026).
+  if (reopen) try { sessionStorage.setItem(REOPEN_KEY, reopen); } catch { /* private mode: the card stays closed */ }
   location.reload();
 }
 const progress: string[] = [];
@@ -318,7 +324,7 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
         if (termBox.offsetParent !== null) pane?.focus();
         else who.blur();
       });
-      const reset = resetButton(() => resetPlatform(p!.scope), t(L.saveFailed));
+      const reset = resetButton(() => resetPlatform(p!.scope, o.lab.id), t(L.saveFailed));
       const sh = shell!;
       pane = new Pane!({ title: t(L.terminal), shell: sh, prompt: () => sh.prompt(), fontSize: window.innerWidth >= 1700 ? 15 : 13 });
       termBox.append(pane.el);

@@ -77,7 +77,7 @@ export function mountCozyLab(el: HTMLElement, props: { lab: string; mode?: 'less
       // Available even when a corrupt checkpoint prevented WASM from booting.
       const reset = resetButton(async () => {
         const [{ resetPlatform }, { platformScope }] = await Promise.all([import('./stage'), import('./state/checkpoint')]);
-        await resetPlatform(platformScope(lab, false));
+        await resetPlatform(platformScope(lab, false), lab.id);
       }, t(L.resetFailed));
       card.append(btn, reset, h('p.small.muted', {}, t(L.note)));
       if (narrow && lab.sample) card.append(h('p.small', {}, t(L.sample)), h('pre.ckl-sample', {}, h('code', {}, `$ ${lab.sample.command}\n${lab.sample.output}`)));
@@ -122,6 +122,11 @@ export function mountCozyLab(el: HTMLElement, props: { lab: string; mode?: 'less
   }
 
   renderCard();
+  // A reset asked from this lab reloaded the page: open the lab again, so that the clean
+  // platform starts in front of the learner with its progress line (stage.ts resetPlatform).
+  try {
+    if (sessionStorage.getItem('ckl-reopen') === lab.id) { sessionStorage.removeItem('ckl-reopen'); void open(); }
+  } catch { /* no session storage: the card waits for a click */ }
   const onResize = () => { if (!overlay || overlay.hidden) renderCard(); };
   let rt = 0;
   const resize = () => { clearTimeout(rt); rt = window.setTimeout(onResize, 200); };
