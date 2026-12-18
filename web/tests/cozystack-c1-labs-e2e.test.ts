@@ -337,7 +337,7 @@ describe.skipIf(!enabled)('C1 labs: every lab reaches its goals', () => {
       expect(role.code, role.out).toBe(0);
       as('academy-admin');
       await reach(lab, 'addons');
-      await until('both nodes with the role', async () => ((await run('kubectl --context front get nodes -L node-role.kubernetes.io/ingress-nginx')).out.match(/\sReady\s/g)?.length ?? 0) >= 2 && C1_LABS['c1.front-https'].parts[0].goals[1].check({ c: await h.collect(h.tab, h.record), done: new Map(), now: 0 }), 1_500_000);
+      await until('both nodes with the role', async () => ((await run('kubectl --context front get nodes')).out.match(/\sReady\s/g)?.length ?? 0) >= 2 && C1_LABS['c1.front-https'].parts[0].goals[1].check({ c: await h.collect(h.tab, h.record), done: new Map(), now: 0 }), 1_500_000);
       await run('kubectl get ingress -n tenant-academy');
       await reach(lab, 'passthrough');
       await until('controller pods', async () => /ingress-nginx-controller/.test((await run('kubectl --context front get pods -n cozy-ingress-nginx -o wide')).out) && C1_LABS['c1.front-https'].parts[1].goals[0].check({ c: await h.collect(h.tab, h.record), done: new Map(), now: 0 }), 600_000);
