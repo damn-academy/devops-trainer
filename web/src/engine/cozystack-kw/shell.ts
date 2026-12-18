@@ -401,6 +401,26 @@ export class CozyShell implements Machine {
         return 0;
       }
       case 'sed': return this.sed(args, io);
+      // head, tail, wc and sort on a home file or on stdin, as after a pipe (personas C1 round 2: tail did not exist).
+      case 'head': case 'tail': case 'wc': case 'sort': {
+        const files = args.filter((a, i) => !a.startsWith('-') && !(args[i - 1] === '-n'));
+        let text = stdin ?? '';
+        if (files.length) {
+          const t = this.readFile(files[0]);
+          if (t === undefined) { io.err(`${cmd}: cannot open '${files[0]}' for reading: No such file or directory\n`); return 1; }
+          text = t;
+        }
+        io.out(filter([cmd, ...args.filter((a) => !files.includes(a))], text) ?? '');
+        return 0;
+      }
+      // printf FORMAT [ARG]…: %s and %d take the arguments in turn, \n and \t are escapes.
+      case 'printf': {
+        if (!args.length) { io.err('printf: usage: printf format [arguments]\n'); return 2; }
+        const rest = args.slice(1);
+        let k = 0;
+        io.out(args[0].replace(/%([sd%])/g, (_, c: string) => (c === '%' ? '%' : String(rest[k++] ?? (c === 'd' ? '0' : '')))).replace(/\\n/g, '\n').replace(/\\t/g, '\t'));
+        return 0;
+      }
       // grep on files of the home directory (a pipe goes through filter).
       case 'grep': {
         const r = grep(args, stdin ?? '', (name) => this.readFile(name));
