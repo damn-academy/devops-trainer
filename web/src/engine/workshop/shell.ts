@@ -5,6 +5,7 @@
 // whose commands can be clicked, and the recap. The stage (types.ts) is
 // everything else, so a new workshop needs only a new stage and new parts.
 
+import { isChunkLoadError } from '../../core/chunk-load';
 import { clear, h } from '../../core/dom';
 import { bi, t } from '../../core/i18n';
 import type { Mounted } from '../../core/types';
@@ -50,6 +51,8 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
     start.disabled = true;
     void boot().catch((e) => {
       landing.append(h('p.err', {}, `${t(UI.didNotStart)} ${String((e as Error)?.message ?? e)}`));
+      // A part of the site that no longer exists after a deploy: say so and offer the reload (app/network-notice.ts).
+      if (isChunkLoadError(e)) void import('../../app/network-notice').then((m) => m.noticeForChunk(e)).catch(() => {});
       start.disabled = false;
     });
   });
