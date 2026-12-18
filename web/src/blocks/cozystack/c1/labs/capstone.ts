@@ -435,7 +435,7 @@ export const capstone: CozyLab = {
         {
           id: 'failover',
           text: bi('После отказа узла база переключилась на другой экземпляр', 'After the node failure the database failed over to another instance'),
-          hint: bi('Основной экземпляр называет столбец PRIMARY объекта Cluster оператора CloudNativePG, а узел пода показывает `-o wide`.', 'The PRIMARY column of the CloudNativePG Cluster object names the primary, and `-o wide` shows the pod’s node.'),
+          hint: bi('Объект Cluster оператора CloudNativePG администратору тенанта недоступен, но основной под оператор помечает меткой `cnpg.io/instanceRole=primary`, как в модуле 3: выберите поды по этой метке, и ключ `-o wide` покажет узел пода.', 'The CloudNativePG Cluster object is not readable for a tenant administrator, but the operator labels the primary pod `cnpg.io/instanceRole=primary`, as in module 3: select the pods by this label, and the flag `-o wide` shows the pod’s node.'),
           check: (f) => failedOver(f.c),
         },
         {

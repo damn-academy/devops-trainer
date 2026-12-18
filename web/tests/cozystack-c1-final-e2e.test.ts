@@ -345,9 +345,13 @@ spec:
       await run('\\q');
       await reach(lab, 'load', 300_000);
 
-      await run('kubectl get clusters.postgresql.cnpg.io -n tenant-academy');
+      // The hint's way: the primary pod by its label with its node (the CNPG Cluster is Forbidden to the tenant).
+      expect((await run('kubectl get clusters.postgresql.cnpg.io -n tenant-academy')).out).toMatch(/forbidden/i);
+      const wide = (await run('kubectl get pods -n tenant-academy -l cnpg.io/cluster=postgres-orders,cnpg.io/instanceRole=primary -o wide')).out;
       const node = (await h.collect(h.tab, h.record)).postgres.find((p) => p.name === 'orders' && p.ns === NS)!.primaryNode;
       expect(node).toMatch(/^srv\d$/);
+      expect(wide.trim().split('\n')).toHaveLength(2);
+      expect(wide).toContain(node);
       expect((await run(`node fail ${node}`)).code).toBe(0);
       await reach(lab, 'failover', 600_000);
       expect((await run(`node recover ${node}`)).code).toBe(0);

@@ -115,6 +115,11 @@ describe.skipIf(!enabled)('C1 labs end to end', () => {
       expect((await h.run('kubectl apply -f orders-change.yaml')).out).toContain('configured');
       await h.until('orders on t1.small', async () => /^orders\s+True\s+True\s/m.test((await h.run('kubectl get postgreses.apps.cozystack.io -n tenant-academy orders')).out)
         && (await h.facts()).pvcs.filter((p) => /^postgres-orders-\d$/.test(p.name) && p.size === '4Gi').length >= 2, 600_000);
+      // The step's commands work for the tenant administrator: the role column by label and the claims by name.
+      expect((await h.run('kubectl get pods -n tenant-academy -l cnpg.io/cluster=postgres-orders -L cnpg.io/instanceRole')).out).toMatch(/INSTANCEROLE[\s\S]*primary/);
+      const claims = await h.run('kubectl get pvc -n tenant-academy postgres-orders-1 postgres-orders-2');
+      expect(claims.code, claims.out).toBe(0);
+      expect(claims.out.match(/\b4Gi\b/g)).toHaveLength(2);
       await sleep(5000);
       expect(await h.pick(lab, 'c1.change-app/rolled-order', 0)).toBe(true);
       await h.reach(lab, 'rolled-order', 120_000);

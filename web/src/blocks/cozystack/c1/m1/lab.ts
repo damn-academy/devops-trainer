@@ -63,8 +63,8 @@ export const labOwnTenant: Lesson = {
       figure('saw-matrix', FORBIDDEN),
       text(
         'saw-quota',
-        'База, заказанная больше остатка, появилась в API сразу, а её под не появился вовсе: оператор CloudNativePG пытался создать под задания initdb, и квота каждый раз отказывала. Так выглядела такая же база `big` на настоящей платформе за минуту до того, как установка завершилась ошибкой по истечении времени ожидания, и причину там тоже показывали только события:',
-        'The database ordered larger than the remainder appeared in the API at once, and its pod never appeared: the CloudNativePG operator kept trying to create the initdb job’s pod, and the quota refused it every time. This is how the same kind of database `big` looked on a real platform a minute before the timeout, and there too only the events showed the cause:',
+        'База, заказанная больше остатка, появилась в API сразу, а её под не появился вовсе: оператор CloudNativePG пытался создать под задания initdb, и квота каждый раз отказывала. Так выглядела такая же база `big` на настоящей платформе за минуту до того, как установка завершилась ошибкой по истечении времени ожидания, и причину там тоже показывали только события. Второй вывод снял администратор платформы, потому что объект Cluster оператора CloudNativePG администратору тенанта недоступен:',
+        'The database ordered larger than the remainder appeared in the API at once, and its pod never appeared: the CloudNativePG operator kept trying to create the initdb job’s pod, and the quota refused it every time. This is how the same kind of database `big` looked on a real platform a minute before the timeout, and there too only the events showed the cause. The platform administrator took the second output, because the CloudNativePG Cluster object is not readable for a tenant administrator:',
         'review',
       ),
       figure('saw-event', EVENT),

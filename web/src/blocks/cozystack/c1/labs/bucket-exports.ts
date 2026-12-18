@@ -127,8 +127,8 @@ export const bucketExports: CozyLab = {
           'The Tenant object of tenant academy lives in the namespace `tenant-root`, so only someone with rights in the root tenant can turn on a store for it. On Vellum’s platform that is the platform administrator. Switch to the platform administrator’s role in the bar above the terminal and turn on a SeaweedFS of academy’s own: `kubectl patch tenants.apps.cozystack.io academy -n tenant-root --type=merge -p \'{"spec":{"seaweedfs":true}}\'`.',
         ),
         bi(
-          'Платформа развернёт SeaweedFS в пространстве имён `tenant-academy`, создаст классы `tenant-academy` и `tenant-academy-readonly` и поменяет метку пространства имён. Дождитесь, пока команда `kubectl get hr -n tenant-academy seaweedfs` покажет READY True, и вернитесь к роли erin.',
-          'The platform deploys SeaweedFS in the namespace `tenant-academy`, creates the classes `tenant-academy` and `tenant-academy-readonly` and changes the namespace label. Wait until `kubectl get hr -n tenant-academy seaweedfs` shows READY True, and switch back to erin’s role.',
+          'Платформа развернёт SeaweedFS в пространстве имён `tenant-academy`, создаст классы `tenant-academy` и `tenant-academy-readonly` и поменяет метку пространства имён. Дождитесь, пока команда `kubectl get hr -n tenant-academy seaweedfs`, которую по-прежнему набирает администратор платформы, покажет READY True, и вернитесь к роли erin.',
+          'The platform deploys SeaweedFS in the namespace `tenant-academy`, creates the classes `tenant-academy` and `tenant-academy-readonly` and changes the namespace label. Wait until `kubectl get hr -n tenant-academy seaweedfs`, still typed as the platform administrator, shows READY True, and switch back to erin’s role.',
         ),
       ],
       goals: [
