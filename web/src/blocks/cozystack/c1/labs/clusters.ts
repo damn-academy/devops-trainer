@@ -5,6 +5,7 @@
 // (E4), charts packages/apps/kubernetes and kubernetes-nodes of v1.8.0.
 
 import type { CozyFacts, LabSetup, TenantClusterFact, TypedFact } from '../../../../engine/cozystack-kw/lab-types';
+import { bi } from '../../../../core/i18n';
 import { NS, TENANT_ACADEMY, app, isTrue } from '../../c0/labs/common';
 
 export { NS, TENANT_ACADEMY, app, isTrue };
@@ -97,15 +98,32 @@ export async function frontNodesReady(s: LabSetup): Promise<number> {
  * and SeaweedFS's volume claims have no owner (deleteClaim: false, the
  * volume servers' claim templates) and go by name.
  */
-const TRIAL_APPS: [string, string][] = [['mariadbs', 'billing'], ['clickhouses', 'analytics'], ['rabbitmqs', 'jobs'], ['kafkas', 'events']];
+const TRIAL_APPS: [string, string, string][] = [['mariadbs', 'billing', 'MariaDB'], ['clickhouses', 'analytics', 'ClickHouse'], ['rabbitmqs', 'jobs', 'RabbitMQ'], ['kafkas', 'events', 'Kafka']];
+/**
+ * Removes the trial applications, and tells the learner which ones it
+ * removed: a learner who skipped module 9 found MariaDB billing gone in
+ * module 10 with no word about it (personas C1 round 2, 18.12.2026).
+ */
 export async function clearTrialApps(s: LabSetup): Promise<void> {
-  for (const [plural, name] of TRIAL_APPS) {
+  const removed: string[] = [];
+  for (const [plural, name, kind] of TRIAL_APPS) {
     if ((await s.kubectl(['get', `${plural}.apps.cozystack.io`, name, '-n', NS, '-o', 'name'])).code !== 0) continue;
     await s.kubectl(['delete', `${plural}.apps.cozystack.io`, name, '-n', NS, '--wait=false']);
     await s.until(`${plural}/${name} removed`, async () => (await s.kubectl(['get', `${plural}.apps.cozystack.io`, name, '-n', NS, '-o', 'name'])).code !== 0);
+    removed.push(`${kind} ${name}`);
   }
   const t = await s.kubectl(['get', 'tenants.apps.cozystack.io', 'academy', '-n', 'tenant-root', '-o', 'jsonpath={.spec.seaweedfs}']);
-  if (t.code === 0 && t.stdout.trim() === 'true') {
+  const store = t.code === 0 && t.stdout.trim() === 'true';
+  if (removed.length || store) {
+    const list = removed.join(', ');
+    const ru = [list && `удалила из тенанта приложения, испытанные в модулях 4–6 (${list})`, store && 'выключила собственный SeaweedFS тенанта'].filter(Boolean).join(' и ');
+    const en = [list && `deleted the applications tried out in modules 4 to 6 (${list}) from the tenant`, store && 'turned off the tenant’s own SeaweedFS'].filter(Boolean).join(' and ');
+    s.notice(bi(
+      `Лабораторная ${ru}, как это сделали перед модулем 9, чтобы в квоте хватило места для кластера front. Файлы заказов в домашней папке остались.`,
+      `The lab ${en}, as was done before module 9, so that the quota has room for cluster front. The order files in the home folder are still there.`,
+    ));
+  }
+  if (store) {
     await s.kubectl(['patch', 'tenants.apps.cozystack.io', 'academy', '-n', 'tenant-root', '--type', 'merge', '-p', '{"spec":{"seaweedfs":false}}']);
     await s.until('SeaweedFS of academy removed', async () => (await s.kubectl(['get', 'hr', 'seaweedfs', '-n', NS, '-o', 'name'])).code !== 0);
   }

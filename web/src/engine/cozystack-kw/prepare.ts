@@ -28,6 +28,8 @@ export interface LaidOut {
   kept: string[];
   /** Another lab's file of the same name, kept under a new name: [draft, copy]. */
   moved: [string, string][];
+  /** What the lab's setup changed in the tenant without the learner asking (LabSetup.notice). */
+  notes?: string[];
 }
 
 /**
@@ -230,6 +232,7 @@ export function labSetup(p: LabHome, lab: CozyLab, say: (s: string) => void): La
       return { code, out };
     },
     say,
+    notice: (text) => { (p.laidOut ??= { laid: [], kept: [], moved: [] }).notes = [...(p.laidOut.notes ?? []), t(text)]; },
     setEnv: (name, value) => { p.env = { ...p.env, [name]: value }; },
     setFile: (name, content) => {
       // A draft the lab's setup writes follows the same rule as the lab's `files` (layOutFiles).

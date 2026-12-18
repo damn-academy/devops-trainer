@@ -307,8 +307,11 @@ fresh CRD/platform installation. Extension states load before controllers
 start. PGlite archives load lazily on first use; saved table counts remain
 available to lab checks without starting every database.
 
-Saving runs after all lab goals, every minute, on document hiding, and on
-`pagehide`. Closing a browser can interrupt asynchronous work: only a
+Saving runs 2 s after every command that changes the platform (and again
+20 s later, when a deletion or a rollout has gone further), 2 s after every
+goal reached, after all lab goals, when the learner leaves the lab, every
+minute, on document hiding, before an update of the offline course reloads
+the page (`core/before-reload.ts`), and on `pagehide`. Closing a browser can interrupt asynchronous work: only a
 committed IndexedDB transaction is durable, so pagehide is best effort.
 The last periodic/goal checkpoint remains intact if a later write fails.
 The stage displays save failures. The clean-platform button asks for

@@ -5,6 +5,7 @@
 import { defineModule } from '../../core/define';
 import { h, icon, toast } from '../../core/dom';
 import { bi, t } from '../../core/i18n';
+import { beforeReload } from '../../core/before-reload';
 
 const T = {
   title: bi('Офлайн', 'Offline'),
@@ -47,15 +48,20 @@ function ask<T>(msg: Record<string, unknown>): Promise<T | null> {
   });
 }
 
-function applyUpdate() {
+async function applyUpdate() {
   if (!waiting) return;
+  const w = waiting;
+  waiting = null;
+  // A lab platform saves first: the reload would drop what changed since its last save
+  // (personas C1 round 2, 18.12.2026: changes of the last minute were gone after moving to another lab).
+  await beforeReload();
   let reloaded = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (reloaded) return;
     reloaded = true;
     location.reload();
   });
-  waiting.postMessage({ op: 'skip-waiting' });
+  w.postMessage({ op: 'skip-waiting' });
 }
 
 function offerUpdate(w: ServiceWorker) {
@@ -63,7 +69,7 @@ function offerUpdate(w: ServiceWorker) {
   if (document.querySelector('.pwa-update')) return;
   const bar = h('div.reminder.pwa-update', { role: 'status' });
   const yes = h('button.btn.small', { type: 'button' }, icon('repeat'), t(T.apply));
-  yes.addEventListener('click', applyUpdate);
+  yes.addEventListener('click', () => void applyUpdate());
   const no = h('button.btn.ghost.small', { type: 'button' }, t(T.later));
   no.addEventListener('click', () => bar.remove());
   bar.append(h('span', {}, t(T.update)), yes, no);
@@ -87,7 +93,7 @@ async function register() {
   let lesson = location.hash.split('/')[2];
   window.addEventListener('hashchange', () => {
     const next = location.hash.split('/')[2];
-    if (waiting && location.hash.startsWith('#/lesson/') && next !== lesson) applyUpdate();
+    if (waiting && location.hash.startsWith('#/lesson/') && next !== lesson) void applyUpdate();
     lesson = next;
   });
   setInterval(() => void reg.update().catch(() => undefined), 60 * 60 * 1000);

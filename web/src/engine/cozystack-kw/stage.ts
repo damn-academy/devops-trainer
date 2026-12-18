@@ -12,6 +12,7 @@
 // objects are missing, its files go to the home directory, and the identity
 // switches to the lab's.
 
+import { onBeforeReload } from '../../core/before-reload';
 import { clear, h } from '../../core/dom';
 import { bi, t } from '../../core/i18n';
 import type { Stage } from '../workshop/types';
@@ -182,6 +183,8 @@ export function ensurePlatform(status: (s: string) => void = () => {}, scope: Pl
       window.addEventListener('pagehide', save);
       document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
       setInterval(save, 60_000);
+      // An update of the offline course reloads the page between lessons: it waits for this save.
+      if (scope !== null) onBeforeReload(() => checkpoint.save());
       activePlatform = p;
       return p;
     })();
@@ -355,6 +358,8 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
 
     async facts(done) {
       for (const [id, at] of session.goals[o.lab.id] ?? []) if (!done.has(id)) done.set(id, at);
+      // A goal reached by a command that changes nothing (curl, a SELECT) is saved too.
+      if (done.size > (session.goals[o.lab.id]?.length ?? 0)) saveSoon(false);
       session.goals[o.lab.id] = [...done];
       if (!completed && goalIds.length && goalIds.every((id) => done.has(id))) {
         completed = true;
@@ -388,6 +393,9 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
     },
 
     dispose() {
+      // Leaving the lab for a lesson or another lab: the platform stays in the tab, and the save
+      // keeps what changed if the learner reloads or closes the page soon after.
+      if (p && p.scope !== null) void p.checkpoint.save().catch(() => {});
       for (const s of stops.splice(0)) s();
       pane?.dispose();
       pane = null;
@@ -406,16 +414,28 @@ export const changes = (line: string): boolean =>
   || /^psql>\s*(insert|update|delete|create|drop|alter|grant|revoke|truncate)\b/i.test(line);
 
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
+let settleTimer: ReturnType<typeof setTimeout> | undefined;
+/** How soon a change is saved, and when it is saved again after the platform has acted on it. */
+export const SAVE_AFTER_MS = 2_000;
+export const SAVE_SETTLED_MS = 20_000;
 /**
- * Saves the platform 10 s after the last command that changed something.
- * The save after the last goal comes before the cleanup a step asks for at
- * the end, and the next minute's save is lost when the learner closes the
- * browser at once (personas C1, 17.12.2026: two databases deleted at the end
- * of c1.restore-orders were back in the next lab).
+ * Saves the platform 2 s after the last command that changed something or
+ * the last goal reached, and, after a command, once more 20 s later: a
+ * deletion or a rollout goes on for a while after the command returns, and
+ * the first save catches it midway. The save after the last goal comes before
+ * the cleanup a step asks for at the end, and the minute's save was lost when
+ * the learner reloaded or left soon after (personas C1, 17.12.2026: two
+ * databases deleted at the end of c1.restore-orders were back in the next
+ * lab; round 2, 18.12.2026: a 10 s delay still lost the deletions and goals
+ * of the last moments, because a reload gives the async save no time).
  */
-function saveSoon(): void {
+function saveSoon(settle = true): void {
+  const save = () => { void activePlatform?.checkpoint.save().catch(() => {}); };
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => { void activePlatform?.checkpoint.save().catch(() => {}); }, 10_000);
+  saveTimer = setTimeout(save, SAVE_AFTER_MS);
+  if (!settle) return;
+  clearTimeout(settleTimer);
+  settleTimer = setTimeout(save, SAVE_SETTLED_MS);
 }
 
 /**
@@ -425,7 +445,7 @@ function saveSoon(): void {
  * guess which file is this lab's.
  */
 export function filesNote(r: LaidOut | undefined): { el: HTMLElement; text: string } | undefined {
-  if (!r || (!r.laid.length && !r.kept.length)) return undefined;
+  if (!r || (!r.laid.length && !r.kept.length && !r.notes?.length)) return undefined;
   const el = h('p.ckl-files', { role: 'status' });
   const parts: string[] = [];
   const list = (label: string, names: string[]) => {
@@ -437,6 +457,10 @@ export function filesNote(r: LaidOut | undefined): { el: HTMLElement; text: stri
   if (r.laid.length) list(t(L.laid), r.laid);
   if (r.kept.length) list(t(L.kept), r.kept);
   for (const [, copy] of r.moved) list(t(L.moved), [copy]);
+  for (const n of r.notes ?? []) {
+    el.append(`${el.childNodes.length ? ' ' : ''}${n}`);
+    parts.push(n);
+  }
   return { el, text: parts.join(' ') };
 }
 

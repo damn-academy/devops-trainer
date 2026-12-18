@@ -25,8 +25,8 @@ const L = {
   open: bi('Открыть лабораторную', 'Open the lab'),
   back: bi('Вернуться к уроку', 'Back to the lesson'),
   note: bi(
-    'Платформа сохраняется в браузере каждую минуту и после лабораторной. После перезагрузки откроется последнее сохранённое состояние.', // ru-review
-    'The platform is saved in your browser every minute and after each lab. Reloading opens the last saved state.',
+    'Платформа сохраняется в браузере через пару секунд после каждой команды, которая её меняет, и после каждой достигнутой цели, а кроме того раз в минуту. После перезагрузки откроется последнее сохранённое состояние.', // ru-review
+    'The platform is saved in your browser a couple of seconds after every command that changes it and after every goal reached, and once a minute besides. Reloading opens the last saved state.',
   ),
   narrow: bi(
     'На телефоне лабораторная тоже запускается, но шаги, узлы платформы и терминал встают на экране друг под другом, а длинные команды придётся набирать на экранной клавиатуре, поэтому удобнее работать на компьютере.', // ru-review
