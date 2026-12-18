@@ -263,6 +263,12 @@ describe('the lab terminal, round 2 (13-irina)', () => {
     await s.exec('kind: ConfigMap');
     await s.exec('END');
     expect(kubectl.mock.calls.at(-1)![1]).toBe('kind: ConfigMap\n');
+    // psql's \\! runs a shell command and keeps the session (lab load-alert restarts the load so).
+    const lines: string[] = [];
+    (s as unknown as { session: unknown }).session = { line: async (l: string) => { lines.push(l); return { out: '', quit: false }; }, cancel() {} };
+    expect((await s.exec('\\! echo inside')).out).toBe('inside\n');
+    await s.exec('SELECT 1;');
+    expect(lines).toEqual(['SELECT 1;']);
   });
 
   it('pipes into kubectl -f -, takes -f <(…), and shows the folder `cd` went to in the prompt', async () => {

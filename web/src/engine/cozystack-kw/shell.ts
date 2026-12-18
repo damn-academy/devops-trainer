@@ -208,6 +208,15 @@ export class CozyShell implements Machine {
   }
 
   private async runLine(line: string, io: ShellIO, inList: boolean, stdin?: string): Promise<number> {
+    // psql's \! runs a shell command and returns to the same session (the open transaction stays):
+    // lab load-alert restarts the load this way (personas C1 round 2, 18.12.2026).
+    const bang = this.session ? /^\s*\\!\s*(.*)$/.exec(line) : null;
+    if (bang) {
+      const session = this.session;
+      this.session = null;
+      try { return bang[1].trim() ? await this.run(bang[1], io) : 0; }
+      finally { this.session = session; }
+    }
     if (this.session) {
       const r = await this.session.line(line);
       if (r.quit) this.session = null;

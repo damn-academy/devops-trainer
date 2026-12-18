@@ -70,7 +70,8 @@ export const loadAlert: CozyLab = {
           id: 'idle-seen',
           text: bi('Графики базы orders открыты на вкладке «Мониторинг»', 'The charts of the database `orders` are open on the Monitoring tab'),
           hint: bi('Откройте вкладку «Мониторинг» и выберите в списке `tenant-academy/postgres-orders`.', 'Open the Monitoring tab and pick `tenant-academy/postgres-orders` in the list.'),
-          check: (f) => (f.c.monitoring ?? []).some((v) => v.app === `${NS}/${APP}` && academy(v.who)),
+          // Only a look at the charts in this lab counts, not one an earlier lab left (personas C1 round 2).
+          check: (f) => (f.c.monitoring ?? []).some((v) => v.app === `${NS}/${APP}` && academy(v.who) && v.at >= Date.now() - (f.now - (f.since ?? 0))),
         },
       ],
     },
@@ -85,8 +86,8 @@ export const loadAlert: CozyLab = {
         ),
         OWNER_PASSWORD,
         bi(
-          'Теперь откройте psql владельцем базы: `psql -h postgres-orders-rw.tenant-academy app` и заблокируйте таблицу так, как это сделала бы забытая транзакция: `BEGIN;`, затем `LOCK TABLE load_requests;`. Не завершайте транзакцию и вернитесь на вкладку «Мониторинг»: каждый клиент встаёт в очередь, как только отправляет следующую запись, поэтому за полминуты с небольшим число ждущих подключений поднимется до четырёхсот, а правило `BackendsWaiting` появится в списке в состоянии pending. Через минуту оно перейдёт в firing. Если нагрузка закончится раньше, запустите её снова той же командой: psql для этого покидать не нужно, а вкладку «Терминал» можно открыть в любой момент.',
-          'Now open psql as the database owner: `psql -h postgres-orders-rw.tenant-academy app` and lock the table the way a forgotten transaction would: `BEGIN;`, then `LOCK TABLE load_requests;`. Do not end the transaction and go back to the Monitoring tab: every client joins the queue as soon as it sends its next write, so within forty seconds or so the number of waiting connections rises to four hundred, and the rule `BackendsWaiting` appears in the list as pending. A minute later it goes to firing. If the load ends earlier, start it again with the same command: you do not need to leave psql for that, and you can open the Terminal tab at any moment.',
+          'Теперь откройте psql владельцем базы: `psql -h postgres-orders-rw.tenant-academy app` и заблокируйте таблицу так, как это сделала бы забытая транзакция: `BEGIN;`, затем `LOCK TABLE load_requests;`. Не завершайте транзакцию и вернитесь на вкладку «Мониторинг»: каждый клиент встаёт в очередь, как только отправляет следующую запись, поэтому за полминуты с небольшим число ждущих подключений поднимется до четырёхсот, а правило `BackendsWaiting` появится в списке в состоянии pending. Через минуту оно перейдёт в firing. Если нагрузка закончится раньше, запустите её снова, не покидая psql, иначе блокировка снимется: команда psql `\\!` выполняет команду оболочки и возвращает в тот же сеанс, поэтому наберите ту же команду нагрузки после `\\! `.',
+          'Now open psql as the database owner: `psql -h postgres-orders-rw.tenant-academy app` and lock the table the way a forgotten transaction would: `BEGIN;`, then `LOCK TABLE load_requests;`. Do not end the transaction and go back to the Monitoring tab: every client joins the queue as soon as it sends its next write, so within forty seconds or so the number of waiting connections rises to four hundred, and the rule `BackendsWaiting` appears in the list as pending. A minute later it goes to firing. If the load ends earlier, start it again without leaving psql, or the lock is released: the psql command `\\!` runs a shell command and returns to the same session, so type the same load command after `\\! `.',
         ),
       ],
       goals: [
