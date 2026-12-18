@@ -152,6 +152,9 @@ export const upgradeQuota: CozyLab = {
         )));
       });
     }
+    // The quota academy keeps for its own pods follows teama's grant a moment later (tenant.ts): the lab starts from 6 CPUs.
+    await p.until(t(bi('квота academy для своих подов возвращается к 6 процессорам', 'academy’s quota for its own pods goes back to 6 CPUs')), async () =>
+      (await p.kubectl(['get', 'resourcequota', 'tenant-quota-allocated', '-n', NS, '-o', 'jsonpath={.status.hard.limits\\.cpu}'])).stdout.trim() === '6', 300_000);
   },
   sample: {
     command: 'kubectl get events -n tenant-academy --field-selector involvedObject.name=postgres-orders-preflight | tail -1',
