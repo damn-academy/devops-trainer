@@ -97,7 +97,7 @@ const LEFT: ChoiceOption[] = [
 ];
 
 async function create(p: LabSetup, manifest: string): Promise<void> {
-  const r = await p.kubectl(['create', '-f', '-'], manifest);
+  const r = await p.kubectl(['create', '--save-config', '-f', '-'], manifest);
   if (r.code !== 0 && !/AlreadyExists|already exists/.test(r.stderr)) throw new Error(r.stderr || r.stdout);
 }
 

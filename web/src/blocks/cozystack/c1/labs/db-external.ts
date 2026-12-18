@@ -97,7 +97,7 @@ export const dbExternal: CozyLab = {
     // Tenant academy with the quota of module 9 (module 10 follows it), also on a direct link to an empty platform.
     await ensureClusterQuota(s);
     const exists = (await s.kubectl(['get', 'postgreses.apps.cozystack.io', 'reports', '-n', NS, '-o', 'name'])).code === 0;
-    if (!exists) await s.kubectl(['create', '-f', '-'], POSTGRES_REPORTS);
+    if (!exists) await s.kubectl(['create', '--save-config', '-f', '-'], POSTGRES_REPORTS);
     else if (!s.reached.length) {
       // A database left by the C0 labs gets the reader role and an internal address only.
       await s.kubectl(['patch', 'postgreses.apps.cozystack.io', 'reports', '-n', NS, '--type', 'merge', '-p', JSON.stringify({ spec: { users: { analyst: {} }, databases: { reports: { roles: { admin: null, readonly: ['analyst'] } } }, external: false } })]);
