@@ -284,6 +284,8 @@ export interface CozyFacts {
 /** What a lab goal is checked against: the platform's facts plus the shell's bookkeeping. */
 export interface CozyStepFacts extends GoalFacts {
   c: CozyFacts;
+  /** The stage clock when this lab was first prepared on this platform (0 when unknown): what came before belongs to earlier labs. */
+  since?: number;
 }
 
 export type CozyPart = WorkshopPart<CozyStepFacts>;

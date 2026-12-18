@@ -271,6 +271,7 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
       const [shellMod, panes, factsMod, { splitArgs }] = await Promise.all([import('./shell'), import('../cloudlab/panes'), import('./facts'), import('../kube-wasm/loader')]);
       const prepared = performance.now();
       await prepareLab(p, o.lab, (x) => status(`${t(L.preparing)}: ${x}`));
+      session.opened[o.lab.id] ??= p.record.clock();
       console.info(`[cozystack-kw] lab ${o.lab.id} prepared in ${Math.round(performance.now() - prepared)} ms (${Math.round(performance.now())} ms after navigation)`);
       Pane = panes.Pane;
       collect = factsMod.collectFacts;
@@ -386,7 +387,7 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
       }
       const c = last && Date.now() - lastAt < 1500 ? last : await facts();
       lastAt = Date.now();
-      return { c, done, now: p!.record.clock() };
+      return { c, done, now: p!.record.clock(), since: session.opened[o.lab.id] ?? 0 };
     },
 
     clock: () => p?.record.clock() ?? 0,

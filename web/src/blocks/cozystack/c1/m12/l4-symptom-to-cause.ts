@@ -77,6 +77,9 @@ kubectl get resourcequota -n tenant-academy
 kubectl get credentials.core.cozystack.io -n tenant-academy
 # then: the tenant's dashboards and alerts, the Metrics and Logs tabs in the console`;
 
+/** The Russian comments of the same commands (personas C1 round 2: the comments stayed in English on the Russian page). */
+const TENANT_PATH_RU = TENANT_PATH.replace('# what the rights of a tenant let the team read, top down', '# что права тенанта позволяют команде прочитать, сверху вниз').replace("# then: the tenant's dashboards and alerts, the Metrics and Logs tabs in the console", '# дальше: панели и оповещения тенанта, вкладки Metrics и Logs в консоли');
+
 const TRACES = `# 1. quota
 Warning  FailedCreate  job/postgres-big-1-initdb  Error creating: pods "postgres-big-1-initdb-jdrsv" is forbidden: exceeded quota: tenant-quota, requested: limits.cpu=4,limits.memory=8Gi,…
 
@@ -86,6 +89,7 @@ Warning  FailedCreateBucket  19s (x21 over 6m41s)  cosi-controller-manager  buck
 
 # 5. a chart check
 Released=False InstallFailed: Helm install failed for release tenant-academy/postgres-audit … \`users.postgres\` is forbidden by policy. Use a different username.`;
+const TRACES_RU = TRACES.replace('# 1. quota', '# 1. квота').replace('# 4. a dependency', '# 4. зависимость').replace('# 5. a chart check', '# 5. проверка чарта');
 
 export const symptomToCause = lesson({
   slug: 'symptom-to-cause',
@@ -110,7 +114,7 @@ export const symptomToCause = lesson({
       '[[cozy.app-diagnosis|Порядок диагностики приложения]] вы знаете по курсу «Основы Cozystack»: условия приложения, HelmRelease и его события, объекты чарта и их события, поды, а затем квоты тенанта и общие службы, от которых приложение зависит. Тогда вы шли по нему с правами администратора платформы, а у команды прав меньше. Роли тенанта не дают читать ни сам HelmRelease, ни объекты Job, которые создаёт чарт, но это не мешает. Условия Ready и Released приложения повторяют состояние HelmRelease вместе с его сообщением, а события HelmRelease, Job и всех остальных объектов лежат в пространстве имён тенанта, где их может читать даже уровень `view`. Поэтому путь команды выглядит так:',
       'You know the [[cozy.app-diagnosis|diagnosis steps for an application]] from Cozystack Fundamentals: the application’s conditions, the HelmRelease and its events, the chart’s objects and their events, the pods, and then the tenant’s quotas and the shared services the application depends on. Back then you walked it with the platform administrator’s rights, and the team has fewer rights. The tenant roles show neither the HelmRelease itself nor the Job objects the chart creates, but that does not get in the way. The application’s conditions Ready and Released repeat the state of the HelmRelease together with its message, and the events of the HelmRelease, the Jobs and every other object live in the tenant’s namespace, where even the level `view` can read them. So the team’s path looks like this:',
     ),
-    figure('tenant-path', TENANT_PATH),
+    figure('tenant-path', TENANT_PATH_RU, TENANT_PATH),
     text(
       'path-read',
       'Каждый шаг отвечает на свой вопрос. Условия приложения говорят, установлен ли чарт (`Ready`, `Released`) и работают ли поды (`WorkloadsReady`). События объясняют, почему что-то не создано или не запущено. Список подов показывает, какие из них работают, какие ждут узла, а каких нет вовсе. Квота показывает, сколько ресурсов уже занято, Credential показывает, выпущен ли пароль или отозван, а мониторинг и журналы показывают, что происходит внутри работающей программы. Остановиться можно на том шаге, где нашёлся след.',
@@ -127,7 +131,7 @@ export const symptomToCause = lesson({
       'Четвёртая причина в том, что не готова служба, от которой приложение зависит. Чарт установился, `Ready` стоит True, и консоль красит приложение зелёным, но `WorkloadsReady` остаётся False. Так ведёт себя бакет в тенанте без хранилища SeaweedFS: заявка BucketClaim не выполняется, а в её событиях COSI пишет, что класса бакетов нет. Команда это не чинит сама, а передаёт текст события платформенной команде, потому что хранилище включает родительский тенант.\n\nПятая причина в том, что значения не прошли проверку чарта. Подов у приложения нет, среди событий есть только InstallFailed у HelmRelease, а `Released` стоит False с той же причиной, и в конце сообщения стоит текст самой проверки. Например, чарт Postgres отказывается создавать пользователя с именем `postgres`. Чинят это исправлением значений, после чего Helm-контроллер повторяет установку сам.\n\nШестая причина в том, что поду не нашлось узла. Под остаётся в состоянии Pending, а в его событиях скедулер пишет FailedScheduling с текстом `0/3 nodes are available:` и перечнем того, что не подошло на каждом узле, например `didn\'t match pod topology spread constraints`. Будьте внимательны: в версии 1.8 приложение и его HelmRelease в этом случае могут показывать Ready, хотя один из экземпляров не работает. Текст события команда тоже передаёт платформенной команде, потому что узлами и правилами размещения управляет она.',
       'The fourth cause is a service the application depends on that is not ready. The chart installed, `Ready` is True and the console colors the application green, but `WorkloadsReady` stays False. A bucket behaves like this in a tenant with no SeaweedFS storage: its BucketClaim is never fulfilled, and COSI writes in the claim’s events that the bucket class does not exist. The team does not fix this itself but passes the event text to the platform team, because the parent tenant is the one that turns the storage on.\n\nThe fifth cause is values that failed the chart’s checks. The application has no pods, the only event is InstallFailed on the HelmRelease, and `Released` is False with the same reason, while the message ends with the text of the check itself. For example, the Postgres chart refuses to create a user named `postgres`. The fix is to correct the values, after which the Helm controller retries the install by itself.\n\nThe sixth cause is a pod that found no node. The pod stays in the Pending state, and in its events the scheduler writes FailedScheduling with the text `0/3 nodes are available:` and a list of what did not fit on each node, for example `didn\'t match pod topology spread constraints`. Be careful: in version 1.8 the application and its HelmRelease may report Ready in this case, even though one of the instances does not work. The team passes this event text to the platform team as well, because the platform team manages the nodes and the placement rules.',
     ),
-    figure('traces', TRACES),
+    figure('traces', TRACES_RU, TRACES),
     quiz('check-trace', 'cozy.q.c1-m12-trace'),
     quiz('check-ready', 'cozy.q.c1-m12-ready-true'),
     ...more(

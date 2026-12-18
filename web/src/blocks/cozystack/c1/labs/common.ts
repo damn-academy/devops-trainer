@@ -146,6 +146,13 @@ export function choice(key: string, question: Bi, options: ChoiceOption[]): Choi
       const buttons: HTMLButtonElement[] = [];
       const label = () => options.forEach((o, i) => { const x = t(optionBi(o.text, last)); if (buttons[i] && buttons[i].textContent !== x) buttons[i].textContent = x; });
       const verdict = h('p.ws-an-note', { 'aria-live': 'polite' }, answered(key) ? t(UI.right) : t(UI.pick));
+      // An answer given earlier (the panel drawn again, a reload) keeps its explanation, not a bare «Верно.»
+      // (personas C1 round 2, 18.12.2026: upgrade-quota said why only at the click).
+      const explain = (ok: boolean, o: ChoiceOption) => {
+        clear(verdict);
+        // `code` in the explanation is shown as code, not with its backticks (personas C1, 17.12.2026).
+        `${t(ok ? UI.right : UI.wrong)} ${t(optionBi(o.why, last))}`.split(/(`[^`]+`)/).forEach((part) => verdict.append(part.startsWith('`') && part.endsWith('`') && part.length > 1 ? h('code', {}, part.slice(1, -1)) : part));
+      };
       const list = h('div.ws-an-tabs', { role: 'group', 'aria-label': t(question) });
       options.forEach((o, i) => {
         const b = h('button.ws-an-tab', { type: 'button', 'data-choice': `${key}:${i}` }, t(optionBi(o.text, last))) as HTMLButtonElement;
@@ -154,14 +161,17 @@ export function choice(key: string, question: Bi, options: ChoiceOption[]): Choi
           const ok = answer(key, options, i, last);
           for (const x of Array.from(list.children)) x.removeAttribute('aria-pressed');
           b.setAttribute('aria-pressed', 'true');
-          clear(verdict);
-          // `code` in the explanation is shown as code, not with its backticks (personas C1, 17.12.2026).
-          `${t(ok ? UI.right : UI.wrong)} ${t(optionBi(o.why, last))}`.split(/(`[^`]+`)/).forEach((part) => verdict.append(part.startsWith('`') && part.endsWith('`') && part.length > 1 ? h('code', {}, part.slice(1, -1)) : part));
+          explain(ok, o);
         });
         list.append(b);
       });
       // After the buttons exist: subscribe may call back at once with the last facts.
-      ctx.subscribe((f) => { last = f as CozyStepFacts; label(); });
+      ctx.subscribe((f) => {
+        const first = !last;
+        last = f as CozyStepFacts; label();
+        const right = options.find((o) => (typeof o.right === 'function' ? o.right(last!) : o.right));
+        if (first && answered(key) && right) explain(true, right);
+      });
       return h('figure.ws-anatomy', { 'data-widget': 'choice' }, h('figcaption.ws-an-title', {}, t(question)), list, verdict);
     },
   };

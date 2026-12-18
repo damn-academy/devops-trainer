@@ -67,6 +67,8 @@ m1 — Memory     (1:8)   e.g. m1.small = 1 CPU / 8Gi
 
 Sizes (CPU): nano 250m, micro 500m, small 1, medium 2, large 4,
              xlarge 8, 2xlarge 16, 4xlarge 32.`;
+/** The same table with Russian words around the cozy-lib names (personas C1 round 2). */
+const PRESETS_RU = PRESETS.replace(/ e\.g\. /g, ' например ').replace('Sizes (CPU):', 'Размеры (CPU):').replace('             xlarge', '               xlarge');
 
 const WORKLOADS = `$ kubectl get workloads -n tenant-academy
 NAME                    KIND       TYPE       CPU   MEMORY      OPERATIONAL
@@ -114,7 +116,7 @@ export const presets: Lesson = {
       'Чтобы не подбирать процессор и память для каждой базы вручную, Cozystack предлагает готовые размеры, как облака предлагают типы виртуальных машин. Такой размер называется [[cozy.resources-preset|пресетом]] и записывается в поле `resourcesPreset` как `<серия>.<размер>`. Серия задаёт, сколько памяти приходится на один процессор, а размер задаёт число процессоров. Так эта таблица записана в библиотеке чартов cozy-lib:',
       'So that nobody has to pick CPU and memory for each database by hand, Cozystack offers ready sizes, the way clouds offer virtual machine types. Such a size is called a [[cozy.resources-preset|preset]] and is written in the field `resourcesPreset` as `<series>.<size>`. The series sets how much memory goes with one CPU, and the size sets the number of CPUs. This is how the table is written in the chart library cozy-lib:',
     ),
-    figure('presets', PRESETS),
+    figure('presets', PRESETS_RU, PRESETS),
     text(
       'limits',
       'Значения пресета становятся лимитами каждого контейнера экземпляра. Запросы чарт считает сам: запрос памяти равен лимиту, а запрос процессора составляет десятую часть лимита, потому что платформа по умолчанию выделяет на виртуальный процессор десятую часть физического процессора. У Postgres пресет по умолчанию `t1.micro`, то есть 500m процессора и 256 МиБ, и для двух экземпляров базы `orders` это видно и в объектах Workload, где показаны запросы, и в квоте тенанта, где лимиты двух экземпляров складываются в один процессор:',
