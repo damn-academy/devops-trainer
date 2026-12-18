@@ -555,8 +555,11 @@ export class CozyShell implements Machine {
       io.out(out);
       if (rest) io.err(rest);
     } else {
+      // kubectl logs <workload> says which pod it picked (stderr) before it streams that pod's log.
+      const before = args[0] === 'logs' && /^Found \d+ pods, using pod\//.test(err);
+      if (before) io.err(err);
       io.out(this.tidy(r.stdout, args, file));
-      if (err) io.err(err);
+      if (err && !before) io.err(err);
     }
     if (r.code === 0 && (args[0] === 'apply' || args[0] === 'create')) {
       const ns = stdin ? /^\s+namespace:\s*(\S+)/m.exec(stdin)?.[1] : undefined;

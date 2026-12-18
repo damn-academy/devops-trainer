@@ -74,6 +74,11 @@ describe('the lab terminal', () => {
     expect((await s.exec('grep -n zzz f.yaml')).exit).toBe(1);
   });
 
+  it('prints «Found N pods» of kubectl logs before the log, as kubectl does', async () => {
+    const s = shell(vi.fn(async () => ({ code: 0, stdout: 'line 1\nline 2\n', stderr: 'Found 3 pods, using pod/web-1\n' })));
+    expect((await s.exec('kubectl logs deployment/web')).out).toBe('Found 3 pods, using pod/web-1\nline 1\nline 2\n');
+  });
+
   it('expands $VAR, ${VAR}, $? and $(…) with pipes, and leaves single quotes alone', async () => {
     files = {};
     const key = Buffer.from('AKIAEXAMPLE').toString('base64');
