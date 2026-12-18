@@ -29,11 +29,11 @@ const writer = async (...args: string[]) => {
 describe('writer across labs', () => {
   it('a lab start stops the writer an earlier lab left running', async () => {
     expect((await writer(`postgres-orders-rw.${ns}`)).code).toBe(0);
-    expect((await writer(`postgres-orders-rw.${ns}`)).output).toContain('already running');
+    expect((await writer(`postgres-orders-rw.${ns}`)).output).toMatch(/already running|уже идёт/);
     const home: LabHome = { tab, files: {}, identity: 'academy-admin' } as LabHome;
     await prepareLab(home, { id: 'c1.next', identity: 'academy-admin', parts: [] } as unknown as CozyLab);
     const again = await writer(`postgres-orders-rw.${ns}`);
-    expect(again.output).not.toContain('already running');
+    expect(again.output).not.toMatch(/already running|уже идёт/);
     expect(again.code).toBe(0);
     expect((await writer('stop')).code).toBe(0);
   }, 60_000);
