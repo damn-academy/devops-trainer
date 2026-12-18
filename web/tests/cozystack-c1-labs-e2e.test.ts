@@ -164,7 +164,7 @@ describe.skipIf(!enabled)('C1 labs: every lab reaches its goals', () => {
       import('../src/engine/cozystack-kw/facts'), import('../src/engine/cozystack-kw/prepare'), import('../src/engine/cozystack-kw/console'),
     ]);
     h.record = newRecorder();
-    h.sh = new CozyShell(h.tab, identity, splitArgs, { files: () => h.home.files, record: h.record });
+    h.sh = new CozyShell(h.tab, identity, splitArgs, { files: () => h.home.files, env: () => (h.home as { env?: Record<string, string> }).env ?? {}, record: h.record });
     h.collect = facts.collectFacts;
     h.prepareLab = prep.prepareLab;
     h.consoleHost = con.consoleHost;
@@ -176,6 +176,10 @@ describe.skipIf(!enabled)('C1 labs: every lab reaches its goals', () => {
     const line = await quotaLine(h.tab, ctx.task.name.slice(0, 40));
     h.log.push(line);
     console.log(line);
+    // The databases' state after each lab, so that a database stuck before Ready shows why.
+    const pg = await h.tab.kubectl(['get', 'clusters.postgresql.cnpg.io', '-n', 'tenant-academy', '-o', 'jsonpath={range .items[*]}{.metadata.name} {.status.phase} | {.status.phaseReason} | ready={.status.readyInstances}{"\\n"}{end}']);
+    const pods = await h.tab.kubectl(['get', 'pods', '-n', 'tenant-academy', '-l', 'cnpg.io/podRole=instance', '-o', 'wide']);
+    console.log(`POSTGRES after ${ctx.task.name.slice(0, 40)}:\n${pg.stdout}${pg.stderr}\n${pods.stdout}`);
   });
   afterAll(() => {
     if (WALK) return;
@@ -320,6 +324,8 @@ describe.skipIf(!enabled)('C1 labs: every lab reaches its goals', () => {
     const HOST = 'front.academy.192-168-100-201.sslip.io';
     it('publishes web over HTTPS with the addons, the node role and a CA certificate, then shows the 503 without pods', async () => {
       const lab = await start('c1.front-https');
+      // The name of the lab leads to the live address of the platform's ingress, also on a platform other labs used before.
+      expect((await h.tab.kubectl(['get', 'service', 'root-ingress-controller', '-n', 'tenant-root', '-o', 'jsonpath={.status.loadBalancer.ingress[0].ip}'])).stdout.trim()).toBe('192.168.100.201');
       h.home.files['front-addons.yaml'] = h.home.files['front-addons.yaml'].replace(/(- )""/, `$1${HOST}`);
       fill('front-addons.yaml', [['enabled', 'true'], ['exposeMethod', 'Proxied'], ['enabled', 'true']]);
       const a = await run('kubectl apply -f front-addons.yaml');
@@ -458,9 +464,13 @@ describe.skipIf(!enabled)('C1 labs: every lab reaches its goals', () => {
       // Wrong path: the tenant may not read pod logs through the API.
       expect((await run('kubectl logs postgres-orders-1 -n tenant-academy')).out).toMatch(/forbidden/i);
       await notYet(lab, 'logs-found');
-      const r = await h.consoleHost(h.tab, identity, h.record).fetch(`/apis/cozystack.io/v1alpha1/namespaces/tenant-academy/logs/select/logsql/query?query=${encodeURIComponent('"INSERT INTO load_requests"')}&limit=100`);
+      const r = await h.consoleHost(h.tab, identity, h.record).fetch(`/apis/cozystack.io/v1alpha1/namespaces/tenant-academy/logs/select/logsql/query?query=${encodeURIComponent('"still waiting"')}&limit=100`);
       expect(r.status, await r.clone().text()).toBe(200);
-      expect(await r.text()).toContain('load_requests');
+      const body = await r.text();
+      // log_lock_waits: the report after deadlock_timeout, with the holder, the queue and the statement.
+      expect(body).toMatch(/still waiting for RowExclusiveLock on relation \d+ of database \d+ after 1000\.\d{3} ms/);
+      expect(body).toContain('Process holding the lock:');
+      expect(body).toContain('INSERT INTO load_requests');
       await reach(lab);
     }, 1_200_000);
   });
@@ -477,7 +487,9 @@ describe.skipIf(!enabled)('C1 labs: every lab reaches its goals', () => {
       const { recordMonitoringView } = await import('../src/engine/cozystack-kw/obs/metrics');
       recordMonitoringView('tenant-academy/postgres-reports', 'academy-admin');
       await reach(lab, 'disk-cause-read');
-      expect((await run('psql -h postgres-reports-rw.tenant-academy app')).code).toBe(0);
+      // The owner's password is in CloudNativePG's Secret postgres-reports-app (the check reads it as the platform).
+      const owner = atob((await h.tab.kubectl(['get', 'secret', 'postgres-reports-app', '-n', 'tenant-academy', '-o', 'jsonpath={.data.password}'])).stdout.trim());
+      expect((await run(`PGPASSWORD=${owner} psql -h postgres-reports-rw.tenant-academy -U app app`)).code).toBe(0);
       expect((await run("INSERT INTO db_reports.daily_totals VALUES ('2026-12-17', 1, 1);")).out).toContain('No space left on device');
       await run('\\q');
       expect((await run(`kubectl patch postgreses.apps.cozystack.io reports -n tenant-academy --type merge -p '{"spec":{"size":"10Gi"}}'`)).code).toBe(0);

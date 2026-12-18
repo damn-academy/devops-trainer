@@ -47,10 +47,12 @@ describe.skipIf(!enabled)('C1 labs end to end', () => {
         const stop = await h.run('writer stop');
         const ok = Number(/ok (\d+)/.exec(stop.out)?.[1]);
         expect(ok).toBeGreaterThanOrEqual(3);
-        const count = await h.run("psql -h postgres-probe-rw.tenant-academy app -c 'select count(*) from ticks'");
+        // The owner app signs in with the password of CloudNativePG's Secret postgres-probe-app (pg_hba scram-sha-256).
+        const owner = atob((await h.tab.kubectl(['get', 'secret', 'postgres-probe-app', '-n', 'tenant-academy', '-o', 'jsonpath={.data.password}'])).stdout.trim());
+        const count = await h.run(`PGPASSWORD=${owner} psql -h postgres-probe-rw.tenant-academy -U app app -c 'select count(*) from ticks'`);
         expect(count.code, count.out).toBe(0);
         expect(count.out).toMatch(new RegExp(`^\\s*${ok}\\s*$`, 'm'));
-        const bad = await h.run("psql -h postgres-probe-rw.tenant-academy app -c 'select * from nowhere'");
+        const bad = await h.run(`PGPASSWORD=${owner} psql -h postgres-probe-rw.tenant-academy -U app app -c 'select * from nowhere'`);
         expect(bad.code).toBe(1);
         expect(bad.out).toContain('ERROR:');
         await h.run('writer postgres-probe-ro.tenant-academy app ro_ticks');

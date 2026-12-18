@@ -44,6 +44,15 @@ describe('Helm values and release ownership', () => {
   });
 });
 
+describe('YAML for kube.wasm', () => {
+  it('keeps the chart\'s quoted on, off, yes and no strings when it adds the release annotations (log_lock_waits: "on")', () => {
+    const doc = 'apiVersion: postgresql.cnpg.io/v1\nkind: Cluster\nmetadata:\n  name: postgres-orders\nspec:\n  postgresql:\n    parameters:\n      "log_lock_waits": "on"\n      "max_connections": "500"\n      "x": "off"\n';
+    const out = releaseAnnotations(doc, { metadata: { name: 'postgres-orders', namespace: 'tenant-academy' } });
+    // YAML 1.1, as sigs.k8s.io/yaml in kubectl reads it: a plain on would be the boolean true.
+    expect(parse(out, { version: '1.1' }).spec.postgresql.parameters).toEqual({ log_lock_waits: 'on', max_connections: '500', x: 'off' });
+  });
+});
+
 describe('chart versions as helm-controller reports them', () => {
   it('keeps a recorded digest and gives other charts a 0.0.0+<12 hex> digest that Chart.yaml renders with', async () => {
     const { chartRevision, renderChart } = await import('../src/engine/cozystack-kw/helm-render');

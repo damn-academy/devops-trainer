@@ -104,7 +104,9 @@ export function releaseAnnotations(doc: string, hr: Obj): string {
     'meta.helm.sh/release-name': hr.metadata.name,
     'meta.helm.sh/release-namespace': hr.metadata.namespace,
   };
-  return stringify(obj);
+  // kube.wasm's kubectl reads YAML 1.1 (sigs.k8s.io/yaml), where a plain on, off, yes or no is a boolean:
+  // write the 1.1 schema so that the chart's quoted strings ("on" of log_lock_waits) stay strings.
+  return stringify(obj, { version: '1.1' });
 }
 
 export function manifestIdentity(doc: string, namespace: string): string {

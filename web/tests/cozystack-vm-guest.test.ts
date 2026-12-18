@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cloudInitScript } from '../src/engine/cozystack-kw/vm/cloud-init';
-import { guestFacts, guestSizeMi, openVmConsole } from '../src/engine/cozystack-kw/vm/runtime';
+import { guestFacts, guestMemory, guestSizeMi, openVmConsole } from '../src/engine/cozystack-kw/vm/runtime';
 import { startExtensions } from '../src/engine/cozystack-kw/ext';
 import type { Kube } from '../src/engine/cozystack-kw/client';
 
@@ -75,5 +75,15 @@ describe('C1 guest lifecycle without browser assets', () => {
     serial.key('\x1d');
     expect(serial.done).toBe(true);
     serial.close();
+  });
+});
+
+// goldens/1.8.0/live-2026-12-17/claim2-vm-memory-growth.txt: CirrOS has no virtio_mem, so its MemTotal stays at
+// the boot size after KubeVirt grows the VMI live; the console of the tab's guest shows that size.
+describe('guest memory after a live resize', () => {
+  it('uses the memory the guest has, not the memory the VMI asks for', () => {
+    const vmi = { spec: { domain: { memory: { guest: '4Gi', maxGuest: '8Gi' } } }, status: { memory: { guestAtBoot: '2Gi', guestCurrent: '2Gi', guestRequested: '4Gi' } } };
+    expect(guestMemory(vmi)).toBe('2Gi');
+    expect(guestMemory({ spec: { domain: { memory: { guest: '2Gi' } } } })).toBe('2Gi');
   });
 });

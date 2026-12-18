@@ -11,6 +11,7 @@
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab, PrepareStep } from '../../../../engine/cozystack-kw/lab-types';
 import { NS, ACADEMY, app, release, typedOk, BROKERS_QUOTA, ensureQuotaAtLeast } from './apps-common';
+import { OWNER_PASSWORD, ownerPgpass } from './common';
 
 /**
  * The platform team's part, as in backupstrategy-controller templates/bucket.yaml:
@@ -105,7 +106,7 @@ export const backupOrders: CozyLab = {
   preparePatches: ROOT_SEAWEEDFS,
   prepare: [...ACADEMY, ...SYSTEM_BUCKET, ORDERS, SEED_ORDERS],
   // From module 5 on, the quota the platform team raised before the module (apps-common.ts BROKERS_QUOTA).
-  setup: (s) => ensureQuotaAtLeast(s, BROKERS_QUOTA),
+  async setup(s) { await ensureQuotaAtLeast(s, BROKERS_QUOTA); await ownerPgpass(s); },
   files: { 'orders.yaml': ORDERS_BACKUP_BLANK, 'backupjob-orders.yaml': BACKUPJOB_BLANK },
   sample: {
     command: 'kubectl get backupjobs.backups.cozystack.io -n tenant-academy',
@@ -166,6 +167,7 @@ export const backupOrders: CozyLab = {
       title: bi('Строки, которые попадут в копию', 'Rows that go into the backup'),
       minutes: '12–16',
       body: [
+        OWNER_PASSWORD,
         bi(
           'Подключитесь к базе владельцем `app`, как в курсе «Основы Cozystack»: `psql -h postgres-orders-rw.tenant-academy app`. В таблице `orders` уже есть три заказа, их покажет запрос `SELECT * FROM orders;`. Добавьте ещё два запросом `INSERT INTO orders (item) VALUES (\'lamp\'), (\'desk\');`. Эти пять строк должны оказаться в копии. Выйдите из psql командой `\\q`.',
           'Connect to the database as the owner `app`, as in Cozystack Fundamentals: `psql -h postgres-orders-rw.tenant-academy app`. The table `orders` already holds three orders; the query `SELECT * FROM orders;` shows them. Add two more: `INSERT INTO orders (item) VALUES (\'lamp\'), (\'desk\');`. These five rows must end up in the backup. Leave psql with `\\q`.',

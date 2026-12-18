@@ -4,6 +4,7 @@
 // conversions; the time is the tab's clock, the same clock the database
 // commits and the backup controller use.
 import { registerCommand } from '../ext';
+import { bi, t } from '../../../core/i18n';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -23,7 +24,7 @@ export function formatDate(d: Date, format: string): string {
 
 registerCommand({
   names: ['date'],
-  help: [['date -u +%Y-%m-%dT%H:%M:%SZ', 'the current time in UTC']],
+  help: [['date -u +%Y-%m-%dT%H:%M:%SZ', t(bi('текущее время в UTC', 'the current time in UTC'))]],
   async run(_ctx, args, io) {
     const now = new Date();
     const format = args.find((a) => a.startsWith('+'));

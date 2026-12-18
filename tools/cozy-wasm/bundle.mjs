@@ -187,7 +187,7 @@ const version = execFileSync('git', ['-C', SRC, 'describe', '--tags', '--match',
 // schema, validators, OpenAPI v2 and v3), and the descriptions are most of
 // their text. The tab never shows CRD descriptions (`kubectl explain
 // postgres.spec` reads the ApplicationDefinitions, which keep theirs), so
-// they are dropped: a `description:` key with a value, and the more-indented
+// they are dropped, except for KEEP_DESCRIPTIONS: a `description:` key with a value, and the more-indented
 // lines of that value. A schema property named `description` has no value on
 // its own line and stays.
 const stripDescriptions = (doc) => {
@@ -205,7 +205,11 @@ const stripDescriptions = (doc) => {
   }
   return out.join('\n');
 };
-const bundle = { format: 'dt.cozystack-bundle/v1', cozystack: version, tokens: TOKENS, defaultValues, crds: crds.map((d) => stripDescriptions(trimEmbeddedSchemas(d))).join('\n---\n'), platform: basics.join('\n---\n'), definitions: definitions.join('\n---\n'), kubevirt: kubevirt.join('\n---\n'), packages: packages.join('\n---\n'), charts };
+// The backup API of the platform keeps its descriptions: the course has the
+// learner read `kubectl explain backupjobs.spec` and `restorejobs.spec.options`
+// (where recoveryTime goes), and these few CRDs are small.
+const KEEP_DESCRIPTIONS = /\.backups\.cozystack\.io$/;
+const bundle = { format: 'dt.cozystack-bundle/v1', cozystack: version, tokens: TOKENS, defaultValues, crds: crds.map((d) => KEEP_DESCRIPTIONS.test(nameOf(d) ?? '') ? trimEmbeddedSchemas(d) : stripDescriptions(trimEmbeddedSchemas(d))).join('\n---\n'), platform: basics.join('\n---\n'), definitions: definitions.join('\n---\n'), kubevirt: kubevirt.join('\n---\n'), packages: packages.join('\n---\n'), charts };
 const file = path.join(OUT, 'cozystack-bundle.json');
 fs.writeFileSync(file, JSON.stringify(bundle));
 console.log(`${file}: ${crds.length} CRDs, ${definitions.length} ApplicationDefinitions, ${basics.length} platform objects, ${kubevirt.length} instance types and preferences, ${packages.length} packages and package sources, charts ${Object.keys(charts).join(', ')}; ${fs.statSync(file).size} bytes`);

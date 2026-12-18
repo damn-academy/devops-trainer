@@ -28,16 +28,24 @@ it('uses the instance types and the image collection of 1.8.0', () => {
   expect(all).toMatch(/vm-instance-(billing|demo)/);
 });
 
-it('gives the RestartRequired item of the module test its cause in the prompt, as the lesson teaches it', () => {
-  // KubeVirt v1.9.0 pkg/virt-controller/watch/vm/vm.go: memory grows on the fly only for a
-  // migratable VMI; otherwise the VM gets RestartRequired with this message.
-  const message = 'memory updated in template spec. Memory-hotplug is only available for migratable VMs';
+// goldens/1.8.0/live-2026-12-17/claim2-vm-memory-growth.txt: memory grows and shrinks live between the boot size
+// and maxGuest; above maxGuest and below 1Gi the VM gets RestartRequired with these messages. The path «only for
+// migratable VMs» was not reproduced live, so the course does not teach it.
+it('teaches memory changes as the live 1.8.0 stand showed them', () => {
+  const maxGuest = 'memory hotplug not supported, Guest memory is greater than the configured maxGuest memory';
+  const below1Gi = 'memory hotplug not supported, Memory hotplug is only available for VMs with at least 1Gi of guest memory';
   const item = M8_QUIZ.find((q) => q.id === 'cozy.q.c1-m8f-golden')!;
   for (const lang of ['ru', 'en'] as const) {
-    expect(item.prompt[lang]).toContain('LiveMigratable');
-    expect(item.prompt[lang]).toContain(message);
+    expect(item.prompt[lang]).toContain(maxGuest);
+    expect(item.prompt[lang]).toContain('guest=4Gi maxGuest=4Gi');
   }
   const lesson = JSON.stringify(M8_LESSONS.find((l) => l.id === 'cozystack-app-teams.vm-changes'));
-  expect(lesson).toContain('LiveMigratable');
-  expect(lesson).toContain(message);
+  for (const s of [maxGuest, 'maxGuest', 'migrationTargetPodUnschedulable', 'virtio_mem', 'guestCurrent', 'kubevirt-workload-update']) expect(lesson, s).toContain(s);
+  const all = JSON.stringify([M8_LESSONS, M8_QUIZ, M8_CONCEPTS]);
+  expect(all).not.toContain('Memory-hotplug is only available for migratable VMs');
+  expect(all).not.toContain('memory updated in template spec');
+  const restart = M8_QUIZ.find((q) => q.id === 'cozy.q.c1-m8-restart') as { options: { id: string; correct?: boolean; why: { ru: string } }[] };
+  expect(restart.options.find((o) => o.id === 'shrink')!.correct).toBeFalsy();
+  expect(restart.options.find((o) => o.id === 'nano')).toMatchObject({ correct: true });
+  expect(JSON.stringify(restart)).toContain(below1Gi);
 });

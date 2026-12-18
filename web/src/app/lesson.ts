@@ -48,6 +48,11 @@ const WIDGET_NAMES: Record<string, ReturnType<typeof bi>> = {
   'lang.phrasal': bi('фразовые глаголы', 'the phrasal verbs'),
   'lang.dialogue': bi('диалог', 'the dialogue'),
   'audio.player': bi('прослушивание записи', 'the recording'),
+  'cozystack.lab': bi('лабораторная работа', 'the lab'),
+  'linux.lab': bi('лабораторная работа', 'the lab'),
+  'net.reallab': bi('лабораторная работа', 'the lab'),
+  'iac.cloudlab': bi('лабораторная работа', 'the lab'),
+  'deep.operator-lab': bi('лабораторная работа', 'the lab'),
 };
 
 export function sectionName(s: Section, n: number): string {
@@ -67,13 +72,33 @@ export function sectionName(s: Section, n: number): string {
       return title ? q(t(title)) : t(bi('схема', 'the diagram'));
     }
     case 'widget':
-      return t(WIDGET_NAMES[s.widget] ?? bi('тренажёр', 'the trainer'));
+      return t(WIDGET_NAMES[s.widget] ?? bi('тренажёр', 'the exercise'));
     case 'text':
       // Sections are not numbered on the page, so "section 5" cannot be found; name the kind instead.
       return t(s.step === 'try' ? bi('текст задания', 'the task text') : bi('текст урока', 'the lesson text'));
     default:
       return t(bi(`раздел ${n}`, `section ${n}`));
   }
+}
+
+/**
+ * The «still to do» list: sections that share a name (eight untitled text
+ * sections are all «the lesson text») appear once, with their number, and
+ * point at the first of them (persona report 14-alexey: «the lesson text,
+ * the lesson text, …» ten times).
+ */
+export function leftItems(names: string[]): { name: string; first: number }[] {
+  const out: { name: string; first: number; count: number }[] = [];
+  names.forEach((name, i) => {
+    const seen = out.find((x) => x.name === name);
+    if (seen) seen.count++;
+    else out.push({ name, first: i, count: 1 });
+  });
+  const ru = lang() === 'ru';
+  const parts = (n: number) => ru
+    ? `${n}\u00a0${n % 10 === 1 && n % 100 !== 11 ? 'раздел' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'раздела' : 'разделов'}`
+    : `${n} sections`;
+  return out.map(({ name, first, count }) => ({ name: count > 1 ? `${name} (${parts(count)})` : name, first }));
 }
 
 export function lessonPage(id: string, focusSection?: string): Page {
@@ -127,9 +152,10 @@ export function lessonPage(id: string, focusSection?: string): Page {
     const left = finished() || (lessonComplete(lesson) && !creditedByModuleCheck(lesson.id)) ? [] : sections.filter((s) => !doneSet.has(s.id));
     leftNote.hidden = !left.length || doneSet.size === 0;
     clear(leftList);
-    left.forEach((s, i) => {
+    leftItems(left.map((s) => sectionName(s, sections.indexOf(s) + 1))).forEach(({ name, first }, i) => {
+      const s = left[first];
       if (i) leftList.append(', ');
-      leftList.append(h('a', { href: `#s-${s.id}`, onclick: (e: Event) => { e.preventDefault(); document.getElementById(`s-${s.id}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }, sectionName(s, sections.indexOf(s) + 1)));
+      leftList.append(h('a', { href: `#s-${s.id}`, onclick: (e: Event) => { e.preventDefault(); document.getElementById(`s-${s.id}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }, name));
     });
     if (left.length) leftList.append('.');
   };

@@ -69,6 +69,13 @@ export function applicationLog(kind: string, pod: string, message: string, now =
   if (kind === 'seaweedfs') return `I${date.slice(5).replace('-', '')} ${time}000 filer.go:448 ${message}`;
   return message;
 }
+/** A PostgreSQL record with the fields CNPG copies from the csvlog row (detail, query) besides the message. */
+export function emitPostgresRecord(ns: string, pod: string, at: Date, pid: number, fields: { message: string; detail?: string; query?: string }): void {
+  const env = JSON.parse(applicationLog('postgres', pod, fields.message, at, pid));
+  if (fields.detail) env.record.detail = fields.detail;
+  if (fields.query) env.record.query = fields.query;
+  appendLog(ns, pod, 'postgres', JSON.stringify(env), at.toISOString());
+}
 /** Activity records for clients/operators; call when the corresponding operation
  * happens, rather than emitting fake connection activity from an idle server.
  * Kafka, ClickHouse and SeaweedFS activity records use verbose logging levels. */

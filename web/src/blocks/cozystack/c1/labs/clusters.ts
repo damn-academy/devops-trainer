@@ -253,8 +253,8 @@ spec:
 
 /** A Postgres application of academy exists (created from `manifest` if missing) and its instances work. */
 export async function ensurePostgres(s: LabSetup, name: string, manifest: string): Promise<void> {
-  if ((await s.kubectl(['get', 'tenants.apps.cozystack.io', 'academy', '-n', 'tenant-root', '-o', 'name'])).code !== 0) await s.kubectl(['create', '-f', '-'], TENANT_ACADEMY);
-  await s.until('namespace tenant-academy', async () => (await s.kubectl(['get', 'ns', NS, '-o', 'name'])).code === 0);
+  // Modules 10-12 run on the quota of module 9 (a direct link starts from an empty platform).
+  await ensureClusterQuota(s);
   if ((await s.kubectl(['get', 'postgreses.apps.cozystack.io', name, '-n', NS, '-o', 'name'])).code !== 0) {
     await s.until(`order ${name}`, async () => (await s.kubectl(['create', '-f', '-'], manifest)).code === 0, 120_000);
   }

@@ -2,7 +2,7 @@
 // приложений» (design: ~/projects/damn-academy/cozystack/C1-DESIGN.ru.md):
 // when a team needs its own cluster, with the living model «Два кластера»,
 // the labs c1.order-cluster and c1.front-cluster, the cluster from the inside,
-// node pools and the quota under them, and the module test.
+// node groups and the quota under them, and the module test.
 
 import { bi } from '../../../../core/i18n';
 import type { CourseModule, Lesson, QuizItem } from '../../../../core/types';

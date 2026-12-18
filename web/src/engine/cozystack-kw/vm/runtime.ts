@@ -92,6 +92,15 @@ async function userData(kube: Kube, vmi: Obj): Promise<{ data: string; keys: str
   }
   return { data, keys };
 }
+/**
+ * The memory the guest itself sees. The tab's guest, like CirrOS 0.6.3 on a live Cozystack 1.8.0 stand, has no
+ * virtio_mem driver, so memory KubeVirt hotplugs later never reaches it: KubeVirt keeps status.memory.guestCurrent
+ * at the boot size, and MemTotal stays (goldens/1.8.0/live-2026-12-17/claim2-vm-memory-growth.txt).
+ */
+export function guestMemory(vmi: Obj): string {
+  return String(vmi.status?.memory?.guestCurrent ?? vmi.status?.memory?.guestAtBoot ?? vmi.spec?.domain?.memory?.guest ?? '128Mi');
+}
+
 export function guestSizeMi(q: string): number {
   const m = /^(\d+(?:\.\d+)?)([KMGTPE]i|[kKMGTPE]|[eE][+-]?\d+)?$/.exec(q);
   if (!m) throw new Error(`Invalid disk storage quantity: ${q}`);
@@ -253,7 +262,7 @@ export async function openVmConsole(tab: Pick<CozystackTab, 'client'>, vmi: Obj,
   let done = false;
   if (typeof Worker === 'undefined' && !runtime.machine) {
     runtime.facts.backend = 'fallback';
-    runtime.fallback ??= new GuestConsole({ vmi: name, ip: runtime.ip, mac: '02:00:00:00:00:01', memoryMi: guestSizeMi(String(vmi.spec?.domain?.memory?.guest ?? '128Mi')), diskGi: 1 }, { onLogin: user => { for (const fn of runtime.logins) fn(user); } });
+    runtime.fallback ??= new GuestConsole({ vmi: name, ip: runtime.ip, mac: '02:00:00:00:00:01', memoryMi: guestSizeMi(guestMemory(vmi)), diskGi: 1 }, { onLogin: user => { for (const fn of runtime.logins) fn(user); } });
   }
   let started = false;
   runtime.logins.add(onLogin);
@@ -282,7 +291,7 @@ export async function openVmConsole(tab: Pick<CozystackTab, 'client'>, vmi: Obj,
           if ((!runtime.machine || runtime.machine.phase !== 'ready') && /missing in this build|fetch|404|Failed to load/i.test(String(e))) {
             runtime.machine?.dispose(); runtime.unplug?.(); runtime.machine = undefined;
             runtime.facts.backend = 'fallback';
-            runtime.fallback = new GuestConsole({ vmi: name, ip: runtime.ip, mac: '02:00:00:00:00:01', memoryMi: guestSizeMi(String(vmi.spec?.domain?.memory?.guest ?? '128Mi')), diskGi: 1 }, { onLogin });
+            runtime.fallback = new GuestConsole({ vmi: name, ip: runtime.ip, mac: '02:00:00:00:00:01', memoryMi: guestSizeMi(guestMemory(vmi)), diskGi: 1 }, { onLogin });
             print(runtime, t(bi('Файлы v86 недоступны. Открыта учебная оболочка CirrOS.\r\n', 'v86 assets unavailable. Using the CirrOS fallback shell.\r\n'))); // ru-review
           } else {
             print(runtime, `\r\n${t(bi('Не удалось запустить Linux.', 'Linux guest failed.'))} ${String(e)}\r\n`); // ru-review

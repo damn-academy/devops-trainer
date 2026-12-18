@@ -35,6 +35,13 @@ describe('E5 VM lab evidence', () => {
     expect(vmFact(vmi, vm, [], [{ ...svc, spec: { ...svc.spec, type: 'ClusterIP' } }]).externalPorts).toEqual([]);
   });
 
+  // goldens/1.8.0/live-2026-12-17/claim2-vm-memory-growth.txt: after a live grow the VMI asks for the new size,
+  // while a guest without virtio_mem (CirrOS) keeps the memory it booted with.
+  it('reports the memory the VMI asks for apart from the memory the guest has', () => {
+    const grown = { ...vmi, spec: { ...vmi.spec, domain: { ...vmi.spec.domain, memory: { guest: '4Gi', maxGuest: '8Gi' } } }, status: { ...vmi.status, memory: { guestAtBoot: '2Gi', guestCurrent: '2Gi', guestRequested: '4Gi' } } };
+    expect(vmFact(grown, undefined, [], [])).toMatchObject({ memoryRequested: '4Gi', memoryCurrent: '2Gi', memoryAtBoot: '2Gi' });
+  });
+
   it('reports expanded PVC capacity rather than the immutable import size', () => {
     const pvc = { metadata: { name: 'vm-disk-data', namespace: 'tenant-academy' }, spec: { resources: { requests: { storage: '8Gi' } } }, status: { capacity: { storage: '8Gi' } } };
     expect(vmFact(vmi, undefined, [dv('data', '5Gi')], [], undefined, [pvc]).disks?.[1].size).toBe('8Gi');

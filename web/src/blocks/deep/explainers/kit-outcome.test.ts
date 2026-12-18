@@ -44,6 +44,13 @@ const mount = (sc: Scene<S>) => {
 
 describe('the explainer kit', () => {
   setLang('ru');
+  it('renders inline code in the summary instead of raw backticks (persona report 14-alexey)', () => {
+    const { host, m } = mount(scene({ summary: bi('Service `web` и под.', 'Service `web` and a pod.') }));
+    const p = host.querySelector('.dx-summary')!;
+    expect(p.textContent).not.toContain('`');
+    expect(p.querySelector('code')?.textContent).toBe('web');
+    m.dispose(); host.remove();
+  });
   it('reports a run that stopped instead of the scene’s success line', () => {
     const { host, m, press } = mount(scene());
     press('End');

@@ -7,7 +7,10 @@
 // externalMethod PortList, externalPorts replacing the default [22]; Service
 // vm-instance-<name> headless without external, LoadBalancer with it),
 // kubevirt-instancetypes (u1.small 1 CPU 2Gi, u1.medium 1 CPU 4Gi), KubeVirt
-// LiveUpdate (packages/system/kubevirt kubevirt-cr.yaml), golden 07-vm.txt.
+// LiveUpdate (packages/system/kubevirt kubevirt-cr.yaml), golden 07-vm.txt,
+// goldens/1.8.0/live-2026-12-17/claim2-vm-memory-growth.txt (memory changes
+// live by migration up to maxGuest, four times the boot size; a guest without
+// virtio_mem keeps its MemTotal, and status.memory.guestCurrent shows it).
 // The guest is the engine's Alpine Linux in v86 whatever image the disk names
 // (engine/cozystack-kw/vm/README.md); it has nginx and no BusyBox httpd.
 
@@ -71,7 +74,7 @@ metadata:
   namespace: tenant-academy
 spec:
   runStrategy: Always
-  instanceType: ${type}${cmt('впишите: u1.small, один vCPU и 2 ГиБ памяти', 'fill in: u1.small, one vCPU and 2 GiB of memory')}
+  instanceType: ${type}${cmt('впишите: u1.small, один vCPU и 2 ГиБ памяти', 'fill in: u1.small, one vCPU and 2 GiB of memory')}
   instanceProfile: ubuntu
   disks:
   - name: ${first}${cmt('впишите: системный диск, с него машина загружается', 'fill in: the system disk, the machine boots from it')}
@@ -120,13 +123,13 @@ export const billingVm: CozyLab = {
       body: [
         bi(
           'Вы работаете как `erin@example.org`, администратор тенанта academy. Машине нужны два диска: на системном стоит Linux из коллекции образов платформы, а на втором, пустом, будут лежать данные программы, чтобы систему можно было переустановить, не трогая их. Откройте заготовку командой `nano disks.yaml`, впишите системному диску образ `ubuntu-24.04` и размер `20Gi`, диску данных размер `3Gi` и примените файл командой `kubectl apply -f disks.yaml`. Образы коллекции занимают 20 ГиБ, поэтому диск-копия не может быть меньше.',
-          'You work as `erin@example.org`, the administrator of tenant academy. The machine needs two disks: the system disk carries Linux from the platform’s image collection, and the second, empty one will hold the program’s data, so that the system can be reinstalled without touching it. Open the draft with `nano disks.yaml`, give the system disk the image `ubuntu-24.04` and the size `20Gi`, the data disk the size `3Gi`, and apply the file with `kubectl apply -f disks.yaml`. The collection’s images take 20 GiB, so a copy cannot be smaller.',
+          'You work as `erin@example.org`, the administrator of tenant academy. The machine needs two disks: the system disk carries Linux from the platform’s image collection, and the second, empty one will hold the program’s data, so that the system can be reinstalled without touching it. Open the draft with `nano disks.yaml`, give the system disk the image `ubuntu-24.04` and the size `20Gi`, the data disk the size `3Gi`, and apply the file with `kubectl apply -f disks.yaml`. The collection’s images take 20 GiB, so a copy cannot be smaller.',
         ),
       ],
       goals: [
         {
           id: 'disks-ordered',
-          text: bi('Заказаны диск system из ubuntu-24.04 и пустой диск data на 3 ГиБ', 'The disk `system` from `ubuntu-24.04` and the empty 3 GiB disk `data` are ordered'),
+          text: bi('Заказаны диск system из ubuntu-24.04 и пустой диск data на 3 ГиБ', 'The disk `system` from `ubuntu-24.04` and the empty 3 GiB disk `data` are ordered'),
           hint: bi('Впишите в `disks.yaml` образ `ubuntu-24.04`, размеры `20Gi` и `3Gi` и наберите `kubectl apply -f disks.yaml`.', 'Put the image `ubuntu-24.04` and the sizes `20Gi` and `3Gi` into `disks.yaml` and type `kubectl apply -f disks.yaml`.'),
           check: (f) => {
             const s = app(f.c, 'VMDisk', 'system'), d = app(f.c, 'VMDisk', 'data');
@@ -213,7 +216,7 @@ export const billingVm: CozyLab = {
       body: [
         bi(
           'Выведите блочные устройства гостевой системы командой `lsblk`. Найдите среди них системный диск на 20 ГиБ и диск данных на 3 ГиБ: размеры совпадают с заказанными, а порядок — с порядком в списке `disks`. Имена устройств здесь отличаются от настоящей платформы. Учебная среда подключает оба диска одним и тем же контроллером, и Linux называет их `sda` и `sdb`, какую бы шину ни задавал `bus`, а `sr0` — привод компакт-дисков самой учебной среды. На настоящей платформе KubeVirt подключает диск с `bus: virtio` как `vda`, диск с `bus: sata` — как `sda`, а описание cloud-init приходит отдельным маленьким диском virtio.',
-          'List the guest’s block devices with `lsblk`. Find among them the 20 GiB system disk and the 3 GiB data disk: the sizes match the order, and the sequence matches the `disks` list. The device names here differ from a real platform. The lab environment attaches both disks through the same controller, so Linux names them `sda` and `sdb` whatever bus `bus` sets, and `sr0` is the lab environment’s own CD drive. On a real platform KubeVirt attaches a disk with `bus: virtio` as `vda`, a disk with `bus: sata` as `sda`, and the cloud-init description arrives as a separate small virtio disk.',
+          'List the guest’s block devices with `lsblk`. Find among them the 20 GiB system disk and the 3 GiB data disk: the sizes match the order, and the sequence matches the `disks` list. The device names here differ from a real platform. The lab environment attaches both disks through the same controller, so Linux names them `sda` and `sdb` whatever bus `bus` sets, and `sr0` is the lab environment’s own CD drive. On a real platform KubeVirt attaches a disk with `bus: virtio` as `vda`, a disk with `bus: sata` as `sda`, and the cloud-init description arrives as a separate small virtio disk.',
         ),
       ],
       goals: [

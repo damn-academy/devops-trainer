@@ -125,4 +125,47 @@ describe.skipIf(!enabled)('E5: virtual machine application lifecycle', () => {
     expect(restarted.spec.domain.memory.guest).toBe('4Gi');
     expect((await tab.client.get(kv('virtualmachines'))).status.conditions.some((c: Obj) => c.type === 'RestartRequired' && c.status === 'True')).toBe(false);
   }, 600_000);
+  // goldens/1.8.0/live-2026-12-17/claim2-vm-memory-growth.txt: memory grows and shrinks live by a workload-update
+  // migration while it stays between the boot size and maxGuest (four times the boot size); with no room for the
+  // target pod the migration waits in Scheduling; below 1Gi or above maxGuest the VM gets RestartRequired. The
+  // guest has no virtio_mem, so status.memory.guestCurrent stays at the boot size.
+  it('resizes memory live between the boot size and maxGuest, and waits in Scheduling without room', async () => {
+    const restartMessage = async () => ((await tab.client.get(kv('virtualmachines'))).status.conditions ?? []).find((c: Obj) => c.type === 'RestartRequired' && c.status === 'True')?.message as string | undefined;
+    const migrations = async () => ((await tab.client.get(`/apis/kubevirt.io/v1/namespaces/${NS}/virtualmachineinstancemigrations`)).items ?? []) as Obj[];
+    const setType = (instanceType: string) => tab.client.merge(app('vminstances', 'billing'), { spec: { instanceType } });
+    // Boot the machine with u1.micro (1Gi), as on the stand: maxGuest is then 4Gi.
+    await tab.client.merge(app('vminstances', 'billing'), { spec: { runStrategy: 'Halted' } });
+    await until('VM stopped', async () => !(await tab.client.getOr(kv('virtualmachineinstances'))));
+    await tab.client.merge(app('vminstances', 'billing'), { spec: { instanceType: 'u1.micro', runStrategy: 'Always' } });
+    const booted = await until('VM booted with u1.micro', async () => { const v = await tab.client.getOr(kv('virtualmachineinstances')); return v?.status?.phase === 'Running' && ready(v) && v.spec.domain.memory.guest === '1Gi' && v; }, 300_000);
+    expect(booted.spec.domain.memory).toMatchObject({ guest: '1Gi', maxGuest: '4Gi' });
+    expect(booted.status.memory).toMatchObject({ guestAtBoot: '1Gi', guestCurrent: '1Gi', guestRequested: '1Gi' });
+    const node = booted.status.nodeName;
+    const others = (await tab.client.get('/api/v1/nodes')).items.map((n: Obj) => n.metadata.name).filter((n: string) => n !== node);
+    for (const n of others) expect((await tab.kubectl(['cordon', n])).code).toBe(0);
+    const before = (await migrations()).length;
+    await setType('u1.medium');
+    const waiting = await until('migration waits in Scheduling', async () => (await migrations()).find((m) => m.metadata.name.startsWith('kubevirt-workload-update-') && m.status?.phase === 'Scheduling'));
+    await until('migrationTargetPodUnschedulable event', async () => ((await tab.client.get(`/api/v1/namespaces/${NS}/events`)).items ?? []).some((e: Obj) => e.reason === 'migrationTargetPodUnschedulable' && e.involvedObject?.name === waiting.metadata.name && e.message === `Migration target pod for VMI [${NS}/vm-instance-billing] is currently unschedulable.`));
+    const stuck = await tab.client.get(kv('virtualmachineinstances'));
+    expect(stuck.status.nodeName).toBe(node);
+    expect(stuck.status.memory.guestCurrent).toBe('1Gi');
+    expect(await restartMessage()).toBeUndefined();
+    for (const n of others) expect((await tab.kubectl(['uncordon', n])).code).toBe(0);
+    const grown = await until('grown by migration', async () => { const v = await tab.client.get(kv('virtualmachineinstances')); return v.status.nodeName !== node && v.status.migrationState?.completed && v.spec.domain.memory.guest === '4Gi' && v; });
+    expect(grown.metadata.uid).toBe(booted.metadata.uid);
+    expect(grown.status.memory).toMatchObject({ guestAtBoot: '1Gi', guestCurrent: '1Gi', guestRequested: '4Gi' });
+    expect((await migrations()).find((m) => m.metadata.name === waiting.metadata.name)?.status?.phase).toBe('Succeeded');
+    await setType('u1.small');
+    await until('shrunk by migration', async () => { const v = await tab.client.get(kv('virtualmachineinstances')); return v.spec.domain.memory.guest === '2Gi' && v.status.migrationState?.completed && (await migrations()).filter((m) => m.status?.phase === 'Succeeded').length >= before + 2 && v; });
+    expect(await restartMessage()).toBeUndefined();
+    await setType('u1.nano');
+    expect(await until('below 1Gi needs a restart', restartMessage)).toBe('memory hotplug not supported, Memory hotplug is only available for VMs with at least 1Gi of guest memory');
+    expect((await tab.client.get(kv('virtualmachineinstances'))).spec.domain.memory.guest).toBe('2Gi');
+    await setType('u1.small');
+    await until('RestartRequired gone', async () => (await restartMessage()) === undefined);
+    await setType('u1.large');
+    expect(await until('above maxGuest needs a restart', restartMessage)).toBe('memory hotplug not supported, Guest memory is greater than the configured maxGuest memory');
+    expect((await tab.client.get(kv('virtualmachineinstances'))).spec.domain.memory.guest).toBe('2Gi');
+  }, 600_000);
 });

@@ -40,3 +40,20 @@ it('teaches backing up and restoring a machine as Cozystack 1.8.0 does it', () =
   // factory/backupjob.go: a Plan names its BackupJob <plan>-<minutes since the epoch>.
   expect(lesson).toContain('billing-nightly-29957940');
 });
+
+// goldens/1.8.0/live-2026-12-17/claim3-velero-copy-ip-mac.txt: a copy restored into a child tenant got a new IP and
+// MAC with keepOriginalIpAndMac left at its default and with false; the in-place restore was not run live, so the
+// field is described only by its purpose in the controller's code.
+it('teaches that a copy gets new addresses whatever keepOriginalIpAndMac says', () => {
+  const lesson = M7_LESSONS.find((l) => l.id === 'cozystack-app-teams.vm-backup')!;
+  const all = JSON.stringify([lesson, M7_QUIZ.filter((q) => q.id.startsWith('cozy.q.c1-m7-vm-'))]);
+  expect(all).not.toContain('keepOriginalIpAndMac: false`');
+  expect(all).not.toMatch(/keepOriginalIpAndMac: false\\n/);
+  expect(all).not.toContain('с прежними адресами IP и MAC');
+  expect(all).not.toContain('with its old IP and MAC addresses');
+  const copy = lesson.sections.find((s) => s.kind === 'text' && (s as { id?: string }).id === 'copy') as unknown as { ru: string; en: string } | undefined;
+  const copyText = JSON.stringify(copy);
+  expect(copyText).toContain('новые адреса IP и MAC');
+  expect(copyText).toContain('new IP and MAC addresses');
+  expect(copyText).toContain('Cozystack 1.8.0');
+});

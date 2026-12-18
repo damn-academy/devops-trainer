@@ -25,7 +25,7 @@ export function databaseDebug(): { open: string[]; parked: string[]; counts: str
   return { open: [...dbs.keys()], parked: [...saved.keys()], counts: [...savedCounts.keys()] };
 }
 note(`psql.ts evaluated (copy ${copies}) at ${new Error().stack?.split('\n')[2]?.trim() ?? ''}`);
-const identifier = (name: string) => `"${name.replace(/"/g, '""')}"`;
+export const identifier = (name: string) => `"${name.replace(/"/g, '""')}"`;
 const saved = new Map<string, Blob>();
 const savedCounts = new Map<string, Record<string, number>>();
 const rawExec = new Map<string, PGlite['exec']>();
@@ -40,6 +40,22 @@ const sessionLocks = new Map<string, Set<string>>();
 export async function tableLocked(cluster: string, table: string): Promise<boolean> {
   return !!sessionLocks.get(cluster)?.has(table) && await databaseTransactionOpen(cluster);
 }
+/** The backend pid of the psql session that holds a LOCK TABLE on the cluster (the «Process holding the lock» of a lock-wait report); stable per cluster. */
+export function lockHolderPid(cluster: string): number {
+  let h = 0;
+  for (const c of cluster) h = (h * 31 + c.charCodeAt(0)) % 1000;
+  return 2000 + h;
+}
+/**
+ * The value of a server parameter as the running primary of a cluster loaded
+ * it (cnpg.ts: the instances restart for parameters of the postmaster
+ * context); undefined leaves SHOW to PGlite. Set by the CNPG emulator so that
+ * psql stays free of its imports.
+ */
+let serverSetting: ((cluster: string, name: string) => string | undefined) | undefined;
+export function onServerSetting(fn: (cluster: string, name: string) => string | undefined): void { serverSetting = fn; }
+/** The value the running primary loaded, if the CNPG emulator knows it. */
+export function serverSettingOf(cluster: string, name: string): string | undefined { return serverSetting?.(cluster, name); }
 /** Write checks of a full volume, set by the stage (obs/metrics.ts volumeFull) so psql stays free of metrics imports. */
 let fullCheck: ((cluster: string) => boolean) | undefined;
 export function onVolumeFull(fn: (cluster: string) => boolean): void { fullCheck = fn; }
@@ -410,6 +426,9 @@ export function psqlSession(cluster: string, user: string, dbname: string, host:
       if (!/;\s*$/.test(buffer)) return { out: '', quit: false };
       const sql = buffer;
       buffer = '';
+      const show = /^\s*show\s+"?([a-z_.]+)"?\s*;\s*$/i.exec(sql);
+      const shown = show ? serverSetting?.(cluster, show[1].toLowerCase()) : undefined;
+      if (show && shown !== undefined) return { out: formatResult([{ name: show[1].toLowerCase() }], [{ [show[1].toLowerCase()]: shown }]), quit: false };
       const db = await databaseFor(cluster);
       // PostgreSQL storage/smgr/md.c mdextend: a write that needs a new block on a full volume.
       if (fullCheck?.(cluster) && /^\s*(insert|update|create|copy|alter)\b/im.test(sql)) return { out: 'ERROR:  could not extend file "base/16384/16385": No space left on device\nHINT:  Check free disk space.\n', quit: false };
@@ -417,10 +436,15 @@ export function psqlSession(cluster: string, user: string, dbname: string, host:
       if (lock) { const set = sessionLocks.get(cluster) ?? new Set<string>(); set.add(lock[1].toLowerCase()); sessionLocks.set(cluster, set); }
       if (/^\s*(commit|rollback|end|abort)\b/im.test(sql)) sessionLocks.delete(cluster);
       try {
-        const results = managed ? await db.transaction(async (tx) => {
-          await tx.exec(`SET LOCAL search_path TO ${identifier(`db_${dbname}`)}; SET LOCAL ROLE ${identifier(user)}`);
-          return tx.exec(sql);
-        }) : await db.exec(sql);
+        // A managed user runs in its database's schema with its own role. The SET and RESET go
+        // around each statement in one query string rather than in a transaction of their own,
+        // so that BEGIN … LOCK TABLE … COMMIT typed over several lines keeps the transaction
+        // open between them (a forgotten transaction of module 12); on an error the string's
+        // implicit transaction, or the learner's ROLLBACK, undoes the SET.
+        // COMMIT and ROLLBACK go alone: in an aborted transaction a SET before them would fail and keep it open.
+        const results = managed && !/^\s*(commit|rollback|end|abort)\b/i.test(sql)
+          ? (await db.exec(`SET search_path TO ${identifier(`db_${dbname}`)}; SET ROLE ${identifier(user)};\n${sql}\nRESET ROLE; RESET search_path;`)).slice(2, -2)
+          : await db.exec(sql);
         return { out: results.map((r) => formatResult(r.fields, r.rows as Record<string, unknown>[], commandOf(sql, r.fields.length), r.affectedRows)).join(''), quit: false };
       } catch (e) {
         return { out: `ERROR:  ${(e as Error).message}\n`, quit: false };

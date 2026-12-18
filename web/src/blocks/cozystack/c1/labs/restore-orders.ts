@@ -10,6 +10,7 @@
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab, PrepareStep } from '../../../../engine/cozystack-kw/lab-types';
 import { NS, ACADEMY, app, isTrue, psqlOutputs, BROKERS_QUOTA, ensureQuotaAtLeast } from './apps-common';
+import { OWNER_PASSWORD, ownerPgpass } from './common';
 import { ORDERS, ROOT_SEAWEEDFS, SEED_ORDERS, SYSTEM_BUCKET } from './backup-orders';
 
 const ORDERS_WITH_BACKUP = `${ORDERS}  backup:
@@ -106,7 +107,7 @@ export const restoreOrders: CozyLab = {
   preparePatches: ROOT_SEAWEEDFS,
   prepare: [...ACADEMY, ...SYSTEM_BUCKET, ...BACKED_UP],
   // From module 5 on, the quota the platform team raised before the module (apps-common.ts BROKERS_QUOTA).
-  setup: (s) => ensureQuotaAtLeast(s, BROKERS_QUOTA),
+  async setup(s) { await ensureQuotaAtLeast(s, BROKERS_QUOTA); await ownerPgpass(s); },
   files: { 'orders-restored.yaml': TARGET_BLANK, 'restorejob-orders.yaml': RESTORE_BLANK },
   sample: {
     command: 'kubectl get restorejobs.backups.cozystack.io -n tenant-academy',
@@ -122,6 +123,7 @@ export const restoreOrders: CozyLab = {
           'Вы работаете как `erin@example.org`, администратор тенанта academy. У базы `orders` есть копия `orders-adhoc` с пятью заказами, её показывает `kubectl get backups.backups.cozystack.io -n tenant-academy`. Подключитесь к базе: `psql -h postgres-orders-rw.tenant-academy app` и добавьте заказ, которого в копии нет: `INSERT INTO orders (item) VALUES (\'after-backup\');`. Выйдите из psql командой `\\q` и выполните `date -u +%Y-%m-%dT%H:%M:%SZ`. Скопируйте напечатанное время, потому что на этот момент вы будете восстанавливать базу.',
           'You work as `erin@example.org`, the administrator of tenant academy. The database `orders` has the backup `orders-adhoc` with five orders; `kubectl get backups.backups.cozystack.io -n tenant-academy` shows it. Connect to the database with `psql -h postgres-orders-rw.tenant-academy app` and add an order that the backup does not have: `INSERT INTO orders (item) VALUES (\'after-backup\');`. Leave psql with `\\q` and run `date -u +%Y-%m-%dT%H:%M:%SZ`. Copy the printed time: you will restore the database to this moment.',
         ),
+        OWNER_PASSWORD,
       ],
       goals: [
         {

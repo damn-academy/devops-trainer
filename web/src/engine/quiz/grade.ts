@@ -45,6 +45,9 @@ export function gradeMulti(item: MultiItem, choice: string[]): QuizGrade {
   // the missed option reads as if the option the learner picked were wrong.
   const missed = item.options.filter((o) => o.correct && !chosen.has(o.id));
   if (!correct && missed.length > 0 && hits > 0) fb.unshift(missedNote(missed.map((o) => o.text)));
+  // A fully right answer explains why each right option is right, as mcq shows the why of the
+  // chosen option: most multi items carry their model in the options' why, not in explain.
+  if (correct) for (const o of item.options) if (o.correct && o.why) fb.push(o.why);
   return { correct, score, feedback: withExplain(item, fb) };
 }
 

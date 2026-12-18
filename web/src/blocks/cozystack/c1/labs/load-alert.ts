@@ -13,12 +13,16 @@
 // 300, for 1m, warning), packages/apps/postgres/values.yaml (max_connections
 // 100 by default, postgresql.parameters), PostgreSQL 18 log_statement = mod
 // (src/backend/tcop/postgres.c exec_simple_query logs a statement before it
-// runs, so a statement that waits for a lock is logged when it was sent);
+// runs, so the line says nothing about a wait) and log_lock_waits = on
+// (storage/lmgr/proc.c ProcSleep: «still waiting … after 1000 ms» once a wait
+// passes deadlock_timeout, «acquired … after N ms» when it ends; both
+// parameters are off by default and CloudNativePG 1.30 sets neither);
 // golden 09-access-levels.txt (`get pods/log` refused to every tenant level).
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
 import { NS, POSTGRES_ORDERS, ensurePostgres, waitPostgres } from './clusters';
+import { OWNER_PASSWORD, ownerPgpass } from './common';
 
 const APP = 'postgres-orders';
 const academy = (who: string) => who.startsWith('academy-');
@@ -38,14 +42,15 @@ export const loadAlert: CozyLab = {
   panel: 'monitoring',
   async setup(s) {
     await ensurePostgres(s, 'orders', POSTGRES_ORDERS);
-    // The team's values: every data-changing query in the log, and room for 400 connections (the chart's default is 100).
-    const params = await s.kubectl(['get', 'postgreses.apps.cozystack.io', 'orders', '-n', NS, '-o', 'jsonpath={.spec.postgresql.parameters.log_statement} {.spec.postgresql.parameters.max_connections}']);
-    if (params.stdout.trim() !== 'mod 500') {
-      const r = await s.kubectl(['patch', 'postgreses.apps.cozystack.io', 'orders', '-n', NS, '--type', 'merge', '-p', JSON.stringify({ spec: { postgresql: { parameters: { log_statement: 'mod', max_connections: '500' } } } })]);
+    // The team's values: every data-changing query and every lock wait in the log, and room for 400 connections (the chart's default is 100).
+    const params = await s.kubectl(['get', 'postgreses.apps.cozystack.io', 'orders', '-n', NS, '-o', 'jsonpath={.spec.postgresql.parameters.log_statement} {.spec.postgresql.parameters.log_lock_waits} {.spec.postgresql.parameters.max_connections}']);
+    if (params.stdout.trim() !== 'mod on 500') {
+      const r = await s.kubectl(['patch', 'postgreses.apps.cozystack.io', 'orders', '-n', NS, '--type', 'merge', '-p', JSON.stringify({ spec: { postgresql: { parameters: { log_statement: 'mod', log_lock_waits: 'on', max_connections: '500' } } } })]);
       if (r.code) throw new Error(`orders parameters: ${r.stderr}`);
       await waitPostgres(s, 'orders');
     }
     await s.sql(NS, 'orders', 'CREATE TABLE IF NOT EXISTS load_requests (at timestamptz DEFAULT now());');
+    await ownerPgpass(s);
   },
   // golden 09-access-levels.txt: no tenant level reads pods/log, so logs are read in the console.
   sample: { command: 'kubectl auth can-i get pods/log -n tenant-academy', output: 'no' },
@@ -78,9 +83,10 @@ export const loadAlert: CozyLab = {
           'Перейдите на вкладку «Терминал» и запустите нагрузку в фоне, поставив знак `&` в конце команды: `load postgres orders --clients 400 --for 180s &`. Четыреста клиентов будут три минуты писать строки в таблицу `load_requests`, а терминал останется свободным. Команда «Заказы» подняла в значениях базы `max_connections` до 500: при стандартных 100 подключениях сервер отказал бы четырёмстам клиентам сразу.',
           'Go to the Terminal tab and start the load in the background with `&` at the end of the command: `load postgres orders --clients 400 --for 180s &`. Four hundred clients will write rows into the table `load_requests` for three minutes, and the terminal stays free. The team raised `max_connections` to 500 in the database’s values: with the default 100 connections the server would refuse four hundred clients at once.',
         ),
+        OWNER_PASSWORD,
         bi(
-          'Теперь откройте psql владельцем базы: `psql -h postgres-orders-rw.tenant-academy app` (учебная платформа пускает владельца `app` без пароля) и заблокируйте таблицу так, как это сделала бы забытая транзакция: `BEGIN;`, затем `LOCK TABLE load_requests;`. Не завершайте транзакцию и вернитесь на вкладку «Мониторинг»: каждый клиент встаёт в очередь, как только отправляет следующую запись, поэтому за полминуты с небольшим число ждущих подключений поднимется до четырёхсот, а правило `BackendsWaiting` появится в списке в состоянии pending. Через минуту оно перейдёт в firing. Если нагрузка закончится раньше, запустите её снова той же командой: psql для этого покидать не нужно, а вкладку «Терминал» можно открыть в любой момент.',
-          'Now open psql as the database owner: `psql -h postgres-orders-rw.tenant-academy app` (the training platform lets the owner `app` in without a password) and lock the table the way a forgotten transaction would: `BEGIN;`, then `LOCK TABLE load_requests;`. Do not end the transaction and go back to the Monitoring tab: every client joins the queue as soon as it sends its next write, so within forty seconds or so the number of waiting connections rises to four hundred, and the rule `BackendsWaiting` appears in the list as pending. A minute later it goes to firing. If the load ends earlier, start it again with the same command: you do not need to leave psql for that, and you can open the Terminal tab at any moment.',
+          'Теперь откройте psql владельцем базы: `psql -h postgres-orders-rw.tenant-academy app` и заблокируйте таблицу так, как это сделала бы забытая транзакция: `BEGIN;`, затем `LOCK TABLE load_requests;`. Не завершайте транзакцию и вернитесь на вкладку «Мониторинг»: каждый клиент встаёт в очередь, как только отправляет следующую запись, поэтому за полминуты с небольшим число ждущих подключений поднимется до четырёхсот, а правило `BackendsWaiting` появится в списке в состоянии pending. Через минуту оно перейдёт в firing. Если нагрузка закончится раньше, запустите её снова той же командой: psql для этого покидать не нужно, а вкладку «Терминал» можно открыть в любой момент.',
+          'Now open psql as the database owner: `psql -h postgres-orders-rw.tenant-academy app` and lock the table the way a forgotten transaction would: `BEGIN;`, then `LOCK TABLE load_requests;`. Do not end the transaction and go back to the Monitoring tab: every client joins the queue as soon as it sends its next write, so within forty seconds or so the number of waiting connections rises to four hundred, and the rule `BackendsWaiting` appears in the list as pending. A minute later it goes to firing. If the load ends earlier, start it again with the same command: you do not need to leave psql for that, and you can open the Terminal tab at any moment.',
         ),
       ],
       goals: [
@@ -121,18 +127,18 @@ export const loadAlert: CozyLab = {
       minutes: '20–30',
       body: [
         bi(
-          'Найдите в журналах строки запросов, которые ждали блокировку, и сравните их время с моментом, когда вы завершили транзакцию. Каждый клиент нагрузки работает в своём подключении, поэтому у его строк свой `process_id`, а PostgreSQL записывает запрос в журнал в момент, когда получил его, ещё до того, как запрос встанет за блокировкой. Готовой команды здесь нет: вспомните, где команда тенанта читает журналы и каким фильтром оставить только запись в таблицу `load_requests`.',
-          'Find in the logs the lines of the queries that waited for the lock and compare their time with the moment you ended the transaction. Every client of the load works over its own connection, so its lines carry their own `process_id`, and PostgreSQL logs a query when it receives it, before the query queues up behind the lock. There is no ready command here: remember where a tenant’s team reads logs and which filter keeps only the writes into the table `load_requests`.',
+          'Найдите в журналах строки запросов, которые ждали блокировку, и сравните их время с моментом, когда вы завершили транзакцию. Строка `statement:` от `log_statement: mod` здесь не поможет: PostgreSQL пишет её, как только получил запрос, ещё до того, как запрос встанет за блокировкой, и по ней не видно, ждал ли он. Ожидание показывает `log_lock_waits: on`. Когда запрос ждёт блокировку дольше `deadlock_timeout`, то есть секунды, PostgreSQL пишет строку `process … still waiting for RowExclusiveLock on relation … after 1000.… ms`. В поле detail этой строки указан процесс, который держит блокировку, и очередь ждущих, а в поле query записан сам запрос. Когда блокировка снята, появляется вторая строка, `process … acquired … after … ms`, со временем ожидания. Каждый клиент нагрузки работает в своём подключении, поэтому у его строк свой `process_id`. Готовой команды здесь нет: вспомните, где команда тенанта читает журналы и каким фильтром оставить только эти строки.',
+          'Find in the logs the lines of the queries that waited for the lock and compare their time with the moment you ended the transaction. The `statement:` line of `log_statement: mod` does not help here: PostgreSQL writes it as soon as it receives a query, before the query queues up behind the lock, so it does not show whether the query waited. Waits are shown by `log_lock_waits: on`. When a query waits for a lock longer than `deadlock_timeout`, one second, PostgreSQL writes the line `process … still waiting for RowExclusiveLock on relation … after 1000.… ms`. The field detail of that line names the process that holds the lock and the queue of waiting ones, and the field query holds the query itself. Once the lock is released, a second line follows, `process … acquired … after … ms`, with the time the query waited. Every client of the load works over its own connection, so its lines carry their own `process_id`. There is no ready command here: remember where a tenant’s team reads logs and which filter keeps only these lines.',
         ),
       ],
       goals: [
         {
           id: 'logs-found',
-          text: bi('Строки нагрузки найдены в журналах консоли', 'The lines of the load are found in the console’s logs'),
-          hint: bi('Терминал здесь не поможет, потому что ни один уровень доступа тенанта не разрешает читать журналы подов. Вспомните, где команда тенанта смотрит журналы своих приложений, и ищите запросы INSERT в таблицу `load_requests`: PostgreSQL пишет текст запроса в поле message.', 'The terminal does not help here, because no tenant access level may read pod logs. Remember where a tenant’s team looks at its applications’ logs, and look for INSERT queries into the table `load_requests`: PostgreSQL writes the query text into the field message.'),
+          text: bi('Строки об ожидании блокировки найдены в журналах консоли', 'The lines about lock waits are found in the console’s logs'),
+          hint: bi('Терминал здесь не поможет, потому что ни один уровень доступа тенанта не разрешает читать журналы подов. Вспомните, где команда тенанта смотрит журналы своих приложений, и ищите строки со словами `still waiting`: их пишет `log_lock_waits`.', 'The terminal does not help here, because no tenant access level may read pod logs. Remember where a tenant’s team looks at its applications’ logs, and look for lines with the words `still waiting`: `log_lock_waits` writes them.'),
           check: (f) => {
             const at = wall(f, 'locked');
-            return at !== undefined && (f.c.logs ?? []).some((l) => l.ns === NS && academy(l.who) && l.at >= at && /load_requests|insert/i.test(l.query));
+            return at !== undefined && (f.c.logs ?? []).some((l) => l.ns === NS && academy(l.who) && l.at >= at && /still waiting|acquired|waiting|load_requests|insert/i.test(l.query));
           },
         },
       ],

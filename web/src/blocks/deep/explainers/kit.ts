@@ -20,6 +20,7 @@ import { clear, calm, h, s } from '../../../core/dom';
 import { bi, onLangChange, t, type Bi } from '../../../core/i18n';
 import type { ExplainerCtx, ExplainerReg, Mounted } from '../../../core/types';
 import { Stage, undoubled, type Obj } from '../../../engine/scene';
+import { renderInline } from '../../../core/markdown';
 
 export type Val = number | boolean | string;
 export type Params = Record<string, Val>;
@@ -568,7 +569,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     clear(wrapEl);
     wrapEl.classList.toggle('dx-narrow', narrow);
     const f = frames[index];
-    wrapEl.append(h('header.dx-head', {}, h('h3', {}, t(title)), h('p.dx-summary', {}, t(scene.summaryFor?.(p) ?? scene.summary))));
+    wrapEl.append(h('header.dx-head', {}, h('h3', {}, t(title)), h('p.dx-summary', {}, ...renderInline(t(scene.summaryFor?.(p) ?? scene.summary)))));
 
     // Knobs, grouped by the part of the system they change.
     const groups = new Map<string, HTMLElement[]>();

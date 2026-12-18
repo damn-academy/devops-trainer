@@ -176,6 +176,8 @@ const kubeconfig = async (name: string) => {
   await until(`${name} kubeconfig`, async () => (await run(`kubectl get tenantsecret kubernetes-${name}-admin-kubeconfig -n ${NS} -o jsonpath='{.data.super-admin\\.conf}' | base64 -d > ${name}.kubeconfig`)).code === 0, 600_000);
   expect(h.home.files[`${name}.kubeconfig`]).toContain('kind: Config');
 };
+/** The password of user web of Postgres orders, minted in part 1 (the learner keeps it, as module 3 teaches). */
+let webPassword = '';
 const sql = async (connect: string, password: string, lines: string[]) => {
   const c = await run(connect, [`${password}\r`]);
   expect(c.code, c.out).toBe(0);
@@ -206,7 +208,7 @@ describe.skipIf(!enabled)('C1 capstone and exam on a fresh platform', () => {
       import('../src/engine/cozystack-kw/facts'), import('../src/engine/cozystack-kw/prepare'),
     ]);
     h.record = newRecorder();
-    h.sh = new CozyShell(h.tab, identity, splitArgs, { files: () => h.home.files, record: h.record });
+    h.sh = new CozyShell(h.tab, identity, splitArgs, { files: () => h.home.files, env: () => (h.home as { env?: Record<string, string> }).env ?? {}, record: h.record });
     h.collect = facts.collectFacts;
     await until('three Ready nodes', async () => (await h.collect(h.tab, h.record)).nodes.filter((n) => n.ready).length === 3);
     const lab = C1_LABS[PART === 'exam' ? 'c1.exam' : 'c1.capstone'];
@@ -243,6 +245,7 @@ describe.skipIf(!enabled)('C1 capstone and exam on a fresh platform', () => {
 `));
       await reach(lab, 'pg', 600_000);
       const pw = await mint('orders', 'web');
+      webPassword = pw;
       await sql('psql -h postgres-orders-rw.tenant-academy -U web orders', pw, [
         'CREATE TABLE orders (id serial PRIMARY KEY, item text);',
         "INSERT INTO orders (item) VALUES ('tea'), ('coffee'), ('cocoa');",
@@ -271,7 +274,8 @@ spec:
     replicas: 3
 `);
       await reach(lab, 'kafka', 900_000);
-      const p = await run('kafka-console-producer --bootstrap-server kafka-events-kafka-bootstrap.tenant-academy:9092 --topic orders', ['{"order":1001,"status":"created"}\r', '\x04'], 8000);
+      // The topic follows the ready Kafka a little later (Strimzi's topic operator): a learner sends again on UNKNOWN_TOPIC_OR_PARTITION.
+      const p = await until('the event is sent', async () => { const r = await run('kafka-console-producer --bootstrap-server kafka-events-kafka-bootstrap.tenant-academy:9092 --topic orders', ['{"order":1001,"status":"created"}\r', '\x04'], 8000); return r.code === 0 && r; }, 300_000);
       h.log.push(`producer exit ${p.code}`);
       await reach(lab, 'event', 120_000);
     }, 1_200_000);
@@ -323,11 +327,16 @@ spec:
     it('lives through load and the failure of the primary’s node', async () => {
       // max_connections 100 by default: raise it with the full manifest so that 400 clients can wait.
       await apply('orders.yaml', h.home.files['orders.yaml'] + '  postgresql:\n    parameters:\n      max_connections: "500"\n');
-      await until('max_connections applied', async () => /500/.test((await run('kubectl get postgreses.apps.cozystack.io orders -n tenant-academy -o jsonpath={.spec.postgresql.parameters.max_connections}')).out) && /^orders\s+True\s+True/m.test((await run('kubectl get postgreses.apps.cozystack.io -n tenant-academy')).out), 600_000);
+      // CloudNativePG restarts the instances for a postmaster parameter: the server runs with 500 only afterwards.
+      const show = `PGPASSWORD=${webPassword} psql -h postgres-orders-rw.tenant-academy -U web orders -c "SHOW max_connections;"`;
+      await until('max_connections applied', async () => /\b500\b/.test((await run(show)).out), 900_000);
+      await until('orders ready after the restart', async () => /^orders\s+True\s+True/m.test((await run('kubectl get postgreses.apps.cozystack.io -n tenant-academy')).out), 600_000);
       const bg = await run('load postgres orders --clients 400 --for 240s &');
       expect(bg.code, bg.out).toBe(0);
-      await until('load_requests exists', async () => /load_requests/.test(JSON.stringify((await h.collect(h.tab, h.record)).sql[`${NS}/postgres-orders`] ?? {})), 120_000);
-      expect((await run('psql -h postgres-orders-rw.tenant-academy app')).code).toBe(0);
+      // The load writes into the database orders (its own name), where web works.
+      expect(bg.out).toMatch(/load_requests of database orders|load_requests базы orders/);
+      await until('load_requests exists', async () => /db_orders\.load_requests/.test(JSON.stringify((await h.collect(h.tab, h.record)).sql[`${NS}/postgres-orders`] ?? {})), 120_000);
+      expect((await run('psql -h postgres-orders-rw.tenant-academy -U web orders', [`${webPassword}\r`])).code).toBe(0);
       await run('BEGIN;');
       expect((await run('LOCK TABLE load_requests;')).out).not.toMatch(/ERROR/);
       await until('BackendsWaiting fired', async () => (await h.collect(h.tab, h.record)).alerts?.some((a) => a.rule === 'BackendsWaiting' && a.ns === NS && !!a.firedAt), 300_000);
@@ -366,6 +375,9 @@ spec:
       h.log.push(`PVC at the start of the restore part ${(await h.tab.kubectl(['get', 'pvc', '-n', NS])).stdout}`);
       const pvcProbe = setInterval(() => { void h.tab.kubectl(['get', 'resourcequota,pvc', '-n', NS]).then((r) => h.log.push(`PROBE pvc ${r.stdout}`)); }, 120_000);
       try {
+      // The bundle keeps the descriptions of the backups.cozystack.io CRDs: options is where recoveryTime goes.
+      const explain = await run('kubectl explain restorejobs.spec.options');
+      expect(explain.out).toMatch(/driver-specific blob of restore options/);
       const pw = await mint('orders', 'web');
       const [now] = await sql('psql -h postgres-orders-rw.tenant-academy -U web orders', pw, ['SELECT now();']);
       const at = new Date(/\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(\.\d+)?\+00/.exec(now)![0].replace(' ', 'T').replace('+00', 'Z')).toISOString().replace(/\.\d+Z$/, 'Z');
@@ -447,11 +459,13 @@ spec:
       } else if (t.id === 'obs-alert') {
         // A database of its own with room for 400 clients (max_connections is 100 by default).
         const db = 'jam';
-        await apply('jam.yaml', postgres(db, '  replicas: 1\n  postgresql:\n    parameters:\n      max_connections: "500"\n'));
+        // A user of its own: the tenant signs in only with a password it can mint (CloudNativePG's pg_hba asks every client).
+        await apply('jam.yaml', postgres(db, `  replicas: 1\n  users:\n    web: {}\n  databases:\n    ${db}:\n      roles:\n        admin:\n        - web\n  postgresql:\n    parameters:\n      max_connections: "500"\n`));
         await until(`${db} ready`, async () => new RegExp(`^${db}\\s+True\\s+True`, 'm').test((await run(`kubectl get postgreses.apps.cozystack.io -n ${NS}`)).out), 600_000);
+        const jamPassword = await mint(db, 'web');
         expect((await run(`load postgres ${db} --clients 400 --for 300s &`)).code).toBe(0);
         await until('load_requests exists', async () => /load_requests/.test(JSON.stringify((await h.collect(h.tab, h.record)).sql[`${NS}/postgres-${db}`] ?? {})), 120_000);
-        expect((await run(`psql -h postgres-${db}-rw.${NS} app`)).code).toBe(0);
+        expect((await run(`psql -h postgres-${db}-rw.${NS} -U web ${db}`, [`${jamPassword}\r`])).code).toBe(0);
         await run('BEGIN;');
         await run('LOCK TABLE load_requests;');
         await solved(t);

@@ -253,7 +253,8 @@ function readFrom(c: CozyFacts, host: RegExp): boolean {
       if (/^psql> \\q\b/.test(t.line)) connected = false;
       continue;
     }
-    if (!/^psql\b/.test(t.line)) continue;
+    // `PGPASSWORD=… psql …`: variables for one command go before it (shell.ts).
+    if (!/^(?:[A-Za-z_][A-Za-z0-9_]*=\S*\s+)*psql\b/.test(t.line)) continue;
     if (t.exit === 0 && host.test(t.line) && /\(\d+ rows?\)/.test(t.out)) return true;
     connected = t.exit === 0 && host.test(t.line);
   }
@@ -428,7 +429,7 @@ export const capstone: CozyLab = {
         {
           id: 'load',
           text: bi('Правило BackendsWaiting сработало на базе `orders` и закрылось после конца транзакции', 'The rule BackendsWaiting fired on the database `orders` and resolved after the transaction ended'),
-          hint: bi('Параметры PostgreSQL задаёт раздел `postgresql.parameters` заказа; у команды `load` есть ключ числа клиентов и запуск в фоне, а блокировку держит открытая транзакция в psql, как в модуле 12. Правило ждёт минуту, пока условие держится.', 'The section `postgresql.parameters` of the order sets PostgreSQL parameters; the command `load` has a key for the number of clients and runs in the background, and an open transaction in psql holds the lock, as in module 12. The rule waits a minute while the condition holds.'),
+          hint: bi('Параметры PostgreSQL задаёт раздел `postgresql.parameters` заказа; у команды `load` есть ключ числа клиентов и запуск в фоне, а блокировку держит открытая транзакция, как в модуле 12. Новое значение `max_connections` начинает действовать только после того, как CloudNativePG по очереди перезапустит экземпляры базы, а значение, с которым работает сервер, показывает запрос `SHOW max_connections;`. Команда `load` пишет в таблицу `load_requests` той базы, которую называет при запуске, и создаёт таблицу, если её нет. Правило ждёт минуту, пока условие держится.', 'The section `postgresql.parameters` of the order sets PostgreSQL parameters; the command `load` has a key for the number of clients and runs in the background, and an open transaction holds the lock, as in module 12. A new value of `max_connections` takes effect only after CloudNativePG has restarted the database instances one by one, and `SHOW max_connections;` shows the value the server runs with. The command `load` writes into the table `load_requests` of the database it names when it starts, and creates the table if it is missing. The rule waits a minute while the condition holds.'),
           check: (f) => loadAlert(f.c),
         },
         {
@@ -459,7 +460,7 @@ export const capstone: CozyLab = {
         {
           id: 'restored',
           text: bi('Заказы, удалённые ошибкой, вернулись из копии в новую базу, и вы их прочитали', 'The orders the mistake deleted came back from the backup into a new database, and you read them'),
-          hint: bi('Копию разворачивает объект восстановления группы `backups.cozystack.io`; в нём указаны копия, новое приложение и момент, на который нужно восстановить данные, как в модуле 7. Время в нужном формате база возвращает запросом `SELECT now();`.', 'A restore object of the group `backups.cozystack.io` brings a backup back; it names the backup, the new application and the moment to restore the data to, as in module 7. The database returns the time in the right format in answer to `SELECT now();`.'),
+          hint: bi('Копию разворачивает объект восстановления группы `backups.cozystack.io`; в нём указаны копия, новое приложение и момент, на который нужно восстановить данные, как в модуле 7. Время в нужном формате база возвращает запросом `SELECT now();`. Цель засчитывается, когда восстановление завершилось, в таблице `orders` новой базы строк больше, чем в рабочей, и запрос SELECT, отправленный в новую базу через её сервис `postgres-<имя>-rw`, вернул эти строки. Пароль для новой базы получают отдельно, потому что у неё свои учётные записи.', 'A restore object of the group `backups.cozystack.io` brings a backup back; it names the backup, the new application and the moment to restore the data to, as in module 7. The database returns the time in the right format in answer to `SELECT now();`. The goal counts once the restore has finished, the table `orders` of the new database holds more rows than the working one, and a SELECT sent to the new database through its service `postgres-<name>-rw` has returned these rows. The password for the new database is minted separately, because it has accounts of its own.'),
           check: (f) => restoredAfterMistake(f.c),
         },
       ],

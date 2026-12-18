@@ -185,3 +185,29 @@ CREATE TABLE IF NOT EXISTS orders (id serial PRIMARY KEY, item text, at timestam
 INSERT INTO orders (item) SELECT x FROM (VALUES ('chair'), ('desk'), ('shelf')) AS v(x) WHERE NOT EXISTS (SELECT 1 FROM orders);
 RESET ROLE;
 RESET search_path;`;
+
+/**
+ * The owner `app` signs in with a password, as everyone does under
+ * CloudNativePG's default pg_hba rule (`host all all all scram-sha-256`,
+ * CloudNativePG 1.30 postgresql_conf). CloudNativePG keeps it in the Secret
+ * postgres-<app>-app, which no tenant role reads (cozystack-basics
+ * clusterroles.yaml), so the lab plays the platform team: it puts the
+ * password into ~/.pgpass, where libpq finds it, and sets PGUSER=app.
+ */
+export async function ownerPgpass(p: LabSetup, app = 'orders', ns = 'tenant-academy'): Promise<void> {
+  let password = '';
+  await p.until(`the owner password of ${app}`, async () => {
+    const r = await p.kubectl(['get', 'secret', `postgres-${app}-app`, '-n', ns, '-o', 'jsonpath={.data.password}']);
+    password = r.code === 0 && r.stdout.trim() ? atob(r.stdout.trim()) : '';
+    return !!password;
+  });
+  const others = (p.files['.pgpass'] ?? '').split('\n').filter((l) => l.trim() && !l.startsWith('*:5432:*:app:'));
+  p.files['.pgpass'] = [...others, `*:5432:*:app:${password}`].join('\n') + '\n';
+  p.setEnv('PGUSER', 'app');
+}
+
+/** The sentence the labs that connect as the owner `app` say about its password. */
+export const OWNER_PASSWORD = bi(
+  'Пароль владельца `app` CloudNativePG хранит в секрете `postgres-orders-app`, который роли тенанта прочитать не могут. Для этой лабораторной платформенная команда положила его в файл `~/.pgpass`, откуда psql берёт пароль сам, а переменная `PGUSER=app` делает `app` пользователем по умолчанию.',
+  'CloudNativePG keeps the password of the owner `app` in the Secret `postgres-orders-app`, which the tenant’s roles cannot read. For this lab the platform team put it into the file `~/.pgpass`, from which psql takes the password itself, and the variable `PGUSER=app` makes `app` the default user.',
+);

@@ -19,7 +19,7 @@ import { Editor } from '../cloudlab/gitops/editor';
 import { newRecorder, orderedByKubectl, remember, type Recorder } from './record';
 import { accountName, checkPassword, recordConnection, wasManagedAccount } from './credentials';
 import { findRoute, resolveName } from './net/routes';
-import { bi, t } from '../../core/i18n';
+import { bi, t, type Bi } from '../../core/i18n';
 import { extensionCommand, extensionCommands, type CommandCtx } from './ext';
 import './extensions';
 import { Contexts, type ClusterEndpoint } from './tenantk8s/contexts';
@@ -34,21 +34,49 @@ const OFF = '\x1b[0m';
 /** kubectl drain waits forever for a pod a disruption budget protects; one kubectl runs at a time in the tab, so a drain without its own --timeout gets this one. */
 export const DRAIN_TIMEOUT = '240s';
 
-const HELP: [string, string][] = [
-  ['kubectl <args>', 'kubectl against the platform, as the identity chosen above (k is short for it)'],
-  ['kubectl get <what> -w', 'watch the rows change; Ctrl+C stops it'],
-  ['watch [-n SEC] <command>', 'run a command every 2 seconds; Ctrl+C stops it'],
-  ['psql -h <cluster>-rw[.<namespace>] [db]', 'a psql prompt on the Postgres of an application (PGlite); \\q leaves it'],
-  ['virtctl console -n <ns> <vmi>', 'the serial console of a virtual machine; Ctrl+] leaves it'],
-  ['node fail|recover <srv1|srv2|srv3>', 'power a server off (no more heartbeats) or on again'],
-  ['ls, cat <file>', 'the files in your home directory'],
-  ['nano <file>', 'edit a file (Ctrl+S saves, Ctrl+X leaves); vi and edit open the same editor'],
-  ['cp <from> <to>', 'copy a file in your home directory'],
-  ["sed [-i] 's/old/new/' <file>", 'replace text in a file (-i writes it back); also after a pipe'],
-  ['<cmd> | grep|head|tail|wc|sort|sed|base64 -d', 'filter the output of a command'],
-  ['export NAME=value, $NAME, $(command)', 'variables and command substitution, as in bash'],
-  ['history, clear, echo, env', 'the usual shell built-ins'],
+const HELP: [string, Bi][] = [
+  ['kubectl <args>', bi('kubectl к платформе от имени учётной записи, выбранной выше (k — короткая форма)', 'kubectl against the platform, as the identity chosen above (k is short for it)')],
+  ['kubectl get <what> -w', bi('следить, как меняются строки; Ctrl+C останавливает', 'watch the rows change; Ctrl+C stops it')],
+  ['watch [-n SEC] <command>', bi('запускать команду каждые 2 секунды; Ctrl+C останавливает', 'run a command every 2 seconds; Ctrl+C stops it')],
+  ['psql -h <cluster>-rw[.<namespace>] [-U user] [db]', bi('приглашение psql к Postgres приложения; спрашивает пароль (работают PGPASSWORD, PGUSER и ~/.pgpass); \\q выходит', 'a psql prompt on the Postgres of an application; it asks for the password (PGPASSWORD, PGUSER and ~/.pgpass work); \\q leaves it')],
+  ['virtctl console -n <ns> <vmi>', bi('последовательная консоль виртуальной машины; Ctrl+] выходит', 'the serial console of a virtual machine; Ctrl+] leaves it')],
+  ['node fail|recover <srv1|srv2|srv3>', bi('выключить сервер (он перестаёт отвечать) или включить снова', 'power a server off (no more heartbeats) or on again')],
+  ['ls, cat <file>', bi('файлы домашней папки', 'the files in your home directory')],
+  ['nano <file>', bi('редактировать файл (Ctrl+S сохраняет, Ctrl+X выходит); vi и edit открывают тот же редактор', 'edit a file (Ctrl+S saves, Ctrl+X leaves); vi and edit open the same editor')],
+  ['cp <from> <to>', bi('скопировать файл в домашней папке', 'copy a file in your home directory')],
+  ["sed [-i] 's/old/new/' <file>", bi('заменить текст в файле (-i записывает обратно); работает и после конвейера', 'replace text in a file (-i writes it back); also after a pipe')],
+  ['<cmd> | grep|head|tail|wc|sort|sed', bi('отфильтровать вывод команды', 'filter the output of a command')],
+  ['<cmd> | base64 [-d]', bi('закодировать в base64 (или раскодировать с -d), как данные Secret', 'encode (or decode with -d) base64, as in the data of a Secret')],
+  ['<cmd> > <file>, <cmd> >> <file>', bi('записать (или дописать) вывод команды в файл домашней папки', 'write (or append) the output of a command to a file of your home directory')],
+  ['export NAME=value, $NAME, $(command)', bi('переменные и подстановка команд, как в bash', 'variables and command substitution, as in bash')],
+  ['history, clear, echo, env', bi('обычные встроенные команды оболочки', 'the usual shell built-ins')],
 ];
+
+/**
+ * Help lines of the commands the labs register (ext.ts) without their own:
+ * `help` lists every client the course uses, so a learner in the capstone,
+ * where hints name no commands, knows what the terminal has.
+ */
+const COMMAND_HELP: Record<string, [string, Bi][]> = {
+  git: [['git clone|add|commit|push|pull|status|log', bi('Git с репозиториями лабораторной (http://git.lab/…)', 'Git against the repositories of the lab (http://git.lab/…)')]],
+  cd: [['cd, pwd, mkdir, rm', bi('переходить по папкам и менять файлы домашней папки', 'move around and change the files of your home directory')]],
+  flux: [['flux install|create|get|reconcile …', bi('Flux CLI для кластера тенанта (--kubeconfig или --context этого кластера)', 'the Flux CLI on a tenant cluster (--kubeconfig or --context of that cluster)')]],
+  'kafka-console-producer.sh': [['kafka-console-producer.sh --bootstrap-server <host:9092> --topic <t>', bi('отправлять набранные строки в топик Kafka; Ctrl+C останавливает', 'send the lines you type to a Kafka topic; Ctrl+C stops it')]],
+  'kafka-console-consumer.sh': [['kafka-console-consumer.sh --bootstrap-server <host:9092> --topic <t> [--from-beginning]', bi('читать сообщения топика Kafka', 'read messages of a Kafka topic')]],
+  'kafka-topics.sh': [['kafka-topics.sh --bootstrap-server <host:9092> --list|--describe', bi('топики кластера Kafka', 'the topics of a Kafka cluster')]],
+  'redis-cli': [['redis-cli -h <host> [-a <password>] <command>', bi('клиент Redis (PING, SET, GET, INFO, SENTINEL …)', 'a Redis client (PING, SET, GET, INFO, SENTINEL …)')]],
+  mysql: [['mysql -h <host> -u <user> -p<password> [-D db] [-e "SQL"]', bi('клиент MariaDB', 'a MariaDB client')]],
+  'clickhouse-client': [['clickhouse-client --host <host> --user <u> --password <p> [--query "SQL"]', bi('клиент ClickHouse', 'a ClickHouse client')]],
+  rabbitmqadmin: [['rabbitmqadmin -H <host> -u <user> -p <password> list queues …', bi('клиент управления RabbitMQ', 'the RabbitMQ management client')]],
+  'amqp-publish': [['amqp-declare-queue, amqp-publish, amqp-get --url amqp://…', bi('отправлять и читать сообщения RabbitMQ по AMQP', 'send and read RabbitMQ messages over AMQP')]],
+  aws: [['aws --endpoint-url <url> s3 ls|cp|rm …', bi('клиент S3 для бакетов', 'the S3 client for buckets')]],
+};
+/** The help rows of the terminal: the shell's own, then every command a lab registered. */
+export function helpRows(): [string, string][] {
+  const rows: [string, string][] = HELP.map(([c, d]) => [c, t(d)]);
+  for (const c of extensionCommands()) rows.push(...(c.help ?? c.names.flatMap((n) => (COMMAND_HELP[n] ?? []).map(([cmd, d]): [string, string] => [cmd, t(d)]))));
+  return rows;
+}
 
 const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((res) => {
   if (signal.aborted) return res();
@@ -65,6 +93,12 @@ export interface ShellOptions {
   env?: () => Record<string, string>;
   /** Called when a command line has finished (the stage saves the platform soon after a change). */
   onCommand?: (line: string, exit: number) => void;
+  /**
+   * The labs of the course «Основы Cozystack» let the database owner `app` in
+   * without a password and use it as psql's default user, and say so in their
+   * text. Everywhere else psql asks for the password a real server asks for.
+   */
+  trustDatabaseOwner?: boolean;
 }
 
 export class CozyShell implements Machine {
@@ -292,8 +326,8 @@ export class CozyShell implements Machine {
     if (!cmd) return 0;
     switch (cmd) {
       case 'help':
-        io.out(`${BOLD}Commands${OFF}\n`);
-        for (const [c, d] of [...HELP, ...extensionCommands().flatMap((x) => x.help ?? [])]) io.out(`  ${c.padEnd(40)} ${DIM}${d}${OFF}\n`);
+        io.out(`${BOLD}${t(bi("Команды", "Commands"))}${OFF}\n`);
+        for (const [c, d] of helpRows()) io.out(`  ${c.padEnd(40)} ${DIM}${d}${OFF}\n`);
         return 0;
       case 'clear': io.clear(); return 0;
       case 'history': this.history.forEach((h, i) => io.out(`${String(i + 1).padStart(5)}  ${h}\n`)); return 0;
@@ -637,11 +671,12 @@ export class CozyShell implements Machine {
   }
 
   private async psql(args: string[], io: ShellIO, env: Record<string, string> = {}): Promise<number> {
-    let host = '';
+    let host = env.PGHOST ?? '';
     let port = 5432;
-    let user = 'app';
-    let db = '';
-    let password = env.PGPASSWORD;
+    // libpq: PGUSER, else the name of the operating-system user (the identity's name before @).
+    let user = env.PGUSER ?? (this.o.trustDatabaseOwner ? 'app' : this.identity().user.split('@')[0]);
+    let db = env.PGDATABASE ?? '';
+    let password: string | undefined = env.PGPASSWORD;
     let command: string | undefined;
     let sslmode = env.PGSSLMODE;
     // libpq connection strings: 'host=… user=… dbname=… sslmode=…' as one argument or several words.
@@ -688,7 +723,8 @@ export class CozyShell implements Machine {
     }
     const [svcPart, nsPart] = host.split('.');
     const svc = tcp?.service ?? svcPart;
-    const ns = tcp?.ns ?? nsPart ?? 'tenant-root';
+    // A bare Service name resolves in the namespace of the tenant the identity works in, as from a pod there (DNS search path).
+    const ns = tcp?.ns ?? nsPart ?? this.identity().groups.find((g) => /^tenant-.*-(super-admin|admin|view|use)$/.test(g))?.replace(/-(super-admin|admin|view|use)$/, '') ?? 'tenant-root';
     const service = await this.tab.client.getOr(`/api/v1/namespaces/${ns}/services/${svc}`);
     if (tcp && (service?.metadata?.deletionTimestamp || service?.spec?.type !== 'LoadBalancer' || !service?.status?.loadBalancer?.ingress?.some((entry: { ip?: string }) => entry.ip === external))) {
       io.err(`psql: error: connection to server at "${host}" (${external}), port ${port} failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?\n`);
@@ -725,9 +761,32 @@ export class CozyShell implements Machine {
       return 2;
     }
     const template = await this.tab.client.getOr(`/apis/cozystack.io/v1alpha1/namespaces/${ns}/credentialtemplates/${cluster}.${accountName(user)}`);
-    // C0's unmanaged bootstrap role remains available; a declared app user must authenticate.
     const managed = !!template || wasManagedAccount(ns, cluster, user);
-    if (user !== 'app' || managed) {
+    // libpq reads a password it was not given from ~/.pgpass: host:port:database:username:password, * matches anything.
+    password ??= pgpass(this.files()['.pgpass'], host, port, db || user, user);
+    if (user === 'app' && !managed && !this.o.trustDatabaseOwner) {
+      // CloudNativePG's default pg_hba rule `host all all all scram-sha-256` (postgresql_conf, 1.30): the owner `app`
+      // signs in with the password CloudNativePG keeps in the Secret <cluster>-app, which a tenant's roles do not
+      // read (cozystack-basics clusterroles.yaml). A restored cluster keeps the roles of its source (physical copy).
+      if (password === undefined) {
+        if (this.oneLine || !(io.keys ?? io.onKey)) {
+          recordConnection({ ns, app: cluster.replace(/^postgres-/, ''), kind: 'Postgres', user, result: 'fe_sendauth: no password supplied' });
+          io.err(`psql: error: connection to server at "${host}" (${ip}), port 5432 failed: fe_sendauth: no password supplied\n`);
+          return 2;
+        }
+        io.out(`Password for user ${user}: `);
+        const typed = await this.readSecret(io);
+        io.out('\n');
+        if (typed === null) return 130;
+        password = typed;
+      }
+      if (!(await ownerPasswords(this.tab, ns, cluster)).includes(password)) {
+        const error = `FATAL:  password authentication failed for user "${user}"`;
+        recordConnection({ ns, app: cluster.replace(/^postgres-/, ''), kind: 'Postgres', user, result: error, tls, address: host });
+        io.err(`psql: error: connection to server at "${host}" (${ip}), port 5432 failed: ${error}\n`);
+        return 2;
+      }
+    } else if (user !== 'app' || managed) {
       if (password === undefined) {
         if (this.oneLine || !(io.keys ?? io.onKey)) {
           recordConnection({ ns, app: cluster.replace(/^postgres-/, ''), kind: 'Postgres', user, result: 'fe_sendauth: no password supplied' });
@@ -992,4 +1051,39 @@ export async function serverVersion(tab: CozystackTab, cluster: string): Promise
   const c = await Promise.resolve(tab.client?.getOr(`/apis/postgresql.cnpg.io/v1/namespaces/${ns}/clusters/${name}`)).catch(() => undefined);
   const image: string = c?.status?.image ?? c?.spec?.imageName ?? '';
   return /:(\d+(?:\.\d+)?)/.exec(image)?.[1] ?? '18.7';
+}
+
+/** The password libpq takes from a .pgpass file for this connection (the first matching line), if any. */
+export function pgpass(text: string | undefined, host: string, port: number, db: string, user: string): string | undefined {
+  for (const raw of (text ?? '').split('\n')) {
+    if (!raw.trim() || raw.startsWith('#')) continue;
+    const fields: string[] = [];
+    let cur = '';
+    for (let i = 0; i < raw.length; i++) {
+      if (raw[i] === '\\' && i + 1 < raw.length) { cur += raw[++i]; continue; }
+      if (raw[i] === ':' && fields.length < 4) { fields.push(cur); cur = ''; continue; }
+      cur += raw[i];
+    }
+    fields.push(cur);
+    if (fields.length !== 5) continue;
+    const [h, p, d, u, pw] = fields;
+    const ok = (pattern: string, value: string) => pattern === '*' || pattern === value;
+    if (ok(h, host) && ok(p, String(port)) && ok(d, db) && ok(u, user)) return pw;
+  }
+  return undefined;
+}
+
+/** Passwords the owner `app` of a cluster signs in with: its Secret <cluster>-app, and those of the clusters it was restored from. */
+async function ownerPasswords(tab: CozystackTab, ns: string, cluster: string): Promise<string[]> {
+  const { databaseRestores } = await import('./state/backup-data');
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (let key = `${ns}/${cluster}`; key && !seen.has(key);) {
+    seen.add(key);
+    const [n, c] = key.split('/');
+    const secret = await tab.client.getOr(`/api/v1/namespaces/${n}/secrets/${c}-app`);
+    if (secret?.data?.password) out.push(atob(secret.data.password));
+    key = databaseRestores().find((r) => r.target === key)?.source ?? '';
+  }
+  return out;
 }
