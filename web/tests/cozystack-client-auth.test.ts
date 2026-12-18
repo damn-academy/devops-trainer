@@ -54,13 +54,13 @@ describe('C1 clients use current credentials and permissions', () => {
   });
   it('Kafka consumer waits at a keyboard for new messages until Ctrl+C, as ConsoleConsumer does', async () => {
     service('kafka-events', 'kafka-events-kafka-bootstrap');
-    put(`/apis/kafka.strimzi.io/v1/namespaces/${ns}/kafkatopics`, { items: [{ metadata: { name: 'kafka-events-orders', labels: { 'strimzi.io/cluster': 'kafka-events' } }, spec: { topicName: 'orders', partitions: 1, replicas: 1 }, status: { conditions: [{ type: 'Ready', status: 'True' }] } }] });
-    const flags = ['--bootstrap-server', 'kafka-events-kafka-bootstrap:9092', '--topic', 'orders'];
+    put(`/apis/kafka.strimzi.io/v1/namespaces/${ns}/kafkatopics`, { items: [{ metadata: { name: 'kafka-events-live', labels: { 'strimzi.io/cluster': 'kafka-events' } }, spec: { topicName: 'live', partitions: 1, replicas: 1 }, status: { conditions: [{ type: 'Ready', status: 'True' }] } }] });
+    const flags = ['--bootstrap-server', 'kafka-events-kafka-bootstrap:9092', '--topic', 'live'];
     await run('kafka-console-producer.sh', flags, {}, 'first\n');
     let output = '';
     let press: (d: string) => void = () => {};
     let ended = false;
-    const consumer = extensionCommand('kafka-console-consumer.sh')!.run(ctx, [...flags, '--from-beginning', '--group', 'live'], { out: (s) => output += s, err: (s) => output += s, cols: 80, rows: 24, clear() {}, signal: new AbortController().signal, keys: (fn: (d: string) => void) => { press = fn; return () => {}; } } as never, {}).then((code) => { ended = true; return code; });
+    const consumer = extensionCommand('kafka-console-consumer.sh')!.run(ctx, [...flags, '--from-beginning', '--group', 'live'], { out: (s: string) => output += s, err: (s: string) => output += s, cols: 80, rows: 24, clear() {}, signal: new AbortController().signal, keys: (fn: (d: string) => void) => { press = fn; return () => {}; } } as never, {}).then((code) => { ended = true; return code; });
     await new Promise((r) => setTimeout(r, 400));
     expect(output).toBe('first\n');
     expect(ended).toBe(false);
@@ -71,7 +71,7 @@ describe('C1 clients use current credentials and permissions', () => {
     expect(await consumer).toBe(130);
     expect(output).toBe('first\nsecond\nProcessed a total of 2 messages\n');
     // --timeout-ms ends it without a key once no message came for that long.
-    const timed = await extensionCommand('kafka-console-consumer.sh')!.run(ctx, [...flags, '--from-beginning', '--timeout-ms', '300'], { out: () => {}, err: (s) => output += s, cols: 80, rows: 24, clear() {}, signal: new AbortController().signal, keys: () => () => {} } as never, {});
+    const timed = await extensionCommand('kafka-console-consumer.sh')!.run(ctx, [...flags, '--from-beginning', '--timeout-ms', '300'], { out: () => {}, err: (s: string) => output += s, cols: 80, rows: 24, clear() {}, signal: new AbortController().signal, keys: () => () => {} } as never, {});
     expect(timed).toBe(0);
     expect(output).toMatch(/TimeoutException\nProcessed a total of 2 messages\n$/);
   });
