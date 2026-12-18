@@ -299,6 +299,15 @@ describe.skipIf(!enabled)('c1.restore-orders', () => {
     expect(all.out).toContain('(6 rows)');
     await h.run('\\q');
     await h.reach(lab, 'rows-back');
+    // A time past the last archived segment: Running with RecoveryConverged=False, then Failed
+    // RecoveryTargetUnreachable at the deadline (here 60 s), never a restore of the archive's end (personas C1 round 2).
+    const future = new Date(Date.now() + 8 * 3600_000).toISOString().replace(/\.\d+Z$/, 'Z');
+    h.home.files['future.yaml'] = `apiVersion: backups.cozystack.io/v1alpha1\nkind: RestoreJob\nmetadata:\n  name: orders-to-future\n  namespace: tenant-academy\nspec:\n  backupRef:\n    name: orders-adhoc\n  targetApplicationRef:\n    apiGroup: apps.cozystack.io\n    kind: Postgres\n    name: orders-future\n  options:\n    recoveryTime: "${future}"\n    restoreTimeoutSeconds: 60\n`;
+    expect((await h.run('kubectl apply -f future.yaml')).code).toBe(0);
+    const cond = `kubectl get restorejobs.backups.cozystack.io -n tenant-academy orders-to-future -o jsonpath='{.status.phase} {range .status.conditions[*]}{.type}={.status}/{.reason} {end}'`;
+    await h.until('RecoveryConverged=False while Running', async () => /^Running .*RecoveryConverged=False\/RecoveryTargetUnreachable/.test((await h.run(cond)).out), 60_000);
+    await h.until('Failed at the deadline', async () => /^Failed .*Ready=False\/RecoveryTargetUnreachable/.test((await h.run(cond)).out), 180_000);
+    expect((await h.run('kubectl delete restorejobs.backups.cozystack.io -n tenant-academy orders-to-future')).code).toBe(0);
     // The final goal: the same backup without a time replays the deletion too.
     h.home.files['latest.yaml'] = 'apiVersion: backups.cozystack.io/v1alpha1\nkind: RestoreJob\nmetadata:\n  name: orders-to-latest\n  namespace: tenant-academy\nspec:\n  backupRef:\n    name: orders-adhoc\n  targetApplicationRef:\n    apiGroup: apps.cozystack.io\n    kind: Postgres\n    name: orders-latest\n';
     expect((await h.run('kubectl apply -f latest.yaml')).code).toBe(0);
