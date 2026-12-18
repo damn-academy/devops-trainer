@@ -37,4 +37,9 @@ describe('writer across labs', () => {
     expect(again.code).toBe(0);
     expect((await writer('stop')).code).toBe(0);
   }, 60_000);
+  it('a lab start clears the environment an earlier lab gave the terminal', async () => {
+    const home = { tab, files: {}, identity: 'academy-admin', env: { PGPASSWORD: 'web-password' } } as LabHome;
+    await prepareLab(home, { id: 'c1.next', identity: 'academy-admin', parts: [], setup: async (s: { setEnv(n: string, v: string): void }) => s.setEnv('PGUSER', 'app') } as unknown as CozyLab);
+    expect(home.env).toEqual({ PGUSER: 'app' });
+  }, 60_000);
 });

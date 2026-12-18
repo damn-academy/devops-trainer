@@ -34,6 +34,12 @@ export async function serveIngress(kube: Kube, cluster: string, request: HttpReq
   appendLog(`${cluster}/${ns}`, pod.metadata.name, pod.spec.containers[0].name, `${request.ip} - - [${new Date().toUTCString().replace(/^[^,]+, (\d+) (\w+) (\d+) (.*) GMT$/, '$1/$2/$3:$4 +0000')}] "${request.method} ${request.path} HTTP/1.1" 200 ${new TextEncoder().encode(body).length} "-" "curl"`);
   return { status: 200, body, from: `pod ${cluster}/${ns}/${pod.metadata.name}`, headers: { server: 'nginx', 'content-type': 'text/html' } };
 }
+/** The certificate ingress-nginx serves for a host: the issued one of the Ingress whose tls names it, else its self-signed default. */
+async function servedTls(kube: Kube, ingresses: Obj[], host: string): Promise<{ trusted: boolean; hosts?: string[]; ca?: string }> {
+  const entry = ingresses.flatMap((i: Obj) => (i.spec.tls ?? []).map((t: Obj) => ({ ns: i.metadata.namespace, t }))).find((x: Obj) => (x.t.hosts ?? []).includes(host) && x.t.secretName);
+  const ca = entry ? await issuedCa(kube, entry.ns, entry.t.secretName) : undefined;
+  return ca ? { trusted: false, hosts: entry!.t.hosts, ca } : { trusted: false };
+}
 export async function syncIngress(kube: Kube, cluster: string, options: Obj): Promise<void> {
   const previous = registered.get(cluster) ?? new Set<string>();
   const next = new Set<string>();
@@ -55,13 +61,10 @@ export async function syncIngress(kube: Kube, cluster: string, options: Obj): Pr
       setName(host, ip);
       // TLS ends in the cluster's ingress-nginx (ssl-passthrough through the tenant ingress): the certificate of the
       // Ingress whose tls section names the host, or the controller's self-signed default ("Fake Certificate").
-      let tls: { trusted: boolean; hosts?: string[]; ca?: string } | undefined;
-      if (port === 443) {
-        const entry = ingresses.flatMap((i: Obj) => (i.spec.tls ?? []).map((t: Obj) => ({ ns: i.metadata.namespace, t }))).find((x: Obj) => (x.t.hosts ?? []).includes(host) && x.t.secretName);
-        const ca = entry ? await issuedCa(kube, entry.ns, entry.t.secretName) : undefined;
-        tls = ca ? { trusted: false, hosts: entry!.t.hosts, ca } : { trusted: false };
-      }
-      setRoute({ id, host, ip, port, priority: 10, tls, http: async (request) => options.publication && !options.publication.ready ? { status: 503, from: options.publication.from, body: '503 Service Temporarily Unavailable\n' } : ready ? serveIngress(kube, cluster, request) : { status: 503, from: `ingress-nginx ${cluster}`, body: '503 Service Temporarily Unavailable\n' } });
+      // ingress-nginx serves the issued secret as soon as it exists, so the route reads it at each request too.
+      const tls = port === 443 ? await servedTls(kube, ingresses, host) : undefined;
+      const tlsOf = port === 443 ? async () => servedTls(kube, (await kube.get('/apis/networking.k8s.io/v1/ingresses')).items ?? [], host) : undefined;
+      setRoute({ id, host, ip, port, priority: 10, tls, tlsOf, http: async (request) => options.publication && !options.publication.ready ? { status: 503, from: options.publication.from, body: '503 Service Temporarily Unavailable\n' } : ready ? serveIngress(kube, cluster, request) : { status: 503, from: `ingress-nginx ${cluster}`, body: '503 Service Temporarily Unavailable\n' } });
     }
   }
   if (!options.enabled) {

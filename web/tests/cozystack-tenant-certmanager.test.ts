@@ -7,7 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { Kube, type Obj } from '../src/engine/cozystack-kw/client';
 import { CERT_MANAGER_NS, syncCertManager } from '../src/engine/cozystack-kw/tenantk8s/certmanager';
-import { serveIngress } from '../src/engine/cozystack-kw/tenantk8s/ingress';
+import { clearIngress, serveIngress, syncIngress } from '../src/engine/cozystack-kw/tenantk8s/ingress';
 import { requestHttp } from '../src/engine/cozystack-kw/net/curl';
 import { setRoute, removeRoute, setName } from '../src/engine/cozystack-kw/net/routes';
 import { issuedCa } from '../src/engine/cozystack-kw/tenantk8s/certmanager';
@@ -91,6 +91,25 @@ describe('cert-manager addon in a tenant cluster', () => {
       expect((await requestHttp(`https://${HOST}/`, { cacert: CA })).status).toBe(200);
       expect((await requestHttp(`https://${HOST}/`, { insecure: true })).status).toBe(200);
     } finally { removeRoute('test:front'); }
+  });
+
+  it('serves the certificate issued after the last ingress sync (curl right after the Certificate is Ready)', async () => {
+    const { kube, objects } = memApi();
+    await syncCertManager(kube, true);
+    objects.set(`/api/v1/namespaces/${CERT_MANAGER_NS}/pods/cert-manager-abc`, { metadata: { name: 'cert-manager-abc', namespace: CERT_MANAGER_NS }, status: { phase: 'Running' } });
+    objects.set(`/api/v1/namespaces/${CERT_MANAGER_NS}/secrets/academy-ca`, { metadata: { name: 'academy-ca', namespace: CERT_MANAGER_NS }, data: { 'tls.crt': btoa(CA), 'tls.key': btoa('key') } });
+    objects.set('/apis/cert-manager.io/v1/clusterissuers/academy-ca', { apiVersion: 'cert-manager.io/v1', kind: 'ClusterIssuer', metadata: { name: 'academy-ca', generation: 1 }, spec: { ca: { secretName: 'academy-ca' } } });
+    objects.set('/apis/apps/v1/namespaces/cozy-ingress-nginx/daemonsets/ingress-nginx-controller', { metadata: { name: 'ingress-nginx-controller', namespace: 'cozy-ingress-nginx' }, status: { numberReady: 1 } });
+    objects.set('/api/v1/namespaces/cozy-ingress-nginx/services/ingress-nginx-controller', { metadata: { name: 'ingress-nginx-controller', namespace: 'cozy-ingress-nginx' }, spec: {} });
+    objects.set('/apis/networking.k8s.io/v1/namespaces/default/ingresses/web', { metadata: { name: 'web', namespace: 'default', uid: 'i1', annotations: { 'cert-manager.io/cluster-issuer': 'academy-ca' } }, spec: { ingressClassName: 'nginx', tls: [{ hosts: [HOST], secretName: 'front-tls' }], rules: [{ host: HOST, http: { paths: [{ path: '/', pathType: 'Prefix', backend: { service: { name: 'web', port: { number: 80 } } } }] } }] } });
+    // The ingress syncs before cert-manager has issued the certificate: the route starts on the default certificate.
+    await syncIngress(kube, 'tenant-academy/kubernetes-race', { enabled: true, exposeMethod: 'Proxied', hosts: [HOST], publication: { ip: '192.168.100.201', ready: true, from: 'ingress-nginx tenant-root' } });
+    try {
+      await expect(requestHttp(`https://${HOST}/`)).rejects.toThrow('self-signed certificate');
+      await syncCertManager(kube, true);
+      await syncCertManager(kube, true);
+      await expect(requestHttp(`https://${HOST}/`)).rejects.toThrow('unable to get local issuer certificate');
+    } finally { clearIngress('tenant-academy/kubernetes-race'); }
   });
 
   it('keeps a certificate pending while its issuer is missing', async () => {

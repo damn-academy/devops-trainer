@@ -28,12 +28,13 @@ export async function requestHttp(input: string, options: RequestOptions = {}): 
       if (allRoutes().some((r) => r.ip === ip)) throw new CurlError(7, `Failed to connect to ${url.hostname} port ${port}: Connection refused`);
       throw new CurlError(28, `Failed to connect to ${url.hostname} port ${port}: Connection timed out`);
     }
-    if (url.protocol === 'https:' && route.tls && !options.insecure) {
+    const tls = url.protocol === 'https:' && route.tlsOf ? (await route.tlsOf()) ?? route.tls : route.tls;
+    if (url.protocol === 'https:' && tls && !options.insecure) {
       // A certificate signed by a private CA verifies only with that CA (curl --cacert); the system store lacks it.
-      if (route.tls.ca) { if (options.cacert?.trim() !== route.tls.ca.trim()) throw new CurlError(60, 'SSL certificate problem: unable to get local issuer certificate'); }
-      else if (!route.tls.trusted) throw new CurlError(60, 'SSL certificate problem: self-signed certificate');
+      if (tls.ca) { if (options.cacert?.trim() !== tls.ca.trim()) throw new CurlError(60, 'SSL certificate problem: unable to get local issuer certificate'); }
+      else if (!tls.trusted) throw new CurlError(60, 'SSL certificate problem: self-signed certificate');
       const match = (h: string) => h === url.hostname || (h.startsWith('*.') && url.hostname.endsWith(h.slice(1)) && url.hostname.split('.').length === h.split('.').length);
-      if (route.tls.hosts?.length && !route.tls.hosts.some(match)) throw new CurlError(60, `SSL: no alternative certificate subject name matches target hostname '${url.hostname}'`);
+      if (tls.hosts?.length && !tls.hosts.some(match)) throw new CurlError(60, `SSL: no alternative certificate subject name matches target hostname '${url.hostname}'`);
     }
     const req: HttpRequest = { method: options.method ?? 'GET', scheme: url.protocol === 'https:' ? 'https' : 'http', host, ip, port, path: url.pathname + url.search, headers };
     const response = await route.http(req);

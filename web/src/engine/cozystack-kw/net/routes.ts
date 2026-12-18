@@ -38,6 +38,8 @@ export interface Route {
   /** TCP-only services (a database on an external address) answer through tcp instead of http. */
   /** Simulated certificate validation; omitted for routes that manage TLS themselves. */
   tls?: { trusted: boolean; hosts?: string[]; ca?: string };
+  /** The certificate as served at the moment of a request, when it can change between syncs (tenant ingress-nginx). */
+  tlsOf?: () => Promise<{ trusted: boolean; hosts?: string[]; ca?: string } | undefined>;
   http?: (req: HttpRequest) => Promise<HttpResponse>;
   tcp?: { protocol: string; ns: string; service: string };
 }
