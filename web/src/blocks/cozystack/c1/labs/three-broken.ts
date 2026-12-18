@@ -194,9 +194,11 @@ export const threeBroken: CozyLab = {
           id: 'cred-cause-read',
           text: bi('Найдена причина сбоя, и это отозванный пароль web', 'The cause is found, and it is the revoked password of `web`'),
           hint: bi('Журнал пода фронтенда читают в кластере front, а состояние пароля показывает список Credential тенанта.', 'A frontend pod’s log is read in cluster front, and the state of a password is in the tenant’s list of Credentials.'),
-          check: (f) => !!typedIn(f.c, 'cluster', /\blogs\b/, (t) => t.exit === 0 && /password authentication failed/.test(t.out))
-            || !!typedIn(f.c, 'platform', /\bget\s+credentials?(\.core\.cozystack\.io)?\b/, (t) => t.exit === 0 && /postgres-orders\.web\s.*Revoked/.test(t.out))
-            || (f.c.logs ?? []).some((l) => l.ns === NS && academy(l.who) && /password|FATAL/i.test(l.query)),
+          // The goal names the revoked password, so it wants the Credential's state, after a sign of the failed
+          // login in a log (personas C1 round 2: reading the log alone counted).
+          check: (f) => (!!typedIn(f.c, 'cluster', /\blogs\b/, (t) => t.exit === 0 && /password authentication failed/.test(t.out))
+              || (f.c.logs ?? []).some((l) => l.ns === NS && academy(l.who) && /password|FATAL/i.test(l.query)))
+            && !!typedIn(f.c, 'platform', /\bget\s+credentials?(\.core\.cozystack\.io)?\b/, (t) => t.exit === 0 && /postgres-orders\.web\s.*Revoked/.test(t.out)),
         },
         {
           id: 'cred-minted',

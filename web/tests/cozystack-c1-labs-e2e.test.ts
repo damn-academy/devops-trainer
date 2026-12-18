@@ -506,6 +506,9 @@ describe.skipIf(!enabled)('C1 labs: every lab reaches its goals', () => {
       await reach(lab, 'disk-fixed', 900_000);
       // The frontend: a restart without a new password does not help.
       await until('the refusal in the frontend log', async () => /password authentication failed/.test((await run('kubectl --context front logs deployment/web')).out), 300_000);
+      // The log alone does not name the cause the goal states: the Credential's Revoked state does.
+      await notYet(lab, 'cred-cause-read');
+      expect((await run('kubectl get credentials.core.cozystack.io -n tenant-academy')).out).toMatch(/postgres-orders\.web\s.*Revoked/);
       await reach(lab, 'cred-cause-read');
       await run('kubectl --context front rollout restart deployment web');
       await new Promise((r) => setTimeout(r, 20_000));

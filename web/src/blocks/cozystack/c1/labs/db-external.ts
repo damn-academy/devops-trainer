@@ -43,7 +43,8 @@ metadata:
   namespace: tenant-academy
 spec:
   # Остальные поля переписаны из заказа как есть: kubectl apply удаляет поля,
-  # которых нет в новом манифесте, а без users и databases пропал бы analyst.
+  # которые были в прошлой применённой версии и пропали из новой,
+  # а без users и databases пропал бы analyst.
   replicas: 1
   size: 5Gi
   users:
@@ -61,7 +62,8 @@ metadata:
   namespace: tenant-academy
 spec:
   # The other fields are copied from the order as they are: kubectl apply removes
-  # fields missing from the new manifest, and without users and databases analyst would go.
+  # the fields that were in the last applied version and are missing from the new one,
+  # and without users and databases analyst would go.
   replicas: 1
   size: 5Gi
   users:
