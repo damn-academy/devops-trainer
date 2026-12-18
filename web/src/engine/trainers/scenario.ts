@@ -45,6 +45,12 @@ export interface Scenario {
   debriefLanguage?: 'en' | 'en+ru';
   /** Turns after which the character wraps up. */
   maxTurns?: number;
+  /**
+   * Without an AI the learner's own replies count only if they show what the
+   * exercise trains: each pattern must match the pasted replies (lower case,
+   * straight apostrophes). Its label says what is missing.
+   */
+  selfNeeds?: { label: Bi; re: RegExp }[];
   /** Replies the learner must give before the role-play counts (MIN_REPLIES when absent). */
   minTurns?: number;
 }
@@ -59,10 +65,14 @@ export const minReplies = (s: Pick<Scenario, 'minTurns'>): number => s.minTurns 
  * line or a stray word is not a reply.
  */
 export function countPastedReplies(text: string, partner = ''): number {
-  // Lines of the other side of the chat ("Sam: …", "ChatGPT: …") are not the learner's replies.
+  return pastedReplies(text, partner).length;
+}
+
+/** The learner's own lines of a pasted chat: lines of the other side ("Sam: …", "ChatGPT: …") and one-word lines are left out. */
+export function pastedReplies(text: string, partner = ''): string[] {
   const names = ['ai', 'assistant', 'chatgpt', 'claude', 'gemini', 'bot', partner.trim().toLowerCase()].filter(Boolean);
   const theirs = (line: string) => names.includes((line.match(/^\s*([A-Za-z][\w .-]{0,30}?)\s*:/)?.[1] ?? '').toLowerCase());
-  return text.split(/\n+/).filter((line) => !theirs(line) && (line.match(/[A-Za-z][A-Za-z'’-]*/g) ?? []).length >= 2).length;
+  return text.split(/\n+/).filter((line) => !theirs(line) && (line.match(/[A-Za-z][A-Za-z'’-]*/g) ?? []).length >= 2);
 }
 
 export interface Turn {
@@ -167,7 +177,7 @@ export function copyScenarioPrompt(s: Scenario, seed: number): string {
   return [
     `Let's do a speaking exercise. I am learning English, and you play a character in a short chat with me.`,
     `Character: ${s.character}`,
-    `During the chat, also try to find out this: ${s.goal}`,
+    `During the chat, also follow this plan (“the learner” is me): ${s.goal}`,
     `Language limits: ${s.limits}`,
     vary ? `This time, also: ${vary}` : '',
     `Stay in character. Write one short turn of 1–3 sentences, as in a real chat between friends, and ask one question at a time.`,

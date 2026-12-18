@@ -121,6 +121,16 @@ export function daysUntil(card: Card, now: Date): number {
 }
 
 /** The example with the word replaced by a gap, matching any accepted form. */
+/** The form of the word that the example sentence uses (came up with), the answer of its gap; null when the example has none. */
+export function gapForm(item: LexItem): string | null {
+  const forms = [...(item.forms ?? []), item.word].sort((a, b) => b.length - a.length);
+  for (const f of forms) {
+    const m = new RegExp(`\\b${f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').exec(item.example);
+    if (m) return m[0];
+  }
+  return null;
+}
+
 export function gapExample(item: LexItem): string {
   const forms = [...(item.forms ?? []), item.word].sort((a, b) => b.length - a.length);
   for (const f of forms) {

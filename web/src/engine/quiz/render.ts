@@ -19,7 +19,10 @@ export interface QuizCtx {
   feedback?: boolean;
   /** Render Bi prose (the lesson passes one with glossary links). */
   md?: (b: Bi) => Node;
-  onAnswered?(g: QuizGrade, first: boolean): void;
+  /** The answer given; an exam keeps it in its draft and passes it back as `saved` after a reload. */
+  onAnswered?(g: QuizGrade, first: boolean, answer: unknown): void;
+  /** An answer to show again, already checked (an exam restored from its draft). */
+  saved?: unknown;
 }
 
 const Q = {
@@ -373,7 +376,7 @@ export function mountQuiz(root: HTMLElement, item: QuizItem, ctx: QuizCtx, fresh
     attempts++;
     store.record({ kind: 'quiz.answer', item: item.id, correct: r.g.correct, score: r.g.score, confidence, first, concepts: item.concepts ?? [], context: ctx.context, ...(ctx.context === 'lesson' ? { answer: a } : {}) });
     present(a, r);
-    ctx.onAnswered?.(r.g, first);
+    ctx.onAnswered?.(r.g, first, a);
   });
 
   const actions: Record<QuizItem['kind'], Bi> = {
@@ -392,8 +395,8 @@ export function mountQuiz(root: HTMLElement, item: QuizItem, ctx: QuizCtx, fresh
   const prompt = h('div.q-prompt', {}, md(item.prompt));
   clear(root);
   root.append(h('div.quiz-item', { 'data-kind': item.kind, 'data-id': item.id }, prompt, guide, body, h('div.q-actions', {}, checkBtn), feedback));
-  const saved = store.state.quiz[item.id]?.last;
-  if (!fresh && ctx.context === 'lesson' && saved !== undefined) {
+  const saved = ctx.saved !== undefined ? ctx.saved : store.state.quiz[item.id]?.last;
+  if (!fresh && (ctx.context === 'lesson' || ctx.saved !== undefined) && saved !== undefined) {
     restore(saved);
     if (hasAnswer()) {
       checkBtn.disabled = true;

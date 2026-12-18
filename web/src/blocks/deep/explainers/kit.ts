@@ -201,7 +201,7 @@ export const L = {
   close: bi('Закрыть карточку', 'Close the card'),
   stoppedAt: bi('Остановилось', 'Stopped'),
   legend: bi('Как читать схему', 'How to read the diagram'),
-  hint: bi('Нажмите на любой элемент схемы, и появится карточка с его объяснением.', 'Click any element of the diagram to open a card that explains it.'),
+  hint: bi('Нажмите на любой элемент схемы, и появится карточка с его объяснением.', 'Tap or click any element of the diagram to open a card that explains it.'),
   done: bi('Просмотр завершён. Можно продолжить сравнивать параметры.', 'Walkthrough complete. You can continue comparing parameters.'),
   /** The completion line of a run that stopped: the scene's own `done` may describe the run that went through. */
   doneStopped: (step: number): Bi => bi(

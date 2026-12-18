@@ -22,7 +22,7 @@ import { emptyState, levelBadge, levelFor, setDescription, setTitle, sourcesBloc
 import { renderSection } from './sections';
 import { blockCrumbs } from './common';
 import { selfReviewedWidgets } from './task-guidance';
-import { creditedByModuleCheck, lessonComplete, lessonStatus } from './status';
+import { creditedByModuleCheck, isQuizCheck, lessonComplete, lessonStatus } from './status';
 
 /** Experienced learners start with the challenge: the first practice section moves up after the hook. */
 export function orderSections(sections: Section[], level: Level): Section[] {
@@ -74,8 +74,11 @@ export function sectionName(s: Section, n: number): string {
     case 'widget':
       return t(WIDGET_NAMES[s.widget] ?? bi('тренажёр', 'the exercise'));
     case 'text':
-      // Sections are not numbered on the page, so "section 5" cannot be found; name the kind instead.
-      return t(s.step === 'try' ? bi('текст задания', 'the task text') : bi('текст урока', 'the lesson text'));
+      // Sections are not numbered on the page, so "section 5" cannot be found; a text is named by its first words, which the learner can find on the page.
+      {
+        const start = t(s.body).replace(/[*_`#>]/g, '').trim().split(/\s+/).slice(0, 4).join(' ').replace(/[.,:;!?]+$/, '');
+        return start ? q(`${start}…`) : t(s.step === 'try' ? bi('текст задания', 'the task text') : bi('текст урока', 'the lesson text'));
+      }
     default:
       return t(bi(`раздел ${n}`, `section ${n}`));
   }
@@ -99,6 +102,22 @@ export function leftItems(names: string[]): { name: string; first: number }[] {
     ? `${n}\u00a0${n % 10 === 1 && n % 100 !== 11 ? 'раздел' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'раздела' : 'разделов'}`
     : `${n} sections`;
   return out.map(({ name, first, count }) => ({ name: count > 1 ? `${name} (${parts(count)})` : name, first }));
+}
+
+/**
+ * On a lesson of a language course module, the way past what the learner
+ * already knows: the module check, which credits the lessons when passed. A
+ * learner who came by a link to the lesson never saw it on the course page.
+ */
+function moduleCheckHint(lessonId: string): HTMLElement | null {
+  const lesson = registry.lessons.get(lessonId);
+  const block = lesson ? registry.blocks.get(lesson.block) : undefined;
+  const mod = block?.cefr ? block.modules?.find((m) => m.exam && m.lessons.includes(lessonId)) : undefined;
+  const exam = mod?.exam ? registry.exams.get(mod.exam) : undefined;
+  if (!exam || !isQuizCheck(exam) || lessonComplete({ id: lessonId })) return null;
+  return h('p.small.lesson-check-hint', {}, t(bi('Если тема модуля вам знакома, можно не проходить уроки подряд, а сразу сдать ', 'If you already know the topic of this module, you can skip the lessons and take ')),
+    h('a', { href: href({ name: 'exam', id: exam.id }) }, t(bi('проверку модуля', 'the module check'))),
+    t(bi(': сданная проверка засчитает все его уроки.', ': passing it counts all its lessons as done.')));
 }
 
 export function lessonPage(id: string, focusSection?: string): Page {
@@ -251,6 +270,7 @@ export function lessonPage(id: string, focusSection?: string): Page {
       blockCrumbs(lesson.block),
       h('h1', {}, t(lesson.title)),
       showSummary ? h('p.lede', {}, ...renderInline(summary)) : null,
+      moduleCheckHint(lesson.id),
       h(
         'div.lesson-meta',
         {},

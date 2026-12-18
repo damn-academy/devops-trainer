@@ -127,6 +127,8 @@
 .lang-row-l { padding-top: .2rem; }
 @media (max-width: 560px) { .lang-row { grid-template-columns: 1fr; gap: 0; } }
 .lang-bad { color: var(--c-err); text-decoration: line-through; }
+/* A feedback line is read, not struck out: only a wrong word inside the text is crossed. */
+.lang-feedback.lang-bad { text-decoration: none; border-left: 3px solid var(--c-err); padding-left: .5rem; }
 .lang-warn { background: var(--c-warn-bg); border-radius: 3px; padding: 0 2px; }
 .lang-fix { color: var(--c-ok); border-bottom: 2px solid var(--c-ok); }
 .lang-gap-mark { color: var(--c-err); font-weight: 600; }
@@ -159,3 +161,7 @@
 .lang-first { margin-bottom: .5rem; }
 .lang-first > summary { cursor: pointer; font-size: .85rem; color: var(--muted, inherit); }
 .lang-write .nr-prompt, .lang-write .nr-live { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; }
+
+/* Shadowing: one dot per phrase, the current one outlined. */
+.lang-dots { display: flex; flex-wrap: wrap; gap: .3rem; margin: .3rem 0; }
+.lang-dot[aria-current='step'] { outline: 2px solid var(--c-flow, var(--accent)); }

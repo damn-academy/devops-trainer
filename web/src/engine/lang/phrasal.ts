@@ -14,6 +14,9 @@ import { checkTyped } from './grade';
 import { S } from './strings';
 import './lang.css';
 
+/** Base and past forms of common verbs whose past is not base + -ed: one of them for another is a form mistake, not a typo. */
+const VERB_FORMS = new Set(['come', 'came', 'give', 'gave', 'given', 'go', 'went', 'gone', 'take', 'took', 'taken', 'run', 'ran', 'get', 'got', 'make', 'made', 'find', 'found', 'think', 'thought', 'bring', 'brought', 'sit', 'sat']);
+
 export type Motion = 'away' | 'in' | 'out' | 'up' | 'back' | 'down' | 'empty';
 
 export interface ParticleMeaning {
@@ -106,7 +109,7 @@ export function mountPhrasal(el: HTMLElement, p: PhrasalProps, ctx: WidgetCtx): 
     } else {
       const right = p.meanings.find((m) => m.id === v.meaning)!;
       note.className = 'lang-feedback lang-bad';
-      note.replaceChildren(h('span', { lang: 'en' }, `“${v.verb}”: ${v.gloss}. The particle “${right.particle}” here means: ${right.meaning}.`));
+      note.replaceChildren(t(S.phrasalNotHere), ' ', h('span', { lang: 'en' }, `“${v.verb}”: ${v.gloss}. The particle “${right.particle}” here means: ${right.meaning}.`));
     }
     drawSort();
     maybeComplete();
@@ -129,18 +132,25 @@ export function mountPhrasal(el: HTMLElement, p: PhrasalProps, ctx: WidgetCtx): 
         let r = checkTyped(typed, x.answers);
         // "take up" for "taken up" is one letter off, but it is the wrong form, not a slip of the pen.
         const ending = (a: string, b: string) => a !== b && (a.startsWith(b) || b.startsWith(a)) && /^(e?n|e?d|s|es|ing)$/.test(a.length > b.length ? a.slice(b.length) : b.slice(a.length));
-        if (r === 'typo' && x.answers.some((a) => { const aw = a.toLowerCase().split(' '), tw0 = typed.trim().toLowerCase().split(/\s+/); return aw.length === tw0.length && aw.slice(1).join(' ') === tw0.slice(1).join(' ') && ending(aw[0], tw0[0]); })) r = 'wrong';
+        // "come up with" for "came up with" is another form of the verb, not a typo, so it does not give the answer away.
+        const verbForm = (a: string, b: string) => ending(a, b) || (VERB_FORMS.has(a) && VERB_FORMS.has(b) && a !== b);
+        if (r === 'typo' && x.answers.some((a) => { const aw = a.toLowerCase().split(' '), tw0 = typed.trim().toLowerCase().split(/\s+/); return aw.length === tw0.length && aw.slice(1).join(' ') === tw0.slice(1).join(' ') && verbForm(aw[0], tw0[0]); })) r = 'wrong';
         input.classList.toggle('lang-gap-ok', r !== 'wrong');
         input.classList.toggle('lang-gap-err', r === 'wrong');
         if (r === 'wrong') misses++;
         // The particle is right and only the verb's form differs (take up for taken up): say so, and keep the answer back once more.
         const tw = typed.trim().toLowerCase().split(/\s+/);
-        const formOnly = r === 'wrong' && tw.length >= 2 && x.answers.some((a) => { const aw = a.toLowerCase().split(' '); return aw.length >= tw.length && aw.slice(aw.length - tw.length + 1).join(' ') === tw.slice(1).join(' ') && aw[aw.length - tw.length] !== tw[0]; });
+        // Same particle, another verb: a form of the lesson's verb (take for taken, come for came) is a form slip; another verb altogether (figure out for work out) is a different word.
+        const sameParticle = r === 'wrong' && tw.length >= 2 && x.answers.some((a) => { const aw = a.toLowerCase().split(' '); return aw.length >= tw.length && aw.slice(aw.length - tw.length + 1).join(' ') === tw.slice(1).join(' ') && aw[aw.length - tw.length] !== tw[0]; });
+        const formOnly = sameParticle && x.answers.some((a) => { const v = a.toLowerCase().split(' ')[0]; return verbForm(v, tw[0]) || v.slice(0, 3) === tw[0].slice(0, 3); });
+        const otherVerb = sameParticle && !formOnly;
         // The verb is right but the particle is missing (settled for settled in): say that, not "wrong verb".
         const noParticle = r === 'wrong' && tw.length >= 1 && x.answers.some((a) => { const aw = a.toLowerCase().split(' '); return aw.length > tw.length && aw.slice(0, tw.length).join(' ') === tw.join(' '); });
+        // The verb and particle are right, but a pronoun follows although the sentence already has its object (turned down it the offer).
+        const extraPronoun = r === 'wrong' && x.answers.some((a) => new RegExp(`^${a}\\s+(it|them|her|him)$`, 'i').test(typed.trim()));
         // A near miss earns one more try before the answer is shown, not endless ones.
-        const limit = formOnly || noParticle ? 3 : 2;
-        mark.textContent = r === 'typo' ? ` ${t(S.typo)}: ${x.answers[0]}` : r === 'wrong' ? (misses >= limit ? ` ${t(fmt(S.phrasalAnswer, { answer: x.answers[0] }))}` : ` ${t(noParticle ? S.phrasalParticle : formOnly ? S.phrasalForm : S.phrasalTryAgain)}`) : ' ✓';
+        const limit = formOnly || noParticle || extraPronoun || otherVerb ? 3 : 2;
+        mark.textContent = r === 'typo' ? ` ${t(S.typo)}: ${x.answers[0]}` : r === 'wrong' ? (misses >= limit ? ` ${t(fmt(S.phrasalAnswer, { answer: x.answers[0] }))}` : ` ${t(extraPronoun ? S.phrasalPronoun : noParticle ? S.phrasalParticle : formOnly ? S.phrasalForm : otherVerb ? S.phrasalOtherVerb : S.phrasalTryAgain)}`) : ' ✓';
         if (r !== 'wrong') { solved.add(i); saveDraft(`${key}.used`, [...solved]); input.readOnly = true; maybeComplete(); }
       };
       input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') go(); });

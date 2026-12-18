@@ -102,7 +102,7 @@ describe('module 4', () => {
 
   it('builds the sentence of each situation, real or imagined, and the mistake with would', () => {
     expect(worldSentence('portuguese', 'imagined', 'if')).toBe('If I spoke better Portuguese, I’d feel at home here sooner.');
-    expect(worldSentence('mum', 'real', 'if')).toBe('If she comes in May, we’ll show her the tile workshop.');
+    expect(worldSentence('mum', 'real', 'if')).toBe('If my mum lives closer next year, she’ll visit me every weekend.');
     expect(worldSentence('here', 'imagined', 'wish')).toBe('I wish my mum were here.');
     expect(wouldIf('time')).toBe('If I would have more free time, I’d learn to sail.');
     const broken = runWorlds({ situation: 'here', mode: 'if', likely: 'imagined' }, new Set(['would-if']));
@@ -225,7 +225,7 @@ describe('interactives review: the two worlds model', () => {
 
   it('names a hope that fits each situation', () => {
     const wish = runWorlds({ situation: 'time', mode: 'wish' }, new Set());
-    expect(wish[wish.length - 1].caption.en).toContain('free weekend');
+    expect(wish[wish.length - 1].caption.en).toContain('more free time in the summer');
   });
 });
 
@@ -262,5 +262,238 @@ describe('persona pass: findings kept as tests', () => {
     expect(passiveWithoutBe('First the code is reviewed. Then the container image built and pushed to the registry.')).toBe('the container image built and pushed');
     expect(passiveWithoutBe('Then the container image is built and pushed to the registry.')).toBeNull();
     expect(passiveWithoutBe('The lamps made here and sold abroad are expensive.')).toBeNull();
+  });
+});
+
+describe('review round of 17.12.2026: findings kept as tests', () => {
+  const line = (clip: string) => DIALOGUE_M4.find((l) => l.clip === clip)!.units!;
+
+  it('leaves if meaning whether alone with an object or an adverb before it, and as if', () => {
+    for (const s of ['I asked him if he would help me.', 'She asked me if I will be at home on Sunday.', 'I don’t know yet if I will have time.', 'She looked as if she would cry.', 'My mum asked me if I would come home.']) expect(conditionalSlip(s), s).toBeNull();
+    expect(conditionalSlip('If I would have time, I’d go.')?.kind).toBe('wouldIf');
+  });
+
+  it('reads ’d before a past participle as had', () => {
+    for (const s of ['If I’d chosen a different job, I’d be richer now.', 'If I’d driven, I would be there now.', 'If I’d forgotten her birthday, she’d be angry.']) expect(conditionalSlip(s), s).toBeNull();
+  });
+
+  it('catches the present after if with would for any verb after a pronoun', () => {
+    for (const s of ['If I travel, I’d start in Brazil.', 'If I choose Italy, I’d live in Rome.', 'If I stay there for a year, I would learn Italian.', 'If I visit Japan, I would see temples.']) expect(conditionalSlip(s)?.kind, s).toBe('presentWould');
+    expect(conditionalSlip('If I had a choice, I’d choose Rome.')).toBeNull();
+    expect(conditionalSlip('If my best friend lived closer, we would meet every week.')).toBeNull();
+  });
+
+  it('does not read I’d as I had in the imagined condition of a dialogue reply', () => {
+    expect(checkReply('If I travel, I’d start in Brazil.', line('dlg-m4-02'), 'conditional').ok).toBe(false);
+    expect(checkReply('If I didn’t have to work, I’d travel for a year.', line('dlg-m4-02'), 'conditional').ok).toBe(true);
+  });
+
+  it('accepts an imagined part and a real plan in one sentence', () => {
+    expect(conditionalSlip('I would live in Rome for a year, but if I have time next month, I’ll visit my aunt.')).toBeNull();
+  });
+
+  it('catches would and will after if with a noun phrase or there as the subject', () => {
+    for (const s of ['If there would be more time, I would travel.', 'If my best friend would live closer, we would meet often.', 'If someone would ask me, I would say yes.']) expect(conditionalSlip(s)?.kind, s).toBe('wouldIf');
+    expect(conditionalSlip('If there will be time, I will go.')?.kind).toBe('willIf');
+  });
+
+  it('reads contractions typed without an apostrophe', () => {
+    expect(conditionalSlip('If I wouldnt have to work, I would travel.')?.kind).toBe('wouldIf');
+    expect(checkReply('If I didnt have to work, Id travel for a year.', line('dlg-m4-02'), 'conditional').ok).toBe(true);
+  });
+
+  it('catches a past form after if with will or can for any verb', () => {
+    for (const s of ['If my company offered me a job, I will take it.', 'If I bought a car, I will drive to the mountains.', 'If I lived in London, I can see my mum every weekend.']) expect(conditionalSlip(s)?.kind, s).toBe('pastWill');
+    expect(conditionalSlip('If the shop is closed, we will go to the market.')).toBeNull();
+  });
+
+  it('leaves the polite if you would just… alone', () => {
+    expect(conditionalSlip('If you would just wait here a moment, I’ll get the manager.')).toBeNull();
+  });
+
+  it('does not count could after wish as the result with would', () => {
+    expect(checkWrite(WRITE_CHECK_M4, 'I travel to Japan because I love it and the food is very good there and the people are kind to me. I wish I could speak Japanese.').missing.some((u) => (u.label as { en: string }).en.startsWith('the result'))).toBe(true);
+  });
+
+  it('shows Emma’s story from the paragraph about London in the writing lesson', () => {
+    const story = LESSONS_M4.find((l) => l.id.endsWith('writing-m4'))!.sections.find((s) => s.id === 'story') as { body?: { en: string }; text?: { en: string } };
+    expect(JSON.stringify(story)).toContain('I’d see my mum every weekend');
+  });
+
+  it('cannot pass the check without the free answer', async () => {
+    const { scoreExam } = await import('../src/engine/quiz/exam');
+    const results = new Map(MODULE4_EXAM.tasks.map((x) => [x.id, x.kind === 'write' ? 0 : 1]));
+    const s = scoreExam(MODULE4_EXAM, MODULE4_EXAM.tasks, results);
+    expect(s.score).toBeGreaterThan(0.7);
+    expect(s.passed).toBe(false);
+    results.set('free', 0.25);
+    expect(scoreExam(MODULE4_EXAM, MODULE4_EXAM.tasks, results).passed).toBe(true);
+  });
+
+  it('asks a prediction question in the real and the wish modes too', () => {
+    const ids = (worldsScene.asks ?? []).map((a) => a.id);
+    expect(ids).toContain('after-if-real-mum');
+    expect(ids).toContain('after-wish-here');
+  });
+
+  it('counts the eleven questions of the check in its introduction', () => {
+    expect(MODULE4_EXAM.tasks.filter((x) => x.kind === 'quiz')).toHaveLength(11);
+    expect(MODULE4_EXAM.intro.ru).toContain('одиннадцати вопросов');
+    expect(MODULE4_EXAM.intro.en).toContain('eleven');
+  });
+
+  it('keeps calques of the DevOps exam out of the English check page', () => {
+    const src = readFileSync(join(__dirname, '../src/app/exam-page.ts'), 'utf8');
+    for (const w of ['over the norm', 'Download the protocol', 'The exam is already passed', 'a new variant', 'goes into the protocol']) expect(src, w).not.toContain(w);
+  });
+});
+
+describe('review round of 17.12.2026: interactives kept as tests', () => {
+  const view = { narrow: false } as never;
+  it('keeps the fact in the real world when the imagined one appears', () => {
+    for (const mode of ['if', 'wish']) {
+      const frames = runWorlds({ situation: 'portuguese', mode, likely: 'imagined' }, new Set());
+      const objs = worldsScene.objects!(frames[frames.length - 1], view);
+      const real = objs.find((o) => o.key === 'real')!;
+      const stays = objs.find((o) => o.key === 'fact-stays')!;
+      expect(stays.label, mode).toBe('I don’t speak Portuguese well.');
+      expect(stays.x! + stays.w!, mode).toBeLessThanOrEqual(real.x! + real.w!);
+    }
+    const wish = runWorlds({ situation: 'portuguese', mode: 'wish' }, new Set());
+    expect(worldsScene.objects!(wish[wish.length - 1], view).find((o) => o.key === 'flip')?.label).toBe('I speak Portuguese well.');
+  });
+
+  it('keeps one sentence when the switch turns a real possibility into an imagined one', () => {
+    for (const sit of Object.keys(SITUATIONS) as WorldSituation[]) {
+      const real = worldSentence(sit, 'real', 'if').split(',').slice(1).join(',').replace(/’ll|’d/g, '').trim();
+      const imagined = worldSentence(sit, 'imagined', 'if').split(',').slice(1).join(',').replace(/’ll|’d/g, '').trim();
+      expect(real, sit).toBe(imagined);
+    }
+  });
+
+  it('hides wish before its lesson and starts a new situation from its first step', () => {
+    const mode = worldsScene.knobs!.find((k) => k.id === 'mode')!;
+    expect(mode.when!({ ifOnly: true })).toBe(false);
+    expect(mode.when!({})).toBe(true);
+    expect(worldsScene.jump!({ kind: 'param', id: 'situation', value: 'mum' } as never, [], {})).toBe(0);
+  });
+
+  it('says “2 раза” for the plays of a listening question', async () => {
+    const { count } = await import('../src/core/i18n');
+    setLang('ru');
+    expect(count(2, ['раз', 'раза', 'раз'], ['time', 'times'])).toBe('2\u00a0раза');
+    const src = readFileSync(join(__dirname, '../src/app/exam-page.ts'), 'utf8');
+    expect(src).not.toContain("['раза', 'раз', 'раз']");
+  });
+
+  it('does not strike out the feedback of a phrasal verb put in the wrong place', () => {
+    const css = readFileSync(join(__dirname, '../src/engine/lang/lang.css'), 'utf8');
+    expect(css).toMatch(/\.lang-feedback\.lang-bad\s*\{[^}]*text-decoration:\s*none/);
+  });
+
+  it('shows sorting examples that do not give away the gap sentences', async () => {
+    const { PHRASAL_M4, PHRASAL_SENTENCES_M4 } = await import('../src/blocks/en-b1/data-m4');
+    const words = (x: string) => new Set(x.toLowerCase().replace(/[^a-z’' ]/g, '').split(' ').filter((w) => w.length > 3));
+    for (const v of PHRASAL_M4) for (const sn of PHRASAL_SENTENCES_M4) {
+      const a = words(v.example), b = words(sn.text);
+      const shared = [...a].filter((w) => b.has(w)).length;
+      expect(shared / Math.max(1, Math.min(a.size, b.size)), `${v.example} / ${sn.text}`).toBeLessThan(0.6);
+    }
+  });
+});
+
+describe('review round of 17.12.2026: persona findings kept as tests', () => {
+  it('counts the full form of a contraction as heard in a dictation', () => {
+    for (const [ref, typed] of [['If I had more time, I’d learn to play the guitar.', 'If I had more time, I would learn to play the guitar.'], ['If my sister lived nearer, she’d help me with the kids.', 'If my sister lived nearer, she would help me with the kids.'], ['We’d already eaten when they called.', 'We had already eaten when they called.']]) {
+      const r = gradeDictation(ref, typed);
+      expect(r.counts.extra + r.counts.wrong, typed).toBe(0);
+    }
+  });
+
+  it('calls a gap without its apostrophe a spelling slip', async () => {
+    const { checkGap } = await import('../src/engine/lang/grade');
+    expect(checkGap('Id', 'I’d', ['I\'d', 'I would'])).toBe('typo');
+    expect(checkGap('wouldnt', 'wouldn’t')).toBe('typo');
+  });
+});
+
+describe('review round of 17.12.2026: Natalya’s findings kept as tests', () => {
+  it('leaves a real condition with a noun subject and will in the result alone', () => {
+    for (const x of ['If my boss agrees, I will present it.', 'I will start a course online, and if my manager agrees, I will try to work one week from another city.']) expect(conditionalSlip(x), x).toBeNull();
+    expect(conditionalSlip('If my best friend would live closer, we would meet often.')?.kind).toBe('wouldIf');
+  });
+});
+
+describe('review round of 17.12.2026: Galina’s findings kept as tests', () => {
+  it('accepts study as well as learn and explains won', () => {
+    const src = JSON.stringify(LESSONS_M4.find((l) => l.id.endsWith('second-conditional')));
+    expect(src).toContain('would study');
+    expect(src).toContain('not winned');
+  });
+});
+
+describe('review round of 17.12.2026: Denis’s findings kept as tests', () => {
+  it('reads an adverb between the subject and the verb after if', () => {
+    for (const x of ['If I suddenly had a whole free month, I would go to Japan.', 'If you suddenly had a free month, what would you do?', 'If I really wanted it, I’d do it.']) expect(conditionalSlip(x), x).toBeNull();
+    expect(conditionalSlip('If I suddenly have a free month, I would go to Japan.')?.kind).toBe('presentWould');
+  });
+});
+
+describe('review round of 17.12.2026: Igor’s findings kept as tests', () => {
+  it('tells wish + past form from wish + would and explains the past form as distance', () => {
+    const wish = JSON.stringify(LESSONS_M4.find((l) => l.id.endsWith('.wish') || l.id === 'wish'));
+    expect(wish).toContain('I wish you would call more often');
+    const sc = JSON.stringify(LESSONS_M4.find((l) => l.id.endsWith('second-conditional')));
+    expect(sc).toContain('moves an event away from the speaker');
+  });
+});
+
+describe('review round of 17.12.2026: Kamila’s findings kept as tests', () => {
+  it('asks for the form the example needs on a production card', async () => {
+    const { gapForm } = await import('../src/engine/lang/lexicon');
+    const { PHRASAL_WORDS_M4 } = await import('../src/blocks/en-b1/data-m4');
+    expect(gapForm(PHRASAL_WORDS_M4.find((w) => w.word === 'come up with')!)).toBe('came up with');
+  });
+
+  it('refuses a reply about something else that only shares a common word', async () => {
+    const { onTopic } = await import('../src/engine/lang/dialogue');
+    const keys = DIALOGUE_M4.find((l) => l.clip === 'dlg-m4-12')!.keys!;
+    expect(onTopic('I’d buy a new laptop first.', keys)).toBe(false);
+    expect(onTopic('I’d take her up to the castle.', keys)).toBe(true);
+  });
+
+  it('does not count a role-play without the trained forms', async () => {
+    const { pastedReplies } = await import('../src/engine/trainers/scenario');
+    const { WHATIF_SCENARIO } = await import('../src/blocks/en-b1/data-m4');
+    const test = (text: string) => { const plain = pastedReplies(text, 'Sophie').join('\n').toLowerCase().replace(/[’‘]/g, "'"); return WHATIF_SCENARIO.selfNeeds!.every((n) => n.re.test(plain)); };
+    expect(test('Maybe travel.\nMaybe Lisbon, I like it.\nI dont know, maybe more free time.')).toBe(false);
+    expect(test('Sophie: What would you do if you didn’t have to work?\nIf I didn’t have to work, I’d travel.\nI’d live in Lisbon because I love the light.\nI wish I had more free time.')).toBe(true);
+    expect(test('Sophie: If you could, would you move?\nYes, maybe.\nMaybe Lisbon.\nI like the sea.')).toBe(false);
+  });
+});
+
+describe('owner’s decision of 17.12.2026: B1 quiz explanations in the interface language', () => {
+  it('gives every B1 question a Russian explanation for the Russian interface and keeps the English one', async () => {
+    const { LESSONS } = await import('../src/blocks/en-b1/lessons');
+    const { LESSONS_M1, MODULE1_EXAM } = await import('../src/blocks/en-b1/lessons-m1');
+    const { LESSONS_M3, MODULE3_EXAM } = await import('../src/blocks/en-b1/lessons-m3');
+    const { LESSONS_M5, MODULE5_EXAM } = await import('../src/blocks/en-b1/lessons-m5');
+    const m2 = await import('../src/blocks/en-b1/lessons');
+    const items: { id: string; explain?: { ru: string; en: string }; options?: { why?: { ru: string; en: string } }[] }[] = [];
+    const fromLessons = (ls: { sections: { kind: string; items?: unknown[] }[] }[]) => ls.forEach((l) => l.sections.forEach((s) => { if (s.kind === 'quiz') items.push(...(s.items as never[])); }));
+    [LESSONS, LESSONS_M1, LESSONS_M3, LESSONS_M4, LESSONS_M5].forEach((ls) => fromLessons(ls as never));
+    const exams = [MODULE1_EXAM, MODULE3_EXAM, MODULE4_EXAM, MODULE5_EXAM, ...Object.values(m2).filter((v) => (v as { tasks?: unknown }).tasks)];
+    for (const e of exams as { tasks: { kind: string; item?: unknown }[] }[]) for (const x of e.tasks) if (x.kind === 'quiz') items.push(x.item as never);
+    expect(items.length).toBeGreaterThan(140);
+    const ids = new Set<string>();
+    for (const q of items) {
+      expect(ids.has(q.id), `duplicate id ${q.id}`).toBe(false);
+      ids.add(q.id);
+      const texts = [q.explain, ...(q.options ?? []).map((o) => o.why)].filter(Boolean) as { ru: string; en: string }[];
+      for (const x of texts) {
+        expect(x.ru, `${q.id}: ${x.en}`).toMatch(/[а-яё]/i);
+        expect(x.en, q.id).not.toMatch(/[а-яё]/i);
+      }
+    }
   });
 });

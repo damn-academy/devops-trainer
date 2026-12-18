@@ -27,6 +27,8 @@ import { isQuizCheck } from './status';
 import { mountRealCard, mountRealLab, realHowTo, type RealCardView } from './real/panel';
 import { mountLab } from './terminal-section';
 import './exam.css';
+import { addedLexItems, vocabOfLessons } from '../engine/lang/vocab';
+import { LEX_ADD } from '../engine/lang/lexicon';
 import { crumbProfession } from './common';
 
 /** Exams of a block: the one named in Block.exam first, then any other exam whose `block` is this block. */
@@ -45,12 +47,12 @@ export const HONESTY = honesty();
 
 /** The free answer in a check: written without help, graded afterwards by the learner's AI or by the learner, at most half of it then. */
 export const CHECK_WRITE_NOTE = bi(
-  'Свободный ответ и в режиме «Экзамен» вы пишете сами. Готовый текст можно отдать своей нейросети: она не помогает писать, а только ставит оценку по рубрике и приносит полный балл за это задание. Если нейросети нет, оцените текст сами по той же рубрике; тогда задание приносит не больше половины своего балла, потому что собственные ошибки трудно заметить.',
-  'In “Exam” mode you still write the free answer on your own. You may then give the finished text to your AI: it does not help you write, it only grades the text on the rubric, and that grade can earn the full score of this task. Without an AI, grade the text yourself on the same rubric; the task then earns at most half its score, because your own mistakes are hard to see.',
+  'Свободный ответ и в режиме «Экзамен» вы пишете сами. Готовый текст можно отдать своей нейросети: она не помогает писать, а только оценивает текст по рубрике, и с её оценкой задание может принести полный балл. Если нейросети нет, оцените текст сами по той же рубрике; тогда задание принесёт не больше половины своих баллов, потому что собственные ошибки трудно заметить.',
+  'In “Exam” mode you still write the free answer on your own. You may then give the finished text to your AI: it does not help you write, it only grades the text on the rubric, and with its grade the task can earn full points. Without an AI, grade the text yourself on the same rubric; the task then earns at most half its points, because your own mistakes are hard to see.',
 );
 
 export const CHECK_HONESTY = bi(
-  'Мы не следим за вами и не проверяем, открыта ли у вас другая вкладка. Проверка показывает, что вы умеете без подсказок. Выберите режим честно. В режиме «Экзамен» вы отвечаете сами, без словаря, переводчика и нейросетей: так вы узнаете свой настоящий уровень, а сданная проверка засчитает уроки модуля. В режиме «Тренировка» можно пользоваться чем угодно, и после каждого ответа вы увидите разбор, но тренировочная попытка в курс не засчитывается. Оба режима нормальные, и за тренировку ничего не снимается.',
+  'Мы не следим за вами и не проверяем, открыта ли у вас другая вкладка. Проверка показывает, что вы умеете без подсказок. Выберите режим честно. В режиме «Экзамен» вы отвечаете сами, без словаря, переводчика и нейросетей: так вы узнаете свой настоящий уровень, а сданная проверка засчитает уроки модуля. В режиме «Тренировка» можно пользоваться чем угодно, и после каждого ответа вы увидите разбор, но тренировочная попытка в курс не засчитывается. Оба режима допустимы, и за тренировку баллы не снимаются.',
   'We do not watch you and do not check whether another tab is open. The check shows what you can do without help. Choose the mode honestly. In “Exam” mode you answer on your own, without a dictionary, a translator or AI: this shows your real level, and if you pass, the lessons of the module count as done. In “Training” mode you may use anything and see a review after each answer, but a training attempt does not count towards the course. Both modes are fine: training is never penalised.',
 );
 
@@ -60,16 +62,19 @@ const E = {
   docs: bi('Документация', 'Documentation'),
   allowed: bi('Открыта документация', 'Documentation open'),
   minutes: bi('мин', 'min'),
-  soft: bi('Мягкий таймер: время пишется в протокол, но не обрывает экзамен.', 'Soft timer: the time goes into the protocol but never cuts the exam short.'),
+  soft: bi('Мягкий таймер: время пишется в протокол, но не обрывает экзамен.', 'Soft timer: your time is recorded with your results, but the exam does not stop when it runs out.'),
+  softCheck: bi('Таймер мягкий: время записывается в результаты, но проверку не прерывает.', 'Soft timer: your time is recorded with your results, but the check does not stop when it runs out.'),
   hard: bi('Жёсткий таймер: когда время выйдет, работа сдаётся сама.', 'Hard timer: when time is up the work is submitted automatically.'),
-  pass: bi('Зачёт: {p}% и все критические задачи.', 'Pass: {p}% and every critical task.'),
-  passOnly: bi('Зачёт: {p}%.', 'Pass: {p}%.'),
+  pass: bi('Зачёт: {p}\u00a0% и все критические задачи.', 'Pass mark: {p}% and every critical task.'),
+  passOnly: bi('Зачёт: {p}\u00a0%.', 'Pass mark: {p}%.'),
   critical: bi('критическая: без неё экзамен не сдан', 'critical: the exam fails without it'),
   beyond: bi('вне курса', 'beyond the course'),
   pts: bi('балл.', 'pts'),
   earned: bi('{n} из {of}', '{n} of {of}'),
-  gate: bi('Пересдача новым вариантом откроется {d}. Тренировка открыта всегда.', 'The retake with a new variant opens {d}. Training is always open.'),
-  passedBefore: bi('Экзамен уже сдан. Можно пройти его ещё раз новым вариантом.', 'The exam is already passed. You can take it again with a new variant.'),
+  gate: bi('Пересдача новым вариантом откроется {d}. Тренировка открыта всегда.', 'You can retake it with a new set of tasks on {d}. Training is always open.'),
+  passedBefore: bi('Экзамен уже сдан. Можно пройти его ещё раз новым вариантом.', 'You have already passed this exam. You can take it again with a new set of tasks.'),
+  passedBeforeCheck: bi('Проверка уже сдана. Её можно пройти ещё раз с новыми вопросами.', 'You have already passed this check. You can take it again with new questions.'),
+  gateCheck: bi('Пересдать проверку с новыми вопросами можно будет {d}. Тренировка открыта всегда.', 'You can retake the check with new questions on {d}. Training is always open.'),
   submit: bi('Сдать практику', 'Submit the practice'),
   explainH: bi('Два вопроса, как на собеседовании', 'Two questions, as at an interview'),
   explainNext: bi('Когда вы нажмёте «Сдать практику», экзамен задаст ещё {n} «объясните»: ответьте на них своими словами и сравните ответ с эталоном. Баллов эти вопросы не приносят.', 'When you press “Submit the practice”, the exam asks {n} of the “explain” kind: answer them in your own words and compare the answer with the reference. These questions earn no points.'),
@@ -79,20 +84,23 @@ const E = {
   passed: bi('Экзамен сдан', 'Exam passed'),
   failed: bi('Экзамен пока не сдан', 'Exam not passed yet'),
   trainingDone: bi('Тренировка завершена', 'Training finished'),
-  threshold: bi('порог', 'threshold'),
+  threshold: bi('порог', 'pass mark'),
   notCritical: bi('не все критические задачи', 'not every critical task'),
+  notRequired: bi('свободный ответ не засчитан, а без него проверка не сдаётся', 'the free answer did not count, and the check cannot be passed without it'),
   ready: bi('Готовность к собеседованию по блоку: отмечена.', 'Interview readiness for the block: marked.'),
   notReady: bi('Готовность к собеседованию: пока нет — назовите больше ключевых пунктов.', 'Interview readiness: not yet — cover more of the key points.'),
   trail: bi('Где вы искали', 'Where you looked'),
   noTrail: bi('Документацию во время экзамена вы не открывали.', 'No documentation was opened during the exam.'),
   gaps: bi('Перед пересдачей повторите', 'Before the retake, review'),
   toReview: bi('Серия повторения на 15 минут', 'A 15-minute review series'),
-  protocol: bi('Скачать протокол', 'Download the protocol'),
+  protocol: bi('Скачать протокол', 'Download the record'),
+  results: bi('Скачать результаты', 'Download your results'),
   print: bi('Печать', 'Print'),
-  notCert: bi('Протокол — не сертификат: работодателю нужен репозиторий, который можно открыть, и человек, который его объяснит.', 'The protocol is not a certificate: an employer needs a repository to open and a person who can explain it.'),
-  time: bi('Время', 'Time'),
-  over: bi('сверх нормы', 'over the norm'),
+  notCert: bi('Протокол — не сертификат: работодателю нужен репозиторий, который можно открыть, и человек, который его объяснит.', 'This record is not a certificate: an employer needs a repository to open and a person who can explain it.'),
+  time: bi('время', 'time'),
+  over: bi('сверх нормы', 'over the time limit'),
   task: bi('Задача', 'Task'),
+  question: bi('Задание', 'Question'),
   story: bi('Ситуация', 'The situation'),
   back: bi('К блоку', 'Back to the block'),
   backCourse: bi('К курсу', 'Back to the course'),
@@ -101,6 +109,8 @@ const E = {
   listenHow: bi('Это вопрос на слух. Нажмите ▶ и послушайте запись, а потом ответьте на вопрос под ней. Текста записи на экране нет, а прослушать её можно всего {n}, поэтому слушайте внимательно с первого раза; ставить запись на паузу можно сколько угодно.', 'This is a listening question. Press ▶ and listen, then answer the question below. The recording has no text on screen, and you can play it {n} at most, so listen carefully the first time; you can pause as often as you like.'),
   checkPassed: bi('Проверка сдана', 'Check passed'),
   checkFailed: bi('Проверка пока не сдана', 'Check not passed yet'),
+  wordsAdded: bi('Слова и фразовые глаголы модуля добавлены в ваш словарь: они будут возвращаться на странице «Повторение».', 'The words and phrasal verbs of the module are now in your word list: they will come back on the Review page.'),
+  resumeHint: bi('У вас есть начатая попытка, записано ответов: {n}. Нажмите «Экзамен», чтобы продолжить её с того же места.', 'You have a started attempt with {n} answers saved. Press “Exam” to continue it where you left off.'),
   credited: bi('Уроки этого модуля засчитаны: на странице курса у них стоит отметка «засчитан проверкой модуля».', 'The lessons of this module now count as done: the course page marks them as credited by the module check.'),
 };
 
@@ -155,14 +165,20 @@ export function examPage(id: string): Page {
       h(
         'ul.ex2-facts',
         {},
-        exam.minutes ? h('li', {}, icon('bolt'), ' ', `${exam.minutes} ${t(E.minutes)}. `, t(exam.hardTimer ? E.hard : E.soft)) : null,
+        exam.minutes ? h('li', {}, icon('bolt'), ' ', `${exam.minutes}\u00a0${t(E.minutes)}. `, t(exam.hardTimer ? E.hard : check ? E.softCheck : E.soft)) : null,
         h('li', {}, icon('check'), ' ', t(fmt(critical ? E.pass : E.passOnly, { p: Math.round(exam.pass * 100) })), critical ? ` ${count(critical, ['критическая задача', 'критические задачи', 'критических задач'], ['critical task', 'critical tasks'])}.` : ''),
         exam.allowedDocs.length ? h('li', {}, icon('doc'), ' ', `${t(E.allowed)}: `, exam.allowedDocs.join(', ')) : null,
       ),
       h('blockquote.ex2-honesty', {}, t(check ? CHECK_HONESTY : product?.kind === 'course' ? honesty(bi('курс', 'the course')) : HONESTY)),
       check && exam.tasks.some((x) => x.kind === 'write') ? h('p.ex2-honesty-write', {}, t(CHECK_WRITE_NOTE)) : null,
-      gate.passed ? h('p.small', {}, t(E.passedBefore)) : null,
-      !gate.allowed && gate.opensAt ? h('p.small.muted', {}, t(fmt(E.gate, { d: fmtDate(gate.opensAt) }))) : null,
+      // A started attempt waits behind the same button: say so, and how much is already saved.
+      (() => {
+        const saved = readDraft<{ answers?: [string, unknown][] }>(`exam/${exam.id}/exam`);
+        if (!check || !saved) return null;
+        return h('p.small.ex2-resume', { role: 'status' }, t(fmt(E.resumeHint, { n: saved.answers?.length ?? 0 })));
+      })(),
+      gate.passed ? h('p.small', {}, t(check ? E.passedBeforeCheck : E.passedBefore)) : null,
+      !gate.allowed && gate.opensAt ? h('p.small.muted', {}, t(fmt(check ? E.gateCheck : E.gate, { d: fmtDate(gate.opensAt) }))) : null,
       h(
         'div.row',
         {},
@@ -172,11 +188,13 @@ export function examPage(id: string): Page {
     );
   };
 
+  // The answers of the attempt, kept for the result page, which shows the learner's own wrong choices.
+  let lastAnswers = new Map<string, unknown>();
   const run = (mode: 'exam' | 'training') => {
     disposeAll();
     clear(root);
     const key = `exam/${exam.id}/${mode}`;
-    const draft = readDraft<{ seed: string; started: string; results: [string, number][]; elapsedMs?: number; plays?: [string, number][] }>(key);
+    const draft = readDraft<{ seed: string; started: string; results: [string, number][]; answers?: [string, unknown][]; elapsedMs?: number; plays?: [string, number][] }>(key);
     const seed = draft?.seed ?? (mode === 'exam' ? retakeSeed(exam, store.state.exams[exam.id] ?? []) : newSeed());
     const tasks = pickTasks(exam, seed);
     const started = draft ? new Date(draft.started) : new Date();
@@ -185,7 +203,10 @@ export function examPage(id: string): Page {
     const activeTimer = new ActiveTimer(draft?.elapsedMs ?? (draft ? Date.now() - started.getTime() : 0));
     // Listens used by the listening questions: kept with the attempt, so a reload does not give them back.
     const plays = new Map<string, number>(draft?.plays ?? []);
-    const save = () => writeDraft(key, { seed, started: started.toISOString(), results: [...results], ...(canPause ? { elapsedMs: activeTimer.elapsed() } : {}), ...(plays.size ? { plays: [...plays] } : {}) });
+    // What the learner answered, by task: a quiz keeps its answer so that a reload shows it again; a free answer is marked once it is graded.
+    const answers = new Map<string, unknown>(draft?.answers ?? []);
+    lastAnswers = answers;
+    const save = () => writeDraft(key, { seed, started: started.toISOString(), results: [...results], answers: [...answers], ...(canPause ? { elapsedMs: activeTimer.elapsed() } : {}), ...(plays.size ? { plays: [...plays] } : {}) });
     const setResult = (id: string, score: number) => { results.set(id, score); save(); };
     save();
     let submitted = false;
@@ -203,7 +224,7 @@ export function examPage(id: string): Page {
         timer.classList.toggle('over', left <= 10);
         if (left <= 0 && !submitted) submit(true);
       } else {
-        timer.textContent = `${Math.floor(elapsed)} / ${exam.minutes} ${t(E.minutes)}`;
+        timer.textContent = `${Math.floor(elapsed)} / ${exam.minutes}\u00a0${t(E.minutes)}`;
         // The timer keeps its colour until the last ten minutes (10 §6.6).
         timer.classList.toggle('over', exam.minutes - elapsed <= 10);
       }
@@ -221,7 +242,7 @@ export function examPage(id: string): Page {
     // A listening question: a recording without a transcript above the question, with a limited number of plays.
     const mountListen = (host: HTMLElement, id: string, l: import('../core/types').ExamListen) => {
       const slot = h('div.ex2-listen');
-      host.append(h('p.task-guide.ex2-listen-how', {}, t(fmt(E.listenHow, { n: count(l.plays, ['раза', 'раз', 'раз'], ['time', 'times']) }))), slot);
+      host.append(h('p.task-guide.ex2-listen-how', {}, t(fmt(E.listenHow, { n: count(l.plays, ['раз', 'раза', 'раз'], ['time', 'times']) }))), slot);
       let player: Mounted | null = null;
       let gone = false;
       void import('../engine/audio/player').then(({ mountPlayer }) => {
@@ -235,13 +256,13 @@ export function examPage(id: string): Page {
     tasks.forEach((task, i) => {
       const host = h('div');
       const tags = [count(task.weight, ['балл', 'балла', 'баллов'], ['point', 'points']), task.critical ? t(E.critical) : '', task.beyond ? t(E.beyond) : ''].filter(Boolean).join(' · ');
-      list.append(h('li.ex2-card', { 'data-feedback-id': task.id, 'data-critical': task.critical ? 'true' : undefined }, h('p.ex2-card-head', {}, h('span', {}, `${t(E.task)}\u00a0${i + 1}`), h('span.muted', {}, tags)), host));
+      list.append(h('li.ex2-card', { 'data-feedback-id': task.id, 'data-critical': task.critical ? 'true' : undefined }, h('p.ex2-card-head', {}, h('span', {}, `${t(check ? E.question : E.task)}\u00a0${i + 1}`), h('span.muted', {}, tags)), host));
       if (task.kind === 'quiz') {
         if (task.listen) mountListen(host, task.id, task.listen);
         // The quiz clears its own root, so it gets one under the recording.
         const quizHost = h('div');
         host.append(quizHost);
-        mounts.push(mountQuiz(quizHost, task.item, { context: 'exam', feedback: mode === 'training', md: (b) => prose(b), onAnswered: (g) => setResult(task.id, g.correct ? 1 : g.score) }));
+        mounts.push(mountQuiz(quizHost, task.item, { context: 'exam', feedback: mode === 'training', md: (b) => prose(b), saved: answers.get(task.id), onAnswered: (g, _first, a) => { answers.set(task.id, a); setResult(task.id, g.correct ? 1 : g.score); } }));
         // A quiz check explains how to answer once, above the first question, not under each of them.
         if (check && i > 0) quizHost.querySelector<HTMLElement>('.task-guide')?.setAttribute('hidden', '');
       }
@@ -254,7 +275,7 @@ export function examPage(id: string): Page {
         let gone = false;
         void import('../engine/lang/write').then(({ mountWriting }) => {
           if (gone) return;
-          mounted = mountWriting(slot, write as unknown as import('../engine/lang/write').WriteTask, { draftKey: `exam/${exam.id}/${seed}/${task.id}`, exam: mode === 'exam', onScore: (sc) => { if (sc === null) { results.delete(task.id); save(); } else setResult(task.id, sc); } });
+          mounted = mountWriting(slot, write as unknown as import('../engine/lang/write').WriteTask, { draftKey: `exam/${exam.id}/${seed}/${task.id}`, exam: mode === 'exam', onScore: (sc) => { if (sc === null) { results.delete(task.id); answers.delete(task.id); save(); } else { answers.set(task.id, true); setResult(task.id, sc); } } });
         });
         mounts.push({ dispose: () => { gone = true; mounted?.dispose(); } });
       }
@@ -286,7 +307,8 @@ export function examPage(id: string): Page {
     const submit = (force = false) => {
       if (submitted) return;
       // A check finished with questions left unanswered: say so once before it is graded.
-      const open = check ? tasks.filter((x) => (x.kind === 'quiz' || x.kind === 'write') && !results.has(x.id)).length : 0;
+      // Results start at 0 for every task, so an answer is known by the answers map, not by a result.
+      const open = check ? tasks.filter((x) => (x.kind === 'quiz' || x.kind === 'write') && !answers.has(x.id)).length : 0;
       if (open && !warned && !force) {
         warned = true;
         submitBtn.before(h('p.small.ex2-open', { role: 'status' }, t(fmt(bi('Без ответа осталось вопросов: {n}. Они будут засчитаны как неверные. Чтобы всё равно завершить проверку, нажмите кнопку ещё раз.', 'Questions without an answer: {n}. They count as wrong. To finish the check anyway, press the button again.'), { n: open }))));
@@ -341,6 +363,15 @@ export function examPage(id: string): Page {
     clearDraft(`exam/${exam.id}/${mode}`);
     const s = scoreExam(exam, tasks, results);
     store.record({ kind: 'exam.result', exam: exam.id, mode, score: s.score, passed: mode === 'exam' && s.passed, seed });
+    // A passed module check credits its lessons, so the words of those lessons go into the dictionary as if the lessons were opened.
+    let wordsAdded = 0;
+    if (check && mode === 'exam' && s.passed) {
+      const mod = registry.blocks.get(exam.block)?.modules?.find((m) => m.exam === exam.id);
+      const added = addedLexItems();
+      const lessons = (mod?.lessons ?? []).map((id) => registry.lessons.get(id)).filter((l): l is NonNullable<typeof l> => !!l);
+      for (const items of vocabOfLessons(lessons).values())
+        for (const it of items) if (!added.has(it.id)) { store.record({ kind: LEX_ADD, item: it.id, source: exam.id }); wordsAdded++; }
+    }
     const minutes = Math.max(1, Math.round((finished.getTime() - started.getTime()) / 60000));
     const docOpens = store.state.docTrail.filter((d) => d.at >= started.toISOString() && d.at <= finished.toISOString());
     const proto = protocol({
@@ -369,9 +400,10 @@ export function examPage(id: string): Page {
       h(
         'p.lede.ex2-score',
         {},
-        `${Math.round(s.score * 100)}% · ${t(E.threshold)} ${Math.round(exam.pass * 100)}%`,
+        lang() === 'ru' ? `${Math.round(s.score * 100)}\u00a0% · ${t(E.threshold)} ${Math.round(exam.pass * 100)}\u00a0%` : `${Math.round(s.score * 100)}% · ${t(E.threshold)} ${Math.round(exam.pass * 100)}%`,
         s.criticalOk ? '' : ` · ${t(E.notCritical)}`,
-        ` · ${t(E.time)} ${minutes} ${t(E.minutes)}`,
+        s.requiredFailed.length ? ` · ${t(E.notRequired)}` : '',
+        ` · ${t(E.time)} ${minutes}\u00a0${t(E.minutes)}`,
         proto.overTime ? ` (${t(E.over)})` : '',
       ),
       h(
@@ -386,11 +418,12 @@ export function examPage(id: string): Page {
           const part = r > 0 && r < 1;
           const earned = Math.round(r * x.weight * 10) / 10;
           const worth = part ? t(fmt(E.earned, { n: String(earned).replace('.', lang() === 'ru' ? ',' : '.'), of: count(x.weight, ['балла', 'баллов', 'баллов'], ['point', 'points']) })) : count(x.weight, ['балл', 'балла', 'баллов'], ['point', 'points']);
-          return h('li', { class: ok ? 'ok' : part ? 'part' : x.critical ? 'err' : 'miss' }, h('span.st-icon', { 'aria-hidden': 'true' }, ok ? '✓' : part ? '◐' : '⨯'), h('div', {}, ...renderInline(taskTitle(x)), x.kind === 'quiz' ? referenceAnswer(x.item) : null), h('span.muted.small', {}, ` — ${worth}${x.critical ? ', ' + t(E.critical) : ''}${x.beyond ? ', ' + t(E.beyond) : ''}`));
+          return h('li', { class: ok ? 'ok' : part ? 'part' : x.critical ? 'err' : 'miss' }, h('span.st-icon', { 'aria-hidden': 'true' }, ok ? '✓' : part ? '◐' : '⨯'), h('div', {}, ...renderInline(taskTitle(x)), x.kind === 'quiz' ? referenceAnswer(x.item, lastAnswers.get(x.id)) : null), h('span.muted.small', {}, ` — ${worth}${x.critical ? ', ' + t(E.critical) : ''}${x.beyond ? ', ' + t(E.beyond) : ''}`));
         }),
       ),
       explain.length ? h('p', {}, t(proto.readinessMark ? E.ready : E.notReady)) : null,
       check && mode === 'exam' && s.passed && product?.kind === 'course' ? h('p', {}, t(E.credited)) : null,
+      wordsAdded ? h('p', {}, t(E.wordsAdded)) : null,
       check ? null : h(
         'section.ex2-trail',
         {},
@@ -403,7 +436,7 @@ export function examPage(id: string): Page {
       h(
         'div.row.ex2-proto',
         {},
-        h('button.btn', { type: 'button', onclick: () => downloadFile(`protocol-${exam.id}-${proto.finished.slice(0, 10)}.json`, JSON.stringify(proto, null, 2)) }, icon('download'), t(E.protocol)),
+        h('button.btn', { type: 'button', onclick: () => downloadFile(`protocol-${exam.id}-${proto.finished.slice(0, 10)}.json`, JSON.stringify(proto, null, 2)) }, icon('download'), t(check ? E.results : E.protocol)),
         h('button.btn.ghost', { type: 'button', onclick: () => window.print() }, t(E.print)),
         backHref ? h('a.btn.ghost', { href: backHref }, t(product?.kind === 'course' ? E.backCourse : product?.kind === 'profession' ? E.backProfession : E.back)) : null,
       ),

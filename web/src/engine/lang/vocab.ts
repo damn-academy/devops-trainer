@@ -7,12 +7,12 @@
 
 import { h } from '../../core/dom';
 import { fmt, lang, t } from '../../core/i18n';
-import type { Mounted, WidgetCtx } from '../../core/types';
+import type { Lesson, Mounted, WidgetCtx } from '../../core/types';
 import { store } from '../../core/store';
 import { mountPlayer, type Player } from '../audio/player';
 import { shuffle } from '../quiz/shuffle';
 import { checkTyped } from './grade';
-import { buildLexCards, cardKey, daysUntil, dueLexCards, gapExample, LEX_ADD, LEX_GRADE, lexRating, type LexCard, type LexItem } from './lexicon';
+import { buildLexCards, cardKey, daysUntil, dueLexCards, gapExample, gapForm, LEX_ADD, LEX_GRADE, lexRating, type LexCard, type LexItem } from './lexicon';
 import { S } from './strings';
 import './lang.css';
 
@@ -21,6 +21,8 @@ export interface VocabProps {
   items: LexItem[];
   /** Cards per session. */
   max?: number;
+  /** Put the items into the dictionary on mount (a lesson does; the Review page only shows words already added). */
+  add?: boolean;
 }
 
 /** «через 1 день», «через 3 дня», «через 5 дней» and the English plural. */
@@ -35,7 +37,7 @@ export function mountVocab(el: HTMLElement, p: VocabProps, ctx: WidgetCtx): Moun
   const byId = new Map(p.items.map((x) => [x.id, x]));
   // Add the lesson's words that are not in the dictionary yet.
   const added = new Set(store.log.filter((e) => e.kind === LEX_ADD).map((e) => (e as unknown as { item: string }).item));
-  for (const it of p.items) if (!added.has(it.id)) ctx.record({ kind: LEX_ADD, item: it.id, source: ctx.lessonId ?? '' });
+  if (p.add !== false) for (const it of p.items) if (!added.has(it.id)) ctx.record({ kind: LEX_ADD, item: it.id, source: ctx.lessonId ?? '' });
 
   let queue: LexCard[] = [];
   let pos = 0;
@@ -88,6 +90,8 @@ export function mountVocab(el: HTMLElement, p: VocabProps, ctx: WidgetCtx): Moun
     const started = performance.now();
     const feedback = h('p.lang-feedback', { 'aria-live': 'polite' });
     const next = h('button.btn', { type: 'button', hidden: true, onclick: () => { pos++; drawCard(); } }, t(S.next)) as HTMLButtonElement;
+    // The word the feedback names: the form the gap needs on a production card, the dictionary form elsewhere.
+    let answerWord = it.word;
     const grade = (result: 'ok' | 'typo' | 'wrong') => {
       const ms = performance.now() - started;
       const rating = lexRating(c.dir, result, ms);
@@ -96,7 +100,7 @@ export function mountVocab(el: HTMLElement, p: VocabProps, ctx: WidgetCtx): Moun
       const days = after ? daysUntil(after.card, new Date()) : 0;
       feedback.className = `lang-feedback ${result === 'wrong' ? 'lang-bad' : 'lang-good'}`;
       feedback.replaceChildren(
-        result === 'ok' ? t(S.right) : result === 'typo' ? t(fmt(S.rightTypo, { word: it.word })) : t(fmt(S.wrong, { word: it.word })),
+        result === 'ok' ? t(S.right) : result === 'typo' ? t(fmt(S.rightTypo, { word: answerWord })) : c.dir === 'recognition' ? t(fmt(S.wrongMeaning, { word: it.word, meaning: it.meaning })) : t(fmt(S.wrong, { word: answerWord })),
         ' ',
         h('span.small.muted', {}, days > 0 ? t(fmt(S.nextIn, { when: inDays(days) })) : t(result === 'wrong' ? S.againToday : S.nextToday)),
         // After the answer, the Russian interface adds the translation, so a learner without a dictionary is not left with a definition alone.
@@ -125,7 +129,10 @@ export function mountVocab(el: HTMLElement, p: VocabProps, ctx: WidgetCtx): Moun
       const submit = () => {
         if (check.disabled || !input.value.trim()) return;
         check.disabled = true; input.readOnly = true;
-        grade(checkTyped(input.value, [it.word, ...(it.forms ?? [])]));
+        // With the example as a gap, the answer is the form the sentence needs (She came up with…), not any form of the word.
+        const need = c.dir === 'production' ? gapForm(it) : null;
+        answerWord = need ?? it.word;
+        grade(checkTyped(input.value, need ? [need] : [it.word, ...(it.forms ?? [])]));
       };
       check.addEventListener('click', submit);
       input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') submit(); });
@@ -150,4 +157,26 @@ function dayLabel(due: Date, now: Date): string {
   if (diff <= 0) return t(S.today);
   if (diff === 1) return t(S.tomorrow);
   return due.toLocaleDateString(lang(), { day: 'numeric', month: 'short' });
+}
+
+/** The word items of the given lessons' word-card sections, by course: what a lesson adds to the dictionary when it is opened. */
+export function vocabOfLessons(lessons: Iterable<Lesson>): Map<string, LexItem[]> {
+  const out = new Map<string, LexItem[]>();
+  const seen = new Set<string>();
+  for (const l of lessons)
+    for (const s of l.sections)
+      if (s.kind === 'widget' && s.widget === 'lang.vocab') {
+        const p = s.props as VocabProps;
+        for (const it of p.items) {
+          if (seen.has(it.id)) continue;
+          seen.add(it.id);
+          (out.get(p.course) ?? out.set(p.course, []).get(p.course)!).push(it);
+        }
+      }
+  return out;
+}
+
+/** Ids of the words already in the learner's dictionary. */
+export function addedLexItems(): Set<string> {
+  return new Set(store.log.filter((e) => e.kind === LEX_ADD).map((e) => (e as unknown as { item: string }).item));
 }

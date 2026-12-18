@@ -139,8 +139,35 @@ const tokens = (s: string) => s.replace(/[“”"]/g, '').split(/\s+/).filter(Bo
  * words, where a substitution of a typo or another form costs less than of an
  * unrelated word) and classify every difference.
  */
+/** The full forms a contraction stands for: I'd is I would or I had, wouldn't is would not. */
+const FULL: Record<string, string[]> = { d: ['would', 'had'], ll: ['will'], ve: ['have'], s: ['is', 'has'], re: ['are'], m: ['am'], "n't": ['not'] };
+
+/**
+ * The learner who writes the full form of a contraction ("I would" for "I'd",
+ * "would not" for "wouldn't") heard it: the two words are joined into the
+ * reference's contraction before the alignment, so they count as right.
+ */
+function joinFullForms(ref: string[], got: string[]): string[] {
+  const shorts = new Map<string, string>();
+  for (const r of ref) {
+    const m = /^(.+?)('d|'ll|'ve|'s|'re|'m|n't)$/.exec(bare(r));
+    if (m) shorts.set(`${m[1]}|${m[2].replace(/^'/, '')}`, r.replace(/[^\p{L}\p{N}'’]+$/u, ''));
+  }
+  if (!shorts.size) return got;
+  // "If I had more time, I'd…": a pair the reference itself has in full is left as typed.
+  const pairs = new Set(ref.slice(1).map((r, i) => `${bare(ref[i])} ${bare(r)}`));
+  const out: string[] = [];
+  for (let j = 0; j < got.length; j++) {
+    const a = bare(got[j]), b = j + 1 < got.length ? bare(got[j + 1]) : '';
+    const hit = [...shorts.entries()].find(([k]) => { const [stem, suf] = k.split('|'); return stem === a && (FULL[suf] ?? []).includes(b) && !pairs.has(`${a} ${b}`); });
+    if (hit) { out.push(hit[1] + got[j + 1].replace(/^[\p{L}\p{N}'’]+/u, '')); j++; }
+    else out.push(got[j]);
+  }
+  return out;
+}
+
 export function gradeDictation(reference: string, typed: string): DictationResult {
-  const ref = tokens(reference), got = tokens(typed);
+  const ref = tokens(reference), got = joinFullForms(ref, tokens(typed));
   const subCost = (r: string, g: string) => (bare(r) === bare(g) ? 0 : bare(r).replace(/'/g, '') === bare(g).replace(/'/g, '') || isTypo(g, r) || sameLemma(g, r) ? 0.6 : 1);
   const n = ref.length, m = got.length;
   const d = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
@@ -191,6 +218,8 @@ function caseOk(r: string, g: string, first: boolean): boolean {
 export function checkGap(typed: string, answer: string, variants: readonly string[] = []): 'ok' | 'typo' | 'wrong' {
   const x = normalise(typed).replace(/[.,!?;:]+$/, '');
   for (const a of [answer, ...variants]) if (x === normalise(a)) return 'ok';
+  // "Id" for "I'd": the short form is heard, only the apostrophe is missing, as in the dictation.
+  if ([answer, ...variants].some((a) => normalise(a).includes("'") && x.replace(/'/g, '') === normalise(a).replace(/'/g, ''))) return 'typo';
   // Another form of the same verb ("is pour in" for "is poured in") is the grammar slip the task
   // is about, not a spelling slip, even when only a letter or two differ.
   const words = (w: string) => normalise(w).replace(/[.,!?;:]+$/, '').split(' ');
@@ -251,6 +280,17 @@ export function replyText(reply: string): string {
   // Contractions typed without the apostrophe on a phone (didnt, ive) are read as the contraction.
   const fixed = text.replace(/\b(do|does|did|is|are|was|were|has|have|had|could|would|should)nt\b/g, "$1n't").replace(/\bcant\b/g, "can't").replace(/\bwont\b/g, "won't").replace(/\b(i|we|they|you)ve\b/g, "$1've");
   return fixed.replace(/won't\b/g, 'will not').replace(/can't\b/g, 'cannot').replace(/n't\b/g, ' not').replace(/\bcan not\b/g, 'cannot').replace(/'d\b/g, ' had').replace(/'re\b/g, ' are').replace(/'ll\b/g, ' will').replace(/'ve\b/g, ' have').replace(/\s+/g, ' ');
+}
+
+/**
+ * The reply with its contractions kept (I'd stays I'd, so 'd is not read as had),
+ * but with the apostrophe put back where a phone keyboard left it out:
+ * didnt, wouldnt, Id, youd. She'd and we'd are left alone without the
+ * apostrophe, because shed and wed are words of their own.
+ */
+export function rawText(reply: string): string {
+  const text = normalise(reply).replace(/[^\p{L}\p{N}' ]+/gu, ' ').replace(/\s+/g, ' ').trim();
+  return text.replace(/\b(do|does|did|is|are|was|were|has|have|had|could|would|should)nt\b/g, "$1n't").replace(/\bcant\b/g, "can't").replace(/\bwont\b/g, "won't").replace(/\b(i|you|they|he)d\b/g, "$1'd");
 }
 
 /** A bare present verb right after a subject or a linking word (it start, but start), not after "did not", a modal or "to". */
@@ -329,37 +369,54 @@ export function passiveWithoutBe(reply: string): string | null {
 /** A slip with if in an imagined situation: would or will after if, the present after if with would in the result, or a past form after if with will in the result. */
 export interface ConditionalSlip { kind: 'wouldIf' | 'willIf' | 'presentWould' | 'pastWill'; phrase: string }
 
-const SUBJ = String.raw`(i|you|we|they|he|she|it|my \w+|our \w+|the \w+|people|everyone)`;
-/** Verbs a B1 learner puts after if in the present where the imagined world needs the past. */
-const PRESENT_AFTER_IF = ['am', 'is', 'are', 'have', 'has', 'can', 'do not', 'does not', 'live', 'lives', 'know', 'knows', 'speak', 'speaks', 'win', 'wins', 'get', 'gets', 'find', 'finds', 'want', 'wants', 'need', 'needs', 'go', 'goes', 'work', 'works', 'move', 'moves', 'lose', 'loses', 'own', 'owns'];
+/** The subject of an if clause before would or will: a pronoun or a noun phrase of at most two words after its determiner (if my best friend would…), so that "if my manager agrees, I will" is not read as one subject. */
+const SUBJ_WIDE = String.raw`(i|you|we|they|he|she|it|there|this|that|someone|somebody|anyone|anybody|everyone|everybody|people|(?:my|our|your|his|her|their|the|a) (?:\w+ )?\w+)`;
+/** A pronoun subject: the word after it is the verb (or an adverb), so any verb can be read there. */
+const SUBJ_PRON = String.raw`(i|you|we|they|he|she|it|there|someone|somebody|anyone|anybody|everyone|everybody|people)`;
+/** A noun subject of one word after its determiner, read only with known verbs, so that "if my best friend lived" is not read as "my best" + "friend". */
+const SUBJ = String.raw`(i|you|we|they|he|she|it|there|someone|somebody|anyone|anybody|everyone|everybody|people|my \w+|our \w+|your \w+|his \w+|her \w+|their \w+|the \w+)`;
+/** Verbs a B1 learner puts after a noun subject of if in the present where the imagined world needs the past. */
+const PRESENT_AFTER_IF = ['am', 'is', 'are', 'have', 'has', 'can', 'do not', 'does not', 'live', 'lives', 'know', 'knows', 'speak', 'speaks', 'win', 'wins', 'get', 'gets', 'find', 'finds', 'want', 'wants', 'need', 'needs', 'go', 'goes', 'work', 'works', 'move', 'moves', 'lose', 'loses', 'own', 'owns', 'travel', 'travels', 'choose', 'chooses', 'stay', 'stays', 'visit', 'visits', 'come', 'comes', 'like', 'likes', 'buy', 'buys', 'take', 'takes', 'make', 'makes', 'see', 'sees', 'study', 'studies', 'learn', 'learns', 'leave', 'leaves', 'ask', 'asks', 'offer', 'offers', 'decide', 'decides'];
 
-/** Past forms after if that make a sentence imagined; with will in the result they are a mixed-up conditional. */
-const PAST_AFTER_IF = ['were', 'was', 'had', 'did not', 'lived', 'knew', 'spoke', 'won', 'got', 'found', 'wanted', 'needed', 'went', 'worked', 'moved', 'lost', 'owned', 'could'];
+/** Past forms a B1 learner puts after if or wish: the step back from reality. */
+export const PAST_FORM = String.raw`(did not|didn't|was|were|had|could|knew|spoke|lived|went|got|won|took|made|found|came|saw|lost|left|spent|bought|sold|met|said|told|became|began|chose|drove|felt|gave|grew|heard|kept|paid|put|read|sat|slept|stood|swam|taught|thought|understood|wore|wrote|ran|(?!need\b|feed\b|speed\b|bleed\b)\w+ed)`;
+
+/** Words that can follow the subject of an if clause without being its verb, or that are not a present form: if I really want, if I had. */
+const NOT_PRESENT = String.raw`(?:${PAST_FORM}|would|wouldn't|will|won't|could|might|should|must|had|did|really|only|ever|just|still|also|never|always|even|already|sometimes|often|\w+ly|not|'d)\b`;
 
 /** If meaning whether, after a verb of asking or knowing ("I don't know if she will come"): an indirect question, where will and would are right. */
-const NOT_WHETHER = String.raw`(?<!\b(know|knows|knew|sure|wonder|wonders|wondering|wondered|ask|asks|asked|asking|see|check|checked|find out|tell me|decide|idea|doubt)\s)`;
+// One object or adverb may stand between the verb and if (asked him if, don't know yet if); "as if" compares and is not a condition.
+const NOT_WHETHER = String.raw`(?<!\b(?:know|knows|knew|sure|wonder|wonders|wondering|wondered|ask|asks|asked|asking|see|check|checked|find out|tell me|decide|idea|doubt)(?:\s+(?:me|him|her|us|them|you|yet|now|really|not))?\s)(?<!\bas\s)`;
+
+/** Past participles after 'd, where 'd is had (if I'd chosen), not would. */
+const HAD_PP = ['been', 'had', 'known', 'seen', 'done', 'gone', 'taken', 'told', 'met', 'got', 'left', 'won', 'lost', 'made', 'thought', 'come', 'heard', 'found', 'given', 'eaten', 'written', 'spoken', 'become', 'begun', 'bought', 'brought', 'felt', 'kept', 'paid', 'read', 'said', 'sent', 'spent', 'stood', 'understood', 'chosen', 'driven', 'forgotten', 'broken', 'flown', 'grown', 'caught', 'taught', 'sold', 'built', 'fallen', 'stolen', 'shown', 'ridden', 'drunk', 'worn', 'drawn', 'thrown', 'hidden', 'slept', 'sat', 'lent', 'swum'];
 
 export function conditionalSlip(reply: string): ConditionalSlip | null {
   // Kept contractions (I'd) for would; the expansion would read 'd as had.
-  const raw = ` ${normalise(reply).replace(/[^\p{L}\p{N}' ]+/gu, ' ').replace(/\s+/g, ' ')} `;
-  // "If you'd like", "if you would mind" are polite formulas, not a conditional slip; "if I'd known" is had.
-  const would = raw.match(new RegExp(String.raw`${NOT_WHETHER}\bif\s+${SUBJ}(?:\s+(?:would|wouldn't)|'d)\s+(?!like\b|prefer\b|mind\b|rather\b|better\b|been\b|had\b|known\b|\w+ed\b|seen\b|done\b|gone\b|taken\b|told\b|met\b|got\b|left\b|won\b|lost\b|made\b|thought\b|come\b|heard\b|found\b|given\b|eaten\b|written\b|spoken\b|known\b|become\b|begun\b|bought\b|brought\b|felt\b|kept\b|paid\b|read\b|said\b|sent\b|spent\b|stood\b|understood\b)\w+`));
+  const raw = ` ${rawText(reply)} `;
+  // "If you'd like", "if you would just wait" are polite formulas, not a conditional slip; "if I'd known" is had.
+  const would = raw.match(new RegExp(String.raw`${NOT_WHETHER}\bif\s+${SUBJ_WIDE}(?:\s+(?:would|wouldn't)|'d)\s+(?!like\b|prefer\b|mind\b|rather\b|better\b|just\b|kindly\b|please\b|be so kind\b|\w+ed\b|(?:${HAD_PP.join('|')})\b)\w+`));
   if (would) return { kind: 'wouldIf', phrase: would[0].trim() };
   const full = ` ${replyText(reply)} `;
-  const will = full.match(new RegExp(String.raw`${NOT_WHETHER}\bif\s+${SUBJ}\s+will\s+\w+`));
+  const will = full.match(new RegExp(String.raw`${NOT_WHETHER}\bif\s+${SUBJ_WIDE}\s+will\s+\w+`));
   if (will) return { kind: 'willIf', phrase: will[0].trim() };
   // The present after if, and would (or 'd before a bare verb) in the same sentence.
   for (const sentence of reply.split(/[.!?;]+/)) {
     const st = ` ${replyText(sentence)} `;
-    const rawS = ` ${normalise(sentence).replace(/[^\p{L}\p{N}' ]+/gu, ' ')} `;
-    const present = st.match(new RegExp(String.raw`${NOT_WHETHER}\bif\s+${SUBJ}\s+(${PRESENT_AFTER_IF.join('|')})\b`));
+    const rawS = ` ${rawText(sentence)} `;
+    // Any verb after the subject that is not a past form, a modal or an adverb: if I travel, if she lives, if I do not have.
+    // An adverb may stand between the subject and its verb: if you suddenly had, if I really want.
+    const present = rawS.match(new RegExp(String.raw`${NOT_WHETHER}\bif\s+${SUBJ_PRON}\s+(?:(?:\w+ly|really|only|ever|just|still|also|never|always|even|already|sometimes|often|ever)\s+)?(?!${NOT_PRESENT})(?:do not |does not |don't |doesn't )?[a-z]+\b`))
+      ?? st.match(new RegExp(String.raw`${NOT_WHETHER}\bif\s+${SUBJ}\s+(${PRESENT_AFTER_IF.join('|')})\b`));
     // Would like, would be happy, would you…: polite phrases that go with if + present (If you need anything, I'd be happy to help).
     const polite = /\b(would|'d)\s+(like|love|prefer|be happy|be glad|be grateful)\b/.test(rawS) || /(^|\s)(would|could) you\b/.test(rawS);
-    if (present && !polite && /\b(would|wouldn't|'d)\s+(not\s+)?[a-z]/.test(rawS) && !/\b'd\s+(been|had|\w+ed)\b/.test(rawS)) return { kind: 'presentWould', phrase: present[0].trim() };
+    // A real plan joined to an imagined part (I would live in Rome, but if I have time, I'll visit my aunt) has will after its if.
+    const realPlan = present && /\b(will|won't|'ll)\b/.test(rawS.slice(Math.max(0, rawS.indexOf(present[0]))));
+    if (present && !polite && !realPlan && /\b(would|wouldn't|'d)\s+(not\s+)?[a-z]/.test(rawS) && !/\b'd\s+(been|had|\w+ed)\b/.test(rawS)) return { kind: 'presentWould', phrase: present[0].trim() };
     // The past after if and will in the result: "If I won the lottery, I will buy a house". Had-perfects and reported speech are left alone.
-    const past = st.match(new RegExp(String.raw`${NOT_WHETHER}\bif\s+${SUBJ}\s+(${PAST_AFTER_IF.join('|')})\b`));
+    const past = st.match(new RegExp(String.raw`${NOT_WHETHER}\bif\s+${SUBJ}\s+${PAST_FORM}\b`));
     if (past && !/\bif\s+\S+(\s+\S+)?\s+had\s+\w+(ed|en|ne|wn)\b/.test(st)) {
-      const will = st.slice(st.indexOf(past[0]) + past[0].length).match(/\b(will|won't)\s+(not\s+)?[a-z]+/);
+      const will = st.slice(st.indexOf(past[0]) + past[0].length).match(/\b(will|won't|can|cannot)\s+(not\s+)?[a-z]+/);
       if (will) return { kind: 'pastWill', phrase: `${past[0].trim()} … ${will[0].trim()}` };
     }
   }
@@ -425,7 +482,7 @@ export function quoteFromReply(reply: string, phrase: string): string {
 
 export function checkReply(reply: string, units: readonly ReplyUnit[], watch: TenseWatch = 'past'): ReplyVerdict {
   const full = ` ${replyText(reply)} `;
-  const raw = ` ${normalise(reply).replace(/[^\p{L}\p{N}' ]+/gu, ' ').replace(/\s+/g, ' ')} `;
+  const raw = ` ${rawText(reply)} `;
   const has = (u: ReplyUnit) =>
     (u.raw ?? []).some((r) => r.test(raw)) ||
     (u.re ?? []).some((r) => r.test(full)) ||

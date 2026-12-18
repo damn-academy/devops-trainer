@@ -48,7 +48,7 @@ describe('real-machine exam page', () => {
     [...root.querySelectorAll<HTMLButtonElement>('button')].find((b) => /Submit the practice|Сдать практику/.test(b.textContent ?? ''))!.click();
     [...root.querySelectorAll<HTMLButtonElement>('button')].find((b) => /Finish|Завершить/.test(b.textContent ?? ''))!.click();
     // Card 1 holds (35) and card 2 too: the cron file is absent in this block (15).
-    expect(root.textContent).toMatch(/50%/);
+    expect(root.textContent).toMatch(/50\u00a0?%/);
     page.dispose?.();
     root.remove();
   });

@@ -86,13 +86,13 @@ describe('instruction policy', () => {
     expect(t(en('We were walking along the river.'))).toBe('We were walking along the river.');
   });
 
-  it('renders a B1 rule box in English with the Russian summary under «Подробнее» only in the Russian interface', () => {
+  it('renders a B1 rule box in English with the Russian summary under «Кратко по-русски» only in the Russian interface', () => {
     const props = { cefr: 'B1' as const, title: 'Past perfect', rule: 'Use **had** + past participle.', ru: 'Русское пояснение.', examples: ['It *had* started.'] };
     setLang('ru');
     const host = document.createElement('div');
     mountRule(host, props, ctx());
     expect(host.querySelector('.lang-rule-body')?.textContent).toContain('Use had + past participle.');
-    expect(host.querySelector('details.lang-rule-more summary')?.textContent).toBe('Подробнее');
+    expect(host.querySelector('details.lang-rule-more summary')?.textContent).toBe('Кратко по-русски');
     expect(host.querySelector('.lang-rule-ru')?.textContent).toContain('Русское пояснение.');
     setLang('en');
     const host2 = document.createElement('div');
