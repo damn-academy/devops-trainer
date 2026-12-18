@@ -48,7 +48,13 @@ registerCommand({ names: ['aws'], complete: ['s3', 'ls', 'cp', 'rm', '--endpoint
   if (!keyed.length) return refuse(fail('InvalidAccessKeyId', 'The AWS Access Key Id you provided does not exist in our records.'));
   if (!keyed.some((g) => g.info.spec.secretS3.accessSecretKey === secretKey)) return refuse(fail('SignatureDoesNotMatch', 'The request signature we calculated does not match the signature you provided. Check your key and signing method.'));
   const account = keyed.find((g) => g.info.spec.secretS3.accessSecretKey === secretKey && (!bucket || g.info.spec.bucketName === bucket));
-  if (!account) return refuse(denied);
+  // A bucket the keys were not issued for: refused too, but not by the user's read-only access,
+  // so the attempt says which bucket it went to (c1.bucket-exports counts only a refusal on its own bucket).
+  if (!account) {
+    recordAttempt(keyed[0].o.metadata.namespace, keyed[0].o.spec.bucketClaimName, bucketUser(keyed[0].o), `${denied} [bucket ${bucket}]`);
+    io.err(`${denied}\n`);
+    return 1;
+  }
   const cls = await ctx.tab.client.getOr(apiPath('objectstorage.k8s.io/v1alpha1', 'bucketaccessclasses', undefined, account.o.spec.bucketAccessClassName));
   if (!cls) { io.err(`${denied}\n`); return 1; }
   const readonly = cls?.parameters?.accessPolicy === 'readonly';

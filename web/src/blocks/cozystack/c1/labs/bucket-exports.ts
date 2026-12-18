@@ -215,8 +215,8 @@ export const bucketExports: CozyLab = {
         {
           id: 'readonly-refused',
           text: bi('Загрузка с ключами auditor получила AccessDenied', 'An upload with the keys of `auditor` got AccessDenied'),
-          hint: bi('Ключи аудитора лежат в секрете с его именем рядом с секретом `uploader`. Замените ими обе переменные окружения и повторите загрузку тем же клиентом.', 'The auditor’s keys are in the secret with its name next to the secret of `uploader`. Put them into both environment variables and repeat the upload with the same client.'),
-          check: (f) => connections(f.c).some((x) => x.ns === NS && x.app === 'exports' && x.user === 'auditor' && /AccessDenied.*PutObject/.test(String(x.result))),
+          hint: bi('Ключи аудитора лежат в секрете с его именем рядом с секретом `uploader`. Замените ими обе переменные окружения и повторите загрузку тем же клиентом в тот же бакет с настоящим именем из ключей. Отказ при загрузке в бакет, для которого ключи не выданы, не показывает, что аудитор только читает, и не засчитывается.', 'The auditor’s keys are in the secret with its name next to the secret of `uploader`. Put them into both environment variables and repeat the upload with the same client into the same bucket, by the real name from the keys. A refusal for a bucket the keys were not issued for does not show that the auditor only reads, and it does not count.'),
+          check: (f) => connections(f.c).some((x) => x.ns === NS && x.app === 'exports' && x.user === 'auditor' && /AccessDenied.*PutObject/.test(String(x.result)) && !/\[bucket /.test(String(x.result))),
         },
       ],
     },
