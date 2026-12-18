@@ -191,7 +191,8 @@ export class Editor {
   render(): string {
     const w = this.cols;
     const inv = (s: string) => `\x1b[7m${s}\x1b[0m`;
-    const title = `  edit 1.0`;
+    // The lessons call the editor by its command, nano; ^O writes as in nano (personas C1 round 2).
+    const title = `  nano`;
     const file = this.name + (this.modified ? '  (modified)' : '');
     const pad = Math.max(1, Math.floor((w - file.length) / 2) - title.length);
     const head = (title + ' '.repeat(pad) + file).slice(0, w).padEnd(w);
@@ -203,7 +204,7 @@ export class Editor {
     }
     const st = this.status ? inv(` ${this.status} `) : '';
     s += '\x1b[2K' + ' '.repeat(Math.max(0, Math.floor((w - this.status.length - 2) / 2))) + st + '\r\n';
-    const help = this.asking ? ' Y Yes    N No    ^C Cancel' : ' ^S Save    ^X Exit    ^K Cut line    ^U Paste    ^Z Undo    ^Y Redo    arrows Move';
+    const help = this.asking ? ' Y Yes    N No    ^C Cancel' : ' ^O ^S Save    ^X Exit    ^K Cut line    ^U Paste    ^Z Undo    ^Y Redo    arrows Move';
     s += '\x1b[2K' + help.slice(0, w).replace(/(\^[A-Z]|Y|N)(?= )/g, (m) => inv(m));
     s += `\x1b[${this.row - this.top + 2};${this.col - left + 1}H\x1b[?25h`;
     return s;

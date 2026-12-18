@@ -8,6 +8,7 @@ export function mountMonitoring(el: HTMLElement, tab: CozystackTab, identity: ()
   const body = h('div.ckl-metrics-grid');
   el.append(h('h2', {}, t(bi('Мониторинг', 'Monitoring'))), filter, body); // ru-review
   let stopped = false, busy = false, lastViewed = '';
+  const seenAll = new Set<string>();
   const render = async () => {
     if (stopped || busy) return; busy = true;
     try {
@@ -26,6 +27,11 @@ export function mountMonitoring(el: HTMLElement, tab: CozystackTab, identity: ()
       filter.value = [...filter.options].some((o) => o.value === selected) ? selected : '';
       // A lab goal can ask that the learner looked at an application's charts.
       if (filter.value && filter.value !== lastViewed && !document.hidden && el.offsetParent !== null) { lastViewed = filter.value; recordMonitoringView(filter.value, who.id); }
+      // «All applications» shows every chart too: each application on it counts as looked at, once
+      // per showing (personas C1 round 2: «PVC 100.0%» seen there did not count).
+      if (!filter.value && !document.hidden && el.offsetParent !== null) {
+        for (const app of new Set(visible.map((m) => `${m.ns}/${m.app}`))) if (!seenAll.has(app)) { seenAll.add(app); recordMonitoringView(app, who.id); }
+      } else seenAll.clear();
       clear(body);
       for (const m of visible.filter((m) => !filter.value || filter.value === `${m.ns}/${m.app}`)) {
         const card = h('section.ckl-metric-card', {}, h('h3', {}, `${m.ns} / ${m.app}`), h('p', {}, m.pod));

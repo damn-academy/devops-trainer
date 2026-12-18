@@ -147,6 +147,10 @@ export const orderCluster: CozyLab = {
           'Выведите квоту ещё раз и сравните занятый процессор с тем, что было до заказа: все эти поды считаются в квоте тенанта, как любые его поды. Дождитесь, пока приложение `front` станет Ready, командой `kubectl get kuberneteses.apps.cozystack.io -n tenant-academy -w`. Цель засчитывается, когда кластер готов и оба его узла в состоянии Ready.',
           'List the quota again and compare the CPU in use with what it was before the order: all these pods count against the tenant quota like any of its pods. Wait until application `front` is Ready with `kubectl get kuberneteses.apps.cozystack.io -n tenant-academy -w`. The goal counts once the cluster is ready and both of its nodes are Ready.',
         ),
+        bi(
+          'Сборка кластера нагружает учебную платформу, которая работает в вашей вкладке браузера. Если на карточке одного из серверов над терминалом ненадолго появится NotReady, а в событиях тенанта строка `NodeNotReady`, значит, сервер учебной платформы не успел вовремя отметиться у control plane. Вы ничего не сломали: сервер сам вернётся в Ready, а поды на нём продолжат работать. Вашему тенанту это говорит то же, что и на настоящей платформе: на сервере с таким состоянием новые поды не запускаются, пока он не вернётся.',
+          'Building the cluster loads the training platform that runs in your browser tab. If a server’s card above the terminal briefly shows NotReady and the tenant’s events show `NodeNotReady`, a server of the training platform did not report to the control plane in time. You broke nothing: the server returns to Ready by itself, and the pods on it keep running. For your tenant it means the same as on a real platform: no new pods start on a server in that state until it is back.',
+        ),
       ],
       goals: [
         {
@@ -158,7 +162,7 @@ export const orderCluster: CozyLab = {
         {
           id: 'ready',
           text: bi('Кластер front готов, оба узла в состоянии Ready', 'Cluster `front` is ready, both nodes are Ready'),
-          hint: bi('Сборка занимает несколько минут. Следите за приложением командой `kubectl get kuberneteses.apps.cozystack.io -n tenant-academy -w`.', 'The build takes a few minutes. Watch the application with `kubectl get kuberneteses.apps.cozystack.io -n tenant-academy -w`.'),
+          hint: bi('Следите за приложением командой `kubectl get kuberneteses.apps.cozystack.io -n tenant-academy -w`. READY станет True раньше, как только платформа установит чарт кластера, а сам кластер готов, когда True появится и в столбце WORKLOADS: для этого должны заработать control plane и обе машины узлов, и это занимает ещё несколько минут.', 'Watch the application with `kubectl get kuberneteses.apps.cozystack.io -n tenant-academy -w`. READY turns True earlier, as soon as the platform has installed the cluster’s chart, while the cluster itself is ready once WORKLOADS shows True too: the control plane and both node machines must be running for that, which takes several more minutes.'),
           check: (f) => isTrue(app(f.c, 'Kubernetes', 'front')) && frontUp(f.c),
         },
       ],

@@ -199,7 +199,7 @@ export const frontCluster: CozyLab = {
           text: bi('Журнал пода web прочитан в кластере front', 'The log of a pod of `web` is read in cluster `front`'),
           hint: bi('Журнал пода показывает kubectl, и важно, в какой кластер уходит команда. Имена подов `web` даст список подов кластера front.', 'kubectl shows a pod’s log, and what matters is which cluster the command goes to. The pod list of cluster front gives the names of the `web` pods.'),
           answer: bi('`kubectl --kubeconfig front.kubeconfig logs deployment/web`', '`kubectl --kubeconfig front.kubeconfig logs deployment/web`'),
-          check: (f) => !!typedIn(f.c, 'cluster', /\blogs\b/, (t) => t.exit === 0 && t.out.trim().length > 0 && /\bweb\b|web-/.test(t.line)),
+          check: (f) => !!typedIn(f.c, 'cluster', /\blogs\b/, (t) => t.at >= (f.since ?? 0) && t.exit === 0 && t.out.trim().length > 0 && /\bweb\b|web-/.test(t.line)),
         },
         {
           id: 'logs-refused',
