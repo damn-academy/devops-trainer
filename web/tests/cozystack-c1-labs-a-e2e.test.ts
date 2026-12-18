@@ -166,7 +166,14 @@ describe.skipIf(!enabled)('C1 labs end to end', () => {
       expect((await h.run(`kubectl patch tenants.apps.cozystack.io -n tenant-root academy --type=merge -p '{"spec":{"resourceQuotas":{"cpu":"10","memory":"16Gi","storage":"60Gi"}}}'`)).code).toBe(0);
       h.as('academy-admin');
       await h.reach(lab, undefined, 900_000);
-    }, 2_100_000);
+      // A second run after the fix, with the machine stopped by the learner: the preparation brings the start back
+      // (orders on t1.micro, teama 2, academy 8, the machine running) instead of failing (personas C1 round 2).
+      expect((await h.run('virtctl stop vm-instance-demo -n tenant-academy')).code).toBe(0);
+      await h.start('c1.upgrade-quota');
+      const again = await h.run('kubectl get resourcequota -n tenant-academy');
+      expect(again.out).toMatch(/tenant-quota-allocated\s.*limits\.cpu: 5250m\/6/);
+      expect((await h.run('kubectl get vminstances.apps.cozystack.io -n tenant-academy demo')).out).toMatch(/^demo\s+True\s+True\s/m);
+    }, 2_700_000);
   });
 
   lab('c1.team-passwords')('c1.team-passwords', () => {
@@ -284,10 +291,13 @@ describe.skipIf(!enabled)('C1 labs end to end', () => {
       expect((await h.run('kubectl get secret -n tenant-academy mariadb-billing-credentials')).out).toMatch(/forbidden/i);
       await h.reach(lab, 'password', 30_000);
       expect((await h.run('mysql -h mariadb-billing-primary.tenant-academy -u app -pwrong invoices -e "SELECT 1;"')).out).toContain("ERROR 1045 (28000): Access denied for user 'app'");
+      // In the interactive client the goal ticks while the session is open, not after `exit` (personas C1 round 2).
+      const session = h.run('mysql -h mariadb-billing-primary.tenant-academy -u app -p invoices', [`${pw}\r`, 'SELECT @@hostname;\r'], 20_000);
+      await h.reach(lab, 'primary', 15_000);
+      await session;
       const host = await h.run("mysql -h mariadb-billing-primary.tenant-academy -u app -p invoices -e 'SELECT @@hostname;'", [`${pw}\r`]);
       expect(host.out).toContain('Enter password:');
       expect(host.out).toMatch(/@@hostname\s*\nmariadb-billing-0/);
-      await h.reach(lab, 'primary', 30_000);
       // Wrong path: the replica refuses the write.
       const replica = await h.run(`mysql -h mariadb-billing-secondary.tenant-academy -u app -p${pw} invoices -e 'CREATE TABLE invoices (id INT PRIMARY KEY, total DECIMAL(10,2));'`);
       expect(replica.out).toContain('ERROR 1290 (HY000): The MariaDB server is running with the --read-only option');
