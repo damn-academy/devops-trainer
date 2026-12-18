@@ -23,7 +23,7 @@ beforeEach(() => {
     if (method === 'GET') {
       value = objects.get(path);
       if (!value && !/\/[^/]+\/[^/]+$/.test(path)) value = { items: [] };
-      if (!value && (/\/(pods|services|secrets|kafkanodepools|users|permissions)$/.test(path))) value = { items: [...objects].filter(([p]) => p.startsWith(`${path}/`)).map(([, o]) => o) };
+      if (!value && (/\/(pods|services|secrets|persistentvolumeclaims|kafkanodepools|users|permissions)$/.test(path))) value = { items: [...objects].filter(([p]) => p.startsWith(`${path}/`)).map(([, o]) => o) };
     } else if (method === 'POST') {
       const key = `${path}/${body.metadata.name}`;
       if (objects.has(key)) return new Response('{}', { status: 409 });
