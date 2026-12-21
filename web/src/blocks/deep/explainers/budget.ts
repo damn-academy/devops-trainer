@@ -192,7 +192,20 @@ function run(p: Params): Frame<S>[] {
       'Снимем квоту (cpu.max = max). Соседняя группа сейчас ничего не делает, поэтому веса ни на что не влияют, и наша группа занимает все восемь ядер машины.',
       'Now remove the quota (cpu.max = max). The neighbour group is idle right now, so the weights change nothing, and our group takes all eight cores of the machine.'),
   'weights', { part: 'nb', quotaGone: true });
+  if (p.nbBusy) push('nb-latency', fmt(bi(
+    'Поэтому тот же запрос выполняется {lat} мс вместо {free} мс, когда сосед простаивает. Ядро группу не останавливает, и nr_throttled остаётся нулевым: замедление видно только по времени ответа и проходит, когда сосед освобождает процессор.',
+    'So the same request takes {lat} ms instead of {free} ms with an idle neighbour. The kernel never stops the group, and nr_throttled stays at zero: the slowdown shows only in the response time and ends when the neighbour frees the CPU.'),
+  { lat: nf(nbLatency(Number(p.threads), share), 1), free: nf(nbLatency(Number(p.threads), 1), 1) }), 'latency', { part: 'nb', quotaGone: true });
   return frames;
+}
+
+/**
+ * Latency of the same request without a quota while a busy neighbour shares
+ * the machine by cpu.weight: the group gets `share` of the cores, and its
+ * threads cannot run on more cores than that.
+ */
+export function nbLatency(threads: number, share: number, workMs = WORK_MS, cores = CORES): number {
+  return workMs / Math.max(1e-9, Math.min(threads, cores * share));
 }
 
 function makeBudget(id: string, parts: Part[], title: Bi, summary: Bi): Scene<S> {
@@ -349,6 +362,10 @@ function makeBudget(id: string, parts: Part[], title: Bi, summary: Bi): Scene<S>
       if (P.nbBusy) g.append(el('neighbour', self, '', rect(tx + tw * share, ty + 104, tw * (1 - share), 26, 'fill-warn', 3),
         text(tx + tw - 6, ty + 150, `other · weight ${w} · ${Math.round((1 - share) * 100)}%`, 'dx-small dx-mono', 0, 'end')));
       else g.append(el('neighbour', self, 'pale', text(tx + tw - 6, ty + 150, t(bi('сосед простаивает', 'the neighbour is idle')), 'dx-small dx-muted', 0, 'end')));
+      const lat = nbLatency(Number(P.threads), share), free = nbLatency(Number(P.threads), 1);
+      g.append(el('latency', self, '', text(tx, ty + 174, t(P.nbBusy
+        ? fmt(bi('ответ через {l} мс, без соседа было бы {f} мс', 'answer after {l} ms; {f} ms with an idle neighbour'), { l: nf(lat, 1), f: nf(free, 1) })
+        : fmt(bi('ответ через {l} мс', 'answer after {l} ms'), { l: nf(lat, 1) })), 'dx-small')));
     }
   },
   below(f, p) {
