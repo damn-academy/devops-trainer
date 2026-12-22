@@ -12,8 +12,8 @@ export const INTRO_TASKS: DeepGoal[] = [
   {
     id: 'spawn',
     prompt: bi(
-      'Запустите в фоне процесс `sleep 1000` со своей нумерацией процессов: `unshare --pid --fork --mount-proc sleep 1000 &`. Здесь `--pid` просит у ядра новое пространство имён PID, `--fork` запускает `sleep` дочерним процессом, чтобы он стал в новой нумерации первым, а `--mount-proc` подключает свой `/proc`, чтобы `ps` внутри видел только новую нумерацию. Найдите этот процесс с хоста командой `pgrep -a sleep`.',
-      'Start the process `sleep 1000` in the background with its own process numbering: `unshare --pid --fork --mount-proc sleep 1000 &`. Here `--pid` asks the kernel for a new PID namespace, `--fork` starts `sleep` as a child process so that it comes first in the new numbering, and `--mount-proc` mounts a `/proc` of its own so that `ps` inside sees only the new numbering. Find this process from the host with `pgrep -a sleep`.',
+      'Запустите в фоне процесс `sleep 1000` со своей нумерацией процессов: `unshare --pid --fork --mount-proc sleep 1000 &`. Здесь `--pid` просит у ядра новое пространство имён PID, `--fork` запускает `sleep` дочерним процессом, чтобы он стал в новой нумерации первым, а `--mount-proc` подключает свой `/proc`, чтобы `ps` внутри видел только новую нумерацию. Найдите этот процесс с хоста командой `pgrep -a sleep`. Номер, который оболочка печатает после `&`, например `[1] 1924`, принадлежит самой `unshare`, а не `sleep`, поэтому номер `sleep` берите из вывода `pgrep`.',
+      'Start the process `sleep 1000` in the background with its own process numbering: `unshare --pid --fork --mount-proc sleep 1000 &`. Here `--pid` asks the kernel for a new PID namespace, `--fork` starts `sleep` as a child process so that it comes first in the new numbering, and `--mount-proc` mounts a `/proc` of its own so that `ps` inside sees only the new numbering. Find this process from the host with `pgrep -a sleep`. The number the shell prints after `&`, such as `[1] 1924`, belongs to `unshare` itself, not to `sleep`, so take the PID of `sleep` from the output of `pgrep`.',
     ),
     reads: ['ps'],
     check: {
@@ -43,6 +43,16 @@ export const INTRO_TASKS: DeepGoal[] = [
     check: {
       // The learner printed the NSpid line of a live sleep that is PID 1 of its own namespace.
       when: (f) => sleeps(f).filter(ownPid1).some((p) => anyOut(f, new RegExp(`NSpid:\\s+${p.nspid.join('\\s+')}\\b`))),
+      fail: [
+        {
+          // NSpid of the unshare that started the sleep: a single number, the one the shell printed after `&`.
+          if: (f) => procs(f).some((u) => u.name === 'unshare' && sleeps(f).some((p) => p.ppid === u.pid) && anyOut(f, new RegExp(`NSpid:\\s+${u.pid}\\s*$`, 'm'))),
+          say: bi(
+            'В этой строке одно число, потому что вы открыли файл процесса `unshare`: его номер оболочка напечатала после `&`. Процесс `sleep` — дочерний процесс `unshare`, его номер покажет `pgrep -a sleep`.',
+            'This line has one number because you opened the file of the `unshare` process: that is the PID the shell printed after `&`. The `sleep` process is a child of `unshare`, and `pgrep -a sleep` shows its PID.',
+          ),
+        },
+      ],
     },
     explain: bi(
       'Первое число в строке `NSpid` — номер процесса на хосте, его же показал `pgrep`. Второе число, 1, — номер того же процесса в его собственном пространстве имён PID.',

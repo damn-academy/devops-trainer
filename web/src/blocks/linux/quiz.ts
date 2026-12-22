@@ -130,10 +130,10 @@ export const QUIZ: QuizItem[] = [
     prompt: W('Где подробнее всего описано поведение команды `cd`?', 'Where is the behaviour of `cd` described in the most detail?'),
     options: [
       { id: 'which', text: 'which cd', why: W('Нет, which ищет файлы программ в каталогах PATH, а у встроенной команды файла нет.', 'No, which looks for program files in the PATH directories, and a builtin is not a file.') },
-      { id: 'man', text: 'man 1 cd', why: W('Страница найдётся, но общая, потому что `cd` встроена в оболочку, и точное её поведение в этой оболочке описывает `help`.', 'A page shows up, but a generic one, because `cd` is built into the shell, and `help` describes its exact behaviour in this shell.') },
+      { id: 'man', text: 'man 1 cd', why: W('Нет. Отдельной программы `cd` нет, и во многих системах страницы о ней тоже нет: в Ubuntu `man 1 cd` отвечает «No manual entry for cd». Если страницу установили, она описывает `cd` по стандарту POSIX, а не поведение вашей оболочки.', 'No. There is no separate `cd` program, and on many systems there is no page for it either: on Ubuntu `man 1 cd` answers “No manual entry for cd”. Where a page is installed, it describes `cd` as the POSIX standard defines it, not the behaviour of your shell.') },
       { id: 'help', text: 'help cd', correct: true },
     ],
-    explain: W('Команда `type cd` ответит «cd is a shell builtin», то есть «cd встроена в оболочку».', '`type cd` answers “cd is a shell builtin”.'),
+    explain: W('Команда `type cd` ответит «cd is a shell builtin», то есть «cd встроена в оболочку». Встроенные команды выполняет сама оболочка, поэтому их поведение описывает справка оболочки: `help cd` показывает все ключи `cd` в той оболочке, где вы работаете.', '`type cd` answers “cd is a shell builtin”, that is, cd is built into the shell. The shell runs its builtins itself, so the shell’s own help describes them: `help cd` shows every option of `cd` in the shell you are working in.'),
   },
   {
     id: 'linux.q.man-sections',
