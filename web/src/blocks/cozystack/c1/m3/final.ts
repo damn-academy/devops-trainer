@@ -10,10 +10,10 @@ import type { Lesson, QuizItem } from '../../../../core/types';
 import { BLOCK, VERIFIED, finalTitle, mcq, moduleQuiz, options, S, src, text } from './shared';
 
 const REVOKED = `$ kubectl get credentials.core.cozystack.io -n tenant-academy
-NAME                     APPLICATION       USER     ORIGIN    AGE
-postgres-orders.report   Postgres/orders   report   Revoked   3d
-postgres-orders.web      Postgres/orders   web      Minted    3d
-postgres-orders.web2     Postgres/orders   web2     NotIssued 3d`;
+NAME                     APPLICATION       USER     ORIGIN      AGE
+postgres-orders.report   Postgres/orders   report   Revoked     3d
+postgres-orders.web      Postgres/orders   web      Minted      3d
+postgres-orders.web2     Postgres/orders   web2     NotIssued   3d`;
 
 /** The last line of the service's own log, which the team ships to its log system (no tenant level reads pod logs through the API, transcript 09). */
 const SERVICE_LOG = 'FATAL:  password authentication failed for user "report"';
@@ -24,7 +24,7 @@ export const M3_FINAL_QUIZ: QuizItem[] = [
     kind: 'order',
     prompt: bi('Сервис `orders-api` работает от имени пользователя `web`, а в манифесте базы уже есть `web2` с теми же ролями. Расставьте шаги смены пароля так, чтобы сервис не получил ни одного отказа при входе.', 'The service `orders-api` runs as the user `web`, and the database manifest already has `web2` with the same roles. Put the steps of the password change in an order in which the service is never refused a login.'),
     steps: [
-      { id: 'mint', text: bi('выпустить пароль `web2` запросом `mint`', 'mint a password for `web2`') },
+      { id: 'mint', text: bi('выдать пароль `web2` запросом `mint`', 'mint a password for `web2`') },
       { id: 'secret', text: bi('записать `web2` и новый пароль в Secret `orders-db`', 'write `web2` and the new password into the Secret `orders-db`') },
       { id: 'restart', text: bi('перезапустить поды командой `kubectl rollout restart deployment orders-api`', 'restart the pods with `kubectl rollout restart deployment orders-api`') },
       { id: 'revoke', text: bi('отозвать пароль `web` запросом `revoke`', 'revoke the password of `web`') },
@@ -59,7 +59,9 @@ spec:
       16: bi('`report` стоит в списке `admin`, поэтому входит в роль `orders_admin` со всеми правами на базу. Пользователя `report` нужно перенести в список `readonly`.', '`report` is in the `admin` list, so it is a member of the role `orders_admin` with every right on the database. It belongs in the `readonly` list.'),
       10: bi('Строка `report: {}` только создаёт пользователя. Права на базу ему дают роли в `databases`.', 'The line `report: {}` only creates the user. The roles in `databases` give it rights on the database.'),
       17: bi('Пустой список `readonly` ничего не даёт и не отнимает. Право на запись пришло из другой строки.', 'An empty `readonly` list gives and takes nothing. The right to write came from another line.'),
-      15: bi('`web` и должен писать, потому что сервис заказов работает от его имени.', '`web` is meant to write: the order service runs as it.'),
+      15: bi('`web` и должен писать, потому что сервис заказов работает от его имени.', '`web` is meant to write: the order service runs as `web`.'),
+      9: bi('Строка `web: {}` создаёт пользователя для сервиса заказов, и прав на базу сама по себе не даёт. Права `web` пришли из списка `admin`, где ему и место.', 'The line `web: {}` creates the user for the order service and grants no rights on the database by itself. The rights of `web` come from the `admin` list, where it belongs.'),
+      14: bi('Строка `admin:` только открывает список пользователей с полными правами на базу. Ошибка не в самом списке, а в том, кто в него попал.', 'The line `admin:` only opens the list of users with full rights on the database. The mistake is not the list itself but who got into it.'),
     },
     concepts: ['cozy.pg-users'],
   },
@@ -76,19 +78,20 @@ spec:
   {
     id: 'cozy.q.c1-m3f-origin',
     kind: 'match',
-    prompt: bi('Сопоставьте состояние Credential с тем, кто может войти в базу как этот пользователь.', 'Match each Credential state with who can sign in to the database as this user.'),
+    prompt: bi('Что покажет столбец ORIGIN у объекта Credential после каждого из этих событий? Сопоставьте событие с состоянием.', 'What will the ORIGIN column of a Credential show after each of these events? Match each event with a state.'),
     pairs: [
-      { id: 'notissued', left: 'NotIssued', right: bi('никто, потому что пароль случайный и никому не показан', 'nobody: the password is random and shown to nobody') },
-      { id: 'minted', left: 'Minted', right: bi('тот, кто получил пароль в ответе на последний `mint`', 'whoever got the password in the reply to the last `mint`') },
-      { id: 'revoked', left: 'Revoked', right: bi('новых входов нет, потому что прежний пароль отозван, но открытые сессии работают', 'no new login: the previous password is revoked, but open sessions keep working') },
+      { id: 'notissued', left: bi('пользователя `batch` для ночной выгрузки только что добавили в манифест', 'the user `batch` for the nightly export has just been added to the manifest'), right: 'NotIssued' },
+      { id: 'minted', left: bi('дежурный получил пароль `batch` в ответе на запрос к подресурсу', 'the on-call engineer got the password of `batch` in the reply to a subresource request'), right: 'Minted' },
+      { id: 'revoked', left: bi('пароль `batch` попал в журнал сборки, и администратор закрыл ему новые входы', 'the password of `batch` ended up in a build log, and the administrator closed it to new logins'), right: 'Revoked' },
+      { id: 'migrated', left: bi('платформу обновили до 1.8, а пароль пользователя лежал в общем секрете приложения', 'the platform was upgraded to 1.8, and the user’s password sat in the application’s shared secret'), right: 'Migrated' },
     ],
-    explain: bi('Во всех трёх состояниях пароль хранится только как проверочное значение. Различаются они тем, получил ли кто-нибудь сам пароль и не был ли он отозван.', 'In all three states the password is stored only as a verifier. They differ in whether anyone received the password itself and whether it was revoked.'),
+    explain: bi('Новый пользователь получает случайный пароль, которого никто не видел, поэтому `NotIssued`. Ответ на `mint` показывает пароль одному человеку, поэтому `Minted`. Закрыть новые входы можно только запросом `revoke`, поэтому `Revoked`. Пароль из общего секрета прежних версий платформа переносит, и знают его все, кто мог читать тот секрет, поэтому `Migrated`.', 'A new user gets a random password nobody has seen, so `NotIssued`. The reply to `mint` shows the password to one person, so `Minted`. Only a `revoke` request closes new logins, so `Revoked`. The platform carries over a password from the shared secret of earlier versions, and everyone who could read that secret knows it, so `Migrated`.'),
     concepts: ['cozy.credential'],
   },
   {
     id: 'cozy.q.c1-m3f-revoke',
     kind: 'fill-command',
-    prompt: bi('Сервис уже работает от имени `web2`, а пароль `web` нужно отозвать. Допишите команду.', 'The service already runs as `web2`, and the password of `web` has to be revoked. Complete the command.'),
+    prompt: bi('Сервис уже работает от имени `web2`, а пароль пользователя `web` приложения Postgres `orders` нужно отозвать. Допишите команду.', 'The service already runs as `web2`, and the password of the user `web` of the Postgres application `orders` has to be revoked. Complete the command.'),
     template: 'kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/___ -f credential-request.json',
     answers: ['postgres-orders.web/revoke'],
     misconceptions: [
@@ -104,21 +107,21 @@ spec:
     kind: 'multi',
     prompt: bi('Узел с основным экземпляром базы `orders` из двух экземпляров потерял питание. Что команда увидит в первые минуты? Отметьте все подходящие варианты.', 'The node with the primary of the two-instance database `orders` lost power. What will the team see in the first minutes? Select all that apply.'),
     options: [
-      { id: 'gap', text: bi('новые подключения через `postgres-orders-rw` около минуты не проходят', 'new connections through `postgres-orders-rw` fail for about a minute'), correct: true, why: bi('Пока Kubernetes не пометит узел и CloudNativePG не назначит основным экземпляром реплику, `-rw` ведёт на выключенный экземпляр.', 'Until Kubernetes marks the node and CloudNativePG promotes the replica, `-rw` leads to the powered-off instance.') },
-      { id: 'ro', text: bi('у `postgres-orders-ro` не остаётся ни одного пода', '`postgres-orders-ro` has no pod left'), correct: true, why: bi('Единственный оставшийся экземпляр стал основным, а `-ro` ведёт только на реплики.', 'The only remaining instance became the primary, and `-ro` leads only to replicas.') },
+      { id: 'gap', text: bi('новые подключения через `postgres-orders-rw` около минуты не проходят', 'new connections through `postgres-orders-rw` fail for about a minute'), correct: true, why: bi('Пока Kubernetes не пометит узел и CloudNativePG не назначит основным экземпляром реплику, `-rw` ведёт на выключенный экземпляр.', 'Until Kubernetes marks the node and CloudNativePG promotes the replica, `-rw` points to the powered-off instance.') },
+      { id: 'ro', text: bi('у `postgres-orders-ro` не остаётся ни одного пода', '`postgres-orders-ro` has no pod left'), correct: true, why: bi('Единственный оставшийся экземпляр стал основным, а `-ro` ведёт только на реплики.', 'The only remaining instance became the primary, and `-ro` points only to replicas.') },
       { id: 'lost', text: bi('несколько последних подтверждённых записей может не оказаться на новом основном экземпляре', 'a few of the last confirmed writes may be missing on the new primary'), correct: true, why: bi('Репликация по умолчанию асинхронная, и реплика могла не получить последние транзакции.', 'Replication is asynchronous by default, and the replica may not have received the last transactions.') },
       { id: 'address', text: bi('сервису нужно вписать адрес нового основного экземпляра', 'the service needs the address of the new primary'), why: bi('`-rw` сам переключается на новый основной экземпляр, адрес остаётся прежним.', '`-rw` switches to the new primary by itself, and the address stays the same.') },
-      { id: 'password', text: bi('пароли пользователей нужно выпустить заново', 'user passwords have to be minted again'), why: bi('Роли и их пароли хранятся в самой базе и переходят на реплику вместе с данными.', 'Roles and their passwords live in the database itself and reach the replica together with the data.') },
+      { id: 'password', text: bi('пароли пользователей нужно выдать заново', 'user passwords have to be minted again'), why: bi('Роли и их пароли хранятся в самой базе и переходят на реплику вместе с данными.', 'Roles and their passwords live in the database itself and reach the replica together with the data.') },
     ],
     concepts: ['cozy.cnpg-services', 'cozy.failover'],
   },
   mcq(
     'cozy.q.c1-m3f-status',
-    bi('Страница состояния сервиса раз в минуту считает заказы за сегодня. Ей не страшна задержка в несколько секунд, но она должна отвечать и во время переключения базы из двух экземпляров. Какой адрес ей подходит?', 'The service’s status page counts today’s orders once a minute. A delay of a few seconds does not matter to it, but it has to answer during a failover of the two-instance database too. Which address suits it?'),
+    bi('Ночная сверка бухгалтерии раз в час читает вчерашние счета из базы `invoices` из двух экземпляров. Ей не важно, если данные отстают на несколько секунд, но прерываться при переключении базы она не должна. К какому Service ей подключаться?', 'The accounting team’s nightly check reads yesterday’s invoices once an hour from the two-instance database `invoices`. A lag of a few seconds does not matter to it, but it must not stop when the database fails over. Which Service should it connect to?'),
     options(
-      [bi('`postgres-orders-r`', '`postgres-orders-r`'), bi('`-r` ведёт на любой готовый экземпляр и продолжает работать, когда остался один экземпляр, ставший основным.', '`-r` leads to any ready instance and keeps working when one instance is left and has become the primary.')],
-      [bi('`postgres-orders-ro`', '`postgres-orders-ro`'), bi('`-ro` ведёт только на реплики, а во время переключения у базы из двух экземпляров реплики нет.', '`-ro` leads only to replicas, and during a failover a two-instance database has no replica.')],
-      [bi('адрес пода `postgres-orders-2`', 'the address of the pod `postgres-orders-2`'), bi('Под может оказаться на выключенном узле, а его адрес меняется при пересоздании.', 'The pod may be on the powered-off node, and its address changes when it is recreated.')],
+      [bi('`postgres-invoices-r`', '`postgres-invoices-r`'), bi('`-r` ведёт на любой готовый экземпляр, поэтому работает и тогда, когда после отказа остался один экземпляр и он стал основным.', '`-r` points to any ready instance, so it works even when one instance is left after the failure and has become the primary.')],
+      [bi('`postgres-invoices-ro`', '`postgres-invoices-ro`'), bi('`-ro` ведёт только на реплики, а после отказа у базы из двух экземпляров реплики не остаётся, пока прежний основной экземпляр не вернётся.', '`-ro` points only to replicas, and after a failure a two-instance database has no replica until the former primary returns.')],
+      [bi('`postgres-invoices-rw`', '`postgres-invoices-rw`'), bi('`-rw` около минуты ведёт на выключенный экземпляр, пока CloudNativePG не назначит основным экземпляром реплику, и сверка в это время получит отказ.', '`-rw` points to the powered-off instance for about a minute, until CloudNativePG promotes the replica, and the check is refused during that time.')],
     ),
     ['cozy.cnpg-services'],
   ),
@@ -128,7 +131,7 @@ export const m3Final: Lesson = {
   id: `${BLOCK}.m3-final`,
   block: BLOCK,
   title: finalTitle(3),
-  summary: bi('Тест модуля проверяет, как вместе работают пользователи и роли базы, Credentials API, смена пароля через второго пользователя и поведение сервиса при отказе основного экземпляра.', 'The module quiz checks how the database’s users and roles, the Credentials API, the password change through a second user and the service’s behaviour during a primary failure work together.'),
+  summary: bi('Тест модуля проверяет, как вместе работают пользователи и роли базы, Credentials API, смена пароля через второго пользователя и поведение сервиса при отказе основного экземпляра.', 'The module quiz checks how the database’s users and roles, the Credentials API, the password change through a second user and the service’s behavior during a primary failure work together.'),
   introduces: [],
   uses: ['cozy.pg-users', 'cozy.credential', 'cozy.password-rotation', 'cozy.cnpg-services', 'cozy.failover'],
   tier: 'core',
@@ -143,5 +146,11 @@ export const m3Final: Lesson = {
       'review',
     ),
     moduleQuiz(3, M3_FINAL_QUIZ.map((q) => q.id)),
+    text(
+      'transfer',
+      'Теперь примерьте модуль к своей работе. Сколько программ и людей сейчас входят в базу вашего сервиса под одним и тем же пользователем, и кто из них на самом деле должен только читать? Когда пароль базы вашего сервиса меняли в последний раз, сколько длился простой и кто узнал о смене последним? Знаете ли вы, сколько подтверждённых записей пропадает у вашего сервиса при отказе основного экземпляра и повторяет ли он оборванные запросы сам?',
+      'Now try the module on your own work. How many programs and people sign in to your service’s database as one and the same user now, and which of them should in fact only read? When was your service’s database password last changed, how long was the downtime, and who learned about the change last? Do you know how many confirmed writes your service loses when the primary fails, and does it retry broken queries by itself?',
+      'review',
+    ),
   ],
 };

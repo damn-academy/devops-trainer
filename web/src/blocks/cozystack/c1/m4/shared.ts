@@ -48,7 +48,7 @@ export const S = {
   kafkaIntro: ext('Introduction — Apache Kafka documentation', 'https://kafka.apache.org/documentation/#introduction'),
   rabbitmqOperator: ext('RabbitMQ Cluster Kubernetes Operator', 'https://www.rabbitmq.com/kubernetes/operator/operator-overview'),
   rabbitmqAccess: ext('Authentication, Authorisation, Access Control — RabbitMQ documentation', 'https://www.rabbitmq.com/docs/access-control'),
-  cosi: ext('Container Object Storage Interface (COSI) — Kubernetes documentation', 'https://kubernetes.io/blog/2022/09/02/cosi-kubernetes-object-storage-management/'),
+  cosi: ext('Container Object Storage Interface (COSI) — Kubernetes SIG Storage documentation', 'https://container-object-storage-interface.sigs.k8s.io/'),
   seaweedfs: ext('SeaweedFS', 'https://github.com/seaweedfs/seaweedfs'),
   awsS3: ext('aws s3 — AWS CLI Command Reference', 'https://docs.aws.amazon.com/cli/latest/reference/s3/'),
 };

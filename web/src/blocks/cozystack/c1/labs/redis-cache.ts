@@ -103,8 +103,8 @@ export const redisCache: CozyLab = {
           'List the tenant’s pods with `kubectl get pods -n tenant-academy`. The two pods `rfr-redis-cache-0` and `rfr-redis-cache-1` hold the data, and the three pods `rfs-redis-cache-…` are the Sentinels, which watch the primary and choose a new one when it is lost. The command `kubectl get svc -n tenant-academy` shows the Service `rfrm-redis-cache`, which leads to the primary, and `rfrs-redis-cache`, which leads to the replicas.',
         ),
         bi(
-          'Чарт создал пароль Redis и положил его в секрет `redis-cache-auth`. Сам секрет администратору тенанта не виден, а его копию отдаёт `tenantsecrets`: `kubectl get tenantsecret -n tenant-academy redis-cache-auth -o jsonpath=\'{.data.password}\' | base64 -d`. Выделите пароль мышью, он понадобится в следующей части.',
-          'The chart created the Redis password and put it into the secret `redis-cache-auth`. A tenant administrator cannot see the secret itself, and `tenantsecrets` gives its copy: `kubectl get tenantsecret -n tenant-academy redis-cache-auth -o jsonpath=\'{.data.password}\' | base64 -d`. Select the password with the mouse; you will need it in the next part.',
+          'Чарт создал пароль Redis и положил его в секрет `redis-cache-auth`. Сам секрет администратору тенанта не виден, а его копию отдаёт `tenantsecrets`: `kubectl get tenantsecret -n tenant-academy redis-cache-auth -o jsonpath=\'{.data.password}\' | base64 -d`. Пароль понадобится клиенту Redis в следующей части.',
+          'The chart created the Redis password and put it into the secret `redis-cache-auth`. A tenant administrator cannot see the secret itself, and `tenantsecrets` gives its copy: `kubectl get tenantsecret -n tenant-academy redis-cache-auth -o jsonpath=\'{.data.password}\' | base64 -d`. The Redis client will need the password in the next part.',
         ),
       ],
       goals: [
@@ -128,8 +128,8 @@ export const redisCache: CozyLab = {
       minutes: '15–20',
       body: [
         bi(
-          'Подключитесь к основному экземпляру: `redis-cli -h rfrm-redis-cache.tenant-academy -a <пароль>`, подставив пароль из прошлой части. Без пароля Redis ответит на любую команду `NOAUTH Authentication required.`, а с неверным паролем — `WRONGPASS`. Запишите ответ склада командой `SET stock:42 "in stock: 7" EX 600`: ключ проживёт десять минут, в настоящем сервисе было бы пять, но лабораторной нужен запас. Прочитайте его командой `GET stock:42` и посмотрите, сколько секунд ему осталось, командой `TTL stock:42`.',
-          'Connect to the primary: `redis-cli -h rfrm-redis-cache.tenant-academy -a <password>`, with the password from the previous part. Without a password Redis answers any command with `NOAUTH Authentication required.`, and with a wrong one with `WRONGPASS`. Write the warehouse answer with `SET stock:42 "in stock: 7" EX 600`: the key lives ten minutes; the real service would use five, but the lab needs a margin. Read it with `GET stock:42` and see how many seconds it has left with `TTL stock:42`.',
+          'Клиент `redis-cli` берёт пароль из переменной окружения `REDISCLI_AUTH`. Если передать пароль флагом `-a`, он останется в истории оболочки и в списке процессов, и `redis-cli` сам предупредит об этом. Поэтому положите пароль в переменную прямо из `tenantsecrets`: `export REDISCLI_AUTH=$(kubectl get tenantsecret -n tenant-academy redis-cache-auth -o jsonpath=\'{.data.password}\' | base64 -d)`, а затем подключитесь к основному экземпляру командой `redis-cli -h rfrm-redis-cache.tenant-academy`. Без пароля Redis ответит на любую команду `NOAUTH Authentication required.`, а с неверным паролем — `WRONGPASS`. Запишите ответ склада командой `SET stock:42 "in stock: 7" EX 600`: ключ проживёт десять минут, в настоящем сервисе было бы пять, но лабораторной нужен запас. Прочитайте его командой `GET stock:42` и посмотрите, сколько секунд ему осталось, командой `TTL stock:42`.',
+          'The `redis-cli` client takes the password from the environment variable `REDISCLI_AUTH`. A password passed with the `-a` flag stays in the shell history and in the process list, and `redis-cli` warns about it itself. So put the password into the variable straight from `tenantsecrets`: `export REDISCLI_AUTH=$(kubectl get tenantsecret -n tenant-academy redis-cache-auth -o jsonpath=\'{.data.password}\' | base64 -d)`, and then connect to the primary with `redis-cli -h rfrm-redis-cache.tenant-academy`. Without a password Redis answers any command with `NOAUTH Authentication required.`, and with a wrong one with `WRONGPASS`. Write the warehouse answer with `SET stock:42 "in stock: 7" EX 600`: the key lives ten minutes; the real service would use five, but the lab needs a margin. Read it with `GET stock:42` and see how many seconds it has left with `TTL stock:42`.',
         ),
         bi(
           'Команда `INFO replication` покажет роль экземпляра, к которому вы подключены, `role:master`, и адрес реплики в строке `slave0:ip=…`. Имени пода Redis не сообщает, поэтому основной под проще найти по метке, которую оператор ставит основному экземпляру. Выйдите из `redis-cli` командой `quit` и наберите `kubectl get pods -n tenant-academy -L redisfailovers-role`.',
@@ -140,7 +140,7 @@ export const redisCache: CozyLab = {
         {
           id: 'key',
           text: bi('Ключ stock:42 записан и прочитан через rfrm-redis-cache', 'The key `stock:42` is written and read through `rfrm-redis-cache`'),
-          hint: bi('В `redis-cli -h rfrm-redis-cache.tenant-academy -a <пароль>` наберите `SET stock:42 "in stock: 7" EX 600`, затем `GET stock:42`.', 'In `redis-cli -h rfrm-redis-cache.tenant-academy -a <password>` type `SET stock:42 "in stock: 7" EX 600`, then `GET stock:42`.'),
+          hint: bi('Положите пароль в `REDISCLI_AUTH`, в `redis-cli -h rfrm-redis-cache.tenant-academy` наберите `SET stock:42 "in stock: 7" EX 600`, затем `GET stock:42`.', 'Put the password into `REDISCLI_AUTH`, and in `redis-cli -h rfrm-redis-cache.tenant-academy` type `SET stock:42 "in stock: 7" EX 600`, then `GET stock:42`.'),
           check: (f) => {
             const v = value(f.c);
             return v !== undefined && !!typedOk(f.c, /^redis-cli\b.*rfrm-redis-cache/, [JSON.stringify(v)]);
@@ -154,7 +154,7 @@ export const redisCache: CozyLab = {
       minutes: '20–25',
       body: [
         bi(
-          'Узнайте имя основного пода по столбцу REDISFAILOVERS-ROLE команды `kubectl get pods -n tenant-academy -L redisfailovers-role` и удалите этот под командой `kubectl delete pod -n tenant-academy` с его именем. Уровень доступа `admin` разрешает удалять поды своего тенанта. Приложение, которое в этот момент держало соединение с этим подом, получило бы от `redis-cli` ответ `Error: Server closed the connection`: сервер на другом конце остановился.',
+          'Узнайте имя основного пода по столбцу REDISFAILOVERS-ROLE команды `kubectl get pods -n tenant-academy -L redisfailovers-role` и удалите этот под командой `kubectl delete pod -n tenant-academy` с его именем. Уровень доступа `admin` разрешает удалять поды своего тенанта. Приложение, у которого в этот момент было открыто соединение с этим подом, получило бы от `redis-cli` ответ `Error: Server closed the connection`: сервер на другом конце остановился.',
           'Find the name of the primary’s pod in the REDISFAILOVERS-ROLE column of `kubectl get pods -n tenant-academy -L redisfailovers-role` and delete that pod with `kubectl delete pod -n tenant-academy` and its name. The `admin` access level allows deleting the pods of your tenant. A client that held a connection to that pod at this moment would get `Error: Server closed the connection` from `redis-cli`: the server at the other end has stopped.',
         ),
         bi(
@@ -173,7 +173,7 @@ export const redisCache: CozyLab = {
     },
     {
       id: 'survived',
-      title: bi('Ключ пережил переключение', 'The key survived the switchover'),
+      title: bi('Ключ после переключения', 'The key after the failover'),
       minutes: '25–30',
       body: [
         bi(
@@ -184,8 +184,8 @@ export const redisCache: CozyLab = {
       goals: [
         {
           id: 'survived',
-          text: bi('После переключения адрес rfrm-redis-cache отвечает как основной экземпляр, и ключ читается', 'After the switchover the address `rfrm-redis-cache` answers as the primary, and the key reads'),
-          hint: bi('Подключитесь тем же клиентом и с тем же паролем, что в части «Ключ в кэше», спросите у Redis его роль и прочитайте ключ. Если ключ пропал, вспомните, на сколько секунд вы его записывали.', 'Connect with the same client and password as in the part “A key in the cache”, ask Redis for its role and read the key. If the key is gone, recall for how many seconds you wrote it.'),
+          text: bi('После переключения адрес rfrm-redis-cache отвечает как основной экземпляр, и ключ читается', 'After the failover the address `rfrm-redis-cache` answers as the primary, and the key reads'),
+          hint: bi('Подключитесь тем же клиентом и с тем же паролем в `REDISCLI_AUTH`, что в части «Ключ в кэше», спросите у Redis его роль и прочитайте ключ. Если ключ пропал, вспомните, на сколько секунд вы его записывали.', 'Connect with the same client and password as in the part “A key in the cache”, ask Redis for its role and read the key. If the key is gone, recall for how many seconds you wrote it.'),
           check: (f) => {
             const at = f.done.get('killed');
             const v = value(f.c);

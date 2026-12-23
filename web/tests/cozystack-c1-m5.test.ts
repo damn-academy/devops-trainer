@@ -38,3 +38,14 @@ it('names the objects as the 1.8.0 charts and golden 05-redis.txt do', () => {
   // The golden output is quoted, not invented.
   expect(all).toContain('rfs-redis-cache-74d474fd-6wpml');
 });
+
+it('keeps the review round of 23.12.2026 fixes of module 5', () => {
+  const all = JSON.stringify(M5_LESSONS);
+  // Course terms: Kafka partitions and replicas, a failover (not a switchover) after a crash.
+  expect(all).not.toMatch(/разделы? топика|копи[ия] раздела|switchover/);
+  // ЭКС-5/2: RabbitMQ queues are classic by default; persistence needs delivery mode 2.
+  for (const fact of ['x-queue-type', 'delivery mode 2']) expect(all, fact).toContain(fact);
+  // МЕТ-4/1: the final lesson ends with questions about the learner's own work.
+  const final = M5_LESSONS.find((l) => l.id === 'cozystack-app-teams.m5-final')!;
+  expect(final.sections.map((s) => (s as { id?: string }).id)).toContain('transfer');
+});

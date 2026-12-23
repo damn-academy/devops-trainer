@@ -72,7 +72,7 @@ describe.skipIf(!enabled)('C1 labs end to end', () => {
   });
 
   lab('c1.own-tenant')('c1.own-tenant', () => {
-    it('reaches every goal; a deleted and reordered database does not count', async () => {
+    it('reaches every goal; lowering the pending order is not enough, the database is ordered again', async () => {
       const lab = await h.start('c1.own-tenant');
       expect(h.home.identity).toBe('academy-admin');
       const q = await h.run('kubectl get resourcequota -n tenant-academy');
@@ -94,12 +94,17 @@ describe.skipIf(!enabled)('C1 labs end to end', () => {
       expect((await h.run('kubectl get clusters.postgresql.cnpg.io -n tenant-academy')).out).toMatch(/forbidden/i);
       expect((await h.run(`kubectl get postgreses.apps.cozystack.io -n tenant-academy reports -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.reason}: {.message}{"\\n"}{end}'`)).out).toContain("Running 'install' action with timeout of 10m0s");
       await h.reach(lab, 'big-event', 30_000);
-      // Wrong path: 5 CPUs fit the instance but not the hook jobs (one CPU, one job at a time).
-      h.home.files['postgres-reports.yaml'] = h.home.files['postgres-reports.yaml'].replace('cpu: "6"', 'cpu: "5"');
+      // Wrong path: lowering the size of the pending order does not start it, because the
+      // initdb job keeps its 6-CPU pod template (CloudNativePG 1.30.0 waits for it; ФАК-1/9).
+      h.home.files['postgres-reports.yaml'] = h.home.files['postgres-reports.yaml'].replace('cpu: "6"', 'cpu: "4"');
       expect((await h.run('kubectl apply -f postgres-reports.yaml')).code).toBe(0);
       await sleep(60_000);
       expect(await h.holds(lab, 'fixed')).toBe(false);
-      h.home.files['postgres-reports.yaml'] = h.home.files['postgres-reports.yaml'].replace('cpu: "5"', 'cpu: "4"');
+      // The tenant administrator may not touch jobs.
+      expect((await h.run('kubectl delete job -n tenant-academy postgres-reports-1-initdb')).out).toMatch(/forbidden/i);
+      // Right path: delete the empty database and order it again within the quota.
+      expect((await h.run('kubectl delete postgreses.apps.cozystack.io -n tenant-academy reports')).code).toBe(0);
+      await h.until('reports gone', async () => !/\breports\b/.test((await h.run('kubectl get postgreses.apps.cozystack.io -n tenant-academy')).out), 600_000);
       expect((await h.run('kubectl apply -f postgres-reports.yaml')).code).toBe(0);
       await h.reach(lab, undefined, 600_000);
     }, 1_200_000);
@@ -108,7 +113,7 @@ describe.skipIf(!enabled)('C1 labs end to end', () => {
   lab('c1.change-app')('c1.change-app', () => {
     it('reaches every goal; the shrink left in place does not count as restored', async () => {
       const lab = await h.start('c1.change-app');
-      await h.run('writer postgres-orders-rw.tenant-academy');
+      await h.run('writer -U web postgres-orders-rw.tenant-academy orders ticks');
       await sleep(4500);
       await h.reach(lab, 'writer-on', 30_000);
       h.fill('orders-change.yaml', { size: '4Gi', resourcesPreset: 't1.small' });
@@ -124,7 +129,7 @@ describe.skipIf(!enabled)('C1 labs end to end', () => {
       expect(await h.pick(lab, 'c1.change-app/rolled-order', 0)).toBe(true);
       await h.reach(lab, 'rolled-order', 120_000);
       await h.run('writer stop');
-      await h.run("psql -h postgres-orders-rw.tenant-academy app -c 'select count(*) from ticks'");
+      await h.run("psql -h postgres-orders-rw.tenant-academy -U web orders -c 'select count(*) from ticks'");
       await h.reach(lab, 'counted', 30_000);
       await h.run(`kubectl patch postgreses.apps.cozystack.io -n tenant-academy orders --type=merge -p '{"spec":{"size":"2Gi"}}'`);
       await h.until('shrink refused in the conditions', async () => /can'{1,2}t\s+shrink\s+existing\s+storage\s+from\s+4Gi\s+to\s+2Gi/.test((await h.run('kubectl get postgreses.apps.cozystack.io -n tenant-academy orders -o yaml')).out), 240_000);

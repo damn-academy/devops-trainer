@@ -19,6 +19,7 @@ import { M11_CONCEPTS, M11_EXPLAINERS, M11_LESSONS, M11_MODULE, M11_QUIZ } from 
 import { M12_CONCEPTS, M12_EXPLAINERS, M12_LESSONS, M12_MODULE, M12_QUIZ } from './m12';
 import { FINAL_LESSONS, FINAL_QUIZ } from './final';
 import { C1_EXAMS } from './exam';
+import { c1Placement } from './placement';
 
 export const C1_ID = 'cozystack-app-teams';
 
@@ -53,7 +54,7 @@ export const C1_BLOCK: Block = {
   checklistStep: null,
   levels: {
     beginner: bi('Прошли курс «Основы Cozystack»', 'You have done the course Cozystack Fundamentals'),
-    intermediate: bi('Работаете с Kubernetes, Git и контейнерами', 'You work with Kubernetes, Git and containers'),
+    intermediate: bi('Работаете с Kubernetes, Git, контейнерами и Terraform', 'You work with Kubernetes, Git, containers and Terraform'),
     experienced: bi('Запускаете сервисы в Kubernetes в продакшене', 'You run services on Kubernetes in production'),
   },
   modules: C1_ALL_MODULES,
@@ -62,5 +63,5 @@ export const C1_BLOCK: Block = {
     en: [{ title: 'Cozystack documentation v1.8', url: 'https://cozystack.io/docs/v1.8/' }],
     ru: [{ title: 'Cozystack documentation v1.8', url: 'https://cozystack.io/docs/v1.8/' }],
   },
-  placement: [],
+  placement: c1Placement([M1_QUIZ, M2_QUIZ, M3_QUIZ, M4_QUIZ, M5_QUIZ, M6_QUIZ, M7_QUIZ, M8_QUIZ, M9_QUIZ, M10_QUIZ, M11_QUIZ, M12_QUIZ]),
 };

@@ -233,13 +233,10 @@ export function startCnpg(kube: Kube, onLog: (s: string) => void = () => {}, ste
       // A restored instance already completed bootstrap; do not recreate its hook job.
       if (!await kube.getOr(`/api/v1/namespaces/${ns}/pods/${c.metadata.name}-${i}`)) {
         const want = job(c, i, i === 1 ? 'initdb' : 'join');
-        // A bootstrap job left from an earlier spec whose pod the quota keeps refusing is replaced
-        // when the Cluster's resources change (the learner lowers the size of a pending order).
-        const old = await kube.getOr(`/apis/batch/v1/namespaces/${ns}/jobs/${want.metadata.name}`);
-        if (old && !(old.status?.succeeded > 0) && JSON.stringify(old.spec?.template?.spec?.containers?.[0]?.resources ?? {}) !== JSON.stringify(want.spec.template.spec.containers[0].resources)) {
-          await kube.del(`/apis/batch/v1/namespaces/${ns}/jobs/${want.metadata.name}`, { propagationPolicy: 'Background' }).catch(() => {});
-          for (let k = 0; k < 40 && await kube.getOr(`/apis/batch/v1/namespaces/${ns}/jobs/${want.metadata.name}`); k++) await sleep(250);
-        }
+        // A bootstrap job left from an earlier spec is not replaced: CloudNativePG 1.30.0 waits while a
+        // job has no completion and deletes only completed ones (cluster_controller.go, runningJobNames;
+        // cluster_cleanup.go), and a Job's pod template is immutable. A pending order whose initdb pod the
+        // quota refuses stays pending after its size is lowered; it is deleted and ordered again (ФАК-1/9).
         await ensure(`/apis/batch/v1/namespaces/${ns}/jobs`, want);
         await waitJob(c, `${c.metadata.name}-${i}-${i === 1 ? 'initdb' : 'join'}`);
         // CloudNativePG removes a bootstrap job once it succeeded: a ready cluster lists no

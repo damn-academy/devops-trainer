@@ -147,7 +147,7 @@ export const mariadbBilling: CozyLab = {
       body: [
         bi(
           'У MariaDB в версии 1.8.0 нет Credentials API: пароли пользователей чарт сам создаёт и кладёт в Secret `mariadb-billing-credentials`, по ключу на пользователя и ещё ключ `root`. Объекты Secret администратор тенанта не читает, а секреты приложений отдаёт ему `tenantsecrets`. Выведите их список командой `kubectl get tenantsecrets -n tenant-academy` и достаньте пароль `app` командой `kubectl get tenantsecret -n tenant-academy mariadb-billing-credentials -o jsonpath=\'{.data.app}\' | base64 -d`. Для сравнения наберите `kubectl get secret -n tenant-academy mariadb-billing-credentials` и прочитайте отказ.',
-          'MariaDB in version 1.8.0 has no Credentials API: the chart creates the users’ passwords itself and puts them into the Secret `mariadb-billing-credentials`, one key per user plus the key `root`. A tenant administrator does not read Secret objects, and the applications’ secrets come to them through `tenantsecrets`. List them with `kubectl get tenantsecrets -n tenant-academy` and get the password of `app` with `kubectl get tenantsecret -n tenant-academy mariadb-billing-credentials -o jsonpath=\'{.data.app}\' | base64 -d`. For comparison, type `kubectl get secret -n tenant-academy mariadb-billing-credentials` and read the refusal.',
+          'In Cozystack 1.8.0, MariaDB has no Credentials API: the chart creates the users’ passwords itself and puts them into the Secret `mariadb-billing-credentials`, one key per user plus the key `root`. A tenant administrator does not read Secret objects, and the applications’ secrets come to them through `tenantsecrets`. List them with `kubectl get tenantsecrets -n tenant-academy` and get the password of `app` with `kubectl get tenantsecret -n tenant-academy mariadb-billing-credentials -o jsonpath=\'{.data.app}\' | base64 -d`. For comparison, type `kubectl get secret -n tenant-academy mariadb-billing-credentials` and read the refusal.',
         ),
       ],
       goals: [
@@ -176,7 +176,7 @@ export const mariadbBilling: CozyLab = {
       goals: [
         {
           id: 'primary',
-          text: bi('Основной экземпляр назвал своё имя', 'The primary told its name'),
+          text: bi('Основной экземпляр назвал своё имя', 'The primary reported its name'),
           hint: bi('Наберите `mysql -h mariadb-billing-primary.tenant-academy -u app -p invoices`, введите пароль и выполните `SELECT @@hostname;`.', 'Type `mysql -h mariadb-billing-primary.tenant-academy -u app -p invoices`, enter the password and run `SELECT @@hostname;`.'),
           check: (f) => f.c.typed.some((x) => x.who === WHO && /(^|\s)mysql\b.*mariadb-billing-primary/.test(x.line) && /@@hostname\s*\n\s*mariadb-billing-\d+/.test(x.out)),
         },

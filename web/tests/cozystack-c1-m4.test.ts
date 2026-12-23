@@ -35,3 +35,19 @@ it('explains each database before its lab (review-01, item 5)', () => {
   // The chart adds the user `backup` and keeps all ClickHouse pods of one installation on different nodes.
   for (const fact of ['`backup`', 'на разные узлы', 'on different nodes']) expect(ch, fact).toContain(fact);
 });
+
+it('keeps the review round of 23.12.2026 fixes of module 4', () => {
+  const ch = JSON.stringify(M4_LESSONS.find((l) => l.id === 'cozystack-app-teams.clickhouse-tables'));
+  // ЭКС-5/1: shards need a Distributed table; ЭКС-2/4: a password in the order is readable from the `view` level up.
+  for (const fact of ['Distributed', 'начиная с уровня `view`', 'from the `view` level up']) expect(ch, fact).toContain(fact);
+  // ЗАД-2/2: one right order, the wait for readiness is part of the write step.
+  const path = M4_QUIZ.find((q) => q.id === 'cozy.q.c1-m4f-path') as { steps: { id: string }[] };
+  expect(path.steps.map((s) => s.id)).toEqual(['apply', 'secret', 'config', 'write']);
+  // ЗАД-11/2: every form of a Service address is accepted.
+  const client = M4_QUIZ.find((q) => q.id === 'cozy.q.c1-m4f-client') as { answers: string[] };
+  expect(client.answers).toContain('chendpoint-clickhouse-analytics.tenant-academy.svc.cluster.local');
+  // ЗАД-13/1: cozy.clickhouse is introduced by the next lesson.
+  expect((M4_QUIZ.find((q) => q.id === 'cozy.q.c1-m4-match') as { concepts: string[] }).concepts).not.toContain('cozy.clickhouse');
+  // ФАК-1/14: mariadb-operator, not the chart, creates the Services.
+  expect(JSON.stringify(M4_LESSONS.find((l) => l.id === 'cozystack-app-teams.which-database'))).toContain('Все Service базы создаёт mariadb-operator');
+});

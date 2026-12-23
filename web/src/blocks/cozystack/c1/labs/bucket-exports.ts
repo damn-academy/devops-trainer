@@ -8,7 +8,14 @@
 // bucket-<name>-<user>-credentials rendered by the release bucket-<name>-system
 // only when the COSI Secret exists at render time), tenant roles (no
 // objectstorage.k8s.io rights; the Tenant academy lives in tenant-root, so
-// its spec.seaweedfs is changed by an administrator of the parent tenant).
+// its spec.seaweedfs is changed by a super-admin of the parent tenant: the
+// admin role has no rights on tenants). The bucket chart takes the claim's
+// class from cozystack-values on every render and Flux upgrades the release
+// when those values change, so after the store is turned on the claim may be
+// moved to tenant-academy without a new order; whether COSI then provisions
+// a claim that had already failed needs a live run, so the lab asks to order
+// again only if WorkloadsReady stays False, and the goal does not demand a
+// delete (review round 23.12.2026, ФАК-1/15).
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
@@ -51,8 +58,8 @@ export const bucketExports: CozyLab = {
   id: 'c1.bucket-exports',
   title: bi('Бакет для выгрузок', 'A bucket for exports'),
   intro: bi(
-    'Партнёры ждут ночные выгрузки заказов. Вы закажете бакет `exports` в тенанте, где хранилище ещё не включено, найдёте причину, по которой бакет не создаётся, включите тенанту хранилище от имени администратора платформы, закажете бакет заново, загрузите файл выгрузки и проверите, что только читающий пользователь загрузить файл не может.',
-    'Partners are waiting for the nightly order exports. You will order the bucket `exports` in a tenant where the store is not turned on yet, find the reason the bucket is not created, turn on the store for the tenant as the platform administrator, order the bucket again, upload an export file and check that the read-only user cannot upload.',
+    'Партнёры ждут ночные выгрузки заказов. Вы закажете бакет `exports` в тенанте, где хранилище ещё не включено, найдёте причину, по которой бакет не создаётся, включите тенанту хранилище от имени администратора платформы, добьётесь, чтобы бакет создался в новом хранилище, загрузите файл выгрузки и проверите, что только читающий пользователь загрузить файл не может.',
+    'Partners are waiting for the nightly order exports. You will order the bucket `exports` in a tenant where the store is not turned on yet, find the reason the bucket is not created, turn on the store for the tenant as the platform administrator, get the bucket created in the new store, upload an export file and check that the read-only user cannot upload.',
   ),
   identity: 'academy-admin',
   panel: 'terminal',
@@ -96,7 +103,7 @@ export const bucketExports: CozyLab = {
     },
     {
       id: 'cause',
-      title: bi('Причина глазами тенанта', 'The cause as the tenant sees it'),
+      title: bi('Что видит тенант', 'What the tenant sees'),
       minutes: '8–14',
       body: [
         bi(
@@ -123,12 +130,12 @@ export const bucketExports: CozyLab = {
       minutes: '14–20',
       body: [
         bi(
-          'Объект Tenant тенанта academy лежит в пространстве имён `tenant-root`, поэтому включить ему хранилище может только тот, у кого есть права в корневом тенанте. На платформе «Веллума» это администратор платформы. Переключитесь на роль администратора платформы в строке над терминалом и включите тенанту academy собственный SeaweedFS: `kubectl patch tenants.apps.cozystack.io academy -n tenant-root --type=merge -p \'{"spec":{"seaweedfs":true}}\'`.',
-          'The Tenant object of tenant academy lives in the namespace `tenant-root`, so only someone with rights in the root tenant can turn on a store for it. On Vellum’s platform that is the platform administrator. Switch to the platform administrator’s role in the bar above the terminal and turn on a SeaweedFS of academy’s own: `kubectl patch tenants.apps.cozystack.io academy -n tenant-root --type=merge -p \'{"spec":{"seaweedfs":true}}\'`.',
+          'Объект Tenant тенанта academy лежит в пространстве имён `tenant-root`, поэтому включить ему хранилище может только пользователь с уровнем доступа `super-admin` в корневом тенанте. На платформе «Веллума» это администратор платформы. Выберите его в строке «Работать как» над терминалом и включите тенанту academy собственный SeaweedFS: `kubectl patch tenants.apps.cozystack.io academy -n tenant-root --type=merge -p \'{"spec":{"seaweedfs":true}}\'`.',
+          'The Tenant object of tenant academy lives in the namespace `tenant-root`, so only a user with the `super-admin` access level in the root tenant can turn on a store for it. On Vellum’s platform that is the platform administrator. Choose this user in the “Act as” bar above the terminal and turn on a SeaweedFS of academy’s own: `kubectl patch tenants.apps.cozystack.io academy -n tenant-root --type=merge -p \'{"spec":{"seaweedfs":true}}\'`.',
         ),
         bi(
-          'Платформа развернёт SeaweedFS в пространстве имён `tenant-academy`, создаст классы `tenant-academy` и `tenant-academy-readonly` и поменяет метку пространства имён. Дождитесь, пока команда `kubectl get hr -n tenant-academy seaweedfs`, которую по-прежнему набирает администратор платформы, покажет READY True, и вернитесь к роли erin.',
-          'The platform deploys SeaweedFS in the namespace `tenant-academy`, creates the classes `tenant-academy` and `tenant-academy-readonly` and changes the namespace label. Wait until `kubectl get hr -n tenant-academy seaweedfs`, still typed as the platform administrator, shows READY True, and switch back to erin’s role.',
+          'Платформа развернёт SeaweedFS в пространстве имён `tenant-academy`, создаст классы `tenant-academy` и `tenant-academy-readonly` и поменяет метку пространства имён. Дождитесь, пока команда `kubectl get hr -n tenant-academy seaweedfs`, которую по-прежнему набирает администратор платформы, покажет READY True, и снова выберите в той же строке erin.',
+          'The platform deploys SeaweedFS in the namespace `tenant-academy`, creates the classes `tenant-academy` and `tenant-academy-readonly` and changes the namespace label. Wait until `kubectl get hr -n tenant-academy seaweedfs`, still typed as the platform administrator, shows READY True, and choose erin in the same bar again.',
         ),
       ],
       goals: [
@@ -142,12 +149,12 @@ export const bucketExports: CozyLab = {
     },
     {
       id: 'reorder',
-      title: bi('Новый заказ и ключи', 'A new order and the keys'),
+      title: bi('Бакет в новом хранилище и ключи', 'The bucket in the new store and the keys'),
       minutes: '20–28',
       body: [
         bi(
-          'Заявка первого бакета по-прежнему ждёт класса `tenant-root`, которого на платформе нет, и ключей для неё драйвер не выдаст. Поэтому от имени erin удалите бакет командой `kubectl delete buckets.apps.cozystack.io -n tenant-academy exports` и закажите его заново командой `kubectl apply -f bucket-exports.yaml`. Файлов в бакете не было, поэтому удалить его можно без опасений. Дождитесь, пока READY и WORKLOADS станут True.',
-          'The first bucket’s claim still waits for the class `tenant-root`, which the platform does not have, and the driver will issue no keys for it. So, as erin, delete the bucket with `kubectl delete buckets.apps.cozystack.io -n tenant-academy exports` and order it again with `kubectl apply -f bucket-exports.yaml`. It held no files, so the team loses nothing. Wait until READY and WORKLOADS are True.',
+          'От имени erin снова посмотрите на бакет командой `kubectl get buckets.apps.cozystack.io -n tenant-academy exports` и на события пространства имён. Чарт бакета берёт имя класса из значений тенанта, поэтому после включения хранилища Flux обновит релиз `bucket-exports`, и чарт перепишет класс в заявке на `tenant-academy`. Если через пару минут WORKLOADS стал True, заявка выполнена в новом хранилище. Если он так и остался False, а предупреждения FailedCreateBucket продолжают появляться, удалите бакет командой `kubectl delete buckets.apps.cozystack.io -n tenant-academy exports` и закажите его заново командой `kubectl apply -f bucket-exports.yaml`. Файлов в бакете не было, потому что он так и не был создан, поэтому удалять его безопасно. В обоих случаях дождитесь, пока READY и WORKLOADS станут True.',
+          'As erin, look at the bucket again with `kubectl get buckets.apps.cozystack.io -n tenant-academy exports` and at the namespace events. The bucket chart takes the class name from the tenant’s values, so once the store is on, Flux upgrades the release `bucket-exports`, and the chart rewrites the class in the claim to `tenant-academy`. If WORKLOADS turns True within a couple of minutes, the claim is fulfilled in the new store. If it stays False and FailedCreateBucket warnings keep appearing, delete the bucket with `kubectl delete buckets.apps.cozystack.io -n tenant-academy exports` and order it again with `kubectl apply -f bucket-exports.yaml`. The bucket held no files, since it was never created, so the team loses nothing. Either way, wait until READY and WORKLOADS are True.',
         ),
         bi(
           'Прочитайте ключи `uploader` через `tenantsecrets`: `kubectl get tenantsecret -n tenant-academy bucket-exports-uploader-credentials -o yaml`. Значения в разделе `data` закодированы в base64; cozystack-api 1.8.0 повторяет их в том же виде в разделе `stringData`, но читать стоит `data`, как и у обычного Secret. Каждое из полей `accessKey`, `secretKey`, `endpoint` и `bucketName` можно раскодировать командой с `-o jsonpath=\'{.data.accessKey}\' | base64 -d`. Если секрета нет и через минуту после того, как бакет стал готов, релиз `bucket-exports-system` установился раньше, чем драйвер выдал ключи. Тогда, как советовал прошлый урок, измените заказ так, чтобы значения релиза поменялись, например добавьте в `users` ещё одного пользователя и снова примените файл. Секрета самого нового пользователя после этого может не оказаться по той же причине: релиз установился раньше, чем драйвер выдал ему ключи, и секрет появится только при следующем изменении заказа. Другой путь есть у платформенной команды: администратор платформы ставит релизу `bucket-exports-system` аннотации `reconcile.fluxcd.io/requestedAt` и `reconcile.fluxcd.io/forceAt` с одним и тем же значением, и Flux устанавливает его заново.',
@@ -157,11 +164,12 @@ export const bucketExports: CozyLab = {
       goals: [
         {
           id: 'reordered',
-          text: bi('Бакет exports заказан заново и готов', 'The bucket `exports` is ordered again and is ready'),
-          hint: bi('Наберите `kubectl delete buckets.apps.cozystack.io -n tenant-academy exports`, затем `kubectl apply -f bucket-exports.yaml`, и дождитесь True в столбцах READY и WORKLOADS.', 'Type `kubectl delete buckets.apps.cozystack.io -n tenant-academy exports`, then `kubectl apply -f bucket-exports.yaml`, and wait for True under READY and WORKLOADS.'),
+          text: bi('Бакет exports создан в хранилище academy и готов', 'The bucket `exports` is created in academy’s store and is ready'),
+          hint: bi('Наберите `kubectl get buckets.apps.cozystack.io -n tenant-academy exports`. Если WORKLOADS через пару минут так и остался False, наберите `kubectl delete buckets.apps.cozystack.io -n tenant-academy exports`, затем `kubectl apply -f bucket-exports.yaml`, и дождитесь True в столбцах READY и WORKLOADS.', 'Type `kubectl get buckets.apps.cozystack.io -n tenant-academy exports`. If WORKLOADS is still False after a couple of minutes, type `kubectl delete buckets.apps.cozystack.io -n tenant-academy exports`, then `kubectl apply -f bucket-exports.yaml`, and wait for True under READY and WORKLOADS.'),
+          // No delete is demanded: the claim may move to the new class with the release upgrade (ФАК-1/15).
           check: (f) => {
             const a = app(f.c, 'Bucket', 'exports');
-            return f.done.has('seaweedfs') && usersOk(f.c) && isTrue(a) && isTrue(a, 'workloadsReady') && !!typedOk(f.c, /\bdelete\s+buckets?(\.apps\.cozystack\.io)?\b.*\bexports\b/);
+            return f.done.has('seaweedfs') && usersOk(f.c) && isTrue(a) && isTrue(a, 'workloadsReady');
           },
         },
         {

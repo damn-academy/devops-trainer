@@ -90,6 +90,8 @@ export function passwordRun(p: Params): Frame<PwState>[] {
   let next = 2;
   let gen = 0;
   let tries = 0;
+  // Whether any mint happened yet: an empty hand then means a revoke, not a mint never sent.
+  let minted = false;
   const push = (id: string, caption: Bi, focus: Place, patch: Partial<PwState> = {}) => {
     const lit = s.lit.includes(focus) ? s.lit : [...s.lit, focus];
     s = { ...s, attempt: undefined, env: undefined, lit, ...patch };
@@ -97,7 +99,7 @@ export function passwordRun(p: Params): Frame<PwState>[] {
   };
 
   push('start', cap(
-    'Сервис orders-api в кластере команды работает от имени пользователя web. Каждый из трёх его подов держит по два открытых соединения с базой orders, а пароль pw-1 поды прочитали из Secret orders-db, когда запускались.',
+    'Сервис orders-api в кластере команды работает от имени пользователя web. У каждого из трёх его подов по два открытых соединения с базой orders, а пароль pw-1 поды прочитали из Secret orders-db, когда запускались.',
     'The service orders-api in the team’s cluster runs as the user web. Each of its three pods keeps two open connections to the database orders, and the pods read the password pw-1 from the Secret orders-db when they started.',
   ), 'service');
   push('goal', cap(
@@ -130,6 +132,7 @@ export function passwordRun(p: Params): Frame<PwState>[] {
   parseSeq(p.seq).forEach((step, i) => {
     const n = `${step}-${i}`;
     if (step === 'mint-web' || step === 'mint-web2') {
+      minted = true;
       const u: User = step === 'mint-web' ? 'web' : 'web2';
       const pw = next++;
       const old = s.db[u];
@@ -140,12 +143,12 @@ export function passwordRun(p: Params): Frame<PwState>[] {
       const was = s.pods.find((x) => x.user === u)?.pw;
       push(`${n}-apply`, !inUse(s, u)
         ? cap(
-          `Через несколько секунд CloudNativePG применяет пароль pw-${pw} в базе, и роль ${u} принимает его. Сервис под ${u} пока не работает, поэтому для него ничего не изменилось.`,
+          `Через несколько секунд CloudNativePG применяет пароль pw-${pw} в базе, и роль ${u} принимает его. Сервис пока не работает от имени ${u}, поэтому для него ничего не изменилось.`,
           `Within a few seconds CloudNativePG applies the password pw-${pw} in the database, and the role ${u} accepts it. The service does not run as ${u} yet, so nothing changed for it.`,
         )
         : old !== null
           ? cap(
-            `Через несколько секунд CloudNativePG применяет пароль pw-${pw} в базе, и роль ${u} больше не принимает прежний пароль pw-${old}. Сервис по-прежнему работает под ${u} со старым паролем, и это заметно не сразу: PostgreSQL проверяет пароль только при входе, поэтому открытые соединения остаются.`,
+            `Через несколько секунд CloudNativePG применяет пароль pw-${pw} в базе, и роль ${u} больше не принимает прежний пароль pw-${old}. Сервис по-прежнему работает от имени ${u} со старым паролем, и это заметно не сразу: PostgreSQL проверяет пароль только при входе, поэтому открытые соединения остаются.`,
             `Within a few seconds CloudNativePG applies the password pw-${pw} in the database, and the role ${u} no longer accepts the previous password pw-${old}. The service still runs as ${u} with the old password, and this does not show at once: PostgreSQL checks the password only at login, so the open connections stay.`,
           )
           : cap(
@@ -157,21 +160,26 @@ export function passwordRun(p: Params): Frame<PwState>[] {
       const u: User = step === 'revoke-web' ? 'web' : 'web2';
       push(n, inUse(s, u)
         ? cap(
-          `Администратор отзывает пароль ${u} запросом revoke. Платформа записывает в базу случайный пароль, которого никто не получает, а Credential переходит в состояние Revoked. Сервис всё ещё работает под ${u}, и его пароль pw-${s.pods.find((x) => x.user === u)!.pw} перестаёт подходить.`,
+          `Администратор отзывает пароль ${u} запросом revoke. Платформа записывает в базу случайный пароль, которого никто не получает, а Credential переходит в состояние Revoked. Сервис всё ещё работает от имени ${u}, и его пароль pw-${s.pods.find((x) => x.user === u)!.pw} перестаёт подходить.`,
           `The administrator revokes the password of ${u} with a revoke request. The platform writes a random password nobody receives into the database, and the Credential moves to the state Revoked. The service still runs as ${u}, and its password pw-${s.pods.find((x) => x.user === u)!.pw} stops working.`,
         )
         : cap(
-          `Администратор отзывает пароль ${u} запросом revoke. Платформа записывает в базу случайный пароль, которого никто не получает, а Credential переходит в состояние Revoked. Сервис под ${u} уже не работает, поэтому отзыв его не задевает, а утёкший пароль больше никому не пригодится.`,
-          `The administrator revokes the password of ${u} with a revoke request. The platform writes a random password nobody receives into the database, and the Credential moves to the state Revoked. The service no longer runs as ${u}, so the revoke does not touch it, and a leaked password is of no use to anyone any more.`,
+          `Администратор отзывает пароль ${u} запросом revoke. Платформа записывает в базу случайный пароль, которого никто не получает, а Credential переходит в состояние Revoked. Сервис уже не работает от имени ${u}, поэтому отзыв его не задевает, а пароль, который мог стать известен посторонним, больше никому не пригодится.`,
+          `The administrator revokes the password of ${u} with a revoke request. The platform writes a random password nobody receives into the database, and the Credential moves to the state Revoked. The service no longer runs as ${u}, so the revoke does not touch it, and a password that may have leaked is of no use to anyone any more.`,
         ), 'api', { cred: { ...s.cred, [u]: 'Revoked' }, db: { ...s.db, [u]: null }, held: s.held?.user === u ? null : s.held, env: { from: 'api', to: 'db', lines: [`${u}: revoke`] } });
       attempt(`${n}-try`, null);
     } else if (step === 'secret') {
       const held = s.held;
       if (!held) {
-        push(n, cap(
-          'Администратору нечего записать в Secret orders-db: после последнего отзыва он не получил ни одного нового пароля, а прежние пароли платформа второй раз не показывает.',
-          'The administrator has nothing to write into the Secret orders-db: since the last revoke they have received no new password, and the platform does not show earlier passwords a second time.',
-        ), 'secret');
+        push(n, minted
+          ? cap(
+            'Администратору нечего записать в Secret orders-db: выданный пароль он отозвал, нового с тех пор не получал, а прежние пароли платформа второй раз не показывает.',
+            'The administrator has nothing to write into the Secret orders-db: they revoked the password they had been issued, have received no new one since, and the platform does not show earlier passwords a second time.',
+          )
+          : cap(
+            'Администратору нечего записать в Secret orders-db: он ещё не отправил ни одного запроса mint, поэтому нового пароля у него нет, а пароль pw-1 платформа второй раз не показывает.',
+            'The administrator has nothing to write into the Secret orders-db: they have not sent a single mint request yet, so they hold no new password, and the platform does not show the password pw-1 a second time.',
+          ), 'secret');
       } else {
         push(n, cap(
           `Администратор записывает пользователя ${held.user} и пароль pw-${held.pw} в Secret orders-db кластера команды. Поды сервиса прочитали Secret, когда запускались, поэтому продолжают работать с прежним значением.`,
@@ -198,6 +206,11 @@ export function passwordRun(p: Params): Frame<PwState>[] {
           `Новые поды пытаются войти как ${sec.user} с паролем pw-${sec.pw}, но база этот пароль не принимает, и каждый под получает отказ. У сервиса не осталось ни одного соединения с базой: это простой, пока в Secret не окажется действующий пароль.`,
           `The new pods try to sign in as ${sec.user} with the password pw-${sec.pw}, but the database does not accept it, and every pod is refused. The service has no connection to the database left: this is downtime until the Secret holds a working password.`,
         ), 'db', { pods, log, fails: s.fails + (ok ? 0 : 3), env: { from: 'service', to: 'db', lines: [`${sec.user} / pw-${sec.pw}`, ok ? 'ok' : 'FATAL'], bad: !ok } });
+      // Why the rollout did not stop at the first pod that failed to sign in (review round 23.12.2026, СХЕ-1/3).
+      if (!ok) push(`${n}-probe`, cap(
+        'Замена не остановилась на первом поде, потому что у этого сервиса нет проверки готовности, которая зависит от базы: Kubernetes считал каждый новый под готовым сразу после запуска и удалял следующий старый. Будь у сервиса такая проверка, замена остановилась бы на первом новом поде, а старые поды продолжили бы работать.',
+        'The rollout did not stop at the first pod, because this service has no readiness probe that depends on the database: Kubernetes counted every new pod as ready as soon as it started and removed the next old one. With such a probe the rollout would stop at the first new pod, and the old pods would keep working.',
+      ), 'service');
     }
   });
   return out;
@@ -239,7 +252,7 @@ const narrow = (): Layout => {
 const LAYOUTS = { wide: wide(), narrow: narrow() };
 const layoutOf = (n: boolean) => (n ? LAYOUTS.narrow : LAYOUTS.wide);
 
-// The state of a Credential is told by its text colour: a green or red frame means a block acting now or a refused login.
+// The state of a Credential is told by its text color: a green or red frame means a block acting now or a refused login.
 const ORIGIN_TXT: Record<Origin, string> = { NotIssued: 'dx-small dx-muted', Minted: 'dx-small dx-okt', Revoked: 'dx-small dx-errt' };
 
 function draw(g: SVGGElement, f: Frame<PwState>, v: { narrow?: boolean; p: Params; animate: boolean }) {
@@ -340,7 +353,7 @@ function draw(g: SVGGElement, f: Frame<PwState>, v: { narrow?: boolean; p: Param
 }
 
 const card = (title: Bi | string, what: [string, string], who: [string, string], see?: string) => ({ title, what: bi(what[0], what[1]), who: bi(who[0], who[1]), ...(see ? { see } : {}) });
-const POD_CARD = card(bi('Под сервиса', 'A pod of the service'), ['Один из трёх подов Deployment orders-api. Под прочитал пользователя и пароль из Secret orders-db, когда запускался, и держит несколько открытых соединений с базой. Когда пулу нужно новое соединение, под входит в базу заново, и только тогда база проверяет пароль. Жёлтая рамка означает, что пароль пода база уже не примет.', 'One of the three pods of Deployment orders-api. The pod read the user and the password from the Secret orders-db when it started, and it keeps a few open connections to the database. When the pool needs a new connection, the pod signs in again, and only then does the database check the password. A yellow frame means that the database will no longer accept the pod’s password.'], ['Под создаёт контроллер Deployment в кластере команды.', 'The Deployment controller in the team’s cluster creates the pod.'], 'kubectl get pods -l app=orders-api');
+const POD_CARD = card(bi('Под сервиса', 'A pod of the service'), ['Один из трёх подов Deployment orders-api. Под прочитал пользователя и пароль из Secret orders-db, когда запускался, и поддерживает несколько открытых соединений с базой. Когда пулу нужно новое соединение, под входит в базу заново, и только тогда база проверяет пароль. Жёлтая рамка означает, что пароль пода база уже не примет.', 'One of the three pods of Deployment orders-api. The pod read the user and the password from the Secret orders-db when it started, and it keeps a few open connections to the database. When the pool needs a new connection, the pod signs in again, and only then does the database check the password. A yellow frame means that the database will no longer accept the pod’s password.'], ['Под создаёт контроллер Deployment в кластере команды.', 'The Deployment controller in the team’s cluster creates the pod.'], 'kubectl get pods -l app=orders-api');
 
 export const passwordScene: Scene<PwState> = {
   id: 'cozy.x.password-at-work',
@@ -361,12 +374,14 @@ export const passwordScene: Scene<PwState> = {
   ],
   actions: [
     { id: 'reset', label: bi('Начать с начала, когда сервис снова работает от имени web с паролем pw-1', 'Start over: the service runs as web with pw-1 again'), apply: (p) => ({ ...p, seq: '-' }) },
-    { id: 'mint-web2', label: bi('Выпустить пароль для web2 (mint)', 'Mint a password for web2'), apply: (p) => ({ ...p, seq: addStep(p.seq, 'mint-web2') }), when: (p) => parseSeq(p.seq).length < MAX_STEPS },
-    { id: 'mint-web', label: bi('Выпустить новый пароль для web (mint)', 'Mint a new password for web'), apply: (p) => ({ ...p, seq: addStep(p.seq, 'mint-web') }), when: (p) => parseSeq(p.seq).length < MAX_STEPS },
+    { id: 'mint-web2', label: bi('Выдать пароль для web2 (mint)', 'Mint a password for web2'), apply: (p) => ({ ...p, seq: addStep(p.seq, 'mint-web2') }), when: (p) => parseSeq(p.seq).length < MAX_STEPS },
+    { id: 'mint-web', label: bi('Выдать новый пароль для web (mint)', 'Mint a new password for web'), apply: (p) => ({ ...p, seq: addStep(p.seq, 'mint-web') }), when: (p) => parseSeq(p.seq).length < MAX_STEPS },
     { id: 'secret', label: bi('Записать выданный пароль в Secret сервиса', 'Write the minted password into the service’s Secret'), apply: (p) => ({ ...p, seq: addStep(p.seq, 'secret') }), when: (p) => parseSeq(p.seq).length < MAX_STEPS },
     { id: 'restart', label: bi('Перезапустить поды сервиса (rollout restart)', 'Restart the service’s pods (rollout restart)'), apply: (p) => ({ ...p, seq: addStep(p.seq, 'restart') }), when: (p) => parseSeq(p.seq).length < MAX_STEPS },
     { id: 'revoke-web', label: bi('Отозвать пароль web (revoke)', 'Revoke the password of web'), apply: (p) => ({ ...p, seq: addStep(p.seq, 'revoke-web') }), when: (p) => parseSeq(p.seq).length < MAX_STEPS },
     { id: 'revoke-web2', label: bi('Отозвать пароль web2 (revoke)', 'Revoke the password of web2'), apply: (p) => ({ ...p, seq: addStep(p.seq, 'revoke-web2') }), when: (p) => parseSeq(p.seq).length < MAX_STEPS },
+    // At the limit the step buttons go; this one says why and starts over (review round 23.12.2026, СХЕ-6/1).
+    { id: 'limit', label: bi(`Начать с начала, потому что в порядке уже ${MAX_STEPS}\u00a0шагов и больше схема не принимает`, `Start over: the order already has ${MAX_STEPS} steps, the most the diagram takes`), apply: (p) => ({ ...p, seq: '-' }), when: (p) => parseSeq(p.seq).length >= MAX_STEPS },
   ],
   asks: [
     {
@@ -389,7 +404,7 @@ export const passwordScene: Scene<PwState> = {
       prompt: bi('Поды сервиса работают от имени web с паролем из Secret, и база этот пароль принимает. Вы выдаёте web новый пароль, а сервис не трогаете. Что станет с паролем, который лежит в Secret?', 'The service’s pods run as web with the password from the Secret, and the database accepts it. You mint a new password for web and leave the service alone. What becomes of the password in the Secret?'),
       options: [
         { id: 'dead', text: bi('Через несколько секунд он перестанет подходить для новых подключений', 'Within a few seconds it stops working for new connections') },
-        { id: 'both', text: bi('Он будет работать вместе с новым, пока его не отзовут', 'It keeps working alongside the new one until someone revokes it') },
+        { id: 'both', text: bi('Старый пароль будет работать вместе с новым, пока его не отзовут', 'It keeps working alongside the new one until someone revokes it') },
         { id: 'kept', text: bi('Он останется действующим, а новый пароль понадобится только новым подам', 'It stays valid, and the new password is needed only by new pods') },
       ],
       trigger: (c, p) => c.kind === 'action' && c.id === 'mint-web' && usesWorkingWeb(p),
@@ -400,7 +415,7 @@ export const passwordScene: Scene<PwState> = {
   cards: {
     admin: card(bi('Администратор тенанта', 'Tenant administrator'), ['Человек или конвейер с уровнем доступа admin в тенанте academy. Он отправляет запросы mint и revoke к Credentials API и переносит выданный пароль в Secret сервиса. Платформа показывает пароль только ему и только один раз.', 'A person or a pipeline with the admin access level in tenant academy. It sends mint and revoke requests to the Credentials API and carries the minted password into the service’s Secret. The platform shows the password only to it and only once.'], ['Команда «Заказы» назначает этот уровень доступа через группу tenant-academy-admin.', 'The Orders team grants this access level through the group tenant-academy-admin.'], 'kubectl auth can-i create credentials --subresource=mint -n tenant-academy'),
     secret: card('Secret orders-db', ['Secret в кластере, где работает сервис: в нём лежат пользователь и пароль, с которыми сервис входит в базу. Поды читают его в переменные окружения при запуске, поэтому новое значение доходит до сервиса только после перезапуска подов.', 'A Secret in the cluster where the service runs: it holds the user and the password the service signs in to the database with. The pods read it into environment variables at start, so a new value reaches the service only after the pods restart.'], ['Этот Secret создаёт команда «Заказы» в своём кластере.', 'The Orders team creates this Secret in its own cluster.'], 'kubectl get secret orders-db -o yaml'),
-    service: card('Deployment orders-api', ['Сервис заказов работает в трёх подах. Каждый под держит пул соединений с базой orders и открывает новое соединение, когда пулу его не хватает.', 'The order service, running as three pods. Each pod keeps a pool of connections to the orders database and opens a new connection when the pool runs short.'], ['Сервис выкладывает команда «Заказы».', 'The Orders team deploys the service.'], 'kubectl get deployment orders-api'),
+    service: card('Deployment orders-api', ['Сервис заказов работает в трёх подах. Каждый под поддерживает пул соединений с базой orders и открывает новое соединение, когда пулу его не хватает.', 'The order service, running as three pods. Each pod keeps a pool of connections to the orders database and opens a new connection when the pool runs short.'], ['Сервис выкладывает команда «Заказы».', 'The Orders team deploys the service.'], 'kubectl get deployment orders-api'),
     'pod-0': POD_CARD, 'pod-1': POD_CARD, 'pod-2': POD_CARD,
     db: card('Postgres orders', ['База заказов в пространстве имён tenant-academy. При каждом входе PostgreSQL сверяет пароль с проверочным значением роли, а уже открытые соединения не перепроверяет.', 'The orders database in the namespace tenant-academy. At every login PostgreSQL checks the password against the role’s verifier, and it does not recheck connections that are already open.'], ['Команда заказывает базу, а оператор CloudNativePG ведёт её экземпляры и роли.', 'The team orders the database, and the CloudNativePG operator runs its instances and roles.'], 'psql -h postgres-orders-rw.tenant-academy -U web orders'),
     'role-web': card(bi('Роль web', 'Role web'), ['Пользователь web из spec.users базы orders, член роли orders_admin. Его пароль задаёт только Credentials API, а пароль, заданный внутри базы, оператор возвращает к своему.', 'The user web from spec.users of the orders database, a member of the role orders_admin. Only the Credentials API sets its password, and the operator reverts a password set inside the database to its own.'], ['Роль описывает чарт Postgres, а создаёт в базе оператор CloudNativePG.', 'The Postgres chart describes the role, and the CloudNativePG operator creates it in the database.'], 'kubectl get credentials.core.cozystack.io -n tenant-academy'),
@@ -410,7 +425,7 @@ export const passwordScene: Scene<PwState> = {
     'cred-web2': card('postgres-orders.web2', ['Объект Credential пользователя web2. Пока его состояние NotIssued, войти в базу как web2 не может никто.', 'The Credential object of the user web2. While its state is NotIssued, nobody can sign in as web2.'], ['Платформа создаёт его вместе с пользователем.', 'The platform creates it together with the user.'], 'kubectl get credentials.core.cozystack.io -n tenant-academy postgres-orders.web2 -o yaml'),
   },
   size: (n) => layoutOf(n).size,
-  done: bi('Пароль сменён, и сервис не получил ни одного отказа. Нажмите «Начать с начала» в разделе «Действия» и попробуйте другой порядок: отзовите пароль web, пока сервис работает от его имени, или выпустите новый пароль тому же пользователю web.', 'The password is changed, and the service was not refused once. Press “Start over” under “Actions” and try another order: revoke the password of web while the service runs as it, or mint a new password for the same user web.'),
+  done: bi('Пароль сменён, и сервис не получил ни одного отказа. Нажмите «Начать с начала» в разделе «Действия» и попробуйте другой порядок: отзовите пароль web, пока сервис работает от его имени, или выдайте новый пароль тому же пользователю web.', 'The password is changed, and the service was not refused once. Press “Start over” under “Actions” and try another order: revoke the password of web while the service runs as it, or mint a new password for the same user web.'),
   // The completion line follows the order the learner built: a refused login or a leaked password still valid is not a success.
   doneFor(frames) {
     const last = frames[frames.length - 1].state;
@@ -428,7 +443,7 @@ export const passwordScene: Scene<PwState> = {
     if (last.db.web === 1) {
       return {
         ok: false,
-        text: bi('Сервис входит в базу без отказов, но утёкший пароль pw-1 всё ещё действует. Добавьте шаги из раздела «Действия», чтобы перевести сервис на новый пароль и отозвать старый.', 'The service signs in with no refusals, but the leaked password pw-1 still works. Add steps under “Actions” to move the service to a new password and revoke the old one.'),
+        text: bi('Сервис входит в базу без отказов, но пароль pw-1, который видели слишком многие, всё ещё действует. Добавьте шаги из раздела «Действия», чтобы перевести сервис на новый пароль и отозвать старый.', 'The service signs in with no refusals, but the leaked password pw-1 still works. Add steps under “Actions” to move the service to a new password and revoke the old one.'),
       };
     }
     return null;

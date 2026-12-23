@@ -207,10 +207,22 @@ describe('c1.own-tenant follows the live quota', () => {
     expect(optionBi(w.choice.options[0].why, facts(academy('5750m', '5750m', '575m'))).en).toContain('5750m are used');
   });
 
-  it('asks the tenant administrator for nothing it cannot read and tells how long the corrected order takes', () => {
+  it('asks the tenant administrator for nothing it cannot read and has the stuck order deleted and ordered again', () => {
     const text = JSON.stringify(lab.parts);
     expect(text).not.toContain('clusters.postgresql.cnpg.io');
-    expect(lab.parts.find((p) => p.id === 'fix')!.body.map((b) => JSON.stringify(b)).join(' ')).toContain('10m0s');
+    // ФАК-1/9: CloudNativePG does not replace the initdb job, so the fix is a new order, not an edit.
+    const fix = lab.parts.find((p) => p.id === 'fix')!;
+    expect(JSON.stringify(fix.body)).toContain('kubectl delete postgreses.apps.cozystack.io -n tenant-academy reports');
+    expect(JSON.stringify(fix.goals)).not.toContain('replaces the initdb');
+  });
+
+  it('counts the quota event whichever of the two quotas it names (ПРА-3/1)', () => {
+    const g = lab.parts.flatMap((p) => p.goals).find((x) => x.id === 'big-event')!;
+    const ev = (quota: string) => `1s Warning FailedCreate job/postgres-reports-1-initdb Error creating: pods "postgres-reports-1-initdb-x" is forbidden: exceeded quota: ${quota}, requested: limits.cpu=6`;
+    const f = (quota: string): CozyStepFacts => ({ c: { tenants: [], typed: [{ line: 'kubectl get events -n tenant-academy', out: ev(quota), exit: 0, at: 2, who: 'academy-admin' }] } as unknown as CozyFacts, done: new Map([['big-accepted', 1]]), now: 3 });
+    expect(g.check(f('tenant-quota-allocated'))).toBe(true);
+    expect(g.check(f('tenant-quota'))).toBe(true);
+    expect(g.check(f('other-quota'))).toBe(false);
   });
 });
 
