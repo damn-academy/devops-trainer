@@ -492,6 +492,9 @@ spec:
         const r = await observabilityResponse(h.tab, identity(), `/apis/cozystack.io/v1alpha1/namespaces/${NS}/logs/select/logsql/query?query=${encodeURIComponent('"password authentication failed"')}`);
         expect(r?.status).toBe(200);
         expect(await r!.text()).toContain('password authentication failed');
+        // The fix: a new password gives the user sign-in back.
+        const fresh = await mint('watch', 'svc');
+        await sql('psql -h postgres-watch-rw.tenant-academy -U svc app', fresh, []);
       }
     };
 

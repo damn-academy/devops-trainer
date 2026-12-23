@@ -21,7 +21,7 @@
 // Keycloak; the tab's identities stand in for them. Only super-admin writes
 // tenants, so the tenant and its quota come from the platform team (prepare);
 // a tenant cluster takes about 17 CPU of the quota (kcsi-controller, kccm,
-// control plane, etcd), with the databases, Kafka and the restored copies the platform team grants 128 CPU (12.8 of requests), 256Gi and 800Gi; a smaller grant ran out of storage and CPU requests in the end-to-end run.
+// control plane, etcd), with the databases, Kafka and the restored databases the platform team grants 128 CPU (12.8 of requests), 256Gi and 800Gi; a smaller grant ran out of storage and CPU requests in the end-to-end run.
 
 import { bi } from '../../../../core/i18n';
 import type { AppFact, CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
@@ -200,13 +200,20 @@ const rows = (c: CozyFacts, release: string, table: string) => {
 };
 const front = (c: CozyFacts) => c.clusters?.find((x) => x.name === 'front' && x.ns === NS);
 
+type OrdersSpec = { replicas?: number; users?: Record<string, unknown>; databases?: Record<string, { roles?: { admin?: string[]; readonly?: string[] } }>; backup?: { enabled?: boolean; useSystemBucket?: boolean } };
+const ordersSpec = (c: CozyFacts): OrdersSpec | undefined => app(c, 'Postgres', 'orders')?.spec as OrdersSpec | undefined;
+/** The capstone checks the database in three goals, so that an unticked goal names the condition that is missing. */
+export const ordersInstances = (c: CozyFacts) => ready(app(c, 'Postgres', 'orders')) && Number(ordersSpec(c)?.replicas) === 2;
+export const ordersUsers = (c: CozyFacts) => {
+  const s = ordersSpec(c);
+  const roles = s?.databases?.orders?.roles;
+  return !!s?.users?.web && !!s.users?.report && !!roles?.admin?.includes('web') && !!roles?.readonly?.includes('report');
+};
+export const ordersBackups = (c: CozyFacts) => ordersSpec(c)?.backup?.enabled === true && ordersSpec(c)?.backup?.useSystemBucket === true;
+
 /** Postgres `orders`: two instances, users web and report, database orders, backups to the platform bucket. */
 export function ordersDatabase(c: CozyFacts): boolean {
-  const a = app(c, 'Postgres', 'orders');
-  if (!ready(a)) return false;
-  const s = a!.spec as { replicas?: number; users?: Record<string, unknown>; databases?: Record<string, { roles?: { admin?: string[]; readonly?: string[] } }>; backup?: { enabled?: boolean; useSystemBucket?: boolean } };
-  const roles = s.databases?.orders?.roles;
-  return Number(s.replicas) === 2 && !!s.users?.web && !!s.users?.report && !!roles?.admin?.includes('web') && !!roles?.readonly?.includes('report') && s.backup?.enabled === true && s.backup?.useSystemBucket === true;
+  return ordersInstances(c) && ordersUsers(c) && ordersBackups(c);
 }
 
 /** The password of `web` was minted through the Credentials API and a client signed in with it. */
@@ -224,13 +231,20 @@ export const eventSent = (c: CozyFacts) => Object.entries(c.clients?.kafka ?? {}
 
 export const backupReady = (c: CozyFacts) => !!c.backups?.some((b) => b.kind === 'Backup.backups.cozystack.io' && b.namespace === NS && b.app === 'orders' && b.phase === 'Ready');
 
-export function frontCluster(c: CozyFacts): boolean {
+/** Cluster `front` is checked in two goals: the cluster with its nodes, and its ingress-nginx for the frontend's name. */
+export const frontNodes = (c: CozyFacts) => {
+  const k = app(c, 'Kubernetes', 'front');
+  const f = front(c);
+  return !!k && k.ready?.status === 'True' && f?.controlPlane === 'Ready' && f.nodes.filter((n) => n.ready).length >= 2;
+};
+export const frontIngress = (c: CozyFacts) => {
   const k = app(c, 'Kubernetes', 'front');
   const pool = app(c, 'KubernetesNodes', 'front-workers');
   const nginx = (k?.spec.addons as { ingressNginx?: { enabled?: boolean; exposeMethod?: string; hosts?: string[] } } | undefined)?.ingressNginx;
-  const f = front(c);
-  return !!k && k.ready?.status === 'True' && !!nginx?.enabled && (nginx.exposeMethod ?? 'Proxied') === 'Proxied' && !!nginx.hosts?.includes(FRONT_HOST) &&
-    ((pool?.spec.roles as string[] | undefined) ?? []).includes('ingress-nginx') && f?.controlPlane === 'Ready' && f.nodes.filter((n) => n.ready).length >= 2;
+  return !!nginx?.enabled && (nginx.exposeMethod ?? 'Proxied') === 'Proxied' && !!nginx.hosts?.includes(FRONT_HOST) && ((pool?.spec.roles as string[] | undefined) ?? []).includes('ingress-nginx');
+};
+export function frontCluster(c: CozyFacts): boolean {
+  return frontNodes(c) && frontIngress(c);
 }
 
 /** The frontend came from Git: a pushed commit has its Deployment, and a Kustomization in front applied it. */
@@ -244,7 +258,9 @@ export const publishedHttps = (c: CozyFacts) =>
   !!c.net?.requests.some((r) => r.url.startsWith(`https://${FRONT_HOST}`) && r.status === 200 && /^pod .*\/web-/.test(r.from));
 
 /** BackendsWaiting fired on Postgres orders, and the transaction that held the lock is over (the alert resolved). */
-export const loadAlert = (c: CozyFacts) => !!c.alerts?.some((a) => a.ns === NS && /(^|-)orders$/.test(a.app) && a.rule === 'BackendsWaiting' && !!a.firedAt && a.state === 'resolved');
+const ordersAlert = (c: CozyFacts) => c.alerts?.filter((a) => a.ns === NS && /(^|-)orders$/.test(a.app) && a.rule === 'BackendsWaiting' && !!a.firedAt) ?? [];
+export const loadFired = (c: CozyFacts) => ordersAlert(c).length > 0;
+export const loadAlert = (c: CozyFacts) => ordersAlert(c).some((a) => a.state === 'resolved');
 
 const pgFact = (c: CozyFacts, name: string) => c.postgres.find((p) => p.name === name && p.ns === NS);
 export const failedOver = (c: CozyFacts) => (pgFact(c, 'orders')?.failovers ?? 0) >= 1;
@@ -328,9 +344,21 @@ export const capstone: CozyLab = {
       goals: [
         {
           id: 'pg',
-          text: bi('Postgres `orders` готов: два экземпляра, пользователи `web` и `report` с нужными ролями, копии в системный бакет', 'Postgres `orders` is ready: two instances, users `web` and `report` with the right roles, backups to the system bucket'),
+          text: bi('Postgres `orders` готов из двух экземпляров', 'Postgres `orders` is ready with two instances'),
           hint: bi('Поля пользователей, баз и резервного копирования показывает `kubectl explain postgres.spec`; роли базы и значение `useSystemBucket` разбирались в модулях 3 и 7.', '`kubectl explain postgres.spec` shows the fields of users, databases and backups; the roles of a database and `useSystemBucket` were covered in modules 3 and 7.'),
-          check: (f) => ordersDatabase(f.c),
+          check: (f) => ordersInstances(f.c),
+        },
+        {
+          id: 'pg-users',
+          text: bi('У Postgres `orders` есть пользователи `web` (администратор базы `orders`) и `report` (читатель)', 'Postgres `orders` has the users `web` (administrator of the database `orders`) and `report` (reader)'),
+          hint: bi('Пользователей и их роли в базе задают поля `users` и `databases` заказа, как в модуле 3.', 'The fields `users` and `databases` of the order set the users and their roles in the database, as in module 3.'),
+          check: (f) => ordersUsers(f.c),
+        },
+        {
+          id: 'pg-backup',
+          text: bi('Копии Postgres `orders` разрешены и уходят в системный бакет', 'Backups of Postgres `orders` are allowed and go to the system bucket'),
+          hint: bi('Резервное копирование включает раздел `backup` заказа, а системный бакет выбирает `useSystemBucket`, как в модуле 7.', 'The section `backup` of the order turns on backups, and `useSystemBucket` picks the system bucket, as in module 7.'),
+          check: (f) => ordersBackups(f.c),
         },
         {
           id: 'web-login',
@@ -352,8 +380,8 @@ export const capstone: CozyLab = {
       minutes: '25–45',
       body: [
         bi(
-          'Сервису нужен кэш Redis `cache` из двух экземпляров данных и очередь событий Kafka `events` с топиком `orders` из трёх разделов и трёх копий. Когда оба приложения станут готовы, отправьте в топик `orders` хотя бы одно событие о заказе.',
-          'The service needs a Redis cache `cache` with two data instances and a Kafka event queue `events` with the topic `orders` of three partitions and three copies. When both applications are ready, send at least one order event to the topic `orders`.',
+          'Сервису нужен кэш Redis `cache` из двух экземпляров данных и очередь событий Kafka `events` с топиком `orders` из трёх партиций (partitions) с тремя репликами (replicas). Когда оба приложения станут готовы, отправьте в топик `orders` хотя бы одно событие о заказе.',
+          'The service needs a Redis cache `cache` with two data instances and a Kafka event queue `events` with the topic `orders` of three partitions with three replicas. When both applications are ready, send at least one order event to the topic `orders`.',
         ),
       ],
       goals: [
@@ -402,8 +430,8 @@ export const capstone: CozyLab = {
       minutes: '55–90',
       body: [
         bi(
-          `Фронтенд работает в собственном кластере Kubernetes команды. Закажите кластер \`front\` с группой узлов \`front-workers\` из двух машин, которым дана роль \`ingress-nginx\`, и включите в кластере дополнение ingress-nginx в режиме Proxied для имени \`${FRONT_HOST}\`. Кластер займёт около 17 процессоров по лимитам и чуть больше 2,3 процессора по запросам. Квота тенанта считает и то и другое: команда \`kubectl get resourcequota -n tenant-academy\` показывает предел \`limits.cpu\` 128, а предел \`requests.cpu\` 12800m, потому что запросы Cozystack ставит в десять раз меньше лимитов. Поэтому сначала посмотрите, сколько осталось в обеих строках. Группу узлов в Cozystack 1.8.0 может заказать только уровень \`super-admin\` тенанта: роль \`admin\` приложения KubernetesNodes не включает. Поэтому группу узлов закажите от имени \`dana@example.org\`, суперадминистратора тенанта academy, выбрав эту роль в списке «Работать как», а потом вернитесь к роли \`erin@example.org\`.`,
-          `The frontend runs in the team’s own Kubernetes cluster. Order the cluster \`front\` with the node group \`front-workers\` of two machines that have the role \`ingress-nginx\`, and turn on the ingress-nginx addon of the cluster in Proxied mode for the name \`${FRONT_HOST}\`. The cluster takes about 17 CPUs of limits and a little over 2.3 CPUs of requests. The tenant’s quota counts both: \`kubectl get resourcequota -n tenant-academy\` shows the limit \`limits.cpu\` of 128 and the limit \`requests.cpu\` of 12800m, because Cozystack sets requests at a tenth of the limits. So check first how much is left in both lines. In Cozystack 1.8.0 only the tenant’s \`super-admin\` level can order a node group: the \`admin\` role does not cover the KubernetesNodes application. So order the node group as \`dana@example.org\`, the super-admin of tenant academy, chosen in the Act as list, and then go back to \`erin@example.org\`.`,
+          `Фронтенд работает в собственном кластере Kubernetes команды. Закажите кластер \`front\` с группой узлов \`front-workers\` из двух машин, которым дана роль \`ingress-nginx\`, и включите в кластере дополнение ingress-nginx в режиме Proxied для имени \`${FRONT_HOST}\`. Кластер займёт около 17 процессоров по лимитам и чуть больше 2,3 процессора по запросам. Квота тенанта считает и то и другое: команда \`kubectl get resourcequota -n tenant-academy\` показывает предел \`limits.cpu\` 128, а предел \`requests.cpu\` 12800m, потому что при настройке по умолчанию (`cpuAllocationRatio: 10`) Cozystack ставит запросы в десять раз меньше лимитов. Поэтому сначала посмотрите, сколько осталось в обеих строках. Группу узлов в Cozystack 1.8.0 может заказать только уровень \`super-admin\` тенанта: роль \`admin\` приложения KubernetesNodes не включает. Поэтому группу узлов закажите от имени \`dana@example.org\`, суперадминистратора тенанта academy, выбрав эту роль в списке «Работать как», а потом вернитесь к роли \`erin@example.org\`.`,
+          `The frontend runs in the team’s own Kubernetes cluster. Order the cluster \`front\` with the node group \`front-workers\` of two machines that have the role \`ingress-nginx\`, and turn on the ingress-nginx addon of the cluster in Proxied mode for the name \`${FRONT_HOST}\`. The cluster takes about 17 CPUs of limits and a little over 2.3 CPUs of requests. The tenant’s quota counts both: \`kubectl get resourcequota -n tenant-academy\` shows the limit \`limits.cpu\` of 128 and the limit \`requests.cpu\` of 12800m, because with the default setting (`cpuAllocationRatio: 10`) Cozystack sets requests at a tenth of the limits. So check first how much is left in both lines. In Cozystack 1.8.0 only the tenant’s \`super-admin\` level can order a node group: the \`admin\` role does not cover the KubernetesNodes application. So order the node group as \`dana@example.org\`, the super-admin of tenant academy, chosen in the Act as list, and then go back to \`erin@example.org\`.`,
         ),
         bi(
           'Состояние фронтенда задаёт репозиторий команды `http://git.lab/team.git`. Допишите заготовку `web.yaml` (Deployment `web` из двух подов, Service и Ingress с разделом `tls` для имени фронтенда), положите её в репозиторий и отправьте коммит. Установите в кластер `front` контроллеры Flux и направьте их на этот репозиторий, чтобы фронтенд пришёл в кластер из Git, а не командой `kubectl apply`. В конце откройте фронтенд по HTTPS по его имени. Учебного центра сертификации в проекте нет, и сертификат в секрет `front-tls` никто не кладёт, так что ingress-nginx отвечает своим самоподписанным сертификатом. curl отвергает такой сертификат с ошибкой `self-signed certificate`, поэтому, открывая страницу, отключите его проверку ключом `-k`; в рабочей системе сертификат для имени выдаёт cert-manager, как в модуле 10.',
@@ -413,9 +441,15 @@ export const capstone: CozyLab = {
       goals: [
         {
           id: 'cluster',
-          text: bi('Кластер `front` готов: два узла с ролью `ingress-nginx` и дополнение ingress-nginx для имени фронтенда', 'Cluster `front` is ready: two nodes with the role `ingress-nginx` and the ingress-nginx addon for the frontend’s name'),
+          text: bi('Кластер `front` готов, и в нём два рабочих узла в состоянии Ready', 'Cluster `front` is ready and has two worker nodes in the Ready state'),
           hint: bi('Группа узлов называется по имени кластера и группы; роль узлов и поля дополнения показывает `kubectl explain` для приложений Kubernetes и KubernetesNodes.', 'A node group is named after its cluster and the group; `kubectl explain` on the applications Kubernetes and KubernetesNodes shows the role of the nodes and the fields of the addon.'),
-          check: (f) => frontCluster(f.c),
+          check: (f) => frontNodes(f.c),
+        },
+        {
+          id: 'cluster-ingress',
+          text: bi('У группы `front-workers` роль `ingress-nginx`, а дополнение ingress-nginx кластера включено в режиме Proxied для имени фронтенда', 'The group `front-workers` has the role `ingress-nginx`, and the cluster’s ingress-nginx addon is on in Proxied mode for the frontend’s name'),
+          hint: bi('Роль задаёт поле `roles` группы узлов, а имя — список `addons.ingressNginx.hosts` приложения кластера, как в модуле 10.', 'The node group’s field `roles` sets the role, and the list `addons.ingressNginx.hosts` of the cluster application sets the name, as in module 10.'),
+          check: (f) => frontIngress(f.c),
         },
         {
           id: 'git',
@@ -443,8 +477,14 @@ export const capstone: CozyLab = {
       ],
       goals: [
         {
+          id: 'load-fired',
+          text: bi('Правило BackendsWaiting сработало на базе `orders`', 'The rule BackendsWaiting fired on the database `orders`'),
+          hint: bi('Правило срабатывает, когда больше 300 подключений минуту ждут чужую блокировку; нагрузку даёт команда `load`, а блокировку удерживает открытая транзакция, как в модуле 12.', 'The rule fires when more than 300 connections wait for someone else’s lock for a minute; the command `load` gives the load, and an open transaction holds the lock, as in module 12.'),
+          check: (f) => loadFired(f.c),
+        },
+        {
           id: 'load',
-          text: bi('Правило BackendsWaiting сработало на базе `orders` и закрылось после конца транзакции', 'The rule BackendsWaiting fired on the database `orders` and resolved after the transaction ended'),
+          text: bi('Оповещение BackendsWaiting закрылось после конца транзакции', 'The BackendsWaiting alert resolved after the transaction ended'),
           hint: bi('Параметры PostgreSQL задаёт раздел `postgresql.parameters` заказа; у команды `load` есть ключ числа клиентов, и её можно запустить в фоне, а блокировку удерживает открытая транзакция, как в модуле 12. Новое значение `max_connections` начинает действовать только после того, как CloudNativePG по очереди перезапустит экземпляры базы, а значение, с которым работает сервер, показывает запрос `SHOW max_connections;`. Команда `load` пишет в таблицу `load_requests` той базы, которую называет при запуске, и создаёт таблицу, если её нет. Правило ждёт минуту, пока условие выполняется.', 'The section `postgresql.parameters` of the order sets PostgreSQL parameters; the command `load` has a flag for the number of clients and can be started in the background, and an open transaction holds the lock, as in module 12. A new value of `max_connections` takes effect only after CloudNativePG has restarted the database instances one by one, and `SHOW max_connections;` shows the value the server runs with. The command `load` writes into the table `load_requests` of the database it names when it starts, and creates the table if it is missing. The rule waits a minute while the condition holds.'),
           check: (f) => loadAlert(f.c),
         },
@@ -476,7 +516,7 @@ export const capstone: CozyLab = {
         {
           id: 'restored',
           text: bi('Заказы, удалённые ошибкой, вернулись из копии в новую базу, и вы их прочитали', 'The orders the mistake deleted came back from the backup into a new database, and you read them'),
-          hint: bi('Копию разворачивает объект восстановления группы `backups.cozystack.io`; в нём указаны копия, новое приложение и момент, на который нужно восстановить данные, как в модуле 7. Время в нужном формате база возвращает запросом `SELECT now();`. Цель засчитывается, когда восстановление завершилось, в таблице `orders` новой базы строк больше, чем в рабочей, и запрос SELECT, отправленный в новую базу через её сервис `postgres-<имя>-rw`, вернул эти строки. Пароль для новой базы получают отдельно, потому что у неё свои учётные записи.', 'A restore object of the group `backups.cozystack.io` brings a backup back; it names the backup, the new application and the moment to restore the data to, as in module 7. The database returns the time in the right format in answer to `SELECT now();`. The goal counts once the restore has finished, the table `orders` of the new database holds more rows than the working one, and a SELECT sent to the new database through its service `postgres-<name>-rw` has returned these rows. The password for the new database is minted separately, because it has accounts of its own.'),
+          hint: bi('Копию разворачивает объект восстановления группы `backups.cozystack.io`; в нём указаны копия, новое приложение и момент, на который нужно восстановить данные, как в модуле 7. Время в нужном формате, RFC 3339 в UTC, печатает команда `date -u +%Y-%m-%dT%H:%M:%SZ`, как в модуле 7; запрос `SELECT now();` выводит время в формате PostgreSQL, который поле `recoveryTime` не примет. Цель засчитывается, когда восстановление завершилось, в таблице `orders` новой базы строк больше, чем в рабочей, и запрос SELECT, отправленный в новую базу через её сервис `postgres-<имя>-rw`, вернул эти строки. Пароль для новой базы получают отдельно, потому что у неё свои учётные записи.', 'A restore object of the group `backups.cozystack.io` brings a backup back; it names the backup, the new application and the moment to restore the data to, as in module 7. The command `date -u +%Y-%m-%dT%H:%M:%SZ` prints the time in the right format, RFC 3339 in UTC, as in module 7; the query `SELECT now();` prints it in PostgreSQL’s format, which the field `recoveryTime` does not accept. The goal counts once the restore has finished, the table `orders` of the new database holds more rows than the production one, and a SELECT sent to the new database through its service `postgres-<name>-rw` has returned these rows. The password for the new database is minted separately, because it has accounts of its own.'),
           check: (f) => restoredAfterMistake(f.c),
         },
       ],

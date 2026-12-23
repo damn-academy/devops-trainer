@@ -99,8 +99,8 @@ export const FINAL_QUIZ: QuizItem[] = [
     template: "kubectl get ___ -n tenant-academy kubernetes-front-admin-kubeconfig -o jsonpath='{.data.super-admin\\.conf}' | base64 -d > front.kubeconfig",
     answers: ['tenantsecret', 'tenantsecrets', 'tenantsecrets.core.cozystack.io'],
     misconceptions: [
-      { match: '^secrets?$', why: bi('Читать объекты Secret не может ни один уровень доступа тенанта: в эталоне 09 такой запрос получил отказ Forbidden. Секреты своих приложений тенант видит через `tenantsecrets`.', 'No tenant access level may read Secret objects: in golden 09 such a request was refused with Forbidden. A tenant sees the secrets of its applications through `tenantsecrets`.') },
-      { match: '^kubernetes$', why: bi('Приложение Kubernetes описывает кластер, но kubeconfig в его статусе не лежит, а хранится в секрете с именем релиза.', 'The Kubernetes application describes the cluster, but the kubeconfig is not in its status: it is kept in a secret named after the release.') },
+      { match: '(^|get\\s+)secrets?(\\s|$)', why: bi('Читать объекты Secret не может ни один уровень доступа тенанта: на эталонной платформе такой запрос получил отказ Forbidden. Секреты своих приложений тенант видит через `tenantsecrets`.', 'No tenant access level may read Secret objects: on the reference platform such a request was refused with Forbidden. A tenant sees the secrets of its applications through `tenantsecrets`.') },
+      { match: '(^|get\\s+)kubernetes(\\s|$)', why: bi('Приложение Kubernetes описывает кластер, но kubeconfig в его статусе не лежит, а хранится в секрете с именем релиза.', 'The Kubernetes application describes the cluster, but the kubeconfig is not in its status: it is kept in a secret named after the release.') },
     ],
     concepts: ['cozy.tenantsecrets', 'cozy.cluster-kubeconfig'],
   } as QuizItem,
@@ -109,7 +109,7 @@ export const FINAL_QUIZ: QuizItem[] = [
     kind: 'order',
     prompt: bi(
       'Новая версия сервиса удалила заказы из базы `orders`. Расставьте по порядку, как команда возвращает их, не рискуя рабочей базой.',
-      'A new version of the service deleted orders from the database `orders`. Arrange in order how the team brings them back without risking the working database.',
+      'A new version of the service deleted orders from the database `orders`. Arrange in order how the team brings them back without risking the production database.',
     ),
     steps: [
       { id: 'backup', text: bi('найти готовую копию (Backup в состоянии Ready), сделанную до ошибки', 'find a ready backup (Backup in the state Ready) taken before the mistake') },
@@ -136,7 +136,7 @@ export const FINAL_QUIZ: QuizItem[] = [
     ],
     explain: bi(
       'Каждый признак ведёт к своему месту: ответ 503 даёт ingress, когда за Service нет подов; отказ в пароле идёт от базы, когда Credential сменил состояние; квота отказывает подам в событиях; а Flux возвращает всё, что поменяли в обход репозитория.',
-      'Each sign leads to its own place: ingress answers 503 when a Service has no pods behind it; the database refuses a password when the Credential changed state; the quota refuses pods in the events; and Flux brings back whatever was changed bypassing the repository.',
+      'Each sign leads to its own place: ingress answers 503 when a Service has no pods behind it; the database refuses a password when the Credential changed state; the quota refuses pods in the events; and Flux brings back whatever was changed outside the repository.',
     ),
     concepts: ['cozy.app-diagnosis', 'cozy.not-ready-causes', 'cozy.gitops'],
   } as QuizItem,
@@ -149,24 +149,24 @@ export const FINAL_QUIZ: QuizItem[] = [
     ),
     options: [
       { id: 'mint', text: bi('выпустить и отозвать пароль пользователя Postgres', 'mint and revoke the password of a Postgres user'), correct: true, why: bi('Выпустить и отозвать пароль — действия над Credential, которые роли тенанта разрешают.', 'Minting and revoking are actions on a Credential that the tenant roles allow.') },
-      { id: 'cluster', text: bi('заказать свой кластер Kubernetes в пределах квоты', 'order a Kubernetes cluster of the team’s own within the quota'), correct: true, why: bi('Kubernetes — приложение каталога, и уровень `admin` заказывает его так же, как базу.', 'Kubernetes is a catalog application, and the `admin` level orders it just like a database.') },
+      { id: 'cluster', text: bi('заказать приложение Kubernetes, то есть control plane своего кластера, в пределах квоты', 'order a Kubernetes application, the control plane of the team’s cluster, within the quota'), correct: true, why: bi('Kubernetes — приложение каталога, и уровень `admin` заказывает его так же, как базу. Группу узлов к нему заказывает уже `super-admin`.', 'Kubernetes is a catalog application, and the `admin` level orders it just like a database. The node group for it is ordered by `super-admin`.') },
       { id: 'restore', text: bi('восстановить копию базы в новое приложение', 'restore a database backup into a new application'), correct: true, why: bi('RestoreJob создаётся в пространстве имён тенанта, и уровень `admin` может его создать.', 'A RestoreJob is created in the tenant’s namespace, and the `admin` level may create it.') },
       { id: 'quota', text: bi('увеличить квоту своего тенанта', 'raise the quota of the team’s tenant'), why: bi('Объекты Tenant меняет только уровень `super-admin`, поэтому квоту увеличивает команда платформы.', 'Only the `super-admin` level changes Tenant objects, so the platform team raises the quota.') },
-      { id: 'logs', text: bi('прочитать журнал пода базы командой `kubectl logs`', 'read the log of a database pod with `kubectl logs`'), why: bi('Журналы подов платформы тенанту открыты только в консоли; через API запрос получает отказ, как в эталоне 09.', 'Pod logs of the platform are open to a tenant only in the console; through the API the request is refused, as in golden 09.') },
+      { id: 'logs', text: bi('прочитать журнал пода базы командой `kubectl logs`', 'read the log of a database pod with `kubectl logs`'), why: bi('Журналы подов платформы тенанту открыты только в консоли; через API запрос получает отказ, как на эталонной платформе.', 'Pod logs of the platform are open to a tenant only in the console; through the API the request is refused, as on the reference platform.') },
     ],
     concepts: ['cozy.access-level'],
   } as QuizItem,
   mcq(
     'cozy.q.c1-final-partial-apply',
     bi(
-      'В Git лежит полный манифест Postgres `orders` с пользователями и базами. Коллега написал короткий манифест, где в `spec` есть только `replicas: 3`, и отправил его командой `kubectl apply`. Что случится с базой?',
-      'Git holds the full manifest of Postgres `orders` with users and databases. A colleague wrote a short manifest whose `spec` has only `replicas: 3` and sent it with `kubectl apply`. What happens to the database?',
+      'Команда заказала Postgres `orders` с пользователями и базами, применив полный манифест командой `kubectl apply`. Коллега написал короткий манифест, где в `spec` есть только `replicas: 3`, и тоже отправил его командой `kubectl apply`. Что случится с базой?',
+      'The team ordered Postgres `orders` with users and databases by applying the full manifest with `kubectl apply`. A colleague wrote a short manifest whose `spec` has only `replicas: 3` and sent it with `kubectl apply` too. What happens to the database?',
     ),
     options(
-      [bi('Из заказа пропадут пользователи и базы, которых нет в коротком манифесте, и чарт удалит их из Postgres', 'The users and databases that the short manifest leaves out disappear from the order, and the chart removes them from Postgres'), bi('kubectl apply удаляет поля, которые были в прошлой применённой версии и пропали из новой, поэтому менять заказ безопасно только полным манифестом.', 'kubectl apply removes the fields that were in the last applied version and are missing from the new one, so the order is safe to change only with a full manifest.')],
+      [bi('Пользователи и базы, которых нет в коротком манифесте, пропадут из заказа и из Postgres', 'The users and databases missing from the short manifest disappear from the order and from Postgres'), bi('kubectl apply запоминает прошлую версию в аннотации `kubectl.kubernetes.io/last-applied-configuration` и удаляет поля, которые были в ней и пропали из новой. Поэтому заказ, который ведут через `kubectl apply`, меняют только полным манифестом. Если бы прошлую версию применили в консоли или через Flux, такой аннотации не было бы, и изменилось бы только число экземпляров.', 'kubectl apply remembers the previous version in the annotation `kubectl.kubernetes.io/last-applied-configuration` and removes the fields that were in it and are missing from the new one. So an order managed with `kubectl apply` is changed only with the full manifest. Had the previous version been applied in the console or by Flux, there would be no such annotation, and only the number of instances would change.')],
       [bi('Изменится только число экземпляров, а остальные поля останутся прежними', 'Only the number of instances changes, and the other fields stay as they were'), bi('Так ведёт себя `kubectl patch`, а `apply` сравнивает манифест с прошлой применённой версией и убирает пропавшие поля.', 'That is how `kubectl patch` behaves, while `apply` compares the manifest with the last applied version and removes the missing fields.')],
       [bi('API откажет, потому что в манифесте нет обязательных полей', 'The API refuses, because the manifest lacks required fields'), bi('Пользователи и базы — необязательные поля схемы, и без них заказ проходит проверку.', 'Users and databases are optional fields of the schema, and an order without them passes validation.')],
-      [bi('Flux сразу вернёт полный манифест, и ничего не пропадёт', 'Flux immediately brings back the full manifest, and nothing is lost'), bi('Flux вернёт манифест только на следующей сверке, а чарт к этому времени уже удалит пользователей вместе с их паролями.', 'Flux brings the manifest back only at the next reconciliation, and by then the chart has already removed the users along with their passwords.')],
+      [bi('Чарт пересоздаст базу с тремя экземплярами, и данные пропадут', 'The chart recreates the database with three instances, and the data is lost'), bi('Число экземпляров меняется на месте: CloudNativePG добавляет реплику к работающему кластеру, а данные остаются.', 'The number of instances changes in place: CloudNativePG adds a replica to the running cluster, and the data stays.')],
     ),
     ['cozy.pg-users', 'cozy.three-doors'],
   ),
