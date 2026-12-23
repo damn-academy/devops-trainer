@@ -478,6 +478,14 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
       const ask = scene.asks?.find((a) => !asked.has(a.id) && a.trigger(c, { ...p, ...(patch ?? {}) }));
       if (ask) {
         asked.add(ask.id);
+        // While a prediction about a new exclusive break is open, the drawing shows the healthy
+        // system, not the previous break (review round 23.12.2026, СХЕ-3/6).
+        if (c.kind === 'break' && c.on && scene.exclusiveBreaks && broken.size) {
+          broken.clear();
+          frames = scene.run(p, broken);
+          index = Math.min(index, frames.length - 1);
+          deltaText = null;
+        }
         pending = { ask, apply: () => { applyChange(c, patch); render(); }, change: c };
         render();
         return;

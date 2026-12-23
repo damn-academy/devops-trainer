@@ -149,8 +149,11 @@ export async function gradeFill(item: FillCommandItem, answer: string): Promise<
     if (r.pass) return ok(withExplain(item, []));
     return { correct: false, score: 0, feedback: withExplain(item, misconception ? [misconception.why] : []), ...(r.say ? { reason: r.say } : {}) };
   }
-  const norm = normalizeCommand(line);
-  const correct = (item.answers ?? []).some((a) => normalizeCommand(fullLine(item, a)) === norm || normalizeCommand(a) === norm);
+  // kubectl reads resource types in any case (`Postgres.spec` is `postgres.spec`), so an explain
+  // line is compared without case (review round 23.12.2026, ЗАД-11/1).
+  const fold = (x: string) => (/^kubectl explain\b/.test(normalizeCommand(line)) ? x.toLowerCase() : x);
+  const norm = fold(normalizeCommand(line));
+  const correct = (item.answers ?? []).some((a) => fold(normalizeCommand(fullLine(item, a))) === norm || fold(normalizeCommand(a)) === norm);
   return { correct, score: correct ? 1 : 0, feedback: withExplain(item, misconception && !correct ? [misconception.why] : []) };
 }
 

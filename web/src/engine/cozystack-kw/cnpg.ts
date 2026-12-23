@@ -263,13 +263,6 @@ export function startCnpg(kube: Kube, onLog: (s: string) => void = () => {}, ste
       metadata: { name: `${c.metadata.name}-primary`, namespace: ns, labels: { 'cnpg.io/cluster': c.metadata.name }, ownerReferences: owner(c) },
       spec: { minAvailable: 1, selector: { matchLabels: { 'cnpg.io/cluster': c.metadata.name, 'cnpg.io/instanceRole': 'primary' } } },
     });
-    // A healthy cluster drops its finished bootstrap jobs, and their pods go with them: a ready
-    // database on 1.8.0 lists no initdb or join pod (goldens/1.8.0/transcripts/03-postgres.txt;
-    // review round 23.12.2026, ФАК-4/2).
-    for (const j of ((await kube.getOr(`/apis/batch/v1/namespaces/${ns}/jobs?labelSelector=cnpg.io/cluster=${encodeURIComponent(c.metadata.name)}`))?.items ?? []) as Obj[]) {
-      const role = j.metadata?.labels?.['cnpg.io/jobRole'];
-      if ((role === 'initdb' || role === 'join') && (j.status?.succeeded ?? 0) > 0) await kube.del(`/apis/batch/v1/namespaces/${ns}/jobs/${j.metadata.name}`, { propagationPolicy: 'Background' }).catch(() => {});
-    }
     onLog(`${ns}/${c.metadata.name}: ${PHASE.healthy}, ${n} instances`);
   };
 

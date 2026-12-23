@@ -35,6 +35,15 @@ describe('ЗАД-5/1: explanations of fill-command misconceptions are shown', ()
   });
 });
 
+describe('ЗАД-11/1: kubectl explain reads resource types in any case', () => {
+  it('accepts an explain answer typed in another case, and keeps case elsewhere', async () => {
+    const explain = { id: 'e', kind: 'fill-command', prompt: 'p', template: 'kubectl explain ___', answers: ['postgres.spec'] } as unknown as FillCommandItem;
+    expect((await gradeFill(explain, 'POSTGRES.Spec')).correct).toBe(true);
+    const get = { id: 'g', kind: 'fill-command', prompt: 'p', template: 'kubectl get ___', answers: ['postgres orders'] } as unknown as FillCommandItem;
+    expect((await gradeFill(get, 'postgres Orders')).correct).toBe(false);
+  });
+});
+
 describe('ПРА-6/2: kubectl apply with several -f', () => {
   it('sends every file of the home directory to kubectl in one stream', async () => {
     const { CozyShell } = await import('../src/engine/cozystack-kw/shell');
