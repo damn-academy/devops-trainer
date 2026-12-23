@@ -55,7 +55,7 @@ export const C1_BLOCK: Block = {
   levels: {
     beginner: bi('Прошли курс «Основы Cozystack»', 'You have done the course Cozystack Fundamentals'),
     intermediate: bi('Работаете с Kubernetes, Git, контейнерами и Terraform', 'You work with Kubernetes, Git, containers and Terraform'),
-    experienced: bi('Запускаете сервисы в Kubernetes в продакшене', 'You run services on Kubernetes in production'),
+    experienced: bi('Запускаете сервисы в Kubernetes для настоящих пользователей', 'You run services on Kubernetes in production'),
   },
   modules: C1_ALL_MODULES,
   lessons: C1_LESSONS.map((l) => l.id),

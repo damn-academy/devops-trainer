@@ -117,7 +117,7 @@ spec:
   {
     id: 'cozy.q.c1-m12f-obs',
     kind: 'multi',
-    prompt: bi('Что верно для метрик, оповещений и журналов тенанта academy? Отметьте все верные варианты.', 'Which is true of the metrics, alerts and logs of tenant academy? Select all that apply.'),
+    prompt: bi('Что верно для метрик, оповещений и журналов тенанта academy?', 'Which is true of the metrics, alerts and logs of tenant academy?'),
     options: [
       { id: 'for', text: bi('всплеск короче `for` оповещения не даёт', 'a spike shorter than `for` gives no alert'), correct: true, why: bi('До этого правило находится в состоянии pending, и короткий всплеск не превращается в оповещение.', 'Until then the rule is pending, and a short spike does not turn into an alert.') },
       { id: 'view', text: bi('сотрудник с уровнем `view` читает журналы в консоли', 'a member with the `view` level reads logs in the console'), correct: true, why: bi('Прокси наблюдаемости пускает уровень `view` и выше.', 'The observability proxy admits the level `view` and above.') },

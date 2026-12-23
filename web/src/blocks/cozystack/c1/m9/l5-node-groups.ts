@@ -69,7 +69,7 @@ export const NODE_GROUPS_QUIZ: QuizItem[] = [
   {
     id: 'cozy.q.c1-m9-quota',
     kind: 'multi',
-    prompt: bi('Что из перечисленного занимает квоту тенанта academy в кластере платформы? Отметьте все верные варианты.', 'Which of these take up the quota of tenant academy in the platform cluster? Select all that apply.'),
+    prompt: bi('Что из перечисленного занимает квоту тенанта academy в кластере платформы?', 'Which of these take up the quota of tenant academy in the platform cluster?'),
     options: [
       { id: 'svc', text: bi('контроллер драйвера CSI и cloud-controller-manager кластера front', 'the CSI driver controller and the cloud-controller-manager of cluster front'), correct: true, why: bi('Чарт `kubernetes` запускает их Deployment в пространстве имён `tenant-academy`, и вместе они берут больше четырёх процессоров по лимитам.', 'The `kubernetes` chart runs their Deployments in the namespace `tenant-academy`, and together they take more than four CPUs in limits.') },
       { id: 'pvc', text: bi('PVC на 10 ГиБ, который команда создала внутри кластера front', 'a 10 GiB PVC the team created inside cluster front'), correct: true, why: bi('Для каждого тома кластера front драйвер CSI создаёт том в пространстве имён тенанта, и этот том занимает квоту хранилища.', 'For every volume of cluster front the CSI driver creates a volume in the tenant’s namespace, and that volume takes up the storage quota.') },

@@ -35,8 +35,8 @@ export const VM_CHANGES_QUIZ: QuizItem[] = [
     id: 'cozy.q.c1-m8-grow',
     kind: 'multi',
     prompt: bi(
-      'Машина `billing` загрузилась с типом `u1.small` (2 ГиБ), и команда меняет тип на `u1.medium` (4 ГиБ), чтобы добавить памяти. Что должно выполняться, чтобы память добавилась без перезапуска машины? Выберите все верные ответы.',
-      'The machine `billing` booted with the type `u1.small` (2 GiB), and the team changes the type to `u1.medium` (4 GiB) to add memory. What must hold for the memory to be added without restarting the machine? Select all that apply.',
+      'Машина `billing` загрузилась с типом `u1.small` (2 ГиБ), и команда меняет тип на `u1.medium` (4 ГиБ), чтобы добавить памяти. Что должно выполняться, чтобы память добавилась без перезапуска машины?',
+      'The machine `billing` booted with the type `u1.small` (2 GiB), and the team changes the type to `u1.medium` (4 GiB) to add memory. What must hold for the memory to be added without restarting the machine?',
     ),
     options: [
       { id: 'migrate', text: bi('машину можно перенести живой миграцией на новый под', 'the machine can be moved to a new pod by live migration'), correct: true, why: bi('KubeVirt доносит новую память до машины переездом на под `virt-launcher` нового размера, а другого пути у него нет.', 'KubeVirt carries the new memory to the machine by moving it to a `virt-launcher` pod of the new size, and it has no other way.') },
@@ -51,8 +51,8 @@ export const VM_CHANGES_QUIZ: QuizItem[] = [
     id: 'cozy.q.c1-m8-restart',
     kind: 'multi',
     prompt: bi(
-      'Машина `billing` загрузилась с типом `u1.small` (2 ГиБ) и сейчас работает с `u1.medium` (4 ГиБ). После каких изменений у неё появится условие RestartRequired? Выберите все верные ответы.',
-      'The machine `billing` booted with the type `u1.small` (2 GiB) and now runs with `u1.medium` (4 GiB). After which changes does it get the RestartRequired condition? Select all that apply.',
+      'Машина `billing` загрузилась с типом `u1.small` (2 ГиБ) и сейчас работает с `u1.medium` (4 ГиБ). После каких изменений у неё появится условие RestartRequired?',
+      'The machine `billing` booted with the type `u1.small` (2 GiB) and now runs with `u1.medium` (4 GiB). After which changes does it get the RestartRequired condition?',
     ),
     options: [
       { id: 'shrink', text: bi('тип сменили обратно на `u1.small`', 'the type changed back to `u1.small`'), why: bi('Память уменьшается на ходу так же, как растёт: машина переезжает на новый под, а 2 ГиБ не меньше размера, с которым она загрузилась.', 'Memory shrinks on the fly the same way it grows: the machine moves to a new pod, and 2 GiB is no less than the size it booted with.') },

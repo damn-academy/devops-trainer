@@ -69,7 +69,7 @@ spec:
   {
     id: 'cozy.q.c1-m7f-true',
     kind: 'multi',
-    prompt: bi('Что верно о копиях Postgres в Cozystack 1.8? Выберите все верные ответы.', 'Which is true of Postgres backups in Cozystack 1.8? Select all that apply.'),
+    prompt: bi('Что верно о копиях Postgres в Cozystack 1.8?', 'Which is true of Postgres backups in Cozystack 1.8?'),
     options: [
       { id: 'wal', text: bi('значения `backup.enabled` включают архив журнала WAL', 'the values `backup.enabled` turn on the WAL archive'), correct: true, why: bi('Без архива журнала копия даёт только состояние на момент базовой копии.', 'Without the WAL archive a backup gives only the state at the moment of the base backup.') },
       { id: 'first', text: bi('с `useSystemBucket: true` архив журнала начинает работать после первого BackupJob', 'with `useSystemBucket: true` the WAL archive starts working after the first BackupJob'), correct: true, why: bi('Контроллер подключает плагин barman-cloud при первой копии, поэтому разовую копию заказывают сразу, а экземпляры базы при этом перезапускаются.', 'The controller attaches the barman-cloud plugin at the first backup, so a one-off backup is ordered right away, and the database instances restart at that moment.') },
@@ -108,7 +108,7 @@ spec:
   {
     id: 'cozy.q.c1-m7f-drill',
     kind: 'multi',
-    prompt: bi('Что показывает проверочное восстановление, чего не покажет список готовых копий? Выберите все верные ответы.', 'What does a test restore show that a list of finished backups does not? Select all that apply.'),
+    prompt: bi('Что показывает проверочное восстановление, чего не покажет список готовых копий?', 'What does a test restore show that a list of finished backups does not?'),
     options: [
       { id: 'read', text: bi('что копию можно прочитать и восстановить', 'that the backup can be read and restored'), correct: true, why: bi('Объект Backup в фазе Ready говорит, что копия записана, но не то, что из неё удастся восстановить работающую базу.', 'A Backup in phase Ready says the backup was written, not that a working database can be restored from it.') },
       { id: 'time', text: bi('сколько времени займёт восстановление', 'how long a restore takes'), correct: true, why: bi('Это время нужно знать до сбоя, а не во время него.', 'You need to know that time before an outage, not during one.') },

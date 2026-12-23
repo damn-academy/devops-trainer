@@ -47,7 +47,7 @@ export const INSIDE_CLUSTER_QUIZ: QuizItem[] = [
   {
     id: 'cozy.q.c1-m9-rights',
     kind: 'multi',
-    prompt: bi('Разработчик команды «Заказы» вписан в `oidc.users` кластера front с ролью `admin` и вошёл через `kubectl oidc-login`. Что он может сделать в кластере? Отметьте все верные варианты.', 'A developer of the Orders team is listed in `oidc.users` of cluster front with the role `admin` and signed in through `kubectl oidc-login`. What can they do in the cluster? Select all that apply.'),
+    prompt: bi('Разработчик команды «Заказы» вписан в `oidc.users` кластера front с ролью `admin` и вошёл через `kubectl oidc-login`. Что он может сделать в кластере?', 'A developer of the Orders team is listed in `oidc.users` of cluster front with the role `admin` and signed in through `kubectl oidc-login`. What can they do in the cluster?'),
     options: [
       { id: 'logs', text: bi('прочитать журнал пода `web` командой `kubectl logs`', 'read the log of a pod of `web` with `kubectl logs`'), correct: true, why: bi('Роль `admin` даёт ClusterRole `cluster-admin`, и журналы подов ему доступны.', 'The role `admin` gives the ClusterRole `cluster-admin`, and pod logs are open to them.') },
       { id: 'crd', text: bi('поставить оператор со своими CRD', 'install an operator with its own CRDs'), correct: true, why: bi('С ClusterRole `cluster-admin` можно создавать CRD, пространства имён и роли.', 'With the ClusterRole `cluster-admin` one may create CRDs, namespaces and roles.') },

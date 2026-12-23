@@ -68,7 +68,7 @@ export const METRICS_QUIZ: QuizItem[] = [
   {
     id: 'cozy.q.c1-m12-alerta',
     kind: 'multi',
-    prompt: bi('Что верно для оповещений мониторинга тенанта academy? Отметьте все верные варианты.', 'Which is true of the alerts of tenant academy’s monitoring? Select all that apply.'),
+    prompt: bi('Что верно для оповещений мониторинга тенанта academy?', 'Which is true of the alerts of tenant academy’s monitoring?'),
     options: [
       { id: 'list', text: bi('сработавшие правила собираются в один список в Alerta', 'the rules that fired are collected into one list in Alerta'), correct: true, why: bi('Alertmanager отправляет все оповещения в Alerta, а она пересылает их в Telegram и Slack.', 'Alertmanager sends every alert to Alerta, which forwards them to Telegram and Slack.') },
       { id: 'telegram', text: bi('в Telegram оповещения уходят, если в `alerta.alerts.telegram` заданы бот и чат', 'alerts go to Telegram when a bot and a chat are set in `alerta.alerts.telegram`'), correct: true, why: bi('Поле `disabledSeverity` там же позволяет не пересылать, например, уровень informational.', 'The field `disabledSeverity` next to them lets you skip, for example, the level informational.') },
@@ -81,7 +81,7 @@ export const METRICS_QUIZ: QuizItem[] = [
   {
     id: 'cozy.q.c1-m12-where-alert',
     kind: 'multi',
-    prompt: bi('Команда «Заказы» настроила Telegram в мониторинге тенанта academy. Какие из этих оповещений о базе `orders` придут в её чат без помощи платформенной команды? Отметьте все верные варианты.', 'The Orders team set up Telegram in tenant academy’s monitoring. Which of these alerts about the database `orders` reach its chat without the platform team’s help? Select all that apply.'),
+    prompt: bi('Команда «Заказы» настроила Telegram в мониторинге тенанта academy. Какие из этих оповещений о базе `orders` придут в её чат без помощи платформенной команды?', 'The Orders team set up Telegram in tenant academy’s monitoring. Which of these alerts about the database `orders` reach its chat without the platform team’s help?'),
     options: [
       { id: 'offline', text: bi('правило `CNPGClusterOffline` о том, что у базы не осталось работающих экземпляров', '`CNPGClusterOffline`: the database has no working instances left'), correct: true, why: bi('Правила CloudNativePG считаются по метрикам экспортёра в подах базы, а их собирает агент мониторинга тенанта.', 'The CloudNativePG rules are evaluated over the metrics of the exporter in the database pods, which the tenant monitoring’s agent collects.') },
       { id: 'tx', text: bi('правило `LongRunningTransaction` о транзакции, которая идёт слишком долго', '`LongRunningTransaction`: a transaction runs too long'), correct: true, why: bi('Это тоже правило CloudNativePG, и оно срабатывает в мониторинге тенанта.', 'This is a CloudNativePG rule as well, and it fires in the tenant’s monitoring.') },
