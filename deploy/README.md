@@ -114,15 +114,11 @@ BUILD_JOB=build-<commit>-<time> deploy/deploy.sh
 
 ## Storage of the reports
 
-SQLite lives in `/var/local/devops-trainer/feedback` on one node of the museum
-cluster (a `hostPath`; `/var` survives reboots on Talos), and the `feedback` pod
-is pinned to that node with a `nodeSelector`; `deploy.sh` keeps the node of the
-running Deployment. A PVC would be the better home, but the stand's tenant
-quota (`tenant-sankofa`, `requests.cpu`) leaves no room for the CDI importer
-pod that provisions a new volume, so a PVC stays `Pending`. If that node is
-replaced, the reports on it are lost: export them regularly (see below). Once
-the quota allows, switch the `data` volume in `devops-trainer.yaml` back to a
-PVC.
+SQLite lives on the volume `feedback-data` (2 GiB, storage class `replicated`),
+so the learners' reports, the certificates and the key that signs them survive
+reboots and the replacement of nodes in the museum cluster. The database used to
+live on one node's disk (`hostPath`) and was lost when that node was replaced,
+on 04.12 and 23.12.2026.
 
 ## Admin UI
 
@@ -165,11 +161,12 @@ is not rolled back.
 
 ## Back up the reports
 
-A CronJob `feedback-backup` exports the reports every night (03:23 in the
-cluster's schedule) through the admin API and keeps the last 14 exports in
-`/var/local/devops-trainer/feedback-backup` on the same node that holds the
-SQLite file. This survives database corruption but not the loss of the node,
-so copy the exports off the stand regularly. Check the schedule and the runs:
+A CronJob `feedback-backup` runs every night (03:23 in the cluster's schedule).
+Through the admin API it saves a copy of the SQLite database (`/admin/backup`,
+which includes the certificates and their key) and a JSON export of the reports
+(`/admin/export`). Both go to a volume of their own, `feedback-backup`, which
+keeps the last 14 copies of each. Copies off the cluster are pulled from
+`/admin/backup` by the operator's machine. Check the schedule and the runs:
 
 ```sh
 source ~/projects/sankofa-media/sankofa/hack/stand/env.sh
@@ -177,13 +174,11 @@ km -n devops-trainer get cronjob feedback-backup
 km -n devops-trainer get jobs -l app.kubernetes.io/name=feedback-backup
 ```
 
-Manual export through the admin API (the service image has no shell or
-`cat`):
+Download a copy of the database by hand:
 
 ```sh
 token=$(km -n devops-trainer get secret feedback-secrets -o jsonpath='{.data.ADMIN_TOKEN}' | base64 -d)
-curl -fsS -H "Authorization: Bearer $token" \
-  'https://damn.academy/admin/export?format=jsonl' > feedback.jsonl
+curl -fsS -H "Authorization: Bearer $token" https://damn.academy/admin/backup > feedback.sqlite
 ```
 
 ## Delete everything
@@ -195,8 +190,9 @@ Secret with the admin token and the TLS certificate:
 km delete namespace devops-trainer
 ```
 
-The SQLite file stays on the node in `/var/local/devops-trainer/feedback` until
-the node is replaced.
+Deleting the namespace also deletes the volumes `feedback-data` and
+`feedback-backup`, that is, every report and certificate. Download a copy of the
+database first.
 
 Images stay in the node-local registry (`sankofa/devops-trainer-web`,
 `sankofa/devops-trainer-feedback`) until the stand's registry is cleaned.

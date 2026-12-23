@@ -93,14 +93,10 @@ BUILD_JOB=build-<коммит>-<время> deploy/deploy.sh
 
 ## Где хранятся сообщения
 
-SQLite лежит в `/var/local/devops-trainer/feedback` на одном узле кластера museum
-(`hostPath`; на Talos каталог `/var` переживает перезагрузку), а под
-`feedback` привязан к этому узлу через `nodeSelector`; `deploy.sh` сохраняет
-узел работающего Deployment. Лучше хранить базу на PVC, но квота тенанта стенда
-(`tenant-sankofa`, `requests.cpu`) не оставляет места для пода-импортёра CDI,
-который создаёт новый том, и PVC остаётся в `Pending`. Если узел заменят,
-сообщения с него пропадут, поэтому регулярно делайте выгрузку (см. ниже). Когда
-квота позволит, верните том `data` в `devops-trainer.yaml` на PVC.
+SQLite лежит на томе `feedback-data` (2 ГБ, класс хранения `replicated`), поэтому
+сообщения учеников, сертификаты и ключ, которым они подписаны, переживают
+перезагрузку и замену узлов кластера museum. Раньше база лежала на диске
+одного узла (`hostPath`) и пропадала при его замене: так было 04.12 и 23.12.2026.
 
 ## Панель отзывов
 
@@ -144,10 +140,11 @@ km -n devops-trainer rollout undo deploy/feedback            # предыдущ�
 ## Резервная копия сообщений
 
 CronJob `feedback-backup` каждую ночь (03:23 по расписанию кластера)
-выгружает сообщения через API панели и хранит последние 14 выгрузок в
-`/var/local/devops-trainer/feedback-backup` на том же узле, где лежит SQLite.
-Это спасает от порчи базы, но не от потери узла — периодически копируйте
-выгрузки со стенда. Проверить расписание и прогоны:
+сохраняет через API панели копию базы SQLite (`/admin/backup`, вместе с
+сертификатами и их ключом) и выгрузку сообщений в JSON (`/admin/export`). Обе
+лежат на отдельном томе `feedback-backup`, хранятся последние 14 копий каждого
+вида. Копии вне кластера рабочая машина забирает сама с `/admin/backup`.
+Проверить расписание и прогоны:
 
 ```sh
 source ~/projects/sankofa-media/sankofa/hack/stand/env.sh
@@ -155,12 +152,11 @@ km -n devops-trainer get cronjob feedback-backup
 km -n devops-trainer get jobs -l app.kubernetes.io/name=feedback-backup
 ```
 
-Ручная выгрузка через API панели (в образе сервиса нет ни оболочки, ни `cat`):
+Скачать копию базы вручную:
 
 ```sh
 token=$(km -n devops-trainer get secret feedback-secrets -o jsonpath='{.data.ADMIN_TOKEN}' | base64 -d)
-curl -fsS -H "Authorization: Bearer $token" \
-  'https://damn.academy/admin/export?format=jsonl' > feedback.jsonl
+curl -fsS -H "Authorization: Bearer $token" https://damn.academy/admin/backup > feedback.sqlite
 ```
 
 ## Удалить всё
@@ -172,8 +168,8 @@ curl -fsS -H "Authorization: Bearer $token" \
 km delete namespace devops-trainer
 ```
 
-Файл SQLite остаётся на узле в `/var/local/devops-trainer/feedback`, пока узел
-не заменят.
+Вместе с пространством имён удаляются тома `feedback-data` и `feedback-backup`,
+то есть все сообщения и сертификаты. Перед удалением скачайте копию базы.
 
 Образы остаются в реестре на узлах (`sankofa/devops-trainer-web`,
 `sankofa/devops-trainer-feedback`), пока реестр стенда не почистят.

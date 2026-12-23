@@ -62,10 +62,8 @@ for ref in "$WEB_IMAGE" "$FEEDBACK_IMAGE"; do
   [[ $ref =~ ^localhost:5000/sankofa/devops-trainer-[a-z]+@sha256:[a-f0-9]{64}$ ]] || { echo "no image digest in the build log: '$ref'" >&2; exit 1; }
 done
 
-# 3. Apply and wait. The feedback pod stays on the node that holds its SQLite file.
-node=$(km -n $ns get deploy feedback -o jsonpath='{.spec.template.spec.nodeSelector.kubernetes\.io/hostname}' 2>/dev/null || true)
-[[ -n $node ]] || node=$(km get nodes --sort-by=.metadata.creationTimestamp -o jsonpath='{.items[0].metadata.name}')
-sed -e "s#FEEDBACK_NODE#$node#g" -e "s#WEB_IMAGE#$WEB_IMAGE#g" -e "s#FEEDBACK_IMAGE#$FEEDBACK_IMAGE#g" \
+# 3. Apply and wait. The reports live on the replicated volume feedback-data.
+sed -e "s#WEB_IMAGE#$WEB_IMAGE#g" -e "s#FEEDBACK_IMAGE#$FEEDBACK_IMAGE#g" \
   -e "s#DT_HOST#$DT_HOST#g" -e "s#'BUILD_ID'#'$short'#g" \
   "$repo/deploy/devops-trainer.yaml" | km apply -f -
 km -n $ns rollout status deploy/web --timeout=300s
