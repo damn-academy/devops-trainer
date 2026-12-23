@@ -6,10 +6,10 @@
 
 ## Что внутри
 
-- Профессия DevOps-инженер (15 блоков, ~140 уроков): https://damn.academy/#/profession/devops
-- Деловые курсы: https://damn.academy/#/courses
-- Песочница со всеми эмуляторами платформы без уроков и заданий (симулятор Linux, настоящий Alpine Linux, сети с коммутатором и VLAN, симуляторы Docker, Kubernetes, Git и CI, облако во вкладке, настоящий Kubernetes, Vim, Neovim, Emacs, тренажёр сочетаний клавиш, канбан-доска): https://damn.academy/#/sandbox, страница эмулятора — https://damn.academy/#/sandbox/<id>; описание для поисковиков — https://damn.academy/learn/browser-emulators/
-- Блоки: ориентир, Linux, сети, контейнеры, Kubernetes, IaC и CI/CD, методология, мониторинг, карьера — каждый открывается как https://damn.academy/#/block/<id>, уроки — https://damn.academy/#/lesson/<id>
+- Профессия DevOps-инженер (15 блоков, ~140 уроков): https://damn.academy/ru/profession/devops
+- Деловые курсы: https://damn.academy/ru/courses
+- Песочница со всеми эмуляторами платформы без уроков и заданий (симулятор Linux, настоящий Alpine Linux, сети с коммутатором и VLAN, симуляторы Docker, Kubernetes, Git и CI, облако во вкладке, настоящий Kubernetes, Vim, Neovim, Emacs, тренажёр сочетаний клавиш, канбан-доска): https://damn.academy/ru/sandbox, страница эмулятора — https://damn.academy/ru/sandbox/<id>; описание для поисковиков — https://damn.academy/learn/browser-emulators/
+- Блоки: ориентир, Linux, сети, контейнеры, Kubernetes, IaC и CI/CD, методология, мониторинг, карьера — каждый открывается как https://damn.academy/ru/block/<id>, уроки — https://damn.academy/ru/lesson/<id>
 
 ## Для машин
 

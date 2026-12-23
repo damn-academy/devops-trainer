@@ -11,6 +11,7 @@
 //
 // The last settings read are kept in localStorage, so a page opened without
 // a network behaves as it did online.
+import { siteRoot } from './site-root';
 
 export interface SiteConfig {
   feedbackUrl?: string;
@@ -41,7 +42,7 @@ export function setSiteConfig(c: SiteConfig): void {
 }
 
 /** Reads site-config.json; on any failure keeps the last settings this browser saw. */
-export async function loadSiteConfig(base: string = document.baseURI, timeoutMs = 3000): Promise<SiteConfig> {
+export async function loadSiteConfig(base: string = siteRoot(), timeoutMs = 3000): Promise<SiteConfig> {
   try {
     const r = await fetch(new URL('site-config.json', base), { cache: 'no-store', signal: AbortSignal.timeout(timeoutMs) });
     if (r.status === 404) current = {};

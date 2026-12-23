@@ -10,6 +10,7 @@ import { MemoryBackend, store } from '../src/core/store';
 import { setLang } from '../src/core/i18n';
 import { coursePage } from '../src/app/course-page';
 import { lessonPage } from '../src/app/lesson';
+import { localHref } from '../src/core/router';
 
 beforeAll(async () => { await store.init(new MemoryBackend()); });
 afterEach(() => { setLang('ru'); document.body.replaceChildren(); });
@@ -54,7 +55,7 @@ for (const lang of ['ru', 'en'] as const) {
     setLang(lang);
     const el = coursePage('sales').el;
     expect([...el.querySelectorAll('.course-module > h2')].map(e => e.textContent)).toEqual(SALES_MODULES.map(m => m.title[lang]));
-    expect([...el.querySelectorAll('.course-card')].map(e => e.getAttribute('href'))).toEqual(SALES_MODULES.flatMap(m => m.lessons).map(id => `#/lesson/${id}`));
+    expect([...el.querySelectorAll('.course-card')].map(e => e.getAttribute('href'))).toEqual(SALES_MODULES.flatMap(m => m.lessons).map(id => localHref(`#/lesson/${id}`)));
     expect(el.querySelector('.lede')?.textContent).toBe(PRODUCTS.find(p => p.id === 'sales')!.subtitle![lang]);
   });
   for (const l of [...DREAM100_LESSONS, ...PARTNER_LESSONS]) {

@@ -8,7 +8,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { registry } from '../src/core/registry';
-import { href, parseRoute } from '../src/core/router';
+import { href, localHref, parseRoute } from '../src/core/router';
 import { store } from '../src/core/store';
 import { EMULATORS, GROUPS, sourceUrl } from '../src/app/sandbox/registry';
 import { clusterRamMB, KubeTabShell, nodeImages } from '../src/app/sandbox/kube-real';
@@ -23,10 +23,10 @@ const web = join(__dirname, '..');
 
 describe('sandbox routes', () => {
   it('parses the section and an emulator page and round-trips', () => {
-    expect(parseRoute('#/sandbox')).toEqual({ name: 'sandbox' });
-    expect(parseRoute('#/sandbox/docker')).toEqual({ name: 'sandbox', id: 'docker' });
-    expect(parseRoute('#/sandbox/a/b').name).toBe('notfound');
-    for (const c of ['#/sandbox', ...EMULATORS.map((e) => `#/sandbox/${e.id}`)]) expect(href(parseRoute(c))).toBe(c);
+    expect(parseRoute(localHref('#/sandbox'))).toEqual({ name: 'sandbox' });
+    expect(parseRoute(localHref('#/sandbox/docker'))).toEqual({ name: 'sandbox', id: 'docker' });
+    expect(parseRoute(localHref('#/sandbox/a/b')).name).toBe('notfound');
+    for (const c of [localHref('#/sandbox'), ...EMULATORS.map((e) => localHref(`#/sandbox/${e.id}`))]) expect(href(parseRoute(c))).toBe(c);
   });
 });
 
@@ -85,7 +85,7 @@ describe('sandbox pages', () => {
     const p = sandboxPage();
     const cards = [...p.el.querySelectorAll<HTMLAnchorElement>('a.sb-card')];
     expect(cards.map((c) => c.dataset.emulator).sort()).toEqual(EMULATORS.map((e) => e.id).sort());
-    for (const c of cards) expect(c.getAttribute('href')).toMatch(/^#\/sandbox\//);
+    for (const c of cards) expect(c.getAttribute('href')).toMatch(/^\/(?:ru|en)\/sandbox\//);
   });
 
   it('shows the needs and loads nothing before the start button', () => {
@@ -194,7 +194,7 @@ describe('sandbox on the site map', () => {
     expect(sitemap).toContain('https://damn.academy/learn/browser-emulators/');
     expect(sitemap).toContain('https://damn.academy/en/learn/browser-emulators/');
     const llms = readFileSync(join(web, 'public', 'llms.txt'), 'utf8');
-    expect(llms).toContain('https://damn.academy/#/sandbox');
+    expect(llms).toContain('https://damn.academy/ru/sandbox');
   });
 
   it('formats the needs as one paragraph', () => {

@@ -14,6 +14,8 @@ export function precacheable(file: string): boolean {
   if (/^(v86|rv64)\//.test(file)) return false;
   if (/(^|\/)(?:libv86|v86|rv64)[^/]*\.(wasm|js|bin|img)$/.test(file)) return false;
   if (file === 'sw.js' || file.startsWith('.vite/')) return false;
+  // The pages of the language sections (core/share.ts) are the same app as index.html with their own preview.
+  if (/^[a-z]{2}\//.test(file) && file.endsWith('.html')) return false;
   // The Az.js morphology dictionaries (about 11 MB) load on first use by a text trainer (engine/textkit/morph.ts).
   if (/(^|\/)(?:words|prediction-suffixes-\d|p_t_given_w|paradigms|gramtab-opencorpora-(?:int|ext)|suffixes|grammemes|az\.min)-[\w-]+\.(?:dawg|intdawg|array|json|js)$/.test(file)) return false;
   return true;
@@ -23,8 +25,8 @@ export const WEB_MANIFEST = {
   name: 'DevOps Trainer',
   short_name: 'DevOps Trainer',
   description: 'Interactive textbook and hands-on trainer for entering DevOps (RU + EN).',
-  start_url: './',
-  scope: './',
+  start_url: '/',
+  scope: '/',
   display: 'standalone',
   background_color: '#f6f3ec',
   theme_color: '#353a6e',

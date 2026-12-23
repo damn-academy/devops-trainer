@@ -4,6 +4,7 @@ import { collectContext, listenFeedback, recentErrors, transcript } from './cont
 import { FeedbackQueue, indexedQueue } from './queue';
 import { endpoint, newToken, checkThreads, follows, unread, saveFollow } from './threads';
 import './feedback.css';
+import { currentPath, href, routeKey } from '../../core/router';
 const word = (ru: string, en: string) => lang() === 'ru' ? ru : en;
 const button = (text: string, action: () => void) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.onclick = action; return b; };
 export function mountFeedback(): void {
@@ -12,7 +13,7 @@ export function mountFeedback(): void {
   const status = document.createElement('p'); status.className = 'feedback-status'; status.role = 'status';
   document.body.append(status);
   let toastTimer: ReturnType<typeof setTimeout>;
-  const toast = (text: string) => { clearTimeout(toastTimer); toastTimer = setTimeout(() => status.replaceChildren(), 12000); status.replaceChildren(document.createTextNode(text + ' ')); const link = document.createElement('a'); link.href = '#/messages'; link.textContent = word('Мои сообщения', 'My messages'); status.append(link); };
+  const toast = (text: string) => { clearTimeout(toastTimer); toastTimer = setTimeout(() => status.replaceChildren(), 12000); status.replaceChildren(document.createTextNode(text + ' ')); const link = document.createElement('a'); link.href = href({ name: 'messages' }); link.textContent = word('Мои сообщения', 'My messages'); status.append(link); };
   const flush = async () => { try { if ((await queue.flush()).length) toast(word('Сообщение отправлено.', 'Your report has been sent.')); } catch { /* IndexedDB may be unavailable in private mode. */ } };
   window.addEventListener('online', () => void flush()); setInterval(() => void flush(), 30000); void flush();
   let opened = false;
@@ -165,7 +166,7 @@ export function mountFeedback(): void {
       el.setAttribute('title', label);
     });
     for (const f of entries) {
-      if (f.fixedSeen || f.thread?.status !== 'fixed' || String(f.context.route).split('/').slice(0,3).join('/') !== location.hash.split('?')[0].split('/').slice(0,3).join('/')) continue;
+      if (f.fixedSeen || f.thread?.status !== 'fixed' || routeKey(String(f.context.route)) !== routeKey(currentPath())) continue;
       const section = typeof f.context.section === 'string' ? document.getElementById('s-' + f.context.section) : document.getElementById('main');
       if (!section) continue;
       const note = document.createElement('p'); note.className = 'feedback-fixed'; note.textContent = word('Это место исправили по вашему сообщению. Спасибо.', 'We fixed this part after your report. Thank you.'); section.prepend(note);

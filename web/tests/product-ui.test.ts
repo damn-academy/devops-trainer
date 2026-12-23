@@ -21,7 +21,7 @@ describe.each(['ru', 'en'] as const)('product course renders in %s', (language) 
     expect(productById('product')).toMatchObject({ kind: 'course' });
     expect(visibleProducts('course').some((p) => p.id === 'product')).toBe(true);
     const preview = coursesPage();
-    expect(preview.el.querySelector('a[href="#/course/product"]')).toBeTruthy();
+    expect(preview.el.querySelector('a[href$="/course/product"]')).toBeTruthy();
     const block = registry.blocks.get('product')!;
     expect(block.hidden).toBe(true);
     expect(block.sources[language].length).toBeGreaterThan(0);
@@ -30,7 +30,7 @@ describe.each(['ru', 'en'] as const)('product course renders in %s', (language) 
     expect(page.el.querySelectorAll('.course-module')).toHaveLength(5);
     expect(page.el.querySelectorAll('.course-card')).toHaveLength(13);
     for (const id of block.lessons) {
-      expect(page.el.querySelector(`a[href="#/lesson/${id}"]`)).toBeTruthy();
+      expect(page.el.querySelector(`a[href$="/lesson/${id}"]`)).toBeTruthy();
     }
     page.dispose?.();
     preview.dispose?.();

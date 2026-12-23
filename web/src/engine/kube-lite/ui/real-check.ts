@@ -11,6 +11,7 @@ import type { Mounted, WidgetCtx, WidgetReg } from '../../../core/types';
 import { blobFacts, decodeBlob, realityProblems } from '../checkblob';
 import { serverLabConfig } from '../../serverlab/client';
 import { serverCheckSection } from './real-check-server';
+import { siteRoot } from '../../../core/site-root';
 
 export interface RealCheckProps {
   track: 'r1' | 'r3';
@@ -52,7 +53,7 @@ function codeBox(text: string): HTMLElement {
 function mountRealCheck(root: HTMLElement, props: unknown, ctx: WidgetCtx): Mounted {
   const p = props as RealCheckProps;
   const nonce = nonceFor(`${ctx.lessonId}/${ctx.sectionId}`);
-  const scriptUrl = new URL('check/trainer-check.sh', typeof document !== 'undefined' ? document.baseURI : 'https://localhost/').href;
+  const scriptUrl = new URL('check/trainer-check.sh', siteRoot()).href;
   const paste = h('textarea.kr-paste', { spellcheck: 'false', 'aria-label': t(L.paste), placeholder: '-----BEGIN TRAINER CHECK-----' }) as HTMLTextAreaElement;
   const results = h('ul.kr-results', { 'aria-live': 'polite' });
   const verify = async () => {

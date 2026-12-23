@@ -6,6 +6,7 @@ import { renderMd } from '../src/core/markdown';
 import { validateLessonMedia } from '../src/core/lesson-media-plugin';
 import { precacheable } from '../src/engine/pwa/vite-plugin';
 import { strategyFor } from '../src/engine/pwa/sw-source';
+import { localHref } from '../src/core/router';
 
 const lesson = (alt: string, caption: string) => `<!-- lesson: sample.image | Image | 5 -->
 <!-- section: hook -->
@@ -72,7 +73,7 @@ it('preserves HTML, external and lesson links without downloading them', () => {
   expect(links[0].getAttribute('href')).toBe(`${import.meta.env.BASE_URL}media/demo.html`);
   expect(links[2].target).toBe('_blank');
   expect(links[2].rel).toBe('noopener noreferrer');
-  expect(links[3].getAttribute('href')).toBe('#/lesson/aicontent.video');
+  expect(links[3].getAttribute('href')).toBe(localHref('#/lesson/aicontent.video'));
   expect(renderMd('[Unsafe](javascript:alert)').textContent).toBe('[Unsafe](javascript:alert)');
 });
 

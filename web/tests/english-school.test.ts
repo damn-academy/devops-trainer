@@ -25,7 +25,7 @@ import { instructionPlan } from '../src/core/instruction';
 import { lintRegistry } from '../src/core/lint';
 import { catalogGroups, PRODUCTS, productById, productRoute, trackOf, visibleProducts } from '../src/core/products';
 import { registry } from '../src/core/registry';
-import { href, parseRoute } from '../src/core/router';
+import { href, localHref, parseRoute } from '../src/core/router';
 import type { WidgetCtx } from '../src/core/types';
 import { clipHash, type Sidecar } from '../src/engine/audio/clip';
 import { mountRule } from '../src/engine/lang/rule';
@@ -53,7 +53,7 @@ describe('the languages shelf and the track kind', () => {
     const el = trackPage('english').el;
     expect(el.querySelectorAll('.track-level')).toHaveLength(6);
     expect(el.querySelectorAll('.track-level.coming')).toHaveLength(5);
-    expect(el.querySelector('a.course-card')?.getAttribute('href')).toBe('#/course/en-b1');
+    expect(el.querySelector('a.course-card')?.getAttribute('href')).toBe(localHref('#/course/en-b1'));
   });
 
   it('renders the B1 course with modules 1 to 5 and the other modules coming', () => {
@@ -67,7 +67,7 @@ describe('the languages shelf and the track kind', () => {
     expect(el.querySelector('a[href*="en-b1.m5.check"]')).not.toBeNull();
     expect(el.querySelector('a[href*="en-b1.m2.check"]')?.textContent).not.toMatch(/машин|machine/);
     expect(el.querySelectorAll('.course-module.coming')).toHaveLength(5);
-    expect(el.querySelector('nav.crumbs a')?.getAttribute('href')).toBe('#/track/english');
+    expect(el.querySelector('nav.crumbs a')?.getAttribute('href')).toBe(localHref('#/track/english'));
   });
 });
 

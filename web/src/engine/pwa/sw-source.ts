@@ -30,15 +30,16 @@ export function strategyFor(url: string, scope: string, mode: string, method: st
 }
 
 /**
- * Whether a navigation's response is the app shell: only the scope root and
- * index.html. Other pages under the scope (share pages /s/, landing pages
- * /learn/, course addresses /deep/) are navigations too, but caching one of
- * them as the shell would open it instead of the app when offline.
+ * Whether a navigation's response is the app shell: only index.html. The
+ * scope root redirects to a language section (/ru/, /en/), and the pages of
+ * the sections carry their own preview; landing pages (/learn/) are not the
+ * app at all. Offline, every navigation gets the cached index.html, and the
+ * app reads the page from the address.
  */
 export function isShellPath(url: string, scope: string): boolean {
   if (!url.startsWith(scope)) return false;
   const path = url.slice(scope.length).split('?')[0].split('#')[0];
-  return path === '' || path === 'index.html';
+  return path === 'index.html';
 }
 
 export function swSource(version: string, files: string[], v86Files: string[] = []): string {
@@ -55,7 +56,7 @@ const strategyFor = ${strategyFor.toString()};
 const isShellPath = ${isShellPath.toString()};
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(SHELL).then((c) => c.addAll(['./', ...FILES].map((f) => new Request(new URL(f, scope), { cache: 'reload' })))));
+  event.waitUntil(caches.open(SHELL).then((c) => c.addAll([...new Set(['index.html', ...FILES])].map((f) => new Request(new URL(f, scope), { cache: 'reload' })))));
 });
 
 self.addEventListener('activate', (event) => {
@@ -80,10 +81,10 @@ async function cacheFirst(name, req) {
 async function navigate(req) {
   try {
     const res = await fetch(req);
-    if (res.ok && res.status === 200 && !res.redirected && isShellPath(req.url, scope)) (await caches.open(SHELL)).put(new URL('./', scope).href, res.clone());
+    if (res.ok && res.status === 200 && !res.redirected && isShellPath(req.url, scope)) (await caches.open(SHELL)).put(new URL('index.html', scope).href, res.clone());
     return res;
   } catch (e) {
-    const hit = await fromCache(SHELL, new URL('./', scope).href);
+    const hit = await fromCache(SHELL, new URL('index.html', scope).href);
     if (hit) return hit;
     throw e;
   }
@@ -119,7 +120,7 @@ self.addEventListener('message', (event) => {
   if (m.op === 'status')
     event.waitUntil(
       Promise.all([caches.open(SHELL).then((c) => c.keys()), caches.open(V86).then((c) => c.keys())]).then(([shell, v86]) =>
-        reply({ op: 'status', version: VERSION, shell: shell.length, files: FILES.length + 1, v86: v86.map((r) => r.url) }),
+        reply({ op: 'status', version: VERSION, shell: shell.length, files: new Set(['index.html', ...FILES]).size, v86: v86.map((r) => r.url) }),
       ),
     );
   if (m.op === 'cache-v86')

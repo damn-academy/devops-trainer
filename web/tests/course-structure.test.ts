@@ -10,6 +10,7 @@ import { coursesPage } from '../src/app/courses-page';
 import { homePage } from '../src/app/home';
 import { lessonPage } from '../src/app/lesson';
 import { sourcesBlock } from '../src/app/common';
+import { localHref } from '../src/core/router';
 
 beforeAll(async () => { await store.init(new MemoryBackend()); });
 it('includes every marketing lesson exactly once in module order throughout the registry', () => {
@@ -34,15 +35,15 @@ for (const lang of ['ru', 'en'] as const) {
     setLang(lang);
     const page = coursePage('marketing').el;
     expect([...page.querySelectorAll('.course-module > h2')].map(e => e.textContent)).toEqual(MARKETING_MODULES.map(m => m.title[lang]));
-    expect([...page.querySelectorAll('.course-card')].map(e => e.getAttribute('href'))).toEqual(registry.blocks.get('marketing')!.lessons.map(id => `#/lesson/${id}`));
-    expect(page.querySelector('.crumbs a')?.getAttribute('href')).toBe('#/courses');
+    expect([...page.querySelectorAll('.course-card')].map(e => e.getAttribute('href'))).toEqual(registry.blocks.get('marketing')!.lessons.map(id => localHref(`#/lesson/${id}`)));
+    expect(page.querySelector('.crumbs a')?.getAttribute('href')).toBe(localHref('#/courses'));
     expect(page.querySelector('.lede')?.textContent).toBe(PRODUCTS.find(p => p.id === 'marketing')!.subtitle![lang]);
     const lesson = registry.lessons.get('marketing.platforms-linkedin')!;
     const view = lessonPage(lesson.id);
     expect(view.el.querySelector('.lede')?.textContent?.replace(/\s/g, ' ')).toBe(lesson.summary![lang]);
-    expect([...view.el.querySelectorAll('.crumbs a')].map(e => e.getAttribute('href'))).toEqual(['#/courses', '#/course/marketing']);
+    expect([...view.el.querySelectorAll('.crumbs a')].map(e => e.getAttribute('href'))).toEqual([localHref('#/courses'), localHref('#/course/marketing')]);
     expect(view.el.querySelector('.lesson-meta')?.textContent).toContain('8 / 30');
-    expect([...view.el.querySelectorAll('.lesson-nav a')].map(e => e.getAttribute('href'))).toEqual(['#/lesson/marketing.platforms-map', '#/lesson/marketing.platforms-x-bluesky']);
+    expect([...view.el.querySelectorAll('.lesson-nav a')].map(e => e.getAttribute('href'))).toEqual([localHref('#/lesson/marketing.platforms-map'), localHref('#/lesson/marketing.platforms-x-bluesky')]);
     expect(view.el.querySelectorAll('[data-step="hook"]')).toHaveLength(1);
     view.dispose?.();
   });
@@ -70,7 +71,7 @@ for (const lang of ['ru', 'en'] as const) {
       expect(shelves[0]!.querySelector('h2')).toBeNull();
       expect(shelves[0]!.querySelector(':scope > p')).toBeNull();
       expect([...shelves[0]!.querySelectorAll('.catalog-tile')].map(el => el.getAttribute('href')))
-        .toEqual(['deep', ...ids].map(id => `#/course/${id}`));
+        .toEqual(['deep', ...ids].map(id => localHref(`#/course/${id}`)));
       for (const course of courses) expect(shelves[0]!.textContent).toContain(course.title[lang]);
       page.dispose?.();
     }

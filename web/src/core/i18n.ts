@@ -5,7 +5,14 @@
 // languages, as on real servers.
 
 export type Lang = 'ru' | 'en';
+/** The languages of the site, the first one the default. Each is a section of its own under /<lang>/ (core/router.ts). */
 export const LANGS: readonly Lang[] = ['ru', 'en'];
+
+/** Each language's name in itself, for the language switch in Settings. */
+export const LANG_NAMES: Record<Lang, string> = { ru: 'Русский', en: 'English' };
+
+/** og:locale of each language. */
+export const OG_LOCALES: Record<Lang, string> = { ru: 'ru_RU', en: 'en_US' };
 
 /** A bilingual string. Both halves are required; the linter fails on an empty one. */
 export interface Bi {
@@ -18,7 +25,34 @@ let current: Lang = 'ru';
 const listeners = new Set<(l: Lang) => void>();
 
 export function isLang(s: unknown): s is Lang {
-  return s === 'ru' || s === 'en';
+  return typeof s === 'string' && (LANGS as readonly string[]).includes(s);
+}
+
+/** The cookie that tells the server the stored choice, so '/' opens the reader's language (deploy/nginx.conf). */
+export const LANG_COOKIE = 'dt_lang';
+
+/** Stores the choice in localStorage and in the cookie the server reads. */
+export function storeLang(l: Lang): void {
+  try {
+    localStorage.setItem(KEY, l);
+  } catch {
+    /* private mode: the choice lives for this tab only */
+  }
+  try {
+    if (typeof document !== 'undefined') document.cookie = `${LANG_COOKIE}=${l}; path=/; max-age=31536000; SameSite=Lax`;
+  } catch {
+    /* cookies off */
+  }
+}
+
+/** The choice stored in this browser, if any. */
+export function storedLang(): Lang | null {
+  try {
+    const v = localStorage.getItem(KEY);
+    return isLang(v) ? v : null;
+  } catch {
+    return null;
+  }
 }
 
 export function lang(): Lang {
@@ -29,11 +63,7 @@ export function lang(): Lang {
 export function setLang(l: Lang): void {
   if (l === current) return;
   current = l;
-  try {
-    localStorage.setItem(KEY, l);
-  } catch {
-    /* private mode: the choice lives for this tab only */
-  }
+  storeLang(l);
   if (typeof document !== 'undefined') document.documentElement.lang = l;
   for (const fn of listeners) fn(l);
 }
@@ -43,11 +73,19 @@ export function onLangChange(fn: (l: Lang) => void): () => void {
   return () => listeners.delete(fn);
 }
 
-/** Stored choice first, then the browser languages; Russian wins ties. */
+/**
+ * Stored choice first, then the browser languages: the first language of the
+ * site the browser names, unless it also names Russian anywhere; Russian
+ * otherwise. deploy/nginx.conf repeats the rule for the Accept-Language header.
+ */
 export function detectLang(stored?: string | null, browser?: readonly string[]): Lang {
   if (isLang(stored)) return stored;
   const list = browser ?? [];
-  if (list.length && !list.some((b) => /^ru\b/i.test(b)) && list.some((b) => /^en\b/i.test(b))) return 'en';
+  if (list.some((b) => /^ru\b/i.test(b))) return 'ru';
+  for (const b of list) {
+    const l = LANGS.find((x) => x !== 'ru' && new RegExp(`^${x}\\b`, 'i').test(b));
+    if (l) return l;
+  }
   return 'ru';
 }
 
@@ -65,7 +103,18 @@ export function searchWithoutLang(search: string): string {
   return rest ? `?${rest}` : '';
 }
 
-export function initLang(): Lang {
+/**
+ * The language of the page: the address's prefix when it has one (the URL
+ * decides, and the choice is stored), else the `?lang=` of an old link, the
+ * stored choice and the browser languages.
+ */
+export function initLang(fromPath: Lang | null = null): Lang {
+  if (fromPath) {
+    current = fromPath;
+    storeLang(fromPath);
+    if (typeof document !== 'undefined') document.documentElement.lang = current;
+    return current;
+  }
   let stored: string | null = null;
   const asked = typeof location !== 'undefined' ? langFromQuery(location.search) : null;
   try {

@@ -17,7 +17,7 @@ test('the landing lists what you learn and the plan of the 90 minutes', async ({
 
 test('the former workshop address opens the new one', async ({ page }) => {
   await page.goto('./?lang=en#/workshop/build-and-break-a-cloud');
-  await expect(page).toHaveURL(new RegExp(`#/workshop/${ID}$`));
+  await expect(page).toHaveURL(new RegExp(`/(?:ru|en)/workshop/${ID}$`));
 });
 
 test.describe('the lab', () => {

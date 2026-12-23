@@ -40,7 +40,7 @@ The route is defined in [`web/src/core/route.ts`](web/src/core/route.ts). Per-bl
 
 ## Emulators
 
-Every emulator, simulator and lab environment has its own README with what it does, how it works inside, how to run it outside the course and how it is tested. Most of them can also be tried on their own in the site's Sandbox section, `https://damn.academy/#/sandbox/<id>`.
+Every emulator, simulator and lab environment has its own README with what it does, how it works inside, how to run it outside the course and how it is tested. Most of them can also be tried on their own in the site's Sandbox section, `https://damn.academy/en/sandbox/<id>`.
 
 Machines and labs:
 
@@ -105,7 +105,7 @@ web/      the application (Vite + TypeScript): src/core, src/app, src/engine, sr
 - [`web/CONTRACTS.md`](web/CONTRACTS.md) — how blocks and engines plug in.
 - [`web/STATUS.md`](web/STATUS.md) — what is done, partial and missing.
 - [`CONTRIBUTING.md`](CONTRIBUTING.md) — how to run the tests, how lessons, diagrams and labs are built, and how to send a change.
-- [`deploy/README.md`](deploy/README.md) and [`service/feedback/README.md`](service/feedback/README.md) — how to run the course and the feedback service yourself. The course has the same on its help page, `#/about/deploy`.
+- [`deploy/README.md`](deploy/README.md) and [`service/feedback/README.md`](service/feedback/README.md) — how to run the course and the feedback service yourself. The course has the same on its help page, `https://damn.academy/en/about/deploy`.
 
 ## License
 

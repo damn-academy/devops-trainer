@@ -7,6 +7,7 @@
 import { VERSIONS } from '../data/versions';
 import { FEATURES, LAYERS, featureById, type Feature, type Layer, type Stage } from '../data/features';
 import { replacements, stageAtVersion, vIndex } from './slice';
+import { localHref } from '../../../core/router';
 
 /** A feature's state in one version: one of its stages, or absent before its first stage. */
 export type Cell = Stage | 'absent';
@@ -96,12 +97,12 @@ export function parseCompareQuery(q: Record<string, string>): CompareState {
   return { versions: parsePick(q.v), diffOnly: q.diff === '1', ...(feature ? { feature } : {}) };
 }
 
-/** '#/time-machine/compare?v=v0.2,v1.36&diff=1'. Commas stay readable in a shared link. */
+/** '/ru/time-machine/compare?v=v0.2,v1.36&diff=1'. Commas stay readable in a shared link. */
 export function compareHref(state: { versions: readonly string[]; diffOnly?: boolean; feature?: string }): string {
   const parts = [`v=${sortVersions(state.versions).join(',')}`];
   if (state.diffOnly) parts.push('diff=1');
   if (state.feature) parts.push(`feature=${encodeURIComponent(state.feature)}`);
-  return `#/time-machine/compare?${parts.join('&')}`;
+  return localHref(`#/time-machine/compare?${parts.join('&')}`);
 }
 
 export interface Row {

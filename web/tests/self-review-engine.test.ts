@@ -6,6 +6,7 @@ import { setLang } from '../src/core/i18n';
 import { registry } from '../src/core/registry';
 import { store } from '../src/core/store';
 import { closeTutor, isTutorOpen, openTutor } from '../src/engine/ai/panel';
+import { localHref } from '../src/core/router';
 
 vi.mock('../src/engine/terminal/widget', () => ({
   mountTerminal: async () => ({ dispose() {}, type() {}, run: async () => {}, reset() {}, focus() {} }),
@@ -39,13 +40,13 @@ it('gives a spreadsheet lesson one result field and finishes the template with i
 });
 
 it('closes the mentor panel on Escape and when the learner moves to another lesson', () => {
-  location.hash = '#/lesson/marketing.search-llm';
+  history.replaceState(null, '', localHref('#/lesson/marketing.search-llm'));
   openTutor();
   expect(isTutorOpen()).toBe(true);
   document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
   expect(isTutorOpen()).toBe(false);
   openTutor();
-  location.hash = '#/lesson/marketing.paid';
-  window.dispatchEvent(new HashChangeEvent('hashchange'));
+  history.replaceState(null, '', localHref('#/lesson/marketing.paid'));
+  window.dispatchEvent(new PopStateEvent('popstate'));
   expect(isTutorOpen()).toBe(false);
 });

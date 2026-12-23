@@ -6,6 +6,7 @@ import { defineModule } from '../../core/define';
 import { h, icon, toast } from '../../core/dom';
 import { bi, t } from '../../core/i18n';
 import { beforeReload } from '../../core/before-reload';
+import { currentPath, onRouteChange } from '../../core/router';
 
 const T = {
   title: bi('Офлайн', 'Offline'),
@@ -79,9 +80,10 @@ function offerUpdate(w: ServiceWorker) {
 async function register() {
   const link = document.createElement('link');
   link.rel = 'manifest';
-  link.href = './manifest.webmanifest';
+  link.href = '/manifest.webmanifest';
   document.head.append(link);
-  const reg = await navigator.serviceWorker.register('./sw.js');
+  // Absolute: pages live at nested addresses (/ru/lesson/<id>), and the worker's scope is the whole site.
+  const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
   if (reg.waiting && navigator.serviceWorker.controller) offerUpdate(reg.waiting);
   reg.addEventListener('updatefound', () => {
     const w = reg.installing;
@@ -90,10 +92,10 @@ async function register() {
     });
   });
   // The waiting version is applied when the learner moves to another lesson (never in the middle of one).
-  let lesson = location.hash.split('/')[2];
-  window.addEventListener('hashchange', () => {
-    const next = location.hash.split('/')[2];
-    if (waiting && location.hash.startsWith('#/lesson/') && next !== lesson) void applyUpdate();
+  let lesson = currentPath().split('/')[2];
+  onRouteChange(() => {
+    const next = currentPath().split('/')[2];
+    if (waiting && currentPath().startsWith('/lesson/') && next !== lesson) void applyUpdate();
     lesson = next;
   });
   setInterval(() => void reg.update().catch(() => undefined), 60 * 60 * 1000);

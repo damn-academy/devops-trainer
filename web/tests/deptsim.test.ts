@@ -13,6 +13,7 @@ import { scenarios, registerDepartmentScenarios } from '../src/sims/scenarios';
 import { companyGroups, companyGroupsByLang } from '../src/sims/companies';
 import { randomCompany } from '../src/engine/deptsim/model';
 import module from '../src/engine/deptsim/module';
+import { localHref } from '../src/core/router';
 
 const options: SimOptions = { seed: 42, difficulty: 'like-life', company: 'stratova', turns: 4 };
 registerScenarios([demoScenario]);
@@ -101,7 +102,7 @@ describe('department simulator widget', () => {
   it('registers the widget and disables play without configured AI', () => {
     expect(module.widgets?.[0].id).toBe('deptsim');
     const m = mount(false); expect(m.button('Play here').disabled).toBe(true);
-    expect(m.host.querySelector('a')!.getAttribute('href')).toBe('#/settings');
+    expect(m.host.querySelector('a')!.getAttribute('href')).toBe(localHref('#/settings'));
     m.configure(); expect(m.button('Play here').disabled).toBe(false);
   });
   it('streams Markdown, collapses state, sends plain learner text and completes only on a GM debrief', async () => {

@@ -10,6 +10,7 @@ import { bi, onLangChange, t } from '../../core/i18n';
 import type { Mounted } from '../../core/types';
 import { byoMentor } from './mentor';
 import './ai.css';
+import { currentPath, onRouteChange } from '../../core/router';
 
 const TITLE = bi('Ваша нейросеть', 'Your AI');
 const ASK = bi('Спросить наставника', 'Ask the tutor');
@@ -42,7 +43,7 @@ function installLauncher() {
   const sync = async () => {
     const { where } = await import('./context');
     const w = where();
-    const route = location.hash.replace(/^#\/?/, '').split('/')[0];
+    const route = currentPath().replace(/^\//, '').split('/')[0];
     btn.hidden = w.exam || !['lesson', 'lab', 'explainer'].includes(route);
     btn.querySelector('span')!.textContent = t(ASK);
     btn.setAttribute('aria-label', t(ASK)); btn.title = t(ASK);
@@ -50,7 +51,7 @@ function installLauncher() {
     void ai().lock(w.exam);
     if (w.exam) (await import('./panel')).closeTutor();
   };
-  window.addEventListener('hashchange', () => void sync());
+  onRouteChange(() => void sync());
   onLangChange(() => void sync());
   void sync();
 }

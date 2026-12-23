@@ -13,6 +13,7 @@ import { devOverrides, publishedVersions, resolveSource } from './manifest';
 import { nodeProfile } from './nodes/profile';
 import { eventsPath, normalizeEvent } from './nodes/shapes';
 import './time-machine.css';
+import { currentQuery } from '../../core/router';
 
 const AUTOSTART = 'dt.tm.autostart';
 
@@ -118,7 +119,7 @@ export function mountSandbox(root: HTMLElement, version: string, o: SandboxOptio
     }
     btn.disabled = false;
     status.textContent = '';
-    const auto = o.autostart || sessionStorage.getItem(AUTOSTART) === version || /[?&]autostart=1/.test(location.hash);
+    const auto = o.autostart || sessionStorage.getItem(AUTOSTART) === version || /[?&]autostart=1/.test(currentQuery());
     sessionStorage.removeItem(AUTOSTART);
     if (auto) void start();
   });

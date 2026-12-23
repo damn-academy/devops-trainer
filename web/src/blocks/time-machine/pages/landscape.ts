@@ -11,11 +11,12 @@ import { TOOL_TITLE, crumbs, howto, theory } from './common';
 
 export { LANDSCAPE_TITLE } from './texts';
 import { LANDSCAPE_DESCRIPTION, LANDSCAPE_TITLE } from './texts';
+import { currentQuery } from '../../../core/router';
 
 export function landscapePage(): Page {
   setTitle(t(LANDSCAPE_TITLE), t(TOOL_TITLE));
   setDescription(t(LANDSCAPE_DESCRIPTION));
-  const q = hashQuery(location.hash);
+  const q = hashQuery(currentQuery());
   const year = q.year && /^\d{4}$/.test(q.year) ? Number(q.year) : undefined;
   const host = h('div.tmm-host');
   const el = h('div.tm-page.tmm-page', {},

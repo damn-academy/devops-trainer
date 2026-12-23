@@ -11,7 +11,7 @@ import { h } from '../core/dom';
 import { bi, t, type Bi } from '../core/i18n';
 import { plainText } from '../core/markdown';
 import { registry } from '../core/registry';
-import { href } from '../core/router';
+import { href, rerender } from '../core/router';
 import type { Lesson, QuizItem, Section } from '../core/types';
 import { blockCrumbs, emptyState, prose, setTitle, type Page } from './common';
 import { minutesOf, PRESENTER_UI, presenterToggle } from './presenter';
@@ -97,7 +97,7 @@ export function lessonPlanPage(id: string): Page {
       h('p.lede', {}, t(bi(
         `Основной ход урока рассчитан примерно на ${total} мин. Минуты, пометки и ответы те же, что видит ведущий на странице урока в режиме ведущего.`,
         `The main line of the lesson takes about ${total} min. The minutes, notes and answers are the ones the presenter sees on the lesson page in presenter mode.`))),
-      h('p', {}, presenterToggle(() => window.dispatchEvent(new HashChangeEvent('hashchange'))),
+      h('p', {}, presenterToggle(rerender),
         n >= 0 ? h('a.small', { href: href({ name: 'plan', id: l.block, n: n + 1 }) }, ` ${t(bi('План всего модуля', 'The plan of the whole module'))}`) : null),
       block?.modules?.[n]?.presenter || l.presenter
         ? h('div.plan-notes', {}, h('h2', {}, t(bi('Перед уроком', 'Before the lesson'))), block?.modules?.[n]?.presenter ? prose(block.modules[n].presenter!) : null, l.presenter ? prose(l.presenter) : null)
@@ -122,7 +122,7 @@ export function planPage(blockId: string, n: number): Page {
       h('p.lede', {}, t(bi(
         `Основной ход модуля рассчитан примерно на ${total} мин, и его можно вести по уроку за занятие. Минуты, пометки и ответы те же, что видит ведущий на страницах уроков в режиме ведущего.`,
         `The main line of the module takes about ${total} min, and it can be taught a lesson per class. The minutes, notes and answers are the ones the presenter sees on the lesson pages in presenter mode.`))),
-      h('p', {}, presenterToggle(() => window.dispatchEvent(new HashChangeEvent('hashchange')))),
+      h('p', {}, presenterToggle(rerender)),
       mod.presenter ? h('div.plan-notes', {}, h('h2', {}, t(bi('Перед модулем', 'Before the module'))), prose(mod.presenter)) : null,
       ...lessons.map((l) => lessonPlan(l)),
       h('nav.lesson-nav', {},

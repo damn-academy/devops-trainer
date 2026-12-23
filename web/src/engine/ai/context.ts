@@ -6,7 +6,7 @@
 
 import { lang, t } from '../../core/i18n';
 import { registry } from '../../core/registry';
-import { parseRoute } from '../../core/router';
+import { currentPath, parseRoute } from '../../core/router';
 import { store } from '../../core/store';
 import type { Lesson, Task } from '../../core/types';
 import { documentTemplate } from '../trainers/document-fields';
@@ -148,7 +148,7 @@ export interface Where {
   exam: boolean;
 }
 
-export function where(hash = typeof location !== 'undefined' ? location.hash : ''): Where {
+export function where(hash = currentPath()): Where {
   const r = parseRoute(hash);
   if (r.name === 'exam' || r.name === 'placement') return { exam: true };
   if (r.name === 'lesson') return { lesson: registry.lessons.get(r.id), exam: false };

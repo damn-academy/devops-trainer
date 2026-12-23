@@ -1,5 +1,5 @@
 import { lang } from '../../core/i18n';
-import { parseRoute } from '../../core/router';
+import { currentRoute, href, onRouteChange } from '../../core/router';
 import { registry } from '../../core/registry';
 import { store } from '../../core/store';
 import { sanitize } from './data';
@@ -14,7 +14,7 @@ export function listenFeedback(): void {
     terminal.push(String(sanitize(`[${d.machine ?? 'sim'}] $ ${d.line}\n${d.out}\n[exit ${d.exit}]`)).slice(-32000));
     while (terminal.join('\n').length > 32000) terminal.shift();
   });
-  window.addEventListener('hashchange', () => { terminal.length = 0; });
+  onRouteChange(() => { terminal.length = 0; });
 }
 export function recentErrors() { return [...errors]; }
 export function transcript() { return terminal.join('\n'); }
@@ -28,14 +28,14 @@ export function lastQuizAnswer(item?: string): unknown {
   return undefined;
 }
 export function collectContext(target?: Element, selected?: unknown): Record<string, unknown> {
-  const route = parseRoute(location.hash);
+  const route = currentRoute();
   const lesson = route.name === 'lesson' ? registry.lessons.get(route.id) : undefined;
   const block = lesson?.block ?? (route.name === 'block' || route.name === 'exam' || route.name === 'placement' ? route.id : undefined);
   const closest = (s: string) => target?.closest<HTMLElement>(s);
   // The review page has no lesson sections: a report from its general button is about the card on the screen.
   const quiz = closest('.quiz-item')?.dataset.id ?? (route.name === 'review' ? document.querySelector<HTMLElement>('.quiz-item')?.dataset.id : undefined);
   return {
-    build: import.meta.env.VITE_BUILD_COMMIT ?? 'development', route: location.hash.split('?')[0],
+    build: import.meta.env.VITE_BUILD_COMMIT ?? 'development', route: href(route),
     block, lesson: lesson?.id, section: closest('.lsec')?.id.replace(/^s-/, ''),
     task: closest('[data-task]')?.dataset.task, quiz, quizAnswer: lastQuizAnswer(quiz),
     examCard: closest('.ex2-card')?.dataset.feedbackId,

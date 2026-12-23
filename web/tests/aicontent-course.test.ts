@@ -7,6 +7,7 @@ import { MemoryBackend, store } from '../src/core/store';
 import { setLang } from '../src/core/i18n';
 import { lessonPage } from '../src/app/lesson';
 import { coursePage } from '../src/app/course-page';
+import { localHref } from '../src/core/router';
 
 const files = import.meta.glob<string>('../src/blocks/aicontent/*.md', {
   query: '?raw', import: 'default', eager: true,
@@ -46,7 +47,7 @@ for (const lang of ['ru', 'en'] as const) {
     setLang(lang);
     const course = coursePage('aicontent');
     expect([...course.el.querySelectorAll('.course-module > h2')].map(e => e.textContent)).toEqual(AICONTENT_MODULES.map(m => m.title[lang]));
-    expect([...course.el.querySelectorAll('.course-card')].map(e => e.getAttribute('href'))).toEqual(ids.map(id => `#/lesson/${id}`));
+    expect([...course.el.querySelectorAll('.course-card')].map(e => e.getAttribute('href'))).toEqual(ids.map(id => localHref(`#/lesson/${id}`)));
     course.dispose?.();
     for (const id of ids) {
       const view = lessonPage(id);

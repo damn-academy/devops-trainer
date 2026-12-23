@@ -17,13 +17,21 @@ import manifest from 'virtual:dt-manifest';
 import { installNetworkNotice } from './app/network-notice';
 import { installWidePre } from './core/wide-pre';
 import { startApp } from './app/shell';
-import { initLang } from './core/i18n';
+import { initLang, langFromQuery, searchWithoutLang, storedLang } from './core/i18n';
+import { legacyTarget } from './core/legacy';
+import { installLinkInterceptor, locationLang } from './core/router';
 import { loadSiteConfig } from './core/site-config';
 import { useManifest } from './core/registry';
 import { store } from './core/store';
 
 async function boot(): Promise<void> {
-  initLang();
+  // An old '#/' link or the bare root becomes its prefixed address before anything is shown.
+  const legacy = legacyTarget(location, storedLang(), navigator.languages ?? []);
+  if (legacy) history.replaceState(null, '', legacy);
+  // The root redirect keeps an old link's `?lang=`; the prefix says it now.
+  else if (langFromQuery(location.search)) history.replaceState(null, '', location.pathname + searchWithoutLang(location.search) + location.hash);
+  initLang(locationLang());
+  installLinkInterceptor();
   installNetworkNotice();
   useManifest(manifest);
   // The operator's settings (feedback address) are read before anything sends a report.

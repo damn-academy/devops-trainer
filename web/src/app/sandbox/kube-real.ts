@@ -14,6 +14,7 @@ import { bi, fmt, t, type Bi } from '../../core/i18n';
 import type { ExecResult, Facts, Machine, Mounted } from '../../core/types';
 import { REAL_CLUSTER_PATH } from '../../engine/kube-lite/ui/real-cluster';
 import { mountTerminal, type TerminalHandle } from '../../engine/terminal/widget';
+import { siteRoot } from '../../core/site-root';
 
 interface KubectlResult { stdout: string; stderr: string; code: number }
 interface ClusterStatus { phase: 'idle' | 'starting' | 'ready' | 'failed'; marks: Record<string, number>; nodeUp: boolean; error?: string; workers?: number }
@@ -178,7 +179,7 @@ export function mountKubeSandbox(root: HTMLElement, workers: number): KubeSandbo
 }
 
 function mountFrame(root: HTMLElement): KubeSandbox {
-  const src = new URL(`${REAL_CLUSTER_PATH}&auto=0`, document.baseURI).href;
+  const src = new URL(`${REAL_CLUSTER_PATH}&auto=0`, siteRoot()).href;
   const frame = h('iframe.sb-frame', { src, title: t(L.frameTitle), allow: 'cross-origin-isolated' }) as HTMLIFrameElement;
   root.append(frame);
   return {

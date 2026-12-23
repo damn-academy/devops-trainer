@@ -1,8 +1,12 @@
 // Moving progress to another device by a link and a QR code (Settings), and
-// accepting such a link on the other device (#/p/<code>).
+// accepting such a link on the other device (/<lang>/p/<code>). The link is
+// given as /<lang>/#/p/<code>: the code carries the key, and a fragment never
+// reaches the server or its logs; the app moves it into the path on load
+// (core/legacy.ts).
 
 import { h, toast } from '../core/dom';
-import { bi, t } from '../core/i18n';
+import { bi, lang, t } from '../core/i18n';
+import { href } from '../core/router';
 import { decodeLink, encodeLink, isShortCode, LONG_LINK, resolveShortCode, shortCode, TransferGone } from '../core/progress-transfer';
 import { store } from '../core/store';
 import { endpoint, exportWithFeedback } from '../engine/feedback/threads';
@@ -10,7 +14,7 @@ import { importProgressText } from './progress-io';
 
 /** The feedback service keeps short codes next to the reports. */
 const transferService = (): string => (endpoint() ? `${endpoint()}/transfer` : '');
-const linkBase = (): string => location.href.split('#')[0] + '#/p/';
+const linkBase = (): string => `${location.origin}/${lang()}/#/p/`;
 
 const L = {
   transfer: bi('Перенести на другое устройство', 'Transfer to another device'),
@@ -166,7 +170,7 @@ export function incomingTransfer(code: string): HTMLElement {
     result.textContent = r.message;
     if (r.ok) {
       accept.remove();
-      history.replaceState(null, '', location.href.split('#')[0] + '#/settings');
+      history.replaceState(null, '', href({ name: 'settings' }));
     } else accept.removeAttribute('disabled');
   });
   return h('section.settings-sec.transfer-incoming', { 'data-id': 'transfer' }, h('h2', {}, t(L.incomingTitle)), h('p', {}, t(L.incoming)), h('div.row', {}, accept), result);

@@ -3,8 +3,8 @@
 // through Vite's module runner, so the manifest is always computed from the
 // current content; in dev it is recomputed after a source file changes.
 
-import { readFile, writeFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runnerImport, type Plugin, type ViteDevServer } from 'vite';
 import type { Manifest } from './manifest';
@@ -25,8 +25,8 @@ const noStyles: Plugin = {
   load: (id) => (id === STUB_CSS ? 'export default "";' : undefined),
 };
 
-async function compute(root: string): Promise<{ source: string; courses: string; share: { files: ShareFile[] } }> {
-  const { module } = await runnerImport<{ manifest: Manifest; share: { files: ShareFile[] } }>(BUILDER, { root, configFile: false, logLevel: 'error', plugins: [noStyles, publicRawPlugin()] });
+async function compute(root: string): Promise<{ source: string; courses: string; share: { files: (shell: string) => ShareFile[]; sitemap: string } }> {
+  const { module } = await runnerImport<{ manifest: Manifest; share: { files: (shell: string) => ShareFile[]; sitemap: string } }>(BUILDER, { root, configFile: false, logLevel: 'error', plugins: [noStyles, publicRawPlugin()] });
   const hours = Object.fromEntries(module.manifest.blocks.map(b => [b.id, b.hours]));
   const hoursSource = "// Generated from lesson minutes by manifest-plugin.ts. Do not edit by hand.\nexport const ROUTE_HOURS: Record<string, Record<import('./types').Level, number>> = " + JSON.stringify(hours, null, 2) + ';\n';
   const hoursPath = resolve(root, 'src/core/route-hours.ts');
@@ -57,12 +57,26 @@ export function manifestPlugin(): Plugin {
     configureServer(server) {
       for (const ev of ['change', 'add', 'unlink'] as const) server.watcher.on(ev, (f: string) => invalidate(server, f));
     },
+    // The pages of the language sections (core/share.ts): /<lang>/<path>/index.html,
+    // the aliases and /<lang>/app.html, each a copy of the built index.html with
+    // its own head. Vite writes index.html after the other plugins' generateBundle,
+    // so the pages are written next to it once the bundle is on disk.
+    async writeBundle(opts) {
+      if (!opts.dir) return;
+      cached ??= compute(root);
+      const done = await cached;
+      const shell = await readFile(resolve(opts.dir, 'index.html'), 'utf8');
+      for (const f of done.share.files(shell)) {
+        const file = resolve(opts.dir, f.file);
+        await mkdir(dirname(file), { recursive: true });
+        await writeFile(file, f.html);
+      }
+    },
     async generateBundle() {
       cached ??= compute(root);
       const done = await cached;
       this.emitFile({ type: 'asset', fileName: 'catalog-courses.json', source: done.courses });
-      // Share pages (core/share.ts): /s/<slug>/, /en/s/<slug>/, the aliases and /en/.
-      for (const f of done.share.files) this.emitFile({ type: 'asset', fileName: f.file, source: f.html });
+      this.emitFile({ type: 'asset', fileName: 'sitemap-pages.xml', source: done.share.sitemap });
       this.emitFile({ type: 'asset', fileName: 'catalog-labels.json', source: JSON.stringify({
         academy: { title: bi('Все курсы damn.academy', 'All damn.academy courses'), description: bi('Профессия DevOps и деловые курсы: уроки, объяснения, задания, тесты и документация.', 'The DevOps profession and the business courses: lessons, explainers, exercises, quizzes and documentation.') },
         v86: { title: bi('Машины Linux во вкладке', 'In-tab Linux machines'), description: bi('Эмулятор, ядра и образы Linux для практических заданий.', 'Emulator, kernels and Linux images for hands-on exercises.') },

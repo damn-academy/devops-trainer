@@ -10,7 +10,7 @@ import { movedHash, routeNeeds } from '../src/app/route-needs';
 import { hostMarkdown, workshopHostPage, workshopPage } from '../src/app/workshop-page';
 import { setLang } from '../src/core/i18n';
 import { CATEGORIES, PRODUCTS, catalogGroups, productById, productRoute, visibleProducts } from '../src/core/products';
-import { href, parseRoute } from '../src/core/router';
+import { href, localHref, parseRoute } from '../src/core/router';
 
 const ID = 'kubernetes-in-90-minutes';
 const TITLE_EN = 'Kubernetes in 90 minutes: namespaces, the reconcile loop, operators, autoscaling and GitOps';
@@ -44,10 +44,10 @@ describe('the workshop kind', () => {
   });
 
   it('parses and builds the workshop routes', () => {
-    for (const hash of [`#/workshop/${ID}`, `#/workshop/${ID}/run`, `#/workshop/${ID}/host`]) expect(href(parseRoute(hash))).toBe(hash);
-    expect(parseRoute(`#/workshop/${ID}/run`)).toEqual({ name: 'workshop', id: ID, part: 'run' });
-    expect(parseRoute(`#/workshop/${ID}/other`).name).toBe('notfound');
-    expect(href(productRoute(productById(ID)!))).toBe(`#/workshop/${ID}`);
+    for (const hash of [localHref(`#/workshop/${ID}`), localHref(`#/workshop/${ID}/run`), localHref(`#/workshop/${ID}/host`)]) expect(href(parseRoute(hash))).toBe(hash);
+    expect(parseRoute(localHref(`#/workshop/${ID}/run`))).toEqual({ name: 'workshop', id: ID, part: 'run' });
+    expect(parseRoute(localHref(`#/workshop/${ID}/other`)).name).toBe('notfound');
+    expect(href(productRoute(productById(ID)!))).toBe(localHref(`#/workshop/${ID}`));
   });
 
   it('loads the lab for the interactive part only', () => {
@@ -58,17 +58,17 @@ describe('the workshop kind', () => {
   });
 
   it('moves the old lab address to the interactive part, keeping the query', () => {
-    expect(movedHash(parseRoute('#/lab/cloud-90'), '#/lab/cloud-90')).toBe(`#/workshop/${ID}/run`);
-    expect(movedHash(parseRoute('#/lab/cloud-90?autostart=1'), '#/lab/cloud-90?autostart=1')).toBe(`#/workshop/${ID}/run?autostart=1`);
-    expect(movedHash(parseRoute('#/lab/multinode'), '#/lab/multinode')).toBeNull();
+    expect(movedHash(parseRoute(localHref('#/lab/cloud-90')), localHref('#/lab/cloud-90'))).toBe(localHref(`#/workshop/${ID}/run`));
+    expect(movedHash(parseRoute(localHref('#/lab/cloud-90?autostart=1')), localHref('#/lab/cloud-90?autostart=1'))).toBe(localHref(`#/workshop/${ID}/run?autostart=1`));
+    expect(movedHash(parseRoute(localHref('#/lab/multinode')), localHref('#/lab/multinode'))).toBeNull();
   });
 
   it('moves the former workshop id to the new one, keeping the part and the query', () => {
     const old = 'build-and-break-a-cloud';
-    expect(movedHash(parseRoute(`#/workshop/${old}`), `#/workshop/${old}`)).toBe(`#/workshop/${ID}`);
-    expect(movedHash(parseRoute(`#/workshop/${old}/run?autostart=1`), `#/workshop/${old}/run?autostart=1`)).toBe(`#/workshop/${ID}/run?autostart=1`);
-    expect(movedHash(parseRoute(`#/workshop/${old}/host`), `#/workshop/${old}/host`)).toBe(`#/workshop/${ID}/host`);
-    expect(movedHash(parseRoute(`#/workshop/${ID}`), `#/workshop/${ID}`)).toBeNull();
+    expect(movedHash(parseRoute(localHref(`#/workshop/${old}`)), localHref(`#/workshop/${old}`))).toBe(localHref(`#/workshop/${ID}`));
+    expect(movedHash(parseRoute(localHref(`#/workshop/${old}/run?autostart=1`)), localHref(`#/workshop/${old}/run?autostart=1`))).toBe(localHref(`#/workshop/${ID}/run?autostart=1`));
+    expect(movedHash(parseRoute(localHref(`#/workshop/${old}/host`)), localHref(`#/workshop/${old}/host`))).toBe(localHref(`#/workshop/${ID}/host`));
+    expect(movedHash(parseRoute(localHref(`#/workshop/${ID}`)), localHref(`#/workshop/${ID}`))).toBeNull();
   });
 
   it('keeps the plan on the product page equal to the parts of the lab', async () => {
@@ -80,9 +80,9 @@ describe('the workshop kind', () => {
 
   it('keeps the short links and the old ones in nginx', () => {
     const conf = readFileSync(join(__dirname, '..', '..', 'deploy', 'nginx.conf'), 'utf8');
-    expect(conf).toContain('/#/workshop/kubernetes-in-90-minutes');
-    expect(conf).toMatch(/\^\/w\/build-and-break-a-cloud/);
-    expect(conf).not.toMatch(/#\/workshop\/build-and-break-a-cloud/);
+    expect(conf).toContain('return 301 /$old_lang/workshop/kubernetes-in-90-minutes$is_args$args;');
+    expect(conf).toMatch(/w\/build-and-break-a-cloud\/\?\$/);
+    expect(conf).not.toMatch(/\/workshop\/build-and-break-a-cloud/);
   });
 });
 
@@ -93,7 +93,7 @@ describe('the catalog', () => {
     const chips = [...el.querySelectorAll('.catalog-filter .chip')].map((c) => c.getAttribute('data-category'));
     expect(chips[0]).toBe('all');
     expect(chips).toContain('infra');
-    expect(el.querySelector('.catalog-workshops a.catalog-tile')?.getAttribute('href')).toBe(`#/workshop/${ID}`);
+    expect(el.querySelector('.catalog-workshops a.catalog-tile')?.getAttribute('href')).toBe(localHref(`#/workshop/${ID}`));
   });
 
   it('filters the sections of home by category', () => {
@@ -110,7 +110,7 @@ describe('the catalog', () => {
   it('opens the courses page with the category chosen on home', () => {
     sessionStorage.setItem('dt.catalogCategory', 'science');
     const tiles = [...coursesPage().el.querySelectorAll('.catalog-tile')].map((a) => a.getAttribute('href'));
-    expect(tiles).toEqual(['#/course/scithink']);
+    expect(tiles).toEqual([localHref('#/course/scithink')]);
   });
 });
 
@@ -120,7 +120,7 @@ describe('the workshop pages', () => {
     const el = workshopPage(ID).el;
     expect(el.querySelector('h1')?.textContent).toBe(TITLE_EN);
     const links = [...el.querySelectorAll('.workshop-actions a')].map((a) => a.getAttribute('href'));
-    expect(links).toEqual([`#/workshop/${ID}/run`, `#/workshop/${ID}/host`]);
+    expect(links).toEqual([localHref(`#/workshop/${ID}/run`), localHref(`#/workshop/${ID}/host`)]);
     expect(el.textContent).toContain('90 minutes');
     expect(el.textContent).toContain('Stevens Institute of Technology');
     expect(el.textContent).not.toMatch(/cloud-90/i);

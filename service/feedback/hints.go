@@ -12,6 +12,10 @@ var placeKeys = []string{"route", "section", "task", "quiz", "examCard", "explai
 func placeKey(context map[string]any) string {
 	parts := []string{}
 	for _, k := range placeKeys {
+		if k == "route" {
+			parts = append(parts, placeRoute(str(context, k)))
+			continue
+		}
 		parts = append(parts, str(context, k))
 	}
 	return tokenHash(strings.Join(parts, "\x00"))

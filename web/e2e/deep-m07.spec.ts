@@ -44,7 +44,7 @@ test('the course lists module 7 with its exam, and every lesson of it renders', 
   await setup(page, 'ru');
   await open(page, '#/course/deep');
   await expect(page.locator('.course-module h2', { hasText: 'Модуль 7. Доступ, идентичность и допуск' })).toBeVisible();
-  await expect(page.locator('a[href="#/exam/deep.exam.m07"]')).toBeVisible();
+  await expect(page.locator('a[href$="/exam/deep.exam.m07"]')).toBeVisible();
   for (const slug of LESSONS) {
     await open(page, `#/lesson/deep.${slug}`);
     await expect(page.locator('h1')).toBeVisible();

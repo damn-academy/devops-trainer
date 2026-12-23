@@ -15,17 +15,15 @@ const SHOTS = process.env.SHOTS;
 const WIDTHS = [320, 360, 390, 414, 519, 520, 641, 768, 900, 999, 1000, 1024, 1180, 1440];
 const ONE_ROW = 1000;
 const LABELS = 520;
-const NAV = ['#/professions', '#/courses', '#/sandbox', '#/review'];
+const NAV = ['/professions', '/courses', '/projects', '/sandbox', '/review'];
 const NAMES = {
   ru: { messages: 'Мои сообщения', settings: 'Настройки' },
   en: { messages: 'My messages', settings: 'Settings' },
 };
 
 async function open(page: Page, hash: string, lang: 'ru' | 'en') {
-  // A new hash on the same page is not a reload, so the language is set and the page reloaded.
-  await page.goto(`/${hash}`);
-  await page.evaluate((l) => localStorage.setItem('dt.lang', l), lang);
-  await page.reload();
+  // The address decides the language: the page opens in its language section.
+  await page.goto(`/${lang}${hash.replace(/^#/, '')}`);
   await page.locator('main.page h1').first().waitFor();
   await expect(page.locator('html')).toHaveAttribute('lang', lang);
 }
@@ -68,7 +66,7 @@ test('the top bar fits at every width in both languages and themes', async ({ pa
         await page.setViewportSize({ width: w, height: 800 });
         const at = `${lang} ${scheme} ${w}`;
         const r = await bar(page);
-        expect(r.nav, `${at}: links`).toEqual(NAV);
+        expect(r.nav, `${at}: links`).toEqual(NAV.map((p) => `/${lang}${p}`));
         expect(r.scroll, `${at}: side scroll`).toBeLessThanOrEqual(0);
         expect(r.overlaps, `${at}: overlap`).toEqual([]);
         expect(r.outside, `${at}: outside`).toEqual([]);
@@ -82,9 +80,9 @@ test('the top bar fits at every width in both languages and themes', async ({ pa
 test('My messages and Settings are named icons among the tools', async ({ page }) => {
   for (const lang of ['ru', 'en'] as const) {
     await open(page, '#/courses', lang);
-    await expect(page.locator('.topnav a[href="#/about"], .topnav a[href="#/settings"], .topnav a[href="#/messages"]')).toHaveCount(0);
-    for (const [route, key] of [['#/messages', 'messages'], ['#/settings', 'settings']] as const) {
-      const link = page.locator(`.top-tools a.icon-btn[href="${route}"]`);
+    await expect(page.locator('.topnav a[href$="/about"], .topnav a[href$="/settings"], .topnav a[href$="/messages"]')).toHaveCount(0);
+    for (const [route, key] of [['/messages', 'messages'], ['/settings', 'settings']] as const) {
+      const link = page.locator(`.top-tools a.icon-btn[href="/${lang}${route}"]`);
       await expect(link).toHaveAttribute('aria-label', NAMES[lang][key]);
       await expect(link).toHaveAttribute('title', NAMES[lang][key]);
       await expect(link).not.toHaveAttribute('aria-current', 'page');
@@ -94,7 +92,7 @@ test('My messages and Settings are named icons among the tools', async ({ page }
       expect(Math.abs(box!.y + box!.height / 2 - (help!.y + help!.height / 2))).toBeLessThan(2);
       await link.click();
       await expect(page).toHaveURL(new RegExp(`${route}$`));
-      await expect(page.locator(`.top-tools a[href="${route}"]`)).toHaveAttribute('aria-current', 'page');
+      await expect(page.locator(`.top-tools a.tool-link[href="/${lang}${route}"]`)).toHaveAttribute('aria-current', 'page');
     }
   }
 });
@@ -122,13 +120,13 @@ test('the «?» link opens the help page, and the footer links to it', async ({ 
     await expect(help).toHaveAttribute('aria-label', lang === 'ru' ? 'Справка' : 'Help');
     await expect(help).toHaveAttribute('title', lang === 'ru' ? 'Справка' : 'Help');
     await help.click();
-    await expect(page).toHaveURL(/#\/about$/);
+    await expect(page).toHaveURL(/\/(?:ru|en)\/about$/);
     await expect(page.locator('main#main h1')).toHaveText(lang === 'ru' ? 'Справка' : 'Help');
     await expect(help).toHaveAttribute('aria-current', 'page');
   }
   await open(page, '#/courses', 'ru');
-  await page.locator('footer .foot-links a[href="#/about"]').click();
-  await expect(page).toHaveURL(/#\/about$/);
+  await page.locator('footer .foot-links a[href$="/about"]').click();
+  await expect(page).toHaveURL(/\/(?:ru|en)\/about$/);
 });
 
 test('screenshots of the top bar', async ({ page }) => {

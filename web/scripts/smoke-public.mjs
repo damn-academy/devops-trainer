@@ -2,7 +2,8 @@
 // Smoke check of a deployed course in headless Chromium, one browser at a time:
 // home page, a lesson explainer, a simulated terminal goal, a real-Linux v86
 // lab booted from the snapshot, the in-tab cloud lab, and a feedback report
-// stored by the service and visible in the admin UI.
+// stored by the service and visible in the admin UI. Pages open at their
+// English addresses (/en/...), as the browser's locale is en-US.
 //
 //   DT_URL=https://damn.academy ADMIN_TOKEN=... node scripts/smoke-public.mjs
 import { chromium, expect } from '@playwright/test';
@@ -46,18 +47,18 @@ const startLab = async (lab, start) => {
 };
 
 await step('home', async (page) => {
-  await open(page, '#/');
+  await open(page, 'en/');
   await expect(page.locator('ul.catalog-grid li').first()).toBeVisible();
   if (!(await page.evaluate(() => self.crossOriginIsolated))) throw new Error('page is not cross-origin isolated');
 });
 
 await step('profession', async (page) => {
-  await open(page, '#/profession/devops');
+  await open(page, 'en/profession/devops');
   await expect(page.locator('ol.route > li').first()).toBeVisible();
 });
 
 await step('explainer', async (page) => {
-  await open(page, '#/explainer/linux.pipe');
+  await open(page, 'en/explainer/linux.pipe');
   const counter = page.locator('.ex-counter').first();
   const before = await counter.innerText();
   await page.locator('.ex-buttons button[aria-label]').nth(3).click();
@@ -65,7 +66,7 @@ await step('explainer', async (page) => {
 });
 
 await step('sim-terminal', async (page) => {
-  await open(page, '#/lesson/linux.terminal');
+  await open(page, 'en/lesson/linux.terminal');
   const lab = page.locator('.lab').first();
   await lab.scrollIntoViewIfNeeded();
   const term = lab.locator('.xterm').first();
@@ -76,7 +77,7 @@ await step('sim-terminal', async (page) => {
 });
 
 await step('v86-real-linux', async (page) => {
-  await open(page, '#/lesson/linux.install');
+  await open(page, 'en/lesson/linux.install');
   const lab = page.locator('.rl-lab').first();
   await lab.scrollIntoViewIfNeeded();
   const start = lab.locator('.v86-offer button.btn.primary');
@@ -91,7 +92,7 @@ await step('v86-real-linux', async (page) => {
 });
 
 await step('cloud-lab', async (page) => {
-  await open(page, '#/lesson/iac.cloud-api');
+  await open(page, 'en/lesson/iac.cloud-api');
   const lab = page.locator('.lab.cl').first();
   await lab.scrollIntoViewIfNeeded();
   const start = lab.getByRole('button', { name: /Start the lab|Запустить лабораторию/ });
@@ -110,7 +111,7 @@ await step('cloud-lab', async (page) => {
 
 const marker = `smoke ${new Date().toISOString()}`;
 await step('feedback', async (page) => {
-  await open(page, '#/lesson/linux.terminal');
+  await open(page, 'en/lesson/linux.terminal');
   await page.locator('.feedback-launch').click();
   const dialog = page.getByRole('dialog');
   await dialog.locator('textarea').fill(`Deployment smoke check, please ignore. ${marker}`);

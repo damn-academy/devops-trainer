@@ -34,7 +34,7 @@ for (const lang of ['ru', 'en']) {
   await ctx.addInitScript((l) => { try { localStorage.setItem('dt.lang', l); localStorage.setItem('dt.theme', 'dark'); } catch {} }, lang);
   const page = await ctx.newPage();
   for (const c of covers) {
-    await page.goto(`${BASE}/${c.route}`, { waitUntil: 'load' });
+    await page.goto(`${BASE}/${lang}${c.route}`, { waitUntil: 'load' });
     await page.waitForSelector('main h1, main h2', { timeout: 30000 });
     await page.waitForTimeout(500);
     const shown = await page.evaluate(() => document.documentElement.lang);

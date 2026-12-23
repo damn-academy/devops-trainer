@@ -72,7 +72,7 @@ const glossaries = new Map<string, Promise<Glossary | null>>();
 export function loadGlossary(course: string): Promise<Glossary | null> {
   let p = glossaries.get(course);
   if (!p) {
-    p = fetch(`media/${course}/gloss.json`).then((r) => (r.ok ? (r.json() as Promise<Glossary>) : null)).catch(() => null);
+    p = fetch(`${import.meta.env?.BASE_URL ?? '/'}media/${course}/gloss.json`).then((r) => (r.ok ? (r.json() as Promise<Glossary>) : null)).catch(() => null);
     glossaries.set(course, p);
   }
   return p;

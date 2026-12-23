@@ -62,9 +62,9 @@ export async function clipHash(manifest: AudioManifest, clip: AudioManifest['cli
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-/** Where a clip lives on the site: media/<course>/audio/<id>.opus and .json, relative to the page like lesson images. */
+/** Where a clip lives on the site: /media/<course>/audio/<id>.opus and .json, from the site root like lesson images. */
 export function clipUrl(course: string, id: string, ext: 'opus' | 'json'): string {
-  return `media/${course}/audio/${id}.${ext}`;
+  return `${import.meta.env?.BASE_URL ?? '/'}media/${course}/audio/${id}.${ext}`;
 }
 
 const cache = new Map<string, Promise<Sidecar>>();

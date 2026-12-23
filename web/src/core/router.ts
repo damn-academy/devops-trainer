@@ -1,33 +1,44 @@
-// Hash routes, so the static build works from any folder and offline.
-//   #/                     home: the platform catalog (professions and courses)
-//   #/profession/<id>      a profession: goal, skills, the program of blocks
-//   #/block/<id>           a block: levels, placement entry, lessons
-//   #/block/<id>/placement the "show what you know" check
-//   #/lesson/<id>          a lesson (optionally #/lesson/<id>/<section>)
-//   #/explainer/<id>       a process explainer on its own
-//   #/exam/<id>            a block exam
-//   #/settings             settings
-//   #/p/<code>             progress sent from another device (see core/progress-transfer)
-//   #/review               the review queue
-//   #/course/<id>          a hidden pilot course on its own page
-//   #/track/<id>           a track: the level courses of a line (General English A1–C2)
-//   #/lab/<id>             a standalone lab page (widget `lab:<id>`, e.g. the multi-machine lab)
-//   #/workshop/<id>        a workshop's landing page; #/workshop/<id>/run is its interactive
-//                          part and #/workshop/<id>/host the material for running it yourself
-//   #/sandbox              every emulator on its own (optionally #/sandbox/<id>: one emulator)
-//   #/time-machine         the Kubernetes Time Machine: every version on a timeline;
-//                          #/time-machine/<version> one version's page and sandbox;
-//                          #/time-machine/task/<task>[/<version>] a task solved at that version;
-//                          #/time-machine/compare/<task>/<a>/<b> the task in two versions side by side;
-//                          #/time-machine/frame/<task>/<version>[/before] only the sandbox of a task
+// Routes with a language prefix: every page of the site lives at
+// /<lang>/<path>, so a link names its language and its page, and the server
+// can answer every address with that page's own preview (core/share.ts).
+// The route tree (the <path> part) is:
+//   /                      home: the platform catalog (professions and courses)
+//   /profession/<id>       a profession: goal, skills, the program of blocks
+//   /block/<id>            a block: levels, placement entry, lessons
+//   /block/<id>/placement  the "show what you know" check
+//   /lesson/<id>           a lesson (optionally /lesson/<id>/<section>)
+//   /explainer/<id>        a process explainer on its own
+//   /exam/<id>             a block exam
+//   /settings              settings
+//   /p/<code>              progress sent from another device (see core/progress-transfer)
+//   /review                the review queue
+//   /course/<id>           a hidden pilot course on its own page
+//   /track/<id>            a track: the level courses of a line (General English A1–C2)
+//   /lab/<id>              a standalone lab page (widget `lab:<id>`, e.g. the multi-machine lab)
+//   /workshop/<id>         a workshop's landing page; /workshop/<id>/run is its interactive
+//                          part and /workshop/<id>/host the material for running it yourself
+//   /sandbox               every emulator on its own (optionally /sandbox/<id>: one emulator)
+//   /time-machine          the Kubernetes Time Machine: every version on a timeline;
+//                          /time-machine/<version> one version's page and sandbox;
+//                          /time-machine/task/<task>[/<version>] a task solved at that version;
+//                          /time-machine/compare/<task>/<a>/<b> the task in two versions side by side;
+//                          /time-machine/frame/<task>/<version>[/before] only the sandbox of a task
 //                          stop (an iframe of the compare page; "before" runs the stop's command
 //                          on the earlier version where it fails)
-//   #/time-machine/map     the Kubernetes Time Machine functionality map (?feature=<id>&v=<version>);
-//                          #/time-machine/landscape the cloud native landscape (?project=<id>&year=<YYYY>);
-//                          #/time-machine/compare any versions side by side (?v=v0.2,v1.36&diff=1&feature=<id>)
-//   #/local-lab            how to install the local lab dtlab on your own computer
-//   #/about                the «Справка» page: all the help on one page (optionally #/about/<part> and
-//                          #/about/<part>/<section>, which scroll to that part; #/help is the same route)
+//   /time-machine/map      the Kubernetes Time Machine functionality map (?feature=<id>&v=<version>);
+//                          /time-machine/landscape the cloud native landscape (?project=<id>&year=<YYYY>);
+//                          /time-machine/compare any versions side by side (?v=v0.2,v1.36&diff=1&feature=<id>)
+//   /local-lab             how to install the local lab dtlab on your own computer
+//   /about                 the «Справка» page: all the help on one page (optionally /about/<part> and
+//                          /about/<part>/<section>, which scroll to that part; /help is the same route)
+//
+// The site used to route by '#/<path>' fragments; such links (content written
+// with them, links posted before the change) are read by the same parser, and
+// localHref() turns them into prefixed addresses when a page renders them.
+// The standalone Time Machine (src/time-machine) has no server of its own
+// that knows the routes, so it keeps '#/' routes: useHashRoutes().
+
+import { isLang, lang as currentLang, LANGS, type Lang } from './i18n';
 
 export type Route =
   | { name: 'home' }
@@ -57,9 +68,20 @@ export type Route =
 
 const TM_VERSION = /^v\d+\.\d+$/;
 
+/** Short addresses: /<lang>/<alias> opens the route it stands for (core/share.ts gives it a page). */
+export const ROUTE_ALIASES: Record<string, string> = { deep: '/course/deep' };
+
+/**
+ * Parses a route path: '/lesson/x', 'lesson/x', the old '#/lesson/x' or a
+ * whole address '/en/lesson/x' (a language prefix is skipped: no route is
+ * named after a language); a query string is ignored.
+ */
 export function parseRoute(hash: string): Route {
-  const path = hash.split('?')[0].replace(/^#/, '').replace(/^\/+/, '').replace(/\/+$/, '');
+  let path = hash.split('?')[0].replace(/^#/, '').replace(/^\/+/, '').replace(/\/+$/, '');
+  const first = path.split('/')[0];
+  if (isLang(first)) path = path.slice(first.length).replace(/^\/+/, '');
   if (path === '') return { name: 'home' };
+  if (Object.hasOwn(ROUTE_ALIASES, path)) return parseRoute(ROUTE_ALIASES[path]);
   const parts = path.split('/').map((p) => {
     try {
       return decodeURIComponent(p);
@@ -135,77 +157,230 @@ export function parseRoute(hash: string): Route {
   return { name: 'notfound', path };
 }
 
-export function href(r: Route): string {
+/** The language-neutral path of a route: '/', '/lesson/x', '/time-machine/map'. */
+export function routePath(r: Route): string {
   const e = encodeURIComponent;
   switch (r.name) {
     case 'home':
-      return '#/';
+      return '/';
     case 'profession':
-      return `#/profession/${e(r.id)}`;
+      return `/profession/${e(r.id)}`;
     case 'block':
-      return `#/block/${e(r.id)}`;
+      return `/block/${e(r.id)}`;
     case 'placement':
-      return `#/block/${e(r.id)}/placement`;
+      return `/block/${e(r.id)}/placement`;
     case 'lesson':
-      return r.section ? `#/lesson/${e(r.id)}/${e(r.section)}` : `#/lesson/${e(r.id)}`;
+      return r.section ? `/lesson/${e(r.id)}/${e(r.section)}` : `/lesson/${e(r.id)}`;
     case 'explainer':
-      return `#/explainer/${e(r.id)}`;
+      return `/explainer/${e(r.id)}`;
     case 'exam':
-      return `#/exam/${e(r.id)}`;
+      return `/exam/${e(r.id)}`;
     case 'messages':
-      return '#/messages';
+      return '/messages';
     case 'settings':
-      return '#/settings';
+      return '/settings';
     case 'transfer':
-      return `#/p/${e(r.code)}`;
+      return `/p/${e(r.code)}`;
     case 'review':
-      return '#/review';
+      return '/review';
     case 'courses':
-      return '#/courses';
+      return '/courses';
     case 'professions':
-      return '#/professions';
+      return '/professions';
     case 'projects':
-      return '#/projects';
+      return '/projects';
     case 'course':
-      return `#/course/${e(r.id)}`;
+      return `/course/${e(r.id)}`;
     case 'track':
-      return `#/track/${e(r.id)}`;
+      return `/track/${e(r.id)}`;
     case 'plan':
-      return r.n ? `#/plan/${e(r.id)}/${r.n}` : `#/plan/${e(r.id)}`;
+      return r.n ? `/plan/${e(r.id)}/${r.n}` : `/plan/${e(r.id)}`;
     case 'lab':
-      return `#/lab/${e(r.id)}`;
+      return `/lab/${e(r.id)}`;
     case 'workshop':
-      return `#/workshop/${e(r.id)}${r.part ? `/${r.part}` : ''}`;
+      return `/workshop/${e(r.id)}${r.part ? `/${r.part}` : ''}`;
     case 'local-lab':
-      return '#/local-lab';
+      return '/local-lab';
     case 'time-machine':
-      if (r.view === 'task') return `#/time-machine/task/${e(r.task ?? '')}${r.version ? `/${e(r.version)}` : ''}`;
-      if (r.view === 'compare') return `#/time-machine/compare/${e(r.task ?? '')}/${e(r.version ?? '')}/${e(r.b ?? '')}`;
-      if (r.view === 'frame' || r.view === 'before') return `#/time-machine/frame/${e(r.task ?? '')}/${e(r.version ?? '')}${r.view === 'before' ? '/before' : ''}`;
-      return r.page ? `#/time-machine/${r.page}` : r.version ? `#/time-machine/${e(r.version)}` : '#/time-machine';
+      if (r.view === 'task') return `/time-machine/task/${e(r.task ?? '')}${r.version ? `/${e(r.version)}` : ''}`;
+      if (r.view === 'compare') return `/time-machine/compare/${e(r.task ?? '')}/${e(r.version ?? '')}/${e(r.b ?? '')}`;
+      if (r.view === 'frame' || r.view === 'before') return `/time-machine/frame/${e(r.task ?? '')}/${e(r.version ?? '')}${r.view === 'before' ? '/before' : ''}`;
+      return r.page ? `/time-machine/${r.page}` : r.version ? `/time-machine/${e(r.version)}` : '/time-machine';
     case 'sandbox':
-      return r.id ? `#/sandbox/${e(r.id)}` : '#/sandbox';
+      return r.id ? `/sandbox/${e(r.id)}` : '/sandbox';
     case 'about':
-      return r.page ? `#/about/${e(r.page)}${r.section ? `/${e(r.section)}` : ''}` : '#/about';
+      return r.page ? `/about/${e(r.page)}${r.section ? `/${e(r.section)}` : ''}` : '/about';
     case 'notfound':
-      return `#/${r.path}`;
+      return `/${r.path}`;
   }
 }
 
-export function navigate(r: Route): void {
-  const target = href(r);
-  if (location.hash === target) window.dispatchEvent(new HashChangeEvent('hashchange'));
-  else location.hash = target;
+type Mode = 'path' | 'hash';
+let mode: Mode = 'path';
+
+/** The standalone Time Machine routes by '#/' fragments: it is served from any folder. */
+export function useHashRoutes(): void {
+  mode = 'hash';
+}
+
+export function routeMode(): Mode {
+  return mode;
+}
+
+/** The address of a route in a language: '/ru/lesson/x', '/en/' (or '#/lesson/x' with hash routes). */
+export function href(r: Route, l: Lang = currentLang()): string {
+  const p = routePath(r);
+  return mode === 'hash' ? `#${p}` : `/${l}${p}`;
+}
+
+/** The language prefix of a path and the route path after it: '/en/lesson/x' → { lang: 'en', rest: '/lesson/x' }. */
+export function splitLang(pathname: string): { lang: Lang | null; rest: string } {
+  const m = /^\/([^/?#]+)(\/[^?#]*)?$/.exec(pathname);
+  if (m && isLang(m[1])) return { lang: m[1], rest: m[2] && m[2] !== '' ? m[2] : '/' };
+  return { lang: null, rest: pathname };
+}
+
+/** Every language prefix, for the link interceptor and the tests: ['/ru/', '/en/']. */
+export const LANG_PREFIXES: readonly string[] = LANGS.map((l) => `/${l}/`);
+
+/**
+ * An internal link in the current language: '#/lesson/x?y=1' → '/ru/lesson/x?y=1'.
+ * Other links (external, '#section', already prefixed) pass through, and so
+ * does everything with hash routes.
+ */
+export function localHref(raw: string, l: Lang = currentLang()): string {
+  if (mode === 'hash' || !raw.startsWith('#/')) return raw;
+  const body = raw.slice(1);
+  const q = body.search(/[?#]/);
+  const path = q < 0 ? body : body.slice(0, q);
+  const tail = q < 0 ? '' : body.slice(q);
+  const clean = path.replace(/\/+$/, '');
+  return `/${l}${clean === '' ? '/' : clean}${tail}`;
+}
+
+/** The query string of the current address, '?feature=crd' or ''. */
+export function currentQuery(): string {
+  if (typeof location === 'undefined') return '';
+  if (mode === 'hash') {
+    const i = location.hash.indexOf('?');
+    return i < 0 ? '' : location.hash.slice(i);
+  }
+  return location.search;
+}
+
+/** The language the address names, or null when it has no prefix (hash routes never have one). */
+export function locationLang(): Lang | null {
+  if (mode === 'hash' || typeof location === 'undefined') return null;
+  return splitLang(location.pathname).lang;
+}
+
+const ROUTE_EVENT = 'dt-route';
+
+/** Opens an address of the site (from href() or localHref()); `replace` keeps the history entry. */
+export function go(url: string, replace = false): void {
+  if (mode === 'hash') {
+    const target = url.startsWith('#') ? url : `#${url.replace(/^\/[^/]+/, '')}`;
+    if (location.hash === target) window.dispatchEvent(new HashChangeEvent('hashchange'));
+    else if (replace) location.replace(target);
+    else location.hash = target;
+    return;
+  }
+  const next = localHref(url);
+  if (replace) history.replaceState(null, '', next);
+  else if (location.pathname + location.search + location.hash !== next) history.pushState(null, '', next);
+  window.dispatchEvent(new Event(ROUTE_EVENT));
+}
+
+export function navigate(r: Route, replace = false): void {
+  go(href(r), replace);
+}
+
+/** Shows the current page again (a presenter toggle, a reloaded section). */
+export function rerender(): void {
+  window.dispatchEvent(new Event(mode === 'hash' ? 'hashchange' : ROUTE_EVENT));
+}
+
+/** The same page in another language: with path routes the address changes; the caller's onRoute sets the language. */
+export function switchLangHref(l: Lang): string {
+  if (typeof location === 'undefined') return `/${l}/`;
+  const { rest } = splitLang(location.pathname);
+  return `/${l}${rest}${location.search}${location.hash}`;
+}
+
+/**
+ * The page part of a stored address, for comparing pages: '#/lesson/x/s',
+ * '/en/lesson/x' and '/lesson/x' all give '/lesson/x' (the first two segments).
+ */
+export function routeKey(address: string): string {
+  const path = address.replace(/^#/, '').split(/[?#]/)[0];
+  return splitLang(path).rest.split('/').slice(0, 3).join('/');
+}
+
+/** The language-neutral path of the current address: '/lesson/x' (no query). */
+export function currentPath(): string {
+  if (typeof location === 'undefined') return '/';
+  if (mode === 'hash') return location.hash.replace(/^#/, '').split('?')[0] || '/';
+  return splitLang(location.pathname).rest;
 }
 
 export function currentRoute(): Route {
-  return parseRoute(location.hash);
+  if (mode === 'hash') return parseRoute(location.hash);
+  return parseRoute(splitLang(location.pathname).rest);
 }
 
-/** Calls fn now and on every hash change; returns the unsubscribe function. */
+/** Calls fn now and on every route change; returns the unsubscribe function. */
 export function onRoute(fn: (r: Route) => void): () => void {
   const handler = () => fn(currentRoute());
-  window.addEventListener('hashchange', handler);
+  const events = mode === 'hash' ? ['hashchange'] : ['popstate', ROUTE_EVENT];
+  for (const ev of events) window.addEventListener(ev, handler);
   handler();
-  return () => window.removeEventListener('hashchange', handler);
+  return () => {
+    for (const ev of events) window.removeEventListener(ev, handler);
+  };
+}
+
+/** Calls fn on every route change, not now (widgets that close or reset on leaving the page). */
+export function onRouteChange(fn: () => void): () => void {
+  const events = mode === 'hash' ? ['hashchange'] : ['popstate', ROUTE_EVENT];
+  for (const ev of events) window.addEventListener(ev, fn);
+  return () => {
+    for (const ev of events) window.removeEventListener(ev, fn);
+  };
+}
+
+/**
+ * Clicks on links of the site open the page without reloading: a link whose
+ * path starts with a language prefix, or an old '#/' link left in some text.
+ * Links with a target, a download, a modifier key or another origin are left
+ * to the browser.
+ */
+export function installLinkInterceptor(doc: Document = document): void {
+  if (mode === 'hash') return;
+  // A script or an old bookmarklet that sets location.hash = '#/<path>' opens that page.
+  window.addEventListener('hashchange', () => {
+    if (location.hash.startsWith('#/')) go(localHref(location.hash), true);
+  });
+  doc.addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = (e.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null;
+    if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
+    const raw = a.getAttribute('href') ?? '';
+    if (raw.startsWith('#/')) {
+      e.preventDefault();
+      go(localHref(raw));
+      return;
+    }
+    if (raw.startsWith('#')) return;
+    let url: URL;
+    try {
+      url = new URL(a.href, location.href);
+    } catch {
+      return;
+    }
+    if (url.origin !== location.origin || splitLang(url.pathname).lang === null) return;
+    // A link to the same page with only a fragment scrolls as the browser does.
+    if (url.pathname === location.pathname && url.search === location.search && url.hash) return;
+    e.preventDefault();
+    go(url.pathname + url.search + url.hash);
+  });
 }

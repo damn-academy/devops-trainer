@@ -8,6 +8,7 @@
 // `updateCheck: false` in site-config.json, nothing is shown.
 
 import { siteConfig } from './site-config';
+import { siteRoot } from './site-root';
 
 export const RELEASES_URL = 'https://api.github.com/repos/damn-academy/devops-trainer/releases?per_page=30';
 const CACHE_KEY = 'dt.update-check';
@@ -78,7 +79,7 @@ export async function checkForUpdate(opts: { base?: string; host?: string; now?:
   const check = siteConfig().updateCheck;
   if (OWN_HOSTS.has(host) || check === false) return null;
   try {
-    const own = await f(new URL('version.json', opts.base ?? document.baseURI), { cache: 'no-store', signal: AbortSignal.timeout(5000) });
+    const own = await f(new URL('version.json', opts.base ?? siteRoot()), { cache: 'no-store', signal: AbortSignal.timeout(5000) });
     if (!own.ok) return null;
     const current = ((await own.json()) as { version?: unknown }).version;
     if (typeof current !== 'string' || !SEMVER.test(current)) return null;

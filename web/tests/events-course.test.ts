@@ -6,6 +6,7 @@ import { EVENTS_MODULES, EVENTS_SUMMARIES } from '../src/blocks/events/structure
 import { productById, visibleProducts } from '../src/core/products';
 import { setLang } from '../src/core/i18n';
 import { coursePage } from '../src/app/course-page';
+import { localHref } from '../src/core/router';
 
 it('includes all eleven events lessons exactly once with summaries and resolved references', () => {
   const ids = EVENTS_MODULES.flatMap(m => m.lessons);
@@ -43,6 +44,6 @@ for (const lang of ['ru', 'en'] as const) it(`renders the events modules and cat
   setLang(lang);
   const page = coursePage('events').el;
   expect([...page.querySelectorAll('.course-module > h2')].map(e => e.textContent)).toEqual(EVENTS_MODULES.map(m => m.title[lang]));
-  expect([...page.querySelectorAll('.course-card')].map(e => e.getAttribute('href'))).toEqual(EVENTS_MODULES.flatMap(m => m.lessons).map(id => `#/lesson/${id}`));
+  expect([...page.querySelectorAll('.course-card')].map(e => e.getAttribute('href'))).toEqual(EVENTS_MODULES.flatMap(m => m.lessons).map(id => localHref(`#/lesson/${id}`)));
   expect(page.querySelector('.lede')?.textContent).toBe(productById('events')!.subtitle![lang]);
 });
