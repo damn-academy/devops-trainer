@@ -731,7 +731,14 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
 
   // Presenter keys: arrows and space step, Home goes to step 1. Inputs keep their own keys.
   const onKey = (e: KeyboardEvent) => {
-    if (e.key === 'Escape' && card) { card = null; render(); return; }
+    if (e.key === 'Escape' && card) {
+      // The focus goes back to the object whose card closed (review round 23.12.2026, ДОС-9/3).
+      const was = card;
+      card = null;
+      render();
+      wrapEl.querySelector<HTMLElement>(`[data-card="${was.replace(/"/g, '')}"]`)?.focus({ preventScroll: true });
+      return;
+    }
     const tag = (e.target as HTMLElement | null)?.tagName;
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || e.altKey || e.ctrlKey || e.metaKey || pending) return;
     const onEl = (e.target as Element | null)?.closest?.('[data-card], button');
