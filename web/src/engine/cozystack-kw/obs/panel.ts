@@ -34,7 +34,7 @@ export function mountMonitoring(el: HTMLElement, tab: CozystackTab, identity: ()
       } else seenAll.clear();
       clear(body);
       for (const m of visible.filter((m) => !filter.value || filter.value === `${m.ns}/${m.app}`)) {
-        const card = h('section.ckl-metric-card', {}, h('h3', {}, `${m.ns} / ${m.app}`), h('p', {}, m.pod));
+        const card = h('section.ckl-metric-card', {}, h('p.ckl-metric-title', {}, `${m.ns} / ${m.app}`), h('p', {}, m.pod));
         // kubelet_volume_stats exist only for a mounted claim; cnpg_backends_waiting_total is charted for the primary.
         const fields = (['cpu', 'memory', 'disk', 'waiting'] as const).filter((x) => (x !== 'disk' || (m.volumes ?? 1) > 0) && (x !== 'waiting' || m.points.some((p) => p.waiting !== undefined)));
         for (const field of fields) {

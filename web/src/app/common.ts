@@ -119,8 +119,9 @@ export function sourcesBlock(s: Sources): HTMLElement {
   return h(
     'section.sources-block',
     {},
-    h('h3', {}, t(UI.sources)),
-    sameSourceUrls(s) ? list(s[lang()]) : h('div.sources-cols', {}, h('div', {}, h('h4', {}, t(UI.sourcesRu)), list(s.ru)), h('div', {}, h('h4', {}, t(UI.sourcesEn)), list(s.en))),
+    // The block follows the page's H1 directly, so it is a level-2 heading, sized as before (ДОС-9/4).
+    h('h2.sources-title', {}, t(UI.sources)),
+    sameSourceUrls(s) ? list(s[lang()]) : h('div.sources-cols', {}, h('div', {}, h('h3.sources-sub', {}, t(UI.sourcesRu)), list(s.ru)), h('div', {}, h('h3.sources-sub', {}, t(UI.sourcesEn)), list(s.en))),
   );
 }
 

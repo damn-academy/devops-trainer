@@ -20,7 +20,7 @@
 .ex2-honesty { margin: 1.5rem 0; padding: 1rem 1.25rem; border-left: 3px solid var(--ink-2); background: var(--bg-2); font-family: var(--font-text); line-height: var(--text-lh); }
 .ex2-tasks { padding-left: 0; list-style: none; }
 .ex2-card { border: 1px solid var(--line); border-radius: var(--r-lg); padding: 1rem 1.25rem; margin: 1rem 0; background: var(--surface); }
-.ex2-card[data-critical] .ex2-card-head .muted { color: var(--c-warn, var(--text)); }
+.ex2-card[data-critical] .ex2-card-head .muted { color: var(--text); border-bottom: 2px solid var(--c-warn, currentColor); } /* text at full contrast, the warning colour only marks it (ДОС-7/1) */
 .rl-where { margin: 0.25rem 0 0.75rem; }
 .rl-how { margin: 1.5rem 0 0.5rem; }
 .rl-how h3 { margin: 0 0 0.5rem; font-size: 1rem; }

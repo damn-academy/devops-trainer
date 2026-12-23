@@ -185,7 +185,8 @@ export function splitArgs(line: string): string[] {
     const c = line[i];
     if (quote) {
       if (c === quote) quote = null;
-      else if (c === '\\' && quote === '"' && i + 1 < line.length) cur += line[++i];
+      // In double quotes bash keeps a backslash unless it escapes $ ` " \ or a newline: printf "a\n" gets the \n (ПРА-6/3).
+      else if (c === '\\' && quote === '"' && i + 1 < line.length && '$`"\\\n'.includes(line[i + 1])) cur += line[++i];
       else cur += c;
     } else if (c === '"' || c === "'") {
       quote = c;

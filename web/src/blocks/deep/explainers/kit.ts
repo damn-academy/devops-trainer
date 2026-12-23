@@ -20,7 +20,7 @@ import { clear, calm, h, s } from '../../../core/dom';
 import { bi, onLangChange, t, type Bi } from '../../../core/i18n';
 import type { ExplainerCtx, ExplainerReg, Mounted } from '../../../core/types';
 import { Stage, undoubled, type Obj } from '../../../engine/scene';
-import { renderInline } from '../../../core/markdown';
+import { renderInline, typeset } from '../../../core/markdown';
 
 export type Val = number | boolean | string;
 export type Params = Record<string, Val>;
@@ -294,18 +294,19 @@ export function envelope(lines: string[], cls = '', w = 132): SVGGElement {
   return g;
 }
 
-/** `code` and **bold** inside card texts. */
+/** `code` and **bold** inside card texts; the text around them goes through the site's typographer,
+ *  like lesson text (review round 23.12.2026, КОР-3/2: straight apostrophes stayed in captions). */
 export function inline(str: string): (Node | string)[] {
   const out: (Node | string)[] = [];
   const re = /`([^`]+)`|\*\*([^*]+)\*\*/g;
   let last = 0;
   let m: RegExpExecArray | null;
   while ((m = re.exec(str))) {
-    if (m.index > last) out.push(str.slice(last, m.index));
+    if (m.index > last) out.push(typeset(str.slice(last, m.index)));
     out.push(m[1] !== undefined ? h('code', {}, m[1]) : h('strong', {}, m[2]));
     last = m.index + m[0].length;
   }
-  if (last < str.length) out.push(str.slice(last));
+  if (last < str.length) out.push(typeset(str.slice(last)));
   return out;
 }
 
@@ -374,6 +375,16 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
   let changes = 0;
   const wrapEl = h('section.dx', { 'aria-label': t(title), tabindex: 0, 'data-dx-key': 'root' });
   root.append(wrapEl);
+  // The sticky step bar must not hide what the keyboard focuses below it: the page scrolls the
+  // focused object out from under the bar (review round 23.12.2026, ДОС-4/1).
+  wrapEl.addEventListener('focusin', (e) => {
+    const bar = wrapEl.querySelector('.dx-bar');
+    const el = e.target as Element;
+    if (!bar || bar.contains(el) || el === wrapEl || typeof el.getBoundingClientRect !== 'function') return;
+    const b = bar.getBoundingClientRect();
+    const r = el.getBoundingClientRect();
+    if (b.height && r.top < b.bottom + 4) window.scrollBy({ top: r.top - b.bottom - 12 });
+  });
 
   const markSeen = () => {
     seen.add(index);
@@ -522,20 +533,22 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     if (k.kind === 'toggle') {
       return h('label.dx-knob.dx-toggle', {},
         h('input', { type: 'checkbox', id, checked: !!p[k.id], disabled: !!pending, onchange: (e: Event) => api.change({ kind: 'param', id: k.id, value: (e.target as HTMLInputElement).checked }) }),
-        h('span', {}, t(k.label)));
+        h('span', {}, ...inline(t(k.label))));
     }
     if (k.kind === 'choice') {
       return h('fieldset.dx-knob.dx-choice', {},
-        h('legend', {}, t(k.label)),
+        h('legend', {}, ...inline(t(k.label))),
         h('div.segmented', { role: 'radiogroup' },
           ...(k.options ?? []).map((o) => h('label', {},
             h('input', { type: 'radio', name: id, value: o.id, checked: p[k.id] === o.id, disabled: !!pending, onchange: () => api.change({ kind: 'param', id: k.id, value: o.id }) }),
-            h('span', {}, t(o.label))))));
+            h('span', {}, ...inline(t(o.label)))))));
     }
     const show = (v: Val) => `${k.format ? k.format(Number(v)) : v}${k.unit ? ' ' + t(k.unit) : ''}`;
-    const out = h('output.dx-knob-val', {}, show(p[k.id]));
-    return h('label.dx-knob.dx-range', {},
-      h('span.dx-knob-label', {}, t(k.label), ' ', out),
+    // The label names the slider through for/id, and the value sits outside it: an output inside
+    // the label took the label for itself, and the slider had no name (review round 23.12.2026, ДОС-9/1).
+    const out = h('output.dx-knob-val', { for: id }, show(p[k.id]));
+    return h('div.dx-knob.dx-range', {},
+      h('span.dx-knob-label', {}, h('label', { for: id }, ...inline(t(k.label))), ' ', out),
       h('input', { type: 'range', id, disabled: !!pending, min: k.min ?? 0, max: k.max ?? 100, step: k.step ?? 1, value: String(p[k.id]),
         'aria-valuetext': show(p[k.id]),
         oninput: (e: Event) => { out.textContent = show((e.target as HTMLInputElement).value); },
@@ -603,7 +616,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
         scene.exclusiveBreaks
           ? h('input', { type: 'radio', name: brkName, checked: shown.has(b.id), disabled: locked, 'data-dx-key': `brk-${b.id}`, onchange: () => api.change({ kind: 'break', id: b.id, on: true }) })
           : h('input', { type: 'checkbox', checked: shown.has(b.id), disabled: locked, 'data-dx-key': `brk-${b.id}`, onchange: (e: Event) => api.change({ kind: 'break', id: b.id, on: (e.target as HTMLInputElement).checked }) }),
-        h('span', {}, t(b.label)))),
+        h('span', {}, ...inline(t(b.label))))),
       !breaksOpen && scene.breaksLocked ? h('p.dx-lock', {}, t(scene.breaksLocked)) : null));
     // On a phone the drawing comes first and the controls follow it; a compact scene folds them into one line above the drawing.
     const compact = narrow && !!scene.compactPhone;
@@ -642,7 +655,9 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     // On a phone the caption sticks with the buttons, folded to a few lines, so the learner sees the caption and the change on the drawing together.
     if (capStep !== index) { capStep = index; capOpen = false; }
     const capText = t(f.caption);
-    const foldable = compact && capText.length > 150;
+    // Any scene folds a long caption on a phone: the sticky bar with a whole caption took a third of
+    // the screen (review round 23.12.2026, ДОС-5/1).
+    const foldable = narrow && capText.length > 150;
     const caption = h(`p.dx-caption${foldable && !capOpen ? '.dx-caption-fold' : ''}`, { 'aria-live': 'polite', id: `${scene.id}-cap` }, ...inline(capText));
     const capBtn = foldable
       ? h('button.btn.ghost.small.dx-cap-more', { type: 'button', 'aria-expanded': String(capOpen), 'aria-controls': `${scene.id}-cap`, 'data-dx-key': 'cap-more', onclick: () => { capOpen = !capOpen; render(); } }, t(capOpen ? L.capLess : L.capMore))
@@ -674,7 +689,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
       if (fresh) shownTime = tNow;
       shownFrame = `${index}|${f.id}|${changes}`;
     }
-    const svg = s('svg', { viewBox: `0 0 ${size.w} ${size.h}`, class: `dx-svg${animate ? '' : ' dx-still'}`, role: 'img', 'aria-label': t(f.caption).replace(/`/g, '') }) as SVGSVGElement;
+    const svg = s('svg', { viewBox: `0 0 ${size.w} ${size.h}`, class: `dx-svg${animate ? '' : ' dx-still'}`, role: 'group', 'aria-label': t(f.caption).replace(/`/g, '') }) as SVGSVGElement;
     const g = s('g') as SVGGElement;
     svg.append(g);
     if (!stage) scene.draw?.(g, f, { narrow, animate, focus: f.focus, p });

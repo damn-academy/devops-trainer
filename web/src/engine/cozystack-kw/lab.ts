@@ -25,7 +25,7 @@ const L = {
   open: bi('Открыть лабораторную', 'Open the lab'),
   back: bi('Вернуться к уроку', 'Back to the lesson'),
   note: bi(
-    'Платформа сохраняется в браузере через пару секунд после каждой команды, которая её меняет, и после каждой достигнутой цели, а кроме того раз в минуту. После перезагрузки откроется последнее сохранённое состояние.', // ru-review
+    'Платформа сохраняется в браузере через пару секунд после каждой команды, которая её меняет, и после каждой достигнутой цели, а кроме того, раз в минуту. После перезагрузки откроется последнее сохранённое состояние.', // ru-review
     'The platform is saved in your browser a couple of seconds after every command that changes it and after every goal reached, and once a minute besides. Reloading opens the last saved state.',
   ),
   narrow: bi(
@@ -57,6 +57,12 @@ export function mountCozyLab(el: HTMLElement, props: { lab: string; mode?: 'less
   let overlay: HTMLElement | null = null;
   let workshop: Mounted | null = null;
   let completed = false;
+  let startBtn: HTMLButtonElement | null = null;
+  // While the lab window is open, the lesson under it is out of reach for the keyboard and
+  // screen readers, the focus goes into the window and, on closing, back to the button that
+  // opened it (review round 23.12.2026, ДОС-1/2).
+  const app = () => document.getElementById('app');
+  const shut = (on: boolean) => { const a = app(); if (a && !a.contains(overlay)) a.inert = on; };
   const onComplete = () => {
     if (completed) return;
     completed = true;
@@ -73,6 +79,7 @@ export function mountCozyLab(el: HTMLElement, props: { lab: string; mode?: 'less
     if (narrow) card.append(h('p.small.ckl-narrow', {}, t(L.narrow)));
     {
       const btn = h('button.btn.primary', { type: 'button' }, t(overlay ? L.open : L.start)) as HTMLButtonElement;
+      startBtn = btn;
       btn.addEventListener('click', open);
       // Available even when a corrupt checkpoint prevented WASM from booting.
       const reset = resetButton(async () => {
@@ -92,13 +99,17 @@ export function mountCozyLab(el: HTMLElement, props: { lab: string; mode?: 'less
     if (!overlay) return;
     overlay.hidden = true;
     document.body.classList.remove('ckl-open');
+    shut(false);
     renderCard();
+    startBtn?.focus();
   };
 
   async function open() {
     if (overlay) {
       overlay.hidden = false;
       document.body.classList.add('ckl-open');
+      shut(true);
+      overlay.querySelector<HTMLElement>('.ckl-back')?.focus();
       return;
     }
     const [{ mountWorkshop }, { cozyStage }] = await Promise.all([import('../workshop/shell'), import('./stage')]);
@@ -108,6 +119,8 @@ export function mountCozyLab(el: HTMLElement, props: { lab: string; mode?: 'less
     overlay = h('div.ckl-overlay', { role: 'dialog', 'aria-modal': 'true', 'aria-label': t(lab.title) }, h('div.ckl-top', {}, back, h('b', {}, t(lab.title))), body);
     document.body.append(overlay);
     document.body.classList.add('ckl-open');
+    shut(true);
+    back.focus();
     workshop = mountWorkshop(body, {
       landing: { title: lab.title, intro: lab.intro, note: L.note, start: L.start },
       parts: lab.parts,
@@ -137,6 +150,7 @@ export function mountCozyLab(el: HTMLElement, props: { lab: string; mode?: 'less
       window.removeEventListener('resize', resize);
       workshop?.dispose();
       overlay?.remove();
+      if (overlay) shut(false);
       document.body.classList.remove('ckl-open');
     },
     describe: () => `${t(lab.title)}. ${t(lab.intro)}${completed ? ` ${t(L.done)}` : ''}`,

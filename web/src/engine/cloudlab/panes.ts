@@ -4,9 +4,12 @@
 // acts in another. Ctrl+B then an arrow or 1–3 (or Alt+1..3) moves between
 // them; Ctrl+C stops the running command, and while a watch runs the header
 // says so; Up/Down walk the history; Tab completes; a pasted block runs line
-// by line.
+// by line. Escape then Tab (Shift+Tab backwards) leaves the terminal for the
+// keyboard: Tab alone completes, so the terminal would otherwise keep the focus
+// for good (review round 23.12.2026, ДОС-1/1); the header says so.
 
 import { h } from '../../core/dom';
+import { bi, t } from '../../core/i18n';
 import { bindClipboard, loadXterm, readTheme } from '../terminal/widget';
 import type { ShellIO } from './shell';
 
@@ -20,6 +23,11 @@ export interface PaneShell {
 }
 
 type XTerm = import('@xterm/xterm').Terminal;
+
+/** The key combination that moves the focus out of a terminal, as the pane header and the lab texts name it. */
+export const LEAVE_TERMINAL = bi('Esc, затем Tab: выйти из терминала', 'Esc, then Tab: leave the terminal');
+/** How long after Escape a Tab still leaves the terminal. */
+const LEAVE_MS = 2000;
 
 export interface PaneOptions {
   title: string;
@@ -95,13 +103,15 @@ export class Pane {
   onPrefix: (key: string) => boolean = () => false;
 
   private hint: HTMLElement;
+  private leave: HTMLElement;
 
   constructor(private o: PaneOptions) {
     const box = h('div.cl-term');
     this.hint = h('span.cl-pane-hint', { hidden: true, role: 'status' }, o.watchHint ?? 'Ctrl+C');
     const close = o.onClose ? h('button.cl-pane-close', { type: 'button', title: o.closeLabel ?? 'Close', 'aria-label': o.closeLabel ?? 'Close' }, '×') : null;
     close?.addEventListener('click', () => o.onClose?.());
-    this.el = h('section.cl-pane', { 'aria-label': o.title }, h('header.cl-pane-title', {}, h('span', {}, o.title), this.hint, close), box);
+    this.leave = h('span.cl-pane-leave', { id: `cl-leave-${Math.random().toString(36).slice(2, 8)}` }, t(LEAVE_TERMINAL));
+    this.el = h('section.cl-pane', { 'aria-label': o.title }, h('header.cl-pane-title', {}, h('span', {}, o.title), o.shell ? this.leave : null, this.hint, close), box);
     this.ready = this.open(box);
   }
 
@@ -129,6 +139,9 @@ export class Pane {
       theme: readTheme(),
       convertEol: true,
       disableStdin: !this.o.shell,
+      // The output goes to the accessibility tree too, so a screen reader hears what a command
+      // printed (review round 23.12.2026, ДОС-6/1).
+      screenReaderMode: true,
     });
     const fit = new FitAddon();
     this.fit = fit;
@@ -137,9 +150,23 @@ export class Pane {
     bindClipboard(this.term, { ctrlV: true });
     this.term.textarea?.addEventListener('focus', () => { this.el.classList.add('focused'); this.onFocus(); });
     this.term.textarea?.addEventListener('blur', () => this.el.classList.remove('focused'));
+    if (this.o.shell) this.term.textarea?.setAttribute('aria-describedby', this.leave.id);
     let prefix = false;
+    let escAt = 0;
     this.term.attachCustomKeyEventHandler((e) => {
       if (e.type !== 'keydown') return true;
+      // Escape still reaches the shell (an editor may use it); a Tab right after it is not
+      // completion: the handler refuses it, so xterm does not cancel it and the browser moves
+      // the focus to the next (Shift: the previous) control of the page.
+      if (e.key === 'Escape' && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        escAt = Date.now();
+        return true;
+      }
+      if (e.key === 'Tab' && escAt && Date.now() - escAt < LEAVE_MS && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        escAt = 0;
+        return false;
+      }
+      if (e.key !== 'Shift') escAt = 0;
       if (e.ctrlKey && !e.altKey && e.key.toLowerCase() === 'b') {
         prefix = true;
         return false;

@@ -136,7 +136,11 @@ export function cleanCommandLine(s: string): string {
 
 export async function gradeFill(item: FillCommandItem, answer: string): Promise<QuizGrade> {
   const line = cleanCommandLine(fullLine(item, answer));
-  const misconception = item.misconceptions?.find((m) => new RegExp(m.match).test(line));
+  // A pattern may describe the whole line or only the learner's part of it: `^maxReplicas$`
+  // is written for the answer, while the line starts with the template's `kubectl`
+  // (review round 23.12.2026, ЗАД-5/1: such explanations were never shown).
+  const own = cleanCommandLine(answer).trim();
+  const misconception = item.misconceptions?.find((m) => { const re = new RegExp(m.match); return re.test(line) || (!!item.template && re.test(own)); });
   if (item.check) {
     const m = await createSimMachine(item.setup);
     await m.exec(line);

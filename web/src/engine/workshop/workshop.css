@@ -27,6 +27,8 @@
 .cl-tick { display: inline-grid; place-items: center; width: 1.2rem; height: 1.2rem; flex: none; border: 1.5px solid var(--line-2); border-radius: 4px; font-weight: 700; color: #fff; }
 .cl-goals li[data-done="1"] .cl-goal { border-color: var(--c-ok); background: var(--c-ok-bg); }
 .cl-goals li[data-done="1"] .cl-tick { background: var(--c-ok); border-color: var(--c-ok); }
+.cl-why { margin: .2rem 0 .2rem 1.9rem; font-size: .9em; color: var(--ink); border-left: 3px solid var(--c-warn); padding-left: .5rem; }
+.cl-why[hidden] { display: none; }
 .cl-hint { margin: .3rem 0 .3rem 1.9rem; color: var(--ink-2); font-size: .9em; }
 .cl-recap table { border-collapse: collapse; margin: .5rem 0 1rem; }
 .cl-recap th, .cl-recap td { text-align: left; padding: .25rem .8rem .25rem 0; border-bottom: 1px solid var(--line); }

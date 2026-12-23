@@ -37,6 +37,10 @@ const L = {
   taken: bi('Факты сняты', 'Facts taken'),
   none: bi('Фактов с машины пока нет.', 'No facts from the machine yet.'),
   waiting: bi('ждём факты с', 'waiting for facts from'),
+  stOk: bi('выполнено', 'done'),
+  stErr: bi('не выполнено', 'not done'),
+  stWait: bi('ждёт фактов', 'waiting for facts'),
+  heldOf: bi('Целей выполнено: {n} из {m}', 'Goals done: {n} of {m}'),
   whereOwn: bi('Выполняется на машине {m}, в её терминале.', 'Done on the machine {m}, in its terminal.'),
   whereTab: bi('Выполняется на машине {m}, в терминале выше на этой странице.', 'Done on the machine {m}, in the terminal above on this page.'),
   whereOwnMany: bi('Выполняется на машинах {m}, в их терминалах.', 'Done on the machines {m}, in their terminals.'),
@@ -285,6 +289,9 @@ export interface RealCardView {
 /** One real task: its goals with their state; `onScore` gets the best share of goals held so far. */
 export function mountRealCard(task: RealTask, opts: { feedback: boolean; onScore: (s: number) => void; where?: 'own' | 'tab'; machines?: () => HTMLElement | null; howAbove?: boolean }): RealCardView {
   const list = h('ul.rl-goals');
+  // The state of each goal is said in words, not only by the colour of its dot, and a change of
+  // the count is announced (review round 23.12.2026, ДОС-2/1).
+  const tally = h('p.sr-only.rl-tally', { role: 'status', 'aria-live': 'polite' });
   // Say where the task is done and how its result reaches the page: without
   // this a learner sees goals "waiting for facts" and nothing to press.
   const on = [...new Set((task.goals ?? []).map((g) => g.on).filter((m): m is string => !!m))];
@@ -313,8 +320,10 @@ export function mountRealCard(task: RealTask, opts: { feedback: boolean; onScore
     for (const g of r.goals) {
       const ok = held.has(g.goal.id);
       const say = !ok && opts.feedback && g.result?.say ? t(g.result.say) : '';
-      list.append(h('li', { class: ok ? 'ok' : g.waiting ? 'wait' : 'err' }, h('span.st-icon', { 'aria-hidden': 'true' }, ok ? '✓' : g.waiting ? '·' : '⨯'), h('span.rl-goal', {}, ...renderInline(t(g.goal.label)), g.waiting && g.goal.on ? h('span.muted.small', {}, ` (${t(L.waiting)} ${g.goal.on})`) : null, say ? h('span.why', {}, say) : null)));
+      list.append(h('li', { class: ok ? 'ok' : g.waiting ? 'wait' : 'err' }, h('span.st-icon', { 'aria-hidden': 'true' }, ok ? '✓' : g.waiting ? '·' : '⨯'), h('span.sr-only', {}, `${t(ok ? L.stOk : g.waiting ? L.stWait : L.stErr)}: `), h('span.rl-goal', {}, ...renderInline(t(g.goal.label)), g.waiting && g.goal.on ? h('span.muted.small', {}, ` (${t(L.waiting)} ${g.goal.on})`) : null, say ? h('span.why', {}, ...renderInline(say)) : null)));
     }
+    const line = t(L.heldOf).replace('{n}', String(held.size)).replace('{m}', String(r.goals.length));
+    if (tally.textContent !== line) tally.textContent = line;
     report(r.goals.length ? held.size / r.goals.length : 0);
   };
   let pasteEl: HTMLElement | null = null;
@@ -338,7 +347,7 @@ export function mountRealCard(task: RealTask, opts: { feedback: boolean; onScore
     : opts.where === 'tab'
     ? bi('Запустите машины в разделе выше и выполните задание в их терминалах. Проверка получает состояние машин автоматически.', 'Start the machines above and complete the task in their terminals. Machine states are collected automatically.')
     : bi('После выполнения задания запустите проверочный скрипт из раздела «Ваши машины», вставьте полученный блок в поле своей машины и нажмите «Проверить». Можно также нажать «Забрать из dtlab». Точка у пункта означает, что данные ещё не пришли.', 'After completing the task, run the check script from “Your machines”, paste the resulting block into your machine’s field and press “Verify”. You can also press “Take from dtlab”. A dot next to an item means the data has not arrived yet.'))) : null;
-  const el = h('div.rl-card', {}, where, guide, task.goals?.length ? h('p.small.rl-checks', {}, t(L.checks)) : null, list, pasteEl);
+  const el = h('div.rl-card', {}, where, guide, task.goals?.length ? h('p.small.rl-checks', {}, t(L.checks)) : null, list, tally, pasteEl);
   if (task.goals) update({});
   return { el, update };
 }

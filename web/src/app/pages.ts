@@ -24,6 +24,8 @@ export function explainerPage(id: string): Page {
     'div.explainer-page',
     {},
     block ? blockCrumbs(block.id) : h('nav.crumbs', {}, crumbProfession()),
+    // The page has its H1; the diagram repeats its title as its own heading below (ДОС-9/4).
+    h('h1.sr-only', {}, t(reg.title)),
     host,
     reg.concepts?.length ? h('p.small', {}, h('span.k', {}, t(bi('Понятия', 'Concepts'))), ' ', ...reg.concepts.flatMap((c, i) => [i ? ', ' : '', conceptLink(c)])) : null,
   );

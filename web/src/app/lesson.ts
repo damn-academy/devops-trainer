@@ -77,7 +77,19 @@ export function sectionName(s: Section, n: number): string {
       // Sections are not numbered on the page, so "section 5" cannot be found; a text is named by its first words, which the learner can find on the page.
       {
         // A glossary link [[id|text]] shows its text, and a markdown link [text](url) its text (personas C1 round 2: «[[cozy.kafka|Kafka]]» stood in the line).
-        const start = t(s.body).replace(/\[\[[^\]|]+\|([^\]]+)\]\]/g, '$1').replace(/\[\[([^\]]+)\]\]/g, '$1').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[*_`#>]/g, '').trim().split(/\s+/).slice(0, 4).join(' ').replace(/[.,:;!?]+$/, '');
+        // Service comments (`<!-- table: cards -->`) never reach the page, so they never name a
+        // section; an underscore inside a word is part of a name (`kubernetes_manifest`), only one
+        // at a word's edge is emphasis (review round 23.12.2026, КОР-4/1, КОР-4/2).
+        const body = t(s.body).replace(/<!--[\s\S]*?-->/g, '').trim();
+        const words = (x: string) => x.replace(/\[\[[^\]|]+\|([^\]]+)\]\]/g, '$1').replace(/\[\[([^\]]+)\]\]/g, '$1').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[*`#>]/g, '').replace(/(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])/gu, '').trim().split(/\s+/).slice(0, 4).join(' ').replace(/[.,:;!?]+$/, '');
+        // A table starts with its header row, which a table shown as cards does not print:
+        // the table is named by the first cell of its first row, the title of its first card.
+        if (body.startsWith('|')) {
+          const row = body.split('\n').map((l) => l.trim()).filter((l) => l.startsWith('|') && !/^\|[\s|:-]+\|?$/.test(l))[1];
+          const cell = row ? words(row.split('|')[1] ?? '') : '';
+          if (cell) return `${t(bi('таблица', 'the table'))} ${q(`${cell}…`)}`;
+        }
+        const start = words(body);
         return start ? q(`${start}…`) : t(s.step === 'try' ? bi('текст задания', 'the task text') : bi('текст урока', 'the lesson text'));
       }
     default:

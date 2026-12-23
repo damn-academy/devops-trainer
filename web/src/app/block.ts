@@ -8,7 +8,7 @@ import { bi, count, t, UI } from '../core/i18n';
 import { registry } from '../core/registry';
 import { href, navigate } from '../core/router';
 import { store } from '../core/store';
-import { LEVELS, type Block, type Level, type Mounted, type PlacementTask } from '../core/types';
+import { LEVELS, type Block, type Lesson, type Level, type Mounted, type PlacementTask } from '../core/types';
 import { renderInline } from '../core/markdown';
 import { mountQuiz } from '../engine/quiz/render';
 import { chosenLevel, conceptLink, emptyState, infoTip, setDescription, setTitle, sourcesBlock, type Page } from './common';
@@ -55,6 +55,44 @@ function levelChooser(b: Block, onChange: () => void): HTMLElement {
   );
 }
 
+/** The lessons of a block or of one of its modules, with their state, time and new concepts. */
+function lessonList(lessons: Lesson[]): HTMLElement {
+  return h(
+    'ol.lesson-list',
+    {},
+    ...lessons.map((l) => {
+      const st = lessonStatus(l);
+      const disposition = st === 'done' ? undefined : placementDisposition(l);
+      return h(
+        'li',
+        { class: `st-${st}` },
+        h('span.lesson-mark', { 'aria-hidden': 'true' }, st === 'done' || st === 'credited' ? '✓' : st === 'open' ? '◐' : ''),
+        h(
+          'div',
+          {},
+          h('a', { href: href({ name: 'lesson', id: l.id }) }, t(l.title)),
+          ' ',
+          l.minutes ? h('span.small.muted', {}, t(bi(`≈${l.minutes} мин`, `≈${l.minutes} min`)), ' ') : null,
+          disposition ? h('span.badge', { class: `pl-${disposition}` }, t(DISPOSITION[disposition])) : null,
+          l.tier !== 'core' ? h('span.badge.tier', {}, t(UI.tiers[l.tier])) : null,
+          l.summary ? h('p.small.muted', {}, ...renderInline(t(l.summary))) : null,
+          l.introduces.length ? h('p.small', {}, h('span.k', {}, t(UI.introduces)), ' ', ...l.introduces.flatMap((c, i) => [i ? ', ' : '', conceptLink(c)])) : null,
+        ),
+      );
+    }),
+  );
+}
+
+/** The time of the whole course, with a link to its course page when it has one. */
+function courseTotalLine(b: Block): HTMLElement | null {
+  const minutes = (b.modules ?? []).flatMap((m) => m.lessons).reduce((sum, id) => sum + (registry.lessons.get(id)?.minutes ?? 0), 0);
+  const course = productById(b.id);
+  if (!minutes && !course) return null;
+  const hours = Math.round((minutes / 60) * 2) / 2;
+  return h('p.small', {}, minutes ? t(bi(`Уроки и лабораторные курса займут около ${String(hours).replace('.', ',')}\u00a0ч.`, `The lessons and labs of the course take about ${hours} h.`)) : '',
+    course?.kind === 'course' ? [' ', h('a', { href: href({ name: 'course', id: b.id }) }, t(bi('План курса', 'Course plan')))] : null);
+}
+
 export function blockPage(id: string): Page {
   const b = registry.blocks.get(id);
   if (!b) {
@@ -94,33 +132,24 @@ export function blockPage(id: string): Page {
             h('a.btn.ghost', { href: href({ name: 'placement', id: b.id }) }, icon('check'), t(UI.checkLevel)),
           )
         : null,
+      // A course with modules shows its plan here as on its course page: lessons by module, with the
+      // time of each lesson and module, so a learner who came by a link to the block sees the plan
+      // (review round 23.12.2026, МЕТ-13/1).
       h(
         'section',
         {},
         h('h2', {}, t(UI.lessons)),
-        h(
-          'ol.lesson-list',
-          {},
-          ...lessons.map((l) => {
-            const st = lessonStatus(l);
-            const disposition = st === 'done' ? undefined : placementDisposition(l);
-            return h(
-              'li',
-              { class: `st-${st}` },
-              h('span.lesson-mark', { 'aria-hidden': 'true' }, st === 'done' || st === 'credited' ? '✓' : st === 'open' ? '◐' : ''),
-              h(
-                'div',
-                {},
-                h('a', { href: href({ name: 'lesson', id: l.id }) }, t(l.title)),
-                ' ',
-                disposition ? h('span.badge', { class: `pl-${disposition}` }, t(DISPOSITION[disposition])) : null,
-                l.tier !== 'core' ? h('span.badge.tier', {}, t(UI.tiers[l.tier])) : null,
-                l.summary ? h('p.small.muted', {}, ...renderInline(t(l.summary))) : null,
-                l.introduces.length ? h('p.small', {}, h('span.k', {}, t(UI.introduces)), ' ', ...l.introduces.flatMap((c, i) => [i ? ', ' : '', conceptLink(c)])) : null,
-              ),
-            );
-          }),
-        ),
+        b.modules?.length ? courseTotalLine(b) : null,
+        ...(b.modules?.length
+          ? b.modules.filter((m) => m.lessons.length).map((m) => {
+            const mine = m.lessons.map((x) => lessons.find((l) => l.id === x)).filter(Boolean) as typeof lessons;
+            const minutes = mine.reduce((sum, l) => sum + (l.minutes ?? 0), 0);
+            return h('section.block-module', {},
+              m.title ? h('h3', {}, t(m.title)) : null,
+              minutes ? h('p.small.muted', {}, t(bi(`≈${minutes} мин`, `≈${minutes} min`))) : null,
+              lessonList(mine));
+          })
+          : [lessonList(lessons)]),
       ),
       explainers.length
         ? h(

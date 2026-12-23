@@ -101,7 +101,7 @@ function topBar(current: Route): HTMLElement {
   return h(
     'header.topbar',
     {},
-    h('a.brand', { href: href({ name: 'home' }) }, h('span.brand-mark', { 'aria-hidden': 'true' }, icon('term')), h('span', {}, t(UI.course))),
+    h('a.brand', { href: href({ name: 'home' }), 'aria-label': `${t(UI.course)}: ${t(bi('на главную', 'home page'))}` }, h('span.brand-mark', { 'aria-hidden': 'true' }, icon('term')), h('span', {}, t(UI.course))),
     h(
       'nav.topnav',
       {},

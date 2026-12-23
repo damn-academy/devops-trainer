@@ -21,7 +21,7 @@
 .dx-ask-title { font: 650 0.75rem/1.2 var(--font-ui); text-transform: uppercase; letter-spacing: 0.07em; color: var(--focus); }
 .dx-ask-opts { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
 .dx-verdict.ok { border-color: var(--c-ok); background: var(--c-ok-bg); }
-.dx-verdict.ok .dx-ask-title { color: var(--c-ok); }
+.dx-verdict.ok .dx-ask-title { color: color-mix(in oklch, var(--c-ok) 75%, var(--text)); }
 .dx-verdict.err { border-color: var(--c-warn); background: var(--c-warn-bg); }
 .dx-verdict.err .dx-ask-title { color: oklch(0.5 0.12 70); }
 .dx-bar { position: sticky; top: var(--top-h, 54px); z-index: 3; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 8px 10px; margin: 0 0 8px; box-shadow: 0 2px 6px oklch(0 0 0 / 0.06); }
@@ -33,7 +33,7 @@
 .dx-svg { display: block; width: 100%; height: auto; }
 .dx-hint { font-size: 0.78rem; color: var(--muted); margin: 4px 0 8px; }
 .dx-stop { border: 1px solid var(--c-err); background: var(--c-err-bg); border-radius: var(--r-lg); padding: 8px 12px; margin: 0 0 10px; font-size: 0.9rem; }
-.dx-stop .dx-ask-title { color: var(--c-err); }
+.dx-stop .dx-ask-title { color: color-mix(in oklch, var(--c-err) 80%, var(--text)); }
 .dx-tool, .dx-term { font: 0.8rem/1.45 var(--font-mono); background: var(--term-bg); color: var(--term-fg); border-radius: var(--r); padding: 8px 10px; margin: 6px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 /* Command output keeps its columns; a narrow screen scrolls it sideways. */
 .dx-term { white-space: pre; overflow-wrap: normal; overflow-x: auto; }
@@ -120,7 +120,9 @@
 .dx-svg .dx-el:focus-visible > circle:first-child, .dx-svg .dx-el:focus-visible > ellipse:first-child { stroke: var(--focus); stroke-width: 3; }
 .dx-svg .dx-focus > rect:first-child, .dx-svg .dx-focus > path:first-child, .dx-svg .dx-focus > circle:first-child, .dx-svg .dx-focus > ellipse:first-child { stroke: var(--focus); stroke-width: 3; }
 .dx-svg .dx-picked > rect:first-child, .dx-svg .dx-picked > path:first-child { stroke-dasharray: none; filter: drop-shadow(0 0 3px var(--focus)); }
-.dx-svg .pale { opacity: 0.32; }
+.dx-svg .pale :is(rect, path, circle, ellipse, line, polyline, polygon, image, use), .dx-svg :is(rect, path, circle, ellipse, line, polyline, polygon, image, use).pale { opacity: 0.32; }
+/* Labels of objects the step has not reached are still read (what comes next): they fade far less (ДОС-7/2). */
+.dx-svg .pale text, .dx-svg text.pale { opacity: 0.72; }
 .dx-svg .gone { opacity: 0.12; }
 
 /* Motion: things move from the previous frame to this one. */
@@ -170,6 +172,11 @@
 .dx-fold > summary { cursor: pointer; padding: 10px 12px; min-height: 44px; box-sizing: border-box; font: 650 0.8rem/1.6 var(--font-ui); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-2); }
 .dx-fold > .dx-knobs { margin: 0; padding-top: 0; }
 .dx-bar-compact { padding: 6px 8px; }
+/* On a phone the sticky bar stays low: smaller paddings and caption, so the drawing keeps the screen (ДОС-5/1). */
+@media (max-width: 600px) {
+  .dx-bar { padding: 6px 8px; }
+  .dx-bar .dx-caption { margin: 6px 0 0; min-height: 0; font-size: 0.9rem; line-height: 1.45; }
+}
 .dx-bar-compact .dx-caption { margin: 6px 0 0; min-height: 0; font-size: 0.9rem; line-height: 1.45; }
 /* A long caption on a phone folds to four lines inside the sticky bar; the button under it opens the rest. */
 .dx-caption-fold { display: -webkit-box; -webkit-line-clamp: 4; line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }

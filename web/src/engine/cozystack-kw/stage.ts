@@ -43,9 +43,12 @@ const L = {
   monitoring: bi('Мониторинг', 'Monitoring'), // ru-review
   off: bi('Выключить', 'Power off'),
   on: bi('Включить', 'Power on'),
+  offNamed: bi('Выключить сервер', 'Power off server'),
+  onNamed: bi('Включить сервер', 'Power on server'),
   offTitle: bi('Выключить сервер: он перестанет отправлять сигналы, как при отключении питания', 'Power the server off: it stops sending heartbeats, as if it lost power'),
   cordoned: bi('закрыт для подов', 'cordoned'),
-  cores: bi('ядер', 'cores'),
+  // The panel prints both numbers with a fraction («0.25 / 4.0»), after which Russian takes «процессора».
+  cpus: bi('процессора', 'CPUs'),
   gib: bi('ГиБ', 'GiB'),
   reached: bi('Цель достигнута', 'Goal reached'),
   greeting: bi('Наберите \x1b[1mhelp\x1b[0m, чтобы увидеть команды этого терминала.', 'Type \x1b[1mhelp\x1b[0m for the commands of this terminal.'),
@@ -229,7 +232,7 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
     nodesBar.setAttribute('aria-label', t(L.nodes));
     for (const n of [...f.nodes].sort((a, b) => a.name.localeCompare(b.name))) {
       const state = n.off ? 'off' : n.ready ? 'ready' : 'notready';
-      const btn = h('button.btn.small.ghost.ckl-power', { type: 'button', title: n.off ? t(L.on) : t(L.offTitle) }, t(n.off ? L.on : L.off)) as HTMLButtonElement;
+      const btn = h('button.btn.small.ghost.ckl-power', { type: 'button', title: n.off ? t(L.on) : t(L.offTitle), 'aria-label': `${t(n.off ? L.onNamed : L.offNamed)} ${n.name}` }, t(n.off ? L.on : L.off)) as HTMLButtonElement;
       btn.addEventListener('click', () => {
         btn.disabled = true;
         const name = n.name;
@@ -238,7 +241,7 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
       const bar = (used: number, total: number) => h('span.ckl-meter', { 'aria-hidden': 'true' }, h('span', { style: `width:${Math.min(100, total ? (100 * used) / total : 0).toFixed(1)}%` }));
       nodesBar.append(h('div.ckl-node', { 'data-state': state, 'data-cordoned': n.unschedulable ? '1' : undefined },
         h('div.ckl-node-head', {}, h('b', {}, n.name), h('span.ckl-node-state', {}, n.off ? (n.ready ? 'off · Ready' : 'off · NotReady') : n.ready ? 'Ready' : 'NotReady'), n.unschedulable ? h('span.ckl-badge', {}, 'SchedulingDisabled') : '', btn),
-        h('div.ckl-node-row', { title: `CPU: ${n.cpuRequested}m / ${n.cpu}m` }, h('span', {}, 'CPU'), bar(n.cpuRequested, n.cpu), h('span', {}, `${(n.cpuRequested / 1000).toFixed(2)} / ${(n.cpu / 1000).toFixed(1)} ${t(L.cores)}`)),
+        h('div.ckl-node-row', { title: `CPU: ${n.cpuRequested}m / ${n.cpu}m` }, h('span', {}, 'CPU'), bar(n.cpuRequested, n.cpu), h('span', {}, `${(n.cpuRequested / 1000).toFixed(2)} / ${(n.cpu / 1000).toFixed(1)} ${t(L.cpus)}`)),
         h('div.ckl-node-row', { title: `memory: ${n.memoryRequestedMi}Mi / ${n.memoryMi}Mi` }, h('span', {}, 'RAM'), bar(n.memoryRequestedMi, n.memoryMi), h('span', {}, `${(n.memoryRequestedMi / 1024).toFixed(1)} / ${(n.memoryMi / 1024).toFixed(0)} ${t(L.gib)}`)),
         h('div.ckl-node-row.small', {}, `${countOf(n.pods, ['под', 'пода', 'подов'], ['pod', 'pods'])} · ${countOf(n.volumes, ['том', 'тома', 'томов'], ['volume', 'volumes'])} LINSTOR`)));
     }

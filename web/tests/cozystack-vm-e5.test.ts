@@ -168,4 +168,18 @@ describe.skipIf(!enabled)('E5: virtual machine application lifecycle', () => {
     expect(await until('above maxGuest needs a restart', restartMessage)).toBe('memory hotplug not supported, Guest memory is greater than the configured maxGuest memory');
     expect((await tab.client.get(kv('virtualmachineinstances'))).spec.domain.memory.guest).toBe('2Gi');
   }, 600_000);
+  // Review round 23.12.2026, ПРА-11/1: a disk ordered on the class local stays Pending; deleted
+  // and ordered again on replicated under the same name, it must import, not wait for the old
+  // handler that held the name for five minutes.
+  it('imports a disk ordered again on another class after the first order was deleted', async () => {
+    const url = 'https://download.cirros-cloud.net/0.6.3/cirros-0.6.3-x86_64-disk.img';
+    await create('vmdisks', 'VMDisk', 'again', { storage: '1Gi', storageClass: 'local', source: { http: { url } } });
+    await until('first order pending', async () => (await tab.client.getOr(dv('again')))?.metadata?.uid);
+    await new Promise((r) => setTimeout(r, 3000));
+    await tab.client.del(app('vmdisks', 'again'));
+    await until('first DataVolume gone', async () => !(await tab.client.getOr(dv('again'))), 120_000);
+    await create('vmdisks', 'VMDisk', 'again', { storage: '1Gi', storageClass: 'replicated', source: { http: { url } } });
+    const d = await until('second order succeeded', async () => { const x = await tab.client.getOr(dv('again')); return x?.status?.phase === 'Succeeded' && x; }, 120_000);
+    expect(d.spec.storage?.storageClassName ?? d.spec.pvc?.storageClassName).toBe('replicated');
+  }, 300_000);
 });
