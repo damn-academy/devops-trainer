@@ -27,7 +27,7 @@ export const INSIDE_CLUSTER_QUIZ: QuizItem[] = [
     options(
       [bi('Записать число реплик в `valuesOverride` дополнения в приложении `front`', 'Put the replica count into the addon’s `valuesOverride` in application `front`'), bi('Платформа передаёт `valuesOverride` чарту дополнения поверх своих значений при каждой установке и обновлении.', 'The platform passes `valuesOverride` to the addon’s chart on top of its own values at every install and upgrade.')],
       [bi('Выполнить `kubectl scale` для контроллера в кластере front', 'Run `kubectl scale` on the controller in cluster front'), bi('Ручная правка не записана в значениях дополнения, и Helm вернёт число реплик из чарта при следующем обновлении дополнения.', 'A manual change is not recorded in the addon’s values, and Helm brings back the chart’s replica count at the next upgrade of the addon.')],
-      [bi('Попросить платформенную команду поменять чарт дополнения для всех', 'Ask the platform team to change the addon’s chart for everyone'), bi('Менять общий чарт не нужно: для одного кластера значения задают в `valuesOverride`.', 'There is no need to change the shared chart: values for one cluster go into `valuesOverride`.')],
+      [bi('Попросить платформенную команду поменять чарт дополнения для всех', 'Ask the platform team to change the addon’s chart for everyone'), bi('Менять общий чарт не нужно, потому что для одного кластера значения задают в `valuesOverride`.', 'There is no need to change the shared chart: values for one cluster go into `valuesOverride`.')],
     ),
     ['cozy.cluster-addons'],
   ),

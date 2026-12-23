@@ -192,7 +192,7 @@ export const threeBroken: CozyLab = {
       goals: [
         {
           id: 'cred-cause-read',
-          text: bi('Причина сбоя найдена: пароль пользователя web отозван', 'The cause is found, and it is the revoked password of `web`'),
+          text: bi('Найдена причина сбоя, отозванный пароль пользователя web', 'The cause is found, and it is the revoked password of `web`'),
           hint: bi('Журнал пода фронтенда читают в кластере front, а состояние пароля показывает список Credential тенанта.', 'A frontend pod’s log is read in cluster front, and the state of a password is in the tenant’s list of Credentials.'),
           // The goal names the revoked password, so it wants the Credential's state, after a sign of the failed
           // login in a log (personas C1 round 2: reading the log alone counted).
