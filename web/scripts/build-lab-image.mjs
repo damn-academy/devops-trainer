@@ -337,28 +337,65 @@ async function storeAuth(challenge) {
   return body.token ?? body.access_token ?? null;
 }
 
-/** A blob of the store by its SHA-256, or null when the store does not have it (or cannot be read). */
+// Why the last store read gave no blob: 'missing' when the registry answered
+// 404, otherwise the transport or HTTP error that remained after the retries.
+let storeLastMiss = '';
+
+const STORE_TRIES = Number(process.env.LAB_STORE_TRIES ?? 5);
+const transient = (status) => typeof status !== 'number' || status === 408 || status === 429 || status >= 500;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * A blob of the store by its SHA-256, or null when the store does not have it
+ * (or cannot be read). A runner on a shared network sees resets and 5xx from
+ * the registry now and then; such errors are retried with a growing pause, so
+ * a hiccup does not send a pinned file to the Alpine mirror, which keeps only
+ * the newest build and has nothing for an older lock.
+ */
 async function storeBlob(sum) {
   if (!store_ || OFFLINE) return null;
   const url = `${store_.base}/v2/${store_.repository}/blobs/sha256:${sum}`;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    // The registry redirects to its blob storage; fetch drops the Authorization header on that cross-origin hop.
-    const res = await fetch(url, { headers: storeToken ? { authorization: `Bearer ${storeToken}` } : {} }).catch((e) => ({ ok: false, status: e.message, headers: new Headers() }));
-    if (res.ok) return Buffer.from(await res.arrayBuffer());
-    const challenge = res.status === 401 ? res.headers.get('www-authenticate') : null;
-    // No token yet, or a short-lived one expired: ask the realm once.
-    if (!challenge || attempt) return storeMiss(`HTTP ${res.status}`);
-    storeToken = await storeAuth(challenge);
-    if (!storeToken) return storeMiss('no pull token');
+  let authed = false;
+  let why = '';
+  for (let attempt = 0; attempt < STORE_TRIES; attempt++) {
+    if (attempt) await sleep(Math.min(1000 * 2 ** (attempt - 1), 8000));
+    let status;
+    try {
+      // The registry redirects to its blob storage; fetch drops the Authorization header on that cross-origin hop.
+      const res = await fetch(url, { headers: storeToken ? { authorization: `Bearer ${storeToken}` } : {} });
+      status = res.status;
+      if (res.ok) return Buffer.from(await res.arrayBuffer()); // a body cut short throws and is retried
+      const challenge = res.status === 401 ? res.headers.get('www-authenticate') : null;
+      if (challenge && !authed) {
+        // No token yet, or a short-lived one expired: ask the realm once.
+        authed = true;
+        storeToken = await storeAuth(challenge);
+        if (!storeToken) return storeMiss('no pull token');
+        attempt--; // asking for a token is not a failed try
+        continue;
+      }
+      await res.body?.cancel().catch(() => {});
+      why = `HTTP ${res.status}`;
+      if (res.status === 404) return storeMiss(why, 'missing');
+    } catch (e) {
+      why = `${e.message}${e.cause?.code ? ` (${e.cause.code})` : ''}`;
+    }
+    if (!transient(status)) break;
+    console.warn(`lab-image: the package store answered ${why} for sha256:${sum.slice(0, 12)}, try ${attempt + 1} of ${STORE_TRIES}`);
   }
+  return storeMiss(why);
+}
+
+function storeMiss(why, kind = why) {
+  if (!storeWarned) console.warn(`lab-image: the package store ${STORE_REF} does not serve the locked files (${why}); trying the Alpine mirror`);
+  storeWarned = true;
+  storeLastMiss = kind;
   return null;
 }
 
-function storeMiss(why) {
-  if (!storeWarned) console.warn(`lab-image: the package store ${STORE_REF} does not serve the locked files (${why}); trying the Alpine mirror`);
-  storeWarned = true;
-  return null;
-}
+/** How the store failed, for an error message: not there, or not readable. */
+const storeMissText = () =>
+  storeLastMiss === 'missing' ? `not in the package store ${STORE_REF}` : `could not be read from the package store ${STORE_REF} (${storeLastMiss || 'store disabled'})`;
 
 /**
  * A locked file: the cache, else the store, else the mirror; always checked
@@ -381,9 +418,11 @@ async function fetchLocked(file, sum, mirrorUrl, check = () => true) {
     from = 'mirror';
     if (!buf || !ok(buf))
       throw new Error(
-        `${file} (sha256 ${sum}) is neither in the package store ${STORE_REF} nor on the mirror` +
+        `${file} (sha256 ${sum}) ${storeMissText()}, and the mirror does not have it` +
           (buf ? ' (the mirror has another build)' : ` (${mirrorUrl}: HTTP ${res.status})`) +
-          '. Publish the lock with the workflow "lab image packages", or make the store readable.',
+          (storeLastMiss === 'missing'
+            ? '. Publish the lock with the workflow "lab image packages".'
+            : '. The store is unreachable: run the build again, or make the store readable (LAB_STORE_AUTH).'),
       );
   }
   mkdirSync(dirname(path), { recursive: true });
@@ -700,7 +739,7 @@ async function loadKernel(id, stock) {
   if (!buf || sha256(buf) !== sum) {
     if (OFFLINE) throw new Error(`${name} is not cached and --offline is set`);
     buf = await storeBlob(sum);
-    if (!buf) throw new Error(`kernel ${id} (sha256 ${sum}) is not in the package store ${STORE_REF}`);
+    if (!buf) throw new Error(`kernel ${id} (sha256 ${sum}) ${storeMissText()}`);
     if (sha256(buf) !== sum) throw new Error(`kernel ${id}: the store's blob sha256:${sum} does not verify`);
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, buf);
