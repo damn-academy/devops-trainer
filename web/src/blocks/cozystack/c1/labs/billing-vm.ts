@@ -112,8 +112,8 @@ export const billingVm: CozyLab = {
     'billing.yaml': bi(MACHINE('""', '""', '""', '', blankCmt('ru')), MACHINE('""', '""', '""', '', blankCmt('en'))),
   },
   sample: {
-    command: 'kubectl get datavolumes.cdi.kubevirt.io -n tenant-academy',
-    output: 'NAME             PHASE       PROGRESS   RESTARTS   AGE\nvm-disk-data     Succeeded   100.0%                2m\nvm-disk-system   Succeeded   100.0%                2m',
+    command: 'kubectl get vmdisks.apps.cozystack.io -n tenant-academy',
+    output: 'NAME     READY   WORKLOADS   AGE   VERSION\ndata     True    True        2m    aea640fb39be\nsystem   True    True        2m    aea640fb39be',
   },
   parts: [
     {
@@ -143,7 +143,7 @@ export const billingVm: CozyLab = {
     },
     {
       id: 'cdi',
-      title: bi('Диски наполняются', 'The disks fill up'),
+      title: bi('Диски наполняются', 'The disks are populated'),
       minutes: '8–14',
       body: [
         bi(
@@ -216,7 +216,7 @@ export const billingVm: CozyLab = {
       body: [
         bi(
           'Выведите блочные устройства гостевой системы командой `lsblk`. Найдите среди них системный диск на 20 ГиБ и диск данных на 3 ГиБ: размеры совпадают с заказанными, а порядок — с порядком в списке `disks`. Имена устройств здесь отличаются от настоящей платформы. Учебная среда подключает оба диска одним и тем же контроллером, и Linux называет их `sda` и `sdb`, какую бы шину ни задавал `bus`, а `sr0` — привод компакт-дисков самой учебной среды. На настоящей платформе KubeVirt подключает диск с `bus: virtio` как `vda`, диск с `bus: sata` — как `sda`, а описание cloud-init приходит отдельным маленьким диском virtio.',
-          'List the guest’s block devices with `lsblk`. Find among them the 20 GiB system disk and the 3 GiB data disk: the sizes match the order, and the sequence matches the `disks` list. The device names here differ from a real platform. The lab environment attaches both disks through the same controller, so Linux names them `sda` and `sdb` whatever bus `bus` sets, and `sr0` is the lab environment’s own CD drive. On a real platform KubeVirt attaches a disk with `bus: virtio` as `vda`, a disk with `bus: sata` as `sda`, and the cloud-init description arrives as a separate small virtio disk.',
+          'List the guest’s block devices with `lsblk`. Find among them the 20 GiB system disk and the 3 GiB data disk: the sizes are the ones you requested, and the disks come in the same order as in the `disks` list. The device names here differ from a real platform. The lab environment attaches both disks through the same controller, so Linux names them `sda` and `sdb` whatever bus `bus` sets, and `sr0` is the lab environment’s own CD drive. On a real platform KubeVirt attaches a disk with `bus: virtio` as `vda`, a disk with `bus: sata` as `sda`, and the cloud-init description arrives as a separate small virtio disk.',
         ),
       ],
       goals: [
@@ -296,8 +296,8 @@ export const billingExternal: CozyLab = {
       minutes: '0–5',
       body: [
         bi(
-          'Вы работаете как `erin@example.org`, администратор тенанта academy. Машина `billing` работает, а nginx в ней отдаёт страницу на порту 8080. Выведите Service тенанта командой `kubectl get svc -n tenant-academy` и найдите `vm-instance-billing`. Внешнего адреса у него нет: в столбце CLUSTER-IP стоит None, это служебный Service без собственного адреса, через который машину находят по имени внутри тенанта.',
-          'You work as `erin@example.org`, the administrator of tenant academy. The machine `billing` is running, and nginx in it serves a page on port 8080. List the tenant’s Services with `kubectl get svc -n tenant-academy` and find `vm-instance-billing`. It has no external address: the CLUSTER-IP column says None, a service Service without an address of its own, through which the machine is found by name inside the tenant.',
+          'Вы работаете как `erin@example.org`, администратор тенанта academy. Машина `billing` работает, а nginx в ней отдаёт страницу на порту 8080. Выведите Service тенанта командой `kubectl get svc -n tenant-academy` и найдите `vm-instance-billing`. Внешнего адреса у него нет: в столбце CLUSTER-IP стоит None, это headless Service, то есть Service без собственного адреса, через который машину находят по имени внутри тенанта.',
+          'You work as `erin@example.org`, the administrator of tenant academy. The machine `billing` is running, and nginx in it serves a page on port 8080. List the tenant’s Services with `kubectl get svc -n tenant-academy` and find `vm-instance-billing`. It has no external address: the CLUSTER-IP column says None, a headless Service, one without an address of its own, through which the machine is found by name inside the tenant.',
         ),
       ],
       goals: [
