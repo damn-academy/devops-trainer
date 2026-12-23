@@ -46,7 +46,9 @@ export const labTenant: Lesson = {
   introduces: [],
   uses: ['cozy.tenant', 'cozy.root-tenant', 'cozy.tenant-namespace', 'cozy.inherited-service', 'cozy.tenant-quota', 'cozy.hierarchical-quota', 'cozy.access-level', 'cozy.console'],
   tier: 'core',
-  minutes: 45,
+  // The lab has six parts (create, inspect, refusal, child tenant, hierarchy, teamb); 40 minutes
+  // keeps it within the 15–40 range of the review criteria, the design's 35 was before teamb was added.
+  minutes: 40,
   verifiedVersion: VERIFIED,
   sources: src([S.createTenant, S.tenantApp, S.roles]),
   sections: [
@@ -59,7 +61,7 @@ export const labTenant: Lesson = {
     text(
       'what',
       'Сначала от имени администратора платформы вы допишете в заготовку манифеста квоту тенанта `academy`: восемь процессоров, 16 ГиБ памяти и 60 ГиБ хранилища. Затем создадите тенант в `tenant-root` и дождётесь, пока он станет готов. Потом найдёте пространство имён `tenant-academy`, проверите, на чей ingress указывает его метка, и посмотрите на объект `tenant-quota`. Дальше в лабораторной две роли тенанта academy, и переключаются они в строке «Работать как» над консолью и терминалом. Пользователь `erin@example.org` — администратор тенанта: от его имени вы попробуете создать дочерний тенант и получите отказ. Пользователь `dana@example.org` — суперадминистратор: от его имени вы создадите дочерний тенант `teama`, сами вписав ему квоту. В последней части вы найдёте объекты `tenant-quota-allocated`, попробуете создать тенант `toobig`, который просит больше, чем осталось у academy, и без подсказки создадите тенант `teamb` в пределах остатка. Шаги и цели, которые отмечаются сами, ждут вас в панели лабораторной слева.',
-      'First, as the platform administrator, you will fill in the quota of tenant `academy` in a draft manifest: eight CPUs, 16 GiB of memory and 60 GiB of storage. Then you will create the tenant in `tenant-root` and wait until it is ready. After that you will find the namespace `tenant-academy`, check whose ingress its label points to, and look at the `tenant-quota` object. Next the lab uses two roles of tenant academy, switched in the Act as bar above the console and the terminal. The user `erin@example.org` is the tenant administrator: as erin you will try to create a child tenant and be refused. The user `dana@example.org` is the super-admin: as dana you will create the child tenant `teama`, filling in its quota yourself. In the last part you will find the `tenant-quota-allocated` objects, try to create tenant `toobig`, which asks for more than academy has left, and with no hint create tenant `teamb` within what is left. The steps and the goals, which tick themselves, wait for you in the lab panel on the left.',
+      'First, as the platform administrator, you will fill in the quota of tenant `academy` in a draft manifest: eight CPUs, 16 GiB of memory and 60 GiB of storage. Then you will create the tenant in `tenant-root` and wait until it is ready. After that you will find the namespace `tenant-academy`, check whose ingress its label points to, and look at the `tenant-quota` object. Next the lab uses two roles of tenant academy, switched in the “Act as” bar above the console and the terminal. The user `erin@example.org` is the tenant administrator: as erin you will try to create a child tenant and be refused. The user `dana@example.org` is the super-admin: as dana you will create the child tenant `teama`, filling in its quota yourself. In the last part you will find the `tenant-quota-allocated` objects, try to create tenant `toobig`, which asks for more than academy has left, and with no hint create tenant `teamb` within what is left. The steps and the goals, which tick themselves, wait for you in the lab panel on the left.',
     ),
     lab('c0.tenant'),
     ...after(

@@ -18,6 +18,7 @@ import { M5_CONCEPTS, M5_EXPLAINERS, M5_LESSONS, M5_MODULE, M5_QUIZ } from './c0
 import { M6_CONCEPTS, M6_EXPLAINERS, M6_LESSONS, M6_MODULE, M6_QUIZ } from './c0/m6';
 import { FINAL_LESSONS, FINAL_QUIZ } from './c0/final';
 import { C0_EXAMS } from './c0/exam';
+import { C0_PLACEMENT } from './c0/placement';
 import { C1_BLOCK, C1_CONCEPTS, C1_EXAMS, C1_EXPLAINERS, C1_LESSONS, C1_QUIZ } from './c1';
 
 export const C0_ID = 'cozystack-fundamentals';
@@ -47,13 +48,22 @@ const block: Block = {
   title: bi('Основы Cozystack', 'Cozystack Fundamentals'),
   summary: bi(
     'Курс о том, что такое Cozystack — платформа для построения облаков: из каких слоёв она состоит, как устроены тенанты и каталог приложений. Вы заказываете базу данных и виртуальную машину в настоящей консоли Cozystack и через kubectl, а потом выводите узел на обслуживание и выключаете его. Платформа с тремя узлами работает прямо во вкладке браузера.',
-    'A course on what Cozystack is, a platform for building clouds: the layers it is made of, how tenants and the application catalog work. You order a database and a virtual machine in the real Cozystack console and with kubectl, then take a node down for maintenance and power one off. A platform with three nodes runs right in your browser tab.',
+    'A course on Cozystack, a platform for building clouds: the layers it is made of, and how tenants and the application catalog work. You order a database and a virtual machine in the real Cozystack console and with kubectl, then take a node down for maintenance and power one off. A platform with three nodes runs right in your browser tab.',
   ),
   checklistStep: null,
   levels: {
-    beginner: bi('Прошли блоки Linux и Kubernetes профессии DevOps-инженера', 'You have done the Linux and Kubernetes blocks of the DevOps engineer profession'),
-    intermediate: bi('Работаете с Kubernetes и знаете Helm', 'You work with Kubernetes and know Helm'),
-    experienced: bi('Обслуживаете платформы виртуализации или Kubernetes', 'You run virtualisation or Kubernetes platforms'),
+    beginner: bi(
+      'Прошли блоки Linux и Kubernetes профессии DevOps-инженера. Сюда же относятся администраторы VMware и Proxmox, которые не работали с Kubernetes: им сначала нужен блок Kubernetes. Вы проходите все уроки по порядку, от рабочего случая через объяснение к вопросам и лабораторным.',
+      'You have done the Linux and Kubernetes blocks of the DevOps engineer profession. This level also suits VMware and Proxmox administrators who have not worked with Kubernetes: they need the Kubernetes block first. You take every lesson in order, from a work case through the explanation to the questions and labs.',
+    ),
+    intermediate: bi(
+      'Работаете с Kubernetes и знаете Helm. Короткая проверка уровня из вопросов по всем модулям засчитывает уроки, темы которых вы знаете, и оставляет открытыми те, где вы ошиблись. Уроки те же, что у новичка, а объяснения знакомых понятий Kubernetes ведут на уроки профессии, и их можно пролистывать.',
+      'You work with Kubernetes and know Helm. A short level check of questions on every module credits the lessons whose topics you know and leaves open those where you made mistakes. The lessons are the same as for a beginner, and the explanations of familiar Kubernetes notions link to the profession’s lessons, so you can skim them.',
+    ),
+    experienced: bi(
+      'Обслуживаете платформы на Kubernetes. Проверка уровня задаёт более трудные вопросы: о порядке шагов, поиске ошибок в манифестах и отказах. Сданная проверка засчитывает уроки, кроме уроков по темам ошибок, и вы можете сразу перейти к экзамену, а лабораторные остаются доступными для практики.',
+      'You run platforms on Kubernetes. The level check asks harder questions: on the order of steps, on finding mistakes in manifests and on failures. A passed check credits the lessons, except those on the topics you got wrong, so you can go straight to the exam, while the labs stay available for practice.',
+    ),
   },
   modules: COZYSTACK_MODULES,
   lessons: C0_LESSONS.map((l) => l.id),
@@ -61,7 +71,7 @@ const block: Block = {
     en: [{ title: 'Cozystack documentation v1.8', url: 'https://cozystack.io/docs/v1.8/' }],
     ru: [{ title: 'Cozystack documentation v1.8', url: 'https://cozystack.io/docs/v1.8/' }],
   },
-  placement: [],
+  placement: C0_PLACEMENT,
 };
 
 export default defineModule({

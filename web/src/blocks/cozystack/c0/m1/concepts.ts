@@ -17,8 +17,8 @@ const c = (id: string, introducedIn: string, term: [string, string], short: [str
 
 export const M1_CONCEPTS: Concept[] = [
   c('cozy.managed-service', 'cloud-services', ['управляемая услуга', 'managed service'], [
-    'Управляемая услуга — услуга облака, в которой клиент описывает, что ему нужно (например, PostgreSQL с двумя копиями и диском на 10 ГиБ), а установку, копии данных, обновления, резервное копирование и восстановление после сбоев берёт на себя поставщик. Клиент получает адрес и учётные данные, а не сервер, который надо обслуживать.',
-    'A managed service is a cloud service in which the client describes what it needs (for example, PostgreSQL with two copies and a 10 GiB disk), and the provider takes care of installation, data copies, upgrades, backups and recovery after failures. The client gets an address and credentials, not a server to look after.',
+    'Управляемая услуга — услуга облака, в которой клиент описывает, что ему нужно (например, PostgreSQL с двумя экземплярами и диском на 10 ГиБ), а установку, передачу данных между экземплярами, обновления, резервное копирование и восстановление после сбоев берёт на себя поставщик. Клиент получает адрес и учётные данные, а не сервер, который надо обслуживать.',
+    'A managed service is a cloud service in which the client describes what it needs (for example, PostgreSQL with two instances and a 10 GiB disk), and the provider takes care of installation, data transfer between the instances, upgrades, backups and recovery after failures. The client gets an address and credentials, not a server to look after.',
   ], { ru: ['управляемой услуги', 'управляемые услуги', 'управляемых услуг', 'управляемую услугу', 'управляемыми услугами'], en: ['managed services'] }),
   c('cozy.self-service', 'cloud-services', ['самообслуживание', 'self-service'], [
     'Самообслуживание — свойство облака, при котором клиент сам заказывает, меняет и удаляет услуги через консоль или API, не отправляя заявку инженеру и не дожидаясь его. Заказ выполняет программа, поэтому он занимает минуты, а не дни.',
@@ -44,4 +44,8 @@ export const M1_CONCEPTS: Concept[] = [
     'API приложений `apps.cozystack.io` — группа API, в которой каждое приложение каталога выглядит как обычный вид объектов Kubernetes: `Postgres`, `VMInstance`, `Tenant` и другие. Её обслуживает cozystack-api, подключённый к API-серверу через API Aggregation Layer, поэтому заказ можно сделать командой `kubectl apply`, а список видов показывает `kubectl api-resources --api-group=apps.cozystack.io`.',
     'The application API `apps.cozystack.io` is the API group in which every catalog application looks like an ordinary Kubernetes kind: `Postgres`, `VMInstance`, `Tenant` and others. cozystack-api serves it, plugged into the API server through the API Aggregation Layer, so an order can be placed with `kubectl apply`, and `kubectl api-resources --api-group=apps.cozystack.io` lists the kinds.',
   ], { en: ['apps.cozystack.io'] }),
+  c('cozy.kubevirt', 'why-kubernetes', ['KubeVirt', 'KubeVirt'], [
+    'KubeVirt — дополнение к Kubernetes, которое запускает виртуальные машины. Каждая машина работает внутри пода, а описывается объектами API, поэтому машинами управляют теми же средствами, что и контейнерами. В Cozystack на KubeVirt работают виртуальные машины клиентов и рабочие узлы их кластеров Kubernetes.',
+    'KubeVirt is an add-on to Kubernetes that runs virtual machines. Each machine runs inside a pod and is described by API objects, so machines are managed with the same tools as containers. In Cozystack, KubeVirt runs clients’ virtual machines and the worker nodes of their Kubernetes clusters.',
+  ]),
 ];

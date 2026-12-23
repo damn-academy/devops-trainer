@@ -18,7 +18,7 @@ const c = (id: string, introducedIn: string, term: [string, string], short: [str
 export const M3_CONCEPTS: Concept[] = [
   c('cozy.tenant', 'tenants', ['тенант', 'tenant'], [
     'Тенант — главная единица изоляции в Cozystack: отдельное пространство для клиента или команды со своими пользователями, квотой, доменом и приложениями. Его создают, как любое приложение каталога, объектом `Tenant` группы `apps.cozystack.io` в пространстве имён родительского тенанта; имя тенанта состоит только из строчных латинских букв и цифр, без дефисов.',
-    'A tenant is the main unit of isolation in Cozystack: a separate space for a customer or a team with its own users, quota, domain and applications. It is created like any catalog application, as a `Tenant` object of the group `apps.cozystack.io` in the namespace of its parent tenant; a tenant name consists only of lowercase letters and digits, with no dashes.',
+    'A tenant is the main unit of isolation in Cozystack: a separate space for a client or a team with its own users, quota, domain and applications. It is created like any catalog application, as a `Tenant` object of the group `apps.cozystack.io` in the namespace of its parent tenant; a tenant name consists only of lowercase letters and digits, with no dashes.',
   ], { ru: ['тенанта', 'тенанты', 'тенантов', 'тенанту', 'тенантом', 'тенанте', 'тенантам', 'тенантами', 'тенантах'], en: ['tenants'] }),
   c('cozy.root-tenant', 'tenants', ['корневой тенант', 'root tenant'], [
     'Корневой тенант `root` с пространством имён `tenant-root` создаётся при установке платформы, и от него растёт всё дерево тенантов. В нём обычно работают общие сервисы, которыми пользуются дочерние тенанты: ingress, мониторинг, etcd и хранилище SeaweedFS.',

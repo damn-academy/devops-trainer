@@ -75,8 +75,8 @@ export const M5_CONCEPTS: Concept[] = [
     term: bi('Kubernetes тенанта', 'tenant Kubernetes'),
     forms: { ru: ['кластер тенанта', 'кластера тенанта', 'кластеры тенантов'], en: ['tenant cluster', 'tenant clusters'] },
     short: bi(
-      'Kubernetes тенанта — отдельный кластер Kubernetes, который команда заказывает в каталоге приложением `kubernetes`. Его control plane работает подами в управляющем кластере, а рабочими узлами служат виртуальные машины.',
-      'Tenant Kubernetes is a separate Kubernetes cluster that a team orders from the catalog as the `kubernetes` application. Its control plane runs as pods in the management cluster, and its worker nodes are virtual machines.',
+      'Kubernetes тенанта — отдельный кластер Kubernetes, который команда заказывает в каталоге приложением `kubernetes`. Его control plane работает подами в кластере платформы, а рабочими узлами служат виртуальные машины.',
+      'Tenant Kubernetes is a separate Kubernetes cluster that a team orders from the catalog as the `kubernetes` application. Its control plane runs as pods in the platform cluster, and its worker nodes are virtual machines.',
     ),
     introducedIn: K8S,
     scan: false,
@@ -85,8 +85,8 @@ export const M5_CONCEPTS: Concept[] = [
     id: 'cozy.kamaji',
     term: bi('Kamaji', 'Kamaji'),
     short: bi(
-      'Kamaji — открытый проект, который запускает control plane кластера Kubernetes (kube-apiserver, controller-manager, scheduler) подами внутри другого кластера. Cozystack так держит control plane каждого кластера тенанта.',
-      'Kamaji is an open-source project that runs the control plane of a Kubernetes cluster (kube-apiserver, controller-manager, scheduler) as pods inside another cluster. Cozystack keeps the control plane of every tenant cluster this way.',
+      'Kamaji — открытый проект, который запускает control plane кластера Kubernetes (kube-apiserver, controller-manager, scheduler) подами внутри другого кластера. С его помощью Cozystack размещает control plane каждого кластера тенанта в кластере платформы.',
+      'Kamaji is an open-source project that runs the control plane of a Kubernetes cluster (kube-apiserver, controller-manager, scheduler) as pods inside another cluster. With it, Cozystack places the control plane of every tenant cluster in the platform cluster.',
     ),
     introducedIn: K8S,
   },

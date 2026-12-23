@@ -11,6 +11,7 @@ import { nodeMaintenance } from './node-maintenance';
 import { postgresConsole, postgresKubectl } from './postgres';
 import { tenant } from './tenant';
 import { vm } from './vm';
+import { STUCK_FILES } from './common';
 
 /** The exam runs on a fresh platform without steps; the exam page judges its tasks on the reported facts. */
 const exam: CozyLab = {
@@ -21,6 +22,8 @@ const exam: CozyLab = {
     'This is the exam platform: three nodes, the console and a terminal. Each exam task is checked against its state.',
   ),
   identity: 'platform-admin',
+  // The manifests of the exam's diagnosis task (exam.ts, stuckTask).
+  files: STUCK_FILES,
   parts: [],
 };
 

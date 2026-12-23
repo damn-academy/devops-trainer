@@ -15,7 +15,7 @@ import { checkModule } from './cozystack-c0-shape';
 checkModule('module 2', M2_LESSONS, M2_CONCEPTS, M2_QUIZ, { 'cozystack-fundamentals.lab-inspect': 'c0.inspect' }, 'cozystack-fundamentals.m2-final');
 
 it('lists the module 2 lessons in order', () => {
-  expect(M2_MODULE.lessons).toEqual(['cozystack-fundamentals.layers', 'cozystack-fundamentals.packages', 'cozystack-fundamentals.lab-inspect', 'cozystack-fundamentals.m2-final']);
+  expect(M2_MODULE.lessons).toEqual(['cozystack-fundamentals.layers', 'cozystack-fundamentals.packages', 'cozystack-fundamentals.variants', 'cozystack-fundamentals.lab-inspect', 'cozystack-fundamentals.m2-final']);
   expect(M2_MODULE.title.ru).toBe('Модуль 2. Слои платформы');
 });
 

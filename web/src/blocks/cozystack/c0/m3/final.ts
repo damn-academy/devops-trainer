@@ -69,8 +69,8 @@ spec:
     'cozy.q.m3f-allocated',
     bi('В пространстве имён `tenant-academy` объект `tenant-quota` показывает `limits.cpu: 1/8`, а `tenant-quota-allocated` — `limits.cpu: 1/6`. Почему у второго объекта предел 6, а не 8?', 'In the namespace `tenant-academy` the object `tenant-quota` shows `limits.cpu: 1/8`, while `tenant-quota-allocated` shows `limits.cpu: 1/6`. Why is the second object’s ceiling 6 and not 8?'),
     options(
-      [bi('Два процессора academy выдала дочернему тенанту.', 'Academy gave two CPUs to a child tenant.'), bi('`tenant-quota-allocated` равна квоте тенанта минус квоты его дочерних тенантов.', '`tenant-quota-allocated` equals the tenant’s quota minus the quotas of its child tenants.')],
-      [bi('Два процессора платформа держит в запасе для служебных подов тенанта.', 'The platform keeps two CPUs in reserve for the tenant’s service pods.'), bi('Никакого запаса платформа не держит: разницу дают квоты дочерних тенантов.', 'The platform keeps no reserve: the difference comes from the child tenants’ quotas.')],
+      [bi('Два процессора academy выдала дочернему тенанту.', 'Tenant academy gave two CPUs to a child tenant.'), bi('`tenant-quota-allocated` равна квоте тенанта минус квоты его дочерних тенантов.', '`tenant-quota-allocated` equals the tenant’s quota minus the quotas of its child tenants.')],
+      [bi('Два процессора платформа оставляет в запасе для служебных подов тенанта.', 'The platform keeps two CPUs in reserve for the tenant’s system pods.'), bi('Никакого запаса платформа не оставляет: разницу дают квоты дочерних тенантов.', 'The platform keeps no reserve: the difference comes from the child tenants’ quotas.')],
       [bi('Один процессор уже занят базой, а ещё один уходит на запросы, равные десятой части лимитов.', 'One CPU is taken by a database and one more goes to the requests, a tenth of the limits.'), bi('Занятое приложениями видно в числителе, а запросы считаются отдельно, в `requests.cpu`.', 'What applications use shows in the numerator, and requests are counted separately, in `requests.cpu`.')],
     ),
     ['cozy.hierarchical-quota'],
@@ -95,16 +95,23 @@ export const m3Final: Lesson = {
   introduces: [],
   uses: ['cozy.tenant', 'cozy.root-tenant', 'cozy.tenant-namespace', 'cozy.inherited-service', 'cozy.tenant-quota', 'cozy.hierarchical-quota', 'cozy.access-level'],
   tier: 'core',
-  minutes: 10,
+  minutes: 15,
   verifiedVersion: VERIFIED,
   sources: src([S.tenantsGuide, S.tenantApp, S.roles]),
   sections: [
     text(
       'recap',
       'В этом модуле вы разобрали, как Cozystack делит одну платформу между клиентами и командами. Тенант — отдельное пространство со своими пользователями, квотой, доменом и приложениями, и тенанты растут деревом от корневого тенанта `root`. Пространство имён тенанта складывается из имени родителя и имени тенанта, поэтому в имени тенанта нет дефисов, а метки пространства имён говорят, чьими ingress, мониторингом, etcd и хранилищем он пользуется. Квота тенанта становится объектом `tenant-quota`, квота дочернего тенанта вычитается из квоты родителя, а уровни доступа `view`, `use`, `admin` и `super-admin` определяют, кто что делает в тенанте и в его потомках. Тест ниже проверяет всё это вместе; в следующем модуле вы закажете в своём тенанте первую базу данных.',
-      'In this module you saw how Cozystack shares one platform between customers and teams. A tenant is a separate space with its own users, quota, domain and applications, and tenants grow as a tree from the root tenant `root`. A tenant’s namespace joins its parent’s name and its own, which is why a tenant name has no dashes, and the namespace labels say whose ingress, monitoring, etcd and storage it uses. The tenant quota becomes the object `tenant-quota`, a child tenant’s quota is taken out of its parent’s, and the access levels `view`, `use`, `admin` and `super-admin` decide who does what in a tenant and its descendants. The quiz below checks all of this together; in the next module you will order the first database in your tenant.',
+      'In this module you saw how Cozystack shares one platform between clients and teams. A tenant is a separate space with its own users, quota, domain and applications, and tenants grow as a tree from the root tenant `root`. A tenant’s namespace joins its parent’s name and its own, which is why a tenant name has no dashes, and the namespace labels say whose ingress, monitoring, etcd and storage it uses. The tenant quota becomes the object `tenant-quota`, a child tenant’s quota is taken out of its parent’s, and the access levels `view`, `use`, `admin` and `super-admin` decide who does what in a tenant and its descendants. The quiz below checks all of this together; in the next module you will order the first database in your tenant.',
       'review',
     ),
     moduleQuiz(3, M3_FINAL_QUIZ.map((q) => q.id)),
+    text(
+      'transfer',
+      'Прежде чем идти дальше, приложите модуль к своей компании или к той, где хотели бы строить облако, и ответьте себе на три вопроса:\n\n1. Какие команды или клиенты стали бы тенантами первого уровня, а кому из них понадобились бы дочерние тенанты?\n2. Какую квоту процессоров, памяти и хранилища вы дали бы первой такой команде и откуда взяли бы эти числа: из нынешних серверов команды, из счетов или из её планов?\n3. Кого в этой команде вы сделали бы `super-admin`, кого `admin`, а кому хватит `view` или `use`?',
+      'Before you go on, apply the module to your own company, or to the one where you would like to build a cloud, and answer three questions for yourself:\n\n1. Which teams or clients would become first-level tenants, and which of them would need child tenants?\n2. What CPU, memory and storage quota would you give the first such team, and where would you take the numbers from: the team’s current servers, its bills or its plans?\n3. Whom in that team would you make `super-admin`, whom `admin`, and who would be fine with `view` or `use`?',
+      'review',
+      ['Как это выглядит у вас', 'In your own work'],
+    ),
   ],
 };

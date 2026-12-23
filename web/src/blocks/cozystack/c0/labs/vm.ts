@@ -8,7 +8,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
-import { NS, TENANT_ACADEMY, VM_DISK_CIRROS_BLANK, VM_INSTANCE_DEMO_BLANK, app, isTrue } from './common';
+import { NS, TENANT_ACADEMY, VM_DISK_CIRROS_BLANK, VM_INSTANCE_DEMO_BLANK, app, isTrue, sameQuantity } from './common';
 
 const running = (c: CozyFacts, name: string) => {
   const a = app(c, 'VMInstance', name);
@@ -20,8 +20,8 @@ export const vm: CozyLab = {
   id: 'c0.vm',
   title: bi('Виртуальная машина', 'A virtual machine'),
   intro: bi(
-    'Финансовая команда «Веллума» много лет держит программу расчёта счетов на виртуальной машине и хочет перенести её на платформу. Прежде чем переносить программу, платформенная команда проверяет весь путь машины на маленькой системе CirrOS. От имени администратора тенанта academy вы допишете манифест диска VMDisk на реплицируемом хранилище и загрузите в него образ CirrOS, запустите из него машину VMInstance типа u1.small, найдёте её под и узел, войдёте в гостевую систему через последовательную консоль, а затем сами закажете вторую машину.',
-    'Vellum\'s finance team has kept its billing program on a virtual machine for years and wants to move it to the platform. Before moving the program, the platform team tries the whole path of a machine on the small CirrOS system. As the administrator of tenant academy you will finish the manifest of a VMDisk on replicated storage and import the CirrOS image into it, start a VMInstance of type u1.small from it, find its pod and node, log in to the guest through the serial console, and then order a second machine on your own.',
+    'У финансовой команды «Веллума» программа расчёта счетов много лет работает на виртуальной машине, и команда хочет перенести её на платформу. Прежде чем переносить программу, платформенная команда проверяет весь путь машины на маленькой системе CirrOS. От имени администратора тенанта academy вы допишете манифест диска VMDisk на реплицируемом хранилище и загрузите в него образ CirrOS, запустите из него машину VMInstance типа u1.small, найдёте её под и узел, войдёте в гостевую систему через последовательную консоль, а затем сами закажете вторую машину.',
+    'Vellum\'s finance team has run its billing program on a virtual machine for years and wants to move it to the platform. Before moving the program, the platform team tries the whole path of a machine on the small CirrOS system. As the administrator of tenant academy you will finish the manifest of a VMDisk on replicated storage and import the CirrOS image into it, start a VMInstance of type u1.small from it, find its pod and node, log in to the guest through the serial console, and then order a second machine on your own.',
   ),
   identity: 'academy-admin',
   prepare: [TENANT_ACADEMY],
@@ -37,19 +37,19 @@ export const vm: CozyLab = {
       minutes: '0–12',
       body: [
         bi(
-          'Лабораторная работает от имени `erin@example.org`, администратора тенанта academy: машины, как и базы, команда заказывает сама. Машине нужен диск, и в Cozystack он заказывается отдельным приложением VMDisk. В домашней папке лежит заготовка `vm-disk-cirros.yaml`: диск `cirros` загружается по HTTP из образа CirrOS, маленькой системы для проверки облаков, а размер и класс хранения оставлены пустыми. Откройте её командой `nano vm-disk-cirros.yaml` и впишите размер 1 ГиБ (`1Gi`) и класс, который держит копии тома на трёх узлах. Классы хранения вы видели в лабораторной «Осмотр платформы».',
+          'Лабораторная работает от имени `erin@example.org`, администратора тенанта academy: машины, как и базы, команда заказывает сама. Машине нужен диск, и в Cozystack он заказывается отдельным приложением VMDisk. В домашней папке лежит заготовка `vm-disk-cirros.yaml`: диск `cirros` загружается по HTTP из образа CirrOS, маленькой системы для проверки облаков, а размер и класс хранения оставлены пустыми. Откройте её командой `nano vm-disk-cirros.yaml` и впишите размер 1 ГиБ (`1Gi`) и класс, который хранит копии тома на трёх узлах. Классы хранения вы видели в лабораторной «Осмотр платформы».',
           'The lab acts as `erin@example.org`, the administrator of tenant academy: the team orders machines itself, as it orders databases. A machine needs a disk, and in Cozystack a disk is ordered as a separate VMDisk application. Your home folder has a draft, `vm-disk-cirros.yaml`: the disk `cirros` is imported over HTTP from the CirrOS image, a small system made for testing clouds, and the size and the storage class are left empty. Open it with `nano vm-disk-cirros.yaml` and fill in a size of 1 GiB (`1Gi`) and the class that keeps copies of the volume on three nodes. You saw the storage classes in the lab “Inspecting the platform”.',
         ),
         bi(
-          'Отправьте манифест командой `kubectl apply -f vm-disk-cirros.yaml`. Импорт выполняет CDI: он создаёт DataVolume и том под ним и копирует в том образ, а под импорта виден командой `kubectl get pods -n tenant-academy`. Следите за диском командой `kubectl get vmdisks.apps.cozystack.io -n tenant-academy -w`: WORKLOADS становится True, когда образ загружен. Затем посмотрите на том командой `kubectl get pvc -n tenant-academy vm-disk-cirros`. Класс `replicated` хранит копии тома на трёх узлах, а режим доступа RWX позволяет подключить том сразу на нескольких узлах, поэтому машину можно будет перенести. Копии тома видны на панели серверов.',
-          'Send the manifest with `kubectl apply -f vm-disk-cirros.yaml`. CDI does the import: it creates a DataVolume with a volume for it and copies the image into the volume, and the import pod shows up in `kubectl get pods -n tenant-academy`. Watch the disk with `kubectl get vmdisks.apps.cozystack.io -n tenant-academy -w`: WORKLOADS becomes True once the image is imported. Then look at the volume with `kubectl get pvc -n tenant-academy vm-disk-cirros`. The class `replicated` keeps copies of the volume on three nodes, and the access mode RWX lets the volume be attached on several nodes at once, so the machine can be moved later. The Servers panel shows the copies of the volume.',
+          'Отправьте манифест командой `kubectl apply -f vm-disk-cirros.yaml`. Импорт выполняет CDI: он создаёт DataVolume и том под ним и копирует в том образ, а под импорта виден командой `kubectl get pods -n tenant-academy`. Следите за диском командой `kubectl get vmdisks.apps.cozystack.io -n tenant-academy -w`: WORKLOADS становится True, когда образ загружен. Затем посмотрите на том командой `kubectl get pvc -n tenant-academy vm-disk-cirros`. Класс `replicated` хранит копии тома на трёх узлах, а режим доступа RWX позволяет подключить том сразу на двух узлах на время переезда машины, поэтому машину можно будет перенести живой миграцией. Общей файловой системой для нескольких работающих машин такой блочный том не становится. Копии тома видны на панели серверов.',
+          'Send the manifest with `kubectl apply -f vm-disk-cirros.yaml`. CDI does the import: it creates a DataVolume with a volume for it and copies the image into the volume, and the import pod shows up in `kubectl get pods -n tenant-academy`. Watch the disk with `kubectl get vmdisks.apps.cozystack.io -n tenant-academy -w`: WORKLOADS becomes True once the image is imported. Then look at the volume with `kubectl get pvc -n tenant-academy vm-disk-cirros`. The class `replicated` keeps copies of the volume on three nodes, and the access mode RWX lets the volume be attached on two nodes at once while the machine moves, so the machine can be moved by live migration later. Such a block volume does not become a shared file system for several running machines. The Servers panel shows the copies of the volume.',
         ),
       ],
       goals: [
         {
           id: 'disk',
           text: bi('Диск cirros загружен, и копии его тома лежат на трёх узлах', 'The disk `cirros` is imported, and copies of its volume sit on three nodes'),
-          hint: bi('Впишите размер и класс командой `nano vm-disk-cirros.yaml`, затем наберите `kubectl apply -f vm-disk-cirros.yaml` и `kubectl get vmdisks.apps.cozystack.io -n tenant-academy -w`.', 'Fill in the size and the class with `nano vm-disk-cirros.yaml`, then type `kubectl apply -f vm-disk-cirros.yaml` and `kubectl get vmdisks.apps.cozystack.io -n tenant-academy -w`.'),
+          hint: bi('Впишите размер и класс `replicated` командой `nano vm-disk-cirros.yaml`, затем наберите `kubectl apply -f vm-disk-cirros.yaml` и `kubectl get vmdisks.apps.cozystack.io -n tenant-academy -w`. Если диск уже заказан с классом `local`, его том лежит на одном узле, а класс у заказанного диска менять нельзя: удалите диск командой `kubectl delete -f vm-disk-cirros.yaml`, исправьте класс и закажите диск снова.', 'Fill in the size and the class `replicated` with `nano vm-disk-cirros.yaml`, then type `kubectl apply -f vm-disk-cirros.yaml` and `kubectl get vmdisks.apps.cozystack.io -n tenant-academy -w`. If the disk is already ordered with the class `local`, its volume sits on one node, and the class of an ordered disk cannot be changed: delete the disk with `kubectl delete -f vm-disk-cirros.yaml`, fix the class and order the disk again.'),
           check: (f) => {
             const dv = f.c.dataVolumes.find((d) => d.name === 'vm-disk-cirros' && d.ns === NS);
             const pvc = f.c.pvcs.find((p) => p.name === 'vm-disk-cirros' && p.ns === NS);
@@ -90,14 +90,14 @@ export const vm: CozyLab = {
       minutes: '25–32',
       body: [
         bi(
-          'К машине можно подключиться через последовательную консоль, как к серверу в стойке, даже если у неё ещё не настроена сеть. Подключитесь к ней командой `virtctl console -n tenant-academy vm-instance-demo` и нажмите Enter: CirrOS покажет приглашение входа. Войдите как `cirros` с паролем `gocubsgo`, которые образ сам подсказывает, и наберите `hostname`, `uname -a` или `free`. Покинуть консоль можно сочетанием Ctrl+]. Ту же консоль показывает и веб-консоль Cozystack на вкладке Console страницы машины, а вкладка VNC в этой лабораторной остаётся пустой: у машин вкладки браузера нет графического экрана.',
-          'You can reach the machine through its serial console, as you would a server in a rack, even before its network is set up. Connect to it with `virtctl console -n tenant-academy vm-instance-demo` and press Enter: CirrOS shows its login prompt. Log in as `cirros` with the password `gocubsgo`, which the image itself suggests, and type `hostname`, `uname -a` or `free`. Ctrl+] leaves the console. The same console opens in the Cozystack console too, on the Console tab of the machine\'s page; the VNC tab stays empty in this lab, because the machines of the tab have no graphical screen.',
+          'К машине можно подключиться через последовательную консоль, как к серверу в стойке, даже если у неё ещё не настроена сеть. Подключитесь к ней командой `virtctl console -n tenant-academy vm-instance-demo`. Гостевая система во вкладке загружается до двух минут, и пока идут сообщения загрузки, нажатия клавиш теряются: дождитесь строки `login:`, а если её не видно, нажмите Enter после того, как сообщения закончились. Во вкладке вместо CirrOS работает похожая маленькая система Linux, поэтому `uname -a` покажет другое название и архитектуру i686, а имя и пароль для входа те же. Войдите как `cirros` с паролем `gocubsgo`, которые образ сам подсказывает, и наберите `hostname`, `uname -a` или `free`. Покинуть консоль можно сочетанием Ctrl+]. Ту же консоль показывает и веб-консоль Cozystack на вкладке Console страницы машины, а вкладка VNC в этой лабораторной остаётся пустой: у машин вкладки браузера нет графического экрана.',
+          'You can reach the machine through its serial console, as you would a server in a rack, even before its network is set up. Connect to it with `virtctl console -n tenant-academy vm-instance-demo`. The guest in the tab takes up to two minutes to boot, and keystrokes are lost while the boot messages run: wait for the line `login:`, and if it does not appear, press Enter after the messages stop. In the tab a similar small Linux system runs instead of CirrOS, so `uname -a` shows another name and the i686 architecture, while the login name and password are the same. Log in as `cirros` with the password `gocubsgo`, which the image itself suggests, and type `hostname`, `uname -a` or `free`. Ctrl+] leaves the console. The same console opens in the Cozystack console too, on the Console tab of the machine\'s page; the VNC tab stays empty in this lab, because the machines that run in this browser tab have no graphical display.',
         ),
       ],
       goals: [
         {
           id: 'login',
-          text: bi('Войти в гостевую систему как cirros', 'Log in to the guest as `cirros`'),
+          text: bi('Пользователь cirros вошёл в гостевую систему', 'The user `cirros` is logged in to the guest'),
           hint: bi('Наберите `virtctl console -n tenant-academy vm-instance-demo`, нажмите Enter, войдите как cirros с паролем gocubsgo.', 'Type `virtctl console -n tenant-academy vm-instance-demo`, press Enter, log in as cirros with the password gocubsgo.'),
           check: (f) => f.c.vmConsole.sessions.some((s) => s.ns === NS && s.vm === 'vm-instance-demo' && s.loggedIn && s.user === 'cirros'),
         },
@@ -109,8 +109,8 @@ export const vm: CozyLab = {
       minutes: '32–40',
       body: [
         bi(
-          'Последнюю задачу решите сами. Для программы расчёта счетов нужна резервная машина `demo2` того же типа с собственным диском `cirros2` размером 2 ГиБ из того же образа на реплицируемом хранилище. Закажите диск и машину любым способом и дождитесь, пока машина заработает.',
-          'Solve the last task on your own. The billing program needs a standby machine `demo2` of the same type with its own 2 GiB disk `cirros2` from the same image on replicated storage. Order the disk and the machine either way and wait until the machine runs.',
+          'Последнюю задачу решите сами. Для программы расчёта счетов нужна резервная машина `demo2` того же типа с собственным диском `cirros2` размером 2 ГиБ из того же образа на реплицируемом хранилище. Закажите диск и машину в консоли или манифестами и дождитесь, пока машина заработает.',
+          'Solve the last task on your own. The billing program needs a standby machine `demo2` of the same type with its own 2 GiB disk `cirros2` from the same image on replicated storage. Order the disk and the machine in the console or with manifests and wait until the machine runs.',
         ),
       ],
       goals: [
@@ -122,7 +122,7 @@ export const vm: CozyLab = {
             const d = app(f.c, 'VMDisk', 'cirros2');
             const r = running(f.c, 'demo2');
             const pvc = f.c.pvcs.find((p) => p.name === 'vm-disk-cirros2' && p.ns === NS);
-            return !!d && d.spec.storage === '2Gi' && pvc?.storageClass === 'replicated' && !!r && r.a.spec.instanceType === 'u1.small' && ((r.a.spec.disks ?? []) as { name?: string }[]).some((x) => x.name === 'cirros2');
+            return !!d && sameQuantity(d.spec.storage, '2Gi') && pvc?.storageClass === 'replicated' && !!r && r.a.spec.instanceType === 'u1.small' && ((r.a.spec.disks ?? []) as { name?: string }[]).some((x) => x.name === 'cirros2');
           },
         },
       ],

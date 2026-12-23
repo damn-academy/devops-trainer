@@ -1,4 +1,4 @@
-// Concepts of module 4 «Каталог: заказать базу данных»: the application, its
+// Concepts of module 4 «Как заказать базу данных из каталога»: the application, its
 // conditions, the WorkloadMonitor, the CloudNativePG operator, the three doors
 // to one API and the order of diagnosis. Checked on Cozystack 1.8.0
 // (cozystack/goldens/1.8.0, transcripts 03, 06, 08 and 10).
@@ -17,7 +17,7 @@ const c = (id: string, introducedIn: string, term: [string, string], short: [str
 
 export const M4_CONCEPTS: Concept[] = [
   c('cozy.application', 'order-path', ['приложение Cozystack', 'Cozystack application'], [
-    'Приложение Cozystack — всё, что тенант заказывает в каталоге: база данных, виртуальная машина, кластер Kubernetes, сам тенант. Это объект API `apps.cozystack.io` вида `Postgres`, `VMInstance`, `Tenant` и других; `cozystack-api` хранит его как HelmRelease с именем `<приставка>-<имя>`, например `postgres-orders`, где приставку задаёт ApplicationDefinition, а поля `spec` становятся значениями чарта.',
+    'Приложение Cozystack — всё, что тенант заказывает в каталоге: база данных, виртуальная машина, кластер Kubernetes, сам тенант. Это объект API `apps.cozystack.io` вида `Postgres`, `VMInstance`, `Tenant` и других; `cozystack-api` хранит его как HelmRelease с именем `<префикс>-<имя>`, например `postgres-orders`, где префикс задаёт ApplicationDefinition, а поля `spec` становятся значениями чарта.',
     'A Cozystack application is anything a tenant orders in the catalog: a database, a virtual machine, a Kubernetes cluster, the tenant itself. It is an object of the `apps.cozystack.io` API of a kind such as `Postgres`, `VMInstance` or `Tenant`; `cozystack-api` keeps it as a HelmRelease named `<prefix>-<name>`, for example `postgres-orders`, where the ApplicationDefinition sets the prefix, and the `spec` fields become the chart’s values.',
   ], { ru: ['приложения Cozystack', 'приложением Cozystack', 'приложений Cozystack'], en: ['Cozystack applications'] }),
   c('cozy.app-conditions', 'order-path', ['условия приложения', 'application conditions'], [

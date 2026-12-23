@@ -24,8 +24,8 @@ it('opens the course with its outcomes, the in-tab labs and links to the Linux a
 it('gives a decision-maker a short route and a VMware reader a word map in the first lesson', () => {
   const routes = M1_LESSONS[0].sections.find((s) => s.id === 'routes');
   const body = routes && routes.kind === 'text' ? routes.body.ru + routes.body.en : '';
-  expect(body).toContain('#/lesson/cozystack-fundamentals.why-kubernetes');
-  expect(body).toContain('#/lesson/cozystack-fundamentals.course-final');
+  expect(body).toContain('/ru/lesson/cozystack-fundamentals.why-kubernetes');
+  expect(body).toContain('/ru/lesson/cozystack-fundamentals.course-final');
   for (const word of ['vMotion', 'datastore', 'VMInstance', 'live migration']) expect(body).toContain(word);
 });
 
