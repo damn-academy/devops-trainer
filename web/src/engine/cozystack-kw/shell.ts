@@ -13,6 +13,7 @@
 import type { ExecResult, Facts, Machine } from '../../core/types';
 import { cut, filter, grep, splitPipes, type ShellIO } from '../cloudlab/shell';
 import type { CozystackTab, Identity } from './platform';
+import type { TypedFact } from './lab-types';
 import { configurePostgres, psqlSession, type PsqlSession } from './psql';
 import { openVmConsole } from './vm/runtime';
 import { Editor } from '../cloudlab/gitops/editor';
@@ -46,7 +47,7 @@ const HELP: [string, Bi][] = [
   ['cp <from> <to>', bi('скопировать файл в домашней папке', 'copy a file in your home directory')],
   ["sed [-i] 's/old/new/' <file>", bi('заменить текст в файле (-i записывает обратно); работает и после конвейера', 'replace text in a file (-i writes it back); also after a pipe')],
   ['grep [-inv] [-A|-B|-C N] <pattern> <file>', bi('найти строки в файле домашней папки; -n печатает номера строк', 'find lines in a file of your home directory; -n prints line numbers')],
-  ['<cmd> | grep|head|tail|wc|sort|sed', bi('отфильтровать вывод команды', 'filter the output of a command')],
+  ['<cmd> | grep|head|tail|wc|sort|sed|base64|kubectl', bi('отфильтровать вывод команды; после конвейера работают только эти программы', 'filter the output of a command; only these programs work after a pipe')],
   ['<cmd> | base64 [-d]', bi('закодировать в base64 (или раскодировать с -d), как данные Secret', 'encode (or decode with -d) base64, as in the data of a Secret')],
   ['<cmd> > <file>, <cmd> >> <file>', bi('записать (или дописать) вывод команды в файл домашней папки', 'write (or append) the output of a command to a file of your home directory')],
   ['export NAME=value, $NAME, $(command)', bi('переменные и подстановка команд, как в bash', 'variables and command substitution, as in bash')],
@@ -123,6 +124,9 @@ export class CozyShell implements Machine {
 
   prompt(): string {
     if (this.session) return this.session.prompt();
+    // Inside a here-document bash asks for the next line with its secondary prompt `> `: without
+    // it the command looked as if it had ended with no output (review round 23.12.2026, ПРА-6/3).
+    if (this.heredoc) return '> ';
     // The folder `cd` went to, as bash shows it (~, ~/team).
     return `\x1b[32m${this.identity().user.split('@')[0]}@cozystack\x1b[0m:\x1b[34m${workspace.fs.pretty()}\x1b[0m$ `;
   }
@@ -232,7 +236,11 @@ export class CozyShell implements Machine {
     if (!inList && stdin === undefined && trimmed !== this.history.at(-1)) this.history.push(trimmed);
     let captured = '';
     // The command is on record while it runs (exit -1), so a lab can see what a watch has printed so far.
-    const fact = this.track(trimmed, -1, '', false);
+    // A line that only prints its own words (echo, printf without a pipe, a redirection or a
+    // command substitution) asks the platform nothing, so it is not on record: goals that look
+    // for «get nodes» in a typed line were reached by `echo get nodes` (review round 23.12.2026, ПРА-5/1).
+    const words = /^(echo|printf)(\s|$)/.test(trimmed) && !/[|>`]|\$\(/.test(trimmed);
+    const fact: TypedFact = words ? { line: trimmed, at: this.record.clock(), exit: -1, out: '', who: this.identity().id } : this.track(trimmed, -1, '', false);
     const seen = (s: string) => {
       captured += s;
       fact.out = clip(captured);
@@ -609,6 +617,7 @@ export class CozyShell implements Machine {
     if (args[0] === 'drain' && !args.some((a) => a === '--timeout' || a.startsWith('--timeout='))) args = [...args, `--timeout=${DRAIN_TIMEOUT}`];
     // Files of the home directory go to kubectl as stdin.
     let stdin: string | undefined;
+    let many = false;
     const fi = args.findIndex((a) => a === '-f' || a === '--filename' || a.startsWith('--filename=') || (a.startsWith('-f') && a.length > 2 && !a.startsWith('--')));
     if (fi >= 0) {
       const a = args[fi];
@@ -622,10 +631,28 @@ export class CozyShell implements Machine {
         }
         stdin = text;
         args = a === '-f' || a === '--filename' ? [...args.slice(0, fi), '-f', '-', ...args.slice(fi + 2)] : [...args.slice(0, fi), '-f', '-', ...args.slice(fi + 1)];
+        // kubectl takes several -f: every further file of the home directory joins the same
+        // stream as another YAML document (review round 23.12.2026, ПРА-6/2: the second file
+        // reached kubectl as a path and was reported missing).
+        for (;;) {
+          const j = args.findIndex((x, i) => i > fi + 1 && (x === '-f' || x === '--filename' || x.startsWith('--filename=') || (x.startsWith('-f') && x.length > 2 && !x.startsWith('--'))));
+          if (j < 0) break;
+          const x = args[j];
+          const more = x === '-f' || x === '--filename' ? args[j + 1] : x.startsWith('--filename=') ? x.slice(11) : x.slice(2);
+          if (!more || more === '-' || /^https?:/.test(more)) break;
+          const body = this.readFile(more);
+          if (body === undefined) {
+            io.err(`error: the path "${more}" does not exist\n`);
+            return 1;
+          }
+          stdin = `${stdin.replace(/\n*$/, '')}\n---\n${body}`;
+          many = true;
+          args = [...args.slice(0, j), ...args.slice(j + (x === '-f' || x === '--filename' ? 2 : 1))];
+        }
       }
     }
     const r = target ? await target.kubectl(args, stdin) : await this.tab.kubectl([...args, ...this.asArgs()], stdin);
-    const file = fi >= 0 && stdin !== undefined ? this.fileArg(args0, fi) : undefined;
+    const file = fi >= 0 && stdin !== undefined && !many ? this.fileArg(args0, fi) : undefined;
     const err = this.tidy(r.stderr, args, file);
     if (args[0] === 'drain') {
       const [out, rest] = drainOrder(this.tidy(r.stdout, args, file), err);

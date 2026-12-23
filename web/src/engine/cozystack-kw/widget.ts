@@ -14,13 +14,13 @@ export const ASSETS = '/cozystack-kw/';
 const NODE_JSON = '/rv64/node/node.json';
 
 const L = {
-  who: bi('Войти как', 'Sign in as'),
+  who: bi('Работать как', 'Act as'),
   starting: bi('Платформа запускается', 'The platform is starting'),
   ready: bi('Платформа работает: консоль и терминал подключены к API Cozystack в этой вкладке.', 'The platform is running. The console and the terminal talk to the Cozystack API in this tab.'),
   failed: bi('Платформа не запустилась', 'The platform did not start'),
   missing: bi('Файлы платформы на этом сайте ещё не опубликованы, поэтому запустить её здесь пока нельзя.', 'The platform files are not published on this site yet.'),
   nodes: bi('Серверы', 'Servers'),
-  fail: bi('Отключить сервер', 'Power off'),
+  fail: bi('Выключить сервер', 'Power off'),
   recover: bi('Включить сервер', 'Power on'),
 };
 

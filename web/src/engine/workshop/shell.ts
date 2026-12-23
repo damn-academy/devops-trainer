@@ -73,6 +73,9 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
 
     // A persistent stage can hydrate previously reached goals in facts().
     const done = new Map<string, number>();
+    // What each unreached goal misses (WorkshopGoal.why) and where the open steps show it.
+    const whyNow = new Map<string, string>();
+    const whyEls = new Map<string, HTMLElement>();
     // The intro, when there is one, is page 0 and has no number; the parts keep theirs.
     const intro = def.intro ? { id: '_intro', title: def.intro.title, minutes: '', body: def.intro.body, goals: [], isIntro: true } : null;
     const parts = def.parts.map((p) => ({ ...p, isIntro: false }));
@@ -109,7 +112,7 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
       clear(steps);
       steps.append(h('nav.cl-parts', { 'aria-label': t(UI.parts) }, ...pages.map((p, i) => {
         const all = p.goals.length > 0 && p.goals.every((g) => done.has(g.id));
-        const b = h('button.cl-part-tab', { type: 'button', 'aria-current': i === current ? 'step' : undefined, 'data-done': all ? '1' : undefined, title: t(p.title) }, p.isIntro ? '0' : String(i - offset + 1)) as HTMLButtonElement;
+        const b = h('button.cl-part-tab', { type: 'button', 'aria-current': i === current ? 'step' : undefined, 'data-done': all ? '1' : undefined, title: t(p.title), 'aria-label': `${p.isIntro ? '0' : String(i - offset + 1)}. ${t(p.title)}` }, p.isIntro ? '0' : String(i - offset + 1)) as HTMLButtonElement;
         b.addEventListener('click', () => open(i));
         return b;
       })));
@@ -128,6 +131,8 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
       } else if (p.goals.length) {
         const ul = h('ul.cl-goals');
         for (const g of p.goals) {
+          const whyEl = h('p.cl-why', { hidden: !whyNow.get(g.id) || done.has(g.id) }, whyNow.get(g.id) ?? '');
+          whyEls.set(g.id, whyEl);
           const hint = h('div.cl-hint', { hidden: true }, text(t(g.hint)));
           if (g.answer) {
             // A command the learner builds alone: the parts first, the whole command only on a second request.
@@ -140,7 +145,7 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
           }
           const btn = h('button.cl-goal', { type: 'button', 'aria-expanded': 'false' }, h('span.cl-tick', { 'aria-hidden': 'true' }, done.has(g.id) ? '✓' : ''), h('span', {}, inlineCode(t(g.text)))) as HTMLButtonElement;
           btn.addEventListener('click', () => { hint.hidden = !hint.hidden; btn.setAttribute('aria-expanded', String(!hint.hidden)); });
-          ul.append(h('li', { 'data-done': done.has(g.id) ? '1' : undefined }, btn, hint));
+          ul.append(h('li', { 'data-done': done.has(g.id) ? '1' : undefined }, btn, whyEl, hint));
         }
         steps.append(h('p.small.muted', {}, t(def.goalsNote)), ul);
       } else steps.append(recapBox(def, done));
@@ -188,6 +193,14 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
           ok = g.check(f);
         } catch {
           ok = false;
+        }
+        if (!ok && g.why) {
+          // What the attempt misses, updated in place on every round of checks.
+          let why = '';
+          try { why = t(g.why(f) ?? '').replace(/`([^`]+)`/g, '$1'); } catch { why = ''; }
+          whyNow.set(g.id, why);
+          const el = whyEls.get(g.id);
+          if (el && el.textContent !== why) { el.textContent = why; el.hidden = !why; }
         }
         if (ok) {
           done.set(g.id, stage.clock());

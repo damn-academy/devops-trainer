@@ -103,7 +103,7 @@ export function renderSection(s: Section, c: SectionCtx): { el: HTMLElement; mou
       return { el, mounted };
     }
     case 'quiz': {
-      if (s.title) el.append(h('h3', {}, t(s.title)));
+      if (s.title) el.append(h('h2.q-section-title', {}, t(s.title))); // level 2 like other section titles (ДОС-9/4)
       const items = s.items.map((it) => (typeof it === 'string' ? registry.quiz.get(it) : it)).filter(Boolean) as QuizItem[];
       const answered = new Set<string>(items.filter((it) => store.state.quiz[it.id]).map((it) => it.id));
       const mounts: Mounted[] = [];

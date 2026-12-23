@@ -114,6 +114,11 @@ describe('lessons: counting sections', () => {
     expect(sectionName({ id: 'w', kind: 'widget', widget: 'cozystack.lab' } as never, 1)).toBe('the lab');
     // Glossary links show their text, not their markup (personas C1 round 2).
     expect(sectionName({ id: 't', kind: 'text', body: { ru: 'В Cozystack [[cozy.kafka|Kafka]] разворачивает оператор', en: 'In Cozystack [[cozy.kafka|Kafka]] is deployed by' } } as never, 1)).toBe('“In Cozystack Kafka is…”');
+    // A service comment never names a section, a table is named by its first card, and an
+    // underscore inside a name stays (review round 23.12.2026, КОР-4/1, КОР-4/2).
+    const table = '<!-- table: cards -->\n| Request | view | use |\n|---|---|---|\n| `get postgreses` in `tenant-academy` | yes | no |';
+    expect(sectionName({ id: 't', kind: 'text', body: { ru: table, en: table } } as never, 1)).toBe('the table “get postgreses in tenant-academy…”');
+    expect(sectionName({ id: 't', kind: 'text', body: { ru: 'x', en: 'resource "kubernetes_manifest" "orders" _note_' } } as never, 1)).toBe('“resource "kubernetes_manifest" "orders" note…”');
     setLang('ru');
     expect(leftItems(['текст урока', 'текст урока']).map((x) => x.name)).toEqual(['текст урока (2\u00a0раздела)']);
     expect(leftItems(Array(5).fill('текст урока'))[0].name).toBe('текст урока (5\u00a0разделов)');

@@ -77,13 +77,15 @@ export function mountQuiz(root: HTMLElement, source: QuizItem, ctx: QuizCtx, fre
     checkBtn.disabled = !hasAnswer();
   };
 
+  // The options' group is named by the question (ДОС-9/5).
+  const promptId = `qp-${Math.random().toString(36).slice(2, 10)}`;
   switch (item.kind) {
     case 'mcq':
     case 'multi': {
       const multi = item.kind === 'multi';
       const name = `q-${item.id}-${Math.random().toString(36).slice(2, 6)}`;
       const picked = new Set<string>();
-      const list = h('div.q-options', { role: multi ? 'group' : 'radiogroup' });
+      const list = h('div.q-options', { role: multi ? 'group' : 'radiogroup', 'aria-labelledby': promptId });
       for (const o of shuffle(item.options, item.id)) {
         const input = h('input', { type: multi ? 'checkbox' : 'radio', name, value: o.id }) as HTMLInputElement;
         input.addEventListener('change', () => {
@@ -106,6 +108,8 @@ export function mountQuiz(root: HTMLElement, source: QuizItem, ctx: QuizCtx, fre
     case 'order': {
       let order = shuffle(item.steps.map((s) => s.id), item.id);
       const list = h('ol.q-order', { 'aria-label': t(Q.order) });
+      // A moved step says its new place (review round 23.12.2026, ДОС-2/2).
+      const moved = h('p.sr-only', { 'aria-live': 'polite' });
       const draw = (focusId?: string) => {
         clear(list);
         order.forEach((id, i) => {
@@ -117,6 +121,7 @@ export function mountQuiz(root: HTMLElement, source: QuizItem, ctx: QuizCtx, fre
             [next[i], next[j]] = [next[j], next[i]];
             order = next;
             draw(id);
+            moved.textContent = t(bi('{s}: место {n} из {m}', '{s}: place {n} of {m}')).replace('{s}', typeof st.text === 'string' ? st.text : t(st.text)).replace('{n}', String(j + 1)).replace('{m}', String(order.length));
           };
           const li = h(
             'li.q-order-item',
@@ -142,7 +147,7 @@ export function mountQuiz(root: HTMLElement, source: QuizItem, ctx: QuizCtx, fre
         });
       };
       draw();
-      body.append(h('p.q-hint', {}, t(Q.order)), list);
+      body.append(h('p.q-hint', {}, t(Q.order)), list, moved);
       answer = () => order;
       hasAnswer = () => true;
       restore = (a) => {
@@ -201,7 +206,7 @@ export function mountQuiz(root: HTMLElement, source: QuizItem, ctx: QuizCtx, fre
       if (item.options) {
         const name = `q-${item.id}-${Math.random().toString(36).slice(2, 6)}`;
         let picked = '';
-        const list = h('div.q-options', { role: 'radiogroup' });
+        const list = h('div.q-options', { role: 'radiogroup', 'aria-labelledby': promptId });
         for (const o of shuffle(item.options, item.id)) {
           const input = h('input', { type: 'radio', name, value: o.id }) as HTMLInputElement;
           input.addEventListener('change', () => {
@@ -306,11 +311,11 @@ export function mountQuiz(root: HTMLElement, source: QuizItem, ctx: QuizCtx, fre
   const show = (g: QuizGrade, extra?: Node) => {
     clear(feedback);
     if (!showFeedback) {
-      feedback.append(h('p.q-result.neutral', {}, icon('check'), t(Q.saved)));
+      feedback.append(h('p.q-result.neutral', { tabindex: -1 }, icon('check'), t(Q.saved)));
       return;
     }
     feedback.append(
-      h('p.q-result', { class: g.correct ? 'ok' : 'err' }, h('span.st-icon', { 'aria-hidden': 'true' }, g.correct ? '✓' : '⨯'), g.reason && !g.correct ? h('span', {}, ...renderInline(t(g.reason))) : t(g.correct ? UI.correct : UI.wrong), !g.correct && g.score > 0 ? h('span.muted', {}, t(bi(' · Часть ответа верна.', ' · Part of the answer is correct.'))) : null),
+      h('p.q-result', { class: g.correct ? 'ok' : 'err', tabindex: -1 }, h('span.st-icon', { 'aria-hidden': 'true' }, g.correct ? '✓' : '⨯'), g.reason && !g.correct ? h('span', {}, ...renderInline(t(g.reason))) : t(g.correct ? UI.correct : UI.wrong), !g.correct && g.score > 0 ? h('span.muted', {}, t(bi(' · Часть ответа верна.', ' · Part of the answer is correct.'))) : null),
       ...g.feedback.map((b) => h('div.q-why', {}, md(b))),
     );
     if (extra) feedback.append(extra);
@@ -379,6 +384,8 @@ export function mountQuiz(root: HTMLElement, source: QuizItem, ctx: QuizCtx, fre
     attempts++;
     store.record({ kind: 'quiz.answer', item: item.id, correct: r.g.correct, score: r.g.score, confidence, first, concepts: item.concepts ?? [], context: ctx.context, ...(ctx.context === 'lesson' || ctx.context === 'review' ? { answer: a } : {}) });
     present(a, r);
+    // The focus goes to the result, so a screen reader keeps its place after «Check» (review round 23.12.2026, ДОС-9/3).
+    feedback.querySelector<HTMLElement>('.q-result')?.focus({ preventScroll: true });
     ctx.onAnswered?.(r.g, first, a);
   });
 
@@ -392,10 +399,12 @@ export function mountQuiz(root: HTMLElement, source: QuizItem, ctx: QuizCtx, fre
     bugfind: (item.kind === 'bugfind' && item.action) || bi('Нажмите на строку кода, в которой находится ошибка.', 'Click the line of code that contains the error.'),
     label: bi('Выберите подпись для каждого номера на схеме в списках ниже.', 'Choose a label for each diagram number in the lists below.'),
   };
-  const guide = h('p.task-guide', {}, t(actions[item.kind]), ' ', t(showFeedback
+  // A prompt that already asks to mark all correct options is not told so twice (review round 23.12.2026, note of the editor).
+  const saysAll = item.kind === 'multi' && /(отметьте|выберите) все|(mark|select|choose|tick) all/i.test(t(item.prompt));
+  const guide = h('p.task-guide', {}, saysAll ? '' : `${t(actions[item.kind])} `, t(showFeedback
     ? bi('Затем нажмите «Проверить». Под ответом появятся результат и объяснение.', 'Then press “Check”. The result and explanation appear below.')
     : bi('Затем нажмите «Проверить». Появится «Ответ записан», после чего можно перейти дальше. Оценка появится в итогах проверки.' , 'Then press “Check”. “Answer saved” confirms submission and you can continue. Your grade appears in the final results.')));
-  const prompt = h('div.q-prompt', {}, md(item.prompt));
+  const prompt = h('div.q-prompt', { id: promptId }, md(item.prompt));
   clear(root);
   root.append(h('div.quiz-item', { 'data-kind': item.kind, 'data-id': item.id }, prompt, guide, body, h('div.q-actions', {}, checkBtn), feedback));
   const saved = ctx.saved !== undefined ? ctx.saved : store.state.quiz[item.id]?.last;

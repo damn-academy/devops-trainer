@@ -31,6 +31,12 @@ export interface WorkshopGoal<F extends GoalFacts> {
   answer?: Text;
   /** True once the goal is reached; a reached goal stays reached. */
   check(f: F): boolean;
+  /**
+   * While the goal is not reached, which part of its condition the facts miss («the CPU quota
+   * is 4, the goal wants 8»), shown above the hint; undefined when nothing tells the attempt
+   * apart from no attempt yet (review round 23.12.2026, ПРА-9/1).
+   */
+  why?(f: F): Text | undefined;
 }
 
 /** What a widget in a part's text can do: type a command where the learner works. */

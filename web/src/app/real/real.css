@@ -20,8 +20,7 @@
 .rl-goals li { display: flex; gap: 0.4rem; align-items: baseline; margin: 0.3rem 0; }
 .rl-goals .st-icon { flex: none; width: 0.8rem; }
 .rl-goal { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.rl-goals li.ok .st-icon { color: var(--c-ok); }
-.rl-goals li.err .st-icon { color: var(--c-err); }
+.rl-goals li.ok .st-icon, .rl-goals li.err .st-icon { color: var(--bg); } /* the glyph on its coloured dot (ДОС-2/1: it was the dot's colour) */
 .rl-goals li.wait { color: var(--muted); }
 .rl-goals .why { display: block; color: var(--ink-2); }
 @media (max-width: 560px) {

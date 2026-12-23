@@ -214,11 +214,20 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
       },
       spec: { accessModes: [rwx ? 'ReadWriteMany' : 'ReadWriteOnce'], volumeMode: rwx ? 'Block' : 'Filesystem', resources: { requests: { storage: size } }, storageClassName: sc },
     });
-    for (let i = 0; i < 600; i++) {
+    // A DataVolume deleted while its claim waits (a disk ordered on the wrong class, deleted and
+    // ordered again under the same name) ends this handler: the handler of the new object, keyed
+    // by its uid, does the work. Without a Bound claim nothing goes on either (review round
+    // 23.12.2026, ПРА-11/1: the old handler held the name for five minutes and then went on with
+    // a deleted object).
+    const alive = async () => (await kube.getOr(dvPath))?.metadata?.uid === dv.metadata.uid;
+    let bound = false;
+    for (let i = 0; i < 600 && !stopped; i++) {
       const pvc = await kube.getOr(`/api/v1/namespaces/${ns}/persistentvolumeclaims/${name}`);
-      if (pvc?.status?.phase === 'Bound') break;
+      if (pvc?.status?.phase === 'Bound') { bound = true; break; }
+      if (i % 4 === 3 && !(await alive())) return;
       await sleep(500);
     }
+    if (!bound) return;
     conds = setCondition(conds, { type: 'Bound', status: 'True', reason: 'Bound', message: `PVC ${name} Bound` });
     if (source.pvc || source.blank) {
       // CDI v1.66.1 clone-controller-base.go and import-controller.go.
@@ -246,6 +255,7 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
     for (let i = 0; i < 600; i++) {
       const p = await kube.getOr(`/api/v1/namespaces/${ns}/pods/${pod}`);
       if (p?.status?.phase === 'Running') break;
+      if (i % 8 === 7 && !(await alive())) return;
       await sleep(250);
     }
     conds = setCondition(conds, { type: 'Running', status: 'True', reason: 'Pod is running', message: '' });
@@ -600,7 +610,7 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
    */
   const nodesTick = async () => {
     const disks = ((await kube.get(`/apis/${CDI}/datavolumes`)).items ?? []) as Obj[];
-    for (const dv of disks) if (dv.status?.phase === 'CloneScheduled' && !dv.metadata.deletionTimestamp) void once(`dv ${dv.metadata.namespace}/${dv.metadata.name}`, () => importDv(dv));
+    for (const dv of disks) if (dv.status?.phase === 'CloneScheduled' && !dv.metadata.deletionTimestamp) void once(`dv ${dv.metadata.namespace}/${dv.metadata.name} ${dv.metadata.uid}`, () => importDv(dv));
     const nodes = ((await kube.get('/api/v1/nodes')).items ?? []) as Obj[];
     const byName = new Map(nodes.map((n) => [n.metadata.name, n]));
     const vmis = ((await kube.get(`/apis/${KV}/virtualmachineinstances`)).items ?? []) as Obj[];
@@ -649,7 +659,7 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
   };
 
   const stopDv = kube.informer(`/apis/${CDI}/datavolumes`, (type, dv) => {
-    if (type !== 'DELETED' && !['Succeeded', 'Failed'].includes(dv.status?.phase) && !dv.metadata.deletionTimestamp) void once(`dv ${dv.metadata.namespace}/${dv.metadata.name}`, () => importDv(dv));
+    if (type !== 'DELETED' && !['Succeeded', 'Failed'].includes(dv.status?.phase) && !dv.metadata.deletionTimestamp) void once(`dv ${dv.metadata.namespace}/${dv.metadata.name} ${dv.metadata.uid}`, () => importDv(dv));
   });
   const stopVm = kube.informer(`/apis/${KV}/virtualmachines`, (type, vm) => {
     if (type !== 'DELETED') void once(`vm ${vm.metadata.namespace}/${vm.metadata.name}`, () => reconcileVm(vm));
