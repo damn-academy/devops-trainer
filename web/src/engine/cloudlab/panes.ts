@@ -164,6 +164,8 @@ export class Pane {
       }
       if (e.key === 'Tab' && escAt && Date.now() - escAt < LEAVE_MS && !e.ctrlKey && !e.altKey && !e.metaKey) {
         escAt = 0;
+        e.preventDefault();
+        this.leaveFocus(e.shiftKey);
         return false;
       }
       if (e.key !== 'Shift') escAt = 0;
@@ -185,6 +187,22 @@ export class Pane {
       this.showPrompt();
       if (this.o.autorun) this.type(this.o.autorun, true);
     }
+  }
+
+  /**
+   * Moves the focus to the next (back: the previous) control outside this terminal, within the
+   * dialog the terminal sits in, if any, and round to its start: the terminal is often the last
+   * control of the lab window, where the browser's own Tab would leave the page.
+   */
+  private leaveFocus(back: boolean): void {
+    const scope: ParentNode = this.el.closest('[role="dialog"]') ?? document;
+    const all = Array.from(scope.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, iframe, [tabindex]'))
+      .filter((x) => x.tabIndex >= 0 && !(x as HTMLButtonElement).disabled && !x.closest('[inert]') && x.getClientRects().length > 0 && (!this.el.contains(x) || x.matches('.cl-pane-close')));
+    if (!all.length) return;
+    const after = all.findIndex((x) => this.el.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING && !this.el.contains(x));
+    const before = all.filter((x) => this.el.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_PRECEDING);
+    const target = back ? (before.at(-1) ?? all.at(-1)) : (after >= 0 ? all[after] : all[0]);
+    target?.focus();
   }
 
   /** The key after Ctrl+B: when the stage handles it, the browser must not turn it into
