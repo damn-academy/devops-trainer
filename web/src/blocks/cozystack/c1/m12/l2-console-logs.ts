@@ -40,7 +40,7 @@ export const LOGS_QUIZ: QuizItem[] = [
     kind: 'multi',
     prompt: bi(
       'Кто увидит строки журнала Postgres `orders` из пространства имён `tenant-academy` на странице Logs консоли?',
-      'Who will see the log lines of Postgres `orders` from the namespace `tenant-academy` on the console’s Logs page?',
+      'Who will see the log lines of Postgres `orders` from the namespace `tenant-academy` on the console’s Logs page? Select all that apply.',
     ),
     options: [
       { id: 'view', text: bi('наблюдатель тенанта academy (уровень `view`)', 'a viewer of tenant academy (the level `view`)'), correct: true, why: bi('Право читать журналы и метрики платформа добавляет в роль `view`, а от неё его получают все уровни выше.', 'The platform adds the right to read logs and metrics to the role `view`, and every higher level inherits it from there.') },

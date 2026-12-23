@@ -60,7 +60,7 @@ export const REQUEST_QUIZ: QuizItem[] = [
   {
     id: 'cozy.q.c1-m10-isolation',
     kind: 'multi',
-    prompt: bi('Что верно для приложений тенанта academy, если их никак не публиковали?', 'Which is true of tenant academy’s applications that were not published in any way?'),
+    prompt: bi('Что верно для приложений тенанта academy, если их никак не публиковали?', 'Which is true of tenant academy’s applications that were not published in any way? Select all that apply.'),
     options: [
       { id: 'own', text: bi('поды самого тенанта academy подключаются к `postgres-orders-rw`', 'the pods of tenant academy itself connect to `postgres-orders-rw`'), correct: true, why: bi('Внутри своего пространства имён тенант обращается к своим Service без ограничений.', 'Inside its own namespace a tenant reaches its own Services freely.') },
       { id: 'parent', text: bi('родительский тенант может обращаться к приложениям academy', 'the parent tenant can reach the applications of academy'), correct: true, why: bi('Политики, которые Cozystack создаёт с тенантом, пускают трафик от родительского тенанта к дочерним.', 'The policies Cozystack creates with a tenant let traffic flow from a parent tenant to its children.') },

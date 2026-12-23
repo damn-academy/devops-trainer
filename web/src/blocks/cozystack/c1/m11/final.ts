@@ -102,7 +102,7 @@ spec:
   {
     id: 'cozy.q.c1-m11f-true',
     kind: 'multi',
-    prompt: bi('Что верно для заказов платформы, которые Flux применяет из кластера front по kubeconfig учётной записи `flux`, привязанной к роли `cozy:tenant:admin`?', 'Which is true of platform orders that Flux applies from cluster front with the kubeconfig of the account `flux`, bound to the role `cozy:tenant:admin`?'),
+    prompt: bi('Что верно для заказов платформы, которые Flux применяет из кластера front по kubeconfig учётной записи `flux`, привязанной к роли `cozy:tenant:admin`?', 'Which is true of platform orders that Flux applies from cluster front with the kubeconfig of the account `flux`, bound to the role `cozy:tenant:admin`? Select all that apply.'),
     options: [
       { id: 'path', text: bi('заказ проходит через cozystack-api с той же проверкой прав и схемы, что и заказ из консоли', 'the order goes through cozystack-api with the same rights and schema check as an order from the console'), correct: true, why: bi('Для платформы Flux остаётся ещё одним клиентом API `apps.cozystack.io`.', 'For the platform Flux is one more client of the `apps.cozystack.io` API.') },
       { id: 'labels', text: bi('Flux удаляет приложение, когда его файл исчез из Git, если у Kustomization включён `prune`', 'Flux deletes the application when its file leaves Git, if the Kustomization has `prune` on'), correct: true, why: bi('Flux помнит созданные объекты в статусе Kustomization, а Cozystack сохраняет метки приложения, по которым Flux убеждается, что объект его.', 'Flux remembers the objects it created in the Kustomization status, and Cozystack keeps the application’s labels, by which Flux makes sure the object is its own.') },

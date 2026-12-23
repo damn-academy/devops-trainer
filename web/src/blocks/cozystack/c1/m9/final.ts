@@ -77,7 +77,7 @@ spec:
   {
     id: 'cozy.q.c1-m9f-quota',
     kind: 'multi',
-    prompt: bi('Квота тенанта academy почти исчерпана. Какие изменения освободят в ней процессор?', 'The quota of tenant academy is almost used up. Which changes free CPU in it?'),
+    prompt: bi('Квота тенанта academy почти исчерпана. Какие изменения освободят в ней процессор?', 'The quota of tenant academy is almost used up. Which changes free CPU in it? Select all that apply.'),
     options: [
       { id: 'cp', text: bi('поставить `controlPlane.replicas: 1` у кластера front', 'set `controlPlane.replicas: 1` on cluster front'), correct: true, why: bi('Один экземпляр control plane освобождает около 3,7 процессора, но API-сервер кластера тогда зависит от одного узла платформы.', 'Dropping one control plane instance frees about 3.7 CPUs, but the cluster’s API server then depends on one platform node.') },
       { id: 'max', text: bi('уменьшить `maxReplicas` группы, в которой машин меньше этой границы', 'lower `maxReplicas` of a group that has fewer machines than that bound'), why: bi('Верхняя граница квоту не резервирует, потому что квоту занимают только машины, которые уже работают.', 'The upper bound reserves no quota: only machines that already run take it up.') },

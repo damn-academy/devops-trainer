@@ -88,7 +88,7 @@ spec:
   {
     id: 'cozy.q.c1-m10f-external',
     kind: 'multi',
-    prompt: bi('Команда включила у Postgres `reports` поле `external: true`, остальные поля не трогала. Какие утверждения о базе после этого верны?', 'The team turned on the field `external: true` of Postgres `reports` and left the other fields alone. Which statements about the database are true now?'),
+    prompt: bi('Команда включила у Postgres `reports` поле `external: true`, остальные поля не трогала. Какие утверждения о базе после этого верны?', 'The team turned on the field `external: true` of Postgres `reports` and left the other fields alone. Which statements about the database are true now? Select all that apply.'),
     options: [
       { id: 'svc', text: bi('появился Service `postgres-reports-external-write` типа LoadBalancer', 'a LoadBalancer Service `postgres-reports-external-write` appeared'), correct: true, why: bi('Его создаёт шаблон `external-svc.yaml` чарта postgres.', 'The template `external-svc.yaml` of the postgres chart creates it.') },
       { id: 'primary', text: bi('внешний адрес ведёт на основной экземпляр', 'the external address leads to the primary'), correct: true, why: bi('Селектор Service выбирает под с ролью primary, поэтому через адрес можно писать.', 'The Service’s selector picks the pod with the role primary, so the address accepts writes.') },

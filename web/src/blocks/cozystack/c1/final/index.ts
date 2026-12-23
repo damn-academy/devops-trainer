@@ -145,7 +145,7 @@ export const FINAL_QUIZ: QuizItem[] = [
     kind: 'multi',
     prompt: bi(
       'Что администратор тенанта academy (уровень `admin`) может сделать сам, не обращаясь к команде платформы?',
-      'What can the administrator of tenant academy (level `admin`) do without asking the platform team?',
+      'What can the administrator of tenant academy (level `admin`) do without asking the platform team? Select all that apply.',
     ),
     options: [
       { id: 'mint', text: bi('выпустить и отозвать пароль пользователя Postgres', 'mint and revoke the password of a Postgres user'), correct: true, why: bi('Выпустить и отозвать пароль — действия над Credential, которые роли тенанта разрешают.', 'Minting and revoking are actions on a Credential that the tenant roles allow.') },
