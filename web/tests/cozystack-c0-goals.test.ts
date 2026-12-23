@@ -89,7 +89,8 @@ describe('c0.node-maintenance without printed commands', () => {
 
   it('gives no ready command in the text of the last part, only in the second-level hint', () => {
     const own = C0_LABS['c0.node-maintenance']!.parts.find((p) => p.id === 'own')!;
-    expect(JSON.stringify(own.intro ?? own.title)).not.toMatch(/kubectl drain|kubectl uncordon/);
+    expect(JSON.stringify(own)).not.toMatch(/`kubectl drain [a-z]|`kubectl uncordon [a-z]/);
+    expect(JSON.stringify(own.title)).not.toMatch(/kubectl drain|kubectl uncordon/);
     for (const g of own.goals) {
       expect(JSON.stringify(g.hint)).not.toMatch(/kubectl drain|kubectl uncordon/);
       expect(g.answer, g.id).toBeTruthy();

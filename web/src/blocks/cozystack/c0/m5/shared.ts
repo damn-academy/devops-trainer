@@ -10,7 +10,7 @@ import { shuffle } from '../../../../engine/quiz/shuffle';
 export const BLOCK = 'cozystack-fundamentals';
 export const VERIFIED = 'Cozystack 1.8.0';
 
-export const text = (id: string, ru: string, en: string, step: TextSection['step'] = 'explain'): TextSection => ({ id, kind: 'text', step, body: bi(ru, en) });
+export const text = (id: string, ru: string, en: string, step: TextSection['step'] = 'explain', title?: [string, string]): TextSection => ({ id, kind: 'text', step, ...(title ? { title: bi(title[0], title[1]) } : {}), body: bi(ru, en) });
 
 /** Secondary material: collapsed under «Подробнее» / «More detail». */
 export const more = (...parts: Section[]): Section[] => parts.map((s) => ({ ...s, detail: true }));

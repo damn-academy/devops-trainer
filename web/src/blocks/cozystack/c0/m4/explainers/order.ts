@@ -202,7 +202,6 @@ const DOOR_NAME: Record<string, Bi> = { console: bi('Консоль', 'Console')
 
 function draw(g: SVGGElement, f: Frame<OrderState>, v: { animate: boolean; p: Params }) {
   const s = f.state;
-  const add = (...xs: SVGElement[]) => xs.forEach((x) => g.append(x));
   const door = String(v.p.door);
   const preset = PRESETS[s.preset ?? String(v.p.preset)] ?? PRESETS['t1.micro'];
   const failed = s.conditions.some((c) => c.startsWith('Ready=False'));
