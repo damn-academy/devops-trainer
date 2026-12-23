@@ -741,6 +741,18 @@ export interface QuizOption {
   correct?: boolean;
   /** Why this option is right or wrong. Required for every wrong option (each distractor is a recorded misconception). */
   why?: Bi;
+  /**
+   * A parameterised mcq only (`McqItem.params`): the option's number as a formula
+   * over the parameter names, such as 'wip / th'. Texts refer to it by the option id.
+   */
+  value?: string;
+}
+
+/** A named number of a parameterised question: drawn from min..max in steps of `step` (1 by default). */
+export interface QuizParam {
+  min: number;
+  max: number;
+  step?: number;
 }
 
 interface QuizBase {
@@ -758,6 +770,14 @@ interface QuizBase {
 export interface McqItem extends QuizBase {
   kind: 'mcq';
   options: QuizOption[];
+  /**
+   * A calculation card with numbers drawn anew at each showing (engine/quiz/params.ts).
+   * The prompt, explain and option texts use `{name}` placeholders for the parameters
+   * and for option values (by option id); `{name|день|дня|дней}` adds the word in the
+   * plural form that fits the number. Draws are retried until the correct option's value
+   * is round (integer or one decimal) and every option value is distinct and positive.
+   */
+  params?: Record<string, QuizParam>;
 }
 
 export interface MultiItem extends QuizBase {
@@ -839,6 +859,8 @@ export interface QuizGrade {
   score: number;
   /** Explanations for what the learner chose (distractor whys), then the item's explain. */
   feedback: Bi[];
+  /** Why a checked answer failed (the first `fail` of a fill-command check that holds): shown in place of the bare "Wrong". */
+  reason?: Bi;
 }
 
 /** Confidence before the answer (01 §14.1): guessing / think so / know. */

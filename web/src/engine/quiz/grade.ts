@@ -125,8 +125,17 @@ export function fullLine(item: FillCommandItem, answer: string): string {
   return item.template ? item.template.replace(/_{3,}/, answer.trim()) : answer;
 }
 
+/**
+ * Clean a line before it runs on the machine: a copied shell prompt (`$ ` or `# `)
+ * at the start goes, and non-breaking spaces become ordinary ones, so the shell
+ * splits the words as the learner sees them.
+ */
+export function cleanCommandLine(s: string): string {
+  return s.replace(/\u00a0|\u202f/g, ' ').replace(/^\s*[$#]\s+/, '');
+}
+
 export async function gradeFill(item: FillCommandItem, answer: string): Promise<QuizGrade> {
-  const line = fullLine(item, answer);
+  const line = cleanCommandLine(fullLine(item, answer));
   const misconception = item.misconceptions?.find((m) => new RegExp(m.match).test(line));
   if (item.check) {
     const m = await createSimMachine(item.setup);
@@ -134,7 +143,7 @@ export async function gradeFill(item: FillCommandItem, answer: string): Promise<
     const r = evaluateCheck(item.check, await m.facts());
     m.dispose();
     if (r.pass) return ok(withExplain(item, []));
-    return { correct: false, score: 0, feedback: withExplain(item, [misconception?.why, r.say].filter(Boolean) as Bi[]) };
+    return { correct: false, score: 0, feedback: withExplain(item, misconception ? [misconception.why] : []), ...(r.say ? { reason: r.say } : {}) };
   }
   const norm = normalizeCommand(line);
   const correct = (item.answers ?? []).some((a) => normalizeCommand(fullLine(item, a)) === norm || normalizeCommand(a) === norm);

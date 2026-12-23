@@ -8,6 +8,8 @@ import type { DocPage, DocRef, DocSource, ShellCommand } from '../../core/types'
 
 export class Corpus {
   private pages = new Map<string, DocPage>();
+  /** Ids that addCommand made: a re-registered command replaces only these, never a page from a module's docs (crontab(5) next to crontab(1)). */
+  private fromCommands = new Set<string>();
 
   add(page: DocPage): void {
     if (this.pages.has(page.id)) throw new Error(`doc page "${page.id}" registered twice`);
@@ -17,9 +19,15 @@ export class Corpus {
   /** man/<name>.<section> from `cmd.man`, help/<name> from `cmd.help`. */
   addCommand(cmd: ShellCommand): void {
     for (const id of [`man/${cmd.name}.`, `help/${cmd.name}`]) {
-      for (const k of [...this.pages.keys()]) if (k === id || (id.endsWith('.') && k.startsWith(id))) this.pages.delete(k);
+      for (const k of [...this.fromCommands]) {
+        if (k !== id && !(id.endsWith('.') && k.startsWith(id))) continue;
+        this.pages.delete(k);
+        this.fromCommands.delete(k);
+      }
     }
     if (cmd.man) {
+      // A command's own page wins over a module page with the same id, as before.
+      this.pages.delete(`man/${cmd.name}.${cmd.man.section}`);
       this.add({
         id: `man/${cmd.name}.${cmd.man.section}`,
         source: 'man',
@@ -29,14 +37,17 @@ export class Corpus {
         version: cmd.man.version,
         sections: cmd.man.sections,
       });
+      this.fromCommands.add(`man/${cmd.name}.${cmd.man.section}`);
     }
     if (cmd.help) {
+      this.pages.delete(`help/${cmd.name}`);
       this.add({
         id: `help/${cmd.name}`,
         source: 'help',
         title: `${cmd.name} --help`,
         sections: splitHelp(cmd.help),
       });
+      this.fromCommands.add(`help/${cmd.name}`);
     }
   }
 

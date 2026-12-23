@@ -157,13 +157,15 @@ export const quiz: QuizItem[] = [
     kind: 'mcq',
     concepts: ['method.little'],
     key: true,
-    prompt: bi('У команды в работе в среднем 12 карточек, а заканчивает она в среднем 3 карточки в день. Каково среднее время цикла?', 'The team has 12 cards in progress on average and finishes 3 a day on average. What is the average cycle time?'),
+    // The numbers are drawn anew at each showing (learner report of 14.12.2026): WIP and throughput.
+    params: { wip: { min: 6, max: 30 }, th: { min: 1, max: 6 } },
+    prompt: bi('У команды в работе в среднем {wip|карточка|карточки|карточек}, а заканчивает она в среднем {th|карточку|карточки|карточек} в день. Каково среднее время цикла?', 'The team has {wip} cards in progress on average and finishes {th} a day on average. What is the average cycle time?'),
     options: [
-      { id: '4', text: bi('4 дня', '4 days'), correct: true },
-      { id: '36', text: bi('36 дней', '36 days'), why: bi('Здесь WIP умножили на пропускную способность. По закону Литтла WIP равно пропускной способности, умноженной на время, значит, время равно WIP, делённому на пропускную способность.', 'WIP and throughput were multiplied. By Little’s law WIP = throughput × time, so time = WIP / throughput.') },
-      { id: '0.25', text: bi('0,25 дня', '0.25 days'), why: bi('Здесь разделили в обратную сторону, 3 / 12. Проверьте единицы измерения, и вы увидите, что карточки, делённые на карточки в день, дают дни.', 'The division the wrong way round: 3 / 12. Check the units: cards / (cards per day) = days.') },
+      { id: 'right', value: 'wip / th', text: bi('{right|день|дня|дней}', '{right|day|days}'), correct: true },
+      { id: 'product', value: 'wip * th', text: bi('{product|день|дня|дней}', '{product|day|days}'), why: bi('Здесь WIP умножили на пропускную способность. По закону Литтла WIP равно пропускной способности, умноженной на время, значит, время равно WIP, делённому на пропускную способность.', 'WIP and throughput were multiplied. By Little’s law WIP = throughput × time, so time = WIP / throughput.') },
+      { id: 'inverse', value: 'th / wip', text: bi('{inverse|день|дня|дней}', '{inverse|day|days}'), why: bi('Здесь разделили в обратную сторону, {th} / {wip}. Проверьте единицы измерения, и вы увидите, что карточки, делённые на карточки в день, дают дни.', 'The division the wrong way round: {th} / {wip}. Check the units: cards / (cards per day) = days.') },
     ],
-    explain: bi('12 / 3 = 4 дня. Если начатой работы вдвое больше при той же пропускной способности, каждая карточка идёт вдвое дольше.', '12 / 3 = 4 days. Twice as much started work at the same throughput means twice as long.'),
+    explain: bi('{wip} / {th} = {right|день|дня|дней}. Если начатой работы вдвое больше при той же пропускной способности, каждая карточка идёт вдвое дольше.', '{wip} / {th} = {right|day|days}. Twice as much started work at the same throughput means twice as long.'),
   },
   {
     id: 'method.q.little-unstable',
