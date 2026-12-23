@@ -3,7 +3,7 @@
 // the retention window of the strategy (retentionPolicy 30d in
 // cozy-default-cnpg is a recovery window, as barman-cloud keeps the newest
 // base backup older than it; CloudNativePG docs, Retention policies), and where
-// to read why a backup is not made: golden 11-backup.txt (a BackupJob with an
+// to read why a backup failed: golden 11-backup.txt (a BackupJob with an
 // empty phase, the condition Ready=False with reason
 // CredentialsProjectionPending, no events, no Backup; the system bucket
 // cozy-backups READY True WORKLOADS False because the root tenant has no
@@ -106,7 +106,7 @@ export const backupCheck: Lesson = {
   title: bi('Как проверить, что копии работают', 'How to check that backups work'),
   summary: bi(
     'Копии, которую ни разу не восстанавливали, доверять нельзя. Команда регулярно восстанавливает последнюю копию в отдельную базу и сверяет данные, знает срок хранения копий, который задаёт стратегия класса, и умеет прочитать, почему копия не создаётся: причина записана в условии Ready у BackupJob, а не в фазе и не в событиях.',
-    'A backup that was never restored cannot be trusted. The team regularly restores the latest backup into a separate database and checks the data, knows the retention period set by the class’s strategy, and can read why a backup is not made: the cause is in the Ready condition of the BackupJob, not in its phase and not in events.',
+    'A backup that was never restored cannot be trusted. The team regularly restores the latest backup into a separate database and checks the data, knows the retention period set by the class’s strategy, and can read why a backup failed: the cause is in the Ready condition of the BackupJob, not in its phase and not in events.',
   ),
   introduces: ['cozy.restore-drill'],
   uses: ['cozy.backup-job', 'cozy.backup-class', 'cozy.backup-plan', 'cozy.restore-job', 'cozy.bucket', 'cozy.seaweedfs', 'cozy.root-tenant', 'cozy.tenant-quota', 'cozy.console'],
@@ -152,7 +152,7 @@ export const backupCheck: Lesson = {
     quiz('check-golden', 'cozy.q.c1-m7-empty-phase', 'cozy.q.c1-m7-who-fixes'),
     summary(
       'Копия считается рабочей, только когда её восстановили: раз в месяц команда восстанавливает последнюю копию в отдельную базу, сверяет данные, записывает время и удаляет проверочную базу. Срок хранения задаёт стратегия класса, у `cozy-default-cnpg` это окно восстановления в 30 дней. Если копия не создаётся, причина записана в условии Ready у BackupJob, которое показывает `kubectl describe backupjob`; когда она указывает на бакет или секрет в `tenant-root`, чинит администратор платформы.',
-      'A backup counts as working only once it has been restored: once a month the team restores the latest backup into a separate database, checks the data, notes the time and deletes the test database. The retention period is set by the class’s strategy, a 30-day recovery window for `cozy-default-cnpg`. If a backup is not made, the cause is in the Ready condition of the BackupJob, shown by `kubectl describe backupjob`; when it points to a bucket or a secret in `tenant-root`, the platform administrator fixes it.',
+      'A backup counts as working only once it has been restored: once a month the team restores the latest backup into a separate database, checks the data, notes the time and deletes the test database. The retention period is set by the class’s strategy, a 30-day recovery window for `cozy-default-cnpg`. If a backup fails, the cause is in the Ready condition of the BackupJob, shown by `kubectl describe backupjob`; when it points to a bucket or a secret in `tenant-root`, the platform administrator fixes it.',
     ),
   ],
 };
