@@ -195,7 +195,7 @@ export const dbExternal: CozyLab = {
       minutes: '18–25',
       body: [
         bi(
-          'Отчёт построен, и держать базу открытой больше незачем. Закройте внешний доступ к `reports` и убедитесь, что у базы больше нет внешнего адреса, а сама база продолжает работать для сервисов тенанта: подключитесь к ней по имени Service внутри тенанта. Готовой команды здесь нет.',
+          'Отчёт построен, и оставлять базу открытой больше незачем. Закройте внешний доступ к `reports` и убедитесь, что у базы больше нет внешнего адреса, а сама база продолжает работать для сервисов тенанта: подключитесь к ней по имени Service внутри тенанта. Готовой команды здесь нет.',
           'The report is built, and there is no reason to keep the database open any longer. Close the external access to `reports` and make sure the database no longer has an external address while it keeps working for the tenant’s services: connect to it by its Service name inside the tenant. There is no ready command here.',
         ),
       ],

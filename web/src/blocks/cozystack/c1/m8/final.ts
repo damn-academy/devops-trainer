@@ -29,7 +29,7 @@ export const M8_FINAL_QUIZ: QuizItem[] = [
     id: 'cozy.q.c1-m8f-golden',
     kind: 'mcq',
     prompt: bi(
-      'Машина `billing` с CirrOS загрузилась с типом `u1.micro` (1 ГиБ), а потом команда на ходу подняла её до `u1.medium` (4 ГиБ). Теперь команда сменила тип на `u1.large` (8 ГиБ), и через минуту объект VMI выглядит так:\n\n```\n$ kubectl get vmi -n tenant-academy vm-instance-billing -o jsonpath=\'guest={.spec.domain.memory.guest} maxGuest={.spec.domain.memory.maxGuest}{"\\n"}status.memory={.status.memory}{"\\n"}\'\nguest=4Gi maxGuest=4Gi\nstatus.memory={"guestAtBoot":"1Gi","guestCurrent":"1Gi","guestRequested":"4Gi","memoryOverhead":"268Mi"}\n```\n\nУ VirtualMachine `vm-instance-billing` появилось условие RestartRequired с сообщением «memory hotplug not supported, Guest memory is greater than the configured maxGuest memory». Что это значит?',
+      'Машина `billing` с CirrOS загрузилась с типом `u1.micro` (1 ГиБ), а потом команда на ходу увеличила её до `u1.medium` (4 ГиБ). Теперь команда сменила тип на `u1.large` (8 ГиБ), и через минуту объект VMI выглядит так:\n\n```\n$ kubectl get vmi -n tenant-academy vm-instance-billing -o jsonpath=\'guest={.spec.domain.memory.guest} maxGuest={.spec.domain.memory.maxGuest}{"\\n"}status.memory={.status.memory}{"\\n"}\'\nguest=4Gi maxGuest=4Gi\nstatus.memory={"guestAtBoot":"1Gi","guestCurrent":"1Gi","guestRequested":"4Gi","memoryOverhead":"268Mi"}\n```\n\nУ VirtualMachine `vm-instance-billing` появилось условие RestartRequired с сообщением «memory hotplug not supported, Guest memory is greater than the configured maxGuest memory». Что это значит?',
       'The machine `billing` with CirrOS booted with the type `u1.micro` (1 GiB), and later the team raised it to `u1.medium` (4 GiB) on the fly. Now the team changed the type to `u1.large` (8 GiB), and a minute later the VMI object looks like this:\n\n```\n$ kubectl get vmi -n tenant-academy vm-instance-billing -o jsonpath=\'guest={.spec.domain.memory.guest} maxGuest={.spec.domain.memory.maxGuest}{"\\n"}status.memory={.status.memory}{"\\n"}\'\nguest=4Gi maxGuest=4Gi\nstatus.memory={"guestAtBoot":"1Gi","guestCurrent":"1Gi","guestRequested":"4Gi","memoryOverhead":"268Mi"}\n```\n\nThe VirtualMachine `vm-instance-billing` got the RestartRequired condition with the message "memory hotplug not supported, Guest memory is greater than the configured maxGuest memory". What does this mean?',
     ),
     options: [
@@ -126,5 +126,11 @@ export const m8Final: Lesson = {
       'review',
     ),
     moduleQuiz(8, M8_FINAL_QUIZ.map((q) => q.id)),
+    text(
+      'transfer',
+      'Перенесите это на свою работу. Вспомните виртуальную машину в вашей компании, которую никто не решается трогать, и запишите, из какого образа собран её диск, что настраивается при первом запуске, какие порты открыты наружу и кому они видны, и как её перезапускают после изменения. Такого описания хватит, чтобы заказать её на платформе как VMInstance и проверить, что она запускается так же, как старая.',
+      'Now apply this to your own work. Think of a virtual machine in your company that nobody dares to touch, and write down which image its disk was built from, what is set up at first boot, which ports are open to the outside and who can reach them, and how it is restarted after a change. Such a description is enough to order it on the platform as a VMInstance and check that it starts the same way as the old one.',
+      'exit',
+    ),
   ],
 };

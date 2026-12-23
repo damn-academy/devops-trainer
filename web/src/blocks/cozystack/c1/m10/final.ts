@@ -129,5 +129,11 @@ export const m10Final = lesson({
       'review',
     ),
     moduleQuiz(10, M10_FINAL_QUIZ.map((q) => q.id)),
+    text(
+      'transfer',
+      'Перенесите это на свою работу. Возьмите сервис, который ваша команда открывает наружу, и пройдите путь его запроса: какое имя записано в DNS, какой контроллер принимает соединение, где выпускается сертификат и кому виден адрес. Для базы или машины, открытой наружу, запишите, из каких сетей к ней в самом деле нужно подключаться, и ограничьте доступ этими сетями.',
+      'Now apply this to your own work. Take a service your team exposes to the outside and walk its request path: which name is in DNS, which controller accepts the connection, where the certificate is issued and who can see the address. For a database or a machine exposed to the outside, write down which networks really need to connect to it, and limit access to those networks.',
+      'exit',
+    ),
   ],
 });

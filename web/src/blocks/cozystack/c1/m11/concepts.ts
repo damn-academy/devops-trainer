@@ -14,7 +14,7 @@ export const M11_CONCEPTS: Concept[] = [
     'GitOps is an approach in which the desired state of a system is kept in a Git repository, and a program in the cluster keeps comparing the real state with it and removes any difference. Changes are made with a commit, not with a command in the cluster, so the repository’s history tells who changed a setting, when and why.',
   ]),
   c('cozy.git-repository', 'git-source', ['GitRepository', 'GitRepository'], [
-    'GitRepository — объект Flux группы `source.toolkit.fluxcd.io`, по которому контроллер источников (source-controller) раз в интервал скачивает свежую версию ветки из репозитория. Сам он ничего в кластер не применяет, а только держит скачанную версию для объектов Kustomization.',
+    'GitRepository — объект Flux группы `source.toolkit.fluxcd.io`, по которому контроллер источников (source-controller) раз в интервал скачивает свежую версию ветки из репозитория. Сам он ничего в кластер не применяет, а только хранит скачанную версию для объектов Kustomization.',
     'A GitRepository is a Flux object of the group `source.toolkit.fluxcd.io` from which the source-controller downloads a fresh revision of a branch every interval. It applies nothing to the cluster itself and only keeps the downloaded revision for Kustomization objects.',
   ], { ru: ['GitRepository'], en: ['GitRepositories'] }),
   c('cozy.flux-kustomization', 'git-source', ['Kustomization Flux', 'Flux Kustomization'], [

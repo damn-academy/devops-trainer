@@ -19,7 +19,7 @@ const c = (id: string, introducedIn: string, term: [string, string], short: [str
 
 export const M7_CONCEPTS: Concept[] = [
   c('cozy.wal-archive', 'backup-what-where', ['архив журнала WAL', 'WAL archive'], [
-    'Архив журнала WAL — копия журнала предзаписи PostgreSQL в объектном хранилище. PostgreSQL сначала записывает каждое изменение в журнал, а модуль barman-cloud оператора CloudNativePG отправляет закрытые сегменты журнала в бакет. Базовая копия вместе с архивом журнала позволяет восстановить базу на любой момент между этой копией и последним сегментом, который уже лежит в бакете.',
+    'Архив журнала WAL — копия журнала предзаписи PostgreSQL в объектном хранилище. PostgreSQL сначала записывает каждое изменение в журнал, а плагин barman-cloud оператора CloudNativePG отправляет закрытые сегменты журнала в бакет. Базовая копия вместе с архивом журнала позволяет восстановить базу на любой момент между этой копией и последним сегментом, который уже лежит в бакете.',
     'The WAL archive is a copy of PostgreSQL’s write-ahead log in object storage. PostgreSQL first writes every change to the log, and the barman-cloud plugin of the CloudNativePG operator ships the closed log segments to a bucket. A base backup together with the WAL archive can restore the database to any moment between that backup and the last segment already in the bucket.',
   ], { ru: ['архива журнала', 'архиве журнала', 'архив журнала'], en: ['WAL archiving'] }),
   c('cozy.pitr', 'backup-what-where', ['восстановление на момент времени', 'point-in-time recovery'], [
@@ -32,7 +32,7 @@ export const M7_CONCEPTS: Concept[] = [
   ], { en: ['BackupClasses', 'backup class'] }),
   c('cozy.backup-job', 'backup-what-where', ['BackupJob', 'BackupJob'], [
     'BackupJob — разовый заказ резервной копии одного приложения тенанта, в котором указывают ссылку на приложение и имя BackupClass. Фаза нового задания сначала пустая, потом контроллер переводит его в `Running` и в конце в `Succeeded` или `Failed`; фазу `Pending` задание получает, только когда ждёт окончания восстановления того же приложения. Когда копия готова, контроллер создаёт объект Backup с тем же именем, на который потом ссылается восстановление.',
-    'A BackupJob is a one-off order for a backup of one tenant application: a reference to the application and the name of a BackupClass. A new job starts with an empty phase, then the controller moves it to `Running` and finally to `Succeeded` or `Failed`; a job gets the phase `Pending` only while it waits for a restore of the same application to finish. When the copy is ready, the controller creates a Backup object of the same name, which a restore later refers to.',
+    'A BackupJob is a one-off order for a backup of one tenant application: a reference to the application and the name of a BackupClass. A new job starts with an empty phase, then the controller moves it to `Running` and finally to `Succeeded` or `Failed`; a job gets the phase `Pending` only while it waits for a restore of the same application to finish. When the backup is ready, the controller creates a Backup object of the same name, which a restore later refers to.',
   ], { en: ['BackupJobs'] }),
   c('cozy.backup-plan', 'backup-what-where', ['Plan', 'Plan'], [
     'Plan — расписание резервных копий одного приложения: та же ссылка на приложение и BackupClass, что у BackupJob, и выражение cron в `schedule.cron`. Когда наступает время по расписанию, контроллер сам создаёт новый BackupJob.',

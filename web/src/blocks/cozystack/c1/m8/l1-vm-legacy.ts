@@ -23,7 +23,7 @@ export const VM_LEGACY_QUIZ: QuizItem[] = [
   mcq(
     'cozy.q.c1-m8-data-disk',
     bi(
-      'Команда держит базу программы расчёта счетов на отдельном диске `data` без поля `source`, а систему — на диске `system` из образа `ubuntu-24.04`. Что это даёт?',
+      'Команда хранит базу программы расчёта счетов на отдельном диске `data` без поля `source`, а систему — на диске `system` из образа `ubuntu-24.04`. Что это даёт?',
       'The team keeps the invoicing program’s data on a separate disk `data` without a `source` field, and the system on a disk `system` from the image `ubuntu-24.04`. What does this give?',
     ),
     options(
@@ -155,7 +155,7 @@ export const vmLegacy: Lesson = {
   block: BLOCK,
   title: bi('Машина под старую программу', 'A machine for an old program'),
   summary: bi(
-    'Старую программу, которую нельзя перенести в контейнер, команда запускает на виртуальной машине. Системный диск берут из коллекции образов платформы, данные держат на отдельном пустом диске, а пользователей, файлы настроек и первые команды задают описанием cloud-init. Размер машины задаёт тип экземпляра.',
+    'Старую программу, которую нельзя перенести в контейнер, команда запускает на виртуальной машине. Системный диск берут из коллекции образов платформы, данные хранят на отдельном пустом диске, а пользователей, файлы настроек и первые команды задают описанием cloud-init. Размер машины задаёт тип экземпляра.',
     'An old program that cannot move into a container runs on a virtual machine. The system disk comes from the platform’s image collection, the data lives on a separate empty disk, and users, config files and first commands are set by a cloud-init description. The machine’s size is set by an instance type.',
   ),
   introduces: ['cozy.vm-image-collection', 'cozy.cloud-init'],

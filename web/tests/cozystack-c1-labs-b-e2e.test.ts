@@ -249,8 +249,11 @@ describe.skipIf(!enabled)('c1.backup-orders', () => {
     });
     await h.run('kubectl get backups.backups.cozystack.io -n tenant-academy');
     await h.reach(lab, 'job-succeeded');
-    const art = await h.run("kubectl get backups.backups.cozystack.io -n tenant-academy orders-adhoc -o jsonpath='{.status.artifact.uri}{\"\\n\"}{.status.artifact.sizeBytes}{\"\\n\"}'");
-    expect(art.out).toMatch(/^s3:\/\/\S+\/tenant-academy\/orders\//m);
+    // v1.8.0: status.artifact.uri is cnpg://<serverName>/<cnpg.io Backup>, the bucket address is in driverMetadata.
+    const art = await h.run('kubectl get backups.backups.cozystack.io -n tenant-academy orders-adhoc -o yaml');
+    expect(art.out).toMatch(/uri: cnpg:\/\/tenant-academy-orders-\S+\/orders-adhoc\b/);
+    expect(art.out).toMatch(/cnpg\.io\/destination-path: s3:\/\/\S+\/tenant-academy\/orders\//);
+    expect(art.out).not.toMatch(/sizeBytes/);
     await h.reach(lab, 'files-seen');
     // Wrong path: a weekly schedule.
     const plan = (cron: string) => `apiVersion: backups.cozystack.io/v1alpha1\nkind: Plan\nmetadata:\n  name: orders-daily\n  namespace: tenant-academy\nspec:\n  applicationRef:\n    apiGroup: apps.cozystack.io\n    kind: Postgres\n    name: orders\n  backupClassName: cozy-default\n  schedule:\n    type: cron\n    cron: "${cron}"\n`;
@@ -299,13 +302,14 @@ describe.skipIf(!enabled)('c1.restore-orders', () => {
     expect(all.out).toContain('(6 rows)');
     await h.run('\\q');
     await h.reach(lab, 'rows-back');
-    // A time past the last archived segment: Running with RecoveryConverged=False, then Failed
+    // A time past the last archived segment: Running with no reason, then Failed with RecoveryConverged=False and
     // RecoveryTargetUnreachable at the deadline (here 60 s), never a restore of the archive's end (personas C1 round 2).
     const future = new Date(Date.now() + 8 * 3600_000).toISOString().replace(/\.\d+Z$/, 'Z');
     h.home.files['future.yaml'] = `apiVersion: backups.cozystack.io/v1alpha1\nkind: RestoreJob\nmetadata:\n  name: orders-to-future\n  namespace: tenant-academy\nspec:\n  backupRef:\n    name: orders-adhoc\n  targetApplicationRef:\n    apiGroup: apps.cozystack.io\n    kind: Postgres\n    name: orders-future\n  options:\n    recoveryTime: "${future}"\n    restoreTimeoutSeconds: 60\n`;
     expect((await h.run('kubectl apply -f future.yaml')).code).toBe(0);
     const cond = `kubectl get restorejobs.backups.cozystack.io -n tenant-academy orders-to-future -o jsonpath='{.status.phase} {range .status.conditions[*]}{.type}={.status}/{.reason} {end}'`;
-    await h.until('RecoveryConverged=False while Running', async () => /^Running .*RecoveryConverged=False\/RecoveryTargetUnreachable/.test((await h.run(cond)).out), 60_000);
+    // v1.8.0 names no reason before the deadline (cnpgstrategy_controller.go:2361–2393).
+    await h.until('Running without a reason', async () => /^Running\s*$/.test((await h.run(cond)).out), 60_000);
     await h.until('Failed at the deadline', async () => /^Failed .*Ready=False\/RecoveryTargetUnreachable/.test((await h.run(cond)).out), 180_000);
     expect((await h.run('kubectl delete restorejobs.backups.cozystack.io -n tenant-academy orders-to-future')).code).toBe(0);
     // The final goal: the same backup without a time replays the deletion too.

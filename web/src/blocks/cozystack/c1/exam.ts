@@ -355,7 +355,7 @@ export const C1_EXAM: Exam = {
       pool: 'e-cluster',
       prompt: bi('«Почему моя правка в кластере front пропала через минуту?» — спрашивает новый инженер.', '“Why did my change in cluster front disappear a minute later?” a new engineer asks.'),
       keyPoints: [
-        bi('приложение в кластере ведёт Flux, и источник правды для него — репозиторий команды', 'Flux runs the application in the cluster, and its source of truth is the team’s repository'),
+        bi('приложение в кластере ведёт Flux, и его состояние задаёт репозиторий команды', 'Flux runs the application in the cluster, and its source of truth is the team’s repository'),
         bi('Kustomization на каждой сверке применяет состояние из Git и возвращает правки, сделанные в обход него', 'the Kustomization applies the state from Git at every reconciliation and reverts changes made bypassing it'),
         bi('менять приложение нужно коммитом, а на время аварии сверку можно приостановить командой `flux suspend`', 'the application is changed with a commit, and during an incident the reconciliation can be paused with `flux suspend`'),
       ],

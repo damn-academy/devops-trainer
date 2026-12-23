@@ -233,7 +233,7 @@ export const frontGit: CozyLab = {
       minutes: '28–35',
       body: [
         bi(
-          'Проверьте сами, что кластер не держит правку, сделанную в обход Git: поменяйте число подов фронтенда прямо в кластере `front` и убедитесь, что через минуту оно вернулось к записанному в репозитории. Готовых команд здесь нет.',
+          'Проверьте сами, что правка, сделанная в обход Git, в кластере не сохраняется: поменяйте число подов фронтенда прямо в кластере `front` и убедитесь, что через минуту оно вернулось к записанному в репозитории. Готовых команд здесь нет.',
           'Check for yourself that the cluster does not keep a change made outside Git: change the number of frontend pods right in cluster `front` and make sure that a minute later it is back to what the repository records. There are no ready commands here.',
         ),
       ],

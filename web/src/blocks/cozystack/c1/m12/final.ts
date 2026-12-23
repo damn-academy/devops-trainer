@@ -159,5 +159,11 @@ export const m12Final = lesson({
       'review',
     ),
     moduleQuiz(12, M12_FINAL_QUIZ.map((q) => q.id)),
+    text(
+      'transfer',
+      'Перенесите это на свою работу. Выберите сервис своей команды и запишите три сигнала, по которым вы узнаете о его сбое раньше пользователей, а для каждого из них правило оповещения и порог. Затем вспомните последний сбой и проверьте, привёл бы вас порядок разбора из этого модуля от симптома к причине быстрее, чем это вышло тогда.',
+      'Now apply this to your own work. Pick a service of your team and write down three signals that would tell you about its failure before the users notice, and for each of them an alert rule and a threshold. Then recall the last outage and check whether the order of investigation from this module would have led you from the symptom to the cause faster than it did then.',
+      'exit',
+    ),
   ],
 });

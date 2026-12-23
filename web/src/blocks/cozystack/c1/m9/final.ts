@@ -40,7 +40,7 @@ export const M9_FINAL_QUIZ: QuizItem[] = [
   {
     id: 'cozy.q.c1-m9f-bug',
     kind: 'bugfind',
-    prompt: bi('Команда хочет, чтобы фронтенд пережил отказ машины, и заказала для кластера front эту группу узлов. Через неделю единственная машина выключилась, и сайт не отвечал, пока KubeVirt не запустил её снова. Найдите строку, из-за которой сервис не пережил отказ.', 'The team wants the frontend to survive a machine failure and ordered this node group for cluster front. A week later the only machine went down, and the site did not answer until KubeVirt started it again. Find the line that kept the service from surviving the failure.'),
+    prompt: bi('Команда хочет, чтобы фронтенд продолжал работать при отказе машины, и заказала для кластера front эту группу узлов. Через неделю единственная машина выключилась, и сайт не отвечал, пока KubeVirt не запустил её снова. Найдите строку, из-за которой сервис при отказе остановился.', 'The team wants the frontend to survive a machine failure and ordered this node group for cluster front. A week later the only machine went down, and the site did not answer until KubeVirt started it again. Find the line that kept the service from surviving the failure.'),
     lang: 'yaml',
     code: `apiVersion: apps.cozystack.io/v1alpha1
 kind: KubernetesNodes
@@ -54,10 +54,10 @@ spec:
   instanceType: u1.medium`,
     bug: [8],
     why: {
-      8: bi('С `minReplicas: 1` cluster-autoscaler может держать в группе одну машину, а MachineHealthCheck в группе из одной машины не срабатывает: 50% от одной машины округляется до нуля. Для сервиса, который переживает отказ машины, нужно не меньше двух.', 'With `minReplicas: 1` the cluster autoscaler may keep one machine in the group, and the MachineHealthCheck does not act in a group of one: 50% of one machine rounds down to zero. A service that survives a machine failure needs at least two.'),
+      8: bi('С `minReplicas: 1` cluster-autoscaler может оставить в группе одну машину, а MachineHealthCheck в группе из одной машины не срабатывает: 50% от одной машины округляется до нуля. Сервису, который должен работать и при отказе машины, нужно не меньше двух.', 'With `minReplicas: 1` the cluster autoscaler may keep one machine in the group, and the MachineHealthCheck does not act in a group of one: 50% of one machine rounds down to zero. A service that survives a machine failure needs at least two.'),
       4: bi('Здесь всё верно, потому что имя `front-workers` начинается с имени кластера, как требует чарт.', 'This line is right: the name `front-workers` starts with the cluster’s name, as the chart requires.'),
-      9: bi('Здесь всё верно: верхняя граница не мешает держать две машины и оставляет cluster-autoscaler место для третьей.', 'This line is right: the upper bound does not prevent keeping two machines and leaves the cluster autoscaler room for a third.'),
-      10: bi('Здесь всё верно: размер машины не влияет на то, переживёт ли сервис отказ одной из них.', 'This line is right: the machine size does not decide whether the service survives the loss of one machine.'),
+      9: bi('Здесь всё верно: верхняя граница не мешает оставить две машины и оставляет cluster-autoscaler место для третьей.', 'This line is right: the upper bound does not prevent keeping two machines and leaves the cluster autoscaler room for a third.'),
+      10: bi('Здесь всё верно: размер машины не влияет на то, продолжит ли сервис работать при отказе одной из них.', 'This line is right: the machine size does not decide whether the service survives the loss of one machine.'),
     },
     concepts: ['cozy.machine-health-check', 'cozy.cluster-autoscaler'],
   },
@@ -116,5 +116,11 @@ export const m9Final = lesson({
       'review',
     ),
     moduleQuiz(9, M9_FINAL_QUIZ.map((q) => q.id)),
+    text(
+      'transfer',
+      'Перенесите это на свою работу. Подумайте о сервисе своей команды, которому нужен собственный кластер Kubernetes, и запишите, какие операторы или контроллеры ему нужны и почему приложений каталога не хватит, сколько машин понадобится в группе узлов при обычной и при пиковой нагрузке и поместится ли это вместе с подами control plane в квоту тенанта. Если не поместится, этот расчёт и станет вашей заявкой платформенной команде.',
+      'Now apply this to your own work. Think of a service of your team that needs a Kubernetes cluster of its own, and write down which operators or controllers it needs and why catalog applications will not do, how many machines the node group needs under normal and peak load, and whether that fits into the tenant quota together with the control plane pods. If it does not fit, this calculation becomes your request to the platform team.',
+      'exit',
+    ),
   ],
 });

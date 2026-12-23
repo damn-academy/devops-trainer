@@ -85,7 +85,7 @@ export const labDbExternal = lesson({
       ),
       text(
         'saw-off',
-        'Когда вы выключили поле `external`, чарт удалил Service, и адрес вернулся в пул: следующий Service типа LoadBalancer в платформе может получить его снова. Если аналитику доступ нужен постоянно, держите внешний адрес включённым, но выдайте ему отдельного пользователя с правами только на чтение, а пароль отзывайте, когда аналитик уходит из проекта; как это делается, показывал модуль 3.',
+        'Когда вы выключили поле `external`, чарт удалил Service, и адрес вернулся в пул: следующий Service типа LoadBalancer в платформе может получить его снова. Если аналитику доступ нужен постоянно, оставьте внешний адрес включённым, но выдайте ему отдельного пользователя с правами только на чтение, а пароль отзывайте, когда аналитик уходит из проекта; как это делается, показывал модуль 3.',
         'When you turned the field `external` off, the chart deleted the Service, and the address went back to the pool: the next LoadBalancer Service on the platform may get it again. If the analyst needs access all the time, keep the external address on but give them a separate read-only user, and revoke the password when the analyst leaves the project; module 3 showed how.',
         'review',
       ),
