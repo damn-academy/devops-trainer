@@ -3,8 +3,10 @@ import { h } from '../../core/dom';
 import { bi, t } from '../../core/i18n';
 import { renderInline, renderMd } from '../../core/markdown';
 import type { QuizItem, QText } from '../../core/types';
+import { instantiate } from './params';
 
-export function referenceAnswer(item: QuizItem, given?: unknown): HTMLElement {
+export function referenceAnswer(source: QuizItem, given?: unknown): HTMLElement {
+  const item = instantiate(source);
   const root = h('div.assessment-reference');
   const add = (text: QText) => root.append(h('p', {}, ...renderInline(t(text))));
   // The learner's own wrong choice comes first, with why it does not fit: the right answer alone does not say what was wrong.

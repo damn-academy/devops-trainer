@@ -69,6 +69,8 @@ const TL = {
   page: bi('Страница', 'Page'),
   step: bi('Документация', 'Documentation'),
   resetDone: bi('Машина возвращена к началу экрана', 'The machine is back at the start of this screen'),
+  resetHome: bi('Машина возвращена к началу упражнения, вы снова в домашнем каталоге.', 'The machine is back at the start of the exercise, and you are in your home directory again.'),
+  resetStart: bi('Машина возвращена к началу упражнения.', 'The machine is back at the start of the exercise.'),
   loading: bi('Запускаю машину…', 'Starting the machine…'),
   chips: bi('Команда', 'Command'),
   sample: bi('Вывод настоящего кластера на эти команды:', 'What a real cluster printed for these commands:'),
@@ -525,7 +527,10 @@ export function mountLab(root: HTMLElement, o: LabOptions): Mounted {
     if (!window.confirm(t(bi('Вернуть машину к исходному состоянию? Изменения файлов и настроек будут потеряны.', 'Restore the initial machine state? File and configuration changes will be lost.')))) return;
     await machine.restore(startSnap);
     store.saveSnapshot(o.key, startSnap, 0);
-    term?.reset();
+    // Say so in the terminal too: the prompt alone does not show that the shell is back home.
+    const after = machine.factsSync();
+    const atHome = !!after.vars.HOME && after.cwd === after.vars.HOME;
+    term?.reset(t(atHome ? TL.resetHome : TL.resetStart));
     afterReset = passed.size > 0;
     resetNote.textContent = t(TL.resetKept);
     resetNote.hidden = !afterReset;

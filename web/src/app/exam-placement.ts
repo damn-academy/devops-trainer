@@ -2,12 +2,12 @@
 // 10 §3.5). The learner claims a level; for that level the block's
 // placement tasks run one at a time: quiz items without feedback and
 // sandbox tasks checked by the state of the machine. No hints, no mentor.
-// Pass = 80% (rounded up) and every key task; a right answer marked
-// "guessing" does not count. Failed tasks become gaps, never a silent
+// Pass = 80% (rounded up) and every key task. Failed tasks become gaps, never a silent
 // downgrade; a retake opens in 72 hours with another variant.
 
 import { mountRealCard, mountRealLab } from './real/panel';
 import { referenceAnswer } from '../engine/quiz/review';
+import { instantiate } from '../engine/quiz/params';
 import { readDraft, writeDraft, clearDraft } from '../core/draft';
 import { renderInline } from '../core/markdown';
 import { clear, put, h, icon } from '../core/dom';
@@ -15,7 +15,7 @@ import { bi, count, fmt, lang, t, UI, type Bi } from '../core/i18n';
 import { registry } from '../core/registry';
 import { href, navigate } from '../core/router';
 import { store } from '../core/store';
-import { LEVELS, type Confidence, type Level, type Mounted, type PlacementTask } from '../core/types';
+import { LEVELS, type Level, type Mounted, type PlacementTask } from '../core/types';
 import { nextVariant, retakeState, scorePlacement, tasksOf, type PlacementAnswer } from '../engine/quiz/placement';
 import { mountQuiz } from '../engine/quiz/render';
 import { conceptLink, emptyState, prose, setTitle, type Page } from './common';
@@ -40,14 +40,13 @@ const P = {
   key: bi('обязательное для подтверждения уровня', 'required to confirm the level'),
   practice: bi('практика в песочнице', 'sandbox practice'),
   next: bi('Дальше', 'Next'),
-  skip: bi('Пропустить', 'Skip'),
+  skip: bi('Не знаю, пропустить', 'I don\'t know, skip'),
   finish: bi('Завершить проверку', 'Finish the check'),
   passed: bi('Уровень подтверждён', 'Level confirmed'),
   passedGaps: bi('Зачтено, кроме нескольких тем', 'Confirmed, except a few topics'),
   notYet: bi('Эти темы пройдём вместе', 'We will go through these topics together'),
   gapsLine: bi('Темы, уроки по которым откроются и на вашем уровне:', 'Topics whose lessons open even at your level:'),
   details: bi('Подробности', 'Details'),
-  guessedLine: bi('Верно, но с пометкой «угадываю» — не засчитано:', 'Right but marked “guessing” — not counted:'),
   choose: bi('Уровень не понижается сам. Выберите, как идти дальше:', 'Your level is never lowered for you. Choose how to go on:'),
   lower: bi('Блок на уровне «{l}»', 'The block at “{l}”'),
   stay: bi('Остаться на уровне «{l}» с обязательными уроками по этим темам', 'Stay at “{l}” with the lessons on these topics required'),
@@ -65,7 +64,7 @@ function fmtDate(iso: string): string {
 }
 
 function taskPrompt(p: PlacementTask): string {
-  return p.kind === 'quiz' ? t(p.item.prompt) : t(p.task.prompt);
+  return p.kind === 'quiz' ? t(instantiate(p.item).prompt) : t(p.task.prompt);
 }
 
 export function placementPage(id: string): Page {
@@ -138,8 +137,8 @@ export function placementPage(id: string): Page {
             feedback: false,
             md: (x) => prose(x),
             onAnswered: (g) => {
-              const conf = (store.state.quiz[p.item.id]?.confidence.slice(-1)[0] ?? 1) as Confidence;
-              answers.set(p.id, { id: p.id, right: g.correct, guessed: conf === 1 });
+              // `guessed: false` marks the task as answered, not skipped (see the all-skipped check in done()).
+              answers.set(p.id, { id: p.id, right: g.correct, guessed: false });
               save();
               nextBtn.disabled = false;
               save();
@@ -194,7 +193,7 @@ export function placementPage(id: string): Page {
         ),
         h('div.pl-tags', {}, p.key ? h('span.badge.key', {}, t(P.key)) : null, p.kind === 'task' && !p.realEvidence ? h('span.badge', {}, icon('term'), ' ', t(P.practice)) : null),
         host,
-        h('p.task-guide', {}, t(bi('После ответа или выполнения цели нажмите «Дальше», а на последнем задании — «Завершить проверку». Кнопка «Пропустить» оставляет задание без зачёта. Итоги появятся после последнего задания.', 'After answering or completing the goal, press “Next”; on the last task, press “Finish the check”. “Skip” leaves a task uncredited. Results appear after the final task.'))),
+        h('p.task-guide', {}, t(bi('После ответа или выполнения цели нажмите «Дальше», а на последнем задании — «Завершить проверку». Кнопка «Не знаю, пропустить» оставляет задание без зачёта. Итоги появятся после последнего задания.', 'After answering or completing the goal, press “Next”; on the last task, press “Finish the check”. “I don\'t know, skip” leaves a task uncredited. Results appear after the final task.'))),
         h('div.pl-actions', {}, skipBtn, nextBtn),
       );
     };
@@ -233,7 +232,6 @@ export function placementPage(id: string): Page {
       h('summary', {}, t(P.details)),
       h('button.btn.ghost.small', { type: 'button', onclick: choose }, t(bi('Выбрать новую проверку', 'Choose a new check'))),
       h('p.small', {}, `${r.counted} / ${r.total} (${Math.round(r.score * 100)}%), ${t(bi('нужно', 'needed'))} ${r.needed}; ${r.keysOk ? t(bi('все обязательные выполнены', 'every required task done')) : t(bi('не все обязательные выполнены', 'not every required task done'))}; ${t(P.time)} ${Math.max(1, Math.round(ms / 60000))} ${t(bi('мин', 'min'))}`),
-      r.guessed.length ? h('p.small', {}, t(P.guessedLine), ' ', r.guessed.map((x) => taskPrompt(tasks.find((y) => y.id === x)!)).join('; ')) : null,
       h('ul.placement-results', {}, ...tasks.map((x) => h('li', { class: r.failed.includes(x.id) ? 'err' : 'ok' }, h('span.st-icon', { 'aria-hidden': 'true' }, r.failed.includes(x.id) ? '·' : '✓'), h('div', {}, ...renderInline(taskPrompt(x)), x.kind === 'quiz' ? referenceAnswer(x.item) : null, reasons.has(x.id) ? h('p.small.pl-why', {}, ...renderInline(t(reasons.get(x.id)!))) : null)))),
     );
     if (r.passed) {

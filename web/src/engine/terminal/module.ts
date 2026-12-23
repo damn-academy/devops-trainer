@@ -20,6 +20,7 @@ import { USER_COMMANDS } from './commands/users';
 import { PROGRAMS, isBgError, type SimMachine } from './shell';
 import { CAP_FULL, capHex } from './kernel';
 import { FALLBACK } from './registry';
+import { MANUAL_DOCS } from './manpages';
 import './bridge';
 
 /**
@@ -54,5 +55,6 @@ for (const c of [...SYSTEM_COMMANDS, ...PROC_COMMANDS]) if (['ip', 'ss', 'curl',
 
 export default defineModule({
   commands: ALL_COMMANDS,
+  docs: MANUAL_DOCS,
   setup: [linuxSetup],
 });

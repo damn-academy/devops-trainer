@@ -465,7 +465,14 @@ export const textQuiz: QuizItem[] = [
     concepts: ['orient.command', 'orient.file'],
     prompt: bi('Запишите в файл `hello.txt` строку `hello`. Напечатайте всю строку команды целиком.', 'Write the line `hello` into the file `hello.txt`. Type the whole command line.'),
     setup: { hostname: 'trainer' },
-    check: { when: "files['/home/learner/hello.txt'].text~'hello'" },
+    answers: ['echo hello > hello.txt'],
+    check: {
+      when: "files['/home/learner/hello.txt'].text~'hello'",
+      fail: [
+        { if: "!files['/home/learner/hello.txt']", say: bi('Файл `hello.txt` не создан.', 'The file `hello.txt` was not created.') },
+        { if: "files['/home/learner/hello.txt']", say: bi('В файле `hello.txt` нет строки `hello`.', 'The file `hello.txt` has no line `hello`.') },
+      ],
+    },
     misconceptions: [{ match: '^echo hello$', why: bi('Так строка напечатается на экране. Чтобы она попала в файл, после неё нужно поставить знак `>` и имя файла.', 'This prints the line on the screen. To send it to a file, add the `>` sign and the file name.') }],
     explain: bi('Команда `echo` печатает то, что ей передали, а знак `>` отправляет напечатанное не на экран, а в файл. Если такого файла ещё не было, он появится.', '`echo` prints what it is given, and the `>` sign sends the printout not to the screen but to a file. If the file did not exist, it appears.'),
   },

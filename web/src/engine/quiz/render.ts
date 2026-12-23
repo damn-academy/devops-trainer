@@ -5,6 +5,7 @@
 
 import { answeredQuiz, externalButton } from '../ai/external-panel';
 import { shuffle } from './shuffle';
+import { instantiate, seedFor } from './params';
 export { shuffle };
 import { clear, h, icon } from '../../core/dom';
 import { bi, t, UI, type Bi } from '../../core/i18n';
@@ -56,7 +57,9 @@ const qtext = (q: QText, cls = ''): HTMLElement => (typeof q === 'string' ? h(`c
  * the answer counted, but no option was selected); `fresh` mounts it empty,
  * as the retry button does.
  */
-export function mountQuiz(root: HTMLElement, item: QuizItem, ctx: QuizCtx, fresh = false): Mounted {
+export function mountQuiz(root: HTMLElement, source: QuizItem, ctx: QuizCtx, fresh = false): Mounted {
+  // A calculation card gets its numbers here; the retry below mounts the drawn card, so the numbers stay.
+  const item = instantiate(source, seedFor(source.id, ctx.context));
   const md = ctx.md ?? ((b: Bi) => renderMd(t(b)));
   const showFeedback = ctx.feedback ?? (ctx.context === 'lesson' || ctx.context === 'review');
   // Confidence marks were removed from the interface; answers are recorded as "I think so".
@@ -307,7 +310,7 @@ export function mountQuiz(root: HTMLElement, item: QuizItem, ctx: QuizCtx, fresh
       return;
     }
     feedback.append(
-      h('p.q-result', { class: g.correct ? 'ok' : 'err' }, h('span.st-icon', { 'aria-hidden': 'true' }, g.correct ? '✓' : '⨯'), t(g.correct ? UI.correct : UI.wrong), !g.correct && g.score > 0 ? h('span.muted', {}, t(bi(' · Часть ответа верна.', ' · Part of the answer is correct.'))) : null),
+      h('p.q-result', { class: g.correct ? 'ok' : 'err' }, h('span.st-icon', { 'aria-hidden': 'true' }, g.correct ? '✓' : '⨯'), g.reason && !g.correct ? h('span', {}, ...renderInline(t(g.reason))) : t(g.correct ? UI.correct : UI.wrong), !g.correct && g.score > 0 ? h('span.muted', {}, t(bi(' · Часть ответа верна.', ' · Part of the answer is correct.'))) : null),
       ...g.feedback.map((b) => h('div.q-why', {}, md(b))),
     );
     if (extra) feedback.append(extra);
@@ -374,7 +377,7 @@ export function mountQuiz(root: HTMLElement, item: QuizItem, ctx: QuizCtx, fresh
     const r = pending instanceof Promise ? await pending : pending;
     const first = attempts === 0;
     attempts++;
-    store.record({ kind: 'quiz.answer', item: item.id, correct: r.g.correct, score: r.g.score, confidence, first, concepts: item.concepts ?? [], context: ctx.context, ...(ctx.context === 'lesson' ? { answer: a } : {}) });
+    store.record({ kind: 'quiz.answer', item: item.id, correct: r.g.correct, score: r.g.score, confidence, first, concepts: item.concepts ?? [], context: ctx.context, ...(ctx.context === 'lesson' || ctx.context === 'review' ? { answer: a } : {}) });
     present(a, r);
     ctx.onAnswered?.(r.g, first, a);
   });

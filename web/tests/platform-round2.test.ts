@@ -63,7 +63,7 @@ it('resumes placement and does not charge a completely skipped attempt', () => {
   const page = placementPage('orient'); const prior = store.state.placement.orient?.length ?? 0;
   page.el.querySelector<HTMLButtonElement>('.level-card')!.click();
   const second = placementPage('orient'); expect(second.el.querySelector('.pl-count')?.textContent).toContain('1');
-  while (second.el.querySelector('.pl-count')) button(second.el, 'Пропустить').click();
+  while (second.el.querySelector('.pl-count')) button(second.el, 'Не знаю, пропустить').click();
   expect(store.state.placement.orient?.length ?? 0).toBe(prior);
   page.dispose?.(); second.dispose?.();
 });
