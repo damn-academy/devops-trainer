@@ -26,7 +26,7 @@
 
 import { h } from '../../../../../core/dom';
 import { bi, t, type Bi } from '../../../../../core/i18n';
-import { el, envelope, mover, path, rect, text, type Frame, type Params, type Pt, type Scene } from '../../../../deep/explainers/kit';
+import { el, envelope, mover, path, shortOf, rect, text, type Frame, type Params, type Pt, type Scene } from '../../../../deep/explainers/kit';
 
 type Spot = 'team' | 'api' | 'cp';
 type NodeState = 'ready' | 'notready' | 'new';
@@ -388,7 +388,9 @@ function draw(g: SVGGElement, f: Frame<TwoState>, v: { animate: boolean; p: Para
 
   // links between the two clusters: a control plane pod is the API server, a machine is a node
   if (s.front) {
-    const cp0 = cpBox(lo, 0);
+    // The line leaves the control plane pod that still runs, so a stopped pod never looks like the API server.
+    const live = Array.from({ length: s.cpWanted }, (_, i) => i).find((i) => s.cp > 0 && s.platDown !== (s.cpNode[i] ?? i)) ?? 0;
+    const cp0 = cpBox(lo, live);
     const cls = s.api ? 'wire-dash' : 'wire-err';
     if (lo.lane !== undefined) add(path(`M${cp0.x} ${cp0.y + cp0.h / 2} H${lo.lane} V${a.y + a.h / 2} H${a.x}`, cls));
     // On a wide screen the line leaves the top of the first control plane pod and runs between the namespace label and the etcd box, so it crosses neither.
@@ -401,7 +403,7 @@ function draw(g: SVGGElement, f: Frame<TwoState>, v: { animate: boolean; p: Para
     if (st === null) return;
     const vb = vmBox(lo, i);
     const nb = nodeBox(lo, i);
-    const cls = st === 'notready' ? 'wire-err' : 'wire-thin';
+    const cls = st === 'notready' ? 'wire-err' : 'wire-dash';
     const under = vb.y + vb.h + 6 + i * 4;
     if (v.narrow) {
       const lane = lo.size.w - 6 - i * 3;
@@ -418,7 +420,9 @@ function draw(g: SVGGElement, f: Frame<TwoState>, v: { animate: boolean; p: Para
     text(tb.x + tb.w / 2, tb.y + 21, t(bi('команда «Заказы», kubectl', 'the Orders team, kubectl')), 'dx-small', 0, 'middle')));
   if (s.at) {
     const from = s.from ? spot(lo, s.from) : undefined;
-    g.append(mover(from, spot(lo, s.at), { narrow: !!v.narrow, p: v.p, animate: v.animate }, envelope(['kubectl get nodes', '--kubeconfig front'], '', 150)));
+    // A request the API server does not answer stops short of its box, so the box's state stays readable, and turns red.
+    const to = s.at === 'api' && !s.api ? shortOf(from, spot(lo, s.at), 46) : spot(lo, s.at);
+    g.append(mover(from, to, { narrow: !!v.narrow, p: v.p, animate: v.animate }, envelope(['kubectl get nodes', '--kubeconfig front'], s.at === 'api' && !s.api ? 'kill' : '', 150)));
   }
 }
 
@@ -482,7 +486,7 @@ export const twoScene: Scene<TwoState> = {
   ],
   exclusiveBreaks: bi('Всё работает', 'Everything works'),
   breaksAfter: 'deploy',
-  breaksLocked: bi('Поломки откроются, когда вы дойдёте до шага с подами web.', 'The breaks open once you reach the step with the pods of web.'),
+  breaksLocked: bi('Поломки откроются, когда вы дойдёте до шага с подами web.', 'The failure scenarios unlock once you reach the step with the pods of web.'),
   asks: [
     {
       id: 'cp-one',
@@ -554,8 +558,9 @@ export const twoScene: Scene<TwoState> = {
   size: (narrow) => layoutOf(narrow).size,
   jump(c, frames) {
     const at = (id: string) => frames.findIndex((f) => f.id === id);
-    if (c.kind === 'param' && c.id === 'cp') return at('cp');
-    if (c.kind === 'param' && c.id === 'workers') return at('join');
+    // With a break on, a changed parameter goes straight to the fault, so the reader compares the outcomes.
+    if (c.kind === 'param' && c.id === 'cp') return at('cp-lost') >= 0 ? at('cp-lost') : at('cp');
+    if (c.kind === 'param' && c.id === 'workers') return at('vm-lost') >= 0 ? at('vm-lost') : at('join');
     if (c.kind === 'param' && c.id === 'web') return at('deploy');
     if (c.kind === 'break' && c.on) return at(c.id === 'cp-node' ? 'cp-lost' : 'vm-lost');
     return undefined;
@@ -574,7 +579,7 @@ export const twoScene: Scene<TwoState> = {
       const pending = frames.find((f) => f.id === 'evict')!.state.pods.some((n) => n < 0);
       return pending
         ? { ok: false, text: bi('Сайт не отвечал, пока KubeVirt не запустил единственную машину группы снова. Увеличьте число машин в группе и выключите узел ещё раз.', 'The site did not answer until KubeVirt started the group’s only machine again. Raise the number of machines in the group and take the node down again.') }
-        : { ok: true, text: bi('Сайт продолжил работать после потери машины: поды переехали на другие узлы, а MachineHealthCheck заменил машину новой. Попробуйте ту же поломку с одной машиной в группе.', 'The site survived the loss of a machine: the pods moved to other nodes, and the MachineHealthCheck replaced the machine with a new one. Try the same break with one machine in the group.') };
+        : { ok: true, text: bi('Сайт продолжил работать после потери машины: поды переехали на другие узлы, а MachineHealthCheck заменил машину новой. Попробуйте ту же поломку с одной машиной в группе.', 'The site survived the loss of a machine: the pods moved to other nodes, and the MachineHealthCheck replaced the machine with a new one. Try the same failure with one machine in the group.') };
     }
     return null;
   },

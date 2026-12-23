@@ -32,7 +32,7 @@ export const M10_FINAL_QUIZ: QuizItem[] = [
       { id: 'tls', left: bi('`curl: (60) SSL certificate problem`, а с ключом -k curl получает код `200`', '`curl: (60) SSL certificate problem`, and `200` with -k'), right: bi('в кластере front нет сертификата для имени', 'cluster front has no certificate for the name') },
       { id: '308', left: bi('`308` при запросе по http://', '`308` for an http:// request'), right: bi('у Ingress `web` есть раздел `tls`', 'Ingress `web` has a `tls` section') },
     ],
-    explain: bi('Каждый код ответа выдаёт свой участок пути: 404 — ingress тенанта без правила, 503 и 308 — ingress-nginx кластера front. Ошибку сертификата curl печатает и у ingress тенанта без правила, но там с ключом -k он получил бы 404; код 200 с ключом -k значит, что запрос дошёл до кластера front, а тот предъявил встроенный сертификат контроллера.', 'Each answer code comes from its own part of the path: 404 from the tenant ingress with no rule, 503 and 308 from the ingress-nginx of cluster front. curl prints a certificate error at the tenant ingress with no rule too, but there it would get 404 with -k; a 200 with -k means the request reached cluster front, and front showed the controller’s built-in certificate.'),
+    explain: bi('Каждый код ответа выдаёт свой участок пути: 503 и 308 — ingress-nginx кластера front, а 404 — контроллер без правила для имени; здесь Ingress в кластере front есть, поэтому 404 дал ingress тенанта. Ошибку сертификата curl печатает и у ingress тенанта без правила, но там с ключом -k он получил бы 404; код 200 с ключом -k значит, что запрос дошёл до кластера front, а тот предъявил встроенный сертификат контроллера.', 'Each response code comes from its own part of the path: 503 and 308 from the ingress-nginx of cluster front, and 404 from a controller with no rule for the name; here cluster front has its Ingress, so the 404 came from the tenant ingress. curl prints a certificate error at the tenant ingress with no rule too, but there it would get 404 with -k; a 200 with -k means the request reached cluster front, and front showed the controller’s built-in certificate.'),
     concepts: ['cozy.ingress-proxied'],
   },
   {
@@ -55,7 +55,7 @@ spec:
     bug: [12],
     why: {
       12: bi('Роль называется `ingress-nginx`: по ней узлы получают метку `node-role.kubernetes.io/ingress-nginx`, и только на таких узлах работает DaemonSet контроллера. С ролью `ingress` метка другая, и контроллеру негде работать.', 'The role is called `ingress-nginx`: it gives the nodes the label `node-role.kubernetes.io/ingress-nginx`, and the controller’s DaemonSet runs only on such nodes. With the role `ingress` the label is different, and the controller has nowhere to run.'),
-      4: bi('Здесь всё верно, потому что чарт требует называть группу `<кластер>-<группа>`, и имя `front-workers` так и построено.', 'This line is right, because the chart requires the group to be named `<cluster>-<pool>`, and `front-workers` is built that way.'),
+      4: bi('Здесь всё верно, потому что чарт требует называть группу `<кластер>-<группа>`, и имя `front-workers` так и построено.', 'This line is right, because the chart requires the group to be named `<cluster>-<group>`, and `front-workers` is built that way.'),
       7: bi('Здесь всё верно, потому что поле `cluster` связывает группу узлов с кластером front.', 'This line is right, because the field `cluster` ties the node group to cluster front.'),
       5: bi('Здесь всё верно, потому что группа узлов находится в пространстве имён тенанта вместе с кластером.', 'This line is right, because the node group is in the tenant’s namespace together with the cluster.'),
     },
@@ -65,8 +65,8 @@ spec:
     'cozy.q.c1-m10f-lb',
     bi(`Команда перевела кластер front в режим LoadBalancer, и Service контроллера получил адрес ${NAMES.lbIp}. Тестировщик запускает \`curl -k -sS -o /dev/null -w '%{http_code}\\n' https://${NAMES.frontHost}/\`. Что он увидит и почему?`, `The team switched cluster front to LoadBalancer mode, and the controller’s Service got the address ${NAMES.lbIp}. The tester runs \`curl -k -sS -o /dev/null -w '%{http_code}\\n' https://${NAMES.frontHost}/\`. What will they see, and why?`),
     options(
-      [bi(`404: имя в sslip.io по-прежнему ведёт к ${NAMES.ingressIp}, а правила для front в ingress тенанта больше нет`, `404: the sslip.io name still leads to ${NAMES.ingressIp}, and the tenant ingress no longer has a rule for front`), bi('В режиме LoadBalancer чарт не создаёт правила с ssl-passthrough. Имя нужно связать с новым адресом записью DNS или взять имя с этим адресом.', 'In LoadBalancer mode the chart creates no rule with ssl-passthrough. The name has to be tied to the new address with a DNS record, or a name holding that address has to be used.')],
-      [bi('200: платформа сама перенаправит имя на новый адрес', '200: the platform redirects the name to the new address itself'), bi('Адрес записан в самом имени sslip.io, и платформа его не меняет.', 'The address is written in the sslip.io name itself, and the platform does not change it.')],
+      [bi(`404: имя ведёт к ${NAMES.ingressIp}, где правила для front больше нет`, `404: the name points to ${NAMES.ingressIp}, which no longer has a rule for front`), bi('В режиме LoadBalancer чарт не создаёт правила с ssl-passthrough. Имя нужно связать с новым адресом записью DNS или взять имя с этим адресом.', 'In LoadBalancer mode the chart creates no rule with ssl-passthrough. The name has to be tied to the new address with a DNS record, or a name holding that address has to be used.')],
+      [bi('200: платформа сама перенаправит имя на новый адрес контроллера', '200: the platform redirects the name to the controller’s new address itself'), bi('Адрес записан в самом имени sslip.io, и платформа его не меняет.', 'The address is written in the sslip.io name itself, and the platform does not change it.')],
       [bi('503: контроллер кластера front ещё не запустился', '503: the controller of cluster front has not started yet'), bi('Запрос до кластера front не дойдёт, потому что остановится в ingress тенанта.', 'The request does not reach cluster front, because it stops in the tenant ingress.')],
     ),
     ['cozy.ingress-proxied', 'cozy.app-hostname'],
@@ -105,7 +105,7 @@ spec:
     template: `kubectl patch postgres reports -n tenant-academy --type merge -p '{"spec":{"___":true}}'`,
     answers: ['external'],
     misconceptions: [
-      { match: '"public"', why: bi('Поле называется `external`, как во всех приложениях каталога.', 'The field is called `external`, as in every catalog application.') },
+      { match: '"public"', why: bi('Поле называется `external`, как у Postgres, Redis, Kafka и других приложений каталога, которые можно открыть наружу.', 'The field is called `external`, as in Postgres, Redis, Kafka and the other catalog applications that can be exposed outside.') },
       { match: '"expose"', why: bi('Поля `expose` у Postgres нет; внешний адрес включает `external`.', 'Postgres has no field `expose`; `external` turns the external address on.') },
       { match: '"(loadBalancer|LoadBalancer)"', why: bi('Тип Service выбирает чарт, а пользователь только включает поле `external`.', 'The chart picks the Service type, and the user only turns on the field `external`.') },
     ],
