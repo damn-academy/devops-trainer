@@ -1,4 +1,4 @@
-// Module 3, lab lesson «Лабораторная: тенант для команды» (lab c0.tenant):
+// Module 3, lab lesson «Лабораторная работа «Тенант для команды»» (lab c0.tenant):
 // the learner fills in the quota of tenant academy (8 CPU, 16 GiB, 60 GiB),
 // finds its namespace, ingress label and tenant-quota, sees the tenant admin
 // refused, creates the child teama as the super-admin, sees the hierarchical
@@ -38,7 +38,7 @@ tenant-quota-allocated   requests.storage: 0/60Gi                               
 export const labTenant: Lesson = {
   id: 'cozystack-fundamentals.lab-tenant',
   block: BLOCK,
-  title: bi('Лабораторная: тенант для команды', 'Lab: a tenant for a team'),
+  title: bi('Лабораторная работа «Тенант для команды»', 'Lab: a tenant for a team'),
   summary: bi(
     'Вы дописываете манифест тенанта academy с квотой и создаёте его, находите его пространство имён, метку ingress и объект квоты, убеждаетесь, что администратор тенанта не может создать дочерний тенант, создаёте дочерний тенант teama от имени суперадминистратора и проверяете, как квота academy делится между дочерними тенантами.',
     'You finish the manifest of tenant academy with its quota and create it, find its namespace, ingress label and quota object, make sure a tenant administrator cannot create a child tenant, create the child tenant teama as the super-admin and check how academy’s quota is shared between child tenants.',

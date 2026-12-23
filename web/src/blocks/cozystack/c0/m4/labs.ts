@@ -32,7 +32,7 @@ postgres-orders-2   Bound    pvc-f3250108-99ea-421b-83d1-2d6cb54a12af   2Gi     
 export const labPostgresConsole: Lesson = {
   id: 'cozystack-fundamentals.lab-postgres-console',
   block: BLOCK,
-  title: bi('Лабораторная: Postgres из консоли', 'Lab: Postgres from the console'),
+  title: bi('Лабораторная работа «Postgres из консоли»', 'Lab: Postgres from the console'),
   summary: bi(
     'От имени администратора тенанта academy вы заказываете в консоли Cozystack базу Postgres `orders`, ждёте, когда она станет готова, находите два её экземпляра на разных узлах и записываете в базу первую строку.',
     'As the administrator of tenant academy you order the Postgres database `orders` in the Cozystack console, wait until it is ready, find its two instances on different nodes and write the first row into the database.',
@@ -96,7 +96,7 @@ No resources found in tenant-academy namespace.`;
 export const labPostgresKubectl: Lesson = {
   id: 'cozystack-fundamentals.lab-postgres-kubectl',
   block: BLOCK,
-  title: bi('Лабораторная: тот же заказ через kubectl', 'Lab: the same order with kubectl'),
+  title: bi('Лабораторная работа «Тот же заказ через kubectl»', 'Lab: the same order with kubectl'),
   summary: bi(
     'От имени администратора тенанта academy вы дописываете манифест базы Postgres `reports` и заказываете её через kubectl, следите за её условиями, находите Service для записи, выпускаете пароль пользователя базы через Credentials API, удаляете приложение вместе с его экземплярами, Service и объектами Credential, находите причину, по которой не стала готовой база `ledger`, и исправляете её заказ, а затем сами пишете манифест базы `audit`.',
     'As the administrator of tenant academy you finish the manifest of the Postgres database `reports` and order it with kubectl, follow its conditions, find the Service for writes, issue a database user’s password through the Credentials API, delete the application together with its instances, Services and Credential objects, find out why the database `ledger` did not become ready and fix its order, and then write the manifest of the database `audit` yourself.',
