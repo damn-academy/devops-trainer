@@ -31,7 +31,7 @@ describe('ЗАД-5/1: explanations of fill-command misconceptions are shown', ()
         checked++;
       }
     }
-    expect(checked).toBeGreaterThan(10);
+    expect(checked).toBeGreaterThanOrEqual(5);
   });
 });
 

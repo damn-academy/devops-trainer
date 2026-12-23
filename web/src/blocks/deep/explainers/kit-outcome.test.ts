@@ -68,7 +68,8 @@ describe('the explainer kit', () => {
     press('End');
     expect(host.querySelector('.task-completion')!.textContent).toBe('Всё прошло.');
     (host.querySelector('[data-dx-key="brk-x"]') as HTMLInputElement).click();
-    expect(host.querySelector('.task-completion')!.textContent).toBe('Остановилось на третьем шаге.');
+    // The kit's text goes through the typographer: a short preposition keeps its word with a no-break space.
+    expect(host.querySelector('.task-completion')!.textContent).toBe('Остановилось на\u00a0третьем шаге.');
     m.dispose(); host.remove();
   });
 
