@@ -191,6 +191,14 @@ spec:
         image: nginx:1.27
         ports:
         - containerPort: 80
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 80
 ---
 apiVersion: v1
 kind: Service

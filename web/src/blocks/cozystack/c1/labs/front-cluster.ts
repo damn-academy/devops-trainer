@@ -32,6 +32,14 @@ spec:
         image: nginx:1.27
         ports:
         - containerPort: 80
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 80
 ---
 apiVersion: v1
 kind: Service
@@ -64,6 +72,14 @@ spec:
         image: nginx:1.27
         ports:
         - containerPort: 80
+        resources:
+          requests:
+            cpu: 50m
+            memory: 64Mi
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 80
 ---
 apiVersion: v1
 kind: Service
@@ -121,8 +137,8 @@ export const frontCluster: CozyLab = {
       minutes: '0–12',
       body: [
         bi(
-          'Файл `front.kubeconfig` из прошлой лабораторной уже лежит в домашней папке, и команды с ним уходят в кластер `front`, где вы администратор. В заготовке `web.yaml` описаны Deployment `web` и Service `web`. Откройте её командой `nano web.yaml` и впишите два пода, метку `app: web`, по которой Deployment узнаёт свои поды, ту же метку в селекторе Service и порт 80.',
-          'The file `front.kubeconfig` from the previous lab is already in the home folder, and commands with it go to cluster `front`, where you are an administrator. The draft `web.yaml` describes Deployment `web` and Service `web`. Open it with `nano web.yaml` and fill in two pods, the label `app: web` by which the Deployment knows its pods, the same label in the Service’s selector and port 80.',
+          'Файл `front.kubeconfig` из прошлой лабораторной уже лежит в домашней папке, и команды с ним уходят в кластер `front`, где вы администратор. В заготовке `web.yaml` описаны Deployment `web` и Service `web`. Откройте её командой `nano web.yaml` и впишите два пода, метку `app: web`, по которой Deployment узнаёт свои поды, ту же метку в селекторе Service и порт 80. Запросы ресурсов (`resources.requests`) и проба готовности (`readinessProbe`) в заготовке уже есть: по запросам скедулер выбирает узел, а cluster-autoscaler понимает, что подам не хватает места, и Service отправляет запросы только подам, которые прошли пробу.',
+          'The file `front.kubeconfig` from the previous lab is already in the home folder, and commands with it go to cluster `front`, where you are an administrator. The draft `web.yaml` describes Deployment `web` and Service `web`. Open it with `nano web.yaml` and fill in two pods, the label `app: web` by which the Deployment knows its pods, the same label in the Service’s selector and port 80. The resource requests (`resources.requests`) and the readiness probe (`readinessProbe`) are already in the draft: the scheduler picks a node by the requests, the cluster autoscaler sees from them that pods have no room, and the Service sends requests only to pods that passed the probe.',
         ),
         bi(
           'Примените файл в кластере `front` командой `kubectl --kubeconfig front.kubeconfig apply -f web.yaml` и дождитесь, пока оба пода станут готовы: `kubectl --kubeconfig front.kubeconfig rollout status deployment/web`. Строка над терминалом показывает, в какой кластер ушла последняя команда. Без kubeconfig та же команда ушла бы в кластер платформы, где администратор тенанта не может создавать Deployment в пространстве имён `default`.',
