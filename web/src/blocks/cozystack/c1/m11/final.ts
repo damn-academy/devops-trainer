@@ -49,8 +49,8 @@ export const M11_FINAL_QUIZ: QuizItem[] = [
       `After a morning commit the frontend stopped updating. What happened, if Flux’s state in cluster \`front\` looks like this?\n\n\`\`\`\n${PATH_ERR}\n\`\`\``,
     ),
     options(
-      [bi('В Kustomization `front-apps` поле `path` указывает на папку `frontt`, которой нет в репозитории', 'The field `path` of the Kustomization `front-apps` points to a folder `frontt` that does not exist in the repository'), bi('Версия репозитория скачана, и Kustomization `platform` её применила, а `front-apps` не нашла в ней своей папки. Кластер остаётся в последнем применённом состоянии, пока путь не исправят.', 'The repository revision was downloaded, and the Kustomization `platform` applied it, while `front-apps` did not find its folder in it. The cluster stays in its last applied state until the path is fixed.')],
-      [bi('Git-сервер недоступен, и Flux не скачал новую версию', 'The Git server is unreachable, and Flux did not download the new revision'), bi('Обе Kustomization видят одну и ту же версию `main@sha1:4c1d9e2a`, и `platform` её применила, значит версия скачана.', 'Both Kustomizations see the same revision `main@sha1:4c1d9e2a`, and `platform` applied it, so the revision was downloaded.')],
+      [bi('В `path` у `front-apps` опечатка: папки `frontt` в репозитории нет', 'The `path` of `front-apps` has a typo: there is no folder `frontt` in the repository'), bi('Версия репозитория скачана, и Kustomization `platform` её применила, а `front-apps` не нашла в ней своей папки. Кластер остаётся в последнем применённом состоянии, пока путь не исправят.', 'The repository revision was downloaded, and the Kustomization `platform` applied it, while `front-apps` did not find its folder in it. The cluster stays in its last applied state until the path is fixed.')],
+      [bi('Git-сервер недоступен, и Flux не скачал новую версию репозитория', 'The Git server is unreachable, and Flux did not download the new revision of the repository'), bi('Обе Kustomization видят одну и ту же версию `main@sha1:4c1d9e2a`, и `platform` её применила, значит версия скачана.', 'Both Kustomizations see the same revision `main@sha1:4c1d9e2a`, and `platform` applied it, so the revision was downloaded.')],
       [bi('Сверка `front-apps` приостановлена командой `flux suspend`', 'The reconciliation of `front-apps` was suspended with `flux suspend`'), bi('В столбце SUSPENDED у `front-apps` стоит False.', 'The SUSPENDED column of `front-apps` says False.')],
       [bi('У Flux нет прав в кластере `front`', 'Flux has no rights in cluster `front`'), bi('Сообщение говорит о файловой системе: папки нет в скачанной версии, а до обращения к API-серверу дело не дошло.', 'The message is about the file system: the folder is missing from the downloaded revision, and Flux never got as far as the API server.')],
     ),
@@ -116,7 +116,7 @@ spec:
 export const m11Final = lesson({
   slug: 'm11-final',
   title: finalTitle(11),
-  summary: bi('Тест модуля проверяет, как вместе работают GitRepository и Kustomization, откат ручной правки к значению из Git, удаление по `prune` и заказы платформы из Git.', 'The quiz below checks the whole module together: GitRepository and Kustomization, the restoring of manual changes, pruning, and platform orders from Git.'),
+  summary: bi('Тест модуля проверяет, как вместе работают GitRepository и Kustomization, откат ручной правки к значению из Git, удаление по `prune` и заказы платформы из Git.', 'The quiz below checks the whole module together: GitRepository and Kustomization, how a manual change is reverted to the value in Git, pruning, and platform orders from Git.'),
   introduces: [],
   uses: ['cozy.gitops', 'cozy.git-repository', 'cozy.flux-kustomization', 'cozy.platform-from-git', 'cozy.flux', 'cozy.access-level'],
   minutes: 15,
