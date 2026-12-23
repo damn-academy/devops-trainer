@@ -133,7 +133,7 @@ export function orderRun(p: Params, broken: Set<string>): Frame<OrderState>[] {
     const event = 'Error creating: pods "postgres-orders-1-initdb-jdrsv" is forbidden: exceeded quota: tenant-quota, requested: limits.cpu=4,limits.memory=2Gi,requests.cpu=400m,requests.memory=2147483648, used: limits.cpu=0,limits.memory=0,requests.cpu=0,requests.memory=0, limited: limits.cpu=2,limits.memory=4Gi,requests.cpu=200m,requests.memory=4294967296';
     push('initdb', cap(
       'Оператор создаёт задание initdb, но экземпляр `t1.large` просит лимит в 4\u00a0процессора, а администратор платформы уменьшил квоту тенанта до 2\u00a0процессоров и 4\u00a0ГиБ. Kubernetes не создаёт под, оператор повторяет попытки, а Cluster остаётся в состоянии «Setting up primary» без подов.',
-      'The operator creates the initdb job, but a `t1.large` instance asks for a limit of 4\u00a0CPUs, while the platform administrator has cut the tenant’s quota to 2\u00a0CPUs and 4\u00a0GiB. Kubernetes does not create the pod, the operator keeps retrying, and the Cluster stays in “Setting up primary” with no pods.',
+      'The operator creates the initdb job, but a `t1.large` instance asks for a limit of 4\u00a0CPUs, while the platform administrator has cut the tenant’s quota to 2\u00a0CPUs and 4\u00a0GiB. Kubernetes does not create the pod, the operator retries, and the Cluster stays in “Setting up primary” with no pods.',
     ), 'cnpg', { refused: true });
     const fail = `Helm install failed for release ${REL} with chart ${CHART}: timeout waiting for: [Cluster/tenant-academy/postgres-orders status: 'InProgress']`;
     push('timeout', cap(

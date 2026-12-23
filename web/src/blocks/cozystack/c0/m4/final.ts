@@ -86,7 +86,7 @@ spec:
       [bi('База не работает, и данные нужно восстанавливать из резервной копии', 'The database does not work, and the data must be restored from a backup'), bi('WorkloadsReady=True: экземпляры работают.', 'WorkloadsReady=True: the instances work.')],
       [bi('Всё в порядке, консоль показывает устаревшее состояние', 'Everything is fine; the console shows a stale state'), bi('Released=False значит, что последнее обновление завершилось ошибкой.', 'Released=False means the last upgrade failed.')],
     ),
-    ['cozy.app-conditions', 'cozy.app-diagnosis'],
+    ['cozy.app-conditions', 'cozy.workload-monitor', 'cozy.app-diagnosis'],
   ),
 ];
 

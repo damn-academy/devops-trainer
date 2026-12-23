@@ -14,6 +14,19 @@ import { BLOCK, S, VERIFIED, more, mcq, options, quiz, src, summary, text } from
 
 export const NET_QUIZ: QuizItem[] = [
   mcq(
+    'cozy.q.m6-ingress-inherit',
+    bi(
+      'Тенант `teama` включил себе собственный ingress флагом `ingress: true`, а в нём создали дочерний тенант `lab` без этого флага. Какой контроллер ingress примет запросы к сайтам тенанта lab?',
+      'Tenant `teama` turned on an ingress of its own with the flag `ingress: true`, and a child tenant `lab` was created in it without the flag. Which ingress controller takes the requests to the sites of tenant lab?',
+    ),
+    options(
+      [bi('контроллер тенанта teama', 'the controller of tenant teama'), bi('Тенант без своего ingress пользуется контроллером ближайшего предка, у которого он есть, а ближайший такой предок lab — teama.', 'A tenant without an ingress of its own uses the controller of its nearest ancestor that has one, and the nearest such ancestor of lab is teama.')],
+      [bi('контроллер корневого тенанта', 'the controller of the root tenant'), bi('Так было бы, если бы ни у teama, ни у academy не было своего ingress: метка наследуется от родителя, пока кто-то из предков не заведёт свой контроллер.', 'That would be the case if neither teama nor academy had an ingress of their own: the label is inherited from the parent until an ancestor sets up a controller of its own.')],
+      [bi('никакой: сайты тенанта lab не откроются, пока ему не включат `ingress: true`', 'none: the sites of tenant lab will not open until it gets `ingress: true`'), bi('Собственный контроллер тенанту не обязателен: без него тенант публикует приложения через контроллер предка.', 'A tenant does not need a controller of its own: without one it publishes its applications through an ancestor’s controller.')],
+    ),
+    ['cozy.tenant-ingress'],
+  ),
+  mcq(
     'cozy.q.m6-metallb-l2',
     bi(
       'MetalLB работает в режиме L2, и адрес `192.168.100.201` контроллера ingress обслуживал узел `srv1`. Что будет с адресом, если этот узел выключить?',
@@ -80,6 +93,7 @@ export const networkObservability: Lesson = {
       'Начнём со входящего трафика, то есть с запросов, которые приходят из интернета. Приложения тенанта публикуются через [[cozy.tenant-ingress|ingress тенанта]], контроллер, который принимает запросы HTTP и HTTPS и по имени сайта направляет их к нужному Service. Как устроены Ingress и его контроллер, вы видели в [уроке профессии](/ru/lesson/k8s-1.ingress). В Cozystack контроллер тоже наследуемый сервис. Тенант заводит собственный контроллер флагом `ingress: true`, а без него публикует приложения через контроллер ближайшего предка. У тенанта `academy` из модуля 3 метка `namespace.cozystack.io/ingress` указывает на `tenant-root`, поэтому запросы к его сайтам принимает контроллер корневого тенанта. Имена сайтов строятся от домена тенанта: дочерний тенант по умолчанию получает поддомен родителя, например `academy.example.org`, а его приложения получают имена внутри этого домена. Рядом с ingress в Cozystack есть Gateway API, и флаг `gateway: true` даёт тенанту собственный Gateway со своим внешним адресом и сертификатом.',
       'Start with incoming traffic: the requests that arrive from the internet. A tenant’s applications are published through the [[cozy.tenant-ingress|tenant ingress]], a controller that takes HTTP and HTTPS requests and sends them to the right Service by the site name. You saw how Ingress and its controller work in [the profession lesson](/en/lesson/k8s-1.ingress). In Cozystack the controller is an inherited service too. A tenant sets up a controller of its own with the flag `ingress: true`, and without it publishes its applications through the controller of its nearest ancestor. The label `namespace.cozystack.io/ingress` of tenant `academy` from module 3 points to `tenant-root`, so the root tenant’s controller serves its sites. Site names are built from the tenant’s domain: a child tenant gets a subdomain of its parent by default, such as `academy.example.org`, and its applications get names inside that domain. Next to ingress Cozystack offers the Gateway API, and the flag `gateway: true` gives a tenant a Gateway of its own with its own external address and certificate.',
     ),
+    quiz('q-ingress', 'cozy.q.m6-ingress-inherit'),
     text(
       'metallb',
       'Контроллеру ingress нужен внешний адрес, на который придут запросы из интернета. В публичном облаке адрес балансировщику выдаёт сам провайдер, а на своих серверах эту работу делает [[cozy.metallb|MetalLB]]. Администратор платформы задаёт ему пул адресов, и каждый Service типа LoadBalancer получает адрес из этого пула. На промышленной платформе в пул обычно кладут публичные адреса, а в учебной установке курса это частный диапазон `192.168.100.200-192.168.100.250`, до которого запросы из интернета доводит пограничный маршрутизатор компании. Дальше адрес нужно объявить в сети, и у MetalLB для этого два режима. В режиме L2 один из узлов отвечает на запросы ARP за этот адрес, и весь трафик адреса приходит на него; если узел выключится, отвечать начнёт другой узел. В режиме BGP узлы объявляют адрес маршрутизаторам сети, и те распределяют трафик между несколькими узлами.',

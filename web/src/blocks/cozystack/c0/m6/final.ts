@@ -15,7 +15,7 @@ export const M6_FINAL_QUIZ: QuizItem[] = [
       { id: 'vm', left: bi('единственный диск виртуальной машины', 'the only disk of a virtual machine'), right: bi('класс replicated, копии делает DRBD', 'the replicated class, DRBD makes the copies') },
       { id: 's3', left: bi('архивы сборок, которые конвейер сборки выгружает по S3', 'build archives that the CI pipeline uploads over S3'), right: bi('приложение Bucket на SeaweedFS', 'a Bucket application on SeaweedFS') },
     ],
-    concepts: ['cozy.storage-class-local-replicated', 'cozy.drbd', 'cozy.bucket'],
+    concepts: ['cozy.storage-class-local-replicated', 'cozy.drbd', 'cozy.bucket', 'cozy.seaweedfs'],
   },
   {
     id: 'cozy.q.m6f-maintenance-bug',

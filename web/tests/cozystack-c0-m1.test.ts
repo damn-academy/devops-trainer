@@ -16,8 +16,8 @@ it('lists the module 1 lessons in order', () => {
 
 it('opens the course with its outcomes, the in-tab labs and links to the Linux and Kubernetes blocks', () => {
   const first = M1_LESSONS[0].sections.slice(0, 2).map((s) => (s.kind === 'text' ? s.body.ru + s.body.en : '')).join('\n');
-  expect(first).toMatch(/#\/lesson\/linux\./);
-  expect(first).toMatch(/#\/lesson\/k8s-1\./);
+  expect(first).toMatch(/\/ru\/lesson\/linux\./);
+  expect(first).toMatch(/\/ru\/lesson\/k8s-1\./);
   expect(first).toMatch(/вкладк/);
 });
 

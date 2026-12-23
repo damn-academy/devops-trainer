@@ -82,8 +82,12 @@ const REACHED: Record<string, () => CozyFacts> = {
   }),
   'c0.postgres-kubectl': () => ({
     ...empty(),
-    apps: [pgApp('audit', { via: 'kubectl', spec: { replicas: 2, size: '1Gi' } })],
+    apps: [pgApp('audit', { via: 'kubectl', spec: { replicas: 2, size: '1Gi' } }), pgApp('ledger', { via: 'kubectl', spec: { replicas: 1, size: '1Gi', resources: { cpu: '1', memory: '2Gi' } } })],
+    tenants: [...empty().tenants, { name: 'academy', parentNs: 'tenant-root', namespace: 'tenant-academy', ready: true, quotas: { cpu: '8', memory: '16Gi', storage: '60Gi' }, nsExists: true, nsLabels: {}, quotaObject: null }],
+    // The password goals read the Credentials API: one mint, then a sign-in it accepted.
+    credentials: [{ ns: 'tenant-academy', app: 'reports', kind: 'Postgres', user: 'analyst', state: 'Minted', mints: 1, revokes: 0, connections: [{ ns: 'tenant-academy', app: 'reports', kind: 'Postgres', user: 'analyst', result: 'ok', at: 1 }] }],
     typed: [
+      { ...typed('kubectl get events -n tenant-academy', 'LAST SEEN   TYPE      REASON         OBJECT                              MESSAGE\n10s         Warning   FailedCreate   job/postgres-ledger-1-initdb   Error creating: pods "postgres-ledger-1-initdb-abcde" is forbidden: exceeded quota: tenant-academy, requested: requests.cpu=12, used: requests.cpu=2, limited: requests.cpu=8\n'), context: 'management' },
       typed('kubectl get svc -n tenant-academy', 'NAME TYPE\npostgres-reports-r    ClusterIP\npostgres-reports-ro   ClusterIP\npostgres-reports-rw   ClusterIP\n'),
       typed('kubectl get credentials.core.cozystack.io -n tenant-academy', 'NAME                       APPLICATION        USER      ORIGIN      AGE\npostgres-reports.analyst   Postgres/reports   analyst   NotIssued   1m\n'),
       typed('kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-reports.analyst/mint -f credential-request.json', '{"kind":"CredentialRequest","status":{"username":"analyst","password":"x"}}\n'),
@@ -123,6 +127,7 @@ const MOMENT: Record<string, (f: CozyFacts) => CozyFacts> = {
   'c0.postgres-kubectl/ready': (f) => ({ ...f, apps: [pgApp('reports', { via: 'kubectl', spec: { replicas: 1, size: '5Gi' } })], typed: [...f.typed, typed('kubectl get postgreses.apps.cozystack.io -n tenant-academy reports -w', 'NAME      READY   WORKLOADS   AGE   VERSION\nreports   True    True        30s   746fab0ad290\n', 'academy-admin', -1)] }),
   'c0.node-maintenance/drained': (f) => ({ ...f, nodes: f.nodes.map((n) => (n.name === 'srv1' ? { ...n, unschedulable: true } : n)), pods: [{ name: 'postgres-orders-1', ns: 'tenant-academy', node: '', phase: 'Pending', ready: false, labels: {}, deleting: false }] }),
   'c0.node-maintenance/failover': (f) => ({ ...f, nodes: f.nodes.map((n) => (n.name === 'srv1' ? { ...n, off: true, ready: false } : n)) }),
+  'c0.node-maintenance/own-drained': (f) => ({ ...f, nodes: f.nodes.map((n) => (n.name === 'srv3' ? { ...n, unschedulable: true } : n)), vms: f.vms.map((v) => ({ ...v, node: 'srv2', migrations: 2, nodesSeen: ['srv1', 'srv3', 'srv2'] })) }),
 };
 
 const step = (c: CozyFacts, done: string[] = []): CozyStepFacts => ({ c, done: new Map(done.map((d) => [d, 1])), now: 10 });
