@@ -19,7 +19,7 @@ import { installWidePre } from './core/wide-pre';
 import { startApp } from './app/shell';
 import { initLang, langFromQuery, searchWithoutLang, storedLang } from './core/i18n';
 import { legacyTarget } from './core/legacy';
-import { installLinkInterceptor, locationLang } from './core/router';
+import { installLinkInterceptor, locationLang, offsiteTarget } from './core/router';
 import { loadSiteConfig } from './core/site-config';
 import { useManifest } from './core/registry';
 import { store } from './core/store';
@@ -36,6 +36,12 @@ async function boot(): Promise<void> {
   useManifest(manifest);
   // The operator's settings (feedback address) are read before anything sends a report.
   await Promise.all([store.init(), loadSiteConfig().catch(() => undefined)]);
+  // A page this copy of the site sends to another host (site-config.json's offsite) opens there.
+  const away = offsiteTarget();
+  if (away) {
+    location.replace(away);
+    return;
+  }
   void store.requestPersist();
   const root = document.getElementById('app');
   if (root) startApp(root);

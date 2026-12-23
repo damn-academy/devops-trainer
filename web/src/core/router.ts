@@ -37,8 +37,13 @@
 // localHref() turns them into prefixed addresses when a page renders them.
 // The standalone Time Machine (src/time-machine) has no server of its own
 // that knows the routes, so it keeps '#/' routes: useHashRoutes().
+//
+// A copy of the site can send some pages to another host (`offsite` in
+// site-config.json, core/site-config.ts): href() and localHref() give such a
+// page the other host's address, and go() and a direct visit open it there.
 
 import { isLang, lang as currentLang, LANGS, type Lang } from './i18n';
+import { siteConfig } from './site-config';
 
 export type Route =
   | { name: 'home' }
@@ -227,10 +232,50 @@ export function routeMode(): Mode {
   return mode;
 }
 
+/**
+ * The address of a page on the host named by site-config.json's `offsite`,
+ * when this copy of the site sends that page there, or null:
+ * '/lesson/x/s?y=1' in 'en' → 'https://host/en/lesson/x/s?y=1'. The path is
+ * language-neutral and may carry a query and a fragment.
+ */
+export function offsiteHref(path: string, l: Lang = currentLang()): string | null {
+  const off = siteConfig().offsite;
+  if (!off || mode === 'hash') return null;
+  // Never send a page to the host that is already serving it.
+  if (typeof location !== 'undefined' && location.origin === off.host) return null;
+  const q = path.search(/[?#]/);
+  const tail = q < 0 ? '' : path.slice(q);
+  let clean = (q < 0 ? path : path.slice(0, q)).replace(/^\/+/, '').replace(/\/+$/, '');
+  if (Object.hasOwn(ROUTE_ALIASES, clean)) clean = ROUTE_ALIASES[clean].replace(/^\/+/, '');
+  let plain = clean;
+  try {
+    plain = decodeURI(clean);
+  } catch {
+    /* keep the address as written */
+  }
+  const covers = (p: string) => off.routes.some((r) => p === r || p.startsWith(`${r}/`));
+  if (clean === '' || !(covers(clean) || covers(plain))) return null;
+  return `${off.host}/${l}/${clean}${tail}`;
+}
+
+/** The other host's address of a prefixed address of this site ('/en/lesson/x?y'), or null. */
+function offsiteOf(address: string): string | null {
+  const q = address.search(/[?#]/);
+  const { lang, rest } = splitLang(q < 0 ? address : address.slice(0, q));
+  return lang ? offsiteHref(rest + (q < 0 ? '' : address.slice(q)), lang) : null;
+}
+
+/** Where the current address belongs when this copy sends its page to another host, or null. */
+export function offsiteTarget(): string | null {
+  if (mode === 'hash' || typeof location === 'undefined') return null;
+  return offsiteOf(location.pathname + location.search + location.hash);
+}
+
 /** The address of a route in a language: '/ru/lesson/x', '/en/' (or '#/lesson/x' with hash routes). */
 export function href(r: Route, l: Lang = currentLang()): string {
   const p = routePath(r);
-  return mode === 'hash' ? `#${p}` : `/${l}${p}`;
+  if (mode === 'hash') return `#${p}`;
+  return offsiteHref(p, l) ?? `/${l}${p}`;
 }
 
 /** The language prefix of a path and the route path after it: '/en/lesson/x' → { lang: 'en', rest: '/lesson/x' }. */
@@ -255,7 +300,7 @@ export function localHref(raw: string, l: Lang = currentLang()): string {
   const path = q < 0 ? body : body.slice(0, q);
   const tail = q < 0 ? '' : body.slice(q);
   const clean = path.replace(/\/+$/, '');
-  return `/${l}${clean === '' ? '/' : clean}${tail}`;
+  return offsiteHref(clean + tail, l) ?? `/${l}${clean === '' ? '/' : clean}${tail}`;
 }
 
 /** The query string of the current address, '?feature=crd' or ''. */
@@ -286,6 +331,13 @@ export function go(url: string, replace = false): void {
     return;
   }
   const next = localHref(url);
+  // A page this copy sends to another host opens there.
+  const away = /^https?:\/\//.test(next) ? next : offsiteOf(next);
+  if (away) {
+    if (replace) location.replace(away);
+    else location.assign(away);
+    return;
+  }
   if (replace) history.replaceState(null, '', next);
   else if (location.pathname + location.search + location.hash !== next) history.pushState(null, '', next);
   window.dispatchEvent(new Event(ROUTE_EVENT));
@@ -359,6 +411,11 @@ export function installLinkInterceptor(doc: Document = document): void {
   // A script or an old bookmarklet that sets location.hash = '#/<path>' opens that page.
   window.addEventListener('hashchange', () => {
     if (location.hash.startsWith('#/')) go(localHref(location.hash), true);
+  });
+  // Back and forward never show a page this copy sends to another host.
+  window.addEventListener('popstate', () => {
+    const away = offsiteTarget();
+    if (away) location.replace(away);
   });
   doc.addEventListener('click', (e) => {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
