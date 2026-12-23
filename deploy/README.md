@@ -112,6 +112,19 @@ km -n devops-trainer get jobs -l app.kubernetes.io/name=build
 BUILD_JOB=build-<commit>-<time> deploy/deploy.sh
 ```
 
+Settings of your workstation go to `deploy/local.env`, which git ignores and
+`deploy.sh` reads when it exists. `DT_EXTRA_ORIGINS` lists more origins the
+feedback service accepts reports from, comma-separated, for another site that
+forwards learners' reports here. `DT_POST_DEPLOY` names a command that runs
+after a successful rollout (and after the smoke check with `--smoke`), for
+example one that updates a copy of the site; when it fails, `deploy.sh` prints
+a warning and still reports the deployment as done.
+
+```sh
+DT_EXTRA_ORIGINS=https://copy.example,https://www.copy.example
+DT_POST_DEPLOY="$HOME/bin/update-copy.sh"
+```
+
 ## Storage of the reports
 
 SQLite lives on the volume `feedback-data` (2 GiB, storage class `replicated`),

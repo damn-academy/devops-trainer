@@ -31,3 +31,6 @@ scratchpad/
 deploy/damn-academy/charts/
 # In-tab Cozystack assets, built by tools/cozy-wasm (build.sh, publish.mjs)
 web/public/cozystack-kw/
+
+# Settings of this workstation for deploy/deploy.sh
+deploy/local.env

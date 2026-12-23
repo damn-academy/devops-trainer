@@ -11,9 +11,21 @@
 # (headless Chromium) and both images, pushed to the node-local registry.
 # The workstation needs git, kubectl, curl and openssl, and the Sankofa stand
 # checkout for env.sh (km: kubectl with the museum kubeconfig and --context).
+#
+# Settings of this workstation may live in deploy/local.env, which git
+# ignores and this script sources when it exists:
+#   DT_EXTRA_ORIGINS  more origins the feedback service accepts reports from,
+#                     comma-separated: https://a.example,https://www.a.example
+#   DT_POST_DEPLOY    a command run after a successful rollout (and smoke
+#                     test, with --smoke), e.g. one that updates a copy of the
+#                     site; its failure is reported as a warning
 set -euo pipefail
 cd "$(dirname "$0")/.."
 repo=$PWD
+# shellcheck source=/dev/null
+[[ -f $repo/deploy/local.env ]] && source "$repo/deploy/local.env"
+DT_EXTRA_ORIGINS=${DT_EXTRA_ORIGINS:-}
+[[ $DT_EXTRA_ORIGINS =~ ^(https?://[a-z0-9.:-]+(,https?://[a-z0-9.:-]+)*)?$ ]] || { echo 'Invalid DT_EXTRA_ORIGINS' >&2; exit 1; }
 stand=${SANKOFA_ROOT:-$HOME/projects/sankofa-media/sankofa}
 source "$stand/hack/stand/env.sh"
 export DT_HOST=${DT_HOST:-damn.academy}
@@ -64,7 +76,7 @@ done
 
 # 3. Apply and wait. The reports live on the replicated volume feedback-data.
 sed -e "s#WEB_IMAGE#$WEB_IMAGE#g" -e "s#FEEDBACK_IMAGE#$FEEDBACK_IMAGE#g" \
-  -e "s#DT_HOST#$DT_HOST#g" -e "s#'BUILD_ID'#'$short'#g" \
+  -e "s#DT_EXTRA_ORIGINS#$DT_EXTRA_ORIGINS#g" -e "s#DT_HOST#$DT_HOST#g" -e "s#'BUILD_ID'#'$short'#g" \
   "$repo/deploy/devops-trainer.yaml" | km apply -f -
 km -n $ns rollout status deploy/web --timeout=300s
 km -n $ns rollout status deploy/feedback --timeout=300s
@@ -82,12 +94,12 @@ for attempt in {1..40}; do
     if [[ $code == 502 || $code == 503 ]]; then sleep 5; continue; fi
     [[ $code == 401 ]] || { echo "admin without credentials returned $code, want 401" >&2; exit 1; }
     echo "Deployed $short: $WEB_IMAGE, $FEEDBACK_IMAGE at https://$DT_HOST"
-    # The copy for readers in Russia (deploy/mirror/README.md); MIRROR=0 skips it.
-    mirror=0
-    if [[ ${MIRROR:-1} != 0 ]]; then "$repo/deploy/mirror/mirror.sh" || mirror=1; fi
-    [[ $mirror == 0 ]] || echo 'warning: the mirror was not updated, rerun deploy/mirror/mirror.sh' >&2
     if [[ ${1:-} == --smoke ]]; then "$repo/deploy/smoke.sh" || exit 1; fi
-    exit $mirror
+    if [[ -n ${DT_POST_DEPLOY:-} ]]; then
+      echo "Running the post-deploy command: $DT_POST_DEPLOY"
+      bash -c "$DT_POST_DEPLOY" || echo "warning: the post-deploy command failed, rerun it: $DT_POST_DEPLOY" >&2
+    fi
+    exit 0
   fi
   sleep 5
 done
