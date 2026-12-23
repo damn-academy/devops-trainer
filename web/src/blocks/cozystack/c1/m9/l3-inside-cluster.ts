@@ -15,9 +15,22 @@
 
 import { bi } from '../../../../core/i18n';
 import type { QuizItem } from '../../../../core/types';
-import { S, figure, lesson, mcq, more, options, quiz, src, summary, text } from './shared';
+import { S, figure, lesson, mcq, options, quiz, src, summary, text } from './shared';
 
 export const INSIDE_CLUSTER_QUIZ: QuizItem[] = [
+  mcq(
+    'cozy.q.c1-m9-addon-values',
+    bi(
+      'В кластере front включено дополнение ingress-nginx, и команде нужны три реплики его контроллера вместо стандартного числа. Как это сделать так, чтобы значение сохранилось после обновлений платформы?',
+      'Cluster front has the ingress-nginx addon turned on, and the team needs three replicas of its controller instead of the default number. How is this done so that the value survives platform upgrades?',
+    ),
+    options(
+      [bi('Записать число реплик в `valuesOverride` дополнения в приложении `front`', 'Put the replica count into the addon’s `valuesOverride` in application `front`'), bi('Платформа передаёт `valuesOverride` чарту дополнения поверх своих значений при каждой установке и обновлении.', 'The platform passes `valuesOverride` to the addon’s chart on top of its own values at every install and upgrade.')],
+      [bi('Выполнить `kubectl scale` для контроллера в кластере front', 'Run `kubectl scale` on the controller in cluster front'), bi('Ручная правка не записана в значениях дополнения, и Helm вернёт число реплик из чарта при следующем обновлении дополнения.', 'A manual change is not recorded in the addon’s values, and Helm brings back the chart’s replica count at the next upgrade of the addon.')],
+      [bi('Попросить платформенную команду поменять чарт дополнения для всех', 'Ask the platform team to change the addon’s chart for everyone'), bi('Менять общий чарт не нужно: для одного кластера значения задают в `valuesOverride`.', 'There is no need to change the shared chart: values for one cluster go into `valuesOverride`.')],
+    ),
+    ['cozy.cluster-addons'],
+  ),
   {
     id: 'cozy.q.c1-m9-kubeconfig',
     kind: 'fill-command',
@@ -130,13 +143,12 @@ export const insideCluster = lesson({
     ),
     figure('addons-yaml', ADDONS),
     quiz('check-addon', 'cozy.q.c1-m9-addon'),
-    ...more(
-      text(
-        'addon-values',
-        'У большинства дополнений есть поле `valuesOverride`: в него команда кладёт значения Helm, которые платформа передаст чарту дополнения поверх своих. Так меняют, например, число реплик контроллера ingress-nginx или ресурсы агентов мониторинга. Дополнение ingress-nginx вы включите в модуле 10, когда будете публиковать фронтенд наружу.',
-        'Most addons have the field `valuesOverride`: the team puts Helm values into it, and the platform passes them to the addon’s chart on top of its own. This is how you change, for example, the number of ingress-nginx controller replicas or the resources of the monitoring agents. You will turn on the ingress-nginx addon in module 10, when you publish the frontend.',
-      ),
+    text(
+      'addon-values',
+      'У большинства дополнений есть поле `valuesOverride`: в него команда кладёт значения Helm, которые платформа передаст чарту дополнения поверх своих. Так меняют, например, число реплик контроллера ingress-nginx или ресурсы агентов мониторинга. Дополнение ingress-nginx вы включите в модуле 10, когда будете публиковать фронтенд наружу.',
+      'Most addons have the field `valuesOverride`: the team puts Helm values into it, and the platform passes them to the addon’s chart on top of its own. This is how you change, for example, the number of ingress-nginx controller replicas or the resources of the monitoring agents. You will turn on the ingress-nginx addon in module 10, when you publish the frontend.',
     ),
+    quiz('check-addon-values', 'cozy.q.c1-m9-addon-values'),
     summary(
       'kubeconfig своего кластера команда читает через `tenantsecrets` из секрета `kubernetes-<кластер>-admin-kubeconfig`, ключ `super-admin.conf`; это аварийный доступ, а для ежедневной работы людей кластеру задают `oidc.mode: System` и список `oidc.users`. Кластер для kubectl выбирают флагом `--kubeconfig`, переменной KUBECONFIG или контекстом, и лучше всегда видеть, какой выбран сейчас. В своём кластере команда — администратор, а control plane и квота остаются за платформой. Cilium, CoreDNS и metrics-server работают в кластере всегда, а ingress-nginx, cert-manager и другие дополнения команда включает полем `enabled: true`, и платформа обновляет их вместе с кластером.',
       'A team reads its cluster’s kubeconfig through `tenantsecrets` from the secret `kubernetes-<cluster>-admin-kubeconfig`, key `super-admin.conf`; that is the break-glass access, and for people’s daily work the cluster gets `oidc.mode: System` and an `oidc.users` list. The cluster for kubectl is picked with the flag `--kubeconfig`, the KUBECONFIG variable or a context, and it is best to always see which one is selected. In its own cluster the team is an administrator, while the control plane and the quota stay with the platform. Cilium, CoreDNS and metrics-server always run in the cluster, while the team turns on ingress-nginx, cert-manager and other addons with `enabled: true`, and the platform upgrades them together with the cluster.',
