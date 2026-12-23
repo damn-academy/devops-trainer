@@ -8,7 +8,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
-import { NS, POSTGRES_REPORTS_BLANK, TENANT_ACADEMY, app, isTrue, livePods, typedOk } from './common';
+import { NS, POSTGRES_LEDGER, POSTGRES_REPORTS_BLANK, TENANT_ACADEMY, app, isTrue, livePods, sameQuantity, typedOk } from './common';
 
 /** A get of postgreses the learner typed printed the application's row with READY and WORKLOADS True. */
 // A watch counts while it runs (exit -1) and after Ctrl+C (130), as well as a plain get (0).
@@ -16,6 +16,9 @@ const seenReady = (c: CozyFacts, name: string) =>
   c.typed.some((x) => [0, 130, -1].includes(x.exit) && /\bget\s+(postgreses|postgres|pg)(\.apps\.cozystack\.io)?\b/.test(x.line) && new RegExp(`^${name}\\s+True\\s+True\\s`, 'm').test(x.out));
 
 const pg = (c: CozyFacts, name: string) => c.postgres.find((p) => p.name === name && p.ns === NS);
+
+/** The Credential object of the user analyst of the database reports. */
+const analyst = (c: CozyFacts) => (c.credentials ?? []).find((x) => x.ns === NS && x.app === 'reports' && x.user === 'analyst');
 
 export const postgresConsole: CozyLab = {
   id: 'c0.postgres-console',
@@ -57,7 +60,7 @@ export const postgresConsole: CozyLab = {
         },
         {
           id: 'ready',
-          text: bi('Приложение orders в состоянии Ready и WorkloadsReady', 'The application `orders` is Ready and WorkloadsReady'),
+          text: bi('Приложение orders готово: Ready и WorkloadsReady равны True', 'The application `orders` is ready: Ready and WorkloadsReady are True'),
           hint: bi('Наберите `kubectl get postgreses.apps.cozystack.io -n tenant-academy -w` и дождитесь строки orders, где READY и WORKLOADS равны True.', 'Type `kubectl get postgreses.apps.cozystack.io -n tenant-academy -w` and wait for the row orders with True under READY and WORKLOADS.'),
           // The learner has seen it: a typed get printed the row with both conditions True.
           check: (f) => {
@@ -73,8 +76,8 @@ export const postgresConsole: CozyLab = {
       minutes: '15–20',
       body: [
         bi(
-          'Базу разворачивает оператор CloudNativePG: он создаёт по поду на экземпляр и следит, чтобы основной экземпляр был один. Команда `kubectl get pods -n tenant-academy -o wide` покажет поды `postgres-orders-1` и `postgres-orders-2` и узлы, на которых они работают. Рядом с ними в списке будут поды в состоянии Completed, например `postgres-orders-1-initdb-…` и `postgres-orders-collation-repair-start-…`: это задания, которые создали базу и подготовили её при установке, они завершились успешно и больше не работают. Оператор просит скедулер разносить экземпляры по разным узлам, чтобы отказ одного сервера не остановил базу.',
-          'The database is deployed by the CloudNativePG operator: it creates one pod per instance and makes sure there is exactly one primary. The command `kubectl get pods -n tenant-academy -o wide` shows the pods `postgres-orders-1` and `postgres-orders-2` and the nodes they run on. Next to them the list has pods in the Completed state, such as `postgres-orders-1-initdb-…` and `postgres-orders-collation-repair-start-…`: these are jobs that created the database and prepared it during the install; they finished successfully and no longer run. The operator asks the scheduler to spread instances over different nodes, so that the failure of one server does not stop the database.',
+          'Базу разворачивает оператор CloudNativePG: он создаёт по поду на экземпляр и следит, чтобы основной экземпляр был один. Команда `kubectl get pods -n tenant-academy -o wide` покажет поды `postgres-orders-1` и `postgres-orders-2` и узлы, на которых они работают. Рядом с ними в списке будут поды в состоянии Completed, например `postgres-orders-init-job-…` и `postgres-orders-collation-repair-start-…`: это задания, которые чарт запускает при установке, чтобы подготовить базу, они завершились успешно и больше не работают. Оператор просит скедулер разносить экземпляры по разным узлам, чтобы отказ одного сервера не остановил базу.',
+          'The database is deployed by the CloudNativePG operator: it creates one pod per instance and makes sure there is exactly one primary. The command `kubectl get pods -n tenant-academy -o wide` shows the pods `postgres-orders-1` and `postgres-orders-2` and the nodes they run on. Next to them the list has pods in the Completed state, such as `postgres-orders-init-job-…` and `postgres-orders-collation-repair-start-…`: these are jobs the chart runs during the install to prepare the database; they finished successfully and no longer run. The operator asks the scheduler to spread instances over different nodes, so that the failure of one server does not stop the database.',
         ),
       ],
       goals: [
@@ -95,8 +98,8 @@ export const postgresConsole: CozyLab = {
       minutes: '20–30',
       body: [
         bi(
-          'Приложения тенанта подключаются к базе через Service `postgres-orders-rw`, который всегда указывает на основной экземпляр. Терминал вкладки подключается к нему так, как подключилась бы машина или под в сети того же тенанта: `psql -h postgres-orders-rw.tenant-academy app`. Владелец базы `app` входит здесь без пароля, а пароли пользователей, которых вы перечисляете в заказе, выпускают через Credentials API; как это делается, покажет лабораторная «Тот же заказ через kubectl».',
-          'The tenant\'s applications connect to the database through the Service `postgres-orders-rw`, which always points to the primary. The terminal of the tab connects to it the way a machine or a pod in the same tenant network would: `psql -h postgres-orders-rw.tenant-academy app`. The database owner `app` signs in here without a password, while the passwords of the users you list in the order are minted through the Credentials API; the lab “The same order with kubectl” shows how.',
+          'Приложения тенанта подключаются к базе через Service `postgres-orders-rw`, который всегда указывает на основной экземпляр. Терминал вкладки подключается к нему так, как подключилась бы машина или под в сети того же тенанта: `psql -h postgres-orders-rw.tenant-academy app`. Во вкладке владелец базы `app` входит без пароля, чтобы лабораторная не отвлекалась на пароли. На настоящей платформе так войти нельзя: базу заказывают с пользователем в поле `users`, выпускают ему пароль через Credentials API и входят с этим паролем. Как это делается, покажет лабораторная «Тот же заказ через kubectl».',
+          'The tenant\'s applications connect to the database through the Service `postgres-orders-rw`, which always points to the primary. The terminal of the tab connects to it the way a machine or a pod in the same tenant network would: `psql -h postgres-orders-rw.tenant-academy app`. In the tab the database owner `app` signs in without a password, so that the lab is not sidetracked by passwords. On a real platform you cannot sign in like that: you order the database with a user in the `users` field, mint a password for that user through the Credentials API and sign in with it. The lab “The same order with kubectl” shows how.',
         ),
         bi(
           'Создайте таблицу командой `CREATE TABLE items (id serial PRIMARY KEY, name text);`, добавьте строку командой `INSERT INTO items (name) VALUES (\'first\');` и проверьте её запросом `SELECT * FROM items;`. Выйти из psql можно командой `\\q`.',
@@ -125,7 +128,7 @@ export const postgresKubectl: CozyLab = {
   identity: 'academy-admin',
   panel: 'terminal',
   prepare: [TENANT_ACADEMY],
-  files: { 'postgres-reports.yaml': POSTGRES_REPORTS_BLANK, 'credential-request.json': '{"apiVersion":"core.cozystack.io/v1alpha1","kind":"CredentialRequest"}\n' },
+  files: { 'postgres-reports.yaml': POSTGRES_REPORTS_BLANK, 'postgres-ledger.yaml': POSTGRES_LEDGER, 'credential-request.json': '{"apiVersion":"core.cozystack.io/v1alpha1","kind":"CredentialRequest"}\n' },
   sample: {
     command: 'kubectl get postgreses.apps.cozystack.io -n tenant-academy orders',
     output: 'NAME     READY   WORKLOADS   AGE     VERSION\norders   True    True        2m29s   746fab0ad290',
@@ -134,15 +137,15 @@ export const postgresKubectl: CozyLab = {
     {
       id: 'apply',
       title: bi('Манифест приложения', 'The application manifest'),
-      minutes: '0–12',
+      minutes: '0–10',
       body: [
         bi(
-          'Команды выполняются от имени `erin@example.org`, администратора тенанта academy. Манифест, в отличие от заказа в консоли, можно хранить в Git и применять снова. В домашней папке лежит заготовка `postgres-reports.yaml`: база `reports` в пространстве имён `tenant-academy` с пользователем `analyst`, в которой не заполнены число экземпляров `replicas` и размер тома `size`. Откройте её командой `nano postgres-reports.yaml` и впишите один экземпляр (число `1` без кавычек) и том 5 ГиБ (`5Gi`). Какие ещё поля есть у заказа, покажет команда `kubectl explain postgres.spec`.',
-          'Commands run as `erin@example.org`, the administrator of tenant academy. Unlike an order in the console, a manifest can live in Git and be applied again. Your home folder has a draft, `postgres-reports.yaml`: the database `reports` in the namespace `tenant-academy` with the user `analyst`, where the number of instances `replicas` and the volume size `size` are left empty. Open it with `nano postgres-reports.yaml` and fill in one instance (the number `1` without quotes) and a 5 GiB volume (`5Gi`). The command `kubectl explain postgres.spec` shows which other fields an order has.',
+          'Команды выполняются от имени `erin@example.org`, администратора тенанта academy. Манифест, в отличие от заказа в консоли, можно хранить в Git и применять снова. В домашней папке лежит заготовка `postgres-reports.yaml`: база `reports` в пространстве имён `tenant-academy` с пользователем `analyst`, в которой не заполнены число экземпляров `replicas` и размер тома `size`. Откройте её командой `nano postgres-reports.yaml` и впишите один экземпляр (число `1` без кавычек) и том 5 ГиБ (`5Gi`). Отделу отчётов хватит одного экземпляра, но у такой базы нет реплики: если её узел откажет, база будет недоступна, пока узел не вернётся. Какие ещё поля есть у заказа, покажет команда `kubectl explain postgres.spec`.',
+          'Commands run as `erin@example.org`, the administrator of tenant academy. Unlike an order in the console, a manifest can live in Git and be applied again. Your home folder has a draft, `postgres-reports.yaml`: the database `reports` in the namespace `tenant-academy` with the user `analyst`, where the number of instances `replicas` and the volume size `size` are left empty. Open it with `nano postgres-reports.yaml` and fill in one instance (the number `1` without quotes) and a 5 GiB volume (`5Gi`). One instance is enough for the reporting team, but such a database has no replica: if its node fails, the database is unavailable until the node comes back. The command `kubectl explain postgres.spec` shows which other fields an order has.',
         ),
         bi(
-          'Отправьте манифест командой `kubectl apply -f postgres-reports.yaml`. Из заказа cozystack-api сделает HelmRelease, но администратору тенанта этот объект не виден: заказ он видит как приложение и следит за его условиями. Наберите `kubectl get postgreses.apps.cozystack.io -n tenant-academy reports -w`: READY становится True, когда Flux установил чарт, а WORKLOADS — когда экземпляр базы работает.',
-          'Send the manifest with `kubectl apply -f postgres-reports.yaml`. From the order cozystack-api makes a HelmRelease, but a tenant administrator cannot see that object: they see the order as an application and follow its conditions. Type `kubectl get postgreses.apps.cozystack.io -n tenant-academy reports -w`: READY becomes True once Flux has installed the chart, and WORKLOADS once the database instance works.',
+          'Отправьте манифест командой `kubectl apply -f postgres-reports.yaml`. Из заказа cozystack-api сделает HelmRelease, но администратору тенанта этот объект не виден: заказ он видит как приложение и следит за его условиями. Наберите `kubectl get postgreses.apps.cozystack.io -n tenant-academy reports -w`: READY становится True, когда Flux установил чарт, а WORKLOADS — когда экземпляр базы работает. Если отправить заготовку незаполненной, API примет её, но приложение не станет готовым: значения проверяет Helm при установке чарта, и его сообщение покажет `kubectl get postgreses.apps.cozystack.io -n tenant-academy reports -o yaml` в условиях приложения. Тогда допишите манифест и отправьте его снова.',
+          'Send the manifest with `kubectl apply -f postgres-reports.yaml`. From the order cozystack-api makes a HelmRelease, but a tenant administrator cannot see that object: they see the order as an application and follow its conditions. Type `kubectl get postgreses.apps.cozystack.io -n tenant-academy reports -w`: READY becomes True once Flux has installed the chart, and WORKLOADS once the database instance works. If you send the draft unfilled, the API accepts it, but the application does not become ready: Helm checks the values when it installs the chart, and `kubectl get postgreses.apps.cozystack.io -n tenant-academy reports -o yaml` shows its message in the application\'s conditions. Then finish the manifest and send it again.',
         ),
       ],
       goals: [
@@ -157,7 +160,7 @@ export const postgresKubectl: CozyLab = {
         },
         {
           id: 'ready',
-          text: bi('Приложение reports в состоянии Ready и WorkloadsReady', 'The application `reports` is Ready and WorkloadsReady'),
+          text: bi('Приложение reports готово: Ready и WorkloadsReady равны True', 'The application `reports` is ready: Ready and WorkloadsReady are True'),
           hint: bi('Наберите `kubectl get postgreses.apps.cozystack.io -n tenant-academy reports -w` и дождитесь строки reports, где READY и WORKLOADS равны True.', 'Type `kubectl get postgreses.apps.cozystack.io -n tenant-academy reports -w` and wait for the row reports with True under READY and WORKLOADS.'),
           check: (f) => {
             const a = app(f.c, 'Postgres', 'reports');
@@ -169,17 +172,17 @@ export const postgresKubectl: CozyLab = {
     {
       id: 'service',
       title: bi('Service для записи', 'The Service for writes'),
-      minutes: '12–17',
+      minutes: '10–14',
       body: [
         bi(
-          'Чарт создал для базы три Service: `-rw` указывает на основной экземпляр и принимает запись, `-ro` указывает только на реплики, а `-r` — на любой экземпляр. Выведите их командой `kubectl get svc -n tenant-academy` и найдите `postgres-reports-rw`: адрес этого Service приложение указывает в строке подключения.',
-          'The chart created three Services for the database: `-rw` points to the primary and takes writes, `-ro` points only to the replicas, and `-r` to any instance. List them with `kubectl get svc -n tenant-academy` and find `postgres-reports-rw`: an application puts the address of this Service in its connection string.',
+          'Оператор CloudNativePG создал для базы три Service: `-rw` указывает на основной экземпляр и принимает запись, `-ro` указывает только на реплики, а `-r` — на любой экземпляр. Выведите их командой `kubectl get svc -n tenant-academy` и найдите `postgres-reports-rw`: адрес этого Service приложение указывает в строке подключения.',
+          'The CloudNativePG operator created three Services for the database: `-rw` points to the primary and takes writes, `-ro` points only to the replicas, and `-r` to any instance. List them with `kubectl get svc -n tenant-academy` and find `postgres-reports-rw`: an application puts the address of this Service in its connection string.',
         ),
       ],
       goals: [
         {
           id: 'svc',
-          text: bi('Найти Service postgres-reports-rw', 'Find the Service `postgres-reports-rw`'),
+          text: bi('Service postgres-reports-rw найден', 'The Service `postgres-reports-rw` is found'),
           hint: bi('Наберите `kubectl get svc -n tenant-academy`.', 'Type `kubectl get svc -n tenant-academy`.'),
           check: (f) => !!typedOk(f.c, /\b(svc|services?)\b/, [/^postgres-reports-rw\s/m]),
         },
@@ -188,21 +191,21 @@ export const postgresKubectl: CozyLab = {
     {
       id: 'password',
       title: bi('Пароль пользователя базы', 'The password of a database user'),
-      minutes: '17–24',
+      minutes: '14–20',
       body: [
         bi(
-          'Пароли пользователей базы администратор тенанта не читает из Secret: доступа к Secret у него нет. Для каждого пользователя из `users` платформа заводит учётную запись в Credentials API, и её состояние видно командой `kubectl get credentials.core.cozystack.io -n tenant-academy`. У записи `postgres-reports.analyst` в столбце ORIGIN стоит NotIssued: пароль ещё никто не выпускал.',
-          'A tenant administrator does not read the passwords of database users from a Secret: they have no access to Secrets. For every user in `users` the platform keeps an account in the Credentials API, and its state is shown by `kubectl get credentials.core.cozystack.io -n tenant-academy`. The account `postgres-reports.analyst` has NotIssued in the ORIGIN column: nobody has minted a password yet.',
+          'Пароли пользователей базы администратор тенанта не читает из Secret: доступа к Secret у него нет. Для каждого пользователя из `users` платформа заводит объект Credential в Credentials API, и состояние этих объектов видно командой `kubectl get credentials.core.cozystack.io -n tenant-academy`. У объекта `postgres-reports.analyst` в столбце ORIGIN стоит NotIssued: пароль ещё никто не выпускал.',
+          'A tenant administrator does not read the passwords of database users from a Secret: they have no access to Secrets. For every user in `users` the platform keeps a Credential object in the Credentials API, and `kubectl get credentials.core.cozystack.io -n tenant-academy` shows the state of these objects. The object `postgres-reports.analyst` has NotIssued in the ORIGIN column: nobody has minted a password yet.',
         ),
         bi(
-          'Пароль выпускают запросом к подресурсу `mint`, а тело запроса лежит в домашней папке в файле `credential-request.json`. Наберите `kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-reports.analyst/mint -f credential-request.json`: в ответе поле `password` содержит новый пароль, и платформа показывает его только один раз. Скопируйте пароль, выделив его мышью, и войдите в базу командой `psql -h postgres-reports-rw.tenant-academy -U analyst reports`; на запрос `Password for user analyst` вставьте пароль и нажмите Enter. Список записей теперь показывает Minted.',
-          'A password is minted by a request to the `mint` subresource, and the request body is in your home folder, in the file `credential-request.json`. Type `kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-reports.analyst/mint -f credential-request.json`: the `password` field of the answer holds the new password, and the platform shows it only once. Copy the password by selecting it with the mouse and sign in with `psql -h postgres-reports-rw.tenant-academy -U analyst reports`; at the prompt `Password for user analyst`, paste the password and press Enter. The list of accounts now shows Minted.',
+          'Пароль выпускают запросом к подресурсу `mint`, а тело запроса лежит в домашней папке в файле `credential-request.json`. Наберите `kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-reports.analyst/mint -f credential-request.json`: в ответе поле `password` содержит новый пароль, и платформа показывает его только один раз. Скопируйте пароль, выделив его мышью, и войдите в базу командой `psql -h postgres-reports-rw.tenant-academy -U analyst reports`; на запрос `Password for user analyst` вставьте пароль и нажмите Enter. Список объектов Credential теперь показывает Minted.',
+          'A password is minted by a request to the `mint` subresource, and the request body is in your home folder, in the file `credential-request.json`. Type `kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-reports.analyst/mint -f credential-request.json`: the `password` field of the response holds the new password, and the platform shows it only once. Copy the password by selecting it with the mouse and sign in with `psql -h postgres-reports-rw.tenant-academy -U analyst reports`; at the prompt `Password for user analyst`, paste the password and press Enter. The list of Credential objects now shows Minted.',
         ),
       ],
       goals: [
         {
           id: 'listed',
-          text: bi('Учётные записи базы reports выведены через Credentials API', 'The accounts of the database `reports` are listed through the Credentials API'),
+          text: bi('Объекты Credential базы reports выведены через Credentials API', 'The Credential objects of the database `reports` are listed through the Credentials API'),
           hint: bi('Наберите `kubectl get credentials.core.cozystack.io -n tenant-academy`.', 'Type `kubectl get credentials.core.cozystack.io -n tenant-academy`.'),
           check: (f) => !!typedOk(f.c, /\bget\s+credentials(\.core\.cozystack\.io)?\b/, ['postgres-reports.analyst']),
         },
@@ -210,28 +213,30 @@ export const postgresKubectl: CozyLab = {
           id: 'minted',
           text: bi('Пароль пользователя analyst выпущен', 'A password for the user `analyst` is minted'),
           hint: bi('Наберите `kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-reports.analyst/mint -f credential-request.json`.', 'Type `kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-reports.analyst/mint -f credential-request.json`.'),
-          check: (f) => !!typedOk(f.c, /create\s+--raw\s+\S*credentials\/postgres-reports\.analyst\/mint/, ['"password"']),
+          // Judged by the Credential object, not by the command line: `-f` may come before or after `--raw`.
+          check: (f) => (analyst(f.c)?.mints ?? 0) >= 1,
         },
         {
           id: 'signed-in',
-          text: bi('Вход в базу reports под пользователем analyst с выпущенным паролем', 'Signed in to the database `reports` as `analyst` with the minted password'),
+          text: bi('Пользователь analyst вошёл в базу reports с выпущенным паролем', 'The user `analyst` signed in to the database `reports` with the minted password'),
           hint: bi('Наберите `psql -h postgres-reports-rw.tenant-academy -U analyst reports` и вставьте пароль из ответа на запрос mint.', 'Type `psql -h postgres-reports-rw.tenant-academy -U analyst reports` and paste the password from the answer to the mint request.'),
-          check: (f) => !!typedOk(f.c, /^psql\b.*postgres-reports-rw.*(-U\s*analyst|--username=analyst|analyst:)/),
+          // Judged by the connection the database recorded: any psql form (PGPASSWORD=…, -U after -h, a URI) counts.
+          check: (f) => (analyst(f.c)?.connections ?? []).some((x) => x.result === 'ok'),
         },
       ],
     },
     {
       id: 'delete',
       title: bi('Удаление приложения', 'Deleting the application'),
-      minutes: '24–30',
+      minutes: '20–25',
       body: [
         bi(
-          'Приложение удаляют так же, как создают, через один объект. Наберите `kubectl delete postgreses.apps.cozystack.io -n tenant-academy reports`. Платформа удалит HelmRelease, Flux удалит релиз чарта, и вместе с ним исчезнут кластер CloudNativePG, его поды, Service, тома и учётные записи пользователей. Проверьте это командами `kubectl get pods -n tenant-academy`, `kubectl get svc -n tenant-academy` и `kubectl get credentials.core.cozystack.io -n tenant-academy`.',
-          'An application is deleted the way it is created, through one object. Type `kubectl delete postgreses.apps.cozystack.io -n tenant-academy reports`. The platform deletes the HelmRelease, Flux uninstalls the chart release, and the CloudNativePG cluster, its pods, Services, volumes and user accounts go with it. Check this with `kubectl get pods -n tenant-academy`, `kubectl get svc -n tenant-academy` and `kubectl get credentials.core.cozystack.io -n tenant-academy`.',
+          'Приложение удаляют так же, как создают, через один объект. Наберите `kubectl delete postgreses.apps.cozystack.io -n tenant-academy reports`. Платформа удалит HelmRelease, Flux удалит релиз чарта, и вместе с ним исчезнут кластер CloudNativePG, его поды, Service, тома и объекты Credential пользователей. Проверьте это командами `kubectl get pods -n tenant-academy`, `kubectl get svc -n tenant-academy` и `kubectl get credentials.core.cozystack.io -n tenant-academy`. Удаление необратимо: тома удаляются вместе с данными, и вернуть базу можно только из резервной копии. Поэтому рабочую базу удаляют, лишь убедившись, что свежая резервная копия есть и из неё можно восстановиться.',
+          'An application is deleted the way it is created, through one object. Type `kubectl delete postgreses.apps.cozystack.io -n tenant-academy reports`. The platform deletes the HelmRelease, Flux uninstalls the chart release, and the CloudNativePG cluster, its pods, Services, volumes and Credential objects go with it. Check this with `kubectl get pods -n tenant-academy`, `kubectl get svc -n tenant-academy` and `kubectl get credentials.core.cozystack.io -n tenant-academy`. Deletion cannot be undone: the volumes go with their data, and the database can only be brought back from a backup. That is why a production database is deleted only after making sure a recent backup exists and can be restored.',
         ),
         bi(
-          'В списке подов может остаться под `postgres-reports-collation-repair-start-…` в состоянии Completed. Его создало служебное задание, которое чарт запускает после установки. Helm не удаляет такие задания вместе с релизом, поэтому Kubernetes убирает задание и его под сам, через час после завершения. Работающих подов базы после удаления не остаётся.',
-          'The pod list may still show a pod `postgres-reports-collation-repair-start-…` as Completed. It was made by a service job that the chart runs after installing. Helm does not delete such jobs together with the release, so Kubernetes removes the job and its pod itself, an hour after it finished. No running pod of the database remains after the deletion.',
+          'В списке подов может остаться под `postgres-reports-collation-repair-start-…` в состоянии Completed. Его создало вспомогательное задание, которое чарт запускает после установки. Helm не удаляет такие задания вместе с релизом, поэтому Kubernetes убирает задание и его под сам, через час после завершения. Работающих подов базы после удаления не остаётся.',
+          'The pod list may still show a pod `postgres-reports-collation-repair-start-…` as Completed. It was made by a helper job that the chart runs after installing. Helm does not delete such jobs together with the release, so Kubernetes removes the job and its pod itself, an hour after it finished. No running pod of the database remains after the deletion.',
         ),
       ],
       goals: [
@@ -246,9 +251,46 @@ export const postgresKubectl: CozyLab = {
       ],
     },
     {
+      id: 'stuck',
+      title: bi('Заказ, который не стал готовым', 'An order that did not become ready'),
+      minutes: '25–33',
+      body: [
+        bi(
+          'Бухгалтерия «Веллума» прислала манифест своей базы `ledger` и попросила его отправить: он лежит в домашней папке, в файле `postgres-ledger.yaml`. Отправьте его командой `kubectl apply -f postgres-ledger.yaml` и проследите за приложением, как за базой reports. Через минуту станет видно, что база не становится готовой. Найдите причину сами, начав с условий приложения и событий тенанта, и исправьте заказ так, чтобы база заработала. Квоту тенанта не меняйте: она задана платформенной командой.',
+          'Vellum\'s accounting team sent the manifest of its database `ledger` and asked you to send it: it is in your home folder, in the file `postgres-ledger.yaml`. Send it with `kubectl apply -f postgres-ledger.yaml` and follow the application as you did the database reports. Within a minute you will see that the database does not become ready. Find the cause yourself, starting with the application\'s conditions and the tenant\'s events, and fix the order so that the database works. Do not change the tenant quota: the platform team set it.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'stuck-cause',
+          text: bi('Причина найдена: событие тенанта говорит, что под базы ledger не прошёл квоту', 'The cause is found: a tenant event says that a pod of the database `ledger` did not fit the quota'),
+          hint: bi(
+            'Условия приложения показывает `kubectl get postgreses.apps.cozystack.io -n tenant-academy ledger -o yaml`, а события тенанта — `kubectl get events -n tenant-academy`. Ищите в событиях строку о задании базы ledger.',
+            'The application\'s conditions are shown by `kubectl get postgreses.apps.cozystack.io -n tenant-academy ledger -o yaml`, and the tenant\'s events by `kubectl get events -n tenant-academy`. Look in the events for a line about a job of the database ledger.',
+          ),
+          // The learner read the refusal itself: a kubectl command (context is set only for kubectl
+          // and flux) run in this lab printed the quota event of the ledger job.
+          check: (f) => f.c.typed.some((t) => t.at >= (f.since ?? 0) && t.exit === 0 && t.context !== undefined && /postgres-ledger/.test(t.out) && /exceeded quota/.test(t.out)),
+        },
+        {
+          id: 'stuck-fixed',
+          text: bi('База ledger готова: Ready и WorkloadsReady равны True, квота тенанта прежняя', 'The database `ledger` is ready: Ready and WorkloadsReady are True, and the tenant quota is unchanged'),
+          hint: bi(
+            'Событие называет, сколько процессоров просит под и сколько осталось в квоте. Откройте `postgres-ledger.yaml`, уменьшите `resources.cpu` до значения, которое помещается в квоту, например до `"1"`, и отправьте манифест снова.',
+            'The event says how many CPUs the pod asks for and how many are left in the quota. Open `postgres-ledger.yaml`, lower `resources.cpu` to a value that fits the quota, for example `"1"`, and send the manifest again.',
+          ),
+          check: (f) => {
+            const a = app(f.c, 'Postgres', 'ledger');
+            const academy = f.c.tenants.find((t) => t.name === 'academy' && t.parentNs === 'tenant-root');
+            return isTrue(a) && isTrue(a, 'workloadsReady') && !!academy && sameQuantity(academy.quotas.cpu, 8);
+          },
+        },
+      ],
+    },
+    {
       id: 'own',
       title: bi('Манифест с нуля', 'A manifest from scratch'),
-      minutes: '25–35',
+      minutes: '33–40',
       body: [
         bi(
           'Последнюю задачу решите сами. Службе аудита «Веллума» нужна база `audit` в тенанте academy: два экземпляра с томами по 1 ГиБ. Напишите её манифест и закажите базу через kubectl, а затем дождитесь, пока приложение станет Ready и все его экземпляры заработают.',

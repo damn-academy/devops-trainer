@@ -16,7 +16,7 @@ checkModule('module 4', M4_LESSONS, M4_CONCEPTS, M4_QUIZ, { 'cozystack-fundament
 
 it('lists the module 4 lessons in order', () => {
   expect(M4_MODULE.lessons).toEqual(['cozystack-fundamentals.order-path', 'cozystack-fundamentals.lab-postgres-console', 'cozystack-fundamentals.lab-postgres-kubectl', 'cozystack-fundamentals.app-status', 'cozystack-fundamentals.m4-final']);
-  expect(M4_MODULE.title.ru).toBe('Модуль 4. Каталог: заказать базу данных');
+  expect(M4_MODULE.title.ru).toBe('Модуль 4. Как заказать базу данных из каталога');
 });
 
 describe('the model «Путь заказа»', () => {
@@ -102,11 +102,11 @@ describe('the order path, details', () => {
   });
   it('labels an instance with its CPU and memory, and names the console door in the last step', () => {
     const frames = orderScene.run(defaults as never, new Set());
-    expect(frames.find((f) => f.id === 'pod-1')!.state.card!.join(' ')).toMatch(/CPU.*(ГиБ|GiB)/);
+    expect(frames.find((f) => f.id === 'pod-1')!.state.card!.join(' ')).toMatch(/(CPU|процессор).*(ГиБ|GiB)/);
     expect(frames.at(-1)!.caption.ru).toContain('нажатия кнопки создания');
   });
-  it('speaks of more than one copy when there are three instances', () => {
+  it('speaks of more than one instance when there are three instances', () => {
     const frames = orderScene.run({ ...defaults, replicas: 3 } as never, new Set());
-    expect(frames.find((f) => f.id === 'pod-3')!.caption.ru).toContain('больше одной копии');
+    expect(frames.find((f) => f.id === 'pod-3')!.caption.ru).toContain('больше одного экземпляра');
   });
 });

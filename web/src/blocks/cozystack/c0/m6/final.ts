@@ -15,7 +15,7 @@ export const M6_FINAL_QUIZ: QuizItem[] = [
       { id: 'vm', left: bi('единственный диск виртуальной машины', 'the only disk of a virtual machine'), right: bi('класс replicated, копии делает DRBD', 'the replicated class, DRBD makes the copies') },
       { id: 's3', left: bi('архивы сборок, которые конвейер сборки выгружает по S3', 'build archives that the CI pipeline uploads over S3'), right: bi('приложение Bucket на SeaweedFS', 'a Bucket application on SeaweedFS') },
     ],
-    concepts: ['cozy.storage-class-local-replicated', 'cozy.drbd', 'cozy.bucket'],
+    concepts: ['cozy.storage-class-local-replicated', 'cozy.drbd', 'cozy.bucket', 'cozy.seaweedfs'],
   },
   {
     id: 'cozy.q.m6f-maintenance-bug',
@@ -29,7 +29,7 @@ export const M6_FINAL_QUIZ: QuizItem[] = [
     bug: [5],
     why: {
       1: bi('Перед обслуживанием полезно увидеть, какие машины работают на узле. Строка верна.', 'Before maintenance it helps to see which machines run on the node. The line is correct.'),
-      2: bi('Вывод узла закрывает его для подов и выселяет их, а машины уезжают живой миграцией. Строка верна.', 'Draining closes the node to pods and evicts them, and machines leave by live migration. The line is correct.'),
+      2: bi('Вывод узла закрывает его для подов и выселяет их, а машины переносятся живой миграцией. Строка верна.', 'Draining closes the node to pods and evicts them, and machines leave by live migration. The line is correct.'),
       3: bi('Повторный вывод подтверждает, что машины переехали на другие узлы. Строка верна.', 'Listing again confirms that the machines have moved to other nodes. The line is correct.'),
       4: bi('В лабораторной так выключают узел перед заменой памяти. Строка верна.', 'In the lab this is how a node is powered off before the memory is replaced. The line is correct.'),
       5: bi(
@@ -55,7 +55,7 @@ export const M6_FINAL_QUIZ: QuizItem[] = [
   {
     id: 'cozy.q.m6f-true',
     kind: 'multi',
-    prompt: bi('Какие утверждения о сети и наблюдении в Cozystack 1.8 верны? Отметьте все подходящие пункты.', 'Which statements about networking and observability in Cozystack 1.8 are true? Select all that apply.'),
+    prompt: bi('Какие утверждения о сети и наблюдении в Cozystack 1.8 верны?', 'Which statements about networking and observability in Cozystack 1.8 are true?'),
     options: [
       { id: 'inherit', text: bi('Тенант без `ingress: true` публикует сайты через контроллер ближайшего предка.', 'A tenant without `ingress: true` publishes its sites through the controller of its nearest ancestor.'), correct: true, why: bi('Ingress — наследуемый сервис, и метка `namespace.cozystack.io/ingress` показывает, чей контроллер работает.', 'Ingress is an inherited service, and the label `namespace.cozystack.io/ingress` shows whose controller is used.') },
       { id: 'metallb', text: bi('Внешние адреса объектам Service типа LoadBalancer выдаёт MetalLB из пула администратора.', 'MetalLB gives LoadBalancer Services their external addresses from the administrator’s pool.'), correct: true, why: bi('На своих серверах нет провайдера, который выдал бы адрес, и эту работу делает MetalLB.', 'On your own servers there is no provider to give an address, so MetalLB does this work.') },
@@ -98,22 +98,29 @@ export const m6Final: Lesson = {
   block: BLOCK,
   title: bi('Итоги модуля 6 и тест', 'Module 6 summary and quiz'),
   summary: bi(
-    'Тест модуля проверяет, где и в скольких копиях лежат данные, как трафик доходит до приложений и как платформа переживает обслуживание и отказ узла.',
-    'The module quiz checks where data is kept and in how many copies, how traffic reaches applications, and how the platform survives node maintenance and node failure.',
+    'Тест модуля проверяет, где и в скольких копиях лежат данные, как трафик доходит до приложений и как платформа продолжает работать при обслуживании и отказе узла.',
+    'The module quiz checks where data is kept and in how many copies, how traffic reaches applications, and how the platform keeps working through node maintenance and node failure.',
   ),
   introduces: [],
   uses: ['cozy.drbd', 'cozy.bucket', 'cozy.seaweedfs', 'cozy.tenant-ingress', 'cozy.metallb', 'cozy.tenant-isolation', 'cozy.tenant-monitoring', 'cozy.failover', 'cozy.live-migration', 'cozy.storage-class-local-replicated', 'cozy.app-conditions', 'k8s.drain'],
   tier: 'core',
-  minutes: 10,
+  minutes: 15,
   verifiedVersion: VERIFIED,
   sources: src([S.storage, S.network, S.logs, S.cnpgFailover, S.kubevirtMigration]),
   sections: [
     text(
       'recap',
-      'В этом модуле вы увидели, на чём держится надёжность облака на Cozystack. LINSTOR и DRBD хранят тома класса `replicated` в нескольких копиях, поэтому диск виртуальной машины переживает потерю сервера, а база данных держит собственные реплики на томах `local`. Файлы S3 лежат в бакетах на SeaweedFS тенанта или его предка. Трафик из интернета приходит на адрес, который выдал MetalLB, и контроллер ingress направляет его к приложениям, а политики Cilium не пускают соседние тенанты друг к другу. Наконец, вы сами вывели узел на обслуживание без остановки машины и пережили отказ узла с основным экземпляром базы, после которого база до возвращения узла работала на одном экземпляре из двух. Машина на выключенном узле при этом не переезжает, а ждёт его возвращения: запустить её на другом узле платформа может, только когда отказавший узел изолирован. Тест ниже состоит из шести заданий, которые смешивают все уроки модуля.',
-      'In this module you saw what the reliability of a cloud on Cozystack rests on. LINSTOR and DRBD keep `replicated` volumes in several copies, so a virtual machine’s disk survives the loss of a server, while a database keeps its own replicas on `local` volumes. S3 files sit in buckets on the SeaweedFS of the tenant or its ancestor. Traffic from the internet arrives at an address MetalLB gave out, and the ingress controller sends it to applications, while Cilium policies keep sibling tenants away from each other. Finally, you drained a node yourself without stopping a machine and lived through the failure of the node with the database primary, after which the database ran on one instance out of two until the node came back. A machine on the powered-off node does not move meanwhile but waits for the node to return: the platform can start it on another node only once the failed node is fenced. The quiz below has six items that mix all the lessons of the module.',
+      'В этом модуле вы увидели, что обеспечивает надёжность облака на Cozystack. LINSTOR и DRBD хранят тома класса `replicated` в нескольких копиях, поэтому диск виртуальной машины сохраняется при потере сервера, а у базы данных собственные реплики на томах `local`. Файлы S3 лежат в бакетах на SeaweedFS тенанта или его предка. Трафик из интернета приходит на адрес, который выдал MetalLB, и контроллер ingress направляет его к приложениям, а политики Cilium не пускают соседние тенанты друг к другу. Наконец, вы сами вывели узел на обслуживание без остановки машины и провели базу через отказ узла с её основным экземпляром, после которого база до возвращения узла работала на одном экземпляре из двух. Машина на выключенном узле при этом не переезжает, а ждёт его возвращения: запустить её на другом узле платформа может, только когда отказавший узел изолирован. Тест ниже состоит из шести заданий, которые смешивают все уроки модуля.',
+      'In this module you saw what the reliability of a cloud on Cozystack rests on. LINSTOR and DRBD keep `replicated` volumes in several copies, so a virtual machine’s disk is kept when a server is lost, while a database has its own replicas on `local` volumes. S3 files sit in buckets on the SeaweedFS of the tenant or its ancestor. Traffic from the internet arrives at an address MetalLB gave out, and the ingress controller sends it to applications, while Cilium policies keep sibling tenants away from each other. Finally, you drained a node yourself without stopping a machine and took the database through the failure of the node with its primary, after which the database ran on one instance out of two until the node came back. A machine on the powered-off node does not move meanwhile but waits for the node to return: the platform can start it on another node only once the failed node is fenced. The quiz below has six items that mix all the lessons of the module.',
       'review',
     ),
     { id: 'quiz', kind: 'quiz', step: 'exit', title: bi('Тест модуля 6', 'Module 6 quiz'), items: M6_FINAL_QUIZ.map((q) => q.id) },
+    text(
+      'transfer',
+      'Прежде чем идти дальше, приложите модуль к своей работе. Ответьте себе на три вопроса, записывать ответы никуда не нужно:\n\n1. Какие базы данных вашей компании ведут собственные реплики и могли бы лежать на томах `local`, а каким данным нужны копии тома на других серверах?\n2. Какой сервер у вас придётся выводить на обслуживание в ближайшие месяцы, и какие машины и экземпляры баз окажутся на нём в этот момент?\n3. Сколько минут недоступности записи в базу ваши сервисы переносят при отказе сервера, и хватит ли им асинхронной репликации или нужна синхронная?',
+      'Before you go on, apply the module to your own work. Answer three questions for yourself; there is no need to write the answers down:\n\n1. Which databases in your company keep their own replicas and could sit on `local` volumes, and which data needs copies of its volume on other servers?\n2. Which of your servers will have to be drained for maintenance in the coming months, and which machines and database instances will be on it at that moment?\n3. How many minutes without writes to the database can your services tolerate when a server fails, and is asynchronous replication enough for them or do they need synchronous replication?',
+      'review',
+      ['Как это выглядит у вас', 'In your own work'],
+    ),
   ],
 };

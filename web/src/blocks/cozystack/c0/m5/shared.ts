@@ -10,7 +10,7 @@ import { shuffle } from '../../../../engine/quiz/shuffle';
 export const BLOCK = 'cozystack-fundamentals';
 export const VERIFIED = 'Cozystack 1.8.0';
 
-export const text = (id: string, ru: string, en: string, step: TextSection['step'] = 'explain'): TextSection => ({ id, kind: 'text', step, body: bi(ru, en) });
+export const text = (id: string, ru: string, en: string, step: TextSection['step'] = 'explain', title?: [string, string]): TextSection => ({ id, kind: 'text', step, ...(title ? { title: bi(title[0], title[1]) } : {}), body: bi(ru, en) });
 
 /** Secondary material: collapsed under «Подробнее» / «More detail». */
 export const more = (...parts: Section[]): Section[] => parts.map((s) => ({ ...s, detail: true }));
@@ -92,12 +92,12 @@ export const S = {
   srcKubevirt: { title: 'Cozystack v1.8.0 source: the KubeVirt CR (evictionStrategy)', url: `${GH}/packages/system/kubevirt/templates/kubevirt-cr.yaml` },
   srcKubernetes: { title: 'Cozystack v1.8.0 source: packages/apps/kubernetes', url: `${GH}/packages/apps/kubernetes` },
   srcTenant: { title: 'Cozystack v1.8.0 source: packages/apps/tenant', url: `${GH}/packages/apps/tenant` },
-  kubevirtMigration: { title: 'KubeVirt user guide: Live migration', url: 'https://kubevirt.io/user-guide/compute/live_migration/' },
+  kubevirtMigration: { title: 'KubeVirt user guide: Live migration (Cozystack 1.8.0 ships KubeVirt v1.9.0)', url: 'https://kubevirt.io/user-guide/compute/live_migration/' },
   kamaji: { title: 'Kamaji documentation', url: 'https://kamaji.clastix.io/' },
   clusterApi: { title: 'The Cluster API Book', url: 'https://cluster-api.sigs.k8s.io/' },
   drbd: { title: 'LINBIT: DRBD 9 user guide', url: 'https://linbit.com/drbd-user-guide/drbd-guide-9_0-en/' },
   metallb: { title: 'MetalLB: concepts', url: 'https://metallb.universe.tf/concepts/' },
-  cnpgFailover: { title: 'CloudNativePG: Failover', url: 'https://cloudnative-pg.io/documentation/current/failover/' },
+  cnpgFailover: { title: 'CloudNativePG 1.30: Failover', url: 'https://cloudnative-pg.io/documentation/1.30/failover/' },
   drain: { title: 'Kubernetes: Safely drain a node', url: 'https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/' },
 } satisfies Record<string, SourceLink>;
 

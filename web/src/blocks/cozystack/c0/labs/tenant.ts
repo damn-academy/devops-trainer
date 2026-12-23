@@ -9,7 +9,7 @@
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, TenantFact } from '../../../../engine/cozystack-kw/lab-types';
 import type { CozyLab } from '../../../../engine/cozystack-kw/lab-types';
-import { TENANT_ACADEMY_BLANK, TENANT_TEAMA_BLANK, TENANT_TOOBIG, typedOk } from './common';
+import { TENANT_ACADEMY_BLANK, TENANT_TEAMA_BLANK, TENANT_TOOBIG, sameQuantity, typedOk } from './common';
 
 const academy = (c: CozyFacts): TenantFact | undefined => c.tenants.find((t) => t.name === 'academy' && t.parentNs === 'tenant-root');
 const teama = (c: CozyFacts): TenantFact | undefined => c.tenants.find((t) => t.name === 'teama' && t.parentNs === 'tenant-academy');
@@ -52,7 +52,7 @@ export const tenant: CozyLab = {
           hint: bi('Впишите квоту командой `nano tenant-academy.yaml`, затем наберите `kubectl apply -f tenant-academy.yaml`.', 'Fill in the quota with `nano tenant-academy.yaml`, then type `kubectl apply -f tenant-academy.yaml`.'),
           check: (f) => {
             const t = academy(f.c);
-            return !!t && t.ready && t.quotas.cpu === '8' && t.quotas.memory === '16Gi' && t.quotas.storage === '60Gi';
+            return !!t && t.ready && sameQuantity(t.quotas.cpu, 8) && sameQuantity(t.quotas.memory, '16Gi') && sameQuantity(t.quotas.storage, '60Gi');
           },
         },
       ],
@@ -122,7 +122,7 @@ export const tenant: CozyLab = {
           check: (f) => {
             const t = teama(f.c);
             const a = f.c.apps.find((x) => x.kind === 'Tenant' && x.name === 'teama' && x.ns === 'tenant-academy');
-            return !!t && t.ready && t.namespace === 'tenant-academy-teama' && t.nsExists && t.quotas.cpu === '2' && t.quotas.memory === '4Gi' && a?.createdBy === 'dana@example.org';
+            return !!t && t.ready && t.namespace === 'tenant-academy-teama' && t.nsExists && sameQuantity(t.quotas.cpu, 2) && sameQuantity(t.quotas.memory, '4Gi') && a?.createdBy === 'dana@example.org';
           },
         },
       ],
@@ -148,7 +148,7 @@ export const tenant: CozyLab = {
       goals: [
         {
           id: 'allocated',
-          text: bi('Найти объект tenant-quota-allocated тенанта teama', 'Find the `tenant-quota-allocated` object of tenant `teama`'),
+          text: bi('Объект tenant-quota-allocated тенанта teama найден', 'The `tenant-quota-allocated` object of tenant `teama` is found'),
           hint: bi('Наберите `kubectl get resourcequota -n tenant-academy-teama`.', 'Type `kubectl get resourcequota -n tenant-academy-teama`.'),
           check: (f) => !!teama(f.c)?.allocatedQuota?.['requests.storage'] && !!typedOk(f.c, /tenant-academy-teama/, ['tenant-quota-allocated']),
         },
@@ -161,10 +161,11 @@ export const tenant: CozyLab = {
         {
           id: 'teamb',
           text: bi('Тенант teamb с квотой в один процессор и 2 ГиБ памяти готов', 'Tenant `teamb` with a quota of one CPU and 2 GiB of memory is ready'),
-          hint: bi('Напишите манифест по образцу `tenant-teama.yaml`: тенант создаётся в пространстве имён academy.', 'Write a manifest after the model of `tenant-teama.yaml`: the tenant is created in the namespace of academy.'),
+          hint: bi('Напишите манифест по образцу `tenant-teama.yaml`: тенант создаётся в пространстве имён `tenant-academy`.', 'Write a manifest after the model of `tenant-teama.yaml`: the tenant is created in the namespace `tenant-academy`.'),
           check: (f) => {
             const t = teamb(f.c);
-            return !!t && t.ready && Number(t.quotas.cpu) === 1 && t.quotas.memory === '2Gi';
+            // Any form of the same quantity counts: `1` or `1000m`, `2Gi` or `2048Mi`.
+            return !!t && t.ready && sameQuantity(t.quotas.cpu, 1) && sameQuantity(t.quotas.memory, '2Gi');
           },
         },
       ],

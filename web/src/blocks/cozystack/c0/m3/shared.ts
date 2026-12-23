@@ -10,7 +10,13 @@ import type { QuizItem, QuizOption, Section, SourceLink, Sources, TextSection } 
 export const BLOCK = 'cozystack-fundamentals';
 export const VERIFIED = 'Cozystack 1.8.0';
 
-export const text = (id: string, ru: string, en: string, step: TextSection['step'] = 'explain'): TextSection => ({ id, kind: 'text', step, body: bi(ru, en) });
+export const text = (id: string, ru: string, en: string, step: TextSection['step'] = 'explain', title?: [string, string]): TextSection => ({
+  id,
+  kind: 'text',
+  step,
+  body: bi(ru, en),
+  ...(title ? { title: bi(title[0], title[1]) } : {}),
+});
 
 /** An instruction for the learner (how to use a model or a lab), in the interface type. */
 export const howto = (id: string, ru: string, en: string): TextSection => ({ id, kind: 'text', step: 'try', role: 'howto', body: bi(ru, en) });
@@ -108,7 +114,7 @@ export const S = {
   rbac: ext('Using RBAC Authorization — Kubernetes documentation', 'https://kubernetes.io/docs/reference/access-authn-authz/rbac/'),
   canI: ext('Authorization: checking API access — Kubernetes documentation', 'https://kubernetes.io/docs/reference/access-authn-authz/authorization/#checking-api-access'),
   helmRelease: ext('Helm Releases — Flux documentation', 'https://fluxcd.io/flux/components/helm/helmreleases/'),
-  cnpg: ext('CloudNativePG documentation', 'https://cloudnative-pg.io/documentation/current/'),
+  cnpg: ext('CloudNativePG 1.30 documentation (the operator version in Cozystack 1.8.0)', 'https://cloudnative-pg.io/documentation/1.30/'),
   events: ext('Debug Running Pods — Kubernetes documentation', 'https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/'),
 };
 

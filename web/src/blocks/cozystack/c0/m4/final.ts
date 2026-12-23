@@ -86,7 +86,7 @@ spec:
       [bi('База не работает, и данные нужно восстанавливать из резервной копии', 'The database does not work, and the data must be restored from a backup'), bi('WorkloadsReady=True: экземпляры работают.', 'WorkloadsReady=True: the instances work.')],
       [bi('Всё в порядке, консоль показывает устаревшее состояние', 'Everything is fine; the console shows a stale state'), bi('Released=False значит, что последнее обновление завершилось ошибкой.', 'Released=False means the last upgrade failed.')],
     ),
-    ['cozy.app-conditions', 'cozy.app-diagnosis'],
+    ['cozy.app-conditions', 'cozy.workload-monitor', 'cozy.app-diagnosis'],
   ),
 ];
 
@@ -98,7 +98,7 @@ export const m4Final: Lesson = {
   introduces: [],
   uses: ['cozy.application', 'cozy.app-conditions', 'cozy.cloudnative-pg', 'cozy.three-doors', 'cozy.workload-monitor', 'cozy.app-diagnosis', 'cozy.tenant-namespace'],
   tier: 'core',
-  minutes: 10,
+  minutes: 15,
   verifiedVersion: VERIFIED,
   sources: src([S.deployApp, S.api, S.postgres]),
   sections: [
@@ -109,5 +109,12 @@ export const m4Final: Lesson = {
       'review',
     ),
     moduleQuiz(4, M4_FINAL_QUIZ.map((q) => q.id)),
+    text(
+      'transfer',
+      'Прежде чем идти дальше, приложите модуль к своей работе и ответьте себе на три вопроса:\n\n1. Какую базу данных ваша команда ждала дольше всего и через сколько рук прошла заявка на неё? Какие из этих шагов в Cozystack выполнили бы `cozystack-api`, контроллер Helm и оператор?\n2. Через какую дверь заказывала бы базы ваша команда: через консоль, через kubectl или через Terraform в своём репозитории, и почему?\n3. Вспомните последний случай, когда сервис «завис» после изменения настроек. С какого шага порядка диагностики вы начали бы его разбирать и какие команды выполнили бы первыми?',
+      'Before you go on, apply the module to your own work and answer three questions for yourself:\n\n1. Which database did your team wait for longest, and how many hands did the request pass through? Which of those steps would `cozystack-api`, the Helm controller and the operator take over in Cozystack?\n2. Which door would your team use to order databases: the console, kubectl or Terraform in its repository, and why?\n3. Recall the last time a service got stuck after a settings change. At which step of the order of diagnosis would you start, and which commands would you run first?',
+      'review',
+      ['Как это выглядит у вас', 'In your own work'],
+    ),
   ],
 };

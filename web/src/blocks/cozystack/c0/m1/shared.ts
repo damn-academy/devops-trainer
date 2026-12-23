@@ -35,7 +35,7 @@ export const callout = (id: string, tone: 'note' | 'warn' | 'why', title: [strin
 export const more = (...parts: Section[]): Section[] => parts.map((s) => ({ ...s, detail: true }));
 
 /** A mini-quiz of bank items right after the idea they ask about. */
-export const quiz = (id: string, ...items: string[]): Section => ({ id, kind: 'quiz', step: 'practice', items });
+export const quiz = (id: string, ...items: string[]): Section => ({ id, kind: 'quiz', step: 'exit', items });
 
 /** The lab of a lesson: the in-tab Cozystack with the lab's steps and goals. */
 export const lab = (id: string): Section => ({ id: 'lab', kind: 'widget', step: 'try', widget: 'cozystack.lab', props: { lab: id } });
@@ -94,6 +94,7 @@ export const S = {
   license: ext('Cozystack license (Apache License 2.0)', 'https://github.com/cozystack/cozystack/blob/v1.8.0/LICENSE'),
   cncf: ext('Cozystack — CNCF project page', 'https://www.cncf.io/projects/cozystack/'),
   sandbox: ext('cncf/sandbox#322: Cozystack application to the CNCF Sandbox', 'https://github.com/cncf/sandbox/issues/322'),
+  incubation: ext('cncf/toc#1916: Cozystack application for CNCF Incubation', 'https://github.com/cncf/toc/issues/1916'),
   operatorPattern: ext('Operator pattern — Kubernetes documentation', 'https://kubernetes.io/docs/concepts/extend-kubernetes/operator/'),
   aggregation: ext('Kubernetes API Aggregation Layer — Kubernetes documentation', 'https://kubernetes.io/docs/concepts/extend-kubernetes/api-extension/apiserver-aggregation/'),
   nist: ext('NIST SP 800-145: The NIST Definition of Cloud Computing', 'https://csrc.nist.gov/pubs/sp/800/145/final'),

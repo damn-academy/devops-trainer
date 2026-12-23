@@ -50,6 +50,53 @@ spec:
   size: 5Gi
 `;
 
+/**
+ * Lab 4b, the part «Заказ, который не стал готовым»: an order whose instance
+ * asks for more CPU than tenant academy has (quota 8). The bootstrap job's pod
+ * is refused with `exceeded quota` (goldens/1.8.0 transcript 08, the same
+ * refusal in tenant teama), and lowering `resources.cpu` lets the job start.
+ */
+export const POSTGRES_LEDGER = `apiVersion: apps.cozystack.io/v1alpha1
+kind: Postgres
+metadata:
+  name: ledger
+  namespace: tenant-academy
+spec:
+  replicas: 1
+  size: 1Gi
+  resources:
+    cpu: "12"
+    memory: 2Gi
+`;
+
+/** The manifests of the exam's diagnosis task (exam.ts, stuckTask), laid out in the home folder of the exam platform: each asks for more CPU or memory than any variant of the exam tenant's quota. */
+export const STUCK_FILES: Record<string, string> = {
+  'payroll.yaml': `apiVersion: apps.cozystack.io/v1alpha1
+kind: Postgres
+metadata:
+  name: payroll
+  namespace: tenant-exam
+spec:
+  replicas: 1
+  size: 1Gi
+  resources:
+    cpu: "12"
+    memory: 1Gi
+`,
+  'invoices.yaml': `apiVersion: apps.cozystack.io/v1alpha1
+kind: Postgres
+metadata:
+  name: invoices
+  namespace: tenant-exam
+spec:
+  replicas: 1
+  size: 1Gi
+  resources:
+    cpu: "1"
+    memory: 32Gi
+`,
+};
+
 export const VM_DISK_CIRROS = `apiVersion: apps.cozystack.io/v1alpha1
 kind: VMDisk
 metadata:
@@ -78,9 +125,12 @@ spec:
 
 // Manifests with blanks for the learner to fill in (lab files): the same
 // objects as above with the values left out. A blank is an empty string, so
-// a manifest sent unfilled is refused by the application schema instead of
-// creating something the lab did not ask for. The comments are in the
-// language of the page.
+// a manifest sent unfilled creates nothing the lab did not ask for: a Tenant
+// is refused by cozystack-api (its quota does not parse), and any other
+// application is accepted but fails at the chart install, because the
+// values schema is enforced by Helm, not by cozystack-api (v1.8.0
+// pkg/registry/apps/application/rest.go validates names, quotas and memory
+// only). The comments are in the language of the page.
 
 export const TENANT_ACADEMY_BLANK = bi(`apiVersion: apps.cozystack.io/v1alpha1
 kind: Tenant
@@ -178,7 +228,7 @@ spec:
     http:
       url: https://download.cirros-cloud.net/0.6.3/cirros-0.6.3-x86_64-disk.img
   storage: ""         # впишите: 1 ГиБ
-  storageClass: ""    # впишите: класс, который держит копии тома на трёх узлах
+  storageClass: ""    # впишите: класс, который хранит копии тома на трёх узлах
 `, `apiVersion: apps.cozystack.io/v1alpha1
 kind: VMDisk
 metadata:
@@ -215,6 +265,24 @@ spec:
   disks:
   - name: ""          # fill in: the name of the VMDisk you created
 `);
+
+const SUFFIX: Record<string, number> = { m: 1e-3, k: 1e3, M: 1e6, G: 1e9, T: 1e12, Ki: 2 ** 10, Mi: 2 ** 20, Gi: 2 ** 30, Ti: 2 ** 40 };
+
+/**
+ * A Kubernetes quantity as a number (`1000m` → 1, `2Gi` → 2147483648), or NaN.
+ * A quota written `cpu: 1000m` or `memory: 2048Mi` is the same quota as
+ * `1` and `2Gi`, and the platform accepts every form.
+ */
+export function quantity(v: unknown): number {
+  const m = /^\s*([0-9]*\.?[0-9]+)\s*(m|k|M|G|T|Ki|Mi|Gi|Ti)?\s*$/.exec(String(v ?? ''));
+  return m ? Number(m[1]) * (m[2] ? SUFFIX[m[2]]! : 1) : NaN;
+}
+
+/** Whether two quantities are equal (`2Gi` and `2048Mi`). */
+export const sameQuantity = (a: unknown, b: unknown) => {
+  const x = quantity(a);
+  return !Number.isNaN(x) && Math.abs(x - quantity(b)) < 1e-9 * Math.max(1, x);
+};
 
 /** A command the learner typed that succeeded and matches `line`, whose output has every one of `out`. */
 export function typedOk(c: CozyFacts, line: RegExp, out: (string | RegExp)[] = [], who?: string): TypedFact | undefined {

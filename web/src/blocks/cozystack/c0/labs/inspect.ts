@@ -12,8 +12,8 @@ export const inspect: CozyLab = {
   id: 'c0.inspect',
   title: bi('Осмотр платформы', 'Inspecting the platform'),
   intro: bi(
-    'Вы пройдёте по слоям платформы снизу вверх: найдёте классы хранения, ресурсы самого Cozystack, пакеты, из которых собрана платформа, HelmRelease корневого тенанта и схему приложения Postgres, по которой API проверяет каждый заказ.',
-    'You will walk through the platform\'s layers from the bottom up: find the storage classes, the resources of Cozystack itself, the packages the platform is built from, the HelmRelease of the root tenant and the schema of the Postgres application, which the API checks every order against.',
+    'Вы пройдёте по слоям платформы снизу вверх: найдёте классы хранения, ресурсы самого Cozystack, пакеты, из которых собрана платформа, HelmRelease корневого тенанта и схему приложения Postgres, которая описывает поля заказа.',
+    'You will walk through the platform\'s layers from the bottom up: find the storage classes, the resources of Cozystack itself, the packages the platform is built from, the HelmRelease of the root tenant and the schema of the Postgres application, which describes the fields of an order.',
   ),
   identity: 'platform-admin',
   sample: {
@@ -104,14 +104,14 @@ export const inspect: CozyLab = {
       minutes: '25–30',
       body: [
         bi(
-          'У каждого приложения каталога есть схема параметров, и API проверяет по ней заказ до того, как платформа начнёт что-либо разворачивать. Команда `kubectl explain postgres.spec` покажет поля заказа базы данных. Найдите среди них `replicas`, число экземпляров, и `size`, размер тома каждого экземпляра: в модуле 4 вы зададите их сами.',
-          'Every catalog application has a schema of parameters, and the API checks an order against it before the platform deploys anything. The command `kubectl explain postgres.spec` shows the fields of a database order. Find `replicas`, the number of instances, and `size`, the volume size of each instance, among them: in module 4 you will set them yourself.',
+          'У каждого приложения каталога есть схема параметров. По ней `kubectl explain` показывает поля заказа, а Helm проверяет значения, когда устанавливает чарт: если поле заполнено значением не того типа, API примет заказ, но приложение не станет готовым, и причину покажут его условия. Команда `kubectl explain postgres.spec` покажет поля заказа базы данных. Найдите среди них `replicas`, число экземпляров, и `size`, размер тома каждого экземпляра: в модуле 4 вы зададите их сами.',
+          'Every catalog application has a schema of parameters. `kubectl explain` shows the fields of an order from it, and Helm checks the values when it installs the chart: if a field holds a value of the wrong type, the API accepts the order, but the application does not become ready, and its conditions show the cause. The command `kubectl explain postgres.spec` shows the fields of a database order. Find `replicas`, the number of instances, and `size`, the volume size of each instance, among them: in module 4 you will set them yourself.',
         ),
       ],
       goals: [
         {
           id: 'explain',
-          text: bi('Найти поля replicas и size в схеме Postgres', 'Find the fields replicas and size in the Postgres schema'),
+          text: bi('Поля replicas и size найдены в схеме Postgres', 'The fields replicas and size are found in the Postgres schema'),
           hint: bi('Наберите `kubectl explain postgres.spec`.', 'Type `kubectl explain postgres.spec`.'),
           check: (f) => !!typedOk(f.c, /\bexplain\s+postgres(es)?(\.apps\.cozystack\.io)?(\.spec|\s)/, [/\breplicas\b/, /\bsize\b/]),
         },

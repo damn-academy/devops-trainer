@@ -33,7 +33,7 @@ it('keeps the application conditions True through a node failure', () => {
 it('has the course final lesson leading to the exam', () => {
   expect(FINAL_LESSONS.map((l) => l.id)).toEqual(['cozystack-fundamentals.course-final']);
   const body = JSON.stringify(FINAL_LESSONS[0]!.sections);
-  expect(body).toContain('#/exam/cozystack-fundamentals.exam');
+  expect(body).toContain('/ru/exam/cozystack-fundamentals.exam');
 });
 
 describe('the course exam', () => {
@@ -78,10 +78,15 @@ describe('the course exam', () => {
 
   it('asks about every module, says how explain answers count and keeps the Vellum story', () => {
     const quizIds = exam.tasks.flatMap((t) => (t.kind === 'quiz' ? [t.item.id] : []));
-    for (const m of ['m1', 'm2', 'm3', 'm4', 'm5', 'm6']) expect(quizIds.some((id) => id.startsWith(`cozy.q.${m}`)), m).toBe(true);
-    // Every variant has ten quiz pools of equal weight, so every module is asked in every attempt.
+    // Every variant has eight quiz pools of equal weight, one or two per module, so every module is asked in every attempt.
     const quizPools = new Set(exam.tasks.filter((t) => t.kind === 'quiz').map((t) => t.pool));
-    expect(quizPools.size).toBe(10);
+    expect([...quizPools].sort()).toEqual(['q-cloud', 'q-cluster', 'q-infra', 'q-layers', 'q-order', 'q-packages', 'q-tenant', 'q-vm']);
+    // The exam's questions are its own: no lesson shows them (review round 2026-12-23, ЗАД-3/2).
+    const lessonItems = new Set(FINAL_LESSONS.concat(M6_LESSONS).flatMap((l) => l.sections.flatMap((s) => (s.kind === 'quiz' ? s.items.map((x) => (typeof x === 'string' ? x : x.id)) : []))));
+    for (const id of quizIds) {
+      expect(id.startsWith('cozy.q.exam-'), id).toBe(true);
+      expect(lessonItems.has(id), id).toBe(false);
+    }
     expect(exam.intro.ru).toMatch(/«объясните».*в баллы не входят/s);
     expect(exam.intro.en).toMatch(/do not count towards the points/);
     expect(exam.story?.ru).toMatch(/«Веллума»/);

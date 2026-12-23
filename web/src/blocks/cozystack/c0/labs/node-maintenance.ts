@@ -30,15 +30,15 @@ export const nodeMaintenance: CozyLab = {
     {
       id: 'drain',
       title: bi('Плановое обслуживание', 'Planned maintenance'),
-      minutes: '0–20',
+      minutes: '0–15',
       body: [
         bi(
-          'Лабораторная работает от имени администратора платформы, потому что узлами управляет он, а не тенант. Сначала дождитесь, пока база и машина будут готовы, и найдите узел машины: `kubectl get virtualmachineinstances.kubevirt.io -n tenant-academy`, столбец NODENAME. Запомните возраст машины и её адрес в столбце IP: после переезда ни то, ни другое не изменится.',
-          'The lab acts as the platform administrator, because nodes are managed by the administrator, not by a tenant. First wait until the database and the machine are ready and find the machine\'s node: `kubectl get virtualmachineinstances.kubevirt.io -n tenant-academy`, the NODENAME column. Note the machine\'s age and its address in the IP column: neither changes after the move.',
+          'Лабораторная работает от имени администратора платформы, потому что узлами управляет он, а не тенант. Сначала дождитесь, пока база и машина будут готовы, и найдите узел машины `demo`: команда `kubectl get virtualmachineinstances.kubevirt.io -n tenant-academy` показывает его в столбце NODENAME строки `vm-instance-demo`. Если после прошлой лабораторной в тенанте осталась и машина `demo2`, не обращайте на неё внимания: лабораторная следит только за `demo`. Запомните возраст машины и её адрес в столбце IP: после переезда ни то, ни другое не изменится.',
+          'The lab acts as the platform administrator, because nodes are managed by the administrator, not by a tenant. First wait until the database and the machine are ready and find the node of the machine `demo`: `kubectl get virtualmachineinstances.kubevirt.io -n tenant-academy` shows it in the NODENAME column of the row `vm-instance-demo`. If the machine `demo2` is still in the tenant after the previous lab, ignore it: the lab follows only `demo`. Note the machine\'s age and its address in the IP column: neither changes after the move.',
         ),
         bi(
-          'Выведите этот узел на обслуживание командой `kubectl drain srv1 --ignore-daemonsets --delete-emptydir-data`, подставив вместо `srv1` имя своего узла. Команда drain закрывает узел для новых подов и выселяет с него поды. Под машины защищён бюджетом прерываний (PodDisruptionBudget), то есть объектом, который запрещает выселять под, пока его работу некому принять. Поэтому drain повторяет попытку, пока KubeVirt переносит машину на другой узел. Если на узле работает основной экземпляр базы, он сначала передаёт роль реплике. Пока drain работает, переезд виден на панели серверов, а когда команда закончится, проверьте машину командой `kubectl get virtualmachineinstances.kubevirt.io -n tenant-academy`.',
-          'Drain that node with `kubectl drain srv1 --ignore-daemonsets --delete-emptydir-data`, with your node\'s name in place of `srv1`. The drain command closes the node to new pods and evicts the pods on it. The machine\'s pod is protected by a PodDisruptionBudget, an object that forbids evicting a pod while nothing can take over its work. So drain keeps retrying while KubeVirt moves the machine to another node. If the database primary runs on the node, it first hands its role to the replica. While drain runs, the Servers panel shows the move, and once the command finishes, check the machine with `kubectl get virtualmachineinstances.kubevirt.io -n tenant-academy`.',
+          'Выведите этот узел на обслуживание командой `kubectl drain srv1 --ignore-daemonsets --delete-emptydir-data`, подставив вместо `srv1` имя своего узла. Команда drain закрывает узел для новых подов и выселяет с него поды. Флаг `--ignore-daemonsets` разрешает ей оставить на узле поды DaemonSet, например агенты сети и хранилища, которые всё равно работают на каждом узле. Флаг `--delete-emptydir-data` разрешает выселять поды с томами emptyDir, содержимое которых при этом стирается; такой том есть у пода virt-launcher, и без флага drain откажется выселять машину. Под машины защищён бюджетом прерываний (PodDisruptionBudget), то есть объектом, который запрещает выселять под, пока его работу некому принять. Поэтому drain повторяет попытку, пока KubeVirt переносит машину на другой узел. Если на узле работает основной экземпляр базы, он сначала передаёт роль реплике. Пока drain работает, переезд виден на панели серверов, а когда команда закончится, проверьте машину командой `kubectl get virtualmachineinstances.kubevirt.io -n tenant-academy`.',
+          'Drain that node with `kubectl drain srv1 --ignore-daemonsets --delete-emptydir-data`, with your node\'s name in place of `srv1`. The drain command closes the node to new pods and evicts the pods on it. The flag `--ignore-daemonsets` lets it leave DaemonSet pods on the node, such as the network and storage agents that run on every node anyway. The flag `--delete-emptydir-data` lets it evict pods with emptyDir volumes, whose content is erased; the virt-launcher pod has such a volume, and without the flag drain refuses to evict the machine. The machine\'s pod is protected by a PodDisruptionBudget, an object that forbids evicting a pod while nothing can take over its work. So drain keeps retrying while KubeVirt moves the machine to another node. If the database primary runs on the node, it first hands its role to the replica. While drain runs, the Servers panel shows the move, and once the command finishes, check the machine with `kubectl get virtualmachineinstances.kubevirt.io -n tenant-academy`.',
         ),
         bi(
           'Экземпляр базы, том которого лежит на этом узле, переехать не может: том класса `local` есть только на одном сервере, поэтому под экземпляра ждёт, пока узел снова откроется. Когда работы на узле закончены, верните его командой `kubectl uncordon srv1`. Экземпляр запустится на нём снова и получит от основного экземпляра все изменения, которые пропустил.',
@@ -48,8 +48,8 @@ export const nodeMaintenance: CozyLab = {
       goals: [
         {
           id: 'drained',
-          text: bi('Узел машины закрыт для подов, и подов тенанта на нём не осталось', 'The machine\'s node is closed to pods, and no tenant pods are left on it'),
-          hint: bi('Наберите `kubectl drain <узел> --ignore-daemonsets --delete-emptydir-data` с узлом машины.', 'Type `kubectl drain <node> --ignore-daemonsets --delete-emptydir-data` with the machine\'s node.'),
+          text: bi('Узел машины demo закрыт для подов, и подов тенанта на нём не осталось', 'The node of the machine `demo` is closed to pods, and no tenant pods are left on it'),
+          hint: bi('Узел машины `demo` показывает столбец NODENAME строки `vm-instance-demo`; наберите `kubectl drain <узел> --ignore-daemonsets --delete-emptydir-data` с этим узлом.', 'The node of the machine `demo` is in the NODENAME column of the row `vm-instance-demo`; type `kubectl drain <node> --ignore-daemonsets --delete-emptydir-data` with that node.'),
           check: (f) => {
             const n = firstNode(f.c);
             return !!n && !!f.c.nodes.find((x) => x.name === n && x.unschedulable) && !livePods(f.c).some((p) => p.ns === NS && p.node === n);
@@ -57,7 +57,7 @@ export const nodeMaintenance: CozyLab = {
         },
         {
           id: 'migrated',
-          text: bi('Машина переехала живой миграцией и не останавливалась', 'The machine moved by live migration and never stopped'),
+          text: bi('Машина demo переехала живой миграцией и не останавливалась', 'The machine `demo` moved by live migration and never stopped'),
           hint: bi('Наберите `kubectl get virtualmachineinstances.kubevirt.io -n tenant-academy` и сравните NODENAME с прежним.', 'Type `kubectl get virtualmachineinstances.kubevirt.io -n tenant-academy` and compare NODENAME with the earlier one.'),
           check: (f) => {
             const v = demo(f.c);
@@ -75,19 +75,19 @@ export const nodeMaintenance: CozyLab = {
     {
       id: 'failure',
       title: bi('Отказ узла', 'A node failure'),
-      minutes: '20–40',
+      minutes: '15–30',
       body: [
         bi(
           'Плановое обслуживание даёт платформе время, а отказ — нет. Найдите основной экземпляр базы: `kubectl get clusters.postgresql.cnpg.io -n tenant-academy`, столбец PRIMARY, и его узел командой `kubectl get pods -n tenant-academy -o wide`. Выключите этот узел кнопкой «Выключить» на панели серверов или командой `node fail srv2`, подставив вместо `srv2` свой узел.',
           'Planned maintenance gives the platform time, a failure does not. Find the database primary: `kubectl get clusters.postgresql.cnpg.io -n tenant-academy`, the PRIMARY column, and its node with `kubectl get pods -n tenant-academy -o wide`. Power that node off with the Power off button on the Servers panel or with `node fail srv2`, with your node\'s name in place of `srv2`.',
         ),
         bi(
-          'Выключенный узел перестаёт сообщать API-серверу, что работает, и меньше чем через минуту Kubernetes помечает его NotReady. CloudNativePG видит, что основной экземпляр недоступен, и назначает основным экземпляром реплику на другом узле, а Service `postgres-orders-rw` теперь указывает на неё. Следите за этим командой `kubectl get clusters.postgresql.cnpg.io -n tenant-academy -w`. Второй экземпляр на другом узле оператор не создаёт, потому что его том класса `local` остался на выключенном сервере, и до возвращения узла в столбце READY будет один экземпляр из двух. Приложение `orders` при этом остаётся Ready: его условие Ready повторяет HelmRelease, а чарт никто не переустанавливал. WorkloadsReady тоже остаётся True, потому что WorkloadMonitor базы считает её работающей, пока готов хотя бы один экземпляр. Когда основной экземпляр сменился, включите узел кнопкой «Включить» или командой `node recover srv2`.',
-          'A powered-off node stops telling the API server that it works, and in less than a minute Kubernetes marks it NotReady. CloudNativePG sees that the primary is unreachable and promotes the replica on another node, and the Service `postgres-orders-rw` now points to it. Follow this with `kubectl get clusters.postgresql.cnpg.io -n tenant-academy -w`. The operator does not create the second instance on another node, because its `local` volume stayed on the powered-off server, so the READY column shows one of the two instances until the node is back. The application `orders` stays Ready meanwhile: its Ready condition follows the HelmRelease, and nobody reinstalled the chart. WorkloadsReady stays True as well, because the database\'s WorkloadMonitor counts it as working while at least one instance is ready. Once the primary has changed, power the node on with the Power on button or with `node recover srv2`.',
+          'Выключенный узел перестаёт сообщать API-серверу, что работает, и меньше чем через минуту Kubernetes помечает его NotReady. CloudNativePG видит, что основной экземпляр недоступен, и назначает основным экземпляром реплику на другом узле, а Service `postgres-orders-rw` теперь указывает на неё. Репликация в заказе по умолчанию асинхронная, поэтому транзакции, которые бывший основной экземпляр подтвердил, но не успел передать реплике, при отказе могут потеряться; синхронную репликацию включают в заказе полем `quorum`. Следите за этим командой `kubectl get clusters.postgresql.cnpg.io -n tenant-academy -w`. Второй экземпляр на другом узле оператор не создаёт, потому что его том класса `local` остался на выключенном сервере, и до возвращения узла в столбце READY будет один экземпляр из двух. Приложение `orders` при этом остаётся Ready: его условие Ready повторяет HelmRelease, а чарт никто не переустанавливал. WorkloadsReady тоже остаётся True, потому что WorkloadMonitor базы считает её работающей, пока готов хотя бы один экземпляр. Когда основной экземпляр сменился, включите узел кнопкой «Включить» или командой `node recover srv2`.',
+          'A powered-off node stops reporting to the API server, and in less than a minute Kubernetes marks it NotReady. CloudNativePG sees that the primary is unreachable and promotes the replica on another node, and the Service `postgres-orders-rw` now points to it. Replication in an order is asynchronous by default, so transactions the former primary confirmed but had not yet sent to the replica can be lost in a failure; synchronous replication is turned on with the `quorum` field of the order. Follow this with `kubectl get clusters.postgresql.cnpg.io -n tenant-academy -w`. The operator does not create the second instance on another node, because its `local` volume stayed on the powered-off server, so the READY column shows one of the two instances until the node is back. The application `orders` stays Ready meanwhile: its Ready condition follows the HelmRelease, and nobody reinstalled the chart. WorkloadsReady stays True as well, because the database\'s WorkloadMonitor counts it as working while at least one instance is ready. Once the primary has changed, power the node on with the Power on button or with `node recover srv2`.',
         ),
         bi(
-          'Если на выключенном узле работала машина, KubeVirt не переносит её на другой узел. Её под virt-launcher остаётся привязан к этому узлу: через 300\u00a0с Kubernetes помечает его Terminating, но удалить под не может, пока узел молчит, потому что никто не подтвердил, что машина на нём остановлена. Поэтому машина ждёт свой узел и возвращается вместе с ним, с тем же именем и тем же IP-адресом.',
-          'If a machine ran on the powered-off node, KubeVirt does not move it to another node. Its virt-launcher pod stays bound to that node: after 300 s Kubernetes marks the pod Terminating, but cannot delete it while the node is silent, because nobody has confirmed that the machine on it has stopped. So the machine waits for its node and comes back with it, with the same name and the same IP address.',
+          'Если на выключенном узле работала машина, KubeVirt не переносит её на другой узел. Её под virt-launcher остаётся привязан к этому узлу: через 300\u00a0с Kubernetes помечает его Terminating, но удалить под не может, пока узел не отвечает, потому что никто не подтвердил, что машина на нём остановлена. Поэтому машина ждёт свой узел и возвращается вместе с ним, с тем же именем и тем же IP-адресом.',
+          'If a machine ran on the powered-off node, KubeVirt does not move it to another node. Its virt-launcher pod stays bound to that node: after 300 s Kubernetes marks the pod Terminating, but cannot delete it while the node does not respond, because nobody has confirmed that the machine on it has stopped. So the machine waits for its node and comes back with it, with the same name and the same IP address.',
         ),
       ],
       goals: [
@@ -106,6 +106,38 @@ export const nodeMaintenance: CozyLab = {
           text: bi('Узел включён, все три узла Ready, и оба экземпляра базы снова готовы', 'The node is powered on, all three nodes are Ready, and both database instances are ready again'),
           hint: bi('Нажмите кнопку «Включить» на панели серверов или наберите `node recover <узел>`.', 'Press the Power on button on the Servers panel or type `node recover <node>`.'),
           check: (f) => f.done.has('failover') && allNodesReady(f.c) && (f.c.postgres.find((x) => x.name === 'orders' && x.ns === NS)?.readyInstances ?? 0) >= 2,
+        },
+      ],
+    },
+    {
+      id: 'own',
+      title: bi('Обслуживание без подсказок', 'Maintenance without hints'),
+      minutes: '30–40',
+      body: [
+        bi(
+          'Последнюю задачу решите сами. Теперь обновить прошивку нужно на том узле, где машина `demo` работает сейчас. Проведите обслуживание целиком: освободите узел так, чтобы машина не остановилась, а потом верните его в работу, чтобы все три узла снова принимали поды и оба экземпляра базы были готовы. Команд в этой части нет: порядок действий подскажет первая подсказка, а команды покажет вторая.',
+          'Solve the last task on your own. Now the firmware has to be updated on the node where the machine `demo` runs at the moment. Carry out the whole maintenance: clear the node so that the machine does not stop, then bring the node back so that all three nodes take pods again and both database instances are ready. This part has no commands: the first hint gives the order of steps, and the second shows the commands.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'own-drained',
+          text: bi('Машина demo второй раз переехала живой миграцией и не останавливалась', 'The machine `demo` moved by live migration a second time and never stopped'),
+          hint: bi('Сначала найдите узел, на котором машина работает сейчас, затем закройте его для подов и выселите с него поды так же, как в первой части.', 'First find the node the machine runs on now, then close it to pods and evict its pods as in the first part.'),
+          answer: bi('Наберите `kubectl get virtualmachineinstances.kubevirt.io -n tenant-academy`, возьмите узел из столбца NODENAME строки `vm-instance-demo` и наберите `kubectl drain <узел> --ignore-daemonsets --delete-emptydir-data`.', 'Type `kubectl get virtualmachineinstances.kubevirt.io -n tenant-academy`, take the node from the NODENAME column of the row `vm-instance-demo` and type `kubectl drain <node> --ignore-daemonsets --delete-emptydir-data`.'),
+          check: (f) => {
+            const v = demo(f.c);
+            // `interrupted` stays true for good if the machine shared the node powered off in the
+            // failure part, so the second move is judged by the migration count alone.
+            return f.done.has('recovered') && !!v && v.migrations >= 2 && v.phase === 'Running' && f.c.nodes.some((n) => n.unschedulable);
+          },
+        },
+        {
+          id: 'own-back',
+          text: bi('Узел возвращён в работу, все три узла открыты для подов, и оба экземпляра базы готовы', 'The node is back in service, all three nodes take pods, and both database instances are ready'),
+          hint: bi('Откройте узел для подов той же командой, что и в первой части, и дождитесь, пока экземпляр базы на нём снова станет готов.', 'Open the node to pods with the same command as in the first part and wait until the database instance on it is ready again.'),
+          answer: bi('Наберите `kubectl uncordon <узел>` и следите за базой командой `kubectl get clusters.postgresql.cnpg.io -n tenant-academy -w`.', 'Type `kubectl uncordon <node>` and follow the database with `kubectl get clusters.postgresql.cnpg.io -n tenant-academy -w`.'),
+          check: (f) => f.done.has('own-drained') && allNodesReady(f.c) && f.c.nodes.every((n) => !n.unschedulable) && (f.c.postgres.find((x) => x.name === 'orders' && x.ns === NS)?.readyInstances ?? 0) >= 2,
         },
       ],
     },

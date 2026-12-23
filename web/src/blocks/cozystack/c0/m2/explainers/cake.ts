@@ -1,12 +1,13 @@
 // cozy.x.cake — «Слоёный пирог»: the layers of a Cozystack installation as a
 // stack. The story builds the stack from the bottom (servers, Talos Linux,
-// the management Kubernetes cluster, the platform services, Cozystack itself,
+// the platform cluster, the platform services, Cozystack itself,
 // the clients' applications), then two probes at the top test it: a client
 // reads from its database (the data path) and a team orders a new database
 // (the control path). Each "Stop a layer" switch stops one layer the way it
 // stops in real life, and the stack shows what goes on above: a layer either
 // stops (red), keeps running but can no longer be changed (amber, with a
-// lock), or works. The point the model makes: stopping the control plane or
+// lock), keeps running but cannot be reached over the network (a dark lamp),
+// or works. The point the model makes: stopping the control plane or
 // Cozystack's API does not stop running databases and machines, it stops
 // changes; stopping storage or the network stops the applications themselves.
 
@@ -16,9 +17,9 @@ import type { Obj as Thing } from '../../../../../engine/scene';
 import type { Ask, Brk, Card, Frame, Scene } from '../../../../deep/explainers/kit';
 
 /** The state of a layer or of one of its parts. */
-export type St = 'off' | 'ok' | 'frozen' | 'down';
+export type St = 'off' | 'ok' | 'frozen' | 'cut' | 'down';
 export type LayerId = 'servers' | 'talos' | 'k8s' | 'services' | 'cozy' | 'apps';
-export type PartId = 'storage' | 'network' | 'virt' | 'ops' | 'operator' | 'api' | 'console' | 'db' | 'vm' | 'cluster';
+export type PartId = 'cp' | 'kubelet' | 'storage' | 'network' | 'virt' | 'ops' | 'operator' | 'api' | 'console' | 'db' | 'vm' | 'cluster';
 export type BreakId = 'power' | 'k8s' | 'storage' | 'network' | 'cozy';
 
 export interface CakeState {
@@ -31,6 +32,7 @@ export interface CakeState {
 
 export const LAYERS: LayerId[] = ['servers', 'talos', 'k8s', 'services', 'cozy', 'apps'];
 const PARTS_OF: Partial<Record<LayerId, PartId[]>> = {
+  k8s: ['cp', 'kubelet'],
   services: ['storage', 'network', 'virt', 'ops'],
   cozy: ['operator', 'api', 'console'],
   apps: ['db', 'vm', 'cluster'],
@@ -38,7 +40,8 @@ const PARTS_OF: Partial<Record<LayerId, PartId[]>> = {
 /** Breaks in the order of the stack, bottom first. */
 export const BREAKS: BreakId[] = ['power', 'k8s', 'storage', 'network', 'cozy'];
 
-const worst = (a: St, b: St): St => (a === 'down' || b === 'down' ? 'down' : a === 'frozen' || b === 'frozen' ? 'frozen' : a === 'off' && b === 'off' ? 'off' : 'ok');
+const RANK: Record<St, number> = { off: 0, ok: 1, frozen: 2, cut: 3, down: 4 };
+const worst = (a: St, b: St): St => (RANK[a] >= RANK[b] ? a : b);
 
 /** What one stopped layer does to every layer and part of the stack. */
 function effect(b: BreakId): { layers: Partial<Record<LayerId, St>>; parts: Partial<Record<PartId, St>> } {
@@ -46,13 +49,13 @@ function effect(b: BreakId): { layers: Partial<Record<LayerId, St>>; parts: Part
     case 'power':
       return {
         layers: { servers: 'down', talos: 'down', k8s: 'down', services: 'down', cozy: 'down', apps: 'down' },
-        parts: { storage: 'down', network: 'down', virt: 'down', ops: 'down', operator: 'down', api: 'down', console: 'down', db: 'down', vm: 'down', cluster: 'down' },
+        parts: { cp: 'down', kubelet: 'down', storage: 'down', network: 'down', virt: 'down', ops: 'down', operator: 'down', api: 'down', console: 'down', db: 'down', vm: 'down', cluster: 'down' },
       };
     case 'k8s':
-      // Running pods and machines keep running without the API server; nothing can change them, and everything that needs the API stops.
+      // Running pods and machines keep running without the API server, and the kubelets keep them running; nothing can change them, and everything that needs the API stops.
       return {
         layers: { k8s: 'down', services: 'frozen', cozy: 'down', apps: 'frozen' },
-        parts: { storage: 'frozen', network: 'frozen', virt: 'frozen', ops: 'down', operator: 'down', api: 'down', console: 'down', db: 'frozen', vm: 'frozen', cluster: 'frozen' },
+        parts: { cp: 'down', storage: 'frozen', network: 'frozen', virt: 'frozen', ops: 'down', operator: 'down', api: 'down', console: 'down', db: 'frozen', vm: 'frozen', cluster: 'frozen' },
       };
     case 'storage':
       // Replicated volumes suspend I/O: databases and machines with disks stop answering; the API and the console still accept orders.
@@ -61,11 +64,11 @@ function effect(b: BreakId): { layers: Partial<Record<LayerId, St>>; parts: Part
         parts: { storage: 'down', db: 'down', vm: 'down', cluster: 'down' },
       };
     case 'network':
-      // Pods lose the pod network: applications are unreachable, and so are the console and cozystack-api, which are pods too.
-      // The control plane of the management cluster runs on the host network and keeps answering.
+      // Open vSwitch, through which Kube-OVN passes pod packets, stops: pods keep running but lose the pod network, so the applications,
+      // the console and cozystack-api run but cannot be reached. The control plane of the platform cluster runs on the host network and keeps answering.
       return {
-        layers: { services: 'down', cozy: 'down', apps: 'down' },
-        parts: { network: 'down', api: 'down', console: 'down', db: 'down', vm: 'down', cluster: 'down' },
+        layers: { services: 'down', cozy: 'cut', apps: 'cut' },
+        parts: { network: 'down', api: 'cut', console: 'cut', db: 'cut', vm: 'cut', cluster: 'cut' },
       };
     case 'cozy':
       // The platform's own control path stops; the databases and machines keep running, and their operators keep healing them.
@@ -78,7 +81,7 @@ function effect(b: BreakId): { layers: Partial<Record<LayerId, St>>; parts: Part
 
 const allOk = (): CakeState => ({
   layers: { servers: 'ok', talos: 'ok', k8s: 'ok', services: 'ok', cozy: 'ok', apps: 'ok' },
-  parts: { storage: 'ok', network: 'ok', virt: 'ok', ops: 'ok', operator: 'ok', api: 'ok', console: 'ok', db: 'ok', vm: 'ok', cluster: 'ok' },
+  parts: { cp: 'ok', kubelet: 'ok', storage: 'ok', network: 'ok', virt: 'ok', ops: 'ok', operator: 'ok', api: 'ok', console: 'ok', db: 'ok', vm: 'ok', cluster: 'ok' },
   read: true,
   order: true,
 });
@@ -92,7 +95,7 @@ export function stopped(broken: Iterable<BreakId>): CakeState {
     for (const [k, v] of Object.entries(e.parts) as [PartId, St][]) st.parts[k] = worst(st.parts[k], v);
   }
   // A client reads from its database while the database runs; a new order needs every part of the control path and a disk for the database.
-  st.read = st.parts.db !== 'down';
+  st.read = st.parts.db === 'ok' || st.parts.db === 'frozen';
   st.order = st.layers.k8s === 'ok' && st.parts.api === 'ok' && st.parts.operator === 'ok' && st.parts.ops === 'ok' && st.parts.storage === 'ok' && st.parts.network === 'ok';
   return st;
 }
@@ -100,7 +103,7 @@ export function stopped(broken: Iterable<BreakId>): CakeState {
 const NAMES: Record<LayerId, Bi> = {
   servers: bi('Серверы', 'Servers'),
   talos: bi('Talos Linux', 'Talos Linux'),
-  k8s: bi('Управляющий кластер Kubernetes', 'Management Kubernetes cluster'),
+  k8s: bi('Кластер платформы', 'Platform cluster'),
   services: bi('Хранилище, сеть, виртуализация', 'Storage, networking, virtualization'),
   cozy: bi('Cozystack', 'Cozystack'),
   apps: bi('Приложения клиентов', 'Clients’ applications'),
@@ -108,7 +111,7 @@ const NAMES: Record<LayerId, Bi> = {
 const SUBS: Record<LayerId, Bi> = {
   servers: bi('srv1, srv2, srv3: процессоры, память, диски, сеть', 'srv1, srv2, srv3: CPU, memory, disks, network'),
   talos: bi('система узлов без оболочки и SSH, управляется через API', 'the nodes’ system with no shell or SSH, managed through an API'),
-  k8s: bi('API-сервер, etcd, скедулер, kubelet на каждом узле', 'API server, etcd, scheduler, a kubelet on every node'),
+  k8s: bi('', ''),
   services: bi('', ''),
   cozy: bi('', ''),
   apps: bi('', ''),
@@ -122,25 +125,27 @@ const WHO: Record<LayerId, Bi> = {
   apps: bi('команды клиентов', 'client teams'),
 };
 const PART_LABEL: Record<PartId, string> = {
+  cp: 'API server, etcd, scheduler', kubelet: 'kubelet on every node',
   storage: 'LINSTOR', network: 'Kube-OVN + Cilium', virt: 'KubeVirt', ops: 'operators',
   operator: 'cozystack-operator + Flux', api: 'cozystack-api', console: 'console',
   db: 'Postgres orders', vm: 'VM legacy', cluster: 'Kubernetes staging',
 };
-const PART_LABEL_RU: Partial<Record<PartId, string>> = { ops: 'операторы', console: 'консоль', vm: 'машина legacy', cluster: 'Kubernetes staging' };
+const PART_LABEL_RU: Partial<Record<PartId, string>> = { cp: 'API-сервер, etcd, скедулер', kubelet: 'kubelet на каждом узле', ops: 'операторы', console: 'консоль', vm: 'машина legacy', cluster: 'Kubernetes staging' };
 const partLabel = (p: PartId) => t(bi(PART_LABEL_RU[p] ?? PART_LABEL[p], PART_LABEL[p]));
 
 const STATE_WORD: Record<St, Bi> = {
   off: bi('', ''),
   ok: bi('✓ работает', '✓ works'),
   frozen: bi('! работает, но не меняется', '! runs, cannot change'),
+  cut: bi('◌ работает, но недоступен по сети', '◌ runs, unreachable over the network'),
   down: bi('⨯ остановлен', '⨯ stopped'),
 };
 
 const BREAK_LABELS: Record<BreakId, Bi> = {
   power: bi('Серверы: отключить питание всех трёх узлов', 'Servers: cut the power to all three nodes'),
-  k8s: bi('Kubernetes: остановить API-сервер и etcd управляющего кластера', 'Kubernetes: stop the API server and etcd of the management cluster'),
+  k8s: bi('Kubernetes: остановить API-сервер и etcd кластера платформы', 'Kubernetes: stop the API server and etcd of the platform cluster'),
   storage: bi('Хранилище: тома LINSTOR недоступны на всех узлах', 'Storage: LINSTOR volumes unavailable on all nodes'),
-  network: bi('Сеть: остановить агенты Kube-OVN и Cilium на узлах', 'Networking: stop the Kube-OVN and Cilium agents on the nodes'),
+  network: bi('Сеть: остановить Open vSwitch на узлах, через который Kube-OVN пропускает пакеты подов', 'Networking: stop Open vSwitch on the nodes, which Kube-OVN passes pod packets through'),
   cozy: bi('Cozystack: остановить cozystack-operator, Flux, cozystack-api и консоль', 'Cozystack: stop cozystack-operator, Flux, cozystack-api and the console'),
 };
 const BREAK_LAYER: Record<BreakId, LayerId> = { power: 'servers', k8s: 'k8s', storage: 'services', network: 'services', cozy: 'cozy' };
@@ -154,8 +159,8 @@ const BUILD: { layer: LayerId; caption: Bi }[] = [
     'На серверы загружается Talos Linux. В этой системе нет оболочки и входа по SSH, поэтому администратор платформы настраивает и обновляет узлы только через API Talos, и все три узла остаются одинаковыми.',
     'The servers boot Talos Linux. The system has no shell and no SSH login, so the platform administrator configures and upgrades the nodes only through the Talos API, and all three nodes stay identical.') },
   { layer: 'k8s', caption: bi(
-    'Talos запускает на узлах Kubernetes, и получается управляющий кластер. В нём будет работать вся платформа, а его API-сервер станет единственной дверью для всех заказов клиентов.',
-    'Talos starts Kubernetes on the nodes, and the result is the management cluster. The whole platform will run in it, and its API server becomes the only door for every client order.') },
+    'Talos запускает на узлах Kubernetes, и получается кластер платформы. В нём будет работать вся платформа, а его API-сервер станет единственной дверью для всех заказов клиентов.',
+    'Talos starts Kubernetes on the nodes, and the result is the platform cluster. The whole platform will run in it, and its API server becomes the only door for every client order.') },
   { layer: 'services', caption: bi(
     'Поверх Kubernetes Cozystack ставит службы, без которых облака нет: хранилище LINSTOR для томов, сеть Kube-OVN и Cilium, виртуализацию KubeVirt и операторы баз данных, которые будут обслуживать заказанные базы.',
     'On top of Kubernetes, Cozystack installs the services no cloud can do without: LINSTOR storage for volumes, Kube-OVN and Cilium networking, KubeVirt virtualization and the database operators that will look after the ordered databases.') },
@@ -164,22 +169,22 @@ const BUILD: { layer: LayerId; caption: Bi }[] = [
     'The next layer is Cozystack itself. Its operator and Flux install and upgrade everything below, cozystack-api takes orders in the apps.cozystack.io group, and the console shows clients the catalog.') },
   { layer: 'apps', caption: bi(
     'Наверху лежат приложения клиентов: база Postgres orders, виртуальная машина legacy и кластер Kubernetes staging. Клиенты заказали их сами, и только этот слой они видят.',
-    'At the top are the clients’ applications: the Postgres database orders, the virtual machine legacy and the Kubernetes cluster staging. The clients ordered them themselves, and this is the only layer they see.') },
+    'At the top are the clients’ applications: the orders Postgres database, the legacy virtual machine and the staging Kubernetes cluster. The clients ordered them themselves, and this is the only layer they see.') },
 ];
 
 const STOP_CAPTION: Record<BreakId, Bi> = {
   power: bi(
-    'Питание всех трёх серверов отключилось. Вместе с серверами остановилось всё, что на них лежит: система узлов, Kubernetes, хранилище, сама платформа и все приложения клиентов.',
-    'The power to all three servers went off. Everything on top of them stopped with the servers: the nodes’ system, Kubernetes, storage, the platform itself and every client application.'),
+    'Питание всех трёх серверов отключилось, и серверы остановились. Пока на схеме погас только нижний слой, а что стало со слоями над ним, покажет следующий шаг.',
+    'The power to all three servers went off, and the servers stopped. So far only the bottom layer has gone dark; the next step shows what became of the layers above it.'),
   k8s: bi(
-    'API-сервер и etcd управляющего кластера остановились. Поды и машины на узлах продолжают работать, потому что kubelet не останавливает их без команды, но ни один контроллер больше не может ничего изменить.',
-    'The API server and etcd of the management cluster stopped. Pods and machines on the nodes keep running, because the kubelet does not stop them without an order, but no controller can change anything any more.'),
+    'API-сервер и etcd кластера платформы остановились, а kubelet на узлах работает. Поды и машины продолжают работать, потому что kubelet не останавливает их без команды API-сервера, но ни один контроллер больше не может ничего изменить.',
+    'The API server and etcd of the platform cluster stopped, while the kubelets on the nodes keep running. Pods and machines keep running, because a kubelet does not stop them unless the API server tells it to, but no controller can change anything any more.'),
   storage: bi(
     'Тома LINSTOR стали недоступны на всех узлах. Запись на диски приостановилась, и всё, что хранит данные на этих томах, перестало отвечать.',
     'LINSTOR volumes became unavailable on all nodes. Writes to the disks are suspended, and everything that keeps data on those volumes stopped answering.'),
   network: bi(
-    'Агенты Kube-OVN и Cilium на узлах остановились, и поды потеряли сеть. Control plane управляющего кластера работает в сети самих узлов и по-прежнему отвечает.',
-    'The Kube-OVN and Cilium agents on the nodes stopped, and the pods lost their network. The control plane of the management cluster runs on the nodes’ own network and still answers.'),
+    'На узлах остановился Open vSwitch, через который Kube-OVN пропускает пакеты подов, и поды потеряли сеть. Control plane кластера платформы работает в сети самих узлов и по-прежнему отвечает.',
+    'Open vSwitch, which Kube-OVN passes pod packets through, stopped on the nodes, and the pods lost their network. The control plane of the platform cluster runs on the nodes’ own network and still responds.'),
   cozy: bi(
     'Остановились cozystack-operator, Flux, cozystack-api и консоль. Kubernetes, хранилище и сеть под ними работают как прежде.',
     'cozystack-operator, Flux, cozystack-api and the console stopped. Kubernetes, storage and networking below them work as before.'),
@@ -189,17 +194,17 @@ const ABOVE_CAPTION: Record<BreakId, Bi> = {
     'Выше серверов работать нечему: у системы, Kubernetes и приложений нет процессоров, памяти и дисков, на которых они выполнялись бы.',
     'Nothing above the servers can run: the system, Kubernetes and the applications have no CPU, memory or disks to run on.'),
   k8s: bi(
-    'Хранилище, сеть и приложения клиентов продолжают работать, но заморожены: оператор базы не переключит её на копию после сбоя, а машину нельзя остановить. Cozystack и консоль остановились, потому что без API-сервера им нечего делать.',
-    'Storage, networking and the clients’ applications keep running but are frozen: the database operator cannot switch to a copy after a failure, and a machine cannot be stopped. Cozystack and the console stopped, because without the API server they have nothing to work with.'),
+    'Хранилище, сеть и приложения клиентов продолжают работать, но заморожены: оператор базы не переключит её на реплику после сбоя, а машину нельзя остановить. Cozystack и консоль остановились, потому что без API-сервера им нечего делать.',
+    'Storage, networking and the clients’ applications keep running but are frozen: the database operator cannot fail over to the replica after a failure, and a machine cannot be stopped. Cozystack and the console stopped, because without the API server they have nothing to work with.'),
   storage: bi(
-    'База orders, машина legacy и узлы кластера staging держат данные на томах, поэтому они остановились. Консоль и cozystack-api работают и примут новый заказ, но новая база не получит диска и не станет готовой.',
-    'The database orders, the machine legacy and the nodes of the cluster staging keep their data on volumes, so they stopped. The console and cozystack-api work and will accept a new order, but the new database will get no disk and will never become ready.'),
+    'База orders, машина legacy и узлы кластера staging хранят данные на томах, поэтому они остановились. Консоль и cozystack-api работают и примут новый заказ, но новая база не получит диска и не станет готовой.',
+    'The orders database, the legacy machine and the nodes of the staging cluster keep their data on volumes, so they stopped. The console and cozystack-api work and will accept a new order, but the new database will get no disk and will never become ready.'),
   network: bi(
-    'Приложения клиентов работают, но до них нельзя достучаться ни снаружи, ни изнутри. Консоль и cozystack-api тоже работают в подах, поэтому и они перестали отвечать.',
-    'The clients’ applications run, but nobody can reach them from outside or inside. The console and cozystack-api also run in pods, so they stopped answering too.'),
+    'Приложения клиентов работают, но до них нельзя достучаться ни снаружи, ни изнутри. Консоль и cozystack-api тоже работают в подах, поэтому и до них нельзя достучаться.',
+    'The clients’ applications run, but nobody can reach them from outside or inside. The console and cozystack-api also run in pods, so they cannot be reached either.'),
   cozy: bi(
-    'Приложения клиентов работают как прежде, и оператор базы по-прежнему переключит её на копию после сбоя. Но заказать новое приложение или изменить существующее нельзя, пока cozystack-api и консоль не вернутся.',
-    'The clients’ applications run as before, and the database operator will still switch to a copy after a failure. But nobody can order a new application or change an existing one until cozystack-api and the console come back.'),
+    'Приложения клиентов работают как прежде, и оператор базы по-прежнему переключит её на реплику после сбоя. Но заказать новое приложение или изменить существующее нельзя, пока cozystack-api и консоль не вернутся.',
+    'The clients’ applications run as before, and the database operator will still fail over to the replica after a failure. But nobody can order a new application or change an existing one until cozystack-api and the console come back.'),
 };
 /** What an operator sees in a terminal when the lowest stopped layer stops. */
 const TOOL: Record<BreakId, string> = {
@@ -238,7 +243,7 @@ export function run(_p: unknown, brokenSet: Set<string>): Frame<CakeState>[] {
     id: 'probes',
     caption: bi(
       'Пирог собран, и наверху появились две проверки. Клиент читает данные из базы orders, и запрос проходит вниз до тома на диске сервера. Команда заказывает новую базу, и заказ проходит через консоль, cozystack-api, Kubernetes и оператор. Обе проверки сейчас проходят.',
-      'The cake is built, and two probes appear on top. A client reads from the database orders, and the request goes down to a volume on a server’s disk. A team orders a new database through the console, cozystack-api, Kubernetes and the operator. Both probes pass.'),
+      'The cake is built, and two probes appear on top. A client reads from the orders database, and the request goes down to a volume on a server’s disk. A team orders a new database through the console, cozystack-api, Kubernetes and the operator. Both probes pass.'),
     focus: 'probes',
     state: allOk(),
   });
@@ -250,6 +255,9 @@ export function run(_p: unknown, brokenSet: Set<string>): Frame<CakeState>[] {
   mid.layers[BREAK_LAYER[first]] = only.layers[BREAK_LAYER[first]];
   for (const p of PARTS_OF[BREAK_LAYER[first]] ?? []) mid.parts[p] = only.parts[p];
   if (first === 'power') for (const l of LAYERS) mid.layers[l] = l === 'servers' ? 'down' : 'ok';
+  // The probes are hidden until the run reaches the result, so they never show a pass that the caption contradicts.
+  mid.read = null;
+  mid.order = null;
   frames.push({ id: `stop-${first}`, caption: STOP_CAPTION[first], focus: BREAK_LAYER[first], state: mid });
   const after = stopped(broken);
   const extra = broken.length > 1
@@ -272,7 +280,7 @@ export function run(_p: unknown, brokenSet: Set<string>): Frame<CakeState>[] {
 const layerCard = (l: LayerId): Card => ({
   title: NAMES[l],
   what: {
-    servers: bi('Физические серверы поставщика с процессорами, памятью, дисками и сетевыми картами. Для промышленной установки документация Cozystack называет минимум три сервера по восемь ядер и 24 ГБ памяти.', 'The provider’s physical servers with CPUs, memory, disks and network cards. For a production installation the Cozystack documentation names at least three servers with eight cores and 24 GB of memory each.'),
+    servers: bi('Физические серверы поставщика с процессорами, памятью, дисками и сетевыми картами. Минимальная установка по документации Cozystack — три сервера по восемь ядер и 24 ГБ памяти, а для небольшой промышленной установки документация советует от 16 до 32 ядер и 64 ГБ памяти на сервере.', 'The provider’s physical servers with CPUs, memory, disks and network cards. The minimal installation in the Cozystack documentation is three servers with eight cores and 24 GB of memory each, and for a small production installation the documentation recommends 16 to 32 cores and 64 GB of memory per server.'),
     talos: bi('Операционная система узлов, собранная только для Kubernetes: без оболочки, SSH и менеджера пакетов, с корневой файловой системой только для чтения. Узел настраивают файлом конфигурации через API Talos.', 'The nodes’ operating system, built only for Kubernetes: no shell, SSH or package manager, with a read-only root file system. A node is configured with a configuration file through the Talos API.'),
     k8s: bi('Кластер Kubernetes, в котором работает вся платформа. Его control plane работает на тех же трёх узлах, а API-сервер принимает все заказы клиентов, от базы данных до виртуальной машины.', 'The Kubernetes cluster in which the whole platform runs. Its control plane runs on the same three nodes, and its API server takes every client order, from a database to a virtual machine.'),
     services: bi('Службы, которые превращают кластер Kubernetes в основу облака: блочное хранилище LINSTOR с копиями томов на нескольких узлах через модуль ядра DRBD, сеть Kube-OVN и Cilium с изоляцией клиентов, виртуализация KubeVirt и операторы баз данных и очередей, например CloudNativePG для PostgreSQL.', 'The services that turn a Kubernetes cluster into the base of a cloud: LINSTOR block storage with volume copies on several nodes through the DRBD kernel module, Kube-OVN and Cilium networking with client isolation, KubeVirt virtualization, and the operators of databases and queues, such as CloudNativePG for PostgreSQL.'),
@@ -280,10 +288,10 @@ const layerCard = (l: LayerId): Card => ({
     apps: bi('Базы данных, виртуальные машины и кластеры Kubernetes, которые клиенты заказали в каталоге. Клиент видит только этот слой и только свои приложения в нём.', 'The databases, virtual machines and Kubernetes clusters that clients ordered from the catalog. A client sees only this layer and only its own applications in it.'),
   }[l],
   who: {
-    servers: bi('Инженеры центра обработки данных: питание, замена дисков, сетевые кабели.', 'Data-centre engineers: power, disk replacement, network cables.'),
-    talos: bi('Администратор платформы через talosctl или Talm.', 'The platform administrator, with talosctl or Talm.'),
-    k8s: bi('Администратор платформы; Talos запускает компоненты control plane на узлах.', 'The platform administrator; Talos starts the control-plane components on the nodes.'),
-    services: bi('Ставит и обновляет Cozystack по пакетам, а администратор платформы задаёт настройки, например классы хранения.', 'Cozystack installs and upgrades them from packages, and the platform administrator sets options such as the storage classes.'),
+    servers: bi('Серверы обслуживают инженеры центра обработки данных: следят за питанием, меняют диски и прокладывают сетевые кабели.', 'Data center engineers look after the servers: they watch the power, replace disks and lay network cables.'),
+    talos: bi('Узлы настраивает и обновляет администратор платформы командой talosctl или инструментом Talm.', 'The platform administrator configures and upgrades the nodes with talosctl or the Talm tool.'),
+    k8s: bi('Кластер обслуживает администратор платформы, а компоненты control plane на узлах запускает Talos.', 'The platform administrator looks after the cluster, and Talos starts the control-plane components on the nodes.'),
+    services: bi('Эти службы ставит и обновляет Cozystack по своим пакетам, а администратор платформы задаёт их настройки, например классы хранения.', 'Cozystack installs and upgrades these services from its packages, and the platform administrator sets their options, such as the storage classes.'),
     cozy: bi('Администратор платформы ставит и обновляет Cozystack, выбирает вариант и задаёт значения главного пакета.', 'The platform administrator installs and upgrades Cozystack, chooses the variant and sets the main package’s values.'),
     apps: bi('Команды клиентов заказывают и меняют их сами, в консоли, командой kubectl или через Terraform.', 'Client teams order and change them themselves, in the console, with kubectl or through Terraform.'),
   }[l],
@@ -301,6 +309,8 @@ const layerCard = (l: LayerId): Card => ({
 const partCard = (p: PartId): Card => ({
   title: partLabel(p),
   what: {
+    cp: bi('Control plane кластера платформы: API-сервер принимает все запросы, etcd хранит состояние кластера, а скедулер раскладывает новые поды по узлам. Когда они остановлены, ничего в кластере нельзя создать или изменить.', 'The control plane of the platform cluster: the API server takes every request, etcd stores the cluster’s state, and the scheduler places new pods on nodes. While they are stopped, nothing in the cluster can be created or changed.'),
+    kubelet: bi('kubelet работает на каждом узле и запускает поды, которые назначены этому узлу. Без API-сервера он продолжает поддерживать уже запущенные поды, но новых указаний не получает.', 'A kubelet runs on every node and starts the pods assigned to that node. Without the API server it keeps the pods it already runs going but gets no new instructions.'),
     storage: bi('LINSTOR раскладывает тома по дискам узлов, а модуль ядра DRBD повторяет каждую запись тома класса replicated на других узлах.', 'LINSTOR places volumes on the nodes’ disks, and the DRBD kernel module repeats every write of a replicated volume on other nodes.'),
     network: bi('Kube-OVN раздаёт адреса подам и машинам и строит виртуальные сети, а Cilium обрабатывает пакеты в ядре, заменяет kube-proxy и применяет сетевые политики.', 'Kube-OVN gives addresses to pods and machines and builds virtual networks, while Cilium processes packets in the kernel, replaces kube-proxy and enforces network policies.'),
     virt: bi('KubeVirt запускает каждую виртуальную машину внутри пода и описывает её объектами API. Работающая машина продолжает работать, даже если управляющие части KubeVirt остановлены.', 'KubeVirt runs each virtual machine inside a pod and describes it with API objects. A running machine keeps running even if KubeVirt’s managing parts are stopped.'),
@@ -308,17 +318,20 @@ const partCard = (p: PartId): Card => ({
     operator: bi('cozystack-operator превращает пакеты платформы в HelmRelease, а Flux ставит по ним Helm-чарты в нужном порядке и следит, чтобы установленное совпадало с описанием.', 'cozystack-operator turns the platform’s packages into HelmReleases, and Flux installs the Helm charts from them in the right order and keeps what is installed matching the description.'),
     api: bi('cozystack-api обслуживает группу apps.cozystack.io через API Aggregation Layer: заказ Postgres приходит к нему, а он создаёт HelmRelease приложения.', 'cozystack-api serves the apps.cozystack.io group through the API Aggregation Layer: a Postgres order comes to it, and it creates the application’s HelmRelease.'),
     console: bi('Веб-консоль Cozystack. Она обращается к API Kubernetes от имени вошедшего пользователя и строит каталог по описаниям приложений.', 'The Cozystack web console. It calls the Kubernetes API on behalf of the signed-in user and builds the catalog from the application descriptions.'),
-    db: bi('База PostgreSQL orders, которую клиент заказал в каталоге: две копии в подах на разных узлах, данные на томах LINSTOR.', 'The PostgreSQL database orders that a client ordered from the catalog: two copies in pods on different nodes, data on LINSTOR volumes.'),
-    vm: bi('Виртуальная машина legacy для старого сервиса клиента. Она работает внутри пода KubeVirt, а её диск лежит на томе класса replicated.', 'The virtual machine legacy for the client’s old service. It runs inside a KubeVirt pod, and its disk is on a replicated volume.'),
-    cluster: bi('Кластер Kubernetes staging, который клиент заказал для себя. Его рабочие узлы — виртуальные машины KubeVirt в управляющем кластере.', 'The Kubernetes cluster staging that a client ordered for itself. Its worker nodes are KubeVirt virtual machines in the management cluster.'),
+    db: bi('База PostgreSQL orders, которую клиент заказал в каталоге: два экземпляра в подах на разных узлах, данные на томах LINSTOR.', 'The orders PostgreSQL database that a client ordered from the catalog: two instances in pods on different nodes, data on LINSTOR volumes.'),
+    vm: bi('Виртуальная машина legacy для старого сервиса клиента. Она работает внутри пода KubeVirt, а её диск лежит на томе класса replicated.', 'The legacy virtual machine for the client’s old service. It runs inside a KubeVirt pod, and its disk is on a replicated volume.'),
+    cluster: bi('Кластер Kubernetes staging, который клиент заказал для себя. Его рабочие узлы — виртуальные машины KubeVirt в кластере платформы.', 'The staging Kubernetes cluster that a client ordered for itself. Its worker nodes are KubeVirt virtual machines in the platform cluster.'),
   }[p],
   who: ['db', 'vm', 'cluster'].includes(p)
     ? bi('Клиент заказал это приложение сам, а оператор платформы следит за ним и восстанавливает после сбоев.', 'The client ordered this application, and a platform operator looks after it and restores it after failures.')
     : ['operator', 'api', 'console'].includes(p)
       ? bi('Администратор платформы ставит и обновляет Cozystack, и эта часть обновляется вместе с ним.', 'The platform administrator installs and upgrades Cozystack, and this part is upgraded with it.')
-      : bi('Cozystack ставит и обновляет эту службу сам, из своих пакетов.', 'Cozystack installs and upgrades this service itself, from its own packages.'),
+      : ['cp', 'kubelet'].includes(p)
+        ? bi('Эту часть кластера обслуживает администратор платформы, а запускает на узлах Talos.', 'The platform administrator looks after this part of the cluster, and Talos starts it on the nodes.')
+        : bi('Cozystack ставит и обновляет эту службу сам, из своих пакетов.', 'Cozystack installs and upgrades this service itself, from its own packages.'),
   whoLabel: bi('Кто обслуживает', 'Who runs it'),
   see: {
+    cp: 'kubectl get --raw /readyz', kubelet: 'kubectl get nodes',
     storage: 'kubectl get storageclasses', network: 'kubectl get helmreleases -n cozy-cilium', virt: 'kubectl get helmreleases -A | grep kubevirt', ops: 'kubectl get helmreleases -A | grep operator',
     operator: 'kubectl get packages.cozystack.io', api: 'kubectl api-resources --api-group=apps.cozystack.io', console: 'kubectl get helmreleases -n cozy-dashboard',
     db: 'kubectl get postgreses.apps.cozystack.io -A', vm: 'kubectl get vminstances.apps.cozystack.io -A', cluster: 'kubectl get kuberneteses.apps.cozystack.io -A',
@@ -331,8 +344,8 @@ const asks: Ask[] = [
   {
     id: 'cake-k8s',
     prompt: bi(
-      'Остановим API-сервер и etcd управляющего кластера, а остальные слои не тронем. Что будет с запросами клиента к уже работающей базе orders?',
-      'We stop the API server and etcd of the management cluster and leave the other layers alone. What happens to the client’s requests to the database orders, which is already running?',
+      'Остановим API-сервер и etcd кластера платформы, а остальные слои не тронем. Что будет с запросами клиента к уже работающей базе orders?',
+      'We stop the API server and etcd of the platform cluster and leave the other layers alone. What happens to the client’s requests to the orders database, which is already running?',
     ),
     options: [
       { id: 'serve', text: bi('База продолжит отвечать на запросы', 'The database keeps answering requests') },
@@ -342,8 +355,8 @@ const asks: Ask[] = [
     trigger: (c) => c.kind === 'break' && c.id === 'k8s' && c.on,
     resolve: (frames) => (frames[frames.length - 1].state as CakeState).read ? 'serve' : 'stop',
     why: bi(
-      'kubelet на узлах не останавливает поды без команды API-сервера, поэтому база продолжает работать и отвечать. Перестаёт работать всё, что меняет систему: заказы, обновления и переключение на копию после сбоя.',
-      'The kubelets on the nodes do not stop pods without an order from the API server, so the database keeps running and answering. What stops is everything that changes the system: orders, upgrades and switching to a copy after a failure.',
+      'kubelet на узлах не останавливает поды без команды API-сервера, поэтому база продолжает работать и отвечать. Перестаёт работать всё, что меняет систему: заказы, обновления и переключение на реплику после сбоя.',
+      'The kubelets on the nodes do not stop pods without an instruction from the API server, so the database keeps running and responding. What stops is everything that changes the system: orders, upgrades and failing over to the replica after a failure.',
     ),
   },
   {
@@ -370,6 +383,7 @@ const asks: Ask[] = [
 
 const FAM: Record<LayerId, string> = { servers: 'node', talos: 'neutral', k8s: 'cp', services: 'store', cozy: 'obj', apps: 'flow' };
 const lampState = (s: St) => (s === 'ok' ? 'on' : s === 'frozen' ? 'warn' : s === 'down' ? 'err' : 'off');
+const partWord: Partial<Record<St, Bi>> = { cut: bi('недоступны по сети', 'unreachable') };
 
 /** How a layer names its state: a layer whose parts stopped only in part names the stopped parts instead of «stopped» for the whole layer. */
 function stateWord(st: CakeState, l: LayerId): string {
@@ -377,12 +391,14 @@ function stateWord(st: CakeState, l: LayerId): string {
   if (s === 'off') return '';
   const parts = PARTS_OF[l] ?? [];
   const down = parts.filter((p) => st.parts[p] === 'down');
+  const cut = parts.filter((p) => st.parts[p] === 'cut');
   if (down.length && down.length < parts.length) {
     const names = down.map(partLabel).join(', ');
     return s === 'frozen'
       ? t(bi(`! не меняется; остановлены: ${names}`, `! cannot change; stopped: ${names}`))
       : t(bi(`⨯ остановлены: ${names}`, `⨯ stopped: ${names}`));
   }
+  if (cut.length && cut.length < parts.length) return `◌ ${t(partWord.cut!)}: ${cut.map(partLabel).join(', ')}`;
   return t(STATE_WORD[s]);
 }
 
@@ -422,7 +438,8 @@ function objects(f: Frame<CakeState>, v: { narrow: boolean }): Thing[] {
       // On a phone the state goes on its own line under the name; who runs the layer is in its card.
       label: N || !word ? t(NAMES[l]) : `${t(NAMES[l])}   ${word}`,
       sub: N ? [word, desc].filter(Boolean).join('\n') : desc,
-      state: s === 'off' ? 'off' : s === 'down' ? 'err' : undefined,
+      // A red frame only when the whole layer stopped; a layer that stopped in part shows its stopped parts in red.
+      state: s === 'off' ? 'off' : s === 'down' && (!parts || parts.every((p) => st.parts[p] === 'down')) ? 'err' : undefined,
       props: { fam: FAM[l] }, card: l, seq: i === LAYERS.length - 1 ? 1 : 0,
     });
     out.push({ key: `lamp-${l}`, kind: 'lamp', x: X + W - 26, y: y + 8, w: 14, h: 14, state: lampState(s), card: l });
@@ -434,11 +451,15 @@ function objects(f: Frame<CakeState>, v: { narrow: boolean }): Thing[] {
         const ps = st.parts[p];
         const col = k % cols;
         const row = Math.floor(k / cols);
-        out.push({
-          key: `part-${p}`, kind: 'chip', x: X + 10 + col * (cw + 6), y: y + (N ? 44 + row * 30 : 26), w: cw, h: N ? 26 : 24,
-          label: partLabel(p), state: ps === 'down' ? 'err' : ps === 'frozen' ? 'warn' : undefined,
-          props: { fam: ps === 'off' ? 'neutral' : FAM[l] }, card: `part-${p}`, cls: ps === 'off' ? 'sc-off' : undefined,
-        });
+        const px = X + 10 + col * (cw + 6), py = y + (N ? 44 + row * 30 : 26), ph = N ? 26 : 24;
+        // A stopped part is a box with a red frame, as in the legend; a chip would draw its stop mark over the layer's name.
+        out.push(ps === 'down'
+          ? { key: `part-${p}`, kind: 'box', x: px, y: py, w: cw, h: ph, label: partLabel(p), state: 'err', props: { fam: FAM[l] }, card: `part-${p}` }
+          : {
+            key: `part-${p}`, kind: 'chip', x: px, y: py, w: cw, h: ph,
+            label: partLabel(p), state: ps === 'frozen' ? 'warn' : undefined,
+            props: { fam: ps === 'off' ? 'neutral' : FAM[l] }, card: `part-${p}`, cls: ps === 'off' ? 'sc-off' : ps === 'cut' ? 'sc-dim' : undefined,
+          });
       });
     }
     // Who runs the layer: a tag beside the stack on a wide screen.
@@ -464,6 +485,7 @@ export const cakeScene: Scene<CakeState> = {
   legend: [
     { cls: 'sw-ok', text: bi('Зелёная лампа означает, что слой работает', 'A green light means the layer works') },
     { cls: 'sw-env', text: bi('Жёлтая лампа и замок означают, что слой работает, но изменить его нельзя', 'An amber light and a lock mean the layer runs but cannot be changed') },
+    { cls: 'sw-zombie', text: bi('Тёмная лампа означает, что слой работает, но до него нельзя достучаться по сети', 'A dark light means the layer runs but cannot be reached over the network') },
     { cls: 'sw-err', text: bi('Красная рамка и красная лампа означают, что слой или его часть остановлены', 'A red frame and a red light mean the layer or a part of it is stopped') },
   ],
   knobs: [],
@@ -478,7 +500,7 @@ export const cakeScene: Scene<CakeState> = {
   asks,
   cards: {
     ...Object.fromEntries(LAYERS.map((l) => [l, layerCard(l)])),
-    ...Object.fromEntries((['storage', 'network', 'virt', 'ops', 'operator', 'api', 'console', 'db', 'vm', 'cluster'] as PartId[]).map((p) => [`part-${p}`, partCard(p)])),
+    ...Object.fromEntries((['cp', 'kubelet', 'storage', 'network', 'virt', 'ops', 'operator', 'api', 'console', 'db', 'vm', 'cluster'] as PartId[]).map((p) => [`part-${p}`, partCard(p)])),
     probes: {
       title: bi('Две проверки', 'Two probes'),
       what: bi('Левый конверт — запрос клиента к уже работающей базе orders: он проходит, пока работают база, её поды, сеть и том на диске. Правый конверт — заказ новой базы: он проходит, только если работают консоль, cozystack-api, Kubernetes, оператор базы и хранилище, из которого база получит диск.', 'The left envelope is a client’s request to the running database orders: it passes while the database, its pods, the network and the volume on disk work. The right envelope is an order for a new database: it passes only if the console, cozystack-api, Kubernetes, the database operator and the storage that gives the database its disk all work.'),
@@ -488,6 +510,20 @@ export const cakeScene: Scene<CakeState> = {
   },
   size: (narrow) => (narrow ? { w: 390, h: stackBottom(true) + 4 } : { w: 800, h: stackBottom(false) + 4 }),
   run: (p, broken) => run(p, broken),
+  // After a stop the run opens on the frame where the layer stops, so the learner steps through what happened above it to the result.
+  jump: (c, frames) => (c.kind === 'break' && c.on ? frames.findIndex((f) => f.id.startsWith('stop-')) : undefined),
+  delta(_prev, next, c) {
+    if (c.kind !== 'break') return null;
+    const last = next[next.length - 1].state;
+    if (!c.on || last.read === null) return bi('Все слои снова работают, и обе проверки проходят.', 'All layers work again, and both probes pass.');
+    const layer = NAMES[BREAK_LAYER[c.id as BreakId]];
+    const read = last.read ? bi('проходит', 'passes') : bi('не проходит', 'fails');
+    const order = last.order ? bi('проходит', 'passes') : bi('не проходит', 'fails');
+    return bi(
+      `Остановлен слой «${layer.ru}». Чтение из базы ${read.ru}, заказ новой базы ${order.ru}; шаги ниже показывают, почему.`,
+      `The layer “${layer.en}” is stopped. Reading from the database ${read.en}, and ordering a new database ${order.en}; the steps below show why.`,
+    );
+  },
   objects,
   below(f) {
     // A stopped run already shows the administrator's view in the «Stopped» block above.

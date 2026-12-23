@@ -242,6 +242,9 @@ export function startCnpg(kube: Kube, onLog: (s: string) => void = () => {}, ste
         }
         await ensure(`/apis/batch/v1/namespaces/${ns}/jobs`, want);
         await waitJob(c, `${c.metadata.name}-${i}-${i === 1 ? 'initdb' : 'join'}`);
+        // CloudNativePG removes a bootstrap job once it succeeded: a ready cluster lists no
+        // initdb or join pod (goldens/1.8.0/transcripts/03-postgres.txt, pods after Ready).
+        await kube.del(`/apis/batch/v1/namespaces/${ns}/jobs/${want.metadata.name}`, { propagationPolicy: 'Background' }).catch(() => {});
       }
       await ensure(`/api/v1/namespaces/${ns}/pods`, instancePod(c, i, i === 1 ? 'primary' : 'replica'));
       await waitRunning(c, `${c.metadata.name}-${i}`);
