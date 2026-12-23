@@ -13,9 +13,14 @@
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
-import { NS, POSTGRES_ORDERS, SEED_ORDERS_TABLE, TENANT_ACADEMY, TENANT_TEAMA, answered, app, choice, ensureAbsent, ensureOrders, ensureSpec, isTrue, typedOk, untilReady, writerRuns, type ChoiceOption, OWNER_PASSWORD, ownerPgpass } from './common';
+import { NS, POSTGRES_ORDERS, SEED_ORDERS_TABLE, TENANT_ACADEMY, TENANT_TEAMA, answered, app, choice, ensureAbsent, ensureOrders, ensureSpec, isTrue, typedOk, untilReady, writerRuns, mint, type ChoiceOption } from './common';
 
 const ID = 'c1.change-app';
+// The check writes as the service does, as `web` into a table of its own in the database `orders`
+// (review round 23.12.2026, ЭКС-6/3: the owner's password from a Secret the tenant may not read was a shortcut).
+const TABLE = 'ticks';
+const WRITER = `writer -U web postgres-orders-rw.tenant-academy orders ${TABLE}`;
+const COUNT = `psql -h postgres-orders-rw.tenant-academy -U web orders -c 'select count(*) from ${TABLE}'`;
 const WHO = 'academy-admin';
 /** The webhook's refusal as kubectl prints it: YAML doubles the apostrophe and may fold the line. */
 const SHRINK = /can'{1,2}t\s+shrink\s+existing\s+storage\s+from\s+4Gi\s+to\s+2Gi/;
@@ -92,11 +97,12 @@ export const changeApp: CozyLab = {
       await new Promise((r) => setTimeout(r, 2000));
     }
     await untilReady(p, 'postgreses', 'orders');
-    // The writer's table starts empty, so the row count can be compared with the ok lines of this run.
-    await p.sql(NS, 'orders', 'DROP TABLE IF EXISTS public.ticks;');
     // The orders table the lesson speaks of (lab-change-app, «what»).
     await p.sql(NS, 'orders', SEED_ORDERS_TABLE);
-    await ownerPgpass(p);
+    // The writer's table starts empty, so the row count can be compared with the ok lines of this run;
+    // it belongs to web, and the password of web is in the terminal, as in c1.failover-service.
+    await p.sql(NS, 'orders', `SET search_path TO db_orders; DROP TABLE IF EXISTS ${TABLE}; SET ROLE web; CREATE TABLE ${TABLE} (n integer PRIMARY KEY, at timestamptz DEFAULT now()); RESET ROLE; RESET search_path;`);
+    p.setEnv('PGPASSWORD', await mint(p, 'orders', 'web'));
   },
   files: { 'orders-change.yaml': ORDERS_CHANGE_BLANK },
   sample: {
@@ -110,8 +116,8 @@ export const changeApp: CozyLab = {
       minutes: '0–5',
       body: [
         bi(
-          'Вы работаете в терминале от имени `erin@example.org`, администратора тенанта academy. Команде нужно видеть, отвечает ли база во время правки, поэтому сначала запустите проверку, которая раз в секунду записывает в базу строку. Приложения подключаются к базе через Service `postgres-orders-rw`: он всегда ведёт к основному экземпляру, который принимает запись (подробно о Service базы рассказывает урок «Что видит команда при отказе основного экземпляра»). Наберите `writer postgres-orders-rw.tenant-academy`. Проверка пишет строки в таблицу `ticks` служебной базы `app`, которую оператор CloudNativePG создаёт в каждом кластере рядом с базами из манифеста, так что база `orders` с данными команды остаётся нетронутой.',
-          'You work in the terminal as `erin@example.org`, the administrator of tenant academy. The team needs to see whether the database answers during the change, so first start a check that writes a row into the database once a second. Applications connect to the database through the Service `postgres-orders-rw`: it always leads to the primary, the instance that takes writes (the lesson “What the team sees when the primary fails” explains the database’s Services in detail). Type `writer postgres-orders-rw.tenant-academy`. The check writes rows into the table `ticks` of the service database `app`, which the CloudNativePG operator creates in every cluster next to the databases of the manifest, so the database `orders` with the team’s data stays untouched.',
+          `Вы работаете в терминале от имени \`erin@example.org\`, администратора тенанта academy. Команде нужно видеть, отвечает ли база во время правки, поэтому сначала запустите проверку, которая раз в секунду записывает в базу строку. Приложения подключаются к базе через Service \`postgres-orders-rw\`: он всегда ведёт к основному экземпляру, который принимает запись (подробно о Service базы рассказывает урок «Что видит команда при отказе основного экземпляра»). Проверка работает так же, как сервис заказов: от имени пользователя \`web\`, пароль которого уже выдан и лежит в переменной окружения \`PGPASSWORD\` терминала. Наберите \`${WRITER}\`. Строки попадут в отдельную пустую таблицу \`${TABLE}\` базы \`orders\`, так что таблицы с данными команды останутся нетронутыми.`,
+          `You work in the terminal as \`erin@example.org\`, the administrator of tenant academy. The team needs to see whether the database answers during the change, so first start a check that writes a row into the database once a second. Applications connect to the database through the Service \`postgres-orders-rw\`: it always leads to the primary, the instance that takes writes (the lesson “What the team sees when the primary fails” explains the database’s Services in detail). The check works as the order service does: as the user \`web\`, whose password is already minted and sits in the terminal’s environment variable \`PGPASSWORD\`. Type \`${WRITER}\`. The rows go into a separate empty table \`${TABLE}\` of the database \`orders\`, so the tables with the team’s data stay untouched.`,
         ),
         bi(
           'Команда `writer` работает в фоне, пока вы набираете другие команды. Каждую секунду она открывает новое подключение, как это делает приложение, записывает строку с номером попытки в таблицу `ticks` и запоминает ответ: `ok` с номером или текст ошибки клиента. Последние строки показывает команда `writer` без аргументов, а `watch writer` обновляет их каждые две секунды, пока вы не нажмёте Ctrl+C. Убедитесь, что номера после `ok` растут, и оставьте проверку работать.',
@@ -122,7 +128,7 @@ export const changeApp: CozyLab = {
         {
           id: 'writer-on',
           text: bi('Запись в базу идёт каждую секунду', 'Writes to the database run every second'),
-          hint: bi('Наберите `writer postgres-orders-rw.tenant-academy`, а потом `writer`, чтобы увидеть строки `ok`.', 'Type `writer postgres-orders-rw.tenant-academy`, then `writer` to see the `ok` lines.'),
+          hint: bi(`Наберите \`${WRITER}\`, а потом \`writer\`, чтобы увидеть строки \`ok\`.`, `Type \`${WRITER}\`, then \`writer\` to see the \`ok\` lines.`),
           check: (f) => writerRuns(f.c).some((r) => r.running && r.service === 'postgres-orders-rw' && r.ok >= 3),
         },
       ],
@@ -170,17 +176,16 @@ export const changeApp: CozyLab = {
       title: bi('Сколько записей прошло', 'How many writes went through'),
       minutes: '20–25',
       body: [
-        OWNER_PASSWORD,
         bi(
-          'Остановите проверку командой `writer stop`: она напечатает итог, сколько было попыток, сколько из них прошло (`ok`) и сколько получило ошибку. Ошибки пришлись на те секунды, когда перезапускался основной экземпляр. Затем посчитайте строки, которые база действительно сохранила: `psql -h postgres-orders-rw.tenant-academy app -c \'select count(*) from ticks\'`. Сравните число строк с числом `ok`: каждая запись, которую база подтвердила, должна остаться в таблице.',
-          'Stop the check with `writer stop`: it prints the total, how many tries there were, how many went through (`ok`) and how many got an error. The errors fell on the seconds when the primary was restarting. Then count the rows the database actually kept: `psql -h postgres-orders-rw.tenant-academy app -c \'select count(*) from ticks\'`. Compare the row count with the `ok` number: every write the database confirmed must still be in the table.',
+          `Остановите проверку командой \`writer stop\`: она напечатает итог, сколько было попыток, сколько из них прошло (\`ok\`) и сколько получило ошибку. Ошибки пришлись на те секунды, когда перезапускался основной экземпляр. Затем посчитайте строки, которые база действительно сохранила: \`${COUNT}\`. Сравните число строк с числом \`ok\`: каждая запись, которую база подтвердила, должна остаться в таблице.`,
+          `Stop the check with \`writer stop\`: it prints the total, how many tries there were, how many went through (\`ok\`) and how many got an error. The errors fell on the seconds when the primary was restarting. Then count the rows the database actually kept: \`${COUNT}\`. Compare the row count with the \`ok\` number: every write the database confirmed must still be in the table.`,
         ),
       ],
       goals: [
         {
           id: 'counted',
           text: bi('Строки посчитаны после обновления, и их столько же, сколько подтверждённых записей', 'The rows are counted after the upgrade, and there are as many as confirmed writes'),
-          hint: bi('Наберите `writer stop`, потом `psql -h postgres-orders-rw.tenant-academy app -c \'select count(*) from ticks\'`.', 'Type `writer stop`, then `psql -h postgres-orders-rw.tenant-academy app -c \'select count(*) from ticks\'`.'),
+          hint: bi(`Наберите \`writer stop\`, потом \`${COUNT}\`.`, `Type \`writer stop\`, then \`${COUNT}\`.`),
           check: (f) => {
             if (!f.done.has('changed')) return false;
             const run = writerRuns(f.c).filter((r) => !r.running && r.stopped !== undefined).at(-1);

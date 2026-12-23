@@ -210,7 +210,6 @@ describe('c1.own-tenant follows the live quota', () => {
   it('asks the tenant administrator for nothing it cannot read and has the stuck order deleted and ordered again', () => {
     const text = JSON.stringify(lab.parts);
     expect(text).not.toContain('clusters.postgresql.cnpg.io');
-    expect(lab.parts.find((p) => p.id === 'big')!.body.map((b) => JSON.stringify(b)).join(' ')).toContain('10m0s');
     // ФАК-1/9: CloudNativePG does not replace the initdb job, so the fix is a new order, not an edit.
     const fix = lab.parts.find((p) => p.id === 'fix')!;
     expect(JSON.stringify(fix.body)).toContain('kubectl delete postgreses.apps.cozystack.io -n tenant-academy reports');

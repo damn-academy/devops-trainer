@@ -19,7 +19,7 @@ import { BLOCK, VERIFIED, mcq, more, options, quiz, S, src, summary, text } from
 export const STORAGE_QUIZ: QuizItem[] = [
   mcq(
     'cozy.q.c1-m6-whose',
-    bi(`Команда заказала бакет \`exports\` в тенанте academy. Администратор платформы прислал ей вывод двух команд:
+    bi(`Команда заказала бакет \`exports\` в тенанте academy. Ниже вывод двух команд, который прислал ей администратор платформы.
 
 \`\`\`
 $ kubectl get tenants.apps.cozystack.io -n tenant-root academy -o jsonpath='{.spec.seaweedfs}{"\\n"}'

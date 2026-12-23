@@ -54,7 +54,7 @@ export const C1_BLOCK: Block = {
   checklistStep: null,
   levels: {
     beginner: bi('Прошли курс «Основы Cozystack»', 'You have done the course Cozystack Fundamentals'),
-    intermediate: bi('Работаете с Kubernetes, Git и контейнерами', 'You work with Kubernetes, Git and containers'),
+    intermediate: bi('Работаете с Kubernetes, Git, контейнерами и Terraform', 'You work with Kubernetes, Git, containers and Terraform'),
     experienced: bi('Запускаете сервисы в Kubernetes в продакшене', 'You run services on Kubernetes in production'),
   },
   modules: C1_ALL_MODULES,

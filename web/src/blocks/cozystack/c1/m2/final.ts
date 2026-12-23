@@ -47,7 +47,7 @@ spec:
       11: bi('Здесь задан процессор, который заменяет пресет: 4 вместо одного у `t1.small`.', 'This line sets the CPU that replaces the preset: 4 instead of the one of `t1.small`.'),
       9: bi('Пресет записан верно, но оба его значения переопределены ключами `cpu` и `memory` из `resources`.', 'The preset is written correctly, but both its values are overridden by the keys `cpu` and `memory` of `resources`.'),
       8: bi('Размер тома не влияет на процессор пода.', 'The volume size does not affect the pod’s CPU.'),
-      12: bi('Эта строка заменяет 512 МиБ памяти пресета на 1 ГиБ, но процессора не касается: 4 процессора задаёт строка `cpu` над ней.', 'This line replaces the preset’s 512 MiB of memory with 1 GiB but does not touch the CPU: the `cpu` line above it sets the 4 CPUs.'),
+      12: bi('Эта строка заменяет 512\u00a0МиБ памяти пресета на 1\u00a0ГиБ, но процессора не касается: 4\u00a0процессора задаёт строка `cpu` над ней.', 'This line replaces the preset’s 512 MiB of memory with 1 GiB but does not touch the CPU: the `cpu` line above it sets the 4 CPUs.'),
     },
     concepts: ['cozy.resources-preset'],
   },
@@ -105,7 +105,7 @@ spec:
     'cozy.q.c1-m2f-delete',
     bi('Базу `audit` удалили двадцать минут назад, а в списке подов тенанта всё ещё есть строка `postgres-audit-collation-repair-start-…` со статусом Completed. Как к ней отнестись?', 'The `audit` database was deleted twenty minutes ago, and the tenant’s pod list still has a `postgres-audit-collation-repair-start-…` line with the status Completed. What should the team make of it?'),
     options(
-      [bi('Это задание-хук, и Kubernetes удалит его сам', 'It is a hook job, and Kubernetes deletes it by itself'), bi('Хуки Helm не входят в список объектов релиза, и при удалении Helm их не трогает. У задания `collation-repair-start` задан срок жизни 3600 секунд после завершения, поэтому через час Kubernetes удалит его вместе с подом.', 'Helm hooks are not in the release inventory, so Helm does not touch them on deletion. The job `collation-repair-start` has a time to live of 3600 seconds after it finished, so an hour later Kubernetes deletes it together with its pod.')],
+      [bi('Это задание-хук, и Kubernetes удалит его сам', 'It is a hook job, and Kubernetes deletes it by itself'), bi('Хуки Helm не входят в список объектов релиза, и при удалении Helm их не трогает. У задания `collation-repair-start` задан срок жизни 3600\u00a0секунд после завершения, поэтому через час Kubernetes удалит его вместе с подом.', 'Helm hooks are not in the release inventory, so Helm does not touch them on deletion. The job `collation-repair-start` has a time to live of 3600 seconds after it finished, so an hour later Kubernetes deletes it together with its pod.')],
       [bi('Удаление застряло, и базу надо удалить ещё раз', 'The deletion got stuck, and the database has to be deleted again'), bi('Приложение, HelmRelease, Cluster и тома уже удалены. Завершённое задание удалению не мешает.', 'The application, the HelmRelease, the Cluster and the volumes are already deleted. A completed job does not block the deletion.')],
       [bi('Из этого пода ещё можно вернуть данные базы', 'The database’s data can still be brought back from this pod'), bi('Под задания данных базы не хранит, а тома удалены вместе с Cluster.', 'The job’s pod holds no database data, and the volumes were deleted with the Cluster.')],
     ),

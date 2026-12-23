@@ -21,7 +21,7 @@ checkC1Module('C1 module 1', M1_LESSONS, M1_CONCEPTS, M1_QUIZ, { 'cozystack-app-
 it('lists the module 1 lessons in order', () => {
   expect(M1_MODULE.lessons).toEqual(['cozystack-app-teams.team-rights', 'cozystack-app-teams.sign-in', 'cozystack-app-teams.quota-refusals', 'cozystack-app-teams.lab-own-tenant', 'cozystack-app-teams.m1-final']);
   expect(M1_MODULE.title.ru).toBe('Модуль 1. Тенант команды');
-  expect(M1_LESSONS.map((l) => l.minutes)).toEqual([25, 25, 20, 35, 15]);
+  expect(M1_LESSONS.map((l) => l.minutes)).toEqual([25, 25, 20, 45, 15]);
 });
 
 describe('the model «Квота тенанта»', () => {

@@ -21,6 +21,7 @@ function fakeSetup(): { p: LabSetup; objects: Map<string, Record<string, unknown
       const name = args.find((a, i) => i > 1 && !a.startsWith('-') && args[i - 1] !== '-n' && args[i - 1] !== '-o' && args[i - 1] !== '-p' && args[i - 1] !== '--type');
       const key = `${kind}/${name}`;
       if (verb === 'get' && kind === 'secret') return { code: 0, stdout: btoa('pw'), stderr: '' };
+      if (verb === 'create' && kind === '--raw') return { code: 0, stdout: '{"password":"pw"}', stderr: '' };
       if (verb === 'get') return objects.has(key) ? { code: 0, stdout: JSON.stringify(objects.get(key)), stderr: '' } : { code: 1, stdout: '', stderr: 'NotFound' };
       if (verb === 'delete') { objects.delete(key); return { code: 0, stdout: '', stderr: '' }; }
       return { code: 0, stdout: '', stderr: '' };

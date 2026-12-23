@@ -105,7 +105,7 @@ spec:
     options(
       [bi('Отклонит объект Tenant сразу и назовёт остаток 800m', 'It rejects the Tenant object at once and names a remainder of 800m'), bi('Остаток равен 10 − 3 − 6,2 = 0,8 процессора, а запрошен целый процессор, поэтому cozystack-api не создаёт тенант.', 'What is left is 10 − 3 − 6.2 = 0.8 CPU, while a whole CPU was asked for, so cozystack-api does not create the tenant.')],
       [bi('Создаст тенант, потому что в `tenant-quota` свободно 3,8 процессора', 'It creates the tenant, because 3.8 CPUs are free in `tenant-quota`'), bi('Три процессора из этих 3,8 уже выданы teama. Остаток считается без них.', 'Three of those 3.8 CPUs are already given to teama. The remainder is counted without them.')],
-      [bi('Создаст тенант, а отказ получат его будущие поды', 'It creates the tenant, and its future pods get the refusal'), bi('Так квота останавливает приложение: его поды сверяются с ней позже. Квоту дочернего тенанта cozystack-api проверяет сразу.', 'That is how the quota stops an application: its pods are checked against it later. cozystack-api checks a child tenant’s quota at once.')],
+      [bi('Создаст тенант, а отказ получат его будущие поды', 'It creates the tenant, and its future pods get the refusal'), bi('Так квота останавливает приложение, потому что его поды сверяются с ней позже. Квоту дочернего тенанта cozystack-api проверяет сразу.', 'That is how the quota stops an application: its pods are checked against it later. cozystack-api checks a child tenant’s quota at once.')],
     ),
     ['cozy.hierarchical-quota'],
   ),

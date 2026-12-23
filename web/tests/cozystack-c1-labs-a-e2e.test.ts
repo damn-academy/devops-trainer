@@ -113,7 +113,7 @@ describe.skipIf(!enabled)('C1 labs end to end', () => {
   lab('c1.change-app')('c1.change-app', () => {
     it('reaches every goal; the shrink left in place does not count as restored', async () => {
       const lab = await h.start('c1.change-app');
-      await h.run('writer postgres-orders-rw.tenant-academy');
+      await h.run('writer -U web postgres-orders-rw.tenant-academy orders ticks');
       await sleep(4500);
       await h.reach(lab, 'writer-on', 30_000);
       h.fill('orders-change.yaml', { size: '4Gi', resourcesPreset: 't1.small' });
@@ -129,7 +129,7 @@ describe.skipIf(!enabled)('C1 labs end to end', () => {
       expect(await h.pick(lab, 'c1.change-app/rolled-order', 0)).toBe(true);
       await h.reach(lab, 'rolled-order', 120_000);
       await h.run('writer stop');
-      await h.run("psql -h postgres-orders-rw.tenant-academy app -c 'select count(*) from ticks'");
+      await h.run("psql -h postgres-orders-rw.tenant-academy -U web orders -c 'select count(*) from ticks'");
       await h.reach(lab, 'counted', 30_000);
       await h.run(`kubectl patch postgreses.apps.cozystack.io -n tenant-academy orders --type=merge -p '{"spec":{"size":"2Gi"}}'`);
       await h.until('shrink refused in the conditions', async () => /can'{1,2}t\s+shrink\s+existing\s+storage\s+from\s+4Gi\s+to\s+2Gi/.test((await h.run('kubectl get postgreses.apps.cozystack.io -n tenant-academy orders -o yaml')).out), 240_000);
