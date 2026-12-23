@@ -1,4 +1,4 @@
-# Rendered by deploy.sh: WEB_IMAGE, FEEDBACK_IMAGE, DT_HOST, BUILD_ID and FEEDBACK_NODE are replaced.
+# Rendered by deploy.sh: WEB_IMAGE, FEEDBACK_IMAGE, DT_HOST and BUILD_ID are replaced.
 # The Secret feedback-secrets (ADMIN_TOKEN) is created by deploy.sh, never committed.
 apiVersion: v1
 kind: Namespace
@@ -40,6 +40,29 @@ spec:
   selector: {app.kubernetes.io/name: web}
   ports: [{name: http, port: 80, targetPort: http}]
 ---
+# Deleting the namespace deletes these volumes and the reports with them.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: feedback-data
+  namespace: devops-trainer
+  labels: {app.kubernetes.io/name: feedback, app.kubernetes.io/part-of: devops-trainer}
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: replicated
+  resources: {requests: {storage: 2Gi}}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: feedback-backup
+  namespace: devops-trainer
+  labels: {app.kubernetes.io/name: feedback-backup, app.kubernetes.io/part-of: devops-trainer}
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: replicated
+  resources: {requests: {storage: 2Gi}}
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -55,10 +78,8 @@ spec:
     metadata:
       labels: {app.kubernetes.io/name: feedback, app.kubernetes.io/part-of: devops-trainer}
     spec:
-      # SQLite lives on the node's disk (/var survives reboots on Talos), so the
-      # pod is pinned to one node. A PVC would be better, but the stand's
-      # tenant quota leaves no room for the CDI importer that provisions one.
-      nodeSelector: {kubernetes.io/hostname: FEEDBACK_NODE}
+      # SQLite lives on a replicated volume, so the reports survive the loss or
+      # replacement of a node (the node's own disk did not, on 04.12 and 23.12).
       securityContext: {runAsNonRoot: true, runAsUser: 65532, runAsGroup: 65532, seccompProfile: {type: RuntimeDefault}}
       initContainers:
         - name: data-owner
@@ -105,7 +126,7 @@ spec:
           livenessProbe: {httpGet: {path: /healthz, port: http}, periodSeconds: 20}
       volumes:
         - name: data
-          hostPath: {path: /var/local/devops-trainer/feedback, type: DirectoryOrCreate}
+          persistentVolumeClaim: {claimName: feedback-data}
         - name: tmp
           emptyDir: {sizeLimit: 64Mi}
 ---
@@ -125,9 +146,10 @@ metadata:
   namespace: devops-trainer
   labels: {app.kubernetes.io/name: feedback-backup, app.kubernetes.io/part-of: devops-trainer}
 spec:
-  # Nightly export of the reports through the admin API. The JSON lands next to
-  # the SQLite file: this survives database corruption, but not the loss of the
-  # node itself, so copy the exports off the stand regularly.
+  # Nightly copy of the database (with certificates and their signing key) and a
+  # JSON export of the reports, through the admin API, on a volume of its own.
+  # It survives database corruption and the loss of a node; copies off the
+  # cluster are pulled from /admin/backup by the operator's machine.
   schedule: '23 3 * * *'
   concurrencyPolicy: Forbid
   startingDeadlineSeconds: 7200
@@ -138,8 +160,6 @@ spec:
       template:
         spec:
           restartPolicy: Never
-          # The export must land on the node that holds the database directory.
-          nodeSelector: {kubernetes.io/hostname: FEEDBACK_NODE}
           securityContext: {runAsNonRoot: true, runAsUser: 65532, runAsGroup: 65532}
           initContainers:
             - name: backup-owner
@@ -156,8 +176,11 @@ spec:
               args:
                 - |
                   set -eu
-                  wget -q -O "/backup/feedback-$(date +%Y%m%d).json" --header="Authorization: Bearer $ADMIN_TOKEN" http://feedback:6101/admin/export
+                  day=$(date +%Y%m%d)
+                  wget -q -O "/backup/feedback-$day.sqlite" --header="Authorization: Bearer $ADMIN_TOKEN" http://feedback:6101/admin/backup
+                  wget -q -O "/backup/feedback-$day.json" --header="Authorization: Bearer $ADMIN_TOKEN" http://feedback:6101/admin/export
                   ls -t /backup/feedback-*.json | tail -n +15 | xargs -r rm -f
+                  ls -t /backup/feedback-*.sqlite | tail -n +15 | xargs -r rm -f
               env:
                 - name: ADMIN_TOKEN
                   valueFrom: {secretKeyRef: {name: feedback-secrets, key: ADMIN_TOKEN}}
@@ -169,7 +192,7 @@ spec:
                 - {name: backup, mountPath: /backup}
           volumes:
             - name: backup
-              hostPath: {path: /var/local/devops-trainer/feedback-backup, type: DirectoryOrCreate}
+              persistentVolumeClaim: {claimName: feedback-backup}
 ---
 apiVersion: networking.k8s.io/v1
 kind: Ingress
