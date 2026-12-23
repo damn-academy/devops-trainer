@@ -418,10 +418,6 @@ export const requestScene: Scene<ReqState> = {
       return i >= 0 ? i : undefined;
     }
     if (c.kind === 'param' && c.id === 'replicas') return frames.findIndex((f) => f.id === 'route');
-    // With a break on, the request may stop before cluster front: then the line says where it stopped, as the last frame does.
-    if (c.kind === 'param' && c.id === 'scheme' && last.stop === 'tingress') return c.value === 'http'
-      ? bi(`Запрос по HTTP идёт открытым текстом, но до кластера front не доходит, и curl получает ${last.code === 'tls' ? 'ошибку сертификата' : `код ${last.code}`}.`, `An HTTP request goes in plain text but does not reach cluster front, and curl gets ${last.code === 'tls' ? 'a certificate error' : `the code ${last.code}`}.`)
-      : bi('Запрос снова идёт по HTTPS, но останавливается там же, где и раньше.', 'The request goes over HTTPS again but stops where it stopped before.');
     if (c.kind === 'param' && c.id === 'scheme') return c.value === 'http' ? frames.findIndex((f) => f.id === 'redirect' || f.id === 'no-rule') : undefined;
     return undefined;
   },
@@ -448,6 +444,10 @@ export const requestScene: Scene<ReqState> = {
   delta(_prev, next, c) {
     const last = next[next.length - 1].state;
     if (c.kind === 'param' && c.id === 'replicas') return bi(`Теперь у Service \`web\` ${last.pods} ${last.pods === 1 ? 'готовый под' : 'готовых пода'}, а путь запроса не изменился: контроллер выбирает один под из готовых.`, `Service \`web\` now has ${last.pods} ready pod${last.pods === 1 ? '' : 's'}, and the request path did not change: the controller picks one of the ready pods.`);
+    // With a break on, the request may stop before cluster front: then the line says where it stopped, as the last frame does.
+    if (c.kind === 'param' && c.id === 'scheme' && last.stop === 'tingress') return c.value === 'http'
+      ? bi(`Запрос по HTTP идёт открытым текстом, но до кластера front не доходит, и curl получает ${last.code === 'tls' ? 'ошибку сертификата' : `код ${last.code}`}.`, `An HTTP request goes in plain text but does not reach cluster front, and curl gets ${last.code === 'tls' ? 'a certificate error' : `the code ${last.code}`}.`)
+      : bi('Запрос снова идёт по HTTPS, но останавливается там же, где и раньше.', 'The request goes over HTTPS again but stops where it stopped before.');
     if (c.kind === 'param' && c.id === 'scheme') return c.value === 'http'
       ? bi('Запрос по HTTP идёт открытым текстом, и кластер front отвечает на него кодом 308, после чего curl с ключом -L, как и браузер, повторяет запрос по HTTPS.', 'An HTTP request goes in plain text, and cluster front answers it with 308, after which curl with -L, like a browser, repeats the request over HTTPS.')
       : bi('Запрос снова идёт по HTTPS: зашифрованным от curl до ingress-nginx кластера front.', 'The request goes over HTTPS again: encrypted from curl to the ingress-nginx of cluster front.');
