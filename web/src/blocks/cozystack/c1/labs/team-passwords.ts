@@ -77,7 +77,7 @@ export const teamPasswords: CozyLab = {
   id: 'c1.team-passwords',
   title: bi('Пароли команды', 'The team’s passwords'),
   intro: bi(
-    'Сервис заказов пишет в базу под пользователем web, а отчёты читают её под пользователем report. Вы выпустите им пароли через Credentials API, проверите, что report только читает, смените пароль web так, как это делают после утечки, затем без простоя переведёте сервис на второго пользователя web2 и добавите пользователя для ночной выгрузки через манифест базы, а потом уберёте его.',
+    'Сервис заказов пишет в базу от имени пользователя web, а отчёты читают её от имени пользователя report. Вы выдадите им пароли через Credentials API, проверите, что report только читает, смените пароль web так, как это делают после утечки, затем без простоя переведёте сервис на второго пользователя web2 и добавите пользователя для ночной выгрузки через манифест базы, а потом уберёте его.',
     'The order service writes to the database as the user web, and the reports read it as the user report. You will mint their passwords through the Credentials API, check that report only reads, change the password of web the way it is done after a leak, then move the service to a second user web2 without downtime, and add a user for the nightly export through the database’s manifest, and then remove it.',
   ),
   identity: WHO,
@@ -101,7 +101,7 @@ export const teamPasswords: CozyLab = {
   files: { 'credential-request.json': CREDENTIAL_REQUEST },
   sample: {
     command: 'kubectl get credentials.core.cozystack.io -n tenant-academy',
-    output: 'NAME                     APPLICATION       USER     ORIGIN      AGE\npostgres-orders.report   postgres-orders   report   NotIssued   4m\npostgres-orders.web      postgres-orders   web      Minted      4m',
+    output: 'NAME                     APPLICATION       USER     ORIGIN      AGE\npostgres-orders.report   Postgres/orders   report   NotIssued   4m\npostgres-orders.web      Postgres/orders   web      Minted      4m',
   },
   parts: [
     {
@@ -121,7 +121,7 @@ export const teamPasswords: CozyLab = {
       goals: [
         {
           id: 'web-minted',
-          text: bi('Пароль web выпущен', 'The password of web is minted'),
+          text: bi('Пароль web выдан', 'The password of web is minted'),
           hint: bi(`Наберите \`${MINT('web')}\`.`, `Type \`${MINT('web')}\`.`),
           check: (f) => cred(f.c, 'web')?.state === 'Minted' && !!typedOk(f.c, /create\s+--raw\s+\S*credentials\/postgres-orders\.web\/mint/, ['"password"'], WHO),
         },
@@ -139,15 +139,15 @@ export const teamPasswords: CozyLab = {
       minutes: '8–15',
       body: [
         bi(
-          `Выпустите пароль пользователю \`report\` тем же запросом, \`${MINT('report')}\`, войдите под ним командой \`psql -h postgres-orders-rw.tenant-academy -U report orders\` и посчитайте заказы: \`SELECT count(*) FROM orders;\`. Затем попробуйте добавить заказ, как в первой части, и прочитайте ответ базы.`,
-          `Mint a password for the user \`report\` with the same request, \`${MINT('report')}\`, sign in as it with \`psql -h postgres-orders-rw.tenant-academy -U report orders\` and count the orders: \`SELECT count(*) FROM orders;\`. Then try to add an order as in the first part, and read the database’s answer.`,
+          `Выпустите пароль пользователю \`report\` тем же запросом, \`${MINT('report')}\`, войдите от его имени командой \`psql -h postgres-orders-rw.tenant-academy -U report orders\` и посчитайте заказы: \`SELECT count(*) FROM orders;\`. Затем попробуйте добавить заказ, как в первой части, и прочитайте ответ базы.`,
+          `Mint a password for the user \`report\` with the same request, \`${MINT('report')}\`, sign in as that user with \`psql -h postgres-orders-rw.tenant-academy -U report orders\` and count the orders: \`SELECT count(*) FROM orders;\`. Then try to add an order as in the first part, and read the database’s answer.`,
         ),
       ],
       goals: [
         {
           id: 'report-refused',
           text: bi('report прочитал заказы, но не смог записать', 'report read the orders but could not write'),
-          hint: bi('Цели нужны оба запроса под пользователем report: чтение `SELECT count(*) FROM orders;`, которое пройдёт, и запись `INSERT INTO orders (item) VALUES (\'lamp\');`, которую база отклонит.', 'The goal needs both queries as the user report: the read `SELECT count(*) FROM orders;`, which goes through, and the write `INSERT INTO orders (item) VALUES (\'lamp\');`, which the database refuses.'),
+          hint: bi('Цели нужны оба запроса от имени пользователя report: чтение `SELECT count(*) FROM orders;`, которое пройдёт, и запись `INSERT INTO orders (item) VALUES (\'lamp\');`, которую база отклонит.', 'The goal needs both queries as the user report: the read `SELECT count(*) FROM orders;`, which goes through, and the write `INSERT INTO orders (item) VALUES (\'lamp\');`, which the database refuses.'),
           check: (f) => tries(f.c, 'report').some((x) => x.result === 'ok')
             && f.c.typed.some((x) => /^psql>\s*select\s+count/i.test(x.line) && /^\s*\d+\s*$/m.test(x.out))
             && f.c.typed.some((x) => /^psql>\s*(insert|update|delete)\b/i.test(x.line) && /permission denied for table orders/.test(x.out)),
@@ -156,11 +156,11 @@ export const teamPasswords: CozyLab = {
     },
     {
       id: 'revoke',
-      title: bi('Отозвать и выпустить заново', 'Revoke and mint again'),
+      title: bi('Отозвать и выдать заново', 'Revoke and mint again'),
       minutes: '15–25',
       body: [
         bi(
-          `Допустим, пароль \`web\` попал в общий чат. Отзовите его тем же запросом, но с подресурсом \`revoke\`: \`${REVOKE}\`. Посмотрите на столбец ORIGIN в списке объектов Credential и попробуйте войти под \`web\` со старым паролем. Затем выпустите новый пароль и войдите с ним. Кто и когда выпустил и отозвал пароли, записано в событиях приложения \`orders\` с причинами \`CredentialIssued\` и \`CredentialRevoked\`. Среди событий тенанта много чужих, от Redis и машины \`demo\`, поэтому выведите только события базы, по порядку времени: \`kubectl get events -n tenant-academy --field-selector involvedObject.kind=Postgres,involvedObject.name=orders --sort-by=.lastTimestamp\`. Самые свежие окажутся внизу, и в столбце MESSAGE будет написано, чей пароль и кем выпущен или отозван.`,
+          `Допустим, пароль \`web\` попал в общий чат. Отзовите его тем же запросом, но с подресурсом \`revoke\`: \`${REVOKE}\`. Посмотрите на столбец ORIGIN в списке объектов Credential и попробуйте войти как \`web\` со старым паролем. Затем выдайте новый пароль и войдите с ним. Кто и когда выдал и отозвал пароли, записано в событиях приложения \`orders\` с причинами \`CredentialIssued\` и \`CredentialRevoked\`. Среди событий тенанта много чужих, от Redis и машины \`demo\`, поэтому выведите только события базы, по порядку времени: \`kubectl get events -n tenant-academy --field-selector involvedObject.kind=Postgres,involvedObject.name=orders --sort-by=.lastTimestamp\`. Самые свежие окажутся внизу, и в столбце MESSAGE будет написано, чей пароль и кем выдан или отозван.`,
           `Suppose the password of \`web\` got into a shared chat. Revoke it with the same request, but with the \`revoke\` subresource: \`${REVOKE}\`. Look at the ORIGIN column in the list of Credential objects and try to sign in as \`web\` with the old password. Then mint a new password and sign in with it. Who minted and revoked passwords, and when, is recorded in the events of the application \`orders\` with the reasons \`CredentialIssued\` and \`CredentialRevoked\`. The tenant has many other events, from Redis and the machine \`demo\`, so list only the database’s events, in time order: \`kubectl get events -n tenant-academy --field-selector involvedObject.kind=Postgres,involvedObject.name=orders --sort-by=.lastTimestamp\`. The newest are at the bottom, and the MESSAGE column says whose password was minted or revoked and by whom.`,
         ),
       ],
@@ -168,7 +168,7 @@ export const teamPasswords: CozyLab = {
         {
           id: 'web-revoked',
           text: bi('Старый пароль web получил отказ', 'The old password of web was refused'),
-          hint: bi(`Наберите \`${REVOKE}\`, потом войдите под web со старым паролем.`, `Type \`${REVOKE}\`, then sign in as web with the old password.`),
+          hint: bi(`Наберите \`${REVOKE}\`, потом войдите как web со старым паролем.`, `Type \`${REVOKE}\`, then sign in as web with the old password.`),
           check: (f) => (cred(f.c, 'web')?.revokes ?? 0) >= 1 && !!typedOk(f.c, /credentials\/postgres-orders\.web\/revoke/, [], WHO)
             && f.c.typed.some((x) => /(^|\s)psql\b.*-U\s*web\b/.test(x.line) && REFUSED.test(x.out)),
         },
@@ -193,11 +193,11 @@ export const teamPasswords: CozyLab = {
       minutes: '25–33',
       body: [
         bi(
-          'Отзыв в прошлой части прервал работу сервиса: пока новый пароль не попал в его настройки, каждое подключение под `web` получало отказ. После утечки иначе нельзя, а плановую смену пароля делают без простоя, через второго пользователя с теми же правами. Откройте манифест базы командой `nano orders-users.yaml`, добавьте в `spec.users` строку `web2: {}`, а в роли `admin` базы `orders` строку `- web2` и примените файл командой `kubectl apply -f orders-users.yaml`. Дождитесь, пока у `web2` появится объект Credential, и выпустите ему пароль запросом `mint`, как для `web`.',
+          'Отзыв в прошлой части прервал работу сервиса: пока новый пароль не попал в его настройки, каждое подключение от имени `web` получало отказ. После утечки иначе нельзя, а плановую смену пароля делают без простоя, через второго пользователя с теми же правами. Откройте манифест базы командой `nano orders-users.yaml`, добавьте в `spec.users` строку `web2: {}`, а в роли `admin` базы `orders` строку `- web2` и примените файл командой `kubectl apply -f orders-users.yaml`. Дождитесь, пока у `web2` появится объект Credential, и выдайте ему пароль запросом `mint`, как для `web`.',
           'The revoke in the previous part interrupted the service: until the new password reached its settings, every connection as `web` was refused. After a leak there is no other way, while a planned password change is done without downtime, through a second user with the same rights. Open the database’s manifest with `nano orders-users.yaml`, add the line `web2: {}` under `spec.users` and the line `- web2` under the `admin` role of the database `orders`, and apply the file with `kubectl apply -f orders-users.yaml`. Wait until `web2` has a Credential object, and mint its password with a `mint` request, as for `web`.',
         ),
         bi(
-          'Теперь сервис переходит на `web2`: войдите под ним командой `psql -h postgres-orders-rw.tenant-academy -U web2 orders` и добавьте заказ, как в первой части. Пока сервис переключается, `web` продолжает работать, поэтому ни одно подключение не получает отказ. Когда новый пользователь пишет заказы, отзовите пароль `web` тем же запросом `revoke`, что в прошлой части: старый пароль больше никому не нужен.',
+          'Теперь сервис переходит на `web2`: войдите от его имени командой `psql -h postgres-orders-rw.tenant-academy -U web2 orders` и добавьте заказ, как в первой части. Пока сервис переключается, `web` продолжает работать, поэтому ни одно подключение не получает отказ. Когда новый пользователь пишет заказы, отзовите пароль `web` тем же запросом `revoke`, что в прошлой части: старый пароль больше никому не нужен.',
           'Now the service moves to `web2`: sign in as it with `psql -h postgres-orders-rw.tenant-academy -U web2 orders` and add an order as in the first part. While the service switches, `web` keeps working, so no connection is refused. Once the new user writes orders, revoke the password of `web` with the same `revoke` request as in the previous part: nobody needs the old password any more.',
         ),
       ],

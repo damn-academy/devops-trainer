@@ -33,3 +33,26 @@ it('states only what the 1.8.0 bucket charts guarantee about the keys secret (re
   // No promise that ordering again always yields the keys.
   expect(all).not.toMatch(/секрет ключей создаётся только при установке бакета/);
 });
+
+it('does not claim that the bucket class is fixed at install (review round 23.12.2026, ФАК-1/15)', async () => {
+  const all = JSON.stringify(M6_LESSONS);
+  expect(all).not.toMatch(/записано в заявке при установке|записывает в заявку BucketClaim при установке|по-прежнему ждёт класса `tenant-root`/);
+  expect(all).toContain('перепишет класс в заявке');
+  // The lab's goal accepts a bucket moved to the new class without a new order.
+  const { bucketExports } = await import('../src/blocks/cozystack/c1/labs/bucket-exports');
+  const goal = bucketExports.parts.flatMap((p) => p.goals).find((g) => g.id === 'reordered')!;
+  expect(goal.check.toString()).not.toMatch(/delete/);
+});
+
+it('names super-admin of the parent, not its admin, as who turns on the store (ФАК-1/17)', () => {
+  const all = JSON.stringify(M6_LESSONS);
+  expect(all).not.toMatch(/администратор родительского тенанта|администратор родителя/);
+  expect(all).toContain('super-admin');
+});
+
+it('gives every module 6 concept at least two quiz items in the lesson banks (r02b, МЕТ-14/1)', () => {
+  for (const c of M6_CONCEPTS) {
+    const n = M6_QUIZ.filter((q) => q.concepts?.includes(c.id)).length;
+    expect(n, c.id).toBeGreaterThanOrEqual(2);
+  }
+});

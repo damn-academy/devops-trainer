@@ -1,4 +1,4 @@
-// Lab c1.upgrade-quota «Обновление, которое упёрлось в квоту» (module 2,
+// Lab c1.upgrade-quota «Обновление остановилось из-за квоты» (module 2,
 // lesson lab-upgrade-quota). It repeats goldens/1.8.0 transcript 10: a preset
 // change of Postgres orders stalls on the chart's pre-upgrade hook Job
 // postgres-orders-preflight, whose pod the quota tenant-quota-allocated
@@ -103,7 +103,7 @@ async function create(p: LabSetup, manifest: string): Promise<void> {
 
 export const upgradeQuota: CozyLab = {
   id: ID,
-  title: bi('Обновление, которое упёрлось в квоту', 'An upgrade that ran into the quota'),
+  title: bi('Обновление остановилось из-за квоты', 'An upgrade stopped by the quota'),
   intro: bi(
     'Команде «Заказы» нужен более быстрый экземпляр базы, а в квоте тенанта почти нет запаса. Вы смените пресет базы orders, увидите, что обновление стоит, пройдёте от условий приложения к событиям и квотам тенанта, найдёте причину и освободите квоту так, чтобы обновление прошло само.',
     'The Orders team needs a faster database instance, while the tenant’s quota has almost no headroom. You will change the preset of the database orders, see that the upgrade is stuck, go from the application’s conditions to the events and the tenant’s quotas, find the cause and free quota so that the upgrade goes through on its own.',
@@ -158,7 +158,8 @@ export const upgradeQuota: CozyLab = {
   },
   sample: {
     command: 'kubectl get events -n tenant-academy --field-selector involvedObject.name=postgres-orders-preflight | tail -1',
-    output: '27s   Warning   FailedCreate   job/postgres-orders-preflight   Error creating: pods "postgres-orders-preflight-crjrp" is forbidden: exceeded quota: tenant-quota-allocated, requested: limits.cpu=1, used: limits.cpu=5750m, limited: limits.cpu=6',
+    // The lab starts from 5250m used (no bucket UI, unlike transcript 10, where it took 500m more).
+    output: '27s   Warning   FailedCreate   job/postgres-orders-preflight   Error creating: pods "postgres-orders-preflight-crjrp" is forbidden: exceeded quota: tenant-quota-allocated, requested: limits.cpu=1, used: limits.cpu=5250m, limited: limits.cpu=6',
   },
   parts: [
     {

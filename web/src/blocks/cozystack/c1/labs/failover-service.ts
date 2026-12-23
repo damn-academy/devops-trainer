@@ -1,4 +1,4 @@
-// Lab c1.failover-service «Сервис переживает переключение» (module 3, lesson
+// Lab c1.failover-service «Сервис продолжает работать при переключении» (module 3, lesson
 // lab-failover-service), as the administrator of tenant academy: the writer
 // writes through postgres-orders-rw once a second as web, the node of the
 // primary is powered off (the platform administrator's action, played by the
@@ -7,7 +7,7 @@
 // Sources: goldens/1.8.0 transcript 03 (Services -rw, -ro, -r); C0 lab
 // node-maintenance (node fail/recover, Cluster statuses); CloudNativePG
 // failover and replication docs; packages/apps/postgres/values.yaml v1.8.0
-// (quorum.minSyncReplicas: 0, so replication is asynchronous). A failed try
+// (quorum.minSyncReplicas: 0, so replication is asynchronous). A failed attempt
 // may still have been committed (review-03-expert-m1-m3), so the count may be
 // above the number of ok lines as well as below it.
 
@@ -60,10 +60,10 @@ const GAP: ChoiceOption[] = [
 
 export const failoverService: CozyLab = {
   id: ID,
-  title: bi('Сервис переживает переключение', 'The service survives a failover'),
+  title: bi('Сервис продолжает работать при переключении', 'The service keeps working through a failover'),
   intro: bi(
-    'Сервис заказов должен пережить потерю сервера, на котором работает основной экземпляр базы. Вы запустите постоянную запись в базу, выключите узел с основным экземпляром, увидите, через сколько секунд запись пошла на новый основной экземпляр, и посчитаете, сколько подтверждённых записей осталось в таблице.',
-    'The order service has to survive the loss of the server the database’s primary runs on. You will start constant writes to the database, power off the node with the primary, see how many seconds later the writes went to the new primary, and count how many confirmed writes are in the table.',
+    'Сервис заказов должен продолжать работу, когда пропадает сервер, на котором работает основной экземпляр базы. Вы запустите постоянную запись в базу, выключите узел с основным экземпляром, увидите, через сколько секунд запись пошла на новый основной экземпляр, и посчитаете, сколько подтверждённых записей осталось в таблице.',
+    'The order service has to keep working when the server the database’s primary runs on goes down. You will start constant writes to the database, power off the node with the primary, see how many seconds later the writes went to the new primary, and count how many confirmed writes are in the table.',
   ),
   identity: WHO,
   panel: 'terminal',
@@ -85,7 +85,7 @@ export const failoverService: CozyLab = {
   sample: {
     // goldens/1.8.0 transcript 03, lines 136-140: the tenant administrator cannot read the CNPG Cluster.
     command: 'kubectl get pods -n tenant-academy -o wide',
-    output: 'NAME                                           READY   STATUS      RESTARTS   AGE    IP             NODE      NOMINATED NODE   READINESS GATES\npostgres-orders-1                              1/1     Running     0          115s   10.244.0.119   cozy-01   <none>           <none>\npostgres-orders-2                              1/1     Running     0          55s    10.244.0.121   cozy-01   <none>           <none>\npostgres-orders-collation-repair-2c4tp         0/1     Completed   0          11s    10.244.0.129   cozy-01   <none>           <none>',
+    output: 'NAME                                           READY   STATUS      RESTARTS   AGE    IP             NODE      NOMINATED NODE   READINESS GATES\npostgres-orders-1                              1/1     Running     0          115s   10.244.0.119   cozy-01   <none>           <none>\npostgres-orders-2                              1/1     Running     0          55s    10.244.0.121   cozy-02   <none>           <none>\npostgres-orders-collation-repair-2c4tp         0/1     Completed   0          11s    10.244.0.129   cozy-01   <none>           <none>',
   },
   parts: [
     {
@@ -94,8 +94,8 @@ export const failoverService: CozyLab = {
       minutes: '0–5',
       body: [
         bi(
-          `Вы работаете в терминале от имени \`erin@example.org\`, администратора тенанта academy. Пароль пользователя \`web\` уже выпущен и лежит в переменной окружения \`PGPASSWORD\` терминала, а в базе \`orders\` есть пустая таблица \`${TABLE}\`. Запустите запись раз в секунду командой \`${WRITER}\`. Каждую секунду \`writer\` открывает новое соединение через \`postgres-orders-rw\`, как это делает сервис, и записывает в таблицу номер попытки. Команда \`writer\` без аргументов покажет последние строки, а \`watch writer\` будет обновлять их, пока вы не нажмёте Ctrl+C. Убедитесь, что номера после \`ok\` растут, и оставьте запись работать до конца лабораторной.`,
-          `You work in the terminal as \`erin@example.org\`, the administrator of tenant academy. The password of the user \`web\` is already minted and sits in the terminal’s environment variable \`PGPASSWORD\`, and the database \`orders\` has an empty table \`${TABLE}\`. Start writing once a second: \`${WRITER}\`. Every second \`writer\` opens a new connection through \`postgres-orders-rw\`, as the service does, and writes the try’s number into the table. The command \`writer\` without arguments shows the last lines, and \`watch writer\` keeps refreshing them until you press Ctrl+C. Make sure the numbers after \`ok\` grow, and leave the writes running until the end of the lab.`,
+          `Вы работаете в терминале от имени \`erin@example.org\`, администратора тенанта academy. Пароль пользователя \`web\` уже выдан и лежит в переменной окружения \`PGPASSWORD\` терминала, а в базе \`orders\` есть пустая таблица \`${TABLE}\`. Запустите запись раз в секунду командой \`${WRITER}\`. Каждую секунду \`writer\` открывает новое соединение через \`postgres-orders-rw\`, как это делает сервис, и записывает в таблицу номер попытки. Команда \`writer\` без аргументов покажет последние строки, а \`watch writer\` будет обновлять их, пока вы не нажмёте Ctrl+C. Убедитесь, что номера после \`ok\` растут, и оставьте запись работать до конца лабораторной.`,
+          `You work in the terminal as \`erin@example.org\`, the administrator of tenant academy. The password of the user \`web\` is already minted and sits in the terminal’s environment variable \`PGPASSWORD\`, and the database \`orders\` has an empty table \`${TABLE}\`. Start writing once a second: \`${WRITER}\`. Every second \`writer\` opens a new connection through \`postgres-orders-rw\`, as the service does, and writes the attempt’s number into the table. The command \`writer\` without arguments shows the last lines, and \`watch writer\` keeps refreshing them until you press Ctrl+C. Make sure the numbers after \`ok\` grow, and leave the writes running until the end of the lab.`,
         ),
       ],
       goals: [
@@ -123,7 +123,8 @@ export const failoverService: CozyLab = {
           id: 'primary-found',
           text: bi('Найден узел основного экземпляра', 'Found the node of the primary'),
           hint: bi('Наберите `kubectl get pods -n tenant-academy -l cnpg.io/cluster=postgres-orders,cnpg.io/instanceRole=primary -o wide` и ответьте на вопрос под текстом шага.', 'Type `kubectl get pods -n tenant-academy -l cnpg.io/cluster=postgres-orders,cnpg.io/instanceRole=primary -o wide` and answer the question below the step’s text.'),
-          check: (f) => !!typedOk(f.c, /\bget\s+(pods?|po)\b.*-o\s*wide/, ['postgres-orders-'], WHO) && answered(`${ID}/primary-node`),
+          // Only a command typed in this lab counts: an earlier lab of the same visit may have listed the same pods (review round 23.12.2026, ПРА-8/2).
+          check: (f) => f.c.typed.some((x) => x.at >= (f.since ?? 0) && x.exit === 0 && x.who === WHO && /\bget\s+(pods?|po)\b.*-o\s*wide/.test(x.line) && x.out.includes('postgres-orders-')) && answered(`${ID}/primary-node`),
         },
       ],
     },
@@ -134,9 +135,9 @@ export const failoverService: CozyLab = {
       body: [
         bi(
           'На работе узел выключает администратор платформы или сам сбой оборудования, а в учебной среде эту роль берёт на себя команда `node fail`: она выключает сервер без корректного завершения, как если бы пропало питание. Выключите узел основного экземпляра командой `node fail <имя узла>`. Следите за выводом `watch writer` и за подами базы: `kubectl get pods -n tenant-academy -l cnpg.io/cluster=postgres-orders -L cnpg.io/instanceRole -w`. Столбец INSTANCEROLE покажет, какой под стал основным. Отметьте, сколько секунд запись получала ошибки и какой под стал основным. Адрес, по которому пишет `writer`, при этом не меняется.',
-          'At work a node is powered off by the platform administrator or by a hardware failure itself; in the training environment the command `node fail` plays that role: it powers the server off with no clean shutdown, as if the power were cut. Power off the primary’s node: `node fail <node name>`. Watch the output of `watch writer` and the database pods: `kubectl get pods -n tenant-academy -l cnpg.io/cluster=postgres-orders -L cnpg.io/instanceRole -w`. The INSTANCEROLE column shows which pod became the primary. Note how many seconds the writes got errors and which pod became the primary. The address `writer` writes to does not change meanwhile.',
+          'In production a node goes down because the platform administrator powers it off or because the hardware fails; in the training environment the command `node fail` plays that role: it powers the server off with no clean shutdown, as if the power were cut. Power off the primary’s node: `node fail <node name>`. Watch the output of `watch writer` and the database pods: `kubectl get pods -n tenant-academy -l cnpg.io/cluster=postgres-orders -L cnpg.io/instanceRole -w`. The INSTANCEROLE column shows which pod became the primary. Note how many seconds the writes got errors and which pod became the primary. The address `writer` writes to does not change meanwhile.',
         ),
-        choice(`${ID}/gap`, bi('Сколько примерно длился перерыв в записи?', 'About how long was the break in writes?'), GAP),
+        choice(`${ID}/gap`, bi('Сколько примерно длился перерыв в записи?', 'About how long was the interruption in writes?'), GAP),
       ],
       goals: [
         {
@@ -147,7 +148,7 @@ export const failoverService: CozyLab = {
         },
         {
           id: 'gap-length',
-          text: bi('Оценено, сколько длился перерыв в записи', 'Estimated how long the break in writes was'),
+          text: bi('Оценено, сколько длился перерыв в записи', 'Estimated how long the interruption in writes was'),
           hint: bi('Ответьте на вопрос под текстом шага по выводу `writer`: сравните время последней строки `ok` перед ошибками и первой после них.', 'Answer the question below the step’s text from the `writer` output: compare the time of the last `ok` line before the errors with the first one after them.'),
           check: (f) => f.done.has('failed-over') && answered(`${ID}/gap`),
         },
@@ -160,7 +161,7 @@ export const failoverService: CozyLab = {
       body: [
         bi(
           `Остановите запись командой \`writer stop\` и запомните число \`ok\` из итоговой строки. Посчитайте строки и наибольший номер в таблице: \`${COUNT}\`. Если строк меньше, чем \`ok\`, разница — подтверждённые записи, которые не успели дойти до реплики перед выключением узла: репликация в базе по умолчанию асинхронная. Если строк больше, часть попыток с ошибкой успела записаться, хотя ответа клиент не получил.`,
-          `Stop the writes with \`writer stop\` and note the \`ok\` number from the summary line. Count the rows and the largest number in the table: \`${COUNT}\`. If there are fewer rows than \`ok\`, the difference is the confirmed writes that had not reached the replica before the node went off: replication in the database is asynchronous by default. If there are more rows, some of the tries that got an error were written even though the client got no answer.`,
+          `Stop the writes with \`writer stop\` and note the \`ok\` number from the summary line. Count the rows and the largest number in the table: \`${COUNT}\`. If there are fewer rows than \`ok\`, the difference is the confirmed writes that had not reached the replica before the node went off: replication in the database is asynchronous by default. If there are more rows, some of the attempts that got an error were written even though the client got no answer.`,
         ),
         bi(
           'Последнюю задачу решите сами, без готовой команды, и верните базе второй экземпляр. Прежний основной экземпляр должен вернуться репликой, а приложение `orders` снова должно показать True в столбцах READY и WORKLOADS, и оба пода базы должны быть готовы.',

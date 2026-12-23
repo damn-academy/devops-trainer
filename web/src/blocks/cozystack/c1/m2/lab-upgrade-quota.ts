@@ -1,4 +1,4 @@
-// Module 2, lab lesson «Лабораторная: обновление, которое упёрлось в квоту»
+// Module 2, lab lesson «Лабораторная: обновление остановилось из-за квоты»
 // (lab c1.upgrade-quota, steps in ../labs/upgrade-quota.ts). It
 // repeats goldens/1.8.0/transcripts/10-change-and-events.txt: a preset change
 // of Postgres orders stalls on the preflight hook Job, the learner goes from
@@ -13,7 +13,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../../core/types';
-import { BLOCK, VERIFIED, after, figure, lab, mcq, options, quiz, S, src, text } from '../m1/shared';
+import { BLOCK, VERIFIED, c1Link, after, figure, lab, mcq, options, quiz, S, src, text } from '../m1/shared';
 
 export const LAB_UPGRADE_QUIZ: QuizItem[] = [
   mcq(
@@ -50,7 +50,7 @@ $ kubectl get events -n tenant-academy --field-selector involvedObject.kind=Helm
 export const labUpgradeQuota: Lesson = {
   id: `${BLOCK}.lab-upgrade-quota`,
   block: BLOCK,
-  title: bi('Лабораторная работа «Обновление, которое упёрлось в квоту»', 'Lab: an upgrade that ran into the quota'),
+  title: bi('Лабораторная работа «Обновление остановилось из-за квоты»', 'Lab: an upgrade stopped by the quota'),
   summary: bi(
     'Вы меняете пресет базы `orders`, видите, что обновление не завершается, проходите от условий приложения к событиям задания preflight и квотам тенанта, освобождаете квоту и видите, как платформа сама повторяет обновление и база становится Ready.',
     'You change the preset of the `orders` database, see that the upgrade is stuck, go from the application’s conditions to the events of the preflight job and the tenant’s quotas, free quota and watch the platform retry the upgrade on its own until the database is Ready.',
@@ -77,29 +77,29 @@ export const labUpgradeQuota: Lesson = {
     ...after(
       text(
         'saw',
-        'Обновление остановилось ещё до экземпляров базы, на задании preflight, которое чарт запускает перед обновлением. Заданию нужен один процессор лимитов, а в `tenant-quota-allocated` оставалось 250m, потому что 2 процессора academy выдала дочернему тенанту teama. В `tenant-quota` при этом свободно больше двух процессоров, и если смотреть только на неё, причину не найти. Так этот след выглядел на эталонной платформе, если смотреть с правами тенанта:',
-        'The upgrade stopped before reaching the database instances, at the preflight job the chart runs before an upgrade. The job needs one CPU of limits, while `tenant-quota-allocated` had 250m left, because academy gave 2 CPUs to the child tenant teama. At the same time `tenant-quota` shows more than two CPUs free, and someone looking only at it will not find the cause. This is how the trail looked on the reference platform, seen with a tenant’s rights:',
+        'Обновление остановилось ещё до экземпляров базы, на задании preflight, которое чарт запускает перед обновлением. Заданию нужен один процессор лимитов, а из 6 процессоров в `tenant-quota-allocated` оставалось меньше одного, потому что 2 процессора из 8 academy выдала дочернему тенанту teama. В `tenant-quota` при этом свободно больше двух процессоров, и если смотреть только на неё, причину не найти. В лабораторной было занято 5250m и оставалось 750m. На эталонной платформе в тенанте работал ещё веб-интерфейс бакета с лимитом 500m, поэтому там было занято 5750m и оставалось 250m. Так этот след выглядел на эталонной платформе, если смотреть с правами тенанта:',
+        'The upgrade stopped before reaching the database instances, at the preflight job the chart runs before an upgrade. The job needs one CPU of limits, while `tenant-quota-allocated` had less than one of its 6 CPUs left, because academy gave 2 of its 8 CPUs to the child tenant teama. At the same time `tenant-quota` shows more than two CPUs free, and someone looking only at it will not find the cause. In the lab 5250m were used and 750m were left. On the reference platform the tenant also ran a bucket web UI with a 500m limit, so 5750m were used there and 250m were left. This is how the trail looked on the reference platform, seen with a tenant’s rights:',
         'review',
       ),
       figure('saw-stall', STALL),
       text(
         'saw-again',
-        'Освободить квоту можно двумя путями, и на эталонной платформе испробовали оба. Сначала суперадминистратор academy уменьшил квоту дочернего тенанта teama до одного процессора. Задание preflight прошло, экземпляры базы перешли на `t1.small` и заняли освободившийся процессор, и обновление снова не прошло: каждая следующая попытка упиралась то в задание проверки сортировки строк после обновления, то снова в preflight. Условия приложения после одной из таких попыток показывали обе стороны: работа базы в порядке, а обновление чарта до новой версии не прошло:',
-        'Quota can be freed in two ways, and both were tried on the reference platform. First a super-admin of academy cut the quota of the child tenant teama to one CPU. The preflight job went through, the database instances moved to `t1.small` and took up the freed CPU, and the upgrade failed again: each next attempt ran into either the collation repair job after the upgrade or the preflight job once more. The application’s conditions after one of these attempts showed both sides: the database works fine, while the release of the new chart version failed:',
+        'Освободить квоту можно двумя путями, и на эталонной платформе испробовали оба. Сначала суперадминистратор academy уменьшил квоту дочернего тенанта teama до одного процессора. Задание preflight прошло, экземпляры базы перешли на `t1.small` и заняли освободившийся процессор, и обновление снова не прошло: каждая следующая попытка упиралась то в задание проверки сортировки строк после обновления, то снова в preflight. Условия приложения после одной из таких попыток показывали обе стороны: экземпляры базы работают, а обновление релиза не прошло:',
+        'Quota can be freed in two ways, and both were tried on the reference platform. First a super-admin of academy cut the quota of the child tenant teama to one CPU. The preflight job went through, the database instances moved to `t1.small` and took up the freed CPU, and the upgrade failed again: each next attempt ran into either the collation repair job after the upgrade or the preflight job once more. The application’s conditions after one of these attempts showed both sides: the database instances are running, while the release upgrade failed:',
         'review',
       ),
       figure('saw-conditions', AGAIN),
       text(
         'saw-ready',
         'Помогло второе решение, когда платформенная команда увеличила квоту academy с 8 до 10 процессоров. Никто не перезапускал обновление руками: HelmRelease приложения повторяет неудачное обновление сам, и при следующей попытке все задания нашли место в квоте. Об успехе сказали условия приложения и событие HelmRelease:',
-        'The second fix worked when the platform team raised academy’s quota from 8 to 10 CPUs. Nobody restarted the upgrade by hand: an application’s HelmRelease retries a failed upgrade on its own, and on the next try every job found room in the quota. The application’s conditions and a HelmRelease event reported the success:',
+        'The second fix worked when the platform team raised academy’s quota from 8 to 10 CPUs. Nobody restarted the upgrade by hand: an application’s HelmRelease retries a failed upgrade on its own, and on the next attempt every job found room in the quota. The application’s conditions and a HelmRelease event reported the success:',
         'review',
       ),
       figure('saw-ready-out', READY),
       text(
         'saw-lesson',
-        'Из этой истории стоит вынести две привычки. Остаток квоты для своих подов показывает меньшая из двух квот тенанта, `tenant-quota-allocated`. Перед сменой пресета нужен запас на выросшие экземпляры и ещё на один процессор для заданий обновления. В модуле 12 этот же путь от условий приложения к событиям и квоте станет первым шагом поиска любой неисправности.',
-        'Two habits follow from this story. What is left for your own pods is shown by the smaller of the tenant’s two quotas, `tenant-quota-allocated`. Before a preset change you need headroom for the grown instances plus one more CPU for the upgrade jobs. In module 12 the same path from the application’s conditions to the events and the quota becomes the first step of finding any fault.',
+        'Из этой истории стоит вынести две привычки. Остаток квоты для своих подов показывает меньшая из двух квот тенанта, `tenant-quota-allocated`. Перед сменой пресета нужен запас на выросшие экземпляры и ещё на один процессор для заданий обновления. В [уроке о поиске причины по симптому](' + c1Link('symptom-to-cause') + ') этот же путь от условий приложения к событиям и квоте станет первым шагом поиска любой неисправности.',
+        'Two habits follow from this story. What is left for your own pods is shown by the smaller of the tenant’s two quotas, `tenant-quota-allocated`. Before a preset change you need headroom for the grown instances plus one more CPU for the upgrade jobs. In [the lesson on going from a symptom to the cause](' + c1Link('symptom-to-cause') + ') the same path from the application’s conditions to the events and the quota becomes the first step of finding any fault.',
         'review',
       ),
       quiz('check-lab', 'cozy.q.c1-lab-upgrade-retry'),

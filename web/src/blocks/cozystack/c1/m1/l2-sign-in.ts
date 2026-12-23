@@ -25,9 +25,19 @@ export const SIGNIN_QUIZ: QuizItem[] = [
     options(
       [bi('Ничего опасного: в файле нет ни пароля, ни токена, и каждый получит свои права после входа в Keycloak', 'Nothing dangerous: the file holds no password and no token, and everyone gets their own rights after signing in to Keycloak'), bi('В файле адрес API-сервера, сертификат центра сертификации и команда `kubectl oidc-login get-token`. Токен она получает при входе конкретного человека, и права определяет группа этого человека.', 'The file holds the API server address, the CA certificate and the command `kubectl oidc-login get-token`. That command gets a token when a particular person signs in, and that person’s group decides the rights.')],
       [bi('Любой, кто прочитает репозиторий, получит права администратора тенанта', 'Anyone who reads the repository gets tenant administrator rights'), bi('Так было бы с токеном сервисной учётной записи. В kubeconfig с входом через OIDC секрета нет.', 'That would be true of a service account token. A kubeconfig that signs in through OIDC holds no secret.')],
-      [bi('Файл перестанет работать, как только его скопируют на другой компьютер', 'The file stops working once it is copied to another computer'), bi('Файл не привязан к компьютеру: на любом компьютере с установленным модулем `oidc-login` он попросит войти.', 'The file is not tied to a computer: on any computer with the `oidc-login` plugin installed it asks you to sign in.')],
+      [bi('Файл перестанет работать, как только его скопируют на другой компьютер', 'The file stops working once it is copied to another computer'), bi('Файл не привязан к компьютеру: на любом компьютере с установленным плагином `oidc-login` он попросит войти.', 'The file is not tied to a computer: on any computer with the `oidc-login` plugin installed it asks you to sign in.')],
     ),
     ['cozy.tenant-kubeconfig'],
+  ),
+  mcq(
+    'cozy.q.c1-signin-which-secret',
+    bi('Новый разработчик видит в `tenantsecrets` тенанта academy два секрета: `kubeconfig-tenant-academy` и `postgres-orders.tenant-ca`. Какой из них нужен ему, чтобы настроить kubectl на ноутбуке?', 'A new developer sees two secrets in the `tenantsecrets` of tenant academy: `kubeconfig-tenant-academy` and `postgres-orders.tenant-ca`. Which of them does the developer need to set up kubectl on a laptop?'),
+    options(
+      [bi('`kubeconfig-tenant-academy`, а второй пригодится клиентам базы `orders`', '`kubeconfig-tenant-academy`, while the other one is for the clients of the `orders` database'), bi('kubeconfig тенанта — файл для kubectl. В секрете `postgres-orders.tenant-ca` лежит сертификат центра сертификации базы: по нему клиент базы проверяет, что подключился к её настоящему серверу, например с параметром `sslmode=verify-full`.', 'The tenant kubeconfig is the file for kubectl. The secret `postgres-orders.tenant-ca` holds the CA certificate of the database: a database client uses it to check that it reached the real server, for example with `sslmode=verify-full`.')],
+      [bi('`postgres-orders.tenant-ca`, потому что kubectl проверяет им API-сервер', '`postgres-orders.tenant-ca`, because kubectl checks the API server with it'), bi('Сертификат API-сервера уже лежит в самом kubeconfig тенанта. Сертификат из `postgres-orders.tenant-ca` относится к базе `orders`, а не к API-серверу.', 'The API server’s certificate is already inside the tenant kubeconfig. The certificate in `postgres-orders.tenant-ca` belongs to the `orders` database, not to the API server.')],
+      [bi('Оба сразу: без сертификата базы kubeconfig тенанта не войдёт', 'Both at once: without the database certificate the tenant kubeconfig cannot sign in'), bi('kubeconfig тенанта входит через Keycloak и о базах ничего не знает. Сертификат базы нужен только программам, которые к ней подключаются.', 'The tenant kubeconfig signs in through Keycloak and knows nothing about databases. The database certificate is needed only by programs that connect to the database.')],
+    ),
+    ['cozy.tenantsecrets', 'cozy.tenant-kubeconfig'],
   ),
   mcq(
     'cozy.q.c1-sa-token',
@@ -89,7 +99,7 @@ export const signIn: Lesson = {
   block: BLOCK,
   title: bi('Как войти: kubeconfig, токен и консоль', 'How to sign in: kubeconfig, token and console'),
   summary: bi(
-    'В тенант входят тремя путями. Человек открывает консоль Cozystack в браузере или работает с kubectl по kubeconfig тенанта, который получает токен через вход в Keycloak (модуль kubelogin). Программе без человека, например конвейеру CI, платформенная команда создаёт сервисную учётную запись с нужным уровнем доступа и кладёт её kubeconfig в секреты тенанта. Оба файла команда читает через `tenantsecrets`.',
+    'В тенант входят тремя путями. Человек открывает консоль Cozystack в браузере или работает с kubectl по kubeconfig тенанта, который получает токен через вход в Keycloak (плагин kubelogin). Программе без человека, например конвейеру CI, платформенная команда создаёт сервисную учётную запись с нужным уровнем доступа и кладёт её kubeconfig в секреты тенанта. Оба файла команда читает через `tenantsecrets`.',
     'There are three ways into a tenant. A person opens the Cozystack console in a browser or works with kubectl through the tenant kubeconfig, which gets a token by signing in to Keycloak (the kubelogin plugin). For a program with no person behind it, such as a CI pipeline, the platform team creates a service account with the access level it needs and puts its kubeconfig among the tenant’s secrets. The team reads both files through `tenantsecrets`.',
   ),
   introduces: ['cozy.tenant-kubeconfig'],
@@ -113,9 +123,10 @@ export const signIn: Lesson = {
     text(
       'tenantsecrets',
       'Файлы для kubectl лежат в `tenantsecrets`, которые читают уровни `use`, `admin` и `super-admin`. В тенанте academy на платформе «Веллума» их пока два: kubeconfig тенанта и сертификат центра сертификации базы `orders`. На платформе без Keycloak там есть и третий секрет, `tenant-academy` с токеном сервисной учётной записи тенанта: чарт `info` создаёт его, только когда вход через Keycloak выключен, и у этой учётной записи права всех уровней, включая `super-admin`. Файл `kubeconfig-tenant-academy` чарт кладёт в обоих режимах, но без Keycloak войти по нему нельзя.',
-      'The files for kubectl are in `tenantsecrets`, which the `use`, `admin` and `super-admin` levels read. In tenant academy on the Vellum platform there are two of them so far: the tenant kubeconfig and the certificate authority of the `orders` database. On a platform without Keycloak there is a third secret as well, `tenant-academy`, with the token of the tenant’s service account: the chart `info` creates it only when sign-in through Keycloak is off, and that account has the rights of every level, `super-admin` included. The chart writes the file `kubeconfig-tenant-academy` in both modes, but without Keycloak nobody can sign in with it.',
+      'The files for kubectl are in `tenantsecrets`, which the `use`, `admin` and `super-admin` levels read. In tenant academy on the Vellum platform there are two of them so far: the tenant kubeconfig and the CA certificate of the `orders` database. On a platform without Keycloak there is a third secret as well, `tenant-academy`, with the token of the tenant’s service account: the chart `info` creates it only when sign-in through Keycloak is off, and that account has the rights of every level, `super-admin` included. The chart writes the file `kubeconfig-tenant-academy` in both modes, but without Keycloak nobody can sign in with it.',
     ),
     figure('tenantsecrets-out', TENANTSECRETS),
+    quiz('check-which-secret', 'cozy.q.c1-signin-which-secret'),
     text(
       'oidc',
       'Человеку нужен первый: [[cozy.tenant-kubeconfig|kubeconfig тенанта]] `kubeconfig-tenant-academy`. Его содержимое достают командой `kubectl get tenantsecrets -n tenant-academy kubeconfig-tenant-academy -o jsonpath=\'{.data.kubeconfig}\' | base64 -d`. Адрес API-сервера и сертификат в нём обычные, а пользователь описан не паролем и не токеном, а командой, которую kubectl запускает, когда ему нужен токен. Так этот фрагмент записан в чарте `info`, который создаёт файл:',
@@ -124,7 +135,7 @@ export const signIn: Lesson = {
     figure('kubeconfig', KUBECONFIG, KUBECONFIG_EN),
     text(
       'oidc-login',
-      'Команда `kubectl oidc-login` — модуль kubectl, который называется kubelogin и ставится отдельно, например через `kubectl krew install oidc-login`. При первом запросе он печатает адрес входа в Keycloak (флаг `--skip-open-browser` не даёт ему самому открыть браузер), человек входит своей учётной записью, и модуль сохраняет полученный токен до конца срока его действия. Права определяет группа человека в Keycloak, например `tenant-academy-admin`, поэтому в самом файле секрета нет, и его можно раздать всей команде.',
+      'Команда `kubectl oidc-login` — плагин kubectl, который называется kubelogin и ставится отдельно, например через `kubectl krew install oidc-login`. При первом запросе он печатает адрес входа в Keycloak (флаг `--skip-open-browser` не даёт ему самому открыть браузер), человек входит своей учётной записью, и плагин сохраняет полученный токен до конца срока его действия. Права определяет группа человека в Keycloak, например `tenant-academy-admin`, поэтому в самом файле секрета нет, и его можно раздать всей команде.',
       'The command `kubectl oidc-login` is a kubectl plugin called kubelogin, installed separately, for example with `kubectl krew install oidc-login`. On the first request it prints a Keycloak sign-in address (the flag `--skip-open-browser` keeps it from opening a browser itself), the person signs in with their own account, and the plugin keeps the token it got until the token expires. The person’s group in Keycloak, such as `tenant-academy-admin`, decides the rights, so the file itself holds no secret and can be handed to the whole team.',
     ),
     quiz('check-kubeconfig', 'cozy.q.c1-kubeconfig-repo'),

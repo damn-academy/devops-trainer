@@ -45,6 +45,13 @@ it('names the objects as the 1.8.0 platform does', () => {
   for (const name of ['credentials.core.cozystack.io', 'postgres-orders.web', '/mint', '/revoke', 'NotIssued', 'Minted', 'Revoked', 'orders_readonly', 'postgres-orders-rw', 'postgres-orders-ro', 'postgres-orders-r', 'minSyncReplicas', 'password authentication failed for user']) expect(all, name).toContain(name);
 });
 
+it('ends the module final with questions about the learner’s own work', () => {
+  const final = M3_LESSONS.find((l) => l.id === 'cozystack-app-teams.m3-final')!;
+  const ids = final.sections.map((s) => (s as { id?: string }).id);
+  expect(ids).toContain('transfer');
+  expect(ids.indexOf('transfer')).toBeGreaterThan(ids.indexOf('test'));
+});
+
 describe('the model «Пароль в работе»', () => {
   const scene = passwordScene;
   const run = (seq: string) => passwordRun({ seq });
@@ -117,6 +124,11 @@ describe('the model «Пароль в работе»', () => {
   });
 
   it('keeps the step list bounded and ignores unknown steps', () => {
+    // at the limit the step buttons give way to one that says why and starts over
+    const full = Array(10).fill('restart').join(',');
+    const shown = (scene.actions ?? []).filter((a) => !a.when || a.when({ seq: full })).map((a) => a.id);
+    expect(shown).toEqual(['reset', 'limit']);
+    expect(shown.includes('limit') && !(scene.actions ?? []).find((a) => a.id === 'limit')!.when!({ seq: SAFE })).toBe(true);
     expect(parseSeq('mint-web,bogus,restart')).toEqual(['mint-web', 'restart']);
     expect(parseSeq(Array(20).fill('restart').join(',')).length).toBeLessThanOrEqual(10);
     expect(parseSeq('-')).toEqual([]);

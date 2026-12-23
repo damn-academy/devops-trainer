@@ -20,7 +20,7 @@ export const M4_FINAL_QUIZ: QuizItem[] = [
   {
     id: 'cozy.q.c1-m4f-bug',
     kind: 'bugfind',
-    prompt: bi('Сотрудник команды хотел, чтобы у пользователя `app` базы MariaDB `billing` был заранее известный пароль, и отправил этот заказ. Программа не может войти с этим паролем. Найдите строку, из-за которой так вышло.', 'A team member wanted the user `app` of the MariaDB database `billing` to have a known password and sent this order. The program cannot sign in with that password. Find the line that caused it.'),
+    prompt: bi('Сотрудник команды хотел, чтобы у пользователя `app` базы MariaDB `billing` был заранее известный пароль, и отправил этот заказ. Программа не может войти с этим паролем. Найдите строку, из-за которой так вышло.', 'A team member wanted the user `app` of the MariaDB database `billing` to have a password chosen in advance and sent this order. The program cannot sign in with that password. Find the line that caused it.'),
     lang: 'yaml',
     code: `apiVersion: apps.cozystack.io/v1alpha1
 kind: MariaDB
@@ -47,12 +47,11 @@ spec:
     prompt: bi('Расставьте по порядку шаги, которые проходит команда от заказа MariaDB `billing` до первой записи программы расчёта счетов.', 'Arrange the steps the team takes from ordering MariaDB `billing` to the invoicing program’s first write.'),
     steps: [
       { id: 'apply', text: bi('отправить заказ с пользователем `app` и базой `invoices`', 'send the order with the user `app` and the database `invoices`') },
-      { id: 'ready', text: bi('дождаться, пока у приложения не появятся условия Ready и WorkloadsReady', 'wait until the application is Ready and WorkloadsReady') },
       { id: 'secret', text: bi('прочитать пароль `app` из `mariadb-billing-credentials` через `tenantsecrets`', 'read the password of `app` from `mariadb-billing-credentials` through `tenantsecrets`') },
       { id: 'config', text: bi('вписать в настройки программы адрес `mariadb-billing-primary`, имя `app` и пароль', 'put the address `mariadb-billing-primary`, the name `app` and the password into the program’s settings') },
-      { id: 'write', text: bi('запустить программу и проверить, что запись дошла до основного экземпляра', 'start the program and check that the write reached the primary') },
+      { id: 'write', text: bi('когда у приложения появятся условия Ready и WorkloadsReady, запустить программу и проверить, что запись дошла до основного экземпляра', 'once the application is Ready and WorkloadsReady, start the program and check that the write reached the primary') },
     ],
-    explain: bi('Пароль появляется в секрете, когда чарт установлен, поэтому читать его имеет смысл после того, как приложение стало готовым.', 'The password appears in the secret once the chart is installed, so it makes sense to read it after the application is ready.'),
+    explain: bi('Пароль появляется в секрете, когда чарт установлен, и нужен программе в настройках до запуска, а писать она может, только когда экземпляры базы работают, то есть приложение стало готовым.', 'The password appears in the secret once the chart is installed, and the program needs it in its settings before it starts, while it can write only once the database instances are running, that is, once the application is ready.'),
     concepts: ['cozy.mariadb', 'cozy.app-credentials-secret'],
   },
   mcq(
@@ -71,7 +70,7 @@ ${MATRIX}
 
 An intern with the \`view\` level needs the password of the user \`loader\` of the ClickHouse database \`analytics\`. What follows from it?`),
     options(
-      [bi('Стажёр не прочитает пароль сам: секрет `clickhouse-analytics-credentials` доступен через `tenantsecrets` начиная с уровня `use`', 'The intern cannot read the password: the secret `clickhouse-analytics-credentials` is available through `tenantsecrets` from the `use` level up'), bi('Строка `tenantsecrets` говорит «no» для `view` и «yes» для `use`, `admin` и `super-admin`.', 'The `tenantsecrets` row says “no” for `view` and “yes” for `use`, `admin` and `super-admin`.')],
+      [bi('Стажёр не прочитает пароль сам, пока ему не дадут уровень `use`', 'The intern cannot read the password until given the `use` level'), bi('Строка `tenantsecrets` говорит «no» для `view` и «yes» для `use`, `admin` и `super-admin`, а секрет `clickhouse-analytics-credentials` тенант читает только через `tenantsecrets`.', 'The `tenantsecrets` row says “no” for `view` and “yes” for `use`, `admin` and `super-admin`, and the tenant reads the secret `clickhouse-analytics-credentials` only through `tenantsecrets`.')],
       [bi('Стажёр выпустит пароль запросом `mint`, потому что объекты Credential ему видны', 'The intern mints a password, because Credential objects are visible to them'), bi('Credential и `mint` есть в 1.8.0 только у Postgres, а `mint` к тому же разрешён только уровням `admin` и `super-admin`.', 'Credential and `mint` exist in 1.8.0 only for Postgres, and `mint` is also allowed only to `admin` and `super-admin`.')],
       [bi('Стажёр прочитает Secret напрямую командой `kubectl get secret`', 'The intern reads the Secret directly with `kubectl get secret`'), bi('Строка `get secrets` говорит «no» для всех четырёх уровней: напрямую Secret не читает никто из тенанта.', 'The `get secrets` row says “no” for all four levels: nobody in the tenant reads a Secret directly.')],
     ),
@@ -82,11 +81,11 @@ An intern with the \`view\` level needs the password of the user \`loader\` of t
     kind: 'multi',
     prompt: bi('Что верно для ClickHouse `analytics` с `shards: 1` и `replicas: 2`? Выберите все верные ответы.', 'Which is true of ClickHouse `analytics` with `shards: 1` and `replicas: 2`? Select all that apply.'),
     options: [
-      { id: 'two', text: bi('в тенанте работают два экземпляра ClickHouse, и каждый хранит все данные', 'the tenant runs two ClickHouse instances, and each keeps all the data'), correct: true, why: bi('Один шард хранится в двух копиях.', 'One shard is kept in two copies.') },
+      { id: 'two', text: bi('в тенанте работают два экземпляра ClickHouse, и каждый хранит все данные', 'the tenant runs two ClickHouse instances, and each keeps all the data'), correct: true, why: bi('Один шард хранится в двух репликах.', 'One shard is kept in two replicas.') },
       { id: 'keeper', text: bi('рядом работают экземпляры ClickHouse Keeper, которые согласуют репликацию', 'ClickHouse Keeper instances run next to them and coordinate replication'), correct: true, why: bi('По умолчанию Keeper работает в трёх экземплярах.', 'By default Keeper runs three instances.') },
-      { id: 'repl', text: bi('таблица ReplicatedMergeTree, созданная с `ON CLUSTER clickhouse`, есть на обеих копиях', 'a ReplicatedMergeTree table created with `ON CLUSTER clickhouse` exists on both copies'), correct: true, why: bi('`ON CLUSTER` выполняет команду на всех репликах, а движок копирует строки между ними.', '`ON CLUSTER` runs the statement on all the replicas, and the engine copies rows between them.') },
-      { id: 'merge', text: bi('таблица MergeTree без `ON CLUSTER` тоже попадает на обе копии', 'a MergeTree table without `ON CLUSTER` also lands on both copies'), why: bi('Она появится только на реплике, которая получила команду, и строки на другую реплику не попадут.', 'It appears only on the replica that got the statement, and its rows do not reach the other replica.') },
-      { id: 'half', text: bi('каждый экземпляр хранит половину данных', 'each instance keeps half of the data'), why: bi('Данные делят шарды, а реплики хранят копии. При одном шарде каждая реплика хранит всё.', 'Shards split the data, and replicas keep copies. With one shard, each replica keeps everything.') },
+      { id: 'repl', text: bi('таблица ReplicatedMergeTree, созданная с `ON CLUSTER clickhouse`, есть на обеих репликах', 'a ReplicatedMergeTree table created with `ON CLUSTER clickhouse` exists on both replicas'), correct: true, why: bi('`ON CLUSTER` выполняет команду на всех репликах, а движок копирует строки между ними.', '`ON CLUSTER` runs the statement on all the replicas, and the engine copies rows between them.') },
+      { id: 'merge', text: bi('таблица MergeTree без `ON CLUSTER` тоже попадает на обе реплики', 'a MergeTree table without `ON CLUSTER` also lands on both replicas'), why: bi('Она появится только на реплике, которая получила команду, и строки на другую реплику не попадут.', 'It appears only on the replica that got the statement, and its rows do not reach the other replica.') },
+      { id: 'half', text: bi('каждый экземпляр хранит половину данных', 'each instance keeps half of the data'), why: bi('Данные делят шарды, а реплики одного шарда хранят одинаковые данные. При одном шарде каждая реплика хранит всё.', 'Shards split the data, and the replicas of one shard keep the same data. With one shard, each replica keeps everything.') },
     ],
     concepts: ['cozy.clickhouse'],
   },
@@ -95,12 +94,12 @@ An intern with the \`view\` level needs the password of the user \`loader\` of t
     kind: 'match',
     prompt: bi('Сопоставьте объект с тем, для чего команда «Заказы» его использует.', 'Match each object with what the Orders team uses it for.'),
     pairs: [
-      { id: 'primary', left: 'mariadb-billing-primary', right: bi('адрес, по которому программа расчёта счетов пишет в базу', 'the address the invoicing program writes to') },
-      { id: 'secondary', left: 'mariadb-billing-secondary', right: bi('адрес для отчётов, которые только читают и не нагружают основной экземпляр', 'the address for read-only reports that keep load off the primary') },
-      { id: 'creds', left: 'mariadb-billing-credentials', right: bi('пароли пользователей базы, которые читают через `tenantsecrets`', 'the database users’ passwords, read through `tenantsecrets`') },
-      { id: 'ch', left: 'chendpoint-clickhouse-analytics', right: bi('адрес, по которому аналитики отправляют запросы в ClickHouse', 'the address analysts send ClickHouse queries to') },
+      { id: 'primary', left: 'mariadb-billing-primary', right: bi('куда программа расчёта счетов отправляет новые счета', 'where the invoicing program sends new invoices') },
+      { id: 'secondary', left: 'mariadb-billing-secondary', right: bi('куда направляют отчёты, которым хватает чтения и не мешает небольшое отставание данных', 'where reports go that only read and do not mind data that lags slightly') },
+      { id: 'creds', left: 'mariadb-billing-credentials', right: bi('откуда берут пароль пользователя `app` для настроек программы', 'where you get the password of the user `app` for the program’s settings') },
+      { id: 'ch', left: 'chendpoint-clickhouse-analytics', right: bi('к чему подключаются на порт 9000, чтобы посчитать события по часам', 'what you connect to on port 9000 to count events by hour') },
     ],
-    explain: bi('Имена всех объектов складываются из имени HelmRelease, поэтому их можно назвать заранее, ещё до заказа.', 'All the object names are built from the HelmRelease name, so you can name them in advance, before the order.'),
+    explain: bi('Имена всех объектов складываются из имени HelmRelease, поэтому их можно назвать заранее, ещё до заказа. Реплика получает изменения с небольшой задержкой, поэтому отчёты через `-secondary` могут не видеть самых последних счетов.', 'All the object names are built from the HelmRelease name, so you can name them in advance, before the order. A replica receives changes with a small delay, so reports through `-secondary` may miss the very latest invoices.'),
     concepts: ['cozy.mariadb', 'cozy.clickhouse'],
   },
   {
@@ -108,12 +107,12 @@ An intern with the \`view\` level needs the password of the user \`loader\` of t
     kind: 'fill-command',
     prompt: bi('Аналитик подключается к ClickHouse `analytics` тенанта academy из сети тенанта. Допишите адрес сервера в команде.', 'An analyst connects to ClickHouse `analytics` of tenant academy from the tenant’s network. Complete the server address in the command.'),
     template: 'clickhouse-client --host ___ --user analyst --password',
-    answers: ['chendpoint-clickhouse-analytics.tenant-academy', 'chendpoint-clickhouse-analytics', 'chendpoint-clickhouse-analytics.tenant-academy.svc'],
+    answers: ['chendpoint-clickhouse-analytics.tenant-academy', 'chendpoint-clickhouse-analytics', 'chendpoint-clickhouse-analytics.tenant-academy.svc', 'chendpoint-clickhouse-analytics.tenant-academy.svc.cluster.local'],
     misconceptions: [
       { match: '^\\s*clickhouse-analytics', why: bi('Service с таким именем нет: чарт ClickHouse в Cozystack называет свой Service с приставкой `chendpoint-`.', 'There is no Service with that name: the Cozystack ClickHouse chart names its Service with the prefix `chendpoint-`.') },
       { match: '^\\s*analytics', why: bi('Объекты в Kubernetes называются по имени HelmRelease `clickhouse-analytics`, а Service, кроме того, получает от чарта приставку `chendpoint-`.', 'Kubernetes objects are named after the HelmRelease `clickhouse-analytics`, and the Service also gets the prefix `chendpoint-` from the chart.') },
     ],
-    explain: bi('Service `chendpoint-clickhouse-analytics` принимает запросы на порт 9000 для `clickhouse-client` и на порт 8123 по HTTP и распределяет их по репликам.', 'The Service `chendpoint-clickhouse-analytics` takes queries on port 9000 for `clickhouse-client` and on port 8123 over HTTP and spreads them over the replicas.'),
+    explain: bi('Service `chendpoint-clickhouse-analytics` принимает запросы на порт 9000 для `clickhouse-client` и на порт 8123 по HTTP и распределяет подключения по репликам.', 'The Service `chendpoint-clickhouse-analytics` takes queries on port 9000 for `clickhouse-client` and on port 8123 over HTTP and spreads the connections over the replicas.'),
     concepts: ['cozy.clickhouse'],
   },
   mcq(
@@ -121,7 +120,7 @@ An intern with the \`view\` level needs the password of the user \`loader\` of t
     bi('Узел, на котором работал основной экземпляр `mariadb-billing-0`, выключился. Программа расчёта счетов подключена к `mariadb-billing-primary`. Что ей нужно, чтобы продолжить запись?', 'The node running the primary `mariadb-billing-0` went down. The invoicing program is connected to `mariadb-billing-primary`. What does it need to keep writing?'),
     options(
       [bi('переподключиться по тому же адресу, когда оператор сделает основным другой экземпляр', 'reconnect to the same address once the operator makes another instance the primary'), bi('Оператор переводит Service `-primary` на новый основной экземпляр, поэтому адрес в настройках менять не нужно.', 'The operator moves the `-primary` Service to the new primary, so the address in the settings does not change.')],
-      [bi('сменить в настройках адрес на `mariadb-billing-1`', 'change the address in the settings to `mariadb-billing-1`'), bi('Тогда программа будет зависеть от имени конкретного экземпляра и остановится при следующем переключении.', 'Then the program would depend on a particular instance’s name and stop at the next switchover.')],
+      [bi('сменить в настройках адрес на `mariadb-billing-1`', 'change the address in the settings to `mariadb-billing-1`'), bi('Тогда программа будет зависеть от имени конкретного экземпляра и остановится при следующем переключении.', 'Then the program would depend on a particular instance’s name and stop at the next failover.')],
       [bi('ждать, пока узел включат снова, потому что реплика `mariadb-billing-1` запись не примет', 'wait until the node is back, because the replica `mariadb-billing-1` does not accept writes'), bi('Реплика не принимает запись, пока она реплика. Когда оператор делает её основным экземпляром, она начинает принимать запись.', 'The replica does not accept writes while it is a replica. Once the operator makes it the primary, it starts accepting writes.')],
     ),
     ['cozy.mariadb'],
@@ -132,7 +131,7 @@ export const m4Final: Lesson = {
   id: 'cozystack-app-teams.m4-final',
   block: BLOCK,
   title: finalTitle(4),
-  summary: bi('Тест модуля проверяет, как выбрать базу под задачу, где взять пароль MariaDB и ClickHouse, куда пишет программа и как ClickHouse хранит копии данных.', 'The module quiz checks how to choose a database for a job, where to get the MariaDB and ClickHouse passwords, where a program writes and how ClickHouse keeps copies of the data.'),
+  summary: bi('Тест модуля проверяет, как выбрать базу под задачу, где взять пароль MariaDB и ClickHouse, куда пишет программа и как ClickHouse хранит реплики данных.', 'The module quiz checks how to choose a database for a job, where to get the MariaDB and ClickHouse passwords, where a program writes and how ClickHouse keeps replicas of the data.'),
   introduces: [],
   uses: ['cozy.mariadb', 'cozy.clickhouse', 'cozy.app-credentials-secret', 'cozy.access-level', 'cozy.application'],
   tier: 'core',
@@ -142,10 +141,15 @@ export const m4Final: Lesson = {
   sections: [
     text(
       'recap',
-      'В этом модуле команда «Заказы» получила ещё две базы и для каждой нашла пароль и адрес. Все базы каталога заказываются одинаково, а выбирают их по задаче: Postgres для транзакций, MariaDB для программ, написанных под MySQL, ClickHouse для отчётов по большим журналам событий, MongoDB для документов без жёсткой схемы. Только Postgres выдаёт пароли через Credentials API, а MariaDB и ClickHouse кладут их в Secret `<вид>-<имя>-credentials`, который тенант читает через `tenantsecrets` с уровня доступа `use`. Программа, которая пишет в MariaDB, подключается к `mariadb-<имя>-primary`, и после переключения ей достаточно переподключиться. ClickHouse хранит каждый шард в `replicas` копиях, а копируются между ними только таблицы ReplicatedMergeTree, созданные с `ON CLUSTER`. Тест ниже проверяет всё это вместе на задачах команды «Заказы». В следующем модуле команда поставит перед сервисом заказов кэш и очереди.',
-      'In this module the Orders team got two more databases and found the password and the address for each. All catalog databases are ordered the same way, and you choose by the job: Postgres for transactions, MariaDB for programs written for MySQL, ClickHouse for reports over large event logs, MongoDB for documents without a fixed schema. Only Postgres issues passwords through the Credentials API, while MariaDB and ClickHouse put them into the Secret `<kind>-<name>-credentials`, which the tenant reads through `tenantsecrets` from the `use` access level up. A program that writes to MariaDB connects to `mariadb-<name>-primary`, and after a switchover it only needs to reconnect. ClickHouse keeps each shard in `replicas` copies, and only ReplicatedMergeTree tables created with `ON CLUSTER` are copied between them. The quiz below checks all of this together on the Orders team’s tasks. In the next module the team puts a cache and queues in front of the order service.',
+      'В этом модуле команда «Заказы» получила ещё две базы и для каждой нашла пароль и адрес. Все базы каталога заказываются одинаково, а выбирают их по задаче: Postgres для транзакций, MariaDB для программ, написанных под MySQL, ClickHouse для отчётов по большим журналам событий, MongoDB для документов без жёсткой схемы. Только Postgres выдаёт пароли через Credentials API, а MariaDB и ClickHouse кладут их в Secret `<вид>-<имя>-credentials`, который тенант читает через `tenantsecrets` с уровня доступа `use`. Программа, которая пишет в MariaDB, подключается к `mariadb-<имя>-primary`, и после переключения ей достаточно переподключиться. ClickHouse хранит каждый шард в `replicas` репликах, а копируются между ними только таблицы ReplicatedMergeTree, созданные с `ON CLUSTER`. Тест ниже проверяет всё это вместе на задачах команды «Заказы». В следующем модуле команда поставит перед сервисом заказов кэш и очереди.',
+      'In this module the Orders team got two more databases and found the password and the address for each. All catalog databases are ordered the same way, and you choose by the job: Postgres for transactions, MariaDB for programs written for MySQL, ClickHouse for reports over large event logs, MongoDB for documents without a fixed schema. Only Postgres issues passwords through the Credentials API, while MariaDB and ClickHouse put them into the Secret `<kind>-<name>-credentials`, which the tenant reads through `tenantsecrets` from the `use` access level up. A program that writes to MariaDB connects to `mariadb-<name>-primary`, and after a failover it only needs to reconnect. ClickHouse keeps each shard in `replicas` replicas, and only ReplicatedMergeTree tables created with `ON CLUSTER` are copied between them. The quiz below checks all of this together on the Orders team’s tasks. In the next module the team puts a cache and queues in front of the order service.',
       'review',
     ),
     moduleQuiz(4, M4_FINAL_QUIZ.map((q) => q.id)),
+    text(
+      'transfer',
+      'Перед следующим модулем примерьте этот выбор к своей работе. Какие базы данных работают у вашей команды сейчас, и для какой задачи выбрали каждую из них: транзакции, совместимость со старой программой, отчёты или документы? Где ваши программы берут пароли к базам и кто может их прочитать? Если программа пишет в базу с репликой, по какому адресу она подключается и что с ней будет, когда основной экземпляр сменится?',
+      'Before the next module, try this choice on your own work. Which databases does your team run now, and for which job was each of them chosen: transactions, compatibility with an old program, reports or documents? Where do your programs get their database passwords, and who can read them? If a program writes to a database with a replica, which address does it connect to, and what happens to it when the primary changes?',
+    ),
   ],
 };

@@ -21,7 +21,7 @@ export const M1_FINAL_QUIZ: QuizItem[] = [
       { id: 'quota', text: bi('ResourceQuota не пропускает под, и в событиях появляется FailedCreate с текстом exceeded quota', 'the ResourceQuota does not let the pod in, and a FailedCreate event with the text exceeded quota appears') },
       { id: 'timeout', text: bi('через 10 минут установка завершается ошибкой, и приложение получает Ready=False с причиной InstallFailed', 'after 10 minutes the install fails, and the application gets Ready=False with reason InstallFailed') },
     ],
-    explain: bi('Квота приложения проверяется не при заказе, а у каждого пода в момент его создания. Поэтому заказ сначала проходит весь путь до оператора, а отказ появляется только в событиях, и лишь через 10 минут о нём косвенно сообщает ошибка установки.', 'An application’s quota is checked not at the order but at every pod when it is created. So the order first goes all the way to the operator, the refusal appears only in the events, and only after 10 minutes does the install error hint at it.'),
+    explain: bi('Квота приложения проверяется не при заказе, а у каждого пода в момент его создания. Поэтому заказ сначала проходит весь путь до оператора, а отказ появляется только в событиях, и лишь через 10 минут о нём косвенно сообщает ошибка установки.', 'An application’s quota is checked each time one of its pods is created, not when the order is placed. So the order first goes all the way to the operator, the refusal appears only in the events, and only after 10 minutes does the install error hint at it.'),
     concepts: ['cozy.pod-quota-refusal'],
   },
   {
@@ -43,7 +43,7 @@ spec:
     bug: [10],
     why: {
       10: bi('Лимит процессора экземпляра равен 4, а квота teama разрешает только 2. Под задания initdb получает тот же лимит, и ResourceQuota его не пропускает.', 'The instance’s CPU limit is 4, while teama’s quota allows only 2. The initdb job’s pod gets the same limit, and the ResourceQuota does not let it in.'),
-      8: bi('Своей квоты на хранилище у teama нет, поэтому том берёт место из запаса родительского тенанта academy, а там 10 ГиБ помещаются. Объём тома здесь ни при чём.', 'Teama has no storage quota of its own, so the volume takes space from the pool of its parent tenant academy, and 10 GiB fit there. The volume size is not the cause here.'),
+      8: bi('Своей квоты на хранилище у teama нет, поэтому том берёт место из запаса родительского тенанта academy, а там 10 ГиБ помещаются. Объём тома здесь ни при чём.', 'Tenant teama has no storage quota of its own, so the volume takes space from the pool of its parent tenant academy, and 10 GiB fit there. The volume size is not the cause here.'),
       11: bi('Два гибибайта памяти помещаются в квоту 4 ГиБ.', 'Two gibibytes of memory fit into the 4 GiB quota.'),
       5: bi('Права администратора academy действуют и в дочернем teama, поэтому заказ туда принят.', 'Academy’s administrator rights hold in the child teama as well, so the order there was accepted.'),
     },
@@ -53,7 +53,7 @@ spec:
     'cozy.q.c1-m1f-event',
     bi(`Через минуту после заказа администратор нашёл в событиях тенанта такую строку. Что из неё следует?\n\n\`\`\`\n${EVENT}\n\`\`\``, `A minute after the order the administrator found this line in the tenant’s events. What follows from it?\n\n\`\`\`\n${EVENT}\n\`\`\``),
     options(
-      [bi('Экземпляр просит 3 процессора и 6 ГиБ, а квота тенанта разрешает 2 и 4 ГиБ, поэтому надо уменьшить заказ или попросить большую квоту', 'The instance asks for 3 CPUs and 6 GiB while the tenant’s quota allows 2 and 4 GiB, so the order has to shrink or the quota has to grow'), bi('Часть `requested` показывает, что просит под, `used` — что уже занято, `limited` — предел квоты. Здесь заказ больше квоты и по процессору, и по памяти.', 'The `requested` part shows what the pod asks for, `used` what is already taken, `limited` the quota’s ceiling. Here the order exceeds the quota in both CPU and memory.')],
+      [bi('Экземпляр не помещается в квоту тенанта ни по процессору, ни по памяти', 'The instance fits the tenant’s quota in neither CPU nor memory'), bi('Часть `requested` показывает, что просит под (3 процессора и 6 ГиБ), `used` — что уже занято, `limited` — предел квоты (2 процессора и 4 ГиБ). Задание initdb со старым размером оператор не заменит, поэтому пустую базу удаляют и заказывают заново меньшего размера или просят большую квоту.', 'The `requested` part shows what the pod asks for (3 CPUs and 6 GiB), `used` what is already taken, `limited` the quota’s ceiling (2 CPUs and 4 GiB). The operator does not replace the initdb job of the old size, so the empty database is deleted and ordered again smaller, or a bigger quota is requested.')],
       [bi('Квоту заняли другие приложения тенанта, и нужно удалить одно из них', 'Other applications of the tenant used up the quota, and one of them has to be deleted'), bi('В части `used` стоят нули, значит, тенант пуст и квоту превышает сам заказ.', 'The `used` part shows zeros: the tenant is empty, and the order itself exceeds the quota.')],
       [bi('Платформа отклонила заказ, и объекта Postgres больше нет', 'The platform refused the order, and the Postgres object is gone'), bi('Объект приложения остаётся, потому что отказ получил под задания initdb, а не сам заказ.', 'The application object stays: the initdb job’s pod was refused, not the order.')],
       [bi('Оператор CloudNativePG сломался и создаёт поды с ошибкой', 'The CloudNativePG operator broke and creates pods with an error'), bi('Оператор работает правильно и повторяет попытки, а под не создаёт Kubernetes, сверив его с ResourceQuota `tenant-quota`.', 'The operator works correctly and keeps retrying; Kubernetes does not create the pod after checking it against the ResourceQuota `tenant-quota`.')],
@@ -101,11 +101,11 @@ spec:
   },
   mcq(
     'cozy.q.c1-m1f-allocated',
-    bi('У тенанта academy квота 8 процессоров, дочернему teama выдано 2, а поды academy занимают 5,6 процессора лимитов. Суперадминистратор хочет создать ещё один дочерний тенант с квотой 1 процессор. Что ответит платформа?', 'Tenant academy has a quota of 8 CPUs, the child teama got 2, and academy’s pods use 5.6 CPUs of limits. A super-admin wants to create one more child tenant with a 1 CPU quota. What will the platform answer?'),
+    bi('Платформенная команда увеличила квоту тенанта academy до 10 процессоров. Дочернему тенанту teama выдано 3 процессора, а лимиты процессора подов самого academy вместе составляют 6,2 процессора. Суперадминистратор academy отправляет объект Tenant с квотой в 1 процессор для тенанта стенда. Что ответит платформа?', 'The platform team raised the quota of tenant academy to 10 CPUs. The child tenant teama got 3 CPUs, and the CPU limits of academy’s own pods add up to 6.2 CPUs. A super-admin of academy sends a Tenant object with a 1 CPU quota for a test-environment tenant. What will the platform answer?'),
     options(
-      [bi('Откажет при создании, потому что у academy осталось 400m', 'It refuses at creation, because academy has 400m left'), bi('Остаток равен 8 − 2 − 5,6 = 0,4 процессора, и cozystack-api называет его в сообщении об отказе.', 'What is left is 8 − 2 − 5.6 = 0.4 CPU, and cozystack-api names it in the refusal message.')],
-      [bi('Создаст тенант, потому что в `tenant-quota` свободно 2,4 процессора', 'It creates the tenant, because 2.4 CPUs are free in `tenant-quota`'), bi('Два процессора из этих 2,4 уже выданы teama. Остаток считается без них.', 'Two of those 2.4 CPUs are already given to teama. The remainder is counted without them.')],
-      [bi('Создаст тенант, но его поды позже не пройдут квоту', 'It creates the tenant, but its pods fail the quota later'), bi('Так квота встречает приложение, поды которого не проходят её позже. cozystack-api проверяет квоту дочернего тенанта сразу.', 'That is how the quota meets an application whose pods fail it later. cozystack-api checks a child tenant’s quota at once.')],
+      [bi('Отклонит объект Tenant сразу и назовёт остаток 800m', 'It rejects the Tenant object at once and names a remainder of 800m'), bi('Остаток равен 10 − 3 − 6,2 = 0,8 процессора, а запрошен целый процессор, поэтому cozystack-api не создаёт тенант.', 'What is left is 10 − 3 − 6.2 = 0.8 CPU, while a whole CPU was asked for, so cozystack-api does not create the tenant.')],
+      [bi('Создаст тенант, потому что в `tenant-quota` свободно 3,8 процессора', 'It creates the tenant, because 3.8 CPUs are free in `tenant-quota`'), bi('Три процессора из этих 3,8 уже выданы teama. Остаток считается без них.', 'Three of those 3.8 CPUs are already given to teama. The remainder is counted without them.')],
+      [bi('Создаст тенант, а отказ получат его будущие поды', 'It creates the tenant, and its future pods get the refusal'), bi('Так квота останавливает приложение: его поды сверяются с ней позже. Квоту дочернего тенанта cozystack-api проверяет сразу.', 'That is how the quota stops an application: its pods are checked against it later. cozystack-api checks a child tenant’s quota at once.')],
     ),
     ['cozy.hierarchical-quota'],
   ),
@@ -130,5 +130,11 @@ export const m1Final: Lesson = {
       'review',
     ),
     moduleQuiz(1, M1_FINAL_QUIZ.map((q) => q.id)),
+    text(
+      'transfer',
+      'Прежде чем идти дальше, приложите модуль к своей работе. Кому в вашей команде хватило бы уровня `view` или `use`, а кому действительно нужен `admin`, который может удалить рабочую базу? Где сейчас хранятся токены ваших конвейеров CI и кто сможет ими воспользоваться, если человек, видевший токен, уйдёт из команды? И сколько процессора осталось бы у вашей команды для следующего заказа, если посчитать его по меньшей из двух квот?',
+      'Before you go on, apply the module to your own work. Who in your team would be fine with the `view` or `use` level, and who really needs `admin`, which can delete a production database? Where are the tokens of your CI pipelines kept now, and who could use them if a person who saw a token left the team? And how much CPU would your team have left for its next order if you counted it by the smaller of the two quotas?',
+      'review',
+    ),
   ],
 };

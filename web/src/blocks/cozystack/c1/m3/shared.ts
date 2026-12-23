@@ -8,7 +8,7 @@
 import type { SourceLink } from '../../../../core/types';
 import { S as M1_SOURCES } from '../m1/shared';
 
-export { BLOCK, VERIFIED, after, c0Link, callout, concept, figure, finalTitle, howto, lab, look, matrix, mcq, moduleQuiz, more, options, quiz, src, summary, text } from '../m1/shared';
+export { BLOCK, VERIFIED, after, c0Link, c1Link, callout, concept, figure, finalTitle, howto, lab, look, matrix, mcq, moduleQuiz, more, options, quiz, src, summary, text } from '../m1/shared';
 
 const gh = (title: string, path: string): SourceLink => ({ title: `${title} — Cozystack v1.8.0 source`, url: `https://github.com/cozystack/cozystack/tree/v1.8.0/${path}` });
 const ext = (title: string, url: string): SourceLink => ({ title, url });
@@ -22,7 +22,8 @@ export const S = {
   k8sSecrets: ext('Secrets — Kubernetes documentation', 'https://kubernetes.io/docs/concepts/configuration/secret/'),
   libpqParams: ext('PostgreSQL: libpq parameter keywords', 'https://www.postgresql.org/docs/current/libpq-connect.html#LIBPQ-PARAMKEYWORDS'),
   pgAuthPassword: ext('PostgreSQL: Password authentication', 'https://www.postgresql.org/docs/current/auth-password.html'),
-  cnpgReplication: ext('CloudNativePG: Replication', 'https://cloudnative-pg.io/documentation/current/replication/'),
+  cnpgReplication: ext('CloudNativePG 1.30: Replication', 'https://cloudnative-pg.io/documentation/1.30/replication/'),
+  cnpgSyncCode: ext('CloudNativePG v1.30.0: how minSyncReplicas and maxSyncReplicas lower the synchronous standbys', 'https://github.com/cloudnative-pg/cloudnative-pg/blob/v1.30.0/pkg/postgres/replication/legacy.go'),
   nodeController: ext('Nodes: node controller and heartbeats — Kubernetes documentation', 'https://kubernetes.io/docs/concepts/architecture/nodes/#node-controller'),
 };
 

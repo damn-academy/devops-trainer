@@ -23,8 +23,8 @@ spec:
     resourcesPreset: t1.small
   topics:
   - name: orders
-    partitions: ""      # впишите: три раздела
-    replicas: ""        # впишите: три копии каждого раздела
+    partitions: ""      # впишите: три партиции
+    replicas: ""        # впишите: три реплики каждой партиции
 `, `apiVersion: apps.cozystack.io/v1alpha1
 kind: Kafka
 metadata:
@@ -38,7 +38,7 @@ spec:
   topics:
   - name: orders
     partitions: ""      # fill in: three partitions
-    replicas: ""        # fill in: three copies of each partition
+    replicas: ""        # fill in: three replicas of each partition
 `);
 
 type Topic = { name?: string; partitions?: unknown; replicas?: unknown };
@@ -70,18 +70,18 @@ export const kafkaEvents: CozyLab = {
       minutes: '0–8',
       body: [
         bi(
-          'Вы работаете как `erin@example.org`, администратор тенанта academy. Откройте заготовку командой `nano kafka-events.yaml` и впишите три брокера (`replicas: 3` в разделе `kafka`), том 2 ГиБ (`2Gi`) и у топика `orders` три раздела и три копии. Разделы позволяют читать топик нескольким потребителям параллельно, а копии разделов лежат на разных брокерах, и если один брокер выйдет из строя, события сохранятся. Отправьте заказ командой `kubectl apply -f kafka-events.yaml`.',
-          'You work as `erin@example.org`, the administrator of tenant academy. Open the draft with `nano kafka-events.yaml` and fill in three brokers (`replicas: 3` in the `kafka` section), a 2 GiB volume (`2Gi`), and three partitions and three copies for the topic `orders`. Partitions let several consumers read the topic in parallel, and the copies of a partition live on different brokers, so losing one broker loses no events. Send the order with `kubectl apply -f kafka-events.yaml`.',
+          'Вы работаете как `erin@example.org`, администратор тенанта academy. Откройте заготовку командой `nano kafka-events.yaml` и впишите три брокера (`replicas: 3` в разделе `kafka`), том 2 ГиБ (`2Gi`) и у топика `orders` три партиции и три реплики. Партиции позволяют читать топик нескольким потребителям параллельно, а реплики партиций лежат на разных брокерах, поэтому при выходе из строя одного брокера топик остаётся доступен. Чтобы при этом не пропали уже подтверждённые события, производители отправляют их с `acks=all`, а топику задают `min.insync.replicas: 2`. Отправьте заказ командой `kubectl apply -f kafka-events.yaml`.',
+          'You work as `erin@example.org`, the administrator of tenant academy. Open the draft with `nano kafka-events.yaml` and fill in three brokers (`replicas: 3` in the `kafka` section), a 2 GiB volume (`2Gi`), and three partitions and three replicas for the topic `orders`. Partitions let several consumers read the topic in parallel, and the replicas of a partition live on different brokers, so the topic stays available when one broker fails. So that events already acknowledged are not lost then, producers send them with `acks=all`, and the topic gets `min.insync.replicas: 2`. Send the order with `kubectl apply -f kafka-events.yaml`.',
         ),
         bi(
           'Пока Kafka разворачивается, выведите поды командой `kubectl get pods -n tenant-academy`: поды брокеров и поды контроллеров KRaft, которые хранят метаданные кластера, начинаются с `kafka-events-`. Следите за приложением командой `kubectl get kafkas.apps.cozystack.io -n tenant-academy events -w`, пока READY и WORKLOADS не станут True.',
-          'While Kafka is deployed, list the pods with `kubectl get pods -n tenant-academy`: the broker pods and the pods of the KRaft controllers, which keep the cluster’s metadata, start with `kafka-events-`. Watch the application with `kubectl get kafkas.apps.cozystack.io -n tenant-academy events -w` until READY and WORKLOADS are True.',
+          'While Kafka is being deployed, list the pods with `kubectl get pods -n tenant-academy`: the broker pods and the pods of the KRaft controllers, which keep the cluster’s metadata, start with `kafka-events-`. Watch the application with `kubectl get kafkas.apps.cozystack.io -n tenant-academy events -w` until READY and WORKLOADS are True.',
         ),
       ],
       goals: [
         {
           id: 'ordered',
-          text: bi('Kafka events заказана с тремя брокерами и топиком orders из трёх разделов', 'Kafka `events` is ordered with three brokers and the topic `orders` of three partitions'),
+          text: bi('Kafka events заказана с тремя брокерами и топиком orders из трёх партиций', 'Kafka `events` is ordered with three brokers and the topic `orders` of three partitions'),
           hint: bi('Впишите в `kafka-events.yaml` три брокера, том `2Gi`, у топика `orders` значения `partitions: 3` и `replicas: 3` и наберите `kubectl apply -f kafka-events.yaml`.', 'Put three brokers, the volume `2Gi`, and `partitions: 3` and `replicas: 3` for the topic `orders` into `kafka-events.yaml`, and type `kubectl apply -f kafka-events.yaml`.'),
           check: (f) => {
             const a = app(f.c, 'Kafka', 'events');
@@ -105,7 +105,7 @@ export const kafkaEvents: CozyLab = {
       minutes: '8–12',
       body: [
         bi(
-          'Выведите Service тенанта командой `kubectl get svc -n tenant-academy` и найдите `kafka-events-kafka-bootstrap` с портом 9092. Клиент Kafka подключается к этому адресу только в первый раз: брокер в ответ сообщает ему, где лежат разделы топика, и дальше клиент говорит с нужными брокерами сам. Внутри сети тенанта порт 9092 принимает клиентов без пароля, а снаружи Kafka открывается только с `external: true` на порту 9094 и пускает только пользователей из `spec.users`.',
+          'Выведите Service тенанта командой `kubectl get svc -n tenant-academy` и найдите `kafka-events-kafka-bootstrap` с портом 9092. Клиент Kafka подключается к этому адресу только в первый раз: брокер в ответ сообщает ему, где лежат партиции топика, и дальше клиент говорит с нужными брокерами сам. Внутри сети тенанта порт 9092 принимает клиентов без пароля, а снаружи Kafka открывается только с `external: true` на порту 9094 и пускает только пользователей из `spec.users`.',
           'List the tenant’s Services with `kubectl get svc -n tenant-academy` and find `kafka-events-kafka-bootstrap` with port 9092. A Kafka client connects to this address only the first time: the broker answers where the topic’s partitions are, and from then on the client talks to the right brokers itself. Inside the tenant network port 9092 accepts clients without a password, while from outside Kafka opens only with `external: true` on port 9094 and admits only the users of `spec.users`.',
         ),
       ],
@@ -124,7 +124,7 @@ export const kafkaEvents: CozyLab = {
       minutes: '12–20',
       body: [
         bi(
-          'Отправьте событие клиентом-производителем, набрав `kafka-console-producer.sh --bootstrap-server kafka-events-kafka-bootstrap.tenant-academy:9092 --topic orders --property parse.key=true --property key.separator=:`. Клиент покажет приглашение `>`; введите строку `1042:{"order":1042,"status":"created"}` и нажмите Enter. Часть до двоеточия станет ключом сообщения: все события одного заказа с одним ключом попадают в один раздел и читаются по порядку. Закончите ввод сочетанием Ctrl+D.',
+          'Отправьте событие клиентом-производителем, набрав `kafka-console-producer.sh --bootstrap-server kafka-events-kafka-bootstrap.tenant-academy:9092 --topic orders --property parse.key=true --property key.separator=:`. Клиент покажет приглашение `>`; введите строку `1042:{"order":1042,"status":"created"}` и нажмите Enter. Часть до двоеточия станет ключом сообщения: все события одного заказа с одним ключом попадают в одну партицию и читаются по порядку. Закончите ввод сочетанием Ctrl+D.',
           'Send an event with the producer client: `kafka-console-producer.sh --bootstrap-server kafka-events-kafka-bootstrap.tenant-academy:9092 --topic orders --property parse.key=true --property key.separator=:`. The client shows the prompt `>`; type the line `1042:{"order":1042,"status":"created"}` and press Enter. The part before the colon becomes the message key: all events of one order with the same key go to one partition and are read in order. Finish the input with Ctrl+D.',
         ),
         bi(
@@ -156,15 +156,15 @@ export const kafkaEvents: CozyLab = {
       minutes: '20–28',
       body: [
         bi(
-          'Платёжному сервису нужен свой топик. Сами, без подсказки команды, добавьте в Kafka `events` топик `payments` с тремя разделами и тремя копиями так, как команда меняет любое своё приложение, и убедитесь по списку топиков самой Kafka, что топик появился.',
-          'The payment service needs a topic of its own. On your own, with no command given, add the topic `payments` with three partitions and three copies to Kafka `events` the way the team changes any of its applications, and make sure from Kafka’s own list of topics that the topic appeared.',
+          'Платёжному сервису нужен свой топик. Сами, без подсказки команды, добавьте в Kafka `events` топик `payments` с тремя партициями и тремя репликами так, как команда меняет любое своё приложение, и убедитесь по списку топиков самой Kafka, что топик появился.',
+          'The payment service needs a topic of its own. On your own, with no command given, add the topic `payments` with three partitions and three replicas to Kafka `events` the way the team changes any of its applications, and make sure from Kafka’s own list of topics that the topic appeared.',
         ),
       ],
       goals: [
         {
           id: 'payments',
           text: bi('Топик payments добавлен в заказ и есть в списке топиков Kafka', 'The topic `payments` is added to the order and is in Kafka’s list of topics'),
-          hint: bi('Источник правды о топиках — заказ приложения: топик, созданный командой внутри Kafka, платформа не знает и при следующей правке заказа не опишет. Измените файл заказа и отправьте его тем же способом, что и в первой части, а список топиков спросите у Kafka её клиентом для топиков.', 'The application order is the source of truth about topics: a topic created by a command inside Kafka is unknown to the platform and is not described by the next change of the order. Change the order file and send it the same way as in the first part, and ask Kafka for the list of topics with its topics client.'),
+          hint: bi('Топики описывает заказ приложения, и только он: топик, созданный командой внутри Kafka, платформа не знает и при следующей правке заказа не опишет. Измените файл заказа и отправьте его тем же способом, что и в первой части, а список топиков спросите у Kafka её клиентом для топиков.', 'Topics are described by the application order alone: a topic created by a command inside Kafka is unknown to the platform and is not described by the next change of the order. Change the order file and send it the same way as in the first part, and ask Kafka for the list of topics with its topics client.'),
           check: (f) => threeByThree(topic(f.c, 'payments')) && f.c.typed.some((t) => t.exit === 0 && /^kafka-topics(\.sh)?\b.*--list\b/.test(t.line) && /^payments$/m.test(t.out)),
         },
       ],
@@ -179,8 +179,8 @@ export const kafkaEvents: CozyLab = {
           'The Kafka trial is over, and the Orders team frees the quota for the next labs. Kafka `events` with three brokers and three controllers takes 6 CPUs of limits and 21 GiB of storage: three broker volumes of 2 GiB and three controller volumes of 5 GiB. Delete the application with `kubectl delete kafkas.apps.cozystack.io -n tenant-academy events`. When the broker and controller pods, `kafka-events-b-…` and `kafka-events-c-…`, are gone from the output of `kubectl get pods -n tenant-academy`, list the quota with `kubectl get resourcequota -n tenant-academy`: the CPU and memory are free again, while the storage in use, `requests.storage`, has not changed.',
         ),
         bi(
-          'Хранилище не освободилось, потому что пулы брокеров и контроллеров Kafka создаются с `deleteClaim: false`, и заявки на тома `data-0-kafka-events-…` пережили приложение. Администратор тенанта удалить их не может, это делает платформенная команда. Эту часть закончите сами, без готовой команды: выберите в списке «Работать как» администратора платформы, удалите от его имени заявки этой Kafka по их общей метке `strimzi.io/cluster=kafka-events`, вернитесь к `erin@example.org` и убедитесь по квоте, что `requests.storage` уменьшилось на 21\u00a0ГиБ.',
-          'The storage was not freed because the Kafka broker and controller pools are created with `deleteClaim: false`, and the volume claims `data-0-kafka-events-…` outlived the application. The tenant administrator cannot delete them; the platform team does it. Finish this part yourself, with no command given: pick the platform administrator in the “Act as” list, delete this Kafka’s claims on its behalf by their shared label `strimzi.io/cluster=kafka-events`, go back to `erin@example.org` and make sure from the quota that `requests.storage` is 21 GiB lower.',
+          'Хранилище не освободилось, потому что пулы брокеров и контроллеров Kafka создаются с `deleteClaim: false`, и заявки на тома `data-0-kafka-events-…` остались после удаления приложения. Администратор тенанта удалить их не может, это делает платформенная команда. Удаление заявок безвозвратно уничтожает тома вместе со всеми событиями прежней Kafka, поэтому о нём просят, только когда эти события больше не нужны, как здесь, после испытания. Эту часть закончите сами, без готовой команды: выберите в списке «Работать как» администратора платформы, удалите от его имени заявки этой Kafka по их общей метке `strimzi.io/cluster=kafka-events`, вернитесь к `erin@example.org` и убедитесь по квоте, что `requests.storage` уменьшилось на 21\u00a0ГиБ.',
+          'The storage was not freed because the Kafka broker and controller pools are created with `deleteClaim: false`, and the volume claims `data-0-kafka-events-…` stayed after the application was deleted. The tenant administrator cannot delete them; the platform team does it. Deleting the claims destroys the volumes for good, together with every event of the old Kafka, so the team asks for it only when those events are no longer needed, as here, after the trial. Finish this part yourself, with no command given: pick the platform administrator in the “Act as” list, delete this Kafka’s claims on its behalf by their shared label `strimzi.io/cluster=kafka-events`, go back to `erin@example.org` and make sure from the quota that `requests.storage` is 21 GiB lower.',
         ),
       ],
       goals: [

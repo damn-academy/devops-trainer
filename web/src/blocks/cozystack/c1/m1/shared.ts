@@ -13,9 +13,13 @@ export { after, callout, figure, finalTitle, howto, lab, look, mcq, moduleQuiz, 
 
 export const BLOCK = 'cozystack-app-teams';
 export const VERIFIED = 'Cozystack 1.8.0';
+/** The CloudNativePG operator that Cozystack 1.8.0 installs (packages/system/postgres-operator/charts/cloudnative-pg/Chart.yaml); the CloudNativePG links below point at its documentation. */
+export const CNPG_VERSION = '1.30';
 
 /** A lesson of this course by its slug. */
 export const lessonId = (slug: string) => `${BLOCK}.${slug}`;
+/** A link to a lesson of this course by its slug. */
+export const c1Link = (slug: string) => `#/lesson/${BLOCK}.${slug}`;
 /** A link to a lesson of course C0 «Основы Cozystack». */
 export const c0Link = (slug: string) => `#/lesson/cozystack-fundamentals.${slug}`;
 
@@ -34,6 +38,7 @@ const ext = (title: string, url: string): SourceLink => ({ title, url });
 
 export const S = {
   ...C0_SOURCES,
+  rolesCode: gh('Tenant roles: the cozy:tenant ClusterRoles', 'packages/system/cozystack-basics/templates/clusterroles.yaml'),
   releaseNotes: gh('Release notes v1.8.0', 'docs/changelogs/v1.8.0.md'),
   infoChart: gh('The info chart: tenant kubeconfig and service account token', 'packages/extra/info/templates'),
   tenantQuotaTpl: gh('The tenant chart: ResourceQuota and LimitRange', 'packages/apps/tenant/templates/quota.yaml'),
@@ -53,11 +58,11 @@ export const S = {
   helmHooks: ext('Chart Hooks — Helm documentation', 'https://helm.sh/docs/topics/charts_hooks/'),
   jobTtl: ext('Automatic Cleanup for Finished Jobs — Kubernetes documentation', 'https://kubernetes.io/docs/concepts/workloads/controllers/ttlafterfinished/'),
   hrRemediation: ext('HelmRelease: install and upgrade remediation — Flux documentation', 'https://fluxcd.io/flux/components/helm/helmreleases/#upgrade-configuration'),
-  cnpgRolling: ext('CloudNativePG: Rolling updates', 'https://cloudnative-pg.io/documentation/current/rolling_update/'),
-  cnpgStorage: ext('CloudNativePG: Storage (volume expansion)', 'https://cloudnative-pg.io/documentation/current/storage/'),
-  cnpgFailover: ext('CloudNativePG: Failover', 'https://cloudnative-pg.io/documentation/current/failover/'),
-  cnpgRoles: ext('CloudNativePG: Database role management', 'https://cloudnative-pg.io/documentation/current/declarative_role_management/'),
-  cnpgServices: ext('CloudNativePG: Service management', 'https://cloudnative-pg.io/documentation/current/service_management/'),
+  cnpgRolling: ext('CloudNativePG: Rolling updates', 'https://cloudnative-pg.io/documentation/1.30/rolling_update/'),
+  cnpgStorage: ext('CloudNativePG: Storage (volume expansion)', 'https://cloudnative-pg.io/documentation/1.30/storage/'),
+  cnpgFailover: ext('CloudNativePG: Failover', 'https://cloudnative-pg.io/documentation/1.30/failover/'),
+  cnpgRoles: ext('CloudNativePG: Database role management', 'https://cloudnative-pg.io/documentation/1.30/declarative_role_management/'),
+  cnpgServices: ext('CloudNativePG: Service management', 'https://cloudnative-pg.io/documentation/1.30/service_management/'),
   pgPrivileges: ext('PostgreSQL: Privileges', 'https://www.postgresql.org/docs/current/ddl-priv.html'),
   pgConnString: ext('PostgreSQL: Connection strings', 'https://www.postgresql.org/docs/current/libpq-connect.html#LIBPQ-CONNSTRING'),
   pgAlterRole: ext('PostgreSQL: ALTER ROLE', 'https://www.postgresql.org/docs/current/sql-alterrole.html'),
