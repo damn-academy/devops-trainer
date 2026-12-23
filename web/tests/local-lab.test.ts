@@ -5,7 +5,7 @@
 
 import { beforeAll, describe, expect, it } from 'vitest';
 import { setLang } from '../src/core/i18n';
-import { href, parseRoute } from '../src/core/router';
+import { href, localHref, parseRoute } from '../src/core/router';
 import { MemoryBackend, store } from '../src/core/store';
 import { assetUrl, DTLAB_RELEASE, guessOS, localLabPage } from '../src/app/local-lab';
 
@@ -17,9 +17,9 @@ beforeAll(async () => {
 
 describe('local lab route', () => {
   it('parses and round-trips', () => {
-    expect(parseRoute('#/local-lab')).toEqual({ name: 'local-lab' });
-    expect(href({ name: 'local-lab' })).toBe('#/local-lab');
-    expect(parseRoute('#/local-lab/x').name).toBe('notfound');
+    expect(parseRoute(localHref('#/local-lab'))).toEqual({ name: 'local-lab' });
+    expect(href({ name: 'local-lab' })).toBe(localHref('#/local-lab'));
+    expect(parseRoute(localHref('#/local-lab/x')).name).toBe('notfound');
   });
 });
 

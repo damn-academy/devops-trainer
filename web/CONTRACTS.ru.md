@@ -180,9 +180,9 @@ export default defineModule({ blocks, lessons, concepts, quiz, explainers, comma
 - `mentor: Mentor` — точка подключения нейросети (`ready()`, `ask(req)`);
   движок сворачивает ответы, содержащие `solutionTokens`, и никогда не
   предлагает наставника на экзаменах.
-- `exams: Exam[]` + `Block.exam` — отрисовываются по `#/exam/<id>` (режимы
+- `exams: Exam[]` + `Block.exam` — отрисовываются по `/<язык>/exam/<id>` (режимы
   экзамена и тренировки, читалка DL5 ограничена `allowedDocs`, мягкий таймер).
-- `Block.placement: PlacementTask[]` — отрисовывается по `#/block/<id>/placement`
+- `Block.placement: PlacementTask[]` — отрисовывается по `/<язык>/block/<id>/placement`
   (без подсказок, без обратной связи, «угадываю» никогда не засчитывается,
   80% + все `key`).
 - **Тренажёр сочетаний клавиш Vim и Emacs** (на сенсорном устройстве — разбор команд, `naming.ts`) (`src/engine/editor-drill`, курсы Vim и Emacs):
@@ -193,14 +193,14 @@ export default defineModule({ blocks, lessons, concepts, quiz, explainers, comma
   не нажатия. `applyDrill(engine, start, keys)` (`session.ts`) проигрывает
   нажатия без экрана — для тестов и для сверки с настоящими Vim и Emacs.
   CodeMirror грузится только вместе с виджетом. Образцы упражнений —
-  `#/lab/editor-keys`.
+  `/<язык>/lab/editor-keys`.
 - **Тренажёры корректора** (`src/engine/proof` на `textkit`, `textmark`, `refcompare`; профессия «Корректор и литературный редактор»):
   `{ kind: 'widget', widget: 'proof.page' | 'proof.punct' | 'proof.typo', props: { text?, texts?, ... } }`.
   Тексты — разметка `textkit/1` (`src/engine/textkit/samples/<id>.json`),
   которую делает `npm run annotate:texts` из `<id>.md` и `<id>.rules.yaml`;
   JSON вручную не править. Вариант ученика строится по зерну (номер ученика,
   упражнение, попытка), ключ получается попутно при внесении ошибок. Оценка
-  идёт по результату, а не по форме правки. Образцы — `#/lab/proof`.
+  идёт по результату, а не по форме правки. Образцы — `/<язык>/lab/proof`.
 
 ## Хранилище прогресса
 
@@ -268,10 +268,10 @@ npm-пакет `v86` (BSD-2-Clause, закреплён на 0.5.473).
   реализует `Machine`: `exec`, `facts`, `snapshot`/`restore`, `on`) +
   `mountConsole(el, machine)` (`console.ts`).
 
-**Страницы.** `#/lab/linux` (песочница), `#/lab/multinode` (2–3 машины на
+**Страницы.** `/<язык>/lab/linux` (песочница), `/<язык>/lab/multinode` (2–3 машины на
 встроенном в страницу учебном коммутаторе `dt-switch`: таблица MAC со
 старением, flood/forward/filter, 802.1Q access/trunk, режим хаба, порт
-up/down; живая схема). Любой движок может добавить страницу `#/lab/<id>`,
+up/down; живая схема). Любой движок может добавить страницу `/<язык>/lab/<id>`,
 зарегистрировав виджет `lab:<id>`.
 
 **Наставник.** `registry.mentor` — наставник на своей нейросети (им пользуется
@@ -319,7 +319,7 @@ tmux, ripgrep и make, агенты только для чтения в `scripts
   раз в 400 мс, пока работает редактор (раз в секунду, пока идёт другая
   команда), и посылает `editor.change`; проверка по приглашению остаётся.
   `m.editorFacts()` возвращает одни факты редактора, это дешевле `facts()`.
-- Демонстрация: `#/lab/editors`. Сквозной прогон:
+- Демонстрация: `/<язык>/lab/editors`. Сквозной прогон:
   `node scripts/check-editors-lab.mjs` (на сборочной машине).
 - Пробы поведения: `props.probes: EditorProbeSpec[]` (`editor-probes.ts`)
   выполняют макрос ученика (`{ macro: 'a' }`, у Emacs `{ macro: 'last' }`),

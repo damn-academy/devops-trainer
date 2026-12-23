@@ -11,6 +11,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { MemoryBackend, store } from '../src/core/store';
 import { setLang } from '../src/core/i18n';
 import { C1_EXAM } from '../src/blocks/cozystack/c1/exam';
+import { localHref } from '../src/core/router';
 
 beforeAll(async () => {
   await store.init(new MemoryBackend());
@@ -110,7 +111,7 @@ describe('the C1 closing lesson', () => {
     const { el } = renderSection(exam as never, { lesson: courseFinal, level: 'experienced', index: 0, count: 1, done() {} });
     const button = el.querySelector<HTMLAnchorElement>('.callout-action a.btn.primary')!;
     expect(button.textContent).toBe('Перейти к экзамену курса');
-    expect(button.getAttribute('href')).toBe(`#/exam/${C1_EXAM.id}`);
+    expect(button.getAttribute('href')).toBe(localHref(`#/exam/${C1_EXAM.id}`));
   });
 });
 

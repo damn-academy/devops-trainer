@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { href, parseRoute } from '../src/core/router';
+import { href, localHref, parseRoute } from '../src/core/router';
 import { TASK_IDS, TASK_STOPS } from '../src/blocks/time-machine/data/tasks-stops';
 import { featureById } from '../src/blocks/time-machine/data/features';
 import { compareVersions, versionById, VERSIONS } from '../src/blocks/time-machine/data/versions';
@@ -22,11 +22,11 @@ const fixture = (name: string) => JSON.parse(fs.readFileSync(path.join(FIX, name
 
 describe('time machine task routes', () => {
   it('parses and round-trips task, compare and frame routes', () => {
-    for (const c of ['#/time-machine/task/replicas', '#/time-machine/task/replicas/v1.6', '#/time-machine/compare/replicas/v1.6/v1.37', '#/time-machine/frame/replicas/v1.19', '#/time-machine/frame/replicas/v1.19/before'])
+    for (const c of [localHref('#/time-machine/task/replicas'), localHref('#/time-machine/task/replicas/v1.6'), localHref('#/time-machine/compare/replicas/v1.6/v1.37'), localHref('#/time-machine/frame/replicas/v1.19'), localHref('#/time-machine/frame/replicas/v1.19/before')])
       expect(href(parseRoute(c))).toBe(c);
-    expect(parseRoute('#/time-machine/task/replicas/v1.6')).toEqual({ name: 'time-machine', view: 'task', task: 'replicas', version: 'v1.6' });
-    expect(parseRoute('#/time-machine/frame/replicas/v1.19/after').name).toBe('notfound');
-    expect(parseRoute('#/time-machine/compare/replicas/v1.6').name).toBe('notfound');
+    expect(parseRoute(localHref('#/time-machine/task/replicas/v1.6'))).toEqual({ name: 'time-machine', view: 'task', task: 'replicas', version: 'v1.6' });
+    expect(parseRoute(localHref('#/time-machine/frame/replicas/v1.19/after')).name).toBe('notfound');
+    expect(parseRoute(localHref('#/time-machine/compare/replicas/v1.6')).name).toBe('notfound');
   });
 });
 

@@ -36,11 +36,11 @@ describe('service worker strategies', () => {
     expect(src).not.toContain('skipWaiting();\n});\n\nself.addEventListener(\'activate\'');
   });
 
-  it('keeps only the scope root and index.html as the offline shell, not other pages', () => {
-    expect(isShellPath(scope, scope)).toBe(true);
+  it('keeps only index.html as the offline shell, not the root redirect or other pages', () => {
     expect(isShellPath(`${scope}index.html`, scope)).toBe(true);
-    expect(isShellPath(`${scope}?utm=x#/course/deep`, scope)).toBe(true);
-    for (const page of ['deep/', 'en/deep/', 's/course-vim/', 'learn/linux-for-beginners/', 'training'])
+    expect(isShellPath(`${scope}index.html?utm=x`, scope)).toBe(true);
+    // The root redirects to a language section, and the pages of the sections carry their own preview.
+    for (const page of ['', '?utm=x#/course/deep', 'ru/', 'en/course/deep', 'ru/deep/', 'learn/linux-for-beginners/', 'training'])
       expect(isShellPath(`${scope}${page}`, scope)).toBe(false);
     expect(isShellPath('https://other.example/', scope)).toBe(false);
     // The worker caches a navigation as the shell only through this check, and the inlined copy runs.
@@ -48,6 +48,7 @@ describe('service worker strategies', () => {
     expect(src).toMatch(/isShellPath\(req\.url, scope\)\) \(await caches\.open\(SHELL\)\)\.put/);
     const inlined = new Function(`return (${src.match(/const isShellPath = ([\s\S]*?);\n\nself\.addEventListener/)![1]});`)();
     expect(inlined(`${scope}deep/`, scope)).toBe(false);
-    expect(inlined(scope, scope)).toBe(true);
+    expect(inlined(scope, scope)).toBe(false);
+    expect(inlined(`${scope}index.html`, scope)).toBe(true);
   });
 });

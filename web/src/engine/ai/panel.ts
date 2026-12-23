@@ -10,7 +10,7 @@ import { externalButton } from './external-panel';
 import { clear, copyText, h, icon, toast } from '../../core/dom';
 import { bi, t, type Bi } from '../../core/i18n';
 import { renderMd } from '../../core/markdown';
-import { href } from '../../core/router';
+import { href, onRouteChange } from '../../core/router';
 import { store } from '../../core/store';
 import type { HintLevel } from '../../core/types';
 import { AiError, type ChatMessage } from './client';
@@ -130,7 +130,7 @@ function listen(): void {
   if (listening) return;
   listening = true;
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && panel) closeTutor(); });
-  window.addEventListener('hashchange', () => { if (panel && where().lesson?.id !== lastLesson) closeTutor(); });
+  onRouteChange(() => { if (panel && where().lesson?.id !== lastLesson) closeTutor(); });
 }
 
 export function openTutor(o: TutorOptions = {}): void {

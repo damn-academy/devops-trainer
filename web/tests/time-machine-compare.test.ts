@@ -16,7 +16,7 @@ import {
 import { compareSentence, differLine, kindCountsLine, mountCompare } from '../src/blocks/time-machine/maps/compare-view';
 import { hashQuery } from '../src/blocks/time-machine/maps/links';
 import { lintRuStyle } from '../scripts/lint-ru-style.mjs';
-import { href, parseRoute } from '../src/core/router';
+import { href, localHref, parseRoute } from '../src/core/router';
 
 const f = (id: string) => featureById(id)!;
 
@@ -158,15 +158,15 @@ describe('address of the comparison', () => {
   it('round-trips the state through the address', () => {
     const st: CompareState = { versions: ['v1.36', 'v0.2', 'v1.0'], diffOnly: true, feature: 'crd' };
     const a = compareHref(st);
-    expect(a).toBe('#/time-machine/compare?v=v0.2,v1.0,v1.36&diff=1&feature=crd');
+    expect(a).toBe(localHref('#/time-machine/compare?v=v0.2,v1.0,v1.36&diff=1&feature=crd'));
     expect(parseCompareQuery(hashQuery(a))).toEqual({ versions: ['v0.2', 'v1.0', 'v1.36'], diffOnly: true, feature: 'crd' });
-    expect(parseCompareQuery(hashQuery('#/time-machine/compare?v=v0.2%2Cv1.36&feature=nope'))).toEqual({ versions: ['v0.2', 'v1.36'], diffOnly: false });
+    expect(parseCompareQuery(hashQuery(localHref('#/time-machine/compare?v=v0.2%2Cv1.36&feature=nope')))).toEqual({ versions: ['v0.2', 'v1.36'], diffOnly: false });
   });
 
   it('routes #/time-machine/compare next to the maps and the versions', () => {
-    expect(parseRoute('#/time-machine/compare?v=v0.2,v1.36')).toEqual({ name: 'time-machine', page: 'compare' });
-    expect(href({ name: 'time-machine', page: 'compare' })).toBe('#/time-machine/compare');
-    expect(parseRoute('#/time-machine/v1.36')).toEqual({ name: 'time-machine', version: 'v1.36' });
+    expect(parseRoute(localHref('#/time-machine/compare?v=v0.2,v1.36'))).toEqual({ name: 'time-machine', page: 'compare' });
+    expect(href({ name: 'time-machine', page: 'compare' })).toBe(localHref('#/time-machine/compare'));
+    expect(parseRoute(localHref('#/time-machine/v1.36'))).toEqual({ name: 'time-machine', version: 'v1.36' });
   });
 
   it('offers quick picks of known versions', () => {
@@ -237,8 +237,8 @@ describe('the comparison view', () => {
     const m = mountCompare(host, { versions: ['v1.4', 'v1.30'] });
     const th = host.querySelector('th[data-version="v1.4"]')!;
     const hrefs = [...th.querySelectorAll('a')].map((a) => a.getAttribute('href'));
-    expect(hrefs).toContain('#/time-machine/v1.4');
-    expect(hrefs).toContain('#/time-machine/map?v=v1.4');
+    expect(hrefs).toContain(localHref('#/time-machine/v1.4'));
+    expect(hrefs).toContain(localHref('#/time-machine/map?v=v1.4'));
     m.dispose();
   });
 

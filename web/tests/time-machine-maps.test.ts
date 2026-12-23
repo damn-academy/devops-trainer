@@ -17,7 +17,7 @@ import { mountFeatureMap, sliceSentence } from '../src/blocks/time-machine/maps/
 import { ecosystemSentence, landscapeFeatures, mountLandscape } from '../src/blocks/time-machine/maps/landscape';
 import { CATEGORY_TITLES, LAYER_TITLES, TASK_TITLES } from '../src/blocks/time-machine/maps/labels';
 import { lintRuStyle } from '../scripts/lint-ru-style.mjs';
-import { href, parseRoute } from '../src/core/router';
+import { href, localHref, parseRoute } from '../src/core/router';
 
 const f = (id: string) => featureById(id)!;
 
@@ -188,18 +188,18 @@ describe('layout', () => {
 
 describe('links', () => {
   it('builds and reads the map addresses', () => {
-    expect(mapHref({ feature: 'crd' })).toBe('#/time-machine/map?feature=crd');
-    expect(mapHref()).toBe('#/time-machine/map');
-    expect(landscapeHref({ project: 'rook', year: 2018 })).toBe('#/time-machine/landscape?project=rook&year=2018');
-    expect(hashQuery('#/time-machine/map?feature=crd&v=v1.16')).toEqual({ feature: 'crd', v: 'v1.16' });
-    expect(hashQuery('#/time-machine/map')).toEqual({});
+    expect(mapHref({ feature: 'crd' })).toBe(localHref('#/time-machine/map?feature=crd'));
+    expect(mapHref()).toBe(localHref('#/time-machine/map'));
+    expect(landscapeHref({ project: 'rook', year: 2018 })).toBe(localHref('#/time-machine/landscape?project=rook&year=2018'));
+    expect(hashQuery(localHref('#/time-machine/map?feature=crd&v=v1.16'))).toEqual({ feature: 'crd', v: 'v1.16' });
+    expect(hashQuery(localHref('#/time-machine/map'))).toEqual({});
   });
 
   it('routes the map addresses to the two pages, next to the version pages', () => {
-    expect(parseRoute('#/time-machine/map?feature=crd&v=v1.16')).toEqual({ name: 'time-machine', page: 'map' });
-    expect(parseRoute('#/time-machine/landscape?project=rook')).toEqual({ name: 'time-machine', page: 'landscape' });
-    expect(parseRoute('#/time-machine/v1.5')).toEqual({ name: 'time-machine', version: 'v1.5' });
-    expect(parseRoute('#/time-machine')).toEqual({ name: 'time-machine' });
+    expect(parseRoute(localHref('#/time-machine/map?feature=crd&v=v1.16'))).toEqual({ name: 'time-machine', page: 'map' });
+    expect(parseRoute(localHref('#/time-machine/landscape?project=rook'))).toEqual({ name: 'time-machine', page: 'landscape' });
+    expect(parseRoute(localHref('#/time-machine/v1.5'))).toEqual({ name: 'time-machine', version: 'v1.5' });
+    expect(parseRoute(localHref('#/time-machine'))).toEqual({ name: 'time-machine' });
     expect(href({ name: 'time-machine', page: 'map' })).toBe(mapHref());
     expect(href({ name: 'time-machine', page: 'landscape' })).toBe(landscapeHref());
   });
@@ -226,15 +226,15 @@ describe('cards', () => {
     expect(card().querySelector('.tmm-card-title')!.textContent).toBe('StatefulSet');
     const sf = f('statefulset');
     for (const s of sf.stages) {
-      expect(hrefs()).toContain(`#/time-machine/${s.version}`);
+      expect(hrefs()).toContain(localHref(`#/time-machine/${s.version}`));
       expect(hrefs()).toContain(s.source);
     }
     expect(card().querySelector('[data-feature="petset"]')).not.toBeNull();
-    for (const p of sf.projects ?? []) expect(hrefs()).toContain(`#/time-machine/landscape?project=${p}`);
+    for (const p of sf.projects ?? []) expect(hrefs()).toContain(localHref(`#/time-machine/landscape?project=${p}`));
     // Task names link to the task pages.
     for (const id of sf.tasks ?? []) {
       expect(card().textContent).toContain(TASK_TITLES[id].en);
-      expect(hrefs()).toContain(`#/time-machine/task/${id}`);
+      expect(hrefs()).toContain(localHref(`#/time-machine/task/${id}`));
     }
     // The replaced feature opens its own card, which links back.
     (card().querySelector('[data-feature="petset"]') as HTMLElement).click();
@@ -245,7 +245,7 @@ describe('cards', () => {
 
   it('links task names when task pages are switched on', () => {
     const m = mountFeatureMap(host, { feature: 'statefulset', taskLinks: true, phone: false });
-    for (const id of f('statefulset').tasks ?? []) expect(hrefs()).toContain(`#/time-machine/task/${id}`);
+    for (const id of f('statefulset').tasks ?? []) expect(hrefs()).toContain(localHref(`#/time-machine/task/${id}`));
     m.dispose();
   });
 
@@ -302,7 +302,7 @@ describe('cards', () => {
     const m = mountLandscape(host, { project: 'rook', year: 2019, phone: false });
     const rook = projectById('rook')!;
     expect(card().querySelector('.tmm-card-title')!.textContent).toBe('Rook');
-    for (const fid of rook.features ?? []) expect(hrefs()).toContain(`#/time-machine/map?feature=${fid}`);
+    for (const fid of rook.features ?? []) expect(hrefs()).toContain(localHref(`#/time-machine/map?feature=${fid}`));
     for (const c of rook.cncf) expect(hrefs()).toContain(c.source);
     expect(hrefs()).toContain(rook.url);
     expect(card().textContent).toContain('Incubating');
@@ -314,7 +314,7 @@ describe('cards', () => {
   it('opens a feature of the bottom lane with the projects that build on it', () => {
     const m = mountLandscape(host, { phone: false });
     (host.querySelector('.tmm-bar[data-kind="feature"][data-id="crd"]') as unknown as { dispatchEvent(e: Event): void }).dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    expect(hrefs()).toContain('#/time-machine/map?feature=crd');
+    expect(hrefs()).toContain(localHref('#/time-machine/map?feature=crd'));
     const users = PROJECTS.filter((p) => p.features?.includes('crd'));
     expect(card().querySelectorAll('[data-project]').length).toBe(users.length);
     expect(host.querySelectorAll('.tmm-links .tmm-link-line').length).toBe(users.length);

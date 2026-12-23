@@ -1,6 +1,8 @@
 // A tiny hyperscript helper instead of a UI framework, as in Sankofa.
 // h('a.xref', { href: '#' }, 'text') builds <a class="xref" href="#">text</a>.
 
+import { localHref } from './router';
+
 export type Attrs = Record<string, string | number | boolean | undefined | null | EventListener | ((e: never) => void)>;
 export type Child = Node | string | number | null | undefined | false;
 
@@ -9,6 +11,8 @@ function applyAttrs(el: Element, attrs: Attrs): void {
     if (v === undefined || v === null || v === false) continue;
     if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v as EventListener);
     else if (k === 'class') el.setAttribute('class', [el.getAttribute('class'), v].filter(Boolean).join(' '));
+    // Content written with the old '#/' links gets the prefixed address in the current language.
+    else if ((k === 'href' || k === 'src') && typeof v === 'string' && v.startsWith('#/')) el.setAttribute(k, localHref(v));
     else el.setAttribute(k, v === true ? '' : String(v));
   }
 }

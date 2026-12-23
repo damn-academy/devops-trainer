@@ -71,7 +71,7 @@ test('the course is one module that ends with the module quiz and the exam', asy
   await open(page, '#/course/deep');
   await expect(page.locator('.course-module h2')).toHaveCount(1);
   await expect(page.locator('.course-module h2')).toContainText('Модуль 1. Контейнеризация изнутри');
-  await expect(page.locator('a[href="#/exam/deep.exam.m01"]')).toBeVisible();
+  await expect(page.locator('a[href$="/exam/deep.exam.m01"]')).toBeVisible();
   await open(page, '#/lesson/deep.m01.final');
   await expect(page.locator('#s-quiz')).toBeVisible();
   await open(page, '#/exam/deep.exam.m01');

@@ -13,7 +13,7 @@
 
 import { clear, h } from '../../../core/dom';
 import { bi, t, UI } from '../../../core/i18n';
-import { href, type Route } from '../../../core/router';
+import { href, navigate, routeMode, type Route } from '../../../core/router';
 import { emptyState, setDescription, setTitle, type Page } from '../../../app/page-head';
 import type { SandboxHandle, SandboxSession } from '../../../engine/time-machine/sandbox';
 import { compareVersions, versionById, VERSIONS } from '../data/versions';
@@ -27,8 +27,11 @@ import type { Goal, Task, TaskFile, TaskStop } from './types';
 import './tasks.css';
 
 const taskRoute = (task: string, version?: string): Route => ({ name: 'time-machine', view: 'task', task, version });
-const frameSrc = (task: string, version: string, before = false) =>
-  `${location.pathname}${location.search}${href({ name: 'time-machine', view: before ? 'before' : 'frame', task, version })}`;
+const frameSrc = (task: string, version: string, before = false) => {
+  const to = href({ name: 'time-machine', view: before ? 'before' : 'frame', task, version });
+  // With hash routes (the standalone Time Machine) the frame is this same page with another fragment.
+  return routeMode() === 'hash' ? `${location.pathname}${location.search}${to}` : to;
+};
 
 const L = {
   version: bi('Версия Kubernetes', 'Kubernetes version'),
@@ -296,7 +299,7 @@ export function taskPage(id: string, version?: string): Page {
       h('p.lede', {}, t(task.situation))),
     slider(task, v.id, (nv) => {
       focusSlider = true;
-      location.hash = href(taskRoute(task.id, nv));
+      navigate(taskRoute(task.id, nv));
     }),
     h('div.tm-task-grid', {},
       h('div.tm-task-main', {},

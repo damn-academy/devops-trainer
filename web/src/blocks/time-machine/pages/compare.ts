@@ -13,11 +13,12 @@ import { TOOL_TITLE, crumbs, howto, theory } from './common';
 
 export { COMPARE_TITLE } from './texts';
 import { COMPARE_DESCRIPTION, COMPARE_TITLE } from './texts';
+import { currentQuery } from '../../../core/router';
 
 export function comparePage(): Page {
   setTitle(t(COMPARE_TITLE), t(TOOL_TITLE));
   setDescription(t(COMPARE_DESCRIPTION));
-  const state = parseCompareQuery(hashQuery(location.hash));
+  const state = parseCompareQuery(hashQuery(currentQuery()));
   const host = h('div.tmm-host');
   const el = h('div.tm-page.tmm-page.tmc-page', {},
     crumbs(bi('Сравнение версий', 'Comparing versions')),

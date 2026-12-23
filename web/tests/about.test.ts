@@ -8,7 +8,7 @@
 
 import { beforeAll, describe, expect, it } from 'vitest';
 import { setLang } from '../src/core/i18n';
-import { href, parseRoute } from '../src/core/router';
+import { href, localHref, parseRoute } from '../src/core/router';
 import { MemoryBackend, store } from '../src/core/store';
 import { ABOUT_PAGES, aboutHref, aboutPage, FAQ, tiersDiagram } from '../src/app/about';
 import { REPO } from '../src/app/about-content';
@@ -23,18 +23,18 @@ beforeAll(async () => {
 
 describe('about route', () => {
   it('parses and round-trips', () => {
-    expect(parseRoute('#/about')).toEqual({ name: 'about' });
-    expect(parseRoute('#/about/deploy')).toEqual({ name: 'about', page: 'deploy' });
-    expect(href({ name: 'about' })).toBe('#/about');
-    expect(href({ name: 'about', page: 'how' })).toBe('#/about/how');
-    expect(aboutHref()).toBe('#/about');
-    expect(aboutHref('contribute')).toBe('#/about/contribute');
-    expect(aboutHref('use', 'progress')).toBe('#/about/use/progress');
-    expect(parseRoute('#/about/use/progress')).toEqual({ name: 'about', page: 'use', section: 'progress' });
-    expect(href({ name: 'about', page: 'use', section: 'progress' })).toBe('#/about/use/progress');
-    expect(parseRoute('#/help')).toEqual({ name: 'about' });
-    expect(parseRoute('#/help/deploy')).toEqual({ name: 'about', page: 'deploy' });
-    expect(parseRoute('#/about/a/b/c').name).toBe('notfound');
+    expect(parseRoute(localHref('#/about'))).toEqual({ name: 'about' });
+    expect(parseRoute(localHref('#/about/deploy'))).toEqual({ name: 'about', page: 'deploy' });
+    expect(href({ name: 'about' })).toBe(localHref('#/about'));
+    expect(href({ name: 'about', page: 'how' })).toBe(localHref('#/about/how'));
+    expect(aboutHref()).toBe(localHref('#/about'));
+    expect(aboutHref('contribute')).toBe(localHref('#/about/contribute'));
+    expect(aboutHref('use', 'progress')).toBe(localHref('#/about/use/progress'));
+    expect(parseRoute(localHref('#/about/use/progress'))).toEqual({ name: 'about', page: 'use', section: 'progress' });
+    expect(href({ name: 'about', page: 'use', section: 'progress' })).toBe(localHref('#/about/use/progress'));
+    expect(parseRoute(localHref('#/help'))).toEqual({ name: 'about' });
+    expect(parseRoute(localHref('#/help/deploy'))).toEqual({ name: 'about', page: 'deploy' });
+    expect(parseRoute(localHref('#/about/a/b/c')).name).toBe('notfound');
   });
 });
 
@@ -90,7 +90,7 @@ describe('the help page', () => {
     setLang('ru');
     const { el } = aboutPage('nope');
     expect(el.querySelector('h1')).toBeNull();
-    expect(el.querySelector<HTMLAnchorElement>('a[href="#/about"]')).toBeTruthy();
+    expect(el.querySelector<HTMLAnchorElement>('a[href$="/about"]')).toBeTruthy();
   });
 
   it('puts the diagram on «How it is built» and opens a card for every element', () => {
@@ -124,7 +124,7 @@ describe('links to the page', () => {
   it('the «?» link of the top bar leads to the help and is marked on it', () => {
     setLang('ru');
     const off = helpLink({ name: 'courses' });
-    expect(off.getAttribute('href')).toBe('#/about');
+    expect(off.getAttribute('href')).toBe(localHref('#/about'));
     expect(off.textContent).toBe('?');
     expect(off.getAttribute('aria-label')).toBe('Справка');
     expect(off.getAttribute('title')).toBe('Справка');

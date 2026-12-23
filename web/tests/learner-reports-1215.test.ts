@@ -13,6 +13,7 @@ import { cleanCommandLine, gradeFill, gradeMcq } from '../src/engine/quiz/grade'
 import { draw, fillText, instantiate, isRound, pluralForm } from '../src/engine/quiz/params';
 import { mountQuiz } from '../src/engine/quiz/render';
 import { createSimMachine } from '../src/engine/terminal/shell';
+import { localHref } from '../src/core/router';
 
 beforeAll(async () => {
   await store.init(new MemoryBackend());
@@ -132,7 +133,7 @@ describe('4, 5. orient.q.fill-echo: the line is cleaned, the reason is named, th
     root.querySelector<HTMLButtonElement>('.q-actions button')!.click();
     await vi.waitFor(() => expect(store.log.some((e) => e.kind === 'quiz.answer' && e.item === 'orient.q.fill-echo' && e.answer === '$ echo hello > hello.txt')).toBe(true), { timeout: 10000 });
     // The general button of the review page: no target, the card on the screen is the place.
-    location.hash = '#/review';
+    history.replaceState(null, '', localHref('#/review'));
     document.body.replaceChildren(root);
     const ctx = collectContext(undefined);
     expect(ctx.quiz).toBe('orient.q.fill-echo');

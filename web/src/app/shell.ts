@@ -4,13 +4,13 @@ import { mountFeedback } from '../engine/feedback/ui';
 // then the tools: messages, settings, help, progress, language, theme), the weekly "export or sign in" line, and the page outlet.
 
 import { clear, h, icon } from '../core/dom';
-import { bi, lang, onLangChange, setLang, t, UI } from '../core/i18n';
+import { bi, lang, LANGS, onLangChange, setLang, t, UI } from '../core/i18n';
 import { blocksLoaded, itemLoaded, loadBlocks, loadItem, loadRegistry, registry } from '../core/registry';
 import { productById } from '../core/products';
 import { withRetry } from '../core/retry';
 import { mirrorHint } from '../core/chunk-load';
 import { helpParagraph } from './network-notice';
-import { href, onRoute, type Route } from '../core/router';
+import { currentQuery, go, href, locationLang, onRoute, switchLangHref, type Route } from '../core/router';
 import { store } from '../core/store';
 import { checkForUpdate, type Update } from '../core/site-version';
 import type { Page } from './common';
@@ -74,7 +74,12 @@ function topBar(current: Route): HTMLElement {
   const langBtn = h(
     'div.lang-switch',
     { role: 'group', 'aria-label': t(UI.language) },
-    ...(['ru', 'en'] as const).map((l) => h('button', { type: 'button', 'aria-pressed': lang() === l ? 'true' : 'false', onclick: () => setLang(l) }, l.toUpperCase())),
+    // Each language is a section of its own: the switch opens the same page under the other prefix.
+    ...LANGS.map((l) => h('a', { href: switchLangHref(l), hreflang: l, lang: l, 'aria-current': lang() === l ? 'true' : undefined, onclick: (e: MouseEvent) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      go(switchLangHref(l));
+    } }, l.toUpperCase())),
   );
   const exportBtn = h('button.icon-btn', { type: 'button', 'aria-label': t(UI.exportProgress), title: t(UI.exportProgress) }, icon('download'));
   exportBtn.addEventListener('click', async () => {
@@ -265,9 +270,16 @@ export function startApp(root: HTMLElement): void {
   };
   mountFeedback();
   onRoute((r) => {
-    const moved = movedHash(r, location.hash);
-    if (moved) location.replace(moved);
-    else show(r);
+    const moved = movedHash(r, currentQuery());
+    if (moved) return go(moved, true);
+    // The address decides the language: a link to the other section switches it, and the page is shown once.
+    const l = locationLang();
+    if (l && l !== lang()) {
+      route = r;
+      setLang(l);
+      return;
+    }
+    show(r);
   });
   onLangChange(() => show(route, true));
 }

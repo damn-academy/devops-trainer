@@ -2,9 +2,9 @@
 // and sections registered by modules (the AI builder adds "Your AI" here).
 
 import { h, icon, toast } from '../core/dom';
-import { bi, lang, LANGS, setLang, t, UI } from '../core/i18n';
+import { bi, lang, LANG_NAMES, LANGS, t, UI } from '../core/i18n';
 import { registry } from '../core/registry';
-import { href } from '../core/router';
+import { currentQuery, go, href, switchLangHref } from '../core/router';
 import { store } from '../core/store';
 import type { Mounted } from '../core/types';
 import { setTitle, type Page } from './common';
@@ -32,8 +32,8 @@ export function settingsPage(transfer?: string): Page {
     { role: 'radiogroup', 'aria-label': t(UI.language) },
     ...LANGS.map((l) => {
       const r = h('input', { type: 'radio', name: 'lang', value: l, checked: lang() === l }) as HTMLInputElement;
-      r.addEventListener('change', () => setLang(l));
-      return h('label', {}, r, h('span', {}, l === 'ru' ? 'Русский' : 'English'));
+      r.addEventListener('change', () => go(switchLangHref(l)));
+      return h('label', {}, r, h('span', {}, LANG_NAMES[l]));
     }),
   );
   const calm = h('input', { type: 'checkbox', role: 'switch', checked: isCalm() }) as HTMLInputElement;
@@ -53,7 +53,7 @@ export function settingsPage(transfer?: string): Page {
   });
   const transferUi = transferControls();
   // Links made before format 2 opened Settings with `?transfer=`.
-  const incoming = transfer ?? new URLSearchParams(location.hash.split('?')[1] ?? '').get('transfer') ?? undefined;
+  const incoming = transfer ?? new URLSearchParams(currentQuery()).get('transfer') ?? undefined;
   const importBtn = h('button.btn.ghost', { type: 'button' }, icon('upload'), t(UI.import));
   importBtn.addEventListener('click', async () => {
     await importProgressFile();

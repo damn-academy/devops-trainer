@@ -1,12 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- The interactive course is a single-page app with hash routing, so its
-     lesson routes live behind '#/' fragments that crawlers do not send; the
-     landing URL is the app's entry point. Search-facing topic pages are
-     statically prerendered under /learn/ (RU) and /en/learn/ (EN) with
-     hreflang pairs — see web/learn-src and web/scripts/build-learn.mjs. -->
+<!-- The front pages of the language sections, the search-facing topic
+     pages prerendered under /learn/ (RU) and /en/learn/ (EN) with hreflang
+     pairs (web/learn-src, web/scripts/build-learn.mjs). Every page of the app in every language, with its hreflang
+     pairs, is listed in sitemap-pages.xml, written by the build from the
+     same data as the pages themselves (web/src/core/share.ts). -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://damn.academy/</loc>
+    <loc>https://damn.academy/ru/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://damn.academy/en/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
@@ -24,8 +29,4 @@
   <url><loc>https://damn.academy/en/learn/ci-cd-pipeline/</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://damn.academy/en/learn/prometheus-monitoring/</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
   <url><loc>https://damn.academy/en/learn/browser-emulators/</loc><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://damn.academy/deep/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://damn.academy/en/deep/</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://damn.academy/time-machine/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://damn.academy/en/time-machine/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
 </urlset>

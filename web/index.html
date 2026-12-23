@@ -27,13 +27,16 @@
     <meta name="theme-color" content="#353a6e" />
     <meta name="yandex-verification" content="d680fa1d19f5ae2b" />
     <title>damn.academy — открытая бесплатная платформа с курсами</title>
-    <link rel="canonical" href="https://damn.academy/" />
-    <!-- The course switches language in the browser without separate URLs, so
-         there are no hreflang pairs to declare; document language is set on
-         <html> dynamically. -->
+    <link rel="canonical" href="https://damn.academy/ru/" />
+    <!-- Every page of the site is prebuilt from this file under /LANG/PATH/
+         with its own title, preview, canonical address and hreflang pairs
+         (src/core/share.ts); this copy is the app shell of the service worker. -->
+    <link rel="alternate" hreflang="ru" href="https://damn.academy/ru/" />
+    <link rel="alternate" hreflang="en" href="https://damn.academy/en/" />
+    <link rel="alternate" hreflang="x-default" href="https://damn.academy/ru/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="damn.academy" />
-    <meta property="og:url" content="https://damn.academy/" />
+    <meta property="og:url" content="https://damn.academy/ru/" />
     <meta property="og:locale" content="ru_RU" />
     <meta property="og:title" content="damn.academy — открытая бесплатная платформа с курсами" />
     <meta property="og:description" content="Профессия DevOps-инженер с настоящим Linux и облаком в браузере, деловые курсы и симуляторы отделов для инфраструктурных компаний. Открытый код, бесплатно, на русском и английском." />
@@ -73,8 +76,9 @@
         var t = localStorage.getItem('dt.theme');
         if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
         if (localStorage.getItem('dt.calm') === '1') document.documentElement.setAttribute('data-calm', '');
-        var l = localStorage.getItem('dt.lang');
-        if (l === 'en' || l === 'ru') document.documentElement.lang = l;
+        // The language is the address's prefix (/ru/, /en/); the app sets it again on start.
+        var l = /^\/([a-z]{2})(\/|$)/.exec(location.pathname);
+        if (l) document.documentElement.lang = l[1];
       } catch (e) {}
     </script>
   </head>

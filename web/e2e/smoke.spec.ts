@@ -12,14 +12,14 @@ test.describe('shell', () => {
     const courses = ['deep', 'marketing', 'sales', 'product', 'metrics', 'events', 'oss', 'strategy', 'finance', 'pr', 'aicontent', 'scithink'];
     await open(page, '#/');
     for (const language of ['ru', 'en']) {
-      await page.locator('.lang-switch button', { hasText: language.toUpperCase() }).click();
+      await page.locator('.lang-switch a', { hasText: language.toUpperCase() }).click();
       await expect(page.locator('html')).toHaveAttribute('lang', language);
       await expect(page.locator('header .brand')).toHaveText('damn.academy');
       await expect(page.locator('.hero h1')).toHaveText('damn.academy');
       await expect(page.locator('.catalog-shelf .catalog-tile')).toHaveCount(courses.length);
       expect(await page.locator('.catalog-shelf .catalog-tile').evaluateAll(els => els.map(el => el.getAttribute('href'))))
-        .toEqual(courses.map(id => `#/course/${id}`));
-      await page.locator('.catalog-tile[href="#/profession/devops"]').click();
+        .toEqual(courses.map(id => `/${language}/course/${id}`));
+      await page.locator('.catalog-tile[href$="/profession/devops"]').click();
       await expect(page.locator('ol.route > li')).toHaveCount(BLOCKS.length);
       const order = await page.locator('ol.route > li').evaluateAll(els => els.map(el => (el as HTMLElement).dataset.block));
       expect(order).toEqual(BLOCKS);
@@ -40,7 +40,7 @@ test.describe('shell', () => {
     await expect(page.locator('.catalog-shelf .catalog-tile')).toHaveCount(12);
     await page.waitForLoadState('networkidle');
     expect(blockFiles).toEqual([]);
-    await page.locator('.catalog-tile[href="#/profession/devops"]').click();
+    await page.locator('.catalog-tile[href$="/profession/devops"]').click();
     await expect(page.locator('ol.route > li')).toHaveCount(BLOCKS.length);
 
     await page.locator('ol.route > li[data-block="linux"] h2 a').click();

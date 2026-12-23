@@ -32,11 +32,11 @@ for (const [label, width, lang] of [['desktop', 1366, 'ru'], ['phone', 390, 'ru'
       await shelf.scrollIntoViewIfNeeded();
       await shelf.screenshot({ path: `${SHOTS}/${label}-01-shelf.png` });
       await shelf.locator('a.catalog-tile').first().click();
-      await expect(page).toHaveURL(/#\/track\/english$/);
+      await expect(page).toHaveURL(/\/(?:ru|en)\/track\/english$/);
       await expect(page.locator('.track-level')).toHaveCount(6);
       await expect(page.locator('.track-level.coming')).toHaveCount(5);
       await shot(page, `${label}-02-track`);
-      await page.locator('a.course-card[href="#/course/en-b1"]').click();
+      await page.locator('a.course-card[href$="/course/en-b1"]').click();
       await expect(page.locator('.course-module:not(.coming) a.course-card[href*="/lesson/"]')).toHaveCount(44);
       await shot(page, `${label}-03-course-b1`);
     });

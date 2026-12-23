@@ -13,11 +13,12 @@ import { TOOL_TITLE, crumbs, howto, theory } from './common';
 
 export { MAP_TITLE } from './texts';
 import { MAP_DESCRIPTION, MAP_TITLE } from './texts';
+import { currentQuery } from '../../../core/router';
 
 export function featureMapPage(): Page {
   setTitle(t(MAP_TITLE), t(TOOL_TITLE));
   setDescription(t(MAP_DESCRIPTION));
-  const q = hashQuery(location.hash);
+  const q = hashQuery(currentQuery());
   const vars = { n: count(FEATURES.length, ['возможность', 'возможности', 'возможностей'], ['feature', 'features']), m: VERSIONS.length };
   const mapHost = h('div.tmm-host');
   const compareLink = h('a.tmm-compare-link', { 'data-compare': '' });

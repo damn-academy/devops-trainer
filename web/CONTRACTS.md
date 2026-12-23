@@ -169,9 +169,9 @@ Pages come from commands (`man`, `help`) and from `docs: DocPage[]` (ids like
   section replaces the placeholder "Your AI".
 - `mentor: Mentor` — the AI hook (`ready()`, `ask(req)`); the engine folds
   answers that contain `solutionTokens` and never offers it in exams.
-- `exams: Exam[]` + `Block.exam` — rendered at `#/exam/<id>` (exam/training
+- `exams: Exam[]` + `Block.exam` — rendered at `/<lang>/exam/<id>` (exam/training
   modes, DL5 doc reader limited to `allowedDocs`, soft timer).
-- `Block.placement: PlacementTask[]` — rendered at `#/block/<id>/placement`
+- `Block.placement: PlacementTask[]` — rendered at `/<lang>/block/<id>/placement`
   (no hints, no feedback, "guessing" never counts, 80% + all `key`).
 - **Vim and Emacs keyboard shortcut trainer** (on a touch device: the command walkthrough, `naming.ts`) (`src/engine/editor-drill`, Vim and Emacs courses):
   `{ kind: 'widget', widget: 'editor.drill', props: { drill } | { drills } | { set: 'vim' | 'emacs' } }`.
@@ -180,14 +180,14 @@ Pages come from commands (`man`, `help`) and from `docs: DocPage[]` (ids like
   The check compares the state (text, cursor, registers, kill ring), never the
   keys. `applyDrill(engine, start, keys)` (`session.ts`) replays keys headless
   for tests and for the comparison with the real Vim and Emacs. CodeMirror
-  loads only with the widget. Sample drills: `#/lab/editor-keys`.
+  loads only with the widget. Sample drills: `/<lang>/lab/editor-keys`.
 - **Proofreader's trainers** (`src/engine/proof` on `textkit`, `textmark`, `refcompare`; profession «Корректор и литературный редактор»):
   `{ kind: 'widget', widget: 'proof.page' | 'proof.punct' | 'proof.typo', props: { text?, texts?, ... } }`.
   Texts are `textkit/1` annotations (`src/engine/textkit/samples/<id>.json`)
   made by `npm run annotate:texts` from `<id>.md` and `<id>.rules.yaml`; never
   edit the JSON by hand. A learner's variant comes from a seed (learner id,
   exercise, attempt), and the key is a by-product of injection. Scoring is by
-  result, not by the shape of the marks. Sample page: `#/lab/proof`.
+  result, not by the shape of the marks. Sample page: `/<lang>/lab/proof`.
 
 ## Progress store
 
@@ -253,10 +253,10 @@ the `v86` npm package (BSD-2-Clause, pinned 0.5.473).
   implements `Machine`: `exec`, `facts`, `snapshot`/`restore`, `on`) +
   `mountConsole(el, machine)` (`console.ts`).
 
-**Pages.** `#/lab/linux` (sandbox), `#/lab/multinode` (2–3 machines on the
+**Pages.** `/<lang>/lab/linux` (sandbox), `/<lang>/lab/multinode` (2–3 machines on the
 in-page learning switch `dt-switch`: MAC table with aging, flood/forward/filter,
 802.1Q access/trunk, hub mode, port up/down; live diagram). Any engine can add
-a page `#/lab/<id>` by registering a widget `lab:<id>`.
+a page `/<lang>/lab/<id>` by registering a widget `lab:<id>`.
 
 **AI tutor.** `registry.mentor` is the BYO-AI mentor (the core "Ask" box uses it).
 A lesson can place `{ kind: 'widget', widget: 'ai.tutor', props: { mode?, label?, question? } }`;
@@ -300,7 +300,7 @@ files in `/srv/train`. A lesson places the widget:
   while an editor runs (1 s while another command runs) and emits
   `editor.change`; the prompt trigger stays. `m.editorFacts()` returns the
   editor area alone (cheaper than `facts()`).
-- Demo: `#/lab/editors`. End-to-end run: `node scripts/check-editors-lab.mjs`
+- Demo: `/<lang>/lab/editors`. End-to-end run: `node scripts/check-editors-lab.mjs`
   (on a build host).
 - Behaviour probes: `props.probes: EditorProbeSpec[]` (`editor-probes.ts`) run
   the learner's macro (`{ macro: 'a' }`, Emacs `{ macro: 'last' }`), keys

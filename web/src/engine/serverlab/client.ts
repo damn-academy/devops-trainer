@@ -9,6 +9,7 @@
 // into v86 and judges them with the same code.
 
 import { wireSpec, type LabSpec } from '../../core/lab-spec';
+import { siteRoot } from '../../core/site-root';
 
 export interface ServerLabConfig {
   /** The lab's API, e.g. https://lab.example.com (no trailing slash). */
@@ -52,7 +53,7 @@ export function serverLabConfig(): Promise<ServerLabConfig | null> {
   if (!configPromise) {
     configPromise = (async () => {
       try {
-        const base = typeof document !== 'undefined' ? document.baseURI : globalThis.location?.href;
+        const base = siteRoot();
         const r = await fetch(new URL('server-lab.json', base), { cache: 'no-store' });
         if (!r.ok) return null;
         const c = (await r.json()) as Partial<ServerLabConfig>;
@@ -195,7 +196,7 @@ export async function connectServerLab(): Promise<{ lab: ServerLab; user: string
 export function oidcSignIn(cfg: ServerLabConfig): Promise<void> {
   return new Promise((resolve, reject) => {
     const before = labToken();
-    const back = new URL('server-lab-signin.html', document.baseURI).href;
+    const back = new URL('server-lab-signin.html', siteRoot()).href;
     const w = window.open(`${cfg.url}/auth/login?return=${encodeURIComponent(back)}`, 'server-lab-login', 'width=520,height=680');
     if (!w) return reject(new Error('the browser blocked the sign-in window: allow pop-ups for this site'));
     const t0 = Date.now();

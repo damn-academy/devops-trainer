@@ -1,20 +1,27 @@
-// Share pages: two permanent addresses for every page of the site, one per
-// language, each with that page's own preview. The app routes by '#/...'
-// fragments, which messengers and social networks never send to the server,
-// so a '#/' link always shows the front page's Russian preview. For every
-// page this module gives a static page per language,
+// The pages of the language sections: every page of the site at its real
+// address in every language, /<lang>/<path> (core/router.ts), as a copy of
+// the app's index.html with that page's own preview in its <head>. A link
+// posted anywhere shows the page's title, text and picture, and the page
+// starts the app directly. For every page and language the module gives
 //
-//   /s/<slug>/      Russian: og:locale ru_RU, the page's Russian title and text
-//   /en/s/<slug>/   English: og:locale en_US, the page's English title and text
+//   /ru/<path>/index.html   og:locale ru_RU, the page's Russian title and text
+//   /en/<path>/index.html   og:locale en_US, the page's English title and text
 //
-// whose picture is the cover of the catalog item or section the page belongs
-// to, in that language: /covers/<item>.<lang>.jpg, a screenshot of the item's
-// main page (scripts/build-covers.mjs, committed under public/covers). A lesson
-// of Kubernetes Deep Dive shows the course's cover with its own title and
-// text; every Time Machine page shows the Time Machine's. The page sets the language
-// and forwards the reader to the route. Short aliases (/deep, /en/deep,
-// /time-machine, /en/time-machine) are the same pages under a shorter
-// address, and /en/ is the English front page.
+// with <link rel="alternate" hreflang> for every language and x-default, and
+// a canonical address. The picture is the cover of the catalog item or
+// section the page belongs to, in that language: /covers/<item>.<lang>.jpg,
+// a screenshot of the item's main page (scripts/build-covers.mjs, committed
+// under public/covers). A lesson of Kubernetes Deep Dive shows the course's
+// cover with its own title and text; every Time Machine page shows the Time
+// Machine's. Short aliases (/ru/deep, /en/deep) are pages of their own whose
+// canonical address is the route they stand for. A page that is not prebuilt
+// (settings, a section anchor) gets /<lang>/app.html, the app with the
+// section's generic preview (deploy/nginx.conf).
+//
+// The site used to give share pages /s/<slug>/ and /en/s/<slug>/; their slugs
+// (shareSlug) still name the covers, and deploy/nginx.conf redirects them to
+// the pages here. tests/share-pages.test.ts checks that every slug lands on
+// its page.
 //
 // The pages are listed from the data (the catalog, the registry of blocks,
 // lessons, explainers and exams, the workshops, the sandbox, the help and the
@@ -33,14 +40,14 @@ import { LAB_PAGES } from '../blocks/linux/reallab/labs';
 import { VERSIONS } from '../blocks/time-machine/data/versions';
 import { COMPARE_DESCRIPTION, COMPARE_TITLE, HUB_DESCRIPTION, LANDSCAPE_DESCRIPTION, LANDSCAPE_TITLE, MAP_DESCRIPTION, MAP_TITLE, TOOL_TITLE, versionDescription } from '../blocks/time-machine/pages/texts';
 import { TASKS } from '../blocks/time-machine/tasks';
-import { bi, lang as getLang, setLang, t, type Bi, type Lang } from './i18n';
+import { bi, lang as getLang, LANGS, OG_LOCALES, setLang, t, type Bi, type Lang } from './i18n';
 import { PRODUCTS, productRoute, type Product } from './products';
 import type { Registry } from './registry';
 import type { Lesson } from './types';
-import { href, parseRoute, type Route } from './router';
+import { parseRoute, ROUTE_ALIASES, routePath, type Route } from './router';
 
 export const SITE = 'https://damn.academy';
-export const SHARE_LANGS = ['ru', 'en'] as const satisfies readonly Lang[];
+export const SHARE_LANGS: readonly Lang[] = LANGS;
 
 /** One page to share: its route and, per language, its title and description. */
 export interface ShareEntry {
@@ -78,14 +85,11 @@ export const UNSHARED_LABS: Record<string, string> = {
   proof: 'the sample page of the proofreading trainers for their developers; learners meet the trainers in the lessons',
 };
 
-/** Short addresses: /<alias>/ and /en/<alias>/ are the share pages of a route under a shorter path. */
-export const SHARE_ALIASES: { alias: string; route: string }[] = [
-  { alias: 'deep', route: '#/course/deep' },
-  { alias: 'time-machine', route: '#/time-machine' },
-];
+/** Short addresses: /<lang>/<alias> is the page of a route under a shorter path (ROUTE_ALIASES in core/router.ts). */
+export const SHARE_ALIASES: { alias: string; route: string }[] = Object.entries(ROUTE_ALIASES).map(([alias, route]) => ({ alias, route }));
 
 /** Top-level paths the site already uses: an alias never shadows them. */
-export const RESERVED = ['en', 's', 'w', 'go', 'learn', 'assets', 'v86', 'rv64', 'registry', 'media', 'templates', 'check', 'healthz', 'index.html', 'sw.js', 'cozystack-kw'];
+export const RESERVED = [...LANGS, 's', 'w', 'go', 'learn', 'assets', 'v86', 'rv64', 'registry', 'media', 'templates', 'check', 'healthz', 'index.html', 'sw.js', 'cozystack-kw', 'covers', 'app.html'];
 
 /** The front page: its Russian text is the one in index.html, which stays as it is. */
 export const HOME: { title: Bi; description: Bi } = {
@@ -96,17 +100,23 @@ export const HOME: { title: Bi; description: Bi } = {
   ),
 };
 
-/** '#/course/deep' → 'course-deep'; the front page is 'home'. */
-export const shareSlug = (route: string): string => route.replace(/^#\/?/, '').replace(/\//g, '-') || 'home';
+/** '/course/deep' → 'course-deep'; the front page is 'home'. The old share pages and the covers are named so. */
+export const shareSlug = (route: string): string => route.replace(/^#?\/?/, '').replace(/\//g, '-') || 'home';
 
-/** The public path of a route's share page: /s/course-deep/ or /en/s/course-deep/. */
-export const sharePath = (route: string, lang: Lang): string => `${lang === 'ru' ? '' : '/en'}/s/${shareSlug(route)}/`;
+/** The address of a route in a language: '/ru/course/deep', '/en/'. */
+export const pagePath = (route: string, lang: Lang): string => `/${lang}${route === '/' ? '/' : route}`;
 
-/** The public path of an alias: /deep/ or /en/deep/. */
-export const aliasPath = (alias: string, lang: Lang): string => `${lang === 'ru' ? '' : '/en'}/${alias}/`;
+/** The file of a route's page in the build: 'ru/course/deep/index.html', 'en/index.html'. */
+export const pageFile = (route: string, lang: Lang): string => `${lang}${route === '/' ? '' : route}/index.html`;
 
 /** The address to give people for a route in a language. */
-export const shareUrl = (route: string, lang: Lang): string => SITE + sharePath(route, lang);
+export const shareUrl = (route: string, lang: Lang): string => SITE + pagePath(route, lang);
+
+/** The old share page of a route (/s/<slug>/, /en/s/<slug>/), which deploy/nginx.conf redirects to pagePath(). */
+export const oldSharePath = (route: string, lang: Lang): string => `${lang === 'ru' ? '' : `/${lang}`}/s/${shareSlug(route)}/`;
+
+/** The generic page of a language section for addresses that are not prebuilt. */
+export const shellFile = (lang: Lang): string => `${lang}/app.html`;
 
 /** Markdown and line breaks reduced to one line of plain text. */
 export function plainText(md: string): string {
@@ -153,7 +163,7 @@ const join = (a: Bi, sep: string, b: Bi): Bi => ({ ru: `${a.ru}${sep}${b.ru}`, e
 export function shareEntries(r: Registry): ShareEntry[] {
   const out = new Map<string, ShareEntry>();
   const add = (route: Route | string, title: Bi, description: Bi) => {
-    const key = typeof route === 'string' ? route : href(route);
+    const key = typeof route === 'string' ? route : routePath(route);
     if (out.has(key)) return;
     out.set(key, { route: key, title: mapBi(title, (s) => plainText(s)), description: mapBi(description, (s) => clip(s)), cover: coverOf(key, r) });
   };
@@ -259,16 +269,16 @@ function lessonOpening(l: Lesson): Bi {
 
 /** The sections that have a cover of their own besides the catalog items. */
 export const SECTION_COVERS: { id: string; route: string }[] = [
-  { id: 'home', route: '#/' },
-  { id: 'about', route: '#/about' },
-  { id: 'sandbox', route: '#/sandbox' },
-  { id: 'labs', route: '#/local-lab' },
-  { id: 'projects', route: '#/projects' },
+  { id: 'home', route: '/' },
+  { id: 'about', route: '/about' },
+  { id: 'sandbox', route: '/sandbox' },
+  { id: 'labs', route: '/local-lab' },
+  { id: 'projects', route: '/projects' },
 ];
 
 /** Every cover: one per catalog item (named by its share slug, hidden items too) and one per section. */
 export function shareCovers(): { id: string; route: string }[] {
-  return [...SECTION_COVERS, ...PRODUCTS.map((p) => ({ id: shareSlug(href(productRoute(p))), route: href(productRoute(p)) }))];
+  return [...SECTION_COVERS, ...PRODUCTS.map((p) => ({ id: shareSlug(routePath(productRoute(p))), route: routePath(productRoute(p)) }))];
 }
 
 /** The public path of a cover in a language: /covers/course-deep.en.jpg. */
@@ -276,7 +286,7 @@ export const coverPath = (id: string, lang: Lang): string => `/covers/${id}.${la
 
 const productCover = (id: string, kinds: Product['kind'][]): string | undefined => {
   const p = PRODUCTS.find((x) => x.id === id && kinds.includes(x.kind));
-  return p && shareSlug(href(productRoute(p)));
+  return p && shareSlug(routePath(productRoute(p)));
 };
 
 /** The cover of a block: its course, the profession or track it belongs to, else the DevOps profession. */
@@ -284,7 +294,7 @@ function blockCover(id: string, r: Registry): string {
   const own = productCover(id, ['course', 'profession']);
   if (own) return own;
   const owner = PRODUCTS.find((p) => p.courses?.includes(id) || p.levels?.some((l) => l.block === id));
-  if (owner) return shareSlug(href(productRoute(owner)));
+  if (owner) return shareSlug(routePath(productRoute(owner)));
   return r.blocks.get(id)?.hidden ? 'home' : 'profession-devops';
 }
 
@@ -329,65 +339,115 @@ export function coverOf(route: string, r: Registry): string {
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/**
- * The HTML of a share page: the preview tags in `lang`, the picture of the
- * route's share page in that language, and a script that sets the language
- * and opens the route. `path` is the public address of this copy (the share
- * page itself, an alias or /en/).
- */
-export function sharePage(e: ShareEntry, lang: Lang, path = sharePath(e.route, lang)): string {
-  if (!/^#\/[\w.\-/]*$/.test(e.route)) throw new Error(`bad route ${e.route}`);
-  const title = e.title[lang];
-  const desc = e.description[lang];
-  const img = `${SITE}${coverPath(e.cover, lang)}`;
-  return `<!doctype html>
-<html lang="${lang}">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(title)}</title>
-<meta name="description" content="${esc(desc)}">
-<link rel="canonical" href="${SITE}${path}">
-<meta property="og:type" content="website">
-<meta property="og:site_name" content="damn.academy">
-<meta property="og:title" content="${esc(title)}">
-<meta property="og:description" content="${esc(desc)}">
-<meta property="og:url" content="${SITE}${path}">
-<meta property="og:image" content="${img}">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:locale" content="${lang === 'ru' ? 'ru_RU' : 'en_US'}">
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="${esc(title)}">
-<meta name="twitter:description" content="${esc(desc)}">
-<meta name="twitter:image" content="${img}">
-<script>try{localStorage.setItem('dt.lang','${lang}')}catch(e){}location.replace('/?lang=${lang}${e.route}')</script>
-</head>
-<body><p><a href="/?lang=${lang}${e.route}">${esc(title)}</a></p></body>
-</html>
-`;
+/** What a page's <head> says about it. `path` is its own address; `canonical` the address search engines should keep (an alias names its route). */
+export interface PageMeta {
+  lang: Lang;
+  title: string;
+  description: string;
+  /** The picture's address, absolute. */
+  image: string;
+  /** The page's own address, or undefined for the generic page of a section. */
+  path?: string;
+  canonical?: string;
+  /** hreflang → absolute address, x-default included. */
+  alternates?: [string, string][];
 }
 
-/** One file of the share pages: its path under the build folder and its HTML. */
+/** The head tags of a page: title, description, canonical, Open Graph, Twitter card and the language alternates. */
+export function headTags(m: PageMeta): string {
+  const lines = [
+    `<title>${esc(m.title)}</title>`,
+    `<meta name="description" content="${esc(m.description)}" />`,
+    ...(m.canonical ? [`<link rel="canonical" href="${esc(m.canonical)}" />`] : []),
+    ...(m.alternates ?? []).map(([l, url]) => `<link rel="alternate" hreflang="${l}" href="${esc(url)}" />`),
+    `<meta property="og:type" content="website" />`,
+    `<meta property="og:site_name" content="damn.academy" />`,
+    ...(m.path ? [`<meta property="og:url" content="${esc(SITE + m.path)}" />`] : []),
+    `<meta property="og:locale" content="${OG_LOCALES[m.lang]}" />`,
+    ...SHARE_LANGS.filter((l) => l !== m.lang).map((l) => `<meta property="og:locale:alternate" content="${OG_LOCALES[l]}" />`),
+    `<meta property="og:title" content="${esc(m.title)}" />`,
+    `<meta property="og:description" content="${esc(m.description)}" />`,
+    `<meta property="og:image" content="${esc(m.image)}" />`,
+    `<meta property="og:image:width" content="1200" />`,
+    `<meta property="og:image:height" content="630" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
+    `<meta name="twitter:title" content="${esc(m.title)}" />`,
+    `<meta name="twitter:description" content="${esc(m.description)}" />`,
+    `<meta name="twitter:image" content="${esc(m.image)}" />`,
+  ];
+  return lines.join('\n    ');
+}
+
+// The tags of index.html that every page replaces with its own.
+const PAGE_TAG = /^[ \t]*(?:<title>[\s\S]*?<\/title>|<meta (?:name="description"|property="og:[^"]*"|name="twitter:[^"]*")[^>]*>|<link rel="(?:canonical|alternate)"[^>]*>)[ \t]*\r?\n/gm;
+
+/**
+ * A page of a language section: the app's index.html (`shell`, as Vite built
+ * it, with its scripts) with the page's own language and head tags.
+ */
+export function pageHtml(shell: string, m: PageMeta): string {
+  if (!/<html lang="[^"]*"/.test(shell) || !/<\/head>/.test(shell)) throw new Error('index.html: no <html lang> or </head>');
+  let first = true;
+  const body = shell.replace(PAGE_TAG, () => {
+    if (!first) return '';
+    first = false;
+    return `    ${headTags(m)}\n`;
+  });
+  if (first) throw new Error('index.html: no <title> to replace');
+  return body.replace(/<html lang="[^"]*"/, `<html lang="${m.lang}"`);
+}
+
+/** The head of a route's page in a language. */
+export function pageMeta(e: ShareEntry, lang: Lang, path = pagePath(e.route, lang)): PageMeta {
+  if (!/^\/[\w.\-/]*$/.test(e.route)) throw new Error(`bad route ${e.route}`);
+  const alternates: [string, string][] = SHARE_LANGS.map((l) => [l, SITE + pagePath(e.route, l)]);
+  alternates.push(['x-default', SITE + pagePath(e.route, SHARE_LANGS[0])]);
+  return {
+    lang,
+    title: e.title[lang],
+    description: e.description[lang],
+    image: `${SITE}${coverPath(e.cover, lang)}`,
+    path,
+    canonical: SITE + pagePath(e.route, lang),
+    alternates,
+  };
+}
+
+/** One file of the pages: its path under the build folder and its HTML. */
 export interface ShareFile {
   file: string;
   html: string;
 }
 
-/** Every share page, alias and the English front page, as files under the build folder. */
-export function shareFiles(entries: ShareEntry[]): ShareFile[] {
+/** Every page in every language, the aliases and the generic page of each section, as files under the build folder. */
+export function shareFiles(entries: ShareEntry[], shell: string): ShareFile[] {
   const byRoute = new Map(entries.map((e) => [e.route, e]));
   const files: ShareFile[] = [];
-  const put = (e: ShareEntry, lang: Lang, path: string) => files.push({ file: `${path.slice(1)}index.html`, html: sharePage(e, lang, path) });
-  for (const e of entries) for (const l of SHARE_LANGS) put(e, l, sharePath(e.route, l));
+  for (const e of entries) for (const l of SHARE_LANGS) files.push({ file: pageFile(e.route, l), html: pageHtml(shell, pageMeta(e, l)) });
   for (const a of SHARE_ALIASES) {
     if (!/^[a-z][a-z0-9-]*$/.test(a.alias) || RESERVED.includes(a.alias)) throw new Error(`bad alias ${a.alias}`);
     const e = byRoute.get(a.route);
-    if (!e) throw new Error(`alias ${a.alias}: no share page for ${a.route}`);
-    for (const l of SHARE_LANGS) put(e, l, aliasPath(a.alias, l));
+    if (!e) throw new Error(`alias ${a.alias}: no page for ${a.route}`);
+    for (const l of SHARE_LANGS) files.push({ file: pageFile(`/${a.alias}`, l), html: pageHtml(shell, pageMeta(e, l, pagePath(`/${a.alias}`, l))) });
   }
-  put(byRoute.get('#/')!, 'en', '/en/');
+  const home = byRoute.get('/');
+  if (!home) throw new Error('no page for the home route');
+  for (const l of SHARE_LANGS)
+    files.push({ file: shellFile(l), html: pageHtml(shell, { lang: l, title: home.title[l], description: home.description[l], image: `${SITE}${coverPath('home', l)}` }) });
   return files;
+}
+
+/** sitemap-pages.xml: every page in every language, each with its hreflang pairs. */
+export function sitemapXml(entries: ShareEntry[]): string {
+  const urls = entries.flatMap((e) =>
+    SHARE_LANGS.map((l) => {
+      const alt = [...SHARE_LANGS.map((o) => [o, SITE + pagePath(e.route, o)]), ['x-default', SITE + pagePath(e.route, SHARE_LANGS[0])]]
+        .map(([h, u]) => `<xhtml:link rel="alternate" hreflang="${h}" href="${esc(u)}"/>`)
+        .join('');
+      return `  <url><loc>${esc(SITE + pagePath(e.route, l))}</loc>${alt}</url>`;
+    }),
+  );
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n${urls.join('\n')}\n</urlset>\n`;
 }
 
 /** Share of Cyrillic among the letters of a text. */

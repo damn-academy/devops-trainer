@@ -90,7 +90,7 @@ The route is in `src/core/route.ts`. Blocks are listed in route order; a block t
 - Quiz kinds: mcq, multi, order, match, fill-command, predict-output, bugfind, label. Confidence marks are recorded, and the FSRS review queue is built from them.
 - Placement checks, block exams with a protocol, the on-call board, and the career widgets (vacancy reader, answer translator, drills, mock interview, pitch, CV).
 - The flowlab Kanban board with scenarios, charts and a debrief.
-- Tier B: v86 real Linux and a multi-machine lab page (`#/lab/multinode`).
+- Tier B: v86 real Linux and a multi-machine lab page (`/<lang>/lab/multinode`).
 - Bring-your-own AI tutor, with the key encrypted in IndexedDB.
 - PWA offline support.
 
@@ -101,19 +101,23 @@ The route is in `src/core/route.ts`. Blocks are listed in route order; a block t
 - The RV64 track.
 - Splitting the main bundle by block. Today the main chunk is about 4.9 MB, 1.6 MB gzipped.
 
-## Share addresses
+## Language sections and page addresses
 
-Every page of the site has two permanent addresses to give people, one per language, and each shows that page's own preview in its language: its own title, a description from its own text and the cover of the catalog item or section it belongs to, in that language.
+Every language of the site is a section of its own with its own path prefix: Russian pages live under `/ru/`, English ones under `/en/`. Each page has a permanent address in every language, `https://damn.academy/<lang>/<path>`, for example `https://damn.academy/ru/lesson/linux.terminal` and `https://damn.academy/en/lesson/linux.terminal`. The address decides the language of the page; the language switch in the header opens the same page under the other prefix and remembers the choice. The bare root `https://damn.academy/` opens the reader's section: the remembered choice first (the `dt_lang` cookie), then the browser's languages, Russian by default. Adding a language means adding it to `LANGS` in `src/core/i18n.ts` with its texts and a line in each language map of `deploy/nginx.conf`; the router, the prebuilt pages and the tests follow `LANGS`.
 
-- `https://damn.academy/s/<slug>/` is the Russian page and `https://damn.academy/en/s/<slug>/` is the English one. The slug is the app route with slashes turned into dashes: `#/course/deep` becomes `course-deep`, `#/time-machine/task/rollout/v1.2` becomes `time-machine-task-rollout-v1.2`.
-- Short aliases are copies of a share page under a shorter path: `/deep` and `/en/deep`, `/time-machine` and `/en/time-machine` (`SHARE_ALIASES`). `/en/` is the English front page; the Russian front page `/` keeps the preview of `index.html`.
-- A link with `#/` is never given to people: messengers and social networks do not send the fragment to the server, so such a link always shows the Russian preview of the front page.
+Every page at its address shows its own preview in its language: its own title, a description from its own text, the cover of the catalog item or section it belongs to, a canonical address and `hreflang` links to the same page in every language. The build writes such a page for every route, `dist/<lang>/<path>/index.html`, as a copy of the app's `index.html` with the page's own `<head>`, so the page starts the app directly. `/ru/deep` and `/en/deep` are short addresses of Kubernetes Deep Dive (`ROUTE_ALIASES`). An address that is not prebuilt (settings, a lesson section) gets `dist/<lang>/app.html`, the app with the section's generic preview.
 
-The pages are listed from the data in `src/core/share.ts`: every catalog item (hidden ones included), every block, lesson, explainer and exam, every part of a workshop, the help, the sandbox and its emulators, the lab pages, and the Time Machine with its maps, every version, every task, every stop of a task and each stop compared with the previous one. A new course or lesson gets its pages with the next build without any list to edit. `npm run build` writes the HTML (`dist/s/`, `dist/en/s/`, the aliases, `dist/en/index.html`) and fails when two pages share a description or a preview is not in its language.
+Old addresses keep working. The app moved from `#/<path>` routes to paths, and links of the old form are posted on social networks and sent to learners:
+
+- `https://damn.academy/#/<path>` and `https://damn.academy/?lang=en#/<path>` open `/<lang>/<path>`; the app replaces the address on load, because a fragment never reaches the server. The language is the link's `lang`, else the remembered choice, else the browser's.
+- The former share pages `/s/<slug>/` (Russian) and `/en/s/<slug>/` (English) answer with a permanent redirect to the page in their language. The slug is the route with slashes turned into dashes (`course-deep`, `time-machine-task-rollout-v1.2`), and `deploy/nginx.conf` turns it back.
+- `/deep` and `/time-machine` redirect to `/ru/deep` and `/ru/time-machine`; `/w/<id>` and `/en/w/<id>` redirect to the workshop's page.
+
+The pages are listed from the data in `src/core/share.ts`: every catalog item (hidden ones included), every block, lesson, explainer and exam, every part of a workshop, the help, the sandbox and its emulators, the lab pages, and the Time Machine with its maps, every version, every task, every stop of a task and each stop compared with the previous one. A new course or lesson gets its pages with the next build without any list to edit. `npm run build` writes the HTML and fails when two pages share a description or a preview is not in its language.
 
 The pictures are covers: one per catalog item (profession, course, track, workshop, the Time Machine) and one per section (home, help, sandbox, labs), in each language, committed as `public/covers/<id>.ru.jpg` and `public/covers/<id>.en.jpg`. A cover is a screenshot of the item's main page with the interface in that language. A lesson of Kubernetes Deep Dive shows the course's cover, and every Time Machine page shows the Time Machine's, each with its own title and description. `npm run build:covers` takes the covers again from the built app served by `npm run preview`; `COVERS_ONLY=<part of an id>` takes only some. A new catalog item needs its two covers before the test passes. The deploy build takes no screenshots.
 
-`tests/share-pages.test.ts` fails when a kind of route has neither share pages nor a reason in `SHARE_EXCLUDED`, when a catalog item, block, lesson, explainer, exam, workshop part, emulator, lab page or Time Machine page has no share page, when two pages share a description, when a catalog item or section has no cover in either language, when a page does not show its item's cover in its own language, when a preview is in the wrong language or uses the common `og-image.png`, and when `deploy/nginx.conf` would not serve the pages.
+`tests/share-pages.test.ts` fails when a kind of route has neither pages nor a reason in `SHARE_EXCLUDED`, when a catalog item, block, lesson, explainer, exam, workshop part, emulator, lab page or Time Machine page has no page, when two pages share a description, when a catalog item or section has no cover in either language, when a page does not show its item's cover in its own language, when a preview is in the wrong language or uses the common `og-image.png`, when `deploy/nginx.conf` would not serve the pages, and when an old share page or short address would not land on its page in its language. `tests/lang-paths.test.ts` checks the router, the redirect of old `#/` links and that no rendered page links with `#/`.
 
 ## Tests
 

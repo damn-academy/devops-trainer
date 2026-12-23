@@ -15,7 +15,8 @@ const isolation = {
 };
 
 export default defineConfig({
-  base: './',
+  // Absolute: pages live at nested addresses (/ru/lesson/<id>), so assets are named from the site root.
+  base: '/',
   // virtual:dt-manifest: the light course manifest the home page paints from;
   // sw.js + manifest.webmanifest for offline use (design 09 §3.2);
   // every dynamic import retried on a dropped connection (chunk-load.ts).

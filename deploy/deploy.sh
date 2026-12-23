@@ -72,8 +72,9 @@ km -n $ns rollout status deploy/feedback --timeout=300s
 # 4. Public checks: TLS, the index.html of this rollout, isolation headers, routing.
 km -n $ns exec deploy/web -- cat /usr/share/nginx/html/index.html > "$work/built.html"
 for attempt in {1..40}; do
-  if curl --fail --silent --show-error --max-time 30 "https://$DT_HOST/" -o "$work/served.html" && cmp -s "$work/built.html" "$work/served.html"; then
-    headers=$(curl -sI --max-time 30 "https://$DT_HOST/")
+  # The bare root redirects to a language section, so the shell is compared at /index.html.
+  if curl --fail --silent --show-error --max-time 30 "https://$DT_HOST/index.html" -o "$work/served.html" && cmp -s "$work/built.html" "$work/served.html"; then
+    headers=$(curl -sI --max-time 30 "https://$DT_HOST/ru/")
     grep -qi '^cross-origin-embedder-policy: require-corp' <<<"$headers" || { echo 'COEP header missing' >&2; exit 1; }
     grep -qi '^cross-origin-opener-policy: same-origin' <<<"$headers" || { echo 'COOP header missing' >&2; exit 1; }
     code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "https://$DT_HOST/admin")

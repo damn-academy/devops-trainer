@@ -21,8 +21,8 @@ for (const [label, width, height, lang] of [['desktop', 1440, 900, 'ru'], ['phon
     test('pick versions, toggle differences only, follow a replacement', async ({ page }) => {
       const errors = watchErrors(page);
       await open(page, '#/time-machine');
-      await page.locator('.tm-maps-links a[href^="#/time-machine/compare"]').click();
-      await expect(page).toHaveURL(/#\/time-machine\/compare\?v=v0\.2,v1\.36/);
+      await page.locator('.tm-maps-links a[href*="/time-machine/compare"]').click();
+      await expect(page).toHaveURL(/\/(?:ru|en)\/time-machine\/compare\?v=v0\.2,v1\.36/);
       const heads = page.locator('thead .tmc-vhead');
       await expect(heads).toHaveCount(2);
 
@@ -92,7 +92,7 @@ for (const [label, width, height, lang] of [['desktop', 1440, 900, 'ru'], ['phon
       await expect(page).toHaveURL(/compare\?v=v1\.4,v1\.30$/);
       await expect(page.locator('thead .tmc-vhead')).toHaveCount(2);
       // From a column to the version page and to the map slice.
-      await expect(page.locator('th[data-version="v1.30"] a[href="#/time-machine/map?v=v1.30"]')).toHaveCount(1);
+      await expect(page.locator('th[data-version="v1.30"] a[href$="/time-machine/map?v=v1.30"]')).toHaveCount(1);
       await open(page, '#/time-machine/map?v=v1.16');
       await page.locator('a[data-compare]').click();
       await expect(page).toHaveURL(/compare\?v=v1\.16,v1\.37$/);

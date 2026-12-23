@@ -8,6 +8,7 @@
 
 import type { Bi } from '../../core/i18n';
 import type { McqItem, QText, QuizItem, QuizParam } from '../../core/types';
+import { onRouteChange } from '../../core/router';
 
 /** Numbers of one showing: the parameters and every option value, by option id. */
 export type Drawn = Record<string, number>;
@@ -156,7 +157,7 @@ export function instantiate<T extends QuizItem>(item: T, seed?: number): T {
 // A lesson draws its numbers once per visit: a retry or a re-render keeps them,
 // leaving the page and coming back draws new ones.
 const visitSeeds = new Map<string, number>();
-if (typeof window !== 'undefined') window.addEventListener('hashchange', () => visitSeeds.clear());
+if (typeof window !== 'undefined') onRouteChange(() => visitSeeds.clear());
 
 /** The seed of a card's showing in a context: new at each showing on review, once per visit in a lesson, stable elsewhere. */
 export function seedFor(id: string, context: 'lesson' | 'review' | 'placement' | 'exam'): number | undefined {

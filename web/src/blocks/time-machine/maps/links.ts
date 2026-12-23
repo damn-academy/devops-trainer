@@ -1,19 +1,21 @@
-// Addresses the two maps link to. They are plain hash strings so the maps do
-// not depend on the router: #/time-machine/<version>, #/time-machine/map,
-// #/time-machine/landscape and, from milestone 3, #/time-machine/task/<id>.
+// Addresses the two maps link to: /<lang>/time-machine/<version>,
+// /<lang>/time-machine/map, /<lang>/time-machine/landscape and
+// /<lang>/time-machine/task/<id> (or '#/' routes in the standalone Time Machine).
+
+import { localHref } from '../../../core/router';
 
 /** The task pages are in place: task names on the maps link to them. */
 export const TASK_PAGES_READY = true;
 
-export const versionHref = (id: string) => `#/time-machine/${encodeURIComponent(id)}`;
-export const taskHref = (id: string) => `#/time-machine/task/${encodeURIComponent(id)}`;
+export const versionHref = (id: string) => localHref(`#/time-machine/${encodeURIComponent(id)}`);
+export const taskHref = (id: string) => localHref(`#/time-machine/task/${encodeURIComponent(id)}`);
 
 export function mapHref(q: { feature?: string; v?: string } = {}): string {
-  return `#/time-machine/map${query(q)}`;
+  return localHref(`#/time-machine/map${query(q)}`);
 }
 
 export function landscapeHref(q: { project?: string; year?: number } = {}): string {
-  return `#/time-machine/landscape${query(q)}`;
+  return localHref(`#/time-machine/landscape${query(q)}`);
 }
 
 function query(q: Record<string, string | number | undefined>): string {
@@ -21,7 +23,7 @@ function query(q: Record<string, string | number | undefined>): string {
   return p.length ? `?${p.map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`).join('&')}` : '';
 }
 
-/** The query part of a hash ('#/time-machine/map?feature=crd' → { feature: 'crd' }). */
+/** The query of an address ('?feature=crd' or '#/time-machine/map?feature=crd' → { feature: 'crd' }). */
 export function hashQuery(hash: string): Record<string, string> {
   const i = hash.indexOf('?');
   const out: Record<string, string> = {};

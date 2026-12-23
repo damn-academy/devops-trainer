@@ -7,7 +7,7 @@ import { homePage } from '../src/app/home';
 import { routeNeeds } from '../src/app/route-needs';
 import { setLang } from '../src/core/i18n';
 import { productById, visibleProducts } from '../src/core/products';
-import { href, parseRoute } from '../src/core/router';
+import { href, localHref, parseRoute } from '../src/core/router';
 
 afterEach(() => {
   setLang('ru');
@@ -16,8 +16,8 @@ afterEach(() => {
 
 describe('the Projects section', () => {
   it('has its own address, painted from the manifest', () => {
-    expect(parseRoute('#/projects')).toEqual({ name: 'projects' });
-    expect(href({ name: 'projects' })).toBe('#/projects');
+    expect(parseRoute(localHref('#/projects'))).toEqual({ name: 'projects' });
+    expect(href({ name: 'projects' })).toBe(localHref('#/projects'));
     expect(routeNeeds({ name: 'projects' }, { lessonBlock: () => undefined })).toEqual({ kind: 'manifest' });
   });
 
@@ -32,12 +32,12 @@ describe('the Projects section', () => {
       const home = homePage().el;
       const section = home.querySelector('.catalog-projects')!;
       expect(section.querySelector('h2')?.textContent).toBe(lang === 'ru' ? 'Проекты' : 'Projects');
-      expect([...section.querySelectorAll('a.catalog-tile')].map((a) => a.getAttribute('href'))).toEqual(['#/time-machine']);
+      expect([...section.querySelectorAll('a.catalog-tile')].map((a) => a.getAttribute('href'))).toEqual([localHref('#/time-machine')]);
       // The courses shelf keeps only courses.
-      expect(home.querySelector('.catalog-shelf a.catalog-tile[href="#/time-machine"]')).toBeNull();
+      expect(home.querySelector('.catalog-shelf a.catalog-tile[href$="/time-machine"]')).toBeNull();
       const page = projectsPage().el;
       expect(page.querySelector('h1')?.textContent).toBe(lang === 'ru' ? 'Проекты' : 'Projects');
-      expect([...page.querySelectorAll('a.catalog-tile')].map((a) => a.getAttribute('href'))).toEqual(['#/time-machine']);
+      expect([...page.querySelectorAll('a.catalog-tile')].map((a) => a.getAttribute('href'))).toEqual([localHref('#/time-machine')]);
       expect(page.textContent).toContain(productById('time-machine')!.card![lang]);
     });
   }

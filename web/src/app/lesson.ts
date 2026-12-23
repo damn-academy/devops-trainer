@@ -15,7 +15,7 @@ import { renderInline } from '../core/markdown';
 import { clear, h, icon } from '../core/dom';
 import { bi, lang, t, UI } from '../core/i18n';
 import { registry } from '../core/registry';
-import { href } from '../core/router';
+import { href, rerender } from '../core/router';
 import { store } from '../core/store';
 import type { Level, Mounted, Section, TextSection } from '../core/types';
 import { emptyState, levelBadge, levelFor, setDescription, setTitle, sourcesBlock, type Page } from './common';
@@ -282,7 +282,7 @@ export function lessonPage(id: string, focusSection?: string): Page {
         h('span.muted', {}, `${t(bi('Урок', 'Lesson'))} ${index + 1} / ${total}`),
         presenter ? h('span.badge.presenter-badge', {}, t(PRESENTER_UI.mode)) : null,
         presenter && planOf(lesson.id) ? h('a.small', { href: href(planOf(lesson.id)!) }, t(PRESENTER_UI.plan)) : null,
-        presenter ? presenterToggle(() => window.dispatchEvent(new HashChangeEvent('hashchange'))) : null,
+        presenter ? presenterToggle(rerender) : null,
       ),
       presenter && lesson.presenter ? presenterAside({ note: lesson.presenter }) : null,
       bar,

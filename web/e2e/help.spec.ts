@@ -26,24 +26,24 @@ test.describe('help page and local lab page', () => {
   test('the «?» link opens the help page and its contents scroll to a section', async ({ page }) => {
     const errors = watchErrors(page);
     await open(page, '#/courses');
-    await page.locator('.lang-switch button', { hasText: 'RU' }).click();
+    await page.locator('.lang-switch a', { hasText: 'RU' }).click();
     const help = page.locator('.top-tools a.help-btn');
     await expect(help).toHaveAttribute('aria-label', 'Справка');
     await expect(help).toHaveAttribute('title', 'Справка');
     await help.focus();
     await page.keyboard.press('Enter');
-    await expect(page).toHaveURL(/#\/about$/);
+    await expect(page).toHaveURL(/\/(?:ru|en)\/about$/);
     await expect(page.locator('main#main h1')).toHaveText('Справка');
     await expect(page.locator('.top-tools a.help-btn')).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('dialog')).toHaveCount(0);
-    await page.locator('.ab-faq a[href="#/about/use/progress"]').click();
-    await expect(page).toHaveURL(/#\/about\/use\/progress$/);
+    await page.locator('.ab-faq a[href$="/about/use/progress"]').click();
+    await expect(page).toHaveURL(/\/(?:ru|en)\/about\/use\/progress$/);
     await expect.poll(() => underBar(page, '#ab-use-progress')).toBe(true);
     // The same link again only scrolls.
     await page.evaluate(() => window.scrollTo(0, 0));
-    await page.locator('.ab-faq a[href="#/about/use/progress"]').click();
+    await page.locator('.ab-faq a[href$="/about/use/progress"]').click();
     await expect.poll(() => underBar(page, '#ab-use-progress')).toBe(true);
-    await page.locator('#ab-use-lab a[href="#/local-lab"]').click();
+    await page.locator('#ab-use-lab a[href$="/local-lab"]').click();
     await expect(page.locator('main#main h1')).toHaveText('Лаборатория на своём компьютере');
     await expect(page.locator('#ll-needs tbody tr')).toHaveCount(6);
     expect(errors).toEqual([]);
@@ -53,10 +53,10 @@ test.describe('help page and local lab page', () => {
     await open(page, '#/about/deploy');
     await expect.poll(() => underBar(page, '#ab-deploy')).toBe(true);
     await open(page, '#/help');
-    await expect(page).toHaveURL(/#\/about$/);
+    await expect(page).toHaveURL(/\/(?:ru|en)\/about$/);
     await expect(page.locator('.ab-toc')).toBeVisible();
     await open(page, '#/courses');
-    await page.locator('footer .foot-links a[href="#/about/contribute"]').click();
+    await page.locator('footer .foot-links a[href$="/about/contribute"]').click();
     await expect.poll(() => underBar(page, '#ab-contribute')).toBe(true);
   });
 
@@ -71,8 +71,8 @@ test.describe('help page and local lab page', () => {
 
   test('settings link to the lab page and the help', async ({ page }) => {
     await open(page, '#/settings');
-    await expect(page.locator('section[data-id="about"] a[href="#/about"]')).toBeVisible();
-    await page.locator('section[data-id="local-lab"] a[href="#/local-lab"]').click();
+    await expect(page.locator('section[data-id="about"] a[href$="/about"]')).toBeVisible();
+    await page.locator('section[data-id="local-lab"] a[href$="/local-lab"]').click();
     await expect(page.locator('.local-lab')).toBeVisible();
   });
 

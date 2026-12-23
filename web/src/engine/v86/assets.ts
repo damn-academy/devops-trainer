@@ -5,6 +5,7 @@
 import type { BootSnapshot } from './boot-snapshot';
 
 import wasmUrl from 'v86/build/v86.wasm?url';
+import { siteRoot } from '../../core/site-root';
 
 export interface AssetManifest {
   schema: 'dt.v86-assets/v1';
@@ -23,7 +24,7 @@ export const WASM_BYTES = 2_007_347;
 /** The emulator worker script (libv86 bundled), uncompressed. */
 export const WORKER_BYTES = 360_000;
 
-const base = () => (typeof document !== 'undefined' ? document.baseURI : 'http://localhost/');
+const base = () => siteRoot();
 
 export function assetUrl(file: string): string {
   return new URL(`v86/${file}`, base()).href;

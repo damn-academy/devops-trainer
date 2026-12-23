@@ -12,7 +12,7 @@
 import './about.css';
 import { h } from '../core/dom';
 import { bi, t, type Bi } from '../core/i18n';
-import { href } from '../core/router';
+import { currentPath, href } from '../core/router';
 import { emptyState, prose, setTitle, type Page } from './common';
 import { ABOUT_LEDE } from './page-texts';
 import { ABOUT_PAGES, ABOUT_TITLE, type AboutPageDef, type AboutPageId } from './about-content';
@@ -205,7 +205,7 @@ function jump(part: AboutPageId | undefined, section: string | undefined, label:
     {
       href: target,
       onclick: (e: Event) => {
-        if (location.hash !== target) return;
+        if (location.pathname !== target && location.hash !== target) return;
         e.preventDefault();
         const el = part ? root().querySelector<HTMLElement>(`#${anchor(part, section)}`) : root();
         el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -249,8 +249,8 @@ function part(pg: AboutPageDef): HTMLElement {
 export function aboutPage(id: string | undefined, section?: string): Page {
   const pg = id ? ABOUT_PAGES.find((x) => x.id === id) : undefined;
   if (id && !pg) return { el: emptyState(bi('Такого раздела справки нет', 'There is no such part of the help'), undefined, { label: bi('Открыть справку', 'Open help'), href: aboutHref() }) };
-  // #/help is the same page; the address bar shows the canonical #/about.
-  if (typeof location !== 'undefined' && location.hash.startsWith('#/help')) history.replaceState(null, '', aboutHref(pg?.id, section));
+  // /help is the same page; the address bar shows the canonical /about.
+  if (typeof location !== 'undefined' && currentPath().startsWith('/help')) history.replaceState(null, '', aboutHref(pg?.id, section));
   setTitle(pg ? `${t(pg.title)} · ${t(ABOUT_TITLE)}` : t(ABOUT_TITLE));
   let el!: HTMLElement;
   el = h(

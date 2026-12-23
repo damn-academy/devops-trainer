@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { href, parseRoute } from '../src/core/router';
+import { href, localHref, parseRoute } from '../src/core/router';
 import { routeNeeds } from '../src/app/route-needs';
 import { productById, productRoute } from '../src/core/products';
 import { compareVersions, eraOf, VERSIONS } from '../src/blocks/time-machine/data/versions';
@@ -31,10 +31,10 @@ const clock = { now: () => '2026-12-13T00:00:00Z' };
 
 describe('time machine routes', () => {
   it('parses the timeline and version pages and round-trips', () => {
-    for (const c of ['#/time-machine', '#/time-machine/v0.4', '#/time-machine/v1.37']) expect(href(parseRoute(c))).toBe(c);
-    expect(parseRoute('#/time-machine/v1.5')).toEqual({ name: 'time-machine', version: 'v1.5' });
-    expect(parseRoute('#/time-machine/latest').name).toBe('notfound');
-    expect(parseRoute('#/time-machine/v1.5/x').name).toBe('notfound');
+    for (const c of [localHref('#/time-machine'), localHref('#/time-machine/v0.4'), localHref('#/time-machine/v1.37')]) expect(href(parseRoute(c))).toBe(c);
+    expect(parseRoute(localHref('#/time-machine/v1.5'))).toEqual({ name: 'time-machine', version: 'v1.5' });
+    expect(parseRoute(localHref('#/time-machine/latest')).name).toBe('notfound');
+    expect(parseRoute(localHref('#/time-machine/v1.5/x')).name).toBe('notfound');
     expect(routeNeeds({ name: 'time-machine', version: 'v1.5' }, { lessonBlock: () => undefined })).toEqual({ kind: 'pages' });
   });
   it('is a visible tool in the infra category', () => {

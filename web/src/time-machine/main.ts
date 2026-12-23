@@ -15,10 +15,13 @@ import '../styles/app.css';
 import '../styles/widgets.css';
 
 import { initLang } from '../core/i18n';
+import { useHashRoutes } from '../core/router';
 import { setTitleSuffix } from '../app/page-head';
 import { site } from '../blocks/time-machine/pages';
 import { startTimeMachine } from './shell';
 
+// Served from any folder without a server that knows the routes: '#/' routes.
+useHashRoutes();
 initLang();
 site.standalone = true;
 setTitleSuffix(null);

@@ -146,11 +146,12 @@ rm -rf "${MIRROR_CACHE:-$HOME/.cache/damn-academy-mirror}"
 scp -q -o BatchMode=yes "$work/new.md5" "$MIRROR_SSH:$MIRROR_DIR/$rel.new/.manifest.md5"
 remote "set -e; cd '$MIRROR_DIR'; rm -rf '$rel'; mv '$rel.new' '$rel'; ln -sfn '$rel' html.next; mv -T html.next html
   ls -1dt releases/* | grep -v -x '$rel' | tail -n +2 | xargs -r rm -rf"
-# 5. The mirror answers with the same page and the isolation headers v86 needs.
+# 5. The mirror answers with the same app shell (/index.html; the bare root
+#    redirects to a language section) and the isolation headers v86 needs.
 pexec cat $html/index.html > "$work/built.html"
 for attempt in {1..12}; do
-  if curl -fsS --max-time 30 "https://$MIRROR_DOMAIN/" -o "$work/served.html" && cmp -s "$work/built.html" "$work/served.html"; then
-    headers=$(curl -sI --max-time 30 "https://$MIRROR_DOMAIN/")
+  if curl -fsS --max-time 30 "https://$MIRROR_DOMAIN/index.html" -o "$work/served.html" && cmp -s "$work/built.html" "$work/served.html"; then
+    headers=$(curl -sI --max-time 30 "https://$MIRROR_DOMAIN/ru/")
     grep -qi '^cross-origin-embedder-policy: require-corp' <<<"$headers" || { echo 'mirror: COEP header missing' >&2; exit 1; }
     code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 "https://$MIRROR_DOMAIN/api/feedback/cert/key")
     [[ $code == 200 ]] || { echo "mirror: the feedback proxy answered $code" >&2; exit 1; }

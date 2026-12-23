@@ -32,7 +32,7 @@ it.each(['ru', 'en'] as const)('renders modules and original summaries in %s', l
     .toEqual(SCITHINK_MODULES.map(m => m.title[lang]));
   expect(page.el.querySelectorAll('.course-card')).toHaveLength(12);
   for (const lesson of SCITHINK_LESSONS) {
-    const card = page.el.querySelector('a[href="#/lesson/' + lesson.id + '"]');
+    const card = page.el.querySelector('a[href$="/lesson/' + lesson.id + '"]');
     expect(card?.textContent).toContain(lesson.summary![lang]);
   }
 });

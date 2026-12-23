@@ -2,7 +2,7 @@ import { copyText, downloadFile, h } from '../../core/dom';
 import { bi, lang, t } from '../../core/i18n';
 import { PRODUCTS, productById } from '../../core/products';
 import { registry } from '../../core/registry';
-import { parseRoute } from '../../core/router';
+import { currentPath, onRouteChange, parseRoute } from '../../core/router';
 import { store } from '../../core/store';
 import type { Level, QText, QuizGrade, QuizItem } from '../../core/types';
 import { currentTask, templateTask, templateDraft, documentDraft, terminalTail, vocabulary, where } from './context';
@@ -30,7 +30,7 @@ export function plainConcepts(text: string | undefined): string | undefined {
   return text?.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_, id: string, label?: string) => label ?? (registry.concepts.get(id) ? t(registry.concepts.get(id)!.term) : id));
 }
 function contextLesson(o: ExternalOptions) {
-  const route = parseRoute(typeof location === 'undefined' ? '' : location.hash);
+  const route = parseRoute(currentPath());
   return where().lesson || (o.lessonId && registry.lessons.get(o.lessonId)) || (route.name === 'explainer' ? [...registry.lessons.values()].find(l => l.sections.some(s => s.kind === 'explainer' && s.explainer === route.id)) : undefined) || undefined;
 }
 /** Named like the task document (`finance.runway.task-1.txt`) so prompts from different lessons and questions do not pile up as `prompt.txt`. */
@@ -78,7 +78,8 @@ export function openExternalPanel(o: ExternalOptions = {}): void {
   const context = externalContext(o);
   textarea.value = packExternalPrompt(context);
   const status = h('p.small', { role: 'status' });
-  const close = () => { dialog.remove(); window.removeEventListener('hashchange', close); closeActive = undefined; previous?.focus(); };
+  let offRoute = (): void => undefined;
+  const close = () => { dialog.remove(); offRoute(); closeActive = undefined; previous?.focus(); };
   closeActive = close;
   const sanitized = () => {
     const value = maskSecrets(textarea.value);
@@ -117,7 +118,7 @@ export function openExternalPanel(o: ExternalOptions = {}): void {
     h('p.small', {}, t(context.draft?.trim() ? bi('Проверьте запрос перед отправкой. Можно изменить текст, удалить разделы с черновиками карточек и написать, что вы хотите понять.', 'Review the prompt before sharing. You can edit it, remove card draft sections and describe what you want to understand.') : bi('Проверьте запрос перед отправкой. Можно изменить текст и написать, что вы хотите понять.', 'Review the prompt before sharing. You can edit it and describe what you want to understand.'))),
     textarea, buttons, status, h('button.btn.ghost', { type: 'button', onclick: close }, t(bi('Закрыть', 'Close'))));
   dialog.addEventListener('cancel', e => { e.preventDefault(); close(); });
-  window.addEventListener('hashchange', close);
+  offRoute = onRouteChange(close);
   document.body.append(dialog);
   dialog.showModal();
   textarea.focus();
@@ -180,7 +181,7 @@ export function answeredQuiz(item: QuizItem, answer: unknown, grade: QuizGrade, 
   }
   const task = [t(item.prompt), item.kind === 'bugfind' ? item.code : item.kind === 'predict-output' ? item.command : item.kind === 'fill-command' ? item.template : ''].filter(Boolean).join('\n');
   // Items of a language lesson often carry no lesson reference; the page they were answered on is that lesson.
-  const lessonId = item.refs?.lesson ?? (typeof location !== 'undefined' ? /#\/lesson\/([^?/#]+)/.exec(location.hash)?.[1] : undefined);
+  const lessonId = item.refs?.lesson ?? (typeof location !== 'undefined' ? /^\/lesson\/([^?/#]+)/.exec(currentPath())?.[1] : undefined);
   const want = right
     ? t(languageLesson(lessonId)
       ? bi('Мой ответ верный, но я хочу разобраться глубже: почему здесь именно эта форма, как её говорят в живой речи и в каких ещё фразах она мне пригодится.', 'I answered correctly but want to go deeper: why this form is used here, how people say it in real speech and in which other sentences I can use it.')

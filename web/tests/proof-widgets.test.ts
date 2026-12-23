@@ -18,6 +18,7 @@ import { listDisputes } from '../src/engine/refcompare/disputes';
 import { buildGapExercise } from '../src/engine/textkit/gaps';
 import { textById } from '../src/engine/textkit/samples';
 import { exerciseSeed, inject } from '../src/engine/textkit/inject';
+import { localHref } from '../src/core/router';
 
 const events: unknown[] = [];
 let completed = 0;
@@ -248,10 +249,10 @@ describe('platform wiring', () => {
     expect([...page.querySelectorAll('.course-module h2')].map((x) => x.textContent).join(' ')).toContain('Пунктуация');
     expect(page.querySelectorAll('.course-module.coming')).toHaveLength(2);
     // Modules 1, 2 and 4 offer their check to an experienced proofreader before the lessons.
-    expect(page.querySelectorAll('.course-module p.small a[href^="#/exam/proofreader.m"]').length).toBe(3);
+    expect(page.querySelectorAll('.course-module p.small a[href*="/exam/proofreader.m"]').length).toBe(3);
     expect(page.querySelectorAll('.course-card:not(.course-exam)').length).toBe(block.lessons.length);
     expect(page.querySelectorAll('.course-card.course-exam')).toHaveLength(3);
-    expect(page.querySelector('.crumbs a')!.getAttribute('href')).toBe('#/professions');
+    expect(page.querySelector('.crumbs a')!.getAttribute('href')).toBe(localHref('#/professions'));
   });
   it('gives every punctuation lesson a sample text that has marks of its rules', () => {
     for (const id of registry.blocks.get('proofreader')!.lessons.filter((x) => x.startsWith('proofreader.punct-'))) {

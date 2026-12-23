@@ -12,6 +12,7 @@ import type { Mounted } from '../../core/types';
 import { ROLE_LABEL, type Token } from './anatomy';
 import { isWidget, type Block, type GoalFacts, type Stage, type Text, type WorkshopDef } from './types';
 import './workshop.css';
+import { currentQuery } from '../../core/router';
 
 const UI = {
   steps: bi("Шаги", 'Steps'),
@@ -56,7 +57,7 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
       start.disabled = false;
     });
   });
-  if (def.autostart || /[?&]autostart=1/.test(location.hash)) start.click();
+  if (def.autostart || /[?&]autostart=1/.test(currentQuery())) start.click();
 
   async function boot() {
     const stage: Stage<F> = def.stage();

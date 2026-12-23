@@ -7,6 +7,7 @@ import { setLang } from '../src/core/i18n';
 import { MemoryBackend, store } from '../src/core/store';
 import { coursePage } from '../src/app/course-page';
 import { lessonPage } from '../src/app/lesson';
+import { localHref } from '../src/core/router';
 
 const files = import.meta.glob<string>('../src/blocks/{strategy,pr}/*.md', { query: '?raw', import: 'default', eager: true });
 beforeAll(async () => { await store.init(new MemoryBackend()); });
@@ -36,13 +37,13 @@ for (const course of ['strategy', 'pr']) {
     expect(page.querySelector('h1')?.textContent).toBe(productById(course)!.title[lang]);
     expect(page.querySelector('.lede')?.textContent).toBe(productById(course)!.subtitle![lang]);
     expect([...page.querySelectorAll('.course-module > h2')].map(el => el.textContent)).toEqual(block.modules!.map(module => module.title[lang]));
-    expect([...page.querySelectorAll('.course-card')].map(el => el.getAttribute('href'))).toEqual(block.lessons.map(id => `#/lesson/${id}`));
+    expect([...page.querySelectorAll('.course-card')].map(el => el.getAttribute('href'))).toEqual(block.lessons.map(id => localHref(`#/lesson/${id}`)));
     if (lang === 'en') expect(page.textContent).not.toMatch(/[а-яё]/i);
     for (const [index, id] of block.lessons.entries()) {
       const lesson = registry.lessons.get(id)!;
       const view = lessonPage(id);
       expect(view.el.querySelector('.lede')?.textContent?.replace(/\s/g, ' ')).toBe(lesson.summary![lang]);
-      expect([...view.el.querySelectorAll('.lesson-nav a')].map(el => el.getAttribute('href'))).toEqual([...(index > 0 ? [`#/lesson/${block.lessons[index - 1]}`] : []), block.lessons[index + 1] ? `#/lesson/${block.lessons[index + 1]}` : '#/courses']);
+      expect([...view.el.querySelectorAll('.lesson-nav a')].map(el => el.getAttribute('href'))).toEqual([...(index > 0 ? [localHref(`#/lesson/${block.lessons[index - 1]}`)] : []), block.lessons[index + 1] ? localHref(`#/lesson/${block.lessons[index + 1]}`) : localHref('#/courses')]);
       view.dispose?.();
     }
   });
