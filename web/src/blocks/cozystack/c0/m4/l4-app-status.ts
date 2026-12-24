@@ -109,21 +109,10 @@ Which command should you run next?`),
   },
 ];
 
+// Only the change itself: the question right after it shows the first steps of the route
+// (kubectl get hr and get jobs), so the lesson does not print that output twice (persona round 24.12.2026).
 const STALL = `$ kubectl patch postgreses.apps.cozystack.io -n tenant-academy orders --type=merge -p '{"spec":{"resourcesPreset":"t1.small"}}'
-postgres.apps.cozystack.io/orders patched
-
-# Three minutes later the upgrade has not moved: diagnose from the app down
-
-$ kubectl get hr -n tenant-academy postgres-orders
-NAME              AGE   READY     STATUS
-postgres-orders   20m   Unknown   Running 'upgrade' action with timeout of 10m0s
-
-$ kubectl get jobs -n tenant-academy
-NAME                                     STATUS     COMPLETIONS   DURATION   AGE
-postgres-orders-collation-repair         Complete   1/1           12s        18m
-postgres-orders-collation-repair-start   Complete   1/1           10s        18m
-postgres-orders-init-job                 Complete   1/1           12s        18m
-postgres-orders-preflight                Running    0/1           58s        58s`;
+postgres.apps.cozystack.io/orders patched`;
 
 const CAUSE = `$ kubectl get events -n tenant-academy --field-selector involvedObject.name=postgres-orders-preflight --sort-by=.lastTimestamp | tail -3
 51s         Warning   FailedCreate       job/postgres-orders-preflight   Error creating: pods "postgres-orders-preflight-swz99" is forbidden: exceeded quota: tenant-quota-allocated, requested: limits.cpu=1, used: limits.cpu=5750m, limited: limits.cpu=6

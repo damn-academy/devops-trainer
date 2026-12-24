@@ -100,11 +100,16 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
       const d = steps.querySelector('.cl-drawer');
       if (d) steps.scrollTop += d.getBoundingClientRect().top - steps.getBoundingClientRect().top - 48;
     });
-    const open = (i: number) => {
+    // A mouse click on «Дальше» or a part number gives the keyboard back to where the learner
+    // works: the redrawn panel dropped the focused button, and the next keys went to the page
+    // (persona round 24.12.2026). A keyboard press keeps the focus in the panel, on the new title.
+    const open = (i: number, e?: MouseEvent) => {
       current = i;
       sessionStorage.setItem(def.partKey, String(i));
       render();
       steps.scrollTop = 0;
+      if (e && e.detail > 0) stage.focus?.();
+      else if (e) (steps.querySelector('.cl-part-title') as HTMLElement | null)?.focus({ preventScroll: true });
     };
     const render = () => {
       listeners = [];
@@ -113,7 +118,7 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
       steps.append(h('nav.cl-parts', { 'aria-label': t(UI.parts) }, ...pages.map((p, i) => {
         const all = p.goals.length > 0 && p.goals.every((g) => done.has(g.id));
         const b = h('button.cl-part-tab', { type: 'button', 'aria-current': i === current ? 'step' : undefined, 'data-done': all ? '1' : undefined, title: t(p.title), 'aria-label': `${p.isIntro ? '0' : String(i - offset + 1)}. ${t(p.title)}` }, p.isIntro ? '0' : String(i - offset + 1)) as HTMLButtonElement;
-        b.addEventListener('click', () => open(i));
+        b.addEventListener('click', (e) => open(i, e));
         return b;
       })));
       const file = drawerFile && def.files?.[drawerFile];
@@ -123,7 +128,7 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
         steps.append(h('section.cl-drawer', { 'aria-label': t(file.title) }, h('div.cl-drawer-head', {}, h('b', {}, t(file.title)), close), file.widget.widget(ctx)));
       }
       const p = pages[current];
-      steps.append(h('h2.cl-part-title', {}, inlineCode(p.isIntro ? t(p.title) : `${current - offset + 1}. ${t(p.title)}`)));
+      steps.append(h('h2.cl-part-title', { tabindex: -1 }, inlineCode(p.isIntro ? t(p.title) : `${current - offset + 1}. ${t(p.title)}`)));
       if (!p.isIntro) steps.append(h('p.small.muted', {}, t(UI.minutes).replace('{m}', p.minutes)));
       for (const b of p.body) steps.append(block(b));
       if (p.isIntro) {
@@ -155,7 +160,7 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
         const complete = p.goals.length > 0 && p.goals.every((g) => done.has(g.id));
         if (complete) steps.append(h('p.small.cl-part-done', { role: 'status' }, t(UI.partDone)));
         const next = h(complete ? 'button.btn.small.primary.cl-next' : 'button.btn.small.cl-next', { type: 'button' }, `${t(UI.next)} ${t(pages[current + 1].title)}`) as HTMLButtonElement;
-        next.addEventListener('click', () => open(current + 1));
+        next.addEventListener('click', (e) => open(current + 1, e));
         steps.append(next);
       }
     };

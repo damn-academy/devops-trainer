@@ -41,6 +41,10 @@ interface Runtime {
   awaitingLogin?: boolean;
   /** A resumed guest is rebooting: what it listened on before is not what it will serve. */
   rebooting?: boolean;
+  /** Until the first login prompt of a boot, the boot's root shell is kept off the console. */
+  hideShell?: boolean;
+  /** An unfinished line held back while the boot's shell is hidden. */
+  held?: string;
 }
 const runtimes = new Map<string, Runtime>();
 let active: Runtime | undefined;
@@ -69,6 +73,32 @@ function stop(r: Runtime, save = true) {
   if (active === r) active = undefined;
 }
 const print = (r: Runtime, text: string) => { for (const f of r.listeners) f(text); };
+
+// The lab image logs root in on ttyS0 at boot, and the runtime starts the login loop from that
+// shell. Its lines («login[…]: root login on 'ttyS0'», «lab:~#», the exec of the login loop)
+// looked like somebody's open root session (persona round 24.12.2026). A real VM's console shows
+// the boot and then a login prompt, so these lines are dropped until that prompt appears.
+const ANSI = /\x1b\][^\x07]*\x07|\x1b\[[0-9;?]*[A-Za-z]/g;
+const SHELL_LINE = /root login on|^[\w.@-]+:[~/][^#$]*[#$] |while :; do \/bin\/login; done/;
+const LOGIN_PROMPT = /(?:^|[\r\n])(?:[\w.-]+ )?login: ?$/;
+/** What of a boot's output the console shows while the boot's shell is hidden. */
+export function bootConsoleText(r: { hideShell?: boolean; held?: string }, text: string): string {
+  if (!r.hideShell) return text;
+  const all = (r.held ?? '') + text;
+  const parts = all.split(/(?<=\n)/);
+  const last = parts[parts.length - 1].endsWith('\n') ? '' : parts.pop()!;
+  let out = '';
+  for (const line of parts) if (!SHELL_LINE.test(line.replace(ANSI, ''))) out += line;
+  if (LOGIN_PROMPT.test(last.replace(ANSI, ''))) {
+    // The login prompt ends the boot: the rest of the line (a hidden prompt and the echoed loop) goes.
+    const clean = last.replace(ANSI, '');
+    const at = clean.search(/(?:[\w.-]+ )?login: ?$/);
+    out += clean.slice(at);
+    r.hideShell = false;
+    r.held = '';
+  } else r.held = last;
+  return out;
+}
 const decode = (value: string) => new TextDecoder().decode(Uint8Array.from(atob(value), c => c.charCodeAt(0)));
 async function userData(kube: Kube, vmi: Obj): Promise<{ data: string; keys: string[] }> {
   let data = '';
@@ -162,6 +192,8 @@ async function boot(r: Runtime, kube: Kube, vmi: Obj) {
   const vmUid = (vmi.metadata.ownerReferences ?? []).find((o: Obj) => o.kind === 'VirtualMachine')?.uid ?? r.uid;
   const m = new V86Machine({ id: `cozy-${r.uid}`, profile: 'lab-node', assets, memoryMB: 128, stateKey: `${sessionKey}-${r.ns}-${r.name}-${vmUid}`, onReboot: 'media', disks: sizes.slice(0, 2).map((sizeMB, i) => ({ slot: i ? 'hdb' : 'hda', sizeMB })), bootCache: true, identity: { hostname: r.name, ip: `${r.ip}/16`, mac: vmi.status?.interfaces?.[0]?.mac } });
   r.machine = m;
+  r.hideShell = true;
+  r.held = '';
   const sw = new L2Switch();
   const host = r.host = new LabHost();
   const gateway = r.ip.split('.').slice(0, 2).join('.') + '.255.254';
@@ -179,7 +211,7 @@ async function boot(r: Runtime, kube: Kube, vmi: Obj) {
       for (const f of r.logins) f(login[1]);
       r.tail = '';
     }
-    print(r, text.replace(/\x1eCOZY_LOGIN:[^\r\n]+\r?\n/g, ''));
+    print(r, bootConsoleText(r, text.replace(/\x1eCOZY_LOGIN:[^\r\n]+\r?\n/g, '')));
   });
   m.on(e => {
     const record = e.record as { line?: string; cmd?: string } | undefined;
@@ -219,6 +251,7 @@ async function boot(r: Runtime, kube: Kube, vmi: Obj) {
   // console to the boot's root shell again (personas C1 round 2, 18.12.2026); the loop asks again,
   // after a timeout and after the learner logs out, as getty respawned by init does.
   const loginPrompt = () => { r.awaitingLogin = true; m.write("exec sh -c 'while :; do /bin/login; done'\r", false); };
+  m.on(e => { if (e.t === 'machine.reboot') { r.hideShell = true; r.held = ''; } });
   m.on(e => { if (e.t === 'machine.reboot') void configure().then(() => { r.rebooting = false; loginPrompt(); }).catch(e => print(r, `${String(e)}\r\n`)); });
   if (m.resumed) {
     // A replacement VMI has a new pod IP/MAC. Keep its guest files, but

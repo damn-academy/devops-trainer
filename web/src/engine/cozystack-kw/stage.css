@@ -39,6 +39,12 @@ body.ckl-open { overflow: hidden; }
 .ckl-panel { min-height: 0; min-width: 0; display: flex; flex-direction: column; }
 .ckl-console iframe { flex: 1; width: 100%; min-height: 0; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
 .ckl-term .cl-pane { flex: 1; }
+/* The lab does not load cloudlab.css, so the pane header lays out its parts here:
+   the title, the exit-key hint on the right and the Ctrl+C hint after it, each apart. */
+.ckl-term .cl-pane-title { display: flex; align-items: baseline; gap: .75rem; flex-wrap: wrap; }
+.ckl-term .cl-pane-leave { margin-left: auto; font-size: .85em; color: var(--ink-2); }
+.ckl-term .cl-pane-hint { font-weight: 600; }
+.ckl-term .cl-pane-leave + .cl-pane-hint:not([hidden]) { margin-left: 0; }
 .ckl-exam { min-height: 640px; height: 80vh; }
 /* On a narrow screen the nodes stack above the console, so the exam box grows
    with its content instead of a fixed height: the console then cannot spill
