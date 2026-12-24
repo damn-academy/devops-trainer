@@ -17,6 +17,7 @@ import { M3_QUIZ } from '../src/blocks/cozystack/c0/m3';
 import { M4_QUIZ } from '../src/blocks/cozystack/c0/m4';
 import { M5_QUIZ } from '../src/blocks/cozystack/c0/m5';
 import { M6_QUIZ } from '../src/blocks/cozystack/c0/m6';
+import { FINAL_QUIZ } from '../src/blocks/cozystack/c0/final';
 import { lintPlacement } from '../src/engine/quiz/placement';
 import type { Facts, QuizItem } from '../src/core/types';
 import type { CozyFacts, CozyStepFacts } from '../src/engine/cozystack-kw/lab-types';
@@ -151,7 +152,7 @@ describe('the C0 level check', () => {
 describe('C0 concepts', () => {
   it('asks about every concept the course introduces in at least two questions', () => {
     const introduced = new Set(C0_LESSONS.flatMap((l) => l.introduces));
-    const items: QuizItem[] = [...M1_QUIZ, ...M2_QUIZ, ...M3_QUIZ, ...M4_QUIZ, ...M5_QUIZ, ...M6_QUIZ];
+    const items: QuizItem[] = [...M1_QUIZ, ...M2_QUIZ, ...M3_QUIZ, ...M4_QUIZ, ...M5_QUIZ, ...M6_QUIZ, ...FINAL_QUIZ];
     const count = new Map<string, number>();
     for (const q of items) for (const c of new Set(q.concepts ?? [])) count.set(c, (count.get(c) ?? 0) + 1);
     const thin = [...introduced].filter((c) => (count.get(c) ?? 0) < 2);

@@ -31,8 +31,8 @@ it('keeps the application conditions True through a node failure', () => {
 });
 
 it('has the course final lesson leading to the exam', () => {
-  expect(FINAL_LESSONS.map((l) => l.id)).toEqual(['cozystack-fundamentals.course-final']);
-  const body = JSON.stringify(FINAL_LESSONS[0]!.sections);
+  expect(FINAL_LESSONS.map((l) => l.id)).toEqual(['cozystack-fundamentals.choosing-platform', 'cozystack-fundamentals.course-final']);
+  const body = JSON.stringify(FINAL_LESSONS.at(-1)!.sections);
   expect(body).toContain('/ru/exam/cozystack-fundamentals.exam');
 });
 

@@ -17,13 +17,14 @@ import { M4_CONCEPTS, M4_EXPLAINERS, M4_LESSONS, M4_MODULE, M4_QUIZ } from './c0
 import { M5_CONCEPTS, M5_EXPLAINERS, M5_LESSONS, M5_MODULE, M5_QUIZ } from './c0/m5';
 import { M6_CONCEPTS, M6_EXPLAINERS, M6_LESSONS, M6_MODULE, M6_QUIZ } from './c0/m6';
 import { FINAL_LESSONS, FINAL_QUIZ } from './c0/final';
+import { DECISION_CONCEPTS } from './c0/decision';
 import { C0_EXAMS } from './c0/exam';
 import { C0_PLACEMENT } from './c0/placement';
 import { C1_BLOCK, C1_CONCEPTS, C1_EXAMS, C1_EXPLAINERS, C1_LESSONS, C1_QUIZ } from './c1';
 
 export const C0_ID = 'cozystack-fundamentals';
 
-export const C0_CONCEPTS = [...M1_CONCEPTS, ...M2_CONCEPTS, ...M3_CONCEPTS, ...M4_CONCEPTS, ...M5_CONCEPTS, ...M6_CONCEPTS];
+export const C0_CONCEPTS = [...M1_CONCEPTS, ...M2_CONCEPTS, ...M3_CONCEPTS, ...M4_CONCEPTS, ...M5_CONCEPTS, ...M6_CONCEPTS, ...DECISION_CONCEPTS];
 
 // Every concept is in its lesson's `introduces`, so that its card is in the glossary from there on.
 const withConcepts = (l: Lesson): Lesson => {
@@ -53,8 +54,8 @@ const block: Block = {
   checklistStep: null,
   levels: {
     beginner: bi(
-      'Прошли блоки Linux и Kubernetes профессии DevOps-инженера. Сюда же относятся администраторы VMware и Proxmox, которые не работали с Kubernetes: им сначала нужен блок Kubernetes. Вы проходите все уроки по порядку, от рабочего случая через объяснение к вопросам и лабораторным.',
-      'You have done the Linux and Kubernetes blocks of the DevOps engineer profession. This level also suits VMware and Proxmox administrators who have not worked with Kubernetes: they need the Kubernetes block first. You take every lesson in order, from a work case through the explanation to the questions and labs.',
+      'Прошли блоки Linux и Kubernetes профессии DevOps-инженера. Сюда же относятся администраторы VMware и Proxmox, которые не работали с Kubernetes: им сначала нужны семь уроков блока Kubernetes, которые называет первый урок курса, а из курса — модули 1, 5 и 6. Вы проходите все уроки по порядку, от рабочего случая через объяснение к вопросам и лабораторным.',
+      'You have done the Linux and Kubernetes blocks of the DevOps engineer profession. This level also suits VMware and Proxmox administrators who have not worked with Kubernetes: they first need the seven lessons of the Kubernetes block that the first lesson of the course names, and then modules 1, 5 and 6 of the course. You take every lesson in order, from a work case through the explanation to the questions and labs.',
     ),
     intermediate: bi(
       'Работаете с Kubernetes и знаете Helm. Короткая проверка уровня из вопросов по всем модулям засчитывает уроки, темы которых вы знаете, и оставляет открытыми те, где вы ошиблись. Уроки те же, что у новичка, а объяснения знакомых понятий Kubernetes ведут на уроки профессии, и их можно пролистывать.',
