@@ -88,7 +88,7 @@ export const mariadbBilling: CozyLab = {
       body: [
         bi(
           'Вы работаете в терминале от имени `erin@example.org`, администратора тенанта academy. Откройте заготовку командой `nano mariadb-billing.yaml` и впишите два экземпляра, том `5Gi`, ограничение в 50 подключений для пользователя `app` и самого `app` в администраторы базы `invoices`. Поле `maxUserConnections` обязательно в схеме значений чарта MariaDB: заказ без него API примет, но установка чарта не пройдёт, и в условиях приложения появится ошибка `missing property \'maxUserConnections\'`. Сохраните файл и отправьте заказ командой `kubectl apply -f mariadb-billing.yaml`.',
-          'You work in the terminal as `erin@example.org`, the administrator of tenant academy. Open the draft with `nano mariadb-billing.yaml` and fill in two instances, a `5Gi` volume, a limit of 50 connections for the user `app`, and `app` itself as an administrator of the database `invoices`. The values schema of the MariaDB chart requires the `maxUserConnections` field: the API accepts an order without it, but the chart install fails, and the application’s conditions show the error `missing property \'maxUserConnections\'`. Save the file and send the order with `kubectl apply -f mariadb-billing.yaml`.',
+          'You work in the terminal as `erin@example.org`, the administrator of the academy tenant. Open the draft with `nano mariadb-billing.yaml` and fill in two instances, a `5Gi` volume, a limit of 50 connections for the `app` user, and `app` itself as an administrator of the `invoices` database. The values schema of the MariaDB chart requires the `maxUserConnections` field: the API accepts an order without it, but the chart install fails, and the application’s conditions show the error `missing property \'maxUserConnections\'`. Save the file and send the order with `kubectl apply -f mariadb-billing.yaml`.',
         ),
         bi(
           `Следите за приложением командой \`${GET}\`, пока READY и WORKLOADS не станут True, и остановите наблюдение сочетанием Ctrl+C.`,
@@ -98,7 +98,7 @@ export const mariadbBilling: CozyLab = {
       goals: [
         {
           id: 'ordered',
-          text: bi('MariaDB billing заказана с пользователем app и базой invoices', 'MariaDB `billing` is ordered with the user `app` and the database `invoices`'),
+          text: bi('MariaDB billing заказана с пользователем app и базой invoices', 'MariaDB `billing` is ordered with the `app` user and the `invoices` database'),
           hint: bi('Допишите `mariadb-billing.yaml` командой `nano mariadb-billing.yaml` и наберите `kubectl apply -f mariadb-billing.yaml`.', 'Finish `mariadb-billing.yaml` with `nano mariadb-billing.yaml` and type `kubectl apply -f mariadb-billing.yaml`.'),
           check: (f) => {
             const a = billing(f.c);
@@ -108,7 +108,7 @@ export const mariadbBilling: CozyLab = {
         },
         {
           id: 'ready',
-          text: bi('Приложение billing готово: условия Ready и WorkloadsReady равны True', 'The application `billing` is Ready and WorkloadsReady'),
+          text: bi('Приложение billing готово, его условия Ready и WorkloadsReady равны True', 'The `billing` application is Ready and WorkloadsReady'),
           hint: bi(`Наберите \`${GET}\` и дождитесь строки billing, где READY и WORKLOADS равны True.`, `Type \`${GET}\` and wait for the row billing with True under READY and WORKLOADS.`),
           check: (f) => isTrue(billing(f.c)) && isTrue(billing(f.c), 'workloadsReady')
             && f.c.typed.some((x) => [0, 130, -1].includes(x.exit) && /\bget\s+mariadbs?(\.apps\.cozystack\.io)?\b/.test(x.line) && /^billing\s+True\s+True\s/m.test(x.out)),
@@ -122,7 +122,7 @@ export const mariadbBilling: CozyLab = {
       body: [
         bi(
           'Команда `kubectl get pods -n tenant-academy -o wide` покажет экземпляры `mariadb-billing-0` и `mariadb-billing-1` на разных узлах: чарт запрещает двум экземплярам одной базы стоять на одном узле. Команда `kubectl get svc -n tenant-academy` покажет Service базы. Через `mariadb-billing-primary` соединение всегда приходит на основной экземпляр, через `mariadb-billing-secondary` — на реплику, а `mariadb-billing-internal` нужен самим экземплярам для репликации. Программе, которая пишет, нужен `mariadb-billing-primary`.',
-          'The command `kubectl get pods -n tenant-academy -o wide` shows the instances `mariadb-billing-0` and `mariadb-billing-1` on different nodes: the chart forbids two instances of one database to run on the same node. The command `kubectl get svc -n tenant-academy` shows the database’s Services. A connection through `mariadb-billing-primary` always reaches the primary, one through `mariadb-billing-secondary` reaches a replica, and `mariadb-billing-internal` is there for the instances themselves to replicate. A program that writes needs `mariadb-billing-primary`.',
+          'The `kubectl get pods -n tenant-academy -o wide` command shows the instances `mariadb-billing-0` and `mariadb-billing-1` on different nodes: the chart forbids two instances of one database to run on the same node. The `kubectl get svc -n tenant-academy` command shows the database’s Services. A connection through `mariadb-billing-primary` always reaches the primary, one through `mariadb-billing-secondary` reaches a replica, and `mariadb-billing-internal` is there for the instances themselves to replicate. A program that writes needs `mariadb-billing-primary`.',
         ),
       ],
       goals: [
@@ -147,13 +147,13 @@ export const mariadbBilling: CozyLab = {
       body: [
         bi(
           'У MariaDB в версии 1.8.0 нет Credentials API: пароли пользователей чарт сам создаёт и кладёт в Secret `mariadb-billing-credentials`, по ключу на пользователя и ещё ключ `root`. Объекты Secret администратор тенанта не читает, а секреты приложений отдаёт ему `tenantsecrets`. Выведите их список командой `kubectl get tenantsecrets -n tenant-academy` и достаньте пароль `app` командой `kubectl get tenantsecret -n tenant-academy mariadb-billing-credentials -o jsonpath=\'{.data.app}\' | base64 -d`. Для сравнения наберите `kubectl get secret -n tenant-academy mariadb-billing-credentials` и прочитайте отказ.',
-          'In Cozystack 1.8.0, MariaDB has no Credentials API: the chart creates the users’ passwords itself and puts them into the Secret `mariadb-billing-credentials`, one key per user plus the key `root`. A tenant administrator does not read Secret objects, and the applications’ secrets come to them through `tenantsecrets`. List them with `kubectl get tenantsecrets -n tenant-academy` and get the password of `app` with `kubectl get tenantsecret -n tenant-academy mariadb-billing-credentials -o jsonpath=\'{.data.app}\' | base64 -d`. For comparison, type `kubectl get secret -n tenant-academy mariadb-billing-credentials` and read the refusal.',
+          'In Cozystack 1.8.0, MariaDB has no Credentials API: the chart creates the users’ passwords itself and puts them into the `mariadb-billing-credentials` Secret, one key per user plus the `root` key. A tenant administrator does not read Secret objects, and the applications’ secrets come to them through `tenantsecrets`. List them with `kubectl get tenantsecrets -n tenant-academy` and get the password of `app` with `kubectl get tenantsecret -n tenant-academy mariadb-billing-credentials -o jsonpath=\'{.data.app}\' | base64 -d`. For comparison, type `kubectl get secret -n tenant-academy mariadb-billing-credentials` and read the rejection.',
         ),
       ],
       goals: [
         {
           id: 'password',
-          text: bi('Пароль app получен через tenantsecrets, а прямое чтение Secret отклонено', 'The password of `app` is read through tenantsecrets, and reading the Secret directly is refused'),
+          text: bi('Пароль app получен через tenantsecrets, а прямое чтение Secret отклонено', 'The password of `app` is read through tenantsecrets, and reading the Secret directly is rejected'),
           hint: bi('Наберите `kubectl get tenantsecret -n tenant-academy mariadb-billing-credentials -o jsonpath=\'{.data.app}\' | base64 -d`, потом `kubectl get secret -n tenant-academy mariadb-billing-credentials`.', 'Type `kubectl get tenantsecret -n tenant-academy mariadb-billing-credentials -o jsonpath=\'{.data.app}\' | base64 -d`, then `kubectl get secret -n tenant-academy mariadb-billing-credentials`.'),
           check: (f) => {
             const read = f.c.typed.some((x) => x.exit === 0 && x.who === WHO && /\bget\s+tenantsecrets?(\.core\.cozystack\.io)?\b.*mariadb-billing-credentials/.test(x.line) && /\.data\.app|-o\s*(yaml|json)/.test(x.line) && x.out.trim().length > 0);
@@ -170,7 +170,7 @@ export const mariadbBilling: CozyLab = {
       body: [
         bi(
           'Подключитесь к основному экземпляру командой `mysql -h mariadb-billing-primary.tenant-academy -u app -p invoices` и введите пароль, когда клиент его спросит. Запрос `SELECT @@hostname;` ответит именем экземпляра, который принял соединение, то есть основного. Тот же экземпляр называет и статус объекта MariaDB оператора, но этот объект тенанту не виден, поэтому удобнее спросить саму базу. Выйдите из клиента командой `exit`.',
-          'Connect to the primary with `mysql -h mariadb-billing-primary.tenant-academy -u app -p invoices` and type the password when the client asks for it. The query `SELECT @@hostname;` answers with the name of the instance that took the connection, that is, the primary. The status of the operator’s MariaDB object names the same instance, but the tenant does not see that object, so it is easier to ask the database itself. Leave the client with `exit`.',
+          'Connect to the primary with `mysql -h mariadb-billing-primary.tenant-academy -u app -p invoices` and type the password when the client asks for it. The query `SELECT @@hostname;` responds with the name of the instance that took the connection, that is, the primary. The status of the operator’s MariaDB object names the same instance, but the tenant does not see that object, so it is easier to ask the database itself. Leave the client with `exit`.',
         ),
       ],
       goals: [
@@ -189,13 +189,13 @@ export const mariadbBilling: CozyLab = {
       body: [
         bi(
           'Последнюю задачу решите сами, без готовой команды. Программе нужна таблица счетов: создайте в базе `invoices` таблицу счетов и добавьте в неё хотя бы одну строку, подключившись через тот адрес, который принимает запись.',
-          'Solve the last task yourself, with no command given. The program needs an invoices table: create one in the database `invoices` and add at least one row to it, connecting through the address that takes writes.',
+          'Solve the last task yourself, with no command given. The program needs an invoices table: create one in the `invoices` database and add at least one row to it, connecting through the address that takes writes.',
         ),
       ],
       goals: [
         {
           id: 'row',
-          text: bi('В базе invoices есть таблица хотя бы с одной строкой', 'The database `invoices` has a table with at least one row'),
+          text: bi('В базе invoices есть таблица хотя бы с одной строкой', 'The `invoices` database has a table with at least one row'),
           hint: bi('Пароль `app` лежит в секретах тенанта, запись принимает Service основного экземпляра, а таблицу создают командой CREATE TABLE и наполняют командой INSERT.', 'The password of `app` is in the tenant’s secrets, the primary’s Service takes writes, and a table is made with CREATE TABLE and filled with INSERT.'),
           check: (f) => Object.values(f.c.clients?.sql[KEY] ?? {}).some((n) => n >= 1),
         },

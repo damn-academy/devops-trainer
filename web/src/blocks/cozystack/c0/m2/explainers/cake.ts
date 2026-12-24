@@ -181,7 +181,7 @@ const STOP_CAPTION: Record<BreakId, Bi> = {
     'The API server and etcd of the platform cluster stopped, while the kubelets on the nodes keep running. Pods and machines keep running, because a kubelet does not stop them unless the API server tells it to, but no controller can change anything any more.'),
   storage: bi(
     'Тома LINSTOR стали недоступны на всех узлах. Запись на диски приостановилась, и всё, что хранит данные на этих томах, перестало отвечать.',
-    'LINSTOR volumes became unavailable on all nodes. Writes to the disks are suspended, and everything that keeps data on those volumes stopped answering.'),
+    'LINSTOR volumes became unavailable on all nodes. Writes to the disks are suspended, and everything that keeps data on those volumes stopped responding.'),
   network: bi(
     'На узлах остановился Open vSwitch, через который Kube-OVN пропускает пакеты подов, и поды потеряли сеть. Control plane кластера платформы работает в сети самих узлов и по-прежнему отвечает.',
     'Open vSwitch, which Kube-OVN passes pod packets through, stopped on the nodes, and the pods lost their network. The control plane of the platform cluster runs on the nodes’ own network and still responds.'),
@@ -219,7 +219,7 @@ const TOOL_NOTE: Record<BreakId, Bi> = {
   k8s: bi('Сервер на месте, но порт 6443 закрыт: API-сервер не запущен. Приложения в это время работают, и клиенты могут даже не заметить сбоя, пока ничего не меняют.', 'The server is there, but port 6443 is closed: the API server is not running. Meanwhile the applications run, and clients may not even notice until they try to change something.'),
   storage: bi('Приложение заказано и установлено, поэтому READY показывает True, а столбец WORKLOADS показывает False: поды базы не работают. Как читать такие условия, разбирает модуль 4.', 'The application is ordered and installed, so READY shows True, while the WORKLOADS column shows False: the database’s pods are not working. Module 4 explains how to read such conditions.'),
   network: bi('Клиент подключается к базе данных shop, которая работает в приложении Postgres orders, но пакеты до неё не доходят, и клиент ждёт до истечения времени ожидания. Сама база при этом работает, а нарушен сетевой путь к ней.', 'The client connects to the database shop, which lives in the Postgres application orders, but the packets do not reach it, and the client waits until the timeout. The database itself works; the network path to it is broken.'),
-  cozy: bi('API-сервер Kubernetes отвечает, но группу apps.cozystack.io он передаёт cozystack-api, а тот не отвечает. Команды к обычным подам и узлам при этом работают.', 'The Kubernetes API server answers, but it hands the apps.cozystack.io group to cozystack-api, which does not answer. Commands about ordinary pods and nodes still work.'),
+  cozy: bi('API-сервер Kubernetes отвечает, но группу apps.cozystack.io он передаёт cozystack-api, а тот не отвечает. Команды к обычным подам и узлам при этом работают.', 'The Kubernetes API server responds, but it hands the apps.cozystack.io group to cozystack-api, which does not respond. Commands about ordinary pods and nodes still work.'),
 };
 
 /** The frames of the model. */
@@ -348,9 +348,9 @@ const asks: Ask[] = [
       'We stop the API server and etcd of the platform cluster and leave the other layers alone. What happens to the client’s requests to the orders database, which is already running?',
     ),
     options: [
-      { id: 'serve', text: bi('База продолжит отвечать на запросы', 'The database keeps answering requests') },
-      { id: 'stop', text: bi('База сразу перестанет отвечать', 'The database stops answering at once') },
-      { id: 'move', text: bi('База переедет на другой узел и ответит после перерыва', 'The database moves to another node and answers after a pause') },
+      { id: 'serve', text: bi('База продолжит отвечать на запросы', 'The database keeps responding to requests') },
+      { id: 'stop', text: bi('База сразу перестанет отвечать', 'The database stops responding at once') },
+      { id: 'move', text: bi('База переедет на другой узел и ответит после перерыва', 'The database moves to another node and responds after a pause') },
     ],
     trigger: (c) => c.kind === 'break' && c.id === 'k8s' && c.on,
     resolve: (frames) => (frames[frames.length - 1].state as CakeState).read ? 'serve' : 'stop',
@@ -368,7 +368,7 @@ const asks: Ask[] = [
     options: [
       { id: 'no', text: bi('Нет: заказ примут, но база не станет готовой без диска', 'No: the order is accepted, but the database never becomes ready without a disk') },
       { id: 'yes', text: bi('Да: заказ проходит через API, а хранилище для этого не нужно', 'Yes: the order goes through the API, and storage is not needed for that') },
-      { id: 'reject', text: bi('Нет: консоль откажется принимать заказ', 'No: the console refuses to take the order') },
+      { id: 'reject', text: bi('Нет: консоль откажется принимать заказ', 'No: the console does not accept the order') },
     ],
     trigger: (c) => c.kind === 'break' && c.id === 'storage' && c.on,
     resolve: (frames) => (frames[frames.length - 1].state as CakeState).order ? 'yes' : 'no',

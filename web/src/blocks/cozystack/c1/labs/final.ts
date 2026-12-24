@@ -16,7 +16,7 @@ export const exam: CozyLab = {
   title: bi('Экзамен: Cozystack для команд приложений', 'Exam: Cozystack for Application Teams'),
   intro: bi(
     'Экзамен идёт на свежей платформе с тремя узлами, консолью и терминалом, где для команды заведён тенант academy. Каждая задача экзамена проверяется по состоянию этой платформы.',
-    'The exam runs on a fresh platform with three nodes, the console and a terminal, where the tenant academy is set up for the team. Each exam task is checked against the state of this platform.',
+    'The exam runs on a fresh platform with three nodes, the console and a terminal, where the academy tenant is set up for the team. Each exam task is checked against the state of this platform.',
   ),
   identity: 'academy-admin',
   preparePatches: capstone.preparePatches,

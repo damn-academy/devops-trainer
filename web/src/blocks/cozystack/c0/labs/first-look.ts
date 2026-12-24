@@ -30,7 +30,7 @@ export const firstLook: CozyLab = {
         ),
         bi(
           'Ёмкость узла показывает команда `kubectl describe node srv1`. В разделе `Allocatable` записано, сколько процессоров и памяти скедулер может раздать подам, а в разделе `Allocated resources` — сколько уже запрошено. Те же числа показывает панель серверов над консолью.',
-          'The command `kubectl describe node srv1` shows a node\'s capacity. The Allocatable section says how much CPU and memory the scheduler may hand out to pods, and the Allocated resources section says how much is already requested. The Servers panel above the console shows the same numbers.',
+          'The `kubectl describe node srv1` command shows a node\'s capacity. The Allocatable section says how much CPU and memory the scheduler may hand out to pods, and the Allocated resources section says how much is already requested. The Servers panel above the console shows the same numbers.',
         ),
       ],
       goals: [
@@ -59,7 +59,7 @@ export const firstLook: CozyLab = {
         ),
         bi(
           'Из этих определений cozystack-api строит группу API `apps.cozystack.io`, и в ней у каждого приложения появляется свой ресурс. Команда `kubectl api-resources --api-group=apps.cozystack.io` покажет их все, в том числе `postgreses` и `tenants`. Заказать базу данных — значит создать объект в этой группе.',
-          'From these definitions cozystack-api builds the API group `apps.cozystack.io`, where every application gets a resource of its own. The command `kubectl api-resources --api-group=apps.cozystack.io` shows them all, `postgreses` and `tenants` among them. Ordering a database means creating an object in this group.',
+          'From these definitions cozystack-api builds the API group `apps.cozystack.io`, where every application gets a resource of its own. The `kubectl api-resources --api-group=apps.cozystack.io` command shows them all, `postgreses` and `tenants` among them. Ordering a database means creating an object in this group.',
         ),
       ],
       goals: [
@@ -84,7 +84,7 @@ export const firstLook: CozyLab = {
       body: [
         bi(
           'Консоль Cozystack показывает тот же каталог, только плитками. Откройте вкладку «Консоль», если она скрыта, и перейдите в каталог приложений (Marketplace) в верхнем меню. Консоль запрашивает список приложений у того же API, от имени того, кто выбран в строке «Работать как», поэтому пользователи с разными правами видят разный набор приложений.',
-          'The Cozystack console shows the same catalog as tiles. Open the Console tab if it is hidden and go to the application catalog (Marketplace) in the top menu. The console asks the same API for the list of applications, on behalf of whoever is chosen in the Act as bar, so users with different rights see different sets of applications.',
+          'The Cozystack console shows the same catalog as tiles. Open the Console tab if it is hidden and go to the application catalog (Marketplace) in the top menu. The console asks the same API for the list of applications, on behalf of whoever is chosen in the Act as bar, so users with different permissions see different sets of applications.',
         ),
       ],
       goals: [

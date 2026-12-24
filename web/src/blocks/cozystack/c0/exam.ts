@@ -57,12 +57,12 @@ const tenantTask = (id: string, cpu: string, memory: string, store: string): Exa
     15,
     bi(
       `Заведите для новой команды тенант \`exam\` внутри корневого тенанта с квотой ${cpu} процессоров, \`${memory}\` памяти и \`${store}\` хранилища. Тенант должен перейти в состояние Ready, а в его пространстве имён должна появиться квота с этими пределами.`,
-      `Set up the tenant \`exam\` for a new team inside the root tenant with a quota of ${cpu} CPUs, \`${memory}\` of memory and \`${store}\` of storage. The tenant must become Ready, and a quota with these limits must appear in its namespace.`,
+      `Set up the \`exam\` tenant for a new team inside the root tenant with a quota of ${cpu} CPUs, \`${memory}\` of memory and \`${store}\` of storage. The tenant must become Ready, and a quota with these limits must appear in its namespace.`,
     ),
     ['cozy.tenant', 'cozy.tenant-quota'],
     [
-      goal('tenant-ready', bi('Тенант `exam` создан в `tenant-root` и готов (Ready).', 'The tenant `exam` exists in `tenant-root` and is Ready.'), (c) => !!t(c)?.ready && !!t(c)?.nsExists, [
-        { if: (c) => c.tenants.some((x) => x.name === 'exam' && x.parentNs !== 'tenant-root'), say: bi('Тенант `exam` создан не в корневом тенанте: его объект должен лежать в пространстве имён `tenant-root`.', 'The tenant `exam` was created outside the root tenant: its object must be in the namespace `tenant-root`.') },
+      goal('tenant-ready', bi('Тенант `exam` создан в `tenant-root` и готов (Ready).', 'The `exam` tenant exists in `tenant-root` and is Ready.'), (c) => !!t(c)?.ready && !!t(c)?.nsExists, [
+        { if: (c) => c.tenants.some((x) => x.name === 'exam' && x.parentNs !== 'tenant-root'), say: bi('Тенант `exam` создан не в корневом тенанте: его объект должен лежать в пространстве имён `tenant-root`.', 'The `exam` tenant was created outside the root tenant: its object must be in the `tenant-root` namespace.') },
       ]),
       goal(
         'tenant-quota',
@@ -72,7 +72,7 @@ const tenantTask = (id: string, cpu: string, memory: string, store: string): Exa
           // Any form of the same quantity counts: `12Gi` or `12288Mi`, `6` or `6000m`.
           return !!x && sameQuantity(x.quotas.cpu, cpu) && sameQuantity(x.quotas.memory, memory) && sameQuantity(x.quotas.storage, store) && !!x.quotaObject;
         },
-        [{ if: (c) => !!t(c) && !t(c)?.quotaObject, say: bi('В пространстве имён `tenant-exam` ещё нет объекта квоты `tenant-quota`.', 'The namespace `tenant-exam` has no quota object `tenant-quota` yet.') }],
+        [{ if: (c) => !!t(c) && !t(c)?.quotaObject, say: bi('В пространстве имён `tenant-exam` ещё нет объекта квоты `tenant-quota`.', 'The `tenant-exam` namespace has no quota object `tenant-quota` yet.') }],
       ),
     ],
     { critical: true, pool: 'tenant' },
@@ -88,7 +88,7 @@ const pgTask = (id: string, name: string, size: string): ExamTask => {
     15,
     bi(
       `Команде нужна база PostgreSQL \`${name}\` в тенанте \`exam\`: два экземпляра на томах по \`${size}\`. Напишите манифест приложения сами, как в лабораторной о заказе через kubectl, и отправьте его командой \`kubectl apply\`: потом команда положит этот манифест в свой репозиторий. Поля схемы показывает \`kubectl explain postgres.spec\`. Дождитесь, пока приложение перейдёт в состояние Ready и все его рабочие нагрузки заработают.`,
-      `The team needs a PostgreSQL database \`${name}\` in tenant \`exam\`: two instances on \`${size}\` volumes. Write the application manifest yourself, as in the lab on ordering with kubectl, and send it with \`kubectl apply\`: the team will put this manifest into its repository later. \`kubectl explain postgres.spec\` shows the fields of the schema. Wait until the application is Ready and all its workloads run.`,
+      `The team needs a PostgreSQL database \`${name}\` in the \`exam\` tenant: two instances on \`${size}\` volumes. Write the application manifest yourself, as in the lab on ordering with kubectl, and send it with \`kubectl apply\`: the team will put this manifest into its repository later. \`kubectl explain postgres.spec\` shows the fields of the schema. Wait until the application is Ready and all its workloads run.`,
     ),
     ['cozy.application', 'cozy.cloudnative-pg', 'cozy.three-doors'],
     [
@@ -97,7 +97,7 @@ const pgTask = (id: string, name: string, size: string): ExamTask => {
         return !!a && Number(a.spec.replicas) === 2 && a.spec.size === size && byKubectl(a);
       }, [
         { if: (c) => !!pg(c) && pg(c)?.via === 'console', say: bi('Вкладка записала, что база создана в консоли, а задача просит написать манифест и отправить его через kubectl. В API обе двери выглядят одинаково, поэтому это видно только по журналу запросов вкладки.', 'The tab recorded that the database was created in the console, while the task asks you to write a manifest and send it with kubectl. In the API both doors look the same, so only the tab’s request log shows this.') },
-        { if: (c) => !pg(c), say: bi(`В пространстве имён \`${NS}\` нет приложения Postgres с именем \`${name}\`.`, `The namespace \`${NS}\` has no Postgres application named \`${name}\`.`) },
+        { if: (c) => !pg(c), say: bi(`В пространстве имён \`${NS}\` нет приложения Postgres с именем \`${name}\`.`, `The \`${NS}\` namespace has no Postgres application named \`${name}\`.`) },
       ]),
       goal('pg-ready', bi('Приложение готово (Ready и `WorkloadsReady`), и оба экземпляра работают.', 'The application is Ready and `WorkloadsReady`, and both instances run.'), (c) => ok(pg(c)) && (c.postgres.find((p) => p.name === name && p.ns === NS)?.readyInstances ?? 0) === 2),
     ],
@@ -117,14 +117,14 @@ const vmTask = (id: string, disk: string, vm: string): ExamTask => {
     15,
     bi(
       `Создайте в тенанте \`exam\` диск \`${disk}\` размером \`1Gi\` из образа CirrOS по ссылке \`${CIRROS}\` в том классе хранения, при котором машина продолжит работать во время обслуживания узла. Затем создайте машину \`${vm}\` с типом экземпляра \`u1.small\`, профилем \`cirros\` и этим диском. Заказывать можно в консоли или манифестом через kubectl. Диск и машина должны перейти в состояние Ready, а машина должна работать на одном из узлов.`,
-      `In tenant \`exam\` create the \`1Gi\` disk \`${disk}\` from the CirrOS image at \`${CIRROS}\`, in the storage class that lets a machine keep running through node maintenance. Then create the machine \`${vm}\` with instance type \`u1.small\`, profile \`cirros\` and this disk. You may order them in the console or from a manifest with kubectl. The disk and the machine must become Ready, and the machine must run on one of the nodes.`,
+      `In the \`exam\` tenant create the \`1Gi\` the \`${disk}\` disk from the CirrOS image at \`${CIRROS}\`, in the storage class that lets a machine keep running through node maintenance. Then create the \`${vm}\` machine with instance type \`u1.small\`, the \`cirros\` profile and this disk. You may order them in the console or from a manifest with kubectl. The disk and the machine must become Ready, and the machine must run on one of the nodes.`,
     ),
     ['cozy.vmdisk', 'cozy.vminstance', 'cozy.storage-class-local-replicated'],
     [
-      goal('disk', bi(`Диск VMDisk \`${disk}\` в классе \`replicated\` наполнен и готов (Ready).`, `VMDisk \`${disk}\` in class \`replicated\` is filled and Ready.`), (c) => ok(d(c)) && diskClass(c) === 'replicated', [
+      goal('disk', bi(`Диск VMDisk \`${disk}\` в классе \`replicated\` наполнен и готов (Ready).`, `The \`${disk}\` VMDisk in the \`replicated\` class is filled and Ready.`), (c) => ok(d(c)) && diskClass(c) === 'replicated', [
         { if: (c) => !!d(c) && diskClass(c) === 'local', say: bi('Диск создан в классе `local`: такой том лежит на одном узле, и машина не сможет уйти с этого узла живой миграцией. Поле `storageClass` менять нельзя, поэтому диск придётся создать заново.', 'The disk was created in the `local` class: such a volume sits on one node, and the machine cannot leave that node by live migration. The `storageClass` field cannot be changed, so the disk has to be created again.') },
       ]),
-      goal('vm', bi(`Машина VMInstance \`${vm}\` с типом \`u1.small\` и диском \`${disk}\` готова (Ready) и работает.`, `VMInstance \`${vm}\` with type \`u1.small\` and disk \`${disk}\` is Ready and running.`), (c) => {
+      goal('vm', bi(`Машина VMInstance \`${vm}\` с типом \`u1.small\` и диском \`${disk}\` готова (Ready) и работает.`, `The \`${vm}\` VMInstance with the \`u1.small\` type and the \`${disk}\` disk is Ready and running.`), (c) => {
         const a = m(c);
         const disks = (a?.spec.disks as { name?: string }[] | undefined) ?? [];
         const v = c.vms.find((x) => x.name === vm && x.ns === NS);
@@ -195,7 +195,7 @@ const portsTask = (id: string, ports: number[]): ExamTask => {
     10,
     bi(
       `Машина тенанта \`exam\` должна стать доступной снаружи кластера на портах ${list}, а остальные порты должны остаться закрытыми. Этих полей курс не разбирал, поэтому найдите их в схеме приложения VMInstance командой \`kubectl explain\`. Машина должна остаться в состоянии Ready.`,
-      `The machine in tenant \`exam\` must be reachable from outside the cluster on ports ${listEn}, with all other ports closed. The course did not cover these fields, so find them in the VMInstance application schema with \`kubectl explain\`. The machine must stay Ready.`,
+      `The machine in the \`exam\` tenant must be reachable from outside the cluster on ports ${listEn}, with all other ports closed. The course did not cover these fields, so find them in the VMInstance application schema with \`kubectl explain\`. The machine must stay Ready.`,
     ),
     ['cozy.vminstance'],
     [
@@ -234,12 +234,12 @@ const stuckTask = (id: string, name: string, file: string): ExamTask => {
     6,
     bi(
       `Команда маршрутизации прислала манифест своей базы \`${name}\`: он лежит в домашней папке, в файле \`${file}\`. Отправьте его командой \`kubectl apply -f ${file}\` от имени администратора платформы. База не станет готовой: найдите причину и исправьте заказ так, чтобы база заработала в тенанте \`exam\`. Квоту тенанта не меняйте.`,
-      `The routing team sent the manifest of its database \`${name}\`: it is in your home folder, in the file \`${file}\`. Send it with \`kubectl apply -f ${file}\` as the platform administrator. The database will not become ready: find the cause and fix the order so that the database works in tenant \`exam\`. Do not change the tenant quota.`,
+      `The routing team sent the manifest of its \`${name}\` database: it is in your home folder, in the \`${file}\` file. Send it with \`kubectl apply -f ${file}\` as the platform administrator. The database will not become ready: find the cause and fix the order so that the database works in the \`exam\` tenant. Do not change the tenant quota.`,
     ),
     ['cozy.app-diagnosis', 'cozy.tenant-quota'],
     [
-      goal(`${id}-ready`, bi(`База \`${name}\` готова (Ready и \`WorkloadsReady\`), а квота тенанта осталась прежней.`, `The database \`${name}\` is Ready and \`WorkloadsReady\`, and the tenant quota is unchanged.`), (c) => ok(pg(c)) && quotaKept(c), [
-        { if: (c) => !pg(c), say: bi(`В пространстве имён \`${NS}\` нет приложения Postgres \`${name}\`: отправьте манифест из файла \`${file}\`.`, `The namespace \`${NS}\` has no Postgres application \`${name}\`: send the manifest from the file \`${file}\`.`) },
+      goal(`${id}-ready`, bi(`База \`${name}\` готова (Ready и \`WorkloadsReady\`), а квота тенанта осталась прежней.`, `The \`${name}\` database is Ready and \`WorkloadsReady\`, and the tenant quota is unchanged.`), (c) => ok(pg(c)) && quotaKept(c), [
+        { if: (c) => !pg(c), say: bi(`В пространстве имён \`${NS}\` нет приложения Postgres \`${name}\`: отправьте манифест из файла \`${file}\`.`, `The \`${NS}\` namespace has no Postgres application \`${name}\`: send the manifest from the \`${file}\` file.`) },
         { if: (c) => !!t(c) && !quotaKept(c), say: bi('Квота тенанта `exam` увеличена, а задача просит исправить заказ, не меняя квоту.', 'The quota of tenant `exam` was raised, while the task asks you to fix the order without changing the quota.') },
       ]),
     ],
@@ -316,7 +316,7 @@ const EXAM_QUIZ: QuizItem[] = [
   // module 3: tenants, quotas and access levels
   mcq(
     'cozy.q.exam-tenant-share',
-    bi('Квота тенанта `exam` — 6 процессоров. Его суперадминистратор создал дочерний тенант `interns` с квотой в 2 процессора. Сколько процессоров осталось на приложения самого `exam`?', 'Tenant `exam` has a quota of 6 CPUs. Its super-admin created a child tenant `interns` with a quota of 2 CPUs. How many CPUs are left for the applications of `exam` itself?'),
+    bi('Квота тенанта `exam` — 6 процессоров. Его суперадминистратор создал дочерний тенант `interns` с квотой в 2 процессора. Сколько процессоров осталось на приложения самого `exam`?', 'The `exam` Tenant has a quota of 6 CPUs. Its super-admin created a child tenant `interns` with a quota of 2 CPUs. How many CPUs are left for the applications of `exam` itself?'),
     options(
       [bi('4', '4'), bi('Квота дочернего тенанта берётся из квоты родителя, и контроллер квот записывает остаток в `tenant-quota-allocated`.', 'A child tenant’s quota is taken out of its parent’s, and the quota controller writes what is left into `tenant-quota-allocated`.')],
       [bi('6', '6'), bi('Квота дочернего тенанта не выдаётся сверх квоты родителя, а вычитается из неё.', 'A child tenant’s quota is not granted on top of the parent’s but taken out of it.')],
@@ -326,7 +326,7 @@ const EXAM_QUIZ: QuizItem[] = [
   ),
   mcq(
     'cozy.q.exam-tenant-view',
-    bi('Пользователь с уровнем доступа `view` в тенанте `exam` пытается удалить базу, которая мешает ему в списке. Что ответит API?', 'A user with the `view` access level in tenant `exam` tries to delete a database that clutters their list. What does the API answer?'),
+    bi('Пользователь с уровнем доступа `view` в тенанте `exam` пытается удалить базу, которая мешает ему в списке. Что ответит API?', 'A user with the `view` access level in the `exam` tenant tries to delete a database that clutters their list. What does the API return?'),
     options(
       [bi('Отказ `forbidden`: уровень `view` только читает приложения', 'A `forbidden` rejection: the `view` level only reads applications'), bi('Уровень `view` видит приложения и их состояние, а заказывать и удалять их может уровень `admin` и выше.', 'The `view` level sees applications and their state, while ordering and deleting them takes the `admin` level or higher.')],
       [bi('Удалит, если эту базу заказал он сам', 'It deletes the database if the user ordered it themselves'), bi('Права в тенанте задаёт уровень доступа, а не то, кто создал объект.', 'Permissions in a tenant come from the access level, not from who created the object.')],
@@ -337,7 +337,7 @@ const EXAM_QUIZ: QuizItem[] = [
   // module 4: the order path and the state of an application
   mcq(
     'cozy.q.exam-doors-takeover',
-    bi('Ночью дежурный заказал базу `routes` в консоли, а утром команда хочет вести её дальше манифестом в Git и применять его через kubectl. Что нужно сделать?', 'At night the on-call engineer ordered the database `routes` in the console, and in the morning the team wants to manage it from a manifest in Git, applied with kubectl. What has to be done?'),
+    bi('Ночью дежурный заказал базу `routes` в консоли, а утром команда хочет вести её дальше манифестом в Git и применять его через kubectl. Что нужно сделать?', 'At night the on-call engineer ordered the `routes` database in the console, and in the morning the team wants to manage it from a manifest in Git, applied with kubectl. What has to be done?'),
     options(
       [bi('Написать манифест с тем же видом, именем и пространством имён и применять его: kubectl правит тот же объект, который создала консоль', 'Write a manifest with the same kind, name and namespace and apply it: kubectl edits the same object the console created'), bi('Все двери ведут к одному объекту приложения в одном API, поэтому базу не нужно ни пересоздавать, ни переносить.', 'All doors lead to one application object in one API, so the database needs neither recreating nor moving.')],
       [bi('Удалить базу и заказать её заново через kubectl', 'Delete the database and order it again with kubectl'), bi('Пересоздавать базу незачем, а вместе с удалённым приложением удалятся и данные.', 'There is no reason to recreate the database, and its data would be deleted together with the application.')],
@@ -352,7 +352,7 @@ const EXAM_QUIZ: QuizItem[] = [
     options(
       [bi('Заказать новый диск в классе `replicated`, например копией старого, и пересоздать машину с ним', 'Order a new disk in the `replicated` class, for example as a copy of the old one, and recreate the machine with it'), bi('Класс у созданного диска не меняется, а CDI может наполнить новый диск копией другого диска.', 'The class of an existing disk cannot be changed, and CDI can fill a new disk with a copy of another disk.')],
       [bi('Поменять в VMDisk поле `storageClass` на `replicated`', 'Change the `storageClass` field of the VMDisk to `replicated`'), bi('Класс хранения задаётся при создании диска, и потом его не меняют.', 'The storage class is set when the disk is created and is not changed afterwards.')],
-      [bi('Включить живую миграцию в VMInstance', 'Turn on live migration in the VMInstance'), bi('Платформа уже задаёт машинам стратегию `LiveMigrateIfPossible`. Мешает том, который лежит на одном узле.', 'The platform already gives machines the strategy `LiveMigrateIfPossible`. What stands in the way is a volume that sits on one node.')],
+      [bi('Включить живую миграцию в VMInstance', 'Turn on live migration in the VMInstance'), bi('Платформа уже задаёт машинам стратегию `LiveMigrateIfPossible`. Мешает том, который лежит на одном узле.', 'The platform already gives machines the `LiveMigrateIfPossible` strategy. What stands in the way is a volume that sits on one node.')],
     ),
     ['cozy.vmdisk', 'cozy.storage-class-local-replicated'],
   ),
@@ -390,7 +390,7 @@ const EXAM_QUIZ: QuizItem[] = [
   // module 6: storage and networking
   mcq(
     'cozy.q.exam-infra-ingress',
-    bi('Сервис команды в тенанте `exam` должен открываться из интернета по адресу `routes.exam.example.org`. Через что пойдёт запрос?', 'A team’s service in tenant `exam` must open from the internet at `routes.exam.example.org`. What does the request go through?'),
+    bi('Сервис команды в тенанте `exam` должен открываться из интернета по адресу `routes.exam.example.org`. Через что пойдёт запрос?', 'A team’s service in the `exam` tenant must open from the internet at `routes.exam.example.org`. What does the request go through?'),
     options(
       [bi('Через ingress, которым пользуется тенант, свой или унаследованный от предка; его внешний адрес раздаёт MetalLB', 'Through the ingress the tenant uses, its own or one inherited from an ancestor; MetalLB gives it its external address'), bi('Метка пространства имён тенанта говорит, чьим ingress он пользуется, а внешний адрес этого ingress объявляет MetalLB.', 'A label of the tenant’s namespace says whose ingress it uses, and MetalLB announces the external address of that ingress.')],
       [bi('Напрямую на адрес пода сервиса', 'Straight to the address of the service’s pod'), bi('Адреса подов внутренние и меняются при каждом перезапуске пода, снаружи до них не дойти.', 'Pod addresses are internal and change on every restart, so they cannot be reached from outside.')],
@@ -400,7 +400,7 @@ const EXAM_QUIZ: QuizItem[] = [
   ),
   mcq(
     'cozy.q.exam-infra-bucket',
-    bi('Команда заказала бакет `exports`, и ночная выгрузка должна писать в него файлы по протоколу S3. Что выгрузке нужно для подключения?', 'A team ordered the bucket `exports`, and a nightly export must write files to it over S3. What does the export need to connect?'),
+    bi('Команда заказала бакет `exports`, и ночная выгрузка должна писать в него файлы по протоколу S3. Что выгрузке нужно для подключения?', 'A team ordered the `exports` bucket, and a nightly export must write files to it over S3. What does the export need to connect?'),
     options(
       [bi('Ключи доступа пользователя бакета, которого перечисляет поле `users` манифеста', 'The access keys of a bucket user listed in the `users` field of the manifest'), bi('Платформа выдаёт ключи каждому пользователю бакета, а файлы хранит SeaweedFS и отдаёт их по S3.', 'The platform gives keys to every bucket user, and SeaweedFS keeps the files and serves them over S3.')],
       [bi('Том PVC, который нужно подключить к поду выгрузки', 'A PVC to mount into the export pod'), bi('Бакет — не том: к нему подключаются по сети по протоколу S3.', 'A bucket is not a volume: you connect to it over the network with S3.')],
@@ -415,13 +415,13 @@ const EXAM_QUIZ: QuizItem[] = [
     options(
       [bi('Релиз Helm установлен, но ни один экземпляр базы ещё не работает', 'The Helm release is installed, but no database instance is running yet'), bi('`Ready` следит за релизом Helm, а `WorkloadsReady` за рабочими нагрузками, которые видит WorkloadMonitor. WorkloadMonitor базы считает её работающей, когда готов хотя бы один экземпляр, поэтому `False` значит, что не работает ни один.', '`Ready` follows the Helm release, and `WorkloadsReady` follows the workloads that the WorkloadMonitor sees. The database’s WorkloadMonitor counts it as working when at least one instance is ready, so `False` means that none is running.')],
       [bi('База работает, а столбец `WORKLOADS` показывает, что у неё нет реплик', 'The database works, and the `WORKLOADS` column shows that it has no replicas'), bi('Столбец показывает условие `WorkloadsReady`, а не число реплик.', 'The column shows the `WorkloadsReady` condition, not the number of replicas.')],
-      [bi('Заказ отклонён, и платформа удалит приложение', 'The order was refused, and the platform will delete the application'), bi('Отклонённый заказ не создал бы объект приложения, а платформа сама приложения не удаляет.', 'A refused order would not create the application object, and the platform does not delete applications by itself.')],
+      [bi('Заказ отклонён, и платформа удалит приложение', 'The order was rejected, and the platform will delete the application'), bi('Отклонённый заказ не создал бы объект приложения, а платформа сама приложения не удаляет.', 'A rejected order would not create the application object, and the platform does not delete applications by itself.')],
     ),
     ['cozy.app-conditions', 'cozy.workload-monitor'],
   ),
   mcq(
     'cozy.q.exam-first-look',
-    bi('Приложение `ledger` в тенанте `exam` уже десять минут не переходит в состояние Ready. С чего начать поиск причины?', 'The application `ledger` in tenant `exam` has not been Ready for ten minutes. Where do you start looking for the cause?'),
+    bi('Приложение `ledger` в тенанте `exam` уже десять минут не переходит в состояние Ready. С чего начать поиск причины?', 'The `ledger` application in the `exam` tenant has not been Ready for ten minutes. Where do you start looking for the cause?'),
     options(
       [bi('С условий приложения и его HelmRelease, а потом перейти к событиям и подам', 'With the application’s conditions and its HelmRelease, then go on to events and pods'), bi('Сообщения условий и статус HelmRelease обычно уже называют причину, например нехватку квоты или хук, который завершился ошибкой.', 'The condition messages and the HelmRelease status usually name the cause already, for example a lack of quota or a hook that failed.')],
       [bi('Удалить приложение и заказать его снова', 'Delete the application and order it again'), bi('Повторный заказ остановится по той же причине, а данные пропадут вместе с удалённым приложением.', 'A new order stops for the same reason, and the data is lost with the deleted application.')],
@@ -507,7 +507,7 @@ export const C0_EXAM: Exam = {
       ),
       keyPoints: [
         bi('машина работает в поде virt-launcher, и вывод узла выселяет этот под', 'the machine runs in a virt-launcher pod, and draining the node evicts that pod'),
-        bi('Cozystack задаёт машинам тенантов стратегию `LiveMigrateIfPossible`, и KubeVirt вместо остановки переносит память машины в новый под на другом узле', 'Cozystack sets the strategy `LiveMigrateIfPossible` for tenant machines, and instead of stopping the machine KubeVirt copies its memory into a new pod on another node'),
+        bi('Cozystack задаёт машинам тенантов стратегию `LiveMigrateIfPossible`, и KubeVirt вместо остановки переносит память машины в новый под на другом узле', 'Cozystack sets the `LiveMigrateIfPossible` strategy for tenant machines, and instead of stopping the machine KubeVirt copies its memory into a new pod on another node'),
         bi('для этого диск должен быть доступен с другого узла, поэтому он лежит в классе `replicated` с режимом `RWX`', 'for this the disk must be reachable from the other node, which is why it sits in the `replicated` class with mode `RWX`'),
       ],
     },
@@ -544,11 +544,11 @@ export const C0_EXAM: Exam = {
     {
       id: 'e-layers',
       pool: 'e-platform',
-      prompt: bi('Дежурному ночью пишут: «База не отвечает, и консоль Cozystack не открывается». В каком слое искать причину и почему?', 'At night the on-call engineer gets a message: “The database does not answer, and the Cozystack console does not open.” Which layer do you look in, and why?'),
+      prompt: bi('Дежурному ночью пишут: «База не отвечает, и консоль Cozystack не открывается». В каком слое искать причину и почему?', 'At night the on-call engineer gets a message: “The database does not respond, and the Cozystack console does not open.” Which layer do you look in, and why?'),
       keyPoints: [
         bi('на модели слоёв из курса оба признака сразу дают только слои на пути данных под базой и консолью: питание серверов или сеть подов, а на настоящей установке к ним добавляются общий ingress и внешний адрес, через которые идут оба запроса', 'in the course’s model of layers only the data-path layers under both the database and the console give both symptoms at once: the servers’ power or the pod network, and on a real installation the shared ingress and the external address that both requests pass through join them'),
         bi('если бы остановились только тома хранилища, консоль бы работала, а если только cozystack-api, база бы отвечала', 'had only the storage volumes stopped, the console would work, and had only cozystack-api stopped, the database would respond'),
-        bi('сначала проверить `kubectl get nodes`: если узлы отвечают, искать в сети', 'check `kubectl get nodes` first: if the nodes answer, look in the network'),
+        bi('сначала проверить `kubectl get nodes`: если узлы отвечают, искать в сети', 'check `kubectl get nodes` first: if the nodes respond, look in the network'),
       ],
     },
   ],

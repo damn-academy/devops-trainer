@@ -145,14 +145,14 @@ export const restoreOrders: CozyLab = {
       body: [
         bi(
           'Вы работаете как `erin@example.org`, администратор тенанта academy. У базы `orders` есть резервная копия `orders-adhoc` с пятью заказами, её показывает `kubectl get backups.backups.cozystack.io -n tenant-academy`. Подключитесь к базе: `psql -h postgres-orders-rw.tenant-academy app` и добавьте заказ, которого в резервной копии нет: `INSERT INTO orders (item) VALUES (\'after-backup\');`. Выйдите из psql командой `\\q` и выполните `date -u +%Y-%m-%dT%H:%M:%SZ`. Скопируйте напечатанное время, потому что на этот момент вы будете восстанавливать базу. Команда берёт время с часов того компьютера, на котором её набрали, а платформа сравнивает его со временем записей в журнале базы, поэтому на работе так засекают время только на машине с синхронизированными часами.',
-          'You work as `erin@example.org`, the administrator of tenant academy. The database `orders` has the backup `orders-adhoc` with five orders; `kubectl get backups.backups.cozystack.io -n tenant-academy` shows it. Connect to the database with `psql -h postgres-orders-rw.tenant-academy app` and add an order that the backup does not have: `INSERT INTO orders (item) VALUES (\'after-backup\');`. Leave psql with `\\q` and run `date -u +%Y-%m-%dT%H:%M:%SZ`. Copy the printed time: you will restore the database to this moment. The command takes the time from the clock of the computer where you typed it, while the platform compares it with the time of the records in the database log, so at work you note the time this way only on a machine whose clock is synchronized.',
+          'You work as `erin@example.org`, the administrator of the academy tenant. The `orders` database has the backup `orders-adhoc` with five orders; `kubectl get backups.backups.cozystack.io -n tenant-academy` shows it. Connect to the database with `psql -h postgres-orders-rw.tenant-academy app` and add an order that the backup does not have: `INSERT INTO orders (item) VALUES (\'after-backup\');`. Leave psql with `\\q` and run `date -u +%Y-%m-%dT%H:%M:%SZ`. Copy the printed time: you will restore the database to this moment. The command takes the time from the clock of the computer where you typed it, while the platform compares it with the time of the records in the database log, so at work you note the time this way only on a machine whose clock is synchronized.',
         ),
         OWNER_PASSWORD,
       ],
       goals: [
         {
           id: 'time-noted',
-          text: bi('Добавлена строка after-backup, и записано время после неё', 'The row `after-backup` is added, and the time after it is noted'),
+          text: bi('Добавлена строка after-backup, и записано время после неё', 'The `after-backup` row is added, and the time after it is noted'),
           hint: bi('Добавьте строку командой `INSERT INTO orders (item) VALUES (\'after-backup\');` в psql, выйдите и наберите `date -u +%Y-%m-%dT%H:%M:%SZ`. Время можно и сохранить в переменную, например `export T=$(date -u +%Y-%m-%dT%H:%M:%SZ)`. Засчитывается время, записанное после новой строки и до удаления строк в следующей части.', 'Add the row with `INSERT INTO orders (item) VALUES (\'after-backup\');` in psql, leave it and type `date -u +%Y-%m-%dT%H:%M:%SZ`. You may also keep the time in a variable, such as `export T=$(date -u +%Y-%m-%dT%H:%M:%SZ)`. A time noted after the new row and before the rows are deleted in the next part counts.'),
           check: timeNoted,
         },
@@ -172,7 +172,7 @@ export const restoreOrders: CozyLab = {
         {
           id: 'rows-deleted',
           text: bi('В рабочей базе осталась одна строка', 'One row is left in the working database'),
-          hint: bi('В psql базы `orders` наберите `DELETE FROM orders WHERE item <> \'after-backup\';`.', 'In the psql of the database `orders` type `DELETE FROM orders WHERE item <> \'after-backup\';`.'),
+          hint: bi('В psql базы `orders` наберите `DELETE FROM orders WHERE item <> \'after-backup\';`.', 'In the psql of the `orders` database type `DELETE FROM orders WHERE item <> \'after-backup\';`.'),
           check: (f) => f.done.has('time-noted') && rows(f.c, 'orders') === 1,
         },
       ],
@@ -206,11 +206,11 @@ export const restoreOrders: CozyLab = {
       body: [
         bi(
           'Откройте заготовку командой `nano restorejob-orders.yaml` и впишите резервную копию `orders-adhoc`, базу `orders-restored` и записанное время в кавычках, например `"2026-12-17T09:41:05Z"`. Время должно лежать между копией и удалением строк: тогда в восстановленной базе будут пять заказов из копии и строка `after-backup`, а удаления не будет. Примените файл командой `kubectl apply -f restorejob-orders.yaml`.',
-          'Open the draft with `nano restorejob-orders.yaml` and fill in the backup `orders-adhoc`, the database `orders-restored` and the noted time in quotes, for example `"2026-12-17T09:41:05Z"`. The time must lie between the backup and the deletion: then the restored database has the five orders from the backup and the row `after-backup`, and no deletion. Apply the file with `kubectl apply -f restorejob-orders.yaml`.',
+          'Open the draft with `nano restorejob-orders.yaml` and fill in the backup `orders-adhoc`, the `orders-restored` database and the noted time in quotes, for example `"2026-12-17T09:41:05Z"`. The time must lie between the backup and the deletion: then the restored database has the five orders from the backup and the `after-backup` row, and no deletion. Apply the file with `kubectl apply -f restorejob-orders.yaml`.',
         ),
         bi(
           'Следите за фазой командой `kubectl get restorejobs.backups.cozystack.io -n tenant-academy -w`. Пока задание в фазе Running, стратегия CNPG заменяет кластер базы `orders-restored` новым, собранным из базовой копии и архива журнала, который проигрывается до записанного времени. Журнал попадает в бакет сегментами, и CloudNativePG отправляет сегмент не позже чем через пять минут после изменения. Если записанное время позже последнего сегмента в бакете, задание останется в фазе Running, и причины в его статусе пока не будет. Когда нужный сегмент дойдёт до бакета, восстановление продолжится само, а если не дойдёт за 30 минут, задание завершится фазой Failed, и только тогда условие RecoveryConverged назовёт причину RecoveryTargetUnreachable. Срок ожидания сокращает поле `restoreTimeoutSeconds` в разделе `options`.',
-          'Watch the phase with `kubectl get restorejobs.backups.cozystack.io -n tenant-academy -w`. While the job is Running, the CNPG strategy replaces the cluster of the database `orders-restored` with a new one built from the base backup and the WAL archive, replayed up to the noted time. The log reaches the bucket in segments, and CloudNativePG ships a segment at the latest five minutes after a change. If the noted time is later than the last segment in the bucket, the job stays in the phase Running, and its status gives no reason yet. Once the segment reaches the bucket the restore goes on by itself, and if it does not arrive within 30 minutes, the job ends with the phase Failed, and only then does the RecoveryConverged condition name the reason RecoveryTargetUnreachable. The field `restoreTimeoutSeconds` in the `options` section shortens the wait.',
+          'Watch the phase with `kubectl get restorejobs.backups.cozystack.io -n tenant-academy -w`. While the job is Running, the CNPG strategy replaces the cluster of the `orders-restored` database with a new one built from the base backup and the WAL archive, replayed up to the noted time. The log reaches the bucket in segments, and CloudNativePG ships a segment at the latest five minutes after a change. If the noted time is later than the last segment in the bucket, the job stays in the phase Running, and its status gives no reason yet. Once the segment reaches the bucket the restore goes on by itself, and if it does not arrive within 30 minutes, the job ends with the phase Failed, and only then does the RecoveryConverged condition name the reason RecoveryTargetUnreachable. The `restoreTimeoutSeconds` field in the `options` section shortens the wait.',
         ),
       ],
       goals: [
@@ -235,13 +235,13 @@ export const restoreOrders: CozyLab = {
       body: [
         bi(
           'Подключитесь к восстановленной базе: `psql -h postgres-orders-restored-rw.tenant-academy app` и выведите все заказы запросом `SELECT * FROM orders;`. Найдите пять заказов из резервной копии и строку `after-backup`, которую копия не содержала: её восстановил архив журнала.',
-          'Connect to the restored database with `psql -h postgres-orders-restored-rw.tenant-academy app` and print every order with `SELECT * FROM orders;`. Find the five orders from the backup and the row `after-backup`, which the backup did not hold: the WAL archive restored it.',
+          'Connect to the restored database with `psql -h postgres-orders-restored-rw.tenant-academy app` and print every order with `SELECT * FROM orders;`. Find the five orders from the backup and the `after-backup` row, which the backup did not hold: the WAL archive restored it.',
         ),
       ],
       goals: [
         {
           id: 'rows-back',
-          text: bi('В orders-restored есть строки из резервной копии и строка after-backup', '`orders-restored` holds the rows from the backup and the row `after-backup`'),
+          text: bi('В orders-restored есть строки из резервной копии и строка after-backup', '`orders-restored` holds the rows from the backup and the `after-backup` row'),
           hint: bi('Наберите `psql -h postgres-orders-restored-rw.tenant-academy app`, затем `SELECT * FROM orders;`.', 'Type `psql -h postgres-orders-restored-rw.tenant-academy app`, then `SELECT * FROM orders;`.'),
           check: (f) => (rows(f.c, 'orders-restored') ?? 0) >= 6 && selected(f.c, 'orders-restored', true),
         },

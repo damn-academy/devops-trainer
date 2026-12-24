@@ -59,7 +59,7 @@ export const bucketExports: CozyLab = {
   title: bi('Бакет для выгрузок', 'A bucket for exports'),
   intro: bi(
     'Партнёры ждут ночные выгрузки заказов. Вы закажете бакет `exports` в тенанте, где хранилище ещё не включено, найдёте причину, по которой бакет не создаётся, включите тенанту хранилище от имени администратора платформы, добьётесь, чтобы бакет создался в новом хранилище, загрузите файл выгрузки и проверите, что только читающий пользователь загрузить файл не может.',
-    'Partners are waiting for the nightly order exports. You will order the bucket `exports` in a tenant where the store is not turned on yet, find the reason the bucket is not created, turn on the store for the tenant as the platform administrator, get the bucket created in the new store, upload an export file and check that the read-only user cannot upload.',
+    'Partners are waiting for the nightly order exports. You will order the `exports` bucket in a tenant where the store is not turned on yet, find the reason the bucket is not created, turn on the store for the tenant as the platform administrator, get the bucket created in the new store, upload an export file and check that the read-only user cannot upload.',
   ),
   identity: 'academy-admin',
   panel: 'terminal',
@@ -79,7 +79,7 @@ export const bucketExports: CozyLab = {
       body: [
         bi(
           'Вы работаете как `erin@example.org`, администратор тенанта academy. В заготовке `bucket-exports.yaml` два пользователя бакета: `uploader` будет загружать выгрузки, а `auditor` должен только читать. Откройте её командой `nano bucket-exports.yaml`, впишите у `auditor` значение `readonly: true` и отправьте заказ командой `kubectl apply -f bucket-exports.yaml`.',
-          'You work as `erin@example.org`, the administrator of tenant academy. The draft `bucket-exports.yaml` has two bucket users: `uploader` will upload the exports, and `auditor` must only read. Open it with `nano bucket-exports.yaml`, set `readonly: true` for `auditor`, and send the order with `kubectl apply -f bucket-exports.yaml`.',
+          'You work as `erin@example.org`, the administrator of the academy tenant. The draft `bucket-exports.yaml` has two bucket users: `uploader` will upload the exports, and `auditor` must only read. Open it with `nano bucket-exports.yaml`, set `readonly: true` for `auditor`, and send the order with `kubectl apply -f bucket-exports.yaml`.',
         ),
         bi(
           'Посмотрите на бакет командой `kubectl get buckets.apps.cozystack.io -n tenant-academy exports`. Через несколько секунд READY станет True, а WORKLOADS останется False. Эти столбцы говорят о разном: READY значит, что Flux установил чарт бакета, а WORKLOADS — что сам бакет создан в хранилище и работает.',
@@ -89,7 +89,7 @@ export const bucketExports: CozyLab = {
       goals: [
         {
           id: 'ordered',
-          text: bi('Бакет exports заказан: uploader пишет, auditor только читает', 'The bucket `exports` is ordered: `uploader` writes, `auditor` only reads'),
+          text: bi('Бакет exports заказан: uploader пишет, auditor только читает', 'The `exports` bucket is ordered: `uploader` writes, `auditor` only reads'),
           hint: bi('Впишите `readonly: true` у `auditor` в `bucket-exports.yaml` и наберите `kubectl apply -f bucket-exports.yaml`.', 'Set `readonly: true` for `auditor` in `bucket-exports.yaml` and type `kubectl apply -f bucket-exports.yaml`.'),
           check: (f) => usersOk(f.c),
         },
@@ -112,7 +112,7 @@ export const bucketExports: CozyLab = {
         ),
         bi(
           'Саму заявку тенанту читать нельзя: команда `kubectl get bucketclaims.objectstorage.k8s.io -n tenant-academy` получит отказ Forbidden. Зато события пространства имён видны на любом уровне доступа: `kubectl get events -n tenant-academy`. Найдите событие FailedCreateBucket от `cosi-controller-manager`: оно говорит, что класса `tenant-root` на платформе нет. Метка пространства имён отправляет academy к хранилищу корневого тенанта, а в корневом тенанте хранилище тоже не включено.',
-          'The tenant may not read the claim itself: `kubectl get bucketclaims.objectstorage.k8s.io -n tenant-academy` gets a Forbidden refusal. The namespace events, however, are visible at every access level: `kubectl get events -n tenant-academy`. Find the event FailedCreateBucket from `cosi-controller-manager`: it says that the platform has no class `tenant-root`. The namespace label sends academy to the root tenant’s store, and the root tenant has no store turned on either.',
+          'The tenant may not read the claim itself: `kubectl get bucketclaims.objectstorage.k8s.io -n tenant-academy` gets a Forbidden error. The namespace events, however, are visible at every access level: `kubectl get events -n tenant-academy`. Find the event FailedCreateBucket from `cosi-controller-manager`: it says that the platform has no `tenant-root` class. The namespace label sends academy to the root tenant’s store, and the root tenant has no store turned on either.',
         ),
       ],
       goals: [
@@ -131,17 +131,17 @@ export const bucketExports: CozyLab = {
       body: [
         bi(
           'Объект Tenant тенанта academy лежит в пространстве имён `tenant-root`, поэтому включить ему хранилище может только пользователь с уровнем доступа `super-admin` в корневом тенанте. На платформе «Веллума» это администратор платформы. Выберите его в строке «Работать как» над терминалом и включите тенанту academy собственный SeaweedFS: `kubectl patch tenants.apps.cozystack.io academy -n tenant-root --type=merge -p \'{"spec":{"seaweedfs":true}}\'`.',
-          'The Tenant object of tenant academy lives in the namespace `tenant-root`, so only a user with the `super-admin` access level in the root tenant can turn on a store for it. On Vellum’s platform that is the platform administrator. Choose this user in the “Act as” bar above the terminal and turn on a SeaweedFS of academy’s own: `kubectl patch tenants.apps.cozystack.io academy -n tenant-root --type=merge -p \'{"spec":{"seaweedfs":true}}\'`.',
+          'The Tenant object of the academy tenant lives in the `tenant-root` namespace, so only a user with the `super-admin` access level in the root tenant can turn on a store for it. On Vellum’s platform that is the platform administrator. Choose this user in the “Act as” bar above the terminal and turn on a SeaweedFS of academy’s own: `kubectl patch tenants.apps.cozystack.io academy -n tenant-root --type=merge -p \'{"spec":{"seaweedfs":true}}\'`.',
         ),
         bi(
           'Платформа развернёт SeaweedFS в пространстве имён `tenant-academy`, создаст классы `tenant-academy` и `tenant-academy-readonly` и поменяет метку пространства имён. Дождитесь, пока команда `kubectl get hr -n tenant-academy seaweedfs`, которую по-прежнему набирает администратор платформы, покажет READY True, и снова выберите в той же строке erin.',
-          'The platform deploys SeaweedFS in the namespace `tenant-academy`, creates the classes `tenant-academy` and `tenant-academy-readonly` and changes the namespace label. Wait until `kubectl get hr -n tenant-academy seaweedfs`, still typed as the platform administrator, shows READY True, and choose erin in the same bar again.',
+          'The platform deploys SeaweedFS in the `tenant-academy` namespace, creates the classes `tenant-academy` and `tenant-academy-readonly` and changes the namespace label. Wait until `kubectl get hr -n tenant-academy seaweedfs`, still typed as the platform administrator, shows READY True, and choose erin in the same bar again.',
         ),
       ],
       goals: [
         {
           id: 'seaweedfs',
-          text: bi('У тенанта academy включён свой SeaweedFS, и он готов', 'Tenant academy has its own SeaweedFS turned on, and it is ready'),
+          text: bi('У тенанта academy включён свой SeaweedFS, и он готов', 'The academy tenant has its own SeaweedFS turned on, and it is ready'),
           hint: bi('Выберите роль администратора платформы и наберите команду `kubectl patch` из текста шага.', 'Choose the platform administrator’s role and type the `kubectl patch` command of the step’s text.'),
           check: (f) => String(academy(f.c)?.spec.seaweedfs) === 'true' && store(f.c)?.ready?.status === 'True',
         },
@@ -164,7 +164,7 @@ export const bucketExports: CozyLab = {
       goals: [
         {
           id: 'reordered',
-          text: bi('Бакет exports создан в хранилище academy и готов', 'The bucket `exports` is created in academy’s store and is ready'),
+          text: bi('Бакет exports создан в хранилище academy и готов', 'The `exports` bucket is created in academy’s store and is ready'),
           hint: bi('Наберите `kubectl get buckets.apps.cozystack.io -n tenant-academy exports`. Если WORKLOADS через пару минут так и остался False, наберите `kubectl delete buckets.apps.cozystack.io -n tenant-academy exports`, затем `kubectl apply -f bucket-exports.yaml`, и дождитесь True в столбцах READY и WORKLOADS.', 'Type `kubectl get buckets.apps.cozystack.io -n tenant-academy exports`. If WORKLOADS is still False after a couple of minutes, type `kubectl delete buckets.apps.cozystack.io -n tenant-academy exports`, then `kubectl apply -f bucket-exports.yaml`, and wait for True under READY and WORKLOADS.'),
           // No delete is demanded: the claim may move to the new class with the release upgrade (ФАК-1/15).
           check: (f) => {
@@ -187,7 +187,7 @@ export const bucketExports: CozyLab = {
       body: [
         bi(
           'Передайте ключи клиенту через переменные окружения: `export AWS_ACCESS_KEY_ID=<accessKey>` и `export AWS_SECRET_ACCESS_KEY=<secretKey>`, подставив раскодированные значения. Загрузите файл командой `aws s3 cp orders-2026-12-14.csv s3://<bucketName>/ --endpoint-url https://<endpoint>`. Имя бакета берите из поля `bucketName`: драйвер назначил бакету своё имя, и с именем `exports` хранилище ответит отказом, потому что ключам `uploader` такой бакет не принадлежит.',
-          'Hand the keys to the client through environment variables: `export AWS_ACCESS_KEY_ID=<accessKey>` and `export AWS_SECRET_ACCESS_KEY=<secretKey>`, with the decoded values filled in. Upload the file: `aws s3 cp orders-2026-12-14.csv s3://<bucketName>/ --endpoint-url https://<endpoint>`. Take the bucket’s name from the `bucketName` field: the driver gave the bucket a name of its own, and with the name `exports` the store answers with a refusal, because no such bucket belongs to the keys of `uploader`.',
+          'Hand the keys to the client through environment variables: `export AWS_ACCESS_KEY_ID=<accessKey>` and `export AWS_SECRET_ACCESS_KEY=<secretKey>`, with the decoded values filled in. Upload the file: `aws s3 cp orders-2026-12-14.csv s3://<bucketName>/ --endpoint-url https://<endpoint>`. Take the bucket’s name from the `bucketName` field: the driver gave the bucket a name of its own, and with the name `exports` the store responds with a rejection, because no such bucket belongs to the keys of `uploader`.',
         ),
         bi(
           'Выведите содержимое бакета командой `aws s3 ls s3://<bucketName>/ --endpoint-url https://<endpoint>`. В списке будет файл выгрузки с его размером.',
@@ -223,7 +223,7 @@ export const bucketExports: CozyLab = {
         {
           id: 'readonly-refused',
           text: bi('Загрузка с ключами auditor получила AccessDenied', 'An upload with the keys of `auditor` got AccessDenied'),
-          hint: bi('Ключи аудитора лежат в секрете с его именем рядом с секретом `uploader`. Замените ими обе переменные окружения и повторите загрузку тем же клиентом в тот же бакет с настоящим именем из ключей. Отказ при загрузке в бакет, для которого ключи не выданы, не показывает, что аудитор только читает, и не засчитывается.', 'The auditor’s keys are in the secret with its name next to the secret of `uploader`. Put them into both environment variables and repeat the upload with the same client into the same bucket, by the real name from the keys. A refusal for a bucket the keys were not issued for does not show that the auditor only reads, and it does not count.'),
+          hint: bi('Ключи аудитора лежат в секрете с его именем рядом с секретом `uploader`. Замените ими обе переменные окружения и повторите загрузку тем же клиентом в тот же бакет с настоящим именем из ключей. Отказ при загрузке в бакет, для которого ключи не выданы, не показывает, что аудитор только читает, и не засчитывается.', 'The auditor’s keys are in the secret with its name next to the secret of `uploader`. Put them into both environment variables and repeat the upload with the same client into the same bucket, by the real name from the keys. A rejection for a bucket the keys were not issued for does not show that the auditor only reads, and it does not count.'),
           check: (f) => connections(f.c).some((x) => x.ns === NS && x.app === 'exports' && x.user === 'auditor' && /AccessDenied.*PutObject/.test(String(x.result)) && !/\[bucket /.test(String(x.result))),
         },
       ],

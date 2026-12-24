@@ -26,12 +26,12 @@ export const BACKUP_WHAT_QUIZ: QuizItem[] = [
     'cozy.q.c1-m7-replica',
     bi(
       'В новой версии сервиса заказов оказалась ошибка, и сервис удалил из таблицы `orders` вчерашние строки. У базы `orders` два экземпляра. Поможет ли реплика вернуть строки?',
-      'A new version of the order service had a bug, and the service deleted yesterday’s rows from the table `orders`. The database `orders` has two instances. Will the replica help get the rows back?',
+      'A new version of the order service had a bug, and the service deleted yesterday’s rows from the `orders` table. The `orders` database has two instances. Will the replica help get the rows back?',
     ),
     options(
       [bi('Нет, реплика повторяет каждое изменение основного экземпляра, в том числе удаление', 'No, the replica repeats every change of the primary, the deletion included'), bi('Реплика защищает от потери узла, а не от ошибки в данных. Вернуть строки может только резервная копия, сделанная до удаления.', 'A replica protects against the loss of a node, not against a mistake in the data. Only a backup taken before the deletion can bring the rows back.')],
       [bi('Да, реплика отстаёт от основного экземпляра на несколько минут, и строки там ещё есть', 'Yes, the replica lags a few minutes behind the primary, and the rows are still there'), bi('CloudNativePG старается, чтобы реплика отставала как можно меньше к основному экземпляру, и удаление доходит до неё за доли секунды, а не за минуты.', 'CloudNativePG keeps the replica as close to the primary as it can, and the deletion reaches it in a fraction of a second, not minutes.')],
-      [bi('Да, если переключить сервис на Service `postgres-orders-ro`', 'Yes, if the service is switched to the Service `postgres-orders-ro`'), bi('`-ro` ведёт на ту же реплику, в которой строк уже нет: сменился только адрес, а данные остались прежними.', '`-ro` leads to the same replica, where the rows are already gone: only the address changed, not the data.')],
+      [bi('Да, если переключить сервис на Service `postgres-orders-ro`', 'Yes, if the service is switched to the `postgres-orders-ro` Service'), bi('`-ro` ведёт на ту же реплику, в которой строк уже нет: сменился только адрес, а данные остались прежними.', '`-ro` leads to the same replica, where the rows are already gone: only the address changed, not the data.')],
     ),
     ['cozy.wal-archive'],
   ),
@@ -40,7 +40,7 @@ export const BACKUP_WHAT_QUIZ: QuizItem[] = [
     kind: 'match',
     prompt: bi(
       'Команда «Заказы» хочет сохранять резервные копии всего, что у неё есть в тенанте `academy`. Сопоставьте приложение со стратегией, которую для него выбирает класс `cozy-default`.',
-      'The Orders team wants backups of everything it has in tenant `academy`. Match each application with the strategy the class `cozy-default` picks for it.',
+      'The Orders team wants backups of everything it has in the `academy` tenant. Match each application with the strategy the `cozy-default` class picks for it.',
     ),
     pairs: [
       { id: 'pg', left: bi('Postgres `orders`', 'Postgres `orders`'), right: bi('базовая копия и архив журнала средствами оператора базы', 'a base backup and the log archive made with the database operator’s tools') },
@@ -58,10 +58,10 @@ export const BACKUP_WHAT_QUIZ: QuizItem[] = [
     'cozy.q.c1-m7-who-schedules',
     bi(
       'Команда завела Plan `orders-daily` с расписанием `0 2 * * *`. Что происходит каждую ночь в 02:00?',
-      'The team created the Plan `orders-daily` with the schedule `0 2 * * *`. What happens every night at 02:00?',
+      'The team created the `orders-daily` Plan with the schedule `0 2 * * *`. What happens every night at 02:00?',
     ),
     options(
-      [bi('Контроллер резервного копирования создаёт новый BackupJob для базы `orders`', 'The backup controller creates a new BackupJob for the database `orders`'), bi('Plan сам ничего не копирует: в назначенное время он порождает BackupJob, а дальше всё идёт так же, как при разовой резервной копии.', 'A Plan copies nothing itself: at the set time it produces a BackupJob, and from there everything goes the same way as for a one-off backup.')],
+      [bi('Контроллер резервного копирования создаёт новый BackupJob для базы `orders`', 'The backup controller creates a new BackupJob for the `orders` database'), bi('Plan сам ничего не копирует: в назначенное время он порождает BackupJob, а дальше всё идёт так же, как при разовой резервной копии.', 'A Plan copies nothing itself: at the set time it produces a BackupJob, and from there everything goes the same way as for a one-off backup.')],
       [bi('Kubernetes по расписанию плана запускает CronJob, созданный в пространстве имён тенанта', 'Kubernetes runs, on the plan’s schedule, a CronJob created in the tenant’s namespace'), bi('Расписание читает контроллер `backups.cozystack.io`, а не встроенный CronJob, и в пространстве имён тенанта никакого CronJob не появляется.', 'The schedule is read by the `backups.cozystack.io` controller, not by a built-in CronJob, and no CronJob appears in the tenant’s namespace.')],
       [bi('CloudNativePG начинает писать архив журнала WAL', 'CloudNativePG starts writing the WAL archive'), bi('Архив журнала пишется всё время, а не по расписанию. По расписанию делается базовая копия.', 'The WAL archive is written all the time, not on a schedule. The schedule makes a base backup.')],
       [bi('Контроллер удаляет резервные копии старше 30 дней', 'The controller deletes backups older than 30 days'), bi('Сколько хранить резервные копии, задаёт стратегия (`retentionPolicy: "30d"` у `cozy-default-cnpg`), и старые файлы убирает она, а Plan задаёт только время новых копий.', 'How long backups are kept is set by the strategy (`retentionPolicy: "30d"` in `cozy-default-cnpg`), and the strategy removes old files, while a Plan only sets when new backups are taken.')],
@@ -145,7 +145,7 @@ export const backupWhatWhere: Lesson = {
     text(
       'hook',
       'Сервис заказов «Веллума» уже пишет в базу `orders` настоящие заказы. Если новая версия сервиса по ошибке удалит строки или кто-нибудь удалит само приложение, команде «Заказы» нужно вернуть данные, и реплика базы на соседнем узле здесь не поможет. Урок объясняет, какие резервные копии делает Cozystack, куда он их кладёт и какими объектами команда заказывает копию и расписание копий. В следующей лабораторной вы сделаете копию базы `orders`, а восстановлению из неё посвящены урок и лабораторная после неё.',
-      'Vellum’s order service already writes real orders into the database `orders`. If a new version of the service deletes rows by mistake or someone deletes the application itself, the Orders team must get the data back, and a second copy of the database on another node will not help here. This lesson explains which backups Cozystack makes, where it keeps them and which objects a team uses to order a backup and a backup schedule. In the next lab you will back up the database `orders`, and the lesson and the lab after it are about restoring from that backup.',
+      'Vellum’s order service already writes real orders into the `orders` database. If a new version of the service deletes rows by mistake or someone deletes the application itself, the Orders team must get the data back, and a second copy of the database on another node will not help here. This lesson explains which backups Cozystack makes, where it keeps them and which objects a team uses to order a backup and a backup schedule. In the next lab you will back up the `orders` database, and the lesson and the lab after it are about restoring from that backup.',
       'hook',
     ),
     text(
@@ -168,7 +168,7 @@ export const backupWhatWhere: Lesson = {
     text(
       'class',
       'Куда писать резервные копии и каким способом, команда не решает сама. Это задаёт [[cozy.backup-class|BackupClass]], объект на всю платформу, который администратор платформы создаёт заранее. Класс сопоставляет каждому виду приложения стратегию: базы сохраняет их оператор, виртуальные машины и диски сохраняет [[cozy.velero|Velero]] вместе с данными томов, а кластер Kubernetes сохраняется снимком своего etcd вместе с копией объектов и томов через Velero; такая стратегия появляется, только если администратор платформы включил хранилище Velero. Стратегия знает бакет: у класса `cozy-default` из поставки 1.8.0 это системный бакет `cozy-backups` в корневом тенанте, а копия базы ложится в нём под префиксом `<пространство имён>/<приложение>/` и хранится 30 дней. Вот какие стратегии назначает `cozy-default` на эталонной платформе:',
-      'The team does not decide on its own where backups go and how they are made. That is set by a [[cozy.backup-class|BackupClass]], a platform-wide object the platform administrator creates in advance. The class maps each kind of application to a strategy: databases are saved by their operator, virtual machines and disks by [[cozy.velero|Velero]] together with the volumes’ data, and a Kubernetes cluster by a snapshot of its etcd together with a copy of its objects and volumes through Velero; that strategy exists only if the platform administrator has turned on Velero’s storage. The strategy knows the bucket: for the class `cozy-default` shipped with 1.8.0 it is the system bucket `cozy-backups` in the root tenant, and a database backup goes there under the prefix `<namespace>/<application>/` and is kept for 30 days. These are the strategies `cozy-default` assigns on the reference platform:',
+      'The team does not decide on its own where backups go and how they are made. That is set by a [[cozy.backup-class|BackupClass]], a platform-wide object the platform administrator creates in advance. The class maps each kind of application to a strategy: databases are saved by their operator, virtual machines and disks by [[cozy.velero|Velero]] together with the volumes’ data, and a Kubernetes cluster by a snapshot of its etcd together with a copy of its objects and volumes through Velero; that strategy exists only if the platform administrator has turned on Velero’s storage. The strategy knows the bucket: for the `cozy-default` class shipped with 1.8.0 it is the system bucket `cozy-backups` in the root tenant, and a database backup goes there under the prefix `<namespace>/<application>/` and is kept for 30 days. These are the strategies `cozy-default` assigns on the reference platform:',
     ),
     figure('strategies', STRATEGIES),
     quiz('check-strategy', 'cozy.q.c1-m7-strategy'),
@@ -180,13 +180,13 @@ export const backupWhatWhere: Lesson = {
     text(
       'job',
       'Саму резервную копию команда заказывает объектом [[cozy.backup-job|BackupJob]] в пространстве имён своего тенанта, и в нём указывают ссылку на приложение и имя класса. Заказывать копии и восстановление может уровень доступа `admin`, а уровни `view` и `use` только читают эти объекты и готовые копии. Фаза у нового задания сначала пустая, потом контроллер переводит его в `Running` и в конце в `Succeeded` или `Failed`. Фазу `Pending` задание получает, только когда ждёт окончания восстановления того же приложения. Когда копия готова, контроллер создаёт объект Backup с тем же именем, и на этот объект потом ссылается восстановление:',
-      'The team orders the backup itself with a [[cozy.backup-job|BackupJob]] in its tenant’s namespace: a reference to the application and the name of a class. The `admin` access level may order backups and restores, while `view` and `use` only read these objects and the finished backups. A new job starts with an empty phase, then the controller moves it to `Running` and finally to `Succeeded` or `Failed`. A job gets the phase `Pending` only while it waits for a restore of the same application to finish. When the copy is ready, the controller creates a Backup object of the same name, and a restore later refers to that object:',
+      'The team orders the backup itself with a [[cozy.backup-job|BackupJob]] in its tenant’s namespace: a reference to the application and the name of a class. The `admin` access level may order backups and restores, while `view` and `use` only read these objects and the finished backups. A new job starts with an empty phase, then the controller moves it to `Running` and finally to `Succeeded` or `Failed`. A job gets the `Pending` phase only while it waits for a restore of the same application to finish. When the copy is ready, the controller creates a Backup object of the same name, and a restore later refers to that object:',
     ),
     figure('job-code', JOB),
     text(
       'plan',
       'Разовая резервная копия нужна перед рискованным изменением, а для ежедневной работы команда заводит [[cozy.backup-plan|Plan]], расписание в формате cron. Plan сам ничего не копирует: в назначенное время контроллер создаёт по нему новый BackupJob. Этот Plan делает копию базы `orders` каждую ночь в 02:00 по UTC:',
-      'A one-off backup is for the moment before a risky change, while for everyday work the team sets up a [[cozy.backup-plan|Plan]], a schedule in cron format. A Plan copies nothing itself: at the set time the controller creates a new BackupJob from it. This Plan backs up the database `orders` every night at 02:00 UTC:',
+      'A one-off backup is for the moment before a risky change, while for everyday work the team sets up a [[cozy.backup-plan|Plan]], a schedule in cron format. A Plan copies nothing itself: at the set time the controller creates a new BackupJob from it. This Plan backs up the `orders` database every night at 02:00 UTC:',
     ),
     figure('plan-code', PLAN),
     quiz('check-plan', 'cozy.q.c1-m7-who-schedules'),

@@ -56,7 +56,7 @@ export const LAYERS_QUIZ: QuizItem[] = [
       'In the cloud, cozystack-api and the console stopped, while Kubernetes, storage and networking work. Which of these will clients notice?',
     ),
     options(
-      [bi('Новые заказы и изменения не проходят, а базы отвечают', 'New orders and changes fail, while databases answer'), bi('Заказы идут через группу `apps.cozystack.io`, которую обслуживает cozystack-api. Базы и машины работают на нижних слоях и от него не зависят.', 'Orders go through the `apps.cozystack.io` group served by cozystack-api. Databases and machines run on the lower layers and do not depend on it.')],
+      [bi('Новые заказы и изменения не проходят, а базы отвечают', 'New orders and changes fail, while databases respond'), bi('Заказы идут через группу `apps.cozystack.io`, которую обслуживает cozystack-api. Базы и машины работают на нижних слоях и от него не зависят.', 'Orders go through the `apps.cozystack.io` group served by cozystack-api. Databases and machines run on the lower layers and do not depend on it.')],
       [bi('Все базы данных и машины клиентов остановятся вместе с ними', 'All clients’ databases and machines stop along with them'), bi('Базы и машины работают в подах на узлах, и cozystack-api им для этого не нужен.', 'Databases and machines run in pods on the nodes and do not need cozystack-api for that.')],
       [bi('Ничего: консоль нужна только администратору', 'Nothing: only the administrator needs the console'), bi('Клиенты заказывают услуги сами, в консоли или через ту же группу API, поэтому остановку они заметят при первом заказе.', 'Clients order services themselves, in the console or through the same API group, so they notice the outage at their first order.')],
     ),
@@ -82,7 +82,7 @@ export const layers: Lesson = {
     text(
       'hook',
       'Половина третьего ночи. Дежурному платформенной команды «Веллума» пишет команда интернет-магазина: база заказов не отвечает. Дежурный пытается открыть консоль Cozystack, но и она не загружается. Что сломалось: сервер, сеть, хранилище, Kubernetes или сама платформа? Если представлять Cozystack одним целым, придётся проверять всё подряд. Если знать, из каких слоёв он сложен и что от чего зависит, уже по двум признакам, «база не отвечает» и «консоль не открывается», можно сузить поиск до одного-двух слоёв.\n\nВ этом уроке вы разберёте установку Cozystack снизу вверх, а в конце остановите каждый слой на модели и посмотрите, что перестаёт работать выше.',
-      'It is half past two at night. The online shop team writes to the on-call engineer of Vellum’s platform team: the orders database does not answer. The engineer tries to open the Cozystack console, but it does not load either. What broke: a server, the network, storage, Kubernetes or the platform itself? If you think of Cozystack as one whole, you have to check everything in turn. If you know which layers it is built from and what depends on what, the two symptoms, “the database does not answer” and “the console does not open”, already narrow the search to one or two layers.\n\nIn this lesson you take a Cozystack installation apart from the bottom up, and at the end you stop each layer in a model and see what stops working above it.',
+      'It is half past two at night. The online shop team writes to the on-call engineer of Vellum’s platform team: the orders database does not respond. The engineer tries to open the Cozystack console, but it does not load either. What broke: a server, the network, storage, Kubernetes or the platform itself? If you think of Cozystack as one whole, you have to check everything in turn. If you know which layers it is built from and what depends on what, the two symptoms, “the database does not respond” and “the console does not open”, already narrow the search to one or two layers.\n\nIn this lesson you take a Cozystack installation apart from the bottom up, and at the end you stop each layer in a model and see what stops working above it.',
       'hook',
     ),
     text(
@@ -119,7 +119,7 @@ export const layers: Lesson = {
       ),
       caption: bi(
         'Вернитесь к ночному сообщению из начала урока. База не отвечает и консоль не открывается одновременно, а на модели так ведут себя только два случая: питание серверов и сеть подов. Первый дежурный проверит командой `kubectl get nodes`, и если узлы отвечают, искать нужно в сети.',
-        'Go back to the night message from the start of the lesson. The database does not answer and the console does not open at the same time, and in the model only two cases behave like that: the servers’ power and the pod network. The on-call engineer checks the first with `kubectl get nodes`, and if the nodes answer, the cause is in the network.',
+        'Go back to the night message from the start of the lesson. The database does not respond and the console does not open at the same time, and in the model only two cases behave like that: the servers’ power and the pod network. The on-call engineer checks the first with `kubectl get nodes`, and if the nodes respond, the cause is in the network.',
       ),
     },
     text(

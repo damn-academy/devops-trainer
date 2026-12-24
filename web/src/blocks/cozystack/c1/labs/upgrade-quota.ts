@@ -92,8 +92,8 @@ const LEFT: ChoiceOption[] = [
       );
     },
   },
-  { text: (f) => m(q(f).quota - q(f).quotaUsed), right: false, why: bi('Это остаток в `tenant-quota`. Два процессора из него выданы teama, и поды academy их занять не могут, поэтому квота отказала заданию, хотя здесь места хватает.', 'That is what `tenant-quota` has left. Two CPUs of it are given to teama, and academy’s pods cannot take them, so the quota refused the job even though there seems to be room here.') },
-  { text: (f) => m(q(f).requests - q(f).requestsUsed), right: false, why: bi('Это остаток запросов процессора. Отказ в событии назвал лимиты, `limits.cpu=1`, поэтому сравнивать нужно со строкой LIMIT.', 'That is what is left of CPU requests. The refusal in the event named the limits, `limits.cpu=1`, so compare it with the LIMIT column.') },
+  { text: (f) => m(q(f).quota - q(f).quotaUsed), right: false, why: bi('Это остаток в `tenant-quota`. Два процессора из него выданы teama, и поды academy их занять не могут, поэтому квота отказала заданию, хотя здесь места хватает.', 'That is what `tenant-quota` has left. Two CPUs of it are given to teama, and academy’s pods cannot take them, so the quota rejected the job even though there seems to be room here.') },
+  { text: (f) => m(q(f).requests - q(f).requestsUsed), right: false, why: bi('Это остаток запросов процессора. Отказ в событии назвал лимиты, `limits.cpu=1`, поэтому сравнивать нужно со строкой LIMIT.', 'That is what is left of CPU requests. The rejection in the event named the limits, `limits.cpu=1`, so compare it with the LIMIT column.') },
 ];
 
 async function create(p: LabSetup, manifest: string): Promise<void> {
@@ -148,7 +148,7 @@ export const upgradeQuota: CozyLab = {
       }, 300_000).catch(() => {
         throw new Error(t(bi(
           `В квоте тенанта academy не хватает места, чтобы вернуть тенанту teama 2 процессора: ${refusal.trim()} Нажмите «Начать с чистой платформы», и лабораторная начнётся заново.`,
-          `Tenant academy’s quota has no room to give tenant teama its 2 CPUs back: ${refusal.trim()} Press “Start from a clean platform”, and the lab starts again.`,
+          `The academy tenant’s quota has no room to give the teama tenant its 2 CPUs back: ${refusal.trim()} Press “Start from a clean platform”, and the lab starts again.`,
         )));
       });
     }
@@ -210,14 +210,14 @@ export const upgradeQuota: CozyLab = {
       body: [
         bi(
           'Обновление ждёт задания, и задания тоже скрыты от администратора тенанта, зато события пространства имён видны. Найдите отказы создать под командой `kubectl get events -n tenant-academy --field-selector reason=FailedCreate --sort-by=.lastTimestamp`: она сортирует события по времени, и свежие оказываются внизу списка, а строки выше могут остаться от прошлых лабораторных, например отказы базы `reports`. Прочитайте, какое задание не может создать свой под, какая квота его не пропускает и сколько процессора просит под. Затем выведите квоты тенанта командой `kubectl get resourcequota -n tenant-academy` и сравните запрос с остатком в обеих строках.',
-          'The upgrade is waiting for a job, and jobs are hidden from the tenant administrator too, but the namespace’s events are visible. Find the refusals to create a pod with `kubectl get events -n tenant-academy --field-selector reason=FailedCreate --sort-by=.lastTimestamp`: it sorts the events by time, so the newest are at the bottom of the list, while the lines above may be left from earlier labs, such as the refusals of the database `reports`. Read which job cannot create its pod, which quota keeps the pod out and how much CPU the pod asks for. Then list the tenant’s quotas with `kubectl get resourcequota -n tenant-academy` and compare the request with what is left in both lines.',
+          'The upgrade is waiting for a job, and jobs are hidden from the tenant administrator too, but the namespace’s events are visible. Find the events where creating a pod was rejected with `kubectl get events -n tenant-academy --field-selector reason=FailedCreate --sort-by=.lastTimestamp`: it sorts the events by time, so the newest are at the bottom of the list, while the lines above may be left from earlier labs, such as the rejections of the `reports` database. Read which job cannot create its pod, which quota keeps the pod out and how much CPU the pod asks for. Then list the tenant’s quotas with `kubectl get resourcequota -n tenant-academy` and compare the request with what is left in both lines.',
         ),
         choice(`${ID}/left`, bi('Сколько лимитов процессора осталось для подов academy?', 'How much CPU limit is left for academy’s pods?'), LEFT),
       ],
       goals: [
         {
           id: 'read-event',
-          text: bi('Прочитан отказ задания preflight', 'The refusal of the preflight job is read'),
+          text: bi('Прочитан отказ задания preflight', 'The rejection of the preflight job is read'),
           hint: bi('Наберите `kubectl get events -n tenant-academy --field-selector reason=FailedCreate --sort-by=.lastTimestamp` и смотрите на нижние строки.', 'Type `kubectl get events -n tenant-academy --field-selector reason=FailedCreate --sort-by=.lastTimestamp` and look at the bottom lines.'),
           check: (f) => {
             const at = patchedAt(f);
@@ -242,13 +242,13 @@ export const upgradeQuota: CozyLab = {
       body: [
         bi(
           'Эту задачу решите сами, без готовой команды. Сделайте так, чтобы обновление прошло и база `orders` стала Ready на пресете `t1.small`, не удаляя её и не возвращая прежний пресет. Квоту тенанта меняет только уровень `super-admin`. Уменьшить квоту дочернего тенанта teama может суперадминистратор academy, а увеличить квоту самой academy может платформенная команда. Обе роли есть в списке «Работать как» над терминалом. Администратор academy и сам может освободить место, если уменьшит или удалит другое приложение тенанта. Помните, что выросшие экземпляры займут ещё один процессор, а после обновления чарт запускает ещё одно задание с лимитом в один процессор.',
-          'Solve this task yourself, with no command given. Make the upgrade go through so that the database `orders` becomes Ready on the `t1.small` preset, without deleting it and without going back to the old preset. Only the `super-admin` level changes a tenant’s quota. Academy’s super-admin can cut the quota of the child tenant teama, and the platform team can raise the quota of academy itself. Both roles are in the Act as list above the terminal. Academy’s administrator can also free room alone, by shrinking or deleting another application of the tenant. Remember that the grown instances take one more CPU, and after the upgrade the chart runs one more job with a limit of one CPU.',
+          'Solve this task yourself, with no command given. Make the upgrade go through so that the `orders` database becomes Ready on the `t1.small` preset, without deleting it and without going back to the old preset. Only the `super-admin` level changes a tenant’s quota. Academy’s super-admin can cut the quota of the child tenant teama, and the platform team can raise the quota of academy itself. Both roles are in the Act as list above the terminal. Academy’s administrator can also free room alone, by shrinking or deleting another application of the tenant. Remember that the grown instances take one more CPU, and after the upgrade the chart runs one more job with a limit of one CPU.',
         ),
       ],
       goals: [
         {
           id: 'upgraded',
-          text: bi('База orders обновлена до t1.small и снова в состоянии Ready', 'The database `orders` is upgraded to t1.small and Ready'),
+          text: bi('База orders обновлена до t1.small и снова в состоянии Ready', 'The `orders` database is upgraded to t1.small and Ready'),
           hint: bi('Посчитайте: выросшие экземпляры займут ещё один процессор, и заданию после обновления нужен ещё один. Повторять обновление руками не нужно, потому что контроллер сам пробует снова.', 'Count: the grown instances take one more CPU, and the job after the upgrade needs one more. There is no need to retry the upgrade by hand: the controller tries again on its own.'),
           answer: bi('Выберите в списке «Работать как» администратора платформы и наберите `kubectl patch tenants.apps.cozystack.io -n tenant-root academy --type=merge -p \'{"spec":{"resourceQuotas":{"cpu":"10","memory":"16Gi","storage":"60Gi"}}}\'`.', 'Pick the platform administrator in the Act as list and type `kubectl patch tenants.apps.cozystack.io -n tenant-root academy --type=merge -p \'{"spec":{"resourceQuotas":{"cpu":"10","memory":"16Gi","storage":"60Gi"}}}\'`.'),
           check: (f) => {

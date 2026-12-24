@@ -28,11 +28,11 @@ export const inspect: CozyLab = {
       body: [
         bi(
           'Нижний слой платформы — хранилище. Команда `kubectl get storageclass` покажет два класса: `local` хранит данные на диске одного узла, а `replicated` хранит копии тома на трёх узлах через LINSTOR и DRBD, поэтому том сохраняется при потере одного сервера.',
-          'The lowest layer of the platform is storage. The command `kubectl get storageclass` shows two classes: `local` keeps data on the disk of one node, while `replicated` keeps copies of the volume on three nodes through LINSTOR and DRBD, so the volume survives the loss of one server.',
+          'The lowest layer of the platform is storage. The `kubectl get storageclass` command shows two classes: `local` keeps data on the disk of one node, while `replicated` keeps copies of the volume on three nodes through LINSTOR and DRBD, so the volume survives the loss of one server.',
         ),
         bi(
           'Сам Cozystack добавляет в Kubernetes свои ресурсы. Выведите определения ресурсов группы `cozystack.io` командой `kubectl get crd | grep cozystack.io` и найдите среди них `applicationdefinitions.cozystack.io`: это определение описывает объекты ApplicationDefinition, которые вы видели в первой лабораторной.',
-          'Cozystack adds its own resources to Kubernetes. List the resource definitions of the group `cozystack.io` with `kubectl get crd | grep cozystack.io` and find `applicationdefinitions.cozystack.io` among them: this definition describes the ApplicationDefinition objects you saw in the first lab.',
+          'Cozystack adds its own resources to Kubernetes. List the resource definitions of the `cozystack.io` group with `kubectl get crd | grep cozystack.io` and find `applicationdefinitions.cozystack.io` among them: this definition describes the ApplicationDefinition objects you saw in the first lab.',
         ),
       ],
       goals: [
@@ -61,7 +61,7 @@ export const inspect: CozyLab = {
         ),
         bi(
           'Источники пакетов выводит команда `kubectl get packagesources.cozystack.io`. Зависимости записаны в источнике: команда `kubectl get packagesources.cozystack.io cozystack.postgres-application -o yaml` покажет, что пакет приложения Postgres в списке `dependsOn` ждёт сеть платформы и оператор Postgres. Пока зависимость не готова, Package ждёт её и сообщает об этом причиной DependenciesNotReady.',
-          'The command `kubectl get packagesources.cozystack.io` lists the package sources. Dependencies are written in the source: `kubectl get packagesources.cozystack.io cozystack.postgres-application -o yaml` shows that the package of the Postgres application waits, in its `dependsOn` list, for the platform network and the Postgres operator. While a dependency is not ready, the Package waits for it and reports this with the reason DependenciesNotReady.',
+          'The `kubectl get packagesources.cozystack.io` command lists the package sources. Dependencies are written in the source: `kubectl get packagesources.cozystack.io cozystack.postgres-application -o yaml` shows that the package of the Postgres application waits, in its `dependsOn` list, for the platform network and the Postgres operator. While a dependency is not ready, the Package waits for it and reports this with the reason DependenciesNotReady.',
         ),
       ],
       goals: [
@@ -86,7 +86,7 @@ export const inspect: CozyLab = {
       body: [
         bi(
           'Всё, что платформа разворачивает, она разворачивает чартами Helm через Flux: каждый тенант и каждое приложение — это HelmRelease. Корневой тенант описан HelmRelease `tenant-root` в одноимённом пространстве имён. Выведите его командой `kubectl get hr -n tenant-root tenant-root` и посмотрите на столбец READY: True означает, что чарт установлен.',
-          'Everything the platform deploys, it deploys as Helm charts through Flux: every tenant and every application is a HelmRelease. The root tenant is the HelmRelease `tenant-root` in the namespace of the same name. Show it with `kubectl get hr -n tenant-root tenant-root` and look at the READY column: True means the chart is installed.',
+          'Everything the platform deploys, it deploys as Helm charts through Flux: every tenant and every application is a HelmRelease. The root tenant is the `tenant-root` HelmRelease in the namespace of the same name. Show it with `kubectl get hr -n tenant-root tenant-root` and look at the READY column: True means the chart is installed.',
         ),
       ],
       goals: [
@@ -105,7 +105,7 @@ export const inspect: CozyLab = {
       body: [
         bi(
           'У каждого приложения каталога есть схема параметров. По ней `kubectl explain` показывает поля заказа, а Helm проверяет значения, когда устанавливает чарт: если поле заполнено значением не того типа, API примет заказ, но приложение не станет готовым, и причину покажут его условия. Команда `kubectl explain postgres.spec` покажет поля заказа базы данных. Найдите среди них `replicas`, число экземпляров, и `size`, размер тома каждого экземпляра: в модуле 4 вы зададите их сами.',
-          'Every catalog application has a schema of parameters. `kubectl explain` shows the fields of an order from it, and Helm checks the values when it installs the chart: if a field holds a value of the wrong type, the API accepts the order, but the application does not become ready, and its conditions show the cause. The command `kubectl explain postgres.spec` shows the fields of a database order. Find `replicas`, the number of instances, and `size`, the volume size of each instance, among them: in module 4 you will set them yourself.',
+          'Every catalog application has a schema of parameters. `kubectl explain` shows the fields of an order from it, and Helm checks the values when it installs the chart: if a field holds a value of the wrong type, the API accepts the order, but the application does not become ready, and its conditions show the cause. The `kubectl explain postgres.spec` command shows the fields of a database order. Find `replicas`, the number of instances, and `size`, the volume size of each instance, among them: in module 4 you will set them yourself.',
         ),
       ],
       goals: [

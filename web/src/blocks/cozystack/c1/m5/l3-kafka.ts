@@ -15,7 +15,7 @@ import { BLOCK, VERIFIED, mcq, more, options, quiz, S, src, summary, text } from
 export const KAFKA_QUIZ: QuizItem[] = [
   mcq(
     'cozy.q.c1-m5-groups',
-    bi('В топике `orders` три партиции. Склад запустил пять копий своего потребителя в одной группе. Сколько копий будут получать сообщения?', 'The topic `orders` has three partitions. The warehouse started five copies of its consumer in one group. How many copies will receive messages?'),
+    bi('В топике `orders` три партиции. Склад запустил пять копий своего потребителя в одной группе. Сколько копий будут получать сообщения?', 'The `orders` topic has three partitions. The warehouse started five copies of its consumer in one group. How many copies will receive messages?'),
     options(
       [bi('три, а две копии будут ждать без работы', 'three, and two copies will wait idle'), bi('Каждую партицию в группе читает один потребитель, поэтому потребителей с работой не больше, чем партиций.', 'Within a group each partition is read by one consumer, so no more consumers have work than there are partitions.')],
       [bi('все пять, Kafka раздаст сообщения поровну', 'all five, Kafka hands out the messages evenly'), bi('Kafka делит между потребителями группы партиции, а не отдельные сообщения. Партиции на четвёртую и пятую копию сервиса не хватит.', 'Kafka shares partitions, not individual messages, among a group’s consumers. There is no partition left for the fourth and fifth copies.')],
@@ -26,20 +26,20 @@ export const KAFKA_QUIZ: QuizItem[] = [
   {
     id: 'cozy.q.c1-m5-bootstrap',
     kind: 'fill-command',
-    prompt: bi('Сервис заказов в сети тенанта academy отправляет сообщение в топик `orders` Kafka `events`. Допишите адрес, к которому подключается производитель.', 'The order service in the network of tenant academy sends a message to the topic `orders` of Kafka `events`. Complete the address the producer connects to.'),
+    prompt: bi('Сервис заказов в сети тенанта academy отправляет сообщение в топик `orders` Kafka `events`. Допишите адрес, к которому подключается производитель.', 'The order service in the network of the academy tenant sends a message to the `orders` topic of Kafka `events`. Complete the address the producer connects to.'),
     template: 'kafka-console-producer.sh --bootstrap-server ___ --topic orders',
     answers: ['kafka-events-kafka-bootstrap.tenant-academy:9092', 'kafka-events-kafka-bootstrap:9092', 'kafka-events-kafka-bootstrap.tenant-academy.svc:9092', 'kafka-events-kafka-bootstrap.tenant-academy.svc.cluster.local:9092'],
     misconceptions: [
       { match: ':9094\\s*$', why: bi('Порт 9094 у внешнего адреса, который появляется только с `external: true` и требует имя и пароль пользователя. Внутри сети тенанта подключаются к порту 9092.', 'Port 9094 belongs to the external address, which exists only with `external: true` and requires a user name and password. Inside the tenant network clients connect to port 9092.') },
       { match: '^\\s*kafka-events(\\.|:)', why: bi('Объект с этим именем — сам кластер Kafka, а клиенты подключаются к Service с суффиксом `-kafka-bootstrap`.', 'The object with this name is the Kafka cluster itself, while clients connect to the Service with the suffix `-kafka-bootstrap`.') },
-      { match: '^\\s*events', why: bi('Объекты в Kubernetes называются по имени HelmRelease `kafka-events`, а Service начальных подключений получает суффикс `-kafka-bootstrap`.', 'Kubernetes objects are named after the HelmRelease `kafka-events`, and the bootstrap Service gets the suffix `-kafka-bootstrap`.') },
+      { match: '^\\s*events', why: bi('Объекты в Kubernetes называются по имени HelmRelease `kafka-events`, а Service начальных подключений получает суффикс `-kafka-bootstrap`.', 'Kubernetes objects are named after the `kafka-events` HelmRelease, and the bootstrap Service gets the suffix `-kafka-bootstrap`.') },
     ],
-    explain: bi('Service `kafka-events-kafka-bootstrap` нужен только для первого подключения: клиент получает от любого брокера список всех брокеров и дальше подключается к тому, который хранит нужную партицию.', 'The Service `kafka-events-kafka-bootstrap` is needed only for the first connection: the client gets the list of all brokers from any broker and then connects to the one that keeps the partition it needs.'),
+    explain: bi('Service `kafka-events-kafka-bootstrap` нужен только для первого подключения: клиент получает от любого брокера список всех брокеров и дальше подключается к тому, который хранит нужную партицию.', 'The `kafka-events-kafka-bootstrap` Service is needed only for the first connection: the client gets the list of all brokers from any broker and then connects to the one that keeps the partition it needs.'),
     concepts: ['cozy.kafka'],
   },
   mcq(
     'cozy.q.c1-m5-topic-replicas',
-    bi('Kafka `events` заказана с `kafka.replicas: 3`. Команда хочет, чтобы топик `payments` оставался доступным, когда выключится один узел с брокером. Какое значение `replicas` дать этому топику?', 'Kafka `events` is ordered with `kafka.replicas: 3`. The team wants the topic `payments` to stay available when one node with a broker goes down. Which `replicas` value should this topic get?'),
+    bi('Kafka `events` заказана с `kafka.replicas: 3`. Команда хочет, чтобы топик `payments` оставался доступным, когда выключится один узел с брокером. Какое значение `replicas` дать этому топику?', 'The `events` Kafka is ordered with `kafka.replicas: 3`. The team wants the `payments` topic to stay available when one node with a broker goes down. Which `replicas` value should this topic get?'),
     options(
       ['3', bi('Каждая партиция хранится на трёх брокерах, и после потери одного у партиции остаются две реплики на работающих брокерах.', 'Each partition is kept on three brokers, and after losing one, the partition still has two replicas on working brokers.')],
       ['1', bi('С одной репликой партиция пропадает вместе с брокером, на котором она лежит, и читать её нельзя, пока брокер не вернётся.', 'With one replica a partition goes away with the broker that holds it and cannot be read until the broker comes back.')],
@@ -49,9 +49,9 @@ export const KAFKA_QUIZ: QuizItem[] = [
   ),
   mcq(
     'cozy.q.c1-m5-kafka-reorder',
-    bi('Команда удалила Kafka `events`, а через день заказала Kafka с тем же именем `events` и теми же настройками. Что произойдёт?', 'The team deleted Kafka `events`, and a day later ordered Kafka with the same name `events` and the same settings. What happens?'),
+    bi('Команда удалила Kafka `events`, а через день заказала Kafka с тем же именем `events` и теми же настройками. Что произойдёт?', 'The team deleted the `events` Kafka, and a day later ordered Kafka with the same name `events` and the same settings. What happens?'),
     options(
-      [bi('новые брокеры подключат оставшиеся тома старой Kafka и не запустятся', 'the new brokers attach the volumes left by the old Kafka and do not start'), bi('Тома создаются с `deleteClaim: false` и остаются после удаления приложения, а в них записан идентификатор старого кластера. Перед повторным заказом администраторы платформы удаляют их по метке `strimzi.io/cluster=kafka-events`.', 'The volumes are created with `deleteClaim: false` and outlive the application, and they carry the old cluster’s ID. Before the new order, the platform administrators delete them by the label `strimzi.io/cluster=kafka-events`.')],
+      [bi('новые брокеры подключат оставшиеся тома старой Kafka и не запустятся', 'the new brokers attach the volumes left by the old Kafka and do not start'), bi('Тома создаются с `deleteClaim: false` и остаются после удаления приложения, а в них записан идентификатор старого кластера. Перед повторным заказом администраторы платформы удаляют их по метке `strimzi.io/cluster=kafka-events`.', 'The volumes are created with `deleteClaim: false` and outlive the application, and they carry the old cluster’s ID. Before the new order, the platform administrators delete them by the `strimzi.io/cluster=kafka-events` label.')],
       [bi('Kafka появится пустой, потому что тома удалились вместе с приложением', 'Kafka comes up empty, because the volumes were deleted with the application'), bi('Пулы брокеров и контроллеров создаются с `deleteClaim: false`, поэтому заявки на тома остаются в тенанте после удаления приложения.', 'The broker and controller pools are created with `deleteClaim: false`, so the volume claims stay in the tenant after the application is deleted.')],
       [bi('Kafka запустится со всеми событиями, которые хранились до удаления', 'Kafka starts with all the events it kept before the deletion'), bi('Тома в самом деле остались, но в них записан идентификатор старого кластера, а новые брокеры с чужим идентификатором не запускаются.', 'The volumes did stay, but they carry the old cluster’s ID, and the new brokers do not start with another cluster’s ID.')],
     ),
@@ -91,7 +91,7 @@ export const kafkaTopics: Lesson = {
     text(
       'hook',
       'О каждом новом заказе должны узнать склад, отдел аналитики и программа расчёта счетов. Если сервис заказов будет вызывать их по очереди, то медленный склад задержит оформление заказа, а выключенная аналитика сломает его. Поэтому сервис заказов записывает событие «заказ создан» в журнал, и каждый получатель читает журнал сам, когда может. Такой журнал в каталоге Cozystack даёт Kafka. Из урока вы узнаете, как Kafka раскладывает события, как описать топики в заказе и куда подключать сервисы; в лабораторной после урока команда закажет Kafka `events`.',
-      'The warehouse, the analytics department and the invoicing program must all learn about each new order. If the order service calls them one by one, the slow warehouse will delay checkout, and analytics being down will break it. So the order service writes an “order created” event to a log, and each recipient reads the log on its own, when it can. In the Cozystack catalog such a log is provided by Kafka. From the lesson you will learn how Kafka lays out events, how to describe topics in the order and where to connect the services; in the lab after the lesson the team orders Kafka `events`.',
+      'The warehouse, the analytics department and the invoicing program must all learn about each new order. If the order service calls them one by one, the slow warehouse will delay checkout, and analytics being down will break it. So the order service writes an “order created” event to a log, and each recipient reads the log on its own, when it can. In the Cozystack catalog such a log is provided by Kafka. From the lesson you will learn how Kafka lays out events, how to describe topics in the order and where to connect the services; in the lab after the lesson the team orders the `events` Kafka.',
       'hook',
     ),
     // The basics of topics, partitions and consumer groups, which the «Опытный» level already knows (personas C1 round 2).

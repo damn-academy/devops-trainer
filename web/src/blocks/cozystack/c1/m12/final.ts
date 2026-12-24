@@ -34,7 +34,7 @@ export const M12_FINAL_QUIZ: QuizItem[] = [
   {
     id: 'cozy.q.c1-m12f-order',
     kind: 'order',
-    prompt: bi('Postgres `audit` не становится Ready, и пока неизвестно, запустились ли его поды. Расставьте по порядку, что команда смотрит с правами администратора тенанта: журналы появляются, только когда программа запустилась.', 'Postgres `audit` does not become Ready, and it is not yet known whether its pods started. Arrange in order what the team looks at with the rights of a tenant administrator: logs appear only once the program has started.'),
+    prompt: bi('Postgres `audit` не становится Ready, и пока неизвестно, запустились ли его поды. Расставьте по порядку, что команда смотрит с правами администратора тенанта: журналы появляются, только когда программа запустилась.', 'Postgres `audit` does not become Ready, and it is not yet known whether its pods started. Arrange in order what the team looks at with the permissions of a tenant administrator: logs appear only once the program has started.'),
     steps: [
       { id: 'cond', text: bi('условия приложения `Ready`, `Released` и `WorkloadsReady`', 'the application’s conditions `Ready`, `Released` and `WorkloadsReady`') },
       { id: 'events', text: bi('события пространства имён, начиная с событий HelmRelease', 'the namespace’s events, starting with the HelmRelease’s') },
@@ -49,13 +49,13 @@ export const M12_FINAL_QUIZ: QuizItem[] = [
     'cozy.q.c1-m12f-allocated',
     bi(
       `Обновление базы \`reports\` на новый пресет не идёт уже десять минут. Вы нашли такие события и квоты:\n\n\`\`\`\n${QUOTA_OUT}\n\`\`\`\n\nСудя по квоте \`tenant-quota\`, у тенанта свободно больше трёх процессоров, а проверочному заданию нужен всего один. Почему же его не хватило?`,
-      `The upgrade of the database \`reports\` to a new preset has been stuck for ten minutes. You found these events and quotas:\n\n\`\`\`\n${QUOTA_OUT}\n\`\`\`\n\n\`tenant-quota\` has more than three CPUs free. Why did the preflight Job lack a single CPU?`,
+      `The upgrade of the \`reports\` database to a new preset has been stuck for ten minutes. You found these events and quotas:\n\n\`\`\`\n${QUOTA_OUT}\n\`\`\`\n\n\`tenant-quota\` has more than three CPUs free. Why did the preflight Job lack a single CPU?`,
     ),
     options(
-      [bi('Три процессора из восьми отданы дочерним тенантам, и самому тенанту academy остаётся квота `tenant-quota-allocated` в 5 процессоров, из которых свободно только 0,4 процессора (400m)', 'Three of the eight CPUs are allocated to child tenants, so tenant academy itself has the quota `tenant-quota-allocated` of 5 CPUs, of which only 0.4 CPU (400m) is free'), bi('Квота `tenant-quota-allocated` равна квоте тенанта за вычетом того, что выделено дочерним тенантам. Освободить процессор можно, уменьшив квоту дочернего тенанта или попросив родителя увеличить квоту academy.', 'The quota `tenant-quota-allocated` is the tenant’s quota minus what is allocated to child tenants. A CPU can be freed by shrinking a child tenant’s quota or by asking the parent to raise academy’s quota.')],
-      [bi('Квоты обновляются с задержкой, и заданию надо подождать', 'The quotas update with a delay, and the Job just needs to wait'), bi('Контроллер Job повторяет попытки, но каждая получает тот же отказ, пока процессор не освободится: квота считает лимиты подов сразу.', 'The Job controller retries, but every attempt gets the same refusal until a CPU is freed: the quota counts the pods’ limits at once.')],
-      [bi('Заданию нужен запрос, а не лимит, и запросов не хватило', 'The Job needs a request, not a limit, and the requests ran out'), bi('Отказ называет `limits.cpu=1`, то есть заданию не хватило лимита процессора.', 'The refusal names `limits.cpu=1`: the Job lacked CPU limit.')],
-      [bi('Узлам кластера не хватает процессора', 'The cluster’s nodes are short of CPU'), bi('Нехватку места на узлах описывает событие FailedScheduling у созданного пода, а здесь под даже не создан: его отклонила квота.', 'A shortage on the nodes is described by a FailedScheduling event of a created pod, while here the pod was not even created: the quota refused it.')],
+      [bi('Три процессора из восьми отданы дочерним тенантам, и самому тенанту academy остаётся квота `tenant-quota-allocated` в 5 процессоров, из которых свободно только 0,4 процессора (400m)', 'Three of the eight CPUs are allocated to child tenants, so the academy tenant itself has the quota `tenant-quota-allocated` of 5 CPUs, of which only 0.4 CPU (400m) is free'), bi('Квота `tenant-quota-allocated` равна квоте тенанта за вычетом того, что выделено дочерним тенантам. Освободить процессор можно, уменьшив квоту дочернего тенанта или попросив родителя увеличить квоту academy.', 'The quota `tenant-quota-allocated` is the tenant’s quota minus what is allocated to child tenants. A CPU can be freed by shrinking a child tenant’s quota or by asking the parent to raise academy’s quota.')],
+      [bi('Квоты обновляются с задержкой, и заданию надо подождать', 'The quotas update with a delay, and the Job just needs to wait'), bi('Контроллер Job повторяет попытки, но каждая получает тот же отказ, пока процессор не освободится: квота считает лимиты подов сразу.', 'The Job controller retries, but every attempt gets the same rejection until a CPU is freed: the quota counts the pods’ limits at once.')],
+      [bi('Заданию нужен запрос, а не лимит, и запросов не хватило', 'The Job needs a request, not a limit, and the requests ran out'), bi('Отказ называет `limits.cpu=1`, то есть заданию не хватило лимита процессора.', 'The rejection names `limits.cpu=1`: the Job lacked CPU limit.')],
+      [bi('Узлам кластера не хватает процессора', 'The cluster’s nodes are short of CPU'), bi('Нехватку места на узлах описывает событие FailedScheduling у созданного пода, а здесь под даже не создан: его отклонила квота.', 'A shortage on the nodes is described by a FailedScheduling event of a created pod, while here the pod was not even created: the quota rejected it.')],
     ),
     ['cozy.not-ready-causes', 'cozy.hierarchical-quota'],
   ),
@@ -64,7 +64,7 @@ export const M12_FINAL_QUIZ: QuizItem[] = [
     kind: 'bugfind',
     prompt: bi(
       'Postgres `audit` создан, но подов у него нет, а условие `Released` стоит False с причиной InstallFailed. Вот его манифест. Найдите строку, из-за которой чарт отказался устанавливаться.',
-      'Postgres `audit` was created, but it has no pods, and its condition `Released` is False with the reason InstallFailed. Here is its manifest. Find the line that made the chart refuse to install.',
+      'Postgres `audit` was created, but it has no pods, and its `Released` condition is False with the reason InstallFailed. Here is its manifest. Find the line that made the chart installation fail.',
     ),
     lang: 'yaml',
     code: `apiVersion: apps.cozystack.io/v1alpha1
@@ -90,7 +90,7 @@ spec:
   {
     id: 'cozy.q.c1-m12f-selector',
     kind: 'fill-command',
-    prompt: bi('Допишите команду, которая покажет только события HelmRelease в тенанте academy: роли тенанта не дают читать сам HelmRelease, а его события видны.', 'Complete the command that shows only the HelmRelease events in tenant academy: the tenant roles do not show the HelmRelease itself, but its events are visible.'),
+    prompt: bi('Допишите команду, которая покажет только события HelmRelease в тенанте academy: роли тенанта не дают читать сам HelmRelease, а его события видны.', 'Complete the command that shows only the HelmRelease events in the academy tenant: the tenant roles do not show the HelmRelease itself, but its events are visible.'),
     template: 'kubectl get events -n tenant-academy --field-selector involvedObject.kind=___',
     answers: ['HelmRelease'],
     misconceptions: [
@@ -117,13 +117,13 @@ spec:
   {
     id: 'cozy.q.c1-m12f-obs',
     kind: 'multi',
-    prompt: bi('Что верно для метрик, оповещений и журналов тенанта academy?', 'Which is true of the metrics, alerts and logs of tenant academy? Select all that apply.'),
+    prompt: bi('Что верно для метрик, оповещений и журналов тенанта academy?', 'Which is true of the metrics, alerts and logs of the academy tenant? Select all that apply.'),
     options: [
       { id: 'for', text: bi('всплеск короче `for` оповещения не даёт', 'a spike shorter than `for` gives no alert'), correct: true, why: bi('До этого правило находится в состоянии pending, и короткий всплеск не превращается в оповещение.', 'Until then the rule is pending, and a short spike does not turn into an alert.') },
-      { id: 'view', text: bi('сотрудник с уровнем `view` читает журналы в консоли', 'a member with the `view` level reads logs in the console'), correct: true, why: bi('Прокси наблюдаемости пускает уровень `view` и выше.', 'The observability proxy admits the level `view` and above.') },
+      { id: 'view', text: bi('сотрудник с уровнем `view` читает журналы в консоли', 'a member with the `view` level reads logs in the console'), correct: true, why: bi('Прокси наблюдаемости пускает уровень `view` и выше.', 'The observability proxy admits the `view` level and above.') },
       { id: 'kubectl', text: bi('суперадминистратор тенанта читает журнал пода командой `kubectl logs`', 'a super-administrator of the tenant reads a pod’s log with `kubectl logs`'), why: bi('Подресурс `pods/log` не дан ни одному уровню тенанта, включая `super-admin`.', 'The subresource `pods/log` is granted to no tenant level, `super-admin` included.') },
       { id: 'grafana', text: bi('оповещение отправляет Grafana, когда график панели выходит за порог', 'Grafana sends the alert when a dashboard chart goes past a threshold'), why: bi('Панели только рисуют метрики, а срабатывают правила, которые проверяет vmalert.', 'Dashboards only draw metrics, and the rules that vmalert evaluates are what fires.') },
-      { id: 'volume', text: bi('оповещение `KubePersistentVolumeFillingUp` о томе базы `orders` приходит в Alerta тенанта academy', 'the alert `KubePersistentVolumeFillingUp` about the volume of the database `orders` reaches tenant academy’s Alerta'), why: bi('Ряды о томах платформа собирает в мониторинг корневого тенанта, и там же срабатывает это правило. Его оповещение получает платформенная команда.', 'The platform collects the volume series into the root tenant’s monitoring, and this rule fires there. The platform team gets its alert.') },
+      { id: 'volume', text: bi('оповещение `KubePersistentVolumeFillingUp` о томе базы `orders` приходит в Alerta тенанта academy', 'the `KubePersistentVolumeFillingUp` alert about the volume of the `orders` database reaches the academy tenant’s Alerta'), why: bi('Ряды о томах платформа собирает в мониторинг корневого тенанта, и там же срабатывает это правило. Его оповещение получает платформенная команда.', 'The platform collects the volume series into the root tenant’s monitoring, and this rule fires there. The platform team gets its alert.') },
     ],
     concepts: ['cozy.alert-rule', 'cozy.console-logs'],
   },
@@ -131,11 +131,11 @@ spec:
     'cozy.q.c1-m12f-revoked',
     bi(
       `Сервис отчётов, Deployment \`reports\` в кластере \`front\`, перестал подключаться к базе \`orders\`. Вы проверили объекты Credential тенанта и журнал сервиса в кластере \`front\` и увидели вот что:\n\n\`\`\`\n${CRED_OUT}\n\`\`\`\n\nЧто нужно сделать, чтобы сервис отчётов снова подключился?`,
-      `The reports service, Deployment \`reports\` in cluster \`front\`, stopped connecting to the database \`orders\`. You checked the tenant’s Credential objects and the service’s log in cluster \`front\` and saw this:\n\n\`\`\`\n${CRED_OUT}\n\`\`\`\n\nWhat needs to be done for the reports service to connect again?`,
+      `The reports service, the \`reports\` Deployment in the \`front\` cluster, stopped connecting to the \`orders\` database. You checked the tenant’s Credential objects and the service’s log in the \`front\` cluster and saw this:\n\n\`\`\`\n${CRED_OUT}\n\`\`\`\n\nWhat needs to be done for the reports service to connect again?`,
     ),
     options(
-      [bi('выдать `report` новый пароль вызовом `mint` и передать его сервису', 'get a new password for `report` with `mint` and hand it to the service'), bi('Пароль `report` отозван, поэтому база отклоняет его, и помочь может только новый пароль, который дойдёт до подов сервиса.', 'The password of `report` is revoked, so the database refuses it, and only a new password that reaches the service’s pods can help.')],
-      [bi('перезапустить базу `orders`, чтобы она забыла об отзыве пароля', 'restart the database `orders` so that it forgets the password’s revocation'), bi('Отзыв хранится в объекте Credential и в учётной записи пользователя, и перезапуск базы его не отменяет.', 'The revocation is kept in the Credential object and in the user’s account, and a restart of the database does not undo it.')],
+      [bi('выдать `report` новый пароль вызовом `mint` и передать его сервису', 'get a new password for `report` with `mint` and hand it to the service'), bi('Пароль `report` отозван, поэтому база отклоняет его, и помочь может только новый пароль, который дойдёт до подов сервиса.', 'The password of `report` is revoked, so the database rejects it, and only a new password that reaches the service’s pods can help.')],
+      [bi('перезапустить базу `orders`, чтобы она забыла об отзыве пароля', 'restart the `orders` database so that it forgets the password’s revocation'), bi('Отзыв хранится в объекте Credential и в учётной записи пользователя, и перезапуск базы его не отменяет.', 'The revocation is kept in the Credential object and in the user’s account, and a restart of the database does not undo it.')],
       [bi('отозвать пароль `report` ещё раз', 'revoke the password of `report` once more'), bi('Отзыв не выдаёт нового пароля, он только запрещает старый.', 'A revoke issues no new password, it only forbids the old one.')],
       [bi('увеличить квоту тенанта, потому что подам сервиса не хватает ресурсов', 'raise the tenant’s quota, because the service’s pods lack resources'), bi('Поды работают и пишут журнал, а строка FATAL говорит об отказе в проверке пароля, а не о ресурсах.', 'The pods run and write their log, and the FATAL line is about a failed password check, not about resources.')],
     ),
@@ -146,7 +146,7 @@ spec:
 export const m12Final = lesson({
   slug: 'm12-final',
   title: finalTitle(12),
-  summary: bi('Тест модуля проверяет, как команда находит причину сбоя с правами тенанта: по условиям, событиям, квотам, Credential, оповещениям и журналам.', 'The module quiz checks how the team finds the cause of a failure with a tenant’s rights: from the conditions, the events, the quotas, the Credentials, the alerts and the logs.'),
+  summary: bi('Тест модуля проверяет, как команда находит причину сбоя с правами тенанта: по условиям, событиям, квотам, Credential, оповещениям и журналам.', 'The module quiz checks how the team finds the cause of a failure with a tenant’s permissions: from the conditions, the events, the quotas, the Credentials, the alerts and the logs.'),
   introduces: [],
   uses: ['cozy.tenant-dashboards', 'cozy.alert-rule', 'cozy.alerta', 'cozy.console-logs', 'cozy.not-ready-causes', 'cozy.app-diagnosis', 'cozy.hierarchical-quota'],
   minutes: 15,

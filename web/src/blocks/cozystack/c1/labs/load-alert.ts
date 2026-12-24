@@ -36,7 +36,7 @@ export const loadAlert: CozyLab = {
   title: bi('Нагрузка и оповещение', 'Load and an alert'),
   intro: bi(
     'Частая причина медленного оформления заказа — транзакция, которую забыли завершить: она удерживает блокировку, и запись встаёт за ней в очередь. Вы сами устроите такой затор в базе `orders`, увидите на панели мониторинга, как растёт очередь ждущих подключений, дождётесь оповещения `BackendsWaiting`, снимете блокировку и найдёте в журналах консоли запросы, которые ждали.',
-    'A common cause of slow checkout is a transaction someone forgot to finish: it holds a lock, and writes queue up behind it. You will cause such a jam in the database `orders` yourself, see on the monitoring dashboard how the queue of waiting connections grows, wait for the alert `BackendsWaiting`, release the lock and find in the console’s logs the queries that waited.',
+    'A common cause of slow checkout is a transaction someone forgot to finish: it holds a lock, and writes queue up behind it. You will cause such a jam in the `orders` database yourself, see on the monitoring dashboard how the queue of waiting connections grows, wait for the `BackendsWaiting` alert, release the lock and find in the console’s logs the queries that waited.',
   ),
   identity: 'academy-admin',
   panel: 'monitoring',
@@ -62,13 +62,13 @@ export const loadAlert: CozyLab = {
       body: [
         bi(
           'Вкладка «Мониторинг» над консолью заменяет в учебной платформе Grafana и Alerta тенанта. Выберите в списке приложение `tenant-academy/postgres-orders` и посмотрите на графики обоих экземпляров базы: процессор и память почти не заняты, а у основного экземпляра есть ещё график подключений, которые ждут чужую блокировку, и сейчас он стоит на нуле. В Grafana тенанта тот же ряд `cnpg_backends_waiting_total` показывает график Blocked Queries на панели `db/cloudnativepg`. В список оповещений Alerta тенанта приходят правила CloudNativePG; среди них `BackendsWaiting`, которое срабатывает, когда больше 300 подключений ждут блокировку дольше минуты.',
-          'The Monitoring tab above the console stands in for the tenant’s Grafana and Alerta in the training platform. Pick the application `tenant-academy/postgres-orders` in the list and look at the charts of both database instances: CPU and memory are almost idle, and the primary also has a chart of connections waiting for someone else’s lock, which stays at zero now. In the tenant’s Grafana the same series, `cnpg_backends_waiting_total`, is the Blocked Queries panel of the dashboard `db/cloudnativepg`. The CloudNativePG rules reach the tenant’s Alerta; among them is `BackendsWaiting`, which fires when more than 300 connections wait for a lock for longer than a minute.',
+          'The Monitoring tab above the console stands in for the tenant’s Grafana and Alerta in the training platform. Pick the `tenant-academy/postgres-orders` application in the list and look at the charts of both database instances: CPU and memory are almost idle, and the primary also has a chart of connections waiting for someone else’s lock, which stays at zero now. In the tenant’s Grafana the same series, `cnpg_backends_waiting_total`, is the Blocked Queries panel of the `db/cloudnativepg` dashboard. The CloudNativePG rules reach the tenant’s Alerta; among them is `BackendsWaiting`, which fires when more than 300 connections wait for a lock for longer than a minute.',
         ),
       ],
       goals: [
         {
           id: 'idle-seen',
-          text: bi('Графики базы orders открыты на вкладке «Мониторинг»', 'The charts of the database `orders` are open on the Monitoring tab'),
+          text: bi('Графики базы orders открыты на вкладке «Мониторинг»', 'The charts of the `orders` database are open on the Monitoring tab'),
           hint: bi('Откройте вкладку «Мониторинг» и выберите в списке `tenant-academy/postgres-orders`.', 'Open the Monitoring tab and pick `tenant-academy/postgres-orders` in the list.'),
           // Only a look at the charts in this lab counts, not one an earlier lab left (personas C1 round 2).
           check: (f) => (f.c.monitoring ?? []).some((v) => v.app === `${NS}/${APP}` && academy(v.who) && v.at >= Date.now() - (f.now - (f.since ?? 0))),
@@ -82,18 +82,18 @@ export const loadAlert: CozyLab = {
       body: [
         bi(
           'Перейдите на вкладку «Терминал» и запустите нагрузку в фоне, поставив знак `&` в конце команды: `load postgres orders --clients 400 --for 180s &`. Четыреста клиентов будут три минуты писать строки в таблицу `load_requests`, а терминал останется свободным. Команда «Заказы» увеличила в значениях базы `max_connections` до 500: при стандартных 100 подключениях сервер отказал бы четырёмстам клиентам сразу. Значение увеличено ради порога учебного правила: каждое подключение PostgreSQL занимает отдельный процесс и память, поэтому в рабочем сервисе число подключений ограничивают пулом (например, PgBouncer), а не открывают сотни прямых подключений к маленькому экземпляру.',
-          'Go to the Terminal tab and start the load in the background with `&` at the end of the command: `load postgres orders --clients 400 --for 180s &`. Four hundred clients will write rows into the table `load_requests` for three minutes, and the terminal stays free. The team raised `max_connections` to 500 in the database’s values: with the default 100 connections the server would refuse four hundred clients at once. The value is raised for the threshold of the training rule: every PostgreSQL connection takes a separate process and memory, so a production service limits connections with a pool (PgBouncer, for example) rather than keeping hundreds of direct connections to a small instance.',
+          'Go to the Terminal tab and start the load in the background with `&` at the end of the command: `load postgres orders --clients 400 --for 180s &`. Four hundred clients will write rows into the `load_requests` table for three minutes, and the terminal stays free. The team raised `max_connections` to 500 in the database’s values: with the default 100 connections the server would reject four hundred clients at once. The value is raised for the threshold of the training rule: every PostgreSQL connection takes a separate process and memory, so a production service limits connections with a pool (PgBouncer, for example) rather than keeping hundreds of direct connections to a small instance.',
         ),
         OWNER_PASSWORD,
         bi(
           'Теперь откройте psql владельцем базы: `psql -h postgres-orders-rw.tenant-academy app` и заблокируйте таблицу так, как это сделала бы забытая транзакция: `BEGIN;`, затем `LOCK TABLE load_requests;`. Не завершайте транзакцию и вернитесь на вкладку «Мониторинг»: каждый клиент встаёт в очередь, как только отправляет следующую запись, поэтому за полминуты с небольшим число ждущих подключений вырастет до четырёхсот, а правило `BackendsWaiting` появится в списке в состоянии pending. Через минуту оно перейдёт в firing. Если нагрузка закончится раньше, запустите её снова, не покидая psql, иначе блокировка снимется: команда psql `\\!` выполняет команду оболочки и возвращает в тот же сеанс, поэтому наберите ту же команду нагрузки после `\\! `.',
-          'Now open psql as the database owner: `psql -h postgres-orders-rw.tenant-academy app` and lock the table the way a forgotten transaction would: `BEGIN;`, then `LOCK TABLE load_requests;`. Do not end the transaction and go back to the Monitoring tab: every client joins the queue as soon as it sends its next write, so in a little over half a minute the number of waiting connections rises to four hundred, and the rule `BackendsWaiting` appears in the list as pending. A minute later it goes to firing. If the load ends earlier, start it again without leaving psql, or the lock is released: the psql command `\\!` runs a shell command and returns to the same session, so type the same load command after `\\! `.',
+          'Now open psql as the database owner: `psql -h postgres-orders-rw.tenant-academy app` and lock the table the way a forgotten transaction would: `BEGIN;`, then `LOCK TABLE load_requests;`. Do not end the transaction and go back to the Monitoring tab: every client joins the queue as soon as it sends its next write, so in a little over half a minute the number of waiting connections rises to four hundred, and the `BackendsWaiting` rule appears in the list as pending. A minute later it goes to firing. If the load ends earlier, start it again without leaving psql, or the lock is released: the psql command `\\!` runs a shell command and returns to the same session, so type the same load command after `\\! `.',
         ),
       ],
       goals: [
         {
           id: 'locked',
-          text: bi('Таблица load_requests заблокирована открытой транзакцией', 'The table `load_requests` is locked by an open transaction'),
+          text: bi('Таблица load_requests заблокирована открытой транзакцией', 'The `load_requests` table is locked by an open transaction'),
           hint: bi('В psql наберите `BEGIN;`, затем `LOCK TABLE load_requests;`.', 'In psql type `BEGIN;`, then `LOCK TABLE load_requests;`.'),
           check: (f) => psqlLine(f.c, /\block\s+(table\s+)?load_requests\b/i).length > 0,
         },
@@ -106,7 +106,7 @@ export const loadAlert: CozyLab = {
         },
         {
           id: 'fired',
-          text: bi('Правило BackendsWaiting сработало (firing)', 'The rule `BackendsWaiting` fired'),
+          text: bi('Правило BackendsWaiting сработало (firing)', 'The `BackendsWaiting` rule fired'),
           hint: bi('Правило ждёт минуту, пока условие выполняется. Не завершайте транзакцию и следите за списком оповещений на вкладке «Мониторинг».', 'The rule waits a minute while the condition holds. Keep the transaction open and watch the alert list on the Monitoring tab.'),
           check: (f) => { const at = wall(f, 'locked'); return at !== undefined && alert(f.c).some((a) => (a.firedAt ?? 0) >= at - 60_000); },
         },

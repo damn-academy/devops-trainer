@@ -49,7 +49,7 @@ export const C1_BLOCK: Block = {
   title: bi('Cozystack для команд приложений', 'Cozystack for Application Teams'),
   summary: bi(
     'Курс для команды, которая запускает свой сервис на Cozystack с правами одного тенанта: базы данных, кэш, очереди и бакеты, пароли и резервные копии, виртуальная машина и свой кластер Kubernetes, публикация наружу, GitOps, метрики, журналы и поиск неисправностей. Платформа с тремя узлами работает во вкладке браузера.',
-    'A course for a team that runs its service on Cozystack with the rights of one tenant: databases, a cache, queues and buckets, passwords and backups, a virtual machine and a Kubernetes cluster of its own, exposing services, GitOps, metrics, logs and troubleshooting. A platform with three nodes runs in your browser tab.',
+    'A course for a team that runs its service on Cozystack with the permissions of one tenant: databases, a cache, queues and buckets, passwords and backups, a virtual machine and a Kubernetes cluster of its own, exposing services, GitOps, metrics, logs and troubleshooting. A platform with three nodes runs in your browser tab.',
   ),
   checklistStep: null,
   levels: {

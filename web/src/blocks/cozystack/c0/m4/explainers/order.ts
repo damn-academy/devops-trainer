@@ -89,33 +89,33 @@ export function orderRun(p: Params, broken: Set<string>): Frame<OrderState>[] {
   push('door', {
     console: cap(
       `Администратор тенанта academy открывает в консоли карточку Postgres из каталога, вводит имя \`orders\`, число экземпляров ${n} и размер \`${preset}\` и нажимает кнопку создания. Консоль отправляет в API тот же объект Postgres, который вы написали бы в YAML.`,
-      `The administrator of tenant academy opens the Postgres card of the catalog in the console, enters the name \`orders\`, ${instEn(n)} and the size \`${preset}\`, and presses the create button. The console sends the API the same Postgres object you would write in YAML.`,
+      `The administrator of the academy tenant opens the Postgres card of the catalog in the console, enters the name \`orders\`, ${instEn(n)} and the size \`${preset}\`, and presses the create button. The console sends the API the same Postgres object you would write in YAML.`,
     ),
     kubectl: cap(
       `Администратор тенанта academy выполняет \`kubectl apply -f postgres-orders.yaml\`. В файле объект Postgres с именем \`orders\`, числом экземпляров ${n} и размером \`${preset}\`, и kubectl отправляет его в API.`,
-      `The administrator of tenant academy runs \`kubectl apply -f postgres-orders.yaml\`. The file holds a Postgres object named \`orders\` with ${instEn(n)} and the size \`${preset}\`, and kubectl sends it to the API.`,
+      `The administrator of the academy tenant runs \`kubectl apply -f postgres-orders.yaml\`. The file holds a Postgres object named \`orders\` with ${instEn(n)} and the size \`${preset}\`, and kubectl sends it to the API.`,
     ),
     terraform: cap(
       `Администратор тенанта academy выполняет \`terraform apply\`. Ресурс \`kubernetes_manifest\` описывает объект Postgres с именем \`orders\`, числом экземпляров ${n} и размером \`${preset}\`, и провайдер kubernetes отправляет его в API.`,
-      `The administrator of tenant academy runs \`terraform apply\`. The resource \`kubernetes_manifest\` describes a Postgres object named \`orders\` with ${instEn(n)} and the size \`${preset}\`, and the kubernetes provider sends it to the API.`,
+      `The administrator of the academy tenant runs \`terraform apply\`. The \`kubernetes_manifest\` resource describes a Postgres object named \`orders\` with ${instEn(n)} and the size \`${preset}\`, and the kubernetes provider sends it to the API.`,
     ),
   }[door] ?? cap('', ''), 'door', { card, at: 'door' });
 
   push('api', cap(
     'Сервер `cozystack-api` проверяет, что администратору тенанта можно создавать приложения Postgres, и сверяет поля со схемой из ApplicationDefinition `postgres`. Приложение принято, и `kubectl get postgreses` уже показывает `orders`, хотя READY пока Unknown.',
-    'The server `cozystack-api` checks that a tenant administrator may create Postgres applications and that the fields match the ApplicationDefinition `postgres`. The application is accepted, and `kubectl get postgreses` lists `orders` with READY Unknown.',
+    'The server `cozystack-api` checks that a tenant administrator may create Postgres applications and that the fields match the `postgres` ApplicationDefinition. The application is accepted, and `kubectl get postgreses` lists `orders` with READY Unknown.',
   ), 'api', { app: true, card, at: 'api', from: 'door' });
 
   push('hr', cap(
     `Отдельно \`cozystack-api\` приложение не хранит: он записывает его как HelmRelease \`postgres-orders\` с чартом \`postgres\`, а поля \`spec\` становятся значениями чарта. Условие Ready приложения повторяет условие HelmRelease: установка идёт, причина Progressing.`,
-    `\`cozystack-api\` writes the application as the HelmRelease \`postgres-orders\` with the chart \`postgres\`, and the \`spec\` fields become the chart’s values. The application’s Ready condition repeats the HelmRelease’s: the install is running, reason Progressing.`,
+    `\`cozystack-api\` writes the application as the \`postgres-orders\` HelmRelease with the \`postgres\` chart, and the \`spec\` fields become the chart’s values. The application’s Ready condition repeats the HelmRelease’s: the install is running, reason Progressing.`,
   ), 'hr', { hr: true, conditions: PROGRESS, card: ['HelmRelease', 'postgres-orders', 'chart: postgres'], at: 'hr', from: 'api' });
 
   if (broken.has('operator')) {
     const fail = `Helm install failed for release ${REL} with chart ${CHART}: … failed calling webhook "mcluster.cnpg.io": … no endpoints available for service "cnpg-webhook-service"`;
     push('webhook', cap(
       'Контроллер Helm пытается создать объект Cluster, но оператор CloudNativePG остановлен вместе со своим admission webhook. Kubernetes не может спросить webhook и отказывает, поэтому установка завершается ошибкой, а Ready приложения становится False с причиной InstallFailed.',
-      'The Helm controller tries to create the Cluster object, but the CloudNativePG operator is stopped together with its admission webhook. Kubernetes cannot ask the webhook and refuses, so the install fails, and the application’s Ready becomes False with reason InstallFailed.',
+      'The Helm controller tries to create the Cluster object, but the CloudNativePG operator is stopped together with its admission webhook. Kubernetes cannot ask the webhook and rejects, so the install fails, and the application’s Ready becomes False with reason InstallFailed.',
     ), 'helm', { conditions: [`Ready=False InstallFailed: ${fail}`, `Released=False InstallFailed: ${fail}`], card: ['Cluster postgres-orders', 'webhook: no endpoints'], at: 'helm', from: 'hr' }, {
       tool: `$ kubectl get hr -n tenant-academy postgres-orders\nNAME              READY   STATUS\npostgres-orders   False   ${fail}`,
       note: cap('Заказ остановился на HelmRelease: без оператора нельзя создать даже объект Cluster.', 'The order stopped at the HelmRelease: without the operator not even the Cluster object can be created.'),
@@ -125,7 +125,7 @@ export function orderRun(p: Params, broken: Set<string>): Frame<OrderState>[] {
 
   push('helm', cap(
     `Контроллер Helm из Flux устанавливает чарт, и появляются объект Cluster \`postgres-orders\` на ${inst(n)}, WorkloadMonitor, который считает рабочие экземпляры, и записи учётных данных пользователей \`web\` и \`report\`. Экземпляров пока нет, поэтому WorkloadsReady равно False.`,
-    `Flux’s Helm controller installs the chart, and the Cluster \`postgres-orders\` for ${instEn(n)} appears, with a WorkloadMonitor that counts working instances and the credential records of the users \`web\` and \`report\`. There are no instances yet, so WorkloadsReady is False.`,
+    `Flux’s Helm controller installs the chart, and the \`postgres-orders\` Cluster for ${instEn(n)} appears, with a WorkloadMonitor that counts working instances and the credential records of the users \`web\` and \`report\`. There are no instances yet, so WorkloadsReady is False.`,
   ), 'helm', { cluster: true, conditions: [...PROGRESS, NOT_OPERATIONAL], card: ['Cluster postgres-orders', `instances: ${n}`], at: 'cnpg', from: 'hr' });
 
   if (broken.has('quota')) {
@@ -312,14 +312,14 @@ export const orderScene: Scene<OrderState> = {
   ],
   breaks: [
     { id: 'operator', label: bi('Оператор CloudNativePG остановлен вместе со своим admission webhook, который проверяет каждый новый объект Cluster', 'The CloudNativePG operator is stopped together with its admission webhook, which checks every new Cluster object') },
-    { id: 'quota', label: bi('Администратор платформы уменьшил квоту тенанта academy до 2\u00a0процессоров, а заказ просит экземпляр t1.large на 4\u00a0процессора', 'The platform administrator cut the quota of tenant academy to 2\u00a0CPUs, while the order asks for a t1.large instance of 4\u00a0CPUs') },
+    { id: 'quota', label: bi('Администратор платформы уменьшил квоту тенанта academy до 2\u00a0процессоров, а заказ просит экземпляр t1.large на 4\u00a0процессора', 'The platform administrator cut the quota of the academy tenant to 2\u00a0CPUs, while the order asks for a t1.large instance of 4\u00a0CPUs') },
   ],
   asks: [
     {
       id: 'operator',
-      prompt: bi('Оператор CloudNativePG остановлен, и его admission webhook, который проверяет объекты Cluster, тоже не отвечает. Администратор заказывает базу. На каком шаге заказ остановится?', 'The CloudNativePG operator is stopped, and its admission webhook that checks Cluster objects does not answer either. The administrator orders a database. At which step will the order stop?'),
+      prompt: bi('Оператор CloudNativePG остановлен, и его admission webhook, который проверяет объекты Cluster, тоже не отвечает. Администратор заказывает базу. На каком шаге заказ остановится?', 'The CloudNativePG operator is stopped, and its admission webhook that checks Cluster objects does not respond either. The administrator orders a database. At which step will the order stop?'),
       options: [
-        { id: 'api', text: bi('cozystack-api откажется принять приложение Postgres', 'cozystack-api refuses to accept the Postgres application') },
+        { id: 'api', text: bi('cozystack-api откажется принять приложение Postgres', 'cozystack-api rejects the Postgres application') },
         { id: 'hr', text: bi('Установка HelmRelease завершится ошибкой: объект Cluster не создастся', 'The HelmRelease install fails: the Cluster object is not created') },
         { id: 'pods', text: bi('Объект Cluster создастся, а поды так и не появятся', 'The Cluster object is created, and the pods never appear') },
       ],
@@ -328,27 +328,27 @@ export const orderScene: Scene<OrderState> = {
         const s = frames[frames.length - 1].state;
         return !s.app ? 'api' : !s.cluster ? 'hr' : 'pods';
       },
-      why: bi('Оператор не только создаёт поды: его admission webhook проверяет каждый объект Cluster, и в чарте CloudNativePG у этой проверки `failurePolicy: Fail`. Пока webhook не отвечает, Kubernetes не создаёт Cluster, и ошибку показывает HelmRelease.', 'The operator does more than create pods: its admission webhook checks every Cluster object, and the CloudNativePG chart sets `failurePolicy: Fail` for that check. While the webhook does not answer, Kubernetes does not create the Cluster, and the HelmRelease shows the error.'),
+      why: bi('Оператор не только создаёт поды: его admission webhook проверяет каждый объект Cluster, и в чарте CloudNativePG у этой проверки `failurePolicy: Fail`. Пока webhook не отвечает, Kubernetes не создаёт Cluster, и ошибку показывает HelmRelease.', 'The operator does more than create pods: its admission webhook checks every Cluster object, and the CloudNativePG chart sets `failurePolicy: Fail` for that check. While the webhook does not respond, Kubernetes does not create the Cluster, and the HelmRelease shows the error.'),
     },
     {
       id: 'quota',
       prompt: bi('Администратор платформы уменьшил квоту тенанта до 2\u00a0процессоров, а экземпляр заказанной базы просит лимит в 4\u00a0процессора. Примет ли cozystack-api объект Postgres?', 'The platform administrator cut the tenant’s quota to 2\u00a0CPUs, while an instance of the ordered database asks for a limit of 4\u00a0CPUs. Will cozystack-api accept the Postgres object?'),
       options: [
-        { id: 'accepted', text: bi('Примет, а под отклонит квота тенанта', 'It accepts it, and the tenant’s quota refuses the pod') },
-        { id: 'refused', text: bi('Не примет и сразу ответит ошибкой о квоте', 'It refuses it and replies with a quota error at once') },
+        { id: 'accepted', text: bi('Примет, а под отклонит квота тенанта', 'It accepts it, and the tenant’s quota rejects the pod') },
+        { id: 'refused', text: bi('Не примет и сразу ответит ошибкой о квоте', 'It rejects it and replies with a quota error at once') },
       ],
       trigger: (c) => c.kind === 'break' && c.id === 'quota' && c.on,
       resolve: (frames) => (frames[frames.length - 1].state.app ? 'accepted' : 'refused'),
-      why: bi('При создании Cozystack проверяет квоту только у дочерних тенантов. Приложение принимается, а квоту применяет Kubernetes, когда оператор пытается создать под, поэтому отказ виден в событиях, а не в ответе на заказ.', 'At creation Cozystack checks the quota only for child tenants. The application is accepted, and Kubernetes applies the quota when the operator tries to create a pod, so the refusal shows in the events, not in the reply to the order.'),
+      why: bi('При создании Cozystack проверяет квоту только у дочерних тенантов. Приложение принимается, а квоту применяет Kubernetes, когда оператор пытается создать под, поэтому отказ виден в событиях, а не в ответе на заказ.', 'At creation Cozystack checks the quota only for child tenants. The application is accepted, and Kubernetes applies the quota when the operator tries to create a pod, so the rejection shows in the events, not in the reply to the order.'),
     },
   ],
   cards: {
     door: { title: bi('Дверь заказа', 'The door of the order'), what: bi('Дверь — способ подать заказ: консоль, kubectl или Terraform. Все три отправляют в API Cozystack один и тот же объект Postgres, и по объекту нельзя узнать, через какую дверь он пришёл: `cozystack-api` хранит заказ как HelmRelease и этого не запоминает.', 'A door is the way an order is placed: the console, kubectl or Terraform. All three send the Cozystack API the same Postgres object, and the object does not tell which door it came through: `cozystack-api` keeps the order as a HelmRelease and does not remember that.'), who: bi('Дверь выбирает администратор тенанта, который подаёт заказ.', 'The tenant administrator who places the order picks the door.'), see: 'kubectl get postgreses.apps.cozystack.io -n tenant-academy orders -o yaml' },
-    api: { title: 'cozystack-api', what: bi('API-сервер группы `apps.cozystack.io`. Он проверяет права и схему, хранит приложение как HelmRelease и показывает его условия Ready, Released и WorkloadsReady.', 'The API server of the group `apps.cozystack.io`. It checks rights and the schema, keeps the application as a HelmRelease and shows its conditions Ready, Released and WorkloadsReady.'), who: bi('Сервер ставит платформа, и он работает в пространстве имён `cozy-system`.', 'The platform installs the server, and it runs in the namespace `cozy-system`.'), see: "kubectl get postgreses.apps.cozystack.io -n tenant-academy orders -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.reason}: {.message}{\"\\n\"}{end}'" },
+    api: { title: 'cozystack-api', what: bi('API-сервер группы `apps.cozystack.io`. Он проверяет права и схему, хранит приложение как HelmRelease и показывает его условия Ready, Released и WorkloadsReady.', 'The API server of the `apps.cozystack.io` group. It checks permissions and the schema, keeps the application as a HelmRelease and shows its conditions Ready, Released and WorkloadsReady.'), who: bi('Сервер ставит платформа, и он работает в пространстве имён `cozy-system`.', 'The platform installs the server, and it runs in the `cozy-system` namespace.'), see: "kubectl get postgreses.apps.cozystack.io -n tenant-academy orders -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.reason}: {.message}{\"\\n\"}{end}'" },
     hr: { title: 'HelmRelease postgres-orders', what: bi('Запись о том, какой чарт и с какими значениями установить. Её условие Ready приложение повторяет как свои Ready и Released.', 'The record of which chart to install with which values. The application repeats its Ready condition as its own Ready and Released.'), who: bi('HelmRelease создаёт cozystack-api по заказу.', 'cozystack-api creates the HelmRelease from the order.'), see: 'kubectl get hr -n tenant-academy postgres-orders' },
     helm: { title: 'helm-controller', what: bi('Контроллер Flux, который устанавливает и обновляет чарты по объектам HelmRelease и ждёт готовности созданных объектов до 10 минут.', 'The Flux controller that installs and upgrades charts from HelmRelease objects and waits up to 10 minutes for the created objects to become ready.'), who: bi('Контроллер ставит платформа вместе с Flux.', 'The platform installs the controller together with Flux.'), see: 'kubectl describe hr -n tenant-academy postgres-orders' },
-    cnpg: { title: bi('Оператор CloudNativePG', 'The CloudNativePG operator'), what: bi('Оператор, который по объекту Cluster создаёт экземпляры PostgreSQL, их тома и Service, назначает основной экземпляр, а когда тот пропадает, делает основным экземпляром одну из реплик.', 'The operator that creates PostgreSQL instances, their volumes and Services from a Cluster object, picks the primary and fails over to a replica when the primary is lost.'), who: bi('Оператор ставит платформа, и он работает в пространстве имён `cozy-postgres-operator`.', 'The platform installs the operator, and it runs in the namespace `cozy-postgres-operator`.'), see: 'kubectl get clusters.postgresql.cnpg.io -n tenant-academy' },
-    quota: { title: 'tenant-quota', what: bi('Квота тенанта, которая не пропускает под экземпляра: он просит больше процессоров, чем у тенанта есть.', 'The tenant’s quota, which does not let the instance’s pod through: it asks for more CPU than the tenant has.'), who: bi('Квоту создаёт Cozystack по полю `spec.resourceQuotas` тенанта.', 'Cozystack creates the quota from the tenant’s field `spec.resourceQuotas`.'), see: 'kubectl get resourcequota -n tenant-academy' },
+    cnpg: { title: bi('Оператор CloudNativePG', 'The CloudNativePG operator'), what: bi('Оператор, который по объекту Cluster создаёт экземпляры PostgreSQL, их тома и Service, назначает основной экземпляр, а когда тот пропадает, делает основным экземпляром одну из реплик.', 'The operator that creates PostgreSQL instances, their volumes and Services from a Cluster object, picks the primary and fails over to a replica when the primary is lost.'), who: bi('Оператор ставит платформа, и он работает в пространстве имён `cozy-postgres-operator`.', 'The platform installs the operator, and it runs in the `cozy-postgres-operator` namespace.'), see: 'kubectl get clusters.postgresql.cnpg.io -n tenant-academy' },
+    quota: { title: 'tenant-quota', what: bi('Квота тенанта, которая не пропускает под экземпляра: он просит больше процессоров, чем у тенанта есть.', 'The tenant’s quota, which does not let the instance’s pod through: it asks for more CPU than the tenant has.'), who: bi('Квоту создаёт Cozystack по полю `spec.resourceQuotas` тенанта.', 'Cozystack creates the quota from the tenant’s `spec.resourceQuotas` field.'), see: 'kubectl get resourcequota -n tenant-academy' },
     'svc-rw': { title: 'postgres-orders-rw', what: bi('Service, который указывает на основной экземпляр. Через него приложение пишет в базу.', 'The Service that points to the primary. The application writes to the database through it.'), who: bi('Этот объект создаёт оператор CloudNativePG.', 'The CloudNativePG operator creates this object.'), see: 'kubectl get svc -n tenant-academy' },
     'svc-ro': { title: 'postgres-orders-ro', what: bi('Service, который указывает только на реплики. Через него удобно читать отчёты, не нагружая основной экземпляр.', 'The Service that points only to the replicas. Reports can read through it without loading the primary.'), who: bi('Этот объект создаёт оператор CloudNativePG.', 'The CloudNativePG operator creates this object.'), see: 'kubectl get svc -n tenant-academy' },
     'svc-r': { title: 'postgres-orders-r', what: bi('Service, который указывает на любой экземпляр, основной или реплику.', 'The Service that points to any instance, the primary or a replica.'), who: bi('Этот объект создаёт оператор CloudNativePG.', 'The CloudNativePG operator creates this object.'), see: 'kubectl get svc -n tenant-academy' },

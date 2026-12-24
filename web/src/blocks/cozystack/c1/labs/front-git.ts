@@ -133,7 +133,7 @@ export const frontGit: CozyLab = {
   title: bi('Фронтенд из Git', 'The frontend from Git'),
   intro: bi(
     'Команда хочет, чтобы описание фронтенда жило в репозитории, а кластер сам приходил к записанному там. Вы установите в кластер `front` контроллеры Flux, направите их на папку `front` репозитория команды, поменяете число подов фронтенда коммитом и проследите, как изменение дойдёт до кластера, а затем сами проверите, что правка, сделанная в обход Git, в кластере не сохраняется.',
-    'The team wants the description of its frontend to live in the repository and the cluster to follow what is written there on its own. You will install the Flux controllers into cluster `front`, point them at the folder `front` of the team’s repository, change the number of frontend pods with a commit and follow the change into the cluster, and then check for yourself that the cluster does not keep a change made outside Git.',
+    'The team wants the description of its frontend to live in the repository and the cluster to follow what is written there on its own. You will install the Flux controllers into the `front` cluster, point them at the `front` folder of the team’s repository, change the number of frontend pods with a commit and follow the change into the cluster, and then check for yourself that the cluster does not keep a change made outside Git.',
   ),
   identity: 'academy-admin',
   panel: 'terminal',
@@ -154,13 +154,13 @@ export const frontGit: CozyLab = {
       body: [
         bi(
           'Установите в кластер `front` два контроллера Flux: source-controller забирает содержимое репозитория, а kustomize-controller применяет его в кластер. Команда `flux install` работает с тем кластером, на который смотрит kubeconfig, а без kubeconfig кластера она ушла бы в тенант платформы, где администратору тенанта не разрешено создавать пространства имён и CRD. Поэтому наберите `flux install --context front --components=source-controller,kustomize-controller`. Когда установка закончится, выведите поды пространства имён `flux-system` командой `kubectl --context front get pods -n flux-system`.',
-          'Install two Flux controllers into cluster `front`: source-controller fetches the repository’s contents, and kustomize-controller applies them to the cluster. `flux install` works on whichever cluster the kubeconfig points to, and without the cluster’s kubeconfig it would go to the platform’s tenant, where a tenant administrator may not create namespaces and CRDs. So type `flux install --context front --components=source-controller,kustomize-controller`. When the install finishes, list the pods of the namespace `flux-system` with `kubectl --context front get pods -n flux-system`.',
+          'Install two Flux controllers into the `front` cluster: source-controller fetches the repository’s contents, and kustomize-controller applies them to the cluster. `flux install` works on whichever cluster the kubeconfig points to, and without the cluster’s kubeconfig it would go to the platform’s tenant, where a tenant administrator may not create namespaces and CRDs. So type `flux install --context front --components=source-controller,kustomize-controller`. When the install finishes, list the pods of the `flux-system` namespace with `kubectl --context front get pods -n flux-system`.',
         ),
       ],
       goals: [
         {
           id: 'flux-installed',
-          text: bi('В кластере front работают source-controller и kustomize-controller', 'source-controller and kustomize-controller run in cluster `front`'),
+          text: bi('В кластере front работают source-controller и kustomize-controller', 'source-controller and kustomize-controller run in the `front` cluster'),
           hint: bi('Наберите `flux install --context front --components=source-controller,kustomize-controller`.', 'Type `flux install --context front --components=source-controller,kustomize-controller`.'),
           check: (f) => ['source-controller', 'kustomize-controller'].every((n) => { const d = front(f.c)?.inside.deployments.find((x) => x.name === n && x.ns === 'flux-system'); return !!d && d.ready >= 1; }),
         },
@@ -179,19 +179,19 @@ export const frontGit: CozyLab = {
       body: [
         bi(
           'В заготовке `flux-front.yaml` два объекта. GitRepository `team` говорит source-controller, откуда и как часто забирать репозиторий, а Kustomization `front-apps` — какую папку из него применять и удалять ли объекты, файлы которых исчезли из Git. Впишите адрес `http://git.lab/team.git`, ветку `main`, папку `./front`, `prune: true` и имя `team` в ссылке на источник, примените файл командой `kubectl --context front apply -f flux-front.yaml` и следите за сверкой командой `flux get kustomizations --context front --watch`, пока `front-apps` не станет Ready с версией ветки в столбце REVISION.',
-          'The draft `flux-front.yaml` has two objects. The GitRepository `team` tells source-controller where to fetch the repository from and how often, and the Kustomization `front-apps` tells which folder of it to apply and whether to delete objects whose files left Git. Fill in the address `http://git.lab/team.git`, the branch `main`, the folder `./front`, `prune: true` and the name `team` in the source reference, apply the file with `kubectl --context front apply -f flux-front.yaml` and watch the reconciliation with `flux get kustomizations --context front --watch` until `front-apps` is Ready with the branch’s revision in the REVISION column.',
+          'The draft `flux-front.yaml` has two objects. The `team` GitRepository tells source-controller where to fetch the repository from and how often, and the `front-apps` Kustomization tells which folder of it to apply and whether to delete objects whose files left Git. Fill in the address `http://git.lab/team.git`, the `main` branch, the `./front` folder, `prune: true` and the name `team` in the source reference, apply the file with `kubectl --context front apply -f flux-front.yaml` and watch the reconciliation with `flux get kustomizations --context front --watch` until `front-apps` is Ready with the branch’s revision in the REVISION column.',
         ),
       ],
       goals: [
         {
           id: 'source-ready',
-          text: bi('GitRepository team готов и забрал ветку main', 'The GitRepository `team` is ready and has fetched the branch `main`'),
-          hint: bi('Впишите адрес и ветку в `flux-front.yaml` и примените его с kubeconfig кластера front.', 'Fill in the address and the branch in `flux-front.yaml` and apply it with the kubeconfig of cluster front.'),
+          text: bi('GitRepository team готов и забрал ветку main', 'The `team` GitRepository is ready and has fetched the `main` branch'),
+          hint: bi('Впишите адрес и ветку в `flux-front.yaml` и примените его с kubeconfig кластера front.', 'Fill in the address and the branch in `flux-front.yaml` and apply it with the kubeconfig of the front cluster.'),
           check: (f) => { const g = flux(f.c, 'GitRepository', 'team'); return !!g?.ready && g.revision.startsWith('main@'); },
         },
         {
           id: 'ks-ready',
-          text: bi('Kustomization front-apps применила папку ./front и удаляет пропавшие из Git объекты', 'The Kustomization `front-apps` applied the folder `./front` and prunes objects that left Git'),
+          text: bi('Kustomization front-apps применила папку ./front и удаляет пропавшие из Git объекты', 'The `front-apps` Kustomization applied the `./front` folder and prunes objects that left Git'),
           hint: bi('Наберите `flux get kustomizations --context front`: в сообщении Ready причина, если папка или источник указаны неверно.', 'Type `flux get kustomizations --context front`: the Ready message gives the reason if the folder or the source is wrong.'),
           check: (f) => {
             const k = flux(f.c, 'Kustomization', 'front-apps');
@@ -218,7 +218,7 @@ export const frontGit: CozyLab = {
       goals: [
         {
           id: 'committed',
-          text: bi('На ветке main есть коммит, который ставит Deployment web три пода', 'A commit on `main` sets Deployment `web` to three pods'),
+          text: bi('На ветке main есть коммит, который ставит Deployment web три пода', 'A commit on `main` sets the `web` Deployment to three pods'),
           hint: bi('Поменяйте `replicas: 2` на `replicas: 3` в `front/web-deployment.yaml`, сделайте коммит и `git push`.', 'Change `replicas: 2` to `replicas: 3` in `front/web-deployment.yaml`, commit and `git push`.'),
           check: (f) => !!threeCommit(f.c),
         },
@@ -242,7 +242,7 @@ export const frontGit: CozyLab = {
       body: [
         bi(
           'Проверьте сами, что правка, сделанная в обход Git, в кластере не сохраняется: поменяйте число подов фронтенда прямо в кластере `front` и убедитесь, что через минуту оно вернулось к записанному в репозитории. Готовых команд здесь нет.',
-          'Check for yourself that the cluster does not keep a change made outside Git: change the number of frontend pods right in cluster `front` and make sure that a minute later it is back to what the repository records. There are no ready commands here.',
+          'Check for yourself that the cluster does not keep a change made outside Git: change the number of frontend pods right in the `front` cluster and make sure that a minute later it is back to what the repository records. There are no ready commands here.',
         ),
       ],
       goals: [

@@ -100,7 +100,7 @@ export const billingVm: CozyLab = {
   title: bi('Машина с программой расчёта счетов', 'A machine with the invoicing program'),
   intro: bi(
     'Старую программу расчёта счетов нельзя упаковать в контейнер, и ей нужна виртуальная машина. Вы закажете системный диск из коллекции образов и пустой диск данных, соберёте машину `billing` с cloud-init, войдёте в неё через последовательную консоль, найдёте оба диска и запустите в машине веб-сервер на порту 8080.',
-    'The old invoicing program cannot be packed into a container and needs a virtual machine. You will order a system disk from the image collection and an empty data disk, build the machine `billing` with cloud-init, log in through the serial console, find both disks and start a web server on port 8080 in the machine.',
+    'The old invoicing program cannot be packed into a container and needs a virtual machine. You will order a system disk from the image collection and an empty data disk, build the `billing` machine with cloud-init, log in through the serial console, find both disks and start a web server on port 8080 in the machine.',
   ),
   identity: 'academy-admin',
   panel: 'terminal',
@@ -123,14 +123,14 @@ export const billingVm: CozyLab = {
       body: [
         bi(
           'Вы работаете как `erin@example.org`, администратор тенанта academy. Машине нужны два диска: на системном стоит Linux из коллекции образов платформы, а на втором, пустом, будут лежать данные программы, чтобы систему можно было переустановить, не трогая их. Откройте заготовку командой `nano disks.yaml`, впишите системному диску образ `ubuntu-24.04` и размер `20Gi`, диску данных размер `3Gi` и примените файл командой `kubectl apply -f disks.yaml`. Образы коллекции занимают 20 ГиБ, поэтому диск-копия не может быть меньше.',
-          'You work as `erin@example.org`, the administrator of tenant academy. The machine needs two disks: the system disk carries Linux from the platform’s image collection, and the second, empty one will hold the program’s data, so that the system can be reinstalled without touching it. Open the draft with `nano disks.yaml`, give the system disk the image `ubuntu-24.04` and the size `20Gi`, the data disk the size `3Gi`, and apply the file with `kubectl apply -f disks.yaml`. The collection’s images take 20 GiB, so a copy cannot be smaller.',
+          'You work as `erin@example.org`, the administrator of the academy tenant. The machine needs two disks: the system disk carries Linux from the platform’s image collection, and the second, empty one will hold the program’s data, so that the system can be reinstalled without touching it. Open the draft with `nano disks.yaml`, give the system disk the `ubuntu-24.04` image and the size `20Gi`, the data disk the size `3Gi`, and apply the file with `kubectl apply -f disks.yaml`. The collection’s images take 20 GiB, so a copy cannot be smaller.',
         ),
       ],
       goals: [
         {
           id: 'disks-ordered',
-          text: bi('Заказаны диск system из ubuntu-24.04 и пустой диск data на 3 ГиБ', 'The disk `system` from `ubuntu-24.04` and the empty 3 GiB disk `data` are ordered'),
-          hint: bi('Впишите в `disks.yaml` образ `ubuntu-24.04`, размеры `20Gi` и `3Gi` и наберите `kubectl apply -f disks.yaml`.', 'Put the image `ubuntu-24.04` and the sizes `20Gi` and `3Gi` into `disks.yaml` and type `kubectl apply -f disks.yaml`.'),
+          text: bi('Заказаны диск system из ubuntu-24.04 и пустой диск data на 3 ГиБ', 'The `system` disk from `ubuntu-24.04` and the empty 3 GiB disk `data` are ordered'),
+          hint: bi('Впишите в `disks.yaml` образ `ubuntu-24.04`, размеры `20Gi` и `3Gi` и наберите `kubectl apply -f disks.yaml`.', 'Put the `ubuntu-24.04` image and the sizes `20Gi` and `3Gi` into `disks.yaml` and type `kubectl apply -f disks.yaml`.'),
           check: (f) => {
             const s = app(f.c, 'VMDisk', 'system'), d = app(f.c, 'VMDisk', 'data');
             // The application API may default an empty `source: {}`: a blank disk is one with no kind of source.
@@ -148,7 +148,7 @@ export const billingVm: CozyLab = {
       body: [
         bi(
           'Каждый диск платформа превращает в DataVolume, а CDI, импортёр дисков KubeVirt, наполняет его том. Системный диск получает копию образа из пространства имён `cozy-public`, а пустой диск готов почти сразу. Сами объекты DataVolume администратору тенанта не видны, зато их готовность платформа переносит в условия дисков. Следите за дисками командой `kubectl get vmdisks.apps.cozystack.io -n tenant-academy -w`, пока у `system` и `data` в столбцах READY и WORKLOADS не будет True: WORKLOADS становится True, когда импорт тома закончен.',
-          'The platform turns each disk into a DataVolume, and CDI, KubeVirt’s disk importer, fills its volume. The system disk gets a copy of the image from the namespace `cozy-public`, while the empty disk is ready almost at once. A tenant administrator does not see the DataVolume objects themselves, but the platform carries their readiness into the disks’ conditions. Watch the disks with `kubectl get vmdisks.apps.cozystack.io -n tenant-academy -w` until `system` and `data` show True under READY and WORKLOADS: WORKLOADS becomes True once the volume’s import is done.',
+          'The platform turns each disk into a DataVolume, and CDI, KubeVirt’s disk importer, fills its volume. The system disk gets a copy of the image from the `cozy-public` namespace, while the empty disk is ready almost at once. A tenant administrator does not see the DataVolume objects themselves, but the platform carries their readiness into the disks’ conditions. Watch the disks with `kubectl get vmdisks.apps.cozystack.io -n tenant-academy -w` until `system` and `data` show True under READY and WORKLOADS: WORKLOADS becomes True once the volume’s import is done.',
         ),
       ],
       goals: [
@@ -170,18 +170,18 @@ export const billingVm: CozyLab = {
       body: [
         bi(
           'Откройте заготовку машины командой `nano billing.yaml`. Впишите тип `u1.small`, а в списке `disks` сначала `system`, потом `data`: машина загружается с первого диска. Описание cloud-init в заготовке уже есть. При первой загрузке оно создаст пользователя `learner` с паролем `lab-password`, положит страницу `/srv/index.html` и файл настроек веб-сервера `/home/learner/nginx.conf` и оставит отметку `/tmp/cloud-init-ran`. Примените файл командой `kubectl apply -f billing.yaml` и дождитесь, пока `kubectl get vminstances.apps.cozystack.io -n tenant-academy billing` покажет READY True.',
-          'Open the machine’s draft with `nano billing.yaml`. Fill in the type `u1.small`, and in the `disks` list `system` first and `data` second: the machine boots from the first disk. The draft already has the cloud-init description. At the first boot it creates the user `learner` with the password `lab-password`, puts the page `/srv/index.html` and the web server’s config file `/home/learner/nginx.conf` in place, and leaves the mark `/tmp/cloud-init-ran`. Apply the file with `kubectl apply -f billing.yaml` and wait until `kubectl get vminstances.apps.cozystack.io -n tenant-academy billing` shows READY True.',
+          'Open the machine’s draft with `nano billing.yaml`. Fill in the `u1.small` type, and in the `disks` list `system` first and `data` second: the machine boots from the first disk. The draft already has the cloud-init description. At the first boot it creates the `learner` user with the password `lab-password`, puts the `/srv/index.html` page and the web server’s config file `/home/learner/nginx.conf` in place, and leaves the mark `/tmp/cloud-init-ran`. Apply the file with `kubectl apply -f billing.yaml` and wait until `kubectl get vminstances.apps.cozystack.io -n tenant-academy billing` shows READY True.',
         ),
         bi(
           'Платформа создаст VirtualMachine и VirtualMachineInstance `vm-instance-billing` и под `virt-launcher-vm-instance-billing-…`, в котором работает машина. Администратору тенанта видна VirtualMachine: команда `kubectl get vm -n tenant-academy` покажет её состояние Running, а `kubectl get pods -n tenant-academy` — под `virt-launcher`.',
-          'The platform creates the VirtualMachine and VirtualMachineInstance `vm-instance-billing` and the pod `virt-launcher-vm-instance-billing-…`, where the machine runs. A tenant administrator sees the VirtualMachine: `kubectl get vm -n tenant-academy` shows its status Running, and `kubectl get pods -n tenant-academy` shows the `virt-launcher` pod.',
+          'The platform creates the VirtualMachine and VirtualMachineInstance `vm-instance-billing` and the `virt-launcher-vm-instance-billing-…` pod, where the machine runs. A tenant administrator sees the VirtualMachine: `kubectl get vm -n tenant-academy` shows its status Running, and `kubectl get pods -n tenant-academy` shows the `virt-launcher` pod.',
         ),
       ],
       goals: [
         {
           id: 'vm-ready',
-          text: bi('Машина billing типа u1.small работает с дисками system и data', 'The machine `billing` of type `u1.small` runs with the disks `system` and `data`'),
-          hint: bi('Впишите в `billing.yaml` тип `u1.small` и диски `system` и `data` по порядку и наберите `kubectl apply -f billing.yaml`.', 'Put the type `u1.small` and the disks `system` and `data` in this order into `billing.yaml` and type `kubectl apply -f billing.yaml`.'),
+          text: bi('Машина billing типа u1.small работает с дисками system и data', 'The `billing` machine of type `u1.small` runs with the disks `system` and `data`'),
+          hint: bi('Впишите в `billing.yaml` тип `u1.small` и диски `system` и `data` по порядку и наберите `kubectl apply -f billing.yaml`.', 'Put the `u1.small` type and the disks `system` and `data` in this order into `billing.yaml` and type `kubectl apply -f billing.yaml`.'),
           check: (f) => {
             const a = app(f.c, 'VMInstance', 'billing'), v = vm(f.c);
             const init = String(a?.spec.cloudInit ?? '');
@@ -235,14 +235,14 @@ export const billingVm: CozyLab = {
       body: [
         bi(
           'Сами, без подсказки команды, запустите в гостевой системе веб-сервер, который отдаёт каталог `/srv` на порту 8080, и проверьте его ответ изнутри машины. Если nginx при запуске от имени `learner` напечатает `[alert] could not open error log file … Permission denied`, это не ошибка запуска: до чтения ваших настроек nginx пробует открыть системный журнал, куда обычный пользователь писать не может, а потом пишет туда, куда указывают настройки.',
-          'On your own, with no command given, start a web server in the guest that serves the folder `/srv` on port 8080, and check its answer from inside the machine. If nginx started as `learner` prints `[alert] could not open error log file … Permission denied`, the start has not failed: before reading your config nginx tries to open the system log, which an ordinary user cannot write to, and then logs where the config says.',
+          'On your own, with no command given, start a web server in the guest that serves the `/srv` folder on port 8080, and check its response from inside the machine. If nginx started as `learner` prints `[alert] could not open error log file … Permission denied`, the start has not failed: before reading your config nginx tries to open the system log, which an ordinary user cannot write to, and then logs where the config says.',
         ),
       ],
       goals: [
         {
           id: 'service-listens',
-          text: bi('В гостевой системе слушает порт 8080, и ответ получен изнутри машины', 'Port 8080 listens in the guest, and its answer is fetched from inside the machine'),
-          hint: bi('В гостевой системе есть nginx, а файл его настроек с портом 8080 и каталогом `/srv` cloud-init положил в домашний каталог `learner`. Nginx нужно показать этот файл и каталог для временных файлов, куда пользователь может писать. Ответ проверьте клиентом HTTP, который есть в BusyBox, по адресу самой машины.', 'The guest has nginx, and cloud-init put its config file with port 8080 and the folder `/srv` into the home folder of `learner`. Nginx has to be given this file and a folder for temporary files that the user can write to. Check the answer with the HTTP client BusyBox has, at the machine’s own address.'),
+          text: bi('В гостевой системе слушает порт 8080, и ответ получен изнутри машины', 'Port 8080 listens in the guest, and its response is fetched from inside the machine'),
+          hint: bi('В гостевой системе есть nginx, а файл его настроек с портом 8080 и каталогом `/srv` cloud-init положил в домашний каталог `learner`. Nginx нужно показать этот файл и каталог для временных файлов, куда пользователь может писать. Ответ проверьте клиентом HTTP, который есть в BusyBox, по адресу самой машины.', 'The guest has nginx, and cloud-init put its config file with port 8080 and the `/srv` folder into the home folder of `learner`. Nginx has to be given this file and a folder for temporary files that the user can write to. Check the response with the HTTP client BusyBox has, at the machine’s own address.'),
           check: (f) => (guest(f.c)?.listeningPorts ?? []).includes(8080) && guestRan(f.c, /\b(curl|wget)\b.*\b(127\.0\.0\.1|localhost)(:8080)\b/),
         },
       ],
@@ -265,10 +265,10 @@ const svcRow = (c: CozyFacts, re: RegExp) => !!typedOk(c, /\bget\s+(svc|services
 
 export const billingExternal: CozyLab = {
   id: 'c1.billing-external',
-  title: bi('Машина отвечает снаружи', 'The machine answers from outside'),
+  title: bi('Машина отвечает снаружи', 'The machine responds from outside'),
   intro: bi(
     'Бухгалтерия будет открывать отчёты программы расчёта счетов из другого офиса. Вы откроете машине `billing` внешний адрес с портом веб-сервиса, обратитесь к нему из терминала, а затем добавите машине памяти и проверите, дошло ли изменение до работающей машины.',
-    'Accounting will open the invoicing program’s reports from another office. You will open an external address with the web service’s port for the machine `billing`, call it from the terminal, and then give the machine more memory and check whether the change reached the running machine.',
+    'Accounting will open the invoicing program’s reports from another office. You will open an external address with the web service’s port for the `billing` machine, call it from the terminal, and then give the machine more memory and check whether the change reached the running machine.',
   ),
   identity: 'academy-admin',
   panel: 'terminal',
@@ -297,13 +297,13 @@ export const billingExternal: CozyLab = {
       body: [
         bi(
           'Вы работаете как `erin@example.org`, администратор тенанта academy. Машина `billing` работает, а nginx в ней отдаёт страницу на порту 8080. Выведите Service тенанта командой `kubectl get svc -n tenant-academy` и найдите `vm-instance-billing`. Внешнего адреса у него нет: в столбце CLUSTER-IP стоит None, это headless Service, то есть Service без собственного адреса, через который машину находят по имени внутри тенанта.',
-          'You work as `erin@example.org`, the administrator of tenant academy. The machine `billing` is running, and nginx in it serves a page on port 8080. List the tenant’s Services with `kubectl get svc -n tenant-academy` and find `vm-instance-billing`. It has no external address: the CLUSTER-IP column says None, a headless Service, one without an address of its own, through which the machine is found by name inside the tenant.',
+          'You work as `erin@example.org`, the administrator of the academy tenant. The `billing` machine is running, and nginx in it serves a page on port 8080. List the tenant’s Services with `kubectl get svc -n tenant-academy` and find `vm-instance-billing`. It has no external address: the CLUSTER-IP column says None, a headless Service, one without an address of its own, through which the machine is found by name inside the tenant.',
         ),
       ],
       goals: [
         {
           id: 'svc-seen',
-          text: bi('Найден Service vm-instance-billing без внешнего адреса', 'The Service `vm-instance-billing` without an external address is found'),
+          text: bi('Найден Service vm-instance-billing без внешнего адреса', 'The `vm-instance-billing` Service without an external address is found'),
           hint: bi('Наберите `kubectl get svc -n tenant-academy`.', 'Type `kubectl get svc -n tenant-academy`.'),
           check: (f) => svcRow(f.c, /^vm-instance-billing\s+ClusterIP\s+None\s/m),
         },
@@ -320,7 +320,7 @@ export const billingExternal: CozyLab = {
         ),
         bi(
           'Платформа заменит Service `vm-instance-billing`: удалит прежний, без собственного адреса, и создаст новый типа LoadBalancer, который получит адрес из пула MetalLB. Следите за ним командой `kubectl get svc -n tenant-academy vm-instance-billing -w`, пока в столбце EXTERNAL-IP не появится адрес.',
-          'The platform replaces the Service `vm-instance-billing`: it deletes the former one, which had no address of its own, and creates a new one of type LoadBalancer, which gets an address from the MetalLB pool. Watch it with `kubectl get svc -n tenant-academy vm-instance-billing -w` until an address appears under EXTERNAL-IP.',
+          'The platform replaces the `vm-instance-billing` Service: it deletes the former one, which had no address of its own, and creates a new one of type LoadBalancer, which gets an address from the MetalLB pool. Watch it with `kubectl get svc -n tenant-academy vm-instance-billing -w` until an address appears under EXTERNAL-IP.',
         ),
       ],
       goals: [
@@ -342,7 +342,7 @@ export const billingExternal: CozyLab = {
       body: [
         bi(
           'Отправьте запрос на внешний адрес машины и порт 8080: `curl http://<внешний адрес>:8080/`, подставив адрес из столбца EXTERNAL-IP. Ответит nginx из гостевой системы страницей, которую положил cloud-init. Запрос на порт 22 того же адреса не пройдёт: этого порта больше нет в списке, и cozy-proxy отбрасывает пакеты к нему ещё до машины. Машина не получает пакет и ничего не отвечает, даже отказом, поэтому curl сообщает не `Connection refused`, а `Connection timed out`.',
-          'Send a request to the machine’s external address and port 8080: `curl http://<external address>:8080/`, with the address from the EXTERNAL-IP column. Nginx in the guest answers with the page cloud-init put in place. A request to port 22 of the same address fails: that port is no longer in the list, and cozy-proxy drops the packets to it before they reach the machine. The machine never gets the packet and sends no answer, not even a refusal, so curl reports `Connection timed out` rather than `Connection refused`.',
+          'Send a request to the machine’s external address and port 8080: `curl http://<external address>:8080/`, with the address from the EXTERNAL-IP column. Nginx in the guest responds with the page cloud-init put in place. A request to port 22 of the same address fails: that port is no longer in the list, and cozy-proxy drops the packets to it before they reach the machine. The machine never gets the packet and sends no response, not even a rejection, so curl reports `Connection timed out` rather than `Connection refused`.',
         ),
         bi(
           'Гостевая система учебной платформы работает во вкладке браузера и после перезагрузки страницы загружается заново, от полутора до трёх минут; nginx в ней снова запускает подготовка этой лабораторной. Пока загрузка идёт, curl не может соединиться с машиной, и запрос нужно повторить через минуту.',
@@ -368,13 +368,13 @@ export const billingExternal: CozyLab = {
       body: [
         bi(
           'Сами, без подсказки команды, дайте машине `billing` больше памяти, сменив тип на `u1.medium`, и проверьте по объекту VirtualMachine, дошло ли изменение до работающей машины: в нём должен стоять новый тип, а условия RestartRequired быть не должно. Если платформа отметит, что изменению нужен перезапуск, перезапустите машину так, как это делали в уроке.',
-          'On your own, with no command given, give the machine `billing` more memory by changing its type to `u1.medium`, and check on the VirtualMachine object whether the change reached the running machine: it must show the new type and no RestartRequired condition. If the platform marks that the change needs a restart, restart the machine the way the lesson did.',
+          'On your own, with no command given, give the `billing` machine more memory by changing its type to `u1.medium`, and check on the VirtualMachine object whether the change reached the running machine: it must show the new type and no RestartRequired condition. If the platform marks that the change needs a restart, restart the machine the way the lesson did.',
         ),
       ],
       goals: [
         {
           id: 'type-live',
-          text: bi('Машина работает с типом u1.medium, перезапуск не нужен', 'The machine runs with the type `u1.medium`, and no restart is needed'),
+          text: bi('Машина работает с типом u1.medium, перезапуск не нужен', 'The machine runs with the `u1.medium` type, and no restart is needed'),
           hint: bi('Тип экземпляра — поле манифеста машины, который вы уже меняли в этой лабораторной. Тип, который применён к машине, и условие RestartRequired видны у объекта VirtualMachine, если вывести его целиком.', 'The instance type is a field of the machine’s manifest you have already changed in this lab. The type applied to the machine and the RestartRequired condition are shown on the VirtualMachine object when you print all of it.'),
           check: (f) => {
             const a = app(f.c, 'VMInstance', 'billing'), v = vm(f.c);

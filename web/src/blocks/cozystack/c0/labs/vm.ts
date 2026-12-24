@@ -21,7 +21,7 @@ export const vm: CozyLab = {
   title: bi('Виртуальная машина', 'A virtual machine'),
   intro: bi(
     'У финансовой команды «Веллума» программа расчёта счетов много лет работает на виртуальной машине, и команда хочет перенести её на платформу. Прежде чем переносить программу, платформенная команда проверяет весь путь машины на маленькой системе CirrOS. От имени администратора тенанта academy вы допишете манифест диска VMDisk на реплицируемом хранилище и загрузите в него образ CirrOS, запустите из него машину VMInstance типа u1.small, найдёте её под и узел, войдёте в гостевую систему через последовательную консоль, а затем сами закажете вторую машину.',
-    'Vellum\'s finance team has run its billing program on a virtual machine for years and wants to move it to the platform. Before moving the program, the platform team tries the whole path of a machine on the small CirrOS system. As the administrator of tenant academy you will finish the manifest of a VMDisk on replicated storage and import the CirrOS image into it, start a VMInstance of type u1.small from it, find its pod and node, log in to the guest through the serial console, and then order a second machine on your own.',
+    'Vellum\'s finance team has run its billing program on a virtual machine for years and wants to move it to the platform. Before moving the program, the platform team tries the whole path of a machine on the small CirrOS system. As the administrator of the academy tenant you will finish the manifest of a VMDisk on replicated storage and import the CirrOS image into it, start a VMInstance of type u1.small from it, find its pod and node, log in to the guest through the serial console, and then order a second machine on your own.',
   ),
   identity: 'academy-admin',
   prepare: [TENANT_ACADEMY],
@@ -38,18 +38,18 @@ export const vm: CozyLab = {
       body: [
         bi(
           'Лабораторная работает от имени `erin@example.org`, администратора тенанта academy: машины, как и базы, команда заказывает сама. Машине нужен диск, и в Cozystack он заказывается отдельным приложением VMDisk. В домашней папке лежит заготовка `vm-disk-cirros.yaml`: диск `cirros` загружается по HTTP из образа CirrOS, маленькой системы для проверки облаков, а размер и класс хранения оставлены пустыми. Откройте её командой `nano vm-disk-cirros.yaml` и впишите размер 1 ГиБ (`1Gi`) и класс, который хранит копии тома на трёх узлах. Классы хранения вы видели в лабораторной «Осмотр платформы».',
-          'The lab acts as `erin@example.org`, the administrator of tenant academy: the team orders machines itself, as it orders databases. A machine needs a disk, and in Cozystack a disk is ordered as a separate VMDisk application. Your home folder has a draft, `vm-disk-cirros.yaml`: the disk `cirros` is imported over HTTP from the CirrOS image, a small system made for testing clouds, and the size and the storage class are left empty. Open it with `nano vm-disk-cirros.yaml` and fill in a size of 1 GiB (`1Gi`) and the class that keeps copies of the volume on three nodes. You saw the storage classes in the lab “Inspecting the platform”.',
+          'The lab acts as `erin@example.org`, the administrator of the academy tenant: the team orders machines itself, as it orders databases. A machine needs a disk, and in Cozystack a disk is ordered as a separate VMDisk application. Your home folder has a draft, `vm-disk-cirros.yaml`: the `cirros` disk is imported over HTTP from the CirrOS image, a small system made for testing clouds, and the size and the storage class are left empty. Open it with `nano vm-disk-cirros.yaml` and fill in a size of 1 GiB (`1Gi`) and the class that keeps copies of the volume on three nodes. You saw the storage classes in the lab “Inspecting the platform”.',
         ),
         bi(
           'Отправьте манифест командой `kubectl apply -f vm-disk-cirros.yaml`. Импорт выполняет CDI: он создаёт DataVolume и том под ним и копирует в том образ, а под импорта виден командой `kubectl get pods -n tenant-academy`. Следите за диском командой `kubectl get vmdisks.apps.cozystack.io -n tenant-academy -w`: WORKLOADS становится True, когда образ загружен. Затем посмотрите на том командой `kubectl get pvc -n tenant-academy vm-disk-cirros`. Класс `replicated` хранит копии тома на трёх узлах, а режим доступа RWX позволяет подключить том сразу на двух узлах на время переезда машины, поэтому машину можно будет перенести живой миграцией. Общей файловой системой для нескольких работающих машин такой блочный том не становится. Копии тома видны на панели серверов.',
-          'Send the manifest with `kubectl apply -f vm-disk-cirros.yaml`. CDI does the import: it creates a DataVolume with a volume for it and copies the image into the volume, and the import pod shows up in `kubectl get pods -n tenant-academy`. Watch the disk with `kubectl get vmdisks.apps.cozystack.io -n tenant-academy -w`: WORKLOADS becomes True once the image is imported. Then look at the volume with `kubectl get pvc -n tenant-academy vm-disk-cirros`. The class `replicated` keeps copies of the volume on three nodes, and the access mode RWX lets the volume be attached on two nodes at once while the machine moves, so the machine can be moved by live migration later. Such a block volume does not become a shared file system for several running machines. The Servers panel shows the copies of the volume.',
+          'Send the manifest with `kubectl apply -f vm-disk-cirros.yaml`. CDI does the import: it creates a DataVolume with a volume for it and copies the image into the volume, and the import pod shows up in `kubectl get pods -n tenant-academy`. Watch the disk with `kubectl get vmdisks.apps.cozystack.io -n tenant-academy -w`: WORKLOADS becomes True once the image is imported. Then look at the volume with `kubectl get pvc -n tenant-academy vm-disk-cirros`. The `replicated` class keeps copies of the volume on three nodes, and the access mode RWX lets the volume be attached on two nodes at once while the machine moves, so the machine can be moved by live migration later. Such a block volume does not become a shared file system for several running machines. The Servers panel shows the copies of the volume.',
         ),
       ],
       goals: [
         {
           id: 'disk',
-          text: bi('Диск cirros загружен, и копии его тома лежат на трёх узлах', 'The disk `cirros` is imported, and copies of its volume sit on three nodes'),
-          hint: bi('Впишите размер и класс `replicated` командой `nano vm-disk-cirros.yaml`, затем наберите `kubectl apply -f vm-disk-cirros.yaml` и `kubectl get vmdisks.apps.cozystack.io -n tenant-academy -w`. Если диск уже заказан с классом `local`, его том лежит на одном узле, а класс у заказанного диска менять нельзя: удалите диск командой `kubectl delete -f vm-disk-cirros.yaml`, исправьте класс и закажите диск снова.', 'Fill in the size and the class `replicated` with `nano vm-disk-cirros.yaml`, then type `kubectl apply -f vm-disk-cirros.yaml` and `kubectl get vmdisks.apps.cozystack.io -n tenant-academy -w`. If the disk is already ordered with the class `local`, its volume sits on one node, and the class of an ordered disk cannot be changed: delete the disk with `kubectl delete -f vm-disk-cirros.yaml`, fix the class and order the disk again.'),
+          text: bi('Диск cirros загружен, и копии его тома лежат на трёх узлах', 'The `cirros` disk is imported, and copies of its volume sit on three nodes'),
+          hint: bi('Впишите размер и класс `replicated` командой `nano vm-disk-cirros.yaml`, затем наберите `kubectl apply -f vm-disk-cirros.yaml` и `kubectl get vmdisks.apps.cozystack.io -n tenant-academy -w`. Если диск уже заказан с классом `local`, его том лежит на одном узле, а класс у заказанного диска менять нельзя: удалите диск командой `kubectl delete -f vm-disk-cirros.yaml`, исправьте класс и закажите диск снова.', 'Fill in the size and the `replicated` class with `nano vm-disk-cirros.yaml`, then type `kubectl apply -f vm-disk-cirros.yaml` and `kubectl get vmdisks.apps.cozystack.io -n tenant-academy -w`. If the disk is already ordered with the `local` class, its volume sits on one node, and the class of an ordered disk cannot be changed: delete the disk with `kubectl delete -f vm-disk-cirros.yaml`, fix the class and order the disk again.'),
           check: (f) => {
             const dv = f.c.dataVolumes.find((d) => d.name === 'vm-disk-cirros' && d.ns === NS);
             const pvc = f.c.pvcs.find((p) => p.name === 'vm-disk-cirros' && p.ns === NS);
@@ -65,7 +65,7 @@ export const vm: CozyLab = {
       body: [
         bi(
           'Машину описывает приложение VMInstance. В заготовке `vm-instance-demo.yaml` задан профиль `cirros` с настройками для этой системы, а тип машины и имя диска оставлены пустыми. Впишите тип `u1.small`, то есть один виртуальный процессор и 2 ГиБ памяти, и имя диска, который вы создали, а затем отправьте манифест командой `kubectl apply -f vm-instance-demo.yaml`. Ту же машину можно заказать и в консоли: в каталоге тенанта academy выберите VMInstance, назовите машину `demo`, выберите тип `u1.small`, профиль `cirros` и диск `cirros`.',
-          'A machine is described by a VMInstance application. The draft `vm-instance-demo.yaml` sets the profile `cirros` with the settings for this system and leaves the machine type and the disk name empty. Fill in the type `u1.small`, that is, one virtual CPU and 2 GiB of memory, and the name of the disk you created, then send the manifest with `kubectl apply -f vm-instance-demo.yaml`. You can also order the same machine in the console: in the catalog of tenant academy, choose VMInstance, name the machine `demo`, and choose the type `u1.small`, the profile `cirros` and the disk `cirros`.',
+          'A machine is described by a VMInstance application. The draft `vm-instance-demo.yaml` sets the `cirros` profile with the settings for this system and leaves the machine type and the disk name empty. Fill in the `u1.small` type, that is, one virtual CPU and 2 GiB of memory, and the name of the disk you created, then send the manifest with `kubectl apply -f vm-instance-demo.yaml`. You can also order the same machine in the console: in the catalog of the academy tenant, choose VMInstance, name the `demo` machine, and choose the `u1.small` type, the `cirros` profile and the `cirros` disk.',
         ),
         bi(
           'Чарт создал объект VirtualMachine для KubeVirt, а KubeVirt запустил по нему работающую машину. Посмотрите на неё командой `kubectl get virtualmachines.kubevirt.io -n tenant-academy`: столбцы STATUS и READY покажут, что машина работает. Сама машина работает внутри пода `virt-launcher`, и скедулер учитывает его ресурсы так же, как ресурсы любого пода. Найдите его узел командой `kubectl get pods -n tenant-academy -l kubevirt.io=virt-launcher -o wide`. Под запрашивает десятую часть процессора машины, потому что платформа делит виртуальные процессоры с коэффициентом 10, а пределом служит целый процессор.',
@@ -75,7 +75,7 @@ export const vm: CozyLab = {
       goals: [
         {
           id: 'running',
-          text: bi('Машина demo типа u1.small готова и работает на одном из узлов', 'The machine `demo` of type u1.small is ready and runs on one of the nodes'),
+          text: bi('Машина demo типа u1.small готова и работает на одном из узлов', 'The `demo` machine of type u1.small is ready and runs on one of the nodes'),
           hint: bi('Впишите тип и диск командой `nano vm-instance-demo.yaml` и наберите `kubectl apply -f vm-instance-demo.yaml` или закажите машину в консоли; затем наберите `kubectl get virtualmachines.kubevirt.io -n tenant-academy`.', 'Fill in the type and the disk with `nano vm-instance-demo.yaml` and type `kubectl apply -f vm-instance-demo.yaml`, or order the machine in the console; then type `kubectl get virtualmachines.kubevirt.io -n tenant-academy`.'),
           check: (f) => {
             const r = running(f.c, 'demo');
@@ -97,7 +97,7 @@ export const vm: CozyLab = {
       goals: [
         {
           id: 'login',
-          text: bi('Пользователь cirros вошёл в гостевую систему', 'The user `cirros` is logged in to the guest'),
+          text: bi('Пользователь cirros вошёл в гостевую систему', 'The `cirros` user is logged in to the guest'),
           hint: bi('Наберите `virtctl console -n tenant-academy vm-instance-demo`, нажмите Enter, войдите как cirros с паролем gocubsgo.', 'Type `virtctl console -n tenant-academy vm-instance-demo`, press Enter, log in as cirros with the password gocubsgo.'),
           check: (f) => f.c.vmConsole.sessions.some((s) => s.ns === NS && s.vm === 'vm-instance-demo' && s.loggedIn && s.user === 'cirros'),
         },
@@ -116,7 +116,7 @@ export const vm: CozyLab = {
       goals: [
         {
           id: 'demo2',
-          text: bi('Машина demo2 с диском cirros2 размером 2 ГиБ работает', 'The machine `demo2` with the 2 GiB disk `cirros2` runs'),
+          text: bi('Машина demo2 с диском cirros2 размером 2 ГиБ работает', 'The `demo2` machine with the 2 GiB disk `cirros2` runs'),
           hint: bi('Закажите диск и машину в консоли или напишите два манифеста по образцу тех, что вы уже заполнили.', 'Order the disk and the machine in the console, or write two manifests after the model of the ones you have already filled in.'),
           check: (f) => {
             const d = app(f.c, 'VMDisk', 'cirros2');

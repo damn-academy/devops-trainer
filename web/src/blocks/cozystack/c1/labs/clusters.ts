@@ -120,7 +120,7 @@ export async function clearTrialApps(s: LabSetup): Promise<void> {
     const en = [list && `deleted the applications tried out in modules 4 to 6 (${list}) from the tenant`, store && 'turned off the tenant’s own SeaweedFS'].filter(Boolean).join(' and ');
     s.notice(bi(
       `Лабораторная ${ru}, как это сделали перед модулем 9, чтобы в квоте хватило места для кластера front. Файлы заказов в домашней папке остались.`,
-      `The lab ${en}, as was done before module 9, so that the quota has room for cluster front. The order files in the home folder are still there.`,
+      `The lab ${en}, as was done before module 9, so that the quota has room for the front cluster. The order files in the home folder are still there.`,
     ));
   }
   if (store) {

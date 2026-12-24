@@ -91,17 +91,17 @@ export const clickhouseAnalytics: CozyLab = {
       body: [
         bi(
           'Вы работаете в терминале от имени `erin@example.org`, администратора тенанта academy. Откройте заготовку командой `nano clickhouse-analytics.yaml` и впишите один шард, две реплики шарда (`replicas`) и `readonly: true` у пользователя `analyst`, чтобы он только читал. Сохраните файл, отправьте заказ командой `kubectl apply -f clickhouse-analytics.yaml` и дождитесь, пока READY и WORKLOADS станут True: `kubectl get clickhouses.apps.cozystack.io -n tenant-academy -w`.',
-          'You work in the terminal as `erin@example.org`, the administrator of tenant academy. Open the draft with `nano clickhouse-analytics.yaml` and fill in one shard, two replicas of the shard (`replicas`) and `readonly: true` for the user `analyst`, so that it only reads. Save the file, send the order with `kubectl apply -f clickhouse-analytics.yaml` and wait until READY and WORKLOADS are True: `kubectl get clickhouses.apps.cozystack.io -n tenant-academy -w`.',
+          'You work in the terminal as `erin@example.org`, the administrator of the academy tenant. Open the draft with `nano clickhouse-analytics.yaml` and fill in one shard, two replicas of the shard (`replicas`) and `readonly: true` for the `analyst` user, so that it only reads. Save the file, send the order with `kubectl apply -f clickhouse-analytics.yaml` and wait until READY and WORKLOADS are True: `kubectl get clickhouses.apps.cozystack.io -n tenant-academy -w`.',
         ),
         bi(
           'Команда `kubectl get pods -n tenant-academy` покажет два пода ClickHouse, `chi-clickhouse-analytics-clickhouse-0-0-0` и `chi-clickhouse-analytics-clickhouse-0-1-0`, на разных узлах и три пода ClickHouse Keeper, которые договариваются, какие данные уже скопированы на каждую реплику.',
-          'The command `kubectl get pods -n tenant-academy` shows two ClickHouse pods, `chi-clickhouse-analytics-clickhouse-0-0-0` and `chi-clickhouse-analytics-clickhouse-0-1-0`, on different nodes, and three ClickHouse Keeper pods, which agree on what data has already been copied to each replica.',
+          'The `kubectl get pods -n tenant-academy` command shows two ClickHouse pods, `chi-clickhouse-analytics-clickhouse-0-0-0` and `chi-clickhouse-analytics-clickhouse-0-1-0`, on different nodes, and three ClickHouse Keeper pods, which agree on what data has already been copied to each replica.',
         ),
       ],
       goals: [
         {
           id: 'ordered',
-          text: bi('ClickHouse analytics заказан с одним шардом и двумя репликами, а analyst только читает', 'ClickHouse `analytics` is ordered: one shard, two replicas, analyst only reads'),
+          text: bi('ClickHouse analytics заказан с одним шардом и двумя репликами, а analyst только читает', 'The `analytics` ClickHouse is ordered: one shard, two replicas, analyst only reads'),
           hint: bi('Допишите `clickhouse-analytics.yaml` командой `nano clickhouse-analytics.yaml` и наберите `kubectl apply -f clickhouse-analytics.yaml`.', 'Finish `clickhouse-analytics.yaml` with `nano clickhouse-analytics.yaml` and type `kubectl apply -f clickhouse-analytics.yaml`.'),
           check: (f) => {
             const s = ch(f.c)?.spec as { shards?: number; replicas?: number; users?: Record<string, { readonly?: boolean }> } | undefined;
@@ -124,7 +124,7 @@ export const clickhouseAnalytics: CozyLab = {
       body: [
         bi(
           'Пароли пользователей ClickHouse чарт кладёт в Secret `clickhouse-analytics-credentials`, по ключу на пользователя. Там же лежит ключ служебного пользователя `backup`, которого чарт добавляет для резервных копий. Достаньте пароль `loader` командой `kubectl get tenantsecret -n tenant-academy clickhouse-analytics-credentials -o jsonpath=\'{.data.loader}\' | base64 -d` и подключитесь через Service, который чарт называет с приставкой `chendpoint-`: `' + CLIENT + '`. Пароль клиент спросит сам.',
-          'The chart puts the ClickHouse users’ passwords into the Secret `clickhouse-analytics-credentials`, one key per user. It also holds the key of the service user `backup`, which the chart adds for backups. Get the password of `loader` with `kubectl get tenantsecret -n tenant-academy clickhouse-analytics-credentials -o jsonpath=\'{.data.loader}\' | base64 -d` and connect through the Service the chart names with the prefix `chendpoint-`: `' + CLIENT + '`. The client asks for the password itself.',
+          'The chart puts the ClickHouse users’ passwords into the `clickhouse-analytics-credentials` Secret, one key per user. It also holds the key of the service user `backup`, which the chart adds for backups. Get the password of `loader` with `kubectl get tenantsecret -n tenant-academy clickhouse-analytics-credentials -o jsonpath=\'{.data.loader}\' | base64 -d` and connect through the Service the chart names with the prefix `chendpoint-`: `' + CLIENT + '`. The client asks for the password itself.',
         ),
       ],
       goals: [
@@ -143,7 +143,7 @@ export const clickhouseAnalytics: CozyLab = {
       body: [
         bi(
           'Создайте таблицу событий заказов сразу на всех репликах. Слова `ON CLUSTER clickhouse` отправляют команду на каждую реплику кластера `clickhouse`, а движок ReplicatedMergeTree копирует строки между ними через Keeper: `CREATE TABLE order_events ON CLUSTER clickhouse (ts DateTime, region String, amount Decimal(10, 2)) ENGINE = ReplicatedMergeTree ORDER BY ts;`',
-          'Create the order events table on every replica at once. The words `ON CLUSTER clickhouse` send the statement to every replica of the cluster `clickhouse`, and the ReplicatedMergeTree engine copies rows between them through Keeper: `CREATE TABLE order_events ON CLUSTER clickhouse (ts DateTime, region String, amount Decimal(10, 2)) ENGINE = ReplicatedMergeTree ORDER BY ts;`',
+          'Create the order events table on every replica at once. The words `ON CLUSTER clickhouse` send the statement to every replica of the `clickhouse` cluster, and the ReplicatedMergeTree engine copies rows between them through Keeper: `CREATE TABLE order_events ON CLUSTER clickhouse (ts DateTime, region String, amount Decimal(10, 2)) ENGINE = ReplicatedMergeTree ORDER BY ts;`',
         ),
         bi(
           'Вставьте несколько строк командой `INSERT INTO order_events VALUES (now(), \'north\', 120.50), (now(), \'south\', 80.00), (now(), \'north\', 42.10);` и посчитайте их запросом `SELECT count() FROM order_events;`. Выйдите командой `exit`. В одном сеансе клиент работает через одно подключение, поэтому повторы запроса в нём уходят на ту же реплику. Каждый новый запуск клиента — новое подключение, и Service может отправить его на другую реплику; если подключиться заново и снова посчитать строки, число будет тем же, потому что таблица реплицируемая.',
@@ -151,13 +151,13 @@ export const clickhouseAnalytics: CozyLab = {
         ),
         bi(
           'Затем достаньте пароль `analyst` тем же способом, подключитесь от его имени (`--user analyst`) и попробуйте вставить строку. ClickHouse откажет, потому что у пользователя профиль `readonly`.',
-          'Then get the password of `analyst` the same way, connect as it (`--user analyst`) and try to insert a row. ClickHouse refuses: the user has the `readonly` profile.',
+          'Then get the password of `analyst` the same way, connect as it (`--user analyst`) and try to insert a row. ClickHouse rejects: the user has the `readonly` profile.',
         ),
       ],
       goals: [
         {
           id: 'table',
-          text: bi('Таблица order_events создана на всех репликах, в ней не меньше трёх строк', 'The table `order_events` is created on every replica and has at least three rows'),
+          text: bi('Таблица order_events создана на всех репликах, в ней не меньше трёх строк', 'The `order_events` table is created on every replica and has at least three rows'),
           hint: bi('В клиенте под loader выполните CREATE TABLE с `ON CLUSTER clickhouse` и движком ReplicatedMergeTree, затем INSERT.', 'In the client as loader, run CREATE TABLE with `ON CLUSTER clickhouse` and the ReplicatedMergeTree engine, then INSERT.'),
           check: (f) => rows(f.c) >= 3 && clientRuns(f.c).some((x) => /ON\s+CLUSTER\s+clickhouse/i.test(`${x.line}\n${x.out}`) && /ReplicatedMergeTree/.test(`${x.line}\n${x.out}`)),
         },
@@ -182,13 +182,13 @@ export const clickhouseAnalytics: CozyLab = {
       body: [
         bi(
           'Последнюю задачу решите сами, без готовой команды. Отдел аналитики хочет, чтобы отчёты читались, даже если пропадут два экземпляра ClickHouse из трёх. Для записи этого мало: реплицируемой таблице нужен ещё и кворум Keeper, два работающих экземпляра из трёх. Увеличьте число реплик шарда до трёх и проверьте, что база отвечает тем же числом строк. Чарт ставит все экземпляры ClickHouse одной базы на разные узлы, поэтому третья реплика встанет на третий узел.',
-          'Solve the last task yourself, with no command given. The analytics department wants reports to stay readable even if two ClickHouse instances out of three go away. For writes that is not enough: a replicated table also needs a Keeper quorum, two running instances out of three. Raise the number of replicas of the shard to three and check that the database answers with the same number of rows. The chart puts every ClickHouse instance of one database on its own node, so the third replica lands on the third node.',
+          'Solve the last task yourself, with no command given. The analytics department wants reports to stay readable even if two ClickHouse instances out of three go away. For writes that is not enough: a replicated table also needs a Keeper quorum, two running instances out of three. Raise the number of replicas of the shard to three and check that the database responds with the same number of rows. The chart puts every ClickHouse instance of one database on its own node, so the third replica lands on the third node.',
         ),
       ],
       goals: [
         {
           id: 'scaled',
-          text: bi('Три реплики шарда работают и отвечают тем же числом строк', 'Three replicas of the shard run and answer with the same number of rows'),
+          text: bi('Три реплики шарда работают и отвечают тем же числом строк', 'Three replicas of the shard run and respond with the same number of rows'),
           hint: bi('Число реплик шарда задаёт одно поле заказа. Его можно поменять в файле заказа и применить файл снова.', 'One field of the order sets the number of replicas of the shard. It can be changed in the order file, and the file applied again.'),
           answer: bi('Наберите `kubectl patch clickhouses.apps.cozystack.io -n tenant-academy analytics --type=merge -p \'{"spec":{"replicas":3}}\'`, дождитесь третьего пода и посчитайте строки снова.', 'Type `kubectl patch clickhouses.apps.cozystack.io -n tenant-academy analytics --type=merge -p \'{"spec":{"replicas":3}}\'`, wait for the third pod and count the rows again.'),
           check: (f) => {
