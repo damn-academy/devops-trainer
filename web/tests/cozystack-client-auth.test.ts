@@ -142,7 +142,8 @@ describe('C1 lab clients (labs of modules 5 and 7)', () => {
       { metadata: { name: 'kafka-events-payments', labels: { 'strimzi.io/cluster': 'kafka-events' } }, spec: { topicName: 'payments', partitions: 3, replicas: 3 } },
     ] });
     const server = ['--bootstrap-server', 'kafka-events-kafka-bootstrap:9092'];
-    expect((await run('kafka-topics.sh', [...server, '--list'])).output).toBe('orders\n');
+    // An earlier test of this file used a consumer group, so Kafka may already hold its offsets topic.
+    expect((await run('kafka-topics.sh', [...server, '--list'])).output).toMatch(/^(__consumer_offsets\n)?orders\n$/);
     const flags = [...server, '--topic', 'orders'];
     expect((await run('kafka-console-producer.sh', [...flags, '--property', 'parse.key=true', '--property', 'key.separator=:'], {}, '1042:{"order":1042}\n')).code).toBe(0);
     expect((await run('kafka-console-consumer.sh', [...flags, '--from-beginning', '--group', 'keys'])).output).toContain('{"order":1042}\n');
