@@ -1,0 +1,162 @@
+// Module 4, lesson 1 «Realm cozy и группы тенантов». How OIDC is switched on
+// (authentication.oidc.enabled, false by default: packages/core/platform/values.yaml:623–640),
+// the realm cozy, the public client kubernetes and the groups scope that puts
+// the groups into the token (keycloak-configure/templates/configure-kk.yaml:24–98;
+// stand-c2-2026-12-24/09), the four KeycloakRealmGroup objects of a tenant
+// (tenant/templates/keycloakgroups.yaml:8–60, only when oidc-enabled is "true";
+// stand-c2-2026-12-24/02 and 09) and how a person gets into a group: the
+// Keycloak admin console or a KeycloakRealmUser of the EDP operator (09:
+// created with groups, moved by patching spec.groups, removed from Keycloak
+// by deleting the object).
+
+import { bi } from '../../../../core/i18n';
+import type { Lesson, QuizItem } from '../../../../core/types';
+import { BLOCK, VERIFIED, c1Link, figure, mcq, options, quiz, S, src, summary, text } from '../shared';
+
+export const REALM_QUIZ: QuizItem[] = [
+  mcq(
+    'cozy.q.c2-realm-off',
+    bi('На платформе «Веллума» в пакете платформы оставлено значение по умолчанию `authentication.oidc.enabled: false`. Какие группы Keycloak получит новый тенант `nordline`?', 'On Vellum’s platform the platform package keeps the default `authentication.oidc.enabled: false`. Which Keycloak groups does a new tenant `nordline` get?'),
+    options(
+      [bi('Никаких: чарт тенанта создаёт группы, только когда OIDC включён', 'None: the tenant chart creates groups only when OIDC is on'), bi('Шаблон групп в чарте тенанта стоит под условием `oidc-enabled`, а без OIDC на платформе нет ни Keycloak, ни realm `cozy`. Доступ тогда выдают только кубконфигами.', 'The group template of the tenant chart is guarded by `oidc-enabled`, and without OIDC the platform has neither Keycloak nor the `cozy` realm. Access is then given only through kubeconfigs.')],
+      [bi('Четыре группы, которые появятся в Keycloak, когда его включат', 'Four groups that appear in Keycloak once it is switched on'), bi('Чарт не создаёт объектов про запас. Группы появятся при первом обновлении тенанта после включения OIDC.', 'The chart creates no objects in reserve. The groups appear at the tenant’s first upgrade after OIDC is switched on.')],
+      [bi('Одну группу `tenant-vellum-nordline`', 'One group `tenant-vellum-nordline`'), bi('Групп всегда четыре, по одной на уровень, и только при включённом OIDC.', 'There are always four groups, one per level, and only with OIDC on.')],
+    ),
+    ['cozy.keycloak-realm', 'cozy.tenant-groups'],
+  ),
+  mcq(
+    'cozy.q.c2-realm-names',
+    bi('Администратор Nordline создал дочерний тенант `dev` в пространстве имён `tenant-vellum-nordline`. Как называется группа, которая даёт право заказывать приложения только в `dev`?', 'Nordline’s administrator created a child tenant `dev` in the namespace `tenant-vellum-nordline`. What is the name of the group that grants the right to order applications only in `dev`?'),
+    options(
+      ['`tenant-vellum-nordline-dev-admin`', bi('Имя группы — это имя пространства имён тенанта и уровень. Заказывать и удалять приложения разрешает уровень `admin`.', 'A group’s name is the tenant’s namespace name plus the level. The `admin` level grants ordering and deleting applications.')],
+      ['`tenant-vellum-nordline-admin`', bi('Это группа Nordline: она действует в Nordline и во всех его потомках, а не только в `dev`.', 'This is Nordline’s group: it holds in Nordline and all its descendants, not only in `dev`.')],
+      ['`dev-admin`', bi('В realm `cozy` группы называются по пространству имён тенанта с путём от корня, поэтому имена не совпадают у тенантов с одинаковыми именами.', 'Groups in the `cozy` realm are named after the tenant’s namespace with the path from the root, so tenants with the same name do not clash.')],
+    ),
+    ['cozy.tenant-groups'],
+  ),
+  mcq(
+    'cozy.q.c2-realm-user',
+    bi('Аналитика описали объектом KeycloakRealmUser с `groups: [tenant-vellum-analytics-use]`. Он уволился. Что сделает удаление этого объекта?', 'An analyst was described by a KeycloakRealmUser object with `groups: [tenant-vellum-analytics-use]`. He has left the company. What does deleting this object do?'),
+    options(
+      [bi('Оператор удалит пользователя из realm `cozy`', 'The operator deletes the user from the `cozy` realm'), bi('Так было на эталонной платформе: через полминуты после удаления объекта `kcadm.sh get users -q username=ann` вернул пустой список.', 'That is what the reference platform showed: half a minute after the object was deleted, `kcadm.sh get users -q username=ann` returned an empty list.')],
+      [bi('Пропадёт только объект, а пользователь останется в Keycloak', 'Only the object disappears, while the user stays in Keycloak'), bi('На эталонной платформе пользователь пропал из realm вместе с объектом, потому что оператор ведёт пользователя Keycloak по этому объекту.', 'On the reference platform the user disappeared from the realm together with the object, because the operator keeps the Keycloak user in line with this object.')],
+      [bi('Пользователь останется, но потеряет группы', 'The user stays but loses the groups'), bi('Чтобы убрать только группы, правят `spec.groups`. Удаление объекта удаляет и пользователя.', 'To drop only the groups you edit `spec.groups`. Deleting the object deletes the user as well.')],
+    ),
+    ['cozy.keycloak-realm-user'],
+  ),
+];
+
+/** stand-c2-2026-12-24/09: the client kubernetes of the realm cozy. */
+const CLIENT = `$ kcadm.sh get clients -r cozy -q clientId=kubernetes --fields clientId,publicClient,defaultClientScopes
+[ {
+  "clientId" : "kubernetes",
+  "publicClient" : true,
+  "defaultClientScopes" : [ "web-origins", "acr", "roles", "profile", "kubernetes-client", "groups", "basic", "email" ]
+} ]`;
+
+/** stand-c2-2026-12-24/09: the groups of a new tenant, as objects and in the realm. */
+const GROUPS = `$ kubectl get keycloakrealmgroups -n tenant-acme
+NAME                      STATUS
+tenant-acme-admin         OK
+tenant-acme-super-admin   OK
+tenant-acme-use           OK
+tenant-acme-view          OK
+
+$ kcadm.sh get groups -r cozy --fields name
+[ {
+  "name" : "cozystack-cluster-admin"
+}, {
+  "name" : "tenant-acme-admin"
+}, {
+  "name" : "tenant-acme-super-admin"
+}, {
+  "name" : "tenant-acme-use"
+}, {
+  "name" : "tenant-acme-view"
+}, {
+  "name" : "tenant-root-admin"
+}, {
+  "name" : "tenant-root-super-admin"
+}, {
+  "name" : "tenant-root-use"
+}, {
+  "name" : "tenant-root-view"
+} ]`;
+
+/** stand-c2-2026-12-24/09: two people of the customer as KeycloakRealmUser objects. */
+const USERS = `$ cat users.yaml
+apiVersion: v1.edp.epam.com/v1
+kind: KeycloakRealmUser
+metadata: {name: ann, namespace: cozy-keycloak}
+spec:
+  realmRef: {kind: ClusterKeycloakRealm, name: keycloakrealm-cozy}
+  username: ann
+  email: ann@acme.example.net
+  enabled: true
+  emailVerified: true
+  groups: [tenant-acme-view]
+---
+# bob is the same with groups: [tenant-acme-admin]
+
+$ kubectl apply -f users.yaml
+keycloakrealmuser.v1.edp.epam.com/ann created
+keycloakrealmuser.v1.edp.epam.com/bob created
+
+$ kubectl get keycloakrealmusers -n cozy-keycloak
+NAME   STATUS
+ann    OK
+bob    OK
+
+$ kcadm.sh get users/<id of ann>/groups -r cozy --fields name
+[ {
+  "name" : "tenant-acme-view"
+} ]`;
+
+export const realmGroups: Lesson = {
+  id: `${BLOCK}.realm-groups`,
+  block: BLOCK,
+  title: bi('Realm cozy и группы тенантов', 'The cozy realm and tenant groups'),
+  summary: bi(
+    'С включённым OIDC платформа ведёт людей в realm `cozy` Keycloak: клиент `kubernetes` выдаёт kubectl токен с группами пользователя, чарт тенанта создаёт каждому тенанту четыре группы по уровням, а человека кладут в группу в консоли Keycloak или объектом KeycloakRealmUser.',
+    'With OIDC on, the platform keeps people in the Keycloak realm `cozy`: the client `kubernetes` gives kubectl a token with the user’s groups, the tenant chart creates four groups per tenant, one per level, and a person is put into a group in the Keycloak console or with a KeycloakRealmUser object.',
+  ),
+  introduces: ['cozy.keycloak-realm', 'cozy.tenant-groups', 'cozy.keycloak-realm-user'],
+  uses: ['k8s.oidc', 'cozy.access-level', 'cozy.tenant', 'cozy.variant', 'k8s.rbac'],
+  tier: 'core',
+  minutes: 25,
+  verifiedVersion: VERIFIED,
+  sources: src([S.keycloakConfigure, S.keycloakGroups, S.oidcValues, S.keycloakOperator, S.oidcDocs]),
+  sections: [
+    text(
+      'hook',
+      'В очереди платформенной команды «Веллума» два обращения о доступе. «Аналитика» наняла трёх человек и просит руководителю право смотреть, аналитику право пользоваться, а инженеру право администрировать. Администратор Nordline просит пустить подрядчика, но только в тенант `dev`. Чтобы закрыть оба обращения, не раздав лишнего, нужно знать, где на платформе живут люди и их группы и как группа превращается в права.',
+      'Vellum’s platform team has two access tickets in its queue. Analytics hired three people and asks for the right to look for the lead, the right to use for the analyst and the right to administer for the engineer. Nordline’s administrator asks to let a contractor in, but only into the tenant `dev`. To close both tickets without handing out too much, you need to know where the platform keeps people and their groups and how a group becomes rights.',
+      'hook',
+    ),
+    text(
+      'oidc',
+      'В [курсе «Cozystack для команд приложений»](' + c1Link('team-rights') + ') вы входили на платформу через kubelogin и получали права по группе, не задумываясь, откуда группа взялась. Источник у неё один: Keycloak. Вход через Keycloak на платформе включает значение `authentication.oidc.enabled` пакета платформы, по умолчанию выключенное, а пакет движка в варианте `oidc` ставит сам Keycloak, его оператор и пакет `keycloak-configure`. Этот пакет создаёт [[cozy.keycloak-realm|realm `cozy`]], а в нём публичный клиент `kubernetes` и область `groups`. Область кладёт названия групп пользователя в поле `groups` токена, и API-сервер, который доверяет этому realm, выдаёт права по ним. Имя realm задают при установке: если сменить его на работающей платформе, оператор создаст новый пустой realm, а все учётные записи останутся в старом.',
+      'In [the course Cozystack for Application Teams](' + c1Link('team-rights') + ') you logged in to the platform through kubelogin and got rights by group without wondering where the group came from. It has one source: Keycloak. Login through Keycloak is switched on by the platform package value `authentication.oidc.enabled`, off by default, and the engine package in the `oidc` variant installs Keycloak itself, its operator and the package `keycloak-configure`. That package creates the [[cozy.keycloak-realm|`cozy` realm]] and in it the public client `kubernetes` and the scope `groups`. The scope puts the names of the user’s groups into the token’s `groups` claim, and the API server, which trusts this realm, grants rights by them. The realm’s name is set at install time: renamed on a running platform, it makes the operator create a new empty realm, while all accounts stay in the old one.',
+    ),
+    figure('client', CLIENT),
+    quiz('check-oidc', 'cozy.q.c2-realm-off'),
+    text(
+      'groups',
+      'Когда OIDC включён, чарт тенанта создаёт каждому тенанту четыре [[cozy.tenant-groups|группы]] объектами KeycloakRealmGroup в его пространстве имён, по одной на [[cozy.access-level|уровень доступа]]: `view`, `use`, `admin` и `super-admin`. Имя группы складывается из имени пространства имён тенанта и уровня, поэтому группа тенанта `dev` клиента Nordline называется `tenant-vellum-nordline-dev-admin` и не совпадёт с группой тенанта `dev` команды «Заказы». На эталонной платформе группы нового тенанта появились меньше чем через минуту после заказа. Рядом с группами тенантов в realm есть группа `cozystack-cluster-admin`, которая даёт права администратора всей платформы, и в неё кладут только саму платформенную команду:',
+      'When OIDC is on, the tenant chart creates four [[cozy.tenant-groups|groups]] per tenant as KeycloakRealmGroup objects in its namespace, one per [[cozy.access-level|access level]]: `view`, `use`, `admin` and `super-admin`. A group’s name is the tenant namespace’s name plus the level, so the group of Nordline’s tenant `dev` is called `tenant-vellum-nordline-dev-admin` and does not clash with the group of the Orders team’s tenant `dev`. On the reference platform the groups of a new tenant appeared within a minute of the order. Next to the tenant groups the realm holds the group `cozystack-cluster-admin`, which grants administrator rights on the whole platform, and only the platform team itself goes into it:',
+    ),
+    figure('groups', GROUPS),
+    quiz('check-groups', 'cozy.q.c2-realm-names'),
+    text(
+      'users',
+      'Человека кладут в группу в самом Keycloak, а не в Kubernetes. Это можно сделать в консоли администратора Keycloak или объектом [[cozy.keycloak-realm-user|KeycloakRealmUser]] оператора EDP Keycloak, который стоит на платформе. Объект лежит в пространстве имён `cozy-keycloak`, ссылается на realm и перечисляет группы в `spec.groups`. Объект удобнее консоли тем, что его можно хранить в Git рядом с остальными заказами и видеть в истории, кто и когда выдал доступ. Изменение списка групп переносит пользователя в новые группы, а удаление объекта удаляет пользователя из realm. На эталонной платформе двух человек клиента описали так:',
+      'A person is put into a group in Keycloak itself, not in Kubernetes. This can be done in the Keycloak admin console or with a [[cozy.keycloak-realm-user|KeycloakRealmUser]] object of the EDP Keycloak operator installed on the platform. The object lives in the namespace `cozy-keycloak`, refers to the realm and lists the groups in `spec.groups`. The object beats the console in that it can be kept in Git next to the other orders, and its history shows who granted access and when. Changing the list moves the user into the new groups, and deleting the object deletes the user from the realm. On the reference platform two of the customer’s people were described like this:',
+    ),
+    figure('users', USERS),
+    quiz('check-users', 'cozy.q.c2-realm-user'),
+    summary(
+      'Вход через Keycloak включает значение `authentication.oidc.enabled` пакета платформы. Пакет `keycloak-configure` создаёт realm `cozy` с публичным клиентом `kubernetes` и областью `groups`, которая кладёт группы пользователя в токен. Чарт тенанта создаёт каждому тенанту четыре группы `tenant-<путь>-<уровень>` объектами KeycloakRealmGroup. Человека кладут в группу в консоли Keycloak или объектом KeycloakRealmUser: изменение `spec.groups` переносит его, а удаление объекта удаляет пользователя.',
+      'Login through Keycloak is switched on by the platform package value `authentication.oidc.enabled`. The package `keycloak-configure` creates the `cozy` realm with the public client `kubernetes` and the scope `groups`, which puts the user’s groups into the token. The tenant chart creates four groups `tenant-<path>-<level>` per tenant as KeycloakRealmGroup objects. A person is put into a group in the Keycloak console or with a KeycloakRealmUser object: changing `spec.groups` moves them, and deleting the object deletes the user.',
+    ),
+  ],
+};
