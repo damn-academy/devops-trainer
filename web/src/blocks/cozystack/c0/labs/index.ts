@@ -24,6 +24,7 @@ const exam: CozyLab = {
   identity: 'platform-admin',
   // The manifests of the exam's diagnosis task (exam.ts, stuckTask).
   files: STUCK_FILES,
+  taskFiles: { 'payroll.yaml': 'stuck-cpu', 'invoices.yaml': 'stuck-memory' },
   parts: [],
 };
 

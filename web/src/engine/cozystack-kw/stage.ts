@@ -395,6 +395,11 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
 
     clock: () => p?.record.clock() ?? 0,
 
+    // Back to the terminal after the parts panel took the focus, when the terminal is on screen.
+    focus() {
+      if (pane && pane.el.offsetParent !== null) pane.focus();
+    },
+
     // Every program of the terminal (shell.ts and the ext.ts commands) and the SQL a psql prompt takes.
     isCommand: (code) => /^(kubectl|k|psql|virtctl|node|curl|load|watch|cat|ls|help|nano|vi|vim|cp|echo|export|sed|writer|mysql|clickhouse-client|redis-cli|rabbitmqadmin|amqp-[a-z-]+|kafka-[a-z-]+\.sh|aws|git|flux|date)(?=\s|$)|^(SELECT|INSERT|UPDATE|DELETE|CREATE|DROP|ALTER|GRANT|SET|\\dt|\\du|\\l|\\q)\b/i.test(code) || /^[A-Z][A-Z0-9_]*=\S*\s/.test(code),
 

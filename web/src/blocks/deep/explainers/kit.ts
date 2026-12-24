@@ -377,7 +377,17 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
   root.append(wrapEl);
   // The sticky step bar must not hide what the keyboard focuses below it: the page scrolls the
   // focused object out from under the bar (review round 23.12.2026, ДОС-4/1).
+  // Only keyboard focus scrolls. A mouse or touch press focuses its control on pointerdown, and
+  // scrolling the page then moved the control from under the pointer before pointerup, so the
+  // click never reached it: answers to a prediction, «Пропустить прогноз» and the break switches
+  // did nothing, and the scene stayed locked on the question (persona round 24.12.2026).
+  let pressing = false;
+  wrapEl.addEventListener('pointerdown', () => { pressing = true; }, true);
+  const released = () => { setTimeout(() => { pressing = false; }, 0); };
+  wrapEl.addEventListener('pointerup', released, true);
+  wrapEl.addEventListener('pointercancel', released, true);
   wrapEl.addEventListener('focusin', (e) => {
+    if (pressing) return;
     const bar = wrapEl.querySelector('.dx-bar');
     const el = e.target as Element;
     if (!bar || bar.contains(el) || el === wrapEl || typeof el.getBoundingClientRect !== 'function') return;

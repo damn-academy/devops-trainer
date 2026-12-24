@@ -127,14 +127,14 @@ function taskConcepts(x: ExamTask): string[] {
 }
 
 /** The in-tab lab of an exam (Exam.inTab): the widget reports facts of its machines, the real cards judge them. */
-function mountTabLab(exam: Exam, onFacts: (m: Record<string, Facts>) => void): { el: HTMLElement; mounted: Mounted } | null {
+function mountTabLab(exam: Exam, onFacts: (m: Record<string, Facts>) => void, tasks: string[] = []): { el: HTMLElement; mounted: Mounted } | null {
   const inTab = exam.inTab;
   const w = inTab ? registry.widgets.get(inTab.widget) : undefined;
   if (!inTab || !w) return null;
   const el = h('div.widget-host.ex2-tablab');
   let feedbackFacts: unknown = null;
   const unregisterFeedback = registerFeedbackSnapshot(el, () => ({ facts: feedbackFacts }));
-  const mounted = w.mount(el, inTab.props ?? {}, { exam: true, level: 'experienced', complete() {}, record: (e) => store.record(e), openDoc: (r) => openDoc(r, { mode: 'exam', allowed: exam.allowedDocs, via: 'exam' }), reportFacts: facts => { feedbackFacts = facts; onFacts(facts); } });
+  const mounted = w.mount(el, { ...(inTab.props ?? {}), tasks }, { exam: true, level: 'experienced', complete() {}, record: (e) => store.record(e), openDoc: (r) => openDoc(r, { mode: 'exam', allowed: exam.allowedDocs, via: 'exam' }), reportFacts: facts => { feedbackFacts = facts; onFacts(facts); } });
   return { el, mounted: { ...mounted, dispose() { unregisterFeedback(); mounted.dispose(); } } };
 }
 
@@ -237,7 +237,7 @@ export function examPage(id: string): Page {
     // With an in-tab lab the machines report their facts themselves: no paste panel.
     const lab = exam.real && !exam.inTab ? mountRealLab({ ...exam, real: exam.real }, seed, (m) => realCards.forEach((c) => c.update(m))) : null;
     if (lab) mounts.push(lab);
-    const tabLab = mountTabLab(exam, (m) => realCards.forEach((c) => c.update(m)));
+    const tabLab = mountTabLab(exam, (m) => realCards.forEach((c) => c.update(m)), tasks.map((x) => x.id));
     if (tabLab) mounts.push(tabLab.mounted);
     // A listening question: a recording without a transcript above the question, with a limited number of plays.
     const mountListen = (host: HTMLElement, id: string, l: import('../core/types').ExamListen) => {
@@ -350,7 +350,7 @@ export function examPage(id: string): Page {
             ...q.keyPoints.map((kp, i) => {
               const box = h('input', { type: 'checkbox' }) as HTMLInputElement;
               box.addEventListener('change', () => (box.checked ? covered.get(q.id)!.add(i) : covered.get(q.id)!.delete(i)));
-              return h('label.ex2-point', {}, box, h('span', {}, t(kp)));
+              return h('label.ex2-point', {}, box, h('span', {}, ...renderInline(t(kp))));
             }),
           ),
         ),

@@ -13,6 +13,7 @@ import { kafkaPoolManifests } from './apps/kafka-hooks';
 import { runHookScripts } from './hook-scripts';
 import { vmChartDocuments } from './vm/chart';
 import { CHART_GROUPS, type LazyCrds } from './crd-families';
+import { PREINSTALLED } from './packages';
 
 /** A value of a chart the emulator substitutes: `token` in the manifest becomes the value at `path` of the release's values. */
 export interface ChartSubst {
@@ -286,6 +287,8 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
     // helm-controller v1.5: a suspended release is left alone ("Reconciliation
     // is suspended for this object"); resuming it reconciles the new generation.
     if (hr.spec?.suspend === true) return;
+    // A release of the platform's own components, written installed by packages.ts: the tab does not install it again.
+    if (PREINSTALLED.has(key)) return;
     if (!force && hr.status?.observedGeneration === gen && (hr.status?.conditions ?? []).some((c: Obj) => c.type === 'Ready' && c.status === 'True')) return;
     if (!force && Date.now() - (attempted.get(key) ?? 0) < retryDelay(key, gen)) return;
     busy.add(key);

@@ -346,6 +346,11 @@ export interface CozyLab {
   setup?: (s: LabSetup) => Promise<void>;
   /** Files in the learner's home directory: name → content (a Bi gives the comments of a draft in the page's language). */
   files?: Record<string, string | Bi>;
+  /**
+   * For an exam: the file → the exam task that uses it. A file whose task the attempt did not
+   * draw is not laid out, so the home folder holds no manifest that no task mentions.
+   */
+  taskFiles?: Record<string, string>;
   /** The panel the stage opens on (console by default). */
   panel?: 'console' | 'terminal' | 'monitoring';
   /** The lab's key command and what the real platform printed for it (goldens/1.8.0): shown instead of the lab on a phone. */
