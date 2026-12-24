@@ -21,6 +21,7 @@ import { DECISION_CONCEPTS } from './c0/decision';
 import { C0_EXAMS } from './c0/exam';
 import { C0_PLACEMENT } from './c0/placement';
 import { C1_BLOCK, C1_CONCEPTS, C1_EXAMS, C1_EXPLAINERS, C1_LESSONS, C1_QUIZ } from './c1';
+import { C2_BLOCK, C2_CONCEPTS, C2_EXPLAINERS, C2_LESSONS, C2_QUIZ } from './c2';
 
 export const C0_ID = 'cozystack-fundamentals';
 
@@ -76,16 +77,16 @@ const block: Block = {
 };
 
 export default defineModule({
-  blocks: [block, C1_BLOCK],
-  lessons: [...C0_LESSONS, ...C1_LESSONS],
-  concepts: [...C0_CONCEPTS, ...C1_CONCEPTS],
-  quiz: [...M1_QUIZ, ...M2_QUIZ, ...M3_QUIZ, ...M4_QUIZ, ...M5_QUIZ, ...M6_QUIZ, ...FINAL_QUIZ, ...C1_QUIZ],
+  blocks: [block, C1_BLOCK, C2_BLOCK],
+  lessons: [...C0_LESSONS, ...C1_LESSONS, ...C2_LESSONS],
+  concepts: [...C0_CONCEPTS, ...C1_CONCEPTS, ...C2_CONCEPTS],
+  quiz: [...M1_QUIZ, ...M2_QUIZ, ...M3_QUIZ, ...M4_QUIZ, ...M5_QUIZ, ...M6_QUIZ, ...FINAL_QUIZ, ...C1_QUIZ, ...C2_QUIZ],
   exams: [...C0_EXAMS, ...C1_EXAMS],
-  explainers: [...M1_EXPLAINERS, ...M2_EXPLAINERS, ...M3_EXPLAINERS, ...M4_EXPLAINERS, ...M5_EXPLAINERS, ...M6_EXPLAINERS, ...C1_EXPLAINERS],
+  explainers: [...M1_EXPLAINERS, ...M2_EXPLAINERS, ...M3_EXPLAINERS, ...M4_EXPLAINERS, ...M5_EXPLAINERS, ...M6_EXPLAINERS, ...C1_EXPLAINERS, ...C2_EXPLAINERS],
   widgets: [
     lazyWidget('cozystack.lab', async () => {
-      const [{ mountCozyLab }, { C0_LABS }, { C1_LABS }] = await Promise.all([import('../../engine/cozystack-kw/lab'), import('./c0/labs'), import('./c1/labs')]);
-      return (el, props, ctx) => mountCozyLab(el, props as { lab: string; mode?: 'lesson' | 'exam' }, ctx, { ...C0_LABS, ...C1_LABS });
+      const [{ mountCozyLab }, { C0_LABS }, { C1_LABS }, { C2_LABS }] = await Promise.all([import('../../engine/cozystack-kw/lab'), import('./c0/labs'), import('./c1/labs'), import('./c2/labs')]);
+      return (el, props, ctx) => mountCozyLab(el, props as { lab: string; mode?: 'lesson' | 'exam' }, ctx, { ...C0_LABS, ...C1_LABS, ...C2_LABS });
     }),
   ],
 });

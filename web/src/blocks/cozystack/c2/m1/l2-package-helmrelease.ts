@@ -1,0 +1,134 @@
+// Module 1, lesson 2 «От пакета к HelmRelease». cozystack-operator creates one
+// Flux HelmRelease per component that has an install section, named by
+// releaseName in the component's namespace, labelled cozystack.io/package
+// (and cozystack.io/privileged for privileged components), with values merged
+// over the PackageSource defaults (internal/operator/package_reconciler.go:250–381,
+// labels :309–311); spec.dependsOn gets the component's own dependsOn inside
+// the variant and every installed component of each package in the variant's
+// dependsOn (buildDependsOn, :554–655). A Package is Ready with
+// ReconciliationSucceeded once its HelmReleases are created (:434), so a ready
+// Package says nothing about its HelmReleases being installed (stand-c2 06,
+// snapshot 1: cozystack.cert-manager True while its three HelmReleases wait).
+// The dependsOn lists below are those of stand-c2-2026-12-24/06 after the fix.
+// The living model «Цепочка пакетов» (explainers/chain.ts).
+
+import { bi } from '../../../../core/i18n';
+import type { Lesson, QuizItem } from '../../../../core/types';
+import { BLOCK, VERIFIED, figure, look, mcq, options, quiz, S, src, summary, text } from '../shared';
+
+export const HR_QUIZ: QuizItem[] = [
+  mcq(
+    'cozy.q.c2-hr-variant-deps',
+    bi('В варианте `oidc` у пакета движка в `dependsOn` записаны `cozystack.networking`, `cozystack.cert-manager`, `cozystack.keycloak` и `cozystack.keycloak-operator`. Что окажется в поле `spec.dependsOn` HelmRelease `application-definition-crd`, у компонента которого своих зависимостей нет?', 'In the `oidc` variant the engine package lists `cozystack.networking`, `cozystack.cert-manager`, `cozystack.keycloak` and `cozystack.keycloak-operator` in `dependsOn`. What ends up in the `spec.dependsOn` field of the `application-definition-crd` HelmRelease, whose component has no dependencies of its own?'),
+    options(
+      [bi('Все HelmRelease этих четырёх пакетов: Cilium, его сетевые политики, Kube-OVN, три релиза cert-manager, Keycloak и его оператор', 'Every HelmRelease of these four packages: Cilium, its network policies, Kube-OVN, the three cert-manager releases, Keycloak and its operator'), bi('Зависимость варианта оператор пакетов раскрывает в список всех установленных компонентов пакета-зависимости и добавляет его к каждому HelmRelease варианта. На стенде у `application-definition-crd` так набралось восемь записей.', 'The package operator expands a variant dependency into the list of every installed component of the dependency package and adds that list to each HelmRelease of the variant. On the stand this gave `application-definition-crd` eight entries.')],
+      [bi('Пустой список, потому что у самого компонента зависимостей нет', 'An empty list, because the component itself has no dependencies'), bi('К собственным зависимостям компонента оператор добавляет зависимости варианта, и они достаются каждому компоненту.', 'To the component’s own dependencies the operator adds the variant’s, and every component gets them.')],
+      [bi('Четыре записи с именами пакетов', 'Four entries with the package names'), bi('Flux ничего не знает о пакетах Cozystack: в `dependsOn` HelmRelease стоят только другие HelmRelease с пространством имён.', 'Flux knows nothing of Cozystack packages: a HelmRelease’s `dependsOn` holds only other HelmReleases with their namespace.')],
+    ),
+    ['cozy.package-helmrelease', 'cozy.variant'],
+  ),
+  mcq(
+    'cozy.q.c2-hr-pkg-ready',
+    bi('Через минуту после установки оператор видит, что пакет `cozystack.cert-manager` в состоянии Ready=True со статусом «reconciliation succeeded, generated 3 helmrelease(s)». Можно ли считать, что cert-manager работает?', 'A minute after the install the operator sees the package `cozystack.cert-manager` with Ready=True and the status “reconciliation succeeded, generated 3 helmrelease(s)”. Can they take it that cert-manager works?'),
+    options(
+      [bi('Нет: Ready пакета значит, что оператор создал его HelmRelease, а поставились ли они, видно только в самих HelmRelease', 'No: a package’s Ready means the operator created its HelmReleases, and whether they installed shows only in the HelmReleases themselves'), bi('На стенде пакет cert-manager был Ready в ту же минуту, когда все три его HelmRelease ждали Cilium. Состояние компонентов читают командой `kubectl get hr -n cozy-cert-manager`.', 'On the stand the cert-manager package was Ready in the same minute in which all three of its HelmReleases waited for Cilium. The components’ state is read with `kubectl get hr -n cozy-cert-manager`.')],
+      [bi('Да: пакет стал готов, только когда поставились все его компоненты', 'Yes: the package became ready only when all its components installed'), bi('Условие Ready пакета ставит оператор пакетов сразу после того, как создал HelmRelease, не дожидаясь установки чартов.', 'The package operator sets the package’s Ready condition right after it created the HelmReleases, without waiting for the charts to install.')],
+      [bi('Да, если в статусе написано число HelmRelease больше нуля', 'Yes, if the status names a number of HelmReleases above zero'), bi('Число в статусе говорит только, сколько HelmRelease создано, а не сколько из них установлено.', 'The number in the status says only how many HelmReleases were created, not how many of them installed.')],
+    ),
+    ['cozy.package-helmrelease', 'cozy.package'],
+  ),
+  mcq(
+    'cozy.q.c2-hr-first',
+    bi("У HelmRelease `cozystack-api` в `spec.dependsOn` первым стоит `cozystack-controller`, затем `application-definition-crd`, сеть, cert-manager и Keycloak. Не готовы и контроллер, и Keycloak. Что напишет Flux в статусе `cozystack-api`?", "The `cozystack-api` HelmRelease lists `cozystack-controller` first in `spec.dependsOn`, then `application-definition-crd`, the network, cert-manager and Keycloak. Neither the controller nor Keycloak is ready. What will Flux write in the status of `cozystack-api`?"),
+    options(
+      ["dependency 'cozy-system/cozystack-controller' is not ready", bi('Flux называет первую неготовую запись в порядке списка. Поэтому сообщение показывает ближайшее звено цепочки, а не её корень.', 'Flux names the first entry that is not ready, in list order. So the message shows the nearest link of the chain, not its root.')],
+      ["dependency 'cozy-keycloak/keycloak' is not ready", bi('Keycloak стоит в списке дальше контроллера, и Flux до него не доходит.', 'Keycloak comes later in the list than the controller, and Flux does not get to it.')],
+      [bi('Список всех неготовых зависимостей через запятую', 'A comma-separated list of every dependency that is not ready'), bi('Flux пишет одну зависимость, первую неготовую, поэтому корень приходится искать по цепочке.', 'Flux writes one dependency, the first one not ready, so the root has to be found along the chain.')],
+    ),
+    ['cozy.package-helmrelease'],
+  ),
+];
+
+/** stand-c2-2026-12-24/06, after the fix. */
+const DEPENDS = `$ kubectl get hr -n cozy-system application-definition-crd -o jsonpath={.spec.dependsOn}
+[{"name":"cilium","namespace":"cozy-cilium"},{"name":"cilium-networkpolicy","namespace":"cozy-cilium"},{"name":"kubeovn","namespace":"cozy-kubeovn"},{"name":"cert-manager-crds","namespace":"cozy-cert-manager"},{"name":"cert-manager","namespace":"cozy-cert-manager"},{"name":"cert-manager-issuers","namespace":"cozy-cert-manager"},{"name":"keycloak","namespace":"cozy-keycloak"},{"name":"keycloak-operator","namespace":"cozy-keycloak"}]
+
+$ kubectl get hr -n cozy-system cozystack-api -o jsonpath={.spec.dependsOn}
+[{"name":"cozystack-controller","namespace":"cozy-system"},{"name":"application-definition-crd","namespace":"cozy-system"},{"name":"cilium","namespace":"cozy-cilium"},{"name":"cilium-networkpolicy","namespace":"cozy-cilium"},{"name":"kubeovn","namespace":"cozy-kubeovn"},{"name":"cert-manager-crds","namespace":"cozy-cert-manager"},{"name":"cert-manager","namespace":"cozy-cert-manager"},{"name":"cert-manager-issuers","namespace":"cozy-cert-manager"},{"name":"keycloak","namespace":"cozy-keycloak"},{"name":"keycloak-operator","namespace":"cozy-keycloak"}]`;
+
+/** stand-c2-2026-12-24/06, snapshot 1 (45 seconds after apply), cut to cert-manager. */
+const READY_BUT = `$ kubectl get packages cozystack.cert-manager
+NAME                     VARIANT   READY   STATUS
+cozystack.cert-manager   default   True    reconciliation succeeded, generated 3 helmrelease(s)
+
+$ kubectl get hr -n cozy-cert-manager
+NAME                   AGE   READY   STATUS
+cert-manager           16s   False   dependency 'cozy-cert-manager/cert-manager-crds' is not ready
+cert-manager-crds      16s   False   dependency 'cozy-cilium/cilium' is not ready
+cert-manager-issuers   16s   False   dependency 'cozy-cert-manager/cert-manager' is not ready`;
+
+export const packageHelmRelease: Lesson = {
+  id: `${BLOCK}.package-helmrelease`,
+  block: BLOCK,
+  title: bi('Как пакет становится HelmRelease', 'How a package becomes HelmReleases'),
+  summary: bi(
+    'Оператор пакетов создаёт по HelmRelease на каждый компонент варианта, ставит на него метку `cozystack.io/package` с именем пакета и заполняет `dependsOn` из зависимостей компонента и варианта. Flux ставит HelmRelease, только когда готовы все его зависимости, а до тех пор называет первую неготовую. Ready пакета значит лишь, что HelmRelease созданы.',
+    'The package operator creates a HelmRelease for every component of the variant, labels it `cozystack.io/package` with the package name and fills `dependsOn` from the component’s and the variant’s dependencies. Flux installs a HelmRelease only when all its dependencies are ready, and until then names the first one that is not. A package’s Ready means only that its HelmReleases were created.',
+  ),
+  introduces: [],
+  uses: ['cozy.package', 'cozy.package-source', 'cozy.variant', 'cozy.platform-package', 'cozy.cozystack-operator', 'cozy.flux', 'k8s.helm-release', 'k8s.label'],
+  tier: 'core',
+  minutes: 25,
+  verifiedVersion: VERIFIED,
+  sources: src([S.packageReconciler, S.packageSourceTypes, S.helmRelease, S.fluxDependsOn]),
+  sections: [
+    text(
+      'hook',
+      'В выводе `kubectl get hr -A` на платформе больше сотни HelmRelease, и когда что-то не готово, первым делом нужно понять, кто этот HelmRelease создал, что он ждёт и почему. На все три вопроса отвечает сам объект HelmRelease, если знать, как его собирает оператор пакетов. Этот урок разбирает сборку, а живая модель в конце показывает, как зависимости складываются в цепочку и что происходит, когда одно звено не встаёт.',
+      'The output of `kubectl get hr -A` on the platform lists more than a hundred HelmReleases, and when something is not ready, the first thing to learn is who created that HelmRelease, what it waits for and why. The HelmRelease object itself answers all three questions if you know how the package operator builds it. This lesson takes the build apart, and the living model at the end shows how the dependencies form a chain and what happens when one link does not come up.',
+      'hook',
+    ),
+    text(
+      'one-per-component',
+      'Оператор пакетов `cozystack-operator` читает пакет, находит его источник и выбранный вариант и по каждому компоненту варианта, у которого есть раздел `install`, создаёт [[cozy.package-helmrelease|HelmRelease компонента]]. Имя HelmRelease берётся из `releaseName`, пространство имён — из `namespace` того же раздела, значения — из источника, поверх которых накладываются значения, заданные в пакете. На каждый такой HelmRelease оператор ставит метку `cozystack.io/package` с именем пакета, а на компоненты, которым нужны особые права, ещё и метку `cozystack.io/privileged`. Поэтому, увидев незнакомый HelmRelease, оператор платформы находит его пакет одной командой `kubectl get hr -n <пространство имён> <имя> --show-labels`.',
+      'The package operator `cozystack-operator` reads a package, finds its source and the chosen variant, and for every component of the variant that has an `install` section it creates a [[cozy.package-helmrelease|component HelmRelease]]. The HelmRelease name comes from `releaseName`, the namespace from `namespace` of the same section, the values from the source, with the values set in the package laid over them. On every such HelmRelease the operator puts the label `cozystack.io/package` with the package name, and on components that need special privileges also the label `cozystack.io/privileged`. So when a platform operator meets an unfamiliar HelmRelease, one command, `kubectl get hr -n <namespace> <name> --show-labels`, finds its package.',
+    ),
+    text(
+      'depends',
+      'Поле `spec.dependsOn` оператор собирает из двух источников. Первый — зависимости самого компонента внутри варианта: `cozystack-api` в источнике движка ждёт `cozystack-controller` и `application-definition-crd`. Второй — зависимости варианта. Каждый пакет из `dependsOn` варианта оператор раскрывает в список всех его установленных компонентов и добавляет этот список к каждому HelmRelease варианта. Так у `application-definition-crd`, компонента без собственных зависимостей, набирается восемь записей из четырёх пакетов:',
+      'The operator builds the `spec.dependsOn` field from two sources. The first is the component’s own dependencies inside the variant: in the engine’s source, `cozystack-api` waits for `cozystack-controller` and `application-definition-crd`. The second is the variant’s dependencies. Each package in the variant’s `dependsOn` is expanded into the list of all its installed components, and that list is added to each HelmRelease of the variant. This is how `application-definition-crd`, a component with no dependencies of its own, collects eight entries from four packages:',
+    ),
+    figure('depends', DEPENDS),
+    quiz('check-deps', 'cozy.q.c2-hr-variant-deps'),
+    text(
+      'flux-waits',
+      'Дальше работает Flux. Его контроллер Helm не ставит HelmRelease, пока хотя бы одна запись `dependsOn` не готова, держит его в Ready=False и пишет в статус сообщение `dependency \'<пространство имён>/<имя>\' is not ready`. В сообщении всегда одна зависимость, первая неготовая в порядке списка. У `cozystack-api` первым стоит контроллер, поэтому, что бы ни сломалось дальше по цепочке, `cozystack-api` будет говорить о контроллере.',
+      'Then Flux takes over. Its Helm controller does not install a HelmRelease while at least one `dependsOn` entry is not ready, keeps it at Ready=False and writes the message `dependency \'<namespace>/<name>\' is not ready` into its status. The message always names one dependency, the first one not ready in list order. For `cozystack-api` the controller comes first, so whatever breaks further down the chain, `cozystack-api` will speak of the controller.',
+    ),
+    quiz('check-first', 'cozy.q.c2-hr-first'),
+    text(
+      'pkg-ready',
+      'Условие Ready есть и у пакета, но значит оно другое. Оператор пакетов ставит пакету Ready=True с причиной ReconciliationSucceeded, как только создал его HelmRelease, и не ждёт, пока чарты поставятся. Вот пакет cert-manager через минуту после установки: пакет готов, а все три его HelmRelease ещё ждут.',
+      'A package has a Ready condition too, but it means something else. The package operator gives a package Ready=True with reason ReconciliationSucceeded as soon as it has created its HelmReleases, and does not wait for the charts to install. Here is the cert-manager package a minute after the install: the package is ready, while all three of its HelmReleases still wait.',
+    ),
+    figure('ready-but', READY_BUT),
+    quiz('check-pkg-ready', 'cozy.q.c2-hr-pkg-ready'),
+    ...look(
+      'chain',
+      'cozy.x.c2-package-chain',
+      bi(
+        'Модель показывает свежую установку с включённым входом через Keycloak, записанную на настоящем стенде. Каждая костяшка домино изображает один HelmRelease: сверху сеть и cert-manager, посередине Keycloak и его оператор, снизу движок Cozystack и HelmRelease видов каталога. Нити между костяшками изображают записи `dependsOn`, и правая или нижняя костяшка ждёт ту, к которой тянется нить. Стоящая зелёная костяшка изображает готовый HelmRelease, наклонённая жёлтая ждёт зависимость, а красная упала сама и пишет собственную ошибку.',
+        'The model shows a fresh install with sign-in through Keycloak on, recorded on a real stand. Each domino stands for one HelmRelease: the network and cert-manager on top, Keycloak and its operator in the middle, the Cozystack engine and the catalog-kind HelmReleases at the bottom. The threads between the dominoes stand for `dependsOn` entries, and the right or lower domino waits for the one its thread leads to. A standing green domino is a ready HelmRelease, a leaning yellow one waits for a dependency, and a red one fell by itself and reports its own error.',
+      ),
+      bi(
+        'Нажмите «Проиграть», и костяшки встанут в том порядке, в каком их ставит Flux. Затем в разделе «Сломать» уроните одну: уберите класс хранения по умолчанию или источник чарта `gateway-api-crds`. Схема остановится там, где остановилась платформа, и покажет вывод `kubectl get hr -A`. После поломки с классом хранения нажмите «Создать классы хранения local и replicated» и проследите, в каком порядке цепочка встаёт обратно. Переключатель входа через Keycloak меняет вариант движка. Щелчок по костяшке открывает её карточку со списком зависимостей.',
+        'Press “Play”, and the dominoes stand up in the order Flux installs them. Then under “Break it” drop one: take away the default storage class or the chart source of `gateway-api-crds`. The diagram stops where the platform stopped and shows the output of `kubectl get hr -A`. After the storage-class break press “Create the storage classes local and replicated” and watch the order in which the chain stands back up. The Keycloak sign-in switch changes the engine’s variant. A click on a domino opens its card with its dependencies.',
+      ),
+      bi('Красная костяшка с собственной ошибкой и есть то, что вы будете искать в лабораторной «Пакет, который держит платформу»: сообщения всех остальных говорят только о соседе.', 'The red domino with an error of its own is what you will be looking for in the lab “The package that holds the platform”: the messages of all the others speak only of a neighbour.'),
+    ),
+    summary(
+      'Оператор пакетов создаёт HelmRelease на каждый компонент варианта с разделом `install`, ставит на него метку `cozystack.io/package` и собирает `dependsOn` из зависимостей компонента и из всех компонентов пакетов, от которых зависит вариант. Flux не ставит HelmRelease, пока его зависимости не готовы, и называет в статусе первую неготовую из списка. Ready пакета ставится, когда его HelmRelease созданы, поэтому о работе компонентов говорят только сами HelmRelease.',
+      'The package operator creates a HelmRelease for every component of the variant with an `install` section, labels it `cozystack.io/package` and builds `dependsOn` from the component’s dependencies and from every component of the packages the variant depends on. Flux does not install a HelmRelease until its dependencies are ready, and names the first one not ready in its status. A package’s Ready is set once its HelmReleases are created, so only the HelmReleases themselves tell whether the components work.',
+    ),
+  ],
+};

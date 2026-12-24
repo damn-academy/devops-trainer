@@ -435,6 +435,25 @@ export const PRODUCTS: Product[] = [
     ),
   },
   {
+    kind: 'course',
+    id: 'cozystack-platform-operator',
+    category: 'infra',
+    hidden: true,
+    title: bi('Оператор платформы Cozystack', 'Cozystack Platform Operator'),
+    card: bi(
+      'Как платформенной команде обслуживать Cozystack для своей компании или внешних клиентов: пакеты платформы, дерево тенантов, подключение и отключение клиентов, квоты, доступ, каталог, резервные копии, здоровье и ёмкость, разбор обращений.',
+      'How a platform team runs Cozystack for its company or for external customers: platform packages, the tenant tree, onboarding and offboarding customers, quotas, access, the catalog, backups, health and capacity, working tickets.',
+    ),
+    summary: bi(
+      'Курс для платформенной команды, которая обслуживает Cozystack для своей компании или для внешних клиентов: как собрана платформа из пакетов, дерево тенантов, подключение и отключение клиентов, квоты, доступ через Keycloak, каталог, резервные копии как услуга, здоровье и ёмкость платформы, кластеры и машины клиентов и разбор обращений. Платформа с тремя узлами работает во вкладке браузера.',
+      'A course for the platform team that runs Cozystack for its company or for external customers: how the platform is built from packages, the tenant tree, onboarding and offboarding customers, quotas, access through Keycloak, the catalog, backups as a service, platform health and capacity, customers’ clusters and virtual machines, and working tickets. A platform with three nodes runs in your browser tab.',
+    ),
+    subtitle: bi(
+      'Курс для инженеров платформенных команд и провайдеров, которые обслуживают Cozystack — платформу для построения облаков — для отделов своей компании или для внешних клиентов. Перед ним нужно пройти курс «Cozystack для команд приложений»: этот курс продолжает его с той стороны, где работает платформенная команда. После курса вы читаете платформу по её пакетам и HelmRelease, строите дерево тенантов с квотами, подключаете и отключаете клиентов, выдаёте доступ и разбираете обращения клиентов по настоящим сообщениям платформы.',
+      'A course for engineers of platform teams and providers who run Cozystack, a platform for building clouds, for the departments of their company or for external customers. Take the course Cozystack for Application Teams first: this course continues it from the side where the platform team works. After the course you read the platform by its packages and HelmReleases, build a tenant tree with quotas, onboard and offboard customers, grant access and work customers’ tickets from the platform’s real messages.',
+    ),
+  },
+  {
     kind: 'track',
     id: 'english',
     category: 'languages',

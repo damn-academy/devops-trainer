@@ -52,14 +52,25 @@ export const FORBIDDEN: [RegExp, string][] = [
   [/"[а-яё]/i, '«ёлочки», not straight quotes'],
 ];
 
+/** What differs between the courses of the line: the block, the id prefixes and the lab registry. */
+export interface CourseShape { block: string; quizPrefix: string; labPrefix: string; labs: Record<string, unknown> }
+
+export const C1_SHAPE: CourseShape = { block: 'cozystack-app-teams', quizPrefix: 'cozy.q.c1-', labPrefix: 'c1.', labs: C1_LABS };
+
 export function checkModule(name: string, lessons: Lesson[], concepts: Concept[], bank: QuizItem[], labs: Record<string, string>, finalId: string, pendingLabs: readonly string[] = []) {
+  checkCourseModule(C1_SHAPE, name, lessons, concepts, bank, labs, finalId, pendingLabs);
+}
+
+/** The module shape checks for any course of the line (C1, C2). */
+export function checkCourseModule(course: CourseShape, name: string, lessons: Lesson[], concepts: Concept[], bank: QuizItem[], labs: Record<string, string>, finalId: string, pendingLabs: readonly string[] = []) {
+  const REGISTRY = course.labs;
   describe(name, () => {
     const ids = new Set(bank.map((q) => q.id));
 
     it('has bilingual lessons with sources and a verified version', () => {
       for (const l of lessons) {
-        expect(l.id.startsWith('cozystack-app-teams.'), l.id).toBe(true);
-        expect(l.block, l.id).toBe('cozystack-app-teams');
+        expect(l.id.startsWith(`${course.block}.`), l.id).toBe(true);
+        expect(l.block, l.id).toBe(course.block);
         expect(l.title.ru && l.title.en, l.id).toBeTruthy();
         expect(l.summary?.ru && l.summary?.en, l.id).toBeTruthy();
         expect(l.sources.en.length, l.id).toBeGreaterThan(0);
@@ -87,12 +98,12 @@ export function checkModule(name: string, lessons: Lesson[], concepts: Concept[]
         expect(l, lesson).toBeTruthy();
         const w = l.sections.find((s) => s.kind === 'widget' && s.widget === 'cozystack.lab');
         expect(w && w.kind === 'widget' && (w.props as { lab: string }).lab, lesson).toBe(lab);
-        expect(lab.startsWith('c1.'), lab).toBe(true);
-        expect(lab in C1_LABS || pendingLabs.includes(lab), `${lab} is neither registered nor pending`).toBe(true);
+        expect(lab.startsWith(course.labPrefix), lab).toBe(true);
+        expect(lab in REGISTRY || pendingLabs.includes(lab), `${lab} is neither registered nor pending`).toBe(true);
         const after = l.sections.slice(l.sections.indexOf(w!) + 1);
         expect(after.some((s) => s.kind === 'text'), `${lesson}: a text after the lab`).toBe(true);
       }
-      for (const lab of pendingLabs) expect(lab in C1_LABS, `${lab} is registered: remove it from the pending list`).toBe(false);
+      for (const lab of pendingLabs) expect(lab in REGISTRY, `${lab} is registered: remove it from the pending list`).toBe(false);
     });
 
     it('ends with a module test of 6–8 items of at least four kinds, with an application item', () => {
@@ -118,7 +129,7 @@ export function checkModule(name: string, lessons: Lesson[], concepts: Concept[]
 
     it('gives every distractor a reason and every quiz id the course prefix', () => {
       for (const q of bank) {
-        expect(q.id.startsWith('cozy.q.c1-'), q.id).toBe(true);
+        expect(q.id.startsWith(course.quizPrefix), q.id).toBe(true);
         if (q.kind === 'mcq' || q.kind === 'multi') for (const o of q.options) if (!o.correct) expect(o.why, `${q.id}.${o.id}`).toBeTruthy();
         // The engine's task guide tells the learner to mark every correct answer; the prompt does not repeat it,
         // so the instruction appears once in both languages (re-check 24.12.2026, Н-12; tests/cozystack-select-all-once.test.ts).

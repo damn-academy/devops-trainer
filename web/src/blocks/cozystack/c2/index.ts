@@ -1,0 +1,65 @@
+// C2 «Оператор платформы Cozystack» (design: cozystack/C2-DESIGN.ru.md): the
+// course for the platform team that runs Cozystack for its company or for
+// external customers. Eleven modules (mN/), labs (labs/) on the in-tab
+// Cozystack. The modules whose lessons are not written yet are listed with
+// their titles and show as «in preparation» on the course page.
+
+import { bi } from '../../../core/i18n';
+import type { Block, CourseModule, Lesson } from '../../../core/types';
+import { M1_CONCEPTS, M1_EXPLAINERS, M1_LESSONS, M1_MODULE, M1_QUIZ } from './m1';
+import { BLOCK } from './shared';
+
+export const C2_ID = BLOCK;
+
+export const C2_CONCEPTS = [...M1_CONCEPTS];
+
+// Every concept is in its lesson's `introduces`, so that its card is in the glossary from there on.
+const withConcepts = (l: Lesson): Lesson => {
+  const own = C2_CONCEPTS.filter((c) => c.introducedIn === l.id && !l.introduces.includes(c.id)).map((c) => c.id);
+  const plain = (s: string) => s.replace(/`/g, '');
+  const summary = l.summary && bi(plain(l.summary.ru), plain(l.summary.en));
+  return { ...l, introduces: [...l.introduces, ...own], ...(summary ? { summary } : {}) };
+};
+
+const coming = (n: number, ru: string, en: string): CourseModule => ({ title: bi(`Модуль ${n}. ${ru}`, `Module ${n}. ${en}`), lessons: [] });
+
+export const C2_MODULES: CourseModule[] = [
+  M1_MODULE,
+  coming(2, 'Дерево тенантов, подключение и отключение', 'The tenant tree, onboarding and offboarding'),
+  coming(3, 'Квоты', 'Quotas'),
+  coming(4, 'Доступ: Keycloak, группы и учётные записи', 'Access: Keycloak, groups and accounts'),
+  coming(5, 'Каталог платформы', 'The platform catalog'),
+  coming(6, 'Резервные копии как услуга', 'Backups as a service'),
+  coming(7, 'Здоровье платформы', 'Platform health'),
+  coming(8, 'Ёмкость', 'Capacity'),
+  coming(9, 'Кластеры Kubernetes клиентов', 'Customers’ Kubernetes clusters'),
+  coming(10, 'Машины клиентов', 'Customers’ virtual machines'),
+  coming(11, 'Обращения и их разбор', 'Tickets and how to work them'),
+];
+export const C2_LESSONS: Lesson[] = [...M1_LESSONS].map(withConcepts);
+export const C2_QUIZ = [...M1_QUIZ];
+export const C2_EXPLAINERS = [...M1_EXPLAINERS];
+
+export const C2_BLOCK: Block = {
+  id: C2_ID,
+  order: 1120,
+  hidden: true,
+  requires: ['cozystack-app-teams'],
+  title: bi('Оператор платформы Cozystack', 'Cozystack Platform Operator'),
+  summary: bi(
+    'Курс для платформенной команды, которая обслуживает Cozystack для своей компании или для внешних клиентов: как собрана платформа из пакетов, дерево тенантов, подключение и отключение клиентов, квоты, доступ через Keycloak, каталог, резервные копии как услуга, здоровье и ёмкость платформы, кластеры и машины клиентов и разбор обращений. Платформа с тремя узлами работает во вкладке браузера.',
+    'A course for the platform team that runs Cozystack for its company or for external customers: how the platform is built from packages, the tenant tree, onboarding and offboarding customers, quotas, access through Keycloak, the catalog, backups as a service, platform health and capacity, customers’ clusters and virtual machines, and working tickets. A platform with three nodes runs in your browser tab.',
+  ),
+  checklistStep: null,
+  levels: {
+    beginner: bi('Прошли курс «Cozystack для команд приложений»', 'You have done the course Cozystack for Application Teams'),
+    intermediate: bi('Обслуживаете Kubernetes и знаете Helm и Flux', 'You run Kubernetes and know Helm and Flux'),
+    experienced: bi('Обслуживаете платформу на Kubernetes для нескольких команд или клиентов', 'You run a Kubernetes platform for several teams or customers'),
+  },
+  modules: C2_MODULES,
+  lessons: C2_LESSONS.map((l) => l.id),
+  sources: {
+    en: [{ title: 'Cozystack documentation v1.8', url: 'https://cozystack.io/docs/v1.8/' }],
+    ru: [{ title: 'Cozystack documentation v1.8', url: 'https://cozystack.io/docs/v1.8/' }],
+  },
+};
