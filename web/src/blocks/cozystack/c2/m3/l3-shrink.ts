@@ -1,0 +1,103 @@
+// Module 3, lesson 3 «Уменьшение квоты». cozystack-api checks a Tenant's quota
+// against what is left at its nearest bounding ancestor
+// (pkg/registry/apps/application/quota.go:133–200), and nothing checks a
+// parent's new quota against what its children already hold: shrinking acme
+// from 6 to 1 CPU was accepted, dev kept 2, acme's pool went to 0/0, and
+// raising dev to 3 was refused with a remainder of 1 until acme was set back
+// to 6 (stand-c2-2026-12-24/01). Hence the order for a contract cut: children
+// first, then the parent.
+
+import { bi } from '../../../../core/i18n';
+import type { Lesson, QuizItem } from '../../../../core/types';
+import { BLOCK, VERIFIED, figure, mcq, options, quiz, S, src, summary, text } from '../shared';
+
+export const SHRINK_QUIZ: QuizItem[] = [
+  mcq(
+    'cozy.q.c2-shrink-accept',
+    bi('У Nordline квота 6\u00a0процессоров, а его тенант `dev` получил 2. Платформенная команда уменьшает квоту Nordline до 1. Что ответит платформа?', 'Nordline has a quota of 6\u00a0CPUs, and its tenant `dev` got 2. The platform team cuts Nordline’s quota to 1. What does the platform reply?'),
+    options(
+      [bi('Примет изменение без ошибки, `dev` сохранит 2, а пул Nordline станет нулевым', 'It accepts the change without an error, `dev` keeps 2, and Nordline’s pool drops to zero'), bi('Проверка cozystack-api смотрит вверх, на остаток родителя, и не сверяет новую квоту с тем, что уже выдано детям. Так было на эталонной платформе.', 'cozystack-api’s check looks up, at the parent’s remainder, and does not compare the new quota with what the children already got. That is what happened on the reference platform.')],
+      [bi('Откажет, потому что дети уже держат 2\u00a0процессора', 'It refuses, because the children already hold 2\u00a0CPUs'), bi('Такой проверки в версии 1.8.0 нет, и уменьшение принимается.', 'Version 1.8.0 has no such check, and the shrink is accepted.')],
+      [bi('Примет и уменьшит квоту `dev` до 1', 'It accepts and cuts the quota of `dev` to 1'), bi('Квоты детей платформа не трогает, и `dev` сохранил свои 2\u00a0процессора.', 'The platform does not touch the children’s quotas: `dev` kept its 2\u00a0CPUs.')],
+    ),
+    ['cozy.zero-pool'],
+  ),
+  {
+    id: 'cozy.q.c2-shrink-order',
+    kind: 'order',
+    prompt: bi('По новому договору Nordline получает 3\u00a0процессора вместо 6. Сейчас у его тенанта `dev` 2, а у `staging` 2. Расставьте шаги по порядку.', 'Under the new contract Nordline gets 3\u00a0CPUs instead of 6. Right now its `dev` tenant has 2 and `staging` 2. Put the steps in order.'),
+    steps: [
+      { id: 'agree', text: bi('Договориться с администратором Nordline, как поделить 3\u00a0процессора между детьми', 'Agree with Nordline’s administrator how to share 3\u00a0CPUs between the children') },
+      { id: 'children', text: bi('Администратор Nordline уменьшает квоты `dev` и `staging`, например до 1 и 1', 'Nordline’s administrator cuts the quotas of `dev` and `staging`, say to 1 and 1') },
+      { id: 'parent', text: bi('Платформенная команда уменьшает квоту Nordline до 3', 'The platform team cuts Nordline’s quota to 3') },
+      { id: 'check', text: bi('Проверить, что пул Nordline в `tenant-quota-allocated` больше нуля', 'Check that Nordline’s pool in `tenant-quota-allocated` is above zero') },
+    ],
+    explain: bi('Если начать с родителя, квоты детей превысят его квоту, пул станет нулевым, и клиент потеряет возможность менять своих детей. Поэтому сначала уменьшают детей, а потом родителя.', 'If you start with the parent, the children’s quotas exceed its quota, the pool drops to zero, and the customer can no longer change its children. So the children are cut first, then the parent.'),
+    concepts: ['cozy.zero-pool'],
+  },
+  mcq(
+    'cozy.q.c2-shrink-fix',
+    bi('Квоту Nordline по ошибке уменьшили до 1, и его администратор не может увеличить `dev`. Как быстрее всего вернуть ему эту возможность?', 'Nordline’s quota was cut to 1 by mistake, and its administrator cannot raise `dev`. What is the quickest way to give that ability back?'),
+    options(
+      [bi('Вернуть Nordline прежнюю квоту, и пул восстановится', 'Give Nordline its previous quota back, and the pool recovers'), bi('На эталонной платформе после возврата шести процессоров пул снова стал 4 через полминуты.', 'On the reference platform, after the six CPUs were given back, the pool was 4 again within half a minute.')],
+      [bi('Удалить и создать `dev` заново', 'Delete `dev` and create it again'), bi('Это удалит приложения `dev`, а пул Nordline после этого будет равен 1, не больше.', 'This deletes the applications of `dev`, and Nordline’s pool afterwards is 1, no more.')],
+      [bi('Подождать минуту и попросить администратора Nordline повторить заказ', 'Wait a minute and ask Nordline’s administrator to repeat the order'), bi('Остаток считается от квоты Nordline, и через минуту он будет тем же, то есть 1.', 'The remainder is computed from Nordline’s quota, and a minute later it is the same, that is 1.')],
+    ),
+    ['cozy.zero-pool', 'cozy.quota-pool'],
+  ),
+];
+
+/** stand-c2-2026-12-24/01. */
+const SHRINK = `$ kubectl patch tenant -n tenant-c2rec acme --type merge -p '{"spec":{"resourceQuotas":{"cpu":"1","memory":"12Gi","storage":"60Gi"}}}'
+tenant.apps.cozystack.io/acme patched
+
+$ sleep 30; kubectl get tenant -n tenant-c2rec acme; kubectl get resourcequota -n tenant-c2rec-acme
+NAME   READY   WORKLOADS   AGE    VERSION
+acme   True    <none>      114s   9aa47a033229
+NAME                     REQUEST                                                                          LIMIT                                    AGE
+tenant-quota             requests.cpu: 0/100m, requests.memory: 0/12884901888, requests.storage: 0/60Gi   limits.cpu: 0/1, limits.memory: 0/12Gi   112s
+tenant-quota-allocated   requests.cpu: 0/0, requests.memory: 0/8589934592, requests.storage: 0/40Gi       limits.cpu: 0/0, limits.memory: 0/8Gi    61s
+
+$ kubectl --as=ops@acme.example.net --as-group=tenant-c2rec-acme-super-admin --as-group=system:authenticated patch tenant -n tenant-c2rec-acme dev --type merge -p '{"spec":{"resourceQuotas":{"cpu":"3","memory":"4Gi","storage":"20Gi","pods":"10"}}}'
+The Tenant "dev" is invalid: spec.resourceQuotas[cpu]: Forbidden: requested 3 exceeds the remaining "cpu" quota of 1 of the tenant owning namespace tenant-c2rec-acme (it allows 1, 0 already allocated to other sub-tenants, 0 currently in use by its pool); a tenant may not be granted more quota than its nearest ancestor bounding a resource has left`;
+
+export const shrink: Lesson = {
+  id: `${BLOCK}.shrink`,
+  block: BLOCK,
+  title: bi('Как уменьшить квоту клиента и не оставить его с нулевым пулом', 'How to cut a customer’s quota without leaving it with a zero pool'),
+  summary: bi(
+    'Уменьшение квоты родителя ниже суммы квот детей принимается без ошибки: дети сохраняют свои квоты, а пул родителя становится нулевым, и родитель больше не может ни увеличить детей, ни создать новых. Поэтому по договору сначала уменьшают детей, потом родителя.',
+    'Cutting a parent’s quota below the sum of its children’s quotas is accepted without an error: the children keep their quotas, while the parent’s pool drops to zero, and the parent can neither raise its children nor create new ones. So under a contract cut the children are reduced first, then the parent.',
+  ),
+  introduces: ['cozy.zero-pool'],
+  uses: ['cozy.quota-pool', 'cozy.hierarchical-quota', 'cozy.tenant-quota', 'cozy.tenant'],
+  tier: 'core',
+  minutes: 15,
+  verifiedVersion: VERIFIED,
+  sources: src([S.quotaCheck, S.quotaController]),
+  sections: [
+    text(
+      'hook',
+      'Nordline сократил договор и теперь платит за один процессор вместо шести. Платформенная команда меняет одну цифру в его объекте Tenant, платформа принимает изменение, и через неделю администратор Nordline пишет, что не может дать своему стенду ни одного процессора, хотя у его тенантов давно ничего не работает.',
+      'Nordline cut its contract and now pays for one CPU instead of six. The platform team changes one number in its Tenant object, the platform accepts the change, and a week later Nordline’s administrator writes that they cannot give their test environment a single CPU, although nothing has been running in their tenants for a long time.',
+      'hook',
+    ),
+    text(
+      'accepted',
+      'Проверка cozystack-api смотрит вверх и требует, чтобы квота тенанта не превышала остаток ближайшего предка. Новую квоту родителя с тем, что он уже выдал детям, не сверяет никто, поэтому уменьшение ниже суммы детей принимается без ошибки. Дети сохраняют свои квоты, а пул родителя становится [[cozy.zero-pool|нулевым]]. Дальше любое увеличение ребёнка или новый ребёнок отклоняются, потому что остаток считается от новой, маленькой квоты. На эталонной платформе было так:',
+      'cozystack-api’s check looks up: a tenant’s quota must not exceed what is left at its nearest ancestor. Nobody compares a parent’s new quota with what it already gave its children, so a cut below the children’s sum is accepted without an error. The children keep their quotas, and the parent’s pool becomes [[cozy.zero-pool|zero]]. From then on any raise of a child or any new child is refused, because the remainder is computed from the new, small quota. On the reference platform it went like this:',
+    ),
+    figure('shrink', SHRINK),
+    quiz('check-accept', 'cozy.q.c2-shrink-accept'),
+    text(
+      'order',
+      'Отсюда порядок уменьшения квоты клиенту. Сначала с администратором клиента договариваются, как поделить новую квоту между его детьми, и он уменьшает их сам. Затем платформенная команда уменьшает квоту клиента, и в конце проверяют, что пул клиента в `tenant-quota-allocated` больше нуля. Если квоту уже уменьшили не в том порядке, её возвращают, и пул восстанавливается: на эталонной платформе после возврата шести процессоров пул снова стал 4 через полминуты.',
+      'Hence the order for cutting a customer’s quota. First you agree with the customer’s administrator how to share the new quota among its children, and they cut them themselves. Then the platform team cuts the customer’s quota, and at the end you check that the customer’s pool in `tenant-quota-allocated` is above zero. If the quota was already cut in the wrong order, it is given back, and the pool recovers: on the reference platform, after the six CPUs were given back, the pool was 4 again within half a minute.',
+    ),
+    quiz('check-order', 'cozy.q.c2-shrink-order', 'cozy.q.c2-shrink-fix'),
+    summary(
+      'Уменьшение квоты родителя ниже суммы детей платформа принимает без ошибки, дети сохраняют квоты, а пул родителя становится нулевым, и любое увеличение ребёнка отклоняется. Поэтому квоту клиенту уменьшают в порядке «сначала дети, потом родитель», а ошибку исправляют, вернув прежнюю квоту.',
+      'The platform accepts a cut of a parent’s quota below its children’s sum without an error, the children keep their quotas, the parent’s pool drops to zero, and any raise of a child is refused. So a customer’s quota is cut in the order “children first, then the parent”, and a mistake is fixed by giving the previous quota back.',
+    ),
+  ],
+};
