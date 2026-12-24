@@ -19,9 +19,9 @@
 // The "three quiet minutes" start at the last change of that checksum or the
 // last OOM kill, whichever is later.
 // A fourth field is 1 when all three processes run and 0 while the watchdog
-// is restarting one; such lines are skipped, and the baseline checksum is the
-// first line with all three running, so a process caught mid-restart is not
-// taken for a change of limits.
+// is restarting one; such lines are skipped. Whether the limits were changed
+// at all is judged from the current groups against the state lab-break
+// leaves, so a process caught mid-restart is not taken for a change.
 
 import { bi, type Bi } from '../../../core/i18n';
 import type { Facts } from '../../../core/types';
@@ -71,7 +71,6 @@ const PROBES: LabProbe[] = [
     cmd: `echo "@now $(date +%s)"
 ${GROUPS}
 tail -n 60 ${LOG} 2>/dev/null | sed 's/^/@log /'
-echo "@first $(awk 'NF < 4 || $4 == 1' ${LOG} 2>/dev/null | head -n 1)"
 echo "@notes $(grep -c '[^[:space:]]' ${NOTES} 2>/dev/null || echo 0)"`,
   },
 ];
@@ -81,7 +80,6 @@ interface App {
   procs: Record<string, string>;
   groups: Map<string, { max: number; high: number }>;
   log: { t: number; oom: number; sig: string }[];
-  firstSig: string;
 }
 
 const num = (v: string | undefined): number => (v === undefined || v === '' || v === 'max' ? Infinity : Number(v));
@@ -97,7 +95,7 @@ function parse(f: Facts): App {
   const log = [...text.matchAll(/^@log (\d+) (\d+) (\S+)(?: ([01]))?$/gm)]
     .filter((m) => m[4] !== '0')
     .map((m) => ({ t: Number(m[1]), oom: Number(m[2]), sig: m[3] }));
-  return { now: Number(tag(f, 'app', 'now')) || 0, procs, groups, log, firstSig: tag(f, 'app', 'first').split(' ')[2] ?? '' };
+  return { now: Number(tag(f, 'app', 'now')) || 0, procs, groups, log };
 }
 
 const running = (a: App): boolean => PROCS.every((p) => a.procs[p] && a.procs[p] !== '-');
@@ -124,6 +122,19 @@ export function memoryBound(a: App): number {
   return bound('/');
 }
 
+const BASE_MAX = 64 * 1024 * 1024;
+
+/**
+ * The state lab-break leaves: all three processes in /shop, memory.max 64M,
+ * no memory.high and no other group on their paths. Judged from the current
+ * groups, not from the logger's first line, which may be written before the
+ * watchdog has started every process.
+ */
+function atBaseline(a: App): boolean {
+  const shop = a.groups.get('/shop');
+  return PROCS.every((p) => a.procs[p] === '/shop') && a.groups.size === 1 && !!shop && shop.max === BASE_MAX && shop.high === Infinity;
+}
+
 /** Seconds of the current quiet window: since the last change of limits or the last OOM kill. */
 function quiet(a: App): { since: number; changed: boolean } {
   const L = a.log;
@@ -131,7 +142,7 @@ function quiet(a: App): { since: number; changed: boolean } {
   const last = L[L.length - 1];
   let i = L.length - 1;
   while (i > 0 && L[i - 1].sig === last.sig && L[i - 1].oom === last.oom) i--;
-  return { since: Math.max(0, a.now - L[i].t), changed: !!a.firstSig && last.sig !== a.firstSig };
+  return { since: Math.max(0, a.now - L[i].t), changed: !atBaseline(a) };
 }
 
 const say = (ru: string, en: string): Bi => bi(ru, en);
