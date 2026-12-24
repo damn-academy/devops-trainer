@@ -5,12 +5,15 @@
 // Pending/Running/Succeeded/Failed; RecoveryTargetUnreachable when the time is
 // outside the archive), the CNPG strategy of 1.8.0 (an existing empty
 // target is purged and recovered), CloudNativePG archive_timeout (a WAL
-// segment reaches the bucket at the latest five minutes after a change).
+// segment reaches the bucket at the latest five minutes after a change); the
+// owner `app` of a restored database gets a new password in the re-created
+// Secret postgres-<name>-app, and the source's password fails (live run
+// workshop-2026-12-23/17-restore-owner-password.txt).
 
 import { bi } from '../../../../core/i18n';
-import type { CozyFacts, CozyLab, CozyStepFacts, PrepareStep } from '../../../../engine/cozystack-kw/lab-types';
+import type { CozyFacts, CozyLab, CozyStepFacts, LabSetup, PrepareStep } from '../../../../engine/cozystack-kw/lab-types';
 import { NS, ACADEMY, app, isTrue, psqlOutputs, BROKERS_QUOTA, ensureQuotaAtLeast } from './apps-common';
-import { CREDENTIAL_REQUEST, OWNER_PASSWORD, ownerPgpass } from './common';
+import { CREDENTIAL_REQUEST, OWNER_PASSWORD, getJson, ownerPgpass } from './common';
 import { ORDERS, ROOT_SEAWEEDFS, SEED_ORDERS, SYSTEM_BUCKET } from './backup-orders';
 
 const ORDERS_WITH_BACKUP = `${ORDERS}  backup:
@@ -122,6 +125,39 @@ const timedBeforeMistake = (f: CozyStepFacts) => {
   return j && del && Number.isFinite(target) && target < wall(f, del.at) ? j : undefined;
 };
 
+/** The ~/.pgpass line of the owner `app` for one database host (`:` and `\\` escaped as libpq reads them). */
+const pgpassLine = (host: string, password: string) => `${host}:5432:*:app:${password.replace(/[\\:]/g, (c) => `\\${c}`)}`;
+
+/**
+ * The platform team's part after a restore: once a RestoreJob of the lab has
+ * succeeded, the new password of the restored database's owner (Secret
+ * postgres-<target>-app, which the tenant's roles cannot read) goes into
+ * ~/.pgpass as a line for that database's address, above the line for the
+ * source. Runs while the lab's home files are the learner's current ones.
+ */
+function handOverRestoredOwners(s: LabSetup): void {
+  const home = s.files;
+  const sleep = (ms: number) => new Promise<void>((r) => { const t = setTimeout(r, ms) as unknown as { unref?: () => void }; t.unref?.(); });
+  void (async () => {
+    while (s.files === home) {
+      const jobs = (await getJson(s, 'restorejobs.backups.cozystack.io', '-n', NS))?.items ?? [];
+      for (const j of jobs) {
+        const target = j?.spec?.targetApplicationRef?.name;
+        if (j?.status?.phase !== 'Succeeded' || !target) continue;
+        const secret = await getJson(s, 'secret', `postgres-${target}-app`, '-n', NS);
+        const password = secret?.data?.password ? atob(secret.data.password) : '';
+        if (!password) continue;
+        const host = `postgres-${target}-rw.${NS}`;
+        const line = pgpassLine(host, password);
+        const lines = (home['.pgpass'] ?? '').split('\n').filter((l) => l.trim());
+        if (lines.includes(line)) continue;
+        home['.pgpass'] = [line, ...lines.filter((l) => !l.startsWith(`${host}:`))].join('\n') + '\n';
+      }
+      await sleep(2000);
+    }
+  })().catch(() => {});
+}
+
 export const restoreOrders: CozyLab = {
   id: 'c1.restore-orders',
   title: bi('Восстановление после ошибки', 'Restoring after a mistake'),
@@ -134,7 +170,7 @@ export const restoreOrders: CozyLab = {
   preparePatches: ROOT_SEAWEEDFS,
   prepare: [...ACADEMY, ...SYSTEM_BUCKET, ...BACKED_UP],
   // From module 5 on, the quota the platform team raised before the module (apps-common.ts BROKERS_QUOTA).
-  async setup(s) { await ensureQuotaAtLeast(s, BROKERS_QUOTA); await ownerPgpass(s); },
+  async setup(s) { await ensureQuotaAtLeast(s, BROKERS_QUOTA); await ownerPgpass(s); handOverRestoredOwners(s); },
   files: { 'orders-restored.yaml': TARGET_BLANK, 'restorejob-orders.yaml': RESTORE_BLANK, 'credential-request.json': CREDENTIAL_REQUEST },
   sample: {
     command: 'kubectl get restorejobs.backups.cozystack.io -n tenant-academy',
@@ -237,8 +273,8 @@ export const restoreOrders: CozyLab = {
       minutes: '24–28',
       body: [
         bi(
-          'Подключитесь к восстановленной базе: `psql -h postgres-orders-restored-rw.tenant-academy app` и выведите все заказы запросом `SELECT * FROM orders;`. Найдите пять заказов из резервной копии и строку `after-backup`, которую копия не содержала: её восстановил архив журнала.',
-          'Connect to the restored database with `psql -h postgres-orders-restored-rw.tenant-academy app` and print every order with `SELECT * FROM orders;`. Find the five orders from the backup and the `after-backup` row, which the backup did not hold: the WAL archive restored it.',
+          'Пароль исходной базы к восстановленной не подходит. CloudNativePG создал базу `orders-restored` заново и вместе с ней заново создал секрет `postgres-orders-restored-app`, поэтому у владельца `app` теперь другой пароль. Как только восстановление завершилось, платформенная команда добавила этот пароль в `~/.pgpass` отдельной строкой для адреса `postgres-orders-restored-rw.tenant-academy`, и psql возьмёт его сам. Подключитесь к восстановленной базе: `psql -h postgres-orders-restored-rw.tenant-academy app` и выведите все заказы запросом `SELECT * FROM orders;`. Найдите пять заказов из резервной копии и строку `after-backup`, которую копия не содержала: её восстановил архив журнала.',
+          'The password of the source database does not open the restored one. CloudNativePG created `orders-restored` anew and with it created the Secret `postgres-orders-restored-app` anew, so the owner `app` now has a different password. As soon as the restore finished, the platform team added this password to `~/.pgpass` as a separate line for the address `postgres-orders-restored-rw.tenant-academy`, and psql takes it from there. Connect to the restored database with `psql -h postgres-orders-restored-rw.tenant-academy app` and print every order with `SELECT * FROM orders;`. Find the five orders from the backup and the `after-backup` row, which the backup did not hold: the WAL archive restored it.',
         ),
         bi(
           `Сервис заказов подключается не владельцем \`app\`, а пользователем \`web\`, и для восстановленной базы ему нужен новый пароль. Задание восстановления записало в базу \`orders-restored\` пользователей и базы из резервной копии, и у неё появились свои объекты Credential: команда \`kubectl get credentials.core.cozystack.io -n tenant-academy\` покажет у \`postgres-orders-restored.web\` состояние NotIssued. Условие Ready задания, которое покажет \`kubectl get restorejobs.backups.cozystack.io -n tenant-academy orders-to-restored -o yaml\`, называет причину \`RestoreCompletedCredentialsPending\`: пароли восстановленным пользователям ещё не выданы. Пароль, который \`web\` получил для \`orders\`, к восстановленной базе не подходит. Выдайте пароль пользователю \`web\` восстановленной базы через Credentials API, как в модуле 3: \`${MINT_RESTORED}\`, и подключитесь с ним: \`psql -h postgres-orders-restored-rw.tenant-academy -U web orders\`.`,
@@ -266,8 +302,8 @@ export const restoreOrders: CozyLab = {
       minutes: '28–35',
       body: [
         bi(
-          'Сами, без подсказки команды, восстановите ту же резервную копию ещё раз, в новую базу `orders-latest` и без времени восстановления. Сравните строки в ней со строками `orders-restored` и объясните себе разницу. Когда закончите, удалите `orders-restored` и `orders-latest`, чтобы они не занимали квоту тенанта.',
-          'On your own, with no command given, restore the same backup once more, into a new database `orders-latest` and without a recovery time. Compare its rows with those of `orders-restored` and work out the difference. When you are done, delete `orders-restored` and `orders-latest` so that they do not take up the tenant’s quota.',
+          'Сами, без подсказки команды, восстановите ту же резервную копию ещё раз, в новую базу `orders-latest` и без времени восстановления. Пароль владельца `app` новой базы платформенная команда тоже добавит в `~/.pgpass`, когда восстановление завершится. Сравните строки `orders-latest` со строками `orders-restored` и объясните себе разницу. Когда закончите, удалите `orders-restored` и `orders-latest`, чтобы они не занимали квоту тенанта.',
+          'On your own, with no command given, restore the same backup once more, into a new database `orders-latest` and without a recovery time. The platform team adds the password of the new database’s owner `app` to `~/.pgpass` too once the restore finishes. Compare the rows of `orders-latest` with those of `orders-restored` and work out the difference. When you are done, delete `orders-restored` and `orders-latest` so that they do not take up the tenant’s quota.',
         ),
       ],
       goals: [

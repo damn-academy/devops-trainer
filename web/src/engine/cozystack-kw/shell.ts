@@ -1199,19 +1199,15 @@ export function pgpass(text: string | undefined, host: string, port: number, db:
   return undefined;
 }
 
-/** Passwords the owner `app` of a cluster signs in with: its Secret <cluster>-app, and those of the clusters it was restored from. */
+/**
+ * Passwords the owner `app` of a cluster signs in with: only its own Secret <cluster>-app.
+ * A restored cluster does not keep the source's owner password: CloudNativePG creates the
+ * Secret anew with a generated password and sets it on the recovered role (live run
+ * workshop-2026-12-23/17-restore-owner-password.txt: the source password fails after the restore).
+ */
 async function ownerPasswords(tab: CozystackTab, ns: string, cluster: string): Promise<string[]> {
-  const { databaseRestores } = await import('./state/backup-data');
-  const out: string[] = [];
-  const seen = new Set<string>();
-  for (let key = `${ns}/${cluster}`; key && !seen.has(key);) {
-    seen.add(key);
-    const [n, c] = key.split('/');
-    const secret = await tab.client.getOr(`/api/v1/namespaces/${n}/secrets/${c}-app`);
-    if (secret?.data?.password) out.push(atob(secret.data.password));
-    key = databaseRestores().find((r) => r.target === key)?.source ?? '';
-  }
-  return out;
+  const secret = await tab.client.getOr(`/api/v1/namespaces/${ns}/secrets/${cluster}-app`);
+  return secret?.data?.password ? [atob(secret.data.password)] : [];
 }
 
 /**

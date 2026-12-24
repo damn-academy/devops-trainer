@@ -303,6 +303,13 @@ describe.skipIf(!enabled)('c1.restore-orders', () => {
     h.fill('restorejob-orders.yaml', { name: 'orders-restored', recoveryTime: `"${time}"` });
     expect((await h.run('kubectl apply -f restorejob-orders.yaml')).code).toBe(0);
     await h.until('restore Succeeded', async () => /^orders-to-restored\s+Succeeded\b/m.test((await h.run('kubectl get restorejobs.backups.cozystack.io -n tenant-academy')).out), 600_000);
+    // Live run 17-restore-owner-password.txt: the owner app of the restored database has a new password, the
+    // source's fails, and the platform team puts the new one into ~/.pgpass as a line for the restored address.
+    const sourceOwner = /^\*:5432:\*:app:(.*)$/m.exec(h.home.files['.pgpass'] ?? '')![1];
+    await h.until('the restored owner password in ~/.pgpass', async () => /^postgres-orders-restored-rw\.tenant-academy:5432:\*:app:/m.test(h.home.files['.pgpass'] ?? ''), 60_000);
+    const stale = await h.run(`PGPASSWORD='${sourceOwner}' psql -h postgres-orders-restored-rw.tenant-academy app -c 'select 1'`);
+    expect(stale.code).toBe(2);
+    expect(stale.out).toContain('password authentication failed for user "app"');
     await h.run('psql -h postgres-orders-restored-rw.tenant-academy app');
     const all = await h.run('SELECT * FROM orders;');
     expect(all.out).toContain('after-backup');
