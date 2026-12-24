@@ -91,7 +91,7 @@ spec:
   {
     id: 'cozy.q.c1-m6f-sees',
     kind: 'multi',
-    prompt: bi('Бакет `exports` не создаётся. Что администратор тенанта academy может посмотреть сам, без платформенной команды?', 'The `exports` bucket is not being created. What can the administrator of the academy tenant look at without the platform team? Select all that apply.'),
+    prompt: bi('Бакет `exports` не создаётся. Что администратор тенанта academy может посмотреть сам, без платформенной команды?', 'The `exports` bucket is not being created. What can the administrator of the academy tenant look at without the platform team?'),
     options: [
       { id: 'cond', text: bi('условия приложения Bucket с причиной BucketClaimNotReady', 'the Bucket application’s conditions with reason BucketClaimNotReady'), correct: true, why: bi('Объекты приложений тенанта видны любому его уровню доступа.', 'The tenant’s application objects are visible to every access level of it.') },
       { id: 'events', text: bi('событие FailedCreateBucket в пространстве имён `tenant-academy`', 'the FailedCreateBucket event in the `tenant-academy` namespace'), correct: true, why: bi('События своего пространства имён тенант читает, и в событии назван недостающий класс.', 'The tenant reads the events of its namespace, and the event names the missing class.') },

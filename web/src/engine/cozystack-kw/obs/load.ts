@@ -201,7 +201,7 @@ registerCommand({ names: ['load'], help: [[usage, t(help)]], async run(ctx, args
   try {
     // The first round connects and prepares the table, which takes a while on a busy platform: say so before it
     // (personas 24.12.2026: `load … &` stayed silent for some 40 seconds and read as a hung terminal).
-    io.out(`${t(bi('load: подключаемся к', 'load: connecting to'))} ${args[1]}…\n`); // ru-review
+    io.out(`${t(bi('load: подключение к', 'load: connecting to'))} ${args[1]}…\n`); // ru-review
     if (!await perform()) { io.err(t(bi('load: Postgres недоступен\n', 'load: Postgres is unavailable\n'))); return 1; } // ru-review
     let unavailable = false;
     let wasBlocked = blocked;

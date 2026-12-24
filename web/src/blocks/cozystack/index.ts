@@ -54,8 +54,8 @@ const block: Block = {
   checklistStep: null,
   levels: {
     beginner: bi(
-      'Прошли блоки Linux и Kubernetes профессии DevOps-инженера. Сюда же относятся администраторы VMware и Proxmox, которые не работали с Kubernetes: им сначала нужны семь уроков блока Kubernetes, которые называет первый урок курса, а из курса — модули 1, 5 и 6. Вы проходите все уроки по порядку, от рабочего случая через объяснение к вопросам и лабораторным.',
-      'You have done the Linux and Kubernetes blocks of the DevOps engineer profession. This level also suits VMware and Proxmox administrators who have not worked with Kubernetes: they first need the seven lessons of the Kubernetes block that the first lesson of the course names, and then modules 1, 5 and 6 of the course. You take every lesson in order, from a work case through the explanation to the questions and labs.',
+      'Прошли блоки Linux и Kubernetes профессии DevOps-инженера. Сюда же относятся администраторы VMware и Proxmox, которые не работали с Kubernetes: им сначала нужны семь уроков блока Kubernetes, которые называет первый урок курса, а из курса — модули 1, 5 и 6 и урок о слоях платформы из модуля 2. Вы проходите все уроки по порядку, от рабочего случая через объяснение к вопросам и лабораторным.',
+      'You have done the Linux and Kubernetes blocks of the DevOps engineer profession. This level also suits VMware and Proxmox administrators who have not worked with Kubernetes: they first need the seven lessons of the Kubernetes block that the first lesson of the course names, and then modules 1, 5 and 6 of the course with the lesson on the platform layers from module 2. You take every lesson in order, from a work case through the explanation to the questions and labs.',
     ),
     intermediate: bi(
       'Работаете с Kubernetes и знаете Helm. Короткая проверка уровня из вопросов по всем модулям засчитывает уроки, темы которых вы знаете, и оставляет открытыми те, где вы ошиблись. Уроки те же, что у новичка, а объяснения знакомых понятий Kubernetes ведут на уроки профессии, и их можно пролистывать.',

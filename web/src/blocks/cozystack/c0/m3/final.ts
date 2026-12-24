@@ -9,7 +9,7 @@ export const M3_FINAL_QUIZ: QuizItem[] = [
   {
     id: 'cozy.q.m3f-create',
     kind: 'order',
-    prompt: bi('Администратор платформы выполнил `kubectl apply` с манифестом тенанта `academy` в `tenant-root`. Расставьте по порядку то, что происходит дальше.', 'The platform administrator ran `kubectl apply` with the manifest of tenant `academy` in `tenant-root`. Put what happens next in order.'),
+    prompt: bi('Администратор платформы выполнил `kubectl apply` с манифестом тенанта `academy` в `tenant-root`. Расставьте по порядку то, что происходит дальше.', 'The platform administrator ran `kubectl apply` with the manifest of the `academy` tenant in `tenant-root`. Put what happens next in order.'),
     steps: [
       { id: 'api', text: bi('сервер `cozystack-api` принимает объект `Tenant`, сверив его квоту с остатком родителя', '`cozystack-api` accepts the `Tenant` object after checking its quota against what the parent has left') },
       { id: 'hr', text: bi('в `tenant-root` появляется HelmRelease `tenant-academy` с чартом `tenant`', 'the `tenant-academy` HelmRelease with the `tenant` chart appears in `tenant-root`') },

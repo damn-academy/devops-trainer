@@ -27,7 +27,7 @@ export const M1_FINAL_QUIZ: QuizItem[] = [
   {
     id: 'cozy.q.c1-m1f-bug',
     kind: 'bugfind',
-    prompt: bi('У дочернего тенанта teama квота 2 процессора и 4 ГиБ памяти, и своих приложений у него пока нет. Администратор заказал там базу по этому манифесту, объект создался, но ни одного пода не появилось. Найдите строку, из-за которой поды не проходят квоту.', 'The child tenant teama has a quota of 2 CPUs and 4 GiB of memory and runs no applications yet. The administrator ordered a database there with this manifest; the object was created, but no pod appeared. Find the line that keeps the pods out of the quota.'),
+    prompt: bi('У дочернего тенанта teama квота 2 процессора и 4 ГиБ памяти, и своих приложений у него пока нет. Администратор заказал там базу по этому манифесту, объект создался, но ни одного пода не появилось. Найдите строку, из-за которой поды не помещаются в квоту.', 'The child tenant teama has a quota of 2 CPUs and 4 GiB of memory and runs no applications yet. The administrator ordered a database there with this manifest; the object was created, but no pod appeared. Find the line that keeps the pods out of the quota.'),
     lang: 'yaml',
     code: `apiVersion: apps.cozystack.io/v1alpha1
 kind: Postgres
@@ -63,7 +63,7 @@ spec:
   {
     id: 'cozy.q.c1-m1f-forbidden',
     kind: 'multi',
-    prompt: bi('Разработчик с уровнем `admin` в тенанте academy выполняет команды в `tenant-academy`. Какие из них получат Forbidden?', 'A developer with the `admin` level in the academy tenant runs commands in `tenant-academy`. Which of them get Forbidden? Select all that apply.'),
+    prompt: bi('Разработчик с уровнем `admin` в тенанте academy выполняет команды в `tenant-academy`. Какие из них получат Forbidden?', 'A developer with the `admin` level in the academy tenant runs commands in `tenant-academy`. Which of them get Forbidden?'),
     options: [
       { id: 'logs', text: 'kubectl logs postgres-orders-1', correct: true, why: bi('Журналы подов через API не читает ни один уровень тенанта.', 'No tenant level reads pod logs through the API.') },
       { id: 'secrets', text: 'kubectl get secrets', correct: true, why: bi('Объекты Secret закрыты для всех уровней тенанта.', 'Secret objects are closed to every tenant level.') },

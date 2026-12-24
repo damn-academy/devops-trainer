@@ -40,7 +40,7 @@ export const LOGS_QUIZ: QuizItem[] = [
     kind: 'multi',
     prompt: bi(
       'Кто увидит строки журнала Postgres `orders` из пространства имён `tenant-academy` на странице «Logs» консоли?',
-      'Who will see the log lines of Postgres `orders` from the `tenant-academy` namespace on the console’s Logs page? Select all that apply.',
+      'Who will see the log lines of Postgres `orders` from the `tenant-academy` namespace on the console’s Logs page?',
     ),
     options: [
       { id: 'view', text: bi('наблюдатель тенанта academy (уровень `view`)', 'a viewer of the academy tenant (the `view` level)'), correct: true, why: bi('Право читать журналы и метрики платформа добавляет в роль `view`, а от неё его получают все уровни выше.', 'The platform adds permission to read logs and metrics to the `view` role, and every higher level inherits it from there.') },
@@ -58,7 +58,7 @@ export const LOGS_QUIZ: QuizItem[] = [
     ),
     options(
       ['"password authentication failed"', bi('Фраза в кавычках ищется целиком и в этом порядке слов, а PostgreSQL пишет при неверном пароле строку `password authentication failed for user "web"`.', 'A phrase in quotes is matched whole and in this word order, and PostgreSQL writes the line `password authentication failed for user "web"` on a wrong password.')],
-      ['"password failed"', bi('Фраза в кавычках ищется целиком и в этом порядке слов, а в строке PostgreSQL между этими словами стоит `authentication`, поэтому фильтр не найдёт ничего.', 'A phrase in quotes is matched whole and in this word order, and in PostgreSQL’s line the word `authentication` stands between these words, so the filter finds nothing.')],
+      ['"password failed for user"', bi('Фраза в кавычках ищется целиком и в этом порядке слов, а в строке PostgreSQL между этими словами стоит `authentication`, поэтому фильтр не найдёт ничего.', 'A phrase in quotes is matched whole and in this word order, and in PostgreSQL’s line the word `authentication` stands between these words, so the filter finds nothing.')],
       ['FATAL', bi('Уровнем FATAL PostgreSQL помечает и другие отказы, например подключение к несуществующей базе, поэтому в выборку попадут и посторонние строки.', 'PostgreSQL marks other rejections with FATAL too, such as a connection to a database that does not exist, so unrelated lines get into the result as well.')],
     ),
     ['cozy.console-logs'],

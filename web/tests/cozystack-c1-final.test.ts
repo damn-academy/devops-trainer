@@ -68,8 +68,12 @@ describe('the course exam', () => {
     }
   });
 
-  it('draws every quiz item from the module banks or the closing lesson', () => {
-    for (const ids of Object.values(QUIZ_POOLS)) for (const id of ids) expect(id.startsWith('cozy.q.c1-'), id).toBe(true);
+  it('draws every quiz item from the questions written for the exam', () => {
+    // Only questions written for the exam: the lessons never show them (re-check 24.12.2026, ЗАД-3/2).
+    for (const ids of Object.values(QUIZ_POOLS)) {
+      expect(ids.length).toBeGreaterThanOrEqual(2);
+      for (const id of ids) expect(id.startsWith('cozy.q.c1-exam-'), id).toBe(true);
+    }
     expect(C1_EXAM.tasks.filter((t) => t.kind === 'quiz')).toHaveLength(Object.values(QUIZ_POOLS).flat().length);
   });
 

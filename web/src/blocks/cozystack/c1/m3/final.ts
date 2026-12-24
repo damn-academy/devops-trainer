@@ -105,7 +105,7 @@ spec:
   {
     id: 'cozy.q.c1-m3f-failover',
     kind: 'multi',
-    prompt: bi('Узел с основным экземпляром базы `orders` из двух экземпляров потерял питание. Что команда увидит в первые минуты?', 'The node with the primary of the two-instance database `orders` lost power. What will the team see in the first minutes? Select all that apply.'),
+    prompt: bi('Узел с основным экземпляром базы `orders` из двух экземпляров потерял питание. Что команда увидит в первые минуты?', 'The node with the primary of the two-instance database `orders` lost power. What will the team see in the first minutes?'),
     options: [
       { id: 'gap', text: bi('новые подключения через `postgres-orders-rw` около минуты не проходят', 'new connections through `postgres-orders-rw` fail for about a minute'), correct: true, why: bi('Пока Kubernetes не пометит узел и CloudNativePG не назначит основным экземпляром реплику, `-rw` ведёт на выключенный экземпляр.', 'Until Kubernetes marks the node and CloudNativePG promotes the replica, `-rw` points to the powered-off instance.') },
       { id: 'ro', text: bi('у `postgres-orders-ro` не остаётся ни одного пода', '`postgres-orders-ro` has no pod left'), correct: true, why: bi('Единственный оставшийся экземпляр стал основным, а `-ro` ведёт только на реплики.', 'The only remaining instance became the primary, and `-ro` points only to replicas.') },

@@ -5,6 +5,15 @@ import type { QText, QuizItem } from '../src/core/types';
 const allQuestions = (): QuizItem[] => {
   const all = new Map(registry.quiz);
   for (const lesson of registry.lessons.values()) for (const s of lesson.sections) if (s.kind === 'quiz') for (const q of s.items) if (typeof q !== 'string') all.set(q.id, q);
+  // Questions written into an exam (an ExamTask of kind 'quiz') are not in the bank; the exam shows them too
+  // (re-check of the Cozystack courses 24.12.2026, methodist Н-1: the C0 exam questions were not read here).
+  // A course may copy a lesson question into its exam under another id; the copy is counted once.
+  const seen = new Set([...all.values()].map((q) => JSON.stringify(q.prompt)));
+  for (const exam of registry.exams.values()) for (const t of exam.tasks) {
+    if (t.kind !== 'quiz' || all.has(t.item.id) || seen.has(JSON.stringify(t.item.prompt))) continue;
+    seen.add(JSON.stringify(t.item.prompt));
+    all.set(t.item.id, t.item);
+  }
   return [...all.values()];
 };
 

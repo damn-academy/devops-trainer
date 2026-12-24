@@ -31,7 +31,7 @@ export const BACKUP_CHECK_QUIZ: QuizItem[] = [
     'cozy.q.c1-m7-who-fixes',
     bi(
       'В условии BackupJob стоит сообщение `source credentials Secret tenant-root/bucket-cozy-backups-system-credentials not found` с причиной `CredentialsProjectionPending`. Что может сделать команда «Заказы» с правами администратора тенанта `academy`?',
-      'The BackupJob’s condition says `source credentials Secret tenant-root/bucket-cozy-backups-system-credentials not found`, reason `CredentialsProjectionPending`. What can the Orders team do with the permissions of tenant `academy`’s administrator?',
+      'The BackupJob’s condition says `source credentials Secret tenant-root/bucket-cozy-backups-system-credentials not found`, reason `CredentialsProjectionPending`. What can the Orders team do with the permissions of the `academy` tenant’s administrator?',
     ),
     options(
       [bi('Передать сообщение администратору платформы', 'Pass the message to the platform administrator'), bi('Секрет и бакет лежат в `tenant-root`, куда у тенанта нет доступа. Бакет `cozy-backups` показывает `WORKLOADS False`, как бакет без SeaweedFS из модуля 6, и чинит это администратор платформы.', 'The secret and the bucket are in `tenant-root`, which the tenant cannot reach. The `cozy-backups` bucket shows `WORKLOADS False`, like the bucket without SeaweedFS in module 6, and the platform administrator fixes it.')],

@@ -22,8 +22,7 @@ it('opens the course with its outcomes, the in-tab labs and links to the Linux a
 });
 
 it('gives a decision-maker a short route and a VMware reader a word map in the first lesson', () => {
-  const routes = M1_LESSONS[0].sections.find((s) => s.id === 'routes');
-  const body = routes && routes.kind === 'text' ? routes.body.ru + routes.body.en : '';
+  const body = M1_LESSONS[0].sections.filter((s) => s.id === 'routes' || s.id.startsWith('routes-')).map((s) => (s.kind === 'text' ? s.body.ru + s.body.en : '')).join('\n');
   expect(body).toContain('/ru/lesson/cozystack-fundamentals.why-kubernetes');
   expect(body).toContain('/ru/lesson/cozystack-fundamentals.choosing-platform');
   expect(body).toContain('/en/lesson/cozystack-fundamentals.choosing-platform');

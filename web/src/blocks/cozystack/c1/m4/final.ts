@@ -79,7 +79,7 @@ An intern with the \`view\` level needs the password of the \`loader\` user of t
   {
     id: 'cozy.q.c1-m4f-clickhouse',
     kind: 'multi',
-    prompt: bi('Что верно для ClickHouse `analytics` с `shards: 1` и `replicas: 2`?', 'Which is true of ClickHouse `analytics` with `shards: 1` and `replicas: 2`? Select all that apply.'),
+    prompt: bi('Что верно для ClickHouse `analytics` с `shards: 1` и `replicas: 2`?', 'Which is true of ClickHouse `analytics` with `shards: 1` and `replicas: 2`?'),
     options: [
       { id: 'two', text: bi('в тенанте работают два экземпляра ClickHouse, и каждый хранит все данные', 'the tenant runs two ClickHouse instances, and each keeps all the data'), correct: true, why: bi('Один шард хранится в двух репликах.', 'One shard is kept in two replicas.') },
       { id: 'keeper', text: bi('рядом работают экземпляры ClickHouse Keeper, которые согласуют репликацию', 'ClickHouse Keeper instances run next to them and coordinate replication'), correct: true, why: bi('По умолчанию Keeper работает в трёх экземплярах.', 'By default Keeper runs three instances.') },

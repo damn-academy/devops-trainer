@@ -179,7 +179,7 @@ export const credentialsApi: Lesson = {
     quiz('check-who-knows', 'cozy.q.c1-m3-who-knows'),
     text(
       'mint',
-      'Пароль выдают запросом к подресурсу `mint`. У kubectl нет отдельной команды для таких подресурсов, поэтому запрос отправляют командой `kubectl create --raw`, а его тело, одну строку JSON с видом объекта CredentialRequest, держат в файле. Платформа создаёт новый случайный пароль, сохраняет у себя только его проверочное значение SCRAM, из которого пароль не восстановить, и возвращает сам пароль в поле `status.password`. В ответе ниже, записанном на настоящей платформе 1.8.0, пароль заменён на `<redacted>`:',
+      'Пароль выдают запросом к подресурсу `mint`. У kubectl нет отдельной команды для таких подресурсов, поэтому запрос отправляют командой `kubectl create --raw`, а его тело, одну строку JSON с видом объекта CredentialRequest, сохраняют в файл. Платформа создаёт новый случайный пароль, сохраняет у себя только его проверочное значение SCRAM, из которого пароль не восстановить, и возвращает сам пароль в поле `status.password`. В ответе ниже, записанном на настоящей платформе 1.8.0, пароль заменён на `<redacted>`:',
       'The `mint` subresource issues the password. kubectl has no separate command for subresources, so the request is sent with `kubectl create --raw`, and its body, one line of JSON naming the CredentialRequest kind, is kept in a file. The platform creates a new random password, keeps only its SCRAM verifier, from which the password cannot be recovered, and returns the password itself in the `status.password` field. In the reply below, recorded on a real 1.8.0 platform, the password is replaced with `<redacted>`:',
     ),
     figure('mint-out', MINT),

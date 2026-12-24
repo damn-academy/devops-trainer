@@ -161,7 +161,7 @@ export const frontCluster: CozyLab = {
       body: [
         bi(
           'Выведите поды фронтенда вместе с узлами, на которых они работают: `kubectl --kubeconfig front.kubeconfig get pods -o wide`. Скедулер кластера `front` разложил их по двум узлам, то есть по двум машинам группы `front-workers`. Затем выведите квоту тенанта в кластере платформы командой `kubectl get resourcequota -n tenant-academy` и запомните, сколько процессора занято.',
-          'List the frontend pods together with the nodes they run on: `kubectl --kubeconfig front.kubeconfig get pods -o wide`. The scheduler of cluster `front` has placed them on two nodes, that is, on two machines of the `front-workers` group. Then list the tenant quota in the platform cluster with `kubectl get resourcequota -n tenant-academy` and note how much CPU is in use.',
+          'List the frontend pods together with the nodes they run on: `kubectl --kubeconfig front.kubeconfig get pods -o wide`. The scheduler of the `front` cluster has placed them on two nodes, that is, on two machines of the `front-workers` group. Then list the tenant quota in the platform cluster with `kubectl get resourcequota -n tenant-academy` and note how much CPU is in use.',
         ),
         bi(
           'Увеличьте Deployment до трёх подов командой `kubectl --kubeconfig front.kubeconfig scale deployment web --replicas=3`, дождитесь, пока третий под станет готов, и снова выведите квоту тенанта. Цель засчитывается, когда вы вывели квоту до и после увеличения.',

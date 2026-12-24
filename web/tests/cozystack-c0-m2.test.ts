@@ -141,4 +141,23 @@ describe('the cake controls', () => {
     }
     expect(objs.some((o) => o.key.startsWith('who-'))).toBe(false);
   });
+
+  it('gives a part with a long name a whole row on a phone, so the name fits its plate', () => {
+    // About 7 pixels a character at the chip font: 25 characters do not fit a half-width plate of 176 pixels.
+    for (const lang of ['ru', 'en'] as const) {
+      setLang(lang);
+      const f = cakeScene.run({}, new Set()).at(-1)!;
+      const objs = cakeScene.objects!(f, { narrow: true } as never);
+      for (const key of ['part-cp', 'part-operator']) {
+        const o = objs.find((x) => x.key === key)!;
+        expect(o.w, `${lang} ${key}`).toBeGreaterThan(300);
+        expect((o.label ?? '').length * 7, `${lang} ${key}`).toBeLessThan(o.w ?? 0);
+      }
+      const parts = objs.filter((x) => x.key.startsWith('part-'));
+      for (const a of parts) for (const b of parts) if (a !== b && a.y === b.y) {
+        expect((a.x ?? 0) + (a.w ?? 0) <= (b.x ?? 0) || (b.x ?? 0) + (b.w ?? 0) <= (a.x ?? 0), `${a.key} overlaps ${b.key}`).toBe(true);
+      }
+    }
+    setLang('ru');
+  });
 });
