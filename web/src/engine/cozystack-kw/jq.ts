@@ -1,6 +1,7 @@
 // A small jq for the lab terminal: the path filters the course uses after a pipe,
 // such as `kubectl create --raw …/mint -f request.json | jq -r .status.password`.
 // Paths only (.a.b, .["a-b"], .[0], .[] and | between them); -r prints strings raw.
+import { bi, t } from '../../core/i18n';
 
 type Json = unknown;
 
@@ -51,7 +52,7 @@ export function jqFilter(argv: string[], input: string): string | null {
   const raw = argv.some((a) => a === '-r' || a === '--raw-output');
   const filters = argv.slice(1).filter((a) => !a.startsWith('-') || a === '-');
   const expr = (filters[0] ?? '.').trim();
-  if (!/^[.\w\[\]"\- |]*$/.test(expr) || !expr.startsWith('.')) throw new Error(`jq: error: this terminal's jq understands only paths such as .status.password, not ${expr}`);
+  if (!/^[.\w\[\]"\- |]*$/.test(expr) || !expr.startsWith('.')) throw new Error(`jq: error: ${t(bi(`jq этого терминала понимает только пути вида .status.password, а не ${expr}`, `this terminal's jq understands only paths such as .status.password, not ${expr}`))}`);
   let values: Json[];
   try { values = [JSON.parse(input)]; } catch { throw new Error('jq: error (at <stdin>:0): Cannot parse the input as JSON'); }
   for (const part of expr.split('|')) values = walk(values, steps(part.trim()));

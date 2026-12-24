@@ -11,7 +11,7 @@ import { syncCertManager } from './certmanager';
 import { syncTenantVolumes } from './csi';
 import { tenantKubectl } from './commands';
 import { createTenantRuntime, type TenantRuntime } from './runtime';
-import { reconcileWorkers, workerReady } from './kubelet';
+import { leaseHolders, reconcileWorkers, startNodeLeases, workerReady } from './kubelet';
 import { databaseProbe } from './dbclient';
 import { startFlux, stopFlux } from '../gitops/flux';
 import type { ClusterState } from '../../kube-wasm/loader';
@@ -184,7 +184,8 @@ export function startTenantClusters(env: EmulatorEnv) {
     finally { busy = false; }
   };
   const timer = setInterval(() => void tick(), env.stepMs ?? 3000);
-  return { name: 'tenant-kubernetes', stop() { stopped = true; clearInterval(timer); for (const c of tenantClusters.values()) { stopFlux(c.endpoint); clearIngress(`${c.ns}/${c.name}`); endpoints.delete(c.endpoint.server); c.runtime.stop(); } tenantClusters.clear(); }, tick };
+  const stopLeases = startNodeLeases(() => [...tenantClusters].filter(([, c]) => c.phase === 'Ready').map(([key, c]) => ({ key, client: c.runtime.client })), 5_000, (e) => env.log(`tenant node lease: ${String(e)}`));
+  return { name: 'tenant-kubernetes', stop() { stopped = true; clearInterval(timer); stopLeases(); leaseHolders.clear(); for (const c of tenantClusters.values()) { stopFlux(c.endpoint); clearIngress(`${c.ns}/${c.name}`); endpoints.delete(c.endpoint.server); c.runtime.stop(); } tenantClusters.clear(); }, tick };
 }
 registerEmulator('tenant-kubernetes', startTenantClusters);
 registerState('e4-clusters', {

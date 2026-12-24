@@ -3,6 +3,7 @@
 import { loadKubeWasm, type Loaded, type LoadOptions } from '../../kube-wasm/loader';
 import { httpRequest } from '../http';
 import { guarded } from '../gowasm';
+import { TENANT_CONTROLLER_MANAGER_ARGS } from './kcm-args';
 
 let loaded: Loaded;
 let queue = Promise.resolve();
@@ -16,7 +17,7 @@ self.onmessage = (event: MessageEvent) => {
         const options = args[0] as LoadOptions;
         await import(/* @vite-ignore */ options.wasmExecUrl);
         loaded = await loadKubeWasm({ ...options, onOutput: () => {} });
-        await loaded.api.start({ apiserverArgs: ['--watch-cache=false'], restore: args[1] });
+        await loaded.api.start({ apiserverArgs: ['--watch-cache=false'], controllerManagerArgs: TENANT_CONTROLLER_MANAGER_ARGS, restore: args[1] });
         await loaded.api.ready();
         result = { bytes: loaded.wasmMemoryBytes(), go: loaded.api.memStats(), timings: loaded.api.timings() };
       } else if (method === 'request') {

@@ -66,13 +66,14 @@ export function splitPipes(line: string): string[] {
 }
 
 /**
- * GNU grep on texts: -i, -v, -n, -c, -l, -h/-H, -w, -x, -E, -F, -e, -A/-B/-C with
+ * GNU grep on texts: -i, -v, -n, -c, -l, -o, -q, -s, -h/-H, -w, -x, -E, -F, -e, -A/-B/-C with
  * the `--` separator between groups. Without -E or -F the pattern is a basic
  * regular expression, where `+ ? | ( ) { }` are plain characters unless escaped.
  * The exit code is GNU grep's: 0 with a match, 1 without, 2 on an error.
  */
 export function grep(args: string[], stdin: string, read?: (name: string) => string | undefined): { out: string; err: string; code: number } {
   let ignore = false, invert = false, number = false, count = false, list = false, word = false, whole = false, fixed = false, extended = false;
+  let only = false, quiet = false, silent = false;
   let before = 0, after = 0, names: boolean | undefined;
   const patterns: string[] = [];
   const rest: string[] = [];
@@ -85,14 +86,17 @@ export function grep(args: string[], stdin: string, read?: (name: string) => str
     if (/^-[ABC]\d+$/.test(x)) { const n = val(x.slice(2)); if (x[1] !== 'B') after = n; if (x[1] !== 'A') before = n; continue; }
     if (/^--(after|before)-context=/.test(x)) { const n = val(x.split('=')[1]); if (x.startsWith('--after')) after = n; else before = n; continue; }
     if (/^--context=/.test(x)) { before = after = val(x.split('=')[1]); continue; }
-    const long: Record<string, () => void> = { '--ignore-case': () => { ignore = true; }, '--invert-match': () => { invert = true; }, '--line-number': () => { number = true; }, '--count': () => { count = true; }, '--files-with-matches': () => { list = true; }, '--word-regexp': () => { word = true; }, '--line-regexp': () => { whole = true; }, '--fixed-strings': () => { fixed = true; }, '--extended-regexp': () => { extended = true; }, '--no-filename': () => { names = false; }, '--with-filename': () => { names = true; } };
+    const long: Record<string, () => void> = { '--ignore-case': () => { ignore = true; }, '--invert-match': () => { invert = true; }, '--line-number': () => { number = true; }, '--count': () => { count = true; }, '--files-with-matches': () => { list = true; }, '--word-regexp': () => { word = true; }, '--line-regexp': () => { whole = true; }, '--fixed-strings': () => { fixed = true; }, '--extended-regexp': () => { extended = true; }, '--no-filename': () => { names = false; }, '--with-filename': () => { names = true; }, '--only-matching': () => { only = true; }, '--quiet': () => { quiet = true; }, '--silent': () => { quiet = true; }, '--no-messages': () => { silent = true; } };
     if (long[x]) { long[x](); continue; }
+    // --color/--colour only colour a terminal; any other long option GNU grep does not know is an error, not a pattern.
+    if (/^--colou?r(=\w+)?$/.test(x)) continue;
+    if (/^--[a-z]/.test(x)) return { out: '', err: `grep: unrecognized option '${x}'\nUsage: grep [OPTION]... PATTERNS [FILE]...\nTry 'grep --help' for more information.\n`, code: 2 };
     if (/^-[a-zA-Z]+$/.test(x)) {
       for (const f of x.slice(1)) {
         if (f === 'i') ignore = true; else if (f === 'v') invert = true; else if (f === 'n') number = true; else if (f === 'c') count = true;
         else if (f === 'l') list = true; else if (f === 'w') word = true; else if (f === 'x') whole = true; else if (f === 'F') fixed = true;
         else if (f === 'E') extended = true; else if (f === 'G') extended = false; else if (f === 'h') names = false; else if (f === 'H') names = true;
-        else if (f === 's' || f === 'q') { /* quiet forms are rare in labs: treated as plain */ }
+        else if (f === 'o') only = true; else if (f === 'q') quiet = true; else if (f === 's') silent = true;
         else return { out: '', err: `grep: invalid option -- '${f}'\nUsage: grep [OPTION]... PATTERNS [FILE]...\nTry 'grep --help' for more information.\n`, code: 2 };
       }
       continue;
@@ -115,7 +119,7 @@ export function grep(args: string[], stdin: string, read?: (name: string) => str
   if (!rest.length || !read) inputs.push({ text: stdin });
   for (const name of read ? rest : []) {
     const text = read!(name);
-    if (text === undefined) err += `grep: ${name}: No such file or directory\n`;
+    if (text === undefined) { if (!silent) err += `grep: ${name}: No such file or directory\n`; else err += ' '; }
     else inputs.push({ name, text });
   }
   const prefix = names ?? rest.length > 1;
@@ -128,8 +132,18 @@ export function grep(args: string[], stdin: string, read?: (name: string) => str
     const n = hit.filter(Boolean).length;
     if (n) any = true;
     const tag = (sep: string) => (prefix && input.name ? `${input.name}${sep}` : '');
+    if (quiet) continue;
     if (list) { if (n) out += `${input.name ?? '(standard input)'}\n`; continue; }
     if (count) { out += `${tag(':')}${n}\n`; continue; }
+    if (only) {
+      // -o prints every non-empty match on its own line, without context; with -v there is nothing to print.
+      if (invert) continue;
+      const all = new RegExp(re.source, `${re.flags}g`);
+      lines.forEach((l, i) => {
+        for (const m of l.matchAll(all)) if (m[0]) out += `${tag(':')}${number ? `${i + 1}:` : ''}${m[0]}\n`;
+      });
+      continue;
+    }
     let last = -1;
     lines.forEach((l, i) => {
       if (!hit[i]) return;
@@ -141,7 +155,9 @@ export function grep(args: string[], stdin: string, read?: (name: string) => str
       for (let j = i + 1; j <= Math.min(lines.length - 1, i + after) && !hit[j]; j++) { out += `${tag('-')}${number ? `${j + 1}-` : ''}${lines[j]}\n`; last = j; }
     });
   }
-  return { out, err, code: err ? 2 : any ? 0 : 1 };
+  // -q exits 0 on the first match even when a file was missing; -s hides that message but keeps the exit code 2.
+  if (quiet && any) return { out: '', err: '', code: 0 };
+  return { out, err: err.trim() ? err : '', code: err ? 2 : any ? 0 : 1 };
 }
 
 /** grep, head, tail, wc after a pipe; null when the command is not a filter. */

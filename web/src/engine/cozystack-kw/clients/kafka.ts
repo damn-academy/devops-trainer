@@ -2,13 +2,13 @@
 // Kafka 4.x console output: kafka.tools.{ConsoleConsumer,TopicCommand}.
 import { apiPath, type Obj } from '../client';
 import { registerCommand, registerState } from '../ext';
-import { lines, option, recordAttempt, target } from './common';
+import { application, lines, option, recordAttempt, target } from './common';
 
 export interface KafkaMessage { partition: number; offset: number; value: string; key?: string }
 export const kafkaMessages = new Map<string, KafkaMessage[]>();
 const offsets = new Map<string, number>();
 /** Topics a client created with kafka-topics --create: they live in Kafka without a KafkaTopic of the order. */
-export const clientTopics = new Map<string, { name: string; partitions: number; replicas: number }[]>();
+export const clientTopics = new Map<string, { name: string; partitions: number; replicas: number; config?: Record<string, unknown> }[]>();
 registerState('kafka-data', { async save() { return { messages: [...kafkaMessages], offsets: [...offsets], topics: [...clientTopics] }; }, async load(data) { const d = data as { messages: [string, KafkaMessage[]][]; offsets: [string, number][]; topics?: [string, { name: string; partitions: number; replicas: number }[]][] }; kafkaMessages.clear(); offsets.clear(); clientTopics.clear(); for (const [k, v] of d.messages) kafkaMessages.set(k, v); for (const [k, v] of d.offsets) offsets.set(k, v); for (const [k, v] of d.topics ?? []) clientTopics.set(k, v); } });
 /** --property key=value of the console tools (kafka.tools.ConsoleProducer/ConsoleConsumer). */
 function properties(args: string[]): Record<string, string> {
@@ -25,8 +25,8 @@ for (const command of ['kafka-console-producer.sh', 'kafka-console-consumer.sh',
   const managed: Obj[] = ((await ctx.tab.client.get(apiPath('kafka.strimzi.io/v1', 'kafkatopics', t.ns))).items ?? []).filter((o: Obj) => o.metadata.labels?.['strimzi.io/cluster'] === t.app && (o.status?.conditions ?? []).some((c: Obj) => c.type === 'Ready' && c.status === 'True'));
   // A KafkaTopic for a topic a client created adopts it: Kafka has one topic of that name.
   const topics: Obj[] = [...managed, ...created.filter((c) => !managed.some((o) => (o.spec.topicName ?? o.metadata.name) === c.name))
-    .map((c) => ({ metadata: { name: c.name }, spec: { topicName: c.name, partitions: c.partitions, replicas: c.replicas } }))];
-  const topic = option(args, ['--topic']), resource = topics.find((o) => (o.spec.topicName ?? o.metadata.name) === topic);
+    .map((c) => ({ metadata: { name: c.name }, spec: { topicName: c.name, partitions: c.partitions, replicas: c.replicas, ...(c.config ? { config: c.config } : {}) } }))];
+  const topic = option(args, ['--topic']); let resource = topics.find((o) => (o.spec.topicName ?? o.metadata.name) === topic);
   recordAttempt(t.ns, t.app, 'ANONYMOUS', 'ok');
   if (command === 'kafka-topics.sh' && args.includes('--create')) {
     // kafka.admin.TopicCommand: the plain listener has no ACLs, so any client may create a topic.
@@ -51,6 +51,20 @@ for (const command of ['kafka-console-producer.sh', 'kafka-console-consumer.sh',
       } else io.out(`${name}\n`);
     }
     return 0;
+  }
+  // Kafka 4.x ConsoleProducer: --property still works but is deprecated (live run 04-kafka-topic-typo.txt).
+  if (command === 'kafka-console-producer.sh' && args.includes('--property')) io.err('Warning: --property is deprecated and will be removed in a future version. Use --reader-property instead.\n');
+  if (!resource && command === 'kafka-console-producer.sh' && topic) {
+    // The Kafka chart of Cozystack v1.8.0 leaves auto.create.topics.enable at Kafka's default, true: the
+    // producer's first metadata request reports UNKNOWN_TOPIC_OR_PARTITION once, the broker creates the topic
+    // with num.partitions=1 and the chart's default.replication.factor, and the message is written. Strimzi's
+    // topic operator makes no KafkaTopic for it (goldens 1.8.0 workshop-labs-2026-12-24/04-kafka-topic-typo.txt).
+    const replicas = Number((await application(ctx, t).catch(() => undefined))?.spec?.values?.kafka?.replicas ?? 3);
+    const factor = Math.min(Math.max(replicas, 1), 3);
+    io.err(`[${new Date().toISOString().replace('T', ' ').replace('Z', '').replace('.', ',')}] WARN [Producer clientId=console-producer] The metadata response from the cluster reported a recoverable issue with correlation id 1 : {${topic}=UNKNOWN_TOPIC_OR_PARTITION} (org.apache.kafka.clients.NetworkClient)\n`);
+    const auto = { name: topic, partitions: 1, replicas: factor, config: { 'min.insync.replicas': factor === 1 ? 1 : 2 } };
+    clientTopics.set(`${t.ns}/${t.app}`, [...created, auto]);
+    resource = { metadata: { name: topic }, spec: { topicName: topic, partitions: 1, replicas: factor, config: auto.config } };
   }
   if (!resource) { io.err(`UNKNOWN_TOPIC_OR_PARTITION: ${topic}\n`); return 1; }
   const key = `${t.ns}/${t.app}/${topic}`;

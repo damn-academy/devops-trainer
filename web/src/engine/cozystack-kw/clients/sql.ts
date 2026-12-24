@@ -78,7 +78,62 @@ export function sqlDialect(sql: string, dialect: Dialect): string {
   else result = result.replace(/\s+ON\s+CLUSTER\s+[\w"`'{}-]+/gi, '').replace(/\bUInt(?:8|16|32)\b/g, 'BIGINT').replace(/\bInt(?:8|16|32)\b/g, 'INTEGER').replace(/\bU?Int64\b/g, 'BIGINT').replace(/\bFloat(?:32|64)\b/g, 'DOUBLE PRECISION').replace(/\bString\b/g, 'TEXT').replace(/\bDateTime\b/g, 'TIMESTAMP').replace(/\bcount\s*\(\s*\)/gi, 'count(*)').replace(/\s+ENGINE\s*=\s*\w+(?:\([^;]*?\))?(?:\s+ORDER\s+BY\s+[^;]+)?(?=;|$)/gi, '');
   return result.replace(/__cozy_literal_(\d+)__/g, (_, index: string) => literals[Number(index)]);
 }
-export async function executeSql(key: string, input: string, dialect: Dialect, readonly = false, database = ''): Promise<string> {
+/** One result of a statement: its columns (numeric ones are right-aligned by the mysql client), rows as text, or the rows a change touched. */
+export interface SqlResult { columns: { name: string; numeric: boolean; notNull?: boolean }[]; rows: string[][]; affected?: number }
+
+/** Splits SQL at `;` outside quotes and comments, as the mysql client sends one statement at a time; empty parts are dropped. */
+export function splitStatements(sql: string): string[] {
+  const out: string[] = [];
+  let cur = '';
+  for (let i = 0; i < sql.length; i++) {
+    const c = sql[i];
+    if (c === "'" || c === '"' || c === '`') {
+      let j = i + 1;
+      for (; j < sql.length; j++) { if (sql[j] === '\\' && c !== '`') { j++; continue; } if (sql[j] === c) { if (sql[j + 1] === c) { j++; continue; } break; } }
+      cur += sql.slice(i, j + 1); i = j; continue;
+    }
+    if (c === '-' && sql[i + 1] === '-') { const e = sql.indexOf('\n', i); const end = e < 0 ? sql.length : e; cur += sql.slice(i, end); i = end - 1; continue; }
+    if (c === ';') { if (cur.trim()) out.push(cur.trim()); cur = ''; continue; }
+    cur += c;
+  }
+  if (cur.trim()) out.push(cur.trim());
+  return out;
+}
+
+/**
+ * The column names MariaDB gives a select list: an expression without an alias is named
+ * after its text as typed (`SELECT 1` → `1`, `SELECT COUNT(*)` → `COUNT(*)`), where the
+ * store (PostgreSQL) says `?column?` or the function's name. A plain column or an alias
+ * keeps the store's name. Undefined where the list cannot be matched to the columns.
+ */
+function mariadbHeaders(statement: string, count: number): { name?: string; notNull: boolean }[] | undefined {
+  const m = /^\s*select\s+(?:distinct\s+)?([\s\S]*?)(?:\s+from\s+[\s\S]*)?$/i.exec(statement);
+  if (!m) return undefined;
+  const items: string[] = [];
+  let depth = 0, q = '', cur = '';
+  for (const c of m[1]) {
+    if (q) { cur += c; if (c === q) q = ''; continue; }
+    if (c === "'" || c === '"' || c === '`') { q = c; cur += c; continue; }
+    if (c === '(') depth++; else if (c === ')') depth--;
+    if (c === ',' && !depth) { items.push(cur.trim()); cur = ''; continue; }
+    cur += c;
+  }
+  items.push(cur.trim());
+  if (items.length !== count || items.some((x) => /^(\w+\.)?\*$/.test(x))) return undefined;
+  return items.map((x) => {
+    // A number or a COUNT is NOT NULL; the client gives other columns room for the word NULL.
+    const notNull = /^-?\d+(\.\d+)?(\s+as\s+\S+)?$/i.test(x) || /^count\s*\(/i.test(x);
+    if (/\s+as\s+[`"']?[\w$]+[`"']?$/i.test(x) || /^[`"]?[\w$]+[`"]?(\.[`"]?[\w$]+[`"]?)?$/.test(x) && !/^\d/.test(x)) return { notNull };
+    // A string literal is named after its value, without the quotes.
+    const literal = /^'((?:''|[^'])*)'$/.exec(x);
+    return { name: literal ? literal[1].replace(/''/g, "'") : x, notNull: notNull || !!literal };
+  });
+}
+
+/** Numeric types of the store (int2, int4, int8, float4, float8, numeric, oid): MariaDB right-aligns them in a table. */
+const NUMERIC_OIDS = new Set([20, 21, 23, 26, 700, 701, 1700]);
+
+export async function executeSqlResults(key: string, input: string, dialect: Dialect, readonly = false, database = ''): Promise<SqlResult[]> {
   return serial(async () => {
     const db = await pg(), schema = await schemaFor(key);
     let sql = sqlDialect(input, dialect);
@@ -92,19 +147,51 @@ export async function executeSql(key: string, input: string, dialect: Dialect, r
     if (/^\s*SHOW\s+TABLES\s*;?\s*$/i.test(sql)) sql = `SELECT tablename AS ${ident(dialect === 'mariadb' && database ? `Tables_in_${database}` : 'name')} FROM pg_tables WHERE schemaname = '${schema}' ORDER BY tablename`;
     const describe = /^\s*(?:DESCRIBE|DESC)\s+([\w"]+)\s*;?\s*$/i.exec(sql);
     if (describe) sql = `SELECT column_name AS name, data_type AS type, is_nullable AS nullable FROM information_schema.columns WHERE table_schema = '${schema}' AND table_name = '${describe[1].replace(/"/g, '')}' ORDER BY ordinal_position`;
+    const typed = dialect === 'mariadb' && !describe ? splitStatements(input) : [];
     return await db.transaction(async (tx) => {
       await tx.exec(`SET LOCAL search_path TO ${ident(schema)}`);
       await tx.exec(`SET LOCAL ROLE ${schema}_${readonly ? 'reader' : 'writer'}`);
       if (readonly) await tx.exec('SET TRANSACTION READ ONLY');
       // Dates and times as the server prints them, not through a JavaScript Date.
       const results = await tx.exec(sql, { parsers: Object.fromEntries([1082, 1114, 1184, 1083, 1266].map((oid) => [oid, (v: string) => v])) });
-      return results.map((r) => {
-        if (!r.fields.length) return dialect === 'mariadb' ? `Query OK, ${r.affectedRows ?? 0} row${(r.affectedRows ?? 0) === 1 ? '' : 's'} affected\n` : 'Ok.\n';
-        const cols = r.fields.map((f) => f.name);
-        return `${cols.join('\t')}\n${r.rows.map((row) => cols.map((k) => String((row as Record<string, unknown>)[k] ?? 'NULL')).join('\t')).join('\n')}\n`;
-      }).join('');
+      return results.map((r, i): SqlResult => {
+        if (!r.fields.length) return { columns: [], rows: [], affected: r.affectedRows ?? 0 };
+        const names = r.fields.map((f) => f.name);
+        const headers = typed.length === results.length && !/^\s*SHOW\s+TABLES/i.test(typed[i]) ? mariadbHeaders(typed[i], names.length) : undefined;
+        return {
+          columns: r.fields.map((f, n) => ({ name: headers?.[n]?.name ?? f.name, numeric: NUMERIC_OIDS.has(f.dataTypeID), notNull: headers?.[n]?.notNull ?? false })),
+          rows: r.rows.map((row) => names.map((k) => String((row as Record<string, unknown>)[k] ?? 'NULL'))),
+        };
+      });
     });
   });
+}
+
+/** The results as tab-separated text (the batch output of mysql -e, the TabSeparated output of clickhouse-client). */
+export function tabular(results: SqlResult[], dialect: Dialect): string {
+  return results.map((r) => {
+    if (!r.columns.length) return dialect === 'mariadb' ? `Query OK, ${r.affected ?? 0} row${(r.affected ?? 0) === 1 ? '' : 's'} affected\n` : 'Ok.\n';
+    return `${r.columns.map((c) => c.name).join('\t')}\n${r.rows.map((row) => row.join('\t')).join('\n')}\n`;
+  }).join('');
+}
+
+/**
+ * A result as the interactive mysql/mariadb client prints it (client/mysql.cc
+ * print_table_data): a bordered table, numbers right-aligned, then «N rows in set»
+ * with the time, or «Query OK, N rows affected», and an empty line.
+ */
+export function mariadbTable(r: SqlResult, seconds = '0.001'): string {
+  if (!r.columns.length) return `Query OK, ${r.affected ?? 0} row${(r.affected ?? 0) === 1 ? '' : 's'} affected (${seconds} sec)\n\n`;
+  if (!r.rows.length) return `Empty set (${seconds} sec)\n\n`;
+  // print_table_data: the widest of the name and the values, and at least 4 (NULL) for a column that may be NULL.
+  const width = r.columns.map((c, i) => Math.max(c.name.length, c.notNull ? 0 : 4, ...r.rows.map((row) => row[i].length)));
+  const line = `+${width.map((w) => '-'.repeat(w + 2)).join('+')}+\n`;
+  const cells = (vals: string[], head: boolean) => `|${vals.map((v, i) => ` ${!head && r.columns[i].numeric && v !== 'NULL' ? v.padStart(width[i]) : v.padEnd(width[i])} `).join('|')}|\n`;
+  return `${line}${cells(r.columns.map((c) => c.name), true)}${line}${r.rows.map((row) => cells(row, false)).join('')}${line}${r.rows.length} row${r.rows.length === 1 ? '' : 's'} in set (${seconds} sec)\n\n`;
+}
+
+export async function executeSql(key: string, input: string, dialect: Dialect, readonly = false, database = ''): Promise<string> {
+  return tabular(await executeSqlResults(key, input, dialect, readonly, database), dialect);
 }
 async function countTables(db: PGlite): Promise<Record<string, Record<string, number>>> {
   const out: Record<string, Record<string, number>> = {};
@@ -242,13 +329,17 @@ export async function sqlClient(dialect: Dialect, ctx: CommandCtx, args: string[
       const known: Record<string, string> = { '@@hostname': await answeringPod(ctx, t), '@@read_only': replica ? '1' : '0', '@@port': '3306' };
       const unknown = names.find((n) => known[n] === undefined);
       if (unknown) { code = 1; io.err(`ERROR 1193 (HY000): Unknown system variable '${unknown.slice(2)}'\n`); return true; }
-      io.out(`${names.join('\t')}\n${names.map((n) => known[n]).join('\t')}\n`);
+      const result: SqlResult = { columns: names.map((n) => ({ name: n, numeric: n !== '@@hostname', notNull: n !== '@@hostname' })), rows: [names.map((n) => known[n])] };
+      io.out(oneShot ? tabular([result], dialect) : mariadbTable(result));
       return true;
     }
     try {
-      const out = await executeSql(key, sql, dialect, readonly, database);
+      const results = await executeSqlResults(key, sql, dialect, readonly, database);
+      const out = tabular(results, dialect);
       // clickhouse-client --query prints TabSeparated without a header row; the interactive client names the columns.
-      io.out(dialect === 'clickhouse' && oneShot ? out.replace(/^[^\n]*\n/, (h) => (/^(Ok\.)$/.test(h.trim()) ? h : '')) : out);
+      // mysql -e prints tab-separated rows (its batch output); the interactive mysql prints bordered tables.
+      if (dialect === 'mariadb' && !oneShot) io.out(results.map((r) => mariadbTable(r)).join(''));
+      else io.out(dialect === 'clickhouse' && oneShot ? out.replace(/^[^\n]*\n/, (h) => (/^(Ok\.)$/.test(h.trim()) ? h : '')) : out);
     }
     catch (e) {
       code = 1;
@@ -263,14 +354,37 @@ export async function sqlClient(dialect: Dialect, ctx: CommandCtx, args: string[
     return true;
   };
   const query = option(args, dialect === 'mariadb' ? ['-e', '--execute'] : ['-q', '--query']);
-  oneShot = !!query;
-  if (query) await run(query);
-  else await lines(io, dialect === 'mariadb' ? `MariaDB [${database}]> ` : ' :) ', async (line) => {
-    if (/^(quit|exit|\\q)/i.test(line)) return false;
-    buffer += `${line}\n`; if (!/;\s*$/.test(buffer)) return true;
-    const sql = buffer; buffer = ''; return run(sql);
-  });
+  // Statements on stdin (a pipe, a here-document) run in batch mode, as with -e.
+  oneShot = !!query || io.stdin !== undefined;
+  // The mysql client sends one statement at a time and, in batch mode (-e), stops at the first error
+  // (client/mysql.cc): `-e 'SELECT @@hostname; CREATE TABLE t0 (id int)'` runs both statements.
+  const each = async (sql: string) => {
+    for (const statement of dialect === 'mariadb' ? splitStatements(sql) : [sql]) {
+      if (!await run(statement)) return false;
+      if (code && oneShot) return false;
+    }
+    return true;
+  };
+  if (query) await each(query);
+  else {
+    if (dialect === 'mariadb' && io.stdin === undefined) io.out(mariadbGreeting(values));
+    await lines(io, dialect === 'mariadb' ? `MariaDB [${database}]> ` : ' :) ', async (line) => {
+      if (/^(quit|exit|\\q)/i.test(line)) { if (dialect === 'mariadb') io.out('Bye\n'); return false; }
+      buffer += `${line}\n`; if (!/;\s*$/.test(buffer)) return true;
+      const sql = buffer; buffer = ''; return each(sql);
+    });
+  }
   return code;
+}
+
+/** MariaDB images of the chart (Cozystack v1.8.0 packages/apps/mariadb/files/versions.yaml). */
+const MARIADB_VERSIONS: Record<string, string> = { 'v11.8': '11.8.5', 'v11.4': '11.4.9', 'v10.11': '10.11.15', 'v10.6': '10.6.24' };
+let connectionId = 30;
+
+/** The greeting of the interactive mariadb client when it has connected (client/mysql.cc, MariaDB 11.8). */
+function mariadbGreeting(values: Record<string, any>): string {
+  const version = MARIADB_VERSIONS[String(values.version ?? 'v11.8')] ?? '11.8.5';
+  return `Welcome to the MariaDB monitor.  Commands end with ; or \\g.\nYour MariaDB connection id is ${++connectionId}\nServer version: ${version}-MariaDB-ubu2404 mariadb.org binary distribution\n\nCopyright (c) 2000, 2018, Oracle, MariaDB Corporation Ab and others.\n\nType 'help;' or '\\h' for help. Type '\\c' to clear the current input statement.\n\n`;
 }
 
 /** MariaDB's own wording (include/mysqld_error.h) for what the store reports in Postgres terms. */
