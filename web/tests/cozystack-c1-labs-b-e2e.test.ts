@@ -354,6 +354,7 @@ describe.skipIf(!enabled)('c1.restore-orders', () => {
     });
     // Wrong path: the rows are not printed yet, so the goal waits.
     expect(await h.holds(lab, 'latest-restored')).toBe(false);
+    await h.until('the latest owner password in ~/.pgpass', async () => /^postgres-orders-latest-rw\.tenant-academy:5432:\*:app:/m.test(h.home.files['.pgpass'] ?? ''), 60_000);
     await h.run('psql -h postgres-orders-latest-rw.tenant-academy app');
     expect((await h.run('SELECT * FROM orders;')).out).toContain('(1 row)');
     await h.run('\\q');
