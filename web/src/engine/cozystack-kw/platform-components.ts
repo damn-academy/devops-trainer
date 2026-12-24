@@ -209,3 +209,48 @@ export const STUCK_KEYCLOAK_PREPARE: ({ kubectl: string[]; required?: boolean } 
   { kubectl: ['patch', 'package', 'cozystack.cozystack-platform', '--type', 'merge', '-p', '{"spec":{"components":{"platform":{"values":{"authentication":{"oidc":{"enabled":true}}}}}}}'], required: true },
   { wait: { args: ['get', 'hr', '-n', 'cozy-keycloak', 'keycloak', '-o', 'jsonpath={.status.conditions[?(@.type=="Ready")].message}'], match: 'failed early due to stalled resources', timeoutSec: 600 } },
 ];
+
+/**
+ * Deletion protection of Cozystack v1.8.0 (packages/core/platform/templates/
+ * deletion-protection.yaml:28–62): one ValidatingAdmissionPolicy that denies
+ * every DELETE, bound (action Deny) to objects labelled
+ * platform.cozystack.io/no-delete=true. On a fresh platform the label is on the
+ * namespaces cozy-system and tenant-root, on the HelmRelease tenant-root/
+ * tenant-root (cozystack-basics templates/tenant-root.yaml:7, :27, in the
+ * bundle's platform manifest) and on the two CRDs the operator installs itself,
+ * packages and packagesources (internal/crdinstall/install.go:92); golden 10.
+ * kube-apiserver of kube.wasm evaluates the policy itself; for applications the
+ * request reaches cozystack-api, whose admission chain runs the same policy.
+ */
+export const NO_DELETE = 'platform.cozystack.io/no-delete';
+export function guardrailObjects(): Obj[] {
+  const labels = { [NO_DELETE]: 'true' };
+  return [
+    {
+      apiVersion: 'admissionregistration.k8s.io/v1', kind: 'ValidatingAdmissionPolicy', metadata: { name: 'cozystack-no-delete-guardrail', labels },
+      spec: {
+        matchConstraints: { resourceRules: [{ apiGroups: ['*'], apiVersions: ['*'], operations: ['DELETE'], resources: ['*/*'], scope: '*' }] },
+        validations: [{ expression: 'false', message: 'Deletion blocked: object carries platform.cozystack.io/no-delete=true. To bypass, first remove the label: kubectl label <kind> <name> --namespace <ns> platform.cozystack.io/no-delete- (omit --namespace for cluster-scoped resources)' }],
+      },
+    },
+    { apiVersion: 'admissionregistration.k8s.io/v1', kind: 'ValidatingAdmissionPolicyBinding', metadata: { name: 'cozystack-no-delete-guardrail', labels }, spec: { policyName: 'cozystack-no-delete-guardrail', validationActions: ['Deny'], matchResources: { objectSelector: { matchLabels: labels } } } },
+  ];
+}
+
+/**
+ * Puts the guardrail in place when the policy is missing: on a fresh platform,
+ * and once on a platform saved before the tab had it. The labels go on with it;
+ * a label the learner removed later stays removed.
+ */
+export async function ensureGuardrail(kubectl: (args: string[], stdin?: string) => Promise<{ code: number; stdout: string; stderr: string }>, log: (s: string) => void = () => {}): Promise<void> {
+  const have = await kubectl(['get', 'validatingadmissionpolicy', 'cozystack-no-delete-guardrail', '-o', 'name']);
+  if (have.code === 0) return;
+  const r = await kubectl(['create', '-f', '-'], guardrailObjects().map((o) => JSON.stringify(o)).join('\n---\n'));
+  if (r.code !== 0) { log(`deletion protection: ${r.stderr || r.stdout}`); return; }
+  for (const args of [['namespace', 'cozy-system', 'tenant-root'], ['crd', 'packages.cozystack.io', 'packagesources.cozystack.io']]) {
+    const l = await kubectl(['label', '--overwrite', ...args, `${NO_DELETE}=true`]);
+    if (l.code !== 0) log(`deletion protection: ${l.stderr || l.stdout}`);
+  }
+  const hr = await kubectl(['label', '--overwrite', '-n', 'tenant-root', 'helmrelease', 'tenant-root', `${NO_DELETE}=true`]);
+  if (hr.code !== 0) log(`deletion protection: ${hr.stderr || hr.stdout}`);
+}

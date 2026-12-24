@@ -36,6 +36,7 @@ import { configureTenantRuntime, workerRuntime } from './tenantk8s/runtime';
 import { platformWorkloads } from './platform-pods';
 import { lazyCrds, splitCrds, type LazyCrds } from './crd-families';
 import { realmIdentities } from './keycloak';
+import { ensureGuardrail } from './platform-components';
 
 export const API_IP = '10.96.100.100';
 const PKI = '/etc/cozy/pki';
@@ -335,6 +336,7 @@ export async function bootCozystack(o: BootOptions): Promise<CozystackTab> {
   const saState = { async save() { return [...saTokens]; }, async load(data: unknown) { if (!Array.isArray(data)) throw new Error('invalid service account state'); for (const [k, t] of data as [string, string][]) { saTokens.set(k, t); saEndpoint(k, t); } } };
   registerState('e4-service-accounts', saState);
   if (o.restore && Object.hasOwn(o.restore.parts, 'e4-service-accounts')) await saState.load(o.restore.parts['e4-service-accounts']);
+  await ensureGuardrail(kubectl, log);
   const extensions = startExtensions({ client, kubectl, log, stepMs: o.stepMs });
   // The platform release's manifest: the chart's Packages and PackageSources as the bundle has them rendered.
   if (bundle.packages) seedInventory('cozy-system/cozystack-platform', platformManifest(bundle.packages));
