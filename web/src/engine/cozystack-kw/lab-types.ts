@@ -252,7 +252,7 @@ export interface CozyFacts {
   metrics?: { ns: string; app: string; peakCPU: number; peakMemory: number; peakDisk: number; peakWaiting?: number; currentDisk?: number }[];
   alerts?: import('./obs/metrics').Alert[];
   /** Applications the learner looked at on the Monitoring tab (`<ns>/<app>`), with the identity. */
-  monitoring?: { app: string; who: string; at: number }[];
+  monitoring?: { app: string; who: string; at: number; picked?: boolean }[];
   // E3: backup objects and verified restore provenance.
   backups?: { kind: string; namespace: string; name: string; app: string; phase: string; bucket: string; prefix: string }[];
   restores?: { source: string; target: string; dataMatched: boolean; at?: number }[];
@@ -367,7 +367,7 @@ export interface LabSetup {
   /** kubectl in a running tenant cluster (`front` in `tenant-academy`) as its administrator; code 1 when it does not run. */
   clusterKubectl(cluster: string, args: string[], stdin?: string, ns?: string): Promise<{ code: number; stdout: string; stderr: string }>;
   /** Polls `fn` every second until it is true; throws with `what` after `timeoutMs` (default 10 minutes). */
-  until(what: string, fn: () => Promise<boolean>, timeoutMs?: number): Promise<void>;
+  until(what: string | Bi, fn: () => Promise<boolean>, timeoutMs?: number): Promise<void>;
   /** The learner's home files (name → content), editable in place. */
   files: Record<string, string>;
   /** Goals of this lab the learner has already reached. */

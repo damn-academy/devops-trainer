@@ -211,6 +211,8 @@ type PaneT = import('../cloudlab/panes').Pane;
 export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
   let p: Platform | null = null;
   let pane: PaneT | null = null;
+  /** The tab of the panel the lab opens on. */
+  let firstTab: HTMLElement | undefined;
   let consoleView: { reload(): void; dispose(): void } | null = null;
   let contextLabel: HTMLElement | null = null;
   let shell: import('./shell').CozyShell | null = null;
@@ -306,6 +308,7 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
       for (const which of ['console', 'terminal', 'monitoring'] as const) {
         const b = h('button.ckl-tab', { type: 'button', role: 'tab', 'data-panel': which, 'aria-selected': String(which === first) }, t(which === 'console' ? L.console : which === 'monitoring' ? L.monitoring : L.terminal));
         b.addEventListener('click', () => showPanel(which));
+        if (which === first) firstTab = b;
         tabs.append(b);
       }
       void import('./console').then(({ mountConsole, CONSOLE_PATH }) => {
@@ -370,6 +373,10 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
       if (o.lab.panel === 'terminal') {
         pane?.refit();
         pane?.focus();
+      } else if (document.activeElement?.closest('.ckl-top')) {
+        // The window opened with the focus on its «back» button: typing a command and Enter there
+        // closed the lab (persona round 24.12.2026). The focus moves to the tab of the open panel.
+        firstTab?.focus();
       }
       await refresh();
       const timer = setInterval(() => void refresh(), 3000);
@@ -390,7 +397,11 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
       }
       const c = last && Date.now() - lastAt < 1500 ? last : await facts();
       lastAt = Date.now();
-      return { c, done, now: p!.record.clock(), since: session.opened[o.lab.id] ?? 0 };
+      const since = session.opened[o.lab.id] ?? 0;
+      // Commands typed before this lab was first prepared belong to other labs: a quota listed in the
+      // previous lab marked this lab's goal before the learner typed anything (persona round 24.12.2026).
+      const own = since ? { ...c, typed: c.typed.filter((x) => x.at >= since) } : c;
+      return { c: own, done, now: p!.record.clock(), since };
     },
 
     clock: () => p?.record.clock() ?? 0,

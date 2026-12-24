@@ -325,6 +325,21 @@ describe.skipIf(!enabled)('c1.restore-orders', () => {
     const mint = await h.run('kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-orders-restored.web/mint -f credential-request.json');
     const webPassword = /"password":\s*"([^"]+)"/.exec(mint.out)![1];
     await h.until('web signs in to the restored database', async () => { const r = await h.run(`PGPASSWORD=${webPassword} psql -h postgres-orders-restored-rw.tenant-academy -U web orders`); if (r.code === 0) await h.run('\\q'); return r.code === 0; }, 120_000);
+    // Personas 24.12.2026 (Leyla, Mira): web's session answers as PostgreSQL would. \l lists the owner's
+    // database app next to orders, \dt lists only the tables of orders (empty in this lab), and the orders
+    // of the lab, which live in app, are not visible from orders, qualified or not.
+    await h.run(`PGPASSWORD=${webPassword} psql -h postgres-orders-restored-rw.tenant-academy -U web orders`);
+    const dbs = (await h.run('\\l')).out;
+    expect(dbs).toMatch(/^ app\s+\| app\s/m);
+    expect(dbs).toMatch(/^ orders\s+\|/m);
+    expect((await h.run('\\dt')).out).toContain('Did not find any tables.');
+    expect((await h.run('SELECT * FROM orders;')).out).toContain('relation "orders" does not exist');
+    expect((await h.run('SELECT * FROM public.orders;')).out).toContain('relation "public.orders" does not exist');
+    await h.run('\\q');
+    // In the owner's database web is refused on the owner's table, as PostgreSQL refuses it.
+    await h.run(`PGPASSWORD=${webPassword} psql -h postgres-orders-restored-rw.tenant-academy -U web app`);
+    expect((await h.run('SELECT * FROM orders;')).out).toContain('permission denied for table orders');
+    await h.run('\\q');
     await h.reach(lab, 'restored-web');
     // A time past the last archived segment, into the existing target as on the stand: Running with the archive
     // checked and the target purged, then Failed with RecoveryConverged=False and RecoveryTargetUnreachable at the

@@ -1,9 +1,9 @@
 import { bi, t } from '../../../core/i18n';
-import type { Kube } from '../client';
+import type { Kube, Obj } from '../client';
 import { registerCommand } from '../ext';
 import { raiseLoad, samplePods, metricSeries, setWaiting } from './metrics';
 import { emitActivity, emitPostgresRecord } from './logs';
-import { configurePostgres, databaseFor, identifier, lockHolderPid, serverSettingOf, tableLocked } from '../psql';
+import { configurePostgres, databaseFor, databaseTransactionOpen, identifier, lockHolderPid, serverSettingOf, tableLocked } from '../psql';
 import { requestHttp } from '../net/curl';
 /** The statement each load client sends; PostgreSQL logs it (log_statement = mod) when it starts, before it waits for a lock. */
 export const LOAD_STATEMENT = 'INSERT INTO load_requests VALUES (now());';
@@ -108,6 +108,25 @@ export class LoadClients {
     return { rows, logged, waits };
   }
 }
+/**
+ * The table load_requests the clients of `load postgres` write into, in the database `dbname` of the
+ * cluster `key`. One PGlite serves every session of the cluster: while a psql session keeps a transaction
+ * open (a lock that should jam the load), the load must not commit it with a BEGIN … COMMIT of its own, or
+ * the lock goes and the clients write (personas 24.12.2026, exam task 8). The table then exists already, or
+ * is created inside that transaction.
+ */
+export async function prepareLoadTable(key: string, values: Obj, dbname: string, exists: boolean): Promise<void> {
+  const declared = Object.keys(values.databases ?? {});
+  const table = dbname === 'app' ? 'load_requests' : `${identifier(`db_${dbname}`)}.load_requests`;
+  const open = await databaseTransactionOpen(key);
+  if (!open && dbname !== 'app') await configurePostgres(key, values);
+  if (!exists) {
+    const create = `CREATE TABLE IF NOT EXISTS ${table} (at timestamptz DEFAULT now());`;
+    await (await databaseFor(key)).exec(dbname === 'app' ? create : open ? `SET ROLE ${identifier(`${dbname}_admin`)}; ${create} RESET ROLE;` : `BEGIN; SET LOCAL ROLE ${identifier(`${dbname}_admin`)}; ${create} COMMIT;`);
+  }
+  // A declared database app: the init script's grants (and its auto-grant event trigger) give the table to app_admin too.
+  if (!open && dbname === 'app' && declared.includes('app')) await configurePostgres(key, values);
+}
 const usage = 'load postgres <app> [-d db] [--clients N] --for 60s [&] | load http <url> --for 60s [&]';
 const help = bi('Создать нагрузку', 'Generate load'); // ru-review
 registerCommand({ names: ['load'], help: [[usage, t(help)]], async run(ctx, args, io) {
@@ -149,8 +168,7 @@ registerCommand({ names: ['load'], help: [[usage, t(help)]], async run(ctx, args
     if (dbname !== 'app' && !declared.includes(dbname)) { io.err(`load: FATAL:  database "${dbname}" does not exist\n`); return 1; }
     const key = `${ns}/${app}`;
     const table = dbname === 'app' ? 'load_requests' : `${identifier(`db_${dbname}`)}.load_requests`;
-    if (dbname !== 'app') await configurePostgres(key, values);
-    await (await databaseFor(key)).exec(dbname === 'app' ? 'CREATE TABLE IF NOT EXISTS load_requests (at timestamptz DEFAULT now());' : `BEGIN; SET LOCAL ROLE ${identifier(`${dbname}_admin`)}; CREATE TABLE IF NOT EXISTS ${table} (at timestamptz DEFAULT now()); COMMIT;`);
+    await prepareLoadTable(key, values, dbname, has(dbname));
     const pool = new LoadClients(clients);
     let logged: LoggedStatement[] = [];
     let waits: LockWait[] = [];
@@ -181,6 +199,9 @@ registerCommand({ names: ['load'], help: [[usage, t(help)]], async run(ctx, args
     };
   }
   try {
+    // The first round connects and prepares the table, which takes a while on a busy platform: say so before it
+    // (personas 24.12.2026: `load … &` stayed silent for some 40 seconds and read as a hung terminal).
+    io.out(`${t(bi('load: подключаемся к', 'load: connecting to'))} ${args[1]}…\n`); // ru-review
     if (!await perform()) { io.err(t(bi('load: Postgres недоступен\n', 'load: Postgres is unavailable\n'))); return 1; } // ru-review
     let unavailable = false;
     let wasBlocked = blocked;

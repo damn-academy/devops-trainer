@@ -263,6 +263,11 @@ describe.skipIf(!enabled)('C1 labs end to end', () => {
       await h.reach(lab, 'primary-found', 30_000);
       await h.run(`node fail ${primaryNode}`);
       await h.reach(lab, 'failed-over', 600_000);
+      // As on a real cluster (persona round 24.12.2026): the pod on the powered-off server keeps 1/1 Running in
+      // `kubectl get pods`, because only its kubelet updates container statuses, while the node lifecycle
+      // controller sets its Ready condition to False; the lab text names that condition.
+      const conditions = `kubectl get pods -n tenant-academy -l cnpg.io/cluster=postgres-orders -o custom-columns=NAME:.metadata.name,NODE:.spec.nodeName,READY:.status.conditions[?(@.type=="Ready")].status`;
+      await h.until('the pod on the powered-off node is not Ready', async () => new RegExp(`\\s${primaryNode}\\s+False\\b`).test((await h.run(conditions)).out), 300_000);
       const picks = [0, 1, 2].map(async (i) => h.pick(lab, 'c1.failover-service/gap', i));
       expect((await Promise.all(picks)).filter(Boolean).length).toBe(1);
       await h.reach(lab, 'gap-length', 30_000);

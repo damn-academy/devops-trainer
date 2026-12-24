@@ -26,7 +26,7 @@ export function mountMonitoring(el: HTMLElement, tab: CozystackTab, identity: ()
       for (const app of new Set(visible.map((m) => `${m.ns}/${m.app}`))) filter.append(h('option', { value: app }, app));
       filter.value = [...filter.options].some((o) => o.value === selected) ? selected : '';
       // A lab goal can ask that the learner looked at an application's charts.
-      if (filter.value && filter.value !== lastViewed && !document.hidden && el.offsetParent !== null) { lastViewed = filter.value; recordMonitoringView(filter.value, who.id); }
+      if (filter.value && filter.value !== lastViewed && !document.hidden && el.offsetParent !== null) { lastViewed = filter.value; recordMonitoringView(filter.value, who.id, Date.now(), true); }
       // «All applications» shows every chart too: each application on it counts as looked at, once
       // per showing (personas C1 round 2: «PVC 100.0%» seen there did not count).
       if (!filter.value && !document.hidden && el.offsetParent !== null) {

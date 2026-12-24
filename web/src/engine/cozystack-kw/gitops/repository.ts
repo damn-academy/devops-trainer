@@ -30,7 +30,8 @@ export class RepositoryWorkspace {
     return this.seeded ??= this.server.repos.has('team') ? Promise.resolve() : this.server.seed('team', { 'README.md': '# Team applications\n' }, 'Initialize team repository', 'Academy Team <team@example.org>');
   }
   path(file: string): string {
-    const abs = this.fs.resolve(file);
+    // The prompt names the user (erin@cozystack): /home/<user>/… is this home directory too.
+    const abs = this.fs.resolve(file.replace(/^\/home\/[a-z][a-z0-9_-]*(?=\/|$)/, HOME));
     if (!abs.startsWith(HOME + '/')) throw new Error('path must be inside the home directory');
     return abs.slice(HOME.length + 1);
   }

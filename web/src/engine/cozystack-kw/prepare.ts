@@ -171,7 +171,8 @@ export function labSetup(p: LabHome, lab: CozyLab, say: (s: string) => void): La
       if (!c || c.phase !== 'Ready') return { code: 1, stdout: '', stderr: `cluster ${cluster} is not running\n` };
       return c.endpoint.kubectl(args, stdin);
     },
-    async until(what, fn, timeoutMs = 600_000) {
+    async until(label, fn, timeoutMs = 600_000) {
+      const what = typeof label === 'string' ? label : t(label);
       const end = Date.now() + timeoutMs;
       let n = 0;
       for (;;) {

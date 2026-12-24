@@ -455,7 +455,10 @@ describe.skipIf(!enabled)('C1 labs: every lab reaches its goals', () => {
       const lab = await start('c1.load-alert');
       const { recordMonitoringView } = await import('../src/engine/cozystack-kw/obs/metrics');
       // The Monitoring tab shows the application (obs/panel.ts records the view).
+      // Seen among «All applications» (the tab the lab opens on) it does not count; picked in the list it does.
       recordMonitoringView('tenant-academy/postgres-orders', 'academy-admin');
+      await notYet(lab, 'idle-seen');
+      recordMonitoringView('tenant-academy/postgres-orders', 'academy-admin', Date.now(), true);
       await reach(lab, 'idle-seen');
       const bg = await run('load postgres orders --clients 400 --for 300s &');
       expect(bg.code, bg.out).toBe(0);

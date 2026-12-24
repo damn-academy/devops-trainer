@@ -19,7 +19,7 @@ import { openVmConsole } from './vm/runtime';
 import { Editor } from '../cloudlab/gitops/editor';
 import { newRecorder, orderedByKubectl, remember, type Recorder } from './record';
 import { accountName, checkPassword, recordConnection, wasManagedAccount } from './credentials';
-import { findRoute, resolveName } from './net/routes';
+import { allRoutes, findRoute, resolveName } from './net/routes';
 import { bi, t, type Bi } from '../../core/i18n';
 import { extensionCommand, extensionCommands, type CommandCtx } from './ext';
 import './extensions';
@@ -27,6 +27,7 @@ import { Contexts, type ClusterEndpoint } from './tenantk8s/contexts';
 import { outputRedirect, base64Filter } from './tenantk8s/pipes';
 import { workspace } from './gitops/repository';
 import { sed, sedArgs, sedFilter } from './sed';
+import { jqFilter } from './jq';
 
 const DIM = '\x1b[2m';
 const BOLD = '\x1b[1m';
@@ -332,6 +333,14 @@ export class CozyShell implements Machine {
     const fed = (x: ShellIO): ShellIO => (stdin === undefined ? x : { ...x, stdin });
     if (stages.length === 1) code = await this.one(this.split(stages[0]), fed(output), stdin);
     else {
+      // A command the terminal cannot run after a pipe is refused before the line starts: otherwise the
+      // first command would run (a mint, say) and its output would be lost (personas 24.12.2026).
+      const runs = (c: string | undefined) => c !== undefined && (['kubectl', 'k', 'base64', 'sed', 'jq'].includes(c) || (() => { try { return filter([c], '') !== null; } catch { return true; } })());
+      const unknown = stages.slice(1).map((st) => this.split(st)[0]).find((c) => !runs(c));
+      if (unknown !== undefined) {
+        tee.err(`${unknown}: only kubectl, base64, sed, jq, grep, head, tail, wc and sort work after a pipe here; nothing was run\n`);
+        return 127;
+      }
       let buf = '';
       const cap: ShellIO = { ...io, out: (s) => { buf += s; }, err: (s) => tee.err(s), clear: () => {} };
       code = await this.one(this.split(stages[0]), fed(cap), stdin);
@@ -345,10 +354,10 @@ export class CozyShell implements Machine {
           continue;
         }
         let r: string | null;
-        try { r = base64Filter(argv, buf) ?? sedFilter(argv, buf) ?? filter(argv, buf); }
+        try { r = base64Filter(argv, buf) ?? sedFilter(argv, buf) ?? jqFilter(argv, buf) ?? filter(argv, buf); }
         catch (e) { tee.err(`${(e as Error).message}\n`); code = 1; buf = ''; break; }
         if (r === null) {
-          tee.err(`${argv[0]}: only kubectl, base64, sed, grep, head, tail, wc and sort work after a pipe here\n`);
+          tee.err(`${argv[0]}: only kubectl, base64, sed, jq, grep, head, tail, wc and sort work after a pipe here\n`);
           code = 127;
           buf = '';
           break;
@@ -467,11 +476,16 @@ export class CozyShell implements Machine {
         return code;
       }
       case 'cp': {
-        const [from, to] = args.filter((a) => !a.startsWith('-')).map((f) => workspace.path(f));
+        // GNU cp: a target that is a directory (or ends with /) receives the file under its own name.
+        const raw = args.filter((a) => !a.startsWith('-'));
+        const [from, to] = raw.map((f) => workspace.path(f));
         const t = from === undefined ? undefined : this.files()[from];
         if (!from || !to) { io.err('usage: cp <from> <to>\n'); return 1; }
-        if (t === undefined) { io.err(`cp: cannot stat '${from}': No such file or directory\n`); return 1; }
-        this.files()[to] = t;
+        if (t === undefined) { io.err(`cp: cannot stat '${raw[0]}': No such file or directory\n`); return 1; }
+        workspace.pullFiles(this.files());
+        const dir = workspace.fs.isDir(workspace.fs.resolve(raw[1]));
+        if (!dir && raw[1].endsWith('/')) { io.err(`cp: cannot create regular file '${raw[1]}': Not a directory\n`); return 1; }
+        this.files()[dir ? `${to}/${from.split('/').pop()}` : to] = t;
         return 0;
       }
       case 'nano':
@@ -1011,6 +1025,12 @@ export class CozyShell implements Machine {
     }
     const external = resolveName(host);
     const tcp = external ? findRoute(host, external, port)?.tcp : undefined;
+    // An address of the pool that nothing serves any more (the external Service of a database was deleted) is not
+    // announced by MetalLB in L2 mode, so the client gets no answer at all, as curl does in net/curl.ts.
+    if (external && /^\d+\.\d+\.\d+\.\d+$/.test(host) && external.startsWith('192.168.100.') /* net/controller.ts POOL */ && !allRoutes().some((r) => r.ip === external)) {
+      io.err(`psql: error: connection to server at "${host}", port ${port} failed: Connection timed out\n\tIs the server running on that host and accepting TCP/IP connections?\n`);
+      return 2;
+    }
     if ((external && tcp?.protocol !== 'postgres') || port !== 5432) {
       io.err(`psql: error: connection to server at "${host}" (${external ?? host}), port ${port} failed: Connection refused\n\tIs the server running on that host and accepting TCP/IP connections?\n`);
       return 2;
@@ -1057,6 +1077,8 @@ export class CozyShell implements Machine {
     const template = await this.tab.client.getOr(`/apis/cozystack.io/v1alpha1/namespaces/${ns}/credentialtemplates/${cluster}.${accountName(user)}`);
     const managed = !!template || wasManagedAccount(ns, cluster, user);
     // libpq reads a password it was not given from ~/.pgpass: host:port:database:username:password, * matches anything.
+    // An empty one counts as not given (connectOptions2: pgpass NULL or ""), so `export PGPASSWORD=` leaves the file in use.
+    if (password === '') password = undefined;
     password ??= pgpass(this.files()['.pgpass'], host, port, db || user, user);
     if (user === 'app' && !managed && !this.o.trustDatabaseOwner) {
       // CloudNativePG's default pg_hba rule `host all all all scram-sha-256` (postgresql_conf, 1.30): the owner `app`
@@ -1110,18 +1132,21 @@ export class CozyShell implements Machine {
       io.err(`psql: error: connection to server at "${host}" (${ip}), port 5432 failed: FATAL:  database "${database}" does not exist\n`);
       return 2;
     }
-    if (declared) await configurePostgres(`${ns}/${cluster}`, values);
+    // A user of the application works with its own rights in whichever database it signs in to
+    // (the owner's database app included), so its role must exist before the session starts.
+    const ownRole = user !== 'app' && user !== 'postgres' && (declared || !!values.users?.[user]);
+    if (declared || ownRole) await configurePostgres(`${ns}/${cluster}`, values);
     if (user === 'app' && !managed) recordConnection({ ns, app, kind: 'Postgres', user, result: 'ok', tls, address: host });
     if (command !== undefined) {
       // psql -c: one command, its result, and psql exits with 1 when the server returned an error.
-      const session = psqlSession(`${ns}/${cluster}`, user, database, host, declared && user !== 'app');
+      const session = psqlSession(`${ns}/${cluster}`, user, database, host, ownRole);
       const r = await session.line(/;\s*$/.test(command) || command.trim().startsWith('\\') ? command : `${command};`);
       if (/^ERROR:/m.test(r.out)) { io.err(r.out); return 1; }
       io.out(r.out);
       return 0;
     }
     // psql prints the TLS parameters of the session after its banner (shown when the learner chose an sslmode).
-    await this.open(`${ns}/${cluster}`, user, database, host, io, declared && user !== 'app', tls && !!sslmode);
+    await this.open(`${ns}/${cluster}`, user, database, host, io, ownRole, tls && !!sslmode);
     return 0;
   }
 

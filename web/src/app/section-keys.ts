@@ -64,6 +64,9 @@ export function installSectionKeys(root: HTMLElement, lessonId: string): () => v
     const dir = sectionStep(e);
     if (!dir || e.defaultPrevented || !root.isConnected) return;
     if (ownsKeys(e.target as Element | null) || ownsKeys(document.activeElement)) return;
+    // A lab workspace or another modal window over the lesson keeps its keys: typed while its console
+    // panel had no focus, they scrolled the lesson behind it (persona round 24.12.2026).
+    if (document.querySelector('.ckl-overlay, [aria-modal="true"]')) return;
     const secs = navStops(root);
     const i = targetSection(secs.map((s) => s.getBoundingClientRect().top), dir);
     if (i < 0) return;
