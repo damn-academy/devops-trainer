@@ -31,6 +31,7 @@
 | `cnpg.ts` | эмулятор CloudNativePG и статус WorkloadMonitor |
 | `kubevirt.ts` | эмуляторы CDI и KubeVirt, живая миграция |
 | `quota.ts` | контроллер квот тенантов из cozystack-controller: пулы иерархической квоты и объекты `tenant-quota-allocated` (отказ при приёме заказа даёт настоящий cozystack-api) |
+| `keycloak.ts` | keycloak-operator (EDP 1.32.0) и realm `cozy`: ClusterKeycloakRealm, KeycloakClient, KeycloakRealmGroup (по четыре на тенант, из чарта тенанта) и KeycloakRealmUser; `kcadm.sh` в поде Keycloak; каждый пользователь realm становится учётной записью, права которой RBAC определяет по её группам. CRD лежат в `keycloak-crds.ts` (их собирает `scripts/keycloak-crds.mjs`) |
 | `credentials.ts` | контроллер учётных записей из cozystack-controller: Secret учётной записи для каждого пользователя приложения и его запись в статусе CredentialTemplate (сами mint и revoke обслуживает настоящий cozystack-api); проверка пароля в `psql` вкладки по SCRAM-SHA-256 |
 | `platform-pods.ts` | собственные DaemonSet и Deployment платформы с запросами ресурсов, чтобы узлы показывали, сколько платформа занимает до первого заказа |
 | `packages.ts` | статус пакетов Package и PackageSource платформы, который при загрузке записывается так, как его пишет оператор пакетов |
