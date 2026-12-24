@@ -127,6 +127,15 @@ if (token) {
     await context.setExtraHTTPHeaders({ Authorization: 'Bearer ' + token });
     await page.goto(base + 'admin?type=report');
     await expect(page.locator('body')).toContainText(marker);
+    // Close the report this check just sent, so the admin list keeps only
+    // learners' messages under "new".
+    await page.getByRole('link', { name: new RegExp(marker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')) }).click();
+    const form = page.locator('article form');
+    await form.locator('select[name="status"]').selectOption('wontfix');
+    await form.locator('input[name="fixedBuild"]').fill('');
+    await form.locator('textarea[name="note"]').fill('Closed by the deployment smoke check.');
+    await form.locator('button').click();
+    await expect(page.locator('article form select[name="status"]')).toHaveValue('wontfix');
   });
 }
 
