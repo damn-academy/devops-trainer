@@ -61,11 +61,11 @@ VMInstance  ->  Velero/cozy-default-velero-vminstance
 VMDisk  ->  Velero/cozy-default-velero-vmdisk`;
 
 /** stand-luks-2026-12-24/04: what the Kafka backup holds after five messages went into topic orders. */
-const KAFKA = `$ aws s3 cp s3://bucket-…/tenant-cozystand-brokers/events/events-adhoc/kafka-metadata.txt -
+const KAFKA = `$ kubectl exec -n tenant-cozystand-brokers s3get -- aws --endpoint-url https://s3.workshop.aenix.io s3 cp s3://bucket-7c1457c2-9338-4ae3-ab1a-e46faeaf620e/tenant-cozystand-brokers/events/events-adhoc/kafka-metadata.txt -
 T	orders	3	1
 C	orders	retention.ms	86400000
 
-$ aws s3 cp s3://bucket-…/tenant-cozystand-brokers/events/events-adhoc/kafka-metadata.txt - | grep -c -E 'order-[0-9]'
+$ kubectl exec -n tenant-cozystand-brokers s3get -- aws --endpoint-url https://s3.workshop.aenix.io s3 cp s3://bucket-7c1457c2-9338-4ae3-ab1a-e46faeaf620e/tenant-cozystand-brokers/events/events-adhoc/kafka-metadata.txt - | grep -c -E 'order-[0-9]'
 0
 [exit code 1]`;
 

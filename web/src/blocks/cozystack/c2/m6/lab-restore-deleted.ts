@@ -33,7 +33,7 @@ export const labRestoreDeleted: Lesson = {
   sections: [
     text(
       'why',
-      'Восстановление проверяют на учебной платформе до того, как оно понадобится по-настоящему, потому что в день аварии каждая минута простоя клиента стоит денег, а ошибки в порядке действий отнимают именно эти минуты.',
+      'Восстановление проверяют на учебной платформе до того, как оно понадобится на работающей платформе, потому что в день аварии каждая минута простоя клиента стоит денег, а ошибки в порядке действий отнимают эти минуты.',
       'Restoring is practised on a training platform before it is needed in earnest, because on the day of an outage every minute of the customer’s downtime costs money, and mistakes in the order of steps take exactly those minutes.',
       'hook',
     ),

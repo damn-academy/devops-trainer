@@ -45,16 +45,17 @@ spec:
   backupRef: {name: legacy-1}
   options: {targetNamespace: tenant-c2rec-acme-dev}
 
-$ kubectl get restorejob -n tenant-c2rec-acme legacy-to-dev -o jsonpath='{.status.phase}{"\\n"}'
-Succeeded
+
+$ kubectl get restorejob -n tenant-c2rec-acme legacy-to-dev -o jsonpath='{.status.phase}  {.status.message}{"\\n"}'
+Succeeded  
 
 $ kubectl get vmi -n tenant-c2rec-acme -o wide
 NAME                 AGE     PHASE     IP             NODENAME   READY   LIVE-MIGRATABLE   PAUSED
-vm-instance-legacy   9m16s   Running   10.244.7.104   ws3        True    True
+vm-instance-legacy   9m16s   Running   10.244.7.104   ws3        True    True              
 
-$ kubectl get vmi -n tenant-c2rec-acme-dev -o wide
+$ sleep 45; kubectl get vmi -n tenant-c2rec-acme-dev -o wide; kubectl get vmi -n tenant-c2rec-acme-dev vm-instance-legacy -o jsonpath='{.metadata.annotations.ovn\\.kubernetes\\.io/mac_address}{"\\n"}'; kubectl get vmi -n tenant-c2rec-acme vm-instance-legacy -o jsonpath='{.metadata.annotations.ovn\\.kubernetes\\.io/mac_address}{"\\n"}'
 NAME                 AGE    PHASE     IP             NODENAME   READY   LIVE-MIGRATABLE   PAUSED
-vm-instance-legacy   115s   Running   10.244.7.125   ws4        True    True
+vm-instance-legacy   115s   Running   10.244.7.125   ws4        True    True              
 
 $ kubectl get resourcequota -n tenant-c2rec-acme-dev
 NAME           REQUEST                                                                                                     LIMIT                                       AGE
@@ -69,7 +70,8 @@ spec:
   backupRef: {name: legacy-1}
   options: {targetNamespace: tenant-c2rec-orders}
 
-$ kubectl get restorejob -n tenant-c2rec-acme legacy-to-sib -o jsonpath='{.status.phase}  {.status.message}{"\\n"}'
+
+$ sleep 20; kubectl get restorejob -n tenant-c2rec-acme legacy-to-sib -o jsonpath='{.status.phase}  {.status.message}{"\\n"}'
 Failed  target namespace "tenant-c2rec-orders" is not within tenant "tenant-c2rec-acme"; a cross-tenant restore is not allowed`;
 
 export const restoreOtherTenant: Lesson = {

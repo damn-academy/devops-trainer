@@ -61,13 +61,15 @@ nats-rd   24m   True    Helm install succeeded for release cozy-system/nats-rd.v
 const KEEP = `$ kubectl patch package cozystack.cozystack-platform --type merge -p '{"spec":{"components":{"platform":{"values":{"bundles":{"disabledPackages":["cozystack.nats-application"]}}}}}}'
 package.cozystack.io/cozystack.cozystack-platform patched
 
-$ kubectl get package cozystack.nats-application -o yaml | head -6
+$ kubectl get package cozystack.nats-application -o yaml | head -30
 apiVersion: cozystack.io/v1alpha1
 kind: Package
 metadata:
   annotations:
     helm.sh/resource-policy: keep
     meta.helm.sh/release-name: cozystack-platform
+    meta.helm.sh/release-namespace: cozy-system
+  creationTimestamp: "2026-12-24T18:30:39Z"
 
 $ kubectl api-resources --api-group=apps.cozystack.io | grep -i nats
 natses                              apps.cozystack.io/v1alpha1   true         NATS`;
@@ -80,9 +82,14 @@ $ kubectl get nats -n tenant-root
 error: the server doesn't have a resource type "nats"
 [exit code 1]
 
-$ kubectl get hr -n tenant-root | grep nats; kubectl get pods -n tenant-root | grep nats
+$ kubectl get hr -n tenant-root; kubectl get pods -n tenant-root | grep nats
+NAME                         AGE     READY     STATUS
+bucket-cozy-backups          10m     True      Helm install succeeded for release tenant-root/bucket-cozy-backups.v1 with chart bucket@0.0.0+05f500024cc2
+bucket-cozy-backups-system   10m     True      Helm upgrade succeeded for release tenant-root/bucket-cozy-backups-system.v3 with chart cozy-bucket@0.0.0+7d1b8358234e
+info                         10m     True      Helm install succeeded for release tenant-root/info.v1 with chart info@0.0.0+9292d850349d
 nats-events                  8m38s   Unknown   Running 'install' action with timeout of 10m0s
 nats-events-system           8m37s   Unknown   Running 'install' action with timeout of 10m0s
+tenant-root                  10m     True      Helm install succeeded for release tenant-root/tenant-root.v1 with chart tenant@0.0.0+9aa47a033229
 nats-events-0                             2/3     Running   0          8m36s
 nats-events-box-76df989779-t9mpx          1/1     Running   0          8m36s`;
 

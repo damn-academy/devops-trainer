@@ -82,13 +82,22 @@ package.cozystack.io/cozystack.vm-default-images created
 $ kubectl patch package cozystack.cozystack-platform --type merge -p '{"spec":{"components":{"platform":{"values":{"bundles":{"enabledPackages":["cozystack.vm-default-images"]}}}}}}'
 package.cozystack.io/cozystack.cozystack-platform patched
 
-# +30s  dv: vm-default-images-alpine-3.21:Pending:N/A
-# +45s  dv: vm-default-images-alpine-3.21:ImportScheduled:N/A
-# +135s dv: vm-default-images-alpine-3.21:Succeeded:100.0%
+# +15s platform: True | pkg: True | images: alpine-3.21 | dv: 
+# +30s platform: True | pkg: True | images: alpine-3.21 | dv: vm-default-images-alpine-3.21:Pending:N/A 
+# +45s platform: True | pkg: True | images: alpine-3.21 | dv: vm-default-images-alpine-3.21:ImportScheduled:N/A 
+# +60s platform: True | pkg: True | images: alpine-3.21 | dv: vm-default-images-alpine-3.21:ImportScheduled:N/A 
+# +75s platform: True | pkg: True | images: alpine-3.21 | dv: vm-default-images-alpine-3.21:ImportScheduled:N/A 
+# +90s platform: True | pkg: True | images: alpine-3.21 | dv: vm-default-images-alpine-3.21:ImportScheduled:N/A 
+# +105s platform: True | pkg: True | images: alpine-3.21 | dv: vm-default-images-alpine-3.21:ImportScheduled:N/A 
+# +120s platform: True | pkg: True | images: alpine-3.21 | dv: vm-default-images-alpine-3.21:ImportScheduled:N/A 
+# +135s platform: True | pkg: True | images: alpine-3.21 | dv: vm-default-images-alpine-3.21:Succeeded:100.0% 
 
-$ kubectl get dv -n cozy-public
-NAME                            PHASE       PROGRESS   RESTARTS   AGE
-vm-default-images-alpine-3.21   Succeeded   100.0%                2m4s`;
+$ kubectl get dv,pvc -n cozy-public
+NAME                                                       PHASE       PROGRESS   RESTARTS   AGE
+datavolume.cdi.kubevirt.io/vm-default-images-alpine-3.21   Succeeded   100.0%                2m4s
+
+NAME                                                  STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/vm-default-images-alpine-3.21   Bound    pvc-35e42a23-b92d-4654-ac4f-5d6b7f68d551   1Gi        RWX            replicated     <unset>                 2m4s`;
 
 /** stand-c2-2026-12-24/08: a disk from the collection and one from a missing image. */
 const DISKS = `$ cat disk-img.yaml
@@ -100,11 +109,25 @@ spec:
   storage: 2Gi
   storageClass: replicated
 
-$ kubectl get dv -n tenant-root vm-disk-from-image -o jsonpath='{.spec.source}{"\\n"}'
+$ kubectl get vmdisk -n tenant-root from-image; kubectl get dv -n tenant-root vm-disk-from-image -o jsonpath='{.spec.source}{"\\n"}'
+NAME         READY   WORKLOADS   AGE   VERSION
+from-image   True    True        30s   aea640fb39be
 {"pvc":{"name":"vm-default-images-alpine-3.21","namespace":"cozy-public"}}
 
-$ kubectl get hr -n tenant-root vm-disk-from-missing -o jsonpath='{.status.conditions[?(@.type=="Ready")].message}{"\\n"}'
-Helm install failed for release tenant-root/vm-disk-from-missing with chart vm-disk@0.0.0+aea640fb39be: execution error at (vm-disk/templates/dv.yaml:43:12): source.image "ubuntu-24.04": golden image "vm-default-images-ubuntu-24.04" not found in cozy-public, so a clone of it would never start. Check the image name, or ask the platform administrator to add cozystack.vm-default-images to bundles.enabledPackages.`;
+$ kubectl apply -f - <<'Y'
+apiVersion: apps.cozystack.io/v1alpha1
+kind: VMDisk
+metadata: {name: from-missing, namespace: tenant-root}
+spec: {source: {image: {name: ubuntu-24.04}}, storage: 2Gi, storageClass: replicated}
+Y
+vmdisk.apps.cozystack.io/from-missing created
+
+$ sleep 30; kubectl get vmdisk -n tenant-root from-missing; kubectl get hr -n tenant-root vm-disk-from-missing -o jsonpath='{.status.conditions[?(@.type=="Ready")].message}{"\\n"}'; kubectl get dv -n tenant-root vm-disk-from-missing --no-headers
+NAME           READY   WORKLOADS   AGE   VERSION
+from-missing   False   <none>      30s   aea640fb39be
+Helm install failed for release tenant-root/vm-disk-from-missing with chart vm-disk@0.0.0+aea640fb39be: execution error at (vm-disk/templates/dv.yaml:43:12): source.image "ubuntu-24.04": golden image "vm-default-images-ubuntu-24.04" not found in cozy-public, so a clone of it would never start. Check the image name, or ask the platform administrator to add cozystack.vm-default-images to bundles.enabledPackages.
+Error from server (NotFound): datavolumes.cdi.kubevirt.io "vm-disk-from-missing" not found
+[exit code 1]`;
 
 export const defaultImages: Lesson = {
   id: `${BLOCK}.default-images`,

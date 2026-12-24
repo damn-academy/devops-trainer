@@ -82,23 +82,23 @@ $ kubectl get vm -n tenant-root vm-instance-custom -o jsonpath='{.status.instanc
 {"controllerRevisionRef":{"name":"vm-instance-custom-x1.medium-v1beta1-f1322b51-e2a5-4611-b83c-df0fe3b7c8e8-1"},"kind":"VirtualMachineClusterInstancetype","name":"x1.medium"}`;
 
 /** stand-c2-2026-12-24/08: an unknown type, a partial size and a full size. */
-const REFUSALS = `$ kubectl get vminstance -n tenant-root
+const REFUSALS = `$ sleep 60; kubectl get vminstance -n tenant-root
 NAME      READY   WORKLOADS   AGE   VERSION
 custom    True    False       60s   7a8ac962c5cb
 partial   False   <none>      60s   7a8ac962c5cb
 sized     True    False       60s   7a8ac962c5cb
 unknown   False   <none>      60s   7a8ac962c5cb
 
-$ kubectl get hr -n tenant-root vm-instance-unknown -o jsonpath='{.status.conditions[?(@.type=="Ready")].message}{"\\n"}'
-Helm install failed for release tenant-root/vm-instance-unknown with chart vm-instance@0.0.0+7a8ac962c5cb: execution error at (vm-instance/templates/vm.yaml:7:6): Specified instanceType does not exist in the cluster: u1.huge
+$ kubectl get hr -n tenant-root vm-instance-unknown -o jsonpath='{.status.conditions[?(@.type=="Ready")].status} {.status.conditions[?(@.type=="Ready")].message}{"\\n"}'
+False Helm install failed for release tenant-root/vm-instance-unknown with chart vm-instance@0.0.0+7a8ac962c5cb: execution error at (vm-instance/templates/vm.yaml:7:6): Specified instanceType does not exist in the cluster: u1.huge
 
-$ kubectl get hr -n tenant-root vm-instance-partial -o jsonpath='{.status.conditions[?(@.type=="Ready")].message}{"\\n"}'
-Helm install failed for release tenant-root/vm-instance-partial with chart vm-instance@0.0.0+7a8ac962c5cb: execution error at (vm-instance/templates/vm.yaml:5:21): instanceType "u1.medium" cannot be combined with a resources block that sizes the VM only in part. Sizing came from resources.memory, but not from resources.cpu, resources.sockets. resources.cpu and resources.sockets size the VM only when both are set to whole numbers. KubeVirt rejects a VirtualMachine that carries an instancetype matcher together with explicit domain cpu or memory, so either give resources.cpu, resources.sockets and resources.memory values that all size the VM, or clear resources.memory and let the instance type size it.
+$ kubectl get hr -n tenant-root vm-instance-partial -o jsonpath='{.status.conditions[?(@.type=="Ready")].status} {.status.conditions[?(@.type=="Ready")].message}{"\\n"}'
+False Helm install failed for release tenant-root/vm-instance-partial with chart vm-instance@0.0.0+7a8ac962c5cb: execution error at (vm-instance/templates/vm.yaml:5:21): instanceType "u1.medium" cannot be combined with a resources block that sizes the VM only in part. Sizing came from resources.memory, but not from resources.cpu, resources.sockets. resources.cpu and resources.sockets size the VM only when both are set to whole numbers. KubeVirt rejects a VirtualMachine that carries an instancetype matcher together with explicit domain cpu or memory, so either give resources.cpu, resources.sockets and resources.memory values that all size the VM, or clear resources.memory and let the instance type size it.
 
-$ kubectl get vm -n tenant-root -o custom-columns=NAME:.metadata.name,INSTANCETYPE:.spec.instancetype.name,CPU:.spec.template.spec.domain.cpu.cores,SOCKETS:.spec.template.spec.domain.cpu.sockets
-NAME                 INSTANCETYPE   CPU      SOCKETS
-vm-instance-custom   x1.medium      <none>   <none>
-vm-instance-sized    <none>         2        1`;
+$ kubectl get vm -n tenant-root -o custom-columns=NAME:.metadata.name,INSTANCETYPE:.spec.instancetype.name,CPU:.spec.template.spec.domain.cpu.cores,SOCKETS:.spec.template.spec.domain.cpu.sockets,MEMORY:.spec.template.spec.domain.memory.guest
+NAME                 INSTANCETYPE   CPU      SOCKETS   MEMORY
+vm-instance-custom   x1.medium      <none>   <none>    <none>
+vm-instance-sized    <none>         2        1         <none>`;
 
 export const instanceTypes: Lesson = {
   id: `${BLOCK}.instance-types`,

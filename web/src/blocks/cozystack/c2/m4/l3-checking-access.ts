@@ -76,18 +76,20 @@ EOF
 true
 # the same with tenant-c2rec-acme-dev-view: false`;
 
-/** stand-c2-2026-12-24/02, cut to the first lines of a stock platform. */
-const LIST = `$ kubectl auth can-i --list --as=u@example.org --as-group=tenant-c2rec-acme-dev-use --as-group=system:authenticated -n tenant-c2rec-acme-dev
-Resources                                  Non-Resource URLs   Resource Names   Verbs
-endpoints                                  []                  []               [get list watch]
-events                                     []                  []               [get list watch]
-pods                                       []                  []               [get list watch]
-resourcequotas                             []                  []               [get list watch]
-services                                   []                  []               [get list watch]
-*.apps.cozystack.io                        []                  []               [get list watch]
-backupjobs.backups.cozystack.io            []                  []               [get list watch]
-restorejobs.backups.cozystack.io           []                  []               [get list watch]
-tenantsecrets.core.cozystack.io            []                  []               [get list watch]
+/** stand-c2-2026-12-24/02, verbatim lines; … marks lines left out (other API groups). */
+const LIST = `$ kubectl auth can-i --list --as=u@example.org --as-group=tenant-c2rec-acme-dev-use --as-group=system:authenticated -n tenant-c2rec-acme-dev | grep -v -E '^(selfsubject|\\[|  )' | head -40
+Resources                                                      Non-Resource URLs   Resource Names   Verbs
+endpoints                                                      []                  []               [get list watch]
+events                                                         []                  []               [get list watch]
+persistentvolumes                                              []                  []               [get list watch]
+pods                                                           []                  []               [get list watch]
+resourcequotas                                                 []                  []               [get list watch]
+services                                                       []                  []               [get list watch]
+…
+*.apps.cozystack.io                                            []                  []               [get list watch]
+backupjobs.backups.cozystack.io                                []                  []               [get list watch]
+restorejobs.backups.cozystack.io                               []                  []               [get list watch]
+tenantsecrets.core.cozystack.io                                []                  []               [get list watch]
 …`;
 
 /** stand-c2-2026-12-24/02: the tenant's service account. */

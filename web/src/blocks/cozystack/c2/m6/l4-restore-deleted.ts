@@ -54,10 +54,10 @@ export const RESTORE_QUIZ: QuizItem[] = [
 ];
 
 /** stand-c2-2026-12-24/03: the database deleted, the backups in place, the first restore refused. */
-const DELETED = `$ kubectl delete postgres -n tenant-c2rec-acme shop
+const DELETED = `$ kubectl --as=ops@acme.example.net --as-group=tenant-c2rec-acme-super-admin --as-group=system:authenticated delete postgres -n tenant-c2rec-acme shop
 postgres.apps.cozystack.io "shop" deleted from tenant-c2rec-acme namespace
 
-$ kubectl get postgres,pvc -n tenant-c2rec-acme; kubectl get backups -n tenant-c2rec-acme
+$ sleep 60; kubectl get postgres,pvc -n tenant-c2rec-acme; kubectl get backups -n tenant-c2rec-acme
 NAME                                   STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
 persistentvolumeclaim/vm-disk-cirros   Bound    pvc-766a128d-80b7-4d49-94b2-fca42cbdda50   1Gi        RWX            replicated     <unset>                 5m8s
 NAME       AGE
@@ -71,8 +71,9 @@ metadata: {name: shop-back, namespace: tenant-c2rec-acme}
 spec:
   backupRef: {name: shop-1}
 
-# 18:36:52 Failed Ready=False/RestoreFailed
-$ kubectl get restorejob -n tenant-c2rec-acme shop-back -o yaml | sed -n '/^status:/,$p'
+# 18:36:52 Failed Ready=False/RestoreFailed 
+$ kubectl get restorejob -n tenant-c2rec-acme shop-back -o yaml
+# …
 status:
   completedAt: "2026-12-24T18:36:52Z"
   conditions:
@@ -99,14 +100,15 @@ spec:
   users: {app: {}}
   databases: {shop: {roles: {admin: [app]}}}
 
-# 18:38:17 Ready=True Released=True WorkloadsReady=True
-$ kubectl apply -f rs2.yaml
+# 18:38:17 Ready=True Released=True WorkloadsReady=True 
+$ kubectl --as=ops@acme.example.net --as-group=tenant-c2rec-acme-super-admin --as-group=system:authenticated apply -f rs2.yaml
 restorejob.backups.cozystack.io/shop-back-2 created
 
-# 18:38:18 Running  | pods: postgres-shop-1:Terminating
-# 18:38:33 Running WALArchiveReady=True/ArchiveCaughtUp TargetPurged=True/ClusterPurged  | pods: postgres-shop-1-full-recovery-hhsbg:Init:0/2
-# 18:39:03 Running WALArchiveReady=True/ArchiveCaughtUp TargetPurged=True/ClusterPurged  | pods: postgres-shop-1-full-recovery-hhsbg:Completed
-# 18:39:34 Succeeded WALArchiveReady=True/ArchiveCaughtUp TargetPurged=True/ClusterPurged RecoveryConverged=True/RecoveryConverged Ready=True/RestoreCompletedCredentialsPending  | pods: postgres-shop-1:Running
+# 18:38:18 Running  | pods: postgres-shop-1:Terminating 
+# 18:38:33 Running WALArchiveReady=True/ArchiveCaughtUp TargetPurged=True/ClusterPurged  | pods: postgres-shop-1-full-recovery-hhsbg:Init:0/2 
+# 18:38:48 Running WALArchiveReady=True/ArchiveCaughtUp TargetPurged=True/ClusterPurged  | pods: postgres-shop-1-full-recovery-hhsbg:Running 
+# 18:39:03 Running WALArchiveReady=True/ArchiveCaughtUp TargetPurged=True/ClusterPurged  | pods: postgres-shop-1-full-recovery-hhsbg:Completed 
+# 18:39:18 Running WALArchiveReady=True/ArchiveCaughtUp TargetPurged=True/ClusterPurged  | pods: postgres-shop-1:Init:0/1 postgres-shop-1-full-recovery-hhsbg:Completed 
 
 $ kubectl exec -n tenant-c2rec-acme postgres-shop-1 -c postgres -- psql -d shop -Atc 'SELECT * FROM orders ORDER BY id;'
 1|lamp
@@ -151,7 +153,7 @@ export const restoreDeleted: Lesson = {
   sections: [
     text(
       'hook',
-      'Администратор Nordline пишет обращение: сотрудник по ошибке удалил базу `shop`, и магазин стоит. Копия `shop-1` у клиента есть, и от платформенной команды ждут, что база вернётся быстро и с теми же данными. На эталонной платформе «Веллум» назывался `c2rec`, а Nordline — `acme`, поэтому в выводах пространство имён клиента называется `tenant-c2rec-acme`.',
+      'Администратор Nordline пишет в обращении, что сотрудник по ошибке удалил базу `shop` и магазин стоит. Копия `shop-1` у клиента есть, и от платформенной команды ждут, что база вернётся быстро и с теми же данными. На эталонной платформе «Веллум» назывался `c2rec`, а Nordline — `acme`, поэтому в выводах пространство имён клиента называется `tenant-c2rec-acme`.',
       'Nordline’s administrator writes a ticket: an employee deleted the database `shop` by mistake, and the shop is down. The customer has the backup `shop-1`, and the platform team is expected to bring the database back quickly and with the same data. On the reference platform Vellum was called `c2rec` and Nordline `acme`, so in the outputs the customer’s namespace is called `tenant-c2rec-acme`.',
       'hook',
     ),

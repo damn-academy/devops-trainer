@@ -53,7 +53,18 @@ export const PLANS_QUIZ: QuizItem[] = [
 const UTC = `$ date -u
 Thu Dec 24 12:32:02 AM UTC 2026
 
-$ grep -A2 schedule plan.yaml
+$ cat plan.yaml
+apiVersion: backups.cozystack.io/v1alpha1
+kind: Plan
+metadata:
+  name: orders-nightly
+  namespace: tenant-cozycourse
+spec:
+  applicationRef:
+    apiGroup: apps.cozystack.io
+    kind: Postgres
+    name: orders
+  backupClassName: cozy-default
   schedule:
     type: cron
     cron: "35 0 * * *"
@@ -63,23 +74,25 @@ NAME                      CREATED                PHASE
 orders-adhoc              2026-12-23T23:55:11Z   Succeeded
 orders-nightly-29967875   2026-12-24T00:35:00Z   Succeeded
 
-$ kubectl get plans.backups.cozystack.io -n tenant-cozycourse orders-nightly -o yaml | sed -n '/^status:/,$p'
-`;
+$ kubectl get plans.backups.cozystack.io -n tenant-cozycourse orders-nightly -o yaml | sed -n '/^status:/,$p'`;
 
 /** stand-luks-2026-12-24/09: a plan with an hour of 25, cut to the error field of the log. */
 const BAD = `$ kubectl get plans.backups.cozystack.io -n tenant-cozystand-academy orders-nightly -o jsonpath='{.status}{"\\n"}'
 
+
 $ kubectl get events -n tenant-cozystand-academy --field-selector involvedObject.kind=Plan
 No resources found in tenant-cozystand-academy namespace.
 
-$ kubectl logs -n cozy-backup-controller deploy/backup-controller --since=2m | grep 'could not parse cron' | grep -o '"error":"[^"]*"' | sort -u
-"error":"end of range (25) above maximum (23): 25"`;
+$ kubectl logs -n cozy-backup-controller deploy/backup-controller --since=2m | grep -i -E 'orders-nightly|cron' | cut -c1-700 | tail -5
+Found 2 pods, using pod/backup-controller-565c9958cf-5bhzq
+{"level":"error","ts":"2026-12-24T07:39:38Z","msg":"could not parse cron","controller":"plan","controllerGroup":"backups.cozystack.io","controllerKind":"Plan","Plan":{"name":"orders-nightly","namespace":"tenant-cozystand-academy"},"namespace":"tenant-cozystand-academy","name":"orders-nightly","reconcileID":"0013c1d8-ae69-4840-9cb6-d34d89b8910d","cron":"0 25 * * *","error":"end of range (25) above maximum (23): 25","stacktrace":"github.com/cozystack/cozystack/internal/backupcontroller.(*PlanReconciler).Reconcile\\n\\t/workspace/internal/backupcontroller/plan_controller.go:52\\nsigs.k8s.io/controller-runtime/pkg/internal/controller.(*Controller[...]).Reconcile\\n\\t/go/pkg/mod/sigs.k8s.io/controlle
+# …`;
 
 /** workshop-labs-2026-12-24/01: a BackupJob with a class that does not exist. */
-const CLASS = `$ kubectl get backupjobs.backups.cozystack.io -n tenant-labrun orders-adhoc -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.reason}: {.message}{"\\n"}{end}'
+const CLASS = `$ kubectl get backupjobs.backups.cozystack.io -n tenant-labrun orders-adhoc -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.reason}: {.message}{"\\n"}{end}' --as=erin@example.org --as-group=tenant-labrun-admin --as-group=system:authenticated
 Ready=False BackupClassNotFound: BackupClass "default" not found; the platform may still be bootstrapping
 
-$ kubectl patch backupjobs.backups.cozystack.io -n tenant-labrun orders-adhoc --type=merge -p '{"spec":{"backupClassName":"cozy-default"}}'
+$ kubectl patch backupjobs.backups.cozystack.io -n tenant-labrun orders-adhoc --type=merge -p '{"spec":{"backupClassName":"cozy-default"}}' --as=erin@example.org --as-group=tenant-labrun-admin --as-group=system:authenticated
 The BackupJob "orders-adhoc" is invalid: spec.backupClassName: Invalid value: "string": backupClassName is immutable
 [exit code 1]`;
 
@@ -113,7 +126,7 @@ export const backupPlans: Lesson = {
     quiz('check-utc', 'cozy.q.c2-plan-utc'),
     text(
       'bad-cron',
-      'Статуса у плана нет даже тогда, когда он работает, поэтому неверное расписание ничем себя не выдаёт. План с часом 25 API-сервер принял, условий и событий у него не появилось, и только журнал `backup-controller` каждые несколько секунд писал «could not parse cron». Признак такого плана для платформенной команды один: он не создаёт BackupJob. Поэтому планы проверяют по времени последнего созданного ими BackupJob, а не по статусу:',
+      'Статуса у плана нет даже тогда, когда он работает, поэтому неверное расписание ничем себя не выдаёт. План с часом 25 API-сервер принял, условий и событий у него не появилось, и только журнал `backup-controller` каждые несколько секунд писал «could not parse cron». Для платформенной команды такой план выдаёт себя только тем, что не создаёт BackupJob. Поэтому планы проверяют по времени последнего созданного ими BackupJob, а не по статусу:',
       'A plan has no status even when it works, so a wrong schedule gives itself away in no way. The API server accepted a plan with an hour of 25, no conditions or events appeared on it, and only the `backup-controller` log wrote “could not parse cron” every few seconds. For the platform team such a plan has one sign: it creates no BackupJobs. So plans are checked by the time of the last BackupJob they created, not by status:',
     ),
     figure('bad-cron', BAD),

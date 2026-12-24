@@ -7,7 +7,7 @@ import type { Lesson, QuizItem } from '../../../../core/types';
 import { BLOCK, VERIFIED, finalTitle, mcq, moduleQuiz, options, S, src, text } from '../shared';
 
 /** stand-c2-2026-12-24/03: the restore into the sibling's namespace. */
-const SIB = `$ kubectl get restorejob -n tenant-c2rec-acme legacy-to-sib -o jsonpath='{.status.phase}  {.status.message}{"\\n"}'
+const SIB = `$ sleep 20; kubectl get restorejob -n tenant-c2rec-acme legacy-to-sib -o jsonpath='{.status.phase}  {.status.message}{"\\n"}'
 Failed  target namespace "tenant-c2rec-orders" is not within tenant "tenant-c2rec-acme"; a cross-tenant restore is not allowed`;
 
 export const M6_FINAL_QUIZ: QuizItem[] = [
@@ -37,7 +37,7 @@ spec:
     'cozy.q.c2-m6f-sib',
     bi(`Администратор Nordline прислал этот вывод и спрашивает, как всё же отдать копию машины команде «Заказы». Что ответить?\n\n\`\`\`\n${SIB}\n\`\`\``, `Nordline’s administrator sent this output and asks how he can still give the machine’s copy to the Orders team. What is the answer?\n\n\`\`\`\n${SIB}\n\`\`\``),
     options(
-      [bi('Через платформу никак: стратегия не пускает копию за границу тенанта', 'Not through the platform: the strategy does not let a backup across the tenant boundary'), bi('Копию можно восстановить только в тенант Nordline или его потомков, например в `dev`.', 'A backup can be restored only into Nordline’s tenant or its descendants, such as `dev`.')],
+      [bi('Через платформу никак, потому что стратегия не пускает копию за границу тенанта', 'Not through the platform, because the strategy does not let a backup across the tenant boundary'), bi('Копию можно восстановить только в тенант Nordline или его потомков, например в `dev`.', 'A backup can be restored only into Nordline’s tenant or its descendants, such as `dev`.')],
       [bi('Выдать администратору права в тенанте «Заказов»', 'Give the administrator rights in the Orders tenant'), bi('Проверку делает стратегия по дереву тенантов, а не по правам пользователя.', 'The strategy makes the check by the tenant tree, not by the user’s rights.')],
       [bi('Создать то же пространство имён заранее', 'Create the same namespace beforehand'), bi('Пространство имён существует, отказ о границе тенанта, а не о его отсутствии.', 'The namespace exists; the refusal is about the tenant boundary, not about its absence.')],
     ),

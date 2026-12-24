@@ -6,8 +6,8 @@ import type { Lesson, QuizItem } from '../../../../core/types';
 import { BLOCK, VERIFIED, finalTitle, mcq, moduleQuiz, options, S, src, text } from '../shared';
 
 /** stand-c2-2026-12-24/08: the HelmRelease of a machine with a partial size. */
-const PARTIAL = `$ kubectl get hr -n tenant-root vm-instance-partial -o jsonpath='{.status.conditions[?(@.type=="Ready")].message}{"\\n"}' | cut -c1-260
-Helm install failed for release tenant-root/vm-instance-partial with chart vm-instance@0.0.0+7a8ac962c5cb: execution error at (vm-instance/templates/vm.yaml:5:21): instanceType "u1.medium" cannot be combined with a resources block that sizes the VM only in part.`;
+const PARTIAL = `$ kubectl get hr -n tenant-root vm-instance-partial -o jsonpath='{.status.conditions[?(@.type=="Ready")].status} {.status.conditions[?(@.type=="Ready")].message}{"\\n"}'
+False Helm install failed for release tenant-root/vm-instance-partial with chart vm-instance@0.0.0+7a8ac962c5cb: execution error at (vm-instance/templates/vm.yaml:5:21): instanceType "u1.medium" cannot be combined with a resources block that sizes the VM only in part. Sizing came from resources.memory, but not from resources.cpu, resources.sockets. resources.cpu and resources.sockets size the VM only when both are set to whole numbers. KubeVirt rejects a VirtualMachine that carries an instancetype matcher together with explicit domain cpu or memory, so either give resources.cpu, resources.sockets and resources.memory values that all size the VM, or clear resources.memory and let the instance type size it.`;
 
 export const M5_FINAL_QUIZ: QuizItem[] = [
   {

@@ -43,16 +43,21 @@ export const GUARD_QUIZ: QuizItem[] = [
 ];
 
 /** stand-c2-2026-12-24/10: the policy and its binding. */
-const POLICY = `$ kubectl get validatingadmissionpolicy cozystack-no-delete-guardrail -o jsonpath='{.spec.matchConstraints}{"\\n"}'
+const POLICY = `$ kubectl get validatingadmissionpolicy cozystack-no-delete-guardrail -o jsonpath='{.spec.matchConstraints}{"\\n"}{.spec.validations}{"\\n"}'
 {"matchPolicy":"Equivalent","namespaceSelector":{},"objectSelector":{},"resourceRules":[{"apiGroups":["*"],"apiVersions":["*"],"operations":["DELETE"],"resources":["*/*"],"scope":"*"}]}
+[{"expression":"false","message":"Deletion blocked: object carries platform.cozystack.io/no-delete=true. To bypass, first remove the label: kubectl label \\u003ckind\\u003e \\u003cname\\u003e --namespace \\u003cns\\u003e platform.cozystack.io/no-delete- (omit --namespace for cluster-scoped resources)"}]
 
-$ kubectl get validatingadmissionpolicybinding -o custom-columns=NAME:.metadata.name,ACTIONS:.spec.validationActions,SELECTOR:.spec.matchResources.objectSelector.matchLabels | grep -i no-delete
-cozystack-no-delete-guardrail                   [Deny]    map[platform.cozystack.io/no-delete:true]
+$ kubectl get validatingadmissionpolicybinding -o custom-columns=NAME:.metadata.name,POLICY:.spec.policyName,ACTIONS:.spec.validationActions,SELECTOR:.spec.matchResources.objectSelector.matchLabels | grep -i no-delete
+cozystack-no-delete-guardrail                   cozystack-no-delete-guardrail                   [Deny]    map[platform.cozystack.io/no-delete:true]
 
 $ kubectl get ns -l platform.cozystack.io/no-delete=true
 NAME          STATUS   AGE
 cozy-system   Active   40m
 tenant-root   Active   18m
+
+$ kubectl get hr -A -l platform.cozystack.io/no-delete=true
+NAMESPACE     NAME          AGE   READY   STATUS
+tenant-root   tenant-root   18m   True    Helm install succeeded for release tenant-root/tenant-root.v1 with chart tenant@0.0.0+9aa47a033229
 
 $ kubectl get crd -l platform.cozystack.io/no-delete=true --no-headers | wc -l
 2
