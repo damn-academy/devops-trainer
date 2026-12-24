@@ -11,6 +11,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab, CredentialFact } from '../../../../engine/cozystack-kw/lab-types';
+import { commandsOf, flag, kubectlTyped, parsePsql, psqlQueries } from './cmd';
 import { CREDENTIAL_REQUEST, NS, POSTGRES_ORDERS, SEED_ORDERS_TABLE, TENANT_ACADEMY, app, ensureAbsent, ensureOrders, getJson, isTrue, release, typedOk } from './common';
 
 const WHO = 'academy-admin';
@@ -64,14 +65,12 @@ const cred = (c: CozyFacts, user: string): CredentialFact | undefined => (c.cred
 const tries = (c: CozyFacts, user: string) => (c.credentialConnections ?? []).filter((x) => x.ns === NS && x.app === 'orders' && x.kind === 'Postgres' && x.user === user);
 const orderRows = (c: CozyFacts) => c.sql[`${NS}/postgres-orders`]?.['db_orders.orders'] ?? 0;
 const REFUSED = /password authentication failed for user "web"/;
-/** An INSERT that went through in a psql session the learner opened as `user`. */
-const wroteAs = (c: CozyFacts, user: string) => {
-  let inside = false;
-  return [...c.typed].sort((x, y) => x.at - y.at).some((t) => {
-    if (!t.line.startsWith('psql> ')) { inside = /^(?:[A-Za-z_]\w*=\S*\s+)*psql\b/.test(t.line) && new RegExp(`-U\\s*${user}\\b`).test(t.line) && t.exit === 0; return false; }
-    return inside && /^psql>\s*insert\b/i.test(t.line) && /INSERT 0 1/.test(t.out);
-  });
-};
+/** The queries the learner ran through psql as `user` (a session or -c, any order of the connection words). */
+const queriesAs = (c: CozyFacts, user: string) => psqlQueries(c).filter((q) => q.user === user);
+/** An INSERT that went through as `user`. */
+const wroteAs = (c: CozyFacts, user: string) => queriesAs(c, user).some((q) => /^\s*insert\b/i.test(q.sql) && /INSERT 0 1/.test(q.out));
+/** A mint request for `user` that returned a password, typed in this lab, with the flags in any order. */
+const mintedNow = (c: CozyFacts, user: string) => kubectlTyped(c, (k) => k.verb === 'create' && new RegExp(`credentials/postgres-orders\\.${user}/mint$`).test(flag(k, 'raw') ?? ''), ['"password"'], WHO).length > 0;
 
 export const teamPasswords: CozyLab = {
   id: 'c1.team-passwords',
@@ -123,7 +122,7 @@ export const teamPasswords: CozyLab = {
           id: 'web-minted',
           text: bi('Пароль web выдан', 'The password of web is minted'),
           hint: bi(`Наберите \`${MINT('web')}\`.`, `Type \`${MINT('web')}\`.`),
-          check: (f) => cred(f.c, 'web')?.state === 'Minted' && !!typedOk(f.c, /create\s+--raw\s+\S*credentials\/postgres-orders\.web\/mint/, ['"password"'], WHO),
+          check: (f) => cred(f.c, 'web')?.state === 'Minted' && mintedNow(f.c, 'web'),
         },
         {
           id: 'web-wrote',
@@ -149,8 +148,8 @@ export const teamPasswords: CozyLab = {
           text: bi('report прочитал заказы, но не смог записать', 'report read the orders but could not write'),
           hint: bi('Цели нужны оба запроса от имени пользователя report: чтение `SELECT count(*) FROM orders;`, которое пройдёт, и запись `INSERT INTO orders (item) VALUES (\'lamp\');`, которую база отклонит.', 'The goal needs both queries as the user report: the read `SELECT count(*) FROM orders;`, which goes through, and the write `INSERT INTO orders (item) VALUES (\'lamp\');`, which the database rejects.'),
           check: (f) => tries(f.c, 'report').some((x) => x.result === 'ok')
-            && f.c.typed.some((x) => /^psql>\s*select\s+count/i.test(x.line) && /^\s*\d+\s*$/m.test(x.out))
-            && f.c.typed.some((x) => /^psql>\s*(insert|update|delete)\b/i.test(x.line) && /permission denied for table orders/.test(x.out)),
+            && queriesAs(f.c, 'report').some((q) => /^\s*select\s+count/i.test(q.sql) && /^\s*\d+\s*$/m.test(q.out))
+            && queriesAs(f.c, 'report').some((q) => /^\s*(insert|update|delete)\b/i.test(q.sql) && /permission denied for table orders/.test(q.out)),
         },
       ],
     },
@@ -160,8 +159,8 @@ export const teamPasswords: CozyLab = {
       minutes: '15–25',
       body: [
         bi(
-          `Допустим, пароль \`web\` попал в общий чат. Отзовите его тем же запросом, но с подресурсом \`revoke\`: \`${REVOKE}\`. Посмотрите на столбец ORIGIN в списке объектов Credential и попробуйте войти как \`web\` со старым паролем. Затем выдайте новый пароль и войдите с ним. Кто и когда выдал и отозвал пароли, записано в событиях приложения \`orders\` с причинами \`CredentialIssued\` и \`CredentialRevoked\`. Среди событий тенанта много чужих, от Redis и машины \`demo\`, поэтому выведите только события базы, по порядку времени: \`kubectl get events -n tenant-academy --field-selector involvedObject.kind=Postgres,involvedObject.name=orders --sort-by=.lastTimestamp\`. Самые свежие окажутся внизу, и в столбце MESSAGE будет написано, чей пароль и кем выдан или отозван.`,
-          `Suppose the password of \`web\` got into a shared chat. Revoke it with the same request, but with the \`revoke\` subresource: \`${REVOKE}\`. Look at the ORIGIN column in the list of Credential objects and try to sign in as \`web\` with the old password. Then mint a new password and sign in with it. Who minted and revoked passwords, and when, is recorded in the events of the \`orders\` application with the reasons \`CredentialIssued\` and \`CredentialRevoked\`. The tenant has many other events, from Redis and the \`demo\` machine, so list only the database’s events, in time order: \`kubectl get events -n tenant-academy --field-selector involvedObject.kind=Postgres,involvedObject.name=orders --sort-by=.lastTimestamp\`. The newest are at the bottom, and the MESSAGE column says whose password was minted or revoked and by whom.`,
+          `Допустим, пароль \`web\` попал в общий чат. Отзовите его тем же запросом, но с подресурсом \`revoke\`: \`${REVOKE}\`. Посмотрите на столбец ORIGIN в списке объектов Credential: значение \`Revoked\` появляется не в ту же секунду, поэтому, если там ещё \`Minted\`, повторите команду через пару секунд. Затем попробуйте войти как \`web\` со старым паролем. Затем выдайте новый пароль и войдите с ним. Кто и когда выдал и отозвал пароли, записано в событиях приложения \`orders\` с причинами \`CredentialIssued\` и \`CredentialRevoked\`. Среди событий тенанта много чужих, от Redis и машины \`demo\`, поэтому выведите только события базы, по порядку времени: \`kubectl get events -n tenant-academy --field-selector involvedObject.kind=Postgres,involvedObject.name=orders --sort-by=.lastTimestamp\`. Самые свежие окажутся внизу, и в столбце MESSAGE будет написано, чей пароль и кем выдан или отозван.`,
+          `Suppose the password of \`web\` got into a shared chat. Revoke it with the same request, but with the \`revoke\` subresource: \`${REVOKE}\`. Look at the ORIGIN column in the list of Credential objects: \`Revoked\` does not appear in the same second, so if it still says \`Minted\`, repeat the command a couple of seconds later. Then try to sign in as \`web\` with the old password. Then mint a new password and sign in with it. Who minted and revoked passwords, and when, is recorded in the events of the \`orders\` application with the reasons \`CredentialIssued\` and \`CredentialRevoked\`. The tenant has many other events, from Redis and the \`demo\` machine, so list only the database’s events, in time order: \`kubectl get events -n tenant-academy --field-selector involvedObject.kind=Postgres,involvedObject.name=orders --sort-by=.lastTimestamp\`. The newest are at the bottom, and the MESSAGE column says whose password was minted or revoked and by whom.`,
         ),
       ],
       goals: [
@@ -170,7 +169,7 @@ export const teamPasswords: CozyLab = {
           text: bi('Старый пароль web получил отказ', 'The old password of web was rejected'),
           hint: bi(`Наберите \`${REVOKE}\`, потом войдите как web со старым паролем.`, `Type \`${REVOKE}\`, then sign in as web with the old password.`),
           check: (f) => (cred(f.c, 'web')?.revokes ?? 0) >= 1 && !!typedOk(f.c, /credentials\/postgres-orders\.web\/revoke/, [], WHO)
-            && f.c.typed.some((x) => /(^|\s)psql\b.*-U\s*web\b/.test(x.line) && REFUSED.test(x.out)),
+            && f.c.typed.some((x) => commandsOf(x.line).some((a) => parsePsql(a)?.user === 'web') && REFUSED.test(x.out)),
         },
         {
           id: 'web-again',

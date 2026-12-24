@@ -20,6 +20,7 @@
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
 import { NS, ACADEMY, app, connections, isTrue, ran, typedOk, BROKERS_QUOTA, ensureQuotaAtLeast } from './apps-common';
+import { typedEvents } from './cmd';
 
 const BUCKET_BLANK = bi(`apiVersion: apps.cozystack.io/v1alpha1
 kind: Bucket
@@ -54,6 +55,19 @@ const usersOk = (c: CozyFacts) => {
 const academy = (c: CozyFacts) => app(c, 'Tenant', 'academy', 'tenant-root');
 const store = (c: CozyFacts) => c.releases.find((r) => r.ns === NS && r.name === 'seaweedfs');
 
+/**
+ * Whether a store already served academy when the lab started: the labs of
+ * module 7 turn on the root tenant's SeaweedFS, and then the bucket is created
+ * at once, with no refusal for parts 1 and 2 to find (review round
+ * 24.12.2026, ПРА-8/2). The setup says so and offers a clean platform; on
+ * this platform the first two goals tick by the bucket that became ready.
+ */
+let storeAtStart = false;
+const STORE_NOTICE = bi(
+  'На этой платформе хранилище уже работает: корневому тенанту его включила лабораторная модуля 7 о резервных копиях. Поэтому бакет `exports` создастся сразу, и отказа, который ищут первые две части, не будет. Чтобы увидеть этот отказ, начните с чистой платформы кнопкой «Начать с чистой платформы». Если продолжаете эту платформу, первые две цели засчитаются, когда вы увидите готовый бакет и прочитаете его условия, а остальные части проходятся как обычно.',
+  'A store already works on this platform: the backup lab of module 7 turned it on for the root tenant. So the `exports` bucket is created at once, and the refusal the first two parts look for will not happen. To see that refusal, start over with “Start from a clean platform”. If you go on with this platform, the first two goals tick once you see the bucket ready and read its conditions, and the other parts go as usual.',
+);
+
 export const bucketExports: CozyLab = {
   id: 'c1.bucket-exports',
   title: bi('Бакет для выгрузок', 'A bucket for exports'),
@@ -65,7 +79,13 @@ export const bucketExports: CozyLab = {
   panel: 'terminal',
   prepare: [...ACADEMY],
   // From module 5 on, the quota the platform team raised before the module (apps-common.ts BROKERS_QUOTA).
-  setup: (s) => ensureQuotaAtLeast(s, BROKERS_QUOTA),
+  async setup(s) {
+    await ensureQuotaAtLeast(s, BROKERS_QUOTA);
+    const r = await s.kubectl(['get', 'bucketclasses.objectstorage.k8s.io', '-o', 'jsonpath={.items[*].metadata.name}']);
+    const classes = r.code === 0 ? r.stdout.split(/\s+/) : [];
+    storeAtStart = classes.includes('tenant-root') || classes.includes('tenant-academy');
+    if (storeAtStart && !s.reached.includes('cause')) s.notice(STORE_NOTICE);
+  },
   files: { 'bucket-exports.yaml': BUCKET_BLANK, [EXPORT]: EXPORT_CSV },
   sample: {
     command: "kubectl get buckets.apps.cozystack.io -n tenant-academy exports -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.reason}{\"\\n\"}{end}'",
@@ -97,7 +117,7 @@ export const bucketExports: CozyLab = {
           id: 'not-ready-seen',
           text: bi('Бакет найден в списке с READY True и WORKLOADS False', 'You saw the bucket with READY True and WORKLOADS False'),
           hint: bi('Наберите `kubectl get buckets.apps.cozystack.io -n tenant-academy exports`.', 'Type `kubectl get buckets.apps.cozystack.io -n tenant-academy exports`.'),
-          check: (f) => f.c.typed.some((t) => ran(t) && /\bget\s+buckets?(\.apps\.cozystack\.io)?\b/.test(t.line) && /^exports\s+True\s+False\s/m.test(t.out)),
+          check: (f) => f.c.typed.some((t) => ran(t) && /\bget\s+buckets?(\.apps\.cozystack\.io)?\b/.test(t.line) && (/^exports\s+True\s+False\s/m.test(t.out) || (storeAtStart && /^exports\s+True\s+True\s/m.test(t.out)))),
         },
       ],
     },
@@ -120,7 +140,8 @@ export const bucketExports: CozyLab = {
           id: 'cause',
           text: bi('Найдены условие BucketClaimNotReady и событие FailedCreateBucket', 'You found the condition BucketClaimNotReady and the event FailedCreateBucket'),
           hint: bi('Выведите условия бакета командой с `-o jsonpath` из текста шага, затем наберите `kubectl get events -n tenant-academy`.', 'Print the bucket’s conditions with the `-o jsonpath` command of the step’s text, then type `kubectl get events -n tenant-academy`.'),
-          check: (f) => !!typedOk(f.c, /\bbuckets?(\.apps\.cozystack\.io)?\b/, ['BucketClaimNotReady']) && !!typedOk(f.c, /\bget\s+(events?|ev)\b/, ['FailedCreateBucket', '"tenant-root" not found']),
+          check: (f) => (!!typedOk(f.c, /\bbuckets?(\.apps\.cozystack\.io)?\b/, ['BucketClaimNotReady']) && typedEvents(f.c, ['FailedCreateBucket', '"tenant-root" not found']).length > 0)
+            || (storeAtStart && f.done.has('not-ready-seen') && !!typedOk(f.c, /\bbuckets?(\.apps\.cozystack\.io)?\b/, ['WorkloadsReady'])),
         },
       ],
     },
@@ -134,8 +155,8 @@ export const bucketExports: CozyLab = {
           'The Tenant object of the academy tenant lives in the `tenant-root` namespace, so only a user with the `super-admin` access level in the root tenant can turn on a store for it. On Vellum’s platform that access belongs to the platform administrator `admin` and to the root tenant’s super-admin `carol@example.org`. Choose one of them in the “Act as” bar above the terminal and turn on a SeaweedFS of academy’s own: `kubectl patch tenants.apps.cozystack.io academy -n tenant-root --type=merge -p \'{"spec":{"seaweedfs":true}}\'`.',
         ),
         bi(
-          'Платформа развернёт SeaweedFS в пространстве имён `tenant-academy`, создаст классы `tenant-academy` и `tenant-academy-readonly` и поменяет метку пространства имён. Дождитесь, пока команда `kubectl get hr -n tenant-academy seaweedfs`, которую по-прежнему набирает администратор платформы, покажет READY True, и снова выберите в той же строке erin.',
-          'The platform deploys SeaweedFS in the `tenant-academy` namespace, creates the classes `tenant-academy` and `tenant-academy-readonly` and changes the namespace label. Wait until `kubectl get hr -n tenant-academy seaweedfs`, still typed as the platform administrator, shows READY True, and choose erin in the same bar again.',
+          'Платформа развернёт SeaweedFS в пространстве имён `tenant-academy`, создаст классы `tenant-academy` и `tenant-academy-readonly` и поменяет метку пространства имён. Дождитесь, пока команда `kubectl get hr -n tenant-academy seaweedfs` покажет READY True, и снова выберите в той же строке erin. Объекты HelmRelease читает только администратор платформы, а `carol@example.org` получит на эту команду отказ Forbidden, поэтому, если вы включали хранилище от её имени, для наблюдения выберите `admin`.',
+          'The platform deploys SeaweedFS in the `tenant-academy` namespace, creates the classes `tenant-academy` and `tenant-academy-readonly` and changes the namespace label. Wait until `kubectl get hr -n tenant-academy seaweedfs` shows READY True, and choose erin in the same bar again. Only the platform administrator reads HelmRelease objects, and `carol@example.org` gets Forbidden for this command, so if you turned the store on as her, choose `admin` to watch it.',
         ),
       ],
       goals: [
@@ -175,7 +196,7 @@ export const bucketExports: CozyLab = {
         {
           id: 'keys',
           text: bi('Ключи uploader прочитаны через tenantsecrets', 'You read the keys of `uploader` through `tenantsecrets`'),
-          hint: bi('Наберите `kubectl get tenantsecret -n tenant-academy bucket-exports-uploader-credentials -o yaml`.', 'Type `kubectl get tenantsecret -n tenant-academy bucket-exports-uploader-credentials -o yaml`.'),
+          hint: bi('Наберите `kubectl get tenantsecret -n tenant-academy bucket-exports-uploader-credentials -o yaml`. Если команда отвечает NotFound и через минуту после того, как бакет стал готов, релиз бакета установился раньше, чем драйвер выдал ключи: добавьте в `users` файла `bucket-exports.yaml` ещё одного пользователя, примените файл и повторите команду.', 'Type `kubectl get tenantsecret -n tenant-academy bucket-exports-uploader-credentials -o yaml`. If it still answers NotFound a minute after the bucket became ready, the bucket’s release was installed before the driver issued the keys: add one more user to `users` in `bucket-exports.yaml`, apply the file and repeat the command.'),
           check: (f) => !!typedOk(f.c, /\bget\s+tenantsecrets?(\.core\.cozystack\.io)?\b.*bucket-exports-uploader-credentials/),
         },
       ],

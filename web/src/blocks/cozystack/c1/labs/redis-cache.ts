@@ -200,7 +200,8 @@ export const redisCache: CozyLab = {
             const v = value(f.c);
             if (at === undefined || v === undefined) return false;
             const after = typedAfter(f.c, at, /^redis-cli\b.*rfrm-redis-cache/);
-            return after.some((t) => /role:master/.test(t.out)) && after.some((t) => t.out.includes(JSON.stringify(v)));
+            // INFO replication prints role:master, ROLE prints 1) "master" (Redis 8.4.0 on the stand, workshop-labs-2026-12-24/03-redis-role.txt).
+            return after.some((t) => /role:master|^(1\) )?"?master"?\s*$/m.test(t.out)) && after.some((t) => t.out.includes(JSON.stringify(v)));
           },
         },
       ],

@@ -10,6 +10,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab, TypedFact } from '../../../../engine/cozystack-kw/lab-types';
+import { kubectlCalls, readsQuota } from './cmd';
 import { deployment, ensureFront, front, frontUp, typedIn } from './clusters';
 
 const WEB_BLANK = bi(`apiVersion: apps/v1
@@ -95,14 +96,20 @@ spec:
 `);
 
 /** The CPU columns of a `kubectl get resourcequota` printout: `requests.cpu: 4250m/24, … limits.cpu: 12/24` → used values. */
+/** Also the Used column of `kubectl describe resourcequota` (`limits.cpu   5250m  6`). */
 export function cpuUsed(out: string): string | undefined {
-  const req = /requests\.cpu:\s*(\S+?)\//.exec(out)?.[1];
-  const lim = /limits\.cpu:\s*(\S+?)\//.exec(out)?.[1];
+  const req = /requests\.cpu:\s*(\S+?)\//.exec(out)?.[1] ?? /^\s*requests\.cpu\s+(\S+)\s+\S+\s*$/m.exec(out)?.[1];
+  const lim = /limits\.cpu:\s*(\S+?)\//.exec(out)?.[1] ?? /^\s*limits\.cpu\s+(\S+)\s+\S+\s*$/m.exec(out)?.[1];
   return req || lim ? `${req ?? ''}|${lim ?? ''}` : undefined;
 }
 
+/** Printouts of tenant academy's quota in the platform cluster, by get or describe, flags in any order. */
 const quotaPrints = (c: CozyFacts): TypedFact[] => c.typed.filter((t) => t.exit === 0 && t.context === 'management'
-  && /\bget\s+(resourcequotas?|quota)\b/.test(t.line) && /tenant-academy/.test(t.line) && /tenant-quota/.test(t.out) && !!cpuUsed(t.out));
+  && kubectlCalls(t.line).some((k) => readsQuota(k) && k.ns === 'tenant-academy') && /tenant-quota/.test(t.out) && !!cpuUsed(t.out));
+
+/** When the learner changed the number of pods of web in the front cluster (scale, patch, apply, edit). */
+const webChanges = (c: CozyFacts): number[] => c.typed.filter((t) => t.exit === 0 && t.context !== 'management'
+  && /deployment\.apps\/web (scaled|patched|configured|edited|replaced)/.test(t.out)).map((t) => t.at);
 
 const web = (c: CozyFacts, replicas: number) => {
   const d = deployment(c, 'web');
@@ -187,14 +194,19 @@ export const frontCluster: CozyLab = {
         {
           id: 'quota-same',
           text: bi('Квота тенанта выведена до и после увеличения, и занятый процессор не изменился', 'You listed the tenant quota before and after the scale, and the CPU in use did not change'),
-          hint: bi('Выведите квоту командой `kubectl get resourcequota -n tenant-academy` ещё раз после того, как третий под стал готов, и сравните с выводом до увеличения.', 'List the quota with `kubectl get resourcequota -n tenant-academy` again after the third pod is ready, and compare it with the output before the scale.'),
+          hint: bi('Выведите квоту командой `kubectl get resourcequota -n tenant-academy` ещё раз после того, как третий под стал готов, и сравните с выводом до увеличения. Если до увеличения вы квоту не выводили, верните Deployment к двум подам командой `kubectl --kubeconfig front.kubeconfig scale deployment web --replicas=2`, выведите квоту, снова увеличьте Deployment до трёх подов и выведите квоту ещё раз.', 'List the quota with `kubectl get resourcequota -n tenant-academy` again after the third pod is ready, and compare it with the output before the scale. If you did not list the quota before the scale, bring the Deployment back to two pods with `kubectl --kubeconfig front.kubeconfig scale deployment web --replicas=2`, list the quota, scale the Deployment to three pods again and list the quota once more.'),
+          // «Before» and «after» are taken around any change of the number of pods, not only the first one that
+          // reached three: a learner who scaled before listing the quota could never reach the goal again
+          // without a clean platform (review round 24.12.2026, ПРА-9/1).
           check: (f) => {
             const at = f.done.get('scaled');
             if (at === undefined) return false;
             const prints = quotaPrints(f.c);
-            const before = prints.filter((t) => t.at < at).at(-1);
-            const after = prints.filter((t) => t.at >= at).at(-1);
-            return !!before && !!after && cpuUsed(before.out) === cpuUsed(after.out);
+            return webChanges(f.c).some((ch) => {
+              const before = prints.filter((t) => t.at < ch).at(-1);
+              const after = prints.filter((t) => t.at > ch && t.at >= at).at(-1);
+              return !!before && !!after && cpuUsed(before.out) === cpuUsed(after.out);
+            });
           },
         },
       ],

@@ -260,7 +260,20 @@ export const publishedHttps = (c: CozyFacts) =>
 /** BackendsWaiting fired on Postgres orders, and the transaction that held the lock is over (the alert resolved). */
 const ordersAlert = (c: CozyFacts) => c.alerts?.filter((a) => a.ns === NS && /(^|-)orders$/.test(a.app) && a.rule === 'BackendsWaiting' && !!a.firedAt) ?? [];
 export const loadFired = (c: CozyFacts) => ordersAlert(c).length > 0;
-export const loadAlert = (c: CozyFacts) => ordersAlert(c).some((a) => a.state === 'resolved');
+/**
+ * The alert resolved, and the transaction that held the lock is over: after the last BEGIN or LOCK TABLE typed
+ * in psql came a COMMIT, END, ROLLBACK or a quit of the session. The load alone ending let the alert resolve
+ * while the lock was still held, and the goal ticked (review round 24.12.2026, ПРА-5/2; lab c1.load-alert
+ * judges its goal `released` the same way).
+ */
+export const loadAlert = (c: CozyFacts) => {
+  if (!ordersAlert(c).some((a) => a.state === 'resolved')) return false;
+  const sql = c.typed.filter((t) => t.line.startsWith('psql>') && !/^ERROR/m.test(t.out));
+  const opened = sql.filter((t) => /^psql>\s*(begin|start\s+transaction|lock\s+table)\b/i.test(t.line)).map((t) => t.at);
+  const ended = sql.filter((t) => /^psql>\s*(commit|end|rollback|abort|\\q|quit|exit)\b/i.test(t.line)).map((t) => t.at);
+  const last = opened.length ? Math.max(...opened) : undefined;
+  return last !== undefined && ended.some((at) => at > last);
+};
 
 const pgFact = (c: CozyFacts, name: string) => c.postgres.find((p) => p.name === name && p.ns === NS);
 export const failedOver = (c: CozyFacts) => (pgFact(c, 'orders')?.failovers ?? 0) >= 1;

@@ -34,7 +34,7 @@ export const labTeamPasswords: Lesson = {
   introduces: [],
   uses: ['cozy.pg-users', 'cozy.credential', 'cozy.access-level', 'cozy.application', 'k8s.events'],
   tier: 'core',
-  minutes: 35,
+  minutes: 45,
   verifiedVersion: VERIFIED,
   sources: src([S.credentials, S.credentialsRest, S.postgresDb, S.postgresInit, S.pgPrivileges]),
   sections: [

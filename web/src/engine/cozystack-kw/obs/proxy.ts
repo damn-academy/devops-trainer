@@ -62,8 +62,8 @@ export async function observabilityResponse(tab: CozystackTab, who: Identity, pa
     return Response.json({ values: values.map((value) => ({ value, hits: rows.length })) });
   }
   if (!['select/logsql/query', 'select/logsql/tail'].includes(endpoint)) return new Response('Not found', { status: 404 });
-  recordLogView(ns, app, query, who.id);
   const limit = Math.max(1, Math.min(1000, Number(u.searchParams.get('limit')) || 100));
+  recordLogView(ns, app, query, who.id, { pods: selectors.filter((m) => m[1] === 'kubernetes_pod_name').map((m) => JSON.parse(`"${m[2]}"`) as string), lines: rows.slice(-limit).map((l) => l.line) });
   const encode = (l: LogLine) => new TextEncoder().encode(JSON.stringify(entry(l)) + '\n');
   if (endpoint.endsWith('/tail')) {
     let stop = () => {}, closed = false;

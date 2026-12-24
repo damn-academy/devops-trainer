@@ -215,7 +215,7 @@ export const backupOrders: CozyLab = {
         {
           id: 'job-created',
           text: bi('BackupJob orders-adhoc заказан для Postgres orders по классу cozy-default', 'The `orders-adhoc` BackupJob is ordered for Postgres `orders` with the `cozy-default` class'),
-          hint: bi('Впишите в `backupjob-orders.yaml` значения `kind: Postgres`, `name: orders` и `backupClassName: cozy-default` и наберите `kubectl apply -f backupjob-orders.yaml`.', 'Put `kind: Postgres`, `name: orders` and `backupClassName: cozy-default` into `backupjob-orders.yaml` and type `kubectl apply -f backupjob-orders.yaml`.'),
+          hint: bi('Впишите в `backupjob-orders.yaml` значения `kind: Postgres`, `name: orders` и `backupClassName: cozy-default` и наберите `kubectl apply -f backupjob-orders.yaml`. Класс в готовом задании изменить нельзя, и на такую правку платформа ответит `backupClassName is immutable`. Если класс вписан с ошибкой, фаза задания остаётся пустой, а его условие Ready называет причину `BackupClassNotFound` (её покажет `kubectl describe backupjobs.backups.cozystack.io -n tenant-academy orders-adhoc`). Такое задание удалите командой `kubectl delete backupjobs.backups.cozystack.io -n tenant-academy orders-adhoc`, исправьте файл и примените его снова.', 'Put `kind: Postgres`, `name: orders` and `backupClassName: cozy-default` into `backupjob-orders.yaml` and type `kubectl apply -f backupjob-orders.yaml`. The class of an existing job cannot be changed, and the platform answers such an edit with `backupClassName is immutable`. If the class has a typo, the job’s phase stays empty, and its Ready condition names the reason `BackupClassNotFound` (`kubectl describe backupjobs.backups.cozystack.io -n tenant-academy orders-adhoc` shows it). Delete such a job with `kubectl delete backupjobs.backups.cozystack.io -n tenant-academy orders-adhoc`, fix the file and apply it again.'),
           check: (f) => {
             const j = job(f.c, 'orders-adhoc');
             return !!j && j.kind === 'Postgres' && j.app === 'orders' && j.backupClassName === 'cozy-default';
@@ -225,8 +225,8 @@ export const backupOrders: CozyLab = {
           id: 'job-succeeded',
           text: bi('Задание завершилось фазой Succeeded, объект Backup готов', 'The job finished with the phase Succeeded, and the Backup object is ready'),
           hint: bi('Наберите `kubectl get backupjobs.backups.cozystack.io -n tenant-academy -w` и дождитесь фазы Succeeded.', 'Type `kubectl get backupjobs.backups.cozystack.io -n tenant-academy -w` and wait for the phase Succeeded.'),
-          check: (f) => job(f.c, 'orders-adhoc')?.phase === 'Succeeded' && backup(f.c, 'orders-adhoc')?.phase === 'Ready'
-            && f.c.typed.some((t) => [0, 130, -1].includes(t.exit) && /\bget\s+backupjobs?(\.backups\.cozystack\.io)?\b/.test(t.line) && /^orders-adhoc\s+Succeeded\b/m.test(t.out)),
+          // A goal named as a state ticks by the state, whatever command the learner watched it with (review round 24.12.2026, ПРА-4/4).
+          check: (f) => job(f.c, 'orders-adhoc')?.phase === 'Succeeded' && backup(f.c, 'orders-adhoc')?.phase === 'Ready',
         },
       ],
     },
@@ -270,7 +270,7 @@ export const backupOrders: CozyLab = {
           id: 'plan-daily',
           text: bi('Расписание orders-daily копирует orders каждую ночь в 02:00', 'The schedule `orders-daily` backs up `orders` every night at 02:00'),
           hint: bi('Расписание — это объект Plan той же группы, что и BackupJob. Ссылка на приложение и класс в нём такие же, как в разовой резервной копии, а расписание задаётся видом `cron` и выражением из пяти полей: минута, час, день месяца, месяц, день недели.', 'A schedule is a Plan object of the same group as the BackupJob. Its application reference and class are the same as in the one-off backup, and the schedule is given by the `cron` type and an expression of five fields: minute, hour, day of month, month, day of week.'),
-          check: (f) => (f.c.plans ?? []).some((p) => p.namespace === NS && p.name === 'orders-daily' && p.kind === 'Postgres' && p.app === 'orders' && p.backupClassName === 'cozy-default' && p.scheduleType === 'cron' && dailyAtTwo(p.cron)),
+          check: (f) => (f.c.plans ?? []).some((p) => p.namespace === NS && p.name === 'orders-daily' && p.kind === 'Postgres' && p.app === 'orders' && p.backupClassName === 'cozy-default' && ['', 'cron'].includes(p.scheduleType ?? '') && dailyAtTwo(p.cron)),
         },
       ],
     },

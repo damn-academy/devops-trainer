@@ -267,7 +267,7 @@ export const ownTenant: CozyLab = {
           id: 'big-event',
           text: bi('Найдено событие exceeded quota у задания базы reports', 'You found the exceeded quota event of the `reports` database’s job'),
           hint: bi('Наберите `kubectl get events -n tenant-academy` и найдите строку задания `postgres-reports-1-initdb`.', 'Type `kubectl get events -n tenant-academy` and find the line of the `postgres-reports-1-initdb` job.'),
-          check: (f) => f.done.has('big-accepted') && !!typedOk(f.c, /\b(get\s+(events?|ev)|describe)\b/, [/postgres-reports-1-initdb[\s\S]*exceeded quota: tenant-quota\b|exceeded quota: tenant-quota\b[\s\S]*postgres-reports-1-initdb/], WHO),
+          check: (f) => f.done.has('big-accepted') && !!typedOk(f.c, /\b(get\s+(events?|ev)|describe|events)\b/, [/postgres-reports-1-initdb[\s\S]*exceeded quota: tenant-quota\b|exceeded quota: tenant-quota\b[\s\S]*postgres-reports-1-initdb/], WHO),
         },
       ],
     },

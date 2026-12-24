@@ -164,7 +164,10 @@ export const threeBroken: CozyLab = {
           // The part asks for both: the chart shows the volume full, the log says why writes fail
           // (final pass, 18.12.2026: picking the application alone was enough before).
           check: (f) => (f.c.monitoring ?? []).some((v) => v.app === `${NS}/postgres-reports` && academy(v.who))
-            && (f.c.logs ?? []).some((l) => l.ns === NS && academy(l.who) && (/space|could not extend|ENOSPC/i.test(l.query) || l.app === 'postgres-reports')),
+            // The log of the database by any way the console offers: its page, a filter, the pod picked in the
+            // stream picker, or a query whose result had the failed write (review round 24.12.2026, ПРА-4/4).
+            && (f.c.logs ?? []).some((l) => l.ns === NS && academy(l.who) && (/space|could not extend|ENOSPC/i.test(l.query) || l.app === 'postgres-reports'
+              || (l.pods ?? []).some((p) => /^postgres-reports-\d+$/.test(p)) || (l.lines ?? []).some((x) => /No space left on device/.test(x)))),
         },
         {
           id: 'disk-fixed',
@@ -193,14 +196,14 @@ export const threeBroken: CozyLab = {
         {
           id: 'cred-cause-read',
           text: bi('Найдено, что причиной сбоя стал отозванный пароль пользователя web', 'You found the cause, and it is the revoked password of `web`'),
-          hint: bi('Журнал пода фронтенда читают в кластере front, а состояние пароля показывает список Credential тенанта: отозванный пароль отмечен там словом Revoked.', 'A frontend pod’s log is read in the front cluster, and the state of a password is in the tenant’s list of Credentials: a revoked password is marked Revoked there.'),
+          hint: bi('Журнал пода фронтенда читают в кластере front, а состояние пароля показывает список Credential тенанта: отозванный пароль отмечен там словом Revoked. Если вы уже выдали новый пароль, оба этих следа пропали: новые поды не получают отказов, а Credential снова в состоянии Minted. Отказы входа остаются в журнале базы `orders` на странице «Logs» консоли: найдите там строки `password authentication failed`.', 'A frontend pod’s log is read in the front cluster, and the state of a password is in the tenant’s list of Credentials: a revoked password is marked Revoked there. If you have already minted a new password, both traces are gone: the new pods get no rejections, and the Credential is Minted again. The failed logins stay in the log of the `orders` database on the console’s Logs page: find the lines `password authentication failed` there.'),
           // The goal names the revoked password, so it wants the Credential's state seen while it is Revoked.
           // The log of the frontend is not required (persona round 24.12.2026: a learner who saw Revoked and
           // fixed the password first could never read the failed login any more, and the goal stayed out of reach).
           // A learner who read the failed login and then minted a new password found the cause as well.
           check: (f) => !!typedIn(f.c, 'platform', /\bget\s+credentials?(\.core\.cozystack\.io)?\b/, (t) => t.exit === 0 && /postgres-orders\.web\s.*Revoked/.test(t.out))
             || ((!!typedIn(f.c, 'cluster', /\blogs\b/, (t) => t.exit === 0 && /password authentication failed/.test(t.out))
-                || (f.c.logs ?? []).some((l) => l.ns === NS && academy(l.who) && /password|FATAL/i.test(l.query)))
+                || (f.c.logs ?? []).some((l) => l.ns === NS && academy(l.who) && (/password|FATAL/i.test(l.query) || (l.lines ?? []).some((x) => /password authentication failed/.test(x)))))
               && !!typedIn(f.c, 'platform', /postgres-orders\.web\/mint\b/, (t) => t.exit === 0 && academy(t.who))),
         },
         {

@@ -14,6 +14,7 @@
 import { bi, t } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab, CozyStepFacts, LabSetup } from '../../../../engine/cozystack-kw/lab-types';
 import { NS, POSTGRES_ORDERS, TENANT_ACADEMY, TENANT_TEAMA, answered, app, choice, ensureAbsent, ensureOrders, ensureSpec, getJson, isTrue, release, untilReady, type ChoiceOption } from './common';
+import { kubectlCalls, readsEvents, readsQuota } from './cmd';
 import { VM_INSTANCE_DEMO } from '../../c0/labs/common';
 import { academyQuota, milli } from './own-tenant';
 
@@ -221,7 +222,7 @@ export const upgradeQuota: CozyLab = {
           hint: bi('Наберите `kubectl get events -n tenant-academy --field-selector reason=FailedCreate --sort-by=.lastTimestamp` и смотрите на нижние строки.', 'Type `kubectl get events -n tenant-academy --field-selector reason=FailedCreate --sort-by=.lastTimestamp` and look at the bottom lines.'),
           check: (f) => {
             const at = patchedAt(f);
-            return at !== undefined && f.c.typed.some((x) => x.at > at && x.exit === 0 && x.who === WHO && /\bget\s+(events?|ev)\b/.test(x.line) && freshRefusal(x, at));
+            return at !== undefined && f.c.typed.some((x) => x.at > at && x.exit === 0 && x.who === WHO && kubectlCalls(x.line).some(readsEvents) && freshRefusal(x, at));
           },
         },
         {
@@ -230,7 +231,7 @@ export const upgradeQuota: CozyLab = {
           hint: bi('Наберите `kubectl get resourcequota -n tenant-academy` и ответьте на вопрос под текстом шага.', 'Type `kubectl get resourcequota -n tenant-academy` and answer the question below the step’s text.'),
           check: (f) => {
             const at = patchedAt(f);
-            return at !== undefined && f.c.typed.some((x) => x.at > at && x.exit === 0 && /\bget\s+(resourcequotas?|quota)\b/.test(x.line) && x.out.includes('tenant-quota-allocated')) && answered(`${ID}/left`);
+            return at !== undefined && f.c.typed.some((x) => x.at > at && x.exit === 0 && kubectlCalls(x.line).some(readsQuota) && x.out.includes('tenant-quota-allocated')) && answered(`${ID}/left`);
           },
         },
       ],

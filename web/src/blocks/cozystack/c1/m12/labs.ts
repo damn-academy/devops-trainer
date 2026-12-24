@@ -79,7 +79,7 @@ export const labThreeBroken = lesson({
   ),
   introduces: [],
   uses: ['cozy.not-ready-causes', 'cozy.app-diagnosis', 'cozy.app-conditions', 'cozy.tenant-quota', 'cozy.pod-quota-refusal', 'cozy.resources-preset', 'cozy.console-logs', 'cozy.alert-rule', 'k8s.events', 'k8s.secret', 'k8s.deployment', 'k8s.kubeconfig'],
-  minutes: 40,
+  minutes: 45,
   sources: src([S.events, S.logs, S.credentials, S.postgresApp, S.alerts, S.pgErrors]),
   sections: [
     text(

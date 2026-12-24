@@ -213,7 +213,7 @@ export const restoreOrders: CozyLab = {
         {
           id: 'rows-deleted',
           text: bi('В рабочей базе осталась одна строка', 'One row is left in the working database'),
-          hint: bi('В psql базы `orders` наберите `DELETE FROM orders WHERE item <> \'after-backup\';`.', 'In the psql of the `orders` database type `DELETE FROM orders WHERE item <> \'after-backup\';`.'),
+          hint: bi('В psql базы `orders` наберите `DELETE FROM orders WHERE item <> \'after-backup\';`. Строка `after-backup` должна быть одна: если вы добавили её дважды, `SELECT * FROM orders;` покажет две строки, и одну из них нужно удалить, например `DELETE FROM orders WHERE id = (SELECT max(id) FROM orders);`.', 'In the psql of the `orders` database type `DELETE FROM orders WHERE item <> \'after-backup\';`. There must be one `after-backup` row: if you added it twice, `SELECT * FROM orders;` shows two rows, and one of them has to go, for example with `DELETE FROM orders WHERE id = (SELECT max(id) FROM orders);`.'),
           check: (f) => f.done.has('time-noted') && rows(f.c, 'orders') === 1,
         },
       ],
@@ -232,7 +232,7 @@ export const restoreOrders: CozyLab = {
         {
           id: 'target-ready',
           text: bi('Postgres orders-restored того же размера, что orders, готов', 'Postgres `orders-restored` of the same size as `orders` is ready'),
-          hint: bi('Впишите в `orders-restored.yaml` имя и размер, наберите `kubectl apply -f orders-restored.yaml`, затем `kubectl get postgreses.apps.cozystack.io -n tenant-academy orders-restored -w`.', 'Fill in the name and size in `orders-restored.yaml`, type `kubectl apply -f orders-restored.yaml`, then `kubectl get postgreses.apps.cozystack.io -n tenant-academy orders-restored -w`.'),
+          hint: bi('Впишите в `orders-restored.yaml` имя и размер, наберите `kubectl apply -f orders-restored.yaml`, затем `kubectl get postgreses.apps.cozystack.io -n tenant-academy orders-restored -w`. Если размер вышел больше, чем у `orders`, исправить его правкой нельзя, потому что том не уменьшается. Удалите базу командой `kubectl delete postgreses.apps.cozystack.io -n tenant-academy orders-restored`, дождитесь, пока она пропадёт из списка приложений, и примените исправленный файл снова.', 'Fill in the name and size in `orders-restored.yaml`, type `kubectl apply -f orders-restored.yaml`, then `kubectl get postgreses.apps.cozystack.io -n tenant-academy orders-restored -w`. If the size came out larger than that of `orders`, an edit cannot fix it, because a volume does not shrink. Delete the database with `kubectl delete postgreses.apps.cozystack.io -n tenant-academy orders-restored`, wait until it is gone from the list of applications, and apply the fixed file again.'),
           check: (f) => {
             const t = app(f.c, 'Postgres', 'orders-restored');
             return !!t && t.spec.size === app(f.c, 'Postgres', 'orders')?.spec.size && isTrue(t);

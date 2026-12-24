@@ -10,6 +10,7 @@
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
 import { NS, ACADEMY, app, isTrue, typedOk, BROKERS_QUOTA, ensureQuotaAtLeast } from './apps-common';
+import { runsCommand } from './cmd';
 
 const KAFKA_BLANK = bi(`apiVersion: apps.cozystack.io/v1alpha1
 kind: Kafka
@@ -146,7 +147,7 @@ export const kafkaEvents: CozyLab = {
         {
           id: 'consumed',
           text: bi('Группа warehouse прочитала событие', 'The `warehouse` group read the event'),
-          hint: bi('Наберите `kafka-console-consumer.sh --bootstrap-server kafka-events-kafka-bootstrap.tenant-academy:9092 --topic orders --from-beginning --group warehouse`.', 'Type `kafka-console-consumer.sh --bootstrap-server kafka-events-kafka-bootstrap.tenant-academy:9092 --topic orders --from-beginning --group warehouse`.'),
+          hint: bi('Наберите `kafka-console-consumer.sh --bootstrap-server kafka-events-kafka-bootstrap.tenant-academy:9092 --topic orders --from-beginning --group warehouse`. Ключ `--from-beginning` действует, только пока группа ещё ничего не читала. Если группа `warehouse` уже запускалась без него, она запомнила конец топика и с этим ключом ничего не выведет: отправьте ещё одно событие производителем и снова запустите потребителя этой группы.', 'Type `kafka-console-consumer.sh --bootstrap-server kafka-events-kafka-bootstrap.tenant-academy:9092 --topic orders --from-beginning --group warehouse`. The `--from-beginning` flag works only while the group has read nothing yet. If the group `warehouse` already ran without it, the group remembered the end of the topic and prints nothing even with the flag: send one more event with the producer and run the group’s consumer again.'),
           check: (f) => {
             const sent = (f.c.clients?.kafka?.[`${NS}/kafka-events/orders`] ?? []).map((m) => m.value);
             return f.c.typed.some((t) => /^kafka-console-consumer(\.sh)?\b/.test(t.line) && BOOTSTRAP.test(t.line) && /--group[ =]warehouse\b/.test(t.line) && sent.some((v) => t.out.includes(v)));
@@ -160,8 +161,8 @@ export const kafkaEvents: CozyLab = {
       minutes: '20–28',
       body: [
         bi(
-          'Платёжному сервису нужен свой топик. Сами, без подсказки команды, добавьте в Kafka `events` топик `payments` с тремя партициями и тремя репликами так, как команда меняет любое своё приложение, и убедитесь по списку топиков самой Kafka, что топик появился. В этом списке будет и служебный топик `__consumer_offsets`: Kafka создала его, когда группа `warehouse` впервые читала топик, и хранит в нём, докуда дочитала каждая группа.',
-          'The payment service needs a topic of its own. On your own, with no command given, add the `payments` topic with three partitions and three replicas to the `events` Kafka the way the team changes any of its applications, and make sure from Kafka’s own list of topics that the topic appeared. The list also holds the internal topic `__consumer_offsets`: Kafka created it when the group `warehouse` first read a topic, and keeps there how far each group has read.',
+          'Платёжному сервису нужен свой топик. Сами, без подсказки команды, добавьте в Kafka `events` топик `payments` с тремя партициями и тремя репликами так, как команда меняет любое своё приложение, и убедитесь по списку топиков самой Kafka, что топик появился. В этом списке будет и служебный топик `__consumer_offsets`: Kafka создала его, когда группа `warehouse` впервые читала топик, и хранит в нём, докуда дочитала каждая группа. Если в списке окажется и топик с опечаткой в имени, например `order`, это след производителя с неверным `--topic`: брокер этой Kafka создаёт незнакомый топик сам, с одной партицией. Клиент при этом печатает предупреждение `UNKNOWN_TOPIC_OR_PARTITION`, но сообщение записывает, а в заказе приложения такого топика нет. Поэтому топики описывают в заказе: так у каждого топика есть число партиций и реплик, которое выбрала команда, а не значения брокера по умолчанию.',
+          'The payment service needs a topic of its own. On your own, with no command given, add the `payments` topic with three partitions and three replicas to the `events` Kafka the way the team changes any of its applications, and make sure from Kafka’s own list of topics that the topic appeared. The list also holds the internal topic `__consumer_offsets`: Kafka created it when the group `warehouse` first read a topic, and keeps there how far each group has read. If the list also has a topic with a typo in its name, such as `order`, it is the trace of a producer with a wrong `--topic`: the broker of this Kafka creates an unknown topic itself, with one partition. The client prints the warning `UNKNOWN_TOPIC_OR_PARTITION` but writes the message, and the application’s order has no such topic. This is why topics are described in the order: then every topic has the number of partitions and replicas the team chose, not the broker’s defaults.',
         ),
       ],
       goals: [
@@ -169,7 +170,13 @@ export const kafkaEvents: CozyLab = {
           id: 'payments',
           text: bi('Топик payments добавлен в заказ и есть в списке топиков Kafka', 'The `payments` topic is added to the order and is in Kafka’s list of topics'),
           hint: bi('Топики описывает заказ приложения, и только он: топик, созданный командой внутри Kafka, платформа не знает и при следующей правке заказа не опишет. Измените файл заказа и отправьте его тем же способом, что и в первой части, а список топиков спросите у Kafka её клиентом для топиков.', 'Topics are described by the application order alone: a topic created by a command inside Kafka is unknown to the platform and is not described by the next change of the order. Change the order file and send it the same way as in the first part, and ask Kafka for the list of topics with its topics client.'),
-          check: (f) => threeByThree(topic(f.c, 'payments')) && f.c.typed.some((t) => t.exit === 0 && /^kafka-topics(\.sh)?\b.*--list\b/.test(t.line) && /^payments$/m.test(t.out)),
+          // The list must come after the order changed: a list printed while payments existed only as a topic
+          // created inside Kafka counted later (review round 24.12.2026, ПРА-8/3).
+          check: (f) => {
+            if (!threeByThree(topic(f.c, 'payments'))) return false;
+            const changed = f.c.typed.filter((t) => t.exit === 0 && /kafka\.apps\.cozystack\.io\/events (configured|patched|edited|replaced)/.test(t.out)).map((t) => t.at);
+            return f.c.typed.some((t) => t.exit === 0 && runsCommand(t.line, /^kafka-topics(\.sh)?$/) && /--list\b/.test(t.line) && /^payments$/m.test(t.out) && changed.some((at) => at < t.at));
+          },
         },
       ],
     },
@@ -196,9 +203,10 @@ export const kafkaEvents: CozyLab = {
             if (!f.done.has('payments') || f.c.apps.some((a) => a.kind === 'Kafka' && a.name === 'events' && a.ns === NS)) return false;
             // Broker and controller pods (<cluster>-<pool>-<id>, pools b-… and c-…); the hook Jobs' pods stay until their TTL.
             if (f.c.pods.some((p) => p.ns === NS && /^kafka-events-[bc]-[0-9a-z]+-\d+$/.test(p.name))) return false;
-            // The quota was listed while the claims were still there.
-            const gone = f.c.typed.find((t) => /\bdelete\b.*\bkafkas?\b.*\bevents\b|\bdelete\b.*\bevents\b.*\bkafkas?\b/.test(t.line));
-            return !!gone && f.c.typed.some((t) => t.at > gone.at && t.exit === 0 && /\bget\s+(resourcequotas?|quota)\b/.test(t.line) && /requests\.storage:\s*([1-9]\d*)Gi\//.test(t.out));
+            // By the platform's state, not by a printed quota: the claims of the deleted Kafka are still there
+            // (review round 24.12.2026, ПРА-4/4 and ПРА-8/1: a quota read with describe, or claims deleted before
+            // the quota was printed, left the goal unreachable).
+            return f.c.pvcs.some((c) => c.ns === NS && /^data-\d+-kafka-events-/.test(c.name));
           },
         },
         {
@@ -206,7 +214,9 @@ export const kafkaEvents: CozyLab = {
           text: bi('Платформенная команда удалила заявки на тома Kafka, и хранилище квоты освободилось', 'The platform team deleted the Kafka volume claims, and the quota’s storage is free again'),
           hint: bi('Заявки на тома удаляет администратор платформы, а администратору тенанта kubectl откажет. Удалять их по одной не нужно, потому что команда удаления выбирает объекты по метке так же, как команда вывода.', 'The platform administrator deletes volume claims, and kubectl rejects the tenant administrator. There is no need to delete them one by one, since a delete selects objects by label just as a get does.'),
           answer: bi('Выберите в списке «Работать как» администратора платформы и наберите `kubectl delete pvc -n tenant-academy -l strimzi.io/cluster=kafka-events`.', 'Pick the platform administrator in the “Act as” list and type `kubectl delete pvc -n tenant-academy -l strimzi.io/cluster=kafka-events`.'),
-          check: (f) => f.done.has('deleted') && !f.c.pvcs.some((c) => c.ns === NS && /kafka-events/.test(c.name)),
+          check: (f) => f.done.has('payments') && !f.c.apps.some((a) => a.kind === 'Kafka' && a.name === 'events' && a.ns === NS)
+            && !f.c.pods.some((p) => p.ns === NS && /^kafka-events-[bc]-[0-9a-z]+-\d+$/.test(p.name))
+            && !f.c.pvcs.some((c) => c.ns === NS && /kafka-events/.test(c.name)),
         },
       ],
     },

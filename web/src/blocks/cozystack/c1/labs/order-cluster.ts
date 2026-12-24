@@ -12,6 +12,7 @@
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
 import { typedOk } from '../../c0/labs/common';
+import { kubectlTyped, readsQuota } from './cmd';
 import { NS, app, ensureClusterQuota, frontUp, isTrue, readyRows, typedIn } from './clusters';
 
 const FRONT_BLANK = bi(`apiVersion: apps.cozystack.io/v1alpha1
@@ -121,7 +122,7 @@ export const orderCluster: CozyLab = {
           id: 'quota',
           text: bi('Квота тенанта academy выведена', 'You listed the quota of the academy tenant'),
           hint: bi('Квота тенанта — объект ResourceQuota `tenant-quota` в пространстве имён `tenant-academy`: наберите `kubectl get resourcequota -n tenant-academy`.', 'The tenant quota is the `tenant-quota` ResourceQuota in the `tenant-academy` namespace: type `kubectl get resourcequota -n tenant-academy`.'),
-          check: (f) => !!typedOk(f.c, /\bget\s+(resourcequotas?|quota)\b.*tenant-academy|tenant-academy.*\bget\s+(resourcequotas?|quota)\b/, ['tenant-quota']),
+          check: (f) => kubectlTyped(f.c, (k, t) => t.exit === 0 && readsQuota(k) && k.ns === 'tenant-academy', ['tenant-quota']).length > 0,
         },
         {
           id: 'ordered',
