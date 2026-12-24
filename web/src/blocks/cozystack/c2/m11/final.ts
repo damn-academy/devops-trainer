@@ -1,0 +1,132 @@
+// Module 11, the final lesson: a recap and the module test. The outputs are
+// those of transcripts/10-change-and-events.txt and
+// stand-luks-2026-12-24/07-toobig-quota-refusal.txt; the alert is
+// OVNMemberNotConnected (packages/system/monitoring-agents/alerts/kubeovn-plunger.yaml:10–16).
+
+import { bi } from '../../../../core/i18n';
+import type { Lesson, QuizItem } from '../../../../core/types';
+import { BLOCK, VERIFIED, finalTitle, mcq, moduleQuiz, options, S, src, text } from '../shared';
+import { OPS } from '../sources-ops';
+
+/** stand-luks-2026-12-24/07-toobig-quota-refusal.txt: the refusal of a child tenant that asks too much. */
+const TOOBIG = `* spec.resourceQuotas[cpu]: Forbidden: requested 20 exceeds the remaining "cpu" quota of 5 of the tenant owning namespace tenant-cozystand-academy (it allows 8, 2 already allocated to other sub-tenants, 1 currently in use by its pool); a tenant may not be granted more quota than its nearest ancestor bounding a resource has left`;
+
+export const M11_FINAL_QUIZ: QuizItem[] = [
+  {
+    id: 'cozy.q.c2-m11f-bug',
+    kind: 'bugfind',
+    prompt: bi('Это запись для следующей смены. Найдите строку, которой в ней не место.', 'This is a record for the next shift. Find the line that does not belong in it.'),
+    lang: 'text',
+    code: `Nordline, обновление базы orders висит с 10:40.
+Задание preflight: FailedCreate, exceeded quota, limits.cpu=1.
+Квота nordline увеличена с 8 до 10 с согласия клиента.
+Виноват Пётр, он ставил квоту.
+Закрыть, когда HelmRelease postgres-orders станет Ready.`,
+    bug: [4],
+    why: {
+      4: bi('Запись разбора называет причину на платформе, а не виноватого среди людей: поиск виноватого мешает следующему разбору.', 'An analysis record names the cause on the platform, not someone to blame: hunting for the guilty gets in the way of the next analysis.'),
+      2: bi('Это строка сообщения, на которую опирается вывод о причине.', 'This is the message line the conclusion about the cause rests on.'),
+      5: bi('Признак закрытия говорит следующей смене, чего ждать.', 'The closing sign tells the next shift what to wait for.'),
+    },
+    concepts: ['cozy.shift-handover'],
+  },
+  mcq(
+    'cozy.q.c2-m11f-toobig',
+    bi(`Клиент пишет, что «дочерний тенант не создаётся, хотя у нас 8\u00a0процессоров». Что ответить, прочитав этот отказ?\n\n\`\`\`\n${TOOBIG}\n\`\`\``, `A customer writes: “the child tenant is not created, though we have 8 CPUs”. What do you answer after reading this refusal?\n\n\`\`\`\n${TOOBIG}\n\`\`\``),
+    options(
+      [bi('Свободно 5\u00a0процессоров: 2 отданы другим дочерним тенантам, 1 занят пулом. Уменьшить заказ до 5 или увеличить квоту родителя', '5 CPUs are free: 2 are given to other child tenants and 1 is used by the pool. Shrink the order to 5 or raise the parent’s quota'), bi('Сообщение само раскладывает квоту родителя на отданное детям, занятое и остаток, так что ответ берётся прямо из него.', 'The message itself splits the parent’s quota into what is given to children, what is used and the remainder, so the answer comes straight from it.')],
+      [bi('Передать администратору серверов, потому что в кластере не хватает процессоров', 'Hand it to the server administrator: the cluster lacks CPUs'), bi('Это отказ квоты тенанта, а не нехватка железа, и разбирает его оператор платформы.', 'This is a tenant quota refusal, not a hardware shortage, and the platform operator works it.')],
+      [bi('Повторить заказ, и квота пересчитается', 'Repeat the order: the quota will be recalculated'), bi('Остаток не изменится, пока не изменят заказ или квоты, и повтор получит тот же отказ.', 'The remainder does not change until the order or the quotas change, and a repeat gets the same refusal.')],
+    ),
+    ['cozy.ticket-triage', 'cozy.quota-pool'],
+  ),
+  {
+    id: 'cozy.q.c2-m11f-order',
+    kind: 'order',
+    prompt: bi('Расставьте шаги разбора обращения «обновление базы висит» в порядке метода.', 'Put the steps of working the ticket “the database upgrade hangs” in the order of the method.'),
+    steps: [
+      { id: 'ask', text: bi('уточнить у клиента приложение, тенант, время и текст ошибки', 'ask the customer for the application, the tenant, the time and the error text') },
+      { id: 'hr', text: bi('прочитать условия приложения и статус HelmRelease', 'read the application’s conditions and the HelmRelease status') },
+      { id: 'events', text: bi('прочитать задания и их события', 'read the jobs and their events') },
+      { id: 'fix', text: bi('с согласия клиента изменить квоту', 'change the quota with the customer’s consent') },
+      { id: 'record', text: bi('дождаться Ready и записать разбор', 'wait for Ready and record the analysis') },
+    ],
+    explain: bi('Метод идёт от слов клиента к платформе сверху вниз, а запись завершает разбор, когда результат подтверждён.', 'The method goes from the customer’s words to the platform from the top down, and the record ends the analysis once the result is confirmed.'),
+    concepts: ['cozy.ticket-triage'],
+  },
+  {
+    id: 'cozy.q.c2-m11f-match',
+    kind: 'match',
+    prompt: bi('Сопоставьте обращение с тем, кто его закрывает.', 'Match each ticket with who closes it.'),
+    pairs: [
+      { id: 'ovn', left: bi('оповещение `OVNMemberNotConnected`', 'the `OVNMemberNotConnected` alert'), right: bi('администратор серверов по эскалации', 'the server administrator, by escalation') },
+      { id: 'console', left: bi('пользователь клиента не открывает консоль машины', 'a customer’s user cannot open a machine’s console'), right: bi('оператор платформы, группой `use`', 'the platform operator, with the `use` group') },
+      { id: 'tenant', left: bi('пользователь клиента не может создать тенант', 'a customer’s user cannot create a tenant'), right: bi('оператор платформы с согласия клиента', 'the platform operator with the customer’s consent') },
+      { id: 'volume', left: bi('поду не достаётся том, а квоты в порядке', 'a pod gets no volume, while the quotas are fine'), right: bi('администратор хранилища по эскалации', 'the storage administrator, by escalation') },
+    ],
+    explain: bi('Всё, что ниже платформы, уходит эскалацией, а права, квоты и заказы оператор чинит сам.', 'Everything below the platform goes out by escalation, while rights, quotas and orders are fixed by the operator.'),
+    concepts: ['cozy.escalation'],
+  },
+  {
+    id: 'cozy.q.c2-m11f-fill',
+    kind: 'fill-command',
+    prompt: bi('Клиент пишет, что сотрудник `ivan@nordline.example` не может создать тенант. Допишите команду, которая проверит это право от его имени.', 'The customer writes that the employee `ivan@nordline.example` cannot create a tenant. Complete the command that checks this right on his behalf.'),
+    template: 'kubectl auth ___ create tenants.apps.cozystack.io -n tenant-vellum-nordline --as=ivan@nordline.example',
+    answers: ['can-i'],
+    misconceptions: [
+      { match: '^\\s*whoami', why: bi('`whoami` показывает, кто вы, а право проверяет `can-i`.', '`whoami` shows who you are, while `can-i` checks a right.') },
+    ],
+    explain: bi('Ответ `no` при уровне `admin` объясняет обращение, потому что тенанты создаёт только `super-admin`.', 'The answer `no` with the `admin` level explains the ticket: only `super-admin` creates tenants.'),
+    concepts: ['cozy.ticket-triage', 'cozy.access-level'],
+  },
+  {
+    id: 'cozy.q.c2-m11f-quiet',
+    kind: 'multi',
+    prompt: bi('В каких обращениях из десяти платформа не показывает ошибки, и причину ищут по объекту, которого нет?', 'In which of the ten tickets does the platform show no error, so the cause is found by an object that is missing?'),
+    options: [
+      { id: 'bucket', text: bi('бакет Ready, а ключей нет', 'the bucket is Ready, but there are no keys'), correct: true, why: bi('Бакет Ready, а секрета с ключами нет, и ничто не сообщает об ошибке.', 'The bucket is Ready, the keys secret is missing, and nothing reports an error.') },
+      { id: 'nats', text: bi('NATS пропал из маркетплейса', 'NATS disappeared from the marketplace'), correct: true, why: bi('HelmRelease и поды работают, а вида `nats` нет в API.', 'The HelmRelease and pods run, while the kind `nats` is gone from the API.') },
+      { id: 'cron', text: bi('ночные копии не делаются из-за неверного cron', 'nightly backups are not made because of a wrong cron'), why: bi('Контроллер пишет «could not parse cron» в журнал, то есть ошибка есть, хотя искать её надо в журнале.', 'The controller writes “could not parse cron” to its log, so there is an error, though it has to be looked for in the log.') },
+      { id: 'restore', text: bi('восстановление удалённой базы', 'restoring a deleted database'), why: bi('RestoreJob отказывает с сообщением «target Postgres application not found».', 'The RestoreJob refuses with the message “target Postgres application not found”.') },
+    ],
+    concepts: ['cozy.ticket-triage'],
+  },
+  mcq(
+    'cozy.q.c2-m11f-customer',
+    bi('Какой ответ клиенту о бакете без ключей лучше?', 'Which answer to the customer about the bucket without keys is better?'),
+    options(
+      [bi('«Бакет был создан раньше, чем хранилище вашего тенанта стало готово, и ключи к нему не выдались. Мы повторили выдачу, ключи доступны в консоли»', '“The bucket was created before your tenant’s storage was ready, and its keys were not issued. We repeated the issue, and the keys are in the console”'), bi('Ответ называет причину простыми словами, говорит, что сделано, и где теперь ключи.', 'The answer names the cause in plain words and says what was done and where the keys are now.')],
+      [bi('«Релиз bucket-exports-system v1 не переустанавливался из-за интервала HelmRelease в 5\u00a0минут»', '“The release bucket-exports-system v1 was not reinstalled because of the 5-minute HelmRelease interval”'), bi('Это верно, но внутренние имена платформы клиенту ничего не говорят.', 'It is true, but the platform’s internal names tell the customer nothing.')],
+      [bi('«Проблема на нашей стороне, разбираемся»', '“The problem is on our side, we are looking into it”'), bi('Такой ответ не говорит ни причины, ни того, что сделано, хотя обращение уже закрыто.', 'Such an answer gives neither the cause nor what was done, although the ticket is already closed.')],
+    ),
+    ['cozy.shift-handover'],
+  ),
+];
+
+export const m11Final: Lesson = {
+  id: `${BLOCK}.m11-final`,
+  block: BLOCK,
+  title: finalTitle(11),
+  summary: bi('Тест модуля проверяет метод разбора обращений, десять частых обращений и их следы, эскалацию администратору и записи для смены и для клиента.', 'The module quiz checks the method for working tickets, the ten common tickets and their traces, escalation to the administrator and the records for the shift and for the customer.'),
+  introduces: [],
+  uses: ['cozy.ticket-triage', 'cozy.escalation', 'cozy.shift-handover', 'cozy.quota-pool', 'cozy.access-level'],
+  tier: 'core',
+  minutes: 15,
+  verifiedVersion: VERIFIED,
+  sources: src([S.quotaCheck, OPS.kubeovnAlerts, OPS.postmortem, OPS.googleSre]),
+  sections: [
+    text(
+      'recap',
+      'В этом модуле вы собрали курс в метод. Обращение начинается с вопросов клиенту о приложении, тенанте, времени и тексте ошибки, а платформу читают сверху вниз, от условий приложения и HelmRelease к событиям, квотам и пакетам. Десять частых обращений сводятся к правам, квотам, порядку заказа, версиям и спискам пакетов, а причины ниже платформы уходят администратору эскалацией. Разбор заканчивается записью для следующей смены и коротким ответом клиенту.',
+      'In this module you turned the course into a method. A ticket starts with questions to the customer about the application, the tenant, the time and the error text, and the platform is read from the top down, from the application’s conditions and HelmRelease to the events, quotas and packages. The ten common tickets come down to rights, quotas, the order of ordering, versions and package lists, while causes below the platform go to the administrator as an escalation. An analysis ends with a record for the next shift and a short answer to the customer.',
+      'review',
+    ),
+    moduleQuiz(11, M11_FINAL_QUIZ.map((q) => q.id)),
+    text(
+      'transfer',
+      'Прежде чем идти дальше, вспомните три последних обращения в вашей команде. С чего начинался их разбор, сколько времени ушло на то, чтобы получить от клиента точный текст ошибки, и смогла бы следующая смена продолжить по оставленной записи?',
+      'Before you go on, recall the last three tickets in your team. Where did their analysis start, how long did it take to get the exact error text from the customer, and could the next shift have carried on from the record left behind?',
+      'review',
+    ),
+  ],
+};

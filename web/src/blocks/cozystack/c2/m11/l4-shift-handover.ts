@@ -1,0 +1,99 @@
+// Module 11, lesson 4 «Передача смены». The record of an analysis for the
+// next shift and the answer to the customer: what to write and what not to
+// write. Practice of blameless postmortems and effective troubleshooting
+// (Google SRE book); the platform facts in the examples are those of the
+// tickets of lesson ten-tickets (stand-luks-2026-12-24/06-datavolume-import-quota.txt,
+// stand-c2-2026-12-24/07).
+
+import { bi } from '../../../../core/i18n';
+import type { Lesson, QuizItem } from '../../../../core/types';
+import { BLOCK, VERIFIED, mcq, options, quiz, src, summary, text } from '../shared';
+import { OPS } from '../sources-ops';
+
+export const HANDOVER_QUIZ: QuizItem[] = [
+  mcq(
+    'cozy.q.c2-hand-next',
+    bi('Смена кончается, а обращение Nordline о диске машины не закрыто: квоту увеличили, загрузка идёт. Что записать для следующей смены?', 'The shift is ending, and Nordline’s ticket about the machine’s disk is not closed: the quota was raised, the import is running. What do you record for the next shift?'),
+    options(
+      [bi('Что проверено и что показало, что изменено и с чьего согласия, и как понять, что обращение можно закрыть', 'What was checked and what it showed, what was changed and with whose consent, and how to tell that the ticket can be closed'), bi('Следующая смена продолжит без расспросов, если видит путь разбора, сделанные изменения и признак завершения, например DataVolume в фазе Succeeded.', 'The next shift carries on without asking around if it sees the path of the analysis, the changes made and the sign of completion, such as the DataVolume in the Succeeded phase.')],
+      [bi('Только «квоту подняли, ждём»', 'Only “quota raised, waiting”'), bi('Из такой записи не понять, какую квоту, на сколько, по чьему согласию и чего ждать.', 'Such a record does not say which quota, by how much, with whose consent and what to wait for.')],
+      [bi('Полный вывод всех команд за смену', 'The full output of every command of the shift'), bi('Полный вывод прячет главное: следующей смене нужен вывод о причине и сделанном, а строки вывода — только те, что его подтверждают.', 'The full output hides the main point: the next shift needs the conclusion about the cause and what was done, and only the output lines that back it up.')],
+    ),
+    ['cozy.shift-handover'],
+  ),
+  {
+    id: 'cozy.q.c2-hand-customer',
+    kind: 'multi',
+    prompt: bi('Что не стоит писать клиенту в ответе на обращение о пропавшем из каталога NATS?', 'What should not go into the answer to a customer about NATS missing from the catalog?'),
+    options: [
+      { id: 'colleague', text: bi('что NATS выключил коллега по имени Иван', 'that a colleague named Ivan switched NATS off'), correct: true, why: bi('Клиенту важна причина и исправление, а не виноватый, и имена сотрудников в ответе ни к чему.', 'The customer needs the cause and the fix, not someone to blame, and staff names do not belong in the answer.') },
+      { id: 'others', text: bi('что NATS заодно пропал у трёх других клиентов, и назвать их', 'that NATS also disappeared for three other customers, naming them'), correct: true, why: bi('Сведения о других клиентах в ответ одному клиенту не попадают.', 'Information about other customers does not go into the answer to one customer.') },
+      { id: 'internal', text: bi('полный вывод `kubectl` из кластера платформы с системными пространствами имён', 'the full `kubectl` output from the platform cluster with the system namespaces'), correct: true, why: bi('Внутреннее устройство платформы клиенту не нужно, а лишние подробности вызывают лишние вопросы.', 'The customer does not need the platform’s internals, and extra details raise extra questions.') },
+      { id: 'cause', text: bi('что приложение NATS временно убрали из каталога платформы, а теперь вернули', 'that the NATS application was temporarily taken out of the platform catalog and has now been returned'), why: bi('Это причина и исправление простыми словами, и их клиенту написать нужно.', 'This is the cause and the fix in plain words, and the customer should get them.') },
+      { id: 'check', text: bi('что его NATS всё это время работал, а теперь снова виден и управляем', 'that its NATS ran all along and is now visible and manageable again'), why: bi('Это ответ на главный вопрос клиента о его данных и приложении.', 'This answers the customer’s main question about its data and application.') },
+    ],
+    concepts: ['cozy.shift-handover'],
+  },
+];
+
+export const shiftHandover: Lesson = {
+  id: `${BLOCK}.shift-handover`,
+  block: BLOCK,
+  title: bi('Передача смены и ответ клиенту', 'The shift handover and the answer to the customer'),
+  summary: bi(
+    'Урок учит писать две разные записи о разборе: для следующей смены, чтобы она продолжила без расспросов, и для клиента, чтобы он понял, что случилось и что сделано, не получив лишнего о платформе и других клиентах.',
+    'The lesson teaches writing two different records of an analysis: one for the next shift, so that it carries on without asking around, and one for the customer, so that it understands what happened and what was done without getting anything extra about the platform or other customers.',
+  ),
+  introduces: ['cozy.shift-handover'],
+  uses: ['cozy.ticket-triage', 'cozy.escalation'],
+  tier: 'core',
+  minutes: 20,
+  verifiedVersion: VERIFIED,
+  sources: src([OPS.postmortem, OPS.googleSre]),
+  sections: [
+    text(
+      'hook',
+      'Платформенная команда работает сменами, а обращения не заканчиваются вместе со сменой. Если запись о разборе понятна только её автору, следующая смена начинает обращение заново, а клиент получает те же вопросы второй раз. Поэтому разбор заканчивается двумя записями, одной для своих и одной для клиента.',
+      'The platform team works in shifts, and tickets do not end with the shift. If the record of an analysis is clear only to its author, the next shift starts the ticket over, and the customer gets the same questions a second time. So an analysis ends with two records: one for the team and one for the customer.',
+      'hook',
+    ),
+    text(
+      'shift',
+      `[[cozy.shift-handover|Запись для смены]] отвечает на вопросы, которые иначе задали бы автору:
+
+- какое обращение, от какого клиента и с какого времени;
+- что проверено и что это показало, со строкой сообщения, на которую опирается вывод;
+- что изменено на платформе, на сколько и с чьего согласия, и нужно ли вернуть изменение после работ;
+- что осталось сделать и по какому признаку понять, что обращение можно закрыть;
+- если обращение ушло эскалацией, кому и с какой записью.`,
+      `The [[cozy.shift-handover|record for the shift]] answers the questions that would otherwise be put to its author:
+
+- which ticket, from which customer and since when;
+- what was checked and what it showed, with the message line the conclusion rests on;
+- what was changed on the platform, by how much and with whose consent, and whether the change has to be reverted after the work;
+- what is left to do and by which sign to tell that the ticket can be closed;
+- if the ticket went out as an escalation, to whom and with which record.`,
+    ),
+    text(
+      'shift-example',
+      'Например, по обращению о диске машины запись может звучать так: «Nordline, диск `legacy-data` не загружался с 10:40. Условие DataVolume `Running=False`, причина `ErrExceededQuota`, загрузчику CDI не хватало процессора в квоте тенанта. С согласия администратора клиента квота процессора `nordline` увеличена с 4 до 6 в пределах пула `vellum` до конца недели. Закрыть, когда DataVolume дойдёт до Succeeded, а квоту вернуть в понедельник». Следующая смена знает из неё и причину, и то, что изменено, и то, когда обращение закрывать.',
+      'For example, for the ticket about the machine’s disk the record may read: “Nordline, the disk `legacy-data` has not been loading since 10:40. DataVolume condition `Running=False`, reason `ErrExceededQuota`: the CDI importer lacked CPU in the tenant’s quota. With the consent of the customer’s administrator the CPU quota of `nordline` was raised from 4 to 6 within the pool of `vellum` until the end of the week. Close when the DataVolume reaches Succeeded, and revert the quota on Monday.” From it the next shift knows the cause, what was changed and when to close the ticket.',
+    ),
+    quiz('check-next', 'cozy.q.c2-hand-next'),
+    text(
+      'customer',
+      'Клиенту пишут короче и другими словами. Ответ говорит, что случилось, простым языком, что сделано и что клиенту нужно сделать самому, если нужно. В нём нет внутренних имён платформы, которых клиент не видит, нет сведений о других клиентах и нет поиска виноватого среди сотрудников: клиенту важно, что причина найдена и устранена, а не кто ошибся. Обещания давать только те, которые команда может выполнить, и без сроков, которых никто не знает.',
+      'The customer gets a shorter answer in different words. It says in plain language what happened, what was done and what the customer has to do itself, if anything. It contains no internal platform names the customer does not see, no information about other customers and no search for someone to blame among the staff, because the customer cares that the cause was found and removed, not who made the mistake. Promises are given only when the team can keep them, and without dates nobody knows.',
+    ),
+    text(
+      'customer-example',
+      'Для обращения о пропавшем NATS такой ответ может быть таким: «Приложение NATS было временно убрано из каталога платформы, и поэтому ваш NATS перестал отображаться в консоли и его нельзя было удалить. Сам NATS всё это время работал, данные не затронуты. Мы вернули приложение в каталог, и ваш NATS снова виден и управляется как обычно». Разбор внутри команды при этом записан подробно, вместе с тем, кто и зачем менял список пакетов, чтобы это не повторилось.',
+      'For the ticket about the missing NATS such an answer may read: “The NATS application was temporarily taken out of the platform catalog, which is why your NATS stopped showing in the console and could not be deleted. NATS itself ran all along, and the data was not affected. We returned the application to the catalog, and your NATS is visible and managed as usual again.” Inside the team the analysis is recorded in detail, including who changed the package list and why, so that it does not happen again.',
+    ),
+    quiz('check-customer', 'cozy.q.c2-hand-customer'),
+    summary(
+      'Запись для следующей смены называет обращение, проверенное и его результат, сделанные изменения с согласием и сроком возврата, оставшиеся шаги и признак закрытия. Ответ клиенту простыми словами говорит, что случилось и что сделано, без внутренних имён платформы, без сведений о других клиентах и без поиска виноватого, а подробный разбор остаётся внутри команды.',
+      'The record for the next shift names the ticket, what was checked and its result, the changes made with consent and a revert date, the remaining steps and the sign for closing. The answer to the customer says in plain words what happened and what was done, without internal platform names, without information about other customers and without looking for someone to blame, while the detailed analysis stays inside the team.',
+    ),
+  ],
+};

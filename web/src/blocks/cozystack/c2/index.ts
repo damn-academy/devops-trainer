@@ -14,11 +14,12 @@ import { M5_CONCEPTS, M5_LESSONS, M5_MODULE, M5_QUIZ } from './m5';
 import { M6_CONCEPTS, M6_LESSONS, M6_MODULE, M6_QUIZ } from './m6';
 import { M9_CONCEPTS, M9_LESSONS, M9_MODULE, M9_QUIZ } from './m9';
 import { M10_CONCEPTS, M10_LESSONS, M10_MODULE, M10_QUIZ } from './m10';
+import { M11_CONCEPTS, M11_LESSONS, M11_MODULE, M11_QUIZ } from './m11';
 import { BLOCK } from './shared';
 
 export const C2_ID = BLOCK;
 
-export const C2_CONCEPTS = [...M1_CONCEPTS, ...M2_CONCEPTS, ...M3_CONCEPTS, ...M4_CONCEPTS, ...M5_CONCEPTS, ...M6_CONCEPTS, ...M9_CONCEPTS, ...M10_CONCEPTS];
+export const C2_CONCEPTS = [...M1_CONCEPTS, ...M2_CONCEPTS, ...M3_CONCEPTS, ...M4_CONCEPTS, ...M5_CONCEPTS, ...M6_CONCEPTS, ...M9_CONCEPTS, ...M10_CONCEPTS, ...M11_CONCEPTS];
 
 // Every concept is in its lesson's `introduces`, so that its card is in the glossary from there on.
 const withConcepts = (l: Lesson): Lesson => {
@@ -41,10 +42,10 @@ export const C2_MODULES: CourseModule[] = [
   coming(8, 'Ёмкость', 'Capacity'),
   M9_MODULE,
   M10_MODULE,
-  coming(11, 'Обращения и их разбор', 'Tickets and how to work them'),
+  M11_MODULE,
 ];
-export const C2_LESSONS: Lesson[] = [...M1_LESSONS, ...M2_LESSONS, ...M3_LESSONS, ...M4_LESSONS, ...M5_LESSONS, ...M6_LESSONS, ...M9_LESSONS, ...M10_LESSONS].map(withConcepts);
-export const C2_QUIZ = [...M1_QUIZ, ...M2_QUIZ, ...M3_QUIZ, ...M4_QUIZ, ...M5_QUIZ, ...M6_QUIZ, ...M9_QUIZ, ...M10_QUIZ];
+export const C2_LESSONS: Lesson[] = [...M1_LESSONS, ...M2_LESSONS, ...M3_LESSONS, ...M4_LESSONS, ...M5_LESSONS, ...M6_LESSONS, ...M9_LESSONS, ...M10_LESSONS, ...M11_LESSONS].map(withConcepts);
+export const C2_QUIZ = [...M1_QUIZ, ...M2_QUIZ, ...M3_QUIZ, ...M4_QUIZ, ...M5_QUIZ, ...M6_QUIZ, ...M9_QUIZ, ...M10_QUIZ, ...M11_QUIZ];
 export const C2_EXPLAINERS = [...M1_EXPLAINERS, ...M2_EXPLAINERS, ...M3_EXPLAINERS, ...M4_EXPLAINERS];
 
 export const C2_BLOCK: Block = {
