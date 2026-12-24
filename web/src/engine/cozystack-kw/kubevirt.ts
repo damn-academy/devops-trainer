@@ -23,7 +23,7 @@
 // requested (its eviction webhook) or the node carries the drain taint; the
 // tab has no admission webhooks, so the cordon (spec.unschedulable) starts it.
 
-import { apiPath, Kube, now, setCondition, type Obj } from './client';
+import { ApiError, apiPath, Kube, now, setCondition, type Obj } from './client';
 import { registerState } from './ext';
 import { withStateMutation } from './state/barrier';
 
@@ -94,6 +94,12 @@ export interface VmHistory {
   migrations: number;
   /** The VMI stopped running at some point after it first ran. */
   interrupted: boolean;
+  /**
+   * Live migrations of the VirtualMachine over all its VMIs: a VMI that restarts after its node
+   * failed starts its own count from zero, while a lab that asks for «a second move» means the
+   * machine's (persona round 24.12.2026). Filled in by history().
+   */
+  vmMigrations?: number;
 }
 
 export interface KubevirtEmulator {
@@ -118,6 +124,27 @@ export function miQ(mi: number): string {
 // E3: keep migration history keyed by the original VMI UID after reload.
 const histories = new Map<string, VmHistory>();
 const addresses = new Map<string, string>();
+/** Live migrations by the uid of the VirtualMachine (the VMI's controller owner). */
+const vmTotals = new Map<string, number>();
+/** VMI uid → the uid of its VirtualMachine. */
+const vmOf = new Map<string, string>();
+registerState('kubevirt-vm-migrations', {
+  async save() { return { totals: [...vmTotals], owners: [...vmOf] }; },
+  async load(data) {
+    vmTotals.clear();
+    vmOf.clear();
+    const d = (data ?? {}) as { totals?: [string, number][]; owners?: [string, string][] };
+    for (const [k, v] of d.totals ?? []) vmTotals.set(k, v);
+    for (const [k, v] of d.owners ?? []) vmOf.set(k, v);
+  },
+});
+const ownerVm = (vmi: Obj): string | undefined => (vmi.metadata?.ownerReferences ?? []).find((o: Obj) => o.kind === 'VirtualMachine')?.uid;
+/** The message of an API error (the Status body), as client-go puts it into events. */
+const apiMessage = (e: unknown): string => {
+  const body = e instanceof ApiError ? e.body : String(e);
+  try { return String(JSON.parse(body).message ?? body); } catch { return body; }
+};
+const quotaRefused = (e: unknown) => /exceeded quota/.test(apiMessage(e));
 registerState('kubevirt-addresses', {
   async save() { return [...addresses]; },
   async load(data) {
@@ -243,15 +270,48 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
     if (source.upload) { await st({ phase: 'UploadReady', progress: 'N/A', conditions: conds }); return; }
     if (dv.status?.phase !== 'ImportInProgress') await st({ phase: 'ImportScheduled', conditions: conds });
     const pod = `importer-${name}`;
-    await ensure(`/api/v1/namespaces/${ns}/pods`, {
-      apiVersion: 'v1', kind: 'Pod',
-      metadata: { name: pod, namespace: ns, labels: { app: 'containerized-data-importer', 'app.kubernetes.io/component': 'storage', 'cdi.kubevirt.io': 'importer' }, ownerReferences: [{ apiVersion: 'v1', kind: 'PersistentVolumeClaim', name, uid: (await kube.get(`/api/v1/namespaces/${ns}/persistentvolumeclaims/${name}`)).metadata.uid, controller: true, blockOwnerDeletion: true }] },
-      spec: {
-        restartPolicy: 'OnFailure',
-        containers: [{ name: 'importer', image: 'quay.io/kubevirt/cdi-importer:v1.66.1', args: ['-v=1'], resources: { requests: { cpu: '10m', memory: '60M' }, limits: { cpu: '750m', memory: '600M' } } }],
-        volumes: [{ name: 'cdi-data-vol', persistentVolumeClaim: { claimName: name } }],
-      },
-    }).catch((e) => onLog(`${ns}/${pod}: ${String(e)}`));
+    const pvcPath = `/api/v1/namespaces/${ns}/persistentvolumeclaims/${name}`;
+    // CDI v1.66.1 import-controller: a refused importer pod goes through HandleFailedPod
+    // (pkg/controller/common/util.go): a Warning event on the claim, reason ErrExceededQuota when the
+    // quota refused it, the claim's running-condition annotations, which the DataVolume controller
+    // turns into its Running condition and a Warning event of its own; the reconcile is requeued until
+    // the pod can be created. A tenant administrator reads the claim's events in the namespace
+    // (persona round 24.12.2026: the disk waited in ImportScheduled with no word about the quota).
+    for (let refused = false; !stopped; ) {
+      try {
+        await ensure(`/api/v1/namespaces/${ns}/pods`, {
+          apiVersion: 'v1', kind: 'Pod',
+          metadata: { name: pod, namespace: ns, labels: { app: 'containerized-data-importer', 'app.kubernetes.io/component': 'storage', 'cdi.kubevirt.io': 'importer' }, ownerReferences: [{ apiVersion: 'v1', kind: 'PersistentVolumeClaim', name, uid: (await kube.get(pvcPath)).metadata.uid, controller: true, blockOwnerDeletion: true }] },
+          spec: {
+            restartPolicy: 'OnFailure',
+            containers: [{ name: 'importer', image: 'quay.io/kubevirt/cdi-importer:v1.66.1', args: ['-v=1'], resources: { requests: { cpu: '10m', memory: '60M' }, limits: { cpu: '750m', memory: '600M' } } }],
+            volumes: [{ name: 'cdi-data-vol', persistentVolumeClaim: { claimName: name } }],
+          },
+        });
+        if (refused) {
+          await kube.merge(pvcPath, { metadata: { annotations: { 'cdi.kubevirt.io/storage.condition.running': null, 'cdi.kubevirt.io/storage.condition.running.reason': null, 'cdi.kubevirt.io/storage.condition.running.message': null, 'cdi.kubevirt.io/storage.pod.phase': 'Pending' } } }).catch(() => {});
+        }
+        break;
+      } catch (e) {
+        if (!(await alive())) return;
+        const reason = quotaRefused(e) ? 'ErrExceededQuota' : 'ErrStartingPod';
+        const message = `Error starting pod '${pod}': For more information, request access to cdi-deploy logs from your sysadmin`;
+        onLog(`${ns}/${pod}: ${apiMessage(e)}`);
+        const claim = await kube.getOr(pvcPath);
+        if (claim) {
+          await recordEvent({ ...claim, apiVersion: 'v1', kind: 'PersistentVolumeClaim' }, 'Warning', reason, message, 'import-controller');
+          await kube.merge(pvcPath, { metadata: { annotations: { 'cdi.kubevirt.io/storage.condition.running': 'false', 'cdi.kubevirt.io/storage.condition.running.reason': reason, 'cdi.kubevirt.io/storage.condition.running.message': message, 'cdi.kubevirt.io/storage.pod.phase': 'Failed' } } }).catch(() => {});
+        }
+        if (!refused) {
+          refused = true;
+          conds = setCondition(conds, { type: 'Running', status: 'False', reason, message });
+          await st({ phase: 'ImportScheduled', conditions: conds });
+        }
+        await recordEvent({ ...dv, apiVersion: CDI, kind: 'DataVolume' }, 'Warning', reason, message, 'datavolume-import-controller');
+        await sleep(5000);
+      }
+    }
+    if (stopped) return;
     for (let i = 0; i < 600; i++) {
       const p = await kube.getOr(`/api/v1/namespaces/${ns}/pods/${pod}`);
       if (p?.status?.phase === 'Running') break;
@@ -360,6 +420,8 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
     const h = histories.get(vmi.metadata.uid) ?? { nodes: [], migrations: 0, interrupted: false };
     if (h.nodes.at(-1) !== node) h.nodes.push(node);
     histories.set(vmi.metadata.uid, h);
+    const owner = ownerVm(vmi);
+    if (owner) vmOf.set(vmi.metadata.uid, owner);
     if (migratable) {
       await ensure(`/apis/policy/v1/namespaces/${ns}/poddisruptionbudgets`, {
         apiVersion: 'policy/v1', kind: 'PodDisruptionBudget',
@@ -395,16 +457,44 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
       spec: { vmiName: vmi.metadata.name },
     });
     const mPath = apiPath(KV, 'virtualmachineinstancemigrations', ns, vmim.metadata.name);
-    const phase = (p: string) => kube.merge(`${mPath}/status`, { status: { phase: p, phaseTransitionTimestamps: [{ phase: p, phaseTransitionTimestamp: now() }] } });
+    const phase = (p: string, extra: Obj = {}) => kube.merge(`${mPath}/status`, { status: { phase: p, phaseTransitionTimestamps: [{ phase: p, phaseTransitionTimestamp: now() }], ...extra } });
+    if (!unfinished) await phase('Pending');
     await vmiStatus(vmi, { evacuationNodeName: reason === 'evacuation' ? source : undefined });
     const pdb = await pdbOf(vmi);
     // virt-controller raises the budget to two pods while the target runs beside the source.
     if (pdb) await kube.merge(apiPath('policy/v1', 'poddisruptionbudgets', ns, pdb.metadata.name), { spec: { minAvailable: 2 } }).catch(() => {});
-    await phase('Scheduling');
     const pods = ((await kube.get(`/api/v1/namespaces/${ns}/pods?labelSelector=${encodeURIComponent(`kubevirt.io/created-by=${vmi.metadata.uid}`)}`)).items ?? []) as Obj[];
     const sourcePod = pods.find((p) => p.spec?.nodeName === source && p.status?.phase === 'Running');
     const target = pods.find((p) => p.metadata.labels?.['kubevirt.io/migrationJobUID'] === vmim.metadata.uid && !p.metadata.deletionTimestamp) ?? launcherPod(vmi, { migration: vmim.metadata.uid, avoid: source });
-    if (!target.metadata.uid) await kube.create(`/api/v1/namespaces/${ns}/pods`, target);
+    // KubeVirt v1.9.0 migration.go: the migration stays Pending until its target pod exists. A pod the
+    // ResourceQuota refuses gets a FailedCreate event on the VMI («Error creating pod: …exceeded
+    // quota…») and the migration the condition RejectedByResourceQuota; the controller tries again
+    // until the pod fits, and only then the migration goes to Scheduling (persona round 24.12.2026:
+    // a drain in a full tenant waited with no word about why).
+    for (let refused = false; !target.metadata.uid; ) {
+      try {
+        Object.assign(target, await kube.create(`/api/v1/namespaces/${ns}/pods`, target));
+      } catch (e) {
+        if (!quotaRefused(e)) throw e;
+        if (!refused) {
+          refused = true;
+          await kube.merge(`${mPath}/status`, { status: { phase: 'Pending', conditions: [{ type: 'migrationRejectedByResourceQuota', status: 'True', lastProbeTime: now(), lastTransitionTime: now() }] } }).catch(() => {});
+          onLog(`${ns}/${vmi.metadata.name}: migration ${vmim.metadata.name} waits, the target pod exceeds the quota`);
+        }
+        await recordEvent({ ...vmi, apiVersion: KV, kind: 'VirtualMachineInstance' }, 'Warning', 'FailedCreate', `Error creating pod: ${apiMessage(e)}`, 'virtualmachine-controller');
+        await sleep(5000);
+        const cur = await kube.getOr(apiPath(KV, 'virtualmachineinstances', ns, vmi.metadata.name));
+        const node = await kube.getOr(`/api/v1/nodes/${source}`);
+        // The VMI is gone, or the node it should leave is open again: nothing to move any more.
+        if (stopped || !cur || cur.metadata.uid !== vmi.metadata.uid || (reason === 'evacuation' && !node?.spec?.unschedulable)) {
+          await phase('Failed', { conditions: [] });
+          if (pdb) await kube.merge(apiPath('policy/v1', 'poddisruptionbudgets', ns, pdb.metadata.name), { spec: { minAvailable: 1 } }).catch(() => {});
+          if (cur) await vmiStatus(vmi, { evacuationNodeName: null });
+          return;
+        }
+      }
+    }
+    await phase('Scheduling', { conditions: [] });
     // A workload update waits in Scheduling while no node has room for the target pod, and the VMI keeps running
     // with its old memory (claim2-vm-memory-growth.txt, part 3: event migrationTargetPodUnschedulable).
     const running = reason === 'workload-update' ? await waitTarget(vmim, target.metadata.name) : await waitPod(ns, target.metadata.name, 60_000);
@@ -449,7 +539,12 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
       }
       if (pdb) await kube.merge(apiPath('policy/v1', 'poddisruptionbudgets', ns, pdb.metadata.name), { spec: { minAvailable: 1 } }).catch(() => {});
       const h = histories.get(vmi.metadata.uid) ?? { nodes: [source], migrations: 0, interrupted: false };
-      if (h.nodes.at(-1) !== targetNode) { h.migrations++; h.nodes.push(targetNode); }
+      if (h.nodes.at(-1) !== targetNode) {
+        h.migrations++;
+        h.nodes.push(targetNode);
+        const owner = ownerVm(vmi);
+        if (owner) vmTotals.set(owner, (vmTotals.get(owner) ?? 0) + 1);
+      }
       histories.set(vmi.metadata.uid, h);
     });
     onLog(`${ns}/${vmi.metadata.name}: live-migrated from ${source} to ${targetNode}`);
@@ -473,6 +568,29 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
       await sleep(500);
     }
     return undefined;
+  };
+
+  /**
+   * An event as client-go's recorder writes it: the same object, reason and message again raise the
+   * count and lastTimestamp of the one event instead of adding another.
+   */
+  const recorded = new Map<string, { name: string; count: number }>();
+  const recordEvent = async (o: Obj, type: 'Normal' | 'Warning', reason: string, message: string, component: string) => {
+    const key = `${o.metadata.namespace}/${o.kind}/${o.metadata.uid}/${reason}/${message}`;
+    const seen = recorded.get(key);
+    if (seen) {
+      seen.count++;
+      const ok = await kube.merge(apiPath('v1', 'events', o.metadata.namespace, seen.name), { count: seen.count, lastTimestamp: now() }).then(() => true, () => false);
+      if (ok) return;
+    }
+    const name = `${o.metadata.name}.${rand(8)}`;
+    recorded.set(key, { name, count: 1 });
+    await kube.create(apiPath('v1', 'events', o.metadata.namespace), {
+      apiVersion: 'v1', kind: 'Event',
+      metadata: { name, namespace: o.metadata.namespace },
+      involvedObject: { apiVersion: o.apiVersion, kind: o.kind, name: o.metadata.name, namespace: o.metadata.namespace, uid: o.metadata.uid },
+      type, reason, message, source: { component }, firstTimestamp: now(), lastTimestamp: now(), count: 1,
+    }).catch(() => {});
   };
 
   const event = (o: Obj, type: 'Normal' | 'Warning', reason: string, message: string) => kube.create(apiPath('v1', 'events', o.metadata.namespace), {
@@ -672,7 +790,11 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
   }, 2000);
 
   return {
-    history: (uid) => histories.get(uid),
+    history: (uid) => {
+      const h = histories.get(uid);
+      const owner = vmOf.get(uid);
+      return h && { ...h, vmMigrations: owner ? vmTotals.get(owner) ?? h.migrations : h.migrations };
+    },
     stop() {
       stopped = true;
       clearInterval(timer);

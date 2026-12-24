@@ -306,6 +306,10 @@ describe.skipIf(!enabled)('cozystack lab: every C0 lab reaches its goals', () =>
   it('c0.vm', async () => {
     const lab = await start('c0.vm');
     expect(home.identity).toBe('academy-admin');
+    // The databases of lab 4b are gone, so that two machines and their imports fit academy's quota (persona round 24.12.2026).
+    const apps = await run('kubectl get postgreses.apps.cozystack.io -n tenant-academy');
+    expect(apps.out).not.toMatch(/^(audit|ledger|reports)\s/m);
+    expect(apps.out).toMatch(/^orders\s/m);
     fill('vm-disk-cirros.yaml', { storage: '1Gi', storageClass: 'replicated' });
     fill('vm-instance-demo.yaml', { instanceType: 'u1.small', '- name': 'cirros' });
     const disk = await run('kubectl apply -f vm-disk-cirros.yaml');
@@ -339,6 +343,8 @@ describe.skipIf(!enabled)('cozystack lab: every C0 lab reaches its goals', () =>
 
   it('c0.node-maintenance', async () => {
     const lab = await start('c0.node-maintenance');
+    // The second machine of lab 5 is removed, so that the live migration's second pod fits the quota.
+    expect((await run('kubectl get vminstances.apps.cozystack.io -n tenant-academy')).out).not.toMatch(/^demo2\s/m);
     const ready = async () => {
       const c = await collect(tab, record);
       const pg = c.postgres.find((p) => p.name === 'orders' && p.ns === 'tenant-academy');
@@ -375,6 +381,15 @@ describe.skipIf(!enabled)('cozystack lab: every C0 lab reaches its goals', () =>
     await reach(lab, 'failover', 300_000);
     expect((await run('kubectl get clusters.postgresql.cnpg.io -n tenant-academy')).out).toMatch(/postgres-orders\s+\S+\s+2\s+1\s+/);
     await run(`node recover ${primaryNode}`);
+    await reach(lab, 'recovered', 240_000);
+    // Part 3: one more maintenance of the node the machine runs on now. If the machine stood on the powered-off
+    // node, it was started again, and this is still its second live migration (persona round 24.12.2026).
+    await until('demo running after the failure', async () => { const x = (await collect(tab, record)).vms.find((y) => y.name === 'demo'); return x?.phase === 'Running' && x.ready && x; }, 300_000);
+    const now = (await collect(tab, record)).vms.find((y) => y.name === 'demo')!.node;
+    const dr2 = await run(`kubectl drain ${now} --ignore-daemonsets --delete-emptydir-data`);
+    expect(dr2.code, dr2.out).toBe(0);
+    await reach(lab, 'own-drained', 240_000);
+    await run(`kubectl uncordon ${now}`);
     await reach(lab, undefined, 240_000);
     // A machine on a powered-off node waits for it: no new VMI elsewhere, its launcher pod stays on the node.
     as('platform-admin');
@@ -398,4 +413,50 @@ describe.skipIf(!enabled)('cozystack lab: every C0 lab reaches its goals', () =>
       return v2.status?.phase === 'Running' && v2.metadata.uid !== vmi0.metadata.uid && (v2.status.conditions ?? []).some((c: { type: string; status: string }) => c.type === 'Ready' && c.status === 'True') && v2;
     }, 240_000).then((v2) => expect(v2.status.interfaces[0].ipAddress).toBe(vmIp));
   }, 1_200_000);
+
+  // Persona round 24.12.2026: with academy's quota full, the second disk waited in ImportScheduled and the
+  // drain printed nothing while the migration waited. The emulators now report as CDI v1.66.1 and KubeVirt
+  // v1.9.0 do, and the drain prints as it goes and stops on Ctrl+C.
+  it('reports a full quota on the import and the live migration, and prints the drain as it goes', async () => {
+    as('platform-admin');
+    await until('demo ready', async () => { const x = (await collect(tab, record)).vms.find((y) => y.name === 'demo'); return x?.phase === 'Running' && x.ready && x; }, 300_000);
+    const q = await run("kubectl get resourcequota tenant-quota-allocated -n tenant-academy -o 'jsonpath={.status.hard.limits\\.cpu}/{.status.used.limits\\.cpu}'");
+    const [hard, used] = q.out.trim().split('/').map((x) => (x.endsWith('m') ? Number(x.slice(0, -1)) : Number(x) * 1000));
+    expect(hard - used, q.out).toBeGreaterThan(0);
+    // A pod that takes the rest of the CPU limits and runs nowhere (a node selector no node has), so a drain does not meet it.
+    const hog = `apiVersion: v1\nkind: Pod\nmetadata:\n  name: hog\n  namespace: tenant-academy\nspec:\n  nodeSelector:\n    example.org/none: "true"\n  containers:\n  - name: c\n    image: busybox\n    resources:\n      requests: {cpu: 1m, memory: 1Mi}\n      limits: {cpu: ${hard - used}m, memory: 64Mi}\n`;
+    home.files['hog.yaml'] = hog;
+    const h = await run('kubectl create -f hog.yaml');
+    expect(h.code, h.out).toBe(0);
+    home.files['disk3.yaml'] = 'apiVersion: apps.cozystack.io/v1alpha1\nkind: VMDisk\nmetadata:\n  name: cirros3\n  namespace: tenant-academy\nspec:\n  source:\n    http:\n      url: https://download.cirros-cloud.net/0.6.3/cirros-0.6.3-x86_64-disk.img\n  storage: 1Gi\n  storageClass: replicated\n';
+    expect((await run('kubectl create -f disk3.yaml')).code).toBe(0);
+    await until('ErrExceededQuota on the claim', async () => /ErrExceededQuota\s+persistentvolumeclaim\/vm-disk-cirros3\s+Error starting pod 'importer-vm-disk-cirros3'/.test((await run('kubectl get events -n tenant-academy --field-selector involvedObject.name=vm-disk-cirros3')).out), 240_000);
+    const dv = JSON.parse((await run('kubectl get datavolumes.cdi.kubevirt.io -n tenant-academy vm-disk-cirros3 -o json')).out);
+    expect(dv.status.phase).toBe('ImportScheduled');
+    expect(dv.status.conditions.find((c: { type: string }) => c.type === 'Running')).toMatchObject({ status: 'False', reason: 'ErrExceededQuota' });
+    // The drain of the machine's node: cordoned at once, the eviction refused while the migration waits for room.
+    const node = (await collect(tab, record)).vms.find((y) => y.name === 'demo')!.node;
+    const t = Date.now();
+    const dr = await run(`kubectl drain ${node} --ignore-daemonsets --delete-emptydir-data`, [], 25_000);
+    expect(dr.code, dr.out).toBe(130);
+    expect(Date.now() - t).toBeLessThan(40_000);
+    expect(dr.out.split('\n')[0]).toBe(`node/${node} cordoned`);
+    expect(dr.out).toMatch(/evicting pod tenant-academy\/virt-launcher-vm-instance-demo-/);
+    expect(dr.out).toMatch(/error when evicting pods\/"virt-launcher-vm-instance-demo-\S+" -n "tenant-academy" \(will retry after 5s\)/);
+    expect(dr.out).not.toMatch(/global timeout reached|There are pending nodes/);
+    await until('migration rejected by the quota', async () => {
+      const m = JSON.parse((await run('kubectl get virtualmachineinstancemigrations.kubevirt.io -n tenant-academy -o json')).out);
+      return (m.items ?? []).some((x: { status?: { phase?: string; conditions?: { type: string; status: string }[] } }) => x.status?.phase === 'Pending' && (x.status.conditions ?? []).some((c) => c.type === 'migrationRejectedByResourceQuota' && c.status === 'True'));
+    }, 120_000);
+    expect((await run('kubectl get events -n tenant-academy --field-selector involvedObject.name=vm-instance-demo')).out).toMatch(/FailedCreate\s+virtualmachineinstance\/vm-instance-demo\s+Error creating pod: pods "virt-launcher-vm-instance-demo-\S+" is forbidden: exceeded quota: tenant-quota-allocated/);
+    // Room again: the migration and the import go on by themselves, and a new drain ends.
+    expect((await run('kubectl delete pod hog -n tenant-academy')).code).toBe(0);
+    await until('demo moved', async () => { const x = (await collect(tab, record)).vms.find((y) => y.name === 'demo'); return x?.node !== node && x?.phase === 'Running' && x; }, 240_000);
+    const dr2 = await run(`kubectl drain ${node} --ignore-daemonsets --delete-emptydir-data`);
+    expect(dr2.code, dr2.out).toBe(0);
+    expect(dr2.out.trim().split('\n').at(-1)).toBe(`node/${node} drained`);
+    await run(`kubectl uncordon ${node}`);
+    await until('cirros3 imported', async () => (await collect(tab, record)).dataVolumes.find((d) => d.name === 'vm-disk-cirros3')?.phase === 'Succeeded', 300_000);
+    await run('kubectl delete -f disk3.yaml');
+  }, 900_000);
 });

@@ -157,7 +157,7 @@ export async function collectFacts(tab: CozystackTab, rec: Recorder): Promise<Co
       const h = tab.kubevirt.history(v.metadata.uid);
       return {
         name: String(v.metadata.name).replace(/^vm-instance-/, ''), ns: v.metadata.namespace, uid: v.metadata.uid, phase: v.status?.phase ?? 'Pending',
-        ready: cond(v, 'Ready')?.status === 'True', node: v.status?.nodeName ?? '', migrations: h?.migrations ?? 0, nodesSeen: h?.nodes ?? [], interrupted: h?.interrupted ?? false,
+        ready: cond(v, 'Ready')?.status === 'True', node: v.status?.nodeName ?? '', migrations: h?.migrations ?? 0, nodesSeen: h?.nodes ?? [], interrupted: h?.interrupted ?? false, vmMigrations: h?.vmMigrations ?? h?.migrations ?? 0,
       };
     }),
     dataVolumes: dvs.map((d) => ({ name: d.metadata.name, ns: d.metadata.namespace, phase: d.status?.phase ?? '', progress: d.status?.progress ?? '' })),

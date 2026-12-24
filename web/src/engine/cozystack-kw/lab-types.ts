@@ -139,6 +139,8 @@ export interface VmFact {
   nodesSeen: string[];
   /** Whether the VMI stopped running at any time since it first ran. */
   interrupted: boolean;
+  /** Completed live migrations of the VirtualMachine over all its VMIs (a restart starts `migrations` again, not this). */
+  vmMigrations?: number;
   // E5: VM configuration and evidence from the real Linux guest.
   disks?: { name: string; size: string; bus: string; optical: boolean }[];
   instanceType?: string;

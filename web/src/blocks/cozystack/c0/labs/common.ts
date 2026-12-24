@@ -1,8 +1,8 @@
 // Helpers and manifests shared by the C0 labs. Manifests are those of
 // goldens/1.8.0/yaml; checks read CozyFacts (engine/cozystack-kw/lab-types.ts).
 
-import { bi } from '../../../../core/i18n';
-import type { AppFact, CozyFacts, TypedFact } from '../../../../engine/cozystack-kw/lab-types';
+import { bi, type Bi } from '../../../../core/i18n';
+import type { AppFact, CozyFacts, LabSetup, TypedFact } from '../../../../engine/cozystack-kw/lab-types';
 
 export const NS = 'tenant-academy';
 
@@ -301,3 +301,35 @@ export const allNodesReady = (c: CozyFacts) => c.nodes.length === 3 && c.nodes.e
 
 /** A live (not deleting, not finished) pod. */
 export const livePods = (c: CozyFacts) => c.pods.filter((p) => !p.deleting && p.phase !== 'Succeeded' && p.phase !== 'Failed');
+
+/**
+ * Applications of earlier C0 labs that later labs no longer use, removed so that the shared
+ * tenant has room in its quota for what the next lab orders: every C0 lab after module 3 runs on
+ * the course's one platform (#250), and a learner who went through the course in order had filled
+ * academy's eight CPUs by module 5 (teama 2, teamb 1, orders 1, ledger and audit from lab 4b, the
+ * machine demo), so the second machine's import and the live migration of module 6 waited for a
+ * quota that never freed (persona round 24.12.2026). Returns the names removed, for the notice.
+ */
+export async function clearForQuota(s: LabSetup, apps: [plural: string, name: string, label: string][]): Promise<string[]> {
+  const removed: string[] = [];
+  for (const [plural, name, label] of apps) {
+    const path = [`${plural}.apps.cozystack.io`, name, '-n', NS];
+    if ((await s.kubectl(['get', ...path, '-o', 'name'])).code !== 0) continue;
+    await s.kubectl(['delete', ...path, '--wait=false']);
+    await s.until(`${plural}/${name} removed`, async () => (await s.kubectl(['get', ...path, '-o', 'name'])).code !== 0);
+    removed.push(label);
+  }
+  return removed;
+}
+
+/** The databases of lab 4b («Тот же заказ через kubectl») that no later lab uses. */
+export const LAB4B_DATABASES: [string, string, string][] = [['postgreses', 'reports', 'Postgres reports'], ['postgreses', 'ledger', 'Postgres ledger'], ['postgreses', 'audit', 'Postgres audit']];
+
+/** The notice of a lab that removed applications of earlier labs to make room in the quota. */
+export function clearedNotice(removed: string[], ru: string, en: string): Bi {
+  const list = removed.join(', ');
+  return bi(
+    `Лабораторная удалила из тенанта academy приложения прошлых лабораторных (${list}), ${ru}. Файлы манифестов в домашней папке остались.`,
+    `The lab deleted applications of earlier labs (${list}) from the academy tenant ${en}. The manifest files in the home directory are still there.`,
+  );
+}

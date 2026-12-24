@@ -20,6 +20,7 @@ export function vmFact(vmi: Obj, vm: Obj | undefined, dvs: Obj[], services: Obj[
     phase: vmi.status?.phase ?? 'Pending', ready: condition(vmi, 'Ready'),
     node: vmi.status?.nodeName ?? '', migrations: history?.migrations ?? 0,
     nodesSeen: history?.nodes ?? [], interrupted: history?.interrupted ?? false,
+    vmMigrations: history?.vmMigrations ?? history?.migrations ?? 0,
     disks: (vmi.spec?.domain?.devices?.disks ?? []).flatMap((d: Obj) => {
       const volume = volumes.find((v) => v.name === d.name);
       const claim = volume?.dataVolume?.name ?? volume?.persistentVolumeClaim?.claimName;

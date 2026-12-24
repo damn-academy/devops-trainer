@@ -71,6 +71,10 @@ export const M2_FINAL_QUIZ: QuizItem[] = [
       { id: 'cozy', left: bi('cozystack-api', 'cozystack-api'), right: bi('базы отвечают, а kubectl к группе apps.cozystack.io возвращает ServiceUnavailable', 'databases respond, while kubectl for the apps.cozystack.io group returns ServiceUnavailable') },
       { id: 'power', left: bi('питание серверов', 'the servers’ power'), right: bi('не работает ничего, и kubectl не находит API-сервер', 'nothing works, and kubectl cannot find the API server') },
     ],
+    explain: bi(
+      'Каждый слой отвечает за своё, поэтому по симптому видно, какой слой остановился. Без API-сервера работающие поды продолжают работать, но изменить ничего нельзя; без томов не отвечает то, что хранит данные; без cozystack-api пропадает только группа apps.cozystack.io; без питания не работает ничего.',
+      'Each layer does its own job, so the symptom shows which layer stopped. Without the API server the running pods keep running, but nothing can be changed; without volumes whatever keeps data stops responding; without cozystack-api only the apps.cozystack.io group disappears; without power nothing works.',
+    ),
     concepts: ['cozy.management-cluster', 'cozy.linstor'],
   },
   mcq(

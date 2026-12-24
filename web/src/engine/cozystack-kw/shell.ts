@@ -614,6 +614,7 @@ export class CozyShell implements Machine {
       io.err(`kubectl ${args[0]}: the pods of this platform run no containers; read the state with get and describe (type help)\n`);
       return 1;
     }
+    if (args[0] === 'drain' && !target && !args.some((a) => a.startsWith('--dry-run'))) return this.kubectlDrain(args, io);
     if (args[0] === 'drain' && !args.some((a) => a === '--timeout' || a.startsWith('--timeout='))) args = [...args, `--timeout=${DRAIN_TIMEOUT}`];
     // Files of the home directory go to kubectl as stdin.
     let stdin: string | undefined;
@@ -670,6 +671,78 @@ export class CozyShell implements Machine {
       for (const o of orderedByKubectl(r.stdout)) remember(this.record.ordered, { plural: o.kind.endsWith('s') ? `${o.kind}es` : `${o.kind}s`, name: o.name, ns: ns ?? this.nsOf(args, ''), via: 'kubectl', who: this.identity().user, at: this.record.clock() });
     }
     return r.code;
+  }
+
+  /**
+   * kubectl drain on the platform, printed as it goes. The tab's kubectl gives
+   * its output only when it ends, and it runs one at a time: a drain that
+   * waited for a disruption budget printed nothing for minutes, held up every
+   * other kubectl call of the tab, and Ctrl+C did not stop it (persona round
+   * 24.12.2026). So the node is cordoned first (kubectl drain prints the same
+   * line), and the real `kubectl drain` then runs in rounds of 5 s, as many
+   * as the learner's --timeout allows (none: until it is done, as kubectl's
+   * default 0s): each round's new lines are printed at once, the retries of
+   * refused evictions every round as kubectl prints them every 5 s, a pod that
+   * an earlier round evicted is reported evicted once it is gone, and Ctrl+C
+   * stops between rounds. A round's own timeout messages are dropped unless
+   * the learner's timeout ran out.
+   */
+  private async kubectlDrain(args: string[], io: ShellIO): Promise<number> {
+    const ti = args.findIndex((a) => a === '--timeout' || a.startsWith('--timeout='));
+    const raw = ti < 0 ? '0s' : args[ti] === '--timeout' ? args[ti + 1] ?? '' : args[ti].slice(10);
+    const limitMs = waitTimeoutMs(raw);
+    if (limitMs === undefined) { io.err(`error: invalid argument "${raw}" for "--timeout" flag: time: invalid duration "${raw}"\n`); return 1; }
+    const base = ti < 0 ? args : args.filter((_, i) => i !== ti && !(args[ti] === '--timeout' && i === ti + 1));
+    const valued = new Set(['-n', '--namespace', '--selector', '-l', '--pod-selector', '--grace-period', '--skip-wait-for-delete-timeout', '--chunk-size', '-o', '--output']);
+    const nodes = base.slice(1).filter((a, i) => !a.startsWith('-') && !valued.has(base[i]));
+    const run = async (extra: string[]) => {
+      const r = await this.tab.kubectl([...extra, ...this.asArgs()]);
+      return { code: r.code, out: this.tidy(r.stdout, args), err: this.tidy(r.stderr, args) };
+    };
+    if (nodes.length) {
+      const c = await run(['cordon', ...nodes, ...base.filter((a, i) => a === '--selector' || a === '-l' || base[i - 1] === '--selector' || base[i - 1] === '-l')]);
+      if (c.out) io.out(c.out);
+      if (c.code !== 0) { if (c.err) io.err(c.err); return c.code; }
+    }
+    const printed = new Set<string>();
+    const pending = new Map<string, string>();
+    const end = limitMs === 0 ? Infinity : Date.now() + limitMs;
+    const reportGone = async () => {
+      for (const [name, ns] of [...pending]) {
+        if (await this.tab.client.getOr(`/api/v1/namespaces/${ns}/pods/${name}`)) continue;
+        pending.delete(name);
+        const line = `pod/${name} evicted`;
+        if (!printed.has(line)) { printed.add(line); io.out(`${line}\n`); }
+      }
+    };
+    for (;;) {
+      const left = end - Date.now();
+      const round = Math.max(1, Math.min(5, Math.ceil(left / 1000)));
+      const r = await run([...base, `--timeout=${round}s`]);
+      const [out, rest] = drainOrder(r.out, r.err);
+      const timedOut = r.code !== 0 && /global timeout reached|drain did not complete within/.test(r.err);
+      const last = r.code === 0 || !timedOut || Date.now() >= end || io.signal.aborted;
+      let text = '';
+      for (const line of out.split('\n').filter(Boolean)) {
+        if (/^node\/\S+ already cordoned$/.test(line) && nodes.length) continue;
+        const evicting = /^evicting pod (\S+)\/(\S+)$/.exec(line);
+        if (evicting) pending.set(evicting[2], evicting[1]);
+        const evicted = /^pod\/(\S+) evicted$/.exec(line);
+        if (evicted) pending.delete(evicted[1]);
+        if (/^error when evicting /.test(line)) { text += `${line}\n`; continue; }
+        if (printed.has(line)) continue;
+        printed.add(line);
+        text += `${line}\n`;
+      }
+      if (r.code === 0) await reportGone();
+      if (text) io.out(text);
+      if (last) {
+        if (io.signal.aborted && timedOut) return 130;
+        if (rest && !(r.code === 0 && !rest.trim())) io.err(timedOut ? rest.replaceAll(`global timeout reached: ${round}s`, `global timeout reached: ${raw}`).replaceAll(`within ${round}s`, `within ${raw}`) : rest);
+        return r.code;
+      }
+      await reportGone();
+    }
   }
 
   /**

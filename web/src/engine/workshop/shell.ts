@@ -28,7 +28,7 @@ const UI = {
   intro: bi("Введение", 'Introduction'),
   showAnswer: bi("Показать команду целиком", 'Show the whole command'),
   partsOf: bi("Из чего состоит команда", 'What the command is made of'),
-  partDone: bi('Все цели этой части достигнуты. Когда прочитаете ответы, переходите к следующей части.', 'Every goal of this part is reached. Once you have read the answers, go on to the next part.'),
+  partDone: bi('Все цели этой части достигнуты. Когда будете готовы, переходите к следующей части.', 'Every goal of this part is reached. When you are ready, go on to the next part.'),
 };
 
 export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: WorkshopDef<F>): Mounted {

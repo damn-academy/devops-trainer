@@ -193,6 +193,8 @@ export function lessonPage(id: string, focusSection?: string): Page {
       leftList.append(h('a', { href: `#s-${s.id}`, onclick: (e: Event) => { e.preventDefault(); document.getElementById(`s-${s.id}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }, name));
     });
     if (left.length) leftList.append('.');
+    // A model counts once every step of its first run was shown; trying the knobs alone does not count it (persona round 24.12.2026).
+    if (left.some((s) => s.kind === 'explainer')) leftList.append(' ', t(bi('Схема засчитывается, когда вы прошли все шаги её первого показа, например кнопкой «Проиграть».', 'A model counts once you have gone through every step of its first run, for example with “Play”.')));
   };
   // Text and callouts count when they are seen. A learner who goes straight to
   // a task (a click into its field scrolls the page past the text) has passed

@@ -117,6 +117,10 @@ export const INSTANCE_QUIZ: QuizItem[] = [
       { id: 'vmotion', left: bi('vMotion', 'vMotion'), right: bi('живая миграция KubeVirt', 'KubeVirt live migration') },
       { id: 'maintenance', left: bi('режим обслуживания хоста', 'host maintenance mode'), right: bi('kubectl drain узла', 'kubectl drain of the node') },
     ],
+    explain: bi(
+      'Роли совпадают, а устройство разное: шаблон и диск в Cozystack становятся приложением VMDisk с томом PVC, машина работает в поде virt-launcher, переезд выполняет живая миграция KubeVirt, а хост выводят на обслуживание командой kubectl drain.',
+      'The roles match while the mechanics differ: in Cozystack a template and a disk become a VMDisk application with a PVC volume, a machine runs in a virt-launcher pod, the move is a KubeVirt live migration, and a host goes into maintenance with kubectl drain.',
+    ),
     concepts: ['cozy.vmdisk', 'cozy.vminstance', 'cozy.live-migration'],
   },
   mcq(

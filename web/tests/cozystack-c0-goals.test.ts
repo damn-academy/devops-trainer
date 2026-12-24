@@ -107,6 +107,48 @@ describe('c0.node-maintenance without printed commands', () => {
     c.postgres = [{ name: 'orders', ns: 'tenant-academy', instances: 2, readyInstances: 2, phase: 'Cluster in healthy state', primary: 'p', primaryNode: 'srv1', nodes: ['srv1', 'srv3'], failovers: 1 } as never];
     expect(goal('c0.node-maintenance', 'own-back').check(step(c, ['recovered', 'own-drained']))).toBe(true);
   });
+
+  // Persona round 24.12.2026: the machine stood on the node powered off in part 2, so KubeVirt started a
+  // new VMI after the node came back; that VMI counts its own migrations from zero, and one correct
+  // maintenance in part 3 is the machine's second live migration.
+  it('counts the second live migration of a machine that was restarted after the node failure', () => {
+    const c = base();
+    c.nodes = [node('srv1'), node('srv2', true), node('srv3')];
+    c.vms = [{ name: 'demo', ns: 'tenant-academy', uid: 'new', phase: 'Running', ready: true, node: 'srv3', migrations: 1, nodesSeen: ['srv2', 'srv3'], interrupted: false, vmMigrations: 2 } as never];
+    expect(goal('c0.node-maintenance', 'own-drained').check(step(c, ['recovered']))).toBe(true);
+    c.vms = [{ name: 'demo', ns: 'tenant-academy', uid: 'new', phase: 'Running', ready: true, node: 'srv2', migrations: 0, nodesSeen: ['srv2'], interrupted: false, vmMigrations: 1 } as never];
+    expect(goal('c0.node-maintenance', 'own-drained').check(step(c, ['recovered']))).toBe(false);
+  });
+
+  it('frees the quota of earlier labs before the machine labs and no longer tells to ignore demo2', async () => {
+    const calls: string[][] = [];
+    const notes: unknown[] = [];
+    const present = new Set(['postgreses/ledger', 'postgreses/audit', 'vminstances/demo2', 'vmdisks/cirros2']);
+    const s = {
+      reached: [] as string[],
+      kubectl: async (args: string[]) => {
+        calls.push(args);
+        const key = `${args[1].split('.')[0]}/${args[2]}`;
+        if (args[0] === 'delete') present.delete(key);
+        return { code: args[0] === 'get' && !present.has(key) ? 1 : 0, stdout: '', stderr: '' };
+      },
+      until: async (_: string, fn: () => Promise<boolean>) => { if (!(await fn())) throw new Error('not removed'); },
+      notice: (t: unknown) => notes.push(t),
+    };
+    await C0_LABS['c0.vm']!.setup!(s as never);
+    expect(present.has('postgreses/ledger')).toBe(false);
+    expect(present.has('postgreses/audit')).toBe(false);
+    expect(present.has('vminstances/demo2')).toBe(true);
+    await C0_LABS['c0.node-maintenance']!.setup!(s as never);
+    expect([...present]).toEqual([]);
+    expect(notes).toHaveLength(2);
+    expect(JSON.stringify(notes[1])).toMatch(/VMInstance demo2/);
+    // A learner who already works on the lab keeps what is there.
+    present.add('vminstances/demo2');
+    await C0_LABS['c0.node-maintenance']!.setup!({ ...s, reached: ['drained'] } as never);
+    expect(present.has('vminstances/demo2')).toBe(true);
+    expect(JSON.stringify(C0_LABS['c0.node-maintenance']!.parts[0].body)).not.toMatch(/demo2/);
+  });
 });
 
 describe('the exam diagnosis task', () => {
