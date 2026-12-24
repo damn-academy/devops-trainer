@@ -149,12 +149,82 @@ export async function gradeFill(item: FillCommandItem, answer: string): Promise<
     if (r.pass) return ok(withExplain(item, []));
     return { correct: false, score: 0, feedback: withExplain(item, misconception ? [misconception.why] : []), ...(r.say ? { reason: r.say } : {}) };
   }
-  // kubectl reads resource types in any case (`Postgres.spec` is `postgres.spec`), so an explain
-  // line is compared without case (review round 23.12.2026, ЗАД-11/1).
-  const fold = (x: string) => (/^kubectl explain\b/.test(normalizeCommand(line)) ? x.toLowerCase() : x);
-  const norm = fold(normalizeCommand(line));
-  const correct = (item.answers ?? []).some((a) => fold(normalizeCommand(fullLine(item, a))) === norm || fold(normalizeCommand(a)) === norm);
-  return { correct, score: correct ? 1 : 0, feedback: withExplain(item, misconception && !correct ? [misconception.why] : []) };
+  const expected = (item.answers ?? []).flatMap((a) => [fullLine(item, a), a]);
+  const correct = expected.some((a) => sameCommand(a, line));
+  // A JSON argument (a patch, a request body) that the shell hands over as something other
+  // than JSON is refused by kubectl, so it is named as the reason (review round 24.12.2026, ЗАД-11/2).
+  const reason = !correct && expected.some((a) => (shellWords(a) ?? []).some(isJsonWord)) && (shellWords(line) ?? []).some((w) => /^[[{]/.test(w) && !isJsonWord(w))
+    ? bi('Аргумент в фигурных скобках не разбирается как JSON: в JSON имена полей и строковые значения берутся в двойные кавычки, а весь аргумент — в одинарные, чтобы оболочка передала кавычки программе.', 'The argument in curly braces does not parse as JSON: in JSON, field names and string values go in double quotes, and the whole argument goes in single quotes so that the shell passes those quotes on to the program.')
+    : undefined;
+  return { correct, score: correct ? 1 : 0, feedback: withExplain(item, misconception && !correct ? [misconception.why] : []), ...(reason ? { reason } : {}) };
+}
+
+/**
+ * Split a command line into the words the shell hands to the program: quotes go,
+ * `\` escapes inside double quotes and outside quotes are resolved. Returns undefined
+ * for an unterminated quote, which the shell refuses.
+ */
+export function shellWords(line: string): string[] | undefined {
+  const words: string[] = [];
+  let cur = '';
+  let has = false;
+  for (let i = 0; i < line.length; i++) {
+    const c = line[i];
+    if (c === "'") {
+      const end = line.indexOf("'", i + 1);
+      if (end < 0) return undefined;
+      cur += line.slice(i + 1, end); has = true; i = end;
+    } else if (c === '"') {
+      let j = i + 1;
+      for (; j < line.length && line[j] !== '"'; j++) {
+        if (line[j] === '\\' && j + 1 < line.length && '"\\$`'.includes(line[j + 1])) { cur += line[++j]; continue; }
+        cur += line[j];
+      }
+      if (j >= line.length) return undefined;
+      has = true; i = j;
+    } else if (c === '\\' && i + 1 < line.length) { cur += line[++i]; has = true; }
+    else if (/\s/.test(c)) { if (has) words.push(cur); cur = ''; has = false; }
+    else { cur += c; has = true; }
+  }
+  if (has) words.push(cur);
+  return words;
+}
+
+const isJsonWord = (w: string): boolean => {
+  if (!/^[[{]/.test(w)) return false;
+  try { JSON.parse(w); return true; } catch { return false; }
+};
+
+/** JSON with its object keys sorted, so that two documents with the same meaning compare equal. */
+const canonicalJson = (v: unknown): string => Array.isArray(v)
+  ? `[${v.map(canonicalJson).join(',')}]`
+  : v && typeof v === 'object'
+    ? `{${Object.keys(v as Record<string, unknown>).sort().map((k) => `${JSON.stringify(k)}:${canonicalJson((v as Record<string, unknown>)[k])}`).join(',')}}`
+    : JSON.stringify(v);
+
+/**
+ * Two command lines do the same thing when the shell hands the program the same words.
+ * A word that is a JSON document is compared by its parsed value, so spacing inside it
+ * does not matter, and a word that is not valid JSON never matches one that is. kubectl
+ * reads resource types in any case (`Postgres.spec` is `postgres.spec`), but field names
+ * are case-sensitive, so the type before the first dot of an explain argument is folded
+ * and the rest is not (review rounds 23.12.2026 and 24.12.2026, ЗАД-11/1).
+ */
+export function sameCommand(expected: string, given: string): boolean {
+  const a = shellWords(expected), b = shellWords(given);
+  // A line that is not shell (a quote left open, as in a Vim register `"a`) is compared as text.
+  if (!a || !b) return normalizeCommand(expected) === normalizeCommand(given);
+  if (a.length !== b.length) return false;
+  const explain = a[0] === 'kubectl' && a[1] === 'explain';
+  return a.every((w, i) => {
+    const v = b[i];
+    if (isJsonWord(w)) return isJsonWord(v) && canonicalJson(JSON.parse(w)) === canonicalJson(JSON.parse(v));
+    if (explain && i >= 2 && !w.startsWith('-')) {
+      const dot = (x: string) => (x.includes('.') ? x.indexOf('.') : x.length);
+      return w.slice(0, dot(w)).toLowerCase() === v.slice(0, dot(v)).toLowerCase() && w.slice(dot(w)) === v.slice(dot(v));
+    }
+    return w === v;
+  });
 }
 
 /** Normalise output for predict-output: whitespace, trailing newlines. */
