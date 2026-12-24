@@ -20,6 +20,23 @@ const PLUGIN = 'barman-cloud.cloudnative-pg.io';
 // driverMetadata keys of the CNPG strategy (cnpgstrategy_controller.go of v1.8.0).
 const CNPG_MD = { backup: 'cnpg.io/backup-name', server: 'cnpg.io/server-name', destination: 'cnpg.io/destination-path', endpoint: 'cnpg.io/endpoint-url', cluster: 'cnpg.io/cluster-name' } as const;
 const BARMAN = 'barmancloud.cnpg.io/v1';
+/**
+ * The re-bootstrapped target gets a new owner password: CloudNativePG creates the Secret
+ * <cluster>-app anew with a generated password, and neither the password the target had
+ * before nor the source's opens it (live run workshop-2026-12-23/17-restore-owner-password.txt).
+ */
+async function newOwnerPassword(kube: Kube, ns: string, cluster: string): Promise<void> {
+  const path = `/api/v1/namespaces/${ns}/secrets/${cluster}-app`;
+  const secret = await kube.getOr(path);
+  const old = secret?.data?.password ? atob(secret.data.password) : '';
+  if (!old) return;
+  const a = new Uint8Array(24);
+  crypto.getRandomValues(a);
+  const pw = btoa(String.fromCharCode(...a)).replace(/[^A-Za-z0-9]/g, '').slice(0, 32);
+  const data = Object.fromEntries(Object.entries(secret!.data as Record<string, string>).map(([k, v]) => [k, btoa(atob(v).split(old).join(pw))]));
+  await kube.merge(path, { data });
+}
+
 const restored = new Set<string>();
 export type { VMGuestData as VMBackupData } from './velero';
 let vmData: VMGuestData | undefined;
@@ -557,6 +574,7 @@ export function startBackups(env: EmulatorEnv) {
           // CloudNativePG replays the WAL archive to its end (the latest moment the
           // archive holds), not only the base backup.
           await recoverDatabase(source, dest, { backupID, targetTime: j.spec.options?.recoveryTime ?? j.spec.options?.targetTime ?? new Date().toISOString() });
+          await newOwnerPassword(kube, ns, `postgres-${target.name}`);
           restored.add(restoreKey);
         }
         const cluster = await kube.getOr(apiPath(CNPG, 'clusters', ns, `postgres-${target.name}`));

@@ -155,6 +155,10 @@ resource "kubernetes_manifest" "orders" {
       "size"     = "2Gi"
     }
   }
+
+  field_manager {
+    force_conflicts = true
+  }
 }`;
 
 const MINT = `$ kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-orders.web/mint -f <(echo '{"apiVersion":"core.cozystack.io/v1alpha1","kind":"CredentialRequest"}') | jq 'walk(if type=="object" and has("password") then .password="<redacted>" else . end)'
@@ -263,6 +267,11 @@ export const orderPath: Lesson = {
       'A database can be ordered in three ways, and all of them lead to the same place. These [[cozy.three-doors|three doors]] are the Cozystack console, kubectl and Terraform. The console shows a form built from the schema of the ApplicationDefinition and sends the API the same Postgres object you would write in YAML. kubectl sends the manifest from a file. Terraform uses the ordinary `kubernetes` provider: the Cozystack documentation describes an order with the `kubernetes_manifest` resource, and for the `orders` database it would look like this (the project also has a separate provider, `cozystack/terraform-provider-cozystack`):',
     ),
     figure('terraform', TERRAFORM),
+    text(
+      'doors-field-manager',
+      'Блок `field_manager { force_conflicts = true }` нужен потому, что `kubernetes_manifest` отправляет файл как server-side apply, а `cozystack-api` не хранит, какая программа меняла поля объекта приложения: первое создание проходит и без блока, но каждое следующее `terraform apply`, которое меняет поле, завершается ошибкой конфликта владельцев полей.',
+      'The `field_manager { force_conflicts = true }` block is needed because `kubernetes_manifest` sends the file as a server-side apply, and `cozystack-api` does not keep which program changed the fields of an application object: the first create succeeds without the block, but every later `terraform apply` that changes a field fails with a field manager conflict.',
+    ),
     text(
       'doors-same',
       'Дальше путь у всех трёх дверей общий. Сервер `cozystack-api` одинаково проверяет права и схему заказа, поэтому приложение, заказанное в консоли, видно в kubectl, а заказанное через kubectl видно в консоли. По самому объекту нельзя узнать, через какую дверь его подали: `cozystack-api` хранит заказ как HelmRelease и не запоминает, откуда он пришёл, а у объекта приложения, который он собирает при каждом чтении, нет даже поля `managedFields`, где Kubernetes обычно записывает, какая программа меняла объект. Лабораторные курса всё же знают, кто и как заказал базу, потому что платформа во вкладке записывает каждый запрос. Команда может заказывать базы так, как ей удобно: разработчики через Terraform в своём репозитории, а стажёры в консоли.',
