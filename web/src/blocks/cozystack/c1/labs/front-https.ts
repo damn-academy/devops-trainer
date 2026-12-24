@@ -19,7 +19,7 @@
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
 import { typedOk } from '../../c0/labs/common';
-import { flag, kubectlCalls, readsResource } from './cmd';
+import { flag, kubectlCalls, readsResource } from '../../labs/cmd';
 import { ACADEMY_CA_CRT, ACADEMY_CA_KEY } from './academy-ca';
 import { FRONT_HOST, app, deployment, ensureFront, ensureWeb, front, frontUp, isTrue, typedIn } from './clusters';
 

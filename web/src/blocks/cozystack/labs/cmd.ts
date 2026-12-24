@@ -1,5 +1,5 @@
-// Reading the commands the learner typed, for the C1 lab goals that must look
-// at a command rather than at the platform's state. A goal should first judge
+// Reading the commands the learner typed, for the lab goals of courses C1
+// and C2 that must look at a command rather than at the platform's state. A goal should first judge
 // by state or by the output the learner saw; where it has to read the line,
 // it reads it through these helpers, which accept what a shell and kubectl
 // accept: flags in any order, `-n ns` before or after the verb, `--flag=value`
@@ -7,7 +7,7 @@
 // the command anywhere in a compound line (`a; b`, `a && b`, `a | b`).
 // Content imports no engine code, so the parser is self-contained.
 
-import type { CozyFacts, TypedFact } from '../../../../engine/cozystack-kw/lab-types';
+import type { CozyFacts, TypedFact } from '../../../engine/cozystack-kw/lab-types';
 
 /** The words of one simple command as the shell passes them on: quotes removed, `VAR=value` prefixes dropped. */
 export type Argv = string[];

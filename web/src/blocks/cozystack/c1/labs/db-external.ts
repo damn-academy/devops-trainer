@@ -13,7 +13,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
-import { psqlQueries } from './cmd';
+import { psqlQueries } from '../../labs/cmd';
 import { NS, app, ensureClusterQuota, isTrue } from './clusters';
 
 const SVC = 'postgres-reports-external-write';

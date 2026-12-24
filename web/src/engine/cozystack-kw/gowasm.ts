@@ -32,15 +32,23 @@ type G = typeof globalThis & { Go?: new () => GoRuntime; cozyWasm?: CozyWasm; __
 
 export interface LoadedCozy {
   api: CozyWasm;
+  /**
+   * Ends this Go program the way its process would end: no timer of its
+   * runtime fires again and no call reaches it any more. Close every byte
+   * pipe to it first; a late call into it throws "Go program has already
+   * exited".
+   */
+  kill(): void;
   wasmMemoryBytes(): number;
   timings: { compileMs: number; initMs: number };
 }
 
 /** source: a compiled module, or a URL to fetch and compile while it downloads. */
-export async function loadCozyWasm(source: WebAssembly.Module | string, o: { env?: Record<string, string>; onOutput?: (fd: number, text: string) => void } = {}): Promise<LoadedCozy> {
+export async function loadCozyWasm(source: WebAssembly.Module | string, o: { env?: Record<string, string>; onOutput?: (fd: number, text: string) => void; replace?: boolean } = {}): Promise<LoadedCozy> {
   const g = globalThis as G;
   if (!g.Go) throw new Error('load kube.wasm first: cozy.wasm uses its wasm_exec.js runtime');
-  if (g.cozyWasm) throw new Error('cozy.wasm is already loaded in this tab');
+  // replace: a new cozystack-api process next to the running one (a rollout of its Deployment, platform.ts).
+  if (g.cozyWasm && !o.replace) throw new Error('cozy.wasm is already loaded in this tab');
   const go = new g.Go();
   go.argv = ['cozystack-api'];
   go.env = { HOME: '/root', USER: 'root', PATH: '/usr/bin', KUBECONFIG: '/etc/cozy/kubeconfig', ...o.env };
@@ -50,10 +58,23 @@ export async function loadCozyWasm(source: WebAssembly.Module | string, o: { env
   const instance = await WebAssembly.instantiate(module, go.importObject);
   const loaded = new Promise<void>((resolve) => { g.__cozyWasmLoaded = resolve; });
   const out = o.onOutput ?? ((fd: number, text: string) => (fd === 2 ? console.warn : console.log)(text));
-  go.run(instance).then(() => out(2, 'cozy.wasm: Go program exited'), (e: unknown) => out(2, `cozy.wasm: Go program failed: ${String(e)}`));
+  let killed = false;
+  go.run(instance).then(() => { if (!killed) out(2, 'cozy.wasm: Go program exited'); }, (e: unknown) => out(2, `cozy.wasm: Go program failed: ${String(e)}`));
   await loaded;
   const mem = instance.exports.mem as WebAssembly.Memory;
-  return { api: g.cozyWasm!, wasmMemoryBytes: () => mem.buffer.byteLength, timings: { compileMs: t1 - t0, initMs: performance.now() - t1 } };
+  const api = g.cozyWasm!;
+  const runtime = go as GoRuntime & { exited?: boolean; _scheduledTimeouts?: Map<number, ReturnType<typeof setTimeout>>; _resolveExitPromise?: () => void };
+  return {
+    api, wasmMemoryBytes: () => mem.buffer.byteLength, timings: { compileMs: t1 - t0, initMs: performance.now() - t1 },
+    kill() {
+      killed = true;
+      // wasm_exec.js: an exited program schedules nothing and resumes never; its exit promise settles.
+      runtime.exited = true;
+      for (const id of runtime._scheduledTimeouts?.values() ?? []) clearTimeout(id);
+      runtime._scheduledTimeouts?.clear();
+      runtime._resolveExitPromise?.();
+    },
+  };
 }
 
 /**
@@ -78,17 +99,26 @@ type Connect = (addr: string, onData: (b: Uint8Array) => void, onClose: (err?: s
  * `targetAddr` inside another. Bytes are handed over in a microtask, never
  * synchronously from inside the other program's callback.
  */
-export function pipeListener(listen: (addr: string, onConn: (c: Accepted) => void) => string | null, listenAddr: string, connect: Connect, targetAddr: string): void {
+export interface Pipe {
+  /** Closes every connection open through the pipe now (new ones are still accepted). */
+  closeAll(): void;
+}
+
+export function pipeListener(listen: (addr: string, onConn: (c: Accepted) => void) => string | null, listenAddr: string, connect: Connect, targetAddr: string): Pipe {
+  const open = new Set<() => void>();
   const err = listen(listenAddr, (raw) => {
     const accepted = guarded(raw);
     let closed = false;
     const close = () => {
       if (closed) return;
       closed = true;
+      open.delete(close);
       queueMicrotask(() => { accepted.close(); far.close(); });
     };
+    open.add(close);
     const far = guarded(connect(targetAddr, (b) => queueMicrotask(() => { if (!closed) accepted.write(b); }), () => close()));
     raw.start((b) => queueMicrotask(() => { if (!closed) far.write(b); }), () => close());
   });
   if (err) throw new Error(`listen ${listenAddr}: ${err}`);
+  return { closeAll() { for (const close of [...open]) close(); } };
 }

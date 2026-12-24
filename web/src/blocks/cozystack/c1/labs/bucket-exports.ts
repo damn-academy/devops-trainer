@@ -20,7 +20,7 @@
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
 import { NS, ACADEMY, app, connections, isTrue, ran, typedOk, BROKERS_QUOTA, ensureQuotaAtLeast } from './apps-common';
-import { typedEvents } from './cmd';
+import { typedEvents } from '../../labs/cmd';
 
 const BUCKET_BLANK = bi(`apiVersion: apps.cozystack.io/v1alpha1
 kind: Bucket

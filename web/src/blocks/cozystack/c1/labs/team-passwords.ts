@@ -11,7 +11,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab, CredentialFact } from '../../../../engine/cozystack-kw/lab-types';
-import { commandsOf, flag, kubectlTyped, parsePsql, psqlQueries } from './cmd';
+import { commandsOf, flag, kubectlTyped, parsePsql, psqlQueries } from '../../labs/cmd';
 import { CREDENTIAL_REQUEST, NS, POSTGRES_ORDERS, SEED_ORDERS_TABLE, TENANT_ACADEMY, app, ensureAbsent, ensureOrders, getJson, isTrue, release, typedOk } from './common';
 
 const WHO = 'academy-admin';
