@@ -539,6 +539,7 @@
     "sea": {"pos": "noun", "meaning": "a large area of salt water", "ru": "море"},
     "seat": {"pos": "noun", "meaning": "a thing you sit on; (Arthur's Seat) a hill in Edinburgh", "ru": "место, сиденье"},
     "second": {"pos": "noun", "meaning": "a very short time; one sixtieth of a minute", "ru": "секунда"},
+    "secret": {"pos": "noun", "meaning": "something you keep from other people", "ru": "секрет, тайна"},
     "see": {"pos": "verb", "meaning": "to notice with your eyes; or to visit someone", "ru": "видеть"},
     "sell": {"pos": "verb", "meaning": "to give something to someone for money", "ru": "продавать"},
     "send": {"pos": "verb", "meaning": "to make something go to someone, for example a letter", "ru": "отправлять"},
