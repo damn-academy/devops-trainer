@@ -11,17 +11,21 @@
 // kube-scheduler places, with the requests KubeVirt computes (CPU divided by
 // the allocation ratio 10, the guest memory plus the launcher's overhead,
 // limits equal to requests under `alpha.kubevirt.io/auto-memory-limits-ratio`).
-// A live-migratable VMI is protected by a PodDisruptionBudget, as virt-controller
-// creates it, so `kubectl drain` cannot evict the launcher; when the VMI's node
-// becomes unschedulable, the emulator live-migrates it: a
+// KubeVirt v1.9.0 creates no PodDisruptionBudget for a VMI: its eviction
+// webhook refuses to evict the launcher of a live-migratable VMI and marks the
+// VMI for evacuation instead (launcherEvictionRefusal below, stand recording
+// goldens/1.8.0/stand-luks-2026-12-24/05-drain-quota-migration.txt); the
+// emulator then live-migrates it: a
 // VirtualMachineInstanceMigration, a target launcher pod on another node,
 // the VMI moving there, the source launcher completing. The VM keeps running.
 // When the VMI's node stops answering, the VMI fails and the VM controller
 // starts a new one elsewhere (runStrategy Always), as KubeVirt does.
 //
 // Real KubeVirt starts the evacuation when the eviction of the launcher is
-// requested (its eviction webhook) or the node carries the drain taint; the
-// tab has no admission webhooks, so the cordon (spec.unschedulable) starts it.
+// requested (its eviction webhook) or the node carries the drain taint. The
+// tab has no admission webhooks: the tab's kubectl drain asks
+// launcherEvictionRefusal before each eviction, and a cordon
+// (spec.unschedulable) starts the evacuation as well.
 
 import { ApiError, apiPath, Kube, now, setCondition, type Obj } from './client';
 import { registerState } from './ext';
@@ -277,7 +281,10 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
     // turns into its Running condition and a Warning event of its own; the reconcile is requeued until
     // the pod can be created. A tenant administrator reads the claim's events in the namespace
     // (persona round 24.12.2026: the disk waited in ImportScheduled with no word about the quota).
-    for (let refused = false; !stopped; ) {
+    // The requeue backs off: on the stand 15 attempts came within 14 s, then minutes apart, and the
+    // importer started 1 min 42 s after the quota had room (06-datavolume-import-quota.txt); here the
+    // pause doubles from 1 s up to 60 s.
+    for (let refused = false, pause = 1000; !stopped; ) {
       try {
         await ensure(`/api/v1/namespaces/${ns}/pods`, {
           apiVersion: 'v1', kind: 'Pod',
@@ -308,7 +315,8 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
           await st({ phase: 'ImportScheduled', conditions: conds });
         }
         await recordEvent({ ...dv, apiVersion: CDI, kind: 'DataVolume' }, 'Warning', reason, message, 'datavolume-import-controller');
-        await sleep(5000);
+        await sleep(pause);
+        pause = Math.min(pause * 2, 60_000);
       }
     }
     if (stopped) return;
@@ -422,13 +430,6 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
     histories.set(vmi.metadata.uid, h);
     const owner = ownerVm(vmi);
     if (owner) vmOf.set(vmi.metadata.uid, owner);
-    if (migratable) {
-      await ensure(`/apis/policy/v1/namespaces/${ns}/poddisruptionbudgets`, {
-        apiVersion: 'policy/v1', kind: 'PodDisruptionBudget',
-        metadata: { generateName: 'kubevirt-disruption-budget-', namespace: ns, labels: { 'kubevirt.io/created-by': vmi.metadata.uid }, ownerReferences: [{ apiVersion: KV, kind: 'VirtualMachineInstance', name: vmi.metadata.name, uid: vmi.metadata.uid, controller: true, blockOwnerDeletion: true }] },
-        spec: { minAvailable: 1, selector: { matchLabels: { 'kubevirt.io/created-by': vmi.metadata.uid } } },
-      });
-    }
     onLog(`${ns}/${vmi.metadata.name}: Running on ${node}`);
   };
 
@@ -443,7 +444,6 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
     return true;
   };
 
-  const pdbOf = async (vmi: Obj) => ((await kube.get(`/apis/policy/v1/namespaces/${vmi.metadata.namespace}/poddisruptionbudgets?labelSelector=${encodeURIComponent(`kubevirt.io/created-by=${vmi.metadata.uid}`)}`)).items ?? [])[0] as Obj | undefined;
 
   /** Live migration off the VMI's node: VMIM phases, a target pod, the switch, the source pod completing. */
   const migrate = async (vmi: Obj, reason: 'evacuation' | 'workload-update') => {
@@ -453,16 +453,13 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
     const source: string = unfinished ? vmi.status.migrationState?.sourceNode ?? vmi.status.nodeName : vmi.status.nodeName;
     const vmim = unfinished ?? await kube.create(apiPath(KV, 'virtualmachineinstancemigrations', ns), {
       apiVersion: KV, kind: 'VirtualMachineInstanceMigration',
-      metadata: { name: `kubevirt-${reason}-${rand()}`, namespace: ns, labels: { 'kubevirt.io/vmi-name': vmi.metadata.name } },
-      spec: { vmiName: vmi.metadata.name },
+      metadata: { name: `kubevirt-${reason}-${rand()}`, namespace: ns, labels: { 'kubevirt.io/vmi-name': vmi.metadata.name }, ...(reason === 'evacuation' ? { annotations: { 'kubevirt.io/evacuationMigration': vmi.status.nodeName } } : {}) },
+      spec: { vmiName: vmi.metadata.name, ...(reason === 'evacuation' ? { priority: 'system-critical' } : {}) },
     });
     const mPath = apiPath(KV, 'virtualmachineinstancemigrations', ns, vmim.metadata.name);
     const phase = (p: string, extra: Obj = {}) => kube.merge(`${mPath}/status`, { status: { phase: p, phaseTransitionTimestamps: [{ phase: p, phaseTransitionTimestamp: now() }], ...extra } });
     if (!unfinished) await phase('Pending');
     await vmiStatus(vmi, { evacuationNodeName: reason === 'evacuation' ? source : undefined });
-    const pdb = await pdbOf(vmi);
-    // virt-controller raises the budget to two pods while the target runs beside the source.
-    if (pdb) await kube.merge(apiPath('policy/v1', 'poddisruptionbudgets', ns, pdb.metadata.name), { spec: { minAvailable: 2 } }).catch(() => {});
     const pods = ((await kube.get(`/api/v1/namespaces/${ns}/pods?labelSelector=${encodeURIComponent(`kubevirt.io/created-by=${vmi.metadata.uid}`)}`)).items ?? []) as Obj[];
     const sourcePod = pods.find((p) => p.spec?.nodeName === source && p.status?.phase === 'Running');
     const target = pods.find((p) => p.metadata.labels?.['kubevirt.io/migrationJobUID'] === vmim.metadata.uid && !p.metadata.deletionTimestamp) ?? launcherPod(vmi, { migration: vmim.metadata.uid, avoid: source });
@@ -470,7 +467,8 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
     // ResourceQuota refuses gets a FailedCreate event on the VMI («Error creating pod: …exceeded
     // quota…») and the migration the condition RejectedByResourceQuota; the controller tries again
     // until the pod fits, and only then the migration goes to Scheduling (persona round 24.12.2026:
-    // a drain in a full tenant waited with no word about why).
+    // a drain in a full tenant waited with no word about why). On the stand the migration object
+    // outlived the drain's timeout and the uncordon, and went on as soon as the quota had room.
     for (let refused = false; !target.metadata.uid; ) {
       try {
         Object.assign(target, await kube.create(`/api/v1/namespaces/${ns}/pods`, target));
@@ -478,18 +476,15 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
         if (!quotaRefused(e)) throw e;
         if (!refused) {
           refused = true;
-          await kube.merge(`${mPath}/status`, { status: { phase: 'Pending', conditions: [{ type: 'migrationRejectedByResourceQuota', status: 'True', lastProbeTime: now(), lastTransitionTime: now() }] } }).catch(() => {});
+          await kube.merge(`${mPath}/status`, { status: { phase: 'Pending', conditions: [{ type: 'migrationRejectedByResourceQuota', status: 'True', lastProbeTime: now(), lastTransitionTime: null }] } }).catch(() => {});
           onLog(`${ns}/${vmi.metadata.name}: migration ${vmim.metadata.name} waits, the target pod exceeds the quota`);
         }
         await recordEvent({ ...vmi, apiVersion: KV, kind: 'VirtualMachineInstance' }, 'Warning', 'FailedCreate', `Error creating pod: ${apiMessage(e)}`, 'virtualmachine-controller');
         await sleep(5000);
         const cur = await kube.getOr(apiPath(KV, 'virtualmachineinstances', ns, vmi.metadata.name));
-        const node = await kube.getOr(`/api/v1/nodes/${source}`);
-        // The VMI is gone, or the node it should leave is open again: nothing to move any more.
-        if (stopped || !cur || cur.metadata.uid !== vmi.metadata.uid || (reason === 'evacuation' && !node?.spec?.unschedulable)) {
+        // The VMI is gone: nothing to move any more.
+        if (stopped || !cur || cur.metadata.uid !== vmi.metadata.uid) {
           await phase('Failed', { conditions: [] });
-          if (pdb) await kube.merge(apiPath('policy/v1', 'poddisruptionbudgets', ns, pdb.metadata.name), { spec: { minAvailable: 1 } }).catch(() => {});
-          if (cur) await vmiStatus(vmi, { evacuationNodeName: null });
           return;
         }
       }
@@ -501,7 +496,6 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
     if (!running) {
       await phase('Failed');
       await kube.del(`/api/v1/namespaces/${ns}/pods/${target.metadata.name}`);
-      if (pdb) await kube.merge(apiPath('policy/v1', 'poddisruptionbudgets', ns, pdb.metadata.name), { spec: { minAvailable: 1 } }).catch(() => {});
       await vmiStatus(vmi, { evacuationNodeName: null });
       onLog(`${ns}/${vmi.metadata.name}: migration failed, no node for the target pod`);
       return;
@@ -537,7 +531,6 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
           },
         }).catch(() => {});
       }
-      if (pdb) await kube.merge(apiPath('policy/v1', 'poddisruptionbudgets', ns, pdb.metadata.name), { spec: { minAvailable: 1 } }).catch(() => {});
       const h = histories.get(vmi.metadata.uid) ?? { nodes: [source], migrations: 0, interrupted: false };
       if (h.nodes.at(-1) !== targetNode) {
         h.migrations++;
@@ -764,7 +757,7 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
         if (!ready(vmi)) await vmiStatus(vmi, { conditions: setCondition(vmi.status.conditions, { type: 'Ready', status: 'True', reason: '', message: '' }) });
       }
       const migrating = vmi.status?.migrationState && !vmi.status.migrationState.completed;
-      if ((migrating || node.spec?.unschedulable) && ready(vmi, 'LiveMigratable')) await once(key, () => migrate(vmi, 'evacuation'));
+      if ((migrating || node.spec?.unschedulable || vmi.status?.evacuationNodeName) && ready(vmi, 'LiveMigratable')) await once(key, () => migrate(vmi, 'evacuation'));
     }
     // Finalizer of the VMI: KubeVirt removes it once the domain is gone.
     for (const vmi of vmis) {
@@ -802,4 +795,29 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
       stopVm();
     },
   };
+}
+
+const EVICTION_WEBHOOK = 'virt-launcher-eviction-interceptor.kubevirt.io';
+
+/**
+ * KubeVirt v1.9.0's eviction webhook (virt-launcher-eviction-interceptor.kubevirt.io) for an
+ * eviction of a pod: undefined lets the eviction through, a string is the message of the 429
+ * refusal. The launcher of a live-migratable VMI is never evicted: the first request marks the
+ * VMI for evacuation (status.evacuationNodeName, condition EvictionRequested), which starts the
+ * live migration, and every later one is refused while the evacuation is in progress. Recorded
+ * on the stand: goldens/1.8.0/stand-luks-2026-12-24/05-drain-quota-migration.txt.
+ */
+export async function launcherEvictionRefusal(kube: Kube, ns: string, name: string): Promise<string | undefined> {
+  const pod = await kube.getOr(`/api/v1/namespaces/${ns}/pods/${name}`);
+  if (!pod || pod.metadata?.labels?.['kubevirt.io'] !== 'virt-launcher' || pod.status?.phase !== 'Running' || pod.metadata.deletionTimestamp) return undefined;
+  const owner = (pod.metadata.ownerReferences ?? []).find((o: Obj) => o.kind === 'VirtualMachineInstance');
+  if (!owner) return undefined;
+  const path = apiPath(KV, 'virtualmachineinstances', ns, owner.name);
+  const vmi = await kube.getOr(path);
+  if (!vmi || vmi.metadata.uid !== owner.uid || vmi.status?.nodeName !== pod.spec?.nodeName) return undefined;
+  if (!(vmi.status?.conditions ?? []).some((c: Obj) => c.type === 'LiveMigratable' && c.status === 'True')) return undefined;
+  const what = `Eviction triggered evacuation of VMI "${ns}/${owner.name}"`;
+  if (vmi.status?.evacuationNodeName) return `admission webhook "${EVICTION_WEBHOOK}" denied the request: Evacuation in progress: ${what}`;
+  await kube.merge(`${path}/status`, { status: { evacuationNodeName: pod.spec.nodeName, conditions: setCondition(vmi.status?.conditions, { type: 'EvictionRequested', status: 'True', reason: 'EvictionRequested', message: 'VMI is marked for eviction' }) } });
+  return `admission webhook "${EVICTION_WEBHOOK}" denied the request: ${what}`;
 }
