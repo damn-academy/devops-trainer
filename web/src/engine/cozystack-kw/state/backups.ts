@@ -431,7 +431,11 @@ export function startBackups(env: EmulatorEnv) {
       const serverName = existing ? existing.parameters?.serverName || clusterName : t.serverName ? template(t.serverName, app, entry.parameters ?? {}) : `${clusterName}-${app.metadata.uid}`;
       await put(BARMAN, 'objectstores', { apiVersion: BARMAN, kind: 'ObjectStore', metadata: { name: clusterName, namespace: ns }, spec: { configuration: config, ...(retentionPolicy ? { retentionPolicy } : {}) } });
       const plugins = [{ name: PLUGIN, isWALArchiver: true, parameters: { barmanObjectName: clusterName, serverName } }];
-      if (JSON.stringify(cluster.spec.plugins) !== JSON.stringify(plugins)) {
+      // Only an attach of a missing plugin starts the rollout wait; the API may default fields of a plugin
+      // already there, and rewriting it does not restart the instances.
+      const missing = !(cluster.spec.plugins ?? []).some((p: Obj) => p.name === PLUGIN);
+      if (!missing && JSON.stringify(cluster.spec.plugins) !== JSON.stringify(plugins)) await kube.merge(apiPath(CNPG, 'clusters', ns, clusterName), { spec: { plugins } });
+      if (missing) {
         await kube.merge(apiPath(CNPG, 'clusters', ns, clusterName), { spec: { plugins } });
         const message = `attached the barman-cloud plugin to cnpg.io/Cluster ${ns}/${clusterName}, waiting for its instances to roll`;
         await status(GROUP, 'backupjobs', j, { conditions: setCondition(setCondition(j.status?.conditions, { type: 'Ready', status: 'False', reason: 'WaitingForPluginRollout', message }), { type: 'PluginRolledOut', status: 'False', reason: 'WaitingForPluginRollout', message }) });
