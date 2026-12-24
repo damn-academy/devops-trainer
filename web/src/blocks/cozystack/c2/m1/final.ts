@@ -21,7 +21,7 @@ export const M1_FINAL_QUIZ: QuizItem[] = [
     'cozy.q.c2-m1f-root',
     bi(`Оператор отфильтровал неготовые HelmRelease платформы. С какого из них начинать разбор?\n\n\`\`\`\n${CHAIN}\n\`\`\``, `The operator filtered the platform’s HelmReleases that are not ready. Which of them do you start with?\n\n\`\`\`\n${CHAIN}\n\`\`\``),
     options(
-      ['cozy-gateway-api/gateway-api-crds', bi('Только у него сообщение о собственной беде: нет источника чарта. Все остальные пишут о зависимости. На свежей установке оператор пакетов создаёт этот источник за секунды, поэтому через минуту стоит посмотреть ещё раз.', 'Only it has a message about its own trouble: the chart source is missing. All the others write about a dependency. On a fresh install the package operator creates this source within seconds, so it is worth looking again a minute later.')],
+      ['cozy-gateway-api/gateway-api-crds', bi('Только у него сообщение о собственной беде, потому что нет источника чарта. Все остальные пишут о зависимости. На свежей установке оператор пакетов создаёт этот источник за секунды, поэтому через минуту стоит посмотреть ещё раз.', 'Only it has a message about its own trouble: the chart source is missing. All the others write about a dependency. On a fresh install the package operator creates this source within seconds, so it is worth looking again a minute later.')],
       ['cozy-cilium/cilium', bi('Cilium ждёт `gateway-api-crds`, и за ним стоит почти вся платформа, но сам он исправен.', 'Cilium waits for `gateway-api-crds`, and almost the whole platform stands behind it, but it is fine in itself.')],
       ['cozy-cert-manager/cert-manager-crds', bi('Этот HelmRelease ждёт Cilium, то есть сам исправен.', 'This HelmRelease waits for Cilium, so it is fine in itself.')],
     ),
@@ -57,7 +57,7 @@ export const M1_FINAL_QUIZ: QuizItem[] = [
     bi('Оператор поменял вариант пакета платформы, и пакет `cozystack.nats-application` пропал из набора. Что станет с объектом Package и базами NATS клиентов?', 'The operator changed the platform package’s variant, and the package `cozystack.nats-application` dropped out of the set. What happens to the Package object and to the customers’ NATS instances?'),
     options(
       [bi('Package останется в кластере, потому что у него аннотация `helm.sh/resource-policy: keep`, и приложения клиентов продолжат работать', 'The Package stays in the cluster, because it has the annotation `helm.sh/resource-policy: keep`, and the customers’ applications keep running'), bi('Helm не удаляет объект с этой аннотацией, когда тот пропадает из чарта. Удалить пакет оператор может только сам, после того как убедится, что вид больше никому не нужен.', 'Helm does not delete an object with this annotation when it drops out of the chart. The operator can delete the package only by hand, after making sure nobody needs the kind any more.')],
-      [bi('Package удалится, а с ним и все экземпляры NATS', 'The Package is deleted, and with it every NATS instance'), bi('Именно от этого защищает аннотация keep, которую шаблон пакета платформы ставит на каждый Package.', 'This is what the keep annotation, which the platform package template puts on every Package, protects against.')],
+      [bi('Package удалится, а с ним и все экземпляры NATS', 'The Package is deleted, and with it every NATS instance'), bi('От этого и защищает аннотация keep, которую шаблон пакета платформы ставит на каждый Package.', 'This is what the keep annotation, which the platform package template puts on every Package, protects against.')],
       [bi('Package удалится, а экземпляры NATS останутся без ApplicationDefinition', 'The Package is deleted, and the NATS instances are left without an ApplicationDefinition'), bi('Package не удаляется вовсе, поэтому ApplicationDefinition тоже остаётся.', 'The Package is not deleted at all, so the ApplicationDefinition stays too.')],
     ),
     ['cozy.platform-package'],
@@ -80,7 +80,7 @@ spec:
     why: {
       7: bi('`ignoreDependencies` убирает Keycloak из ожидания движка, но не чинит его: база Keycloak так и не получила том. Нужно было создать класс хранения по умолчанию.', '`ignoreDependencies` removes Keycloak from the engine’s wait but does not repair it: Keycloak’s database still has no volume. A default storage class was needed.'),
       8: bi('Эта строка и есть пропуск корня цепочки. Keycloak от неё готовым не стал.', 'This line is where the root of the chain is skipped. Keycloak did not become ready because of it.'),
-      6: bi('Вариант `oidc` правильный: вход через Keycloak включён в пакете платформы.', 'The `oidc` variant is right: sign-in through Keycloak is on in the platform package.'),
+      6: bi('Вариант `oidc` правильный, потому что вход через Keycloak включён в пакете платформы.', 'The `oidc` variant is right: sign-in through Keycloak is on in the platform package.'),
       9: bi('Оператор Keycloak ждёт сам Keycloak и тоже не готов, но корень цепочки — строкой выше.', 'The Keycloak operator waits for Keycloak itself and is not ready either, but the root of the chain is the line above.'),
     },
     concepts: ['cozy.dependencies-not-ready'],

@@ -48,7 +48,7 @@ export const labStuckPackage: Lesson = {
       ),
       text(
         'saw-order',
-        'После того как появился класс хранения по умолчанию, цепочка встала в порядке зависимостей: сначала Keycloak и его оператор, затем `application-definition-crd`, контроллер, HelmRelease видов каталога и `cozystack-api`, а последней консоль. На эталонной платформе на это ушло около восьми минут. В инструкции по установке классы хранения создаются на шаге 3, сразу после пакета платформы, и именно этот шаг на стенде сделали поздно.',
+        'После того как появился класс хранения по умолчанию, цепочка встала в порядке зависимостей: сначала Keycloak и его оператор, затем `application-definition-crd`, контроллер, HelmRelease видов каталога и `cozystack-api`, а последней консоль. На эталонной платформе на это ушло около восьми минут. В инструкции по установке классы хранения создаются на шаге 3, сразу после пакета платформы, и на стенде этот шаг сделали поздно.',
         'Once a default storage class appeared, the chain stood up in the order of its dependencies: first Keycloak and its operator, then `application-definition-crd`, the controller, the catalog-kind HelmReleases and `cozystack-api`, and the console last. On the reference platform this took about eight minutes. The install guide creates the storage classes in step 3, right after the platform package, and it was this step that was done late on the stand.',
         'review',
       ),

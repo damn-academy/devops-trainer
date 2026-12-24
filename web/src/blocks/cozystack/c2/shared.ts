@@ -53,6 +53,7 @@ export const S = {
   quotaCheck: gh('cozystack-api: the hierarchical quota check', 'pkg/registry/apps/application/quota.go'),
   quotaController: gh('cozystack-controller: the tenant quota pool', 'internal/controller/tenantquota/reconciler.go'),
   keycloakGroups: gh('The tenant chart: Keycloak groups', 'packages/apps/tenant/templates/keycloakgroups.yaml'),
+  velero: ext('Velero documentation', 'https://velero.io/docs/'),
   fluxDependsOn: ext('HelmRelease dependencies — Flux documentation', 'https://fluxcd.io/flux/components/helm/helmreleases/#dependencies'),
   helmKeep: ext('Tell Helm not to uninstall a resource — Helm documentation', 'https://helm.sh/docs/howto/charts_tips_and_tricks/#tell-helm-not-to-uninstall-a-resource'),
   vap: ext('Validating Admission Policy — Kubernetes documentation', 'https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/'),

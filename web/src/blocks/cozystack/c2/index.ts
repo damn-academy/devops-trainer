@@ -7,11 +7,12 @@
 import { bi } from '../../../core/i18n';
 import type { Block, CourseModule, Lesson } from '../../../core/types';
 import { M1_CONCEPTS, M1_EXPLAINERS, M1_LESSONS, M1_MODULE, M1_QUIZ } from './m1';
+import { M2_CONCEPTS, M2_EXPLAINERS, M2_LESSONS, M2_MODULE, M2_QUIZ } from './m2';
 import { BLOCK } from './shared';
 
 export const C2_ID = BLOCK;
 
-export const C2_CONCEPTS = [...M1_CONCEPTS];
+export const C2_CONCEPTS = [...M1_CONCEPTS, ...M2_CONCEPTS];
 
 // Every concept is in its lesson's `introduces`, so that its card is in the glossary from there on.
 const withConcepts = (l: Lesson): Lesson => {
@@ -25,7 +26,7 @@ const coming = (n: number, ru: string, en: string): CourseModule => ({ title: bi
 
 export const C2_MODULES: CourseModule[] = [
   M1_MODULE,
-  coming(2, 'Дерево тенантов, подключение и отключение', 'The tenant tree, onboarding and offboarding'),
+  M2_MODULE,
   coming(3, 'Квоты', 'Quotas'),
   coming(4, 'Доступ: Keycloak, группы и учётные записи', 'Access: Keycloak, groups and accounts'),
   coming(5, 'Каталог платформы', 'The platform catalog'),
@@ -36,9 +37,9 @@ export const C2_MODULES: CourseModule[] = [
   coming(10, 'Машины клиентов', 'Customers’ virtual machines'),
   coming(11, 'Обращения и их разбор', 'Tickets and how to work them'),
 ];
-export const C2_LESSONS: Lesson[] = [...M1_LESSONS].map(withConcepts);
-export const C2_QUIZ = [...M1_QUIZ];
-export const C2_EXPLAINERS = [...M1_EXPLAINERS];
+export const C2_LESSONS: Lesson[] = [...M1_LESSONS, ...M2_LESSONS].map(withConcepts);
+export const C2_QUIZ = [...M1_QUIZ, ...M2_QUIZ];
+export const C2_EXPLAINERS = [...M1_EXPLAINERS, ...M2_EXPLAINERS];
 
 export const C2_BLOCK: Block = {
   id: C2_ID,
@@ -62,4 +63,6 @@ export const C2_BLOCK: Block = {
     en: [{ title: 'Cozystack documentation v1.8', url: 'https://cozystack.io/docs/v1.8/' }],
     ru: [{ title: 'Cozystack documentation v1.8', url: 'https://cozystack.io/docs/v1.8/' }],
   },
+  // The level check comes with the later modules (C2-DESIGN: placement.ts).
+  placement: [],
 };

@@ -8,12 +8,10 @@
 import { describe, expect, it } from 'vitest';
 import { setLang } from '../src/core/i18n';
 import { lintRuStyle } from '../scripts/lint-ru-style.mjs';
-import { C2_LABS } from '../src/blocks/cozystack/c2/labs';
 import { M1_CONCEPTS, M1_EXPLAINERS, M1_LESSONS, M1_MODULE, M1_QUIZ } from '../src/blocks/cozystack/c2/m1';
 import { chainScene, FAIL, type ChainState } from '../src/blocks/cozystack/c2/m1/explainers/chain';
-import { checkCourseModule, type CourseShape } from './cozystack-c1-shape';
-
-export const C2_SHAPE: CourseShape = { block: 'cozystack-platform-operator', quizPrefix: 'cozy.q.c2-', labPrefix: 'c2.', labs: C2_LABS };
+import { checkCourseModule } from './cozystack-c1-shape';
+import { C2_SHAPE } from './cozystack-c2-shape';
 
 /** Labs of this module whose lesson exists but whose lab is not yet registered in c2/labs/index.ts (built by the lab task). */
 export const PENDING_C2_M1_LABS = ['c2.trace-app', 'c2.stuck-package'] as const;

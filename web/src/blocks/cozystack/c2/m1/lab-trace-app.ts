@@ -43,7 +43,7 @@ export const labTraceApp: Lesson = {
     ),
     text(
       'what',
-      'Платформа «Веллума» уже установлена. В тенанте `vellum` есть дочерний тенант `orders`, а в нём работает база Postgres `orders`. Вы работаете администратором платформы. Найдите ApplicationDefinition вида Postgres и чарт, по которому ставятся его заказы, затем HelmRelease базы `orders` и по его меткам убедитесь, что он принадлежит именно этому приложению. После этого назовите пакет, который ставит оператор CloudNativePG, и его HelmRelease, а в конце найдите под основного экземпляра базы. Ответы впишите в поля шагов слева.',
+      'Платформа «Веллума» уже установлена. В тенанте `vellum` есть дочерний тенант `orders`, а в нём работает база Postgres `orders`. Вы работаете администратором платформы. Найдите ApplicationDefinition вида Postgres и чарт, по которому ставятся его заказы, затем HelmRelease базы `orders` и по его меткам убедитесь, что он принадлежит этому приложению. После этого назовите пакет, который ставит оператор CloudNativePG, и его HelmRelease, а в конце найдите под основного экземпляра базы. Ответы впишите в поля шагов слева.',
       'Vellum’s platform is already installed. The `vellum` tenant has a child tenant `orders`, and the Postgres database `orders` runs in it. You work as the platform administrator. Find the ApplicationDefinition of the Postgres kind and the chart its orders are installed from, then the HelmRelease of the `orders` database, and check by its labels that it belongs to this application. Then name the package that installs the CloudNativePG operator and its HelmRelease, and finally find the pod of the database’s primary instance. Type the answers into the step fields on the left.',
     ),
     lab('c2.trace-app'),

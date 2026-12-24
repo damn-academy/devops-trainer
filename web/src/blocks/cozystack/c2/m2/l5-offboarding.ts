@@ -1,0 +1,129 @@
+// Module 2, lesson 5 «Как отключить клиента». The order of offboarding: the
+// last backups, the deletion protection off, then the Tenant object deleted.
+// Deleting a Tenant removes its whole subtree: children first, the apps, the
+// volumes, the namespaces, the four Keycloak groups of each tenant, the
+// Backup objects and with them the Velero backups of the customer's VMs, so
+// the platform keeps no VM backup of the customer afterwards; the parent's
+// pool grows back by the customer's quota (stand-c2-2026-12-24/12; the CNPG
+// backup files in the platform bucket were not inspected there, so the lesson
+// says nothing about them). The deletion guardrail: the ValidatingAdmissionPolicy
+// cozystack-no-delete-guardrail denies DELETE of any object labelled
+// platform.cozystack.io/no-delete=true, also a customer's app; on the app's
+// HelmRelease the label shows as apps.cozystack.io-platform.cozystack.io/no-delete
+// (stand-c2-2026-12-24/10). Backups: BackupJob with backupClassName
+// cozy-default (stand-c2-2026-12-24/03). Cleanups: transcripts/12,
+// workshop-2026-12-23/16, workshop-labs-2026-12-24/05.
+
+import { bi } from '../../../../core/i18n';
+import type { Lesson, QuizItem } from '../../../../core/types';
+import { BLOCK, VERIFIED, figure, mcq, options, quiz, S, src, summary, text } from '../shared';
+
+export const OFFBOARD_QUIZ: QuizItem[] = [
+  {
+    id: 'cozy.q.c2-off-order',
+    kind: 'order',
+    prompt: bi('Договор с клиентом закончился, и по договору копию его базы нужно хранить ещё год. Расставьте шаги отключения по порядку.', 'The contract with a customer has ended, and the contract says a copy of its database has to be kept for another year. Put the offboarding steps in order.'),
+    steps: [
+      { id: 'backup', text: bi('Снять последние копии и дождаться, пока они станут Succeeded', 'Take the last backups and wait until they are Succeeded') },
+      { id: 'export', text: bi('Выгрузить копии, которые нужно хранить, за пределы тенанта', 'Export the backups that have to be kept outside the tenant') },
+      { id: 'label', text: bi('Снять метку `platform.cozystack.io/no-delete` с защищённых приложений', 'Remove the label `platform.cozystack.io/no-delete` from protected applications') },
+      { id: 'delete', text: bi('Удалить объект Tenant клиента в пространстве имён родителя', 'Delete the customer’s Tenant object in the parent’s namespace') },
+      { id: 'check', text: bi('Проверить, что не осталось пространств имён и томов клиента', 'Check that no namespaces and volumes of the customer are left') },
+    ],
+    explain: bi('Копии удаляются вместе с тенантом, поэтому всё, что нужно хранить, выгружают до удаления. Метку снимают в последний момент, чтобы защита действовала, пока снимаются копии.', 'The backups are deleted together with the tenant, so whatever has to be kept is exported before the deletion. The label comes off at the last moment, so that the protection holds while the backups are taken.'),
+    concepts: ['cozy.offboarding', 'cozy.no-delete-label'],
+  },
+  mcq(
+    'cozy.q.c2-off-backups',
+    bi('После удаления тенанта клиента он просит вернуть его машину из копии, снятой за день до отключения. Что ответит платформенная команда?', 'After the customer’s tenant was deleted, the customer asks for its machine back from a backup taken a day before the offboarding. What does the platform team answer?'),
+    options(
+      [bi('Копии нет: объекты Backup удалились вместе с пространством имён, а с ними и копия машины в Velero', 'There is no backup: the Backup objects were deleted together with the namespace, and with them the machine’s backup in Velero'), bi('На эталонной платформе копия `tenant-c2rec-acme.legacy-1-*` в `cozy-velero` пропала через две минуты после удаления тенанта. Копии, которые клиент хочет забрать, выгружают до удаления.', 'On the reference platform the backup `tenant-c2rec-acme.legacy-1-*` in `cozy-velero` was gone two minutes after the tenant was deleted. Backups the customer wants to take away are exported before the deletion.')],
+      [bi('Копия лежит в `cozy-velero`, и её можно восстановить в новый тенант', 'The backup is in `cozy-velero` and can be restored into a new tenant'), bi('Резервная копия Velero удаляется вместе с объектом Backup, которому она принадлежит.', 'A Velero backup is deleted together with the Backup object it belongs to.')],
+      [bi('Копию можно восстановить из корзины Kubernetes за 30 дней', 'The backup can be restored from a Kubernetes recycle bin within 30 days'), bi('Корзины у Kubernetes нет, и удалённый объект восстановить нельзя.', 'Kubernetes has no recycle bin: a deleted object is gone.')],
+    ),
+    ['cozy.offboarding', 'cozy.velero'],
+  ),
+  mcq(
+    'cozy.q.c2-off-label',
+    bi('На базе клиента стоит метка `platform.cozystack.io/no-delete=true`. Платформенная команда удаляет объект Postgres. Что произойдёт?', 'The customer’s database carries the label `platform.cozystack.io/no-delete=true`. The platform team deletes the Postgres object. What happens?'),
+    options(
+      [bi('Политика `cozystack-no-delete-guardrail` откажет и подскажет команду, которая снимает метку', 'The policy `cozystack-no-delete-guardrail` refuses and suggests the command that removes the label'), bi('Политика допуска отклоняет любое удаление объекта с этой меткой, и сообщение называет команду `kubectl label … platform.cozystack.io/no-delete-`.', 'The admission policy rejects any deletion of an object with this label, and the message names the command `kubectl label … platform.cozystack.io/no-delete-`.')],
+      [bi('База удалится, потому что метка защищает только объекты платформы', 'The database is deleted, because the label protects only platform objects'), bi('Политика смотрит на метку любого объекта, в том числе приложения клиента.', 'The policy looks at the label of any object, a customer’s application included.')],
+      [bi('База удалится, а её HelmRelease останется', 'The database is deleted, and its HelmRelease stays'), bi('До удаления дело не доходит, потому что запрос отклоняет политика.', 'Things do not get as far as a deletion: the policy rejects the request.')],
+    ),
+    ['cozy.no-delete-label'],
+  ),
+];
+
+/** stand-c2-2026-12-24/10, cut. */
+const GUARD = `$ kubectl delete vmdisk -n tenant-root blank --wait=false
+The vmdisks "blank" is invalid: : ValidatingAdmissionPolicy 'cozystack-no-delete-guardrail' with binding 'cozystack-no-delete-guardrail' denied request: Deletion blocked: object carries platform.cozystack.io/no-delete=true. To bypass, first remove the label: kubectl label <kind> <name> --namespace <ns> platform.cozystack.io/no-delete- (omit --namespace for cluster-scoped resources)
+
+$ kubectl label vmdisk -n tenant-root blank platform.cozystack.io/no-delete-
+vmdisk.apps.cozystack.io/blank unlabeled
+
+$ kubectl delete vmdisk -n tenant-root blank --wait=false
+vmdisk.apps.cozystack.io "blank" deleted from tenant-root namespace`;
+
+/** stand-c2-2026-12-24/12, two minutes after the delete. */
+const AFTER = `$ kubectl delete tenant -n tenant-c2rec acme --wait=false
+tenant.apps.cozystack.io "acme" deleted from tenant-c2rec namespace
+
+$ kubectl get ns | grep tenant-c2rec-acme || echo 'no tenant-c2rec-acme* namespaces'
+no tenant-c2rec-acme* namespaces
+
+$ kubectl get pv --no-headers | grep -c -E 'tenant-c2rec-acme(-dev)?/' || true
+0
+
+$ kubectl get backups.velero.io -n cozy-velero --no-headers | grep tenant-c2rec-acme || echo 'no velero backups of acme left'
+no velero backups of acme left
+
+$ kubectl get keycloakrealmgroups -A | grep tenant-c2rec-acme || echo 'no keycloak groups of acme left'
+no keycloak groups of acme left`;
+
+export const offboarding: Lesson = {
+  id: `${BLOCK}.offboarding`,
+  block: BLOCK,
+  title: bi('Как отключить клиента и что удаляется вместе с тенантом', 'How to offboard a customer and what goes with the tenant'),
+  summary: bi(
+    'Клиента отключают в таком порядке: последние копии, выгрузка того, что нужно хранить, снятие метки `platform.cozystack.io/no-delete`, удаление объекта Tenant. Вместе с тенантом удаляются его дочерние тенанты, приложения, тома, пространства имён, группы Keycloak и объекты Backup с копиями машин в Velero, поэтому после удаления у платформы не остаётся ни одной копии машины клиента.',
+    'A customer is offboarded in this order: the last backups, exporting whatever has to be kept, removing the label `platform.cozystack.io/no-delete`, deleting the Tenant object. Together with the tenant go its child tenants, applications, volumes, namespaces, Keycloak groups and the Backup objects with the machines’ backups in Velero, so after the deletion the platform keeps no backup of the customer’s machines.',
+  ),
+  introduces: ['cozy.no-delete-label', 'cozy.offboarding'],
+  uses: ['cozy.tenant', 'cozy.velero', 'cozy.backup-job', 'cozy.tenant-quota', 'k8s.namespace', 'k8s.pvc', 'k8s.label'],
+  tier: 'core',
+  minutes: 15,
+  verifiedVersion: VERIFIED,
+  sources: src([S.noDelete, S.vap, S.keycloakGroups, S.velero]),
+  sections: [
+    text(
+      'hook',
+      'Пилот Nordline закончился, договор не продлили, и клиента нужно отключить. Ошибка здесь необратима: удалённый тенант не вернуть, а то, что клиент просил сохранить, могло уйти вместе с ним. Поэтому отключение делают по порядку, и каждый шаг проверяют, прежде чем переходить к следующему.',
+      'Nordline’s pilot has ended, the contract was not renewed, and the customer has to be offboarded. A mistake here cannot be undone: a deleted tenant does not come back, and whatever the customer asked to keep might have gone with it. So offboarding is done in order, and each step is checked before moving to the next.',
+      'hook',
+    ),
+    text(
+      'what-goes',
+      'Тенант удаляют как приложение, объектом Tenant в пространстве имён родителя, а не удалением пространства имён. Платформа сама удаляет всё поддерево: сначала дочерние тенанты, затем приложения и их тома, пространства имён, четыре группы Keycloak каждого тенанта и объекты Backup. Вместе с объектом Backup удаляется и копия машины в Velero, поэтому после удаления у платформы не остаётся ни одной копии машины клиента. На эталонной платформе всё это заняло около двух минут, а пул родителя вырос на квоту клиента:',
+      'A tenant is deleted as an application, through the Tenant object in the parent’s namespace, not by deleting the namespace. The platform removes the whole subtree itself: the child tenants first, then the applications and their volumes, the namespaces, the four Keycloak groups of each tenant and the Backup objects. Together with a Backup object goes the machine’s backup in Velero, so after the deletion the platform keeps no backup of the customer’s machines. On the reference platform all of this took about two minutes, and the parent’s pool grew by the customer’s quota:',
+    ),
+    figure('after', AFTER),
+    quiz('check-backups', 'cozy.q.c2-off-backups'),
+    text(
+      'guard',
+      'Чтобы важное не удалили по ошибке, на любой объект ставят метку [[cozy.no-delete-label|platform.cozystack.io/no-delete=true]]. Политика допуска `cozystack-no-delete-guardrail` отклоняет удаление любого объекта с этой меткой, в том числе приложения клиента, а на свежей платформе метка уже стоит на пространствах имён `cozy-system` и `tenant-root`. Отдельного поля защиты у приложений в версии 1.8.0 нет. При отключении клиента метку снимают последней, сразу перед удалением:',
+      'To keep important things from being deleted by mistake, any object can carry the label [[cozy.no-delete-label|platform.cozystack.io/no-delete=true]]. The admission policy `cozystack-no-delete-guardrail` rejects the deletion of any object with this label, a customer’s application included, and on a fresh platform the label already sits on the namespaces `cozy-system` and `tenant-root`. Applications have no separate protection field in version 1.8.0. When a customer is offboarded, the label comes off last, right before the deletion:',
+    ),
+    figure('guard', GUARD),
+    text(
+      'order',
+      'Отсюда порядок [[cozy.offboarding|отключения клиента]]. Сначала снимают последние копии объектами BackupJob и ждут, пока они станут Succeeded. Затем выгружают за пределы тенанта то, что клиент хочет забрать или что нужно хранить по договору, потому что внутри тенанта копии удалятся вместе с ним. После этого снимают метку защиты и удаляют объект Tenant, а в конце проверяют, что не осталось пространств имён `tenant-<родитель>-<клиент>*` и их томов.',
+      'Hence the order of [[cozy.offboarding|customer offboarding]]. First the last backups are taken with BackupJob objects, and you wait until they are Succeeded. Then whatever the customer wants to take away or whatever has to be kept by contract is exported outside the tenant, because inside the tenant the backups are deleted with it. After that the protection label comes off and the Tenant object is deleted, and at the end you check that no namespaces `tenant-<parent>-<customer>*` and their volumes are left.',
+    ),
+    quiz('check-order', 'cozy.q.c2-off-order', 'cozy.q.c2-off-label'),
+    summary(
+      'Тенант удаляют объектом Tenant у родителя, и платформа удаляет всё поддерево: дочерние тенанты, приложения, тома, пространства имён, группы Keycloak и объекты Backup вместе с копиями машин в Velero. Метка `platform.cozystack.io/no-delete=true` на любом объекте заставляет политику `cozystack-no-delete-guardrail` отклонять его удаление. Клиента отключают так: последние копии, выгрузка нужного, снятие метки, удаление тенанта, проверка, что томов и пространств имён не осталось.',
+      'A tenant is deleted through the Tenant object at the parent, and the platform removes the whole subtree: child tenants, applications, volumes, namespaces, Keycloak groups and the Backup objects with the machines’ backups in Velero. The label `platform.cozystack.io/no-delete=true` on any object makes the policy `cozystack-no-delete-guardrail` reject its deletion. A customer is offboarded like this: the last backups, exporting what is needed, removing the label, deleting the tenant, checking that no volumes and namespaces are left.',
+    ),
+  ],
+};

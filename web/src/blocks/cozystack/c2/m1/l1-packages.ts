@@ -26,7 +26,7 @@ export const PACKAGES_QUIZ: QuizItem[] = [
     ),
     options(
       [bi('Пакет поставлен в варианте `oidc` из своего PackageSource: к компонентам движка добавлен `keycloak-configure`, а сам движок ждёт пакеты Keycloak', 'The package is installed in the `oidc` variant of its PackageSource: `keycloak-configure` is added to the engine’s components, and the engine itself waits for the Keycloak packages'), bi('Вариант выбирает набор компонентов и зависимостей, описанный в PackageSource. У варианта `default` пять компонентов, у `oidc` шесть, поэтому в строке написано про шесть HelmRelease.', 'The variant picks a set of components and dependencies described in the PackageSource. The `default` variant has five components and `oidc` has six, which is why the line speaks of six HelmReleases.')],
-      [bi('Так называется версия движка, которую поставил оператор', 'It is the name of the engine version the operator installed'), bi('Версию в объекте Package не задают: её определяет версия самой платформы. Поле VARIANT называет вариант из PackageSource.', 'A Package does not set a version: the platform’s own version decides it. The VARIANT field names a variant of the PackageSource.')],
+      [bi('Так называется версия движка, которую поставил оператор', 'It is the name of the engine version the operator installed'), bi('Версию в объекте Package не задают, потому что её определяет версия самой платформы. Поле VARIANT называет вариант из PackageSource.', 'A Package does not set a version: the platform’s own version decides it. The VARIANT field names a variant of the PackageSource.')],
       [bi('Так называется пространство имён, в которое поставлены компоненты движка', 'It is the name of the namespace the engine’s components were installed into'), bi('Пакет — объект уровня кластера, у него нет пространства имён. Где ставить каждый компонент, пишет PackageSource, и у движка это `cozy-system` и `cozy-dashboard`.', 'A Package is a cluster-level object with no namespace. The PackageSource says where to install each component, and for the engine that is `cozy-system` and `cozy-dashboard`.')],
     ),
     ['cozy.package', 'cozy.variant', 'cozy.package-source'],
@@ -150,7 +150,7 @@ export const packages: Lesson = {
     'Платформа ставит себя из объектов Package и PackageSource. Источник пакета описывает варианты, их зависимости и компоненты, а пакет выбирает вариант и меняет значения компонентов. Пакет платформы `cozystack.cozystack-platform` оператор применяет сам, а остальные пакеты создаёт его чарт с аннотацией `helm.sh/resource-policy: keep`.',
     'The platform installs itself from Package and PackageSource objects. A package source describes variants, their dependencies and components, and a package picks a variant and changes the components’ values. The operator applies the platform package `cozystack.cozystack-platform` by hand, and its chart creates the other packages with the annotation `helm.sh/resource-policy: keep`.',
   ),
-  introduces: [],
+  introduces: ['cozy.platform-package'],
   uses: ['cozy.package', 'cozy.package-source', 'cozy.variant', 'cozy.cozystack-operator', 'k8s.helm-release', 'k8s.crd', 'k8s.controller'],
   tier: 'core',
   minutes: 25,

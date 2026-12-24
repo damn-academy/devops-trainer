@@ -21,7 +21,7 @@ export const NOT_READY_QUIZ: QuizItem[] = [
     'cozy.q.c2-nr-root',
     bi("Оператор отфильтровал неготовые HelmRelease платформы. Какой из них корень цепочки?\n\n```\n$ kubectl get hr -A | grep -v True\nNAMESPACE        NAME                         READY   STATUS\ncozy-dashboard   dashboard                    False   dependency 'cozy-system/cozystack-api' is not ready\ncozy-keycloak    keycloak                     False   Helm upgrade failed for release cozy-keycloak/keycloak with chart cozy-keycloak@0.0.0+4c67e0f165c9: failed early due to stalled resources: [StatefulSet/cozy-keycloak/keycloak status: 'Failed']\ncozy-keycloak    keycloak-operator            False   dependency 'cozy-keycloak/keycloak' is not ready\ncozy-system      application-definition-crd   False   dependency 'cozy-keycloak/keycloak' is not ready\ncozy-system      cozystack-api                False   dependency 'cozy-system/cozystack-controller' is not ready\n```", "The operator filtered the platform’s HelmReleases that are not ready. Which of them is the root of the chain?\n\n```\n$ kubectl get hr -A | grep -v True\nNAMESPACE        NAME                         READY   STATUS\ncozy-dashboard   dashboard                    False   dependency 'cozy-system/cozystack-api' is not ready\ncozy-keycloak    keycloak                     False   Helm upgrade failed for release cozy-keycloak/keycloak with chart cozy-keycloak@0.0.0+4c67e0f165c9: failed early due to stalled resources: [StatefulSet/cozy-keycloak/keycloak status: 'Failed']\ncozy-keycloak    keycloak-operator            False   dependency 'cozy-keycloak/keycloak' is not ready\ncozy-system      application-definition-crd   False   dependency 'cozy-keycloak/keycloak' is not ready\ncozy-system      cozystack-api                False   dependency 'cozy-system/cozystack-controller' is not ready\n```"),
     options(
-      ['cozy-keycloak/keycloak', bi('Только у этого HelmRelease сообщение о собственной ошибке: его StatefulSet не поднялся. Все остальные пишут о зависимости, то есть сами по себе исправны и ждут.', 'Only this HelmRelease has a message about its own error: its StatefulSet did not come up. All the others write about a dependency, so they are fine in themselves and wait.')],
+      ['cozy-keycloak/keycloak', bi('Только у этого HelmRelease сообщение о собственной ошибке, потому что его StatefulSet не поднялся. Все остальные пишут о зависимости, то есть сами по себе исправны и ждут.', 'Only this HelmRelease has a message about its own error: its StatefulSet did not come up. All the others write about a dependency, so they are fine in themselves and wait.')],
       ['cozy-system/cozystack-api', bi('`cozystack-api` пишет о контроллере, то есть ждёт зависимость. Перезапуск его подов ничего не изменит.', '`cozystack-api` writes about the controller, so it waits for a dependency. Restarting its pods changes nothing.')],
       ['cozy-system/application-definition-crd', bi('Этот HelmRelease ждёт Keycloak и держит движок, но сам он исправен.', 'This HelmRelease waits for Keycloak and holds the engine, but it is fine in itself.')],
       ['cozy-dashboard/dashboard', bi('Консоль стоит в конце цепочки и ждёт `cozystack-api`.', 'The console stands at the end of the chain and waits for `cozystack-api`.')],
@@ -30,11 +30,11 @@ export const NOT_READY_QUIZ: QuizItem[] = [
   ),
   mcq(
     'cozy.q.c2-nr-ignore',
-    bi('Коллега предлагает быстро вернуть каталог: вписать `cozystack.keycloak` и `cozystack.keycloak-operator` в `ignoreDependencies` пакета движка. Что изменится?', 'A colleague suggests bringing the catalog back quickly: put `cozystack.keycloak` and `cozystack.keycloak-operator` into the engine package’s `ignoreDependencies`. What changes?'),
+    bi('Коллега предлагает быстро вернуть каталог, вписав `cozystack.keycloak` и `cozystack.keycloak-operator` в `ignoreDependencies` пакета движка. Что изменится?', 'A colleague suggests bringing the catalog back quickly: put `cozystack.keycloak` and `cozystack.keycloak-operator` into the engine package’s `ignoreDependencies`. What changes?'),
     options(
       [bi('Движок перестанет ждать Keycloak, но Keycloak останется неготовым, а вход через него — неработающим', 'The engine stops waiting for Keycloak, but Keycloak stays not ready and sign-in through it keeps failing'), bi('Поле убирает зависимость из ожидания пакета и из `dependsOn` его HelmRelease, но не чинит её. Корень цепочки по-прежнему не готов, и всё, что на нём держится, только перестаёт об этом сообщать.', 'The field removes the dependency from the package’s wait and from its HelmReleases’ `dependsOn`, but does not repair it. The root of the chain is still not ready, and whatever rests on it merely stops saying so.')],
       [bi('Keycloak станет готовым, потому что его больше никто не ждёт', 'Keycloak becomes ready, because nobody waits for it any more'), bi('Готовность HelmRelease не зависит от того, кто его ждёт: базе Keycloak по-прежнему нужен том.', 'A HelmRelease’s readiness does not depend on who waits for it: Keycloak’s database still needs a volume.')],
-      [bi('Ничего: оператор пакетов это поле не читает', 'Nothing: the package operator does not read this field'), bi('Оператор читает поле и пропускает перечисленные зависимости, когда собирает `dependsOn` и решает, ждать ли пакету.', 'The operator reads the field and skips the listed dependencies when it builds `dependsOn` and decides whether the package waits.')],
+      [bi('Ничего не изменится, потому что оператор пакетов это поле не читает', 'Nothing: the package operator does not read this field'), bi('Оператор читает поле и пропускает перечисленные зависимости, когда собирает `dependsOn` и решает, ждать ли пакету.', 'The operator reads the field and skips the listed dependencies when it builds `dependsOn` and decides whether the package waits.')],
     ),
     ['cozy.dependencies-not-ready', 'cozy.package'],
   ),
@@ -45,7 +45,7 @@ export const NOT_READY_QUIZ: QuizItem[] = [
     pairs: [
       { id: 'pkg', left: 'One or more dependencies are not ready', right: bi('пакет ждёт пакеты-зависимости и ещё не создал свои HelmRelease', 'a package waits for its dependency packages and has not created its HelmReleases yet') },
       { id: 'hr', left: "dependency 'cozy-system/cozystack-controller' is not ready", right: bi('HelmRelease создан и ждёт первую неготовую запись своего `dependsOn`', 'a HelmRelease exists and waits for the first entry of its `dependsOn` that is not ready') },
-      { id: 'own', left: 'failed early due to stalled resources', right: bi('чарт этого HelmRelease поставлен, но его ресурсы не поднялись: корень цепочки', 'this HelmRelease’s chart was installed, but its resources did not come up: the root of the chain') },
+      { id: 'own', left: 'failed early due to stalled resources', right: bi('чарт этого HelmRelease поставлен, но его ресурсы не поднялись, и это корень цепочки', 'this HelmRelease’s chart was installed, but its resources did not come up: the root of the chain') },
       { id: 'ok', left: 'reconciliation succeeded, generated 6 helmrelease(s)', right: bi('пакет создал свои HelmRelease, а готовы ли они, видно только в них самих', 'a package created its HelmReleases, and whether they are ready shows only in them') },
     ],
     explain: bi('Сообщения о зависимости говорят только о соседе, и по ним идут дальше по цепочке. Остановиться нужно на сообщении о собственной ошибке.', 'Messages about a dependency speak only of a neighbour, and you follow them further along the chain. You stop at a message about an error of its own.'),
@@ -97,12 +97,12 @@ $ kubectl get hr -A --no-headers | awk '{print $4}' | sort | uniq -c   # at 18:5
 export const notReady: Lesson = {
   id: `${BLOCK}.package-not-ready`,
   block: BLOCK,
-  title: bi('Когда пакет не готов: как найти корень цепочки', 'When a package is not ready: finding the root of the chain'),
+  title: bi('Как найти корень цепочки, когда пакет не готов', 'When a package is not ready: finding the root of the chain'),
   summary: bi(
     'Ожидание бывает на двух уровнях: пакет с причиной `DependenciesNotReady` ещё не создал HelmRelease, а HelmRelease с сообщением `dependency … is not ready` создан и ждёт. Корень цепочки — единственный HelmRelease с сообщением о собственной ошибке, и чинят его, а не тех, кто его ждёт. Поле `ignoreDependencies` ожидание убирает, но корень не чинит.',
     'Waiting happens on two levels: a package with reason `DependenciesNotReady` has not created its HelmReleases yet, while a HelmRelease with the message `dependency … is not ready` exists and waits. The root of the chain is the one HelmRelease with a message about its own error, and it is the root you repair, not those who wait for it. The `ignoreDependencies` field removes the wait but does not repair the root.',
   ),
-  introduces: [],
+  introduces: ['cozy.dependencies-not-ready'],
   uses: ['cozy.package', 'cozy.package-helmrelease', 'cozy.cozystack-operator', 'cozy.flux', 'cozy.cloudnative-pg', 'k8s.helm-release', 'k8s.events', 'k8s.pvc', 'k8s.storageclass'],
   tier: 'core',
   minutes: 25,
@@ -117,19 +117,19 @@ export const notReady: Lesson = {
     ),
     text(
       'two-levels',
-      'Ожидание видно на двух уровнях. Пакет, у которого хотя бы один пакет из `dependsOn` варианта не готов или не существует, получает Ready=False с причиной [[cozy.dependencies-not-ready|DependenciesNotReady]] и сообщением «One or more dependencies are not ready». В этом состоянии оператор пакетов не создаёт его HelmRelease вовсе. Так выглядели пакеты стенда через 45 секунд после установки, когда часть пакетов ещё не успела создать свои HelmRelease:',
+      'Ожидание видно на двух уровнях. Пакет, у которого хотя бы один пакет из `dependsOn` варианта не готов или не существует, получает Ready=False с причиной [[cozy.dependencies-not-ready|DependenciesNotReady]] и сообщением «One or more dependencies are not ready». В этом состоянии оператор пакетов не создаёт его HelmRelease вовсе. Так выглядели пакеты стенда через 45 секунд после установки, когда часть пакетов ещё не успела создать свои HelmRelease:',
       'Waiting shows on two levels. A package for which at least one package of the variant’s `dependsOn` is not ready or does not exist gets Ready=False with reason [[cozy.dependencies-not-ready|DependenciesNotReady]] and the message “One or more dependencies are not ready”. In this state the package operator does not create its HelmReleases at all. This is how the stand’s packages looked 45 seconds after the install, when some of them had not yet created their HelmReleases:',
     ),
     figure('snap1', SNAP1),
     text(
       'hr-level',
-      'Второй уровень — HelmRelease, которые уже созданы и ждут свои `dependsOn`, как вы видели в прошлом уроке. Через 14 минут после установки на том же стенде все пакеты были готовы, а цепочка HelmRelease остановилась. Вот её начало и конец:',
+      'Второй уровень — HelmRelease, которые уже созданы и ждут свои `dependsOn`, как вы видели в прошлом уроке. Через 14 минут после установки на том же стенде все пакеты были готовы, а цепочка HelmRelease остановилась. Вот её начало и конец:',
       'The second level is HelmReleases that already exist and wait for their `dependsOn`, as you saw in the previous lesson. Fourteen minutes after the install, on the same stand, every package was ready, while the chain of HelmReleases had stopped. Here is its start and its end:',
     ),
     figure('snap2', SNAP2),
     text(
       'method',
-      'Корень цепочки находят так. В выводе выше почти каждая строка говорит «dependency … is not ready», а значит, этот HelmRelease сам исправен и только ждёт соседа. Если отбросить такие строки, остаются две. HelmRelease `observability-proxy` со статусом Unknown ещё ставится и об ошибке не сообщает. У HelmRelease `keycloak` сообщение о собственной ошибке: его StatefulSet не поднялся. Это и есть корень, и к тому же выводу приводит обратный путь от любой строки: `cozystack-api` ждёт контроллер, контроллер ждёт `application-definition-crd`, а она ждёт Keycloak.',
+      'Корень цепочки находят так. В выводе выше почти каждая строка говорит «dependency … is not ready», а значит, этот HelmRelease сам исправен и только ждёт соседа. Если отбросить такие строки, остаются две. HelmRelease `observability-proxy` со статусом Unknown ещё ставится и об ошибке не сообщает. У HelmRelease `keycloak` сообщение о собственной ошибке, потому что его StatefulSet не поднялся. Это и есть корень, и к тому же выводу приводит обратный путь от любой строки: `cozystack-api` ждёт контроллер, контроллер ждёт `application-definition-crd`, а она ждёт Keycloak.',
       'The root of a chain is found like this. In the output above almost every line says “dependency … is not ready”, which means that HelmRelease is fine in itself and only waits for a neighbour. Drop such lines, and two remain. The `observability-proxy` HelmRelease, with status Unknown, is still installing and reports no error. The `keycloak` HelmRelease has a message about its own error: its StatefulSet did not come up. This is the root, and the backward walk from any line leads to the same conclusion: `cozystack-api` waits for the controller, the controller waits for `application-definition-crd`, and that one waits for Keycloak.',
     ),
     quiz('check-root', 'cozy.q.c2-nr-root'),
@@ -147,7 +147,7 @@ export const notReady: Lesson = {
     figure('after', AFTER),
     text(
       'ignore',
-      'В пакете есть поле `ignoreDependencies`, и соблазн велик: вписать туда пакет, который не готов, и каталог появится. Поле работает буквально: оператор пакетов перестаёт ждать перечисленные пакеты и не включает их компоненты в `dependsOn` своих HelmRelease. Но зависимость от этого не становится готовой. Компонент, который ждал Keycloak, поставится без него и будет работать без того, на что рассчитан, а корень останется сломанным. Поле нужно для особых установок, где зависимость поставлена иначе, а платформу им не чинят.',
+      'В пакете есть поле `ignoreDependencies`, и соблазн велик: вписать туда пакет, который не готов, и каталог появится. Поле делает то, что обещает его имя. Оператор пакетов перестаёт ждать перечисленные пакеты и не включает их компоненты в `dependsOn` своих HelmRelease. Но зависимость от этого не становится готовой. Компонент, который ждал Keycloak, поставится без него и будет работать без того, на что рассчитан, а корень останется сломанным. Поле нужно для особых установок, где зависимость поставлена иначе, а платформу им не чинят.',
       'A package has the `ignoreDependencies` field, and the temptation is great: put the package that is not ready into it, and the catalog will appear. The field does what it says: the package operator stops waiting for the listed packages and leaves their components out of its HelmReleases’ `dependsOn`. But the dependency does not become ready because of that. A component that waited for Keycloak installs without it and runs without what it relies on, while the root stays broken. The field exists for special installations where the dependency is provided otherwise, and it is not a way to repair a platform.',
     ),
     quiz('check-ignore', 'cozy.q.c2-nr-ignore', 'cozy.q.c2-nr-levels'),

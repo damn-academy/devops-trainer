@@ -23,7 +23,7 @@ export const APPDEF_QUIZ: QuizItem[] = [
     bi('Команда «Заказы» заказала в тенанте `orders` компании «Веллум» базу Postgres с именем `orders`. Какой командой оператор платформы найдёт её HelmRelease?', 'The Orders team ordered a Postgres database named `orders` in Vellum’s `orders` tenant. With which command does the platform operator find its HelmRelease?'),
     options(
       ['kubectl get hr -n tenant-vellum-orders postgres-orders', bi('cozystack-api называет HelmRelease по префиксу из `release.prefix` ApplicationDefinition и имени объекта. У Postgres префикс `postgres-`, а пространство имён тенанта `orders` под `vellum` — `tenant-vellum-orders`.', 'cozystack-api names the HelmRelease from the `release.prefix` of the ApplicationDefinition and the object’s name. Postgres has the prefix `postgres-`, and the namespace of the `orders` tenant under `vellum` is `tenant-vellum-orders`.')],
-      ['kubectl get hr -n tenant-vellum-orders orders', bi('HelmRelease с именем `orders` нет: к имени объекта cozystack-api добавляет префикс вида.', 'There is no HelmRelease named `orders`: cozystack-api adds the kind’s prefix to the object’s name.')],
+      ['kubectl get hr -n tenant-vellum-orders orders', bi('HelmRelease с именем `orders` нет, потому что к имени объекта cozystack-api добавляет префикс вида.', 'There is no HelmRelease named `orders`: cozystack-api adds the kind’s prefix to the object’s name.')],
       ['kubectl get hr -n cozy-postgres-operator orders', bi('В `cozy-postgres-operator` стоит HelmRelease самого оператора CloudNativePG, а HelmRelease базы лежит в пространстве имён тенанта.', '`cozy-postgres-operator` holds the HelmRelease of the CloudNativePG operator itself, while the database’s HelmRelease lives in the tenant’s namespace.')],
     ),
     ['cozy.release-prefix', 'cozy.application-definition'],
@@ -99,10 +99,10 @@ export const appdefToPods: Lesson = {
   block: BLOCK,
   title: bi('Путь приложения от ApplicationDefinition до подов', 'An application’s path from the ApplicationDefinition to the pods'),
   summary: bi(
-    'Пакет вида приложения ставит его ApplicationDefinition и готовит чарт, а оператор вида приходит из другого пакета. cozystack-api обслуживает вид в `apps.cozystack.io`, называет HelmRelease заказа префиксом вида и именем объекта и ставит на него метки `apps.cozystack.io/application.*`. Чарт создаёт объект оператора, а оператор — поды.',
+    'Пакет вида приложения ставит его ApplicationDefinition и готовит чарт, а оператор вида приходит из другого пакета. cozystack-api обслуживает вид в `apps.cozystack.io`, называет HelmRelease заказа префиксом вида и именем объекта и ставит на него метки `apps.cozystack.io/application.*`. Чарт создаёт объект оператора, а оператор создаёт поды.',
     'An application kind’s package installs its ApplicationDefinition and prepares the chart, while the kind’s operator comes from another package. cozystack-api serves the kind in `apps.cozystack.io`, names an order’s HelmRelease by the kind’s prefix and the object’s name and puts the `apps.cozystack.io/application.*` labels on it. The chart creates the operator’s object, and the operator creates the pods.',
   ),
-  introduces: [],
+  introduces: ['cozy.release-prefix'],
   uses: ['cozy.application-definition', 'cozy.apps-api', 'cozy.package', 'cozy.package-helmrelease', 'cozy.cloudnative-pg', 'cozy.application', 'k8s.helm-release', 'k8s.label', 'k8s.pod', 'k8s.operator'],
   tier: 'core',
   minutes: 20,
@@ -117,7 +117,7 @@ export const appdefToPods: Lesson = {
     ),
     text(
       'kind-package',
-      'Каждый вид приложения каталога ставит свой пакет. У Postgres это `cozystack.postgres-application`, и в его варианте два компонента. Компонент `postgres` раздела `install` не имеет: оператор пакетов не ставит его, а только готовит из него чарт, объект ExternalArtifact, по которому потом будут ставиться заказы. Компонент `postgres-rd` ставится в `cozy-system` и создаёт ApplicationDefinition вида. Сам оператор CloudNativePG в этот пакет не входит: его ставит пакет `cozystack.postgres-operator` в пространство имён `cozy-postgres-operator`, и пакет вида просто зависит от него.',
+      'Каждый вид приложения каталога ставит свой пакет. У Postgres это `cozystack.postgres-application`, и в его варианте два компонента. Компонент `postgres` раздела `install` не имеет: оператор пакетов не ставит его, а только готовит из него чарт, объект ExternalArtifact, по которому потом будут ставиться заказы. Компонент `postgres-rd` ставится в `cozy-system` и создаёт ApplicationDefinition вида. Сам оператор CloudNativePG в этот пакет не входит: его ставит пакет `cozystack.postgres-operator` в пространство имён `cozy-postgres-operator`, и пакет вида зависит от него.',
       'Every application kind of the catalog is installed by a package of its own. For Postgres it is `cozystack.postgres-application`, and its variant has two components. The `postgres` component has no `install` section: the package operator does not install it but only prepares a chart from it, an ExternalArtifact object from which orders will later be installed. The `postgres-rd` component installs into `cozy-system` and creates the kind’s ApplicationDefinition. The CloudNativePG operator itself is not part of this package: the package `cozystack.postgres-operator` installs it into the `cozy-postgres-operator` namespace, and the kind’s package depends on it.',
     ),
     figure('source', SOURCE),
