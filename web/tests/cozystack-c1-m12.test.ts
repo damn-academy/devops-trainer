@@ -21,7 +21,7 @@ it('lists the module 12 lessons in order with the minutes of the design', () => 
     'cozystack-app-teams.m12-final',
   ]);
   expect(M12_MODULE.title.ru).toBe('Модуль 12. Наблюдаемость и поиск неисправностей');
-  expect(M12_LESSONS.map((l) => l.minutes)).toEqual([25, 15, 30, 25, 40, 15]);
+  expect(M12_LESSONS.map((l) => l.minutes)).toEqual([25, 15, 30, 25, 45, 15]);
   expect(M12_EXPLAINERS).toEqual([]);
 });
 

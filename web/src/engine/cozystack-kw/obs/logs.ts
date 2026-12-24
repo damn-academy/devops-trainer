@@ -3,7 +3,7 @@ import type { Obj } from '../client';
 
 export interface LogLine { ns: string; pod: string; container: string; line: string; at: string }
 const buffers = new Map<string, LogLine[]>();
-const opened: { ns: string; app?: string; query: string; who: string; at: number }[] = [];
+const opened: { ns: string; app?: string; query: string; who: string; at: number; pods?: string[]; lines?: string[] }[] = [];
 const subscribers = new Set<(line: LogLine) => void>();
 // A database under the load of many clients logs a statement per client (obs/load.ts): the lines of the
 // statements that waited for a lock must outlive the load that runs on after it.
@@ -37,8 +37,14 @@ export function readLogs(ns: string, pod?: string, container?: string): LogLine[
   return [...buffers.values()].flat().filter((l) => l.ns === ns && (!pod || l.pod === pod) && (!container || l.container === container)).sort((a, b) => a.at.localeCompare(b.at));
 }
 export function subscribeLogs(fn: (line: LogLine) => void): () => void { subscribers.add(fn); return () => subscribers.delete(fn); }
-export function recordLogView(ns: string, app: string | undefined, query: string, who: string): void {
-  opened.push({ ns, app, query, who, at: Date.now() });
+/**
+ * A log query the console sent, with the pods it was narrowed to and the last
+ * lines it returned (clipped), so that a lab can judge what the learner saw
+ * rather than the words of the filter (review round 24.12.2026: a filter that
+ * found nothing counted, and picking the database pod did not).
+ */
+export function recordLogView(ns: string, app: string | undefined, query: string, who: string, seen?: { pods?: string[]; lines?: string[] }): void {
+  opened.push({ ns, app, query, who, at: Date.now(), ...(seen?.pods?.length ? { pods: seen.pods } : {}), ...(seen ? { lines: (seen.lines ?? []).slice(-50).map((l) => l.slice(0, 600)) } : {}) });
   if (opened.length > 256) opened.shift();
 }
 export function logFacts() { return opened.map((x) => ({ ...x })); }

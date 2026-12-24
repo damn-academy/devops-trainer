@@ -71,6 +71,9 @@ export function orderedHooks(set: string[]): string[] {
   return [...set].sort((a, b) => hookWeight(a) - hookWeight(b) || (name(a) < name(b) ? -1 : name(a) > name(b) ? 1 : 0));
 }
 
+/** The longest the install of a <bucket>-system release waits for its BucketAccess Secrets (see bucketSecretsLatency). */
+export const BUCKET_INSTALL_LATENCY_MS = 30_000;
+
 /** Which bundled chart a HelmRelease installs. */
 export function chartFor(hr: Obj, bundle: Bundle): string | undefined {
   if (hr.metadata.name === 'tenant-root' && hr.metadata.namespace === 'tenant-root') return 'tenant-root';
@@ -280,6 +283,27 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
     }
     return undefined;
   };
+  /**
+   * On a live v1.8.0 stand the <bucket>-system release of a bucket ordered into a ready store was
+   * installed after the COSI sidecar had written the BucketAccess Secrets (2–3 s after the order;
+   * flux picks the new HelmRelease up and fetches its artifact in that time), so its lookup found
+   * them and the tenantsecrets bucket-<name>-<user>-credentials appeared at once (goldens 1.8.0
+   * workshop-labs-2026-12-24/02-bucket-credentials.txt, scenarios A1, A2, B). The tab installs a
+   * new release at once, so the install waits for those Secrets, for at most as long as a ready
+   * store takes. A store that does not exist yet keeps them away for minutes: the release is
+   * installed without them and the chart skips the credentials for good (scenario B2).
+   */
+  const bucketSecretsLatency = async (hr: Obj) => {
+    const ns: string = hr.metadata.namespace;
+    const bucket = String(hr.spec?.values?.bucketName ?? String(hr.metadata.name).replace(/-system$/, ''));
+    const users = Object.keys(hr.spec?.values?.users ?? {});
+    const deadline = Date.now() + BUCKET_INSTALL_LATENCY_MS;
+    while (!cancelled(hr) && Date.now() < deadline) {
+      const present = await Promise.all(users.map((u) => kube.getOr(apiPath('v1', 'secrets', ns, `${bucket}-${u}`))));
+      if (present.every(Boolean)) return;
+      await new Promise((r) => setTimeout(r, 1000));
+    }
+  };
   const status = (hr: Obj, patch: Obj) => kube.merge(apiPath('helm.toolkit.fluxcd.io/v2', 'helmreleases', hr.metadata.namespace, hr.metadata.name, 'status'), { status: patch });
 
   const reconcile = async (hr: Obj, force = false) => {
@@ -343,6 +367,7 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
       // application.kind to that kind's chart.
       // A chart may look up its operator's objects while it renders.
       if (CHART_GROUPS[chartName]) await crds?.ensureGroup(CHART_GROUPS[chartName]);
+      if (chartName === 'bucket-system' && action === 'install') await bucketSecretsLatency(hr);
       const rendered = (await releaseDocs(hr, chartName)).map((d) => /^kind:\s*HelmRelease\s*$/m.test(d) ? withLabels(d, nsLabels) : withLabels(d, /^kind:\s*Namespace\s*$/m.test(d) ? nsLabels : labels));
       // An operator's CRDs are registered before its first object is applied.
       await crds?.ensureFor(rendered);
@@ -514,7 +539,13 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
     try {
       const name = chartFor(hr, bundle);
       if (name) {
-        const objs = inventories.get(key) ?? (await releaseDocs(hr, name)).filter((d) => !isHook(d));
+        // helm uninstall deletes what the stored release manifest lists and never renders the chart again.
+        // A release whose install failed in rendering (kubernetes-nodes refuses a pool whose name lacks
+        // the cluster's prefix with `fail`) has nothing installed: rendering it again here threw the same
+        // error, the finalizer stayed, and the deleted KubernetesNodes was listed for hours (review round
+        // 24.12.2026, r05-c ПРА-6/1). The tab keeps the manifest in memory; after a reload it renders the
+        // chart, and a chart that no longer renders leaves nothing to delete.
+        const objs = inventories.get(key) ?? (await releaseDocs(hr, name).catch((e) => { onLog(`${key}: uninstall: nothing rendered (${String(e)})`); return [] as string[]; })).filter((d) => !isHook(d));
         // A tenant goes with its namespace; other releases delete their objects namespace by namespace.
         const own = /^tenant/.test(name) ? objs.filter((d) => /^kind:\s*Namespace\s*$/m.test(d)) : objs;
         const groups = new Map<string, string[]>();

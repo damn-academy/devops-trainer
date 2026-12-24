@@ -37,7 +37,7 @@ it('lists the module 3 lessons in order with the minutes of the design', () => {
     'cozystack-app-teams.m3-final',
   ]);
   expect(M3_MODULE.title.ru).toBe('Модуль 3. Postgres и учётные данные');
-  expect(M3_LESSONS.map((l) => l.minutes)).toEqual([20, 25, 35, 20, 20, 30, 15]);
+  expect(M3_LESSONS.map((l) => l.minutes)).toEqual([20, 25, 45, 20, 20, 30, 15]);
 });
 
 it('names the objects as the 1.8.0 platform does', () => {

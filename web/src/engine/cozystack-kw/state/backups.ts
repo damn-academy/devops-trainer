@@ -411,6 +411,16 @@ export function startBackups(env: EmulatorEnv) {
       else if (JSON.stringify(projected.data) !== JSON.stringify(keys)) await kube.merge(apiPath('v1', 'secrets', ns, 'cozy-backups-creds'), { data: keys });
     }
     const klass = await kube.getOr(apiPath(GROUP, 'backupclasses', undefined, j.spec.backupClassName));
+    if (!klass) {
+      // internal/backupcontroller/backupjob_controller.go of v1.8.0, recorded on a live stand
+      // (goldens 1.8.0 workshop-labs-2026-12-24/01-backupjob-wrong-class.txt): one condition,
+      // Ready=False BackupClassNotFound, no phase and no event; the reconciler requeues every
+      // 30 seconds and keeps the condition (and its lastTransitionTime) as it is.
+      const message = `BackupClass "${j.spec.backupClassName}" not found; the platform may still be bootstrapping`;
+      const ready = (j.status?.conditions ?? []).find((x: Obj) => x.type === 'Ready');
+      if (ready?.reason !== 'BackupClassNotFound' || ready?.message !== message) await status(GROUP, 'backupjobs', j, { conditions: condition(j, false, 'BackupClassNotFound', message) });
+      return;
+    }
     const entry = klass?.spec?.strategies?.find((s: Obj) => s.application.kind === application.kind && (!s.application.apiGroup || s.application.apiGroup === (application.apiGroup ?? 'apps.cozystack.io')));
     if (!entry || !appPlural(application.kind)) return;
     if (entry.strategyRef.kind === 'Velero') {

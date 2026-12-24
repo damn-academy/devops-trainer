@@ -54,7 +54,7 @@ export function redisCommand(key: string, args: string[], now = Date.now()): str
   }
 }
 
-registerCommand({ names: ['redis-cli'], complete: ['-h', '-p', '-a', 'PING', 'SET', 'GET', 'DEL', 'EXPIRE', 'TTL', 'KEYS', 'INFO', 'SENTINEL'], async run(ctx, args, io, env) {
+registerCommand({ names: ['redis-cli'], complete: ['-h', '-p', '-a', '--raw', 'PING', 'SET', 'GET', 'DEL', 'EXPIRE', 'TTL', 'KEYS', 'INFO', 'ROLE', 'SENTINEL'], async run(ctx, args, io, env) {
   const host = option(args, ['-h'], '127.0.0.1'), port = option(args, ['-p'], '6379');
   let t; try { t = await target(ctx, host); } catch (e) { io.err(`${(e as Error).message}\n`); return 1; }
   const key = `${t.ns}/${t.app}`;
@@ -95,11 +95,27 @@ registerCommand({ names: ['redis-cli'], complete: ['-h', '-p', '-a', 'PING', 'SE
     // Without data pods to tell (a test double) the Service's name decides.
     const isMaster = me ? me === master : !t.service.metadata.name.startsWith('rfrs-');
     if (command === 'SENTINEL') { io.out(words[1]?.toLowerCase() === 'get-master-addr-by-name' && words[2] === 'mymaster' && master ? `1) "${master.status?.podIP}"\n2) "6379"\n` : '(nil)\n'); return true; }
+    // The replication offset both INFO replication and ROLE report (the replicas are in step: lag 0).
+    const offset = Object.keys(redisKeys(key)).length * 87 + 1024;
+    if (command === 'ROLE') {
+      // Redis 8.4 src/replication.c roleCommand; redis-cli prints it as on a terminal (--no-raw), or raw
+      // with --raw, one element per line (live run goldens 1.8.0 workshop-labs-2026-12-24/03-redis-role.txt).
+      const raw = args.includes('--raw');
+      if (isMaster) {
+        if (raw) io.out(`master\n${offset}\n${replicas.map((p) => `${p.status?.podIP ?? ''}\n6379\n${offset}\n`).join('')}`);
+        else io.out(`1) "master"\n2) (integer) ${offset}\n${replicas.length ? replicas.map((p, n) => `${n ? '   ' : '3) '}${n + 1}) 1) "${p.status?.podIP ?? ''}"\n      2) "6379"\n      3) "${offset}"\n`).join('') : '3) (empty array)\n'}`);
+      } else {
+        const host = master?.status?.podIP ?? '';
+        const state = master ? 'connected' : 'connect';
+        if (raw) io.out(`slave\n${host}\n6379\n${state}\n${master ? offset : -1}\n`);
+        else io.out(`1) "slave"\n2) "${host}"\n3) (integer) 6379\n4) "${state}"\n5) (integer) ${master ? offset : -1}\n`);
+      }
+      return true;
+    }
     if (command === 'INFO') {
       // Redis 8 src/server.c genRedisInfoString, section "replication".
-      const offset = Object.keys(redisKeys(key)).length * 87 + 1024;
       io.out(isMaster
-        ? `# Replication\nrole:master\nconnected_slaves:${replicas.length}\n${replicas.map((p, n) => `slave${n}:ip=${p.status?.podIP ?? ''},port=6379,state=online,offset=${offset},lag=0\n`).join('')}master_failover_state:no-failover\nmaster_replid:${(master?.metadata.uid ?? '').replace(/-/g, '').padEnd(40, '0').slice(0, 40)}\nmaster_repl_offset:${offset}\n`
+        ? `# Replication\nrole:master\nconnected_slaves:${replicas.length}\n${replicas.map((p, n) => `slave${n}:ip=${p.status?.podIP ?? ''},port=6379,state=online,offset=${offset},lag=0\n`).join('')}master_failover_state:no-failover\nmaster_replid:${(master?.metadata.uid ?? '').replace(/-/g, '').padEnd(40, '0').slice(0, 40)}\nmaster_replid2:0000000000000000000000000000000000000000\nmaster_repl_offset:${offset}\nsecond_repl_offset:-1\nrepl_backlog_active:1\nrepl_backlog_size:1048576\nrepl_backlog_first_byte_offset:1\nrepl_backlog_histlen:${offset}\n`
         : `# Replication\nrole:slave\nmaster_host:${master?.status?.podIP ?? ''}\nmaster_port:6379\nmaster_link_status:${master ? 'up' : 'down'}\nslave_read_only:1\nslave_repl_offset:${offset}\nconnected_slaves:0\n`);
       return true;
     }

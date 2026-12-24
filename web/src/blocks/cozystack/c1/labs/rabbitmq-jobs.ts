@@ -10,7 +10,8 @@
 // ACCESS_REFUSED on a resource).
 
 import { bi } from '../../../../core/i18n';
-import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
+import type { CozyFacts, CozyLab, TypedFact } from '../../../../engine/cozystack-kw/lab-types';
+import { commandsOf } from './cmd';
 import { NS, ACADEMY, app, connections, isTrue, typedOk, BROKERS_QUOTA, ensureQuotaAtLeast } from './apps-common';
 
 const RABBITMQ_BLANK = bi(`apiVersion: apps.cozystack.io/v1alpha1
@@ -57,7 +58,15 @@ spec:
 
 type Roles = { admin?: unknown[]; readonly?: unknown[] };
 const roles = (c: CozyFacts): Roles | undefined => ((app(c, 'RabbitMQ', 'jobs')?.spec.vhosts ?? {}) as Record<string, { roles?: Roles }>).invoices?.roles;
-const URL_OF = (user: string) => new RegExp(`--url[= ]amqp://${user}:[^@\\s]+@rabbitmq-jobs(\\.tenant-academy)?(\\.svc)?(:5672)?/invoices\\b`);
+const URL_RE = (user: string) => new RegExp(`^amqp://${user}:[^@\\s]+@rabbitmq-jobs(\\.tenant-academy)?(\\.svc)?(\\.cluster\\.local)?(:5672)?/invoices$`);
+/** The amqp-tools commands of a typed line, with the address of --url (= or a space, quoted or not) and the queue or routing key. */
+const amqp = (line: string, prog: string) => commandsOf(line).filter((a) => a[0] === prog).map((a) => {
+  const val = (...names: string[]) => { for (let i = 1; i < a.length; i++) { for (const n of names) { if (a[i] === n) return a[i + 1]; if (n.startsWith('--') && a[i].startsWith(`${n}=`)) return a[i].slice(n.length + 1); } } return undefined; };
+  return { url: val('--url', '-u') ?? '', key: val('-r', '--routing-key'), queue: val('-q', '--queue') };
+});
+/** A typed amqp-tools command `prog` that ran (exit 0) as `user` on vhost invoices. */
+const amqpRan = (c: CozyFacts, prog: string, user: string, ok: (x: { key?: string; queue?: string }, t: TypedFact) => boolean = () => true) =>
+  c.typed.filter((t) => t.exit === 0 && amqp(t.line, prog).some((x) => URL_RE(user).test(x.url) && ok(x, t)));
 const queue = (c: CozyFacts) => c.clients?.rabbitmq?.[`${NS}/rabbitmq-jobs/invoices/invoices`];
 
 export const rabbitmqJobs: CozyLab = {
@@ -155,14 +164,23 @@ export const rabbitmqJobs: CozyLab = {
         {
           id: 'published',
           text: bi('Задание опубликовано от имени billing в очередь invoices', 'A task is published as `billing` to the `invoices` queue'),
-          hint: bi('Сначала объявите очередь командой `amqp-declare-queue`, затем наберите `amqp-publish` с ключами `-r invoices` и `-b`, как в тексте шага.', 'First declare the queue with `amqp-declare-queue`, then type `amqp-publish` with `-r invoices` and `-b`, as in the step’s text.'),
-          check: (f) => queue(f.c) !== undefined && !!typedOk(f.c, /^amqp-publish\b/) && f.c.typed.some((t) => t.exit === 0 && /^amqp-publish\b/.test(t.line) && URL_OF('billing').test(t.line) && /(-r|--routing-key)[ =]invoices\b/.test(t.line)),
+          hint: bi('Сначала объявите очередь командой `amqp-declare-queue`, затем наберите `amqp-publish` с ключами `-r invoices` и `-b`, как в тексте шага. Сообщение, опубликованное до объявления очереди, брокер отбрасывает, потому что обменнику по умолчанию некуда его доставить, поэтому после объявления очереди опубликуйте задание ещё раз.', 'First declare the queue with `amqp-declare-queue`, then type `amqp-publish` with `-r invoices` and `-b`, as in the step’s text. A message published before the queue was declared is dropped by the broker, because the default exchange has nowhere to deliver it, so publish the task again after declaring the queue.'),
+          // The message must have reached the queue: a publish before the queue existed goes nowhere, and the
+          // broker drops it (review round 24.12.2026, ПРА-5/1). It reached the queue when the queue holds a message
+          // now, or when the publish came after a declare of the queue.
+          check: (f) => {
+            if (queue(f.c) === undefined) return false;
+            const pubs = amqpRan(f.c, 'amqp-publish', 'billing', (x) => x.key === 'invoices');
+            if (!pubs.length) return false;
+            const declared = f.c.typed.filter((t) => t.exit === 0 && commandsOf(t.line).some((a) => a[0] === 'amqp-declare-queue')).map((t) => t.at);
+            return (queue(f.c) ?? []).length > 0 || pubs.some((p) => declared.some((d) => d < p.at));
+          },
         },
         {
           id: 'taken',
           text: bi('Задание забрано из очереди, очередь пуста', 'The task is taken from the queue, and the queue is empty'),
           hint: bi('Наберите `amqp-get` с адресом `billing` и ключом `-q invoices`.', 'Type `amqp-get` with the address of `billing` and `-q invoices`.'),
-          check: (f) => (queue(f.c) ?? [1]).length === 0 && f.c.typed.some((t) => t.exit === 0 && /^amqp-get\b/.test(t.line) && URL_OF('billing').test(t.line) && t.out.trim().length > 0),
+          check: (f) => f.done.has('published') && (queue(f.c) ?? [1]).length === 0 && amqpRan(f.c, 'amqp-get', 'billing', (x, t) => x.queue === 'invoices' && t.out.trim().length > 0).length > 0,
         },
       ],
     },

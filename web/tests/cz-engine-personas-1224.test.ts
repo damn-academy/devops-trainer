@@ -45,7 +45,7 @@ describe('Marko: jq after a pipe in the lab terminal', () => {
     expect(jqFilter(['jq', '-r', '.items[1] | .metadata.name'], doc)).toBe('b\n');
     expect(jqFilter(['jq', '-r', '.missing'], doc)).toBe('null\n');
     expect(jqFilter(['grep', 'x'], doc)).toBeNull();
-    expect(() => jqFilter(['jq', 'map(.x)'], doc)).toThrow(/only paths/);
+    expect(() => jqFilter(['jq', 'map(.x)'], doc)).toThrow(/only paths|только пути/);
   });
   it('runs kubectl … | jq -r, and refuses an unknown command after a pipe before the first one runs', async () => {
     const { CozyShell } = await import('../src/engine/cozystack-kw/shell');
@@ -60,7 +60,7 @@ describe('Marko: jq after a pipe in the lab terminal', () => {
     const before = calls.length;
     const refused = await shell.exec('kubectl create --raw /apis/x/mint -f r.json | python3 -c "print(1)"');
     expect(refused.exit).toBe(127);
-    expect(refused.out).toMatch(/nothing was run/);
+    expect(refused.out).toMatch(/nothing was run|ничего не выполнено/);
     expect(calls.length).toBe(before);
   });
 });

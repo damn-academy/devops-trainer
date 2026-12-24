@@ -205,7 +205,10 @@ export const publishTask = (id: string, name: string): ExamTask => {
     [
       goal('external', bi(`У Postgres \`${name}\` есть внешний адрес, и к нему подключились по этому адресу.`, `Postgres \`${name}\` has an external address, and a client connected at that address.`), (c) => {
         const s = svc(c);
-        return ok(app(c, 'Postgres', name)) && !!s && c.typed.some((t) => t.exit === 0 && /^(\S+=\S+\s+)*psql\b/.test(t.line) && s.addresses.some((ip) => t.line.includes(ip)));
+        // By the connection the client made, whatever the line looked like (the address in a shell variable
+        // did not count; review round 24.12.2026, ПРА-4/2); the typed address stays a second way.
+        return ok(app(c, 'Postgres', name)) && !!s && ((c.credentialConnections ?? []).some((x) => x.ns === NS && x.app === name && x.kind === 'Postgres' && x.result === 'ok' && !!x.address && s.addresses.includes(x.address))
+          || c.typed.some((t) => t.exit === 0 && /^(\S+=\S+\s+)*psql\b/.test(t.line) && s.addresses.some((ip) => t.line.includes(ip))));
       }),
     ],
     { pool: 'publish' },

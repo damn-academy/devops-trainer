@@ -34,6 +34,18 @@ const DIM = '\x1b[2m';
 const BOLD = '\x1b[1m';
 const OFF = '\x1b[0m';
 
+/** The longest `sleep` the terminal waits, in seconds. */
+export const SLEEP_CAP_S = 600;
+
+/** Clients of the lab that read their standard input after a pipe (… | kafka-console-producer.sh …). */
+const STDIN_CLIENTS = new Set(['kafka-console-producer.sh', 'kafka-console-producer', 'amqp-publish', 'aws', 'cat', 'mysql', 'redis-cli']);
+
+/** The terminal's own explanation for a command it cannot run after a pipe (not a message of bash). */
+const afterPipe = bi(
+  'после конвейера здесь работают только kubectl, base64, sed, jq, grep, head, tail, wc, sort, cat и клиенты, которые читают ввод (kafka-console-producer.sh, amqp-publish, aws, mysql); ничего не выполнено',
+  'only kubectl, base64, sed, jq, grep, head, tail, wc, sort, cat and the clients that read their input (kafka-console-producer.sh, amqp-publish, aws, mysql) work after a pipe here; nothing was run',
+);
+
 /** kubectl drain waits forever for a pod a disruption budget protects; one kubectl runs at a time in the tab, so a drain without its own --timeout gets this one. */
 export const DRAIN_TIMEOUT = '240s';
 
@@ -43,13 +55,15 @@ const HELP: [string, Bi][] = [
   ['watch [-n SEC] <command>', bi('запускать команду каждые 2 секунды; Ctrl+C останавливает', 'run a command every 2 seconds; Ctrl+C stops it')],
   ['psql -h <cluster>-rw[.<namespace>] [-U user] [db]', bi('приглашение psql к Postgres приложения; спрашивает пароль (работают PGPASSWORD, PGUSER и ~/.pgpass); \\q выходит', 'a psql prompt on the Postgres of an application; it asks for the password (PGPASSWORD, PGUSER and ~/.pgpass work); \\q leaves it')],
   ['virtctl console -n <ns> <vmi>', bi('последовательная консоль виртуальной машины; Ctrl+] выходит', 'the serial console of a virtual machine; Ctrl+] leaves it')],
+  ['virtctl start|stop|restart -n <ns> <vm>', bi('запустить, остановить или перезапустить виртуальную машину (vm-instance-<имя приложения>)', 'start, stop or restart a virtual machine (vm-instance-<application name>)')],
   ['node fail|recover <srv1|srv2|srv3>', bi('выключить сервер (он перестаёт отвечать) или включить снова', 'power a server off (no more heartbeats) or on again')],
   ['ls, cat <file>', bi('файлы домашней папки', 'the files in your home directory')],
   ['nano <file>', bi('редактировать файл (Ctrl+S сохраняет, Ctrl+X выходит); vi и edit открывают тот же редактор', 'edit a file (Ctrl+S saves, Ctrl+X leaves); vi and edit open the same editor')],
   ['cp <from> <to>', bi('скопировать файл в домашней папке', 'copy a file in your home directory')],
   ["sed [-i] 's/old/new/' <file>", bi('заменить текст в файле (-i записывает обратно); работает и после конвейера', 'replace text in a file (-i writes it back); also after a pipe')],
-  ['grep [-inv] [-A|-B|-C N] <pattern> <file>', bi('найти строки в файле домашней папки; -n печатает номера строк', 'find lines in a file of your home directory; -n prints line numbers')],
-  ['<cmd> | grep|head|tail|wc|sort|sed|base64|kubectl', bi('отфильтровать вывод команды; после конвейера работают только эти программы', 'filter the output of a command; only these programs work after a pipe')],
+  ['grep [-inovc] [-A|-B|-C N] <pattern> <file>', bi('найти строки в файле домашней папки; -n печатает номера строк, -o только совпадения', 'find lines in a file of your home directory; -n prints line numbers, -o only the matches')],
+  ['<cmd> | grep|head|tail|wc|sort|sed|jq|base64|kubectl', bi('отфильтровать вывод команды; после конвейера работают эти программы и клиенты, которые читают ввод (kafka-console-producer.sh, amqp-publish)', 'filter the output of a command; these programs, and the clients that read their input (kafka-console-producer.sh, amqp-publish), work after a pipe')],
+  ['sleep N[s|m]', bi('подождать N секунд (или минут); Ctrl+C прерывает', 'wait N seconds (or minutes); Ctrl+C stops it')],
   ['<cmd> | base64 [-d]', bi('закодировать в base64 (или раскодировать с -d), как данные Secret', 'encode (or decode with -d) base64, as in the data of a Secret')],
   ['<cmd> > <file>, <cmd> >> <file>', bi('записать (или дописать) вывод команды в файл домашней папки', 'write (or append) the output of a command to a file of your home directory')],
   ['export NAME=value, $NAME, $(command)', bi('переменные и подстановка команд, как в bash', 'variables and command substitution, as in bash')],
@@ -149,7 +163,7 @@ export class CozyShell implements Machine {
     const words = line.split(/\s+/);
     const word = words.at(-1) ?? '';
     const pool = words.length <= 1
-      ? ['kubectl', 'psql', 'virtctl', 'node', 'help', 'clear', 'watch', 'ls', 'cat', 'grep', 'nano', 'cp', 'sed', 'export', 'env', 'history', 'echo', ...extensionCommands().flatMap((x) => x.names)]
+      ? ['kubectl', 'psql', 'virtctl', 'node', 'help', 'clear', 'watch', 'sleep', 'ls', 'cat', 'grep', 'nano', 'cp', 'sed', 'export', 'env', 'history', 'echo', ...extensionCommands().flatMap((x) => x.names)]
       : ['get', 'describe', 'delete', 'apply', 'create', 'explain', 'api-resources', 'cordon', 'drain', 'uncordon', 'console', 'nodes', 'pods', 'pvc', 'tenants', 'postgreses', 'vmdisks', 'vminstances', 'applicationdefinitions', 'helmreleases', 'hr', 'resourcequota', 'namespaces', 'storageclasses', 'datavolumes', 'virtualmachines', 'virtualmachineinstances', 'vmi', 'tenant-root', 'tenant-academy', '-n', '-o', 'wide', 'yaml', '-A', '-w', '--ignore-daemonsets', '--delete-emptydir-data', 'srv1', 'srv2', 'srv3', 'fail', 'recover', ...Object.keys(this.files())];
     return [...new Set(pool)].filter((w) => w.startsWith(word) && word.length > 0);
   }
@@ -336,10 +350,9 @@ export class CozyShell implements Machine {
     else {
       // A command the terminal cannot run after a pipe is refused before the line starts: otherwise the
       // first command would run (a mint, say) and its output would be lost (personas 24.12.2026).
-      const runs = (c: string | undefined) => c !== undefined && (['kubectl', 'k', 'base64', 'sed', 'jq'].includes(c) || (() => { try { return filter([c], '') !== null; } catch { return true; } })());
-      const unknown = stages.slice(1).map((st) => this.split(st)[0]).find((c) => !runs(c));
+      const unknown = stages.slice(1).map((st) => this.split(st)[0]).find((c) => !this.runsAfterPipe(c));
       if (unknown !== undefined) {
-        tee.err(`${unknown}: only kubectl, base64, sed, jq, grep, head, tail, wc and sort work after a pipe here; nothing was run\n`);
+        tee.err(`${unknown}: ${t(afterPipe)}\n`);
         return 127;
       }
       let buf = '';
@@ -347,10 +360,11 @@ export class CozyShell implements Machine {
       code = await this.one(this.split(stages[0]), fed(cap), stdin);
       for (const st of stages.slice(1)) {
         const argv = this.split(st);
-        // A command that reads stdin: … | kubectl apply -f - (or create --raw … -f -).
-        if (argv[0] === 'kubectl' || argv[0] === 'k') {
+        // A command that reads stdin: … | kubectl apply -f - (or create --raw … -f -), a client that
+        // sends what it reads (… | kafka-console-producer.sh, … | amqp-publish), … | grep -o.
+        if (argv[0] === 'kubectl' || argv[0] === 'k' || argv[0] === 'grep' || STDIN_CLIENTS.has(argv[0])) {
           let next = '';
-          code = await this.one(argv, { ...cap, out: (s) => { next += s; } }, buf);
+          code = await this.one(argv, { ...cap, out: (s) => { next += s; }, stdin: buf } as ShellIO, buf);
           buf = next;
           continue;
         }
@@ -358,11 +372,13 @@ export class CozyShell implements Machine {
         try { r = base64Filter(argv, buf) ?? sedFilter(argv, buf) ?? jqFilter(argv, buf) ?? filter(argv, buf); }
         catch (e) { tee.err(`${(e as Error).message}\n`); code = 1; buf = ''; break; }
         if (r === null) {
-          tee.err(`${argv[0]}: only kubectl, base64, sed, jq, grep, head, tail, wc and sort work after a pipe here\n`);
+          tee.err(`${argv[0]}: ${t(afterPipe)}\n`);
           code = 127;
           buf = '';
           break;
         }
+        // The exit code of a pipeline is that of its last command, as in bash.
+        code = 0;
         buf = r;
       }
       output.out(buf);
@@ -374,6 +390,13 @@ export class CozyShell implements Machine {
       onWrote?.({ path, content: this.files()[path].slice(0, 16_384) });
     }
     return code;
+  }
+
+  /** Whether the terminal can run this command after a pipe. */
+  private runsAfterPipe(c: string | undefined): boolean {
+    if (c === undefined) return false;
+    if (['kubectl', 'k', 'base64', 'sed', 'jq', 'grep'].includes(c) || STDIN_CLIENTS.has(c)) return true;
+    try { return filter([c], '') !== null; } catch { return true; }
   }
 
   private track(line: string, exit: number, out: string, inPsql: boolean) {
@@ -428,6 +451,7 @@ export class CozyShell implements Machine {
         return 0;
       }
       case 'sed': return this.sed(args, io);
+      case 'sleep': return this.sleepCmd(args, io);
       // head, tail, wc and sort on a home file or on stdin, as after a pipe (personas C1 round 2: tail did not exist).
       case 'head': case 'tail': case 'wc': case 'sort': {
         const files = args.filter((a, i) => !a.startsWith('-') && !(args[i - 1] === '-n'));
@@ -506,7 +530,8 @@ export class CozyShell implements Machine {
         }
         const ext = extensionCommand(cmd);
         if (ext) return ext.run(this.commandCtx(), args, io, env);
-        io.err(`${cmd}: command not found (type help)\n`);
+        // `command not found` is bash's; the hint after it is the terminal's own.
+        io.err(`${cmd}: command not found ${t(bi('(список команд — help)', '(type help)'))}\n`);
         return 127;
       }
     }
@@ -598,7 +623,7 @@ export class CozyShell implements Machine {
     const dash = args.indexOf('--');
     if (!target && args[0] === 'exec' && dash > 0) return this.kubectlExec(args, dash, io);
     if (args[0] === 'edit') {
-      io.err('kubectl edit needs an editor; here, write the change in a file and kubectl apply -f it, or use kubectl patch\n');
+      io.err(`${t(bi('kubectl edit нужен редактор; здесь запишите изменение в файл и примените его командой kubectl apply -f или воспользуйтесь kubectl patch', 'kubectl edit needs an editor; here, write the change in a file and kubectl apply -f it, or use kubectl patch'))}\n`);
       return 1;
     }
     if (!target && args[0] === 'logs') {
@@ -626,7 +651,7 @@ export class CozyShell implements Machine {
       return 0;
     }
     if (!target && ['exec', 'attach', 'port-forward', 'proxy', 'cp'].includes(args[0])) {
-      io.err(`kubectl ${args[0]}: the pods of this platform run no containers; read the state with get and describe (type help)\n`);
+      io.err(`kubectl ${args[0]}: ${t(bi('в подах этой платформы не работают контейнеры; состояние читайте командами get и describe (список команд — help)', 'the pods of this platform run no containers; read the state with get and describe (type help)'))}\n`);
       return 1;
     }
     if (args[0] === 'drain' && !target && !args.some((a) => a.startsWith('--dry-run'))) return this.kubectlDrain(args, io);
@@ -667,6 +692,11 @@ export class CozyShell implements Machine {
         }
       }
     }
+    // kubectl delete waits (--wait=true by default) until the objects are gone. The tab's one kubectl
+    // would be held by that wait while the controllers that remove the finalizers need it, so the
+    // delete itself runs with --wait=false and the terminal waits here (deleteWait).
+    const waitDelete = args[0] === 'delete' && !args.includes('--wait=false') && !args.some((a) => a.startsWith('--dry-run'));
+    if (args[0] === 'delete') args = [...args.filter((a) => a !== '--wait' && !a.startsWith('--wait=')), '--wait=false'];
     const r = target ? await target.kubectl(args, stdin) : await this.tab.kubectl([...args, ...this.asArgs()], stdin);
     const file = fi >= 0 && stdin !== undefined && !many ? this.fileArg(args0, fi) : undefined;
     const err = this.tidy(r.stderr, args, file);
@@ -681,11 +711,42 @@ export class CozyShell implements Machine {
       io.out(this.tidy(r.stdout, args, file));
       if (err && !before) io.err(err);
     }
+    if (waitDelete && r.stdout.trim()) {
+      const waited = await this.deleteWait(r.stdout, this.nsOf(args, ''), io, target);
+      if (waited !== 0) return waited;
+    }
     if (r.code === 0 && (args[0] === 'apply' || args[0] === 'create')) {
       const ns = stdin ? /^\s+namespace:\s*(\S+)/m.exec(stdin)?.[1] : undefined;
       for (const o of orderedByKubectl(r.stdout)) remember(this.record.ordered, { plural: o.kind.endsWith('s') ? `${o.kind}es` : `${o.kind}s`, name: o.name, ns: ns ?? this.nsOf(args, ''), via: 'kubectl', who: this.identity().user, at: this.record.clock() });
     }
     return r.code;
+  }
+
+  /**
+   * The wait of `kubectl delete` (k8s.io/kubectl pkg/cmd/delete, --wait=true by default):
+   * after it printed «… deleted», kubectl waits until every deleted object is gone, so a
+   * Postgres whose finalizers run for minutes holds the prompt (330 s on a live v1.8.0
+   * stand, reviews/round-2026-12-23/fix-c1a-live-initdb-2.log). The objects are those of
+   * the printed lines; each is looked up every second. Ctrl+C ends the wait with 130 and
+   * the deletion goes on, as when kubectl is interrupted.
+   */
+  private async deleteWait(stdout: string, defaultNs: string, io: ShellIO, target?: ClusterEndpoint): Promise<number> {
+    const objects = [...stdout.matchAll(/^(\S+) "([^"]+)" deleted(?: from (\S+) namespace)?$/gm)].map((m) => ({ resource: m[1], name: m[2], ns: m[3] ?? defaultNs }));
+    if (!objects.length) return 0;
+    const exists = async (o: { resource: string; name: string; ns: string }) => {
+      const get = ['get', o.resource, o.name, ...(o.ns ? ['-n', o.ns] : []), '--ignore-not-found', '-o', 'name'];
+      const r = target ? await target.kubectl(get) : await this.tab.kubectl(get);
+      return r.code === 0 && r.stdout.trim() !== '';
+    };
+    let left = objects;
+    for (;;) {
+      if (io.signal.aborted) return 130;
+      const still: typeof objects = [];
+      for (const o of left) if (await exists(o)) still.push(o);
+      left = still;
+      if (!left.length) return 0;
+      await sleep(1000, io.signal);
+    }
   }
 
   /**
@@ -970,7 +1031,7 @@ export class CozyShell implements Machine {
       return 1;
     }
     if (args[dash + 1] !== 'psql') {
-      io.err('error: the pods of this platform run no containers; only `-- psql` opens a prompt (on the Postgres of the pod\'s cluster)\n');
+      io.err(`error: ${t(bi('в подах этой платформы не работают контейнеры; приглашение открывает только `-- psql` (к Postgres кластера этого пода)', 'the pods of this platform run no containers; only `-- psql` opens a prompt (on the Postgres of the pod\'s cluster)'))}\n`);
       return 1;
     }
     const p = await this.tab.kubectl(['get', 'pod', pod, '-n', ns, '-o', 'jsonpath={.metadata.labels.cnpg\\.io/cluster}']);
@@ -1024,7 +1085,7 @@ export class CozyShell implements Machine {
       else if (!args[i].startsWith('-')) db = args[i];
     }
     if (!host) {
-      io.err('psql: error: connection to server on socket "/var/run/postgresql/.s.PGSQL.5432" failed: No such file or directory\n\tIs the server running locally and accepting connections on that socket?\n(give the service of a cluster with -h, e.g. psql -h postgres-orders-rw.tenant-academy app)\n');
+      io.err('psql: error: connection to server on socket "/var/run/postgresql/.s.PGSQL.5432" failed: No such file or directory\n\tIs the server running locally and accepting connections on that socket?\n' + `(${t(bi('укажите сервис кластера ключом -h, например psql -h postgres-orders-rw.tenant-academy app', 'give the service of a cluster with -h, e.g. psql -h postgres-orders-rw.tenant-academy app'))})\n`);
       return 2;
     }
     const external = resolveName(host);
@@ -1182,7 +1243,7 @@ export class CozyShell implements Machine {
   private sed(args: string[], io: ShellIO): number {
     try {
       const a = sedArgs(args);
-      if (!a.files.length) { io.err('sed: no input files (pipe a command into sed, or name a file)\n'); return 1; }
+      if (!a.files.length) { io.err(`sed: no input files ${t(bi('(передайте sed вывод команды через конвейер или назовите файл)', '(pipe a command into sed, or name a file)'))}\n`); return 1; }
       for (const name of a.files) {
         const path = workspace.path(name);
         const text = this.files()[path];
@@ -1203,7 +1264,7 @@ export class CozyShell implements Machine {
     const f = arg ? workspace.path(arg) : undefined;
     if (!f) { io.err(`usage: ${cmd} <file>\n`); return 1; }
     const listen = io.keys ?? io.onKey;
-    if (!listen || this.oneLine) { io.err(`${cmd}: this terminal cannot run a full-screen editor\n`); return 1; }
+    if (!listen || this.oneLine) { io.err(`${cmd}: ${t(bi('в этом терминале полноэкранный редактор не запускается', 'this terminal cannot run a full-screen editor'))}\n`); return 1; }
     const files = this.files();
     const ed = new Editor(files[f] ?? '', f, io.cols, io.rows, files[f] === undefined);
     // GNU nano 8 starts with autoindent off (`set autoindent` turns it on), so
@@ -1231,8 +1292,9 @@ export class CozyShell implements Machine {
       io.out('Client Version: version.Info{GitVersion:"v1.9.0", GoVersion:"go1.24.4", Compiler:"gc", Platform:"linux/amd64"}\nServer Version: version.Info{GitVersion:"v1.9.0", GoVersion:"go1.24.4", Compiler:"gc", Platform:"linux/amd64"}\n');
       return 0;
     }
+    if (sub === 'start' || sub === 'stop' || sub === 'restart') return this.virtctlPower(sub, rest, io);
     if (sub !== 'console') {
-      io.err(`virtctl ${sub ?? ''}: only virtctl console works in this platform (type help)\n`);
+      io.err(`virtctl ${sub ?? ''}: ${t(bi('здесь работают только virtctl console, start, stop и restart (список команд — help)', 'only virtctl console, start, stop and restart work in this platform (type help)'))}\n`);
       return 1;
     }
     const ns = this.nsOf(rest);
@@ -1281,6 +1343,65 @@ export class CozyShell implements Machine {
     });
     outputStop();
     g.close();
+    return 0;
+  }
+
+  /**
+   * GNU coreutils sleep: each operand is a number (fractions allowed) with an optional
+   * suffix s, m, h or d, and sleep waits for their sum. The terminal caps the wait at
+   * ten minutes; Ctrl+C ends it with 130, as SIGINT ends sleep.
+   */
+  private async sleepCmd(args: string[], io: ShellIO): Promise<number> {
+    if (!args.length) { io.err("sleep: missing operand\nTry 'sleep --help' for more information.\n"); return 1; }
+    let seconds = 0;
+    for (const a of args) {
+      const m = /^(\d+(?:\.\d*)?|\.\d+)([smhd]?)$/.exec(a);
+      if (!m) { io.err(`sleep: invalid time interval '${a}'\nTry 'sleep --help' for more information.\n`); return 1; }
+      seconds += Number(m[1]) * { '': 1, s: 1, m: 60, h: 3600, d: 86400 }[m[2] as '' | 's' | 'm' | 'h' | 'd'];
+    }
+    await sleep(Math.min(seconds, SLEEP_CAP_S) * 1000, io.signal);
+    return io.signal.aborted ? 130 : 0;
+  }
+
+  /**
+   * virtctl start|stop|restart <vm>: the PUT on subresources.kubevirt.io that virt-api
+   * handles (KubeVirt v1.9.0 pkg/virt-api/rest/subresource.go). The tenant roles of
+   * Cozystack v1.8.0 grant `update` on virtualmachines/start, stop and restart from the
+   * use level up (cozystack-basics clusterroles.yaml). start sets runStrategy Always on a
+   * halted machine, stop sets Halted (the VM controller then deletes the instance), and
+   * restart deletes the running instance, so the controller boots a new one from the
+   * current template: a changed disk order or a pending RestartRequired takes effect.
+   */
+  private async virtctlPower(sub: 'start' | 'stop' | 'restart', rest: string[], io: ShellIO): Promise<number> {
+    const ns = this.nsOf(rest);
+    const name = rest.find((a, i) => !a.startsWith('-') && !['-n', '--namespace'].includes(rest[i - 1] ?? '')) ?? '';
+    const verb = { start: 'starting', stop: 'stopping', restart: 'restarting' }[sub];
+    const fail = (why: string) => { io.err(`Error ${verb} VirtualMachine ${why}\n`); return 1; };
+    if (!name) { io.err(`argument validation failed\nUsage: virtctl ${sub} (VM)\n`); return 1; }
+    if (!(await this.allowed({ verb: 'update', group: 'subresources.kubevirt.io', resource: 'virtualmachines', subresource: sub, namespace: ns, name }))) {
+      return fail(`virtualmachines.subresources.kubevirt.io "${name}" is forbidden: User "${this.identity().user}" cannot update resource "virtualmachines/${sub}" in API group "subresources.kubevirt.io" in the namespace "${ns}"`);
+    }
+    const vmPath = `/apis/kubevirt.io/v1/namespaces/${ns}/virtualmachines/${name}`;
+    const vmiPath = `/apis/kubevirt.io/v1/namespaces/${ns}/virtualmachineinstances/${name}`;
+    const vm = await this.tab.client.getOr(vmPath);
+    if (!vm) return fail(`virtualmachine.kubevirt.io "${name}" not found`);
+    const strategy: string = vm.spec?.runStrategy ?? (vm.spec?.running === false ? 'Halted' : 'Always');
+    const vmi = await this.tab.client.getOr(vmiPath);
+    const live = !!vmi && !vmi.metadata?.deletionTimestamp && !['Failed', 'Succeeded'].includes(vmi.status?.phase);
+    const conflict = (why: string) => fail(`Operation cannot be fulfilled on virtualmachine.kubevirt.io "${name}": ${why}`);
+    if (sub === 'start') {
+      if (live) return conflict('VM is already running');
+      if (strategy !== 'Always') await this.tab.client.merge(vmPath, { spec: { runStrategy: 'Always', running: null } });
+    } else if (sub === 'stop') {
+      if (strategy === 'Halted' && !live) return conflict('VM is not running');
+      await this.tab.client.merge(vmPath, { spec: { runStrategy: 'Halted', running: null } });
+    } else {
+      if (strategy === 'Halted') return conflict('Halted does not support manual restart requests');
+      if (!live) return conflict('VM is not running');
+      await this.tab.client.merge(vmiPath, { metadata: { finalizers: null } }).catch(() => {});
+      await this.tab.client.del(vmiPath).catch(() => {});
+    }
+    io.out(`VM ${name} was scheduled to ${sub}\n`);
     return 0;
   }
 

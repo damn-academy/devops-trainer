@@ -9,6 +9,7 @@
 // correction through server-side apply); the GitOps model of E4
 // (cloudlab/gitops, cozystack-kw/gitops).
 
+import { kubectlCalls, readsResource } from './cmd';
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
 import { WEB_INGRESS, deployment, ensureFront, ensureWeb, front, typedIn, wentTo } from './clusters';
@@ -168,7 +169,7 @@ export const frontGit: CozyLab = {
           id: 'flux-seen',
           text: bi('Поды flux-system выведены', 'You listed the pods of `flux-system`'),
           hint: bi('Наберите `kubectl --context front get pods -n flux-system`.', 'Type `kubectl --context front get pods -n flux-system`.'),
-          check: (f) => !!typedIn(f.c, 'cluster', /\bget\s+(pods?|po)\b.*flux-system/, (t) => t.exit === 0 && t.out.includes('source-controller')),
+          check: (f) => !!typedIn(f.c, 'cluster', /./, (t) => t.exit === 0 && kubectlCalls(t.line).some((k) => readsResource(k, ['pods', 'pod', 'po'])) && t.out.includes('source-controller')),
         },
       ],
     },

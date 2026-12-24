@@ -4,6 +4,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, LabSetup, PrepareStep, TypedFact } from '../../../../engine/cozystack-kw/lab-types';
+import { psqlQueries } from './cmd';
 import { NS as TENANT_NS, TENANT_ACADEMY } from '../../c0/labs/common';
 
 export { NS, TENANT_ACADEMY, app, isTrue, livePods, release, typedOk } from '../../c0/labs/common';
@@ -30,17 +31,13 @@ export const typedAfter = (c: CozyFacts, at: number, line: RegExp) => c.typed.fi
 export const connections = (c: CozyFacts) => c.credentialConnections ?? [];
 
 /**
- * The outputs of the SQL lines the learner typed in psql sessions opened to a
- * host matching `host` (the recorder marks lines typed inside psql with "psql> ").
+ * The SQL the learner ran through psql to a host matching `host`: lines typed
+ * in a psql session (the recorder marks them "psql> ") and queries given with
+ * `psql -c` (review round 24.12.2026: a row added with -c did not count), each
+ * as a fact whose line is "psql> <query>" and whose output is what psql printed.
  */
 export function psqlOutputs(c: CozyFacts, host: RegExp): TypedFact[] {
-  const out: TypedFact[] = [];
-  let inside = false;
-  for (const t of [...c.typed].sort((a, b) => a.at - b.at)) {
-    if (t.line.startsWith('psql> ')) { if (inside) out.push(t); continue; }
-    inside = /^psql\b/.test(t.line) && host.test(t.line) && t.exit === 0;
-  }
-  return out;
+  return psqlQueries(c, host).map((q) => ({ ...q.fact, line: `psql> ${q.sql}`, out: q.out, at: q.at }));
 }
 
 /**

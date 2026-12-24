@@ -248,7 +248,8 @@ export interface CozyFacts {
   services?: NetworkServiceFact[];
   ingress?: NetworkIngressFact[];
   credentialConnections?: import('./credentials').ConnectionAttempt[];
-  logs?: { ns: string; app?: string; query: string; who: string; at: number }[];
+  /** Console log queries: the filter, the pods picked in the stream picker, and the last lines returned (clipped), when known. */
+  logs?: { ns: string; app?: string; query: string; who: string; at: number; pods?: string[]; lines?: string[] }[];
   metrics?: { ns: string; app: string; peakCPU: number; peakMemory: number; peakDisk: number; peakWaiting?: number; currentDisk?: number }[];
   alerts?: import('./obs/metrics').Alert[];
   /** Applications the learner looked at on the Monitoring tab (`<ns>/<app>`), with the identity. */

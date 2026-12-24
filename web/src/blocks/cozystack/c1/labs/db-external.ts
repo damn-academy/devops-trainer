@@ -13,6 +13,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
+import { psqlQueries } from './cmd';
 import { NS, app, ensureClusterQuota, isTrue } from './clusters';
 
 const SVC = 'postgres-reports-external-write';
@@ -179,7 +180,7 @@ export const dbExternal: CozyLab = {
           id: 'tls-in',
           text: bi('Аналитик подключился к внешнему адресу с шифрованием и прочитал daily_totals', 'The analyst connected to the external address with encryption and read `daily_totals`'),
           hint: bi('Наберите `psql "host=<адрес> user=analyst dbname=reports sslmode=require"`, вставьте пароль и выполните `SELECT * FROM daily_totals;`.', 'Type `psql "host=<address> user=analyst dbname=reports sslmode=require"`, paste the password and run `SELECT * FROM daily_totals;`.'),
-          check: (f) => outside(f.c).some((x) => x.tls && x.result === 'ok') && f.c.typed.some((t) => /^psql>.*\bdaily_totals\b/i.test(t.line) && /\(\d+ rows?\)/.test(t.out)),
+          check: (f) => outside(f.c).some((x) => x.tls && x.result === 'ok') && psqlQueries(f.c).some((q) => /\bdaily_totals\b/i.test(q.sql) && /\(\d+ rows?\)/.test(q.out)),
         },
         {
           id: 'plain-refused',

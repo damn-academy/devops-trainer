@@ -140,7 +140,10 @@ export const loadAlert: CozyLab = {
           hint: bi('Терминал здесь не поможет, потому что ни один уровень доступа тенанта не разрешает читать журналы подов. Вспомните, где команда тенанта смотрит журналы своих приложений, и ищите строки со словами `still waiting`: их пишет `log_lock_waits`.', 'The terminal does not help here, because no tenant access level may read pod logs. Remember where a tenant’s team looks at its applications’ logs, and look for lines with the words `still waiting`: `log_lock_waits` writes them.'),
           check: (f) => {
             const at = wall(f, 'locked');
-            return at !== undefined && (f.c.logs ?? []).some((l) => l.ns === NS && academy(l.who) && l.at >= at && /still waiting|acquired|waiting|load_requests|insert/i.test(l.query));
+            // What the query returned, when the console reported it: a filter that found no lines did not show the
+            // lock waits (review round 24.12.2026, ПРА-5/3).
+            return at !== undefined && (f.c.logs ?? []).some((l) => l.ns === NS && academy(l.who) && l.at >= at
+              && (l.lines ? l.lines.some((x) => /still waiting for|acquired \w+Lock/.test(x)) : /still waiting|acquired|waiting|load_requests|insert/i.test(l.query)));
           },
         },
       ],

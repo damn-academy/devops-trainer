@@ -4,6 +4,47 @@ import { apiPath, now, type Kube, type Obj } from '../client';
 /** Virtual kubelet for worker VMs; scheduling and workload controllers are real. */
 export const workerReady = (vm: Obj): boolean => vm.status?.phase === 'Running' && vm.status?.conditions?.some((c: Obj) => c.type === 'Ready' && c.status === 'True');
 
+/**
+ * The worker nodes of each tenant cluster whose virtual machine runs: their kubelets
+ * renew a node Lease, key `<namespace>/<cluster>` (the `cluster` of reconcileWorkers).
+ */
+export const leaseHolders = new Map<string, Set<string>>();
+
+/** Lease duration a kubelet sets (kubelet nodeLeaseDurationSeconds, 40 s). */
+const LEASE_SECONDS = 40;
+
+/** Renews the node Lease of each name in kube-node-lease, as a kubelet does every 10 s. */
+export async function renewNodeLeases(kube: Kube, names: Iterable<string>): Promise<void> {
+  for (const name of names) {
+    const path = `/apis/coordination.k8s.io/v1/namespaces/kube-node-lease/leases/${name}`;
+    const spec = { holderIdentity: name, leaseDurationSeconds: LEASE_SECONDS, renewTime: new Date().toISOString().replace('Z', '000Z') };
+    if (await kube.getOr(path)) await kube.merge(path, { spec });
+    else await kube.ensure('/apis/coordination.k8s.io/v1/namespaces/kube-node-lease/leases', { apiVersion: 'coordination.k8s.io/v1', kind: 'Lease', metadata: { name, namespace: 'kube-node-lease' }, spec });
+  }
+}
+
+/**
+ * The tenant kubelets renew their node Leases on a timer of their own, every 5 s, apart
+ * from the tenant-cluster controller's tick: that tick also creates machines, volumes,
+ * load balancers and the ingress of every cluster, and on a busy tab it ran for longer
+ * than the node lifecycle controller's grace period, so the nodes went NotReady with
+ * nothing wrong (review round 24.12.2026, r05-c ПРА-6/3; the same was done for the
+ * platform's servers in nodes.ts). The node lifecycle controller takes a renewed Lease
+ * as the node's heartbeat. Returns the function that stops the timer.
+ */
+export function startNodeLeases(clusters: () => Iterable<{ key: string; client: Kube }>, everyMs = 5_000, onError: (e: unknown) => void = () => {}): () => void {
+  let renewing = false;
+  const renewAll = async () => {
+    if (renewing) return;
+    renewing = true;
+    try {
+      await Promise.all([...clusters()].map(({ key, client }) => renewNodeLeases(client, leaseHolders.get(key) ?? []).catch(onError)));
+    } finally { renewing = false; }
+  };
+  const timer = setInterval(() => void renewAll(), everyMs);
+  return () => clearInterval(timer);
+}
+
 /** A readiness check of a pod beyond "its container started" (undefined: the pod has none). */
 export type ReadinessProbe = (pod: Obj) => Promise<boolean | undefined>;
 
@@ -14,6 +55,7 @@ export type ReadinessProbe = (pod: Obj) => Promise<boolean | undefined>;
  */
 export async function reconcileWorkers(kube: Kube, workers: Obj[], cluster = 'tenant', probe?: ReadinessProbe, version: (vm: Obj) => string | undefined = () => undefined): Promise<void> {
   const liveNames = new Set(workers.map((w) => w.metadata.name));
+  leaseHolders.set(cluster, new Set(workers.filter(workerReady).map((w) => w.metadata.name)));
   const nodes = await kube.get('/api/v1/nodes');
   for (const n of nodes.items ?? []) if (!liveNames.has(n.metadata.name)) await kube.del(`/api/v1/nodes/${n.metadata.name}`);
   for (const [index, vm] of workers.entries()) {
@@ -30,6 +72,7 @@ export async function reconcileWorkers(kube: Kube, workers: Obj[], cluster = 'te
       nodeInfo: { kubeletVersion: version(vm) ?? 'v1.37.2', operatingSystem: 'linux', architecture: 'amd64', containerRuntimeVersion: 'containerd://2.1.6', osImage: 'Talos', kernelVersion: '6.18.12-talos', machineID: name, systemUUID: name, bootID: name },
     } });
   }
+  await renewNodeLeases(kube, leaseHolders.get(cluster) ?? []).catch(() => {});
   const pods = await kube.get('/api/v1/pods');
   let ip = 10;
   const usedIPs = new Set((pods.items ?? []).map((p: Obj) => p.status?.podIP));

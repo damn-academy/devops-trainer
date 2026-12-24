@@ -151,7 +151,7 @@ export const failoverService: CozyLab = {
         {
           id: 'gap-length',
           text: bi('Оценено, сколько длился перерыв в записи', 'Estimated how long the interruption in writes was'),
-          hint: bi('Ответьте на вопрос под текстом шага по выводу `writer`: сравните время последней строки `ok` перед ошибками и первой после них.', 'Answer the question below the step’s text from the `writer` output: compare the time of the last `ok` line before the errors with the first one after them.'),
+          hint: bi('Ответьте на вопрос под текстом шага по выводу `writer`. Попытка записи идёт раз в секунду, поэтому число в итоговой строке `errors N` примерно равно длине перерыва в секундах. Если ошибки ещё видны в последних строках, можно сравнить и время последней строки `ok` перед ними с первой после них.', 'Answer the question below the step’s text from the `writer` output. A write is tried once a second, so the number in the summary `errors N` is roughly the length of the interruption in seconds. While the errors are still among the last lines, you can also compare the time of the last `ok` line before them with the first one after them.'),
           check: (f) => f.done.has('failed-over') && answered(`${ID}/gap`),
         },
       ],

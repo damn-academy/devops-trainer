@@ -67,8 +67,8 @@ spec:
 
 const orders = (c: CozyFacts) => app(c, 'Postgres', 'orders');
 const gi = (q: unknown) => { const m = /^(\d+(?:\.\d+)?)(Gi|Mi)$/.exec(String(q ?? '')); return m ? Number(m[1]) / (m[2] === 'Mi' ? 1024 : 1) : NaN; };
-/** When the learner sent the change of the preset (apply of the file, patch or edit), stage clock. */
-const changedAt = (c: CozyFacts) => c.typed.find((x) => x.exit === 0 && x.who === WHO && /\b(apply|patch|edit)\b/.test(x.line) && /(orders-change\.yaml|\borders\b)/.test(x.line) && /configured|patched|edited/.test(x.out))?.at;
+/** When the learner sent a change of orders (apply of the file, patch or edit), stage clock, every one. */
+const changesAt = (c: CozyFacts) => c.typed.filter((x) => x.exit === 0 && x.who === WHO && /\b(apply|patch|edit|replace)\b/.test(x.line) && /(orders-change\.yaml|\borders\b)/.test(x.line) && /configured|patched|edited|replaced/.test(x.out)).map((x) => x.at);
 
 const ROLLED: ChoiceOption[] = [
   { text: bi('Основной экземпляр', 'The primary'), right: true, why: bi('CloudNativePG сначала по одному пересоздаёт реплики и ждёт, пока каждая догонит основной экземпляр, а основной перезапускает последним. Пока он перезапускается, запись через `postgres-orders-rw` получает ошибки, и в выводе `writer` это несколько строк `error` подряд.', 'CloudNativePG first recreates the replicas one at a time and waits until each catches up with the primary, and restarts the primary last. While it restarts, writes through `postgres-orders-rw` get errors, and the `writer` output shows this as a few `error` lines in a row.') },
@@ -152,13 +152,14 @@ export const changeApp: CozyLab = {
         {
           id: 'changed',
           text: bi('База orders на t1.small с томами 4Gi и готова, а запись шла во время обновления', 'The `orders` database is on t1.small with 4Gi volumes and ready, and writes ran during the upgrade'),
-          hint: bi('Впишите в `orders-change.yaml` значения `size: 4Gi` и `resourcesPreset: t1.small`, наберите `kubectl apply -f orders-change.yaml` и дождитесь READY и WORKLOADS True.', 'Put `size: 4Gi` and `resourcesPreset: t1.small` into `orders-change.yaml`, type `kubectl apply -f orders-change.yaml` and wait for READY and WORKLOADS True.'),
+          hint: bi(`Впишите в \`orders-change.yaml\` значения \`size: 4Gi\` и \`resourcesPreset: t1.small\`, наберите \`kubectl apply -f orders-change.yaml\` и дождитесь READY и WORKLOADS True. Во время обновления должна работать запись \`writer\`. Если вы применили правку, не запустив её, верните пресет командой \`kubectl patch postgreses.apps.cozystack.io -n tenant-academy orders --type=merge -p '{"spec":{"resourcesPreset":"t1.micro"}}'\`, дождитесь готовности базы, запустите \`${WRITER}\` и примените файл снова.`, `Put \`size: 4Gi\` and \`resourcesPreset: t1.small\` into \`orders-change.yaml\`, type \`kubectl apply -f orders-change.yaml\` and wait for READY and WORKLOADS True. The \`writer\` must be running during the upgrade. If you applied the change without it, set the preset back with \`kubectl patch postgreses.apps.cozystack.io -n tenant-academy orders --type=merge -p '{"spec":{"resourcesPreset":"t1.micro"}}'\`, wait until the database is ready, start \`${WRITER}\` and apply the file again.`),
           check: (f) => {
             const a = orders(f.c);
-            const at = changedAt(f.c);
             const pvcs = f.c.pvcs.filter((x) => x.ns === NS && /^postgres-orders-\d+$/.test(x.name));
-            // The writer was running when the change went out and committed rows after it.
-            const wrote = at !== undefined && writerRuns(f.c).some((r) => r.started <= at && r.tries.some((x) => x.ok && x.at > at));
+            // Some change went out while the writer was running and committed rows after it: a change sent
+            // before the writer started can be repeated (back to t1.micro and forward again) without a reset
+            // (review round 24.12.2026, ПРА-11/1).
+            const wrote = changesAt(f.c).some((at) => writerRuns(f.c).some((r) => r.started <= at && r.tries.some((x) => x.ok && x.at > at)));
             return !!a && a.spec.resourcesPreset === 't1.small' && gi(a.spec.size) >= 4 && isTrue(a) && isTrue(a, 'workloadsReady')
               && pvcs.length >= 2 && pvcs.every((x) => gi(x.size) >= 4) && wrote;
           },

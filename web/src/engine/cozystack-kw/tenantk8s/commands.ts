@@ -6,7 +6,7 @@ import type { KubectlResult } from '../../kube-wasm/loader';
 /** logs and exec of tenant-cluster pods read the per-pod buffers of obs/logs (E2), keyed by cluster/namespace. */
 export async function tenantKubectl(runtime: TenantRuntime, cluster: string, args: string[], stdin?: string): Promise<KubectlResult> {
   if (!['logs', 'exec'].includes(args[0])) return runtime.kubectl(args, stdin);
-  let ns = 'default', container: string | undefined, pod: string | undefined, tail = -1, found = '';
+  let ns = 'default', container: string | undefined, pod: string | undefined, tail = -1, found = '', selector: string | undefined, maxRequests = 5;
   const dash = args.indexOf('--');
   const before = dash < 0 ? args.length : dash;
   for (let i = 1; i < before; i++) {
@@ -16,9 +16,37 @@ export async function tenantKubectl(runtime: TenantRuntime, cluster: string, arg
     else if (a === '-c' || a === '--container') container = args[++i];
     else if (a === '--tail') tail = Number(args[++i]);
     else if (a.startsWith('--tail=')) tail = Number(a.slice(7));
+    else if (a === '-l' || a === '--selector') selector = args[++i];
+    else if (a.startsWith('--selector=')) selector = a.slice(11);
+    else if (/^-l./.test(a)) selector = a.slice(2);
+    else if (a === '--max-log-requests') maxRequests = Number(args[++i]);
+    else if (a.startsWith('--max-log-requests=')) maxRequests = Number(a.slice(19));
     else if (!a.startsWith('-') && !pod) pod = a.replace(/^pods?\//, '');
   }
   const error = (stderr: string): KubectlResult => ({ code: 1, stdout: '', stderr: `${stderr}\n` });
+  const stamp = (r: { at: string; line: string }) => `${args.includes('--timestamps') ? `${r.at} ` : ''}${r.line}\n`;
+  if (args[0] === 'logs' && selector !== undefined) {
+    // kubectl logs -l: the logs of every pod the selector picks, one after another (k8s.io/kubectl
+    // pkg/cmd/logs: --tail defaults to 10 with a selector, -f follows at most --max-log-requests (5)
+    // pods, --prefix names each line's pod and container).
+    if (pod) return error('error: only one of a pod name or a selector (-l) may be given');
+    const list = await runtime.client.getOr(`/api/v1/namespaces/${ns}/pods?labelSelector=${encodeURIComponent(selector)}`);
+    const pods: Obj[] = (list?.items ?? []).filter((p: Obj) => !p.metadata.deletionTimestamp)
+      .sort((a: Obj, b: Obj) => String(a.metadata.name).localeCompare(String(b.metadata.name)));
+    if (!pods.length) return { code: 0, stdout: '', stderr: `No resources found in ${ns} namespace.\n` };
+    if ((args.includes('-f') || args.includes('--follow')) && pods.length > maxRequests) return error(`error: you are attempting to follow ${pods.length} log streams, but maximum allowed concurrency is ${maxRequests}, use --max-log-requests to increase the limit`);
+    const limit = args.some((a) => a === '--tail' || a.startsWith('--tail=')) ? tail : 10;
+    let stdout = '';
+    for (const p of pods) {
+      const cs: Obj[] = args.includes('--all-containers') || args.includes('--all-containers=true') ? p.spec.containers : [container ? p.spec.containers.find((c: Obj) => c.name === container) : p.spec.containers[0]].filter(Boolean);
+      for (const c of cs) {
+        const all = readLogs(`${cluster}/${ns}`, p.metadata.name, c.name);
+        const rows = limit >= 0 ? all.slice(all.length - Math.min(limit, all.length)) : all;
+        stdout += rows.map((r) => `${args.includes('--prefix') || args.includes('--prefix=true') ? `[pod/${p.metadata.name}/${c.name}] ` : ''}${stamp(r)}`).join('');
+      }
+    }
+    return { code: 0, stdout, stderr: '' };
+  }
   if (!pod) return error('error: expected a pod name');
   // kubectl logs/exec deployment/<name> (or deploy/, rs/, statefulset/): the first pod its selector picks, as kubectl does.
   const owner = /^(deployment|deploy|deployments|replicaset|rs|statefulset|sts|daemonset|ds)(?:\.apps)?\/(.+)$/.exec(pod);

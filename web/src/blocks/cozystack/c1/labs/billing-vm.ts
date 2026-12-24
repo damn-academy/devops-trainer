@@ -92,7 +92,8 @@ export const BILLING_YAML = MACHINE('u1.small', 'system', 'data', '', noCmt);
 
 const vm = (c: CozyFacts): VmFact | undefined => c.vms.find((v) => v.ns === NS && v.name === 'billing');
 const guest = (c: CozyFacts) => vm(c)?.guest;
-const guestRan = (c: CozyFacts, re: RegExp) => (guest(c)?.commands ?? []).some((x) => re.test(x));
+/** A command typed in the guest matching `re`, also as one part of a compound line (`a; b`, `a && b`, `a | b`). */
+const guestRan = (c: CozyFacts, re: RegExp) => (guest(c)?.commands ?? []).some((x) => x.split(/;|&&|\|\||\|/).some((part) => re.test(part)));
 const gi = (q: unknown) => { const m = /^(\d+(?:\.\d+)?)(Gi|Mi|Ti)?$/.exec(String(q ?? '').trim()); return m ? Number(m[1]) * ({ Mi: 1 / 1024, Gi: 1, Ti: 1024 } as Record<string, number>)[m[2] ?? 'Gi'] : 0; };
 
 export const billingVm: CozyLab = {
@@ -181,7 +182,7 @@ export const billingVm: CozyLab = {
         {
           id: 'vm-ready',
           text: bi('Машина billing типа u1.small работает с дисками system и data', 'The `billing` machine of type `u1.small` runs with the disks `system` and `data`'),
-          hint: bi('Впишите в `billing.yaml` тип `u1.small` и диски `system` и `data` по порядку и наберите `kubectl apply -f billing.yaml`.', 'Put the `u1.small` type and the disks `system` and `data` in this order into `billing.yaml` and type `kubectl apply -f billing.yaml`.'),
+          hint: bi('Впишите в `billing.yaml` тип `u1.small` и диски `system` и `data` по порядку и наберите `kubectl apply -f billing.yaml`. Если порядок дисков вы исправили, когда машина уже работала, изменение ждёт перезапуска: у объекта VirtualMachine появится условие RestartRequired (его покажет `kubectl get vm -n tenant-academy vm-instance-billing -o yaml`). Перезапустите машину командой `virtctl restart vm-instance-billing -n tenant-academy` или сменой `runStrategy` на `Halted` и обратно на `Always`.', 'Put the `u1.small` type and the disks `system` and `data` in this order into `billing.yaml` and type `kubectl apply -f billing.yaml`. If you fixed the disk order while the machine was already running, the change waits for a restart: the VirtualMachine object gets the RestartRequired condition (`kubectl get vm -n tenant-academy vm-instance-billing -o yaml` shows it). Restart the machine with `virtctl restart vm-instance-billing -n tenant-academy` or by changing `runStrategy` to `Halted` and back to `Always`.'),
           check: (f) => {
             const a = app(f.c, 'VMInstance', 'billing'), v = vm(f.c);
             const init = String(a?.spec.cloudInit ?? '');
@@ -378,8 +379,8 @@ export const billingExternal: CozyLab = {
           hint: bi('Тип экземпляра — поле манифеста машины, который вы уже меняли в этой лабораторной. Тип, который применён к машине, и условие RestartRequired видны у объекта VirtualMachine, если вывести его целиком.', 'The instance type is a field of the machine’s manifest you have already changed in this lab. The type applied to the machine and the RestartRequired condition are shown on the VirtualMachine object when you print all of it.'),
           check: (f) => {
             const a = app(f.c, 'VMInstance', 'billing'), v = vm(f.c);
-            return a?.spec.instanceType === 'u1.medium' && v?.instanceType === 'u1.medium' && v.phase === 'Running' && !v.restartRequired
-              && f.c.typed.some((t) => t.exit === 0 && /\bget\s+(vm|virtualmachines?)(\.kubevirt\.io)?\b/.test(t.line) && /u1\.medium/.test(t.out));
+            // By the platform's state (review round 24.12.2026, ПРА-4/4: describe and jsonpath did not count).
+            return a?.spec.instanceType === 'u1.medium' && v?.instanceType === 'u1.medium' && v.phase === 'Running' && !v.restartRequired;
           },
         },
       ],

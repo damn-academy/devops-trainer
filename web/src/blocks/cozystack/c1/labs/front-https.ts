@@ -19,6 +19,7 @@
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
 import { typedOk } from '../../c0/labs/common';
+import { flag, kubectlCalls, readsResource } from './cmd';
 import { ACADEMY_CA_CRT, ACADEMY_CA_KEY } from './academy-ca';
 import { FRONT_HOST, app, deployment, ensureFront, ensureWeb, front, frontUp, isTrue, typedIn } from './clusters';
 
@@ -172,6 +173,26 @@ type Addons = { ingressNginx?: { enabled?: boolean; exposeMethod?: string; hosts
 const requests = (c: CozyFacts) => (c.net?.requests ?? []).filter((r) => r.url.startsWith(`https://${FRONT_HOST}`));
 const fromPod = (from: string) => from.startsWith(`pod ${CLUSTER}/default/web-`);
 
+/**
+ * The number of pods the learner gave Deployment web in the front cluster and
+ * when (stage clock): `scale --replicas N` and a patch of `replicas`, both
+ * answered by kubectl as scaled or patched.
+ */
+export function webReplicaChanges(c: CozyFacts): { at: number; n: number }[] {
+  const out: { at: number; n: number }[] = [];
+  for (const t of c.typed) {
+    if (t.exit !== 0 || !/deployment\.apps\/web (scaled|patched)/.test(t.out)) continue;
+    for (const k of kubectlCalls(t.line)) {
+      const n = k.verb === 'scale' ? flag(k, 'replicas') : k.verb === 'patch' ? /"?replicas"?\s*:\s*(\d+)/.exec(flag(k, 'patch') ?? '')?.[1] : undefined;
+      if (n !== undefined && /^\d+$/.test(n)) out.push({ at: t.at, n: Number(n) });
+    }
+  }
+  return out;
+}
+
+/** Stage-clock moments the goal check saw Deployment web with no pods asked for (a file applied with `replicas: 0`, an edit). */
+const zeroSeen: number[] = [];
+
 export const frontHttps: CozyLab = {
   id: 'c1.front-https',
   title: bi('Фронтенд по HTTPS', 'The frontend over HTTPS'),
@@ -259,7 +280,8 @@ export const frontHttps: CozyLab = {
           hint: bi('Наберите `kubectl --context front get pods -n cozy-ingress-nginx -o wide`.', 'Type `kubectl --context front get pods -n cozy-ingress-nginx -o wide`.'),
           check: (f) => {
             const pods = (front(f.c)?.inside.pods ?? []).filter((p) => p.ns === 'cozy-ingress-nginx' && p.phase === 'Running');
-            return new Set(pods.map((p) => p.node)).size >= 2 && !!typedIn(f.c, 'cluster', /\bget\s+(pods?|po)\b.*cozy-ingress-nginx/, (t) => t.exit === 0 && /ingress-nginx-controller/.test(t.out));
+            // Flags in any order (`-n cozy-ingress-nginx get po`), review round 24.12.2026, ПРА-4/3.
+            return new Set(pods.map((p) => p.node)).size >= 2 && !!typedIn(f.c, 'cluster', /./, (t) => t.exit === 0 && kubectlCalls(t.line).some((k) => readsResource(k, ['pods', 'pod', 'po'])) && /ingress-nginx-controller/.test(t.out));
           },
         },
         {
@@ -303,9 +325,20 @@ export const frontHttps: CozyLab = {
           id: 'zero',
           text: bi('Без подов фронтенда ingress-nginx кластера front ответил 503', 'With no frontend pods the ingress-nginx of the `front` cluster returned 503'),
           hint: bi('Число подов задаёт поле `replicas` у Deployment; поменять его можно командой kubectl в кластере front. Потом повторите запрос curl к фронтенду.', 'The Deployment’s `replicas` field sets the number of pods; a kubectl command in the front cluster changes it. Then repeat the curl request to the frontend.'),
+          // A 503 counts only while the Deployment asked for no pods: nodes going NotReady gave a 503 with two
+          // pods running, and the goal ticked with no action of the learner (review round 24.12.2026, ПРА-5/1).
           check: (f) => {
             const at = f.done.get('page');
-            return at !== undefined && requests(f.c).some((r) => r.status === 503 && r.from === `ingress-nginx ${CLUSTER}` && r.at >= Date.now() - (f.now - at));
+            if (at === undefined) return false;
+            const d = deployment(f.c, 'web');
+            if (d && d.replicas === 0 && (zeroSeen.at(-1) ?? -Infinity) < f.now - 2000) { zeroSeen.push(f.now); if (zeroSeen.length > 200) zeroSeen.shift(); }
+            const changes = webReplicaChanges(f.c);
+            const zeros = [...changes.filter((x) => x.n === 0).map((x) => x.at), ...zeroSeen];
+            return requests(f.c).some((r) => {
+              const rs = f.now - (Date.now() - r.at);
+              return r.status === 503 && r.from === `ingress-nginx ${CLUSTER}` && rs >= at
+                && zeros.some((z) => z <= rs && !changes.some((x) => x.n > 0 && x.at > z && x.at < rs));
+            });
           },
         },
         {
