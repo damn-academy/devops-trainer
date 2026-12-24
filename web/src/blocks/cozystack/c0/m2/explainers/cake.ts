@@ -280,7 +280,7 @@ export function run(_p: unknown, brokenSet: Set<string>): Frame<CakeState>[] {
 const layerCard = (l: LayerId): Card => ({
   title: NAMES[l],
   what: {
-    servers: bi('Физические серверы поставщика с процессорами, памятью, дисками и сетевыми картами. Минимальная установка по документации Cozystack — три сервера по восемь ядер и 24 ГБ памяти, а для небольшой промышленной установки документация советует от 16 до 32 ядер и 64 ГБ памяти на сервере.', 'The provider’s physical servers with CPUs, memory, disks and network cards. The minimal installation in the Cozystack documentation is three servers with eight cores and 24 GB of memory each, and for a small production installation the documentation recommends 16 to 32 cores and 64 GB of memory per server.'),
+    servers: bi('Физические серверы поставщика с процессорами, памятью, дисками и сетевыми картами. Минимальная установка по документации Cozystack — три сервера по восемь ядер и 24 ГиБ памяти, а для небольшой промышленной установки документация советует от 16 до 32 ядер и 64 ГиБ памяти на сервере.', 'The provider’s physical servers with CPUs, memory, disks and network cards. The minimal installation in the Cozystack documentation is three servers with eight cores and 24 GiB of memory each, and for a small production installation the documentation recommends 16 to 32 cores and 64 GiB of memory per server.'),
     talos: bi('Операционная система узлов, собранная только для Kubernetes: без оболочки, SSH и менеджера пакетов, с корневой файловой системой только для чтения. Узел настраивают файлом конфигурации через API Talos.', 'The nodes’ operating system, built only for Kubernetes: no shell, SSH or package manager, with a read-only root file system. A node is configured with a configuration file through the Talos API.'),
     k8s: bi('Кластер Kubernetes, в котором работает вся платформа. Его control plane работает на тех же трёх узлах, а API-сервер принимает все заказы клиентов, от базы данных до виртуальной машины.', 'The Kubernetes cluster in which the whole platform runs. Its control plane runs on the same three nodes, and its API server takes every client order, from a database to a virtual machine.'),
     services: bi('Службы, которые превращают кластер Kubernetes в основу облака: блочное хранилище LINSTOR с копиями томов на нескольких узлах через модуль ядра DRBD, сеть Kube-OVN и Cilium с изоляцией клиентов, виртуализация KubeVirt и операторы баз данных и очередей, например CloudNativePG для PostgreSQL.', 'The services that turn a Kubernetes cluster into the base of a cloud: LINSTOR block storage with volume copies on several nodes through the DRBD kernel module, Kube-OVN and Cilium networking with client isolation, KubeVirt virtualization, and the operators of databases and queues, such as CloudNativePG for PostgreSQL.'),
@@ -403,7 +403,22 @@ function stateWord(st: CakeState, l: LayerId): string {
 }
 
 /** Layer heights, bottom first. On a phone a layer with parts lays them out in two columns under its name and state. */
-const rowsOf = (l: LayerId) => Math.ceil((PARTS_OF[l]?.length ?? 0) / 2);
+/** On a phone a part with a long name (more than 22 characters) takes a whole row, and the others go two to
+ * a row: «cozystack-operator + Flux» and «API-сервер, etcd, скедулер» did not fit a half-width plate at 390 and
+ * 320 pixels (re-check 24.12.2026, found by the engine stream). */
+const WIDE_LABEL = 22;
+function narrowSlots(l: LayerId): { row: number; col: number; span: 1 | 2 }[] {
+  const out: { row: number; col: number; span: 1 | 2 }[] = [];
+  let row = 0, col = 0;
+  for (const p of PARTS_OF[l] ?? []) {
+    const wide = partLabel(p).length > WIDE_LABEL;
+    if (wide || col === 2) { if (col > 0) row++; col = 0; }
+    out.push({ row, col, span: wide ? 2 : 1 });
+    if (wide) { row++; col = 0; } else col++;
+  }
+  return out;
+}
+const rowsOf = (l: LayerId) => { const s = narrowSlots(l); return s.length ? s.at(-1)!.row + 1 : 0; };
 const heightOf = (l: LayerId, narrow: boolean) => (narrow ? (PARTS_OF[l] ? 44 + rowsOf(l) * 30 + 4 : 60) : 56);
 const GAP = 8;
 const topOf = (narrow: boolean) => (narrow ? 92 : 78);
@@ -446,12 +461,13 @@ function objects(f: Frame<CakeState>, v: { narrow: boolean }): Thing[] {
     if (s === 'frozen') out.push({ key: `lock-${l}`, kind: 'lock', x: X + W - 52, y: y + 4, w: 18, h: 22, state: 'closed', card: l, seq: 1 });
     if (parts) {
       const cols = N ? 2 : parts.length;
-      const cw = (W - 20 - (cols - 1) * 6) / cols;
+      const unit = (W - 20 - (cols - 1) * 6) / cols;
+      const slots = narrowSlots(l);
       parts.forEach((p, k) => {
         const ps = st.parts[p];
-        const col = k % cols;
-        const row = Math.floor(k / cols);
-        const px = X + 10 + col * (cw + 6), py = y + (N ? 44 + row * 30 : 26), ph = N ? 26 : 24;
+        const { row, col, span } = N ? slots[k] : { row: 0, col: k, span: 1 };
+        const cw = unit * span + (span - 1) * 6;
+        const px = X + 10 + col * (unit + 6), py = y + (N ? 44 + row * 30 : 26), ph = N ? 26 : 24;
         // A stopped part is a box with a red frame, as in the legend; a chip would draw its stop mark over the layer's name.
         out.push(ps === 'down'
           ? { key: `part-${p}`, kind: 'box', x: px, y: py, w: cw, h: ph, label: partLabel(p), state: 'err', props: { fam: FAM[l] }, card: `part-${p}` }
