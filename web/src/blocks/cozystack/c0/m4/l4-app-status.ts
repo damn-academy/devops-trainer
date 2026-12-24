@@ -127,8 +127,6 @@ tenant-quota-allocated   requests.cpu: 445m/600m, requests.memory: 3875536896/12
 const FIRST_FIX = `$ kubectl patch tenants.apps.cozystack.io -n tenant-academy teama --type=merge -p '{"spec":{"resourceQuotas":{"cpu":"1","memory":"4Gi"}}}'
 tenant.apps.cozystack.io/teama patched
 
-# Ten minutes later
-
 $ kubectl get postgreses.apps.cozystack.io -n tenant-academy orders -o jsonpath='{range .status.conditions[*]}{.type}={.status} {.reason}: {.message}{"\\n"}{end}'
 Ready=Unknown Progressing: Running 'upgrade' action with timeout of 10m0s
 Released=False UpgradeFailed: Helm upgrade failed for release tenant-academy/postgres-orders with chart postgres@0.0.0+746fab0ad290: pre-upgrade hooks failed: failed early due to stalled resources: [Job/tenant-academy/postgres-orders-preflight status: 'Failed']

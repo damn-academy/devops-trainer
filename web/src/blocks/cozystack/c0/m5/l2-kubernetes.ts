@@ -61,6 +61,10 @@ export const K8S_QUIZ: QuizItem[] = [
       { id: 'db', left: bi('база PostgreSQL для отчётов с репликой', 'a PostgreSQL database for reports with a replica'), right: bi('приложение Postgres из каталога', 'the Postgres application from the catalog') },
       { id: 'operators', left: bi('свои операторы и CRD, права администратора кластера', 'their own operators and CRDs, cluster administrator permissions'), right: bi('приложение kubernetes, свой кластер', 'the kubernetes application, a cluster of their own') },
     ],
+    explain: bi(
+      'Выбор зависит от того, чем команда хочет управлять сама. Программе, которой нужна своя операционная система, нужна машина; базе с репликой — управляемая услуга, за которой следит оператор; а своим операторам и CRD — собственный кластер, где у команды есть права администратора.',
+      'The choice depends on what the team wants to manage itself. A program that needs its own operating system needs a machine; a database with a replica needs a managed service that an operator looks after; and the team’s own operators and CRDs need a cluster of its own where the team has administrator permissions.',
+    ),
     concepts: ['cozy.tenant-kubernetes', 'cozy.vminstance', 'cozy.managed-service'],
   },
 ];

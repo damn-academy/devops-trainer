@@ -39,6 +39,11 @@ export class Kube {
       return text ? JSON.parse(text) : {};
     }
   }
+  /** One request without the retry on 429: the caller reads the status itself (kubectl drain's evictions). */
+  async raw(method: string, path: string, body?: unknown): Promise<{ status: number; text: string }> {
+    const r = await this.f(path, { method, headers: body === undefined ? { Accept: 'application/json' } : { 'Content-Type': 'application/json', Accept: 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) });
+    return { status: r.status, text: await r.text() };
+  }
   get(path: string): Promise<Obj> { return this.req('GET', path); }
   async getOr(path: string): Promise<Obj | undefined> {
     try {

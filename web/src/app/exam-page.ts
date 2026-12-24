@@ -78,7 +78,7 @@ const E = {
   submit: bi('Сдать практику', 'Submit the practice'),
   explainH: bi('Два вопроса, как на собеседовании', 'Two questions, as at an interview'),
   explainNext: bi('Когда вы нажмёте «Сдать практику», экзамен задаст ещё {n} «объясните»: ответьте на них своими словами и сравните ответ с эталоном. Баллов эти вопросы не приносят.', 'When you press “Submit the practice”, the exam asks {n} of the “explain” kind: answer them in your own words and compare the answer with the reference. These questions earn no points.'),
-  explainLede: bi('Ответьте своими словами, затем отметьте, какие пункты вы действительно назвали. В балл экзамена это не входит: это отметка «готовность к собеседованию».', 'Answer in your own words, then tick the points you really covered. This does not count towards the exam score: it is the interview-readiness mark.'),
+  explainLede: bi('Ответьте своими словами, затем отметьте, какие ключевые пункты вы действительно назвали. Пункт засчитывается, если вы передали его суть, а точные названия и порядок не важны. В балл экзамена это не входит: если в каждом ответе вы назвали не меньше трёх четвертей пунктов, протокол получает отметку «готовность к собеседованию».', 'Answer in your own words, then tick the key points you really covered. A point counts if you got its substance across; exact names and order do not matter. This does not count towards the exam score: if each answer covers at least three quarters of its points, the report gets the interview-readiness mark.'),
   points: bi('Ключевые пункты', 'Key points'),
   finish: bi('Завершить', 'Finish'),
   passed: bi('Экзамен сдан', 'Exam passed'),
@@ -341,6 +341,8 @@ export function examPage(id: string): Page {
           'section.ex2-explain',
           {},
           prose(q.prompt),
+          // How many points the reference holds, so the learner knows how full an answer is expected (persona round 24.12.2026).
+          h('p.small.muted.ex2-expect', {}, t(fmt(bi('В эталонном ответе {n}.', 'The reference answer has {n}.'), { n: count(q.keyPoints.length, ['ключевой пункт', 'ключевых пункта', 'ключевых пунктов'], ['key point', 'key points']) }))),
           h('textarea.ex2-answer', { rows: 5, 'aria-label': t(q.prompt) }),
           h('button.btn.ghost', { type: 'button', onclick: (e: Event) => { const button = e.currentTarget as HTMLElement; (button.nextElementSibling as HTMLElement).hidden = false; button.remove(); } }, t(bi('Сравнить с эталоном', 'Compare with the reference'))),
           h(

@@ -89,6 +89,10 @@ export const M5_FINAL_QUIZ: QuizItem[] = [
       { id: 'launcher', left: 'Pod virt-launcher-vm-instance-demo-…', right: bi('KubeVirt, по объекту VirtualMachineInstance', 'KubeVirt, from the VirtualMachineInstance object') },
       { id: 'kcp', left: bi('поды control plane кластера тенанта', 'control-plane pods of a tenant cluster'), right: bi('Kamaji, по приложению kubernetes', 'Kamaji, from the kubernetes application') },
     ],
+    explain: bi(
+      'Сами вы создаёте только приложение. Всё остальное по цепочке создают другие участники: чарт приложения VMDisk создаёт DataVolume, KubeVirt запускает под virt-launcher для объекта VirtualMachineInstance, а Kamaji запускает поды control plane по приложению kubernetes.',
+      'You create only the application yourself. Everything else is created down the chain by others: the VMDisk application chart creates the DataVolume, KubeVirt starts the virt-launcher pod for the VirtualMachineInstance object, and Kamaji starts the control-plane pods for the kubernetes application.',
+    ),
     concepts: ['cozy.vmdisk', 'cozy.cdi', 'cozy.virt-launcher', 'cozy.kamaji'],
   },
 ];

@@ -34,6 +34,10 @@ export const LAYERS_QUIZ: QuizItem[] = [
       { id: 'cilium', left: 'Cilium', right: bi('обрабатывает пакеты в ядре и применяет сетевые политики', 'processes packets in the kernel and enforces network policies') },
       { id: 'kubevirt', left: 'KubeVirt', right: bi('запускает виртуальные машины внутри подов', 'runs virtual machines inside pods') },
     ],
+    explain: bi(
+      'Эти четыре компонента составляют нижние слои платформы: LINSTOR отвечает за тома, Kube-OVN и Cilium вместе отвечают за сеть (адреса и виртуальные сети у первого, обработка пакетов и политики у второго), а KubeVirt превращает поды в виртуальные машины.',
+      'These four components make up the platform’s lower layers: LINSTOR handles volumes, Kube-OVN and Cilium together handle the network (addresses and virtual networks for the first, packet processing and policies for the second), and KubeVirt turns pods into virtual machines.',
+    ),
     concepts: ['cozy.linstor', 'cozy.kubeovn-cilium', 'cozy.kubevirt'],
   },
   mcq(

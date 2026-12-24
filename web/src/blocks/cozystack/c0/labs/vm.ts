@@ -8,7 +8,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
-import { NS, TENANT_ACADEMY, VM_DISK_CIRROS_BLANK, VM_INSTANCE_DEMO_BLANK, app, isTrue, sameQuantity } from './common';
+import { LAB4B_DATABASES, NS, TENANT_ACADEMY, VM_DISK_CIRROS_BLANK, VM_INSTANCE_DEMO_BLANK, app, clearForQuota, clearedNotice, isTrue, sameQuantity } from './common';
 
 const running = (c: CozyFacts, name: string) => {
   const a = app(c, 'VMInstance', name);
@@ -25,6 +25,13 @@ export const vm: CozyLab = {
   ),
   identity: 'academy-admin',
   prepare: [TENANT_ACADEMY],
+  // Two machines and an image import need about 2.75 CPUs of academy's limits; after module 3 and
+  // lab 4b only teama, teamb and orders keep their share (4 CPUs), so the databases of lab 4b go.
+  setup: async (s) => {
+    if (s.reached.length) return;
+    const removed = await clearForQuota(s, LAB4B_DATABASES);
+    if (removed.length) s.notice(clearedNotice(removed, 'чтобы в квоте хватило места для двух машин и загрузки их дисков', 'so that the quota has room for two machines and the import of their disks'));
+  },
   files: { 'vm-disk-cirros.yaml': VM_DISK_CIRROS_BLANK, 'vm-instance-demo.yaml': VM_INSTANCE_DEMO_BLANK },
   sample: {
     command: 'kubectl get virtualmachines.kubevirt.io -n tenant-academy',
@@ -90,8 +97,8 @@ export const vm: CozyLab = {
       minutes: '25–32',
       body: [
         bi(
-          'К машине можно подключиться через последовательную консоль, как к серверу в стойке, даже если у неё ещё не настроена сеть. Подключитесь к ней командой `virtctl console -n tenant-academy vm-instance-demo`. Гостевая система во вкладке загружается до двух минут, и пока идут сообщения загрузки, нажатия клавиш теряются: дождитесь строки `login:`, а если её не видно, нажмите Enter после того, как сообщения закончились. Во вкладке вместо CirrOS работает похожая маленькая система Linux, поэтому `uname -a` покажет другое название и архитектуру i686, а имя и пароль для входа те же. Войдите как `cirros` с паролем `gocubsgo`, которые образ сам подсказывает, и наберите `hostname`, `uname -a` или `free`. Покинуть консоль можно сочетанием Ctrl+]. Ту же консоль показывает и веб-консоль Cozystack на вкладке «Console» страницы машины, а вкладка «VNC» в этой лабораторной остаётся пустой: у машин вкладки браузера нет графического экрана.',
-          'You can reach the machine through its serial console, as you would a server in a rack, even before its network is set up. Connect to it with `virtctl console -n tenant-academy vm-instance-demo`. The guest in the tab takes up to two minutes to boot, and keystrokes are lost while the boot messages run: wait for the line `login:`, and if it does not appear, press Enter after the messages stop. In the tab a similar small Linux system runs instead of CirrOS, so `uname -a` shows another name and the i686 architecture, while the login name and password are the same. Log in as `cirros` with the password `gocubsgo`, which the image itself suggests, and type `hostname`, `uname -a` or `free`. Ctrl+] leaves the console. The same console opens in the Cozystack console too, on the Console tab of the machine’s page; the VNC tab stays empty in this lab, because the machines that run in this browser tab have no graphical display.',
+          'К машине можно подключиться через последовательную консоль, как к серверу в стойке, даже если у неё ещё не настроена сеть. Подключитесь к ней командой `virtctl console -n tenant-academy vm-instance-demo`. Гостевая система во вкладке загружается до двух минут, и пока идут сообщения загрузки, нажатия клавиш теряются: дождитесь строки `login:`, а если её не видно, нажмите Enter после того, как сообщения закончились. Во вкладке вместо CirrOS работает похожая маленькая система Linux, поэтому `uname -a` покажет другое название и архитектуру i686, а среди сообщений загрузки встретятся строки этой системы, например `Hypervisor detected: VMware` и `Setting hostname to lab`; на настоящей платформе их не будет. Имя и пароль для входа те же. Войдите как `cirros` с паролем `gocubsgo`: настоящий образ CirrOS печатает их над приглашением входа, а система вкладки этой строки не показывает. Затем наберите `hostname`, `uname -a` или `free`. Покинуть консоль можно сочетанием Ctrl+]. Ту же консоль показывает и веб-консоль Cozystack на вкладке «Console» страницы машины, а вкладка «VNC» в этой лабораторной остаётся пустой: у машин вкладки браузера нет графического экрана.',
+          'You can reach the machine through its serial console, as you would a server in a rack, even before its network is set up. Connect to it with `virtctl console -n tenant-academy vm-instance-demo`. The guest in the tab takes up to two minutes to boot, and keystrokes are lost while the boot messages run: wait for the line `login:`, and if it does not appear, press Enter after the messages stop. In the tab a similar small Linux system runs instead of CirrOS, so `uname -a` shows another name and the i686 architecture, and the boot messages include lines of that system, such as `Hypervisor detected: VMware` and `Setting hostname to lab`, which a real platform does not print. The login name and password are the same. Log in as `cirros` with the password `gocubsgo`: the real CirrOS image prints them above its login prompt, while the system in the tab does not show that line. Then type `hostname`, `uname -a` or `free`. Ctrl+] leaves the console. The same console opens in the Cozystack console too, on the Console tab of the machine’s page; the VNC tab stays empty in this lab, because the machines that run in this browser tab have no graphical display.',
         ),
       ],
       goals: [
@@ -112,12 +119,16 @@ export const vm: CozyLab = {
           'Последнюю задачу решите сами. Для программы расчёта счетов нужна резервная машина `demo2` того же типа с собственным диском `cirros2` размером 2 ГиБ из того же образа на реплицируемом хранилище. Закажите диск и машину в консоли или манифестами и дождитесь, пока машина заработает.',
           'Solve the last task on your own. The billing program needs a standby machine `demo2` of the same type with its own 2 GiB disk `cirros2` from the same image on replicated storage. Order the disk and the machine in the console or with manifests and wait until the machine runs.',
         ),
+        bi(
+          'Под импорта и под машины, как любые поды тенанта, проходят квоту. Если в ней не осталось места, CDI не может создать под импорта: диск остаётся без пода в фазе ImportScheduled, а в событиях тенанта у тома `vm-disk-cirros2` появляется предупреждение ErrExceededQuota. Тогда сравните занятое со свободным командой `kubectl get resourcequota -n tenant-academy` и удалите то, что больше не нужно: CDI повторяет попытку сам, и импорт начнётся, как только под поместится.',
+          'The import pod and the machine’s pod pass the quota like any pod of the tenant. If there is no room left in it, CDI cannot create the import pod: the disk stays in the ImportScheduled phase with no pod, and the tenant’s events show an ErrExceededQuota warning for the `vm-disk-cirros2` volume. Then compare what is used with what is free with `kubectl get resourcequota -n tenant-academy` and delete what is no longer needed: CDI tries again by itself, and the import starts as soon as the pod fits.',
+        ),
       ],
       goals: [
         {
           id: 'demo2',
           text: bi('Машина demo2 с диском cirros2 размером 2 ГиБ работает', 'The `demo2` machine with the 2 GiB disk `cirros2` runs'),
-          hint: bi('Закажите диск и машину в консоли или напишите два манифеста по образцу тех, что вы уже заполнили.', 'Order the disk and the machine in the console, or write two manifests after the model of the ones you have already filled in.'),
+          hint: bi('Закажите диск и машину в консоли или напишите два манифеста по образцу тех, что вы уже заполнили. Если диск долго не загружается, посмотрите события тенанта командой `kubectl get events -n tenant-academy` и квоту командой `kubectl get resourcequota -n tenant-academy`.', 'Order the disk and the machine in the console, or write two manifests after the model of the ones you have already filled in. If the disk takes long to import, look at the tenant’s events with `kubectl get events -n tenant-academy` and at the quota with `kubectl get resourcequota -n tenant-academy`.'),
           check: (f) => {
             const d = app(f.c, 'VMDisk', 'cirros2');
             const r = running(f.c, 'demo2');
