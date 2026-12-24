@@ -15,6 +15,7 @@
 //   /course/<id>           a hidden pilot course on its own page
 //   /track/<id>            a track: the level courses of a line (General English A1–C2)
 //   /lab/<id>              a standalone lab page (widget `lab:<id>`, e.g. the multi-machine lab)
+//   /workshops             the list of workshops
 //   /workshop/<id>         a workshop's landing page; /workshop/<id>/run is its interactive
 //                          part and /workshop/<id>/host the material for running it yourself
 //   /sandbox               every emulator on its own (optionally /sandbox/<id>: one emulator)
@@ -60,6 +61,7 @@ export type Route =
   | { name: 'courses' }
   | { name: 'professions' }
   | { name: 'projects' }
+  | { name: 'workshops' }
   | { name: 'course'; id: string }
   | { name: 'track'; id: string }
   | { name: 'plan'; id: string; n?: number }
@@ -155,6 +157,7 @@ export function parseRoute(hash: string): Route {
     case 'courses':
     case 'professions':
     case 'projects':
+    case 'workshops':
     case 'local-lab':
       if (parts.length === 1) return { name: head };
       break;
@@ -194,6 +197,8 @@ export function routePath(r: Route): string {
       return '/professions';
     case 'projects':
       return '/projects';
+    case 'workshops':
+      return '/workshops';
     case 'course':
       return `/course/${e(r.id)}`;
     case 'track':

@@ -4,7 +4,7 @@ import { PRODUCTS } from '../core/products';
 import { setTitle, type Page } from './common';
 import { categoryFilter, courseCatalog, inCategory, savedCategory } from './course-catalog';
 import { productTile } from './home';
-import { COURSES_LEDE, PROFESSIONS_LEDE, PROJECTS_LEDE } from './page-texts';
+import { COURSES_LEDE, PROFESSIONS_LEDE, PROJECTS_LEDE, WORKSHOPS_LEDE } from './page-texts';
 
 export function coursesPage(): Page {
   setTitle(t(bi('Курсы', 'Courses')));
@@ -35,4 +35,20 @@ export function projectsPage(): Page {
     h('h1', {}, t(bi('Проекты', 'Projects'))),
     h('p.lede', {}, t(PROJECTS_LEDE)),
     h('ul.catalog-grid.bento', {}, ...PRODUCTS.filter(p => p.kind === 'tool' && !p.hidden).map(p => productTile(p, 'w')))) };
+}
+
+export function workshopsPage(): Page {
+  setTitle(t(bi('Воркшопы', 'Workshops')));
+  const workshops = PRODUCTS.filter(p => p.kind === 'workshop' && !p.hidden);
+  const tiles = (list: typeof workshops) => h('ul.catalog-grid.bento', {}, ...list.map(p => productTile(p, 'w')));
+  const grid = h('div.catalog-filtered', {});
+  const filter = categoryFilter(workshops, savedCategory(), (c) => grid.replaceChildren(tiles(inCategory(workshops, c))));
+  // With one category there is no filter, so a category saved on another page must not hide workshops.
+  grid.append(tiles(filter ? inCategory(workshops, savedCategory()) : workshops));
+  return { el: h('div.courses-page.workshops-page', {},
+    h('nav.crumbs', {}, h('a', { href: '#/' }, t(bi('Начало', 'Start'))), ' › ', t(bi('Воркшопы', 'Workshops'))),
+    h('h1', {}, t(bi('Воркшопы', 'Workshops'))),
+    h('p.lede', {}, t(WORKSHOPS_LEDE)),
+    filter,
+    grid) };
 }

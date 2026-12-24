@@ -32,7 +32,7 @@
 
 import { ABOUT_PAGES, ABOUT_TITLE } from '../app/about-content';
 import { LOCAL_LAB_LINK } from '../app/help';
-import { ABOUT_LEDE, COURSES_LEDE, LOCAL_LAB_INTRO, PROFESSIONS_LEDE, PROJECTS_LEDE } from '../app/page-texts';
+import { ABOUT_LEDE, COURSES_LEDE, LOCAL_LAB_INTRO, PROFESSIONS_LEDE, PROJECTS_LEDE, WORKSHOPS_LEDE } from '../app/page-texts';
 import { EMULATORS, HIDDEN_EMULATORS } from '../app/sandbox/registry';
 import { L as SANDBOX_TEXT, titleOf as emulatorTitle } from '../app/sandbox/texts';
 import { hostMarkdown } from '../app/workshop-host';
@@ -172,6 +172,7 @@ export function shareEntries(r: Registry): ShareEntry[] {
   add({ name: 'professions' }, bi('Профессии', 'Professions'), PROFESSIONS_LEDE);
   add({ name: 'courses' }, bi('Курсы', 'Courses'), COURSES_LEDE);
   add({ name: 'projects' }, bi('Проекты', 'Projects'), PROJECTS_LEDE);
+  add({ name: 'workshops' }, bi('Воркшопы', 'Workshops'), WORKSHOPS_LEDE);
   add({ name: 'local-lab' }, LOCAL_LAB_LINK, LOCAL_LAB_INTRO);
   add({ name: 'about' }, ABOUT_TITLE, ABOUT_LEDE);
   for (const pg of ABOUT_PAGES) add({ name: 'about', page: pg.id }, join(pg.title, ' · ', ABOUT_TITLE), pg.lede);
@@ -274,6 +275,7 @@ export const SECTION_COVERS: { id: string; route: string }[] = [
   { id: 'sandbox', route: '/sandbox' },
   { id: 'labs', route: '/local-lab' },
   { id: 'projects', route: '/projects' },
+  { id: 'workshops', route: '/workshops' },
 ];
 
 /** Every cover: one per catalog item (named by its share slug, hidden items too) and one per section. */
@@ -325,6 +327,8 @@ export function coverOf(route: string, r: Registry): string {
       return 'time-machine';
     case 'projects':
       return 'projects';
+    case 'workshops':
+      return 'workshops';
     case 'about':
       return 'about';
     case 'sandbox':

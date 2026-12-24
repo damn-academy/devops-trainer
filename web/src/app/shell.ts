@@ -16,7 +16,7 @@ import { checkForUpdate, type Update } from '../core/site-version';
 import type { Page } from './common';
 import { exportProgressFile, importProgressFile } from './progress-io';
 import { helpLink } from './help';
-import { coursesPage, professionsPage, projectsPage } from './courses-page';
+import { coursesPage, professionsPage, projectsPage, workshopsPage } from './courses-page';
 import { homePage, professionPage } from './home';
 import { trackPage } from './track-page';
 import { movedHash, routeNeeds, type Need } from './route-needs';
@@ -52,6 +52,7 @@ function manifestPage(r: Route): Page {
   if (r.name === 'professions') return professionsPage();
   if (r.name === 'courses') return coursesPage();
   if (r.name === 'projects') return projectsPage();
+  if (r.name === 'workshops') return workshopsPage();
   return homePage();
 }
 
@@ -107,6 +108,7 @@ function topBar(current: Route): HTMLElement {
       {},
       nav({ name: 'professions' }, t(bi('Профессии', 'Professions')), 'map', ['profession', 'block', 'placement', 'exam']),
       nav({ name: 'courses' }, t(bi('Курсы', 'Courses')), 'doc', ['course']),
+      nav({ name: 'workshops' }, t(bi('Воркшопы', 'Workshops')), 'play', ['workshop']),
       nav({ name: 'projects' }, t(bi('Проекты', 'Projects')), 'bolt', ['time-machine']),
       nav({ name: 'sandbox' }, t(bi('Песочница', 'Sandbox')), 'cube'),
       nav({ name: 'review' }, t(UI.review), 'repeat'),
