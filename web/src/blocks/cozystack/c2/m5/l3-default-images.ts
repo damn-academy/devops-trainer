@@ -45,7 +45,7 @@ export const IMAGES_QUIZ: QuizItem[] = [
     bi('Nordline заказал диск с `source.image.name: ubuntu-24.04`, а в коллекции платформы есть только `alpine-3.21`. Что произойдёт?', 'Nordline ordered a disk with `source.image.name: ubuntu-24.04`, while the platform’s collection holds only `alpine-3.21`. What happens?'),
     options(
       [bi('HelmRelease диска откажет и назовёт недостающий образ и пакет, а DataVolume не создастся', 'The disk’s HelmRelease refuses and names the missing image and the package, and no DataVolume is created'), bi('Чарт `vm-disk` проверяет, что образ есть в `cozy-public`, и не создаёт клон, который никогда бы не начался.', 'The `vm-disk` chart checks that the image is in `cozy-public` and does not create a clone that would never start.')],
-      [bi('Диск будет ждать, пока образ появится', 'The disk waits until the image appears'), bi('Ждать нечего: чарт отказывает сразу и объясняет, что делать.', 'There is nothing to wait for: the chart refuses at once and explains what to do.')],
+      [bi('Диск будет ждать, пока образ появится', 'The disk waits until the image appears'), bi('Ждать нечего, потому что чарт отказывает сразу и объясняет, что делать.', 'There is nothing to wait for: the chart refuses at once and explains what to do.')],
       [bi('Платформа скачает Ubuntu из интернета', 'The platform downloads Ubuntu from the internet'), bi('Источник `image` берёт только образы коллекции. Для загрузки по адресу есть источник `http`.', 'The `image` source takes only collection images. Loading from an address uses the `http` source.')],
     ),
     ['cozy.vm-image-collection', 'cozy.vmdisk'],

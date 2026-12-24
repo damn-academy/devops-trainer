@@ -33,7 +33,7 @@ export const labCatalog: Lesson = {
   sections: [
     text(
       'why',
-      'Каталог — это то, что платформенная команда обещает клиентам. Каждое его изменение затрагивает чьи-то заказы или чьё-то место в хранилище, а ошибки здесь видны не сразу: выключенный пакет продолжает работать, а включённая коллекция медленно заполняет диски. Лабораторная собирает три типичных изменения каталога в одну смену.',
+      'Каталог описывает то, что платформенная команда обещает клиентам. Каждое его изменение затрагивает чьи-то заказы или чьё-то место в хранилище, а ошибки здесь видны не сразу: выключенный пакет продолжает работать, а включённая коллекция медленно заполняет диски. Лабораторная собирает три типичных изменения каталога в одну смену.',
       'The catalog is what the platform team promises its customers. Every change to it touches someone’s orders or someone’s room in storage, and mistakes here do not show at once: a switched-off package keeps running, and a switched-on collection slowly fills the disks. The lab puts three typical catalog changes into one shift.',
       'hook',
     ),

@@ -21,7 +21,7 @@ export const CATALOG_QUIZ: QuizItem[] = [
     bi('Один инженер внёс `cozystack.vm-default-images` в `bundles.enabledPackages`, а другой в тот же день в `bundles.disabledPackages`. Будет ли создан объект Package?', 'One engineer added `cozystack.vm-default-images` to `bundles.enabledPackages`, and another added it to `bundles.disabledPackages` the same day. Is the Package object created?'),
     options(
       [bi('Нет, выключение побеждает включение', 'No, switching off beats switching on'), bi('Шаблон пакета платформы создаёт необязательный пакет, только если он есть в `enabledPackages` и нет в `disabledPackages`.', 'The platform package template creates an optional package only if it is in `enabledPackages` and not in `disabledPackages`.')],
-      [bi('Да, включение побеждает', 'Yes, switching on wins'), bi('Наоборот: присутствие в `disabledPackages` отменяет включение.', 'The other way round: being in `disabledPackages` cancels switching on.')],
+      [bi('Да, включение побеждает', 'Yes, switching on wins'), bi('Всё наоборот, потому что присутствие в `disabledPackages` отменяет включение.', 'The other way round: being in `disabledPackages` cancels switching on.')],
       [bi('Helm откажет и не обновит релиз платформы', 'Helm refuses and does not upgrade the platform release'), bi('Противоречия шаблон не проверяет и пакет не создаёт.', 'The template does not check for a contradiction; it does not create the package.')],
     ),
     ['cozy.bundles'],
@@ -30,8 +30,8 @@ export const CATALOG_QUIZ: QuizItem[] = [
     'cozy.q.c2-cat-keep',
     bi('Платформенная команда внесла `cozystack.nats-application` в `bundles.disabledPackages`, и HelmRelease `cozystack-platform` обновился. Что через четыре минуты покажет `kubectl api-resources --api-group=apps.cozystack.io | grep -i nats`?', 'The platform team added `cozystack.nats-application` to `bundles.disabledPackages`, and the HelmRelease `cozystack-platform` was upgraded. What does `kubectl api-resources --api-group=apps.cozystack.io | grep -i nats` show four minutes later?'),
     options(
-      [bi('Строку `natses … NATS`: вид на месте', 'The line `natses … NATS`: the kind is in place'), bi('Package несёт аннотацию `helm.sh/resource-policy: keep`, поэтому Helm перестал им управлять, но не удалил. Пакет, его HelmRelease и вид остались.', 'The Package carries the annotation `helm.sh/resource-policy: keep`, so Helm stopped managing it but did not delete it. The package, its HelmRelease and the kind stayed.')],
-      [bi('Пустой вывод: вид исчез', 'Empty output: the kind is gone'), bi('Так будет только после того, как объект Package удалят руками.', 'That happens only after the Package object is deleted by hand.')],
+      [bi('Строку `natses … NATS`, потому что вид на месте', 'The line `natses … NATS`, because the kind is in place'), bi('Package несёт аннотацию `helm.sh/resource-policy: keep`, поэтому Helm перестал им управлять, но не удалил. Пакет, его HelmRelease и вид остались.', 'The Package carries the annotation `helm.sh/resource-policy: keep`, so Helm stopped managing it but did not delete it. The package, its HelmRelease and the kind stayed.')],
+      [bi('Пустой вывод, потому что вид исчез', 'Empty output, because the kind is gone'), bi('Так будет только после того, как объект Package удалят руками.', 'That happens only after the Package object is deleted by hand.')],
       [bi('Ошибку: API-сервер не отвечает, пока пакет удаляется', 'An error: the API server does not answer while the package is being deleted'), bi('Ничего не удаляется, и API-сервер отвечает как обычно.', 'Nothing is being deleted, and the API server answers as usual.')],
     ),
     ['cozy.keep-policy'],
@@ -115,7 +115,7 @@ export const catalog: Lesson = {
     figure('route', ROUTE),
     text(
       'bundles',
-      'Какие пакеты создаёт платформа, решают [[cozy.bundles|списки пакетов]] `bundles.enabledPackages` и `bundles.disabledPackages` пакета платформы. Пакеты из набора варианта создаются, если их нет в `disabledPackages`. Необязательные пакеты, такие как `cozystack.vm-default-images`, создаются, только если они есть в `enabledPackages` и при этом нет в `disabledPackages`. Поэтому пакет, внесённый в оба списка, не создаётся: выключение побеждает включение.',
+      'Какие пакеты создаёт платформа, решают [[cozy.bundles|списки пакетов]] `bundles.enabledPackages` и `bundles.disabledPackages` пакета платформы. Пакеты из набора варианта создаются, если их нет в `disabledPackages`. Необязательные пакеты, такие как `cozystack.vm-default-images`, создаются, только если они есть в `enabledPackages` и при этом нет в `disabledPackages`. Поэтому пакет, внесённый в оба списка, не создаётся, и выключение побеждает включение.',
       'Which packages the platform creates is decided by the [[cozy.bundles|package lists]] `bundles.enabledPackages` and `bundles.disabledPackages` of the platform package. Packages of the variant’s set are created unless they are in `disabledPackages`. Optional packages such as `cozystack.vm-default-images` are created only if they are in `enabledPackages` and not in `disabledPackages`. So a package in both lists is not created: switching off beats switching on.',
     ),
     quiz('check-bundles', 'cozy.q.c2-cat-wins'),

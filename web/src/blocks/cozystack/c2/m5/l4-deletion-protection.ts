@@ -80,7 +80,7 @@ vmdisk.apps.cozystack.io "blank" deleted from tenant-root namespace`;
 export const deletionProtection: Lesson = {
   id: `${BLOCK}.deletion-protection`,
   block: BLOCK,
-  title: bi('Защита от удаления: что защищено и как защитить объект клиента', 'Deletion protection: what is protected and how to protect a customer’s object'),
+  title: bi('Защита от удаления, и как защитить объект клиента', 'Deletion protection, and how to protect a customer’s object'),
   summary: bi(
     'Защиту от удаления в Cozystack 1.8.0 даёт одна политика `cozystack-no-delete-guardrail`, которая отклоняет удаление любого объекта с меткой `platform.cozystack.io/no-delete=true`. По умолчанию метку несут только корневые пространства имён, HelmRelease `tenant-root` и два CRD, а приложение клиента защищают той же меткой на объекте приложения.',
     'Deletion protection in Cozystack 1.8.0 comes from one policy, `cozystack-no-delete-guardrail`, which rejects deleting any object labelled `platform.cozystack.io/no-delete=true`. By default only the root namespaces, the HelmRelease `tenant-root` and two CRDs carry the label, and a customer’s application is protected with the same label on the application object.',
