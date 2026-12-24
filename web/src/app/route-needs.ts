@@ -54,6 +54,7 @@ export function routeNeeds(r: Route, lookup: NeedLookup): Need {
     case 'home':
     case 'professions':
     case 'projects':
+    case 'workshops':
     case 'track':
     case 'courses':
       return { kind: 'manifest' };

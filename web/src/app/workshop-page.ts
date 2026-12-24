@@ -28,6 +28,7 @@ const notFound = (): Page => ({ el: emptyState(UI.notFound, undefined, { label: 
 const crumbs = (p: Product, here?: string) =>
   h('nav.crumbs', {},
     h('a', { href: href({ name: 'home' }) }, t(bi('Начало', 'Start'))), ' › ',
+    h('a', { href: href({ name: 'workshops' }) }, t(bi('Воркшопы', 'Workshops'))), ' › ',
     here ? h('a', { href: href({ name: 'workshop', id: p.id }) }, t(p.title)) : t(p.title),
     ...(here ? [' › ', here] : []));
 

@@ -1,4 +1,4 @@
-// The top bar in a browser. On a wide window the brand, the four text links and
+// The top bar in a browser. On a wide window the brand, the six text links and
 // the tools share one row; narrower, the links take a row of their own, and on a
 // phone they keep only their icons. At every width, in both languages and both
 // themes, nothing overlaps, nothing leaves the window and the page does not
@@ -11,11 +11,11 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const SHOTS = process.env.SHOTS;
-// The widths the owner checks, plus both sides of each breakpoint (520 and 1000 px).
-const WIDTHS = [320, 360, 390, 414, 519, 520, 641, 768, 900, 999, 1000, 1024, 1180, 1440];
-const ONE_ROW = 1000;
-const LABELS = 520;
-const NAV = ['/professions', '/courses', '/projects', '/sandbox', '/review'];
+// The widths the owner checks, plus both sides of each breakpoint (680 and 1180 px).
+const WIDTHS = [320, 360, 390, 414, 520, 641, 679, 680, 768, 900, 1000, 1024, 1179, 1180, 1280, 1440];
+const ONE_ROW = 1180;
+const LABELS = 680;
+const NAV = ['/professions', '/courses', '/workshops', '/projects', '/sandbox', '/review'];
 const NAMES = {
   ru: { messages: 'Мои сообщения', settings: 'Настройки' },
   en: { messages: 'My messages', settings: 'Settings' },
@@ -127,6 +127,22 @@ test('the «?» link opens the help page, and the footer links to it', async ({ 
   await open(page, '#/courses', 'ru');
   await page.locator('footer .foot-links a[href$="/about"]').click();
   await expect(page).toHaveURL(/\/(?:ru|en)\/about$/);
+});
+
+test('the Workshops tab leads to the list of workshops and stays lit on a workshop', async ({ page }) => {
+  for (const lang of ['ru', 'en'] as const) {
+    await open(page, '#/courses', lang);
+    const tab = page.locator(`.topnav a.nav-link[href="/${lang}/workshops"]`);
+    await expect(tab).toHaveText(lang === 'ru' ? 'Воркшопы' : 'Workshops');
+    await tab.click();
+    await expect(page).toHaveURL(new RegExp(`/${lang}/workshops$`));
+    await expect(page.locator('main#main h1')).toHaveText(lang === 'ru' ? 'Воркшопы' : 'Workshops');
+    await expect(tab).toHaveAttribute('aria-current', 'page');
+    await page.locator(`main a.catalog-tile[href="/${lang}/workshop/kubernetes-in-90-minutes"]`).click();
+    await expect(page).toHaveURL(new RegExp(`/${lang}/workshop/kubernetes-in-90-minutes$`));
+    await expect(tab).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator(`main nav.crumbs a[href="/${lang}/workshops"]`)).toHaveCount(1);
+  }
 });
 
 test('screenshots of the top bar', async ({ page }) => {
