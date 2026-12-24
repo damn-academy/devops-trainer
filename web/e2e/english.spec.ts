@@ -37,7 +37,7 @@ for (const [label, width, lang] of [['desktop', 1366, 'ru'], ['phone', 390, 'ru'
       await expect(page.locator('.track-level.coming')).toHaveCount(5);
       await shot(page, `${label}-02-track`);
       await page.locator('a.course-card[href$="/course/en-b1"]').click();
-      await expect(page.locator('.course-module:not(.coming) a.course-card[href*="/lesson/"]')).toHaveCount(44);
+      await expect(page.locator('.course-module:not(.coming) a.course-card[href*="/lesson/"]')).toHaveCount(53);
       await shot(page, `${label}-03-course-b1`);
     });
 
@@ -289,5 +289,35 @@ test.describe('module 4, round of 17.12.2026', () => {
     await write.locator('textarea.lw-text').fill('If I could live anywhere for a year, I would live in Lisbon because I love the light, the river and the old streets. I would walk a lot, learn Portuguese and work from a small café every morning. I would miss my friends and my family, and I wish I had more holidays in my normal life. If my boss agrees, I will work from Lisbon for one week next spring.');
     await write.getByRole('button', { name: 'Проверить текст' }).click();
     await expect(write.locator('.lw-checks')).not.toContainText('will стоит в части с if');
+  });
+});
+
+// Module 7, "Guessing": the certainty scale, the slips of the writing check and the module check.
+test.describe('module 7', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('dt.lang', 'ru'));
+    await page.setViewportSize({ width: 1366, height: 900 });
+  });
+
+  test('the certainty scale starts with the question and hides the time switch in the lesson about now', async ({ page }) => {
+    await page.goto('/#/lesson/en-b1.must-might-cant');
+    await expect(page.getByText('О каком времени догадка', { exact: true })).toHaveCount(0);
+    await page.locator('[data-dx-key="fwd"]').first().click();
+    await expect(page.locator('.dx-caption').first()).toContainText('Вы заметили первую улику');
+  });
+
+  test('the writing check names mustn’t in a guess', async ({ page }) => {
+    await page.goto('/#/lesson/en-b1.writing-m7');
+    const write = page.locator('.lang-write');
+    await write.locator('textarea.lw-text').fill('Hi Kim! There’s a small box with a red ribbon on my desk and a note from “A.” It mustn’t be from Alex, because he only fixed my laptop and I already said thank you. It must be from Anna. She left the company on Friday, and she sat next to me all year. She might have left it on Friday evening, when everybody had gone home. I bet there are chocolates inside! See you, Sam');
+    await write.getByRole('button', { name: 'Проверить текст' }).click();
+    await expect(write.locator('.lw-checks')).toContainText('mustn’t означает запрет');
+  });
+
+  test('the module check has two listening questions without a transcript', async ({ page }) => {
+    await page.goto('/#/exam/en-b1.m7.check');
+    await page.getByRole('button', { name: 'Экзамен', exact: true }).click();
+    await expect(page.locator('.ex2-listen-how')).toHaveCount(2);
+    await expect(page.locator('.au-player').first().getByRole('button', { name: 'Показать текст' })).toHaveCount(0);
   });
 });
