@@ -369,6 +369,7 @@ export const execModel = defineModel<P>({
       });
       return steps;
     }
+    const ex = p.form === 'exec';
     if (p.form === 'exec') {
       steps.push({
         id: 'noexec-fork',
@@ -398,25 +399,25 @@ export const execModel = defineModel<P>({
       steps.push({
         id: 'redir-fail',
         label: '>',
-        caption: bi('Копия оболочки пытается открыть файл `/root/list.txt` для записи, но система отказывает, потому что писать в `/root` вам нельзя. До загрузки программы `ls` дело так и не дошло.', 'The copy of the shell tries to open `/root/list.txt` for writing, but the system refuses, because you may not write into `/root`. Loading the program `ls` never happened.'),
+        caption: ex ? bi('Оболочка пытается открыть файл `/root/list.txt` для записи, но система отказывает, потому что писать в `/root` вам нельзя. До загрузки программы `ls` дело так и не дошло.', 'The shell tries to open `/root/list.txt` for writing, but the system refuses, because you may not write into `/root`. Loading the program `ls` never happened.') : bi('Копия оболочки пытается открыть файл `/root/list.txt` для записи, но система отказывает, потому что писать в `/root` вам нельзя. До загрузки программы `ls` дело так и не дошло.', 'The copy of the shell tries to open `/root/list.txt` for writing, but the system refuses, because you may not write into `/root`. Loading the program `ls` never happened.'),
         focus: ['e-redirect', 'child'],
         reveal: ['file', 'e-redirect'],
-        say: { child: bi('Копия оболочки пытается открыть файл /root/list.txt и получает отказ.', 'The copy of the shell tries to open /root/list.txt and is refused.') },
+        say: { child: ex ? bi('Оболочка пытается открыть файл /root/list.txt и получает отказ.', 'The shell tries to open /root/list.txt and is refused.') : bi('Копия оболочки пытается открыть файл /root/list.txt и получает отказ.', 'The copy of the shell tries to open /root/list.txt and is refused.') },
         states: { child: 'err', 'e-redirect': 'err', file: 'err' },
         values: { file: '/root/list.txt' },
         metrics: m({ checked: n.checked, forks: n.forks, status: 1 }),
-        broken: { at: 'e-redirect', message: 'bash: /root/list.txt: Permission denied', caption: bi('Перенаправление выполняет копия оболочки до запуска программы. Поэтому сообщение об ошибке начинается со слова bash, а не ls, и по этому признаку такую поломку узнают в жизни: программа даже не запускалась.', 'The copy of the shell does the redirection before the program starts. That is why the error message starts with bash, not ls, and this is how you recognise the break in real life: the program never even started.') },
+        broken: { at: 'e-redirect', message: 'bash: /root/list.txt: Permission denied', caption: ex ? bi('Перенаправление выполняет сама оболочка до того, как превратиться в программу. Поэтому сообщение об ошибке начинается со слова bash, а не ls, и по этому признаку такую поломку узнают в жизни: программа даже не запускалась.', 'The shell itself does the redirection before it turns into the program. That is why the error message starts with bash, not ls, and this is how you recognise the break in real life: the program never even started.') : bi('Перенаправление выполняет копия оболочки до запуска программы. Поэтому сообщение об ошибке начинается со слова bash, а не ls, и по этому признаку такую поломку узнают в жизни: программа даже не запускалась.', 'The copy of the shell does the redirection before the program starts. That is why the error message starts with bash, not ls, and this is how you recognise the break in real life: the program never even started.') },
       });
       return steps;
     }
     steps.push({
       id: 'redirect',
       label: '>',
-      caption: bi('Копия открывает файл `list.txt`, стирает его прежнее содержимое и подключает его на место потока 1. С этого момента всё, что программа напечатает, попадёт в файл, а не на экран.', 'The copy opens `list.txt`, erases its old contents and connects it in place of stream 1. From now on everything the program prints goes into the file, not to the screen.'),
+      caption: ex ? bi('Оболочка открывает файл `list.txt`, стирает его прежнее содержимое и подключает его на место своего потока 1. Программа `ls` унаследует этот поток, и её вывод попадёт в файл.', 'The shell opens `list.txt`, erases its old contents and connects it in place of its own stream 1. The program `ls` inherits this stream, so its output goes into the file.') : bi('Копия открывает файл `list.txt`, стирает его прежнее содержимое и подключает его на место потока 1. С этого момента всё, что программа напечатает, попадёт в файл, а не на экран.', 'The copy opens `list.txt`, erases its old contents and connects it in place of stream 1. From now on everything the program prints goes into the file, not to the screen.'),
       focus: ['e-redirect', 'file'],
       reveal: ['file', 'e-redirect'],
       tokens: [{ edge: 'e-redirect', label: bi('поток 1', 'stream 1') }],
-      say: { file: bi('Файл list.txt открыт и очищен, и теперь в него направлен поток вывода копии.', 'list.txt is open and empty, and the copy’s output stream now points to it.') },
+      say: { file: ex ? bi('Файл list.txt открыт и очищен, и в него направлен поток вывода оболочки.', 'list.txt is open and empty, and the shell’s output stream points to it.') : bi('Файл list.txt открыт и очищен, и теперь в него направлен поток вывода копии.', 'list.txt is open and empty, and the copy’s output stream now points to it.') },
       states: { file: 'on' },
       metrics: m({ checked: n.checked, forks: n.forks }),
     });
@@ -424,7 +425,7 @@ export const execModel = defineModel<P>({
       steps.push({
         id: 'exec-fail',
         label: 'exec',
-        caption: bi('Копия просит ядро загрузить программу `/usr/bin/ls`, но у этого файла нет бита x, и ядро отказывает. Оболочка ставит код 126, который означает, что программа найдена, но запустить её нельзя.', 'The copy asks the kernel to load `/usr/bin/ls`, but the file has no x bit, and the kernel refuses. The shell sets code 126, which means the program was found but cannot be run.'),
+        caption: ex ? bi('Оболочка просит ядро загрузить программу `/usr/bin/ls`, но у этого файла нет бита x, и ядро отказывает. Оболочка остаётся собой и ставит код 126, который означает, что программа найдена, но запустить её нельзя.', 'The shell asks the kernel to load `/usr/bin/ls`, but the file has no x bit, and the kernel refuses. The shell stays itself and sets code 126, which means the program was found but cannot be run.') : bi('Копия просит ядро загрузить программу `/usr/bin/ls`, но у этого файла нет бита x, и ядро отказывает. Оболочка ставит код 126, который означает, что программа найдена, но запустить её нельзя.', 'The copy asks the kernel to load `/usr/bin/ls`, but the file has no x bit, and the kernel refuses. The shell sets code 126, which means the program was found but cannot be run.'),
         focus: ['e-exec', 'kernel'],
         reveal: ['e-exec'],
         tokens: [{ edge: 'e-exec', label: 'execve /usr/bin/ls' }],
@@ -439,7 +440,7 @@ export const execModel = defineModel<P>({
     steps.push({
       id: 'exec',
       label: 'exec',
-      caption: fmt(bi('Копия просит ядро заменить её программу на `{f}`. Ядро стирает память копии и загружает новую программу, но номер процесса остаётся прежним, и поток 1 по-прежнему подключён к файлу.', 'The copy asks the kernel to replace its program with `{f}`. The kernel wipes the copy’s memory and loads the new program, but the process number stays the same, and stream 1 is still connected to the file.'), { f: path.found }),
+      caption: fmt(ex ? bi('Оболочка просит ядро заменить её программу на `{f}`. Ядро стирает память оболочки и загружает новую программу, но номер процесса 2210 остаётся прежним, и поток 1 по-прежнему подключён к файлу.', 'The shell asks the kernel to replace its program with `{f}`. The kernel wipes the shell’s memory and loads the new program, but process number 2210 stays the same, and stream 1 is still connected to the file.') : bi('Копия просит ядро заменить её программу на `{f}`. Ядро стирает память копии и загружает новую программу, но номер процесса остаётся прежним, и поток 1 по-прежнему подключён к файлу.', 'The copy asks the kernel to replace its program with `{f}`. The kernel wipes the copy’s memory and loads the new program, but the process number stays the same, and stream 1 is still connected to the file.'), { f: path.found }),
       focus: ['e-exec', 'child'],
       reveal: ['e-exec', 'kernel'],
       tokens: [{ edge: 'e-exec', label: `execve ${path.found}` }],
@@ -526,6 +527,8 @@ export const execModel = defineModel<P>({
     const st = (s: Step[]) => s[s.length - 1]?.metrics ?? {};
     if (change.kind === 'break') {
       if (!change.on) return bi('Поломку убрали, и команда снова проходит весь путь до нового приглашения.', 'The break is removed, and the command again goes all the way to a new prompt.');
+      if (change.id === 'no-x' && b.form === 'exec') return bi('Без бита x ядро отказывает при загрузке программы. Вывод оболочки к этому моменту уже направлен в файл, но программа не загружена, оболочка остаётся собой, и код завершения равен 126.', 'Without the x bit the kernel refuses to load the program. By then the shell’s output already points to the file, but the program is not loaded, the shell stays itself, and the exit code is 126.');
+      if (change.id === 'redirect' && b.form === 'exec') return bi('Ошибка перенаправления возникает в самой оболочке до загрузки программы, поэтому сообщение об ошибке пишет bash, а не ls.', 'The redirection error happens in the shell itself before the program is loaded, so the error message comes from bash, not from ls.');
       if (change.id === 'no-x') return bi('Без бита x ядро отказывает при загрузке программы. Копия оболочки к этому моменту уже создана и вывод уже направлен в файл, но программа не загружена, и код завершения равен 126.', 'Without the x bit the kernel refuses to load the program. By then the copy of the shell exists and the output already points to the file, but the program is not loaded, and the exit code is 126.');
       if (change.id === 'redirect') return bi('Ошибка перенаправления возникает в копии оболочки до загрузки программы, поэтому сообщение об ошибке пишет bash, а не ls.', 'The redirection error happens in the copy of the shell before the program is loaded, so the error message comes from bash, not from ls.');
       return bi('Родитель не забрал код завершения, и от процесса осталась строка в таблице процессов, которую называют зомби.', 'The parent did not collect the exit code, and a line called a zombie is left of the process in the process table.');
