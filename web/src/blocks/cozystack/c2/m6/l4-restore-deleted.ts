@@ -145,7 +145,7 @@ export const restoreDeleted: Lesson = {
     'Backups survive the deletion of an application, but they can be restored only into an existing application. So a deleted database is first ordered empty with the same values, you wait until it is ready and only then create a RestoreJob, which purges the target and loads the backup into it. A point-in-time restore is set with the field `options.recoveryTime`.',
   ),
   introduces: ['cozy.restore-target'],
-  uses: ['cozy.restore-job', 'cozy.backup-job', 'cozy.pitr', 'cozy.cnpg'],
+  uses: ['cozy.restore-job', 'cozy.backup-job', 'cozy.pitr'],
   tier: 'core',
   minutes: 25,
   verifiedVersion: VERIFIED,
