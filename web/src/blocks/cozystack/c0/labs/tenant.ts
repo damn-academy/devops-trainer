@@ -38,7 +38,7 @@ export const tenant: CozyLab = {
       body: [
         bi(
           'Тенант — это приложение каталога, как и база данных, поэтому его заказывают тем же способом. В домашней папке лежит заготовка манифеста `tenant-academy.yaml`: в ней тенант `academy` создаётся в пространстве имён `tenant-root`, то есть внутри корневого тенанта, а значения квоты `resourceQuotas` оставлены пустыми. Откройте файл в редакторе командой `nano tenant-academy.yaml` и впишите квоту, о которой просит команда: восемь процессоров (`"8"`), 16 ГиБ памяти (`16Gi`) и 60 ГиБ хранилища (`60Gi`). Сохраните файл сочетанием Ctrl+S и выйдите из редактора сочетанием Ctrl+X.',
-          'A tenant is a catalog application, just like a database, so it is ordered the same way. Your home folder has a draft manifest, `tenant-academy.yaml`: it creates the `academy` tenant in the `tenant-root` namespace, that is, inside the root tenant, and leaves the values of `resourceQuotas` empty. Open the file in the editor with `nano tenant-academy.yaml` and fill in the quota the team asks for: eight CPUs (`"8"`), 16 GiB of memory (`16Gi`) and 60 GiB of storage (`60Gi`). Save the file with Ctrl+S and leave the editor with Ctrl+X.',
+          'A tenant is a catalog application, just like a database, so it is ordered the same way. Your home directory has a draft manifest, `tenant-academy.yaml`: it creates the `academy` tenant in the `tenant-root` namespace, that is, inside the root tenant, and leaves the values of `resourceQuotas` empty. Open the file in the editor with `nano tenant-academy.yaml` and fill in the quota the team asks for: eight CPUs (`"8"`), 16 GiB of memory (`16Gi`) and 60 GiB of storage (`60Gi`). Save the file with Ctrl+S and leave the editor with Ctrl+X.',
         ),
         bi(
           'Отправьте манифест командой `kubectl apply -f tenant-academy.yaml` и следите за готовностью командой `kubectl get tenants.apps.cozystack.io -n tenant-root`: через несколько секунд у `academy` в столбце READY появится True. Если оставить поле пустым, API откажет и назовёт поле, которое не прошло проверку. Тот же тенант можно создать и в консоли, в каталоге или на странице тенантов, задав те же значения квоты.',
@@ -99,7 +99,7 @@ export const tenant: CozyLab = {
       body: [
         bi(
           'Теперь посмотрите на тенант глазами его администратора. В строке «Работать как» над консолью выберите `erin@example.org`, администратора тенанта academy, и попробуйте создать дочерний тенант из второй заготовки: `kubectl apply -f tenant-teama.yaml`. Роль `cozy:tenant:admin` разрешает заказывать приложения, но не тенанты, поэтому API ответит ошибкой Forbidden ещё до проверки полей.',
-          'Now look at the tenant through its administrator’s eyes. In the Act as bar above the console, choose `erin@example.org`, the administrator of the academy tenant, and try to create a child tenant from the second draft: `kubectl apply -f tenant-teama.yaml`. The `cozy:tenant:admin` role allows ordering applications but not tenants, so the API responds with a Forbidden error before it checks any field.',
+          'Now look at the tenant through its administrator’s eyes. In the “Act as” bar above the console, choose `erin@example.org`, the administrator of the academy tenant, and try to create a child tenant from the second draft: `kubectl apply -f tenant-teama.yaml`. The `cozy:tenant:admin` role allows ordering applications but not tenants, so the API responds with a Forbidden error before it checks any field.',
         ),
         bi(
           'Дочерние тенанты создаёт суперадминистратор. Выберите `dana@example.org`, суперадминистратора academy, и допишите в `tenant-teama.yaml` квоту команды teama: два процессора и 4 ГиБ памяти. Хранилище в этой квоте не указано, поэтому teama будет пользоваться хранилищем academy вместе с ней. Отправьте манифест той же командой и выведите все тенанты командой `kubectl get tenants.apps.cozystack.io -n tenant-academy`. Пространство имён нового тенанта называется `tenant-academy-teama`: имя дочернего тенанта приписывается к имени родителя.',
@@ -110,7 +110,7 @@ export const tenant: CozyLab = {
         {
           id: 'forbidden',
           text: bi('Администратор тенанта получил отказ при создании дочернего тенанта', 'The tenant administrator was rejected when creating a child tenant'),
-          hint: bi('Выберите erin@example.org в строке «Работать как» и наберите `kubectl apply -f tenant-teama.yaml`.', 'Choose erin@example.org in the Act as bar and type `kubectl apply -f tenant-teama.yaml`.'),
+          hint: bi('Выберите erin@example.org в строке «Работать как» и наберите `kubectl apply -f tenant-teama.yaml`.', 'Choose erin@example.org in the “Act as” bar and type `kubectl apply -f tenant-teama.yaml`.'),
           check: (f) =>
             f.c.typed.some((t) => t.who === 'academy-admin' && t.exit !== 0 && /\b(apply|create)\b/.test(t.line) && /forbidden/i.test(t.out) && /"tenants"/.test(t.out)) &&
             !f.c.apps.some((a) => a.kind === 'Tenant' && a.ns === 'tenant-academy' && a.createdBy === 'erin@example.org'),
@@ -138,7 +138,7 @@ export const tenant: CozyLab = {
         ),
         bi(
           'В домашней папке лежит манифест `tenant-toobig.yaml`: тенант `toobig` просит 20 процессоров и 64 ГиБ памяти, то есть больше, чем есть у academy. От имени `dana@example.org` отправьте его командой `kubectl apply -f tenant-toobig.yaml`. Cozystack проверяет квоту при приёме заказа, поэтому API откажет сразу и не создаст ни тенант, ни HelmRelease. В сообщении об ошибке сказано, сколько осталось у academy, сколько уже отдано дочерним тенантам и сколько занято её приложениями.',
-          'Your home folder has the manifest `tenant-toobig.yaml`: The `toobig` tenant asks for 20 CPUs and 64 GiB of memory, which is more than academy has. As `dana@example.org`, send it with `kubectl apply -f tenant-toobig.yaml`. Cozystack checks the quota when it accepts the order, so the API rejects at once and creates neither the tenant nor a HelmRelease. The error message says how much academy has left, how much is already given to child tenants and how much its applications use.',
+          'Your home directory has the manifest `tenant-toobig.yaml`: The `toobig` tenant asks for 20 CPUs and 64 GiB of memory, which is more than academy has. As `dana@example.org`, send it with `kubectl apply -f tenant-toobig.yaml`. Cozystack checks the quota when it accepts the order, so the API rejects at once and creates neither the tenant nor a HelmRelease. The error message says how much academy has left, how much is already given to child tenants and how much its applications use.',
         ),
         bi(
           'Последнюю задачу решите сами. Учебной команде нужен ещё один тенант, `teamb`, с квотой в один процессор и 2 ГиБ памяти. Напишите его манифест и создайте тенант от имени суперадминистратора. Эта квота тоже вычтется из квоты academy, и если запросить больше, чем осталось, API ответит тем же отказом, что и на `toobig`.',
@@ -148,7 +148,7 @@ export const tenant: CozyLab = {
       goals: [
         {
           id: 'allocated',
-          text: bi('Объект tenant-quota-allocated тенанта teama найден', 'The `tenant-quota-allocated` object of tenant `teama` is found'),
+          text: bi('Объект tenant-quota-allocated тенанта teama найден', 'You found the `tenant-quota-allocated` object of the teama tenant'),
           hint: bi('Наберите `kubectl get resourcequota -n tenant-academy-teama`.', 'Type `kubectl get resourcequota -n tenant-academy-teama`.'),
           check: (f) => !!teama(f.c)?.allocatedQuota?.['requests.storage'] && !!typedOk(f.c, /tenant-academy-teama/, ['tenant-quota-allocated']),
         },

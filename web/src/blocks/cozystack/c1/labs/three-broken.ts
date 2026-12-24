@@ -128,7 +128,7 @@ export const threeBroken: CozyLab = {
       goals: [
         {
           id: 'redis-cause-read',
-          text: bi('Причина найдена в событиях тенанта', 'The cause is found in the tenant’s events'),
+          text: bi('Причина найдена в событиях тенанта', 'You found the cause in the tenant’s events'),
           hint: bi('Подов у приложения нет. Кто и почему отказался их создавать, записано в событиях пространства имён.', 'The application has no pods. Who prevented their creation, and why, is written in the namespace’s events.'),
           // The refusal of sessions' pods, not one an earlier lab left in the events.
           check: (f) => !!typedIn(f.c, 'platform', /\b(get\s+(events?|ev)\b|events\b|describe\b)/, (t) => t.exit === 0 && academy(t.who) && /redis-sessions.*exceeded quota|exceeded quota.*redis-sessions/.test(t.out)),
@@ -159,7 +159,7 @@ export const threeBroken: CozyLab = {
       goals: [
         {
           id: 'disk-cause-read',
-          text: bi('След найден на графике тома и в журнале базы', 'The trace is found on the volume chart and in the database’s log'),
+          text: bi('След найден на графике тома и в журнале базы', 'You found the trace on the volume chart and in the database’s log'),
           hint: bi('Откройте графики `tenant-academy/postgres-reports` на вкладке «Мониторинг» и найдите в журнале этой базы на странице «Logs» консоли запись об отказе записи.', 'Open the charts of `tenant-academy/postgres-reports` on the Monitoring tab, and find the record of the rejected write in this database’s log on the console’s Logs page.'),
           // The part asks for both: the chart shows the volume full, the log says why writes fail
           // (final pass, 18.12.2026: picking the application alone was enough before).
@@ -192,7 +192,7 @@ export const threeBroken: CozyLab = {
       goals: [
         {
           id: 'cred-cause-read',
-          text: bi('Найдено, что причиной сбоя стал отозванный пароль пользователя web', 'The cause is found, and it is the revoked password of `web`'),
+          text: bi('Найдено, что причиной сбоя стал отозванный пароль пользователя web', 'You found the cause, and it is the revoked password of `web`'),
           hint: bi('Журнал пода фронтенда читают в кластере front, а состояние пароля показывает список Credential тенанта.', 'A frontend pod’s log is read in the front cluster, and the state of a password is in the tenant’s list of Credentials.'),
           // The goal names the revoked password, so it wants the Credential's state, after a sign of the failed
           // login in a log (personas C1 round 2: reading the log alone counted).
@@ -205,7 +205,7 @@ export const threeBroken: CozyLab = {
           text: bi('Для пользователя web выдан новый пароль', 'A new password is minted for the `web` user'),
           hint: bi(
             'Новый пароль выдаёт подресурс `mint` объекта Credential, а тело запроса уже лежит в файле `credential-request.json` в домашней папке: `kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-orders.web/mint -f credential-request.json`. Новый пароль будет в поле `status.password` ответа.',
-            'The subresource `mint` of the Credential mints a password, and the request body is already in the `credential-request.json` file in the home folder: `kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-orders.web/mint -f credential-request.json`. The new password is in the `status.password` field of the response.',
+            'The subresource `mint` of the Credential mints a password, and the request body is already in the `credential-request.json` file in the home directory: `kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-orders.web/mint -f credential-request.json`. The new password is in the `status.password` field of the response.',
           ),
           check: (f) => { const w = web(f.c); return !!w && w.state === 'Minted' && w.revokes >= 1; },
         },

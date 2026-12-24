@@ -65,7 +65,7 @@ export const redisCache: CozyLab = {
       body: [
         bi(
           'Вы работаете как `erin@example.org`, администратор тенанта academy. В домашней папке лежит заготовка `redis-cache.yaml`: Redis `cache`, у которого не заполнены число экземпляров с данными `replicas` и размер тома `size`. Откройте её командой `nano redis-cache.yaml`, впишите два экземпляра (`2`) и том 1 ГиБ (`1Gi`) и сохраните файл. Отправьте заказ командой `kubectl apply -f redis-cache.yaml`.',
-          'You work as `erin@example.org`, the administrator of the academy tenant. Your home folder has a draft, `redis-cache.yaml`: Redis `cache` with the number of data instances `replicas` and the volume size `size` left empty. Open it with `nano redis-cache.yaml`, fill in two instances (`2`) and a 1 GiB volume (`1Gi`), and save the file. Send the order with `kubectl apply -f redis-cache.yaml`.',
+          'You work as `erin@example.org`, the administrator of the academy tenant. Your home directory has a draft, `redis-cache.yaml`: Redis `cache` with the number of data instances `replicas` and the volume size `size` left empty. Open it with `nano redis-cache.yaml`, fill in two instances (`2`) and a 1 GiB volume (`1Gi`), and save the file. Send the order with `kubectl apply -f redis-cache.yaml`.',
         ),
         bi(
           'Следите за приложением командой `kubectl get redis.apps.cozystack.io -n tenant-academy cache -w`. Цель засчитывается, когда в строке `cache` оба столбца, READY и WORKLOADS, покажут True. Наблюдение останавливает Ctrl+C.',
@@ -110,13 +110,13 @@ export const redisCache: CozyLab = {
       goals: [
         {
           id: 'pods',
-          text: bi('Найдены поды с данными и поды Sentinel', 'The data pods and the Sentinel pods are found'),
+          text: bi('Найдены поды с данными и поды Sentinel', 'You found the data pods and the Sentinel pods'),
           hint: bi('Наберите `kubectl get pods -n tenant-academy`.', 'Type `kubectl get pods -n tenant-academy`.'),
           check: (f) => !!typedOk(f.c, /\bget\s+(pods?|po)\b/, ['rfr-redis-cache-', 'rfs-redis-cache-']),
         },
         {
           id: 'password',
-          text: bi('Пароль Redis прочитан через tenantsecrets', 'The Redis password is read through `tenantsecrets`'),
+          text: bi('Пароль Redis прочитан через tenantsecrets', 'You read the Redis password through `tenantsecrets`'),
           hint: bi('Наберите `kubectl get tenantsecret -n tenant-academy redis-cache-auth -o jsonpath=\'{.data.password}\' | base64 -d`.', 'Type `kubectl get tenantsecret -n tenant-academy redis-cache-auth -o jsonpath=\'{.data.password}\' | base64 -d`.'),
           check: (f) => !!typedOk(f.c, /\bget\s+tenantsecrets?(\.core\.cozystack\.io)?\b.*redis-cache-auth/),
         },

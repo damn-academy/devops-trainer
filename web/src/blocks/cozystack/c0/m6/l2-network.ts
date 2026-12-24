@@ -60,7 +60,7 @@ export const NET_QUIZ: QuizItem[] = [
     ),
     options(
       [bi('В консоли, на странице журналов тенанта или приложения', 'In the console, on the logs page of the tenant or the application'), bi('С версии 1.8 консоль показывает журналы через прокси, который проверяет права пользователя, а команда `kubectl logs` не разрешена ни одному уровню доступа тенанта.', 'Since 1.8 the console shows logs through a proxy that checks the user’s permissions, while no tenant access level may use `kubectl logs`.')],
-      [bi('Попросить уровень `super-admin`: с ним `kubectl logs` заработает', 'Ask for the `super-admin` level: with it `kubectl logs` will work'), bi('Журналы подов через API Kubernetes не читает ни один уровень тенанта, включая `super-admin`.', 'No tenant level reads pod logs through the Kubernetes API, `super-admin` included.')],
+      [bi('Попросить уровень `super-admin`: с ним `kubectl logs` заработает', 'Ask for the `super-admin` access level: with it `kubectl logs` will work'), bi('Журналы подов через API Kubernetes не читает ни один уровень тенанта, включая `super-admin`.', 'No tenant level reads pod logs through the Kubernetes API, `super-admin` included.')],
       [bi('Зайти на узел по SSH и прочитать файл журнала контейнера', 'Log in to the node over SSH and read the container’s log file'), bi('На узлах Talos нет SSH, а у пользователя тенанта нет доступа к узлам.', 'Talos nodes have no SSH, and a tenant user has no access to the nodes.')],
     ),
     ['cozy.tenant-monitoring', 'cozy.access-level'],

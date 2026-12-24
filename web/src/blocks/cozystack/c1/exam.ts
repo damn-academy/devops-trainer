@@ -279,7 +279,7 @@ const EXAM_QUIZ: QuizItem[] = [
     options(
       [bi('Исправляет значения, о которых говорит проверка, и ждёт повторной установки', 'Fixes the values the check names and waits for the install to be retried'), bi('Helm-контроллер сам повторяет установку, когда значения приложения изменились, поэтому пересоздавать ничего не нужно.', 'The Helm controller retries the install by itself once the application’s values change, so nothing has to be recreated.')],
       [bi('Удаляет HelmRelease, чтобы платформа создала его заново', 'Deletes the HelmRelease so that the platform creates it again'), bi('HelmRelease роли тенанта не видят, и удалять его нечем; причина при этом в значениях, а не в самом релизе.', 'The tenant roles cannot see the HelmRelease, so there is nothing to delete it with; and the cause is in the values, not in the release itself.')],
-      [bi('Просит родительский тенант увеличить квоту для Redis', 'Asks the parent tenant to raise the quota for Redis'), bi('Нехватку квоты показало бы событие FailedCreate с `exceeded quota`, а здесь отказала проверка чарта.', 'A short quota would show as a FailedCreate event with `exceeded quota`, while here a chart check rejected.')],
+      [bi('Просит родительский тенант увеличить квоту для Redis', 'Asks the parent tenant to raise the quota for Redis'), bi('Нехватку квоты показало бы событие FailedCreate с `exceeded quota`, а здесь отказала проверка чарта.', 'A quota that is too small would show as a FailedCreate event with `exceeded quota`, while here a chart check rejected.')],
     ),
     ['cozy.app-conditions', 'cozy.not-ready-causes'],
   ),
@@ -329,7 +329,7 @@ const EXAM_QUIZ: QuizItem[] = [
       'A tenant administrator (the `admin` level) ordered the Kubernetes application `shop`, and the control plane is ready, but `kubectl get nodes` in the new cluster shows nothing. What has to be done?',
     ),
     options(
-      [bi('Попросить суперадминистратора тенанта заказать группу узлов `shop-<имя>`', 'Ask the tenant’s super-admin to order a node group `shop-<name>`'), bi('Рабочие узлы даёт отдельное приложение KubernetesNodes, и создавать его может только уровень `super-admin`.', 'Worker nodes come from a separate KubernetesNodes application, and only the `super-admin` level may create it.')],
+      [bi('Попросить суперадминистратора тенанта заказать группу узлов `shop-<имя>`', 'Ask the tenant’s super-admin to order a node group `shop-<name>`'), bi('Рабочие узлы даёт отдельное приложение KubernetesNodes, и создавать его может только уровень `super-admin`.', 'Worker nodes come from a separate KubernetesNodes application, and only the `super-admin` access level may create it.')],
       [bi('Дописать в приложение `shop` раздел `nodeGroups` с числом узлов', 'Add a `nodeGroups` section with a node count to the `shop` application'), bi('В Cozystack 1.8 группы узлов задаются не в приложении кластера, а отдельными приложениями KubernetesNodes.', 'In Cozystack 1.8 node groups are not set in the cluster application but as separate KubernetesNodes applications.')],
       [bi('Подождать, пока cluster-autoscaler сам создаст группу узлов', 'Wait until the cluster autoscaler creates a node group by itself'), bi('cluster-autoscaler выбирает число машин внутри существующей группы, а саму группу не создаёт.', 'The cluster autoscaler picks the number of machines inside an existing group and does not create the group itself.')],
     ),
@@ -352,12 +352,12 @@ const EXAM_QUIZ: QuizItem[] = [
     'cozy.q.c1-exam-flux-tenant',
     bi(
       'Kustomization `platform` применяет папку в API-сервер платформы по kubeconfig учётной записи `flux` с ролью `cozy:tenant:admin`. Коллега положил в эту папку манифест дочернего тенанта. Что случится?',
-      'The `platform` Kustomization applies its folder to the platform’s API server with the kubeconfig of the `flux` account, which has the `cozy:tenant:admin` role. A colleague put the manifest of a child tenant into this folder. What happens?',
+      'The `platform` Kustomization applies its directory to the platform’s API server with the kubeconfig of the `flux` account, which has the `cozy:tenant:admin` role. A colleague put the manifest of a child tenant into this directory. What happens?',
     ),
     options(
-      [bi('Kustomization не станет Ready: роль `admin` не разрешает создавать тенанты', 'The Kustomization does not become Ready: the `admin` role does not allow creating tenants'), bi('Flux заказывает от имени своей учётной записи, а дочерние тенанты создаёт только уровень `super-admin`.', 'Flux orders on behalf of its account, and only the `super-admin` level creates child tenants.')],
+      [bi('Kustomization не станет Ready: роль `admin` не разрешает создавать тенанты', 'The Kustomization does not become Ready: the `admin` role does not allow creating tenants'), bi('Flux заказывает от имени своей учётной записи, а дочерние тенанты создаёт только уровень `super-admin`.', 'Flux orders on behalf of its account, and only the `super-admin` access level creates child tenants.')],
       [bi('Flux создаст тенант, потому что применяет всё, что лежит в Git', 'Flux creates the tenant, because it applies everything in Git'), bi('Flux ограничен правами учётной записи из kubeconfig, а у роли `admin` прав на тенанты нет.', 'Flux is limited by the permissions of the account in the kubeconfig, and the `admin` role has no permissions on tenants.')],
-      [bi('Flux пропустит манифест, а остальные объекты папки применит без ошибок', 'Flux skips the manifest and applies the rest of the folder without errors'), bi('Отказ API делает всю сверку неуспешной, и Kustomization показывает его в своём состоянии.', 'The API’s rejection makes the whole reconciliation fail, and the Kustomization shows it in its state.')],
+      [bi('Flux пропустит манифест, а остальные объекты папки применит без ошибок', 'Flux skips the manifest and applies the rest of the directory without errors'), bi('Отказ API делает всю сверку неуспешной, и Kustomization показывает его в своём состоянии.', 'The API’s rejection makes the whole reconciliation fail, and the Kustomization shows it in its state.')],
     ),
     ['cozy.platform-from-git', 'cozy.access-level'],
   ),

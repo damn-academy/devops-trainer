@@ -45,7 +45,7 @@ metadata:
   namespace: flux-system
 spec:
   interval: 1m
-  path: ""                # fill in: the folder ./platform
+  path: ""                # fill in: the directory ./platform
   prune: true
   wait: true
   targetNamespace: ""     # fill in: the tenant's namespace tenant-academy
@@ -98,7 +98,7 @@ export const dbGit: CozyLab = {
   title: bi('База из Git', 'A database from Git'),
   intro: bi(
     'Команда хочет заказывать и базы данных через Git. Вы дадите Flux в кластере `front` уровень доступа `admin` в тенанте academy через kubeconfig сервисной учётной записи, которую завела платформенная команда, направите его на папку `platform` репозитория, закажете коммитом базу `audit`, а затем сами уберёте её из тенанта так, как это делают в GitOps.',
-    'The team wants to order databases through Git as well. You will give Flux in the `front` cluster the access level `admin` in the academy tenant through the kubeconfig of a service account the platform team created, point it at the `platform` folder of the repository, order the `audit` database with a commit, and then remove it from the tenant yourself the GitOps way.',
+    'The team wants to order databases through Git as well. You will give Flux in the `front` cluster the access level `admin` in the academy tenant through the kubeconfig of a service account the platform team created, point it at the `platform` directory of the repository, order the `audit` database with a commit, and then remove it from the tenant yourself the GitOps way.',
   ),
   identity: 'academy-admin',
   panel: 'terminal',
@@ -136,7 +136,7 @@ export const dbGit: CozyLab = {
         ),
         bi(
           'Прочитайте этот kubeconfig в файл: `kubectl get tenantsecrets -n tenant-academy flux-kubeconfig -o jsonpath=\'{.data.kubeconfig}\' | base64 -d > flux.kubeconfig`. Сохраните его в кластере `front` как Secret `academy-kubeconfig` в пространстве имён `flux-system`, положив в ключ `value`: `kubectl --context front create secret generic academy-kubeconfig -n flux-system --from-file=value=flux.kubeconfig`. В этом файле бессрочный токен с правами `admin` в тенанте: им можно удалять приложения и выдавать пароли, поэтому локальную копию сразу удаляют командой `rm flux.kubeconfig`, а Secret в кластере `front` доступен только его администраторам. Затем допишите заготовку `flux-platform.yaml`: папку `./platform`, пространство имён `tenant-academy` и имя Secret. Примените её командой `kubectl --context front apply -f flux-platform.yaml` и проверьте командой `flux get kustomizations --context front`, что Kustomization `platform` стала Ready. Папка пока пустая, поэтому Ready здесь значит только, что Flux прочитал репозиторий и Secret; дошёл ли он до API-сервера платформы, покажет первый заказ в следующей части.',
-          'Read this kubeconfig into a file: `kubectl get tenantsecrets -n tenant-academy flux-kubeconfig -o jsonpath=\'{.data.kubeconfig}\' | base64 -d > flux.kubeconfig`. Save it in the `front` cluster as the `academy-kubeconfig` Secret in the `flux-system` namespace, under the `value` key: `kubectl --context front create secret generic academy-kubeconfig -n flux-system --from-file=value=flux.kubeconfig`. The file holds a token with no expiry and `admin` permissions in the tenant, enough to delete applications and mint passwords, so the local copy is deleted right away with `rm flux.kubeconfig`, and the Secret in the `front` cluster is readable only by its administrators. Then fill in the draft `flux-platform.yaml`: the `./platform` folder, the `tenant-academy` namespace and the Secret’s name. Apply it with `kubectl --context front apply -f flux-platform.yaml` and check with `flux get kustomizations --context front` that the `platform` Kustomization is Ready. The folder is empty for now, so Ready here only means that Flux read the repository and the Secret; whether it reaches the platform’s API server, the first order in the next part shows.',
+          'Read this kubeconfig into a file: `kubectl get tenantsecrets -n tenant-academy flux-kubeconfig -o jsonpath=\'{.data.kubeconfig}\' | base64 -d > flux.kubeconfig`. Save it in the `front` cluster as the `academy-kubeconfig` Secret in the `flux-system` namespace, under the `value` key: `kubectl --context front create secret generic academy-kubeconfig -n flux-system --from-file=value=flux.kubeconfig`. The file holds a token with no expiry and `admin` permissions in the tenant, enough to delete applications and mint passwords, so the local copy is deleted right away with `rm flux.kubeconfig`, and the Secret in the `front` cluster is readable only by its administrators. Then fill in the draft `flux-platform.yaml`: the `./platform` directory, the `tenant-academy` namespace and the Secret’s name. Apply it with `kubectl --context front apply -f flux-platform.yaml` and check with `flux get kustomizations --context front` that the `platform` Kustomization is Ready. The directory is empty for now, so Ready here only means that Flux read the repository and the Secret; whether it reaches the platform’s API server, the first order in the next part shows.',
         ),
       ],
       goals: [
@@ -148,7 +148,7 @@ export const dbGit: CozyLab = {
         },
         {
           id: 'ks-platform',
-          text: bi('Kustomization platform готова и применяет папку в tenant-academy через этот Secret', 'The `platform` Kustomization is ready and applies the folder to `tenant-academy` through this Secret'),
+          text: bi('Kustomization platform готова и применяет папку в tenant-academy через этот Secret', 'The `platform` Kustomization is ready and applies the directory to `tenant-academy` through this Secret'),
           hint: bi('Впишите значения в `flux-platform.yaml` и примените его с kubeconfig кластера front. Если Secret назван иначе или ключ не `value`, в сообщении Ready будет причина.', 'Fill in `flux-platform.yaml` and apply it with the kubeconfig of the front cluster. If the Secret is named otherwise or the key is not `value`, the Ready message gives the reason.'),
           check: (f) => { const k = flux(f.c, 'Kustomization', 'platform'); return !!k?.ready && k.kubeConfigSecret === 'academy-kubeconfig' && k.targetNamespace === NS && /^(\.\/)?platform\/?$/.test(k.path ?? ''); },
         },
@@ -161,7 +161,7 @@ export const dbGit: CozyLab = {
       body: [
         bi(
           'В склонированном репозитории `team` создайте файл `platform/postgres-audit.yaml`: заготовка лежит в домашней папке, скопируйте её командой `cp postgres-audit.yaml team/platform/postgres-audit.yaml` и впишите базу `audit` из одного экземпляра с томом `1Gi`. Пространство имён в файле указывать не нужно, потому что его подставит поле `targetNamespace`. Если репозитория в домашней папке нет, склонируйте его командой `git clone http://git.lab/team.git`, а если он есть, обновите командой `git -C team pull`.',
-          'In the cloned the `team` repository create the `platform/postgres-audit.yaml` file: the draft is in the home folder, copy it with `cp postgres-audit.yaml team/platform/postgres-audit.yaml` and fill in the `audit` database with one instance and a `1Gi` volume. The file needs no namespace, because the `targetNamespace` field fills it in. If the repository is not in the home folder, clone it with `git clone http://git.lab/team.git`, and if it is, update it with `git -C team pull`.',
+          'In the cloned the `team` repository create the `platform/postgres-audit.yaml` file: the draft is in the home directory, copy it with `cp postgres-audit.yaml team/platform/postgres-audit.yaml` and fill in the `audit` database with one instance and a `1Gi` volume. The file needs no namespace, because the `targetNamespace` field fills it in. If the repository is not in the home directory, clone it with `git clone http://git.lab/team.git`, and if it is, update it with `git -C team pull`.',
         ),
         bi(
           'Сделайте коммит и отправьте его: `git -C team add platform/postgres-audit.yaml`, `git -C team commit -m "Order the audit database"`, `git -C team push`. Следите за приложением в тенанте командой `kubectl get postgreses.apps.cozystack.io -n tenant-academy -w`, пока READY и WORKLOADS не станут True. Если не хотите ждать сверку, запустите её командой `flux reconcile kustomization platform --with-source --context front`.',
@@ -172,7 +172,7 @@ export const dbGit: CozyLab = {
         {
           id: 'committed',
           text: bi('На ветке main есть файл platform/postgres-audit.yaml с базой audit', 'The `main` branch has the `platform/postgres-audit.yaml` file with the `audit` database'),
-          hint: bi('Впишите значения в файл в папке `team/platform`, сделайте коммит и `git push`.', 'Fill in the file in the `team/platform` folder, commit and `git push`.'),
+          hint: bi('Впишите значения в файл в папке `team/platform`, сделайте коммит и `git push`.', 'Fill in the file in the `team/platform` directory, commit and `git push`.'),
           check: (f) => commits(f.c).some((x) => describesAudit(auditFile(x.files))),
         },
         {
@@ -202,7 +202,7 @@ export const dbGit: CozyLab = {
       body: [
         bi(
           'База `audit` больше не нужна. Уберите её из тенанта так, как это делают в GitOps, без команды delete в тенанте, и проверьте, что приложения `audit` больше нет в списке баз тенанта. HelmRelease приложения тенанту не виден ни на одном уровне доступа, поэтому смотрите на само приложение. События пространства имён тенант читает, и там удаление тоже видно: helm-controller записывает у `helmrelease/postgres-audit` событие UninstallSucceeded. Удаление файла из Git стирает базу вместе с её томами, и тот же результат дают перенос файла в другую папку, смена `path` и удаление самой Kustomization. Поэтому с рабочей базой перед таким коммитом делают резервную копию, а базы, которые нельзя терять, помечают аннотацией `kustomize.toolkit.fluxcd.io/prune: disabled`, и Flux их не удаляет. База `audit` учебная, и её можно удалить сразу. Готовых команд здесь нет.',
-          'The `audit` database is no longer needed. Remove it from the tenant the GitOps way, without a delete command in the tenant, and check that the `audit` application is no longer in the tenant’s list of databases. A tenant cannot see the application’s HelmRelease at any access level, so look at the application itself. The tenant does read the namespace’s events, and the removal shows there too: helm-controller records the event UninstallSucceeded on `helmrelease/postgres-audit`. Removing the file from Git erases the database together with its volumes, and moving the file to another folder, changing `path` or deleting the Kustomization itself does the same. So before such a commit a production database gets a backup, and databases that must not be lost carry the annotation `kustomize.toolkit.fluxcd.io/prune: disabled`, which keeps Flux from deleting them. The `audit` database is a training one and can be deleted right away. No commands are given here.',
+          'The `audit` database is no longer needed. Remove it from the tenant the GitOps way, without a delete command in the tenant, and check that the `audit` application is no longer in the tenant’s list of databases. A tenant cannot see the application’s HelmRelease at any access level, so look at the application itself. The tenant does read the namespace’s events, and the removal shows there too: helm-controller records the event UninstallSucceeded on `helmrelease/postgres-audit`. Removing the file from Git erases the database together with its volumes, and moving the file to another directory, changing `path` or deleting the Kustomization itself does the same. So before such a commit a production database gets a backup, and databases that must not be lost carry the annotation `kustomize.toolkit.fluxcd.io/prune: disabled`, which keeps Flux from deleting them. The `audit` database is a training one and can be deleted right away. No commands are given here.',
         ),
       ],
       goals: [

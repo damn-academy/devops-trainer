@@ -127,7 +127,7 @@ export const rabbitmqJobs: CozyLab = {
       goals: [
         {
           id: 'password',
-          text: bi('Пароль billing прочитан через tenantsecrets', 'The password of `billing` is read through `tenantsecrets`'),
+          text: bi('Пароль billing прочитан через tenantsecrets', 'You read the password of `billing` through `tenantsecrets`'),
           hint: bi('Наберите `kubectl get tenantsecret -n tenant-academy rabbitmq-jobs-billing-credentials -o jsonpath=\'{.data.password}\' | base64 -d`.', 'Type `kubectl get tenantsecret -n tenant-academy rabbitmq-jobs-billing-credentials -o jsonpath=\'{.data.password}\' | base64 -d`.'),
           check: (f) => !!typedOk(f.c, /\bget\s+tenantsecrets?(\.core\.cozystack\.io)?\b.*rabbitmq-jobs-billing-credentials/),
         },

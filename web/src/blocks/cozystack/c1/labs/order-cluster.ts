@@ -113,13 +113,13 @@ export const orderCluster: CozyLab = {
         ),
         bi(
           'В домашней папке лежат две заготовки. В `front.yaml` — приложение Kubernetes `front`: откройте файл командой `nano front.yaml`, впишите версию `v1.35` и два экземпляра control plane и отправьте его командой `kubectl apply -f front.yaml`. Вторая заготовка, `front-workers.yaml`, — группа узлов KubernetesNodes: её имя начинается с имени кластера, поэтому группа называется `front-workers`, а в поле `cluster` указан кластер `front`; группе нужно от двух до трёх машин типа `u1.medium`. Группы узлов заказывает только суперадминистратор тенанта, поэтому выберите в списке над консолью пользователя `dana@example.org`, отправьте второй файл командой `kubectl apply -f front-workers.yaml` и вернитесь к `erin@example.org`. Выведите оба приложения командой `kubectl get kuberneteses.apps.cozystack.io,kubernetesnodeses.apps.cozystack.io -n tenant-academy`.',
-          'Your home folder has two drafts. `front.yaml` holds the Kubernetes application `front`: open it with `nano front.yaml`, fill in version `v1.35` and two control plane instances, and send it with `kubectl apply -f front.yaml`. The second draft, `front-workers.yaml`, is the KubernetesNodes node group: its name starts with the cluster name, so the group is called `front-workers`, and its `cluster` field names the `front` cluster; the group needs two to three machines of type `u1.medium`. Only the tenant’s super-admin orders node groups, so pick the `dana@example.org` user in the list above the console, send the second file with `kubectl apply -f front-workers.yaml` and switch back to `erin@example.org`. List both applications with `kubectl get kuberneteses.apps.cozystack.io,kubernetesnodeses.apps.cozystack.io -n tenant-academy`.',
+          'Your home directory has two drafts. `front.yaml` holds the Kubernetes application `front`: open it with `nano front.yaml`, fill in version `v1.35` and two control plane instances, and send it with `kubectl apply -f front.yaml`. The second draft, `front-workers.yaml`, is the KubernetesNodes node group: its name starts with the cluster name, so the group is called `front-workers`, and its `cluster` field names the `front` cluster; the group needs two to three machines of type `u1.medium`. Only the tenant’s super-admin orders node groups, so pick the `dana@example.org` user in the list above the console, send the second file with `kubectl apply -f front-workers.yaml` and switch back to `erin@example.org`. List both applications with `kubectl get kuberneteses.apps.cozystack.io,kubernetesnodeses.apps.cozystack.io -n tenant-academy`.',
         ),
       ],
       goals: [
         {
           id: 'quota',
-          text: bi('Квота тенанта academy выведена', 'The quota of the academy tenant is listed'),
+          text: bi('Квота тенанта academy выведена', 'You listed the quota of the academy tenant'),
           hint: bi('Квота тенанта — объект ResourceQuota `tenant-quota` в пространстве имён `tenant-academy`: наберите `kubectl get resourcequota -n tenant-academy`.', 'The tenant quota is the `tenant-quota` ResourceQuota in the `tenant-academy` namespace: type `kubectl get resourcequota -n tenant-academy`.'),
           check: (f) => !!typedOk(f.c, /\bget\s+(resourcequotas?|quota)\b.*tenant-academy|tenant-academy.*\bget\s+(resourcequotas?|quota)\b/, ['tenant-quota']),
         },
@@ -174,7 +174,7 @@ export const orderCluster: CozyLab = {
       body: [
         bi(
           'Команде нужен доступ к своему кластеру. Сохраните kubeconfig кластера `front` в файл `front.kubeconfig` в домашней папке и выведите узлы кластера `front`. Готовой команды здесь нет: вспомните, через какой объект администратор тенанта читает секреты приложений, как называется секрет с kubeconfig кластера и какой ключ в нём предлагает чарт. Помните, что команда kubectl без kubeconfig кластера уходит в кластер платформы. Этот файл — аварийный доступ с полными правами, общий для всех: в учебной среде он заменяет вход через OIDC, а на рабочей платформе людям вписывают в `oidc.users` их собственные учётные записи.',
-          'The team needs access to its cluster. Save the kubeconfig of cluster `front` to the `front.kubeconfig` file in the home folder and list the nodes of cluster `front`. No command is given here: remember through which object a tenant administrator reads application secrets, what the secret with the cluster’s kubeconfig is called and which key in it the chart suggests. Keep in mind that kubectl without the cluster’s kubeconfig goes to the platform cluster. This file is the break-glass access with full permissions, shared by everyone: in the lab environment it stands in for OIDC sign-in, while on a working platform people are listed in `oidc.users` with their own accounts.',
+          'The team needs access to its cluster. Save the kubeconfig of cluster `front` to the `front.kubeconfig` file in the home directory and list the nodes of cluster `front`. No command is given here: remember through which object a tenant administrator reads application secrets, what the secret with the cluster’s kubeconfig is called and which key in it the chart suggests. Keep in mind that kubectl without the cluster’s kubeconfig goes to the platform cluster. This file is the break-glass access with full permissions, shared by everyone: in the lab environment it stands in for OIDC sign-in, while on a working platform people are listed in `oidc.users` with their own accounts.',
         ),
       ],
       goals: [
@@ -197,7 +197,7 @@ export const orderCluster: CozyLab = {
         },
         {
           id: 'nodes',
-          text: bi('Узлы кластера front выведены с его kubeconfig', 'The nodes of cluster `front` are listed with its kubeconfig'),
+          text: bi('Узлы кластера front выведены с его kubeconfig', 'You listed the nodes of the `front` cluster with its kubeconfig'),
           hint: bi(
             'Команда, которая выводит узлы, та же, что в любом кластере. Чтобы она ушла в кластер front, ей нужен файл, который вы только что сохранили: его можно передать флагом или переменной окружения. Имя кластера, куда ушла команда, видно в строке над терминалом.',
             'The command that lists nodes is the same as in any cluster. For it to go to the front cluster, it needs the file you just saved: pass it with a flag or an environment variable. The name of the cluster a command went to shows in the bar above the terminal.',

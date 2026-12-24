@@ -234,7 +234,7 @@ const stuckTask = (id: string, name: string, file: string): ExamTask => {
     6,
     bi(
       `Команда маршрутизации прислала манифест своей базы \`${name}\`: он лежит в домашней папке, в файле \`${file}\`. Отправьте его командой \`kubectl apply -f ${file}\` от имени администратора платформы. База не станет готовой: найдите причину и исправьте заказ так, чтобы база заработала в тенанте \`exam\`. Квоту тенанта не меняйте.`,
-      `The routing team sent the manifest of its \`${name}\` database: it is in your home folder, in the \`${file}\` file. Send it with \`kubectl apply -f ${file}\` as the platform administrator. The database will not become ready: find the cause and fix the order so that the database works in the \`exam\` tenant. Do not change the tenant quota.`,
+      `The routing team sent the manifest of its \`${name}\` database: it is in your home directory, in the \`${file}\` file. Send it with \`kubectl apply -f ${file}\` as the platform administrator. The database will not become ready: find the cause and fix the order so that the database works in the \`exam\` tenant. Do not change the tenant quota.`,
     ),
     ['cozy.app-diagnosis', 'cozy.tenant-quota'],
     [
@@ -371,7 +371,7 @@ const EXAM_QUIZ: QuizItem[] = [
     'cozy.q.exam-cluster-choice',
     bi('Команде нужен PostgreSQL для одного сервиса. Один инженер предлагает заказать свой кластер Kubernetes и поставить в него оператор, другой — заказать Postgres из каталога. Что выбрать?', 'A team needs PostgreSQL for one service. One engineer suggests ordering its own Kubernetes cluster and installing an operator in it, another suggests ordering Postgres from the catalog. Which do you choose?'),
     options(
-      [bi('Postgres из каталога: оператор, реплики и обновления берёт на себя платформа, а свой кластер команде пришлось бы обслуживать самой', 'Postgres from the catalog: the platform takes care of the operator, the replicas and the upgrades, while the team would have to look after its own cluster itself'), bi('Свой кластер нужен, когда команде нужен свой API Kubernetes. Для одной базы он добавляет команде заботу о кластере и операторе.', 'An own cluster is for a team that needs its own Kubernetes API. For one database it only adds the care of a cluster and an operator.')],
+      [bi('Postgres из каталога: оператор, реплики и обновления берёт на себя платформа, а свой кластер команде пришлось бы обслуживать самой', 'Postgres from the catalog: the platform takes care of the operator, the replicas and the upgrades, while the team would have to look after its own cluster itself'), bi('Свой кластер нужен, когда команде нужен свой API Kubernetes. Для одной базы он добавляет команде заботу о кластере и операторе.', 'An own cluster is for a team that needs its own Kubernetes API. For a single database it only adds a cluster and an operator for the team to look after.')],
       [bi('Свой кластер: иначе база будет видна другим тенантам', 'An own cluster: otherwise the database is visible to other tenants'), bi('Приложения тенанта отделены от других тенантов и без своего кластера.', 'A tenant’s applications are kept apart from other tenants without an own cluster too.')],
       [bi('Свой кластер: Postgres из каталога работает без реплик', 'An own cluster: catalog Postgres runs without replicas'), bi('У Postgres из каталога число экземпляров задаёт поле `replicas`.', 'The number of instances of catalog Postgres is set by the `replicas` field.')],
     ),

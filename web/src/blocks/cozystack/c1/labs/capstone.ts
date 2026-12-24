@@ -338,7 +338,7 @@ export const capstone: CozyLab = {
         ),
         bi(
           'Сервису нужна база PostgreSQL `orders` из двух экземпляров с двумя пользователями: `web`, от имени которого пишет сервис, и `report`, от имени которого отдел отчётов только читает. В базе данных `orders` пользователь `web` должен быть администратором, а `report` — читателем. Архив журнала базы должен уходить в системный бакет платформы. Когда база станет готова, выдайте пароль пользователя `web` через Credentials API, войдите с ним в базу `orders`, создайте таблицу `orders` и добавьте в неё хотя бы три заказа.',
-          'The service needs a PostgreSQL database `orders` with two instances and two users: `web`, as which the service writes, and `report`, as which the reporting team only reads. In the `orders` database, `web` must be an administrator and `report` a reader. The database’s WAL archive must go to the platform’s system bucket. When the database is ready, mint the password of `web` through the Credentials API, sign in to the `orders` database with it, create the `orders` table and add at least three orders to it.',
+          'The service needs a PostgreSQL database `orders` with two instances and two users: `web`, which the service writes as, and `report`, which the reporting team only reads as. In the `orders` database, `web` must be an administrator and `report` a reader. The database’s WAL archive must go to the platform’s system bucket. When the database is ready, mint the password of `web` through the Credentials API, sign in to the `orders` database with it, create the `orders` table and add at least three orders to it.',
         ),
       ],
       goals: [

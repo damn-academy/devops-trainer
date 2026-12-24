@@ -112,7 +112,7 @@ export const kafkaEvents: CozyLab = {
       goals: [
         {
           id: 'bootstrap',
-          text: bi('Найден Service kafka-events-kafka-bootstrap', 'The `kafka-events-kafka-bootstrap` Service is found'),
+          text: bi('Найден Service kafka-events-kafka-bootstrap', 'You found the `kafka-events-kafka-bootstrap` Service'),
           hint: bi('Наберите `kubectl get svc -n tenant-academy`.', 'Type `kubectl get svc -n tenant-academy`.'),
           check: (f) => !!typedOk(f.c, /\bget\s+(svc|services?)\b/, [/^kafka-events-kafka-bootstrap\s/m]),
         },

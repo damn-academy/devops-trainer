@@ -141,7 +141,7 @@ export const dbExternal: CozyLab = {
         },
         {
           id: 'address',
-          text: bi('Внешний адрес Service postgres-reports-external-write найден', 'The external address of Service `postgres-reports-external-write` is found'),
+          text: bi('Внешний адрес Service postgres-reports-external-write найден', 'You found the external address of the `postgres-reports-external-write` Service'),
           hint: bi('Наберите `kubectl get svc -n tenant-academy -w` и дождитесь адреса в столбце EXTERNAL-IP.', 'Type `kubectl get svc -n tenant-academy -w` and wait for an address in the EXTERNAL-IP column.'),
           check: (f) => {
             const ip = externalAddress(f.c);

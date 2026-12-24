@@ -194,7 +194,7 @@ export const upgradeQuota: CozyLab = {
       goals: [
         {
           id: 'stuck',
-          text: bi('Найдено, что обновление базы не идёт', 'Found that the database upgrade is not moving'),
+          text: bi('Найдено, что обновление базы не идёт', 'You found that the database upgrade is not moving'),
           hint: bi('Наберите `' + CONDITIONS + '` и найдите условие Ready.', 'Type `' + CONDITIONS + '` and find the Ready condition.'),
           check: (f) => {
             const at = patchedAt(f);
@@ -217,7 +217,7 @@ export const upgradeQuota: CozyLab = {
       goals: [
         {
           id: 'read-event',
-          text: bi('Прочитан отказ задания preflight', 'The rejection of the preflight job is read'),
+          text: bi('Прочитан отказ задания preflight', 'You read the rejection of the preflight job'),
           hint: bi('Наберите `kubectl get events -n tenant-academy --field-selector reason=FailedCreate --sort-by=.lastTimestamp` и смотрите на нижние строки.', 'Type `kubectl get events -n tenant-academy --field-selector reason=FailedCreate --sort-by=.lastTimestamp` and look at the bottom lines.'),
           check: (f) => {
             const at = patchedAt(f);
@@ -226,7 +226,7 @@ export const upgradeQuota: CozyLab = {
         },
         {
           id: 'read-quota',
-          text: bi('Найдено, сколько лимитов процессора осталось для подов academy', 'Found how much CPU limit is left for academy’s pods'),
+          text: bi('Найдено, сколько лимитов процессора осталось для подов academy', 'You found how much CPU limit is left for academy’s pods'),
           hint: bi('Наберите `kubectl get resourcequota -n tenant-academy` и ответьте на вопрос под текстом шага.', 'Type `kubectl get resourcequota -n tenant-academy` and answer the question below the step’s text.'),
           check: (f) => {
             const at = patchedAt(f);
@@ -242,7 +242,7 @@ export const upgradeQuota: CozyLab = {
       body: [
         bi(
           'Эту задачу решите сами, без готовой команды. Сделайте так, чтобы обновление прошло и база `orders` стала Ready на пресете `t1.small`, не удаляя её и не возвращая прежний пресет. Квоту тенанта меняет только уровень `super-admin`. Уменьшить квоту дочернего тенанта teama может суперадминистратор academy, а увеличить квоту самой academy может платформенная команда. Обе роли есть в списке «Работать как» над терминалом. Администратор academy и сам может освободить место, если уменьшит или удалит другое приложение тенанта. Помните, что выросшие экземпляры займут ещё один процессор, а после обновления чарт запускает ещё одно задание с лимитом в один процессор.',
-          'Solve this task yourself, with no command given. Make the upgrade go through so that the `orders` database becomes Ready on the `t1.small` preset, without deleting it and without going back to the old preset. Only the `super-admin` level changes a tenant’s quota. Academy’s super-admin can cut the quota of the child tenant teama, and the platform team can raise the quota of academy itself. Both roles are in the Act as list above the terminal. Academy’s administrator can also free room alone, by shrinking or deleting another application of the tenant. Remember that the grown instances take one more CPU, and after the upgrade the chart runs one more job with a limit of one CPU.',
+          'Solve this task yourself, with no command given. Make the upgrade go through so that the `orders` database becomes Ready on the `t1.small` preset, without deleting it and without going back to the old preset. Only the `super-admin` access level changes a tenant’s quota. Academy’s super-admin can cut the quota of the child tenant teama, and the platform team can raise the quota of academy itself. Both roles are in the “Act as” list above the terminal. Academy’s administrator can also free room alone, by shrinking or deleting another application of the tenant. Remember that the grown instances take one more CPU, and after the upgrade the chart runs one more job with a limit of one CPU.',
         ),
       ],
       goals: [
@@ -250,7 +250,7 @@ export const upgradeQuota: CozyLab = {
           id: 'upgraded',
           text: bi('База orders обновлена до t1.small и снова в состоянии Ready', 'The `orders` database is upgraded to t1.small and Ready'),
           hint: bi('Посчитайте: выросшие экземпляры займут ещё один процессор, и заданию после обновления нужен ещё один. Повторять обновление руками не нужно, потому что контроллер сам пробует снова.', 'Count: the grown instances take one more CPU, and the job after the upgrade needs one more. There is no need to retry the upgrade by hand: the controller tries again on its own.'),
-          answer: bi('Выберите в списке «Работать как» администратора платформы и наберите `kubectl patch tenants.apps.cozystack.io -n tenant-root academy --type=merge -p \'{"spec":{"resourceQuotas":{"cpu":"10","memory":"16Gi","storage":"60Gi"}}}\'`.', 'Pick the platform administrator in the Act as list and type `kubectl patch tenants.apps.cozystack.io -n tenant-root academy --type=merge -p \'{"spec":{"resourceQuotas":{"cpu":"10","memory":"16Gi","storage":"60Gi"}}}\'`.'),
+          answer: bi('Выберите в списке «Работать как» администратора платформы и наберите `kubectl patch tenants.apps.cozystack.io -n tenant-root academy --type=merge -p \'{"spec":{"resourceQuotas":{"cpu":"10","memory":"16Gi","storage":"60Gi"}}}\'`.', 'Pick the platform administrator in the “Act as” list and type `kubectl patch tenants.apps.cozystack.io -n tenant-root academy --type=merge -p \'{"spec":{"resourceQuotas":{"cpu":"10","memory":"16Gi","storage":"60Gi"}}}\'`.'),
           check: (f) => {
             const a = orders(f.c);
             const hr = release(f.c, 'postgres-orders');

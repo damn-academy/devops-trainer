@@ -138,7 +138,7 @@ export const frontCluster: CozyLab = {
       body: [
         bi(
           'Файл `front.kubeconfig` из прошлой лабораторной уже лежит в домашней папке, и команды с ним уходят в кластер `front`, где вы администратор. В заготовке `web.yaml` описаны Deployment `web` и Service `web`. Откройте её командой `nano web.yaml` и впишите два пода, метку `app: web`, по которой Deployment узнаёт свои поды, ту же метку в селекторе Service и порт 80. Запросы ресурсов (`resources.requests`) и проба готовности (`readinessProbe`) в заготовке уже есть: по запросам скедулер выбирает узел, а cluster-autoscaler понимает, что подам не хватает места, и Service отправляет запросы только подам, которые прошли пробу.',
-          'The `front.kubeconfig` file from the previous lab is already in the home folder, and commands with it go to the `front` cluster, where you are an administrator. The draft `web.yaml` describes the `web` Deployment and the `web` Service. Open it with `nano web.yaml` and fill in two pods, the `app: web` label by which the Deployment knows its pods, the same label in the Service’s selector and port 80. The resource requests (`resources.requests`) and the readiness probe (`readinessProbe`) are already in the draft: the scheduler picks a node by the requests, the cluster autoscaler sees from them that pods have no room, and the Service sends requests only to pods that passed the probe.',
+          'The `front.kubeconfig` file from the previous lab is already in the home directory, and commands with it go to the `front` cluster, where you are an administrator. The draft `web.yaml` describes the `web` Deployment and the `web` Service. Open it with `nano web.yaml` and fill in two pods, the `app: web` label by which the Deployment knows its pods, the same label in the Service’s selector and port 80. The resource requests (`resources.requests`) and the readiness probe (`readinessProbe`) are already in the draft: the scheduler picks a node by the requests, the cluster autoscaler sees from them that pods have no room, and the Service sends requests only to pods that passed the probe.',
         ),
         bi(
           'Примените файл в кластере `front` командой `kubectl --kubeconfig front.kubeconfig apply -f web.yaml` и дождитесь, пока оба пода станут готовы: `kubectl --kubeconfig front.kubeconfig rollout status deployment/web`. Строка над терминалом показывает, в какой кластер ушла последняя команда. Без kubeconfig та же команда ушла бы в кластер платформы, где администратор тенанта не может создавать Deployment в пространстве имён `default`.',
@@ -171,7 +171,7 @@ export const frontCluster: CozyLab = {
       goals: [
         {
           id: 'spread',
-          text: bi('Поды web выведены с узлами, и они работают на обоих узлах кластера', 'The pods of `web` are listed with their nodes, and they run on both nodes of the cluster'),
+          text: bi('Поды web выведены с узлами, и они работают на обоих узлах кластера', 'You listed the pods of `web` with their nodes, and they run on both nodes of the cluster'),
           hint: bi('Наберите `kubectl --kubeconfig front.kubeconfig get pods -o wide` и посмотрите на столбец NODE.', 'Type `kubectl --kubeconfig front.kubeconfig get pods -o wide` and look at the NODE column.'),
           check: (f) => {
             const nodes = (front(f.c)?.nodes ?? []).map((n) => n.name);
@@ -186,7 +186,7 @@ export const frontCluster: CozyLab = {
         },
         {
           id: 'quota-same',
-          text: bi('Квота тенанта выведена до и после увеличения, и занятый процессор не изменился', 'The tenant quota is listed before and after the scale, and the CPU in use did not change'),
+          text: bi('Квота тенанта выведена до и после увеличения, и занятый процессор не изменился', 'You listed the tenant quota before and after the scale, and the CPU in use did not change'),
           hint: bi('Выведите квоту командой `kubectl get resourcequota -n tenant-academy` ещё раз после того, как третий под стал готов, и сравните с выводом до увеличения.', 'List the quota with `kubectl get resourcequota -n tenant-academy` again after the third pod is ready, and compare it with the output before the scale.'),
           check: (f) => {
             const at = f.done.get('scaled');
@@ -212,7 +212,7 @@ export const frontCluster: CozyLab = {
       goals: [
         {
           id: 'logs',
-          text: bi('Журнал пода web прочитан в кластере front', 'The log of a pod of `web` is read in the `front` cluster'),
+          text: bi('Журнал пода web прочитан в кластере front', 'You read the log of a pod of `web` in the `front` cluster'),
           hint: bi('Журнал пода показывает kubectl, и важно, в какой кластер уходит команда. Имена подов `web` даст список подов кластера front.', 'kubectl shows a pod’s log, and what matters is which cluster the command goes to. The pod list of the front cluster gives the names of the `web` pods.'),
           answer: bi('`kubectl --kubeconfig front.kubeconfig logs deployment/web`', '`kubectl --kubeconfig front.kubeconfig logs deployment/web`'),
           check: (f) => !!typedIn(f.c, 'cluster', /\blogs\b/, (t) => t.at >= (f.since ?? 0) && t.exit === 0 && t.out.trim().length > 0 && /\bweb\b|web-/.test(t.line)),

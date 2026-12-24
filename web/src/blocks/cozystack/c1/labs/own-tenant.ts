@@ -177,13 +177,13 @@ export const ownTenant: CozyLab = {
       goals: [
         {
           id: 'quota-read',
-          text: bi('Квоты тенанта academy выведены', 'The quotas of the academy tenant are listed'),
+          text: bi('Квоты тенанта academy выведены', 'You listed the quotas of the academy tenant'),
           hint: bi('Наберите `kubectl get resourcequota -n tenant-academy`.', 'Type `kubectl get resourcequota -n tenant-academy`.'),
           check: (f) => !!typedOk(f.c, /\b(get|describe)\s+(resourcequotas?|quota)\b/, ['tenant-quota-allocated'], WHO),
         },
         {
           id: 'quota-left',
-          text: bi('Найдено, сколько процессора свободно для новых подов academy', 'Found how much CPU is free for academy’s new pods'),
+          text: bi('Найдено, сколько процессора свободно для новых подов academy', 'You found how much CPU is free for academy’s new pods'),
           hint: bi('Ответьте на вопрос под текстом шага. Смотрите на меньшую из двух квот и на лимиты, а не на запросы.', 'Answer the question below the step’s text. Look at the smaller of the two quotas and at the limits, not the requests.'),
           check: (f) => f.done.has('quota-read') && answered(`${ID}/quota-left`),
         },
@@ -196,7 +196,7 @@ export const ownTenant: CozyLab = {
       body: [
         bi(
           'Попробуйте две вещи, которые в своём кластере вы делали бы не задумываясь. Создайте дочерний тенант из готового файла командой `kubectl apply -f tenant-sandbox.yaml`, а потом попробуйте прочитать секреты пространства имён командой `kubectl get secrets -n tenant-academy`. Обе команды получат ответ Forbidden. Первую не пропустит RBAC, потому что создавать тенанты может только уровень `super-admin`. Вторую не пропустит потому, что объекты Secret в пространстве имён тенанта не читает ни один уровень доступа тенанта.',
-          'Try two things you would do without a second thought in your own cluster. Create a child tenant from the prepared file with `kubectl apply -f tenant-sandbox.yaml`, and then try to read the namespace’s secrets with `kubectl get secrets -n tenant-academy`. Both commands get a Forbidden response. RBAC rejects the first one because only the `super-admin` level may create tenants. It rejects the second one because no access level of the tenant reads Secret objects in the tenant’s namespace.',
+          'Try two things you would do without a second thought in your own cluster. Create a child tenant from the prepared file with `kubectl apply -f tenant-sandbox.yaml`, and then try to read the namespace’s secrets with `kubectl get secrets -n tenant-academy`. Both commands get a Forbidden response. RBAC rejects the first one because only the `super-admin` access level may create tenants. It rejects the second one because no access level of the tenant reads Secret objects in the tenant’s namespace.',
         ),
       ],
       goals: [
@@ -233,7 +233,7 @@ export const ownTenant: CozyLab = {
       goals: [
         {
           id: 'tenantsecrets',
-          text: bi('Секреты тенанта найдены через tenantsecrets', 'The tenant’s secrets are found through tenantsecrets'),
+          text: bi('Секреты тенанта найдены через tenantsecrets', 'You found the tenant’s secrets through tenantsecrets'),
           hint: bi('Наберите `kubectl get tenantsecrets -n tenant-academy`.', 'Type `kubectl get tenantsecrets -n tenant-academy`.'),
           check: (f) => !!typedOk(f.c, /\bget\s+tenantsecrets?(\.core\.cozystack\.io)?\b/, ['postgres-orders', /kubeconfig/], WHO),
         },
@@ -246,7 +246,7 @@ export const ownTenant: CozyLab = {
       body: [
         bi(
           'В домашней папке лежит заготовка `postgres-reports.yaml`: база `reports` из одного экземпляра, у которой размер экземпляра задан явно, полем `resources`. В нём не заполнено число процессоров `cpu`. Откройте файл командой `nano postgres-reports.yaml` и впишите шесть процессоров, `"6"` в кавычках: столько просит отдел отчётов, а свободно меньше, как вы нашли в первой части. Сохраните файл сочетанием Ctrl+S, выйдите сочетанием Ctrl+X и закажите базу командой `kubectl apply -f postgres-reports.yaml`.',
-          'Your home folder has a draft, `postgres-reports.yaml`: the `reports` database with one instance, whose instance size is given explicitly in the `resources` field. Its number of CPUs, `cpu`, is left empty. Open the file with `nano postgres-reports.yaml` and fill in six CPUs, `"6"` in quotes: that is what the reporting team asks for, and fewer are free, as you found in the first part. Save the file with Ctrl+S, leave with Ctrl+X and order the database with `kubectl apply -f postgres-reports.yaml`.',
+          'Your home directory has a draft, `postgres-reports.yaml`: the `reports` database with one instance, whose instance size is given explicitly in the `resources` field. Its number of CPUs, `cpu`, is left empty. Open the file with `nano postgres-reports.yaml` and fill in six CPUs, `"6"` in quotes: that is what the reporting team asks for, and fewer are free, as you found in the first part. Save the file with Ctrl+S, leave with Ctrl+X and order the database with `kubectl apply -f postgres-reports.yaml`.',
         ),
         bi(
           'API примет заказ, потому что квота тенанта проверяет поды, а не приложения. Убедитесь в этом командой `kubectl get postgreses.apps.cozystack.io -n tenant-academy`, а потом найдите, почему у базы нет ни одного пода. Выведите условия базы командой `kubectl get postgreses.apps.cozystack.io -n tenant-academy reports -o jsonpath=\'{range .status.conditions[*]}{.type}={.status} {.reason}: {.message}{"\\n"}{end}\'`: платформа выполняет установку с таймаутом в 10\u00a0минут и ждёт поды базы. Объект Cluster оператора CloudNativePG, в котором видна фаза установки, администратору тенанта недоступен, поэтому причину ищите в событиях пространства имён: `kubectl get events -n tenant-academy`. Отказ записан в событии задания `postgres-reports-1-initdb`: это задание создаёт базу перед первым экземпляром, и его под получает тот же размер, что и экземпляр. В событии названа одна квота, та, которую под превысил первой: на чистой платформе это `tenant-quota-allocated`, а если прошлые лабораторные оставили в тенанте работающие приложения, может оказаться и `tenant-quota`.',
@@ -265,7 +265,7 @@ export const ownTenant: CozyLab = {
         },
         {
           id: 'big-event',
-          text: bi('Найдено событие exceeded quota у задания базы reports', 'Found the exceeded quota event of the database `reports`’s job'),
+          text: bi('Найдено событие exceeded quota у задания базы reports', 'You found the exceeded quota event of the `reports` database’s job'),
           hint: bi('Наберите `kubectl get events -n tenant-academy` и найдите строку задания `postgres-reports-1-initdb`.', 'Type `kubectl get events -n tenant-academy` and find the line of the `postgres-reports-1-initdb` job.'),
           check: (f) => f.done.has('big-accepted') && !!typedOk(f.c, /\b(get\s+(events?|ev)|describe)\b/, [/postgres-reports-1-initdb[\s\S]*exceeded quota: tenant-quota\b|exceeded quota: tenant-quota\b[\s\S]*postgres-reports-1-initdb/], WHO),
         },

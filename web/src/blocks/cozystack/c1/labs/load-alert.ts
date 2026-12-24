@@ -135,7 +135,7 @@ export const loadAlert: CozyLab = {
       goals: [
         {
           id: 'logs-found',
-          text: bi('Строки об ожидании блокировки найдены в журналах консоли', 'The lines about lock waits are found in the console’s logs'),
+          text: bi('Строки об ожидании блокировки найдены в журналах консоли', 'You found the lines about lock waits in the console’s logs'),
           hint: bi('Терминал здесь не поможет, потому что ни один уровень доступа тенанта не разрешает читать журналы подов. Вспомните, где команда тенанта смотрит журналы своих приложений, и ищите строки со словами `still waiting`: их пишет `log_lock_waits`.', 'The terminal does not help here, because no tenant access level may read pod logs. Remember where a tenant’s team looks at its applications’ logs, and look for lines with the words `still waiting`: `log_lock_waits` writes them.'),
           check: (f) => {
             const at = wall(f, 'locked');

@@ -134,7 +134,7 @@ export const mariadbBilling: CozyLab = {
         },
         {
           id: 'services',
-          text: bi('Найдены Service основного экземпляра и реплики', 'Found the Services of the primary and the replica'),
+          text: bi('Найдены Service основного экземпляра и реплики', 'You found the Services of the primary and the replica'),
           hint: bi('Наберите `kubectl get svc -n tenant-academy`.', 'Type `kubectl get svc -n tenant-academy`.'),
           check: (f) => !!typedOk(f.c, /\bget\s+(svc|services?)\b/, [/^mariadb-billing-primary\s/m, /^mariadb-billing-secondary\s/m], WHO),
         },
@@ -153,7 +153,7 @@ export const mariadbBilling: CozyLab = {
       goals: [
         {
           id: 'password',
-          text: bi('Пароль app получен через tenantsecrets, а прямое чтение Secret отклонено', 'The password of `app` is read through tenantsecrets, and reading the Secret directly is rejected'),
+          text: bi('Пароль app получен через tenantsecrets, а прямое чтение Secret отклонено', 'You read the password of `app` through tenantsecrets, and reading the Secret directly is rejected'),
           hint: bi('Наберите `kubectl get tenantsecret -n tenant-academy mariadb-billing-credentials -o jsonpath=\'{.data.app}\' | base64 -d`, потом `kubectl get secret -n tenant-academy mariadb-billing-credentials`.', 'Type `kubectl get tenantsecret -n tenant-academy mariadb-billing-credentials -o jsonpath=\'{.data.app}\' | base64 -d`, then `kubectl get secret -n tenant-academy mariadb-billing-credentials`.'),
           check: (f) => {
             const read = f.c.typed.some((x) => x.exit === 0 && x.who === WHO && /\bget\s+tenantsecrets?(\.core\.cozystack\.io)?\b.*mariadb-billing-credentials/.test(x.line) && /\.data\.app|-o\s*(yaml|json)/.test(x.line) && x.out.trim().length > 0);

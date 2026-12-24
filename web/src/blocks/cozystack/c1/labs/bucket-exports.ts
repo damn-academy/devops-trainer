@@ -118,7 +118,7 @@ export const bucketExports: CozyLab = {
       goals: [
         {
           id: 'cause',
-          text: bi('Найдены условие BucketClaimNotReady и событие FailedCreateBucket', 'The condition BucketClaimNotReady and the event FailedCreateBucket are found'),
+          text: bi('Найдены условие BucketClaimNotReady и событие FailedCreateBucket', 'You found the condition BucketClaimNotReady and the event FailedCreateBucket'),
           hint: bi('Выведите условия бакета командой с `-o jsonpath` из текста шага, затем наберите `kubectl get events -n tenant-academy`.', 'Print the bucket’s conditions with the `-o jsonpath` command of the step’s text, then type `kubectl get events -n tenant-academy`.'),
           check: (f) => !!typedOk(f.c, /\bbuckets?(\.apps\.cozystack\.io)?\b/, ['BucketClaimNotReady']) && !!typedOk(f.c, /\bget\s+(events?|ev)\b/, ['FailedCreateBucket', '"tenant-root" not found']),
         },
@@ -174,7 +174,7 @@ export const bucketExports: CozyLab = {
         },
         {
           id: 'keys',
-          text: bi('Ключи uploader прочитаны через tenantsecrets', 'The keys of `uploader` are read through `tenantsecrets`'),
+          text: bi('Ключи uploader прочитаны через tenantsecrets', 'You read the keys of `uploader` through `tenantsecrets`'),
           hint: bi('Наберите `kubectl get tenantsecret -n tenant-academy bucket-exports-uploader-credentials -o yaml`.', 'Type `kubectl get tenantsecret -n tenant-academy bucket-exports-uploader-credentials -o yaml`.'),
           check: (f) => !!typedOk(f.c, /\bget\s+tenantsecrets?(\.core\.cozystack\.io)?\b.*bucket-exports-uploader-credentials/),
         },

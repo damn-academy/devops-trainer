@@ -203,7 +203,7 @@ export const billingVm: CozyLab = {
       goals: [
         {
           id: 'guest-login',
-          text: bi('Выполнен вход в гостевую систему как learner, отметка cloud-init прочитана', 'Logged in to the guest as `learner`, and the cloud-init mark is read'),
+          text: bi('Выполнен вход в гостевую систему как learner, отметка cloud-init прочитана', 'You logged in to the guest as `learner` and read the cloud-init mark'),
           hint: bi('Наберите `virtctl console -n tenant-academy vm-instance-billing`, войдите как `learner` и выполните `cat /tmp/cloud-init-ran`.', 'Type `virtctl console -n tenant-academy vm-instance-billing`, log in as `learner` and run `cat /tmp/cloud-init-ran`.'),
           check: (f) => guest(f.c)?.backend === 'v86' && !!guest(f.c)?.loggedIn && f.c.vmConsole.sessions.some((s) => s.ns === NS && /billing/.test(s.vm) && s.user === 'learner') && guestRan(f.c, /\bcat\s+\/tmp\/cloud-init-ran\b/),
         },
@@ -222,7 +222,7 @@ export const billingVm: CozyLab = {
       goals: [
         {
           id: 'disks-seen',
-          text: bi('В гостевой системе выведены оба диска', 'Both disks are listed in the guest'),
+          text: bi('В гостевой системе выведены оба диска', 'You listed both disks in the guest'),
           hint: bi('В консоли машины наберите `lsblk`.', 'In the machine’s console type `lsblk`.'),
           check: (f) => guestRan(f.c, /^\s*(lsblk\b|cat\s+\/proc\/partitions\b)/) && (vm(f.c)?.disks ?? []).map((d) => gi(d.size)).join(',') === '20,3',
         },
@@ -235,14 +235,14 @@ export const billingVm: CozyLab = {
       body: [
         bi(
           'Сами, без подсказки команды, запустите в гостевой системе веб-сервер, который отдаёт каталог `/srv` на порту 8080, и проверьте его ответ изнутри машины. Если nginx при запуске от имени `learner` напечатает `[alert] could not open error log file … Permission denied`, это не ошибка запуска: до чтения ваших настроек nginx пробует открыть системный журнал, куда обычный пользователь писать не может, а потом пишет туда, куда указывают настройки.',
-          'On your own, with no command given, start a web server in the guest that serves the `/srv` folder on port 8080, and check its response from inside the machine. If nginx started as `learner` prints `[alert] could not open error log file … Permission denied`, the start has not failed: before reading your config nginx tries to open the system log, which an ordinary user cannot write to, and then logs where the config says.',
+          'On your own, with no command given, start a web server in the guest that serves the `/srv` directory on port 8080, and check its response from inside the machine. If nginx started as `learner` prints `[alert] could not open error log file … Permission denied`, the start has not failed: before reading your config nginx tries to open the system log, which an ordinary user cannot write to, and then logs where the config says.',
         ),
       ],
       goals: [
         {
           id: 'service-listens',
           text: bi('В гостевой системе слушает порт 8080, и ответ получен изнутри машины', 'Port 8080 listens in the guest, and its response is fetched from inside the machine'),
-          hint: bi('В гостевой системе есть nginx, а файл его настроек с портом 8080 и каталогом `/srv` cloud-init положил в домашний каталог `learner`. Nginx нужно показать этот файл и каталог для временных файлов, куда пользователь может писать. Ответ проверьте клиентом HTTP, который есть в BusyBox, по адресу самой машины.', 'The guest has nginx, and cloud-init put its config file with port 8080 and the `/srv` folder into the home folder of `learner`. Nginx has to be given this file and a folder for temporary files that the user can write to. Check the response with the HTTP client BusyBox has, at the machine’s own address.'),
+          hint: bi('В гостевой системе есть nginx, а файл его настроек с портом 8080 и каталогом `/srv` cloud-init положил в домашний каталог `learner`. Nginx нужно показать этот файл и каталог для временных файлов, куда пользователь может писать. Ответ проверьте клиентом HTTP, который есть в BusyBox, по адресу самой машины.', 'The guest has nginx, and cloud-init put its config file with port 8080 and the `/srv` directory into the home directory of `learner`. Nginx has to be given this file and a directory for temporary files that the user can write to. Check the response with the HTTP client BusyBox has, at the machine’s own address.'),
           check: (f) => (guest(f.c)?.listeningPorts ?? []).includes(8080) && guestRan(f.c, /\b(curl|wget)\b.*\b(127\.0\.0\.1|localhost)(:8080)\b/),
         },
       ],
@@ -303,7 +303,7 @@ export const billingExternal: CozyLab = {
       goals: [
         {
           id: 'svc-seen',
-          text: bi('Найден Service vm-instance-billing без внешнего адреса', 'The `vm-instance-billing` Service without an external address is found'),
+          text: bi('Найден Service vm-instance-billing без внешнего адреса', 'You found the `vm-instance-billing` Service without an external address'),
           hint: bi('Наберите `kubectl get svc -n tenant-academy`.', 'Type `kubectl get svc -n tenant-academy`.'),
           check: (f) => svcRow(f.c, /^vm-instance-billing\s+ClusterIP\s+None\s/m),
         },
@@ -316,7 +316,7 @@ export const billingExternal: CozyLab = {
       body: [
         bi(
           'В домашней папке лежит `billing.yaml`, манифест машины из прошлой лабораторной с новыми полями `external`, `externalMethod` и `externalPorts` в разделе `spec`, сразу перед `cloudInit`. Откройте его командой `nano billing.yaml`, впишите `external: true` и в список `externalPorts` порт `8080`. Этот список заменяет список по умолчанию, в котором один порт 22, поэтому снаружи будет открыт только порт веб-сервиса. Примените файл командой `kubectl apply -f billing.yaml`.',
-          'Your home folder has `billing.yaml`, the machine’s manifest from the previous lab with the new fields `external`, `externalMethod` and `externalPorts` in the `spec` section, right before `cloudInit`. Open it with `nano billing.yaml`, fill in `external: true` and the port `8080` in the `externalPorts` list. This list replaces the default list, which holds the single port 22, so only the web service’s port is open from outside. Apply the file with `kubectl apply -f billing.yaml`.',
+          'Your home directory has `billing.yaml`, the machine’s manifest from the previous lab with the new fields `external`, `externalMethod` and `externalPorts` in the `spec` section, right before `cloudInit`. Open it with `nano billing.yaml`, fill in `external: true` and the port `8080` in the `externalPorts` list. This list replaces the default list, which holds the single port 22, so only the web service’s port is open from outside. Apply the file with `kubectl apply -f billing.yaml`.',
         ),
         bi(
           'Платформа заменит Service `vm-instance-billing`: удалит прежний, без собственного адреса, и создаст новый типа LoadBalancer, который получит адрес из пула MetalLB. Следите за ним командой `kubectl get svc -n tenant-academy vm-instance-billing -w`, пока в столбце EXTERNAL-IP не появится адрес.',

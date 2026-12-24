@@ -121,7 +121,7 @@ export const failoverService: CozyLab = {
       goals: [
         {
           id: 'primary-found',
-          text: bi('Найден узел основного экземпляра', 'Found the node of the primary'),
+          text: bi('Найден узел основного экземпляра', 'You found the node of the primary'),
           hint: bi('Наберите `kubectl get pods -n tenant-academy -l cnpg.io/cluster=postgres-orders,cnpg.io/instanceRole=primary -o wide` и ответьте на вопрос под текстом шага.', 'Type `kubectl get pods -n tenant-academy -l cnpg.io/cluster=postgres-orders,cnpg.io/instanceRole=primary -o wide` and answer the question below the step’s text.'),
           // Only a command typed in this lab counts: an earlier lab of the same visit may have listed the same pods (review round 23.12.2026, ПРА-8/2).
           check: (f) => f.c.typed.some((x) => x.at >= (f.since ?? 0) && x.exit === 0 && x.who === WHO && /\bget\s+(pods?|po)\b.*-o\s*wide/.test(x.line) && x.out.includes('postgres-orders-')) && answered(`${ID}/primary-node`),

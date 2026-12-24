@@ -198,7 +198,7 @@ export const teamPasswords: CozyLab = {
         ),
         bi(
           'Теперь сервис переходит на `web2`: войдите от его имени командой `psql -h postgres-orders-rw.tenant-academy -U web2 orders` и добавьте заказ, как в первой части. Пока сервис переключается, `web` продолжает работать, поэтому ни одно подключение не получает отказ. Когда новый пользователь пишет заказы, отзовите пароль `web` тем же запросом `revoke`, что в прошлой части: старый пароль больше никому не нужен.',
-          'Now the service moves to `web2`: sign in as it with `psql -h postgres-orders-rw.tenant-academy -U web2 orders` and add an order as in the first part. While the service switches, `web` keeps working, so no connection is rejected. Once the new user writes orders, revoke the password of `web` with the same `revoke` request as in the previous part: nobody needs the old password any more.',
+          'Now the service moves to `web2`: sign in as that user with `psql -h postgres-orders-rw.tenant-academy -U web2 orders` and add an order as in the first part. While the service switches, `web` keeps working, so no connection is rejected. Once the new user writes orders, revoke the password of `web` with the same `revoke` request as in the previous part: nobody needs the old password any more.',
         ),
       ],
       goals: [
@@ -226,7 +226,7 @@ export const teamPasswords: CozyLab = {
       body: [
         bi(
           'Эту задачу решите сами, без готовой команды. Ночной выгрузке нужен свой пользователь `batch`, который только читает базу `orders`. В домашней папке лежит манифест базы `orders-users.yaml`, такой же, как работающий сейчас заказ. Добавьте в него пользователя `batch` с правом только читать, примените файл и найдите объект Credential нового пользователя. Потом уберите `batch` из манифеста, примените файл снова и проверьте, что объекта больше нет.',
-          'Solve this task yourself, with no command given. The nightly export needs a user of its own, `batch`, that only reads the `orders` database. Your home folder has the database’s manifest, `orders-users.yaml`, the same as the order running now. Add the `batch` user with read-only privileges to it, apply the file and find the new user’s Credential object. Then remove `batch` from the manifest, apply the file again and check that the object is gone.',
+          'Solve this task yourself, with no command given. The nightly export needs a user of its own, `batch`, that only reads the `orders` database. Your home directory has the database’s manifest, `orders-users.yaml`, the same as the order running now. Add the `batch` user with read-only privileges to it, apply the file and find the new user’s Credential object. Then remove `batch` from the manifest, apply the file again and check that the object is gone.',
         ),
       ],
       goals: [

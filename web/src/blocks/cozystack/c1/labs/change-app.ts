@@ -140,7 +140,7 @@ export const changeApp: CozyLab = {
       body: [
         bi(
           'В домашней папке лежит заготовка `orders-change.yaml`: тот же заказ базы `orders`, что работает сейчас, но без размера тома и пресета. Откройте её командой `nano orders-change.yaml`, впишите том `4Gi` и пресет `t1.small`, следующий по размеру после нынешнего `t1.micro`, сохраните файл и примените его командой `kubectl apply -f orders-change.yaml`. Если kubectl напечатает предупреждение `missing the kubectl.kubernetes.io/last-applied-configuration annotation`, это не ошибка: объект создали не командой apply, и kubectl сообщает, что запишет эту аннотацию сейчас. По ней следующий apply узнает, какие поля вы применяли раньше, и удалит те из них, которых не будет в новом манифесте.',
-          'Your home folder has a draft, `orders-change.yaml`: the same order of the `orders` database that runs now, but without the volume size and the preset. Open it with `nano orders-change.yaml`, fill in the volume `4Gi` and the `t1.small` preset, the next size after the current `t1.micro`, save the file and apply it with `kubectl apply -f orders-change.yaml`. If kubectl prints the warning `missing the kubectl.kubernetes.io/last-applied-configuration annotation`, it is not an error: the object was not created with apply, and kubectl says it writes that annotation now. From it the next apply learns which fields you applied before, and removes those of them the new manifest lacks.',
+          'Your home directory has a draft, `orders-change.yaml`: the same order of the `orders` database that runs now, but without the volume size and the preset. Open it with `nano orders-change.yaml`, fill in the volume `4Gi` and the `t1.small` preset, the next size after the current `t1.micro`, save the file and apply it with `kubectl apply -f orders-change.yaml`. If kubectl prints the warning `missing the kubectl.kubernetes.io/last-applied-configuration annotation`, it is not an error: the object was not created with apply, and kubectl says it writes that annotation now. From it the next apply learns which fields you applied before, and removes those of them the new manifest lacks.',
         ),
         bi(
           'Следите за подами базы командой `kubectl get pods -n tenant-academy -l cnpg.io/cluster=postgres-orders -w`: отметьте, в каком порядке поды исчезают и появляются снова, и остановите наблюдение сочетанием Ctrl+C. Какой экземпляр сейчас основной, показывает столбец INSTANCEROLE, если добавить к той же команде ключ `-L cnpg.io/instanceRole`: объект Cluster оператора CloudNativePG администратору тенанта недоступен, а метку основному поду оператор ставит сам. Ход обновления видно по условиям приложения, за ними можно следить командой `kubectl get postgreses.apps.cozystack.io -n tenant-academy orders -w`. Размер томов покажет `kubectl get pvc -n tenant-academy postgres-orders-1 postgres-orders-2`: список всех заявок на тома администратору тенанта не дан, а заявку по имени он прочитать может. Дождитесь, пока READY и WORKLOADS снова станут True.',
@@ -165,7 +165,7 @@ export const changeApp: CozyLab = {
         },
         {
           id: 'rolled-order',
-          text: bi('Найдено, какой экземпляр пересоздаётся последним', 'Found which instance is recreated last'),
+          text: bi('Найдено, какой экземпляр пересоздаётся последним', 'You found which instance is recreated last'),
           hint: bi('Ответьте на вопрос под текстом шага. Посмотрите, какой под был основным перед тем, как запись получила ошибки.', 'Answer the question below the step’s text. Look at which pod was the primary just before the writes got errors.'),
           check: () => answered(`${ID}/rolled-order`),
         },
@@ -208,7 +208,7 @@ export const changeApp: CozyLab = {
       goals: [
         {
           id: 'shrink-refused',
-          text: bi('Найден отказ при уменьшении тома', 'Found the rejection of a volume shrink'),
+          text: bi('Найден отказ при уменьшении тома', 'You found the rejection of a volume shrink'),
           hint: bi('Отказ пришёл не от kubectl. Посмотрите условия приложения `orders` в формате YAML или JSON.', 'The rejection did not come from kubectl. Look at the conditions of the `orders` application as YAML or JSON.'),
           answer: bi('Наберите `kubectl patch postgreses.apps.cozystack.io -n tenant-academy orders --type=merge -p \'{"spec":{"size":"2Gi"}}\'`, а через минуту `kubectl get postgreses.apps.cozystack.io -n tenant-academy orders -o yaml`.', 'Type `kubectl patch postgreses.apps.cozystack.io -n tenant-academy orders --type=merge -p \'{"spec":{"size":"2Gi"}}\'`, and a minute later `kubectl get postgreses.apps.cozystack.io -n tenant-academy orders -o yaml`.'),
           check: (f) => f.done.has('changed') && !!typedOk(f.c, /\bkubectl\b/, [SHRINK], WHO),

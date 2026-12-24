@@ -84,7 +84,7 @@ export const firstLook: CozyLab = {
       body: [
         bi(
           'Консоль Cozystack показывает тот же каталог, только плитками. Откройте вкладку «Консоль», если она скрыта, и перейдите в каталог приложений (Marketplace) в верхнем меню. Консоль запрашивает список приложений у того же API, от имени того, кто выбран в строке «Работать как», поэтому пользователи с разными правами видят разный набор приложений.',
-          'The Cozystack console shows the same catalog as tiles. Open the Console tab if it is hidden and go to the application catalog (Marketplace) in the top menu. The console asks the same API for the list of applications, on behalf of whoever is chosen in the Act as bar, so users with different permissions see different sets of applications.',
+          'The Cozystack console shows the same catalog as tiles. Open the Console tab if it is hidden and go to the application catalog (Marketplace) in the top menu. The console asks the same API for the list of applications, on behalf of whoever is chosen in the “Act as” bar, so users with different permissions see different sets of applications.',
         ),
       ],
       goals: [

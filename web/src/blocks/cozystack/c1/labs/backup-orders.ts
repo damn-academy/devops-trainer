@@ -145,7 +145,7 @@ export const backupOrders: CozyLab = {
       goals: [
         {
           id: 'class-seen',
-          text: bi('Найден класс cozy-default', 'The `cozy-default` class is found'),
+          text: bi('Найден класс cozy-default', 'You found the `cozy-default` class'),
           hint: bi('Наберите `kubectl get backupclasses.backups.cozystack.io`.', 'Type `kubectl get backupclasses.backups.cozystack.io`.'),
           check: (f) => !!typedOk(f.c, /\bget\s+backupclass(es)?(\.backups\.cozystack\.io)?\b/, ['cozy-default']),
         },
@@ -247,7 +247,7 @@ export const backupOrders: CozyLab = {
       goals: [
         {
           id: 'files-seen',
-          text: bi('Выведены ссылка на резервную копию и её адрес в бакете', 'The backup’s reference and its address in the bucket are printed'),
+          text: bi('Выведены ссылка на резервную копию и её адрес в бакете', 'You printed the backup’s reference and its address in the bucket'),
           hint: bi('Выведите объект Backup `orders-adhoc` командой с `-o yaml` и найдите поля `status.artifact.uri` и `spec.driverMetadata`.', 'Print the `orders-adhoc` Backup with `-o yaml` and find the fields `status.artifact.uri` and `spec.driverMetadata`.'),
           check: (f) => !!backup(f.c, 'orders-adhoc')?.bucket && (f.c.clients?.buckets?.[backup(f.c, 'orders-adhoc')!.bucket] ?? []).some((o) => o.size > 0)
             && !!typedOk(f.c, BACKUP_GET, [/cnpg:\/\/\S+\/\S+/])

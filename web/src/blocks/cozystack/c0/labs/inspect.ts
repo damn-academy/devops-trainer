@@ -111,7 +111,7 @@ export const inspect: CozyLab = {
       goals: [
         {
           id: 'explain',
-          text: bi('Поля replicas и size найдены в схеме Postgres', 'The fields replicas and size are found in the Postgres schema'),
+          text: bi('Поля replicas и size найдены в схеме Postgres', 'You found the fields replicas and size in the Postgres schema'),
           hint: bi('Наберите `kubectl explain postgres.spec`.', 'Type `kubectl explain postgres.spec`.'),
           check: (f) => !!typedOk(f.c, /\bexplain\s+postgres(es)?(\.apps\.cozystack\.io)?(\.spec|\s)/, [/\breplicas\b/, /\bsize\b/]),
         },

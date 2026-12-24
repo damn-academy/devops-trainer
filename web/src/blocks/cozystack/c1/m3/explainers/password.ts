@@ -425,7 +425,7 @@ export const passwordScene: Scene<PwState> = {
     'cred-web2': card('postgres-orders.web2', ['Объект Credential пользователя web2. Пока его состояние NotIssued, войти в базу как web2 не может никто.', 'The Credential object of the user web2. While its state is NotIssued, nobody can sign in as web2.'], ['Платформа создаёт его вместе с пользователем.', 'The platform creates it together with the user.'], 'kubectl get credentials.core.cozystack.io -n tenant-academy postgres-orders.web2 -o yaml'),
   },
   size: (n) => layoutOf(n).size,
-  done: bi('Пароль сменён, и сервис не получил ни одного отказа. Нажмите «Начать с начала» в разделе «Действия» и попробуйте другой порядок: отзовите пароль web, пока сервис работает от его имени, или выдайте новый пароль тому же пользователю web.', 'The password is changed, and the service was not rejected once. Press “Start over” under “Actions” and try another order: revoke the password of web while the service runs as it, or mint a new password for the same user web.'),
+  done: bi('Пароль сменён, и сервис не получил ни одного отказа. Нажмите «Начать с начала» в разделе «Действия» и попробуйте другой порядок: отзовите пароль web, пока сервис работает от его имени, или выдайте новый пароль тому же пользователю web.', 'The password is changed, and the service was not rejected once. Press “Start over” under “Actions” and try another order: revoke the password of web while the service is connected as that user, or mint a new password for the same user web.'),
   // The completion line follows the order the learner built: a refused login or a leaked password still valid is not a success.
   doneFor(frames) {
     const last = frames[frames.length - 1].state;
