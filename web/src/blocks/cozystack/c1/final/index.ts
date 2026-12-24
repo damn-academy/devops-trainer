@@ -99,8 +99,8 @@ export const FINAL_QUIZ: QuizItem[] = [
     template: "kubectl get ___ -n tenant-academy kubernetes-front-admin-kubeconfig -o jsonpath='{.data.super-admin\\.conf}' | base64 -d > front.kubeconfig",
     answers: ['tenantsecret', 'tenantsecrets', 'tenantsecrets.core.cozystack.io'],
     misconceptions: [
-      { match: '(^|get\\s+)secrets?(\\s|$)', why: bi('Читать объекты Secret не может ни один уровень доступа тенанта: на эталонной платформе такой запрос получил отказ Forbidden. Секреты своих приложений тенант видит через `tenantsecrets`.', 'No tenant access level may read Secret objects: on the reference platform such a request was refused with Forbidden. A tenant sees the secrets of its applications through `tenantsecrets`.') },
-      { match: '(^|get\\s+)kubernetes(\\s|$)', why: bi('Приложение Kubernetes описывает кластер, но kubeconfig в его статусе не лежит, а хранится в секрете с именем релиза.', 'The Kubernetes application describes the cluster, but the kubeconfig is not in its status: it is kept in a secret named after the release.') },
+      { match: '^secrets?$', why: bi('Читать объекты Secret не может ни один уровень доступа тенанта: на эталонной платформе такой запрос получил отказ Forbidden. Секреты своих приложений тенант видит через `tenantsecrets`.', 'No tenant access level may read Secret objects: on the reference platform such a request was refused with Forbidden. A tenant sees the secrets of its applications through `tenantsecrets`.') },
+      { match: '^kubernetes$', why: bi('Приложение Kubernetes описывает кластер, но kubeconfig в его статусе не лежит, а хранится в секрете с именем релиза.', 'The Kubernetes application describes the cluster, but the kubeconfig is not in its status: it is kept in a secret named after the release.') },
     ],
     concepts: ['cozy.tenantsecrets', 'cozy.cluster-kubeconfig'],
   } as QuizItem,

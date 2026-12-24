@@ -93,8 +93,8 @@ spec:
     template: `kubectl patch kubernetesnodes front-workers -n tenant-academy --type merge -p '{"spec":{"___":3}}'`,
     answers: ['minReplicas'],
     misconceptions: [
-      { match: '(^|")maxReplicas("|$)', why: bi('Верхняя граница только разрешает третью машину, а добавит её cluster-autoscaler лишь тогда, когда подам не хватит места.', 'The upper bound only allows a third machine, and the cluster autoscaler adds it only when pods run out of room.') },
-      { match: '(^|")replicas("|$)', why: bi('Поля `replicas` у группы нет, потому что число машин выбирает cluster-autoscaler между `minReplicas` и `maxReplicas`.', 'A group has no field `replicas`: the cluster autoscaler picks the number of machines between `minReplicas` and `maxReplicas`.') },
+      { match: '^maxReplicas$', why: bi('Верхняя граница только разрешает третью машину, а добавит её cluster-autoscaler лишь тогда, когда подам не хватит места.', 'The upper bound only allows a third machine, and the cluster autoscaler adds it only when pods run out of room.') },
+      { match: '^replicas$', why: bi('Поля `replicas` у группы нет, потому что число машин выбирает cluster-autoscaler между `minReplicas` и `maxReplicas`.', 'A group has no field `replicas`: the cluster autoscaler picks the number of machines between `minReplicas` and `maxReplicas`.') },
     ],
     concepts: ['cozy.cluster-autoscaler'],
   } as QuizItem,

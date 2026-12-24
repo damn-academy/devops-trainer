@@ -38,9 +38,9 @@ export const INSIDE_CLUSTER_QUIZ: QuizItem[] = [
     template: "kubectl get tenantsecret -n tenant-academy ___ -o jsonpath='{.data.super-admin\\.conf}' | base64 -d > front.kubeconfig",
     answers: ['kubernetes-front-admin-kubeconfig'],
     misconceptions: [
-      { match: '(^|\\s)front-admin-kubeconfig(\\s|$)', why: bi('Имя секрета начинается с имени релиза приложения, а релиз кластера front называется `kubernetes-front`.', 'The secret’s name starts with the name of the application’s release, and the release of cluster front is called `kubernetes-front`.') },
+      { match: '^front-admin-kubeconfig$', why: bi('Имя секрета начинается с имени релиза приложения, а релиз кластера front называется `kubernetes-front`.', 'The secret’s name starts with the name of the application’s release, and the release of cluster front is called `kubernetes-front`.') },
       { match: 'kubeconfig-tenant-academy', why: bi('Этот секрет даёт доступ к кластеру платформы от имени тенанта, а не к кластеру front.', 'This secret gives access to the platform cluster on behalf of the tenant, not to cluster front.') },
-      { match: '(^|\\s)kubernetes-front(\\s|$)', why: bi('Так называется релиз кластера, а секрет с kubeconfig получает к этому имени суффикс `-admin-kubeconfig`.', 'That is the name of the cluster’s release, and the secret with the kubeconfig adds the suffix `-admin-kubeconfig` to it.') },
+      { match: '^kubernetes-front$', why: bi('Так называется релиз кластера, а секрет с kubeconfig получает к этому имени суффикс `-admin-kubeconfig`.', 'That is the name of the cluster’s release, and the secret with the kubeconfig adds the suffix `-admin-kubeconfig` to it.') },
     ],
     concepts: ['cozy.cluster-kubeconfig', 'cozy.tenantsecrets'],
   } as QuizItem,
