@@ -42,14 +42,14 @@ const L = {
 
 const NARROW = 700;
 
-export function mountCozyLab(el: HTMLElement, props: { lab: string; mode?: 'lesson' | 'exam' }, ctx: WidgetCtx, labs: Record<string, CozyLab>): Mounted {
+export function mountCozyLab(el: HTMLElement, props: { lab: string; mode?: 'lesson' | 'exam'; tasks?: string[] }, ctx: WidgetCtx, labs: Record<string, CozyLab>): Mounted {
   clear(el);
   const lab = labs[props.lab];
   if (!lab) {
     el.append(h('p.err', {}, `${t(L.unknown)}: ${props.lab}`));
     return { dispose() {} };
   }
-  if (props.mode === 'exam' || ctx.exam) return mountExam(el, lab, ctx);
+  if (props.mode === 'exam' || ctx.exam) return mountExam(el, props.tasks ? drawnFiles(lab, props.tasks) : lab, ctx);
 
   const card = h('section.ckl-card', { 'aria-label': t(lab.title) });
   const doneLine = h('p.ckl-done', { role: 'status', hidden: true }, t(L.done));
@@ -155,6 +155,13 @@ export function mountCozyLab(el: HTMLElement, props: { lab: string; mode?: 'less
     },
     describe: () => `${t(lab.title)}. ${t(lab.intro)}${completed ? ` ${t(L.done)}` : ''}`,
   };
+}
+
+/** The exam lab with only the files of the tasks this attempt drew (CozyLab.taskFiles). */
+export function drawnFiles(lab: CozyLab, tasks: string[]): CozyLab {
+  if (!lab.taskFiles || !lab.files) return lab;
+  const map = lab.taskFiles;
+  return { ...lab, files: Object.fromEntries(Object.entries(lab.files).filter(([name]) => !map[name] || tasks.includes(map[name]))) };
 }
 
 function mountExam(el: HTMLElement, lab: CozyLab, ctx: WidgetCtx): Mounted {

@@ -37,3 +37,110 @@ export async function packageStatuses(client: Kube): Promise<void> {
   for (const s of sources.items ?? []) await client.merge(`${SOURCES}/${s.metadata.name}/status`, { status: sourceStatus(s) });
   for (const p of packages.items ?? []) await client.merge(`${PACKAGES}/${p.metadata.name}/status`, { status: packageStatus(p, byName.get(p.metadata.name)) });
 }
+
+// ── The HelmReleases the operator generated ─────────────────────────────────
+// The tab has no package operator and no charts of the platform's own
+// components, but the lessons read their HelmReleases (`kubectl get hr -A`,
+// the dependsOn of `monitoring`, a package's «generated N helmrelease(s)»).
+// So they are written once at boot the way internal/operator/package_reconciler.go
+// (v1.8.0) builds them: name and namespace from the component's install,
+// chartRef ExternalArtifact <source>-<variant>-<component>, the label
+// cozystack.io/package, dependsOn from the component and the variant, and a
+// Ready status as on a healthy platform. The helm emulator leaves these
+// releases alone (PREINSTALLED), as it has no chart to install for them.
+
+const HR = (ns: string, name?: string) => `/apis/helm.toolkit.fluxcd.io/v2/namespaces/${ns}/helmreleases${name ? `/${name}` : ''}`;
+/** Keys `<ns>/<name>` of the releases written here: helm.ts does not reconcile them. */
+export const PREINSTALLED = new Set<string>();
+
+const dash = (s: string) => s.replace(/\./g, '-');
+/** A stable 12-digit hex suffix, standing in for the digest of the chart's artifact. */
+function digest(s: string): string {
+  let a = 0x811c9dc5, b = 0x01000193;
+  for (let i = 0; i < s.length; i++) { a = Math.imul(a ^ s.charCodeAt(i), 0x01000193) >>> 0; b = Math.imul(b ^ s.charCodeAt(i), 0x5bd1e995) >>> 0; }
+  return (a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0')).slice(0, 12);
+}
+
+interface Planned { ns: string; name: string; labels: Obj; spec: Obj; chart: string }
+
+const installed = (v: Obj | undefined): Obj[] => (v?.components ?? []).filter((c: Obj) => c.install);
+const releaseOf = (c: Obj) => ({ name: c.install.releaseName || c.name, namespace: c.install.namespace });
+
+/** The releases a healthy 1.8.0 platform has for its packages, plus the root tenant's monitoring. */
+export function plannedReleases(sources: Obj[], packages: Obj[]): Planned[] {
+  const bySource = new Map(sources.map((s) => [s.metadata.name, s]));
+  const variantOf = (pkgName: string): Obj | undefined => {
+    const pkg = packages.find((p) => p.metadata.name === pkgName);
+    const src = bySource.get(pkgName);
+    return (src?.spec?.variants ?? []).find((v: Obj) => v.name === (pkg?.spec?.variant ?? 'default'));
+  };
+  const out: Planned[] = [];
+  for (const pkg of packages) {
+    const src = bySource.get(pkg.metadata.name);
+    const variantName = pkg.spec?.variant ?? 'default';
+    const variant = variantOf(pkg.metadata.name);
+    if (!src) {
+      // The platform Package renders the platform chart itself (transcript 01: cozy-system/cozystack-platform).
+      if (pkg.metadata.name === 'cozystack.cozystack-platform') out.push({ ns: 'cozy-system', name: 'cozystack-platform', labels: { 'cozystack.io/package': pkg.metadata.name }, spec: { chartRef: { kind: 'ExternalArtifact', name: 'cozystack-cozystack-platform', namespace: 'cozy-system' } }, chart: 'cozy-platform' });
+      continue;
+    }
+    for (const c of installed(variant)) {
+      const { name, namespace } = releaseOf(c);
+      if (!namespace) continue;
+      const deps: Obj[] = [];
+      for (const d of c.install.dependsOn ?? []) {
+        const dc = installed(variant).find((x) => x.name === d);
+        if (dc) deps.push(releaseOf(dc));
+      }
+      for (const dp of variant?.dependsOn ?? []) for (const dc of installed(variantOf(dp))) deps.push(releaseOf(dc));
+      const labels: Obj = { 'cozystack.io/package': pkg.metadata.name };
+      if (c.install.privileged) labels['cozystack.io/privileged'] = 'true';
+      out.push({
+        ns: namespace, name, labels, chart: `cozy-${c.name}`,
+        spec: {
+          interval: '5m',
+          chartRef: { kind: 'ExternalArtifact', name: `${dash(src.metadata.name)}-${dash(variantName)}-${dash(c.name)}`, namespace: 'cozy-system' },
+          ...(deps.length ? { dependsOn: deps.filter((d) => d.namespace) } : {}),
+          valuesFrom: [{ kind: 'Secret', name: 'cozystack-values' }],
+        },
+      });
+    }
+  }
+  // packages/apps/tenant/templates/monitoring.yaml: the root tenant of the reference installation has monitoring on.
+  if (out.some((r) => r.name === 'victoria-metrics-operator')) {
+    const vmo = out.find((r) => r.name === 'victoria-metrics-operator')!;
+    out.push({ ns: 'tenant-root', name: 'monitoring', chart: 'monitoring', labels: { 'internal.cozystack.io/tenantmodule': 'true', 'apps.cozystack.io/application.kind': 'Monitoring', 'apps.cozystack.io/application.group': 'apps.cozystack.io', 'apps.cozystack.io/application.name': 'monitoring' },
+      spec: { interval: '5m', dependsOn: [{ name: vmo.name, namespace: vmo.ns }], chartRef: { kind: 'ExternalArtifact', name: 'cozystack-monitoring-application-default-monitoring', namespace: 'cozy-system' } } });
+  }
+  return out;
+}
+
+/** Writes the planned releases that do not exist yet, their namespaces and their Ready status, and the ConfigMap cozystack-version. */
+export async function platformReleases(client: Kube): Promise<void> {
+  const [sources, packages] = await Promise.all([client.get(SOURCES), client.get(PACKAGES)]);
+  // The last applied migration (transcript 01: 65 on 1.8.0).
+  await client.ensure('/api/v1/namespaces/cozy-system/configmaps', { apiVersion: 'v1', kind: 'ConfigMap', metadata: { name: 'cozystack-version', namespace: 'cozy-system' }, data: { version: '65' } });
+  const namespaces = new Set<string>();
+  for (const r of plannedReleases(sources.items ?? [], packages.items ?? [])) {
+    if (!namespaces.has(r.ns)) {
+      namespaces.add(r.ns);
+      await client.ensure('/api/v1/namespaces', { apiVersion: 'v1', kind: 'Namespace', metadata: { name: r.ns, labels: { 'cozystack.io/system': 'true' } } });
+    }
+    const key = `${r.ns}/${r.name}`;
+    PREINSTALLED.add(key);
+    const made = await client.ensure(HR(r.ns), { apiVersion: 'helm.toolkit.fluxcd.io/v2', kind: 'HelmRelease', metadata: { name: r.name, namespace: r.ns, labels: r.labels }, spec: r.spec });
+    // An existing release (the root tenant's own, say) stays the helm emulator's.
+    if (!made) { PREINSTALLED.delete(key); continue; }
+    const at = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+    const version = `0.0.0+${digest(`${r.chart}/${r.spec.chartRef.name}`)}`;
+    const message = `Helm install succeeded for release ${key}.v1 with chart ${r.chart}@${version}`;
+    await client.merge(`${HR(r.ns, r.name)}/status`, { status: {
+      observedGeneration: made.metadata?.generation ?? 1,
+      conditions: [
+        { type: 'Ready', status: 'True', reason: 'InstallSucceeded', message, lastTransitionTime: at, observedGeneration: made.metadata?.generation ?? 1 },
+        { type: 'Released', status: 'True', reason: 'InstallSucceeded', message, lastTransitionTime: at, observedGeneration: made.metadata?.generation ?? 1 },
+      ],
+      history: [{ name: r.name, namespace: r.ns, version: 1, status: 'deployed', chartName: r.chart, chartVersion: version, firstDeployed: at, lastDeployed: at }],
+    } });
+  }
+}
