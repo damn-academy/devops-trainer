@@ -374,9 +374,11 @@ describe.skipIf(!enabled)('cozystack lab: every C0 lab reaches its goals', () =>
     expect(lines[1]).toMatch(/^Warning: ignoring DaemonSet-managed Pods: /);
     expect(dr.out).toMatch(/evicting pod tenant-academy\/virt-launcher-vm-instance-demo-/);
     const evicted = lines.findIndex((l) => /^pod\/virt-launcher-vm-instance-demo-\S+ evicted$/.test(l));
-    const retries = lines.map((l, i) => (/^error when evicting pods\/"virt-launcher-vm-instance-demo-\S+" -n "tenant-academy" \(will retry after 5s\): Cannot evict pod as it would violate the pod's disruption budget\.$/.test(l) ? i : -1)).filter((i) => i >= 0);
+    const retries = lines.map((l, i) => (/^error when evicting pods\/"virt-launcher-vm-instance-demo-\S+" -n "tenant-academy" \(will retry after 5s\): admission webhook "virt-launcher-eviction-interceptor\.kubevirt\.io" denied the request: (Evacuation in progress: )?Eviction triggered evacuation of VMI "tenant-academy\/vm-instance-demo"$/.test(l) ? i : -1)).filter((i) => i >= 0);
     log.push(`drain: ${retries.length} refused evictions of the machine's pod`);
     expect(evicted).toBeGreaterThan(0);
+    // KubeVirt's eviction webhook refuses the first eviction and marks the machine for evacuation.
+    expect(retries.length).toBeGreaterThan(0);
     expect(retries.every((i) => i < evicted)).toBe(true);
     expect(lines[lines.length - 1]).toMatch(/^node\/\S+ drained$/);
     await reach(lab, 'migrated', 240_000);
@@ -452,7 +454,8 @@ describe.skipIf(!enabled)('cozystack lab: every C0 lab reaches its goals', () =>
     expect(Date.now() - t).toBeLessThan(40_000);
     expect(dr.out.split('\n')[0]).toBe(`node/${node} cordoned`);
     expect(dr.out).toMatch(/evicting pod tenant-academy\/virt-launcher-vm-instance-demo-/);
-    expect(dr.out).toMatch(/error when evicting pods\/"virt-launcher-vm-instance-demo-\S+" -n "tenant-academy" \(will retry after 5s\)/);
+    expect(dr.out).toMatch(/error when evicting pods\/"virt-launcher-vm-instance-demo-\S+" -n "tenant-academy" \(will retry after 5s\): admission webhook "virt-launcher-eviction-interceptor\.kubevirt\.io" denied the request: Evacuation in progress: Eviction triggered evacuation of VMI "tenant-academy\/vm-instance-demo"/);
+    expect((await run('kubectl get poddisruptionbudgets -n tenant-academy')).out).not.toMatch(/kubevirt/);
     expect(dr.out).not.toMatch(/global timeout reached|There are pending nodes/);
     // Ctrl+C left nothing running: the next kubectl command answers at once.
     const t2 = Date.now();

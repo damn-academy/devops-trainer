@@ -16,6 +16,7 @@ import type { CozystackTab, Identity } from './platform';
 import type { TypedFact } from './lab-types';
 import { configurePostgres, psqlSession, type PsqlSession } from './psql';
 import { openVmConsole } from './vm/runtime';
+import { launcherEvictionRefusal } from './kubevirt';
 import { Editor } from '../cloudlab/gitops/editor';
 import { newRecorder, orderedByKubectl, remember, type Recorder } from './record';
 import { accountName, checkPassword, recordConnection, wasManagedAccount } from './credentials';
@@ -748,6 +749,9 @@ export class CozyShell implements Machine {
         for (const p of pods.filter((x) => !x.done && !x.evicted && x.next <= Date.now())) {
           if (!p.uid) p.uid = (await this.tab.client.getOr(`/api/v1/namespaces/${p.ns}/pods/${p.name}`))?.metadata?.uid;
           io.out(`evicting pod ${p.ns}/${p.name}\n`);
+          // KubeVirt's eviction webhook answers before the API server evicts anything.
+          const refusal = await launcherEvictionRefusal(this.tab.client, p.ns, p.name);
+          if (refusal) { io.err(`error when evicting pods/"${p.name}" -n "${p.ns}" (will retry after 5s): ${refusal}\n`); p.next = Date.now() + 5000; continue; }
           const r = await this.tab.client.raw('POST', `/api/v1/namespaces/${p.ns}/pods/${p.name}/eviction`, body(p.ns, p.name));
           if (r.status === 200 || r.status === 201) p.evicted = true;
           else if (r.status === 404) p.done = true;

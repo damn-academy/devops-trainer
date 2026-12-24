@@ -101,7 +101,7 @@ tenant-quota-allocated   requests.cpu: 100m/600m, requests.memory: 536870912/128
 const TOOBIG = `$ kubectl apply -f tenant-toobig.yaml
 The Tenant "toobig" is invalid:
 * spec.resourceQuotas[cpu]: Forbidden: requested 20 exceeds the remaining "cpu" quota of 5 of the tenant owning namespace tenant-academy (it allows 8, 2 already allocated to other sub-tenants, 1 currently in use by its pool); a tenant may not be granted more quota than its nearest ancestor bounding a resource has left
-* spec.resourceQuotas[memory]: Forbidden: requested 64Gi exceeds the remaining "memory" quota of 12348030976 of the tenant owning namespace tenant-academy (it allows 16Gi, 4Gi already allocated to other sub-tenants, 536870912 currently in use by its pool); a tenant may not be granted more quota than its nearest ancestor bounding a resource has left
+* spec.resourceQuotas[memory]: Forbidden: requested 64Gi exceeds the remaining "memory" quota of 11776Mi of the tenant owning namespace tenant-academy (it allows 16Gi, 4Gi already allocated to other sub-tenants, 512Mi currently in use by its pool); a tenant may not be granted more quota than its nearest ancestor bounding a resource has left
 [exit code 1]`;
 
 const BINDINGS = `$ kubectl get rolebindings -n tenant-academy -o json | jq -r '.items[] | [.metadata.name, .roleRef.name, ([.subjects[]? | .kind+":"+.name] | join(","))] | @tsv' | column -t

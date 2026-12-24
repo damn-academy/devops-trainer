@@ -310,6 +310,9 @@ export function startBackups(env: EmulatorEnv) {
     const previous = schedules.get(key) ?? time - 1000;
     const expression = plan ? o.spec?.schedule?.cron : o.spec?.schedule;
     const invalid = cronError(expression || '', plan);
+    // cozystack v1.8.0 plan_controller.go writes the reason «Failed to parse cron spec», which the Plan
+    // CRD's reason pattern rejects: the Plan keeps an empty status and the refusal shows only in the
+    // controller's log, as on the stand (goldens/1.8.0/stand-luks-2026-12-24/09-plan-invalid-cron.txt).
     if (plan && invalid) {
       const message = `could not parse cron ${expression}: ${invalid}`;
       if (o.status?.conditions?.[0]?.message !== message) await status(GROUP, 'plans', o, { conditions: setCondition(o.status?.conditions, { type: 'Error', status: 'True', reason: 'Failed to parse cron spec', message }) });

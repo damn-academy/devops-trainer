@@ -190,7 +190,7 @@ describe('cozystack lab: helpers', () => {
   it('puts kubectl drain output back in the order kubectl printed it', async () => {
     const { drainOrder } = await import('../src/engine/cozystack-kw/shell');
     const out = 'node/srv2 cordoned\nevicting pod ns/virt-launcher-a\nevicting pod ns/web-1\npod/web-1 evicted\npod/virt-launcher-a evicted\nnode/srv2 drained\n';
-    const err = 'Warning: ignoring DaemonSet-managed Pods: x/y\nerror when evicting pods/"virt-launcher-a" -n "ns" (will retry after 5s): Cannot evict pod as it would violate the pod\'s disruption budget.\nerror when evicting pods/"virt-launcher-a" -n "ns" (will retry after 5s): Cannot evict pod as it would violate the pod\'s disruption budget.\n';
+    const err = 'Warning: ignoring DaemonSet-managed Pods: x/y\nerror when evicting pods/"virt-launcher-a" -n "ns" (will retry after 5s): admission webhook "virt-launcher-eviction-interceptor.kubevirt.io" denied the request: Eviction triggered evacuation of VMI "ns/a"\nerror when evicting pods/"virt-launcher-a" -n "ns" (will retry after 5s): admission webhook "virt-launcher-eviction-interceptor.kubevirt.io" denied the request: Eviction triggered evacuation of VMI "ns/a"\n';
     const [merged, rest] = drainOrder(out, err);
     expect(merged.trim().split('\n').map((l) => l.slice(0, 26))).toEqual([
       'node/srv2 cordoned', 'Warning: ignoring DaemonSet-managed Pods: x/y', 'evicting pod ns/virt-launc', 'evicting pod ns/web-1', 'pod/web-1 evicted',
