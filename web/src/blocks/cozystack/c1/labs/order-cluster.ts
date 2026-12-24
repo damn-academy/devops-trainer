@@ -12,7 +12,7 @@
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
 import { typedOk } from '../../c0/labs/common';
-import { kubectlTyped, readsQuota } from './cmd';
+import { kubectlTyped, readsQuota } from '../../labs/cmd';
 import { NS, app, ensureClusterQuota, frontUp, isTrue, readyRows, typedIn } from './clusters';
 
 const FRONT_BLANK = bi(`apiVersion: apps.cozystack.io/v1alpha1

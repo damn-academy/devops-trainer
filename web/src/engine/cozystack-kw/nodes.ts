@@ -249,8 +249,11 @@ export async function startNodes(kube: Kube, onLog: (s: string) => void = () => 
       }
       return;
     }
-    const sc = pvc.spec?.storageClassName ?? 'local';
-    if (!/^(replicated|local)$/.test(sc)) return;
+    // A claim without a class waits: with no default class the API server's admission left it empty, and
+    // the PV controller of kube.wasm reports «no persistent volumes available for this claim and no storage
+    // class is set» until a default class appears and is assigned to it (golden 06, keycloak-db-1).
+    const sc: string | undefined = pvc.spec?.storageClassName;
+    if (!sc || !/^(replicated|local)$/.test(sc)) return;
     const pvName = `pvc-${pvc.metadata.uid}`;
     const nodes = NODES.map((n) => n.name);
     // `local` binds when the first pod is scheduled (WaitForFirstConsumer): the

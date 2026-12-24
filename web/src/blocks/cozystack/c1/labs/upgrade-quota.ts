@@ -14,7 +14,7 @@
 import { bi, t } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab, CozyStepFacts, LabSetup } from '../../../../engine/cozystack-kw/lab-types';
 import { NS, POSTGRES_ORDERS, TENANT_ACADEMY, TENANT_TEAMA, answered, app, choice, ensureAbsent, ensureOrders, ensureSpec, getJson, isTrue, release, untilReady, type ChoiceOption } from './common';
-import { kubectlCalls, readsEvents, readsQuota } from './cmd';
+import { kubectlCalls, readsEvents, readsQuota } from '../../labs/cmd';
 import { VM_INSTANCE_DEMO } from '../../c0/labs/common';
 import { academyQuota, milli } from './own-tenant';
 

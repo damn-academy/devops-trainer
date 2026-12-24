@@ -16,15 +16,17 @@
 // SubjectAccessReview, as it does on a real cluster.
 
 import { loadKubeWasm, type KubeWasm, type LoadOptions, type Loaded } from '../kube-wasm/loader';
-import { guarded, loadCozyWasm, pipeListener, type CozyWasm, type LoadedCozy } from './gowasm';
+import { guarded, loadCozyWasm, pipeListener, type CozyWasm, type LoadedCozy, type Pipe } from './gowasm';
 import { httpRequest, type RequestInitLite } from './http';
 import { Kube, type Obj } from './client';
 import { startNodes, type NodeSim } from './nodes';
-import { startHelmEmulator, type Bundle, type HelmEmulator } from './helm';
+import { seedInventory, startHelmEmulator, type Bundle, type HelmEmulator } from './helm';
 import { startCnpg, type CnpgEmulator } from './cnpg';
 import { KUBEVIRT_CRDS, startKubevirt, type KubevirtEmulator } from './kubevirt';
 import { startQuotaController, type QuotaController } from './quota';
-import { packageStatuses, platformReleases } from './packages';
+import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
+import { asHelmManaged, bootPackages, PLATFORM_PACKAGE, platformPackageSource, startPackageOperator, type PackageOperator } from './packages';
+import { startDefinitionWatch } from './cozy-restart';
 import { startCredentials, type CredentialController } from './credentials';
 import { startExtensions, registerState, restoreStateParts } from './ext';
 import type { Checkpoint } from './state/checkpoint';
@@ -94,6 +96,8 @@ export interface CozystackTab {
   marks: Record<string, number>;
   /** Operator CRDs registered on first use (crd-families.ts). */
   crds: LazyCrds;
+  /** The cozystack-operator emulator (packages.ts), once the platform's packages are written. */
+  readonly packageOperator?: PackageOperator;
   /** E4: lab-provided tenant-admin kubeconfig for remote Flux reconciliation. */
   managementKubeconfig?: string;
   /** A kubeconfig that acts as the ServiceAccount `name` of namespace `ns` against the platform API (context: the tenant's name). */
@@ -159,11 +163,17 @@ export async function bootCozystack(o: BootOptions): Promise<CozystackTab> {
   });
   // On restore the API objects already exist. Start the stateless API while
   // kube-apiserver finishes its readiness hooks instead of waiting twice.
+  // The running cozystack-api. A change of the ApplicationDefinitions replaces it (cozy-restart.ts).
+  let current = { api: cozy, loaded: cozyLoaded };
+  let apiPipe: Pipe | undefined;
+  let linkPipe: Pipe | undefined;
   const startCozy = async () => {
-    pipeListener((a, cb) => kube.listen(a, cb), `${API_IP}:443`, (a, d, c) => cozy.connect(a, d, c), '127.0.0.1:443');
-    pipeListener((a, cb) => cozy.listen(a, cb), KUBE_LINK, (a, d, c) => kube.connect(a, d, c), '127.0.0.1:8080');
+    apiPipe = pipeListener((a, cb) => kube.listen(a, cb), `${API_IP}:443`, (a, d, c) => current.api.connect(a, d, c), '127.0.0.1:443');
+    linkPipe = pipeListener((a, cb) => cozy.listen(a, cb), KUBE_LINK, (a, d, c) => kube.connect(a, d, c), '127.0.0.1:8080');
     kubeLoaded.memfs.writeFile(KUBECONFIG, `apiVersion: v1\nkind: Config\nclusters:\n- name: default\n  cluster:\n    server: http://${KUBE_LINK}\nusers:\n- name: default\n  user: {}\ncontexts:\n- name: default\n  context:\n    cluster: default\n    user: default\ncurrent-context: default\n`);
-    await cozy.start([
+    await cozy.start(cozyArgs);
+  };
+  const cozyArgs = [
       '--secure-port=443', '--bind-address=127.0.0.1',
       `--tls-cert-file=${PKI}/cozystack-api.crt`, `--tls-private-key-file=${PKI}/cozystack-api.key`,
       // k8s.io/apiserver DelegatingAuthenticationOptions: an explicit front
@@ -175,8 +185,39 @@ export async function bootCozystack(o: BootOptions): Promise<CozystackTab> {
       '--requestheader-extra-headers-prefix=X-Remote-Extra-',
       `--kubeconfig=${KUBECONFIG}`, `--authentication-kubeconfig=${KUBECONFIG}`, `--authorization-kubeconfig=${KUBECONFIG}`,
       '--serve-sdn=false', '--enable-priority-and-fairness=false', '--profiling=false',
-    ]);
+  ];
+  /**
+   * A rollout of the cozystack-api Deployment: a new process starts with the
+   * same flags, reads the ApplicationDefinitions as they are now
+   * (pkg/cmd/server/start.go lists them once, at start), and takes over once
+   * it answers /readyz; the old one is stopped.
+   */
+  const restartCozy = async () => {
+    const next = await loadCozyWasm(await cozyModule, { onOutput: goOut, env: { ...GO_MEMORY.cozy, ...o.kube.env, ...goEnv?.cozy }, replace: true });
+    const nextLink = pipeListener((a, cb) => next.api.listen(a, cb), KUBE_LINK, (a, d, c) => kube.connect(a, d, c), '127.0.0.1:8080');
+    await next.api.start(cozyArgs);
+    await next.api.ready();
+    const old = { loaded: current.loaded, link: linkPipe };
+    current = { api: next.api, loaded: next };
+    linkPipe = nextLink;
+    apiPipe?.closeAll();
+    old.link?.closeAll();
+    // The pipes close in microtasks; the old program must still answer them.
+    await new Promise((r) => setTimeout(r, 50));
+    old.loaded.kill();
+    log('cozystack-api restarted with the current ApplicationDefinitions');
+    // kube-apiserver refetches an aggregated server's discovery when it marks
+    // every APIService dirty, once a minute (kube-aggregator
+    // handler_discovery.go). kubectl keeps discovery on disk for six hours and
+    // refetches only on a kind it does not know, so a kind that left would
+    // stay in its mapping: drop kubectl's cache now and after that refresh,
+    // so `kubectl get <kind>` answers «the server doesn't have a resource
+    // type» as on the stand (golden 07).
+    clearDiscoveryCache(kubeLoaded.memfs.fs);
+    if (discoveryTimer) clearTimeout(discoveryTimer);
+    discoveryTimer = setTimeout(() => clearDiscoveryCache(kubeLoaded.memfs.fs), 65_000);
   };
+  let discoveryTimer: ReturnType<typeof setTimeout> | undefined;
   const startingCozy = o.restore ? startCozy() : undefined;
   // The await below observes the error after the native API readiness check.
   void startingCozy?.catch(() => {});
@@ -209,7 +250,7 @@ export async function bootCozystack(o: BootOptions): Promise<CozystackTab> {
     ].join('\n---\n'));
     await must('ApplicationDefinitions', ['create', '-f', '-'], bundle.definitions);
     if (bundle.kubevirt) await must('instance types', ['create', '-f', '-'], bundle.kubevirt);
-    if (bundle.packages) await must('packages', ['create', '-f', '-'], bundle.packages);
+    if (bundle.packages) await must('packages', ['create', '-f', '-'], platformObjects(bundle.packages).join('\n---\n'));
     await must('cozystack-api wiring', ['create', '-f', '-'], apiWiring());
     mark('platform objects applied');
   }
@@ -268,12 +309,23 @@ export async function bootCozystack(o: BootOptions): Promise<CozystackTab> {
   registerState('e4-service-accounts', saState);
   if (o.restore && Object.hasOwn(o.restore.parts, 'e4-service-accounts')) await saState.load(o.restore.parts['e4-service-accounts']);
   const extensions = startExtensions({ client, kubectl, log, stepMs: o.stepMs });
-  // The package operator's status (reconciliation succeeded), written once: nothing in the tab changes packages.
-  if (bundle.packages && !o.restore) void Promise.all([packageStatuses(client), platformReleases(client, kubectl)]).then(() => mark('package statuses and releases written'), (e) => log(`packages: ${(e as Error).message}`));
+  // The platform release's manifest: the chart's Packages and PackageSources as the bundle has them rendered.
+  if (bundle.packages) seedInventory('cozy-system/cozystack-platform', platformManifest(bundle.packages));
+  // cozystack-operator: a fresh tab writes the healthy platform at once, then the operator works on events.
+  let operator: PackageOperator | undefined;
+  let stopped = false;
+  if (bundle.packages) {
+    const booted = o.restore ? Promise.resolve() : bootPackages(client, kubectl).then(() => mark('package statuses and releases written'));
+    void booted.catch((e) => log(`packages: ${(e as Error).message}`)).then(() => { if (!stopped) operator = startPackageOperator(client, log); });
+  }
+  // cozystack-controller's applicationdefinition controller: a changed set of kinds rolls cozystack-api.
+  const definitionWatch = startDefinitionWatch(client, restartCozy, log);
   if (o.restore) mark('saved state restored');
 
   return {
-    kube, cozy, bundle, client, nodes, kubevirt, cnpg, quota, marks, crds,
+    kube, bundle, client, nodes, kubevirt, cnpg, quota, marks, crds,
+    get cozy() { return current.api; },
+    get packageOperator() { return operator; },
     get managementKubeconfig() { return clusterConfig('academy', managementServer, endpoints.get(managementServer)?.token ?? managementToken); },
     serviceAccountKubeconfig(ns: string, name: string) {
       const key = `${ns}/${name}`;
@@ -281,10 +333,14 @@ export async function bootCozystack(o: BootOptions): Promise<CozystackTab> {
       if (!token) { token = crypto.randomUUID(); saTokens.set(key, token); saEndpoint(key, token); }
       return clusterConfig(ns.replace(/^tenant-/, ''), managementServer, token);
     },
-    loaded: { kube: kubeLoaded, cozy: cozyLoaded },
+    get loaded() { return { kube: kubeLoaded, cozy: current.loaded }; },
     fetch: fetchAs,
     kubectl,
     stop() {
+      stopped = true;
+      if (discoveryTimer) clearTimeout(discoveryTimer);
+      operator?.stop();
+      definitionWatch.stop();
       endpoints.delete(managementServer);
       for (const t of saTokens.values()) endpoints.delete(`${managementServer}#${t}`);
       nodes.stop();
@@ -368,6 +424,42 @@ spec:
     namespace: cozy-system
   version: v1alpha1`;
   return [svc, apiservice('apps.cozystack.io'), apiservice('core.cozystack.io')].join('\n---\n');
+}
+
+/** The installer's platform Package, the operator's platform PackageSource and the chart's Packages and PackageSources with Helm's labels (golden 07). */
+export function platformObjects(packages: string): string[] {
+  const out: string[] = [];
+  for (const text of packages.split(/^---\s*$/m)) {
+    if (!/^kind:/m.test(text)) continue;
+    const doc = parseYaml(text);
+    out.push(JSON.stringify(doc.metadata?.name === PLATFORM_PACKAGE && doc.kind === 'Package' ? doc : asHelmManaged(doc)));
+  }
+  out.push(JSON.stringify(platformPackageSource()));
+  return out;
+}
+
+/** The platform chart's part of the bundle's packages: the manifest of the release cozy-system/cozystack-platform. */
+export function platformManifest(packages: string): string[] {
+  return packages.split(/^---\s*$/m).filter((t) => /^kind:/m.test(t)).map((t) => parseYaml(t))
+    .filter((d) => !(d.kind === 'Package' && d.metadata?.name === PLATFORM_PACKAGE))
+    .map((d) => stringifyYaml(asHelmManaged(d)));
+}
+
+/** Removes kubectl's discovery cache ($HOME/.kube/cache/discovery of kube.wasm) from the in-memory file system. */
+function clearDiscoveryCache(fs: Record<string, unknown>): void {
+  type Cb<T = void> = (err: unknown, v: T) => void;
+  const f = fs as { readdir(p: string, cb: Cb<string[]>): void; stat(p: string, cb: Cb<{ isDirectory(): boolean }>): void; unlink(p: string, cb: Cb): void; rmdir(p: string, cb: Cb): void };
+  const walk = (path: string, done: () => void) => f.stat(path, (err, st) => {
+    if (err) return done();
+    if (!st.isDirectory()) return f.unlink(path, () => done());
+    f.readdir(path, (e, names) => {
+      let left = e ? 0 : names.length;
+      const next = () => { if (--left <= 0) f.rmdir(path, () => done()); };
+      if (!left) return f.rmdir(path, () => done());
+      for (const n of names) walk(`${path}/${n}`, next);
+    });
+  });
+  walk('/root/.kube/cache/discovery', () => {});
 }
 
 export type { Obj };

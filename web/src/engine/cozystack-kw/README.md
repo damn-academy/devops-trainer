@@ -99,7 +99,10 @@ application was ordered through the console or kubectl.
 | `quota.ts` | The tenant quota controller of cozystack-controller: pools of hierarchical quota and `tenant-quota-allocated` (the admission refusal itself comes from the real cozystack-api) |
 | `credentials.ts` | The credential controller of cozystack-controller: a seeded account Secret for every user of an application, its record mirrored into the CredentialTemplate status (mint and revoke themselves are served by the real cozystack-api); SCRAM-SHA-256 verifiers that the tab's `psql` checks a password against |
 | `platform-pods.ts` | The platform's own DaemonSets and Deployments with resource requests, so the nodes show what the platform takes before any order |
-| `packages.ts` | The status of the platform's Packages and PackageSources, written once at boot as the package operator writes it |
+| `packages.ts` | The cozystack-operator emulator (package_reconciler.go, v1.8.0): Packages and PackageSources served by kube-apiserver become HelmReleases with dependsOn, owner references and DependenciesNotReady; a fresh tab writes the healthy platform at once (`bootPackages`), then the operator works on events |
+| `platform-components.ts` | The platform's own components the tab models beyond conditions: the ApplicationDefinition of every `*-rd` release, the Keycloak objects and pods (a StatefulSet that stalls while keycloak-db has no volume) and the start state of the stuck-package lab |
+| `cozy-restart.ts` | The ApplicationDefinition controller of cozystack-controller: a changed set of definitions restarts the cozystack-api program, as the real controller rolls its Deployment |
+| `platform-chart.json` | The platform chart (packages/core/platform at v1.8.0, `tools/cozy-wasm/platform-chart.mjs`), loaded on the first upgrade of the platform release; the tab applies its Packages and PackageSources, so `bundles.enabledPackages`/`disabledPackages` and `authentication.oidc` work as on a stand |
 | `guest.ts` | CirrOS compatibility console when v86 assets are unavailable |
 | `vm/` | C1 disk/chart adaptation, default image metadata, real Alpine guest, cloud-config, network routes and VM facts |
 | `psql.ts` | psql prompt on PGlite, table facts |

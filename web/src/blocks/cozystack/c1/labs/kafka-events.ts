@@ -10,7 +10,7 @@
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
 import { NS, ACADEMY, app, isTrue, typedOk, BROKERS_QUOTA, ensureQuotaAtLeast } from './apps-common';
-import { runsCommand } from './cmd';
+import { runsCommand } from '../../labs/cmd';
 
 const KAFKA_BLANK = bi(`apiVersion: apps.cozystack.io/v1alpha1
 kind: Kafka
