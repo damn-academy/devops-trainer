@@ -12,7 +12,7 @@ import { fmt, lang, t, type Bi } from '../../core/i18n';
 import type { Mounted, WidgetCtx } from '../../core/types';
 import { mountPlayer, type Player } from '../audio/player';
 import { loadDraft, saveDraft } from '../trainers/storage';
-import { checkGap, relativeSlip } from './grade';
+import { checkGap, gapMiss, type GapMiss } from './grade';
 import { S } from './strings';
 import { attachGloss, closeGloss, glossWords } from './gloss';
 import './lang.css';
@@ -51,16 +51,27 @@ export function parseGaps(text: string): (string | Gap)[] {
   return out.filter((x) => x !== '');
 }
 
+/** The note under a wrong gap: what the learner's own answer got wrong, then the gap's hint about the right one. */
+export function gapNote(miss: GapMiss, why?: string): string {
+  if (miss.kind === 'slip') return t(fmt(S[miss.slip.kind as keyof typeof S] as Bi, { phrase: miss.slip.phrase }));
+  const head = t(S.gapMiss[miss.kind]);
+  return why ? `${head} ${whyText(why)}` : head;
+}
+
 export function mountGaps(el: HTMLElement, p: GapsProps, ctx: WidgetCtx): Mounted {
   const inputs: { input: HTMLInputElement; gap: Gap }[] = [];
   let n = 0;
   const notes: HTMLElement[] = [];
   /** The words before each gap in its paragraph: a slip is read in its sentence ("someone who he speaks"), not in the gap alone. */
   const before: string[] = [];
+  /** And the words after it, up to the end of its sentence: "must went home" needs the word after the gap. */
+  const after: string[] = [];
   const para = h('div.lang-gaps', { lang: 'en' }, ...(typeof p.text === 'string' ? p.text : t(p.text)).split(/\n\s*\n/).map((block) => h('p', {}, ...parseGaps(block).flatMap((x, xi, all) => {
     if (typeof x === 'string') return p.course ? glossWords(x) : [x];
     const prev = all[xi - 1];
     before.push(typeof prev === 'string' ? prev.split(/[.!?»”]\s+/).pop()!.split(/\s+/).slice(-4).join(' ') : '');
+    const next = all[xi + 1];
+    after.push(typeof next === 'string' ? next.split(/(?<=[.!?])\s/)[0].trim().split(/\s+/).slice(0, 4).join(' ') : '');
     const input = h('input.lang-gap', { type: 'text', autocomplete: 'off', spellcheck: 'false', autocapitalize: 'off', 'aria-label': t(fmt(S.gapLabel, { n: ++n })), size: Math.max(3, x.answer.length + 1), oninput: (e: Event) => { const i = e.target as HTMLInputElement; i.size = Math.max(3, x.answer.length + 1, i.value.length + 1); } }) as HTMLInputElement;
     const note = h('span.lang-gap-note.small', { 'aria-live': 'polite' });
     inputs.push({ input, gap: x });
@@ -90,9 +101,8 @@ export function mountGaps(el: HTMLElement, p: GapsProps, ctx: WidgetCtx): Mounte
       input.classList.toggle('lang-gap-ok', r === 'ok');
       input.classList.toggle('lang-gap-typo', r === 'typo');
       input.classList.toggle('lang-gap-err', r === 'wrong');
-      // A known slip in the answer (a repeated he, which for a person) is named; the authored hint covers everything else.
-      const slip = r === 'wrong' && input.value.trim() && /\b(?:who|whom|which|that|whose|where)\b/i.test([gap.answer, ...gap.variants].join(' ')) ? relativeSlip(`${before[k]} ${input.value}`) : null;
-      notes[k].textContent = r === 'typo' ? t(S.typo) : slip ? t(fmt(S[slip.kind], { phrase: slip.phrase })) : r === 'wrong' && input.value.trim() ? (gap.why ? whyText(gap.why) : t(S.gapWrong)) : r === 'wrong' ? t(S.gapEmpty) : '';
+      // The note names the learner's own mistake (a lost negation, a missing word, a known slip), then the gap's hint about the right answer.
+      notes[k].textContent = r === 'typo' ? t(S.typo) : r === 'wrong' && input.value.trim() ? gapNote(gapMiss(input.value, gap.answer, gap.variants, before[k], after[k]), gap.why) : r === 'wrong' ? t(S.gapEmpty) : '';
       if (r === 'ok') right++;
     });
     ctx.record({ kind: 'x.lang.gaps', clip: p.clip ?? 'written', right, total: inputs.length });

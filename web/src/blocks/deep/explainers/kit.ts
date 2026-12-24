@@ -330,6 +330,8 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
   let card: string | null = null;
   let deltaText: Bi | null = null;
   let pending: Pending | null = null;
+  /** A prediction stopped «Проиграть»: once it is answered or skipped, the run goes on by itself (review round of module 6, 24.12.2026). */
+  let resume = false;
   let verdict: { ask: Ask; choice: string; right: string } | null = null;
   const asked = new Set<string>();
   const seen = new Set<number>([0]);
@@ -429,6 +431,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     if (next === index + 1) {
       const ask = scene.asks?.find((a) => !asked.has(a.id) && a.trigger({ kind: 'frame', id: f.id }, p, broken));
       if (ask) {
+        resume = playing !== null;
         stopPlay();
         asked.add(ask.id);
         pending = { ask, apply: () => go(next, true) };
@@ -442,9 +445,11 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     index = next;
     markSeen();
     render();
+    revealDrawing();
   };
 
-  const schedule = () => {
+  /** `extra`: more time on the current step, for the answer to a prediction under it. */
+  const schedule = (extra = 0) => {
     stopPlay();
     if (index >= frames.length - 1) return render();
     playing = setTimeout(() => {
@@ -454,9 +459,41 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
         playing = null;
         render();
       }
-    }, readMs(t(frames[index].caption)));
+    }, readMs(t(frames[index].caption)) + extra);
     render();
   };
+  /** After a prediction that stopped the run: go on, leaving time to read the verdict. */
+  const resumeAfterAsk = (why?: Bi) => {
+    if (!resume) return;
+    resume = false;
+    schedule(why ? readMs(t(why)) : 0);
+  };
+
+  /**
+   * On a phone the bar sticks to the top of the window and covers the top of the
+   * drawing while the page is scrolled (review rounds of modules 4 and 6): stuck,
+   * it folds its caption to three lines, and a step moves the page so the top of the
+   * drawing is just under it.
+   */
+  const stuckBar = (): HTMLElement | null => {
+    const bar = wrapEl.querySelector<HTMLElement>('.dx-bar');
+    if (!bar || !narrow) return null;
+    const at = parseFloat(getComputedStyle(bar).top) || 0;
+    return Math.abs(bar.getBoundingClientRect().top - at) < 2 ? bar : null;
+  };
+  const markStuck = () => {
+    const bar = wrapEl.querySelector<HTMLElement>('.dx-bar');
+    if (bar) bar.classList.toggle('dx-stuck', stuckBar() !== null);
+  };
+  const revealDrawing = () => {
+    const bar = stuckBar();
+    const drawing = wrapEl.querySelector<HTMLElement>('.dx-stage, .stage, svg.dx-svg');
+    if (!bar || !drawing) return;
+    const b = bar.getBoundingClientRect().bottom, d = drawing.getBoundingClientRect().top;
+    if (d < b - 1) window.scrollBy({ top: d - b - 8 });
+  };
+  const onScroll = () => markStuck();
+  window.addEventListener('scroll', onScroll, { passive: true });
 
   const applyChange = (c: Change, patch?: Params) => {
     const before = frames;
@@ -543,6 +580,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     verdict = { ask, choice, right };
     ctx.record({ kind: 'explainer.predict', explainer: scene.id, about: ask.id, choice, correct: choice === right });
     render();
+    resumeAfterAsk(ask.why);
   };
 
   // A story may move a knob's quantity itself (versions on the ladder): the control shows the value of the frame.
@@ -667,7 +705,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
         h('p.dx-ask-title', {}, t(L.predict)),
         h('p', {}, ...inline(t(a.prompt))),
         h('div.dx-ask-opts', {}, ...a.options.map((o) => h('button.btn.option', { type: 'button', 'data-dx-key': `ask-${o.id}`, onclick: () => answer(o.id) }, t(o.text)))),
-        h('button.btn.ghost.small', { type: 'button', onclick: () => { const ap = pending!.apply; pending = null; ap(); render(); } }, t(L.skip))));
+        h('button.btn.ghost.small', { type: 'button', onclick: () => { const ap = pending!.apply; pending = null; ap(); render(); resumeAfterAsk(); } }, t(L.skip))));
     } else if (verdict) {
       const { ask, choice, right } = verdict;
       const said = ask.options.find((o) => o.id === choice);
@@ -688,7 +726,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     // Any scene folds a long caption on a phone: the sticky bar with a whole caption took a third of
     // the screen (review round 23.12.2026, ДОС-5/1).
     const foldable = narrow && capText.length > 150;
-    const caption = h(`p.dx-caption${foldable && !capOpen ? '.dx-caption-fold' : ''}`, { 'aria-live': 'polite', id: `${scene.id}-cap` }, ...inline(capText));
+    const caption = h(`p.dx-caption${foldable && !capOpen ? '.dx-caption-fold' : ''}${capOpen ? '.dx-caption-open' : ''}`, { 'aria-live': 'polite', id: `${scene.id}-cap` }, ...inline(capText));
     const capBtn = foldable
       ? h('button.btn.ghost.small.dx-cap-more', { type: 'button', 'aria-expanded': String(capOpen), 'aria-controls': `${scene.id}-cap`, 'data-dx-key': 'cap-more', onclick: () => { capOpen = !capOpen; render(); } }, t(capOpen ? L.capLess : L.capMore))
       : null;
@@ -765,6 +803,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     if (keep) (wrapEl.querySelector(`[data-dx-key="${keep}"]`) as HTMLElement | null)?.focus({ preventScroll: true });
     wrapEl.style.minHeight = '';
     if (Math.abs(window.scrollY - scrollY) > 1) window.scrollTo({ top: scrollY });
+    markStuck();
   };
 
   // Presenter keys: arrows and space step, Home goes to step 1. Inputs keep their own keys.
@@ -800,6 +839,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
   return {
     dispose() {
       stopPlay();
+      window.removeEventListener('scroll', onScroll);
       off();
       ro?.disconnect();
       stage?.dispose();

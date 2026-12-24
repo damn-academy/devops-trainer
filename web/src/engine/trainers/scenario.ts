@@ -51,8 +51,29 @@ export interface Scenario {
    * straight apostrophes). Its label says what is missing.
    */
   selfNeeds?: { label: Bi; re: RegExp }[];
+  /**
+   * The key words of the situation (names, things, places): without an AI a
+   * pasted reply counts as part of this conversation only when it mentions one
+   * of them, so replies about something else do not pass on their grammar alone.
+   */
+  topic?: string[];
   /** Replies the learner must give before the role-play counts (MIN_REPLIES when absent). */
   minTurns?: number;
+}
+
+/**
+ * Whether a pasted reply is about the situation of the scenario: it mentions
+ * one of its key words. A short word must match whole (key, not keyboard; a
+ * plural s is fine), a longer one by its beginning (dentist, dentist's).
+ */
+export function onScenarioTopic(reply: string, topic: readonly string[]): boolean {
+  const said = reply.toLowerCase().replace(/[’‘]/g, "'").split(/[^\p{L}']+/u).map((w) => w.replace(/'s$/, '')).filter(Boolean);
+  return topic.some((k) => {
+    const w = k.toLowerCase();
+    if (w.length <= 4) return said.some((x) => x === w || x === `${w}s` || x === `${w}es`);
+    const stem = w.slice(0, Math.max(5, w.length - 2));
+    return said.some((x) => x.startsWith(stem));
+  });
 }
 
 /** The replies a role-play needs before it counts, whichever way it is finished. */

@@ -112,7 +112,13 @@ const E = {
   wordsAdded: bi('Слова и фразовые глаголы модуля добавлены в ваш словарь: они будут возвращаться на странице «Повторение».', 'The words and phrasal verbs of the module are now in your word list: they will come back on the Review page.'),
   resumeHint: bi('У вас есть начатая попытка, записано ответов: {n}. Нажмите «Экзамен», чтобы продолжить её с того же места.', 'You have a started attempt with {n} answers saved. Press “Exam” to continue it where you left off.'),
   credited: bi('Уроки этого модуля засчитаны: на странице курса у них стоит отметка «засчитан проверкой модуля».', 'The lessons of this module now count as done: the course page marks them as credited by the module check.'),
+  requiredOpen: bi('Свободный ответ пока не засчитан, а без него проверку не завершить. Допишите текст, нажмите «Проверить текст», а затем получите оценку по рубрике от своей нейросети или оцените текст сами. После этого снова нажмите «Завершить проверку».', 'The free answer does not count yet, and the check cannot be finished without it. Finish the text, press “Check the text” and get it graded on the rubric, by your AI or by yourself. Then press “Finish the check” again.'),
+  again: bi('Пройти проверку ещё раз', 'Take the check again'),
+  shownAgain: bi('Это итог вашей последней попытки.', 'This is the result of your last attempt.'),
 };
+
+/** The result of the last finished attempt of a check, kept so that a reload shows it again instead of asking for the mode. */
+interface LastResult { mode: 'exam' | 'training'; seed: string; started: string; finished: string; results: [string, number][]; answers: [string, unknown][]; explain: ExamProtocol['explain']; wordsAdded?: number }
 
 function fmtDate(iso: string): string {
   return new Date(iso).toLocaleString(lang() === 'ru' ? 'ru-RU' : 'en-GB', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
@@ -154,7 +160,7 @@ export function examPage(id: string): Page {
   const intro = () => {
     disposeAll();
     clear(root);
-    const gate = examGate(store.state.exams[exam.id] ?? [], new Date(), exam.retakeHours);
+    const gate = examGate(store.state.exams[exam.id] ?? [], new Date(), exam.retakeHours, exam.tasks.some((x) => x.required));
     const sample = pickTasks(exam, 'preview');
     const critical = sample.filter((x) => x.critical).length;
     put(root, 
@@ -193,6 +199,8 @@ export function examPage(id: string): Page {
   const run = (mode: 'exam' | 'training') => {
     disposeAll();
     clear(root);
+    // A new attempt replaces the result kept from the last one.
+    clearDraft(`exam/${exam.id}/last`);
     const key = `exam/${exam.id}/${mode}`;
     const draft = readDraft<{ seed: string; started: string; results: [string, number][]; answers?: [string, unknown][]; elapsedMs?: number; plays?: [string, number][] }>(key);
     const seed = draft?.seed ?? (mode === 'exam' ? retakeSeed(exam, store.state.exams[exam.id] ?? []) : newSeed());
@@ -309,6 +317,15 @@ export function examPage(id: string): Page {
       // A check finished with questions left unanswered: say so once before it is graded.
       // Results start at 0 for every task, so an answer is known by the answers map, not by a result.
       const open = check ? tasks.filter((x) => (x.kind === 'quiz' || x.kind === 'write') && !answers.has(x.id)).length : 0;
+      // A required task that earned nothing (the free answer of a module check) keeps the attempt open in "Exam" mode:
+      // finishing without it would only lock the retake for a day (review rounds of modules 6 and 7, 24.12.2026).
+      const requiredOpen = check && mode === 'exam' && !force ? tasks.filter((x) => x.required && (results.get(x.id) ?? 0) <= 0) : [];
+      if (requiredOpen.length) {
+        root.querySelector('.ex2-required')?.remove();
+        submitBtn.before(h('p.small.ex2-required', { role: 'alert' }, t(E.requiredOpen)));
+        list.querySelector<HTMLElement>(`[data-feedback-id="${CSS.escape(requiredOpen[0].id)}"]`)?.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+        return;
+      }
       if (open && !warned && !force) {
         warned = true;
         submitBtn.before(h('p.small.ex2-open', { role: 'status' }, t(fmt(bi('Без ответа осталось вопросов: {n}. Они будут засчитаны как неверные. Чтобы всё равно завершить проверку, нажмите кнопку ещё раз.', 'Questions without an answer: {n}. They count as wrong. To finish the check anyway, press the button again.'), { n: open }))));
@@ -361,19 +378,21 @@ export function examPage(id: string): Page {
     );
   };
 
-  const result = (mode: 'exam' | 'training', seed: string, tasks: ExamTask[], results: Map<string, number>, started: Date, finished: Date, explain: ExamProtocol['explain']) => {
+  const result = (mode: 'exam' | 'training', seed: string, tasks: ExamTask[], results: Map<string, number>, started: Date, finished: Date, explain: ExamProtocol['explain'], replay?: LastResult) => {
     clearDraft(`exam/${exam.id}/${mode}`);
     const s = scoreExam(exam, tasks, results);
-    store.record({ kind: 'exam.result', exam: exam.id, mode, score: s.score, passed: mode === 'exam' && s.passed, seed });
+    // A replay after a reload shows the kept result again; it records nothing and adds no words.
+    if (!replay) store.record({ kind: 'exam.result', exam: exam.id, mode, score: s.score, passed: mode === 'exam' && s.passed, seed, ...(s.requiredFailed.length ? {} : { complete: true }) });
     // A passed module check credits its lessons, so the words of those lessons go into the dictionary as if the lessons were opened.
-    let wordsAdded = 0;
-    if (check && mode === 'exam' && s.passed) {
+    let wordsAdded = replay?.wordsAdded ?? 0;
+    if (!replay && check && mode === 'exam' && s.passed) {
       const mod = registry.blocks.get(exam.block)?.modules?.find((m) => m.exam === exam.id);
       const added = addedLexItems();
       const lessons = (mod?.lessons ?? []).map((id) => registry.lessons.get(id)).filter((l): l is NonNullable<typeof l> => !!l);
       for (const items of vocabOfLessons(lessons).values())
         for (const it of items) if (!added.has(it.id)) { store.record({ kind: LEX_ADD, item: it.id, source: exam.id }); wordsAdded++; }
     }
+    if (check && !replay) writeDraft(`exam/${exam.id}/last`, { mode, seed, started: started.toISOString(), finished: finished.toISOString(), results: [...results], answers: [...lastAnswers], explain, ...(wordsAdded ? { wordsAdded } : {}) } satisfies LastResult);
     const minutes = Math.max(1, Math.round((finished.getTime() - started.getTime()) / 60000));
     const docOpens = store.state.docTrail.filter((d) => d.at >= started.toISOString() && d.at <= finished.toISOString());
     const proto = protocol({
@@ -398,6 +417,7 @@ export function examPage(id: string): Page {
     requestAnimationFrame(() => window.scrollTo({ top: 0 }));
     put(root, 
       crumbs(),
+      replay ? h('p.small.muted.ex2-replay', { role: 'status' }, t(E.shownAgain)) : null,
       h('h1', {}, t(mode === 'training' ? E.trainingDone : s.passed ? (check ? E.checkPassed : E.passed) : (check ? E.checkFailed : E.failed))),
       h(
         'p.lede.ex2-score',
@@ -440,12 +460,20 @@ export function examPage(id: string): Page {
         {},
         h('button.btn', { type: 'button', onclick: () => downloadFile(`protocol-${exam.id}-${proto.finished.slice(0, 10)}.json`, JSON.stringify(proto, null, 2)) }, icon('download'), t(check ? E.results : E.protocol)),
         h('button.btn.ghost', { type: 'button', onclick: () => window.print() }, t(E.print)),
+        check ? h('button.btn.ghost.ex2-again', { type: 'button', onclick: () => { clearDraft(`exam/${exam.id}/last`); intro(); } }, t(E.again)) : null,
         backHref ? h('a.btn.ghost', { href: backHref }, t(product?.kind === 'course' ? E.backCourse : product?.kind === 'profession' ? E.backProfession : E.back)) : null,
       ),
       check ? null : h('p.small.muted', {}, t(E.notCert)),
     );
   };
 
-  intro();
+  // A check finished before a reload shows its result again, not the choice of mode (review rounds of modules 4, 6 and 7).
+  const last = check ? readDraft<LastResult>(`exam/${exam.id}/last`) : null;
+  const inProgress = readDraft(`exam/${exam.id}/exam`) || readDraft(`exam/${exam.id}/training`);
+  if (last && !inProgress && Array.isArray(last.results)) {
+    const tasks = pickTasks(exam, last.seed);
+    lastAnswers = new Map(last.answers ?? []);
+    result(last.mode, last.seed, tasks, new Map(last.results), new Date(last.started), new Date(last.finished), last.explain ?? [], last);
+  } else intro();
   return { el: root, dispose: disposeAll };
 }

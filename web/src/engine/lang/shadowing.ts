@@ -2,12 +2,14 @@
 // and karaoke transcript, loops the hard part, records the phrase and gets
 // the rule layer of feedback (engine/audio/feedback.ts): pace, pauses at or
 // away from the phrase boundaries, words stretched or rushed. Feedback is in
-// the classroom language of the level (core/instruction.ts): at B1 English
-// with a Russian gloss for the learner with the Russian interface.
+// the interface language only: Russian in the Russian interface, English in
+// the English one (two languages at once read as a doubled text, review
+// rounds of modules 4, 6 and 7). Without a recording a phrase counts only
+// after its model was heard to the end: the button is for a learner without
+// a microphone who repeats aloud, not a way to click through.
 
 import { h } from '../../core/dom';
 import { bi, fmt, lang, t, type Bi } from '../../core/i18n';
-import { instructionPlan } from '../../core/instruction';
 import type { Cefr, Mounted, WidgetCtx } from '../../core/types';
 import { clipUrl } from '../audio/clip';
 import { compareReadAloud, type Comment, type ShadowReport } from '../audio/feedback';
@@ -51,7 +53,6 @@ export function commentText(c: Comment): Bi {
 
 export function mountShadowing(el: HTMLElement, p: ShadowingProps, ctx: WidgetCtx): Mounted {
   const key = `lang.shadowing.${ctx.lessonId}.${ctx.sectionId}`;
-  const plan = instructionPlan(p.cefr, lang());
   let index = Math.min(loadDraft(key, 0), p.items.length - 1);
   const done = new Set<number>(loadDraft<number[]>(`${key}.done`, []));
   let player: Player | null = null;
@@ -67,9 +68,7 @@ export function mountShadowing(el: HTMLElement, p: ShadowingProps, ctx: WidgetCt
     if (done.size === p.items.length) ctx.complete();
   };
 
-  const say = (b: Bi) => plan.feedback === 'en-gloss'
-    ? h('li', {}, h('span', { lang: 'en' }, b.en), h('span.lang-gloss', {}, b.ru))
-    : h('li', plan.feedback === 'ru' ? {} : { lang: 'en' }, plan.feedback === 'ru' ? b.ru : b.en);
+  const say = (b: Bi) => h('li', lang() === 'ru' ? {} : { lang: 'en' }, t(b));
 
   const report = (r: ShadowReport): HTMLElement => {
     const max = Math.max(1.6, ...r.words.map((w) => w.relative));
@@ -102,16 +101,26 @@ export function mountShadowing(el: HTMLElement, p: ShadowingProps, ctx: WidgetCt
       dots.replaceChildren(...p.items.map((_, k) => h('button.btn.ghost.small.lang-dot', { type: 'button', 'aria-current': k === index ? 'step' : undefined, 'aria-label': t(fmt(S.phrase, { n: k + 1, total: p.items.length })), onclick: () => go(k) }, done.has(k) ? `✓${k + 1}` : `${k + 1}`)));
     };
     showCount();
-    const status = h('p.small', { 'aria-live': 'polite' }, done.has(index) ? t(S.phraseDone) : '');
+    const status = h('p.small', { 'aria-live': 'polite' }, done.has(index) ? t(S.phraseDone) : t(S.noMicAfterListen));
     // Always available: a learner without a microphone, or in a noisy car, repeats aloud and moves on.
-    const fallback = h('button.btn', { type: 'button', disabled: done.has(index), onclick: () => {
+    // It opens once the model of this phrase was played to the end, so the phrase was heard before it is counted as repeated.
+    const fallback = h('button.btn', { type: 'button', disabled: true, onclick: () => {
       finish(index); fallback.disabled = true; showCount();
       status.textContent = t(done.size === p.items.length ? S.shadowSaidAll : S.phraseDone);
       // The learner moves on with "Next" or a dot: the phrase does not switch by itself, so nothing is skipped by a second press.
     } }, t(S.noMic)) as HTMLButtonElement;
     body.replaceChildren(counter, dots, playerHost, recHost, h('div.tr-actions', {}, fallback), status, out, nav);
-    player = mountPlayer(playerHost, { course: p.course, clip: item.clip, transcript: 'shown' });
-    if (!models.has(item.clip)) models.set(item.clip, decodeTo16k(clipUrl(p.course, item.clip, 'opus')));
+    player = mountPlayer(playerHost, { course: p.course, clip: item.clip, transcript: 'shown', onEnded: () => {
+      if (done.has(index)) return;
+      fallback.disabled = false;
+      if (!status.textContent || status.textContent === t(S.noMicAfterListen)) status.textContent = t(S.noMicReady);
+    } });
+    if (!models.has(item.clip)) {
+      const model = decodeTo16k(clipUrl(p.course, item.clip, 'opus'));
+      // Awaited only when a take is analysed: a failed download must not surface before that as an unhandled rejection.
+      model.catch(() => undefined);
+      models.set(item.clip, model);
+    }
     rec = mountRecorderUi(recHost, {
       key: `${ctx.lessonId}/${ctx.sectionId}/${item.clip}`,
       maxSeconds: 15,

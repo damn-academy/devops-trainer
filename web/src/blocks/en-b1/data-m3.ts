@@ -119,6 +119,8 @@ export const SPEAKERS_M3 = { emma: 'Emma', george: bi('Вы', 'You') };
 
 export const TOUR_SCENARIO: Scenario = {
   id: 'en-b1.workshop-tour',
+  // Without an AI, pasted replies count only when they are about this situation (scenario.ts onScenarioTopic).
+  topic: ['Daniel', 'lamp', 'lamps', 'made', 'make', 'workshop', 'factory', 'company', 'order', 'orders', 'customer', 'customers', 'shop', 'shops', 'product', 'products', 'metal', 'shade', 'shades', 'painted', 'checked', 'tested', 'packed', 'sent', 'delivered', 'ready', 'steps', 'parts', 'designed'],
   title: bi('Гость на вашей работе', 'A visitor at your workplace'),
   task: bi('К вам на работу пришёл Дэниел, закупщик из британской сети магазинов. Покажите ему, как делают то, что выпускает ваша компания или мастерская: лампы, как у Джорджа, или что-то из вашей собственной работы. Расскажите по шагам, как это делается и что проверяют, что случилось с последним заказом и когда будет готов следующий. Вам понадобятся пассив в разных временах и слова, которые связывают шаги: first, then, after that, finally.', 'Daniel, a buyer from a British chain of shops, is visiting your workplace. Show him how your company or workshop makes what it makes: lamps, like George’s, or something from your own work. Explain step by step how it is made and what is checked, what happened to the last order and when the next one will be ready. You need the passive in different tenses and words that link the steps: first, then, after that, finally.'),
   character: 'Daniel, a polite British buyer in his forties from a chain of shops. He is curious and practical, takes notes and asks how things are made, who checks them and when they can be delivered.',
@@ -173,6 +175,32 @@ export const WRITE_PROCESS: WriteTask = {
       crit('passive', 'Пассив построен верно и к месту', 'The passive is correct and fits', [['Пассива нет, или в нём пропущен be', 'No passive, or the passive has no be'], ['Одна форма пассива верна, в остальных ошибки', 'One passive is right; the others have mistakes'], ['Несколько верных форм, одна-две ошибки', 'Several correct forms, one or two slips'], ['Пассив верен и стоит там, где важно действие, а не исполнитель', 'The passive is right and is used where the action matters more than the doer']]),
       crit('linking', 'Шаги связаны', 'The steps are linked', [['Связок нет', 'No linking words'], ['Всё время повторяется одна и та же связка', 'The same linking word again and again'], ['Есть first, then, after that или finally', 'The text uses first, then, after that or finally'], ['Связки разнообразны, а перед шагом, который нужно закончить, прежде чем начнётся следующий, стоит once или when', 'Varied linking words, with once or when before a step that must finish first']]),
       crit('accuracy', 'Понятность и точность', 'Clarity and accuracy', [['Смысл трудно понять', 'The meaning is hard to follow'], ['Смысл понятен, но ошибок много', 'Clear, but with many mistakes'], ['Смысл понятен, ошибки не мешают', 'Clear; mistakes do not get in the way'], ['Ошибок почти нет', 'Almost no mistakes']]),
+    ],
+  },
+};
+
+/** A short free answer for the module 3 check: how a dish, a drink or a simple job is done. */
+export const WRITE_CHECK_M3: WriteTask = {
+  id: 'en-b1.write.check-m3',
+  cefr: 'B1',
+  title: bi('Свободный ответ', 'Free answer'),
+  brief: bi(
+    'Друг спрашивает, как готовят ваше любимое блюдо или напиток или как у вас на работе делают одно простое дело. Ответьте ему по-английски, от 25 до 60\u00a0слов: назовите шаги по порядку, а там, где важно действие, а не тот, кто его выполняет, пишите в пассиве.',
+    'A friend asks how your favourite dish or drink is made, or how one simple job is done at your work. Answer in English, 25 to 60 words: give the steps in order, and use the passive where the action matters more than the person who does it.',
+  ),
+  what: 'a short description by a B1 learner of how a dish, a drink or a simple job at work is done, step by step, with the passive and linking words',
+  minWords: 25,
+  maxWords: 60,
+  watch: 'passive',
+  needs: WRITE_PROCESS.needs,
+  rubric: {
+    id: 'write-check-m3',
+    title: bi('Рубрика свободного ответа', 'Free answer rubric'),
+    pass: 2,
+    criteria: [
+      WRITE_PROCESS.rubric.criteria[1],
+      crit('task', 'Шаги по порядку', 'The steps in order', [['Это не описание процесса', 'This is not a description of a process'], ['Шаги есть, но порядок трудно понять', 'There are steps, but their order is hard to follow'], ['Шаги по порядку, но связаны одной и той же связкой', 'The steps are in order, but linked by the same word each time'], ['Шаги по порядку и связаны разными связками (first, then, once, finally)', 'The steps are in order, linked by different words (first, then, once, finally)']]),
+      WRITE_PROCESS.rubric.criteria[3],
     ],
   },
 };

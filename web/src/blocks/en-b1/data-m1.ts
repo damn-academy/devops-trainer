@@ -3,11 +3,12 @@
 // the target language; it is never translated by the interface switch. The
 // clips are in the same audio manifest as module 2 (audio.json).
 
-import { bi } from '../../core/i18n';
+import { bi, type Bi } from '../../core/i18n';
 import type { DialogueLine } from '../../engine/lang/dialogue';
 import type { LexItem } from '../../engine/lang/lexicon';
 import type { ParticleMeaning, PhrasalVerb } from '../../engine/lang/phrasal';
 import type { Scenario } from '../../engine/trainers/scenario';
+import type { WriteTask } from '../../engine/lang/write';
 
 export const WORDS_M1: LexItem[] = [
   { id: 'abroad#other-country', word: 'abroad', pos: 'adverb', meaning: 'in or to a country that is not your own', example: 'It’s the first time I’ve lived abroad.', audio: 'word-abroad', ru: 'за границей, за границу' },
@@ -119,6 +120,8 @@ export const SPEAKERS_M1 = { emma: 'Emma', george: bi('Вы', 'You') };
 
 export const NEWCOMER_SCENARIO: Scenario = {
   id: 'en-b1.new-in-town',
+  // Without an AI, pasted replies count only when they are about this situation (scenario.ts onScenarioTopic).
+  topic: ['Emma', 'party', 'moved', 'move', 'city', 'town', 'here', 'live', 'lived', 'living', 'flat', 'job', 'work', 'working', 'colleague', 'colleagues', 'friends', 'neighbours', 'settled', 'arrived', 'language', 'Lisbon'],
   title: bi('Знакомство на вечеринке у коллеги', 'Meeting someone at a colleague’s party'),
   task: bi('Вы недавно переехали в другой город и пришли на вечеринку к коллеге. Эмма живёт здесь давно и хочет с вами познакомиться. Расскажите ей, как давно вы здесь, что успели сделать после переезда и чего ещё не успели, и расспросите её саму. Для этого вам понадобятся present perfect, present perfect continuous, for и since, а для законченного прошлого past simple.', 'You have recently moved to a new city and are at a colleague’s party. Emma has lived here for years and wants to get to know you. Tell her how long you have been here, what you have done since you moved and what you have not done yet, and ask her about herself. You need the present perfect, the present perfect continuous, for and since, and the past simple for the finished past.'),
   character: 'Emma, a friendly British woman in her thirties who has lived in the city for years. She is curious, warm and a good listener, and she likes to give local tips.',
@@ -139,4 +142,41 @@ export const NEWCOMER_SCENARIO: Scenario = {
   ],
   debriefLanguage: 'en+ru',
   maxTurns: 8,
+};
+
+// ── The free answer of the module 1 check ─────────────────────────────────────
+
+const critM1 = (id: string, ru: string, en: string, anchors: [string, string][]) => ({ id, title: bi(ru, en), anchors: anchors.map(([r, e]) => bi(r, e)) as [Bi, Bi, Bi, Bi] });
+/** How long, up to now: have or has + a past participle (or been + -ing), with for or since later in the sentence. */
+const PERFECT_FOR_SINCE = new RegExp(String.raw`\b${HAVE}\s+(\w+\s+)?(been\s+\w+ing|${PP})\b[^.!?]*${FOR_SINCE}`);
+/** When it started: a past simple verb, not after have, has or had, with a finished time in the same sentence. */
+const PAST_WITH_TIME = new RegExp(String.raw`(?<!\b(have|has|had)\s+(\w+\s+)?)\b(moved|came|started|began|arrived|joined|left|decided|got|took|found|became|was|were|(?!need\b|feed\b)\w+ed)\b[^.!?]*\b(ago|in (19|20)\d\d|last (year|month|week|summer|winter|spring|autumn)|in (january|february|march|april|may|june|july|august|september|october|november|december)|when (i|he|she) was|when (we|they) were)\b`);
+
+/** A short free answer for the module 1 check: a new colleague asks how long you have been here. */
+export const WRITE_CHECK_M1: WriteTask = {
+  id: 'en-b1.write.check-m1',
+  cefr: 'B1',
+  title: bi('Свободный ответ', 'Free answer'),
+  brief: bi(
+    'Новая коллега спрашивает о вас. Ответьте ей по-английски, от 25 до 60\u00a0слов: как давно вы живёте в своём городе или работаете там, где работаете сейчас, когда вы туда переехали или пришли и что нового вы сделали за последнее время.',
+    'A new colleague asks about you. Answer her in English, 25 to 60 words: how long you have lived in your town or worked where you work now, when you moved there or started, and one new thing you have done lately.',
+  ),
+  what: 'a short answer by a B1 learner to a new colleague: how long they have lived or worked somewhere, when they moved there or started, and one new thing they have done lately',
+  minWords: 25,
+  maxWords: 60,
+  watch: 'perfect',
+  needs: [
+    u('как давно, в present perfect с for или since (I’ve lived here for three years)', 'how long, in the present perfect with for or since (I’ve lived here for three years)', PERFECT_FOR_SINCE),
+    u('когда это началось, в past simple с прошедшим временем (I moved here in 2021, I started two years ago)', 'when it started, in the past simple with a finished time (I moved here in 2021, I started two years ago)', PAST_WITH_TIME),
+  ],
+  rubric: {
+    id: 'write-check-m1',
+    title: bi('Рубрика свободного ответа', 'Free answer rubric'),
+    pass: 2,
+    criteria: [
+      critM1('tenses', 'Present perfect и past simple на своих местах', 'The present perfect and the past simple in the right places', [['Present perfect нет, или «как давно» сказано в настоящем времени', 'No present perfect, or “how long” is in the present simple'], ['Present perfect есть, но с ошибкой формы или с законченным временем (in 2019)', 'There is a present perfect, but with a form mistake or with a finished time (in 2019)'], ['Время выбрано верно почти везде, есть одна ошибка', 'The tense is right almost everywhere, with one slip'], ['Present perfect с for или since и past simple с законченным временем стоят на своих местах', 'The present perfect with for or since and the past simple with a finished time are each in the right place']]),
+      critM1('task', 'Ответ на вопросы коллеги', 'The colleague gets her answers', [['О себе ничего не сказано', 'Nothing is said about you'], ['Есть один пункт из трёх', 'One of the three points'], ['Есть два пункта из трёх', 'Two of the three points'], ['Все три пункта: как давно, когда это началось и что нового', 'All three points: how long, when it started and something new']]),
+      critM1('accuracy', 'Понятность и точность', 'Clarity and accuracy', [['Смысл непонятен больше чем в одном месте', 'The meaning is unclear in more than one place'], ['Ошибка почти в каждом предложении', 'A mistake in almost every sentence'], ['Ошибки есть, но смысла ни одна не меняет', 'Some mistakes; none changes the meaning'], ['Не больше одной мелкой ошибки', 'At most one small mistake']]),
+    ],
+  },
 };

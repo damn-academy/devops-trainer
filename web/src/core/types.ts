@@ -1466,7 +1466,7 @@ export type NewEvent =
   | { kind: 'explainer.step'; explainer: string; step: number; total: number }
   | { kind: 'explainer.predict'; explainer: string; about: string; choice: string; correct: boolean }
   | { kind: 'explainer.done'; explainer: string }
-  | { kind: 'exam.result'; exam: string; mode: 'exam' | 'training'; score: number; passed: boolean; seed?: string }
+  | { kind: 'exam.result'; exam: string; mode: 'exam' | 'training'; score: number; passed: boolean; seed?: string; /** Every required task earned something: the attempt was finished as the exam asks. */ complete?: boolean }
   | { kind: 'mentor.ask'; mode: MentorMode; task?: string }
   | { kind: 'progress.export' }
   | { kind: 'progress.import'; added: number }

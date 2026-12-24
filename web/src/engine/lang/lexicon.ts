@@ -87,9 +87,26 @@ export function buildLexCards(events: readonly StoreEvent[], f = scheduler()): M
   return cards;
 }
 
-/** Cards due now, new ones after the reviews that are overdue, at most `max`; one direction of an item per session. */
-export function dueLexCards(cards: Map<string, LexCard>, now: Date, max = 20): LexCard[] {
-  const due = [...cards.values()].filter((c) => c.card.due.getTime() <= now.getTime());
+/** The directions of each item answered today (local day of `now`): a reload must not open another direction of the same word the same day. */
+export function gradedToday(events: readonly StoreEvent[], now: Date): Map<string, Set<Direction>> {
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const out = new Map<string, Set<Direction>>();
+  for (const e of events) {
+    if (e.kind !== LEX_GRADE || Date.parse(e.t) < start) continue;
+    const g = e as unknown as LexGradeEvent;
+    (out.get(g.item) ?? out.set(g.item, new Set()).get(g.item)!).add(g.dir);
+  }
+  return out;
+}
+
+/**
+ * Cards due now, new ones after the reviews that are overdue, at most `max`; one direction of an item per session.
+ * With `today` (gradedToday) a word answered today comes back only in the direction it was answered in (a card
+ * missed today is due again): the session is the day, not the page, so a reload does not quiz the same words again
+ * from the other side (review rounds of modules 6 and 7, 24.12.2026).
+ */
+export function dueLexCards(cards: Map<string, LexCard>, now: Date, max = 20, today?: Map<string, Set<Direction>>): LexCard[] {
+  const due = [...cards.values()].filter((c) => c.card.due.getTime() <= now.getTime() && (!today?.has(c.item) || today.get(c.item)!.has(c.dir)));
   due.sort((a, b) => Number(a.card.state === State.New) - Number(b.card.state === State.New) || a.card.due.getTime() - b.card.due.getTime() || a.item.localeCompare(b.item) || DIRECTIONS.indexOf(a.dir) - DIRECTIONS.indexOf(b.dir));
   const seen = new Set<string>();
   const out: LexCard[] = [];

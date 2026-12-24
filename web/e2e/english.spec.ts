@@ -275,7 +275,9 @@ test.describe('module 4, round of 17.12.2026', () => {
     await page.getByRole('button', { name: 'Экзамен', exact: true }).click();
     await expect(page.locator('li.ex2-card').nth(1)).toContainText('Ответ записан');
     await page.getByRole('button', { name: 'Завершить проверку' }).click();
-    await expect(page.locator('.ex2-open')).toContainText('Без ответа осталось вопросов');
+    // The free answer is required: the attempt stays open and says why (engine fixes of 24.12.2026).
+    await expect(page.locator('.ex2-required')).toContainText('Свободный ответ пока не засчитан');
+    await expect(page.locator('.ex2-results')).toHaveCount(0);
   });
 
   test('a lesson of the module points to the module check', async ({ page }) => {
@@ -371,5 +373,82 @@ test.describe('module 6', () => {
     await expect(page.locator('.ex2-honesty-write')).toBeVisible();
     await page.getByRole('button', { name: 'Экзамен', exact: true }).click();
     await expect(page.locator('.ex2-listen-how')).toHaveCount(2);
+  });
+});
+
+// Engine fixes of 24.12.2026 for every module: the required free answer, the result of a check
+// after a reload, Play after a prediction, the step bar on a phone, repeating without a recording.
+test.describe('engine fixes of 24.12.2026', () => {
+  for (const [label, width, lang] of [['desktop ru', 1366, 'ru'], ['phone en', 390, 'en']] as const) {
+    test.describe(label, () => {
+      test.beforeEach(async ({ page }) => {
+        await page.addInitScript((l) => localStorage.setItem('dt.lang', l), lang);
+        await page.setViewportSize({ width, height: width < 600 ? 844 : 900 });
+      });
+
+      test('module 1 check: "Exam" does not finish without the free answer; a training result survives a reload', async ({ page }) => {
+        const exam = lang === 'ru' ? 'Экзамен' : 'Exam';
+        const finish = lang === 'ru' ? 'Завершить проверку' : 'Finish the check';
+        await page.goto(`/${lang}/exam/en-b1.m1.check`);
+        await page.getByRole('button', { name: exam, exact: true }).click();
+        await expect(page.locator('.ex2-card')).toHaveCount(12);
+        await page.getByRole('button', { name: finish }).click();
+        await page.getByRole('button', { name: finish }).click();
+        await expect(page.locator('.ex2-required')).toBeVisible();
+        await expect(page.locator('.ex2-results')).toHaveCount(0);
+        await page.goto(`/${lang}/exam/en-b1.m2.check`);
+        await page.getByRole('button', { name: lang === 'ru' ? 'Тренировка' : 'Training', exact: true }).click();
+        await page.getByRole('button', { name: finish }).click();
+        await page.getByRole('button', { name: finish }).click();
+        await expect(page.locator('.ex2-results')).toBeVisible();
+        await page.reload();
+        await expect(page.locator('.ex2-replay')).toBeVisible();
+        await expect(page.locator('.ex2-results')).toBeVisible();
+        await shot(page, `engine-check-replay-${width}`, false);
+        await page.locator('.ex2-again').click();
+        await expect(page.getByRole('button', { name: exam, exact: true })).toBeVisible();
+      });
+
+      test('the certainty scale goes on playing after its prediction is answered', async ({ page }) => {
+        test.setTimeout(120_000);
+        await page.goto(`/${lang}/lesson/en-b1.must-might-cant`);
+        const dx = page.locator('section.dx').first();
+        await dx.scrollIntoViewIfNeeded();
+        await dx.locator('[data-dx-key="play"]').click();
+        const ask = dx.locator('.dx-ask');
+        await expect(ask).toBeVisible({ timeout: 60_000 });
+        const at = await dx.locator('.dx-count').textContent();
+        await ask.locator('.btn.option').first().click();
+        await expect(dx.locator('.dx-count')).not.toHaveText(at ?? '', { timeout: 40_000 });
+      });
+
+      test('repeating without a recording opens only after the phrase was heard', async ({ page }) => {
+        await page.goto(`/${lang}/lesson/en-b1.say-m7`);
+        const box = page.locator('.lang-trainer').filter({ has: page.locator('.lang-dots') }).first();
+        await box.scrollIntoViewIfNeeded();
+        const noRec = box.getByRole('button', { name: lang === 'ru' ? 'Фраза повторена вслух, без записи' : 'I repeated the phrase aloud without recording' });
+        await expect(noRec).toBeDisabled();
+        await box.locator('audio').first().evaluate((a: HTMLAudioElement) => a.dispatchEvent(new Event('ended')));
+        await expect(noRec).toBeEnabled();
+      });
+    });
+  }
+
+  test('on a phone the stuck step bar keeps a short caption and the top of the drawing in view', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('dt.lang', 'en'));
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/en/lesson/en-b1.must-might-cant');
+    const dx = page.locator('section.dx').first();
+    await dx.scrollIntoViewIfNeeded();
+    const bar = dx.locator('.dx-bar');
+    // Scroll until the bar sticks to the top.
+    await page.evaluate(() => { const b = document.querySelector('section.dx .dx-bar')!; window.scrollBy(0, b.getBoundingClientRect().top + 200); });
+    await expect(bar).toHaveClass(/dx-stuck/);
+    const lines = await bar.locator('.dx-caption').evaluate((c) => Math.round(c.getBoundingClientRect().height / parseFloat(getComputedStyle(c).lineHeight)));
+    expect(lines).toBeLessThanOrEqual(3);
+    await bar.locator('[data-dx-key="fwd"]').click();
+    const gap = await page.evaluate(() => { const b = document.querySelector('section.dx .dx-bar')!.getBoundingClientRect(); const d = document.querySelector('section.dx .dx-stage')!.getBoundingClientRect(); return d.top - b.bottom; });
+    expect(gap).toBeGreaterThanOrEqual(-1);
+    await shot(page, 'engine-phone-stuck-bar', false);
   });
 });

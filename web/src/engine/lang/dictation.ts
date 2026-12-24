@@ -92,6 +92,36 @@ function noteOf(o: DictationOp): typeof S.errForm | undefined {
   return NOTE[o.kind];
 }
 
+/** One kind of mistake over the whole dictation: in how many sentence tries it happened, and the words it happened on. */
+export interface DictationTallyRow { kind: keyof typeof LABEL; tries: number; words: string[] }
+
+/**
+ * The summary of a dictation, rebuilt from every try the learner typed (`attempts`
+ * by sentence index), so a return to the lesson keeps the mistakes made before it
+ * and names the words, not only the kinds (persona Artem, round of module 7, 24.12.2026).
+ * A kind counts once per sentence and try; the rows come most frequent first.
+ */
+export function dictationTally(items: readonly { text: string }[], attempts: Readonly<Record<number, readonly string[]>>, opts: { commas?: boolean } = {}): DictationTallyRow[] {
+  const rows = new Map<keyof typeof LABEL, { tries: number; words: string[] }>();
+  for (const [i, typed] of Object.entries(attempts)) {
+    const item = items[Number(i)];
+    if (!item) continue;
+    for (const x of typed) {
+      const ops = gradeDictation(item.text, x, opts).ops;
+      for (const k of new Set(ops.map((o) => o.kind))) {
+        if (k === 'ok' || k === 'punctuation') continue;
+        const row = rows.get(k) ?? rows.set(k, { tries: 0, words: [] }).get(k)!;
+        row.tries++;
+        for (const o of ops.filter((o) => o.kind === k)) {
+          const w = o.kind === 'extra' ? clean(o.typed) : o.kind === 'ok' ? '' : o.kind === 'missing' || o.kind === 'comma' || !('typed' in o) ? clean(o.word) : `${clean(o.typed)} → ${clean(o.word)}`;
+          if (w && !row.words.includes(w)) row.words.push(w);
+        }
+      }
+    }
+  }
+  return [...rows].map(([kind, r]) => ({ kind, ...r })).sort((a, b) => b.tries - a.tries);
+}
+
 export function mountDictation(el: HTMLElement, p: DictationProps, ctx: WidgetCtx): Mounted {
   const key = `lang.dictation.${ctx.lessonId}.${ctx.sectionId}`;
   let index = Math.min(loadDraft(key, 0), p.items.length - 1);
@@ -100,10 +130,12 @@ export function mountDictation(el: HTMLElement, p: DictationProps, ctx: WidgetCt
   const root = h('section.lang-trainer', {}, body);
   el.append(root);
   const detachGloss = attachGloss(root, { course: p.course });
-  /** Mistakes by kind over the whole dictation, for the summary at the end (kept with the progress, so a return shows it). */
-  const tally: Partial<Record<keyof typeof LABEL, number>> = loadDraft(`${key}.tally`, {});
   /** The finished sentences, as typed on the last try: a return shows them checked, not as empty fields. */
   const finished: Record<number, { typed: string; tries: number }> = loadDraft(`${key}.done`, {});
+  /** Every try of every sentence as typed, saved at each check: the summary is built from them, and a return shows an unfinished first try. */
+  const attempts: Record<number, string[]> = loadDraft(`${key}.tries`, {});
+  // Progress saved before the tries were kept: the last try of each finished sentence stands for it.
+  for (const [i, f] of Object.entries(finished)) if (!attempts[Number(i)]) attempts[Number(i)] = [f.typed];
 
   const draw = () => {
     player?.dispose();
@@ -128,8 +160,8 @@ export function mountDictation(el: HTMLElement, p: DictationProps, ctx: WidgetCt
       player = mountPlayer(playerHost, { course: p.course, clip: item.clip, transcript: 'shown' });
       if (index < p.items.length - 1) next.hidden = false;
       else {
-        const top = (Object.entries(tally) as [keyof typeof LABEL, number][]).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
-        if (top.length) result.append(h('p.small', {}, t(fmt(S.dictationTally, { list: top.map(([k, n]) => `${t(LABEL[k]).toLowerCase()} (${n})`).join(', ') }))));
+        const top = dictationTally(p.items, attempts, { commas: p.commas }).slice(0, 3);
+        if (top.length) result.append(h('p.small.lang-tally', {}, t(fmt(S.dictationTally, { list: top.map((r) => `${t(LABEL[r.kind]).toLowerCase()} (${r.tries}): ${r.words.slice(0, 4).join(', ')}`).join('; ') }))));
         result.append(h('p.lang-good', {}, t(S.dictationAll)));
         ctx.complete();
       }
@@ -171,10 +203,8 @@ export function mountDictation(el: HTMLElement, p: DictationProps, ctx: WidgetCt
           ];
         })()) : null;
       if (tries === 1) first = { right: score, ops: r.ops };
-      // The summary counts every try: the first one shows best what the ear misses.
-      // Each kind counts once per sentence and try, so the numbers say in how many sentences it happened, not how many words were marked.
-      if (!restoring) for (const k of new Set(r.ops.map((o) => o.kind))) if (k !== 'ok' && k !== 'punctuation') tally[k] = (tally[k] ?? 0) + 1;
-      if (!restoring) saveDraft(`${key}.tally`, tally);
+      // The summary counts every try: the first one shows best what the ear misses. Each try is saved at once, so leaving the lesson loses none.
+      if (!restoring) { attempts[index] = [...(attempts[index] ?? []).slice(0, tries - 1), field.value]; saveDraft(`${key}.tries`, attempts); }
       result.replaceChildren(
         r.passed && !r.counts.punctuation ? h('p.lang-good', {}, t(S.dictationPerfect))
           : heard && spelled ? h('p.lang-good', {}, t(S.dictationHeard))
@@ -193,12 +223,19 @@ export function mountDictation(el: HTMLElement, p: DictationProps, ctx: WidgetCt
     next.addEventListener('click', () => { index++; saveDraft(key, index); draw(); });
     // A sentence finished on an earlier visit comes back checked, with its review and the reference open.
     const back = finished[index];
+    const firstTry = attempts[index];
     if (back) {
       restoring = true;
       field.value = back.typed;
       tries = Math.max(0, back.tries - 1);
       check.click();
       if (!check.disabled || !again.hidden) finishItem();
+      restoring = false;
+    } else if (firstTry?.length === 1) {
+      // A first try checked before leaving comes back checked, with the second try open: the learner goes on where they stopped.
+      restoring = true;
+      field.value = firstTry[0];
+      check.click();
       restoring = false;
     }
   };
