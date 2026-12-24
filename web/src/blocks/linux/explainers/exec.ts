@@ -413,11 +413,11 @@ export const execModel = defineModel<P>({
     steps.push({
       id: 'redirect',
       label: '>',
-      caption: ex ? bi('Оболочка открывает файл `list.txt`, стирает его прежнее содержимое и подключает его на место своего потока 1. Программа `ls`, в которую оболочка сейчас превратится, получит этот поток, и всё, что она напечатает, попадёт в файл, а не на экран.', 'The shell opens `list.txt`, erases its old contents and connects it in place of its own stream 1. The program `ls`, which the shell is about to turn into, inherits this stream, so everything it prints goes into the file, not to the screen.') : bi('Копия открывает файл `list.txt`, стирает его прежнее содержимое и подключает его на место потока 1. С этого момента всё, что программа напечатает, попадёт в файл, а не на экран.', 'The copy opens `list.txt`, erases its old contents and connects it in place of stream 1. From now on everything the program prints goes into the file, not to the screen.'),
+      caption: ex ? bi('Оболочка открывает файл `list.txt`, стирает его прежнее содержимое и подключает его на место своего потока 1. Программа `ls` унаследует этот поток, и её вывод попадёт в файл.', 'The shell opens `list.txt`, erases its old contents and connects it in place of its own stream 1. The program `ls` inherits this stream, so its output goes into the file.') : bi('Копия открывает файл `list.txt`, стирает его прежнее содержимое и подключает его на место потока 1. С этого момента всё, что программа напечатает, попадёт в файл, а не на экран.', 'The copy opens `list.txt`, erases its old contents and connects it in place of stream 1. From now on everything the program prints goes into the file, not to the screen.'),
       focus: ['e-redirect', 'file'],
       reveal: ['file', 'e-redirect'],
       tokens: [{ edge: 'e-redirect', label: bi('поток 1', 'stream 1') }],
-      say: { file: ex ? bi('Файл list.txt открыт и очищен, и теперь в него направлен поток вывода оболочки, который унаследует ls.', 'list.txt is open and empty, and the shell’s output stream, which ls will inherit, now points to it.') : bi('Файл list.txt открыт и очищен, и теперь в него направлен поток вывода копии.', 'list.txt is open and empty, and the copy’s output stream now points to it.') },
+      say: { file: ex ? bi('Файл list.txt открыт и очищен, и в него направлен поток вывода оболочки.', 'list.txt is open and empty, and the shell’s output stream points to it.') : bi('Файл list.txt открыт и очищен, и теперь в него направлен поток вывода копии.', 'list.txt is open and empty, and the copy’s output stream now points to it.') },
       states: { file: 'on' },
       metrics: m({ checked: n.checked, forks: n.forks }),
     });
