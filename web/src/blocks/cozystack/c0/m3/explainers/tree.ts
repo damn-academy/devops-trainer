@@ -77,7 +77,7 @@ export function treeRun(p: Params, broken: Set<string>): Frame<TreeState>[] {
   ), 'root');
   push('academy', cap(
     `Администратор платформы создаёт в \`tenant-root\` тенант \`academy\` с квотой ${cpuRu(ACADEMY_CPU)}. Cozystack заводит для него пространство имён \`tenant-academy\` и ResourceQuota \`tenant-quota\`. Своего ingress у academy ${own ? 'пока нет' : 'нет'}, поэтому метка \`namespace.cozystack.io/ingress\` указывает на \`tenant-root\`.`,
-    `The platform administrator creates the \`academy\` tenant in \`tenant-root\` with a quota of ${cpuEn(ACADEMY_CPU)}. Cozystack sets up its \`tenant-academy\` namespace and the \`tenant-quota\` ResourceQuota. Academy has ${own ? 'no ingress of its own yet' : 'no ingress of its own'}, so the \`namespace.cozystack.io/ingress\` label points to \`tenant-root\`.`,
+    `The platform administrator creates the \`academy\` tenant in \`tenant-root\` with a quota of ${cpuEn(ACADEMY_CPU)}. Cozystack sets up its \`tenant-academy\` namespace and \`tenant-quota\` ResourceQuota. Academy has ${own ? 'no ingress of its own yet' : 'no ingress of its own'}, so the \`namespace.cozystack.io/ingress\` label points to \`tenant-root\`.`,
   ), 'academy', { academy: true });
   push('orders', cap(
     `Администратор тенанта academy заказывает Postgres \`orders\` из двух экземпляров, у каждого лимит 500m, то есть половина процессора. Поды заняли ${cpuRu(ORDERS_CPU)} из ${ACADEMY_CPU}, и шкала тенанта academy заполнилась на восьмую часть.`,

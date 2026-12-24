@@ -30,7 +30,7 @@ it('teaches the logs path and the refusals of Cozystack 1.8.0 as the goldens and
   // golden 09: no tenant level has pods/log; the real kube-apiserver refusal for erin (academy-admin).
   expect(all).toContain('cannot get resource \\"pods/log\\" in API group \\"\\" in the namespace \\"tenant-academy\\"');
   // observability proxy (route.go, tenant-clusterroles.yaml): list logs in cozystack.io, granted from view.
-  for (const s of ['`logs` группы `cozystack.io`', 'resource `logs` of the group `cozystack.io`', 'LogsQL filter, e.g. error or \\"connection refused\\"']) expect(all, s).toContain(s);
+  for (const s of ['`logs` группы `cozystack.io`', '`logs` resource of the `cozystack.io` group', 'LogsQL filter, e.g. error or \\"connection refused\\"']) expect(all, s).toContain(s);
   // goldens 06, 08, 10 and the postgres chart check.
   for (const s of ['exceeded quota: tenant-quota-allocated', 'BucketClaimNotReady', 'bucketclasses.objectstorage.k8s.io \\"tenant-root\\" not found', '`users.postgres` is forbidden by policy. Use a different username.', 'KubePersistentVolumeFillingUp', 'involvedObject.kind=HelmRelease']) expect(all, s).toContain(s);
 });
