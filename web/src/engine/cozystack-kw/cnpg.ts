@@ -5,6 +5,12 @@
 // the operator reports. The real kube-scheduler places the pods on the three
 // nodes; the virtual kubelet (nodes.ts) runs them. When the node of the
 // primary stops answering, a replica is promoted, as CNPG's failover does.
+// The timeline follows a live Cozystack v1.8.0 stand (goldens/1.8.0/
+// stand-recheck-2026-12-24/01-postgres-primary-node-failure.txt): once the
+// node is NotReady the old primary is labelled unhealthy, so -rw has no pod
+// for about 21 s, then the replica is promoted; the Cluster keeps «Failing
+// over» until Kubernetes evicts the pod on the lost node, then «Waiting for
+// the instances to become active» until the node is back.
 // It also plays cozystack-controller's part for the application's
 // WorkloadMonitor (status.operational from the ready instances).
 //
@@ -20,6 +26,8 @@ import { withStateMutation } from './state/barrier';
 import { dropDatabase, onServerSetting } from './psql';
 
 const CNPG = 'postgresql.cnpg.io/v1';
+/** Steps of stepMs the promotion takes after the primary's node is NotReady: 14 × 1.5 s ≈ 21 s, as on the stand. */
+const PROMOTE_STEPS = 14;
 export const PHASE = {
   primary: 'Setting up primary',
   replica: 'Creating a new replica',
@@ -274,14 +282,16 @@ export function startCnpg(kube: Kube, onLog: (s: string) => void = () => {}, ste
     if (!candidate) return;
     const ns = c.metadata.namespace;
     await setStatus(c, { phase: PHASE.failover, phaseReason: `Failing over from ${primary.metadata.name} to ${candidate.metadata.name}`, targetPrimary: candidate.metadata.name, conditions: conditionsFor(c, false, 'ClusterIsNotReady', 'Cluster Is Not Ready') });
-    await sleep(stepMs);
+    // The lost primary leaves -rw at once; promoting the replica took about 21 s on the stand.
+    await kube.merge(`/api/v1/namespaces/${ns}/pods/${primary.metadata.name}`, { metadata: { labels: { 'cnpg.io/instanceRole': 'unhealthy', role: 'unhealthy' } } });
+    await sleep(stepMs * PROMOTE_STEPS);
+    // The lost instance keeps «unhealthy» (so -ro has no pod) until it rejoins as a replica.
     await kube.merge(`/api/v1/namespaces/${ns}/pods/${candidate.metadata.name}`, { metadata: { labels: { 'cnpg.io/instanceRole': 'primary', role: 'primary' } } });
-    await kube.merge(`/api/v1/namespaces/${ns}/pods/${primary.metadata.name}`, { metadata: { labels: { 'cnpg.io/instanceRole': 'replica', role: 'replica' } } });
     const healthy = pods.filter((p) => ready.has(p.spec.nodeName)).map((p) => p.metadata.name);
     const timeline = (c.status?.timelineID ?? 1) + 1;
     await withStateMutation(async () => {
       await setStatus(c, {
-        phase: PHASE.waiting, phaseReason: `Instance ${primary.metadata.name} is not ready`, currentPrimary: candidate.metadata.name, currentPrimaryTimestamp: new Date().toISOString().replace('Z', '000Z'), timelineID: timeline,
+        phase: PHASE.failover, phaseReason: `Instance ${primary.metadata.name} is not ready`, currentPrimary: candidate.metadata.name, currentPrimaryTimestamp: new Date().toISOString().replace('Z', '000Z'), timelineID: timeline,
         readyInstances: healthy.length, instancesStatus: { healthy, failed: pods.filter((p) => !ready.has(p.spec.nodeName)).map((p) => p.metadata.name) },
         conditions: conditionsFor(c, false, 'ClusterIsNotReady', 'Cluster Is Not Ready'),
       });
@@ -310,6 +320,11 @@ export function startCnpg(kube: Kube, onLog: (s: string) => void = () => {}, ste
     // An instance that became ready runs with the parameters the Cluster had when it started.
     const wanted = restartParameters(c);
     for (const p of pods) if (podReady(p) && !loaded.has(`${ns}/${p.metadata.name}`)) loaded.set(`${ns}/${p.metadata.name}`, wanted);
+    for (const p of pods) {
+      if (p.metadata.labels?.['cnpg.io/instanceRole'] === 'unhealthy' && p.metadata.name !== primaryName && podReady(p)) {
+        await kube.merge(`/api/v1/namespaces/${ns}/pods/${p.metadata.name}`, { metadata: { labels: { 'cnpg.io/instanceRole': 'replica', role: 'replica' } } });
+      }
+    }
     const pending = (p: Obj) => !sameParameters(loaded.get(`${ns}/${p.metadata.name}`) ?? wanted, wanted);
     // CNPG rolling updates replace ready replicas before the primary. Never
     // restart a second instance while a replacement is still becoming ready.
@@ -360,7 +375,8 @@ export function startCnpg(kube: Kube, onLog: (s: string) => void = () => {}, ste
     }
     const readyPods = pods.filter(podReady).map((p) => p.metadata.name).sort();
     const all = readyPods.length === n;
-    const want = all ? PHASE.healthy : PHASE.waiting;
+    // After a failover the lost instance's pod still exists until Kubernetes evicts it: the phase stays «Failing over» till then.
+    const want = all ? PHASE.healthy : c.status?.phase === PHASE.failover && pods.length === n ? PHASE.failover : PHASE.waiting;
     if (c.status?.phase !== want || c.status?.readyInstances !== readyPods.length) {
       await setStatus(c, {
         phase: want, phaseReason: all ? '' : `Instance ${pods.find((p) => !podReady(p))?.metadata.name ?? `${c.metadata.name}-${n}`} is not ready`,
@@ -387,7 +403,7 @@ export function startCnpg(kube: Kube, onLog: (s: string) => void = () => {}, ste
         return;
       }
       if (!c.status?.phase || c.status.phase === PHASE.primary || c.status.phase === PHASE.replica) await provision(c);
-      else if (c.status.phase === PHASE.failover || c.status.phase === 'Switchover in progress') {
+      else if ((c.status.phase === PHASE.failover && c.status.currentPrimary !== c.status.targetPrimary) || c.status.phase === 'Switchover in progress') {
         // Resume the recorded promotion, including a snapshot between the two role patches.
         const target = c.status.targetPrimary;
         const pods = await podsOf(c);
@@ -402,7 +418,7 @@ export function startCnpg(kube: Kube, onLog: (s: string) => void = () => {}, ste
           });
         } else await setStatus(c, { phase: PHASE.waiting });
       }
-      else if ([PHASE.healthy, PHASE.waiting, PHASE.upgrading, PHASE.restartingPrimary].includes(c.status.phase)) {
+      else if ([PHASE.healthy, PHASE.waiting, PHASE.failover, PHASE.upgrading, PHASE.restartingPrimary].includes(c.status.phase)) {
         const before = c.status.currentPrimary;
         await failover(c);
         const cur = await kube.getOr(apiPath(CNPG, 'clusters', c.metadata.namespace, c.metadata.name));
