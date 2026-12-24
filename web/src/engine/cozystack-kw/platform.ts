@@ -35,6 +35,7 @@ import { clusterConfig, endpoints } from './tenantk8s/contexts';
 import { configureTenantRuntime, workerRuntime } from './tenantk8s/runtime';
 import { platformWorkloads } from './platform-pods';
 import { lazyCrds, splitCrds, type LazyCrds } from './crd-families';
+import { realmIdentities } from './keycloak';
 
 export const API_IP = '10.96.100.100';
 const PKI = '/etc/cozy/pki';
@@ -47,6 +48,8 @@ export interface Identity {
   id: string;
   user: string;
   groups: string[];
+  /** The name the stage shows when it differs from the API user (a Keycloak user's username). */
+  name?: string;
 }
 
 export const IDENTITIES: Identity[] = [
@@ -58,7 +61,31 @@ export const IDENTITIES: Identity[] = [
   { id: 'academy-super-admin', user: 'dana@example.org', groups: ['tenant-academy-super-admin', 'system:authenticated'] },
   { id: 'academy-admin', user: 'erin@example.org', groups: ['tenant-academy-admin', 'system:authenticated'] },
   { id: 'academy-view', user: 'frank@example.org', groups: ['tenant-academy-view', 'system:authenticated'] },
+  // Course C2 (C2-DESIGN «Среда лабораторных»): the platform team of the company Vellum holds the subtree
+  // tenant-vellum; the customer Nordline is its child tenant-vellum-nordline; the team Orders is tenant-vellum-orders.
+  { id: 'vellum-super-admin', user: 'platform@vellum.example.org', groups: ['tenant-vellum-super-admin', 'system:authenticated'] },
+  { id: 'nordline-super-admin', user: 'ops@nordline.example.net', groups: ['tenant-vellum-nordline-super-admin', 'system:authenticated'] },
+  { id: 'nordline-admin', user: 'dev@nordline.example.net', groups: ['tenant-vellum-nordline-admin', 'system:authenticated'] },
+  { id: 'orders-view', user: 'viewer@vellum.example.org', groups: ['tenant-vellum-orders-view', 'system:authenticated'] },
 ];
+
+const C1_IDENTITIES = ['platform-admin', 'root-super-admin', 'root-admin', 'root-view', 'academy-super-admin', 'academy-admin', 'academy-view'];
+const C2_IDENTITIES = ['platform-admin', 'vellum-super-admin', 'nordline-super-admin', 'nordline-admin', 'orders-view'];
+
+/**
+ * The identities the stage offers in a lab: the seven of C0 and C1, or the five
+ * of C2 for a lab whose id starts with `c2.`, followed by the users of the
+ * Keycloak realm `cozy` (keycloak.ts) once there are any.
+ */
+export function identitiesFor(labId = ''): Identity[] {
+  const ids = labId.startsWith('c2.') ? C2_IDENTITIES : C1_IDENTITIES;
+  return [...ids.map((id) => IDENTITIES.find((i) => i.id === id)!), ...realmIdentities()];
+}
+
+/** An identity by id: a fixed one or a user of the Keycloak realm (`kc:<username>`). */
+export function findIdentity(id: string): Identity | undefined {
+  return IDENTITIES.find((i) => i.id === id) ?? realmIdentities().find((i) => i.id === id);
+}
 
 /** Go runtime settings of the two programs (measured in tools/cozy-wasm/README.md). */
 export const GO_MEMORY = {

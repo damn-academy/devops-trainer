@@ -22,6 +22,7 @@
 import { parse } from 'yaml';
 import { apiPath, Kube, now, type Obj } from './client';
 import { registerEmulator } from './ext';
+import { KEYCLOAK_CRDS } from './keycloak-crds';
 
 /** The ApplicationDefinitions of the bundle by the *-rd release that installs them: `nats-rd` → definition `nats`. */
 export function definitionsByRelease(definitions: string): Map<string, Obj[]> {
@@ -69,8 +70,34 @@ export function keycloakObjects(): Obj[] {
   ];
 }
 
-/** Objects a component release creates, by `<namespace>/<release>`. */
-export const COMPONENT_OBJECTS: Record<string, () => Obj[]> = { 'cozy-keycloak/keycloak': keycloakObjects };
+/**
+ * packages/system/keycloak-configure/templates/configure-kk.yaml (v1.8.0), the
+ * objects that shape the realm: the ClusterKeycloak keycloak-cozy, the
+ * ClusterKeycloakRealm keycloakrealm-cozy of realm `cozy`, the default client
+ * scopes `groups` (mapper oidc-group-membership-mapper into the claim
+ * `groups`, full.path false) and `kubernetes-client`, the public client
+ * `kubernetes` and the group cozystack-cluster-admin. keycloak.ts plays the
+ * operator that turns them into the realm (golden 09: «kcadm.sh get clients -r
+ * cozy -q clientId=kubernetes» answers publicClient true with the groups scope).
+ */
+export function keycloakConfigureObjects(): Obj[] {
+  const realmRef = { name: 'keycloakrealm-cozy', kind: 'ClusterKeycloakRealm' };
+  return [
+    { apiVersion: 'v1.edp.epam.com/v1alpha1', kind: 'ClusterKeycloak', metadata: { name: 'keycloak-cozy' }, spec: { secret: 'keycloak-credentials', url: 'http://keycloak-http.cozy-keycloak.svc:8080', insecureSkipVerify: true } },
+    { apiVersion: 'v1.edp.epam.com/v1alpha1', kind: 'ClusterKeycloakRealm', metadata: { name: 'keycloakrealm-cozy' }, spec: { realmName: 'cozy', clusterKeycloakRef: 'keycloak-cozy', organizationsEnabled: false, sessions: { ssoSessionSettings: { idleTimeout: 86400, maxLifespan: 604800 } } } },
+    { apiVersion: 'v1.edp.epam.com/v1', kind: 'KeycloakClientScope', metadata: { name: 'keycloakclientscope-cozy', namespace: 'cozy-keycloak' }, spec: { name: 'groups', realmRef, description: 'Group Membership', protocol: 'openid-connect', default: true, protocolMappers: [{ name: 'groups', protocol: 'openid-connect', protocolMapper: 'oidc-group-membership-mapper', config: { 'access.token.claim': 'true', 'claim.name': 'groups', 'full.path': 'false', 'id.token.claim': 'true', 'userinfo.token.claim': 'true' } }], attributes: { 'include.in.token.scope': 'true' } } },
+    { apiVersion: 'v1.edp.epam.com/v1', kind: 'KeycloakClient', metadata: { name: 'keycloakclient', namespace: 'cozy-keycloak' }, spec: { advancedProtocolMappers: true, clientId: 'kubernetes', defaultClientScopes: ['groups'], name: 'kubernetes', public: true, realmRef, webUrl: 'https://localhost:8000/oauth2/callback', webOrigins: ['/*'], redirectUris: ['http://localhost:18000', 'http://localhost:8000'] } },
+    { apiVersion: 'v1.edp.epam.com/v1', kind: 'KeycloakClientScope', metadata: { name: 'kubernetes-client', namespace: 'cozy-keycloak' }, spec: { name: 'kubernetes-client', realmRef, description: 'kubernetes-client', protocol: 'openid-connect', default: true, attributes: { 'include.in.token.scope': 'true' }, protocolMappers: [{ name: 'audience', protocol: 'openid-connect', protocolMapper: 'oidc-audience-mapper', config: { 'included.client.audience': 'kubernetes', 'id.token.claim': 'true', 'access.token.claim': 'true', 'lightweight.claim': 'false', 'introspection.token.claim': 'true' } }] } },
+    { apiVersion: 'v1.edp.epam.com/v1', kind: 'KeycloakRealmGroup', metadata: { name: 'cozystack-cluster-admin', namespace: 'cozy-system' }, spec: { name: 'cozystack-cluster-admin', realmRef } },
+  ];
+}
+
+/** Objects a component release creates, by `<namespace>/<release>`. The keycloak-operator release brings its CRDs (charts/keycloak-operator/crds). */
+export const COMPONENT_OBJECTS: Record<string, () => Obj[]> = {
+  'cozy-keycloak/keycloak': keycloakObjects,
+  'cozy-keycloak/keycloak-operator': () => KEYCLOAK_CRDS.map((c) => structuredClone(c) as Obj),
+  'cozy-keycloak/keycloak-configure': keycloakConfigureObjects,
+};
 
 const readyCond = (o: Obj | undefined) => (o?.status?.conditions ?? []).some((c: Obj) => c.type === 'Ready' && c.status === 'True');
 const crashing = (p: Obj) => (p.status?.containerStatuses ?? []).some((c: Obj) => c.state?.waiting?.reason === 'CrashLoopBackOff');

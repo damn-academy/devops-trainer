@@ -15,7 +15,13 @@ export type IdentityId =
   | 'root-view'
   | 'academy-super-admin'
   | 'academy-admin'
-  | 'academy-view';
+  | 'academy-view'
+  | 'vellum-super-admin'
+  | 'nordline-super-admin'
+  | 'nordline-admin'
+  | 'orders-view'
+  /** A user of the Keycloak realm cozy (keycloak.ts realmIdentities). */
+  | `kc:${string}`;
 
 export interface NodeFact {
   name: string;
