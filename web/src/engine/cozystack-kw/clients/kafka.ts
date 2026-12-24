@@ -36,7 +36,13 @@ for (const command of ['kafka-console-producer.sh', 'kafka-console-consumer.sh',
     io.out(`Created topic ${topic}.\n`); return 0;
   }
   if (command === 'kafka-topics.sh') {
-    const selected = topic ? topics.filter((o) => (o.spec.topicName ?? o.metadata.name) === topic) : topics;
+    // The group coordinator creates the internal topic __consumer_offsets when a consumer group is first
+    // used (offsets.topic.num.partitions 50, replication factor 3 as Strimzi sets it); --list shows it, and
+    // TopicCommand prints the names sorted (live run 04-kafka.txt).
+    const internal = [...offsets.keys()].some((k) => k.startsWith(`${t.ns}/${t.app}/`))
+      ? [{ metadata: { name: '__consumer_offsets' }, spec: { topicName: '__consumer_offsets', partitions: 50, replicas: 3, config: { 'cleanup.policy': 'compact' } } }] : [];
+    const listed = [...topics, ...internal].sort((a, b) => { const x = String(a.spec.topicName ?? a.metadata.name), y = String(b.spec.topicName ?? b.metadata.name); return x < y ? -1 : x > y ? 1 : 0; });
+    const selected = topic ? listed.filter((o) => (o.spec.topicName ?? o.metadata.name) === topic) : listed;
     for (const o of selected) {
       const name = o.spec.topicName ?? o.metadata.name;
       if (args.includes('--describe')) {

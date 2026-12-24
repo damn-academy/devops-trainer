@@ -98,7 +98,20 @@ registerEmulator('kafka', (env) => {
     const svc = service(o, `${name}-kafka-bootstrap`, labels, 9092);
     svc.spec.ports.push({ name: 'tls', port: 9093, targetPort: 9093, protocol: 'TCP' });
     const headless = service(o, `${name}-kafka-brokers`, labels, 9092); headless.spec.clusterIP = 'None';
-    await ensureObjects(env, [svc, headless]);
+    // Strimzi starts the entity operator once the brokers are up. Cozystack 1.8.0
+    // kafka/templates/kafka.yaml gives its topic and user operators requests of
+    // 100m/256Mi and a 512Mi memory limit; the tenant's LimitRange adds the
+    // 250m CPU limit, so the pod adds 0.5 CPU of limits (live run 04-kafka.txt:
+    // deleting Kafka freed 6.5 CPUs).
+    const objects: Obj[] = [svc, headless];
+    if (all) {
+      const resources = { requests: { cpu: '100m', memory: '256Mi' }, limits: { memory: '512Mi' } };
+      const image = `quay.io/strimzi/operator:1.3.1`;
+      const hash = o.metadata.uid.replace(/-/g, '');
+      objects.push(pod(o, `${name}-entity-operator-${hash.slice(0, 10)}-${hash.slice(10, 15)}`, { 'strimzi.io/cluster': name, 'strimzi.io/name': `${name}-entity-operator`, 'strimzi.io/kind': 'Kafka' },
+        [{ name: 'topic-operator', image, resources }, { name: 'user-operator', image, resources }]));
+    }
+    await ensureObjects(env, objects);
     await writeStatus(env, o, 'kafkas', { observedGeneration: o.metadata.generation, kafkaVersion: o.spec.kafka.version,
       conditions: conditionsFor(o, all),
       listeners: [{ name: 'plain', addresses: [{ host: `${name}-kafka-bootstrap.${o.metadata.namespace}.svc`, port: 9092 }], bootstrapServers: `${name}-kafka-bootstrap.${o.metadata.namespace}.svc:9092` }],

@@ -54,9 +54,10 @@ export const ACADEMY: (string | PrepareStep)[] = [TENANT_ACADEMY, { wait: { args
  * the module. Measured in course order (tests/cozystack-c1-walk-e2e.test.ts):
  * the tenant comes to module 5 with 5.5 CPUs of limits and 43 GiB of claims
  * (Postgres orders, MariaDB billing, ClickHouse analytics); Redis cache adds
- * 3.25 CPUs, Kafka with three brokers and three KRaft controllers 6 CPUs and
- * 21 GiB (3 × 2Gi data, 3 × 5Gi controllerStorageSize) until its lab frees
- * them, RabbitMQ 3 CPUs and 6 GiB, the tenant's own SeaweedFS of module 6
+ * 3.25 CPUs, Kafka with three brokers and three KRaft controllers 6.5 CPUs
+ * (with the entity operator) and 21 GiB (3 × 2Gi data, 3 × 5Gi
+ * controllerStorageSize) until its lab frees them, RabbitMQ 3 CPUs and 15 GiB
+ * (3 × 5Gi: on 2Gi volumes every node raises the disk free alarm), the tenant's own SeaweedFS of module 6
  * about 7.25 CPUs and 30 GiB, then the restored databases of module 7 and the
  * machine billing of module 8 (u1.small, 20 + 3 GiB of disks, a second pod
  * while it migrates).

@@ -20,7 +20,7 @@ metadata:
   namespace: tenant-academy
 spec:
   replicas: 3
-  size: 2Gi
+  size: 5Gi
   resourcesPreset: t1.small
   users:
     billing: {}
@@ -40,7 +40,7 @@ metadata:
   namespace: tenant-academy
 spec:
   replicas: 3
-  size: 2Gi
+  size: 5Gi
   resourcesPreset: t1.small
   users:
     billing: {}
@@ -147,8 +147,8 @@ export const rabbitmqJobs: CozyLab = {
           'Publish the task: `amqp-publish --url=amqp://billing:<password>@rabbitmq-jobs.tenant-academy:5672/invoices -r invoices -p -b \'{"order":1042}\'`. The `-r` flag names the queue the default exchange delivers the message to, and the `-p` flag sends the message as persistent (delivery mode 2): without it the broker does not recover the message after a restart, and the queue comes back empty. Take the task with `amqp-get --url=amqp://billing:<password>@rabbitmq-jobs.tenant-academy:5672/invoices -q invoices`: the client prints its body, and the broker removes the message from the queue, because `amqp-get` acknowledges it at once. A second `amqp-get` prints nothing and exits with code 2: the queue is empty.',
         ),
         bi(
-          'Прочитайте пароль `audit` тем же способом и попробуйте опубликовать задание от его имени. Брокер примет подключение, но откажет в записи: `ACCESS_REFUSED - write access to exchange \'amq.default\' in vhost \'invoices\' refused for user \'audit\'`. Роль `readonly` даёт только чтение.',
-          'Read the password of `audit` the same way and try to publish a task as that user. The broker accepts the connection but rejects the write: `ACCESS_REFUSED - write access to exchange \'amq.default\' in vhost \'invoices\' refused for user \'audit\'`. The `readonly` role gives reading only.',
+          'Прочитайте пароль `audit` тем же способом и попробуйте опубликовать задание от его имени. Брокер примет подключение, но откажет в записи: `ACCESS_REFUSED - write access to exchange \'amq.default\' in vhost \'invoices\' refused for user \'audit\'`. Роль `readonly` даёт только чтение, но в RabbitMQ чтение забирает сообщение: `amqp-get` от имени `audit` сработал бы и вынул задание из очереди.',
+          'Read the password of `audit` the same way and try to publish a task as that user. The broker accepts the connection but rejects the write: `ACCESS_REFUSED - write access to exchange \'amq.default\' in vhost \'invoices\' refused for user \'audit\'`. The `readonly` role gives reading only, but in RabbitMQ reading takes the message: `amqp-get` as `audit` would work and remove the task from the queue.',
         ),
       ],
       goals: [

@@ -28,6 +28,13 @@ export function registerVMBackupData(adapter: VMGuestData): void { vmData = adap
 const schedules = new Map<string, number>();
 const recoveryErrors = new Map<string, string>();
 const configured = new Map<string, string>();
+/**
+ * Target Clusters (namespace/name/uid) a RestoreJob purged for a recovery that has not converged:
+ * CloudNativePG must not provision them again (live run 09-backup-restore.txt, a recovery target
+ * past the archive left the target in "Setting up primary" with no ready instance).
+ */
+const purged = new Set<string>();
+const purgeKey = (o: Obj) => `${o.metadata.namespace}/${o.metadata.name}/${o.metadata.uid}`;
 const keyOf = (o: Obj) => `${o.metadata.namespace}/${o.metadata.name}`;
 const appPlural = (kind: string) => ({ Postgres: 'postgreses', VMInstance: 'vminstances', VMDisk: 'vmdisks' } as Record<string, string>)[kind];
 // restorejob_controller.go: every RestoreJob carries this finalizer until its cleanup ran.
@@ -38,6 +45,7 @@ const owner = (o: Obj) => [{ apiVersion: o.apiVersion, kind: o.kind, name: o.met
 export async function databaseRecoveryGate(kube: Kube, cluster: Obj): Promise<{ ready: boolean; error?: string }> {
   const hr = await kube.getOr(apiPath('helm.toolkit.fluxcd.io/v2', 'helmreleases', cluster.metadata.namespace, cluster.metadata.name));
   const boot = hr?.spec?.values?.bootstrap;
+  if (purged.has(purgeKey(cluster))) return { ready: false };
   if (!boot?.enabled) return { ready: true };
   const id = `${cluster.metadata.uid}/${boot.oldName}/${boot.backupID ?? ''}/${boot.recoveryTime ?? ''}`;
   return { ready: restored.has(id), error: recoveryErrors.get(keyOf(cluster)) };
@@ -397,7 +405,22 @@ export function startBackups(env: EmulatorEnv) {
     if (entry.strategyRef.kind === 'CNPG') {
       const clusterName = `postgres-${application.name}`;
       const cluster = await kube.getOr(apiPath(CNPG, 'clusters', ns, clusterName));
-      if (!cluster || cluster.status?.phase !== 'Cluster in healthy state') return;
+      if (!cluster) return;
+      // cnpgstrategy_controller.go of v1.8.0 (live run 09-backup-restore.txt): the job that attached
+      // the plugin waits with PluginRolledOut=False and Ready=False, both WaitingForPluginRollout,
+      // and no phase, until every instance restarted with it.
+      const rollout = (j.status?.conditions ?? []).find((x: Obj) => x.type === 'PluginRolledOut');
+      if (rollout && rollout.status !== 'True') {
+        if (cluster.status?.phase !== 'Cluster in healthy state' || restartPending(cluster)) {
+          const message = `cnpg.io/Cluster ${ns}/${clusterName} is in phase "${cluster.status?.phase ?? ''}": ${cluster.status?.phaseReason || 'Some instances are not yet active. Please wait.'}`;
+          const ready = (j.status?.conditions ?? []).find((x: Obj) => x.type === 'Ready');
+          if (ready?.message !== message) await status(GROUP, 'backupjobs', j, { conditions: setCondition(j.status?.conditions, { type: 'Ready', status: 'False', reason: 'WaitingForPluginRollout', message }) });
+          return;
+        }
+        const conditions = setCondition((j.status?.conditions ?? []).filter((x: Obj) => x.type !== 'Ready'), { type: 'PluginRolledOut', status: 'True', reason: 'PluginRolledOut', message: `every instance of cnpg.io/Cluster ${ns}/${clusterName} restarted with the barman-cloud plugin` });
+        j = await status(GROUP, 'backupjobs', j, { conditions }) ?? { ...j, status: { ...j.status, conditions } };
+      }
+      if (cluster.status?.phase !== 'Cluster in healthy state') return;
       const t = strategy.spec.template;
       const config = JSON.parse(template(JSON.stringify(t.barmanObjectStore), app, entry.parameters ?? {}));
       const c = config.s3Credentials;
@@ -408,22 +431,45 @@ export function startBackups(env: EmulatorEnv) {
       const serverName = existing ? existing.parameters?.serverName || clusterName : t.serverName ? template(t.serverName, app, entry.parameters ?? {}) : `${clusterName}-${app.metadata.uid}`;
       await put(BARMAN, 'objectstores', { apiVersion: BARMAN, kind: 'ObjectStore', metadata: { name: clusterName, namespace: ns }, spec: { configuration: config, ...(retentionPolicy ? { retentionPolicy } : {}) } });
       const plugins = [{ name: PLUGIN, isWALArchiver: true, parameters: { barmanObjectName: clusterName, serverName } }];
-      if (JSON.stringify(cluster.spec.plugins) !== JSON.stringify(plugins)) await kube.merge(apiPath(CNPG, 'clusters', ns, clusterName), { spec: { plugins } });
-      const path = apiPath(CNPG, 'backups', ns, artifactName);
+      // Only an attach of a missing plugin starts the rollout wait; the API may default fields of a plugin
+      // already there, and rewriting it does not restart the instances.
+      const missing = !(cluster.spec.plugins ?? []).some((p: Obj) => p.name === PLUGIN);
+      if (!missing && JSON.stringify(cluster.spec.plugins) !== JSON.stringify(plugins)) await kube.merge(apiPath(CNPG, 'clusters', ns, clusterName), { spec: { plugins } });
+      if (missing) {
+        await kube.merge(apiPath(CNPG, 'clusters', ns, clusterName), { spec: { plugins } });
+        const message = `attached the barman-cloud plugin to cnpg.io/Cluster ${ns}/${clusterName}, waiting for its instances to roll`;
+        await status(GROUP, 'backupjobs', j, { conditions: setCondition(setCondition(j.status?.conditions, { type: 'Ready', status: 'False', reason: 'WaitingForPluginRollout', message }), { type: 'PluginRolledOut', status: 'False', reason: 'WaitingForPluginRollout', message }) });
+        return;
+      }
+      // The strategy creates the cnpg.io Backup with GenerateName "<job>-" (live run 09-backup-restore.txt:
+      // orders-adhoc-nc2rx); the suffix here comes from the job's uid in the alphabet of apiserver's names.
+      const alphabet = 'bcdfghjklmnpqrstvwxz2456789';
+      const suffix = [...j.metadata.uid.replace(/-/g, '').slice(-5)].map((ch: string) => alphabet[parseInt(ch, 16) % alphabet.length]).join('');
+      const path = apiPath(CNPG, 'backups', ns, `${artifactName}-${suffix}`);
       let b = await kube.getOr(path);
-      if (!b) b = await kube.create(apiPath(CNPG, 'backups', ns), { apiVersion: CNPG, kind: 'Backup', metadata: { name: artifactName, namespace: ns, ownerReferences: owner(j) }, spec: { method: 'plugin', pluginConfiguration: { name: PLUGIN }, cluster: { name: clusterName } } });
+      if (!b) b = await kube.create(apiPath(CNPG, 'backups', ns), { apiVersion: CNPG, kind: 'Backup', metadata: { name: `${artifactName}-${suffix}`, namespace: ns, ownerReferences: owner(j) }, spec: { method: 'plugin', pluginConfiguration: { name: PLUGIN }, cluster: { name: clusterName } } });
       if (b.status?.phase === 'failed') {
         await status(GROUP, 'backupjobs', j, { phase: 'Failed', completedAt: now(), message: b.status.error }); return;
       }
       if (b.status?.phase !== 'completed') {
-        if (j.status?.phase !== 'Running') await status(GROUP, 'backupjobs', j, { phase: 'Running', startedAt: now() });
+        const message = `waiting for cnpg.io/Backup ${ns}/${b.metadata.name}, phase "${b.status?.phase ?? ''}"`;
+        const ready = (j.status?.conditions ?? []).find((x: Obj) => x.type === 'Ready');
+        if (j.status?.phase !== 'Running' || ready?.message !== message) await status(GROUP, 'backupjobs', j, { ...(j.status?.phase !== 'Running' ? { phase: 'Running', startedAt: now() } : {}), conditions: setCondition(j.status?.conditions, { type: 'Ready', status: 'False', reason: 'WaitingForCNPGBackup', message }) });
         return;
       }
       const saved = databaseBackups().find((x) => x.cluster === `${ns}/${clusterName}` && x.id === b.status.backupId);
       if (!saved) return;
-      await kube.ensure(apiPath(GROUP, 'backups', ns), { apiVersion: GROUP, kind: 'Backup', metadata: { name: artifactName, namespace: ns }, spec: { applicationRef: application, strategyRef: entry.strategyRef, takenAt: new Date(saved.at).toISOString(), driverMetadata: { [CNPG_MD.backup]: b.metadata.name, [CNPG_MD.server]: serverName, [CNPG_MD.destination]: config.destinationPath, [CNPG_MD.endpoint]: config.endpointURL ?? '', [CNPG_MD.cluster]: clusterName }, ...(j.spec.planRef ? { planRef: j.spec.planRef } : {}) }, status: { phase: 'Ready', artifact: { uri: `cnpg://${serverName}/${b.metadata.name}` }, underlyingResources: { apiVersion: 'apps.cozystack.io/v1alpha1', kind: 'Postgres', spec: app.spec } } });
+      await kube.ensure(apiPath(GROUP, 'backups', ns), { apiVersion: GROUP, kind: 'Backup', metadata: { name: artifactName, namespace: ns }, spec: { applicationRef: application, strategyRef: entry.strategyRef, takenAt: new Date(saved.at).toISOString(), driverMetadata: { [CNPG_MD.backup]: b.metadata.name, [CNPG_MD.server]: serverName, [CNPG_MD.destination]: config.destinationPath, [CNPG_MD.endpoint]: config.endpointURL ?? '', [CNPG_MD.cluster]: clusterName }, ...(j.spec.planRef ? { planRef: j.spec.planRef } : {}) }, status: { phase: 'Ready', artifact: { uri: `cnpg://${serverName}/${b.metadata.name}` }, underlyingResources: { apiVersion: GROUP, kind: 'CNPGBackupSnapshot', databases: app.spec.databases ?? {}, users: app.spec.users ?? {}, flavor: app.spec.flavor ?? 'postgresql', ...(cluster.spec?.imageName ? { imageName: cluster.spec.imageName } : {}) } } });
       await status(GROUP, 'backupjobs', j, { phase: 'Succeeded', completedAt: now(), backupRef: { name: artifactName }, conditions: condition(j, true, 'BackupCompleted', 'cnpg.io Backup completed') });
     }
+  };
+  /** Deletes the target's instances and keeps CloudNativePG from provisioning it (see `purged`). */
+  const purgeTarget = async (cluster: Obj) => {
+    purged.add(purgeKey(cluster));
+    const ns = cluster.metadata.namespace, name = cluster.metadata.name;
+    await kube.merge(apiPath(CNPG, 'clusters', ns, name, 'status'), { status: { phase: 'Setting up primary', phaseReason: `Creating primary instance ${name}-1`, readyInstances: 0, instancesStatus: {}, conditions: setCondition(cluster.status?.conditions, { type: 'Ready', status: 'False', reason: 'ClusterIsNotReady', message: 'Cluster Is Not Ready' }) } });
+    const pods: Obj[] = (await kube.get(`/api/v1/namespaces/${ns}/pods?labelSelector=${encodeURIComponent(`cnpg.io/cluster=${name},cnpg.io/podRole=instance`)}`)).items ?? [];
+    for (const pod of pods) await kube.del(`/api/v1/namespaces/${ns}/pods/${pod.metadata.name}`).catch(() => {});
   };
   const restore = async (j: Obj) => {
     const path = apiPath(GROUP, 'restorejobs', j.metadata.namespace, j.metadata.name);
@@ -463,6 +509,16 @@ export function startBackups(env: EmulatorEnv) {
         // of the archive and reported Succeeded (personas C1 round 2, 18.12.2026).
         const wanted = j.spec.options?.recoveryTime ?? j.spec.options?.targetTime;
         const reachable = latestRecoverable(source, backupID);
+        // restorejob_controller.go / cnpgstrategy_controller.go of v1.8.0 (live run 09-backup-restore.txt):
+        // the strategy checks the archive, deletes the target Cluster for the chart to bootstrap again,
+        // and records both before the recovery converges or fails.
+        const targetCluster = await kube.getOr(apiPath(CNPG, 'clusters', ns, `postgres-${target.name}`));
+        if (!(j.status?.conditions ?? []).some((x: Obj) => x.type === 'TargetPurged')) {
+          const endWal = cnpgBackup?.status?.endWal ? `, endWal="${cnpgBackup.status.endWal}"` : '';
+          let conditions = setCondition(j.status?.conditions, { type: 'WALArchiveReady', status: 'True', reason: 'ArchiveCaughtUp', message: `cnpg.io/Backup ${ns}/${md[CNPG_MD.backup] ?? j.spec.backupRef.name} phase=completed${endWal}` });
+          conditions = setCondition(conditions, { type: 'TargetPurged', status: 'True', reason: 'ClusterPurged', message: `Cluster ${ns}/postgres-${target.name} deleted; awaiting chart-rendered re-bootstrap` });
+          j = await status(GROUP, 'restorejobs', j, { conditions }) ?? { ...j, status: { ...j.status, conditions } };
+        }
         if (!restored.has(restoreKey) && wanted && reachable !== undefined && Date.parse(wanted) > reachable) {
           const deadline = Number(j.spec.options?.restoreTimeoutSeconds) > 0 ? Number(j.spec.options.restoreTimeoutSeconds) * 1000 : 30 * 60_000;
           const started = Date.parse(j.status?.startedAt ?? new Date().toISOString());
@@ -470,15 +526,33 @@ export function startBackups(env: EmulatorEnv) {
           // Before the deadline the strategy of 1.8.0 records nothing: the FATAL of the
           // recovery pod only explains a failure the deadline has declared
           // (cnpgstrategy_controller.go:2361–2393).
+          // The purged target stays without an instance: the recovery pods fail, and nothing brings
+          // the old database back, so after this error the target is deleted and restored anew.
+          if (targetCluster && !purged.has(purgeKey(targetCluster))) await purgeTarget(targetCluster);
           if (!late) return;
           const msg = `point-in-time recovery target ${wanted} is past the latest WAL archived to object storage: over the ${deadline / 60_000}m0s restore window recovery kept replaying all available WAL without reaching it and PostgreSQL gave up ("recovery ended before configured recovery target was reached"; most recent recovery pod: postgres-${target.name}-1-full-recovery). Pick a recoveryTime inside the recoverable window - see the PITR docs on discovering the earliest/latest restorable time.`;
           const conditions = setCondition(setCondition(j.status?.conditions ?? [], { type: 'RecoveryConverged', status: 'False', reason: 'RecoveryTargetUnreachable', message: msg }), { type: 'Ready', status: 'False', reason: 'RecoveryTargetUnreachable', message: msg });
           await status(GROUP, 'restorejobs', j, { phase: 'Failed', completedAt: now(), message: msg, conditions });
           return;
         }
+        if (targetCluster && purged.delete(purgeKey(targetCluster))) {
+          // A later restore into a purged target lets CloudNativePG provision it again.
+          await kube.merge(apiPath(CNPG, 'clusters', ns, targetCluster.metadata.name, 'status'), { status: { phase: 'Setting up primary' } });
+        }
         if (!restored.has(restoreKey)) {
-          const spec = b.status?.underlyingResources?.spec ?? {};
-          await kube.ensure(apiPath('apps.cozystack.io/v1alpha1', plural, ns), { apiVersion: 'apps.cozystack.io/v1alpha1', kind: target.kind, metadata: { name: target.name, namespace: ns }, spec: { ...spec, bootstrap: { enabled: false } } });
+          // The snapshot of the source's databases and users (kind CNPGBackupSnapshot; a tab saved before
+          // kept the whole spec): cnpgstrategy_controller.go replaces, not merges, the target's
+          // spec.databases and spec.users with them (live run 09: a target ordered without users got web and report).
+          const ur = b.status?.underlyingResources ?? {};
+          const spec = ur.spec ?? { databases: ur.databases ?? {}, users: ur.users ?? {} };
+          const plain = (m: Obj | undefined) => m ?? {};
+          const current = await kube.getOr(apiPath('apps.cozystack.io/v1alpha1', plural, ns, target.name));
+          if (!current) await kube.ensure(apiPath('apps.cozystack.io/v1alpha1', plural, ns), { apiVersion: 'apps.cozystack.io/v1alpha1', kind: target.kind, metadata: { name: target.name, namespace: ns }, spec: { ...spec, bootstrap: { enabled: false } } });
+          else {
+            const replace = (have: Obj | undefined, want: Obj) => ({ ...Object.fromEntries(Object.keys(plain(have)).map((k) => [k, null])), ...want });
+            if (JSON.stringify(plain(current.spec?.users)) !== JSON.stringify(plain(spec.users)) || JSON.stringify(plain(current.spec?.databases)) !== JSON.stringify(plain(spec.databases)))
+              await kube.merge(apiPath('apps.cozystack.io/v1alpha1', plural, ns, target.name), { spec: { users: replace(current.spec?.users, plain(spec.users)), databases: replace(current.spec?.databases, plain(spec.databases)) } });
+          }
           // Without options.recoveryTime the CNPG strategy sets no recovery target, and
           // CloudNativePG replays the WAL archive to its end (the latest moment the
           // archive holds), not only the base backup.
@@ -487,7 +561,11 @@ export function startBackups(env: EmulatorEnv) {
         }
         const cluster = await kube.getOr(apiPath(CNPG, 'clusters', ns, `postgres-${target.name}`));
         if (cluster?.status?.phase !== 'Cluster in healthy state') return;
-        await status(GROUP, 'restorejobs', j, { phase: 'Succeeded', completedAt: now() });
+        // The strategy of v1.8.0 does not wait for the chart's init-job to set the generated passwords on
+        // the recovered roles: the application's Credentials start NotIssued (live run 09-backup-restore.txt).
+        let conditions = setCondition(j.status?.conditions, { type: 'RecoveryConverged', status: 'True', reason: 'RecoveryConverged', message: `target cnpg.io Cluster ${ns}/postgres-${target.name} reached a healthy state` });
+        conditions = setCondition(conditions, { type: 'Ready', status: 'True', reason: 'RestoreCompletedCredentialsPending', message: "target cnpg.io Cluster reached a healthy state and spec.bootstrap.enabled was cleared; the app's post-upgrade init-job reconciles the generated passwords onto the recovered roles on the next HelmRelease reconcile (this RestoreJob does not wait for it - confirm by logging in as an application user)" });
+        await status(GROUP, 'restorejobs', j, { phase: 'Succeeded', completedAt: now(), conditions });
       }
     } catch (e) { await status(GROUP, 'restorejobs', j, { phase: 'Failed', completedAt: now(), message: (e as Error).message }); }
   };
@@ -572,12 +650,14 @@ registerFacts('backups', async (tab) => {
   };
 });
 registerState('backup-controller', {
-  async save() { return { configured: [...configured], restored: [...restored], veleroCopies: [...veleroState.copies], veleroRestores: [...veleroState.restores], schedules: [...schedules] }; },
+  async save() { return { configured: [...configured], restored: [...restored], purged: [...purged], veleroCopies: [...veleroState.copies], veleroRestores: [...veleroState.restores], schedules: [...schedules] }; },
   async load(data) {
     const d = data as { configured: [string, string][]; restored: string[]; veleroCopies?: [string, typeof veleroState.copies extends Map<string, infer V> ? V : never][]; veleroRestores?: [string, { source: string; target: string; dataMatched: boolean }][]; schedules: [string, number][] };
     restored.clear(); veleroState.copies.clear(); veleroState.restores.clear(); schedules.clear(); configured.clear();
     for (const [k, v] of d.configured ?? []) configured.set(k, v);
     for (const k of d.restored) restored.add(k);
+    purged.clear();
+    for (const k of (data as { purged?: string[] }).purged ?? []) purged.add(k);
     for (const [k, v] of d.veleroCopies ?? []) veleroState.copies.set(k, v);
     for (const [k, v] of d.veleroRestores ?? []) veleroState.restores.set(k, v);
     for (const [k, v] of d.schedules) schedules.set(k, v);
