@@ -160,8 +160,9 @@ export function mountDialogue(el: HTMLElement, p: DialogueProps, ctx: WidgetCtx)
           : r.missingBe ? t(fmt(S.missingBe, { phrase: r.missingBe }))
           : r.conditional ? t(fmt(S[r.conditional.kind], { phrase: r.conditional.phrase }))
           : r.reported ? t(fmt(S[r.reported.kind], { phrase: r.reported.phrase }))
+          : r.deduction ? t(fmt(S[r.deduction.kind], { phrase: r.deduction.phrase }))
           : t(fmt(r.near ? S.nearUnits : S.missingUnits, { list: r.missing.map(label).join('; ') }));
-        const knownMistake = !r.ok && Boolean(r.bareVerb || r.presentFor || r.sinceLength || r.perfectDated || r.missingBe || r.conditional || r.reported);
+        const knownMistake = !r.ok && Boolean(r.bareVerb || r.presentFor || r.sinceLength || r.perfectDated || r.missingBe || r.conditional || r.reported || r.deduction);
         // A reply about something else is never accepted by the learner's own word: the grammar alone does not answer the line.
         const mine = r.ok || knownMistake || offTopic || tries < 2 ? null : h('button.btn.ghost.small', { type: 'button', onclick: () => { out.className = 'lang-feedback lang-good'; out.replaceChildren(t(S.replyMine)); accept(true); } }, t(S.mineToo));
         out.replaceChildren(why, ' ', h('span.small.muted', {}, `${t(S.model)}: `), h('span.small', { lang: 'en' }, l.text), mine ? h('div', {}, mine) : '');

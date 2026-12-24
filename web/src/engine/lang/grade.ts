@@ -4,6 +4,8 @@
 // gaps (exact with variants), short spoken-style replies checked by required
 // meaning units, and typed answers with a typo tolerance.
 
+import { deductionSlip, type DeductionSlip } from './deduction';
+
 /** Lowercase, curly quotes to straight ones, collapsed spaces. */
 export function normalise(s: string): string {
   return s.normalize('NFC').replace(/[’‘`]/g, "'").replace(/[“”]/g, '"').replace(/\s+/g, ' ').trim().toLowerCase();
@@ -253,7 +255,7 @@ export interface ReplyUnit {
 
 export type ReplyVerdict =
   | { ok: true; missing: ReplyUnit[]; near?: false }
-  | { ok: false; missing: ReplyUnit[]; bareVerb?: string; presentFor?: string; sinceLength?: string; perfectDated?: string; missingBe?: string; conditional?: ConditionalSlip; reported?: ReportedSlip; near: boolean };
+  | { ok: false; missing: ReplyUnit[]; bareVerb?: string; presentFor?: string; sinceLength?: string; perfectDated?: string; missingBe?: string; conditional?: ConditionalSlip; reported?: ReportedSlip; deduction?: DeductionSlip; near: boolean };
 
 /**
  * Which tense slip a dialogue watches for: `past` (a story about the past,
@@ -267,9 +269,12 @@ export type ReplyVerdict =
  * `reported` (passing on what people said) flags said + a person without to
  * ("she said me"), told without a person ("he told that"), the question order
  * kept after asked ("she asked where is the office", "he asked do you") and
- * a request without to ("she asked me send it", "he told us don't wait").
+ * a request without to ("she asked me send it", "he told us don't wait");
+ * `deduction` (guessing) flags the slips of deduction.ts: mustn't for
+ * impossible, can for a guess about one case, a past form or to after the
+ * modal, be with a past time, maybe for may be.
  */
-export type TenseWatch = 'past' | 'perfect' | 'passive' | 'conditional' | 'reported' | 'none';
+export type TenseWatch = 'past' | 'perfect' | 'passive' | 'conditional' | 'reported' | 'deduction' | 'none';
 
 /** Verbs a B1 story often needs in the past; after a subject their bare form is a tense slip. */
 const STORY_VERBS = ['start', 'miss', 'take', 'find', 'arrive', 'walk', 'sit', 'get', 'go', 'come', 'see', 'give', 'leave', 'stay', 'decide', 'realise', 'realize', 'happen', 'begin', 'catch', 'lose', 'forget', 'book', 'wait'];
@@ -495,11 +500,12 @@ export function checkReply(reply: string, units: readonly ReplyUnit[], watch: Te
   const missingBe = watch === 'passive' ? passiveWithoutBe(reply) : null;
   const conditional = watch === 'conditional' ? conditionalSlip(reply) : null;
   const reported = watch === 'reported' ? reportedSlip(reply) : null;
-  if (!missing.length && !bareVerb && !presentFor && !sinceLength && !perfectDated && !missingBe && !conditional && !reported) return { ok: true, missing };
+  const deduction = watch === 'deduction' ? deductionSlip(reply) : null;
+  if (!missing.length && !bareVerb && !presentFor && !sinceLength && !perfectDated && !missingBe && !conditional && !reported && !deduction) return { ok: true, missing };
   // Near: every unit but one is there and nothing is broken; the drill then shows the model gently.
-  const broken = Boolean(bareVerb || presentFor || sinceLength || perfectDated || missingBe || conditional || reported);
+  const broken = Boolean(bareVerb || presentFor || sinceLength || perfectDated || missingBe || conditional || reported || deduction);
   const q = (x: string | null) => (x ? quoteFromReply(reply, x) : undefined);
-  return { ok: false, missing, bareVerb: bareVerb ?? undefined, presentFor: q(presentFor), sinceLength: q(sinceLength), perfectDated: q(perfectDated), missingBe: q(missingBe), conditional: conditional ? { ...conditional, phrase: conditional.phrase.split(' … ').map((part) => quoteFromReply(reply, part)).join(' … ') } : undefined, reported: reported ? { ...reported, phrase: quoteFromReply(reply, reported.phrase) } : undefined, near: !broken && missing.length === 1 && units.length > 1 };
+  return { ok: false, missing, bareVerb: bareVerb ?? undefined, presentFor: q(presentFor), sinceLength: q(sinceLength), perfectDated: q(perfectDated), missingBe: q(missingBe), conditional: conditional ? { ...conditional, phrase: conditional.phrase.split(' … ').map((part) => quoteFromReply(reply, part)).join(' … ') } : undefined, reported: reported ? { ...reported, phrase: quoteFromReply(reply, reported.phrase) } : undefined, deduction: deduction ? { ...deduction, phrase: quoteFromReply(reply, deduction.phrase) } : undefined, near: !broken && missing.length === 1 && units.length > 1 };
 }
 
 /** A typed answer with accepted variants: exact, a typo (counts, with a spelling note), or wrong. */

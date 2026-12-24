@@ -2360,6 +2360,510 @@
           "text": "Hello, it's Sara from flat four. I'm going to my sister's for the weekend. Could you take in a parcel for me on Saturday? The driver will leave it at your door if nobody answers. Thanks a lot!"
         }
       ]
+    },
+    {
+      "id": "story-cake",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "On Tuesday morning I got to the office first, as usual. On the kitchen table there was a big chocolate cake with a note: “Help yourselves!” There was no name on the note, and nobody had said anything about a party."
+        },
+        {
+          "voice": "emma",
+          "text": "When the others arrived, everybody had a theory. “It must be Rita's,” said Tom. “It's her birthday this week.” “It can't be Rita's,” I said. “She's on holiday until Friday.” Then Priya noticed the box. It came from the bakery across the road, and it was still a little warm. “Someone must have bought it this morning,” she said. “That bakery doesn't open until seven.”"
+        },
+        {
+          "voice": "emma",
+          "text": "So who had come in before us? Tom thought it might be Omar, our new designer, because he lives near the office. But Omar was off sick, so it couldn't have been him. Priya looked at the note again. The handwriting was small and very neat. “Whoever wrote this must be very organised,” she said. “That rules Tom out, then,” I said, and everybody laughed. Nobody thought of Mrs Okafor, our director. She never comes in before ten."
+        },
+        {
+          "voice": "emma",
+          "text": "At ten o'clock we still hadn't solved the mystery. Then the door of the director's office opened, and Mrs Okafor came out with a cup of coffee. “Did you like the cake?” she asked. “I wanted to say thank you for a very hard year.” Next to her door there was a big black umbrella, still wet from the morning rain."
+        },
+        {
+          "voice": "emma",
+          "text": "We had spent two hours guessing, and the answer had been in the next room the whole time. The clue had been there too: she must have walked in with that umbrella at seven, while the rest of us were still asleep."
+        }
+      ]
+    },
+    {
+      "id": "dict-m7-1",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "He must have left his keys at home."
+        }
+      ]
+    },
+    {
+      "id": "dict-m7-2",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "She can't have seen the message yet."
+        }
+      ]
+    },
+    {
+      "id": "dict-m7-3",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "They might have missed the last bus."
+        }
+      ]
+    },
+    {
+      "id": "dict-m7-4",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "It could be the new manager."
+        }
+      ]
+    },
+    {
+      "id": "dict-m7-5",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "You must be tired after such a long day."
+        }
+      ]
+    },
+    {
+      "id": "gaps-guess",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Marta, there's a box by the door with no name on it. It must be from Paolo, because it has his tape on it. It can't be the shades, though: they're far too heavy. It might be the samples for Nina. The courier must have come very early."
+        }
+      ]
+    },
+    {
+      "id": "shadow-m7-1",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "He must be at the dentist.",
+          "speed": 0.88,
+          "chunks": [
+            "He must be",
+            "at the dentist."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m7-2",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "She might be stuck in traffic.",
+          "speed": 0.88,
+          "chunks": [
+            "She might be",
+            "stuck in traffic."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m7-3",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "That can't be right.",
+          "speed": 0.88,
+          "chunks": [
+            "That can't be",
+            "right."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m7-4",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "They must have gone away for the weekend.",
+          "speed": 0.88,
+          "chunks": [
+            "They must have gone away",
+            "for the weekend."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m7-5",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "He might have missed the train.",
+          "speed": 0.88,
+          "chunks": [
+            "He might have missed",
+            "the train."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m7-6",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "It can't have been Omar.",
+          "speed": 0.88,
+          "chunks": [
+            "It can't have been",
+            "Omar."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m7-ph-1",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "It turned out to be the director.",
+          "speed": 0.88,
+          "chunks": [
+            "It turned out",
+            "to be the director."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m7-ph-2",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "We can rule him out.",
+          "speed": 0.88,
+          "chunks": [
+            "We can rule him out."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m7-ph-3",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Her umbrella gave her away.",
+          "speed": 0.88,
+          "chunks": [
+            "Her umbrella",
+            "gave her away."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dlg-m7-01",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.9,
+          "text": "George, whose is this box by the door? There's no name on it."
+        }
+      ]
+    },
+    {
+      "id": "dlg-m7-02",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "It must be from Paolo. It has the glass supplier's tape on it."
+        }
+      ]
+    },
+    {
+      "id": "dlg-m7-03",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.9,
+          "text": "But Paolo said the shades wouldn't come until Thursday."
+        }
+      ]
+    },
+    {
+      "id": "dlg-m7-04",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "He might have sent them early. He sometimes does."
+        }
+      ]
+    },
+    {
+      "id": "dlg-m7-05",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.9,
+          "text": "It's very light, though. Could it be the shades?"
+        }
+      ]
+    },
+    {
+      "id": "dlg-m7-06",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "It can't be the shades. They're heavy, and this box is tiny."
+        }
+      ]
+    },
+    {
+      "id": "dlg-m7-07",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.9,
+          "text": "Then what do you think is in it?"
+        }
+      ]
+    },
+    {
+      "id": "dlg-m7-08",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "It could be the samples Nina asked for."
+        }
+      ]
+    },
+    {
+      "id": "dlg-m7-09",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.9,
+          "text": "Oh, of course! But who left it outside? It rained all night."
+        }
+      ]
+    },
+    {
+      "id": "dlg-m7-10",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "The courier must have come before we arrived."
+        }
+      ]
+    },
+    {
+      "id": "dlg-m7-11",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.9,
+          "text": "Then the samples might be wet. Shall we open it?"
+        }
+      ]
+    },
+    {
+      "id": "dlg-m7-12",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "Yes, let's. They can't have got wet, because the box was under the roof."
+        }
+      ]
+    },
+    {
+      "id": "word-guess",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "guess. We spent two hours guessing who had left the cake."
+        }
+      ]
+    },
+    {
+      "id": "word-theory",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "theory. When the others arrived, everybody had a theory."
+        }
+      ]
+    },
+    {
+      "id": "word-notice",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "notice. Then Priya noticed the box."
+        }
+      ]
+    },
+    {
+      "id": "word-clue",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "clue. The wet umbrella was the clue we had missed."
+        }
+      ]
+    },
+    {
+      "id": "word-mystery",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "mystery. By ten o'clock we still hadn't solved the mystery."
+        }
+      ]
+    },
+    {
+      "id": "word-solve",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "solve. Nobody could solve the mystery of the cake."
+        }
+      ]
+    },
+    {
+      "id": "word-handwriting",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "handwriting. The handwriting on the note was small and very neat."
+        }
+      ]
+    },
+    {
+      "id": "word-neat",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "neat. Whoever wrote this must be very neat."
+        }
+      ]
+    },
+    {
+      "id": "word-bakery",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "bakery. The box came from the bakery across the road."
+        }
+      ]
+    },
+    {
+      "id": "word-certain",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "certain. I'm not certain, but I think it was the director."
+        }
+      ]
+    },
+    {
+      "id": "word-figure-out",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "figure out. We couldn't figure out who had left the cake."
+        }
+      ]
+    },
+    {
+      "id": "word-turn-out",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "turn out. The cake turned out to be from the director."
+        }
+      ]
+    },
+    {
+      "id": "word-make-out",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "make out. I couldn't make out the name on the note."
+        }
+      ]
+    },
+    {
+      "id": "word-rule-out",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "rule out. Omar was off sick, so we ruled him out."
+        }
+      ]
+    },
+    {
+      "id": "word-look-into",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "look into. The manager promised to look into the problem."
+        }
+      ]
+    },
+    {
+      "id": "word-come-across",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "come across. I came across an old photo in a drawer."
+        }
+      ]
+    },
+    {
+      "id": "word-give-away",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "give away. In the end, her wet umbrella gave her away."
+        }
+      ]
+    },
+    {
+      "id": "word-add-up",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "add up. His story doesn't add up: the bakery was closed at six."
+        }
+      ]
+    },
+    {
+      "id": "lst-m7-1",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "Hi, it's Nadia. I can't find my keys anywhere. I must have left them on my desk, because I had them at lunch. I can't have dropped them on the bus, I didn't take the bus today. Could you have a look when you get in? Thanks!"
+        }
+      ]
+    },
+    {
+      "id": "lst-m7-2",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Hi, it's Ben from upstairs. There's a strange noise in the flat above mine. It can't be the neighbours, they're away this week. It might be a pipe. Could you call the landlord if you hear it too? Thanks."
+        }
+      ]
     }
   ]
 }

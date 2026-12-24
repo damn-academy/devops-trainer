@@ -14,11 +14,13 @@ import { LESSONS_M1, MODULE1_EXAM } from './lessons-m1';
 import { LESSONS_M3, MODULE3_EXAM } from './lessons-m3';
 import { LESSONS_M4, MODULE4_EXAM } from './lessons-m4';
 import { LESSONS_M5, MODULE5_EXAM } from './lessons-m5';
+import { LESSONS_M7, MODULE7_EXAM } from './lessons-m7';
 import { nowlineExplainer } from './nowline';
 import { stressExplainer } from './stress';
 import { voiceExplainer } from './voice';
 import { worldsExplainer } from './worlds';
 import { relayExplainer } from './relay';
+import { cluesExplainer } from './clues';
 import { workdayExplainer } from './workday';
 import { timelineExplainer } from './timeline';
 
@@ -30,7 +32,7 @@ export const EN_B1_MODULES: CourseModule[] = [
   { title: bi('4. Если бы всё было иначе', '4. Imagined worlds'), lessons: LESSONS_M4.map((l) => l.id), exam: MODULE4_EXAM.id },
   { title: bi('5. Кто что сказал', '5. Who said what'), lessons: LESSONS_M5.map((l) => l.id), exam: MODULE5_EXAM.id },
   { title: bi('6. Как объяснить, о чём речь', '6. Defining things'), lessons: [] },
-  { title: bi('7. Догадки и предположения', '7. Guessing'), lessons: [] },
+  { title: bi('7. Догадки и предположения', '7. Guessing'), lessons: LESSONS_M7.map((l) => l.id), exam: MODULE7_EXAM.id },
   { title: bi('8. Глагольные конструкции', '8. Verb patterns'), lessons: [] },
   { title: bi('9. Артикли подробно', '9. Articles in depth'), lessons: [] },
   { title: bi('10. Спор и обсуждение', '10. Discussion'), lessons: [] },
@@ -50,14 +52,14 @@ const block: Block = {
     experienced: bi('Вы повторяете B1 перед переходом на B2', 'You are revising B1 before B2'),
   },
   modules: EN_B1_MODULES,
-  lessons: [...LESSONS_M1, ...LESSONS, ...LESSONS_M3, ...LESSONS_M4, ...LESSONS_M5].map((l) => l.id),
+  lessons: [...LESSONS_M1, ...LESSONS, ...LESSONS_M3, ...LESSONS_M4, ...LESSONS_M5, ...LESSONS_M7].map((l) => l.id),
   sources: { en: [], ru: [] },
   placement: [],
 };
 
 export default defineModule({
   blocks: [block],
-  lessons: [...LESSONS_M1, ...LESSONS, ...LESSONS_M3, ...LESSONS_M4, ...LESSONS_M5],
-  exams: [MODULE1_EXAM, MODULE2_EXAM, MODULE3_EXAM, MODULE4_EXAM, MODULE5_EXAM],
-  explainers: [nowlineExplainer, workdayExplainer, timelineExplainer, voiceExplainer, stressExplainer, worldsExplainer, relayExplainer],
+  lessons: [...LESSONS_M1, ...LESSONS, ...LESSONS_M3, ...LESSONS_M4, ...LESSONS_M5, ...LESSONS_M7],
+  exams: [MODULE1_EXAM, MODULE2_EXAM, MODULE3_EXAM, MODULE4_EXAM, MODULE5_EXAM, MODULE7_EXAM],
+  explainers: [nowlineExplainer, workdayExplainer, timelineExplainer, voiceExplainer, stressExplainer, worldsExplainer, relayExplainer, cluesExplainer],
 });
