@@ -359,6 +359,10 @@ export function startPackageOperator(client: Kube, log: (s: string) => void = ()
   const packages = new Map<string, Obj>();
   const sources = new Map<string, Obj>();
   const releases = new Map<string, Obj>();
+  // The namespaces the API server has, kept by an informer, so a reconcile
+  // does not read every component namespace again; one the informer has not
+  // seen yet is still read before it is created.
+  const namespacesSeen = new Set<string>();
   const queue = new Set<string>();
   let running = false;
   let stopped = false;
@@ -382,7 +386,7 @@ export function startPackageOperator(client: Kube, log: (s: string) => void = ()
     if (!pkg || pkg.metadata.deletionTimestamp) return;
     const r = reconcilePackage(pkg, sources, packages);
     for (const ns of r.namespaces) {
-      if (await client.getOr(`/api/v1/namespaces/${ns}`)) continue;
+      if (namespacesSeen.has(ns) || await client.getOr(`/api/v1/namespaces/${ns}`)) continue;
       await client.create('/api/v1/namespaces', { apiVersion: 'v1', kind: 'Namespace', metadata: { name: ns, annotations: { 'helm.sh/resource-policy': 'keep' }, labels: ns.startsWith('tenant-') ? {} : { 'cozystack.io/system': 'true' } } }).catch(() => {});
     }
     if (r.releases) {
@@ -418,6 +422,10 @@ export function startPackageOperator(client: Kube, log: (s: string) => void = ()
   };
 
   const stops = [
+    client.informer('/api/v1/namespaces', (type, n) => {
+      if (type === 'DELETED') namespacesSeen.delete(n.metadata.name);
+      else namespacesSeen.add(n.metadata.name);
+    }),
     client.informer(SOURCES, (type, s) => {
       if (type === 'DELETED') sources.delete(s.metadata.name);
       else {
