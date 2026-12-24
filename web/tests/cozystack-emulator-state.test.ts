@@ -38,6 +38,6 @@ describe('E3 emulator state', () => {
     const kv = startKubevirt(kube);
     stops.push(() => cnpg.stop(), () => kv.stop());
     expect(cnpg.history('tenant-root/postgres-db')).toEqual({ failovers: 2, switchovers: 1 });
-    expect(kv.history('original-uid')).toEqual({ nodes: ['srv1', 'srv3'], migrations: 1, interrupted: false });
+    expect(kv.history('original-uid')).toEqual({ nodes: ['srv1', 'srv3'], migrations: 1, interrupted: false, vmMigrations: 1 });
   });
 });
