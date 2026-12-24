@@ -181,7 +181,7 @@ function draw(g: SVGGElement, f: Frame<RightsState>) {
   g.append(line(b('root', 44), c('vellum'), 'wire-thin'));
   for (const k of ['orders', 'analytics', 'nordline'] as TenantId[]) g.append(line(b('vellum'), c(k), s.lit.includes('vellum') && s.lit.includes(k) ? 'wire' : 'wire-thin'));
   g.append(line(b('nordline'), c('dev'), s.lit.includes('nordline') && s.lit.includes('dev') ? 'wire' : 'wire-thin'));
-  for (const id of ['root', ...ORDER] as (TenantId | 'root')[]) node(g, id, s, f.focus);
+  for (const id of ['root', ...ORDER] as (TenantId | 'root')[]) node(g, id, s, f.focus ?? '');
   // The group chip next to its tenant, once placed.
   if (s.lit.length) {
     const own = GROUPS[s.group].tenant;
