@@ -101,8 +101,9 @@ the home page (and that it is cross-origin isolated), an explainer, a goal in
 the simulated terminal, a real-Linux v86 lab started from its boot snapshot,
 the first goal of the in-tab cloud lab, a feedback report sent through the
 course and found in the admin UI. The admin token reaches the Job from the
-Secret and is not printed. Each smoke run leaves one report marked
-"Deployment smoke check" in the admin UI.
+Secret and is not printed. Each smoke run sends one report marked
+"Deployment smoke check" and then closes it as "wontfix", so the admin UI
+keeps only learners' messages under "new".
 
 Only the manifest changed? Reuse the images of a finished build Job (they are
 kept for a day) instead of building again:
