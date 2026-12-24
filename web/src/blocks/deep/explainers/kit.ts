@@ -83,8 +83,8 @@ export interface Ask {
   id: string;
   prompt: Bi;
   options: { id: string; text: Bi }[];
-  /** Ask before this change is applied, or before this frame is shown. */
-  trigger(c: Change, p: Params): boolean;
+  /** Ask before this change is applied, or before this frame is shown; `broken` holds the breaks on before the change. */
+  trigger(c: Change, p: Params, broken?: ReadonlySet<string>): boolean;
   /** Reads the run after the change and names the right option. */
   resolve(frames: Frame<any>[], p: Params): string;
   why: Bi;
@@ -386,14 +386,26 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
   const released = () => { setTimeout(() => { pressing = false; }, 0); };
   wrapEl.addEventListener('pointerup', released, true);
   wrapEl.addEventListener('pointercancel', released, true);
+  // On a phone the focus of a tap arrives with the synthetic mousedown, after pointerup has
+  // already cleared `pressing`, and the old test «above the bar's bottom» held for every control
+  // placed above the bar in the page: the page jumped between the tap and its click, and the
+  // first tap on a prediction answer was lost (re-check round 24.12.2026, Н-1). So the browser's
+  // own keyboard-focus test decides, and only while the bar is stuck to the top of the window.
+  const keyboardFocus = (el: Element): boolean => {
+    try { return el.matches(':focus-visible'); } catch { return !pressing; }
+  };
   wrapEl.addEventListener('focusin', (e) => {
     if (pressing) return;
     const bar = wrapEl.querySelector('.dx-bar');
     const el = e.target as Element;
     if (!bar || bar.contains(el) || el === wrapEl || typeof el.getBoundingClientRect !== 'function') return;
+    if (!keyboardFocus(el)) return;
     const b = bar.getBoundingClientRect();
     const r = el.getBoundingClientRect();
-    if (b.height && r.top < b.bottom + 4) window.scrollBy({ top: r.top - b.bottom - 12 });
+    // The bar covers something only while it is stuck to the top of the window.
+    const stuckAt = parseFloat(getComputedStyle(bar).top) || 0;
+    const stuck = Math.abs(b.top - stuckAt) < 2;
+    if (b.height && stuck && r.top < b.bottom + 4) window.scrollBy({ top: r.top - b.bottom - 12 });
   });
 
   const markSeen = () => {
@@ -415,7 +427,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     const next = Math.max(0, Math.min(frames.length - 1, i));
     const f = frames[next];
     if (next === index + 1) {
-      const ask = scene.asks?.find((a) => !asked.has(a.id) && a.trigger({ kind: 'frame', id: f.id }, p));
+      const ask = scene.asks?.find((a) => !asked.has(a.id) && a.trigger({ kind: 'frame', id: f.id }, p, broken));
       if (ask) {
         stopPlay();
         asked.add(ask.id);
@@ -485,7 +497,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
       stopPlay();
       card = null;
       verdict = null;
-      const ask = scene.asks?.find((a) => !asked.has(a.id) && a.trigger(c, { ...p, ...(patch ?? {}) }));
+      const ask = scene.asks?.find((a) => !asked.has(a.id) && a.trigger(c, { ...p, ...(patch ?? {}) }, broken));
       if (ask) {
         asked.add(ask.id);
         // While a prediction about a new exclusive break is open, the drawing shows the healthy
@@ -719,8 +731,16 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
       node.addEventListener('click', (e) => { e.stopPropagation(); openCard(id); });
       node.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCard(id); } });
     }
-    const scroll = narrow && !!scene.scrollOnPhone;
+    // The drawing scrolls sideways only when shrinking it would make its text too small: on a 390 px
+    // phone a 390-unit layout still reads, on a 320 px one it fell under 8 px (ДОС-5/1).
+    const room = wrapEl.clientWidth;
+    const scroll = narrow && !!scene.scrollOnPhone && (!room || room < size.w * 0.85);
     if (scroll) svg.setAttribute('style', `width:${size.w}px;max-width:none`);
+    if (stage) {
+      stage.el.classList.toggle('dx-scroll', scroll);
+      if (scroll) stage.svg.setAttribute('style', `width:${size.w}px;max-width:none`);
+      else stage.svg.removeAttribute('style');
+    }
     if (!stage) wrapEl.append(h(`div.dx-stage${scroll ? '.dx-scroll' : ''}`, {}, svg));
     wrapEl.append(h('p.dx-hint', {}, t(L.hint)));
     if (scene.cardUnderStage) cardEl();

@@ -150,7 +150,7 @@ export function twoRun(p: Params, broken: Set<string>): Frame<TwoState>[] {
     `The team creates the \`web\` Deployment with ${podsEn(web)} and the \`web\` Service. The scheduler of the front cluster spreads the pods over ${workers === 1 ? 'the only node' : 'the nodes'}, and the platform’s scheduler takes no part, because it sees only whole machines.`,
   ), 'pod', { pods: pods0, ages: ages('5m') });
 
-  if (broken.has('cp-node')) {
+  if (!!broken?.has('cp-node')) {
     // Platform node 1 runs control plane pod 1 and etcd member 1, and no worker machine.
     const left = cpWanted - 1;
     if (left >= 1) {
@@ -394,7 +394,10 @@ function draw(g: SVGGElement, f: Frame<TwoState>, v: { animate: boolean; p: Para
     const cls = s.api ? 'wire-dash' : 'wire-err';
     if (lo.lane !== undefined) add(path(`M${cp0.x} ${cp0.y + cp0.h / 2} H${lo.lane} V${a.y + a.h / 2} H${a.x}`, cls));
     // On a wide screen the line leaves the top of the first control plane pod and runs between the namespace label and the etcd box, so it crosses neither.
-    else add(path(`M${cp0.x + cp0.w - 24} ${cp0.y} V${py + 78} H${a.x - 16} V${a.y + a.h / 2} H${a.x}`, cls));
+    else if (live === 0) add(path(`M${cp0.x + cp0.w - 24} ${cp0.y} V${py + 78} H${a.x - 16} V${a.y + a.h / 2} H${a.x}`, cls));
+    // From a lower pod it leaves the right edge and rises in the gap between the pods and the etcd box, so it does not
+    // cross the stopped pod above it and its label (re-check round 24.12.2026, СХЕ-1/4).
+    else add(path(`M${cp0.x + cp0.w} ${cp0.y + cp0.h / 2} H${cp0.x + cp0.w + 5} V${py + 78} H${a.x - 16} V${a.y + a.h / 2} H${a.x}`, cls));
     add(text(v.narrow ? lo.lane! + 4 : px + 236, v.narrow ? a.y + a.h + 14 : py + 74, t(bi('тот же kube-apiserver', 'the same kube-apiserver')), 'dx-small dx-muted'));
   }
   // A machine is a node: the line leaves the bottom of the machine, runs under the row of machines and up the gap
@@ -496,7 +499,8 @@ export const twoScene: Scene<TwoState> = {
         { id: 'works', text: bi('Ничего не заметит: kubectl и сайт работают как раньше', 'Nothing: kubectl and the site work as before') },
         { id: 'all-down', text: bi('Не работает ни kubectl, ни сайт', 'Neither kubectl nor the site works') },
       ],
-      trigger: (c, p) => c.kind === 'break' && c.id === 'cp-node' && c.on && Number(p.cp) === 1,
+      // Also when the number of instances changes to one while the break is on (re-check round 24.12.2026, СХЕ-3/2).
+      trigger: (c, p, broken) => (c.kind === 'break' && c.id === 'cp-node' && c.on && Number(p.cp) === 1) || (c.kind === 'param' && c.id === 'cp' && Number(c.value) === 1 && !!broken?.has('cp-node')),
       resolve: (frames) => (frames.some((f) => f.id === 'cp-lost' && !f.state.api) ? 'api-down' : 'works'),
       why: bi('Поды приложения работают на узлах и не обращаются к API-серверу, чтобы отвечать на запросы. Без control plane останавливается только управление: kubectl, перезапуск подов, масштабирование.', 'Application pods run on the nodes and do not need the API server to serve requests. Without the control plane only management stops: kubectl, pod restarts, scaling.'),
     },
@@ -508,7 +512,7 @@ export const twoScene: Scene<TwoState> = {
         { id: 'api-down', text: bi('kubectl не получает ответа, пока экземпляр не вернётся', 'kubectl gets no response until the instance returns') },
         { id: 'all-down', text: bi('Сайт перестанет отвечать', 'The site stops responding') },
       ],
-      trigger: (c, p) => c.kind === 'break' && c.id === 'cp-node' && c.on && Number(p.cp) !== 1,
+      trigger: (c, p, broken) => (c.kind === 'break' && c.id === 'cp-node' && c.on && Number(p.cp) !== 1) || (c.kind === 'param' && c.id === 'cp' && Number(c.value) !== 1 && !!broken?.has('cp-node')),
       resolve: (frames) => (frames.some((f) => f.id === 'cp-lost' && !f.state.api) ? 'api-down' : 'works'),
       why: bi('Для этого и запускают два экземпляра: пока работает один из них, API-сервер кластера front отвечает, а WorkloadMonitor с минимумом в один экземпляр считает кластер исправным.', 'That is why two instances are kept: while one of them works, the API server of the front cluster responds, and the WorkloadMonitor with a minimum of one instance counts the cluster as healthy.'),
     },
@@ -585,6 +589,7 @@ export const twoScene: Scene<TwoState> = {
   },
   cardUnderStage: true,
   compactPhone: true,
+  scrollOnPhone: true,
   run: twoRun,
   draw: (g, f, v) => draw(g, f, v),
   below(f) {

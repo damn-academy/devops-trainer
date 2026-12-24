@@ -108,8 +108,16 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
       sessionStorage.setItem(def.partKey, String(i));
       render();
       steps.scrollTop = 0;
-      if (e && e.detail > 0) stage.focus?.();
-      else if (e) (steps.querySelector('.cl-part-title') as HTMLElement | null)?.focus({ preventScroll: true });
+      // Where the steps stand above the stage (a phone or a narrow window) the terminal is far
+      // below: focusing it hid the new part's title above the screen and, on a phone, opened the
+      // on-screen keyboard. There the tap shows the title instead (re-check round 24.12.2026, Н-4).
+      const stacked = typeof matchMedia === 'function' && matchMedia('(max-width: 1100px)').matches;
+      const title = steps.querySelector('.cl-part-title') as HTMLElement | null;
+      if (e && e.detail > 0 && !stacked) stage.focus?.();
+      else if (e) {
+        title?.focus({ preventScroll: true });
+        if (stacked) title?.scrollIntoView?.({ block: 'nearest' });
+      }
     };
     const render = () => {
       listeners = [];

@@ -497,6 +497,7 @@ export const cakeScene: Scene<CakeState> = {
   done: bi('Пирог собран. Теперь остановите по одному слою и посмотрите, что перестаёт работать выше него.', 'The cake is built. Now stop one layer at a time and see what stops working above it.'),
   cardUnderStage: true,
   compactPhone: true,
+  scrollOnPhone: true,
   asks,
   cards: {
     ...Object.fromEntries(LAYERS.map((l) => [l, layerCard(l)])),

@@ -65,7 +65,8 @@
 .dx-svg .dx-muted { fill: var(--muted); }
 .dx-svg .dx-white { fill: var(--surface); }
 .dx-svg .dx-errt { fill: var(--c-err); font-weight: 650; }
-.dx-svg .dx-okt { fill: var(--c-ok); font-weight: 650; }
+/* Small bold green status text: mixed a little toward the ink colour to reach 4.5:1 in both themes (it measured 4.45:1). */
+.dx-svg .dx-okt { fill: color-mix(in oklch, var(--c-ok) 85%, var(--ink)); font-weight: 650; }
 .dx-svg .box { fill: var(--surface); stroke: var(--line-2); stroke-width: 1.2; }
 .dx-svg .box-ns { fill: color-mix(in oklch, var(--c-ns) 8%, var(--surface)); stroke: var(--c-ns); stroke-width: 1.4; stroke-dasharray: 5 3; }
 .dx-svg .box-kernel { fill: color-mix(in oklch, var(--c-kernel) 10%, var(--surface)); stroke: var(--c-kernel); stroke-width: 1.4; }
@@ -123,6 +124,8 @@
 .dx-svg .pale :is(rect, path, circle, ellipse, line, polyline, polygon, image, use), .dx-svg :is(rect, path, circle, ellipse, line, polyline, polygon, image, use).pale { opacity: 0.32; }
 /* Labels of objects the step has not reached are still read (what comes next): they fade far less (ДОС-7/2). */
 .dx-svg .pale text, .dx-svg text.pale { opacity: 0.72; }
+/* Grey secondary lines are already light: faded further they fell to 3:1, so they keep their full colour (re-check round 24.12.2026). */
+.dx-svg .pale text.dx-muted, .dx-svg text.pale.dx-muted, .dx-svg .pale .dx-muted text { opacity: 1; }
 .dx-svg .gone { opacity: 0.12; }
 
 /* Motion: things move from the previous frame to this one. */

@@ -230,9 +230,14 @@ const wide = (): Layout => {
 
 const narrowL = (): Layout => {
   // The envelope travels in the column right of the blocks and stays inside the drawing: its right edge is at 360.
-  const box = Object.fromEntries(STATIONS.map((s, i) => [s, { x: 12, y: 10 + i * 112, w: 204, h: i === 7 ? 150 : 98 }])) as Record<Station, Box>;
+  // The Service block wraps `kubernetes-front-ingress-nginx` onto a second line in this width,
+  // so it is taller than the others (re-check round 24.12.2026, Н-3: its last line ran 24 px
+  // below the frame onto the next block's label).
+  const heights = STATIONS.map((s) => (s === 'pods' ? 150 : s === 'proxy' ? 144 : 98));
+  const ys = heights.map((_h, i) => 10 + heights.slice(0, i).reduce((a, b) => a + b + 14, 0));
+  const box = Object.fromEntries(STATIONS.map((s, i) => [s, { x: 12, y: ys[i], w: 204, h: heights[i] }])) as Record<Station, Box>;
   const env = Object.fromEntries(STATIONS.map((s) => [s, [290, box[s].y + 50] as Pt])) as Record<Station, Pt>;
-  return { size: { w: 372, h: 10 + 7 * 112 + 160 }, box, env, envW: 136, wrapAt: 29 };
+  return { size: { w: 372, h: ys[ys.length - 1] + heights[heights.length - 1] + 10 }, box, env, envW: 136, wrapAt: 30 };
 };
 
 const LAYOUTS = { wide: wide(), narrow: narrowL() };
@@ -433,6 +438,7 @@ export const requestScene: Scene<ReqState> = {
   },
   cardUnderStage: true,
   compactPhone: true,
+  scrollOnPhone: true,
   run: requestRun,
   draw: (g, f, v) => draw(g, f, v),
   below(f) {
