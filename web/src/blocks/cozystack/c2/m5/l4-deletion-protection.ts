@@ -108,14 +108,14 @@ export const deletionProtection: Lesson = {
       'В [уроке об отключении клиента](' + c2Link('offboarding') + ') метка `platform.cozystack.io/no-delete=true` мешала удалить тенант. За ней стоит [[cozy.deletion-guardrail|политика защиты от удаления]], ValidatingAdmissionPolicy `cozystack-no-delete-guardrail`. Она проверяет любое удаление любого объекта, а её привязка с действием Deny выбирает только объекты с этой меткой. На свежей платформе метку несут пространства имён `cozy-system` и `tenant-root`, HelmRelease `tenant-root` и два CRD, которые ставит сам оператор, `packages.cozystack.io` и `packagesources.cozystack.io`. Остальные тридцать CRD группы `cozystack.io` метки не несут:',
       'In [the lesson on offboarding](' + c2Link('offboarding') + ') the label `platform.cozystack.io/no-delete=true` stood in the way of deleting a tenant. Behind it is the [[cozy.deletion-guardrail|deletion guardrail]], the ValidatingAdmissionPolicy `cozystack-no-delete-guardrail`. It checks every deletion of every object, while its binding with the Deny action selects only objects with this label. On a fresh platform the label is carried by the namespaces `cozy-system` and `tenant-root`, the HelmRelease `tenant-root` and two CRDs that the operator installs itself, `packages.cozystack.io` and `packagesources.cozystack.io`. The other thirty CRDs of the `cozystack.io` group carry no label:',
     ),
-    figure('policy', POLICY),
+    figure('policy-out', POLICY),
     quiz('check-default', 'cozy.q.c2-guard-default'),
     text(
       'app',
       'Отдельного флага защиты для приложений в 1.8.0 нет, но та же метка работает на объекте приложения. Платформенная команда ставит её на Postgres или диск клиента, и удаление отклоняется и пробным запросом `--dry-run=server`, и настоящим. На HelmRelease приложения метка видна как `apps.cozystack.io-platform.cozystack.io/no-delete=true`, потому что метки приложения переходят в HelmRelease с префиксом. Сообщение об отказе само называет команду, которая снимает метку, и после неё удаление проходит:',
       'There is no separate protection flag for applications in 1.8.0, but the same label works on the application object. The platform team puts it on a customer’s Postgres or disk, and the deletion is rejected both as a `--dry-run=server` request and as a real one. On the application’s HelmRelease the label shows as `apps.cozystack.io-platform.cozystack.io/no-delete=true`, because an application’s labels pass to the HelmRelease with a prefix. The refusal message names the command that removes the label, and after it the deletion goes through:',
     ),
-    figure('app', APP),
+    figure('app-out', APP),
     quiz('check-app', 'cozy.q.c2-guard-app'),
     summary(
       'Политика `cozystack-no-delete-guardrail` отклоняет удаление любого объекта с меткой `platform.cozystack.io/no-delete=true`, и пробное, и настоящее. По умолчанию метку несут пространства имён `cozy-system` и `tenant-root`, HelmRelease `tenant-root` и CRD `packages` и `packagesources`. Приложение клиента защищают той же меткой на объекте приложения, и удалить его можно, только сняв метку командой из сообщения об отказе.',

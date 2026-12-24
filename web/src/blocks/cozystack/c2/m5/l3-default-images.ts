@@ -160,14 +160,14 @@ export const defaultImages: Lesson = {
       'Своего списка образов пакет платформы в Cozystack 1.8.0 не передаёт: шаблон включает пакет без значений, и пакет, включённый без своего списка, начнёт загружать все шестнадцать образов. Рабочий путь состоит в том, чтобы [[cozy.helm-adoption|принять в релиз]] объект, созданный заранее. Оператор сам создаёт Package `cozystack.vm-default-images` с нужным списком и метаданными владения релиза платформы, а потом вносит пакет в `enabledPackages`. Helm видит, что объект помечен как его собственный, принимает его в релиз и сохраняет список. На эталонной платформе так загрузился один образ Alpine, примерно за две минуты:',
       'In Cozystack 1.8.0 the platform package passes no list of images of your own: the template includes the package without values, and a package enabled as is starts loading all sixteen images. The working way is to [[cozy.helm-adoption|adopt into the release]] an object created beforehand. The operator creates the Package `cozystack.vm-default-images` themselves with the list they want and the platform release’s ownership metadata, and then adds the package to `enabledPackages`. Helm sees that the object is marked as its own, adopts it into the release and keeps the list. On the reference platform this loaded one Alpine image, in about two minutes:',
     ),
-    figure('adopt', ADOPT),
+    figure('adopt-out', ADOPT),
     quiz('check-adopt', 'cozy.q.c2-img-default', 'cozy.q.c2-img-adopt'),
     text(
       'disks',
       'Диск из коллекции заказывают полем `source.image.name`, и его DataVolume клонирует том из `cozy-public`, поэтому диск на эталонной платформе был готов примерно за 40\u00a0секунд. Если образа в коллекции нет, чарт `vm-disk` не создаёт DataVolume, а HelmRelease диска получает сообщение, которое называет недостающий образ и пакет, который нужно включить:',
       'A disk from the collection is ordered with the field `source.image.name`, and its DataVolume clones the volume from `cozy-public`, so the disk on the reference platform was ready in about 40\u00a0seconds. If the image is not in the collection, the `vm-disk` chart creates no DataVolume, and the disk’s HelmRelease gets a message that names the missing image and the package to enable:',
     ),
-    figure('disks', DISKS),
+    figure('disks-out', DISKS),
     quiz('check-disks', 'cozy.q.c2-img-missing'),
     summary(
       'Пакет `vm-default-images` превращает каждый образ списка в DataVolume `vm-default-images-<имя>` в `cozy-public`, а диск клиента клонирует его полем `source.image.name`. Список по умолчанию занимает около 320\u00a0ГиБ, а своего списка пакет платформы не передаёт, поэтому оператор сначала создаёт Package со своим списком и метаданными владения релиза `cozystack-platform` и только потом вносит пакет в `enabledPackages`. Диск из образа, которого нет в коллекции, отказывает в HelmRelease и называет пакет.',

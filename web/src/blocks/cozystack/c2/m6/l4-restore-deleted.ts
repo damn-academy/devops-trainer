@@ -176,7 +176,7 @@ export const restoreDeleted: Lesson = {
       'Если данные испортили, а не удалили, Postgres можно вернуть на момент перед ошибкой. Для этого в RestoreJob задают `options.recoveryTime`, а чтобы не трогать работающую базу, целью делают другое приложение полем `targetApplicationRef`. Момент должен попадать в архив WAL: восстановление на время позже последней записи в архив завершилось на эталонной платформе фазой Failed с причиной `RecoveryTargetUnreachable`.',
       'If data was spoiled rather than deleted, Postgres can be taken back to a moment before the mistake. For this the RestoreJob sets `options.recoveryTime`, and to leave the running database alone, another application is made the target with the field `targetApplicationRef`. The moment has to fall within the WAL archive: on the reference platform a restore to a time after the last write to the archive ended in the Failed phase with the reason `RecoveryTargetUnreachable`.',
     ),
-    figure('pitr', PITR),
+    figure('pitr-out', PITR),
     quiz('check-pitr', 'cozy.q.c2-rest-pitr'),
     summary(
       'Копии остаются после удаления приложения, но RestoreJob без `targetApplicationRef` пишет в исходное приложение, и для удалённого он сразу завершается отказом. Удалённую базу заказывают пустой с прежними значениями, ждут Ready и создают новый RestoreJob, который очищает цель и заливает копию, после чего вход пользователем приложения проверяют отдельно. Испорченные данные Postgres возвращают на момент времени полем `options.recoveryTime`, в другое приложение и в пределах архива WAL.',

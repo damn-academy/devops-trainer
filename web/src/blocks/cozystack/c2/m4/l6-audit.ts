@@ -86,14 +86,14 @@ export const audit: Lesson = {
       'Такую запись ведёт API-сервер платформы. Политику аудита в Cozystack 1.8.0 задаёт не платформа, а Talos, и в ней одно правило: уровень Metadata для всех запросов. Запись хранит пользователя и его группы, адрес, действие, объект с ресурсом, пространством имён и именем, время и код ответа, но не тело запроса и не тело ответа. Поэтому журнал скажет, кто и когда удалил базу, но не скажет, какие значения были в её заказе. Файлы журнала лежат на каждом узле control plane в `/var/log/audit/kube/` и хранятся до 30\u00a0дней:',
       'This record is kept by the platform’s API server. In Cozystack 1.8.0 the audit policy is set not by the platform but by Talos, and it has one rule: the Metadata level for all requests. A record keeps the user and their groups, the address, the action, the object with its resource, namespace and name, the time and the response code, but neither the request body nor the response body. So the log tells who deleted the database and when, but not which values its order held. The log files lie on every control plane node in `/var/log/audit/kube/` and are kept for up to 30\u00a0days:',
     ),
-    figure('policy', POLICY),
+    figure('policy-out', POLICY),
     quiz('check-policy', 'cozy.q.c2-audit-body'),
     text(
       'collect',
       'Читать файлы на узлах неудобно, и на платформе их собирает fluent-bit из пакета `monitoring-agents`: он читает журнал аудита и отправляет его в VictoriaLogs корневого тенанта. Это хранилище появляется, только когда у тенанта `root` включён `monitoring: true`, а свежая установка оставляет его выключенным. Пока мониторинга нет, fluent-bit не находит адрес и отбрасывает записи, а после включения записи появляются в хранилище за секунды. Действия человека там ищут запросом LogsQL по полям `user_username`, `verb` и `objectRef.*`:',
       'Reading files on the nodes is awkward, so on the platform fluent-bit from the package `monitoring-agents` collects them: it reads the audit log and sends it to the root tenant’s VictoriaLogs. That store appears only when the `root` tenant has `monitoring: true`, and a fresh install leaves it off. While there is no monitoring, fluent-bit cannot resolve the address and drops the records, and once it is on, records appear in the store within seconds. A person’s actions are found there with a LogsQL query by the fields `user_username`, `verb` and `objectRef.*`:',
     ),
-    figure('collect', COLLECT),
+    figure('collect-out', COLLECT),
     quiz('check-collect', 'cozy.q.c2-audit-root'),
     summary(
       'Политику аудита API-сервера платформы пишет Talos: одно правило уровня Metadata, без тел запросов и ответов. Журнал хранит, кто, когда, с какого адреса и с каким результатом что сделал, и лежит в файлах на узлах control plane до 30\u00a0дней. В VictoriaLogs корневого тенанта его собирает fluent-bit, только если у тенанта `root` включён мониторинг, и там действия человека ищут по `user_username`, `verb` и `objectRef`.',

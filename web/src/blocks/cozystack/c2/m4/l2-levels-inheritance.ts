@@ -115,14 +115,14 @@ export const levelsInheritance: Lesson = {
       'Права группы зависят и от того, чей это тенант. Чарт тенанта ставит в его пространство имён четыре RoleBinding `cozy:tenant:<уровень>`, и в каждом перечислены собственная группа тенанта этого уровня и выше, такие же группы всех его предков до `tenant-root` и их сервисные учётные записи. Отсюда [[cozy.access-inheritance|наследование прав по дереву]]: суперадминистратор `vellum` администрирует `dev` клиента Nordline, хотя не состоит ни в одной группе `dev`. Вот субъекты RoleBinding уровня `admin` в тенанте `dev` эталонной платформы, где «Веллум» назывался `c2rec`, а Nordline — `acme`:',
       'A group’s rights also depend on whose tenant it is. The tenant chart puts four RoleBindings `cozy:tenant:<level>` into its namespace, and each lists the tenant’s own groups of this level and above, the same groups of all its ancestors up to `tenant-root` and their service accounts. Hence [[cozy.access-inheritance|inheritance of rights down the tree]]: a super-admin of `vellum` administers Nordline’s `dev`, though they are in none of the groups of `dev`. Here are the subjects of the `admin` RoleBinding in the `dev` tenant of the reference platform, where Vellum was called `c2rec` and Nordline `acme`:',
     ),
-    figure('subjects', SUBJECTS),
+    figure('subjects-out', SUBJECTS),
     quiz('check-subjects', 'cozy.q.c2-lvl-subjects'),
     text(
       'up',
       'В обратную сторону права не идут. RoleBinding родителя перечисляет группы родителя и его предков, но не группы детей, а у соседа нет ничего общего, кроме общих предков. Суперадминистратор клиента на эталонной платформе получил «нет» на всё и в тенанте родителя, и в соседнем тенанте:',
       'Rights do not go the other way. A parent’s RoleBinding lists the groups of the parent and its ancestors, not those of the children, and a sibling shares nothing but the common ancestors. On the reference platform the customer’s super-admin got “no” for everything both in the parent’s tenant and in the sibling’s:',
     ),
-    figure('up', UP),
+    figure('up-out', UP),
     quiz('check-up', 'cozy.q.c2-lvl-sideways'),
     ...look(
       'tree-rights',

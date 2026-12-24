@@ -133,13 +133,13 @@ export const instanceTypes: Lesson = {
       'Размер, которого нет в списке, оператор добавляет сам [[cozy.cluster-instancetype|типом экземпляра кластера]], объектом VirtualMachineClusterInstancetype. Тип уровня кластера виден во всех тенантах, и машина с ним сразу получает ссылку на него в `status.instancetypeRef`. На эталонной платформе тип `x1.medium` на 3\u00a0процессора и 6\u00a0ГиБ заработал без перезапуска чего-либо:',
       'A size missing from the list the operator adds themselves as a [[cozy.cluster-instancetype|cluster instance type]], a VirtualMachineClusterInstancetype object. A cluster-wide type is visible in every tenant, and a machine with it gets a reference to it in `status.instancetypeRef` at once. On the reference platform the type `x1.medium` of 3\u00a0CPUs and 6\u00a0GiB worked without restarting anything:',
     ),
-    figure('own', OWN),
+    figure('own-out', OWN),
     text(
       'refusals',
       'Тип экземпляра cozystack-api не проверяет, поэтому заказ с несуществующим типом принимается, а отказ появляется позже в HelmRelease машины. Размер можно задать и без типа, полем `resources` с целыми `cpu` и `sockets` вместе с `memory` и пустым `instanceType`. Частичный блок `resources` рядом с типом чарт `vm-instance` отклоняет, потому что KubeVirt не принимает машину, у которой есть и тип, и явный размер. Сообщение длинное, но называет, каких полей не хватает:',
       'cozystack-api does not check the instance type, so an order with an unknown type is accepted, and the refusal appears later in the machine’s HelmRelease. A size can also be given without a type, with the field `resources` holding whole `cpu` and `sockets` together with `memory` and an empty `instanceType`. The `vm-instance` chart rejects a partial `resources` block next to a type, because KubeVirt does not accept a machine that has both a type and an explicit size. The message is long but names the missing fields:',
     ),
-    figure('refusals', REFUSALS),
+    figure('refusals-out', REFUSALS),
     quiz('check-refusals', 'cozy.q.c2-types-unknown', 'cozy.q.c2-types-partial'),
     summary(
       'Машины меряют типами экземпляров KubeVirt, а приложения пресетами `cozy-lib`, и одно имя `u1.medium` значит в них 1 и 2\u00a0процессора. Свой размер оператор добавляет объектом VirtualMachineClusterInstancetype, и машина использует его сразу. Несуществующий тип и частичный блок `resources` рядом с типом отклоняет чарт `vm-instance` в HelmRelease машины, а полный размер задают через `resources` с целыми `cpu`, `sockets`, `memory` и пустым `instanceType`.',

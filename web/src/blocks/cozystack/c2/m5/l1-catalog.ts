@@ -119,7 +119,7 @@ export const catalog: Lesson = {
       'В [первом модуле](' + c2Link('appdef-to-pods') + ') вы прошли путь от ApplicationDefinition к подам. Каталог начинается на шаг раньше. Пакет `cozystack.nats-application` ставит в `cozy-system` HelmRelease `nats-rd`, тот создаёт ApplicationDefinition `nats`, а cozystack-api по нему открывает вид `NATS` в `apps.cozystack.io`, который клиент видит в каталоге и заказывает. Карточка в каталоге и вид в API существуют, пока существует этот пакет:',
       'In [the first module](' + c2Link('appdef-to-pods') + ') you followed the path from an ApplicationDefinition to pods. The catalog starts one step earlier. The package `cozystack.nats-application` installs the HelmRelease `nats-rd` in `cozy-system`, which creates the ApplicationDefinition `nats`, and cozystack-api opens the kind `NATS` in `apps.cozystack.io` from it, which the customer sees in the catalog and orders. The catalog card and the kind in the API last as long as this package does:',
     ),
-    figure('route', ROUTE),
+    figure('route-out', ROUTE),
     text(
       'bundles',
       'Какие пакеты создаёт платформа, решают [[cozy.bundles|списки пакетов]] `bundles.enabledPackages` и `bundles.disabledPackages` пакета платформы. Пакеты из набора варианта создаются, если их нет в `disabledPackages`. Необязательные пакеты, такие как `cozystack.vm-default-images`, создаются, только если они есть в `enabledPackages` и при этом нет в `disabledPackages`. Поэтому пакет, внесённый в оба списка, не создаётся, и выключение побеждает включение.',
@@ -131,7 +131,7 @@ export const catalog: Lesson = {
       'Для пакета, который уже стоит, выключение ничего не меняет. Каждый объект Package пакет платформы создаёт с [[cozy.keep-policy|аннотацией]] `helm.sh/resource-policy: keep`, и когда пакет пропадает из релиза, Helm перестаёт им управлять, но не удаляет его. На эталонной платформе через четыре минуты после выключения NATS пакет, его HelmRelease `nats-rd`, ApplicationDefinition и вид в API были на месте:',
       'For a package that is already installed, switching off changes nothing. The platform package creates every Package object with the [[cozy.keep-policy|annotation]] `helm.sh/resource-policy: keep`, and when the package drops out of the release, Helm stops managing it but does not delete it. On the reference platform, four minutes after NATS was switched off, the package, its HelmRelease `nats-rd`, the ApplicationDefinition and the kind in the API were all in place:',
     ),
-    figure('keep', KEEP),
+    figure('keep-out', KEEP),
     quiz('check-keep', 'cozy.q.c2-cat-keep'),
     text(
       'delete',

@@ -126,7 +126,7 @@ export const checkingAccess: Lesson = {
       'Команда `kubectl auth can-i` с ключом `--as` выдаёт себя за пользователя, а ключи `--as-group` перечисляют его группы так, как их принёс бы токен Keycloak. Группу `system:authenticated` добавляют всегда, потому что её получает любой вошедший пользователь. Выдавать себя за другого может только тот, у кого есть право `impersonate`, то есть платформенная команда. На эталонной платформе двух человек клиента проверили так:',
       'The command `kubectl auth can-i` with the `--as` flag poses as a user, and the `--as-group` flags list their groups the way a Keycloak token would bring them. The group `system:authenticated` is always added, because every logged-in user gets it. Only someone with the `impersonate` right may pose as another user, that is, the platform team. On the reference platform two of the customer’s people were checked like this:',
     ),
-    figure('can-i', CANI),
+    figure('can-i-out', CANI),
     quiz('check-can-i', 'cozy.q.c2-check-fill'),
     text(
       'subresource',
@@ -141,13 +141,13 @@ export const checkingAccess: Lesson = {
       'Когда нужно увидеть всё, что разрешено уровню, а не одно действие, добавляют ключ `--list`. Список длинный, и в нём легко найти неожиданное: например, что уровень `use` видит объекты BackupJob и RestoreJob, но не может их создавать. Ниже начало списка для уровня `use`:',
       'When you need to see everything a level allows rather than one action, you add the `--list` flag. The list is long, and the unexpected is easy to spot in it: for instance, that the `use` level sees BackupJob and RestoreJob objects but cannot create them. Here is the start of the list for the `use` level:',
     ),
-    figure('list', LIST),
+    figure('list-out', LIST),
     text(
       'sa',
       'Программы проверяют так же, только в `--as` пишут сервисную учётную запись в форме `system:serviceaccount:<пространство имён>:<имя>`. У каждого тенанта есть учётная запись `tenant-<путь>`, и она подчиняется тому же правилу дерева: в своём пространстве имён у неё уровень `super-admin`, а у родителя прав нет:',
       'Programs are checked the same way, only `--as` takes a service account in the form `system:serviceaccount:<namespace>:<name>`. Every tenant has an account `tenant-<path>`, and it follows the same tree rule: in its own namespace it has the `super-admin` level, and at the parent it has no rights:',
     ),
-    figure('sa', SA),
+    figure('sa-out', SA),
     quiz('check-sa', 'cozy.q.c2-check-sa'),
     summary(
       'Доступ человека проверяют командой `kubectl auth can-i` с `--as`, группами в `--as-group` и группой `system:authenticated`. Подресурсы задают ключом `--subresource`, потому что `pods/log` означает под с именем `log`, а консоль машины проверяют объектом SubjectAccessReview с подресурсом `console`. Ключ `--list` показывает все права уровня, а программы проверяют, выдавая себя за `system:serviceaccount:<пространство имён>:<имя>`.',

@@ -95,7 +95,7 @@ export const backupClass: Lesson = {
       'В курсе для команд приложений вы [заказывали копии](' + c1Link('backup-what-where') + ') со стороны клиента. Со стороны платформы за копиями стоит класс BackupClass `cozy-default`, один на всю платформу. Он перечисляет маршруты: каждый связывает вид приложения со [[cozy.backup-strategy|стратегией]], которая знает, как этот вид сохранить и восстановить. Postgres копирует стратегия CNPG, машины и диски Velero, Valkey та же стратегия, что Redis:',
       'In the course for application teams you [ordered backups](' + c1Link('backup-what-where') + ') from the customer’s side. On the platform’s side the backups rest on the BackupClass `cozy-default`, one for the whole platform. It lists routes: each ties an application kind to a [[cozy.backup-strategy|strategy]] that knows how to save and restore this kind. Postgres is backed up by the CNPG strategy, machines and disks by Velero, Valkey by the same strategy as Redis:',
     ),
-    figure('routes', ROUTES),
+    figure('routes-out', ROUTES),
     text(
       'gaps',
       'Всё, чего нет в этом списке, класс не копирует. FoundationDB убран из класса намеренно: стратегия для него поставляется, но восстановление через оператор FoundationDB пока не получает ключей от хранилища копий, и администратор может подключить её только в своём классе. NATS, бакеты и другие виды без маршрута стратегии не имеют вовсе. Поэтому обещание «копируем всё» платформенная команда сверяет с этим списком.',

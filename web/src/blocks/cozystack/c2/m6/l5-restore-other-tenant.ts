@@ -100,14 +100,14 @@ export const restoreOtherTenant: Lesson = {
       'Копию машины восстанавливают в другое пространство имён полем `options.targetNamespace` RestoreJob. На эталонной платформе копия `legacy` в `dev` была готова меньше чем через минуту и запустилась рядом с работающим оригиналом. У неё свой IP, а квота дочернего тенанта показала её под, процессор и память, поэтому место под копию должно быть в квоте `dev`:',
       'A machine’s backup is restored into another namespace with the RestoreJob field `options.targetNamespace`. On the reference platform the copy of `legacy` in `dev` was ready in under a minute and started next to the running original. It has its own IP, and the child tenant’s quota showed its pod, CPU and memory, so the room for the copy has to be in the quota of `dev`:',
     ),
-    figure('dev', DEV),
+    figure('dev-out', DEV),
     quiz('check-dev', 'cozy.q.c2-other-copy'),
     text(
       'sibling',
       'Сам Velero восстанавливает объекты с правами всего кластера, поэтому стратегия проверяет, что целевое пространство имён принадлежит тому же тенанту или его потомку. Соседний тенант этой проверки не проходит, как и родительский или системный, и RestoreJob завершается отказом, хотя API-сервер его принял:',
       'Velero itself restores objects with cluster-wide rights, so the strategy checks that the target namespace belongs to the same tenant or to a descendant of it. A sibling tenant fails this check, as does a parent or a system namespace, and the RestoreJob fails, although the API server accepted it:',
     ),
-    figure('sibling', SIB),
+    figure('sibling-out', SIB),
     quiz('check-sibling', 'cozy.q.c2-other-sibling'),
     text(
       'rename',
