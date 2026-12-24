@@ -168,6 +168,8 @@ describe('3. the note under a wrong gap', () => {
     expect(gapMiss('went', 'gone', []).kind).toBe('form');
     expect(gapMiss('who’s', 'whose', []).kind).toBe('soundsLike');
     expect(gapMiss('table', 'chair', []).kind).toBe('other');
+    // A lost negation comes before the slip of can in a guess: "it can be Priya's" says the opposite of "it can't be".
+    expect(gapMiss('can be', 'can’t be', [], 'It', 'Priya’s: she only has small red ones.').kind).toBe('negationNeeded');
     const slip = gapMiss('who he speaks', 'who speaks', [], 'We need someone', 'Portuguese.');
     expect(slip.kind).toBe('slip');
   });
@@ -182,6 +184,20 @@ describe('3. the note under a wrong gap', () => {
     const note = el.querySelector('.lang-gap-note')!.textContent!;
     expect(note.startsWith('Здесь нужен противоположный смысл')).toBe(true);
     expect(note).not.toContain('нужна другая форма');
+  });
+
+  it('names a lost negation first and the slip of can where the gap wants might (module 7, the umbrellas)', async () => {
+    const { mountGaps } = await import('../src/engine/lang/gaps');
+    const el = document.createElement('div');
+    document.body.append(el);
+    mountGaps(el, { text: 'That umbrella by the door is huge and black. It [can’t be|cannot be|?Priya only has small red umbrellas, so it is impossible: can’t be.] Priya’s: she only has small red ones. It [might be|may be|could be|?Nothing points to Tom yet: it is only a possibility, so might, may or could.] Tom’s, but I’m not sure.' }, ctx);
+    const inputs = el.querySelectorAll<HTMLInputElement>('input');
+    inputs[0].value = 'can be';
+    inputs[1].value = 'can be';
+    el.querySelector<HTMLButtonElement>('button')!.click();
+    const notes = [...el.querySelectorAll('.lang-gap-note')].map((n) => n.textContent ?? '');
+    expect(notes[0]).toMatch(/^Здесь нужен противоположный смысл/);
+    expect(notes[1]).toMatch(/«It can be Tom’s» догадка построена с can/);
   });
 });
 

@@ -662,7 +662,7 @@ export function fadePrompt(model: string, keys: readonly string[], round: number
  * What the learner's wrong answer in a gap actually is, so the note under the
  * gap names that mistake and not one prepared for the gap: a known slip of the
  * module read in its sentence ("someone who he speaks", "must went"), a lost or
- * an added negation (can for can't), a word missing or extra (must for must
+ * an added negation (can for can't, checked first: it turns the meaning over), a word missing or extra (must for must
  * have), another form of the right word (went for gone), a word that only sounds
  * like the right one (who's for whose), or simply another word. The authored
  * hint of the gap explains the right answer and is shown after this, except
@@ -681,6 +681,14 @@ const subsequence = (short: string[], long: string[]) => { let k = 0; for (const
 export function gapMiss(typed: string, answer: string, variants: readonly string[] = [], before = '', after = ''): GapMiss {
   const accepted = [answer, ...variants];
   const x = gapWords(typed);
+  // Compare with the accepted answer closest to what was typed.
+  const dist = (a: string[]) => a.filter((w) => !x.includes(w)).length + x.filter((w) => !a.includes(w)).length;
+  const best = accepted.map(gapWords).sort((a, b) => dist(a) - dist(b))[0] ?? [];
+  const neg = (ws: string[]) => NEGATIVE.test(ws.join(' '));
+  // A lost or an added negation turns the meaning over, and that comes first: "it can be Priya's" for
+  // "it can't be" is not a guess built with the wrong modal, it says the opposite.
+  if (neg(best) && !neg(x)) return { kind: 'negationNeeded' };
+  if (!neg(best) && neg(x)) return { kind: 'negationExtra' };
   // A slip the detectors know, in the sentence as the learner made it; one the right answer would show too is the detector's, not the learner's.
   const sentence = (fill: string) => `${before} ${fill} ${after}`.replace(/\s+/g, ' ').trim();
   const detect = (text: string) => {
@@ -694,12 +702,6 @@ export function gapMiss(typed: string, answer: string, variants: readonly string
   if (slip && !accepted.some((a) => detect(sentence(a))?.kind === slip.kind) && x.flatMap((w) => replyText(w).split(/\s+/)).some((w) => w && replyText(slip.phrase).split(/\s+/).includes(w))) {
     return { kind: 'slip', slip: { ...slip, phrase: quoteFromReply(sentence(typed), slip.phrase.replace(/[.,!?;:]/g, ' ')) } };
   }
-  // Compare with the accepted answer closest to what was typed.
-  const dist = (a: string[]) => a.filter((w) => !x.includes(w)).length + x.filter((w) => !a.includes(w)).length;
-  const best = accepted.map(gapWords).sort((a, b) => dist(a) - dist(b))[0] ?? [];
-  const neg = (ws: string[]) => NEGATIVE.test(ws.join(' '));
-  if (neg(best) && !neg(x)) return { kind: 'negationNeeded' };
-  if (!neg(best) && neg(x)) return { kind: 'negationExtra' };
   if (x.length < best.length && subsequence(x, best)) return { kind: 'missingWord' };
   if (x.length > best.length && subsequence(best, x)) return { kind: 'extraWord' };
   if (x.length === best.length) {

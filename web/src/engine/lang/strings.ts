@@ -52,7 +52,7 @@ export const S = {
   /** What is wrong with the learner's own answer in a gap (grade.ts gapMiss). */
   gapMiss: {
     negationNeeded: bi('Здесь нужен противоположный смысл: в ответе должно быть отрицание (not или n’t).', 'The meaning here is the opposite: the answer needs a negative (not or n’t).'),
-    negationExtra: bi('Отрицание здесь не нужно: по смыслу предложение утвердительное.', 'No negative here: the sentence is not negative in meaning.'),
+    negationExtra: bi('Отрицание здесь не нужно: по смыслу предложение утвердительное.', 'This one needs no negative: the sentence is positive in meaning.'),
     missingWord: bi('В ответе не хватает слова.', 'A word is missing from the answer.'),
     extraWord: bi('В ответе лишнее слово.', 'The answer has an extra word.'),
     form: bi('Слово верное, но нужна другая его форма.', 'The word is right, but it needs another form.'),
@@ -68,7 +68,7 @@ export const S = {
   wordsTitle: bi('Длительность каждого слова у вас по сравнению с диктором: высокий столбик значит, что слово вышло длиннее, знак ‖ отмечает вашу паузу.', 'How long each word took you compared with the speaker: a tall bar means a longer word, and ‖ marks your pause.'),
   dictationHeard: bi('Все слова услышаны верно, есть только опечатки: они отмечены ниже.', 'You heard every word correctly; the only mistakes are spelling slips, marked below.'),
   noMic: bi('Фраза повторена вслух, без записи', 'I repeated the phrase aloud without recording'),
-  noMicAfterListen: bi('Без микрофона: дослушайте фразу до конца, повторите её вслух, и тогда кнопку «Фраза повторена вслух, без записи» можно будет нажать.', 'Without a microphone: play the phrase to the end and repeat it aloud; then the button “I repeated the phrase aloud without recording” works.'),
+  noMicAfterListen: bi('Если микрофона нет, дослушайте фразу до конца и повторите её вслух: после этого заработает кнопка «Фраза повторена вслух, без записи».', 'If you have no microphone, play the phrase to the end and repeat it aloud: then the button “I repeated the phrase aloud without recording” works.'),
   noMicReady: bi('Повторите фразу вслух и нажмите «Фраза повторена вслух, без записи».', 'Repeat the phrase aloud and press “I repeated the phrase aloud without recording”.'),
   phraseDone: bi('Фраза засчитана.', 'This phrase counts as done.'),
   phrasesDone: bi('засчитано {n} из {total}', '{n} of {total} done'),
