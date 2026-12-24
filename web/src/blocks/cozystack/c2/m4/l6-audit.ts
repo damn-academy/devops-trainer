@@ -20,7 +20,7 @@ export const AUDIT_QUIZ: QuizItem[] = [
     'cozy.q.c2-audit-body',
     bi('Nordline спрашивает, кто удалил его базу `shop` и какие значения были в её заказе до удаления. На что из этого ответит журнал аудита платформы?', 'Nordline asks who deleted its database `shop` and which values its order held before the deletion. Which of these does the platform’s audit log answer?'),
     options(
-      [bi('Только на первое: кто, когда и с какого адреса удалил объект', 'Only the first: who deleted the object, when and from which address'), bi('Политика Talos пишет всё на уровне Metadata: пользователя, группы, действие, объект и код ответа, но не тело запроса. Значения заказа надо искать в Git или в копии.', 'The Talos policy writes everything at the Metadata level: the user, groups, action, object and response code, but not the request body. The order’s values have to be found in Git or in a backup.')],
+      [bi('Только на первое, то есть кто, когда и с какого адреса удалил объект', 'Only the first: who deleted the object, when and from which address'), bi('Политика Talos пишет всё на уровне Metadata: пользователя, группы, действие, объект и код ответа, но не тело запроса. Значения заказа надо искать в Git или в копии.', 'The Talos policy writes everything at the Metadata level: the user, groups, action, object and response code, but not the request body. The order’s values have to be found in Git or in a backup.')],
       [bi('На оба вопроса', 'Both questions'), bi('Тела запросов в журнал не попадают: на эталонной платформе метку из данных ConfigMap в журнале не нашли.', 'Request bodies do not get into the log: on the reference platform a marker from a ConfigMap’s data was not found in it.')],
       [bi('Ни на один, потому что аудит в Cozystack выключен', 'Neither, because audit is off in Cozystack'), bi('Аудит включён политикой Talos на каждом узле control plane. От пакетов платформы зависит только сбор журнала в VictoriaLogs.', 'Audit is on through the Talos policy on every control plane node. Only collecting the log into VictoriaLogs depends on the platform packages.')],
     ),
@@ -63,7 +63,7 @@ $ kubectl get --raw "/api/v1/namespaces/tenant-root/services/vlselect-generic:94
 export const audit: Lesson = {
   id: `${BLOCK}.audit`,
   block: BLOCK,
-  title: bi('Кто что сделал: журнал аудита платформы', 'Who did what: the platform’s audit log'),
+  title: bi('Журнал аудита платформы, или кто что сделал', 'The platform’s audit log, or who did what'),
   summary: bi(
     'API-сервер платформы пишет журнал аудита по политике Talos на уровне Metadata: кто, когда, что и с каким ответом, но без тел запросов. В VictoriaLogs корневого тенанта журнал попадает, только если у него включён мониторинг, и там действия человека ищут по полям `user_username`, `verb` и `objectRef`.',
     'The platform’s API server writes an audit log by the Talos policy at the Metadata level: who, when, what and with which reply, but without request bodies. The log reaches the root tenant’s VictoriaLogs only if its monitoring is on, and there a person’s actions are found by the fields `user_username`, `verb` and `objectRef`.',

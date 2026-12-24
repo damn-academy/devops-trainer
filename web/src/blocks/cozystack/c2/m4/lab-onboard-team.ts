@@ -47,7 +47,7 @@ export const labOnboardTeam: Lesson = {
     ...after(
       text(
         'saw',
-        'Если вы начали с RoleBinding в пространстве имён «Аналитики», вы увидели, что так доступ живёт недолго: субъекты RoleBinding `cozy:tenant:*` расставляет чарт тенанта, и при следующем обновлении релиза Helm вернёт их к шаблону, а группа Keycloak переживёт любое обновление. Если положили подрядчика в группу `tenant-vellum-nordline-admin`, проверка показала, что он получил уровень `admin` во всём тенанте Nordline, потому что группа действует в своём тенанте и во всех потомках.',
+        'Если вы начали с RoleBinding в пространстве имён «Аналитики», вы увидели, что такой доступ держится недолго: субъекты RoleBinding `cozy:tenant:*` расставляет чарт тенанта, и при следующем обновлении релиза Helm вернёт их к шаблону, а группа Keycloak переживёт любое обновление. Если положили подрядчика в группу `tenant-vellum-nordline-admin`, проверка показала, что он получил уровень `admin` во всём тенанте Nordline, потому что группа действует в своём тенанте и во всех потомках.',
         'If you started with a RoleBinding in the Analytics namespace, you saw that such access does not last: the tenant chart sets the subjects of the RoleBindings `cozy:tenant:*`, and at the next release upgrade Helm puts them back to the template, while a Keycloak group survives any upgrade. If you put the contractor into the group `tenant-vellum-nordline-admin`, the check showed that he got the `admin` level in the whole Nordline tenant, because a group holds in its own tenant and in all its descendants.',
         'review',
       ),

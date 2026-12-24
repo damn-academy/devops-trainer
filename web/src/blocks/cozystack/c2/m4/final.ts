@@ -29,7 +29,7 @@ spec:
     why: {
       9: bi('Группа Nordline действует во всём тенанте клиента и в `dev`. Нужна `tenant-vellum-nordline-dev-admin`.', 'Nordline’s group holds in the customer’s whole tenant and in `dev`. The right one is `tenant-vellum-nordline-dev-admin`.'),
       3: bi('Объекты KeycloakRealmUser и лежат в `cozy-keycloak`, рядом с оператором.', 'KeycloakRealmUser objects do live in `cozy-keycloak`, next to the operator.'),
-      5: bi('Это ссылка на realm `cozy`, в котором живут группы тенантов.', 'This is the reference to the `cozy` realm, where the tenant groups live.'),
+      5: bi('Это ссылка на realm `cozy`, в котором заведены группы тенантов.', 'This is the reference to the `cozy` realm, where the tenant groups live.'),
     },
     concepts: ['cozy.keycloak-realm-user', 'cozy.access-inheritance'],
   },
@@ -37,7 +37,7 @@ spec:
     'cozy.q.c2-m4f-subjects',
     bi(`Вот RoleBinding уровня \`use\` тенанта \`academy\` на эталонной платформе. Почему в нём есть группа \`tenant-academy-admin\`, но нет \`tenant-academy-view\`?\n\n\`\`\`\n${USE_SUBJECTS}\n\`\`\``, `Here is the \`use\` RoleBinding of the tenant \`academy\` on the reference platform. Why does it hold the group \`tenant-academy-admin\` but not \`tenant-academy-view\`?\n\n\`\`\`\n${USE_SUBJECTS}\n\`\`\``),
     options(
-      [bi('RoleBinding уровня перечисляет группы этого уровня и выше, у тенанта и у всех предков', 'A level’s RoleBinding lists the groups of this level and above, of the tenant and of all its ancestors'), bi('Уровни вложены: у кого есть `admin`, у того есть и `use`. Группа `view` ниже `use`, поэтому её здесь нет, и она перечислена только в RoleBinding `cozy:tenant:view`.', 'Levels nest: whoever has `admin` also has `use`. The `view` group is below `use`, so it is not here, and it is listed only in the RoleBinding `cozy:tenant:view`.')],
+      [bi('RoleBinding уровня перечисляет группы этого уровня и выше, у тенанта и у всех предков', 'A level’s RoleBinding lists the groups of this level and above, of the tenant and of all its ancestors'), bi('Уровни вложены друг в друга, и у кого есть `admin`, у того есть и `use`. Группа `view` ниже `use`, поэтому её здесь нет, и она перечислена только в RoleBinding `cozy:tenant:view`.', 'Levels nest: whoever has `admin` also has `use`. The `view` group is below `use`, so it is not here, and it is listed only in the RoleBinding `cozy:tenant:view`.')],
       [bi('Группа `view` в своём тенанте не действует', 'The `view` group does not hold in its own tenant'), bi('Действует, но через RoleBinding `cozy:tenant:view`, где она перечислена.', 'It does, through the RoleBinding `cozy:tenant:view`, which lists it.')],
       [bi('Группу `view` убрал администратор тенанта', 'The tenant’s administrator removed the `view` group'), bi('Субъекты расставляет чарт тенанта, а администратор тенанта не может менять RoleBinding.', 'The tenant chart sets the subjects, and a tenant administrator cannot change RoleBindings.')],
     ),
@@ -73,7 +73,7 @@ spec:
   {
     id: 'cozy.q.c2-m4f-fill',
     kind: 'fill-command',
-    prompt: bi('Допишите команду, которая честно проверит, может ли руководитель «Аналитики» читать журналы подов.', 'Complete the command that honestly checks whether the Analytics lead may read pod logs.'),
+    prompt: bi('Допишите команду, которая правильно проверит, может ли руководитель «Аналитики» читать журналы подов.', 'Complete the command that honestly checks whether the Analytics lead may read pod logs.'),
     template: 'kubectl auth can-i get pods ___ -n tenant-vellum-analytics --as=mira@vellum.example.org --as-group=tenant-vellum-analytics-view --as-group=system:authenticated',
     answers: ['--subresource=log', '--subresource log'],
     misconceptions: [
@@ -121,7 +121,7 @@ export const m4Final: Lesson = {
   sections: [
     text(
       'recap',
-      'В этом модуле вы выдавали доступ к дереву «Веллума». С включённым OIDC люди живут в realm `cozy`, а чарт тенанта создаёт каждому тенанту четыре группы по уровням, и человека кладут в группу в Keycloak или объектом KeycloakRealmUser. RoleBinding тенанта перечисляет группы этого уровня и выше у самого тенанта и у его предков, поэтому права идут вниз по дереву и никогда вверх или вбок. Доступ проверяют командой `kubectl auth can-i` с `--as` и `--as-group`, подресурсы ключом `--subresource`, а консоль объектом SubjectAccessReview. Людям дают kubeconfig тенанта с входом через Keycloak, программам свою сервисную учётную запись с нужным уровнем, а кто что сделал, показывает журнал аудита уровня Metadata.',
+      'В этом модуле вы выдавали доступ к дереву «Веллума». С включённым OIDC люди заведены в realm `cozy`, а чарт тенанта создаёт каждому тенанту четыре группы по уровням, и человека кладут в группу в Keycloak или объектом KeycloakRealmUser. RoleBinding тенанта перечисляет группы этого уровня и выше у самого тенанта и у его предков, поэтому права идут вниз по дереву и никогда вверх или вбок. Доступ проверяют командой `kubectl auth can-i` с `--as` и `--as-group`, подресурсы ключом `--subresource`, а консоль объектом SubjectAccessReview. Людям дают kubeconfig тенанта с входом через Keycloak, программам свою сервисную учётную запись с нужным уровнем, а кто что сделал, показывает журнал аудита уровня Metadata.',
       'In this module you granted access to Vellum’s tree. With OIDC on, people live in the `cozy` realm, the tenant chart creates four groups per tenant, one per level, and a person is put into a group in Keycloak or with a KeycloakRealmUser object. A tenant’s RoleBinding lists the groups of this level and above of the tenant itself and of its ancestors, so rights go down the tree and never up or sideways. Access is checked with `kubectl auth can-i` with `--as` and `--as-group`, subresources with the `--subresource` flag and the console with a SubjectAccessReview. People get the tenant kubeconfig with login through Keycloak, programs a service account of their own with the needed level, and the Metadata-level audit log shows who did what.',
       'review',
     ),

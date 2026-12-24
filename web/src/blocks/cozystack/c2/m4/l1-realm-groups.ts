@@ -18,7 +18,7 @@ export const REALM_QUIZ: QuizItem[] = [
     'cozy.q.c2-realm-off',
     bi('На платформе «Веллума» в пакете платформы оставлено значение по умолчанию `authentication.oidc.enabled: false`. Какие группы Keycloak получит новый тенант `nordline`?', 'On Vellum’s platform the platform package keeps the default `authentication.oidc.enabled: false`. Which Keycloak groups does a new tenant `nordline` get?'),
     options(
-      [bi('Никаких: чарт тенанта создаёт группы, только когда OIDC включён', 'None: the tenant chart creates groups only when OIDC is on'), bi('Шаблон групп в чарте тенанта стоит под условием `oidc-enabled`, а без OIDC на платформе нет ни Keycloak, ни realm `cozy`. Доступ тогда выдают только кубконфигами.', 'The group template of the tenant chart is guarded by `oidc-enabled`, and without OIDC the platform has neither Keycloak nor the `cozy` realm. Access is then given only through kubeconfigs.')],
+      [bi('Никаких, потому что чарт тенанта создаёт группы, только когда OIDC включён', 'None: the tenant chart creates groups only when OIDC is on'), bi('Шаблон групп в чарте тенанта стоит под условием `oidc-enabled`, а без OIDC на платформе нет ни Keycloak, ни realm `cozy`. Доступ тогда выдают только кубконфигами.', 'The group template of the tenant chart is guarded by `oidc-enabled`, and without OIDC the platform has neither Keycloak nor the `cozy` realm. Access is then given only through kubeconfigs.')],
       [bi('Четыре группы, которые появятся в Keycloak, когда его включат', 'Four groups that appear in Keycloak once it is switched on'), bi('Чарт не создаёт объектов про запас. Группы появятся при первом обновлении тенанта после включения OIDC.', 'The chart creates no objects in reserve. The groups appear at the tenant’s first upgrade after OIDC is switched on.')],
       [bi('Одну группу `tenant-vellum-nordline`', 'One group `tenant-vellum-nordline`'), bi('Групп всегда четыре, по одной на уровень, и только при включённом OIDC.', 'There are always four groups, one per level, and only with OIDC on.')],
     ),
@@ -129,7 +129,7 @@ export const realmGroups: Lesson = {
   sections: [
     text(
       'hook',
-      'В очереди платформенной команды «Веллума» два обращения о доступе. «Аналитика» наняла трёх человек и просит руководителю право смотреть, аналитику право пользоваться, а инженеру право администрировать. Администратор Nordline просит пустить подрядчика, но только в тенант `dev`. Чтобы закрыть оба обращения, не раздав лишнего, нужно знать, где на платформе живут люди и их группы и как группа превращается в права.',
+      'В очереди платформенной команды «Веллума» два обращения о доступе. «Аналитика» наняла трёх человек и просит руководителю право смотреть, аналитику право пользоваться, а инженеру право администрировать. Администратор Nordline просит пустить подрядчика, но только в тенант `dev`. Чтобы закрыть оба обращения, не раздав лишнего, нужно знать, где на платформе хранятся люди и их группы и как группа превращается в права.',
       'Vellum’s platform team has two access tickets in its queue. Analytics hired three people and asks for the right to look for the lead, the right to use for the analyst and the right to administer for the engineer. Nordline’s administrator asks to let a contractor in, but only into the tenant `dev`. To close both tickets without handing out too much, you need to know where the platform keeps people and their groups and how a group becomes rights.',
       'hook',
     ),

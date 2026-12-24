@@ -23,7 +23,7 @@ export const CHECK_QUIZ: QuizItem[] = [
       { match: '^\\s*admin\\s*$', why: bi('Группа называется по пространству имён тенанта и уровню, а не одним уровнем.', 'The group is named after the tenant’s namespace and the level, not by the level alone.') },
       { match: 'cozy:tenant', why: bi('`cozy:tenant:admin` — это ClusterRole и RoleBinding, а в `--as-group` пишут группу Keycloak, которая придёт в токене.', '`cozy:tenant:admin` is the ClusterRole and the RoleBinding, while `--as-group` takes the Keycloak group that arrives in the token.') },
     ],
-    explain: bi('Команда ответит `no`: создавать тенанты может только `super-admin`. Так и должно быть, потому что инженеру выдали право администрировать приложения, а не дерево.', 'The command answers `no`: only `super-admin` creates tenants. That is as it should be: the engineer was given the right to administer applications, not the tree.'),
+    explain: bi('Команда ответит `no`, потому что создавать тенанты может только `super-admin`. Так и должно быть, потому что инженеру выдали право администрировать приложения, а не дерево.', 'The command answers `no`: only `super-admin` creates tenants. That is as it should be: the engineer was given the right to administer applications, not the tree.'),
     concepts: ['cozy.subject-access-review', 'cozy.tenant-groups'],
   },
   mcq(

@@ -10,7 +10,7 @@ import { concept as c } from '../shared';
 
 export const M4_CONCEPTS: Concept[] = [
   c('cozy.keycloak-realm', 'realm-groups', ['realm `cozy`', 'the `cozy` realm'], [
-    'Realm `cozy` — область Keycloak, в которой живут пользователи и группы платформы. Её создаёт пакет `keycloak-configure`, когда в пакете платформы включён `authentication.oidc.enabled`; в ней же публичный клиент `kubernetes`, через который kubectl получает токен, и область `groups`, которая кладёт группы пользователя в поле `groups` токена.',
+    'Realm `cozy` — область Keycloak, в которой заведены пользователи и группы платформы. Её создаёт пакет `keycloak-configure`, когда в пакете платформы включён `authentication.oidc.enabled`; в ней же публичный клиент `kubernetes`, через который kubectl получает токен, и область `groups`, которая кладёт группы пользователя в поле `groups` токена.',
     'The `cozy` realm is the Keycloak realm that holds the platform’s users and groups. The package `keycloak-configure` creates it when `authentication.oidc.enabled` is on in the platform package; it also holds the public client `kubernetes`, through which kubectl gets a token, and the scope `groups`, which puts the user’s groups into the token’s `groups` claim.',
   ], { ru: ['realm cozy', 'realm `cozy`'], en: ['cozy realm'] }),
   c('cozy.tenant-groups', 'realm-groups', ['группы тенанта', 'tenant groups'], [

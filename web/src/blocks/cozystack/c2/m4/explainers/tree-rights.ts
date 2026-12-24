@@ -238,7 +238,7 @@ export const treeRightsScene: Scene<RightsState> = {
       ],
       trigger: (c, p) => c.kind === 'param' && c.id === 'action' && c.value === 'console' && p.group === 'analytics-use' && p.where === 'analytics',
       resolve: (frames) => ((frames[frames.length - 1].state as RightsState).answer === 'yes' ? 'yes' : 'no'),
-      why: bi('Уровень `use` для этого и нужен: пользоваться тем, что заказали, не заказывая нового. SubjectAccessReview с подресурсом `console` для `use` вернул `true`.', 'The `use` level exists for this: using what was ordered without ordering anything new. A SubjectAccessReview with the subresource `console` returned `true` for `use`.'),
+      why: bi('Уровень `use` и нужен для того, чтобы пользоваться заказанным, не заказывая нового. SubjectAccessReview с подресурсом `console` для `use` вернул `true`.', 'The `use` level exists for this: using what was ordered without ordering anything new. A SubjectAccessReview with the subresource `console` returned `true` for `use`.'),
     },
   ],
   cards: {
