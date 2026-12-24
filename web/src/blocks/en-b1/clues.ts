@@ -178,8 +178,8 @@ function clueCaption(c: Certainty, clue: Clue, i: number, g: Guess, time: ClueTi
 
 function toneCaption(c: Certainty, s: string): Bi {
   return c === 'might'
-    ? bi(`Теперь послушайте, как звучит догадка, в которой вы не уверены. Голос опускается и снова поднимается на последнем ударном слове, и этот тон говорит слушателю «может быть, но не знаю наверняка»: ${q(s)} Сам might обычно произносится без сильного ударения.`, `Now listen to how a guess you are not sure of sounds. The voice falls and rises again on the last stressed word, and this tune tells the listener “maybe, but I don’t know”: “${s}” Might itself usually has no strong stress.`)
-    : bi(`Теперь послушайте, как звучит уверенная догадка. ${c === 'probably' ? 'Probably' : c === 'must' ? 'Must' : 'Can’t'} произносится с ударением, а голос твёрдо опускается на последнем ударном слове. Этот падающий тон говорит слушателю «я в этом почти уверен»: ${q(s)}`, `Now listen to how a confident guess sounds. ${c === 'probably' ? 'Probably' : c === 'must' ? 'Must' : 'Can’t'} is stressed, and the voice falls firmly on the last stressed word. This falling tune tells the listener “I am almost sure”: “${s}”`);
+    ? bi(`Теперь о том, как звучит догадка, в которой вы не уверены. Голос опускается и снова поднимается на последнем ударном слове, и этот тон говорит слушателю «может быть, но не знаю наверняка»: ${q(s)} Сам might обычно произносится без сильного ударения.`, `Now, how a guess you are not sure of sounds. The voice falls and rises again on the last stressed word, and this tune tells the listener “maybe, but I don’t know”: “${s}” Might itself usually has no strong stress.`)
+    : bi(`Теперь о том, как звучит уверенная догадка. ${c === 'probably' ? 'Probably' : c === 'must' ? 'Must' : 'Can’t'} произносится с ударением, а голос твёрдо опускается на последнем ударном слове. Этот падающий тон говорит слушателю «я в этом почти уверен»: ${q(s)}`, `Now, how a confident guess sounds. ${c === 'probably' ? 'Probably' : c === 'must' ? 'Must' : 'Can’t'} is stressed, and the voice falls firmly on the last stressed word. This falling tune tells the listener “I am almost sure”: “${s}”`);
 }
 
 export function runClues(p: Params, broken: Set<string>): Frame<CState>[] {
@@ -246,8 +246,8 @@ const asks: Ask[] = [
     id: 'must',
     prompt: bi('Две улики уже указывают в одну сторону. Сейчас вы заметите третью, и ни одна улика не говорит против догадки. Какое слово тогда подойдёт к догадке?', 'Two clues already point the same way. You are about to notice a third, and no clue points against the guess. Which word fits the guess then?'),
     options: [
-      { id: 'must', text: bi('must: вы почти уверены', 'must: you are almost sure') },
       { id: 'might', text: bi('might: это одна из возможностей', 'might: it is one possibility') },
+      { id: 'must', text: bi('must: вы почти уверены', 'must: you are almost sure') },
       { id: 'is', text: bi('is: вы знаете это точно, как факт', 'is: you know it for a fact') },
     ],
     trigger: (c, p) => c.kind === 'frame' && c.id === 'clue-2' && (p.evidence ?? 'strong') === 'strong' && (p.nowOnly === true || (p.time ?? 'now') === 'now'),
@@ -258,9 +258,9 @@ const asks: Ask[] = [
     id: 'must-have',
     prompt: bi('Две улики уже указывают в одну сторону, а догадка касается прошлого. Как будет построена уверенная догадка после третьей улики?', 'Two clues already point the same way, and the guess is about the past. How is the confident guess built after the third clue?'),
     options: [
-      { id: 'must-have', text: bi('must have + третья форма: «must have come», «must have had»', 'must have + past participle: “must have come”, “must have had”') },
-      { id: 'must-past', text: bi('must + прошедшая форма: «must came», «must had»', 'must + past form: “must came”, “must had”') },
-      { id: 'must-be', text: bi('must be + третья форма: «must be come»', 'must be + past participle: “must be come”') },
+      { id: 'must-past', text: bi('must + прошедшая форма: «must had a party»', 'must + past form: “must had a party”') },
+      { id: 'must-have', text: bi('must have + третья форма: «must have had a party»', 'must have + past participle: “must have had a party”') },
+      { id: 'must-be', text: bi('must be + третья форма: «must be had a party»', 'must be + past participle: “must be had a party”') },
     ],
     trigger: (c, p) => c.kind === 'frame' && c.id === 'clue-2' && (p.evidence ?? 'strong') === 'strong' && !p.nowOnly && p.time === 'past',
     resolve: () => 'must-have',
@@ -270,9 +270,9 @@ const asks: Ask[] = [
     id: 'cant',
     prompt: bi('Новая улика исключает догадку. Как сказать, что это невозможно?', 'The new clue rules the guess out. How do you say that it is impossible?'),
     options: [
-      { id: 'cant', text: bi('can’t: «не может быть»', 'can’t: it is impossible') },
       { id: 'mustnt', text: bi('mustn’t, отрицание от must', 'mustn’t, the negative of must') },
       { id: 'mightnot', text: bi('might not: «может быть, и нет»', 'might not: perhaps not') },
+      { id: 'cant', text: bi('can’t: «не может быть»', 'can’t: it is impossible') },
     ],
     trigger: (c, p) => c.kind === 'frame' && c.id === 'clue-1' && p.evidence === 'against',
     resolve: () => 'cant',

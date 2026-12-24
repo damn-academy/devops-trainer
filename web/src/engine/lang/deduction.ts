@@ -86,7 +86,7 @@ export function deductionSlip(reply: string): DeductionSlip | null {
     if (!/\bmustn['’]?t\b/i.test(sentence)) continue;
     const st = ` ${replyText(sentence)} `;
     if (MUSTNT_RULE.test(st)) continue;
-    const m = st.match(new RegExp(String.raw`\b(${WHO}|the \w+)\s+must not\s+(have\s+${PP}|be\s+(?!told\b|allowed\b|late\b|seen\b|disturbed\b|left\b)(at home|at work|at the \w+|in the (office|building)|from \w+|home|there|here|ill|sick|true|right|wrong|serious|real|asleep|awake|busy|ready|away|out|him|them|his|hers|theirs|mine|yours|\w+ing)\b(?:\s+(?!and\b|but\b|because\b)[a-z]+)?)`));
+    const m = st.match(new RegExp(String.raw`\b(${WHO}|the \w+)\s+must not\s+(have\s+${PP}|be\s+(?!told\b|allowed\b|late\b|seen\b|disturbed\b|left\b)(at home|at work|at the \w+|in the (office|building)|from \w+|the \w+|our \w+|your \w+|my \w+|\w+'s|home|there|here|ill|sick|true|right|wrong|serious|real|asleep|awake|busy|ready|away|out|him|them|his|hers|theirs|mine|yours|\w+ing)\b(?:\s+(?!and\b|but\b|because\b)[a-z]+)?)`));
     if (m) return { kind: 'mustntGuess', phrase: m[0].trim() };
   }
   // "He can have forgotten": the past of a guess takes could have.

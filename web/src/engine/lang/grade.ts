@@ -168,8 +168,23 @@ function joinFullForms(ref: string[], got: string[]): string[] {
   return out;
 }
 
+/**
+ * The reverse case for the weak have of a guess: "must've left" for "must
+ * have left" is the same words, written the way they sound. A typed
+ * modal + 've is split into the two words when the reference has them.
+ */
+function splitModalHave(ref: string[], got: string[]): string[] {
+  const pairs = new Set(ref.slice(1).map((r, i) => `${bare(ref[i])} ${bare(r)}`));
+  return got.flatMap((g) => {
+    const m = /^(must|might|could|should|would)'ve$/.exec(bare(g).replace(/’/g, "'"));
+    if (!m || !pairs.has(`${m[1]} have`)) return [g];
+    const head = g.slice(0, m[1].length);
+    return [head, 'have' + g.replace(/^[\p{L}\p{N}'’]+/u, '')];
+  });
+}
+
 export function gradeDictation(reference: string, typed: string): DictationResult {
-  const ref = tokens(reference), got = joinFullForms(ref, tokens(typed));
+  const ref = tokens(reference), got = splitModalHave(ref, joinFullForms(ref, tokens(typed)));
   const subCost = (r: string, g: string) => (bare(r) === bare(g) ? 0 : bare(r).replace(/'/g, '') === bare(g).replace(/'/g, '') || isTypo(g, r) || sameLemma(g, r) ? 0.6 : 1);
   const n = ref.length, m = got.length;
   const d = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
@@ -230,7 +245,11 @@ export function checkGap(typed: string, answer: string, variants: readonly strin
     return wa.length === wx.length && wa.some((w, i) => w !== wx[i] && sameLemma(wx[i], w));
   };
   if ([answer, ...variants].some(otherForm)) return 'wrong';
-  return [answer, ...variants].some((a) => isTypo(x, a)) ? 'typo' : 'wrong';
+  // A lost or added negation ("can be" for "can't be") or maybe for may be is the opposite meaning or
+  // another word, not a spelling slip, even when only a letter or two differ.
+  const negative = (w: string) => /\b(\w+n't|not|never|cannot|cant|couldnt|wouldnt|shouldnt|mustnt|mightnt|isnt|arent|wasnt|werent|dont|doesnt|didnt|wont|havent|hasnt|hadnt)\b/.test(normalise(w));
+  const typoOf = (a: string) => isTypo(x, a) && negative(a) === negative(x) && /\bmaybe\b/.test(normalise(a)) === /\bmaybe\b/.test(x);
+  return [answer, ...variants].some(typoOf) ? 'typo' : 'wrong';
 }
 
 /**

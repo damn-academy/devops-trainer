@@ -14,7 +14,7 @@ import { LESSONS_M7, MODULE7_EXAM } from '../src/blocks/en-b1/lessons-m7';
 import { CLUES, cluesScene, cluesSentence, runClues, type ClueEvidence, type ClueSituation, type ClueTime } from '../src/blocks/en-b1/clues';
 import { QUIZ_RU_M7 } from '../src/blocks/en-b1/quiz-ru';
 import { STORY_RU } from '../src/blocks/en-b1/stories-ru';
-import { checkReply, replyText } from '../src/engine/lang/grade';
+import { checkGap, checkReply, gradeDictation, replyText } from '../src/engine/lang/grade';
 import { deductionSlip } from '../src/engine/lang/deduction';
 import { checkWrite } from '../src/engine/lang/write';
 import { glossKey, lookup, type Glossary } from '../src/engine/lang/gloss';
@@ -43,6 +43,8 @@ describe('slips of guessing', () => {
     expect(deductionSlip('He might have forget.')?.kind).toBe('haveParticiple');
     expect(deductionSlip('He mustnt be at home.')?.kind).toBe('mustntGuess');
     expect(deductionSlip('She must be ill since yesterday.')?.kind).toBe('nowForPast');
+    expect(deductionSlip('It mustn’t be our neighbour’s dog.')?.kind).toBe('mustntGuess');
+    expect(deductionSlip('It mustn’t be the shades.')?.kind).toBe('mustntGuess');
     for (const s of ['Dan can be at home.', 'It can be the samples Nina asked for.', 'It can be a cold.', 'It can be Tom’s.', 'The box can be from Alex.', 'They can be on their way now.'])
       expect(deductionSlip(s)?.kind, s).toBe('canGuess');
   });
@@ -72,6 +74,22 @@ describe('slips of guessing', () => {
     expect(replyText('He must’ve left.')).toContain('must have left');
     expect(' they cannot have got wet ').toMatch(CANT_PAST);
     expect(' he must have left ').toMatch(MUST_PAST);
+  });
+});
+
+describe('gap and dictation checks for guesses', () => {
+  it('treats a lost negation and maybe for may be as wrong, not as a typo', () => {
+    expect(checkGap('can be', 'can’t be')).toBe('wrong');
+    expect(checkGap('can have left yet', 'can’t have left yet')).toBe('wrong');
+    expect(checkGap('maybe', 'may be')).toBe('wrong');
+    expect(checkGap('cant be', 'can’t be')).toBe('typo');
+    expect(checkGap('must bee', 'must be')).toBe('typo');
+  });
+
+  it('accepts must’ve and might’ve for must have and might have in the dictation', () => {
+    expect(gradeDictation('He must have left his keys at home.', 'He must’ve left his keys at home.').passed).toBe(true);
+    expect(gradeDictation('They might have missed the last bus.', "They might've missed the last bus.").passed).toBe(true);
+    expect(gradeDictation('He must have left his keys at home.', 'He must left his keys at home.').passed).toBe(false);
   });
 });
 
