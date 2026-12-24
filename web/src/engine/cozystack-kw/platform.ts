@@ -206,7 +206,18 @@ export async function bootCozystack(o: BootOptions): Promise<CozystackTab> {
     await new Promise((r) => setTimeout(r, 50));
     old.loaded.kill();
     log('cozystack-api restarted with the current ApplicationDefinitions');
+    // kube-apiserver refetches an aggregated server's discovery when it marks
+    // every APIService dirty, once a minute (kube-aggregator
+    // handler_discovery.go). kubectl keeps discovery on disk for six hours and
+    // refetches only on a kind it does not know, so a kind that left would
+    // stay in its mapping: drop kubectl's cache now and after that refresh,
+    // so `kubectl get <kind>` answers «the server doesn't have a resource
+    // type» as on the stand (golden 07).
+    clearDiscoveryCache(kubeLoaded.memfs.fs);
+    if (discoveryTimer) clearTimeout(discoveryTimer);
+    discoveryTimer = setTimeout(() => clearDiscoveryCache(kubeLoaded.memfs.fs), 65_000);
   };
+  let discoveryTimer: ReturnType<typeof setTimeout> | undefined;
   const startingCozy = o.restore ? startCozy() : undefined;
   // The await below observes the error after the native API readiness check.
   void startingCozy?.catch(() => {});
@@ -327,6 +338,7 @@ export async function bootCozystack(o: BootOptions): Promise<CozystackTab> {
     kubectl,
     stop() {
       stopped = true;
+      if (discoveryTimer) clearTimeout(discoveryTimer);
       operator?.stop();
       definitionWatch.stop();
       endpoints.delete(managementServer);
@@ -431,6 +443,23 @@ export function platformManifest(packages: string): string[] {
   return packages.split(/^---\s*$/m).filter((t) => /^kind:/m.test(t)).map((t) => parseYaml(t))
     .filter((d) => !(d.kind === 'Package' && d.metadata?.name === PLATFORM_PACKAGE))
     .map((d) => stringifyYaml(asHelmManaged(d)));
+}
+
+/** Removes kubectl's discovery cache ($HOME/.kube/cache/discovery of kube.wasm) from the in-memory file system. */
+function clearDiscoveryCache(fs: Record<string, unknown>): void {
+  type Cb<T = void> = (err: unknown, v: T) => void;
+  const f = fs as { readdir(p: string, cb: Cb<string[]>): void; stat(p: string, cb: Cb<{ isDirectory(): boolean }>): void; unlink(p: string, cb: Cb): void; rmdir(p: string, cb: Cb): void };
+  const walk = (path: string, done: () => void) => f.stat(path, (err, st) => {
+    if (err) return done();
+    if (!st.isDirectory()) return f.unlink(path, () => done());
+    f.readdir(path, (e, names) => {
+      let left = e ? 0 : names.length;
+      const next = () => { if (--left <= 0) f.rmdir(path, () => done()); };
+      if (!left) return f.rmdir(path, () => done());
+      for (const n of names) walk(`${path}/${n}`, next);
+    });
+  });
+  walk('/root/.kube/cache/discovery', () => {});
 }
 
 export type { Obj };

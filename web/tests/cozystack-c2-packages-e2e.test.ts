@@ -61,9 +61,10 @@ describe.skipIf(!enabled)('C2: packages, bundles and the Keycloak stall in the t
     // golden 06: «cozystack.cozystack-platform isp-full True reconciliation succeeded, generated 1 helmrelease(s)»
     expect(pk.out).toMatch(/cozystack\.cozystack-platform\s+isp-full\s+True\s+reconciliation succeeded, generated 1 helmrelease\(s\)/);
     expect(pk.out).not.toMatch(/\sFalse\s/);
-    // golden 07: «dependencies: cozystack.cozystack-engine: ready: true / cozystack.networking: ready: true»
+    // golden 07: «dependencies: cozystack.cozystack-engine: ready: true / cozystack.networking: ready: true» (for nats)
     const st = await k('get', 'package', 'cozystack.postgres-application', '-o', 'jsonpath={.status.dependencies}');
-    expect(JSON.parse(st.stdout)).toEqual({ 'cozystack.cozystack-engine': { ready: true }, 'cozystack.networking': { ready: true } });
+    // (postgres-application also depends on cozystack.postgres-operator: sources/postgres-application.yaml)
+    expect(JSON.parse(st.stdout)).toEqual({ 'cozystack.cozystack-engine': { ready: true }, 'cozystack.networking': { ready: true }, 'cozystack.postgres-operator': { ready: true } });
     // The operator's first pass over a healthy platform changes no release (no generation 2).
     const gens = await k('get', 'hr', '-A', '-l', 'cozystack.io/package', '-o', 'jsonpath={range .items[*]}{.metadata.namespace}/{.metadata.name}={.metadata.generation} {end}');
     expect(gens.stdout.split(' ').filter((x) => x && !x.endsWith('=1'))).toEqual([]);
@@ -97,7 +98,9 @@ describe.skipIf(!enabled)('C2: packages, bundles and the Keycloak stall in the t
     // golden 07: «+15s appdef: Error from server (NotFound) … | nats-rd: Error from server (NotFound)»
     await until('definition and release gone', async () => (await k('get', 'applicationdefinition', 'postgres')).out.includes('NotFound') && (await k('get', 'hr', '-n', 'cozy-system', 'postgres-rd')).out.includes('NotFound'), 120_000);
     // golden 07: «kubectl get nats -n tenant-root» → «error: the server doesn't have a resource type "nats"»
-    await until('kind gone', async () => (await k('get', 'postgres', '-n', 'tenant-root')).out.includes('the server doesn\'t have a resource type "postgres"'), 120_000);
+    let last = '';
+    await until('kind gone', async () => (last = (await k('get', 'postgres', '-n', 'tenant-root')).out).includes('the server doesn\'t have a resource type "postgres"'), 120_000)
+      .catch(async (e) => { throw new Error(`${(e as Error).message}: ${last} | ${(await k('get', '--raw', '/apis/apps.cozystack.io/v1alpha1')).out.slice(0, 600)}`); });
     expect((await k('api-resources', '--api-group=apps.cozystack.io')).out).not.toMatch(/postgreses/);
     // golden 07: «nats-events 8m38s Unknown Running 'install' …» and «nats-events-0 2/3 Running»: the order's release and pods keep running.
     expect((await ready('tenant-root', 'postgres-events')).stdout).toMatch(/^True/);
