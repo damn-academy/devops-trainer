@@ -33,7 +33,7 @@ async function newOwnerPassword(kube: Kube, ns: string, cluster: string): Promis
   const a = new Uint8Array(24);
   crypto.getRandomValues(a);
   const pw = btoa(String.fromCharCode(...a)).replace(/[^A-Za-z0-9]/g, '').slice(0, 32);
-  const data = Object.fromEntries(Object.entries(secret.data as Record<string, string>).map(([k, v]) => [k, btoa(atob(v).split(old).join(pw))]));
+  const data = Object.fromEntries(Object.entries(secret!.data as Record<string, string>).map(([k, v]) => [k, btoa(atob(v).split(old).join(pw))]));
   await kube.merge(path, { data });
 }
 
