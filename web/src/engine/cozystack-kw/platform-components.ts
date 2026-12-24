@@ -1,0 +1,184 @@
+// What the platform's own components put into the cluster when helm.ts
+// installs their releases. The tab carries no charts of the platform's system
+// components, so a component release is installed without objects, except:
+//
+// - a *-rd release carries its kind's ApplicationDefinition (the bundle has
+//   every *-rd chart rendered, bundle.definitions); uninstalling the release
+//   deletes it, and cozystack-controller then restarts cozystack-api, so the
+//   kind leaves apps.cozystack.io (goldens/1.8.0/stand-c2-2026-12-24/
+//   07-bundles-disable-enable.txt: within 15 s of `kubectl delete package`).
+// - cozy-keycloak/keycloak creates what packages/system/keycloak renders and
+//   what matters for the failure the course teaches: the database
+//   keycloak-db (a CloudNativePG Cluster with two 20Gi instances and no
+//   storage class, templates/db.yaml) and the StatefulSet keycloak with two
+//   replicas (templates/sts.yaml). Without a default storage class the
+//   database's claim waits («no persistent volumes available for this claim
+//   and no storage class is set», from the real PV controller of kube.wasm),
+//   the Keycloak pods crash-loop on the startup probe, Helm's kstatus wait
+//   fails early on the StatefulSet, and some forty releases wait behind it
+//   (golden 06). A default class makes the PV controller assign it to the
+//   claim, the volume is provisioned, and the chain completes.
+
+import { parse } from 'yaml';
+import { apiPath, Kube, now, type Obj } from './client';
+import { registerEmulator } from './ext';
+
+/** The ApplicationDefinitions of the bundle by the *-rd release that installs them: `nats-rd` → definition `nats`. */
+export function definitionsByRelease(definitions: string): Map<string, Obj[]> {
+  const out = new Map<string, Obj[]>();
+  for (const text of definitions.split(/^---\s*$/m)) {
+    if (!/^kind:\s*ApplicationDefinition\s*$/m.test(text)) continue;
+    const doc = parse(text) as Obj;
+    const release = `${doc.metadata.name}-rd`;
+    out.set(release, [...(out.get(release) ?? []), doc]);
+  }
+  return out;
+}
+
+const KEYCLOAK_LABELS = { app: 'keycloak-ha' };
+
+/** The objects of packages/system/keycloak (v1.8.0) the tab models, in namespace cozy-keycloak. */
+export function keycloakObjects(): Obj[] {
+  return [
+    { apiVersion: 'v1', kind: 'Secret', metadata: { name: 'keycloak-credentials', namespace: 'cozy-keycloak' }, stringData: { username: 'admin', password: Math.random().toString(36).slice(2, 18) } },
+    { apiVersion: 'v1', kind: 'Service', metadata: { name: 'keycloak-http', namespace: 'cozy-keycloak' }, spec: { type: 'ClusterIP', ports: [{ name: 'http', port: 8080, protocol: 'TCP' }], selector: KEYCLOAK_LABELS } },
+    { apiVersion: 'v1', kind: 'Service', metadata: { name: 'keycloak-headless', namespace: 'cozy-keycloak' }, spec: { type: 'ClusterIP', clusterIP: 'None', selector: KEYCLOAK_LABELS } },
+    {
+      apiVersion: 'postgresql.cnpg.io/v1', kind: 'Cluster', metadata: { name: 'keycloak-db', namespace: 'cozy-keycloak' },
+      spec: { instances: 2, imageName: 'ghcr.io/cloudnative-pg/postgresql:17.12-standard-trixie', storage: { size: '20Gi' }, monitoring: { enablePodMonitor: true }, inheritedMetadata: { labels: { 'policy.cozystack.io/allow-to-apiserver': 'true' } } },
+    },
+    {
+      apiVersion: 'apps/v1', kind: 'StatefulSet', metadata: { name: 'keycloak', namespace: 'cozy-keycloak', labels: KEYCLOAK_LABELS },
+      spec: {
+        selector: { matchLabels: KEYCLOAK_LABELS }, replicas: 2, serviceName: 'keycloak-headless', podManagementPolicy: 'Parallel', updateStrategy: { type: 'RollingUpdate' },
+        template: {
+          metadata: { labels: KEYCLOAK_LABELS },
+          spec: {
+            restartPolicy: 'Always', securityContext: { fsGroup: 1000 },
+            containers: [{
+              name: 'keycloak', image: 'quay.io/keycloak/keycloak:26.8.2-3',
+              ports: [{ name: 'http', containerPort: 8080, protocol: 'TCP' }, { name: 'management', containerPort: 9000, protocol: 'TCP' }],
+              startupProbe: { httpGet: { path: '/health/ready', port: 'management' }, failureThreshold: 30, periodSeconds: 10 },
+              livenessProbe: { httpGet: { path: '/health/live', port: 'management' } },
+              resources: { requests: { cpu: '100m', memory: '500Mi' } },
+            }],
+          },
+        },
+      },
+    },
+  ];
+}
+
+/** Objects a component release creates, by `<namespace>/<release>`. */
+export const COMPONENT_OBJECTS: Record<string, () => Obj[]> = { 'cozy-keycloak/keycloak': keycloakObjects };
+
+const readyCond = (o: Obj | undefined) => (o?.status?.conditions ?? []).some((c: Obj) => c.type === 'Ready' && c.status === 'True');
+const crashing = (p: Obj) => (p.status?.containerStatuses ?? []).some((c: Obj) => c.state?.waiting?.reason === 'CrashLoopBackOff');
+
+/**
+ * Helm's kstatus wait over a component's objects: a CloudNativePG Cluster is
+ * ready with its Ready condition, a StatefulSet with all replicas ready. A
+ * StatefulSet whose pod crash-loops is Failed, and the wait fails early:
+ * «failed early due to stalled resources: [StatefulSet/<ns>/<name> status:
+ * 'Failed']» (golden 06). Returns the error, or undefined when all are ready.
+ */
+export async function waitComponent(kube: Kube, objs: Obj[], deadline: number, cancelled: () => boolean): Promise<string | undefined> {
+  for (;;) {
+    if (cancelled()) return 'release reconciliation cancelled';
+    let pending = 0;
+    for (const o of objs) {
+      if (o.kind === 'Cluster') {
+        if (!readyCond(await kube.getOr(apiPath(o.apiVersion, 'clusters', o.metadata.namespace, o.metadata.name)))) pending++;
+      } else if (o.kind === 'StatefulSet') {
+        const sts = await kube.getOr(apiPath('apps/v1', 'statefulsets', o.metadata.namespace, o.metadata.name));
+        const pods: Obj[] = (await kube.get(`/api/v1/namespaces/${o.metadata.namespace}/pods?labelSelector=${encodeURIComponent(Object.entries(o.spec.selector.matchLabels).map(([k, v]) => `${k}=${v}`).join(','))}`)).items ?? [];
+        if (pods.some(crashing)) return `failed early due to stalled resources: [StatefulSet/${o.metadata.namespace}/${o.metadata.name} status: 'Failed']`;
+        if ((sts?.status?.readyReplicas ?? 0) < (o.spec.replicas ?? 1)) pending++;
+      }
+    }
+    if (!pending) return undefined;
+    if (Date.now() > deadline) return 'context deadline exceeded';
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+}
+
+/**
+ * The Keycloak pods without their database: the container exits, the
+ * kubelet restarts it with a growing back-off, and the startup probe fails
+ * (golden 06, events in cozy-keycloak: «Startup probe failed: Get
+ * "http://<ip>:9000/health/ready": dial tcp <ip>:9000: connect: connection
+ * refused» and «Back-off restarting failed container keycloak in pod
+ * keycloak-0_cozy-keycloak(<uid>)»). Once keycloak-db is ready the pods run.
+ */
+export function keycloakPodStatus(pod: Obj, dbReady: boolean, at: string): Obj {
+  const prev = pod.status?.containerStatuses?.[0] ?? { name: 'keycloak', image: 'quay.io/keycloak/keycloak:26.8.2-3' };
+  if (dbReady) {
+    return { containerStatuses: [{ ...prev, ready: true, started: true, state: { running: { startedAt: at } } }],
+      conditions: (pod.status?.conditions ?? []).map((c: Obj) => (c.type === 'Ready' || c.type === 'ContainersReady' ? { ...c, status: 'True', reason: undefined, message: undefined, lastTransitionTime: at } : c)) };
+  }
+  const restarts = (prev.restartCount ?? 0) + 1;
+  return {
+    containerStatuses: [{ ...prev, ready: false, started: false, restartCount: restarts,
+      lastState: { terminated: { exitCode: 1, reason: 'Error', finishedAt: at } },
+      state: { waiting: { reason: 'CrashLoopBackOff', message: `back-off ${Math.min(10 * 2 ** (restarts - 1), 300)}s restarting failed container=keycloak pod=${pod.metadata.name}_${pod.metadata.namespace}(${pod.metadata.uid})` } } }],
+    conditions: (pod.status?.conditions ?? []).map((c: Obj) => (c.type === 'Ready' || c.type === 'ContainersReady' ? { ...c, status: 'False', reason: 'ContainersNotReady', message: 'containers with unready status: [keycloak]', lastTransitionTime: c.status === 'False' ? c.lastTransitionTime : at } : c)),
+  };
+}
+
+async function podEvent(kube: Kube, pod: Obj, type: string, reason: string, message: string): Promise<void> {
+  const ns = pod.metadata.namespace;
+  const name = `${pod.metadata.name}.${reason.toLowerCase()}`;
+  const path = apiPath('v1', 'events', ns, name);
+  const at = now();
+  const cur = await kube.getOr(path);
+  if (cur) { await kube.merge(path, { count: (cur.count ?? 1) + 1, lastTimestamp: at, message }).catch(() => {}); return; }
+  await kube.create(apiPath('v1', 'events', ns), { apiVersion: 'v1', kind: 'Event', metadata: { name, namespace: ns }, involvedObject: { apiVersion: 'v1', kind: 'Pod', name: pod.metadata.name, namespace: ns, uid: pod.metadata.uid }, type, reason, message, source: { component: 'kubelet', host: pod.spec?.nodeName }, reportingComponent: 'kubelet', firstTimestamp: at, lastTimestamp: at, count: 1 }).catch(() => {});
+}
+
+registerEmulator('keycloak-pods', ({ client, log, stepMs }) => {
+  const every = Math.max(1000, (stepMs ?? 1500) * 6);
+  let busy = false;
+  const tick = async () => {
+    if (busy) return;
+    busy = true;
+    try {
+      const pods: Obj[] = (await client.get(`/api/v1/namespaces/cozy-keycloak/pods?labelSelector=${encodeURIComponent('app=keycloak-ha')}`).catch(() => ({ items: [] }))).items ?? [];
+      if (!pods.length) return;
+      const dbReady = readyCond(await client.getOr(apiPath('postgresql.cnpg.io/v1', 'clusters', 'cozy-keycloak', 'keycloak-db')));
+      const at = now();
+      for (const p of pods) {
+        if (p.metadata.deletionTimestamp || p.status?.phase !== 'Running') continue;
+        const running = (p.status?.containerStatuses ?? []).every((c: Obj) => c.state?.running && c.ready);
+        if (dbReady && running) continue;
+        await client.merge(apiPath('v1', 'pods', p.metadata.namespace, p.metadata.name, 'status'), { status: keycloakPodStatus(p, dbReady, at) });
+        if (!dbReady) {
+          const ip = p.status?.podIP ?? '';
+          await podEvent(client, p, 'Warning', 'Unhealthy', `Startup probe failed: Get "http://${ip}:9000/health/ready": dial tcp ${ip}:9000: connect: connection refused`);
+          await podEvent(client, p, 'Warning', 'BackOff', `Back-off restarting failed container keycloak in pod ${p.metadata.name}_${p.metadata.namespace}(${p.metadata.uid})`);
+        }
+      }
+    } catch (e) {
+      log(`keycloak pods: ${String(e)}`);
+    } finally {
+      busy = false;
+    }
+  };
+  const timer = setInterval(() => void tick(), every);
+  return { name: 'keycloak-pods', stop: () => clearInterval(timer) };
+});
+
+/**
+ * The starting state of the lab «a package that holds the platform»
+ * (C2-DESIGN, lab c2.stuck-package; golden 06): the platform signs people in
+ * through Keycloak (authentication.oidc.enabled in the platform Package, so
+ * the platform chart adds the Packages cozystack.keycloak and
+ * cozystack.keycloak-operator and switches cozystack-engine to its oidc
+ * variant), and the cluster has no default storage class, so keycloak-db
+ * gets no volume. The last step waits until the Keycloak release fails the
+ * way the golden shows it. The repair is the learner's: a default class.
+ */
+export const STUCK_KEYCLOAK_PREPARE: ({ kubectl: string[]; required?: boolean } | { wait: { args: string[]; match: string; timeoutSec?: number } })[] = [
+  { kubectl: ['annotate', 'storageclass', 'local', 'storageclass.kubernetes.io/is-default-class=false', '--overwrite'], required: true },
+  { kubectl: ['patch', 'package', 'cozystack.cozystack-platform', '--type', 'merge', '-p', '{"spec":{"components":{"platform":{"values":{"authentication":{"oidc":{"enabled":true}}}}}}}'], required: true },
+  { wait: { args: ['get', 'hr', '-n', 'cozy-keycloak', 'keycloak', '-o', 'jsonpath={.status.conditions[?(@.type=="Ready")].message}'], match: 'failed early due to stalled resources', timeoutSec: 600 } },
+];

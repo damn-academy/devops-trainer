@@ -11,7 +11,7 @@ import type { AppFact, CozyFacts, CozyStepFacts, TypedFact } from '../src/engine
 import { orderedByConsole, orderedByKubectl } from '../src/engine/cozystack-kw/record';
 import { tenantNamespace, tenantObjects, tenantQuota } from '../src/engine/cozystack-kw/tenant';
 import { computePools, enforcedHard, formatLike, milliOf, ownedNamespace } from '../src/engine/cozystack-kw/quota';
-import { packageStatus, sourceStatus } from '../src/engine/cozystack-kw/packages';
+import { packageStatus, platformPackageSource, sourceStatus } from '../src/engine/cozystack-kw/packages';
 import { QUOTA_REFUSAL } from '../src/blocks/cozystack/c0/labs/tenant';
 
 const NODES = ['srv1', 'srv2', 'srv3'];
@@ -312,6 +312,6 @@ describe('cozystack lab: tenant quota controller and package status', () => {
     expect(sourceStatus(src).conditions[0].message).toBe('reconciliation succeeded, generated 2 artifact(s)');
     const bucket = { spec: { variants: [{ name: 'default', components: [{ name: 'a', install: {} }, { name: 'b' }, { name: 'c' }] }] } };
     expect(packageStatus({ spec: { variant: 'default' } }, bucket).conditions[0].message).toBe('reconciliation succeeded, generated 1 helmrelease(s)');
-    expect(packageStatus({ spec: { variant: 'isp-full' } }, undefined).conditions[0].message).toBe('reconciliation succeeded, generated 1 helmrelease(s)');
+    expect(packageStatus({ metadata: { name: 'cozystack.cozystack-platform' }, spec: { variant: 'isp-full' } }, platformPackageSource()).conditions[0].message).toBe('reconciliation succeeded, generated 1 helmrelease(s)');
   });
 });

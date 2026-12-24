@@ -154,6 +154,11 @@ fs.cpSync(path.join(SRC, 'packages/core/platform'), platformDir, { recursive: tr
 fs.rmSync(path.join(platformDir, 'templates/repository.yaml'));
 const packages = docs(execFileSync(values.helm, ['template', 'cozystack-platform', platformDir, '-n', 'cozy-system', '-f', path.join(platformDir, 'values-isp-full.yaml')], { encoding: 'utf8', maxBuffer: 64 << 20, stdio: ['ignore', 'pipe', 'pipe'] }))
   .filter((d) => /^Package(Source)?$/.test(kindOf(d) ?? ''));
+// C2: the cozystack-operator emulator installs cozy-system/cozystack-platform
+// from this chart, so that bundles.disabledPackages and the other platform
+// values are rendered by Helm in the tab (platform-chart.mjs writes the same
+// files for bundles published before it).
+charts['cozy-platform'] = { prefix: '', chart: 'cozy-platform', version: '0.0.0+17515699007d', manifest: '', files: chartFiles(platformDir) };
 fs.rmSync(platformDir, { recursive: true, force: true });
 packages.push(`apiVersion: cozystack.io/v1alpha1
 kind: Package
