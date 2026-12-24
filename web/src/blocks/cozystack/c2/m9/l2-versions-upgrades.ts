@@ -1,0 +1,212 @@
+// Module 9, lesson 2 «Версии и обновления». The allowed minors of 1.8.0 and
+// their patch versions (packages/apps/kubernetes/values.yaml:73–81,
+// files/versions.yaml); a full version accepted by the API and refused by the
+// chart schema, the cluster staying on its version (stand-c2-2026-12-24/04);
+// the order: the cluster first, then each pool, the pool check refusing a pool
+// ahead of its control plane (kubernetes-nodes/templates/_helpers.tpl:248–278;
+// 04); the control plane on Kamaji v1.34.9 → v1.35.6 in about 30 s (04); the
+// pool rolled with maxSurge 1 and maxUnavailable 0 (nodegroup.yaml:1122–1144):
+// the new machine at once, its node Ready after about 3.5 minutes, the old
+// node cordoned only then, about 4 minutes, never zero Ready workers (04); a
+// rollout short of room stalling with the new Machine Pending
+// (kubernetes-nodes/values.yaml:95); the trap of one file: the pool without
+// version took the chart default v1.35 because the check is skipped while the
+// KamajiControlPlane does not exist (04); pools need super-admin
+// (live-2026-12-17/claim4-kubernetesnodes-access.txt).
+// On the reference platform c2rec was Vellum, and the cluster was ordered in
+// its tenant kube.
+
+import { bi } from '../../../../core/i18n';
+import type { Lesson, QuizItem } from '../../../../core/types';
+import { BLOCK, VERIFIED, figure, mcq, options, quiz, src, summary, text } from '../shared';
+import { OPS } from '../sources-ops';
+
+export const VERSIONS_QUIZ: QuizItem[] = [
+  mcq(
+    'cozy.q.c2-ver-order',
+    bi('Nordline просит перевести кластер `front` и его группу `front-workers` с `v1.34` на `v1.35`. С чего начать?', 'Nordline asks to move the cluster `front` and its pool `front-workers` from `v1.34` to `v1.35`. Where do you start?'),
+    options(
+      [bi('Сменить `version` у приложения `Kubernetes`, дождаться control plane на `v1.35.6`, потом сменить версию группы', 'Change `version` on the `Kubernetes` application, wait for the control plane on `v1.35.6`, then change the pool’s version'), bi('Рабочий узел может отставать от API-сервера, но не обгонять его, поэтому сначала обновляют control plane, а потом каждую группу.', 'A worker may lag behind the API server but not lead it, so the control plane is upgraded first and then each pool.')],
+      [bi('Сменить версию группы, чтобы новые узлы были готовы заранее', 'Change the pool’s version so that the new nodes are ready in advance'), bi('Чарт группы откажет: версия группы обгонит control plane, HelmRelease группы станет `Ready=False`, и узлы останутся прежними.', 'The pool’s chart refuses: the pool’s version would lead the control plane, the pool’s HelmRelease goes `Ready=False`, and the nodes stay as they were.')],
+      [bi('Сменить обе версии одной командой, чтобы не было периода разных версий', 'Change both versions in one command, so that there is no period of different versions'), bi('Проверка группы смотрит на текущую версию control plane, а тот ещё на `v1.34.9`, поэтому группа получит отказ.', 'The pool check looks at the current control plane version, which is still `v1.34.9`, so the pool is refused.')],
+    ),
+    ['cozy.pool-version-check'],
+  ),
+  mcq(
+    'cozy.q.c2-ver-full',
+    bi('Администратор Nordline записал в кластер `version: v1.35.6`, и через полминуты приложение `front` стало `Ready=False`. Что с кластером?', 'Nordline’s administrator wrote `version: v1.35.6` into the cluster, and half a minute later the application `front` went `Ready=False`. What is the state of the cluster?'),
+    options(
+      [bi('Он работает на прежней версии, а HelmRelease упал на схеме чарта', 'It runs its former version, and the HelmRelease failed on the chart schema'), bi('Поле ждёт младшую версию из списка `v1.35`, `v1.34`, `v1.33`, `v1.32`, `v1.31`. API-сервер принял заказ, но Helm отказал на схеме, и control plane остался как был.', 'The field expects a minor version from the list `v1.35`, `v1.34`, `v1.33`, `v1.32`, `v1.31`. The API server accepted the order, but Helm refused on the schema, and the control plane stayed as it was.')],
+      [bi('Control plane остановлен, потому что версия неверная', 'The control plane is stopped because the version is wrong'), bi('Отказ Helm ничего не меняет в работающем кластере: KamajiControlPlane остался готов на своей версии.', 'A Helm refusal changes nothing in the running cluster: the KamajiControlPlane stayed ready on its version.')],
+      [bi('API-сервер не принял заказ, и `version` осталось прежним', 'The API server refused the order, and `version` stayed the same'), bi('API-сервер принял заказ, и в `version` теперь записано `v1.35.6`. Отказ пришёл позже, от Helm.', 'The API server accepted the order, and `version` now holds `v1.35.6`. The refusal came later, from Helm.')],
+    ),
+    ['cozy.minor-version'],
+  ),
+  mcq(
+    'cozy.q.c2-ver-onefile',
+    bi('Клиент заказал одним файлом кластер `v1.34` и группу узлов без поля `version`. Что покажет `kubectl get kamajicontrolplane,machinedeployment` через минуту?', 'A customer ordered in one file a `v1.34` cluster and a node pool without the `version` field. What does `kubectl get kamajicontrolplane,machinedeployment` show a minute later?'),
+    options(
+      [bi('Control plane на `v1.34.9`, а MachineDeployment группы на `v1.35.6`', 'The control plane on `v1.34.9` and the pool’s MachineDeployment on `v1.35.6`'), bi('Группа без версии берёт значение по умолчанию `v1.35`, а проверка чарта пропускается, пока KamajiControlPlane не создан. Так группа обгоняет свой кластер.', 'A pool without a version takes the default `v1.35`, and the chart’s check is skipped while the KamajiControlPlane has not been created. That is how the pool leads its cluster.')],
+      [bi('Обе версии `v1.34.9`, потому что группа берёт версию кластера', 'Both on `v1.34.9`, because the pool takes the cluster’s version'), bi('Группа не наследует версию кластера: у неё своё поле со своим значением по умолчанию.', 'The pool does not inherit the cluster’s version: it has its own field with its own default.')],
+      [bi('Отказ чарта группы, потому что группа обгоняет кластер', 'A refusal of the pool’s chart, because the pool leads the cluster'), bi('Проверке не с чем сравнивать, пока control plane не создан, поэтому отказа нет.', 'The check has nothing to compare with until the control plane is created, so there is no refusal.')],
+    ),
+    ['cozy.pool-version-check', 'cozy.minor-version'],
+  ),
+];
+
+/** stand-c2-2026-12-24/04: the pool raised before the cluster. */
+const AHEAD = `$ kubectl patch kubernetesnodes -n tenant-c2rec-kube front-workers --type merge -p '{"spec":{"version":"v1.35"}}'
+kubernetesnodes.apps.cozystack.io/front-workers patched
+
+$ sleep 45; kubectl get kubernetesnodes -n tenant-c2rec-kube front-workers; kubectl get hr -n tenant-c2rec-kube kubernetes-nodes-front-workers 2>/dev/null || kubectl get hr -n tenant-c2rec-kube | grep -i worker
+NAME            READY   WORKLOADS   AGE     VERSION
+front-workers   False   True        7m59s   56441c085b4a
+NAME                             AGE     READY   STATUS
+kubernetes-nodes-front-workers   7m59s   False   Helm upgrade failed for release tenant-c2rec-kube/kubernetes-nodes-front-workers with chart kubernetes-nodes@0.0.0+56441c085b4a: execution error at (kubernetes-nodes/templates/nodegroup.yaml:28:4): kubernetes-nodes: pool version "v1.35" is ahead of parent cluster "kubernetes-front" version "v1.34.9" — a worker kubelet may not run ahead of the apiserver. A worker minor may lag the control plane (rolling upgrade) but not lead it; set .version to at most the parent Kubernetes CR's minor.
+
+$ kubectl get machinedeployment -n tenant-c2rec-kube
+NAME                       CLUSTER            AVAILABLE   DESIRED   CURRENT   READY   AVAILABLE   UP-TO-DATE   PHASE     AGE     VERSION
+kubernetes-front-workers   kubernetes-front   True        1         1         1       1           1            Running   7m57s   v1.34.9`;
+
+/** stand-c2-2026-12-24/04: the cluster first; kcp is the KamajiControlPlane, api the version the API server answers. */
+const CP = `$ kubectl patch kubernetes -n tenant-c2rec-kube front --type merge -p '{"spec":{"version":"v1.35"}}'
+kubernetes.apps.cozystack.io/front patched
+
+# +1s kcp=v1.34.9 init=true ready=true app=False api=v1.34.9
+# +16s kcp=v1.35.6 init=true ready=true app=Unknown api=v1.34.9
+# +31s kcp=v1.35.6 init=true ready=true app=True api=v1.35.6`;
+
+/** stand-c2-2026-12-24/04: the pool rolls; lines every 15 s, some left out (…). */
+const ROLL = `$ kubectl patch kubernetesnodes -n tenant-c2rec-kube front-workers --type merge -p '{"spec":{"version":"v1.35"}}'
+kubernetesnodes.apps.cozystack.io/front-workers patched
+
+# +0s machines: x6br2-jrjbx:Running:7m | nodes: x6br2-jrjbx:Ready:v1.34.9
+# +15s machines: s8zkw-l72fx:11s:v1.35.6 x6br2-jrjbx:Running:7m15s | nodes: x6br2-jrjbx:Ready:v1.34.9
+…
+# +183s machines: s8zkw-l72fx:2m59s:v1.35.6 x6br2-jrjbx:Running:10m | nodes: x6br2-jrjbx:Ready:v1.34.9
+# +198s machines: s8zkw-l72fx:Running:3m14s x6br2-jrjbx:Running:10m | nodes: s8zkw-l72fx:NotReady:v1.35.6 x6br2-jrjbx:Ready:v1.34.9
+# +213s machines: s8zkw-l72fx:Running:3m29s x6br2-jrjbx:Deleting:10m | nodes: s8zkw-l72fx:Ready:v1.35.6 x6br2-jrjbx:Ready,SchedulingDisabled:v1.34.9
+# +229s machines: s8zkw-l72fx:Running:3m45s x6br2-jrjbx:Deleting:10m | nodes: s8zkw-l72fx:Ready:v1.35.6 x6br2-jrjbx:Ready,SchedulingDisabled:v1.34.9
+# +244s machines: s8zkw-l72fx:Running:4m | nodes: s8zkw-l72fx:Ready:v1.35.6 `;
+
+/** stand-c2-2026-12-24/04: a full version in version. */
+const FULL = `$ kubectl patch kubernetes -n tenant-c2rec-kube front --type merge -p '{"spec":{"version":"v1.35.6"}}'
+kubernetes.apps.cozystack.io/front patched
+
+$ sleep 30; kubectl get kubernetes -n tenant-c2rec-kube front; kubectl get hr -n tenant-c2rec-kube kubernetes-front -o jsonpath='{.status.conditions[?(@.type=="Ready")].message}{"\\n"}'
+NAME    READY   WORKLOADS   AGE   VERSION
+front   False   True        14m   65807bd208bc
+Helm upgrade failed for release tenant-c2rec-kube/kubernetes-front with chart kubernetes@0.0.0+65807bd208bc: values don't meet the specifications of the schema(s) in the following chart(s):
+kubernetes:
+- at '/version': value must be one of 'v1.35', 'v1.34', 'v1.33', 'v1.32', 'v1.31'
+
+$ kubectl get kamajicontrolplane -n tenant-c2rec-kube
+NAME               VERSION   INITIALIZED   READY   AGE
+kubernetes-front   v1.35.6   true          true    14m`;
+
+/** stand-c2-2026-12-24/04: a v1.34 cluster and a pool without version, ordered in one file. */
+const ONEFILE = `$ cat front.yaml
+apiVersion: apps.cozystack.io/v1alpha1
+kind: Kubernetes
+metadata: {name: front, namespace: tenant-c2rec-kube}
+spec:
+  version: v1.34
+  controlPlane: {replicas: 2}
+---
+apiVersion: apps.cozystack.io/v1alpha1
+kind: KubernetesNodes
+metadata: {name: front-workers, namespace: tenant-c2rec-kube}
+spec:
+  cluster: front
+  minReplicas: 1
+  maxReplicas: 2
+  instanceType: u1.medium
+
+# about a minute later
+$ kubectl get kamajicontrolplane,machinedeployment -n tenant-c2rec-kube
+NAME                                                                VERSION   INITIALIZED   READY   AGE
+kamajicontrolplane.controlplane.cluster.x-k8s.io/kubernetes-front   v1.34.9   false         false   58s
+
+NAME                                                          CLUSTER            AVAILABLE   DESIRED   CURRENT   READY   AVAILABLE   UP-TO-DATE   PHASE       AGE   VERSION
+machinedeployment.cluster.x-k8s.io/kubernetes-front-workers   kubernetes-front   False       1         0         0       0           0            ScalingUp   58s   v1.35.6`;
+
+export const versionsUpgrades: Lesson = {
+  id: `${BLOCK}.versions-upgrades`,
+  block: BLOCK,
+  title: bi('Версии кластеров клиентов и порядок обновления', 'Versions of customers’ clusters and the order of an upgrade'),
+  summary: bi(
+    'Поле `version` принимает только младшую версию из пяти разрешённых. Обновляют сначала кластер, потом каждую группу узлов, и чарт не пускает группу вперёд control plane. Узлы катятся с запасом в одну машину, а группа без явной версии, заказанная одним файлом с кластером, может обогнать его.',
+    'The `version` field takes only a minor version out of five allowed ones. The cluster is upgraded first and then each node pool, and the chart does not let a pool ahead of the control plane. Nodes roll with a surge of one machine, and a pool without an explicit version ordered in one file with its cluster can get ahead of it.',
+  ),
+  introduces: ['cozy.minor-version', 'cozy.pool-version-check', 'cozy.surge-rollout'],
+  uses: ['cozy.cluster-fleet', 'cozy.kubernetes-nodes', 'cozy.kamaji', 'cozy.cluster-api', 'cozy.package-helmrelease', 'cozy.access-level'],
+  tier: 'core',
+  minutes: 25,
+  verifiedVersion: VERIFIED,
+  sources: src([OPS.k8sValues, OPS.k8sVersions, OPS.nodesHelpers, OPS.nodesGroup, OPS.nodesValues, OPS.versionSkew, OPS.capiRollout]),
+  sections: [
+    text(
+      'hook',
+      'Nordline пишет, что его разработчикам нужна возможность Kubernetes `v1.35`, а кластер `front` и его группа узлов `front-workers` работают на `v1.34`. Обновление кластера клиента платформа делает сама, но порядок шагов и проверку результата выбирает платформенная команда. Ошибка в порядке не ломает кластер, а оставляет его наполовину обновлённым, и заметно это становится не сразу.',
+      'Nordline writes that its developers need a Kubernetes `v1.35` feature, while the cluster `front` and its node pool `front-workers` run `v1.34`. The platform upgrades a customer’s cluster by itself, but the order of the steps and the check of the result are the platform team’s choice. A mistake in the order does not break the cluster but leaves it half upgraded, and that does not show at once.',
+      'hook',
+    ),
+    text(
+      'allowed',
+      'Cozystack 1.8.0 разрешает пять [[cozy.minor-version|младших версий]]: `v1.35` (значение по умолчанию), `v1.34`, `v1.33`, `v1.32` и `v1.31`. Чарт превращает их в полные версии `v1.35.6`, `v1.34.9`, `v1.33.13`, `v1.32.13` и `v1.31.14`, поэтому номер исправления выбирает платформа, а не клиент. Полную версию в поле `version` API-сервер принимает, но HelmRelease кластера падает на схеме чарта, и кластер продолжает работать на прежней версии:',
+      'Cozystack 1.8.0 allows five [[cozy.minor-version|minor versions]]: `v1.35` (the default), `v1.34`, `v1.33`, `v1.32` and `v1.31`. The chart turns them into the full versions `v1.35.6`, `v1.34.9`, `v1.33.13`, `v1.32.13` and `v1.31.14`, so the patch number is chosen by the platform, not by the customer. The API server accepts a full version in the `version` field, but the cluster’s HelmRelease fails on the chart schema, and the cluster keeps running its former version:',
+    ),
+    figure('full-out', FULL),
+    text(
+      'full-read',
+      'Приложение `front` стало `Ready=False`, но KamajiControlPlane остался готов на `v1.35.6`. Исправляют это возвратом младшей версии `v1.35`, и через полминуты приложение снова готово.',
+      'The application `front` went `Ready=False`, but the KamajiControlPlane stayed ready on `v1.35.6`. The fix is to return the minor version `v1.35`, and half a minute later the application is ready again.',
+    ),
+    quiz('check-full', 'cozy.q.c2-ver-full'),
+    text(
+      'order',
+      'Kubernetes допускает, чтобы kubelet рабочего узла был старше API-сервера, но не новее его. Поэтому при обновлении сначала поднимают версию кластера, а потом версию каждой группы узлов, и чарт `kubernetes-nodes` следит за этим порядком. [[cozy.pool-version-check|Проверка версии группы]] сравнивает младшую версию группы с версией KamajiControlPlane и отказывает, если группа обгоняет control plane. На эталонной платформе группу попробовали обновить раньше кластера:',
+      'Kubernetes allows a worker’s kubelet to be older than the API server but not newer. So an upgrade moves the cluster’s version first and then the version of each node pool, and the `kubernetes-nodes` chart keeps this order. The [[cozy.pool-version-check|pool version check]] compares the pool’s minor version with the KamajiControlPlane’s version and refuses if the pool leads the control plane. On the reference platform the pool was upgraded before the cluster:',
+    ),
+    figure('ahead-out', AHEAD),
+    text(
+      'ahead-read',
+      'HelmRelease группы стал `Ready=False` с полным объяснением в сообщении, а MachineDeployment остался на `v1.34.9`, так что ни один узел не пересоздавался. Отставать группе можно, и это обычное состояние между двумя шагами обновления.',
+      'The pool’s HelmRelease went `Ready=False` with a full explanation in its message, while the MachineDeployment stayed on `v1.34.9`, so no node was recreated. A pool may lag behind, and that is the normal state between the two steps of an upgrade.',
+    ),
+    quiz('check-order', 'cozy.q.c2-ver-order'),
+    text(
+      'cp',
+      'В правильном порядке первым меняют `version` у приложения `Kubernetes`. Control plane на Kamaji обновляется быстро, потому что Kamaji заменяет поды API-сервера, а не машины: на эталонной платформе API-сервер ответил версией `v1.35.6` через 31\u00a0секунду после заказа.',
+      'In the right order, `version` on the `Kubernetes` application is changed first. A control plane on Kamaji upgrades quickly, because Kamaji replaces API server pods rather than machines: on the reference platform the API server answered with version `v1.35.6` 31 seconds after the order.',
+    ),
+    figure('cp-out', CP),
+    text(
+      'roll',
+      'Затем меняют версию группы, и Cluster API заменяет её узлы [[cozy.surge-rollout|с запасом]]. Чарт задаёт MachineDeployment `maxSurge: 1` и `maxUnavailable: 0`: новая машина создаётся сразу сверх нужного числа, а старый узел закрывается для подов и удаляется только после того, как новый стал Ready. На эталонной платформе группа из одного узла обновилась примерно за четыре минуты, и ни в один момент в кластере не было ноль готовых рабочих узлов:',
+      'Then the pool’s version is changed, and Cluster API replaces its nodes in a [[cozy.surge-rollout|surge rollout]]. The chart gives the MachineDeployment `maxSurge: 1` and `maxUnavailable: 0`: a new machine is created at once on top of the needed number, and an old node is closed to pods and deleted only after the new one has become Ready. On the reference platform a pool of one node upgraded in about four minutes, and at no moment did the cluster have zero ready workers:',
+    ),
+    figure('roll-out', ROLL),
+    text(
+      'roll-room',
+      'Новая машина три с половиной минуты загружалась и входила в кластер, а старый узел всё это время принимал поды. Запас стоит места: для обновления в квоте тенанта и на узлах платформы нужна ещё одна машина группы. Если места нет, обновление встаёт, новая Machine остаётся Pending, и платформенная команда либо освобождает место, либо ставит группе `maxUnavailable: 1`, соглашаясь на время остаться на узел меньше. У группы с GPU `maxUnavailable` по умолчанию равен единице, потому что новой машине может понадобиться тот самый GPU, который держит старая.',
+      'The new machine spent three and a half minutes booting and joining the cluster, and the old node took pods all that time. The surge costs room: the upgrade needs one more machine of the pool in the tenant’s quota and on the platform’s nodes. Without room the upgrade stalls, the new Machine stays Pending, and the platform team either makes room or sets `maxUnavailable: 1` on the pool, accepting one node fewer for a while. A pool with GPUs has `maxUnavailable` set to one by default, because the new machine may need the very GPU the old one holds.',
+    ),
+    text(
+      'onefile',
+      'Проверка группы читает KamajiControlPlane и пропускается, если его ещё нет. Это и есть ловушка заказа одним файлом: группа без поля `version` берёт значение по умолчанию `v1.35`, control plane в момент её рендера ещё не создан, и чарт не находит, с чем сравнить. На эталонной платформе кластер `v1.34` и группа без версии, заказанные вместе, получили control plane `v1.34.9` и MachineDeployment `v1.35.6`:',
+      'The pool check reads the KamajiControlPlane and is skipped if it does not exist yet. That is the trap of an order in one file: a pool without the `version` field takes the default `v1.35`, the control plane has not been created when the pool renders, and the chart finds nothing to compare with. On the reference platform a `v1.34` cluster and a pool without a version, ordered together, got a `v1.34.9` control plane and a `v1.35.6` MachineDeployment:',
+    ),
+    figure('onefile-out', ONEFILE),
+    text(
+      'onefile-fix',
+      'Поэтому версию группы указывают явно, а после любого заказа или обновления кластера проверяют пару версий командой `kubectl get kamajicontrolplane,machinedeployment`. Платформенная команда исправила группу на эталонной платформе одной правкой `version: v1.34`, и через сорок секунд MachineDeployment перешёл на `v1.34.9`. Помните и о правах: группы узлов заказывает и меняет [[cozy.access-level|уровень]] `super-admin` тенанта, а `admin` может заказать кластер, но не его группу, поэтому обновление групп клиента часто делает платформенная команда.',
+      'So the pool’s version is set explicitly, and after any order or upgrade of a cluster the pair of versions is checked with `kubectl get kamajicontrolplane,machinedeployment`. The platform team fixed the pool on the reference platform with one edit, `version: v1.34`, and forty seconds later the MachineDeployment moved to `v1.34.9`. Mind the rights too: node pools are ordered and changed by the tenant’s `super-admin` [[cozy.access-level|level]], while `admin` can order a cluster but not its pool, so the platform team often upgrades a customer’s pools.',
+    ),
+    quiz('check-onefile', 'cozy.q.c2-ver-onefile'),
+    summary(
+      'Поле `version` принимает только младшую версию `v1.31`–`v1.35`, полную версию отклоняет схема чарта, и кластер остаётся на прежней. Сначала обновляют кластер, и control plane на Kamaji переходит на новую версию примерно за полминуты, потом каждую группу: чарт не пускает группу вперёд control plane, а узлы катятся с запасом в одну машину, которой нужно место в квоте. Группе всегда задают версию явно и после работ сверяют версии KamajiControlPlane и MachineDeployment.',
+      'The `version` field takes only a minor version `v1.31`–`v1.35`, a full version is refused by the chart schema, and the cluster stays on its former one. The cluster is upgraded first, and a control plane on Kamaji moves to the new version in about half a minute, then each pool: the chart does not let a pool ahead of the control plane, and nodes roll with a surge of one machine, which needs room in the quota. A pool always gets an explicit version, and after the work the versions of the KamajiControlPlane and MachineDeployment are compared.',
+    ),
+  ],
+};
