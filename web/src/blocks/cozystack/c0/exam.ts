@@ -235,14 +235,16 @@ const stuckTask = (id: string, name: string, file: string): ExamTask => {
     id,
     6,
     bi(
-      `Команда маршрутизации прислала манифест своей базы \`${name}\`: он лежит в домашней папке, в файле \`${file}\`. Отправьте его командой \`kubectl apply -f ${file}\` от имени администратора платформы. База не станет готовой: найдите причину и исправьте заказ так, чтобы база заработала в тенанте \`exam\`. Квоту тенанта не меняйте.`,
-      `The routing team sent the manifest of its \`${name}\` database: it is in your home directory, in the \`${file}\` file. Send it with \`kubectl apply -f ${file}\` as the platform administrator. The database will not become ready: find the cause and fix the order so that the database works in the \`exam\` tenant. Do not change the tenant quota.`,
+      `Команда маршрутизации прислала манифест своей базы \`${name}\`: он лежит в домашней папке, в файле \`${file}\`. Отправьте его командой \`kubectl apply -f ${file}\` от имени администратора платформы. База не станет готовой: найдите причину и исправьте заказ так, чтобы база заработала в тенанте \`exam\`. Квоту тенанта не меняйте. Исправить заказ можно любым способом, в том числе удалить его и отправить исправленный манифест заново: засчитывается готовая база \`${name}\`, а не то, как вы к ней пришли.`,
+      `The routing team sent the manifest of its \`${name}\` database: it is in your home directory, in the \`${file}\` file. Send it with \`kubectl apply -f ${file}\` as the platform administrator. The database will not become ready: find the cause and fix the order so that the database works in the \`exam\` tenant. Do not change the tenant quota. You may fix the order any way you like, including deleting it and sending the corrected manifest again: what counts is a ready \`${name}\` database, not how you got there.`,
     ),
     ['cozy.app-diagnosis', 'cozy.tenant-quota'],
     [
       goal(`${id}-ready`, bi(`База \`${name}\` готова (Ready и \`WorkloadsReady\`), а квота тенанта осталась прежней.`, `The \`${name}\` database is Ready and \`WorkloadsReady\`, and the tenant quota is unchanged.`), (c) => ok(pg(c)) && quotaKept(c), [
         { if: (c) => !pg(c), say: bi(`В пространстве имён \`${NS}\` нет приложения Postgres \`${name}\`: отправьте манифест из файла \`${file}\`.`, `The \`${NS}\` namespace has no Postgres application \`${name}\`: send the manifest from the \`${file}\` file.`) },
         { if: (c) => !!t(c) && !quotaKept(c), say: bi('Квота тенанта `exam` увеличена, а задача просит исправить заказ, не меняя квоту.', 'The quota of tenant `exam` was raised, while the task asks you to fix the order without changing the quota.') },
+        // The bootstrap job keeps the first request: an edited order does not recreate it (live 1.8.0, persona round 24.12.2026).
+        { if: (c) => !!pg(c) && !ok(pg(c)), say: bi('Задание начальной настройки базы создано с запросом из первого манифеста и не пересоздаётся, если поменять ресурсы и снова выполнить `kubectl apply` или `kubectl patch`. Удалите заказ, дождитесь, пока он исчезнет, и отправьте исправленный манифест заново.', 'The database’s initial setup job was created with the request of the first manifest and is not recreated when you change the resources and run `kubectl apply` or `kubectl patch` again. Delete the order, wait until it is gone, and send the corrected manifest again.') },
       ]),
     ],
     { pool: 'stuck' },
