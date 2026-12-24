@@ -10,9 +10,11 @@ import { parse } from 'yaml';
 const KEEP = ['clusterkeycloaks', 'clusterkeycloakrealms', 'keycloakclients', 'keycloakclientscopes', 'keycloakrealmgroups', 'keycloakrealmusers'];
 const dir = process.argv[2];
 if (!dir) throw new Error('usage: node scripts/keycloak-crds.mjs <crd dir>');
+// A string under the key description is documentation; an object there is a
+// property named description (KeycloakClientScope spec.description) and stays.
 const strip = (v) => {
   if (Array.isArray(v)) return v.map(strip);
-  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).filter(([k]) => k !== 'description').map(([k, x]) => [k, strip(x)]));
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).filter(([k, x]) => !(k === 'description' && typeof x === 'string')).map(([k, x]) => [k, strip(x)]));
   return v;
 };
 const files = readdirSync(dir).filter((f) => KEEP.some((k) => f.endsWith(`${k}.yaml`)));
