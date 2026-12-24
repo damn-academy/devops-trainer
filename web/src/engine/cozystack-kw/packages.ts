@@ -81,7 +81,7 @@ export function plannedReleases(sources: Obj[], packages: Obj[]): Planned[] {
     const variant = variantOf(pkg.metadata.name);
     if (!src) {
       // The platform Package renders the platform chart itself (transcript 01: cozy-system/cozystack-platform).
-      if (pkg.metadata.name === 'cozystack.cozystack-platform') out.push({ ns: 'cozy-system', name: 'cozystack-platform', labels: { 'cozystack.io/package': pkg.metadata.name }, spec: { chartRef: { kind: 'ExternalArtifact', name: 'cozystack-cozystack-platform', namespace: 'cozy-system' } }, chart: 'cozy-platform' });
+      if (pkg.metadata.name === 'cozystack.cozystack-platform') out.push({ ns: 'cozy-system', name: 'cozystack-platform', labels: { 'cozystack.io/package': pkg.metadata.name }, spec: { interval: '5m', chartRef: { kind: 'ExternalArtifact', name: 'cozystack-cozystack-platform', namespace: 'cozy-system' } }, chart: 'cozy-platform' });
       continue;
     }
     for (const c of installed(variant)) {
@@ -115,32 +115,42 @@ export function plannedReleases(sources: Obj[], packages: Obj[]): Planned[] {
   return out;
 }
 
+type Kubectl = (args: string[], stdin?: string) => Promise<{ stdout: string; stderr: string; code: number }>;
+
 /** Writes the planned releases that do not exist yet, their namespaces and their Ready status, and the ConfigMap cozystack-version. */
-export async function platformReleases(client: Kube): Promise<void> {
-  const [sources, packages] = await Promise.all([client.get(SOURCES), client.get(PACKAGES)]);
-  // The last applied migration (transcript 01: 65 on 1.8.0).
-  await client.ensure('/api/v1/namespaces/cozy-system/configmaps', { apiVersion: 'v1', kind: 'ConfigMap', metadata: { name: 'cozystack-version', namespace: 'cozy-system' }, data: { version: '65' } });
-  const namespaces = new Set<string>();
-  for (const r of plannedReleases(sources.items ?? [], packages.items ?? [])) {
-    if (!namespaces.has(r.ns)) {
-      namespaces.add(r.ns);
-      await client.ensure('/api/v1/namespaces', { apiVersion: 'v1', kind: 'Namespace', metadata: { name: r.ns, labels: { 'cozystack.io/system': 'true' } } });
+export async function platformReleases(client: Kube, kubectl: Kubectl): Promise<void> {
+  const [sources, packages, existing] = await Promise.all([client.get(SOURCES), client.get(PACKAGES), client.get('/apis/helm.toolkit.fluxcd.io/v2/helmreleases')]);
+  const have = new Set<string>((existing.items ?? []).map((x: Obj) => `${x.metadata.namespace}/${x.metadata.name}`));
+  const todo = plannedReleases(sources.items ?? [], packages.items ?? []).filter((r) => !have.has(`${r.ns}/${r.name}`));
+  for (const r of todo) PREINSTALLED.add(`${r.ns}/${r.name}`);
+  const nsHave = new Set<string>(((await client.get('/api/v1/namespaces')).items ?? []).map((x: Obj) => x.metadata.name));
+  const docs: Obj[] = [
+    // The last applied migration (transcript 01: 65 on 1.8.0).
+    { apiVersion: 'v1', kind: 'ConfigMap', metadata: { name: 'cozystack-version', namespace: 'cozy-system' }, data: { version: '65' } },
+    ...[...new Set(todo.map((r) => r.ns))].filter((ns) => !nsHave.has(ns)).map((ns) => ({ apiVersion: 'v1', kind: 'Namespace', metadata: { name: ns, labels: { 'cozystack.io/system': 'true' } } })),
+  ];
+  // One kubectl call for everything: a request per object costs the tab seconds.
+  await kubectl(['create', '-f', '-'], docs.map((d) => JSON.stringify(d)).join('\n---\n'));
+  await kubectl(['create', '-f', '-'], todo.map((r) => JSON.stringify({ apiVersion: 'helm.toolkit.fluxcd.io/v2', kind: 'HelmRelease', metadata: { name: r.name, namespace: r.ns, labels: r.labels }, spec: r.spec })).join('\n---\n'));
+  const at = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+  const queue = [...todo];
+  let failed: string | undefined;
+  const worker = async () => {
+    for (let r = queue.shift(); r; r = queue.shift()) {
+      const key = `${r.ns}/${r.name}`;
+      const version = `0.0.0+${digest(`${r.chart}/${r.spec.chartRef.name}`)}`;
+      const message = `Helm install succeeded for release ${key}.v1 with chart ${r.chart}@${version}`;
+      await client.merge(`${HR(r.ns, r.name)}/status`, { status: {
+        observedGeneration: 1,
+        conditions: [
+          { type: 'Ready', status: 'True', reason: 'InstallSucceeded', message, lastTransitionTime: at, observedGeneration: 1 },
+          { type: 'Released', status: 'True', reason: 'InstallSucceeded', message, lastTransitionTime: at, observedGeneration: 1 },
+        ],
+        history: [{ action: 'install', apiVersion: 'v2', chartName: r.chart, chartVersion: version, appVersion: '', configDigest: `sha256:${'0'.repeat(64)}`, digest: `sha256:${'0'.repeat(64)}`, firstDeployed: at, lastDeployed: at, name: r.name, namespace: r.ns, status: 'deployed', version: 1 }],
+        lastAppliedRevision: version, lastAttemptedRevision: version, lastAttemptedGeneration: 1, lastAttemptedReleaseAction: 'install',
+      } }).catch((e) => { failed ??= String(e); });
     }
-    const key = `${r.ns}/${r.name}`;
-    PREINSTALLED.add(key);
-    const made = await client.ensure(HR(r.ns), { apiVersion: 'helm.toolkit.fluxcd.io/v2', kind: 'HelmRelease', metadata: { name: r.name, namespace: r.ns, labels: r.labels }, spec: r.spec });
-    // An existing release (the root tenant's own, say) stays the helm emulator's.
-    if (!made) { PREINSTALLED.delete(key); continue; }
-    const at = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
-    const version = `0.0.0+${digest(`${r.chart}/${r.spec.chartRef.name}`)}`;
-    const message = `Helm install succeeded for release ${key}.v1 with chart ${r.chart}@${version}`;
-    await client.merge(`${HR(r.ns, r.name)}/status`, { status: {
-      observedGeneration: made.metadata?.generation ?? 1,
-      conditions: [
-        { type: 'Ready', status: 'True', reason: 'InstallSucceeded', message, lastTransitionTime: at, observedGeneration: made.metadata?.generation ?? 1 },
-        { type: 'Released', status: 'True', reason: 'InstallSucceeded', message, lastTransitionTime: at, observedGeneration: made.metadata?.generation ?? 1 },
-      ],
-      history: [{ name: r.name, namespace: r.ns, version: 1, status: 'deployed', chartName: r.chart, chartVersion: version, firstDeployed: at, lastDeployed: at }],
-    } });
-  }
+  };
+  await Promise.all(Array.from({ length: 6 }, worker));
+  if (failed) throw new Error(`release status: ${failed}`);
 }

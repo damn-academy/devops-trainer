@@ -269,7 +269,7 @@ export async function bootCozystack(o: BootOptions): Promise<CozystackTab> {
   if (o.restore && Object.hasOwn(o.restore.parts, 'e4-service-accounts')) await saState.load(o.restore.parts['e4-service-accounts']);
   const extensions = startExtensions({ client, kubectl, log, stepMs: o.stepMs });
   // The package operator's status (reconciliation succeeded), written once: nothing in the tab changes packages.
-  if (bundle.packages && !o.restore) void packageStatuses(client).then(() => platformReleases(client)).then(() => mark('package statuses and releases written'), (e) => log(`packages: ${(e as Error).message}`));
+  if (bundle.packages && !o.restore) void Promise.all([packageStatuses(client), platformReleases(client, kubectl)]).then(() => mark('package statuses and releases written'), (e) => log(`packages: ${(e as Error).message}`));
   if (o.restore) mark('saved state restored');
 
   return {
