@@ -18,6 +18,10 @@
 // the processes' cgroups with memory.max and memory.high along their paths.
 // The "three quiet minutes" start at the last change of that checksum or the
 // last OOM kill, whichever is later.
+// A fourth field is 1 when all three processes run and 0 while the watchdog
+// is restarting one; such lines are skipped, and the baseline checksum is the
+// first line with all three running, so a process caught mid-restart is not
+// taken for a change of limits.
 
 import { bi, type Bi } from '../../../core/i18n';
 import type { Facts } from '../../../core/types';
@@ -50,8 +54,10 @@ const SETUP = [
   'lab-break app >/dev/null',
   `cat > ${LOGGER} <<'DT_EOF'
 while :; do
-  sig=$(${GROUPS.replace(/\n/g, '\n  ')} | md5sum | cut -c1-8)
-  echo "$(date +%s) $(awk '/^oom_kill / { print $2 }' /proc/vmstat) $sig" >> ${LOG}
+  groups=$(${GROUPS.replace(/\n/g, '\n  ')})
+  sig=$(echo "$groups" | md5sum | cut -c1-8)
+  echo "$groups" | grep -q '^@proc [a-z]* -$' && ok=0 || ok=1
+  echo "$(date +%s) $(awk '/^oom_kill / { print $2 }' /proc/vmstat) $sig $ok" >> ${LOG}
   sleep 10
 done
 DT_EOF`,
@@ -65,7 +71,7 @@ const PROBES: LabProbe[] = [
     cmd: `echo "@now $(date +%s)"
 ${GROUPS}
 tail -n 60 ${LOG} 2>/dev/null | sed 's/^/@log /'
-echo "@first $(head -n 1 ${LOG} 2>/dev/null)"
+echo "@first $(awk 'NF < 4 || $4 == 1' ${LOG} 2>/dev/null | head -n 1)"
 echo "@notes $(grep -c '[^[:space:]]' ${NOTES} 2>/dev/null || echo 0)"`,
   },
 ];
@@ -86,7 +92,11 @@ function parse(f: Facts): App {
   for (const m of text.matchAll(/^@proc (\S+) (\S+)$/gm)) procs[m[1]] = m[2];
   const groups = new Map<string, { max: number; high: number }>();
   for (const m of text.matchAll(/^@g (\S+) (\S*) ?(\S*)$/gm)) groups.set(m[1], { max: num(m[2]), high: num(m[3]) });
-  const log = [...text.matchAll(/^@log (\d+) (\d+) (\S+)$/gm)].map((m) => ({ t: Number(m[1]), oom: Number(m[2]), sig: m[3] }));
+  // Lines written while a killed process waited for the watchdog (field 4 is 0)
+  // carry the signature of a missing process, not of a limit change: skip them.
+  const log = [...text.matchAll(/^@log (\d+) (\d+) (\S+)(?: ([01]))?$/gm)]
+    .filter((m) => m[4] !== '0')
+    .map((m) => ({ t: Number(m[1]), oom: Number(m[2]), sig: m[3] }));
   return { now: Number(tag(f, 'app', 'now')) || 0, procs, groups, log, firstSig: tag(f, 'app', 'first').split(' ')[2] ?? '' };
 }
 
