@@ -235,6 +235,9 @@ function caseOk(r: string, g: string, first: boolean): boolean {
 export function checkGap(typed: string, answer: string, variants: readonly string[] = []): 'ok' | 'typo' | 'wrong' {
   const x = normalise(typed).replace(/[.,!?;:]+$/, '');
   for (const a of [answer, ...variants]) if (x === normalise(a)) return 'ok';
+  // "cannot" and "can not" are the full forms of can't: the same words, written out.
+  const cant = (w: string) => w.replace(/\bcan ?not\b/g, "can't");
+  if ([answer, ...variants].some((a) => cant(x) === cant(normalise(a)))) return 'ok';
   // "Id" for "I'd": the short form is heard, only the apostrophe is missing, as in the dictation.
   if ([answer, ...variants].some((a) => normalise(a).includes("'") && x.replace(/'/g, '') === normalise(a).replace(/'/g, ''))) return 'typo';
   // Another form of the same verb ("is pour in" for "is poured in") is the grammar slip the task

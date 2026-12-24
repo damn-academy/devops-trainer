@@ -83,6 +83,8 @@ describe('gap and dictation checks for guesses', () => {
     expect(checkGap('can have left yet', 'can’t have left yet')).toBe('wrong');
     expect(checkGap('maybe', 'may be')).toBe('wrong');
     expect(checkGap('cant be', 'can’t be')).toBe('typo');
+    expect(checkGap('can not be', 'can’t be')).toBe('ok');
+    expect(checkGap('cannot have left yet', 'can’t have left yet')).toBe('ok');
     expect(checkGap('must bee', 'must be')).toBe('typo');
   });
 
