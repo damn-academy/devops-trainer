@@ -120,12 +120,17 @@ export interface Reconciled {
 }
 
 /** buildHelmReleaseSpec with the operator's default flags (cmd/cozystack-operator/main.go:123–141: interval 5m, retry 30s, timeouts 10m, history 5). */
-function releaseSpec(artifact: string): Obj {
+function releaseSpec(artifact: string, install: Obj = {}): Obj {
+  const exprs: Obj[] = install.healthCheckExprs ?? [];
+  // config.ResolveWaitStrategy: health expressions imply the poller when no strategy is named.
+  const wait = install.waitStrategy || (exprs.length ? 'poller' : '');
   return {
     interval: '5m0s', maxHistory: 5,
     chartRef: { kind: 'ExternalArtifact', name: artifact, namespace: 'cozy-system' },
     install: { timeout: '10m0s', strategy: { name: 'RetryOnFailure', retryInterval: '30s' } },
-    upgrade: { timeout: '10m0s', strategy: { name: 'RetryOnFailure', retryInterval: '30s' } },
+    upgrade: { timeout: '10m0s', strategy: { name: 'RetryOnFailure', retryInterval: '30s' }, ...(install.upgradeCRDs ? { crds: install.upgradeCRDs } : {}) },
+    ...(exprs.length ? { healthCheckExprs: exprs } : {}),
+    ...(wait ? { waitStrategy: { name: wait } } : {}),
   };
 }
 
@@ -181,7 +186,7 @@ export function reconcilePackage(pkg: Obj, sources: Map<string, Obj>, packages: 
     const { name: release, namespace } = releaseOf(c);
     const labels: Obj = { 'cozystack.io/package': name };
     if (c.install.privileged) labels['cozystack.io/privileged'] = 'true';
-    const spec = releaseSpec(`${dash(src.metadata.name)}-${dash(variant.name)}-${dash(c.name)}`);
+    const spec = releaseSpec(`${dash(src.metadata.name)}-${dash(variant.name)}-${dash(c.name)}`, c.install);
     if (src.metadata.annotations?.[SKIP_VALUES] !== 'true') spec.valuesFrom = [{ kind: 'Secret', name: 'cozystack-values' }];
     const values = pkg.spec?.components?.[c.name]?.values;
     if (values !== undefined && values !== null) spec.values = values;
@@ -255,7 +260,7 @@ export const BOOT_PENDING = new Set<string>();
 type Kubectl = (args: string[], stdin?: string) => Promise<{ stdout: string; stderr: string; code: number }>;
 
 const stable = (v: unknown): string => JSON.stringify(v, (_k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1))) : x));
-const MANAGED_SPEC = ['interval', 'maxHistory', 'chartRef', 'install', 'upgrade', 'valuesFrom', 'values', 'dependsOn'];
+const MANAGED_SPEC = ['interval', 'maxHistory', 'chartRef', 'install', 'upgrade', 'valuesFrom', 'values', 'dependsOn', 'healthCheckExprs', 'waitStrategy'];
 /** The merge patch that brings an existing release to the desired one (createOrUpdateHelmRelease), or undefined when nothing differs. */
 export function releasePatch(existing: Obj, want: Desired, owner: Obj): Obj | undefined {
   const spec: Obj = {};
