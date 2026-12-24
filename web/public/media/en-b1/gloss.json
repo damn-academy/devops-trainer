@@ -476,6 +476,7 @@
     "platform": {"pos": "noun", "meaning": "the part of a station where you get on and off a train", "ru": "платформа"},
     "play": {"pos": "verb", "meaning": "to have fun; or to make music on an instrument", "ru": "играть"},
     "please": {"pos": "adverb", "meaning": "a word you add to make a request polite", "ru": "пожалуйста"},
+    "porch": {"pos": "noun", "meaning": "a small covered area at the entrance of a building", "ru": "крыльцо с навесом, тамбур"},
     "porto": {"pos": "name", "meaning": "a city in the north of Portugal", "ru": "Порту"},
     "portugal": {"pos": "name", "meaning": "a country in south-west Europe", "ru": "Португалия"},
     "portuguese": {"pos": "adjective", "meaning": "from Portugal; (noun) the language of Portugal", "ru": "португальский"},

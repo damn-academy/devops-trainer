@@ -2436,7 +2436,7 @@
       "lines": [
         {
           "voice": "george",
-          "text": "Marta, there's a box by the door with no name on it. It must be from Paolo, because it has his tape on it. It can't be the shades, though: they're far too heavy. It might be the samples for Nina. The courier must have come very early."
+          "text": "Sara, there's a box by the door with no name on it. It must be from Paolo, because it has his tape on it. It can't be the shades, though: this box is far too light. It might be the samples for Nina. The courier must have come very early."
         }
       ]
     },
@@ -2459,11 +2459,11 @@
       "lines": [
         {
           "voice": "emma",
-          "text": "She might be stuck in traffic.",
+          "text": "She might be stuck in traffic, but I'm not sure.",
           "speed": 0.88,
           "chunks": [
-            "She might be",
-            "stuck in traffic."
+            "She might be stuck in traffic,",
+            "but I'm not sure."
           ]
         }
       ]
@@ -2581,7 +2581,7 @@
         {
           "voice": "george",
           "speed": 0.9,
-          "text": "It must be from Paolo. It has the glass supplier's tape on it."
+          "text": "It must be from Paolo. It has the supplier's tape on it."
         }
       ]
     },
@@ -2681,7 +2681,7 @@
         {
           "voice": "george",
           "speed": 0.9,
-          "text": "Yes, let's. They can't have got wet, because the box was under the roof."
+          "text": "Yes, let's. They can't have got wet, because the box was in the porch."
         }
       ]
     },
@@ -2753,7 +2753,7 @@
       "lines": [
         {
           "voice": "george",
-          "text": "neat. Whoever wrote this must be very neat."
+          "text": "neat. The handwriting was so neat that it couldn't be Tom's."
         }
       ]
     },

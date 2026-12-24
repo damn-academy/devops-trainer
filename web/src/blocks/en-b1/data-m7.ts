@@ -18,25 +18,26 @@ import type { LexItem } from '../../engine/lang/lexicon';
 import type { ParticleMeaning, PhrasalVerb } from '../../engine/lang/phrasal';
 import type { WriteTask } from '../../engine/lang/write';
 import type { Scenario } from '../../engine/trainers/scenario';
+import { PP as DEDUCTION_PP } from '../../engine/lang/deduction';
 
 export const WORDS_M7: LexItem[] = [
   { id: 'guess#not-sure', word: 'guess', pos: 'verb', forms: ['guessed', 'guessing', 'guesses'], meaning: 'to try to give an answer when you do not know it for sure', example: 'We spent two hours guessing who had left the cake.', audio: 'word-guess', ru: 'гадать, угадывать' },
-  { id: 'theory#idea', word: 'theory', pos: 'noun', forms: ['theories'], meaning: 'an idea that tries to explain why something happened, but is not proved', example: 'When the others arrived, everybody had a theory.', audio: 'word-theory', ru: 'версия, предположение' },
+  { id: 'theory#idea', word: 'theory', pos: 'noun', forms: ['theories'], meaning: 'an idea that tries to explain why something happened, but has not been proved', example: 'When the others arrived, everybody had a theory.', audio: 'word-theory', ru: 'версия, предположение' },
   { id: 'notice#see', word: 'notice', pos: 'verb', forms: ['noticed', 'noticing', 'notices'], meaning: 'to see, hear or feel something and become aware of it', example: 'Then Priya noticed the box.', audio: 'word-notice', ru: 'заметить' },
   { id: 'clue#sign', word: 'clue', pos: 'noun', forms: ['clues'], meaning: 'a sign or a piece of information that helps you find the answer to a question', example: 'The wet umbrella was the clue we had missed.', audio: 'word-clue', ru: 'улика, подсказка' },
   { id: 'mystery#unknown', word: 'mystery', pos: 'noun', forms: ['mysteries'], meaning: 'something strange that nobody can explain or understand', example: 'By ten o’clock we still hadn’t solved the mystery.', audio: 'word-mystery', ru: 'загадка, тайна' },
   { id: 'solve#answer', word: 'solve', pos: 'verb', forms: ['solved', 'solving', 'solves'], meaning: 'to find the answer to a problem or a mystery', example: 'Nobody could solve the mystery of the cake.', audio: 'word-solve', ru: 'решить, разгадать' },
   { id: 'handwriting#pen', word: 'handwriting', pos: 'noun, uncountable', meaning: 'the way a person writes letters and words with a pen', example: 'The handwriting on the note was small and very neat.', audio: 'word-handwriting', ru: 'почерк' },
-  { id: 'neat#tidy', word: 'neat', pos: 'adjective', forms: ['neater', 'neatest'], meaning: 'tidy and done with care', example: 'Whoever wrote this must be very neat.', audio: 'word-neat', ru: 'аккуратный' },
+  { id: 'neat#tidy', word: 'neat', pos: 'adjective', forms: ['neater', 'neatest'], meaning: 'tidy and done with care; (about a person) liking to keep things tidy', example: 'The handwriting was so neat that it couldn’t be Tom’s.', audio: 'word-neat', ru: 'аккуратный' },
   { id: 'bakery#bread', word: 'bakery', pos: 'noun', forms: ['bakeries'], meaning: 'a shop where bread and cakes are made and sold', example: 'The box came from the bakery across the road.', audio: 'word-bakery', ru: 'пекарня' },
   { id: 'certain#sure', word: 'certain', pos: 'adjective', meaning: 'completely sure, with no doubt', example: 'I’m not certain, but I think it was the director.', audio: 'word-certain', ru: 'уверенный' },
 ];
 
 export const PARTICLES_M7: ParticleMeaning[] = [
   { id: 'out-answer', particle: 'out', meaning: 'out into the open: the answer or the truth becomes clear', motion: 'out' },
-  { id: 'out-remove', particle: 'out', meaning: 'out of the list: it is not possible any more', motion: 'empty' },
+  { id: 'out-remove', particle: 'out', meaning: 'off the list: it is not possible any more', motion: 'empty' },
   { id: 'into-inside', particle: 'into', meaning: 'into a question: you look inside it for the facts', motion: 'in' },
-  { id: 'across-chance', particle: 'across', meaning: 'across your way: you find it by chance', motion: 'away' },
+  { id: 'across-chance', particle: 'across', meaning: 'across your path: you find it by chance', motion: 'away' },
   { id: 'away-secret', particle: 'away', meaning: 'away from you: a secret gets out', motion: 'away' },
   { id: 'up-whole', particle: 'up', meaning: 'up to a whole: the facts fit together', motion: 'up' },
 ];
@@ -49,7 +50,7 @@ export const PHRASAL_M7: PhrasalVerb[] = [
   { verb: 'look into', meaning: 'into-inside', gloss: 'to try to find out the facts about something', example: 'The manager promised to look into the problem.' },
   { verb: 'come across', meaning: 'across-chance', gloss: 'to find something or meet someone by chance', example: 'I came across an old photo in a drawer.' },
   { verb: 'give away', meaning: 'away-secret', gloss: 'to show a secret or a feeling without wanting to', example: 'In the end, her wet umbrella gave her away.' },
-  { verb: 'add up', meaning: 'up-whole', gloss: 'to seem true or make sense, often in "it doesn’t add up"', example: 'His story doesn’t add up: the bakery was closed at six.' },
+  { verb: 'add up', meaning: 'up-whole', gloss: 'to seem true or make sense, often in “it doesn’t add up”', example: 'His story doesn’t add up: the bakery was closed at six.' },
 ];
 
 /** The phrasal verbs as word cards, so they come back in reviews like the words of the story. */
@@ -61,7 +62,7 @@ export const PHRASAL_WORDS_M7: LexItem[] = [
   { id: 'look-into#find-facts', word: 'look into', pos: 'phrasal verb', forms: ['looked into', 'looking into', 'looks into'], meaning: 'to try to find out the facts about something', example: 'The manager promised to look into the problem.', audio: 'word-look-into', ru: 'разобраться, выяснить' },
   { id: 'come-across#find', word: 'come across', pos: 'phrasal verb', forms: ['came across', 'coming across', 'comes across'], meaning: 'to find something or meet someone by chance', example: 'I came across an old photo in a drawer.', audio: 'word-come-across', ru: 'наткнуться, случайно найти' },
   { id: 'give-away#reveal', word: 'give away', pos: 'phrasal verb', forms: ['gave away', 'given away', 'giving away', 'gives away'], meaning: 'to show a secret or a feeling without wanting to', example: 'In the end, her wet umbrella gave her away.', audio: 'word-give-away', ru: 'выдать (секрет)' },
-  { id: 'add-up#make-sense', word: 'add up', pos: 'phrasal verb', forms: ['added up', 'adding up', 'adds up'], meaning: 'to seem true or make sense, often in "it doesn’t add up"', example: 'His story doesn’t add up: the bakery was closed at six.', audio: 'word-add-up', ru: 'сходиться, складываться' },
+  { id: 'add-up#make-sense', word: 'add up', pos: 'phrasal verb', forms: ['added up', 'adding up', 'adds up'], meaning: 'to seem true or make sense, often in “it doesn’t add up”', example: 'His story doesn’t add up: the bakery was closed at six.', audio: 'word-add-up', ru: 'сходиться, складываться' },
 ];
 
 export const PHRASAL_SENTENCES_M7: { text: string; answers: string[] }[] = [
@@ -79,14 +80,14 @@ export const PHRASAL_SENTENCES_M7: { text: string; answers: string[] }[] = [
 // with contractions written out (can't → cannot, mustn't → must not, 've →
 // have), as grade.ts replyText makes it.
 const u = (ru: string, en: string, re: RegExp[], raw: RegExp[] = []) => ({ label: { ru, en }, re, raw });
-/** Past participles after have in a guess about the past. */
-const PP = String.raw`(been|gone|done|seen|known|left|forgotten|taken|come|got|had|made|lost|bought|eaten|written|heard|found|met|sent|broken|stolen|told|said|put|given|brought|arrived|missed|\w+ed|\w+en)`;
+/** Past participles after have in a guess about the past (shared with the slip detector). */
+const PP = DEDUCTION_PP;
 /** A sure guess about now: he must be, it must mean, it has to be. */
-export const MUST_NOW = /\b(must\s+(?!not\b|have\s)[a-z]+|(has|have|has got|have got)\s+to\s+be)\b/;
+export const MUST_NOW = /(?<!\b(i|we|you)\s)\b(must\s+(?!not\b|have\s)[a-z]+|(has|have|has got|have got|\w+'s got)\s+to\s+be)\b|\byou\s+must\s+be\b/;
 /** A guess about now that you are not sure of: it might be, she may know, it could be. */
-export const MAYBE_NOW = /\b(might|may|could)\s+(not\s+)?(?!have\s)(be|know|need|want|mean|belong|live|work|like|come|have|[a-z]+)\b/;
+export const MAYBE_NOW = /(?<!\b(i|we|you)\s)\b(might|may|could)\s+(?:not\s+(?!have\s)|(?!not\s|have\s|i\s|we\s|you\s|see\b|hear\b|feel\b|smell\b|tell\b|find\b))[a-z]+\b/;
 /** Impossible now: it can't be, it couldn't be. */
-export const CANT_NOW = /\b(cannot|could not)\s+(?!have\s)(be|know|mean|belong|[a-z]+)\b/;
+export const CANT_NOW = /(?<!\b(i|we|you)\s)\b(cannot|could not)\s+(?!have\s)[a-z]+\b/;
 /** A sure guess about the past: they must have come, he must've left. */
 export const MUST_PAST = new RegExp(String.raw`\bmust\s+have\s+${PP}\b`);
 /** A guess about the past that you are not sure of: he might have sent, she may have missed, it could have been. */
@@ -96,11 +97,13 @@ export const CANT_PAST = new RegExp(String.raw`\b(cannot|could not)\s+have\s+${P
 /** Any guess with a modal, now or in the past. */
 export const ANY_GUESS = [MUST_NOW, MAYBE_NOW, CANT_NOW, MUST_PAST, MAYBE_PAST, CANT_PAST];
 /** The same for the replies a learner pastes without an AI: lower case, straight apostrophes. */
-const GUESS_SELF = /\b(must|might|may|could|can't|cannot|couldn't)\s+(not\s+)?(have\s+)?[a-z]+/;
+const GUESS_SELF = /(?<!\b(i|we|you)\s)\b(must|might|may|could|can't|cannot|couldn't)\s+(not\s+)?(?!have\s)(?!i\b|we\b|you\b)[a-z]+/;
+/** A guess about the past in the replies a learner pastes without an AI. */
+const GUESS_PAST_SELF = /\b(must|might|may|could|can't|cannot|couldn't)\s+(not\s+)?have\s+[a-z]+/;
 
 export const DIALOGUE_M7: DialogueLine[] = [
   { clip: 'dlg-m7-01', speaker: 'marta', text: 'George, whose is this box by the door? There’s no name on it.' },
-  { clip: 'dlg-m7-02', speaker: 'george', text: 'It must be from Paolo. It has the glass supplier’s tape on it.', keys: ['paolo', 'supplier', 'tape'], units: [
+  { clip: 'dlg-m7-02', speaker: 'george', text: 'It must be from Paolo. It has the supplier’s tape on it.', keys: ['paolo', 'supplier', 'tape'], units: [
     u('уверенная догадка о настоящем: must + be (it must be from Paolo)', 'a sure guess about now: must + be (it must be from Paolo)', [MUST_NOW]),
   ] },
   { clip: 'dlg-m7-03', speaker: 'marta', text: 'But Paolo said the shades wouldn’t come until Thursday.' },
@@ -120,7 +123,7 @@ export const DIALOGUE_M7: DialogueLine[] = [
     u('уверенная догадка о прошлом: must + have + третья форма (the courier must have come)', 'a sure guess about the past: must + have + past participle (the courier must have come)', [MUST_PAST]),
   ] },
   { clip: 'dlg-m7-11', speaker: 'marta', text: 'Then the samples might be wet. Shall we open it?' },
-  { clip: 'dlg-m7-12', speaker: 'george', text: 'Yes, let’s. They can’t have got wet, because the box was under the roof.', keys: ['wet', 'roof', 'open'], units: [
+  { clip: 'dlg-m7-12', speaker: 'george', text: 'Yes, let’s. They can’t have got wet, because the box was in the porch.', keys: ['wet', 'porch', 'open'], units: [
     u('невозможное в прошлом: can’t + have + третья форма (they can’t have got wet)', 'impossible in the past: can’t + have + past participle (they can’t have got wet)', [CANT_PAST]),
   ] },
 ];
@@ -151,7 +154,8 @@ export const MISSING_SCENARIO: Scenario = {
   maxTurns: 8,
   minTurns: 3,
   selfNeeds: [
-    { label: bi('догадка с must, might, may, could или can’t', 'a guess with must, might, may, could or can’t'), re: GUESS_SELF },
+    { label: bi('догадка о настоящем с must, might, may, could или can’t', 'a guess about now with must, might, may, could or can’t'), re: GUESS_SELF },
+    { label: bi('догадка о прошлом: модальный глагол, have и третья форма', 'a guess about the past: a modal, have and the past participle'), re: GUESS_PAST_SELF },
   ],
 };
 
@@ -159,7 +163,7 @@ export const MISSING_SCENARIO: Scenario = {
 export const PARTY_SCENARIO: Scenario = {
   id: 'en-b1.after-party',
   title: bi('Чьё это?', 'Whose is this?'),
-  task: bi('Вчера у вас с соседкой по квартире Лизой были гости. Утром Лиза нашла три забытые вещи: синий шарф, ключ от велосипедного замка и зарядку для телефона. Вы помните вот что: Ана приехала на велосипеде; Том весь вечер жаловался, что у него садится телефон; Кейт ушла первой, когда пошёл снег, а Кейт всегда носит синее. Лиза спрашивает, чьё это. Стройте догадки и объясняйте их: чья вещь наверняка, чья может быть, а чья исключена.', 'Yesterday you and your flatmate Liz had friends round. In the morning Liz found three things left behind: a blue scarf, the key of a bike lock and a phone charger. This is what you remember: Ana came by bike; Tom complained all evening that his phone was running out of battery; Kate left first, when it started to snow, and Kate always wears blue. Liz asks whose things these are. Guess and give your reasons: whose things they must be, whose they might be and whose they can’t be.'),
+  task: bi('Вчера у вас с соседкой по квартире Лизой были гости. Утром Лиза нашла три забытые вещи: синий шарф, ключ от велосипедного замка и зарядку для телефона. Вы помните вот что: Ана приехала на велосипеде; Том весь вечер жаловался, что у него садится телефон; Кейт ушла первой, когда пошёл снег, и она всегда носит синее. Лиза спрашивает, чьё это. Стройте догадки и объясняйте их: скажите, чья вещь наверняка, чьей она может быть и чьей быть не может.', 'Yesterday you and your flatmate Liz had friends round. In the morning Liz found three things left behind: a blue scarf, a bike lock key and a phone charger. This is what you remember: Ana came by bike; Tom complained all evening that his phone was running out of battery; Kate left first, when it started to snow, and Kate always wears blue. Liz asks whose things these are. Guess and give your reasons: whose things they must be, whose they might be and whose they can’t be.'),
   character: 'Liz, the learner’s cheerful flatmate in her late twenties, tidying up after the party with a cup of coffee. She holds up each thing and asks whose it is.',
   goal: 'Hold up the three things one by one and ask whose each one might be, so the learner guesses with must, might/may/could and can’t and gives reasons. The facts the learner knows: Ana came by bike; Tom’s phone was running out of battery all evening; Kate left first, when it started to snow, and she always wears blue. Once, suggest a person the clues rule out (Could the bike key be Tom’s? He came by bus), so the learner has to say “It can’t be Tom’s”. Once, ask about the past (How did Kate go home without her scarf?), so the learner says something like “She must have forgotten it because she left in a hurry”.',
   limits: 'Level B1: everyday home vocabulary, sentences of up to 15 words, no idioms beyond common ones. Use modals of deduction naturally in your own turns.',
@@ -178,7 +182,8 @@ export const PARTY_SCENARIO: Scenario = {
   maxTurns: 8,
   minTurns: 3,
   selfNeeds: [
-    { label: bi('догадка с must, might, may, could или can’t', 'a guess with must, might, may, could or can’t'), re: GUESS_SELF },
+    { label: bi('догадка о настоящем с must, might, may, could или can’t', 'a guess about now with must, might, may, could or can’t'), re: GUESS_SELF },
+    { label: bi('догадка о прошлом: модальный глагол, have и третья форма', 'a guess about the past: a modal, have and the past participle'), re: GUESS_PAST_SELF },
   ],
 };
 
@@ -198,8 +203,8 @@ export const WRITE_GUESS: WriteTask = {
   cefr: 'B1',
   title: bi('Что, должно быть, случилось', 'What must have happened'),
   brief: bi(
-    'Выберите одну из двух ситуаций и напишите по-английски сообщение от 60 до 120 слов, в котором вы строите догадки о том, что случилось. Первая ситуация рабочая: вы вернулись с обеда, а на вашем столе лежит маленькая коробка с красной лентой и запиской «Thank you for everything! — A.». Вы знаете, что Анна из бухгалтерии в пятницу ушла из компании, что Алекс из техподдержки на прошлой неделе починил ваш ноутбук, а Анна весь год сидела рядом с вами. Напишите коллеге, кто, по-вашему, оставил коробку и почему. Вторая ситуация домашняя: вы вернулись домой, окно на кухне открыто, на полу грязные следы маленьких лап, а пакет с рыбой на столе пуст. Напишите соседке по квартире, что, по-вашему, случилось. В обеих ситуациях скажите, в чём вы почти уверены, что возможно и что исключено, и объясните догадки уликами.',
-    'Choose one of two situations and write a message in English, 60 to 120 words, guessing what happened. Situation one is at work: you come back from lunch and find a small box with a red ribbon on your desk and a note: “Thank you for everything! — A.” You know that Anna from accounts left the company on Friday, that Alex from IT support fixed your laptop last week, and that Anna sat next to you all year. Write to a colleague who you think left the box and why. Situation two is at home: you come home to find the kitchen window open, small muddy paw prints on the floor and an empty fish bag on the table. Write to your flatmate what you think happened. In both, say what you are almost sure of, what is possible and what is ruled out, and back up your guesses with the clues.',
+    'Выберите одну из двух ситуаций и напишите по-английски сообщение от 60 до 120\u00a0слов, в котором вы строите догадки о том, что случилось. Первая ситуация рабочая: вы вернулись с обеда, а на вашем столе лежит маленькая коробка с красной лентой и запиской «Thank you for everything! — A.». Вы знаете, что Анна из бухгалтерии в пятницу ушла из компании, что Алекс из техподдержки на прошлой неделе починил ваш ноутбук и что Анна весь год сидела рядом с вами. Напишите коллеге, кто, по-вашему, оставил коробку и почему. Вторая ситуация домашняя: вы вернулись домой, окно на кухне открыто, на полу грязные следы маленьких лап, а пакет с рыбой на столе пуст. Напишите соседке по квартире, что, по-вашему, случилось. В обеих ситуациях скажите, в чём вы почти уверены, что возможно и что исключено, и объясните догадки уликами. Нужны хотя бы одна догадка о том, что происходит сейчас (it might still be in the flat), и одна о том, что уже случилось (it must have come in through the window).',
+    'Choose one of two situations and write a message in English, 60 to 120 words, guessing what happened. Situation one is at work: you come back from lunch and find a small box with a red ribbon on your desk and a note: “Thank you for everything! — A.” You know that Anna from accounts left the company on Friday, that Alex from IT support fixed your laptop last week, and that Anna sat next to you all year. Write to a colleague who you think left the box and why. Situation two is at home: you come home to find the kitchen window open, small muddy paw prints on the floor, and the bag of fish you left on the table is empty. Write to your flatmate and say what you think happened. In both, say what you are almost sure of, what is possible and what is ruled out, and back up your guesses with the clues. Include at least one guess about now (it might still be in the flat) and one about what has already happened (it must have come in through the window).',
   ),
   what: 'a short message by a B1 learner of English speculating about what happened from a few clues, with modals of deduction about the present and the past',
   minWords: 60,
@@ -220,14 +225,44 @@ export const WRITE_GUESS: WriteTask = {
   },
 };
 
+/** A short description of a photo with guesses, for the lesson "How sure are you?". */
+export const WRITE_PHOTO: WriteTask = {
+  id: 'en-b1.write.photo',
+  cefr: 'B1',
+  title: bi('Догадки по фотографии', 'Guesses about a photo'),
+  brief: bi(
+    'Опишите по-английски фотографию, от 30 до 60\u00a0слов. На снимке мужчина стоит на автобусной остановке под дождём. В одной руке у него букет цветов, в другой коробка с тортом, и он то и дело смотрит на часы. Скажите, что на снимке, по-вашему, происходит, кто этот человек и куда он идёт. Нужны хотя бы одна догадка с модальным глаголом и одно выражение для описания картинки: It looks like, It looks as if, He seems to be или Judging by.',
+    'Describe a photo in English, 30 to 60 words. In the photo a man is standing at a bus stop in the rain. He is holding flowers in one hand and a cake box in the other, and he keeps looking at his watch. Say what you think is happening, who the man is and where he is going. Use at least one guess with a modal and one expression for describing a picture: It looks like, It looks as if, He seems to be or Judging by.',
+  ),
+  what: 'a short description of a photo by a B1 learner of English (a man at a bus stop in the rain with flowers and a cake, looking at his watch), with guesses using modals and phrases like it looks like and judging by',
+  minWords: 30,
+  maxWords: 60,
+  words: ['looks like', 'looks as if', 'seems to be', 'judging by', 'probably', 'must', 'might', 'can’t'],
+  watch: 'deduction',
+  needs: [
+    u('догадка с модальным глаголом (he must be going to a party, he might be late)', 'a guess with a modal (he must be going to a party, he might be late)', [MUST_NOW, MAYBE_NOW, CANT_NOW, MUST_PAST, MAYBE_PAST, CANT_PAST]),
+    u('выражение для картинки: it looks like, it looks as if, he seems to be, judging by', 'a phrase for a picture: it looks like, it looks as if, he seems to be, judging by', [/\b(looks?\s+like|looks?\s+as\s+(if|though)|seems?\s+to|judging\s+(by|from))\b/]),
+  ],
+  rubric: {
+    id: 'write-photo',
+    title: bi('Рубрика описания фотографии', 'Photo description rubric'),
+    pass: 2,
+    criteria: [
+      crit('task', 'Догадки опираются на то, что видно на снимке', 'The guesses rest on what the photo shows', [['Догадок нет или они не связаны со снимком', 'No guesses, or guesses that have nothing to do with the photo'], ['Одна догадка без опоры на снимок', 'One guess with nothing in the photo behind it'], ['Две догадки, у одной есть опора на снимок', 'Two guesses, one of them backed by the photo'], ['Каждая догадка опирается на деталь снимка (цветы, торт, часы, дождь)', 'Every guess rests on a detail of the photo (the flowers, the cake, the watch, the rain)']]),
+      crit('modals', 'Модальные глаголы и выражения для картинки', 'Modals and phrases for a picture', [['Нет ни модальных глаголов, ни выражений для картинки', 'No modals and no phrases for a picture'], ['Есть одно из двух, с ошибкой формы', 'One of the two, with a form mistake'], ['Есть и модальный глагол, и выражение для картинки, одна ошибка', 'Both a modal and a phrase for a picture, with one slip'], ['Модальные глаголы выбраны по уверенности, выражения для картинки построены верно', 'The modals are chosen by how sure you are, and the phrases for a picture are built correctly']]),
+      crit('accuracy', 'Понятность и точность', 'Clarity and accuracy', [['Смысл непонятен больше чем в одном месте', 'The meaning is unclear in more than one place'], ['Ошибка почти в каждом предложении', 'A mistake in most sentences'], ['Ошибки есть, но смысла ни одна не меняет', 'Some mistakes; none changes the meaning'], ['Не больше одной мелкой ошибки', 'At most one small mistake']]),
+    ],
+  },
+};
+
 /** A short free answer for the module 7 check: guess where a colleague is. */
 export const WRITE_CHECK_M7: WriteTask = {
   id: 'en-b1.write.check-m7',
   cefr: 'B1',
   title: bi('Свободный ответ', 'Free answer'),
   brief: bi(
-    'Начальница Марта спрашивает, где ваш коллега Дэн. Вы знаете вот что: его сумки нет, компьютер выключен, а вчера вечером он сказал, что плохо себя чувствует. Ответьте Марте по-английски, от 25 до 60 слов: что, по-вашему, случилось и где сейчас Дэн. Начните с I’m not sure, but.',
-    'Your manager Marta asks where your colleague Dan is. This is what you know: his bag is not here, his computer is off, and yesterday evening he said he felt ill. Answer Marta in English, 25 to 60 words: what you think happened and where Dan is now. Start with I’m not sure, but.',
+    'Начальница Марта спрашивает, где ваш коллега Дэн. Вы знаете вот что: его сумки нет, компьютер выключен, а вчера вечером он сказал, что плохо себя чувствует. Ответьте Марте по-английски, от 25 до 60\u00a0слов: что, по-вашему, случилось и где сейчас Дэн. Скажите, в чём вы почти уверены, а что только возможно, и объясните догадки уликами.',
+    'Your manager Marta asks where your colleague Dan is. This is what you know: his bag is not here, his computer is off, and yesterday evening he said he felt ill. Answer Marta in English, 25 to 60 words: what you think happened and where Dan is now. Say what you are almost sure of and what is only possible, and back up your guesses with the clues.',
   ),
   what: 'a short spoken-style answer by a B1 learner guessing where a colleague is (his bag is not here, his computer is off, yesterday he said he felt ill), with modals of deduction',
   minWords: 25,

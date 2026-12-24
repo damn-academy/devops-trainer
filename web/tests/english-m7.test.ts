@@ -37,6 +37,14 @@ describe('slips of guessing', () => {
     expect(deductionSlip('He must be ill yesterday.')?.kind).toBe('nowForPast');
     expect(deductionSlip('He must to be tired.')?.kind).toBe('modalTo');
     expect(deductionSlip('He maybe at home.')?.kind).toBe('maybeVerb');
+    expect(deductionSlip('She may be is at home.')?.kind).toBe('maybeVerb');
+    expect(deductionSlip('He must of left.')?.kind).toBe('modalOf');
+    expect(deductionSlip('He must have went home.')?.kind).toBe('haveParticiple');
+    expect(deductionSlip('He might have forget.')?.kind).toBe('haveParticiple');
+    expect(deductionSlip('He mustnt be at home.')?.kind).toBe('mustntGuess');
+    expect(deductionSlip('She must be ill since yesterday.')?.kind).toBe('nowForPast');
+    for (const s of ['Dan can be at home.', 'It can be the samples Nina asked for.', 'It can be a cold.', 'It can be Tom’s.', 'The box can be from Alex.', 'They can be on their way now.'])
+      expect(deductionSlip(s)?.kind, s).toBe('canGuess');
   });
 
   it('lets right guesses and other uses of the same words pass', () => {
@@ -47,6 +55,16 @@ describe('slips of guessing', () => {
       'He must have been working late.', 'You must be tired after yesterday’s walk.', 'It must be the one I bought yesterday.',
       'Who can that be?', 'I can see it.', 'She can’t have left yet.', 'He must’ve forgotten.', 'In May was my birthday.',
       'The shop can be busy at lunchtime.', 'I bet she’s at the dentist.', 'He said: “It mustn’t be here.”',
+      'I did everything I could to help.', 'He did all he could to stop it.', 'She tried as hard as she could to finish.',
+      'He might succeed.', 'You may proceed.', 'It could exceed the limit.', 'It may shed some light on it.',
+      'It was cold. May was warm.', 'We met in May. May is my favourite month.',
+      'He must be still ill from yesterday.', 'He might be sick, like yesterday.', 'That must be the parcel from last week.',
+      'It must be the same bike as last week.', 'He must be exhausted from last night.', 'She might be still upset about yesterday.',
+      'It might be the flu from last week.', 'He mustn’t be in the lab without a coat.', 'He mustn’t be here when the boss arrives.',
+      'She must not have seen the message.', 'He must not be home.', 'She can be there in ten minutes.', 'She can be here by noon.',
+      'He can be on holiday in July, his boss agreed.', 'He can be anything he wants.', 'He can be charming.',
+      'She can be at home or at work, it depends on the day.', 'Is this maybe the right box?', 'Was it maybe the cat?',
+      'He might have caught a cold.', 'He must have slept badly.', 'It might have run away.',
     ]) expect(deductionSlip(s), s).toBeNull();
   });
 
@@ -75,7 +93,9 @@ describe('the box dialogue', () => {
     expect(checkReply('It might be the samples for Nina.', line('dlg-m7-08'), 'deduction').ok).toBe(true);
     expect(checkReply('The courier must’ve come early, before we arrived.', line('dlg-m7-10'), 'deduction').ok).toBe(true);
     expect(checkReply('The courier must came early.', line('dlg-m7-10'), 'deduction').ok).toBe(false);
-    expect(checkReply('They can’t have got wet, the box was under the roof.', line('dlg-m7-12'), 'deduction').ok).toBe(true);
+    expect(checkReply('They can’t have got wet, the box was in the porch.', line('dlg-m7-12'), 'deduction').ok).toBe(true);
+    expect(checkReply('It’s got to be from Paolo.', line('dlg-m7-02'), 'deduction').ok).toBe(true);
+    expect(checkReply('It can be the samples Nina asked for.', line('dlg-m7-08'), 'deduction').ok).toBe(false);
   });
 
   it('names the slip in the language of the interface', () => {
@@ -105,6 +125,20 @@ describe('free writing: guessing what happened', () => {
     expect(slip.passed).toBe(false);
     expect(slip.slip).toBeTruthy();
     expect(checkWrite(WRITE_GUESS, good.replace('She might have left it on Friday evening', 'She left it on Friday evening')).missing.length).toBeGreaterThan(0);
+  });
+
+  it('does not count could see, couldn’t find or must close as guesses', () => {
+    const c = checkWrite(WRITE_GUESS, 'When I came home, I could see muddy paw prints on the floor. The window was open and the bag of fish was empty. The neighbours’ cat must have come in through the window and eaten the fish. You must close the window next time, please! I couldn’t find the cat anywhere, and I looked in every room of the flat, so it is gone now.');
+    expect(c.passed).toBe(false);
+    expect(c.missing.length).toBeGreaterThan(0);
+  });
+
+  it('counts guesses about the past with common irregular verbs', () => {
+    for (const t of [
+      'I’m not sure, but he must be at home. He said he felt ill yesterday, so he might have caught a cold and stayed in bed.',
+      'I’m not sure, but he must have caught the flu. His bag isn’t here and his computer is off, so he can’t be in the office today.',
+      'His bag isn’t here and his computer is off. He must have slept badly and decided to stay at home, so he might be in bed now.',
+    ]) expect(checkWrite(WRITE_CHECK_M7, t).passed, t).toBe(true);
   });
 
   it('accepts a short answer in the module check', () => {
@@ -183,6 +217,9 @@ describe('module 7', () => {
     for (const x of listen) if (x.kind === 'quiz' && x.listen) expect(x.listen.plays).toBe(2);
     expect(new Set(MODULE7_EXAM.tasks.map((x) => x.id)).size).toBe(MODULE7_EXAM.tasks.length);
     expect(isQuizCheck(MODULE7_EXAM)).toBe(true);
+    const free = MODULE7_EXAM.tasks.find((x) => x.id === 'free')!;
+    expect(free.required).toBe(true);
+    expect(free.weight).toBe(4);
     expect(minReplies(MISSING_SCENARIO)).toBe(3);
     expect(minReplies(PARTY_SCENARIO)).toBe(3);
   });

@@ -283,7 +283,7 @@ const STORY_VERBS = ['start', 'miss', 'take', 'find', 'arrive', 'walk', 'sit', '
 export function replyText(reply: string): string {
   const text = normalise(reply).replace(/[^\p{L}\p{N}' ]+/gu, ' ').replace(/\s+/g, ' ').trim();
   // Contractions typed without the apostrophe on a phone (didnt, ive) are read as the contraction.
-  const fixed = text.replace(/\b(do|does|did|is|are|was|were|has|have|had|could|would|should)nt\b/g, "$1n't").replace(/\bcant\b/g, "can't").replace(/\bwont\b/g, "won't").replace(/\b(i|we|they|you)ve\b/g, "$1've");
+  const fixed = text.replace(/\b(do|does|did|is|are|was|were|has|have|had|could|would|should|must|might)nt\b/g, "$1n't").replace(/\bcant\b/g, "can't").replace(/\bwont\b/g, "won't").replace(/\b(i|we|they|you|must|might|could|should|would)ve\b/g, "$1've");
   return fixed.replace(/won't\b/g, 'will not').replace(/can't\b/g, 'cannot').replace(/n't\b/g, ' not').replace(/\bcan not\b/g, 'cannot').replace(/'d\b/g, ' had').replace(/'re\b/g, ' are').replace(/'ll\b/g, ' will').replace(/'ve\b/g, ' have').replace(/\s+/g, ' ');
 }
 
