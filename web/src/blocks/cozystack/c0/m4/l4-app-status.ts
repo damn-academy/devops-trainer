@@ -16,7 +16,7 @@ export const STATUS_QUIZ: QuizItem[] = [
     options(
       [bi('Под задания не пропускает `tenant-quota-allocated`, где из шести процессоров осталось только 250m', 'The job’s pod is stopped by `tenant-quota-allocated`, where only 250m of six CPUs are left'), bi('Событие называет квоту прямо: `exceeded quota: tenant-quota-allocated, requested: limits.cpu=1, used: limits.cpu=5750m, limited: limits.cpu=6`.', 'The event names the quota itself: `exceeded quota: tenant-quota-allocated, requested: limits.cpu=1, used: limits.cpu=5750m, limited: limits.cpu=6`.')],
       [bi('На узлах кластера не хватает процессора, и скедулер не может поставить под', 'The cluster nodes lack CPU, and the scheduler cannot place the pod'), bi('Тогда под был бы создан и остался бы в состоянии Pending. Здесь он не создан вовсе: его не пропустила квота.', 'Then the pod would exist and stay Pending. Here it was not created at all: a quota did not let it through.')],
-      [bi('Задание preflight требует, чтобы база была остановлена', 'The preflight job requires the database to be stopped'), bi('Задание проверяет базу перед обновлением на работающем кластере, а под задания не прошёл квоту.', 'The job checks the database before an upgrade on a running cluster, and the job’s pod did not pass the quota.')],
+      [bi('Задание preflight требует, чтобы база была остановлена', 'The preflight job requires the database to be stopped'), bi('Задание проверяет базу перед обновлением на работающем кластере, а под задания не прошёл квоту.', 'The job checks the database before an upgrade on a running cluster, and the job’s pod did not fit in the quota.')],
     ),
     ['cozy.app-diagnosis', 'cozy.hierarchical-quota'],
   ),
@@ -89,8 +89,8 @@ postgres-orders-preflight                Running    0/1           58s        58s
 Which command should you run next?`),
     options(
       ['kubectl get events -n tenant-academy --field-selector involvedObject.name=postgres-orders-preflight', bi('Задание `postgres-orders-preflight` так и не завершилось ни разу, а его события скажут, что ему мешает. Это третий шаг маршрута: объекты чарта и их события.', 'The `postgres-orders-preflight` job has not completed once, and its events will say what stops it. This is the third step of the route: the chart’s objects and their events.')],
-      ['kubectl delete job -n tenant-academy postgres-orders-preflight', bi('Удаление задания уберёт улики, а причина останется: при следующей попытке обновления Helm создаст задание снова, и оно остановится там же.', 'Deleting the job removes the evidence while the cause stays: on the next upgrade attempt Helm creates the job again, and it stops in the same place.')],
-      ['kubectl get pods -n tenant-academy -o wide', bi('Поды — четвёртый шаг. Сначала стоит прочитать события задания: если под не создан вовсе, в списке подов его не будет, и причину вы не увидите.', 'Pods are the fourth step. Read the job’s events first: if the pod was never created, it is not in the pod list, and you will not see the cause.')],
+      ['kubectl delete job -n tenant-academy postgres-orders-preflight --wait=false', bi('Удаление задания уберёт улики, а причина останется: при следующей попытке обновления Helm создаст задание снова, и оно остановится там же.', 'Deleting the job removes the evidence while the cause stays: on the next upgrade attempt Helm creates the job again, and it stops in the same place.')],
+      ['kubectl get pods -n tenant-academy -o wide --sort-by=.metadata.creationTimestamp', bi('Поды — четвёртый шаг. Сначала стоит прочитать события задания: если под не создан вовсе, в списке подов его не будет, и причину вы не увидите.', 'Pods are the fourth step. Read the job’s events first: if the pod was never created, it is not in the pod list, and you will not see the cause.')],
     ),
     ['cozy.app-diagnosis'],
   ),
@@ -244,7 +244,7 @@ export const appStatus: Lesson = {
     text(
       'case2-root',
       'Последний шаг маршрута — общие сервисы. Хранилище S3 тенант получает от сервиса `seaweedfs`, а своего у academy нет, поэтому метка пространства имён указывает на корневой тенант. У корневого тенанта этот сервис выключен, и класса, который должен был выдать хранилище, на платформе нет. Исправляют это не в тенанте academy, а у предка: включают сервис в корневом тенанте или в самой академии.',
-      'The last step of the route is the shared services. A tenant gets S3 storage from the `seaweedfs` service, and academy has none of its own, so the namespace label points to the root tenant. The root tenant has this service turned off, and the class that should have provided the storage does not exist on the platform. You fix it not in the academy tenant but in its ancestor: turn the service on in the root tenant or in the academy itself.',
+      'The last step of the route is the shared services. A tenant gets S3 storage from the `seaweedfs` service, and academy has none of its own, so the namespace label points to the root tenant. The root tenant has this service turned off, and the class that should have provided the storage does not exist on the platform. You fix it in an ancestor of the academy tenant, not in the tenant itself: turn the service on in the root tenant or in the academy itself.',
     ),
     figure('bucket-root', BUCKET_ROOT),
     quiz('check-bucket', 'cozy.q.m4-bucket', 'cozy.q.m4-route', 'cozy.q.m4-tenant-steps'),

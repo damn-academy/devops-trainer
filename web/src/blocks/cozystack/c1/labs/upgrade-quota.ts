@@ -169,7 +169,7 @@ export const upgradeQuota: CozyLab = {
       body: [
         bi(
           'Вы работаете в терминале от имени `erin@example.org`, администратора тенанта academy. В тенанте работают база `orders` на пресете `t1.micro`, кэш Redis `cache` и машина `demo`, а дочернему тенанту teama выдано 2 процессора. Поменяйте пресет базы на `t1.small`. Это правка одного поля, и для неё хватит команды `' + PATCH + '`.',
-          'You work in the terminal as `erin@example.org`, the administrator of tenant academy. The tenant runs the database `orders` on the `t1.micro` preset, the Redis cache `cache` and the machine `demo`, and the child tenant teama has 2 CPUs. Change the database’s preset to `t1.small`. It is a change of one field, and `' + PATCH + '` is enough for it.',
+          'You work in the terminal as `erin@example.org`, the administrator of the academy tenant. The tenant runs the database `orders` on the `t1.micro` preset, the Redis cache `cache` and the machine `demo`, and the child tenant teama has 2 CPUs. Change the database’s preset to `t1.small`. It is a change of one field, and `' + PATCH + '` is enough for it.',
         ),
       ],
       goals: [

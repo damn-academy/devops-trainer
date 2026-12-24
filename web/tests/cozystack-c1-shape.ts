@@ -120,7 +120,9 @@ export function checkModule(name: string, lessons: Lesson[], concepts: Concept[]
       for (const q of bank) {
         expect(q.id.startsWith('cozy.q.c1-'), q.id).toBe(true);
         if (q.kind === 'mcq' || q.kind === 'multi') for (const o of q.options) if (!o.correct) expect(o.why, `${q.id}.${o.id}`).toBeTruthy();
-        if (q.kind === 'multi') expect(q.prompt.en, q.id).toContain('Select all that apply.');
+        // The engine's task guide tells the learner to mark every correct answer; the prompt does not repeat it,
+        // so the instruction appears once in both languages (re-check 24.12.2026, Н-12; tests/cozystack-select-all-once.test.ts).
+        if (q.kind === 'multi') for (const lang of ['ru', 'en'] as const) expect(q.prompt[lang], q.id).not.toMatch(/select all|mark all|отметьте все|выберите все/i);
       }
     });
 

@@ -27,7 +27,7 @@ export const M2_FINAL_QUIZ: QuizItem[] = [
   {
     id: 'cozy.q.c1-m2f-bug',
     kind: 'bugfind',
-    prompt: bi('Команда хотела, чтобы каждый экземпляр базы отчётов получил размер `t1.small`, но поды просят по 4 процессора и не проходят квоту. Найдите строку, из-за которой это происходит.', 'The team wanted each instance of the reports database to get the size `t1.small`, but the pods ask for 4 CPUs each and do not pass the quota. Find the line that causes this.'),
+    prompt: bi('Команда хотела, чтобы каждый экземпляр базы отчётов получил размер `t1.small`, но поды просят по 4 процессора и не помещаются в квоту. Найдите строку, из-за которой это происходит.', 'The team wanted each instance of the reports database to get the size `t1.small`, but the pods ask for 4 CPUs each and do not fit in the quota. Find the line that causes this.'),
     lang: 'yaml',
     code: `apiVersion: apps.cozystack.io/v1alpha1
 kind: Postgres
@@ -65,7 +65,7 @@ spec:
   {
     id: 'cozy.q.c1-m2f-quota',
     kind: 'multi',
-    prompt: bi('Администратор меняет пресет двух экземпляров базы `orders` с `t1.micro` на `t1.small`. Что из этого займёт лимиты процессора в квоте тенанта во время обновления?', 'The administrator changes the preset of the two instances of the `orders` database from `t1.micro` to `t1.small`. Which of these take CPU limits in the tenant’s quota during the upgrade? Select all that apply.'),
+    prompt: bi('Администратор меняет пресет двух экземпляров базы `orders` с `t1.micro` на `t1.small`. Что из этого займёт лимиты процессора в квоте тенанта во время обновления?', 'The administrator changes the preset of the two instances of the `orders` database from `t1.micro` to `t1.small`. Which of these take CPU limits in the tenant’s quota during the upgrade?'),
     options: [
       { id: 'inst', text: bi('экземпляры базы, по 1 процессору каждый после замены', 'the database instances, 1 CPU each after the replacement'), correct: true, why: bi('Пресет `t1.small` даёт каждому экземпляру лимит в один процессор.', 'The `t1.small` limit is one CPU per instance.') },
       { id: 'pre', text: bi('задание preflight', 'the preflight job'), correct: true, why: bi('Заданию preflight нужен целый процессор лимитов.', 'The preflight job needs a whole CPU in limits.') },

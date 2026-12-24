@@ -241,7 +241,7 @@ export const backupOrders: CozyLab = {
         ),
         bi(
           'Ключей системного бакета у тенанта нет, поэтому заглянуть в бакет сами вы не можете. Признак того, что копия записана, всё же есть: контроллер создаёт объект Backup только после того, как CloudNativePG отметил свою резервную копию завершённой, то есть после того, как barman-cloud записал файлы базовой копии в бакет. А настоящая проверка копии — восстановление из неё, которое вы сделаете в лабораторной «Восстановление после ошибки» и о котором рассказывает урок о проверке резервных копий.',
-          'The tenant has no keys to the system bucket, so you cannot look into the bucket yourself. There is still a sign that the copy is written: the controller creates the Backup object only after CloudNativePG has marked its own backup completed, that is, after barman-cloud has written the base backup’s files to the bucket. The real test of a copy is a restore from it, which you will do in the lab “Restoring after a mistake” and which the lesson on checking backups covers.',
+          'The tenant has no keys to the system bucket, so you cannot look into the bucket yourself. There is still a sign that the backup is written: the controller creates the Backup object only after CloudNativePG has marked its own backup completed, that is, after barman-cloud has written the base backup’s files to the bucket. The real test of a copy is a restore from it, which you will do in the lab “Restoring after a mistake” and which the lesson on checking backups covers.',
         ),
       ],
       goals: [

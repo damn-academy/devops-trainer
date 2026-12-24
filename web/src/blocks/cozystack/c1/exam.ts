@@ -291,7 +291,7 @@ const EXAM_QUIZ: QuizItem[] = [
     ),
     options(
       [bi('Передаёт текст события платформенной команде, потому что хранилище включает родительский тенант', 'Passes the event text to the platform team, because the parent tenant turns the storage on'), bi('Чарт бакета установился, но службы, от которой он зависит, в тенанте нет, а включить её команда сама не может.', 'The bucket’s chart installed, but the service it depends on is missing from the tenant, and the team cannot turn it on itself.')],
-      [bi('Пересоздаёт бакет с другим именем, пока заявка не выполнится', 'Recreates the bucket under another name until the claim is fulfilled'), bi('Новый бакет упрётся в тот же отсутствующий класс, потому что дело не в имени.', 'A new bucket runs into the same missing class, because the name is not the cause.')],
+      [bi('Пересоздаёт бакет с другим именем, пока заявка не выполнится, и проверяет его снова', 'Recreates the bucket under another name until the claim is fulfilled, and checks it again'), bi('Новый бакет упрётся в тот же отсутствующий класс, потому что дело не в имени.', 'A new bucket runs into the same missing class, because the name is not the cause.')],
       [bi('Ничего: раз `Ready` стоит True, бакет уже работает', 'Nothing: since `Ready` is True, the bucket already works'), bi('`Ready` говорит только об установке чарта, а работает ли бакет, показывает `WorkloadsReady`.', '`Ready` says only that the chart installed, while `WorkloadsReady` shows whether the bucket works.')],
     ),
     ['cozy.app-conditions', 'cozy.not-ready-causes'],
@@ -409,7 +409,7 @@ const EXAM_QUIZ: QuizItem[] = [
     options(
       [bi('Полем `external: true`: Redis получит свой адрес из пула', 'With `external: true`: Redis gets an address of its own from the pool'), bi('Протокол Redis — не HTTP, поэтому ingress ему не подходит, а внешний адрес из пула даёт Service типа LoadBalancer.', 'The Redis protocol is not HTTP, so ingress does not suit it, and a LoadBalancer Service gives it an external address from the pool.')],
       [bi('Через ingress тенанта по имени в домене тенанта', 'Through the tenant ingress by a name in the tenant domain'), bi('Ingress разбирает HTTP и HTTPS, а соединения Redis через него не пройдут.', 'Ingress handles HTTP and HTTPS, and Redis connections do not get through it.')],
-      [bi('Через список `addons.ingressNginx.hosts` кластера `shop`', 'Through the list `addons.ingressNginx.hosts` of cluster `shop`'), bi('Этот список открывает имена для ingress-nginx кластера тенанта, а Redis работает в тенанте, а не в этом кластере.', 'That list opens names for the ingress-nginx of the tenant cluster, while Redis runs in the tenant, not in that cluster.')],
+      [bi('Через список `addons.ingressNginx.hosts` кластера `shop`', 'Through the list `addons.ingressNginx.hosts` of the `shop` cluster'), bi('Этот список открывает имена для ingress-nginx кластера тенанта, а Redis работает в тенанте, а не в этом кластере.', 'That list opens names for the ingress-nginx of the tenant cluster, while Redis runs in the tenant, not in that cluster.')],
     ),
     ['cozy.external-service'],
   ),
@@ -442,7 +442,7 @@ const EXAM_QUIZ: QuizItem[] = [
   mcq(
     'cozy.q.c1-exam-restore-late',
     bi(
-      'RestoreJob базы `ledger` двадцать минут стоит в фазе Running без причины, а время восстановления задано позже последних изменений в архиве. Что будет дальше при настройках по умолчанию?',
+      'RestoreJob базы `ledger` двадцать минут стоит в фазе Running без причины, а момент восстановления задан позже последних изменений в архиве. Что будет дальше при настройках по умолчанию?',
       'The RestoreJob of the `ledger` database has been in the Running phase with no reason for twenty minutes, and the recovery target time is later than the last changes in the archive. What happens next with the default settings?',
     ),
     options(
@@ -493,18 +493,21 @@ const q = (id: string, pool: string): ExamTask => ({ id: id.replace('cozy.q.', '
 
 /**
  * Eight quiz pools, one question each per variant, by the areas of the design.
- * Every pool holds two questions written for the exam (EXAM_QUIZ), with
- * situations the lessons never showed, next to questions from the module banks.
+ * Every pool holds only questions written for the exam (EXAM_QUIZ), with
+ * situations the lessons never showed: with lesson questions next to them a
+ * learner met a question already seen with its explanation in 60–71 % of the
+ * draws, one of them in the self-check right before the exam (re-check round
+ * 24.12.2026, ЗАД-3/2).
  */
 export const QUIZ_POOLS: Record<string, string[]> = {
-  'q-lifecycle-state': ['cozy.q.c1-m4-primary', 'cozy.q.c1-m2f-conditions', 'cozy.q.c1-m2f-events', 'cozy.q.c1-doors-revert', 'cozy.q.c1-exam-chart-check', 'cozy.q.c1-exam-bucket-green'],
-  'q-lifecycle-change': ['cozy.q.c1-m3-second-user', 'cozy.q.c1-m1f-event', 'cozy.q.c1-preset-headroom', 'cozy.q.c1-lab-change-shrink', 'cozy.q.c1-final-partial-apply', 'cozy.q.c1-exam-third-replica', 'cozy.q.c1-exam-bigger-preset'],
-  'q-cluster-order': ['cozy.q.c1-m9-poolname', 'cozy.q.c1-m9-quota', 'cozy.q.c1-final-kubeconfig', 'cozy.q.c1-exam-no-workers', 'cozy.q.c1-exam-svc-kubeconfig'],
-  'q-cluster-git': ['cozy.q.c1-m11-drift', 'cozy.q.c1-m11-prune', 'cozy.q.c1-m11f-suspend', 'cozy.q.c1-exam-flux-tenant', 'cozy.q.c1-exam-secret-git'],
-  'q-machines': ['cozy.q.c1-m8-restart', 'cozy.q.c1-m8-portlist', 'cozy.q.c1-m8-cloud-init', 'cozy.q.c1-exam-new-disk', 'cozy.q.c1-exam-seed-no-restart'],
-  'q-publish': ['cozy.q.c1-m10-503', 'cozy.q.c1-m10f-lb', 'cozy.q.c1-m10-sslmode', 'cozy.q.c1-exam-redis-outside', 'cozy.q.c1-exam-require'],
-  'q-backups': ['cozy.q.c1-m7-replica', 'cozy.q.c1-final-backup-pending', 'cozy.q.c1-m6-keys', 'cozy.q.c1-exam-plan-cron', 'cozy.q.c1-exam-restore-late'],
-  'q-obs': ['cozy.q.c1-m5-redis-failover', 'cozy.q.c1-m12-alerta', 'cozy.q.c1-m12-logs-where', 'cozy.q.c1-final-symptoms', 'cozy.q.c1-exam-pending-rule', 'cozy.q.c1-exam-crashloop-logs'],
+  'q-lifecycle-state': ['cozy.q.c1-exam-chart-check', 'cozy.q.c1-exam-bucket-green'],
+  'q-lifecycle-change': ['cozy.q.c1-exam-third-replica', 'cozy.q.c1-exam-bigger-preset'],
+  'q-cluster-order': ['cozy.q.c1-exam-no-workers', 'cozy.q.c1-exam-svc-kubeconfig'],
+  'q-cluster-git': ['cozy.q.c1-exam-flux-tenant', 'cozy.q.c1-exam-secret-git'],
+  'q-machines': ['cozy.q.c1-exam-new-disk', 'cozy.q.c1-exam-seed-no-restart'],
+  'q-publish': ['cozy.q.c1-exam-redis-outside', 'cozy.q.c1-exam-require'],
+  'q-backups': ['cozy.q.c1-exam-plan-cron', 'cozy.q.c1-exam-restore-late'],
+  'q-obs': ['cozy.q.c1-exam-pending-rule', 'cozy.q.c1-exam-crashloop-logs'],
 };
 
 const TASKS: ExamTask[] = [
@@ -551,7 +554,7 @@ export const C1_EXAM: Exam = {
       prompt: bi('«Зачем получать пароль базы через Credentials API, если можно один раз прописать его в сервис?» — спрашивает разработчик.', '“Why mint a database password through the Credentials API if we can put it into the service once?” a developer asks.'),
       keyPoints: [
         bi('у каждого пользователя Postgres есть объект Credential, и команда сама выдаёт и отзывает пароль через API, не заходя в саму базу', 'every Postgres user has a Credential object, and the team mints and revokes the password without access to the database itself'),
-        bi('отзыв сразу закрывает новые подключения со старым паролем, поэтому пароль, который стал известен посторонним, больше не пускает в базу; сессии, открытые до отзыва, продолжают работать, и после утечки их завершает администратор платформы через `pg_terminate_backend`', 'a revoke at once refuses new connections with the old password, so a leaked password no longer lets anyone in; sessions opened before the revoke keep working, and after a leak the platform administrator ends them with `pg_terminate_backend`'),
+        bi('отзыв сразу закрывает новые подключения со старым паролем, поэтому пароль, который стал известен посторонним, больше не пускает в базу; сессии, открытые до отзыва, продолжают работать, и после утечки команда завершает их сама: выдаёт этому пользователю новый пароль, входит в базу как он и завершает остальные его сессии через `pg_terminate_backend`, а затем снова отзывает пароль', 'a revoke at once rejects new connections with the old password, so a leaked password no longer lets anyone in; sessions opened before the revoke keep working, and after a leak the team ends them itself: it mints a new password for that user, signs in as the user, ends the user’s other sessions with `pg_terminate_backend` and then revokes the password again'),
         bi('повторный `mint` для того же пользователя сразу заменяет его пароль, поэтому для смены пароля без простоя команда заранее добавляет в манифест базы второго пользователя `web2` с теми же ролями, что у `web`, выдаёт `web2` пароль запросом `mint`, записывает `web2` и новый пароль в Secret сервиса и перезапускает поды командой `kubectl rollout restart`, а пароль `web` отзывает запросом `revoke` только после того, как все поды вошли в базу как `web2`', 'a repeated `mint` for the same user replaces its password at once, so to change a password without downtime the team first adds a second user `web2` with the same roles as `web` to the database manifest, mints a password for `web2`, writes `web2` and the new password into the service’s Secret and restarts the pods with `kubectl rollout restart`, and revokes the password of `web` with a `revoke` request only once every pod has signed in as `web2`'),
       ],
     },

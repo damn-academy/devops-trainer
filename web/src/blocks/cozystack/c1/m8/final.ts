@@ -94,7 +94,7 @@ export const M8_FINAL_QUIZ: QuizItem[] = [
   {
     id: 'cozy.q.c1-m8f-wholeip',
     kind: 'multi',
-    prompt: bi('Что верно о режиме `externalMethod: WholeIP`?', 'Which is true of `externalMethod: WholeIP` mode? Select all that apply.'),
+    prompt: bi('Что верно о режиме `externalMethod: WholeIP`?', 'Which is true of `externalMethod: WholeIP` mode?'),
     options: [
       { id: 'all', text: bi('снаружи до машины доходят все порты внешнего адреса', 'every port of the external address reaches the machine from outside'), correct: true, why: bi('Машине отдаётся весь адрес, а не список портов.', 'The machine gets the whole address rather than a list of ports.') },
       { id: 'fw', text: bi('закрывать лишние порты должен межсетевой экран гостевой системы', 'the guest system’s firewall must close the ports it does not need'), correct: true, why: bi('Платформа в этом режиме порты не фильтрует.', 'The platform does not filter ports in this mode.') },

@@ -37,6 +37,9 @@ export const labOwnTenant: Lesson = {
   introduces: [],
   uses: ['cozy.tenant', 'cozy.access-level', 'cozy.tenantsecrets', 'cozy.tenant-quota', 'cozy.hierarchical-quota', 'cozy.pod-quota-refusal', 'cozy.application', 'cozy.app-conditions', 'k8s.events', 'k8s.secret'],
   tier: 'core',
+  // Eight goals on a fresh platform (labs/own-tenant.ts): the quota, two rejections, a search through
+  // `tenantsecrets`, then a database ordered over the quota, found and ordered again; the platform takes
+  // several minutes for each database, so the lab is longer than an ordinary lesson (МЕТ-7/1).
   minutes: 45,
   verifiedVersion: VERIFIED,
   sources: src([S.roles, S.resources, S.tenantSecretsRest, S.quota]),

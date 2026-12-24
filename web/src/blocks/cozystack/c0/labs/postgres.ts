@@ -294,7 +294,7 @@ export const postgresKubectl: CozyLab = {
       body: [
         bi(
           'Последнюю задачу решите сами. Службе аудита «Веллума» нужна база `audit` в тенанте academy: два экземпляра с томами по 1 ГиБ. Напишите её манифест и закажите базу через kubectl, а затем дождитесь, пока приложение станет Ready и все его экземпляры заработают.',
-          'Solve the last task on your own. Vellum’s audit team needs a `audit` database in the academy tenant: two instances with 1 GiB volumes. Write its manifest, order the database with kubectl, and wait until the application is Ready and all its instances are running.',
+          'Solve the last task on your own. Vellum’s audit team needs an `audit` database in the academy tenant: two instances with 1 GiB volumes. Write its manifest, order the database with kubectl, and wait until the application is Ready and all its instances are running.',
         ),
       ],
       goals: [

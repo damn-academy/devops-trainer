@@ -16,7 +16,7 @@ export const M6_FINAL_QUIZ: QuizItem[] = [
       { id: 's3', left: bi('архивы сборок, которые конвейер сборки выгружает по S3', 'build archives that the CI pipeline uploads over S3'), right: bi('приложение Bucket на SeaweedFS', 'a Bucket application on SeaweedFS') },
     ],
     explain: bi(
-      'Копии нужны один раз, а не дважды. База сама держит реплику на другом узле, поэтому её тому хватает класса local; у машины другой копии нет, поэтому её диску нужен класс replicated с копиями DRBD; файлы, которые выгружают по S3, кладут в бакет.',
+      'Копии нужны один раз, а не дважды. PostgreSQL сам поддерживает реплику на другом узле, поэтому её тому хватает класса local; у машины другой копии нет, поэтому её диску нужен класс replicated с копиями DRBD; файлы, которые выгружают по S3, кладут в бакет.',
       'Copies are needed once, not twice. A database keeps its own replica on another node, so the local class is enough for its volume; a machine has no other copy, so its disk needs the replicated class with DRBD copies; files uploaded over S3 go into a bucket.',
     ),
     concepts: ['cozy.storage-class-local-replicated', 'cozy.drbd', 'cozy.bucket', 'cozy.seaweedfs'],

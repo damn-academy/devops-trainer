@@ -5,8 +5,8 @@
 // on 9092, users only on the external listener); topic replicas and brokers;
 // NATS in one sentence. Facts: packages/apps/kafka/values.yaml, templates
 // kafka.yaml, topics.yaml, migration-hook.yaml and _versions.tpl, README
-// (PVC retention), packages/system/kafka-rd/cozyrds/kafka.yaml. There is no
-// golden for Kafka, so the lesson shows a manifest and names, not output.
+// (PVC retention), packages/system/kafka-rd/cozyrds/kafka.yaml, and the live run
+// goldens/1.8.0/workshop-2026-12-23/04-kafka.txt (pods, topics, claims left after deletion).
 
 import { bi } from '../../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../../core/types';

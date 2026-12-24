@@ -154,7 +154,7 @@ export const tenant: CozyLab = {
         },
         {
           id: 'refused',
-          text: bi('Заказ тенанта toobig отклонён: он просит больше, чем осталось у academy', 'The order of tenant `toobig` is rejected: it asks for more than academy has left'),
+          text: bi('Заказ тенанта toobig отклонён: он просит больше, чем осталось у academy', 'The order of the `toobig` tenant is rejected: it asks for more than academy has left'),
           hint: bi('Выберите dana@example.org и наберите `kubectl apply -f tenant-toobig.yaml`.', 'Choose dana@example.org and type `kubectl apply -f tenant-toobig.yaml`.'),
           check: (f) => f.c.typed.some((t) => t.exit !== 0 && /\b(apply|create)\b/.test(t.line) && t.out.includes(QUOTA_REFUSAL)) && !f.c.tenants.some((t) => t.name === 'toobig'),
         },

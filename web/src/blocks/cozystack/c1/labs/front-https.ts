@@ -177,7 +177,7 @@ export const frontHttps: CozyLab = {
   title: bi('Фронтенд по HTTPS', 'The frontend over HTTPS'),
   intro: bi(
     'Тестировщикам нужен фронтенд по имени и по HTTPS. Вы включите кластеру `front` дополнения ingress-nginx и cert-manager, дадите группе узлов роль для контроллера, опубликуете фронтенд через Ingress с сертификатом от учебного центра сертификации и проверите страницу, а затем сами посмотрите, что увидит пользователь, если у фронтенда не останется подов. Если в тенанте ещё работают приложения, испытанные в модулях 4–6, например MariaDB `billing`, лабораторная удалит их, как это сделали перед модулем 9, чтобы кластеру `front` хватило квоты, и напишет об этом над терминалом.',
-    'The testers need the frontend under a name and over HTTPS. You will turn on the ingress-nginx and cert-manager addons of cluster `front`, give the node group the role for the controller, publish the frontend through an Ingress with a certificate from the training certificate authority and check the page, and then see for yourself what a user gets when the frontend has no pods left. If the tenant still runs applications tried out in modules 4 to 6, such as MariaDB `billing`, the lab deletes them, as was done before module 9, so that `front` cluster has room in the quota, and says so above the terminal.',
+    'The testers need the frontend under a name and over HTTPS. You will turn on the ingress-nginx and cert-manager addons of the `front` cluster, give the node group the role for the controller, publish the frontend through an Ingress with a certificate from the training certificate authority and check the page, and then see for yourself what a user gets when the frontend has no pods left. If the tenant still runs applications tried out in modules 4 to 6, such as MariaDB `billing`, the lab deletes them, as was done before module 9, so that the `front` cluster has room in the quota, and says so above the terminal.',
   ),
   identity: 'academy-admin',
   panel: 'terminal',
@@ -301,7 +301,7 @@ export const frontHttps: CozyLab = {
       goals: [
         {
           id: 'zero',
-          text: bi('Без подов фронтенда ingress-nginx кластера front ответил 503', 'With no frontend pods the ingress-nginx of cluster `front` returned 503'),
+          text: bi('Без подов фронтенда ingress-nginx кластера front ответил 503', 'With no frontend pods the ingress-nginx of the `front` cluster returned 503'),
           hint: bi('Число подов задаёт поле `replicas` у Deployment; поменять его можно командой kubectl в кластере front. Потом повторите запрос curl к фронтенду.', 'The Deployment’s `replicas` field sets the number of pods; a kubectl command in the front cluster changes it. Then repeat the curl request to the frontend.'),
           check: (f) => {
             const at = f.done.get('page');

@@ -90,7 +90,7 @@ export const redisCache: Lesson = {
   title: bi('Кэш Redis перед медленным сервисом', 'A Redis cache in front of a slow service'),
   summary: bi(
     'Кэш хранит готовые ответы медленного сервиса, чтобы не спрашивать его каждый раз. Урок показывает, как устроен Redis в Cozystack: два пода с данными и три пода Sentinel, Service для записи, пароль в `tenantsecrets` и то, что происходит, когда основной экземпляр пропадает.',
-    'A cache keeps ready responses of a slow service so that you do not have to ask it every time. The lesson shows how Redis is built in Cozystack: two data pods and three Sentinel pods, the Service for writes, the password in `tenantsecrets`, and what happens when the primary goes away.',
+    'A cache keeps responses already received from a slow service so that you do not have to ask it every time. The lesson shows how Redis is built in Cozystack: two data pods and three Sentinel pods, the Service for writes, the password in `tenantsecrets`, and what happens when the primary goes away.',
   ),
   introduces: ['cozy.redis-sentinel'],
   uses: ['cozy.application', 'cozy.app-conditions', 'cozy.app-credentials-secret', 'cozy.access-level', 'k8s.pod', 'k8s.service'],

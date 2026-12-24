@@ -34,7 +34,7 @@ export const CLICKHOUSE_QUIZ: QuizItem[] = [
     options(
       [bi('чарт ClickHouse сам добавляет служебного пользователя `backup` для резервных копий', 'the ClickHouse chart adds the system user `backup` for backups by itself'), bi('Чарт дописывает `backup` в список пользователей заказа, поэтому пароль этого пользователя попадает в тот же секрет.', 'The chart adds `backup` to the order’s list of users, so this user’s password lands in the same secret.')],
       [bi('кто-то из команды дописал пользователя `backup` в заказ', 'someone on the team added the `backup` user to the order'), bi('В заказе по-прежнему два пользователя, а третий ключ появляется в каждом секрете ClickHouse, потому что его добавляет чарт.', 'The order still has two users, and the third key appears in every ClickHouse secret, because the chart adds it.')],
-      [bi('это ключ администратора `root`, как у MariaDB', 'it is the `root` administrator key, as in MariaDB'), bi('Ключ `root` есть в секрете MariaDB. У ClickHouse ключ называется `backup`, и это пользователь для резервных копий.', 'The `root` key is in the MariaDB secret. In ClickHouse the key is called `backup`, and it is the user for backups.')],
+      [bi('это ключ администратора `root`, который чарт заводит так же, как у MariaDB', 'it is the `root` administrator key, which the chart creates as it does for MariaDB'), bi('Ключ `root` есть в секрете MariaDB. У ClickHouse ключ называется `backup`, и это пользователь для резервных копий.', 'The `root` key is in the MariaDB secret. In ClickHouse the key is called `backup`, and it is the user for backups.')],
     ),
     ['cozy.clickhouse', 'cozy.app-credentials-secret'],
   ),

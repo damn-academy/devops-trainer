@@ -5,8 +5,9 @@
 // Postgres `orders` primary, a replica is promoted, the cluster runs on one
 // of two instances, power it on). Introduces failover before the lab.
 // What the learner sees was checked on the in-tab platform and against the
-// v1.8.0 charts and CloudNativePG 1.30 (no recording of a real drain or node
-// failure exists yet): the application's Ready (from the HelmRelease) and
+// v1.8.0 charts and CloudNativePG 1.30. A drain of the node with a machine is
+// recorded in goldens/1.8.0/stand-luks-2026-12-24/05-drain-quota-migration.txt;
+// a failure of the node with the database primary is not recorded yet: the application's Ready (from the HelmRelease) and
 // WorkloadsReady (minReplicas 1) stay True, the CNPG cluster shows READY 1 and
 // the CNPG phase «Waiting for the instances to become active» until the node
 // is back.
