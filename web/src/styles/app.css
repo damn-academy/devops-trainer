@@ -136,7 +136,7 @@
 .lsec > h2 { margin-top: 0.4em; }
 .lesson-done { display: flex; gap: 10px; align-items: center; padding: 14px 16px; border-radius: var(--r-lg); background: var(--c-ok-bg); margin: 30px auto; font-weight: 500; }
 .lesson-done[hidden] { display: none; }
-.lesson-left { padding: 12px 16px; border: 1px solid var(--line-2); border-radius: var(--r-lg); margin: 30px auto 0; color: var(--ink-2); }
+.lesson-left { overflow-wrap: anywhere; padding: 12px 16px; border: 1px solid var(--line-2); border-radius: var(--r-lg); margin: 30px auto 0; color: var(--ink-2); }
 .lesson-left[hidden] { display: none; }
 .lesson-nav { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 30px; }
 
@@ -383,3 +383,10 @@
 .track-name { position: absolute; left: 18px; top: 18px; font: 700 1.4rem/1 var(--font-ui); color: var(--c-cp); }
 .track-level.coming .course-card { opacity: .62; }
 .track-level.coming .track-name { color: var(--muted); }
+
+/* On the narrowest phones the bar scrolls away with the page: sticky, it took 117 of 640 px and,
+   with the step bar of a model under it, half the screen (re-check round 24.12.2026, ДОС-5/1). */
+@media (max-width: 360px) {
+  .top { position: relative; }
+  :root { --top-h: 0px !important; }
+}

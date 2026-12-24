@@ -149,6 +149,14 @@ describe('the model «Два кластера»', () => {
     }
   });
 
+  it('asks the prediction when the number of instances changes with the break on (СХЕ-3/2)', () => {
+    const ask = (id: string) => (scene.asks ?? []).find((a) => a.id === id)!;
+    const on = new Set(['cp-node']);
+    expect(ask('cp-one').trigger({ kind: 'param', id: 'cp', value: 1 } as never, { ...defaults, cp: 2 } as never, on)).toBe(true);
+    expect(ask('cp-two').trigger({ kind: 'param', id: 'cp', value: 2 } as never, { ...defaults, cp: 1 } as never, on)).toBe(true);
+    expect(ask('cp-one').trigger({ kind: 'param', id: 'cp', value: 1 } as never, { ...defaults, cp: 2 } as never, new Set())).toBe(false);
+  });
+
   it('stops with a tool message where a break stops the team, and captions fit the reading time', () => {
     for (const [p, b] of cases) {
       const frames: Frame<TwoState>[] = run(p, b);

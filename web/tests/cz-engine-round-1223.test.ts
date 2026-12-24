@@ -38,7 +38,9 @@ describe('ЗАД-5/1: explanations of fill-command misconceptions are shown', ()
 describe('ЗАД-11/1: kubectl explain reads resource types in any case', () => {
   it('accepts an explain answer typed in another case, and keeps case elsewhere', async () => {
     const explain = { id: 'e', kind: 'fill-command', prompt: 'p', template: 'kubectl explain ___', answers: ['postgres.spec'] } as unknown as FillCommandItem;
-    expect((await gradeFill(explain, 'POSTGRES.Spec')).correct).toBe(true);
+    expect((await gradeFill(explain, 'POSTGRES.spec')).correct).toBe(true);
+    // Field names are case-sensitive (review round 24.12.2026, ЗАД-11/1).
+    expect((await gradeFill(explain, 'postgres.Spec')).correct).toBe(false);
     const get = { id: 'g', kind: 'fill-command', prompt: 'p', template: 'kubectl get ___', answers: ['postgres orders'] } as unknown as FillCommandItem;
     expect((await gradeFill(get, 'postgres Orders')).correct).toBe(false);
   });

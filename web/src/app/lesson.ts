@@ -81,7 +81,7 @@ export function sectionName(s: Section, n: number): string {
         // section; an underscore inside a word is part of a name (`kubernetes_manifest`), only one
         // at a word's edge is emphasis (review round 23.12.2026, КОР-4/1, КОР-4/2).
         const body = t(s.body).replace(/<!--[\s\S]*?-->/g, '').trim();
-        const words = (x: string) => x.replace(/\[\[[^\]|]+\|([^\]]+)\]\]/g, '$1').replace(/\[\[([^\]]+)\]\]/g, '$1').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[*`#>]/g, '').replace(/(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])/gu, '').trim().split(/\s+/).slice(0, 4).join(' ').replace(/[.,:;!?]+$/, '');
+        const words = (x: string) => nameWords(x.replace(/\[\[[^\]|]+\|([^\]]+)\]\]/g, '$1').replace(/\[\[([^\]]+)\]\]/g, '$1').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[*`#>]/g, '').replace(/(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])/gu, '').trim().split(/\s+/).slice(0, 4)).join(' ').replace(/[.,:;!?]+$/, '');
         // A table starts with its header row, which a table shown as cards does not print:
         // the table is named by the first cell of its first row, the title of its first card.
         if (body.startsWith('|')) {
@@ -95,6 +95,17 @@ export function sectionName(s: Section, n: number): string {
     default:
       return t(bi(`раздел ${n}`, `section ${n}`));
   }
+}
+
+/**
+ * The first words that name a section: a section that opens with a command is named by the
+ * command without its JSON argument, and a long unbroken word is shortened, because
+ * «$ cat credential-request.json {"apiVersion":…}» stretched the list wider than a phone
+ * screen (re-check round 24.12.2026, Н-2).
+ */
+export function nameWords(words: string[]): string[] {
+  const json = words.findIndex((w, i) => i > 0 && /^['"]?[{[]/.test(w));
+  return (json > 0 ? words.slice(0, json) : words).map((w) => (w.length > 28 ? `${w.slice(0, 27)}…` : w));
 }
 
 /**

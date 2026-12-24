@@ -460,6 +460,7 @@ export const passwordScene: Scene<PwState> = {
   },
   cardUnderStage: true,
   compactPhone: true,
+  scrollOnPhone: true,
   run: (p) => passwordRun(p),
   draw: (g, f, v) => draw(g, f, v),
   below(f) {

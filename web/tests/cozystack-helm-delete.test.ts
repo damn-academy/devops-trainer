@@ -71,3 +71,48 @@ describe('helm-controller retries of a failing release', () => {
     } finally { emulator.stop(); vi.useRealTimers(); }
   });
 });
+
+describe('deleting a release whose Helm action is in flight', () => {
+  // Live v1.8.0 (golden workshop-2026-12-23/02-oversized-order-fix.txt:91–111): a database
+  // stuck on its initdb job was deleted during the 'upgrade' action and stayed listed for six
+  // minutes; helm-controller uninstalled it only after that action had timed out.
+  it('uninstalls only after the running action ends, not at the moment of deletion', async () => {
+    vi.useFakeTimers();
+    let event!: (type: 'ADDED' | 'MODIFIED' | 'DELETED', obj: Obj) => void;
+    let hr: Obj = { metadata: { name: 'postgres-reports', namespace: 'tenant-academy', generation: 1, finalizers: ['finalizers.fluxcd.io'] }, spec: { chartRef: { name: 'cozystack-redis-application-default-redis' }, install: { timeout: '10m0s' } } };
+    const deletes: string[][] = [];
+    const kube = {
+      informer: (path: string, cb: typeof event) => { if (path.includes('helmreleases')) event = cb; return () => {}; },
+      // The CloudNativePG Cluster never becomes Ready: its initdb job is refused by the quota.
+      getOr: async (path: string) => path.includes('/clusters/') ? { metadata: { name: 'postgres-reports', namespace: 'tenant-academy' }, spec: { instances: 1 }, status: { conditions: [] } } : structuredClone(hr),
+      get: async () => ({ items: [] }),
+      merge: async (_path: string, patch: Obj) => {
+        if (patch.metadata) hr = { ...hr, metadata: { ...hr.metadata, ...patch.metadata } };
+        if (patch.status) hr = { ...hr, status: { ...hr.status, ...patch.status } };
+        return hr;
+      },
+      del: async () => {},
+      create: async () => ({}),
+    } as unknown as Kube;
+    const manifest = 'apiVersion: postgresql.cnpg.io/v1\nkind: Cluster\nmetadata:\n  name: postgres-reports\nspec:\n  instances: 1\n';
+    const bundle = { charts: { redis: { prefix: 'redis-', manifest } }, tokens: { name: 'qqrelqq', namespace: 'qqnsqq', replicas: '97531', size: '97531Mi' } } as unknown as Bundle;
+    const emulator = startHelmEmulator(kube, async (args) => {
+      if (args[0] === 'delete') deletes.push(args);
+      return { code: 0, stdout: '', stderr: '' };
+    }, bundle, '1.8.0');
+    try {
+      event('ADDED', structuredClone(hr));
+      await vi.advanceTimersByTimeAsync(2 * 60_000);
+      expect(hr.status?.conditions?.find((c: Obj) => c.type === 'Ready')?.message).toBe("Running 'install' action with timeout of 10m0s");
+      hr.metadata.deletionTimestamp = new Date().toISOString();
+      event('MODIFIED', structuredClone(hr));
+      await vi.advanceTimersByTimeAsync(5 * 60_000);
+      // Still being deleted: the finalizer holds the release, nothing was uninstalled.
+      expect(deletes).toEqual([]);
+      expect(hr.metadata.finalizers).toEqual(['finalizers.fluxcd.io']);
+      await vi.advanceTimersByTimeAsync(4 * 60_000);
+      expect(deletes.length).toBeGreaterThan(0);
+      expect(hr.metadata.finalizers).toEqual([]);
+    } finally { emulator.stop(); vi.useRealTimers(); }
+  });
+});

@@ -37,7 +37,12 @@
 .sc-svg .sc-fam-store { fill: color-mix(in oklch, var(--c-store) 10%, var(--surface)); stroke: var(--c-store); }
 .sc-svg .sc-fam-flow { fill: var(--surface); stroke: var(--c-flow); }
 .sc-svg .sc-fam-neutral { fill: var(--surface); stroke: var(--c-neutral); }
-.sc-svg .sc-off { opacity: 0.45; stroke-dasharray: 5 3; }
+/* A part that is not running yet: its frame fades, its label stays readable at 4.5:1 or more
+   (re-check round 24.12.2026, ДОС-7/2: the whole group at 0.45 gave the label 2.8:1). */
+.sc-svg .sc-off { stroke-dasharray: 5 3; }
+.sc-svg .sc-off :is(rect, path, circle, ellipse, line, polyline, polygon), .sc-svg :is(rect, path, circle, ellipse, line, polyline, polygon).sc-off { opacity: 0.45; }
+.sc-svg .sc-off text { opacity: 0.72; }
+.sc-svg .sc-off text.sc-t-muted { opacity: 1; }
 .sc-svg .sc-dim { opacity: 0.82; }
 .sc-svg .sc-hidden { display: none; }
 

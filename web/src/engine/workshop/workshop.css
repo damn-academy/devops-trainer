@@ -124,4 +124,6 @@
 @media (max-width: 1100px) {
   .cl-ws { grid-template-columns: 1fr; height: auto; }
   .cl-steps { border-right: 0; max-height: 40vh; }
+  /* «Дальше» scrolls the new part's title into view: it must not end under the sticky part tabs. */
+  .cl-part-title { scroll-margin-top: 3.2rem; }
 }

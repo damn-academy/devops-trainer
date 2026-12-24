@@ -373,6 +373,7 @@ export const treeScene: Scene<TreeState> = {
   done: bi('Дерево выросло. Теперь двигайте квоту teama, закажите большую базу и включите ingress в academy.', 'The tree has grown. Now move the quota of teama, order the large database and turn on the ingress of academy.'),
   cardUnderStage: true,
   compactPhone: true,
+  scrollOnPhone: true,
   run: treeRun,
   draw: (g, f, v) => draw(g, f, v),
   below(f) {

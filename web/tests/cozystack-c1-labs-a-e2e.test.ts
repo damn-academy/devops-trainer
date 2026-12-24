@@ -104,10 +104,18 @@ describe.skipIf(!enabled)('C1 labs end to end', () => {
       expect((await h.run('kubectl delete job -n tenant-academy postgres-reports-1-initdb')).out).toMatch(/forbidden/i);
       // Right path: delete the empty database and order it again within the quota.
       expect((await h.run('kubectl delete postgreses.apps.cozystack.io -n tenant-academy reports')).code).toBe(0);
-      await h.until('reports gone', async () => !/\breports\b/.test((await h.run('kubectl get postgreses.apps.cozystack.io -n tenant-academy')).out), 600_000);
+      // As on the live v1.8.0 platform (golden 02-oversized-order-fix.txt:101–111): the install
+      // attempt in flight is finished first, so the database stays listed for a while and
+      // `kubectl apply` addresses the object that is being deleted instead of ordering a new one.
+      await sleep(5000);
+      expect((await h.run('kubectl get postgreses.apps.cozystack.io -n tenant-academy')).out).toMatch(/\breports\b/);
+      const early = (await h.run('kubectl apply -f postgres-reports.yaml')).out;
+      expect(early).toContain('Warning: Detected changes to resource reports which is currently being deleted.');
+      expect(early).toContain('postgres.apps.cozystack.io/reports unchanged');
+      await h.until('reports gone', async () => !/\breports\b/.test((await h.run('kubectl get postgreses.apps.cozystack.io -n tenant-academy')).out), 720_000);
       expect((await h.run('kubectl apply -f postgres-reports.yaml')).code).toBe(0);
       await h.reach(lab, undefined, 600_000);
-    }, 1_200_000);
+    }, 1_500_000);
   });
 
   lab('c1.change-app')('c1.change-app', () => {

@@ -636,6 +636,7 @@ export const quotaScene: Scene<QuotaState> = {
   },
   cardUnderStage: true,
   compactPhone: true,
+  scrollOnPhone: true,
   run: quotaRun,
   draw: (g, f, v) => draw(g, f, v),
   below(f) {
