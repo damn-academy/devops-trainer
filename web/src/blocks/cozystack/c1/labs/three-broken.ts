@@ -186,7 +186,7 @@ export const threeBroken: CozyLab = {
       body: [
         bi(
           'Поды фронтенда `web` в кластере `front` не могут подключиться к базе `orders`. Найдите причину и верните подключение. Готовую команду даёт только подсказка о новом пароле, а остальное вспомните сами: где в своём кластере вы читаете журнал пода, где в тенанте видно состояние пароля и как передать сервису новый пароль.',
-          'The pods of the frontend `web` in the `front` cluster cannot connect to the `orders` database. Find the cause and bring the connection back. Only the hint for minting a new password gives a ready command; remember the rest yourself: where in your own cluster you read a pod’s log, where the tenant shows the state of a password, and how to hand a new password to a service.',
+          'The pods of the frontend `web` in the `front` cluster cannot connect to the `orders` database. Find the cause and bring the connection back. Only the hint for minting a new password gives the command itself; remember the rest yourself: where in your own cluster you read a pod’s log, where the tenant shows the state of a password, and how to hand a new password to a service.',
         ),
       ],
       goals: [

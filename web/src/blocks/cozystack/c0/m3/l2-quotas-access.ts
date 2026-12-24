@@ -35,7 +35,7 @@ export const QUOTAS_QUIZ: QuizItem[] = [
   ),
   mcq(
     'cozy.q.m3-read-both',
-    bi('Прочитайте вывод обеих квот выше. Лимиты процессора скольких ещё процессоров может занять своими приложениями сам тенант academy?', 'Read the output of both quotas above. How many more CPUs of limits can the academy tenant itself take with its own applications?'),
+    bi('Прочитайте вывод обеих квот выше. Лимиты процессора скольких ещё процессоров может занять своими приложениями сам тенант academy?', 'Read the output of both quotas above. How many more CPUs in limits can the academy tenant itself take with its own applications?'),
     options(
       [bi('Пять: так показывает `tenant-quota-allocated`', 'Five: that is what `tenant-quota-allocated` shows'), bi('Приложения academy проходят обе квоты, и решает более строгая. В `tenant-quota-allocated` из восьми процессоров уже вычтены два процессора teama, поэтому остаток 6 − 1 = 5.', 'Academy’s applications must pass both quotas, and the stricter one decides. In `tenant-quota-allocated` the two CPUs of teama are already taken out of the eight, so what is left is 6 − 1 = 5.')],
       [bi('Семь: так говорит `tenant-quota`, где занят один процессор из восьми', 'Seven: that is what `tenant-quota` says, where one CPU of eight is used'), bi('В `tenant-quota` не учтены два процессора, выданные teama. Приложение, которое просит семь процессоров, не пройдёт `tenant-quota-allocated`.', 'The two CPUs given to teama are not counted in `tenant-quota`. An application asking for seven CPUs would not pass `tenant-quota-allocated`.')],

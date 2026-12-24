@@ -81,7 +81,7 @@ export const labRestoreOrders: Lesson = {
     text(
       'why',
       'Новая версия сервиса заказов вышла с ошибкой и удалила из таблицы `orders` часть строк. Откатить сервис легко, а вернуть строки можно только из резервной копии. Восстанавливать копию поверх рабочей базы опасно: в ней уже есть заказы, пришедшие после ошибки, и они пропадут. Поэтому команда восстанавливает копию в отдельную базу, находит там удалённые строки и только потом переносит их в рабочую, например выгрузив найденные строки из восстановленной базы и вставив их в рабочую.',
-      'A new version of the order service shipped with a bug and deleted part of the rows in the `orders` table. Rolling the service back is easy, but the rows can only come back from a backup. Restoring the backup over the working database is risky: it already holds orders that arrived after the mistake, and they would be lost. So the team restores the backup into a separate database, finds the deleted rows there, and only then moves them to the working one, for example by exporting the rows it found from the restored database and inserting them into the working one.',
+      'A new version of the order service shipped with a bug and deleted part of the rows in the `orders` table. Rolling the service back is easy, but the rows can only come back from a backup. Restoring the backup over the working database is risky: it already holds orders that arrived after the mistake, and they would be lost. So the team restores the backup into a separate database, finds the deleted rows there, and only then moves them to the original one, for example by exporting the rows it found from the restored database and inserting them into the original one.',
       'hook',
     ),
     text(
@@ -94,7 +94,7 @@ export const labRestoreOrders: Lesson = {
       text(
         'saw',
         'Пока RestoreJob был в фазе `Running`, база `orders-restored` пропала и появилась снова. Так работает восстановление Postgres: контроллер вписывает в значения приложения раздел `bootstrap`, удаляет пустую базу вместе с томами, и CloudNativePG создаёт её заново, загружая базовую копию и проигрывая журнал до заданного времени. Поэтому восстанавливать стоит в новое приложение, а не в рабочее: рабочая база `orders` всё это время принимала заказы.',
-        'While the RestoreJob was `Running`, the `orders-restored` database disappeared and came back. That is how a Postgres restore works: the controller writes a `bootstrap` section into the application’s values, deletes the empty database with its volumes, and CloudNativePG creates it again, loading the base backup and replaying the log up to the given time. That is why you restore into a new application rather than the working one: the working database `orders` kept taking orders all the while.',
+        'While the RestoreJob was `Running`, the `orders-restored` database disappeared and came back. That is how a Postgres restore works: the controller writes a `bootstrap` section into the application’s values, deletes the empty database with its volumes, and CloudNativePG creates it again, loading the base backup and replaying the log up to the given time. That is why you restore into a new application rather than the original one: the working database `orders` kept taking orders all the while.',
         'review',
       ),
       text(

@@ -100,7 +100,7 @@ export function passwordRun(p: Params): Frame<PwState>[] {
 
   push('start', cap(
     'Сервис orders-api в кластере тенанта работает от имени пользователя web. У каждого из трёх его подов по два открытых соединения с базой orders, а пароль pw-1 поды прочитали из Secret orders-db, когда запускались.',
-    'The service orders-api in the team’s cluster runs as the user web. Each of its three pods keeps two open connections to the database orders, and the pods read the password pw-1 from the Secret orders-db when they started.',
+    'The service orders-api in the tenant cluster runs as the user web. Each of its three pods keeps two open connections to the database orders, and the pods read the password pw-1 from the Secret orders-db when they started.',
   ), 'service');
   push('goal', cap(
     'Пароль pw-1 видели слишком многие, и команда решает его сменить. В манифесте базы уже есть второй пользователь web2 с теми же ролями, но его Credential в состоянии NotIssued, поэтому войти в базу как web2 пока не может никто.',
@@ -183,7 +183,7 @@ export function passwordRun(p: Params): Frame<PwState>[] {
       } else {
         push(n, cap(
           `Администратор записывает пользователя ${held.user} и пароль pw-${held.pw} в Secret orders-db кластера тенанта. Поды сервиса прочитали Secret, когда запускались, поэтому продолжают работать с прежним значением.`,
-          `The administrator writes the user ${held.user} and the password pw-${held.pw} into the Secret orders-db of the team’s cluster. The service’s pods read the Secret when they started, so they keep working with the previous value.`,
+          `The administrator writes the user ${held.user} and the password pw-${held.pw} into the Secret orders-db of the tenant cluster. The service’s pods read the Secret when they started, so they keep working with the previous value.`,
         ), 'secret', { secret: { ...held }, env: { from: 'admin', to: 'secret', lines: [`user: ${held.user}`, `password: pw-${held.pw}`] } });
       }
       attempt(`${n}-try`, null);
@@ -281,7 +281,7 @@ function draw(g: SVGGElement, f: Frame<PwState>, v: { narrow?: boolean; p: Param
     add(line([B.api.x, cy(B.db)], [B.db.x + B.db.w, cy(B.db)], 'wire-dash'));
     label((B.api.x + B.db.x + B.db.w) / 2, cy(B.db) - 8, bi('пароль', 'password'));
   } else {
-    // On a phone the blocks stand in a column: the same links run down the gaps between them, labelled beside the line.
+    // On a phone the blocks stand in a column: the same links run down the gaps between them, labeled beside the line.
     const lx = B.secret.x + 60;
     add(line([lx, B.secret.y + B.secret.h], [lx, B.service.y], 'wire-dash'));
     label(lx + 8, (B.secret.y + B.secret.h + B.service.y) / 2 + 4, bi('поды читают Secret при запуске', 'the pods read the Secret at start'), 'start');
@@ -300,14 +300,14 @@ function draw(g: SVGGElement, f: Frame<PwState>, v: { narrow?: boolean; p: Param
 
   // the Secret of the service
   g.append(el('secret', scene, lit('secret') ? '' : 'pale', rect(B.secret.x, B.secret.y, B.secret.w, B.secret.h, cls('secret')),
-    text(B.secret.x + 10, B.secret.y + 18, t(bi('кластер тенанта', 'team cluster')), 'dx-small dx-muted'),
+    text(B.secret.x + 10, B.secret.y + 18, t(bi('кластер тенанта', 'tenant cluster')), 'dx-small dx-muted'),
     text(B.secret.x + 10, B.secret.y + 36, 'Secret orders-db', 'dx-small'),
     text(B.secret.x + 10, B.secret.y + 58, `user: ${s.secret.user}`, 'dx-mono dx-small'),
     text(B.secret.x + 10, B.secret.y + 74, `password: pw-${s.secret.pw}`, 'dx-mono dx-small')));
 
   // the service and its pods
   g.append(el('service', scene, '', rect(B.service.x, B.service.y, B.service.w, B.service.h, cls('service')),
-    text(B.service.x + 10, B.service.y + 18, t(bi('кластер тенанта', 'team cluster')), 'dx-small dx-muted'),
+    text(B.service.x + 10, B.service.y + 18, t(bi('кластер тенанта', 'tenant cluster')), 'dx-small dx-muted'),
     text(B.service.x + 10, B.service.y + 34, 'Deployment orders-api', 'dx-small')));
   s.pods.forEach((p, i) => {
     const y = podY(i);
@@ -353,7 +353,7 @@ function draw(g: SVGGElement, f: Frame<PwState>, v: { narrow?: boolean; p: Param
 }
 
 const card = (title: Bi | string, what: [string, string], who: [string, string], see?: string) => ({ title, what: bi(what[0], what[1]), who: bi(who[0], who[1]), ...(see ? { see } : {}) });
-const POD_CARD = card(bi('Под сервиса', 'A pod of the service'), ['Один из трёх подов Deployment orders-api. Под прочитал пользователя и пароль из Secret orders-db, когда запускался, и поддерживает несколько открытых соединений с базой. Когда пулу нужно новое соединение, под входит в базу заново, и только тогда база проверяет пароль. Жёлтая рамка означает, что пароль пода база уже не примет.', 'One of the three pods of Deployment orders-api. The pod read the user and the password from the Secret orders-db when it started, and it keeps a few open connections to the database. When the pool needs a new connection, the pod signs in again, and only then does the database check the password. A yellow frame means that the database will no longer accept the pod’s password.'], ['Под создаёт контроллер Deployment в кластере тенанта.', 'The Deployment controller in the team’s cluster creates the pod.'], 'kubectl get pods -l app=orders-api');
+const POD_CARD = card(bi('Под сервиса', 'A pod of the service'), ['Один из трёх подов Deployment orders-api. Под прочитал пользователя и пароль из Secret orders-db, когда запускался, и поддерживает несколько открытых соединений с базой. Когда пулу нужно новое соединение, под входит в базу заново, и только тогда база проверяет пароль. Жёлтая рамка означает, что пароль пода база уже не примет.', 'One of the three pods of Deployment orders-api. The pod read the user and the password from the Secret orders-db when it started, and it keeps a few open connections to the database. When the pool needs a new connection, the pod signs in again, and only then does the database check the password. A yellow frame means that the database will no longer accept the pod’s password.'], ['Под создаёт контроллер Deployment в кластере тенанта.', 'The Deployment controller in the tenant cluster creates the pod.'], 'kubectl get pods -l app=orders-api');
 
 export const passwordScene: Scene<PwState> = {
   id: 'cozy.x.password-at-work',

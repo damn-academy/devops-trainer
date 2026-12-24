@@ -113,7 +113,7 @@ export const dbGit: CozyLab = {
     await s.until('Flux CRDs', async () => (await s.clusterKubectl('front', ['apply', '-f', '-'], GIT_REPOSITORY)).code === 0, 300_000);
     // The platform team's part (as for the CI pipeline of module 1): a ServiceAccount of the tenant bound to
     // cozy:tenant:admin (view and use aggregate into it) and a kubeconfig with its token, without an exec plugin,
-    // in a Secret labelled for tenantsecrets.
+    // in a Secret labeled for tenantsecrets.
     const objs = [{ apiVersion: 'v1', kind: 'ServiceAccount', metadata: { name: SA, namespace: NS } },
       { apiVersion: 'rbac.authorization.k8s.io/v1', kind: 'RoleBinding', metadata: { name: `${SA}-admin`, namespace: NS }, roleRef: { apiGroup: 'rbac.authorization.k8s.io', kind: 'ClusterRole', name: 'cozy:tenant:admin' }, subjects: [{ kind: 'ServiceAccount', name: SA, namespace: NS }] },
       { apiVersion: 'v1', kind: 'Secret', metadata: { name: `${SA}-kubeconfig`, namespace: NS, labels: { 'internal.cozystack.io/tenantresource': 'true' } }, type: 'Opaque', data: { kubeconfig: btoa(s.serviceAccountKubeconfig(NS, SA)) } }];

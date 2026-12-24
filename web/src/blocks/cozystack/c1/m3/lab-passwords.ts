@@ -74,7 +74,7 @@ export const labTeamPasswords: Lesson = {
       text(
         'saw-remove',
         'Когда вы убрали `batch` из манифеста, исчез и объект Credential, а задание инициализации удалило роль из базы. Поэтому пароль, выданный такому пользователю, больше нигде не подходит, а таблицы, которыми он владел, переходят служебной роли `cozystack:orphaned`, и данные в них сохраняются. В следующем уроке пароль `web` понадобится уже не вам, а сервису, и вы увидите, как передать его так, чтобы сервис не остановился при смене.',
-        'When you removed `batch` from the manifest, the Credential object disappeared too, and the init job dropped the role from the database. So a password minted for such a user no longer works anywhere, while the tables it owned pass to the service role `cozystack:orphaned`, and the data in them stays. In the next lesson the password of `web` is needed not by you but by the service, and you will see how to hand it over so that the service does not stop when the password changes.',
+        'When you removed `batch` from the manifest, the Credential object disappeared too, and the init job dropped the role from the database. So a password minted for such a user no longer works anywhere, while the tables it owned pass to the system role `cozystack:orphaned`, and the data in them stays. In the next lesson the password of `web` is needed by the service, not by you, and you will see how to hand it over so that the service does not stop when the password changes.',
         'review',
       ),
     ),

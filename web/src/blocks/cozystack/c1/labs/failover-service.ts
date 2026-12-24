@@ -44,7 +44,7 @@ function failedOver(r: WriterRun, after = 5): boolean {
 const node = (n: string): ChoiceOption => ({
   text: bi(n, n),
   right: (f: CozyStepFacts) => pg(f.c)?.primaryNode === n,
-  why: bi(`Основной экземпляр — под с меткой \`cnpg.io/instanceRole=primary\`, а его узел стоит в столбце NODE. Сейчас это ${n}?`, `The primary is the pod labelled \`cnpg.io/instanceRole=primary\`, and its node is in the NODE column. Is it ${n} now?`),
+  why: bi(`Основной экземпляр — под с меткой \`cnpg.io/instanceRole=primary\`, а его узел стоит в столбце NODE. Сейчас это ${n}?`, `The primary is the pod labeled \`cnpg.io/instanceRole=primary\`, and its node is in the NODE column. Is it ${n} now?`),
 });
 
 const gapIs = (lo: number, hi: number) => (f: CozyStepFacts) => {

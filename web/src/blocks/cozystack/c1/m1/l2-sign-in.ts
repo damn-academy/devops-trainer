@@ -3,7 +3,7 @@
 // a Keycloak account; a kubeconfig whose user runs `kubectl oidc-login
 // get-token` (Secret kubeconfig-<namespace> of the info chart); for a program,
 // a ServiceAccount that the platform team creates in the tenant namespace and
-// binds to a tenant level role, with its kubeconfig in a Secret labelled
+// binds to a tenant level role, with its kubeconfig in a Secret labeled
 // internal.cozystack.io/tenantresource=true, so that tenantsecrets serves it
 // (pkg/registry/core/tenantsecret/rest.go). No tenant level creates
 // ServiceAccounts or RoleBindings (cozystack-basics clusterroles.yaml). The

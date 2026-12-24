@@ -31,7 +31,7 @@ export const BACKUP_WHAT_QUIZ: QuizItem[] = [
     options(
       [bi('Нет, реплика повторяет каждое изменение основного экземпляра, в том числе удаление', 'No, the replica repeats every change of the primary, the deletion included'), bi('Реплика защищает от потери узла, а не от ошибки в данных. Вернуть строки может только резервная копия, сделанная до удаления.', 'A replica protects against the loss of a node, not against a mistake in the data. Only a backup taken before the deletion can bring the rows back.')],
       [bi('Да, реплика отстаёт от основного экземпляра на несколько минут, и строки там ещё есть', 'Yes, the replica lags a few minutes behind the primary, and the rows are still there'), bi('CloudNativePG старается, чтобы реплика отставала как можно меньше к основному экземпляру, и удаление доходит до неё за доли секунды, а не за минуты.', 'CloudNativePG keeps the replica as close to the primary as it can, and the deletion reaches it in a fraction of a second, not minutes.')],
-      [bi('Да, если переключить сервис на Service `postgres-orders-ro`', 'Yes, if the service is switched to the `postgres-orders-ro` Service'), bi('`-ro` ведёт на ту же реплику, в которой строк уже нет: сменился только адрес, а данные остались прежними.', '`-ro` leads to the same replica, where the rows are already gone: only the address changed, not the data.')],
+      [bi('Да, если переключить сервис на Service `postgres-orders-ro`', 'Yes, if the service is switched to the `postgres-orders-ro` Service'), bi('`-ro` ведёт на ту же реплику, в которой строк уже нет: сменился только адрес, а данные остались прежними.', '`-ro` points to the same replica, where the rows are already gone: only the address changed, not the data.')],
     ),
     ['cozy.wal-archive'],
   ),
@@ -145,7 +145,7 @@ export const backupWhatWhere: Lesson = {
     text(
       'hook',
       'Сервис заказов «Веллума» уже пишет в базу `orders` настоящие заказы. Если новая версия сервиса по ошибке удалит строки или кто-нибудь удалит само приложение, команде «Заказы» нужно вернуть данные, и реплика базы на соседнем узле здесь не поможет. Урок объясняет, какие резервные копии делает Cozystack, куда он их кладёт и какими объектами команда заказывает копию и расписание копий. В следующей лабораторной вы сделаете копию базы `orders`, а восстановлению из неё посвящены урок и лабораторная после неё.',
-      'Vellum’s order service already writes real orders into the `orders` database. If a new version of the service deletes rows by mistake or someone deletes the application itself, the Orders team must get the data back, and a second copy of the database on another node will not help here. This lesson explains which backups Cozystack makes, where it keeps them and which objects a team uses to order a backup and a backup schedule. In the next lab you will back up the `orders` database, and the lesson and the lab after it are about restoring from that backup.',
+      'Vellum’s order service already writes real orders into the `orders` database. If a new version of the service deletes rows by mistake or someone deletes the application itself, the Orders team must get the data back, and a replica of the database on another node will not help here. This lesson explains which backups Cozystack makes, where it keeps them and which objects a team uses to order a backup and a backup schedule. In the next lab you will back up the `orders` database, and the lesson and the lab after it are about restoring from that backup.',
       'hook',
     ),
     text(

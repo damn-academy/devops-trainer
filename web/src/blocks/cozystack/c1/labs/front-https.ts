@@ -2,7 +2,7 @@
 // lab-front-https): the learner turns on the ingress-nginx addon (Proxied,
 // with the frontend's name) and the cert-manager addon of cluster front,
 // gives the group front-workers the role ingress-nginx (the platform replaces
-// the group's machines with labelled ones), finds the controller pods on
+// the group's machines with labeled ones), finds the controller pods on
 // both workers, applies the training ClusterIssuer, writes Ingress `web`
 // with a `tls` section and the cert-manager annotation, checks the page with
 // the CA file, and at the end, without a ready command, sees what a user
@@ -295,7 +295,7 @@ export const frontHttps: CozyLab = {
       body: [
         bi(
           'Тестировщики спрашивают, что увидит пользователь, если фронтенд перестанет работать. Сделайте так, чтобы у фронтенда не осталось ни одного пода, получите ответ curl по его адресу, а затем верните два пода и убедитесь, что страница снова открывается. Готовых команд здесь нет.',
-          'The testers ask what a user will see if the frontend stops working. Leave the frontend with no pods at all, get curl’s response at its address, then bring back two pods and make sure the page opens again. There are no ready commands here.',
+          'The testers ask what a user will see if the frontend stops working. Leave the frontend with no pods at all, get curl’s response at its address, then bring back two pods and make sure the page opens again. No commands are given here.',
         ),
       ],
       goals: [

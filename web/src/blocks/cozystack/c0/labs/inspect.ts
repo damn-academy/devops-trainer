@@ -13,7 +13,7 @@ export const inspect: CozyLab = {
   title: bi('Осмотр платформы', 'Inspecting the platform'),
   intro: bi(
     'Вы пройдёте по слоям платформы снизу вверх: найдёте классы хранения, ресурсы самого Cozystack, пакеты, из которых собрана платформа, HelmRelease корневого тенанта и схему приложения Postgres, которая описывает поля заказа.',
-    'You will walk through the platform\'s layers from the bottom up: find the storage classes, the resources of Cozystack itself, the packages the platform is built from, the HelmRelease of the root tenant and the schema of the Postgres application, which describes the fields of an order.',
+    'You will walk through the platform’s layers from the bottom up: find the storage classes, the resources of Cozystack itself, the packages the platform is built from, the HelmRelease of the root tenant and the schema of the Postgres application, which describes the fields of an order.',
   ),
   identity: 'platform-admin',
   sample: {
@@ -23,7 +23,7 @@ export const inspect: CozyLab = {
   parts: [
     {
       id: 'storage',
-      title: bi('Хранилище и ресурсы платформы', 'Storage and the platform\'s resources'),
+      title: bi('Хранилище и ресурсы платформы', 'Storage and the platform’s resources'),
       minutes: '0–10',
       body: [
         bi(
@@ -52,7 +52,7 @@ export const inspect: CozyLab = {
     },
     {
       id: 'packages',
-      title: bi('Пакеты платформы', 'The platform\'s packages'),
+      title: bi('Пакеты платформы', 'The platform’s packages'),
       minutes: '10–18',
       body: [
         bi(

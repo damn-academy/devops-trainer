@@ -22,7 +22,7 @@ export const tenant: CozyLab = {
   title: bi('Тенант для команды', 'A tenant for a team'),
   intro: bi(
     'Учебная команда «Веллума» просит у платформенной команды свой тенант. Вы допишете манифест тенанта academy с квотой и создадите его, найдёте его пространство имён, метку ingress и объект квоты, убедитесь, что администратор тенанта не может создать дочерний тенант, создадите дочерний тенант teama от имени суперадминистратора и увидите, как квота academy делится между тенантами.',
-    'Vellum\'s training team asks the platform team for a tenant of its own. You will finish the manifest of the academy tenant with its quota and create it, find its namespace, ingress label and quota object, make sure that a tenant administrator cannot create a child tenant, create the child tenant teama as the super-admin, and see how the quota of academy is shared between tenants.',
+    'Vellum’s training team asks the platform team for a tenant of its own. You will finish the manifest of the academy tenant with its quota and create it, find its namespace, ingress label and quota object, make sure that a tenant administrator cannot create a child tenant, create the child tenant teama as the super-admin, and see how the quota of academy is shared between tenants.',
   ),
   identity: 'platform-admin',
   files: { 'tenant-academy.yaml': TENANT_ACADEMY_BLANK, 'tenant-teama.yaml': TENANT_TEAMA_BLANK, 'tenant-toobig.yaml': TENANT_TOOBIG },
@@ -68,7 +68,7 @@ export const tenant: CozyLab = {
         ),
         bi(
           'Квота тенанта стала объектом ResourceQuota с именем `tenant-quota`. Команда `kubectl get resourcequota -n tenant-academy` покажет его пределы: восемь процессоров и 16 ГиБ памяти стали пределами limits, предел запросов процессора (requests) платформа сделала в десять раз меньше, а хранилище стало пределом `requests.storage`.',
-          'The tenant\'s quota became a ResourceQuota object named `tenant-quota`. The `kubectl get resourcequota -n tenant-academy` command shows its limits: eight CPUs and 16 GiB of memory became limits, the platform made the limit on CPU requests ten times lower, and the storage became the limit `requests.storage`.',
+          'The tenant’s quota became a ResourceQuota object named `tenant-quota`. The `kubectl get resourcequota -n tenant-academy` command shows its limits: eight CPUs and 16 GiB of memory became limits, the platform made the limit on CPU requests ten times lower, and the storage became the limit `requests.storage`.',
         ),
       ],
       goals: [
@@ -83,7 +83,7 @@ export const tenant: CozyLab = {
         },
         {
           id: 'quota',
-          text: bi('Найти объект tenant-quota с пределами тенанта', 'Find the `tenant-quota` object with the tenant\'s limits'),
+          text: bi('Найти объект tenant-quota с пределами тенанта', 'Find the `tenant-quota` object with the tenant’s limits'),
           hint: bi('Наберите `kubectl get resourcequota -n tenant-academy`.', 'Type `kubectl get resourcequota -n tenant-academy`.'),
           check: (f) => {
             const q = academy(f.c)?.quotaObject;
@@ -99,11 +99,11 @@ export const tenant: CozyLab = {
       body: [
         bi(
           'Теперь посмотрите на тенант глазами его администратора. В строке «Работать как» над консолью выберите `erin@example.org`, администратора тенанта academy, и попробуйте создать дочерний тенант из второй заготовки: `kubectl apply -f tenant-teama.yaml`. Роль `cozy:tenant:admin` разрешает заказывать приложения, но не тенанты, поэтому API ответит ошибкой Forbidden ещё до проверки полей.',
-          'Now look at the tenant through its administrator\'s eyes. In the Act as bar above the console, choose `erin@example.org`, the administrator of the academy tenant, and try to create a child tenant from the second draft: `kubectl apply -f tenant-teama.yaml`. The `cozy:tenant:admin` role allows ordering applications but not tenants, so the API responds with a Forbidden error before it checks any field.',
+          'Now look at the tenant through its administrator’s eyes. In the Act as bar above the console, choose `erin@example.org`, the administrator of the academy tenant, and try to create a child tenant from the second draft: `kubectl apply -f tenant-teama.yaml`. The `cozy:tenant:admin` role allows ordering applications but not tenants, so the API responds with a Forbidden error before it checks any field.',
         ),
         bi(
           'Дочерние тенанты создаёт суперадминистратор. Выберите `dana@example.org`, суперадминистратора academy, и допишите в `tenant-teama.yaml` квоту команды teama: два процессора и 4 ГиБ памяти. Хранилище в этой квоте не указано, поэтому teama будет пользоваться хранилищем academy вместе с ней. Отправьте манифест той же командой и выведите все тенанты командой `kubectl get tenants.apps.cozystack.io -n tenant-academy`. Пространство имён нового тенанта называется `tenant-academy-teama`: имя дочернего тенанта приписывается к имени родителя.',
-          'Child tenants are created by the super-admin. Choose `dana@example.org`, the super-admin of academy, and fill in the quota of team teama in `tenant-teama.yaml`: two CPUs and 4 GiB of memory. This quota names no storage, so teama will share the storage of academy with it. Send the manifest with the same command and list the tenants with `kubectl get tenants.apps.cozystack.io -n tenant-academy`. The new tenant\'s namespace is called `tenant-academy-teama`: the child\'s name is appended to the parent\'s.',
+          'Child tenants are created by the super-admin. Choose `dana@example.org`, the super-admin of academy, and fill in the quota of team teama in `tenant-teama.yaml`: two CPUs and 4 GiB of memory. This quota names no storage, so teama will share the storage of academy with it. Send the manifest with the same command and list the tenants with `kubectl get tenants.apps.cozystack.io -n tenant-academy`. The new tenant’s namespace is called `tenant-academy-teama`: the child’s name is appended to the parent’s.',
         ),
       ],
       goals: [

@@ -7,7 +7,7 @@
 // bucket: packages/apps/bucket/templates/bucketclaim.yaml takes it from
 // .Values._namespace.seaweedfs on every render, the value comes from the
 // tenant's Secret cozystack-values (packages/apps/tenant/templates/
-// namespace.yaml, labelled reconcile.fluxcd.io/watch: Enabled) that the
+// namespace.yaml, labeled reconcile.fluxcd.io/watch: Enabled) that the
 // application's HelmRelease reads through valuesFrom (pkg/registry/apps/
 // application/rest.go), and the BucketClaim CRD does not forbid changing
 // spec.bucketClassName. So a store turned on in academy itself makes Flux
@@ -67,9 +67,9 @@ export const NOT_CREATED_QUIZ: QuizItem[] = [
     'cozy.q.c1-m6-read-cond',
     bi('Команда видит у бакета `exports` строку `WorkloadsReady=False BucketClaimNotReady: BucketClaim bucket-exports of bucket class tenant-root is not provisioned`. Что из неё следует?', 'The team sees this line for the `exports` bucket: `WorkloadsReady=False BucketClaimNotReady: BucketClaim bucket-exports of bucket class tenant-root is not provisioned`. What follows from it?'),
     options(
-      [bi('чарт установился, а заявку на бакет хранилище `tenant-root` не выполнило, и ключей пока нет', 'the chart installed, but the store `tenant-root` has not fulfilled the bucket claim, and there are no keys yet'), bi('Класс `tenant-root` называет хранилище, от которого бакет ждёт выполнения заявки, а заявка не выполнена. Пока бакета нет, драйвер не выдаёт пользователям ключи.', 'The `tenant-root` class names the store the bucket expects to fulfil its claim, and the claim is not fulfilled. Until the bucket exists, the driver issues no keys to the users.')],
+      [bi('чарт установился, а заявку на бакет хранилище `tenant-root` не выполнило, и ключей пока нет', 'the chart installed, but the store `tenant-root` has not fulfilled the bucket claim, and there are no keys yet'), bi('Класс `tenant-root` называет хранилище, от которого бакет ждёт выполнения заявки, а заявка не выполнена. Пока бакета нет, драйвер не выдаёт пользователям ключи.', 'The `tenant-root` class names the store the bucket expects to fulfill its claim, and the claim is not fulfilled. Until the bucket exists, the driver issues no keys to the users.')],
       [bi('бакет создан в хранилище, но пока пустой, и WorkloadsReady ждёт первого загруженного файла', 'the bucket is created in the store but is still empty, and WorkloadsReady waits for the first upload'), bi('Пустой бакет считается готовым. Здесь сама заявка на бакет не выполнена.', 'An empty bucket counts as ready. Here the claim for the bucket itself is not fulfilled.')],
-      [bi('чарт `bucket` установился с ошибкой, и его нужно удалить и поставить заново командой `kubectl apply`', 'the `bucket` chart failed to install, and it must be deleted and installed again with `kubectl apply`'), bi('Чарт установился, и об этом говорит условие Ready с причиной InstallSucceeded. Повторная установка заявку не выполнит.', 'The chart installed: Ready with reason InstallSucceeded says so. Installing it again will not fulfil the claim.')],
+      [bi('чарт `bucket` установился с ошибкой, и его нужно удалить и поставить заново командой `kubectl apply`', 'the `bucket` chart failed to install, and it must be deleted and installed again with `kubectl apply`'), bi('Чарт установился, и об этом говорит условие Ready с причиной InstallSucceeded. Повторная установка заявку не выполнит.', 'The chart installed: Ready with reason InstallSucceeded says so. Installing it again will not fulfill the claim.')],
     ),
     ['cozy.cosi', 'cozy.app-conditions'],
   ),

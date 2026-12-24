@@ -30,7 +30,7 @@ export const firstLook: CozyLab = {
         ),
         bi(
           'Ёмкость узла показывает команда `kubectl describe node srv1`. В разделе `Allocatable` записано, сколько процессоров и памяти скедулер может раздать подам, а в разделе `Allocated resources` — сколько уже запрошено. Те же числа показывает панель серверов над консолью.',
-          'The `kubectl describe node srv1` command shows a node\'s capacity. The Allocatable section says how much CPU and memory the scheduler may hand out to pods, and the Allocated resources section says how much is already requested. The Servers panel above the console shows the same numbers.',
+          'The `kubectl describe node srv1` command shows a node’s capacity. The Allocatable section says how much CPU and memory the scheduler may hand out to pods, and the Allocated resources section says how much is already requested. The Servers panel above the console shows the same numbers.',
         ),
       ],
       goals: [
@@ -42,7 +42,7 @@ export const firstLook: CozyLab = {
         },
         {
           id: 'describe',
-          text: bi('Ёмкость узла выведена', 'Look at a node\'s capacity'),
+          text: bi('Ёмкость узла выведена', 'Look at a node’s capacity'),
           hint: bi('Наберите `kubectl describe node srv1` и найдите раздел `Allocatable`.', 'Type `kubectl describe node srv1` and find the Allocatable section.'),
           check: (f) => !!typedOk(f.c, /\bdescribe\s+(nodes?|no)\b/, ['Allocatable']),
         },

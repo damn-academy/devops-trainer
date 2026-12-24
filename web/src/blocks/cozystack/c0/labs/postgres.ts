@@ -25,7 +25,7 @@ export const postgresConsole: CozyLab = {
   title: bi('Postgres из консоли', 'Postgres from the console'),
   intro: bi(
     'Учебной команде «Веллума» нужна база данных для заказов. От имени администратора тенанта academy вы закажете в консоли базу Postgres из двух экземпляров, проследите за её условиями в терминале, найдёте экземпляры на разных узлах и создадите в базе таблицу со строкой.',
-    'Vellum\'s training team needs a database for orders. As the administrator of the academy tenant you will order a Postgres database with two instances in the console, follow its conditions in the terminal, find the instances on different nodes and create a table with a row in the database.',
+    'Vellum’s training team needs a database for orders. As the administrator of the academy tenant you will order a Postgres database with two instances in the console, follow its conditions in the terminal, find the instances on different nodes and create a table with a row in the database.',
   ),
   identity: 'academy-admin',
   prepare: [TENANT_ACADEMY],
@@ -45,7 +45,7 @@ export const postgresConsole: CozyLab = {
         ),
         bi(
           'Консоль отправила в API тот же объект, что вы написали бы в манифесте. Следите за ним в терминале командой `kubectl get postgreses.apps.cozystack.io -n tenant-academy -w`. Два столбца меняются независимо друг от друга: READY показывает Unknown, пока Flux устанавливает чарт, и True, когда установка закончена, а WORKLOADS становится True, когда оба экземпляра базы работают. Какой из них станет True первым, зависит от того, что закончится раньше. Цель засчитывается, когда вы увидите в терминале строку `orders`, где оба столбца True. Остановить наблюдение можно сочетанием Ctrl+C.',
-          'The console sent the API the same object you would write in a manifest. Watch it in the terminal with `kubectl get postgreses.apps.cozystack.io -n tenant-academy -w`. The two columns change independently: READY shows Unknown while Flux installs the chart and True once the install is done, and WORKLOADS becomes True once both database instances work. Which of them turns True first depends on which finishes first. The goal counts once your terminal shows the `orders` row with True in both columns. Ctrl+C stops the watch.',
+          'The console sent the API the same object you would write in a manifest. Watch it in the terminal with `kubectl get postgreses.apps.cozystack.io -n tenant-academy -w`. The two columns change independently: READY shows Unknown while Flux installs the chart and True once the install is done, and WORKLOADS becomes True once both database instances are running. Which of them turns True first depends on which finishes first. The goal counts once your terminal shows the `orders` row with True in both columns. Ctrl+C stops the watch.',
         ),
       ],
       goals: [
@@ -99,7 +99,7 @@ export const postgresConsole: CozyLab = {
       body: [
         bi(
           'Приложения тенанта подключаются к базе через Service `postgres-orders-rw`, который всегда указывает на основной экземпляр. Терминал вкладки подключается к нему так, как подключилась бы машина или под в сети того же тенанта: `psql -h postgres-orders-rw.tenant-academy app`. Во вкладке владелец базы `app` входит без пароля, чтобы лабораторная не отвлекалась на пароли. На настоящей платформе так войти нельзя: базу заказывают с пользователем в поле `users`, выдают ему пароль через Credentials API и входят с этим паролем. Как это делается, покажет лабораторная «Тот же заказ через kubectl».',
-          'The tenant\'s applications connect to the database through the `postgres-orders-rw` Service, which always points to the primary. The terminal of the tab connects to it the way a machine or a pod in the same tenant network would: `psql -h postgres-orders-rw.tenant-academy app`. In the tab the database owner `app` signs in without a password, so that the lab is not sidetracked by passwords. On a real platform you cannot sign in like that: you order the database with a user in the `users` field, mint a password for that user through the Credentials API and sign in with it. The lab “The same order with kubectl” shows how.',
+          'The tenant’s applications connect to the database through the `postgres-orders-rw` Service, which always points to the primary. The terminal of the tab connects to it the way a machine or a pod in the same tenant network would: `psql -h postgres-orders-rw.tenant-academy app`. In the tab the database owner `app` signs in without a password, so that the lab is not sidetracked by passwords. On a real platform you cannot sign in like that: you order the database with a user in the `users` field, mint a password for that user through the Credentials API and sign in with it. The lab “The same order with kubectl” shows how.',
         ),
         bi(
           'Создайте таблицу командой `CREATE TABLE items (id serial PRIMARY KEY, name text);`, добавьте строку командой `INSERT INTO items (name) VALUES (\'first\');` и проверьте её запросом `SELECT * FROM items;`. Выйти из psql можно командой `\\q`.',
@@ -123,7 +123,7 @@ export const postgresKubectl: CozyLab = {
   title: bi('Тот же заказ через kubectl', 'The same order with kubectl'),
   intro: bi(
     'Отделу отчётов «Веллума» нужна своя база, и манифест этой базы команда хочет хранить в Git. Вся лабораторная проходит в терминале от имени администратора тенанта academy: вы допишете манифест базы reports и закажете её через kubectl, выдайте пароль пользователю базы и войдёте с ним, удалите приложение и проверите, что платформа убрала всё созданное для него, а затем сами напишете манифест ещё одной базы.',
-    'Vellum\'s reporting team needs a database of its own and wants to keep the manifest of that database in Git. The whole lab runs in the terminal as the administrator of the academy tenant: you will finish the manifest of the database reports and order it with kubectl, mint a password for a database user and sign in with it, delete the application and check that the platform removed everything it created for it, and then write the manifest of one more database yourself.',
+    'Vellum’s reporting team needs a database of its own and wants to keep the manifest of that database in Git. The whole lab runs in the terminal as the administrator of the academy tenant: you will finish the manifest of the database reports and order it with kubectl, mint a password for a database user and sign in with it, delete the application and check that the platform removed everything it created for it, and then write the manifest of one more database yourself.',
   ),
   identity: 'academy-admin',
   panel: 'terminal',
@@ -145,7 +145,7 @@ export const postgresKubectl: CozyLab = {
         ),
         bi(
           'Отправьте манифест командой `kubectl apply -f postgres-reports.yaml`. Из заказа cozystack-api сделает HelmRelease, но администратору тенанта этот объект не виден: заказ он видит как приложение и следит за его условиями. Наберите `kubectl get postgreses.apps.cozystack.io -n tenant-academy reports -w`: READY становится True, когда Flux установил чарт, а WORKLOADS — когда экземпляр базы работает. Если отправить заготовку незаполненной, API примет её, но приложение не станет готовым: значения проверяет Helm при установке чарта, и его сообщение покажет `kubectl get postgreses.apps.cozystack.io -n tenant-academy reports -o yaml` в условиях приложения. Тогда допишите манифест и отправьте его снова.',
-          'Send the manifest with `kubectl apply -f postgres-reports.yaml`. From the order cozystack-api makes a HelmRelease, but a tenant administrator cannot see that object: they see the order as an application and follow its conditions. Type `kubectl get postgreses.apps.cozystack.io -n tenant-academy reports -w`: READY becomes True once Flux has installed the chart, and WORKLOADS once the database instance works. If you send the draft unfilled, the API accepts it, but the application does not become ready: Helm checks the values when it installs the chart, and `kubectl get postgreses.apps.cozystack.io -n tenant-academy reports -o yaml` shows its message in the application\'s conditions. Then finish the manifest and send it again.',
+          'Send the manifest with `kubectl apply -f postgres-reports.yaml`. From the order cozystack-api makes a HelmRelease, but a tenant administrator cannot see that object: they see the order as an application and follow its conditions. Type `kubectl get postgreses.apps.cozystack.io -n tenant-academy reports -w`: READY becomes True once Flux has installed the chart, and WORKLOADS once the database instance is running. If you send the draft unfilled, the API accepts it, but the application does not become ready: Helm checks the values when it installs the chart, and `kubectl get postgreses.apps.cozystack.io -n tenant-academy reports -o yaml` shows its message in the application’s conditions. Then finish the manifest and send it again.',
         ),
       ],
       goals: [
@@ -257,7 +257,7 @@ export const postgresKubectl: CozyLab = {
       body: [
         bi(
           'Бухгалтерия «Веллума» прислала манифест своей базы `ledger` и попросила его отправить: он лежит в домашней папке, в файле `postgres-ledger.yaml`. Отправьте его командой `kubectl apply -f postgres-ledger.yaml` и проследите за приложением, как за базой reports. Через минуту станет видно, что база не становится готовой. Найдите причину сами, начав с условий приложения и событий тенанта, и исправьте заказ так, чтобы база заработала. Квоту тенанта не меняйте: она задана платформенной командой.',
-          'Vellum\'s accounting team sent the manifest of its `ledger` database and asked you to send it: it is in your home folder, in the `postgres-ledger.yaml` file. Send it with `kubectl apply -f postgres-ledger.yaml` and follow the application as you did the database reports. Within a minute you will see that the database does not become ready. Find the cause yourself, starting with the application\'s conditions and the tenant\'s events, and fix the order so that the database works. Do not change the tenant quota: the platform team set it.',
+          'Vellum’s accounting team sent the manifest of its `ledger` database and asked you to send it: it is in your home folder, in the `postgres-ledger.yaml` file. Send it with `kubectl apply -f postgres-ledger.yaml` and follow the application as you did the database reports. Within a minute you will see that the database does not become ready. Find the cause yourself, starting with the application’s conditions and the tenant’s events, and fix the order so that the database works. Do not change the tenant quota: the platform team set it.',
         ),
       ],
       goals: [
@@ -266,7 +266,7 @@ export const postgresKubectl: CozyLab = {
           text: bi('Причина найдена: событие тенанта говорит, что под базы ledger не прошёл квоту', 'The cause is found: a tenant event says that a pod of the `ledger` database did not fit the quota'),
           hint: bi(
             'Условия приложения показывает `kubectl get postgreses.apps.cozystack.io -n tenant-academy ledger -o yaml`, а события тенанта — `kubectl get events -n tenant-academy`. Ищите в событиях строку о задании базы ledger.',
-            'The application\'s conditions are shown by `kubectl get postgreses.apps.cozystack.io -n tenant-academy ledger -o yaml`, and the tenant\'s events by `kubectl get events -n tenant-academy`. Look in the events for a line about a job of the database ledger.',
+            'The application’s conditions are shown by `kubectl get postgreses.apps.cozystack.io -n tenant-academy ledger -o yaml`, and the tenant’s events by `kubectl get events -n tenant-academy`. Look in the events for a line about a job of the database ledger.',
           ),
           // The learner read the refusal itself: a kubectl command (context is set only for kubectl
           // and flux) run in this lab printed the quota event of the ledger job.
@@ -294,7 +294,7 @@ export const postgresKubectl: CozyLab = {
       body: [
         bi(
           'Последнюю задачу решите сами. Службе аудита «Веллума» нужна база `audit` в тенанте academy: два экземпляра с томами по 1 ГиБ. Напишите её манифест и закажите базу через kubectl, а затем дождитесь, пока приложение станет Ready и все его экземпляры заработают.',
-          'Solve the last task on your own. Vellum\'s audit team needs a `audit` database in the academy tenant: two instances with 1 GiB volumes. Write its manifest, order the database with kubectl, and wait until the application is Ready and all its instances work.',
+          'Solve the last task on your own. Vellum’s audit team needs a `audit` database in the academy tenant: two instances with 1 GiB volumes. Write its manifest, order the database with kubectl, and wait until the application is Ready and all its instances are running.',
         ),
       ],
       goals: [

@@ -38,7 +38,7 @@ export const CREDENTIALS_QUIZ: QuizItem[] = [
     misconceptions: [
       { match: '^\\s*orders\\.report', why: bi('Credential называется по релизу, а релиз базы — `postgres-orders`, поэтому имя начинается с `postgres-`.', 'A Credential is named after the release, and the database’s release is `postgres-orders`, so the name starts with `postgres-`.') },
       { match: 'report/revoke', why: bi('`revoke` отзывает пароль и нового не выдаёт. Пароль выдаёт подресурс `mint`.', '`revoke` withdraws the password and issues no new one. The `mint` subresource issues a password.') },
-      { match: 'report\\s*$', why: bi('Запрос нужно отправить не самому Credential, а его подресурсу, поэтому допишите `/mint`.', 'The request goes not to the Credential itself but to its subresource: add `/mint`.') },
+      { match: 'report\\s*$', why: bi('Запрос нужно отправить не самому Credential, а его подресурсу, поэтому допишите `/mint`.', 'The request goes to the Credential’s subresource rather than to the Credential itself: add `/mint`.') },
     ],
     explain: bi('Ответ на этот запрос содержит пароль в поле `status.password`, и больше его не покажет никто: платформа хранит только проверочное значение SCRAM, из которого пароль не восстановить.', 'The reply to this request holds the password in the `status.password` field, and nobody will show it again: the platform keeps only a SCRAM verifier, from which the password cannot be recovered.'),
     concepts: ['cozy.credential'],
@@ -198,7 +198,7 @@ export const credentialsApi: Lesson = {
     text(
       'change',
       'Отдельной операции смены пароля нет, потому что у пользователя всегда один действующий пароль: повторный `mint` выдаёт новый, а прежний через несколько секунд перестаёт подходить. Отзыв и смена действуют только на новые входы. PostgreSQL проверяет пароль, когда программа подключается, поэтому соединения, открытые со старым паролем, продолжают работать, пока программа сама их не закроет. Сервис с пулом соединений поэтому замечает смену пароля не сразу, а когда открывает следующее соединение, и следующий урок разбирает, как сменить пароль сервиса так, чтобы он этого не заметил вовсе.',
-      'There is no separate operation for changing a password, because a user always has one current password: a repeated `mint` issues a new one, and the previous one stops working within a few seconds. Revoking and changing affect only new logins. PostgreSQL checks the password when a program connects, so connections opened with the old password keep working until the program closes them itself. A service with a connection pool therefore notices a password change not at once but when it opens its next connection, and the next lesson shows how to change a service’s password so that it does not notice at all.',
+      'There is no separate operation for changing a password, because a user always has one current password: a repeated `mint` issues a new one, and the previous one stops working within a few seconds. Revoking and changing affect only new logins. PostgreSQL checks the password when a program connects, so connections opened with the old password keep working until the program closes them itself. A service with a connection pool therefore notices a password change only when it opens its next connection, and the next lesson shows how to change a service’s password so that it does not notice at all.',
     ),
     quiz('check-remint', 'cozy.q.c1-m3-remint'),
     text(

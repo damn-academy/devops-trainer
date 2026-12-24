@@ -55,7 +55,7 @@ export const labFailoverService: Lesson = {
       text(
         'saw',
         'Вывод `writer` разделился на три части. Сначала шли подтверждённые записи, затем несколько десятков попыток подряд закончились ошибкой, потому что `-rw` вёл на выключенный экземпляр, а потом записи пошли снова, уже на новый основной экземпляр. Адрес в команде вы не меняли:',
-        'The output of `writer` fell into three parts. First came confirmed writes, then a few dozen attempts in a row ended in an error, because `-rw` led to the powered-off instance, and then writes went through again, now to the new primary. You did not change the address in the command:',
+        'The output of `writer` fell into three parts. First came confirmed writes, then a few dozen attempts in a row ended in an error, because `-rw` pointed to the powered-off instance, and then writes went through again, now to the new primary. You did not change the address in the command:',
         'review',
       ),
       figure('saw-writer', WRITER),

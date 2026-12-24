@@ -35,7 +35,7 @@ ${REDIS_OUT}
 
 The reporting service only reads warehouse responses from the cache, and the team wants to take some load off the primary. Which Service should it connect to?`),
     options(
-      ['rfrs-redis-cache:6379', bi('Этот Service ведёт к репликам, которые отвечают на чтение, поэтому чтение отчётов не нагружает основной экземпляр.', 'This Service leads to the replicas, which serve reads, so the reports’ reads put no load on the primary.')],
+      ['rfrs-redis-cache:6379', bi('Этот Service ведёт к репликам, которые отвечают на чтение, поэтому чтение отчётов не нагружает основной экземпляр.', 'This Service points to the replicas, which serve reads, so the reports’ reads put no load on the primary.')],
       ['rfrm-redis-cache:6379', bi('Через этот Service чтение тоже работает, но все запросы попадут на основной экземпляр, а с него команда хотела снять нагрузку.', 'Reads work through this Service too, but every request reaches the primary, which the team wanted to relieve.')],
       ['rfs-redis-cache:26379', bi('На порту 26379 отвечает Sentinel: он подсказывает адрес основного экземпляра, а ключей не хранит.', 'Sentinel responds on port 26379: it tells you the primary’s address but keeps no keys.')],
       ['rfr-redis-cache:9121', bi('У этого Service нет адреса (CLUSTER-IP равен None), и на порту 9121 отдаются метрики, а не данные Redis.', 'This Service has no address (CLUSTER-IP is None), and port 9121 serves metrics, not Redis data.')],
@@ -63,7 +63,7 @@ The reporting service only reads warehouse responses from the cache, and the tea
       { id: 'silent', text: bi('Sentinel перестают получать ответы от основного экземпляра', 'the Sentinels stop getting responses from the primary') },
       { id: 'vote', text: bi('два из трёх Sentinel соглашаются, что основной экземпляр недоступен', 'two of the three Sentinels agree that the primary is unavailable') },
       { id: 'promote', text: bi('реплика становится основным экземпляром', 'the replica becomes the primary') },
-      { id: 'svc', text: bi('Service `rfrm-redis-cache` начинает вести к новому основному экземпляру', 'the `rfrm-redis-cache` Service starts leading to the new primary') },
+      { id: 'svc', text: bi('Service `rfrm-redis-cache` начинает вести к новому основному экземпляру', 'the `rfrm-redis-cache` Service starts pointing to the new primary') },
       { id: 'reconnect', text: bi('сервис заказов переподключается по тому же адресу и снова пишет в кэш', 'the order service reconnects to the same address and writes to the cache again') },
     ],
     explain: bi('Решение принимает большинство Sentinel, поэтому их три. Сервису нужно только переподключиться, потому что адрес `rfrm-redis-cache` после переключения не меняется.', 'The decision is taken by a majority of Sentinels, which is why there are three. The service only needs to reconnect: the address `rfrm-redis-cache` stays the same after the failover.'),

@@ -342,8 +342,8 @@ const EXAM_QUIZ: QuizItem[] = [
       'A developer took the `super-admin.svc` file from the `kubernetes-shop-admin-kubeconfig` secret, and kubectl on their laptop cannot connect to the cluster. Why?',
     ),
     options(
-      [bi('Файлы `.svc` ведут к внутреннему адресу Service в кластере платформы', 'The `.svc` files lead to the internal address of a Service in the platform cluster'), bi('Файлы `.svc` нужны программам, которые работают в самом кластере платформы; с ноутбука подключаются по файлу `.conf`, который ведёт к внешнему адресу.', 'The `.svc` files are meant for programs that run in the platform cluster itself; from a laptop you connect with a `.conf` file, which leads to the external address.')],
-      [bi('Файл `.svc` действует только час после создания кластера', 'The `.svc` file is valid only for an hour after the cluster is created'), bi('Срок у файлов секрета не ограничен часом; дело в адресе, к которому ведёт файл.', 'The files of the secret are not limited to an hour; the cause is the address the file leads to.')],
+      [bi('Файлы `.svc` ведут к внутреннему адресу Service в кластере платформы', 'The `.svc` files point to the internal address of a Service in the platform cluster'), bi('Файлы `.svc` нужны программам, которые работают в самом кластере платформы; с ноутбука подключаются по файлу `.conf`, который ведёт к внешнему адресу.', 'The `.svc` files are meant for programs that run in the platform cluster itself; from a laptop you connect with a `.conf` file, which points to the external address.')],
+      [bi('Файл `.svc` действует только час после создания кластера', 'The `.svc` file is valid only for an hour after the cluster is created'), bi('Срок у файлов секрета не ограничен часом; дело в адресе, к которому ведёт файл.', 'The files of the secret are not limited to an hour; the cause is the address the file points to.')],
       [bi('Файлы `.svc` может использовать только суперадминистратор тенанта', 'Only the tenant’s super-admin may use the `.svc` files'), bi('Все файлы секрета дают одни и те же права, а различаются адресом API-сервера.', 'All files of the secret grant the same permissions and differ in the API server address.')],
     ),
     ['cozy.cluster-kubeconfig'],
@@ -409,7 +409,7 @@ const EXAM_QUIZ: QuizItem[] = [
     options(
       [bi('Полем `external: true`: Redis получит свой адрес из пула', 'With `external: true`: Redis gets an address of its own from the pool'), bi('Протокол Redis — не HTTP, поэтому ingress ему не подходит, а внешний адрес из пула даёт Service типа LoadBalancer.', 'The Redis protocol is not HTTP, so ingress does not suit it, and a LoadBalancer Service gives it an external address from the pool.')],
       [bi('Через ingress тенанта по имени в домене тенанта', 'Through the tenant ingress by a name in the tenant domain'), bi('Ingress разбирает HTTP и HTTPS, а соединения Redis через него не пройдут.', 'Ingress handles HTTP and HTTPS, and Redis connections do not get through it.')],
-      [bi('Через список `addons.ingressNginx.hosts` кластера `shop`', 'Through the list `addons.ingressNginx.hosts` of cluster `shop`'), bi('Этот список открывает имена для ingress-nginx кластера тенанта, а Redis работает в тенанте, а не в этом кластере.', 'That list opens names for the ingress-nginx of the team’s cluster, while Redis runs in the tenant, not in that cluster.')],
+      [bi('Через список `addons.ingressNginx.hosts` кластера `shop`', 'Through the list `addons.ingressNginx.hosts` of cluster `shop`'), bi('Этот список открывает имена для ingress-nginx кластера тенанта, а Redis работает в тенанте, а не в этом кластере.', 'That list opens names for the ingress-nginx of the tenant cluster, while Redis runs in the tenant, not in that cluster.')],
     ),
     ['cozy.external-service'],
   ),

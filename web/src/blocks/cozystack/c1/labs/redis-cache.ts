@@ -100,7 +100,7 @@ export const redisCache: CozyLab = {
       body: [
         bi(
           'Выведите поды тенанта командой `kubectl get pods -n tenant-academy`. Два пода `rfr-redis-cache-0` и `rfr-redis-cache-1` хранят данные, а три пода `rfs-redis-cache-…` — это Sentinel, которые следят за основным экземпляром и при его потере выбирают новый. Команда `kubectl get svc -n tenant-academy` покажет Service `rfrm-redis-cache`, который ведёт к основному экземпляру, и `rfrs-redis-cache`, который ведёт к репликам.',
-          'List the tenant’s pods with `kubectl get pods -n tenant-academy`. The two pods `rfr-redis-cache-0` and `rfr-redis-cache-1` hold the data, and the three pods `rfs-redis-cache-…` are the Sentinels, which watch the primary and choose a new one when it is lost. The `kubectl get svc -n tenant-academy` command shows the `rfrm-redis-cache` Service, which leads to the primary, and `rfrs-redis-cache`, which leads to the replicas.',
+          'List the tenant’s pods with `kubectl get pods -n tenant-academy`. The two pods `rfr-redis-cache-0` and `rfr-redis-cache-1` hold the data, and the three pods `rfs-redis-cache-…` are the Sentinels, which watch the primary and choose a new one when it is lost. The `kubectl get svc -n tenant-academy` command shows the `rfrm-redis-cache` Service, which points to the primary, and `rfrs-redis-cache`, which points to the replicas.',
         ),
         bi(
           'Чарт создал пароль Redis и положил его в секрет `redis-cache-auth`. Сам секрет администратору тенанта не виден, а его копию отдаёт `tenantsecrets`: `kubectl get tenantsecret -n tenant-academy redis-cache-auth -o jsonpath=\'{.data.password}\' | base64 -d`. Пароль понадобится клиенту Redis в следующей части.',
@@ -159,7 +159,7 @@ export const redisCache: CozyLab = {
         ),
         bi(
           'Sentinel заметят, что основной экземпляр пропал, и сделают основной бывшую реплику, а оператор переставит на неё метку роли, и Service `rfrm-redis-cache` поведёт к ней. Удалённый под контроллер StatefulSet создаст заново, и тот вернётся репликой. Посмотрите на роли той же командой с `-L redisfailovers-role`.',
-          'The Sentinels notice that the primary is gone and promote the former replica, the operator moves the role label to it, and the `rfrm-redis-cache` Service starts leading there. The StatefulSet controller recreates the deleted pod, and it comes back as a replica. Look at the roles with the same command with `-L redisfailovers-role`.',
+          'The Sentinels notice that the primary is gone and promote the former replica, the operator moves the role label to it, and the `rfrm-redis-cache` Service starts pointing there. The StatefulSet controller recreates the deleted pod, and it comes back as a replica. Look at the roles with the same command with `-L redisfailovers-role`.',
         ),
       ],
       goals: [

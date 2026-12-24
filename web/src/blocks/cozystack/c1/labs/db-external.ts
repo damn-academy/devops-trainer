@@ -90,7 +90,7 @@ export const dbExternal: CozyLab = {
   title: bi('База по внешнему адресу', 'A database at an external address'),
   intro: bi(
     'Аналитику нужно подключиться к базе `reports` со своего ноутбука, а протокол PostgreSQL через ingress не проходит. Вы включите базе внешний адрес, найдёте его у Service, выдайте пароль аналитику и подключитесь с шифрованием, увидите, почему сервер отклоняет подключение без него, а потом сами закроете внешний доступ. Если в тенанте ещё работают приложения, испытанные в модулях 4–6, например MariaDB `billing`, лабораторная удалит их, как это сделали перед модулем 9, чтобы кластеру `front` хватило квоты, и напишет об этом над терминалом.',
-    'An analyst needs to connect to the `reports` database from their laptop, and the PostgreSQL protocol does not go through ingress. You will turn on an external address for the database, find it on the Service, mint the analyst’s password and connect with encryption, see why the server rejects a connection without it, and then close the external access yourself. If the tenant still runs applications tried out in modules 4 to 6, such as MariaDB `billing`, the lab deletes them, as was done before module 9, so that `front` cluster has room in the quota, and says so above the terminal.',
+    'An analyst needs to connect to the `reports` database from their laptop, and the PostgreSQL protocol does not go through ingress. You will enable an external address for the database, find it on the Service, mint the analyst’s password and connect with encryption, see why the server rejects a connection without it, and then close the external access yourself. If the tenant still runs applications tried out in modules 4 to 6, such as MariaDB `billing`, the lab deletes them, as was done before module 9, so that `front` cluster has room in the quota, and says so above the terminal.',
   ),
   identity: 'academy-admin',
   panel: 'terminal',
@@ -196,7 +196,7 @@ export const dbExternal: CozyLab = {
       body: [
         bi(
           'Отчёт построен, и оставлять базу открытой больше незачем. Закройте внешний доступ к `reports` и убедитесь, что у базы больше нет внешнего адреса, а сама база продолжает работать для сервисов тенанта: подключитесь к ней по имени Service внутри тенанта. Готовой команды здесь нет.',
-          'The report is built, and there is no reason to keep the database open any longer. Close the external access to `reports` and make sure the database no longer has an external address while it keeps working for the tenant’s services: connect to it by its Service name inside the tenant. There is no ready command here.',
+          'The report is built, and there is no reason to keep the database open any longer. Close the external access to `reports` and make sure the database no longer has an external address while it keeps working for the tenant’s services: connect to it by its Service name inside the tenant. No command is given here.',
         ),
       ],
       goals: [
@@ -214,7 +214,7 @@ export const dbExternal: CozyLab = {
         {
           id: 'still-ready',
           text: bi('База reports готова и принимает подключения внутри тенанта', 'The `reports` database is ready and accepts connections inside the tenant'),
-          hint: bi('Внутри тенанта база доступна по имени Service, которое всегда ведёт к основному экземпляру; войдите под `analyst` с тем же паролем.', 'Inside the tenant the database is reached by the name of the Service that always leads to the primary; sign in as `analyst` with the same password.'),
+          hint: bi('Внутри тенанта база доступна по имени Service, которое всегда ведёт к основному экземпляру; войдите под `analyst` с тем же паролем.', 'Inside the tenant the database is reached by the name of the Service that always points to the primary; sign in as `analyst` with the same password.'),
           check: (f) => {
             const at = f.done.get('closed');
             const a = app(f.c, 'Postgres', 'reports');

@@ -124,7 +124,7 @@ export const clickhouseAnalytics: CozyLab = {
       body: [
         bi(
           'Пароли пользователей ClickHouse чарт кладёт в Secret `clickhouse-analytics-credentials`, по ключу на пользователя. Там же лежит ключ служебного пользователя `backup`, которого чарт добавляет для резервных копий. Достаньте пароль `loader` командой `kubectl get tenantsecret -n tenant-academy clickhouse-analytics-credentials -o jsonpath=\'{.data.loader}\' | base64 -d` и подключитесь через Service, который чарт называет с приставкой `chendpoint-`: `' + CLIENT + '`. Пароль клиент спросит сам.',
-          'The chart puts the ClickHouse users’ passwords into the `clickhouse-analytics-credentials` Secret, one key per user. It also holds the key of the service user `backup`, which the chart adds for backups. Get the password of `loader` with `kubectl get tenantsecret -n tenant-academy clickhouse-analytics-credentials -o jsonpath=\'{.data.loader}\' | base64 -d` and connect through the Service the chart names with the prefix `chendpoint-`: `' + CLIENT + '`. The client asks for the password itself.',
+          'The chart puts the ClickHouse users’ passwords into the `clickhouse-analytics-credentials` Secret, one key per user. It also holds the key of the system user `backup`, which the chart adds for backups. Get the password of `loader` with `kubectl get tenantsecret -n tenant-academy clickhouse-analytics-credentials -o jsonpath=\'{.data.loader}\' | base64 -d` and connect through the Service the chart names with the prefix `chendpoint-`: `' + CLIENT + '`. The client asks for the password itself.',
         ),
       ],
       goals: [

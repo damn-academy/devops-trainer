@@ -133,7 +133,7 @@ export const frontCluster: CozyLab = {
   parts: [
     {
       id: 'deploy',
-      title: bi('Фронтенд в кластере тенанта', 'The frontend in the team’s cluster'),
+      title: bi('Фронтенд в кластере тенанта', 'The frontend in the tenant cluster'),
       minutes: '0–12',
       body: [
         bi(
@@ -206,7 +206,7 @@ export const frontCluster: CozyLab = {
       body: [
         bi(
           'Разработчик просит показать, что пишет фронтенд в журнал. Прочитайте журнал одного из подов `web` в кластере `front`, затем попробуйте прочитать журнал любого пода в пространстве имён `tenant-academy` кластера платформы и сравните ответы. После этого верните Deployment `web` к двум подам, потому что следующий модуль начинается с двух подов. Готовых команд здесь нет.',
-          'A developer asks to see what the frontend writes to its log. Read the log of one of the pods of `web` in the `front` cluster, then try to read the log of any pod in the `tenant-academy` namespace of the platform cluster and compare the responses. After that, bring Deployment `web` back to two pods, because the next module starts with two. There are no ready commands here.',
+          'A developer asks to see what the frontend writes to its log. Read the log of one of the pods of `web` in the `front` cluster, then try to read the log of any pod in the `tenant-academy` namespace of the platform cluster and compare the responses. After that, bring Deployment `web` back to two pods, because the next module starts with two. No commands are given here.',
         ),
       ],
       goals: [

@@ -48,6 +48,6 @@ export const M7_CONCEPTS: Concept[] = [
   ]),
   c('cozy.restore-drill', 'backup-check', ['проверочное восстановление', 'test restore'], [
     'Проверочное восстановление — регулярное восстановление последней резервной копии в отдельное приложение с проверкой данных. Копия, которую ни разу не восстанавливали, ничего не обещает: проверочное восстановление показывает, что копия полная, что её можно прочитать и сколько времени займёт восстановление.',
-    'A test restore is a regular restore of the latest backup into a separate application, followed by a check of the data. A backup that was never restored promises nothing: a test restore shows that the copy is complete, that it can be read, and how long a restore takes.',
+    'A test restore is a regular restore of the latest backup into a separate application, followed by a check of the data. A backup that was never restored promises nothing: a test restore shows that the backup is complete, that it can be read, and how long a restore takes.',
   ], { ru: ['проверочного восстановления', 'проверочное восстановление', 'проверочным восстановлением'], en: ['test restores', 'restore drill'] }),
 ];

@@ -369,7 +369,7 @@ export const capstone: CozyLab = {
         {
           id: 'rows',
           text: bi('В таблице `orders` не меньше трёх строк', 'The `orders` table has at least three rows'),
-          hint: bi('Подключайтесь к Service базы, который ведёт к основному экземпляру, от имени `web`.', 'Connect as `web` to the database’s Service that leads to the primary.'),
+          hint: bi('Подключайтесь к Service базы, который ведёт к основному экземпляру, от имени `web`.', 'Connect as `web` to the database’s Service that points to the primary.'),
           check: (f) => rows(f.c, 'postgres-orders', 'orders') >= 3,
         },
       ],
@@ -393,7 +393,7 @@ export const capstone: CozyLab = {
         },
         {
           id: 'kafka',
-          text: bi('Kafka `events` с топиком `orders` (три партиции, три реплики) готова', 'The `events` Kafka with the `orders` topic (three partitions, three copies) is ready'),
+          text: bi('Kafka `events` с топиком `orders` (три партиции, три реплики) готова', 'The `events` Kafka with the `orders` topic (three partitions, three replicas) is ready'),
           hint: bi('Топики Kafka заказываются в самом приложении, в списке `topics`.', 'Kafka topics are ordered in the application itself, in the list `topics`.'),
           check: (f) => kafkaReady(f.c),
         },
@@ -431,7 +431,7 @@ export const capstone: CozyLab = {
       body: [
         bi(
           `Фронтенд работает в собственном кластере Kubernetes команды. Закажите кластер \`front\` с группой узлов \`front-workers\` из двух машин, которым дана роль \`ingress-nginx\`, и включите в кластере дополнение ingress-nginx в режиме Proxied для имени \`${FRONT_HOST}\`. Кластер займёт около 17 процессоров по лимитам и чуть больше 2,3 процессора по запросам. Квота тенанта считает и то и другое: команда \`kubectl get resourcequota -n tenant-academy\` показывает предел \`limits.cpu\` 128, а предел \`requests.cpu\` 12800m, потому что при настройке по умолчанию (\`cpuAllocationRatio: 10\`) Cozystack ставит запросы в десять раз меньше лимитов. Поэтому сначала посмотрите, сколько осталось в обеих строках. Группу узлов в Cozystack 1.8.0 может заказать только уровень \`super-admin\` тенанта: роль \`admin\` приложения KubernetesNodes не включает. Поэтому группу узлов закажите от имени \`dana@example.org\`, суперадминистратора тенанта academy, выбрав эту роль в списке «Работать как», а потом вернитесь к роли \`erin@example.org\`.`,
-          `The frontend runs in the team’s own Kubernetes cluster. Order the \`front\` cluster with the node group \`front-workers\` of two machines that have the \`ingress-nginx\` role, and turn on the ingress-nginx addon of the cluster in Proxied mode for the name \`${FRONT_HOST}\`. The cluster takes about 17 CPUs of limits and a little over 2.3 CPUs of requests. The tenant’s quota counts both: \`kubectl get resourcequota -n tenant-academy\` shows the limit \`limits.cpu\` of 128 and the limit \`requests.cpu\` of 12800m, because with the default setting (\`cpuAllocationRatio: 10\`) Cozystack sets requests at a tenth of the limits. So check first how much is left in both lines. In Cozystack 1.8.0 only the tenant’s \`super-admin\` level can order a node group: the \`admin\` role does not cover the KubernetesNodes application. So order the node group as \`dana@example.org\`, the super-admin of the academy tenant, chosen in the “Act as” list, and then go back to \`erin@example.org\`.`,
+          `The frontend runs in the team’s own Kubernetes cluster. Order the \`front\` cluster with the node group \`front-workers\` of two machines that have the \`ingress-nginx\` role, and turn on the ingress-nginx addon of the cluster in Proxied mode for the name \`${FRONT_HOST}\`. The cluster takes about 17 CPUs in limits and a little over 2.3 CPUs in requests. The tenant’s quota counts both: \`kubectl get resourcequota -n tenant-academy\` shows the limit \`limits.cpu\` of 128 and the limit \`requests.cpu\` of 12800m, because with the default setting (\`cpuAllocationRatio: 10\`) Cozystack sets requests at a tenth of the limits. So check first how much is left in both lines. In Cozystack 1.8.0 only the tenant’s \`super-admin\` level can order a node group: the \`admin\` role does not cover the KubernetesNodes application. So order the node group as \`dana@example.org\`, the super-admin of the academy tenant, chosen in the “Act as” list, and then go back to \`erin@example.org\`.`,
         ),
         bi(
           'Состояние фронтенда задаёт репозиторий команды `http://git.lab/team.git`. Допишите заготовку `web.yaml` (Deployment `web` из двух подов, Service и Ingress с разделом `tls` для имени фронтенда), положите её в репозиторий и отправьте коммит. Установите в кластер `front` контроллеры Flux и направьте их на этот репозиторий, чтобы фронтенд пришёл в кластер из Git, а не командой `kubectl apply`. В конце откройте фронтенд по HTTPS по его имени. Учебного центра сертификации в проекте нет, и сертификат в секрет `front-tls` никто не кладёт, так что ingress-nginx отвечает своим самоподписанным сертификатом. curl отвергает такой сертификат с ошибкой `self-signed certificate`, поэтому, открывая страницу, отключите его проверку ключом `-k`; в рабочей системе сертификат для имени выдаёт cert-manager, как в модуле 10.',
@@ -509,7 +509,7 @@ export const capstone: CozyLab = {
       body: [
         bi(
           'В первый день работы новая версия сервиса удалила из таблицы `orders` все заказы. Повторите эту ошибку в базе `orders` сами, но сначала узнайте у базы текущее время: на этот момент вы и будете восстанавливать данные. Затем без подсказки команды верните заказы из резервной копии: восстановите её в новую базу на момент перед ошибкой, не трогая рабочую, и прочитайте в новой базе вернувшиеся строки. Восстановление без указанного времени не поможет: CloudNativePG доиграет архив журнала до конца, вместе с удалением.',
-          'On its first day the new version of the service deleted every order from the `orders` table. Repeat this mistake in the `orders` database yourself, but first ask the database for the current time: this is the moment you will restore the data to. Then, with no command given, bring the orders back from the backup: restore it into a new database to the moment before the mistake, without touching the working one, and read the returned rows in the new database. A restore without a time will not help: CloudNativePG replays the WAL archive to its end, the deletion included.',
+          'On its first day the new version of the service deleted every order from the `orders` table. Repeat this mistake in the `orders` database yourself, but first ask the database for the current time: this is the moment you will restore the data to. Then, with no command given, bring the orders back from the backup: restore it into a new database to the moment before the mistake, without touching the original one, and read the returned rows in the new database. A restore without a time will not help: CloudNativePG replays the WAL archive to its end, the deletion included.',
         ),
       ],
       goals: [

@@ -118,7 +118,7 @@ export const tenantKubernetes: Lesson = {
     ),
     summary(
       'Приложение каталога `kubernetes` даёт команде собственный кластер. Его control plane работает подами в кластере платформы благодаря Kamaji, его состояние с версии 1.8 хранит собственный etcd, а рабочие узлы — виртуальные машины Talos, которые Cluster API создаёт и заменяет по пулам `KubernetesNodes`. Машину заказывают для программ, которые нельзя запустить в контейнере, приложение каталога — когда команде нужна готовая услуга, а свой кластер — когда ей нужны свои операторы и права администратора.',
-      'The catalog application `kubernetes` gives a team a cluster of its own. Its control plane runs as pods in the platform cluster thanks to Kamaji, its state has been kept by an etcd of its own since version 1.8, and its worker nodes are Talos virtual machines that Cluster API creates and replaces by `KubernetesNodes` pools. Order a virtual machine for software that cannot run in a container, a catalog application when you need a ready service, and a cluster of your own when the team needs its own operators and administrator permissions.',
+      'The catalog application `kubernetes` gives a team a cluster of its own. Its control plane runs as pods in the platform cluster thanks to Kamaji, its state has been kept by an etcd of its own since version 1.8, and its worker nodes are Talos virtual machines that Cluster API creates and replaces by `KubernetesNodes` pools. Order a virtual machine for software that cannot run in a container, a catalog application when you need a managed service, and a cluster of your own when the team needs its own operators and administrator permissions.',
     ),
   ],
 };
