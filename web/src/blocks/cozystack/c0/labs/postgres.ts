@@ -276,8 +276,8 @@ export const postgresKubectl: CozyLab = {
           id: 'stuck-fixed',
           text: bi('База ledger готова: Ready и WorkloadsReady равны True, квота тенанта прежняя', 'The database `ledger` is ready: Ready and WorkloadsReady are True, and the tenant quota is unchanged'),
           hint: bi(
-            'Событие называет, сколько процессоров просит под и сколько осталось в квоте. Откройте `postgres-ledger.yaml`, уменьшите `resources.cpu` до значения, которое помещается в квоту, например до `"1"`, и отправьте манифест снова.',
-            'The event says how many CPUs the pod asks for and how many are left in the quota. Open `postgres-ledger.yaml`, lower `resources.cpu` to a value that fits the quota, for example `"1"`, and send the manifest again.',
+            'Событие называет, сколько процессоров просит под и сколько осталось в квоте. Задание initdb уже создано с прежним запросом и не пересоздаётся, поэтому правка работающего заказа не поможет. Удалите заказ ledger, уменьшите в `postgres-ledger.yaml` значение `resources.cpu` до того, которое помещается в квоту, например до `"1"`, и отправьте манифест снова.',
+            'The event says how many CPUs the pod asks for and how many are left in the quota. The initdb Job was already created with the old request and is not recreated, so editing the existing order does not help. Delete the order ledger, lower `resources.cpu` in `postgres-ledger.yaml` to a value that fits the quota, for example `"1"`, and send the manifest again.',
           ),
           check: (f) => {
             const a = app(f.c, 'Postgres', 'ledger');

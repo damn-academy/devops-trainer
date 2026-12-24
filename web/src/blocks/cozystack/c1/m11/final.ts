@@ -26,7 +26,7 @@ export const M11_FINAL_QUIZ: QuizItem[] = [
       { id: 'deploy', text: bi('контроллер Deployment создаёт недостающий под', 'the Deployment controller creates the missing pod') },
       { id: 'ready', text: bi('Kustomization становится Ready с новой версией в REVISION', 'the Kustomization becomes Ready with the new revision in REVISION') },
     ],
-    explain: bi('Flux не получает коммит сам: GitRepository скачивает ветку раз в интервал, а Kustomization с `wait: true` считается готовой, только когда новый под заработал.', 'Flux does not receive the commit by itself: the GitRepository downloads the branch every interval, and a Kustomization with `wait: true` counts as ready only once the new pod works.'),
+    explain: bi('Flux не получает коммит сам: GitRepository скачивает ветку раз в интервал, а Kustomization с `wait: true` считается готовой, только когда новый под заработал.', 'Flux does not receive the commit by itself: the GitRepository downloads the branch once per interval, and a Kustomization with `wait: true` counts as ready only once the new pod works.'),
     concepts: ['cozy.git-repository', 'cozy.flux-kustomization'],
   } as QuizItem,
   {
@@ -34,8 +34,8 @@ export const M11_FINAL_QUIZ: QuizItem[] = [
     kind: 'match',
     prompt: bi('Сопоставьте объект с тем, что он делает.', 'Match each object with what it does.'),
     pairs: [
-      { id: 'gr', left: bi('GitRepository `team`', 'GitRepository `team`'), right: bi('раз в интервал скачивает ветку из репозитория', 'downloads the branch from the repository every interval') },
-      { id: 'ks', left: bi('Kustomization `front-apps`', 'Kustomization `front-apps`'), right: bi('применяет папку и возвращает из Git прежние значения полей, поменянных в обход Git', 'applies a folder and restores what was changed bypassing Git') },
+      { id: 'gr', left: bi('GitRepository `team`', 'GitRepository `team`'), right: bi('раз в интервал скачивает ветку из репозитория', 'downloads the branch from the repository once per interval') },
+      { id: 'ks', left: bi('Kustomization `front-apps`', 'Kustomization `front-apps`'), right: bi('применяет папку и возвращает из Git прежние значения полей, поменянных в обход Git', 'applies a folder and restores what was changed outside Git') },
       { id: 'secret', left: bi('Secret `academy-kubeconfig`', 'Secret `academy-kubeconfig`'), right: bi('даёт Flux права учётной записи `flux` уровня `admin` в тенанте academy', 'gives Flux the rights of the account `flux` at the level `admin` in tenant academy') },
       { id: 'anno', left: bi('аннотация `kustomize.toolkit.fluxcd.io/prune: disabled`', 'the annotation `kustomize.toolkit.fluxcd.io/prune: disabled`'), right: bi('оставляет объект, даже когда его файл исчез из Git', 'keeps an object even when its file has left Git') },
     ],
@@ -49,8 +49,8 @@ export const M11_FINAL_QUIZ: QuizItem[] = [
       `After a morning commit the frontend stopped updating. What happened, if Flux’s state in cluster \`front\` looks like this?\n\n\`\`\`\n${PATH_ERR}\n\`\`\``,
     ),
     options(
-      [bi('В Kustomization `front-apps` поле `path` указывает на папку `frontt`, которой нет в репозитории', 'The field `path` of the Kustomization `front-apps` points to a folder `frontt` that does not exist in the repository'), bi('Версия репозитория скачана, и Kustomization `platform` её применила, а `front-apps` не нашла в ней своей папки. Кластер остаётся в последнем применённом состоянии, пока путь не исправят.', 'The repository revision was downloaded, and the Kustomization `platform` applied it, while `front-apps` did not find its folder in it. The cluster stays in its last applied state until the path is fixed.')],
-      [bi('Git-сервер недоступен, и Flux не скачал новую версию', 'The Git server is unreachable, and Flux did not download the new revision'), bi('Обе Kustomization видят одну и ту же версию `main@sha1:4c1d9e2a`, и `platform` её применила, значит версия скачана.', 'Both Kustomizations see the same revision `main@sha1:4c1d9e2a`, and `platform` applied it, so the revision was downloaded.')],
+      [bi('В `path` у `front-apps` опечатка, и папки `frontt` в репозитории нет', 'The `path` of `front-apps` has a typo, and there is no folder `frontt` in the repository'), bi('Версия репозитория скачана, и Kustomization `platform` её применила, а `front-apps` не нашла в ней своей папки. Кластер остаётся в последнем применённом состоянии, пока путь не исправят.', 'The repository revision was downloaded, and the Kustomization `platform` applied it, while `front-apps` did not find its folder in it. The cluster stays in its last applied state until the path is fixed.')],
+      [bi('Git-сервер недоступен, и Flux не скачал новую версию репозитория', 'The Git server is unreachable, and Flux did not download the new revision of the repository'), bi('Обе Kustomization видят одну и ту же версию `main@sha1:4c1d9e2a`, и `platform` её применила, значит версия скачана.', 'Both Kustomizations see the same revision `main@sha1:4c1d9e2a`, and `platform` applied it, so the revision was downloaded.')],
       [bi('Сверка `front-apps` приостановлена командой `flux suspend`', 'The reconciliation of `front-apps` was suspended with `flux suspend`'), bi('В столбце SUSPENDED у `front-apps` стоит False.', 'The SUSPENDED column of `front-apps` says False.')],
       [bi('У Flux нет прав в кластере `front`', 'Flux has no rights in cluster `front`'), bi('Сообщение говорит о файловой системе: папки нет в скачанной версии, а до обращения к API-серверу дело не дошло.', 'The message is about the file system: the folder is missing from the downloaded revision, and Flux never got as far as the API server.')],
     ),
@@ -102,7 +102,7 @@ spec:
   {
     id: 'cozy.q.c1-m11f-true',
     kind: 'multi',
-    prompt: bi('Что верно для заказов платформы, которые Flux применяет из кластера front по kubeconfig учётной записи `flux`, привязанной к роли `cozy:tenant:admin`? Отметьте все верные варианты.', 'Which is true of platform orders that Flux applies from cluster front with the kubeconfig of the account `flux`, bound to the role `cozy:tenant:admin`? Select all that apply.'),
+    prompt: bi('Что верно для заказов платформы, которые Flux применяет из кластера front по kubeconfig учётной записи `flux`, привязанной к роли `cozy:tenant:admin`?', 'Which is true of platform orders that Flux applies from cluster front with the kubeconfig of the account `flux`, bound to the role `cozy:tenant:admin`? Select all that apply.'),
     options: [
       { id: 'path', text: bi('заказ проходит через cozystack-api с той же проверкой прав и схемы, что и заказ из консоли', 'the order goes through cozystack-api with the same rights and schema check as an order from the console'), correct: true, why: bi('Для платформы Flux остаётся ещё одним клиентом API `apps.cozystack.io`.', 'For the platform Flux is one more client of the `apps.cozystack.io` API.') },
       { id: 'labels', text: bi('Flux удаляет приложение, когда его файл исчез из Git, если у Kustomization включён `prune`', 'Flux deletes the application when its file leaves Git, if the Kustomization has `prune` on'), correct: true, why: bi('Flux помнит созданные объекты в статусе Kustomization, а Cozystack сохраняет метки приложения, по которым Flux убеждается, что объект его.', 'Flux remembers the objects it created in the Kustomization status, and Cozystack keeps the application’s labels, by which Flux makes sure the object is its own.') },
@@ -116,7 +116,7 @@ spec:
 export const m11Final = lesson({
   slug: 'm11-final',
   title: finalTitle(11),
-  summary: bi('Тест модуля проверяет, как вместе работают GitRepository и Kustomization, откат ручной правки к значению из Git, удаление по `prune` и заказы платформы из Git.', 'The quiz below checks the whole module together: GitRepository and Kustomization, the restoring of manual changes, pruning, and platform orders from Git.'),
+  summary: bi('Тест модуля проверяет, как вместе работают GitRepository и Kustomization, откат ручной правки к значению из Git, удаление по `prune` и заказы платформы из Git.', 'The quiz below checks the whole module together: GitRepository and Kustomization, how a manual change is reverted to the value in Git, pruning, and platform orders from Git.'),
   introduces: [],
   uses: ['cozy.gitops', 'cozy.git-repository', 'cozy.flux-kustomization', 'cozy.platform-from-git', 'cozy.flux', 'cozy.access-level'],
   minutes: 15,
@@ -124,10 +124,16 @@ export const m11Final = lesson({
   sections: [
     text(
       'recap',
-      'В этом модуле репозиторий команды стал единственным местом, где записано, что работает в кластере `front` и в тенанте academy. Flux в кластере команды скачивает ветку объектом GitRepository и применяет её папки объектами Kustomization, а раз в интервал применяет их снова, поэтому правка в обход Git держится только до следующей сверки. Срочную правку делают через `flux suspend`, коммит и `flux resume`, а по столбцу REVISION видно, какая версия репозитория сейчас применена. Kustomization с kubeconfig учётной записи `flux`, которую платформенная команда привязала к роли `cozy:tenant:admin`, заказывает приложения платформы с правами уровня `admin`, а `prune: true` удаляет приложение, когда его файл исчезает из Git, поэтому ценные базы помечают аннотацией, которая это запрещает. В следующем модуле вы научитесь видеть, что происходит с приложениями команды, и находить причину, когда они не работают.',
-      'In this module the team’s repository became the only place that records what runs in cluster `front` and in tenant academy. Flux in the team’s cluster downloads the branch with a GitRepository and applies its folders with Kustomizations, and every interval it applies them again, so a change made bypassing Git lasts only until the next reconciliation. An urgent change goes through `flux suspend`, a commit and `flux resume`, and the REVISION column shows which revision of the repository is applied now. A Kustomization with the kubeconfig of the account `flux`, which the platform team bound to the role `cozy:tenant:admin`, orders platform applications with the rights of the level `admin`, and `prune: true` deletes an application when its file leaves Git, so valuable databases carry an annotation that forbids it. In the next module you will learn to see what happens to the team’s applications and to find the cause when they do not work.',
+      'В этом модуле репозиторий команды стал единственным местом, где записано, что работает в кластере `front` и в тенанте academy. Flux в кластере команды скачивает ветку объектом GitRepository и применяет её папки объектами Kustomization, а раз в интервал применяет их снова, поэтому правка в обход Git действует только до следующей сверки. Срочную правку делают через `flux suspend`, коммит и `flux resume`, а по столбцу REVISION видно, какая версия репозитория сейчас применена. Kustomization с kubeconfig учётной записи `flux`, которую платформенная команда привязала к роли `cozy:tenant:admin`, заказывает приложения платформы с правами уровня `admin`, а `prune: true` удаляет приложение, когда его файл исчезает из Git, поэтому ценные базы помечают аннотацией, которая это запрещает. В следующем модуле вы научитесь видеть, что происходит с приложениями команды, и находить причину, когда они не работают.',
+      'In this module the team’s repository became the only place that records what runs in cluster `front` and in tenant academy. Flux in the team’s cluster downloads the branch with a GitRepository and applies its folders with Kustomizations, and once per interval it applies them again, so a change made outside Git lasts only until the next reconciliation. An urgent change goes through `flux suspend`, a commit and `flux resume`, and the REVISION column shows which revision of the repository is applied now. A Kustomization with the kubeconfig of the account `flux`, which the platform team bound to the role `cozy:tenant:admin`, orders platform applications with the rights of the level `admin`, and `prune: true` deletes an application when its file leaves Git, so valuable databases carry an annotation that forbids it. In the next module you will learn to see what happens to the team’s applications and to find the cause when they do not work.',
       'review',
     ),
     moduleQuiz(11, M11_FINAL_QUIZ.map((q) => q.id)),
+    text(
+      'transfer',
+      'Перенесите это на свою работу. Посмотрите, где сейчас записано, что работает у вашей команды. Если часть заказов существует только в кластере, перенесите один из них в репозиторий, подключите к нему Kustomization и убедитесь, что ручная правка возвращается к значению из Git. Перед этим решите, какие объекты нельзя удалять при чистке, и заранее пометьте их аннотацией.',
+      'Now apply this to your own work. Look at where your team’s running services are written down today. If some orders exist only in the cluster, move one of them into a repository, connect a Kustomization to it and make sure a manual change is reverted to the value in Git. Before that, decide which objects must never be pruned and mark them with the annotation in advance.',
+      'exit',
+    ),
   ],
 });

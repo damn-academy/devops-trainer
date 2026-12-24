@@ -40,7 +40,7 @@ export const M9_FINAL_QUIZ: QuizItem[] = [
   {
     id: 'cozy.q.c1-m9f-bug',
     kind: 'bugfind',
-    prompt: bi('Команда хочет, чтобы фронтенд пережил отказ машины, и заказала для кластера front эту группу узлов. Через неделю единственная машина выключилась, и сайт не отвечал, пока KubeVirt не запустил её снова. Найдите строку, из-за которой сервис не пережил отказ.', 'The team wants the frontend to survive a machine failure and ordered this node group for cluster front. A week later the only machine went down, and the site did not answer until KubeVirt started it again. Find the line that kept the service from surviving the failure.'),
+    prompt: bi('Команда хочет, чтобы фронтенд продолжал работать при отказе машины, и заказала для кластера front эту группу узлов. Через неделю единственная машина выключилась, и сайт не отвечал, пока KubeVirt не запустил её снова. Найдите строку, из-за которой сервис при отказе остановился.', 'The team wants the frontend to survive a machine failure and ordered this node group for cluster front. A week later the only machine went down, and the site did not answer until KubeVirt started it again. Find the line that kept the service from surviving the failure.'),
     lang: 'yaml',
     code: `apiVersion: apps.cozystack.io/v1alpha1
 kind: KubernetesNodes
@@ -54,10 +54,10 @@ spec:
   instanceType: u1.medium`,
     bug: [8],
     why: {
-      8: bi('С `minReplicas: 1` cluster-autoscaler может держать в группе одну машину, а MachineHealthCheck в группе из одной машины не срабатывает: 50% от одной машины округляется до нуля. Для сервиса, который переживает отказ машины, нужно не меньше двух.', 'With `minReplicas: 1` the cluster autoscaler may keep one machine in the group, and the MachineHealthCheck does not act in a group of one: 50% of one machine rounds down to zero. A service that survives a machine failure needs at least two.'),
+      8: bi('С `minReplicas: 1` cluster-autoscaler может оставить в группе одну машину, а MachineHealthCheck в группе из одной машины не срабатывает: 50% от одной машины округляется до нуля. Сервису, который должен работать и при отказе машины, нужно не меньше двух.', 'With `minReplicas: 1` the cluster autoscaler may keep one machine in the group, and the MachineHealthCheck does not act in a group of one: 50% of one machine rounds down to zero. A service that survives a machine failure needs at least two.'),
       4: bi('Здесь всё верно, потому что имя `front-workers` начинается с имени кластера, как требует чарт.', 'This line is right: the name `front-workers` starts with the cluster’s name, as the chart requires.'),
-      9: bi('Здесь всё верно: верхняя граница не мешает держать две машины и оставляет cluster-autoscaler место для третьей.', 'This line is right: the upper bound does not prevent keeping two machines and leaves the cluster autoscaler room for a third.'),
-      10: bi('Здесь всё верно: размер машины не влияет на то, переживёт ли сервис отказ одной из них.', 'This line is right: the machine size does not decide whether the service survives the loss of one machine.'),
+      9: bi('Здесь всё верно: верхняя граница не мешает оставить две машины и оставляет cluster-autoscaler место для третьей.', 'This line is right: the upper bound does not prevent keeping two machines and leaves the cluster autoscaler room for a third.'),
+      10: bi('Здесь всё верно: размер машины не влияет на то, продолжит ли сервис работать при отказе одной из них.', 'This line is right: the machine size does not decide whether the service survives the loss of one machine.'),
     },
     concepts: ['cozy.machine-health-check', 'cozy.cluster-autoscaler'],
   },
@@ -68,8 +68,8 @@ spec:
       'A minute after one of the group’s machines went down, a developer sees this output in their cluster:\n\n```\n$ kubectl --kubeconfig front.kubeconfig get nodes\nNAME                                   STATUS     ROLES    AGE   VERSION\nkubernetes-front-workers-7b9f6-k2x4q   NotReady   <none>   25m   v1.35.6\nkubernetes-front-workers-7b9f6-p8m3z   Ready      <none>   25m   v1.35.6\n```\n\nThe group has two machines, and Deployment `web` has two pods, one on each node. What happens next if the machine does not come back by itself?',
     ),
     options(
-      [bi('Примерно через пять минут Kubernetes выселит под с недоступного узла, и Deployment создаст замену на втором узле; примерно тогда же MachineHealthCheck заменит машину новой', 'In about five minutes Kubernetes evicts the pod from the unreachable node, and the Deployment creates a replacement on the second node; at about the same time the MachineHealthCheck replaces the machine with a new one'), bi('Это два независимых механизма восстановления: поды заменяет Deployment кластера front, а машину — Cluster API по проверке группы, ведь 50% от двух машин — одна. Пока замены нет, запросы обслуживает под на втором узле.', 'These are two independent recovery mechanisms: the Deployment of cluster front replaces the pod, and Cluster API replaces the machine through the group’s check, since 50% of two machines is one. Until the replacement arrives, the pod on the second node serves the requests.')],
-      [bi('Ничего не произойдёт, потому что группа из двух машин замену не запускает', 'Nothing: a group of two machines starts no replacement'), bi('Не запускает замену группа из одной машины; в группе из двух порог равен одной машине, и её заменят.', 'It is a group of one machine that starts no replacement; in a group of two the threshold is one machine, and it is replaced.')],
+      [bi('Через несколько минут под `web` появится на втором узле, а машину заменит MachineHealthCheck', 'In a few minutes a pod of `web` appears on the second node, and the MachineHealthCheck replaces the machine'), bi('Это два независимых механизма восстановления: поды заменяет Deployment кластера front, а машину — Cluster API по проверке группы, ведь 50% от двух машин — одна. Пока замены нет, запросы обслуживает под на втором узле.', 'These are two independent recovery mechanisms: the Deployment of cluster front replaces the pod, and Cluster API replaces the machine through the group’s check, since 50% of two machines is one. Until the replacement arrives, the pod on the second node serves the requests.')],
+      [bi('Ничего не произойдёт, потому что группа из двух машин не запускает замену', 'Nothing happens, because a group of two machines starts no replacement'), bi('Не запускает замену группа из одной машины; в группе из двух порог равен одной машине, и её заменят.', 'It is a group of one machine that starts no replacement; in a group of two the threshold is one machine, and it is replaced.')],
       [bi('Платформа перенесёт под `web` живой миграцией вместе с машиной', 'The platform moves the pod of `web` by live migration together with the machine'), bi('Выключенную машину нельзя перенести живой миграцией, а поды кластера front платформа не видит.', 'A machine that is down cannot be live-migrated, and the platform does not see the pods of cluster front.')],
     ),
     ['cozy.machine-health-check'],
@@ -77,12 +77,12 @@ spec:
   {
     id: 'cozy.q.c1-m9f-quota',
     kind: 'multi',
-    prompt: bi('Квота тенанта academy почти исчерпана. Какие изменения освободят в ней процессор? Отметьте все верные варианты.', 'The quota of tenant academy is almost used up. Which changes free CPU in it? Select all that apply.'),
+    prompt: bi('Квота тенанта academy почти исчерпана. Какие изменения освободят в ней процессор?', 'The quota of tenant academy is almost used up. Which changes free CPU in it? Select all that apply.'),
     options: [
       { id: 'cp', text: bi('поставить `controlPlane.replicas: 1` у кластера front', 'set `controlPlane.replicas: 1` on cluster front'), correct: true, why: bi('Один экземпляр control plane освобождает около 3,7 процессора, но API-сервер кластера тогда зависит от одного узла платформы.', 'Dropping one control plane instance frees about 3.7 CPUs, but the cluster’s API server then depends on one platform node.') },
       { id: 'max', text: bi('уменьшить `maxReplicas` группы, в которой машин меньше этой границы', 'lower `maxReplicas` of a group that has fewer machines than that bound'), why: bi('Верхняя граница квоту не резервирует, потому что квоту занимают только машины, которые уже работают.', 'The upper bound reserves no quota: only machines that already run take it up.') },
       { id: 'smaller', text: bi('перевести машины группы с `u1.large` на `u1.medium`', 'move the group’s machines from `u1.large` to `u1.medium`'), correct: true, why: bi('У машины `u1.medium` один процессор, у `u1.large` два, а квоту каждая машина занимает по своему размеру.', 'A `u1.medium` machine has one CPU and a `u1.large` two, and each machine takes quota by its size.') },
-      { id: 'pods', text: bi('уменьшить Deployment `web` в кластере front до одного пода', 'scale Deployment `web` in cluster front down to one pod'), why: bi('Поды внутри кластера квоту тенанта не занимают; освободить её может только машина, которую cluster-autoscaler уберёт с опустевшего узла.', 'Pods inside the cluster take no tenant quota; only a machine the cluster autoscaler removes from an emptied node can free it.') },
+      { id: 'pods', text: bi('уменьшить Deployment `web` в кластере front до одного пода, когда у группы `minReplicas: 2`', 'scale Deployment `web` in cluster front down to one pod while the group has `minReplicas: 2`'), why: bi('Поды внутри кластера квоту тенанта не занимают. Освободить её может только машина, которую cluster-autoscaler уберёт с опустевшего узла, а ниже `minReplicas` он группу не уменьшит.', 'Pods inside the cluster take no tenant quota. Only a machine the cluster autoscaler removes from an emptied node can free it, and it does not shrink the group below `minReplicas`.') },
     ],
     concepts: ['cozy.tenant-quota', 'cozy.kubernetes-nodes'],
   } as QuizItem,
@@ -116,5 +116,11 @@ export const m9Final = lesson({
       'review',
     ),
     moduleQuiz(9, M9_FINAL_QUIZ.map((q) => q.id)),
+    text(
+      'transfer',
+      'Перенесите это на свою работу. Подумайте о сервисе своей команды, которому нужен собственный кластер Kubernetes, и запишите, какие операторы или контроллеры ему нужны и почему приложений каталога не хватит, сколько машин понадобится в группе узлов при обычной и при пиковой нагрузке и поместится ли это вместе с подами control plane в квоту тенанта. Если не поместится, этот расчёт и станет вашей заявкой платформенной команде.',
+      'Now apply this to your own work. Think of a service of your team that needs a Kubernetes cluster of its own, and write down which operators or controllers it needs and why catalog applications will not do, how many machines the node group needs under normal and peak load, and whether that fits into the tenant quota together with the control plane pods. If it does not fit, this calculation becomes your request to the platform team.',
+      'exit',
+    ),
   ],
 });

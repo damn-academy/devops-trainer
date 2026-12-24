@@ -30,7 +30,7 @@ export const BACKUP_WHAT_QUIZ: QuizItem[] = [
     ),
     options(
       [bi('Нет, реплика повторяет каждое изменение основного экземпляра, в том числе удаление', 'No, the replica repeats every change of the primary, the deletion included'), bi('Реплика защищает от потери узла, а не от ошибки в данных. Вернуть строки может только копия, сделанная до удаления.', 'A replica protects against the loss of a node, not against a mistake in the data. Only a backup taken before the deletion can bring the rows back.')],
-      [bi('Да, реплика отстаёт от основного экземпляра на несколько минут, и строки там ещё есть', 'Yes, the replica lags a few minutes behind the primary, and the rows are still there'), bi('CloudNativePG держит реплику как можно ближе к основному экземпляру, и удаление доходит до неё за доли секунды, а не за минуты.', 'CloudNativePG keeps the replica as close to the primary as it can, and the deletion reaches it in a fraction of a second, not minutes.')],
+      [bi('Да, реплика отстаёт от основного экземпляра на несколько минут, и строки там ещё есть', 'Yes, the replica lags a few minutes behind the primary, and the rows are still there'), bi('CloudNativePG старается, чтобы реплика отставала как можно меньше к основному экземпляру, и удаление доходит до неё за доли секунды, а не за минуты.', 'CloudNativePG keeps the replica as close to the primary as it can, and the deletion reaches it in a fraction of a second, not minutes.')],
       [bi('Да, если переключить сервис на Service `postgres-orders-ro`', 'Yes, if the service is switched to the Service `postgres-orders-ro`'), bi('`-ro` ведёт на ту же реплику, в которой строк уже нет: сменился только адрес, а данные остались прежними.', '`-ro` leads to the same replica, where the rows are already gone: only the address changed, not the data.')],
     ),
     ['cozy.wal-archive'],
@@ -43,10 +43,10 @@ export const BACKUP_WHAT_QUIZ: QuizItem[] = [
       'The Orders team wants backups of everything it has in tenant `academy`. Match each application with the strategy the class `cozy-default` picks for it.',
     ),
     pairs: [
-      { id: 'pg', left: bi('Postgres `orders`', 'Postgres `orders`'), right: 'CNPG/cozy-default-cnpg' },
-      { id: 'vm', left: bi('VMInstance `billing`', 'VMInstance `billing`'), right: 'Velero/cozy-default-velero-vminstance' },
-      { id: 'k8s', left: bi('кластер Kubernetes `front`', 'Kubernetes cluster `front`'), right: 'Kubernetes/cozy-default-kubernetes' },
-      { id: 'redis', left: bi('Redis `cache`', 'Redis `cache`'), right: 'Redis/cozy-default-redis' },
+      { id: 'pg', left: bi('Postgres `orders`', 'Postgres `orders`'), right: bi('базовая копия и архив журнала средствами оператора базы', 'a base backup and the log archive made with the database operator’s tools') },
+      { id: 'vm', left: bi('VMInstance `billing`', 'VMInstance `billing`'), right: bi('объекты и снимки дисков, перенесённые Velero в бакет', 'objects and disk snapshots moved into the bucket by Velero') },
+      { id: 'k8s', left: bi('кластер Kubernetes `front`', 'Kubernetes cluster `front`'), right: bi('снимок etcd вместе с копией объектов и томов через Velero', 'an etcd snapshot together with a copy of objects and volumes through Velero') },
+      { id: 'redis', left: bi('Redis `cache`', 'Redis `cache`'), right: bi('задание, которое выгружает файл данных хранилища ключей в бакет', 'a job that uploads the key-value store’s data file into the bucket') },
     ],
     explain: bi(
       'Класс один, а стратегии разные, потому что каждое приложение сохраняют своим способом: базу — средствами её оператора, машину — снимком её объектов и дисков через Velero, а кластер — снимком его etcd вместе с копией объектов и томов через Velero.',
@@ -138,7 +138,7 @@ export const backupWhatWhere: Lesson = {
   introduces: ['cozy.wal-archive', 'cozy.pitr', 'cozy.backup-class', 'cozy.backup-job', 'cozy.backup-plan', 'cozy.velero'],
   uses: ['cozy.tenant', 'cozy.application', 'cozy.cloudnative-pg', 'cozy.bucket', 'cozy.seaweedfs', 'cozy.access-level', 'cozy.vminstance', 'cozy.vmdisk', 'cozy.tenant-kubernetes', 'k8s.etcd'],
   tier: 'core',
-  minutes: 15,
+  minutes: 25,
   verifiedVersion: VERIFIED,
   sources: src([S.postgresBackups, S.backupExamples, S.backupApi, S.backupStrategies, S.cnpgBackup, S.velero]),
   sections: [
@@ -156,13 +156,13 @@ export const backupWhatWhere: Lesson = {
     quiz('check-replica', 'cozy.q.c1-m7-replica'),
     text(
       'wal',
-      'Копию базы PostgreSQL складывают из двух частей. Базовая копия — это снимок файлов базы на какой-то момент, например в два часа ночи. Между базовыми копиями работает [[cozy.wal-archive|архив журнала WAL]]: PostgreSQL сначала записывает каждое изменение в журнал предзаписи (write-ahead log), а модуль barman-cloud оператора CloudNativePG отправляет закрытые сегменты этого журнала в бакет. Базовая копия вместе с журналом после неё даёт [[cozy.pitr|восстановление на момент времени]]: оператор берёт копию и проигрывает поверх неё журнал до заданной секунды.\n\nАрхив журнала включается значениями `backup` самого приложения. На платформе, где администратор настроил общий бакет для копий, команде достаточно двух полей, а адрес бакета и ключи к нему платформа подставит сама:',
+      'Копию базы PostgreSQL складывают из двух частей. Базовая копия — это снимок файлов базы на какой-то момент, например в два часа ночи. Между базовыми копиями работает [[cozy.wal-archive|архив журнала WAL]]: PostgreSQL сначала записывает каждое изменение в журнал предзаписи (write-ahead log), а плагин barman-cloud оператора CloudNativePG отправляет закрытые сегменты этого журнала в бакет. Базовая копия вместе с журналом после неё даёт [[cozy.pitr|восстановление на момент времени]]: оператор берёт копию и проигрывает поверх неё журнал до заданной секунды.\n\nАрхив журнала включается значениями `backup` самого приложения. На платформе, где администратор настроил общий бакет для копий, команде достаточно двух полей, а адрес бакета и ключи к нему платформа подставит сама:',
       'A PostgreSQL backup is made of two parts. A base backup is a snapshot of the database files at some moment, for example at two in the morning. Between base backups the [[cozy.wal-archive|WAL archive]] runs: PostgreSQL first writes every change to its write-ahead log, and the barman-cloud plugin of the CloudNativePG operator ships the closed segments of that log to a bucket. A base backup together with the log after it gives [[cozy.pitr|point-in-time recovery]]: the operator takes the backup and replays the log on top of it up to a given second.\n\nThe WAL archive is turned on by the application’s own `backup` values. On a platform where the administrator has set up a shared bucket for backups, two fields are enough for the team, and the platform fills in the bucket’s address and keys itself:',
     ),
     figure('values', VALUES),
     text(
       'values-note',
-      'С полем `useSystemBucket: true` чарт не прописывает бакет в объект Cluster: контроллер резервного копирования подключает модуль barman-cloud, когда для базы впервые заказана копия. Модуль добавляет в каждый под базы ещё один контейнер, поэтому CloudNativePG по очереди перезапускает все экземпляры: сначала реплики, потом основной экземпляр, и пока он перезапускается, база не принимает запись. Копию контроллер начинает только после перезапуска, а до тех пор пишет в условие `PluginRolledOut` задания причину `AttachingPlugin`. До первой копии журнал не уходит в бакет и копится на томе базы, поэтому документация чарта советует заказать разовую копию сразу после включения значений. Делать это лучше в спокойное время, а не за минуту до выкладки новой версии; в лабораторной вы так и поступите.',
+      'С полем `useSystemBucket: true` чарт не прописывает бакет в объект Cluster: контроллер резервного копирования подключает плагин barman-cloud, когда для базы впервые заказана копия. Модуль добавляет в каждый под базы ещё один контейнер, поэтому CloudNativePG по очереди перезапускает все экземпляры: сначала реплики, потом основной экземпляр, и пока он перезапускается, база не принимает запись. Копию контроллер начинает только после перезапуска, а до тех пор пишет в условие `PluginRolledOut` задания причину `AttachingPlugin`. До первой копии журнал не уходит в бакет и копится на томе базы, поэтому документация чарта советует заказать разовую копию сразу после включения значений. Делать это лучше в спокойное время, а не за минуту до выкладки новой версии; в лабораторной вы так и поступите.',
       'With `useSystemBucket: true` the chart does not write the bucket into the Cluster object: the backup controller attaches the barman-cloud plugin the first time a backup of the database is ordered. The plugin adds one more container to every database pod, so CloudNativePG restarts all instances one by one, the replicas first and then the primary, and while the primary restarts, the database accepts no writes. The controller starts the backup only after the restart, and until then it records the reason `AttachingPlugin` in the job’s `PluginRolledOut` condition. Until that first backup the log does not go to the bucket and piles up on the database’s volume, so the chart’s documentation advises ordering a one-off backup right after the values are set. It is better done at a quiet time than a minute before a new version ships, and that is what you will do in the lab.',
     ),
     text(
@@ -175,7 +175,7 @@ export const backupWhatWhere: Lesson = {
     text(
       'scope',
       'Дальше модуль отрабатывает копии и восстановление только на базе Postgres: на ней видны оба слоя копии, архив журнала и восстановление на момент времени. Копии ClickHouse по стратегии Altinity и Kafka по стратегии Kafka заказываются тем же объектом BackupJob с тем же классом, но устроены по-своему, и в этом курсе их не разбирают.',
-      'From here on the module practises backups and restores on the Postgres database only: it shows both layers of a backup, the WAL archive and point-in-time recovery. Backups of ClickHouse with the Altinity strategy and of Kafka with the Kafka strategy are ordered with the same BackupJob object and the same class, but they work in their own ways, and this course does not cover them.',
+      'From here on the module practices backups and restores on the Postgres database only: it shows both layers of a backup, the WAL archive and point-in-time recovery. Backups of ClickHouse with the Altinity strategy and of Kafka with the Kafka strategy are ordered with the same BackupJob object and the same class, but they work in their own ways, and this course does not cover them.',
     ),
     text(
       'job',
@@ -185,13 +185,13 @@ export const backupWhatWhere: Lesson = {
     figure('job-code', JOB),
     text(
       'plan',
-      'Разовая копия нужна перед рискованным изменением, а для ежедневной работы команда заводит [[cozy.backup-plan|Plan]], расписание в формате cron. Plan сам ничего не копирует: в назначенное время контроллер создаёт по нему новый BackupJob. Этот Plan делает копию базы `orders` каждую ночь в два часа:',
-      'A one-off backup is for the moment before a risky change, while for everyday work the team sets up a [[cozy.backup-plan|Plan]], a schedule in cron format. A Plan copies nothing itself: at the set time the controller creates a new BackupJob from it. This Plan backs up the database `orders` every night at two o’clock:',
+      'Разовая копия нужна перед рискованным изменением, а для ежедневной работы команда заводит [[cozy.backup-plan|Plan]], расписание в формате cron. Plan сам ничего не копирует: в назначенное время контроллер создаёт по нему новый BackupJob. Этот Plan делает копию базы `orders` каждую ночь в 02:00 по UTC:',
+      'A one-off backup is for the moment before a risky change, while for everyday work the team sets up a [[cozy.backup-plan|Plan]], a schedule in cron format. A Plan copies nothing itself: at the set time the controller creates a new BackupJob from it. This Plan backs up the database `orders` every night at 02:00 UTC:',
     ),
     figure('plan-code', PLAN),
     quiz('check-plan', 'cozy.q.c1-m7-who-schedules'),
     summary(
-      'Реплика повторяет ошибку в данных, поэтому от неё спасает только копия. Для Postgres значения `backup.enabled` и `useSystemBucket` включают архив журнала WAL, а копии заказывают объекты `backups.cozystack.io`: BackupJob делает разовую копию и создаёт объект Backup, а Plan по расписанию создаёт новые BackupJob. Первая копия перезапускает экземпляры базы, потому что контроллер подключает к ним модуль barman-cloud. Куда и как сохранять, решает BackupClass, который настраивает администратор платформы: базы сохраняет их оператор, машины и диски сохраняет Velero.',
+      'Реплика повторяет ошибку в данных, поэтому от неё спасает только копия. Для Postgres значения `backup.enabled` и `useSystemBucket` включают архив журнала WAL, а копии заказывают объекты `backups.cozystack.io`: BackupJob делает разовую копию и создаёт объект Backup, а Plan по расписанию создаёт новые BackupJob. Первая копия перезапускает экземпляры базы, потому что контроллер подключает к ним плагин barman-cloud. Куда и как сохранять, решает BackupClass, который настраивает администратор платформы: базы сохраняет их оператор, машины и диски сохраняет Velero.',
       'A replica repeats a mistake in the data, so only a backup saves you from it. For Postgres the values `backup.enabled` and `useSystemBucket` turn on the WAL archive, and backups are ordered with objects of `backups.cozystack.io`: a BackupJob makes a one-off backup and creates a Backup object, and a Plan creates new BackupJobs on a schedule. The first backup restarts the database instances, because the controller attaches the barman-cloud plugin to them. Where and how backups are kept is decided by the BackupClass the platform administrator sets up: databases are saved by their operator, machines and disks by Velero.',
     ),
   ],

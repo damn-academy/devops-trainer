@@ -63,7 +63,7 @@ export const threeBroken: CozyLab = {
   id: 'c1.three-broken',
   title: bi('Три сломанных приложения', 'Three broken applications'),
   intro: bi(
-    'В тенанте academy сломаны три вещи: новый Redis `sessions` не запускается, база отчётов `reports` перестала принимать запись, а фронтенд в кластере `front` не может подключиться к базе заказов. Вы найдёте причину каждого сбоя по её следу и почините его средствами команды.',
+    'В тенанте academy сломаны три вещи: новый Redis `sessions` не запускается, база отчётов `reports` перестала принимать запись, а фронтенд в кластере `front` не может подключиться к базе заказов. Вы найдёте причину каждого сбоя по следу, который она оставила, и средствами команды вернёте приложение в работу.',
     'Three things are broken in tenant academy: the new Redis `sessions` does not start, the reports database `reports` stopped accepting writes, and the frontend in cluster `front` cannot connect to the orders database. You will find the cause of each failure by its trace and fix it with the team’s own tools.',
   ),
   identity: 'academy-admin',
@@ -121,7 +121,7 @@ export const threeBroken: CozyLab = {
       minutes: '0–15',
       body: [
         bi(
-          'Redis `sessions` со вчерашнего дня не готов. Найдите, почему, начав с условий приложения и событий пространства имён, и почините его, не трогая квоту тенанта: квоту меняет платформенная команда, а ваша задача — уложить приложение в то, что есть.',
+          'Redis `sessions` со вчерашнего дня не готов. Найдите причину: начните с условий приложения и событий пространства имён, а потом верните Redis в работу, не трогая квоту тенанта: квоту меняет платформенная команда, а ваша задача — уложить приложение в то, что есть.',
           'Redis `sessions` has not been ready since yesterday. Find out why, starting from the application’s conditions and the namespace’s events, and fix it without touching the tenant’s quota: the platform team changes the quota, and your task is to fit the application into what there is.',
         ),
       ],
@@ -152,7 +152,7 @@ export const threeBroken: CozyLab = {
       minutes: '15–30',
       body: [
         bi(
-          'База `reports` работала, но отчёты перестали сохраняться. Найдите причину на вкладке «Мониторинг» и в журналах консоли и почините базу так, чтобы данные в ней остались. В Alerta тенанта об этом сбое оповещения нет: правило о заполненном томе `KubePersistentVolumeFillingUp` считается в мониторинге корневого тенанта, и его получает платформенная команда.',
+          'База `reports` работала, но отчёты перестали сохраняться. Найдите причину на вкладке «Мониторинг» и в журналах консоли и верните базу в работу так, чтобы данные в ней остались. В Alerta тенанта об этом сбое оповещения нет: правило о заполненном томе `KubePersistentVolumeFillingUp` считается в мониторинге корневого тенанта, и его получает платформенная команда.',
           'The database `reports` worked, but reports stopped being saved. Find the cause on the Monitoring tab and in the console’s logs, and fix the database so that its data stays. The tenant’s Alerta has no alert about this failure: the rule about a full volume, `KubePersistentVolumeFillingUp`, is evaluated in the root tenant’s monitoring, and the platform team gets it.',
         ),
       ],
@@ -192,7 +192,7 @@ export const threeBroken: CozyLab = {
       goals: [
         {
           id: 'cred-cause-read',
-          text: bi('Найдена причина сбоя, и это отозванный пароль web', 'The cause is found, and it is the revoked password of `web`'),
+          text: bi('Найдена причина сбоя, отозванный пароль пользователя web', 'The cause is found, and it is the revoked password of `web`'),
           hint: bi('Журнал пода фронтенда читают в кластере front, а состояние пароля показывает список Credential тенанта.', 'A frontend pod’s log is read in cluster front, and the state of a password is in the tenant’s list of Credentials.'),
           // The goal names the revoked password, so it wants the Credential's state, after a sign of the failed
           // login in a log (personas C1 round 2: reading the log alone counted).

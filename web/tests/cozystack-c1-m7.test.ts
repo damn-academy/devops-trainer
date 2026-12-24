@@ -16,8 +16,8 @@ it('lists the module 7 lessons in order', () => {
   expect(M7_EXPLAINERS).toEqual([]);
 });
 
-it('keeps the minutes of the design (~160 min with practice)', () => {
-  expect(M7_LESSONS.map((l) => l.minutes)).toEqual([15, 35, 10, 35, 10, 20, 15]);
+it('keeps the minutes of the design (~165 min with practice)', () => {
+  expect(M7_LESSONS.map((l) => l.minutes)).toEqual([25, 35, 15, 35, 20, 20, 15]);
 });
 
 it('quotes the strategies of cozy-default and the stalled BackupJob from golden 11', () => {

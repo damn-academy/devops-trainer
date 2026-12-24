@@ -17,6 +17,8 @@ const CNPG = 'postgresql.cnpg.io/v1';
 const GROUP = 'backups.cozystack.io/v1alpha1';
 const STRATEGY = 'strategy.backups.cozystack.io/v1alpha1';
 const PLUGIN = 'barman-cloud.cloudnative-pg.io';
+// driverMetadata keys of the CNPG strategy (cnpgstrategy_controller.go of v1.8.0).
+const CNPG_MD = { backup: 'cnpg.io/backup-name', server: 'cnpg.io/server-name', destination: 'cnpg.io/destination-path', endpoint: 'cnpg.io/endpoint-url', cluster: 'cnpg.io/cluster-name' } as const;
 const BARMAN = 'barmancloud.cnpg.io/v1';
 const restored = new Set<string>();
 export type { VMGuestData as VMBackupData } from './velero';
@@ -419,7 +421,7 @@ export function startBackups(env: EmulatorEnv) {
       }
       const saved = databaseBackups().find((x) => x.cluster === `${ns}/${clusterName}` && x.id === b.status.backupId);
       if (!saved) return;
-      await kube.ensure(apiPath(GROUP, 'backups', ns), { apiVersion: GROUP, kind: 'Backup', metadata: { name: artifactName, namespace: ns }, spec: { applicationRef: application, strategyRef: entry.strategyRef, takenAt: new Date(saved.at).toISOString(), driverMetadata: { backupID: saved.id, clusterName, serverName, destinationPath: config.destinationPath }, ...(j.spec.planRef ? { planRef: j.spec.planRef } : {}) }, status: { phase: 'Ready', artifact: { uri: `s3://${saved.bucket}/${saved.key}`, sizeBytes: s3store.get(saved.bucket, saved.key)?.size }, underlyingResources: { apiVersion: 'apps.cozystack.io/v1alpha1', kind: 'Postgres', spec: app.spec } } });
+      await kube.ensure(apiPath(GROUP, 'backups', ns), { apiVersion: GROUP, kind: 'Backup', metadata: { name: artifactName, namespace: ns }, spec: { applicationRef: application, strategyRef: entry.strategyRef, takenAt: new Date(saved.at).toISOString(), driverMetadata: { [CNPG_MD.backup]: b.metadata.name, [CNPG_MD.server]: serverName, [CNPG_MD.destination]: config.destinationPath, [CNPG_MD.endpoint]: config.endpointURL ?? '', [CNPG_MD.cluster]: clusterName }, ...(j.spec.planRef ? { planRef: j.spec.planRef } : {}) }, status: { phase: 'Ready', artifact: { uri: `cnpg://${serverName}/${b.metadata.name}` }, underlyingResources: { apiVersion: 'apps.cozystack.io/v1alpha1', kind: 'Postgres', spec: app.spec } } });
       await status(GROUP, 'backupjobs', j, { phase: 'Succeeded', completedAt: now(), backupRef: { name: artifactName }, conditions: condition(j, true, 'BackupCompleted', 'cnpg.io Backup completed') });
     }
   };
@@ -443,28 +445,35 @@ export function startBackups(env: EmulatorEnv) {
     if (j.status?.phase !== 'Running') await status(GROUP, 'restorejobs', j, { phase: 'Running', startedAt: now() });
     try {
       if (target.kind === 'Postgres') {
-        const source = `${ns}/${b.spec.driverMetadata.clusterName}`;
+        const md = b.spec.driverMetadata ?? {};
+        const source = `${ns}/${md[CNPG_MD.cluster] ?? md.clusterName}`;
+        // The CNPG strategy finds the base backup through the cnpg.io Backup named in
+        // the driver metadata (cnpgstrategy_controller.go); Backups saved by an older
+        // tab still carry the emulator's own backupID key.
+        const cnpgBackup = md[CNPG_MD.backup] ? await kube.getOr(apiPath(CNPG, 'backups', ns, md[CNPG_MD.backup])) : undefined;
+        const backupID: string = cnpgBackup?.status?.backupId ?? md.backupID;
         const dest = `${ns}/postgres-${target.name}`;
         const restoreKey = `job/${j.metadata.uid}`;
         // A recoveryTime past the last archived WAL: CloudNativePG replays the whole archive and
         // PostgreSQL stops with "recovery ended before configured recovery target was reached".
-        // The CNPG strategy of 1.8.0 keeps the job Running, says why in RecoveryConverged, and fails
-        // it RecoveryTargetUnreachable when the restore deadline (30 min, or
+        // The CNPG strategy of 1.8.0 keeps the job Running without a reason, and only when the
+        // restore deadline runs out sets RecoveryConverged=False and fails it RecoveryTargetUnreachable (30 min, or
         // spec.options.restoreTimeoutSeconds) runs out (cnpgstrategy_controller.go); a segment that
         // reaches the bucket meanwhile lets the recovery converge. Before, the tab restored the end
         // of the archive and reported Succeeded (personas C1 round 2, 18.12.2026).
         const wanted = j.spec.options?.recoveryTime ?? j.spec.options?.targetTime;
-        const reachable = latestRecoverable(source, b.spec.driverMetadata.backupID);
+        const reachable = latestRecoverable(source, backupID);
         if (!restored.has(restoreKey) && wanted && reachable !== undefined && Date.parse(wanted) > reachable) {
           const deadline = Number(j.spec.options?.restoreTimeoutSeconds) > 0 ? Number(j.spec.options.restoreTimeoutSeconds) * 1000 : 30 * 60_000;
           const started = Date.parse(j.status?.startedAt ?? new Date().toISOString());
           const late = Date.now() - started > deadline;
-          const msg = late
-            ? `point-in-time recovery target ${wanted} is past the latest WAL archived to object storage: over the ${deadline / 60_000}m0s restore window recovery kept replaying all available WAL without reaching it and PostgreSQL gave up ("recovery ended before configured recovery target was reached"; most recent recovery pod: postgres-${target.name}-1-full-recovery). Pick a recoveryTime inside the recoverable window - see the PITR docs on discovering the earliest/latest restorable time.`
-            : `recovery of postgres-${target.name} has not converged: PostgreSQL replayed all archived WAL without reaching the recovery target ${wanted} ("recovery ended before configured recovery target was reached"); the restore fails when the ${deadline / 60_000}m0s window ends unless WAL up to that time reaches object storage`;
+          // Before the deadline the strategy of 1.8.0 records nothing: the FATAL of the
+          // recovery pod only explains a failure the deadline has declared
+          // (cnpgstrategy_controller.go:2361–2393).
+          if (!late) return;
+          const msg = `point-in-time recovery target ${wanted} is past the latest WAL archived to object storage: over the ${deadline / 60_000}m0s restore window recovery kept replaying all available WAL without reaching it and PostgreSQL gave up ("recovery ended before configured recovery target was reached"; most recent recovery pod: postgres-${target.name}-1-full-recovery). Pick a recoveryTime inside the recoverable window - see the PITR docs on discovering the earliest/latest restorable time.`;
           const conditions = setCondition(setCondition(j.status?.conditions ?? [], { type: 'RecoveryConverged', status: 'False', reason: 'RecoveryTargetUnreachable', message: msg }), { type: 'Ready', status: 'False', reason: 'RecoveryTargetUnreachable', message: msg });
-          if (late) await status(GROUP, 'restorejobs', j, { phase: 'Failed', completedAt: now(), message: msg, conditions });
-          else if (!(j.status?.conditions ?? []).some((c: Obj) => c.type === 'RecoveryConverged' && c.status === 'False')) await status(GROUP, 'restorejobs', j, { conditions: conditions.filter((c: Obj) => c.type !== 'Ready') });
+          await status(GROUP, 'restorejobs', j, { phase: 'Failed', completedAt: now(), message: msg, conditions });
           return;
         }
         if (!restored.has(restoreKey)) {
@@ -473,7 +482,7 @@ export function startBackups(env: EmulatorEnv) {
           // Without options.recoveryTime the CNPG strategy sets no recovery target, and
           // CloudNativePG replays the WAL archive to its end (the latest moment the
           // archive holds), not only the base backup.
-          await recoverDatabase(source, dest, { backupID: b.spec.driverMetadata.backupID, targetTime: j.spec.options?.recoveryTime ?? j.spec.options?.targetTime ?? new Date().toISOString() });
+          await recoverDatabase(source, dest, { backupID, targetTime: j.spec.options?.recoveryTime ?? j.spec.options?.targetTime ?? new Date().toISOString() });
           restored.add(restoreKey);
         }
         const cluster = await kube.getOr(apiPath(CNPG, 'clusters', ns, `postgres-${target.name}`));
@@ -554,8 +563,10 @@ registerFacts('backups', async (tab) => {
       const record = databaseBackups().find((x) => x.cluster === `${b.metadata.namespace}/${b.spec.cluster.name}` && x.id === b.status?.backupId);
       return { kind: 'Backup.postgresql.cnpg.io', namespace: b.metadata.namespace, name: b.metadata.name, app: b.spec.cluster.name.replace(/^postgres-/, ''), phase: b.status?.phase ?? '', bucket: record?.bucket ?? '', prefix: record?.prefix ?? '' };
     }), ...cozy.map((b: Obj) => {
-      const uri = /^s3:\/\/([^/]+)\/(.*)$/.exec(b.status?.artifact?.uri ?? '');
-      return { kind: 'Backup.backups.cozystack.io', namespace: b.metadata.namespace, name: b.metadata.name, app: b.spec.applicationRef.name, phase: b.status?.phase ?? '', bucket: uri?.[1] ?? '', prefix: uri?.[2]?.replace(/\/[^/]+$/, '') ?? '' };
+      const md = b.spec?.driverMetadata ?? {};
+      const dest = /^s3:\/\/([^/]+)\/(.*?)\/?$/.exec(md[CNPG_MD.destination] ?? '');
+      const legacy = /^s3:\/\/([^/]+)\/(.*)$/.exec(b.status?.artifact?.uri ?? '');
+      return { kind: 'Backup.backups.cozystack.io', namespace: b.metadata.namespace, name: b.metadata.name, app: b.spec.applicationRef.name, phase: b.status?.phase ?? '', bucket: dest?.[1] ?? legacy?.[1] ?? '', prefix: dest?.[2] ?? legacy?.[2]?.replace(/\/[^/]+$/, '') ?? '' };
     })],
     restores: [...databaseRestores(), ...veleroState.restores.values()],
   };

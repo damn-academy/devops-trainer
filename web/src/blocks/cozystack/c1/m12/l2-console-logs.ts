@@ -39,7 +39,7 @@ export const LOGS_QUIZ: QuizItem[] = [
     id: 'cozy.q.c1-m12-logs-who',
     kind: 'multi',
     prompt: bi(
-      'Кто увидит строки журнала Postgres `orders` из пространства имён `tenant-academy` на странице Logs консоли? Отметьте все верные варианты.',
+      'Кто увидит строки журнала Postgres `orders` из пространства имён `tenant-academy` на странице Logs консоли?',
       'Who will see the log lines of Postgres `orders` from the namespace `tenant-academy` on the console’s Logs page? Select all that apply.',
     ),
     options: [
@@ -58,8 +58,8 @@ export const LOGS_QUIZ: QuizItem[] = [
     ),
     options(
       ['"password authentication failed"', bi('Фраза в кавычках ищется целиком и в этом порядке слов, а PostgreSQL пишет при неверном пароле строку `password authentication failed for user "web"`.', 'A phrase in quotes is matched whole and in this word order, and PostgreSQL writes the line `password authentication failed for user "web"` on a wrong password.')],
-      ['postgres', bi('Слово postgres есть почти в каждой строке этого пода, начиная с имени логгера, поэтому фильтр почти ничего не уберёт.', 'The word postgres is in almost every line of this pod, starting with the logger’s name, so the filter removes almost nothing.')],
-      ['error', bi('PostgreSQL помечает отказ в проверке пароля уровнем FATAL, а не ERROR, поэтому нужная строка может не попасть в выборку, а другие ошибки попадут.', 'PostgreSQL marks a failed password check with the level FATAL, not ERROR, so the line you need may be left out while other errors get in.')],
+      ['"password failed"', bi('Фраза в кавычках ищется целиком и в этом порядке слов, а в строке PostgreSQL между этими словами стоит `authentication`, поэтому фильтр не найдёт ничего.', 'A phrase in quotes is matched whole and in this word order, and in PostgreSQL’s line the word `authentication` stands between these words, so the filter finds nothing.')],
+      ['FATAL', bi('Уровнем FATAL PostgreSQL помечает и другие отказы, например подключение к несуществующей базе, поэтому в выборку попадут и посторонние строки.', 'PostgreSQL marks other refusals with FATAL too, such as a connection to a database that does not exist, so unrelated lines get into the result as well.')],
     ),
     ['cozy.console-logs'],
   ),
@@ -91,8 +91,8 @@ export const consoleLogs = lesson({
   sections: [
     text(
       'hook',
-      'Панель из прошлого урока показала, что процессор базы `orders` упёрся в лимит, но не показала, что база в это время делала. Это видно только в журнале: какие запросы она выполняла, кто не смог подключиться и почему. Администратор тенанта набирает привычную команду и получает отказ:',
-      'The dashboard from the previous lesson showed that the CPU of the database `orders` hit its limit, but not what the database was doing at the time. Only the log shows that: which queries it ran, who failed to connect and why. A tenant administrator types the usual command and gets a refusal:',
+      'Панель из прошлого урока показала, что процессор базы `orders` упёрся в лимит, но не показала, что база в это время делала. Это видно только в журнале: какие запросы она выполняла, кто не смог подключиться и почему. После урока вы будете находить нужные строки журнала на странице Logs консоли, отбирая их по поду и по фразе. Начнём с того, что администратор тенанта набирает привычную команду и получает отказ:',
+      'The dashboard from the previous lesson showed that the CPU of the database `orders` hit its limit, but not what the database was doing at the time. Only the log shows that: which queries it ran, who failed to connect and why. After the lesson you will find the log lines you need on the console’s Logs page, picking them by pod and by phrase. It starts with a tenant administrator typing the usual command and getting a refusal:',
       'hook',
     ),
     figure('refusal', REFUSAL),

@@ -29,11 +29,11 @@ export const M8_FINAL_QUIZ: QuizItem[] = [
     id: 'cozy.q.c1-m8f-golden',
     kind: 'mcq',
     prompt: bi(
-      'Машина `billing` с CirrOS загрузилась с типом `u1.micro` (1 ГиБ), а потом команда на ходу подняла её до `u1.medium` (4 ГиБ). Теперь команда сменила тип на `u1.large` (8 ГиБ), и через минуту объект VMI выглядит так:\n\n```\n$ kubectl get vmi -n tenant-academy vm-instance-billing -o jsonpath=\'guest={.spec.domain.memory.guest} maxGuest={.spec.domain.memory.maxGuest}{"\\n"}status.memory={.status.memory}{"\\n"}\'\nguest=4Gi maxGuest=4Gi\nstatus.memory={"guestAtBoot":"1Gi","guestCurrent":"1Gi","guestRequested":"4Gi","memoryOverhead":"268Mi"}\n```\n\nУ VirtualMachine `vm-instance-billing` появилось условие RestartRequired с сообщением «memory hotplug not supported, Guest memory is greater than the configured maxGuest memory». Что это значит?',
-      'The machine `billing` with CirrOS booted with the type `u1.micro` (1 GiB), and later the team raised it to `u1.medium` (4 GiB) on the fly. Now the team changed the type to `u1.large` (8 GiB), and a minute later the VMI object looks like this:\n\n```\n$ kubectl get vmi -n tenant-academy vm-instance-billing -o jsonpath=\'guest={.spec.domain.memory.guest} maxGuest={.spec.domain.memory.maxGuest}{"\\n"}status.memory={.status.memory}{"\\n"}\'\nguest=4Gi maxGuest=4Gi\nstatus.memory={"guestAtBoot":"1Gi","guestCurrent":"1Gi","guestRequested":"4Gi","memoryOverhead":"268Mi"}\n```\n\nThe VirtualMachine `vm-instance-billing` got the RestartRequired condition with the message "memory hotplug not supported, Guest memory is greater than the configured maxGuest memory". What does this mean?',
+      'Машина `billing` с CirrOS загрузилась с типом `u1.micro` (1 ГиБ), а потом команда на ходу увеличила её до `u1.medium` (4 ГиБ). Теперь команда сменила тип на `u1.large` (8 ГиБ), и через минуту администратор платформы, которому, в отличие от ролей тенанта, виден объект VMI, вывел его так:\n\n```\n$ kubectl get vmi -n tenant-academy vm-instance-billing -o jsonpath=\'guest={.spec.domain.memory.guest} maxGuest={.spec.domain.memory.maxGuest}{"\\n"}status.memory={.status.memory}{"\\n"}\'\nguest=4Gi maxGuest=4Gi\nstatus.memory={"guestAtBoot":"1Gi","guestCurrent":"1Gi","guestRequested":"4Gi","memoryOverhead":"268Mi"}\n```\n\nУ VirtualMachine `vm-instance-billing` появилось условие RestartRequired с сообщением «memory hotplug not supported, Guest memory is greater than the configured maxGuest memory». Что это значит?',
+      'The machine `billing` with CirrOS booted with the type `u1.micro` (1 GiB), and later the team raised it to `u1.medium` (4 GiB) on the fly. Now the team changed the type to `u1.large` (8 GiB), and a minute later the platform administrator, who, unlike the tenant roles, can see the VMI object, printed it like this:\n\n```\n$ kubectl get vmi -n tenant-academy vm-instance-billing -o jsonpath=\'guest={.spec.domain.memory.guest} maxGuest={.spec.domain.memory.maxGuest}{"\\n"}status.memory={.status.memory}{"\\n"}\'\nguest=4Gi maxGuest=4Gi\nstatus.memory={"guestAtBoot":"1Gi","guestCurrent":"1Gi","guestRequested":"4Gi","memoryOverhead":"268Mi"}\n```\n\nThe VirtualMachine `vm-instance-billing` got the RestartRequired condition with the message "memory hotplug not supported, Guest memory is greater than the configured maxGuest memory". What does this mean?',
     ),
     options: [
-      { id: 'a', text: bi('новый тип принят, но 8 ГиБ больше потолка `maxGuest`, и машина получит их только после перезапуска', 'the new type was accepted, but 8 GiB is above the ceiling `maxGuest`, so the machine gets it only after a restart'), correct: true, why: bi('Машина загрузилась с 1 ГиБ, поэтому KubeVirt записал ей потолок `maxGuest` в 4 ГиБ и память выше потолка на ходу не меняет. Условие RestartRequired говорит, что изменение записано в объект машины и ждёт загрузки.', 'The machine booted with 1 GiB, so KubeVirt gave it the ceiling `maxGuest` of 4 GiB, four times that, and does not change memory above the ceiling on the fly. The RestartRequired condition says the change is written into the machine object and waits for a boot.') },
+      { id: 'a', text: bi('новый тип принят, но 8 ГиБ больше потолка `maxGuest`, и машина получит их только после перезапуска', 'the new type was accepted, but 8 GiB is above the ceiling `maxGuest`, so the machine gets it only after a restart'), correct: true, why: bi('Машина загрузилась с 1 ГиБ, поэтому KubeVirt записал ей потолок `maxGuest` в 4 ГиБ и память выше потолка на ходу не меняет. Условие RestartRequired говорит, что изменение записано в объект машины и ждёт загрузки.', 'The machine booted with 1 GiB, so KubeVirt gave it the ceiling `maxGuest` of 4 GiB and does not change memory above the ceiling on the fly. The RestartRequired condition says the change is written into the machine object and waits for a boot.') },
       { id: 'b', text: bi('платформа отклонила тип `u1.large`, и в объекте машины остался `u1.medium`', 'the platform rejected the type `u1.large`, and the machine object still has `u1.medium`'), why: bi('Отклонённое изменение не дошло бы до объекта VirtualMachine, и условия RestartRequired на нём не было бы. Условие как раз говорит, что изменение принято.', 'A rejected change would never reach the VirtualMachine object, and it would have no RestartRequired condition. The condition says exactly that the change was accepted.') },
       { id: 'c', text: bi('для второго пода `virt-launcher` не нашлось места на узлах', 'there was no room on the nodes for a second `virt-launcher` pod'), why: bi('Нехватку места показало бы событие `migrationTargetPodUnschedulable` у миграции в фазе Scheduling, а сообщение условия говорит о потолке `maxGuest`.', 'A lack of room would show as the event `migrationTargetPodUnschedulable` on a migration in the Scheduling phase, while the condition’s message names the ceiling `maxGuest`.') },
       { id: 'd', text: bi('гостевая система уже получила 4 ГиБ, раз в `guest` стоит 4Gi', 'the guest already has 4 GiB, since `guest` says 4Gi'), why: bi('Поля `guest` и `guestRequested` говорят, сколько памяти машина просит. Сколько видит гостевая система, показывает `guestCurrent`, и здесь это 1Gi: в ядре этой гостевой системы нет драйвера `virtio_mem`.', 'The fields `guest` and `guestRequested` say how much memory the machine asks for. What the guest sees is shown by `guestCurrent`, and here it is 1Gi: this guest’s kernel has no `virtio_mem` driver.') },
@@ -53,11 +53,10 @@ export const M8_FINAL_QUIZ: QuizItem[] = [
   instanceType: u1.small
   external: true
   externalMethod: PortList
-  externalPorts:
-  - 8080`,
-    bug: [7],
+  externalPorts: [8080]`,
+    bug: [6],
     why: {
-      7: bi('Свой список заменяет `[22]` по умолчанию, поэтому порт 22 нужно перечислить рядом с 8080.', 'A list of your own replaces the default `[22]`, so port 22 has to be listed next to 8080.'),
+      6: bi('Свой список заменяет `[22]` по умолчанию, поэтому порт 22 нужно перечислить рядом с 8080.', 'A list of your own replaces the default `[22]`, so port 22 has to be listed next to 8080.'),
       5: bi('`PortList` — верный режим, если машине нужны только эти порты; ошибка в самом списке.', '`PortList` is the right mode when the machine needs only these ports; the mistake is in the list itself.'),
       4: bi('Без `external: true` у машины не было бы внешнего адреса вовсе.', 'Without `external: true` the machine would have no external address at all.'),
     },
@@ -71,7 +70,7 @@ export const M8_FINAL_QUIZ: QuizItem[] = [
     ),
     options(
       [bi('Нажать Restart на странице машины в консоли или выполнить `virtctl restart vm-instance-billing -n tenant-academy`', 'Press Restart on the machine’s page in the console or run `virtctl restart vm-instance-billing -n tenant-academy`'), bi('Подресурс `restart` разрешён уровню `use`, так показывает матрица доступа эталона 1.8.0. Перезапуск применяет все изменения, которые ждали загрузки.', 'The `restart` subresource is allowed for the `use` level, as the access matrix of the 1.8.0 reference shows. The restart applies all the changes that waited for a boot.')],
-      [bi('Поставить `runStrategy: Halted`, дождаться, пока объект VMI пропадёт, и вернуть `Always`', 'Set `runStrategy: Halted`, wait for the VMI object to disappear, and set `Always` back'), bi('Это тоже перезапуск, но смена `runStrategy` меняет само приложение, а это разрешено только уровню `admin` и выше.', 'That is a restart too, but changing `runStrategy` changes the application itself, which only `admin` and above may do.')],
+      [bi('Поставить `runStrategy: Halted`, дождаться, пока `kubectl get vm` покажет Stopped, и вернуть `Always`', 'Set `runStrategy: Halted`, wait until `kubectl get vm` shows Stopped, and set `Always` back'), bi('Это тоже перезапуск, но смена `runStrategy` меняет само приложение, а это разрешено только уровню `admin` и выше.', 'That is a restart too, but changing `runStrategy` changes the application itself, which only `admin` and above may do.')],
       [bi('Ничего: KubeVirt применит изменение сам, перенеся машину живой миграцией на новый под', 'Nothing: KubeVirt applies the change on its own, moving the machine to a new pod by live migration'), bi('Живая миграция переносит машину как есть; список дисков гостевая система читает только при загрузке.', 'Live migration moves the machine as it is; the guest reads the disk list only at boot.')],
     ),
     ['cozy.restart-required'],
@@ -84,8 +83,7 @@ export const M8_FINAL_QUIZ: QuizItem[] = [
       'The team changed the `cloudInit` description of the machine `billing` and wants the guest to apply it. Put the steps in order.',
     ),
     steps: [
-      { id: 'edit', text: bi('изменить `cloudInit` в манифесте машины', 'change `cloudInit` in the machine’s manifest') },
-      { id: 'seed', text: bi('сменить `cloudInitSeed`, например с `billing-1` на `billing-2`', 'change `cloudInitSeed`, for example from `billing-1` to `billing-2`') },
+      { id: 'edit', text: bi('изменить в манифесте машины `cloudInit` и сменить `cloudInitSeed`, например с `billing-1` на `billing-2`', 'in the machine’s manifest, change `cloudInit` and change `cloudInitSeed`, for example from `billing-1` to `billing-2`') },
       { id: 'apply', text: bi('применить манифест и найти у машины условие RestartRequired', 'apply the manifest and find the RestartRequired condition on the machine') },
       { id: 'restart', text: bi('перезапустить машину кнопкой Restart или командой `virtctl restart`', 'restart the machine with the Restart button or `virtctl restart`') },
       { id: 'check', text: bi('войти в консоль и проверить результат описания', 'log in to the console and check the description’s result') },
@@ -96,7 +94,7 @@ export const M8_FINAL_QUIZ: QuizItem[] = [
   {
     id: 'cozy.q.c1-m8f-wholeip',
     kind: 'multi',
-    prompt: bi('Что верно о режиме `externalMethod: WholeIP`? Выберите все верные ответы.', 'Which is true of `externalMethod: WholeIP` mode? Select all that apply.'),
+    prompt: bi('Что верно о режиме `externalMethod: WholeIP`?', 'Which is true of `externalMethod: WholeIP` mode? Select all that apply.'),
     options: [
       { id: 'all', text: bi('снаружи до машины доходят все порты внешнего адреса', 'every port of the external address reaches the machine from outside'), correct: true, why: bi('Машине отдаётся весь адрес, а не список портов.', 'The machine gets the whole address rather than a list of ports.') },
       { id: 'fw', text: bi('закрывать лишние порты должен межсетевой экран гостевой системы', 'the guest system’s firewall must close the ports it does not need'), correct: true, why: bi('Платформа в этом режиме порты не фильтрует.', 'The platform does not filter ports in this mode.') },
@@ -126,5 +124,11 @@ export const m8Final: Lesson = {
       'review',
     ),
     moduleQuiz(8, M8_FINAL_QUIZ.map((q) => q.id)),
+    text(
+      'transfer',
+      'Перенесите это на свою работу. Вспомните виртуальную машину в вашей компании, которую никто не решается трогать, и запишите, из какого образа собран её диск, что настраивается при первом запуске, какие порты открыты наружу и кому они видны, и как её перезапускают после изменения. Такого описания хватит, чтобы заказать её на платформе как VMInstance и проверить, что она запускается так же, как старая.',
+      'Now apply this to your own work. Think of a virtual machine in your company that nobody dares to touch, and write down which image its disk was built from, what is set up at first boot, which ports are open to the outside and who can reach them, and how it is restarted after a change. Such a description is enough to order it on the platform as a VMInstance and check that it starts the same way as the old one.',
+      'exit',
+    ),
   ],
 };

@@ -3,7 +3,8 @@
 // academy. Facts: packages/apps/postgres of v1.8.0 (backup.enabled,
 // backup.useSystemBucket; the first BackupJob attaches the barman-cloud plugin,
 // and CloudNativePG restarts the instances one by one), backups.cozystack.io
-// v1alpha1 (BackupJob phases, Backup status.artifact.uri and sizeBytes, Plan
+// v1alpha1 (BackupJob phases, Backup status.artifact.uri cnpg://<server>/<cnpg.io Backup>
+// and spec.driverMetadata cnpg.io/destination-path, cnpgstrategy_controller.go:1789–1830), Plan
 // with schedule.type cron), packages/system/backupstrategy-controller
 // (BackupClass cozy-default, strategy cozy-default-cnpg, the platform bucket
 // cozy-backups in tenant-root with the user `system`), golden 11-backup.txt.
@@ -57,11 +58,11 @@ spec:
 export const SEED_ORDERS: PrepareStep = { sql: { cluster: `${NS}/postgres-orders`, sql: "CREATE TABLE IF NOT EXISTS orders (id serial PRIMARY KEY, item text NOT NULL, created_at timestamptz NOT NULL DEFAULT now()); INSERT INTO orders (item) SELECT unnest(ARRAY['notebook', 'pen', 'stapler']) WHERE NOT EXISTS (SELECT 1 FROM orders);" } };
 
 const ORDERS_BACKUP_BLANK = bi(`${ORDERS}  backup:
-    enabled: ""           # впишите: true, архив журнала включён
-    useSystemBucket: ""   # впишите: true, копии в системный бакет платформы
+    enabled: ""           # впишите: true, резервное копирование разрешено
+    useSystemBucket: ""   # впишите: true, копии пойдут в системный бакет платформы
 `, `${ORDERS}  backup:
-    enabled: ""           # fill in: true, the WAL archive is on
-    useSystemBucket: ""   # fill in: true, backups go to the platform's system bucket
+    enabled: ""           # fill in: true, backups are allowed
+    useSystemBucket: ""   # fill in: true, backups will go to the platform's system bucket
 `);
 
 const BACKUPJOB_BLANK = bi(`apiVersion: backups.cozystack.io/v1alpha1
@@ -91,6 +92,8 @@ spec:
 const rows = (c: CozyFacts, cluster = 'postgres-orders') => c.sql[`${NS}/${cluster}`]?.orders ?? 0;
 const job = (c: CozyFacts, name: string) => c.backupJobs?.find((j) => j.namespace === NS && j.name === name);
 const backup = (c: CozyFacts, name: string) => c.backups?.find((b) => b.namespace === NS && b.name === name && b.kind === 'Backup.backups.cozystack.io');
+/** A command that prints the Backup orders-adhoc. */
+const BACKUP_GET = /\bget\s+backups?(\.backups\.cozystack\.io)?\b.*\borders-adhoc\b/;
 /** A five-field cron expression that fires once a day at 02:00 (the descriptors have no hour). */
 const dailyAtTwo = (cron: string) => /^0+\s+0*2\s+\*\s+\*\s+\*$/.test(cron.trim());
 
@@ -98,8 +101,8 @@ export const backupOrders: CozyLab = {
   id: 'c1.backup-orders',
   title: bi('Копия базы заказов', 'A backup of the orders database'),
   intro: bi(
-    'Команда «Заказы» готовит новую версию сервиса и хочет сначала сделать копию базы. Вы найдёте класс резервного копирования, включите базе `orders` архив журнала, закажете разовую копию, найдёте её адрес и размер в объекте Backup и заведёте расписание ночных копий.',
-    'The Orders team is preparing a new version of its service and wants a backup of the database first. You will find the backup class, turn on the WAL archive for the database `orders`, order a one-off backup, find its address and size in the Backup object, and set up a schedule of nightly backups.',
+    'Команда «Заказы» готовит новую версию сервиса и хочет сначала сделать копию базы. Вы найдёте класс резервного копирования, разрешите базе `orders` копии в системный бакет, закажете разовую резервную копию, найдёте в объекте Backup, где она лежит, и заведёте расписание ночных копий.',
+    'The Orders team is preparing a new version of its service and wants a backup of the database first. You will find the backup class, allow backups of the database `orders` to the system bucket, order a one-off backup, find in the Backup object where it is stored, and set up a schedule of nightly backups.',
   ),
   identity: 'academy-admin',
   panel: 'terminal',
@@ -122,7 +125,7 @@ export const backupOrders: CozyLab = {
   files: { 'orders.yaml': ORDERS_BACKUP_BLANK, 'backupjob-orders.yaml': BACKUPJOB_BLANK },
   sample: {
     command: 'kubectl get backupjobs.backups.cozystack.io -n tenant-academy',
-    output: 'NAME           PHASE       AGE\norders-adhoc   Succeeded   41s',
+    output: 'NAME           PHASE\norders-adhoc   Succeeded',
   },
   parts: [
     {
@@ -154,8 +157,8 @@ export const backupOrders: CozyLab = {
       minutes: '5–12',
       body: [
         bi(
-          'Копия базы состоит из двух слоёв: базовой копии файлов базы и архива журнала предзаписи, в который Postgres пишет каждое изменение. Базовая копия даёт состояние на момент копирования, а архив позволяет потом восстановить базу на любой момент после неё. В заготовке `orders.yaml` записан заказ базы `orders` в том виде, в каком его оставили прошлые лабораторные, и пустой раздел `backup`. Откройте её командой `nano orders.yaml`, впишите `enabled: true` и `useSystemBucket: true` и примените файл командой `kubectl apply -f orders.yaml`.',
-          'A database backup has two layers: a base backup of the database files and the archive of the write-ahead log, where Postgres records every change. The base backup gives the state at the moment of the backup, and the archive lets you later restore the database to any moment after it. The draft `orders.yaml` holds the order of the database `orders` as the previous labs left it, with an empty `backup` section. Open it with `nano orders.yaml`, fill in `enabled: true` and `useSystemBucket: true`, and apply the file with `kubectl apply -f orders.yaml`.',
+          'Копия базы состоит из двух слоёв: базовой копии файлов базы и архива журнала предзаписи, в который Postgres пишет каждое изменение. Базовая копия даёт состояние на момент копирования, а архив позволяет потом восстановить базу на любой момент после неё. В заготовке `orders.yaml` записан заказ базы `orders` в том виде, в каком его оставили прошлые лабораторные, и пустой раздел `backup`. Откройте её командой `nano orders.yaml`, впишите `enabled: true` и `useSystemBucket: true` и примените файл командой `kubectl apply -f orders.yaml`. Эти два значения только разрешают копии и указывают системный бакет: архив журнала база начнёт отправлять в бакет после первой резервной копии, которую вы закажете в четвёртой части, а до неё сегменты журнала копятся на томе базы.',
+          'A database backup has two layers: a base backup of the database files and the archive of the write-ahead log, where Postgres records every change. The base backup gives the state at the moment of the backup, and the archive lets you later restore the database to any moment after it. The draft `orders.yaml` holds the order of the database `orders` as the previous labs left it, with an empty `backup` section. Open it with `nano orders.yaml`, fill in `enabled: true` and `useSystemBucket: true`, and apply the file with `kubectl apply -f orders.yaml`. These two values only allow backups and point them at the system bucket: the database starts sending its WAL archive to the bucket after the first backup, which you order in the fourth part, and until then the log segments pile up on the database volume.',
         ),
         bi(
           'Дождитесь, пока `kubectl get postgreses.apps.cozystack.io -n tenant-academy orders` снова покажет True в столбце READY.',
@@ -165,7 +168,7 @@ export const backupOrders: CozyLab = {
       goals: [
         {
           id: 'backup-enabled',
-          text: bi('У базы orders включены архив журнала и системный бакет', 'The database `orders` has the WAL archive and the system bucket turned on'),
+          text: bi('У базы orders разрешены копии в системный бакет', 'The database `orders` has backups to the system bucket allowed'),
           hint: bi('Впишите в `orders.yaml` значения `enabled: true` и `useSystemBucket: true` и наберите `kubectl apply -f orders.yaml`.', 'Put `enabled: true` and `useSystemBucket: true` into `orders.yaml` and type `kubectl apply -f orders.yaml`.'),
           check: (f) => {
             const b = app(f.c, 'Postgres', 'orders')?.spec.backup as { enabled?: unknown; useSystemBucket?: unknown } | undefined;
@@ -204,8 +207,8 @@ export const backupOrders: CozyLab = {
           'A one-off backup is ordered with a BackupJob object. Open the draft with `nano backupjob-orders.yaml`, fill in the application kind `Postgres`, its name `orders` and the class `cozy-default`, and apply the file with `kubectl apply -f backupjob-orders.yaml`.',
         ),
         bi(
-          'Следите за заданием командой `kubectl get backupjobs.backups.cozystack.io -n tenant-academy -w`: фаза пройдёт Running и станет Succeeded. Первая копия подключает к кластеру базы модуль barman-cloud, поэтому CloudNativePG перезапускает экземпляры по одному, начиная с реплики, и команда `kubectl get pods -n tenant-academy` в это время покажет новые поды `postgres-orders-…`. Когда задание завершится, контроллер создаст объект Backup с тем же именем, его покажет команда `kubectl get backups.backups.cozystack.io -n tenant-academy`.',
-          'Watch the job with `kubectl get backupjobs.backups.cozystack.io -n tenant-academy -w`: the phase goes through Running and becomes Succeeded. The first backup attaches the barman-cloud plugin to the database cluster, so CloudNativePG restarts the instances one by one, the replica first, and `kubectl get pods -n tenant-academy` shows new `postgres-orders-…` pods meanwhile. Once the job is done, the controller creates a Backup object with the same name, which `kubectl get backups.backups.cozystack.io -n tenant-academy` shows.',
+          'Следите за заданием командой `kubectl get backupjobs.backups.cozystack.io -n tenant-academy -w`: фаза пройдёт Running и станет Succeeded. Первая копия подключает к кластеру базы плагин barman-cloud и с этого момента включает отправку архива журнала в бакет, поэтому CloudNativePG перезапускает экземпляры по одному, начиная с реплики, и команда `kubectl get pods -n tenant-academy` в это время покажет новые поды `postgres-orders-…`. Когда задание завершится, контроллер создаст объект Backup с тем же именем, его покажет команда `kubectl get backups.backups.cozystack.io -n tenant-academy`.',
+          'Watch the job with `kubectl get backupjobs.backups.cozystack.io -n tenant-academy -w`: the phase goes through Running and becomes Succeeded. The first backup attaches the barman-cloud plugin to the database cluster and from then on turns on shipping the WAL archive to the bucket, so CloudNativePG restarts the instances one by one, the replica first, and `kubectl get pods -n tenant-academy` shows new `postgres-orders-…` pods meanwhile. Once the job is done, the controller creates a Backup object with the same name, which `kubectl get backups.backups.cozystack.io -n tenant-academy` shows.',
         ),
       ],
       goals: [
@@ -229,21 +232,26 @@ export const backupOrders: CozyLab = {
     },
     {
       id: 'files',
-      title: bi('Файлы копии в бакете', 'The backup’s files in the bucket'),
+      title: bi('Где лежит копия', 'Where the backup is stored'),
       minutes: '26–30',
       body: [
         bi(
-          'Объект Backup описывает готовую копию. Выведите его адрес и размер: `kubectl get backups.backups.cozystack.io -n tenant-academy orders-adhoc -o jsonpath=\'{.status.artifact.uri}{"\\n"}{.status.artifact.sizeBytes}{"\\n"}\'`. Адрес начинается с `s3://`, имени системного бакета и пути `tenant-academy/orders/…`. Имя бакета в хранилище не совпадает с именем приложения `cozy-backups`: его выдаёт драйвер хранилища, когда исполняет заявку на бакет, поэтому в адресе стоит выданное имя. Размер контроллер измерил, перечислив файлы базовой копии в бакете. Ненулевой размер и значит, что файлы копии лежат в бакете.',
-          'The Backup object describes the finished backup. Print its address and size: `kubectl get backups.backups.cozystack.io -n tenant-academy orders-adhoc -o jsonpath=\'{.status.artifact.uri}{"\\n"}{.status.artifact.sizeBytes}{"\\n"}\'`. The address starts with `s3://`, the system bucket’s name and the path `tenant-academy/orders/…`. The bucket’s name in the store is not the application name `cozy-backups`: the storage driver assigns it when it fulfils the bucket claim, so the address carries the assigned name. The controller measured the size by listing the base backup’s files in the bucket. A non-zero size is what tells you that the backup’s files are in the bucket.',
+          'Объект Backup описывает готовую копию. Выведите его целиком командой `kubectl get backups.backups.cozystack.io -n tenant-academy orders-adhoc -o yaml`. В поле `status.artifact.uri` стоит строка вида `cnpg://<имя сервера архива>/<имя объекта Backup CloudNativePG>`. Это не адрес в хранилище, а ссылка, по которой стратегия CNPG найдёт базовую копию при восстановлении. Адрес в хранилище записан в `spec.driverMetadata` под ключом `cnpg.io/destination-path`: он начинается с `s3://`, имени системного бакета и пути `tenant-academy/orders/`. Имя бакета в хранилище не совпадает с именем приложения `cozy-backups`: его выдаёт драйвер хранилища, когда исполняет заявку на бакет, поэтому в адресе стоит выданное имя.',
+          'The Backup object describes the finished backup. Print all of it: `kubectl get backups.backups.cozystack.io -n tenant-academy orders-adhoc -o yaml`. The field `status.artifact.uri` holds a string of the form `cnpg://<archive server name>/<name of the CloudNativePG Backup object>`. It is not an address in the store but a reference by which the CNPG strategy finds the base backup during a restore. The address in the store is written in `spec.driverMetadata` under the key `cnpg.io/destination-path`: it starts with `s3://`, the system bucket’s name and the path `tenant-academy/orders/`. The bucket’s name in the store is not the application name `cozy-backups`: the storage driver assigns it when it fulfills the bucket claim, so the address carries the assigned name.',
+        ),
+        bi(
+          'Ключей системного бакета у тенанта нет, поэтому заглянуть в бакет сами вы не можете. Это и не нужно: контроллер создаёт объект Backup только после того, как CloudNativePG отметил свою копию завершённой, то есть после того, как barman-cloud записал файлы базовой копии в бакет.',
+          'The tenant has no keys to the system bucket, so you cannot look into the bucket yourself. You do not need to: the controller creates the Backup object only after CloudNativePG has marked its own backup completed, that is, after barman-cloud has written the base backup’s files to the bucket.',
         ),
       ],
       goals: [
         {
           id: 'files-seen',
-          text: bi('Выведены адрес и размер копии', 'The backup’s address and size are printed'),
-          hint: bi('Наберите команду с `-o jsonpath` из текста шага или выведите объект Backup целиком с `-o yaml`.', 'Type the `-o jsonpath` command of the step’s text, or print the whole Backup object with `-o yaml`.'),
+          text: bi('Выведены ссылка на копию и её адрес в бакете', 'The backup’s reference and its address in the bucket are printed'),
+          hint: bi('Выведите объект Backup `orders-adhoc` командой с `-o yaml` и найдите поля `status.artifact.uri` и `spec.driverMetadata`.', 'Print the Backup `orders-adhoc` with `-o yaml` and find the fields `status.artifact.uri` and `spec.driverMetadata`.'),
           check: (f) => !!backup(f.c, 'orders-adhoc')?.bucket && (f.c.clients?.buckets?.[backup(f.c, 'orders-adhoc')!.bucket] ?? []).some((o) => o.size > 0)
-            && !!typedOk(f.c, /\bget\s+backups?(\.backups\.cozystack\.io)?\b.*\borders-adhoc\b/, [/s3:\/\/\S+/, /\b[1-9]\d*\b/]),
+            && !!typedOk(f.c, BACKUP_GET, [/cnpg:\/\/\S+\/\S+/])
+            && !!typedOk(f.c, BACKUP_GET, [/s3:\/\/\S+\/tenant-academy\/orders\//]),
         },
       ],
     },
@@ -253,8 +261,8 @@ export const backupOrders: CozyLab = {
       minutes: '30–35',
       body: [
         bi(
-          'Сами, без подсказки команды, заведите расписание `orders-daily`, которое каждую ночь в 02:00 делает копию базы `orders` по классу `cozy-default`.',
-          'On your own, with no command given, set up the schedule `orders-daily` that backs up the database `orders` every night at 02:00 with the class `cozy-default`.',
+          'Сами, без подсказки команды, заведите расписание `orders-daily`, которое каждую ночь в 02:00 по UTC делает копию базы `orders` по классу `cozy-default`. Часовой пояс в расписании не указан, поэтому контроллер считает время по своим часам, а в контейнерах платформы они идут по UTC.',
+          'On your own, with no command given, set up the schedule `orders-daily` that backs up the database `orders` every night at 02:00 UTC with the class `cozy-default`. The schedule names no time zone, so the controller counts time by its own clock, and in the platform’s containers that clock runs on UTC.',
         ),
       ],
       goals: [

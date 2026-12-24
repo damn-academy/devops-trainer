@@ -26,9 +26,9 @@ export const S = {
   srcVeleroRestore: gh('The Velero backup strategy: VM restore in place and into another namespace', 'internal/backupcontroller/velerostrategy_controller.go'),
   kubevirtVelero: ext('KubeVirt: virt-freezer, the freeze hook Velero runs before a VM backup (v1.9.0)', 'https://github.com/kubevirt/kubevirt/blob/v1.9.0/cmd/virt-freezer/virt-freezer.go'),
   backupStrategies: gh('The platform backup strategies and the BackupClass cozy-default', 'packages/system/backupstrategy-controller/templates'),
-  cnpgBackup: ext('CloudNativePG: Backup', 'https://cloudnative-pg.io/documentation/current/backup/'),
-  cnpgRecovery: ext('CloudNativePG: Recovery', 'https://cloudnative-pg.io/documentation/current/recovery/'),
-  velero: ext('Velero documentation', 'https://velero.io/docs/'),
+  cnpgBackup: ext('CloudNativePG 1.30 (shipped with Cozystack 1.8.0, barman-cloud plugin 0.13): Backup', 'https://cloudnative-pg.io/docs/1.30/backup/'),
+  cnpgRecovery: ext('CloudNativePG 1.30 (shipped with Cozystack 1.8.0): Recovery', 'https://cloudnative-pg.io/docs/1.30/recovery/'),
+  velero: ext('Velero 1.18 documentation (shipped with Cozystack 1.8.0)', 'https://velero.io/docs/v1.18/'),
   bucket: docs('Bucket', 'applications/bucket/'),
   seaweedfs: docs('SeaweedFS', 'operations/services/seaweedfs/'),
   // virtual machines
@@ -50,6 +50,6 @@ export const S = {
   srcTenantRoles: gh('Tenant roles (cozy:tenant:admin)', 'packages/system/cozystack-basics/templates/clusterroles.yaml'),
   kamaji: ext('Kamaji documentation', 'https://kamaji.clastix.io/'),
   clusterApi: ext('The Cluster API Book', 'https://cluster-api.sigs.k8s.io/'),
-  mhc: ext('Cluster API: MachineHealthCheck', 'https://cluster-api.sigs.k8s.io/tasks/automated-machine-management/healthchecking'),
+  mhc: ext('Cluster API: MachineHealthCheck', 'https://cluster-api.sigs.k8s.io/user/guide/lifecycle/healthchecking.html'),
   kubectlContexts: ext('Kubernetes: configure access to multiple clusters', 'https://kubernetes.io/docs/tasks/access-application-cluster/configure-access-multiple-clusters/'),
 } satisfies Record<string, SourceLink>;

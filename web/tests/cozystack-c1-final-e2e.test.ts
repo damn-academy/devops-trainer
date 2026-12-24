@@ -441,7 +441,7 @@ spec:
         const pw = await until('redis password', async () => { const r = await run(`kubectl get tenantsecret -n ${NS} redis-${name}-auth -o jsonpath='{.data.password}' | base64 -d`); return r.code === 0 && r.out.trim(); }, 120_000);
         expect((await run(`redis-cli -h rfrm-redis-${name}.${NS} -a ${pw} SET ${key} 1`)).out).toContain('OK');
       } else if (t.pool === 'kafka') {
-        const name = arg(t, /Kafka queue `([a-z]+)`/), days = Number(arg(t, /for (\d+) days/));
+        const name = arg(t, /Kafka queue `([a-z]+)`/), days = ((w) => ({ three: 3, seven: 7 } as Record<string, number>)[w] ?? Number(w))(arg(t, /for (\d+|three|seven)[\s\u00a0]days/));
         await apply(`${name}.yaml`, `apiVersion: apps.cozystack.io/v1alpha1\nkind: Kafka\nmetadata:\n  name: ${name}\n  namespace: ${NS}\nspec:\n  topics:\n  - name: audit\n    partitions: 3\n    replicas: 3\n    config:\n      retention.ms: "${days * 86_400_000}"\n`);
       } else if (t.pool === 'vm') {
         const disk = arg(t, /disk `([a-z-]+)`/), name = arg(t, /machine `([a-z]+)`/);
@@ -492,6 +492,9 @@ spec:
         const r = await observabilityResponse(h.tab, identity(), `/apis/cozystack.io/v1alpha1/namespaces/${NS}/logs/select/logsql/query?query=${encodeURIComponent('"password authentication failed"')}`);
         expect(r?.status).toBe(200);
         expect(await r!.text()).toContain('password authentication failed');
+        // The fix: a new password gives the user sign-in back.
+        const fresh = await mint('watch', 'svc');
+        await sql('psql -h postgres-watch-rw.tenant-academy -U svc app', fresh, []);
       }
     };
 

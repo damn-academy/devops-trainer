@@ -23,12 +23,12 @@ export const VM_LEGACY_QUIZ: QuizItem[] = [
   mcq(
     'cozy.q.c1-m8-data-disk',
     bi(
-      'Команда держит базу программы расчёта счетов на отдельном диске `data` без поля `source`, а систему — на диске `system` из образа `ubuntu-24.04`. Что это даёт?',
+      'Команда хранит базу программы расчёта счетов на отдельном диске `data` без поля `source`, а систему — на диске `system` из образа `ubuntu-24.04`. Что это даёт?',
       'The team keeps the invoicing program’s data on a separate disk `data` without a `source` field, and the system on a disk `system` from the image `ubuntu-24.04`. What does this give?',
     ),
     options(
       [bi('Системный диск можно пересоздать из нового образа, а данные останутся на своём диске', 'The system disk can be recreated from a new image while the data stays on its own disk'), bi('Диски — отдельные приложения со своими томами, поэтому замена одного не трогает другой.', 'The disks are separate applications with their own volumes, so replacing one does not touch the other.')],
-      [bi('Диск без `source` создаётся и подключается быстрее, потому что CDI не копирует в него образ', 'A disk without `source` is created and attached faster because CDI does not copy an image into it'), bi('Скорость диска определяет класс хранения, а не то, откуда взялось содержимое.', 'A disk’s speed is set by the storage class, not by where its content came from.')],
+      [bi('Диск без `source` работает быстрее диска из образа, потому что на нём нет лишних файлов', 'A disk without `source` runs faster than a disk from an image, because it holds no extra files'), bi('Скорость диска определяет класс хранения, а не то, откуда взялось содержимое.', 'A disk’s speed is set by the storage class, not by where its content came from.')],
       [bi('Пустой диск не учитывается в квоте тенанта', 'An empty disk does not count against the tenant’s quota'), bi('Квота считает запрошенный объём тома, пустой он или нет.', 'The quota counts the requested volume size, empty or not.')],
     ),
     ['cozy.vmdisk', 'cozy.vm-image-collection'],
@@ -78,13 +78,13 @@ spec:
   mcq(
     'cozy.q.c1-m8-seed',
     bi(
-      'Машина `billing` уже работает, и команда дописала в `cloudInit` новый файл. После перезапуска файла в гостевой системе нет. Почему?',
+      'Машина `billing` уже работает, и команда дописала в `cloudInit` новый файл. Почему после перезапуска файла в гостевой системе нет?',
       'The machine `billing` is already running, and the team added a new file to `cloudInit`. After a restart the file is not in the guest. Why?',
     ),
     options(
-      [bi('cloud-init применяет описание один раз на машину; чтобы применить его заново, меняют `cloudInitSeed`', 'cloud-init applies the description once per machine; to apply it again, change `cloudInitSeed`'), bi('Из `cloudInitSeed` чарт вычисляет идентификатор машины, и, увидев новый идентификатор, cloud-init считает запуск первым.', 'The chart derives the machine’s identity from `cloudInitSeed`, and cloud-init treats a new identity as a first boot.')],
-      [bi('Поле `cloudInit` нельзя менять после создания машины', 'The `cloudInit` field cannot be changed after the machine is created'), bi('Менять его можно: платформа примет новое значение и передаст его гостевой системе, но та применит его только при первом запуске.', 'It can be changed: the platform accepts the new value and passes it to the guest, but the guest applies it only on a first boot.')],
-      [bi('Файлы из `write_files` пишутся только на диск `data`', 'Files from `write_files` are written only to the disk `data`'), bi('cloud-init пишет файлы по путям из описания, на тот диск, где этот путь находится.', 'cloud-init writes files to the paths in the description, on whatever disk holds that path.')],
+      [bi('cloud-init применяет описание один раз, а заново — после смены `cloudInitSeed`', 'cloud-init applies the description once, and again only after `cloudInitSeed` changes'), bi('Из `cloudInitSeed` чарт вычисляет идентификатор машины, и, увидев новый идентификатор, cloud-init считает запуск первым.', 'The chart derives the machine’s instance ID from `cloudInitSeed`, and cloud-init treats a new instance ID as a first boot.')],
+      [bi('Поле `cloudInit` после создания машины менять нельзя, и платформа не приняла правку', 'The `cloudInit` field cannot be changed after the machine is created, and the platform did not accept the edit'), bi('Менять его можно: платформа примет новое значение и передаст его гостевой системе, но та применит его только при первом запуске.', 'It can be changed: the platform accepts the new value and passes it to the guest, but the guest applies it only on a first boot.')],
+      [bi('Файлы из `write_files` cloud-init пишет только на диск `data`, а не на системный', 'cloud-init writes the files of `write_files` only to the disk `data`, not to the system disk'), bi('cloud-init пишет файлы по путям из описания, на тот диск, где этот путь находится.', 'cloud-init writes files to the paths in the description, on whatever disk holds that path.')],
     ),
     ['cozy.cloud-init'],
   ),
@@ -95,9 +95,9 @@ spec:
       'The invoicing program ran short of memory, and the team added to the machine `billing`, next to `instanceType: u1.small`, a `resources` section with a single field `memory: 6Gi`. What does the platform do?',
     ),
     options(
-      [bi('Откажется устанавливать изменение, потому что рядом с типом экземпляра раздел `resources` должен задавать все три поля или ни одного', 'It refuses to install the change, because next to an instance type the `resources` section must set all three fields or none'), bi('Чарт видит, что `resources` задаёт размер лишь частично, и останавливается с сообщением `instanceType "u1.small" cannot be combined with a resources block that sizes the VM only in part`. Нужно либо задать `cpu`, `sockets` и `memory` вместе, либо выбрать тип с бо́льшим объёмом памяти.', 'The chart sees that `resources` sizes the machine only in part and stops with the message `instanceType "u1.small" cannot be combined with a resources block that sizes the VM only in part`. Either set `cpu`, `sockets` and `memory` together or pick a bigger type.')],
+      [bi('Откажется устанавливать изменение и назовёт недостающие поля `resources`', 'It refuses to install the change and names the missing fields of `resources`'), bi('Чарт видит, что `resources` задаёт размер лишь частично, и останавливается с сообщением `instanceType "u1.small" cannot be combined with a resources block that sizes the VM only in part`. Нужно либо задать `cpu`, `sockets` и `memory` вместе, либо выбрать тип с бо́льшим объёмом памяти.', 'The chart sees that `resources` sizes the machine only in part and stops with the message `instanceType "u1.small" cannot be combined with a resources block that sizes the VM only in part`. Either set `cpu`, `sockets` and `memory` together or pick a type with more memory.')],
       [bi('Даст машине 6 ГиБ памяти и один процессор из `u1.small`', 'It gives the machine 6 GiB of memory and the one CPU of `u1.small`'), bi('Тип и раздел `resources` не складываются: KubeVirt не принимает машину, у которой есть и тип экземпляра, и свои процессоры или память, поэтому чарт отказывается от такого сочетания заранее.', 'A type and a `resources` section do not add up: KubeVirt rejects a machine that has both an instance type and its own CPUs or memory, so the chart refuses such a combination up front.')],
-      [bi('Примет изменение, не сообщив об ошибке, и оставит машине 2 ГиБ из `u1.small`', 'It accepts the change without an error and leaves the machine the 2 GiB of `u1.small`'), bi('Чарт проверяет раздел `resources` и останавливается с сообщением, которое называет недостающие поля, так что изменение не проходит без следа.', 'The chart checks the `resources` section and stops with a message that names the missing fields, so the change does not pass without a trace.')],
+      [bi('Примет изменение без ошибки, но оставит машине 2 ГиБ из `u1.small`', 'It accepts the change without an error but leaves the machine the 2 GiB of `u1.small`'), bi('Чарт проверяет раздел `resources` и останавливается с сообщением, которое называет недостающие поля, так что изменение не проходит без следа.', 'The chart checks the `resources` section and stops with a message that names the missing fields, so the change does not pass without a trace.')],
     ),
     ['cozy.instance-type'],
   ),
@@ -155,7 +155,7 @@ export const vmLegacy: Lesson = {
   block: BLOCK,
   title: bi('Машина под старую программу', 'A machine for an old program'),
   summary: bi(
-    'Старую программу, которую нельзя перенести в контейнер, команда запускает на виртуальной машине. Системный диск берут из коллекции образов платформы, данные держат на отдельном пустом диске, а пользователей, файлы настроек и первые команды задают описанием cloud-init. Размер машины задаёт тип экземпляра.',
+    'Старую программу, которую нельзя перенести в контейнер, команда запускает на виртуальной машине. Системный диск берут из коллекции образов платформы, данные хранят на отдельном пустом диске, а пользователей, файлы настроек и первые команды задают описанием cloud-init. Размер машины задаёт тип экземпляра.',
     'An old program that cannot move into a container runs on a virtual machine. The system disk comes from the platform’s image collection, the data lives on a separate empty disk, and users, config files and first commands are set by a cloud-init description. The machine’s size is set by an instance type.',
   ),
   introduces: ['cozy.vm-image-collection', 'cozy.cloud-init'],
@@ -173,8 +173,8 @@ export const vmLegacy: Lesson = {
     ),
     text(
       'remind',
-      'Напомним курс [«Основы Cozystack»](#/lesson/cozystack-fundamentals.vm-disk): виртуальная машина в Cozystack складывается из дисков [[cozy.vmdisk|VMDisk]], которые наполняет CDI, и самой машины [[cozy.vminstance|VMInstance]], которая для Kubernetes работает подом `virt-launcher`. Там диск скачивали по ссылке из интернета. Команде удобнее брать системный диск из [[cozy.vm-image-collection|коллекции образов]]: администратор платформы один раз загружает в пространство имён `cozy-public` готовые образы Ubuntu, Debian, Rocky Linux, AlmaLinux, CentOS Stream и openSUSE, и диск из коллекции получает копию образа без скачивания из интернета. Образы коллекции занимают 20 ГиБ, поэтому диск из неё не может быть меньше.',
-      'Recall the [VM disk lesson in Cozystack Fundamentals](#/lesson/cozystack-fundamentals.vm-disk): a virtual machine in Cozystack is made of [[cozy.vmdisk|VMDisk]] disks, which CDI fills, and the machine itself, a [[cozy.vminstance|VMInstance]], which Kubernetes sees as a `virt-launcher` pod. There the disk was downloaded from a link on the internet. It is handier for a team to take the system disk from the [[cozy.vm-image-collection|image collection]]: the platform administrator loads ready images of Ubuntu, Debian, Rocky Linux, AlmaLinux, CentOS Stream and openSUSE once into the namespace `cozy-public`, and a disk from the collection gets a copy of the image with no download from the internet. Collection images take 20 GiB, so a disk from it cannot be smaller.',
+      'Напомним курс [«Основы Cozystack»](#/lesson/cozystack-fundamentals.vm-disk): виртуальная машина в Cozystack складывается из дисков [[cozy.vmdisk|VMDisk]], которые наполняет CDI, и самой машины [[cozy.vminstance|VMInstance]], которая для Kubernetes работает подом `virt-launcher`. Там диск скачивали по ссылке из интернета. Команде удобнее брать системный диск из [[cozy.vm-image-collection|коллекции образов]]: администратор платформы один раз загружает в пространство имён `cozy-public` готовые образы, в том числе Ubuntu, Debian, Rocky Linux, AlmaLinux, CentOS Stream, openSUSE и Alpine, и диск из коллекции получает копию образа без скачивания из интернета. Образы коллекции занимают 20 ГиБ, поэтому диск из неё не может быть меньше.',
+      'Recall the [VM disk lesson in Cozystack Fundamentals](#/lesson/cozystack-fundamentals.vm-disk): a virtual machine in Cozystack is made of [[cozy.vmdisk|VMDisk]] disks, which CDI fills, and the machine itself, a [[cozy.vminstance|VMInstance]], which Kubernetes sees as a `virt-launcher` pod. There the disk was downloaded from a link on the internet. It is handier for a team to take the system disk from the [[cozy.vm-image-collection|image collection]]: the platform administrator loads ready-made images, among them Ubuntu, Debian, Rocky Linux, AlmaLinux, CentOS Stream, openSUSE and Alpine, once into the namespace `cozy-public`, and a disk from the collection gets a copy of the image with no download from the internet. Collection images take 20 GiB, so a disk from it cannot be smaller.',
     ),
     text(
       'disks',
@@ -203,7 +203,7 @@ export const vmLegacy: Lesson = {
     text(
       'seed',
       'cloud-init выполняет описание один раз на машину: при следующих запусках он видит, что эту машину уже настраивал, и ничего не повторяет. Чарт вычисляет идентификатор машины из её имени и поля `cloudInitSeed`. Если команда поменяла описание и хочет, чтобы гостевая система применила его заново, она меняет `cloudInitSeed`, например с `billing-1` на `billing-2`, и перезапускает машину. Тогда cloud-init видит новый идентификатор и принимает запуск за первый.',
-      'cloud-init carries out the description once per machine: on later boots it sees that it has already set up this machine and repeats nothing. The chart derives the machine’s identity from its name and the `cloudInitSeed` field. If the team changed the description and wants the guest to apply it again, it changes `cloudInitSeed`, for example from `billing-1` to `billing-2`, and restarts the machine. Then cloud-init sees a new identity and treats the boot as a first one.',
+      'cloud-init carries out the description once per machine: on later boots it sees that it has already set up this machine and repeats nothing. The chart derives the machine’s instance ID from its name and the `cloudInitSeed` field. If the team changed the description and wants the guest to apply it again, it changes `cloudInitSeed`, for example from `billing-1` to `billing-2`, and restarts the machine. Then cloud-init sees a new identity and treats the boot as a first one.',
     ),
     quiz('check-seed', 'cozy.q.c1-m8-seed'),
     text(
