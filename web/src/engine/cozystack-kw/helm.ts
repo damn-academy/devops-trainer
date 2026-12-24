@@ -432,7 +432,13 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
     if (!force && hr.status?.observedGeneration === gen && (hr.status?.conditions ?? []).some((c: Obj) => c.type === 'Ready' && c.status === 'True')) return;
     // helm-controller checkDependencies: every dependsOn release exists, has observed its generation
     // and is Ready; otherwise Ready=False DependencyNotReady, retried every 5 s (--requeue-dependency).
-    const blocked = dependencyBlock(hr, releases);
+    // Flux holds every release on its dependsOn. The tab enforces it for the
+    // platform's own releases (cozystack-operator writes their dependsOn,
+    // golden 06); an application release may name a release the tab does not
+    // model (seaweedfs-system waits on ingress-nginx-system of its tenant,
+    // packages/extra/seaweedfs/templates/seaweedfs.yaml), so its dependsOn is
+    // not enforced.
+    const blocked = hr.metadata.labels?.['cozystack.io/package'] ? dependencyBlock(hr, releases) : undefined;
     if (blocked) {
       busy.add(key);
       try { await markDependency(hr, blocked); } finally { release(hr); }
