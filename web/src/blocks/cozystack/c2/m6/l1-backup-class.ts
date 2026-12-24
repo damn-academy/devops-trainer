@@ -15,7 +15,7 @@ import { BLOCK, VERIFIED, c1Link, figure, mcq, options, quiz, S, src, summary, t
 export const CLASS_QUIZ: QuizItem[] = [
   mcq(
     'cozy.q.c2-class-route',
-    bi('Клиент спрашивает, можно ли копировать его FoundationDB классом `cozy-default`. Что ответить?', 'A customer asks whether his FoundationDB can be backed up with the class `cozy-default`. What is the answer?'),
+    bi('Клиент спрашивает, можно ли копировать его FoundationDB классом `cozy-default`. Что ответить?', 'A customer asks whether their FoundationDB can be backed up with the class `cozy-default`. What is the answer?'),
     options(
       [bi('Нет, потому что в `cozy-default` нет маршрута для FoundationDB', 'No, because `cozy-default` has no route for FoundationDB'), bi('Маршрут убран намеренно, потому что восстановление FoundationDB через этот класс пока не работает. Стратегия есть, и администратор может подключить её в своём классе.', 'The route is left out on purpose, because restoring FoundationDB through this class does not work yet. The strategy exists, and an administrator can wire it into a class of their own.')],
       [bi('Да, класс покрывает все приложения каталога', 'Yes, the class covers every catalog application'), bi('Класс покрывает двенадцать видов, и FoundationDB среди них нет.', 'The class covers twelve kinds, and FoundationDB is not among them.')],

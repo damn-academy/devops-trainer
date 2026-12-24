@@ -114,13 +114,13 @@ export const backupPlans: Lesson = {
     text(
       'hook',
       'Nordline заказал ночные копии на 02:00 и через неделю обнаружил, что копии делаются в 05:00, а у его соседа по платформе план не сделал ни одной копии за месяц, хотя никто не видел ошибок. Обе истории о планах, за которыми платформенная команда должна уметь следить.',
-      'Nordline ordered nightly backups at 02:00 and a week later found the backups being made at 05:00, while a neighbour of his on the platform had a plan that made not a single backup in a month, although nobody saw any errors. Both stories are about plans the platform team has to be able to watch.',
+      'Nordline ordered nightly backups at 02:00 and a week later found the backups being made at 05:00, while another customer on the platform had a plan that made not a single backup in a month, although nobody saw any errors. Both stories are about plans the platform team has to be able to watch.',
       'hook',
     ),
     text(
       'utc',
       'План Plan создаёт BackupJob по расписанию cron, и контроллер читает это расписание по UTC, как часы подов и время в API. На эталонной платформе план с расписанием `35 0 * * *` создал BackupJob в 00:35:00 по UTC. Клиент же называет время по своему поясу, поэтому его пересчитывают: 02:00 в поясе UTC+3 становится `0 23 * * *`. Заметьте пустой статус плана в конце вывода, он ещё понадобится:',
-      'A Plan creates BackupJobs on a cron schedule, and the controller reads that schedule in UTC, like the pods’ clocks and the time in the API. On the reference platform a plan with the schedule `35 0 * * *` created a BackupJob at 00:35:00 UTC. The customer, however, names the time in his own zone, so it is converted: 02:00 in UTC+3 becomes `0 23 * * *`. Note the plan’s empty status at the end of the output; it will matter later:',
+      'A Plan creates BackupJobs on a cron schedule, and the controller reads that schedule in UTC, like the pods’ clocks and the time in the API. On the reference platform a plan with the schedule `35 0 * * *` created a BackupJob at 00:35:00 UTC. The customer, however, names the time in their own zone, so it is converted: 02:00 in UTC+3 becomes `0 23 * * *`. Note the plan’s empty status at the end of the output; it will matter later:',
     ),
     figure('utc-out', UTC),
     quiz('check-utc', 'cozy.q.c2-plan-utc'),

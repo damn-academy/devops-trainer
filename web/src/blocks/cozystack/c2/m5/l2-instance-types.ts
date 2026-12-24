@@ -30,7 +30,7 @@ export const TYPES_QUIZ: QuizItem[] = [
   ),
   mcq(
     'cozy.q.c2-types-unknown',
-    bi('Клиент заказал машину с `instanceType: u1.huge`, которого на платформе нет. Что он увидит?', 'A customer ordered a machine with `instanceType: u1.huge`, which the platform does not have. What does he see?'),
+    bi('Клиент заказал машину с `instanceType: u1.huge`, которого на платформе нет. Что он увидит?', 'A customer ordered a machine with `instanceType: u1.huge`, which the platform does not have. What do they see?'),
     options(
       [bi('Заказ принят, а HelmRelease машины не установился с сообщением «Specified instanceType does not exist in the cluster»', 'The order is accepted, while the machine’s HelmRelease fails to install with the message “Specified instanceType does not exist in the cluster”'), bi('cozystack-api типы экземпляров не проверяет. Проверка стоит в чарте `vm-instance`, поэтому отказ виден в HelmRelease и в `READY False` приложения.', 'cozystack-api does not check instance types. The check is in the `vm-instance` chart, so the refusal shows in the HelmRelease and in the application’s `READY False`.')],
       [bi('Ошибку сразу при `kubectl apply`', 'An error right at `kubectl apply`'), bi('API принял заказ на эталонной платформе, и ошибка появилась в HelmRelease через минуту.', 'The API accepted the order on the reference platform, and the error appeared in the HelmRelease a minute later.')],

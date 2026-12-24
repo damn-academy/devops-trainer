@@ -32,7 +32,7 @@ export const labBackupPolicy: Lesson = {
     text(
       'why',
       'Политику копирования клиент вспоминает в тот день, когда что-то потерял. Если план стоит не в том часовом поясе или не работает вовсе, это выяснится в тот же день, поэтому платформенная команда проверяет политику сразу, по первой копии.',
-      'A customer remembers the backup policy on the day he loses something. If a plan is in the wrong time zone or does not work at all, that comes out exactly then, so the platform team checks the policy at once, by the first backup.',
+      'A customer remembers the backup policy on the day they lose something. If a plan is in the wrong time zone or does not work at all, that comes out exactly then, so the platform team checks the policy at once, by the first backup.',
       'hook',
     ),
     text(

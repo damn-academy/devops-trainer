@@ -19,7 +19,7 @@ import { BLOCK, VERIFIED, after, lab, S, src, text } from '../shared';
 export const labRestoreDeleted: Lesson = {
   id: `${BLOCK}.lab-restore-deleted`,
   block: BLOCK,
-  title: bi('Лабораторная работа «Верните базу клиента»', 'Lab: give the customer his database back'),
+  title: bi('Лабораторная работа «Верните базу клиента»', 'Lab: give the customer their database back'),
   summary: bi(
     'Вы возвращаете Nordline удалённую базу из копии, восстанавливаете копию его машины в дочерний тенант и проверяете, что в соседний тенант копия не попадает.',
     'You give Nordline back a deleted database from a backup, restore a copy of its machine into a child tenant and check that the copy does not get into a sibling tenant.',
