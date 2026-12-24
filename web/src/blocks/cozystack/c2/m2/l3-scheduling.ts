@@ -94,7 +94,7 @@ export const schedulingClasses: Lesson = {
       '[[cozy.scheduling-class|Класс размещения]] задаётся объектом SchedulingClass из пакета `cozystack.cozystack-scheduler`. Он описывает правила размещения теми же полями, что и под Kubernetes: `nodeSelector`, `nodeAffinity`, `podAffinity`, `podAntiAffinity` и `topologySpreadConstraints`. Классы создаёт администратор платформы, потому что они ссылаются на метки узлов. Вот класс из примеров пакета, который ставит все поды на один узел:',
       'A [[cozy.scheduling-class|scheduling class]] is a SchedulingClass object from the package `cozystack.cozystack-scheduler`. It describes placement rules with the same fields as a Kubernetes pod: `nodeSelector`, `nodeAffinity`, `podAffinity`, `podAntiAffinity` and `topologySpreadConstraints`. The platform administrator creates the classes, because they refer to node labels. Here is a class from the package’s examples that puts all pods on one node:',
     ),
-    figure('class', CLASS),
+    figure('class-out', CLASS),
     text(
       'tenant',
       'Тенанту класс задают полем `schedulingClass`, и шаблон тенанта записывает его в метку пространства имён `scheduler.cozystack.io/scheduling-class`. Класс наследуется: если он есть у родителя, дочерний тенант получает его, а своё поле `schedulingClass` задать не может. Поэтому класс Nordline задают на тенанте `nordline`, и все его дочерние тенанты остаются на выделенных узлах, что бы ни написал их администратор.',

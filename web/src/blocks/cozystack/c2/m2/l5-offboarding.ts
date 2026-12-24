@@ -114,7 +114,7 @@ export const offboarding: Lesson = {
       'Чтобы важное не удалили по ошибке, на любой объект ставят метку [[cozy.no-delete-label|platform.cozystack.io/no-delete=true]]. Политика допуска `cozystack-no-delete-guardrail` отклоняет удаление любого объекта с этой меткой, в том числе приложения клиента, а на свежей платформе метка уже стоит на пространствах имён `cozy-system` и `tenant-root`. Отдельного поля защиты у приложений в версии 1.8.0 нет. При отключении клиента метку снимают последней, сразу перед удалением:',
       'To keep important things from being deleted by mistake, any object can carry the label [[cozy.no-delete-label|platform.cozystack.io/no-delete=true]]. The admission policy `cozystack-no-delete-guardrail` rejects the deletion of any object with this label, a customer’s application included, and on a fresh platform the label already sits on the namespaces `cozy-system` and `tenant-root`. Applications have no separate protection field in version 1.8.0. When a customer is offboarded, the label comes off last, right before the deletion:',
     ),
-    figure('guard', GUARD),
+    figure('guard-out', GUARD),
     text(
       'order',
       'Отсюда порядок [[cozy.offboarding|отключения клиента]]. Сначала снимают последние копии объектами BackupJob и ждут, пока они станут Succeeded. Затем выгружают за пределы тенанта то, что клиент хочет забрать или что нужно хранить по договору, потому что внутри тенанта копии удалятся вместе с ним. После этого снимают метку защиты и удаляют объект Tenant, а в конце проверяют, что не осталось пространств имён `tenant-<родитель>-<клиент>*` и их томов.',

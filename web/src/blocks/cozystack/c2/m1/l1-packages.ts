@@ -198,7 +198,7 @@ export const packages: Lesson = {
       'Чарт пакета платформы создаёт остальные объекты Package, и у каждого из них стоят метаданные Helm и аннотация `helm.sh/resource-policy: keep`:',
       'The chart of the platform package creates the other Package objects, and each of them carries Helm metadata and the annotation `helm.sh/resource-policy: keep`:',
     ),
-    figure('keep', KEEP),
+    figure('keep-out', KEEP),
     text(
       'keep-why',
       'Аннотация `keep` говорит Helm, что объект нельзя удалять, даже когда релиз перестаёт им управлять. Так платформа защищает себя от случайности: если в новой версии чарта пакет переименуют или ошибочно уберут из набора, то движок, сеть и базы клиентов не исчезнут вместе с ним. У этой защиты есть обратная сторона, которую вы встретите в модуле о каталоге: выключенный в наборе пакет тоже остаётся на месте, пока оператор не удалит его руками.',

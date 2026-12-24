@@ -95,7 +95,7 @@ export const quotaPool: Lesson = {
       'Как только у тенанта появляется первый дочерний тенант, контроллер квот тенантов создаёт в его пространстве имён вторую квоту, `tenant-quota-allocated`. Это [[cozy.quota-pool|пул тенанта]]: его квота за вычетом квот детей. Kubernetes применяет самую строгую из квот пространства имён, поэтому собственные поды родителя ограничены пулом, а не всей квотой. У корня компании на эталонной платформе было 44\u00a0процессора, детям ушло 12, и пул составил 32:',
       'As soon as a tenant has its first child tenant, the tenant quota controller creates a second quota in its namespace, `tenant-quota-allocated`. This is the [[cozy.quota-pool|tenant pool]]: its quota minus its children’s quotas. Kubernetes applies the strictest of a namespace’s quotas, so the parent’s own pods are bounded by the pool, not by the whole quota. On the reference platform the company root had 44\u00a0CPUs, 12 went to its children, and the pool came to 32:',
     ),
-    figure('pool', POOL),
+    figure('pool-out', POOL),
     quiz('check-pool', 'cozy.q.c2-pool-size'),
     text(
       'counts',

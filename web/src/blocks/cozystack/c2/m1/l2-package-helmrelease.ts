@@ -98,7 +98,7 @@ export const packageHelmRelease: Lesson = {
       'Поле `spec.dependsOn` оператор собирает из двух источников. Первый — зависимости самого компонента внутри варианта: `cozystack-api` в источнике движка ждёт `cozystack-controller` и `application-definition-crd`. Второй источник составляют зависимости варианта. Каждый пакет из `dependsOn` варианта оператор раскрывает в список всех его установленных компонентов и добавляет этот список к каждому HelmRelease варианта. Так у `application-definition-crd`, компонента без собственных зависимостей, набирается восемь записей из четырёх пакетов:',
       'The operator builds the `spec.dependsOn` field from two sources. The first is the component’s own dependencies inside the variant: in the engine’s source, `cozystack-api` waits for `cozystack-controller` and `application-definition-crd`. The second is the variant’s dependencies. Each package in the variant’s `dependsOn` is expanded into the list of all its installed components, and that list is added to each HelmRelease of the variant. This is how `application-definition-crd`, a component with no dependencies of its own, collects eight entries from four packages:',
     ),
-    figure('depends', DEPENDS),
+    figure('depends-out', DEPENDS),
     quiz('check-deps', 'cozy.q.c2-hr-variant-deps'),
     text(
       'flux-waits',

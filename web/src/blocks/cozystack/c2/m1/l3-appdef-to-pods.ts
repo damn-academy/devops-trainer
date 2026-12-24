@@ -127,7 +127,7 @@ export const appdefToPods: Lesson = {
       'ApplicationDefinition, которое вы встречали в курсе «Основы Cozystack», говорит cozystack-api три вещи: как называется вид в группе `apps.cozystack.io`, какой чарт ставить на каждый заказ и какой [[cozy.release-prefix|префикс]] ставить перед именем его HelmRelease. Имя ExternalArtifact в `chartRef` собрано из имени источника, варианта и компонента:',
       'The ApplicationDefinition you met in the course Cozystack Fundamentals tells cozystack-api three things: the kind’s name in the `apps.cozystack.io` group, the chart to install for each order and the [[cozy.release-prefix|prefix]] to put in front of the name of its HelmRelease. The ExternalArtifact name in `chartRef` is made of the source name, the variant and the component:',
     ),
-    figure('appdef', APPDEF),
+    figure('appdef-out', APPDEF),
     text(
       'labels',
       'Когда команда заказывает базу `orders`, cozystack-api создаёт HelmRelease `postgres-orders` в пространстве имён тенанта. На этот HelmRelease он ставит три метки, по которым приложение находится в обратную сторону: `apps.cozystack.io/application.kind` с видом, `apps.cozystack.io/application.group` с группой и `apps.cozystack.io/application.name` с именем объекта. Метки, которые команда поставила на сам объект приложения, переходят на HelmRelease с приставкой `apps.cozystack.io-`. У тенантов префикс свой, `tenant-`, поэтому тенант `analytics` в `tenant-vellum` ставится HelmRelease `tenant-analytics`. Остальной путь вы знаете: чарт создаёт объект Cluster, а оператор CloudNativePG — поды экземпляров.',
