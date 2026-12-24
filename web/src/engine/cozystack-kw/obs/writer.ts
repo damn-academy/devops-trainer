@@ -7,6 +7,7 @@
 // a try fails when the Service's instance does not take writes at that moment:
 //
 //   primary's node powered off     timeout expired (libpq, connect_timeout)
+//   primary being replaced          Connection refused (-rw has no pod while the replica is promoted)
 //   primary pod being deleted      FATAL:  the database system is shutting down
 //   primary pod not Ready yet      FATAL:  the database system is starting up
 //   no primary / no such Service   Connection refused / could not translate host name
@@ -45,6 +46,8 @@ async function tryWrite(ctx: CommandCtx, run: WriterRun, n: number): Promise<{ e
   if (/-ro$/.test(run.service)) return { error: 'ERROR:  cannot execute INSERT in a read-only transaction', primary };
   const pod = await client.getOr(`/api/v1/namespaces/${run.ns}/pods/${primary}`);
   if (!pod) return { error: refused, primary };
+  // CloudNativePG relabels a lost primary «unhealthy»: -rw selects no pod until the replica is promoted.
+  if (!/-r$/.test(run.service) && pod.metadata.labels?.['cnpg.io/instanceRole'] === 'unhealthy') return { error: refused, primary };
   if (ctx.tab.nodes.failed().includes(pod.spec?.nodeName)) return { error: `connection to server at "${run.host}" (${ip}), port 5432 failed: timeout expired`, primary };
   if (pod.metadata.deletionTimestamp) return { error: `connection to server at "${run.host}" (${ip}), port 5432 failed: FATAL:  the database system is shutting down`, primary };
   const ready = (pod.status?.conditions ?? []).some((c: Obj) => c.type === 'Ready' && c.status === 'True');
