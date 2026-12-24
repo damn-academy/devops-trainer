@@ -64,7 +64,7 @@ export const threeBroken: CozyLab = {
   title: bi('Три сломанных приложения', 'Three broken applications'),
   intro: bi(
     'В тенанте academy сломаны три вещи: новый Redis `sessions` не запускается, база отчётов `reports` перестала принимать запись, а фронтенд в кластере `front` не может подключиться к базе заказов. Вы найдёте причину каждого сбоя по следу, который она оставила, и средствами команды вернёте приложение в работу.',
-    'Three things are broken in tenant academy: the new Redis `sessions` does not start, the reports database `reports` stopped accepting writes, and the frontend in cluster `front` cannot connect to the orders database. You will find the cause of each failure by its trace and fix it with the team’s own tools.',
+    'Three things are broken in the academy tenant: the new Redis `sessions` does not start, the reports database `reports` stopped accepting writes, and the frontend in the `front` cluster cannot connect to the orders database. You will find the cause of each failure by its trace and fix it with the team’s own tools.',
   ),
   identity: 'academy-admin',
   panel: 'console',
@@ -128,8 +128,8 @@ export const threeBroken: CozyLab = {
       goals: [
         {
           id: 'redis-cause-read',
-          text: bi('Причина найдена в событиях тенанта', 'The cause is found in the tenant’s events'),
-          hint: bi('Подов у приложения нет. Кто и почему отказался их создавать, записано в событиях пространства имён.', 'The application has no pods. Who refused to create them, and why, is written in the namespace’s events.'),
+          text: bi('Причина найдена в событиях тенанта', 'You found the cause in the tenant’s events'),
+          hint: bi('Подов у приложения нет. Кто и почему отказался их создавать, записано в событиях пространства имён.', 'The application has no pods. Who prevented their creation, and why, is written in the namespace’s events.'),
           // The refusal of sessions' pods, not one an earlier lab left in the events.
           check: (f) => !!typedIn(f.c, 'platform', /\b(get\s+(events?|ev)\b|events\b|describe\b)/, (t) => t.exit === 0 && academy(t.who) && /redis-sessions.*exceeded quota|exceeded quota.*redis-sessions/.test(t.out)),
         },
@@ -153,14 +153,14 @@ export const threeBroken: CozyLab = {
       body: [
         bi(
           'База `reports` работала, но отчёты перестали сохраняться. Найдите причину на вкладке «Мониторинг» и в журналах консоли и верните базу в работу так, чтобы данные в ней остались. В Alerta тенанта об этом сбое оповещения нет: правило о заполненном томе `KubePersistentVolumeFillingUp` считается в мониторинге корневого тенанта, и его получает платформенная команда.',
-          'The database `reports` worked, but reports stopped being saved. Find the cause on the Monitoring tab and in the console’s logs, and fix the database so that its data stays. The tenant’s Alerta has no alert about this failure: the rule about a full volume, `KubePersistentVolumeFillingUp`, is evaluated in the root tenant’s monitoring, and the platform team gets it.',
+          'The `reports` database worked, but reports stopped being saved. Find the cause on the Monitoring tab and in the console’s logs, and fix the database so that its data stays. The tenant’s Alerta has no alert about this failure: the rule about a full volume, `KubePersistentVolumeFillingUp`, is evaluated in the root tenant’s monitoring, and the platform team gets it.',
         ),
       ],
       goals: [
         {
           id: 'disk-cause-read',
-          text: bi('След найден на графике тома и в журнале базы', 'The trace is found on the volume chart and in the database’s log'),
-          hint: bi('Откройте графики `tenant-academy/postgres-reports` на вкладке «Мониторинг» и найдите в журнале этой базы на странице Logs консоли запись об отказе записи.', 'Open the charts of `tenant-academy/postgres-reports` on the Monitoring tab, and find the record of the refused write in this database’s log on the console’s Logs page.'),
+          text: bi('След найден на графике тома и в журнале базы', 'You found the trace on the volume chart and in the database’s log'),
+          hint: bi('Откройте графики `tenant-academy/postgres-reports` на вкладке «Мониторинг» и найдите в журнале этой базы на странице «Logs» консоли запись об отказе записи.', 'Open the charts of `tenant-academy/postgres-reports` on the Monitoring tab, and find the record of the rejected write in this database’s log on the console’s Logs page.'),
           // The part asks for both: the chart shows the volume full, the log says why writes fail
           // (final pass, 18.12.2026: picking the application alone was enough before).
           check: (f) => (f.c.monitoring ?? []).some((v) => v.app === `${NS}/postgres-reports` && academy(v.who))
@@ -169,7 +169,7 @@ export const threeBroken: CozyLab = {
         {
           id: 'disk-fixed',
           text: bi('Том базы reports увеличен, база готова, данные на месте', 'The volume of `reports` is larger, the database is ready, the data is in place'),
-          hint: bi('Том базы задаёт поле `size` приложения. Удалить и заказать базу заново — плохой выход: вместе с томом пропадут отчёты; уменьшить том тоже нельзя.', 'The application’s `size` field sets the database volume. Deleting and ordering the database again is a poor way out: the reports go with the volume; shrinking the volume is refused too.'),
+          hint: bi('Том базы задаёт поле `size` приложения. Удалить и заказать базу заново — плохой выход: вместе с томом пропадут отчёты; уменьшить том тоже нельзя.', 'The application’s `size` field sets the database volume. Deleting and ordering the database again is a poor way out: the reports go with the volume; shrinking the volume is rejected too.'),
           check: (f) => {
             const a = app(f.c, 'Postgres', 'reports');
             const m = (f.c.metrics ?? []).find((x) => x.ns === NS && x.app === 'postgres-reports');
@@ -186,14 +186,14 @@ export const threeBroken: CozyLab = {
       body: [
         bi(
           'Поды фронтенда `web` в кластере `front` не могут подключиться к базе `orders`. Найдите причину и верните подключение. Готовую команду даёт только подсказка о новом пароле, а остальное вспомните сами: где в своём кластере вы читаете журнал пода, где в тенанте видно состояние пароля и как передать сервису новый пароль.',
-          'The pods of the frontend `web` in cluster `front` cannot connect to the database `orders`. Find the cause and bring the connection back. Only the hint for minting a new password gives a ready command; remember the rest yourself: where in your own cluster you read a pod’s log, where the tenant shows the state of a password, and how to hand a new password to a service.',
+          'The pods of the frontend `web` in the `front` cluster cannot connect to the `orders` database. Find the cause and bring the connection back. Only the hint for minting a new password gives the command itself; remember the rest yourself: where in your own cluster you read a pod’s log, where the tenant shows the state of a password, and how to hand a new password to a service.',
         ),
       ],
       goals: [
         {
           id: 'cred-cause-read',
-          text: bi('Найдена причина сбоя, отозванный пароль пользователя web', 'The cause is found, and it is the revoked password of `web`'),
-          hint: bi('Журнал пода фронтенда читают в кластере front, а состояние пароля показывает список Credential тенанта.', 'A frontend pod’s log is read in cluster front, and the state of a password is in the tenant’s list of Credentials.'),
+          text: bi('Найдено, что причиной сбоя стал отозванный пароль пользователя web', 'You found the cause, and it is the revoked password of `web`'),
+          hint: bi('Журнал пода фронтенда читают в кластере front, а состояние пароля показывает список Credential тенанта.', 'A frontend pod’s log is read in the front cluster, and the state of a password is in the tenant’s list of Credentials.'),
           // The goal names the revoked password, so it wants the Credential's state, after a sign of the failed
           // login in a log (personas C1 round 2: reading the log alone counted).
           check: (f) => (!!typedIn(f.c, 'cluster', /\blogs\b/, (t) => t.exit === 0 && /password authentication failed/.test(t.out))
@@ -202,17 +202,17 @@ export const threeBroken: CozyLab = {
         },
         {
           id: 'cred-minted',
-          text: bi('Для пользователя web выпущен новый пароль', 'A new password is minted for user `web`'),
+          text: bi('Для пользователя web выдан новый пароль', 'A new password is minted for the `web` user'),
           hint: bi(
             'Новый пароль выдаёт подресурс `mint` объекта Credential, а тело запроса уже лежит в файле `credential-request.json` в домашней папке: `kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-orders.web/mint -f credential-request.json`. Новый пароль будет в поле `status.password` ответа.',
-            'The subresource `mint` of the Credential mints a password, and the request body is already in the file `credential-request.json` in the home folder: `kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-orders.web/mint -f credential-request.json`. The new password is in the field `status.password` of the answer.',
+            'The subresource `mint` of the Credential mints a password, and the request body is already in the `credential-request.json` file in the home directory: `kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-orders.web/mint -f credential-request.json`. The new password is in the `status.password` field of the response.',
           ),
           check: (f) => { const w = web(f.c); return !!w && w.state === 'Minted' && w.revokes >= 1; },
         },
         {
           id: 'cred-fixed',
           text: bi('Фронтенд снова подключается к orders, все его поды готовы', 'The frontend connects to `orders` again, all its pods are ready'),
-          hint: bi('Выпустите новый пароль, положите его в Secret, из которого Deployment берёт пароль, и перезапустите Deployment: переменные окружения под читает при старте.', 'Mint a new password, put it into the Secret the Deployment takes the password from, and restart the Deployment: a pod reads its environment at start.'),
+          hint: bi('Выдайте новый пароль, положите его в Secret, из которого Deployment берёт пароль, и перезапустите Deployment: переменные окружения под читает при старте.', 'Mint a new password, put it into the Secret the Deployment takes the password from, and restart the Deployment: a pod reads its environment at start.'),
           check: (f) => {
             const w = web(f.c);
             const d = deployment(f.c, 'web');

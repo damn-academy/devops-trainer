@@ -73,28 +73,28 @@ export function treeRun(p: Params, broken: Set<string>): Frame<TreeState>[] {
 
   push('root', cap(
     'Дерево начинается с корневого тенанта `root`, который платформа создаёт при установке. В его пространстве имён `tenant-root` работают общие сервисы, например ingress и мониторинг. Квоты у корневого тенанта в этой установке нет, его ограничивает только ёмкость узлов.',
-    'The tree starts with the root tenant `root`, which the platform creates at install time. Shared services such as ingress and monitoring run in its namespace `tenant-root`. This installation set no quota on the root tenant, so only the nodes’ capacity limits it.',
+    'The tree starts with the root tenant `root`, which the platform creates at install time. Shared services such as ingress and monitoring run in its `tenant-root` namespace. This installation set no quota on the root tenant, so only the nodes’ capacity limits it.',
   ), 'root');
   push('academy', cap(
     `Администратор платформы создаёт в \`tenant-root\` тенант \`academy\` с квотой ${cpuRu(ACADEMY_CPU)}. Cozystack заводит для него пространство имён \`tenant-academy\` и ResourceQuota \`tenant-quota\`. Своего ingress у academy ${own ? 'пока нет' : 'нет'}, поэтому метка \`namespace.cozystack.io/ingress\` указывает на \`tenant-root\`.`,
-    `The platform administrator creates tenant \`academy\` in \`tenant-root\` with a quota of ${cpuEn(ACADEMY_CPU)}. Cozystack sets up its namespace \`tenant-academy\` and ResourceQuota \`tenant-quota\`. Academy has ${own ? 'no ingress of its own yet' : 'no ingress of its own'}, so the label \`namespace.cozystack.io/ingress\` points to \`tenant-root\`.`,
+    `The platform administrator creates the \`academy\` tenant in \`tenant-root\` with a quota of ${cpuEn(ACADEMY_CPU)}. Cozystack sets up its \`tenant-academy\` namespace and \`tenant-quota\` ResourceQuota. Academy has ${own ? 'no ingress of its own yet' : 'no ingress of its own'}, so the \`namespace.cozystack.io/ingress\` label points to \`tenant-root\`.`,
   ), 'academy', { academy: true });
   push('orders', cap(
     `Администратор тенанта academy заказывает Postgres \`orders\` из двух экземпляров, у каждого лимит 500m, то есть половина процессора. Поды заняли ${cpuRu(ORDERS_CPU)} из ${ACADEMY_CPU}, и шкала тенанта academy заполнилась на восьмую часть.`,
-    `The administrator of tenant academy orders Postgres \`orders\` with two instances, each with a limit of 500m, half a CPU. The pods took ${cpuEn(ORDERS_CPU)} of ${ACADEMY_CPU}, and the bar of tenant academy filled by an eighth.`,
+    `The administrator of the academy tenant orders Postgres \`orders\` with two instances, each with a limit of 500m, half a CPU. The pods took ${cpuEn(ORDERS_CPU)} of ${ACADEMY_CPU}, and the bar of the academy tenant filled by an eighth.`,
   ), 'app-orders', { academyUsed: ORDERS_CPU });
 
   const left = remaining(0, false);
   if (n > left) {
     push('teama', cap(
       `Суперадминистратор academy просит для дочернего тенанта \`teama\` ${cpuRu(n)}, а у academy осталось ${left}, потому что один из ${ACADEMY_CPU} занят базой \`orders\`. Cozystack отклоняет объект при создании, и причину видно только в ответе на \`kubectl apply\`.`,
-      `The super-admin of academy asks for ${cpuEn(n)} for the child tenant \`teama\`, while academy has ${left} left, because one of ${ACADEMY_CPU} is taken by the database \`orders\`. Cozystack refuses the object at creation, and the reason shows only in the reply to \`kubectl apply\`.`,
-    ), 'quota-academy', { teamaRefused: true }, { tool: refusal('teama', n, 0), note: cap('Дочерний тенант просит больше, чем осталось у родителя: отказ на уровне тенанта academy, ещё до создания объекта.', 'The child tenant asks for more than its parent has left: refused at the level of tenant academy, before the object is created.') });
+      `The super-admin of academy asks for ${cpuEn(n)} for the child tenant \`teama\`, while academy has ${left} left, because one of ${ACADEMY_CPU} is taken by the \`orders\` database. Cozystack rejects the object at creation, and the reason shows only in the reply to \`kubectl apply\`.`,
+    ), 'quota-academy', { teamaRefused: true }, { tool: refusal('teama', n, 0), note: cap('Дочерний тенант просит больше, чем осталось у родителя: отказ на уровне тенанта academy, ещё до создания объекта.', 'The child tenant asks for more than its parent has left: rejected at the level of the academy tenant, before the object is created.') });
     return out;
   }
   push('teama', cap(
     `Суперадминистратор academy создаёт дочерний тенант \`teama\` с квотой ${cpuRu(n)} и пространством имён \`tenant-academy-teama\`. Эти процессоры вычитаются из квоты academy и отмечены у правого края её шкалы, а для своих приложений у academy остаётся ${ACADEMY_CPU - n}.`,
-    `The super-admin of academy creates the child tenant \`teama\` with a quota of ${cpuEn(n)} and the namespace \`tenant-academy-teama\`. These CPUs come out of academy’s quota and are marked at the right end of its bar, and academy keeps ${ACADEMY_CPU - n} for its own applications.`,
+    `The super-admin of academy creates the child tenant \`teama\` with a quota of ${cpuEn(n)} and the \`tenant-academy-teama\` namespace. These CPUs come out of academy’s quota and are marked at the right end of its bar, and academy keeps ${ACADEMY_CPU - n} for its own applications.`,
   ), 'teama', { teama: true, teamaCpu: n });
 
   const owner = own ? 'tenant-academy' : 'tenant-root';
@@ -102,31 +102,31 @@ export function treeRun(p: Params, broken: Set<string>): Frame<TreeState>[] {
   if (own) {
     push('own-ingress', cap(
       'Администратор платформы включает в тенанте academy свой ingress полем `ingress: true`. Теперь метка `namespace.cozystack.io/ingress` на `tenant-academy` и `tenant-academy-teama` указывает на `tenant-academy`, потому что teama пользуется ingress ближайшего предка, у которого он есть.',
-      'The platform administrator turns on academy’s own ingress with `ingress: true`. Now the label `namespace.cozystack.io/ingress` on `tenant-academy` and `tenant-academy-teama` points to `tenant-academy`, because teama uses the ingress of its nearest ancestor that has one.',
+      'The platform administrator turns on academy’s own ingress with `ingress: true`. Now the `namespace.cozystack.io/ingress` label on `tenant-academy` and `tenant-academy-teama` points to `tenant-academy`, because teama uses the ingress of its nearest ancestor that has one.',
     ), 'ingress-academy', { ingressOf: owner });
   }
   push('request', cap(
     `Клиент открывает сайт команды по адресу \`teama.academy.example.org\`. Запрос приходит на ingress из пространства имён \`${owner}\`, потому что метка \`namespace.cozystack.io/ingress\` пространства имён \`tenant-academy-teama\` указывает на \`${owner}\`.`,
-    `A client opens the team’s site at \`teama.academy.example.org\`. The request arrives at the ingress in the namespace \`${owner}\`, because the label \`namespace.cozystack.io/ingress\` of the namespace \`tenant-academy-teama\` points to \`${owner}\`.`,
+    `A client opens the team’s site at \`teama.academy.example.org\`. The request arrives at the ingress in the \`${owner}\` namespace, because the \`namespace.cozystack.io/ingress\` label of the \`tenant-academy-teama\` namespace points to \`${owner}\`.`,
   ), gate, { ingressOf: owner, at: gate, from: 'client' });
   push('deliver', cap(
     `Ingress из пространства имён \`${owner}\` передаёт запрос приложению в пространстве имён \`tenant-academy-teama\`. Своей точки входа тенанту teama заводить не пришлось, потому что он унаследовал её от предка.`,
-    `The ingress in the namespace \`${owner}\` passes the request to the application in the namespace \`tenant-academy-teama\`. Tenant teama did not have to set up an entry point of its own: it inherited one from its ancestor.`,
+    `The ingress in the \`${owner}\` namespace passes the request to the application in the \`tenant-academy-teama\` namespace. The teama tenant did not have to set up an entry point of its own: it inherited one from its ancestor.`,
   ), 'teama', { at: 'teama', from: gate });
 
   const need = ORDER_CPU[String(p.order)] ?? 1;
   if (need > n) {
     push('order', cap(
       `Администратор teama заказывает Postgres \`big\`, которому нужен лимит в ${cpuRu(need)}, а квота teama — ${cpuRu(n)}. Cozystack принимает объект и создаёт HelmRelease, но квота \`tenant-quota\` в \`tenant-academy-teama\` не пропускает под, и через 10${NB}минут HelmRelease завершится ошибкой ожидания.`,
-      `A teama administrator orders Postgres \`big\`, which needs a limit of ${cpuEn(need)}, while the quota of teama is ${cpuEn(n)}. Cozystack accepts the object and creates the HelmRelease, but the quota \`tenant-quota\` in \`tenant-academy-teama\` refuses the pod, and the HelmRelease times out after 10${NB}minutes.`,
+      `A teama administrator orders Postgres \`big\`, which needs a limit of ${cpuEn(need)}, while the quota of teama is ${cpuEn(n)}. Cozystack accepts the object and creates the HelmRelease, but the quota \`tenant-quota\` in \`tenant-academy-teama\` rejects the pod, and the HelmRelease times out after 10${NB}minutes.`,
     ), 'quota-teama', { order: 'refused' }, {
       tool: `$ kubectl get events -n tenant-academy-teama --sort-by=.lastTimestamp | grep exceeded\n8m49s   Warning   FailedCreate   job/postgres-big-1-initdb   Error creating: pods "postgres-big-1-initdb-jdrsv" is forbidden: exceeded quota: tenant-quota, requested: limits.cpu=${need},…,requests.cpu=${need * 100}m,…, used: limits.cpu=0,…,requests.cpu=0,…, limited: limits.cpu=${n},…,requests.cpu=${n * 100}m,…`,
-      note: cap('Приложение больше квоты своего тенанта: объект принят, а поды отклонены квотой тенанта teama.', 'The application is larger than its tenant’s quota: the object is accepted, and the pods are refused by the quota of tenant teama.'),
+      note: cap('Приложение больше квоты своего тенанта: объект принят, а поды отклонены квотой тенанта teama.', 'The application is larger than its tenant’s quota: the object is accepted, and the pods are rejected by the quota of the teama tenant.'),
     });
   } else {
     push('order', cap(
       `Администратор тенанта teama заказывает Postgres, которому нужен лимит в ${cpuRu(need)}. Квота teama — ${cpuRu(n)}, поды проходят, и шкала teama заполняется. Шкала academy при этом не меняется: процессоры teama уже вычтены из неё при создании дочернего тенанта.`,
-      `The administrator of tenant teama orders a Postgres that needs a limit of ${cpuEn(need)}. The quota of teama is ${cpuEn(n)}, the pods get through, and the bar of teama fills. Academy’s bar does not change: the CPUs of teama were taken out of it when the child tenant was created.`,
+      `The administrator of the teama tenant orders a Postgres that needs a limit of ${cpuEn(need)}. The quota of teama is ${cpuEn(n)}, the pods get through, and the bar of teama fills. Academy’s bar does not change: the CPUs of teama were taken out of it when the child tenant was created.`,
     ), 'app-teama', { order: 'ok', teamaUsed: need });
   }
   // The super-admin's second child tenant comes last, so the picture keeps every other knob.
@@ -134,8 +134,8 @@ export function treeRun(p: Params, broken: Set<string>): Frame<TreeState>[] {
     const r = remaining(n, true);
     push('toobig', cap(
       `Суперадминистратор academy просит ещё один дочерний тенант, \`toobig\`, с квотой 20${NB}процессоров, а у academy осталось ${r}: ${ACADEMY_CPU} минус ${n} у teama минус ${ORDERS_CPU} у базы \`orders\`. Cozystack отклоняет объект при создании и называет остаток в сообщении об ошибке.`,
-      `The super-admin of academy asks for one more child tenant, \`toobig\`, with a quota of 20${NB}CPUs, while academy has ${r} left: ${ACADEMY_CPU} minus ${n} for teama minus ${ORDERS_CPU} for the database \`orders\`. Cozystack refuses the object at creation and names what is left in the error.`,
-    ), 'toobig', { toobig: 'refused' }, { tool: refusal('toobig', 20, n), note: cap('Отказ на уровне родителя: дочерний тенант не может получить больше, чем у ближайшего предка осталось.', 'Refused at the parent’s level: a child tenant cannot get more than its nearest ancestor has left.') });
+      `The super-admin of academy asks for one more child tenant, \`toobig\`, with a quota of 20${NB}CPUs, while academy has ${r} left: ${ACADEMY_CPU} minus ${n} for teama minus ${ORDERS_CPU} for the \`orders\` database. Cozystack rejects the object at creation and names what is left in the error.`,
+    ), 'toobig', { toobig: 'refused' }, { tool: refusal('toobig', 20, n), note: cap('Отказ на уровне родителя: дочерний тенант не может получить больше, чем у ближайшего предка осталось.', 'Rejected at the parent’s level: a child tenant cannot get more than its nearest ancestor has left.') });
   }
 
   return out;
@@ -233,7 +233,7 @@ function draw(g: SVGGElement, f: Frame<TreeState>, v: { animate: boolean; p: Par
   // teama
   g.append(el('teama', scene, s.teama ? '' : 'pale', rect(TEAM.x, TEAM.y, TEAM.w, TEAM.h, s.teama ? (s.order === 'refused' ? 'box box-err' : 'box box-ns') : s.teamaRefused ? 'box box-err' : 'box'),
     text(TEAM.x + 12, TEAM.y + 22, 'Tenant teama', 'dx-big'),
-    text(TEAM.x + 12, TEAM.y + 40, s.teamaRefused ? t(bi('не создан: отказ при создании', 'not created: refused at creation')) : 'namespace tenant-academy-teama', s.teamaRefused ? 'dx-small dx-errt' : 'dx-mono dx-small dx-muted')));
+    text(TEAM.x + 12, TEAM.y + 40, s.teamaRefused ? t(bi('не создан: отказ при создании', 'not created: rejected at creation')) : 'namespace tenant-academy-teama', s.teamaRefused ? 'dx-small dx-errt' : 'dx-mono dx-small dx-muted')));
   if (s.teama) {
     const used = s.order === 'refused' ? 0 : s.teamaUsed;
     bar(g, 'quota-teama', TEAM.x + 12, TEAM.y + 54, 190, Math.max(1, s.teamaCpu), used, 0,
@@ -285,13 +285,13 @@ export const treeScene: Scene<TreeState> = {
   legend: [
     { cls: 'sw-ok', text: bi('Левая часть шкалы: процессоры, занятые приложениями тенанта', 'Left part of a bar: CPUs used by the tenant’s applications') },
     { cls: 'sw-mem', text: bi('Часть у правого края шкалы: процессоры, выданные дочерним тенантам', 'Part at the right end of a bar: CPUs handed to child tenants') },
-    { cls: 'sw-env', text: bi('Конверт: запрос клиента к сайту тенанта teama', 'Envelope: a client’s request to a site of tenant teama') },
-    { cls: 'sw-err', text: bi('Красная рамка: тенант, в котором платформа отказала, и отклонённый объект', 'Red frame: the tenant where the platform refused, and the refused object') },
+    { cls: 'sw-env', text: bi('Конверт: запрос клиента к сайту тенанта teama', 'Envelope: a client’s request to a site of the teama tenant') },
+    { cls: 'sw-err', text: bi('Красная рамка: тенант, в котором платформа отказала, и отклонённый объект', 'Red frame: the tenant where the platform rejected, and the rejected object') },
   ],
   knobs: [
     {
       id: 'teamaCpu',
-      label: bi('Сколько процессоров тенант academy выдаёт дочернему тенанту teama', 'How many CPUs tenant academy hands to its child tenant teama'),
+      label: bi('Сколько процессоров тенант academy выдаёт дочернему тенанту teama', 'How many CPUs the academy tenant hands to its child tenant teama'),
       kind: 'range',
       default: 2,
       min: 1,
@@ -302,7 +302,7 @@ export const treeScene: Scene<TreeState> = {
     },
     {
       id: 'order',
-      label: bi('Что заказывает тенант teama', 'What tenant teama orders'),
+      label: bi('Что заказывает тенант teama', 'What the teama tenant orders'),
       kind: 'choice',
       default: 'micro',
       group: bi('Квоты', 'Quotas'),
@@ -313,7 +313,7 @@ export const treeScene: Scene<TreeState> = {
     },
     {
       id: 'ingress',
-      label: bi('Тенант academy запускает свой ingress (ingress: true)', 'Tenant academy runs its own ingress (ingress: true)'),
+      label: bi('Тенант academy запускает свой ingress (ingress: true)', 'The academy tenant runs its own ingress (ingress: true)'),
       kind: 'toggle',
       default: false,
       group: bi('Общие сервисы', 'Shared services'),
@@ -323,42 +323,42 @@ export const treeScene: Scene<TreeState> = {
   asks: [
     {
       id: 'ingress',
-      prompt: bi('Тенант academy включает свой ingress, а у тенанта teama своего ingress по-прежнему нет. Через чей ingress пойдут запросы к сайтам тенанта teama?', 'Tenant academy turns on its own ingress, while tenant teama still has none. Whose ingress will the requests to the sites of tenant teama go through?'),
+      prompt: bi('Тенант academy включает свой ingress, а у тенанта teama своего ingress по-прежнему нет. Через чей ingress пойдут запросы к сайтам тенанта teama?', 'The academy tenant turns on its own ingress, while the teama tenant still has none. Whose ingress will the requests to the sites of the teama tenant go through?'),
       options: [
         { id: 'tenant-root', text: bi('Через ingress корневого тенанта, как и раньше', 'Through the root tenant’s ingress, as before') },
-        { id: 'tenant-academy', text: bi('Через ingress, который включила academy, ближайший предок со своим ingress', 'Through the ingress of tenant academy, the nearest ancestor with an ingress') },
+        { id: 'tenant-academy', text: bi('Через ingress, который включила academy, ближайший предок со своим ingress', 'Through the ingress of the academy tenant, the nearest ancestor with an ingress') },
         { id: 'none', text: bi('Ни через чей: сайты teama станут недоступны', 'Through none: the sites of teama become unreachable') },
       ],
       trigger: (c) => c.kind === 'param' && c.id === 'ingress' && c.value === true,
       resolve: (frames) => frames[frames.length - 1].state.ingressOf,
-      why: bi('Метка `namespace.cozystack.io/ingress` у пространства имён тенанта указывает на ближайшего предка, у которого есть свой сервис. Когда такой сервис появляется у academy, метка у teama меняется на `tenant-academy`.', 'The label `namespace.cozystack.io/ingress` on a tenant’s namespace points to the nearest ancestor that runs its own service. Once academy gets one, the label of teama changes to `tenant-academy`.'),
+      why: bi('Метка `namespace.cozystack.io/ingress` у пространства имён тенанта указывает на ближайшего предка, у которого есть свой сервис. Когда такой сервис появляется у academy, метка у teama меняется на `tenant-academy`.', 'The `namespace.cozystack.io/ingress` label on a tenant’s namespace points to the nearest ancestor that runs its own service. Once academy gets one, the label of teama changes to `tenant-academy`.'),
     },
     {
       id: 'big',
-      prompt: bi('Квота тенанта teama меньше четырёх процессоров, а база Postgres big просит 4\u00a0процессора на экземпляр. Где остановится заказ?', 'The quota of tenant teama is below four CPUs, and the Postgres database big asks for 4\u00a0CPUs per instance. Where will the order stop?'),
+      prompt: bi('Квота тенанта teama меньше четырёх процессоров, а база Postgres big просит 4\u00a0процессора на экземпляр. Где остановится заказ?', 'The quota of the teama tenant is below four CPUs, and the Postgres database big asks for 4\u00a0CPUs per instance. Where will the order stop?'),
       options: [
         { id: 'api', text: bi('Cozystack не создаст объект Postgres и ответит ошибкой', 'Cozystack will not create the Postgres object and replies with an error') },
-        { id: 'pods', text: bi('Объект Postgres создастся, а под отклонит квота тенанта teama', 'The Postgres object is created, and the quota of teama refuses the pod') },
-        { id: 'academy', text: bi('Заказ отклонит квота родительского тенанта academy', 'The quota of the parent tenant academy refuses the order') },
+        { id: 'pods', text: bi('Объект Postgres создастся, а под отклонит квота тенанта teama', 'The Postgres object is created, and the quota of teama rejects the pod') },
+        { id: 'academy', text: bi('Заказ отклонит квота родительского тенанта academy', 'The quota of the parent tenant academy rejects the order') },
       ],
       trigger: (c, p) => c.kind === 'param' && c.id === 'order' && c.value === 'big' && Number(p.teamaCpu) < 4,
       resolve: (frames) => (frames[frames.length - 1].state.order === 'refused' ? 'pods' : 'api'),
-      why: bi('Проверку при создании объекта Cozystack делает только для квот дочерних тенантов. Приложение принимается всегда, а его поды проверяет обычная ResourceQuota `tenant-quota` в пространстве имён тенанта, и отказ виден в событиях.', 'Cozystack checks at creation only the quotas of child tenants. An application is always accepted, while its pods are checked by the ordinary ResourceQuota `tenant-quota` in the tenant’s namespace, and the refusal shows in the events.'),
+      why: bi('Проверку при создании объекта Cozystack делает только для квот дочерних тенантов. Приложение принимается всегда, а его поды проверяет обычная ResourceQuota `tenant-quota` в пространстве имён тенанта, и отказ виден в событиях.', 'Cozystack checks at creation only the quotas of child tenants. An application is always accepted, while its pods are checked by the ordinary ResourceQuota `tenant-quota` in the tenant’s namespace, and the rejection shows in the events.'),
     },
   ],
   cards: {
-    root: { title: bi('Корневой тенант root', 'Root tenant root'), what: bi('Корень дерева тенантов, пространство имён `tenant-root`. В нём работают общие сервисы, которыми пользуются потомки, пока не запустят свои.', 'The root of the tenant tree, namespace `tenant-root`. It runs the shared services its descendants use until they run their own.'), who: bi('Корневой тенант создаёт платформа при установке.', 'The platform creates the root tenant at install time.'), see: 'kubectl get tenants.apps.cozystack.io -n tenant-root' },
+    root: { title: bi('Корневой тенант root', 'Root tenant root'), what: bi('Корень дерева тенантов, пространство имён `tenant-root`. В нём работают общие сервисы, которыми пользуются потомки, пока не запустят свои.', 'The root of the tenant tree, the `tenant-root` namespace. It runs the shared services its descendants use until they run their own.'), who: bi('Корневой тенант создаёт платформа при установке.', 'The platform creates the root tenant at install time.'), see: 'kubectl get tenants.apps.cozystack.io -n tenant-root' },
     'ingress-root': { title: bi('Ingress корневого тенанта', 'Ingress of the root tenant'), what: bi('Точка входа для сайтов всех тенантов, у которых в цепочке предков нет своего ingress.', 'The entry point for the sites of every tenant that has no ingress of its own up its line of ancestors.'), who: bi('Администратор платформы включает его в корневом тенанте.', 'The platform administrator turns it on in the root tenant.'), see: 'kubectl get namespace tenant-academy-teama --show-labels' },
-    monitoring: { title: bi('Мониторинг корневого тенанта', 'Monitoring of the root tenant'), what: bi('Общий мониторинг: метрики потомков собираются сюда, если у них нет своего, и метка `namespace.cozystack.io/monitoring` указывает на `tenant-root`.', 'Shared monitoring: the descendants’ metrics are collected here unless they run their own, and the label `namespace.cozystack.io/monitoring` points to `tenant-root`.'), who: bi('Мониторинг корневого тенанта включает администратор платформы.', 'The platform administrator turns on the root tenant’s monitoring.'), see: 'kubectl get namespace tenant-academy -o jsonpath=\'{.metadata.labels}\'' },
-    academy: { title: bi('Тенант academy', 'Tenant academy'), what: bi('Тенант академии, учебной команды «Веллума». Объект `Tenant` лежит в `tenant-root`, а приложения тенанта работают в пространстве имён `tenant-academy`.', 'The tenant of the academy, Vellum’s training team. The `Tenant` object is in `tenant-root`, while the tenant’s applications run in the namespace `tenant-academy`.'), who: bi('Тенант academy создаёт администратор платформы или суперадминистратор корневого тенанта.', 'Tenant academy is created by the platform administrator or a super-admin of the root tenant.'), see: 'kubectl get tenants.apps.cozystack.io -A' },
-    'quota-academy': { title: bi('Квота тенанта academy', 'Quota of tenant academy'), what: bi('Шкала показывает `limits.cpu` объекта `tenant-quota` и то, что выдано детям. Остаток для своих приложений показывает `tenant-quota-allocated`: квота минус выданное дочерним тенантам.', 'The bar shows `limits.cpu` of `tenant-quota` and what was handed to the children. What is left for its own applications is shown by `tenant-quota-allocated`: the quota minus what the child tenants got.'), who: bi('Квоту создаёт Cozystack по полю `spec.resourceQuotas` тенанта.', 'Cozystack creates the quota from the tenant’s field `spec.resourceQuotas`.'), see: 'kubectl get resourcequota -n tenant-academy' },
-    'app-orders': { title: bi('Postgres orders', 'Postgres orders'), what: bi('База тенанта academy из двух экземпляров t1.micro: лимит каждого 500m, вместе 1\u00a0процессор.', 'Tenant academy’s database of two t1.micro instances: each has a limit of 500m, 1\u00a0CPU together.'), who: bi('Базу заказывает администратор тенанта academy.', 'The administrator of tenant academy orders the database.'), see: 'kubectl get postgreses.apps.cozystack.io -n tenant-academy' },
-    'ingress-academy': { title: bi('Ingress, включённый в academy', 'Tenant academy’s own ingress'), what: bi('Включается полем `ingress: true` тенанта. С этого момента сайты academy и всех её потомков без своего ingress входят через него.', 'Turned on with the tenant field `ingress: true`. From then on the sites of academy and of all its descendants without an ingress of their own come in through it.'), who: bi('Ingress включает администратор платформы или суперадминистратор корневого тенанта: объект `Tenant` академии лежит в `tenant-root`, а у ролей самой academy там прав нет.', 'The platform administrator or a super-admin of the root tenant turns it on: academy’s `Tenant` object lives in `tenant-root`, where academy’s own roles have no rights.'), see: 'kubectl get namespace tenant-academy-teama --show-labels' },
-    teama: { title: bi('Тенант teama', 'Tenant teama'), what: bi('Дочерний тенант academy. Объект `Tenant` лежит в `tenant-academy`, пространство имён называется `tenant-academy-teama`, а квота вычтена из квоты academy.', 'A child tenant of academy. The `Tenant` object is in `tenant-academy`, the namespace is `tenant-academy-teama`, and its quota is taken out of academy’s.'), who: bi('Тенант teama создаёт суперадминистратор тенанта academy, потому что администратору тенанта создавать тенанты нельзя.', 'A super-admin of tenant academy creates teama, because a tenant administrator may not create tenants.'), see: 'kubectl get resourcequota -n tenant-academy-teama' },
-    'quota-teama': { title: bi('Квота тенанта teama', 'Quota of tenant teama'), what: bi('ResourceQuota `tenant-quota` в `tenant-academy-teama`. Под, который не помещается в неё, Kubernetes не создаёт, и в событиях появляется `exceeded quota`.', 'The ResourceQuota `tenant-quota` in `tenant-academy-teama`. A pod that does not fit is not created by Kubernetes, and `exceeded quota` appears in the events.'), who: bi('Квоту создаёт Cozystack по полю `spec.resourceQuotas` тенанта teama.', 'Cozystack creates the quota from the field `spec.resourceQuotas` of tenant teama.'), see: 'kubectl get events -n tenant-academy-teama' },
-    'app-teama': { title: bi('Заказ тенанта teama', 'The order of tenant teama'), what: bi('Postgres, заказанный в `tenant-academy-teama`. Его поды проверяет квота тенанта teama, а не квота academy.', 'A Postgres ordered in `tenant-academy-teama`. Its pods are checked by the quota of tenant teama, not by academy’s.'), who: bi('Базу заказывает администратор тенанта teama.', 'The administrator of tenant teama orders the database.'), see: 'kubectl get postgreses.apps.cozystack.io -n tenant-academy-teama' },
-    toobig: { title: bi('Тенант toobig', 'Tenant toobig'), what: bi('Дочерний тенант, который просит больше, чем осталось у academy. Cozystack отклоняет его при создании, поэтому объекта нет.', 'A child tenant that asks for more than academy has left. Cozystack refuses it at creation, so the object does not exist.'), who: bi('Тенант toobig просит суперадминистратор тенанта academy.', 'A super-admin of tenant academy asks for tenant toobig.'), see: 'kubectl get tenants.apps.cozystack.io -n tenant-academy' },
-    client: { title: bi('Клиент', 'Client'), what: bi('Браузер пользователя, который открывает сайт команды teama по имени из домена тенанта. Запрос приходит на тот ingress, на который указывает метка `namespace.cozystack.io/ingress` пространства имён teama, и линия от клиента ведёт к нему.', 'A user’s browser that opens a site of team teama by a name in the tenant’s domain. The request arrives at the ingress that the label `namespace.cozystack.io/ingress` of the namespace of teama points to, and the line from the client leads to it.'), who: bi('Запрос отправляет пользователь сайта.', 'A user of the site sends the request.'), see: 'kubectl get namespace tenant-academy-teama --show-labels' },
+    monitoring: { title: bi('Мониторинг корневого тенанта', 'Monitoring of the root tenant'), what: bi('Общий мониторинг: метрики потомков собираются сюда, если у них нет своего, и метка `namespace.cozystack.io/monitoring` указывает на `tenant-root`.', 'Shared monitoring: the descendants’ metrics are collected here unless they run their own, and the `namespace.cozystack.io/monitoring` label points to `tenant-root`.'), who: bi('Мониторинг корневого тенанта включает администратор платформы.', 'The platform administrator turns on the root tenant’s monitoring.'), see: 'kubectl get namespace tenant-academy -o jsonpath=\'{.metadata.labels}\'' },
+    academy: { title: bi('Тенант academy', 'The academy tenant'), what: bi('Тенант академии, учебной команды «Веллума». Объект `Tenant` лежит в `tenant-root`, а приложения тенанта работают в пространстве имён `tenant-academy`.', 'The tenant of the academy, Vellum’s training team. The `Tenant` object is in `tenant-root`, while the tenant’s applications run in the `tenant-academy` namespace.'), who: bi('Тенант academy создаёт администратор платформы или суперадминистратор корневого тенанта.', 'The academy tenant is created by the platform administrator or a super-admin of the root tenant.'), see: 'kubectl get tenants.apps.cozystack.io -A' },
+    'quota-academy': { title: bi('Квота тенанта academy', 'Quota of the academy tenant'), what: bi('Шкала показывает `limits.cpu` объекта `tenant-quota` и то, что выдано детям. Остаток для своих приложений показывает `tenant-quota-allocated`: квота минус выданное дочерним тенантам.', 'The bar shows `limits.cpu` of `tenant-quota` and what was handed to the children. What is left for its own applications is shown by `tenant-quota-allocated`: the quota minus what the child tenants got.'), who: bi('Квоту создаёт Cozystack по полю `spec.resourceQuotas` тенанта.', 'Cozystack creates the quota from the tenant’s `spec.resourceQuotas` field.'), see: 'kubectl get resourcequota -n tenant-academy' },
+    'app-orders': { title: bi('Postgres orders', 'Postgres orders'), what: bi('База тенанта academy из двух экземпляров t1.micro: лимит каждого 500m, вместе 1\u00a0процессор.', 'The academy tenant’s database of two t1.micro instances: each has a limit of 500m, 1\u00a0CPU together.'), who: bi('Базу заказывает администратор тенанта academy.', 'The administrator of the academy tenant orders the database.'), see: 'kubectl get postgreses.apps.cozystack.io -n tenant-academy' },
+    'ingress-academy': { title: bi('Ingress, включённый в academy', 'The academy tenant’s own ingress'), what: bi('Включается полем `ingress: true` тенанта. С этого момента сайты academy и всех её потомков без своего ingress входят через него.', 'Turned on with the tenant field `ingress: true`. From then on the sites of academy and of all its descendants without an ingress of their own come in through it.'), who: bi('Ingress включает администратор платформы или суперадминистратор корневого тенанта: объект `Tenant` академии лежит в `tenant-root`, а у ролей самой academy там прав нет.', 'The platform administrator or a super-admin of the root tenant turns it on: academy’s `Tenant` object lives in `tenant-root`, where academy’s own roles have no permissions.'), see: 'kubectl get namespace tenant-academy-teama --show-labels' },
+    teama: { title: bi('Тенант teama', 'The teama tenant'), what: bi('Дочерний тенант academy. Объект `Tenant` лежит в `tenant-academy`, пространство имён называется `tenant-academy-teama`, а квота вычтена из квоты academy.', 'A child tenant of academy. The `Tenant` object is in `tenant-academy`, the namespace is `tenant-academy-teama`, and its quota is taken out of academy’s.'), who: bi('Тенант teama создаёт суперадминистратор тенанта academy, потому что администратору тенанта создавать тенанты нельзя.', 'A super-admin of the academy tenant creates teama, because a tenant administrator may not create tenants.'), see: 'kubectl get resourcequota -n tenant-academy-teama' },
+    'quota-teama': { title: bi('Квота тенанта teama', 'Quota of the teama tenant'), what: bi('ResourceQuota `tenant-quota` в `tenant-academy-teama`. Под, который не помещается в неё, Kubernetes не создаёт, и в событиях появляется `exceeded quota`.', 'The `tenant-quota` ResourceQuota in `tenant-academy-teama`. A pod that does not fit is not created by Kubernetes, and `exceeded quota` appears in the events.'), who: bi('Квоту создаёт Cozystack по полю `spec.resourceQuotas` тенанта teama.', 'Cozystack creates the quota from the `spec.resourceQuotas` field of the teama tenant.'), see: 'kubectl get events -n tenant-academy-teama' },
+    'app-teama': { title: bi('Заказ тенанта teama', 'The order of the teama tenant'), what: bi('Postgres, заказанный в `tenant-academy-teama`. Его поды проверяет квота тенанта teama, а не квота academy.', 'A Postgres ordered in `tenant-academy-teama`. Its pods are checked by the quota of the teama tenant, not by academy’s.'), who: bi('Базу заказывает администратор тенанта teama.', 'The administrator of the teama tenant orders the database.'), see: 'kubectl get postgreses.apps.cozystack.io -n tenant-academy-teama' },
+    toobig: { title: bi('Тенант toobig', 'The toobig tenant'), what: bi('Дочерний тенант, который просит больше, чем осталось у academy. Cozystack отклоняет его при создании, поэтому объекта нет.', 'A child tenant that asks for more than academy has left. Cozystack rejects it at creation, so the object does not exist.'), who: bi('Тенант toobig просит суперадминистратор тенанта academy.', 'A super-admin of the academy tenant asks for the toobig tenant.'), see: 'kubectl get tenants.apps.cozystack.io -n tenant-academy' },
+    client: { title: bi('Клиент', 'Client'), what: bi('Браузер пользователя, который открывает сайт команды teama по имени из домена тенанта. Запрос приходит на тот ingress, на который указывает метка `namespace.cozystack.io/ingress` пространства имён teama, и линия от клиента ведёт к нему.', 'A user’s browser that opens a site of team teama by a name in the tenant’s domain. The request arrives at the ingress that the `namespace.cozystack.io/ingress` label of the namespace of teama points to, and the line from the client leads to it.'), who: bi('Запрос отправляет пользователь сайта.', 'A user of the site sends the request.'), see: 'kubectl get namespace tenant-academy-teama --show-labels' },
   },
   size: (narrow) => layoutOf(narrow).size,
   // After a knob changes, the model shows the step where its effect is visible.
@@ -387,11 +387,11 @@ export const treeScene: Scene<TreeState> = {
     const last = next[next.length - 1].state;
     if (c.kind === 'param' && c.id === 'teamaCpu') {
       return last.teamaRefused
-        ? bi(`Тенант teama попросил ${cpuRu(Number(c.value))}, а у academy оставалось ${remaining(0, false)}, поэтому Cozystack отклонил его при создании.`, `Tenant teama asked for ${cpuEn(Number(c.value))} while academy had ${remaining(0, false)} left, so Cozystack refused it at creation.`)
-        : bi(`Тенант teama получил ${cpuRu(Number(c.value))}, и у academy для своих приложений осталось ${ACADEMY_CPU - Number(c.value)}: квота дочернего тенанта вычитается из квоты родителя.`, `Tenant teama got ${cpuEn(Number(c.value))}, and academy kept ${ACADEMY_CPU - Number(c.value)} for its own applications: a child tenant’s quota comes out of its parent’s.`);
+        ? bi(`Тенант teama попросил ${cpuRu(Number(c.value))}, а у academy оставалось ${remaining(0, false)}, поэтому Cozystack отклонил его при создании.`, `The teama tenant asked for ${cpuEn(Number(c.value))} while academy had ${remaining(0, false)} left, so Cozystack rejected it at creation.`)
+        : bi(`Тенант teama получил ${cpuRu(Number(c.value))}, и у academy для своих приложений осталось ${ACADEMY_CPU - Number(c.value)}: квота дочернего тенанта вычитается из квоты родителя.`, `The teama tenant got ${cpuEn(Number(c.value))}, and academy kept ${ACADEMY_CPU - Number(c.value)} for its own applications: a child tenant’s quota comes out of its parent’s.`);
     }
     if (c.kind === 'param' && c.id === 'ingress') return bi(`Метка ingress на пространстве имён teama теперь указывает на \`${last.ingressOf}\`, и запросы входят через этот ingress.`, `The ingress label on the namespace of teama now points to \`${last.ingressOf}\`, and the requests come in through that ingress.`);
-    if (c.kind === 'param' && c.id === 'order') return last.order === 'refused' ? bi('Новый заказ больше квоты тенанта teama: объект принят, а поды отклонены.', 'The new order is larger than the quota of tenant teama: the object is accepted, and the pods are refused.') : bi('Новый заказ помещается в квоту тенанта teama, и его поды запущены.', 'The new order fits into the quota of tenant teama, and its pods run.');
+    if (c.kind === 'param' && c.id === 'order') return last.order === 'refused' ? bi('Новый заказ больше квоты тенанта teama: объект принят, а поды отклонены.', 'The new order is larger than the quota of the teama tenant: the object is accepted, and the pods are rejected.') : bi('Новый заказ помещается в квоту тенанта teama, и его поды запущены.', 'The new order fits into the quota of the teama tenant, and its pods run.');
     return null;
   },
 };

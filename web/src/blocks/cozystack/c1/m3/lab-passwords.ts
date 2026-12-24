@@ -29,7 +29,7 @@ export const labTeamPasswords: Lesson = {
   title: bi('Лабораторная работа «Пароли команды»', 'Lab: the team’s passwords'),
   summary: bi(
     'Вы выдаёте пароль пользователю `web` и входите с ним в базу `orders`, убеждаетесь, что `report` не может писать, отзываете пароль `web` и видите отказ при входе со старым паролем, выдаёте новый и входите снова, затем без простоя переводите работу на второго пользователя `web2` и отзываете пароль `web`, а потом добавляете в манифест пользователя `batch` и убираете его, следя за его объектом Credential.',
-    'You mint a password for the user `web` and sign in to the `orders` database with it, make sure that `report` cannot write, revoke the password of `web` and see the old password refused, mint a new one and sign in again, then move the work to a second user `web2` without downtime and revoke the password of `web`, and then add the user `batch` to the manifest and remove it, watching its Credential object.',
+    'You mint a password for the `web` user and sign in to the `orders` database with it, make sure that `report` cannot write, revoke the password of `web` and see the old password rejected, mint a new one and sign in again, then move the work to a second user `web2` without downtime and revoke the password of `web`, and then add the `batch` user to the manifest and remove it, watching its Credential object.',
   ),
   introduces: [],
   uses: ['cozy.pg-users', 'cozy.credential', 'cozy.access-level', 'cozy.application', 'k8s.events'],
@@ -47,34 +47,34 @@ export const labTeamPasswords: Lesson = {
     text(
       'what',
       'Лабораторная работает от имени администратора тенанта academy. В тенанте работает приложение Postgres `orders` с пользователями `web` и `report`. Его база данных тоже называется `orders`, `web` распоряжается в ней всем, а `report` только читает, и в базе уже есть таблица заказов. Вы выдадите пароль пользователю `web`, войдёте с ним в базу клиентом `psql` и добавите заказ. Затем войдёте в базу как `report` и попробуете сделать то же самое. После этого отзовёте пароль `web`, попробуете войти со старым паролем, выдадите новый и войдёте снова. Потом смените пароль без простоя: добавите в манифест пользователя `web2` с теми же правами, что у `web`, выдадите ему пароль, запишете заказ от его имени и только после этого отзовёте пароль `web`. В конце допишете в заготовку манифеста пользователя `batch` для ночной выгрузки, найдёте его объект Credential, а потом уберёте пользователя и проверите, что объект исчез.',
-      'In this lab you work as the administrator of tenant academy. The tenant runs the Postgres application `orders` with the users `web` and `report`. Its database is also called `orders`, `web` controls everything in it while `report` only reads, and the database already holds a table of orders. You will mint a password for the user `web`, sign in to the database with the `psql` client and add an order. Then you will sign in as `report` and try to do the same. After that you will revoke the password of `web`, try to sign in with the old password, mint a new one and sign in again. Then you will change the password without downtime: add the user `web2` with the same rights as `web` to the manifest, mint its password, write an order as it, and only then revoke the password of `web`. Finally, you will add the user `batch` for the nightly export to a draft manifest, find its Credential object, then remove the user and check that the object is gone.',
+      'In this lab you work as the administrator of the academy tenant. The tenant runs the Postgres application `orders` with the users `web` and `report`. Its database is also called `orders`, `web` controls everything in it while `report` only reads, and the database already holds a table of orders. You will mint a password for the `web` user, sign in to the database with the `psql` client and add an order. Then you will sign in as `report` and try to do the same. After that you will revoke the password of `web`, try to sign in with the old password, mint a new one and sign in again. Then you will change the password without downtime: add the `web2` user with the same permissions as `web` to the manifest, mint its password, write an order as it, and only then revoke the password of `web`. Finally, you will add the `batch` user for the nightly export to a draft manifest, find its Credential object, then remove the user and check that the object is gone.',
     ),
     lab('c1.team-passwords'),
     ...after(
       text(
         'saw',
         'Два отказа в лабораторной пришли из разных мест, и их легко различить по тексту. Пользователь `report` вошёл в базу без ошибки, а отказ получил уже на операции: роль `orders_readonly` может читать таблицы, но не писать в них. Старый пароль `web` после отзыва не пустил в базу вовсе, и PostgreSQL ответил на входе:',
-        'The two refusals in the lab came from different places, and the text tells them apart. The user `report` signed in to the database with no error and was refused only at the operation: the role `orders_readonly` may read tables but not write to them. The old password of `web` did not let anyone into the database after the revoke, and PostgreSQL answered at login:',
+        'The two rejections in the lab came from different places, and the text tells them apart. The `report` user signed in to the database with no error and was rejected only at the operation: the `orders_readonly` role may read tables but not write to them. The old password of `web` did not let anyone into the database after the revoke, and PostgreSQL responded at login:',
         'review',
       ),
       figure('saw-refusals', REFUSALS),
       text(
         'saw-history',
         'Каждая выдача пароля и каждый отзыв записаны дважды: в поле `status.history` объекта `postgres-orders.web` и в событиях приложения `orders` с причинами `CredentialIssued` и `CredentialRevoked`. История в объекте хранит десять последних операций, начиная с самой свежей, а события Kubernetes хранит около часа. Если пароль когда-нибудь станет известен посторонним, по этим записям видно, кто и когда недавно выдавал пароли этому пользователю, а более старые операции администратор платформы найдёт в журнале аудита API-сервера.',
-        'Each of your mints and revokes is recorded twice: in the field `status.history` of the object `postgres-orders.web` and in the events of the application `orders` with the reasons `CredentialIssued` and `CredentialRevoked`. The object’s history keeps the last ten operations, newest first, and Kubernetes keeps events for about an hour. If a password ever leaks, these records show who issued passwords to this user recently and when, and the platform administrator finds older operations in the API server’s audit log.',
+        'Each of your mints and revokes is recorded twice: in the `status.history` field of the `postgres-orders.web` object and in the events of the `orders` application with the reasons `CredentialIssued` and `CredentialRevoked`. The object’s history keeps the last ten operations, newest first, and Kubernetes keeps events for about an hour. If a password ever leaks, these records show who issued passwords to this user recently and when, and the platform administrator finds older operations in the API server’s audit log.',
         'review',
       ),
       text(
         'saw-batch',
         'Пользователь `batch` получил свой объект Credential, как только HelmRelease применил правку манифеста, и в состоянии `NotIssued`: роль в базе уже была, а войти в базу с этой ролью не мог никто. Список учётных данных в этот момент выглядел так:',
-        'The user `batch` got its Credential object as soon as the HelmRelease applied the manifest change, in the state `NotIssued`: the role already existed in the database, but nobody could sign in with it. The list of credentials at that moment looked like this:',
+        'The `batch` user got its Credential object as soon as the HelmRelease applied the manifest change, in the state `NotIssued`: the role already existed in the database, but nobody could sign in with it. The list of credentials at that moment looked like this:',
         'review',
       ),
       figure('saw-list', LIST),
       text(
         'saw-remove',
         'Когда вы убрали `batch` из манифеста, исчез и объект Credential, а задание инициализации удалило роль из базы. Поэтому пароль, выданный такому пользователю, больше нигде не подходит, а таблицы, которыми он владел, переходят служебной роли `cozystack:orphaned`, и данные в них сохраняются. В следующем уроке пароль `web` понадобится уже не вам, а сервису, и вы увидите, как передать его так, чтобы сервис не остановился при смене.',
-        'When you removed `batch` from the manifest, the Credential object disappeared too, and the init job dropped the role from the database. So a password minted for such a user no longer works anywhere, while the tables it owned pass to the service role `cozystack:orphaned`, and the data in them stays. In the next lesson the password of `web` is needed not by you but by the service, and you will see how to hand it over so that the service does not stop when the password changes.',
+        'When you removed `batch` from the manifest, the Credential object disappeared too, and the init job dropped the role from the database. So a password minted for such a user no longer works anywhere, while the tables it owned pass to the system role `cozystack:orphaned`, and the data in them stays. In the next lesson the password of `web` is needed by the service, not by you, and you will see how to hand it over so that the service does not stop when the password changes.',
         'review',
       ),
     ),

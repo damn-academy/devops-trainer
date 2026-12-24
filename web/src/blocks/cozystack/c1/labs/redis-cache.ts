@@ -45,7 +45,7 @@ export const redisCache: CozyLab = {
   title: bi('Кэш для каталога', 'A cache for the catalog'),
   intro: bi(
     'Команда «Заказы» хочет запоминать ответы склада в Redis. Вы закажете Redis `cache` из двух экземпляров, достанете пароль через `tenantsecrets`, запишете и прочитаете ключ клиентом `redis-cli`, а затем удалите под основного экземпляра и проверите, что ключ по-прежнему читается по тому же адресу.',
-    'The Orders team wants to keep the warehouse’s answers in Redis. You will order Redis `cache` with two instances, get its password through `tenantsecrets`, write and read a key with the `redis-cli` client, then delete the primary’s pod and check that the key can still be read at the same address.',
+    'The Orders team wants to keep the warehouse’s responses in Redis. You will order Redis `cache` with two instances, get its password through `tenantsecrets`, write and read a key with the `redis-cli` client, then delete the primary’s pod and check that the key can still be read at the same address.',
   ),
   identity: 'academy-admin',
   panel: 'terminal',
@@ -65,11 +65,11 @@ export const redisCache: CozyLab = {
       body: [
         bi(
           'Вы работаете как `erin@example.org`, администратор тенанта academy. В домашней папке лежит заготовка `redis-cache.yaml`: Redis `cache`, у которого не заполнены число экземпляров с данными `replicas` и размер тома `size`. Откройте её командой `nano redis-cache.yaml`, впишите два экземпляра (`2`) и том 1 ГиБ (`1Gi`) и сохраните файл. Отправьте заказ командой `kubectl apply -f redis-cache.yaml`.',
-          'You work as `erin@example.org`, the administrator of tenant academy. Your home folder has a draft, `redis-cache.yaml`: Redis `cache` with the number of data instances `replicas` and the volume size `size` left empty. Open it with `nano redis-cache.yaml`, fill in two instances (`2`) and a 1 GiB volume (`1Gi`), and save the file. Send the order with `kubectl apply -f redis-cache.yaml`.',
+          'You work as `erin@example.org`, the administrator of the academy tenant. Your home directory has a draft, `redis-cache.yaml`: Redis `cache` with the number of data instances `replicas` and the volume size `size` left empty. Open it with `nano redis-cache.yaml`, fill in two instances (`2`) and a 1 GiB volume (`1Gi`), and save the file. Send the order with `kubectl apply -f redis-cache.yaml`.',
         ),
         bi(
           'Следите за приложением командой `kubectl get redis.apps.cozystack.io -n tenant-academy cache -w`. Цель засчитывается, когда в строке `cache` оба столбца, READY и WORKLOADS, покажут True. Наблюдение останавливает Ctrl+C.',
-          'Watch the application with `kubectl get redis.apps.cozystack.io -n tenant-academy cache -w`. The goal counts once the row `cache` shows True in both columns, READY and WORKLOADS. Ctrl+C stops the watch.',
+          'Watch the application with `kubectl get redis.apps.cozystack.io -n tenant-academy cache -w`. The goal counts once the `cache` row shows True in both columns, READY and WORKLOADS. Ctrl+C stops the watch.',
         ),
       ],
       goals: [
@@ -84,7 +84,7 @@ export const redisCache: CozyLab = {
         },
         {
           id: 'ready',
-          text: bi('Приложение cache в состоянии Ready и WorkloadsReady', 'The application `cache` is Ready and WorkloadsReady'),
+          text: bi('Приложение cache готово, его условия Ready и WorkloadsReady равны True', 'The `cache` application is Ready and WorkloadsReady'),
           hint: bi('Наберите `kubectl get redis.apps.cozystack.io -n tenant-academy cache -w` и дождитесь строки, где READY и WORKLOADS равны True.', 'Type `kubectl get redis.apps.cozystack.io -n tenant-academy cache -w` and wait for the row with True under READY and WORKLOADS.'),
           check: (f) => {
             const a = app(f.c, 'Redis', 'cache');
@@ -100,23 +100,23 @@ export const redisCache: CozyLab = {
       body: [
         bi(
           'Выведите поды тенанта командой `kubectl get pods -n tenant-academy`. Два пода `rfr-redis-cache-0` и `rfr-redis-cache-1` хранят данные, а три пода `rfs-redis-cache-…` — это Sentinel, которые следят за основным экземпляром и при его потере выбирают новый. Команда `kubectl get svc -n tenant-academy` покажет Service `rfrm-redis-cache`, который ведёт к основному экземпляру, и `rfrs-redis-cache`, который ведёт к репликам.',
-          'List the tenant’s pods with `kubectl get pods -n tenant-academy`. The two pods `rfr-redis-cache-0` and `rfr-redis-cache-1` hold the data, and the three pods `rfs-redis-cache-…` are the Sentinels, which watch the primary and choose a new one when it is lost. The command `kubectl get svc -n tenant-academy` shows the Service `rfrm-redis-cache`, which leads to the primary, and `rfrs-redis-cache`, which leads to the replicas.',
+          'List the tenant’s pods with `kubectl get pods -n tenant-academy`. The two pods `rfr-redis-cache-0` and `rfr-redis-cache-1` hold the data, and the three pods `rfs-redis-cache-…` are the Sentinels, which watch the primary and choose a new one when it is lost. The `kubectl get svc -n tenant-academy` command shows the `rfrm-redis-cache` Service, which points to the primary, and `rfrs-redis-cache`, which points to the replicas.',
         ),
         bi(
           'Чарт создал пароль Redis и положил его в секрет `redis-cache-auth`. Сам секрет администратору тенанта не виден, а его копию отдаёт `tenantsecrets`: `kubectl get tenantsecret -n tenant-academy redis-cache-auth -o jsonpath=\'{.data.password}\' | base64 -d`. Пароль понадобится клиенту Redis в следующей части.',
-          'The chart created the Redis password and put it into the secret `redis-cache-auth`. A tenant administrator cannot see the secret itself, and `tenantsecrets` gives its copy: `kubectl get tenantsecret -n tenant-academy redis-cache-auth -o jsonpath=\'{.data.password}\' | base64 -d`. The Redis client will need the password in the next part.',
+          'The chart created the Redis password and put it into the `redis-cache-auth` secret. A tenant administrator cannot see the secret itself, and `tenantsecrets` gives its copy: `kubectl get tenantsecret -n tenant-academy redis-cache-auth -o jsonpath=\'{.data.password}\' | base64 -d`. The Redis client will need the password in the next part.',
         ),
       ],
       goals: [
         {
           id: 'pods',
-          text: bi('Найдены поды с данными и поды Sentinel', 'The data pods and the Sentinel pods are found'),
+          text: bi('Найдены поды с данными и поды Sentinel', 'You found the data pods and the Sentinel pods'),
           hint: bi('Наберите `kubectl get pods -n tenant-academy`.', 'Type `kubectl get pods -n tenant-academy`.'),
           check: (f) => !!typedOk(f.c, /\bget\s+(pods?|po)\b/, ['rfr-redis-cache-', 'rfs-redis-cache-']),
         },
         {
           id: 'password',
-          text: bi('Пароль Redis прочитан через tenantsecrets', 'The Redis password is read through `tenantsecrets`'),
+          text: bi('Пароль Redis прочитан через tenantsecrets', 'You read the Redis password through `tenantsecrets`'),
           hint: bi('Наберите `kubectl get tenantsecret -n tenant-academy redis-cache-auth -o jsonpath=\'{.data.password}\' | base64 -d`.', 'Type `kubectl get tenantsecret -n tenant-academy redis-cache-auth -o jsonpath=\'{.data.password}\' | base64 -d`.'),
           check: (f) => !!typedOk(f.c, /\bget\s+tenantsecrets?(\.core\.cozystack\.io)?\b.*redis-cache-auth/),
         },
@@ -129,17 +129,17 @@ export const redisCache: CozyLab = {
       body: [
         bi(
           'Клиент `redis-cli` берёт пароль из переменной окружения `REDISCLI_AUTH`. Если передать пароль флагом `-a`, он останется в истории оболочки и в списке процессов, и `redis-cli` сам предупредит об этом. Поэтому положите пароль в переменную прямо из `tenantsecrets`: `export REDISCLI_AUTH=$(kubectl get tenantsecret -n tenant-academy redis-cache-auth -o jsonpath=\'{.data.password}\' | base64 -d)`, а затем подключитесь к основному экземпляру командой `redis-cli -h rfrm-redis-cache.tenant-academy`. Без пароля Redis ответит на любую команду `NOAUTH Authentication required.`, а с неверным паролем — `WRONGPASS`. Запишите ответ склада командой `SET stock:42 "in stock: 7" EX 600`: ключ проживёт десять минут, в настоящем сервисе было бы пять, но лабораторной нужен запас. Прочитайте его командой `GET stock:42` и посмотрите, сколько секунд ему осталось, командой `TTL stock:42`.',
-          'The `redis-cli` client takes the password from the environment variable `REDISCLI_AUTH`. A password passed with the `-a` flag stays in the shell history and in the process list, and `redis-cli` warns about it itself. So put the password into the variable straight from `tenantsecrets`: `export REDISCLI_AUTH=$(kubectl get tenantsecret -n tenant-academy redis-cache-auth -o jsonpath=\'{.data.password}\' | base64 -d)`, and then connect to the primary with `redis-cli -h rfrm-redis-cache.tenant-academy`. Without a password Redis answers any command with `NOAUTH Authentication required.`, and with a wrong one with `WRONGPASS`. Write the warehouse answer with `SET stock:42 "in stock: 7" EX 600`: the key lives ten minutes; the real service would use five, but the lab needs a margin. Read it with `GET stock:42` and see how many seconds it has left with `TTL stock:42`.',
+          'The `redis-cli` client takes the password from the environment variable `REDISCLI_AUTH`. A password passed with the `-a` flag stays in the shell history and in the process list, and `redis-cli` warns about it itself. So put the password into the variable straight from `tenantsecrets`: `export REDISCLI_AUTH=$(kubectl get tenantsecret -n tenant-academy redis-cache-auth -o jsonpath=\'{.data.password}\' | base64 -d)`, and then connect to the primary with `redis-cli -h rfrm-redis-cache.tenant-academy`. Without a password Redis responds to any command with `NOAUTH Authentication required.`, and with a wrong one with `WRONGPASS`. Write the warehouse response with `SET stock:42 "in stock: 7" EX 600`: the key lives ten minutes; the real service would use five, but the lab needs a margin. Read it with `GET stock:42` and see how many seconds it has left with `TTL stock:42`.',
         ),
         bi(
           'Команда `INFO replication` покажет роль экземпляра, к которому вы подключены, `role:master`, и адрес реплики в строке `slave0:ip=…`. Имени пода Redis не сообщает, поэтому основной под проще найти по метке, которую оператор ставит основному экземпляру. Выйдите из `redis-cli` командой `quit` и наберите `kubectl get pods -n tenant-academy -L redisfailovers-role`.',
-          'The command `INFO replication` shows the role of the instance you are connected to, `role:master`, and the replica’s address in the line `slave0:ip=…`. Redis does not report pod names, so the primary’s pod is easier to find by the label the operator puts on the primary. Leave `redis-cli` with `quit` and type `kubectl get pods -n tenant-academy -L redisfailovers-role`.',
+          'The `INFO replication` command shows the role of the instance you are connected to, `role:master`, and the replica’s address in the line `slave0:ip=…`. Redis does not report pod names, so the primary’s pod is easier to find by the label the operator puts on the primary. Leave `redis-cli` with `quit` and type `kubectl get pods -n tenant-academy -L redisfailovers-role`.',
         ),
       ],
       goals: [
         {
           id: 'key',
-          text: bi('Ключ stock:42 записан и прочитан через rfrm-redis-cache', 'The key `stock:42` is written and read through `rfrm-redis-cache`'),
+          text: bi('Ключ stock:42 записан и прочитан через rfrm-redis-cache', 'The `stock:42` key is written and read through `rfrm-redis-cache`'),
           hint: bi('Положите пароль в `REDISCLI_AUTH`, в `redis-cli -h rfrm-redis-cache.tenant-academy` наберите `SET stock:42 "in stock: 7" EX 600`, затем `GET stock:42`.', 'Put the password into `REDISCLI_AUTH`, and in `redis-cli -h rfrm-redis-cache.tenant-academy` type `SET stock:42 "in stock: 7" EX 600`, then `GET stock:42`.'),
           check: (f) => {
             const v = value(f.c);
@@ -159,7 +159,7 @@ export const redisCache: CozyLab = {
         ),
         bi(
           'Sentinel заметят, что основной экземпляр пропал, и сделают основной бывшую реплику, а оператор переставит на неё метку роли, и Service `rfrm-redis-cache` поведёт к ней. Удалённый под контроллер StatefulSet создаст заново, и тот вернётся репликой. Посмотрите на роли той же командой с `-L redisfailovers-role`.',
-          'The Sentinels notice that the primary is gone and promote the former replica, the operator moves the role label to it, and the Service `rfrm-redis-cache` starts leading there. The StatefulSet controller recreates the deleted pod, and it comes back as a replica. Look at the roles with the same command with `-L redisfailovers-role`.',
+          'The Sentinels notice that the primary is gone and promote the former replica, the operator moves the role label to it, and the `rfrm-redis-cache` Service starts pointing there. The StatefulSet controller recreates the deleted pod, and it comes back as a replica. Look at the roles with the same command with `-L redisfailovers-role`.',
         ),
       ],
       goals: [
@@ -178,13 +178,13 @@ export const redisCache: CozyLab = {
       body: [
         bi(
           'Сами, без подсказки команды, убедитесь, что по тому же адресу, что и раньше, теперь отвечает основной экземпляр, и для этого спросите у Redis его роль, как в части «Ключ в кэше», а потом прочитайте ключ `stock:42` с его значением. Цель засчитывается, когда в выводе есть и роль, и значение.',
-          'On your own, with no command given, make sure that the same address as before now answers as the primary, asking Redis for its role as in the part “A key in the cache”, and then read the key `stock:42` with its value. The goal counts once the output shows both the role and the value.',
+          'On your own, with no command given, make sure that the same address as before now responds as the primary, asking Redis for its role as in the part “A key in the cache”, and then read the `stock:42` key with its value. The goal counts once the output shows both the role and the value.',
         ),
       ],
       goals: [
         {
           id: 'survived',
-          text: bi('После переключения адрес rfrm-redis-cache отвечает как основной экземпляр, и ключ читается', 'After the failover the address `rfrm-redis-cache` answers as the primary, and the key reads'),
+          text: bi('После переключения адрес rfrm-redis-cache отвечает как основной экземпляр, и ключ читается', 'After the failover the address `rfrm-redis-cache` responds as the primary, and the key reads'),
           hint: bi('Подключитесь тем же клиентом и с тем же паролем в `REDISCLI_AUTH`, что в части «Ключ в кэше», спросите у Redis его роль и прочитайте ключ. Если ключ пропал, вспомните, на сколько секунд вы его записывали.', 'Connect with the same client and password as in the part “A key in the cache”, ask Redis for its role and read the key. If the key is gone, recall for how many seconds you wrote it.'),
           check: (f) => {
             const at = f.done.get('killed');

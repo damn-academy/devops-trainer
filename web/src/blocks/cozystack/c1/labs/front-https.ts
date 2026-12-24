@@ -2,7 +2,7 @@
 // lab-front-https): the learner turns on the ingress-nginx addon (Proxied,
 // with the frontend's name) and the cert-manager addon of cluster front,
 // gives the group front-workers the role ingress-nginx (the platform replaces
-// the group's machines with labelled ones), finds the controller pods on
+// the group's machines with labeled ones), finds the controller pods on
 // both workers, applies the training ClusterIssuer, writes Ingress `web`
 // with a `tls` section and the cert-manager annotation, checks the page with
 // the CA file, and at the end, without a ready command, sees what a user
@@ -203,17 +203,17 @@ export const frontHttps: CozyLab = {
       body: [
         bi(
           `Фронтенд нужно открыть тестировщикам по имени \`${FRONT_HOST}\`. В заготовке \`front-addons.yaml\` полный манифест кластера \`front\` из модуля 9 с добавленными дополнениями: впишите дополнение ingress-nginx в режиме Proxied с этим именем и дополнение cert-manager и отправьте файл командой \`kubectl apply -f front-addons.yaml\`. Контроллер ingress-nginx работает только на узлах с ролью \`ingress-nginx\`, а роль задаёт группа узлов. Группы узлов меняет только суперадминистратор тенанта, поэтому впишите роль в \`front-workers-role.yaml\`, выберите в списке над консолью \`dana@example.org\`, отправьте файл командой \`kubectl apply -f front-workers-role.yaml\` и вернитесь к \`erin@example.org\`.`,
-          `The frontend has to open for the testers under the name \`${FRONT_HOST}\`. The draft \`front-addons.yaml\` holds the complete manifest of cluster \`front\` from module 9 with the addons added: fill in the ingress-nginx addon in Proxied mode with this name and the cert-manager addon, and send the file with \`kubectl apply -f front-addons.yaml\`. The ingress-nginx controller runs only on nodes with the role \`ingress-nginx\`, and the node group sets the role. Only the tenant’s super-admin changes node groups, so fill in the role in \`front-workers-role.yaml\`, pick \`dana@example.org\` in the list above the console, send the file with \`kubectl apply -f front-workers-role.yaml\` and switch back to \`erin@example.org\`.`,
+          `The frontend has to open for the testers under the name \`${FRONT_HOST}\`. The draft \`front-addons.yaml\` holds the complete manifest of cluster \`front\` from module 9 with the addons added: fill in the ingress-nginx addon in Proxied mode with this name and the cert-manager addon, and send the file with \`kubectl apply -f front-addons.yaml\`. The ingress-nginx controller runs only on nodes with the \`ingress-nginx\` role, and the node group sets the role. Only the tenant’s super-admin changes node groups, so fill in the role in \`front-workers-role.yaml\`, pick \`dana@example.org\` in the list above the console, send the file with \`kubectl apply -f front-workers-role.yaml\` and switch back to \`erin@example.org\`.`,
         ),
         bi(
           'Роль меняет шаблон машин группы, поэтому платформа по одной заменяет машины `front-workers` новыми, уже с меткой роли, и поды фронтенда на это время переезжают. Следите за узлами кластера командой `kubectl --context front get nodes`, пока оба узла не станут Ready и у обоих в столбце `ROLES` не появится `ingress-nginx`: kubectl выводит в этом столбце роли из меток `node-role.kubernetes.io/<роль>`. Затем выведите Ingress тенанта командой `kubectl get ingress -n tenant-academy`: правило `kubernetes-front-ingress-nginx` передаёт запросы с этим именем в кластер `front`, не расшифровывая их.',
-          'The role changes the template of the group’s machines, so the platform replaces the machines of `front-workers` one by one with new ones that carry the role’s label, and the frontend pods move meanwhile. Watch the cluster’s nodes with `kubectl --context front get nodes` until both nodes are Ready and both show `ingress-nginx` in the `ROLES` column: kubectl fills this column with the roles from the labels `node-role.kubernetes.io/<role>`. Then list the tenant’s Ingresses with `kubectl get ingress -n tenant-academy`: the rule `kubernetes-front-ingress-nginx` passes requests for this name to cluster `front` without decrypting them.',
+          'The role changes the template of the group’s machines, so the platform replaces the machines of `front-workers` one by one with new ones that carry the role’s label, and the frontend pods move meanwhile. Watch the cluster’s nodes with `kubectl --context front get nodes` until both nodes are Ready and both show `ingress-nginx` in the `ROLES` column: kubectl fills this column with the roles from the labels `node-role.kubernetes.io/<role>`. Then list the tenant’s Ingresses with `kubectl get ingress -n tenant-academy`: the `kubernetes-front-ingress-nginx` rule passes requests for this name to the `front` cluster without decrypting them.',
         ),
       ],
       goals: [
         {
           id: 'addons',
-          text: bi('У кластера front включены ingress-nginx в режиме Proxied с именем фронтенда и cert-manager', 'Cluster `front` has ingress-nginx in Proxied mode with the frontend’s name and cert-manager turned on'),
+          text: bi('У кластера front включены ingress-nginx в режиме Proxied с именем фронтенда и cert-manager', 'The `front` Cluster has ingress-nginx in Proxied mode with the frontend’s name and cert-manager turned on'),
           hint: bi('Впишите значения в `front-addons.yaml` и наберите `kubectl apply -f front-addons.yaml` от имени администратора тенанта.', 'Fill in the values in `front-addons.yaml` and type `kubectl apply -f front-addons.yaml` as the tenant administrator.'),
           check: (f) => {
             const a = (app(f.c, 'Kubernetes', 'front')?.spec.addons ?? {}) as Addons;
@@ -223,7 +223,7 @@ export const frontHttps: CozyLab = {
         {
           id: 'role',
           text: bi('Оба узла front работают с ролью ingress-nginx', 'Both nodes of `front` run with the role ingress-nginx'),
-          hint: bi('Роль задаёт поле `roles` группы `front-workers`, а файл `front-workers-role.yaml` отправляет суперадминистратор `dana@example.org`. Замена машин занимает несколько минут; следите за узлами командой `kubectl --context front get nodes`: у новых узлов в столбце `ROLES` стоит `ingress-nginx`.', 'The group’s `roles` field sets the role, and the super-admin `dana@example.org` sends the file `front-workers-role.yaml`. Replacing the machines takes a few minutes; watch the nodes with `kubectl --context front get nodes`: the new nodes show `ingress-nginx` in the `ROLES` column.'),
+          hint: bi('Роль задаёт поле `roles` группы `front-workers`, а файл `front-workers-role.yaml` отправляет суперадминистратор `dana@example.org`. Замена машин занимает несколько минут; следите за узлами командой `kubectl --context front get nodes`: у новых узлов в столбце `ROLES` стоит `ingress-nginx`.', 'The group’s `roles` field sets the role, and the super-admin `dana@example.org` sends the `front-workers-role.yaml` file. Replacing the machines takes a few minutes; watch the nodes with `kubectl --context front get nodes`: the new nodes show `ingress-nginx` in the `ROLES` column.'),
           check: (f) => {
             const roles = (app(f.c, 'KubernetesNodes', 'front-workers')?.spec.roles ?? []) as string[];
             const nodes = (front(f.c)?.nodes ?? []).filter((n) => n.ready);
@@ -232,7 +232,7 @@ export const frontHttps: CozyLab = {
         },
         {
           id: 'passthrough',
-          text: bi('В тенанте найдено правило kubernetes-front-ingress-nginx', 'The rule `kubernetes-front-ingress-nginx` is found in the tenant'),
+          text: bi('В тенанте найдено правило kubernetes-front-ingress-nginx', 'You found the `kubernetes-front-ingress-nginx` rule in the tenant'),
           hint: bi('Наберите `kubectl get ingress -n tenant-academy`.', 'Type `kubectl get ingress -n tenant-academy`.'),
           check: (f) => !!typedOk(f.c, /\bget\s+(ingress(es)?|ing)\b/, ['kubernetes-front-ingress-nginx', FRONT_HOST]),
         },
@@ -245,11 +245,11 @@ export const frontHttps: CozyLab = {
       body: [
         bi(
           'Дальше команды идут в кластер `front` с ключом `--context front`: лабораторная добавила контекст `front` из файла `front.kubeconfig` в `~/.kube/config` терминала, рядом с контекстом платформы `management`, и `kubectl config get-contexts` покажет оба. Найдите поды контроллера командой `kubectl --context front get pods -n cozy-ingress-nginx -o wide`. Их создаёт DaemonSet, по одному на каждый узел с ролью. Затем примените ClusterIssuer, который платформенная команда подготовила для учебного центра сертификации, командой `kubectl --context front apply -f academy-ca-issuer.yaml`. ClusterIssuer `academy-ca` подписывает сертификаты ключом из Secret `academy-ca`, а файл `academy-ca.crt` в домашней папке — его открытая часть, по которой клиент проверит сертификат.',
-          'From here on commands go to cluster `front` with the flag `--context front`: the lab added the context `front` from the file `front.kubeconfig` to the terminal’s `~/.kube/config`, next to the platform’s context `management`, and `kubectl config get-contexts` shows both. Find the controller pods with `kubectl --context front get pods -n cozy-ingress-nginx -o wide`. A DaemonSet creates them, one on each node with the role. Then apply the ClusterIssuer the platform team prepared for the training certificate authority with `kubectl --context front apply -f academy-ca-issuer.yaml`. The ClusterIssuer `academy-ca` signs certificates with the key from the Secret `academy-ca`, and the file `academy-ca.crt` in the home folder is its public part, with which a client checks the certificate.',
+          'From here on commands go to the `front` cluster with the `--context front` flag: the lab added the `front` context from the `front.kubeconfig` file to the terminal’s `~/.kube/config`, next to the platform’s `management` context, and `kubectl config get-contexts` shows both. Find the controller pods with `kubectl --context front get pods -n cozy-ingress-nginx -o wide`. A DaemonSet creates them, one on each node with the role. Then apply the ClusterIssuer the platform team prepared for the training certificate authority with `kubectl --context front apply -f academy-ca-issuer.yaml`. The `academy-ca` ClusterIssuer signs certificates with the key from the `academy-ca` Secret, and the `academy-ca.crt` file in the home directory is its public part, with which a client checks the certificate.',
         ),
         bi(
           `Допишите заготовку \`web-ingress.yaml\`. Аннотация \`cert-manager.io/cluster-issuer\` связывает Ingress с ClusterIssuer: увидев её, cert-manager сам создаст Certificate для имён из раздела \`tls\` и положит ключ и сертификат в секрет \`front-tls\`, откуда их возьмёт ingress-nginx. Впишите \`academy-ca\`, имя фронтенда в разделе \`tls\` и в правиле, секрет \`front-tls\` и порт 80 Service \`web\`. Примените файл в кластере \`front\`, дождитесь, пока \`kubectl --context front get certificate\` покажет \`front-tls\` в состоянии True, и проверьте страницу: \`curl --cacert academy-ca.crt https://${FRONT_HOST}/\`. Без \`--cacert\` curl не доверится сертификату, потому что учебного центра нет в системном хранилище.`,
-          `Fill in the draft \`web-ingress.yaml\`. The annotation \`cert-manager.io/cluster-issuer\` ties the Ingress to the ClusterIssuer: when cert-manager sees it, it creates a Certificate for the names in the \`tls\` section and puts the key and the certificate into the secret \`front-tls\`, where ingress-nginx takes them. Fill in \`academy-ca\`, the frontend’s name in the \`tls\` section and in the rule, the secret \`front-tls\` and port 80 of Service \`web\`. Apply the file in cluster \`front\`, wait until \`kubectl --context front get certificate\` shows \`front-tls\` as True, and check the page: \`curl --cacert academy-ca.crt https://${FRONT_HOST}/\`. Without \`--cacert\` curl does not trust the certificate, because the training authority is not in the system store.`,
+          `Fill in the draft \`web-ingress.yaml\`. The \`cert-manager.io/cluster-issuer\` annotation ties the Ingress to the ClusterIssuer: when cert-manager sees it, it creates a Certificate for the names in the \`tls\` section and puts the key and the certificate into the \`front-tls\` secret, where ingress-nginx takes them. Fill in \`academy-ca\`, the frontend’s name in the \`tls\` section and in the rule, the \`front-tls\` secret and port 80 of Service \`web\`. Apply the file in the \`front\` cluster, wait until \`kubectl --context front get certificate\` shows \`front-tls\` as True, and check the page: \`curl --cacert academy-ca.crt https://${FRONT_HOST}/\`. Without \`--cacert\` curl does not trust the certificate, because the training authority is not in the system store.`,
         ),
       ],
       goals: [
@@ -264,13 +264,13 @@ export const frontHttps: CozyLab = {
         },
         {
           id: 'issuer',
-          text: bi('ClusterIssuer academy-ca готов', 'The ClusterIssuer `academy-ca` is ready'),
+          text: bi('ClusterIssuer academy-ca готов', 'The `academy-ca` ClusterIssuer is ready'),
           hint: bi('Наберите `kubectl --context front apply -f academy-ca-issuer.yaml`. Вид ClusterIssuer появляется в кластере вместе с дополнением cert-manager.', 'Type `kubectl --context front apply -f academy-ca-issuer.yaml`. The ClusterIssuer kind appears in the cluster together with the cert-manager addon.'),
           check: (f) => !!front(f.c)?.inside.clusterIssuers?.some((x) => x.name === 'academy-ca' && x.ready),
         },
         {
           id: 'ingress',
-          text: bi('Ingress web с разделом tls опубликован, сертификат front-tls выпущен', 'Ingress `web` with a `tls` section is published, the certificate `front-tls` is issued'),
+          text: bi('Ingress web с разделом tls опубликован, сертификат front-tls выпущен', 'The `web` Ingress with a `tls` section is published, the certificate `front-tls` is issued'),
           hint: bi('Впишите значения в `web-ingress.yaml`, наберите `kubectl --context front apply -f web-ingress.yaml` и проверьте `kubectl --context front get certificate`.', 'Fill in the values in `web-ingress.yaml`, type `kubectl --context front apply -f web-ingress.yaml` and check `kubectl --context front get certificate`.'),
           check: (f) => {
             const inside = front(f.c)?.inside;
@@ -283,7 +283,7 @@ export const frontHttps: CozyLab = {
         {
           id: 'page',
           text: bi('curl получил страницу фронтенда по HTTPS с проверкой сертификата', 'curl got the frontend’s page over HTTPS with the certificate checked'),
-          hint: bi(`Наберите \`curl --cacert academy-ca.crt https://${FRONT_HOST}/\`. Ответ, полученный с ключом \`-k\`, не считается, потому что с этим ключом curl не проверяет сертификат.`, `Type \`curl --cacert academy-ca.crt https://${FRONT_HOST}/\`. An answer received with \`-k\` does not count, because with this flag curl does not check the certificate.`),
+          hint: bi(`Наберите \`curl --cacert academy-ca.crt https://${FRONT_HOST}/\`. Ответ, полученный с ключом \`-k\`, не считается, потому что с этим ключом curl не проверяет сертификат.`, `Type \`curl --cacert academy-ca.crt https://${FRONT_HOST}/\`. A response received with \`-k\` does not count, because with this flag curl does not check the certificate.`),
           check: (f) => requests(f.c).some((r) => r.status === 200 && r.verified === true && fromPod(r.from)),
         },
       ],
@@ -295,14 +295,14 @@ export const frontHttps: CozyLab = {
       body: [
         bi(
           'Тестировщики спрашивают, что увидит пользователь, если фронтенд перестанет работать. Сделайте так, чтобы у фронтенда не осталось ни одного пода, получите ответ curl по его адресу, а затем верните два пода и убедитесь, что страница снова открывается. Готовых команд здесь нет.',
-          'The testers ask what a user will see if the frontend stops working. Leave the frontend with no pods at all, get curl’s answer at its address, then bring back two pods and make sure the page opens again. There are no ready commands here.',
+          'The testers ask what a user will see if the frontend stops working. Leave the frontend with no pods at all, get curl’s response at its address, then bring back two pods and make sure the page opens again. No commands are given here.',
         ),
       ],
       goals: [
         {
           id: 'zero',
-          text: bi('Без подов фронтенда ingress-nginx кластера front ответил 503', 'With no frontend pods the ingress-nginx of cluster `front` answered 503'),
-          hint: bi('Число подов задаёт поле `replicas` у Deployment; поменять его можно командой kubectl в кластере front. Потом повторите запрос curl к фронтенду.', 'The Deployment’s `replicas` field sets the number of pods; a kubectl command in cluster front changes it. Then repeat the curl request to the frontend.'),
+          text: bi('Без подов фронтенда ingress-nginx кластера front ответил 503', 'With no frontend pods the ingress-nginx of cluster `front` returned 503'),
+          hint: bi('Число подов задаёт поле `replicas` у Deployment; поменять его можно командой kubectl в кластере front. Потом повторите запрос curl к фронтенду.', 'The Deployment’s `replicas` field sets the number of pods; a kubectl command in the front cluster changes it. Then repeat the curl request to the frontend.'),
           check: (f) => {
             const at = f.done.get('page');
             return at !== undefined && requests(f.c).some((r) => r.status === 503 && r.from === `ingress-nginx ${CLUSTER}` && r.at >= Date.now() - (f.now - at));

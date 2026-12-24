@@ -117,11 +117,11 @@ export const changeApp: CozyLab = {
       body: [
         bi(
           `Вы работаете в терминале от имени \`erin@example.org\`, администратора тенанта academy. Команде нужно видеть, отвечает ли база во время правки, поэтому сначала запустите проверку, которая раз в секунду записывает в базу строку. Приложения подключаются к базе через Service \`postgres-orders-rw\`: он всегда ведёт к основному экземпляру, который принимает запись (подробно о Service базы рассказывает урок «Что видит команда при отказе основного экземпляра»). Проверка работает так же, как сервис заказов: от имени пользователя \`web\`, пароль которого уже выдан и лежит в переменной окружения \`PGPASSWORD\` терминала. Наберите \`${WRITER}\`. Строки попадут в отдельную пустую таблицу \`${TABLE}\` базы \`orders\`, так что таблицы с данными команды останутся нетронутыми.`,
-          `You work in the terminal as \`erin@example.org\`, the administrator of tenant academy. The team needs to see whether the database answers during the change, so first start a check that writes a row into the database once a second. Applications connect to the database through the Service \`postgres-orders-rw\`: it always leads to the primary, the instance that takes writes (the lesson “What the team sees when the primary fails” explains the database’s Services in detail). The check works as the order service does: as the user \`web\`, whose password is already minted and sits in the terminal’s environment variable \`PGPASSWORD\`. Type \`${WRITER}\`. The rows go into a separate empty table \`${TABLE}\` of the database \`orders\`, so the tables with the team’s data stay untouched.`,
+          `You work in the terminal as \`erin@example.org\`, the administrator of the academy tenant. The team needs to see whether the database responds during the change, so first start a check that writes a row into the database once a second. Applications connect to the database through the \`postgres-orders-rw\` Service: it always points to the primary, the instance that takes writes (the lesson “What the team sees when the primary fails” explains the database’s Services in detail). The check works as the order service does: as the \`web\` user, whose password is already minted and sits in the terminal’s environment variable \`PGPASSWORD\`. Type \`${WRITER}\`. The rows go into a separate empty table \`${TABLE}\` of the \`orders\` database, so the tables with the team’s data stay untouched.`,
         ),
         bi(
           'Команда `writer` работает в фоне, пока вы набираете другие команды. Каждую секунду она открывает новое подключение, как это делает приложение, записывает строку с номером попытки в таблицу `ticks` и запоминает ответ: `ok` с номером или текст ошибки клиента. Последние строки показывает команда `writer` без аргументов, а `watch writer` обновляет их каждые две секунды, пока вы не нажмёте Ctrl+C. Убедитесь, что номера после `ok` растут, и оставьте проверку работать.',
-          'The `writer` command runs in the background while you type other commands. Every second it opens a new connection, as an application does, writes a row with the attempt number into the table `ticks` and remembers the answer: `ok` with the number, or the client’s error text. The command `writer` without arguments shows the last lines, and `watch writer` refreshes them every two seconds until you press Ctrl+C. Make sure the numbers after `ok` grow, and leave the check running.',
+          'The `writer` command runs in the background while you type other commands. Every second it opens a new connection, as an application does, writes a row with the attempt number into the `ticks` table and remembers the response: `ok` with the number, or the client’s error text. The `writer` command without arguments shows the last lines, and `watch writer` refreshes them every two seconds until you press Ctrl+C. Make sure the numbers after `ok` grow, and leave the check running.',
         ),
       ],
       goals: [
@@ -140,7 +140,7 @@ export const changeApp: CozyLab = {
       body: [
         bi(
           'В домашней папке лежит заготовка `orders-change.yaml`: тот же заказ базы `orders`, что работает сейчас, но без размера тома и пресета. Откройте её командой `nano orders-change.yaml`, впишите том `4Gi` и пресет `t1.small`, следующий по размеру после нынешнего `t1.micro`, сохраните файл и примените его командой `kubectl apply -f orders-change.yaml`. Если kubectl напечатает предупреждение `missing the kubectl.kubernetes.io/last-applied-configuration annotation`, это не ошибка: объект создали не командой apply, и kubectl сообщает, что запишет эту аннотацию сейчас. По ней следующий apply узнает, какие поля вы применяли раньше, и удалит те из них, которых не будет в новом манифесте.',
-          'Your home folder has a draft, `orders-change.yaml`: the same order of the database `orders` that runs now, but without the volume size and the preset. Open it with `nano orders-change.yaml`, fill in the volume `4Gi` and the preset `t1.small`, the next size after the current `t1.micro`, save the file and apply it with `kubectl apply -f orders-change.yaml`. If kubectl prints the warning `missing the kubectl.kubernetes.io/last-applied-configuration annotation`, it is not an error: the object was not created with apply, and kubectl says it writes that annotation now. From it the next apply learns which fields you applied before, and removes those of them the new manifest lacks.',
+          'Your home directory has a draft, `orders-change.yaml`: the same order of the `orders` database that runs now, but without the volume size and the preset. Open it with `nano orders-change.yaml`, fill in the volume `4Gi` and the `t1.small` preset, the next size after the current `t1.micro`, save the file and apply it with `kubectl apply -f orders-change.yaml`. If kubectl prints the warning `missing the kubectl.kubernetes.io/last-applied-configuration annotation`, it is not an error: the object was not created with apply, and kubectl says it writes that annotation now. From it the next apply learns which fields you applied before, and removes those of them the new manifest lacks.',
         ),
         bi(
           'Следите за подами базы командой `kubectl get pods -n tenant-academy -l cnpg.io/cluster=postgres-orders -w`: отметьте, в каком порядке поды исчезают и появляются снова, и остановите наблюдение сочетанием Ctrl+C. Какой экземпляр сейчас основной, показывает столбец INSTANCEROLE, если добавить к той же команде ключ `-L cnpg.io/instanceRole`: объект Cluster оператора CloudNativePG администратору тенанта недоступен, а метку основному поду оператор ставит сам. Ход обновления видно по условиям приложения, за ними можно следить командой `kubectl get postgreses.apps.cozystack.io -n tenant-academy orders -w`. Размер томов покажет `kubectl get pvc -n tenant-academy postgres-orders-1 postgres-orders-2`: список всех заявок на тома администратору тенанта не дан, а заявку по имени он прочитать может. Дождитесь, пока READY и WORKLOADS снова станут True.',
@@ -151,7 +151,7 @@ export const changeApp: CozyLab = {
       goals: [
         {
           id: 'changed',
-          text: bi('База orders на t1.small с томами 4Gi и готова, а запись шла во время обновления', 'The database `orders` is on t1.small with 4Gi volumes and ready, and writes ran during the upgrade'),
+          text: bi('База orders на t1.small с томами 4Gi и готова, а запись шла во время обновления', 'The `orders` database is on t1.small with 4Gi volumes and ready, and writes ran during the upgrade'),
           hint: bi('Впишите в `orders-change.yaml` значения `size: 4Gi` и `resourcesPreset: t1.small`, наберите `kubectl apply -f orders-change.yaml` и дождитесь READY и WORKLOADS True.', 'Put `size: 4Gi` and `resourcesPreset: t1.small` into `orders-change.yaml`, type `kubectl apply -f orders-change.yaml` and wait for READY and WORKLOADS True.'),
           check: (f) => {
             const a = orders(f.c);
@@ -165,7 +165,7 @@ export const changeApp: CozyLab = {
         },
         {
           id: 'rolled-order',
-          text: bi('Найдено, какой экземпляр пересоздаётся последним', 'Found which instance is recreated last'),
+          text: bi('Найдено, какой экземпляр пересоздаётся последним', 'You found which instance is recreated last'),
           hint: bi('Ответьте на вопрос под текстом шага. Посмотрите, какой под был основным перед тем, как запись получила ошибки.', 'Answer the question below the step’s text. Look at which pod was the primary just before the writes got errors.'),
           check: () => answered(`${ID}/rolled-order`),
         },
@@ -202,21 +202,21 @@ export const changeApp: CozyLab = {
       body: [
         bi(
           'Эту задачу решите сами, без готовой команды. Отдел финансов попросил вернуть базе прежний том в 2 ГиБ. Попробуйте уменьшить том базы `orders` до `2Gi` и найдите, кто отклонил эту правку и каким сообщением. Учтите, что HelmRelease администратор тенанта не видит: что случилось с обновлением, рассказывают условия самого приложения и события пространства имён. Потом верните базу в рабочее состояние.',
-          'Solve this task yourself, with no command given. The finance department asked to give the database its old 2 GiB volume back. Try to shrink the volume of the database `orders` to `2Gi` and find who refused the change and with what message. Keep in mind that a tenant administrator does not see the HelmRelease: what happened to the upgrade is told by the conditions of the application itself and by the namespace’s events. Then bring the database back to a working state.',
+          'Solve this task yourself, with no command given. The finance department asked to give the database its old 2 GiB volume back. Try to shrink the volume of the `orders` database to `2Gi` and find who rejected the change and with what message. Keep in mind that a tenant administrator does not see the HelmRelease: what happened to the upgrade is told by the conditions of the application itself and by the namespace’s events. Then bring the database back to a working state.',
         ),
       ],
       goals: [
         {
           id: 'shrink-refused',
-          text: bi('Найден отказ при уменьшении тома', 'Found the refusal of a volume shrink'),
-          hint: bi('Отказ пришёл не от kubectl. Посмотрите условия приложения `orders` в формате YAML или JSON.', 'The refusal did not come from kubectl. Look at the conditions of the application `orders` as YAML or JSON.'),
+          text: bi('Найден отказ при уменьшении тома', 'You found the rejection of a volume shrink'),
+          hint: bi('Отказ пришёл не от kubectl. Посмотрите условия приложения `orders` в формате YAML или JSON.', 'The rejection did not come from kubectl. Look at the conditions of the `orders` application as YAML or JSON.'),
           answer: bi('Наберите `kubectl patch postgreses.apps.cozystack.io -n tenant-academy orders --type=merge -p \'{"spec":{"size":"2Gi"}}\'`, а через минуту `kubectl get postgreses.apps.cozystack.io -n tenant-academy orders -o yaml`.', 'Type `kubectl patch postgreses.apps.cozystack.io -n tenant-academy orders --type=merge -p \'{"spec":{"size":"2Gi"}}\'`, and a minute later `kubectl get postgreses.apps.cozystack.io -n tenant-academy orders -o yaml`.'),
           check: (f) => f.done.has('changed') && !!typedOk(f.c, /\bkubectl\b/, [SHRINK], WHO),
         },
         {
           id: 'restored',
-          text: bi('База снова Ready с томами 4Gi', 'The database is Ready again with 4Gi volumes'),
-          hint: bi('Отказ пришёл от проверки объекта Cluster. Чего она ждёт от поля size?', 'The refusal came from the check of the Cluster object. What does it expect of the size field?'),
+          text: bi('База снова в состоянии Ready с томами 4Gi', 'The database is Ready again with 4Gi volumes'),
+          hint: bi('Отказ пришёл от проверки объекта Cluster. Чего она ждёт от поля size?', 'The rejection came from the check of the Cluster object. What does it expect of the size field?'),
           check: (f) => {
             const a = orders(f.c);
             const pvcs = f.c.pvcs.filter((x) => x.ns === NS && /^postgres-orders-\d+$/.test(x.name));

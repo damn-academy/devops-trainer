@@ -81,7 +81,7 @@ export const lifecycleTask = (id: string, name: string, user: string): ExamTask 
     16,
     bi(
       `Команде нужна база PostgreSQL \`${name}\` в тенанте academy: два экземпляра на томах по \`2Gi\` и пользователь \`${user}\`, который будет администратором базы данных \`${name}\`. Когда база станет готова, данные перестанут помещаться: увеличьте её тома до \`3Gi\` и добавьте пользователя \`audit\`, который только читает базу данных \`${name}\`. Базу нельзя пересоздавать, а заказ меняйте полным манифестом или в консоли, чтобы не потерять уже заданных пользователей.`,
-      `The team needs a PostgreSQL database \`${name}\` in tenant academy: two instances on \`2Gi\` volumes and the user \`${user}\`, who will administer the database \`${name}\`. When the database is ready, the data stops fitting: grow its volumes to \`3Gi\` and add the user \`audit\`, who only reads the database \`${name}\`. The database must not be recreated, and change the order with a full manifest or in the console, so as not to lose the users already set.`,
+      `The team needs a PostgreSQL database \`${name}\` in the academy tenant: two instances on \`2Gi\` volumes and the \`${user}\` user, who will administer the \`${name}\` database. When the database is ready, the data stops fitting: grow its volumes to \`3Gi\` and add the \`audit\` user, who only reads the \`${name}\` database. The database must not be recreated, and change the order with a full manifest or in the console, so as not to lose the users already set.`,
     ),
     ['cozy.application', 'cozy.pg-users', 'cozy.resources-preset'],
     [
@@ -90,7 +90,7 @@ export const lifecycleTask = (id: string, name: string, user: string): ExamTask 
         const roles = (a?.spec.databases as Record<string, { roles?: { admin?: string[]; readonly?: string[] } }> | undefined)?.[name]?.roles;
         return !!a && Number(a.spec.replicas) === 2 && !!users(c)[user] && !!users(c).audit && !!roles?.admin?.includes(user) && !!roles?.readonly?.includes('audit');
       }, [
-        { if: (c) => !!pg(c) && !users(c)[user], say: bi(`У базы \`${name}\` нет пользователя \`${user}\`: если прошлую версию заказа применяли командой \`kubectl apply\`, а потом применили короткий манифест, \`kubectl apply\` убрал пользователей, которых в нём не было.`, `The database \`${name}\` has no user \`${user}\`: if the previous version of the order was applied with \`kubectl apply\` and then a short manifest was applied, \`kubectl apply\` removed the users it left out.`) },
+        { if: (c) => !!pg(c) && !users(c)[user], say: bi(`У базы \`${name}\` нет пользователя \`${user}\`: если прошлую версию заказа применяли командой \`kubectl apply\`, а потом применили короткий манифест, \`kubectl apply\` убрал пользователей, которых в нём не было.`, `The \`${name}\` database has no \`${user}\` user: if the previous version of the order was applied with \`kubectl apply\` and then a short manifest was applied, \`kubectl apply\` removed the users it left out.`) },
       ]),
       goal('pg-grown', bi('Тома обоих экземпляров выросли до `3Gi`, и база снова готова (Ready и `WorkloadsReady`).', 'The volumes of both instances grew to `3Gi`, and the database is Ready and `WorkloadsReady` again.'), (c) => ok(pg(c)) && pg(c)?.spec.size === '3Gi' && grown(c)),
     ],
@@ -106,15 +106,15 @@ export const clusterTask = (id: string, name: string): ExamTask => {
     id,
     16,
     bi(
-      `Фронтенду нужен собственный кластер Kubernetes \`${name}\` с группой рабочих узлов из двух машин \`u1.medium\`. Кластер займёт около 17 процессоров квоты тенанта. Группу узлов в Cozystack 1.8.0 заказывает только уровень \`super-admin\` тенанта, поэтому для неё переключитесь на роль \`dana@example.org\`. Когда кластер будет готов, разверните в его пространстве имён \`default\` Deployment \`web\` из двух подов с образом \`nginx:1.27\`.`,
-      `The frontend needs a Kubernetes cluster of its own, \`${name}\`, with a group of two \`u1.medium\` worker machines. The cluster takes about 17 CPUs of the tenant’s quota. In Cozystack 1.8.0 only the tenant’s \`super-admin\` level orders a node group, so switch to \`dana@example.org\` for it. When the cluster is ready, deploy Deployment \`web\` with two pods of the image \`nginx:1.27\` in its namespace \`default\`.`,
+      `Фронтенду нужен собственный кластер Kubernetes \`${name}\` с группой рабочих узлов из двух машин \`u1.medium\`. Кластер займёт около 17 процессоров квоты тенанта. Группу узлов в Cozystack 1.8.0 заказывает только уровень \`super-admin\` тенанта, поэтому для неё выберите в строке «Работать как» пользователя \`dana@example.org\`. Когда кластер будет готов, разверните в его пространстве имён \`default\` Deployment \`web\` из двух подов с образом \`nginx:1.27\`.`,
+      `The frontend needs a Kubernetes cluster of its own, \`${name}\`, with a group of two \`u1.medium\` worker machines. The cluster takes about 17 CPUs of the tenant’s quota. In Cozystack 1.8.0 only the tenant’s \`super-admin\` level orders a node group, so choose \`dana@example.org\` in the “Act as” list for it. When the cluster is ready, deploy Deployment \`web\` with two pods of the \`nginx:1.27\` image in its \`default\` namespace.`,
     ),
     ['cozy.tenant-kubernetes', 'cozy.kubernetes-nodes', 'cozy.cluster-kubeconfig'],
     [
-      goal('cluster', bi(`Кластер \`${name}\` готов, и в нём два готовых узла.`, `Cluster \`${name}\` is ready with two ready nodes.`), (c) => app(c, 'Kubernetes', name)?.ready?.status === 'True' && cl(c)?.controlPlane === 'Ready' && (cl(c)?.nodes.filter((n) => n.ready).length ?? 0) >= 2, [
-        { if: (c) => c.apps.some((a) => a.kind === 'KubernetesNodes' && a.ns === NS && a.spec.cluster === name && !a.name.startsWith(`${name}-`)), say: bi(`Группа узлов кластера должна называться \`${name}-<группа>\`, иначе чарт откажется её устанавливать.`, `A node group of the cluster must be named \`${name}-<group>\`, or the chart refuses to install it.`) },
+      goal('cluster', bi(`Кластер \`${name}\` готов, и в нём два готовых узла.`, `The \`${name}\` Cluster is ready with two ready nodes.`), (c) => app(c, 'Kubernetes', name)?.ready?.status === 'True' && cl(c)?.controlPlane === 'Ready' && (cl(c)?.nodes.filter((n) => n.ready).length ?? 0) >= 2, [
+        { if: (c) => c.apps.some((a) => a.kind === 'KubernetesNodes' && a.ns === NS && a.spec.cluster === name && !a.name.startsWith(`${name}-`)), say: bi(`Группа узлов кластера должна называться \`${name}-<группа>\`, иначе чарт откажется её устанавливать.`, `A node group of the cluster must be named \`${name}-<group>\`, or the chart fails to install it.`) },
       ]),
-      goal('web', bi('В пространстве имён `default` кластера работает Deployment `web` из двух готовых подов.', 'Deployment `web` with two ready pods runs in the cluster’s namespace `default`.'), (c) => !!cl(c)?.inside.deployments.some((d) => d.name === 'web' && d.ns === 'default' && d.ready >= 2)),
+      goal('web', bi('В пространстве имён `default` кластера работает Deployment `web` из двух готовых подов.', 'The `web` Deployment with two ready pods runs in the cluster’s `default` namespace.'), (c) => !!cl(c)?.inside.deployments.some((d) => d.name === 'web' && d.ns === 'default' && d.ready >= 2)),
     ],
     { critical: true, pool: 'cluster' },
   );
@@ -127,11 +127,11 @@ export const redisTask = (id: string, name: string, key: string): ExamTask => re
   5,
   bi(
     `Сервису нужен кэш Redis \`${name}\` из двух экземпляров данных. Когда он будет готов, запишите в него ключ \`${key}\` клиентом \`redis-cli\` с паролем из секрета приложения.`,
-    `The service needs a Redis cache \`${name}\` with two data instances. When it is ready, write the key \`${key}\` into it with the client \`redis-cli\`, using the password from the application’s secret.`,
+    `The service needs a Redis cache \`${name}\` with two data instances. When it is ready, write the \`${key}\` key into it with the client \`redis-cli\`, using the password from the application’s secret.`,
   ),
   ['cozy.redis-sentinel', 'cozy.app-credentials-secret'],
   [
-    goal('redis', bi(`Redis \`${name}\` из двух экземпляров готов, и в нём есть ключ \`${key}\`.`, `Redis \`${name}\` with two instances is ready and holds the key \`${key}\`.`), (c) =>
+    goal('redis', bi(`Redis \`${name}\` из двух экземпляров готов, и в нём есть ключ \`${key}\`.`, `Redis \`${name}\` with two instances is ready and holds the \`${key}\` key.`), (c) =>
       ok(app(c, 'Redis', name)) && Number(app(c, 'Redis', name)!.spec.replicas) === 2 &&
       Object.entries(c.clients?.redis ?? {}).some(([k, v]) => k.startsWith(`${NS}/`) && new RegExp(`/(redis-)?${name}$`).test(k) && key in v)),
   ],
@@ -149,11 +149,11 @@ export const kafkaTask = (id: string, name: string, days: number): ExamTask => {
     10,
     bi(
       `Службе аудита нужна очередь Kafka \`${name}\` с топиком \`audit\` из трёх партиций (partitions) с тремя репликами (replicas), в котором события хранятся ${daysRu} и потом удаляются. Как задать срок хранения топика, в курсе не разбиралось: найдите поле в схеме приложения Kafka командой \`kubectl explain\`, а нужный параметр — в документации Kafka (срок задаётся в миллисекундах). Приложение должно перейти в состояние Ready.`,
-      `The audit service needs a Kafka queue \`${name}\` with the topic \`audit\` of three partitions with three replicas, which keeps events for ${daysEn} and then deletes them. The course did not cover how to set a topic’s retention: find the field in the Kafka application schema with \`kubectl explain\`, and the parameter in the Kafka documentation (the period is set in milliseconds). The application must become Ready.`,
+      `The audit service needs a Kafka queue \`${name}\` with the \`audit\` topic of three partitions with three replicas, which keeps events for ${daysEn} and then deletes them. The course did not cover how to set a topic’s retention: find the field in the Kafka application schema with \`kubectl explain\`, and the parameter in the Kafka documentation (the period is set in milliseconds). The application must become Ready.`,
     ),
     ['cozy.kafka', 'cozy.kafka-partition'],
     [
-      goal('topic', bi(`В Kafka \`${name}\` есть топик \`audit\` (три партиции, три реплики) со сроком хранения ${daysRu}, и приложение готово.`, `Kafka \`${name}\` has the topic \`audit\` (three partitions, three replicas) with a retention of ${daysEn}, and the application is ready.`), (c) => {
+      goal('topic', bi(`В Kafka \`${name}\` есть топик \`audit\` (три партиции, три реплики) со сроком хранения ${daysRu}, и приложение готово.`, `The \`${name}\` Kafka has the \`audit\` topic (three partitions, three replicas) with a retention of ${daysEn}, and the application is ready.`), (c) => {
         const a = app(c, 'Kafka', name);
         const t = ((a?.spec.topics as { name: string; partitions?: number; replicas?: number; config?: Record<string, unknown> }[] | undefined) ?? []).find((x) => x.name === 'audit');
         return ok(a) && !!t && Number(t.partitions) === 3 && Number(t.replicas) === 3 && String(t.config?.['retention.ms']) === ms;
@@ -172,15 +172,15 @@ export const vmTask = (id: string, disk: string, vm: string): ExamTask => {
     id,
     13,
     bi(
-      `Старой программе расчёта нужна виртуальная машина. Создайте диск \`${disk}\` размером \`1Gi\` из образа CirrOS по ссылке \`${CIRROS}\` в классе хранения, который позволит машине пережить обслуживание узла, и машину \`${vm}\` с типом экземпляра \`u1.small\`, профилем \`cirros\` и этим диском. Машина должна работать на одном из узлов.`,
-      `The old billing program needs a virtual machine. Create the \`1Gi\` disk \`${disk}\` from the CirrOS image at \`${CIRROS}\` in the storage class that lets a machine survive node maintenance, and the machine \`${vm}\` with instance type \`u1.small\`, profile \`cirros\` and this disk. The machine must run on one of the nodes.`,
+      `Старой программе расчёта нужна виртуальная машина. Создайте диск \`${disk}\` размером \`1Gi\` из образа CirrOS по ссылке \`${CIRROS}\` в классе хранения, с которым машина продолжит работать при обслуживании узла, и машину \`${vm}\` с типом экземпляра \`u1.small\`, профилем \`cirros\` и этим диском. Машина должна работать на одном из узлов.`,
+      `The old billing program needs a virtual machine. Create the \`1Gi\` the \`${disk}\` disk from the CirrOS image at \`${CIRROS}\` in the storage class that lets a machine survive node maintenance, and the \`${vm}\` machine with instance type \`u1.small\`, the \`cirros\` profile and this disk. The machine must run on one of the nodes.`,
     ),
     ['cozy.vmdisk', 'cozy.vminstance', 'cozy.storage-class-local-replicated'],
     [
-      goal('disk', bi(`Диск \`${disk}\` в классе \`replicated\` наполнен и готов.`, `Disk \`${disk}\` in class \`replicated\` is filled and ready.`), (c) => ok(d(c)) && ((d(c)?.spec.storageClass as string | undefined) || 'replicated') === 'replicated', [
+      goal('disk', bi(`Диск \`${disk}\` в классе \`replicated\` наполнен и готов.`, `Disk \`${disk}\` in the \`replicated\` class is filled and ready.`), (c) => ok(d(c)) && ((d(c)?.spec.storageClass as string | undefined) || 'replicated') === 'replicated', [
         { if: (c) => d(c)?.spec.storageClass === 'local', say: bi('Диск в классе `local` лежит на одном узле, и машина не сможет уйти с него живой миграцией.', 'A disk in the `local` class sits on one node, and the machine cannot leave it by live migration.') },
       ]),
-      goal('vm', bi(`Машина \`${vm}\` с типом \`u1.small\` и диском \`${disk}\` готова и работает.`, `Machine \`${vm}\` with type \`u1.small\` and disk \`${disk}\` is ready and running.`), (c) => {
+      goal('vm', bi(`Машина \`${vm}\` с типом \`u1.small\` и диском \`${disk}\` готова и работает.`, `Machine \`${vm}\` with the \`u1.small\` type and the \`${disk}\` disk is ready and running.`), (c) => {
         const a = m(c);
         const v = c.vms.find((x) => x.name === vm && x.ns === NS);
         return ok(a) && a!.spec.instanceType === 'u1.small' && ((a!.spec.disks as { name?: string }[] | undefined) ?? []).some((x) => x.name === disk) && v?.phase === 'Running' && !!v.node;
@@ -219,7 +219,7 @@ export const backupTask = (id: string, name: string): ExamTask => real(
   8,
   bi(
     `Перед обновлением сервиса нужна резервная копия базы. Закажите Postgres \`${name}\` из одного экземпляра так, чтобы его резервные копии уходили в системный бакет платформы, и закажите разовую резервную копию по классу \`cozy-default\`. Резервная копия должна быть готова.`,
-    `Before the service is upgraded, the database needs a backup. Order Postgres \`${name}\` with one instance so that its backups go to the platform’s system bucket, and order a one-off backup with the class \`cozy-default\`. The backup must be ready.`,
+    `Before the service is upgraded, the database needs a backup. Order Postgres \`${name}\` with one instance so that its backups go to the platform’s system bucket, and order a one-off backup with the \`cozy-default\` class. The backup must be ready.`,
   ),
   ['cozy.backup-class', 'cozy.backup-job', 'cozy.wal-archive'],
   [
@@ -237,7 +237,7 @@ const alertTask: ExamTask = real(
   8,
   bi(
     'Команда хочет убедиться, что узнает о заторе в базе раньше пользователей. Смоделируйте в любой базе Postgres тенанта забытую транзакцию, за блокировкой которой встают в очередь сотни клиентов команды `load`, и дождитесь, пока в Alerta тенанта сработает правило CloudNativePG BackendsWaiting. Учтите, что правило срабатывает, когда ждут больше 300 соединений, а база по умолчанию принимает только 100.',
-    'The team wants to make sure it learns about a jam in a database before the users do. In any Postgres database of the tenant, model a forgotten transaction behind whose lock hundreds of clients of the command `load` queue up, and wait until the CloudNativePG rule BackendsWaiting fires in the tenant’s Alerta. Keep in mind that the rule fires when more than 300 connections wait, while the database accepts only 100 by default.',
+    'The team wants to make sure it learns about a jam in a database before the users do. In any Postgres database of the tenant, model a forgotten transaction behind whose lock hundreds of clients of the `load` command queue up, and wait until the CloudNativePG rule BackendsWaiting fires in the tenant’s Alerta. Keep in mind that the rule fires when more than 300 connections wait, while the database accepts only 100 by default.',
   ),
   ['cozy.alert-rule', 'cozy.alerta', 'cozy.tenant-monitoring'],
   [goal('fired', bi('На базе тенанта сработало правило BackendsWaiting.', 'The rule BackendsWaiting fired on a database of the tenant.'), (c) => !!c.alerts?.some((a) => a.ns === NS && a.rule === 'BackendsWaiting' && !!a.firedAt))],
@@ -256,11 +256,11 @@ const revokedTask: ExamTask = real(
   8,
   bi(
     'Сервис внезапно перестал входить в базу. Смоделируйте этот сбой и устраните его: закажите Postgres с пользователем, выдайте ему пароль, войдите с ним, затем отзовите пароль и убедитесь, что вход получает отказ. Найдите этот отказ в журналах базы в консоли и верните пользователю вход новым паролем.',
-    'The service suddenly stopped signing in to the database. Model this failure and fix it: order a Postgres with a user, mint a password for the user, sign in with it, then revoke the password and make sure a sign-in is refused. Find the refusal in the database’s logs in the console and give the user sign-in back with a new password.',
+    'The service suddenly stopped signing in to the database. Model this failure and fix it: order a Postgres with a user, mint a password for the user, sign in with it, then revoke the password and make sure a sign-in is rejected. Find the rejection in the database’s logs in the console and give the user sign-in back with a new password.',
   ),
   ['cozy.credential', 'cozy.console-logs'],
   [
-    goal('refused', bi('Пароль пользователя Postgres отозван, вход с ним получил отказ, а с новым паролем вход снова прошёл.', 'A Postgres user’s password was revoked, a sign-in with it was refused, and a sign-in with a new password went through again.'), (c) =>
+    goal('refused', bi('Пароль пользователя Postgres отозван, вход с ним получил отказ, а с новым паролем вход снова прошёл.', 'A Postgres user’s password was revoked, a sign-in with it was rejected, and a sign-in with a new password went through again.'), (c) =>
       !!c.credentials?.some((x) => x.ns === NS && x.state === 'Minted' && okThenRefusedThenOk(x.connections))),
     goal('logs', bi('Вы открыли журналы тенанта в консоли.', 'You opened the tenant’s logs in the console.'), (c) => !!c.logs?.some((l) => l.ns === NS)),
   ],
@@ -279,7 +279,7 @@ const EXAM_QUIZ: QuizItem[] = [
     options(
       [bi('Исправляет значения, о которых говорит проверка, и ждёт повторной установки', 'Fixes the values the check names and waits for the install to be retried'), bi('Helm-контроллер сам повторяет установку, когда значения приложения изменились, поэтому пересоздавать ничего не нужно.', 'The Helm controller retries the install by itself once the application’s values change, so nothing has to be recreated.')],
       [bi('Удаляет HelmRelease, чтобы платформа создала его заново', 'Deletes the HelmRelease so that the platform creates it again'), bi('HelmRelease роли тенанта не видят, и удалять его нечем; причина при этом в значениях, а не в самом релизе.', 'The tenant roles cannot see the HelmRelease, so there is nothing to delete it with; and the cause is in the values, not in the release itself.')],
-      [bi('Просит родительский тенант увеличить квоту для Redis', 'Asks the parent tenant to raise the quota for Redis'), bi('Нехватку квоты показало бы событие FailedCreate с `exceeded quota`, а здесь отказала проверка чарта.', 'A short quota would show as a FailedCreate event with `exceeded quota`, while here a chart check refused.')],
+      [bi('Просит родительский тенант увеличить квоту для Redis', 'Asks the parent tenant to raise the quota for Redis'), bi('Нехватку квоты показало бы событие FailedCreate с `exceeded quota`, а здесь отказала проверка чарта.', 'A quota that is too small would show as a FailedCreate event with `exceeded quota`, while here a chart check rejected.')],
     ),
     ['cozy.app-conditions', 'cozy.not-ready-causes'],
   ),
@@ -287,7 +287,7 @@ const EXAM_QUIZ: QuizItem[] = [
     'cozy.q.c1-exam-bucket-green',
     bi(
       'Консоль показывает бакет `invoices` зелёным: `Ready` стоит True. Но `WorkloadsReady` остаётся False, а в событиях BucketClaim написано, что класса бакетов нет. Что делает команда?',
-      'The console shows the bucket `invoices` as green: `Ready` is True. But `WorkloadsReady` stays False, and the BucketClaim’s events say that the bucket class does not exist. What does the team do?',
+      'The console shows the `invoices` bucket as green: `Ready` is True. But `WorkloadsReady` stays False, and the BucketClaim’s events say that the bucket class does not exist. What does the team do?',
     ),
     options(
       [bi('Передаёт текст события платформенной команде, потому что хранилище включает родительский тенант', 'Passes the event text to the platform team, because the parent tenant turns the storage on'), bi('Чарт бакета установился, но службы, от которой он зависит, в тенанте нет, а включить её команда сама не может.', 'The bucket’s chart installed, but the service it depends on is missing from the tenant, and the team cannot turn it on itself.')],
@@ -300,7 +300,7 @@ const EXAM_QUIZ: QuizItem[] = [
     'cozy.q.c1-exam-third-replica',
     bi(
       'Базе `ledger` из двух экземпляров нужен третий, и администратор меняет в консоли `replicas` с 2 на 3. Что произойдёт с базой?',
-      'The database `ledger` with two instances needs a third one, and the administrator changes `replicas` from 2 to 3 in the console. What happens to the database?',
+      'The `ledger` database with two instances needs a third one, and the administrator changes `replicas` from 2 to 3 in the console. What happens to the database?',
     ),
     options(
       [bi('CloudNativePG добавит реплику к работающему кластеру, и данные останутся', 'CloudNativePG adds a replica to the running cluster, and the data stays'), bi('Число экземпляров меняется на месте: новый экземпляр копирует данные с основного и становится репликой.', 'The number of instances changes in place: the new instance copies the data from the primary and becomes a replica.')],
@@ -313,12 +313,12 @@ const EXAM_QUIZ: QuizItem[] = [
     'cozy.q.c1-exam-bigger-preset',
     bi(
       'Команда сменила пресет базы `ledger` на больший, а в квоте тенанта почти не осталось места. Где она увидит, что изменение не прошло?',
-      'The team switched the database `ledger` to a bigger preset, while the tenant’s quota has almost no room left. Where does it see that the change did not go through?',
+      'The team switched the `ledger` database to a bigger preset, while the tenant’s quota has almost no room left. Where does it see that the change did not go through?',
     ),
     options(
-      [bi('В событиях: FailedCreate с `exceeded quota` у подов или у задания проверки', 'In the events: FailedCreate with `exceeded quota` on the pods or the preflight Job'), bi('Заказ принимается, а отказ приходит от квоты, когда контроллер пытается создать под или задание проверки перед обновлением.', 'The order is accepted, and the refusal comes from the quota when a controller tries to create a pod or the preflight Job before the upgrade.')],
-      [bi('API сразу откажет при отправке заказа с ошибкой квоты', 'The API refuses right away when the order is sent, with a quota error'), bi('Квота считает поды и тома, а не заказ приложения, поэтому сам заказ проходит.', 'The quota counts pods and volumes, not the application order, so the order itself goes through.')],
-      [bi('Нигде: платформа сама вернёт прежний пресет', 'Nowhere: the platform switches back to the old preset by itself'), bi('Платформа значения заказа не откатывает; отказ виден в событиях, пока команда не освободит место.', 'The platform does not roll back the order’s values; the refusal shows in the events until the team frees room.')],
+      [bi('В событиях: FailedCreate с `exceeded quota` у подов или у задания проверки', 'In the events: FailedCreate with `exceeded quota` on the pods or the preflight Job'), bi('Заказ принимается, а отказ приходит от квоты, когда контроллер пытается создать под или задание проверки перед обновлением.', 'The order is accepted, and the rejection comes from the quota when a controller tries to create a pod or the preflight Job before the upgrade.')],
+      [bi('API сразу откажет при отправке заказа с ошибкой квоты', 'The API rejects right away when the order is sent, with a quota error'), bi('Квота считает поды и тома, а не заказ приложения, поэтому сам заказ проходит.', 'The quota counts pods and volumes, not the application order, so the order itself goes through.')],
+      [bi('Нигде: платформа сама вернёт прежний пресет', 'Nowhere: the platform switches back to the old preset by itself'), bi('Платформа значения заказа не откатывает; отказ виден в событиях, пока команда не освободит место.', 'The platform does not roll back the order’s values; the rejection shows in the events until the team frees room.')],
     ),
     ['cozy.resources-preset', 'cozy.tenant-quota'],
   ),
@@ -326,11 +326,11 @@ const EXAM_QUIZ: QuizItem[] = [
     'cozy.q.c1-exam-no-workers',
     bi(
       'Администратор тенанта (уровень `admin`) заказал приложение Kubernetes `shop`, и control plane уже готов, но `kubectl get nodes` в новом кластере ничего не показывает. Что нужно сделать?',
-      'A tenant administrator (level `admin`) ordered the Kubernetes application `shop`, and the control plane is ready, but `kubectl get nodes` in the new cluster shows nothing. What has to be done?',
+      'A tenant administrator (the `admin` level) ordered the Kubernetes application `shop`, and the control plane is ready, but `kubectl get nodes` in the new cluster shows nothing. What has to be done?',
     ),
     options(
-      [bi('Попросить суперадминистратора тенанта заказать группу узлов `shop-<имя>`', 'Ask the tenant’s super-admin to order a node group `shop-<name>`'), bi('Рабочие узлы даёт отдельное приложение KubernetesNodes, и создавать его может только уровень `super-admin`.', 'Worker nodes come from a separate KubernetesNodes application, and only the `super-admin` level may create it.')],
-      [bi('Дописать в приложение `shop` раздел `nodeGroups` с числом узлов', 'Add a `nodeGroups` section with a node count to the application `shop`'), bi('В Cozystack 1.8 группы узлов задаются не в приложении кластера, а отдельными приложениями KubernetesNodes.', 'In Cozystack 1.8 node groups are not set in the cluster application but as separate KubernetesNodes applications.')],
+      [bi('Попросить суперадминистратора тенанта заказать группу узлов `shop-<имя>`', 'Ask the tenant’s super-admin to order a node group `shop-<name>`'), bi('Рабочие узлы даёт отдельное приложение KubernetesNodes, и создавать его может только уровень `super-admin`.', 'Worker nodes come from a separate KubernetesNodes application, and only the `super-admin` access level may create it.')],
+      [bi('Дописать в приложение `shop` раздел `nodeGroups` с числом узлов', 'Add a `nodeGroups` section with a node count to the `shop` application'), bi('В Cozystack 1.8 группы узлов задаются не в приложении кластера, а отдельными приложениями KubernetesNodes.', 'In Cozystack 1.8 node groups are not set in the cluster application but as separate KubernetesNodes applications.')],
       [bi('Подождать, пока cluster-autoscaler сам создаст группу узлов', 'Wait until the cluster autoscaler creates a node group by itself'), bi('cluster-autoscaler выбирает число машин внутри существующей группы, а саму группу не создаёт.', 'The cluster autoscaler picks the number of machines inside an existing group and does not create the group itself.')],
     ),
     ['cozy.kubernetes-nodes', 'cozy.access-level'],
@@ -339,12 +339,12 @@ const EXAM_QUIZ: QuizItem[] = [
     'cozy.q.c1-exam-svc-kubeconfig',
     bi(
       'Разработчик взял из секрета `kubernetes-shop-admin-kubeconfig` файл `super-admin.svc`, и kubectl на его ноутбуке не может подключиться к кластеру. Почему?',
-      'A developer took the file `super-admin.svc` from the secret `kubernetes-shop-admin-kubeconfig`, and kubectl on their laptop cannot connect to the cluster. Why?',
+      'A developer took the `super-admin.svc` file from the `kubernetes-shop-admin-kubeconfig` secret, and kubectl on their laptop cannot connect to the cluster. Why?',
     ),
     options(
-      [bi('Файлы `.svc` ведут к внутреннему адресу Service в кластере платформы', 'The `.svc` files lead to the internal address of a Service in the platform cluster'), bi('Они нужны программам, которые работают в самом кластере платформы; с ноутбука подключаются по файлу `.conf`, который ведёт к внешнему адресу.', 'They are meant for programs that run in the platform cluster itself; from a laptop you connect with a `.conf` file, which leads to the external address.')],
-      [bi('Файл `.svc` действует только час после создания кластера', 'The `.svc` file is valid only for an hour after the cluster is created'), bi('Срок у файлов секрета не ограничен часом; дело в адресе, к которому ведёт файл.', 'The files of the secret are not limited to an hour; the cause is the address the file leads to.')],
-      [bi('Файлы `.svc` может использовать только суперадминистратор тенанта', 'Only the tenant’s super-admin may use the `.svc` files'), bi('Все файлы секрета дают одни и те же права, а различаются адресом API-сервера.', 'All files of the secret grant the same rights and differ in the API server address.')],
+      [bi('Файлы `.svc` ведут к внутреннему адресу Service в кластере платформы', 'The `.svc` files point to the internal address of a Service in the platform cluster'), bi('Файлы `.svc` нужны программам, которые работают в самом кластере платформы; с ноутбука подключаются по файлу `.conf`, который ведёт к внешнему адресу.', 'The `.svc` files are meant for programs that run in the platform cluster itself; from a laptop you connect with a `.conf` file, which points to the external address.')],
+      [bi('Файл `.svc` действует только час после создания кластера', 'The `.svc` file is valid only for an hour after the cluster is created'), bi('Срок у файлов секрета не ограничен часом; дело в адресе, к которому ведёт файл.', 'The files of the secret are not limited to an hour; the cause is the address the file points to.')],
+      [bi('Файлы `.svc` может использовать только суперадминистратор тенанта', 'Only the tenant’s super-admin may use the `.svc` files'), bi('Все файлы секрета дают одни и те же права, а различаются адресом API-сервера.', 'All files of the secret grant the same permissions and differ in the API server address.')],
     ),
     ['cozy.cluster-kubeconfig'],
   ),
@@ -352,12 +352,12 @@ const EXAM_QUIZ: QuizItem[] = [
     'cozy.q.c1-exam-flux-tenant',
     bi(
       'Kustomization `platform` применяет папку в API-сервер платформы по kubeconfig учётной записи `flux` с ролью `cozy:tenant:admin`. Коллега положил в эту папку манифест дочернего тенанта. Что случится?',
-      'The Kustomization `platform` applies its folder to the platform’s API server with the kubeconfig of the account `flux`, which has the role `cozy:tenant:admin`. A colleague put the manifest of a child tenant into this folder. What happens?',
+      'The `platform` Kustomization applies its directory to the platform’s API server with the kubeconfig of the `flux` account, which has the `cozy:tenant:admin` role. A colleague put the manifest of a child tenant into this directory. What happens?',
     ),
     options(
-      [bi('Kustomization не станет Ready: роль `admin` не разрешает создавать тенанты', 'The Kustomization does not become Ready: the `admin` role does not allow creating tenants'), bi('Flux заказывает от имени своей учётной записи, а дочерние тенанты создаёт только уровень `super-admin`.', 'Flux orders on behalf of its account, and only the `super-admin` level creates child tenants.')],
-      [bi('Flux создаст тенант, потому что применяет всё, что лежит в Git', 'Flux creates the tenant, because it applies everything in Git'), bi('Flux ограничен правами учётной записи из kubeconfig, а у роли `admin` прав на тенанты нет.', 'Flux is limited by the rights of the account in the kubeconfig, and the `admin` role has no rights on tenants.')],
-      [bi('Flux пропустит манифест, а остальные объекты папки применит без ошибок', 'Flux skips the manifest and applies the rest of the folder without errors'), bi('Отказ API делает всю сверку неуспешной, и Kustomization показывает его в своём состоянии.', 'The API’s refusal makes the whole reconciliation fail, and the Kustomization shows it in its state.')],
+      [bi('Kustomization не станет Ready: роль `admin` не разрешает создавать тенанты', 'The Kustomization does not become Ready: the `admin` role does not allow creating tenants'), bi('Flux заказывает от имени своей учётной записи, а дочерние тенанты создаёт только уровень `super-admin`.', 'Flux orders on behalf of its account, and only the `super-admin` access level creates child tenants.')],
+      [bi('Flux создаст тенант, потому что применяет всё, что лежит в Git', 'Flux creates the tenant, because it applies everything in Git'), bi('Flux ограничен правами учётной записи из kubeconfig, а у роли `admin` прав на тенанты нет.', 'Flux is limited by the permissions of the account in the kubeconfig, and the `admin` role has no permissions on tenants.')],
+      [bi('Flux пропустит манифест, а остальные объекты папки применит без ошибок', 'Flux skips the manifest and applies the rest of the directory without errors'), bi('Отказ API делает всю сверку неуспешной, и Kustomization показывает его в своём состоянии.', 'The API’s rejection makes the whole reconciliation fail, and the Kustomization shows it in its state.')],
     ),
     ['cozy.platform-from-git', 'cozy.access-level'],
   ),
@@ -365,7 +365,7 @@ const EXAM_QUIZ: QuizItem[] = [
     'cozy.q.c1-exam-secret-git',
     bi(
       'Всё, что работает в кластере `shop`, описано в Git. Сервису фронтенда нужен пароль базы `ledger`. Как его передают?',
-      'Everything that runs in cluster `shop` is described in Git. The frontend service needs the password of the database `ledger`. How is it passed on?',
+      'Everything that runs in the `shop` cluster is described in Git. The frontend service needs the password of the `ledger` database. How is it passed on?',
     ),
     options(
       [bi('Выдают через Credentials API и кладут в Secret кластера, не записывая в Git', 'Mint it through the Credentials API and put it into a Secret of the cluster, never into Git'), bi('Пароль в Git увидит каждый, кто читает репозиторий, и он останется в его истории даже после отзыва.', 'A password in Git is visible to everyone who reads the repository, and it stays in its history even after it is revoked.')],
@@ -378,10 +378,10 @@ const EXAM_QUIZ: QuizItem[] = [
     'cozy.q.c1-exam-new-disk',
     bi(
       'Машине `ledger-vm` добавили второй диск `data`, и у VirtualMachine появилось условие RestartRequired. Что нужно, чтобы гостевая система увидела диск?',
-      'A second disk `data` was added to the machine `ledger-vm`, and the VirtualMachine got the RestartRequired condition. What is needed for the guest to see the disk?',
+      'A second disk `data` was added to the `ledger-vm` machine, and the VirtualMachine got the RestartRequired condition. What is needed for the guest to see the disk?',
     ),
     options(
-      [bi('Перезапустить машину кнопкой Restart или `virtctl restart`', 'Restart the machine with the Restart button or `virtctl restart`'), bi('Список дисков гостевая система читает только при загрузке, поэтому изменение ждёт перезапуска.', 'The guest reads the disk list only at boot, so the change waits for a restart.')],
+      [bi('Перезапустить машину кнопкой «Restart» или `virtctl restart`', 'Restart the machine with the Restart button or `virtctl restart`'), bi('Список дисков гостевая система читает только при загрузке, поэтому изменение ждёт перезапуска.', 'The guest reads the disk list only at boot, so the change waits for a restart.')],
       [bi('Ничего: LiveUpdate подключит диск живой миграцией', 'Nothing: LiveUpdate attaches the disk by live migration'), bi('Живая миграция доносит память и процессоры, а диски ждут загрузки, о чём и говорит RestartRequired.', 'Live migration carries memory and CPUs, while disks wait for a boot, which is what RestartRequired says.')],
       [bi('Пересоздать машину из образа вместе с системным диском', 'Recreate the machine from the image together with the system disk'), bi('Пересоздавать системный диск не нужно, достаточно перезапуска.', 'There is no need to recreate the system disk; a restart is enough.')],
     ),
@@ -391,7 +391,7 @@ const EXAM_QUIZ: QuizItem[] = [
     'cozy.q.c1-exam-seed-no-restart',
     bi(
       'Команда дописала в `cloudInit` машины `ledger-vm` новый файл и сменила `cloudInitSeed`, но машину не перезапускала. Появится ли файл в гостевой системе?',
-      'The team added a new file to the `cloudInit` of the machine `ledger-vm` and changed `cloudInitSeed`, but did not restart the machine. Does the file appear in the guest?',
+      'The team added a new file to the `cloudInit` of the `ledger-vm` machine and changed `cloudInitSeed`, but did not restart the machine. Does the file appear in the guest?',
     ),
     options(
       [bi('Нет, cloud-init применит описание при следующей загрузке', 'No, cloud-init applies the description at the next boot'), bi('Новый `cloudInitSeed` записан в объект машины, но гостевая система читает его только при загрузке.', 'The new `cloudInitSeed` is written into the machine object, but the guest reads it only at boot.')],
@@ -409,7 +409,7 @@ const EXAM_QUIZ: QuizItem[] = [
     options(
       [bi('Полем `external: true`: Redis получит свой адрес из пула', 'With `external: true`: Redis gets an address of its own from the pool'), bi('Протокол Redis — не HTTP, поэтому ingress ему не подходит, а внешний адрес из пула даёт Service типа LoadBalancer.', 'The Redis protocol is not HTTP, so ingress does not suit it, and a LoadBalancer Service gives it an external address from the pool.')],
       [bi('Через ingress тенанта по имени в домене тенанта', 'Through the tenant ingress by a name in the tenant domain'), bi('Ingress разбирает HTTP и HTTPS, а соединения Redis через него не пройдут.', 'Ingress handles HTTP and HTTPS, and Redis connections do not get through it.')],
-      [bi('Через список `addons.ingressNginx.hosts` кластера `shop`', 'Through the list `addons.ingressNginx.hosts` of cluster `shop`'), bi('Этот список открывает имена для ingress-nginx кластера команды, а Redis работает в тенанте, а не в этом кластере.', 'That list opens names for the ingress-nginx of the team’s cluster, while Redis runs in the tenant, not in that cluster.')],
+      [bi('Через список `addons.ingressNginx.hosts` кластера `shop`', 'Through the list `addons.ingressNginx.hosts` of cluster `shop`'), bi('Этот список открывает имена для ingress-nginx кластера тенанта, а Redis работает в тенанте, а не в этом кластере.', 'That list opens names for the ingress-nginx of the tenant cluster, while Redis runs in the tenant, not in that cluster.')],
     ),
     ['cozy.external-service'],
   ),
@@ -422,7 +422,7 @@ const EXAM_QUIZ: QuizItem[] = [
     options(
       [bi('От подмены сервера на пути, потому что сертификат не проверяется', 'Against a server swapped on the way, because the certificate is not checked'), bi('`require` только шифрует канал; проверку сертификата по центру тенанта даёт `verify-full`.', '`require` only encrypts the channel; checking the certificate against the tenant’s authority takes `verify-full`.')],
       [bi('От перехвата пароля, который идёт открытым текстом', 'Against intercepting the password, which travels in plain text'), bi('С `require` соединение зашифровано, и пароль открытым текстом не идёт.', 'With `require` the connection is encrypted, and the password does not travel in plain text.')],
-      [bi('От отказа сервера, который пускает только соединения с TLS', 'Against a refusal from a server that admits only TLS connections'), bi('С `require` клиент сам просит TLS, поэтому такой сервер его пустит.', 'With `require` the client asks for TLS itself, so such a server lets it in.')],
+      [bi('От отказа сервера, который пускает только соединения с TLS', 'Against a rejection from a server that admits only TLS connections'), bi('С `require` клиент сам просит TLS, поэтому такой сервер его пустит.', 'With `require` the client asks for TLS itself, so such a server lets it in.')],
     ),
     ['cozy.external-service'],
   ),
@@ -430,7 +430,7 @@ const EXAM_QUIZ: QuizItem[] = [
     'cozy.q.c1-exam-plan-cron',
     bi(
       'У Plan базы `ledger` задано расписание `0 3 * * *`. Когда контроллер создаёт задания резервного копирования?',
-      'The Plan of the database `ledger` has the schedule `0 3 * * *`. When does the controller create backup jobs?',
+      'The Plan of the `ledger` database has the schedule `0 3 * * *`. When does the controller create backup jobs?',
     ),
     options(
       [bi('Каждый день в 03:00 по часам контроллера, то есть в UTC', 'Every day at 03:00 by the controller’s clock, that is, in UTC'), bi('Расписание считается по часам контроллера, а контейнеры платформы работают в UTC.', 'The schedule follows the controller’s clock, and the platform containers run in UTC.')],
@@ -443,7 +443,7 @@ const EXAM_QUIZ: QuizItem[] = [
     'cozy.q.c1-exam-restore-late',
     bi(
       'RestoreJob базы `ledger` двадцать минут стоит в фазе Running без причины, а время восстановления задано позже последних изменений в архиве. Что будет дальше при настройках по умолчанию?',
-      'The RestoreJob of the database `ledger` has been in the Running phase with no reason for twenty minutes, and the recovery target time is later than the last changes in the archive. What happens next with the default settings?',
+      'The RestoreJob of the `ledger` database has been in the Running phase with no reason for twenty minutes, and the recovery target time is later than the last changes in the archive. What happens next with the default settings?',
     ),
     options(
       [bi('Через 30 минут от начала задание станет Failed с причиной RecoveryTargetUnreachable', 'Thirty minutes after the start the job turns Failed with the reason RecoveryTargetUnreachable'), bi('До срока контроллер причину не пишет, а на сроке отмечает, что точки восстановления не достичь.', 'Before the deadline the controller writes no reason, and at the deadline it records that the recovery target cannot be reached.')],
@@ -469,12 +469,12 @@ const EXAM_QUIZ: QuizItem[] = [
     'cozy.q.c1-exam-crashloop-logs',
     bi(
       'Под базы `ledger` перезапускается в состоянии CrashLoopBackOff. Где администратор тенанта прочтёт его журнал?',
-      'A pod of the database `ledger` keeps restarting in the CrashLoopBackOff state. Where does the tenant administrator read its log?',
+      'A pod of the `ledger` database keeps restarting in the CrashLoopBackOff state. Where does the tenant administrator read its log?',
     ),
     options(
-      [bi('На странице Logs консоли, выбрав этот под', 'On the console’s Logs page, with this pod picked'), bi('Журналы подов тенанту открыты только через консоль: прокси наблюдаемости проверяет права и отдаёт строки из VictoriaLogs.', 'Pod logs are open to a tenant only through the console: the observability proxy checks the rights and returns lines from VictoriaLogs.')],
-      [bi('Командой `kubectl logs --previous` в пространстве имён тенанта', 'With `kubectl logs --previous` in the tenant’s namespace'), bi('Подресурс `pods/log` не дан ни одному уровню тенанта, поэтому команда получит отказ.', 'The subresource `pods/log` is granted to no tenant level, so the command is refused.')],
-      [bi('На панели `db/cloudnativepg` в Grafana тенанта', 'On the dashboard `db/cloudnativepg` in the tenant’s Grafana'), bi('Панели показывают метрики, а строк журнала на них нет.', 'Dashboards show metrics and hold no log lines.')],
+      [bi('На странице «Logs» консоли, выбрав этот под', 'On the console’s Logs page, with this pod picked'), bi('Журналы подов тенанту открыты только через консоль: прокси наблюдаемости проверяет права и отдаёт строки из VictoriaLogs.', 'Pod logs are open to a tenant only through the console: the observability proxy checks the permissions and returns lines from VictoriaLogs.')],
+      [bi('Командой `kubectl logs --previous` в пространстве имён тенанта', 'With `kubectl logs --previous` in the tenant’s namespace'), bi('Подресурс `pods/log` не дан ни одному уровню тенанта, поэтому команда получит отказ.', 'The subresource `pods/log` is granted to no tenant level, so the command is rejected.')],
+      [bi('На панели `db/cloudnativepg` в Grafana тенанта', 'On the `db/cloudnativepg` dashboard in the tenant’s Grafana'), bi('Панели показывают метрики, а строк журнала на них нет.', 'Dashboards show metrics and hold no log lines.')],
     ),
     ['cozy.console-logs'],
   ),
@@ -532,11 +532,11 @@ export const C1_EXAM: Exam = {
   block: BLOCK,
   title: bi('Экзамен курса «Cozystack для команд приложений»', 'Course exam: Cozystack for Application Teams'),
   intro: bi(
-    'Экзамен идёт на свежей платформе Cozystack в этой вкладке, где для команды заведён тенант academy, а вы работаете его администратором. Восемь задач выполняются на платформе, и засчитывается её состояние: приложения, кластер, машины, копии и оповещения, а не набранные команды. Три задачи критические, и без любой из них экзамен не сдан: база, которую нужно заказать и изменить без пересоздания, свой кластер с развёрнутым приложением и копия базы в бакет платформы. Одна задача выходит за пределы уроков и требует найти поле командой `kubectl explain`. Восемь вопросов из тестов модулей проверяют, как вы понимаете платформу. Когда вы сдадите практику, экзамен задаст ещё два вопроса «объясните»: они не приносят баллов, но показывают, готовы ли вы рассказать о платформе коллеге. Экзамен сдан при 70 баллах из 100 и всех критических задачах; пересдать его можно через сутки, и тогда в задачах будут другие имена.',
-    'The exam runs on a fresh Cozystack platform in this tab, where tenant academy is set up for the team and you act as its administrator. Eight tasks are done on the platform, and what counts is its state: applications, the cluster, machines, backups and alerts, not the commands you typed. Three tasks are critical, and you fail the exam if any one of them is not done: a database to order and change without recreating it, a cluster of your own with an application deployed in it, and a backup of a database in the platform’s bucket. One task goes beyond the lessons and asks you to find a field with `kubectl explain`. Eight questions from the module quizzes check how you understand the platform. When you submit the practice, the exam asks two more questions of the “explain” kind: they earn no points but show whether you are ready to tell a colleague about the platform. You pass with 70 points of 100 and every critical task; you can retake the exam after a day, and the tasks will then use other names.',
+    'Экзамен идёт на свежей платформе Cozystack в этой вкладке, где для команды заведён тенант academy, а вы работаете его администратором. Восемь задач выполняются на платформе, и засчитывается её состояние: приложения, кластер, машины, резервные копии и оповещения, а не набранные команды. Три задачи критические, и без любой из них экзамен не сдан: база, которую нужно заказать и изменить без пересоздания, свой кластер с развёрнутым приложением и копия базы в бакет платформы. Одна задача выходит за пределы уроков и требует найти поле командой `kubectl explain`. Восемь вопросов из тестов модулей проверяют, как вы понимаете платформу. Когда вы сдадите практику, экзамен задаст ещё два вопроса «объясните»: они не приносят баллов, но показывают, готовы ли вы рассказать о платформе коллеге. Экзамен сдан при 70 баллах из 100 и всех критических задачах; пересдать его можно через сутки, и тогда в задачах будут другие имена.',
+    'The exam runs on a fresh Cozystack platform in this tab, where the academy tenant is set up for the team and you act as its administrator. Eight tasks are done on the platform, and what counts is its state: applications, the cluster, machines, backups and alerts, not the commands you typed. Three tasks are critical, and you fail the exam if any one of them is not done: a database to order and change without recreating it, a cluster of your own with an application deployed in it, and a backup of a database in the platform’s bucket. One task goes beyond the lessons and asks you to find a field with `kubectl explain`. Eight questions from the module quizzes check how you understand the platform. When you submit the practice, the exam asks two more questions of the “explain” kind: they earn no points but show whether you are ready to tell a colleague about the platform. You pass with 70 points of 100 and every critical task; you can retake the exam after a day, and the tasks will then use other names.',
   ),
   story: bi(
-    'В «Веллуме» команда «Заказы» запустила сервис, и руководитель передаёт вам задачи соседних команд, которые переходят на платформу. Финансам нужна база с отдельным читателем для аудиторов, фронтенду магазина — свой кластер, службе аудита — очередь событий с ограниченным сроком хранения, а старая программа расчёта переезжает на виртуальную машину. Аналитикам нужна база, доступная снаружи, а перед обновлением сервиса — копия базы. В конце руководитель просит проверить, что команда узнаёт о сбоях раньше пользователей.',
+    'В «Веллуме» команда «Заказы» запустила сервис, и руководитель передаёт вам задачи соседних команд, которые переходят на платформу. Финансам нужна база с отдельным читателем для аудиторов, фронтенду магазина — свой кластер, службе аудита — очередь событий с ограниченным сроком хранения, а старая программа расчёта переезжает на виртуальную машину. Аналитикам нужна база, доступная снаружи, а перед обновлением сервиса — резервная копия базы. В конце руководитель просит проверить, что команда узнаёт о сбоях раньше пользователей.',
     'At Vellum the Orders team has launched its service, and the lead hands you the tasks of neighboring teams that are moving to the platform. Finance needs a database with a separate reader for the auditors, the shop’s frontend needs a cluster of its own, the audit service needs an event queue with a limited retention, and the old billing program is moving to a virtual machine. The analysts need a database reachable from outside, and before the service is upgraded a database needs a backup. At the end the lead asks you to check that the team learns about failures before the users do.',
   ),
   minutes: 120,
@@ -558,10 +558,10 @@ export const C1_EXAM: Exam = {
     {
       id: 'e-backup-replica',
       pool: 'e-data',
-      prompt: bi('«У базы два экземпляра на разных серверах. Зачем нам ещё и копии в бакете?» — спрашивает руководитель.', '“The database has two instances on different servers. Why do we need backups in a bucket as well?” the lead asks.'),
+      prompt: bi('«У базы два экземпляра на разных серверах. Зачем нам ещё и резервные копии в бакете?» — спрашивает руководитель.', '“The database has two instances on different servers. Why do we need backups in a bucket as well?” the lead asks.'),
       keyPoints: [
         bi('реплика защищает от отказа сервера, но повторяет за основным экземпляром любую ошибку в данных', 'a replica protects against a server failure, but repeats any mistake in the data after the primary'),
-        bi('копия и архив журнала в бакете позволяют вернуть данные на момент до ошибки', 'a backup and the WAL archive in a bucket let you bring the data back to a moment before the mistake'),
+        bi('резервная копия и архив журнала в бакете позволяют вернуть данные на момент до ошибки', 'a backup and the WAL archive in a bucket let you bring the data back to a moment before the mistake'),
         bi('восстанавливают в новую базу, чтобы не перезаписать рабочую, и проверяют восстановление заранее', 'you restore into a new database so as not to overwrite the production one, and you test the restore in advance'),
       ],
     },
@@ -578,7 +578,7 @@ export const C1_EXAM: Exam = {
     {
       id: 'e-gitops',
       pool: 'e-cluster',
-      prompt: bi('«Почему моя правка в кластере front пропала через минуту?» — спрашивает новый инженер.', '“Why did my change in cluster front disappear a minute later?” a new engineer asks.'),
+      prompt: bi('«Почему моя правка в кластере front пропала через минуту?» — спрашивает новый инженер.', '“Why did my change in the front cluster disappear a minute later?” a new engineer asks.'),
       keyPoints: [
         bi('приложение в кластере ведёт Flux, и его состояние задаёт репозиторий команды', 'Flux runs the application in the cluster, and its source of truth is the team’s repository'),
         bi('Kustomization на каждой сверке применяет состояние из Git и возвращает правки, сделанные в обход него', 'the Kustomization applies the state from Git at every reconciliation and reverts changes made bypassing it'),

@@ -34,7 +34,7 @@ export const M6_CONCEPTS: Concept[] = [
     term: bi('SeaweedFS', 'SeaweedFS'),
     short: bi(
       'SeaweedFS — распределённое объектное хранилище, которое в Cozystack обслуживает бакеты S3. Тенант получает своё хранилище флагом `seaweedfs: true`, а без него пользуется хранилищем ближайшего предка.',
-      'SeaweedFS is a distributed object store that serves S3 buckets in Cozystack. A tenant gets its own store with the flag `seaweedfs: true`, and without it uses the store of its nearest ancestor.',
+      'SeaweedFS is a distributed object store that serves S3 buckets in Cozystack. A tenant gets its own store with the `seaweedfs: true` flag, and without it uses the store of its nearest ancestor.',
     ),
     introducedIn: STORAGE,
     scan: false,
@@ -44,7 +44,7 @@ export const M6_CONCEPTS: Concept[] = [
     term: bi('ingress тенанта', 'tenant ingress'),
     short: bi(
       'Ingress тенанта — контроллер входящего трафика HTTP и HTTPS, через который публикуются приложения тенанта. Флаг `ingress: true` ставит тенанту собственный контроллер, а без него тенант публикует приложения через контроллер ближайшего предка.',
-      'Tenant ingress is the HTTP and HTTPS ingress controller that publishes the tenant’s applications. The flag `ingress: true` gives the tenant a controller of its own, and without it the tenant publishes through the controller of its nearest ancestor.',
+      'Tenant ingress is the HTTP and HTTPS ingress controller that publishes the tenant’s applications. The `ingress: true` flag gives the tenant a controller of its own, and without it the tenant publishes through the controller of its nearest ancestor.',
     ),
     introducedIn: NET,
     scan: false,
@@ -74,7 +74,7 @@ export const M6_CONCEPTS: Concept[] = [
     term: bi('мониторинг тенанта', 'tenant monitoring'),
     short: bi(
       'Мониторинг тенанта — метрики, журналы и Grafana, которые платформа собирает для приложений тенанта. Флаг `monitoring: true` ставит тенанту собственный стек, а без него данные уходят в мониторинг ближайшего предка; журналы с версии 1.8 видны и в консоли.',
-      'Tenant monitoring is the metrics, logs and Grafana the platform collects for the tenant’s applications. The flag `monitoring: true` gives the tenant a stack of its own, and without it the data goes to the monitoring of its nearest ancestor; since version 1.8 logs are also shown in the console.',
+      'Tenant monitoring is the metrics, logs and Grafana the platform collects for the tenant’s applications. The `monitoring: true` flag gives the tenant a stack of its own, and without it the data goes to the monitoring of its nearest ancestor; since version 1.8 logs are also shown in the console.',
     ),
     introducedIn: NET,
     scan: false,

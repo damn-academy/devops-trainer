@@ -88,7 +88,7 @@ describe('the course exam', () => {
       expect(lessonItems.has(id), id).toBe(false);
     }
     expect(exam.intro.ru).toMatch(/«объясните».*в баллы не входят/s);
-    expect(exam.intro.en).toMatch(/do not count towards the points/);
+    expect(exam.intro.en).toMatch(/do not count toward the points/);
     expect(exam.story?.ru).toMatch(/«Веллума»/);
     expect(JSON.stringify(exam)).not.toMatch(/Меридиан|Meridian/);
     // Two "explain" questions per attempt, as the exam page announces.

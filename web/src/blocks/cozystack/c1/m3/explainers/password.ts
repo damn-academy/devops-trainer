@@ -99,8 +99,8 @@ export function passwordRun(p: Params): Frame<PwState>[] {
   };
 
   push('start', cap(
-    'Сервис orders-api в кластере команды работает от имени пользователя web. У каждого из трёх его подов по два открытых соединения с базой orders, а пароль pw-1 поды прочитали из Secret orders-db, когда запускались.',
-    'The service orders-api in the team’s cluster runs as the user web. Each of its three pods keeps two open connections to the database orders, and the pods read the password pw-1 from the Secret orders-db when they started.',
+    'Сервис orders-api в кластере тенанта работает от имени пользователя web. У каждого из трёх его подов по два открытых соединения с базой orders, а пароль pw-1 поды прочитали из Secret orders-db, когда запускались.',
+    'The service orders-api in the tenant cluster runs as the user web. Each of its three pods keeps two open connections to the database orders, and the pods read the password pw-1 from the Secret orders-db when they started.',
   ), 'service');
   push('goal', cap(
     'Пароль pw-1 видели слишком многие, и команда решает его сменить. В манифесте базы уже есть второй пользователь web2 с теми же ролями, но его Credential в состоянии NotIssued, поэтому войти в базу как web2 пока не может никто.',
@@ -117,11 +117,11 @@ export function passwordRun(p: Params): Frame<PwState>[] {
     const base = ok
       ? cap(
         `Под ${pod.name} открывает ещё одно соединение как ${pod.user} с паролем pw-${pod.pw}. База принимает этот пароль, и сервис работает без отказов.`,
-        `Pod ${pod.name} opens one more connection as ${pod.user} with the password pw-${pod.pw}. The database accepts this password, and the service works with no refusals.`,
+        `Pod ${pod.name} opens one more connection as ${pod.user} with the password pw-${pod.pw}. The database accepts this password, and the service works with no rejections.`,
       )
       : cap(
         `Под ${pod.name} открывает ещё одно соединение как ${pod.user} с паролем pw-${pod.pw}, а база этот пароль больше не принимает и отвечает отказом при входе. Открытые соединения пода продолжают работать, но новых он открыть не может.`,
-        `Pod ${pod.name} opens one more connection as ${pod.user} with the password pw-${pod.pw}, but the database no longer accepts this password and refuses the login. The pod’s open connections keep working, but it cannot open new ones.`,
+        `Pod ${pod.name} opens one more connection as ${pod.user} with the password pw-${pod.pw}, but the database no longer accepts this password and rejects the login. The pod’s open connections keep working, but it cannot open new ones.`,
       );
     push(id, why ? bi(`${base.ru} ${why.ru}`, `${base.en} ${why.en}`) : base, 'db', {
       pods, log, fails: s.fails + (ok ? 0 : 1), attempt: { pod: k, ok },
@@ -153,7 +153,7 @@ export function passwordRun(p: Params): Frame<PwState>[] {
           )
           : cap(
             `Через несколько секунд CloudNativePG применяет пароль pw-${pw} в базе, и роль ${u} снова принимает вход. Но поды сервиса помнят прежний пароль pw-${was}, поэтому их новые подключения по-прежнему получают отказ, пока новый пароль не попадёт в Secret и поды не перезапустятся.`,
-            `Within a few seconds CloudNativePG applies the password pw-${pw} in the database, and the role ${u} accepts logins again. But the service’s pods remember the previous password pw-${was}, so their new connections are still refused until the new password reaches the Secret and the pods restart.`,
+            `Within a few seconds CloudNativePG applies the password pw-${pw} in the database, and the role ${u} accepts logins again. But the service’s pods remember the previous password pw-${was}, so their new connections are still rejected until the new password reaches the Secret and the pods restart.`,
           ), 'db', { db: { ...s.db, [u]: pw }, env: { from: 'api', to: 'db', lines: [`${u}: SCRAM pw-${pw}`] } });
       attempt(`${n}-try`, null);
     } else if (step === 'revoke-web' || step === 'revoke-web2') {
@@ -182,8 +182,8 @@ export function passwordRun(p: Params): Frame<PwState>[] {
           ), 'secret');
       } else {
         push(n, cap(
-          `Администратор записывает пользователя ${held.user} и пароль pw-${held.pw} в Secret orders-db кластера команды. Поды сервиса прочитали Secret, когда запускались, поэтому продолжают работать с прежним значением.`,
-          `The administrator writes the user ${held.user} and the password pw-${held.pw} into the Secret orders-db of the team’s cluster. The service’s pods read the Secret when they started, so they keep working with the previous value.`,
+          `Администратор записывает пользователя ${held.user} и пароль pw-${held.pw} в Secret orders-db кластера тенанта. Поды сервиса прочитали Secret, когда запускались, поэтому продолжают работать с прежним значением.`,
+          `The administrator writes the user ${held.user} and the password pw-${held.pw} into the Secret orders-db of the tenant cluster. The service’s pods read the Secret when they started, so they keep working with the previous value.`,
         ), 'secret', { secret: { ...held }, env: { from: 'admin', to: 'secret', lines: [`user: ${held.user}`, `password: pw-${held.pw}`] } });
       }
       attempt(`${n}-try`, null);
@@ -200,11 +200,11 @@ export function passwordRun(p: Params): Frame<PwState>[] {
       push(`${n}-done`, ok
         ? cap(
           `Все три новых пода вошли в базу как ${sec.user} с паролем pw-${sec.pw}. Сервис переключился на новый пароль, и ни одно подключение не получило отказа.`,
-          `All three new pods signed in to the database as ${sec.user} with the password pw-${sec.pw}. The service has switched to the new password, and no connection was refused.`,
+          `All three new pods signed in to the database as ${sec.user} with the password pw-${sec.pw}. The service has switched to the new password, and no connection was rejected.`,
         )
         : cap(
           `Новые поды пытаются войти как ${sec.user} с паролем pw-${sec.pw}, но база этот пароль не принимает, и каждый под получает отказ. У сервиса не осталось ни одного соединения с базой: это простой, пока в Secret не окажется действующий пароль.`,
-          `The new pods try to sign in as ${sec.user} with the password pw-${sec.pw}, but the database does not accept it, and every pod is refused. The service has no connection to the database left: this is downtime until the Secret holds a working password.`,
+          `The new pods try to sign in as ${sec.user} with the password pw-${sec.pw}, but the database does not accept it, and every pod is rejected. The service has no connection to the database left: this is downtime until the Secret holds a working password.`,
         ), 'db', { pods, log, fails: s.fails + (ok ? 0 : 3), env: { from: 'service', to: 'db', lines: [`${sec.user} / pw-${sec.pw}`, ok ? 'ok' : 'FATAL'], bad: !ok } });
       // Why the rollout did not stop at the first pod that failed to sign in (review round 23.12.2026, СХЕ-1/3).
       if (!ok) push(`${n}-probe`, cap(
@@ -281,7 +281,7 @@ function draw(g: SVGGElement, f: Frame<PwState>, v: { narrow?: boolean; p: Param
     add(line([B.api.x, cy(B.db)], [B.db.x + B.db.w, cy(B.db)], 'wire-dash'));
     label((B.api.x + B.db.x + B.db.w) / 2, cy(B.db) - 8, bi('пароль', 'password'));
   } else {
-    // On a phone the blocks stand in a column: the same links run down the gaps between them, labelled beside the line.
+    // On a phone the blocks stand in a column: the same links run down the gaps between them, labeled beside the line.
     const lx = B.secret.x + 60;
     add(line([lx, B.secret.y + B.secret.h], [lx, B.service.y], 'wire-dash'));
     label(lx + 8, (B.secret.y + B.secret.h + B.service.y) / 2 + 4, bi('поды читают Secret при запуске', 'the pods read the Secret at start'), 'start');
@@ -295,19 +295,19 @@ function draw(g: SVGGElement, f: Frame<PwState>, v: { narrow?: boolean; p: Param
   // the administrator with the password in hand
   const held = s.held ? t(bi(`на руках: ${s.held.user} / pw-${s.held.pw}`, `in hand: ${s.held.user} / pw-${s.held.pw}`)) : t(bi('выданного пароля на руках нет', 'no minted password in hand'));
   g.append(el('admin', scene, lit('admin') ? '' : 'pale', rect(B.admin.x, B.admin.y, B.admin.w, B.admin.h, cls('admin')),
-    text(B.admin.x + 10, B.admin.y + 18, t(bi('администратор тенанта academy · kubectl', 'administrator of tenant academy · kubectl')), 'dx-small dx-muted'),
+    text(B.admin.x + 10, B.admin.y + 18, t(bi('администратор тенанта academy · kubectl', 'administrator of the academy tenant · kubectl')), 'dx-small dx-muted'),
     text(B.admin.x + 10, B.admin.y + 40, held, 'dx-mono dx-small')));
 
   // the Secret of the service
   g.append(el('secret', scene, lit('secret') ? '' : 'pale', rect(B.secret.x, B.secret.y, B.secret.w, B.secret.h, cls('secret')),
-    text(B.secret.x + 10, B.secret.y + 18, t(bi('кластер команды', 'team cluster')), 'dx-small dx-muted'),
+    text(B.secret.x + 10, B.secret.y + 18, t(bi('кластер тенанта', 'tenant cluster')), 'dx-small dx-muted'),
     text(B.secret.x + 10, B.secret.y + 36, 'Secret orders-db', 'dx-small'),
     text(B.secret.x + 10, B.secret.y + 58, `user: ${s.secret.user}`, 'dx-mono dx-small'),
     text(B.secret.x + 10, B.secret.y + 74, `password: pw-${s.secret.pw}`, 'dx-mono dx-small')));
 
   // the service and its pods
   g.append(el('service', scene, '', rect(B.service.x, B.service.y, B.service.w, B.service.h, cls('service')),
-    text(B.service.x + 10, B.service.y + 18, t(bi('кластер команды', 'team cluster')), 'dx-small dx-muted'),
+    text(B.service.x + 10, B.service.y + 18, t(bi('кластер тенанта', 'tenant cluster')), 'dx-small dx-muted'),
     text(B.service.x + 10, B.service.y + 34, 'Deployment orders-api', 'dx-small')));
   s.pods.forEach((p, i) => {
     const y = podY(i);
@@ -353,19 +353,19 @@ function draw(g: SVGGElement, f: Frame<PwState>, v: { narrow?: boolean; p: Param
 }
 
 const card = (title: Bi | string, what: [string, string], who: [string, string], see?: string) => ({ title, what: bi(what[0], what[1]), who: bi(who[0], who[1]), ...(see ? { see } : {}) });
-const POD_CARD = card(bi('Под сервиса', 'A pod of the service'), ['Один из трёх подов Deployment orders-api. Под прочитал пользователя и пароль из Secret orders-db, когда запускался, и поддерживает несколько открытых соединений с базой. Когда пулу нужно новое соединение, под входит в базу заново, и только тогда база проверяет пароль. Жёлтая рамка означает, что пароль пода база уже не примет.', 'One of the three pods of Deployment orders-api. The pod read the user and the password from the Secret orders-db when it started, and it keeps a few open connections to the database. When the pool needs a new connection, the pod signs in again, and only then does the database check the password. A yellow frame means that the database will no longer accept the pod’s password.'], ['Под создаёт контроллер Deployment в кластере команды.', 'The Deployment controller in the team’s cluster creates the pod.'], 'kubectl get pods -l app=orders-api');
+const POD_CARD = card(bi('Под сервиса', 'A pod of the service'), ['Один из трёх подов Deployment orders-api. Под прочитал пользователя и пароль из Secret orders-db, когда запускался, и поддерживает несколько открытых соединений с базой. Когда пулу нужно новое соединение, под входит в базу заново, и только тогда база проверяет пароль. Жёлтая рамка означает, что пароль пода база уже не примет.', 'One of the three pods of Deployment orders-api. The pod read the user and the password from the Secret orders-db when it started, and it keeps a few open connections to the database. When the pool needs a new connection, the pod signs in again, and only then does the database check the password. A yellow frame means that the database will no longer accept the pod’s password.'], ['Под создаёт контроллер Deployment в кластере тенанта.', 'The Deployment controller in the tenant cluster creates the pod.'], 'kubectl get pods -l app=orders-api');
 
 export const passwordScene: Scene<PwState> = {
   id: 'cozy.x.password-at-work',
   title: bi('Пароль в работе', 'A password at work'),
   summary: bi(
     'Сервис orders-api, Secret orders-db, из которого он берёт пароль, база orders с ролями web и web2 и объекты Credential обоих пользователей стоят на одной линии, а сверху администратор тенанта, который переносит выданный пароль. Конверт показывает, что передаётся на шаге: пароль или вход в базу; красный конверт с крестиком означает отказ при входе. Зелёная рамка отмечает блок, который действует сейчас, красная — отказ, жёлтая рамка у пода — пароль, который база уже не примет, бледные блоки пока не участвовали.',
-    'The service orders-api, the Secret orders-db it takes its password from, the database orders with the roles web and web2, and the Credential objects of both users are lined up in one row, with the tenant administrator above them carrying a minted password. The envelope shows what is passed on in a step, a password or a login; a red envelope with a cross means a refused login. A green frame marks the block acting now, a red one a refusal, a yellow frame on a pod a password the database will no longer accept, and pale blocks have not taken part yet.',
+    'The service orders-api, the Secret orders-db it takes its password from, the database orders with the roles web and web2, and the Credential objects of both users are lined up in one row, with the tenant administrator above them carrying a minted password. The envelope shows what is passed on in a step, a password or a login; a red envelope with a cross means a rejected login. A green frame marks the block acting now, a red one a rejection, a yellow frame on a pod a password the database will no longer accept, and pale blocks have not taken part yet.',
   ),
   legend: [
     { cls: 'sw-env', text: bi('Конверт: пароль или вход в базу', 'Envelope: a password or a login to the database') },
     { cls: 'sw-ok', text: bi('Зелёная рамка: блок действует сейчас, вход принят', 'Green frame: the block is acting now, the login is accepted') },
-    { cls: 'sw-err', text: bi('Красная рамка: база отказала во входе', 'Red frame: the database refused the login') },
+    { cls: 'sw-err', text: bi('Красная рамка: база отказала во входе', 'Red frame: the database rejected the login') },
     { cls: 'sw-warn', text: bi('Жёлтая рамка у пода: пароль пода база уже не примет', 'Yellow frame on a pod: the database will no longer accept the pod’s password') },
     { cls: 'sw-pale', text: bi('Бледный блок: пока не участвовал', 'Pale block: has not taken part yet') },
   ],
@@ -388,7 +388,7 @@ export const passwordScene: Scene<PwState> = {
       id: 'revoke-in-use',
       prompt: bi('Поды сервиса работают от имени пользователя web, и их пароль база пока принимает. Что произойдёт, если сейчас отозвать пароль web?', 'The service’s pods run as the user web, and the database still accepts their password. What happens if you revoke the password of web now?'),
       options: [
-        { id: 'new-fail', text: bi('Открытые соединения останутся, а новые подключения сервиса получат отказ', 'The open connections stay, while the service’s new connections are refused') },
+        { id: 'new-fail', text: bi('Открытые соединения останутся, а новые подключения сервиса получат отказ', 'The open connections stay, while the service’s new connections are rejected') },
         { id: 'all-drop', text: bi('Все соединения сервиса оборвутся в тот же момент', 'All of the service’s connections break at that moment') },
         { id: 'nothing', text: bi('Ничего не случится, потому что сервис уже вошёл в базу и пароль ему больше не нужен', 'Nothing: the service has already signed in, and it needs the password no more') },
       ],
@@ -397,7 +397,7 @@ export const passwordScene: Scene<PwState> = {
         const last = frames.at(-1)!.state as PwState;
         return last.attempt && !last.attempt.ok && last.pods.some((x) => x.conns > 0) ? 'new-fail' : last.pods.every((x) => x.conns === 0) ? 'all-drop' : 'nothing';
       },
-      why: bi('Отзыв записывает в базу случайный пароль, а PostgreSQL проверяет пароль только при входе. Поэтому уже открытые соединения работают дальше, а первое же новое подключение сервиса со старым паролем получает отказ.', 'A revoke writes a random password into the database, and PostgreSQL checks the password only at login. So the connections that are already open keep working, and the service’s very next new connection with the old password is refused.'),
+      why: bi('Отзыв записывает в базу случайный пароль, а PostgreSQL проверяет пароль только при входе. Поэтому уже открытые соединения работают дальше, а первое же новое подключение сервиса со старым паролем получает отказ.', 'A revoke writes a random password into the database, and PostgreSQL checks the password only at login. So the connections that are already open keep working, and the service’s very next new connection with the old password is rejected.'),
     },
     {
       id: 'remint-in-use',
@@ -405,7 +405,7 @@ export const passwordScene: Scene<PwState> = {
       options: [
         { id: 'dead', text: bi('Через несколько секунд он перестанет подходить для новых подключений', 'Within a few seconds it stops working for new connections') },
         { id: 'both', text: bi('Старый пароль будет работать вместе с новым, пока его не отзовут', 'It keeps working alongside the new one until someone revokes it') },
-        { id: 'kept', text: bi('Он останется действующим, а новый пароль понадобится только новым подам', 'It stays valid, and the new password is needed only by new pods') },
+        { id: 'kept', text: bi('Пароль в Secret останется действующим, а новый пароль понадобится только новым подам', 'The password in the Secret stays valid, and the new password is needed only by new pods') },
       ],
       trigger: (c, p) => c.kind === 'action' && c.id === 'mint-web' && usesWorkingWeb(p),
       resolve: (frames) => (frames.at(-1)!.state.attempt?.ok === false ? 'dead' : 'kept'),
@@ -413,7 +413,7 @@ export const passwordScene: Scene<PwState> = {
     },
   ],
   cards: {
-    admin: card(bi('Администратор тенанта', 'Tenant administrator'), ['Человек или конвейер с уровнем доступа admin в тенанте academy. Он отправляет запросы mint и revoke к Credentials API и переносит выданный пароль в Secret сервиса. Платформа показывает пароль только ему и только один раз.', 'A person or a pipeline with the admin access level in tenant academy. It sends mint and revoke requests to the Credentials API and carries the minted password into the service’s Secret. The platform shows the password only to it and only once.'], ['Команда «Заказы» назначает этот уровень доступа через группу tenant-academy-admin.', 'The Orders team grants this access level through the group tenant-academy-admin.'], 'kubectl auth can-i create credentials --subresource=mint -n tenant-academy'),
+    admin: card(bi('Администратор тенанта', 'Tenant administrator'), ['Человек или конвейер с уровнем доступа admin в тенанте academy. Он отправляет запросы mint и revoke к Credentials API и переносит выданный пароль в Secret сервиса. Платформа показывает пароль только ему и только один раз.', 'A person or a pipeline with the admin access level in the academy tenant. It sends mint and revoke requests to the Credentials API and carries the minted password into the service’s Secret. The platform shows the password only to it and only once.'], ['Команда «Заказы» назначает этот уровень доступа через группу tenant-academy-admin.', 'The Orders team grants this access level through the group tenant-academy-admin.'], 'kubectl auth can-i create credentials --subresource=mint -n tenant-academy'),
     secret: card('Secret orders-db', ['Secret в кластере, где работает сервис: в нём лежат пользователь и пароль, с которыми сервис входит в базу. Поды читают его в переменные окружения при запуске, поэтому новое значение доходит до сервиса только после перезапуска подов.', 'A Secret in the cluster where the service runs: it holds the user and the password the service signs in to the database with. The pods read it into environment variables at start, so a new value reaches the service only after the pods restart.'], ['Этот Secret создаёт команда «Заказы» в своём кластере.', 'The Orders team creates this Secret in its own cluster.'], 'kubectl get secret orders-db -o yaml'),
     service: card('Deployment orders-api', ['Сервис заказов работает в трёх подах. Каждый под поддерживает пул соединений с базой orders и открывает новое соединение, когда пулу его не хватает.', 'The order service, running as three pods. Each pod keeps a pool of connections to the orders database and opens a new connection when the pool runs short.'], ['Сервис выкладывает команда «Заказы».', 'The Orders team deploys the service.'], 'kubectl get deployment orders-api'),
     'pod-0': POD_CARD, 'pod-1': POD_CARD, 'pod-2': POD_CARD,
@@ -425,7 +425,7 @@ export const passwordScene: Scene<PwState> = {
     'cred-web2': card('postgres-orders.web2', ['Объект Credential пользователя web2. Пока его состояние NotIssued, войти в базу как web2 не может никто.', 'The Credential object of the user web2. While its state is NotIssued, nobody can sign in as web2.'], ['Платформа создаёт его вместе с пользователем.', 'The platform creates it together with the user.'], 'kubectl get credentials.core.cozystack.io -n tenant-academy postgres-orders.web2 -o yaml'),
   },
   size: (n) => layoutOf(n).size,
-  done: bi('Пароль сменён, и сервис не получил ни одного отказа. Нажмите «Начать с начала» в разделе «Действия» и попробуйте другой порядок: отзовите пароль web, пока сервис работает от его имени, или выдайте новый пароль тому же пользователю web.', 'The password is changed, and the service was not refused once. Press “Start over” under “Actions” and try another order: revoke the password of web while the service runs as it, or mint a new password for the same user web.'),
+  done: bi('Пароль сменён, и сервис не получил ни одного отказа. Нажмите «Начать с начала» в разделе «Действия» и попробуйте другой порядок: отзовите пароль web, пока сервис работает от его имени, или выдайте новый пароль тому же пользователю web.', 'The password is changed, and the service was not rejected once. Press “Start over” under “Actions” and try another order: revoke the password of web while the service is connected as that user, or mint a new password for the same user web.'),
   // The completion line follows the order the learner built: a refused login or a leaked password still valid is not a success.
   doneFor(frames) {
     const last = frames[frames.length - 1].state;
@@ -436,14 +436,14 @@ export const passwordScene: Scene<PwState> = {
         ok: false,
         text: bi(
           `Сервис получил отказ при входе ${last.fails === 1 ? 'один раз' : `${last.fails} ${last.fails % 10 >= 2 && last.fails % 10 <= 4 && (last.fails % 100 < 12 || last.fails % 100 > 14) ? 'раза' : 'раз'}`}: под ${pod} входил с паролем, который база уже не принимает. Нажмите «Начать с начала» в разделе «Действия» и найдите порядок шагов без отказов.`,
-          `The service was refused a login ${last.fails === 1 ? 'once' : `${last.fails} times`}: pod ${pod} signed in with a password the database no longer accepts. Press “Start over” under “Actions” and find an order of steps with no refusals.`,
+          `The service was denied a login ${last.fails === 1 ? 'once' : `${last.fails} times`}: pod ${pod} signed in with a password the database no longer accepts. Press “Start over” under “Actions” and find an order of steps with no rejections.`,
         ),
       };
     }
     if (last.db.web === 1) {
       return {
         ok: false,
-        text: bi('Сервис входит в базу без отказов, но пароль pw-1, который видели слишком многие, всё ещё действует. Добавьте шаги из раздела «Действия», чтобы перевести сервис на новый пароль и отозвать старый.', 'The service signs in with no refusals, but the leaked password pw-1 still works. Add steps under “Actions” to move the service to a new password and revoke the old one.'),
+        text: bi('Сервис входит в базу без отказов, но пароль pw-1, который видели слишком многие, всё ещё действует. Добавьте шаги из раздела «Действия», чтобы перевести сервис на новый пароль и отозвать старый.', 'The service signs in with no rejections, but the leaked password pw-1 still works. Add steps under “Actions” to move the service to a new password and revoke the old one.'),
       };
     }
     return null;
@@ -465,16 +465,16 @@ export const passwordScene: Scene<PwState> = {
   below(f) {
     const s = f.state;
     const conns = s.pods.reduce((a, x) => a + x.conns, 0);
-    const head = h('p', {}, t(bi(`Отказов при входе: ${s.fails}. Открытых соединений сервиса: ${conns}.`, `Refused logins: ${s.fails}. Open connections of the service: ${conns}.`)));
+    const head = h('p', {}, t(bi(`Отказов при входе: ${s.fails}. Открытых соединений сервиса: ${conns}.`, `Rejected logins: ${s.fails}. Open connections of the service: ${conns}.`)));
     if (!s.log.length) return h('div.dx-below', {}, head);
     return h('div.dx-below', {}, head, h('h5', {}, t(bi('Журнал сервиса', 'The service’s log'))), h('pre.dx-term.dx-wrap', {}, s.log.slice(-5).join('\n')));
   },
   delta(prev, next) {
     const a = prev.at(-1)!.state.fails;
     const b = next.at(-1)!.state.fails;
-    if (next.length < prev.length && b === 0) return bi('Модель вернулась к началу: сервис работает от имени web с паролем pw-1, и отказов пока нет.', 'The model is back at the start: the service runs as web with pw-1, and there are no refusals yet.');
-    if (b > a) return bi(`После этого шага число отказов при входе выросло на ${b - a}. Посмотрите, какой под и с каким паролем пытался войти.`, `After this step the service got ${b - a} refused login${b - a === 1 ? '' : 's'}. Look at which pod tried to sign in and with which password.`);
-    return bi('После этого шага сервис по-прежнему входит в базу без отказов.', 'After this step the service still signs in to the database with no refusals.');
+    if (next.length < prev.length && b === 0) return bi('Модель вернулась к началу: сервис работает от имени web с паролем pw-1, и отказов пока нет.', 'The model is back at the start: the service runs as web with pw-1, and there are no rejections yet.');
+    if (b > a) return bi(`После этого шага число отказов при входе выросло на ${b - a}. Посмотрите, какой под и с каким паролем пытался войти.`, `After this step the service got ${b - a} rejected login${b - a === 1 ? '' : 's'}. Look at which pod tried to sign in and with which password.`);
+    return bi('После этого шага сервис по-прежнему входит в базу без отказов.', 'After this step the service still signs in to the database with no rejections.');
   },
 };
 

@@ -66,9 +66,9 @@ export const M2_FINAL_QUIZ: QuizItem[] = [
     kind: 'match',
     prompt: bi('Сопоставьте остановленный слой с тем, что видят клиенты на модели «Слоёный пирог».', 'Match each stopped layer with what clients see in the “Layer cake” model.'),
     pairs: [
-      { id: 'k8s', left: bi('API-сервер кластера платформы', 'the platform cluster’s API server'), right: bi('базы отвечают, но заказать или изменить ничего нельзя, консоль не открывается', 'databases answer, but nothing can be ordered or changed, and the console does not open') },
-      { id: 'storage', left: bi('тома хранилища на узлах', 'the storage volumes on the nodes'), right: bi('консоль работает, а базы и машины с дисками не отвечают', 'the console works, while databases and machines with disks do not answer') },
-      { id: 'cozy', left: bi('cozystack-api', 'cozystack-api'), right: bi('базы отвечают, а kubectl к группе apps.cozystack.io возвращает ServiceUnavailable', 'databases answer, while kubectl for the apps.cozystack.io group returns ServiceUnavailable') },
+      { id: 'k8s', left: bi('API-сервер кластера платформы', 'the platform cluster’s API server'), right: bi('базы отвечают, но заказать или изменить ничего нельзя, консоль не открывается', 'databases respond, but nothing can be ordered or changed, and the console does not open') },
+      { id: 'storage', left: bi('тома хранилища на узлах', 'the storage volumes on the nodes'), right: bi('консоль работает, а базы и машины с дисками не отвечают', 'the console works, while databases and machines with disks do not respond') },
+      { id: 'cozy', left: bi('cozystack-api', 'cozystack-api'), right: bi('базы отвечают, а kubectl к группе apps.cozystack.io возвращает ServiceUnavailable', 'databases respond, while kubectl for the apps.cozystack.io group returns ServiceUnavailable') },
       { id: 'power', left: bi('питание серверов', 'the servers’ power'), right: bi('не работает ничего, и kubectl не находит API-сервер', 'nothing works, and kubectl cannot find the API server') },
     ],
     concepts: ['cozy.management-cluster', 'cozy.linstor'],
@@ -77,11 +77,11 @@ export const M2_FINAL_QUIZ: QuizItem[] = [
     'cozy.q.m2f-depends',
     bi(
       'После установки пакет `cozystack.linstor` долго не становится готовым, и в условиях объекта Package указана причина `DependenciesNotReady`. Где искать неисправность?',
-      'After installation, the package `cozystack.linstor` stays not ready for a long time, and the conditions of the Package object give the reason `DependenciesNotReady`. Where should you look for the fault?',
+      'After installation, the `cozystack.linstor` package stays not ready for a long time, and the conditions of the Package object give the reason `DependenciesNotReady`. Where should you look for the fault?',
     ),
     options(
       [bi('В пакетах, от которых зависит linstor, например в сети', 'In the packages linstor depends on, such as networking'), bi('cozystack-operator не создаёт HelmRelease пакета, пока не готовы пакеты, от которых он зависит по своему PackageSource. Неисправность лежит в одном из них.', 'cozystack-operator does not create a package’s HelmReleases until the packages its PackageSource depends on are ready. The fault lies in one of them.')],
-      [bi('В дисках узлов: LINSTOR не нашёл места для томов', 'In the nodes’ disks: LINSTOR found no room for volumes'), bi('До дисков дело ещё не дошло: пока зависимости не готовы, оператор даже не создаёт HelmRelease `linstor`.', 'Things have not got as far as the disks yet: while the dependencies are not ready, the operator does not even create the HelmRelease `linstor`.')],
+      [bi('В дисках узлов: LINSTOR не нашёл места для томов', 'In the nodes’ disks: LINSTOR found no room for volumes'), bi('До дисков дело ещё не дошло: пока зависимости не готовы, оператор даже не создаёт HelmRelease `linstor`.', 'Things have not got as far as the disks yet: while the dependencies are not ready, the operator does not even create the `linstor` HelmRelease.')],
       [bi('В консоли: её нужно перезапустить, чтобы пакет установился', 'In the console: it has to be restarted for the package to install'), bi('Консоль не участвует в установке пакетов. Их ставят cozystack-operator и Flux.', 'The console takes no part in installing packages. cozystack-operator and Flux install them.')],
     ),
     ['cozy.package', 'cozy.package-source'],
@@ -93,7 +93,7 @@ export const M2_FINAL_QUIZ: QuizItem[] = [
       'An administrator listed the storage classes:\n\n```\n$ kubectl get storageclasses\nNAME              PROVISIONER              RECLAIMPOLICY   VOLUMEBINDINGMODE      ALLOWVOLUMEEXPANSION   AGE\nlocal (default)   linstor.csi.linbit.com   Delete          WaitForFirstConsumer   true                   12d\nreplicated        linstor.csi.linbit.com   Delete          Immediate              true                   12d\n```\n\nA client ordered a Postgres database and named no storage class. Which volumes will the database instances get?',
     ),
     options(
-      [bi('Тома класса local, каждый на одном узле, без копий', 'Local volumes, each on one node, with no copies'), bi('Чарт Postgres оставляет поле `storageClass` пустым, поэтому заявки на тома получают класс по умолчанию, а он помечен `(default)` у `local`. Копии данных у базы из двух экземпляров и так есть: реплика работает на другом узле.', 'The Postgres chart leaves the `storageClass` field empty, so the volume claims get the default class, which is `local`, marked `(default)`. A database of two instances already has a copy of its data: the replica runs on another node.')],
+      [bi('Тома класса local, каждый на одном узле, без копий', 'Local volumes, each on one node, with no copies'), bi('Чарт Postgres оставляет поле `storageClass` пустым, поэтому заявки на тома получают класс по умолчанию, а он помечен `(default)` у `local`. Реплика данных у базы из двух экземпляров и так есть: она работает на другом узле.', 'The Postgres chart leaves the `storageClass` field empty, so the volume claims get the default class, which is `local`, marked `(default)`. A database of two instances already has a replica of its data, and it runs on another node.')],
       [bi('Тома класса replicated, потому что база важна', 'Replicated volumes, because the database is important'), bi('Класс выбирает не важность данных, а чарт приложения или класс по умолчанию. `replicated` по умолчанию подставляет чарт диска машины VMDisk, а не Postgres.', 'The class is chosen by the application’s chart or by the default class, not by how important the data is. It is the VMDisk chart of a machine disk that sets `replicated` by default, not Postgres.')],
       [bi('Заказ отклонят, пока клиент не укажет класс', 'The order is rejected until the client names a class'), bi('Если класс по умолчанию задан, заявка без класса получает его без ошибки.', 'When a default class is set, a claim without a class gets it without an error.')],
     ),
