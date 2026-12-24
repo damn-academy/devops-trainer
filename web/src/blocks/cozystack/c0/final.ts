@@ -7,6 +7,7 @@
 import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
 import { BLOCK, S, VERIFIED, src, text } from './m5/shared';
+import { DECISION_QUIZ, choosingPlatform } from './decision';
 
 const courseFinal: Lesson = {
   id: 'cozystack-fundamentals.course-final',
@@ -81,5 +82,6 @@ const courseFinal: Lesson = {
   ],
 };
 
-export const FINAL_LESSONS: Lesson[] = [courseFinal];
-export const FINAL_QUIZ: QuizItem[] = [];
+// The lesson for a decision-maker stands before the closing lesson: the manager route of lesson 1 and of the course page leads to it.
+export const FINAL_LESSONS: Lesson[] = [choosingPlatform, courseFinal];
+export const FINAL_QUIZ: QuizItem[] = [...DECISION_QUIZ];

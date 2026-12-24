@@ -10,6 +10,10 @@ import { UI } from '../core/i18n';
 import { certificateSection } from './certificate';
 import { creditedByModuleCheck, isQuizCheck, lessonStatus } from './status';
 import { PRESENTER_UI, presenterOn } from './presenter';
+import { renderInline } from '../core/markdown';
+
+/** The lede of a course page: Markdown links become links, any other text is left as it is. */
+const lede = (text: string): (Node | string)[] => (/\]\(\//.test(text) ? renderInline(text) : [text]);
 
 const isQuizCheckId = (id: string) => { const exam = registry.exams.get(id); return !!exam && isQuizCheck(exam); };
 
@@ -66,7 +70,8 @@ export function coursePage(id: string): Page {
   const groups: { title?: CourseModule['title']; lessons: string[]; exam?: string }[] = block.modules ?? [{ lessons: block.lessons }];
   return { el: h('div.courses-page', {}, blockCrumbs(id),
     h('h1', {}, t(product.title)),
-    h('p.lede', {}, t(product.subtitle ?? product.summary)),
+    // A subtitle may name lessons as links (the routes of «Основы Cozystack», persona round 24.12.2026); plain text stays plain.
+    h('p.lede', {}, ...lede(t(product.subtitle ?? product.summary))),
     totalLine(groups),
     // The level changes only how lessons are told; it is chosen on the block page. A language course has its CEFR level
     // in its title and tells its lessons one way, so a second "level" there would only contradict it.
