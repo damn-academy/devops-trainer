@@ -54,6 +54,9 @@ const purged = new Set<string>();
 const purgeKey = (o: Obj) => `${o.metadata.namespace}/${o.metadata.name}/${o.metadata.uid}`;
 const keyOf = (o: Obj) => `${o.metadata.namespace}/${o.metadata.name}`;
 const appPlural = (kind: string) => ({ Postgres: 'postgreses', VMInstance: 'vminstances', VMDisk: 'vmdisks' } as Record<string, string>)[kind];
+// backup_controller.go:27 and :33: the finalizers of a Backup.
+const BACKUP_FINALIZER = 'backups.cozystack.io/cleanup';
+const LEGACY_VELERO_FINALIZER = 'backups.cozystack.io/cleanup-velero';
 // restorejob_controller.go: every RestoreJob carries this finalizer until its cleanup ran.
 const RESTORE_FINALIZER = 'backups.cozystack.io/cleanup';
 const owner = (o: Obj) => [{ apiVersion: o.apiVersion, kind: o.kind, name: o.metadata.name, uid: o.metadata.uid, controller: true, blockOwnerDeletion: true }];
@@ -421,8 +424,14 @@ export function startBackups(env: EmulatorEnv) {
       if (ready?.reason !== 'BackupClassNotFound' || ready?.message !== message) await status(GROUP, 'backupjobs', j, { conditions: condition(j, false, 'BackupClassNotFound', message) });
       return;
     }
-    const entry = klass?.spec?.strategies?.find((s: Obj) => s.application.kind === application.kind && (!s.application.apiGroup || s.application.apiGroup === (application.apiGroup ?? 'apps.cozystack.io')));
-    if (!entry || !appPlural(application.kind)) return;
+    const entry = klass?.spec?.strategies?.find((s: Obj) => s.application.kind === application.kind && (s.application.apiGroup || 'apps.cozystack.io') === (application.apiGroup || 'apps.cozystack.io'));
+    if (!entry) {
+      // backupclass_resolver.go ErrNoMatchingStrategy → backupjob_controller.go:115–117 markBackupJobFailed (reason BackupFailed).
+      const message = `BackupClass "${j.spec.backupClassName}" does not bind a strategy for Kind "${application.kind}"; see https://cozystack.io/docs/v1/operations/services/backup-classes/`;
+      await status(GROUP, 'backupjobs', j, { phase: 'Failed', completedAt: now(), message, conditions: setCondition(j.status?.conditions, { type: 'Ready', status: 'False', reason: 'BackupFailed', message }) });
+      return;
+    }
+    if (!appPlural(application.kind)) return;
     if (entry.strategyRef.kind === 'Velero') {
       await velero.backupJob(j, entry.strategyRef, entry.parameters ?? {});
       return;
@@ -501,6 +510,10 @@ export function startBackups(env: EmulatorEnv) {
     const pods: Obj[] = (await kube.get(`/api/v1/namespaces/${ns}/pods?labelSelector=${encodeURIComponent(`cnpg.io/cluster=${name},cnpg.io/podRole=instance`)}`)).items ?? [];
     for (const pod of pods) await kube.del(`/api/v1/namespaces/${ns}/pods/${pod.metadata.name}`).catch(() => {});
   };
+  /** restorejob_controller.go markRestoreJobFailed: phase Failed, the message, and Ready=False with reason RestoreFailed. */
+  const failRestore = async (j: Obj, message: string) => {
+    await status(GROUP, 'restorejobs', j, { phase: 'Failed', completedAt: now(), message, conditions: setCondition(j.status?.conditions, { type: 'Ready', status: 'False', reason: 'RestoreFailed', message }) });
+  };
   const restore = async (j: Obj) => {
     const path = apiPath(GROUP, 'restorejobs', j.metadata.namespace, j.metadata.name);
     if (j.metadata.deletionTimestamp) {
@@ -518,8 +531,14 @@ export function startBackups(env: EmulatorEnv) {
     const target = j.spec.targetApplicationRef ?? b.spec.applicationRef;
     const plural = appPlural(target.kind);
     if (!plural) return;
-    if (j.status?.phase !== 'Running') await status(GROUP, 'restorejobs', j, { phase: 'Running', startedAt: now() });
+    if (j.status?.phase !== 'Running') j = await status(GROUP, 'restorejobs', j, { phase: 'Running', startedAt: now() }) ?? j;
     try {
+      // cnpgstrategy_controller.go:1913–1920 (v1.8.0): the target application must exist; a deleted
+      // app is not ordered anew (golden 03, 18:36:52: Failed at once, Ready=False/RestoreFailed).
+      if (target.kind === 'Postgres' && !(await kube.getOr(apiPath('apps.cozystack.io/v1alpha1', plural, ns, target.name)))) {
+        await failRestore(j, `target Postgres application not found: ${ns}/${target.name} (deploy it before requesting a copy restore)`);
+        return;
+      }
       if (target.kind === 'Postgres') {
         const md = b.spec.driverMetadata ?? {};
         const source = `${ns}/${md[CNPG_MD.cluster] ?? md.clusterName}`;
@@ -577,8 +596,7 @@ export function startBackups(env: EmulatorEnv) {
           const spec = ur.spec ?? { databases: ur.databases ?? {}, users: ur.users ?? {} };
           const plain = (m: Obj | undefined) => m ?? {};
           const current = await kube.getOr(apiPath('apps.cozystack.io/v1alpha1', plural, ns, target.name));
-          if (!current) await kube.ensure(apiPath('apps.cozystack.io/v1alpha1', plural, ns), { apiVersion: 'apps.cozystack.io/v1alpha1', kind: target.kind, metadata: { name: target.name, namespace: ns }, spec: { ...spec, bootstrap: { enabled: false } } });
-          else {
+          if (current) {
             const replace = (have: Obj | undefined, want: Obj) => ({ ...Object.fromEntries(Object.keys(plain(have)).map((k) => [k, null])), ...want });
             if (JSON.stringify(plain(current.spec?.users)) !== JSON.stringify(plain(spec.users)) || JSON.stringify(plain(current.spec?.databases)) !== JSON.stringify(plain(spec.databases)))
               await kube.merge(apiPath('apps.cozystack.io/v1alpha1', plural, ns, target.name), { spec: { users: replace(current.spec?.users, plain(spec.users)), databases: replace(current.spec?.databases, plain(spec.databases)) } });
@@ -598,7 +616,27 @@ export function startBackups(env: EmulatorEnv) {
         conditions = setCondition(conditions, { type: 'Ready', status: 'True', reason: 'RestoreCompletedCredentialsPending', message: "target cnpg.io Cluster reached a healthy state and spec.bootstrap.enabled was cleared; the app's post-upgrade init-job reconciles the generated passwords onto the recovered roles on the next HelmRelease reconcile (this RestoreJob does not wait for it - confirm by logging in as an application user)" });
         await status(GROUP, 'restorejobs', j, { phase: 'Succeeded', completedAt: now(), conditions });
       }
-    } catch (e) { await status(GROUP, 'restorejobs', j, { phase: 'Failed', completedAt: now(), message: (e as Error).message }); }
+    } catch (e) { await failRestore(j, (e as Error).message); }
+  };
+  /**
+   * backup_controller.go (v1.8.0): every Backup carries the finalizer backups.cozystack.io/cleanup,
+   * and deleting it cleans up what its driver made: the cnpg.io Backup named in the driver metadata,
+   * or the Velero backup and its archive. A tenant's namespace going away deletes its Backups, so
+   * offboarding a customer leaves no VM backup of it (golden 12).
+   */
+  const backupObject = async (b: Obj) => {
+    const path = apiPath(GROUP, 'backups', b.metadata.namespace, b.metadata.name);
+    const finalizers: string[] = b.metadata.finalizers ?? [];
+    if (!b.metadata.deletionTimestamp) {
+      if (!finalizers.includes(BACKUP_FINALIZER)) await kube.merge(path, { metadata: { finalizers: [...finalizers, BACKUP_FINALIZER] } }).catch(() => {});
+      return;
+    }
+    if (!finalizers.includes(BACKUP_FINALIZER) && !finalizers.includes(LEGACY_VELERO_FINALIZER)) return;
+    const md = b.spec?.driverMetadata ?? {};
+    if (b.spec?.strategyRef?.kind === 'CNPG') {
+      if (md[CNPG_MD.backup]) await kube.del(apiPath(CNPG, 'backups', b.metadata.namespace, md[CNPG_MD.backup])).catch(() => {});
+    } else if (md['velero.io/backup-name']) await velero.deleteBackup(md['velero.io/backup-namespace'] || VELERO_NS, md['velero.io/backup-name']);
+    await kube.merge(path, { metadata: { finalizers: finalizers.filter((f) => f !== BACKUP_FINALIZER && f !== LEGACY_VELERO_FINALIZER), resourceVersion: b.metadata.resourceVersion } }).catch(() => {});
   };
   const reconcile = async () => {
     if (stopped || active) return;
@@ -643,6 +681,7 @@ export function startBackups(env: EmulatorEnv) {
       for (const b of await list(CNPG, 'backups')) await cnpgBackup(b);
       for (const j of await list(GROUP, 'backupjobs')) await job(j);
       for (const j of await list(GROUP, 'restorejobs')) await restore(j);
+      for (const b of await list(GROUP, 'backups')) await backupObject(b);
       await velero.server();
     } catch (e) { env.log(`backups: ${(e as Error).message}`); }
     finally { active = false; }
