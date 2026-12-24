@@ -21,7 +21,7 @@
 
 import { replyText } from './grade';
 
-export interface DeductionSlip { kind: 'mustntGuess' | 'canGuess' | 'modalPast' | 'haveParticiple' | 'modalOf' | 'nowForPast' | 'modalTo' | 'maybeVerb'; phrase: string }
+export interface DeductionSlip { kind: 'mustntGuess' | 'canGuess' | 'modalPast' | 'haveParticiple' | 'modalOf' | 'nowForPast' | 'modalTo' | 'maybeVerb' | 'beBase'; phrase: string }
 
 const MODAL = String.raw`(must|might|may|could|cannot|could not|might not|may not|must not)`;
 /** Past participles a guess about the past takes after have: the common irregular ones and the regular -ed and -en forms. */
@@ -60,6 +60,9 @@ export function deductionSlip(reply: string): DeductionSlip | null {
   // "He must to be": no modal takes to. "Everything I could to help" is not a modal before a verb but "all I could (do) to help".
   const to = full.match(new RegExp(String.raw`(?<!\b(all|everything|anything|what|whatever|as|best)\s+(\w+\s+){1,3})\b(must|might|may|could|cannot|can)\s+(not\s+)?to\s+[a-z]+`));
   if (to) return { kind: 'modalTo', phrase: to[0].trim() };
+  // "He must be go": after be comes -ing ("must be going"), not the base verb.
+  const beBase = full.match(new RegExp(String.raw`\b(must|might|may|could|can't|cannot|can not)\s+(not\s+)?be\s+(go|come|wait|work|sleep|leave|eat|drink|rain|look|play|run|stay|sit|stand|walk|drive|travel|cook|read|write|talk|meet|celebrate|visit|carry|buy|take|bring|watch)\b`));
+  if (beBase) return { kind: 'beBase', phrase: beBase[0].trim() };
   // "He must have went": after have comes the past participle.
   const have = full.match(new RegExp(String.raw`\b${MODAL}\s+have\s+${NOT_PP}\b`));
   if (have) return { kind: 'haveParticiple', phrase: have[0].trim() };

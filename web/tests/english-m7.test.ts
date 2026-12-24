@@ -45,6 +45,8 @@ describe('slips of guessing', () => {
     expect(deductionSlip('She must be ill since yesterday.')?.kind).toBe('nowForPast');
     expect(deductionSlip('It mustn’t be our neighbour’s dog.')?.kind).toBe('mustntGuess');
     expect(deductionSlip('It mustn’t be the shades.')?.kind).toBe('mustntGuess');
+    expect(deductionSlip('He must be go to a party.')?.kind).toBe('beBase');
+    expect(deductionSlip('He must be going to a party.')).toBeNull();
     for (const s of ['Dan can be at home.', 'It can be the samples Nina asked for.', 'It can be a cold.', 'It can be Tom’s.', 'The box can be from Alex.', 'They can be on their way now.'])
       expect(deductionSlip(s)?.kind, s).toBe('canGuess');
   });

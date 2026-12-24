@@ -240,7 +240,7 @@ export const WRITE_PHOTO: WriteTask = {
   words: ['looks like', 'looks as if', 'seems to be', 'judging by', 'probably', 'must', 'might', 'can’t'],
   watch: 'deduction',
   needs: [
-    u('догадка с модальным глаголом (he must be going to a party, he might be late)', 'a guess with a modal (he must be going to a party, he might be late)', [MUST_NOW, MAYBE_NOW, CANT_NOW, MUST_PAST, MAYBE_PAST, CANT_PAST]),
+    u('догадка с модальным глаголом, например he must be going to a party или he might be late', 'a guess with a modal, for example he must be going to a party or he might be late', [MUST_NOW, MAYBE_NOW, CANT_NOW, MUST_PAST, MAYBE_PAST, CANT_PAST]),
     u('выражение для картинки: it looks like, it looks as if, he seems to be, judging by', 'a phrase for a picture: it looks like, it looks as if, he seems to be, judging by', [/\b(looks?\s+like|looks?\s+as\s+(if|though)|seems?\s+to|judging\s+(by|from))\b/]),
   ],
   rubric: {
