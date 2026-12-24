@@ -9,7 +9,7 @@ import { concept as c } from './shared';
 
 export const M1_CONCEPTS: Concept[] = [
   c('cozy.tenantsecrets', 'team-rights', ['tenantsecrets', 'tenantsecrets'], [
-    '`tenantsecrets` — ресурс API `core.cozystack.io`, через который пользователи тенанта читают свои секреты, не получая прав на объекты Secret. Он показывает только те Secret пространства имён тенанта, которые платформа пометила как принадлежащие тенанту: kubeconfig тенанта, сертификат базы, ключи бакета, kubeconfig кластера команды. Читают его уровни `use`, `admin` и `super-admin`.',
+    '`tenantsecrets` — ресурс API `core.cozystack.io`, через который пользователи тенанта читают свои секреты, не получая прав на объекты Secret. Он показывает только те Secret пространства имён тенанта, которые платформа пометила как принадлежащие тенанту: kubeconfig тенанта, сертификат базы, ключи бакета, kubeconfig кластера тенанта. Читают его уровни `use`, `admin` и `super-admin`.',
     '`tenantsecrets` is a resource of the `core.cozystack.io` API through which tenant users read their secrets without rights on Secret objects. It shows only those Secrets of the tenant’s namespace that the platform has marked as belonging to the tenant: the tenant kubeconfig, a database certificate, bucket keys, the kubeconfig of the team’s cluster. The `use`, `admin` and `super-admin` levels read it.',
   ], { en: ['tenantsecret', 'tenant secrets'] }),
   c('cozy.tenant-kubeconfig', 'sign-in', ['kubeconfig тенанта', 'tenant kubeconfig'], [

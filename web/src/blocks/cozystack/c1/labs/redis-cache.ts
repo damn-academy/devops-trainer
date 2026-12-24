@@ -84,7 +84,7 @@ export const redisCache: CozyLab = {
         },
         {
           id: 'ready',
-          text: bi('Приложение cache в состоянии Ready и WorkloadsReady', 'The application `cache` is Ready and WorkloadsReady'),
+          text: bi('Приложение cache готово: условия Ready и WorkloadsReady равны True', 'The application `cache` is Ready and WorkloadsReady'),
           hint: bi('Наберите `kubectl get redis.apps.cozystack.io -n tenant-academy cache -w` и дождитесь строки, где READY и WORKLOADS равны True.', 'Type `kubectl get redis.apps.cozystack.io -n tenant-academy cache -w` and wait for the row with True under READY and WORKLOADS.'),
           check: (f) => {
             const a = app(f.c, 'Redis', 'cache');

@@ -215,7 +215,7 @@ export const changeApp: CozyLab = {
         },
         {
           id: 'restored',
-          text: bi('База снова Ready с томами 4Gi', 'The database is Ready again with 4Gi volumes'),
+          text: bi('База снова в состоянии Ready с томами 4Gi', 'The database is Ready again with 4Gi volumes'),
           hint: bi('Отказ пришёл от проверки объекта Cluster. Чего она ждёт от поля size?', 'The refusal came from the check of the Cluster object. What does it expect of the size field?'),
           check: (f) => {
             const a = orders(f.c);

@@ -24,7 +24,7 @@ export const M12_CONCEPTS: Concept[] = [
     'Alerta is a web application of a tenant’s monitoring that collects the alerts that fired into one list and forwards them to Telegram and Slack; Alertmanager itself sends email, and only for marked rules. Where to forward and which severities to skip is set by the values `alerta.alerts` of the Monitoring application, which the level `super-admin` or the parent tenant’s administrator changes.',
   ]),
   c('cozy.console-logs', 'console-logs', ['журналы в консоли', 'logs in the console'], [
-    'Журналы в консоли — страница Logs тенанта и вкладка Logs приложения в консоли Cozystack 1.8. Fluent Bit собирает строки журналов подов, VictoriaLogs их хранит, а консоль читает их через прокси наблюдаемости, который проверяет права пользователя Kubernetes; фильтр пишут на языке LogsQL.',
+    'Журналы в консоли — страница «Logs» тенанта и вкладка «Logs» приложения в консоли Cozystack 1.8. Fluent Bit собирает строки журналов подов, VictoriaLogs их хранит, а консоль читает их через прокси наблюдаемости, который проверяет права пользователя Kubernetes; фильтр пишут на языке LogsQL.',
     'Logs in the console are the tenant’s Logs page and an application’s Logs tab in the Cozystack 1.8 console. Fluent Bit collects the log lines of pods and VictoriaLogs keeps them, while the console reads them through the observability proxy, which checks the user’s Kubernetes rights; the filter is written in LogsQL.',
   ], { ru: ['журналов в консоли', 'журналы тенанта в консоли'], en: ['console logs'] }),
   c('cozy.not-ready-causes', 'symptom-to-cause', ['типовые причины неготовности', 'typical causes of a not-ready application'], [

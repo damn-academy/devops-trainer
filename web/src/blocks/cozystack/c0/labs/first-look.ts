@@ -29,21 +29,21 @@ export const firstLook: CozyLab = {
           'The platform runs on three servers, `srv1`, `srv2` and `srv3`, and each of them is a Kubernetes node. Start where any cluster administrator starts: list the nodes with `kubectl get nodes -o wide` and make sure all three are Ready. You act as the platform administrator, so you see the whole cluster.',
         ),
         bi(
-          'Ёмкость узла показывает команда `kubectl describe node srv1`. В разделе Allocatable записано, сколько процессоров и памяти скедулер может раздать подам, а в разделе Allocated resources — сколько уже запрошено. Те же числа показывает панель серверов над консолью.',
+          'Ёмкость узла показывает команда `kubectl describe node srv1`. В разделе `Allocatable` записано, сколько процессоров и памяти скедулер может раздать подам, а в разделе `Allocated resources` — сколько уже запрошено. Те же числа показывает панель серверов над консолью.',
           'The command `kubectl describe node srv1` shows a node\'s capacity. The Allocatable section says how much CPU and memory the scheduler may hand out to pods, and the Allocated resources section says how much is already requested. The Servers panel above the console shows the same numbers.',
         ),
       ],
       goals: [
         {
           id: 'nodes',
-          text: bi('Вывести узлы и убедиться, что все три в состоянии Ready', 'List the nodes and make sure all three are Ready'),
+          text: bi('Узлы выведены, и все три в состоянии Ready', 'List the nodes and make sure all three are Ready'),
           hint: bi('Наберите `kubectl get nodes -o wide`.', 'Type `kubectl get nodes -o wide`.'),
           check: (f) => allNodesReady(f.c) && !!typedOk(f.c, /\bget\s+(nodes?|no)\b/, ['srv1', 'srv2', 'srv3']),
         },
         {
           id: 'describe',
-          text: bi('Посмотреть ёмкость узла', 'Look at a node\'s capacity'),
-          hint: bi('Наберите `kubectl describe node srv1` и найдите раздел Allocatable.', 'Type `kubectl describe node srv1` and find the Allocatable section.'),
+          text: bi('Ёмкость узла выведена', 'Look at a node\'s capacity'),
+          hint: bi('Наберите `kubectl describe node srv1` и найдите раздел `Allocatable`.', 'Type `kubectl describe node srv1` and find the Allocatable section.'),
           check: (f) => !!typedOk(f.c, /\bdescribe\s+(nodes?|no)\b/, ['Allocatable']),
         },
       ],
@@ -65,13 +65,13 @@ export const firstLook: CozyLab = {
       goals: [
         {
           id: 'appdefs',
-          text: bi('Найти postgres и vm-instance среди ApplicationDefinition', 'Find postgres and vm-instance among the ApplicationDefinitions'),
+          text: bi('Postgres и vm-instance найдены среди ApplicationDefinition', 'Find postgres and vm-instance among the ApplicationDefinitions'),
           hint: bi('Наберите `kubectl get applicationdefinitions`.', 'Type `kubectl get applicationdefinitions`.'),
           check: (f) => !!typedOk(f.c, /\bapplicationdefinitions?\b/, [/^postgres\s/m, /^vm-instance\s/m]),
         },
         {
           id: 'api-group',
-          text: bi('Вывести ресурсы группы apps.cozystack.io', 'List the resources of the group apps.cozystack.io'),
+          text: bi('Ресурсы группы apps.cozystack.io выведены', 'List the resources of the group apps.cozystack.io'),
           hint: bi('Наберите `kubectl api-resources --api-group=apps.cozystack.io`.', 'Type `kubectl api-resources --api-group=apps.cozystack.io`.'),
           check: (f) => !!typedOk(f.c, /\bapi-resources\b/, ['postgreses', 'tenants']),
         },
@@ -90,7 +90,7 @@ export const firstLook: CozyLab = {
       goals: [
         {
           id: 'console-catalog',
-          text: bi('Открыть каталог в консоли', 'Open the catalog in the console'),
+          text: bi('Каталог открыт в консоли', 'Open the catalog in the console'),
           hint: bi('В консоли откройте Marketplace в верхнем меню.', 'In the console, open Marketplace in the top menu.'),
           // The page itself, not the list request: the console asks for application definitions on other pages too.
           check: (f) => (f.c.console.pages ?? []).some((p) => /\/marketplace(\/|$)/.test(p.path)),

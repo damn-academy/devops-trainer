@@ -89,7 +89,7 @@ export const dbExternal: CozyLab = {
   id: 'c1.db-external',
   title: bi('База по внешнему адресу', 'A database at an external address'),
   intro: bi(
-    'Аналитику нужно подключиться к базе `reports` со своего ноутбука, а протокол PostgreSQL через ingress не проходит. Вы включите базе внешний адрес, найдёте его у Service, выпустите пароль аналитику и подключитесь с шифрованием, увидите, почему сервер отклоняет подключение без него, а потом сами закроете внешний доступ. Если в тенанте ещё работают приложения, испытанные в модулях 4–6, например MariaDB `billing`, лабораторная удалит их, как это сделали перед модулем 9, чтобы кластеру `front` хватило квоты, и напишет об этом над терминалом.',
+    'Аналитику нужно подключиться к базе `reports` со своего ноутбука, а протокол PostgreSQL через ingress не проходит. Вы включите базе внешний адрес, найдёте его у Service, выдайте пароль аналитику и подключитесь с шифрованием, увидите, почему сервер отклоняет подключение без него, а потом сами закроете внешний доступ. Если в тенанте ещё работают приложения, испытанные в модулях 4–6, например MariaDB `billing`, лабораторная удалит их, как это сделали перед модулем 9, чтобы кластеру `front` хватило квоты, и напишет об этом над терминалом.',
     'An analyst needs to connect to the database `reports` from their laptop, and the PostgreSQL protocol does not go through ingress. You will turn on an external address for the database, find it on the Service, mint the analyst’s password and connect with encryption, see why the server refuses a connection without it, and then close the external access yourself. If the tenant still runs applications tried out in modules 4 to 6, such as MariaDB `billing`, the lab deletes them, as was done before module 9, so that cluster `front` has room in the quota, and says so above the terminal.',
   ),
   identity: 'academy-admin',
@@ -156,7 +156,7 @@ export const dbExternal: CozyLab = {
       minutes: '8–18',
       body: [
         bi(
-          'Выпустите пароль пользователя `analyst` запросом к Credentials API, как в модуле 3: `kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-reports.analyst/mint -f credential-request.json`. Ответ содержит пароль; скопируйте его.',
+          'Выдайте пароль пользователя `analyst` запросом к Credentials API, как в модуле 3: `kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-reports.analyst/mint -f credential-request.json`. Ответ содержит пароль; скопируйте его.',
           'Mint the password of the user `analyst` with a request to the Credentials API, as in module 3: `kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-reports.analyst/mint -f credential-request.json`. The response contains the password; copy it.',
         ),
         bi(
@@ -171,7 +171,7 @@ export const dbExternal: CozyLab = {
       goals: [
         {
           id: 'minted',
-          text: bi('Пароль пользователя analyst выпущен', 'The password of the user `analyst` is minted'),
+          text: bi('Пароль пользователя analyst выдан', 'The password of the user `analyst` is minted'),
           hint: bi('Наберите запрос `mint` к Credential `postgres-reports.analyst`, как написано в шаге.', 'Send the `mint` request for the Credential `postgres-reports.analyst`, as the step says.'),
           check: (f) => { const a = analyst(f.c); return !!a && a.state === 'Minted' && a.mints >= 1; },
         },

@@ -57,7 +57,7 @@ export const labInspect: Lesson = {
   sections: [
     text(
       'why',
-      'Модель пирога показала, как слои зависят друг от друга, а в этой лабораторной вы найдёте каждый из них в настоящем API. Это та же работа, которую дежурный команды платформы «Веллума» делает в начале любого расследования: прежде чем искать неисправность, нужно знать, где в кластере лежит каждая часть платформы и как выглядит её исправное состояние. Всё, что вы увидите, складывается из объектов Kubernetes, поэтому хватит команд `kubectl get`, `kubectl describe` и `kubectl explain`.',
+      'Модель пирога показала, как слои зависят друг от друга, а в этой лабораторной вы найдёте каждый из них в настоящем API. Это та же работа, которую дежурный платформенной команды «Веллума» делает в начале любого расследования: прежде чем искать неисправность, нужно знать, где в кластере лежит каждая часть платформы и как выглядит её исправное состояние. Всё, что вы увидите, складывается из объектов Kubernetes, поэтому хватит команд `kubectl get`, `kubectl describe` и `kubectl explain`.',
       'The cake model showed how the layers depend on each other, and in this lab you find each of them in the real API. It is the same work the on-call engineer of Vellum’s platform team does at the start of any investigation: before looking for a fault, you need to know where in the cluster each part of the platform lives and what its healthy state looks like. Everything you will see is made of Kubernetes objects, so `kubectl get`, `kubectl describe` and `kubectl explain` are enough.',
       'hook',
       ['Зачем эта лабораторная', 'Why this lab'],

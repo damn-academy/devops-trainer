@@ -114,7 +114,7 @@ spec:
   {
     id: 'cozy.q.c1-m5f-kafka',
     kind: 'multi',
-    prompt: bi('В топике `orders` Kafka `events` три партиции и три реплики, а число партиций с момента создания не меняли. Что из этого верно? Выберите все верные ответы.', 'The topic `orders` of Kafka `events` has three partitions and three replicas, and the number of partitions has not changed since it was created. Which is true? Select all that apply.'),
+    prompt: bi('В топике `orders` Kafka `events` три партиции и три реплики, а число партиций с момента создания не меняли. Что из этого верно?', 'The topic `orders` of Kafka `events` has three partitions and three replicas, and the number of partitions has not changed since it was created. Which is true? Select all that apply.'),
     options: [
       { id: 'key', text: bi('события одного заказа с ключом-номером заказа читаются в том порядке, в каком их отправили', 'events of one order keyed by the order number are read in the order they were sent'), correct: true, why: bi('Пока число партиций не меняли, события с одним ключом попадают в одну партицию, а внутри партиции порядок сохраняется.', 'As long as the number of partitions has not changed, events with one key land in one partition, and order holds within a partition.') },
       { id: 'groups', text: bi('склад и аналитика в разных группах потребителей получают каждый все события', 'the warehouse and analytics in different consumer groups each get all the events'), correct: true, why: bi('Каждая группа читает журнал целиком и помнит своё место в нём.', 'Each group reads the whole log and remembers its own place in it.') },

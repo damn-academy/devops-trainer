@@ -103,7 +103,7 @@ spec:
 export const m9Final = lesson({
   slug: 'm9-final',
   title: finalTitle(9),
-  summary: bi('Тест модуля проверяет, как вместе работают кластер команды, его группы узлов, kubeconfig из `tenantsecrets` и квота тенанта, которую кластер делит с остальными приложениями.', 'The module quiz checks how the team’s cluster, its node groups, the kubeconfig from `tenantsecrets` and the tenant quota the cluster shares with other applications work together.'),
+  summary: bi('Тест модуля проверяет, как вместе работают кластер тенанта, его группы узлов, kubeconfig из `tenantsecrets` и квота тенанта, которую кластер делит с остальными приложениями.', 'The module quiz checks how the team’s cluster, its node groups, the kubeconfig from `tenantsecrets` and the tenant quota the cluster shares with other applications work together.'),
   introduces: [],
   uses: ['cozy.tenant-kubernetes', 'cozy.kubernetes-nodes', 'cozy.cluster-kubeconfig', 'cozy.machine-health-check', 'cozy.cluster-addons', 'cozy.cluster-autoscaler', 'cozy.tenant-quota', 'cozy.kamaji', 'cozy.cluster-api'],
   minutes: 15,

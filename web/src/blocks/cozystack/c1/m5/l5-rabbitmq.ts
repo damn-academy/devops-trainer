@@ -29,7 +29,7 @@ export const RABBIT_QUIZ: QuizItem[] = [
   {
     id: 'cozy.q.c1-m5-vhost-rights',
     kind: 'multi',
-    prompt: bi('В заказе RabbitMQ `jobs` пользователь `billing` указан в роли `admin` vhost `invoices`, пользователь `audit` — в роли `readonly`, а пользователь `reports` есть в `spec.users`, но ни в одной роли. Что из этого верно? Выберите все верные ответы.', 'In the order of RabbitMQ `jobs` the user `billing` is in the `admin` role of the vhost `invoices`, the user `audit` is in the `readonly` role, and the user `reports` is in `spec.users` but in no role. Which is true? Select all that apply.'),
+    prompt: bi('В заказе RabbitMQ `jobs` пользователь `billing` указан в роли `admin` vhost `invoices`, пользователь `audit` — в роли `readonly`, а пользователь `reports` есть в `spec.users`, но ни в одной роли. Что из этого верно?', 'In the order of RabbitMQ `jobs` the user `billing` is in the `admin` role of the vhost `invoices`, the user `audit` is in the `readonly` role, and the user `reports` is in `spec.users` but in no role. Which is true? Select all that apply.'),
     options: [
       { id: 'billing', text: bi('`billing` может объявить очередь в `invoices`, публиковать и читать сообщения', '`billing` can declare a queue in `invoices`, publish and read messages'), correct: true, why: bi('Роль `admin` даёт права настраивать, писать и читать всё в vhost.', 'The `admin` role gives the rights to configure, write and read everything in the vhost.') },
       { id: 'audit', text: bi('`audit` может читать сообщения из уже объявленной очереди `invoices`', '`audit` can read messages from a queue already declared in `invoices`'), correct: true, why: bi('Роль `readonly` даёт только право читать.', 'The `readonly` role gives only the right to read.') },
@@ -43,7 +43,7 @@ export const RABBIT_QUIZ: QuizItem[] = [
     bi('Пароль пользователю `billing` в заказе RabbitMQ `jobs` не задали. Где сервис счетов возьмёт пароль?', 'The order of RabbitMQ `jobs` set no password for the user `billing`. Where will the invoicing service get the password?'),
     options(
       [bi('в секрете `rabbitmq-jobs-billing-credentials` через `tenantsecrets`', 'in the secret `rabbitmq-jobs-billing-credentials` through `tenantsecrets`'), bi('Чарт генерирует пароль и кладёт его вместе с именем пользователя в этот секрет, а секрет помечен как доступный тенанту.', 'The chart generates the password and puts it into this secret together with the user name, and the secret is marked as available to the tenant.')],
-      [bi('выпустит запросом `mint` к Credentials API', 'it mints one with a `mint` request to the Credentials API'), bi('Credentials API в 1.8.0 есть только у Postgres.', 'In 1.8.0 only Postgres has the Credentials API.')],
+      [bi('выдаст запросом `mint` к Credentials API', 'it mints one with a `mint` request to the Credentials API'), bi('Credentials API в 1.8.0 есть только у Postgres.', 'In 1.8.0 only Postgres has the Credentials API.')],
       [bi('нигде, потому что без пароля в заказе пользователь не создаётся', 'nowhere, because without a password in the order the user is not created'), bi('Пользователь создаётся, а пароль для него генерирует чарт.', 'The user is created, and the chart generates a password for it.')],
     ),
     ['cozy.rabbitmq', 'cozy.app-credentials-secret'],

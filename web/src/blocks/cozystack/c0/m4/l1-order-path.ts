@@ -272,13 +272,13 @@ export const orderPath: Lesson = {
     ...more(
       text(
         'credentials',
-        'Где взять пароль пользователя `web`? В Cozystack 1.8 чарт больше не создаёт секрет `<релиз>-credentials`: для каждого пользователя базы появляется объект Credential, а пароль выпускают и отзывают отдельными запросами к Credentials API, и это право есть у уровня `admin`. Пользователи тенанта не читают объекты Secret вовсе, как вы видели в уроке о правах модуля 3, а секреты, которые им нужны, например kubeconfig тенанта и сертификат базы, отдаёт ресурс `tenantsecrets`:',
+        'Где взять пароль пользователя `web`? В Cozystack 1.8 чарт больше не создаёт секрет `<релиз>-credentials`: для каждого пользователя базы появляется объект Credential, а пароль выдают и отзывают отдельными запросами к Credentials API, и это право есть у уровня `admin`. Пользователи тенанта не читают объекты Secret вовсе, как вы видели в уроке о правах модуля 3, а секреты, которые им нужны, например kubeconfig тенанта и сертификат базы, отдаёт ресурс `tenantsecrets`:',
         'Where does the password of user `web` come from? In Cozystack 1.8 the chart no longer creates a secret `<release>-credentials`: each database user gets a Credential object, and the password is issued and revoked by separate requests to the Credentials API, a right of the `admin` level. Tenant users do not read Secret objects at all, as you saw in the lesson on rights in module 3, and the secrets they need, such as the tenant’s kubeconfig and the database’s certificate, are served by the `tenantsecrets` resource:',
       ),
       figure('credentials-out', CREDENTIALS),
       text(
         'mint',
-        'Пароль выпускает запрос `mint` к объекту Credential. Ответ показывает пароль один раз, и после этого в столбце ORIGIN стоит `Minted`; в эталонной записи пароль заменён на `<redacted>`. Подробно выпуск, отзыв и подключение к базе по паролю и сертификату разбирает курс [«Cozystack для команд приложений»](/ru/course/cozystack-app-teams):',
+        'Пароль выдаёт запрос `mint` к объекту Credential. Ответ показывает пароль один раз, и после этого в столбце ORIGIN стоит `Minted`; в эталонной записи пароль заменён на `<redacted>`. Подробно выпуск, отзыв и подключение к базе по паролю и сертификату разбирает курс [«Cozystack для команд приложений»](/ru/course/cozystack-app-teams):',
         'A `mint` request to the Credential object issues the password. The reply shows the password once, and after that the ORIGIN column says `Minted`; in the reference recording the password is replaced with `<redacted>`. The course [Cozystack for Application Teams](/en/course/cozystack-app-teams) covers issuing, revoking and connecting to the database with the password and the certificate in detail:',
       ),
       figure('mint-out', MINT),

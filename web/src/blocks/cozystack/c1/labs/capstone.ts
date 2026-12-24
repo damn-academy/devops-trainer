@@ -309,7 +309,7 @@ export const capstone: CozyLab = {
   id: 'c1.capstone',
   title: bi('Итоговый проект «Сервис заказов целиком»', 'Capstone: the whole Orders service'),
   intro: bi(
-    'Команда «Заказы» запускает свой сервис на чистой платформе, где для неё заведён только тенант academy. За два часа вы закажете базу с пользователями и копиями, кэш, очередь событий и свой кластер для фронтенда, доставите фронтенд из Git, опубликуете его по HTTPS, проверите сервис под нагрузкой и при отказе узла с основным экземпляром базы и восстановите данные после ошибки. Пошаговых команд здесь нет: в задании сказано, что должно получиться, а проверяется состояние платформы. Проект идёт на своей платформе и не трогает тенант, который вы собрали в лабораторных курса.',
+    'Команда «Заказы» запускает свой сервис на чистой платформе, где для неё заведён только тенант academy. За два часа вы закажете базу с пользователями и резервными копиями, кэш, очередь событий и свой кластер для фронтенда, доставите фронтенд из Git, опубликуете его по HTTPS, проверите сервис под нагрузкой и при отказе узла с основным экземпляром базы и восстановите данные после ошибки. Пошаговых команд здесь нет: в задании сказано, что должно получиться, а проверяется состояние платформы. Проект идёт на своей платформе и не трогает тенант, который вы собрали в лабораторных курса.',
     'The Orders team launches its service on a clean platform where only the tenant academy is set up for it. In two hours you will order a database with users and backups, a cache, an event queue and a cluster of your own for the frontend, deliver the frontend from Git, publish it over HTTPS, live through load and the failure of the node with the database primary, and recover the data after a mistake. There are no step-by-step commands here: the task says what must come out, and the state of the platform is what is checked. The project runs on a platform of its own and does not touch the tenant you built in the labs of the course.',
   ),
   identity: 'academy-admin',
@@ -333,11 +333,11 @@ export const capstone: CozyLab = {
       minutes: '0–25',
       body: [
         bi(
-          'Вы работаете от имени `erin@example.org`, администратора тенанта academy. Команда платформы завела этот тенант и выделила на весь сервис квоту в 128 процессоров, 256 ГиБ памяти и 800 ГиБ хранилища и включила системный бакет `cozy-backups`, в который класс `cozy-default` сохраняет копии баз. Заказывать можно в консоли или манифестами через kubectl, как вам удобнее; если пишете манифест, пишите его целиком, потому что частичный манифест, отправленный через `kubectl apply`, сотрёт пользователей и базы, которых в нём нет.',
+          'Вы работаете от имени `erin@example.org`, администратора тенанта academy. Платформенная команда завела этот тенант и выделила на весь сервис квоту в 128 процессоров, 256 ГиБ памяти и 800 ГиБ хранилища и включила системный бакет `cozy-backups`, в который класс `cozy-default` сохраняет резервные копии баз. Заказывать можно в консоли или манифестами через kubectl, как вам удобнее; если пишете манифест, пишите его целиком, потому что частичный манифест, отправленный через `kubectl apply`, сотрёт пользователей и базы, которых в нём нет.',
           'You work as `erin@example.org`, the administrator of tenant academy. The platform team set this tenant up and granted the whole service a quota of 128 CPUs, 256 GiB of memory and 800 GiB of storage and turned on the system bucket `cozy-backups`, where the class `cozy-default` keeps database backups. You may order in the console or with manifests through kubectl, whichever suits you; if you write a manifest, write it in full, because a partial manifest sent with `kubectl apply` wipes the users and databases it leaves out.',
         ),
         bi(
-          'Сервису нужна база PostgreSQL `orders` из двух экземпляров с двумя пользователями: `web`, от имени которого пишет сервис, и `report`, от имени которого отдел отчётов только читает. В базе данных `orders` пользователь `web` должен быть администратором, а `report` — читателем. Архив журнала базы должен уходить в системный бакет платформы. Когда база станет готова, выпустите пароль пользователя `web` через Credentials API, войдите с ним в базу `orders`, создайте таблицу `orders` и добавьте в неё хотя бы три заказа.',
+          'Сервису нужна база PostgreSQL `orders` из двух экземпляров с двумя пользователями: `web`, от имени которого пишет сервис, и `report`, от имени которого отдел отчётов только читает. В базе данных `orders` пользователь `web` должен быть администратором, а `report` — читателем. Архив журнала базы должен уходить в системный бакет платформы. Когда база станет готова, выдайте пароль пользователя `web` через Credentials API, войдите с ним в базу `orders`, создайте таблицу `orders` и добавьте в неё хотя бы три заказа.',
           'The service needs a PostgreSQL database `orders` with two instances and two users: `web`, as which the service writes, and `report`, as which the reporting team only reads. In the database `orders`, `web` must be an administrator and `report` a reader. The database’s WAL archive must go to the platform’s system bucket. When the database is ready, mint the password of `web` through the Credentials API, sign in to the database `orders` with it, create the table `orders` and add at least three orders to it.',
         ),
       ],
@@ -356,14 +356,14 @@ export const capstone: CozyLab = {
         },
         {
           id: 'pg-backup',
-          text: bi('Копии Postgres `orders` разрешены и уходят в системный бакет', 'Backups of Postgres `orders` are allowed and go to the system bucket'),
+          text: bi('Резервные копии Postgres `orders` разрешены и уходят в системный бакет', 'Backups of Postgres `orders` are allowed and go to the system bucket'),
           hint: bi('Резервное копирование включает раздел `backup` заказа, а системный бакет выбирает `useSystemBucket`, как в модуле 7.', 'The section `backup` of the order turns on backups, and `useSystemBucket` picks the system bucket, as in module 7.'),
           check: (f) => ordersBackups(f.c),
         },
         {
           id: 'web-login',
-          text: bi('Пароль `web` выпущен через Credentials API, и клиент вошёл с ним в базу', 'The password of `web` is minted through the Credentials API, and a client signed in with it'),
-          hint: bi('Учётные данные пользователей Postgres лежат в объектах `credentials.core.cozystack.io`; запрос, который выпустит пароль, лежит в файле `credential-request.json`, как в модуле 3.', 'The credentials of Postgres users are `credentials.core.cozystack.io` objects; the mint request is in the file `credential-request.json`, as in module 3.'),
+          text: bi('Пароль `web` выдан через Credentials API, и клиент вошёл с ним в базу', 'The password of `web` is minted through the Credentials API, and a client signed in with it'),
+          hint: bi('Учётные данные пользователей Postgres лежат в объектах `credentials.core.cozystack.io`; запрос, который выдаст пароль, лежит в файле `credential-request.json`, как в модуле 3.', 'The credentials of Postgres users are `credentials.core.cozystack.io` objects; the mint request is in the file `credential-request.json`, as in module 3.'),
           check: (f) => webSignedIn(f.c),
         },
         {
@@ -393,7 +393,7 @@ export const capstone: CozyLab = {
         },
         {
           id: 'kafka',
-          text: bi('Kafka `events` с топиком `orders` (три раздела, три копии) готова', 'Kafka `events` with the topic `orders` (three partitions, three copies) is ready'),
+          text: bi('Kafka `events` с топиком `orders` (три партиции, три реплики) готова', 'Kafka `events` with the topic `orders` (three partitions, three copies) is ready'),
           hint: bi('Топики Kafka заказываются в самом приложении, в списке `topics`.', 'Kafka topics are ordered in the application itself, in the list `topics`.'),
           check: (f) => kafkaReady(f.c),
         },
@@ -407,19 +407,19 @@ export const capstone: CozyLab = {
     },
     {
       id: 'backup',
-      title: bi('Копия базы', 'A backup of the database'),
+      title: bi('Резервная копия базы', 'A backup of the database'),
       minutes: '45–55',
       body: [
         bi(
-          'Перед тем как выкладывать фронтенд, команда хочет иметь копию базы `orders` с заказами, которые вы уже добавили. Закажите разовую копию по классу `cozy-default` и дождитесь, пока платформа создаст объект Backup в состоянии Ready.',
+          'Перед тем как выкладывать фронтенд, команда хочет иметь резервную копию базы `orders` с заказами, которые вы уже добавили. Закажите разовую копию по классу `cozy-default` и дождитесь, пока платформа создаст объект Backup в состоянии Ready.',
           'Before shipping the frontend, the team wants a backup of the database `orders` with the orders you have already added. Order a one-off backup with the class `cozy-default` and wait until the platform creates a Backup object in the state Ready.',
         ),
       ],
       goals: [
         {
           id: 'backup',
-          text: bi('Копия базы `orders` готова (Backup в состоянии Ready)', 'A backup of the database `orders` is ready (Backup in the state Ready)'),
-          hint: bi('Разовую копию заказывает объект BackupJob группы `backups.cozystack.io`, как в модуле 7; за его фазой и событиями можно следить командой kubectl.', 'A one-off backup is ordered by a BackupJob of the group `backups.cozystack.io`, as in module 7; you can follow its phase and events with kubectl.'),
+          text: bi('Резервная копия базы `orders` готова (Backup в состоянии Ready)', 'A backup of the database `orders` is ready (Backup in the state Ready)'),
+          hint: bi('Разовую резервную копию заказывает объект BackupJob группы `backups.cozystack.io`, как в модуле 7; за его фазой и событиями можно следить командой kubectl.', 'A one-off backup is ordered by a BackupJob of the group `backups.cozystack.io`, as in module 7; you can follow its phase and events with kubectl.'),
           check: (f) => backupReady(f.c),
         },
       ],
@@ -508,15 +508,15 @@ export const capstone: CozyLab = {
       minutes: '105–120',
       body: [
         bi(
-          'В первый день работы новая версия сервиса удалила из таблицы `orders` все заказы. Повторите эту ошибку в базе `orders` сами, но сначала узнайте у базы текущее время: на этот момент вы и будете восстанавливать данные. Затем без подсказки команды верните заказы из копии: восстановите её в новую базу на момент перед ошибкой, не трогая рабочую, и прочитайте в новой базе вернувшиеся строки. Восстановление без указанного времени не поможет: CloudNativePG доиграет архив журнала до конца, вместе с удалением.',
+          'В первый день работы новая версия сервиса удалила из таблицы `orders` все заказы. Повторите эту ошибку в базе `orders` сами, но сначала узнайте у базы текущее время: на этот момент вы и будете восстанавливать данные. Затем без подсказки команды верните заказы из резервной копии: восстановите её в новую базу на момент перед ошибкой, не трогая рабочую, и прочитайте в новой базе вернувшиеся строки. Восстановление без указанного времени не поможет: CloudNativePG доиграет архив журнала до конца, вместе с удалением.',
           'On its first day the new version of the service deleted every order from the table `orders`. Repeat this mistake in the database `orders` yourself, but first ask the database for the current time: this is the moment you will restore the data to. Then, with no command given, bring the orders back from the backup: restore it into a new database to the moment before the mistake, without touching the working one, and read the returned rows in the new database. A restore without a time will not help: CloudNativePG replays the WAL archive to its end, the deletion included.',
         ),
       ],
       goals: [
         {
           id: 'restored',
-          text: bi('Заказы, удалённые ошибкой, вернулись из копии в новую базу, и вы их прочитали', 'The orders the mistake deleted came back from the backup into a new database, and you read them'),
-          hint: bi('Копию разворачивает объект восстановления группы `backups.cozystack.io`; в нём указаны копия, новое приложение и момент, на который нужно восстановить данные, как в модуле 7. Время в нужном формате, RFC 3339 в UTC, печатает системная команда `date` с ключом `-u` и форматом из модуля 7, а время в формате PostgreSQL поле `recoveryTime` не примет. Цель засчитывается, когда восстановление завершилось, в таблице `orders` новой базы строк больше, чем в рабочей, и запрос SELECT, отправленный в новую базу через её сервис `postgres-<имя>-rw`, вернул эти строки. Пароль для новой базы получают отдельно, потому что у неё свои учётные записи.', 'A restore object of the group `backups.cozystack.io` brings a backup back; it names the backup, the new application and the moment to restore the data to, as in module 7. The system command `date` with the key `-u` and the format from module 7 prints the time in the right format, RFC 3339 in UTC, while the field `recoveryTime` does not accept a time in PostgreSQL’s format. The goal counts once the restore has finished, the table `orders` of the new database holds more rows than the production one, and a SELECT sent to the new database through its service `postgres-<name>-rw` has returned these rows. The password for the new database is minted separately, because it has accounts of its own.'),
+          text: bi('Заказы, удалённые ошибкой, вернулись из резервной копии в новую базу, и вы их прочитали', 'The orders the mistake deleted came back from the backup into a new database, and you read them'),
+          hint: bi('Резервную копию разворачивает объект восстановления группы `backups.cozystack.io`; в нём указаны копия, новое приложение и момент, на который нужно восстановить данные, как в модуле 7. Время в нужном формате, RFC 3339 в UTC, печатает системная команда `date` с ключом `-u` и форматом из модуля 7, а время в формате PostgreSQL поле `recoveryTime` не примет. Цель засчитывается, когда восстановление завершилось, в таблице `orders` новой базы строк больше, чем в рабочей, и запрос SELECT, отправленный в новую базу через её сервис `postgres-<имя>-rw`, вернул эти строки. Пароль для новой базы получают отдельно, потому что у неё свои учётные записи.', 'A restore object of the group `backups.cozystack.io` brings a backup back; it names the backup, the new application and the moment to restore the data to, as in module 7. The system command `date` with the key `-u` and the format from module 7 prints the time in the right format, RFC 3339 in UTC, while the field `recoveryTime` does not accept a time in PostgreSQL’s format. The goal counts once the restore has finished, the table `orders` of the new database holds more rows than the production one, and a SELECT sent to the new database through its service `postgres-<name>-rw` has returned these rows. The password for the new database is minted separately, because it has accounts of its own.'),
           check: (f) => restoredAfterMistake(f.c),
         },
       ],

@@ -27,7 +27,7 @@ export const inspect: CozyLab = {
       minutes: '0–10',
       body: [
         bi(
-          'Нижний слой платформы — хранилище. Команда `kubectl get storageclass` покажет два класса: `local` хранит данные на диске одного узла, а `replicated` держит копии тома на трёх узлах через LINSTOR и DRBD, поэтому том переживает потерю одного сервера.',
+          'Нижний слой платформы — хранилище. Команда `kubectl get storageclass` покажет два класса: `local` хранит данные на диске одного узла, а `replicated` хранит копии тома на трёх узлах через LINSTOR и DRBD, поэтому том сохраняется при потере одного сервера.',
           'The lowest layer of the platform is storage. The command `kubectl get storageclass` shows two classes: `local` keeps data on the disk of one node, while `replicated` keeps copies of the volume on three nodes through LINSTOR and DRBD, so the volume survives the loss of one server.',
         ),
         bi(
@@ -38,13 +38,13 @@ export const inspect: CozyLab = {
       goals: [
         {
           id: 'storageclasses',
-          text: bi('Найти классы хранения local и replicated', 'Find the storage classes local and replicated'),
+          text: bi('Классы хранения local и replicated найдены', 'Find the storage classes local and replicated'),
           hint: bi('Наберите `kubectl get storageclass`.', 'Type `kubectl get storageclass`.'),
           check: (f) => f.c.storageClasses.includes('local') && f.c.storageClasses.includes('replicated') && !!typedOk(f.c, /\b(storageclass(es)?|sc)\b/, [/^local\s/m, /^replicated\s/m]),
         },
         {
           id: 'crds',
-          text: bi('Вывести CRD группы cozystack.io', 'List the CRDs of the group cozystack.io'),
+          text: bi('CRD группы cozystack.io выведены', 'List the CRDs of the group cozystack.io'),
           hint: bi('Наберите `kubectl get crd | grep cozystack.io`.', 'Type `kubectl get crd | grep cozystack.io`.'),
           check: (f) => !!typedOk(f.c, /\b(crd|crds|customresourcedefinitions?)\b/, ['applicationdefinitions.cozystack.io']),
         },
@@ -67,13 +67,13 @@ export const inspect: CozyLab = {
       goals: [
         {
           id: 'platform-variant',
-          text: bi('Найти вариант главного пакета cozystack.cozystack-platform', 'Find the variant of the main package `cozystack.cozystack-platform`'),
+          text: bi('Вариант главного пакета cozystack.cozystack-platform найден', 'Find the variant of the main package `cozystack.cozystack-platform`'),
           hint: bi('Наберите `kubectl get packages.cozystack.io`.', 'Type `kubectl get packages.cozystack.io`.'),
           check: (f) => !!typedOk(f.c, /\bpackages(\.cozystack\.io)?\b/, [/cozystack\.cozystack-platform\s+isp-full\s+True/]),
         },
         {
           id: 'depends',
-          text: bi('Найти зависимости пакета приложения Postgres', 'Find the dependencies of the Postgres application package'),
+          text: bi('Зависимости пакета приложения Postgres найдены', 'Find the dependencies of the Postgres application package'),
           hint: bi('Наберите `kubectl get packagesources.cozystack.io cozystack.postgres-application -o yaml`.', 'Type `kubectl get packagesources.cozystack.io cozystack.postgres-application -o yaml`.'),
           check: (f) => !!typedOk(f.c, /\bpackagesources?(\.cozystack\.io)?\b.*postgres-application/, ['dependsOn', 'cozystack.postgres-operator']),
         },
@@ -92,7 +92,7 @@ export const inspect: CozyLab = {
       goals: [
         {
           id: 'hr-root',
-          text: bi('Найти HelmRelease tenant-root и его условие Ready', 'Find the HelmRelease tenant-root and its Ready condition'),
+          text: bi('HelmRelease tenant-root и его условие Ready найдены', 'Find the HelmRelease tenant-root and its Ready condition'),
           hint: bi('Наберите `kubectl get hr -n tenant-root tenant-root`.', 'Type `kubectl get hr -n tenant-root tenant-root`.'),
           check: (f) => release(f.c, 'tenant-root', 'tenant-root')?.ready?.status === 'True' && !!typedOk(f.c, /\b(hr|helmreleases?)\b/, [/tenant-root\s+\S+\s+True/]),
         },

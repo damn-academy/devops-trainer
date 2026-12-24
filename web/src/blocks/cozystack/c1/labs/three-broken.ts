@@ -160,7 +160,7 @@ export const threeBroken: CozyLab = {
         {
           id: 'disk-cause-read',
           text: bi('След найден на графике тома и в журнале базы', 'The trace is found on the volume chart and in the database’s log'),
-          hint: bi('Откройте графики `tenant-academy/postgres-reports` на вкладке «Мониторинг» и найдите в журнале этой базы на странице Logs консоли запись об отказе записи.', 'Open the charts of `tenant-academy/postgres-reports` on the Monitoring tab, and find the record of the refused write in this database’s log on the console’s Logs page.'),
+          hint: bi('Откройте графики `tenant-academy/postgres-reports` на вкладке «Мониторинг» и найдите в журнале этой базы на странице «Logs» консоли запись об отказе записи.', 'Open the charts of `tenant-academy/postgres-reports` on the Monitoring tab, and find the record of the refused write in this database’s log on the console’s Logs page.'),
           // The part asks for both: the chart shows the volume full, the log says why writes fail
           // (final pass, 18.12.2026: picking the application alone was enough before).
           check: (f) => (f.c.monitoring ?? []).some((v) => v.app === `${NS}/postgres-reports` && academy(v.who))
@@ -192,7 +192,7 @@ export const threeBroken: CozyLab = {
       goals: [
         {
           id: 'cred-cause-read',
-          text: bi('Найдена причина сбоя, отозванный пароль пользователя web', 'The cause is found, and it is the revoked password of `web`'),
+          text: bi('Причина сбоя найдена: пароль пользователя web отозван', 'The cause is found, and it is the revoked password of `web`'),
           hint: bi('Журнал пода фронтенда читают в кластере front, а состояние пароля показывает список Credential тенанта.', 'A frontend pod’s log is read in cluster front, and the state of a password is in the tenant’s list of Credentials.'),
           // The goal names the revoked password, so it wants the Credential's state, after a sign of the failed
           // login in a log (personas C1 round 2: reading the log alone counted).
@@ -202,7 +202,7 @@ export const threeBroken: CozyLab = {
         },
         {
           id: 'cred-minted',
-          text: bi('Для пользователя web выпущен новый пароль', 'A new password is minted for user `web`'),
+          text: bi('Для пользователя web выдан новый пароль', 'A new password is minted for user `web`'),
           hint: bi(
             'Новый пароль выдаёт подресурс `mint` объекта Credential, а тело запроса уже лежит в файле `credential-request.json` в домашней папке: `kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-orders.web/mint -f credential-request.json`. Новый пароль будет в поле `status.password` ответа.',
             'The subresource `mint` of the Credential mints a password, and the request body is already in the file `credential-request.json` in the home folder: `kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-orders.web/mint -f credential-request.json`. The new password is in the field `status.password` of the answer.',
@@ -212,7 +212,7 @@ export const threeBroken: CozyLab = {
         {
           id: 'cred-fixed',
           text: bi('Фронтенд снова подключается к orders, все его поды готовы', 'The frontend connects to `orders` again, all its pods are ready'),
-          hint: bi('Выпустите новый пароль, положите его в Secret, из которого Deployment берёт пароль, и перезапустите Deployment: переменные окружения под читает при старте.', 'Mint a new password, put it into the Secret the Deployment takes the password from, and restart the Deployment: a pod reads its environment at start.'),
+          hint: bi('Выдайте новый пароль, положите его в Secret, из которого Deployment берёт пароль, и перезапустите Deployment: переменные окружения под читает при старте.', 'Mint a new password, put it into the Secret the Deployment takes the password from, and restart the Deployment: a pod reads its environment at start.'),
           check: (f) => {
             const w = web(f.c);
             const d = deployment(f.c, 'web');

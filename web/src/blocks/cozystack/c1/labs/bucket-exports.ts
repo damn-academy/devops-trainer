@@ -95,7 +95,7 @@ export const bucketExports: CozyLab = {
         },
         {
           id: 'not-ready-seen',
-          text: bi('Увидели бакет с READY True и WORKLOADS False', 'You saw the bucket with READY True and WORKLOADS False'),
+          text: bi('Бакет найден в списке с READY True и WORKLOADS False', 'You saw the bucket with READY True and WORKLOADS False'),
           hint: bi('Наберите `kubectl get buckets.apps.cozystack.io -n tenant-academy exports`.', 'Type `kubectl get buckets.apps.cozystack.io -n tenant-academy exports`.'),
           check: (f) => f.c.typed.some((t) => ran(t) && /\bget\s+buckets?(\.apps\.cozystack\.io)?\b/.test(t.line) && /^exports\s+True\s+False\s/m.test(t.out)),
         },

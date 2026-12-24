@@ -65,11 +65,11 @@ spec:
   {
     id: 'cozy.q.c1-m2f-quota',
     kind: 'multi',
-    prompt: bi('Администратор меняет пресет двух экземпляров базы `orders` с `t1.micro` на `t1.small`. Что из этого займёт лимиты процессора в квоте тенанта во время обновления? Отметьте все подходящие варианты.', 'The administrator changes the preset of the two instances of the `orders` database from `t1.micro` to `t1.small`. Which of these take CPU limits in the tenant’s quota during the upgrade? Select all that apply.'),
+    prompt: bi('Администратор меняет пресет двух экземпляров базы `orders` с `t1.micro` на `t1.small`. Что из этого займёт лимиты процессора в квоте тенанта во время обновления?', 'The administrator changes the preset of the two instances of the `orders` database from `t1.micro` to `t1.small`. Which of these take CPU limits in the tenant’s quota during the upgrade? Select all that apply.'),
     options: [
       { id: 'inst', text: bi('экземпляры базы, по 1 процессору каждый после замены', 'the database instances, 1 CPU each after the replacement'), correct: true, why: bi('Пресет `t1.small` даёт каждому экземпляру лимит в один процессор.', 'The `t1.small` limit is one CPU per instance.') },
-      { id: 'pre', text: bi('задание preflight', 'the preflight job'), correct: true, why: bi('Ему нужен целый процессор лимитов.', 'It needs a whole CPU of limits.') },
-      { id: 'post', text: bi('задание проверки сортировки строк', 'the collation repair job'), correct: true, why: bi('Оно запускается после обновления и тоже просит процессор.', 'It runs after the upgrade and asks for a CPU too.') },
+      { id: 'pre', text: bi('задание preflight', 'the preflight job'), correct: true, why: bi('Заданию preflight нужен целый процессор лимитов.', 'The preflight job needs a whole CPU of limits.') },
+      { id: 'post', text: bi('задание проверки сортировки строк', 'the collation repair job'), correct: true, why: bi('Задание проверки сортировки запускается после обновления и тоже просит процессор.', 'The collation repair job runs after the upgrade and asks for a CPU too.') },
       { id: 'cred', text: bi('объекты Credential пользователей', 'the users’ Credential objects'), why: bi('Credential — объект API, а не под, и квоту процессора он не занимает.', 'A Credential is an API object, not a pod, and takes no CPU quota.') },
       { id: 'hr', text: bi('HelmRelease `postgres-orders`', 'the HelmRelease `postgres-orders`'), why: bi('HelmRelease — запись об установке, под за ним не стоит.', 'A HelmRelease is a record of an install, with no pod behind it.') },
     ],

@@ -133,7 +133,7 @@ export const frontCluster: CozyLab = {
   parts: [
     {
       id: 'deploy',
-      title: bi('Фронтенд в кластере команды', 'The frontend in the team’s cluster'),
+      title: bi('Фронтенд в кластере тенанта', 'The frontend in the team’s cluster'),
       minutes: '0–12',
       body: [
         bi(

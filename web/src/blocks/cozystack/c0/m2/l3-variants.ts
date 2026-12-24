@@ -14,7 +14,7 @@ export const VARIANTS_QUIZ: QuizItem[] = [
   mcq(
     'cozy.q.m2-variant',
     bi(
-      'У команды платформы уже есть кластер Kubernetes от другого поставщика, с его хранилищем и сетью. Команда хочет добавить к нему только каталог управляемых баз данных Cozystack. Какой вариант платформы подходит?',
+      'У платформенной команды уже есть кластер Kubernetes от другого поставщика, с его хранилищем и сетью. Команда хочет добавить к нему только каталог управляемых баз данных Cozystack. Какой вариант платформы подходит?',
       'A platform team already has a Kubernetes cluster from another provider, with its storage and networking. The team wants to add only Cozystack’s catalog of managed databases to it. Which platform variant fits?',
     ),
     options(
@@ -84,7 +84,7 @@ export const variants: Lesson = {
   sections: [
     text(
       'hook',
-      'Команда платформы «Веллума» теперь знает, как Cozystack ставит себя из пакетов. Остаются два вопроса, которые задаст любой, кто планирует установку. Первый: поставит ли платформа свои хранилище и сеть или будет работать на том, что уже есть в кластере? Второй: откуда в каталоге берутся приложения, которые будут заказывать команды? На первый вопрос отвечает вариант платформы в главном пакете, на второй — описания приложений. В этом уроке вы выберете вариант под задачу и проследите путь от описания приложения до карточки в каталоге.',
+      'Платформенная команда «Веллума» теперь знает, как Cozystack ставит себя из пакетов. Остаются два вопроса, которые задаст любой, кто планирует установку. Первый: поставит ли платформа свои хранилище и сеть или будет работать на том, что уже есть в кластере? Второй: откуда в каталоге берутся приложения, которые будут заказывать команды? На первый вопрос отвечает вариант платформы в главном пакете, на второй — описания приложений. В этом уроке вы выберете вариант под задачу и проследите путь от описания приложения до карточки в каталоге.',
       'Vellum’s platform team now knows how Cozystack installs itself from packages. Two questions remain that anyone planning an installation will ask. First, will the platform install its own storage and networking or work on what the cluster already has? Second, where do the catalog applications the teams will order come from? The platform variant in the main package answers the first question, and the application descriptions answer the second. In this lesson you choose a variant for a task and follow the path from an application description to a catalog card.',
       'hook',
     ),

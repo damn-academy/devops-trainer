@@ -90,7 +90,7 @@ export const kafkaEvents: CozyLab = {
         },
         {
           id: 'ready',
-          text: bi('Приложение events в состоянии Ready и WorkloadsReady', 'The application `events` is Ready and WorkloadsReady'),
+          text: bi('Приложение events готово: условия Ready и WorkloadsReady равны True', 'The application `events` is Ready and WorkloadsReady'),
           hint: bi('Наберите `kubectl get kafkas.apps.cozystack.io -n tenant-academy events -w` и дождитесь строки, где READY и WORKLOADS равны True.', 'Type `kubectl get kafkas.apps.cozystack.io -n tenant-academy events -w` and wait for the row with True under READY and WORKLOADS.'),
           check: (f) => {
             const a = app(f.c, 'Kafka', 'events');

@@ -110,11 +110,11 @@ export const teamPasswords: CozyLab = {
       minutes: '0–8',
       body: [
         bi(
-          'Вы работаете в терминале от имени `erin@example.org`, администратора тенанта academy. Посмотрите, какие объекты Credential есть у тенанта, командой `kubectl get credentials.core.cozystack.io -n tenant-academy`. У каждого пользователя из `spec.users` базы `orders` есть свой объект, а столбец ORIGIN показывает, выпущен ли пароль.',
+          'Вы работаете в терминале от имени `erin@example.org`, администратора тенанта academy. Посмотрите, какие объекты Credential есть у тенанта, командой `kubectl get credentials.core.cozystack.io -n tenant-academy`. У каждого пользователя из `spec.users` базы `orders` есть свой объект, а столбец ORIGIN показывает, выдан ли пароль.',
           'You work in the terminal as `erin@example.org`, the administrator of tenant academy. See which Credential objects the tenant has: `kubectl get credentials.core.cozystack.io -n tenant-academy`. Every user in `spec.users` of the database `orders` has its own object, and the ORIGIN column shows whether a password has been minted.',
         ),
         bi(
-          `Выпустите пароль пользователю \`web\` командой \`${MINT('web')}\`. Пароль стоит в поле \`password\` ответа, и платформа показывает его только один раз. Скопируйте его, выделив мышью, и войдите в базу: \`psql -h postgres-orders-rw.tenant-academy -U web orders\`, а на запрос пароля вставьте его и нажмите Enter. В базе уже есть таблица заказов. Добавьте заказ командой \`INSERT INTO orders (item) VALUES ('lamp');\` и выйдите из psql командой \`\\q\`.`,
+          `Выдайте пароль пользователю \`web\` командой \`${MINT('web')}\`. Пароль стоит в поле \`password\` ответа, и платформа показывает его только один раз. Скопируйте его, выделив мышью, и войдите в базу: \`psql -h postgres-orders-rw.tenant-academy -U web orders\`, а на запрос пароля вставьте его и нажмите Enter. В базе уже есть таблица заказов. Добавьте заказ командой \`INSERT INTO orders (item) VALUES ('lamp');\` и выйдите из psql командой \`\\q\`.`,
           `Mint a password for the user \`web\` with \`${MINT('web')}\`. The password is in the \`password\` field of the answer, and the platform shows it only once. Copy it by selecting it with the mouse and sign in to the database: \`psql -h postgres-orders-rw.tenant-academy -U web orders\`, then paste the password at the prompt and press Enter. The database already has a table of orders. Add an order with \`INSERT INTO orders (item) VALUES ('lamp');\` and leave psql with \`\\q\`.`,
         ),
       ],
@@ -139,7 +139,7 @@ export const teamPasswords: CozyLab = {
       minutes: '8–15',
       body: [
         bi(
-          `Выпустите пароль пользователю \`report\` тем же запросом, \`${MINT('report')}\`, войдите от его имени командой \`psql -h postgres-orders-rw.tenant-academy -U report orders\` и посчитайте заказы: \`SELECT count(*) FROM orders;\`. Затем попробуйте добавить заказ, как в первой части, и прочитайте ответ базы.`,
+          `Выдайте пароль пользователю \`report\` тем же запросом, \`${MINT('report')}\`, войдите от его имени командой \`psql -h postgres-orders-rw.tenant-academy -U report orders\` и посчитайте заказы: \`SELECT count(*) FROM orders;\`. Затем попробуйте добавить заказ, как в первой части, и прочитайте ответ базы.`,
           `Mint a password for the user \`report\` with the same request, \`${MINT('report')}\`, sign in as that user with \`psql -h postgres-orders-rw.tenant-academy -U report orders\` and count the orders: \`SELECT count(*) FROM orders;\`. Then try to add an order as in the first part, and read the database’s answer.`,
         ),
       ],

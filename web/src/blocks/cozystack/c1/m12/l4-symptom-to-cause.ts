@@ -34,7 +34,7 @@ export const CAUSES_QUIZ: QuizItem[] = [
     options(
       [bi('прочитать условия Ready и Released приложения и события пространства имён с `involvedObject.kind=HelmRelease`', 'read the application’s conditions Ready and Released and the namespace’s events with `involvedObject.kind=HelmRelease`'), bi('Роли тенанта не дают читать сам HelmRelease, но условия Ready и Released приложения повторяют его состояние вместе с сообщением, а события HelmRelease лежат в пространстве имён тенанта, и их читает даже уровень `view`.', 'The tenant roles do not show the HelmRelease itself, but the application’s conditions Ready and Released repeat its state with the message, and the HelmRelease’s events live in the tenant’s namespace, where even the level `view` reads them.')],
       [bi('попросить администратора платформы, потому что без HelmRelease причину не узнать', 'ask the platform administrator: without the HelmRelease the cause cannot be found'), bi('Команде хватает своих прав: сообщение установки есть и в условиях приложения, и в событиях.', 'The team’s own rights are enough: the install message is both in the application’s conditions and in the events.')],
-      [bi('открыть журнал Helm-контроллера на странице Logs консоли', 'open the Helm controller’s log on the console’s Logs page'), bi('Helm-контроллер работает в системном пространстве имён платформы, а страница Logs показывает только строки подов тенанта.', 'The Helm controller runs in a system namespace of the platform, and the Logs page shows only the lines of the tenant’s pods.')],
+      [bi('открыть журнал Helm-контроллера на странице «Logs» консоли', 'open the Helm controller’s log on the console’s Logs page'), bi('Helm-контроллер работает в системном пространстве имён платформы, а страница «Logs» показывает только строки подов тенанта.', 'The Helm controller runs in a system namespace of the platform, and the Logs page shows only the lines of the tenant’s pods.')],
     ),
     ['cozy.app-diagnosis', 'cozy.app-conditions'],
   ),
@@ -78,7 +78,7 @@ kubectl get credentials.core.cozystack.io -n tenant-academy
 # then: the tenant's dashboards and alerts, the Metrics and Logs tabs in the console`;
 
 /** The Russian comments of the same commands (personas C1 round 2: the comments stayed in English on the Russian page). */
-const TENANT_PATH_RU = TENANT_PATH.replace('# what the rights of a tenant let the team read, top down', '# что права тенанта позволяют команде прочитать, сверху вниз').replace("# then: the tenant's dashboards and alerts, the Metrics and Logs tabs in the console", '# дальше: панели и оповещения тенанта, вкладки Metrics и Logs в консоли');
+const TENANT_PATH_RU = TENANT_PATH.replace('# what the rights of a tenant let the team read, top down', '# что права тенанта позволяют команде прочитать, сверху вниз').replace("# then: the tenant's dashboards and alerts, the Metrics and Logs tabs in the console", '# дальше: панели и оповещения тенанта, вкладки «Metrics» и Logs в консоли');
 
 const TRACES = `# 1. quota
 Warning  FailedCreate  job/postgres-big-1-initdb  Error creating: pods "postgres-big-1-initdb-jdrsv" is forbidden: exceeded quota: tenant-quota, requested: limits.cpu=4,limits.memory=8Gi,…
@@ -117,7 +117,7 @@ export const symptomToCause = lesson({
     figure('tenant-path', TENANT_PATH_RU, TENANT_PATH),
     text(
       'path-read',
-      'Каждый шаг отвечает на свой вопрос. Условия приложения говорят, установлен ли чарт (`Ready`, `Released`) и работают ли поды (`WorkloadsReady`). События объясняют, почему что-то не создано или не запущено. Список подов показывает, какие из них работают, какие ждут узла, а каких нет вовсе. Квота показывает, сколько ресурсов уже занято, Credential показывает, выпущен ли пароль или отозван, а мониторинг и журналы показывают, что происходит внутри работающей программы. Остановиться можно на том шаге, где нашёлся след.',
+      'Каждый шаг отвечает на свой вопрос. Условия приложения говорят, установлен ли чарт (`Ready`, `Released`) и работают ли поды (`WorkloadsReady`). События объясняют, почему что-то не создано или не запущено. Список подов показывает, какие из них работают, какие ждут узла, а каких нет вовсе. Квота показывает, сколько ресурсов уже занято, Credential показывает, выдан ли пароль или отозван, а мониторинг и журналы показывают, что происходит внутри работающей программы. Остановиться можно на том шаге, где нашёлся след.',
       'Each step answers its own question. The application’s conditions say whether the chart is installed (`Ready`, `Released`) and whether the pods work (`WorkloadsReady`). The events explain why something was not created or not started. The pod list shows which pods work, which wait for a node and which do not exist at all. The quota shows how much is already used, a Credential shows whether a password is issued or revoked, and the monitoring and logs show what happens inside a running program. You can stop at the step where the trace turned up.',
     ),
     quiz('check-hr', 'cozy.q.c1-m12-hr-tenant'),
@@ -137,7 +137,7 @@ export const symptomToCause = lesson({
     ...more(
       text(
         'more-crash',
-        'Кроме шести причин встречается под, который запускается и сразу завершается с ошибкой, а Kubernetes перезапускает его с растущей паузой. В списке подов у него растёт число в столбце RESTARTS и стоит состояние CrashLoopBackOff, правило `KubePodCrashLooping` в мониторинге корневого тенанта срабатывает, если так продолжается 15 минут, а причину почти всегда пишет в журнал сама программа перед тем, как завершиться. Поэтому для такого пода первым делом открывают его строки на странице Logs.',
+        'Кроме шести причин встречается под, который запускается и сразу завершается с ошибкой, а Kubernetes перезапускает его с растущей паузой. В списке подов у него растёт число в столбце RESTARTS и стоит состояние CrashLoopBackOff, правило `KubePodCrashLooping` в мониторинге корневого тенанта срабатывает, если так продолжается 15 минут, а причину почти всегда пишет в журнал сама программа перед тем, как завершиться. Поэтому для такого пода первым делом открывают его строки на странице «Logs».',
         'Besides the six causes, you will meet a pod that starts and exits with an error at once, while Kubernetes restarts it with a growing pause. In the pod list its number in the RESTARTS column grows and its state says CrashLoopBackOff, the rule `KubePodCrashLooping` in the root tenant’s monitoring fires if this goes on for 15 minutes, and the program itself almost always writes the cause to its log before it exits. So for such a pod the first thing to open is its lines on the Logs page.',
       ),
     ),

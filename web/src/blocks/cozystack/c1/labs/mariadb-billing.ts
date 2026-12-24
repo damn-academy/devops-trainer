@@ -108,7 +108,7 @@ export const mariadbBilling: CozyLab = {
         },
         {
           id: 'ready',
-          text: bi('Приложение billing в состоянии Ready и WorkloadsReady', 'The application `billing` is Ready and WorkloadsReady'),
+          text: bi('Приложение billing готово: условия Ready и WorkloadsReady равны True', 'The application `billing` is Ready and WorkloadsReady'),
           hint: bi(`Наберите \`${GET}\` и дождитесь строки billing, где READY и WORKLOADS равны True.`, `Type \`${GET}\` and wait for the row billing with True under READY and WORKLOADS.`),
           check: (f) => isTrue(billing(f.c)) && isTrue(billing(f.c), 'workloadsReady')
             && f.c.typed.some((x) => [0, 130, -1].includes(x.exit) && /\bget\s+mariadbs?(\.apps\.cozystack\.io)?\b/.test(x.line) && /^billing\s+True\s+True\s/m.test(x.out)),

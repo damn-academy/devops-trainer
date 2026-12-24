@@ -105,7 +105,7 @@ export const rabbitmqJobs: CozyLab = {
         },
         {
           id: 'ready',
-          text: bi('Приложение jobs в состоянии Ready и WorkloadsReady', 'The application `jobs` is Ready and WorkloadsReady'),
+          text: bi('Приложение jobs готово: условия Ready и WorkloadsReady равны True', 'The application `jobs` is Ready and WorkloadsReady'),
           hint: bi('Наберите `kubectl get rabbitmqs.apps.cozystack.io -n tenant-academy jobs -w` и дождитесь строки, где READY и WORKLOADS равны True.', 'Type `kubectl get rabbitmqs.apps.cozystack.io -n tenant-academy jobs -w` and wait for the row with True under READY and WORKLOADS.'),
           check: (f) => {
             const a = app(f.c, 'RabbitMQ', 'jobs');

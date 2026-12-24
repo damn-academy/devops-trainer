@@ -63,7 +63,7 @@ spec:
   {
     id: 'cozy.q.c1-m1f-forbidden',
     kind: 'multi',
-    prompt: bi('Разработчик с уровнем `admin` в тенанте academy выполняет команды в `tenant-academy`. Какие из них получат Forbidden? Отметьте все подходящие варианты.', 'A developer with the `admin` level in tenant academy runs commands in `tenant-academy`. Which of them get Forbidden? Select all that apply.'),
+    prompt: bi('Разработчик с уровнем `admin` в тенанте academy выполняет команды в `tenant-academy`. Какие из них получат Forbidden?', 'A developer with the `admin` level in tenant academy runs commands in `tenant-academy`. Which of them get Forbidden? Select all that apply.'),
     options: [
       { id: 'logs', text: 'kubectl logs postgres-orders-1', correct: true, why: bi('Журналы подов через API не читает ни один уровень тенанта.', 'No tenant level reads pod logs through the API.') },
       { id: 'secrets', text: 'kubectl get secrets', correct: true, why: bi('Объекты Secret закрыты для всех уровней тенанта.', 'Secret objects are closed to every tenant level.') },

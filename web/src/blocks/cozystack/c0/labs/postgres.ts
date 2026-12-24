@@ -40,7 +40,7 @@ export const postgresConsole: CozyLab = {
       minutes: '0–15',
       body: [
         bi(
-          'Лабораторная работает от имени `erin@example.org`, администратора тенанта academy: эта роль может заказывать приложения в своём тенанте. Откройте в консоли тенант academy и перейдите в каталог приложений: это пункт Marketplace в верхнем меню, туда же ведёт кнопка Deploy application. Выберите карточку Postgres, в форме Deploy new postgres впишите в поле Name имя `orders`. Значения по умолчанию подходят: два экземпляра, по одному на узел. Нажмите кнопку Deploy в правом верхнем углу формы.',
+          'Лабораторная работает от имени `erin@example.org`, администратора тенанта academy: эта роль может заказывать приложения в своём тенанте. Откройте в консоли тенант academy и перейдите в каталог приложений: это пункт «Marketplace» в верхнем меню, туда же ведёт кнопка «Deploy application». Выберите карточку Postgres, в форме Deploy new postgres впишите в поле «Name» имя `orders`. Значения по умолчанию подходят: два экземпляра, по одному на узел. Нажмите кнопку Deploy в правом верхнем углу формы.',
           'The lab acts as `erin@example.org`, the administrator of tenant academy: this role may order applications in its tenant. In the console, open tenant academy and go to the application catalog: it is Marketplace in the top menu, and the Deploy application button leads there too. Choose the Postgres card, and in the form Deploy new postgres type `orders` into the Name field. The defaults fit: two instances, one per node. Press the Deploy button in the top right corner of the form.',
         ),
         bi(
@@ -98,7 +98,7 @@ export const postgresConsole: CozyLab = {
       minutes: '20–30',
       body: [
         bi(
-          'Приложения тенанта подключаются к базе через Service `postgres-orders-rw`, который всегда указывает на основной экземпляр. Терминал вкладки подключается к нему так, как подключилась бы машина или под в сети того же тенанта: `psql -h postgres-orders-rw.tenant-academy app`. Во вкладке владелец базы `app` входит без пароля, чтобы лабораторная не отвлекалась на пароли. На настоящей платформе так войти нельзя: базу заказывают с пользователем в поле `users`, выпускают ему пароль через Credentials API и входят с этим паролем. Как это делается, покажет лабораторная «Тот же заказ через kubectl».',
+          'Приложения тенанта подключаются к базе через Service `postgres-orders-rw`, который всегда указывает на основной экземпляр. Терминал вкладки подключается к нему так, как подключилась бы машина или под в сети того же тенанта: `psql -h postgres-orders-rw.tenant-academy app`. Во вкладке владелец базы `app` входит без пароля, чтобы лабораторная не отвлекалась на пароли. На настоящей платформе так войти нельзя: базу заказывают с пользователем в поле `users`, выдают ему пароль через Credentials API и входят с этим паролем. Как это делается, покажет лабораторная «Тот же заказ через kubectl».',
           'The tenant\'s applications connect to the database through the Service `postgres-orders-rw`, which always points to the primary. The terminal of the tab connects to it the way a machine or a pod in the same tenant network would: `psql -h postgres-orders-rw.tenant-academy app`. In the tab the database owner `app` signs in without a password, so that the lab is not sidetracked by passwords. On a real platform you cannot sign in like that: you order the database with a user in the `users` field, mint a password for that user through the Credentials API and sign in with it. The lab “The same order with kubectl” shows how.',
         ),
         bi(
@@ -122,7 +122,7 @@ export const postgresKubectl: CozyLab = {
   id: 'c0.postgres-kubectl',
   title: bi('Тот же заказ через kubectl', 'The same order with kubectl'),
   intro: bi(
-    'Отделу отчётов «Веллума» нужна своя база, и манифест этой базы команда хочет хранить в Git. Вся лабораторная проходит в терминале от имени администратора тенанта academy: вы допишете манифест базы reports и закажете её через kubectl, выпустите пароль пользователю базы и войдёте с ним, удалите приложение и проверите, что платформа убрала всё созданное для него, а затем сами напишете манифест ещё одной базы.',
+    'Отделу отчётов «Веллума» нужна своя база, и манифест этой базы команда хочет хранить в Git. Вся лабораторная проходит в терминале от имени администратора тенанта academy: вы допишете манифест базы reports и закажете её через kubectl, выдайте пароль пользователю базы и войдёте с ним, удалите приложение и проверите, что платформа убрала всё созданное для него, а затем сами напишете манифест ещё одной базы.',
     'Vellum\'s reporting team needs a database of its own and wants to keep the manifest of that database in Git. The whole lab runs in the terminal as the administrator of tenant academy: you will finish the manifest of the database reports and order it with kubectl, mint a password for a database user and sign in with it, delete the application and check that the platform removed everything it created for it, and then write the manifest of one more database yourself.',
   ),
   identity: 'academy-admin',
@@ -194,11 +194,11 @@ export const postgresKubectl: CozyLab = {
       minutes: '14–20',
       body: [
         bi(
-          'Пароли пользователей базы администратор тенанта не читает из Secret: доступа к Secret у него нет. Для каждого пользователя из `users` платформа заводит объект Credential в Credentials API, и состояние этих объектов видно командой `kubectl get credentials.core.cozystack.io -n tenant-academy`. У объекта `postgres-reports.analyst` в столбце ORIGIN стоит NotIssued: пароль ещё никто не выпускал.',
+          'Пароли пользователей базы администратор тенанта не читает из Secret: доступа к Secret у него нет. Для каждого пользователя из `users` платформа заводит объект Credential в Credentials API, и состояние этих объектов видно командой `kubectl get credentials.core.cozystack.io -n tenant-academy`. У объекта `postgres-reports.analyst` в столбце ORIGIN стоит NotIssued: пароль ещё никто не выдавал.',
           'A tenant administrator does not read the passwords of database users from a Secret: they have no access to Secrets. For every user in `users` the platform keeps a Credential object in the Credentials API, and `kubectl get credentials.core.cozystack.io -n tenant-academy` shows the state of these objects. The object `postgres-reports.analyst` has NotIssued in the ORIGIN column: nobody has minted a password yet.',
         ),
         bi(
-          'Пароль выпускают запросом к подресурсу `mint`, а тело запроса лежит в домашней папке в файле `credential-request.json`. Наберите `kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-reports.analyst/mint -f credential-request.json`: в ответе поле `password` содержит новый пароль, и платформа показывает его только один раз. Скопируйте пароль, выделив его мышью, и войдите в базу командой `psql -h postgres-reports-rw.tenant-academy -U analyst reports`; на запрос `Password for user analyst` вставьте пароль и нажмите Enter. Список объектов Credential теперь показывает Minted.',
+          'Пароль выдают запросом к подресурсу `mint`, а тело запроса лежит в домашней папке в файле `credential-request.json`. Наберите `kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-reports.analyst/mint -f credential-request.json`: в ответе поле `password` содержит новый пароль, и платформа показывает его только один раз. Скопируйте пароль, выделив его мышью, и войдите в базу командой `psql -h postgres-reports-rw.tenant-academy -U analyst reports`; на запрос `Password for user analyst` вставьте пароль и нажмите Enter. Список объектов Credential теперь показывает Minted.',
           'A password is minted by a request to the `mint` subresource, and the request body is in your home folder, in the file `credential-request.json`. Type `kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-reports.analyst/mint -f credential-request.json`: the `password` field of the response holds the new password, and the platform shows it only once. Copy the password by selecting it with the mouse and sign in with `psql -h postgres-reports-rw.tenant-academy -U analyst reports`; at the prompt `Password for user analyst`, paste the password and press Enter. The list of Credential objects now shows Minted.',
         ),
       ],
@@ -211,14 +211,14 @@ export const postgresKubectl: CozyLab = {
         },
         {
           id: 'minted',
-          text: bi('Пароль пользователя analyst выпущен', 'A password for the user `analyst` is minted'),
+          text: bi('Пароль пользователя analyst выдан', 'A password for the user `analyst` is minted'),
           hint: bi('Наберите `kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-reports.analyst/mint -f credential-request.json`.', 'Type `kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-reports.analyst/mint -f credential-request.json`.'),
           // Judged by the Credential object, not by the command line: `-f` may come before or after `--raw`.
           check: (f) => (analyst(f.c)?.mints ?? 0) >= 1,
         },
         {
           id: 'signed-in',
-          text: bi('Пользователь analyst вошёл в базу reports с выпущенным паролем', 'The user `analyst` signed in to the database `reports` with the minted password'),
+          text: bi('Пользователь analyst вошёл в базу reports с выданным паролем', 'The user `analyst` signed in to the database `reports` with the minted password'),
           hint: bi('Наберите `psql -h postgres-reports-rw.tenant-academy -U analyst reports` и вставьте пароль из ответа на запрос mint.', 'Type `psql -h postgres-reports-rw.tenant-academy -U analyst reports` and paste the password from the answer to the mint request.'),
           // Judged by the connection the database recorded: any psql form (PGPASSWORD=…, -U after -h, a URI) counts.
           check: (f) => (analyst(f.c)?.connections ?? []).some((x) => x.result === 'ok'),

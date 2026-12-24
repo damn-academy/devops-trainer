@@ -116,7 +116,7 @@ export function twoRun(p: Params, broken: Set<string>): Frame<TwoState>[] {
   const ages = (a: string) => Array.from({ length: workers }, () => a);
 
   push('platform', cap(
-    'Большая рамка — кластер платформы, на котором работает сам Cozystack. Его обслуживает платформенная команда «Веллума», а команде «Заказы» в нём принадлежит только пространство имён своего тенанта `tenant-academy`. Внизу три узла платформы, на которых работает всё, что видно выше. Рамка кластера команды пока пуста, потому что своего кластера у команды ещё нет.',
+    'Большая рамка — кластер платформы, на котором работает сам Cozystack. Его обслуживает платформенная команда «Веллума», а команде «Заказы» в нём принадлежит только пространство имён своего тенанта `tenant-academy`. Внизу три узла платформы, на которых работает всё, что видно выше. Рамка кластера тенанта пока пуста, потому что своего кластера у команды ещё нет.',
     'The large frame is the platform cluster that Cozystack itself runs on. Vellum’s platform team looks after it, and the Orders team owns only its tenant’s namespace `tenant-academy` there. At the bottom are the three platform nodes that everything above runs on. The frame of the team’s cluster is empty for now, because the team has no cluster of its own yet.',
   ), 'platform');
   push('etcd', cap(
@@ -128,7 +128,7 @@ export function twoRun(p: Params, broken: Set<string>): Frame<TwoState>[] {
     `Then Kamaji starts ${cpWanted === 1 ? 'one control plane pod' : 'two control plane pods on different platform nodes'} in \`tenant-academy\`. ${cpWanted === 1 ? 'It runs' : 'Each runs'} the kube-apiserver, controller manager and scheduler of cluster front, and they keep the cluster’s state in that etcd. Next to them the platform starts the cluster’s service pods: the CSI driver, the cloud-controller-manager and the cluster autoscaler.`,
   ), 'cp', { cp: cpWanted, svcPods: true });
   push('api', cap(
-    'В рамке кластера команды появляется кластер front с его API-сервером. Это те же процессы kube-apiserver, что работают в подах control plane в кластере платформы, только увиденные со стороны команды, поэтому пунктир соединяет эти поды с API-сервером.',
+    'В рамке кластера тенанта появляется кластер front с его API-сервером. Это те же процессы kube-apiserver, что работают в подах control plane в кластере платформы, только увиденные со стороны команды, поэтому пунктир соединяет эти поды с API-сервером.',
     'Cluster front appears in the frame of the team’s cluster with its API server. It is the same kube-apiserver processes that run in the control plane pods in the platform cluster, seen from the team’s side, so a dashed line joins them.',
   ), 'api', { front: true, api: true });
   push('group', cap(
@@ -518,7 +518,7 @@ export const twoScene: Scene<TwoState> = {
       options: [
         { id: 'moved', text: bi('Через несколько минут кластер front создаст им замену на других узлах', 'A few minutes later cluster front creates replacements on other nodes') },
         { id: 'migrated', text: bi('Платформа перенесёт их живой миграцией вместе с машиной', 'The platform moves them by live migration together with the machine') },
-        { id: 'lost', text: bi('Они пропадут, пока команда не создаст их заново', 'They are gone until the team creates them again') },
+        { id: 'lost', text: bi('Поды web пропадут, пока команда не создаст их заново', 'The pods of web are gone until the team creates them again') },
       ],
       trigger: (c, p) => c.kind === 'break' && c.id === 'worker' && c.on && Number(p.workers) > 1,
       resolve: (frames) => (frames.find((f) => f.id === 'evict')?.state.pods.every((n: number) => n >= 0) ? 'moved' : 'lost'),

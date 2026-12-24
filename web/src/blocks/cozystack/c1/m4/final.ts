@@ -71,7 +71,7 @@ ${MATRIX}
 An intern with the \`view\` level needs the password of the user \`loader\` of the ClickHouse database \`analytics\`. What follows from it?`),
     options(
       [bi('Стажёр не прочитает пароль сам, пока ему не дадут уровень `use`', 'The intern cannot read the password until given the `use` level'), bi('Строка `tenantsecrets` говорит «no» для `view` и «yes» для `use`, `admin` и `super-admin`, а секрет `clickhouse-analytics-credentials` тенант читает только через `tenantsecrets`.', 'The `tenantsecrets` row says “no” for `view` and “yes” for `use`, `admin` and `super-admin`, and the tenant reads the secret `clickhouse-analytics-credentials` only through `tenantsecrets`.')],
-      [bi('Стажёр выпустит пароль запросом `mint`, потому что объекты Credential ему видны', 'The intern mints a password, because Credential objects are visible to them'), bi('Credential и `mint` есть в 1.8.0 только у Postgres, а `mint` к тому же разрешён только уровням `admin` и `super-admin`.', 'Credential and `mint` exist in 1.8.0 only for Postgres, and `mint` is also allowed only to `admin` and `super-admin`.')],
+      [bi('Стажёр выдаст пароль запросом `mint`, потому что объекты Credential ему видны', 'The intern mints a password, because Credential objects are visible to them'), bi('Credential и `mint` есть в 1.8.0 только у Postgres, а `mint` к тому же разрешён только уровням `admin` и `super-admin`.', 'Credential and `mint` exist in 1.8.0 only for Postgres, and `mint` is also allowed only to `admin` and `super-admin`.')],
       [bi('Стажёр прочитает Secret напрямую командой `kubectl get secret`', 'The intern reads the Secret directly with `kubectl get secret`'), bi('Строка `get secrets` говорит «no» для всех четырёх уровней: напрямую Secret не читает никто из тенанта.', 'The `get secrets` row says “no” for all four levels: nobody in the tenant reads a Secret directly.')],
     ),
     ['cozy.app-credentials-secret', 'cozy.access-level'],
@@ -79,12 +79,12 @@ An intern with the \`view\` level needs the password of the user \`loader\` of t
   {
     id: 'cozy.q.c1-m4f-clickhouse',
     kind: 'multi',
-    prompt: bi('Что верно для ClickHouse `analytics` с `shards: 1` и `replicas: 2`? Выберите все верные ответы.', 'Which is true of ClickHouse `analytics` with `shards: 1` and `replicas: 2`? Select all that apply.'),
+    prompt: bi('Что верно для ClickHouse `analytics` с `shards: 1` и `replicas: 2`?', 'Which is true of ClickHouse `analytics` with `shards: 1` and `replicas: 2`? Select all that apply.'),
     options: [
       { id: 'two', text: bi('в тенанте работают два экземпляра ClickHouse, и каждый хранит все данные', 'the tenant runs two ClickHouse instances, and each keeps all the data'), correct: true, why: bi('Один шард хранится в двух репликах.', 'One shard is kept in two replicas.') },
       { id: 'keeper', text: bi('рядом работают экземпляры ClickHouse Keeper, которые согласуют репликацию', 'ClickHouse Keeper instances run next to them and coordinate replication'), correct: true, why: bi('По умолчанию Keeper работает в трёх экземплярах.', 'By default Keeper runs three instances.') },
       { id: 'repl', text: bi('таблица ReplicatedMergeTree, созданная с `ON CLUSTER clickhouse`, есть на обеих репликах', 'a ReplicatedMergeTree table created with `ON CLUSTER clickhouse` exists on both replicas'), correct: true, why: bi('`ON CLUSTER` выполняет команду на всех репликах, а движок копирует строки между ними.', '`ON CLUSTER` runs the statement on all the replicas, and the engine copies rows between them.') },
-      { id: 'merge', text: bi('таблица MergeTree без `ON CLUSTER` тоже попадает на обе реплики', 'a MergeTree table without `ON CLUSTER` also lands on both replicas'), why: bi('Она появится только на реплике, которая получила команду, и строки на другую реплику не попадут.', 'It appears only on the replica that got the statement, and its rows do not reach the other replica.') },
+      { id: 'merge', text: bi('таблица MergeTree без `ON CLUSTER` тоже попадает на обе реплики', 'a MergeTree table without `ON CLUSTER` also lands on both replicas'), why: bi('Таблица появится только на реплике, которая получила команду, и строки на другую реплику не попадут.', 'The table appears only on the replica that got the statement, and its rows do not reach the other replica.') },
       { id: 'half', text: bi('каждый экземпляр хранит половину данных', 'each instance keeps half of the data'), why: bi('Данные делят шарды, а реплики одного шарда хранят одинаковые данные. При одном шарде каждая реплика хранит всё.', 'Shards split the data, and the replicas of one shard keep the same data. With one shard, each replica keeps everything.') },
     ],
     concepts: ['cozy.clickhouse'],

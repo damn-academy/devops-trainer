@@ -47,7 +47,7 @@ const block: Block = {
   hidden: true,
   title: bi('Основы Cozystack', 'Cozystack Fundamentals'),
   summary: bi(
-    'Курс о том, что такое Cozystack — платформа для построения облаков: из каких слоёв она состоит, как устроены тенанты и каталог приложений. Вы заказываете базу данных и виртуальную машину в настоящей консоли Cozystack и через kubectl, а потом выводите узел на обслуживание и выключаете его. Платформа с тремя узлами работает прямо во вкладке браузера.',
+    'Курс о том, что такое Cozystack — платформа для построения облаков: из каких слоёв она состоит, как устроены тенанты и каталог приложений. Вы заказываете базу данных и виртуальную машину в настоящей консоли Cozystack и через kubectl, а потом выводите узел на обслуживание и выключаете его. Платформа с тремя узлами работает во вкладке браузера.',
     'A course on Cozystack, a platform for building clouds: the layers it is made of, and how tenants and the application catalog work. You order a database and a virtual machine in the real Cozystack console and with kubectl, then take a node down for maintenance and power one off. A platform with three nodes runs right in your browser tab.',
   ),
   checklistStep: null,

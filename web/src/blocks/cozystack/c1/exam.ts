@@ -106,8 +106,8 @@ export const clusterTask = (id: string, name: string): ExamTask => {
     id,
     16,
     bi(
-      `Фронтенду нужен собственный кластер Kubernetes \`${name}\` с группой рабочих узлов из двух машин \`u1.medium\`. Кластер займёт около 17 процессоров квоты тенанта. Группу узлов в Cozystack 1.8.0 заказывает только уровень \`super-admin\` тенанта, поэтому для неё переключитесь на роль \`dana@example.org\`. Когда кластер будет готов, разверните в его пространстве имён \`default\` Deployment \`web\` из двух подов с образом \`nginx:1.27\`.`,
-      `The frontend needs a Kubernetes cluster of its own, \`${name}\`, with a group of two \`u1.medium\` worker machines. The cluster takes about 17 CPUs of the tenant’s quota. In Cozystack 1.8.0 only the tenant’s \`super-admin\` level orders a node group, so switch to \`dana@example.org\` for it. When the cluster is ready, deploy Deployment \`web\` with two pods of the image \`nginx:1.27\` in its namespace \`default\`.`,
+      `Фронтенду нужен собственный кластер Kubernetes \`${name}\` с группой рабочих узлов из двух машин \`u1.medium\`. Кластер займёт около 17 процессоров квоты тенанта. Группу узлов в Cozystack 1.8.0 заказывает только уровень \`super-admin\` тенанта, поэтому для неё выберите в строке «Работать как» пользователя \`dana@example.org\`. Когда кластер будет готов, разверните в его пространстве имён \`default\` Deployment \`web\` из двух подов с образом \`nginx:1.27\`.`,
+      `The frontend needs a Kubernetes cluster of its own, \`${name}\`, with a group of two \`u1.medium\` worker machines. The cluster takes about 17 CPUs of the tenant’s quota. In Cozystack 1.8.0 only the tenant’s \`super-admin\` level orders a node group, so choose \`dana@example.org\` in the “Act as” list for it. When the cluster is ready, deploy Deployment \`web\` with two pods of the image \`nginx:1.27\` in its namespace \`default\`.`,
     ),
     ['cozy.tenant-kubernetes', 'cozy.kubernetes-nodes', 'cozy.cluster-kubeconfig'],
     [
@@ -172,7 +172,7 @@ export const vmTask = (id: string, disk: string, vm: string): ExamTask => {
     id,
     13,
     bi(
-      `Старой программе расчёта нужна виртуальная машина. Создайте диск \`${disk}\` размером \`1Gi\` из образа CirrOS по ссылке \`${CIRROS}\` в классе хранения, который позволит машине пережить обслуживание узла, и машину \`${vm}\` с типом экземпляра \`u1.small\`, профилем \`cirros\` и этим диском. Машина должна работать на одном из узлов.`,
+      `Старой программе расчёта нужна виртуальная машина. Создайте диск \`${disk}\` размером \`1Gi\` из образа CirrOS по ссылке \`${CIRROS}\` в классе хранения, с которым машина продолжит работать при обслуживании узла, и машину \`${vm}\` с типом экземпляра \`u1.small\`, профилем \`cirros\` и этим диском. Машина должна работать на одном из узлов.`,
       `The old billing program needs a virtual machine. Create the \`1Gi\` disk \`${disk}\` from the CirrOS image at \`${CIRROS}\` in the storage class that lets a machine survive node maintenance, and the machine \`${vm}\` with instance type \`u1.small\`, profile \`cirros\` and this disk. The machine must run on one of the nodes.`,
     ),
     ['cozy.vmdisk', 'cozy.vminstance', 'cozy.storage-class-local-replicated'],
@@ -342,7 +342,7 @@ const EXAM_QUIZ: QuizItem[] = [
       'A developer took the file `super-admin.svc` from the secret `kubernetes-shop-admin-kubeconfig`, and kubectl on their laptop cannot connect to the cluster. Why?',
     ),
     options(
-      [bi('Файлы `.svc` ведут к внутреннему адресу Service в кластере платформы', 'The `.svc` files lead to the internal address of a Service in the platform cluster'), bi('Они нужны программам, которые работают в самом кластере платформы; с ноутбука подключаются по файлу `.conf`, который ведёт к внешнему адресу.', 'They are meant for programs that run in the platform cluster itself; from a laptop you connect with a `.conf` file, which leads to the external address.')],
+      [bi('Файлы `.svc` ведут к внутреннему адресу Service в кластере платформы', 'The `.svc` files lead to the internal address of a Service in the platform cluster'), bi('Файлы `.svc` нужны программам, которые работают в самом кластере платформы; с ноутбука подключаются по файлу `.conf`, который ведёт к внешнему адресу.', 'The `.svc` files are meant for programs that run in the platform cluster itself; from a laptop you connect with a `.conf` file, which leads to the external address.')],
       [bi('Файл `.svc` действует только час после создания кластера', 'The `.svc` file is valid only for an hour after the cluster is created'), bi('Срок у файлов секрета не ограничен часом; дело в адресе, к которому ведёт файл.', 'The files of the secret are not limited to an hour; the cause is the address the file leads to.')],
       [bi('Файлы `.svc` может использовать только суперадминистратор тенанта', 'Only the tenant’s super-admin may use the `.svc` files'), bi('Все файлы секрета дают одни и те же права, а различаются адресом API-сервера.', 'All files of the secret grant the same rights and differ in the API server address.')],
     ),
@@ -381,7 +381,7 @@ const EXAM_QUIZ: QuizItem[] = [
       'A second disk `data` was added to the machine `ledger-vm`, and the VirtualMachine got the RestartRequired condition. What is needed for the guest to see the disk?',
     ),
     options(
-      [bi('Перезапустить машину кнопкой Restart или `virtctl restart`', 'Restart the machine with the Restart button or `virtctl restart`'), bi('Список дисков гостевая система читает только при загрузке, поэтому изменение ждёт перезапуска.', 'The guest reads the disk list only at boot, so the change waits for a restart.')],
+      [bi('Перезапустить машину кнопкой «Restart» или `virtctl restart`', 'Restart the machine with the Restart button or `virtctl restart`'), bi('Список дисков гостевая система читает только при загрузке, поэтому изменение ждёт перезапуска.', 'The guest reads the disk list only at boot, so the change waits for a restart.')],
       [bi('Ничего: LiveUpdate подключит диск живой миграцией', 'Nothing: LiveUpdate attaches the disk by live migration'), bi('Живая миграция доносит память и процессоры, а диски ждут загрузки, о чём и говорит RestartRequired.', 'Live migration carries memory and CPUs, while disks wait for a boot, which is what RestartRequired says.')],
       [bi('Пересоздать машину из образа вместе с системным диском', 'Recreate the machine from the image together with the system disk'), bi('Пересоздавать системный диск не нужно, достаточно перезапуска.', 'There is no need to recreate the system disk; a restart is enough.')],
     ),
@@ -409,7 +409,7 @@ const EXAM_QUIZ: QuizItem[] = [
     options(
       [bi('Полем `external: true`: Redis получит свой адрес из пула', 'With `external: true`: Redis gets an address of its own from the pool'), bi('Протокол Redis — не HTTP, поэтому ingress ему не подходит, а внешний адрес из пула даёт Service типа LoadBalancer.', 'The Redis protocol is not HTTP, so ingress does not suit it, and a LoadBalancer Service gives it an external address from the pool.')],
       [bi('Через ingress тенанта по имени в домене тенанта', 'Through the tenant ingress by a name in the tenant domain'), bi('Ingress разбирает HTTP и HTTPS, а соединения Redis через него не пройдут.', 'Ingress handles HTTP and HTTPS, and Redis connections do not get through it.')],
-      [bi('Через список `addons.ingressNginx.hosts` кластера `shop`', 'Through the list `addons.ingressNginx.hosts` of cluster `shop`'), bi('Этот список открывает имена для ingress-nginx кластера команды, а Redis работает в тенанте, а не в этом кластере.', 'That list opens names for the ingress-nginx of the team’s cluster, while Redis runs in the tenant, not in that cluster.')],
+      [bi('Через список `addons.ingressNginx.hosts` кластера `shop`', 'Through the list `addons.ingressNginx.hosts` of cluster `shop`'), bi('Этот список открывает имена для ingress-nginx кластера тенанта, а Redis работает в тенанте, а не в этом кластере.', 'That list opens names for the ingress-nginx of the team’s cluster, while Redis runs in the tenant, not in that cluster.')],
     ),
     ['cozy.external-service'],
   ),
@@ -472,7 +472,7 @@ const EXAM_QUIZ: QuizItem[] = [
       'A pod of the database `ledger` keeps restarting in the CrashLoopBackOff state. Where does the tenant administrator read its log?',
     ),
     options(
-      [bi('На странице Logs консоли, выбрав этот под', 'On the console’s Logs page, with this pod picked'), bi('Журналы подов тенанту открыты только через консоль: прокси наблюдаемости проверяет права и отдаёт строки из VictoriaLogs.', 'Pod logs are open to a tenant only through the console: the observability proxy checks the rights and returns lines from VictoriaLogs.')],
+      [bi('На странице «Logs» консоли, выбрав этот под', 'On the console’s Logs page, with this pod picked'), bi('Журналы подов тенанту открыты только через консоль: прокси наблюдаемости проверяет права и отдаёт строки из VictoriaLogs.', 'Pod logs are open to a tenant only through the console: the observability proxy checks the rights and returns lines from VictoriaLogs.')],
       [bi('Командой `kubectl logs --previous` в пространстве имён тенанта', 'With `kubectl logs --previous` in the tenant’s namespace'), bi('Подресурс `pods/log` не дан ни одному уровню тенанта, поэтому команда получит отказ.', 'The subresource `pods/log` is granted to no tenant level, so the command is refused.')],
       [bi('На панели `db/cloudnativepg` в Grafana тенанта', 'On the dashboard `db/cloudnativepg` in the tenant’s Grafana'), bi('Панели показывают метрики, а строк журнала на них нет.', 'Dashboards show metrics and hold no log lines.')],
     ),
@@ -532,11 +532,11 @@ export const C1_EXAM: Exam = {
   block: BLOCK,
   title: bi('Экзамен курса «Cozystack для команд приложений»', 'Course exam: Cozystack for Application Teams'),
   intro: bi(
-    'Экзамен идёт на свежей платформе Cozystack в этой вкладке, где для команды заведён тенант academy, а вы работаете его администратором. Восемь задач выполняются на платформе, и засчитывается её состояние: приложения, кластер, машины, копии и оповещения, а не набранные команды. Три задачи критические, и без любой из них экзамен не сдан: база, которую нужно заказать и изменить без пересоздания, свой кластер с развёрнутым приложением и копия базы в бакет платформы. Одна задача выходит за пределы уроков и требует найти поле командой `kubectl explain`. Восемь вопросов из тестов модулей проверяют, как вы понимаете платформу. Когда вы сдадите практику, экзамен задаст ещё два вопроса «объясните»: они не приносят баллов, но показывают, готовы ли вы рассказать о платформе коллеге. Экзамен сдан при 70 баллах из 100 и всех критических задачах; пересдать его можно через сутки, и тогда в задачах будут другие имена.',
+    'Экзамен идёт на свежей платформе Cozystack в этой вкладке, где для команды заведён тенант academy, а вы работаете его администратором. Восемь задач выполняются на платформе, и засчитывается её состояние: приложения, кластер, машины, резервные копии и оповещения, а не набранные команды. Три задачи критические, и без любой из них экзамен не сдан: база, которую нужно заказать и изменить без пересоздания, свой кластер с развёрнутым приложением и копия базы в бакет платформы. Одна задача выходит за пределы уроков и требует найти поле командой `kubectl explain`. Восемь вопросов из тестов модулей проверяют, как вы понимаете платформу. Когда вы сдадите практику, экзамен задаст ещё два вопроса «объясните»: они не приносят баллов, но показывают, готовы ли вы рассказать о платформе коллеге. Экзамен сдан при 70 баллах из 100 и всех критических задачах; пересдать его можно через сутки, и тогда в задачах будут другие имена.',
     'The exam runs on a fresh Cozystack platform in this tab, where tenant academy is set up for the team and you act as its administrator. Eight tasks are done on the platform, and what counts is its state: applications, the cluster, machines, backups and alerts, not the commands you typed. Three tasks are critical, and you fail the exam if any one of them is not done: a database to order and change without recreating it, a cluster of your own with an application deployed in it, and a backup of a database in the platform’s bucket. One task goes beyond the lessons and asks you to find a field with `kubectl explain`. Eight questions from the module quizzes check how you understand the platform. When you submit the practice, the exam asks two more questions of the “explain” kind: they earn no points but show whether you are ready to tell a colleague about the platform. You pass with 70 points of 100 and every critical task; you can retake the exam after a day, and the tasks will then use other names.',
   ),
   story: bi(
-    'В «Веллуме» команда «Заказы» запустила сервис, и руководитель передаёт вам задачи соседних команд, которые переходят на платформу. Финансам нужна база с отдельным читателем для аудиторов, фронтенду магазина — свой кластер, службе аудита — очередь событий с ограниченным сроком хранения, а старая программа расчёта переезжает на виртуальную машину. Аналитикам нужна база, доступная снаружи, а перед обновлением сервиса — копия базы. В конце руководитель просит проверить, что команда узнаёт о сбоях раньше пользователей.',
+    'В «Веллуме» команда «Заказы» запустила сервис, и руководитель передаёт вам задачи соседних команд, которые переходят на платформу. Финансам нужна база с отдельным читателем для аудиторов, фронтенду магазина — свой кластер, службе аудита — очередь событий с ограниченным сроком хранения, а старая программа расчёта переезжает на виртуальную машину. Аналитикам нужна база, доступная снаружи, а перед обновлением сервиса — резервная копия базы. В конце руководитель просит проверить, что команда узнаёт о сбоях раньше пользователей.',
     'At Vellum the Orders team has launched its service, and the lead hands you the tasks of neighboring teams that are moving to the platform. Finance needs a database with a separate reader for the auditors, the shop’s frontend needs a cluster of its own, the audit service needs an event queue with a limited retention, and the old billing program is moving to a virtual machine. The analysts need a database reachable from outside, and before the service is upgraded a database needs a backup. At the end the lead asks you to check that the team learns about failures before the users do.',
   ),
   minutes: 120,
@@ -558,10 +558,10 @@ export const C1_EXAM: Exam = {
     {
       id: 'e-backup-replica',
       pool: 'e-data',
-      prompt: bi('«У базы два экземпляра на разных серверах. Зачем нам ещё и копии в бакете?» — спрашивает руководитель.', '“The database has two instances on different servers. Why do we need backups in a bucket as well?” the lead asks.'),
+      prompt: bi('«У базы два экземпляра на разных серверах. Зачем нам ещё и резервные копии в бакете?» — спрашивает руководитель.', '“The database has two instances on different servers. Why do we need backups in a bucket as well?” the lead asks.'),
       keyPoints: [
         bi('реплика защищает от отказа сервера, но повторяет за основным экземпляром любую ошибку в данных', 'a replica protects against a server failure, but repeats any mistake in the data after the primary'),
-        bi('копия и архив журнала в бакете позволяют вернуть данные на момент до ошибки', 'a backup and the WAL archive in a bucket let you bring the data back to a moment before the mistake'),
+        bi('резервная копия и архив журнала в бакете позволяют вернуть данные на момент до ошибки', 'a backup and the WAL archive in a bucket let you bring the data back to a moment before the mistake'),
         bi('восстанавливают в новую базу, чтобы не перезаписать рабочую, и проверяют восстановление заранее', 'you restore into a new database so as not to overwrite the production one, and you test the restore in advance'),
       ],
     },

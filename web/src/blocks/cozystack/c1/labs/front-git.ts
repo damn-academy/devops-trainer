@@ -132,7 +132,7 @@ export const frontGit: CozyLab = {
   id: 'c1.front-git',
   title: bi('Фронтенд из Git', 'The frontend from Git'),
   intro: bi(
-    'Команда хочет, чтобы описание фронтенда жило в репозитории, а кластер сам приходил к записанному там. Вы установите в кластер `front` контроллеры Flux, направите их на папку `front` репозитория команды, поменяете число подов фронтенда коммитом и проследите, как изменение дойдёт до кластера, а затем сами проверите, что правку в обход Git кластер не удерживает.',
+    'Команда хочет, чтобы описание фронтенда жило в репозитории, а кластер сам приходил к записанному там. Вы установите в кластер `front` контроллеры Flux, направите их на папку `front` репозитория команды, поменяете число подов фронтенда коммитом и проследите, как изменение дойдёт до кластера, а затем сами проверите, что правка, сделанная в обход Git, в кластере не сохраняется.',
     'The team wants the description of its frontend to live in the repository and the cluster to follow what is written there on its own. You will install the Flux controllers into cluster `front`, point them at the folder `front` of the team’s repository, change the number of frontend pods with a commit and follow the change into the cluster, and then check for yourself that the cluster does not keep a change made outside Git.',
   ),
   identity: 'academy-admin',
