@@ -2,13 +2,14 @@
 // dialogue drill and the role-play scenario. The English text is the target
 // language; it is never translated by the interface switch.
 
-import { bi } from '../../core/i18n';
+import { bi, type Bi } from '../../core/i18n';
 import type { AudioManifest } from '../../engine/audio/clip';
 import audio from './audio.json';
 import type { DialogueLine } from '../../engine/lang/dialogue';
 import type { LexItem } from '../../engine/lang/lexicon';
 import type { ParticleMeaning, PhrasalVerb } from '../../engine/lang/phrasal';
 import type { Scenario } from '../../engine/trainers/scenario';
+import type { WriteTask } from '../../engine/lang/write';
 
 export const COURSE = 'en-b1';
 export const AUDIO = audio as AudioManifest;
@@ -127,6 +128,8 @@ export const SPEAKERS = { emma: 'Emma', george: bi('Вы', 'You') };
 
 export const TRIP_SCENARIO: Scenario = {
   id: 'en-b1.trip-story',
+  // Without an AI, pasted replies count only when they are about this situation (scenario.ts onScenarioTopic).
+  topic: ['Emma', 'trip', 'travel', 'travelled', 'flight', 'plane', 'train', 'bus', 'taxi', 'hotel', 'room', 'holiday', 'airport', 'station', 'journey', 'weekend', 'arrived', 'missed', 'delayed', 'late', 'city', 'beach', 'castle', 'walk', 'walked', 'view'],
   title: bi('Рассказ подруге о поездке', 'Tell a friend what happened on a trip'),
   task: bi('Вы вернулись из поездки, и подруга Эмма расспрашивает, как всё прошло. Расскажите ей историю по порядку: чем вы были заняты, что случилось неожиданно и что произошло до этого. Для этого вам понадобятся past simple, past continuous и past perfect.', 'You are back from a trip. Your friend Emma asks how it went. Tell the story in order: what you were doing, what happened unexpectedly and what had happened before. Use the past simple, the past continuous and the past perfect.'),
   character: 'Emma, a friendly British woman in her thirties, the learner’s friend. She is curious, reacts warmly and asks follow-up questions.',
@@ -147,4 +150,44 @@ export const TRIP_SCENARIO: Scenario = {
   ],
   debriefLanguage: 'en+ru',
   maxTurns: 8,
+};
+
+// ── The free answer of the module 2 check ─────────────────────────────────────
+
+const critM2 = (id: string, ru: string, en: string, anchors: [string, string][]) => ({ id, title: bi(ru, en), anchors: anchors.map(([r, e]) => bi(r, e)) as [Bi, Bi, Bi, Bi] });
+/** The background: was or were + -ing (we were driving), not a plan with going to. */
+const PAST_CONTINUOUS = new RegExp(String.raw`\b${PAST_BE}\s+(just\s+|still\s+|already\s+)?(?!going to\b)\w+ing\b`);
+/** The earlier event: had + a past participle (I'd is written out as I had). */
+const PAST_PERFECT = /\bhad\s+(already\s+|just\s+|not\s+|never\s+|been\s+)?(gone|left|taken|given|seen|done|forgotten|lost|broken|eaten|begun|come|got|made|found|sold|told|said|sent|spent|stolen|written|met|run|flown|fallen|driven|known|become|brought|bought|kept|shut|put|let|cut|(?!need\b|feed\b)\w+ed)\b/;
+/** The events themselves: a past simple verb that is not part of had + participle. */
+const PAST_SIMPLE = /(?<!\bhad\s+(\w+\s+)?)\b(went|came|took|got|missed|arrived|left|decided|found|saw|called|lost|broke|started|began|stopped|ran|drove|walked|waited|asked|told|said|realised|realized|noticed|(?!need\b|feed\b)\w+ed)\b/;
+
+/** A short free answer for the module 2 check: a day when something went wrong. */
+export const WRITE_CHECK_M2: WriteTask = {
+  id: 'en-b1.write.check-m2',
+  cefr: 'B1',
+  title: bi('Свободный ответ', 'Free answer'),
+  brief: bi(
+    'Коллега спрашивает, как прошли ваши выходные. Расскажите ей по-английски, от 30 до 70\u00a0слов, об одном случае, когда что-то пошло не так: что происходило, когда всё началось, что случилось потом и что уже произошло к тому моменту, когда вы добрались до места.',
+    'A colleague asks how your weekend went. Tell her in English, 30 to 70 words, about one time when something went wrong: what was going on when it started, what happened next and what had already happened by the time you got there.',
+  ),
+  what: 'a short story by a B1 learner about a day when something went wrong, with the background, the events and an earlier event, told to a colleague',
+  minWords: 30,
+  maxWords: 70,
+  watch: 'past',
+  needs: [
+    u('фон событий в past continuous (we were driving to the coast)', 'the background in the past continuous (we were driving to the coast)', PAST_CONTINUOUS),
+    u('события в past simple (the car stopped, we called a taxi)', 'the events in the past simple (the car stopped, we called a taxi)', PAST_SIMPLE),
+    u('то, что случилось раньше, в past perfect (the last bus had already left)', 'the earlier event in the past perfect (the last bus had already left)', PAST_PERFECT),
+  ],
+  rubric: {
+    id: 'write-check-m2',
+    title: bi('Рубрика свободного ответа', 'Free answer rubric'),
+    pass: 2,
+    criteria: [
+      critM2('tenses', 'Времена рассказа', 'Narrative tenses', [['Рассказ в настоящем времени или без глаголов в прошедшем', 'The story is in the present, or has no past verbs'], ['Только past simple, или в формах ошибки', 'Only the past simple, or the forms have mistakes'], ['Есть фон, события и более раннее событие, одна ошибка формы', 'The background, the events and an earlier event, with one form mistake'], ['Past continuous, past simple и past perfect стоят каждый на своём месте', 'The past continuous, the past simple and the past perfect are each in the right place']]),
+      critM2('task', 'Понятный рассказ о случае', 'A clear story', [['Случая нет', 'There is no story'], ['Понятно, что что-то случилось, но не понятно что', 'Something happened, but it is not clear what'], ['Понятно, что случилось, но не понятно, чем кончилось', 'It is clear what happened, but not how it ended'], ['Понятно, что происходило, что случилось и чем кончилось', 'It is clear what was going on, what happened and how it ended']]),
+      critM2('accuracy', 'Понятность и точность', 'Clarity and accuracy', [['Смысл непонятен больше чем в одном месте', 'The meaning is unclear in more than one place'], ['Ошибка почти в каждом предложении', 'A mistake in almost every sentence'], ['Ошибки есть, но смысла ни одна не меняет', 'Some mistakes; none changes the meaning'], ['Не больше одной мелкой ошибки', 'At most one small mistake']]),
+    ],
+  },
 };

@@ -657,3 +657,55 @@ export function fadePrompt(model: string, keys: readonly string[], round: number
   if (round === 1) return model.split(/\s+/).map((w) => w.replace(/^([^\p{L}]*\p{L})([’'](?=\p{L}))?[\p{L}'’-]*/u, (_m, a: string, ap?: string) => `${a}${ap ?? ''}…`)).join(' ');
   return '';
 }
+
+/**
+ * What the learner's wrong answer in a gap actually is, so the note under the
+ * gap names that mistake and not one prepared for the gap: a known slip of the
+ * module read in its sentence ("someone who he speaks", "must went"), a lost or
+ * an added negation (can for can't), a word missing or extra (must for must
+ * have), another form of the right word (went for gone), a word that only sounds
+ * like the right one (who's for whose), or simply another word. The authored
+ * hint of the gap explains the right answer and is shown after this, except
+ * after a known slip, whose own message is the explanation (review rounds of
+ * modules 6 and 7, 24.12.2026).
+ */
+export type GapMiss =
+  | { kind: 'slip'; slip: { family: 'deduction' | 'relative' | 'conditional' | 'reported'; kind: string; phrase: string } }
+  | { kind: 'negationNeeded' | 'negationExtra' | 'missingWord' | 'extraWord' | 'form' | 'soundsLike' | 'other' };
+
+const NEGATIVE = /\b(\w+n't|not|never|cannot|cant|couldnt|wouldnt|shouldnt|mustnt|mightnt|isnt|arent|wasnt|werent|dont|doesnt|didnt|wont|havent|hasnt|hadnt)\b/;
+const gapWords = (w: string) => normalise(w).replace(/[.,!?;:]+$/, '').replace(/\bcan ?not\b/g, "can't").split(' ').filter(Boolean);
+/** Whether every word of `short` occurs in `long` in the same order. */
+const subsequence = (short: string[], long: string[]) => { let k = 0; for (const w of long) if (w === short[k]) k++; return k === short.length; };
+
+export function gapMiss(typed: string, answer: string, variants: readonly string[] = [], before = '', after = ''): GapMiss {
+  const accepted = [answer, ...variants];
+  const x = gapWords(typed);
+  // A slip the detectors know, in the sentence as the learner made it; one the right answer would show too is the detector's, not the learner's.
+  const sentence = (fill: string) => `${before} ${fill} ${after}`.replace(/\s+/g, ' ').trim();
+  const detect = (text: string) => {
+    const d = deductionSlip(text); if (d) return { family: 'deduction' as const, kind: d.kind, phrase: d.phrase };
+    const r = relativeSlip(text); if (r) return { family: 'relative' as const, kind: r.kind, phrase: r.phrase };
+    const c = conditionalSlip(text); if (c) return { family: 'conditional' as const, kind: c.kind, phrase: c.phrase };
+    const p = reportedSlip(text); if (p) return { family: 'reported' as const, kind: p.kind, phrase: p.phrase };
+    return null;
+  };
+  const slip = typed.trim() ? detect(sentence(typed)) : null;
+  if (slip && !accepted.some((a) => detect(sentence(a))?.kind === slip.kind) && x.flatMap((w) => replyText(w).split(/\s+/)).some((w) => w && replyText(slip.phrase).split(/\s+/).includes(w))) {
+    return { kind: 'slip', slip: { ...slip, phrase: quoteFromReply(sentence(typed), slip.phrase.replace(/[.,!?;:]/g, ' ')) } };
+  }
+  // Compare with the accepted answer closest to what was typed.
+  const dist = (a: string[]) => a.filter((w) => !x.includes(w)).length + x.filter((w) => !a.includes(w)).length;
+  const best = accepted.map(gapWords).sort((a, b) => dist(a) - dist(b))[0] ?? [];
+  const neg = (ws: string[]) => NEGATIVE.test(ws.join(' '));
+  if (neg(best) && !neg(x)) return { kind: 'negationNeeded' };
+  if (!neg(best) && neg(x)) return { kind: 'negationExtra' };
+  if (x.length < best.length && subsequence(x, best)) return { kind: 'missingWord' };
+  if (x.length > best.length && subsequence(best, x)) return { kind: 'extraWord' };
+  if (x.length === best.length) {
+    const diff = best.map((w, i) => [w, x[i]] as const).filter(([a, b]) => a !== b);
+    if (diff.length && diff.every(([a, b]) => sameLemma(a, b))) return { kind: 'form' };
+    if (diff.length && diff.every(([a, b]) => homophone(a, b) || sounds(a) === sounds(b) || TRAPS.some((g) => g.includes(a) && g.includes(b)))) return { kind: 'soundsLike' };
+  }
+  return { kind: 'other' };
+}

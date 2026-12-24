@@ -125,6 +125,8 @@ export const SPEAKERS_M4 = { emma: 'Emma', george: bi('Вы', 'You') };
 
 export const WHATIF_SCENARIO: Scenario = {
   id: 'en-b1.what-if',
+  // Without an AI, pasted replies count only when they are about this situation (scenario.ts onScenarioTopic).
+  topic: ['Sophie', 'work', 'job', 'live', 'life', 'money', 'holiday', 'travel', 'country', 'city', 'house', 'change', 'free', 'time', 'learn', 'world', 'wish', 'sea', 'beach', 'family', 'advice'],
   title: bi('Что бы вы сделали, если бы…', 'What would you do if…'),
   task: bi('За кофе коллега Софи задаёт вам вопросы «что бы вы сделали, если бы…»: если бы вам не нужно было работать, если бы можно было жить где угодно, если бы вы могли изменить одну вещь в своей жизни. Отвечайте честно и объясняйте почему, рассказывайте, чего вам хотелось бы, посоветуйте ей, когда она попросит совета, и задавайте ей те же вопросы. Вам понадобятся if + прошедшая форма, I’d или would и I wish.', 'Over coffee, your colleague Sophie asks you “what would you do if…” questions: if you didn’t have to work, if you could live anywhere, if you could change one thing in your life. Answer honestly and say why, talk about what you wish were different, give her advice when she asks for it, and ask her the same questions. You need if + past form, I’d or would, and I wish.'),
   character: 'Sophie, the learner’s cheerful colleague, in her thirties. She loves “what if” questions over coffee, listens with interest, shares her own dreams and asks “Why?” and “Really? What would you miss?”.',

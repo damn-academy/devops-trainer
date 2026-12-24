@@ -17,7 +17,7 @@ import type { Exam, Lesson, QuizItem } from '../../core/types';
 import { QUIZ_RU_M3 } from './quiz-ru';
 import { STORY_RU } from './stories-ru';
 import { clipText, COURSE } from './data';
-import { DIALOGUE_M3, PARTICLES_M3, PHRASAL_M3, PHRASAL_SENTENCES_M3, PHRASAL_WORDS_M3, SPEAKERS_M3, TOUR_SCENARIO, WORDS_M3, WRITE_PROCESS } from './data-m3';
+import { DIALOGUE_M3, PARTICLES_M3, PHRASAL_M3, PHRASAL_SENTENCES_M3, PHRASAL_WORDS_M3, SPEAKERS_M3, TOUR_SCENARIO, WORDS_M3, WRITE_CHECK_M3, WRITE_PROCESS } from './data-m3';
 import { BLOCK, CAMBRIDGE, forms, KOKORO, lesson, mcqMaker, quiz, rule, src, text, widget, listenTask } from './kit';
 
 const mcq = mcqMaker(QUIZ_RU_M3);
@@ -165,9 +165,14 @@ export const MODULE3_EXAM: Exam = {
   id: `${BLOCK}.m3.check`,
   block: BLOCK,
   title: bi('Проверка модуля «Как всё устроено и делается»', 'Check: Processes'),
-  intro: bi('Проверка состоит из десяти вопросов по всему модулю, и все они построены на фразах, которых не было в уроках. Вопросы касаются пассива в разных временах, шагов процесса, ударения в длинных словах и фразовых глаголов. В конце есть вопрос на слух: вы слушаете короткую запись, текста которой нет на экране, и прослушать её можно не больше двух раз. Для зачёта нужно 70 % верных ответов, а пересдать проверку можно через сутки.', 'Ten new questions covering the whole module: the passive in different tenses, the steps of a process, stress in long words and phrasal verbs. The last question is a listening question: you hear a short recording with no text on screen, and you can play it at most twice. You need 70% to pass, and you can retake the check after 24 hours.'),
-  minutes: 15,
+  intro: bi('Проверка состоит из десяти вопросов по всему модулю, одного вопроса на слух и одного свободного ответа. Вопросы построены на фразах, которых не было в уроках, и касаются пассива в разных временах, шагов процесса, ударения в длинных словах и фразовых глаголов. В вопросе на слух вы слушаете короткую запись, текста которой нет на экране, и прослушать её можно не больше двух раз. Свободный ответ проверяет платформа, а оценивает по рубрике ваша нейросеть или вы сами. Он весит четыре балла из пятнадцати, и без него проверку не сдать: текст должен пройти проверки платформы и получить оценку. Для зачёта нужно 70\u00a0% от общего балла, а пересдать проверку можно через сутки.', 'The check has ten questions on the whole module, one listening question and one free answer. The questions use sentences that were not in the lessons and test the passive in different tenses, the steps of a process, stress in long words and phrasal verbs. In the listening question you hear a short recording with no text on screen, and you can play it at most twice. The platform checks the free answer, and your AI grades it on a rubric, or you grade it yourself. It is worth four points out of fifteen, and you cannot pass without it: the text has to pass the platform’s checks and get a grade. You need 70% of the total score to pass, and you can retake the check after a day.'),
+  minutes: 25,
   pass: 0.7,
   allowedDocs: [],
-  tasks: [...EXAM_ITEMS.map((item) => ({ id: item.id.split('.').pop()!, weight: 1, kind: 'quiz' as const, item })), LISTEN],
+  tasks: [
+    ...EXAM_ITEMS.map((item) => ({ id: item.id.split('.').pop()!, weight: 1, kind: 'quiz' as const, item })),
+    LISTEN,
+    // The only task on the learner's own English: it weighs four points and must earn something, so the check cannot pass on choices alone.
+    { id: 'free', weight: 4, required: true, kind: 'write' as const, write: WRITE_CHECK_M3 },
+  ],
 };

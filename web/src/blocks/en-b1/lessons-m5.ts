@@ -193,13 +193,13 @@ export const MODULE5_EXAM: Exam = {
   id: `${BLOCK}.m5.check`,
   block: BLOCK,
   title: bi('Проверка модуля «Кто что сказал»', 'Check: Who said what'),
-  intro: bi('Проверка состоит из двенадцати вопросов по всему модулю, двух вопросов на слух и одного свободного ответа. Вопросы построены на фразах, которых не было в уроках, и касаются пересказа утверждений, вопросов и просьб, глаголов пересказа и фразовых глаголов звонков. В вопросах на слух вы слушаете голосовое сообщение, текста которого нет на экране, и прослушать его можно не больше двух раз. Свободный ответ проверяет платформа, а оценивает по рубрике ваша нейросеть или вы сами. Для зачёта нужно 70\u00a0% от общего балла, а пересдать проверку можно через сутки.', 'The check has twelve new questions on the whole module, two listening questions and one free answer. The questions are about reported statements, questions and requests, reporting verbs and phrasal verbs for calls. In a listening question you hear a voice message with no text on screen, and you can play it at most twice. The platform checks the free answer, and your AI grades it on a rubric, or you grade it yourself. You need 70% of the total score to pass, and you can retake the check after a day.'),
+  intro: bi('Проверка состоит из двенадцати вопросов по всему модулю, двух вопросов на слух и одного свободного ответа. Вопросы построены на фразах, которых не было в уроках, и касаются пересказа утверждений, вопросов и просьб, глаголов пересказа и фразовых глаголов звонков. В вопросах на слух вы слушаете голосовое сообщение, текста которого нет на экране, и прослушать его можно не больше двух раз. Свободный ответ проверяет платформа, а оценивает по рубрике ваша нейросеть или вы сами. Он весит четыре балла из восемнадцати, и без него проверку не сдать: текст должен пройти проверки платформы и получить оценку. Для зачёта нужно 70\u00a0% от общего балла, а пересдать проверку можно через сутки.', 'The check has twelve new questions on the whole module, two listening questions and one free answer. The questions are about reported statements, questions and requests, reporting verbs and phrasal verbs for calls. In a listening question you hear a voice message with no text on screen, and you can play it at most twice. The platform checks the free answer, and your AI grades it on a rubric, or you grade it yourself. It is worth four points out of eighteen, and you cannot pass without it: the text has to pass the platform’s checks and get a grade. You need 70% of the total score to pass, and you can retake the check after a day.'),
   minutes: 30,
   pass: 0.7,
   allowedDocs: [],
   tasks: [
     ...EXAM_ITEMS.map((item) => ({ id: item.id.split('.').pop()!, weight: 1, kind: 'quiz' as const, item })),
     ...LISTEN_M5,
-    { id: 'free', weight: 2, kind: 'write' as const, write: WRITE_CHECK_M5 },
+    { id: 'free', weight: 4, required: true, kind: 'write' as const, write: WRITE_CHECK_M5 },
   ],
 };

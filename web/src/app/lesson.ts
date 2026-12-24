@@ -39,12 +39,14 @@ export function orderSections(sections: Section[], level: Level): Section[] {
 
 /** What a section is called in the "what is left" note at the end of a lesson. */
 /** Names of the trainers by what the learner does in them, so «still to do» lists can tell two trainers apart. */
-const WIDGET_NAMES: Record<string, ReturnType<typeof bi>> = {
+export const WIDGET_NAMES: Record<string, ReturnType<typeof bi>> = {
   'lang.rule': bi('правило', 'the rule'),
   'lang.vocab': bi('карточки слов', 'the word cards'),
   'lang.gaps': bi('текст с пропусками', 'the gap fill'),
   'lang.dictation': bi('диктант', 'the dictation'),
-  'lang.shadowing': bi('повтор за диктором', 'the repeat-after-the-speaker trainer'),
+  'lang.shadowing': bi('повтор за диктором', 'repeating after the speaker'),
+  'lang.write': bi('письменное задание', 'the writing task'),
+  'roleplay': bi('ролевая игра', 'the role-play'),
   'lang.phrasal': bi('фразовые глаголы', 'the phrasal verbs'),
   'lang.dialogue': bi('диалог', 'the dialogue'),
   'audio.player': bi('прослушивание записи', 'the recording'),
@@ -72,7 +74,8 @@ export function sectionName(s: Section, n: number): string {
       return title ? q(t(title)) : t(bi('схема', 'the diagram'));
     }
     case 'widget':
-      return t(WIDGET_NAMES[s.widget] ?? bi('тренажёр', 'the exercise'));
+      // A widget without a name of its own is called by its kind of work, never «тренажёр», which is the name of the whole site.
+      return t(WIDGET_NAMES[s.widget] ?? bi('задание', 'the exercise'));
     case 'text':
       // Sections are not numbered on the page, so "section 5" cannot be found; a text is named by its first words, which the learner can find on the page.
       {

@@ -67,17 +67,33 @@ export function slipMessage(r: ReplyVerdict): string | null {
   return null;
 }
 
-/** What the engine checks itself: length, the grammar the task needs, the known slips. */
-export function checkWrite(task: WriteTask, text: string): WriteCheck {
+/** The learner's words a known slip was found in, without the rule that fixes it. */
+export function slipPhrase(r: ReplyVerdict): string | null {
+  if (r.ok) return null;
+  return r.bareVerb ?? r.presentFor ?? r.sinceLength ?? r.perfectDated ?? r.missingBe ?? r.conditional?.phrase ?? r.reported?.phrase ?? r.deduction?.phrase ?? r.relative?.phrase ?? null;
+}
+
+/**
+ * What the engine checks itself: length, the grammar the task needs, the known slips.
+ * In a module check in "Exam" mode (`exam`) a slip is named by the learner's own words
+ * only: the message of the practice mode gives the right form, which is a hint the
+ * check promises not to give (persona Denis, round of module 6, 24.12.2026).
+ */
+export function checkWrite(task: WriteTask, text: string, exam = false): WriteCheck {
+  const message = (r: ReplyVerdict) => {
+    if (!exam) return slipMessage(r);
+    const phrase = slipPhrase(r);
+    return phrase ? t(fmt(S.writeSlipExam, { phrase })) : null;
+  };
   const n = words(text).length;
   const lengthOk = n >= task.minWords && n <= task.maxWords;
   const r = checkReply(text, task.needs, task.watch ?? 'none');
-  const slip = slipMessage(r);
+  const slip = message(r);
   const missing = r.missing;
   const slips: string[] = [];
   if (slip) {
     for (const sentence of text.split(/(?<=[.!?])\s+|\n+/).filter((x) => x.trim())) {
-      const m = slipMessage(checkReply(sentence, [], task.watch ?? 'none'));
+      const m = message(checkReply(sentence, [], task.watch ?? 'none'));
       if (m && !slips.includes(m)) slips.push(m);
     }
     if (!slips.length) slips.push(slip);
@@ -242,7 +258,7 @@ export function mountWriting(host: HTMLElement, task: WriteTask, o: WritingOptio
 
   checkBtn.addEventListener('click', () => {
     const text = area.value.trim();
-    const c = checkWrite(task, text);
+    const c = checkWrite(task, text, !!o.exam);
     const regraded = lastCheck !== null && result.querySelector('.lw-grade') !== null;
     saveDraft(stateKey, { checked: true });
     lastCheck = c;

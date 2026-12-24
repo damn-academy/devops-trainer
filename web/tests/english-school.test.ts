@@ -406,7 +406,8 @@ describe('module check result page (persona pass of 11.12.2026)', () => {
     const { examPage } = await import('../src/app/exam-page');
     const page = examPage(MODULE1_EXAM.id);
     document.body.append(page.el);
-    page.el.querySelector<HTMLButtonElement>('.row .btn.primary')!.click();
+    // Training: "Exam" mode does not finish without the free answer (engine fixes of 24.12.2026), and the order of the result list is the same in both.
+    page.el.querySelector<HTMLButtonElement>('.row .btn.ghost')!.click();
     // Answer every question with its first option: some are right, some are not.
     for (const item of page.el.querySelectorAll('.quiz-item')) {
       item.querySelector<HTMLButtonElement>('.q-option, input[type=radio]')?.click();
@@ -414,10 +415,13 @@ describe('module check result page (persona pass of 11.12.2026)', () => {
     }
     // Only the first question explains how to answer.
     expect([...page.el.querySelectorAll<HTMLElement>('.quiz-item .task-guide')].filter((g) => !g.hidden)).toHaveLength(1);
-    [...page.el.querySelectorAll<HTMLButtonElement>('button')].find((b) => /Завершить проверку|Finish the check/.test(b.textContent ?? ''))!.click();
+    // The free answer is left empty: the first press warns about it, the second finishes the training.
+    const finish = () => [...page.el.querySelectorAll<HTMLButtonElement>('button')].find((b) => /Завершить проверку|Finish the check/.test(b.textContent ?? ''))!.click();
+    finish();
+    finish();
     const items = [...page.el.querySelectorAll('.ex2-results li')];
-    // Ten questions and the listening question at the end.
-    expect(items.length).toBe(11);
+    // Ten questions, the listening question and the free answer.
+    expect(items.length).toBe(12);
     expect(page.el.querySelectorAll('.ex2-results li.skip')).toHaveLength(0);
     const missed = items.filter((li) => !li.classList.contains('ok'));
     expect(missed.length).toBeGreaterThan(0);
@@ -617,7 +621,7 @@ describe('module 3: processes', () => {
   });
 
   it('has a module check of ten questions that credits the module lessons', () => {
-    expect(MODULE3_EXAM.tasks.filter((x) => x.kind !== 'quiz' || !x.listen)).toHaveLength(10);
+    expect(MODULE3_EXAM.tasks.filter((x) => x.kind === 'quiz' && !x.listen)).toHaveLength(10);
     store.record({ kind: 'exam.result', exam: MODULE3_EXAM.id, mode: 'exam', score: 1, passed: true });
     expect(creditedByModuleCheck(LESSONS_M3[0].id)).toBe(true);
   });

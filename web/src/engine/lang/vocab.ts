@@ -12,7 +12,7 @@ import { store } from '../../core/store';
 import { mountPlayer, type Player } from '../audio/player';
 import { shuffle } from '../quiz/shuffle';
 import { checkTyped } from './grade';
-import { buildLexCards, cardKey, daysUntil, dueLexCards, gapExample, gapForm, LEX_ADD, LEX_GRADE, lexRating, type LexCard, type LexItem } from './lexicon';
+import { buildLexCards, cardKey, daysUntil, dueLexCards, gapExample, gapForm, gradedToday, LEX_ADD, LEX_GRADE, lexRating, type LexCard, type LexItem } from './lexicon';
 import { S } from './strings';
 import './lang.css';
 
@@ -66,7 +66,7 @@ export function mountVocab(el: HTMLElement, p: VocabProps, ctx: WidgetCtx): Moun
   };
 
   const start = () => {
-    queue = dueLexCards(cards(), new Date(), p.max ?? 10).filter((c) => byId.has(c.item));
+    queue = dueLexCards(cards(), new Date(), p.max ?? 10, gradedToday(store.log, new Date())).filter((c) => byId.has(c.item));
     pos = 0;
     drawCard();
   };
@@ -77,7 +77,11 @@ export function mountVocab(el: HTMLElement, p: VocabProps, ctx: WidgetCtx): Moun
     drawList();
     if (pos >= queue.length) {
       const all = [...cards().values()].filter((c) => byId.has(c.item) && c.card.due.getTime() < 8e15);
-      const next = Math.min(...all.map((c) => c.card.due.getTime()));
+      // Another direction of a word answered today waits for tomorrow, so the next date it gives is tomorrow, not now.
+      const today = gradedToday(store.log, new Date());
+      const d = new Date();
+      const tomorrow = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1).getTime();
+      const next = Math.min(...all.map((c) => (today.has(c.item) && !today.get(c.item)!.has(c.dir) ? Math.max(tomorrow, c.card.due.getTime()) : c.card.due.getTime())));
       head.textContent = '';
       card.replaceChildren(h('p', {}, queue.length ? t(S.vocabDoneSession) : t(fmt(S.vocabNone, { when: Number.isFinite(next) ? dayLabel(new Date(next), new Date()) : '—' }))));
       // Nothing due today also completes the section: the words were reviewed elsewhere (the Review page).

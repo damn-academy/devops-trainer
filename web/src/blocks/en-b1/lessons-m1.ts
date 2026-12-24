@@ -14,7 +14,7 @@ import type { Exam, Lesson, QuizItem } from '../../core/types';
 import { QUIZ_RU_M1 } from './quiz-ru';
 import { STORY_RU } from './stories-ru';
 import { clipText, COURSE } from './data';
-import { DIALOGUE_M1, NEWCOMER_SCENARIO, PARTICLES_M1, PHRASAL_M1, PHRASAL_SENTENCES_M1, PHRASAL_WORDS_M1, SPEAKERS_M1, WORDS_M1 } from './data-m1';
+import { DIALOGUE_M1, NEWCOMER_SCENARIO, PARTICLES_M1, PHRASAL_M1, PHRASAL_SENTENCES_M1, PHRASAL_WORDS_M1, SPEAKERS_M1, WORDS_M1, WRITE_CHECK_M1 } from './data-m1';
 import { BLOCK, CAMBRIDGE, forms, KOKORO, lesson, mcqMaker, quiz, rule, src, text, widget, listenTask } from './kit';
 
 const mcq = mcqMaker(QUIZ_RU_M1);
@@ -140,9 +140,14 @@ export const MODULE1_EXAM: Exam = {
   id: `${BLOCK}.m1.check`,
   block: BLOCK,
   title: bi('Проверка модуля «Что с вами уже случалось»', 'Check: Life so far'),
-  intro: bi('Десять вопросов по всему модулю на новых фразах: present perfect и past simple, for и since, простая и длительная формы, фразовые глаголы и ответ на вопрос «как давно». В конце есть вопрос на слух: вы слушаете короткую запись, текста которой нет на экране, и прослушать её можно не больше двух раз. Для зачёта нужно 70 % верных ответов, а пересдать проверку можно через сутки.', 'Ten new questions covering the whole module: the present perfect and the past simple, for and since, the simple and the continuous forms, phrasal verbs and answering “How long…?”. The last question is a listening question: you hear a short recording with no text on screen, and you can play it at most twice. You need 70% to pass, and you can retake the check after 24 hours.'),
-  minutes: 15,
+  intro: bi('Проверка состоит из десяти вопросов по всему модулю, одного вопроса на слух и одного свободного ответа. Вопросы построены на фразах, которых не было в уроках, и касаются present perfect и past simple, for и since, простой и длительной форм, фразовых глаголов и ответа на вопрос «как давно». В вопросе на слух вы слушаете короткую запись, текста которой нет на экране, и прослушать её можно не больше двух раз. Свободный ответ проверяет платформа, а оценивает по рубрике ваша нейросеть или вы сами. Он весит четыре балла из пятнадцати, и без него проверку не сдать: текст должен пройти проверки платформы и получить оценку. Для зачёта нужно 70\u00a0% от общего балла, а пересдать проверку можно через сутки.', 'The check has ten questions on the whole module, one listening question and one free answer. The questions use sentences that were not in the lessons and test the present perfect and the past simple, for and since, the simple and the continuous forms, phrasal verbs and answering “How long…?”. In the listening question you hear a short recording with no text on screen, and you can play it at most twice. The platform checks the free answer, and your AI grades it on a rubric, or you grade it yourself. It is worth four points out of fifteen, and you cannot pass without it: the text has to pass the platform’s checks and get a grade. You need 70% of the total score to pass, and you can retake the check after a day.'),
+  minutes: 25,
   pass: 0.7,
   allowedDocs: [],
-  tasks: [...EXAM_ITEMS.map((item) => ({ id: item.id.split('.').pop()!, weight: 1, kind: 'quiz' as const, item })), LISTEN],
+  tasks: [
+    ...EXAM_ITEMS.map((item) => ({ id: item.id.split('.').pop()!, weight: 1, kind: 'quiz' as const, item })),
+    LISTEN,
+    // The only task on the learner's own English: it weighs four points and must earn something, so the check cannot pass on choices alone.
+    { id: 'free', weight: 4, required: true, kind: 'write' as const, write: WRITE_CHECK_M1 },
+  ],
 };

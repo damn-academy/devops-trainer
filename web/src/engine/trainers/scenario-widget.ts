@@ -9,7 +9,7 @@ import { bi, count, fmt, t } from '../../core/i18n';
 import type { Mounted, WidgetCtx } from '../../core/types';
 import type { ChatMessage } from '../ai/client';
 import { ai, type AiService } from '../ai/service';
-import { copyScenarioPrompt, countPastedReplies, pastedReplies, debriefPrompt, minReplies, parseDebrief, parsePastedDebrief, scenarioSystemPrompt, turnData, type Debrief, type Scenario, type Turn } from './scenario';
+import { copyScenarioPrompt, countPastedReplies, onScenarioTopic, pastedReplies, debriefPrompt, minReplies, parseDebrief, parsePastedDebrief, scenarioSystemPrompt, turnData, type Debrief, type Scenario, type Turn } from './scenario';
 import { clearDraft, loadDraft, saveDraft } from './storage';
 import './scenario.css';
 
@@ -20,7 +20,7 @@ const S = {
   restart: bi('Начать заново', 'Start again'),
   copy: bi('Скопировать упражнение для другого чата', 'Copy the exercise for another chat'),
   copied: bi('Упражнение скопировано. Вставьте его в чат с нейросетью и разговаривайте там. Когда закончите, напишите Debrief: нейросеть даст разбор, а в конце разбора будет блок JSON. Вставьте весь разбор в поле ниже, и страница сохранит его.', 'The exercise is copied. Paste it into a chat with an AI and talk there. When you finish, write Debrief: the AI gives feedback ending with a JSON block. Paste the whole feedback into the field below, and the page keeps it.'),
-  selfReview: bi('Закончить без разбора', 'Finish without feedback'),
+  selfReview: bi('Засчитать игру без разбора нейросети', 'Count the role-play without AI feedback'),
   pasteLabel: bi('Разбор из другого чата: вставьте его сюда целиком', 'Feedback from another chat: paste all of it here'),
   pasteSave: bi('Показать разбор на странице', 'Show the feedback on this page'),
   pasteBad: bi('В тексте не нашлось блока JSON с вашими репликами. Попросите нейросеть повторить его в конце разбора.', 'The text has no JSON block with your replies. Ask the AI to repeat it at the end of the feedback.'),
@@ -44,6 +44,7 @@ const S = {
   selfPasteSave: bi('Засчитать по моим репликам', 'Count my replies'),
   selfShort: bi('Вы вставили {have}, а нужно хотя бы {need}. Поговорите ещё и вставьте все свои реплики.', 'You have pasted {have}; you need at least {need}. Talk a little more and paste all your replies.'),
   pasteShort: bi('Разбор показан ниже, но, судя по нему, вы написали собеседнику только {have}, а игра засчитывается после {need}. Поговорите ещё и попросите разбор заново.', 'The feedback is shown below, but the conversation in it has only {have} from you; the role-play counts after {need}. Talk a little more and ask for the feedback again.'),
+  selfOffTopic: bi('Ваши реплики, похоже, не о том, о чём этот разговор: в большинстве из них нет ничего из ситуации задания ({words}…). Поговорите о самой ситуации и вставьте реплики снова.', 'Your replies do not seem to be about this conversation: most of them have nothing from the situation in the task ({words}…). Talk about the situation itself and paste your replies again.'),
   selfLacking: bi('В ваших репликах пока нет того, что тренирует этот разговор: {list}. Добавьте это в разговор и вставьте реплики снова.', 'Your replies do not have what this conversation trains yet: {list}. Add it to the conversation and paste the replies again.'),
   selfCheck: bi('Перечитайте свои реплики и отметьте, что в них есть. Так вы увидите, чего не хватило, и сможете попробовать ещё раз:', 'Read your replies again and tick what is in them. This shows you what was missing, so you can try again:'),
   selfDone: bi('Ролевая игра засчитана. Разбор можно получить позже: подключите нейросеть или вставьте разбор из другого чата.', 'The role-play counts. You can still get feedback later: connect an AI or paste the feedback from another chat.'),
@@ -191,8 +192,13 @@ export function mountScenario(el: HTMLElement, s: Scenario, ctx: WidgetCtx, serv
   selfPasteBtn.addEventListener('click', () => {
     const have = countPastedReplies(selfPaste.value, s.character.split(/[,.]/)[0]);
     if (have < need) { status.textContent = t(fmt(S.selfShort, { have: replies(have), need: replies(need) })); return; }
-    // Replies without the form the exercise trains (three times "maybe") are not the practice it asks for.
-    const plain = pastedReplies(selfPaste.value, s.character.split(/[,.]/)[0]).join('\n').toLowerCase().replace(/[’‘]/g, "'");
+    // Replies about something else (a cat that sleeps all day, the weather in Tashkent) are not this conversation, whatever their grammar:
+    // at least half of them must be about the situation (persona Kamila, rounds of modules 6 and 7, 24.12.2026).
+    const all = pastedReplies(selfPaste.value, s.character.split(/[,.]/)[0]);
+    const topical = s.topic?.length ? all.filter((r) => onScenarioTopic(r, s.topic!)) : all;
+    if (topical.length < Math.max(1, Math.ceil(all.length / 2))) { status.textContent = t(fmt(S.selfOffTopic, { words: s.topic!.slice(0, 6).join(', ') })); return; }
+    // Replies without the form the exercise trains (three times "maybe") are not the practice it asks for; the form counts only in replies about the situation.
+    const plain = topical.join('\n').toLowerCase().replace(/[’‘]/g, "'");
     const lacking = (s.selfNeeds ?? []).filter((n) => !n.re.test(plain));
     if (lacking.length) { status.textContent = t(fmt(S.selfLacking, { list: lacking.map((n) => t(n.label)).join('; ') })); return; }
     ctx.record({ kind: 'x.scenario.self', scenario: s.id, replies: have });

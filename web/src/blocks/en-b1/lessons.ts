@@ -13,7 +13,7 @@ import { bi } from '../../core/i18n';
 import type { Exam, Lesson, QuizItem } from '../../core/types';
 import { QUIZ_RU_M2 } from './quiz-ru';
 import { STORY_RU } from './stories-ru';
-import { clipText, COURSE, DIALOGUE, PARTICLES, PHRASAL, PHRASAL_SENTENCES, SPEAKERS, TRIP_SCENARIO, WORDS } from './data';
+import { COURSE, DIALOGUE, PARTICLES, PHRASAL, PHRASAL_SENTENCES, SPEAKERS, TRIP_SCENARIO, WORDS, WRITE_CHECK_M2, clipText } from './data';
 import { BLOCK, CAMBRIDGE, forms, KOKORO, lesson, mcqMaker, quiz, rule, same, src, text, widget, listenTask } from './kit';
 
 const mcq = mcqMaker(QUIZ_RU_M2);
@@ -143,9 +143,14 @@ export const MODULE2_EXAM: Exam = {
   id: `${BLOCK}.m2.check`,
   block: BLOCK,
   title: bi('Проверка модуля «Рассказы о прошлом»', 'Check: Narratives'),
-  intro: bi('Восемь вопросов по всему модулю на новых фразах: времена рассказа, used to и would, связки. В конце есть вопрос на слух: вы слушаете короткую запись, текста которой нет на экране, и прослушать её можно не больше двух раз. Для зачёта нужно 70\u00a0% верных ответов, а пересдать проверку можно через сутки.', 'Eight questions on the whole module, on new sentences: narrative tenses, used to and would, linking words. The last question is a listening question: you hear a short recording with no text on screen, and you can play it at most twice. You need 70% to pass, and you can retake the check after a day.'),
-  minutes: 15,
+  intro: bi('Проверка состоит из восьми вопросов по всему модулю, одного вопроса на слух и одного свободного ответа. Вопросы построены на фразах, которых не было в уроках, и касаются времён рассказа, used to и would и связок. В вопросе на слух вы слушаете короткую запись, текста которой нет на экране, и прослушать её можно не больше двух раз. Свободный ответ проверяет платформа, а оценивает по рубрике ваша нейросеть или вы сами. Он весит четыре балла из тринадцати, и без него проверку не сдать: текст должен пройти проверки платформы и получить оценку. Для зачёта нужно 70\u00a0% от общего балла, а пересдать проверку можно через сутки.', 'The check has eight questions on the whole module, one listening question and one free answer. The questions use sentences that were not in the lessons and test narrative tenses, used to and would, and linking words. In the listening question you hear a short recording with no text on screen, and you can play it at most twice. The platform checks the free answer, and your AI grades it on a rubric, or you grade it yourself. It is worth four points out of thirteen, and you cannot pass without it: the text has to pass the platform’s checks and get a grade. You need 70% of the total score to pass, and you can retake the check after a day.'),
+  minutes: 25,
   pass: 0.7,
   allowedDocs: [],
-  tasks: [...EXAM_ITEMS.map((item) => ({ id: item.id.split('.').pop()!, weight: 1, kind: 'quiz' as const, item })), LISTEN],
+  tasks: [
+    ...EXAM_ITEMS.map((item) => ({ id: item.id.split('.').pop()!, weight: 1, kind: 'quiz' as const, item })),
+    LISTEN,
+    // The only task on the learner's own English: it weighs four points and must earn something, so the check cannot pass on choices alone.
+    { id: 'free', weight: 4, required: true, kind: 'write' as const, write: WRITE_CHECK_M2 },
+  ],
 };
