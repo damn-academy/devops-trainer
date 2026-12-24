@@ -241,15 +241,15 @@ export const frontGit: CozyLab = {
       minutes: '28–35',
       body: [
         bi(
-          'Проверьте сами, что правка, сделанная в обход Git, в кластере не сохраняется: поменяйте число подов фронтенда прямо в кластере `front` и убедитесь, что через минуту оно вернулось к записанному в репозитории. Готовых команд здесь нет.',
-          'Check for yourself that the cluster does not keep a change made outside Git: change the number of frontend pods right in the `front` cluster and make sure that a minute later it is back to what the repository records. No commands are given here.',
+          'Проверьте сами, что правка, сделанная в обход Git, в кластере не сохраняется: поменяйте число подов фронтенда прямо в кластере `front` и убедитесь, что оно вернулось к записанному в репозитории. Flux замечает правку при следующей сверке, то есть не позже чем через минуту, а часто уже через несколько секунд, поэтому выведите Deployment в той же строке, что и правку, через `&&`, иначе изменённое число можно не застать. Готовых команд здесь нет.',
+          'Check for yourself that the cluster does not keep a change made outside Git: change the number of frontend pods right in the `front` cluster and make sure that it is back to what the repository records. Flux notices the change at its next reconciliation, which comes within a minute and often within a few seconds, so print the Deployment on the same line as the change, joined with `&&`, or you may miss the changed number. No commands are given here.',
         ),
       ],
       goals: [
         {
           id: 'drift',
           text: bi('Число подов, изменённое в кластере, Flux вернул к записанному в Git', 'Flux brought the number of pods changed in the cluster back to what Git records'),
-          hint: bi('Число подов меняется так же, как в модуле 10, когда вы убирали поды фронтенда; затем подождите минуту и посмотрите на Deployment снова. Сами возвращать число подов, записанное в Git, не нужно, и приостанавливать Flux тоже.', 'The number of pods changes the same way as in module 10, when you removed the frontend pods; then wait a minute and look at the Deployment again. Do not bring back the number of pods Git records yourself, and do not suspend Flux.'),
+          hint: bi('Число подов меняется так же, как в модуле 10, когда вы убирали поды фронтенда; затем посмотрите на Deployment снова, не позже чем через минуту. Цель засчитывается, когда число подов вернулось к трём из коммита третьей части: если третья часть ещё не сделана, Flux вернёт прежние два пода, и цель подождёт этого коммита. Сами возвращать число подов, записанное в Git, не нужно, и приостанавливать Flux тоже.', 'The number of pods changes the same way as in module 10, when you removed the frontend pods; then look at the Deployment again, within a minute. The goal counts once the number of pods is back to the three of the part 3 commit: if part 3 is not done yet, Flux brings back the earlier two pods, and the goal waits for that commit. Do not bring back the number of pods Git records yourself, and do not suspend Flux.'),
           check: (f) => {
             const at = f.done.get('applied');
             if (at === undefined) return false;

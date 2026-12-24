@@ -176,8 +176,8 @@ export const frontHttps: CozyLab = {
   id: 'c1.front-https',
   title: bi('Фронтенд по HTTPS', 'The frontend over HTTPS'),
   intro: bi(
-    'Тестировщикам нужен фронтенд по имени и по HTTPS. Вы включите кластеру `front` дополнения ingress-nginx и cert-manager, дадите группе узлов роль для контроллера, опубликуете фронтенд через Ingress с сертификатом от учебного центра сертификации и проверите страницу, а затем сами посмотрите, что увидит пользователь, если у фронтенда не останется подов.',
-    'The testers need the frontend under a name and over HTTPS. You will turn on the ingress-nginx and cert-manager addons of cluster `front`, give the node group the role for the controller, publish the frontend through an Ingress with a certificate from the training certificate authority and check the page, and then see for yourself what a user gets when the frontend has no pods left.',
+    'Тестировщикам нужен фронтенд по имени и по HTTPS. Вы включите кластеру `front` дополнения ingress-nginx и cert-manager, дадите группе узлов роль для контроллера, опубликуете фронтенд через Ingress с сертификатом от учебного центра сертификации и проверите страницу, а затем сами посмотрите, что увидит пользователь, если у фронтенда не останется подов. Если в тенанте ещё работают приложения, испытанные в модулях 4–6, например MariaDB `billing`, лабораторная удалит их, как это сделали перед модулем 9, чтобы кластеру `front` хватило квоты, и напишет об этом над терминалом.',
+    'The testers need the frontend under a name and over HTTPS. You will turn on the ingress-nginx and cert-manager addons of cluster `front`, give the node group the role for the controller, publish the frontend through an Ingress with a certificate from the training certificate authority and check the page, and then see for yourself what a user gets when the frontend has no pods left. If the tenant still runs applications tried out in modules 4 to 6, such as MariaDB `billing`, the lab deletes them, as was done before module 9, so that `front` cluster has room in the quota, and says so above the terminal.',
   ),
   identity: 'academy-admin',
   panel: 'terminal',
@@ -187,7 +187,7 @@ export const frontHttps: CozyLab = {
     await s.kubectl(['annotate', 'service', 'root-ingress-controller', '-n', 'tenant-root', `metallb.io/loadBalancerIPs=${INGRESS_IP}`, '--overwrite']);
     // The lab's names lead to this address only once MetalLB has moved the controller to it (on a platform
     // continued from other labs the controller may still hold the first address of the pool).
-    await s.until(`the platform's ingress at ${INGRESS_IP}`, async () => (await s.kubectl(['get', 'service', 'root-ingress-controller', '-n', 'tenant-root', '-o', 'jsonpath={.status.loadBalancer.ingress[0].ip}'])).stdout.trim() === INGRESS_IP, 120_000);
+    await s.until(bi(`адрес ${INGRESS_IP} у ingress платформы`, `the platform's ingress at ${INGRESS_IP}`), async () => (await s.kubectl(['get', 'service', 'root-ingress-controller', '-n', 'tenant-root', '-o', 'jsonpath={.status.loadBalancer.ingress[0].ip}'])).stdout.trim() === INGRESS_IP, 120_000);
     await ensureFront(s);
     await ensureWeb(s, s.reached.includes('zero') && !s.reached.includes('back') ? 0 : 2);
     // The platform team's part: the training CA's key pair in the namespace the cert-manager addon uses.
@@ -213,7 +213,7 @@ export const frontHttps: CozyLab = {
       goals: [
         {
           id: 'addons',
-          text: bi('У кластера front включены ingress-nginx в режиме Proxied с именем фронтенда и cert-manager', 'The `front` Cluster has ingress-nginx in Proxied mode with the frontend’s name and cert-manager turned on'),
+          text: bi('У кластера front включены ingress-nginx в режиме Proxied с именем фронтенда и cert-manager', 'The `front` cluster has ingress-nginx in Proxied mode with the frontend’s name and cert-manager turned on'),
           hint: bi('Впишите значения в `front-addons.yaml` и наберите `kubectl apply -f front-addons.yaml` от имени администратора тенанта.', 'Fill in the values in `front-addons.yaml` and type `kubectl apply -f front-addons.yaml` as the tenant administrator.'),
           check: (f) => {
             const a = (app(f.c, 'Kubernetes', 'front')?.spec.addons ?? {}) as Addons;

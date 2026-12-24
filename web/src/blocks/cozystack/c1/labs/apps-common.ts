@@ -2,6 +2,7 @@
 // buckets, backups, virtual machines). They read CozyFacts
 // (engine/cozystack-kw/lab-types.ts) the way the C0 labs do.
 
+import { bi } from '../../../../core/i18n';
 import type { CozyFacts, LabSetup, PrepareStep, TypedFact } from '../../../../engine/cozystack-kw/lab-types';
 import { NS as TENANT_NS, TENANT_ACADEMY } from '../../c0/labs/common';
 
@@ -78,7 +79,7 @@ export async function ensureQuotaAtLeast(s: LabSetup, quota: { cpu: string; memo
   if (!Object.keys(raise).length) return;
   const p = await s.kubectl(['patch', 'tenants.apps.cozystack.io', 'academy', '-n', 'tenant-root', '--type', 'merge', '-p', JSON.stringify({ spec: { resourceQuotas: raise } })]);
   if (p.code) throw new Error(`quota of academy: ${p.stderr}`);
-  await s.until('the raised quota of academy', async () => {
+  await s.until(bi('увеличенная квота academy', 'the raised quota of academy'), async () => {
     const q = await s.kubectl(['get', 'resourcequota', 'tenant-quota', '-n', TENANT_NS, '-o', 'jsonpath={.status.hard.limits\\.cpu}']);
     return q.code === 0 && Number(q.stdout.trim()) >= Number(raise.cpu ?? 0);
   });

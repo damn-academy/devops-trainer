@@ -109,7 +109,7 @@ export async function clearTrialApps(s: LabSetup): Promise<void> {
   for (const [plural, name, kind] of TRIAL_APPS) {
     if ((await s.kubectl(['get', `${plural}.apps.cozystack.io`, name, '-n', NS, '-o', 'name'])).code !== 0) continue;
     await s.kubectl(['delete', `${plural}.apps.cozystack.io`, name, '-n', NS, '--wait=false']);
-    await s.until(`${plural}/${name} removed`, async () => (await s.kubectl(['get', `${plural}.apps.cozystack.io`, name, '-n', NS, '-o', 'name'])).code !== 0);
+    await s.until(bi(`удалено ${plural}/${name}`, `${plural}/${name} removed`), async () => (await s.kubectl(['get', `${plural}.apps.cozystack.io`, name, '-n', NS, '-o', 'name'])).code !== 0);
     removed.push(`${kind} ${name}`);
   }
   const t = await s.kubectl(['get', 'tenants.apps.cozystack.io', 'academy', '-n', 'tenant-root', '-o', 'jsonpath={.spec.seaweedfs}']);
@@ -125,7 +125,7 @@ export async function clearTrialApps(s: LabSetup): Promise<void> {
   }
   if (store) {
     await s.kubectl(['patch', 'tenants.apps.cozystack.io', 'academy', '-n', 'tenant-root', '--type', 'merge', '-p', '{"spec":{"seaweedfs":false}}']);
-    await s.until('SeaweedFS of academy removed', async () => (await s.kubectl(['get', 'hr', 'seaweedfs', '-n', NS, '-o', 'name'])).code !== 0);
+    await s.until(bi('удалён SeaweedFS тенанта academy', 'SeaweedFS of academy removed'), async () => (await s.kubectl(['get', 'hr', 'seaweedfs', '-n', NS, '-o', 'name'])).code !== 0);
   }
   const claims = await s.kubectl(['get', 'pvc', '-n', NS, '-o', 'jsonpath={range .items[*]}{.metadata.name}{"\\n"}{end}']);
   for (const c of claims.stdout.split('\n').map((x) => x.trim()).filter((x) => /^data-\d+-kafka-events-|^data\d*-seaweedfs-/.test(x))) {
@@ -144,8 +144,8 @@ export async function ensureClusterQuota(s: LabSetup): Promise<void> {
     if (r.code) throw new Error(`quota of academy: ${r.stderr}`);
   }
   await clearTrialApps(s);
-  await s.until('tenant academy', async () => (await s.kubectl(['get', 'tenants.apps.cozystack.io', 'academy', '-n', 'tenant-root', '-o', kubeTrue])).stdout.trim() === 'True');
-  await s.until('namespace tenant-academy', async () => (await s.kubectl(['get', 'ns', NS, '-o', 'name'])).code === 0);
+  await s.until(bi('тенант academy', 'tenant academy'), async () => (await s.kubectl(['get', 'tenants.apps.cozystack.io', 'academy', '-n', 'tenant-root', '-o', kubeTrue])).stdout.trim() === 'True');
+  await s.until(bi('пространство имён tenant-academy', 'namespace tenant-academy'), async () => (await s.kubectl(['get', 'ns', NS, '-o', 'name'])).code === 0);
 }
 
 /** The admin kubeconfig of front from its secret, as `kubectl get tenantsecret … | base64 -d` gives it. */
@@ -164,7 +164,7 @@ export async function ensureFront(s: LabSetup): Promise<void> {
   await ensureClusterQuota(s);
   if (!(await exists(s, 'kuberneteses', 'front'))) await s.kubectl(['create', '--save-config', '-f', '-'], KUBERNETES_FRONT);
   if (!(await exists(s, 'kubernetesnodeses', 'front-workers'))) await s.kubectl(['create', '--save-config', '-f', '-'], NODES_FRONT_WORKERS);
-  await s.until('cluster front', async () => (await readyApp(s, 'kuberneteses', 'front')) && (await frontNodesReady(s)) >= 2, 900_000);
+  await s.until(bi('кластер front', 'cluster front'), async () => (await readyApp(s, 'kuberneteses', 'front')) && (await frontNodesReady(s)) >= 2, 900_000);
   if (!s.files['front.kubeconfig']) s.files['front.kubeconfig'] = await frontKubeconfig(s);
   // From module 10 on the lessons switch clusters with `kubectl --context front`: ~/.kube/config holds both.
   await s.mergeKubeconfig(s.files['front.kubeconfig']);
@@ -222,7 +222,7 @@ export async function ensureWeb(s: LabSetup, replicas = 2): Promise<void> {
   // After module 11 Flux owns Deployment web and keeps the replicas Git records: then only wait for it to be ready.
   const flux = (await s.clusterKubectl('front', ['get', 'deployment', 'web', '-n', 'default', '-o', 'jsonpath={.metadata.labels.kustomize\\.toolkit\\.fluxcd\\.io/name}'])).stdout.trim();
   if (!flux) await s.clusterKubectl('front', ['scale', 'deployment', 'web', '-n', 'default', `--replicas=${replicas}`]);
-  await s.until('web in front', async () => {
+  await s.until(bi('web в кластере front', 'web in front'), async () => {
     const r = await s.clusterKubectl('front', ['get', 'deployment', 'web', '-n', 'default', '-o', 'jsonpath={.spec.replicas} {.status.readyReplicas}']);
     const [want, ready] = r.stdout.trim().split(' ').map(Number);
     return flux ? want >= 1 && ready === want : ready === replicas;
@@ -282,13 +282,13 @@ export async function ensurePostgres(s: LabSetup, name: string, manifest: string
   // Modules 10-12 run on the quota of module 9 (a direct link starts from an empty platform).
   await ensureClusterQuota(s);
   if ((await s.kubectl(['get', 'postgreses.apps.cozystack.io', name, '-n', NS, '-o', 'name'])).code !== 0) {
-    await s.until(`order ${name}`, async () => (await s.kubectl(['create', '--save-config', '-f', '-'], manifest)).code === 0, 120_000);
+    await s.until(bi(`заказ ${name}`, `order ${name}`), async () => (await s.kubectl(['create', '--save-config', '-f', '-'], manifest)).code === 0, 120_000);
   }
   await waitPostgres(s, name);
 }
 
 export async function waitPostgres(s: LabSetup, name: string): Promise<void> {
-  await s.until(`database ${name}`, async () => {
+  await s.until(bi(`база ${name}`, `database ${name}`), async () => {
     const r = await s.kubectl(['get', 'postgreses.apps.cozystack.io', name, '-n', NS, '-o', 'jsonpath={.status.conditions[?(@.type=="Ready")].status} {.status.conditions[?(@.type=="WorkloadsReady")].status}']);
     return r.stdout.trim() === 'True True';
   }, 900_000);

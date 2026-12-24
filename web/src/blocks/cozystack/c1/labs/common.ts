@@ -180,7 +180,7 @@ export function choice(key: string, question: Bi, options: ChoiceOption[]): Choi
 /** Mints a password for a Postgres user as the platform administrator (Credentials API, transcript 04); returns it. */
 export async function mint(p: LabSetup, app: string, user: string, ns = 'tenant-academy'): Promise<string> {
   let out = '';
-  await p.until(`credentials/postgres-${app}.${user}`, async () => {
+  await p.until(bi(`пароль ${user} базы ${app}`, `credentials/postgres-${app}.${user}`), async () => {
     const r = await p.kubectl(['create', '--raw', `/apis/core.cozystack.io/v1alpha1/namespaces/${ns}/credentials/postgres-${app}.${user}/mint`, '-f', '-'], CREDENTIAL_REQUEST);
     out = r.stdout;
     return r.code === 0 && /"password"\s*:/.test(out);
@@ -206,7 +206,7 @@ RESET search_path;`;
  */
 export async function ownerPgpass(p: LabSetup, app = 'orders', ns = 'tenant-academy'): Promise<void> {
   let password = '';
-  await p.until(`the owner password of ${app}`, async () => {
+  await p.until(bi(`пароль владельца базы ${app}`, `the owner password of ${app}`), async () => {
     const r = await p.kubectl(['get', 'secret', `postgres-${app}-app`, '-n', ns, '-o', 'jsonpath={.data.password}']);
     password = r.code === 0 && r.stdout.trim() ? atob(r.stdout.trim()) : '';
     return !!password;

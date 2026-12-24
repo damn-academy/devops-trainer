@@ -278,7 +278,7 @@ export const billingExternal: CozyLab = {
   // start the guest in the background and nginx in it, as the text promises.
   async setup(s) {
     void (async () => {
-      await s.until('vm-instance-billing Running', async () => (await s.kubectl(['get', 'vmi', '-n', NS, 'vm-instance-billing', '-o', 'jsonpath={.status.phase}'])).stdout === 'Running');
+      await s.until(bi('машина vm-instance-billing в состоянии Running', 'vm-instance-billing Running'), async () => (await s.kubectl(['get', 'vmi', '-n', NS, 'vm-instance-billing', '-o', 'jsonpath={.status.phase}'])).stdout === 'Running');
       await s.startGuest(NS, 'vm-instance-billing', { port: 8080, command: "su learner -c 'nginx -p /tmp/ -c /home/learner/nginx.conf'" });
     })().catch((e) => console.warn(`[c1.billing-external] guest: ${String(e)}`));
   },

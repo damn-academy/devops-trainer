@@ -8,8 +8,12 @@
 // delete pods (cozystack-basics clusterroles.yaml).
 
 import { bi } from '../../../../core/i18n';
-import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
+import type { CozyFacts, CozyLab, CozyStepFacts } from '../../../../engine/cozystack-kw/lab-types';
 import { NS, ACADEMY, app, isTrue, typedAfter, typedOk, BROKERS_QUOTA, ensureQuotaAtLeast } from './apps-common';
+import { ensureAbsent } from './common';
+
+/** A command typed in this lab: earlier labs' commands (lab-upgrade-quota also had a Redis cache) do not count (personas 24.12.2026). */
+const own = (f: CozyStepFacts) => ({ ...f.c, typed: f.c.typed.filter((t) => t.at >= (f.since ?? 0)) });
 
 const REDIS_BLANK = bi(`apiVersion: apps.cozystack.io/v1alpha1
 kind: Redis
@@ -51,7 +55,12 @@ export const redisCache: CozyLab = {
   panel: 'terminal',
   prepare: [...ACADEMY],
   // From module 5 on, the quota the platform team raised before the module (apps-common.ts BROKERS_QUOTA).
-  setup: (s) => ensureQuotaAtLeast(s, BROKERS_QUOTA),
+  // The lab starts without Redis: an earlier lab (lab-upgrade-quota) leaves a Redis cache of its own, and its
+  // goals would count before the learner filled in the draft (personas 24.12.2026).
+  async setup(s) {
+    await ensureQuotaAtLeast(s, BROKERS_QUOTA);
+    if (!s.reached.length) await ensureAbsent(s, 'redises', 'cache');
+  },
   files: { 'redis-cache.yaml': REDIS_BLANK },
   sample: {
     command: 'kubectl get pods -n tenant-academy',
@@ -112,13 +121,13 @@ export const redisCache: CozyLab = {
           id: 'pods',
           text: bi('Найдены поды с данными и поды Sentinel', 'You found the data pods and the Sentinel pods'),
           hint: bi('Наберите `kubectl get pods -n tenant-academy`.', 'Type `kubectl get pods -n tenant-academy`.'),
-          check: (f) => !!typedOk(f.c, /\bget\s+(pods?|po)\b/, ['rfr-redis-cache-', 'rfs-redis-cache-']),
+          check: (f) => !!typedOk(own(f), /\bget\s+(pods?|po)\b/, ['rfr-redis-cache-', 'rfs-redis-cache-']),
         },
         {
           id: 'password',
           text: bi('Пароль Redis прочитан через tenantsecrets', 'You read the Redis password through `tenantsecrets`'),
           hint: bi('Наберите `kubectl get tenantsecret -n tenant-academy redis-cache-auth -o jsonpath=\'{.data.password}\' | base64 -d`.', 'Type `kubectl get tenantsecret -n tenant-academy redis-cache-auth -o jsonpath=\'{.data.password}\' | base64 -d`.'),
-          check: (f) => !!typedOk(f.c, /\bget\s+tenantsecrets?(\.core\.cozystack\.io)?\b.*redis-cache-auth/),
+          check: (f) => !!typedOk(own(f), /\bget\s+tenantsecrets?(\.core\.cozystack\.io)?\b.*redis-cache-auth/),
         },
       ],
     },
@@ -143,7 +152,7 @@ export const redisCache: CozyLab = {
           hint: bi('Положите пароль в `REDISCLI_AUTH`, в `redis-cli -h rfrm-redis-cache.tenant-academy` наберите `SET stock:42 "in stock: 7" EX 600`, затем `GET stock:42`.', 'Put the password into `REDISCLI_AUTH`, and in `redis-cli -h rfrm-redis-cache.tenant-academy` type `SET stock:42 "in stock: 7" EX 600`, then `GET stock:42`.'),
           check: (f) => {
             const v = value(f.c);
-            return v !== undefined && !!typedOk(f.c, /^redis-cli\b.*rfrm-redis-cache/, [JSON.stringify(v)]);
+            return v !== undefined && !!typedOk(own(f), /^redis-cli\b.*rfrm-redis-cache/, [JSON.stringify(v)]);
           },
         },
       ],
