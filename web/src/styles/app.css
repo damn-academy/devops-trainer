@@ -9,7 +9,7 @@
 .brand-mark { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 7px; background: var(--c-kernel); color: var(--bg); }
 .brand-mark .ic { width: 18px; height: 18px; }
 .topnav { display: flex; gap: 2px; margin-left: 4px; flex: 1; min-width: 0; }
-.nav-link { display: inline-flex; align-items: center; gap: 5px; padding: 7px 8px; border-radius: var(--r); color: var(--ink-2); text-decoration: none; font-size: 0.92rem; }
+.nav-link { display: inline-flex; align-items: center; gap: 4px; padding: 7px 6px; border-radius: var(--r); color: var(--ink-2); text-decoration: none; font-size: 0.92rem; }
 .nav-link:hover { background: var(--bg-2); color: var(--ink); }
 .nav-link[aria-current='page'] { color: var(--ink); background: var(--bg-2); }
 .top-tools { display: flex; align-items: center; gap: 4px; }
@@ -30,15 +30,15 @@
 .tool-link:hover, .tool-link[aria-current='page'] { color: var(--ink); }
 .tool-link[aria-current='page'] { background: var(--bg-2); border-color: var(--line); }
 .top-tools .feedback-menu.has-unread::after { position: absolute; top: 5px; right: 5px; margin: 0; box-shadow: 0 0 0 2px var(--bg); }
-/* Brand, links and tools share one row while they fit: the row needs 934 px of window in English and 976 px in Russian, so it holds from 1000 px. */
+/* Brand, links and tools share one row while they fit: with six links the row needs about 1170 px of window in Russian (the bar itself is at most 1180 px wide), so it holds from 1180 px. */
 .top-tools { margin-left: auto; }
-@media (max-width: 999px) {
+@media (max-width: 1179px) {
   /* Narrower, the links take a row of their own under the brand and the tools. */
   .topbar { flex-wrap: wrap; row-gap: 2px; padding-bottom: 6px; }
   .topnav { order: 3; flex: 1 0 100%; margin-left: -8px; }
 }
-/* The labelled row of links needs 442 px of window in English and 482 px in Russian; below 520 px the links keep only their icons, spread over the row; the words stay for screen readers. */
-@media (max-width: 519px) {
+/* The labelled row of six links needs about 620 px of window in English and 660 px in Russian; below 680 px the links keep only their icons, spread over the row; the words stay for screen readers. */
+@media (max-width: 679px) {
   .topnav { margin-left: 0; justify-content: space-between; }
   .nav-link { padding: 8px 10px; }
   .nav-link span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

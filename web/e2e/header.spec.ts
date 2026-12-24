@@ -11,10 +11,10 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const SHOTS = process.env.SHOTS;
-// The widths the owner checks, plus both sides of each breakpoint (520 and 1000 px).
-const WIDTHS = [320, 360, 390, 414, 519, 520, 641, 768, 900, 999, 1000, 1024, 1180, 1440];
-const ONE_ROW = 1000;
-const LABELS = 520;
+// The widths the owner checks, plus both sides of each breakpoint (680 and 1180 px).
+const WIDTHS = [320, 360, 390, 414, 520, 641, 679, 680, 768, 900, 1000, 1024, 1179, 1180, 1280, 1440];
+const ONE_ROW = 1180;
+const LABELS = 680;
 const NAV = ['/professions', '/courses', '/workshops', '/projects', '/sandbox', '/review'];
 const NAMES = {
   ru: { messages: 'Мои сообщения', settings: 'Настройки' },
