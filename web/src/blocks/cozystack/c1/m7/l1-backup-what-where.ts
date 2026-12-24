@@ -12,8 +12,9 @@
 // only with velero.bslEnabled), internal/backupcontroller (the phase goes
 // from empty to Running, cnpgstrategy_controller.go:678; Pending only under
 // the restore lock, backupjob_restore_lock.go:143; attaching barman-cloud
-// rolls every instance, condition PluginRolledOut/AttachingPlugin,
-// cnpgstrategy_controller.go:198-214), the tenant roles of backup-controller
+// rolls every instance, condition PluginRolledOut/WaitingForPluginRollout
+// while they restart, cnpgstrategy_controller.go:535-625 and the live run
+// goldens/1.8.0/workshop-2026-12-23/09-backup-restore.txt), the tenant roles of backup-controller
 // (admin creates plans, backupjobs, restorejobs) and golden
 // 09-access-levels.txt.
 
@@ -162,8 +163,8 @@ export const backupWhatWhere: Lesson = {
     figure('values', VALUES),
     text(
       'values-note',
-      'С полем `useSystemBucket: true` чарт не прописывает бакет в объект Cluster: контроллер резервного копирования подключает плагин barman-cloud, когда для базы впервые заказана копия. Модуль добавляет в каждый под базы ещё один контейнер, поэтому CloudNativePG по очереди перезапускает все экземпляры: сначала реплики, потом основной экземпляр, и пока он перезапускается, база не принимает запись. Копию контроллер начинает только после перезапуска, а до тех пор пишет в условие `PluginRolledOut` задания причину `AttachingPlugin`. До первой копии журнал не уходит в бакет и копится на томе базы, поэтому документация чарта советует заказать разовую копию сразу после включения значений. Делать это лучше в спокойное время, а не за минуту до выкладки новой версии; в лабораторной вы так и поступите.',
-      'With `useSystemBucket: true` the chart does not write the bucket into the Cluster object: the backup controller attaches the barman-cloud plugin the first time a backup of the database is ordered. The plugin adds one more container to every database pod, so CloudNativePG restarts all instances one by one, the replicas first and then the primary, and while the primary restarts, the database accepts no writes. The controller starts the backup only after the restart, and until then it records the reason `AttachingPlugin` in the job’s `PluginRolledOut` condition. Until that first backup the log does not go to the bucket and piles up on the database’s volume, so the chart’s documentation advises ordering a one-off backup right after the values are set. It is better done at a quiet time than a minute before a new version ships, and that is what you will do in the lab.',
+      'С полем `useSystemBucket: true` чарт не прописывает бакет в объект Cluster: контроллер резервного копирования подключает плагин barman-cloud, когда для базы впервые заказана копия. Модуль добавляет в каждый под базы ещё один контейнер, поэтому CloudNativePG по очереди перезапускает все экземпляры: сначала реплики, потом основной экземпляр, и пока он перезапускается, база не принимает запись. Копию контроллер начинает только после перезапуска, а до тех пор пишет в условия `PluginRolledOut` и `Ready` задания причину `WaitingForPluginRollout`. До первой копии журнал не уходит в бакет и копится на томе базы, поэтому документация чарта советует заказать разовую копию сразу после включения значений. Делать это лучше в спокойное время, а не за минуту до выкладки новой версии; в лабораторной вы так и поступите.',
+      'With `useSystemBucket: true` the chart does not write the bucket into the Cluster object: the backup controller attaches the barman-cloud plugin the first time a backup of the database is ordered. The plugin adds one more container to every database pod, so CloudNativePG restarts all instances one by one, the replicas first and then the primary, and while the primary restarts, the database accepts no writes. The controller starts the backup only after the restart, and until then it records the reason `WaitingForPluginRollout` in the job’s `PluginRolledOut` and `Ready` conditions. Until that first backup the log does not go to the bucket and piles up on the database’s volume, so the chart’s documentation advises ordering a one-off backup right after the values are set. It is better done at a quiet time than a minute before a new version ships, and that is what you will do in the lab.',
     ),
     text(
       'class',

@@ -237,7 +237,11 @@ describe.skipIf(!enabled)('c1.backup-orders', () => {
     await h.reach(lab, 'rows-added');
     h.fill('backupjob-orders.yaml', { kind: 'Postgres', name: 'orders', backupClassName: 'cozy-default' });
     expect((await h.run('kubectl apply -f backupjob-orders.yaml')).out).toContain('backupjob.backups.cozystack.io/orders-adhoc created');
-    await h.until('job Succeeded', async () => /^orders-adhoc\s+Succeeded\b/m.test((await h.run('kubectl get backupjobs.backups.cozystack.io -n tenant-academy')).out), 600_000).catch(async (e) => {
+    // Live run 09-backup-restore.txt: while the instances restart with the plugin, the job has no phase and both
+    // PluginRolledOut and Ready say WaitingForPluginRollout; then Running with WaitingForCNPGBackup; then BackupCompleted.
+    const reasons = new Set<string>();
+    const jobConditions = "kubectl get backupjobs.backups.cozystack.io -n tenant-academy orders-adhoc -o jsonpath='{.status.phase} {range .status.conditions[*]}{.type}={.reason} {end}'";
+    await h.until('job Succeeded', async () => { const c = (await h.run(jobConditions)).out; for (const m of c.matchAll(/(\w+)=(\w+)/g)) reasons.add(`${m[1]}=${m[2]}`); return /^Succeeded\b/.test(c); }, 600_000).catch(async (e) => {
       // What the backup waits for: the CNPG Backup's phase, the cluster's phase and an open transaction in the database.
       const { databaseTransactionOpen } = await import('../src/engine/cozystack-kw/psql');
       const b = await h.tab.client.getOr('/apis/postgresql.cnpg.io/v1/namespaces/tenant-academy/backups/orders-adhoc');
@@ -247,6 +251,9 @@ describe.skipIf(!enabled)('c1.backup-orders', () => {
       h.log.push(`DB HISTORY\n${(await import('../src/engine/cozystack-kw/psql')).databaseHistory().join('\n')}`);
       throw e;
     });
+    expect([...reasons]).toEqual(expect.arrayContaining(['PluginRolledOut=WaitingForPluginRollout', 'Ready=WaitingForPluginRollout', 'PluginRolledOut=PluginRolledOut', 'Ready=BackupCompleted']));
+    expect([...reasons]).not.toContain('PluginRolledOut=AttachingPlugin');
+    expect((await h.run('kubectl get backupjobs.backups.cozystack.io -n tenant-academy')).out).toMatch(/^orders-adhoc\s+Succeeded\b/m);
     await h.run('kubectl get backups.backups.cozystack.io -n tenant-academy');
     await h.reach(lab, 'job-succeeded');
     // v1.8.0: status.artifact.uri is cnpg://<serverName>/<cnpg.io Backup>, the bucket address is in driverMetadata.
@@ -302,15 +309,29 @@ describe.skipIf(!enabled)('c1.restore-orders', () => {
     expect(all.out).toContain('(6 rows)');
     await h.run('\\q');
     await h.reach(lab, 'rows-back');
-    // A time past the last archived segment: Running with no reason, then Failed with RecoveryConverged=False and
-    // RecoveryTargetUnreachable at the deadline (here 60 s), never a restore of the archive's end (personas C1 round 2).
+    // Live run 09-backup-restore.txt: the job ends Ready=True/RestoreCompletedCredentialsPending, the restored
+    // application got the backup's users with Credentials of its own in NotIssued, and web needs a fresh mint.
+    const done = `kubectl get restorejobs.backups.cozystack.io -n tenant-academy orders-to-restored -o jsonpath='{.status.phase} {range .status.conditions[*]}{.type}={.status}/{.reason} {end}'`;
+    expect((await h.run(done)).out.trim()).toBe('Succeeded WALArchiveReady=True/ArchiveCaughtUp TargetPurged=True/ClusterPurged RecoveryConverged=True/RecoveryConverged Ready=True/RestoreCompletedCredentialsPending');
+    const creds = await h.until('restored Credentials', async () => { const o = (await h.run('kubectl get credentials.core.cozystack.io -n tenant-academy')).out; return /postgres-orders-restored\.web\s/.test(o) && o; }, 120_000);
+    expect(creds).toMatch(/postgres-orders-restored\.web\s+Postgres\/orders-restored\s+web\s+NotIssued/);
+    const mint = await h.run('kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-orders-restored.web/mint -f credential-request.json');
+    const webPassword = /"password":\s*"([^"]+)"/.exec(mint.out)![1];
+    await h.until('web signs in to the restored database', async () => { const r = await h.run(`PGPASSWORD=${webPassword} psql -h postgres-orders-restored-rw.tenant-academy -U web orders`); if (r.code === 0) await h.run('\\q'); return r.code === 0; }, 120_000);
+    await h.reach(lab, 'restored-web');
+    // A time past the last archived segment, into the existing target as on the stand: Running with the archive
+    // checked and the target purged, then Failed with RecoveryConverged=False and RecoveryTargetUnreachable at the
+    // deadline (here 60 s), never a restore of the archive's end (personas C1 round 2). The purged target stays
+    // without an instance (live run 09-backup-restore.txt).
     const future = new Date(Date.now() + 8 * 3600_000).toISOString().replace(/\.\d+Z$/, 'Z');
-    h.home.files['future.yaml'] = `apiVersion: backups.cozystack.io/v1alpha1\nkind: RestoreJob\nmetadata:\n  name: orders-to-future\n  namespace: tenant-academy\nspec:\n  backupRef:\n    name: orders-adhoc\n  targetApplicationRef:\n    apiGroup: apps.cozystack.io\n    kind: Postgres\n    name: orders-future\n  options:\n    recoveryTime: "${future}"\n    restoreTimeoutSeconds: 60\n`;
+    h.home.files['future.yaml'] = `apiVersion: backups.cozystack.io/v1alpha1\nkind: RestoreJob\nmetadata:\n  name: orders-to-future\n  namespace: tenant-academy\nspec:\n  backupRef:\n    name: orders-adhoc\n  targetApplicationRef:\n    apiGroup: apps.cozystack.io\n    kind: Postgres\n    name: orders-restored\n  options:\n    recoveryTime: "${future}"\n    restoreTimeoutSeconds: 60\n`;
     expect((await h.run('kubectl apply -f future.yaml')).code).toBe(0);
     const cond = `kubectl get restorejobs.backups.cozystack.io -n tenant-academy orders-to-future -o jsonpath='{.status.phase} {range .status.conditions[*]}{.type}={.status}/{.reason} {end}'`;
-    // v1.8.0 names no reason before the deadline (cnpgstrategy_controller.go:2361–2393).
-    await h.until('Running without a reason', async () => /^Running\s*$/.test((await h.run(cond)).out), 60_000);
-    await h.until('Failed at the deadline', async () => /^Failed .*Ready=False\/RecoveryTargetUnreachable/.test((await h.run(cond)).out), 180_000);
+    // v1.8.0 gives no RecoveryConverged before the deadline (cnpgstrategy_controller.go:2361–2393).
+    await h.until('Running, target purged', async () => /^Running WALArchiveReady=True\/ArchiveCaughtUp TargetPurged=True\/ClusterPurged\s*$/.test((await h.run(cond)).out), 60_000);
+    await h.until('Failed at the deadline', async () => /^Failed .*RecoveryConverged=False\/RecoveryTargetUnreachable Ready=False\/RecoveryTargetUnreachable/.test((await h.run(cond)).out), 180_000);
+    expect((await h.tab.client.getOr('/apis/postgresql.cnpg.io/v1/namespaces/tenant-academy/clusters/postgres-orders-restored'))?.status?.phase).toBe('Setting up primary');
+    expect((await h.run('kubectl get pods -n tenant-academy')).out).not.toMatch(/^postgres-orders-restored-1\s/m);
     expect((await h.run('kubectl delete restorejobs.backups.cozystack.io -n tenant-academy orders-to-future')).code).toBe(0);
     // The final goal: the same backup without a time replays the deletion too.
     h.home.files['latest.yaml'] = 'apiVersion: backups.cozystack.io/v1alpha1\nkind: RestoreJob\nmetadata:\n  name: orders-to-latest\n  namespace: tenant-academy\nspec:\n  backupRef:\n    name: orders-adhoc\n  targetApplicationRef:\n    apiGroup: apps.cozystack.io\n    kind: Postgres\n    name: orders-latest\n';

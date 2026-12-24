@@ -1,6 +1,8 @@
 // rabbitmqadmin v1 management API operations; topology permissions from the CRs.
 import { apiPath, type Obj } from '../client';
-import { registerCommand, registerState } from '../ext';
+import { registerCommand, registerState, type CommandCtx } from '../ext';
+import type { ShellIO } from '../../cloudlab/shell';
+import { quantityBytes } from '../tenant';
 import { authenticate, option, recordAttempt, target } from './common';
 
 export const rabbitQueues = new Map<string, string[]>();
@@ -69,6 +71,25 @@ export function amqpTarget(args: string[], env: Record<string, string>): Amqp {
     password: option(args, ['--password'], decode(parsed?.[2]) ?? 'guest'),
   };
 }
+/** Free bytes a formatted volume leaves: 1.9 GB of a 2Gi volume on the stand (filesystem overhead). */
+const FREE_SHARE = 0.885, DISK_FREE_LIMIT = 2e9;
+async function diskAlarm(ctx: CommandCtx, ns: string, app: string): Promise<boolean> {
+  const cluster = await ctx.tab.client.getOr(apiPath('rabbitmq.com/v1beta1', 'rabbitmqclusters', ns, app));
+  const size = cluster?.spec?.persistence?.storage;
+  return !!size && quantityBytes(String(size)) * FREE_SHARE < DISK_FREE_LIMIT;
+}
+/** A blocked connection: no output until Ctrl+C (or the end of a one-line run). */
+function blocked(io: ShellIO): Promise<void> {
+  const listen = io.keys ?? io.onKey;
+  return new Promise<void>((resolve) => {
+    if (io.signal.aborted) { resolve(); return; }
+    let stop = () => {};
+    const done = () => { stop(); resolve(); };
+    if (listen) stop = listen((d: string) => { if (d.includes('\x03') || d.includes('\x1d')) done(); });
+    else { resolve(); return; }
+    io.signal.addEventListener('abort', done, { once: true });
+  });
+}
 const AMQP_REFUSED = 'ACCESS_REFUSED - Login was refused using authentication mechanism PLAIN. For details see the broker logfile.';
 const access = (what: string, kind: string, name: string, vhost: string, user: string) => `ACCESS_REFUSED - ${what} access to ${kind} '${name}' in vhost '${vhost}' refused for user '${user}'`;
 for (const tool of ['amqp-declare-queue', 'amqp-publish', 'amqp-get']) registerCommand({ names: [tool], complete: ['--url', '-q', '-r', '-b', '-d'], async run(ctx, args, io, env) {
@@ -109,6 +130,15 @@ for (const tool of ['amqp-declare-queue', 'amqp-publish', 'amqp-get']) registerC
   if (tool === 'amqp-publish') {
     const name = exchange || 'amq.default';
     if (!may('write', name)) { const text = access('write', 'exchange', name, c.vhost, c.user); recordAttempt(t.ns, t.app, c.user, text); return die('closing channel', text, 403, true); }
+    // Disk free alarm (live run of 23.12.2026, goldens/1.8.0/workshop-2026-12-23/05-rabbitmq.txt):
+    // the cluster operator sets disk_free_limit.absolute = 2GB, and a 2Gi volume leaves about
+    // 1.9 GB free once formatted, so every node raises the alarm, the broker blocks publishing
+    // connections, and amqp-publish waits with no output until it is interrupted.
+    if (await diskAlarm(ctx, t.ns, t.app)) {
+      recordAttempt(t.ns, t.app, c.user, 'blocked: disk free alarm');
+      await blocked(io);
+      return 130;
+    }
     // The default exchange routes by queue name; an unroutable message is dropped (not mandatory).
     const body = option(args, ['--body', '-b'], io.stdin ?? '');
     if (!exchange) rabbitQueues.get(prefix + routingKey)?.push(body);

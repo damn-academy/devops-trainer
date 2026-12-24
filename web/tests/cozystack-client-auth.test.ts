@@ -148,7 +148,8 @@ describe('C1 lab clients (labs of modules 5 and 7)', () => {
     expect((await run('kafka-console-consumer.sh', [...flags, '--from-beginning', '--group', 'keys'])).output).toContain('{"order":1042}\n');
     expect((await run('kafka-console-consumer.sh', [...flags, '--from-beginning', '--property', 'print.key=true'])).output).toContain('1042\t{"order":1042}\n');
     expect((await run('kafka-topics.sh', [...server, '--create', '--topic', 'manual', '--partitions', '1'])).output).toBe('Created topic manual.\n');
-    expect((await run('kafka-topics.sh', [...server, '--list'])).output).toBe('orders\nmanual\n');
+    // The consumer group above made Kafka create its internal offsets topic; the names come sorted.
+    expect((await run('kafka-topics.sh', [...server, '--list'])).output).toBe('__consumer_offsets\nmanual\norders\n');
   });
   it('amqp tools publish and take a task, and the broker refuses a user without a role on the vhost', async () => {
     service('rabbitmq-jobs', 'rabbitmq-jobs');
@@ -168,6 +169,9 @@ describe('C1 lab clients (labs of modules 5 and 7)', () => {
     expect(audit.output).toBe("closing channel: server channel error 403, message: ACCESS_REFUSED - write access to exchange 'amq.default' in vhost 'invoices' refused for user 'audit'\n");
     expect(await run('amqp-get', [url('billing'), '-q', 'invoices'])).toEqual({ code: 0, output: '{"order":1042}' });
     expect((await run('amqp-get', [url('billing'), '-q', 'invoices'])).code).toBe(2);
+    // The read permission lets `audit` take messages off the queue (live run 05-rabbitmq.txt).
+    await run('amqp-publish', [url('billing'), '-r', 'invoices', '-b', '{"order":1044}']);
+    expect(await run('amqp-get', [url('audit'), '-q', 'invoices'])).toEqual({ code: 0, output: '{"order":1044}' });
     const reports = await run('amqp-get', [url('reports'), '-q', 'invoices']);
     expect(reports).toEqual({ code: 1, output: "logging in to AMQP server: server connection error 530, message: NOT_ALLOWED - access to vhost 'invoices' refused for user 'reports'\n" });
     expect((await run('amqp-get', ['--url=amqp://reports:wrong@rabbitmq-jobs:5672/invoices', '-q', 'invoices'])).output).toContain('server connection error 403, message: ACCESS_REFUSED - Login was refused');
@@ -175,6 +179,24 @@ describe('C1 lab clients (labs of modules 5 and 7)', () => {
     expect((await run('rabbitmqadmin', ['-H', 'rabbitmq-jobs', '-u', 'billing', '-p', 'billing-pw', '-V', 'invoices', 'list', 'queues'])).output).toContain('Access refused');
     const facts = await collectExtensionFacts(ctx.tab, undefined as never) as { credentialConnections: { app: string; user: string; result: string }[] };
     expect(facts.credentialConnections).toContainEqual(expect.objectContaining({ app: 'jobs', user: 'reports', result: "NOT_ALLOWED - access to vhost 'invoices' refused for user 'reports'" }));
+  });
+  it('amqp-publish waits without output on a 2Gi RabbitMQ whose nodes raise the disk free alarm', async () => {
+    service('rabbitmq-jobs', 'rabbitmq-jobs');
+    put(`/apis/rabbitmq.com/v1beta1/namespaces/${ns}/users`, { items: [{ metadata: { name: 'rabbitmq-jobs-billing' }, spec: { rabbitmqClusterReference: { name: 'rabbitmq-jobs' }, importCredentialsSecret: { name: 'rabbitmq-jobs-billing-credentials' } } }] });
+    put(`/api/v1/namespaces/${ns}/secrets/rabbitmq-jobs-billing-credentials`, { data: { username: btoa('billing'), password: btoa('billing-pw') } });
+    put(`/apis/rabbitmq.com/v1beta1/namespaces/${ns}/vhosts`, { items: [{ metadata: { name: 'rabbitmq-jobs-invoices' }, spec: { name: 'invoices', rabbitmqClusterReference: { name: 'rabbitmq-jobs' } } }] });
+    put(`/apis/rabbitmq.com/v1beta1/namespaces/${ns}/permissions`, { items: [{ metadata: { name: 'p1' }, spec: { vhost: 'invoices', user: 'billing', permissions: { configure: '.*', write: '.*', read: '.*' }, rabbitmqClusterReference: { name: 'rabbitmq-jobs' } } }] });
+    put(`/apis/rabbitmq.com/v1beta1/namespaces/${ns}/rabbitmqclusters/rabbitmq-jobs`, { metadata: { name: 'rabbitmq-jobs' }, spec: { persistence: { storage: '2Gi' } } });
+    const args = ['--url=amqp://billing:billing-pw@rabbitmq-jobs:5672/invoices', '-r', 'invoices', '-b', 'x'];
+    let output = '', press: (d: string) => void = () => {}, ended = false;
+    const publish = extensionCommand('amqp-publish')!.run(ctx, args, { out: (s: string) => output += s, err: (s: string) => output += s, cols: 80, rows: 24, clear() {}, signal: new AbortController().signal, keys: (fn: (d: string) => void) => { press = fn; return () => {}; } } as never, {}).then((code) => { ended = true; return code; });
+    await new Promise((r) => setTimeout(r, 50));
+    expect(ended).toBe(false);
+    press('\x03');
+    expect(await publish).toBe(130);
+    expect(output).toBe('');
+    put(`/apis/rabbitmq.com/v1beta1/namespaces/${ns}/rabbitmqclusters/rabbitmq-jobs`, { metadata: { name: 'rabbitmq-jobs' }, spec: { persistence: { storage: '5Gi' } } });
+    expect((await run('amqp-publish', args)).code).toBe(0);
   });
   it('date prints the time in UTC in the format the learner asks for', async () => {
     expect(formatDate(new Date('2026-12-17T08:05:09.250Z'), '%Y-%m-%dT%H:%M:%SZ')).toBe('2026-12-17T08:05:09Z');

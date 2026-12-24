@@ -7,8 +7,11 @@
 // goldens/1.8.0/yaml/live/postgres-orders.yaml (trimmed) and transcript 10
 // (kubectl patch; the figure shows the application, which a tenant user reads,
 // not `get hr`, which only the cluster admin who recorded it reads). The plan
-// lines are Terraform's standard wording; no plan was recorded on the
-// reference platform.
+// and the field manager conflict come from the live run of 23.12.2026
+// (goldens/1.8.0/workshop-2026-12-23/08-terraform-drift.txt, Terraform 1.9.8,
+// hashicorp/kubernetes 2.38.0): without `field_manager { force_conflicts =
+// true }` every apply that changes a field fails with a conflict against
+// `before-first-apply`, with or without a manual change.
 
 import { bi } from '../../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../../core/types';
@@ -19,9 +22,9 @@ export const DOORS_QUIZ: QuizItem[] = [
     'cozy.q.c1-doors-revert',
     bi('Базу `orders` команда описала в Terraform с `replicas: 2`. Дежурный ночью увеличил в консоли число экземпляров до трёх, чтобы разгрузить основной экземпляр. Утром разработчик запускает `terraform apply` для другой правки в том же репозитории. Что станет с базой?', 'The team described the `orders` database in Terraform with `replicas: 2`. At night the on-call engineer raised the number of instances to three in the console to take load off the primary. In the morning a developer runs `terraform apply` for another change in the same repository. What happens to the database?'),
     options(
-      [bi('Число экземпляров вернётся к двум, и план покажет это изменение', 'The number of instances goes back to two, and the plan shows that change'), bi('Terraform сравнивает поля своего файла с объектом в API. Поле `replicas` в файле равно 2, в API равно 3, поэтому план предлагает вернуть 2, и `apply` это сделает, если план не прочитать.', 'Terraform compares the fields of its file with the object in the API. The file says `replicas: 2`, the API says 3, so the plan proposes 2, and `apply` does it unless someone reads the plan.')],
-      [bi('Останется три, потому что консоль и Terraform меняют разные объекты', 'It stays at three, because the console and Terraform change different objects'), bi('Объект один, `postgreses.apps.cozystack.io/orders`, и обе двери пишут в него.', 'There is one object, `postgreses.apps.cozystack.io/orders`, and both doors write to it.')],
-      [bi('`terraform apply` откажется работать, пока кто-нибудь не уберёт ручную правку', '`terraform apply` will not run until someone removes the manual change'), bi('Terraform считает своё описание правильным и приводит объект к нему. На обычном объекте Kubernetes чужая правка могла бы вызвать конфликт владельцев полей, но объект приложения Cozystack не хранит, кто менял его поля, и такого конфликта здесь ждать не приходится.', 'Terraform treats its own description as right and brings the object back to it. On an ordinary Kubernetes object someone else’s change could cause a field ownership conflict, but a Cozystack application object does not keep who changed its fields, so no such conflict is to be expected here.')],
+      [bi('`terraform apply` завершится ошибкой конфликта владельцев полей, и экземпляров останется три', '`terraform apply` fails with a field manager conflict, and three instances remain'), bi('План предлагает вернуть `replicas` к 2, но `kubernetes_manifest` отправляет файл как server-side apply, а `cozystack-api` не хранит, кто менял поля объекта приложения. Поэтому любое применение, которое меняет поле, получает конфликт владельцев полей с `before-first-apply`. Чтобы Terraform вернул значение из файла, в ресурс добавляют `field_manager { force_conflicts = true }`.', 'The plan proposes to set `replicas` back to 2, but `kubernetes_manifest` sends the file as a server-side apply, and `cozystack-api` does not keep who changed the fields of an application object. So every apply that changes a field gets a field manager conflict with `before-first-apply`. For Terraform to restore the value from the file, the resource gets `field_manager { force_conflicts = true }`.')],
+      [bi('Число экземпляров вернётся к двум, и план покажет это изменение', 'The number of instances goes back to two, and the plan shows that change'), bi('Так будет, только если в ресурсе задан `force_conflicts = true`. Без него `apply` завершится конфликтом владельцев полей, и значение 3 останется.', 'That happens only if the resource sets `force_conflicts = true`. Without it, `apply` fails with a field manager conflict, and the value 3 stays.')],
+      [bi('Останется три, потому что консоль и Terraform меняют разные объекты', 'It stays at three, because the console and Terraform change different objects'), bi('Объект один, `postgreses.apps.cozystack.io/orders`, и обе двери пишут в него. Три экземпляра действительно останутся, но потому, что `apply` завершится ошибкой.', 'There is one object, `postgreses.apps.cozystack.io/orders`, and both doors write to it. Three instances do remain, but for another reason: `apply` fails.')],
     ),
     ['iac.drift', 'cozy.three-doors'],
   ),
@@ -100,6 +103,9 @@ NAME     READY     WORKLOADS   AGE   VERSION
 orders   Unknown   True        14m   746fab0ad290`;
 
 const TERRAFORM = `resource "kubernetes_manifest" "orders" {
+  field_manager {
+    force_conflicts = true
+  }
   manifest = {
     "apiVersion" = "apps.cozystack.io/v1alpha1"
     "kind"       = "Postgres"
@@ -114,6 +120,28 @@ const TERRAFORM = `resource "kubernetes_manifest" "orders" {
     }
   }
 }`;
+
+/**
+ * goldens/1.8.0/workshop-2026-12-23/08-terraform-drift.txt (Terraform 1.9.8, hashicorp/kubernetes 2.38.0),
+ * the resource `tfdb` in tenant `cozycourse` renamed to the course's `orders` in `tenant-academy`, the plan trimmed.
+ */
+const CONFLICT = `$ terraform apply -no-color
+…
+  ~ resource "kubernetes_manifest" "orders" {
+      ~ object   = {
+          ~ spec       = {
+              ~ resourcesPreset      = "t1.medium" -> "t1.small"
+…
+kubernetes_manifest.orders: Modifying...
+
+Error: There was a field manager conflict when trying to apply the manifest for "tenant-academy/orders"
+
+The API returned the following conflict: "Apply failed with 1 conflict:
+conflict with \"before-first-apply\" using apps.cozystack.io/v1alpha1:
+.spec.resourcesPreset"
+
+You can override this conflict by setting "force_conflicts" to true in the
+"field_manager" block.`;
 
 export const threeDoors: Lesson = {
   id: `${BLOCK}.three-doors`,
@@ -157,8 +185,14 @@ export const threeDoors: Lesson = {
     figure('terraform-file', TERRAFORM),
     text(
       'plan',
-      'Перед каждым изменением команда `terraform plan` читает объект из API и сравнивает с файлом поля, которые в нём записаны. Если дежурный ночью поменял в консоли `resourcesPreset` на `t1.medium`, план покажет, что ресурс `kubernetes_manifest.orders` будет изменён на месте (`will be updated in-place`), а напротив поля будет стоять стрелка от нынешнего значения к значению из файла: `"t1.medium" -> "t1.small"`. Terraform считает правильным свой файл, поэтому `terraform apply` вернёт старый размер, и ночная правка пропадёт, если её не перенести в файл. Здесь объект приложения отличается от обычного объекта Kubernetes. `kubernetes_manifest` отправляет файл как server-side apply, и на обычном объекте поле, которое последней записала другая программа, вызвало бы конфликт владельцев полей: Terraform остановился бы и потребовал `force_conflicts`. Объект приложения Cozystack не хранит, кто менял его поля, как показано ниже, поэтому такого конфликта на нём ждать не приходится, хотя на эталонной платформе этот план не записывали.',
-      'Before every change, `terraform plan` reads the object from the API and compares the fields written in the file. If the on-call engineer changed `resourcesPreset` to `t1.medium` in the console at night, the plan shows that the `kubernetes_manifest.orders` resource will be updated in-place, and next to the field there is an arrow from the current value to the value in the file: `"t1.medium" -> "t1.small"`. Terraform treats its file as right, so `terraform apply` brings the old size back, and the night fix is lost unless it is moved into the file. Here an application object differs from an ordinary Kubernetes object. `kubernetes_manifest` sends the file as a server-side apply, and on an ordinary object a field last written by another program would cause a field ownership conflict: Terraform would stop and ask for `force_conflicts`. A Cozystack application object does not keep who changed its fields, as shown below, so no such conflict is to be expected on it, although this plan was not recorded on the reference platform.',
+      'Перед каждым изменением команда `terraform plan` читает объект из API и сравнивает с файлом поля, которые в нём записаны. Если дежурный ночью поменял в консоли `resourcesPreset` на `t1.medium`, план покажет, что ресурс `kubernetes_manifest.orders` будет изменён на месте (`will be updated in-place`), а напротив поля будет стоять стрелка от нынешнего значения к значению из файла: `"t1.medium" -> "t1.small"`. Terraform считает правильным свой файл, поэтому `terraform apply` вернёт старый размер, и ночная правка пропадёт, если её не перенести в файл. Но сделает он это, только если в ресурсе есть блок `field_manager { force_conflicts = true }`, как в файле выше. `kubernetes_manifest` отправляет файл как server-side apply, а на объекте приложения Cozystack такое применение всегда получает конфликт владельцев полей, даже без чужой правки: `cozystack-api` не хранит, кто менял поля, и Terraform видит владельцем всех полей `before-first-apply`. Без этого блока `terraform apply` завершается ошибкой, и значение в API остаётся прежним. Так это выглядело на настоящей платформе, где `resourcesPreset` поменяли командой `kubectl patch`:',
+      'Before every change, `terraform plan` reads the object from the API and compares the fields written in the file. If the on-call engineer changed `resourcesPreset` to `t1.medium` in the console at night, the plan shows that the `kubernetes_manifest.orders` resource will be updated in-place, and next to the field there is an arrow from the current value to the value in the file: `"t1.medium" -> "t1.small"`. Terraform treats its file as right, so `terraform apply` brings the old size back, and the night fix is lost unless it is moved into the file. But it does so only if the resource has the block `field_manager { force_conflicts = true }`, as in the file above. `kubernetes_manifest` sends the file as a server-side apply, and on a Cozystack application object such an apply always gets a field manager conflict, even without anyone else’s change: `cozystack-api` does not keep who changed the fields, so Terraform sees `before-first-apply` as the owner of every field. Without this block `terraform apply` fails, and the value in the API stays as it was. This is how it looked on a real platform where `resourcesPreset` had been changed with `kubectl patch`:',
+    ),
+    figure('conflict', CONFLICT),
+    text(
+      'force',
+      'Поэтому в ресурс `kubernetes_manifest` для приложений Cozystack блок `field_manager { force_conflicts = true }` добавляют сразу. С ним `terraform apply` на том же объекте завершился строкой `Apply complete!`, и `resourcesPreset` снова стал таким, как в файле.',
+      'So a `kubernetes_manifest` resource for Cozystack applications gets the block `field_manager { force_conflicts = true }` from the start. With it, `terraform apply` on the same object ended with `Apply complete!`, and `resourcesPreset` was again what the file says.',
     ),
     quiz('check-revert', 'cozy.q.c1-doors-revert'),
     text(
@@ -168,8 +202,8 @@ export const threeDoors: Lesson = {
     ),
     quiz('check-who', 'cozy.q.c1-doors-who'),
     summary(
-      'Консоль, kubectl и Terraform меняют один объект приложения, и API возвращает его со всеми значениями по умолчанию из чарта. `kubectl patch --type=merge` меняет только названные поля, а платформа сразу начинает обновление. Terraform сравнивает поля своего файла с объектом и при `apply` возвращает им значения из файла, если их поменяли через другую дверь. Объект не помнит, кто его менял, поэтому у каждого приложения команды одна дверь для правок, а остальные служат для чтения.',
-      'The console, kubectl and Terraform change one application object, and the API returns it with every default value of the chart. `kubectl patch --type=merge` changes only the fields it names, and the platform starts an upgrade at once. Terraform compares the fields of its file with the object and reverts them on `apply` if another door changed them. The object does not remember who changed it, so each of the team’s applications has one door for changes, and the others are for reading.',
+      'Консоль, kubectl и Terraform меняют один объект приложения, и API возвращает его со всеми значениями по умолчанию из чарта. `kubectl patch --type=merge` меняет только названные поля, а платформа сразу начинает обновление. Terraform сравнивает поля своего файла с объектом, а `apply` на объекте приложения проходит только с `field_manager { force_conflicts = true }` и тогда возвращает полям значения из файла, даже если их поменяли через другую дверь. Объект не помнит, кто его менял, поэтому у каждого приложения команды одна дверь для правок, а остальные служат для чтения.',
+      'The console, kubectl and Terraform change one application object, and the API returns it with every default value of the chart. `kubectl patch --type=merge` changes only the fields it names, and the platform starts an upgrade at once. Terraform compares the fields of its file with the object, and `apply` on an application object succeeds only with `field_manager { force_conflicts = true }`, which then reverts the fields to the file even if another door changed them. The object does not remember who changed it, so each of the team’s applications has one door for changes, and the others are for reading.',
     ),
   ],
 };

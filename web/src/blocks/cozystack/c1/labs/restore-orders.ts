@@ -10,7 +10,7 @@
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab, CozyStepFacts, PrepareStep } from '../../../../engine/cozystack-kw/lab-types';
 import { NS, ACADEMY, app, isTrue, psqlOutputs, BROKERS_QUOTA, ensureQuotaAtLeast } from './apps-common';
-import { OWNER_PASSWORD, ownerPgpass } from './common';
+import { CREDENTIAL_REQUEST, OWNER_PASSWORD, ownerPgpass } from './common';
 import { ORDERS, ROOT_SEAWEEDFS, SEED_ORDERS, SYSTEM_BUCKET } from './backup-orders';
 
 const ORDERS_WITH_BACKUP = `${ORDERS}  backup:
@@ -89,6 +89,9 @@ spec:
     recoveryTime: ""    # fill in: the time you noted, in quotes
 `);
 
+/** The Credential of `web` in the restored database: minted anew, and a sign-in with it went through. */
+const restoredWeb = (c: CozyFacts) => (c.credentials ?? []).find((x) => x.ns === NS && x.app === 'orders-restored' && x.kind === 'Postgres' && x.user === 'web');
+const MINT_RESTORED = 'kubectl create --raw /apis/core.cozystack.io/v1alpha1/namespaces/tenant-academy/credentials/postgres-orders-restored.web/mint -f credential-request.json';
 const rows = (c: CozyFacts, cluster: string) => c.sql[`${NS}/postgres-${cluster}`]?.orders;
 const restoreJob = (c: CozyFacts, target: string, timed: boolean) => (c.restoreJobs ?? []).find((j) => j.namespace === NS && j.backup === 'orders-adhoc' && j.target === target && !!j.recoveryTime === timed);
 /** The learner printed the rows of a restored database and saw the row added after the backup (or not). */
@@ -132,7 +135,7 @@ export const restoreOrders: CozyLab = {
   prepare: [...ACADEMY, ...SYSTEM_BUCKET, ...BACKED_UP],
   // From module 5 on, the quota the platform team raised before the module (apps-common.ts BROKERS_QUOTA).
   async setup(s) { await ensureQuotaAtLeast(s, BROKERS_QUOTA); await ownerPgpass(s); },
-  files: { 'orders-restored.yaml': TARGET_BLANK, 'restorejob-orders.yaml': RESTORE_BLANK },
+  files: { 'orders-restored.yaml': TARGET_BLANK, 'restorejob-orders.yaml': RESTORE_BLANK, 'credential-request.json': CREDENTIAL_REQUEST },
   sample: {
     command: 'kubectl get restorejobs.backups.cozystack.io -n tenant-academy',
     output: 'NAME                 PHASE\norders-to-restored   Succeeded',
@@ -209,8 +212,8 @@ export const restoreOrders: CozyLab = {
           'Open the draft with `nano restorejob-orders.yaml` and fill in the backup `orders-adhoc`, the `orders-restored` database and the noted time in quotes, for example `"2026-12-17T09:41:05Z"`. The time must lie between the backup and the deletion: then the restored database has the five orders from the backup and the `after-backup` row, and no deletion. Apply the file with `kubectl apply -f restorejob-orders.yaml`.',
         ),
         bi(
-          'Следите за фазой командой `kubectl get restorejobs.backups.cozystack.io -n tenant-academy -w`. Пока задание в фазе Running, стратегия CNPG заменяет кластер базы `orders-restored` новым, собранным из базовой копии и архива журнала, который проигрывается до записанного времени. Журнал попадает в бакет сегментами, и CloudNativePG отправляет сегмент не позже чем через пять минут после изменения. Если записанное время позже последнего сегмента в бакете, задание останется в фазе Running, и причины в его статусе пока не будет. Когда нужный сегмент дойдёт до бакета, восстановление продолжится само, а если не дойдёт за 30 минут, задание завершится фазой Failed, и только тогда условие RecoveryConverged назовёт причину RecoveryTargetUnreachable. Срок ожидания сокращает поле `restoreTimeoutSeconds` в разделе `options`.',
-          'Watch the phase with `kubectl get restorejobs.backups.cozystack.io -n tenant-academy -w`. While the job is Running, the CNPG strategy replaces the cluster of the `orders-restored` database with a new one built from the base backup and the WAL archive, replayed up to the noted time. The log reaches the bucket in segments, and CloudNativePG ships a segment at the latest five minutes after a change. If the noted time is later than the last segment in the bucket, the job stays in the phase Running, and its status gives no reason yet. Once the segment reaches the bucket the restore goes on by itself, and if it does not arrive within 30 minutes, the job ends with the phase Failed, and only then does the RecoveryConverged condition name the reason RecoveryTargetUnreachable. The `restoreTimeoutSeconds` field in the `options` section shortens the wait.',
+          'Следите за фазой командой `kubectl get restorejobs.backups.cozystack.io -n tenant-academy -w`. Пока задание в фазе Running, стратегия CNPG заменяет кластер базы `orders-restored` новым, собранным из базовой копии и архива журнала, который проигрывается до записанного времени. Журнал попадает в бакет сегментами, и CloudNativePG отправляет сегмент не позже чем через пять минут после изменения. Если записанное время позже последнего сегмента в бакете, задание останется в фазе Running, и причины в его статусе пока не будет. Когда нужный сегмент дойдёт до бакета, восстановление продолжится само, а если не дойдёт за 30 минут, задание завершится фазой Failed, и только тогда условие RecoveryConverged назовёт причину RecoveryTargetUnreachable. Базу `orders-restored` задание к этому времени уже очистит, и после такой ошибки её удаляют и восстанавливают заново. Срок ожидания сокращает поле `restoreTimeoutSeconds` в разделе `options`.',
+          'Watch the phase with `kubectl get restorejobs.backups.cozystack.io -n tenant-academy -w`. While the job is Running, the CNPG strategy replaces the cluster of the `orders-restored` database with a new one built from the base backup and the WAL archive, replayed up to the noted time. The log reaches the bucket in segments, and CloudNativePG ships a segment at the latest five minutes after a change. If the noted time is later than the last segment in the bucket, the job stays in the phase Running, and its status gives no reason yet. Once the segment reaches the bucket the restore goes on by itself, and if it does not arrive within 30 minutes, the job ends with the phase Failed, and only then does the RecoveryConverged condition name the reason RecoveryTargetUnreachable. By then the job has already wiped `orders-restored`, so after such an error the database is deleted and restored anew. The `restoreTimeoutSeconds` field in the `options` section shortens the wait.',
         ),
       ],
       goals: [
@@ -237,6 +240,10 @@ export const restoreOrders: CozyLab = {
           'Подключитесь к восстановленной базе: `psql -h postgres-orders-restored-rw.tenant-academy app` и выведите все заказы запросом `SELECT * FROM orders;`. Найдите пять заказов из резервной копии и строку `after-backup`, которую копия не содержала: её восстановил архив журнала.',
           'Connect to the restored database with `psql -h postgres-orders-restored-rw.tenant-academy app` and print every order with `SELECT * FROM orders;`. Find the five orders from the backup and the `after-backup` row, which the backup did not hold: the WAL archive restored it.',
         ),
+        bi(
+          `Сервис заказов подключается не владельцем \`app\`, а пользователем \`web\`, и для восстановленной базы ему нужен новый пароль. Задание восстановления записало в базу \`orders-restored\` пользователей и базы из резервной копии, и у неё появились свои объекты Credential: команда \`kubectl get credentials.core.cozystack.io -n tenant-academy\` покажет у \`postgres-orders-restored.web\` состояние NotIssued. Условие Ready задания, которое покажет \`kubectl get restorejobs.backups.cozystack.io -n tenant-academy orders-to-restored -o yaml\`, называет причину \`RestoreCompletedCredentialsPending\`: пароли восстановленным пользователям ещё не выданы. Пароль, который \`web\` получил для \`orders\`, к восстановленной базе не подходит. Выдайте пароль пользователю \`web\` восстановленной базы через Credentials API, как в модуле 3: \`${MINT_RESTORED}\`, и подключитесь с ним: \`psql -h postgres-orders-restored-rw.tenant-academy -U web orders\`.`,
+          `The order service does not connect as the owner \`app\` but as the user \`web\`, and for the restored database it needs a new password. The restore job wrote the users and databases of the backup into \`orders-restored\`, and the database got Credential objects of its own: \`kubectl get credentials.core.cozystack.io -n tenant-academy\` shows \`postgres-orders-restored.web\` as NotIssued. The job’s Ready condition, which \`kubectl get restorejobs.backups.cozystack.io -n tenant-academy orders-to-restored -o yaml\` shows, names the reason \`RestoreCompletedCredentialsPending\`: the restored users have no passwords yet. The password \`web\` got for \`orders\` does not fit the restored database. Mint a password for \`web\` of the restored database through the Credentials API, as in module 3: \`${MINT_RESTORED}\`, and connect with it: \`psql -h postgres-orders-restored-rw.tenant-academy -U web orders\`.`,
+        ),
       ],
       goals: [
         {
@@ -244,6 +251,12 @@ export const restoreOrders: CozyLab = {
           text: bi('В orders-restored есть строки из резервной копии и строка after-backup', '`orders-restored` holds the rows from the backup and the `after-backup` row'),
           hint: bi('Наберите `psql -h postgres-orders-restored-rw.tenant-academy app`, затем `SELECT * FROM orders;`.', 'Type `psql -h postgres-orders-restored-rw.tenant-academy app`, then `SELECT * FROM orders;`.'),
           check: (f) => (rows(f.c, 'orders-restored') ?? 0) >= 6 && selected(f.c, 'orders-restored', true),
+        },
+        {
+          id: 'restored-web',
+          text: bi('Пользователь web получил пароль восстановленной базы и вошёл в неё', 'The user `web` got a password for the restored database and signed in to it'),
+          hint: bi(`Наберите \`${MINT_RESTORED}\`, скопируйте пароль из ответа и подключитесь командой \`psql -h postgres-orders-restored-rw.tenant-academy -U web orders\`.`, `Type \`${MINT_RESTORED}\`, copy the password from the answer and connect with \`psql -h postgres-orders-restored-rw.tenant-academy -U web orders\`.`),
+          check: (f) => { const w = restoredWeb(f.c); return w?.state === 'Minted' && w.connections.some((x) => x.result === 'ok'); },
         },
       ],
     },

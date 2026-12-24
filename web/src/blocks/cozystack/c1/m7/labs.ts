@@ -3,7 +3,7 @@
 // are ../labs/backup-orders.ts and ../labs/restore-orders.ts, on the engine's
 // backup facts (stream E3).
 // The first backup rolls the database instances (barman-cloud attached,
-// condition PluginRolledOut/AttachingPlugin); a restore reaches only WAL
+// condition PluginRolledOut/WaitingForPluginRollout); a restore reaches only WAL
 // already shipped to the bucket (examples/backups/postgres/45-restorejob-pitr.yaml).
 // Facts: examples/backups/postgres (BackupJob, RestoreJob to a copy, PITR),
 // api/backups/v1alpha1 (phases), the CNPG strategy driver (Backup named after
