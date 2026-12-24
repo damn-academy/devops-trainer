@@ -47,6 +47,8 @@ export interface WriteCheck {
   missing: ReplyUnit[];
   /** The known slip found in the text, as a sentence for the learner. */
   slip: string | null;
+  /** Every known slip of the text, one per sentence at most, so the learner fixes them in one go and not one by one. */
+  slips: string[];
   passed: boolean;
 }
 
@@ -61,6 +63,7 @@ export function slipMessage(r: ReplyVerdict): string | null {
   if (r.conditional) return t(fmt(S[r.conditional.kind], { phrase: r.conditional.phrase }));
   if (r.reported) return t(fmt(S[r.reported.kind], { phrase: r.reported.phrase }));
   if (r.deduction) return t(fmt(S[r.deduction.kind], { phrase: r.deduction.phrase }));
+  if (r.relative) return t(fmt(S[r.relative.kind], { phrase: r.relative.phrase }));
   return null;
 }
 
@@ -71,7 +74,15 @@ export function checkWrite(task: WriteTask, text: string): WriteCheck {
   const r = checkReply(text, task.needs, task.watch ?? 'none');
   const slip = slipMessage(r);
   const missing = r.missing;
-  return { words: n, lengthOk, missing, slip, passed: lengthOk && !missing.length && !slip };
+  const slips: string[] = [];
+  if (slip) {
+    for (const sentence of text.split(/(?<=[.!?])\s+|\n+/).filter((x) => x.trim())) {
+      const m = slipMessage(checkReply(sentence, [], task.watch ?? 'none'));
+      if (m && !slips.includes(m)) slips.push(m);
+    }
+    if (!slips.length) slips.push(slip);
+  }
+  return { words: n, lengthOk, missing, slip, slips, passed: lengthOk && !missing.length && !slip };
 }
 
 const GRADER: Record<'ru' | 'en', { intro: (what: string, cefr: string) => string; task: string; rubric: string; text: string; notes: (cefr: string) => string; json: string }> = {
@@ -191,7 +202,7 @@ export function mountWriting(host: HTMLElement, task: WriteTask, o: WritingOptio
         const weak = task.rubric.criteria.map((c) => ({ c, n: scores.find((x) => x.id === c.id)?.score ?? 0 })).filter((x) => x.n < 3).sort((a, b) => a.n - b.n)[0];
         return weak ? [h('p.small', {}, t(fmt(S.writeNextStep, { title: t(weak.c.title), next: t(weak.c.anchors[(weak.n + 1) as Score]) })))] : [];
       })(),
-      h('p', {}, h('strong', {}, t(!lastCheck?.passed ? S.writeRubricEngineFirst : passed ? S.writeRubricPass : !o.exam ? (how === 'self' ? S.writeRubricWeakSelf : S.writeRubricWeak) : how === 'self' ? S.writeRubricMoreSelf : S.writeRubricMore))),
+      h('p', {}, h('strong', {}, t(!lastCheck?.passed ? S.writeRubricEngineFirst : passed ? S.writeRubricPass : !o.exam && mean === 0 ? S.writeRubricZero : !o.exam ? (how === 'self' ? S.writeRubricWeakSelf : S.writeRubricWeak) : how === 'self' ? S.writeRubricMoreSelf : S.writeRubricMore))),
       o.exam && how === 'self' ? h('p.small', {}, t(S.writeSelfCap)) : null,
       o.exam && !lastCheck?.passed ? h('p.small', {}, t(S.writeExamZero)) : null,
       fixes.length ? h('div', {}, h('h4', {}, t(S.writeFixes)), h('ul.lw-fixes', {}, ...fixes.map((f) => h('li', {}, h('s', { lang: 'en' }, f.quote), ' → ', h('b', { lang: 'en' }, f.better), f.why ? h('div.small', {}, f.why) : null)))) : null,
@@ -243,7 +254,7 @@ export function mountWriting(host: HTMLElement, task: WriteTask, o: WritingOptio
       h('ul.lw-checks', {},
         h('li', {}, mark(c.lengthOk), t(fmt(S.writeCount, { n: c.words, min: task.minWords, max: task.maxWords }))),
         ...task.needs.map((u) => h('li', {}, mark(!c.missing.includes(u)), label(u))),
-        c.slip ? h('li', {}, mark(false), c.slip) : null,
+        ...c.slips.map((x) => h('li', {}, mark(false), x)),
       ),
       h('p', {}, h('strong', {}, t(c.passed ? S.writeEnginePass : o.exam ? S.writeEngineMoreExam : S.writeEngineMore))),
       ...(regraded ? [h('p.small', {}, t(S.writeRegrade))] : []),
@@ -259,9 +270,12 @@ export function mountWriting(host: HTMLElement, task: WriteTask, o: WritingOptio
     h('p', {}, t(task.brief)),
     task.words?.length ? h('p.small.muted', {}, t(fmt(S.writeWords, { list: task.words.join(', ') }))) : null,
     // The rubric is shown before the writing, so the grade does not punish for what nobody asked for.
-    h('details.lw-rubric-preview', {},
+    // Open, with every level of every criterion: the learner sees what each score asks for before writing a word.
+    h('details.lw-rubric-preview', { open: true },
       h('summary', {}, t(S.writeRubricPreview)),
-      h('ul.small', {}, ...task.rubric.criteria.map((c) => h('li', {}, h('strong', {}, t(c.title)), `. ${t(fmt(S.writeRubricTop, { top: t(c.anchors[3]) }))}`))),
+      h('ul.small', {}, ...task.rubric.criteria.map((c) => h('li', {}, h('strong', {}, t(c.title)),
+        h('ul', {}, ...c.anchors.map((a, n) => h('li', {}, `${n} — ${t(a)}`)))))),
+      h('p.small', {}, t(fmt(S.writeRubricPassLine, { n: task.rubric.pass }))),
     ),
     h('label.lang-label', {}, t(S.writeField), area),
     counter,

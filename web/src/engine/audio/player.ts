@@ -170,14 +170,15 @@ export function mountPlayer(el: HTMLElement, o: PlayerOptions): Player {
     let line = -1;
     let p: HTMLElement | null = null;
     const after = transcript.querySelector('.au-translation');
-    sc.words.forEach((w) => {
+    const shown = quotesToNextWord(sc.words);
+    sc.words.forEach((w, wi) => {
       if (w.line !== line) {
         line = w.line;
         const who = sc.lines[line]?.speaker;
         p = h('p.au-line', {}, o.speakers && who ? h('span.au-speaker', {}, `${o.speakers[who] ?? who}: `) : null);
         transcript.insertBefore(p, after);
       }
-      const span = h(`span.au-word${glossOn ? '.lg-w' : ''}`, { 'data-s': w.s }, w.w);
+      const span = h(`span.au-word${glossOn ? '.lg-w' : ''}`, { 'data-s': w.s }, shown[wi]);
       const playHere = () => { audio.currentTime = w.s; void doPlay(); };
       span.addEventListener('click', () => {
         if (!glossOn) return playHere();
@@ -324,4 +325,33 @@ export function mountPlayer(el: HTMLElement, o: PlayerOptions): Player {
     },
     describe: () => `Audio player: ${o.clip}${side ? `, ${Math.round(side.duration)} s` : ''}`,
   };
+}
+
+/**
+ * The speech engine glues an opening quotation mark to the word before it
+ * (`said,"` then `It's`), so direct speech would read «I said," It's…». The
+ * marks are counted along each line: a quotation mark at the end of a word
+ * that opens a quote moves to the start of the next word.
+ */
+export function quotesToNextWord(words: readonly { w: string; line: number }[]): string[] {
+  const out = words.map((x) => x.w);
+  let line = -1, open = false;
+  for (let i = 0; i < out.length; i++) {
+    if (words[i].line !== line) { line = words[i].line; open = false; }
+    const w = out[i];
+    const lead = w.replace(/^["“”]+/, '');
+    for (const ch of w.slice(0, w.length - lead.length)) if (/["“”]/.test(ch)) open = !open;
+    const tail = /["“”]+$/.exec(lead)?.[0] ?? '';
+    const body = lead.slice(0, lead.length - tail.length);
+    for (const ch of body) if (/["“”]/.test(ch)) open = !open;
+    let keep = '', move = '';
+    for (const ch of tail) {
+      // An opening mark moves on, and the next word counts it as its own leading mark.
+      if (!open && i + 1 < out.length && words[i + 1].line === line && body !== '') move += ch;
+      else { keep += ch; open = !open; }
+    }
+    out[i] = w.slice(0, w.length - lead.length) + body + keep;
+    if (move) out[i + 1] = move + out[i + 1];
+  }
+  return out;
 }

@@ -19,10 +19,12 @@ export interface DictationProps {
   plays: number;
   /** A sentence, and optionally why its hard part has the form it has, with a translation, shown once the text is open. */
   items: { clip: string; text: string; note?: Bi }[];
+  /** A comma added or left out fails the sentence (relative clauses, where the comma changes the meaning). */
+  commas?: boolean;
 }
 
 const LABEL: Record<Exclude<DictationOp['kind'], 'ok'>, typeof S.errForm> = {
-  spelling: S.errSpelling, form: S.errForm, contraction: S.errContraction, wrong: S.errWrong, missing: S.errMissing, extra: S.errExtra, punctuation: S.errPunctuation,
+  spelling: S.errSpelling, form: S.errForm, contraction: S.errContraction, wrong: S.errWrong, missing: S.errMissing, extra: S.errExtra, punctuation: S.errPunctuation, comma: S.errComma,
 };
 
 /**
@@ -98,8 +100,10 @@ export function mountDictation(el: HTMLElement, p: DictationProps, ctx: WidgetCt
   const root = h('section.lang-trainer', {}, body);
   el.append(root);
   const detachGloss = attachGloss(root, { course: p.course });
-  /** Mistakes by kind over the whole dictation, for the summary at the end (kept for this visit only). */
-  const tally: Partial<Record<keyof typeof LABEL, number>> = {};
+  /** Mistakes by kind over the whole dictation, for the summary at the end (kept with the progress, so a return shows it). */
+  const tally: Partial<Record<keyof typeof LABEL, number>> = loadDraft(`${key}.tally`, {});
+  /** The finished sentences, as typed on the last try: a return shows them checked, not as empty fields. */
+  const finished: Record<number, { typed: string; tries: number }> = loadDraft(`${key}.done`, {});
 
   const draw = () => {
     player?.dispose();
@@ -141,11 +145,12 @@ export function mountDictation(el: HTMLElement, p: DictationProps, ctx: WidgetCt
       result.replaceChildren(h('details.lang-first', { open: true }, h('summary', {}, t(S.firstTry)), ...marks));
       field.focus();
     });
-    show.addEventListener('click', finishItem);
+    show.addEventListener('click', () => { finished[index] = { typed: field.value, tries }; saveDraft(`${key}.done`, finished); finishItem(); });
     let first: { right: number; ops: DictationOp[] } | null = null;
+    let restoring = false;
     check.addEventListener('click', () => {
       tries++;
-      const r = gradeDictation(item.text, field.value);
+      const r = gradeDictation(item.text, field.value, { commas: p.commas });
       const right = r.ops.filter((o) => o.kind === 'ok' || o.kind === 'punctuation').length;
       const total = item.text.split(/\s+/).length;
       // Spelling slips are marked but do not fail the sentence: the dictation trains the ear, not spelling.
@@ -168,7 +173,8 @@ export function mountDictation(el: HTMLElement, p: DictationProps, ctx: WidgetCt
       if (tries === 1) first = { right: score, ops: r.ops };
       // The summary counts every try: the first one shows best what the ear misses.
       // Each kind counts once per sentence and try, so the numbers say in how many sentences it happened, not how many words were marked.
-      for (const k of new Set(r.ops.map((o) => o.kind))) if (k !== 'ok' && k !== 'punctuation') tally[k] = (tally[k] ?? 0) + 1;
+      if (!restoring) for (const k of new Set(r.ops.map((o) => o.kind))) if (k !== 'ok' && k !== 'punctuation') tally[k] = (tally[k] ?? 0) + 1;
+      if (!restoring) saveDraft(`${key}.tally`, tally);
       result.replaceChildren(
         r.passed && !r.counts.punctuation ? h('p.lang-good', {}, t(S.dictationPerfect))
           : heard && spelled ? h('p.lang-good', {}, t(S.dictationHeard))
@@ -178,12 +184,23 @@ export function mountDictation(el: HTMLElement, p: DictationProps, ctx: WidgetCt
       );
       check.disabled = true;
       field.readOnly = true;
-      ctx.record({ kind: 'x.lang.dictation', clip: item.clip, accuracy: r.accuracy, counts: r.counts, tries });
+      if (!restoring) ctx.record({ kind: 'x.lang.dictation', clip: item.clip, accuracy: r.accuracy, counts: r.counts, tries });
+      if (done && !restoring) { finished[index] = { typed: field.value, tries }; saveDraft(`${key}.done`, finished); }
       // A second try before the answer is shown; after it, or after a clean first try, the reference opens.
       if (done) finishItem();
       else { again.hidden = false; show.hidden = true; result.append(h('p.small', {}, t(S.tryAgainHint))); }
     });
     next.addEventListener('click', () => { index++; saveDraft(key, index); draw(); });
+    // A sentence finished on an earlier visit comes back checked, with its review and the reference open.
+    const back = finished[index];
+    if (back) {
+      restoring = true;
+      field.value = back.typed;
+      tries = Math.max(0, back.tries - 1);
+      check.click();
+      if (!check.disabled || !again.hidden) finishItem();
+      restoring = false;
+    }
   };
   draw();
   return { dispose: () => { detachGloss(); closeGloss(); player?.dispose(); root.remove(); }, describe: () => `Dictation ${index + 1}/${p.items.length}` };
