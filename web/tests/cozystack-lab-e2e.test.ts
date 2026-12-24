@@ -295,6 +295,15 @@ describe.skipIf(!enabled)('cozystack lab: every C0 lab reaches its goals', () =>
       return pvc.code === 0 && pv.code === 0 && !/postgres-reports/.test(pvc.out) && !/tenant-academy\/postgres-reports/.test(pv.out);
     }, 60_000);
     as('academy-admin');
+    // Part 5: the order that hits the quota; the cause in the tenant's events, then delete, fix and order again.
+    expect((await run('kubectl apply -f postgres-ledger.yaml')).out).toContain('postgres.apps.cozystack.io/ledger created');
+    await until('ledger quota event', async () => /postgres-ledger[\s\S]*exceeded quota|exceeded quota[\s\S]*postgres-ledger/.test((await run('kubectl get events -n tenant-academy --field-selector type=Warning')).out), 240_000);
+    await reach(lab, 'stuck-cause', 30_000);
+    expect((await run('kubectl delete -f postgres-ledger.yaml')).code).toBe(0);
+    await until('ledger gone', async () => !/^ledger\s/m.test((await run('kubectl get postgreses.apps.cozystack.io -n tenant-academy')).out), 240_000);
+    home.files['postgres-ledger.yaml'] = home.files['postgres-ledger.yaml'].replace('cpu: "12"', 'cpu: "1"');
+    expect((await run('kubectl apply -f postgres-ledger.yaml')).out).toContain('postgres.apps.cozystack.io/ledger created');
+    await reach(lab, 'stuck-fixed', 400_000);
     expect((await run('cp postgres-reports.yaml postgres-audit.yaml')).code).toBe(0);
     home.files['postgres-audit.yaml'] = home.files['postgres-audit.yaml'].replace('name: reports', 'name: audit').replace('replicas: 1', 'replicas: 2').replace('size: 5Gi', 'size: 1Gi');
     const au = await run('kubectl apply -f postgres-audit.yaml');
@@ -438,12 +447,23 @@ describe.skipIf(!enabled)('cozystack lab: every C0 lab reaches its goals', () =>
     const node = (await collect(tab, record)).vms.find((y) => y.name === 'demo')!.node;
     const t = Date.now();
     const dr = await run(`kubectl drain ${node} --ignore-daemonsets --delete-emptydir-data`, [], 25_000);
+    log.push(`DRAIN OUT ${dr.out.replace(/\n/g, ' | ')}`);
     expect(dr.code, dr.out).toBe(130);
     expect(Date.now() - t).toBeLessThan(40_000);
     expect(dr.out.split('\n')[0]).toBe(`node/${node} cordoned`);
     expect(dr.out).toMatch(/evicting pod tenant-academy\/virt-launcher-vm-instance-demo-/);
     expect(dr.out).toMatch(/error when evicting pods\/"virt-launcher-vm-instance-demo-\S+" -n "tenant-academy" \(will retry after 5s\)/);
     expect(dr.out).not.toMatch(/global timeout reached|There are pending nodes/);
+    // Ctrl+C left nothing running: the next kubectl command answers at once.
+    const t2 = Date.now();
+    expect((await run('kubectl get nodes')).code).toBe(0);
+    expect(Date.now() - t2).toBeLessThan(5_000);
+    // The learner's own --timeout ends the drain with kubectl's messages.
+    const dt = await run(`kubectl drain ${node} --ignore-daemonsets --delete-emptydir-data --timeout=12s`);
+    expect(dt.code, dt.out).toBe(1);
+    expect(dt.out).toMatch(/node\/\S+ already cordoned/);
+    expect(dt.out).toMatch(/global timeout reached: 12s/);
+    expect(dt.out).toMatch(/There are pending nodes to be drained:/);
     await until('migration rejected by the quota', async () => {
       const m = JSON.parse((await run('kubectl get virtualmachineinstancemigrations.kubevirt.io -n tenant-academy -o json')).out);
       return (m.items ?? []).some((x: { status?: { phase?: string; conditions?: { type: string; status: string }[] } }) => x.status?.phase === 'Pending' && (x.status.conditions ?? []).some((c) => c.type === 'migrationRejectedByResourceQuota' && c.status === 'True'));

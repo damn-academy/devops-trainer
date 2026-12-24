@@ -674,7 +674,102 @@ export class CozyShell implements Machine {
   }
 
   /**
-   * kubectl drain on the platform, printed as it goes. The tab's kubectl gives
+   * kubectl drain on the platform (persona round 24.12.2026). The tab has one
+   * in-process kubectl, and it returns its output only when it ends; kube.wasm's
+   * kubectl also keeps retrying a refused eviction long past its --timeout. A
+   * drain whose machine could not migrate (a full tenant quota) printed
+   * nothing for minutes, held every other kubectl call of the tab and did not
+   * stop on Ctrl+C. So the real kubectl closes the node (cordon) and makes the
+   * plan (`--dry-run=client`: the DaemonSet warning, the pods to evict and the
+   * errors about flags), and the evictions run here as kubectl's drain helper
+   * runs them (k8s.io/kubectl pkg/drain, evictPods and waitForDelete): every
+   * pod gets «evicting pod», a refused eviction (429) prints kubectl's retry
+   * line and is tried again after 5 s, an evicted pod is reported once it is
+   * gone or replaced. The learner's --timeout (default 0, no limit) gives
+   * kubectl's timeout messages; Ctrl+C ends the command at once. An identity
+   * that is not a cluster administrator, and --disable-eviction, keep the
+   * real kubectl (kubectlDrainRounds).
+   */
+  private async kubectlDrain(args: string[], io: ShellIO): Promise<number> {
+    if (!this.identity().groups.includes('system:masters') || args.includes('--disable-eviction')) return this.kubectlDrainRounds(args, io);
+    const ti = args.findIndex((a) => a === '--timeout' || a.startsWith('--timeout='));
+    const raw = ti < 0 ? '0s' : args[ti] === '--timeout' ? args[ti + 1] ?? '' : args[ti].slice(10);
+    const limitMs = waitTimeoutMs(raw);
+    if (limitMs === undefined) { io.err(`error: invalid argument "${raw}" for "--timeout" flag: time: invalid duration "${raw}"\n`); return 1; }
+    const base = ti < 0 ? args : args.filter((_, i) => i !== ti && !(args[ti] === '--timeout' && i === ti + 1));
+    const valued = new Set(['-n', '--namespace', '--selector', '-l', '--pod-selector', '--grace-period', '--skip-wait-for-delete-timeout', '--chunk-size', '-o', '--output']);
+    const isNode = (a: string, i: number) => i > 0 && !a.startsWith('-') && !valued.has(base[i - 1]);
+    const nodes = base.filter(isNode);
+    const flags = base.filter((a, i) => i > 0 && !isNode(a, i));
+    const run = async (extra: string[]) => {
+      const r = await this.tab.kubectl([...extra, ...this.asArgs()]);
+      return { code: r.code, out: this.tidy(r.stdout, args), err: this.tidy(r.stderr, args) };
+    };
+    const c = await run(['cordon', ...nodes, ...flags.filter((a, i) => a === '--selector' || a === '-l' || flags[i - 1] === '--selector' || flags[i - 1] === '-l')]);
+    if (c.out) io.out(c.out);
+    if (c.code !== 0) { if (c.err) io.err(c.err); return c.code; }
+    const named = /^node\/(\S+) (?:cordoned|already cordoned)$/gm;
+    const targets = nodes.length ? nodes : [...c.out.matchAll(named)].map((m) => m[1]);
+    const gi = flags.findIndex((a) => a === '--grace-period' || a.startsWith('--grace-period='));
+    const grace = gi < 0 ? -1 : Number(flags[gi] === '--grace-period' ? flags[gi + 1] : flags[gi].slice(15));
+    const body = (ns: string, name: string) => ({ apiVersion: 'policy/v1', kind: 'Eviction', metadata: { name, namespace: ns }, ...(grace >= 0 ? { deleteOptions: { gracePeriodSeconds: grace } } : {}) });
+    const message = (text: string) => { try { return (JSON.parse(text) as { message?: string }).message ?? text; } catch { return text; } };
+    const end = limitMs === 0 ? Infinity : Date.now() + limitMs;
+    let stop = false;
+    const interrupted = new Promise<void>((resolve) => {
+      if (io.signal.aborted) { stop = true; resolve(); } else io.signal.addEventListener('abort', () => { stop = true; resolve(); }, { once: true });
+    });
+    const pause = (ms: number) => Promise.race([new Promise<void>((r) => setTimeout(r, ms)), interrupted]);
+    const failed: { node: string; err: string }[] = [];
+    for (const node of targets) {
+      const plan = await Promise.race([run(['drain', node, ...flags.filter((a, i) => a !== '--selector' && a !== '-l' && flags[i - 1] !== '--selector' && flags[i - 1] !== '-l'), '--dry-run=client']), interrupted]);
+      if (!plan || stop) return 130;
+      const warn = plan.err.split('\n').filter((l) => l.startsWith('Warning:')).join('\n');
+      if (warn) io.err(`${warn}\n`);
+      if (plan.code !== 0) { const e = plan.err.split('\n').filter((l) => l && !l.startsWith('Warning:')).join('\n'); if (e) io.err(`${e}\n`); return plan.code; }
+      type Victim = { ns: string; name: string; uid?: string; next: number; evicted: boolean; done: boolean };
+      const pods: Victim[] = [...plan.out.matchAll(/^evicting pod (\S+)\/(\S+) \(dry run\)$/gm)].map((m) => ({ ns: m[1], name: m[2], next: 0, evicted: false, done: false }));
+      let err = '';
+      for (;;) {
+        for (const p of pods.filter((x) => !x.done && !x.evicted && x.next <= Date.now())) {
+          if (!p.uid) p.uid = (await this.tab.client.getOr(`/api/v1/namespaces/${p.ns}/pods/${p.name}`))?.metadata?.uid;
+          io.out(`evicting pod ${p.ns}/${p.name}\n`);
+          const r = await this.tab.client.raw('POST', `/api/v1/namespaces/${p.ns}/pods/${p.name}/eviction`, body(p.ns, p.name));
+          if (r.status === 200 || r.status === 201) p.evicted = true;
+          else if (r.status === 404) p.done = true;
+          else if (r.status === 429) { io.err(`error when evicting pods/"${p.name}" -n "${p.ns}" (will retry after 5s): ${message(r.text)}\n`); p.next = Date.now() + 5000; }
+          else { err = `error when evicting pods/"${p.name}" -n "${p.ns}": ${message(r.text)}`; break; }
+        }
+        if (!err) {
+          for (const p of pods.filter((x) => x.evicted && !x.done)) {
+            const now = await this.tab.client.getOr(`/api/v1/namespaces/${p.ns}/pods/${p.name}`);
+            if (!now || now.metadata?.uid !== p.uid) { p.done = true; io.out(`pod/${p.name} evicted\n`); }
+          }
+        }
+        if (stop) return 130;
+        const left = pods.filter((x) => !x.done);
+        if (!err && !left.length) { io.out(`node/${node} drained\n`); break; }
+        if (!err && Date.now() >= end) {
+          const p = left[0];
+          err = p.evicted ? `error when waiting for pod "${p.name}" in namespace "${p.ns}" to terminate: context deadline exceeded` : `error when evicting pods/"${p.name}" -n "${p.ns}": global timeout reached: ${raw}`;
+        }
+        if (err) {
+          io.err(`There are pending pods in node "${node}" when an error occurred: ${err}\n${left.map((x) => `pod/${x.name}\n`).join('')}error: unable to drain node "${node}" due to error: ${err}, continuing command...\n`);
+          failed.push({ node, err });
+          break;
+        }
+        await pause(1000);
+        if (stop) return 130;
+      }
+    }
+    if (!failed.length) return 0;
+    io.err(`There are pending nodes to be drained:\n${failed.map((f) => ` ${f.node}\n`).join('')}${failed.map((f) => f.err).join('\n')}\n`);
+    return 1;
+  }
+
+  /**
+   * kubectl drain on the platform for an identity that is not a cluster
+   * administrator (and with --disable-eviction), printed as it goes. The tab's kubectl gives
    * its output only when it ends, and it runs one at a time: a drain that
    * waited for a disruption budget printed nothing for minutes, held up every
    * other kubectl call of the tab, and Ctrl+C did not stop it (persona round
@@ -684,10 +779,10 @@ export class CozyShell implements Machine {
    * default 0s): each round's new lines are printed at once, the retries of
    * refused evictions every round as kubectl prints them every 5 s, a pod that
    * an earlier round evicted is reported evicted once it is gone, and Ctrl+C
-   * stops between rounds. A round's own timeout messages are dropped unless
+   * ends the command at once. A round's own timeout messages are dropped unless
    * the learner's timeout ran out.
    */
-  private async kubectlDrain(args: string[], io: ShellIO): Promise<number> {
+  private async kubectlDrainRounds(args: string[], io: ShellIO): Promise<number> {
     const ti = args.findIndex((a) => a === '--timeout' || a.startsWith('--timeout='));
     const raw = ti < 0 ? '0s' : args[ti] === '--timeout' ? args[ti + 1] ?? '' : args[ti].slice(10);
     const limitMs = waitTimeoutMs(raw);
@@ -715,12 +810,18 @@ export class CozyShell implements Machine {
         if (!printed.has(line)) { printed.add(line); io.out(`${line}\n`); }
       }
     };
+    // Ctrl+C ends the command at once, as SIGINT ends kubectl; a round already running finishes unseen.
+    const interrupted = new Promise<null>((resolve) => {
+      if (io.signal.aborted) resolve(null);
+      else io.signal.addEventListener('abort', () => resolve(null), { once: true });
+    });
     for (;;) {
       const left = end - Date.now();
       const round = Math.max(1, Math.min(5, Math.ceil(left / 1000)));
-      const r = await run([...base, `--timeout=${round}s`]);
+      const r = await Promise.race([run([...base, `--timeout=${round}s`]), interrupted]);
+      if (!r) return 130;
       const [out, rest] = drainOrder(r.out, r.err);
-      const timedOut = r.code !== 0 && /global timeout reached|drain did not complete within/.test(r.err);
+      const timedOut = r.code !== 0 && /global timeout reached|drain did not complete within|context deadline exceeded/.test(r.err);
       const last = r.code === 0 || !timedOut || Date.now() >= end || io.signal.aborted;
       let text = '';
       for (const line of out.split('\n').filter(Boolean)) {
@@ -737,7 +838,7 @@ export class CozyShell implements Machine {
       if (r.code === 0) await reportGone();
       if (text) io.out(text);
       if (last) {
-        if (io.signal.aborted && timedOut) return 130;
+        if (io.signal.aborted) return 130;
         if (rest && !(r.code === 0 && !rest.trim())) io.err(timedOut ? rest.replaceAll(`global timeout reached: ${round}s`, `global timeout reached: ${raw}`).replaceAll(`within ${round}s`, `within ${raw}`) : rest);
         return r.code;
       }
