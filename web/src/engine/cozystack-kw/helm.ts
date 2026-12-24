@@ -216,7 +216,14 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
   // reconcile loses a `flux reconcile --force` or a valuesFrom change.
   const pending = new Map<string, { hr: Obj; force: boolean }>();
   let stopped = false;
-  const cancelled = (hr: Obj) => stopped || !!pending.get(`${hr.metadata.namespace}/${hr.metadata.name}`)?.hr.metadata.deletionTimestamp;
+  // A Helm action in flight is not cancelled by the deletion of its release:
+  // helm-controller finishes (or times out) the running install or upgrade and
+  // only then uninstalls. On the live platform a stuck database deleted during
+  // its 'upgrade' action stayed listed, with `kubectl apply` answering
+  // "unchanged" and "currently being deleted", for six more minutes
+  // (golden workshop-2026-12-23/02-oversized-order-fix.txt). Only stopping
+  // the emulator cancels the wait.
+  const cancelled = (_hr: Obj) => stopped;
   const release = (hr: Obj) => {
     const key = `${hr.metadata.namespace}/${hr.metadata.name}`;
     busy.delete(key);
@@ -434,7 +441,7 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
         const plural: Record<string, string> = { Cluster: 'clusters', DataVolume: 'datavolumes', VirtualMachine: 'virtualmachines' };
         const waitFor = main.map((d) => ({ apiVersion: /^apiVersion:\s*(\S+)/m.exec(d)?.[1] ?? '', kind: /^kind:\s*(\S+)/m.exec(d)?.[1] ?? '', name: metadataField(d, 'name') ?? '' }))
           .filter((o) => (o.kind === 'Cluster' && o.apiVersion.startsWith('postgresql.cnpg.io')) || (o.kind === 'DataVolume' && o.apiVersion.startsWith('cdi.kubevirt.io')) || (o.kind === 'VirtualMachine' && o.apiVersion.startsWith('kubevirt.io')));
-        const deadline = Date.now() + 10 * 60_000;
+        const deadline = Date.now() + durationMs(timeout);
         for (const o of waitFor) {
           for (;;) {
             if (cancelled(hr)) throw new Error('release reconciliation cancelled');
