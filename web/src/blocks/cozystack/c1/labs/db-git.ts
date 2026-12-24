@@ -110,7 +110,7 @@ export const dbGit: CozyLab = {
       const r = await s.flux('front', ['install', '--components=source-controller,kustomize-controller']);
       if (r.code) throw new Error(`flux install: ${r.out}`);
     }
-    await s.until('Flux CRDs', async () => (await s.clusterKubectl('front', ['apply', '-f', '-'], GIT_REPOSITORY)).code === 0, 300_000);
+    await s.until(bi('CRD Flux', 'Flux CRDs'), async () => (await s.clusterKubectl('front', ['apply', '-f', '-'], GIT_REPOSITORY)).code === 0, 300_000);
     // The platform team's part (as for the CI pipeline of module 1): a ServiceAccount of the tenant bound to
     // cozy:tenant:admin (view and use aggregate into it) and a kubeconfig with its token, without an exec plugin,
     // in a Secret labeled for tenantsecrets.
@@ -142,7 +142,7 @@ export const dbGit: CozyLab = {
       goals: [
         {
           id: 'secret',
-          text: bi('В кластере front есть Secret academy-kubeconfig с ключом value', 'The `front` Cluster has the `academy-kubeconfig` Secret with the `value` key'),
+          text: bi('В кластере front есть Secret academy-kubeconfig с ключом value', 'The `front` cluster has the `academy-kubeconfig` Secret with the `value` key'),
           hint: bi('Наберите команду создания Secret из шага, с kubeconfig кластера front.', 'Type the command from the step that creates the Secret, with the kubeconfig of the front cluster.'),
           check: (f) => !!front(f.c)?.inside.secrets?.some((x) => x.name === 'academy-kubeconfig' && x.ns === 'flux-system' && (x.keys.includes('value') || x.keys.includes('value.yaml'))),
         },
@@ -161,7 +161,7 @@ export const dbGit: CozyLab = {
       body: [
         bi(
           'В склонированном репозитории `team` создайте файл `platform/postgres-audit.yaml`: заготовка лежит в домашней папке, скопируйте её командой `cp postgres-audit.yaml team/platform/postgres-audit.yaml` и впишите базу `audit` из одного экземпляра с томом `1Gi`. Пространство имён в файле указывать не нужно, потому что его подставит поле `targetNamespace`. Если репозитория в домашней папке нет, склонируйте его командой `git clone http://git.lab/team.git`, а если он есть, обновите командой `git -C team pull`.',
-          'In the cloned the `team` repository create the `platform/postgres-audit.yaml` file: the draft is in the home directory, copy it with `cp postgres-audit.yaml team/platform/postgres-audit.yaml` and fill in the `audit` database with one instance and a `1Gi` volume. The file needs no namespace, because the `targetNamespace` field fills it in. If the repository is not in the home directory, clone it with `git clone http://git.lab/team.git`, and if it is, update it with `git -C team pull`.',
+          'In the cloned `team` repository create the `platform/postgres-audit.yaml` file: the draft is in the home directory, copy it with `cp postgres-audit.yaml team/platform/postgres-audit.yaml` and fill in the `audit` database with one instance and a `1Gi` volume. The file needs no namespace, because the `targetNamespace` field fills it in. If the repository is not in the home directory, clone it with `git clone http://git.lab/team.git`, and if it is, update it with `git -C team pull`.',
         ),
         bi(
           'Сделайте коммит и отправьте его: `git -C team add platform/postgres-audit.yaml`, `git -C team commit -m "Order the audit database"`, `git -C team push`. Следите за приложением в тенанте командой `kubectl get postgreses.apps.cozystack.io -n tenant-academy -w`, пока READY и WORKLOADS не станут True. Если не хотите ждать сверку, запустите её командой `flux reconcile kustomization platform --with-source --context front`.',

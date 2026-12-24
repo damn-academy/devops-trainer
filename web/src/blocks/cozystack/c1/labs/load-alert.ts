@@ -71,7 +71,8 @@ export const loadAlert: CozyLab = {
           text: bi('Графики базы orders открыты на вкладке «Мониторинг»', 'The charts of the `orders` database are open on the Monitoring tab'),
           hint: bi('Откройте вкладку «Мониторинг» и выберите в списке `tenant-academy/postgres-orders`.', 'Open the Monitoring tab and pick `tenant-academy/postgres-orders` in the list.'),
           // Only a look at the charts in this lab counts, not one an earlier lab left (personas C1 round 2).
-          check: (f) => (f.c.monitoring ?? []).some((v) => v.app === `${NS}/${APP}` && academy(v.who) && v.at >= Date.now() - (f.now - (f.since ?? 0))),
+          // The lab opens on this tab with «All applications»: the goal asks for the database picked in the list (personas 24.12.2026).
+          check: (f) => (f.c.monitoring ?? []).some((v) => v.app === `${NS}/${APP}` && v.picked && academy(v.who) && v.at >= Date.now() - (f.now - (f.since ?? 0))),
         },
       ],
     },

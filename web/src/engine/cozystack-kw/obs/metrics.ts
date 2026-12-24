@@ -14,9 +14,10 @@ const alerts = new Map<string, Alert>();
 const loads = new Map<string, number>();
 const waiting = new Map<string, number>();
 /** Who looked at which application on the Monitoring tab (obs/panel.ts), for lab goals. */
-export const monitoringViews: { app: string; who: string; at: number }[] = [];
-export function recordMonitoringView(app: string, who: string, at = Date.now()): void {
-  monitoringViews.push({ app, who, at });
+export const monitoringViews: { app: string; who: string; at: number; picked?: boolean }[] = [];
+/** `picked`: the learner chose the application in the list, rather than seeing it among «All applications». */
+export function recordMonitoringView(app: string, who: string, at = Date.now(), picked = false): void {
+  monitoringViews.push({ app, who, at, ...(picked ? { picked } : {}) });
   if (monitoringViews.length > 200) monitoringViews.splice(0, monitoringViews.length - 200);
 }
 /** Volumes filled to the brim (a lab's starting state): used bytes by `<ns>/<pod>`; the ratio falls when the claim grows. */

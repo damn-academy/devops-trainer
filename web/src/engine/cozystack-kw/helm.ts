@@ -7,7 +7,7 @@ import { apiPath, Kube, now, setCondition, type Obj } from './client';
 import { milliOf } from './quota';
 import { parseNamespaceValues, tenantNamespace, tenantObjects } from './tenant';
 import { accountName } from './credentials';
-import { chartRevision, manifestIdentity, releaseAnnotations, renderChart, validateStorage } from './helm-render';
+import { chartRevision, manifestIdentity, releaseAnnotations, renderChart, validateStorage, validateVirtualMachines } from './helm-render';
 import { registerState } from './ext';
 import { kafkaPoolManifests } from './apps/kafka-hooks';
 import { runHookScripts } from './hook-scripts';
@@ -341,6 +341,7 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
       await crds?.ensureFor(rendered);
       const main = rendered.filter((d) => !isHook(d));
       await validateStorage(kube, main, hr.metadata.namespace);
+      validateVirtualMachines(main);
       const pre = rendered.filter((d) => new RegExp(`pre-${action}`).test(isHook(d) ?? ''));
       const post = rendered.filter((d) => /post-(install|upgrade)/.test(isHook(d) ?? ''));
       const skipped: string[] = [];

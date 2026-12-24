@@ -61,11 +61,14 @@ registerCommand({
     const resolve: Record<string, string> = {};
     for (let i = 0; i < args.length; i++) {
       const arg = args[i];
-      if (arg === '--help') { io.out('Usage: curl [-v] [-k] [-I] [-s] [--cacert file] [-H "Host: name"] [--resolve host:port:ip] [-o /dev/null] [-w "%{http_code}"] URL\n'); return 0; }
+      if (arg === '--help') { io.out('Usage: curl [-v] [-k] [-I] [-s] [--cacert file] [-H "Host: name"] [--resolve host:port:ip] [-o /dev/null] [-w "%{http_code}"] [-m seconds] URL\n'); return 0; }
       if (arg === '-H' || arg === '--header') { const h = args[++i] ?? ''; const colon = h.indexOf(':'); if (colon > 0) headers[h.slice(0, colon).trim()] = h.slice(colon + 1).trim(); }
       else if (arg === '--resolve') { const value = args[++i] ?? ''; const match = /^([^:]+):(\d+):(.+)$/.exec(value); if (!match) { io.err(`curl: option --resolve: error encountered when parsing the argument '${value}'\n`); return 49; } resolve[`${match[1]}:${match[2]}`] = match[3]; }
       else if (arg === '-o' || arg === '--output') { const path = args[++i]; if (path !== '/dev/null') { io.err(t(bi('curl: поддерживается только -o /dev/null\n', 'curl: only -o /dev/null is supported\n'))); return 2; } discard = true; } // ru-review
       else if (arg === '-w' || arg === '--write-out') format = args[++i] ?? '';
+      // The time limits change nothing here: the training network answers at once or never (a timed-out connection is reported at once).
+      else if (arg === '-m' || arg === '--max-time' || arg === '--connect-timeout') { const v = args[++i] ?? ''; if (!/^\d+(\.\d+)?$/.test(v)) { io.err(`curl: option ${arg}: expected a proper numerical parameter\n`); return 2; } }
+      else if (/^--(max-time|connect-timeout)=/.test(arg)) { /* as above */ }
       else if (arg === '--cacert' || arg.startsWith('--cacert=')) {
         const file = arg === '--cacert' ? args[++i] ?? '' : arg.slice(9);
         cacert = ctx.files()[file.replace(/^~\//, '').replace(/^\.\//, '')];

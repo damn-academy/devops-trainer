@@ -104,7 +104,7 @@ export const dbExternal: CozyLab = {
       // A database left by the C0 labs gets the reader role and an internal address only.
       await s.kubectl(['patch', 'postgreses.apps.cozystack.io', 'reports', '-n', NS, '--type', 'merge', '-p', JSON.stringify({ spec: { users: { analyst: {} }, databases: { reports: { roles: { admin: null, readonly: ['analyst'] } } }, external: false } })]);
     }
-    await s.until('database reports', async () => (await s.kubectl(['get', 'postgreses.apps.cozystack.io', 'reports', '-n', NS, '-o', 'jsonpath={.status.conditions[?(@.type=="WorkloadsReady")].status}'])).stdout.trim() === 'True');
+    await s.until(bi('база reports', 'database reports'), async () => (await s.kubectl(['get', 'postgreses.apps.cozystack.io', 'reports', '-n', NS, '-o', 'jsonpath={.status.conditions[?(@.type=="WorkloadsReady")].status}'])).stdout.trim() === 'True');
     await s.sql(NS, 'reports', `CREATE TABLE IF NOT EXISTS db_reports.daily_totals (day date PRIMARY KEY, orders integer, revenue numeric(12,2));
       INSERT INTO db_reports.daily_totals VALUES ('2026-12-14', 412, 18240.50), ('2026-12-15', 389, 17115.00), ('2026-12-16', 451, 20310.75) ON CONFLICT DO NOTHING;
       GRANT SELECT ON db_reports.daily_totals TO reports_readonly;`);

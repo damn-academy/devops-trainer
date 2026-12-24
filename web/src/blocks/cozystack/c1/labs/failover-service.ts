@@ -44,7 +44,7 @@ function failedOver(r: WriterRun, after = 5): boolean {
 const node = (n: string): ChoiceOption => ({
   text: bi(n, n),
   right: (f: CozyStepFacts) => pg(f.c)?.primaryNode === n,
-  why: bi(`Основной экземпляр — под с меткой \`cnpg.io/instanceRole=primary\`, а его узел стоит в столбце NODE. Сейчас это ${n}?`, `The primary is the pod labeled \`cnpg.io/instanceRole=primary\`, and its node is in the NODE column. Is it ${n} now?`),
+  why: bi(`Основной экземпляр — под с меткой \`cnpg.io/instanceRole=primary\`, а его узел стоит в столбце NODE вывода с ключом \`-o wide\`: по этому столбцу и сверьте ответ ${n}.`, `The primary is the pod labeled \`cnpg.io/instanceRole=primary\`, and its node is in the NODE column of the output with \`-o wide\`: check the answer ${n} against that column.`),
 });
 
 const gapIs = (lo: number, hi: number) => (f: CozyStepFacts) => {
@@ -73,7 +73,7 @@ export const failoverService: CozyLab = {
     await ensureAbsent(p, 'redises', 'cache');
     await ensureAbsent(p, 'vminstances', 'demo');
     await ensureOrders(p);
-    await p.until('two instances of orders on different nodes', async () => {
+    await p.until(bi('два экземпляра orders на разных узлах', 'two instances of orders on different nodes'), async () => {
       const r = await p.kubectl(['get', 'pods', '-n', NS, '-l', 'cnpg.io/cluster=postgres-orders', '-o', 'jsonpath={range .items[*]}{.spec.nodeName} {.status.phase}{"\\n"}{end}']);
       const running = r.stdout.split('\n').filter((l) => / Running$/.test(l)).map((l) => l.split(' ')[0]);
       return running.length >= 2 && new Set(running).size >= 2;
@@ -164,8 +164,12 @@ export const failoverService: CozyLab = {
           `Stop the writes with \`writer stop\` and note the \`ok\` number from the summary line. Count the rows and the largest number in the table: \`${COUNT}\`. If there are fewer rows than \`ok\`, the difference is the confirmed writes that had not reached the replica before the node went off: replication in the database is asynchronous by default. If there are more rows, some of the attempts that got an error were written even though the client got no response.`,
         ),
         bi(
-          'Последнюю задачу решите сами, без готовой команды, и верните базе второй экземпляр. Прежний основной экземпляр должен вернуться репликой, а приложение `orders` снова должно показать True в столбцах READY и WORKLOADS, и оба пода базы должны быть готовы.',
-          'Solve the last task yourself, with no command given: give the database its second instance back. The former primary has to come back as a replica, and the `orders` application has to show True under READY and WORKLOADS again, with both database pods ready.',
+          'Пока сервер выключен, `kubectl get pods` по-прежнему показывает под на нём как `1/1 Running`: состояние контейнеров обновляет только kubelet этого сервера, а он не отвечает. Что под не готов, видно по его условию Ready: `kubectl get pods -n tenant-academy -l cnpg.io/cluster=postgres-orders -o custom-columns=\'NAME:.metadata.name,NODE:.spec.nodeName,READY:.status.conditions[?(@.type=="Ready")].status\'` покажет у него False. Столбцы READY и WORKLOADS приложения `orders` при этом остаются True, потому что платформе достаточно одного работающего экземпляра базы.',
+          'While the server is off, `kubectl get pods` still shows the pod on it as `1/1 Running`: only that server’s kubelet updates the state of the containers, and it does not respond. You see that the pod is not ready by its Ready condition: `kubectl get pods -n tenant-academy -l cnpg.io/cluster=postgres-orders -o custom-columns=\'NAME:.metadata.name,NODE:.spec.nodeName,READY:.status.conditions[?(@.type=="Ready")].status\'` shows False for it. The READY and WORKLOADS columns of the `orders` application stay True meanwhile, because one running instance of the database is enough for the platform.',
+        ),
+        bi(
+          'Последнюю задачу решите сами, без готовой команды, и верните базе второй экземпляр. Прежний основной экземпляр должен вернуться репликой, и условие Ready обоих подов базы должно снова стать True.',
+          'Solve the last task yourself, with no command given: give the database its second instance back. The former primary has to come back as a replica, and the Ready condition of both database pods has to be True again.',
         ),
       ],
       goals: [

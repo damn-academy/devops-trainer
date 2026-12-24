@@ -110,7 +110,7 @@ export const insideCluster = lesson({
     text(
       'hook',
       'Кластер `front` готов, но kubectl на ноутбуке разработчика по-прежнему смотрит в кластер платформы и видит там только приложения тенанта academy. Чтобы команда начала работать в своём кластере, ей нужен файл доступа к нему и привычка всегда понимать, в какой из двух кластеров уйдёт вызов kubectl: `kubectl delete`, отправленный не туда, обойдётся дорого. Урок показывает, где взять этот файл, как переключаться между кластерами и что команде можно в своём кластере.',
-      'The `front` Cluster is ready, but kubectl on a developer’s laptop still looks at the platform cluster and sees only the applications of the academy tenant there. For the team to start working in its own cluster, it needs the cluster’s access file and the habit of always knowing which of the two clusters a command goes to: a `kubectl delete` sent to the wrong one costs a lot. The lesson shows where to get this file, how to switch between the clusters, and what the team may do in its own cluster.',
+      'The `front` cluster is ready, but kubectl on a developer’s laptop still looks at the platform cluster and sees only the applications of the academy tenant there. For the team to start working in its own cluster, it needs the cluster’s access file and the habit of always knowing which of the two clusters a command goes to: a `kubectl delete` sent to the wrong one costs a lot. The lesson shows where to get this file, how to switch between the clusters, and what the team may do in its own cluster.',
       'hook',
     ),
     text(

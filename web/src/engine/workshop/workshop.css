@@ -35,7 +35,7 @@
 .cl-lessons li { margin-bottom: .6rem; }
 
 /* The landing: what the session teaches and the plan drawn from the parts. */
-.cl-learn h2, .cl-plan h2 { font-size: 1.05rem; margin: .4rem 0; }
+.cl-learn h2, .cl-plan h2 { font-size: 1.05rem; margin: .4rem 0; word-spacing: .12em; } /* Literata at this size draws a space under 3 px: «Как устроено» read as one word (personas 24.12.2026) */
 .cl-learn ul, .cl-plan ol { margin: 0; padding-left: 1.2rem; }
 .cl-learn li, .cl-plan li { margin: .25rem 0; }
 .cl-plan-min { font-family: var(--mono, monospace); font-size: .85em; color: var(--ink-2); }

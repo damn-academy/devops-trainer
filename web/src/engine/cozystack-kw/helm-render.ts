@@ -114,6 +114,32 @@ export function manifestIdentity(doc: string, namespace: string): string {
   return JSON.stringify([obj.apiVersion, obj.kind, obj.metadata?.namespace ?? namespace, obj.metadata?.name]);
 }
 
+/**
+ * KubeVirt's VirtualMachine validating webhook (virtualmachine-validator.kubevirt.io,
+ * pkg/virt-api/webhooks/validating-webhook/admitters, validateDisks and validateVolumes):
+ * two disks or two volumes of one machine must not share a name. The vm-instance chart of
+ * Cozystack v1.8.0 names both after the order's disk (disk-<name>), so a disk listed twice
+ * in `disks` makes the webhook deny the VirtualMachine and the Helm install fail.
+ */
+export function validateVirtualMachines(documents: string[]): void {
+  for (const document of documents) {
+    const obj = parse(document);
+    if (obj?.apiVersion !== 'kubevirt.io/v1' || obj.kind !== 'VirtualMachine') continue;
+    const spec = obj.spec?.template?.spec ?? {};
+    const twice = (items: { name?: string }[] | undefined, path: string) => {
+      const seen = new Map<string, number>();
+      for (const [i, item] of (items ?? []).entries()) {
+        const first = seen.get(item.name ?? '');
+        if (first !== undefined) return `${path}[${i}] and ${path}[${first}] must not have the same Name.`;
+        seen.set(item.name ?? '', i);
+      }
+      return undefined;
+    };
+    const cause = twice(spec.domain?.devices?.disks, 'spec.template.spec.domain.devices.disks') ?? twice(spec.volumes, 'spec.template.spec.volumes');
+    if (cause) throw new Error(`admission webhook "virtualmachine-validator.kubevirt.io" denied the request: ${cause}`);
+  }
+}
+
 /** CNPG 1.30.0 internal/webhook/v1/cluster_webhook.go validateStorageSize. */
 export async function validateStorage(kube: Kube, documents: string[], namespace: string): Promise<void> {
   for (const document of documents) {

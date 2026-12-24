@@ -9,9 +9,11 @@ import { bi } from '../../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../../core/types';
 import { BLOCK, VERIFIED, finalTitle, mcq, moduleQuiz, options, S, src, text } from '../m4/shared';
 
-const MONITOR = `$ kubectl get workloadmonitors -n tenant-academy | grep -E 'NAME|bucket'
-NAME                   KIND              TYPE              VERSION              REPLICAS   MINREPLICAS   AVAILABLE   OBSERVED   OPERATIONAL
-bucket-artifacts       bucket            s3                0.0.0+05f500024cc2   0          0             0           0          false`;
+// The recorded line keeps nine columns; on a phone OPERATIONAL went past the edge (personas 24.12.2026), so the
+// prompt shows the same line cut to NAME, KIND, two counters and OPERATIONAL with awk, as its exact output.
+const MONITOR = `$ kubectl get workloadmonitors -n tenant-academy | grep -E 'NAME|bucket' | awk '{print $1, $2, $5, $7, $NF}'
+NAME KIND REPLICAS AVAILABLE OPERATIONAL
+bucket-artifacts bucket 0 0 false`;
 
 export const M6_FINAL_QUIZ: QuizItem[] = [
   mcq(

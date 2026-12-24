@@ -22,8 +22,10 @@ export const moduleQuiz = (n: number, items: string[]): Section => ({ id: 'test'
  * ingress controller of tenant-root (label namespace.cozystack.io/ingress,
  * golden 02-tenants.txt); its host is built from the root host the way the
  * recorded platform built `academy.185-126-159-236.sslip.io`. The in-tab
- * platform takes its addresses from the MetalLB pool of the C0 labs
- * (192.168.100.200–250, the ingress at .201).
+ * platform takes its addresses from its MetalLB pool 192.168.100.100–250
+ * (net/controller.ts POOL): other Services get the first free one from .100,
+ * and the labs pin the root ingress at .201 with the annotation
+ * metallb.io/loadBalancerIPs (labs/front-https.ts, labs/capstone.ts).
  */
 export const NAMES = {
   ingressIp: '192.168.100.201',

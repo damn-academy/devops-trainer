@@ -1,6 +1,6 @@
 // A frontend in a tenant cluster that talks to a Postgres of the platform:
 // a container with the libpq variables PGHOST (a Service of a Postgres
-// application, `postgres-<name>-rw.<tenant namespace>`), PGUSER and
+// application, `postgres-<name>-rw.<tenant namespace>.svc.cozy.local`), PGUSER and
 // PGPASSWORD (a value or a secretKeyRef) connects every ten seconds. The
 // password is checked by credentials.ts against the application's account,
 // as a real server would; a refusal goes to the pod's log in libpq's words
@@ -37,7 +37,10 @@ export async function databaseProbe(management: Kube, tenant: Kube, cluster: str
   const host = envs.PGHOST ?? '';
   const user = envs.PGUSER ?? 'app';
   const password = envs.PGPASSWORD ?? '';
-  const m = /^postgres-([a-z0-9-]+?)-(rw|ro|r)\.([a-z0-9-]+)/.exec(host);
+  // From a pod of a tenant cluster only the full name in the platform's cluster domain resolves: on Cozystack 1.8.0
+  // `postgres-orders-rw.<ns>.svc.cozy.local` answered, while `postgres-orders-rw.<ns>` and `….svc` did not
+  // (golden workshop-2026-12-23/19-tenant-cluster-to-postgres.txt).
+  const m = /^postgres-([a-z0-9-]+?)-(rw|ro|r)\.([a-z0-9-]+)\.svc\.cozy\.local\.?$/.exec(host);
   let ok = false;
   let error = `could not translate host name "${host}" to address: Name or service not known`;
   if (m) {

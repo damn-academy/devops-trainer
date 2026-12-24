@@ -145,12 +145,14 @@ export async function configurePostgres(cluster: string, values: Obj): Promise<v
     await pg.exec(`ALTER ROLE ${identifier(name)} ${settings.replication ? 'REPLICATION' : 'NOREPLICATION'} ${settings.bypassRls ? 'BYPASSRLS' : 'NOBYPASSRLS'}`);
   }
   for (const [name, settings] of Object.entries(values.databases ?? {}) as [string, Obj][]) {
-    const admin = `${name}_admin`, reader = `${name}_readonly`, schema = `db_${name}`;
+    // A declared database app is CloudNativePG's own database app (PGlite's schema public): the init
+    // script grants on it as on any other, and the database keeps its owner app.
+    const admin = `${name}_admin`, reader = `${name}_readonly`, schema = schemaOf(name);
     await role(admin); await role(reader);
-    if (!(await pg.query('SELECT 1 FROM pg_database WHERE datname=$1', [name])).rows.length) await pg.exec(`CREATE DATABASE ${identifier(name)} OWNER ${identifier(admin)}`);
+    if (schema !== 'public' && !(await pg.query('SELECT 1 FROM pg_database WHERE datname=$1', [name])).rows.length) await pg.exec(`CREATE DATABASE ${identifier(name)} OWNER ${identifier(admin)}`);
     // init-script.yaml of v1.8.0 at every run: ALL on the existing tables and sequences to <db>_admin, so a
     // second admin user (web2 next to web) may write the tables the first one created.
-    await pg.exec(`CREATE SCHEMA IF NOT EXISTS ${identifier(schema)} AUTHORIZATION ${identifier(admin)}; GRANT USAGE ON SCHEMA ${identifier(schema)} TO ${identifier(reader)}; GRANT SELECT ON ALL TABLES IN SCHEMA ${identifier(schema)} TO ${identifier(reader)}; GRANT ALL ON SCHEMA ${identifier(schema)} TO ${identifier(admin)}; GRANT ALL ON ALL TABLES IN SCHEMA ${identifier(schema)} TO ${identifier(admin)}; GRANT ALL ON ALL SEQUENCES IN SCHEMA ${identifier(schema)} TO ${identifier(admin)}`);
+    await pg.exec(`${schema === 'public' ? '' : `CREATE SCHEMA IF NOT EXISTS ${identifier(schema)} AUTHORIZATION ${identifier(admin)}; `}GRANT USAGE ON SCHEMA ${identifier(schema)} TO ${identifier(reader)}; GRANT SELECT ON ALL TABLES IN SCHEMA ${identifier(schema)} TO ${identifier(reader)}; GRANT ALL ON SCHEMA ${identifier(schema)} TO ${identifier(admin)}; GRANT ALL ON ALL TABLES IN SCHEMA ${identifier(schema)} TO ${identifier(admin)}; GRANT ALL ON ALL SEQUENCES IN SCHEMA ${identifier(schema)} TO ${identifier(admin)}`);
     for (const user of Object.keys(values.users ?? {})) {
       await pg.exec(`REVOKE ${identifier(admin)}, ${identifier(reader)} FROM ${identifier(user)}`);
       if ((settings.roles?.admin ?? []).includes(user)) {
@@ -450,6 +452,14 @@ export function splitStatements(sql: string): string[] {
  */
 const RAW_TIMES = { parsers: Object.fromEntries([1082, 1114, 1184, 1083, 1266].map((oid) => [oid, (v: string) => v])) };
 
+/** The schema of the PGlite that stands for a database: app and postgres are PGlite's own public schema. */
+export const schemaOf = (dbname: string): string => (['app', 'postgres'].includes(dbname) ? 'public' : `db_${dbname}`);
+
+/**
+ * A psql session. `managed` runs each statement as the session's own role (SET ROLE) in the schema of
+ * its database: every user but the owner app and the superuser postgres signs in this way, so a user of
+ * the application gets the rights PostgreSQL would give it in that database.
+ */
 export function psqlSession(cluster: string, user: string, dbname: string, host: string, managed = false): PsqlSession {
   let buffer = '';
   const meta = async (t: string): Promise<{ out: string; quit: boolean }> => {
@@ -463,7 +473,22 @@ export function psqlSession(cluster: string, user: string, dbname: string, host:
     if (!sql) return { out: `invalid command ${cmd}\nTry \\? for help.\n`, quit: false };
     const db = await databaseFor(cluster);
     const r = await db.query<Record<string, unknown>>(sql);
-    if (cmd === '\\dt' && !r.rows.length) return { out: 'Did not find any relations.\n', quit: false };
+    // One PGlite holds every database of the cluster: the owner's database app is PGlite's own
+    // (schema public), and each database of the application's \`databases\` is the schema db_<name>.
+    // A session lists the tables of its own database only, under the schema name psql would show.
+    if (cmd === '\\dt') {
+      const own = schemaOf(dbname);
+      const rows = r.rows.filter((row) => row.Schema === own || (own === 'public' && !/^db_/.test(String(row.Schema))))
+        .map((row) => ({ ...row, Schema: row.Schema === own ? 'public' : row.Schema }));
+      if (!rows.length) return { out: 'Did not find any tables.\n', quit: false };
+      return { out: formatResult(r.fields, rows), quit: false };
+    }
+    // CloudNativePG's bootstrap creates the database app owned by app next to postgres and the templates.
+    if (cmd === '\\l' && !r.rows.some((row) => row.Name === 'app')) {
+      const encoding = r.rows[0]?.Encoding ?? 'UTF8';
+      const rows = [...r.rows, { Name: 'app', Owner: 'app', Encoding: encoding }].sort((a, b) => String(a.Name).localeCompare(String(b.Name)));
+      return { out: formatResult(r.fields, rows), quit: false };
+    }
     return { out: formatResult(r.fields, r.rows), quit: false };
   };
   const statement = async (sql: string): Promise<string> => {
@@ -488,16 +513,25 @@ export function psqlSession(cluster: string, user: string, dbname: string, host:
       // open between them (a forgotten transaction of module 12); on an error the string's
       // implicit transaction, or the learner's ROLLBACK, undoes the SET.
       // COMMIT and ROLLBACK go alone: in an aborted transaction a SET before them would fail and keep it open.
+      // In a database of the application, the schema public the learner names is that database's
+      // schema; errors name it back as public.
+      const schema = schemaOf(dbname);
+      const text = schema === 'public' ? sql : sql.replace(/\bpublic\s*\./gi, `${schema}.`);
       const results = managed && !/^\s*(commit|rollback|end|abort)\b/i.test(sql)
-        ? (await db.exec(`SET search_path TO ${identifier(`db_${dbname}`)}; SET ROLE ${identifier(user)};\n${sql}\nRESET ROLE; RESET search_path;`, RAW_TIMES)).slice(2, -2)
-        : await db.exec(sql, RAW_TIMES);
+        ? (await db.exec(`SET search_path TO ${identifier(schema)}; SET ROLE ${identifier(user)};\n${text}\nRESET ROLE; RESET search_path;`, RAW_TIMES)).slice(2, -2)
+        : await db.exec(text, RAW_TIMES);
       return results.map((r) => formatResult(r.fields, r.rows as Record<string, unknown>[], commandOf(sql, r.fields.length), r.affectedRows)).join('');
     } catch (e) {
-      return `ERROR:  ${(e as Error).message}\n`;
+      const schema = schemaOf(dbname);
+      const message = schema === 'public' ? (e as Error).message : (e as Error).message.split(`${schema}.`).join('public.').split(`schema "${schema}"`).join('schema "public"');
+      return `ERROR:  ${message}\n`;
     }
   };
+  /** psql's %x in its default PROMPT1 '%/%R%x%# ': `*` while a transaction block is open (src/bin/psql/prompt.c). */
+  let inTx = false;
+  const afterLine = async <T,>(r: T): Promise<T> => { inTx = await databaseTransactionOpen(cluster).catch(() => false); return r; };
   return {
-    prompt: () => `${dbname}${buffer ? '-' : '='}> `,
+    prompt: () => `${dbname}${buffer ? '-' : '='}${inTx ? '*' : ''}> `,
     cancel: () => { buffer = ''; },
     async line(input) {
       const t = input.trim();
@@ -509,7 +543,7 @@ export function psqlSession(cluster: string, user: string, dbname: string, host:
       buffer = '';
       let out = '';
       for (const one of splitStatements(sql)) out += await statement(one);
-      return { out, quit: false };
+      return afterLine({ out, quit: false });
     },
   };
 }

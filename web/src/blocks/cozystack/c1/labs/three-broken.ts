@@ -47,7 +47,7 @@ const WEB_WITH_DB = (replicas: number) => JSON.stringify({
   apiVersion: 'apps/v1', kind: 'Deployment', metadata: { name: 'web', namespace: 'default' },
   spec: { replicas, strategy: { type: 'Recreate' }, selector: { matchLabels: { app: 'web' } }, template: { metadata: { labels: { app: 'web' } }, spec: { containers: [{
     name: 'web', image: 'nginx:1.27', ports: [{ containerPort: 80 }],
-    env: [{ name: 'PGHOST', value: `postgres-orders-rw.${NS}` }, { name: 'PGUSER', value: 'web' }, { name: 'PGDATABASE', value: 'orders' }, { name: 'PGPASSWORD', valueFrom: { secretKeyRef: { name: 'orders-db', key: 'password' } } }],
+    env: [{ name: 'PGHOST', value: `postgres-orders-rw.${NS}.svc.cozy.local` }, { name: 'PGUSER', value: 'web' }, { name: 'PGDATABASE', value: 'orders' }, { name: 'PGPASSWORD', valueFrom: { secretKeyRef: { name: 'orders-db', key: 'password' } } }],
   }] } } },
 });
 
@@ -104,10 +104,10 @@ export const threeBroken: CozyLab = {
     if (strategy.code) throw new Error(`web strategy: ${strategy.stderr}`);
     const applied = await s.clusterKubectl('front', ['apply', '--server-side', '--force-conflicts', '--field-manager=vellum-ops', '-f', '-'], WEB_WITH_DB(current));
     if (applied.code) throw new Error(`web with the database: ${applied.stderr}`);
-    await s.until('the password of web minted', async () => (await origin(s)) === 'Minted', 120_000);
+    await s.until(bi('выдан пароль web', 'the password of web minted'), async () => (await origin(s)) === 'Minted', 120_000);
     const r = await s.kubectl(['create', '--raw', `${CRED}/revoke`, '-f', '-'], REQUEST);
     if (r.code) throw new Error(`revoke web: ${r.stderr}`);
-    await s.until('the password of web revoked', async () => (await origin(s)) === 'Revoked', 120_000);
+    await s.until(bi('отозван пароль web', 'the password of web revoked'), async () => (await origin(s)) === 'Revoked', 120_000);
   },
   // golden 08-quota.txt: a quota refusal in the tenant's events.
   sample: {
@@ -152,8 +152,8 @@ export const threeBroken: CozyLab = {
       minutes: '15–30',
       body: [
         bi(
-          'База `reports` работала, но отчёты перестали сохраняться. Найдите причину на вкладке «Мониторинг» и в журналах консоли и верните базу в работу так, чтобы данные в ней остались. В Alerta тенанта об этом сбое оповещения нет: правило о заполненном томе `KubePersistentVolumeFillingUp` считается в мониторинге корневого тенанта, и его получает платформенная команда.',
-          'The `reports` database worked, but reports stopped being saved. Find the cause on the Monitoring tab and in the console’s logs, and fix the database so that its data stays. The tenant’s Alerta has no alert about this failure: the rule about a full volume, `KubePersistentVolumeFillingUp`, is evaluated in the root tenant’s monitoring, and the platform team gets it.',
+          'База `reports` работала, но отчёты перестали сохраняться. Найдите причину на вкладке «Мониторинг» и в журналах консоли и верните базу в работу так, чтобы данные в ней остались. В Alerta тенанта об этом сбое оповещения нет: правило, которое срабатывает на такую причину, считается в мониторинге корневого тенанта, и оповещение получает платформенная команда.',
+          'The `reports` database worked, but reports stopped being saved. Find the cause on the Monitoring tab and in the console’s logs, and fix the database so that its data stays. The tenant’s Alerta has no alert about this failure: the rule that fires on such a cause is evaluated in the root tenant’s monitoring, and the platform team gets the alert.',
         ),
       ],
       goals: [
@@ -193,12 +193,15 @@ export const threeBroken: CozyLab = {
         {
           id: 'cred-cause-read',
           text: bi('Найдено, что причиной сбоя стал отозванный пароль пользователя web', 'You found the cause, and it is the revoked password of `web`'),
-          hint: bi('Журнал пода фронтенда читают в кластере front, а состояние пароля показывает список Credential тенанта.', 'A frontend pod’s log is read in the front cluster, and the state of a password is in the tenant’s list of Credentials.'),
-          // The goal names the revoked password, so it wants the Credential's state, after a sign of the failed
-          // login in a log (personas C1 round 2: reading the log alone counted).
-          check: (f) => (!!typedIn(f.c, 'cluster', /\blogs\b/, (t) => t.exit === 0 && /password authentication failed/.test(t.out))
-              || (f.c.logs ?? []).some((l) => l.ns === NS && academy(l.who) && /password|FATAL/i.test(l.query)))
-            && !!typedIn(f.c, 'platform', /\bget\s+credentials?(\.core\.cozystack\.io)?\b/, (t) => t.exit === 0 && /postgres-orders\.web\s.*Revoked/.test(t.out)),
+          hint: bi('Журнал пода фронтенда читают в кластере front, а состояние пароля показывает список Credential тенанта: отозванный пароль отмечен там словом Revoked.', 'A frontend pod’s log is read in the front cluster, and the state of a password is in the tenant’s list of Credentials: a revoked password is marked Revoked there.'),
+          // The goal names the revoked password, so it wants the Credential's state seen while it is Revoked.
+          // The log of the frontend is not required (persona round 24.12.2026: a learner who saw Revoked and
+          // fixed the password first could never read the failed login any more, and the goal stayed out of reach).
+          // A learner who read the failed login and then minted a new password found the cause as well.
+          check: (f) => !!typedIn(f.c, 'platform', /\bget\s+credentials?(\.core\.cozystack\.io)?\b/, (t) => t.exit === 0 && /postgres-orders\.web\s.*Revoked/.test(t.out))
+            || ((!!typedIn(f.c, 'cluster', /\blogs\b/, (t) => t.exit === 0 && /password authentication failed/.test(t.out))
+                || (f.c.logs ?? []).some((l) => l.ns === NS && academy(l.who) && /password|FATAL/i.test(l.query)))
+              && !!typedIn(f.c, 'platform', /postgres-orders\.web\/mint\b/, (t) => t.exit === 0 && academy(t.who))),
         },
         {
           id: 'cred-minted',

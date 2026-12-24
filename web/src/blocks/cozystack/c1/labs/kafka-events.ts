@@ -25,6 +25,8 @@ spec:
   - name: orders
     partitions: ""      # впишите: три партиции
     replicas: ""        # впишите: три реплики каждой партиции
+    config:
+      min.insync.replicas: 2   # запись подтверждается, когда её приняли две реплики
 `, `apiVersion: apps.cozystack.io/v1alpha1
 kind: Kafka
 metadata:
@@ -39,6 +41,8 @@ spec:
   - name: orders
     partitions: ""      # fill in: three partitions
     replicas: ""        # fill in: three replicas of each partition
+    config:
+      min.insync.replicas: 2   # a write is acknowledged once two replicas have it
 `);
 
 type Topic = { name?: string; partitions?: unknown; replicas?: unknown };
@@ -70,8 +74,8 @@ export const kafkaEvents: CozyLab = {
       minutes: '0–8',
       body: [
         bi(
-          'Вы работаете как `erin@example.org`, администратор тенанта academy. Откройте заготовку командой `nano kafka-events.yaml` и впишите три брокера (`replicas: 3` в разделе `kafka`), том 2 ГиБ (`2Gi`) и у топика `orders` три партиции и три реплики. Партиции позволяют читать топик нескольким потребителям параллельно, а реплики партиций лежат на разных брокерах, поэтому при выходе из строя одного брокера топик остаётся доступен. Чтобы при этом не пропали уже подтверждённые события, производители отправляют их с `acks=all`, а топику задают `min.insync.replicas: 2`. Отправьте заказ командой `kubectl apply -f kafka-events.yaml`.',
-          'You work as `erin@example.org`, the administrator of the academy tenant. Open the draft with `nano kafka-events.yaml` and fill in three brokers (`replicas: 3` in the `kafka` section), a 2 GiB volume (`2Gi`), and three partitions and three replicas for the `orders` topic. Partitions let several consumers read the topic in parallel, and the replicas of a partition live on different brokers, so the topic stays available when one broker fails. So that events already acknowledged are not lost then, producers send them with `acks=all`, and the topic gets `min.insync.replicas: 2`. Send the order with `kubectl apply -f kafka-events.yaml`.',
+          'Вы работаете как `erin@example.org`, администратор тенанта academy. Откройте заготовку командой `nano kafka-events.yaml` и впишите три брокера (`replicas: 3` в разделе `kafka`), том 2 ГиБ (`2Gi`) и у топика `orders` три партиции и три реплики. Партиции позволяют читать топик нескольким потребителям параллельно, а реплики партиций лежат на разных брокерах, поэтому при выходе из строя одного брокера топик остаётся доступен. Чтобы при этом не пропали уже подтверждённые события, производители отправляют их с `acks=all`, а топику задают `min.insync.replicas: 2`: эта строка уже стоит в разделе `config` заготовки. Отправьте заказ командой `kubectl apply -f kafka-events.yaml`.',
+          'You work as `erin@example.org`, the administrator of the academy tenant. Open the draft with `nano kafka-events.yaml` and fill in three brokers (`replicas: 3` in the `kafka` section), a 2 GiB volume (`2Gi`), and three partitions and three replicas for the `orders` topic. Partitions let several consumers read the topic in parallel, and the replicas of a partition live on different brokers, so the topic stays available when one broker fails. So that events already acknowledged are not lost then, producers send them with `acks=all`, and the topic gets `min.insync.replicas: 2`: the draft already has this line in its `config` section. Send the order with `kubectl apply -f kafka-events.yaml`.',
         ),
         bi(
           'Пока Kafka разворачивается, выведите поды командой `kubectl get pods -n tenant-academy`: поды брокеров и поды контроллеров KRaft, которые хранят метаданные кластера, начинаются с `kafka-events-`. Следите за приложением командой `kubectl get kafkas.apps.cozystack.io -n tenant-academy events -w`, пока READY и WORKLOADS не станут True.',

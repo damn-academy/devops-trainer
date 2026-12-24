@@ -72,7 +72,7 @@ export const labFrontCluster = lesson({
     text(
       'why',
       'Кластер `front` заказан, и теперь в нём нужно запустить то, ради чего его заказывали: фронтенд сервиса заказов. Здесь команда работает так, как привыкла в любом кластере Kubernetes, а платформа обслуживает машины и control plane кластера и в работу команды не вмешивается. Лабораторная показывает, что из привычного теперь доступно и где по-прежнему проходит граница с кластером платформы.',
-      'The `front` Cluster is ordered, and now it has to run what it was ordered for: the frontend of the order service. Here the team works the way it is used to in any Kubernetes cluster, while the platform holds the cluster up from below and stays out of the team’s work. The lab shows which of the familiar things are now open to you and where the boundary with the platform cluster still runs.',
+      'The `front` cluster is ordered, and now it has to run what it was ordered for: the frontend of the order service. Here the team works the way it is used to in any Kubernetes cluster, while the platform holds the cluster up from below and stays out of the team’s work. The lab shows which of the familiar things are now open to you and where the boundary with the platform cluster still runs.',
       'hook',
     ),
     text(

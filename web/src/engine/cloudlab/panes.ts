@@ -180,7 +180,30 @@ export class Pane {
       if (e.altKey && /^[1-9]$/.test(e.key)) return this.prefixKey(e);
       return true;
     });
-    if (this.o.shell) this.term.onData((d) => this.input(d));
+    if (this.o.shell) {
+      // With screenReaderMode xterm 6 leaves text that arrives as an input event without a key press
+      // (insertText: a mobile keyboard, an input method, dictation, automation) and, on some systems,
+      // the result of a composition to the page: Cyrillic typed that way never reached the shell
+      // (persona round 24.12.2026). Such text is passed on here unless xterm already sent it.
+      // A key press is xterm's own (it reads the textarea after the keydown); text inserted with no key
+      // held is not, and goes to the shell here.
+      let sent = false;
+      let keyDown = false;
+      this.term.onData((d) => { sent = true; this.input(d); });
+      const ta = this.term.textarea;
+      ta?.addEventListener('keydown', () => { keyDown = true; }, true);
+      ta?.addEventListener('keyup', () => { keyDown = false; }, true);
+      ta?.addEventListener('blur', () => { keyDown = false; });
+      ta?.addEventListener('input', (ev) => {
+        const e = ev as InputEvent;
+        if (e.inputType === 'insertText' && e.data && !e.isComposing && !keyDown) this.input(e.data);
+      });
+      ta?.addEventListener('compositionstart', () => { sent = false; });
+      ta?.addEventListener('compositionend', (ev) => {
+        const data = (ev as CompositionEvent).data;
+        if (data) setTimeout(() => { if (!sent) this.input(data); sent = false; }, 30);
+      });
+    }
     this.refit();
     if (this.o.greeting) this.term.write(this.o.greeting);
     if (this.o.shell) {
