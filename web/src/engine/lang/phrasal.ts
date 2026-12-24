@@ -109,7 +109,7 @@ export function mountPhrasal(el: HTMLElement, p: PhrasalProps, ctx: WidgetCtx): 
     } else {
       const right = p.meanings.find((m) => m.id === v.meaning)!;
       note.className = 'lang-feedback lang-bad';
-      note.replaceChildren(t(S.phrasalNotHere), ' ', h('span', { lang: 'en' }, `“${v.verb}”: ${v.gloss}. The particle “${right.particle}” here means: ${right.meaning}.`));
+      note.replaceChildren(t(S.phrasalNotHere), ' ', h('span', { lang: 'en' }, `${v.verb}: ${v.gloss}.`), ' ', t(S.phrasalParticleHere), ' ', h('span', { lang: 'en' }, `${right.meaning}.`));
     }
     drawSort();
     maybeComplete();
@@ -150,7 +150,9 @@ export function mountPhrasal(el: HTMLElement, p: PhrasalProps, ctx: WidgetCtx): 
         const extraPronoun = r === 'wrong' && x.answers.some((a) => new RegExp(`^${a}\\s+(it|them|her|him)$`, 'i').test(typed.trim()));
         // A near miss earns one more try before the answer is shown, not endless ones.
         const limit = formOnly || noParticle || extraPronoun || otherVerb ? 3 : 2;
-        mark.textContent = r === 'typo' ? ` ${t(S.typo)}: ${x.answers[0]}` : r === 'wrong' ? (misses >= limit ? ` ${t(fmt(S.phrasalAnswer, { answer: x.answers[0] }))}` : ` ${t(extraPronoun ? S.phrasalPronoun : noParticle ? S.phrasalParticle : formOnly ? S.phrasalForm : otherVerb ? S.phrasalOtherVerb : S.phrasalTryAgain)}`) : ' ✓';
+        // After can, does or to the verb takes its base form: "sums up" there is not a tense question.
+        const afterModal = /\b(?:can|could|does|do|did|will|would|to|should|must|might|may)\s*$/i.test(before ?? '');
+        mark.textContent = r === 'typo' ? ` ${t(S.typo)}: ${x.answers[0]}` : r === 'wrong' ? (misses >= limit ? ` ${t(fmt(S.phrasalAnswer, { answer: x.answers[0] }))}` : ` ${t(extraPronoun ? S.phrasalPronoun : noParticle ? S.phrasalParticle : formOnly ? (afterModal ? S.phrasalBase : S.phrasalForm) : otherVerb ? S.phrasalOtherVerb : S.phrasalTryAgain)}`) : ' ✓';
         if (r !== 'wrong') { solved.add(i); saveDraft(`${key}.used`, [...solved]); input.readOnly = true; maybeComplete(); }
       };
       input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') go(); });

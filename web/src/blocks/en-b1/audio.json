@@ -2864,6 +2864,503 @@
           "text": "Hi, it's Ben from upstairs. There's a strange noise in the flat above mine. It can't be the neighbours, they're away this week. It might be a pipe. Could you call the landlord if you hear it too? Thanks."
         }
       ]
+    },
+    {
+      "id": "story-newcomer",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "On Monday a new colleague started in our office. Her name is Hana, and she's the person who will look after our orders while Rita is on holiday. Rita asked me to show her around, so I spent the whole morning explaining things."
+        },
+        {
+          "voice": "emma",
+          "text": "First I introduced her to the people she would work with. Marco, who runs the warehouse, is the man you call when an order is late. Sofia is the woman whose desk is next to the window. She knows everything about invoices. Then I showed Hana the printer that never works on Mondays, and the cupboard where we keep the paper."
+        },
+        {
+          "voice": "emma",
+          "text": "At lunch we went to the little café where most of us eat. Hana asked me what a rush order is. I explained that it's an order which a client needs very quickly, so we send it first. She wrote it down in a notebook that she carries everywhere."
+        },
+        {
+          "voice": "emma",
+          "text": "In the evening George invited some friends to his flat, which is just round the corner from mine, and we played a game that I love. One person explains a word without saying it, and the others guess. My word was umbrella. I said, \"It's a thing you open when it rains.\" Everybody guessed at once."
+        },
+        {
+          "voice": "emma",
+          "text": "Then it was George's turn. He said, \"It's a person whose job is to look after your teeth.\" \"A dentist!\" I shouted. By the end of the evening I realised that I'd spent the whole day explaining things, at work and at home."
+        }
+      ]
+    },
+    {
+      "id": "dict-m6-1",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "The woman who called this morning is our new client."
+        }
+      ]
+    },
+    {
+      "id": "dict-m6-2",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Is this the email that you sent me yesterday?"
+        }
+      ]
+    },
+    {
+      "id": "dict-m6-3",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Marco, who runs the warehouse, starts at seven."
+        }
+      ]
+    },
+    {
+      "id": "dict-m6-4",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "That's the colleague I was talking to."
+        }
+      ]
+    },
+    {
+      "id": "dict-m6-5",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "The bus was late again, which was really annoying."
+        }
+      ]
+    },
+    {
+      "id": "gaps-defining",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Nora, this is Luca, who runs the warehouse. He's the person you call when an order is late. The labels are in the cupboard where we keep the paper. The woman whose desk is by the window is Marta. And the printer that never works is the old one, which nobody uses now."
+        }
+      ]
+    },
+    {
+      "id": "shadow-m6-1",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "The colleague who runs the warehouse is Marco.",
+          "speed": 0.88,
+          "chunks": [
+            "The colleague who runs the warehouse",
+            "is Marco."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m6-2",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "Marco, who runs the warehouse, starts at seven.",
+          "speed": 0.88,
+          "chunks": [
+            "Marco,",
+            "who runs the warehouse,",
+            "starts at seven."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m6-3",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "Is this the email that you sent me?",
+          "speed": 0.88,
+          "chunks": [
+            "Is this the email",
+            "that you sent me?"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m6-4",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "That's the woman whose desk is by the window.",
+          "speed": 0.88,
+          "chunks": [
+            "That's the woman",
+            "whose desk is by the window."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m6-5",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "This is the café where we have lunch.",
+          "speed": 0.88,
+          "chunks": [
+            "This is the café",
+            "where we have lunch."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m6-6",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "He was late again, which annoyed everyone.",
+          "speed": 0.88,
+          "chunks": [
+            "He was late again,",
+            "which annoyed everyone."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m6-ph-1",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "If you don't know a word, look it up.",
+          "speed": 0.88,
+          "chunks": [
+            "If you don't know a word,",
+            "look it up."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m6-ph-2",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "What does ASAP stand for?",
+          "speed": 0.88,
+          "chunks": [
+            "What does",
+            "ASAP stand for?"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m6-ph-3",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Let me sum up the main points.",
+          "speed": 0.88,
+          "chunks": [
+            "Let me sum up",
+            "the main points."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dlg-m6-01",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.9,
+          "text": "Thanks for showing me around, George. Who's the man by the window?"
+        }
+      ]
+    },
+    {
+      "id": "dlg-m6-02",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "That's Luca, who runs the warehouse. He's the person you call when an order is late."
+        }
+      ]
+    },
+    {
+      "id": "dlg-m6-03",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.9,
+          "text": "OK. And what's this machine for?"
+        }
+      ]
+    },
+    {
+      "id": "dlg-m6-04",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "It's the machine that prints the labels for the boxes."
+        }
+      ]
+    },
+    {
+      "id": "dlg-m6-05",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.9,
+          "text": "Where do people usually have lunch?"
+        }
+      ]
+    },
+    {
+      "id": "dlg-m6-06",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "There's a small café round the corner where most of us go."
+        }
+      ]
+    },
+    {
+      "id": "dlg-m6-07",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.9,
+          "text": "I need to send an order today. Who should I ask?"
+        }
+      ]
+    },
+    {
+      "id": "dlg-m6-08",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "Ask Marta, whose team deals with all the orders."
+        }
+      ]
+    },
+    {
+      "id": "dlg-m6-09",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.9,
+          "text": "Great. Is this the form I need?"
+        }
+      ]
+    },
+    {
+      "id": "dlg-m6-10",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "Yes, it's the one Marta sent you this morning."
+        }
+      ]
+    },
+    {
+      "id": "dlg-m6-11",
+      "lines": [
+        {
+          "voice": "emma",
+          "speed": 0.9,
+          "text": "Thanks. One more thing: what's a rush order?"
+        }
+      ]
+    },
+    {
+      "id": "dlg-m6-12",
+      "lines": [
+        {
+          "voice": "george",
+          "speed": 0.9,
+          "text": "It's an order which a client needs very quickly, so we send it first."
+        }
+      ]
+    },
+    {
+      "id": "word-introduce",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "introduce. First I introduced her to the people she would work with."
+        }
+      ]
+    },
+    {
+      "id": "word-show-around",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "show around. Rita asked me to show her around."
+        }
+      ]
+    },
+    {
+      "id": "word-run",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "run. Marco, who runs the warehouse, is the man you call when an order is late."
+        }
+      ]
+    },
+    {
+      "id": "word-look-after",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "look after. She's the person who will look after our orders."
+        }
+      ]
+    },
+    {
+      "id": "word-invoice",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "invoice. She knows everything about invoices."
+        }
+      ]
+    },
+    {
+      "id": "word-cupboard",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "cupboard. I showed her the cupboard where we keep the paper."
+        }
+      ]
+    },
+    {
+      "id": "word-notebook",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "notebook. She wrote it down in a notebook that she carries everywhere."
+        }
+      ]
+    },
+    {
+      "id": "word-turn",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "turn. Then it was George's turn."
+        }
+      ]
+    },
+    {
+      "id": "word-dentist",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "dentist. A dentist is a person whose job is to look after your teeth."
+        }
+      ]
+    },
+    {
+      "id": "word-look-up",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "look up. If you don't know a word, look it up."
+        }
+      ]
+    },
+    {
+      "id": "word-make-up",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "make up. He made up a word that nobody knew."
+        }
+      ]
+    },
+    {
+      "id": "word-sum-up",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "sum up. Can you sum up the plan in two sentences?"
+        }
+      ]
+    },
+    {
+      "id": "word-stand-for",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "stand for. ASAP stands for as soon as possible."
+        }
+      ]
+    },
+    {
+      "id": "word-point-out",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "point out. Hana pointed out a mistake in the invoice."
+        }
+      ]
+    },
+    {
+      "id": "word-spell-out",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "spell out. Could you spell out what you need from me?"
+        }
+      ]
+    },
+    {
+      "id": "word-go-through",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "go through. Let's go through the steps together."
+        }
+      ]
+    },
+    {
+      "id": "lst-m6-1",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Hi Nora, it's George. Tomorrow you'll meet Paolo, who supplies our glass. He's the man you need to talk to about the new shades. And please don't use the printer that's next to the door. It hasn't worked for weeks. The one that works is in the kitchen. See you tomorrow."
+        }
+      ]
+    },
+    {
+      "id": "lst-m6-2",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "Hi, it's Emma. I'm at the market, and I can't find the shop you told me about. Is it the one whose owner sells cheese from the mountains, or the one where we bought bread last time? Call me back when you can. Thanks!"
+        }
+      ]
+    },
+    {
+      "id": "word-guess-game",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "guess. One person explains a word without saying it, and the others guess."
+        }
+      ]
     }
   ]
 }

@@ -478,11 +478,12 @@ describe('owner’s decision of 17.12.2026: B1 quiz explanations in the interfac
     const { LESSONS_M1, MODULE1_EXAM } = await import('../src/blocks/en-b1/lessons-m1');
     const { LESSONS_M3, MODULE3_EXAM } = await import('../src/blocks/en-b1/lessons-m3');
     const { LESSONS_M5, MODULE5_EXAM } = await import('../src/blocks/en-b1/lessons-m5');
+    const { LESSONS_M6, MODULE6_EXAM } = await import('../src/blocks/en-b1/lessons-m6');
     const m2 = await import('../src/blocks/en-b1/lessons');
     const items: { id: string; explain?: { ru: string; en: string }; options?: { why?: { ru: string; en: string } }[] }[] = [];
     const fromLessons = (ls: { sections: { kind: string; items?: unknown[] }[] }[]) => ls.forEach((l) => l.sections.forEach((s) => { if (s.kind === 'quiz') items.push(...(s.items as never[])); }));
-    [LESSONS, LESSONS_M1, LESSONS_M3, LESSONS_M4, LESSONS_M5].forEach((ls) => fromLessons(ls as never));
-    const exams = [MODULE1_EXAM, MODULE3_EXAM, MODULE4_EXAM, MODULE5_EXAM, ...Object.values(m2).filter((v) => (v as { tasks?: unknown }).tasks)];
+    [LESSONS, LESSONS_M1, LESSONS_M3, LESSONS_M4, LESSONS_M5, LESSONS_M6].forEach((ls) => fromLessons(ls as never));
+    const exams = [MODULE1_EXAM, MODULE3_EXAM, MODULE4_EXAM, MODULE5_EXAM, MODULE6_EXAM, ...Object.values(m2).filter((v) => (v as { tasks?: unknown }).tasks)];
     for (const e of exams as { tasks: { kind: string; item?: unknown }[] }[]) for (const x of e.tasks) if (x.kind === 'quiz') items.push(x.item as never);
     expect(items.length).toBeGreaterThan(140);
     const ids = new Set<string>();

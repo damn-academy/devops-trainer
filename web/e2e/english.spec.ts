@@ -37,7 +37,7 @@ for (const [label, width, lang] of [['desktop', 1366, 'ru'], ['phone', 390, 'ru'
       await expect(page.locator('.track-level.coming')).toHaveCount(5);
       await shot(page, `${label}-02-track`);
       await page.locator('a.course-card[href$="/course/en-b1"]').click();
-      await expect(page.locator('.course-module:not(.coming) a.course-card[href*="/lesson/"]')).toHaveCount(53);
+      await expect(page.locator('.course-module:not(.coming) a.course-card[href*="/lesson/"]')).toHaveCount(62);
       await shot(page, `${label}-03-course-b1`);
     });
 
@@ -319,5 +319,57 @@ test.describe('module 7', () => {
     await page.getByRole('button', { name: 'Экзамен', exact: true }).click();
     await expect(page.locator('.ex2-listen-how')).toHaveCount(2);
     await expect(page.locator('.au-player').first().getByRole('button', { name: 'Показать текст' })).toHaveCount(0);
+  });
+});
+
+// Module 6, "Defining things": the which-one model, the writing check and the module check.
+test.describe('module 6', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('dt.lang', 'ru'));
+    await page.setViewportSize({ width: 1366, height: 900 });
+  });
+
+  test('the dictation fails a missing comma and keeps a finished sentence after a reload', async ({ page }) => {
+    await page.goto('/#/lesson/en-b1.dictation-m6');
+    const card = page.locator('.lang-trainer .lang-card').first();
+    await card.locator('textarea').fill('The woman, who called this morning, is our new client.');
+    await card.getByRole('button', { name: 'Проверить' }).click();
+    await expect(card.locator('.lang-result')).toContainText('запятая');
+    await card.getByRole('button', { name: 'Ещё раз' }).click();
+    await card.locator('textarea').fill('The woman who called this morning is our new client.');
+    await card.getByRole('button', { name: 'Проверить' }).click();
+    await expect(card.getByRole('button', { name: 'Дальше' })).toBeVisible();
+    await page.reload();
+    const again = page.locator('.lang-trainer .lang-card').first();
+    await expect(again.locator('textarea')).toHaveValue('The woman who called this morning is our new client.');
+    await expect(again.getByRole('button', { name: 'Дальше' })).toBeVisible();
+  });
+
+  test('the which-one model starts with three candidates and narrows them to one with the clause', async ({ page }) => {
+    await page.goto('/#/lesson/en-b1.defining');
+    await expect(page.locator('.dx-caption').first()).toContainText('слушатель видит перед собой три коллеги');
+    // Before the relative word appears, the model asks which word joins the clause.
+    await page.locator('[data-dx-key="fwd"]').first().click();
+    await page.locator('[data-dx-key="ask-who"]').first().click();
+    await expect(page.locator('.dx-verdict.ok').first()).toBeVisible();
+    // After the answer the model shows the word; one more step, and the clause filters the group.
+    await expect(page.locator('.dx-caption').first()).toContainText('Чтобы сказать, какой именно');
+    await page.locator('[data-dx-key="fwd"]').first().click();
+    await expect(page.locator('.dx-caption').first()).toContainText('работает как сито');
+  });
+
+  test('the writing lesson flags that after a comma', async ({ page }) => {
+    await page.goto('/#/lesson/en-b1.writing-m6');
+    const write = page.locator('.lang-write');
+    await write.locator('textarea.lw-text').fill('Hi Tom! Here are a few things you need this week. Marta, that signs the orders, is our manager. Ines is the colleague whose office is next to the kitchen. She fixes the computers. The spare keys are in the grey cupboard by the door. The blue folder has the invoices that we must pay by Friday. Thanks a lot, and see you soon! Sam');
+    await write.getByRole('button', { name: 'Проверить текст' }).click();
+    await expect(write.locator('.lw-checks')).toContainText('Marta, that signs');
+  });
+
+  test('the module check has two listening questions and a required free answer', async ({ page }) => {
+    await page.goto('/#/exam/en-b1.m6.check');
+    await expect(page.locator('.ex2-honesty-write')).toBeVisible();
+    await page.getByRole('button', { name: 'Экзамен', exact: true }).click();
+    await expect(page.locator('.ex2-listen-how')).toHaveCount(2);
   });
 });
