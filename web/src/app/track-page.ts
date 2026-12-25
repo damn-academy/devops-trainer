@@ -24,7 +24,7 @@ const S = {
 export function policyLine(plan: InstructionPlan): Bi {
   if (plan.rules === 'ru') return bi('Объяснения идут по-русски, а английские термины стоят рядом.', 'Explanations in Russian, with the English terms alongside.');
   if (plan.russian === 'full') return bi('Правила даются по-английски, а рядом стоит полное объяснение по-русски.', 'Rules in simple English, with a full Russian explanation alongside.');
-  if (plan.russian === 'detail') return bi('Правила даются по-английски, а краткий пересказ по-русски открывается кнопкой «Подробнее».', 'Rules in simple English, with a short Russian summary under “More detail”.');
+  if (plan.russian === 'detail') return bi('Правила даются по-английски, а краткий пересказ по-русски открывается кнопкой «Кратко по-русски».', 'Rules in simple English, with a short Russian summary under “More detail”.');
   if (plan.russian === 'contrast') return bi('Всё идёт по-английски, а по-русски написаны только глоссарий и заметки о том, чем английский отличается от русского.', 'Explanations in English, with a glossary and notes on Russian.');
   return bi('Весь курс идёт по-английски.', 'Explanations in English only.');
 }

@@ -14,6 +14,7 @@ import { LESSONS_M3, MODULE3_EXAM } from '../src/blocks/en-b1/lessons-m3';
 import { LESSONS_M4 } from '../src/blocks/en-b1/lessons-m4';
 import { LESSONS_M5 } from '../src/blocks/en-b1/lessons-m5';
 import { LESSONS_M7 } from '../src/blocks/en-b1/lessons-m7';
+import { LESSONS_M9 } from '../src/blocks/en-b1/lessons-m9';
 import { LESSONS_M8 } from '../src/blocks/en-b1/lessons-m8';
 import { LESSONS_M6 } from '../src/blocks/en-b1/lessons-m6';
 import { DIALOGUE_M1, NEWCOMER_SCENARIO } from '../src/blocks/en-b1/data-m1';
@@ -59,9 +60,9 @@ describe('the languages shelf and the track kind', () => {
     expect(el.querySelector('a.course-card')?.getAttribute('href')).toBe(localHref('#/course/en-b1'));
   });
 
-  it('renders the B1 course with modules 1 to 8 and the other modules coming', () => {
+  it('renders the B1 course with modules 1 to 9 and the other modules coming', () => {
     const el = coursePage('en-b1').el;
-    expect([...el.querySelectorAll('a.course-card')].filter((a) => a.getAttribute('href')?.includes('/lesson/'))).toHaveLength(LESSONS_M1.length + 9 + LESSONS_M3.length + LESSONS_M4.length + LESSONS_M5.length + LESSONS_M6.length + LESSONS_M7.length + LESSONS_M8.length);
+    expect([...el.querySelectorAll('a.course-card')].filter((a) => a.getAttribute('href')?.includes('/lesson/'))).toHaveLength(LESSONS_M1.length + 9 + LESSONS_M3.length + LESSONS_M4.length + LESSONS_M5.length + LESSONS_M6.length + LESSONS_M7.length + LESSONS_M8.length + LESSONS_M9.length);
     // Each module ends with its check, which counts towards the certificate.
     expect(el.querySelector('a[href*="en-b1.m1.check"]')).not.toBeNull();
     expect(el.querySelector('a[href*="en-b1.m2.check"]')).not.toBeNull();
@@ -71,8 +72,9 @@ describe('the languages shelf and the track kind', () => {
     expect(el.querySelector('a[href*="en-b1.m6.check"]')).not.toBeNull();
     expect(el.querySelector('a[href*="en-b1.m7.check"]')).not.toBeNull();
     expect(el.querySelector('a[href*="en-b1.m8.check"]')).not.toBeNull();
+    expect(el.querySelector('a[href*="en-b1.m9.check"]')).not.toBeNull();
     expect(el.querySelector('a[href*="en-b1.m2.check"]')?.textContent).not.toMatch(/машин|machine/);
-    expect(el.querySelectorAll('.course-module.coming')).toHaveLength(2);
+    expect(el.querySelectorAll('.course-module.coming')).toHaveLength(1);
     expect(el.querySelector('nav.crumbs a')?.getAttribute('href')).toBe(localHref('#/track/english'));
   });
 });

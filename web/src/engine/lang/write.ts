@@ -39,6 +39,8 @@ export interface WriteTask {
   rubric: Rubric;
   /** The words and phrasal verbs of the module that count in the vocabulary criterion: shown to the learner and sent to the grader. */
   words?: string[];
+  /** A text the field starts with when there is no draft: the text to correct in a correction task. */
+  start?: string;
 }
 
 export interface WriteCheck {
@@ -65,13 +67,14 @@ export function slipMessage(r: ReplyVerdict): string | null {
   if (r.deduction) return t(fmt(S[r.deduction.kind], { phrase: r.deduction.phrase }));
   if (r.relative) return t(fmt(S[r.relative.kind], { phrase: r.relative.phrase }));
   if (r.pattern) return t(fmt(S[r.pattern.kind], { phrase: r.pattern.phrase }));
+  if (r.articles) return t(fmt(S[r.articles.kind], { phrase: r.articles.phrase }));
   return null;
 }
 
 /** The learner's words a known slip was found in, without the rule that fixes it. */
 export function slipPhrase(r: ReplyVerdict): string | null {
   if (r.ok) return null;
-  return r.bareVerb ?? r.presentFor ?? r.sinceLength ?? r.perfectDated ?? r.missingBe ?? r.conditional?.phrase ?? r.reported?.phrase ?? r.deduction?.phrase ?? r.relative?.phrase ?? r.pattern?.phrase ?? null;
+  return r.bareVerb ?? r.presentFor ?? r.sinceLength ?? r.perfectDated ?? r.missingBe ?? r.conditional?.phrase ?? r.reported?.phrase ?? r.deduction?.phrase ?? r.relative?.phrase ?? r.pattern?.phrase ?? r.articles?.phrase ?? null;
 }
 
 /**
@@ -80,10 +83,14 @@ export function slipPhrase(r: ReplyVerdict): string | null {
  * only: the message of the practice mode gives the right form, which is a hint the
  * check promises not to give (persona Denis, round of module 6, 24.12.2026).
  */
+const plain = (x: string) => ` ${x.toLowerCase().replace(/[’']/g, "'").replace(/[^\p{L}\p{N}'… ]+/gu, ' ').replace(/\s+/g, ' ').trim()} `;
+
 export function checkWrite(task: WriteTask, text: string, exam = false): WriteCheck {
   const message = (r: ReplyVerdict) => {
     if (!exam) return slipMessage(r);
     const phrase = slipPhrase(r);
+    // In a correction task a quote of a mistake still left from the given text would point at what to correct.
+    if (phrase && task.start && plain(task.start).includes(plain(phrase))) return t(S.writeSlipExamLeft);
     return phrase ? t(fmt(S.writeSlipExam, { phrase })) : null;
   };
   const n = words(text).length;
@@ -184,7 +191,7 @@ export function mountWriting(host: HTMLElement, task: WriteTask, o: WritingOptio
   const service = o.service ?? ai();
   const language = lang() === 'ru' ? 'ru' : 'en';
   const area = h('textarea.lang-input.lw-text', { rows: 9, lang: 'en', spellcheck: 'true', 'aria-label': t(S.writeField) }) as HTMLTextAreaElement;
-  area.value = loadDraft<string>(o.draftKey, '');
+  area.value = loadDraft<string>(o.draftKey, task.start ?? '');
   const counter = h('span.small.muted', { 'aria-live': 'polite' });
   const count = () => { counter.textContent = t(fmt(S.writeCount, { n: words(area.value).length, min: task.minWords, max: task.maxWords })); };
   count();

@@ -6,6 +6,7 @@
 
 import { deductionSlip, type DeductionSlip } from './deduction';
 import { patternSlip, type PatternSlip } from './patterns';
+import { articleSlip, type ArticleSlip } from './articles';
 
 /** Lowercase, curly quotes to straight ones, collapsed spaces. */
 export function normalise(s: string): string {
@@ -280,6 +281,15 @@ export function checkGap(typed: string, answer: string, variants: readonly strin
     return wa.length === wx.length && wa.some((w, i) => w !== wx[i] && (TRAPS.some((pair) => pair.includes(w) && pair.includes(wx[i])) || (REL_WORDS.includes(w) && REL_WORDS.includes(wx[i]))));
   };
   if ([answer, ...variants].some(trap)) return 'wrong';
+  // An article left out, added or swapped ("a hour" for "an hour", "in the park" for "in park") is the mistake
+  // the task is about, not a spelling slip, even when it is a letter or two in a long answer.
+  const ARTICLES = new Set(['a', 'an', 'the']);
+  const articleOnly = (a: string) => {
+    const wa = words(a).filter(Boolean), wx = x.split(' ').filter(Boolean);
+    const bareA = wa.filter((w) => !ARTICLES.has(w)).join(' '), bareX = wx.filter((w) => !ARTICLES.has(w)).join(' ');
+    return wa.join(' ') !== wx.join(' ') && bareA === bareX;
+  };
+  if ([answer, ...variants].some(articleOnly)) return 'wrong';
   // A lost or added negation ("can be" for "can't be") or maybe for may be is the opposite meaning or
   // another word, not a spelling slip, even when only a letter or two differ.
   const negative = (w: string) => /\b(\w+n't|not|never|cannot|cant|couldnt|wouldnt|shouldnt|mustnt|mightnt|isnt|arent|wasnt|werent|dont|doesnt|didnt|wont|havent|hasnt|hadnt)\b/.test(normalise(w));
@@ -311,7 +321,7 @@ export interface ReplyUnit {
 
 export type ReplyVerdict =
   | { ok: true; missing: ReplyUnit[]; near?: false }
-  | { ok: false; missing: ReplyUnit[]; bareVerb?: string; presentFor?: string; sinceLength?: string; perfectDated?: string; missingBe?: string; conditional?: ConditionalSlip; reported?: ReportedSlip; deduction?: DeductionSlip; relative?: RelativeSlip; pattern?: PatternSlip; near: boolean };
+  | { ok: false; missing: ReplyUnit[]; bareVerb?: string; presentFor?: string; sinceLength?: string; perfectDated?: string; missingBe?: string; conditional?: ConditionalSlip; reported?: ReportedSlip; deduction?: DeductionSlip; relative?: RelativeSlip; pattern?: PatternSlip; articles?: ArticleSlip; near: boolean };
 
 /**
  * Which tense slip a dialogue watches for: `past` (a story about the past,
@@ -330,6 +340,9 @@ export type ReplyVerdict =
  * impossible, can for a guess about one case, a past form or to after the
  * modal, be with a past time, maybe for may be.
  *
+ * `articles` (articles in depth) flags the slips of articles.ts: a singular
+ * countable noun with no article, a before an uncountable noun, the with
+ * things in general and the in set phrases (go to the bed, by the bus);
  * `relative` (defining things) flags the pronoun repeated inside a relative
  * clause ("the book which I bought it"), which or what after a person ("the
  * man which", "the thing what"), who after a thing, that after a comma and
@@ -341,7 +354,7 @@ export type ReplyVerdict =
  * you, to after make and let, and a bare verb after a preposition ("before
  * leave", "look forward to hear").
  */
-export type TenseWatch = 'past' | 'perfect' | 'passive' | 'conditional' | 'reported' | 'deduction' | 'relative' | 'pattern' | 'none';
+export type TenseWatch = 'past' | 'perfect' | 'passive' | 'conditional' | 'reported' | 'deduction' | 'relative' | 'pattern' | 'articles' | 'none';
 
 /** Verbs a B1 story often needs in the past; after a subject their bare form is a tense slip. */
 const STORY_VERBS = ['start', 'miss', 'take', 'find', 'arrive', 'walk', 'sit', 'get', 'go', 'come', 'see', 'give', 'leave', 'stay', 'decide', 'realise', 'realize', 'happen', 'begin', 'catch', 'lose', 'forget', 'book', 'wait'];
@@ -641,11 +654,12 @@ export function checkReply(reply: string, units: readonly ReplyUnit[], watch: Te
   const deduction = watch === 'deduction' ? deductionSlip(reply) : null;
   const relative = watch === 'relative' ? relativeSlip(reply) : null;
   const pattern = watch === 'pattern' ? patternSlip(reply) : null;
-  if (!missing.length && !bareVerb && !presentFor && !sinceLength && !perfectDated && !missingBe && !conditional && !reported && !deduction && !relative && !pattern) return { ok: true, missing };
+  const articles = watch === 'articles' ? articleSlip(reply) : null;
+  if (!missing.length && !bareVerb && !presentFor && !sinceLength && !perfectDated && !missingBe && !conditional && !reported && !deduction && !relative && !pattern && !articles) return { ok: true, missing };
   // Near: every unit but one is there and nothing is broken; the drill then shows the model gently.
-  const broken = Boolean(bareVerb || presentFor || sinceLength || perfectDated || missingBe || conditional || reported || deduction || relative || pattern);
+  const broken = Boolean(bareVerb || presentFor || sinceLength || perfectDated || missingBe || conditional || reported || deduction || relative || pattern || articles);
   const q = (x: string | null) => (x ? quoteFromReply(reply, x) : undefined);
-  return { ok: false, missing, bareVerb: bareVerb ?? undefined, presentFor: q(presentFor), sinceLength: q(sinceLength), perfectDated: q(perfectDated), missingBe: q(missingBe), conditional: conditional ? { ...conditional, phrase: conditional.phrase.split(' … ').map((part) => quoteFromReply(reply, part)).join(' … ') } : undefined, reported: reported ? { ...reported, phrase: quoteFromReply(reply, reported.phrase) } : undefined, deduction: deduction ? { ...deduction, phrase: quoteFromReply(reply, deduction.phrase) } : undefined, relative: relative ? { ...relative, phrase: quoteFromReply(reply, relative.phrase.replace(/[.,!?;:]/g, ' ')) } : undefined, pattern: pattern ? { ...pattern, phrase: quoteFromReply(reply, pattern.phrase) } : undefined, near: !broken && missing.length === 1 && units.length > 1 };
+  return { ok: false, missing, bareVerb: bareVerb ?? undefined, presentFor: q(presentFor), sinceLength: q(sinceLength), perfectDated: q(perfectDated), missingBe: q(missingBe), conditional: conditional ? { ...conditional, phrase: conditional.phrase.split(' … ').map((part) => quoteFromReply(reply, part)).join(' … ') } : undefined, reported: reported ? { ...reported, phrase: quoteFromReply(reply, reported.phrase) } : undefined, deduction: deduction ? { ...deduction, phrase: quoteFromReply(reply, deduction.phrase) } : undefined, relative: relative ? { ...relative, phrase: quoteFromReply(reply, relative.phrase.replace(/[.,!?;:]/g, ' ')) } : undefined, pattern: pattern ? { ...pattern, phrase: quoteFromReply(reply, pattern.phrase) } : undefined, articles: articles ? { ...articles, phrase: articles.phrase.split(' … ').map((part) => quoteFromReply(reply, part)).join(' … ') } : undefined, near: !broken && missing.length === 1 && units.length > 1 };
 }
 
 /** A typed answer with accepted variants: exact, a typo (counts, with a spelling note), or wrong. */
@@ -683,8 +697,8 @@ export function fadePrompt(model: string, keys: readonly string[], round: number
  * modules 6 and 7, 24.12.2026).
  */
 export type GapMiss =
-  | { kind: 'slip'; slip: { family: 'deduction' | 'relative' | 'conditional' | 'reported' | 'pattern'; kind: string; phrase: string } }
-  | { kind: 'negationNeeded' | 'negationExtra' | 'missingWord' | 'extraWord' | 'form' | 'soundsLike' | 'other' };
+  | { kind: 'slip'; slip: { family: 'deduction' | 'relative' | 'conditional' | 'reported' | 'pattern' | 'articles'; kind: string; phrase: string } }
+  | { kind: 'negationNeeded' | 'negationExtra' | 'articleLeftOut' | 'articleExtra' | 'articleOther' | 'missingWord' | 'extraWord' | 'form' | 'soundsLike' | 'other' };
 
 const NEGATIVE = /\b(\w+n't|not|never|cannot|cant|couldnt|wouldnt|shouldnt|mustnt|mightnt|isnt|arent|wasnt|werent|dont|doesnt|didnt|wont|havent|hasnt|hadnt)\b/;
 const gapWords = (w: string) => normalise(w).replace(/[.,!?;:]+$/, '').replace(/\bcan ?not\b/g, "can't").split(' ').filter(Boolean);
@@ -702,6 +716,18 @@ export function gapMiss(typed: string, answer: string, variants: readonly string
   // "it can't be" is not a guess built with the wrong modal, it says the opposite.
   if (neg(best) && !neg(x)) return { kind: 'negationNeeded' };
   if (!neg(best) && neg(x)) return { kind: 'negationExtra' };
+  // Only the articles differ: the note says whether one is left out, added or the wrong one, and the hint explains which is right.
+  const ART = new Set(['a', 'an', 'the']);
+  // A dash (or 0, x, "no article") is typed for no article: an article for a dash is extra, a dash for an article leaves it out.
+  const ZERO = new Set(['–', '-', '—', '0', 'x', 'no article', 'nothing', 'none']);
+  const zero = (w: string[]) => w.length > 0 && ZERO.has(w.join(' '));
+  if (zero(x) && best.length === 1 && ART.has(best[0])) return { kind: 'articleLeftOut' };
+  if (zero(best) && x.length === 1 && ART.has(x[0])) return { kind: 'articleExtra' };
+  if (zero(best) || zero(x)) { if (accepted.map(gapWords).some(zero) && x.length === 1 && ART.has(x[0])) return { kind: 'articleExtra' }; }
+  if (x.join(' ') !== best.join(' ') && x.filter((w) => !ART.has(w)).join(' ') === best.filter((w) => !ART.has(w)).join(' ')) {
+    const nx = x.filter((w) => ART.has(w)).length, nb = best.filter((w) => ART.has(w)).length;
+    return { kind: nx < nb ? 'articleLeftOut' : nx > nb ? 'articleExtra' : 'articleOther' };
+  }
   // A slip the detectors know, in the sentence as the learner made it; one the right answer would show too is the detector's, not the learner's.
   const sentence = (fill: string) => `${before} ${fill} ${after}`.replace(/\s+/g, ' ').trim();
   const detect = (text: string) => {
@@ -710,6 +736,7 @@ export function gapMiss(typed: string, answer: string, variants: readonly string
     const c = conditionalSlip(text); if (c) return { family: 'conditional' as const, kind: c.kind, phrase: c.phrase };
     const p = reportedSlip(text); if (p) return { family: 'reported' as const, kind: p.kind, phrase: p.phrase };
     const v = patternSlip(text); if (v) return { family: 'pattern' as const, kind: v.kind, phrase: v.phrase };
+    const a = articleSlip(text); if (a) return { family: 'articles' as const, kind: a.kind, phrase: a.phrase };
     return null;
   };
   const slip = typed.trim() ? detect(sentence(typed)) : null;

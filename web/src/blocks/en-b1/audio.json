@@ -3866,6 +3866,511 @@
           "text": "try out. I'd like to try out the new climbing wall."
         }
       ]
+    },
+    {
+      "id": "story-arm",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "Last Monday started like any other day. I took the children to school, went to work and had a sandwich for lunch at my desk. Then, at about two, my phone rang. It was the school: my son Leo had fallen off the climbing frame in the playground, and his teacher was taking him to hospital."
+        },
+        {
+          "voice": "emma",
+          "text": "I left work at once and took a taxi to the hospital. Leo was sitting in a small room with a nurse, and he was very pale. His arm was broken, so the doctors decided to keep him in hospital for the night. Nurses are always busy, but the nurse who looked after Leo found time to bring him a sandwich and a comic."
+        },
+        {
+          "voice": "emma",
+          "text": "I stayed with him until nine. Then I went home, because my daughter Mia was at home with a neighbour. Mia was worried. “Will Leo go to school tomorrow?” she asked. “No,” I said. “He'll stay in bed for a few days. But you'll go to school, and I'll go to work.”"
+        },
+        {
+          "voice": "emma",
+          "text": "The next morning I went to the school to collect Leo's books and to thank the teacher who had helped him. The head teacher gave me a cup of tea and a long list of homework. “Don't worry,” she said. “Children heal fast. He'll be back in a week.”"
+        },
+        {
+          "voice": "emma",
+          "text": "On Wednesday Leo came out of hospital with a bright blue cast on his arm. Now everybody at school wants to write their name on it, and Leo says a broken arm is the best thing that has ever happened to him. Life is strange like that."
+        }
+      ]
+    },
+    {
+      "id": "word-playground",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "playground. Leo had fallen off the climbing frame in the playground."
+        }
+      ]
+    },
+    {
+      "id": "word-at-once",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "at once. I left work at once and took a taxi to the hospital."
+        }
+      ]
+    },
+    {
+      "id": "word-pale",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "pale. Leo was sitting with a nurse, and he was very pale."
+        }
+      ]
+    },
+    {
+      "id": "word-broken",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "broken. His arm was broken, so the doctors kept him in hospital."
+        }
+      ]
+    },
+    {
+      "id": "word-nurse",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "nurse. Nurses are always busy."
+        }
+      ]
+    },
+    {
+      "id": "word-worried",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "worried. Mia was worried about her brother."
+        }
+      ]
+    },
+    {
+      "id": "word-collect",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "collect. I went to the school to collect Leo's books."
+        }
+      ]
+    },
+    {
+      "id": "word-homework",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "homework. The head teacher gave me a long list of homework."
+        }
+      ]
+    },
+    {
+      "id": "word-heal",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "heal. Children heal fast."
+        }
+      ]
+    },
+    {
+      "id": "word-cast",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "cast. Leo came out of hospital with a bright blue cast on his arm."
+        }
+      ]
+    },
+    {
+      "id": "word-go-over",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "go over. Could you go over my email before I send it?"
+        }
+      ]
+    },
+    {
+      "id": "word-cross-out",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "cross out. If a word is wrong, cross it out and write the right one above it."
+        }
+      ]
+    },
+    {
+      "id": "word-leave-out",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "leave out. You left out “the” before “station”."
+        }
+      ]
+    },
+    {
+      "id": "word-cut-out",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "cut out. The note is too long, so let's cut out the last paragraph."
+        }
+      ]
+    },
+    {
+      "id": "word-put-in",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "put in. Put in “a” before “question”."
+        }
+      ]
+    },
+    {
+      "id": "word-read-out",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "read out. Can you read out your answer, please?"
+        }
+      ]
+    },
+    {
+      "id": "word-sort-out",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "sort out. We can sort out the problem with the booking before lunch."
+        }
+      ]
+    },
+    {
+      "id": "word-mix-up",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "mix up. I always mix up “a” and “the” when I write fast."
+        }
+      ]
+    },
+    {
+      "id": "dict-m9-1",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "She has been in hospital since Monday."
+        }
+      ]
+    },
+    {
+      "id": "dict-m9-2",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "I left my umbrella on the bus."
+        }
+      ]
+    },
+    {
+      "id": "dict-m9-3",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "We waited an hour at the airport."
+        }
+      ]
+    },
+    {
+      "id": "dict-m9-4",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "Children usually love animals."
+        }
+      ]
+    },
+    {
+      "id": "dict-m9-5",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "There's a printer next to the kitchen."
+        }
+      ]
+    },
+    {
+      "id": "gaps-articles",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "Hi Tom, it's Clare. Leo is still in hospital, so I'm working from home today. Could you take the report to the meeting at ten? There's a copy on my desk, next to an old blue lamp. And please call me after lunch."
+        }
+      ]
+    },
+    {
+      "id": "shadow-m9-1",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "She's an engineer at a big company.",
+          "speed": 0.88,
+          "chunks": [
+            "She's an engineer",
+            "at a big company."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m9-2",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "I'll see you at the station.",
+          "speed": 0.88,
+          "chunks": [
+            "I'll see you",
+            "at the station."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m9-3",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "The office is at the end of the street.",
+          "speed": 0.88,
+          "chunks": [
+            "The office is",
+            "at the end of the street."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m9-4",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "We went home by bus.",
+          "speed": 0.88,
+          "chunks": [
+            "We went home",
+            "by bus."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m9-5",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "My brother is still in hospital.",
+          "speed": 0.88,
+          "chunks": [
+            "My brother is",
+            "still in hospital."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m9-6",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "It's the best café in town.",
+          "speed": 0.88,
+          "chunks": [
+            "It's the best café",
+            "in town."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m9-ph-1",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Could you go over my email?",
+          "speed": 0.88,
+          "chunks": [
+            "Could you go over",
+            "my email?"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m9-ph-2",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Just cross it out and write it again.",
+          "speed": 0.88,
+          "chunks": [
+            "Just cross it out",
+            "and write it again."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m9-ph-3",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "I always mix them up when I write fast.",
+          "speed": 0.88,
+          "chunks": [
+            "I always mix them up",
+            "when I write fast."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dlg-m9-01",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "Morning, George! Are you coming to the office today?",
+          "speed": 0.9
+        }
+      ]
+    },
+    {
+      "id": "dlg-m9-02",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Not today, I'm afraid. My daughter is ill, so I'm working from home.",
+          "speed": 0.9
+        }
+      ]
+    },
+    {
+      "id": "dlg-m9-03",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "Oh no. Is she all right?",
+          "speed": 0.9
+        }
+      ]
+    },
+    {
+      "id": "dlg-m9-04",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "She's in bed with a cold. She'll be back at school on Monday.",
+          "speed": 0.9
+        }
+      ]
+    },
+    {
+      "id": "dlg-m9-05",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "Good. Listen, have you seen the new client's email?",
+          "speed": 0.9
+        }
+      ]
+    },
+    {
+      "id": "dlg-m9-06",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Yes, I read it last night. They want a meeting next week.",
+          "speed": 0.9
+        }
+      ]
+    },
+    {
+      "id": "dlg-m9-07",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "Can you book a room for Tuesday?",
+          "speed": 0.9
+        }
+      ]
+    },
+    {
+      "id": "dlg-m9-08",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Sure. I'll book the big room on the second floor. It has a projector.",
+          "speed": 0.9
+        }
+      ]
+    },
+    {
+      "id": "dlg-m9-09",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "Great. Should we order lunch for them?",
+          "speed": 0.9
+        }
+      ]
+    },
+    {
+      "id": "dlg-m9-10",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Yes, let's. Clients always like sandwiches, and there's a good café near the station.",
+          "speed": 0.9
+        }
+      ]
+    },
+    {
+      "id": "dlg-m9-11",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "Lovely. By the way, how's your dad? Is he still in hospital?",
+          "speed": 0.9
+        }
+      ]
+    },
+    {
+      "id": "dlg-m9-12",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "No, he came out of hospital on Friday. He's at home now, and he's going back to work next week.",
+          "speed": 0.9
+        }
+      ]
+    },
+    {
+      "id": "lst-m9-1",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "Hi, it's Clare. I'm sorry, but I won't be at work today. My son is still in hospital, and the doctors want to talk to me at eleven. I'm going to the hospital now, and I'll work from home this afternoon. I'll answer my emails after lunch. Thanks!"
+        }
+      ]
+    },
+    {
+      "id": "lst-m9-2",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Hi, it's Sam from reception. A parcel came for you this morning. It was too big for reception, so I've put it in the kitchen, on the table by the window. Oh, and there's a letter from a client too. I've put that on your desk. See you later!"
+        }
+      ]
     }
   ]
 }

@@ -160,7 +160,10 @@ export function mountDictation(el: HTMLElement, p: DictationProps, ctx: WidgetCt
       player = mountPlayer(playerHost, { course: p.course, clip: item.clip, transcript: 'shown' });
       if (index < p.items.length - 1) next.hidden = false;
       else {
-        const top = dictationTally(p.items, attempts, { commas: p.commas }).slice(0, 3);
+        // The dictation trains the ear, so spelling slips give way to what was misheard.
+        const tally = dictationTally(p.items, attempts, { commas: p.commas });
+        const ear = tally.filter((r) => r.kind !== 'spelling');
+        const top = (ear.length ? ear : tally).slice(0, 3);
         if (top.length) result.append(h('p.small.lang-tally', {}, t(fmt(S.dictationTally, { list: top.map((r) => `${t(LABEL[r.kind]).toLowerCase()} (${r.tries}): ${r.words.slice(0, 4).join(', ')}`).join('; ') }))));
         result.append(h('p.lang-good', {}, t(S.dictationAll)));
         ctx.complete();
@@ -192,8 +195,9 @@ export function mountDictation(el: HTMLElement, p: DictationProps, ctx: WidgetCt
       const spelled = r.ops.filter((o) => o.kind === 'spelling').length;
       const done = r.passed || heard || tries >= 2;
       cleanTry = r.passed && !r.counts.punctuation;
-      // An extra word (They let us to leave) is a mistake too, so it costs a point and the sentence never shows as all right.
+      // An extra word (They let us to leave, an added the) is a mistake too, so it costs a point and the sentence never shows as all right.
       const score = Math.max(0, right + spelled - r.counts.extra);
+      const extra = r.counts.extra;
       // The second try is reviewed against the first: what got better, and what is still to hear.
       const compare = tries === 2 && first ? h('p.small', {}, t(fmt(S.attempts, { a: first.right, b: score, total })),
         (() => {
@@ -211,7 +215,8 @@ export function mountDictation(el: HTMLElement, p: DictationProps, ctx: WidgetCt
       result.replaceChildren(
         r.passed && !r.counts.punctuation ? h('p.lang-good', {}, t(S.dictationPerfect))
           : heard && spelled ? h('p.lang-good', {}, t(S.dictationHeard))
-          : h('p', {}, t(fmt(S.dictationSummary, { right: score, total }))),
+          // An extra word (an added the) is the mistake some modules teach, so a full count of right words does not hide it.
+          : h('p', {}, t(fmt(S.dictationSummary, { right: score, total })), ...(extra ? [' ', t(fmt(S.dictationExtra, { n: extra }))] : [])),
         ...(compare ? [compare] : []),
         done && !r.passed ? renderReview(r.ops) : renderOps(r.ops, done),
       );

@@ -37,7 +37,7 @@ for (const [label, width, lang] of [['desktop', 1366, 'ru'], ['phone', 390, 'ru'
       await expect(page.locator('.track-level.coming')).toHaveCount(5);
       await shot(page, `${label}-02-track`);
       await page.locator('a.course-card[href$="/course/en-b1"]').click();
-      await expect(page.locator('.course-module:not(.coming) a.course-card[href*="/lesson/"]')).toHaveCount(72);
+      await expect(page.locator('.course-module:not(.coming) a.course-card[href*="/lesson/"]')).toHaveCount(81);
       await shot(page, `${label}-03-course-b1`);
     });
 
@@ -291,6 +291,49 @@ test.describe('module 4, round of 17.12.2026', () => {
     await write.locator('textarea.lw-text').fill('If I could live anywhere for a year, I would live in Lisbon because I love the light, the river and the old streets. I would walk a lot, learn Portuguese and work from a small café every morning. I would miss my friends and my family, and I wish I had more holidays in my normal life. If my boss agrees, I will work from Lisbon for one week next spring.');
     await write.getByRole('button', { name: 'Проверить текст' }).click();
     await expect(write.locator('.lw-checks')).not.toContainText('will стоит в части с if');
+  });
+});
+
+// Module 9, "Articles in depth": the two-heads model, the gap note for an article and the writing check.
+test.describe('module 9', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('dt.lang', 'ru'));
+    await page.setViewportSize({ width: 1366, height: 900 });
+  });
+
+  test('the two-heads model starts with the speaker and asks which article goes before a new thing', async ({ page }) => {
+    await page.goto('/#/lesson/en-b1.a-or-the');
+    const dx = page.locator('section.dx').first();
+    await dx.scrollIntoViewIfNeeded();
+    await dx.locator('[data-dx-key="play"]').click();
+    const ask = dx.locator('.dx-ask');
+    await expect(ask).toBeVisible({ timeout: 60_000 });
+    await expect(ask).toContainText('a');
+  });
+
+  test('the gap note says when only the article is wrong', async ({ page }) => {
+    await page.goto('/#/lesson/en-b1.a-or-the');
+    const box = page.locator('.lang-trainer').filter({ has: page.locator('.lang-gaps') }).first();
+    await box.scrollIntoViewIfNeeded();
+    await box.locator('input.lang-gap').first().fill('the');
+    await box.getByRole('button', { name: 'Проверить', exact: true }).click();
+    await expect(box).toContainText('нужен другой артикль');
+    await expect(box).toContainText('Сэм ещё не знает об этой лампе');
+  });
+
+  test('the writing check names a missing article in the corrected note', async ({ page }) => {
+    await page.goto('/#/lesson/en-b1.writing-m9');
+    const write = page.locator('.lang-write');
+    await write.locator('textarea.lw-text').fill('Welcome to Brightside! Our office is on the third floor of an old building near the station. Most of us come to work by bike, and there is a bike rack behind the building. The kitchen is next to the meeting room. The coffee there is free, but please wash your cup. Lunch is at one, and on Fridays we eat together in the park across the road. If you have a question, ask Sam at reception. He is a very friendly person and he knows everything. We have got new printer, and it is by the window.');
+    await write.getByRole('button', { name: 'Проверить текст' }).click();
+    await expect(write.locator('.lw-checks')).toContainText('нет артикля');
+  });
+
+  test('the module check has two listening questions without a transcript', async ({ page }) => {
+    await page.goto('/#/exam/en-b1.m9.check');
+    await page.getByRole('button', { name: 'Экзамен', exact: true }).click();
+    await expect(page.locator('.ex2-listen-how')).toHaveCount(2);
+    await expect(page.locator('.au-player').first().getByRole('button', { name: 'Показать текст' })).toHaveCount(0);
   });
 });
 
