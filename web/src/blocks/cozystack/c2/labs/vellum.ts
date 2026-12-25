@@ -1,0 +1,105 @@
+// The tenant tree of the course C2 and the helpers its labs share. The
+// company Vellum holds the subtree tenant-vellum under tenant-root (C2-DESIGN
+// «Среда лабораторных»); its children are the team Orders, the team Analytics
+// and the external customer Nordline with its own child dev. The quotas follow
+// goldens/1.8.0/stand-c2-2026-12-24/01-tenant-tree-quotas.txt, where the root
+// of the company was c2rec and the customer acme: c2rec 44 CPU, 100Gi, 600Gi;
+// orders 4/8Gi/40Gi; analytics 2/4Gi/20Gi without load balancers; acme
+// 6/12Gi/60Gi with its own host; dev 2/4Gi/20Gi and ten pods. A lab continues
+// the tree the learner left in earlier labs: `prepare` creates what is missing.
+
+import { bi, t } from '../../../../core/i18n';
+import type { AppFact, CozyFacts, LabSetup, TenantFact } from '../../../../engine/cozystack-kw/lab-types';
+
+export const VELLUM = 'tenant-vellum';
+export const ORDERS_NS = 'tenant-vellum-orders';
+export const ANALYTICS_NS = 'tenant-vellum-analytics';
+export const NORDLINE = 'tenant-vellum-nordline';
+export const NORDLINE_DEV = 'tenant-vellum-nordline-dev';
+
+const tenant = (ns: string, name: string, body: string) => `apiVersion: apps.cozystack.io/v1alpha1
+kind: Tenant
+metadata:
+  name: ${name}
+  namespace: ${ns}
+spec:
+${body}`;
+
+export const TENANT_VELLUM = tenant('tenant-root', 'vellum', `  resourceQuotas:
+    cpu: "44"
+    memory: 100Gi
+    storage: 600Gi
+`);
+export const TENANT_ORDERS = tenant(VELLUM, 'orders', `  resourceQuotas:
+    cpu: "4"
+    memory: 8Gi
+    storage: 40Gi
+`);
+export const TENANT_ANALYTICS = tenant(VELLUM, 'analytics', `  resourceQuotas:
+    cpu: "2"
+    memory: 4Gi
+    storage: 20Gi
+    services.loadbalancers: "0"
+`);
+export const TENANT_NORDLINE = tenant(VELLUM, 'nordline', `  host: nordline.example.net
+  resourceQuotas:
+    cpu: "6"
+    memory: 12Gi
+    storage: 60Gi
+`);
+export const TENANT_NORDLINE_DEV = tenant(NORDLINE, 'dev', `  resourceQuotas:
+    cpu: "2"
+    memory: 4Gi
+    storage: 20Gi
+    pods: "10"
+`);
+
+/** The database of the team Orders (C2-DESIGN «Модуль 1»: tenant orders with Postgres orders). */
+export const POSTGRES_ORDERS = `apiVersion: apps.cozystack.io/v1alpha1
+kind: Postgres
+metadata:
+  name: orders
+  namespace: ${ORDERS_NS}
+spec:
+  replicas: 2
+  size: 1Gi
+  resourcesPreset: t1.micro
+`;
+
+/** The tree of modules 1 and 2: vellum with orders. */
+export const TREE_BASE = [TENANT_VELLUM, TENANT_ORDERS];
+/** The tree the lab of module 2 leaves: vellum with orders, analytics and nordline, and nordline's dev. */
+export const TREE_FULL = [TENANT_VELLUM, TENANT_ORDERS, TENANT_ANALYTICS, TENANT_NORDLINE, TENANT_NORDLINE_DEV];
+
+export const appIn = (c: CozyFacts, kind: string, name: string, ns: string): AppFact | undefined => c.apps.find((a) => a.kind === kind && a.name === name && a.ns === ns);
+export const tenantFact = (c: CozyFacts, namespace: string): TenantFact | undefined => c.tenants.find((x) => x.namespace === namespace);
+export const ready = (a: AppFact | undefined) => a?.ready?.status === 'True';
+
+/** CPU of a quantity in cores: "6" → 6, "500m" → 0.5. */
+export const cores = (q: unknown): number => { const s = String(q ?? '').trim(); return s.endsWith('m') ? Number(s.slice(0, -1)) / 1000 : Number(s); };
+
+/** The JSON of `kubectl get <x> -o json` as the platform administrator, or undefined. */
+export async function getJson(p: LabSetup, ...args: string[]): Promise<Record<string, any> | undefined> {
+  const r = await p.kubectl(['get', ...args, '-o', 'json']);
+  if (r.code !== 0) return undefined;
+  try { return JSON.parse(r.stdout); } catch { return undefined; }
+}
+
+const cond = (o: Record<string, any> | undefined, type: string) => (o?.status?.conditions ?? []).find((c: { type: string }) => c.type === type)?.status;
+
+/** Waits until an application of apps.cozystack.io is Ready. */
+export async function untilAppReady(p: LabSetup, plural: string, name: string, ns: string, timeoutMs?: number): Promise<void> {
+  await p.until(t(bi(`приложение ${name} становится готовым`, `application ${name} is getting ready`)), async () => cond(await getJson(p, `${plural}.apps.cozystack.io`, '-n', ns, name), 'Ready') === 'True', timeoutMs);
+}
+
+/** Creates a manifest as the platform administrator unless its object exists. */
+export async function createMissing(p: LabSetup, manifest: string): Promise<void> {
+  const r = await p.kubectl(['create', '--save-config', '-f', '-'], manifest);
+  if (r.code !== 0 && !/AlreadyExists|already exists/.test(r.stderr)) throw new Error(r.stderr || r.stdout);
+}
+
+/** Typed facts as `who` (any when omitted) whose line matches and whose output has each of `out`. */
+export const typedBy = (c: CozyFacts, line: RegExp, out: (string | RegExp)[] = [], who?: string) => c.typed.filter((x) => (!who || x.who === who) && line.test(x.line) && out.every((o) => (typeof o === 'string' ? x.out.includes(o) : o.test(x.out))));
+
+/** Typed facts since the lab was prepared (CozyStepFacts.since), so that an earlier lab's command does not count. */
+export const sinceStart = (c: CozyFacts, since = 0) => c.typed.filter((x) => x.at >= since);
