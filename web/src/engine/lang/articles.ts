@@ -51,12 +51,15 @@ export function articleSlip(reply: string): ArticleSlip | null {
   const own = reply.replace(/["“«][^"”»]*["”»]/g, ' ').replace(/(^|\s)[–—-](?=\s|$)/g, ' ');
   for (const st of sentences(own)) {
     // "an advice", "a good news", "an information": uncountable nouns take no a or an. "A piece of advice" has piece as its noun.
+    // "In bed with cold", "I have cold": the illness is a countable noun, a cold. "Cold water", "it is cold" are other words.
+    const cold = st.match(/\b(?:with|have|has|had|got)\s+(?:bad\s+|heavy\s+|terrible\s+)?cold(?=\s*(?:[.,!?;:]|$)|\s+(?:and|but|so|because|today|now|again|this|last)\b)/);
+    if (cold) return { kind: 'articleMissing', phrase: clean(cold[0]) };
     const un = st.match(new RegExp(String.raw`\b(?:a|an)\s+${MOD}(?:${words(UNCOUNT)})${FOLLOW}`));
     if (un) return { kind: 'articleUncount', phrase: clean(un[0]) };
     // "Go to the bed", "I go to the work", "by the bus", "have the breakfast": the set phrases of places, transport and meals.
     // Every such phrase of the sentence is named, so "by the bus" does not hide "by the car" after it.
     const fixed = [
-      /\b(?:go|goes|went|going|gone|come|comes|came|coming|get|gets|got|getting)\s+to\s+the\s+(?:bed|work|home)(?=\s*(?:[.,!?;:]|$)|\s+(?:but|at|by|on|in|early|late|now|today|tonight|after|before|until|so|because|again|for|with|every|last|yesterday|then)\b)/g,
+      /\b(?:go|goes|went|going|gone|come|comes|came|coming|get|gets|got|getting)(?:\s+back)?\s+to\s+the\s+(?:bed|work|home)(?=\s*(?:[.,!?;:]|$)|\s+(?:but|at|by|on|in|early|late|now|today|tonight|after|before|until|so|because|again|for|with|every|last|next|this|tomorrow|yesterday|then)\b)/g,
       /\b(?:at|from)\s+the\s+(?:work|home)(?=\s*(?:[.,!?;:]|$)|\s+(?:and|but|today|every|on|in|at|until|so|because|now|yet|all|late|early|again|tonight)\b)/g,
       /(?<=\b(?:go|goes|went|going|come|comes|came|travel|travels|travelled|traveled|get|gets|got)\s+(?:\w+\s+){0,2}?)by\s+the\s+(?:bus|train|car|bike|taxi|plane|tram|underground|metro)(?=\s*(?:[.,!?;:]|$)|\s+(?:and|but|because|to|every|in|on|at|from|so|today|now)\b)/g,
       /\b(?:have|has|had|having|eat|eats|ate|eating)\s+the\s+(?:breakfast|lunch|dinner|supper)(?=\s*(?:[.,!?;:]|$)|\s+(?:together|every|early|late|today|now|so|because)\b|\s+at\s+(?:one|two|twelve|noon|\d))/g,

@@ -66,7 +66,7 @@ export const PHRASAL_WORDS_M9: LexItem[] = [
 export const PHRASAL_SENTENCES_M9: { text: string; answers: string[] }[] = [
   { text: 'Could you ___ my report before I send it to the client?', answers: ['go over'] },
   { text: 'This line is wrong. Just ___ the whole line and write it again.', answers: ['cross out'] },
-  { text: 'Oh no, I ___ the most important word in the email!', answers: ['left out'] },
+  { text: 'Oh no, I ___ the most important word in the email!', answers: ['left out', 'have left out', '’ve left out', "'ve left out"] },
   { text: 'The text is too long. Let’s ___ the second paragraph.', answers: ['cut out', 'leave out'] },
   { text: 'An article is missing here: you need to ___ “the” before “station”.', answers: ['put in'] },
   { text: 'Can you ___ the new rules so that everyone can hear them?', answers: ['read out'] },
@@ -106,7 +106,7 @@ export const DIALOGUE_M9: DialogueLine[] = [
   ] },
   { clip: 'dlg-m9-11', speaker: 'marta', text: 'Lovely. By the way, how’s your dad? Is he still in hospital?' },
   { clip: 'dlg-m9-12', speaker: 'george', text: 'No, he came out of hospital on Friday. He’s at home now, and he’s going back to work next week.', keys: ['came out', 'hospital', 'Friday', 'at home'], units: [
-    u('больница без артикля для пациента: out of hospital или home from hospital', 'hospital with no article for a patient: out of hospital or home from hospital', [/\b(out of|home from|left|leave) hospital\b/]),
+    u('больница без артикля для пациента: out of hospital или home from hospital (в американском английском out of the hospital)', 'hospital with no article for a patient: out of hospital or home from hospital (American English: out of the hospital)', [/\b(out of|home from|left|leave) (the )?hospital\b/]),
     u('дом без артикля: at home', 'home with no article: at home', [/\bat home\b|\bhome now\b|\bis home\b|\bback home\b/]),
   ] },
 ];

@@ -319,3 +319,14 @@ describe('module 9 persona Denis', () => {
     expect(c.slips.join(' ')).not.toMatch(/in building/);
   });
 });
+
+describe('module 9 persona Kamila', () => {
+  it('flags going back to the work', () => {
+    expect(articleSlip('He is going back to the work next week.')?.kind).toBe('articleFixed');
+  });
+  it('wants a cold, not cold, in the dialogue', () => {
+    expect(articleSlip('She is in bed with cold. She will be back on Monday.')?.kind).toBe('articleMissing');
+    expect(articleSlip('She is in bed with a cold.')).toBeNull();
+    expect(articleSlip('I wash my face with cold water.')).toBeNull();
+  });
+});

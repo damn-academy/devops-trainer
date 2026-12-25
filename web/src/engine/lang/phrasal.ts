@@ -148,11 +148,14 @@ export function mountPhrasal(el: HTMLElement, p: PhrasalProps, ctx: WidgetCtx): 
         const noParticle = r === 'wrong' && tw.length >= 1 && x.answers.some((a) => { const aw = a.toLowerCase().split(' '); return aw.length > tw.length && aw.slice(0, tw.length).join(' ') === tw.join(' '); });
         // The verb and particle are right, but a pronoun follows although the sentence already has its object (turned down it the offer).
         const extraPronoun = r === 'wrong' && x.answers.some((a) => new RegExp(`^${a}\\s+(it|them|her|him)$`, 'i').test(typed.trim()));
+        // The answer has a pronoun between verb and particle (sort it out), and the learner left it out or put it after the particle, in any form of the verb.
+        const pronounOf = (a: string) => a.toLowerCase().match(/^(\S+) (it|them|her|him|me|us) (\S+)$/);
+        const lostPronoun = r === 'wrong' && x.answers.some((a) => { const m = pronounOf(a); if (!m) return false; const tv = tw.filter((w) => w !== m[2]); return tv.length === 2 && tv[1] === m[3] && (tv[0] === m[1] || verbForm(m[1], tv[0]) || m[1].slice(0, 3) === tv[0].slice(0, 3)); });
         // A near miss earns one more try before the answer is shown, not endless ones.
-        const limit = formOnly || noParticle || extraPronoun || otherVerb ? 3 : 2;
+        const limit = formOnly || noParticle || extraPronoun || otherVerb || lostPronoun ? 3 : 2;
         // After can, does or to the verb takes its base form: "sums up" there is not a tense question.
         const afterModal = /\b(?:can|could|does|do|did|will|would|to|should|must|might|may)\s*$/i.test(before ?? '');
-        mark.textContent = r === 'typo' ? ` ${t(S.typo)}: ${x.answers[0]}` : r === 'wrong' ? (misses >= limit ? ` ${t(fmt(S.phrasalAnswer, { answer: x.answers[0] }))}` : ` ${t(extraPronoun ? S.phrasalPronoun : noParticle ? S.phrasalParticle : formOnly ? (afterModal ? S.phrasalBase : S.phrasalForm) : otherVerb ? S.phrasalOtherVerb : S.phrasalTryAgain)}`) : ' ✓';
+        mark.textContent = r === 'typo' ? ` ${t(S.typo)}: ${x.answers[0]}` : r === 'wrong' ? (misses >= limit ? ` ${t(fmt(S.phrasalAnswer, { answer: x.answers[0] }))}` : ` ${t(lostPronoun ? S.phrasalPronounInside : extraPronoun ? S.phrasalPronoun : noParticle ? S.phrasalParticle : formOnly ? (afterModal ? S.phrasalBase : S.phrasalForm) : otherVerb ? S.phrasalOtherVerb : S.phrasalTryAgain)}`) : ' ✓';
         if (r !== 'wrong') { solved.add(i); saveDraft(`${key}.used`, [...solved]); input.readOnly = true; maybeComplete(); }
       };
       input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') go(); });

@@ -1225,7 +1225,7 @@ export const QUIZ_RU_M9: QuizRu = {
   'ph9.1': [
     'С местоимением частица встаёт после него: cross it out.',
     'Mix up значит «перепутать», а зачеркнуть предложение — cross it out.',
-    'Местоимение встаёт между глаголом и частицей: cross it out.',
+    'Cross out значит «зачеркнуть то, что написано»: cross it out and write it again.',
   ],
   'ph9.2': [
     'Go over не разделяется никогда: go over it.',

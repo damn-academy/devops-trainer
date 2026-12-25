@@ -108,6 +108,7 @@ export const S = {
   pickVerbFirst: bi('Сначала выберите глагол вверху, а потом нажмите на значение.', 'First choose a verb at the top, then press a meaning.'),
   phrasalTryAgain: bi('Это не тот глагол или не та форма. Подумайте, какое значение придаёт глаголу частица, и попробуйте ещё раз.', 'That is not the right verb, or not the right form. Think about what the particle adds to the verb, and try again.'),
   phrasalNotHere: bi('Не сюда.', 'Not here.'),
+  phrasalPronounInside: bi('Глагол и частица верные, но здесь нужно местоимение, и оно встаёт между глаголом и частицей: sort it out, mix them up.', 'The verb and particle are right, but this needs a pronoun, and it goes between the verb and the particle: sort it out, mix them up.'),
   phrasalPronoun: bi('Глагол и частица верные, но дополнение в предложении уже есть, поэтому местоимение после частицы не нужно.', 'The verb and the particle are right, but the sentence already has its object, so no pronoun is needed after the particle.'),
   phrasalOtherVerb: bi('Частица верная, но глагол другой. Так тоже говорят, но здесь нужен один из глаголов урока с этой частицей.', 'The particle is right, but the verb is different. People say that too, but here you need one of the lesson’s verbs with this particle.'),
   phrasalParticle: bi('Глагол верный, но без частицы он значит другое. Допишите частицу.', 'The verb is right, but without its particle it means something else. Add the particle.'),
