@@ -18,8 +18,8 @@ export const INSTANCE_LOAD_QUIZ: QuizItem[] = [
     bi('У тенанта квота 12\u00a0процессоров, лимиты заняты на 4858m, а под etcd кластера получает отказ квоты. Почему?', 'A tenant has a quota of 12 CPUs, limits are taken at 4858m, and the cluster’s etcd pod is refused by the quota. Why?'),
     options(
       [bi('Кончились не лимиты, а запросы: квота запросов — 1200m, и служебные поды заняли почти всё', 'Not the limits ran out but the requests: the request quota is 1200m, and system pods took nearly all of it'), bi('Квота в 12\u00a0процессоров даёт 1200m запросов. Служебные поды кластера задают свои запросы сами, и в сумме их запросы составили почти четверть лимитов, а не десятую часть.', 'A quota of 12 CPUs gives 1200m of requests. The cluster’s system pods set their own requests, and together their requests came to nearly a quarter of the limits, not a tenth.')],
-      [bi('etcd требует отдельной квоты', 'etcd needs a separate quota'), bi('Отдельной квоты для etcd нет, а отказ называет `tenant-quota` и `requests.cpu`.', 'There is no separate quota for etcd: the refusal names `tenant-quota` and `requests.cpu`.')],
-      [bi('На узлах кончился процессор', 'The nodes ran out of CPU'), bi('Отказ пришёл от квоты тенанта при создании пода, до скедулера.', 'The refusal came from the tenant quota when the pod was created, before the scheduler.')],
+      [bi('etcd кластера требует отдельной квоты, которую тенанту не выдали при заказе', 'The cluster’s etcd needs a separate quota that the tenant was not given with the order'), bi('Отдельной квоты для etcd нет, а отказ называет `tenant-quota` и `requests.cpu`.', 'There is no separate quota for etcd: the refusal names `tenant-quota` and `requests.cpu`.')],
+      [bi('На узлах платформы кончился процессор, и скедулеру некуда поставить под', 'The platform’s nodes ran out of CPU, and the scheduler has nowhere to put the pod'), bi('Отказ пришёл от квоты тенанта при создании пода, до скедулера.', 'The refusal came from the tenant quota when the pod was created, before the scheduler.')],
     ),
     ['cozy.allocation-ratio', 'cozy.tenant-quota'],
   ),

@@ -44,7 +44,7 @@ export const M7_FINAL_QUIZ: QuizItem[] = [
     options(
       [bi('С HelmRelease `keycloak`: он не готов первым, а два других, скорее всего, ждут его', 'With the HelmRelease `keycloak`: it went not ready first, and the other two most likely wait for it'), bi('Самое раннее из новых оповещений — кандидат в корень, а сообщения двух других HelmRelease покажут, ждут ли они зависимость. Фон из 209 предупреждений и старые строки к ночному сбою не относятся.', 'The earliest of the new alerts is the candidate root, and the messages of the other two HelmReleases show whether they wait for a dependency. The background of 209 warnings and the old lines have nothing to do with the night’s failure.')],
       [bi('С двухсот девяти `HelmReleaseSuspended`, потому что их больше всего', 'With the two hundred and nine `HelmReleaseSuspended`: there are the most of them'), bi('Это фон, который горел и днём. Число строк не говорит о срочности.', 'This is background that was firing during the day as well. The number of lines says nothing about urgency.')],
-      [bi('С `Watchdog`, потому что у него важность major', 'With `Watchdog`: its severity is major'), bi('`Watchdog` горит всегда и доказывает, что оповещения доходят.', '`Watchdog` always fires and proves that alerts get through.')],
+      [bi('С `Watchdog`, потому что у него важность major и он горит дольше всех остальных', 'With `Watchdog`: its severity is major and it has been firing longer than any other'), bi('`Watchdog` горит всегда и доказывает, что оповещения доходят.', '`Watchdog` always fires and proves that alerts get through.')],
     ),
     ['cozy.alert-background', 'cozy.root-alert'],
   ),
