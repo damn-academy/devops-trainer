@@ -53,9 +53,9 @@ export const S = {
   gapMiss: {
     negationNeeded: bi('Здесь нужен противоположный смысл: в ответе должно быть отрицание (not или n’t).', 'The meaning here is the opposite: the answer needs a negative (not or n’t).'),
     negationExtra: bi('Отрицание здесь не нужно: по смыслу предложение утвердительное.', 'This one needs no negative: the sentence is positive in meaning.'),
-    articleLeftOut: bi('Слова верные, но здесь пропущен артикль.', 'The words are right, but an article is missing here.'),
-    articleExtra: bi('Слова верные, но артикль здесь не нужен.', 'The words are right, but this needs no article.'),
-    articleOther: bi('Слова верные, но здесь нужен другой артикль.', 'The words are right, but this needs a different article.'),
+    articleLeftOut: bi('Здесь пропущен артикль.', 'An article is missing here.'),
+    articleExtra: bi('Артикль здесь не нужен.', 'This needs no article.'),
+    articleOther: bi('Здесь нужен другой артикль.', 'This needs a different article.'),
     missingWord: bi('В ответе не хватает слова.', 'A word is missing from the answer.'),
     extraWord: bi('В ответе лишнее слово.', 'The answer has an extra word.'),
     form: bi('Слово верное, но нужна другая его форма.', 'The word is right, but it needs another form.'),

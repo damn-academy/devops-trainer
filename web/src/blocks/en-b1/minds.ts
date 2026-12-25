@@ -73,7 +73,7 @@ export const MINDS: Record<MindCase, Record<MindSetting, Example>> = {
   },
   general: {
     work: { scene: bi('Вы обсуждаете с коллегой, чем угостить клиентов на встрече.', 'You and a colleague decide what food to order for a meeting with clients.'), thing: 'clients (all of them)', noun: 'clients', says: 'Clients always like sandwiches.', article: 'zero', then: 'The clients who came on Tuesday loved them.', thenArticle: 'the', theGeneral: 'The clients always like sandwiches.', huh: 'Which clients?' },
-    home: { scene: bi('Клэр думает о том, как Лео радуется гипсу на руке.', 'Clare thinks about how happy Leo is with the cast on his arm.'), thing: 'life (in general)', noun: 'life', says: 'Life is strange like that.', article: 'zero', then: 'The life of a ten-year-old is full of surprises.', thenArticle: 'the', theGeneral: 'The life is strange like that.', huh: 'Whose life?' },
+    home: { scene: bi('Клэр думает о том, как Лео радуется гипсу на руке.', 'Clare thinks about how happy Leo is with the cast on his arm.'), thing: 'life (in general)', noun: 'life', says: 'Life is strange like that.', article: 'zero', then: 'The life of a child is full of surprises.', thenArticle: 'the', theGeneral: 'The life is strange like that.', huh: 'Whose life?' },
   },
   stuff: {
     work: { scene: bi('Вы просите опытного коллегу помочь с новой программой.', 'You ask an experienced colleague for help with new software.'), thing: 'advice', noun: 'advice', says: 'I need advice about the new software.', article: 'zero', then: 'Thanks, the advice was really useful.', thenArticle: 'the', aStuff: 'I need an advice about the new software.' },
@@ -148,9 +148,10 @@ export function runMinds(p: Params, broken: Set<string>): Frame<MState>[] {
     }
     frames.push({ id: 'said', focus: 'sentence', caption: bi(`Предложение готово: ${q(ex.says)} Перед ${ex.thing} нет ни a, ни the, потому что речь о назначении места, а не о здании или предмете.`, `The sentence is ready: “${ex.says}” There is no a and no the before ${ex.thing}, because it is about what the place is for, not the building or the thing.`), state: st('said', shared, ex.says, { article: 'zero' }) });
     gate('purpose', false, bi(`Теперь другая фраза: ${q(ex.then!)} Здесь ${s === 'work' ? 'Клэр идёт в школу не учиться, а за учебниками' : 'речь о самой кровати как о предмете, а не о сне'}. Ответ на первый вопрос «нет», и существительное идёт к обычным вопросам.`, `Now another sentence: “${ex.then}” Here ${s === 'work' ? 'Clare goes to the school not to learn but to collect books' : 'it is about the bed itself as a thing, not about sleep'}. The answer to the first question is no, so the noun goes on to the usual questions.`), shared);
-    gate('known', true, bi(`Слушатель знает, о каком предмете речь? Да: ${s === 'work' ? 'слушатель понимает, что речь о школе, где учится сын Клэр' : 'речь о кровати Лео, в которую он только что лёг'}. Поэтому нужен the.`, `Does the listener know which one? Yes: ${s === 'work' ? 'the listener understands it is the school where Clare’s son studies' : 'it is Leo’s bed, the one he has just gone to'}. So the.`), shared);
-    frames.push({ id: 'then', focus: 'sentence', caption: bi(`Вторая фраза готова: ${q(ex.then!)} Одно и то же слово получает артикль или остаётся без него в зависимости от того, говорят ли о назначении места или о самом здании и предмете.`, `The second sentence is ready: “${ex.then}” The same word takes an article or none, depending on whether you mean what the place is for or the building or thing itself.`), state: st('then', shared, ex.then!, { article: 'the' }) });
-    frames.push({ id: 'done', focus: 'stamp', caption: bi(`Итог: когда место служит тому, для чего оно существует, перед ${ex.noun} артикль не ставят, а когда речь о самом здании или предмете, ставят the.`, `In short: ${ex.thing} for what it is for takes no article; ${ex.thing} as a building or a thing takes the.`), state: st('done', shared, ex.then!, { article: 'the' }) });
+    const known = [s === 'work' ? 'Leo’s school' : 'Leo’s bed'];
+    gate('known', true, bi(`Слушатель знает, о каком предмете речь? Да: ${s === 'work' ? 'слушатель понимает, что речь о школе, где учится сын Клэр' : 'речь о кровати Лео, в которую он только что лёг'}. Это знание появилось в облачке слушателя, поэтому нужен the.`, `Does the listener know which one? Yes: ${s === 'work' ? 'the listener understands it is the school where Clare’s son studies' : 'it is Leo’s bed, the one he has just gone to'}. It is now in the listener’s bubble, so the.`), known);
+    frames.push({ id: 'then', focus: 'sentence', caption: bi(`Вторая фраза готова: ${q(ex.then!)} Одно и то же слово получает артикль или остаётся без него в зависимости от того, говорят ли о назначении места или о самом здании и предмете.`, `The second sentence is ready: “${ex.then}” The same word takes an article or none, depending on whether you mean what the place is for or the building or thing itself.`), state: st('then', known, ex.then!, { article: 'the' }) });
+    frames.push({ id: 'done', focus: 'stamp', caption: bi(`Итог: когда место служит тому, для чего оно существует, перед ${ex.noun} артикль не ставят, а когда речь о самом здании или предмете, ставят the.`, `In short: ${ex.thing} for what it is for takes no article; ${ex.thing} as a building or a thing takes the.`), state: st('done', known, ex.then!, { article: 'the' }) });
     return frames;
   }
 
@@ -189,9 +190,9 @@ export function runMinds(p: Params, broken: Set<string>): Frame<MState>[] {
     ? bi(`Третий вопрос: это один предмет, который можно посчитать? Да: ${s === 'work' ? 'принтер' : 'собака'} — один предмет, и его можно посчитать. Поэтому a, а перед гласным звуком an.`, `The third question: is it one thing you can count? Yes: it is one ${ex.noun}, and you can count it. So a, or an before a vowel sound.`)
     : c === 'general'
       ? bi(`Третий вопрос: это один предмет, который можно посчитать? Нет: ${s === 'home' ? 'life здесь неисчисляемое, как жизнь вообще' : 'clients стоит во множественном числе'}. Значит, артикль не нужен.`, `The third question: is it one thing you can count? No: ${s === 'home' ? 'life here is uncountable, life in general' : 'clients is plural'}. So there is no article.`)
-      : bi(`Третий вопрос: это один предмет, который можно посчитать? Нет: ${plain} — неисчисляемое существительное, «одного ${s === 'work' ? 'совета' : 'хлеба'}» в английском не бывает. Значит, a не ставят.`, `The third question: is it one thing you can count? No: ${plain} is uncountable; English has no “one ${plain}”. So there is no a.`), []);
+      : bi(`Третий вопрос: это один предмет, который можно посчитать? Нет: ${plain} — неисчисляемое существительное, и a перед ним не ставят; если нужно посчитать, говорят ${s === 'work' ? 'a piece of advice' : 'a loaf of bread'}. Значит, артикля нет.`, `The third question: is it one thing you can count? No: ${plain} is uncountable, so it never takes a; to count it, say ${s === 'work' ? 'a piece of advice' : 'a loaf of bread'}. So there is no article.`), []);
   if (broken.has('drop') && c === 'first') {
-    stop('b-drop', ex.drop!, bi(`В русском языке артиклей нет, и существительное хочется сказать без артикля: ${q(ex.drop!)} Но исчисляемое существительное в единственном числе в английском не стоит без артикля, а слушатель, услышав a, понимает: это что-то новое для него.`, `Many learners whose language has no articles leave the article out: “${ex.drop}” But in English one countable noun never stands alone, and a tells the listener: this is something new for you.`), ex.says, { heard: [] });
+    stop('b-drop', ex.drop!, bi(`В русском языке артиклей нет, и существительное хочется сказать без артикля: ${q(ex.drop!)} Но исчисляемое существительное в единственном числе в английском не стоит без артикля. Слушатель поймёт фразу, но она прозвучит неряшливо, и он не услышит сигнала, который даёт a: «это для тебя новое».`, `Many learners whose language has no articles leave the article out: “${ex.drop}” But in English one countable noun never stands alone. The listener will understand, but the sentence sounds careless, and it loses the signal that a gives: “this is new for you”.`), ex.says, { heard: [] });
     return frames;
   }
   if (broken.has('a-stuff') && c === 'stuff') {
@@ -206,7 +207,8 @@ export function runMinds(p: Params, broken: Set<string>): Frame<MState>[] {
       : bi(`Предложение готово: ${q(ex.says)} Теперь и слушатель знает, о ${s === 'work' ? 'каком совете' : 'каком хлебе'} речь.`, `The sentence is ready: “${ex.says}” Now the listener knows what you mean too.`),
   state: st('said', heard1, ex.says, { article: ex.article }) });
   if (ex.then) {
-    const heard2 = c === 'general' ? [ex.then.replace(/ (loved them|is full of surprises)\.$/, '')] : heard1;
+    // A short name of the particular ones, so that it fits one card on a phone too.
+    const heard2 = c === 'general' ? [s === 'work' ? 'the clients from Tuesday' : 'the life of a child'] : heard1;
     frames.push({ id: 'then', focus: 'sentence', caption: c === 'general'
       ? bi(`А теперь о чём-то определённом: ${q(ex.then)} Слова после существительного уточняют, о ком или о чём речь, слушатель это понимает, и поэтому нужен the.`, `Now about particular ones: “${ex.then}” The words after the noun say which, the listener knows it, so the.`)
       : bi(`Вы говорите о том же второй раз: ${q(ex.then)} Ответ на второй вопрос теперь «да», потому что предмет уже есть в голове слушателя, и поэтому нужен the.`, `You mention the same thing again: “${ex.then}” The answer to the second question is yes now, because the listener’s head holds it, so the.`),
@@ -241,11 +243,11 @@ const knobs: Knob[] = [
 const asks: Ask[] = [
   {
     id: 'first-a',
-    prompt: bi('Слушатель ещё ничего не знает об этом предмете, и предмет один. Какое слово встанет перед существительным?', 'The listener knows nothing about this thing yet, and it is one thing. Which word goes before the noun?'),
+    prompt: bi('Посмотрите на облачко слушателя и на само существительное. Какое слово встанет перед ним?', 'Look at the listener’s bubble and at the noun itself. Which word goes before it?'),
     options: [
-      { id: 'a', text: bi('a: это новое для слушателя', 'a: it is new for the listener') },
-      { id: 'the', text: bi('the: вы ведь знаете, о чём говорите', 'the: you know what you mean') },
-      { id: 'zero', text: bi('ничего, как по-русски', 'nothing, as in many languages') },
+      { id: 'a', text: bi('a', 'a') },
+      { id: 'the', text: bi('the', 'the') },
+      { id: 'zero', text: bi('ничего', 'nothing') },
     ],
     trigger: (ch, p) => ch.kind === 'frame' && ch.id === 'gate-one' && (p.case ?? 'first') === 'first',
     resolve: () => 'a',
@@ -253,9 +255,9 @@ const asks: Ask[] = [
   },
   {
     id: 'general-zero',
-    prompt: bi('Вы говорите обо всех сразу, о том, что верно вообще. Что встанет перед существительным?', 'You are talking about all of them, about what is true in general. What goes before the noun?'),
+    prompt: bi('Посмотрите на фразу, которую вы собираетесь сказать. Что встанет перед существительным?', 'Look at the sentence you are about to say. What goes before the noun?'),
     options: [
-      { id: 'the', text: bi('the, чтобы показать, о чём речь', 'the, to show what you mean') },
+      { id: 'the', text: bi('the', 'the') },
       { id: 'zero', text: bi('ничего', 'nothing') },
       { id: 'a', text: bi('a', 'a') },
     ],
@@ -265,11 +267,11 @@ const asks: Ask[] = [
   },
   {
     id: 'place-zero',
-    prompt: bi('Человек идёт в это место ради того, для чего оно существует. Что встанет перед словом, которое называет место?', 'Someone goes to this place for what it is for. What goes before the word for the place?'),
+    prompt: bi('Посмотрите, зачем человек идёт в это место. Что встанет перед словом, которое называет место?', 'Look at why the person goes to this place. What goes before the word for the place?'),
     options: [
-      { id: 'the', text: bi('the: место всем известно', 'the: everyone knows the place') },
-      { id: 'a', text: bi('a: одно из многих', 'a: one of many') },
-      { id: 'zero', text: bi('ничего: go to school, go to bed', 'nothing: go to school, go to bed') },
+      { id: 'the', text: bi('the', 'the') },
+      { id: 'a', text: bi('a', 'a') },
+      { id: 'zero', text: bi('ничего', 'nothing') },
     ],
     trigger: (ch, p) => ch.kind === 'frame' && ch.id === 'gate-purpose' && p.case === 'place',
     resolve: () => 'zero',
@@ -282,7 +284,7 @@ const cards: Scene<MState>['cards'] = {
   listener: { title: bi('Слушатель', 'Your listener'), what: bi('В облачке над слушателем то, что он уже знает: о чём вы говорили раньше и что ясно из самой ситуации. Если нужное там есть, ставят the; если нет, вещь для него новая.', 'The bubble above the listener holds what they already know: what you have mentioned and what the situation makes clear. If the thing is there, use the; if not, it is new for them.'), whoLabel: bi('Что его наполняет', 'What fills it'), who: bi('Ваши слова: после a предмет перелетает в голову слушателя. И сама ситуация: обоим известно, что кухня в офисе одна.', 'Your words: after a, the thing flies into the listener’s head. And the situation: you both know the office has only one kitchen.') },
   gate: { title: bi('Вопрос', 'A question'), what: bi('Существительное проходит вопросы сверху вниз. Первый вопрос, на который ответ «да», выбирает слово: имя обычно идёт без артикля (кроме названий вроде the Netherlands и the Thames), то, что слушатель знает, получает the, а один предмет, который можно посчитать, получает a или an. Если на все вопросы ответ «нет», артикль не нужен.', 'The noun goes through the questions from top to bottom. The first question answered yes chooses the word: a name usually takes no article (except names like the Netherlands and the Thames), something the listener knows takes the, one countable thing takes a or an. If every answer is no, there is no article.'), whoLabel: bi('Для мест', 'For places'), who: bi('Для школы, больницы, кровати и работы первым идёт вопрос о назначении: если вы там ради того, для чего это место существует, артикль не нужен.', 'For school, hospital, bed and work the question about purpose comes first: if you are there for what the place is for, there is no article.') },
   sentence: { title: bi('Предложение', 'The sentence'), what: bi('Внизу стоит предложение, которое получилось. Слово перед существительным говорит слушателю, знает ли он, о чём речь.', 'The sentence you end up with. The word before the noun tells the listener whether they know what you mean.'), whoLabel: bi('Как оно построено', 'How it is built'), who: bi('A или an ставят перед тем, что для слушателя ново, the — перед тем, что он знает, а без артикля говорят о том, что верно вообще, о неисчисляемом в первый раз и об именах.', 'a or an: new for the listener; the: known; no article: in general, uncountable the first time, or a name.') },
-  stamp: { title: bi('Итог', 'The result'), what: bi('Печать называет слово, которое встало перед существительным в последнем предложении.', 'The stamp names the word in front of the noun in the last sentence.'), whoLabel: bi('Что его задаёт', 'What sets it'), who: bi('Слово на печати задают ответы на вопросы посередине.', 'The answers to the questions in the middle decide the word on the stamp.') },
+  stamp: { title: bi('Итог', 'The result'), what: bi('Печать называет слово, которое встало перед существительным. Если фраз было две и артикли в них разные, печать показывает оба: сначала в первой фразе, потом во второй.', 'The stamp names the word in front of the noun. When there were two sentences with different articles, it shows both: the first sentence, then the second.'), whoLabel: bi('Что его задаёт', 'What sets it'), who: bi('Слово на печати задают ответы на вопросы посередине.', 'The answers to the questions in the middle decide the word on the stamp.') },
 };
 
 export const mindsScene: Scene<MState> = {
@@ -302,8 +304,15 @@ export const mindsScene: Scene<MState> = {
   stopTitle: bi('Где здесь ошибка', 'What goes wrong'),
   asks,
   cards,
+  // The kit's own line about a stopped run speaks of breaks and failures; a language learner chose a mistake.
+  doneFor: (frames) => {
+    const stopAt = frames.findIndex((x) => x.stop);
+    return stopAt >= 0
+      ? { ok: false, text: bi(`Просмотр завершён. На шаге ${stopAt + 1} видно, что не так в этой фразе. Выберите в разделе «Частая ошибка» пункт «без ошибки», чтобы увидеть, как сказать правильно.`, `Walkthrough complete. Step ${stopAt + 1} shows what is wrong with this sentence. Choose “no mistake” under “A common mistake” to see how to say it correctly.`) }
+      : { ok: true, text: bi('Просмотр завершён. Можно выбрать другой пример или частую ошибку и сравнить.', 'Walkthrough complete. You can choose another example or a common mistake and compare.') };
+  },
   compactPhone: true,
-  size: (narrow) => (narrow ? { w: 390, h: 640 } : { w: 800, h: 400 }),
+  size: (narrow) => (narrow ? { w: 390, h: 640 } : { w: 800, h: 420 }),
   run: runMinds,
   objects(f, v) {
     const st = f.state;
@@ -342,8 +351,11 @@ export const mindsScene: Scene<MState> = {
       out.push({ key: 'article', kind: 'text', x: n ? 10 : 20, y: sy + 58, w: n ? 370 : 760, label: t(bi(`перед существительным: ${articleWord(st.article)}`, `before the noun: ${articleWord(st.article)}`)), state: st.broken ? 'err' : 'ok', card: 'sentence', props: { size: 'small', mono: true } });
     }
     if (st.stage === 'done') {
-      const name = st.broken ? t(bi('ОШИБКА', 'A MISTAKE')) : t(bi(`ИТОГ: ${articleWord(st.article ?? 'zero').toUpperCase()}`, `RESULT: ${articleWord(st.article ?? 'zero').toUpperCase()}`));
-      out.push({ key: 'stamp', kind: 'stamp', x: n ? 10 : 20, y: 8, w: n ? 260 : 300, h: 34, label: name, state: st.broken ? 'err' : 'ok', card: 'stamp', from: 'sentence' });
+      // Two sentences with different articles (a, then the; no article, then the) put both on the stamp.
+      const words = ex.then && !st.broken && ex.article !== ex.thenArticle ? `${articleWord(ex.article)} → ${articleWord(ex.thenArticle!)}` : articleWord(st.article ?? 'zero');
+      const name = st.broken ? t(bi('ОШИБКА', 'A MISTAKE')) : t(bi(`ИТОГ: ${words.toUpperCase()}`, `RESULT: ${words.toUpperCase()}`));
+      // Under the sentence, on the right, so it covers neither head nor its title.
+      out.push({ key: 'stamp', kind: 'stamp', x: n ? 110 : 460, y: sy + (n ? 80 : 60), w: n ? 270 : 320, h: 30, label: name, state: st.broken ? 'err' : 'ok', card: 'stamp', from: 'sentence' });
     }
     return out;
   },

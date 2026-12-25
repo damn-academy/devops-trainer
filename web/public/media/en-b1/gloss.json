@@ -248,7 +248,7 @@
     "forty": {"pos": "number", "meaning": "40", "ru": "сорок"},
     "forward": {"pos": "adverb", "meaning": "towards the front; (look forward to) to wait happily for something", "ru": "вперёд"},
     "four": {"pos": "number", "meaning": "the number 4", "ru": "четыре"},
-    "frame": {"pos": "noun", "meaning": "a structure of bars that holds or supports something", "ru": "рама, каркас"},
+    "frame": {"pos": "noun", "meaning": "a structure of bars that holds or supports something (a climbing frame: bars for children to climb on)", "ru": "рама, каркас (climbing frame — лазалка)"},
     "free": {"pos": "adjective", "meaning": "costing nothing; or not busy", "ru": "бесплатный, свободный"},
     "friday": {"pos": "name", "meaning": "the day after Thursday", "ru": "пятница"},
     "friend": {"pos": "noun", "meaning": "a person you know well and like", "ru": "друг, подруга"},

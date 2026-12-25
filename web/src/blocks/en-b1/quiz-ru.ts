@@ -1218,7 +1218,7 @@ export const QUIZ_RU_M9: QuizRu = {
     'Названия во множественном числе идут с the: the Netherlands.',
   ],
   'pl.6': [
-    'Go home идёт без to и без артикля.',
+    'Home здесь работает как there: говорят go there и так же go home, без to.',
     'Home как место, где вы живёте, идёт без артикля, а после go и без to.',
     'Go home: без to и без артикля.',
   ],
