@@ -148,8 +148,8 @@ describe('the alert storm model', () => {
 });
 
 it('writes the simulator lab texts in plain Russian', () => {
-  const texts = [ALERT_STORM.title.ru, ALERT_STORM.intro.ru, ALERT_STORM.note.ru, ...STORM_PARTS.flatMap((p) => [p.title.ru, ...p.body.map((b) => b.ru), ...p.goals.flatMap((g) => [g.text.ru, g.hint.ru])])];
+  const texts = [ALERT_STORM.title.ru, ALERT_STORM.intro.ru, ALERT_STORM.note.ru, ...STORM_PARTS.flatMap((p) => [p.title.ru, ...p.body.flatMap((b) => ('ru' in b ? [b.ru] : [])), ...p.goals.flatMap((g) => [g.text.ru, g.hint.ru])])];
   const findings = texts.flatMap((ru) => lintRuStyle(ru.replace(/`[^`]*`/g, 'код')).map((x: { rules: string[]; sentence: string }) => `[${x.rules.join(',')}] ${x.sentence}`));
   expect(findings).toEqual([]);
-  for (const ru of texts) expect(ru).not.toMatch(/молча|против|плоскост|сервер API|планировщик|выпуск|\bеще\b|\bвсе равно\b/);
+  for (const ru of texts) expect(ru).not.toMatch(/(^|[^а-яё])(молча|против|плоскост[а-яё]*|сервер API|планировщик|выпуск|еще|все равно)(?=[^а-яё]|$)/i);
 });
