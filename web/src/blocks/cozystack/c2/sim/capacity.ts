@@ -1,0 +1,387 @@
+// The simulator lab c2.capacity «Обзор ёмкости» (C2-DESIGN «Модуль 8»): a
+// model of Vellum's cluster of six nodes with the tenants of Vellum and its
+// customers, and the request of a new customer for 40 CPUs and 200 GiB. The
+// learner counts the request in what the scheduler reserves (requests, not
+// limits), checks the memory with room to free one node, sizes the quota with
+// room for a migration pod and picks a decision (a smaller quota, new nodes,
+// moving a tenant to another site). Goals are checked against the numbers the
+// learner enters and the decision the model then carries.
+//
+// The rules of the model are those of Cozystack v1.8.0: a tenant quota and an
+// application's resources turn into limits and requests by the allocation
+// ratios of the platform package, resources.cpuAllocationRatio 10 and
+// memoryAllocationRatio 1 (packages/core/platform/values.yaml:943–945,
+// packages/library/cozy-lib/templates/_resources.tpl:1–9 and its sanitize
+// helper): requests.cpu = limits.cpu / 10, memory requests = limits; a
+// machine's virt-launcher pod asks 1/10 of its vCPUs (golden
+// stand-luks-2026-12-24/05: u1.small, limits.cpu 1, requests.cpu 100m); a
+// live migration runs a second pod as large as the first, so the tenant
+// quota needs room for a whole machine pod (the same golden: 2316Mi more
+// were needed). The u1 series gives 4 GiB per vCPU (u1.xlarge: 4 vCPUs,
+// 16 GiB). Modelled: the six nodes of 32 CPUs and 120 GiB allocatable, the
+// pods and their placement; the model rounds a machine pod to the memory of
+// its type and leaves out virt-launcher's own overhead (268Mi for the 2 GiB
+// machine of live-2026-12-17/claim2), so its sums stay whole.
+
+import { clear, h } from '../../../../core/dom';
+import { bi, t, type Bi } from '../../../../core/i18n';
+import type { GoalFacts, Stage, WorkshopPart } from '../../../../engine/workshop/types';
+import { load, save } from './store';
+import type { SimLab } from './types';
+
+export const CAPACITY_ID = 'c2.capacity';
+export const CPU_RATIO = 10;
+export const NODE = { cpu: 32, memory: 120 };
+export const NODE_NAMES = ['srv1', 'srv2', 'srv3', 'srv4', 'srv5', 'srv6'];
+
+export interface Pod { tenant: string; name: string; memory: number; cpuLimit: number; cpuRequest: number; node: string }
+
+const vm = (tenant: string, name: string, vcpu: number, node: string): Pod => ({ tenant, name, memory: vcpu * 4, cpuLimit: vcpu, cpuRequest: vcpu / CPU_RATIO, node });
+const sys = (node: string): Pod => ({ tenant: 'tenant-root', name: `platform-${node}`, memory: 18, cpuLimit: 6, cpuRequest: 3, node });
+
+/** The pods of the model: the platform's share on each node, the machines and clusters of the tenants. */
+export const PODS: Pod[] = [
+  ...NODE_NAMES.map(sys),
+  // Team «Заказы»: six u1.xlarge machines.
+  vm('tenant-vellum-orders', 'orders-1', 4, 'srv1'), vm('tenant-vellum-orders', 'orders-2', 4, 'srv1'), vm('tenant-vellum-orders', 'orders-3', 4, 'srv3'),
+  vm('tenant-vellum-orders', 'orders-4', 4, 'srv4'), vm('tenant-vellum-orders', 'orders-5', 4, 'srv5'), vm('tenant-vellum-orders', 'orders-6', 4, 'srv6'),
+  // Team «Аналитика»: four u1.2xlarge machines and one u1.xlarge.
+  vm('tenant-vellum-analytics', 'analytics-1', 8, 'srv1'), vm('tenant-vellum-analytics', 'analytics-2', 8, 'srv2'), vm('tenant-vellum-analytics', 'analytics-3', 8, 'srv4'),
+  vm('tenant-vellum-analytics', 'analytics-4', 8, 'srv5'), vm('tenant-vellum-analytics', 'analytics-5', 4, 'srv6'),
+  // Customer Nordline: seven u1.xlarge machines.
+  vm('tenant-vellum-nordline', 'nordline-1', 4, 'srv2'), vm('tenant-vellum-nordline', 'nordline-2', 4, 'srv2'), vm('tenant-vellum-nordline', 'nordline-3', 4, 'srv3'),
+  vm('tenant-vellum-nordline', 'nordline-4', 4, 'srv3'), vm('tenant-vellum-nordline', 'nordline-5', 4, 'srv4'), vm('tenant-vellum-nordline', 'nordline-6', 4, 'srv5'),
+  vm('tenant-vellum-nordline', 'nordline-7', 4, 'srv6'),
+  // The Kubernetes cluster front of team «Витрина»: eight u1.large workers and its control plane pods.
+  vm('tenant-vellum-front', 'front-w1', 2, 'srv1'), vm('tenant-vellum-front', 'front-w2', 2, 'srv2'), vm('tenant-vellum-front', 'front-w3', 2, 'srv3'),
+  vm('tenant-vellum-front', 'front-w4', 2, 'srv3'), vm('tenant-vellum-front', 'front-w5', 2, 'srv4'), vm('tenant-vellum-front', 'front-w6', 2, 'srv5'),
+  vm('tenant-vellum-front', 'front-w7', 2, 'srv6'), vm('tenant-vellum-front', 'front-w8', 2, 'srv6'),
+  { tenant: 'tenant-vellum-front', name: 'front-control-plane', memory: 6, cpuLimit: 6, cpuRequest: 0.6, node: 'srv2' },
+];
+
+/** The new customer: ten u1.xlarge machines, and the quota it asks for. */
+export const REQUEST = { tenant: 'tenant-vellum-altair', machines: 10, vcpu: 4, memory: 16, quotaCpu: 40, quotaMemory: 200 };
+export const PLANNED = { cpu: REQUEST.machines * REQUEST.vcpu, memory: REQUEST.machines * REQUEST.memory };
+export const LARGEST_MACHINE = { cpu: REQUEST.vcpu, memory: REQUEST.memory };
+
+export const sum = (pods: Pod[], k: 'memory' | 'cpuLimit' | 'cpuRequest') => Math.round(pods.reduce((n, p) => n + p[k], 0) * 100) / 100;
+export const USED_MEMORY = sum(PODS, 'memory');
+export const CAPACITY_MEMORY = NODE.memory * NODE_NAMES.length;
+/** Free memory by requests now, and with one node freed (every node is the same size). */
+export const FREE_NOW = CAPACITY_MEMORY - USED_MEMORY;
+export const FREE_N1 = CAPACITY_MEMORY - NODE.memory - USED_MEMORY;
+
+export type Decision = '' | 'smaller' | 'nodes' | 'move';
+
+export interface CapState {
+  cpuRequest: string;
+  freeNow: string;
+  freeN1: string;
+  verdictCpu: '' | 'yes' | 'no';
+  verdictMemory: '' | 'yes' | 'no';
+  quotaCpu: string;
+  quotaMemory: string;
+  decision: Decision;
+  nodes: number;
+  move: string;
+  /** The node the model frees, to see where its pods go. */
+  drain: string;
+}
+
+export type CapFacts = GoalFacts & { s: CapState };
+
+export const emptyCap = (): CapState => ({ cpuRequest: '', freeNow: '', freeN1: '', verdictCpu: '', verdictMemory: '', quotaCpu: '', quotaMemory: '', decision: '', nodes: 1, move: '', drain: '' });
+
+/** A number the learner typed: «4», «4,5», «4000m», «190Gi», «190 ГиБ». */
+export function num(v: string): number | null {
+  const s = v.trim().replace(',', '.').replace(/\s+/g, '').replace(/(gib|gi|гиб|гб)$/i, '');
+  if (!s) return null;
+  const m = s.match(/^(-?\d+(?:\.\d+)?)(m?)$/i);
+  if (!m) return null;
+  return m[2] ? Number(m[1]) / 1000 : Number(m[1]);
+}
+
+const near = (v: string, want: number) => { const n = num(v); return n !== null && Math.abs(n - want) < 0.01; };
+
+export const cpuRequestRight = (s: CapState) => near(s.cpuRequest, REQUEST.quotaCpu / CPU_RATIO);
+export const freeRight = (s: CapState) => near(s.freeNow, FREE_NOW) && near(s.freeN1, FREE_N1);
+export const verdictRight = (s: CapState) => s.verdictCpu === 'yes' && s.verdictMemory === 'no';
+export const headroomRight = (s: CapState) => {
+  const c = num(s.quotaCpu);
+  const m = num(s.quotaMemory);
+  return c !== null && m !== null && c >= PLANNED.cpu + LARGEST_MACHINE.cpu && m >= PLANNED.memory + LARGEST_MACHINE.memory;
+};
+
+/** The model after the decision: the cluster's memory, what stays on it and what the new customer gets. */
+export function after(s: CapState): { capacity: number; n1: number; used: number; quota: number; fits: boolean } {
+  const nodes = NODE_NAMES.length + (s.decision === 'nodes' ? Math.max(0, Math.floor(s.nodes)) : 0);
+  const capacity = nodes * NODE.memory;
+  const used = s.decision === 'move' && s.move ? USED_MEMORY - sum(PODS.filter((p) => p.tenant === s.move), 'memory') : USED_MEMORY;
+  const quota = num(s.quotaMemory) ?? REQUEST.quotaMemory;
+  const n1 = capacity - NODE.memory;
+  return { capacity, n1, used, quota, fits: used + quota <= n1 };
+}
+
+export const decisionRight = (s: CapState) => s.decision !== '' && (s.decision !== 'move' || !!s.move) && headroomRight(s) && after(s).fits;
+
+/** Where the pods of a freed node go, by first fit from the largest pod. */
+export function drainPlan(node: string, extraNodes = 0, gone = ''): { placed: [Pod, string][]; stuck: Pod[] } {
+  const names = [...NODE_NAMES, ...Array.from({ length: extraNodes }, (_, i) => `new${i + 1}`)];
+  const pods = PODS.filter((p) => p.tenant !== gone);
+  const free = new Map(names.filter((n) => n !== node).map((n) => [n, NODE.memory - sum(pods.filter((p) => p.node === n), 'memory')]));
+  const placed: [Pod, string][] = [];
+  const stuck: Pod[] = [];
+  for (const p of pods.filter((x) => x.node === node).sort((a, b) => b.memory - a.memory)) {
+    const target = [...free].find(([, f]) => f >= p.memory);
+    if (target) { placed.push([p, target[0]]); free.set(target[0], target[1] - p.memory); } else stuck.push(p);
+  }
+  return { placed, stuck };
+}
+
+const choiceWhy = (s: CapState): Bi | undefined => {
+  if (!s.decision) return undefined;
+  if (!headroomRight(s)) return bi('Сначала задайте квоту с запасом на миграцию в части 2: решение проверяется с этой квотой.', 'First set the quota with room for a migration in part 2: the decision is checked with that quota.');
+  if (s.decision === 'move' && !s.move) return bi('Выберите тенант, который переезжает на другую площадку.', 'Pick the tenant that moves to another site.');
+  const a = after(s);
+  if (s.decision === 'smaller' && !a.fits) return bi(`Квота меньше ${PLANNED.memory + LARGEST_MACHINE.memory}\u00a0ГиБ не вместит десять машин клиента с местом под миграцию, а больше ${FREE_N1}\u00a0ГиБ не помещается при освобождённом узле. Пока клиент не сократит план, уменьшение квоты не решает задачу.`, `A quota below ${PLANNED.memory + LARGEST_MACHINE.memory} GiB does not hold the customer’s ten machines with room for a migration, and more than ${FREE_N1} GiB does not fit with one node freed. Unless the customer cuts its plan, a smaller quota does not solve the task.`);
+  if (!a.fits) return bi(`После решения занято ${a.used}\u00a0ГиБ и квота клиента ${a.quota}\u00a0ГиБ, вместе ${a.used + a.quota}\u00a0ГиБ, а при освобождённом узле остаётся ${a.n1}\u00a0ГиБ: не хватает ${a.used + a.quota - a.n1}\u00a0ГиБ.`, `After the decision ${a.used} GiB are taken and the customer’s quota is ${a.quota} GiB, together ${a.used + a.quota} GiB, while with one node freed ${a.n1} GiB remain: ${a.used + a.quota - a.n1} GiB short.`);
+  return undefined;
+};
+
+export const CAPACITY_PARTS: WorkshopPart<CapFacts>[] = [
+  {
+    id: 'count',
+    title: bi('Сколько места на самом деле свободно', 'How much room is really free'),
+    minutes: '15',
+    body: [
+      bi(
+        'Новый клиент «Альтаир» просит тенант с квотой 40\u00a0процессоров и 200\u00a0ГиБ памяти под десять машин `u1.xlarge`. Справа модель кластера «Веллума»: шесть узлов по 32\u00a0процессора и 120\u00a0ГиБ, которые можно отдать подам, и поды тенантов с их запросами и лимитами.',
+        'A new customer, Altair, asks for a tenant with a quota of 40 CPUs and 200 GiB of memory for ten `u1.xlarge` machines. On the right is a model of Vellum’s cluster: six nodes of 32 CPUs and 120 GiB that pods can be given, and the pods of the tenants with their requests and limits.',
+      ),
+      bi(
+        'Посчитайте, сколько процессора скедулер зарезервирует под квоту клиента, сколько памяти свободно по запросам сейчас и сколько останется, если один узел освободить для обслуживания. Затем решите, хватит ли места по процессору и по памяти.',
+        'Work out how much CPU the scheduler will reserve for the customer’s quota, how much memory is free by requests now and how much remains if one node is freed for maintenance. Then decide whether there is room by CPU and by memory.',
+      ),
+    ],
+    goals: [
+      {
+        id: 'cpu',
+        text: bi('Запрос процессора по квоте клиента посчитан', 'The CPU request of the customer’s quota is worked out'),
+        hint: bi('Квота тенанта задаёт лимиты, а запрос процессора платформа получает делением лимита на `cpuAllocationRatio`, который по умолчанию равен 10.', 'A tenant quota sets limits, and the platform gets the CPU request by dividing the limit by `cpuAllocationRatio`, which is 10 by default.'),
+        check: (f) => cpuRequestRight(f.s),
+        why: (f) => (near(f.s.cpuRequest, REQUEST.quotaCpu) ? bi('40\u00a0процессоров — это лимиты квоты. Скедулер резервирует запросы, а они в 10\u00a0раз меньше.', '40 CPUs are the quota’s limits. The scheduler reserves requests, which are ten times smaller.') : f.s.cpuRequest.trim() ? bi('Это число не получается из квоты в 40\u00a0процессоров и коэффициента 10.', 'This number does not follow from a quota of 40 CPUs and a ratio of 10.') : undefined),
+      },
+      {
+        id: 'free',
+        text: bi('Свободная память посчитана сейчас и с освобождённым узлом', 'Free memory is worked out now and with one node freed'),
+        hint: bi('Сложите запросы памяти всех подов из таблицы узлов и вычтите из памяти шести узлов. Если один узел освобождают, его поды переезжают на остальные пять, поэтому из ёмкости уходит целый узел, а занятое остаётся прежним.', 'Add up the memory requests of all pods from the nodes table and subtract them from the memory of six nodes. When one node is freed, its pods move to the other five, so a whole node leaves the capacity while the used memory stays the same.'),
+        check: (f) => freeRight(f.s),
+        why: (f) => (near(f.s.freeN1, FREE_NOW) ? bi('Во втором поле стоит свободная память при всех шести узлах. При освобождённом узле из ёмкости уходит 120\u00a0ГиБ, а поды остаются.', 'The second field holds the free memory with all six nodes. With one node freed, 120 GiB leave the capacity while the pods stay.') : f.s.freeNow.trim() && !near(f.s.freeNow, FREE_NOW) ? bi('Свободная память сейчас посчитана неверно: проверьте сумму запросов по узлам.', 'The free memory now is wrong: check the sum of requests over the nodes.') : undefined),
+      },
+      {
+        id: 'verdict',
+        text: bi('Решено, хватает ли места по процессору и по памяти', 'It is decided whether there is room by CPU and by memory'),
+        hint: bi('Сравните запрос процессора клиента со свободными запросами процессора, а его 200\u00a0ГиБ — со свободной памятью при освобождённом узле.', 'Compare the customer’s CPU request with the free CPU requests, and its 200 GiB with the free memory with one node freed.'),
+        check: (f) => verdictRight(f.s),
+        why: (f) => (f.s.verdictMemory === 'yes' ? bi(`Квота клиента в 200\u00a0ГиБ больше ${FREE_N1}\u00a0ГиБ, которые остаются при освобождённом узле: после такого заказа узел для обслуживания освободить не получится.`, `The customer’s quota of 200 GiB is more than the ${FREE_N1} GiB left with one node freed: after such an order no node could be freed for maintenance.`) : f.s.verdictCpu === 'no' ? bi('Запросы процессора заняты меньше чем на одну шестую, а клиент добавит к ним 4\u00a0процессора.', 'Less than one sixth of the CPU requests is taken, and the customer adds 4 CPUs to them.') : undefined),
+      },
+    ],
+  },
+  {
+    id: 'headroom',
+    title: bi('Квота с местом под миграцию', 'A quota with room for a migration'),
+    minutes: '10',
+    body: [
+      bi(
+        'Десять машин `u1.xlarge` по 4\u00a0процессора и 16\u00a0ГиБ займут ровно 40\u00a0процессоров лимитов. Когда платформенная команда освобождает узел, машина клиента переезжает живой миграцией, а на время переезда в тенанте работают два её пода, и второй просит столько же, сколько первый.',
+        'Ten `u1.xlarge` machines of 4 CPUs and 16 GiB take exactly 40 CPUs of limits. When the platform team frees a node, a customer’s machine moves by live migration, and for the time of the move two of its pods run in the tenant, the second asking as much as the first.',
+      ),
+      bi('Предложите квоту, с которой десять машин клиента работают и при этом переезжают при обслуживании узла.', 'Propose a quota with which the customer’s ten machines run and still move during node maintenance.'),
+    ],
+    goals: [
+      {
+        id: 'headroom',
+        text: bi('Квота клиента оставляет место для пода назначения миграции', 'The customer’s quota leaves room for a migration target pod'),
+        hint: bi('К плану клиента прибавьте одну самую большую машину: её процессоры к лимиту процессора и её память к памяти.', 'Add one largest machine to the customer’s plan: its CPUs to the CPU limit and its memory to the memory.'),
+        check: (f) => headroomRight(f.s),
+        why: (f) => {
+          const c = num(f.s.quotaCpu);
+          if (c !== null && c < PLANNED.cpu + LARGEST_MACHINE.cpu) return bi(`С квотой ${c}\u00a0процессоров под второй под машины не хватит лимита процессора: миграция останется в Pending с условием \`migrationRejectedByResourceQuota\`.`, `With a quota of ${c} CPUs the machine’s second pod lacks CPU limit: the migration stays Pending with the condition \`migrationRejectedByResourceQuota\`.`);
+          const m = num(f.s.quotaMemory);
+          if (m !== null && m < PLANNED.memory + LARGEST_MACHINE.memory) return bi(`С квотой ${m}\u00a0ГиБ десять машин и копия одной из них не помещаются по памяти.`, `With a quota of ${m} GiB the ten machines and a copy of one of them do not fit by memory.`);
+          return undefined;
+        },
+      },
+    ],
+  },
+  {
+    id: 'decision',
+    title: bi('Решение', 'The decision'),
+    minutes: '15',
+    body: [
+      bi(
+        'Выберите решение и задайте его в модели: уменьшить квоту клиента, добавить узлы или перевести один из тенантов на другую площадку «Веллума». Модель пересчитывает ёмкость, а переключатель «Освободить узел» показывает, куда переедут поды выбранного узла.',
+        'Pick a decision and set it in the model: shrink the customer’s quota, add nodes or move one of the tenants to another Vellum site. The model recounts the capacity, and the «Free a node» switch shows where the pods of the chosen node would go.',
+      ),
+    ],
+    goals: [
+      {
+        id: 'decision',
+        text: bi('Выбрано решение, при котором квота клиента помещается с запасом на освобождение узла', 'A decision is chosen with which the customer’s quota fits with room to free a node'),
+        hint: bi('Сравните сумму занятой памяти и квоты клиента с памятью всех узлов, кроме одного. Новый узел добавляет 120\u00a0ГиБ, а переезд тенанта освобождает его запросы.', 'Compare the sum of the used memory and the customer’s quota with the memory of every node but one. A new node adds 120 GiB, and moving a tenant frees its requests.'),
+        check: (f) => decisionRight(f.s),
+        why: (f) => choiceWhy(f.s),
+      },
+    ],
+  },
+];
+
+const U = {
+  title: bi('Кластер «Веллума»: модель ёмкости', 'Vellum’s cluster: a capacity model'),
+  nodes: bi('Узлы: запросы памяти и процессора', 'Nodes: memory and CPU requests'),
+  memory: bi('память', 'memory'),
+  cpuReq: bi('запросы процессора', 'CPU requests'),
+  cpuLim: bi('лимиты процессора', 'CPU limits'),
+  tenants: bi('Тенанты', 'Tenants'),
+  tenantCols: [bi('Тенант', 'Tenant'), bi('Подов', 'Pods'), bi('Запросы памяти, ГиБ', 'Memory requests, GiB'), bi('Лимиты процессора', 'CPU limits'), bi('Запросы процессора', 'CPU requests')],
+  request: bi('Заявка клиента «Альтаир»', 'The request of customer Altair'),
+  requestText: bi('Тенант `tenant-vellum-altair` с квотой 40\u00a0процессоров и 200\u00a0ГиБ памяти под десять машин `u1.xlarge` (4\u00a0процессора и 16\u00a0ГиБ каждая).', 'A tenant `tenant-vellum-altair` with a quota of 40 CPUs and 200 GiB of memory for ten `u1.xlarge` machines (4 CPUs and 16 GiB each).'),
+  calc: bi('Ваш расчёт', 'Your numbers'),
+  cpuRequest: bi('Запрос процессора по квоте клиента, процессоров', 'CPU request of the customer’s quota, CPUs'),
+  freeNow: bi('Свободно памяти по запросам сейчас, ГиБ', 'Memory free by requests now, GiB'),
+  freeN1: bi('Свободно памяти при освобождённом узле, ГиБ', 'Memory free with one node freed, GiB'),
+  verdictCpu: bi('Хватает места по процессору', 'There is room by CPU'),
+  verdictMemory: bi('Хватает места по памяти с запасом на узел', 'There is room by memory with a node to spare'),
+  yes: bi('да', 'yes'),
+  no: bi('нет', 'no'),
+  quota: bi('Квота, которую вы предлагаете', 'The quota you propose'),
+  quotaCpu: bi('Процессоры (лимит)', 'CPUs (limit)'),
+  quotaMemory: bi('Память, ГиБ', 'Memory, GiB'),
+  decision: bi('Решение', 'Decision'),
+  smaller: bi('Уменьшить квоту клиента до предложенной', 'Shrink the customer’s quota to the proposed one'),
+  addNodes: bi('Добавить узлы', 'Add nodes'),
+  move: bi('Перевести тенант на другую площадку', 'Move a tenant to another site'),
+  howMany: bi('сколько', 'how many'),
+  which: bi('какой', 'which'),
+  drain: bi('Освободить узел', 'Free a node'),
+  noDrain: bi('не освобождать', 'none'),
+  stuck: bi('не помещаются', 'do not fit'),
+  movesTo: bi('переедет на', 'moves to'),
+  afterLine: bi('После решения: ёмкость {c}\u00a0ГиБ, при освобождённом узле {n}\u00a0ГиБ, занято {u}\u00a0ГиБ.', 'After the decision: capacity {c} GiB, with one node freed {n} GiB, used {u} GiB.'),
+};
+
+const fmt = (n: number) => String(Math.round(n * 100) / 100);
+
+export function capacityStage(onComplete: () => void, ids: string[]): Stage<CapFacts> {
+  const saved = load<CapState>(CAPACITY_ID);
+  const s: CapState = { ...emptyCap(), ...(saved?.state ?? {}) };
+  const restored = new Map<string, number>(saved?.done ?? []);
+  const t0 = Date.now();
+  let root: HTMLElement | null = null;
+  let lastDone = new Map<string, number>();
+  let completed = false;
+  const status = h('p.small.csim-status', { role: 'status', 'aria-live': 'polite' });
+  const persist = () => save(CAPACITY_ID, s, lastDone);
+
+  const field = (label: Bi, key: 'cpuRequest' | 'freeNow' | 'freeN1' | 'quotaCpu' | 'quotaMemory') => {
+    const inp = h('input', { type: 'text', inputmode: 'decimal', value: s[key], 'aria-label': t(label), size: 6 }) as HTMLInputElement;
+    inp.addEventListener('input', () => { s[key] = inp.value; persist(); });
+    return h('label.csim-field', {}, h('span', {}, t(label)), inp);
+  };
+  const yesNo = (label: Bi, key: 'verdictCpu' | 'verdictMemory') => {
+    const name = `csim-${key}`;
+    const opt = (v: 'yes' | 'no', l: Bi) => {
+      const r = h('input', { type: 'radio', name, value: v, checked: s[key] === v ? true : undefined }) as HTMLInputElement;
+      r.addEventListener('change', () => { s[key] = v; persist(); });
+      return h('label', {}, r, ` ${t(l)}`);
+    };
+    return h('fieldset.csim-yesno', {}, h('legend', {}, t(label)), opt('yes', U.yes), opt('no', U.no));
+  };
+
+  const draw = () => {
+    if (!root) return;
+    const keep = root.scrollTop;
+    clear(root);
+    root.append(h('div.csim-top', {}, h('b', {}, t(U.title))), status);
+
+    // Nodes with bars; the freed node's pods are shown where they would go.
+    const extra = s.decision === 'nodes' ? Math.max(0, Math.floor(s.nodes)) : 0;
+    const plan = s.drain ? drainPlan(s.drain, extra, s.decision === 'move' ? s.move : '') : null;
+    const nodeRows = [...NODE_NAMES, ...Array.from({ length: extra }, (_, i) => `new${i + 1}`)].map((n) => {
+      const pods = PODS.filter((p) => p.node === n && !(s.decision === 'move' && p.tenant === s.move));
+      const incoming = plan ? plan.placed.filter(([, to]) => to === n).map(([p]) => p) : [];
+      const mem = sum(pods, 'memory');
+      const inMem = sum(incoming, 'memory');
+      const bar = h('div.csim-bar', { role: 'img', 'aria-label': `${n}: ${fmt(mem + inMem)} / ${NODE.memory} GiB` },
+        h('span.csim-bar-used', { style: `width:${(Math.min(mem, NODE.memory) / NODE.memory) * 100}%` }),
+        h('span.csim-bar-in', { style: `width:${(Math.min(inMem, NODE.memory - mem) / NODE.memory) * 100}%` }));
+      const drained = s.drain === n;
+      return h('div.csim-node', { 'data-drained': drained ? '1' : undefined },
+        h('b', {}, n), bar,
+        h('span.small', {}, `${t(U.memory)} ${fmt(drained ? 0 : mem + inMem)}/${NODE.memory} · ${t(U.cpuReq)} ${fmt(sum(pods, 'cpuRequest'))}/${NODE.cpu} · ${t(U.cpuLim)} ${fmt(sum(pods, 'cpuLimit'))}`),
+        h('span.small.muted.csim-pods', {}, pods.map((p) => `${p.name} ${p.memory}`).join(', ')));
+    });
+    const drainSel = h('select', { 'aria-label': t(U.drain) }, h('option', { value: '' }, t(U.noDrain)), ...NODE_NAMES.map((n) => h('option', { value: n, selected: s.drain === n ? true : undefined }, n))) as HTMLSelectElement;
+    drainSel.addEventListener('change', () => { s.drain = drainSel.value; persist(); draw(); });
+    const planLine = plan ? h('p.small', {}, plan.placed.map(([p, to]) => `${p.name} ${t(U.movesTo)} ${to}`).join('; '), plan.stuck.length ? h('b.csim-bad', {}, ` · ${t(U.stuck)}: ${plan.stuck.map((p) => p.name).join(', ')}`) : '') : null;
+    root.append(h('section.csim-box', {}, h('h3', {}, t(U.nodes)), ...nodeRows, h('label.small', {}, `${t(U.drain)}: `, drainSel), planLine));
+
+    // Tenants.
+    const tenants = [...new Set(PODS.map((p) => p.tenant))];
+    root.append(h('details.csim-box', {}, h('summary', {}, t(U.tenants)), h('table.csim-table', {},
+      h('thead', {}, h('tr', {}, ...U.tenantCols.map((c) => h('th', {}, t(c))))),
+      h('tbody', {}, ...tenants.map((tn) => { const ps = PODS.filter((p) => p.tenant === tn); return h('tr', {}, h('td', {}, tn), h('td.csim-num', {}, String(ps.length)), h('td.csim-num', {}, fmt(sum(ps, 'memory'))), h('td.csim-num', {}, fmt(sum(ps, 'cpuLimit'))), h('td.csim-num', {}, fmt(sum(ps, 'cpuRequest')))); })))));
+
+    // Request and the learner's numbers.
+    root.append(h('section.csim-box', {}, h('h3', {}, t(U.request)), h('p', {}, t(U.requestText).replace(/`/g, ''))));
+    root.append(h('section.csim-box', {}, h('h3', {}, t(U.calc)), field(U.cpuRequest, 'cpuRequest'), field(U.freeNow, 'freeNow'), field(U.freeN1, 'freeN1'), yesNo(U.verdictCpu, 'verdictCpu'), yesNo(U.verdictMemory, 'verdictMemory')));
+    root.append(h('section.csim-box', {}, h('h3', {}, t(U.quota)), field(U.quotaCpu, 'quotaCpu'), field(U.quotaMemory, 'quotaMemory')));
+
+    // Decision.
+    const dec = (v: Decision, label: Bi, extraEl?: HTMLElement) => {
+      const r = h('input', { type: 'radio', name: 'csim-decision', value: v, checked: s.decision === v ? true : undefined }) as HTMLInputElement;
+      r.addEventListener('change', () => { s.decision = v; persist(); draw(); });
+      return h('div.csim-decision', {}, h('label', {}, r, ` ${t(label)}`), extraEl ?? '');
+    };
+    const nodesIn = h('input', { type: 'number', min: 0, max: 6, value: String(s.nodes), 'aria-label': t(U.howMany), size: 3 }) as HTMLInputElement;
+    nodesIn.addEventListener('change', () => { s.nodes = Math.max(0, Math.min(6, Number(nodesIn.value) || 0)); persist(); draw(); });
+    const moveSel = h('select', { 'aria-label': t(U.which) }, h('option', { value: '' }, '—'), ...tenants.filter((x) => x !== 'tenant-root').map((x) => h('option', { value: x, selected: s.move === x ? true : undefined }, x))) as HTMLSelectElement;
+    moveSel.addEventListener('change', () => { s.move = moveSel.value; persist(); draw(); });
+    const a = after(s);
+    root.append(h('section.csim-box', {}, h('h3', {}, t(U.decision)),
+      dec('smaller', U.smaller), dec('nodes', U.addNodes, h('label.small', {}, ` ${t(U.howMany)}: `, nodesIn)), dec('move', U.move, h('label.small', {}, ` ${t(U.which)}: `, moveSel)),
+      s.decision ? h('p.small', {}, t(U.afterLine).replace('{c}', fmt(a.capacity)).replace('{n}', fmt(a.n1)).replace('{u}', fmt(a.used))) : ''));
+    root.scrollTop = keep;
+  };
+
+  return {
+    async boot() {},
+    mount() { root = h('div.csim-stage', { 'aria-label': t(U.title) }); return root; },
+    async attached() { draw(); },
+    async facts(done) {
+      for (const [k, v] of restored) if (!done.has(k)) done.set(k, v);
+      restored.clear();
+      lastDone = done;
+      persist();
+      if (!completed && ids.every((id) => done.has(id))) { completed = true; onComplete(); }
+      return { done, now: Date.now() - t0, s: { ...s } };
+    },
+    clock: () => Date.now() - t0,
+    isCommand: () => false,
+    type() {},
+    announce(goal) { status.textContent = `✓ ${goal}`; },
+    dispose() { persist(); root = null; },
+  };
+}
+
+export const CAPACITY: SimLab<CapFacts> = {
+  id: CAPACITY_ID,
+  title: bi('Обзор ёмкости', 'A capacity review'),
+  intro: bi(
+    'Новый клиент просит тенант на 40\u00a0процессоров и 200\u00a0ГиБ. Вы считаете на модели кластера «Веллума» из шести узлов, хватит ли места по запросам процессора и по памяти с запасом на освобождение одного узла, задаёте квоту с местом под миграцию машины и выбираете решение: меньше квота, новые узлы или переезд тенанта.',
+    'A new customer asks for a tenant of 40 CPUs and 200 GiB. On a model of Vellum’s six-node cluster you work out whether there is room by CPU requests and by memory with one node to spare, set a quota with room for a machine’s migration and pick a decision: a smaller quota, new nodes or moving a tenant.',
+  ),
+  note: bi('Это модель кластера с правилами Cozystack 1.8.0, а не работающая платформа, поэтому лабораторная идёт и на телефоне. Ваши числа сохраняются в браузере.', 'This is a model of a cluster with the rules of Cozystack 1.8.0, not a running platform, so the lab works on a phone as well. Your numbers are saved in the browser.'),
+  parts: CAPACITY_PARTS,
+  stage: (onComplete) => capacityStage(onComplete, CAPACITY_PARTS.flatMap((p) => p.goals.map((g) => g.id))),
+};
