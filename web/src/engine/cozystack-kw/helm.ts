@@ -112,6 +112,30 @@ export async function ownershipConflict(kube: Kube, docs: string[], previous: st
   }
   return undefined;
 }
+/**
+ * The JSON merge patch Helm 3.20.1 sends for a custom resource that exists
+ * (pkg/kube/client.go createPatch, CreateThreeWayJSONMergePatch with the
+ * previous manifest as original, the new manifest as modified and the live
+ * object as current): what the chart dropped since the previous manifest is
+ * deleted, what it renders is set, and fields only the live object has (a
+ * Package's components the platform team wrote) stay. An adopted object has
+ * itself as original (action/upgrade.go appends it to the current list), so
+ * nothing is deleted from it. Server-side apply would differ: kubectl moves
+ * the fields of a client-side `kubectl apply` to the applying manager
+ * (csaupgrade) and the next apply removes them.
+ */
+export function threeWayPatch(original: Obj | undefined, modified: Obj): Obj {
+  const isMap = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v);
+  const walk = (o: Obj | undefined, m: Obj): Obj => {
+    const out: Obj = {};
+    for (const k of Object.keys(o ?? {})) if (!(k in m)) out[k] = null;
+    for (const [k, v] of Object.entries(m)) out[k] = isMap(v) ? walk(isMap(o?.[k]) ? o![k] : undefined, v) : v;
+    return out;
+  };
+  const patch = walk(original ?? modified, modified);
+  delete patch.status;
+  return patch;
+}
 const docs = (t: string) => t.split(/^---\s*$/m).map((d) => d.trim()).filter((d) => /^kind:/m.test(d));
 const isHook = (d: string) => /^\s+helm\.sh\/hook:\s*(\S+)/m.exec(d)?.[1];
 const hookPolicy = (d: string) => /^\s+helm\.sh\/hook-delete-policy:\s*(.+)$/m.exec(d)?.[1] ?? '';
@@ -570,7 +594,32 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
           const ns = metadataField(d, 'namespace') ?? hr.metadata.namespace;
           groups.set(ns, [...(groups.get(ns) ?? []), d]);
         }
+        // The platform release updates a Package or PackageSource someone wrote with `kubectl apply` as Helm
+        // does, by a three-way merge patch (threeWayPatch); the others, which only the release writes, by
+        // server-side apply, which gives them the same content in one call.
+        if (chartName === 'cozy-platform') {
+          const before = new Map((inventories.get(key) ?? []).map((d) => [manifestIdentity(d, hr.metadata.namespace), d]));
+          const live = new Set<string>();
+          for (const plural of ['packages', 'packagesources']) {
+            for (const o of ((await kube.getOr(apiPath('cozystack.io/v1alpha1', plural)))?.items ?? []) as Obj[]) {
+              if (o.metadata?.annotations?.['kubectl.kubernetes.io/last-applied-configuration']) live.add(`${plural}/${o.metadata.name}`);
+            }
+          }
+          for (const [ns, group] of groups) {
+            const rest: string[] = [];
+            for (const d of group) {
+              const o = parse(d) as Obj;
+              const plural = `${String(o.kind).toLowerCase()}s`;
+              if (!live.has(`${plural}/${o.metadata.name}`)) { rest.push(d); continue; }
+              const prev = before.get(manifestIdentity(d, hr.metadata.namespace));
+              const r = await kubectl(['patch', `${plural}.${String(o.apiVersion).split('/')[0]}`, o.metadata.name, '--type=merge', '-p', JSON.stringify(threeWayPatch(prev ? parse(prev) as Obj : undefined, o))]);
+              if (r.code !== 0) throw new Error(r.stderr || r.stdout);
+            }
+            groups.set(ns, rest);
+          }
+        }
         for (const [ns, group] of groups) {
+          if (!group.length) continue;
           const r = await kubectl(['apply', '--server-side', '--force-conflicts', '--field-manager=helm-controller', '-n', ns, '-f', '-'], group.join('\n---\n'));
           for (const line of (r.stderr ?? '').split('\n')) {
             if (/no matches for kind|ensure CRDs are installed/.test(line)) skipped.push(line.replace(/^error: /, '').trim());

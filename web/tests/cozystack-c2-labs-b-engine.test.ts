@@ -9,7 +9,7 @@
 import { describe, expect, it } from 'vitest';
 import { stringify } from 'yaml';
 import { Kube, type Obj } from '../src/engine/cozystack-kw/client';
-import { ownershipConflict } from '../src/engine/cozystack-kw/helm';
+import { ownershipConflict, threeWayPatch } from '../src/engine/cozystack-kw/helm';
 import { defaultImageDataVolumes, DEFAULT_VM_IMAGES } from '../src/engine/cozystack-kw/vm/images';
 import { machineHistory, observeMachines } from '../src/engine/cozystack-kw/tenantk8s/history';
 import { canIChecks, quotaNumber, sarChecks, words } from '../src/engine/cozystack-kw/facts-c2';
@@ -51,6 +51,17 @@ describe('item 5: the platform release adopts a Package only with Helm ownership
   it('does not check objects the previous manifest already lists (upgrade.go: only the new objects are checked)', async () => {
     const kube = getOnly({ [PATH]: pkg('cozystack.vm-default-images') });
     expect(await ownershipConflict(kube, rendered, rendered, 'cozystack-platform', 'cozy-system', 'upgrade')).toBeUndefined();
+  });
+});
+
+describe('item 5: the platform release patches an adopted Package as Helm does (pkg/kube/client.go createPatch)', () => {
+  it('keeps the components the platform team wrote (golden 08: "the list stayed one image") and drops what the chart dropped', () => {
+    const rendered = { apiVersion: 'cozystack.io/v1alpha1', kind: 'Package', metadata: { name: 'cozystack.vm-default-images', annotations: { 'helm.sh/resource-policy': 'keep', 'meta.helm.sh/release-name': 'cozystack-platform' } }, spec: { variant: 'default' } };
+    // Adopted: the object is its own original, nothing is deleted, components are not named.
+    expect(threeWayPatch(undefined, rendered)).toEqual(rendered);
+    expect(threeWayPatch(undefined, rendered).spec).not.toHaveProperty('components');
+    // A later render that dropped a field the previous one had deletes it.
+    expect(threeWayPatch({ ...rendered, spec: { variant: 'default', components: { a: { values: { x: 1 } } } } }, rendered).spec).toEqual({ variant: 'default', components: null });
   });
 });
 

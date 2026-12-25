@@ -45,7 +45,8 @@ describe.skipIf(!enabled)('c2.catalog', () => {
     expect(await why(h, lab, 'gone')).toContain('helm.sh/resource-policy: keep');
     expect((await h.run('kubectl delete package cozystack.nats-application')).out).toContain('package.cozystack.io "cozystack.nats-application" deleted');
     await h.reach(lab, 'gone');
-    expect((await h.run('kubectl get nats -n tenant-vellum-nordline')).out).toContain('error: the server doesn\'t have a resource type "nats"');
+    // golden 07: within 15 s cozystack-api stops serving the kind.
+    await h.until('the kind leaves the API', async () => (await h.run('kubectl get nats -n tenant-vellum-nordline')).out.includes('error: the server doesn\'t have a resource type "nats"'), 120_000);
     expect((await h.run('kubectl get hr -n tenant-vellum-nordline')).out).toMatch(/^nats-events\s/m);
     expect(await h.pick(lab, 'c2.catalog/fate', 0)).toBe(true);
     await h.reach(lab, 'fate');

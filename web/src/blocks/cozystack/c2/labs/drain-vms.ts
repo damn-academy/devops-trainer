@@ -182,8 +182,9 @@ export const drainVmsLab: CozyLab = {
           id: 'found',
           text: bi('Найдена машина, которая не переехала, и причина', 'You found the machine that did not move and why'),
           hint: bi('Наберите `' + VMIM_ALL + '` и найдите миграцию в фазе Pending с условием `migrationRejectedByResourceQuota`.', 'Type `' + VMIM_ALL + '` and find the migration in the Pending phase with the condition `migrationRejectedByResourceQuota`.'),
-          check: (f) => (f.c.migrations ?? []).some((m) => m.vmi === 'vm-instance-web' && m.conditions.includes('migrationRejectedByResourceQuota'))
-            && typedSince(f.c, f.since ?? 0, /\b(vmim|virtualmachineinstancemigrations?|events)\b|\bdescribe\b/, (o) => /migrationRejectedByResourceQuota|exceeded quota/.test(o)).length > 0,
+          // The condition goes once the target pod fits, so what the learner read is the evidence (the output names it).
+          check: (f) => (f.c.migrations ?? []).some((m) => m.vmi === 'vm-instance-web' && m.origin === 'evacuation')
+            && typedSince(f.c, f.since ?? 0, /\b(vmim|virtualmachineinstancemigrations?|events)\b|\bdescribe\b/, (o) => /migrationRejectedByResourceQuota|exceeded quota/.test(o) && o.includes('vm-instance-web')).length > 0,
         },
         {
           id: 'quota',
