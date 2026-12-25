@@ -1,0 +1,132 @@
+// Module 7, the final lesson: a recap and the module test. Outputs and rule
+// texts: stand-c2-2026-12-24/11-platform-alerts.txt; packages/system/
+// monitoring-agents/alerts/ and values.yaml; packages/extra/monitoring/
+// values.yaml of v1.8.0.
+
+import { bi } from '../../../../core/i18n';
+import type { Lesson, QuizItem } from '../../../../core/types';
+import { BLOCK, VERIFIED, finalTitle, mcq, moduleQuiz, options, src, text } from '../shared';
+import { HEALTH } from '../sources-health';
+
+/** Golden 11 grouped list, the lines the question needs, plus three new alerts of the night. */
+const NIGHT = `    209 HelmReleaseSuspended	warning	firing
+      7 KubeNamespaceStuckTerminating	warning	firing
+      5 HelmReleaseNotReady	major	firing
+      1 Watchdog	major	firing
+# new since 03:00 UTC
+03:12:00  HelmReleaseNotReady  major  cozy-keycloak/keycloak
+03:15:04  HelmReleaseNotReady  major  cozy-system/application-definition-crd
+03:16:12  HelmReleaseNotReady  major  cozy-system/cozystack-controller`;
+
+export const M7_FINAL_QUIZ: QuizItem[] = [
+  {
+    id: 'cozy.q.c2-m7f-bug',
+    kind: 'bugfind',
+    prompt: bi('Этими значениями приложения Monitoring тенанта `tenant-root` команда хотела отправлять в ночной чат Telegram только важные оповещения, без предупреждений. Найдите строку с ошибкой.', 'With these values of the Monitoring application of the tenant `tenant-root`, the team wanted to send only important alerts to the night Telegram chat, without warnings. Find the line with the mistake.'),
+    lang: 'yaml',
+    code: `alerta:
+  alerts:
+    telegram:
+      token: "<bot token>"
+      chatID: "-1001234567890"
+      disabledSeverity: ["critical", "major"]`,
+    bug: [6],
+    why: {
+      6: bi('В `disabledSeverity` перечисляют важности, которые в чат не попадают. Здесь отключены как раз важные оповещения, а нужно отключить `warning` и `informational`.', '`disabledSeverity` lists the severities kept out of the chat. Here the important alerts are the ones switched off, while `warning` and `informational` should be.'),
+      4: bi('Токен бота задаётся строкой, и это поле на месте.', 'The bot token is set as a string, and this field is right.'),
+      5: bi('Идентификатор чата группы в Telegram отрицательный, и строка верна.', 'A Telegram group chat ID is negative, and the line is right.'),
+    },
+    concepts: ['cozy.alerta', 'cozy.alert-background'],
+  },
+  mcq(
+    'cozy.q.c2-m7f-night',
+    bi(`Дежурный открыл Alerta платформы в 03:20 UTC и видит вот что. С чего он начнёт?\n\n\`\`\`\n${NIGHT}\n\`\`\``, `The on-call operator opened the platform’s Alerta at 03:20 UTC and sees this. Where does the operator start?\n\n\`\`\`\n${NIGHT}\n\`\`\``),
+    options(
+      [bi('С HelmRelease `keycloak`: он не готов первым, а два других, скорее всего, ждут его', 'With the HelmRelease `keycloak`: it went not ready first, and the other two most likely wait for it'), bi('Самое раннее из новых оповещений — кандидат в корень, а сообщения двух других HelmRelease покажут, ждут ли они зависимость. Фон из 209 предупреждений и старые строки к ночному сбою не относятся.', 'The earliest of the new alerts is the candidate root, and the messages of the other two HelmReleases show whether they wait for a dependency. The background of 209 warnings and the old lines have nothing to do with the night’s failure.')],
+      [bi('С двухсот девяти `HelmReleaseSuspended`: их больше всего', 'With the two hundred and nine `HelmReleaseSuspended`: there are the most of them'), bi('Это фон, который горел и днём. Число строк не говорит о срочности.', 'This is background that was firing during the day as well. The number of lines says nothing about urgency.')],
+      [bi('С `Watchdog`: он важности major', 'With `Watchdog`: its severity is major'), bi('`Watchdog` горит всегда и доказывает, что оповещения доходят.', '`Watchdog` always fires and proves that alerts get through.')],
+    ),
+    ['cozy.alert-background', 'cozy.root-alert'],
+  ),
+  {
+    id: 'cozy.q.c2-m7f-order',
+    kind: 'order',
+    prompt: bi('Расставьте по порядку шаги ночного разбора шторма оповещений.', 'Put the steps of working a night alert storm in order.'),
+    steps: [
+      { id: 'bg', text: bi('отделить фон от оповещений, которые начались ночью', 'tell the background apart from the alerts that started at night') },
+      { id: 'group', text: bi('разложить новые оповещения по причинам', 'sort the new alerts by cause') },
+      { id: 'root', text: bi('найти в каждой причине корневое оповещение и место причины', 'find the root alert and the place of each cause') },
+      { id: 'act', text: bi('починить причину самому или эскалировать, следствия закрыть', 'fix the cause yourself or escalate it, close the consequences') },
+      { id: 'log', text: bi('записать причины и действия в журнал дежурства', 'write the causes and actions to the shift log') },
+    ],
+    explain: bi('Действия назначают только после того, как понятно, сколько за штормом причин: иначе работа уходит на следствия.', 'Actions are given only once it is clear how many causes stand behind the storm: otherwise the work goes into consequences.'),
+    concepts: ['cozy.root-alert', 'cozy.alert-background'],
+  },
+  {
+    id: 'cozy.q.c2-m7f-match',
+    kind: 'match',
+    prompt: bi('Сопоставьте вопрос оператора с местом платформы, где на него отвечают.', 'Match each question of the operator with the place in the platform that answers it.'),
+    pairs: [
+      { id: 'logs', left: bi('почему HelmRelease не установился', 'why a HelmRelease failed to install'), right: bi('журнал `helm-controller` в VictoriaLogs `tenant-root`', 'the `helm-controller` log in VictoriaLogs of `tenant-root`') },
+      { id: 'rules', left: bi('какие правила оповещения поставляет платформа', 'which alert rules the platform ships'), right: bi('объекты VMRule в `cozy-monitoring`', 'the VMRule objects in `cozy-monitoring`') },
+      { id: 'dash', left: bi('хватает ли узлам памяти', 'whether the nodes have enough memory'), right: bi('панель `main/capacity-planning`', 'the `main/capacity-planning` dashboard') },
+      { id: 'chan', left: bi('куда уходят оповещения платформы', 'where the platform’s alerts go'), right: bi('раздел `alerta.alerts` приложения Monitoring', 'the `alerta.alerts` section of the Monitoring application') },
+    ],
+    explain: bi('Панели, правила, журналы и каналы оповещений платформы живут в тенанте `tenant-root` и в `cozy-monitoring`.', 'The platform’s dashboards, rules, logs and alert channels live in the tenant `tenant-root` and in `cozy-monitoring`.'),
+    concepts: ['cozy.platform-logs', 'cozy.vmrule', 'cozy.infra-dashboards'],
+  },
+  {
+    id: 'cozy.q.c2-m7f-fill',
+    kind: 'fill-command',
+    prompt: bi('Допишите запрос LogsQL, который покажет события Kubernetes в пространстве имён `cozy-keycloak` за последние шесть часов.', 'Complete the LogsQL query that shows the Kubernetes events in the namespace `cozy-keycloak` for the last six hours.'),
+    template: '_time:6h log_source:___ metadata_namespace:cozy-keycloak',
+    answers: ['kube_events'],
+    misconceptions: [
+      { match: 'container_log', why: bi('`container_log` — это строки контейнеров, а события fluent-bit помечает как `kube_events`.', '`container_log` is container lines, while fluent-bit marks events as `kube_events`.') },
+      { match: 'audit_log', why: bi('`audit_log` — журнал аудита API-сервера, а не события.', '`audit_log` is the API server’s audit log, not events.') },
+    ],
+    explain: bi('Поле `log_source` fluent-bit добавляет ко всем трём потокам, и по нему они различаются.', 'fluent-bit adds the `log_source` field to all three streams, and they are told apart by it.'),
+    concepts: ['cozy.platform-logs'],
+  },
+  {
+    id: 'cozy.q.c2-m7f-signs',
+    kind: 'multi',
+    prompt: bi('Какие утверждения о здоровье платформы на Cozystack 1.8.0 верны?', 'Which statements about platform health on Cozystack 1.8.0 are true?'),
+    options: [
+      { id: 'infra', text: bi('панели инфраструктуры есть только в Grafana тенанта `tenant-root`', 'infrastructure dashboards exist only in the Grafana of the tenant `tenant-root`'), correct: true, why: bi('Пакет `monitoring` раздаёт список `dashboards-infra.list` только корневому тенанту и `cozy-monitoring`.', 'The `monitoring` package hands the `dashboards-infra.list` list only to the root tenant and `cozy-monitoring`.') },
+      { id: 'for', text: bi('правило `HelmReleaseNotReady` срабатывает через пять минут, хотя его описание говорит о пятнадцати', 'the `HelmReleaseNotReady` rule fires after five minutes, although its description speaks of fifteen'), correct: true, why: bi('У правила `for: 5m`, а текст описания с ним расходится.', 'The rule has `for: 5m`, and its description text disagrees with it.') },
+      { id: 'drop', text: bi('без мониторинга корневого тенанта журналы платформы теряются', 'without the root tenant’s monitoring the platform’s logs are lost'), correct: true, why: bi('Адрес `vlinsert-generic`, куда пишет fluent-bit, тогда никуда не ведёт.', 'The `vlinsert-generic` address fluent-bit writes to then leads nowhere.') },
+      { id: 'suspended', text: bi('`HelmReleaseSuspended` означает, что приложение клиента не работает', '`HelmReleaseSuspended` means the customer’s application is down'), why: bi('Приостановленный HelmRelease Flux просто не сводит, а приложение продолжает работать.', 'Flux simply does not reconcile a suspended HelmRelease, while the application keeps running.') },
+      { id: 'watchdog', text: bi('`Watchdog` горит, когда мониторинг сломан', '`Watchdog` fires when monitoring is broken'), why: bi('Он горит всегда, а тревожно как раз его исчезновение.', 'It always fires, and its disappearance is what is alarming.') },
+    ],
+    concepts: ['cozy.infra-dashboards', 'cozy.vmrule', 'cozy.platform-logs', 'cozy.alert-background'],
+  },
+];
+
+export const m7Final: Lesson = {
+  id: `${BLOCK}.m7-final`,
+  block: BLOCK,
+  title: finalTitle(7),
+  summary: bi('Тест модуля проверяет, как оператор читает панели инфраструктуры, отделяет фон от нового сбоя, находит корневое оповещение, выбирает действие и ищет журналы компонентов платформы.', 'The module quiz checks how the operator reads the infrastructure dashboards, tells the background from a new failure, finds the root alert, picks an action and searches the logs of platform components.'),
+  introduces: [],
+  uses: ['cozy.infra-dashboards', 'cozy.vmrule', 'cozy.alert-background', 'cozy.root-alert', 'cozy.platform-logs', 'cozy.alerta'],
+  tier: 'core',
+  minutes: 15,
+  verifiedVersion: VERIFIED,
+  sources: src([HEALTH.dashboardsInfra, HEALTH.alerts, HEALTH.agentsValues, HEALTH.monitoringValues]),
+  sections: [
+    text(
+      'recap',
+      'В этом модуле вы следили за здоровьем самой платформы. Каждое утро панели инфраструктуры тенанта `tenant-root` показывают готовность HelmRelease, control plane, узлы и ёмкость, хранилище и сеть. Ночью о сбое сообщают оповещения из объектов VMRule, и дежурный отделяет фон долго работающей платформы от нового, раскладывает новое по причинам, находит корневое оповещение и решает, чинить самому или передать администратору серверов. Подробности сбоя лежат в журналах платформы в VictoriaLogs корневого тенанта.',
+      'In this module you watched the health of the platform itself. Every morning the infrastructure dashboards of the tenant `tenant-root` show HelmRelease readiness, the control plane, nodes and capacity, storage and the network. At night failures are reported by the alerts of the VMRule objects, and the on-call operator tells the background of a long-running platform apart from what is new, sorts the new alerts by cause, finds the root alert and decides whether to fix the cause or hand it to the server administrator. The details of a failure lie in the platform’s logs in the root tenant’s VictoriaLogs.',
+      'review',
+    ),
+    moduleQuiz(7, M7_FINAL_QUIZ.map((q) => q.id)),
+    text(
+      'transfer',
+      'Прежде чем идти дальше, откройте Alerta своей платформы. Сколько строк в ней фон, и знает ли команда, какие из них можно не читать ночью? Что приходит в ночной чат дежурного? В следующем модуле вы посмотрите на панель ёмкости внимательнее и научитесь решать, хватит ли платформе места для нового клиента.',
+      'Before you go on, open the Alerta of your own platform. How many of its lines are background, and does the team know which of them can be left unread at night? What reaches the on-call night chat? In the next module you will look at the capacity dashboard more closely and learn to decide whether the platform has room for a new customer.',
+      'review',
+    ),
+  ],
+};
