@@ -43,8 +43,8 @@ export const M7_FINAL_QUIZ: QuizItem[] = [
     bi(`Дежурный открыл Alerta платформы в 03:20 UTC и видит вот что. С чего он начнёт?\n\n\`\`\`\n${NIGHT}\n\`\`\``, `The on-call operator opened the platform’s Alerta at 03:20 UTC and sees this. Where does the operator start?\n\n\`\`\`\n${NIGHT}\n\`\`\``),
     options(
       [bi('С HelmRelease `keycloak`: он не готов первым, а два других, скорее всего, ждут его', 'With the HelmRelease `keycloak`: it went not ready first, and the other two most likely wait for it'), bi('Самое раннее из новых оповещений — кандидат в корень, а сообщения двух других HelmRelease покажут, ждут ли они зависимость. Фон из 209 предупреждений и старые строки к ночному сбою не относятся.', 'The earliest of the new alerts is the candidate root, and the messages of the other two HelmReleases show whether they wait for a dependency. The background of 209 warnings and the old lines have nothing to do with the night’s failure.')],
-      [bi('С двухсот девяти `HelmReleaseSuspended`: их больше всего', 'With the two hundred and nine `HelmReleaseSuspended`: there are the most of them'), bi('Это фон, который горел и днём. Число строк не говорит о срочности.', 'This is background that was firing during the day as well. The number of lines says nothing about urgency.')],
-      [bi('С `Watchdog`: он важности major', 'With `Watchdog`: its severity is major'), bi('`Watchdog` горит всегда и доказывает, что оповещения доходят.', '`Watchdog` always fires and proves that alerts get through.')],
+      [bi('С двухсот девяти `HelmReleaseSuspended`, потому что их больше всего', 'With the two hundred and nine `HelmReleaseSuspended`: there are the most of them'), bi('Это фон, который горел и днём. Число строк не говорит о срочности.', 'This is background that was firing during the day as well. The number of lines says nothing about urgency.')],
+      [bi('С `Watchdog`, потому что у него важность major', 'With `Watchdog`: its severity is major'), bi('`Watchdog` горит всегда и доказывает, что оповещения доходят.', '`Watchdog` always fires and proves that alerts get through.')],
     ),
     ['cozy.alert-background', 'cozy.root-alert'],
   ),
@@ -72,7 +72,7 @@ export const M7_FINAL_QUIZ: QuizItem[] = [
       { id: 'dash', left: bi('хватает ли узлам памяти', 'whether the nodes have enough memory'), right: bi('панель `main/capacity-planning`', 'the `main/capacity-planning` dashboard') },
       { id: 'chan', left: bi('куда уходят оповещения платформы', 'where the platform’s alerts go'), right: bi('раздел `alerta.alerts` приложения Monitoring', 'the `alerta.alerts` section of the Monitoring application') },
     ],
-    explain: bi('Панели, правила, журналы и каналы оповещений платформы живут в тенанте `tenant-root` и в `cozy-monitoring`.', 'The platform’s dashboards, rules, logs and alert channels live in the tenant `tenant-root` and in `cozy-monitoring`.'),
+    explain: bi('Панели, правила, журналы и каналы оповещений платформы находятся в тенанте `tenant-root` и в `cozy-monitoring`.', 'The platform’s dashboards, rules, logs and alert channels live in the tenant `tenant-root` and in `cozy-monitoring`.'),
     concepts: ['cozy.platform-logs', 'cozy.vmrule', 'cozy.infra-dashboards'],
   },
   {
@@ -83,7 +83,7 @@ export const M7_FINAL_QUIZ: QuizItem[] = [
     answers: ['kube_events'],
     misconceptions: [
       { match: 'container_log', why: bi('`container_log` — это строки контейнеров, а события fluent-bit помечает как `kube_events`.', '`container_log` is container lines, while fluent-bit marks events as `kube_events`.') },
-      { match: 'audit_log', why: bi('`audit_log` — журнал аудита API-сервера, а не события.', '`audit_log` is the API server’s audit log, not events.') },
+      { match: 'audit_log', why: bi('Поток `audit_log` содержит журнал аудита API-сервера, а события fluent-bit помечает иначе.', '`audit_log` is the API server’s audit log, not events.') },
     ],
     explain: bi('Поле `log_source` fluent-bit добавляет ко всем трём потокам, и по нему они различаются.', 'fluent-bit adds the `log_source` field to all three streams, and they are told apart by it.'),
     concepts: ['cozy.platform-logs'],
@@ -96,7 +96,7 @@ export const M7_FINAL_QUIZ: QuizItem[] = [
       { id: 'infra', text: bi('панели инфраструктуры есть только в Grafana тенанта `tenant-root`', 'infrastructure dashboards exist only in the Grafana of the tenant `tenant-root`'), correct: true, why: bi('Пакет `monitoring` раздаёт список `dashboards-infra.list` только корневому тенанту и `cozy-monitoring`.', 'The `monitoring` package hands the `dashboards-infra.list` list only to the root tenant and `cozy-monitoring`.') },
       { id: 'for', text: bi('правило `HelmReleaseNotReady` срабатывает через пять минут, хотя его описание говорит о пятнадцати', 'the `HelmReleaseNotReady` rule fires after five minutes, although its description speaks of fifteen'), correct: true, why: bi('У правила `for: 5m`, а текст описания с ним расходится.', 'The rule has `for: 5m`, and its description text disagrees with it.') },
       { id: 'drop', text: bi('без мониторинга корневого тенанта журналы платформы теряются', 'without the root tenant’s monitoring the platform’s logs are lost'), correct: true, why: bi('Адрес `vlinsert-generic`, куда пишет fluent-bit, тогда никуда не ведёт.', 'The `vlinsert-generic` address fluent-bit writes to then leads nowhere.') },
-      { id: 'suspended', text: bi('`HelmReleaseSuspended` означает, что приложение клиента не работает', '`HelmReleaseSuspended` means the customer’s application is down'), why: bi('Приостановленный HelmRelease Flux просто не сводит, а приложение продолжает работать.', 'Flux simply does not reconcile a suspended HelmRelease, while the application keeps running.') },
+      { id: 'suspended', text: bi('`HelmReleaseSuspended` означает, что приложение клиента не работает', '`HelmReleaseSuspended` means the customer’s application is down'), why: bi('Приостановленный HelmRelease Flux перестаёт сводить, а приложение продолжает работать.', 'Flux simply does not reconcile a suspended HelmRelease, while the application keeps running.') },
       { id: 'watchdog', text: bi('`Watchdog` горит, когда мониторинг сломан', '`Watchdog` fires when monitoring is broken'), why: bi('Он горит всегда, а тревожно как раз его исчезновение.', 'It always fires, and its disappearance is what is alarming.') },
     ],
     concepts: ['cozy.infra-dashboards', 'cozy.vmrule', 'cozy.platform-logs', 'cozy.alert-background'],

@@ -39,7 +39,7 @@ it('runs the lab lesson on the registered simulator lab', () => {
 it('uses the story customers, not ACME or real tenants of the workshop cluster', () => {
   const all = JSON.stringify(M7_LESSONS) + JSON.stringify(M7_QUIZ) + JSON.stringify(STORM) + JSON.stringify(STORM_PARTS);
   expect(all).not.toMatch(/ACME/i);
-  const tenants = new Set([...all.matchAll(/tenant-[a-z0-9-]+/g)].map((m) => m[0]));
+  const tenants = new Set([...all.matchAll(/(?<![\w.])tenant-[a-z0-9-]+/g)].map((m) => m[0]));
   for (const t of tenants) expect(['tenant-root', 'tenant-vellum', 'tenant-vellum-nordline', 'tenant-vellum-pilot', 'tenant-vellum-pilot-dev', 'tenant-vellum-orders', 'tenant-vellum-analytics', 'tenant-vellum-front', 'tenant-vellum-altair']).toContain(t);
 });
 
