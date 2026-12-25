@@ -3,7 +3,7 @@
 // prunes the previous inventory, and retains Flux conditions/history.
 // Older published token bundles remain readable through renderRelease below.
 
-import { stringify } from 'yaml';
+import { parse, stringify } from 'yaml';
 import { apiPath, Kube, now, setCondition, type Obj } from './client';
 import { milliOf } from './quota';
 import { parseNamespaceValues, tenantNamespace, tenantObjects } from './tenant';
@@ -74,6 +74,43 @@ export const keepsResource = (doc: string): boolean => /^\s+helm\.sh\/resource-p
 export async function ensurePlatformChart(bundle: Bundle): Promise<void> {
   if (bundle.charts['cozy-platform']) return;
   bundle.charts['cozy-platform'] = (await import('./platform-chart.json')).default as BundleChart;
+}
+/** The charts of kinds the published bundles do not carry (apps/extra-charts.json, tools/cozy-wasm/extra-charts.mjs): NATS for the C2 catalog lab. */
+const EXTRA_CHART = /^cozystack-nats-application-default-(nats|nats-system)$/;
+/** Loads the extra charts into the bundle when a release names one of them and the bundle lacks it. */
+export async function ensureExtraCharts(bundle: Bundle, hr: Obj): Promise<void> {
+  const m = EXTRA_CHART.exec(hr.spec?.chartRef?.name ?? '');
+  if (!m || bundle.charts[m[1]]) return;
+  const extra = (await import('./apps/extra-charts.json')).default as Record<string, BundleChart>;
+  for (const [name, chart] of Object.entries(extra)) bundle.charts[name] ??= chart;
+}
+
+/**
+ * Helm 3.20.1 pkg/action/validate.go existingResourceConflict and
+ * checkOwnership: an object the release is about to create that already
+ * exists is adopted only if it carries the label app.kubernetes.io/managed-by:
+ * Helm and the release's name and namespace annotations; otherwise the action
+ * stops with this error (wrapped by upgrade.go:353 or install.go:357). Only the
+ * objects the previous manifest does not list are checked.
+ */
+export async function ownershipConflict(kube: Kube, docs: string[], previous: string[], release: string, namespace: string, action: 'install' | 'upgrade'): Promise<string | undefined> {
+  const had = new Set(previous.map((d) => manifestIdentity(d, namespace)));
+  for (const d of docs) {
+    if (had.has(manifestIdentity(d, namespace))) continue;
+    const o = parse(d) as Obj;
+    const ns = o.metadata?.namespace ?? '';
+    const plural = `${String(o.kind).toLowerCase()}s`;
+    const existing = await kube.getOr(apiPath(o.apiVersion, plural, ns || undefined, o.metadata.name));
+    if (!existing) continue;
+    const need = (meta: Record<string, string> | undefined, k: string, v: string) => meta?.[k] === undefined ? `missing key ${JSON.stringify(k)}: must be set to ${JSON.stringify(v)}` : meta[k] !== v ? `key ${JSON.stringify(k)} must equal ${JSON.stringify(v)}: current value is ${JSON.stringify(meta[k])}` : undefined;
+    const errs = [
+      ['label', need(existing.metadata.labels, 'app.kubernetes.io/managed-by', 'Helm')],
+      ['annotation', need(existing.metadata.annotations, 'meta.helm.sh/release-name', release)],
+      ['annotation', need(existing.metadata.annotations, 'meta.helm.sh/release-namespace', namespace)],
+    ].filter(([, e]) => e).map(([what, e]) => `${what} validation error: ${e}`);
+    if (errs.length) return `Unable to continue with ${action === 'upgrade' ? 'update' : 'install'}: ${o.kind} ${JSON.stringify(o.metadata.name)} in namespace ${JSON.stringify(ns)} exists and cannot be imported into the current release: invalid ownership metadata; ${errs.join('; ')}`;
+  }
+  return undefined;
 }
 const docs = (t: string) => t.split(/^---\s*$/m).map((d) => d.trim()).filter((d) => /^kind:/m.test(d));
 const isHook = (d: string) => /^\s+helm\.sh\/hook:\s*(\S+)/m.exec(d)?.[1];
@@ -361,7 +398,7 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
     conds = setCondition(conds, { type: 'Reconciling', status: 'True', reason: 'Progressing', message: `Running '${action}' action with timeout of ${timeout}`, observedGeneration: gen });
     await status(hr, { conditions: conds, lastAttemptedRevision: version, lastAttemptedGeneration: gen, lastAttemptedReleaseAction: action });
     const labels = { 'app.kubernetes.io/managed-by': 'Helm', 'helm.toolkit.fluxcd.io/name': hr.metadata.name, 'helm.toolkit.fluxcd.io/namespace': hr.metadata.namespace };
-    const objs: Obj[] = (COMPONENT_OBJECTS[key]?.() ?? []).map((o) => ({ ...o, metadata: { ...o.metadata, labels: { ...o.metadata.labels, ...labels }, annotations: { ...o.metadata.annotations, 'meta.helm.sh/release-name': hr.metadata.name, 'meta.helm.sh/release-namespace': hr.metadata.namespace } } }));
+    const objs: Obj[] = (COMPONENT_OBJECTS[key]?.(hr) ?? []).map((o) => ({ ...o, metadata: { ...o.metadata, labels: { ...o.metadata.labels, ...labels }, annotations: { ...o.metadata.annotations, 'meta.helm.sh/release-name': hr.metadata.name, 'meta.helm.sh/release-namespace': hr.metadata.namespace } } }));
     let error: string | undefined;
     if (objs.length) {
       const manifest = objs.map((o) => stringify(o));
@@ -371,6 +408,10 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
       for (const o of objs) if (o.kind !== 'Secret' || !(await kube.getOr(apiPath('v1', 'secrets', o.metadata.namespace, o.metadata.name)))) fresh.push(o);
       const r = await kubectl(['apply', '--server-side', '--force-conflicts', '--field-manager=helm-controller', '-f', '-'], fresh.map((o) => JSON.stringify(o)).join('\n---\n'));
       if (r.code) error = (r.stderr || r.stdout).trim();
+      // Helm deletes what the previous manifest had and the new one does not (an image taken out of vm-default-images).
+      const keepIds = new Set(manifest.map((d) => manifestIdentity(d, hr.metadata.namespace)));
+      const gone = (inventories.get(key) ?? []).filter((d) => !keepIds.has(manifestIdentity(d, hr.metadata.namespace)) && !keepsResource(d));
+      if (!error && gone.length) await kubectl(['delete', '--ignore-not-found', '--wait=false', '-f', '-'], gone.join('\n---\n'));
       inventories.set(key, manifest);
       error ??= await waitComponent(kube, objs, Date.now() + durationMs(timeout), () => stopped);
     } else await sleep(1000);
@@ -460,6 +501,7 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
     let failedAs = '';
     try {
       if (hr.metadata.name === 'cozystack-platform') await ensurePlatformChart(bundle);
+      await ensureExtraCharts(bundle, hr);
       const chartName = chartFor(hr, bundle);
       if (!(hr.metadata.finalizers ?? []).includes(FINALIZER)) {
         await kube.merge(apiPath('helm.toolkit.fluxcd.io/v2', 'helmreleases', hr.metadata.namespace, hr.metadata.name), { metadata: { finalizers: [...(hr.metadata.finalizers ?? []), FINALIZER] } });
@@ -504,6 +546,11 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
       // An operator's CRDs are registered before its first object is applied.
       await crds?.ensureFor(rendered);
       const main = rendered.filter((d) => !isHook(d));
+      // The platform release adopts a Package created beforehand only with Helm's ownership metadata (golden 08).
+      if (chartName === 'cozy-platform') {
+        const conflict = await ownershipConflict(kube, main, inventories.get(key) ?? [], hr.metadata.name, hr.metadata.namespace, action);
+        if (conflict) throw new Error(conflict);
+      }
       await validateStorage(kube, main, hr.metadata.namespace);
       validateVirtualMachines(main);
       const pre = rendered.filter((d) => new RegExp(`pre-${action}`).test(isHook(d) ?? ''));
@@ -669,6 +716,7 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
     if (!(hr.metadata.finalizers ?? []).includes(FINALIZER)) return;
     busy.add(key);
     try {
+      await ensureExtraCharts(bundle, hr).catch((e) => onLog(`${key}: extra charts: ${String(e)}`));
       const name = chartFor(hr, bundle);
       if (!name && isComponent(hr)) await uninstallComponent(hr);
       if (name) {

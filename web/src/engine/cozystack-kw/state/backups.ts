@@ -706,7 +706,12 @@ registerFacts('backups', async (tab) => {
   return {
     backupJobs: (await collect(GROUP, 'backupjobs')).map((j: Obj) => ({ ...ref(j), phase: j.status?.phase ?? '', plan: j.spec?.planRef?.name ?? '' })),
     plans: (await collect(GROUP, 'plans')).map((p: Obj) => ({ ...ref(p), scheduleType: p.spec?.schedule?.type ?? '', cron: p.spec?.schedule?.cron ?? '' })),
-    restoreJobs: (await collect(GROUP, 'restorejobs')).map((j: Obj) => ({ namespace: j.metadata.namespace, name: j.metadata.name, backup: j.spec?.backupRef?.name ?? '', target: j.spec?.targetApplicationRef?.name ?? '', recoveryTime: j.spec?.options?.recoveryTime ?? '', phase: j.status?.phase ?? '' })),
+    // C2: where a restore goes (Velero's options.targetNamespace) and why it failed (restorejob_controller.go markRestoreJobFailed).
+    restoreJobs: (await collect(GROUP, 'restorejobs')).map((j: Obj) => {
+      const ready = (j.status?.conditions ?? []).find((c: Obj) => c.type === 'Ready');
+      return { namespace: j.metadata.namespace, name: j.metadata.name, backup: j.spec?.backupRef?.name ?? '', target: j.spec?.targetApplicationRef?.name ?? '', recoveryTime: j.spec?.options?.recoveryTime ?? '', phase: j.status?.phase ?? '', targetNamespace: j.spec?.options?.targetNamespace ?? j.metadata.namespace, reason: ready?.reason ?? '', message: j.status?.message ?? ready?.message ?? '' };
+    }),
+    backupClasses: (await collect(GROUP, 'backupclasses')).map((c: Obj) => ({ name: c.metadata.name, kinds: (c.spec?.strategies ?? []).map((x: Obj) => String(x.application?.kind ?? '')) })),
     backups: [...cnpg.map((b: Obj) => {
       const record = databaseBackups().find((x) => x.cluster === `${b.metadata.namespace}/${b.spec.cluster.name}` && x.id === b.status?.backupId);
       return { kind: 'Backup.postgresql.cnpg.io', namespace: b.metadata.namespace, name: b.metadata.name, app: b.spec.cluster.name.replace(/^postgres-/, ''), phase: b.status?.phase ?? '', bucket: record?.bucket ?? '', prefix: record?.prefix ?? '' };

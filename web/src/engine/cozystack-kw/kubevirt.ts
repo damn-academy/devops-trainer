@@ -710,6 +710,14 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
       conds = restartRequired ? setCondition(conds, { type: 'RestartRequired', status: 'True', reason: '', message: restartMessage }) : conds.filter(c => c.type !== 'RestartRequired');
       await kube.merge(apiPath(KV, 'virtualmachines', ns, name, 'status'), { status: { ...want, conditions: conds, runStrategy: strategy, desiredGeneration: vm.metadata.generation, observedGeneration: vm.metadata.generation } });
     }
+    // KubeVirt v1.9.0 pkg/instancetype: the VM controller stores the cluster instance type it resolved in a
+    // ControllerRevision and points status.instancetypeRef at it (golden stand-c2-2026-12-24/08:
+    // {"controllerRevisionRef":{"name":"vm-instance-custom-x1.medium-v1beta1-<uid>-1"},"kind":"VirtualMachineClusterInstancetype","name":"x1.medium"}).
+    const typeName: string | undefined = vm.spec?.instancetype?.name;
+    if (typeName && vm.status?.instancetypeRef?.name !== typeName) {
+      const it = await kube.getOr(apiPath(IT, 'virtualmachineclusterinstancetypes', undefined, typeName));
+      if (it) await kube.merge(apiPath(KV, 'virtualmachines', ns, name, 'status'), { status: { instancetypeRef: { kind: 'VirtualMachineClusterInstancetype', name: typeName, controllerRevisionRef: { name: `${name}-${typeName}-v1beta1-${it.metadata.uid}-1` } } } });
+    }
   };
 
   /**

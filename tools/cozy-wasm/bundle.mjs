@@ -129,6 +129,11 @@ for (const name of c1Apps) {
   charts[name].files = chartFiles(path.join(SRC, 'packages/apps', name));
 }
 charts['tenant-root'] = { ...charts.tenant };
+// C2: NATS, the kind the catalog lab switches off (goldens 1.8.0 stand-c2-2026-12-24/07);
+// the order's chart renders a <name>-system release of packages/system/nats
+// (extra-charts.mjs writes the same charts for bundles published before C2).
+charts.nats = { prefix: 'nats-', chart: 'nats', version: '0.0.0+20700842f428', appVersion: appVersion('nats'), manifest: '', files: chartFiles(path.join(SRC, 'packages/apps/nats')) };
+charts['nats-system'] = { prefix: '', chart: 'cozy-nats', manifest: '', files: chartFiles(path.join(SRC, 'packages/system/nats')) };
 charts.info = { prefix: '', chart: 'info', version: REVISIONS.info, manifest: '', files: chartFiles(path.join(SRC, 'packages/extra/info')) };
 // bucket-system: the <bucket>-system release with the users' credentials Secrets.
 for (const [name, dir] of Object.entries({ seaweedfs: 'packages/extra/seaweedfs', 'seaweedfs-system': 'packages/system/seaweedfs', 'seaweedfs-db': 'packages/system/seaweedfs-db', 'bucket-system': 'packages/system/bucket' })) {

@@ -91,6 +91,9 @@ export interface ReleaseFact {
   name: string;
   ns: string;
   ready: Condition | null;
+  /** C2: spec.dependsOn as `<namespace>/<name>`, and the message of the dependency the release waits for («dependency 'cozy-keycloak/keycloak' is not ready»). */
+  dependsOn?: string[];
+  waitsFor?: string;
 }
 
 export interface PodFact {
@@ -215,7 +218,16 @@ export interface CredentialFact {
 // E4: tenant Kubernetes and repository facts, optional for older C0 fixtures.
 export interface TenantClusterFact {
   name: string; ns: string; controlPlane: string;
-  nodes: { name: string; ready: boolean; labels?: Record<string, string> }[];
+  nodes: { name: string; ready: boolean; labels?: Record<string, string>; version?: string; unschedulable?: boolean }[];
+  /** C2: the version of the Kubernetes application, of the KamajiControlPlane (spec and ready), and of each node pool (KubernetesNodes spec.version and its MachineDeployment). */
+  versions?: {
+    app: string;
+    controlPlane: string;
+    controlPlaneReady: boolean;
+    pools: { name: string; version: string; machineDeployment: string; ready: number; replicas: number }[];
+  };
+  /** C2: the Machines of the cluster over time (tenantk8s/history.ts): when each appeared, became Running and went (epoch ms). */
+  machines?: { name: string; pool: string; version: string; created: number; running?: number; deleted?: number }[];
   inside: {
     namespaces: string[];
     deployments: { name: string; ns: string; replicas: number; ready: number }[];
@@ -243,7 +255,82 @@ export interface WriterRun {
   running?: boolean;
 }
 
+// C2 (C2-DESIGN «Факты для проверок»), collected by facts-c2.ts.
+/** A Package of cozystack.io: its variant, the Ready condition, the readiness of each dependency, the releases it owns, and how Helm holds it. */
+export interface PackageFact {
+  name: string;
+  variant: string;
+  ready: Condition | null;
+  dependencies: Record<string, boolean>;
+  /** HelmReleases labelled with the package, `<namespace>/<name>`. */
+  releases: string[];
+  /** helm.sh/resource-policy: keep, and whether the platform release's ownership metadata is on it. */
+  keep: boolean;
+  ownedByPlatform: boolean;
+  /** spec.components.<name>.values, as written. */
+  values: Record<string, unknown>;
+}
+/** A tenant in the tree: its quota, the pool the tenant quota controller left it (tenant-quota-allocated) and what its children took. */
+export interface TenantTreeFact {
+  name: string;
+  namespace: string;
+  /** The parent's namespace (where the Tenant object lives). */
+  parentNs: string;
+  quota: Record<string, string>;
+  pool: Record<string, string> | null;
+  children: string[];
+  /** The sum of the children's quotas by resource: CPU in cores, memory and storage in bytes, counts as counts. */
+  childrenSum: Record<string, number>;
+  createdBy?: string;
+}
+/** One access question the learner asked: `kubectl auth can-i` or a SubjectAccessReview created from the terminal. */
+export interface AccessCheckFact {
+  via: 'can-i' | 'sar';
+  /** Who the question was about (--as / spec.user, or the identity of the terminal), and the groups named. */
+  user: string;
+  groups: string[];
+  verb: string;
+  resource: string;
+  namespace: string;
+  allowed: boolean;
+  /** The identity the terminal ran as. */
+  who: string;
+  at: number;
+}
+/** The catalog the customers see: the kinds of apps.cozystack.io, the cluster instance types and the images of cozy-public. */
+export interface CatalogFact {
+  kinds: string[];
+  instanceTypes: { name: string; cpu: number; memory: string; labels: Record<string, string> }[];
+  images: { name: string; image: string; phase: string; progress: string; storage: string }[];
+}
+/** A VirtualMachineInstanceMigration: the VMI, its phase, where from and where to, why it waits, and who ordered it. */
+export interface MigrationFact {
+  name: string;
+  ns: string;
+  vmi: string;
+  phase: string;
+  sourceNode: string;
+  targetNode: string;
+  /** Condition types that are True (migrationRejectedByResourceQuota …). */
+  conditions: string[];
+  /** 'evacuation' (a drain or cordon), 'workload-update' (a resize) or 'manual' (an object someone created). */
+  origin: 'evacuation' | 'workload-update' | 'manual';
+  createdBy?: string;
+}
+/** A Keycloak realm user (keycloak.ts) and the groups it is in. */
+export interface IdentityFact { realm: string; username: string; enabled: boolean; groups: string[]; by?: string }
+
 export interface CozyFacts {
+  // C2 facts (facts-c2.ts, keycloak.ts); optional for older fixtures.
+  packages?: PackageFact[];
+  bundles?: { enabled: string[]; disabled: string[] };
+  tenantTree?: TenantTreeFact[];
+  identities?: IdentityFact[];
+  accessChecks?: AccessCheckFact[];
+  catalog?: CatalogFact;
+  migrations?: MigrationFact[];
+  /** BackupClasses of backups.cozystack.io with the application kinds their strategies serve. */
+  backupClasses?: { name: string; kinds: string[] }[];
   /** Runs of the terminal's writer (C1 labs of modules 2 and 3), oldest first. */
   writer?: WriterRun[];
   // E1: populated by the clients extension.
@@ -266,7 +353,7 @@ export interface CozyFacts {
   /** BackupJobs, Plans and RestoreJobs of backups.cozystack.io as the learner wrote them, with their phase. */
   backupJobs?: { namespace: string; name: string; kind: string; app: string; backupClassName: string; phase: string; plan: string }[];
   plans?: { namespace: string; name: string; kind: string; app: string; backupClassName: string; scheduleType: string; cron: string }[];
-  restoreJobs?: { namespace: string; name: string; backup: string; target: string; recoveryTime: string; phase: string }[];
+  restoreJobs?: { namespace: string; name: string; backup: string; target: string; recoveryTime: string; phase: string; targetNamespace?: string; reason?: string; message?: string }[];
 
   /** RedisFailovers: the current primary pod and the pods that were primary before it, oldest first. */
   redis?: { ns: string; name: string; master: string; history: string[] }[];

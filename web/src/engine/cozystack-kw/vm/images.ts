@@ -2,7 +2,7 @@
 // packages/system/vm-default-images/values.yaml. These are already imported
 // platform images; the tab stores their Kubernetes metadata, not image bytes.
 import { registerEmulator } from '../ext';
-import { apiPath, ApiError } from '../client';
+import { apiPath, ApiError, type Obj } from '../client';
 export const DEFAULT_VM_IMAGE_COLLECTION = [
   {
     "name": "ubuntu-22.04",
@@ -198,12 +198,57 @@ export const DEFAULT_VM_IMAGE_COLLECTION = [
   }
 ] as const;
 export const DEFAULT_VM_IMAGES = DEFAULT_VM_IMAGE_COLLECTION.map(image => image.name);
+
+interface ImageEntry { name: string; url: string; storage?: string; storageClass?: string; os?: { family?: string; name?: string; version?: string }; architecture?: string; description?: string }
+
+/**
+ * What the chart vm-default-images renders for its values
+ * (packages/system/vm-default-images/templates/dv.yaml at v1.8.0): a
+ * DataVolume vm-default-images-<name> in cozy-public for every image, with the
+ * image's metadata as annotations, an HTTP source, its size (5Gi when unset)
+ * and its class (the image's, else the values' storageClass, `replicated` by
+ * default). Without values of its own the release takes the chart's sixteen
+ * images, 20Gi each (values.yaml:13: about 320Gi).
+ */
+export function defaultImageDataVolumes(values: { images?: ImageEntry[]; storageClass?: string }): Obj[] {
+  const images: ImageEntry[] = values.images ?? DEFAULT_VM_IMAGE_COLLECTION.map((i) => structuredClone(i) as unknown as ImageEntry);
+  const sc = values.storageClass ?? 'replicated';
+  return images.map((image) => {
+    if (!image.name) throw new Error('A valid .name entry required for each image!');
+    if (!image.url) throw new Error(`A valid .url entry required for image '${image.name}'!`);
+    const os = image.os ?? {};
+    const annotations: Record<string, string> = { 'vm-default-images.cozystack.io/name': image.name };
+    if (os.family) annotations['vm-default-images.cozystack.io/os-family'] = os.family;
+    if (os.name) annotations['vm-default-images.cozystack.io/os-name'] = os.name;
+    if (os.version) annotations['vm-default-images.cozystack.io/os-version'] = String(os.version);
+    if (image.architecture) annotations['vm-default-images.cozystack.io/architecture'] = image.architecture;
+    if (image.description) annotations['vm-default-images.cozystack.io/description'] = image.description;
+    annotations['cdi.kubevirt.io/storage.bind.immediate.requested'] = 'true';
+    annotations['cdi.kubevirt.io/storage.usePopulator'] = 'true';
+    const storageClassName = image.storageClass || sc;
+    return {
+      apiVersion: 'cdi.kubevirt.io/v1beta1', kind: 'DataVolume',
+      metadata: { name: `vm-default-images-${image.name}`, namespace: 'cozy-public', annotations, labels: { 'app.kubernetes.io/managed-by': 'cozystack' } },
+      spec: { contentType: 'kubevirt', source: { http: { url: image.url } }, storage: { resources: { requests: { storage: image.storage || '5Gi' } }, ...(storageClassName ? { storageClassName } : {}) } },
+    };
+  });
+}
+
+/**
+ * The C0 and C1 platform has the image collection in place from the start
+ * (the workshop cluster those courses were recorded on): a fresh platform
+ * gets the sixteen images already imported. A platform restored from its
+ * saved state already has cozy-public, and the collection is whatever the
+ * labs left there (the C2 catalog lab starts without it and enables the
+ * package itself), so it is not seeded again.
+ */
 registerEmulator('vm-images', ({ client, log }) => {
   let stopped = false;
   void (async () => {
     const create = async (path: string, body: object) => {
       try { await client.create(path, body); } catch (e) { if (!(e instanceof ApiError && e.status === 409)) throw e; }
     };
+    if (await client.getOr('/api/v1/namespaces/cozy-public')) return;
     await create('/api/v1/namespaces', { apiVersion: 'v1', kind: 'Namespace', metadata: { name: 'cozy-public' } });
     for (const image of DEFAULT_VM_IMAGE_COLLECTION) {
       if (stopped) break;
