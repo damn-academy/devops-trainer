@@ -248,8 +248,8 @@ lab('c2.restore-deleted', async (h) => {
   h.home.files['restore-2.yaml'] = h.home.files['restore.yaml'].replace('name: shop-back', 'name: shop-back-2');
   await h.run('kubectl apply -f restore-2.yaml');
   await h.reach(l, 'shop-restored', 1_200_000);
-  // golden 03: «3»
-  expect((await h.run('kubectl exec -n tenant-vellum-nordline postgres-shop-1 -c postgres -- psql -d shop -Atc "SELECT count(*) FROM orders"')).out.trim()).toBe('3');
+  // golden 03: «3» (the facts count the rows as the platform; a tenant may not exec into pods)
+  expect((await h.facts()).sql['tenant-vellum-nordline/postgres-shop']?.orders).toBe(3);
   // Wrong path: another name in the same namespace (velero strategy of 1.8.0 refuses it).
   h.home.files['restore-rename.yaml'] = `apiVersion: backups.cozystack.io/v1alpha1\nkind: RestoreJob\nmetadata:\n  name: legacy-renamed\n  namespace: tenant-vellum-nordline\nspec:\n  backupRef:\n    name: legacy-1\n  targetApplicationRef:\n    apiGroup: apps.cozystack.io\n    kind: VMInstance\n    name: legacy-copy\n`;
   await h.run('kubectl apply -f restore-rename.yaml');
