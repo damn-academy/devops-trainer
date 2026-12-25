@@ -3361,6 +3361,511 @@
           "text": "guess. One person explains a word without saying it, and the others guess."
         }
       ]
+    },
+    {
+      "id": "story-plans",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "On Friday we had our last team lunch of the year. Mrs Okafor suggested going to the Italian place round the corner, and nobody minded walking there in the cold. Over dessert she asked each of us two questions: what did you enjoy doing this year, and what do you want to do next year? “Think of it as a New Year's resolution,” she said."
+        },
+        {
+          "voice": "emma",
+          "text": "Tom went first. He said he had really enjoyed organising the Friday football, but next year he wants to stop eating biscuits at his desk. “I tried giving them up in March,” he said, “but I kept buying them on the way to work.” Priya promised to hide the biscuit tin, and everybody laughed."
+        },
+        {
+          "voice": "emma",
+          "text": "Priya is interested in learning Spanish, because her boyfriend's family lives in Valencia. She has decided to take lessons twice a week. “I'm terrible at remembering new words,” she said, “so I'm going to try writing them on sticky notes all over the flat.” Omar wants to get better at drawing people, and he's looking forward to starting an evening class in January."
+        },
+        {
+          "voice": "emma",
+          "text": "Then it was my turn. I remember feeling very nervous before my first big presentation in the spring. Mrs Okafor made me practise it three times, and I'm glad she did, because it went well. So next year I'd like to give more presentations, and I hope to lead a project of my own."
+        },
+        {
+          "voice": "emma",
+          "text": "On the way back, Mrs Okafor stopped to buy flowers for Rita, whose birthday we had missed while she was on holiday. Then she suddenly stopped walking. “Oh no,” she said. “I forgot to book the room for Monday's meeting!” Tom offered to do it, and when we got back to the office, she let him use her laptop. Before going home, I wrote my plans on a card and put it in my drawer. “Remember to read it next December,” Priya said."
+        }
+      ]
+    },
+    {
+      "id": "dict-m8-1",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "I want to stop eating so much sugar."
+        }
+      ]
+    },
+    {
+      "id": "dict-m8-2",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Remember to switch off the lights."
+        }
+      ]
+    },
+    {
+      "id": "dict-m8-3",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "She's looking forward to seeing her family."
+        }
+      ]
+    },
+    {
+      "id": "dict-m8-4",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "They let us leave early on Friday."
+        }
+      ]
+    },
+    {
+      "id": "dict-m8-5",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "We're thinking of moving to a bigger flat."
+        }
+      ]
+    },
+    {
+      "id": "gaps-plans",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "Hi Emma, it's Priya. I've finally decided to sign up for the Spanish course. I'm really looking forward to meeting the teacher. Could you remember to bring my dictionary on Monday? I tried to call you, but your phone was off."
+        }
+      ]
+    },
+    {
+      "id": "shadow-m8-1",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "I'd like to try it.",
+          "speed": 0.88,
+          "chunks": [
+            "I'd like",
+            "to try it."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m8-2",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "I enjoy cooking for friends.",
+          "speed": 0.88,
+          "chunks": [
+            "I enjoy cooking",
+            "for friends."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m8-3",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "I hope to see you soon.",
+          "speed": 0.88,
+          "chunks": [
+            "I hope",
+            "to see you soon."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m8-4",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Remember to lock the door.",
+          "speed": 0.88,
+          "chunks": [
+            "Remember",
+            "to lock the door."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m8-5",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "They let us leave early.",
+          "speed": 0.88,
+          "chunks": [
+            "They let us",
+            "leave early."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m8-6",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "I'm looking forward to seeing you.",
+          "speed": 0.88,
+          "chunks": [
+            "I'm looking forward",
+            "to seeing you."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m8-ph-1",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "I never got round to fixing it.",
+          "speed": 0.88,
+          "chunks": [
+            "I never got round",
+            "to fixing it."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m8-ph-2",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "She's signed up for a Spanish course.",
+          "speed": 0.88,
+          "chunks": [
+            "She's signed up",
+            "for a Spanish course."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m8-ph-3",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "We're saving up for a trip.",
+          "speed": 0.88,
+          "chunks": [
+            "We're saving up",
+            "for a trip."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dlg-m8-01",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "George, before the holidays I'd like to talk about your year. What have you enjoyed doing most?",
+          "speed": 0.9
+        }
+      ]
+    },
+    {
+      "id": "dlg-m8-02",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "I've really enjoyed working with the new designers on the catalogue.",
+          "speed": 0.9
+        }
+      ]
+    },
+    {
+      "id": "dlg-m8-03",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "I'm glad. And is there anything you'd like to stop doing?",
+          "speed": 0.9
+        }
+      ]
+    },
+    {
+      "id": "dlg-m8-04",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "I'd like to stop checking every invoice by hand. It takes hours.",
+          "speed": 0.9
+        }
+      ]
+    },
+    {
+      "id": "dlg-m8-05",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "That makes sense. What do you want to do next year?",
+          "speed": 0.9
+        }
+      ]
+    },
+    {
+      "id": "dlg-m8-06",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "I want to learn more about lighting design. I'm thinking about taking a course.",
+          "speed": 0.9
+        }
+      ]
+    },
+    {
+      "id": "dlg-m8-07",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "Good idea. Would you mind leading the work on the spring catalogue too?",
+          "speed": 0.9
+        }
+      ]
+    },
+    {
+      "id": "dlg-m8-08",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Not at all. I'm looking forward to working on it.",
+          "speed": 0.9
+        }
+      ]
+    },
+    {
+      "id": "dlg-m8-09",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "Great. Oh, and remember to send me your holiday dates.",
+          "speed": 0.9
+        }
+      ]
+    },
+    {
+      "id": "dlg-m8-10",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "I remember sending them last week, on Monday.",
+          "speed": 0.9
+        }
+      ]
+    },
+    {
+      "id": "dlg-m8-11",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "Oh, so you did. Sorry, I forgot to check. Anything else?",
+          "speed": 0.9
+        }
+      ]
+    },
+    {
+      "id": "dlg-m8-12",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Yes. Could you let me leave early on the twenty-third?",
+          "speed": 0.9
+        }
+      ]
+    },
+    {
+      "id": "lst-m8-1",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "Hi Emma, it's Priya. Just a quick message about Spanish. I've decided to take my Spanish lessons on Saturday mornings, not in the evenings. I'm too tired to study after work, and last week I kept falling asleep in class! See you on Monday."
+        }
+      ]
+    },
+    {
+      "id": "lst-m8-2",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Hi Emma, it's Tom. Quick news about the supplier for the spring catalogue. I stopped calling them last month, because nobody ever answers the phone. So from now on I'm going to send them emails instead. Talk tomorrow!"
+        }
+      ]
+    },
+    {
+      "id": "word-resolution",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "resolution. Think of it as a New Year's resolution."
+        }
+      ]
+    },
+    {
+      "id": "word-organise",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "organise. He had really enjoyed organising the Friday football."
+        }
+      ]
+    },
+    {
+      "id": "word-biscuit",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "biscuit. Next year he wants to stop eating biscuits at his desk."
+        }
+      ]
+    },
+    {
+      "id": "word-hide",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "hide. Priya promised to hide the biscuit tin."
+        }
+      ]
+    },
+    {
+      "id": "word-terrible",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "terrible. I'm terrible at remembering new words."
+        }
+      ]
+    },
+    {
+      "id": "word-sticky-note",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "sticky note. She is going to try writing new words on sticky notes."
+        }
+      ]
+    },
+    {
+      "id": "word-evening-class",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "evening class. He's looking forward to starting an evening class in January."
+        }
+      ]
+    },
+    {
+      "id": "word-presentation",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "presentation. I felt very nervous before my first big presentation."
+        }
+      ]
+    },
+    {
+      "id": "word-practise",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "practise. Mrs Okafor made me practise it three times."
+        }
+      ]
+    },
+    {
+      "id": "word-lead",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "lead. I hope to lead a project of my own next year."
+        }
+      ]
+    },
+    {
+      "id": "word-get-round-to",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "get round to. I finally got round to fixing my bike."
+        }
+      ]
+    },
+    {
+      "id": "word-keep-on",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "keep on. He kept on buying biscuits on the way to work."
+        }
+      ]
+    },
+    {
+      "id": "word-sign-up-for",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "sign up for. Priya has signed up for a Spanish course."
+        }
+      ]
+    },
+    {
+      "id": "word-save-up",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "save up. We're saving up for a trip in the summer."
+        }
+      ]
+    },
+    {
+      "id": "word-get-into",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "get into. Omar got into drawing when he was at school."
+        }
+      ]
+    },
+    {
+      "id": "word-cut-down-on",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "cut down on. Tom wants to cut down on sugar."
+        }
+      ]
+    },
+    {
+      "id": "word-stick-to",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "stick to. It's hard to stick to a resolution after January."
+        }
+      ]
+    },
+    {
+      "id": "word-try-out",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "try out. I'd like to try out the new climbing wall."
+        }
+      ]
     }
   ]
 }

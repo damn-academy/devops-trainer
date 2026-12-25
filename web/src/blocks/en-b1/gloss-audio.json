@@ -331,7 +331,19 @@
         },
         {
           "voice": "george",
+          "text": "bike"
+        },
+        {
+          "voice": "george",
           "text": "birthday"
+        },
+        {
+          "voice": "george",
+          "text": "biscuit"
+        },
+        {
+          "voice": "george",
+          "text": "biscuits"
         },
         {
           "voice": "george",
@@ -372,6 +384,14 @@
         {
           "voice": "george",
           "text": "boxes"
+        },
+        {
+          "voice": "george",
+          "text": "boyfriend"
+        },
+        {
+          "voice": "george",
+          "text": "boyfriend's"
         },
         {
           "voice": "george",
@@ -472,6 +492,10 @@
         },
         {
           "voice": "george",
+          "text": "calling"
+        },
+        {
+          "voice": "george",
           "text": "calls"
         },
         {
@@ -500,6 +524,10 @@
         },
         {
           "voice": "george",
+          "text": "card"
+        },
+        {
+          "voice": "george",
           "text": "carries"
         },
         {
@@ -513,6 +541,10 @@
         {
           "voice": "george",
           "text": "cat"
+        },
+        {
+          "voice": "george",
+          "text": "catalogue"
         },
         {
           "voice": "george",
@@ -545,6 +577,10 @@
         {
           "voice": "george",
           "text": "checked"
+        },
+        {
+          "voice": "george",
+          "text": "checking"
         },
         {
           "voice": "george",
@@ -596,6 +632,10 @@
         },
         {
           "voice": "george",
+          "text": "class"
+        },
+        {
+          "voice": "george",
           "text": "clay"
         },
         {
@@ -605,6 +645,14 @@
         {
           "voice": "george",
           "text": "client"
+        },
+        {
+          "voice": "george",
+          "text": "climb"
+        },
+        {
+          "voice": "george",
+          "text": "climbing"
         },
         {
           "voice": "george",
@@ -708,6 +756,10 @@
         },
         {
           "voice": "george",
+          "text": "cooking"
+        },
+        {
+          "voice": "george",
           "text": "cool"
         },
         {
@@ -801,6 +853,14 @@
         },
         {
           "voice": "george",
+          "text": "date"
+        },
+        {
+          "voice": "george",
+          "text": "dates"
+        },
+        {
+          "voice": "george",
           "text": "day"
         },
         {
@@ -810,6 +870,10 @@
         {
           "voice": "george",
           "text": "deals"
+        },
+        {
+          "voice": "george",
+          "text": "December"
         },
         {
           "voice": "george",
@@ -869,11 +933,19 @@
         },
         {
           "voice": "george",
+          "text": "designers"
+        },
+        {
+          "voice": "george",
           "text": "designs"
         },
         {
           "voice": "george",
           "text": "desk"
+        },
+        {
+          "voice": "george",
+          "text": "dessert"
         },
         {
           "voice": "george",
@@ -886,6 +958,10 @@
         {
           "voice": "george",
           "text": "development"
+        },
+        {
+          "voice": "george",
+          "text": "dictionary"
         },
         {
           "voice": "george",
@@ -957,7 +1033,15 @@
         },
         {
           "voice": "george",
+          "text": "draw"
+        },
+        {
+          "voice": "george",
           "text": "drawer"
+        },
+        {
+          "voice": "george",
+          "text": "drawing"
         },
         {
           "voice": "george",
@@ -1022,6 +1106,10 @@
         },
         {
           "voice": "george",
+          "text": "eating"
+        },
+        {
+          "voice": "george",
           "text": "economic"
         },
         {
@@ -1075,6 +1163,10 @@
         {
           "voice": "george",
           "text": "evening"
+        },
+        {
+          "voice": "george",
+          "text": "evenings"
         },
         {
           "voice": "george",
@@ -1151,6 +1243,18 @@
         },
         {
           "voice": "george",
+          "text": "fall"
+        },
+        {
+          "voice": "george",
+          "text": "falling"
+        },
+        {
+          "voice": "george",
+          "text": "family"
+        },
+        {
+          "voice": "george",
           "text": "famous"
         },
         {
@@ -1168,6 +1272,14 @@
         {
           "voice": "george",
           "text": "feel"
+        },
+        {
+          "voice": "george",
+          "text": "feeling"
+        },
+        {
+          "voice": "george",
+          "text": "felt"
         },
         {
           "voice": "george",
@@ -1231,6 +1343,14 @@
         },
         {
           "voice": "george",
+          "text": "fix"
+        },
+        {
+          "voice": "george",
+          "text": "fixing"
+        },
+        {
+          "voice": "george",
           "text": "flat"
         },
         {
@@ -1240,6 +1360,14 @@
         {
           "voice": "george",
           "text": "flour"
+        },
+        {
+          "voice": "george",
+          "text": "flower"
+        },
+        {
+          "voice": "george",
+          "text": "flowers"
         },
         {
           "voice": "george",
@@ -1255,11 +1383,19 @@
         },
         {
           "voice": "george",
+          "text": "football"
+        },
+        {
+          "voice": "george",
           "text": "for"
         },
         {
           "voice": "george",
           "text": "forget"
+        },
+        {
+          "voice": "george",
+          "text": "forgot"
         },
         {
           "voice": "george",
@@ -1357,6 +1493,14 @@
         {
           "voice": "george",
           "text": "given"
+        },
+        {
+          "voice": "george",
+          "text": "giving"
+        },
+        {
+          "voice": "george",
+          "text": "glad"
         },
         {
           "voice": "george",
@@ -1557,6 +1701,10 @@
         },
         {
           "voice": "george",
+          "text": "hide"
+        },
+        {
+          "voice": "george",
           "text": "hill"
         },
         {
@@ -1714,6 +1862,10 @@
         },
         {
           "voice": "george",
+          "text": "interested"
+        },
+        {
+          "voice": "george",
           "text": "into"
         },
         {
@@ -1766,6 +1918,10 @@
         },
         {
           "voice": "george",
+          "text": "italian"
+        },
+        {
+          "voice": "george",
           "text": "item"
         },
         {
@@ -1813,6 +1969,10 @@
         {
           "voice": "george",
           "text": "keeps"
+        },
+        {
+          "voice": "george",
+          "text": "kept"
         },
         {
           "voice": "george",
@@ -1893,6 +2053,10 @@
         },
         {
           "voice": "george",
+          "text": "laptop"
+        },
+        {
+          "voice": "george",
           "text": "last"
         },
         {
@@ -1914,6 +2078,14 @@
         {
           "voice": "george",
           "text": "laughed"
+        },
+        {
+          "voice": "george",
+          "text": "lead"
+        },
+        {
+          "voice": "george",
+          "text": "leading"
         },
         {
           "voice": "george",
@@ -1969,6 +2141,10 @@
         },
         {
           "voice": "george",
+          "text": "lighting"
+        },
+        {
+          "voice": "george",
           "text": "lights"
         },
         {
@@ -2010,6 +2186,10 @@
         {
           "voice": "george",
           "text": "local"
+        },
+        {
+          "voice": "george",
+          "text": "lock"
         },
         {
           "voice": "george",
@@ -2198,6 +2378,14 @@
         },
         {
           "voice": "george",
+          "text": "mind"
+        },
+        {
+          "voice": "george",
+          "text": "minded"
+        },
+        {
+          "voice": "george",
           "text": "mine"
         },
         {
@@ -2274,6 +2462,10 @@
         },
         {
           "voice": "george",
+          "text": "mornings"
+        },
+        {
+          "voice": "george",
           "text": "most"
         },
         {
@@ -2295,6 +2487,10 @@
         {
           "voice": "george",
           "text": "moved"
+        },
+        {
+          "voice": "george",
+          "text": "moving"
         },
         {
           "voice": "george",
@@ -2399,6 +2595,14 @@
         },
         {
           "voice": "george",
+          "text": "news"
+        },
+        {
+          "voice": "george",
+          "text": "newspaper"
+        },
+        {
+          "voice": "george",
           "text": "next"
         },
         {
@@ -2448,6 +2652,10 @@
         {
           "voice": "george",
           "text": "notebook"
+        },
+        {
+          "voice": "george",
+          "text": "notes"
         },
         {
           "voice": "george",
@@ -2576,7 +2784,15 @@
         },
         {
           "voice": "george",
+          "text": "organise"
+        },
+        {
+          "voice": "george",
           "text": "organised"
+        },
+        {
+          "voice": "george",
+          "text": "organising"
         },
         {
           "voice": "george",
@@ -2627,6 +2843,10 @@
     {
       "id": "gloss-p",
       "lines": [
+        {
+          "voice": "george",
+          "text": "packet"
+        },
         {
           "voice": "george",
           "text": "paint"
@@ -2769,6 +2989,10 @@
         },
         {
           "voice": "george",
+          "text": "plans"
+        },
+        {
+          "voice": "george",
           "text": "plant"
         },
         {
@@ -2837,11 +3061,23 @@
         },
         {
           "voice": "george",
+          "text": "practise"
+        },
+        {
+          "voice": "george",
           "text": "Prague"
         },
         {
           "voice": "george",
           "text": "present"
+        },
+        {
+          "voice": "george",
+          "text": "presentation"
+        },
+        {
+          "voice": "george",
+          "text": "presentations"
         },
         {
           "voice": "george",
@@ -2921,6 +3157,10 @@
         },
         {
           "voice": "george",
+          "text": "project"
+        },
+        {
+          "voice": "george",
           "text": "promise"
         },
         {
@@ -2943,6 +3183,10 @@
         {
           "voice": "george",
           "text": "questions"
+        },
+        {
+          "voice": "george",
+          "text": "quick"
         },
         {
           "voice": "george",
@@ -2987,6 +3231,10 @@
         },
         {
           "voice": "george",
+          "text": "read"
+        },
+        {
+          "voice": "george",
           "text": "ready"
         },
         {
@@ -3019,11 +3267,23 @@
         },
         {
           "voice": "george",
+          "text": "remember"
+        },
+        {
+          "voice": "george",
+          "text": "remembering"
+        },
+        {
+          "voice": "george",
           "text": "remind"
         },
         {
           "voice": "george",
           "text": "report"
+        },
+        {
+          "voice": "george",
+          "text": "resolution"
         },
         {
           "voice": "george",
@@ -3152,6 +3412,14 @@
         },
         {
           "voice": "george",
+          "text": "save"
+        },
+        {
+          "voice": "george",
+          "text": "saving"
+        },
+        {
+          "voice": "george",
           "text": "say"
         },
         {
@@ -3217,6 +3485,14 @@
         {
           "voice": "george",
           "text": "send"
+        },
+        {
+          "voice": "george",
+          "text": "sending"
+        },
+        {
+          "voice": "george",
+          "text": "sense"
         },
         {
           "voice": "george",
@@ -3348,6 +3624,14 @@
         },
         {
           "voice": "george",
+          "text": "sign"
+        },
+        {
+          "voice": "george",
+          "text": "signed"
+        },
+        {
+          "voice": "george",
           "text": "since"
         },
         {
@@ -3408,6 +3692,10 @@
         },
         {
           "voice": "george",
+          "text": "somehow"
+        },
+        {
+          "voice": "george",
           "text": "someone"
         },
         {
@@ -3449,6 +3737,10 @@
         {
           "voice": "george",
           "text": "space"
+        },
+        {
+          "voice": "george",
+          "text": "spanish"
         },
         {
           "voice": "george",
@@ -3500,6 +3792,10 @@
         },
         {
           "voice": "george",
+          "text": "starting"
+        },
+        {
+          "voice": "george",
           "text": "starts"
         },
         {
@@ -3517,6 +3813,14 @@
         {
           "voice": "george",
           "text": "steps"
+        },
+        {
+          "voice": "george",
+          "text": "stick"
+        },
+        {
+          "voice": "george",
+          "text": "sticky"
         },
         {
           "voice": "george",
@@ -3564,7 +3868,27 @@
         },
         {
           "voice": "george",
+          "text": "study"
+        },
+        {
+          "voice": "george",
           "text": "such"
+        },
+        {
+          "voice": "george",
+          "text": "suddenly"
+        },
+        {
+          "voice": "george",
+          "text": "sugar"
+        },
+        {
+          "voice": "george",
+          "text": "suggest"
+        },
+        {
+          "voice": "george",
+          "text": "suggested"
         },
         {
           "voice": "george",
@@ -3613,6 +3937,10 @@
         {
           "voice": "george",
           "text": "swim"
+        },
+        {
+          "voice": "george",
+          "text": "switch"
         }
       ]
     },
@@ -3673,6 +4001,10 @@
         },
         {
           "voice": "george",
+          "text": "teacher"
+        },
+        {
+          "voice": "george",
           "text": "team"
         },
         {
@@ -3690,6 +4022,10 @@
         {
           "voice": "george",
           "text": "ten"
+        },
+        {
+          "voice": "george",
+          "text": "terrible"
         },
         {
           "voice": "george",
@@ -3845,7 +4181,15 @@
         },
         {
           "voice": "george",
+          "text": "times"
+        },
+        {
+          "voice": "george",
           "text": "timetable"
+        },
+        {
+          "voice": "george",
+          "text": "tin"
         },
         {
           "voice": "george",
@@ -3953,6 +4297,10 @@
         },
         {
           "voice": "george",
+          "text": "twenty-third"
+        },
+        {
+          "voice": "george",
           "text": "twice"
         },
         {
@@ -4035,6 +4383,10 @@
       "lines": [
         {
           "voice": "george",
+          "text": "Valencia"
+        },
+        {
+          "voice": "george",
           "text": "van"
         },
         {
@@ -4100,11 +4452,19 @@
         },
         {
           "voice": "george",
+          "text": "wall"
+        },
+        {
+          "voice": "george",
           "text": "want"
         },
         {
           "voice": "george",
           "text": "wanted"
+        },
+        {
+          "voice": "george",
+          "text": "wants"
         },
         {
           "voice": "george",
@@ -4141,6 +4501,10 @@
         {
           "voice": "george",
           "text": "we'll"
+        },
+        {
+          "voice": "george",
+          "text": "we're"
         },
         {
           "voice": "george",
@@ -4345,6 +4709,10 @@
         {
           "voice": "george",
           "text": "write"
+        },
+        {
+          "voice": "george",
+          "text": "writing"
         },
         {
           "voice": "george",

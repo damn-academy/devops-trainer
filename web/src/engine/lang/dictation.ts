@@ -181,6 +181,8 @@ export function mountDictation(el: HTMLElement, p: DictationProps, ctx: WidgetCt
     let first: { right: number; ops: DictationOp[] } | null = null;
     let restoring = false;
     check.addEventListener('click', () => {
+      // An empty field is a slip of the finger on a phone, not a try: it does not use one up.
+      if (!field.value.trim()) { field.focus(); return; }
       tries++;
       const r = gradeDictation(item.text, field.value, { commas: p.commas });
       const right = r.ops.filter((o) => o.kind === 'ok' || o.kind === 'punctuation').length;
@@ -190,7 +192,8 @@ export function mountDictation(el: HTMLElement, p: DictationProps, ctx: WidgetCt
       const spelled = r.ops.filter((o) => o.kind === 'spelling').length;
       const done = r.passed || heard || tries >= 2;
       cleanTry = r.passed && !r.counts.punctuation;
-      const score = right + spelled;
+      // An extra word (They let us to leave) is a mistake too, so it costs a point and the sentence never shows as all right.
+      const score = Math.max(0, right + spelled - r.counts.extra);
       // The second try is reviewed against the first: what got better, and what is still to hear.
       const compare = tries === 2 && first ? h('p.small', {}, t(fmt(S.attempts, { a: first.right, b: score, total })),
         (() => {
