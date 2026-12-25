@@ -111,3 +111,154 @@ lab('c2.tenant-tree', async (h) => {
   expect(await h.answer(l, 'c2-tree-left', '4')).toBe(true);
   await h.reach(l);
 }, 1_200_000);
+
+lab('c2.offboard', async (h) => {
+  const l = await h.start('c2.offboard');
+  expect(h.home.identity).toBe('vellum-super-admin');
+  // Wrong path: the namespace by hand (a server-side dry run, so the tenant stays for the rest of the walk).
+  await h.run('kubectl delete ns tenant-vellum-pilot --dry-run=server');
+  expect(await why(h, l, 'last-backup')).toContain('объект Tenant');
+  expect((await h.run('kubectl apply -f db-last.yaml')).out).toContain('backupjob.backups.cozystack.io/db-last created');
+  await h.reach(l, 'last-backup', 900_000);
+  // golden 10: «ValidatingAdmissionPolicy 'cozystack-no-delete-guardrail' with binding 'cozystack-no-delete-guardrail' denied request: Deletion blocked: …»
+  expect((await h.run('kubectl delete postgres -n tenant-vellum-pilot db')).out).toContain("ValidatingAdmissionPolicy 'cozystack-no-delete-guardrail' with binding 'cozystack-no-delete-guardrail' denied request: Deletion blocked: object carries platform.cozystack.io/no-delete=true");
+  expect(await h.holds(l, 'unlabelled')).toBe(false);
+  expect((await h.run('kubectl label postgres -n tenant-vellum-pilot db platform.cozystack.io/no-delete-')).code).toBe(0);
+  await h.reach(l, 'unlabelled');
+  // golden 03: «legacy-1  VMInstance  velero://cozy-velero/tenant-c2rec-acme.legacy-1-kszv6»
+  await h.run('kubectl get backups -n tenant-vellum-pilot-dev legacy-1 -o yaml > legacy-1.yaml');
+  expect(await h.answer(l, 'c2-offboard-why', 'потому что так')).toBe(false);
+  expect(await h.answer(l, 'c2-offboard-why', 'объекты Backup лежат в пространстве имён тенанта и удаляются вместе с ним')).toBe(true);
+  await h.reach(l, 'saved');
+  expect((await h.run('kubectl delete tenants -n tenant-vellum pilot')).out).toContain('tenant.apps.cozystack.io "pilot" deleted');
+  await h.reach(l, undefined, 900_000);
+  // golden 12: «no tenant-c2rec-acme* namespaces»
+  expect((await h.run('kubectl get ns')).out).not.toContain('tenant-vellum-pilot');
+}, 2_400_000);
+
+lab('c2.quota-tickets', async (h) => {
+  const l = await h.start('c2.quota-tickets');
+  expect(h.home.identity).toBe('vellum-super-admin');
+  // Ticket 1. transcripts/10: the preflight job's pod is refused by the quota.
+  await h.until('the preflight refusal', async () => /postgres-reports-preflight[\s\S]*exceeded quota|exceeded quota[\s\S]*preflight/.test((await h.run('kubectl get events -n tenant-vellum-analytics --sort-by=.lastTimestamp')).out), 600_000);
+  await h.reach(l, 'reports-found');
+  // Wrong path: vellum's own quota lives in tenant-root.
+  expect((await h.run('kubectl patch tenants -n tenant-root vellum --type=merge -p \'{"spec":{"resourceQuotas":{"cpu":"50"}}}\'')).out).toMatch(/forbidden/i);
+  expect(await why(h, l, 'reports-upgraded')).toContain('tenant-root');
+  expect((await h.run('kubectl patch tenants.apps.cozystack.io -n tenant-vellum analytics --type=merge -p \'{"spec":{"resourceQuotas":{"cpu":"4"}}}\'')).code).toBe(0);
+  await h.reach(l, 'reports-upgraded', 900_000);
+  // Ticket 2. stand-luks-2026-12-24/06: «Running=False ErrExceededQuota: Error starting pod 'importer-prime-…'»
+  await h.until('the importer refusal', async () => /ErrExceededQuota/.test((await h.run('kubectl get dv -n tenant-vellum-nordline vm-disk-legacy -o yaml')).out), 600_000);
+  await h.reach(l, 'disk-found');
+  expect((await h.run('kubectl patch tenants.apps.cozystack.io -n tenant-vellum nordline --type=merge -p \'{"spec":{"resourceQuotas":{"cpu":"7"}}}\'')).code).toBe(0);
+  await h.reach(l, 'disk-loaded', 900_000);
+  // Ticket 3. golden 01 form: «requested 4 exceeds the remaining "cpu" quota of 3 of the tenant owning namespace tenant-vellum-orders (it allows 4, 0 already allocated to other sub-tenants, 1 currently in use by its pool)»
+  expect((await h.run('kubectl apply -f stand.yaml')).out).toMatch(/requested 4 exceeds the remaining "cpu" quota of 3 of the tenant owning namespace tenant-vellum-orders/);
+  await h.reach(l, 'stand-refused');
+  expect((await h.run('kubectl patch tenants.apps.cozystack.io -n tenant-vellum orders --type=merge -p \'{"spec":{"resourceQuotas":{"cpu":"8"}}}\'')).code).toBe(0);
+  await h.until('orders raised', async () => (await h.run('kubectl apply -f stand.yaml')).out.includes('tenant.apps.cozystack.io/stand created'), 180_000);
+  await h.reach(l, undefined, 600_000);
+}, 2_400_000);
+
+lab('c2.onboard-team', async (h) => {
+  const l = await h.start('c2.onboard-team');
+  expect(h.home.identity).toBe('platform-admin');
+  const groups = (user: string, list: string[]) => h.run(`kubectl patch keycloakrealmuser -n cozy-keycloak ${user} --type merge -p '${JSON.stringify({ spec: { groups: list } })}'`);
+  // Wrong path: a RoleBinding by hand.
+  expect((await h.run('kubectl create rolebinding mira-view -n tenant-vellum-analytics --clusterrole=view --user=mira')).out).toContain('rolebinding.rbac.authorization.k8s.io/mira-view created');
+  expect(await why(h, l, 'groups')).toContain('чарт тенанта');
+  await h.run('kubectl delete rolebinding -n tenant-vellum-analytics mira-view');
+  // golden 09: «kubectl patch keycloakrealmuser … --type merge -p '{"spec":{"groups":[…]}}'» → «… patched»
+  for (const [user, level] of [['mira', 'view'], ['tomas', 'use'], ['kai', 'admin']]) expect((await groups(user, [`tenant-vellum-analytics-${level}`])).out).toContain(`keycloakrealmuser.v1.edp.epam.com/${user} patched`);
+  await h.reach(l, 'groups', 120_000);
+  // golden 02 matrix: view no/no, use no/no, admin yes/no; the console by SubjectAccessReview false/true/true.
+  for (const [user, level, order, console] of [['mira', 'view', 'no', 'false'], ['tomas', 'use', 'no', 'true'], ['kai', 'admin', 'yes', 'true']]) {
+    h.as(`kc:${user}`);
+    expect((await h.run('kubectl auth can-i create postgreses.apps.cozystack.io -n tenant-vellum-analytics')).out.trim()).toBe(order);
+    expect((await h.run('kubectl auth can-i create tenants.apps.cozystack.io -n tenant-vellum-analytics')).out.trim()).toBe('no');
+    h.as('platform-admin');
+    h.home.files['sar.yaml'] = h.home.files['sar.yaml'].replace(/user: \S+/, `user: ${user}`).replace(/tenant-vellum-analytics-\w+(?=,)/, `tenant-vellum-analytics-${level}`);
+    expect((await h.run('kubectl create -f sar.yaml -o yaml')).out).toMatch(new RegExp(`allowed: ${console}\\b`));
+  }
+  await h.reach(l, 'checked');
+  // Wrong path: the contractor in Nordline's own admin group sees the whole customer.
+  await groups('sam', ['tenant-vellum-nordline-admin']);
+  await h.until('sam in nordline-admin', async () => (await h.facts()).identities?.find((i) => i.username === 'sam')?.groups.includes('tenant-vellum-nordline-admin'), 60_000);
+  expect(await why(h, l, 'contractor')).toContain('tenant-vellum-nordline-dev-admin');
+  await groups('sam', ['tenant-vellum-nordline-dev-admin']);
+  await h.until('sam in dev-admin', async () => (await h.facts()).identities?.find((i) => i.username === 'sam')?.groups.join() === 'tenant-vellum-nordline-dev-admin', 60_000);
+  h.as('kc:sam');
+  expect((await h.run('kubectl get postgreses -n tenant-vellum-nordline-dev')).out).toContain('No resources found');
+  expect((await h.run('kubectl get postgreses -n tenant-vellum-nordline')).out).toContain('cannot list resource "postgreses"');
+  await h.reach(l, 'contractor');
+  h.as('kc:tomas');
+  expect((await h.run('kubectl get postgreses -n tenant-vellum-analytics')).out).toContain('No resources found');
+  h.as('platform-admin');
+  await groups('tomas', []);
+  await h.until('tomas without groups', async () => (await h.facts()).identities?.find((i) => i.username === 'tomas')?.groups.length === 0, 60_000);
+  h.as('kc:tomas');
+  expect((await h.run('kubectl get postgreses -n tenant-vellum-analytics')).out).toContain('cannot list resource "postgreses"');
+  await h.reach(l);
+}, 2_400_000);
+
+lab('c2.backup-policy', async (h) => {
+  const l = await h.start('c2.backup-policy');
+  expect(h.home.identity).toBe('nordline-super-admin');
+  const plan = (kind: string, app: string, cron: string) => h.home.files['plan.yaml'].replace('name: shop-nightly', `name: ${app}-nightly`).replace('kind: Postgres', `kind: ${kind}`).replace('name: shop', `name: ${app}`).replace(/cron: ""[^\n]*/, `cron: "${cron}"`);
+  // Wrong path: the schedule in local time; workshop-2026-12-23/14-plan-utc.txt: a Plan's cron is UTC.
+  h.home.files['plan-local.yaml'] = plan('Postgres', 'shop', '0 2 * * *');
+  expect((await h.run('kubectl apply -f plan-local.yaml')).out).toContain('plan.backups.cozystack.io/shop-nightly created');
+  await h.until('the plan in the facts', async () => (await h.facts()).plans?.some((p) => p.name === 'shop-nightly'), 60_000);
+  expect(await why(h, l, 'plans')).toContain('05:00');
+  for (const [kind, app] of [['Postgres', 'shop'], ['Redis', 'cache'], ['VMInstance', 'legacy']]) {
+    h.home.files[`plan-${app}.yaml`] = plan(kind, app, '0 23 * * *');
+    expect((await h.run(`kubectl apply -f plan-${app}.yaml`)).code).toBe(0);
+  }
+  await h.reach(l, 'plans');
+  // Wrong path: workshop-labs-2026-12-24/01: «BackupClass "default" not found; the platform may still be bootstrapping», no phase.
+  h.home.files['backup-wrong.yaml'] = h.home.files['backup.yaml'].replace('backupClassName: cozy-default', 'backupClassName: default').replace('name: shop-first', 'name: shop-wrong');
+  await h.run('kubectl apply -f backup-wrong.yaml');
+  await h.until('BackupClassNotFound', async () => (await h.facts()).backupJobs?.some((j) => j.name === 'shop-wrong' && j.reason === 'BackupClassNotFound'), 120_000);
+  expect(await why(h, l, 'first')).toContain('immutable');
+  for (const [kind, app] of [['Postgres', 'shop'], ['Redis', 'cache'], ['VMInstance', 'legacy']]) {
+    h.home.files[`first-${app}.yaml`] = h.home.files['backup.yaml'].replace('name: shop-first', `name: ${app}-first`).replace('kind: Postgres', `kind: ${kind}`).replace('name: shop', `name: ${app}`);
+    expect((await h.run(`kubectl apply -f first-${app}.yaml`)).code).toBe(0);
+  }
+  await h.reach(l, 'first', 1_200_000);
+  // redisstrategy_controller.go: the Backup records the object key <ns>/<app>/<job>.rdb.
+  expect((await h.run('kubectl get backups -n tenant-vellum-nordline cache-first -o yaml')).out).toContain('redis.strategy.backups.cozystack.io/object: tenant-vellum-nordline/cache/cache-first.rdb');
+  expect(await h.pick(l, 'c2.backup-policy/velero', 1)).toBe(false);
+  expect(await h.pick(l, 'c2.backup-policy/velero', 0)).toBe(true);
+  expect(await h.pick(l, 'c2.backup-policy/redis', 0)).toBe(true);
+  await h.reach(l);
+}, 2_400_000);
+
+lab('c2.restore-deleted', async (h) => {
+  const l = await h.start('c2.restore-deleted');
+  expect(h.home.identity).toBe('nordline-super-admin');
+  // golden 03: the restore into the deleted app fails at once.
+  await h.run('kubectl apply -f restore.yaml');
+  await h.until('shop-back failed', async () => /target Postgres application not found: tenant-vellum-nordline\/shop \(deploy it before requesting a copy restore\)/.test((await h.run('kubectl get restorejob -n tenant-vellum-nordline shop-back -o yaml')).out), 120_000);
+  expect(await h.answer(l, 'c2-restore-reason', 'сеть')).toBe(false);
+  expect(await h.answer(l, 'c2-restore-reason', 'целевое приложение не найдено, его удалили')).toBe(true);
+  await h.reach(l, 'reason');
+  expect((await h.run('kubectl apply -f shop.yaml')).out).toContain('postgres.apps.cozystack.io/shop created');
+  await h.until('shop ready', async () => /^shop\s+True/m.test((await h.run('kubectl get postgres -n tenant-vellum-nordline')).out), 600_000);
+  h.home.files['restore-2.yaml'] = h.home.files['restore.yaml'].replace('name: shop-back', 'name: shop-back-2');
+  await h.run('kubectl apply -f restore-2.yaml');
+  await h.reach(l, 'shop-restored', 1_200_000);
+  // golden 03: «3»
+  expect((await h.run('kubectl exec -n tenant-vellum-nordline postgres-shop-1 -c postgres -- psql -d shop -Atc "SELECT count(*) FROM orders"')).out.trim()).toBe('3');
+  // Wrong path: another name in the same namespace (velero strategy of 1.8.0 refuses it).
+  h.home.files['restore-rename.yaml'] = `apiVersion: backups.cozystack.io/v1alpha1\nkind: RestoreJob\nmetadata:\n  name: legacy-renamed\n  namespace: tenant-vellum-nordline\nspec:\n  backupRef:\n    name: legacy-1\n  targetApplicationRef:\n    apiGroup: apps.cozystack.io\n    kind: VMInstance\n    name: legacy-copy\n`;
+  await h.run('kubectl apply -f restore-rename.yaml');
+  await h.until('rename refused', async () => (await h.facts()).restoreJobs?.some((j) => j.name === 'legacy-renamed' && j.phase === 'Failed'), 120_000);
+  expect(await why(h, l, 'vm-copy')).toContain('targetNamespace');
+  h.fill('restore-vm.yaml', { targetNamespace: 'tenant-vellum-nordline-dev' });
+  await h.run('kubectl apply -f restore-vm.yaml');
+  await h.reach(l, 'vm-copy', 1_200_000);
+  h.home.files['restore-orders.yaml'] = h.home.files['restore-vm.yaml'].replace('name: legacy-to-dev', 'name: legacy-to-orders').replace('tenant-vellum-nordline-dev', 'tenant-vellum-orders');
+  await h.run('kubectl apply -f restore-orders.yaml');
+  // golden 03: «target namespace "tenant-c2rec-orders" is not within tenant "tenant-c2rec-acme"; a cross-tenant restore is not allowed»
+  await h.reach(l, undefined, 300_000);
+}, 2_400_000);
