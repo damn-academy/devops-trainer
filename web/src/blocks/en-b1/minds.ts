@@ -312,7 +312,7 @@ export const mindsScene: Scene<MState> = {
     const sp = n ? { x: 10, y: 50, w: 180, h: 150 } : { x: 20, y: 50, w: 220, h: 200 };
     const li = n ? { x: 200, y: 50, w: 180, h: 150 } : { x: 560, y: 50, w: 220, h: 200 };
     out.push({ key: 'speaker', kind: 'box', ...sp, label: t(bi('Вы', 'You')), sub: t(bi('то, о чём вы говорите', 'what you are talking about')), card: 'speaker', props: { fam: 'flow' } });
-    out.push({ key: 'thing', kind: 'card', x: sp.x + 10, y: sp.y + (n ? 62 : 70), w: sp.w - 20, h: 28, label: wrapText(ex.thing, n ? 24 : 30)[0], card: 'speaker' });
+    out.push({ key: 'thing', kind: 'card', x: sp.x + 10, y: sp.y + (n ? 62 : 70), w: sp.w - 20, h: 28, label: wrapText(st.stage === 'intro' || st.stage === 'gate' ? ex.thing.replace(/^(?:a|an|the)\s+/, '') : ex.thing, n ? 24 : 30)[0], card: 'speaker' });
     if (ex.which) out.push({ key: 'which', kind: 'text', x: sp.x + 10, y: sp.y + (n ? 98 : 108), w: sp.w - 20, label: ex.which, card: 'speaker', state: 'muted', props: { size: 'small', wrap: n ? 26 : 32 } });
     out.push({ key: 'listener', kind: 'box', ...li, label: t(bi('Слушатель', 'Your listener')), sub: t(bi('то, что он уже знает', 'what they already know')), card: 'listener', props: { fam: 'store' } });
     st.heard.forEach((h, i) => out.push({ key: `heard-${h}`, kind: 'card', x: li.x + 10, y: li.y + (n ? 62 : 70) + i * 34, w: li.w - 20, h: 28, label: wrapText(h, n ? 24 : 30)[0], card: 'listener', from: st.stage === 'said' && i === st.heard.length - 1 && !ex.shared ? 'thing' : undefined }));
@@ -323,16 +323,18 @@ export const mindsScene: Scene<MState> = {
     const gx = n ? 10 : 255, gw = n ? 370 : 290;
     const gy0 = n ? 212 : 50;
     const gh = n ? 40 : 44;
+    // The gap between the questions holds the yes or no of the question being asked.
+    const gap = n ? 14 : 16;
     gates.forEach((g, i) => {
       const lit = st.gate === g;
-      out.push({ key: `gate-${g}`, kind: 'chip', x: gx, y: gy0 + i * (gh + (n ? 6 : 8)), w: gw, h: gh, label: wrapText(t(GATE_TEXT[g]), n ? 50 : 40).join('\n'), card: 'gate', state: lit ? (st.yes ? undefined : 'warn') : undefined, cls: lit ? undefined : 'sc-off', props: { fam: lit ? (st.yes ? 'store' : 'neutral') : 'neutral' } });
+      out.push({ key: `gate-${g}`, kind: 'chip', x: gx, y: gy0 + i * (gh + gap), w: gw, h: gh, label: wrapText(t(GATE_TEXT[g]), n ? 50 : 40).join('\n'), card: 'gate', state: lit ? (st.yes ? undefined : 'warn') : undefined, cls: lit ? undefined : 'sc-off', props: { fam: lit ? (st.yes ? 'store' : 'neutral') : 'neutral' } });
     });
     if (st.gate) {
       const i = gates.indexOf(st.gate);
-      out.push({ key: 'answer', kind: 'text', x: gx + gw - (n ? 50 : 54), y: gy0 + i * (gh + (n ? 6 : 8)) - 14, w: 50, label: st.yes ? t(bi('да', 'yes')) : t(bi('нет', 'no')), state: st.yes ? 'ok' : 'muted', card: 'gate', props: { size: 'small', mono: true } });
+      out.push({ key: 'answer', kind: 'text', x: gx + gw - (n ? 50 : 54), y: gy0 + i * (gh + gap) - 13, w: 50, label: st.yes ? t(bi('да', 'yes')) : t(bi('нет', 'no')), state: st.yes ? 'ok' : 'muted', card: 'gate', props: { size: 'small', mono: true } });
     }
     // The sentence at the bottom.
-    const sy = n ? 212 + gates.length * (gh + 6) + 16 : 290;
+    const sy = n ? 212 + gates.length * (gh + gap) + 10 : 290;
     out.push({ key: 'sentence', kind: 'chip', x: n ? 10 : 20, y: sy, w: n ? 370 : 760, h: 50, label: wrapText(st.text, n ? 44 : 90).join('\n'), state: st.broken ? 'err' : st.stage === 'intro' || st.stage === 'gate' ? 'warn' : undefined, card: 'sentence', props: { fam: 'flow' } });
     if (st.article && (st.stage === 'said' || st.stage === 'then' || st.stage === 'done')) {
       out.push({ key: 'article', kind: 'text', x: n ? 10 : 20, y: sy + 58, w: n ? 370 : 760, label: t(bi(`перед существительным: ${articleWord(st.article)}`, `before the noun: ${articleWord(st.article)}`)), state: st.broken ? 'err' : 'ok', card: 'sentence', props: { size: 'small', mono: true } });
