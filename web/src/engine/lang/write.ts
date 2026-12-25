@@ -39,6 +39,8 @@ export interface WriteTask {
   rubric: Rubric;
   /** The words and phrasal verbs of the module that count in the vocabulary criterion: shown to the learner and sent to the grader. */
   words?: string[];
+  /** A text the field starts with when there is no draft: the text to correct in a correction task. */
+  start?: string;
 }
 
 export interface WriteCheck {
@@ -184,7 +186,7 @@ export function mountWriting(host: HTMLElement, task: WriteTask, o: WritingOptio
   const service = o.service ?? ai();
   const language = lang() === 'ru' ? 'ru' : 'en';
   const area = h('textarea.lang-input.lw-text', { rows: 9, lang: 'en', spellcheck: 'true', 'aria-label': t(S.writeField) }) as HTMLTextAreaElement;
-  area.value = loadDraft<string>(o.draftKey, '');
+  area.value = loadDraft<string>(o.draftKey, task.start ?? '');
   const counter = h('span.small.muted', { 'aria-live': 'polite' });
   const count = () => { counter.textContent = t(fmt(S.writeCount, { n: words(area.value).length, min: task.minWords, max: task.maxWords })); };
   count();

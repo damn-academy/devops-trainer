@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { setLang, t } from '../src/core/i18n';
 import { isQuizCheck } from '../src/app/status';
 import { AUDIO } from '../src/blocks/en-b1/data';
-import { BROTHER_SCENARIO, DIALOGUE_M9, FIXES, NOTE_WITH_MISTAKES, OFFICE_SCENARIO, WRITE_CHECK_M9, WRITE_FIX } from '../src/blocks/en-b1/data-m9';
+import { BROTHER_SCENARIO, DIALOGUE_M9, FIXES, LINA_MESSAGE, NOTE_WITH_MISTAKES, OFFICE_SCENARIO, WRITE_CHECK_M9, WRITE_FIX } from '../src/blocks/en-b1/data-m9';
 import { LESSONS_M9, MODULE9_EXAM } from '../src/blocks/en-b1/lessons-m9';
 import { MINDS, mindsScene, mindsSentence, runMinds, type MindCase, type MindSetting } from '../src/blocks/en-b1/minds';
 import { QUIZ_RU_M9 } from '../src/blocks/en-b1/quiz-ru';
@@ -32,7 +32,11 @@ describe('slips of articles', () => {
       ['Where is kitchen?', 'articleMissing'],
       ['Is there any milk in fridge?', 'articleMissing'],
       ['Our office is near station.', 'articleMissing'],
-      ['There is bike park behind building.', 'articleMissing'],
+      ['There is bike rack behind building.', 'articleMissing'],
+      ['Please close window.', 'articleMissing'],
+      ['I left my umbrella on bus.', 'articleMissing'],
+      ['I went to the cinema with friend.', 'articleMissing'],
+      ['Teacher gave us a lot of homework.', 'articleMissing'],
       ['He is very friendly person.', 'articleMissing'],
       ['If you have question, ask Sam.', 'articleMissing'],
       ['Kitchen is next to the meeting room.', 'articleMissing'],
@@ -62,6 +66,9 @@ describe('slips of articles', () => {
       'The nature of the problem is clear.', 'The life of a nurse is hard.', 'We went to the work party.', 'She plays the piano.',
       'My dad is at home now.', 'I go to work by train.', 'Let’s have lunch in the park.', 'Most people work from nine to five.',
       'Our office is on the third floor of an old building near the station.', 'If you have a question, ask Sam at reception.',
+      'Yes, there’s room in the bike rack behind the building.', 'There’s room in my car for you.', 'Email is quicker than a phone call.', 'Choice is important for customers.',
+      'He became manager in 2020.', 'We have the dinner with the clients on Friday.', 'Did you have the lunch at the hotel?', 'He went to the bed and sat on it.',
+      'Leave the door open.', 'She is a close friend.', 'There was an open window.',
     ]) expect(articleSlip(s), s).toBeNull();
   });
 });
@@ -79,8 +86,11 @@ describe('gap and dictation checks for articles', () => {
   });
 
   it('names an article mistake in the gap note', () => {
-    expect(gapMiss('a hour', 'an hour').kind).toBe('article');
-    expect(gapMiss('close door', 'close the door').kind).toBe('article');
+    expect(gapMiss('a hour', 'an hour').kind).toBe('articleOther');
+    expect(gapMiss('close door', 'close the door').kind).toBe('articleLeftOut');
+    expect(gapMiss('go to the bed', 'go to bed').kind).toBe('articleExtra');
+    expect(gapMiss('the', '–', ['-', '—', '0', 'x', 'no article']).kind).toBe('articleExtra');
+    expect(gapMiss('-', 'the').kind).toBe('articleLeftOut');
   });
 
   it('accepts the dictation with articles heard and refuses it with one left out', () => {
@@ -114,7 +124,7 @@ describe('the working-from-home dialogue', () => {
 });
 
 describe('free writing: correcting the note', () => {
-  const fixed = 'Welcome to Brightside! Our office is on the third floor of an old building near the station. Most of us come to work by bike, and there is a bike park behind the building. The kitchen is next to the meeting room. The coffee there is free, but please wash your cup. Lunch is at one, and on Fridays we eat together in the park across the road. If you have a question, ask Sam at reception. He is a very friendly person and he knows everything. The lift is slow, so take the stairs. There is a printer by the window.';
+  const fixed = 'Welcome to Brightside! Our office is on the third floor of an old building near the station. Most of us come to work by bike, and there is a bike rack behind the building. The kitchen is next to the meeting room. The coffee there is free, but please wash your cup. Lunch is at one, and on Fridays we eat together in the park across the road. If you have a question, ask Sam at reception. He is a very friendly person and he knows everything. The lift is slow, so take the stairs. There is a printer by the window.';
 
   it('passes a fully corrected note with two sentences of the learner’s own', () => {
     const c = checkWrite(WRITE_FIX, fixed);
@@ -127,15 +137,23 @@ describe('free writing: correcting the note', () => {
     expect(checkWrite(WRITE_FIX, fixed.replace('near the station', 'near station')).passed).toBe(false);
     expect(checkWrite(WRITE_FIX, fixed.replace('by bike', 'by the bike')).passed).toBe(false);
     expect(checkWrite(WRITE_FIX, `${NOTE_WITH_MISTAKES} The lift is slow, so take the stairs. There is a printer by the window.`).passed).toBe(false);
+    // The learner's own sentences with the right forms do not count for mistakes left in the note.
+    const own = ' Lunch is at one, and there is a bike rack in the park. We often sit in the park.';
+    const leftIn = fixed.replace('there is a bike rack behind', 'there is bike rack behind').replace('Lunch is at one,', 'The lunch is at one,').replace('in the park across', 'in park across') + own;
+    expect(checkWrite(WRITE_FIX, leftIn).missing.length).toBe(3);
+    expect(WRITE_FIX.start).toBe(NOTE_WITH_MISTAKES);
   });
 
   it('lists nine fixes without giving the answers away', () => {
     expect(FIXES).toHaveLength(9);
   });
 
-  it('accepts a short answer in the module check and refuses one without a zero-article phrase', () => {
-    expect(checkWrite(WRITE_CHECK_M9, 'Hi Lina! Most of us come to work by train, and the office is next to the station. Bring a laptop, and Sam at reception will give you a pass. We have lunch at one in the park. See you on Monday!').passed).toBe(true);
-    expect(checkWrite(WRITE_CHECK_M9, 'Hi Lina! The office is next to the station. Please bring a laptop and your passport. We usually eat together in the café across the road. See you on Monday!').passed).toBe(false);
+  it('passes Lina’s message corrected with an answer, and refuses it as it was or with a mistake left in', () => {
+    const fixed = 'Hi! I start on Monday. I will come by train, and I have a question: is there a canteen in the building? I am vegetarian, so I do not eat meat. See you soon, Lina. Hi Lina! There is no canteen, but there is a good café next to the station, and we usually have lunch there at one.';
+    expect(checkWrite(WRITE_CHECK_M9, fixed).passed).toBe(true);
+    expect(checkWrite(WRITE_CHECK_M9, fixed.replace('by train', 'by the train')).passed).toBe(false);
+    expect(checkWrite(WRITE_CHECK_M9, `${LINA_MESSAGE} Hi Lina! There is a good café next to the station, and we usually have lunch there at one.`).passed).toBe(false);
+    expect(WRITE_CHECK_M9.start).toBe(LINA_MESSAGE);
   });
 });
 

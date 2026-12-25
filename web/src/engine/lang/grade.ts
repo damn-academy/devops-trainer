@@ -685,7 +685,7 @@ export function fadePrompt(model: string, keys: readonly string[], round: number
  */
 export type GapMiss =
   | { kind: 'slip'; slip: { family: 'deduction' | 'relative' | 'conditional' | 'reported' | 'articles'; kind: string; phrase: string } }
-  | { kind: 'negationNeeded' | 'negationExtra' | 'article' | 'missingWord' | 'extraWord' | 'form' | 'soundsLike' | 'other' };
+  | { kind: 'negationNeeded' | 'negationExtra' | 'articleLeftOut' | 'articleExtra' | 'articleOther' | 'missingWord' | 'extraWord' | 'form' | 'soundsLike' | 'other' };
 
 const NEGATIVE = /\b(\w+n't|not|never|cannot|cant|couldnt|wouldnt|shouldnt|mustnt|mightnt|isnt|arent|wasnt|werent|dont|doesnt|didnt|wont|havent|hasnt|hadnt)\b/;
 const gapWords = (w: string) => normalise(w).replace(/[.,!?;:]+$/, '').replace(/\bcan ?not\b/g, "can't").split(' ').filter(Boolean);
@@ -703,6 +703,18 @@ export function gapMiss(typed: string, answer: string, variants: readonly string
   // "it can't be" is not a guess built with the wrong modal, it says the opposite.
   if (neg(best) && !neg(x)) return { kind: 'negationNeeded' };
   if (!neg(best) && neg(x)) return { kind: 'negationExtra' };
+  // Only the articles differ: the note says whether one is left out, added or the wrong one, and the hint explains which is right.
+  const ART = new Set(['a', 'an', 'the']);
+  // A dash (or 0, x, "no article") is typed for no article: an article for a dash is extra, a dash for an article leaves it out.
+  const ZERO = new Set(['–', '-', '—', '0', 'x', 'no article', 'nothing', 'none', 'no']);
+  const zero = (w: string[]) => w.length > 0 && ZERO.has(w.join(' '));
+  if (zero(x) && best.length === 1 && ART.has(best[0])) return { kind: 'articleLeftOut' };
+  if (zero(best) && x.length === 1 && ART.has(x[0])) return { kind: 'articleExtra' };
+  if (zero(best) || zero(x)) { if (accepted.map(gapWords).some(zero) && x.length === 1 && ART.has(x[0])) return { kind: 'articleExtra' }; }
+  if (x.join(' ') !== best.join(' ') && x.filter((w) => !ART.has(w)).join(' ') === best.filter((w) => !ART.has(w)).join(' ')) {
+    const nx = x.filter((w) => ART.has(w)).length, nb = best.filter((w) => ART.has(w)).length;
+    return { kind: nx < nb ? 'articleLeftOut' : nx > nb ? 'articleExtra' : 'articleOther' };
+  }
   // A slip the detectors know, in the sentence as the learner made it; one the right answer would show too is the detector's, not the learner's.
   const sentence = (fill: string) => `${before} ${fill} ${after}`.replace(/\s+/g, ' ').trim();
   const detect = (text: string) => {
@@ -717,9 +729,6 @@ export function gapMiss(typed: string, answer: string, variants: readonly string
   if (slip && !accepted.some((a) => detect(sentence(a))?.kind === slip.kind) && x.flatMap((w) => replyText(w).split(/\s+/)).some((w) => w && replyText(slip.phrase).split(/\s+/).includes(w))) {
     return { kind: 'slip', slip: { ...slip, phrase: quoteFromReply(sentence(typed), slip.phrase.replace(/[.,!?;:]/g, ' ')) } };
   }
-  // Only the articles differ (a for an, the added or left out): the note says so, and the hint explains which one.
-  const ART = new Set(['a', 'an', 'the']);
-  if (x.join(' ') !== best.join(' ') && x.filter((w) => !ART.has(w)).join(' ') === best.filter((w) => !ART.has(w)).join(' ')) return { kind: 'article' };
   if (x.length < best.length && subsequence(x, best)) return { kind: 'missingWord' };
   if (x.length > best.length && subsequence(best, x)) return { kind: 'extraWord' };
   if (x.length === best.length) {

@@ -23,10 +23,10 @@ import { normalise, replyText } from './grade';
 export interface ArticleSlip { kind: 'articleMissing' | 'articleUncount' | 'articleGeneral' | 'articleFixed'; phrase: string }
 
 /** Singular countable nouns a B1 text about work and home uses often, which never stand alone. Nouns of set phrases (school, work, home, bed, hospital, town, lunch) are not here. */
-const COUNT: string[] = ['station', 'building', 'room(?!\\s+(?:for|to)\\b)', 'kitchen', 'desk', 'laptop', 'phone', 'question', 'problem', 'idea', 'meeting', 'email', 'message', 'ticket', 'umbrella', 'bag', 'key', 'printer', 'computer', 'window', 'door', 'table', 'chair', 'sandwich', 'dog', 'cat', 'flat', 'house', 'job', 'friend', 'colleague', 'shop', 'café', 'cafe', 'restaurant', 'hotel', 'airport', 'office', 'report', 'list', 'mistake', 'appointment', 'person', 'man', 'woman', 'child', 'photo', 'letter', 'parcel', 'box', 'bottle', 'apple', 'film', 'book', 'song', 'lamp', 'projector', 'coat', 'jacket', 'camera', 'supermarket', 'cinema', 'museum', 'bank', 'library', 'gym', 'pharmacy', 'teacher', 'engineer', 'doctor', 'nurse', 'designer', 'developer', 'student', 'lawyer', 'accountant', 'waiter', 'journalist', 'architect', 'pilot', 'driver', 'manager', 'receptionist', 'cook', 'neighbour', 'neighbor', 'flatmate', 'brother', 'sister', 'party', 'car', 'bike', 'taxi', 'park', 'lift', 'garden', 'playground', 'comic', 'accident', 'suggestion', 'answer', 'plan', 'reason', 'decision', 'choice'];
+const COUNT: string[] = ['station', 'building', 'kitchen', 'desk', 'laptop', 'phone', 'question', 'problem', 'idea', 'meeting', 'email', 'message', 'ticket', 'umbrella', 'bag', 'key', 'printer', 'computer', 'window', 'door', 'table', 'chair', 'sandwich', 'dog', 'cat', 'flat', 'house', 'job', 'friend', 'colleague', 'shop', 'café', 'cafe', 'restaurant', 'hotel', 'airport', 'office', 'report', 'list', 'mistake', 'appointment', 'person', 'man', 'woman', 'child', 'photo', 'letter', 'parcel', 'box', 'bottle', 'apple', 'film', 'book', 'song', 'lamp', 'projector', 'coat', 'jacket', 'camera', 'supermarket', 'cinema', 'museum', 'bank', 'library', 'gym', 'pharmacy', 'teacher', 'engineer', 'doctor', 'nurse', 'designer', 'developer', 'student', 'lawyer', 'accountant', 'waiter', 'journalist', 'architect', 'pilot', 'driver', 'manager', 'receptionist', 'cook', 'neighbour', 'neighbor', 'flatmate', 'brother', 'sister', 'party', 'car', 'bike', 'taxi', 'park', 'lift', 'garden', 'playground', 'comic', 'accident', 'suggestion', 'answer', 'plan', 'reason', 'decision', 'choice'];
 /** Nouns that are also verbs after to: "to book", "to plan", "to park". After to only places are read. */
 /** Things and places that "in", "on" and "at" put something in: "in fridge", "on desk", "in park". Office, table and set-phrase nouns are left out (in office, at table, in town). */
-const IN_PLACES = ['fridge', 'kitchen', 'park', 'room', 'building', 'station', 'bag', 'box', 'drawer', 'cupboard', 'garden', 'car', 'desk', 'shop', 'café', 'cafe', 'restaurant', 'hotel', 'airport', 'supermarket', 'library', 'gym', 'meeting', 'bathroom', 'playground'];
+const IN_PLACES = ['fridge', 'kitchen', 'park', 'bus', 'train', 'plane', 'building', 'station', 'bag', 'box', 'drawer', 'cupboard', 'garden', 'car', 'desk', 'shop', 'café', 'cafe', 'restaurant', 'hotel', 'airport', 'supermarket', 'library', 'gym', 'meeting', 'bathroom', 'playground'];
 const PLACES: string[] = ['station', 'building', 'room', 'kitchen', 'shop', 'café', 'cafe', 'restaurant', 'hotel', 'airport', 'office', 'supermarket', 'cinema', 'museum', 'bank', 'library', 'gym', 'pharmacy', 'flat', 'house', 'garden', 'playground'];
 /** Uncountable nouns that a or an never goes before. */
 const UNCOUNT: string[] = ['advice', 'information', 'news', 'furniture', 'luggage', 'baggage', 'homework', 'equipment', 'weather', 'progress', 'knowledge', 'accommodation', 'software', 'feedback', 'research', 'traffic', 'bread', 'music', 'money', 'luck', 'rubbish', 'scenery'];
@@ -35,7 +35,7 @@ const MOD = String.raw`(?:(?:very|really|quite|so|too|rather|pretty|good|new|old
 /** What may follow a noun that stands on its own, so that a noun used as a modifier ("bike park", "station road") is not read. */
 const FOLLOW = String.raw`(?=\s*(?:[.,!?;:)]|$)|\s+(?:and|but|or|so|because|with|for|in|on|at|near|behind|next|from|to|that|which|who|when|where|if|today|tomorrow|yesterday|now|here|there|again|too|please|this|every|last|i|you|he|she|we|they|it|is|was|are|were|has|had|have|will|would|can|could|should|must|might|isn't|wasn't|about|by|like|than|as|before|after|until|since|then|yet|already|tonight|soon|later|first|instead|nearby|downstairs|upstairs|outside|inside|opposite)\b)`;
 /** Words after which a singular countable noun needs its article: verbs of having, seeing and being, and prepositions of place. */
-const TRIGGER = String.raw`(?:is|was|am|it's|that's|there's|he's|she's|what's|here's|have|has|had|got|need|needs|needed|want|wants|wanted|buy|bought|saw|see|found|find|lost|ordered|booked|met|rent|rented|became|become|near|behind|into|opposite|outside|inside|under|next to|in front of)`;
+const TRIGGER = String.raw`(?:is|was|am|it's|that's|there's|he's|she's|what's|here's|have|has|had|got|need|needs|needed|want|wants|wanted|buy|bought|saw|see|found|find|lost|ordered|booked|met|rent|rented|with|near|behind|into|opposite|outside|inside|under|next to|in front of)`;
 const words = (list: string[]) => list.join('|');
 
 /** The sentences of a reply, each with its final mark kept, lower case, curly quotes straight. */
@@ -54,10 +54,10 @@ export function articleSlip(reply: string): ArticleSlip | null {
     const un = st.match(new RegExp(String.raw`\b(?:a|an)\s+${MOD}(?:${words(UNCOUNT)})${FOLLOW}`));
     if (un) return { kind: 'articleUncount', phrase: clean(un[0]) };
     // "Go to the bed", "I go to the work", "by the bus", "have the breakfast": the set phrases of places, transport and meals.
-    const fixed = st.match(/\b(?:go|goes|went|going|gone|come|comes|came|coming|get|gets|got|getting)\s+to\s+the\s+(?:bed|work|home)(?=\s*(?:[.,!?;:]|$)|\s+(?:and|but|at|by|on|in|early|late|now|today|tonight|after|before|until|so|because|again|for|with|every|last|yesterday|then)\b)/)
+    const fixed = st.match(/\b(?:go|goes|went|going|gone|come|comes|came|coming|get|gets|got|getting)\s+to\s+the\s+(?:bed|work|home)(?=\s*(?:[.,!?;:]|$)|\s+(?:but|at|by|on|in|early|late|now|today|tonight|after|before|until|so|because|again|for|with|every|last|yesterday|then)\b)/)
       ?? st.match(/\b(?:at|from)\s+the\s+(?:work|home)(?=\s*(?:[.,!?;:]|$)|\s+(?:and|but|today|every|on|in|at|until|so|because|now|yet|all|late|early|again|tonight)\b)/)
       ?? st.match(/(?<=\b(?:go|goes|went|going|come|comes|came|travel|travels|travelled|traveled|get|gets|got)\s+(?:\w+\s+){0,2}?)by\s+the\s+(?:bus|train|car|bike|taxi|plane|tram|underground|metro)(?=\s*(?:[.,!?;:]|$)|\s+(?:and|but|because|to|every|in|on|at|from|so|today|now)\b)/)
-      ?? st.match(/\b(?:have|has|had|having|eat|eats|ate|eating)\s+the\s+(?:breakfast|lunch|dinner|supper)(?=\s*(?:[.,!?;:]|$)|\s+(?:together|at|with|in|on|and|but|every|early|late|today|now|so|because)\b)/)
+      ?? st.match(/\b(?:have|has|had|having|eat|eats|ate|eating)\s+the\s+(?:breakfast|lunch|dinner|supper)(?=\s*(?:[.,!?;:]|$)|\s+(?:together|every|early|late|today|now|so|because)\b|\s+at\s+(?:one|two|twelve|noon|\d))/)
       ?? st.match(/\b(?:play|plays|played|playing)\s+the\s+(?:football|tennis|chess|basketball|volleyball|golf|hockey|cricket|rugby)\b/);
     if (fixed) return { kind: 'articleFixed', phrase: clean(fixed[0]) };
     // "The life is strange", "I love the nature": things in general take no article. "The nature of the job" is specific.
@@ -65,11 +65,14 @@ export function articleSlip(reply: string): ArticleSlip | null {
       ?? st.match(/\bthe\s+nature(?=\s*(?:[.,!?;:]|$)|\s+(?:and|but|is|was|are|in|here|there|around|so|because|very|too|more|a\s+lot)\b)/);
     if (general) return { kind: 'articleGeneral', phrase: clean(general[0]) };
     // "Kitchen is on the left": a sentence that starts with a singular countable noun and its verb.
-    const start = st.match(new RegExp(String.raw`^\s*(?:${words(COUNT.filter((w) => !['man', 'woman', 'child', 'park'].includes(w)))})\s+(?:is|was|has|will|can|isn't|wasn't|doesn't|didn't|needs|looks|works|opens|closes|starts)\b`));
+    const start = st.match(new RegExp(String.raw`^\s*(?:${words(COUNT.filter((w) => !['man', 'woman', 'child', 'park', 'email', 'choice'].includes(w)))})\s+(?:is|was|has|will|can|isn't|wasn't|doesn't|didn't|needs|looks|works|opens|closes|starts|gave|said|told|asked|sent|called|came|went|broke)\b`));
     if (start) return { kind: 'articleMissing', phrase: clean(start[0]) };
     // "I have question", "near station", "he is very friendly person": one countable thing with no article.
     const missing = st.match(new RegExp(String.raw`\b${TRIGGER}\s+(?!not\b|no\b|never\b)${MOD}(?:${words(COUNT)})${FOLLOW}`));
     if (missing && !/\b(?:to)\s*$/.test(missing[0])) return { kind: 'articleMissing', phrase: clean(missing[0]) };
+    // "Close window", "open door": a thing you open or close, with no article. "An open door" and "a close friend" are adjectives.
+    const openClose = st.match(new RegExp(String.raw`(?<!\b(?:a|an|the|very|so|too|my|our|your|his|her|their|its)\s+)\b(?:close|shut|open)\s+(?:window|door|box|laptop|bag|file|drawer|cupboard|fridge)${FOLLOW}`));
+    if (openClose) return { kind: 'articleMissing', phrase: clean(openClose[0]) };
     const inPlace = st.match(new RegExp(String.raw`\b(?:in|on|at)\s+${MOD}(?:${words(IN_PLACES)})${FOLLOW}`));
     if (inPlace) return { kind: 'articleMissing', phrase: clean(inPlace[0]) };
     const toPlace = st.match(new RegExp(String.raw`\b(?:go|goes|went|going|come|comes|came|walk|walked|drive|drove|run|ran|get|got|move|moved|way)\s+to\s+${MOD}(?:${words(PLACES)})${FOLLOW}`));

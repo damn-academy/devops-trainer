@@ -317,14 +317,14 @@ test.describe('module 9', () => {
     await box.scrollIntoViewIfNeeded();
     await box.locator('input.lang-gap').first().fill('the');
     await box.getByRole('button', { name: 'Проверить', exact: true }).click();
-    await expect(box).toContainText('артикль не тот');
+    await expect(box).toContainText('нужен другой артикль');
     await expect(box).toContainText('The lamp is new for Sam');
   });
 
   test('the writing check names a missing article in the corrected note', async ({ page }) => {
     await page.goto('/#/lesson/en-b1.writing-m9');
     const write = page.locator('.lang-write');
-    await write.locator('textarea.lw-text').fill('Welcome to Brightside! Our office is on the third floor of an old building near the station. Most of us come to work by bike, and there is a bike park behind the building. The kitchen is next to the meeting room. The coffee there is free, but please wash your cup. Lunch is at one, and on Fridays we eat together in the park across the road. If you have a question, ask Sam at reception. He is a very friendly person and he knows everything. We have got new printer, and it is by the window.');
+    await write.locator('textarea.lw-text').fill('Welcome to Brightside! Our office is on the third floor of an old building near the station. Most of us come to work by bike, and there is a bike rack behind the building. The kitchen is next to the meeting room. The coffee there is free, but please wash your cup. Lunch is at one, and on Fridays we eat together in the park across the road. If you have a question, ask Sam at reception. He is a very friendly person and he knows everything. We have got new printer, and it is by the window.');
     await write.getByRole('button', { name: 'Проверить текст' }).click();
     await expect(write.locator('.lw-checks')).toContainText('нет артикля');
   });
