@@ -235,8 +235,8 @@ export const WRITE_CHECK_M9: WriteTask = {
   cefr: 'B1',
   title: bi('Свободный ответ', 'Free answer'),
   brief: bi(
-    'Новая коллега Лина придёт в вашу команду в понедельник и прислала вам сообщение. Оно уже стоит в поле ниже. В нём пять ошибок в артиклях. Исправьте их прямо в поле, больше ничего в сообщении не меняя, а потом допишите от себя одно-два предложения: ответьте Лине, где в офисе или рядом можно пообедать. Всего должно получиться от 45 до 90\u00a0слов.',
-    'Lina, a new colleague, joins your team on Monday and has sent you a message. It is already in the box below. It has five article mistakes. Correct them in the box and change nothing else in the message, then add one or two sentences of your own: tell Lina where she can have lunch in the office or nearby. The whole text should be 45 to 90 words.',
+    'Новая коллега Лина придёт в вашу команду в понедельник и прислала вам сообщение. Оно уже стоит в поле для ответа. В нём пять ошибок в артиклях. Исправьте их прямо в поле, больше ничего в сообщении не меняя, а потом допишите от себя одно-два предложения: ответьте Лине, где в офисе или рядом можно пообедать. Всего должно получиться от 45 до 90\u00a0слов.',
+    'Lina, a new colleague, joins your team on Monday and has sent you a message. It is already in the answer box. It has five article mistakes. Correct them in the box and change nothing else in the message, then add one or two sentences of your own: tell Lina where she can have lunch in the office or nearby. The whole text should be 45 to 90 words.',
   ),
   what: `a B1 learner's corrected version of a short message with five article mistakes, followed by one or two sentences of the learner's own telling the writer where to have lunch. The original message: "${LINA_MESSAGE}" The five mistakes: by the train (by train), have question (a question), is there canteen (a canteen), in building (in the building), eat the meat (eat meat)`,
   minWords: 45,

@@ -82,10 +82,14 @@ export function slipPhrase(r: ReplyVerdict): string | null {
  * only: the message of the practice mode gives the right form, which is a hint the
  * check promises not to give (persona Denis, round of module 6, 24.12.2026).
  */
+const plain = (x: string) => ` ${x.toLowerCase().replace(/[’']/g, "'").replace(/[^\p{L}\p{N}'… ]+/gu, ' ').replace(/\s+/g, ' ').trim()} `;
+
 export function checkWrite(task: WriteTask, text: string, exam = false): WriteCheck {
   const message = (r: ReplyVerdict) => {
     if (!exam) return slipMessage(r);
     const phrase = slipPhrase(r);
+    // In a correction task a quote of a mistake still left from the given text would point at what to correct.
+    if (phrase && task.start && plain(task.start).includes(plain(phrase))) return t(S.writeSlipExamLeft);
     return phrase ? t(fmt(S.writeSlipExam, { phrase })) : null;
   };
   const n = words(text).length;

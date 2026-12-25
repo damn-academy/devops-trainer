@@ -308,3 +308,14 @@ describe('module 9 review round fixes', () => {
     expect(said.state.heard).toEqual([]);
   });
 });
+
+describe('module 9 persona Denis', () => {
+  it('lets the words after nature make it particular', () => {
+    expect(articleSlip('The nature in the park is nice.')).toBeNull();
+    expect(articleSlip('I love the nature.')?.kind).toBe('articleGeneral');
+  });
+  it('does not quote a mistake left in the given text in Exam mode', () => {
+    const c = checkWrite(WRITE_CHECK_M9, `${LINA_MESSAGE} Yes, there is a canteen on the ground floor, and the food there is good. Most of us have lunch at one.`, true);
+    expect(c.slips.join(' ')).not.toMatch(/in building/);
+  });
+});

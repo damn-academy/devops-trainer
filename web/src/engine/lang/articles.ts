@@ -65,7 +65,7 @@ export function articleSlip(reply: string): ArticleSlip | null {
     if (fixed.length) return { kind: 'articleFixed', phrase: [...new Set(fixed)].join(' … ') };
     // "The life is strange", "I love the nature": things in general take no article. "The nature of the job" is specific.
     const general = st.match(/^\s*the\s+(?:life|nature|society|happiness|love)\s+(?:is|are|was|can|has|makes|gives|changes|goes)\b/)
-      ?? st.match(/\bthe\s+nature(?=\s*(?:[.,!?;:]|$)|\s+(?:and|but|is|was|are|in|here|there|around|so|because|very|too|more|a\s+lot)\b)/);
+      ?? st.match(/\bthe\s+nature(?=\s*(?:[.,!?;:]|$)|\s+(?:and|but|is|was|are|so|because|very|too|more|a\s+lot)\b)/);
     if (general) return { kind: 'articleGeneral', phrase: clean(general[0]) };
     // "Kitchen is on the left": a sentence that starts with a singular countable noun and its verb.
     const start = st.match(new RegExp(String.raw`^\s*(?:${words(COUNT.filter((w) => !['man', 'woman', 'child', 'park', 'email', 'choice'].includes(w)))})\s+(?:is|was|has|will|can|isn't|wasn't|doesn't|didn't|needs|looks|works|opens|closes|starts|gave|said|told|asked|sent|called|came|went|broke)\b`));
