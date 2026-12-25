@@ -64,13 +64,14 @@ export function slipMessage(r: ReplyVerdict): string | null {
   if (r.reported) return t(fmt(S[r.reported.kind], { phrase: r.reported.phrase }));
   if (r.deduction) return t(fmt(S[r.deduction.kind], { phrase: r.deduction.phrase }));
   if (r.relative) return t(fmt(S[r.relative.kind], { phrase: r.relative.phrase }));
+  if (r.articles) return t(fmt(S[r.articles.kind], { phrase: r.articles.phrase }));
   return null;
 }
 
 /** The learner's words a known slip was found in, without the rule that fixes it. */
 export function slipPhrase(r: ReplyVerdict): string | null {
   if (r.ok) return null;
-  return r.bareVerb ?? r.presentFor ?? r.sinceLength ?? r.perfectDated ?? r.missingBe ?? r.conditional?.phrase ?? r.reported?.phrase ?? r.deduction?.phrase ?? r.relative?.phrase ?? null;
+  return r.bareVerb ?? r.presentFor ?? r.sinceLength ?? r.perfectDated ?? r.missingBe ?? r.conditional?.phrase ?? r.reported?.phrase ?? r.deduction?.phrase ?? r.relative?.phrase ?? r.articles?.phrase ?? null;
 }
 
 /**
