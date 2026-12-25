@@ -706,7 +706,7 @@ export function gapMiss(typed: string, answer: string, variants: readonly string
   // Only the articles differ: the note says whether one is left out, added or the wrong one, and the hint explains which is right.
   const ART = new Set(['a', 'an', 'the']);
   // A dash (or 0, x, "no article") is typed for no article: an article for a dash is extra, a dash for an article leaves it out.
-  const ZERO = new Set(['–', '-', '—', '0', 'x', 'no article', 'nothing', 'none', 'no']);
+  const ZERO = new Set(['–', '-', '—', '0', 'x', 'no article', 'nothing', 'none']);
   const zero = (w: string[]) => w.length > 0 && ZERO.has(w.join(' '));
   if (zero(x) && best.length === 1 && ART.has(best[0])) return { kind: 'articleLeftOut' };
   if (zero(best) && x.length === 1 && ART.has(x[0])) return { kind: 'articleExtra' };

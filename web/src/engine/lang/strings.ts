@@ -24,6 +24,7 @@ export const S = {
   errPunctuation: bi('пунктуация или заглавная буква', 'punctuation or capital letter'),
   dictationPerfect: bi('Без ошибок.', 'No mistakes.'),
   dictationSummary: bi('Слов записано верно: {right} из {total}.', 'Words right: {right} of {total}.'),
+  dictationExtra: bi('Лишних слов: {n}.', 'Extra words: {n}.'),
   reference: bi('Как было в записи', 'What was said'),
   youWrote: bi('Вы написали', 'You wrote'),
   inRecording: bi('В записи', 'The recording'),

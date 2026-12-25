@@ -191,6 +191,7 @@ export function mountDictation(el: HTMLElement, p: DictationProps, ctx: WidgetCt
       const done = r.passed || heard || tries >= 2;
       cleanTry = r.passed && !r.counts.punctuation;
       const score = right + spelled;
+      const extra = r.ops.filter((o) => o.kind === 'extra').length;
       // The second try is reviewed against the first: what got better, and what is still to hear.
       const compare = tries === 2 && first ? h('p.small', {}, t(fmt(S.attempts, { a: first.right, b: score, total })),
         (() => {
@@ -208,7 +209,8 @@ export function mountDictation(el: HTMLElement, p: DictationProps, ctx: WidgetCt
       result.replaceChildren(
         r.passed && !r.counts.punctuation ? h('p.lang-good', {}, t(S.dictationPerfect))
           : heard && spelled ? h('p.lang-good', {}, t(S.dictationHeard))
-          : h('p', {}, t(fmt(S.dictationSummary, { right: score, total }))),
+          // An extra word (an added the) is the mistake some modules teach, so a full count of right words does not hide it.
+          : h('p', {}, t(fmt(S.dictationSummary, { right: score, total })), ...(extra ? [' ', t(fmt(S.dictationExtra, { n: extra }))] : [])),
         ...(compare ? [compare] : []),
         done && !r.passed ? renderReview(r.ops) : renderOps(r.ops, done),
       );

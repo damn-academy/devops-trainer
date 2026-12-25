@@ -35,7 +35,7 @@ const MOD = String.raw`(?:(?:very|really|quite|so|too|rather|pretty|good|new|old
 /** What may follow a noun that stands on its own, so that a noun used as a modifier ("bike park", "station road") is not read. */
 const FOLLOW = String.raw`(?=\s*(?:[.,!?;:)]|$)|\s+(?:and|but|or|so|because|with|for|in|on|at|near|behind|next|from|to|that|which|who|when|where|if|today|tomorrow|yesterday|now|here|there|again|too|please|this|every|last|i|you|he|she|we|they|it|is|was|are|were|has|had|have|will|would|can|could|should|must|might|isn't|wasn't|about|by|like|than|as|before|after|until|since|then|yet|already|tonight|soon|later|first|instead|nearby|downstairs|upstairs|outside|inside|opposite)\b)`;
 /** Words after which a singular countable noun needs its article: verbs of having, seeing and being, and prepositions of place. */
-const TRIGGER = String.raw`(?:is|was|am|it's|that's|there's|he's|she's|what's|here's|have|has|had|got|need|needs|needed|want|wants|wanted|buy|bought|saw|see|found|find|lost|ordered|booked|met|rent|rented|with|near|behind|into|opposite|outside|inside|under|next to|in front of)`;
+const TRIGGER = String.raw`(?:is|was|am|it's|that's|there's|he's|she's|what's|here's|have|has|had|got|need|needs|needed|want|wants|wanted|buy|bought|saw|see|found|find|lost|ordered|booked|met|rent|rented|bring|brought|take|took|carry|with|near|behind|into|opposite|outside|inside|under|next to|in front of)`;
 const words = (list: string[]) => list.join('|');
 
 /** The sentences of a reply, each with its final mark kept, lower case, curly quotes straight. */

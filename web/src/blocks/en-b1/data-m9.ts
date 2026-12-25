@@ -70,8 +70,8 @@ export const PHRASAL_SENTENCES_M9: { text: string; answers: string[] }[] = [
   { text: 'The text is too long. Let’s ___ the second paragraph.', answers: ['cut out', 'leave out'] },
   { text: 'An article is missing here: you need to ___ “the” before “station”.', answers: ['put in'] },
   { text: 'Can you ___ the new rules so that everyone can hear them?', answers: ['read out'] },
-  { text: 'There’s a problem with the booking, but Sam will ___ it ___ today.', answers: ['sort out'] },
-  { text: 'The twins look the same, and I always ___ them ___.', answers: ['mix up'] },
+  { text: 'There’s a problem with the booking, but Sam will ___ today: he knows what to do.', answers: ['sort it out'] },
+  { text: 'The twins look the same, and I always ___: I call Tom Ben.', answers: ['mix them up'] },
 ];
 
 // Meaning units of the learner's replies: patterns over the reply with
