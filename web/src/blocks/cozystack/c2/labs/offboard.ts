@@ -218,8 +218,8 @@ export const offboard: CozyLab = {
       minutes: '19–25',
       body: [
         bi(
-          'Удалите тенант `pilot`: `kubectl delete tenants -n tenant-vellum pilot`. Удаление занимает около двух минут, потому что первым уходит `pilot-dev`, затем приложения и тома. Проверьте, что в кластере не осталось пространств имён `tenant-vellum-pilot*`, а в пуле `vellum` вернулись квоты клиента: `kubectl get resourcequota -n tenant-vellum`.',
-          'Delete the tenant `pilot`: `kubectl delete tenants -n tenant-vellum pilot`. The deletion takes about two minutes, because `pilot-dev` goes first, then the applications and the volumes. Check that the cluster has no namespaces `tenant-vellum-pilot*` left and that the customer’s quotas returned to the pool of `vellum`: `kubectl get resourcequota -n tenant-vellum`.',
+          'Удалите тенант `pilot`: `kubectl delete tenants -n tenant-vellum pilot`. Удаление занимает около двух минут, потому что первым уходит `pilot-dev`, затем приложения и тома. Пространства имён целиком видит только администратор платформы, а вы проверьте, что `pilot` пропал из `kubectl get tenants -n tenant-vellum` и что квоты клиента вернулись в пул `vellum`: `kubectl get resourcequota -n tenant-vellum`.',
+          'Delete the tenant `pilot`: `kubectl delete tenants -n tenant-vellum pilot`. The deletion takes about two minutes, because `pilot-dev` goes first, then the applications and the volumes. Only the platform administrator sees all namespaces; you check that `pilot` is gone from `kubectl get tenants -n tenant-vellum` and that the customer’s quotas returned to the pool of `vellum`: `kubectl get resourcequota -n tenant-vellum`.',
         ),
       ],
       goals: [

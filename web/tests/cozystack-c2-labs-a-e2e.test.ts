@@ -88,7 +88,7 @@ lab('c2.tenant-tree', async (h) => {
   // Wrong path: dev created as vellum in vellum's namespace becomes tenant-vellum-dev.
   h.home.files['dev-wrong.yaml'] = h.home.files['dev.yaml'].replace(/namespace: ""[^\n]*/, 'namespace: tenant-vellum');
   expect((await h.run('kubectl apply -f dev-wrong.yaml')).out).toContain('tenant.apps.cozystack.io/dev created');
-  await h.until('tenant-vellum-dev', async () => (await h.run('kubectl get ns tenant-vellum-dev')).code === 0, 180_000);
+  await h.until('tenant-vellum-dev', async () => (await h.facts()).tenants.some((x) => x.namespace === 'tenant-vellum-dev'), 180_000);
   expect(await h.holds(l, 'dev')).toBe(false);
   expect(await why(h, l, 'dev')).toContain('tenant-vellum-dev');
   expect((await h.run('kubectl delete tenants -n tenant-vellum dev')).code).toBe(0);
@@ -132,8 +132,9 @@ lab('c2.offboard', async (h) => {
   await h.reach(l, 'saved');
   expect((await h.run('kubectl delete tenants -n tenant-vellum pilot')).out).toContain('tenant.apps.cozystack.io "pilot" deleted');
   await h.reach(l, undefined, 900_000);
-  // golden 12: «no tenant-c2rec-acme* namespaces»
-  expect((await h.run('kubectl get ns')).out).not.toContain('tenant-vellum-pilot');
+  // golden 12: «no tenant-c2rec-acme* namespaces» (the facts read the namespaces as the platform)
+  expect((await h.run('kubectl get tenants -n tenant-vellum')).out).not.toMatch(/^pilot\s/m);
+  expect((await h.facts()).tenants.some((x) => x.namespace.startsWith('tenant-vellum-pilot'))).toBe(false);
 }, 2_400_000);
 
 lab('c2.quota-tickets', async (h) => {
