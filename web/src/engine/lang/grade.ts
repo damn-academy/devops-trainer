@@ -7,6 +7,7 @@
 import { deductionSlip, type DeductionSlip } from './deduction';
 import { patternSlip, type PatternSlip } from './patterns';
 import { articleSlip, type ArticleSlip } from './articles';
+import { opinionSlip, type OpinionSlip } from './opinion';
 
 /** Lowercase, curly quotes to straight ones, collapsed spaces. */
 export function normalise(s: string): string {
@@ -363,7 +364,7 @@ export interface ReplyUnit {
 
 export type ReplyVerdict =
   | { ok: true; missing: ReplyUnit[]; near?: false }
-  | { ok: false; missing: ReplyUnit[]; bareVerb?: string; presentFor?: string; sinceLength?: string; perfectDated?: string; missingBe?: string; conditional?: ConditionalSlip; reported?: ReportedSlip; deduction?: DeductionSlip; relative?: RelativeSlip; pattern?: PatternSlip; articles?: ArticleSlip; near: boolean };
+  | { ok: false; missing: ReplyUnit[]; bareVerb?: string; presentFor?: string; sinceLength?: string; perfectDated?: string; missingBe?: string; conditional?: ConditionalSlip; reported?: ReportedSlip; deduction?: DeductionSlip; relative?: RelativeSlip; pattern?: PatternSlip; articles?: ArticleSlip; opinion?: OpinionSlip; near: boolean };
 
 /**
  * Which tense slip a dialogue watches for: `past` (a story about the past,
@@ -395,8 +396,12 @@ export type ReplyVerdict =
  * want going"), want that + a sentence, a bare verb after asked me or want
  * you, to after make and let, and a bare verb after a preposition ("before
  * leave", "look forward to hear").
+ *
+ * `opinion` (discussion) flags the slips of opinion.ts: be + agree ("I am
+ * agree"), how do you think, an opinion said twice, according to me, depend
+ * of, discuss about, agree to + a person and explain me.
  */
-export type TenseWatch = 'past' | 'perfect' | 'passive' | 'conditional' | 'reported' | 'deduction' | 'relative' | 'pattern' | 'articles' | 'none';
+export type TenseWatch = 'past' | 'perfect' | 'passive' | 'conditional' | 'reported' | 'deduction' | 'relative' | 'pattern' | 'articles' | 'opinion' | 'none';
 
 /** Verbs a B1 story often needs in the past; after a subject their bare form is a tense slip. */
 const STORY_VERBS = ['start', 'miss', 'take', 'find', 'arrive', 'walk', 'sit', 'get', 'go', 'come', 'see', 'give', 'leave', 'stay', 'decide', 'realise', 'realize', 'happen', 'begin', 'catch', 'lose', 'forget', 'book', 'wait'];
@@ -697,11 +702,12 @@ export function checkReply(reply: string, units: readonly ReplyUnit[], watch: Te
   const relative = watch === 'relative' ? relativeSlip(reply) : null;
   const pattern = watch === 'pattern' ? patternSlip(reply) : null;
   const articles = watch === 'articles' ? articleSlip(reply) : null;
-  if (!missing.length && !bareVerb && !presentFor && !sinceLength && !perfectDated && !missingBe && !conditional && !reported && !deduction && !relative && !pattern && !articles) return { ok: true, missing };
+  const opinion = watch === 'opinion' ? opinionSlip(reply) : null;
+  if (!missing.length && !bareVerb && !presentFor && !sinceLength && !perfectDated && !missingBe && !conditional && !reported && !deduction && !relative && !pattern && !articles && !opinion) return { ok: true, missing };
   // Near: every unit but one is there and nothing is broken; the drill then shows the model gently.
-  const broken = Boolean(bareVerb || presentFor || sinceLength || perfectDated || missingBe || conditional || reported || deduction || relative || pattern || articles);
+  const broken = Boolean(bareVerb || presentFor || sinceLength || perfectDated || missingBe || conditional || reported || deduction || relative || pattern || articles || opinion);
   const q = (x: string | null) => (x ? quoteFromReply(reply, x) : undefined);
-  return { ok: false, missing, bareVerb: bareVerb ?? undefined, presentFor: q(presentFor), sinceLength: q(sinceLength), perfectDated: q(perfectDated), missingBe: q(missingBe), conditional: conditional ? { ...conditional, phrase: conditional.phrase.split(' … ').map((part) => quoteFromReply(reply, part)).join(' … ') } : undefined, reported: reported ? { ...reported, phrase: quoteFromReply(reply, reported.phrase) } : undefined, deduction: deduction ? { ...deduction, phrase: quoteFromReply(reply, deduction.phrase) } : undefined, relative: relative ? { ...relative, phrase: quoteFromReply(reply, relative.phrase.replace(/[.,!?;:]/g, ' ')) } : undefined, pattern: pattern ? { ...pattern, phrase: quoteFromReply(reply, pattern.phrase) } : undefined, articles: articles ? { ...articles, phrase: articles.phrase.split(' … ').map((part) => quoteFromReply(reply, part)).join(' … ') } : undefined, near: !broken && missing.length === 1 && units.length > 1 };
+  return { ok: false, missing, bareVerb: bareVerb ?? undefined, presentFor: q(presentFor), sinceLength: q(sinceLength), perfectDated: q(perfectDated), missingBe: q(missingBe), conditional: conditional ? { ...conditional, phrase: conditional.phrase.split(' … ').map((part) => quoteFromReply(reply, part)).join(' … ') } : undefined, reported: reported ? { ...reported, phrase: quoteFromReply(reply, reported.phrase) } : undefined, deduction: deduction ? { ...deduction, phrase: quoteFromReply(reply, deduction.phrase) } : undefined, relative: relative ? { ...relative, phrase: quoteFromReply(reply, relative.phrase.replace(/[.,!?;:]/g, ' ')) } : undefined, pattern: pattern ? { ...pattern, phrase: quoteFromReply(reply, pattern.phrase) } : undefined, articles: articles ? { ...articles, phrase: articles.phrase.split(' … ').map((part) => quoteFromReply(reply, part)).join(' … ') } : undefined, opinion: opinion ? { ...opinion, phrase: quoteFromReply(reply, opinion.phrase) } : undefined, near: !broken && missing.length === 1 && units.length > 1 };
 }
 
 /** A typed answer with accepted variants: exact, a typo (counts, with a spelling note), or wrong. */
@@ -739,7 +745,7 @@ export function fadePrompt(model: string, keys: readonly string[], round: number
  * modules 6 and 7, 24.12.2026).
  */
 export type GapMiss =
-  | { kind: 'slip'; slip: { family: 'deduction' | 'relative' | 'conditional' | 'reported' | 'pattern' | 'articles'; kind: string; phrase: string } }
+  | { kind: 'slip'; slip: { family: 'deduction' | 'relative' | 'conditional' | 'reported' | 'pattern' | 'articles' | 'opinion'; kind: string; phrase: string } }
   | { kind: 'negationNeeded' | 'negationExtra' | 'articleLeftOut' | 'articleExtra' | 'articleOther' | 'missingWord' | 'extraWord' | 'form' | 'soundsLike' | 'other' };
 
 const NEGATIVE = /\b(\w+n't|not|never|cannot|cant|couldnt|wouldnt|shouldnt|mustnt|mightnt|isnt|arent|wasnt|werent|dont|doesnt|didnt|wont|havent|hasnt|hadnt)\b/;
@@ -779,6 +785,7 @@ export function gapMiss(typed: string, answer: string, variants: readonly string
     const p = reportedSlip(text); if (p) return { family: 'reported' as const, kind: p.kind, phrase: p.phrase };
     const v = patternSlip(text); if (v) return { family: 'pattern' as const, kind: v.kind, phrase: v.phrase };
     const a = articleSlip(text); if (a) return { family: 'articles' as const, kind: a.kind, phrase: a.phrase };
+    const o = opinionSlip(text); if (o) return { family: 'opinion' as const, kind: o.kind, phrase: o.phrase };
     return null;
   };
   const slip = typed.trim() ? detect(sentence(typed)) : null;
