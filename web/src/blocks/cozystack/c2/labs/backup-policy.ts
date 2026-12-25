@@ -55,7 +55,7 @@ const firstBackup = (c: CozyFacts, kind: string, app: string) => (c.backupJobs ?
 
 const planWhy = (f: CozyStepFacts) => {
   for (const [kind, app] of APPS) for (const p of planFor(f.c, kind, app)) {
-    if (p.backupClassName !== 'cozy-default') return bi(`План \`${p.name}\` ссылается на класс \`${p.backupClassName}\`, а такого класса в платформе нет. Класс, который ставит платформа, называется \`cozy-default\`: \`kubectl get backupclasses\`.`, `The plan \`${p.name}\` refers to the class \`${p.backupClassName}\`, and the platform has no such class. The class the platform ships is called \`cozy-default\`: \`kubectl get backupclasses\`.`);
+    if (p.backupClassName !== 'cozy-default') return bi(`План \`${p.name}\` ссылается на класс \`${p.backupClassName}\`, а такого класса в платформе нет. Класс, который ставит платформа, называется \`cozy-default\`.`, `The plan \`${p.name}\` refers to the class \`${p.backupClassName}\`, and the platform has no such class. The class the platform ships is called \`cozy-default\`.`);
     const d = daily(p.cron);
     if (d && !(d.hour === 23 && d.minute === 0)) {
       const local = `${String((d.hour + 3) % 24).padStart(2, '0')}:${String(d.minute).padStart(2, '0')}`;
@@ -109,8 +109,8 @@ export const backupPolicy: CozyLab = {
       minutes: '0–15',
       body: [
         bi(
-          'Вы работаете суперадминистратором Nordline. Посмотрите, какие классы копирования есть в платформе и какой стратегией класс `cozy-default` копирует каждый вид приложений: `kubectl get backupclasses` и команда из примера выше. Клиент просит копировать всё каждую ночь в 02:00 по своему времени, а его пояс UTC+3. Заготовка плана для базы лежит в `plan.yaml`: впишите расписание по UTC, примените её и сделайте такие же планы для Redis `cache` и машины `legacy`.',
-          'You work as Nordline’s super-admin. See which backup classes the platform has and which strategy the class `cozy-default` uses for each kind of application: `kubectl get backupclasses` and the command of the example above. The customer asks to back up everything every night at 02:00 its local time, and its zone is UTC+3. The draft plan for the database is in `plan.yaml`: type the schedule in UTC, apply it and make the same plans for the Redis `cache` and the machine `legacy`.',
+          'Вы работаете суперадминистратором Nordline. Класс копирования `cozy-default` — объект уровня кластера, и прочесть его может только администратор платформы; пример над терминалом показывает, какой стратегией этот класс копирует каждый вид приложений. Клиент просит копировать всё каждую ночь в 02:00 по своему времени, а его пояс UTC+3. Заготовка плана для базы лежит в `plan.yaml`: впишите расписание по UTC, примените её и сделайте такие же планы для Redis `cache` и машины `legacy`.',
+          'You work as Nordline’s super-admin. The backup class `cozy-default` is a cluster-level object that only the platform administrator can read; the example above the terminal shows which strategy this class uses for each kind of application. The customer asks to back up everything every night at 02:00 its local time, and its zone is UTC+3. The draft plan for the database is in `plan.yaml`: type the schedule in UTC, apply it and make the same plans for the Redis `cache` and the machine `legacy`.',
         ),
       ],
       goals: [
