@@ -181,6 +181,8 @@ export function mountDictation(el: HTMLElement, p: DictationProps, ctx: WidgetCt
     let first: { right: number; ops: DictationOp[] } | null = null;
     let restoring = false;
     check.addEventListener('click', () => {
+      // An empty field is a slip of the finger on a phone, not a try: it does not use one up.
+      if (!field.value.trim()) { field.focus(); return; }
       tries++;
       const r = gradeDictation(item.text, field.value, { commas: p.commas });
       const right = r.ops.filter((o) => o.kind === 'ok' || o.kind === 'punctuation').length;

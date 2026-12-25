@@ -120,6 +120,8 @@ export function sameLemma(a: string, b: string): boolean {
   const x = bare(a), y = bare(b);
   if (!x || !y || x === y) return false;
   if (IRREGULAR.some((set) => set.includes(x) && set.includes(y))) return true;
+  // see/seeing, be/being: a short verb whose stem the ending rules cut too far.
+  if (x + 'ing' === y || y + 'ing' === x) return true;
   const sx = stem(x), sy = stem(y);
   return sx.length >= 3 && sx === sy && ending(x) !== ending(y);
 }
@@ -218,6 +220,8 @@ export function gradeDictation(reference: string, typed: string, opts: { commas?
       // "too" for "to": the word was heard; only its spelling is another word's.
       else if (homophone(bare(r), bare(g))) ops.push({ kind: 'spelling', word: r, typed: g });
       else if (bare(r).replace(/'(s|ve|d|ll|re|m)$/, '') === bare(g) && bare(r) !== bare(g)) ops.push({ kind: 'contraction', word: r, typed: g });
+      // "movink" or "movin" for moving: the ending the drill is about was misheard, so it is not a spelling slip.
+      else if (/ing$/.test(bare(r)) && [bare(r).replace(/g$/, 'k'), bare(r).replace(/g$/, ''), bare(r).replace(/ng$/, 'nk')].includes(bare(g))) ops.push({ kind: 'form', word: r, typed: g });
       else if (sameLemma(g, r)) ops.push({ kind: 'form', word: r, typed: g });
       else if (isTypo(g, r)) ops.push({ kind: 'spelling', word: r, typed: g });
       else ops.push({ kind: 'wrong', word: r, typed: g });

@@ -701,7 +701,7 @@
     "teeth": {"pos": "noun, plural", "meaning": "the hard white things in your mouth that you bite with (one tooth, two teeth)", "ru": "зубы"},
     "tell": {"pos": "verb", "meaning": "to give information to someone", "ru": "рассказывать, говорить"},
     "ten": {"pos": "number", "meaning": "10", "ru": "десять"},
-    "terrible": {"pos": "adjective", "meaning": "very bad; terrible at something: very bad at doing it", "ru": "ужасный; плохо даётся"},
+    "terrible": {"pos": "adjective", "meaning": "very bad; if you are bad at doing something, it is very hard for you", "ru": "ужасный; плохо даётся"},
     "test": {"pos": "verb", "meaning": "to check if something works correctly", "ru": "проверять, испытывать"},
     "text": {"pos": "noun", "meaning": "written words", "ru": "текст"},
     "thank": {"pos": "verb", "meaning": "to tell someone that you are grateful for something they did", "ru": "благодарить"},

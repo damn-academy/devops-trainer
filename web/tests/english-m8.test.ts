@@ -14,7 +14,7 @@ import { LESSONS_M8, MODULE8_EXAM } from '../src/blocks/en-b1/lessons-m8';
 import { AIM, aimScene, aimSentence, runAim, type AimPattern } from '../src/blocks/en-b1/aim';
 import { QUIZ_RU_M8 } from '../src/blocks/en-b1/quiz-ru';
 import { STORY_RU } from '../src/blocks/en-b1/stories-ru';
-import { checkGap, checkReply, gapMiss, gradeDictation, replyText } from '../src/engine/lang/grade';
+import { checkGap, checkReply, gapMiss, gradeDictation, replyText, sameLemma } from '../src/engine/lang/grade';
 import { patternSlip } from '../src/engine/lang/patterns';
 import { checkWrite } from '../src/engine/lang/write';
 import { glossKey, lookup, type Glossary } from '../src/engine/lang/gloss';
@@ -292,5 +292,10 @@ describe('module 8 review fixes of the interactives round', () => {
     expect(gapMiss('keep on', 'kept on').kind).toBe('form');
     expect(gapMiss('to sell', 'to buy').kind).toBe('other');
   });
+  it('reads movink and movin for moving as a misheard ending and seeing for see as another form', () => {
+    const kinds = (ref: string, typed: string) => gradeDictation(ref, typed).ops.filter((o) => o.kind !== 'ok').map((o) => o.kind);
+    expect(kinds('I am moving.', 'I am movink.')).toContain('form');
+    expect(kinds('I am moving.', 'I am movin.')).toContain('form');
+    expect(sameLemma('see', 'seeing')).toBe(true);
+  });
 });
-
