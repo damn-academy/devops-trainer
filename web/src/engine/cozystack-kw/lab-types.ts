@@ -226,7 +226,7 @@ export interface TenantClusterFact {
     controlPlaneReady: boolean;
     pools: { name: string; version: string; machineDeployment: string; ready: number; replicas: number }[];
   };
-  /** C2: the Machines of the cluster over time (tenantk8s/history.ts): when each appeared, became Running and went (epoch ms). */
+  /** C2: the Machines of the cluster over time (tenantk8s/history.ts): when each appeared, became Running and went, on the stage clock. */
   machines?: { name: string; pool: string; version: string; created: number; running?: number; deleted?: number }[];
   inside: {
     namespaces: string[];

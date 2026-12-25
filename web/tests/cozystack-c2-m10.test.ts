@@ -9,7 +9,7 @@ import { checkCourseModule } from './cozystack-c1-shape';
 import { C2_SHAPE } from './cozystack-c2-shape';
 
 /** Labs of this module whose lesson exists but whose lab is not yet registered in c2/labs/index.ts (built by the lab task). */
-export const PENDING_C2_M10_LABS = ['c2.drain-vms'] as const;
+export const PENDING_C2_M10_LABS: readonly string[] = [];
 
 checkCourseModule(C2_SHAPE, 'C2 module 10', M10_LESSONS, M10_CONCEPTS, M10_QUIZ, {
   'cozystack-platform-operator.lab-drain-vms': 'c2.drain-vms',

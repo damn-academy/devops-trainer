@@ -415,9 +415,11 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
     await vmiStatus(vmi, { phase: 'Scheduled', nodeName: node });
     await sleep(stepMs);
     await unpause(running);
-    const migratable = await liveMigratable(vmi);
+    const unshared = await unsharedClaim(vmi);
+    const migratable = !unshared;
     let conds = setCondition([], { type: 'Ready', status: 'True', reason: '', message: '' });
-    conds = setCondition(conds, migratable ? { type: 'LiveMigratable', status: 'True', reason: '', message: '' } : { type: 'LiveMigratable', status: 'False', reason: 'DisksNotLiveMigratable', message: 'cannot migrate VMI: PVC is not shared, live migration requires that all PVCs must be shared (using ReadWriteMany access mode)' });
+    // KubeVirt v1.9.0 pkg/virt-controller/watch/vmi/vm.go:1882 (the condition's message) and types.go:746 (its reason).
+    conds = setCondition(conds, migratable ? { type: 'LiveMigratable', status: 'True', reason: '', message: '' } : { type: 'LiveMigratable', status: 'False', reason: 'DisksNotLiveMigratable', message: `cannot migrate VMI: PVC ${unshared} is not shared, live migration requires that all PVCs must be shared (using ReadWriteMany access mode)` });
     conds = setCondition(conds, { type: 'StorageLiveMigratable', status: migratable ? 'True' : 'False', reason: '', message: '' });
     await kube.merge(apiPath(KV, 'virtualmachineinstances', ns, vmi.metadata.name), { metadata: { labels: { 'kubevirt.io/nodeName': node } } });
     await vmiStatus(vmi, {
@@ -433,20 +435,22 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
     onLog(`${ns}/${vmi.metadata.name}: Running on ${node}`);
   };
 
-  /** All the VMI's volumes are shared (ReadWriteMany), so KubeVirt can live-migrate it. */
-  const liveMigratable = async (vmi: Obj) => {
+  /** The first claim of the VMI that is not shared (ReadWriteMany), which keeps KubeVirt from live-migrating it. */
+  const unsharedClaim = async (vmi: Obj): Promise<string | undefined> => {
     for (const v of vmi.spec?.volumes ?? []) {
       const claim = v.dataVolume?.name ?? v.persistentVolumeClaim?.claimName;
       if (!claim) continue;
       const pvc = await kube.getOr(`/api/v1/namespaces/${vmi.metadata.namespace}/persistentvolumeclaims/${claim}`);
-      if (!(pvc?.spec?.accessModes ?? []).includes('ReadWriteMany')) return false;
+      if (!(pvc?.spec?.accessModes ?? []).includes('ReadWriteMany')) return claim;
     }
-    return true;
+    return undefined;
   };
+  /** All the VMI's volumes are shared (ReadWriteMany), so KubeVirt can live-migrate it. */
+  const liveMigratable = async (vmi: Obj) => !(await unsharedClaim(vmi));
 
 
   /** Live migration off the VMI's node: VMIM phases, a target pod, the switch, the source pod completing. */
-  const migrate = async (vmi: Obj, reason: 'evacuation' | 'workload-update') => {
+  const migrate = async (vmi: Obj, reason: 'evacuation' | 'workload-update' | 'manual') => {
     const ns = vmi.metadata.namespace;
     const migrations = ((await kube.get(apiPath(KV, 'virtualmachineinstancemigrations', ns))).items ?? []) as Obj[];
     const unfinished = migrations.find((m) => m.spec?.vmiName === vmi.metadata.name && !['Succeeded', 'Failed'].includes(m.status?.phase));
@@ -458,7 +462,7 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
     });
     const mPath = apiPath(KV, 'virtualmachineinstancemigrations', ns, vmim.metadata.name);
     const phase = (p: string, extra: Obj = {}) => kube.merge(`${mPath}/status`, { status: { phase: p, phaseTransitionTimestamps: [{ phase: p, phaseTransitionTimestamp: now() }], ...extra } });
-    if (!unfinished) await phase('Pending');
+    if (!unfinished?.status?.phase) await phase('Pending');
     await vmiStatus(vmi, { evacuationNodeName: reason === 'evacuation' ? source : undefined });
     const pods = ((await kube.get(`/api/v1/namespaces/${ns}/pods?labelSelector=${encodeURIComponent(`kubevirt.io/created-by=${vmi.metadata.uid}`)}`)).items ?? []) as Obj[];
     const sourcePod = pods.find((p) => p.spec?.nodeName === source && p.status?.phase === 'Running');
@@ -505,10 +509,18 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
     await sleep(stepMs / 2);
     await phase('PreparingTarget');
     await sleep(stepMs / 2);
+    // The events KubeVirt v1.9.0 writes on the VMI during a live migration, in this order
+    // (goldens/1.8.0/stand-c2-2026-12-24/05-vm-live-migration.txt): virt-handler on the target
+    // cannot reach the new launcher's socket at first, prepares the target and listens.
+    const kvmi = { ...vmi, apiVersion: KV, kind: 'VirtualMachineInstance' };
+    await recordEvent(kvmi, 'Warning', 'SyncFailed', `unable to create virt-launcher client connection: No command socket found for vmi ${vmi.metadata.uid}`, 'virt-handler');
+    await recordEvent(kvmi, 'Normal', 'PreparingTarget', 'VirtualMachineInstance Migration Target Prepared.', 'virt-handler');
+    await recordEvent(kvmi, 'Normal', 'PreparingTarget', `Migration Target is listening at ${running.status?.podIP ?? ''}, on ports: ${30000 + Math.floor(Math.random() * 10000)},${30000 + Math.floor(Math.random() * 10000)}`, 'virt-handler');
     await phase('TargetReady');
     const start = vmi.status.migrationState?.migrationUid === vmim.metadata.uid ? vmi.status.migrationState.startTimestamp : now();
     await vmiStatus(vmi, { migrationState: { migrationUid: vmim.metadata.uid, sourceNode: source, targetNode, targetPod: target.metadata.name, startTimestamp: start, mode: 'PreCopy' } });
     await phase('Running');
+    await recordEvent(kvmi, 'Normal', 'Migrating', 'VirtualMachineInstance is migrating.', 'virt-handler');
     await sleep(stepMs);
     await withStateMutation(async () => {
       await unpause(running);
@@ -520,6 +532,9 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
         migrationState: { migrationUid: vmim.metadata.uid, sourceNode: source, targetNode, targetPod: target.metadata.name, startTimestamp: start, endTimestamp: now(), completed: true, mode: 'PreCopy', targetNodeDomainDetected: true, targetNodeDomainReadyTimestamp: now() },
       });
       await phase('Succeeded');
+      await recordEvent(kvmi, 'Normal', 'Migrated', `The VirtualMachineInstance migrated to node ${targetNode}.`, 'virt-handler');
+      await recordEvent(kvmi, 'Warning', 'SyncFailed', 'rpc error: code = Canceled desc = grpc: the client connection is closing', 'virt-handler');
+      await recordEvent(kvmi, 'Normal', 'Deleted', 'Signaled Deletion', 'virt-handler');
       // The source launcher exits once the domain left it: the pod completes, so a drain can evict it.
       if (sourcePod) {
         const t = now();
@@ -783,6 +798,33 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
   const stopVm = kube.informer(`/apis/${KV}/virtualmachines`, (type, vm) => {
     if (type !== 'DELETED') void once(`vm ${vm.metadata.namespace}/${vm.metadata.name}`, () => reconcileVm(vm));
   });
+  // A migration someone created (kubectl apply of a VirtualMachineInstanceMigration): the migration
+  // controller takes it as it is. The tab has no admission webhooks, so the checks of KubeVirt
+  // v1.9.0 migration-create-admitter.go (the VMI exists, is not final, is migratable, no other
+  // migration is in flight) fail the object with the webhook's message instead of refusing it.
+  const stopVmim = kube.informer(`/apis/${KV}/virtualmachineinstancemigrations`, (type, m) => {
+    if (type !== 'ADDED' || m.status?.phase || m.metadata.deletionTimestamp || /^kubevirt-(evacuation|workload-update)-/.test(m.metadata.name)) return;
+    void once(`vmim ${m.metadata.namespace}/${m.metadata.name}`, async () => {
+      const ns = m.metadata.namespace;
+      const vmi = await kube.getOr(apiPath(KV, 'virtualmachineinstances', ns, m.spec?.vmiName ?? ''));
+      const mPath = apiPath(KV, 'virtualmachineinstancemigrations', ns, m.metadata.name);
+      const refuse = async (message: string) => {
+        await kube.merge(`${mPath}/status`, { status: { phase: 'Failed', phaseTransitionTimestamps: [{ phase: 'Failed', phaseTransitionTimestamp: now() }] } }).catch(() => {});
+        await event(m, 'Warning', 'FailedMigration', `admission webhook "migration-create-validator.kubevirt.io" denied the request: ${message}`);
+        onLog(`${ns}/${m.metadata.name}: ${message}`);
+      };
+      if (!vmi) return refuse(`the VMI "${ns}/${m.spec?.vmiName}" does not exist`);
+      if (['Failed', 'Succeeded'].includes(vmi.status?.phase)) return refuse('Cannot migrate VMI in finalized state.');
+      const c = (vmi.status?.conditions ?? []).find((x: Obj) => x.type === 'LiveMigratable' && x.status === 'False');
+      if (c) return refuse(`Cannot migrate VMI, Reason: ${c.reason}, Message: ${c.message}`);
+      const others = ((await kube.get(apiPath(KV, 'virtualmachineinstancemigrations', ns))).items ?? []) as Obj[];
+      const inflight = others.find((o) => o.metadata.uid !== m.metadata.uid && o.spec?.vmiName === vmi.metadata.name && o.status?.phase && !['Succeeded', 'Failed'].includes(o.status.phase));
+      if (inflight) return refuse(`in-flight migration detected. Active migration job (${inflight.metadata.uid}) is currently already in progress for VMI ${vmi.metadata.name}.`);
+      // Another round may hold the VMI for a moment (its status, an evacuation): wait for it, then migrate.
+      while (!stopped && busy.has(`vmi ${ns}/${vmi.metadata.name}`)) await sleep(500);
+      await once(`vmi ${ns}/${vmi.metadata.name}`, async () => migrate(await kube.get(apiPath(KV, 'virtualmachineinstances', ns, vmi.metadata.name)), 'manual'));
+    });
+  });
   let ticking = false;
   const timer = setInterval(() => {
     if (ticking) return;
@@ -801,6 +843,7 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
       clearInterval(timer);
       stopDv();
       stopVm();
+      stopVmim();
     },
   };
 }

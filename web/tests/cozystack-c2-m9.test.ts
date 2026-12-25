@@ -8,7 +8,7 @@ import { checkCourseModule } from './cozystack-c1-shape';
 import { C2_SHAPE } from './cozystack-c2-shape';
 
 /** Labs of this module whose lesson exists but whose lab is not yet registered in c2/labs/index.ts (built by the lab task). */
-export const PENDING_C2_M9_LABS = ['c2.cluster-upgrade'] as const;
+export const PENDING_C2_M9_LABS: readonly string[] = [];
 
 checkCourseModule(C2_SHAPE, 'C2 module 9', M9_LESSONS, M9_CONCEPTS, M9_QUIZ, {
   'cozystack-platform-operator.lab-cluster-upgrade': 'c2.cluster-upgrade',

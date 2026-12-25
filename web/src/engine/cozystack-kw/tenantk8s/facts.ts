@@ -2,7 +2,7 @@ import { registerFacts } from '../ext';
 import { tenantClusters } from './controller';
 import { machineHistory } from './history';
 import type { Obj } from '../client';
-registerFacts('e4-clusters', async (tab) => {
+registerFacts('e4-clusters', async (tab, rec) => {
   const active = await Promise.all([...tenantClusters.values()].map(async (c) => {
   const list = async (p: string): Promise<Obj[]> => (await c.runtime.client.getOr(p))?.items ?? [];
   const [nodes, namespaces, deployments, pods, services, ingresses, sources, kustomizations, certificates, clusterIssuers, secrets] = await Promise.all([
@@ -42,7 +42,10 @@ registerFacts('e4-clusters', async (tab) => {
         return { name: p.metadata.name, version: p.spec?.version ?? '', machineDeployment: md?.spec?.template?.spec?.version ?? '', ready: md?.status?.readyReplicas ?? 0, replicas: md?.status?.replicas ?? 0 };
       }),
     };
-    c.machines = history.filter((m) => m.ns === c.ns && m.cluster === `kubernetes-${c.name}`).map(({ ns: _ns, cluster: _c, ...m }) => m);
+    // Epoch ms of the record → the stage clock of the facts (typed[].at, done).
+    const wall = Date.now();
+    const clock = (t: number | undefined) => (t === undefined ? undefined : rec.clock() - (wall - t));
+    c.machines = history.filter((m) => m.ns === c.ns && m.cluster === `kubernetes-${c.name}`).map((m) => ({ name: m.name, pool: m.pool, version: m.version, created: clock(m.created)!, running: clock(m.running), deleted: clock(m.deleted) }));
     for (const n of c.nodes) {
       const node = await (tenantClusters.get(`${c.ns}/kubernetes-${c.name}`)?.runtime.client.getOr(`/api/v1/nodes/${n.name}`) ?? Promise.resolve(undefined));
       if (node) { n.version = node.status?.nodeInfo?.kubeletVersion ?? ''; n.unschedulable = !!node.spec?.unschedulable; }
