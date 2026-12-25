@@ -1,0 +1,199 @@
+// Lab c2.onboard-team «Доступ для команды» (module 4, lesson
+// cozystack-platform-operator.lab-onboard-team; C2-DESIGN «Модуль 4»). OIDC is
+// on, the tenant analytics has its four Keycloak groups, and the realm cozy
+// has three new Analytics staff without groups (mira, tomas, kai) and
+// Nordline's contractor sam. As the platform administrator the learner puts
+// mira into tenant-vellum-analytics-view, tomas into -use and kai into -admin
+// by patching their KeycloakRealmUser objects, checks each of them, puts sam
+// into tenant-vellum-nordline-dev-admin, and at the end takes tomas out of his
+// group.
+// - Groups and RoleBindings: golden stand-c2-2026-12-24/02 (four groups per
+//   tenant, rights flow down the tree and never up or sideways; the matrix:
+//   view no/no, use no/no, admin yes/no for ordering an application and
+//   creating a tenant; the VM console is open from use upwards and is asked
+//   with a SubjectAccessReview with subresource console, while
+//   `kubectl auth can-i` in the resource form says no for every level).
+// - Users: golden 09 (KeycloakRealmUser in cozy-keycloak with realmRef
+//   ClusterKeycloakRealm keycloakrealm-cozy; patching spec.groups moves a user,
+//   and RBAC answers for the new groups).
+// Wrong paths: a hand-made RoleBinding in the tenant's namespace (the tenant
+// chart owns the subjects of cozy:tenant:* and Helm puts them back; a
+// Keycloak group survives any upgrade); the contractor in nordline-admin (he
+// gets the admin level in the whole Nordline tenant).
+
+import { bi } from '../../../../core/i18n';
+import type { CozyFacts, CozyLab, CozyStepFacts, PrepareStep } from '../../../../engine/cozystack-kw/lab-types';
+import { kubectlCalls } from '../../labs/cmd';
+import { ANALYTICS_NS, NORDLINE, NORDLINE_DEV, TREE_FULL } from './vellum';
+
+const ID = 'c2.onboard-team';
+const GROUP = (level: string) => `${ANALYTICS_NS}-${level}`;
+const STAFF = [
+  { user: 'mira', level: 'view', order: 'no', tenant: 'no', console: 'false' },
+  { user: 'tomas', level: 'use', order: 'no', tenant: 'no', console: 'true' },
+  { user: 'kai', level: 'admin', order: 'yes', tenant: 'no', console: 'true' },
+] as const;
+const CONTRACTOR_GROUP = `${NORDLINE_DEV}-admin`;
+
+const user = (name: string, email: string) => `apiVersion: v1.edp.epam.com/v1
+kind: KeycloakRealmUser
+metadata:
+  name: ${name}
+  namespace: cozy-keycloak
+spec:
+  realmRef:
+    kind: ClusterKeycloakRealm
+    name: keycloakrealm-cozy
+  username: ${name}
+  email: ${email}
+  enabled: true
+  emailVerified: true
+  groups: []
+`;
+
+const SAR = `apiVersion: authorization.k8s.io/v1
+kind: SubjectAccessReview
+spec:
+  user: mira
+  groups: [tenant-vellum-analytics-view, system:authenticated]
+  resourceAttributes:
+    namespace: tenant-vellum-analytics
+    verb: get
+    group: subresources.kubevirt.io
+    resource: virtualmachineinstances
+    subresource: console
+`;
+
+const groupsOf = (c: CozyFacts, name: string) => (c.identities ?? []).find((i) => i.realm === 'cozy' && i.username === name)?.groups;
+const only = (c: CozyFacts, name: string, group: string) => { const g = groupsOf(c, name); return !!g && g.length === 1 && g[0] === group; };
+
+/** The learner asked the API server `kubectl auth can-i <verb> <resource>` for this user: as the user, or with --as-group of the user's group. */
+const askedCanI = (c: CozyFacts, name: string, group: string, resource: RegExp) => c.typed.some((x) => kubectlCalls(x.line).some((k) => k.verb === 'auth' && k.args[0] === 'can-i' && k.args[1] === 'create' && resource.test(k.args[2] ?? '') && (x.who === `kc:${name}` || x.line.includes(`--as-group=${group}`) || x.line.includes(`--as-group ${group}`))) && /^(yes|no)\b/m.test(x.out));
+/** A SubjectAccessReview for the console asked for this group came back (its output names the group and the answer). */
+const askedConsole = (c: CozyFacts, group: string, allowed: string) => c.typed.some((x) => /SubjectAccessReview/.test(x.out) && x.out.includes(group) && /subresource: console/.test(x.out) && new RegExp(`allowed: ${allowed}\\b`).test(x.out));
+const checked = (c: CozyFacts) => STAFF.every((s) => askedCanI(c, s.user, GROUP(s.level), /^postgres/) && askedCanI(c, s.user, GROUP(s.level), /^tenants?/) && askedConsole(c, GROUP(s.level), s.console));
+
+const handRoleBinding = (c: CozyFacts) => c.typed.some((x) => /rolebinding\.rbac\.authorization\.k8s\.io\/\S+ (created|configured)/.test(x.out) || (kubectlCalls(x.line).some((k) => k.verb === 'create' && /^rolebindings?$/.test(k.args[0] ?? '')) && x.exit === 0));
+
+const wrongPath = (f: CozyStepFacts) => {
+  if (handRoleBinding(f.c)) return bi('RoleBinding, созданный руками в пространстве имён тенанта, долго не проживёт: субъекты RoleBinding `cozy:tenant:*` расставляет чарт тенанта, и при следующем обновлении релиза Helm вернёт их к шаблону. Удалите свой RoleBinding и положите пользователя в группу Keycloak: она переживёт любое обновление.', 'A RoleBinding made by hand in the tenant’s namespace will not last: the tenant chart sets the subjects of the RoleBindings `cozy:tenant:*`, and at the next release upgrade Helm puts them back to the template. Delete your RoleBinding and put the user into a Keycloak group: it survives any upgrade.');
+  return undefined;
+};
+
+export const onboardTeam: CozyLab = {
+  id: ID,
+  title: bi('Доступ для команды', 'Access for a team'),
+  intro: bi(
+    'Вы раскладываете трёх новых сотрудников «Аналитики» по группам Keycloak, проверяете каждого вопросом к API-серверу, пускаете подрядчика Nordline только в `dev` и закрываете доступ аналитику, который ушёл из компании.',
+    'You put three new Analytics staff into Keycloak groups, check each of them by asking the API server, let Nordline’s contractor into `dev` only, and close access for an analyst who has left the company.',
+  ),
+  identity: 'platform-admin',
+  panel: 'terminal',
+  // golden 06: OIDC is turned on with authentication.oidc.enabled in the platform Package.
+  preparePatches: [{ resource: 'packages.cozystack.io', name: 'cozystack.cozystack-platform', patch: { spec: { components: { platform: { values: { authentication: { oidc: { enabled: true } } } } } } } }],
+  prepare: [
+    ...TREE_FULL,
+    { wait: { args: ['hr', '-n', 'cozy-keycloak', 'keycloak-configure'], match: '\\sTrue\\s', timeoutSec: 900 } } as PrepareStep,
+    { wait: { args: ['keycloakrealmgroups', '-n', ANALYTICS_NS], match: `${ANALYTICS_NS}-view\\s+OK`, timeoutSec: 300 } } as PrepareStep,
+    { wait: { args: ['keycloakrealmgroups', '-n', NORDLINE_DEV], match: `${NORDLINE_DEV}-admin\\s+OK`, timeoutSec: 300 } } as PrepareStep,
+    user('mira', 'mira@vellum.example.org'),
+    user('tomas', 'tomas@vellum.example.org'),
+    user('kai', 'kai@vellum.example.org'),
+    user('sam', 'sam@contractor.example.net'),
+    { wait: { args: ['keycloakrealmusers', '-n', 'cozy-keycloak'], match: '^sam\\s+OK', timeoutSec: 120 } } as PrepareStep,
+  ],
+  files: { 'sar.yaml': SAR },
+  sample: {
+    command: 'kubectl get keycloakrealmusers -n cozy-keycloak',
+    output: 'NAME   STATUS\nann    OK\nbob    OK',
+  },
+  parts: [
+    {
+      id: 'groups',
+      title: bi('Три сотрудника, три группы', 'Three staff, three groups'),
+      minutes: '0–12',
+      body: [
+        bi(
+          'Вы работаете администратором платформы. Пользователи realm `cozy` описаны объектами KeycloakRealmUser в пространстве имён `cozy-keycloak`: выведите их командой `kubectl get keycloakrealmusers -n cozy-keycloak`, а группы «Аналитики» — командой `kubectl get keycloakrealmgroups -n tenant-vellum-analytics`. Руководитель `mira` должна только смотреть, аналитик `tomas` — пользоваться, инженер `kai` — администрировать. Положите каждого в группу его уровня, поменяв поле `spec.groups`, например: `kubectl patch keycloakrealmuser -n cozy-keycloak mira --type merge -p \'{"spec":{"groups":["tenant-vellum-analytics-view"]}}\'`.',
+          'You work as the platform administrator. The users of the realm `cozy` are described by KeycloakRealmUser objects in the namespace `cozy-keycloak`: list them with `kubectl get keycloakrealmusers -n cozy-keycloak`, and the groups of Analytics with `kubectl get keycloakrealmgroups -n tenant-vellum-analytics`. The lead `mira` should only look, the analyst `tomas` should use, the engineer `kai` should administer. Put each into the group of their level by changing the field `spec.groups`, for example: `kubectl patch keycloakrealmuser -n cozy-keycloak mira --type merge -p \'{"spec":{"groups":["tenant-vellum-analytics-view"]}}\'`.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'groups',
+          text: bi('mira в группе view, tomas в use, kai в admin тенанта analytics', '`mira` is in the view group, `tomas` in use, `kai` in admin of the tenant `analytics`'),
+          hint: bi('Поменяйте `spec.groups` у объектов KeycloakRealmUser `tomas` и `kai` так же, как у `mira`, с группами `tenant-vellum-analytics-use` и `tenant-vellum-analytics-admin`.', 'Change `spec.groups` of the KeycloakRealmUser objects `tomas` and `kai` as for `mira`, with the groups `tenant-vellum-analytics-use` and `tenant-vellum-analytics-admin`.'),
+          why: wrongPath,
+          check: (f) => STAFF.every((s) => only(f.c, s.user, GROUP(s.level))) || (f.done.has('groups') && only(f.c, 'mira', GROUP('view')) && only(f.c, 'kai', GROUP('admin'))),
+        },
+      ],
+    },
+    {
+      id: 'check',
+      title: bi('Проверка вопросом к API-серверу', 'Checking by asking the API server'),
+      minutes: '12–25',
+      body: [
+        bi(
+          'Прежде чем ответить «готово», проверьте каждого. Выберите пользователя в списке ролей над терминалом (там появились `mira`, `tomas` и `kai`) и спросите API-сервер, может ли он заказать приложение и создать тенант: `kubectl auth can-i create postgreses.apps.cozystack.io -n tenant-vellum-analytics` и `kubectl auth can-i create tenants.apps.cozystack.io -n tenant-vellum-analytics`. Тот же вопрос администратор платформы задаёт и от чужого имени, с ключами `--as=mira --as-group=tenant-vellum-analytics-view`.',
+          'Before you answer “done”, check each of them. Pick the user in the role list above the terminal (`mira`, `tomas` and `kai` are there now) and ask the API server whether they may order an application and create a tenant: `kubectl auth can-i create postgreses.apps.cozystack.io -n tenant-vellum-analytics` and `kubectl auth can-i create tenants.apps.cozystack.io -n tenant-vellum-analytics`. The platform administrator asks the same question on someone else’s behalf too, with the flags `--as=mira --as-group=tenant-vellum-analytics-view`.',
+        ),
+        bi(
+          'Консоль машины — подресурс `console` ресурса `virtualmachineinstances` группы `subresources.kubevirt.io`, и `kubectl auth can-i` в виде ресурса отвечает на него «no» для любого уровня. Спросите так, как спрашивает сама консоль: объектом SubjectAccessReview. Заготовка для `mira` лежит в `sar.yaml`; создайте его от имени администратора платформы командой `kubectl create -f sar.yaml -o yaml` и прочтите `status.allowed`, затем поменяйте пользователя и группу на `tomas` и `kai` и повторите.',
+          'A machine’s console is the subresource `console` of the resource `virtualmachineinstances` in the group `subresources.kubevirt.io`, and `kubectl auth can-i` in the resource form answers “no” to it for every level. Ask the way the console itself asks: with a SubjectAccessReview object. The draft for `mira` is in `sar.yaml`; create it as the platform administrator with `kubectl create -f sar.yaml -o yaml` and read `status.allowed`, then change the user and the group to `tomas` and `kai` and repeat.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'checked',
+          text: bi('Каждый проверен на заказ приложения, создание тенанта и консоль машины', 'Each of them is checked for ordering an application, creating a tenant and a machine’s console'),
+          hint: bi('Для каждого из трёх нужны два ответа `kubectl auth can-i` (от его имени или с `--as-group` его группы) и SubjectAccessReview с его группой.', 'Each of the three needs two answers of `kubectl auth can-i` (as the user, or with `--as-group` of their group) and a SubjectAccessReview with their group.'),
+          why: (f) => {
+            const missing = STAFF.filter((s) => !(askedCanI(f.c, s.user, GROUP(s.level), /^postgres/) && askedCanI(f.c, s.user, GROUP(s.level), /^tenants?/) && askedConsole(f.c, GROUP(s.level), s.console))).map((s) => `\`${s.user}\``);
+            return missing.length && missing.length < 3 ? bi(`Ещё не проверены: ${missing.join(', ')}.`, `Not checked yet: ${missing.join(', ')}.`) : wrongPath(f);
+          },
+          check: (f) => checked(f.c),
+        },
+      ],
+    },
+    {
+      id: 'contractor',
+      title: bi('Подрядчик Nordline', 'Nordline’s contractor'),
+      minutes: '25–33',
+      body: [
+        bi(
+          'Администратор Nordline просит доступ для подрядчика `sam` (`sam@contractor.example.net`) только в тенант `dev`: подрядчик там всё настраивает, но остальной тенант Nordline видеть не должен. Положите его в группу нужного уровня, затем выберите `sam` в списке ролей и убедитесь, что приложения в `tenant-vellum-nordline-dev` он видит, а в `tenant-vellum-nordline` получает отказ.',
+          'Nordline’s administrator asks for access for the contractor `sam` (`sam@contractor.example.net`) to the tenant `dev` only: the contractor sets everything up there but must not see the rest of the Nordline tenant. Put him into the group of the right level, then pick `sam` in the role list and make sure that he sees the applications in `tenant-vellum-nordline-dev` and is refused in `tenant-vellum-nordline`.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'contractor',
+          text: bi('sam в группе tenant-vellum-nordline-dev-admin и получил отказ в tenant-vellum-nordline', '`sam` is in the group `tenant-vellum-nordline-dev-admin` and was refused in `tenant-vellum-nordline`'),
+          hint: bi('Положите `sam` в `tenant-vellum-nordline-dev-admin`, затем от его имени наберите `kubectl get postgreses -n tenant-vellum-nordline`.', 'Put `sam` into `tenant-vellum-nordline-dev-admin`, then as him type `kubectl get postgreses -n tenant-vellum-nordline`.'),
+          why: (f) => ((groupsOf(f.c, 'sam') ?? []).some((g) => g.startsWith(`${NORDLINE}-`) && !g.startsWith(NORDLINE_DEV)) ? bi('Группа `tenant-vellum-nordline-*` действует в тенанте Nordline и во всех его потомках, поэтому `sam` видит весь тенант клиента. Чтобы пустить его только в `dev`, нужна группа самого `dev`: `tenant-vellum-nordline-dev-admin`.', 'A group `tenant-vellum-nordline-*` holds in the Nordline tenant and in all its descendants, so `sam` sees the customer’s whole tenant. To let him into `dev` only, he needs a group of `dev` itself: `tenant-vellum-nordline-dev-admin`.') : wrongPath(f)),
+          check: (f) => only(f.c, 'sam', CONTRACTOR_GROUP) && f.c.typed.some((x) => x.who === 'kc:sam' && x.line.includes(NORDLINE) && !x.line.includes(NORDLINE_DEV) && /forbidden|cannot/i.test(x.out)),
+        },
+      ],
+    },
+    {
+      id: 'leaver',
+      title: bi('Аналитик уходит', 'The analyst leaves'),
+      minutes: '33–40',
+      body: [
+        bi(
+          'Аналитик `tomas` уходит из компании. Сначала от его имени выведите приложения «Аналитики»: `kubectl get postgreses -n tenant-vellum-analytics` — уровень `use` это позволяет. Затем от имени администратора платформы уберите его из группы, оставив пустой список `spec.groups`, и повторите тот же запрос от его имени: теперь он должен получить отказ.',
+          'The analyst `tomas` is leaving the company. First list the applications of Analytics as him: `kubectl get postgreses -n tenant-vellum-analytics` — the `use` level allows it. Then, as the platform administrator, take him out of the group by leaving the list `spec.groups` empty, and repeat the same request as him: now he must be refused.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'leaver',
+          text: bi('tomas убран из группы, и его запрос получил отказ', '`tomas` is out of the group, and his request was refused'),
+          hint: bi('Наберите `kubectl patch keycloakrealmuser -n cozy-keycloak tomas --type merge -p \'{"spec":{"groups":[]}}\'`, затем от имени `tomas` повторите запрос.', 'Type `kubectl patch keycloakrealmuser -n cozy-keycloak tomas --type merge -p \'{"spec":{"groups":[]}}\'`, then repeat the request as `tomas`.'),
+          why: wrongPath,
+          check: (f) => !(groupsOf(f.c, 'tomas') ?? []).some((g) => g.startsWith(ANALYTICS_NS)) && f.c.typed.some((x) => x.who === 'kc:tomas' && x.line.includes(ANALYTICS_NS) && /forbidden|cannot/i.test(x.out)),
+        },
+      ],
+    },
+  ],
+};

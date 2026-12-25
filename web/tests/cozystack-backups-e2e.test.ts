@@ -303,6 +303,33 @@ describe.skipIf(!enabled)('E3: backup and restore against real API schemas', () 
     expect((await tab.client.get(apiPath(GROUP, 'backups', ns, 'billing-backup'))).status.phase).toBe('Ready');
   }, 900_000);
 
+  // internal/backupcontroller/redisstrategy_controller.go of v1.8.0 (reconcileRedis, createRedisBackupArtifact):
+  // the job runs as batch/v1 Job <job>-backup, the Backup carries the object key <ns>/<app>/<job>.rdb
+  // under redis.strategy.backups.cozystack.io/object, and the BackupJob ends Succeeded with
+  // Ready=True BackupCompleted "redis backup Job completed". No golden: C2-DESIGN lists the live
+  // run of a Redis backup as a missing recording.
+  it('C2: backs up a Redis with a Redis strategy through a one-shot Job', async () => {
+    const STRATEGY = 'strategy.backups.cozystack.io/v1alpha1';
+    await until('Redis strategy CRD', async () => !!(await tab.client.getOr(apiPath('apiextensions.k8s.io/v1', 'customresourcedefinitions', undefined, 'redis.strategy.backups.cozystack.io'))));
+    await until('Redis strategies served', async () => !!(await tab.client.getOr(apiPath(STRATEGY, 'redis'))));
+    expect((await tab.client.get(apiPath(GROUP, 'backupclasses', undefined, 'cozy-default'))).spec.strategies).toContainEqual({ application: { apiGroup: 'apps.cozystack.io', kind: 'Redis' }, strategyRef: { apiGroup: 'strategy.backups.cozystack.io', kind: 'Redis', name: 'cozy-default-redis' } });
+    await tab.client.create(apiPath(STRATEGY, 'redis'), { apiVersion: STRATEGY, kind: 'Redis', metadata: { name: 'tenant-redis' }, spec: { template: { spec: { restartPolicy: 'Never', containers: [{ name: 'redis-backup', image: 'ghcr.io/cozystack/cozystack/redis-backup:v1.8.0', command: ['/bin/sh', '-c'], args: ['redis-cli -h rfrm-{{ .Release.Name }} --rdb /tmp/dump.rdb # {{ .Backup.ObjectKey }}'] }] } } } });
+    await tab.client.create(apiPath(GROUP, 'backupclasses'), { apiVersion: GROUP, kind: 'BackupClass', metadata: { name: 'tenant-redis' }, spec: { strategies: [{ application: { apiGroup: 'apps.cozystack.io', kind: 'Redis' }, strategyRef: { apiGroup: 'strategy.backups.cozystack.io', kind: 'Redis', name: 'tenant-redis' } }] } });
+    await tab.client.create(apiPath(APPS, 'redises', ns), { apiVersion: APPS, kind: 'Redis', metadata: { name: 'cache', namespace: ns }, spec: { replicas: 2, size: '1Gi' } });
+    await until('Redis cache ready', async () => (await tab.client.getOr(apiPath(APPS, 'redises', ns, 'cache')))?.status?.conditions?.some((c: { type: string; status: string }) => c.type === 'Ready' && c.status === 'True'), 300_000);
+    await tab.client.create(apiPath(GROUP, 'backupjobs', ns), { apiVersion: GROUP, kind: 'BackupJob', metadata: { name: 'cache-1', namespace: ns }, spec: { applicationRef: { apiGroup: 'apps.cozystack.io', kind: 'Redis', name: 'cache' }, backupClassName: 'tenant-redis' } });
+    const batch = await until('the backup Job', async () => tab.client.getOr(apiPath('batch/v1', 'jobs', ns, 'cache-1-backup')));
+    expect(batch.metadata.labels).toMatchObject({ 'backups.cozystack.io/owned-by.BackupJobName': 'cache-1', 'redis.strategy.backups.cozystack.io/mode': 'backup' });
+    expect(batch.spec.template.spec.containers[0].args[0]).toBe(`redis-cli -h rfrm-cache --rdb /tmp/dump.rdb # ${ns}/cache/cache-1.rdb`);
+    const job = await until('Redis BackupJob Succeeded', async () => { const j = await tab.client.get(apiPath(GROUP, 'backupjobs', ns, 'cache-1')); return j.status?.phase === 'Succeeded' && j; }, 120_000);
+    expect(job.status.conditions).toContainEqual(expect.objectContaining({ type: 'Ready', status: 'True', reason: 'BackupCompleted', message: 'redis backup Job completed' }));
+    expect(job.status.backupRef).toEqual({ name: 'cache-1' });
+    const backup = await tab.client.get(apiPath(GROUP, 'backups', ns, 'cache-1'));
+    expect(backup.spec.driverMetadata).toEqual({ 'redis.strategy.backups.cozystack.io/object': `${ns}/cache/cache-1.rdb` });
+    expect(backup.status.phase).toBe('Ready');
+    expect(backup.status.artifact.uri).toMatch(new RegExp(`^s3://[^/]+/${ns}/cache/cache-1\\.rdb$`));
+  }, 600_000);
+
   it('disabling backup removes chart archive configuration and stops new WAL objects', async () => {
     await tab.client.merge(apiPath(APPS, 'postgreses', ns, 'orders'), { spec: { backup: { enabled: false } } });
     await until('chart archive disabled', async () => {

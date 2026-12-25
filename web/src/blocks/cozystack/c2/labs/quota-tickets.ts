@@ -1,0 +1,220 @@
+// Lab c2.quota-tickets «Обращения по квотам» (module 3, lesson
+// cozystack-platform-operator.lab-quota-tickets; C2-DESIGN «Модуль 3»). The
+// tree of module 2 and three tickets, as the super-admin of vellum:
+// - Analytics cannot upgrade its Postgres reports: the preset change stalls on
+//   the chart's pre-upgrade Job postgres-reports-preflight, whose pod the quota
+//   tenant-quota refuses (transcripts/10-change-and-events.txt; C1 lab
+//   c1.upgrade-quota). Three t1.micro instances take 1500m of analytics' 2 CPU,
+//   the job asks for limits.cpu=1 (cozy-lib _resourcepresets.tpl: t1.micro
+//   500m, t1.small 1).
+// - Nordline's disk does not load: the CDI importer pod (limits 750m, 600M;
+//   kubevirt.ts, CDI v1.66.1) is refused with ErrExceededQuota because the
+//   Postgres shop (two t1.medium instances, 4 CPU) fills Nordline's pool
+//   tenant-quota-allocated of 6 − 2 = 4 (stand-luks-2026-12-24/06).
+// - Orders' child tenant for a test environment is refused by cozystack-api:
+//   «requested 4 exceeds the remaining "cpu" quota of 3 …» (the Postgres orders
+//   takes 1 CPU of 4; stand-c2-2026-12-24/01, quota.go:120–194).
+// Each is closed by state: reports Ready on t1.small, the DataVolume Succeeded
+// 100.0%, the tenant created; no child is left holding more than its parent.
+// Wrong paths: raising vellum's own quota in tenant-root (forbidden: the
+// Tenant vellum lives in its parent's namespace); deleting and re-ordering
+// Analytics' database (its data is lost, and the HelmRelease retries the
+// upgrade by itself once the quota has room).
+
+import { bi, t } from '../../../../core/i18n';
+import type { CozyFacts, CozyLab, CozyStepFacts } from '../../../../engine/cozystack-kw/lab-types';
+import { kubectlCalls, kubectlTyped, readsEvents, readsResource } from '../../labs/cmd';
+import { ANALYTICS_NS, NORDLINE, ORDERS_NS, POSTGRES_ORDERS, TREE_FULL, appIn, cores, createMissing, getJson, ready, untilAppReady } from './vellum';
+
+const ID = 'c2.quota-tickets';
+
+export const POSTGRES_REPORTS = `apiVersion: apps.cozystack.io/v1alpha1
+kind: Postgres
+metadata:
+  name: reports
+  namespace: ${ANALYTICS_NS}
+spec:
+  replicas: 3
+  size: 1Gi
+  resourcesPreset: t1.micro
+`;
+
+/** Nordline's shop database: two t1.medium instances, 4 CPU, the whole pool Nordline keeps for itself. */
+export const POSTGRES_SHOP = `apiVersion: apps.cozystack.io/v1alpha1
+kind: Postgres
+metadata:
+  name: shop
+  namespace: ${NORDLINE}
+spec:
+  replicas: 2
+  size: 1Gi
+  resourcesPreset: t1.medium
+`;
+
+/** The disk of Nordline's machine legacy (the image of the C0 lab vm, goldens/1.8.0/yaml/vm-disk-cirros.yaml). */
+export const VMDISK_LEGACY = `apiVersion: apps.cozystack.io/v1alpha1
+kind: VMDisk
+metadata:
+  name: legacy
+  namespace: ${NORDLINE}
+spec:
+  source:
+    http:
+      url: https://download.cirros-cloud.net/0.6.3/cirros-0.6.3-x86_64-disk.img
+  storage: 1Gi
+  storageClass: replicated
+`;
+
+const STAND = `apiVersion: apps.cozystack.io/v1alpha1
+kind: Tenant
+metadata:
+  name: stand
+  namespace: tenant-vellum-orders
+spec:
+  resourceQuotas:
+    cpu: "4"
+    memory: 4Gi
+    storage: 20Gi
+`;
+
+const typedIn = (c: CozyFacts, ns: string, out: RegExp) => kubectlTyped(c, (k) => (k.ns === ns || k.flags.has('all-namespaces')) && (readsEvents(k) || k.verb === 'describe' || readsResource(k, ['dv', 'datavolume', 'datavolumes', 'datavolumes.cdi.kubevirt.io', 'postgreses', 'postgres', 'postgreses.apps.cozystack.io', 'vmdisks', 'vmdisk', 'vmdisks.apps.cozystack.io', 'pvc', 'persistentvolumeclaims'])), [out]).length > 0;
+/** The learner deleted the database reports of Analytics. */
+const deletedReports = (c: CozyFacts) => c.typed.some((x) => x.exit === 0 && kubectlCalls(x.line).some((k) => k.verb === 'delete' && /postgres/.test(k.args[0] ?? '') && k.args.some((a) => a === 'reports' || a.endsWith('/reports'))));
+/** The learner tried to raise vellum's own quota (its Tenant in tenant-root). */
+const raisedVellum = (c: CozyFacts) => c.typed.some((x) => x.who === 'vellum-super-admin' && /tenant-root/.test(x.line) && /\bvellum\b/.test(x.line) && /forbidden/i.test(x.out));
+/** Every child holds at most what its parent allows (no parent shrunk below its children). */
+const fair = (c: CozyFacts) => c.tenants.filter((x) => x.namespace.startsWith('tenant-vellum')).every((parent) => {
+  const kids = c.tenants.filter((k) => k.parentNs === parent.namespace);
+  return !kids.length || !parent.quotas.cpu || kids.reduce((n, k) => n + (cores(k.quotas.cpu) || 0), 0) <= cores(parent.quotas.cpu);
+});
+
+const wrongPath = (f: CozyStepFacts) => {
+  if (deletedReports(f.c)) return bi('Удалив базу `reports`, вы удалили и данные «Аналитики». Обновление удалять не нужно: HelmRelease сам повторит его, как только у задания preflight будет место в квоте. Квоту «Аналитики» вы можете поднять из пула `vellum`.', 'By deleting the database `reports` you deleted Analytics’ data too. The upgrade does not need it: the HelmRelease repeats it by itself as soon as the preflight job has room in the quota. You can raise Analytics’ quota from the pool of `vellum`.');
+  if (raisedVellum(f.c)) return bi('Квоту `vellum` задаёт объект Tenant в пространстве имён `tenant-root`, и меняет его администратор платформы, а у суперадминистратора `vellum` прав на него нет. Раздавайте то, что осталось в пуле `vellum`: его показывает `kubectl get resourcequota -n tenant-vellum`.', 'The quota of `vellum` is set by the Tenant object in the namespace `tenant-root`, which the platform administrator changes, while the super-admin of `vellum` has no rights on it. Hand out what is left in the pool of `vellum`: `kubectl get resourcequota -n tenant-vellum` shows it.');
+  return undefined;
+};
+
+const reportsUpgraded = (c: CozyFacts) => {
+  const a = appIn(c, 'Postgres', 'reports', ANALYTICS_NS);
+  const r = c.releases.find((x) => x.ns === ANALYTICS_NS && x.name === 'postgres-reports');
+  return ready(a) && a!.spec.resourcesPreset === 't1.small' && r?.ready?.status === 'True' && /upgrade succeeded/i.test(r.ready.message ?? '');
+};
+const diskLoaded = (c: CozyFacts) => c.dataVolumes.some((d) => d.ns === NORDLINE && d.name === 'vm-disk-legacy' && d.phase === 'Succeeded' && d.progress === '100.0%');
+
+export const quotaTickets: CozyLab = {
+  id: ID,
+  title: bi('Обращения по квотам', 'Quota tickets'),
+  intro: bi(
+    'В очереди три обращения: у «Аналитики» не обновляется Postgres, у Nordline не загружается диск машины, а «Заказам» не дают создать тенант для стенда. Вы находите место отказа в каждом и закрываете обращение, не выдав никому больше, чем осталось у его родителя.',
+    'Three tickets wait in the queue: Analytics cannot upgrade its Postgres, Nordline’s machine disk does not load, and Orders cannot create a tenant for a test environment. You find the place of refusal in each and close the ticket without giving anyone more than its parent has left.',
+  ),
+  identity: 'vellum-super-admin',
+  panel: 'terminal',
+  prepare: [...TREE_FULL, POSTGRES_ORDERS, POSTGRES_REPORTS, POSTGRES_SHOP],
+  files: { 'stand.yaml': STAND },
+  async setup(s) {
+    // The tickets as they arrived: each is set up only while its goal is not reached, so a reopened lab keeps the learner's fix.
+    if (!s.reached.includes('reports-upgraded')) {
+      const t0 = await getJson(s, 'tenants.apps.cozystack.io', '-n', 'tenant-vellum', 'analytics');
+      if (cores(t0?.spec?.resourceQuotas?.cpu) !== 2) await s.kubectl(['patch', 'tenants.apps.cozystack.io', '-n', 'tenant-vellum', 'analytics', '--type=merge', '-p', '{"spec":{"resourceQuotas":{"cpu":"2"}}}']);
+      const reports = await getJson(s, 'postgreses.apps.cozystack.io', '-n', ANALYTICS_NS, 'reports');
+      if (reports?.spec?.resourcesPreset !== 't1.small') {
+        await untilAppReady(s, 'postgreses', 'reports', ANALYTICS_NS, 600_000);
+        // The team's own upgrade, which stops on the quota (transcript 10).
+        await s.kubectl(['patch', 'postgreses.apps.cozystack.io', '-n', ANALYTICS_NS, 'reports', '--type=merge', '-p', '{"spec":{"resourcesPreset":"t1.small"}}']);
+      }
+    }
+    if (!s.reached.includes('disk-loaded')) {
+      await untilAppReady(s, 'postgreses', 'shop', NORDLINE, 600_000);
+      await createMissing(s, VMDISK_LEGACY);
+    }
+    s.say(t(bi('обращения готовы', 'the tickets are ready')));
+  },
+  sample: {
+    command: 'kubectl get dv -n tenant-cozystand-academy-teama vm-disk-cirros -o jsonpath=\'{range .status.conditions[*]}{.type}={.status} {.reason}: {.message}{"\\n"}{end}\'',
+    output: "Bound=False Pending: target PVC vm-disk-cirros Pending and [prime-12d3f54f-c7cb-4a91-ab33-871e04ecb7e7] : Successfully provisioned volume pvc-a0afa305-0a63-4215-9007-a541a1278348\nReady=False : \nRunning=False ErrExceededQuota: Error starting pod 'importer-prime-12d3f54f-c7cb-4a91-ab33-871e04ecb7e7': For more information, request access to cdi-deploy logs from your sysadmin",
+  },
+  parts: [
+    {
+      id: 'analytics',
+      title: bi('«Аналитика» не может обновить базу', 'Analytics cannot upgrade its database'),
+      minutes: '0–15',
+      body: [
+        bi(
+          'Дерево «Веллума» из прошлого модуля уже построено, и вы работаете его суперадминистратором. «Аналитика» пишет: «Сменили пресет базы `reports` на `t1.small` полчаса назад, а база так и работает на старом». Найдите, где обновление остановилось. Начните с условий приложения: `kubectl get postgreses.apps.cozystack.io -n tenant-vellum-analytics reports -o yaml`, затем прочтите события пространства имён `tenant-vellum-analytics` и квоты тенанта. Закройте обращение так, чтобы база стала Ready уже на новом пресете. Квоту самому себе вы поднять не можете, но можете дать «Аналитике» из того, что осталось в пуле `vellum`.',
+          'Vellum’s tree from the previous module is already built, and you work as its super-admin. Analytics writes: “We changed the preset of the database `reports` to `t1.small` half an hour ago, and the database still runs on the old one.” Find where the upgrade stopped. Start with the application’s conditions: `kubectl get postgreses.apps.cozystack.io -n tenant-vellum-analytics reports -o yaml`, then read the events of the namespace `tenant-vellum-analytics` and the tenant’s quotas. Close the ticket so that the database is Ready on the new preset. You cannot raise your own quota, but you can give Analytics some of what is left in the pool of `vellum`.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'reports-found',
+          text: bi('Найдено, что квота отказала заданию preflight', 'You found that the quota refused the preflight job'),
+          hint: bi('Наберите `kubectl get events -n tenant-vellum-analytics --sort-by=.lastTimestamp` и найдите событие о задании `postgres-reports-preflight`.', 'Type `kubectl get events -n tenant-vellum-analytics --sort-by=.lastTimestamp` and find the event about the job `postgres-reports-preflight`.'),
+          why: wrongPath,
+          check: (f) => typedIn(f.c, ANALYTICS_NS, /preflight[\s\S]*exceeded quota|exceeded quota[\s\S]*preflight/),
+        },
+        {
+          id: 'reports-upgraded',
+          text: bi('База reports готова на пресете t1.small', 'The database `reports` is ready on the preset t1.small'),
+          hint: bi('Посмотрите, сколько процессоров осталось в пуле `vellum`, и поднимите квоту `analytics` правкой объекта Tenant `analytics` в пространстве имён `tenant-vellum`. После этого HelmRelease сам повторит обновление.', 'See how many CPUs are left in the pool of `vellum` and raise the quota of `analytics` by editing the Tenant object `analytics` in the namespace `tenant-vellum`. The HelmRelease then repeats the upgrade by itself.'),
+          answer: bi('Наберите `kubectl patch tenants.apps.cozystack.io -n tenant-vellum analytics --type=merge -p \'{"spec":{"resourceQuotas":{"cpu":"4"}}}\'`.', 'Type `kubectl patch tenants.apps.cozystack.io -n tenant-vellum analytics --type=merge -p \'{"spec":{"resourceQuotas":{"cpu":"4"}}}\'`.'),
+          why: wrongPath,
+          check: (f) => !deletedReports(f.c) && reportsUpgraded(f.c),
+        },
+      ],
+    },
+    {
+      id: 'disk',
+      title: bi('У Nordline не загружается диск', 'Nordline’s disk does not load'),
+      minutes: '15–30',
+      body: [
+        bi(
+          'Администратор Nordline пишет: «Заказали диск `legacy` для машины, он уже десять минут не загружается». Диск загружает в том CDI: он создаёт DataVolume `vm-disk-legacy`, заявку `prime-…` и под загрузчика `importer-prime-…`. Прочтите условия DataVolume и события пространства имён `tenant-vellum-nordline`, найдите, кто и почему не дал загрузчику запуститься, и закройте обращение так, чтобы диск загрузился до конца.',
+          'Nordline’s administrator writes: “We ordered the disk `legacy` for a machine, and it has not loaded for ten minutes.” CDI loads a disk into its volume: it creates the DataVolume `vm-disk-legacy`, the claim `prime-…` and the importer pod `importer-prime-…`. Read the DataVolume’s conditions and the events of the namespace `tenant-vellum-nordline`, find who kept the importer from starting and why, and close the ticket so that the disk loads completely.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'disk-found',
+          text: bi('Найден отказ квоты загрузчику диска', 'The quota’s refusal of the disk importer is found'),
+          hint: bi('Наберите `kubectl get dv -n tenant-vellum-nordline vm-disk-legacy -o yaml` и найдите условие Running.', 'Type `kubectl get dv -n tenant-vellum-nordline vm-disk-legacy -o yaml` and find the Running condition.'),
+          why: wrongPath,
+          check: (f) => typedIn(f.c, NORDLINE, /ErrExceededQuota|exceeded quota/),
+        },
+        {
+          id: 'disk-loaded',
+          text: bi('Диск legacy загрузился: Succeeded 100.0%', 'The disk `legacy` has loaded: Succeeded 100.0%'),
+          hint: bi('Пул Nordline для его собственных подов — `tenant-quota-allocated` в `tenant-vellum-nordline`. Его целиком занимает база `shop`. Дайте Nordline ещё процессор из пула `vellum`; загрузчик запустится при следующей попытке CDI.', 'Nordline’s pool for its own pods is `tenant-quota-allocated` in `tenant-vellum-nordline`. The database `shop` takes all of it. Give Nordline one more CPU from the pool of `vellum`; the importer starts on CDI’s next try.'),
+          why: wrongPath,
+          check: (f) => diskLoaded(f.c),
+        },
+      ],
+    },
+    {
+      id: 'stand',
+      title: bi('«Заказам» нужен стенд', 'Orders needs a test environment'),
+      minutes: '30–45',
+      body: [
+        bi(
+          '«Заказы» просят дочерний тенант `stand` на 4 процессора и пишут, что их заказ отклонён. Заказ лежит в файле `stand.yaml`. Примените его, прочтите отказ и разберите три слагаемых, которые он называет. Затем закройте обращение: тенант `stand` должен быть создан, а квота «Заказов» не должна стать больше, чем осталось у `vellum`.',
+          'Orders asks for a child tenant `stand` with 4 CPUs and writes that their order was refused. The order is in the file `stand.yaml`. Apply it, read the refusal and work out the three terms it names. Then close the ticket: the tenant `stand` must be created, and the quota of Orders must not grow beyond what `vellum` has left.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'stand-refused',
+          text: bi('Прочитан отказ cozystack-api', 'The refusal of cozystack-api is read'),
+          hint: bi('Наберите `kubectl apply -f stand.yaml`.', 'Type `kubectl apply -f stand.yaml`.'),
+          check: (f) => f.c.typed.some((x) => /exceeds the remaining "cpu" quota of \S+ of the tenant owning namespace tenant-vellum-orders/.test(x.out)),
+        },
+        {
+          id: 'stand-created',
+          text: bi('Тенант stand создан, и ни один ребёнок не держит больше родителя', 'The tenant `stand` is created, and no child holds more than its parent'),
+          hint: bi('Отказ назвал, сколько осталось у «Заказов». Поднимите квоту `orders` из пула `vellum` или создайте `stand` не больше остатка, если команде этого хватит.', 'The refusal named what Orders has left. Raise the quota of `orders` from the pool of `vellum`, or create `stand` no bigger than the remainder if that is enough for the team.'),
+          why: (f) => (fair(f.c) ? wrongPath(f) : bi('Сумма квот детей одного из тенантов больше его собственной квоты: так бывает, если уменьшить родителя после того, как дети получили свои квоты. Сначала уменьшают детей, потом родителя.', 'The children of one tenant hold more quota than the tenant itself: this happens when a parent is shrunk after its children got their quotas. Children are shrunk first, then the parent.')),
+          check: (f) => { const s = f.c.tenants.find((x) => x.namespace === `${ORDERS_NS}-stand`); return !!s && s.ready && fair(f.c); },
+        },
+      ],
+    },
+  ],
+};

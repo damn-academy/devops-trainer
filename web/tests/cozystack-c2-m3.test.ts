@@ -14,7 +14,7 @@ import { checkCourseModule } from './cozystack-c1-shape';
 import { C2_SHAPE } from './cozystack-c2-shape';
 
 /** Labs of this module whose lesson exists but whose lab is not yet registered in c2/labs/index.ts (built by the lab task). */
-export const PENDING_C2_M3_LABS = ['c2.quota-tickets'] as const;
+export const PENDING_C2_M3_LABS = [] as const;
 
 checkCourseModule(C2_SHAPE, 'C2 module 3', M3_LESSONS, M3_CONCEPTS, M3_QUIZ, {
   'cozystack-platform-operator.lab-quota-tickets': 'c2.quota-tickets',
