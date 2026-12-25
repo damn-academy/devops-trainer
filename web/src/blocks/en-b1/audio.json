@@ -3383,7 +3383,7 @@
         },
         {
           "voice": "emma",
-          "text": "On the way back, Mrs Okafor stopped to buy flowers for Rita, whose birthday we had missed while she was on holiday. Then she suddenly stopped walking. “Oh no,” she said. “I forgot to book the room for Monday's meeting!” Tom offered to do it, and she let him use her laptop on the bus. Before going home, I wrote my plans on a card and put it in my drawer. “Remember to read it next December,” Priya said."
+          "text": "On the way back, Mrs Okafor stopped to buy flowers for Rita, whose birthday we had missed while she was on holiday. Then she suddenly stopped walking. “Oh no,” she said. “I forgot to book the room for Monday's meeting!” Tom offered to do it, and when we got back to the office, she let him use her laptop. Before going home, I wrote my plans on a card and put it in my drawer. “Remember to read it next December,” Priya said."
         }
       ]
     },
@@ -3437,7 +3437,7 @@
       "lines": [
         {
           "voice": "emma",
-          "text": "Hi Emma, it's Priya. I've finally decided to sign up for the Spanish course. I'm really looking forward to meeting the teacher. Could you remember to bring my dictionary on Monday? I tried calling you, but your phone was off."
+          "text": "Hi Emma, it's Priya. I've finally decided to sign up for the Spanish course. I'm really looking forward to meeting the teacher. Could you remember to bring my dictionary on Monday? I tried to call you, but your phone was off."
         }
       ]
     },
@@ -3632,7 +3632,7 @@
       "lines": [
         {
           "voice": "emma",
-          "text": "Good idea. Would you mind leading the spring catalogue too?",
+          "text": "Good idea. Would you mind leading the work on the spring catalogue too?",
           "speed": 0.9
         }
       ]
@@ -3672,7 +3672,7 @@
       "lines": [
         {
           "voice": "emma",
-          "text": "Oh, you did. Sorry, I forgot to check. Anything else?",
+          "text": "Oh, so you did. Sorry, I forgot to check. Anything else?",
           "speed": 0.9
         }
       ]
@@ -3701,7 +3701,7 @@
       "lines": [
         {
           "voice": "george",
-          "text": "Hi, it's Tom. Bad news about the biscuits. I stopped to buy a newspaper this morning, and somehow I came out with a packet of chocolate biscuits as well. I really must stop buying them. Please don't let me eat them all, OK?"
+          "text": "Hi Emma, it's Tom. Quick news about the supplier for the spring catalogue. I stopped calling them last month, because nobody ever answers the phone. So from now on I'm going to send them emails instead. Talk tomorrow!"
         }
       ]
     },

@@ -51,6 +51,13 @@ describe('slips of verb patterns', () => {
       ['They walked instead of take the bus.', 'prepBase'],
       ['I look forward to hear from you.', 'forwardTo'],
       ['I’m looking forward to see you.', 'forwardTo'],
+      ['I look forward to work with you.', 'forwardTo'],
+      ['I look forward to practise English with you.', 'forwardTo'],
+      ['He suggested me to go by train.', 'suggestTo'],
+      ['How about go hiking?', 'prepBase'],
+      ['How about to go to the museum?', 'prepBase'],
+      ['I’m used to get up early.', 'prepBase'],
+      ['It is worth to visit the old town.', 'ingVerbTo'],
     ];
     for (const [s, kind] of cases) expect(patternSlip(s)?.kind, s).toBe(kind);
   });
@@ -66,6 +73,10 @@ describe('slips of verb patterns', () => {
       'I practise every day to get better.', 'He kept on buying biscuits.', 'I want a new job.', 'She is planning a wedding.',
       'I’d like a morning off.', 'I asked my boss for a day off.', 'I told the team you were ill.', 'I asked Tom if he knew.', 'She told us she was busy.', 'Let’s go.', 'Let me know.', 'Help me carry it.', 'I want to stop eating sugar.',
       'He was interested in it.', 'I’m good at cooking.', 'I got round to fixing my bike.', 'We are saving up for a trip.',
+      'I’ve made up my mind to learn Spanish.', 'I made up my mind to stop eating sugar.', 'I want interesting projects next year.', 'I’d like sparkling water, please.',
+      'I want exciting work and a good team.', 'I hope learning Spanish will help me at work.', 'I agree cooking at home is cheaper.', 'We’ve decided camping is too cold in February.',
+      'The hotel offers hiking and cycling.', 'She manages engineering at our company.', 'I can tell you know a lot about it.', 'I can tell you think it’s a good idea.',
+      'We talked about share prices.', 'How about a walk?', 'I’m used to it.',
     ]) expect(patternSlip(s), s).toBeNull();
   });
 
@@ -121,6 +132,11 @@ describe('the end-of-year dialogue', () => {
     expect(' i enjoy the morning ').not.toMatch(LIKE_ING);
     expect(' i want to work ').not.toMatch(TO_PLAN);
     expect(' i want to learn ').toMatch(TO_PLAN);
+    expect(` ${replyText('I’d really like to learn more about design')} `).toMatch(TO_PLAN);
+    expect(' i would also like to take a course ').toMatch(TO_PLAN);
+    expect(` ${replyText('What I’ve enjoyed most is working with the designers')} `).toMatch(LIKE_ING);
+    expect(' i work in marketing ').not.toMatch(PREP_ING);
+    expect(' i am really into hiking ').toMatch(PREP_ING);
     expect(' thinking about taking ').toMatch(PREP_ING);
     expect(' i remember sending ').toMatch(REMEMBER_ING);
     expect(' let me leave ').toMatch(LET_BARE);
@@ -143,9 +159,12 @@ describe('free writing: likes and plans', () => {
   });
 
   it('accepts a short answer in the module check and refuses one without stop + -ing', () => {
-    expect(checkWrite(WRITE_CHECK_M8, 'Next year I want to stop eating sweets at work, because I feel tired after them. I would also like to try climbing, because my friends go every week and it looks fun.').passed).toBe(true);
-    expect(checkWrite(WRITE_CHECK_M8, 'Next year I will eat fewer sweets at work, because I feel tired after them. I would also like to try climbing, because my friends go every week and it looks fun.').passed).toBe(false);
-    expect(checkWrite(WRITE_CHECK_M8, 'Next year I want to stop to eat sweets at work, because I feel tired after them. I would also like to try climbing, because my friends go every week.').passed).toBe(false);
+    const ok = 'These days I really enjoy cooking for my friends at the weekend. Next year I want to stop eating sweets at work, because I feel tired after them. I would also like to try climbing, because my friends go every week and it looks fun.';
+    expect(checkWrite(WRITE_CHECK_M8, ok).passed).toBe(true);
+    expect(checkWrite(WRITE_CHECK_M8, ok.replace('I want to stop eating sweets', 'I will eat fewer sweets')).passed).toBe(false);
+    expect(checkWrite(WRITE_CHECK_M8, ok.replace('I want to stop eating sweets', 'I want to stop to eat sweets')).passed).toBe(false);
+    // One sentence with want to stop does not count as the new plan too.
+    expect(checkWrite(WRITE_CHECK_M8, ok.replace('I would also like to try climbing, because my friends go every week and it looks fun.', 'My friends go climbing every week, and it looks really fun to me.')).passed).toBe(false);
   });
 });
 

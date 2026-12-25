@@ -54,7 +54,7 @@ export const PHRASAL_M8: PhrasalVerb[] = [
 
 /** The phrasal verbs as word cards, so they come back in reviews like the words of the story. */
 export const PHRASAL_WORDS_M8: LexItem[] = [
-  { id: 'get-round-to#finally', word: 'get round to', pos: 'phrasal verb', forms: ['got round to', 'getting round to', 'gets round to'], meaning: 'to finally do something you have planned to do for a long time', example: 'I finally got round to fixing my bike.', audio: 'word-get-round-to', ru: 'наконец взяться за что-то, дойти руки' },
+  { id: 'get-round-to#finally', word: 'get round to', pos: 'phrasal verb', forms: ['got round to', 'getting round to', 'gets round to'], meaning: 'to finally do something you have planned to do for a long time', example: 'I finally got round to fixing my bike.', audio: 'word-get-round-to', ru: 'наконец взяться за что-то; руки дошли' },
   { id: 'keep-on#continue', word: 'keep on', pos: 'phrasal verb', forms: ['kept on', 'keeping on', 'keeps on'], meaning: 'to continue doing something, often again and again', example: 'He kept on buying biscuits on the way to work.', audio: 'word-keep-on', ru: 'продолжать (делать снова и снова)' },
   { id: 'sign-up-for#join', word: 'sign up for', pos: 'phrasal verb', forms: ['signed up for', 'signing up for', 'signs up for', 'sign up'], meaning: 'to put your name on a list to take part in something', example: 'Priya has signed up for a Spanish course.', audio: 'word-sign-up-for', ru: 'записаться (на курс)' },
   { id: 'save-up#money', word: 'save up', pos: 'phrasal verb', forms: ['saved up', 'saving up', 'saves up'], meaning: 'to keep money so that you can buy something later', example: 'We’re saving up for a trip in the summer.', audio: 'word-save-up', ru: 'копить (деньги)' },
@@ -72,7 +72,7 @@ export const PHRASAL_SENTENCES_M8: { text: string; answers: string[] }[] = [
   { text: 'My sister ___ running last year, and now she runs every morning.', answers: ['got into'] },
   { text: 'The doctor told me to ___ coffee: no more than two cups a day.', answers: ['cut down on'] },
   { text: 'We made a plan for the weekend, and we should ___ it.', answers: ['stick to'] },
-  { text: 'The new café has opened. Shall we ___ it ___ on Saturday?', answers: ['try out'] },
+  { text: 'The new climbing wall has opened. Shall we ___ it ___ on Saturday?', answers: ['try out'] },
 ];
 
 // Meaning units of the learner's replies: grammar patterns over the reply
@@ -81,13 +81,16 @@ export const PHRASAL_SENTENCES_M8: { text: string; answers: string[] }[] = [
 const u = (ru: string, en: string, re: RegExp[], raw: RegExp[] = []) => ({ label: { ru, en }, re, raw });
 const ING = String.raw`(?!(nothing|something|anything|everything|morning|evening|meeting|building|wedding|ceiling|thing|king|ring|spring|during|sing|bring)\b)[a-z]{2,}ing\b`;
 /** A like or a dislike with -ing: I enjoy cooking, she loves drawing, I don't mind waiting, I can't stand queuing. */
-export const LIKE_ING = new RegExp(String.raw`\b(enjoy|enjoys|enjoyed|like|likes|liked|love|loves|loved|hate|hates|hated|mind|minds|stand|prefer|prefers|preferred|fancy)\s+(really\s+)?${ING}`);
+export const LIKE_ING = new RegExp(String.raw`\b(enjoy|enjoys|enjoyed|like|likes|liked|love|loves|loved|hate|hates|hated|mind|minds|stand|prefer|prefers|preferred|fancy)\s+((really|most|most of all|especially|very much)\s+)?(is\s+)?${ING}`);
 /** Stopping or giving up an action: I'd like to stop checking, he gave up smoking. */
 export const STOP_ING = new RegExp(String.raw`\b(stop|stops|stopped|stopping|give up|gave up|giving up|quit)\s+${ING}`);
 /** A plan or a wish with to: I want to learn, I'd like to try, we've decided to move, I hope to lead. */
-export const TO_PLAN = /\b(want|wants|wanted|would like|had like|would love|had love|hope|hopes|hoping|plan|plans|planning|decided|decide|going|intend|intends|promise|promised|would prefer|had prefer)\s+to\s+(?!(the|a|an|my|your|our|his|her|their|work|school|bed|church|town)\b)[a-z]+/;
+export const TO_PLAN = /\b(want|wants|wanted|(would|had)\s+((really|also|still|just|very much)\s+)?(like|love|prefer)|hope|hopes|hoping|plan|plans|planning|plan is|decided|decide|intend|intends|promise|promised|keen|aim|aims)\s+to\s+(?!(the|a|an|my|your|our|his|her|their|work|school|bed|church|town)\b)[a-z]+/;
+/** A plan with to that is not about stopping, so one sentence with want to stop does not count twice in the module check. */
+export const TO_PLAN_NEW = new RegExp(TO_PLAN.source.replace(String.raw`\s+to\s+(?!(`, String.raw`\s+to\s+(?!(stop|quit|give|cut|`));
 /** A preposition with -ing: thinking about taking, interested in learning, looking forward to working, before leaving. */
-export const PREP_ING = new RegExp(String.raw`\b(about|of|in|at|for|before|after|without|instead of|forward to|by|on|from)\s+${ING}`);
+const INDUSTRY = String.raw`(?!(marketing|banking|engineering|accounting|nursing|consulting|advertising|publishing|training|housing|shopping|parking|catering|clothing|teaching|retail)\b)`;
+export const PREP_ING = new RegExp(String.raw`\b(about|of|in|at|for|before|after|without|instead of|forward to|used to|into|by|on|from)\s+${INDUSTRY}${ING}`);
 /** A memory with remember or forget + -ing: I remember sending them. */
 export const REMEMBER_ING = new RegExp(String.raw`\b(remember|remembers|remembered|forget|forgot|recall|recalls)\s+${ING}`);
 /** Make, let or help with a person and the bare verb: could you let me leave, she made me practise. */
@@ -95,7 +98,7 @@ export const LET_BARE = /\b(let|lets|make|makes|made|help|helps|helped)\s+(me|us
 
 /** The same for the replies a learner pastes without an AI: lower case, straight apostrophes. */
 const LIKE_SELF = /\b(enjoy|like|love|hate|mind|stand|prefer|fancy)\w*\s+(really\s+)?(?!(nothing|something|anything|everything|morning|evening|meeting)\b)[a-z]{2,}ing\b/;
-const PLAN_SELF = /\b(want|would like|'d like|would love|'d love|hope|plan|decided?|going|promise)\w*\s+to\s+(?!(the|a|an|my|work|school)\b)[a-z]+/;
+const PLAN_SELF = /\b(want|would like|'d like|would love|'d love|'d really like|would really like|hope|plan|decided?|promise)\w*\s+to\s+(?!(the|a|an|my|work|school)\b)[a-z]+/;
 
 export const DIALOGUE_M8: DialogueLine[] = [
   { clip: 'dlg-m8-01', speaker: 'marta', text: 'George, before the holidays I’d like to talk about your year. What have you enjoyed doing most?' },
@@ -111,7 +114,7 @@ export const DIALOGUE_M8: DialogueLine[] = [
     u('план: want, would like или hope + to + глагол (I want to learn)', 'a plan: want, would like or hope + to + a verb (I want to learn)', [TO_PLAN]),
     u('предлог и форма на -ing (thinking about taking)', 'a preposition with -ing (thinking about taking)', [PREP_ING]),
   ] },
-  { clip: 'dlg-m8-07', speaker: 'marta', text: 'Good idea. Would you mind leading the spring catalogue too?' },
+  { clip: 'dlg-m8-07', speaker: 'marta', text: 'Good idea. Would you mind leading the work on the spring catalogue too?' },
   { clip: 'dlg-m8-08', speaker: 'george', text: 'Not at all. I’m looking forward to working on it.', keys: ['spring', 'catalogue', 'forward', 'leading'], units: [
     u('look forward to + -ing (looking forward to working)', 'look forward to + -ing (looking forward to working)', [PREP_ING]),
   ] },
@@ -119,7 +122,7 @@ export const DIALOGUE_M8: DialogueLine[] = [
   { clip: 'dlg-m8-10', speaker: 'george', text: 'I remember sending them last week, on Monday.', keys: ['sent', 'sending', 'monday', 'email', 'week', 'dates'], units: [
     u('воспоминание: remember + -ing (I remember sending them)', 'a memory: remember + -ing (I remember sending them)', [REMEMBER_ING]),
   ] },
-  { clip: 'dlg-m8-11', speaker: 'marta', text: 'Oh, you did. Sorry, I forgot to check. Anything else?' },
+  { clip: 'dlg-m8-11', speaker: 'marta', text: 'Oh, so you did. Sorry, I forgot to check. Anything else?' },
   { clip: 'dlg-m8-12', speaker: 'george', text: 'Yes. Could you let me leave early on the twenty-third?', keys: ['early', 'leave', 'twenty-third', 'friday', 'holiday'], units: [
     u('let + человек + глагол без to (let me leave)', 'let + a person + the verb without to (let me leave)', [LET_BARE]),
   ] },
@@ -131,7 +134,7 @@ export const REVIEW_SCENARIO: Scenario = {
   id: 'en-b1.year-review',
   // Without an AI, pasted replies count only when they are about this situation (scenario.ts onScenarioTopic).
   topic: ['Hannah', 'year', 'project', 'projects', 'team', 'next', 'course', 'learn', 'work', 'job', 'office', 'meeting', 'meetings', 'client', 'clients', 'training', 'plan', 'enjoy', 'stop', 'report', 'reports', 'email', 'emails', 'app', 'website', 'shop', 'new'],
-  title: bi('Итоги года с руководителем', 'The year’s review with your team leader'),
+  title: bi('Итоги года с руководителем', 'An end-of-year review with your team leader'),
   task: bi('Руководитель вашей команды Ханна проводит с каждым короткий разговор об итогах года. Она спросит, чем вам больше всего нравилось заниматься, что вы хотели бы перестать делать и чем хотите заняться в следующем году, а потом предложит выбрать один из двух проектов. Отвечайте о своей работе или о работе, которую придумаете. Вам понадобятся enjoy, like или love с формой на -ing, want, would like или hope с to, stop с формой на -ing и хотя бы один предлог с формой на -ing (interested in, thinking about, looking forward to).', 'Your team leader, Hannah, is having a short end-of-year talk with each person. She will ask what you enjoyed doing most, what you would like to stop doing and what you want to do next year, and then offer you a choice of two projects. Talk about your own job or one you make up. You will need enjoy, like or love with -ing, want, would like or hope with to, stop with -ing and at least one preposition with -ing (interested in, thinking about, looking forward to).'),
   character: 'Hannah, the learner’s friendly team leader in her forties, taking notes on a laptop. She asks open questions and follows up on the answers.',
   goal: 'Find out what the learner enjoyed doing this year, what they would like to stop doing, and what they want to do next year, so the learner uses verb + -ing (enjoy, like, don’t mind, can’t stand), stop + -ing, and want/would like/hope/decide + to. Then offer two projects: a new client website or training the new people in the team. Ask which one they would prefer and why, so the learner says something like “I’m interested in working with clients” or “I’d prefer to train the new people”. Once, ask something with remember or forget (Did you remember to send the holiday form?), and see whether the learner uses the form for the meaning they want.',
@@ -143,9 +146,9 @@ export const REVIEW_SCENARIO: Scenario = {
     'Mention that the learner once forgot to send a report, and ask what would help next time.',
   ],
   criteria: [
-    { id: 'likes', title: bi('Вы говорите, что нравится и что нет: глагол + -ing', 'You say what you like and dislike: verb + -ing'), rubric: '0: no likes or dislikes, or to after enjoy/mind (I enjoy to work); 3: enjoy, like, love, don’t mind, can’t stand + -ing used for real likes (I’ve enjoyed working with clients).' },
-    { id: 'plans', title: bi('Вы говорите о планах: want, would like, hope + to', 'You talk about plans: want, would like, hope + to'), rubric: '0: no plans, or -ing after want/hope (I want learning); 3: want, would like, hope, decide, plan + to (I’d like to learn more about design).' },
-    { id: 'stop', title: bi('Вы говорите, что хотите перестать делать: stop + -ing', 'You say what you want to stop doing: stop + -ing'), rubric: '0: no stop, or stop + to for “no longer” (I want to stop to check emails); 3: stop + -ing for something to give up (I’d like to stop checking emails at night).' },
+    { id: 'likes', title: bi('Вы говорите, что нравится и что нет: глагол + -ing', 'You say what you like and dislike: verb + -ing'), rubric: '0: no likes or dislikes, or to after enjoy/mind (I enjoy to work); 1: one like with -ing, other attempts with to or the bare verb; 2: two or more likes with -ing, one slip; 3: enjoy, like, love, don’t mind, can’t stand + -ing used for real likes, no slips (I’ve enjoyed working with clients).' },
+    { id: 'plans', title: bi('Вы говорите о планах: want, would like, hope + to', 'You talk about plans: want, would like, hope + to'), rubric: '0: no plans, or -ing after want/hope (I want learning); 1: one plan with to, others with -ing or the bare verb; 2: two or more plans with to, one slip; 3: want, would like, hope, decide, plan + to, no slips (I’d like to learn more about design).' },
+    { id: 'stop', title: bi('Вы говорите, что хотите перестать делать: stop + -ing', 'You say what you want to stop doing: stop + -ing'), rubric: '0: no stop, or stop + to for “no longer” (I want to stop to check emails); 1: stop with the bare verb (stop check); 2: stop + -ing, but for something the learner does not mean to give up; 3: stop + -ing for something to give up (I’d like to stop checking emails at night).' },
     { id: 'interaction', title: bi('Вы отвечаете на вопросы и объясняете выбор', 'You answer the questions and explain your choice'), rubric: '0: one-word answers; 3: answers each question, chooses a project with a reason, uses a preposition + -ing (interested in, thinking about, looking forward to).' },
   ],
   debriefLanguage: 'en+ru',
@@ -176,7 +179,7 @@ export const WEEKEND_SCENARIO: Scenario = {
     { id: 'likes', title: bi('Вы говорите, что нравится и что нет', 'You say what you like and dislike'), rubric: '0: no likes or dislikes, or to after enjoy (I enjoy to swim); 3: I love walking in the hills; I can’t stand sitting in a car for hours.' },
     { id: 'plans', title: bi('Вы предлагаете и договариваетесь', 'You suggest and agree on a plan'), rubric: '0: no suggestion; 3: How about taking the train?; I’d like to visit the old town; Let’s book the hotel.' },
     { id: 'forward', title: bi('Вы говорите, чего ждёте', 'You say what you are looking forward to'), rubric: '0: nothing, or look forward to + the bare verb (I look forward to see it); 3: I’m really looking forward to swimming in the lake.' },
-    { id: 'interaction', title: bi('Вы отвечаете на предложения и объясняете', 'You answer the suggestions and give reasons'), rubric: '0: one-word answers; 3: a reason for each choice, answers Sam’s questions.' },
+    { id: 'interaction', title: bi('Вы отвечаете на предложения и объясняете', 'You respond to the suggestions and give reasons'), rubric: '0: one-word answers; 3: a reason for each choice, answers Sam’s questions.' },
   ],
   debriefLanguage: 'en+ru',
   maxTurns: 8,
@@ -196,7 +199,7 @@ export const WRITE_LIKES: WriteTask = {
   cefr: 'B1',
   title: bi('О себе: что нравится и что вы планируете', 'About me: likes and plans'),
   brief: bi(
-    'Выберите одну из двух ситуаций и напишите по-английски текст от 70 до 130\u00a0слов. Первая ситуация рабочая: в вашей компании появилась страница «Знакомьтесь, наша команда», и каждый пишет о себе несколько строк. Расскажите, чем вам нравится заниматься на работе и вне её, чего вы стараетесь избегать и чем хотели бы заняться в следующем году. Вторая ситуация домашняя: в январе вы впервые встретитесь с партнёром по языковому обмену, и он попросил вас заранее рассказать о себе. Расскажите, что вы любите делать в свободное время, чем интересуетесь и что хотели бы делать вместе на встречах. В обеих ситуациях нужны хотя бы одно предложение о том, что вам нравится или не нравится делать (I enjoy cooking), одно о планах с to (I’d like to learn) и одно с предлогом и формой на -ing (I’m interested in learning, I’m looking forward to meeting you).',
+    'Выберите одну из двух ситуаций и напишите по-английски текст от 70 до 130\u00a0слов. Первая ситуация рабочая: в вашей компании появилась страница «Знакомьтесь, наша команда», и каждый пишет о себе несколько строк. Расскажите, чем вам нравится заниматься на работе и вне её, чего вы стараетесь избегать и чем хотели бы заняться в следующем году. Вторая ситуация домашняя: в январе вы впервые встретитесь с партнёром по языковому обмену, и он попросил вас заранее рассказать о себе. Расскажите, что вы любите делать в свободное время, чем интересуетесь и что хотели бы делать вместе на встречах. В обеих ситуациях в тексте должно быть хотя бы одно предложение о том, что вам нравится или не нравится делать (I enjoy cooking), одно о планах с to (I’d like to learn) и одно с предлогом и формой на -ing (I’m interested in learning, I’m looking forward to meeting you).',
     'Choose one of two situations and write a text in English, 70 to 130 words. Situation one is at work: your company has a new “Meet the team” page, and everyone writes a few lines about themselves. Say what you enjoy doing at work and outside it, what you try to avoid, and what you would like to do next year. Situation two is at home: in January you will meet your language exchange partner for the first time, and they have asked you to tell them about yourself first. Say what you like doing in your free time, what you are interested in and what you would like to do together when you meet. In both, include at least one sentence about what you like or dislike doing (I enjoy cooking), one about plans with to (I’d like to learn), and one with a preposition and -ing (I’m interested in learning, I’m looking forward to meeting you).',
   ),
   what: 'a short text by a B1 learner of English about their likes, dislikes and plans, with verb + -ing, verb + to and preposition + -ing',
@@ -214,38 +217,39 @@ export const WRITE_LIKES: WriteTask = {
     title: bi('Рубрика письменного задания', 'Writing rubric'),
     pass: 2,
     criteria: [
-      crit('task', 'Текст рассказывает о вкусах и планах', 'The text tells about likes and plans', [['Нет ни вкусов, ни планов, или текст не о ситуации задания', 'No likes or plans, or the text is not about the task'], ['Есть только вкусы или только планы', 'Only likes or only plans'], ['Есть и вкусы, и планы, но мало подробностей', 'Both likes and plans, with few details'], ['Вкусы и планы с подробностями и причинами, текст подходит для читателя', 'Likes and plans with details and reasons, right for the reader']]),
-      crit('patterns', 'Глагольные конструкции', 'Verb patterns', [['Конструкций с двумя глаголами нет или они везде с ошибкой', 'No two-verb patterns, or a mistake in every one'], ['Одна верная конструкция, в остальных ошибки (enjoy to, want going, interested in learn)', 'One correct pattern; the others have mistakes (enjoy to, want going, interested in learn)'], ['Есть -ing, to и предлог с -ing, одна-две ошибки', '-ing, to and a preposition with -ing, with one or two slips'], ['Все конструкции верны, и среди них есть разные глаголы', 'Every pattern is right, with a range of verbs']]),
+      crit('task', 'Текст рассказывает о вкусах и планах', 'The text covers likes and plans', [['Нет ни вкусов, ни планов, или текст не о ситуации задания', 'No likes or plans, or the text is not about the task'], ['Есть только вкусы или только планы', 'Only likes or only plans'], ['Есть и вкусы, и планы, но мало подробностей', 'Both likes and plans, with few details'], ['Вкусы и планы с подробностями и причинами, текст подходит для читателя', 'Likes and plans with details and reasons, right for the reader']]),
+      crit('patterns', 'Глагольные конструкции', 'Verb patterns', [['Ни одной верной конструкции с двумя глаголами', 'Not one correct two-verb pattern'], ['Верен только один вид конструкций из трёх (глагол с -ing, глагол с to, предлог с -ing), в остальных ошибки (enjoy to, want going, interested in learn) или их нет', 'Only one of the three kinds (verb + -ing, verb + to, preposition + -ing) is right; the others are wrong (enjoy to, want going, interested in learn) or missing'], ['Верны два вида из трёх, или есть все три, но с одной-двумя ошибками', 'Two of the three kinds are right, or all three are there with one or two slips'], ['Все три вида есть, все конструкции верны, и среди них разные глаголы', 'All three kinds are there, every pattern is right, with a range of verbs']]),
       crit('range', 'Словарь и связность', 'Vocabulary and linking', [['Отдельные фразы без связи', 'Separate phrases, not linked'], ['Из связок только and и but', 'Only “and” and “but” link the ideas'], ['Хотя бы две разные связки (because, so, but then…) и два слова или фразовых глагола модуля', 'At least two different linking words (because, so, but then…) and two words or phrasal verbs from the module'], ['Три и больше разных связок и три и больше слов модуля, все к месту', 'Three or more different linking words and three or more words from the module, all used correctly']]),
       crit('accuracy', 'Понятность и точность', 'Clarity and accuracy', [['Смысл непонятен больше чем в одном месте', 'The meaning is unclear in more than one place'], ['Ошибка почти в каждом предложении', 'A mistake in most sentences'], ['Ошибки в некоторых предложениях, но смысла ни одна не меняет', 'Mistakes in some sentences; none changes the meaning'], ['Не больше одной мелкой ошибки', 'At most one small mistake']]),
     ],
   },
 };
 
-/** A short free answer for the module 8 check: one thing to stop and one plan for next year. */
+/** A short free answer for the module 8 check: one thing you enjoy now, one habit to stop and one plan for next year. */
 export const WRITE_CHECK_M8: WriteTask = {
   id: 'en-b1.write.check-m8',
   cefr: 'B1',
   title: bi('Свободный ответ', 'Free answer'),
   brief: bi(
-    'Подруга спрашивает, что вы хотите изменить в следующем году. Ответьте ей по-английски, от 25 до 60\u00a0слов: назовите одно дело, которое хотите перестать делать, и одно, которое хотите начать или попробовать, и объясните почему.',
-    'A friend asks what you want to change next year. Answer in English, 25 to 60 words: name one thing you want to stop doing and one thing you want to start or try, and say why.',
+    'Подруга спрашивает, чем вы сейчас любите заниматься и что хотите изменить в следующем году. Ответьте ей по-английски, от 30 до 70\u00a0слов: назовите одно дело, которое вам нравится делать сейчас, одно, которое вы хотите перестать делать, и одно, которое хотите начать или попробовать, и объясните почему.',
+    'A friend asks what you enjoy doing these days and what you want to change next year. Answer in English, 30 to 70 words: name one thing you enjoy doing now, one thing you want to stop doing and one thing you want to start or try, and say why.',
   ),
-  what: 'a short answer by a B1 learner about one habit to stop and one plan for next year, with stop + -ing and want/would like + to',
-  minWords: 25,
-  maxWords: 60,
+  what: 'a short answer by a B1 learner about one thing they enjoy, one habit to stop and one plan for next year, with verb + -ing, stop + -ing and want/would like + to',
+  minWords: 30,
+  maxWords: 70,
   watch: 'pattern',
   needs: [
+    u('что нравится делать: enjoy, love, like + -ing (I really enjoy cooking)', 'what you enjoy: enjoy, love, like + -ing (I really enjoy cooking)', [LIKE_ING]),
     u('что перестать делать: stop или give up + -ing (I want to stop eating sweets)', 'what to stop: stop or give up + -ing (I want to stop eating sweets)', [STOP_ING]),
-    u('план с to: want, would like, hope, decide + to (I’d like to try climbing)', 'a plan with to: want, would like, hope, decide + to (I’d like to try climbing)', [TO_PLAN]),
+    u('новый план с to: want, would like, hope, decide + to (I’d like to try climbing)', 'a new plan with to: want, would like, hope, decide + to (I’d like to try climbing)', [TO_PLAN_NEW]),
   ],
   rubric: {
     id: 'write-check-m8',
     title: bi('Рубрика свободного ответа', 'Free answer rubric'),
     pass: 2,
     criteria: [
-      crit('patterns', 'Конструкции построены верно', 'The patterns are built correctly', [['Конструкций с двумя глаголами нет', 'No two-verb patterns'], ['Конструкция есть, но с ошибкой формы', 'There is a pattern, with a form mistake'], ['Одна конструкция верна, во второй ошибка', 'One pattern is right; the other has a mistake'], ['Stop + -ing и план с to построены верно', 'Stop + -ing and the plan with to are both right']]),
-      crit('task', 'Ответ на вопрос', 'The answer to the question', [['Нет ни привычки, ни плана', 'Neither a habit nor a plan'], ['Только одно из двух', 'Only one of the two'], ['Оба пункта, но без причин', 'Both, with no reasons'], ['Оба пункта с причинами', 'Both, with reasons']]),
+      crit('patterns', 'Конструкции построены верно', 'The patterns are built correctly', [['Ни одной верной конструкции с двумя глаголами', 'Not one correct two-verb pattern'], ['Верна одна конструкция из трёх', 'One of the three patterns is right'], ['Верны две конструкции из трёх', 'Two of the three patterns are right'], ['Все три конструкции верны: глагол с -ing, stop с -ing и план с to', 'All three are right: a verb with -ing, stop with -ing and a plan with to']]),
+      crit('task', 'Ответ на вопрос', 'The answer to the question', [['Нет ни одного из трёх пунктов', 'None of the three points'], ['Один пункт из трёх', 'One of the three points'], ['Все три пункта, но без причин', 'All three points, with no reasons'], ['Все три пункта, и у двух или трёх есть причина', 'All three points, two or three of them with a reason']]),
       WRITE_LIKES.rubric.criteria[3],
     ],
   },
