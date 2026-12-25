@@ -458,7 +458,7 @@ export const PRODUCTS: Product[] = [
     category: 'languages',
     title: bi('Английский B1: самостоятельный пользователь', 'English B1: independent user'),
     summary: bi('Курс уровня B1 в линейке общего английского.', 'The B1 level of General English.'),
-    subtitle: bi('Правила даются по-английски, а краткий пересказ по-русски открывается кнопкой «Кратко по-русски». Сейчас открыты модули с первого по седьмой и девятый: «Что с вами уже случалось», «Рассказы о прошлом», «Как всё устроено и делается», «Если бы всё было иначе», «Кто что сказал», «Как объяснить, о чём речь», «Догадки и предположения» и «Артикли подробно».', 'Rules and explanations are in English. Modules 1 to 7 and module 9 are open: “Life so far”, “Narratives”, “Processes”, “Imagined worlds”, “Who said what”, “Defining things”, “Guessing” and “Articles in depth”.'),
+    subtitle: bi('Правила даются по-английски, а краткий пересказ по-русски открывается кнопкой «Кратко по-русски». Сейчас открыты модули с первого по девятый: «Что с вами уже случалось», «Рассказы о прошлом», «Как всё устроено и делается», «Если бы всё было иначе», «Кто что сказал», «Как объяснить, о чём речь», «Догадки и предположения», «Глагольные конструкции» и «Артикли подробно».', 'Rules and explanations are in English. Modules 1 to 9, “Life so far”, “Narratives”, “Processes”, “Imagined worlds”, “Who said what”, “Defining things”, “Guessing”, “Verb patterns” and “Articles in depth”, are open.'),
   },
   {
     kind: 'workshop',

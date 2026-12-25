@@ -37,7 +37,7 @@ for (const [label, width, lang] of [['desktop', 1366, 'ru'], ['phone', 390, 'ru'
       await expect(page.locator('.track-level.coming')).toHaveCount(5);
       await shot(page, `${label}-02-track`);
       await page.locator('a.course-card[href$="/course/en-b1"]').click();
-      await expect(page.locator('.course-module:not(.coming) a.course-card[href*="/lesson/"]')).toHaveCount(71);
+      await expect(page.locator('.course-module:not(.coming) a.course-card[href*="/lesson/"]')).toHaveCount(81);
       await shot(page, `${label}-03-course-b1`);
     });
 
@@ -331,6 +331,35 @@ test.describe('module 9', () => {
 
   test('the module check has two listening questions without a transcript', async ({ page }) => {
     await page.goto('/#/exam/en-b1.m9.check');
+    await page.getByRole('button', { name: 'Экзамен', exact: true }).click();
+    await expect(page.locator('.ex2-listen-how')).toHaveCount(2);
+    await expect(page.locator('.au-player').first().getByRole('button', { name: 'Показать текст' })).toHaveCount(0);
+  });
+});
+
+// Module 8, "Verb patterns": the aim model, the slips of the writing check and the module check.
+test.describe('module 8', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('dt.lang', 'ru'));
+    await page.setViewportSize({ width: 1366, height: 900 });
+  });
+
+  test('the aim model asks where the second action lands before it moves', async ({ page }) => {
+    await page.goto('/#/lesson/en-b1.enjoy-want');
+    await page.locator('[data-dx-key="fwd"]').first().click();
+    await expect(page.locator('.dx-ask').first()).toBeVisible();
+  });
+
+  test('the writing check names enjoy to and want that', async ({ page }) => {
+    await page.goto('/#/lesson/en-b1.writing-m8');
+    const write = page.locator('.lang-write');
+    await write.locator('textarea.lw-text').fill('Hi, I am Alex. I work in a small shop, and in my free time I enjoy to cook for my friends and walk in the park with my dog. I am interested in learning Spanish, because my sister lives in Madrid. Next year I want to start a course, and I hope to visit her in the summer. My boss wants that I work on Saturdays, but I am looking forward to having more free time soon.');
+    await write.getByRole('button', { name: 'Проверить текст' }).click();
+    await expect(write.locator('.lw-checks')).toContainText('enjoy to cook');
+  });
+
+  test('the module check has two listening questions without a transcript', async ({ page }) => {
+    await page.goto('/#/exam/en-b1.m8.check');
     await page.getByRole('button', { name: 'Экзамен', exact: true }).click();
     await expect(page.locator('.ex2-listen-how')).toHaveCount(2);
     await expect(page.locator('.au-player').first().getByRole('button', { name: 'Показать текст' })).toHaveCount(0);

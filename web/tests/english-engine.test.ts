@@ -19,6 +19,7 @@ import { MODULE4_EXAM } from '../src/blocks/en-b1/lessons-m4';
 import { MODULE5_EXAM } from '../src/blocks/en-b1/lessons-m5';
 import { MODULE6_EXAM } from '../src/blocks/en-b1/lessons-m6';
 import { MODULE7_EXAM } from '../src/blocks/en-b1/lessons-m7';
+import { MODULE8_EXAM } from '../src/blocks/en-b1/lessons-m8';
 import { WRITE_CHECK_M1 } from '../src/blocks/en-b1/data-m1';
 import { WRITE_CHECK_M2 } from '../src/blocks/en-b1/data';
 import { WRITE_CHECK_M3 } from '../src/blocks/en-b1/data-m3';
@@ -41,14 +42,14 @@ import * as data5 from '../src/blocks/en-b1/data-m5';
 import * as data6 from '../src/blocks/en-b1/data-m6';
 import * as data7 from '../src/blocks/en-b1/data-m7';
 
-const CHECKS: Exam[] = [MODULE1_EXAM, MODULE2_EXAM, MODULE3_EXAM, MODULE4_EXAM, MODULE5_EXAM, MODULE6_EXAM, MODULE7_EXAM];
+const CHECKS: Exam[] = [MODULE1_EXAM, MODULE2_EXAM, MODULE3_EXAM, MODULE4_EXAM, MODULE5_EXAM, MODULE6_EXAM, MODULE7_EXAM, MODULE8_EXAM];
 const ctx = { lessonId: 't', sectionId: 's', complete: () => undefined, record: () => undefined } as never;
 
 beforeEach(async () => { await store.reset(); localStorage.clear(); });
 afterEach(() => { setLang('ru'); document.body.replaceChildren(); vi.useRealTimers(); });
 
 describe('1. the free answer of every module check', () => {
-  it('is required and worth four points in modules 1 to 7', () => {
+  it('is required and worth four points in modules 1 to 8', () => {
     for (const exam of CHECKS) {
       const free = exam.tasks.filter((x) => x.kind === 'write');
       expect(free, exam.id).toHaveLength(1);
