@@ -160,7 +160,10 @@ export function mountDictation(el: HTMLElement, p: DictationProps, ctx: WidgetCt
       player = mountPlayer(playerHost, { course: p.course, clip: item.clip, transcript: 'shown' });
       if (index < p.items.length - 1) next.hidden = false;
       else {
-        const top = dictationTally(p.items, attempts, { commas: p.commas }).slice(0, 3);
+        // The dictation trains the ear, so spelling slips give way to what was misheard.
+        const tally = dictationTally(p.items, attempts, { commas: p.commas });
+        const ear = tally.filter((r) => r.kind !== 'spelling');
+        const top = (ear.length ? ear : tally).slice(0, 3);
         if (top.length) result.append(h('p.small.lang-tally', {}, t(fmt(S.dictationTally, { list: top.map((r) => `${t(LABEL[r.kind]).toLowerCase()} (${r.tries}): ${r.words.slice(0, 4).join(', ')}`).join('; ') }))));
         result.append(h('p.lang-good', {}, t(S.dictationAll)));
         ctx.complete();
