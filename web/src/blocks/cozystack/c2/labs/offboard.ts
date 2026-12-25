@@ -114,7 +114,7 @@ const deletedNamespace = (c: CozyFacts) => c.typed.some((x) => kubectlCalls(x.li
 const WHY = field('c2-offboard-why', bi('Почему после удаления тенанта копий не останется?', 'Why will no backups be left after the tenant is deleted?'), {
   placeholder: bi('объекты Backup живут в…', 'Backup objects live in…').ru,
   accept: (v) => /(пространств|namespace|тенант|tenant)/i.test(v) && /(удал|delet|уход|уйд|исчез|gone|go\b|goes|removed)/i.test(v),
-  right: bi('Да: объекты Backup лежат в пространстве имён тенанта и удаляются вместе с ним, а финализатор объекта Backup удаляет и саму копию машины в Velero. Платформа не хранит копий клиента после его отключения.', 'Yes: the Backup objects live in the tenant’s namespace and are deleted with it, and the Backup object’s finalizer deletes the machine’s copy in Velero too. The platform keeps no backups of a customer after offboarding.'),
+  right: bi('Объекты Backup лежат в пространстве имён тенанта и удаляются вместе с ним, а финализатор объекта Backup удаляет и саму копию машины в Velero. Платформа не хранит копий клиента после его отключения.', 'The Backup objects live in the tenant’s namespace and are deleted with it, and the Backup object’s finalizer deletes the machine’s copy in Velero too. The platform keeps no backups of a customer after offboarding.'),
   wrong: bi('Подумайте, в каком пространстве имён лежат объекты Backup и что с ними станет, когда пространство имён тенанта удалят.', 'Think about the namespace the Backup objects live in and what happens to them when the tenant’s namespace is deleted.'),
 });
 
@@ -158,7 +158,7 @@ export const offboard: CozyLab = {
       minutes: '0–8',
       body: [
         bi(
-          'Вы работаете суперадминистратором `vellum`, а `pilot` — его дочерний тенант, поэтому права на него у вас есть. Посмотрите, что у клиента осталось: `kubectl get postgres,backupjobs,backups -n tenant-vellum-pilot` и то же для `tenant-vellum-pilot-dev`. Затем закажите последнюю копию базы: заготовка лежит в `db-last.yaml`. Примените её и дождитесь, пока BackupJob перейдёт в `Succeeded`.',
+          'Вы работаете суперадминистратором `vellum`, а `pilot` — его дочерний тенант, поэтому права на него у вас есть. Посмотрите, что у клиента осталось: `kubectl get postgres,backupjobs,backups -n tenant-vellum-pilot` и то же для `tenant-vellum-pilot-dev`. Затем закажите последнюю копию базы по заготовке из файла `db-last.yaml`. Примените её и дождитесь, пока BackupJob перейдёт в `Succeeded`.',
           'You work as the super-admin of `vellum`, and `pilot` is its child tenant, so you have rights on it. See what the customer has left: `kubectl get postgres,backupjobs,backups -n tenant-vellum-pilot` and the same for `tenant-vellum-pilot-dev`. Then order the last backup of the database: the draft is in `db-last.yaml`. Apply it and wait until the BackupJob reaches `Succeeded`.',
         ),
       ],
@@ -178,7 +178,7 @@ export const offboard: CozyLab = {
       minutes: '8–14',
       body: [
         bi(
-          'Попробуйте удалить базу: `kubectl delete postgres -n tenant-vellum-pilot db`. Прочтите отказ: он называет политику, которая его дала, и команду, которая снимает метку. Снимите метку с базы. Саму базу удалять не обязательно: она уйдёт вместе с тенантом, но с меткой тенант не удалился бы до конца.',
+          'Попробуйте удалить базу командой `kubectl delete postgres -n tenant-vellum-pilot db`. Прочтите отказ, в котором названы политика, отклонившая запрос, и команда, снимающая метку. Снимите метку с базы. Саму базу удалять не обязательно: она уйдёт вместе с тенантом, но с меткой тенант не удалился бы до конца.',
           'Try to delete the database: `kubectl delete postgres -n tenant-vellum-pilot db`. Read the refusal: it names the policy that gave it and the command that removes the label. Remove the label from the database. You need not delete the database itself: it goes with the tenant, but with the label the tenant would not be deleted completely.',
         ),
       ],
@@ -226,7 +226,7 @@ export const offboard: CozyLab = {
         {
           id: 'deleted',
           text: bi('Тенант pilot удалён вместе с pilot-dev, пространств имён и томов клиента нет', 'The tenant `pilot` is deleted with `pilot-dev`, and no namespaces and volumes of the customer are left'),
-          hint: bi('Наберите `kubectl delete tenants -n tenant-vellum pilot` и подождите пару минут.', 'Type `kubectl delete tenants -n tenant-vellum pilot` and wait a couple of minutes.'),
+          hint: bi('Удалите объект Tenant `pilot` в пространстве имён `tenant-vellum` и подождите пару минут.', 'Delete the Tenant object `pilot` in the namespace `tenant-vellum` and wait a couple of minutes.'),
           why: (f) => (pilotGone(f.c) && !f.done.has('last-backup') ? bi('Тенант удалён раньше, чем прошла последняя копия базы: вместе с тенантом ушли и копии, и последнюю копию клиенту теперь не отдать.', 'The tenant was deleted before the last backup of the database had succeeded: the backups went with the tenant, and the last backup cannot be handed to the customer now.') : wrongPath(f)),
           check: (f) => pilotGone(f.c) && f.done.has('last-backup') && f.done.has('saved'),
         },

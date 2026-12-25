@@ -132,7 +132,7 @@ export const traceApp: CozyLab = {
       minutes: '23–30',
       body: [
         bi(
-          'Последнее звено пути — поды. Оператор CloudNativePG держит у базы `orders` два экземпляра, и запись принимает только основной. Найдите его под и впишите имя в поле.',
+          'Последним звеном пути служат поды. Оператор CloudNativePG держит у базы `orders` два экземпляра, и запись принимает только основной. Найдите его под и впишите имя в поле.',
           'The last link of the path is the pods. The CloudNativePG operator keeps two instances of the `orders` database, and only the primary accepts writes. Find its pod and type the name into the field.',
         ),
         PRIMARY,
@@ -141,7 +141,7 @@ export const traceApp: CozyLab = {
         {
           id: 'primary',
           text: bi('Назван под основного экземпляра', 'The primary pod is named'),
-          hint: bi('Наберите `kubectl get clusters.postgresql.cnpg.io -n tenant-vellum-orders` и впишите имя из столбца PRIMARY.', 'Type `kubectl get clusters.postgresql.cnpg.io -n tenant-vellum-orders` and type the name from the PRIMARY column.'),
+          hint: bi('Выведите кластеры CloudNativePG в пространстве имён `tenant-vellum-orders` и впишите имя из столбца PRIMARY.', 'List the CloudNativePG clusters in the namespace `tenant-vellum-orders` and type the name from the PRIMARY column.'),
           check: () => filled('c2-trace-primary'),
         },
       ],

@@ -138,7 +138,7 @@ export const onboardTeam: CozyLab = {
           'Before you answer “done”, check each of them. Pick the user in the role list above the terminal (`mira`, `tomas` and `kai` are there now) and ask the API server whether they may order an application and create a tenant: `kubectl auth can-i create postgreses.apps.cozystack.io -n tenant-vellum-analytics` and `kubectl auth can-i create tenants.apps.cozystack.io -n tenant-vellum-analytics`. The platform administrator asks the same question on someone else’s behalf too, with the flags `--as=mira --as-group=tenant-vellum-analytics-view`.',
         ),
         bi(
-          'Консоль машины — подресурс `console` ресурса `virtualmachineinstances` группы `subresources.kubevirt.io`, и `kubectl auth can-i` в виде ресурса отвечает на него «no» для любого уровня. Спросите так, как спрашивает сама консоль: объектом SubjectAccessReview. Заготовка для `mira` лежит в `sar.yaml`; создайте его от имени администратора платформы командой `kubectl create -f sar.yaml -o yaml` и прочтите `status.allowed`, затем поменяйте пользователя и группу на `tomas` и `kai` и повторите.',
+          'Консоль машины — подресурс `console` ресурса `virtualmachineinstances` группы `subresources.kubevirt.io`, и `kubectl auth can-i` в виде ресурса отвечает на него «no» для любого уровня. Спросите так, как спрашивает сама консоль, то есть объектом SubjectAccessReview. Заготовка для `mira` лежит в `sar.yaml`; создайте его от имени администратора платформы командой `kubectl create -f sar.yaml -o yaml` и прочтите `status.allowed`, затем поменяйте пользователя и группу на `tomas` и `kai` и повторите.',
           'A machine’s console is the subresource `console` of the resource `virtualmachineinstances` in the group `subresources.kubevirt.io`, and `kubectl auth can-i` in the resource form answers “no” to it for every level. Ask the way the console itself asks: with a SubjectAccessReview object. The draft for `mira` is in `sar.yaml`; create it as the platform administrator with `kubectl create -f sar.yaml -o yaml` and read `status.allowed`, then change the user and the group to `tomas` and `kai` and repeat.',
         ),
       ],
@@ -189,7 +189,7 @@ export const onboardTeam: CozyLab = {
         {
           id: 'leaver',
           text: bi('tomas убран из группы, и его запрос получил отказ', '`tomas` is out of the group, and his request was refused'),
-          hint: bi('Наберите `kubectl patch keycloakrealmuser -n cozy-keycloak tomas --type merge -p \'{"spec":{"groups":[]}}\'`, затем от имени `tomas` повторите запрос.', 'Type `kubectl patch keycloakrealmuser -n cozy-keycloak tomas --type merge -p \'{"spec":{"groups":[]}}\'`, then repeat the request as `tomas`.'),
+          hint: bi('Оставьте у объекта KeycloakRealmUser `tomas` пустой список групп, затем повторите запрос от его имени.', 'Leave the KeycloakRealmUser object `tomas` with an empty list of groups, then repeat the request as him.'),
           why: wrongPath,
           check: (f) => !(groupsOf(f.c, 'tomas') ?? []).some((g) => g.startsWith(ANALYTICS_NS)) && f.c.typed.some((x) => x.who === 'kc:tomas' && x.line.includes(ANALYTICS_NS) && /forbidden|cannot/i.test(x.out)),
         },

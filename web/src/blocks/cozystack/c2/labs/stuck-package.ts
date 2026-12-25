@@ -126,7 +126,7 @@ export const stuckPackage: CozyLab = {
       minutes: '25–40',
       body: [
         bi(
-          'Заявка `keycloak-db-1` не называет класс хранения и ждёт класса по умолчанию, а такого класса на платформе нет. Классы `local` и `replicated` на ней есть, но ни один не помечен аннотацией `storageclass.kubernetes.io/is-default-class: "true"`. Сделайте класс `local` классом по умолчанию и проследите, как цепочка встаёт: сначала заявка получит том, затем поднимутся база и Keycloak, а за ними HelmRelease по порядку зависимостей. Цель засчитывается, когда готовы все HelmRelease платформы; на это уходит несколько минут.',
+          'Заявка `keycloak-db-1` не называет класс хранения и ждёт класса по умолчанию, а такого класса на платформе нет. Классы `local` и `replicated` на ней есть, но ни один не помечен аннотацией `storageclass.kubernetes.io/is-default-class: "true"`. Сделайте класс `local` классом по умолчанию и проследите, как цепочка встаёт: сначала заявка получит том, затем запустятся база и Keycloak, а за ними HelmRelease по порядку зависимостей. Цель засчитывается, когда готовы все HelmRelease платформы; на это уходит несколько минут.',
           'The claim `keycloak-db-1` names no storage class and waits for a default class, and the platform has none. It has the classes `local` and `replicated`, but neither carries the annotation `storageclass.kubernetes.io/is-default-class: "true"`. Make `local` the default class and watch the chain come up: first the claim gets a volume, then the database and Keycloak start, and after them the HelmReleases in the order of their dependencies. The goal counts once every HelmRelease of the platform is ready; that takes a few minutes.',
         ),
       ],
@@ -134,7 +134,7 @@ export const stuckPackage: CozyLab = {
         {
           id: 'fixed',
           text: bi('Keycloak готов, и все HelmRelease платформы готовы', 'Keycloak is ready, and every HelmRelease of the platform is ready'),
-          hint: bi('Пометьте класс аннотацией: `kubectl annotate storageclass local storageclass.kubernetes.io/is-default-class=true --overwrite`, затем следите за HelmRelease командой `kubectl get hr -A | grep -v True`.', 'Annotate the class: `kubectl annotate storageclass local storageclass.kubernetes.io/is-default-class=true --overwrite`, then watch the HelmReleases with `kubectl get hr -A | grep -v True`.'),
+          hint: bi('Пометьте класс `local` аннотацией класса по умолчанию и следите за HelmRelease, пока все они не станут готовы.', 'Mark the class `local` with the default-class annotation and watch the HelmReleases until all of them are ready.'),
           why: (f) => {
             const w = wrongPath(f);
             if (w) return w;

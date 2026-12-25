@@ -89,7 +89,7 @@ const fair = (c: CozyFacts) => c.tenants.filter((x) => x.namespace.startsWith('t
 });
 
 const wrongPath = (f: CozyStepFacts) => {
-  if (deletedReports(f.c)) return bi('Удалив базу `reports`, вы удалили и данные «Аналитики». Обновление удалять не нужно: HelmRelease сам повторит его, как только у задания preflight будет место в квоте. Квоту «Аналитики» вы можете поднять из пула `vellum`.', 'By deleting the database `reports` you deleted Analytics’ data too. The upgrade does not need it: the HelmRelease repeats it by itself as soon as the preflight job has room in the quota. You can raise Analytics’ quota from the pool of `vellum`.');
+  if (deletedReports(f.c)) return bi('Удалив базу `reports`, вы удалили и данные «Аналитики». Обновление удалять не нужно: HelmRelease сам повторит его, как только у задания preflight будет место в квоте. Квоту «Аналитики» вы можете увеличить из пула `vellum`.', 'By deleting the database `reports` you deleted Analytics’ data too. The upgrade does not need it: the HelmRelease repeats it by itself as soon as the preflight job has room in the quota. You can raise Analytics’ quota from the pool of `vellum`.');
   if (raisedVellum(f.c)) return bi('Квоту `vellum` задаёт объект Tenant в пространстве имён `tenant-root`, и меняет его администратор платформы, а у суперадминистратора `vellum` прав на него нет. Раздавайте то, что осталось в пуле `vellum`: его показывает `kubectl get resourcequota -n tenant-vellum`.', 'The quota of `vellum` is set by the Tenant object in the namespace `tenant-root`, which the platform administrator changes, while the super-admin of `vellum` has no rights on it. Hand out what is left in the pool of `vellum`: `kubectl get resourcequota -n tenant-vellum` shows it.');
   return undefined;
 };
@@ -141,7 +141,7 @@ export const quotaTickets: CozyLab = {
       minutes: '0–15',
       body: [
         bi(
-          'Дерево «Веллума» из прошлого модуля уже построено, и вы работаете его суперадминистратором. «Аналитика» пишет: «Сменили пресет базы `reports` на `t1.small` полчаса назад, а база так и работает на старом». Найдите, где обновление остановилось. Начните с условий приложения: `kubectl get postgreses.apps.cozystack.io -n tenant-vellum-analytics reports -o yaml`, затем прочтите события пространства имён `tenant-vellum-analytics` и квоты тенанта. Закройте обращение так, чтобы база стала Ready уже на новом пресете. Квоту самому себе вы поднять не можете, но можете дать «Аналитике» из того, что осталось в пуле `vellum`.',
+          'Дерево «Веллума» из прошлого модуля уже построено, и вы работаете его суперадминистратором. «Аналитика» пишет: «Сменили пресет базы `reports` на `t1.small` полчаса назад, а база так и работает на старом». Найдите, где обновление остановилось. Начните с условий приложения: `kubectl get postgreses.apps.cozystack.io -n tenant-vellum-analytics reports -o yaml`, затем прочтите события пространства имён `tenant-vellum-analytics` и квоты тенанта. Закройте обращение так, чтобы база стала Ready уже на новом пресете. Увеличить собственную квоту вы не можете, но можете выделить «Аналитике» часть того, что осталось в пуле `vellum`.',
           'Vellum’s tree from the previous module is already built, and you work as its super-admin. Analytics writes: “We changed the preset of the database `reports` to `t1.small` half an hour ago, and the database still runs on the old one.” Find where the upgrade stopped. Start with the application’s conditions: `kubectl get postgreses.apps.cozystack.io -n tenant-vellum-analytics reports -o yaml`, then read the events of the namespace `tenant-vellum-analytics` and the tenant’s quotas. Close the ticket so that the database is Ready on the new preset. You cannot raise your own quota, but you can give Analytics some of what is left in the pool of `vellum`.',
         ),
       ],
@@ -156,7 +156,7 @@ export const quotaTickets: CozyLab = {
         {
           id: 'reports-upgraded',
           text: bi('База reports готова на пресете t1.small', 'The database `reports` is ready on the preset t1.small'),
-          hint: bi('Посмотрите, сколько процессоров осталось в пуле `vellum`, и поднимите квоту `analytics` правкой объекта Tenant `analytics` в пространстве имён `tenant-vellum`. После этого HelmRelease сам повторит обновление.', 'See how many CPUs are left in the pool of `vellum` and raise the quota of `analytics` by editing the Tenant object `analytics` in the namespace `tenant-vellum`. The HelmRelease then repeats the upgrade by itself.'),
+          hint: bi('Посмотрите, сколько процессоров осталось в пуле `vellum`, и увеличьте квоту `analytics` правкой объекта Tenant `analytics` в пространстве имён `tenant-vellum`. После этого HelmRelease сам повторит обновление.', 'See how many CPUs are left in the pool of `vellum` and raise the quota of `analytics` by editing the Tenant object `analytics` in the namespace `tenant-vellum`. The HelmRelease then repeats the upgrade by itself.'),
           answer: bi('Наберите `kubectl patch tenants.apps.cozystack.io -n tenant-vellum analytics --type=merge -p \'{"spec":{"resourceQuotas":{"cpu":"4"}}}\'`.', 'Type `kubectl patch tenants.apps.cozystack.io -n tenant-vellum analytics --type=merge -p \'{"spec":{"resourceQuotas":{"cpu":"4"}}}\'`.'),
           why: wrongPath,
           check: (f) => !deletedReports(f.c) && reportsUpgraded(f.c),
@@ -196,7 +196,7 @@ export const quotaTickets: CozyLab = {
       minutes: '30–45',
       body: [
         bi(
-          '«Заказы» просят дочерний тенант `stand` на 4 процессора и пишут, что их заказ отклонён. Заказ лежит в файле `stand.yaml`. Примените его, прочтите отказ и разберите три слагаемых, которые он называет. Затем закройте обращение: тенант `stand` должен быть создан, а квота «Заказов» не должна стать больше, чем осталось у `vellum`.',
+          '«Заказы» просят дочерний тенант `stand` на 4 процессора и пишут, что их заказ отклонён. Заказ лежит в файле `stand.yaml`. Примените его, прочтите отказ и разберите три слагаемых, которые он называет. Затем закройте обращение: тенант `stand` должен быть создан, а квота «Заказов» не должна стать больше, чем осталось у `vellum`.',
           'Orders asks for a child tenant `stand` with 4 CPUs and writes that their order was refused. The order is in the file `stand.yaml`. Apply it, read the refusal and work out the three terms it names. Then close the ticket: the tenant `stand` must be created, and the quota of Orders must not grow beyond what `vellum` has left.',
         ),
       ],
@@ -210,7 +210,7 @@ export const quotaTickets: CozyLab = {
         {
           id: 'stand-created',
           text: bi('Тенант stand создан, и ни один ребёнок не держит больше родителя', 'The tenant `stand` is created, and no child holds more than its parent'),
-          hint: bi('Отказ назвал, сколько осталось у «Заказов». Поднимите квоту `orders` из пула `vellum` или создайте `stand` не больше остатка, если команде этого хватит.', 'The refusal named what Orders has left. Raise the quota of `orders` from the pool of `vellum`, or create `stand` no bigger than the remainder if that is enough for the team.'),
+          hint: bi('Отказ назвал, сколько осталось у «Заказов». Увеличьте квоту `orders` из пула `vellum` или создайте `stand` не больше остатка, если команде этого хватит.', 'The refusal named what Orders has left. Raise the quota of `orders` from the pool of `vellum`, or create `stand` no bigger than the remainder if that is enough for the team.'),
           why: (f) => (fair(f.c) ? wrongPath(f) : bi('Сумма квот детей одного из тенантов больше его собственной квоты: так бывает, если уменьшить родителя после того, как дети получили свои квоты. Сначала уменьшают детей, потом родителя.', 'The children of one tenant hold more quota than the tenant itself: this happens when a parent is shrunk after its children got their quotas. Children are shrunk first, then the parent.')),
           check: (f) => { const s = f.c.tenants.find((x) => x.namespace === `${ORDERS_NS}-stand`); return !!s && s.ready && fair(f.c); },
         },

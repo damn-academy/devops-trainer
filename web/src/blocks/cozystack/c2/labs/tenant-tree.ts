@@ -163,7 +163,7 @@ export const tenantTree: CozyLab = {
       minutes: '0–12',
       body: [
         bi(
-          'У тенанта `vellum` квота 44 процессора, 100 ГиБ памяти и 600 ГиБ хранилища, и в нём уже есть тенант `orders`. Вы работаете суперадминистратором `vellum`. Откройте заготовку командой `nano tree.yaml`: в ней два тенанта. «Аналитике» балансировщики нагрузки не нужны, и квота должна их запрещать, поэтому впишите `"0"` в ключ `services.loadbalancers`. Клиенту Nordline нужен свой хост `nordline.example.net`, а не хост внутри домена «Веллума». Примените файл и выведите пространства имён новых тенантов вместе с их хостом: `kubectl get ns -l tenant.cozystack.io/tenant-vellum -L namespace.cozystack.io/host`.',
+          'У тенанта `vellum` квота 44 процессора, 100 ГиБ памяти и 600 ГиБ хранилища, и в нём уже есть тенант `orders`. Вы работаете суперадминистратором `vellum`. Откройте заготовку командой `nano tree.yaml`: в ней два тенанта. «Аналитике» балансировщики нагрузки не нужны, и квота должна их запрещать, поэтому впишите `"0"` в ключ `services.loadbalancers`. Клиенту Nordline нужен свой хост `nordline.example.net`, а не хост внутри домена «Веллума». Примените файл и выведите пространства имён новых тенантов вместе с их хостом: `kubectl get ns -l tenant.cozystack.io/tenant-vellum -L namespace.cozystack.io/host`.',
           'The tenant `vellum` has a quota of 44 CPUs, 100 GiB of memory and 600 GiB of storage, and it already has the tenant `orders`. You work as the super-admin of `vellum`. Open the draft with `nano tree.yaml`: it holds two tenants. Analytics needs no load balancers, and the quota must forbid them, so type `"0"` into the key `services.loadbalancers`. The customer Nordline needs its own host `nordline.example.net`, not a host inside Vellum’s domain. Apply the file and print the namespaces of the new tenants with their host: `kubectl get ns -l tenant.cozystack.io/tenant-vellum -L namespace.cozystack.io/host`.',
         ),
       ],
@@ -229,7 +229,7 @@ export const tenantTree: CozyLab = {
       minutes: '30–40',
       body: [
         bi(
-          'Снова переключитесь на роль суперадминистратора Nordline и примените заготовку `staging.yaml`: в ней тенант на 5 процессоров. Прочтите отказ, найдите в нём остаток квоты Nordline и впишите его в поле.',
+          'Снова переключитесь на роль суперадминистратора Nordline и примените заготовку `staging.yaml`: в ней тенант на 5 процессоров. Прочтите отказ, найдите в нём остаток квоты Nordline и впишите его в поле.',
           'Switch to the role of Nordline’s super-admin again and apply the draft `staging.yaml`: it holds a tenant with 5 CPUs. Read the refusal, find Nordline’s remaining quota in it and type it into the field.',
         ),
         LEFT,
@@ -238,7 +238,7 @@ export const tenantTree: CozyLab = {
         {
           id: 'refused',
           text: bi('Отказ получен, и назван остаток, который он сообщил', 'The refusal came, and the remainder it reported is named'),
-          hint: bi('В роли `ops@nordline.example.net` наберите `kubectl apply -f staging.yaml`.', 'As `ops@nordline.example.net` type `kubectl apply -f staging.yaml`.'),
+          hint: bi('В роли `ops@nordline.example.net` примените заготовку `staging.yaml`.', 'As `ops@nordline.example.net` apply the draft `staging.yaml`.'),
           check: (f) => !!refusal(f.c) && filled('c2-tree-left'),
         },
       ],
