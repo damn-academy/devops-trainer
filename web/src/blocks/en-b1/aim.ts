@@ -203,7 +203,9 @@ export function runAim(p: Params, broken: Set<string>): Frame<AState>[] {
   }
   frames.push({ id: 'form', focus: 'coupler', caption: x.form_, state: st('form', aimSentence(x)) });
   const rule = (person: string, verb: string) => x.form === 'bare' ? `${x.verb} + ${person} + ${verb}` : x.set === 'object' ? `${x.verb} + ${person} + to + ${verb}` : x.form === 'to' ? `${x.verb} + to + ${verb}` : `${x.verb} + ${verb}-ing`;
-  frames.push({ id: 'done', focus: 'stamp', caption: bi(`Предложение готово: ${q(aimSentence(x))} Форму второго глагола задал главный глагол, а коротко правило записывается так: ${rule('человек', 'глагол')}.`, `The sentence is ready: “${aimSentence(x)}” The main verb set the form of the second verb, and the rule in short is: ${rule('person', 'verb')}.`), state: st('done', aimSentence(x)) });
+  frames.push({ id: 'done', focus: 'stamp', caption: x.set === 'both'
+    ? bi(`Предложение готово: ${q(aimSentence(x))} У этого глагола две формы, и выбрал её смысл: в этой ситуации правило записывается так: ${rule('человек', 'глагол')}.`, `The sentence is ready: “${aimSentence(x)}” This verb has two forms, and the meaning chose this one: in this situation the rule is ${rule('person', 'verb')}.`)
+    : bi(`Предложение готово: ${q(aimSentence(x))} Форму второго глагола задал главный глагол, а коротко правило записывается так: ${rule('человек', 'глагол')}.`, `The sentence is ready: “${aimSentence(x)}” The main verb set the form of the second verb, and the rule in short is: ${rule('person', 'verb')}.`), state: st('done', aimSentence(x)) });
   return frames;
 }
 
@@ -240,10 +242,18 @@ const knobs: Knob[] = [
   ] },
 ];
 
-const FORMS = [
-  { id: 'ing', text: bi('глагол с -ing: organising', 'the verb with -ing: organising') },
-  { id: 'to', text: bi('to и глагол: to organise', 'to + the verb: to organise') },
-  { id: 'bare', text: bi('глагол без to: organise', 'the verb without to: organise') },
+/** The -ing form of a base verb: organise → organising, practise → practising, get → getting. */
+const ingOf = (base: string) => {
+  const [v, ...rest] = base.split(' ');
+  const w = /[^e]e$/.test(v) ? v.slice(0, -1) : /^(get|put|sit|run|stop|plan|swim)$/.test(v) ? v + v.slice(-1) : v;
+  return [`${w}ing`, ...rest].join(' ');
+};
+
+/** The three forms of the second verb, built on the verb of the pattern on the diagram. */
+const formsFor = (x: AimPattern) => [
+  { id: 'ing', text: bi(`глагол с -ing: ${ingOf(x.base)}`, `the verb with -ing: ${ingOf(x.base)}`) },
+  { id: 'to', text: bi(`to и глагол: to ${x.base}`, `to + the verb: to ${x.base}`) },
+  { id: 'bare', text: bi(`глагол без to: ${x.base}`, `the verb without to: ${x.base}`) },
 ];
 
 const WHEN_OPTIONS = [
@@ -265,15 +275,15 @@ const asks: Ask[] = AIM.map((x): Ask => (x.set === 'basic' || x.set === 'both'
     options: x.set === 'basic' ? WHEN_OPTIONS.filter((o) => o.id !== 'before') : WHEN_OPTIONS,
     trigger: (c, p) => c.kind === 'frame' && c.id === 'place' && aimPattern(p).id === x.id,
     resolve: () => x.when ?? 'same',
-    why: bi('Глаголы, которые говорят о самом действии, ставят его на отметку: им наслаждаются (enjoy), его заканчивают (finish), его избегают, потому что знают по опыту (avoid), его прекращают (stop doing) или пробуют, чтобы посмотреть, что выйдет (try doing). Воспоминание (remember doing, forget doing) стоит слева, а цель или дело (want, decide, hope, remember to, forget to, stop to, try to) справа.', 'Verbs about the action itself put it on the marker: you enjoy it, finish it, keep away from it because you know it (avoid), end it (stop doing) or try it to see what happens (try doing). A memory (remember doing, forget doing) stands on the left, a goal or a task (want, decide, hope, remember to, forget to, stop to, try to) on the right.'),
+    why: x.place,
   }
   : {
     id: `form-${x.id}`,
     prompt: bi('Какую форму получит второй глагол?', 'Which form will the second verb take?'),
-    options: FORMS,
+    options: formsFor(x),
     trigger: (c, p) => c.kind === 'frame' && c.id === 'form' && aimPattern(p).id === x.id,
     resolve: () => x.form,
-    why: bi('Make и let с человеком сцепляют его прямо с глаголом без to, после want, ask, tell и would like с человеком нужно to, а после предлога, даже после to в look forward to, глагол получает -ing.', 'Make and let join the person straight to the verb with no to; want, ask, tell and would like with a person take to; and after a preposition, even the to of look forward to, the verb takes -ing.'),
+    why: x.form_,
   }));
 
 const cards: Scene<AState>['cards'] = {
@@ -302,7 +312,7 @@ export const aimScene: Scene<AState> = {
   asks,
   cards,
   compactPhone: true,
-  size: (narrow) => (narrow ? { w: 390, h: 640 } : { w: 800, h: 380 }),
+  size: (narrow) => (narrow ? { w: 390, h: 530 } : { w: 800, h: 420 }),
   run: runAim,
   objects(f, v) {
     const st = f.state;
@@ -335,27 +345,29 @@ export const aimScene: Scene<AState> = {
       const left = n ? 10 : 40, right = n ? 230 : 330;
       out.push({ key: 'doer', kind: 'box', x: left, y: by, w: bw, h: 50, label: x.who![0], sub: x.verb, card: 'people', props: { fam: 'store' } });
       out.push({ key: 'person', kind: 'box', x: right, y: by, w: bw, h: 50, label: x.who![1], sub: t(bi('делает второе действие', 'does the second action')), card: 'people', props: { fam: 'store' }, state: placed ? undefined : 'off' });
-      if (placed) out.push({ key: 'push', kind: 'line', card: 'people', props: { pa: [left + bw, by + 25], pb: [right, by + 25] } });
+      if (placed) out.push({ key: 'push', kind: 'line', card: 'people', props: { pa: [left + bw, by + 25], pb: [right - 2, by + 25], head: true } });
       if (placed) out.push({ key: 'push-label', kind: 'text', x: left + bw + 4, y: by - 16, w: right - left - bw - 8, label: x.id === 'make' ? 'makes' : x.id === 'let' ? 'lets' : x.id === 'ask' ? 'asks' : 'wants', card: 'people', state: 'muted', props: { size: 'small', mono: true } });
-      const at = placed ? (n ? { x: right + 17, y: by + 64 } : { x: right + bw + 40, y: by + 8 }) : wait;
+      // The action stands under the person who does it, with its link beside it.
+      const at = placed ? { x: right + (n ? 0 : (bw - cw) / 2), y: by + 64 } : wait;
       out.push({ key: 'action', kind: 'chip', ...at, w: cw, h: ch, label, state: st.broken ? 'err' : placed ? undefined : 'off', card: 'action', props: { fam: placed ? 'flow' : 'neutral' }, cls: placed ? undefined : 'sc-off' });
-      if (formed || st.broken) out.push({ key: 'coupler', kind: 'chip', x: n ? right + 35 : right + bw + 75, y: n ? by + 112 : by + 52, w: 80, h: 26, label: t(st.broken ? (x.form === 'bare' ? FORM_LABEL.to : FORM_LABEL.bare) : FORM_LABEL[x.form]), state: st.broken ? 'err' : undefined, card: 'coupler', props: { fam: 'store' } });
+      if (formed || st.broken) out.push({ key: 'coupler', kind: 'chip', x: n ? right + 35 : right + (bw - cw) / 2 + cw + 10, y: n ? by + 112 : by + 68, w: 80, h: 26, label: t(st.broken ? (x.form === 'bare' ? FORM_LABEL.to : FORM_LABEL.bare) : FORM_LABEL[x.form]), state: st.broken ? 'err' : undefined, card: 'coupler', props: { fam: 'store' } });
     } else {
       const by = n ? 160 : 112;
       const bx = n ? 10 : 160, bw = n ? 370 : 480;
-      out.push({ key: 'prep', kind: 'box', x: bx, y: by, w: bw, h: 64, label: `${x.verb} ___`, card: 'slot', props: { fam: 'store' } });
-      const slot = { x: bx + bw - cw - 14, y: by + 22 };
+      out.push({ key: 'prep', kind: 'box', x: bx, y: by, w: bw, h: 78, label: `${x.verb} ___`, card: 'slot', props: { fam: 'store' } });
+      const slot = { x: bx + bw - cw - 14, y: by + 32 };
       // The noun leaves the slot when the verb comes; the verb fits only once it has its -ing.
       if (!placed) out.push({ key: 'noun', kind: 'chip', ...slot, w: cw, h: ch, label: x.noun!, card: 'slot', props: { fam: 'neutral' } });
-      const at = formed || st.broken ? slot : placed ? { x: slot.x, y: by + 78 } : wait;
+      const at = formed || st.broken ? slot : placed ? { x: slot.x, y: by + 92 } : wait;
       out.push({ key: 'action', kind: 'chip', ...at, w: cw, h: ch, label, state: st.broken ? 'err' : placed ? (formed ? undefined : 'warn') : 'off', card: 'action', props: { fam: placed ? 'flow' : 'neutral' }, cls: placed ? undefined : 'sc-off' });
-      if (formed || st.broken) out.push({ key: 'coupler', kind: 'chip', x: bx + 14, y: by + 26, w: 80, h: 26, label: st.broken ? t(bi('без to', 'bare')) : '-ing', state: st.broken ? 'err' : undefined, card: 'coupler', props: { fam: 'store' } });
+      if (formed || st.broken) out.push({ key: 'coupler', kind: 'chip', x: slot.x - 90, y: slot.y + (ch - 26) / 2, w: 80, h: 26, label: st.broken ? t(bi('без to', 'bare')) : '-ing', state: st.broken ? 'err' : undefined, card: 'coupler', props: { fam: 'store' } });
     }
     const sy = n ? 350 : 290;
     out.push({ key: 'sentence', kind: 'chip', x: n ? 10 : 20, y: sy, w: n ? 370 : 760, h: n ? 64 : 44, label: wrapText(st.text, n ? 44 : 92).join('\n'), state: st.broken ? 'err' : st.stage === 'done' ? undefined : 'warn', card: 'sentence', props: { fam: 'flow' }, from: formed ? 'action' : undefined });
     if (st.stage === 'done') {
-      out.push({ key: 'stamp', kind: 'stamp', x: 20, y: 8, w: n ? 300 : 360, h: 32, label: st.broken ? t(x.set === 'both' ? bi('ДРУГАЯ ФОРМА — ДРУГОЙ СМЫСЛ', 'THE OTHER FORM, ANOTHER MEANING') : bi('ДРУГАЯ ФОРМА — ОШИБКА', 'THE WRONG FORM')) : `${x.verb.toUpperCase()} + ${x.form === 'ing' ? '-ING' : x.form === 'to' ? 'TO' : t(bi('ГЛАГОЛ БЕЗ TO', 'VERB, NO TO'))}`, state: st.broken ? 'err' : 'ok', card: 'stamp', from: 'sentence' });
-      if (!st.broken) out.push({ key: 'form', kind: 'text', card: 'sentence', x: n ? 10 : 20, y: sy + (n ? 74 : 54), w: W - 40, label: t(x.form === 'ing' ? (x.set === 'prep' ? bi('предлог + глагол с -ing', 'preposition + verb-ing') : x.when === 'before' ? bi('глагол + -ing: воспоминание о том, что было', 'verb + -ing: a memory of what happened') : bi('глагол + -ing: само действие', 'verb + -ing: the action itself')) : x.form === 'to' ? (x.set === 'object' ? bi('глагол + человек + to + глагол', 'verb + person + to + verb') : bi('глагол + to + глагол: цель или дело впереди', 'verb + to + verb: a goal or a task ahead')) : bi('make / let + человек + глагол без to', 'make / let + person + verb, no to')), state: 'muted', props: { size: 'small', mono: true, wrap: n ? 52 : 100 } });
+      // The stamp goes under the sentence, so it never covers the situation at the top.
+      out.push({ key: 'stamp', kind: 'stamp', x: n ? 40 : 420, y: n ? sy + 112 : sy + 64, w: n ? 300 : 360, h: 32, label: st.broken ? t(x.set === 'both' ? bi('ДРУГАЯ ФОРМА — ДРУГОЙ СМЫСЛ', 'THE OTHER FORM, ANOTHER MEANING') : bi('ДРУГАЯ ФОРМА — ОШИБКА', 'THE WRONG FORM')) : `${x.verb.toUpperCase()} + ${x.form === 'ing' ? '-ING' : x.form === 'to' ? 'TO' : t(bi('ГЛАГОЛ БЕЗ TO', 'VERB, NO TO'))}`, state: st.broken ? 'err' : 'ok', card: 'stamp', from: 'sentence' });
+      if (!st.broken) out.push({ key: 'form', kind: 'text', card: 'sentence', x: n ? 10 : 20, y: sy + (n ? 74 : 54), w: n ? W - 40 : 380, label: t(x.form === 'ing' ? (x.set === 'prep' ? bi('предлог + глагол с -ing', 'preposition + verb-ing') : x.when === 'before' ? bi('глагол + -ing: воспоминание о том, что было', 'verb + -ing: a memory of what happened') : bi('глагол + -ing: само действие', 'verb + -ing: the action itself')) : x.form === 'to' ? (x.set === 'object' ? bi('глагол + человек + to + глагол', 'verb + person + to + verb') : bi('глагол + to + глагол: цель или дело впереди', 'verb + to + verb: a goal or a task ahead')) : bi('make / let + человек + глагол без to', 'make / let + person + verb, no to')), state: 'muted', props: { size: 'small', mono: true, wrap: n ? 52 : 100 } });
     }
     return out;
   },

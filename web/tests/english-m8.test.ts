@@ -284,3 +284,13 @@ describe('module 8', () => {
     expect(t(WEEKEND_SCENARIO.task)).not.toMatch(/[А-Яа-яЁё]/);
   });
 });
+
+describe('module 8 review fixes of the interactives round', () => {
+  it('names a to/-ing swap of the right verb as another form, not another word', () => {
+    expect(gapMiss('buying', 'to buy').kind).toBe('form');
+    expect(gapMiss('to meet you', 'meeting you').kind).toBe('form');
+    expect(gapMiss('keep on', 'kept on').kind).toBe('form');
+    expect(gapMiss('to sell', 'to buy').kind).toBe('other');
+  });
+});
+

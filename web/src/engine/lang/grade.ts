@@ -71,7 +71,8 @@ const IRREGULAR: string[][] = [
   ['have', 'has', 'had', 'having'],
   ['do', 'does', 'did', 'done'],
   ['go', 'goes', 'went', 'gone'],
-  ['get', 'gets', 'got', 'gotten'],
+  ['get', 'gets', 'got', 'gotten', 'getting'],
+  ['keep', 'keeps', 'kept', 'keeping'],
   ['leave', 'leaves', 'left'],
   ['hear', 'hears', 'heard'],
   ['buy', 'buys', 'bought'],
@@ -711,6 +712,10 @@ export function gapMiss(typed: string, answer: string, variants: readonly string
   if (slip && !accepted.some((a) => detect(sentence(a))?.kind === slip.kind) && x.flatMap((w) => replyText(w).split(/\s+/)).some((w) => w && replyText(slip.phrase).split(/\s+/).includes(w))) {
     return { kind: 'slip', slip: { ...slip, phrase: quoteFromReply(sentence(typed), slip.phrase.replace(/[.,!?;:]/g, ' ')) } };
   }
+  // The same verb in another pattern: buying for to buy, to meet for meeting. The to is part of the form here, not another word.
+  const noTo = (ws: string[]) => ws.filter((w) => w !== 'to');
+  const bx = noTo(best), xx = noTo(x);
+  if (bx.length === xx.length && bx.length && bx.join(' ') !== xx.join(' ') && x.length !== best.length && bx.every((w, i) => w === xx[i] || sameLemma(w, xx[i]))) return { kind: 'form' };
   if (x.length < best.length && subsequence(x, best)) return { kind: 'missingWord' };
   if (x.length > best.length && subsequence(best, x)) return { kind: 'extraWord' };
   if (x.length === best.length) {

@@ -536,7 +536,14 @@ const line: KindDef = {
   },
   draw(o) {
     const a = P<Pt>(o, 'pa', [0, 0]), b = P<Pt>(o, 'pb', [0, 0]);
-    return [path(`M${a[0]} ${a[1]}L${b[0]} ${b[1]}`, `sc-line${o.state ? ` sc-line-${o.state}` : ''}`)];
+    const cls = `sc-line${o.state ? ` sc-line-${o.state}` : ''}`;
+    if (!P(o, 'head', false)) return [path(`M${a[0]} ${a[1]}L${b[0]} ${b[1]}`, cls)];
+    // An arrow: two short strokes at the end, pointing along the line.
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    const ux = (b[0] - a[0]) / len, uy = (b[1] - a[1]) / len;
+    const k = 9, w = 5;
+    const l: Pt = [b[0] - ux * k - uy * w, b[1] - uy * k + ux * w], r: Pt = [b[0] - ux * k + uy * w, b[1] - uy * k - ux * w];
+    return [path(`M${a[0]} ${a[1]}L${b[0]} ${b[1]}M${l[0]} ${l[1]}L${b[0]} ${b[1]}L${r[0]} ${r[1]}`, cls)];
   },
 };
 

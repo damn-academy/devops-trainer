@@ -72,7 +72,7 @@ export const PHRASAL_SENTENCES_M8: { text: string; answers: string[] }[] = [
   { text: 'My sister ___ running last year, and now she runs every morning.', answers: ['got into'] },
   { text: 'The doctor told me to ___ coffee: no more than two cups a day.', answers: ['cut down on'] },
   { text: 'We made a plan for the weekend, and we should ___ it.', answers: ['stick to'] },
-  { text: 'The new climbing wall has opened. Shall we ___ it ___ on Saturday?', answers: ['try out'] },
+  { text: 'A new climbing wall has opened in town. Shall we go and ___ it on Saturday?', answers: ['try out'] },
 ];
 
 // Meaning units of the learner's replies: grammar patterns over the reply
@@ -102,28 +102,28 @@ const PLAN_SELF = /\b(want|would like|'d like|would love|'d love|'d really like|
 
 export const DIALOGUE_M8: DialogueLine[] = [
   { clip: 'dlg-m8-01', speaker: 'marta', text: 'George, before the holidays I’d like to talk about your year. What have you enjoyed doing most?' },
-  { clip: 'dlg-m8-02', speaker: 'george', text: 'I’ve really enjoyed working with the new designers on the catalogue.', keys: ['designers', 'catalogue', 'working', 'team'], units: [
+  { clip: 'dlg-m8-02', speaker: 'george', text: 'I’ve really enjoyed working with the new designers on the catalogue.', keys: ['designers', 'catalogue'], units: [
     u('что нравится делать: enjoy, like или love + -ing (I’ve enjoyed working)', 'what you like doing: enjoy, like or love + -ing (I’ve enjoyed working)', [LIKE_ING]),
   ] },
   { clip: 'dlg-m8-03', speaker: 'marta', text: 'I’m glad. And is there anything you’d like to stop doing?' },
-  { clip: 'dlg-m8-04', speaker: 'george', text: 'I’d like to stop checking every invoice by hand. It takes hours.', keys: ['invoice', 'hand', 'hours', 'checking'], units: [
+  { clip: 'dlg-m8-04', speaker: 'george', text: 'I’d like to stop checking every invoice by hand. It takes hours.', keys: ['invoice', 'hand'], units: [
     u('что прекратить: stop + -ing (stop checking)', 'what to stop: stop + -ing (stop checking)', [STOP_ING]),
   ] },
   { clip: 'dlg-m8-05', speaker: 'marta', text: 'That makes sense. What do you want to do next year?' },
-  { clip: 'dlg-m8-06', speaker: 'george', text: 'I want to learn more about lighting design. I’m thinking about taking a course.', keys: ['lighting', 'design', 'course', 'learn'], units: [
+  { clip: 'dlg-m8-06', speaker: 'george', text: 'I want to learn more about lighting design. I’m thinking about taking a course.', keys: ['lighting', 'design', 'course'], units: [
     u('план: want, would like или hope + to + глагол (I want to learn)', 'a plan: want, would like or hope + to + a verb (I want to learn)', [TO_PLAN]),
     u('предлог и форма на -ing (thinking about taking)', 'a preposition with -ing (thinking about taking)', [PREP_ING]),
   ] },
   { clip: 'dlg-m8-07', speaker: 'marta', text: 'Good idea. Would you mind leading the work on the spring catalogue too?' },
-  { clip: 'dlg-m8-08', speaker: 'george', text: 'Not at all. I’m looking forward to working on it.', keys: ['spring', 'catalogue', 'forward', 'leading'], units: [
+  { clip: 'dlg-m8-08', speaker: 'george', text: 'Not at all. I’m looking forward to working on it.', keys: ['spring', 'catalogue', 'leading'], units: [
     u('look forward to + -ing (looking forward to working)', 'look forward to + -ing (looking forward to working)', [PREP_ING]),
   ] },
   { clip: 'dlg-m8-09', speaker: 'marta', text: 'Great. Oh, and remember to send me your holiday dates.' },
-  { clip: 'dlg-m8-10', speaker: 'george', text: 'I remember sending them last week, on Monday.', keys: ['sent', 'sending', 'monday', 'email', 'week', 'dates'], units: [
+  { clip: 'dlg-m8-10', speaker: 'george', text: 'I remember sending them last week, on Monday.', keys: ['sent', 'sending', 'monday', 'email', 'dates'], units: [
     u('воспоминание: remember + -ing (I remember sending them)', 'a memory: remember + -ing (I remember sending them)', [REMEMBER_ING]),
   ] },
   { clip: 'dlg-m8-11', speaker: 'marta', text: 'Oh, so you did. Sorry, I forgot to check. Anything else?' },
-  { clip: 'dlg-m8-12', speaker: 'george', text: 'Yes. Could you let me leave early on the twenty-third?', keys: ['early', 'leave', 'twenty-third', 'friday', 'holiday'], units: [
+  { clip: 'dlg-m8-12', speaker: 'george', text: 'Yes. Could you let me leave early on the twenty-third?', keys: ['twenty-third', 'friday', 'holiday'], units: [
     u('let + человек + глагол без to (let me leave)', 'let + a person + the verb without to (let me leave)', [LET_BARE]),
   ] },
 ];
