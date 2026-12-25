@@ -519,7 +519,8 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
     await phase('TargetReady');
     const start = vmi.status.migrationState?.migrationUid === vmim.metadata.uid ? vmi.status.migrationState.startTimestamp : now();
     await vmiStatus(vmi, { migrationState: { migrationUid: vmim.metadata.uid, sourceNode: source, targetNode, targetPod: target.metadata.name, startTimestamp: start, mode: 'PreCopy' } });
-    await phase('Running');
+    // KubeVirt v1.9.0 keeps the same migrationState on the migration object (VirtualMachineInstanceMigrationStatus.MigrationState).
+    await phase('Running', { migrationState: { migrationUid: vmim.metadata.uid, sourceNode: source, targetNode, targetPod: target.metadata.name, startTimestamp: start, mode: 'PreCopy' } });
     await recordEvent(kvmi, 'Normal', 'Migrating', 'VirtualMachineInstance is migrating.', 'virt-handler');
     await sleep(stepMs);
     await withStateMutation(async () => {
@@ -531,7 +532,7 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
         nodeName: targetNode, evacuationNodeName: null, interfaces: [iface], activePods: { [running.metadata.uid]: targetNode },
         migrationState: { migrationUid: vmim.metadata.uid, sourceNode: source, targetNode, targetPod: target.metadata.name, startTimestamp: start, endTimestamp: now(), completed: true, mode: 'PreCopy', targetNodeDomainDetected: true, targetNodeDomainReadyTimestamp: now() },
       });
-      await phase('Succeeded');
+      await phase('Succeeded', { migrationState: { migrationUid: vmim.metadata.uid, sourceNode: source, targetNode, targetPod: target.metadata.name, startTimestamp: start, endTimestamp: now(), completed: true, mode: 'PreCopy' } });
       await recordEvent(kvmi, 'Normal', 'Migrated', `The VirtualMachineInstance migrated to node ${targetNode}.`, 'virt-handler');
       await recordEvent(kvmi, 'Warning', 'SyncFailed', 'rpc error: code = Canceled desc = grpc: the client connection is closing', 'virt-handler');
       await recordEvent(kvmi, 'Normal', 'Deleted', 'Signaled Deletion', 'virt-handler');

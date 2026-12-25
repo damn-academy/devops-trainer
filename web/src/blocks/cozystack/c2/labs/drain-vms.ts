@@ -18,7 +18,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab, LabSetup } from '../../../../engine/cozystack-kw/lab-types';
-import { NORDLINE, NORDLINE_QUOTA, ORDERS, TREE, createIfMissing, json, patch, typedSince } from './b-common';
+import { NORDLINE, NORDLINE_QUOTA, ORDERS, TREE, createIfMissing, json, patch, typedSince, untilAppReady } from './b-common';
 import { quotaNumber } from '../../../../engine/cozystack-kw/facts-c2';
 
 const ID = 'c2.drain-vms';
@@ -124,7 +124,10 @@ export const drainVmsLab: CozyLab = {
       // Nordline's quota of module 2: no room for a second launcher pod of web.
       await patch(p, ['tenants.apps.cozystack.io', '-n', 'tenant-vellum', 'nordline'], { spec: { resourceQuotas: NORDLINE_QUOTA } });
       await p.kubectl(['uncordon', NODE]);
-      for (const m of MACHINES) { await createIfMissing(p, disk(m.ns, m.name)); await createIfMissing(p, vm(m.ns, m.name, m.type)); }
+      // The disks first: an order of a machine whose disk does not exist yet fails its first install (vm.yaml:143).
+      for (const m of MACHINES) await createIfMissing(p, disk(m.ns, m.name));
+      for (const m of MACHINES) await untilAppReady(p, 'vmdisks', m.name, m.ns, 600_000);
+      for (const m of MACHINES) await createIfMissing(p, vm(m.ns, m.name, m.type));
       await p.until(bi('машины web и jobs запущены', 'the machines web and jobs are running'), async () => {
         for (const m of MACHINES) if ((await json(p, 'vmi', '-n', m.ns, `vm-instance-${m.name}`))?.status?.phase !== 'Running') return false;
         return true;
