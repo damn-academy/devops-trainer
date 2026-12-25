@@ -318,7 +318,7 @@ test.describe('module 9', () => {
     await box.locator('input.lang-gap').first().fill('the');
     await box.getByRole('button', { name: 'Проверить', exact: true }).click();
     await expect(box).toContainText('нужен другой артикль');
-    await expect(box).toContainText('The lamp is new for Sam');
+    await expect(box).toContainText('Сэм ещё не знает об этой лампе');
   });
 
   test('the writing check names a missing article in the corrected note', async ({ page }) => {
