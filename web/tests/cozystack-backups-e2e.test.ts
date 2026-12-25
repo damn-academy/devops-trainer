@@ -94,6 +94,9 @@ describe.skipIf(!enabled)('E3: backup and restore against real API schemas', () 
     await tab.client.create(apiPath(GROUP, 'backupjobs', ns), { apiVersion: GROUP, kind: 'BackupJob', metadata: { name: 'class-copy', namespace: ns }, spec: { applicationRef: { kind: 'Postgres', name: 'orders' }, backupClassName: 'tenant-backups' } });
     await until('BackupJob Succeeded', async () => (await tab.client.get(apiPath(GROUP, 'backupjobs', ns, 'class-copy'))).status?.phase === 'Succeeded');
     expect((await tab.client.get(apiPath(GROUP, 'backups', ns, 'class-copy'))).status.phase).toBe('Ready');
+    // golden 03: the copy-restore target is ordered first, an empty app with the source's values.
+    const source = await tab.client.get(apiPath(APPS, 'postgreses', ns, 'orders'));
+    await tab.client.create(apiPath(APPS, 'postgreses', ns), { apiVersion: APPS, kind: 'Postgres', metadata: { name: 'class-restored', namespace: ns }, spec: { ...source.spec, bootstrap: { enabled: false } } });
     await tab.client.create(apiPath(GROUP, 'restorejobs', ns), { apiVersion: GROUP, kind: 'RestoreJob', metadata: { name: 'class-restore', namespace: ns }, spec: { backupRef: { name: 'class-copy' }, targetApplicationRef: { kind: 'Postgres', name: 'class-restored' } } });
     await until('RestoreJob Succeeded', async () => (await tab.client.get(apiPath(GROUP, 'restorejobs', ns, 'class-restore'))).status?.phase === 'Succeeded');
     expect((await (await databaseFor(`${ns}/postgres-class-restored`)).query('SELECT * FROM orders')).rows).toEqual([{ id: 2 }]);
@@ -243,6 +246,62 @@ describe.skipIf(!enabled)('E3: backup and restore against real API schemas', () 
     const failed = await until('corrupt archive rejected', async () => { const j = await tab.client.get(apiPath(GROUP, 'restorejobs', ns, 'corrupt-restore')); return j.status?.phase === 'Failed' && j; }, 240_000);
     expect(failed.status.message).toMatch(/^Velero Restore failed with phase: PartiallyFailed; preparation suspended HelmRelease vm-instance-billing, vm-disk-cirros and kept the original data in PVC vm-disk-cirros-orig-[0-9a-f]{4}; /);
   }, 600_000);
+
+  // Course C2, work item 4: goldens/1.8.0/stand-c2-2026-12-24/03-backups-offboarding.txt and 12-offboard-customer.txt.
+  it('C2: refuses a restore into a missing app and a class without a strategy, keeps restores in the tenant, and drops backups with it', async () => {
+    const VELERO = 'velero.io/v1';
+    // golden 03: «Ticket: "we deleted the shop database by mistake"» — the app is gone, its Backup stays.
+    await tab.client.del(apiPath(APPS, 'postgreses', ns, 'class-restored'));
+    await until('class-restored gone', async () => !(await tab.client.getOr(apiPath(APPS, 'postgreses', ns, 'class-restored'))));
+    expect((await tab.client.get(apiPath(GROUP, 'backups', ns, 'class-copy'))).status.phase).toBe('Ready');
+    await tab.client.create(apiPath(GROUP, 'restorejobs', ns), { apiVersion: GROUP, kind: 'RestoreJob', metadata: { name: 'class-back', namespace: ns }, spec: { backupRef: { name: 'class-copy' }, targetApplicationRef: { apiGroup: 'apps.cozystack.io', kind: 'Postgres', name: 'class-restored' } } });
+    const refused = await until('restore refused', async () => { const j = await tab.client.get(apiPath(GROUP, 'restorejobs', ns, 'class-back')); return j.status?.phase === 'Failed' && j; });
+    // golden 03: «message: 'target Postgres application not found: tenant-c2rec-acme/shop (deploy it before requesting a copy restore)'», «reason: RestoreFailed», «status: "False"», «type: Ready», startedAt and completedAt set
+    expect(refused.status.message).toBe(`target Postgres application not found: ${ns}/class-restored (deploy it before requesting a copy restore)`);
+    expect(refused.status.conditions).toEqual([expect.objectContaining({ type: 'Ready', status: 'False', reason: 'RestoreFailed', message: refused.status.message })]);
+    expect(refused.status.startedAt).toBeTruthy();
+    expect(refused.status.completedAt).toBeTruthy();
+    // golden 03: «kubectl get postgres -n tenant-c2rec-acme» → «No resources found» — the job did not order the app.
+    expect(await tab.client.getOr(apiPath(APPS, 'postgreses', ns, 'class-restored'))).toBeUndefined();
+    // golden 03: «Order an empty shop with the same values, wait for Ready, then restore into it» → the rows are back.
+    const source = await tab.client.get(apiPath(APPS, 'postgreses', ns, 'orders'));
+    await tab.client.create(apiPath(APPS, 'postgreses', ns), { apiVersion: APPS, kind: 'Postgres', metadata: { name: 'class-restored', namespace: ns }, spec: { ...source.spec, backup: { enabled: false }, bootstrap: { enabled: false } } });
+    await until('empty target healthy', async () => (await tab.client.getOr(apiPath(CNPG, 'clusters', ns, 'postgres-class-restored')))?.status?.phase === 'Cluster in healthy state');
+    await tab.client.create(apiPath(GROUP, 'restorejobs', ns), { apiVersion: GROUP, kind: 'RestoreJob', metadata: { name: 'class-back-2', namespace: ns }, spec: { backupRef: { name: 'class-copy' }, targetApplicationRef: { apiGroup: 'apps.cozystack.io', kind: 'Postgres', name: 'class-restored' } } });
+    await until('restore into the empty app Succeeded', async () => (await tab.client.get(apiPath(GROUP, 'restorejobs', ns, 'class-back-2'))).status?.phase === 'Succeeded', 240_000);
+    expect((await (await databaseFor(`${ns}/postgres-class-restored`)).query('SELECT * FROM orders')).rows).toEqual([{ id: 2 }]);
+
+    // backupclass_resolver.go ErrNoMatchingStrategy: tenant-backups binds Postgres only.
+    await tab.client.create(apiPath(GROUP, 'backupjobs', ns), { apiVersion: GROUP, kind: 'BackupJob', metadata: { name: 'cirros-wrong-class', namespace: ns }, spec: { applicationRef: { apiGroup: 'apps.cozystack.io', kind: 'VMDisk', name: 'cirros' }, backupClassName: 'tenant-backups' } });
+    const noStrategy = await until('no strategy', async () => { const j = await tab.client.get(apiPath(GROUP, 'backupjobs', ns, 'cirros-wrong-class')); return j.status?.phase === 'Failed' && j; });
+    expect(noStrategy.status.message).toBe('BackupClass "tenant-backups" does not bind a strategy for Kind "VMDisk"; see https://cozystack.io/docs/v1/operations/services/backup-classes/');
+    expect(noStrategy.status.conditions).toEqual([expect.objectContaining({ type: 'Ready', status: 'False', reason: 'BackupFailed' })]);
+
+    // golden 03: a VM backup of a customer restores into its child, not into a sibling.
+    const child = 'tenant-check';
+    await tab.client.create(apiPath(GROUP, 'backupjobs', child), { apiVersion: GROUP, kind: 'BackupJob', metadata: { name: 'legacy-1', namespace: child }, spec: { applicationRef: { apiGroup: 'apps.cozystack.io', kind: 'VMInstance', name: 'billing' }, backupClassName: 'tenant-vms' } });
+    await until('child VM backup Succeeded', async () => (await tab.client.get(apiPath(GROUP, 'backupjobs', child, 'legacy-1'))).status?.phase === 'Succeeded', 240_000);
+    const backup = await tab.client.get(apiPath(GROUP, 'backups', child, 'legacy-1'));
+    expect(backup.metadata.finalizers).toContain('backups.cozystack.io/cleanup');
+    const veleroName = backup.spec.driverMetadata['velero.io/backup-name'];
+    expect(veleroName).toMatch(/^tenant-check\.legacy-1-[a-z0-9]{5}$/);
+    await tab.client.create(apiPath(APPS, 'tenants', ns), { apiVersion: APPS, kind: 'Tenant', metadata: { name: 'side', namespace: ns }, spec: {} });
+    await until('sibling namespace', async () => !!(await tab.client.getOr(apiPath('v1', 'namespaces', undefined, 'tenant-side'))), 180_000);
+    await tab.client.create(apiPath(GROUP, 'restorejobs', child), { apiVersion: GROUP, kind: 'RestoreJob', metadata: { name: 'legacy-to-sib', namespace: child }, spec: { backupRef: { name: 'legacy-1' }, options: { targetNamespace: 'tenant-side' } } });
+    const sib = await until('sibling refused', async () => { const j = await tab.client.get(apiPath(GROUP, 'restorejobs', child, 'legacy-to-sib')); return j.status?.phase === 'Failed' && j; });
+    // golden 03: «Failed  target namespace "tenant-c2rec-orders" is not within tenant "tenant-c2rec-acme"; a cross-tenant restore is not allowed»
+    expect(sib.status.message).toBe('target namespace "tenant-side" is not within tenant "tenant-check"; a cross-tenant restore is not allowed');
+
+    // golden 12: «kubectl delete tenant -n tenant-c2rec acme» … «no velero backups of acme left»
+    expect((await tab.client.get(apiPath(VELERO, 'backups', 'cozy-velero', veleroName))).status.phase).toBe('Completed');
+    expect(s3store.list('tenant-backups').some((o) => o.key === `velero/backups/${veleroName}/${veleroName}.tar.gz`)).toBe(true);
+    await tab.client.del(apiPath(APPS, 'tenants', ns, 'check'));
+    await until('child namespace gone', async () => !(await tab.client.getOr(apiPath('v1', 'namespaces', undefined, child))), 300_000);
+    expect(await tab.client.getOr(apiPath(VELERO, 'backups', 'cozy-velero', veleroName))).toBeUndefined();
+    expect(s3store.list('tenant-backups').some((o) => o.key.includes(`/backups/${veleroName}/`))).toBe(false);
+    // The tenant-root VM backup is not touched.
+    expect((await tab.client.get(apiPath(GROUP, 'backups', ns, 'billing-backup'))).status.phase).toBe('Ready');
+  }, 900_000);
 
   it('disabling backup removes chart archive configuration and stops new WAL objects', async () => {
     await tab.client.merge(apiPath(APPS, 'postgreses', ns, 'orders'), { spec: { backup: { enabled: false } } });

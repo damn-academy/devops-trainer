@@ -411,7 +411,8 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
     const key = `${hr.metadata.namespace}/${hr.metadata.name}`;
     const names = definitionsOf(hr.metadata.name).map((d) => d.metadata.name as string);
     if (names.length) await kubectl(['delete', 'applicationdefinitions.cozystack.io', ...names, '--ignore-not-found', '--wait=false']);
-    const objs = (inventories.get(key) ?? []).filter((d) => !keepsResource(d));
+    // Helm leaves the CRDs of a chart's crds/ directory in place on uninstall (the keycloak-operator's).
+    const objs = (inventories.get(key) ?? []).filter((d) => !keepsResource(d) && !/^kind:\s*CustomResourceDefinition\s*$/m.test(d));
     if (objs.length) await kubectl(['delete', '--ignore-not-found', '--wait=false', '-f', '-'], objs.join('\n---\n'));
   };
 

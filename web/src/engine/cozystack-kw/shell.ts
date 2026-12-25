@@ -1030,6 +1030,15 @@ export class CozyShell implements Machine {
       io.err(`Error from server (Forbidden): pods "${pod}" is forbidden: User "${this.identity().user}" cannot create resource "pods/exec" in API group "" in the namespace "${ns}"\n`);
       return 1;
     }
+    // Keycloak's admin CLI inside the Keycloak pod (golden 09): kcadm.sh over the tab's realm model.
+    if (/(^|\/)kcadm\.sh$/.test(args[dash + 1] ?? '') && ns === 'cozy-keycloak' && /^keycloak-\d+$/.test(pod)) {
+      if (!(await this.tab.client.getOr(`/api/v1/namespaces/${ns}/pods/${pod}`))) { io.err(`Error from server (NotFound): pods "${pod}" not found\n`); return 1; }
+      const { kcadm } = await import('./keycloak');
+      const r = kcadm(args.slice(dash + 2), this.identity().user);
+      io.out(r.out);
+      if (r.err) io.err(r.err);
+      return r.code;
+    }
     if (args[dash + 1] !== 'psql') {
       io.err(`error: ${t(bi('в подах этой платформы не работают контейнеры; приглашение открывает только `-- psql` (к Postgres кластера этого пода)', 'the pods of this platform run no containers; only `-- psql` opens a prompt (on the Postgres of the pod\'s cluster)'))}\n`);
       return 1;

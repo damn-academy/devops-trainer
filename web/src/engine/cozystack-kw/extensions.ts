@@ -24,6 +24,7 @@ import './platform-components';
 import './ext';
 import './gitops/flux';
 import './gitops/repository';
+import './keycloak';
 import './net/controller';
 import './net/curl';
 import './obs/access';

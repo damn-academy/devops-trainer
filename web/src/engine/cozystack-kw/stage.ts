@@ -20,7 +20,7 @@ import type { CozyFacts, CozyLab, CozyStepFacts, IdentityId } from './lab-types'
 import type { CozystackTab, Identity } from './platform';
 import type { Recorder } from './record';
 import { prepareLab, type LaidOut } from './prepare';
-import { ASSETS, IDENTITY_LABELS, countOf, kubeSource } from './widget';
+import { ASSETS, countOf, identityLabel, kubeSource } from './widget';
 import { resetButton } from './reset-confirm';
 import './stage.css';
 import { checkpoints, checkpointKey, indexedDBStore, platformScope, readCheckpoint, type PlatformScope } from './state/checkpoint';
@@ -83,6 +83,10 @@ interface Platform {
   /** The terminal's environment from the lab's setup (prepare.ts). */
   env?: Record<string, string>;
   identities: Identity[];
+  /** An identity by id, Keycloak users included (platform.ts findIdentity). */
+  findIdentity: (id: string) => Identity | undefined;
+  /** The identities offered in a lab (platform.ts identitiesFor). */
+  identitiesFor: (labId: string) => Identity[];
   goals: Record<string, [string, number][]>;
   origins: Record<string, string>;
   laidOut?: LaidOut;
@@ -144,7 +148,7 @@ export function ensurePlatform(status: (s: string) => void = () => {}, scope: Pl
       took('platform requested');
       const head = await fetch(`${ASSETS}cozystack-bundle.json`, { method: 'HEAD' }).catch(() => undefined);
       if (!head?.ok || !/json/.test(head.headers.get('content-type') ?? '')) throw new AssetsMissing(t(L.missing));
-      const { bootCozystack, IDENTITIES } = await import('./platform');
+      const { bootCozystack, IDENTITIES, findIdentity, identitiesFor } = await import('./platform');
       const response = await fetch(`${ASSETS}cozystack-bundle.json`);
       if (!response.ok) throw new Error(`Bundle: HTTP ${response.status}`);
       const bundleText = await response.text();
@@ -174,7 +178,7 @@ export function ensurePlatform(status: (s: string) => void = () => {}, scope: Pl
       const saving = checkpoints(tab, key, store);
       const checkpoint: typeof saving = scope === null ? { save: async () => {}, reset: async () => {} } : saving;
       const p: Platform = {
-        tab, record: session.record, identities: IDENTITIES, checkpoint, scope,
+        tab, record: session.record, identities: IDENTITIES, findIdentity, identitiesFor, checkpoint, scope,
         get files() { return session.files; }, set files(v) { session.files = v; },
         get identity() { return session.identity; }, set identity(v) { session.identity = v; },
         get goals() { return session.goals; },
@@ -227,7 +231,7 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
   const toast = h('p.ckl-toast', { role: 'status', 'aria-live': 'polite' });
   let showPanel: (which: 'console' | 'terminal' | 'monitoring') => void = () => {};
 
-  const identity = (): Identity => p!.identities.find((i) => i.id === p!.identity) ?? p!.identities[0];
+  const identity = (): Identity => p!.findIdentity(p!.identity) ?? p!.identities[0];
 
   const renderNodes = (f: CozyFacts) => {
     clear(nodesBar);
@@ -289,8 +293,18 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
       const monitoringBox = h('div.ckl-panel.ckl-monitoring', { 'data-panel': 'monitoring' });
       void import('./obs/panel').then(({ mountMonitoring }) => stops.push(mountMonitoring(monitoringBox, p!.tab, identity)));
       const who = h('select', { id: `ckl-who-${o.lab.id}` }) as HTMLSelectElement;
-      for (const i of p!.identities) who.append(h('option', { value: i.id }, `${i.user} — ${t(IDENTITY_LABELS[i.id] ?? bi(i.id, i.id))}`));
-      who.value = p!.identity;
+      // The list follows the realm: a user put into Keycloak appears at once, a deleted one goes.
+      const fillWho = () => {
+        clear(who);
+        const offered = p!.identitiesFor(o.lab.id);
+        if (!offered.some((i) => i.id === p!.identity)) { const cur = p!.findIdentity(p!.identity); if (cur) offered.push(cur); }
+        for (const i of offered) who.append(h('option', { value: i.id }, identityLabel(i)));
+        who.value = p!.identity;
+      };
+      fillWho();
+      const onIdentities = () => { if (document.activeElement !== who) fillWho(); };
+      window.addEventListener('cozystack-identities', onIdentities);
+      stops.push(() => window.removeEventListener('cozystack-identities', onIdentities));
       contextLabel = h('span.ckl-context', { 'aria-label': t(bi('Контекст Kubernetes', 'Kubernetes context')) }, shell?.contexts.current ?? 'management'); // ru-review
       const tabs = h('div.ckl-tabs', { role: 'tablist' });
       const first = o.lab.panel ?? 'console';

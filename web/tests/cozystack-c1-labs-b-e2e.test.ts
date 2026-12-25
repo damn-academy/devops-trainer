@@ -357,6 +357,9 @@ describe.skipIf(!enabled)('c1.restore-orders', () => {
     expect((await h.run('kubectl delete restorejobs.backups.cozystack.io -n tenant-academy orders-to-future')).code).toBe(0);
     // The final goal: the same backup without a time replays the deletion too.
     h.home.files['latest.yaml'] = 'apiVersion: backups.cozystack.io/v1alpha1\nkind: RestoreJob\nmetadata:\n  name: orders-to-latest\n  namespace: tenant-academy\nspec:\n  backupRef:\n    name: orders-adhoc\n  targetApplicationRef:\n    apiGroup: apps.cozystack.io\n    kind: Postgres\n    name: orders-latest\n';
+    // golden 03: the copy-restore target is ordered first.
+    h.home.files['orders-latest.yaml'] = 'apiVersion: apps.cozystack.io/v1alpha1\nkind: Postgres\nmetadata:\n  name: orders-latest\n  namespace: tenant-academy\nspec:\n  size: 4Gi\n';
+    expect((await h.run('kubectl apply -f orders-latest.yaml')).code).toBe(0);
     expect((await h.run('kubectl apply -f latest.yaml')).code).toBe(0);
     await h.until('latest Succeeded', async () => /^orders-to-latest\s+Succeeded\b/m.test((await h.run('kubectl get restorejobs.backups.cozystack.io -n tenant-academy')).out), 600_000).catch(async (e) => {
       // Where the restore waits: the state barrier's holder and the databases' history.
