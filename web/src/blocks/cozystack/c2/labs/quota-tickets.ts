@@ -110,22 +110,28 @@ export const quotaTickets: CozyLab = {
   ),
   identity: 'vellum-super-admin',
   panel: 'terminal',
-  prepare: [...TREE_FULL, POSTGRES_ORDERS, POSTGRES_REPORTS, POSTGRES_SHOP],
+  prepare: [...TREE_FULL, POSTGRES_ORDERS],
   files: { 'stand.yaml': STAND },
   async setup(s) {
     // The tickets as they arrived: each is set up only while its goal is not reached, so a reopened lab keeps the learner's fix.
+    // The chart's post-install job postgres-<app>-init-job asks for limits.cpu=1 as the preflight job
+    // does (_postgresjobs.tpl), so each database is installed while its tenant has a CPU of room and
+    // the tenant's quota is set back afterwards: then the instances fill it and the next job is refused.
+    const quota = (tenant: string, cpu: string) => s.kubectl(['patch', 'tenants.apps.cozystack.io', '-n', 'tenant-vellum', tenant, '--type=merge', '-p', JSON.stringify({ spec: { resourceQuotas: { cpu } } })]);
     if (!s.reached.includes('reports-upgraded')) {
-      const t0 = await getJson(s, 'tenants.apps.cozystack.io', '-n', 'tenant-vellum', 'analytics');
-      if (cores(t0?.spec?.resourceQuotas?.cpu) !== 2) await s.kubectl(['patch', 'tenants.apps.cozystack.io', '-n', 'tenant-vellum', 'analytics', '--type=merge', '-p', '{"spec":{"resourceQuotas":{"cpu":"2"}}}']);
       const reports = await getJson(s, 'postgreses.apps.cozystack.io', '-n', ANALYTICS_NS, 'reports');
       if (reports?.spec?.resourcesPreset !== 't1.small') {
+        if (!reports) { await quota('analytics', '3'); await createMissing(s, POSTGRES_REPORTS); }
         await untilAppReady(s, 'postgreses', 'reports', ANALYTICS_NS, 600_000);
+        await quota('analytics', '2');
         // The team's own upgrade, which stops on the quota (transcript 10).
         await s.kubectl(['patch', 'postgreses.apps.cozystack.io', '-n', ANALYTICS_NS, 'reports', '--type=merge', '-p', '{"spec":{"resourcesPreset":"t1.small"}}']);
       }
     }
     if (!s.reached.includes('disk-loaded')) {
+      if (!(await getJson(s, 'postgreses.apps.cozystack.io', '-n', NORDLINE, 'shop'))) { await quota('nordline', '7'); await createMissing(s, POSTGRES_SHOP); }
       await untilAppReady(s, 'postgreses', 'shop', NORDLINE, 600_000);
+      if (!(await getJson(s, 'vmdisks.apps.cozystack.io', '-n', NORDLINE, 'legacy'))) await quota('nordline', '6');
       await createMissing(s, VMDISK_LEGACY);
     }
     s.say(t(bi('обращения готовы', 'the tickets are ready')));
