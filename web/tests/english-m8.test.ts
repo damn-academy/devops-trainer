@@ -9,11 +9,13 @@ import { join } from 'node:path';
 import { setLang, t } from '../src/core/i18n';
 import { isQuizCheck } from '../src/app/status';
 import { AUDIO } from '../src/blocks/en-b1/data';
-import { DIALOGUE_M8, LET_BARE, LIKE_ING, PREP_ING, REMEMBER_ING, REVIEW_SCENARIO, STOP_ING, TO_PLAN, WEEKEND_SCENARIO, WRITE_CHECK_M8, WRITE_LIKES } from '../src/blocks/en-b1/data-m8';
+import { DIALOGUE_M8, PHRASAL_SENTENCES_M8, LET_BARE, LIKE_ING, PREP_ING, REMEMBER_ING, REVIEW_SCENARIO, STOP_ING, TO_PLAN, WEEKEND_SCENARIO, WRITE_CHECK_M8, WRITE_LIKES } from '../src/blocks/en-b1/data-m8';
 import { LESSONS_M8, MODULE8_EXAM } from '../src/blocks/en-b1/lessons-m8';
 import { AIM, aimScene, aimSentence, runAim, type AimPattern } from '../src/blocks/en-b1/aim';
 import { QUIZ_RU_M8 } from '../src/blocks/en-b1/quiz-ru';
 import { STORY_RU } from '../src/blocks/en-b1/stories-ru';
+import { onTopic } from '../src/engine/lang/dialogue';
+import { onScenarioTopic } from '../src/engine/trainers/scenario';
 import { checkGap, checkReply, gapMiss, gradeDictation, replyText, sameLemma } from '../src/engine/lang/grade';
 import { patternSlip } from '../src/engine/lang/patterns';
 import { checkWrite } from '../src/engine/lang/write';
@@ -298,4 +300,12 @@ describe('module 8 review fixes of the interactives round', () => {
     expect(kinds('I am moving.', 'I am movin.')).toContain('form');
     expect(sameLemma('see', 'seeing')).toBe(true);
   });
+  it('accepts each model line of the year review as on topic, and gives every phrasal sentence one gap', () => {
+    for (const l of DIALOGUE_M8) if (l.keys?.length) expect(onTopic(l.text, l.keys), l.clip).toBe(true);
+    for (const x of PHRASAL_SENTENCES_M8) expect(x.text.split('___').length - 1, x.text).toBe(1);
+  });
+  it('takes a plan with to in the weekend role play as on topic', () => {
+    expect(onScenarioTopic('I want to go to Lisbon.', WEEKEND_SCENARIO.topic!)).toBe(true);
+  });
 });
+

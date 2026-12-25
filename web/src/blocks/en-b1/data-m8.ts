@@ -72,7 +72,7 @@ export const PHRASAL_SENTENCES_M8: { text: string; answers: string[] }[] = [
   { text: 'My sister ___ running last year, and now she runs every morning.', answers: ['got into'] },
   { text: 'The doctor told me to ___ coffee: no more than two cups a day.', answers: ['cut down on'] },
   { text: 'We made a plan for the weekend, and we should ___ it.', answers: ['stick to'] },
-  { text: 'A new climbing wall has opened in town. Shall we go and ___ it on Saturday?', answers: ['try out'] },
+  { text: 'A climbing wall has just opened in town. Shall we go and ___ the new wall on Saturday?', answers: ['try out'] },
 ];
 
 // Meaning units of the learner's replies: grammar patterns over the reply
@@ -115,7 +115,7 @@ export const DIALOGUE_M8: DialogueLine[] = [
     u('предлог и форма на -ing (thinking about taking)', 'a preposition with -ing (thinking about taking)', [PREP_ING]),
   ] },
   { clip: 'dlg-m8-07', speaker: 'marta', text: 'Good idea. Would you mind leading the work on the spring catalogue too?' },
-  { clip: 'dlg-m8-08', speaker: 'george', text: 'Not at all. I’m looking forward to working on it.', keys: ['spring', 'catalogue', 'leading'], units: [
+  { clip: 'dlg-m8-08', speaker: 'george', text: 'Not at all. I’m looking forward to working on it.', keys: ['forward', 'working'], units: [
     u('look forward to + -ing (looking forward to working)', 'look forward to + -ing (looking forward to working)', [PREP_ING]),
   ] },
   { clip: 'dlg-m8-09', speaker: 'marta', text: 'Great. Oh, and remember to send me your holiday dates.' },
@@ -164,7 +164,7 @@ export const REVIEW_SCENARIO: Scenario = {
 export const WEEKEND_SCENARIO: Scenario = {
   id: 'en-b1.weekend-away',
   // Without an AI, pasted replies count only when they are about this situation (scenario.ts onScenarioTopic).
-  topic: ['Sam', 'weekend', 'february', 'hotel', 'spa', 'hiking', 'walk', 'walking', 'mountains', 'hills', 'museum', 'museums', 'city', 'train', 'car', 'cook', 'cooking', 'swim', 'swimming', 'book', 'room', 'money', 'rain', 'cold', 'trip', 'beach', 'lake', 'cabin'],
+  topic: ['Sam', 'weekend', 'february', 'go', 'going', 'visit', 'travel', 'away', 'stay', 'staying', 'idea', 'plan', 'place', 'town', 'sea', 'lake', 'ski', 'skiing', 'friends', 'relax', 'relaxing', 'sleep', 'see', 'seeing', 'eat', 'food', 'restaurant', 'hotel', 'spa', 'hiking', 'walk', 'walking', 'mountains', 'hills', 'museum', 'museums', 'city', 'train', 'car', 'cook', 'cooking', 'swim', 'swimming', 'book', 'room', 'money', 'rain', 'cold', 'trip', 'beach', 'lake', 'cabin'],
   title: bi('Выходные за городом', 'A weekend away'),
   task: bi('Ваш друг Сэм хочет вместе уехать на выходные в феврале и предлагает варианты: отель со спа, поход в горы или город с музеями. Скажите, что вам нравится делать, а чего вы терпеть не можете, предложите что-нибудь сами (How about going…?) и договоритесь о плане. В конце скажите, чего вы ждёте с нетерпением. Вам понадобятся глаголы с формой на -ing (enjoy, love, can’t stand, don’t mind), глаголы с to (want, would like, decide) и look forward to с формой на -ing.', 'Your friend Sam wants the two of you to go away for a weekend in February and suggests a spa hotel, hiking in the mountains or a city with museums. Say what you enjoy doing and what you can’t stand, suggest something yourself (How about going…?) and agree on a plan. At the end, say what you are looking forward to. You will need verbs with -ing (enjoy, love, can’t stand, don’t mind), verbs with to (want, would like, decide) and look forward to with -ing.'),
   character: 'Sam, the learner’s energetic friend in their thirties, who loves outdoor sports and gets excited about plans.',
