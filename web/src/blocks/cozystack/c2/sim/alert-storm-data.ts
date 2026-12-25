@@ -7,7 +7,7 @@
 // lab). 209 HelmReleaseSuspended warnings dominate it: 207 of them are for
 // HelmReleases in tenant namespaces, 2 in platform namespaces.
 //
-// The storm: thirty alerts that go firing within nine minutes of one night
+// The storm: thirty alerts that start firing within nine minutes of one night
 // on Vellum's platform, behind which stand three causes:
 //  - node: the node srv3 (10.0.0.13, one of the three nodes that carry the
 //    OVN databases) loses its connections to the other members of the OVN
@@ -70,7 +70,7 @@ export function render(tpl: string, labels: Record<string, string>, value?: numb
 export interface StormAlert {
   id: string;
   rule: string;
-  /** When the alert went firing, UTC. */
+  /** When the alert started firing, UTC. */
   at: string;
   labels: Record<string, string>;
   value?: number;
@@ -96,7 +96,7 @@ const target = (id: string, at: string, job: string, namespace: string) => node(
 const hr = (id: string, at: string, exported_namespace: string, name: string, accept: Action[] = ['consequence']) => pkg(id, 'HelmReleaseNotReady', at, { exported_namespace, name, service: 'fluxcd' }, accept);
 
 /**
- * The thirty alerts in the order they went firing. The node srv3 lost its OVN
+ * The thirty alerts in the order they started firing. The node srv3 lost its OVN
  * connections at 03:07:40: the 2m rules fire from 03:09:40, the 5m rules from
  * 03:12:40, the 10m rules from 03:17:40. Keycloak's pods crash-loop from
  * 02:56, its HelmRelease failed at 03:07 and the HelmReleases behind it went
