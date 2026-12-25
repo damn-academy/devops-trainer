@@ -288,3 +288,23 @@ describe('module 9', () => {
     expect(t(WRITE_FIX.brief)).not.toMatch(/[А-Яа-яЁё]/);
   });
 });
+
+describe('module 9 review round fixes', () => {
+  it('names every set phrase with the in one sentence', () => {
+    expect(articleSlip('I come to work by the bus, but my wife gets here by the car.')).toEqual({ kind: 'articleFixed', phrase: 'by the bus … by the car' });
+  });
+  it('checks the noun after bring and take', () => {
+    expect(articleSlip('Please bring laptop on Monday.')?.kind).toBe('articleMissing');
+  });
+  it('does not take a bare "no" for no article', () => {
+    expect(checkGap('no', '–', ['-', '—', '0', 'x', 'no article', 'nothing', 'none'])).toBe('wrong');
+  });
+  it('gives every phrasal sentence of the module one blank', async () => {
+    const { PHRASAL_SENTENCES_M9 } = await import('../src/blocks/en-b1/data-m9');
+    for (const x of PHRASAL_SENTENCES_M9) expect(x.text.split('___').length, x.text).toBe(2);
+  });
+  it('puts nothing particular in the listener’s head after a request for advice', () => {
+    const said = runMinds({ case: 'stuff', setting: 'work' }, new Set()).find((f) => f.id === 'said')!;
+    expect(said.state.heard).toEqual([]);
+  });
+});

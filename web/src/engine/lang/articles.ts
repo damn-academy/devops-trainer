@@ -54,12 +54,15 @@ export function articleSlip(reply: string): ArticleSlip | null {
     const un = st.match(new RegExp(String.raw`\b(?:a|an)\s+${MOD}(?:${words(UNCOUNT)})${FOLLOW}`));
     if (un) return { kind: 'articleUncount', phrase: clean(un[0]) };
     // "Go to the bed", "I go to the work", "by the bus", "have the breakfast": the set phrases of places, transport and meals.
-    const fixed = st.match(/\b(?:go|goes|went|going|gone|come|comes|came|coming|get|gets|got|getting)\s+to\s+the\s+(?:bed|work|home)(?=\s*(?:[.,!?;:]|$)|\s+(?:but|at|by|on|in|early|late|now|today|tonight|after|before|until|so|because|again|for|with|every|last|yesterday|then)\b)/)
-      ?? st.match(/\b(?:at|from)\s+the\s+(?:work|home)(?=\s*(?:[.,!?;:]|$)|\s+(?:and|but|today|every|on|in|at|until|so|because|now|yet|all|late|early|again|tonight)\b)/)
-      ?? st.match(/(?<=\b(?:go|goes|went|going|come|comes|came|travel|travels|travelled|traveled|get|gets|got)\s+(?:\w+\s+){0,2}?)by\s+the\s+(?:bus|train|car|bike|taxi|plane|tram|underground|metro)(?=\s*(?:[.,!?;:]|$)|\s+(?:and|but|because|to|every|in|on|at|from|so|today|now)\b)/)
-      ?? st.match(/\b(?:have|has|had|having|eat|eats|ate|eating)\s+the\s+(?:breakfast|lunch|dinner|supper)(?=\s*(?:[.,!?;:]|$)|\s+(?:together|every|early|late|today|now|so|because)\b|\s+at\s+(?:one|two|twelve|noon|\d))/)
-      ?? st.match(/\b(?:play|plays|played|playing)\s+the\s+(?:football|tennis|chess|basketball|volleyball|golf|hockey|cricket|rugby)\b/);
-    if (fixed) return { kind: 'articleFixed', phrase: clean(fixed[0]) };
+    // Every such phrase of the sentence is named, so "by the bus" does not hide "by the car" after it.
+    const fixed = [
+      /\b(?:go|goes|went|going|gone|come|comes|came|coming|get|gets|got|getting)\s+to\s+the\s+(?:bed|work|home)(?=\s*(?:[.,!?;:]|$)|\s+(?:but|at|by|on|in|early|late|now|today|tonight|after|before|until|so|because|again|for|with|every|last|yesterday|then)\b)/g,
+      /\b(?:at|from)\s+the\s+(?:work|home)(?=\s*(?:[.,!?;:]|$)|\s+(?:and|but|today|every|on|in|at|until|so|because|now|yet|all|late|early|again|tonight)\b)/g,
+      /(?<=\b(?:go|goes|went|going|come|comes|came|travel|travels|travelled|traveled|get|gets|got)\s+(?:\w+\s+){0,2}?)by\s+the\s+(?:bus|train|car|bike|taxi|plane|tram|underground|metro)(?=\s*(?:[.,!?;:]|$)|\s+(?:and|but|because|to|every|in|on|at|from|so|today|now)\b)/g,
+      /\b(?:have|has|had|having|eat|eats|ate|eating)\s+the\s+(?:breakfast|lunch|dinner|supper)(?=\s*(?:[.,!?;:]|$)|\s+(?:together|every|early|late|today|now|so|because)\b|\s+at\s+(?:one|two|twelve|noon|\d))/g,
+      /\b(?:play|plays|played|playing)\s+the\s+(?:football|tennis|chess|basketball|volleyball|golf|hockey|cricket|rugby)\b/g,
+    ].flatMap((re) => [...st.matchAll(re)]).sort((a, b) => (a.index ?? 0) - (b.index ?? 0)).map((m) => clean(m[0]));
+    if (fixed.length) return { kind: 'articleFixed', phrase: [...new Set(fixed)].join(' … ') };
     // "The life is strange", "I love the nature": things in general take no article. "The nature of the job" is specific.
     const general = st.match(/^\s*the\s+(?:life|nature|society|happiness|love)\s+(?:is|are|was|can|has|makes|gives|changes|goes)\b/)
       ?? st.match(/\bthe\s+nature(?=\s*(?:[.,!?;:]|$)|\s+(?:and|but|is|was|are|in|here|there|around|so|because|very|too|more|a\s+lot)\b)/);

@@ -269,7 +269,7 @@ const asks: Ask[] = [
   },
   {
     id: 'place-zero',
-    prompt: bi('Посмотрите, зачем человек идёт в это место. Что встанет перед словом, которое называет место?', 'Look at why the person goes to this place. What goes before the word for the place?'),
+    prompt: bi('Сначала первая фраза: человек идёт в это место ради того, для чего оно существует (Мия едет в школу учиться, Лео ложится спать). Что встанет перед словом, которое называет место, в этой фразе?', 'First the first sentence: someone goes to this place for what it is for (Mia goes to school to learn, Leo goes to bed to sleep). What goes before the word for the place in this sentence?'),
     options: [
       { id: 'the', text: bi('the', 'the') },
       { id: 'a', text: bi('a', 'a') },
