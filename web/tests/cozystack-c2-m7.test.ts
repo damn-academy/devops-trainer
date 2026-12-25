@@ -10,6 +10,7 @@ import { M7_CONCEPTS, M7_LESSONS, M7_MODULE, M7_QUIZ } from '../src/blocks/cozys
 import { C2_SIM_LABS } from '../src/blocks/cozystack/c2/sim';
 import { ALERT_STORM, STORM_PARTS, actionsRight, backgroundSet, emptyStorm, groupsRight, journalMissing, placesRight, type StormFacts, type StormState } from '../src/blocks/cozystack/c2/sim/alert-storm';
 import { BACKGROUND, CAUSE_PLACE, MUST_BE_BACKGROUND, NODES, RULES, STORM, render } from '../src/blocks/cozystack/c2/sim/alert-storm-data';
+import { lintRuStyle } from '../scripts/lint-ru-style.mjs';
 import { checkCourseModule } from './cozystack-c1-shape';
 import { C2_SHAPE } from './cozystack-c2-shape';
 
@@ -144,4 +145,11 @@ describe('the alert storm model', () => {
     expect(journalMissing('srv3 keycloak').length).toBeGreaterThan(0);
     expect(journalMissing('').map((m) => m.en).join(' ')).toMatch(/srv3.*keycloak.*pilot.*administrator/s);
   });
+});
+
+it('writes the simulator lab texts in plain Russian', () => {
+  const texts = [ALERT_STORM.title.ru, ALERT_STORM.intro.ru, ALERT_STORM.note.ru, ...STORM_PARTS.flatMap((p) => [p.title.ru, ...p.body.map((b) => b.ru), ...p.goals.flatMap((g) => [g.text.ru, g.hint.ru])])];
+  const findings = texts.flatMap((ru) => lintRuStyle(ru.replace(/`[^`]*`/g, 'код')).map((x: { rules: string[]; sentence: string }) => `[${x.rules.join(',')}] ${x.sentence}`));
+  expect(findings).toEqual([]);
+  for (const ru of texts) expect(ru).not.toMatch(/молча|против|плоскост|сервер API|планировщик|выпуск|\bеще\b|\bвсе равно\b/);
 });

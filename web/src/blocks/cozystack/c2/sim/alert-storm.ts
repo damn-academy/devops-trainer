@@ -413,8 +413,8 @@ export const ALERT_STORM: SimLab<StormFacts> = {
   id: ALERT_STORM_ID,
   title: bi('Шторм оповещений', 'An alert storm'),
   intro: bi(
-    'Ночью за девять минут на платформе «Веллума» загорелось тридцать новых оповещений поверх двухсот с лишним старых. Вы отделяете фон, раскладываете новые оповещения по причинам, назначаете каждому действие и пишете запись в журнал дежурства. Правила и тексты оповещений взяты из Cozystack 1.8.0, а фон — из списка настоящей долго работающей платформы.',
-    'One night, within nine minutes, thirty new alerts went firing on Vellum’s platform on top of more than two hundred old ones. You set the background aside, sort the new alerts by cause, give each an action and write a shift log entry. The rules and alert texts come from Cozystack 1.8.0, and the background comes from the list of a real long-running platform.',
+    'Ночью за девять минут на платформе «Веллума» загорелось тридцать новых оповещений поверх двухсот семидесяти восьми старых. Вы отделяете фон, раскладываете новые оповещения по причинам, назначаете каждому действие и пишете запись в журнал дежурства. Правила и тексты оповещений взяты из Cozystack 1.8.0, а фон — из списка настоящей долго работающей платформы.',
+    'One night, within nine minutes, thirty new alerts went firing on Vellum’s platform on top of two hundred and seventy-eight old ones. You set the background aside, sort the new alerts by cause, give each an action and write a shift log entry. The rules and alert texts come from Cozystack 1.8.0, and the background comes from the list of a real long-running platform.',
   ),
   note: bi('Это модель Alerta, а не работающий мониторинг, поэтому лабораторная идёт и на телефоне. Ваша раскладка сохраняется в браузере, и после перезагрузки вы продолжите с того же места.', 'This is a model of Alerta, not running monitoring, so the lab works on a phone as well. Your sorting is saved in the browser, and after a reload you continue where you stopped.'),
   parts: STORM_PARTS,
