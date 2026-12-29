@@ -8,6 +8,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { expect } from 'vitest';
 import { C1_LABS } from '../src/blocks/cozystack/c1/labs';
+import { C2_LABS } from '../src/blocks/cozystack/c2/labs';
 import type { Bundle } from '../src/engine/cozystack-kw/helm';
 import type { CozyFacts, CozyLab, CozyStepFacts, IdentityId } from '../src/engine/cozystack-kw/lab-types';
 import type { CozystackTab, Identity } from '../src/engine/cozystack-kw/platform';
@@ -171,7 +172,7 @@ export function harness(label: string): Harness {
   h.facts = () => collect(h.tab, h.record);
 
   h.start = async (id) => {
-    const lab = C1_LABS[id];
+    const lab = C1_LABS[id] ?? C2_LABS[id];
     expect(lab, id).toBeTruthy();
     await prepareLab(h.home, lab, (s) => log.push(`prepare ${id}: ${s}`));
     return lab;

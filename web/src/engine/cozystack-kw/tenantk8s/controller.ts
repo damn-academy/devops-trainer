@@ -111,9 +111,12 @@ export function startTenantClusters(env: EmulatorEnv) {
       let running = 0;
       const count = poolSize(md);
       // CAPI v1.14 (capi-providers-core appVersion): the MachineSet is named <MachineDeployment>-<5 random>, a new one
-      // per template (the KubevirtMachineTemplate name carries nodegroup.yaml's content hash), and each Machine
-      // (and its KubevirtMachine, VM and Node) {{ .machineSet.name }}-{{ .random }}. Stable pseudo-random suffixes here.
-      const machineSet = `${md.metadata.name}-${capiRandom(String(ref.name))}`;
+      // per machine template (the KubevirtMachineTemplate name carries nodegroup.yaml's content hash, and
+      // spec.template.spec.version is part of the template too: golden 04, the v1.34 → v1.35 pool upgrade replaced
+      // MachineSet x6br2 by s8zkw), and each Machine (and its KubevirtMachine, VM and Node)
+      // {{ .machineSet.name }}-{{ .random }}. Stable pseudo-random suffixes here.
+      const msVersion = md.spec.template.spec.version;
+      const machineSet = `${md.metadata.name}-${capiRandom(msVersion ? `${ref.name}/${msVersion}` : String(ref.name))}`;
       const names = Array.from({ length: count }, (_, i) => `${machineSet}-${capiRandom(`${machineSet}/${i}`)}`);
       const existingVMs: Obj[] = (await env.client.get(apiPath('kubevirt.io/v1', 'virtualmachines', ns))).items.filter((v: Obj) => v.metadata.ownerReferences?.some((r: Obj) => r.uid === md.metadata.uid));
       const obsolete = existingVMs.filter((v) => !names.includes(v.metadata.name));
