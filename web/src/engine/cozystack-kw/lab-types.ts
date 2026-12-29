@@ -354,8 +354,6 @@ export interface CozyFacts {
   backupJobs?: { namespace: string; name: string; kind: string; app: string; backupClassName: string; phase: string; plan: string; reason?: string }[];
   plans?: { namespace: string; name: string; kind: string; app: string; backupClassName: string; scheduleType: string; cron: string }[];
   restoreJobs?: { namespace: string; name: string; backup: string; target: string; recoveryTime: string; phase: string; targetNamespace?: string; reason?: string; message?: string }[];
-  /** C2: the users of the Keycloak realm cozy with their groups (keycloak.ts) and who made each of them. */
-  identities?: { realm: string; username: string; enabled: boolean; groups: string[]; by: string }[];
 
   /** RedisFailovers: the current primary pod and the pods that were primary before it, oldest first. */
   redis?: { ns: string; name: string; master: string; history: string[] }[];
