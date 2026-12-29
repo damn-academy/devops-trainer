@@ -34,6 +34,7 @@ const T = {
   save: bi('Сохранить и проверить', 'Save and check'),
   checking: bi('Проверяю: короткий вопрос «ответь одним словом»…', 'Checking: a short “reply with one word” question…'),
   ok: bi('Работает: ответ «{text}» за {ms} мс{stream}.', 'Works: the answer “{text}” in {ms} ms{stream}.'),
+  okThinking: bi('Работает: модель ответила за {ms} мс. Она сначала рассуждает и только потом пишет ответ, поэтому ответы наставника будут приходить с задержкой.', 'Works: the model answered in {ms} ms. It reasons first and only then writes the answer, so the tutor’s answers will come with a delay.'),
   streamOk: bi(', ответ приходит по частям', ', the answer streams in parts'),
   streamNo: bi(', но целиком, без потока', ', but in one piece, without streaming'),
   forget: bi('Отключить и удалить ключ', 'Disconnect and delete the key'),
@@ -133,7 +134,8 @@ export function mountAiSettings(el: HTMLElement): Mounted {
       status.append(h('p.small.muted', {}, t(T.checking)));
       const r = await ai().test();
       clear(status);
-      if (r.ok) status.append(h('p.ai-ok', {}, h('span.st-icon.ok', { 'aria-hidden': 'true' }, '✓'), t(fmt(T.ok, { text: r.text.slice(0, 30), ms: r.firstMs ?? r.ms, stream: t(r.streamed ? T.streamOk : T.streamNo) }))));
+      if (r.ok && r.thinking) status.append(h('p.ai-ok', {}, h('span.st-icon.ok', { 'aria-hidden': 'true' }, '✓'), t(fmt(T.okThinking, { ms: r.firstMs ?? r.ms }))));
+      else if (r.ok) status.append(h('p.ai-ok', {}, h('span.st-icon.ok', { 'aria-hidden': 'true' }, '✓'), t(fmt(T.ok, { text: r.text.slice(0, 30), ms: r.firstMs ?? r.ms, stream: t(r.streamed ? T.streamOk : T.streamNo) }))));
       else status.append(h('p.ai-err', {}, h('span.st-icon.err', { 'aria-hidden': 'true' }, '⨯'), t(ERRORS[r.error ?? 'other']), r.detail && r.error === 'other' ? h('span.small.muted', {}, ` ${r.detail.slice(0, 160)}`) : null));
     };
     const saveBtn = h('button.btn.primary', { type: 'button' }, t(T.save));
