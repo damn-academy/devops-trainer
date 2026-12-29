@@ -6,12 +6,16 @@
 // cross-tenant restore is not allowed» (03;
 // internal/backupcontroller/velerostrategy_controller.go:653–668); a restore
 // into the same namespace under another name refused for Velero
-// (:670–677), renaming implemented only for VMInstance (:679–).
+// (:670–677), renaming implemented only for VMInstance (:679–). The restored
+// machine starts at once with the original's disk (03: Running 115 s after
+// the restore); runStrategy Halted is a VMInstance value
+// (packages/apps/vm-instance/values.yaml:55–63).
 // On the reference platform c2rec was Vellum and acme was Nordline.
 
 import { bi } from '../../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../../core/types';
 import { BLOCK, VERIFIED, figure, mcq, options, quiz, S, src, summary, text } from '../shared';
+import { OPS } from '../sources-ops';
 
 export const OTHER_TENANT_QUIZ: QuizItem[] = [
   mcq(
@@ -26,11 +30,11 @@ export const OTHER_TENANT_QUIZ: QuizItem[] = [
   ),
   mcq(
     'cozy.q.c2-other-copy',
-    bi('Машина `legacy` восстановлена в `tenant-vellum-nordline-dev` рядом с работающим оригиналом. Что верно о копии?', 'The machine `legacy` is restored into `tenant-vellum-nordline-dev` next to the running original. What is true about the copy?'),
+    bi('Машина `legacy` восстановлена из копии в `tenant-vellum-nordline-dev` рядом с работающим оригиналом. Что верно о восстановленной машине?', 'The machine `legacy` is restored from a backup into `tenant-vellum-nordline-dev` next to the running original. What is true about the restored machine?'),
     options(
-      [bi('У неё новый адрес, и она занимает квоту `dev`', 'It has a new address and takes the quota of `dev`'), bi('На эталонной платформе копия получила другой IP, а квота дочернего тенанта показала её поды, процессор и память.', 'On the reference platform the copy got a different IP, and the child tenant’s quota showed its pods, CPU and memory.')],
-      [bi('Она получила адрес оригинала, а оригинал остановлен', 'It got the original’s address, and the original was stopped'), bi('Оригинал продолжил работать, а у копии свой адрес.', 'The original kept running, and the copy has its own address.')],
-      [bi('Она занимает квоту родительского тенанта', 'It takes the parent tenant’s quota'), bi('Копия находится в пространстве имён `dev` и считается в его квоте.', 'The copy is in the namespace of `dev` and counts against its quota.')],
+      [bi('У неё новый адрес, и она занимает квоту `dev`', 'It has a new address and takes the quota of `dev`'), bi('На эталонной платформе восстановленная машина получила другой IP, а квота дочернего тенанта показала её поды, процессор и память.', 'On the reference platform the restored machine got a different IP, and the child tenant’s quota showed its pods, CPU and memory.')],
+      [bi('Она получила адрес оригинала, а оригинал остановлен', 'It got the original’s address, and the original was stopped'), bi('Оригинал продолжил работать, а у восстановленной машины свой адрес.', 'The original kept running, and the restored machine has its own address.')],
+      [bi('Она занимает квоту родительского тенанта', 'It takes the parent tenant’s quota'), bi('Восстановленная машина находится в пространстве имён `dev` и считается в его квоте.', 'The restored machine is in the namespace of `dev` and counts against its quota.')],
     ),
     ['cozy.tenant-restore-boundary', 'cozy.velero'],
   ),
@@ -87,12 +91,12 @@ export const restoreOtherTenant: Lesson = {
   tier: 'core',
   minutes: 20,
   verifiedVersion: VERIFIED,
-  sources: src([S.veleroStrategy, S.restoreJobTypes, S.backupDocs]),
+  sources: src([S.veleroStrategy, S.restoreJobTypes, S.backupDocs, OPS.vmInstanceValues]),
   sections: [
     text(
       'hook',
-      'Администратор Nordline просит копию старой машины `legacy` в тенанте `dev`, чтобы проверить на ней обновление, не трогая работающую. Заодно он спрашивает, нельзя ли отдать такую же копию соседней команде «Заказы». Ответ на оба вопроса даёт [[cozy.tenant-restore-boundary|граница тенанта]], которую держит стратегия Velero.',
-      'Nordline’s administrator asks for a copy of the old machine `legacy` in the tenant `dev`, to test an upgrade on it without touching the running one. He also asks whether the same copy could be given to the neighbouring Orders team. Both questions are answered by the [[cozy.tenant-restore-boundary|tenant boundary]] that the Velero strategy keeps.',
+      'Администратор Nordline просит копию старой машины `legacy` в тенанте `dev`, чтобы проверить на ней обновление, не трогая работающую. Заодно он спрашивает, нельзя ли отдать такую же копию соседней команде «Заказы». Ответ на оба вопроса даёт [[cozy.tenant-restore-boundary|граница тенанта]], которую держит стратегия Velero. На эталонной платформе «Веллум» назывался `c2rec`, а Nordline — `acme`, поэтому в выводах ниже пространство имён Nordline называется `tenant-c2rec-acme`, его тенант `dev` — `tenant-c2rec-acme-dev`, а «Заказы» — `tenant-c2rec-orders`.',
+      'Nordline’s administrator asks for a copy of the old machine `legacy` in the tenant `dev`, to test an upgrade on it without touching the running one. He also asks whether the same copy could be given to the neighbouring Orders team. Both questions are answered by the [[cozy.tenant-restore-boundary|tenant boundary]] that the Velero strategy keeps. On the reference platform Vellum was called `c2rec` and Nordline `acme`, so in the outputs below Nordline’s namespace is called `tenant-c2rec-acme`, its tenant `dev` is `tenant-c2rec-acme-dev`, and Orders is `tenant-c2rec-orders`.',
       'hook',
     ),
     text(
@@ -102,6 +106,11 @@ export const restoreOtherTenant: Lesson = {
     ),
     figure('dev-out', DEV),
     quiz('check-dev', 'cozy.q.c2-other-copy'),
+    text(
+      'twin',
+      'Восстановленная машина становится двойником оригинала. У неё тот же диск, а значит, те же учётные записи, ключи SSH, пароли к внешним базам и задания по расписанию, и работать она начинает сразу после восстановления. Она может писать в те же очереди и базы и отправлять те же письма, что и оригинал. Поэтому клиенту заранее говорят, что машина в `dev` работает с теми же учётными данными. Если она не должна касаться внешних систем, её останавливают сразу после восстановления, задав восстановленному VMInstance `runStrategy: Halted`, и запускают снова только после того, как клиент поменял в ней то, что делает её двойником.',
+      'The restored machine is a twin of the original. It has the same disk, and so the same accounts, SSH keys, passwords to external databases and scheduled jobs, and it starts working right after the restore. It can write into the same queues and databases and send the same emails as the original. So the customer is told in advance that the machine in `dev` runs with the same credentials. If it must not touch external systems, it is stopped right after the restore by setting `runStrategy: Halted` on the restored VMInstance, and started again only after the customer has changed in it whatever makes it a twin.',
+    ),
     text(
       'sibling',
       'Сам Velero восстанавливает объекты с правами всего кластера, поэтому стратегия проверяет, что целевое пространство имён принадлежит тому же тенанту или его потомку. Соседний тенант этой проверки не проходит, как и родительский или системный, и RestoreJob завершается отказом, хотя API-сервер его принял:',
