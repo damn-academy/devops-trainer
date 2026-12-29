@@ -101,10 +101,10 @@ describe('the course exam', () => {
 
   it('draws every quiz item from the questions written for the exam', () => {
     for (const p of Object.values(QUIZ_POOLS)) {
-      expect(p.ids.length).toBe(2);
+      expect(p.ids.length).toBe(3);
       for (const id of p.ids) expect(id.startsWith('cozy.q.c2-exam-'), id).toBe(true);
     }
-    expect(C2_EXAM.tasks.filter((t) => t.kind === 'quiz')).toHaveLength(16);
+    expect(C2_EXAM.tasks.filter((t) => t.kind === 'quiz')).toHaveLength(24);
   });
 
   it('fails without a critical task even with every other point', () => {
@@ -170,6 +170,11 @@ describe('the capstone goals', () => {
     expect(treeBuilt(c)).toBe(false);
     c.tenants[1] = tenant(`${LOGISTICS}-routing`, LOGISTICS, { cpu: '2', memory: '4Gi', storage: '20Gi', pods: '10' });
     expect(treeBuilt(c)).toBe(true);
+    // r06 ЗАД-3/1: memory and storage are part of the quota asked.
+    c.tenants[0] = tenant(`${LOGISTICS}-warehouse`, LOGISTICS, { cpu: '4', memory: '4Gi', storage: '40Gi' });
+    expect(treeBuilt(c)).toBe(false);
+    c.tenants[0] = tenant(`${LOGISTICS}-warehouse`, LOGISTICS, { cpu: '4', memory: '8Gi', storage: '400Gi' });
+    expect(treeBuilt(c)).toBe(false);
     c.tenants[0] = tenant('tenant-vellum-warehouse', 'tenant-vellum', { cpu: '4' });
     expect(treeBuilt(c)).toBe(false);
   });
@@ -196,15 +201,28 @@ describe('the capstone goals', () => {
     expect(firstCopy(c)).toBe(true);
   });
 
-  it('accepts the handover note only with every key point', () => {
+  it('accepts the handover note only with every key point tied to its value', () => {
     resetFields();
     const partial = 'Сделал тенанты warehouse (4 CPU) и routing (2 CPU), доступ irina, mark, leo, kemal.';
     expect(submit(NOTE_KEY, NOTE_SPEC, partial, null)).toBe(false);
+    // r06 ЗАД-11/1: the refusal names the topic, never the line to paste.
     const said = (NOTE_SPEC.wrong as (v: string, f: null) => { ru: string })(partial, null).ru;
-    expect(said).toMatch(/cozy-default/);
-    const full = `${partial} База ledger копируется каждую ночь в 23:00 UTC в классе cozy-default. Кластер routes обновлён до v1.35. Узел srv2 возвращён в работу.`;
+    expect(said).toMatch(/копируется база/);
+    expect(said).not.toMatch(/cozy-default|23:00/);
+    const people = 'Доступ: irina admin всей Логистики, mark admin склада, leo use, kemal admin только в routing.';
+    const rest = 'Кластер routes обновлён до v1.35. Узел srv2 возвращён в работу.';
+    const full = `Сделал тенанты warehouse (4 CPU) и routing (2 CPU). ${people} База ledger копируется каждую ночь в 23:00 UTC в классе cozy-default. ${rest}`;
     expect(submit(NOTE_KEY, NOTE_SPEC, full, null)).toBe(true);
     expect(filled(NOTE_KEY)).toBe(true);
+    resetFields();
+    // A bare 02:00 is not the time of the plan; with its zone it is.
+    expect(submit(NOTE_KEY, NOTE_SPEC, full.replace('23:00 UTC', '02:00'), null)).toBe(false);
+    expect(submit(NOTE_KEY, NOTE_SPEC, full.replace('23:00 UTC', '02:00 по UTC+3'), null)).toBe(true);
+    resetFields();
+    // Numbers and names without what they belong to do not count.
+    expect(submit(NOTE_KEY, NOTE_SPEC, full.replace('Сделал тенанты warehouse (4 CPU) и routing (2 CPU).', 'Сделал тенанты warehouse и routing. Квоты 4 и 2.'), null)).toBe(false);
+    expect(submit(NOTE_KEY, NOTE_SPEC, full.replace('Узел srv2 возвращён в работу.', 'Про srv2 не забыть.'), null)).toBe(false);
+    expect(submit(NOTE_KEY, NOTE_SPEC, full.replace(people, 'Доступ получили irina, mark, leo, kemal.'), null)).toBe(false);
     resetFields();
   });
 });
