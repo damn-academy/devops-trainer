@@ -333,6 +333,9 @@ export function checkGap(typed: string, answer: string, variants: readonly strin
     return wa.join(' ') !== wx.join(' ') && bareA === bareX;
   };
   if ([answer, ...variants].some(articleOnly)) return 'wrong';
+  // "a bit of expensive" for "a bit expensive": the of is the slip the softening lesson names, not a spelling slip.
+  const bitOf = /\b(bit|little) of\b/;
+  if (bitOf.test(x) && [answer, ...variants].every((a) => !bitOf.test(normalise(a)))) return 'wrong';
   // A lost or added negation ("can be" for "can't be") or maybe for may be is the opposite meaning or
   // another word, not a spelling slip, even when only a letter or two differ.
   const negative = (w: string) => /\b(\w+n't|not|never|cannot|cant|couldnt|wouldnt|shouldnt|mustnt|mightnt|isnt|arent|wasnt|werent|dont|doesnt|didnt|wont|havent|hasnt|hadnt)\b/.test(normalise(w));
@@ -778,18 +781,23 @@ export function gapMiss(typed: string, answer: string, variants: readonly string
   }
   // A slip the detectors know, in the sentence as the learner made it; one the right answer would show too is the detector's, not the learner's.
   const sentence = (fill: string) => `${before} ${fill} ${after}`.replace(/\s+/g, ' ').trim();
+  // Every detector is asked: the few words before a gap can show a slip of another family that the right
+  // answer shows too ("report is a" without its "The"), and that one must not hide the learner's own slip.
   const detect = (text: string) => {
-    const d = deductionSlip(text); if (d) return { family: 'deduction' as const, kind: d.kind, phrase: d.phrase };
-    const r = relativeSlip(text); if (r) return { family: 'relative' as const, kind: r.kind, phrase: r.phrase };
-    const c = conditionalSlip(text); if (c) return { family: 'conditional' as const, kind: c.kind, phrase: c.phrase };
-    const p = reportedSlip(text); if (p) return { family: 'reported' as const, kind: p.kind, phrase: p.phrase };
-    const v = patternSlip(text); if (v) return { family: 'pattern' as const, kind: v.kind, phrase: v.phrase };
-    const a = articleSlip(text); if (a) return { family: 'articles' as const, kind: a.kind, phrase: a.phrase };
-    const o = opinionSlip(text); if (o) return { family: 'opinion' as const, kind: o.kind, phrase: o.phrase };
-    return null;
+    const out: { family: 'deduction' | 'relative' | 'conditional' | 'reported' | 'pattern' | 'articles' | 'opinion'; kind: string; phrase: string }[] = [];
+    const d = deductionSlip(text); if (d) out.push({ family: 'deduction', kind: d.kind, phrase: d.phrase });
+    const r = relativeSlip(text); if (r) out.push({ family: 'relative', kind: r.kind, phrase: r.phrase });
+    const c = conditionalSlip(text); if (c) out.push({ family: 'conditional', kind: c.kind, phrase: c.phrase });
+    const p = reportedSlip(text); if (p) out.push({ family: 'reported', kind: p.kind, phrase: p.phrase });
+    const v = patternSlip(text); if (v) out.push({ family: 'pattern', kind: v.kind, phrase: v.phrase });
+    const a = articleSlip(text); if (a) out.push({ family: 'articles', kind: a.kind, phrase: a.phrase });
+    const o = opinionSlip(text); if (o) out.push({ family: 'opinion', kind: o.kind, phrase: o.phrase });
+    return out;
   };
-  const slip = typed.trim() ? detect(sentence(typed)) : null;
-  if (slip && !accepted.some((a) => detect(sentence(a))?.kind === slip.kind) && x.flatMap((w) => replyText(w).split(/\s+/)).some((w) => w && replyText(slip.phrase).split(/\s+/).includes(w))) {
+  const rightKinds = new Set(accepted.flatMap((a) => detect(sentence(a)).map((s) => s.kind)));
+  const typedWords = x.flatMap((w) => replyText(w).split(/\s+/));
+  const slip = typed.trim() ? detect(sentence(typed)).find((s) => !rightKinds.has(s.kind) && typedWords.some((w) => w && replyText(s.phrase).split(/\s+/).includes(w))) : undefined;
+  if (slip) {
     return { kind: 'slip', slip: { ...slip, phrase: quoteFromReply(sentence(typed), slip.phrase.replace(/[.,!?;:]/g, ' ')) } };
   }
   // The same verb in another pattern: buying for to buy, to meet for meeting. The to is part of the form here, not another word.

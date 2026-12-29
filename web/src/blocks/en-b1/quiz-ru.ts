@@ -1557,17 +1557,17 @@ export const QUIZ_RU_M10: QuizRu = {
   ],
   'op.2': [
     'Короткий ответ после think строится с so: I don’t think so.',
-    'В I don’t think no отрицание повторяется дважды, а по-английски говорят I don’t think so.',
+    'В I don’t think no отрицание стоит дважды, а по-английски говорят I don’t think so.',
     'Короткие ответы — I think so и I don’t think so.',
   ],
   'op.3': [
-    'In my opinion и I think значат одно и то же: берите что-то одно, и не с think it’s bad.',
+    'In my opinion и I think значат одно и то же, поэтому берите что-то одно. К тому же I think it’s a bad idea звучит резче, чем I don’t think it’s a good idea.',
     'No так перед good idea не ставят, а по-английски говорят I don’t think it’s a good idea.',
-    'Not ставят к think: I don’t think it’s a good idea.',
+    'Not ставят при think, а не при второй части: I don’t think it’s a good idea.',
   ],
   'op.4': [
     'Such as ставят перед существительным (problems such as noise), а не перед целым предложением.',
-    'Because of ставят перед существительным (because of the train), а здесь следует целый пример.',
+    'Because of ставят перед существительным (because of the train), а здесь дальше идёт целое предложение.',
     'For example вводит пример в виде целого предложения.',
   ],
   'op.5': [
@@ -1577,7 +1577,7 @@ export const QUIZ_RU_M10: QuizRu = {
   ],
   'ag.1': [
     'Agree — глагол, и am перед ним не ставят: I agree with you.',
-    'Здесь нужно настоящее простое время: I agree with you.',
+    'Здесь нужно present simple: I agree with you.',
     'Agree — глагол: I agree with you.',
   ],
   'ag.2': [
@@ -1587,22 +1587,22 @@ export const QUIZ_RU_M10: QuizRu = {
   ],
   'ag.3': [
     'I couldn’t agree more значит, что вы согласны полностью, а вы согласны только отчасти.',
-    'Agree не берёт am: I agree up to a point, but…',
+    'Перед agree am не ставят: I agree up to a point, but…',
     'Up to a point: вы согласны с частью мысли.',
   ],
   'ag.4': [
-    'Agree with говорят о человеке или мнении, а «согласиться на» план — agree to.',
-    'Agree on говорят о решении, которое принимают вместе (agree on a date), а принять чужой план — agree to.',
+    'Agree with говорят о человеке или мнении, а «согласиться на» просьбу — agree to.',
+    'Agree on говорят о решении, которое принимают вместе (agree on a date), а «согласиться на» просьбу — agree to.',
     'Agree to: согласиться на план или просьбу.',
   ],
   'ag.5': [
-    'You’re wrong прямо говорит собеседнику, что он неправ, и на работе звучит как нападение.',
-    'Agree не берёт am: I don’t agree. И даже тогда мягкое начало звучит вежливее.',
+    'Sorry не смягчает you’re wrong: фраза всё равно прямо говорит собеседнику, что он неправ, и на работе звучит как нападение.',
+    'Мягкое начало верно, но перед agree am не ставят: I don’t agree with it.',
     'Мягкое начало (I see what you mean) и сомнение (I’m not sure) делают несогласие вежливым.',
   ],
   'sf.1': [
-    'Very bad усиливает оценку, а не смягчает её.',
-    'Здесь пропущен артикль (a bad idea), а I think в конце не смягчает слово bad.',
+    'To be honest и I think не смягчают really very bad: оценка остаётся резкой.',
+    'Здесь пропущен артикль (a bad idea), а слово bad звучит резко даже с maybe.',
     'I’m not sure и the best idea смягчают оценку.',
   ],
   'sf.2': [
@@ -1611,9 +1611,9 @@ export const QUIZ_RU_M10: QuizRu = {
     'A bit с прилагательным: a bit expensive.',
   ],
   'sf.3': [
-    'Won’t it be better — это прогноз о будущем, а вежливое предложение строится с wouldn’t.',
+    'После hasn’t нужна третья форма глагола (Hasn’t it been…?), а перед be нужно wouldn’t.',
     'После isn’t нужно better без be (Isn’t it better…?), а если дальше стоит be, нужно wouldn’t.',
-    'Wouldn’t it be better to…? — вежливое предложение.',
+    'Wouldn’t it be better to…? — вежливый способ предложить что-то вопросом.',
   ],
   'sf.4': [
     'Приказ без смягчения звучит как указание подчинённому, а не как предложение.',
@@ -1621,13 +1621,13 @@ export const QUIZ_RU_M10: QuizRu = {
     'Предложение в виде вопроса: Couldn’t we…?',
   ],
   'sf.5': [
-    'Столько смягчений прячут смысл: собеседник не понимает, согласны вы или нет.',
-    'Смысл здесь ясен, но звучит резко: смягчить фразу нечем.',
+    'Столько смягчений прячет смысл: собеседник не понимает, согласны вы или нет.',
+    'Смысл здесь ясен, но фраза звучит резко: в ней нет ни одного смягчения.',
     'Одно смягчение (I don’t think) сохраняет и ясность, и вежливость.',
   ],
   'tr.1': [
-    'Stop грубо обрывает Тома: начните с Sorry to interrupt, but…',
-    'Listen to me now звучит как приказ, а лучше спросить разрешения: Can I just add something?',
+    'Stop talking — приказ, и он грубо обрывает Тома: начните с Sorry to interrupt, but…',
+    'После for глагол берёт -ing (sorry for interrupting), а привычная фраза — Sorry to interrupt, but…',
     'Sorry to interrupt, but… — вежливый способ вступить в разговор.',
   ],
   'tr.2': [
@@ -1647,13 +1647,13 @@ export const QUIZ_RU_M10: QuizRu = {
   ],
   'tr.5': [
     'В вопросе, где what — дополнение, нужно do: What does … mean? А здесь спрашивают, что имеет в виду Рита: What do you mean by…?',
-    'Сразу после explain me не ставят: Could you explain that to me?',
+    'Me сразу после explain не ставят: Could you explain that to me?',
     'What do you mean by…? просит человека объяснить его слова.',
   ],
   'mx.1': [
     'Discuss берёт дополнение сразу: discuss the budget.',
     'После talk перед темой нужно about: talk about the budget.',
-    'Discuss и тема, без предлога.',
+    'Discuss берёт тему сразу, без предлога.',
   ],
   'mx.2': [
     'Depend of повторяет русское «зависит от», а по-английски говорят depend on.',
@@ -1663,12 +1663,12 @@ export const QUIZ_RU_M10: QuizRu = {
   'mx.3': [
     'So can I отвечает на утвердительную фразу, а после can’t говорят Neither can I.',
     'С also короткий ответ не начинают: после отрицательной фразы говорят Neither can I.',
-    'После отрицательной фразы: Neither, глагол и I.',
+    'После отрицательной фразы говорят Neither, затем глагол и I.',
   ],
   'mx.4': [
-    'Сразу после explain me не ставят: explain to me.',
+    'Me сразу после explain не ставят: explain to me.',
     'Перед человеком explain берёт to: explain to me.',
-    'Explain, to и человек.',
+    'Explain требует to перед тем, кому объясняют.',
   ],
   'mx.5': [
     'Agree to говорят о плане или просьбе, а с человеком — agree with.',
@@ -1680,39 +1680,74 @@ export const QUIZ_RU_M10: QuizRu = {
     'On my mind значит, что вы всё время о чём-то думаете, а для мнения скажите personally или in my opinion.',
     'Personally, I think… вводит ваше собственное мнение.',
   ],
+  'st.1': [
+    'I, it’s и a — служебные слова: они звучат коротко и слабо.',
+    'По-английски ударны не все слова: смысловые звучат сильно, а служебные между ними слабо.',
+    'Ударны смысловые слова: I DON’T THINK it’s a GOOD iDEA.',
+  ],
+  'st.2': [
+    'To — служебное слово, поэтому оно безударное, а перед согласным звучит как [tə].',
+    'To звучит слабо, но не пропадает: [tə].',
+    'Перед согласным to звучит как короткое слабое [tə].',
+  ],
+  'wf.1': [
+    'Agree — глагол, а после an нужно существительное: agreement.',
+    'Agreeing — форма глагола на -ing, а существительное — agreement.',
+    'Agree — agreement, с суффиксом -ment.',
+  ],
+  'wf.2': [
+    'Decide — глагол, а после make a нужно существительное: decision.',
+    'Существительное от decide образуют с -sion, а не с -ment: decision.',
+    'Decide — decision, и решение принимают глаголом make: make a decision.',
+  ],
+  'wf.3': [
+    'Приставку in- с fair не употребляют: противоположное слово — unfair.',
+    'Dis- ставят в основном перед глаголами (disagree, dislike), а fair берёт un-: unfair.',
+    'Fair — unfair, с приставкой un-.',
+  ],
+  'wf.4': [
+    'Convinced говорят о человеке, который уверен, а довод, который убеждает, — convincing.',
+    'Convince — глагол, а после very нужно прилагательное: convincing.',
+    'Довод — convincing, а тот, кого он убедил, — convinced.',
+  ],
+  'wf.5': [
+    'Possible, как и большинство слов на p, берёт im-: impossible.',
+    'Dis- ставят в основном перед глаголами, а possible берёт im-: impossible.',
+    'Перед p и m ставят im-: impossible, impolite, impractical.',
+  ],
   'ph10.1': [
     'С местоимением частица стоит после него: back that up.',
     'Глагол здесь — back up: back that up.',
     'Местоимение стоит между back и up: back that up.',
   ],
   'ph10.2': [
-    'Перед идеей come round to нужен to: came round to it.',
+    'Come round to не обходится без to: перед тем, с чем соглашаются, стоит to, came round to it.',
     'Cut in значит «перебить», а передумать и согласиться — come round to.',
     'Come round to: передумать и согласиться с идеей.',
   ],
   'x10.1': [
     'How do you think? повторяет русское «как вы думаете?», а о мнении спрашивают what.',
-    'Which просит выбрать из списка, а о мнении спрашивают what do you think.',
+    'Why do you think…? спрашивает о причине и не сочетается с of, а о мнении спрашивают what do you think of…?',
     'What do you think of…? спрашивает о мнении.',
   ],
   'x10.2': [
-    'Agree — глагол и не берёт am: I agree.',
-    'Здесь нужно настоящее простое время: I agree with Priya.',
-    'Agree — глагол: I agree with Priya.',
+    'Перед agree am не ставят: I agree that…',
+    'Agree with ставят перед человеком или мнением, а перед целым предложением — agree that: I agree that the trains are too expensive.',
+    'Agree that и целое предложение: I agree that the trains are too expensive.',
   ],
   'x10.3': [
-    'So can I отвечает на утвердительную фразу, а после can’t говорят Neither can I.',
-    'С also короткий ответ не начинают: после отрицательной фразы говорят Neither can I.',
-    'После отрицательной фразы: Neither, глагол и I.',
+    'So do I отвечает на утвердительную фразу, а после doesn’t like говорят Neither do I.',
+    'Me too отвечает на утвердительную фразу, а после отрицательной в разговорной речи говорят Me neither.',
+    'После отрицательной фразы говорят Neither do I, а в разговорной речи — Me neither.',
   ],
   'x10.4': [
     'That’s rubbish резко оценивает идею, а вежливый ответ смягчает несогласие.',
-    'Этот ответ нападает на соседа, а не на идею.',
+    'Мягкое начало здесь есть, но дальше ответ нападает на соседа, а не на идею.',
     'I’m not sure и предложение в виде вопроса делают несогласие вежливым.',
   ],
   'x10.5': [
-    'Это полное согласие.',
-    'Это полное несогласие.',
+    'Absolutely и I couldn’t agree more выражают полное согласие, а не частичное.',
+    'Not true at all, for any job выражает полное несогласие, даже с I’m afraid.',
     'Up to a point, but… выражает согласие с частью мысли.',
   ],
   'x10.6': [
@@ -1723,7 +1758,7 @@ export const QUIZ_RU_M10: QuizRu = {
   'x10.7': [
     'Discuss берёт дополнение сразу: discuss the new rules.',
     'После speak перед темой нужно about (speak about the rules), а discuss берёт её сразу.',
-    'Discuss и тема, без предлога.',
+    'Discuss берёт тему сразу, без предлога.',
   ],
   'x10.8': [
     'A bit of ставят перед существительным, а перед прилагательным или наречием — a bit: a bit far.',
@@ -1731,9 +1766,9 @@ export const QUIZ_RU_M10: QuizRu = {
     'A bit уменьшает недостаток: a bit far.',
   ],
   'x10.9': [
-    'После doesn’t нужен глагол, а не be: вежливое предложение звучит как Wouldn’t it be…?',
+    'Be не образует вопросы с does: вопрос с be строят без do. Вежливое предложение звучит как Wouldn’t it be…?',
     'После isn’t be не ставят, а вежливое предложение звучит как Wouldn’t it be…?',
-    'Wouldn’t it be easier to…? — вежливое предложение.',
+    'Wouldn’t it be easier to…? — вежливый способ предложить что-то вопросом.',
   ],
   'x10.10': [
     'После for глагол берёт -ing (sorry for interrupting), или скажите sorry to interrupt.',
@@ -1741,19 +1776,34 @@ export const QUIZ_RU_M10: QuizRu = {
     'Sorry to interrupt, but… — вежливый способ вступить в разговор.',
   ],
   'x10.11': [
-    'Cut in значит «перебить», а передумать и согласиться — come round to.',
-    'Back up значит «подкрепить мнение фактами», а передумать и согласиться — come round to.',
-    'Come round to: передумать и согласиться.',
+    'Bring up значит «заговорить о чём-то», а принять план, в котором не уверен, — go along with.',
+    'Cut in on значит «перебить кого-то», а принять план — go along with.',
+    'Go along with: принять план, даже если вы в нём не уверены.',
   ],
   'x10.12': [
-    'Bring up значит «поднять тему», а подкрепить её фактами — back up.',
-    'Hear out значит «выслушать человека до конца».',
-    'Back up: показать фактами, что мнение верно.',
+    'С местоимением out ставят после него: hear me out.',
+    'Put forward говорят об идее или плане (put forward a suggestion), а выслушать до конца — hear out.',
+    'Hear someone out: выслушать всё, что человек хочет сказать.',
+  ],
+  'x10.13': [
+    'По-английски говорят to sum up, а не for summary.',
+    'In the end of all по-английски не говорят: скажите so, to sum up или so, the plan is.',
+    'So, to sum up… коротко повторяет решение.',
+  ],
+  'x10.14': [
+    'Explain — глагол, а после the нужно существительное: explanation.',
+    'Существительное от explain оканчивается на -ation, а не на -ment: explanation.',
+    'Explain — explanation.',
+  ],
+  'x10.15': [
+    'Fair несёт смысл, поэтому оно ударное.',
+    'Late несёт главную мысль, поэтому оно ударное.',
+    'But — служебное слово: перед возражением оно звучит как короткое слабое [bət].',
   ],
   'b1.1': [
-    'С for и периодом до настоящего момента по-английски нужно present perfect continuous: have been learning.',
-    'С for three years до настоящего момента нужно have been learning.',
-    'Модуль 1: for и период до настоящего момента требуют present perfect continuous.',
+    'С for и занятием, которое длится до сих пор, нужно present perfect continuous: have been learning.',
+    'Учить английский три года до сих пор — занятие, которое ещё идёт: have been learning.',
+    'Модуль 1: for и занятие, которое длится до сих пор, требуют present perfect continuous.',
   ],
   'b1.2': [
     'Рассказ идёт в прошедшем времени, поэтому более раннее событие требует past perfect: had already left.',
@@ -1762,8 +1812,8 @@ export const QUIZ_RU_M10: QuizRu = {
   ],
   'b1.3': [
     'Каталог ничего не печатает сам: его печатают, поэтому нужен пассив.',
-    'Пассиву нужно третье причастие: is printed.',
-    'Модуль 3: пассив — это be и третье причастие.',
+    'Пассиву нужна третья форма глагола: is printed.',
+    'Модуль 3: пассив — это be и третья форма глагола.',
   ],
   'b1.4': [
     'Воображаемая ситуация после if требует прошедшего времени: If I had more time…',

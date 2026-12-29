@@ -62,7 +62,7 @@ export const SCALE: ScaleReply[] = [
     place: bi('I agree with you говорит о согласии, а вторая фраза добавляет причину. Оговорок в ответе нет, но и усиления тоже нет, поэтому он встаёт на второе место слева.', 'I agree with you says that you agree, and the second sentence adds a reason. There is no “but” in it and no extra strength, so the reply lands in the second place from the left.'),
     hears: bi('Том слышит согласие и довод, который его поддерживает.', 'Tom hears agreement and a reason that supports him.'),
     wrong: 'I am agree with you. It saves a lot of time.', wrongHears: bi('Том понимает смысл, но am перед agree звучит для него как ошибка.', 'Tom understands, but am before agree sounds like a mistake to him.'),
-    wrongWhy: bi('I am agree — самая частая ошибка русскоязычных в споре: в русском «я согласен» есть прилагательное, а в английском agree — глагол. Нужно I agree with you.', 'I am agree is a very common slip: agree is a verb, not an adjective, so it takes no am. Say I agree with you.') }),
+    wrongWhy: bi('I am agree — самая частая ошибка русскоязычных учеников в споре: в русском «я согласен» есть прилагательное, а в английском agree — глагол. Нужно I agree with you.', 'I am agree is a very common slip: agree is a verb, not an adjective, so it takes no am. Say I agree with you.') }),
   R({ id: 'partly', text: 'I agree up to a point, but not for everyone.', zone: 'partly',
     place: bi('Up to a point значит «до известной степени»: вы соглашаетесь с частью мысли, а после but называете часть, с которой не согласны. Поэтому ответ встаёт посередине шкалы.', 'Up to a point means “partly”: you accept part of the idea, and after but you name the part you do not accept. So the reply lands in the middle of the scale.'),
     hears: bi('Том слышит, что вы согласны с ним наполовину, и готов слушать вашу оговорку.', 'Tom hears that you half agree, and he is ready to hear your “but”.'),
@@ -77,7 +77,7 @@ export const SCALE: ScaleReply[] = [
     place: bi('I’m afraid I don’t agree прямо говорит о несогласии, а I’m afraid («боюсь, что») делает его вежливым. Поэтому ответ встаёт на правый край шкалы.', 'I’m afraid I don’t agree says plainly that you disagree, and I’m afraid makes it polite. So the reply lands at the right end of the scale.'),
     hears: bi('Том слышит твёрдое, но вежливое несогласие и причину, с которой можно спорить.', 'Tom hears a firm but polite no, with a reason he can argue with.'),
     wrong: 'No. It’s a stupid idea.', wrongHears: bi('Том обижается: вы назвали его идею глупой, и спор превращается в ссору.', 'Tom is hurt: you have called his idea stupid, and the discussion turns into a quarrel.'),
-    wrongWhy: bi('No и stupid idea говорят о том же несогласии, но оценивают не довод, а самого Тома. В рабочем споре несогласие выражают вежливо и с причиной: I’m afraid I don’t agree. My flat is too small.', 'No and stupid idea express the same disagreement, but they judge Tom, not his argument. In a discussion at work, disagree politely and give a reason: I’m afraid I don’t agree. My flat is too small.') }),
+    wrongWhy: bi('No и stupid idea выражают то же несогласие, но не спорят с доводом, а высмеивают идею Тома. В рабочем споре несогласие выражают вежливо и с причиной: I’m afraid I don’t agree. My flat is too small.', 'No and stupid idea express the same disagreement, but they mock Tom’s idea instead of answering his argument. In a discussion at work, disagree politely and give a reason: I’m afraid I don’t agree. My flat is too small.') }),
 ];
 
 // ── Softening: the point stays, the way it lands changes ───────────────────────
@@ -112,10 +112,10 @@ export const SOFTEN: SoftSituation[] = [
       { tool: bi('мягкое начало', 'a soft opener'), text: 'I see what you mean, but Friday is too late.', lands: 0.4,
         caption: bi('Сначала вы показываете, что поняли Тома: I see what you mean, but… Смысл не изменился, вы по-прежнему против пятницы, но Том уже слышит, что его выслушали.', 'First you show that you have understood Tom: I see what you mean, but… The point has not changed, you are still against Friday, but Tom now hears that you have listened.') },
       { tool: bi('I don’t think', 'I don’t think'), text: 'I see what you mean, but I don’t think Friday is a good idea.', lands: 0.6,
-        caption: bi('Вместо прямой оценки too late вы говорите о своём мнении: I don’t think Friday is a good idea. По-английски not ставят к think, а не ко второй части: так несогласие звучит как мнение, а не как приговор.', 'Instead of the flat judgement too late, you give your opinion: I don’t think Friday is a good idea. In English not goes with think, not with the second part, so the disagreement sounds like an opinion, not a verdict.') },
+        caption: bi('Вместо прямой оценки too late вы говорите о своём мнении: I don’t think Friday is a good idea. По-английски not ставят при think, а не при второй части: так несогласие звучит как мнение, а не как приговор.', 'Instead of the flat judgement too late, you give your opinion: I don’t think Friday is a good idea. In English not goes with think, not with the second part, so the disagreement sounds like an opinion, not a verdict.') },
       { tool: bi('might и a bit', 'might and a bit'), text: 'I see what you mean, but I don’t think Friday is a good idea. It might be a bit late for the client.', lands: 0.75,
-        caption: bi('Причину вы называете с might и a bit: It might be a bit late for the client. Might показывает, что это ваша оценка, а не закон, а a bit уменьшает проблему, но не убирает её.', 'You give the reason with might and a bit: It might be a bit late for the client. Might shows that this is your judgement, not a law, and a bit makes the problem smaller without hiding it.') },
-      { tool: bi('предложение-вопрос', 'a suggestion as a question'), text: 'I see what you mean, but I don’t think Friday is a good idea. It might be a bit late for the client. Wouldn’t it be better to send it on Wednesday?', lands: 0.9,
+        caption: bi('Причину вы называете с might и a bit: It might be a bit late for the client. Might показывает, что это ваша оценка, а не бесспорный факт, а a bit уменьшает проблему, но не убирает её.', 'You give the reason with might and a bit: It might be a bit late for the client. Might shows that this is your judgement, not a fact, and a bit makes the problem smaller without hiding it.') },
+      { tool: bi('своё предложение вопросом', 'a suggestion as a question'), text: 'I see what you mean, but I don’t think Friday is a good idea. It might be a bit late for the client. Wouldn’t it be better to send it on Wednesday?', lands: 0.9,
         caption: bi('В конце вы предлагаете другой день вопросом: Wouldn’t it be better to send it on Wednesday? Вопрос оставляет решение Тому, и спор превращается в обсуждение.', 'Finally you suggest another day as a question: Wouldn’t it be better to send it on Wednesday? A question leaves the decision to Tom, so the argument becomes a discussion.') },
     ],
     overdone: 'Well, I mean, maybe Friday is perhaps possibly a little bit late, or maybe not, I don’t know, it’s fine really.',
@@ -126,9 +126,9 @@ export const SOFTEN: SoftSituation[] = [
         caption: bi('Сначала вы отвечаете на саму идею: That sounds fun, but… Вы по-прежнему не хотите бургеров, но Сэм слышит, что вы рады провести вечер вместе.', 'First you respond to the idea itself: That sounds fun, but… You still do not want burgers, but Sam hears that you are glad to spend the evening together.') },
       { tool: bi('I’m not sure', 'I’m not sure'), text: 'That sounds fun, but I’m not sure about burgers tonight.', lands: 0.6,
         caption: bi('Вместо оценки boring вы говорите о своём сомнении: I’m not sure about burgers tonight. Это то же «нет», но о вас, а не о вкусе Сэма.', 'Instead of the judgement boring, you speak about your doubt: I’m not sure about burgers tonight. It is the same no, but about you, not about Sam’s taste.') },
-      { tool: bi('might и a bit', 'might and a bit'), text: 'That sounds fun, but I’m not sure about burgers tonight. I might be a bit tired of fast food.', lands: 0.75,
-        caption: bi('Причину вы смягчаете словами might и a bit: I might be a bit tired of fast food. Причина звучит как ваше ощущение, с которым трудно спорить.', 'You soften the reason with might and a bit: I might be a bit tired of fast food. The reason sounds like your own feeling, which is hard to argue with.') },
-      { tool: bi('предложение-вопрос', 'a suggestion as a question'), text: 'That sounds fun, but I’m not sure about burgers tonight. I might be a bit tired of fast food. Couldn’t we try the Thai place instead?', lands: 0.9,
+      { tool: bi('might и a bit', 'might and a bit'), text: 'That sounds fun, but I’m not sure about burgers tonight. They might be a bit heavy before bed.', lands: 0.75,
+        caption: bi('Причину вы смягчаете словами might и a bit: They might be a bit heavy before bed. Это ваша оценка, а не приговор вкусу Сэма, и с ней легко согласиться.', 'You soften the reason with might and a bit: They might be a bit heavy before bed. It is your own judgement, not a verdict on Sam’s taste, and it is easy to accept.') },
+      { tool: bi('своё предложение вопросом', 'a suggestion as a question'), text: 'That sounds fun, but I’m not sure about burgers tonight. They might be a bit heavy before bed. Couldn’t we try the Thai place instead?', lands: 0.9,
         caption: bi('В конце вы предлагаете другое место вопросом: Couldn’t we try the Thai place instead? Сэм может согласиться или предложить своё, и вечер не испорчен.', 'Finally you suggest another place as a question: Couldn’t we try the Thai place instead? Sam can agree or suggest something else, and the evening is not spoilt.') },
     ],
     overdone: 'Well, burgers are fine, I suppose, maybe, unless you think, I don’t know, whatever you like really.',
@@ -138,10 +138,10 @@ export const SOFTEN: SoftSituation[] = [
       { tool: bi('мягкое начало', 'a soft opener'), text: 'I’d really like to help, but that’s impossible.', lands: 0.4,
         caption: bi('Сначала вы показываете, что готовы помочь: I’d really like to help, but… Ответ всё ещё «нет», но Марта слышит, что вы на её стороне.', 'First you show that you want to help: I’d really like to help, but… The answer is still no, but Marta hears that you are on her side.') },
       { tool: bi('I don’t think', 'I don’t think'), text: 'I’d really like to help, but I don’t think I can finish all of it by Monday.', lands: 0.6,
-        caption: bi('Вместо impossible вы говорите о своём мнении и о своих силах: I don’t think I can finish all of it by Monday. Not снова стоит при think.', 'Instead of impossible, you speak about your opinion and what you can do: I don’t think I can finish all of it by Monday. Not goes with think again.') },
+        caption: bi('Вместо impossible вы говорите о своём мнении и о своих силах: I don’t think I can finish all of it by Monday. Not снова ставят при think, а не при второй части.', 'Instead of impossible, you speak about your opinion and what you can do: I don’t think I can finish all of it by Monday. Not goes with think again.') },
       { tool: bi('might и a bit', 'might and a bit'), text: 'I’d really like to help, but I don’t think I can finish all of it by Monday. It might take a bit longer, until Wednesday.', lands: 0.75,
-        caption: bi('Срок вы называете с might и a bit: It might take a bit longer. Марта получает честную оценку, а не отказ.', 'You give the time with might and a bit: It might take a bit longer. Marta gets an honest estimate, not a refusal.') },
-      { tool: bi('предложение-вопрос', 'a suggestion as a question'), text: 'I’d really like to help, but I don’t think I can finish all of it by Monday. It might take a bit longer, until Wednesday. Could I send you the first part on Monday?', lands: 0.9,
+        caption: bi('Срок вы называете с might и a bit: It might take a bit longer. Марта получает реальный срок, а не отказ.', 'You give the new deadline with might and a bit: It might take a bit longer. Marta gets a realistic deadline, not a refusal.') },
+      { tool: bi('своё предложение вопросом', 'a suggestion as a question'), text: 'I’d really like to help, but I don’t think I can finish all of it by Monday. It might take a bit longer, until Wednesday. Could I send you the first part on Monday?', lands: 0.9,
         caption: bi('В конце вы предлагаете выход вопросом: Could I send you the first part on Monday? Марта получает часть работы вовремя, а вы — время на остальное.', 'Finally you offer a way out as a question: Could I send you the first part on Monday? Marta gets part of the work on time, and you get time for the rest.') },
     ],
     overdone: 'Well, I mean, I could maybe try, perhaps, it might possibly be a bit difficult, but it’s probably fine, sort of.',
@@ -155,8 +155,8 @@ export interface TurnMoment {
   /** Who speaks first, who gets the turn in the end. */
   from: string;
   to: string;
-  /** What is happening at the table. */
-  ctx: string;
+  /** What is happening at the table, in the interface language. */
+  ctx: Bi;
   /** The line you say, and two wrong ones for the prediction. */
   say: string;
   rude: string;
@@ -171,22 +171,22 @@ export interface TurnMoment {
 export const PEOPLE = ['Mrs Okafor', 'Tom', 'Priya', 'Omar', 'You'] as const;
 const M = (x: TurnMoment) => x;
 export const TURNS: TurnMoment[] = [
-  M({ id: 'add', from: 'Tom', to: 'You', ctx: 'Tom is explaining his plan for Fridays, and you have something important to add.', say: 'Sorry to interrupt, but could I just add something?', rude: 'Stop, I want to say something.', calque: 'Wait, listen to me now.', at: 1,
-    why: bi('Sorry to interrupt, but… извиняется за то, что вы вмешиваетесь, а could I just add something? спрашивает разрешения. Том может закончить фразу и уступить вам слово.', 'Sorry to interrupt, but… apologises for coming in, and could I just add something? asks for permission. Tom can finish his sentence and give you the floor.'),
+  M({ id: 'add', from: 'Tom', to: 'You', ctx: bi('Том рассказывает о своём плане на пятницы, а вам нужно добавить что-то важное.', 'Tom is explaining his plan for Fridays, and you have something important to add.'), say: 'Sorry to interrupt, but could I just add something?', rude: 'Stop, I want to say something.', calque: 'Wait, listen to me now.', at: 1,
+    why: bi('Словами Sorry to interrupt, but… вы извиняетесь за то, что вмешиваетесь, а could I just add something? спрашивает разрешения. Том может закончить фразу и уступить вам слово.', 'Sorry to interrupt, but… apologises for coming in, and could I just add something? asks for permission. Tom can finish his sentence and give you the floor.'),
     after: bi('Том кивает и говорит Sure, go ahead. Слово переходит к вам, и никто не обижен.', 'Tom nods and says Sure, go ahead. The floor passes to you, and nobody is hurt.'),
     rudeWhy: bi('Stop, listen to me обрывает Тома на полуслове. Слово у вас, но Том обижен, и остальные слушают уже не довод, а ссору.', 'Stop, listen to me cuts Tom off in the middle of a sentence. You have the floor, but Tom is hurt, and the others now listen to a quarrel, not to your point.') }),
-  M({ id: 'finish', from: 'You', to: 'Priya', ctx: 'You are explaining your idea, and Priya starts talking before you have finished.', say: 'Sorry, could I just finish?', rude: 'Don’t interrupt me!', calque: 'Be quiet, I am speaking.', at: 2,
-    why: bi('Sorry, could I just finish? вежливо просит дать вам договорить. Прия ждёт, а когда вы закончите, вы сами отдаёте ей слово: Go ahead, Priya.', 'Sorry, could I just finish? politely asks to be allowed to finish. Priya waits, and when you have finished you give her the floor yourself: Go ahead, Priya.'),
-    after: bi('Вы договариваете мысль и говорите Go ahead, Priya. Слово переходит к Прие, и она не чувствует, что её оборвали.', 'You finish your point and say Go ahead, Priya. The floor passes to Priya, and she does not feel cut off.'),
+  M({ id: 'finish', from: 'You', to: 'Priya', ctx: bi('Вы объясняете свою идею, а Прия начинает говорить, не дождавшись, пока вы закончите.', 'You are explaining your idea, and Priya starts talking before you have finished.'), say: 'Sorry, could I just finish?', rude: 'Don’t interrupt me!', calque: 'Be quiet, I am speaking.', at: 2,
+    why: bi('Sorry, could I just finish? вежливо просит дать вам договорить. Прия ждёт, а когда вы закончите, вы сами отдадите ей слово: Go ahead, Priya.', 'Sorry, could I just finish? politely asks to be allowed to finish. Priya waits, and when you have finished you give her the floor yourself: Go ahead, Priya.'),
+    after: bi('Вы договариваете мысль и говорите Go ahead, Priya. Слово переходит к Прии, и она не чувствует, что её оборвали.', 'You finish your point and say Go ahead, Priya. The floor passes to Priya, and she does not feel cut off.'),
     rudeWhy: bi('Don’t interrupt me! звучит как выговор. Прия замолкает, но обижается, и её довод, возможно важный, так и не прозвучит.', 'Don’t interrupt me! sounds like a telling-off. Priya stops, but she is hurt, and her point, which might be important, is never heard.') }),
-  M({ id: 'invite', from: 'You', to: 'Omar', ctx: 'Omar has not said anything yet, and you would like to hear his opinion.', say: 'What do you think, Omar?', rude: 'Omar, say your opinion.', calque: 'How do you think, Omar?', at: 0,
+  M({ id: 'invite', from: 'You', to: 'Omar', ctx: bi('Омар пока ничего не сказал, а вам хочется услышать его мнение.', 'Omar has not said anything yet, and you would like to hear his opinion.'), say: 'What do you think, Omar?', rude: 'Omar, say your opinion.', calque: 'How do you think, Omar?', at: 0,
     why: bi('What do you think, Omar? приглашает Омара в разговор. О мнении по-английски спрашивают what, а не how, как в русском «как ты думаешь?».', 'What do you think, Omar? invites Omar into the discussion. English asks for an opinion with what, not how.'),
     after: bi('Омар получает слово и рассказывает о новых сотрудниках: без вашего вопроса этот довод никто бы не услышал.', 'Omar gets the floor and talks about new staff: without your question nobody would have heard that point.'),
     rudeWhy: bi('Omar, say your opinion звучит как приказ, и Омар отвечает односложно, чтобы от него отстали.', 'Omar, say your opinion sounds like an order, and Omar answers in one word so that you leave him alone.') }),
-  M({ id: 'sumup', from: 'Mrs Okafor', to: 'Mrs Okafor', ctx: 'Everyone has spoken, and Mrs Okafor wants to close the meeting with the decision.', say: 'So, to sum up: we try it from March to May.', rude: 'OK, whatever, we do it.', calque: 'So, for summary, we try it.', at: 1,
+  M({ id: 'sumup', from: 'Mrs Okafor', to: 'You', ctx: bi('Все высказались, и госпожа Окафор просит вас подвести итог, чтобы закрыть совещание решением.', 'Everyone has spoken, and Mrs Okafor asks you to sum up so that the meeting ends with a decision.'), say: 'So, to sum up: we try it from March to May.', rude: 'OK, whatever, we do it.', calque: 'So, for summary, we try it.', at: 1,
     why: bi('So, to sum up: … коротко повторяет решение, чтобы все ушли с одинаковым пониманием. После итога спорить уже не о чем: доводы собраны в одно решение.', 'So, to sum up: … repeats the decision briefly, so that everyone leaves with the same understanding. After the summary there is nothing left to argue about: the points have become one decision.'),
-    after: bi('Доводы всех участников сходятся к одному решению в середине стола: пробный период с марта по май.', 'Everyone’s points come together into one decision in the middle of the table: a trial from March to May.'),
-    rudeWhy: bi('OK, whatever, we do it закрывает разговор без решения: каждый уходит со своим пониманием того, о чём договорились.', 'OK, whatever, we do it closes the meeting without a decision: everyone leaves with their own idea of what was agreed.') }),
+    after: bi('Вы коротко повторяете решение, и доводы всех участников сходятся к нему в середине стола: пробный период с марта по май.', 'You repeat the decision briefly, and everyone’s points come together into it in the middle of the table: a trial from March to May.'),
+    rudeWhy: bi('OK, whatever, we do it закрывает разговор без решения: госпожа Окафор недовольна, а каждый уходит со своим пониманием того, о чём договорились.', 'OK, whatever, we do it closes the meeting without a decision: Mrs Okafor is annoyed, and everyone leaves with their own idea of what was agreed.') }),
 ];
 
 // ── The run ───────────────────────────────────────────────────────────────────
@@ -203,7 +203,13 @@ export interface TState {
   broken?: boolean;
 }
 
-const q = (s: string) => `«${s}»`;
+/** A quote inside a Russian sentence: the final full stop goes, as Russian punctuation wants (? and ! stay). */
+const q = (s: string) => `«${s.replace(/\.$/, '')}»`;
+/** The Russian names of the people in the captions. */
+const NAME_RU: Record<string, string> = { Tom: 'Том', Sam: 'Сэм', Marta: 'Марта', Priya: 'Прия', Omar: 'Омар', 'Mrs Okafor': 'Госпожа Окафор' };
+const ru = (who: string) => NAME_RU[who] ?? who;
+/** The same quote at the end of a sentence: a full stop after it, unless the quote ends with ? or !. */
+const qe = (s: string) => (/[?!]$/.test(s) ? q(s) : `${q(s)}.`);
 export const scaleById = (id: string) => SCALE.find((x) => x.id === id) ?? SCALE[0];
 export const softById = (id: string) => SOFTEN.find((x) => x.id === id) ?? SOFTEN[0];
 export const turnById = (id: string) => TURNS.find((x) => x.id === id) ?? TURNS[0];
@@ -219,7 +225,7 @@ export function runTone(p: Params, broken: Set<string>): Frame<TState>[] {
 function runScale(x: ScaleReply, broken: Set<string>): Frame<TState>[] {
   const st = (stage: TState['stage'], text: string, extra: Partial<TState> = {}): TState => ({ set: 'scale', id: x.id, stage, text, ...extra });
   const frames: Frame<TState>[] = [
-    { id: 'setup', focus: 'said', caption: bi(`Том говорит: ${q(STATEMENT)} Ваш ответ, ${q(x.text)}, пока ждёт внизу. Сначала посмотрим, насколько этот ответ соглашается с Томом, а потом — как Том его услышит.`, `Tom says: “${STATEMENT}” Your reply, “${x.text}”, is waiting below. First see how far the reply agrees with Tom, then how Tom hears it.`), state: st('setup', x.text) },
+    { id: 'setup', focus: 'said', caption: bi(`Том говорит: ${qe(STATEMENT)} Ваш ответ, ${q(x.text)}, пока ждёт внизу. Сначала посмотрим, насколько этот ответ соглашается с Томом, а потом — как Том его услышит.`, `Tom says: “${STATEMENT}” Your reply, “${x.text}”, is waiting below. First see how far the reply agrees with Tom, then how Tom hears it.`), state: st('setup', x.text) },
     { id: 'place', focus: 'reply', caption: x.place, state: st('place', x.text) },
   ];
   if (broken.has('slip')) {
@@ -227,28 +233,28 @@ function runScale(x: ScaleReply, broken: Set<string>): Frame<TState>[] {
     return frames;
   }
   frames.push({ id: 'lands', focus: 'listener', caption: x.hears, state: st('lands', x.text) });
-  frames.push({ id: 'done', focus: 'stamp', caption: bi(`Ответ ${q(x.text)} стоит в месте «${zoneLabel(x.zone).ru}», и Том слышит его так, как вы хотели. Попробуйте другие ответы: место на шкале меняется, а вежливость остаётся.`, `The reply “${x.text}” sits at “${zoneLabel(x.zone).en}”, and Tom hears it the way you meant it. Try the other replies: the place on the scale changes, but the politeness stays.`), state: st('done', x.text) });
+  frames.push({ id: 'done', focus: 'stamp', caption: bi(`Ответ ${q(x.text)} встал на деление «${zoneLabel(x.zone).ru}», и Том слышит его так, как вы хотели. Попробуйте другие ответы: место на шкале меняется, а вежливость остаётся.`, `The reply “${x.text}” sits at “${zoneLabel(x.zone).en}”, and Tom hears it the way you meant it. Try the other replies: the place on the scale changes, but the politeness stays.`), state: st('done', x.text) });
   return frames;
 }
 
 function runSoften(x: SoftSituation, broken: Set<string>): Frame<TState>[] {
   const st = (stage: TState['stage'], text: string, step: number, lands: number, point: number, extra: Partial<TState> = {}): TState => ({ set: 'soften', id: x.id, stage, text, step, lands, point, ...extra });
   const frames: Frame<TState>[] = [
-    { id: 'setup', focus: 'said', caption: bi(`${x.who} говорит: ${q(x.said)} Вы не согласны, и первым на ум приходит ответ ${q(x.blunt)} Смысл в нём ясен, верхняя шкала полна, но звучит он резко: нижняя шкала почти пуста.`, `${x.who} says: “${x.said}” You disagree, and the first reply that comes to mind is “${x.blunt}” Its point is clear, so the upper gauge is full, but it sounds harsh: the lower gauge is almost empty.`), state: st('setup', x.blunt, 0, 0.15, 0.95) },
+    { id: 'setup', focus: 'said', caption: bi(`${ru(x.who)} говорит: ${qe(x.said)} Вы не согласны, и первым на ум приходит ответ ${qe(x.blunt)} Смысл в нём ясен, верхняя шкала полна, но звучит он резко: нижняя шкала почти пуста.`, `${x.who} says: “${x.said}” You disagree, and the first reply that comes to mind is “${x.blunt}” Its point is clear, so the upper gauge is full, but it sounds harsh: the lower gauge is almost empty.`), state: st('setup', x.blunt, 0, 0.15, 0.95) },
   ];
   x.steps.forEach((s, i) => frames.push({ id: i === 1 ? 'place' : `tool-${i + 1}`, focus: 'reply', caption: s.caption, state: st(i === 3 ? 'lands' : 'place', s.text, i + 1, s.lands, 0.9) }));
   if (broken.has('overdo')) {
-    frames.push({ id: 'b-overdo', focus: 'point', caption: bi(`Если смягчать без меры, смысл теряется: ${q(x.overdone)} ${x.who} уже не понимает, согласны вы или нет, и, скорее всего, сделает по-своему. Одного-двух смягчений в предложении достаточно, а само несогласие должно прозвучать ясно.`, `Soften too much and the point is lost: “${x.overdone}” ${x.who} can no longer tell whether you agree, and will probably do it their way. One or two softeners in a sentence are enough, and the disagreement itself must stay clear.`), state: st('lands', x.overdone, 4, 0.6, 0.15, { broken: true }), stop: { tool: x.overdone, note: bi(`Лучше так: ${q(x.steps[3].text)}`, `Better: “${x.steps[3].text}”`) } });
+    frames.push({ id: 'b-overdo', focus: 'point', caption: bi(`Если смягчать без меры, смысл теряется: ${qe(x.overdone)} ${ru(x.who)} уже не понимает, согласны вы или нет, и, скорее всего, сделает по-своему. Одного-двух смягчений в предложении достаточно, а само несогласие должно прозвучать ясно.`, `Soften too much and the point is lost: “${x.overdone}” ${x.who} can no longer tell whether you agree, and will probably do it their way. One or two softeners in a sentence are enough, and the disagreement itself must stay clear.`), state: st('lands', x.overdone, 4, 0.6, 0.15, { broken: true }), stop: { tool: x.overdone, note: bi(`Лучше так: ${q(x.steps[3].text)}`, `Better: “${x.steps[3].text}”`) } });
     return frames;
   }
-  frames.push({ id: 'done', focus: 'stamp', caption: bi(`Ответ готов. Он говорит то же, что и ${q(x.blunt)}, и верхняя шкала почти не опустилась, но нижняя поднялась почти до конца: ${x.who} слышит вежливое несогласие с причиной и предложением.`, `The reply is ready. It says the same as “${x.blunt}”, and the upper gauge has hardly moved, but the lower one is almost full: ${x.who} hears a polite disagreement with a reason and a suggestion.`), state: st('done', x.steps[3].text, 4, 0.9, 0.9) });
+  frames.push({ id: 'done', focus: 'stamp', caption: bi(`Ответ готов. Он говорит то же, что и ${q(x.blunt)}, и верхняя шкала почти не опустилась, но нижняя поднялась почти до конца: ${ru(x.who)} слышит вежливое несогласие с причиной и предложением.`, `The reply is ready. It says the same as “${x.blunt}”, and the upper gauge has hardly moved, but the lower one is almost full: ${x.who} hears a polite disagreement with a reason and a suggestion.`), state: st('done', x.steps[3].text, 4, 0.9, 0.9) });
   return frames;
 }
 
 function runTurns(x: TurnMoment, broken: Set<string>): Frame<TState>[] {
   const st = (stage: TState['stage'], text: string, extra: Partial<TState> = {}): TState => ({ set: 'turns', id: x.id, stage, text, ...extra });
   const frames: Frame<TState>[] = [
-    { id: 'setup', focus: 'token', caption: bi(`Ситуация: ${q(x.ctx)} Значок «говорит» стоит у того, кому сейчас принадлежит слово, а остальные слушают. Посмотрим, как слово перейдёт к другому участнику.`, `The situation: “${x.ctx}” The “speaking” token is next to the person who has the floor now, and the others are listening. Watch how the floor passes to someone else.`), state: st('setup', x.ctx) },
+    { id: 'setup', focus: 'token', caption: bi(`Ситуация: ${x.ctx.ru} Значок «говорит» стоит у того, кому сейчас принадлежит слово, а остальные слушают. Посмотрим, как слово перейдёт к другому участнику.`, `The situation: ${x.ctx.en} The “speaking” token is next to the person who has the floor now, and the others are listening. Watch how the floor passes to someone else.`), state: st('setup', x.ctx.en) },
   ];
   if (broken.has('barge')) {
     frames.push({ id: 'b-barge', focus: 'table', caption: x.rudeWhy, state: st('lands', x.rude, { broken: true }), stop: { tool: x.rude, note: bi(`Лучше так: ${q(x.say)}`, `Better: “${x.say}”`) } });
@@ -256,7 +262,9 @@ function runTurns(x: TurnMoment, broken: Set<string>): Frame<TState>[] {
   }
   frames.push({ id: 'place', focus: 'line', caption: x.why, state: st('place', x.say) });
   frames.push({ id: 'lands', focus: 'token', caption: x.after, state: st('lands', x.say) });
-  frames.push({ id: 'done', focus: 'stamp', caption: bi(`Слово перешло вежливо: ${q(x.say)} Выберите другой момент разговора и сравните, какая фраза нужна там.`, `The floor passed politely: “${x.say}” Choose another moment of the meeting and compare which phrase it needs.`), state: st('done', x.say) });
+  frames.push({ id: 'done', focus: 'stamp', caption: x.id === 'sumup'
+    ? bi(`Совещание закончилось решением: ${qe(x.say)} Выберите другой момент разговора и сравните, какая фраза нужна там.`, `The meeting ends with a decision: “${x.say}” Choose another moment of the meeting and compare which phrase it needs.`)
+    : bi(`Слово перешло вежливо: ${qe(x.say)} Выберите другой момент разговора и сравните, какая фраза нужна там.`, `The floor passed politely: “${x.say}” Choose another moment of the meeting and compare which phrase it needs.`), state: st('done', x.say) });
   return frames;
 }
 
@@ -306,7 +314,7 @@ const asks: Ask[] = [
   }),
   ...TURNS.map((x): Ask => ({
     id: `turn-${x.id}`,
-    prompt: bi(`Ситуация: ${q(x.ctx)} Что вы скажете?`, `${x.ctx} What do you say?`),
+    prompt: bi(`Ситуация: ${x.ctx.ru} Что вы скажете?`, `${x.ctx.en} What do you say?`),
     options: turnOptions(x),
     trigger: (c, p, br) => c.kind === 'frame' && c.id === 'place' && p.set === 'turns' && String(p.moment ?? 'add') === x.id && !br?.has('barge'),
     resolve: () => 'say',
@@ -315,15 +323,15 @@ const asks: Ask[] = [
 ];
 
 const cards: Scene<TState>['cards'] = {
-  said: { title: bi('Что сказал собеседник', 'What the other person said'), what: bi('Реплика, на которую вы отвечаете: мнение Тома, предложение коллеги или друга, просьба начальницы.', 'The line you are answering: Tom’s opinion, a colleague’s or a friend’s suggestion, your manager’s request.'), whoLabel: bi('Что это задаёт', 'What sets it'), who: bi('Реплику выбирает поле над схемой.', 'The switch above the diagram chooses it.') },
-  reply: { title: bi('Ваш ответ', 'Your reply'), what: bi('Ответ ждёт внизу, а потом встаёт на своё место или меняется по шагу: каждый шаг добавляет одно средство вежливости.', 'The reply waits below, then moves to its place or changes step by step: each step adds one tool of politeness.'), whoLabel: bi('Что его выбирает', 'What chooses it'), who: bi('Ответ выбирают в поле над схемой.', 'You choose the reply in the switch above the diagram.') },
+  said: { title: bi('Что сказал собеседник', 'What the other person said'), what: bi('Реплика, на которую вы отвечаете: мнение Тома, предложение коллеги или друга, просьба начальницы.', 'The line you are answering: Tom’s opinion, a colleague’s or a friend’s suggestion, your manager’s request.'), whoLabel: bi('Что её задаёт', 'What sets it'), who: bi('В части о согласии это всегда мнение Тома, а в части о смягчении реплику выбирают в поле «Ситуация» над схемой.', 'In the part about agreeing it is always Tom’s opinion; in the part about softening you choose it under “The situation” above the diagram.') },
+  reply: { title: bi('Ваш ответ', 'Your reply'), what: bi('Ответ ждёт внизу, а потом встаёт на своё место или меняется по шагу: каждый шаг добавляет одно средство вежливости.', 'The reply waits below, then moves to its place or changes step by step: each step adds one tool of politeness.'), whoLabel: bi('Что его выбирает', 'What chooses it'), who: bi('Ответ выбирают в поле «Ваш ответ Тому» над схемой, а в части о смягчении он меняется сам, шаг за шагом.', 'You choose it under “Your reply to Tom” above the diagram; in the part about softening it changes by itself, step by step.') },
   scale: { title: bi('Шкала согласия', 'The scale of agreement'), what: bi('Слева полное согласие, справа несогласие. Место ответа на шкале говорит, насколько вы согласны, и не зависит от того, вежливо ли вы это сказали.', 'Complete agreement is on the left, disagreement on the right. The place of a reply says how far you agree; it does not depend on how politely you say it.'), whoLabel: bi('Что решает место', 'What decides the place'), who: bi('Слова ответа: I couldn’t agree more, up to a point, I’m not sure, I’m afraid I don’t agree.', 'The words of the reply: I couldn’t agree more, up to a point, I’m not sure, I’m afraid I don’t agree.') },
-  listener: { title: bi('Как это слышит собеседник', 'How the other person hears it'), what: bi('Рамка показывает, как ответ доходит до собеседника. Зелёная рамка значит, что он понял вас так, как вы хотели, а красная — что ответ прозвучал грубо или с ошибкой.', 'The frame shows how the reply reaches the other person. A green frame means they understood you as you meant; a red one means the reply sounded rude or had a mistake.'), whoLabel: bi('Что это решает', 'What decides it'), who: bi('Вежливые обороты и верная грамматика.', 'Polite phrases and correct grammar.') },
+  listener: { title: bi('Как это слышит собеседник', 'How the other person hears it'), what: bi('Рамка показывает, как ответ доходит до собеседника. Зелёная рамка значит, что он понял вас так, как вы хотели, а красная — что ответ прозвучал грубо или с ошибкой.', 'The frame shows how the reply comes across to the other person. A green frame means they understood you as you meant; a red one means the reply sounded rude or had a mistake.'), whoLabel: bi('От чего это зависит', 'What it depends on'), who: bi('Вежливые обороты и верная грамматика.', 'Polite phrases and correct grammar.') },
   point: { title: bi('Что вы имеете в виду', 'What you mean'), what: bi('Верхняя шкала показывает, насколько ясно собеседник понимает, что вы не согласны. Смягчения не должны её опустошать.', 'The upper gauge shows how clearly the other person understands that you disagree. Softeners must not empty it.'), whoLabel: bi('Что её опускает', 'What lowers it'), who: bi('Лишние смягчения: maybe, perhaps, sort of, I don’t know, все в одном предложении.', 'Too many softeners at once: maybe, perhaps, sort of, I don’t know.') },
   lands: { title: bi('Как это звучит', 'How it lands'), what: bi('Нижняя шкала показывает, насколько вежливо и дружелюбно звучит ответ. Каждое средство смягчения поднимает её.', 'The lower gauge shows how polite and friendly the reply sounds. Each softening tool raises it.'), whoLabel: bi('Что её поднимает', 'What raises it'), who: bi('Мягкое начало, I don’t think, might и a bit, предложение в виде вопроса.', 'A soft opener, I don’t think, might and a bit, a suggestion as a question.') },
-  table: { title: bi('Стол переговоров', 'The meeting table'), what: bi('За столом сидят участники совещания о пятницах. Тот, у кого значок «говорит», держит слово, остальные слушают.', 'The people at the meeting about Fridays sit round the table. The one with the “speaking” token has the floor; the others listen.'), whoLabel: bi('Кто здесь', 'Who is here'), who: bi('Госпожа Окафор ведёт совещание, Том, Прия, Омар и вы спорите.', 'Mrs Okafor runs the meeting; Tom, Priya, Omar and you discuss.') },
+  table: { title: bi('Стол совещания', 'The meeting table'), what: bi('За столом сидят участники совещания о пятницах. Тот, у кого значок «говорит», держит слово, остальные слушают.', 'The people at the meeting about Fridays sit round the table. The one with the “speaking” token has the floor; the others listen.'), whoLabel: bi('Кто здесь', 'Who is here'), who: bi('Госпожа Окафор ведёт совещание, а Том, Прия, Омар и вы спорите.', 'Mrs Okafor runs the meeting, and Tom, Priya, Omar and you discuss the idea.') },
   token: { title: bi('Значок «говорит»', 'The “speaking” token'), what: bi('Значок показывает, у кого сейчас слово. Вежливая фраза передаёт его спокойно, а грубая вырывает.', 'The token shows who has the floor now. A polite phrase passes it calmly; a rude one snatches it.'), whoLabel: bi('Что его передаёт', 'What passes it'), who: bi('Фразы для разговора: Sorry to interrupt, Could I just finish?, What do you think?, So, to sum up.', 'Discussion phrases: Sorry to interrupt, Could I just finish?, What do you think?, So, to sum up.') },
-  line: { title: bi('Ваша фраза', 'Your line'), what: bi('Фраза, которой вы берёте, держите или отдаёте слово.', 'The phrase you use to take, keep or give the floor.'), whoLabel: bi('Что её выбирает', 'What chooses it'), who: bi('Момент разговора в поле над схемой.', 'The moment of the meeting in the switch above the diagram.') },
+  line: { title: bi('Ваша фраза', 'Your line'), what: bi('Фраза, которой вы берёте, держите или отдаёте слово.', 'The phrase you use to take, keep or give the floor.'), whoLabel: bi('Что её выбирает', 'What chooses it'), who: bi('Момент разговора, выбранный в поле «Момент разговора» над схемой.', 'You choose the moment under “The moment in the meeting” above the diagram.') },
   stamp: { title: bi('Итог', 'The result'), what: bi('Печать коротко называет результат: где ответ встал на шкале, как он прозвучал или как перешло слово.', 'The stamp names the result briefly: where the reply sits on the scale, how it landed or how the floor passed.'), whoLabel: bi('Что её задаёт', 'What sets it'), who: bi('Ответ и момент разговора.', 'The reply and the moment of the meeting.') },
 };
 
@@ -336,7 +344,7 @@ const PERSON_LABEL: Record<string, Bi> = { 'Mrs Okafor': bi('Госпожа Ок
 
 export const toneScene: Scene<TState> = {
   id: 'en-b1.x.tone',
-  title: bi('Как это прозвучит', 'How it lands'),
+  title: bi('Как это звучит', 'How it lands'),
   summary: bi('У каждого ответа в споре две стороны: что вы имеете в виду и как это слышит собеседник. В части о согласии ответ встаёт на шкалу от полного согласия до несогласия, а рамка собеседника показывает, как он его услышал. В части о смягчении резкий ответ шаг за шагом получает средства вежливости, и две шкалы показывают, что смысл остаётся, а звучание меняется. В части о разговоре за столом значок «говорит» переходит от одного участника к другому. Бледные элементы ещё не участвуют в разборе, зелёная рамка значит «понято так, как вы хотели», а красная отмечает грубость или ошибку.', 'Every reply in a discussion has two sides: what you mean and how the other person hears it. In the part about agreeing, the reply lands on a scale from complete agreement to disagreement, and the frame of the listener shows how they heard it. In the part about softening, a blunt reply gets one tool of politeness per step, and two gauges show that the point stays while the sound changes. In the part about the meeting table, a “speaking” token passes from one person to another. Faded things are not in play yet; a green frame means “understood as you meant”, and a red one marks rudeness or a mistake.'),
   knobs,
   breaks: [
@@ -377,7 +385,7 @@ export const toneScene: Scene<TState> = {
       if (st.stage === 'done') out.push({ key: 'stamp', kind: 'stamp', x: n ? 60 : 440, y: n ? 518 : 396, w: n ? 270 : 320, h: 30, label: t(zoneLabel(x.zone)).toUpperCase(), state: 'ok', card: 'stamp', from: 'sentence' });
     } else if (st.set === 'soften') {
       const x = softById(st.id);
-      out.push({ key: 'said', kind: 'box', x: n ? 10 : 20, y: 40, w: W - (n ? 20 : 40), h: n ? 56 : 46, label: t(bi(`${x.who} говорит`, `${x.who} says`)), sub: x.said, card: 'said', props: { fam: 'neutral' } });
+      out.push({ key: 'said', kind: 'box', x: n ? 10 : 20, y: 40, w: W - (n ? 20 : 40), h: n ? 56 : 46, label: t(bi(`${ru(x.who)} говорит`, `${x.who} says`)), sub: x.said, card: 'said', props: { fam: 'neutral' } });
       // Two gauges: what you mean (it must stay full) and how it lands (it grows with each tool).
       const gx = n ? 10 : 20, gw = n ? 370 : 360;
       const gy = n ? 120 : 112;
@@ -403,7 +411,7 @@ export const toneScene: Scene<TState> = {
       for (const who of PEOPLE) {
         const seat = seats[who];
         const hurt = st.broken && who === (x.from === 'You' ? x.to : x.from);
-        out.push({ key: `p-${who}`, kind: 'box', x: seat.x, y: seat.y, w: bw, h: bh, label: t(PERSON_LABEL[who]), sub: hurt ? t(bi('обижен', 'hurt')) : who === holder ? t(bi('говорит', 'speaking')) : t(bi('слушает', 'listening')), state: hurt ? 'err' : who === holder || who === x.to || who === x.from ? undefined : 'off', card: 'table', props: { fam: who === 'You' ? 'flow' : 'store' } });
+        out.push({ key: `p-${who}`, kind: 'box', x: seat.x, y: seat.y, w: bw, h: bh, label: t(PERSON_LABEL[who]), sub: hurt ? t(who === 'Mrs Okafor' ? bi('недовольна', 'annoyed') : who === 'Priya' ? bi('обижена', 'hurt') : bi('обижен', 'hurt')) : who === holder ? t(bi('говорит', 'speaking')) : t(bi('слушает', 'listening')), state: hurt ? 'err' : who === holder || who === x.to || who === x.from ? undefined : 'off', card: 'table', props: { fam: who === 'You' ? 'flow' : 'store' } });
       }
       const seat = seats[holder];
       out.push({ key: 'token', kind: 'chip', x: seat.x + bw - (n ? 50 : 70), y: seat.y - 14, w: n ? 50 : 70, h: 22, label: t(bi('говорит', 'speaking')), state: st.broken ? 'err' : undefined, card: 'token', props: { fam: 'flow' } });
@@ -411,8 +419,8 @@ export const toneScene: Scene<TState> = {
         // The points of everyone gather in the middle of the table as one decision.
         out.push({ key: 'decision', kind: 'chip', x: n ? 125 : 300, y: n ? 316 : 222, w: n ? 140 : 200, h: 26, label: t(bi('пробный период: март–май', 'trial: March to May')), card: 'stamp', props: { fam: 'store' } });
       }
-      sentence(st.stage === 'setup' ? x.ctx : st.text, st.broken ? 'err' : st.stage === 'done' ? undefined : 'warn');
-      if (st.stage === 'done') out.push({ key: 'stamp', kind: 'stamp', x: n ? 60 : 440, y: n ? 518 : 396, w: n ? 270 : 320, h: 30, label: t(bi('СЛОВО ПЕРЕШЛО ВЕЖЛИВО', 'THE FLOOR PASSED POLITELY')), state: 'ok', card: 'stamp', from: 'sentence' });
+      sentence(st.stage === 'setup' ? t(x.ctx) : st.text, st.broken ? 'err' : st.stage === 'done' ? undefined : 'warn');
+      if (st.stage === 'done') out.push({ key: 'stamp', kind: 'stamp', x: n ? 60 : 440, y: n ? 518 : 396, w: n ? 270 : 320, h: 30, label: x.id === 'sumup' ? t(bi('СОВЕЩАНИЕ ЗАКОНЧИЛОСЬ РЕШЕНИЕМ', 'THE MEETING ENDS WITH A DECISION')) : t(bi('СЛОВО ПЕРЕШЛО ВЕЖЛИВО', 'THE FLOOR PASSED POLITELY')), state: 'ok', card: 'stamp', from: 'sentence' });
     }
     return out;
   },

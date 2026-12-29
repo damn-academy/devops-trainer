@@ -28,7 +28,7 @@ export const WORDS_M10: LexItem[] = [
   { id: 'interrupt#cut-in', word: 'interrupt', pos: 'verb', forms: ['interrupted', 'interrupting', 'interrupts'], meaning: 'to start speaking while another person is still speaking', example: 'Sorry to interrupt, but could I just add something?', audio: 'word-interrupt', ru: 'перебивать' },
   { id: 'convinced#sure', word: 'convinced', pos: 'adjective', meaning: 'completely sure that something is true or right', example: 'I wasn’t completely convinced either way.', audio: 'word-convinced', ru: 'убеждённый, уверенный' },
   { id: 'trial#test', word: 'trial', pos: 'noun', forms: ['trials'], meaning: 'a short time when you try something new to see if it works', example: 'We’ll suggest a trial.', audio: 'word-trial', ru: 'пробный период, испытание' },
-  { id: 'heating#warm', word: 'heating', pos: 'noun', meaning: 'the system that keeps a building warm, and the money it costs', example: 'The company would save a lot on heating and electricity.', audio: 'word-heating', ru: 'отопление' },
+  { id: 'heating#warm', word: 'heating', pos: 'noun', meaning: 'the system that keeps a building warm; save on heating: pay less for it', example: 'The company would save a lot on heating and electricity.', audio: 'word-heating', ru: 'отопление' },
   { id: 'compromise#middle', word: 'compromise', pos: 'noun', forms: ['compromises'], meaning: 'an agreement in which each side gets part of what it wants', example: 'It’s a fair compromise.', audio: 'word-compromise', ru: 'компромисс' },
 ];
 
@@ -71,10 +71,10 @@ export const PHRASAL_SENTENCES_M10: { text: string; answers: string[] }[] = [
   { text: 'At the meeting, Rita ___ a new plan for the website.', answers: ['put forward'] },
   { text: 'That’s an interesting idea. Can you ___ your opinion with some numbers?', answers: ['back up'] },
   { text: 'I wasn’t sure about the plan, but in the end I decided to ___ the others.', answers: ['go along with'] },
-  { text: 'Dan didn’t like the idea at first, but he ___ it after a week.', answers: ['came round to'] },
+  { text: 'Dan didn’t like the idea at first, but he ___ it after a week.', answers: ['came round to', 'came around to'] },
   { text: 'Sorry to ___, but the client is waiting on the phone.', answers: ['cut in'] },
   { text: 'I know you don’t agree yet, but please ___ before you say no.', answers: ['hear me out', 'hear us out'] },
-  { text: 'Her idea was good, but she needed a clear example to ___.', answers: ['get it across', 'get her point across', 'get the idea across', 'get her idea across'] },
+  { text: 'Her idea was good, but she needed a clear example to ___.', answers: ['get it across', 'get her point across', 'get the idea across', 'get her idea across', 'get her message across', 'get the point across', 'get the message across'] },
 ];
 
 // Meaning units of the learner's replies: grammar patterns over the reply
@@ -88,17 +88,31 @@ export const REASON = /\b(because|since|the (main |only |real |other )?reason|th
 /** An example: for example, for instance, such as, take … for example. */
 export const EXAMPLE = /\b(for example|for instance|such as|take [a-z' ]{1,40} for example|like when|e g)\b/;
 /** Agreeing: I agree, exactly, that's true, good point, so do I. */
-export const AGREE = /\b(i (completely |totally |fully |really |partly |also |do |still )?agree|(i am|i'm) with you|exactly|absolutely|(that is|that's) (true|right|so true|a (good|fair|great) point)|good point|fair point|fair enough|(you are|you're) (right|absolutely right)|i could not agree more|so do i|neither do i|me too)\b/;
-/** Disagreeing or doubting, softly or plainly: I see what you mean, but; I'm not sure; I'm afraid I don't agree. */
-export const DISAGREE = /\b(i (do not|really do not) (really |quite |completely |fully )?agree|i disagree|(i am|i'm) not (so |really |completely |quite |totally )?(sure|convinced)|(i am|i'm) afraid|i see what you mean|i see your point|i take your point|i know what you mean|i understand (what you mean|your point|that)|up to a point|i do not (really )?think|i would not say|not (really |so )?sure about that)\b/;
+export const AGREE = /\b(i (completely |totally |fully |really |partly |also |do |still )?agree|(i am|i'm) with you|exactly|absolutely(?! not\b)|(that is|that's) (true|right|so true|a (good|fair|great) point)|good point|fair point|fair enough|(you are|you're) (right|absolutely right)|i could not agree more|so do i|neither do i|me too)\b/;
+/**
+ * Disagreeing or doubting itself: I don't think, I'm not sure, I'm afraid I
+ * don't agree. A soft opener alone (I see what you mean, up to a point, I'm
+ * afraid) is not here: it prepares a disagreement but does not say it.
+ */
+export const DISAGREE = /\b(i (do not|really do not) (really |quite |completely |fully )?agree|i disagree|i cannot (really )?agree|(i am|i'm) not (so |really |completely |quite |totally )?(sure|convinced)|(i am|i'm) afraid (i|that|it|this|we|not)|i do not (really )?think|i would not say|not (really |so )?sure about that|i am against|i do not like (the|this|that) idea)\b/;
+/** A negative view said plainly, which also disagrees: I think it's a bad idea, that won't work. */
+export const NEG_VIEW = /\b(i think (it is|it's|that is|that's|this is|it will be|it would be) (a )?(bad|terrible|wrong|not|too|mistake)|(it|that|this) (will|would) not work|(it|that|this) is not a good idea)\b/;
 /** A polite opener before a disagreement: what you understand or accept comes first. */
 export const SOFT_OPEN = /\b(i see what you mean|i see your point|i take your point|i know what you mean|i understand|(that is|that's) (a (good|fair) point|true)|good point|fair point|up to a point|(i am|i'm) not (so |really |completely )?sure|(i am|i'm) afraid)\b/;
 /** A suggestion as a question or with a modal: wouldn't it be better, couldn't we, how about, we could. */
-export const SUGGEST = /\b((would|could) not (it|we|that|you)|(could|might|may) (we|it|that|be|work|help)|(how|what) about|maybe we|perhaps we|why do not we|would it be|do not you think|it (might|would) be (better|easier|a good idea)|i (would|had) suggest|we (could|might))\b/;
+export const SUGGEST = /\b((would|could|should) not (it|we|that|you)|is not it (better|easier|a good idea)|(could|might|may) (we|it|that)|(how|what) about|maybe we|perhaps we|why do not we|would it be|do not you think|it (might|would) be (better|easier|a good idea)|i (would|had) suggest|we (could|might))\b/;
 /** Interrupting politely: sorry to interrupt, can I just add something. */
 export const INTERRUPT = /\b(sorry (to interrupt|for interrupting|to cut in|to jump in)|(can|could|may) i (just )?(add|say|come in|interrupt|ask|cut in)|if i (could|can|may) (just )?(add|say|come in)|excuse me|sorry (but )?(can|could|may) i)\b/;
 /** Summing up: so, to sum up; in short; overall; so the plan is. */
 export const SUMUP = /\b(to sum (it |this |everything )?up|summing up|in short|overall|all in all|to summari[sz]e|in conclusion|so we agree|so what we are saying|so the plan is|let me sum up|to conclude|on balance)\b/;
+/**
+ * Politely accepting one point of the other side before you answer it: I see
+ * what you mean, That's a good point, I can see why. A text that calls the
+ * other person wrong or their idea nonsense does not count, whatever follows.
+ */
+const ACCEPT_POINT = String.raw`(i see what you mean|i see your point|i take your point|i know what you mean|i understand (why|what you mean|your point)|i can (see|understand) why|(that is|that's|it is|it's) (a )?(good|fair|valid) point|good point|fair point|you have a point|(that is|that's) true|(it is|it's) true that|you are right (that|about)|i agree (with you )?up to a point)`;
+export const ACCEPT = new RegExp(String.raw`^(?!.*\b(you are (wrong|not right)|you're (wrong|not right)|(that is|that's|this is|it is|it's) (nonsense|rubbish|stupid|a stupid idea|a silly idea))\b).*\b${ACCEPT_POINT}\b`);
+
 /** The other side of the question, in a written text: on the other hand, although, some people think. */
 export const OTHER_SIDE = /\b(on the other hand|although|though|even though|some people (say|think|believe|feel)|other people (say|think)|others (say|think)|i (can )?see why|i understand why|(it is|it's) true that|of course|admittedly|however|while some)\b/;
 
@@ -107,10 +121,10 @@ const OPINION_SELF = /\b(i think|i don't think|i do not think|in my opinion|in m
 const REASON_SELF = /\b(because|since|the reason|that's why|for example|for instance)\b/;
 
 export const DIALOGUE_M10: DialogueLine[] = [
-  { clip: 'dlg-m10-01', speaker: 'marta', text: 'George, the owners want to stop printing the catalogue and put it only online. What do you think?' },
+  { clip: 'dlg-m10-01', speaker: 'marta', text: 'George, the owners want to stop printing the catalogue and only put it online. What do you think?' },
   { clip: 'dlg-m10-02', speaker: 'george', text: 'I see what you mean, but I don’t think it’s a good idea.', keys: ['see', 'mean', 'think', 'idea', 'sure', 'agree', 'catalogue', 'online', 'printing', 'point'], units: [
     u('мягкое начало несогласия: I see what you mean, That’s a good point, I’m not sure', 'a soft start before you disagree: I see what you mean, That’s a good point, I’m not sure', [SOFT_OPEN]),
-    u('ваше мнение: I don’t think, I think, in my opinion', 'your opinion: I don’t think, I think, in my opinion', [OPINION, DISAGREE]),
+    u('само несогласие: I don’t think, I’m not sure, I’m afraid I don’t agree', 'the disagreement itself: I don’t think, I’m not sure, I’m afraid I don’t agree', [DISAGREE, NEG_VIEW]),
   ] },
   { clip: 'dlg-m10-03', speaker: 'marta', text: 'Why not? Printing is very expensive.' },
   { clip: 'dlg-m10-04', speaker: 'george', text: 'Because a lot of our customers don’t use the website. For example, the lamp shop in town only orders from the paper catalogue.', keys: ['customers', 'website', 'example', 'shop', 'paper', 'catalogue', 'orders', 'online', 'clients', 'people'], units: [
@@ -206,8 +220,8 @@ export const WRITE_OPINION: WriteTask = {
   cefr: 'B1',
   title: bi('Своё мнение: за и против', 'Your opinion: for and against'),
   brief: bi(
-    'Выберите одну из двух ситуаций и напишите по-английски текст от 90 до 150\u00a0слов. Первая ситуация рабочая: руководство вашей компании спрашивает сотрудников, стоит ли разрешить всем работать из дома два дня в неделю, и собирает ответы на внутреннем сайте. Вторая ситуация домашняя: на форуме вашего района жители обсуждают, не закрыть ли вашу улицу для машин по воскресеньям, чтобы там могли гулять и играть дети. В обеих ситуациях скажите, что вы думаете (I think, in my opinion), объясните почему (because, since, the main reason is), приведите пример (for example, for instance), покажите, что понимаете другую сторону (some people think…, on the other hand, although), и закончите выводом (so, to sum up; overall).',
-    'Choose one of two situations and write a text in English, 90 to 150 words. Situation one is at work: the managers of your company are asking staff whether everyone should be allowed to work from home two days a week, and they are collecting answers on the company’s internal website. Situation two is at home: on your neighbourhood forum, people are discussing whether to close your street to cars on Sundays so that children can play there. In both, say what you think (I think, in my opinion), explain why (because, since, the main reason is), give an example (for example, for instance), show that you understand the other side (some people think…, on the other hand, although), and end with a conclusion (so, to sum up; overall).',
+    'Выберите одну из двух ситуаций и напишите по-английски текст от 90 до 150\u00a0слов. Первая ситуация рабочая: руководство вашей компании спрашивает сотрудников, стоит ли разрешить всем работать из дома два дня в неделю, и собирает ответы на внутреннем сайте. Вторая ситуация домашняя: на форуме вашего района жители обсуждают, не закрыть ли вашу улицу для машин по воскресеньям, чтобы там могли гулять и играть дети. В обеих ситуациях скажите, что вы думаете (I think, in my opinion), объясните почему (because, since, the main reason is), приведите пример (for example, for instance), покажите, что понимаете доводы тех, кто думает иначе (some people think…, on the other hand, although), и закончите выводом (so, to sum up; overall).',
+    'Choose one of two situations and write a text in English, 90 to 150 words. Situation one is at work: your company’s management is asking staff whether everyone should be allowed to work from home two days a week, and they are collecting answers on the company’s internal website. Situation two is at home: on your neighbourhood forum, people are discussing whether to close your street to cars on Sundays so that children can walk and play there. In both, say what you think (I think, in my opinion), explain why (because, since, the main reason is), give an example (for example, for instance), show that you understand the other side (some people think…, on the other hand, although), and end with a conclusion (so, to sum up; overall).',
   ),
   what: 'a short opinion text by a B1 learner of English, with an opinion, a reason, an example, the other side of the question and a conclusion',
   minWords: 90,
@@ -218,7 +232,7 @@ export const WRITE_OPINION: WriteTask = {
     u('мнение: I think, I don’t think, in my opinion, if you ask me', 'an opinion: I think, I don’t think, in my opinion, if you ask me', [OPINION]),
     u('причина: because, since, the main reason is', 'a reason: because, since, the main reason is', [REASON]),
     u('пример: for example, for instance, such as', 'an example: for example, for instance, such as', [EXAMPLE]),
-    u('другая сторона: some people think, on the other hand, although, however', 'the other side: some people think, on the other hand, although, however', [OTHER_SIDE]),
+    u('противоположное мнение: some people think, on the other hand, although, however', 'the other side: some people think, on the other hand, although, however', [OTHER_SIDE]),
     u('вывод: so, to sum up; overall; all in all; on balance', 'a conclusion: so, to sum up; overall; all in all; on balance', [SUMUP, /\b(for these reasons|all things considered|in the end)\b/]),
   ],
   rubric: {
@@ -226,39 +240,79 @@ export const WRITE_OPINION: WriteTask = {
     title: bi('Рубрика письменного задания', 'Writing rubric'),
     pass: 2,
     criteria: [
-      crit('task', 'Текст отвечает на вопрос и доказывает мнение', 'The text answers the question and argues a position', [['Мнения нет, или текст не о ситуации задания', 'No opinion, or the text is not about the task'], ['Мнение есть, но без причин и примеров', 'An opinion with no reasons or examples'], ['Мнение с причиной и примером, но другая сторона или вывод пропущены', 'An opinion with a reason and an example, but the other side or the conclusion is missing'], ['Мнение, причины, пример, другая сторона и вывод, который следует из сказанного', 'An opinion, reasons, an example, the other side and a conclusion that follows from them']]),
-      crit('language', 'Язык обсуждения', 'The language of discussion', [['Ни одного оборота для мнения, причины или примера', 'No phrases for an opinion, a reason or an example'], ['Одни и те же два-три оборота или ошибки вроде I am agree, according to me, in my opinion I think', 'The same two or three phrases, or slips such as I am agree, according to me, in my opinion I think'], ['Разные обороты для мнения, причины и примера, одна-две ошибки', 'Different phrases for the opinion, the reason and the example, one or two slips'], ['Разные обороты для каждой части, другая сторона показана вежливо (I can see why…, although), ошибок нет', 'Different phrases for each part, the other side shown politely (I can see why…, although), no slips']]),
+      crit('task', 'Текст отвечает на вопрос и доказывает мнение', 'The text answers the question and argues a position', [['Мнения нет, или текст не о ситуации задания', 'No opinion, or the text is not about the task'], ['Мнение есть, но без причин и примеров', 'An opinion with no reasons or examples'], ['Мнение с причиной и примером, но противоположное мнение или вывод пропущены', 'An opinion with a reason and an example, but the other side or the conclusion is missing'], ['Мнение, причины, пример, противоположное мнение и вывод, который следует из сказанного', 'An opinion, reasons, an example, the other side and a conclusion that follows from them']]),
+      crit('language', 'Язык обсуждения', 'The language of discussion', [['Ни одного оборота для мнения, причины или примера', 'No phrases for an opinion, a reason or an example'], ['Одни и те же два-три оборота или ошибки, которых платформа не ловит: agree on вместо agree with, So do I после отрицательной фразы', 'The same two or three phrases, or slips the platform does not catch: agree on for agree with, So do I after a negative sentence'], ['Разные обороты для мнения, причины и примера, одна-две ошибки', 'Different phrases for the opinion, the reason and the example, one or two slips'], ['Разные обороты для каждой части, противоположное мнение изложено вежливо (I can see why…, although), ошибок нет', 'Different phrases for each part, the other side shown politely (I can see why…, although), no slips']]),
       crit('range', 'Словарь и связность', 'Vocabulary and linking', [['Отдельные фразы без связи', 'Separate phrases, not linked'], ['Из связок только and и but', 'Only “and” and “but” link the ideas'], ['Хотя бы три разные связки (because, however, so…) и два слова или фразовых глагола модуля', 'At least three different linking words (because, however, so…) and two words or phrasal verbs from the module'], ['Четыре и больше разных связок и три и больше слов модуля, все к месту', 'Four or more different linking words and three or more words from the module, all used correctly']]),
       crit('accuracy', 'Понятность и точность', 'Clarity and accuracy', [['Смысл непонятен больше чем в одном месте', 'The meaning is unclear in more than one place'], ['Ошибка почти в каждом предложении', 'A mistake in most sentences'], ['Ошибки в некоторых предложениях, но смысла ни одна не меняет', 'Mistakes in some sentences; none changes the meaning'], ['Не больше одной мелкой ошибки', 'At most one small mistake']]),
     ],
   },
 };
 
-/** A short free answer for the module 10 check: a reply in the team chat about the weekly meeting. */
+/**
+ * Passing on a discussion (mediation): the learner reads the notes of a
+ * meeting they took part in and writes an English summary for a colleague who
+ * missed it. In the Russian interface the notes are Russian, so the learner
+ * carries the content from one language into the other; the English interface
+ * never quotes Russian, so there the notes are English and the learner turns
+ * them into a message of their own.
+ */
+const WHO = String.raw`(nina|leo|ana|kofi|she|he|they|everyone|nobody|most of us|we)`;
+export const WRITE_RELAY: WriteTask = {
+  id: 'en-b1.write.relay-m10',
+  cefr: 'B1',
+  title: bi('Перескажите обсуждение коллеге', 'Pass on a discussion'),
+  brief: bi(
+    'Ваш коллега Дэн был в отпуске и пропустил совещание, на котором команда решала, где провести летний праздник. Вот ваши записи. Нина за поездку на теплоходе, как в прошлом году: тогда всем понравилось. Лео против теплохода: это слишком дорого, в прошлом году на поездку ушла половина бюджета на праздники. Ана отчасти согласна с Лео и предлагает пикник в парке у офиса, потому что туда можно прийти с детьми. Кофи не уверен насчёт пикника, потому что может пойти дождь, но согласится, если будет навес. Решили так: пикник в парке 20 июня, Кофи бронирует навес, Нина рассылает приглашения. Напишите Дэну по-английски сообщение от 60 до 110\u00a0слов: кто что думал и почему и что в итоге решили. Пишите своими словами, а не переводите каждую фразу: Nina thought…, Leo wasn’t sure…, because…, In the end we decided… / So, to sum up…',
+    'Your colleague Dan was on holiday and missed the meeting where the team decided where to have the summer party. Here are your notes. Nina: for a boat trip again, like last year, because everyone loved it. Leo: against the boat, because it is too expensive; last year it took half the party budget. Ana: partly agrees with Leo; suggests a picnic in the park next to the office, because people can bring their children. Kofi: not sure about a picnic, because it might rain, but happy if there is a shelter. Decision: a picnic in the park on 20 June; Kofi books a shelter, Nina sends the invitations. Write Dan a message in English, 60 to 110 words: who thought what and why, and what you decided in the end. Use full sentences of your own, not the notes: Nina thought…, Leo wasn’t sure…, because…, In the end we decided… / So, to sum up…',
+  ),
+  what: 'a short message by a B1 learner who passes on a team discussion to a colleague who missed it: who thought what, their reasons, and the decision',
+  minWords: 60,
+  maxWords: 110,
+  words: [...WORDS_M10, ...PHRASAL_WORDS_M10].map((w) => w.word),
+  watch: 'opinion',
+  needs: [
+    u('кто что думал: Nina thought…, Leo said…, Ana suggested…', 'who thought what: Nina thought…, Leo said…, Ana suggested…', [new RegExp(String.raw`\b${WHO} (really |also |still |first |only |partly )?(thinks|thought|said|says|felt|feels|believes|believed|suggested|suggests|wanted|wants|agreed|agrees|disagreed|disagrees|preferred|prefers|pointed out|argued|was (not |worried|against|for|happy|sure)|is (not |worried|against|for|happy|sure)|was not sure|did not (like|want|agree)|does not (like|want|agree)|liked|likes|put forward|brought up|came round to|went along with)\b`)]),
+    u('причина: because, since, as', 'a reason: because, since, as', [REASON, /\b(as|so) (it|the|we|they|there|people|everyone|last year)\b/]),
+    u('решение: In the end we decided…, So, to sum up…, We agreed…', 'the decision: In the end we decided…, So, to sum up…, We agreed…', [SUMUP, /\b(we|they|the team|everyone) (all )?(decided|agreed|chose|are going to|will)\b|\b(the decision|in the end|finally)\b/]),
+  ],
+  rubric: {
+    id: 'write-relay-m10',
+    title: bi('Рубрика пересказа', 'Summary rubric'),
+    pass: 2,
+    criteria: [
+      crit('content', 'Всё важное передано', 'Everything important is passed on', [['Неясно, о чём было совещание и что решили', 'It is not clear what the meeting was about or what was decided'], ['Решение есть, но мнения участников пропущены', 'The decision is there, but the people’s views are missing'], ['Мнения и решение есть, но одна причина или одно поручение потеряны', 'The views and the decision are there, but one reason or one task is lost'], ['Мнения всех четырёх участников с причинами, решение и кто что делает', 'All four people’s views with their reasons, the decision and who does what']]),
+      crit('reporting', 'Чужие мнения переданы своими словами', 'Other people’s views in your own words', [['Записи переписаны как есть, без связных предложений', 'The notes are copied as they are, not as sentences'], ['Предложения есть, но мнения переданы одним глаголом said', 'There are sentences, but every view is reported with said'], ['Разные глаголы (thought, suggested, wasn’t sure, agreed), одна-две ошибки', 'Different verbs (thought, suggested, wasn’t sure, agreed), one or two slips'], ['Разные глаголы и обороты мнения, частичное согласие передано точно (partly agreed, up to a point), ошибок нет', 'Different verbs and opinion phrases, partial agreement reported exactly (partly agreed, up to a point), no slips']]),
+      crit('order', 'Сообщение легко читать', 'The message is easy to follow', [['Сведения перемешаны, их трудно связать', 'The points are mixed up and hard to connect'], ['Из связок только and и but', 'Only “and” and “but” link the ideas'], ['Мнения идут по порядку, а решение стоит в конце', 'The views come in order, and the decision is at the end'], ['Мнения по порядку, связки (because, but, so, in the end) и короткое приветствие и окончание для Дэна', 'The views in order, linking words (because, but, so, in the end), and a short greeting and ending for Dan']]),
+      WRITE_OPINION.rubric.criteria[3],
+    ],
+  },
+};
+
+/** A short free answer for the module 10 check: a reply in the house chat about a bike shed, a situation the lessons do not use. */
 export const WRITE_CHECK_M10: WriteTask = {
   id: 'en-b1.write.check-m10',
   cefr: 'B1',
   title: bi('Свободный ответ', 'Free answer'),
   brief: bi(
-    'Коллега написал в чате команды: «I think we should stop having the weekly meeting and just write updates here». Ответьте ему по-английски, от 40 до 80\u00a0слов. Скажите, согласны вы или нет, объясните почему, приведите пример и вежливо признайте хотя бы один довод коллеги (I see what you mean, but…; That’s a good point, but…).',
-    'A colleague has written in the team chat: “I think we should stop having the weekly meeting and just write updates here.” Reply in English, 40 to 80 words. Say whether you agree or not, explain why, give an example, and politely accept at least one of your colleague’s points (I see what you mean, but…; That’s a good point, but…).',
+    'Сосед написал в общем чате дома: «I think we should stop keeping bikes in the hallway and build a bike shed in the yard. Every flat would pay a share». Ответьте ему по-английски, от 40 до 80\u00a0слов. Скажите, согласны вы или нет, объясните почему, приведите пример и вежливо признайте хотя бы один довод соседа (I see what you mean, but…; That’s a good point, but…), а не начинайте с того, что он неправ.',
+    'A neighbour has written in your building’s group chat: “I think we should stop keeping bikes in the hallway and build a bike shed in the yard. Every flat would pay a share.” Reply in English, 40 to 80 words. Say whether you agree or not, explain why, give an example, and politely accept at least one of your neighbour’s points (I see what you mean, but…; That’s a good point, but…) instead of telling them they are wrong.',
   ),
-  what: 'a short reply by a B1 learner in a team chat, agreeing or disagreeing with a reason and an example and accepting one point of the other side politely',
+  what: 'a short reply by a B1 learner in a building’s group chat, agreeing or disagreeing with a reason and an example and accepting one point of the other side politely',
   minWords: 40,
   maxWords: 80,
   watch: 'opinion',
   needs: [
     u('согласие, несогласие или мнение: I agree, I don’t think, in my opinion', 'agreeing, disagreeing or an opinion: I agree, I don’t think, in my opinion', [AGREE, DISAGREE, OPINION]),
     u('причина и пример: because или since и for example или for instance', 'a reason and an example: because or since, and for example or for instance', [new RegExp(String.raw`(${REASON.source}).*(${EXAMPLE.source})|(${EXAMPLE.source}).*(${REASON.source})`)]),
-    u('вежливое признание довода: I see what you mean, but; That’s a good point, but; I agree up to a point', 'politely accepting a point: I see what you mean, but; That’s a good point, but; I agree up to a point', [SOFT_OPEN, OTHER_SIDE]),
+    u('вежливое признание довода соседа: I see what you mean, but; That’s a good point, but; без You are wrong', 'politely accepting your neighbour’s point: I see what you mean, but; That’s a good point, but; no You are wrong', [ACCEPT]),
   ],
   rubric: {
     id: 'write-check-m10',
     title: bi('Рубрика свободного ответа', 'Free answer rubric'),
     pass: 2,
     criteria: [
-      crit('language', 'Язык обсуждения построен верно', 'The discussion language is right', [['Ни одного верного оборота для мнения, согласия или несогласия', 'No correct phrase for an opinion, agreeing or disagreeing'], ['Один верный оборот, остальные с ошибками (I am agree, according to me)', 'One correct phrase, the others with slips (I am agree, according to me)'], ['Мнение и вежливое признание довода верны, одна мелкая ошибка', 'The opinion and the polite acceptance are right, with one small slip'], ['Мнение, причина, пример и вежливое признание довода построены верно', 'The opinion, the reason, the example and the polite acceptance are all right']]),
-      crit('task', 'Ответ коллеге', 'The reply to the colleague', [['Нет ни мнения, ни причины', 'No opinion and no reason'], ['Мнение без причины', 'An opinion with no reason'], ['Мнение с причиной, но без примера или без признания довода', 'An opinion with a reason, but no example or no accepted point'], ['Мнение, причина, пример и вежливо признанный довод коллеги', 'An opinion, a reason, an example and one of the colleague’s points accepted politely']]),
+      crit('language', 'Обороты спора построены верно', 'The discussion phrases are correct', [['Ни одного верного оборота для мнения, согласия или несогласия', 'No correct phrase for an opinion, agreeing or disagreeing'], ['Верные обороты есть, но несогласие звучит резко или с ошибками, которых платформа не ловит (agree on вместо agree with, неверное So do I)', 'There are correct phrases, but the disagreement sounds blunt or has slips the platform does not catch (agree on for agree with, a wrong So do I)'], ['Обороты верны и несогласие смягчено одним средством', 'The phrases are correct, and the disagreement is softened once'], ['Обороты верны и разнообразны, несогласие смягчено (I’m not sure, might, a question instead of an order)', 'The phrases are correct and varied, and the disagreement is softened (I’m not sure, might, a question instead of an order)']]),
+      crit('task', 'Ответ соседу', 'The reply to the neighbour', [['Нет ни мнения, ни причины', 'No opinion and no reason'], ['Мнение без причины', 'An opinion with no reason'], ['Мнение с причиной, но без примера или без признания довода', 'An opinion with a reason, but no example or no accepted point'], ['Мнение, причина, пример и вежливо признанный довод соседа', 'An opinion, a reason, an example and one of the neighbour’s points accepted politely']]),
       WRITE_OPINION.rubric.criteria[3],
     ],
   },
