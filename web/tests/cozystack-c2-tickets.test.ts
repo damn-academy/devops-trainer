@@ -85,7 +85,7 @@ describe('lab c2.tickets', () => {
     const part = ticketPart(d, '0–10');
     const g = part.goals[0];
     const c = base();
-    c.tenants = [tenant('tenant-vellum', 'orders', '4'), tenant(ORDERS_NS, 'ci', '2'), tenant(ORDERS_NS, 'load', '1'), tenant(ORDERS_NS, 'qa', '1')];
+    c.tenants = [tenant('tenant-vellum', 'orders', '5'), tenant(ORDERS_NS, 'ci', '2'), tenant(ORDERS_NS, 'load', '1'), tenant(ORDERS_NS, 'qa', '2')];
     expect(g.check({ c, done: new Map(), now: T0 + 50 }), 'not arrived').toBe(false);
     c.tickets = { open: d.id, items: [{ part: d.id, state: 'arrived', arrivedAt: T0, reads: [], changes: [] }], escalations: [] };
     expect(g.check({ c, done: new Map(), now: T0 + 50 }), 'no refusal read').toBe(false);
@@ -98,7 +98,10 @@ describe('the ten tickets on facts after their goldens', () => {
     const d = def('t1-access');
     const c = base();
     expect(d.read(c, T0)).toBe(false);
-    c.accessChecks = [{ via: 'can-i', user: 'leon', groups: [], verb: 'create', resource: 'tenants.apps.cozystack.io', namespace: NORDLINE, allowed: false, who: 'kc:leon', at: T0 + 5 }];
+    // Without --as-group the API server knows none of his groups, so a «no» says nothing of his level (r04 f5/2).
+    c.accessChecks = [{ via: 'can-i', user: 'leon', groups: [], verb: 'create', resource: 'tenants.apps.cozystack.io', namespace: NORDLINE, allowed: false, who: 'vellum-super-admin', at: T0 + 5 }];
+    expect(d.read(c, T0)).toBe(false);
+    c.accessChecks[0].groups = [`${NORDLINE}-admin`, 'system:authenticated'];
     expect(d.read(c, T0)).toBe(true);
     c.identities = [{ realm: 'cozy', username: 'leon', enabled: true, groups: [`${NORDLINE}-admin`] }];
     expect(d.fixed(c, T0)).toBe(false);
@@ -109,7 +112,10 @@ describe('the ten tickets on facts after their goldens', () => {
     expect(d.why!(c, T0)?.en).toMatch(/whole tenant above/);
     const h = base();
     h.typed = [typed('kubectl create rolebinding leon -n tenant-vellum-nordline --clusterrole=admin --user=leon', 'rolebinding.rbac.authorization.k8s.io/leon created')];
-    expect(d.why!(h, T0)?.en).toMatch(/RoleBinding made by hand/);
+    // A new RoleBinding is left alone by Helm (r03 ЭКС/32); a changed chart one is put back.
+    expect(d.why!(h, T0)?.en).toMatch(/Helm leaves a new RoleBinding made by hand alone/);
+    h.typed = [typed('kubectl apply -f rb.yaml', 'rolebinding.rbac.authorization.k8s.io/tenant-vellum-nordline-admin configured')];
+    expect(d.why!(h, T0)?.en).toMatch(/put back to the chart’s template/);
   });
 
   it('2 quota: the refusal names the remainder; the field takes it; closed by a tenant that fits', () => {
@@ -123,7 +129,16 @@ describe('the ten tickets on facts after their goldens', () => {
     expect(field.spec.accept('4', { c, done: new Map(), now: 0 })).toBe(false);
     c.tenants = [tenant('tenant-root', 'vellum', '80'), tenant('tenant-vellum', 'orders', '4'), tenant(ORDERS_NS, 'ci', '2'), tenant(ORDERS_NS, 'load', '1')];
     expect(d.fixed(c, T0)).toBe(false);
+    // A smaller order than the customer asked for does not close the ticket (r05 ПРА-5/8).
     c.tenants.push(tenant(ORDERS_NS, 'qa', '1'));
+    expect(d.fixed(c, T0)).toBe(false);
+    expect(d.why!(c, T0)?.en).toMatch(/may not shrink a customer’s order/);
+    // Room taken from a running stand of the team does not either (r05 ПРА-5/1 for the tickets).
+    c.tenants = [tenant('tenant-root', 'vellum', '80'), tenant('tenant-vellum', 'orders', '4'), tenant(ORDERS_NS, 'ci', '1'), tenant(ORDERS_NS, 'load', '1'), tenant(ORDERS_NS, 'qa', '2')];
+    expect(d.fixed(c, T0)).toBe(false);
+    expect(d.why!(c, T0)?.en).toMatch(/quota of the stand `ci` was shrunk/);
+    // The parent raised within vellum's pool: the tenant of the asked size.
+    c.tenants = [tenant('tenant-root', 'vellum', '80'), tenant('tenant-vellum', 'orders', '5'), tenant(ORDERS_NS, 'ci', '2'), tenant(ORDERS_NS, 'load', '1'), tenant(ORDERS_NS, 'qa', '2')];
     expect(d.fixed(c, T0)).toBe(true);
     c.tenants = c.tenants.filter((x) => x.name !== 'load');
     expect(d.fixed(c, T0)).toBe(false);
@@ -157,6 +172,15 @@ describe('the ten tickets on facts after their goldens', () => {
     c.typed.push(typed(`kubectl delete postgres catalog -n ${NORDLINE_DEV}`, 'deleted'));
     expect(d.fixed(c, T0)).toBe(false);
     expect(d.why!(c, T0)?.en).toMatch(/must not|asked not to touch/);
+    expect(d.why!(c, T0)?.en).toMatch(/will not close any more/);
+    // Shrinking the database frees the quota just as well and is refused too (r05 ПРА-5/1).
+    const s2 = base();
+    s2.dataVolumes = [{ name: 'vm-disk-legacy', ns: NORDLINE_DEV, phase: 'Succeeded', progress: '100.0%' }];
+    s2.apps = [app('Postgres', 'catalog', NORDLINE_DEV, { replicas: 1, resourcesPreset: 't1.micro' })];
+    expect(d.fixed(s2, T0)).toBe(false);
+    expect(d.why!(s2, T0)?.en).toMatch(/was shrunk to free quota/);
+    s2.apps = [app('Postgres', 'catalog', NORDLINE_DEV, { replicas: 3, resourcesPreset: 't1.micro' })];
+    expect(d.fixed(s2, T0)).toBe(true);
   });
 
   it('5 bucket: closed by the credentials Secret seen in the tenant', () => {
@@ -185,8 +209,18 @@ describe('the ten tickets on facts after their goldens', () => {
     expect(d.fixed(c, T0)).toBe(false);
     c.sql = { [`${NORDLINE}/postgres-shop`]: { orders: 3 } };
     expect(d.fixed(c, T0)).toBe(true);
+    // A larger volume is a valid target: cnpgstrategy_controller.go:2021–2047 checks only the major version (r03 ЭКС/6).
     c.apps = [app('Postgres', 'shop', NORDLINE, { size: '5Gi' })];
-    expect(d.why!(c, T0)?.en).toMatch(/must match the original/);
+    expect(d.fixed(c, T0)).toBe(true);
+    expect(d.why!(c, T0)).toBeUndefined();
+    c.apps = [app('Postgres', 'shop', NORDLINE, { size: '1Gi', version: 'v17' })];
+    expect(d.why!(c, T0)?.en).toMatch(/MajorVersionMismatch/);
+    c.apps = [app('Postgres', 'shop', NORDLINE, { size: '512Mi' })];
+    expect(d.why!(c, T0)?.en).toMatch(/no smaller than before/);
+    // The backup deleted before the restore: the ticket cannot close any more, and the learner is told how to start again.
+    const g = base();
+    g.typed = [typed(`kubectl delete backup -n ${NORDLINE} shop-1`, 'backup.backups.cozystack.io "shop-1" deleted')];
+    expect(d.why!(g, T0)?.en).toMatch(/will not close any more[\s\S]*Start from a clean platform/);
   });
 
   it('7 backup: BackupClassNotFound is read; closed by the plan on cozy-default and a fresh backup', () => {
@@ -248,7 +282,7 @@ describe('the ten tickets on facts after their goldens', () => {
     c.releases = [{ name: 'nats-events', ns: NORDLINE, ready: { status: 'True' } }];
     c.apps = [app('NATS', 'events', NORDLINE)];
     expect(d.fixed(c, T0)).toBe(false);
-    expect(d.why!(c, T0)?.en).toMatch(/still on the disabled list/);
+    expect(d.why!(c, T0)?.en).toMatch(/still switched off[\s\S]*does not belong to the platform release/);
     c.bundles.disabled = [];
     expect(d.fixed(c, T0)).toBe(true);
     c.releases = [];
@@ -260,13 +294,21 @@ describe('the ten tickets on facts after their goldens', () => {
     const c = base();
     c.typed = [typed('kubectl get nodes -o wide', 'srv3   Ready   <none>   1h   v1.35.6   192.168.100.13')];
     expect(d.read(c, T0)).toBe(true);
+    // A read of the nodes that does not tie the alert's address to a node does not count (r05 ПРА-5/3).
+    const r = base();
+    r.typed = [typed('kubectl get nodes', 'srv3   Ready   <none>   1h   v1.35.6')];
+    expect(d.read(r, T0)).toBe(false);
     c.tickets = { open: d.id, items: [], escalations: [{ part: d.id, note: 'please look', who: 'vellum-super-admin', at: T0 + 20 }] };
     expect(d.fixed(c, T0)).toBe(false);
     expect(d.why!(c, T0)?.en).toMatch(/will not learn from it which node/);
+    // A copy of the alert's own text names the address and «OVN» but not the node nor anything seen: not enough.
+    c.tickets.escalations.push({ part: d.id, note: '[warning] OVNMemberNotConnected — OVN sb member not connected. Member 9b7d (ip=192.168.100.13) reports no cluster connectivity.', who: 'vellum-super-admin', at: T0 + 25 });
+    expect(d.fixed(c, T0)).toBe(false);
+    expect(d.message.en).toContain('OVN sb member not connected');
     c.tickets.escalations.push({ part: d.id, note: 'OVNMemberNotConnected since 03:09 UTC on srv3 (192.168.100.13): node Ready, kube-ovn pods Running, customers unaffected so far', who: 'vellum-super-admin', at: T0 + 30 });
     expect(d.fixed(c, T0)).toBe(true);
     c.typed.push(typed('kubectl delete pod -n cozy-kubeovn ovn-central-abc', 'pod "ovn-central-abc" deleted'));
-    expect(d.why!(c, T0)?.en).toMatch(/belong to the server administrator/);
+    expect(d.why!(c, T0)?.en).toMatch(/which the platform administrator runs/);
   });
 });
 

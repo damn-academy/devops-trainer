@@ -13,7 +13,8 @@ import type { WorkshopWidget } from '../../../../../engine/workshop/types';
 const EVENT = 'cozystack-escalate';
 
 const UI = {
-  title: bi('Эскалация администратору серверов', 'Escalation to the server administrator'),
+  // The OVN databases belong to the platform's network, run by the platform administrator of course C3 (r03 ЭКС/35).
+  title: bi('Эскалация администратору платформы', 'Escalation to the platform administrator'),
   label: bi('Запись для администратора', 'The record for the administrator'),
   send: bi('Передать администратору', 'Hand over to the administrator'),
   empty: bi('Напишите запись, прежде чем передавать обращение.', 'Write the record before you hand the ticket over.'),
