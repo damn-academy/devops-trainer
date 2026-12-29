@@ -14,9 +14,9 @@ export const M3_FINAL_QUIZ: QuizItem[] = [
     'cozy.q.c2-m3f-terms',
     bi(`Суперадминистратор получил такой отказ. Сколько процессоров можно выдать новому тенанту и что мешает выдать больше?\n\n\`\`\`\n${TOOBIG}\n\`\`\``, `A super-admin got this refusal. How many CPUs can a new tenant be given, and what keeps it from more?\n\n\`\`\`\n${TOOBIG}\n\`\`\``),
     options(
-      [bi('5, потому что из 8 процессоров родителя 2 выданы другим детям, а 1 занимают его собственные поды', '5: of the parent’s 8 CPUs, 2 are given to other children and 1 is used by its own pods'), bi('Остаток равен 8 − 2 − 1 = 5. Чтобы выдать больше, нужно освободить пул родителя или увеличить его квоту у его родителя.', 'The remainder is 8 − 2 − 1 = 5. To give more, the parent’s pool has to be freed or its quota raised at its own parent.')],
-      [bi('8, потому что столько разрешено родителю', '8, because that is what the parent is allowed'), bi('Из восьми уже выдано 2 и занято 1, и остаток меньше.', 'Of the eight, 2 are given and 1 is used, so the remainder is smaller.')],
-      [bi('20, если подождать, пока освободятся поды', '20, if you wait until the pods are freed'), bi('Даже с пустым пулом остаток будет 8 − 2 = 6, меньше двадцати.', 'Even with an empty pool the remainder is 8 − 2 = 6, less than twenty.')],
+      [bi('5, потому что из 8 процессоров родителя 2 выданы другим детям, а 1 занят его собственными подами', '5: of the parent’s 8 CPUs, 2 are given to other children and 1 is used by its own pods'), bi('Остаток равен 8 − 2 − 1 = 5. Чтобы выдать больше, нужно освободить пул родителя или увеличить его квоту у его родителя.', 'The remainder is 8 − 2 − 1 = 5. To give more, the parent’s pool has to be freed or its quota raised at its own parent.')],
+      [bi('8, потому что столько процессоров записано в квоте родителя, и выдать можно все восемь', '8, because that is what the parent’s quota says, and all of it can be given'), bi('Из восьми уже выдано 2 и занято 1, и остаток меньше.', 'Of the eight, 2 are given and 1 is used, so the remainder is smaller.')],
+      [bi('20, если подождать, пока собственные поды родителя освободят свои процессоры', '20, if you wait until the parent’s own pods free their CPUs'), bi('Даже с пустым пулом остаток будет 8 − 2 = 6, меньше двадцати.', 'Even with an empty pool the remainder is 8 − 2 = 6, less than twenty.')],
     ),
     ['cozy.quota-pool', 'cozy.hierarchical-quota'],
   ),

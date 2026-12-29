@@ -38,8 +38,8 @@ spec:
     bi(`Администратор Nordline прислал этот вывод и спрашивает, как всё же отдать копию машины команде «Заказы». Что ответить?\n\n\`\`\`\n${SIB}\n\`\`\``, `Nordline’s administrator sent this output and asks how he can still give the machine’s copy to the Orders team. What is the answer?\n\n\`\`\`\n${SIB}\n\`\`\``),
     options(
       [bi('Через платформу никак, потому что стратегия не пускает копию за границу тенанта', 'Not through the platform, because the strategy does not let a backup across the tenant boundary'), bi('Копию можно восстановить только в тенант Nordline или его потомков, например в `dev`.', 'A backup can be restored only into Nordline’s tenant or its descendants, such as `dev`.')],
-      [bi('Выдать администратору права в тенанте «Заказов»', 'Give the administrator rights in the Orders tenant'), bi('Проверку делает стратегия по дереву тенантов, а не по правам пользователя.', 'The strategy makes the check by the tenant tree, not by the user’s rights.')],
-      [bi('Создать то же пространство имён заранее', 'Create the same namespace beforehand'), bi('Пространство имён существует, отказ о границе тенанта, а не о его отсутствии.', 'The namespace exists; the refusal is about the tenant boundary, not about its absence.')],
+      [bi('Выдать администратору Nordline права в тенанте «Заказов» и повторить восстановление', 'Give Nordline’s administrator rights in the Orders tenant and repeat the restore'), bi('Проверку делает стратегия по дереву тенантов, а не по правам пользователя.', 'The strategy makes the check by the tenant tree, not by the user’s rights.')],
+      [bi('Заранее создать в «Заказах» пространство имён с тем же именем', 'Create a namespace of the same name in Orders beforehand'), bi('Пространство имён существует, отказ о границе тенанта, а не о его отсутствии.', 'The namespace exists; the refusal is about the tenant boundary, not about its absence.')],
     ),
     ['cozy.tenant-restore-boundary'],
   ),
@@ -100,8 +100,8 @@ spec:
     bi('Почему удалённую базу `shop` заказывают заново с прежними значениями, а не с удобными новыми?', 'Why is the deleted database `shop` ordered again with the same values rather than with convenient new ones?'),
     options(
       [bi('Чтобы цель повторяла исходное приложение, копию которого восстанавливают', 'So that the target repeats the source application whose backup is restored'), bi('Восстановление заливает в цель только данные копии, а размер тома, пресет, пользователей и базы цель берёт из своего заказа. Поэтому заказ повторяет исходный, и база возвращается прежней.', 'The restore loads only the backup’s data into the target, while the target takes its volume size, preset, users and databases from its own order. So the order repeats the source one, and the database comes back as it was.')],
-      [bi('Иначе API-сервер не примет заказ', 'Otherwise the API server does not accept the order'), bi('API-сервер примет заказ с любыми допустимыми значениями, а дело в том, что база должна вернуться прежней.', 'The API server accepts an order with any valid values; the point is that the database has to come back as it was.')],
-      [bi('Так быстрее загрузится копия', 'That way the backup loads faster'), bi('Скорость загрузки копии от значений заказа не зависит, а прежние значения нужны, чтобы база вернулась такой же.', 'The backup’s load speed does not depend on the order’s values, and the same values are needed so that the database comes back the same.')],
+      [bi('Иначе API-сервер не примет заказ, у которого значения отличаются от копии', 'Otherwise the API server refuses an order whose values differ from the backup'), bi('API-сервер примет заказ с любыми допустимыми значениями, а дело в том, что база должна вернуться прежней.', 'The API server accepts an order with any valid values; the point is that the database has to come back as it was.')],
+      [bi('Так копия загрузится в новую базу быстрее', 'That way the backup loads into the new database faster'), bi('Скорость загрузки копии от значений заказа не зависит, а прежние значения нужны, чтобы база вернулась такой же.', 'The backup’s load speed does not depend on the order’s values, and the same values are needed so that the database comes back the same.')],
     ),
     ['cozy.restore-target'],
   ),

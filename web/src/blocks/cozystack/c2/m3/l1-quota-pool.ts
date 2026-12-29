@@ -23,8 +23,8 @@ export const POOL_QUIZ: QuizItem[] = [
     bi('Тенанту `nordline` задали квоту 6\u00a0процессоров и 12\u00a0ГиБ памяти. Какие значения окажутся в его `tenant-quota`?', 'The `nordline` tenant got a quota of 6\u00a0CPUs and 12\u00a0GiB of memory. Which values end up in its `tenant-quota`?'),
     options(
       [bi('limits.cpu 6, requests.cpu 600m, limits.memory и requests.memory по 12Gi', 'limits.cpu 6, requests.cpu 600m, limits.memory and requests.memory of 12Gi each'), bi('Коэффициент процессора 10 делит квоту для запросов, а коэффициент памяти 1 оставляет её прежней. Поэтому на шести процессорах лимитов могут уместиться поды с запросами всего на 600m.', 'The CPU ratio of 10 divides the quota for requests, while the memory ratio of 1 keeps it as is. So pods with requests of only 600m can fit under six CPUs of limits.')],
-      [bi('limits.cpu 6 и requests.cpu 6', 'limits.cpu 6 and requests.cpu 6'), bi('Запросы процессора платформа делит на коэффициент `cpuAllocationRatio`, по умолчанию 10.', 'The platform divides CPU requests by the `cpuAllocationRatio`, 10 by default.')],
-      [bi('limits.cpu 60 и requests.cpu 6', 'limits.cpu 60 and requests.cpu 6'), bi('Квота задаёт лимиты как есть, а уменьшаются только запросы.', 'The quota sets limits as they are, and only the requests shrink.')],
+      [bi('limits.cpu 6 и requests.cpu 6, limits.memory и requests.memory по 12Gi', 'limits.cpu 6 and requests.cpu 6, limits.memory and requests.memory of 12Gi each'), bi('Запросы процессора платформа делит на коэффициент `cpuAllocationRatio`, по умолчанию 10.', 'The platform divides CPU requests by the `cpuAllocationRatio`, 10 by default.')],
+      [bi('limits.cpu 60 и requests.cpu 6, limits.memory и requests.memory по 12Gi', 'limits.cpu 60 and requests.cpu 6, limits.memory and requests.memory of 12Gi each'), bi('Квота задаёт лимиты как есть, а уменьшаются только запросы.', 'The quota sets limits as they are, and only the requests shrink.')],
     ),
     ['cozy.allocation-ratio'],
   ),
@@ -42,9 +42,9 @@ export const POOL_QUIZ: QuizItem[] = [
     'cozy.q.c2-pool-lb',
     bi('В квоте «Аналитики» записано `services.loadbalancers: "0"`. Команда заказывает Postgres с внешним адресом. Что произойдёт?', 'The Analytics quota says `services.loadbalancers: "0"`. The team orders a Postgres with an external address. What happens?'),
     options(
-      [bi('Приложение создастся, а Service типа LoadBalancer отклонит квота, и HelmRelease завершится ошибкой', 'The application is created, the LoadBalancer Service is refused by the quota, and the HelmRelease fails'), bi('Счётчики объектов попадают в ResourceQuota без изменений, и Kubernetes не даёт создать Service сверх нуля. Ошибка видна в статусе HelmRelease.', 'Object counts go into the ResourceQuota unchanged, and Kubernetes does not allow a Service beyond zero. The error shows in the HelmRelease status.')],
-      [bi('cozystack-api откажет в создании приложения', 'cozystack-api refuses to create the application'), bi('cozystack-api проверяет квоты только у тенантов, а Service отклоняет уже ResourceQuota.', 'cozystack-api checks quotas only for tenants, while the ResourceQuota refuses the Service.')],
-      [bi('Адрес выдастся, потому что квота на балансировщики не работает', 'The address is given, because the load-balancer quota does not work'), bi('Она работает, если ключ записан в квоте тенанта, как здесь.', 'It works when the key is in the tenant’s quota, as here.')],
+      [bi('Приложение создастся, но квота отклонит Service типа LoadBalancer, и HelmRelease завершится ошибкой', 'The application is created, but the quota refuses the LoadBalancer Service and the HelmRelease fails'), bi('Счётчики объектов попадают в ResourceQuota без изменений, и Kubernetes не даёт создать Service сверх нуля. Ошибка видна в статусе HelmRelease.', 'Object counts go into the ResourceQuota unchanged, and Kubernetes does not allow a Service beyond zero. The error shows in the HelmRelease status.')],
+      [bi('cozystack-api откажет в создании приложения и сошлётся на квоту балансировщиков', 'cozystack-api refuses to create the application and points to the load-balancer quota'), bi('cozystack-api проверяет квоты только у тенантов, а Service отклоняет уже ResourceQuota.', 'cozystack-api checks quotas only for tenants, while the ResourceQuota refuses the Service.')],
+      [bi('Адрес выдастся, потому что квота на балансировщики в тенантах не работает', 'The address is given, because the load-balancer quota does not work in tenants'), bi('Она работает, если ключ записан в квоте тенанта, как здесь.', 'It works when the key is in the tenant’s quota, as here.')],
     ),
     ['cozy.tenant-quota'],
   ),

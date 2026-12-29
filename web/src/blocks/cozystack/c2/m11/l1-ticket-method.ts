@@ -24,8 +24,8 @@ export const METHOD_QUIZ: QuizItem[] = [
     bi('Клиент пишет, что «база не обновляется уже полчаса». С чего оператор начинает разбор на платформе?', 'A customer writes: “the database has not upgraded for half an hour”. Where does the operator start the analysis on the platform?'),
     options(
       [bi('С условий приложения и его HelmRelease, а потом спускается к заданиям, событиям и квоте', 'With the application’s conditions and its HelmRelease, then down to the jobs, the events and the quota'), bi('Условия приложения и статус HelmRelease говорят, на каком шаге остановился заказ, а события и квота объясняют почему. Так разбор идёт по порядку, а не наугад.', 'The application’s conditions and the HelmRelease status say at which step the order stopped, and the events and the quota explain why. That way the analysis goes in order rather than at random.')],
-      [bi('С журналов узла, на котором работает база', 'With the logs of the node the database runs on'), bi('Узлы — уровень администратора, и до них дело доходит, только если платформа не объясняет сбой.', 'Nodes are the administrator’s level, and they come up only if the platform does not explain the failure.')],
-      [bi('С перезапуска HelmRelease, чтобы снять зависание', 'With restarting the HelmRelease to clear the hang'), bi('Перезапуск без причины только повторит сбой и сотрёт следы, по которым её можно найти.', 'A restart without a cause only repeats the failure and wipes the traces by which it could be found.')],
+      [bi('С журналов узла, на котором работают поды базы, а потом смотрит сеть', 'With the logs of the node the database pods run on, then the network'), bi('Узлы — уровень администратора, и до них дело доходит, только если платформа не объясняет сбой.', 'Nodes are the administrator’s level, and they come up only if the platform does not explain the failure.')],
+      [bi('С перезапуска HelmRelease, чтобы снять зависание, а потом ждёт результата', 'With restarting the HelmRelease to clear the hang, then waiting for the result'), bi('Перезапуск без причины только повторит сбой и сотрёт следы, по которым её можно найти.', 'A restart without a cause only repeats the failure and wipes the traces by which it could be found.')],
     ),
     ['cozy.ticket-triage'],
   ),
@@ -34,8 +34,8 @@ export const METHOD_QUIZ: QuizItem[] = [
     bi('Какое из этих обращений оператор передаёт администратору серверов, а не разбирает до конца сам?', 'Which of these tickets does the operator hand to the server administrator rather than work through alone?'),
     options(
       [bi('Поды нескольких клиентов на одном узле потеряли сеть, а приложения и квоты в порядке', 'Pods of several customers on one node lost the network, while the applications and quotas are fine'), bi('Причина ниже платформы, в узле или сети, а эту часть обслуживает администратор. Оператор передаёт обращение с записью о том, что проверил.', 'The cause lies below the platform, in the node or the network, and that part is the administrator’s. The operator hands the ticket over with a record of what was checked.')],
-      [bi('Клиенту не хватает квоты на новую базу', 'A customer lacks quota for a new database'), bi('Квотами занимается оператор платформы, а не администратор.', 'Quotas are the platform operator’s work.')],
-      [bi('Пользователь клиента не может открыть консоль машины', 'A customer’s user cannot open a machine’s console'), bi('Доступ через группы Keycloak выдаёт оператор платформы.', 'Access through Keycloak groups is granted by the platform operator.')],
+      [bi('Клиенту не хватает квоты тенанта, чтобы заказать новую базу Postgres', 'A customer lacks the tenant quota to order a new Postgres database'), bi('Квотами занимается оператор платформы, а не администратор.', 'Quotas are the platform operator’s work.')],
+      [bi('Пользователь клиента не может открыть консоль машины, потому что не состоит в группе', 'A customer’s user cannot open a machine’s console because they are not in the group'), bi('Доступ через группы Keycloak выдаёт оператор платформы.', 'Access through Keycloak groups is granted by the platform operator.')],
     ),
     ['cozy.escalation'],
   ),

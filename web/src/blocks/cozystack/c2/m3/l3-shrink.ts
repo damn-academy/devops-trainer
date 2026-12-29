@@ -17,8 +17,8 @@ export const SHRINK_QUIZ: QuizItem[] = [
     bi('У Nordline квота 6\u00a0процессоров, а его тенант `dev` получил 2. Платформенная команда уменьшает квоту Nordline до 1. Что ответит платформа?', 'Nordline has a quota of 6\u00a0CPUs, and its tenant `dev` got 2. The platform team cuts Nordline’s quota to 1. What does the platform reply?'),
     options(
       [bi('Примет изменение без ошибки, `dev` сохранит 2, а пул Nordline станет нулевым', 'It accepts the change without an error, `dev` keeps 2, and Nordline’s pool drops to zero'), bi('Проверка cozystack-api смотрит вверх, на остаток родителя, и не сверяет новую квоту с тем, что уже выдано детям. Так было на эталонной платформе.', 'cozystack-api’s check looks up, at the parent’s remainder, and does not compare the new quota with what the children already got. That is what happened on the reference platform.')],
-      [bi('Откажет, потому что дети уже держат 2\u00a0процессора', 'It refuses, because the children already hold 2\u00a0CPUs'), bi('Такой проверки в версии 1.8.0 нет, и уменьшение принимается.', 'Version 1.8.0 has no such check, and the shrink is accepted.')],
-      [bi('Примет и уменьшит квоту `dev` до 1', 'It accepts and cuts the quota of `dev` to 1'), bi('Квоты детей платформа не трогает, и `dev` сохранил свои 2\u00a0процессора.', 'The platform does not touch the children’s quotas: `dev` kept its 2\u00a0CPUs.')],
+      [bi('Откажет, потому что его дочерний тенант `dev` уже держит 2\u00a0процессора', 'It refuses the change, because its child tenant `dev` already holds 2\u00a0CPUs'), bi('Такой проверки в версии 1.8.0 нет, и уменьшение принимается.', 'Version 1.8.0 has no such check, and the shrink is accepted.')],
+      [bi('Примет изменение и уменьшит квоту `dev` до 1\u00a0процессора', 'It accepts the change and cuts the quota of `dev` down to 1\u00a0CPU to match'), bi('Квоты детей платформа не трогает, и `dev` сохранил свои 2\u00a0процессора.', 'The platform does not touch the children’s quotas: `dev` kept its 2\u00a0CPUs.')],
     ),
     ['cozy.zero-pool'],
   ),

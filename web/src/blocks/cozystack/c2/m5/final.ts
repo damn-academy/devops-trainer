@@ -38,8 +38,8 @@ spec:
     bi(`Клиент прислал вывод HelmRelease своей машины. Что ему поправить в заказе?\n\n\`\`\`\n${PARTIAL}\n\`\`\``, `A customer sent the output of their machine’s HelmRelease. What should they fix in the order?\n\n\`\`\`\n${PARTIAL}\n\`\`\``),
     options(
       [bi('Либо убрать `resources.memory` и оставить тип, либо задать `cpu`, `sockets` и `memory` и очистить `instanceType`', 'Either remove `resources.memory` and keep the type, or set `cpu`, `sockets` and `memory` and clear `instanceType`'), bi('KubeVirt не принимает машину, у которой есть и тип, и явный размер, поэтому размер задают одним из двух способов целиком.', 'KubeVirt does not accept a machine that has both a type and an explicit size, so the size is given whole in one of the two ways.')],
-      [bi('Попросить платформенную команду добавить тип `u1.medium`', 'Ask the platform team to add the type `u1.medium`'), bi('Тип `u1.medium` на платформе есть, сообщение говорит о сочетании типа и части размера.', 'The type `u1.medium` exists on the platform; the message is about combining a type with part of a size.')],
-      [bi('Подождать, пока HelmRelease повторит установку', 'Wait until the HelmRelease retries the install'), bi('Повтор не поможет, потому что заказ отклоняет шаблон чарта.', 'A retry does not help, because the chart template rejects the order.')],
+      [bi('Попросить платформенную команду добавить на платформу тип экземпляра `u1.medium`', 'Ask the platform team to add the instance type `u1.medium` to the platform'), bi('Тип `u1.medium` на платформе есть, сообщение говорит о сочетании типа и части размера.', 'The type `u1.medium` exists on the platform; the message is about combining a type with part of a size.')],
+      [bi('Ничего не менять и подождать, пока HelmRelease сам повторит установку', 'Change nothing and wait until the HelmRelease retries the install on its own schedule'), bi('Повтор не поможет, потому что заказ отклоняет шаблон чарта.', 'A retry does not help, because the chart template rejects the order.')],
     ),
     ['cozy.cluster-instancetype'],
   ),
