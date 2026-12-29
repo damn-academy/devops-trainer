@@ -1333,6 +1333,12 @@ export interface ExplainerCtx {
   openDoc(ref: DocRef): void;
   /** Set by exam pages with `Exam.inTab`: a lab widget reports the facts of its machines by id. */
   reportFacts?(machines: Record<string, Facts>): void;
+  /**
+   * Set by exam pages with `Exam.inTab`: the ids of the tasks this attempt drew. It lives in the
+   * context, not in the props, because widget props of their own named `tasks` carry the goals
+   * with their checks (a string list there broke every in-tab exam lab on 24.12.2026).
+   */
+  examTasks?: string[];
 }
 
 /**
