@@ -19,6 +19,7 @@ import { session } from '../src/engine/cozystack-kw/state/session';
 import type { CozyFacts, CozyLab, TypedFact } from '../src/engine/cozystack-kw/lab-types';
 import type { Bi } from '../src/core/i18n';
 import { FORBIDDEN } from './cozystack-c1-shape';
+import { NETWORK_CRDS } from '../src/engine/cozystack-kw/net/crds';
 
 const isBi = (x: unknown): x is Bi => !!x && typeof x === 'object' && typeof (x as Bi).ru === 'string' && typeof (x as Bi).en === 'string';
 const COMMAND = /`(kubectl|psql|virtctl|curl|helm|flux|aws|cat|nano|git)\s[^`]+`/;
@@ -387,5 +388,16 @@ describe('the queue runner (engine tickets.ts)', () => {
   it('records escalations into the fact', () => {
     recordEscalation('test.queue', 'c', 'OVN alert on srv3', 'vellum-super-admin', 9);
     expect(ticketsFact(fakeLab(), []).escalations).toEqual([{ part: 'c', note: 'OVN alert on srv3', who: 'vellum-super-admin', at: 9 }]);
+  });
+});
+
+describe('the platform can install what the beyond tickets render', () => {
+  // Redis with tls.enabled renders two cert-manager Issuers (v1.8.0
+  // packages/apps/redis/templates/certmanager.yaml); without the Issuer kind the
+  // release never installs (e2e variant B, review round 29.12.2026).
+  it('serves the cert-manager Issuer and ClusterIssuer kinds', () => {
+    const kinds = NETWORK_CRDS.map((c) => `${c.spec.names.kind}/${c.spec.scope}`);
+    expect(kinds).toContain('Issuer/Namespaced');
+    expect(kinds).toContain('ClusterIssuer/Cluster');
   });
 });
