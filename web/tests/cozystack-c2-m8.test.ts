@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { M8_CONCEPTS, M8_LESSONS, M8_MODULE, M8_QUIZ } from '../src/blocks/cozystack/c2/m8';
 import { C2_SIM_LABS } from '../src/blocks/cozystack/c2/sim';
 import {
-  CAPACITY, CAPACITY_PARTS, CPU_RATIO, FREE_N1, FREE_NOW, NODE, NODE_NAMES, PODS, USED_MEMORY, after, cpuRequestRight, decisionRight, drainPlan, emptyCap, freeRight, headroomRight, num, smallerRight, sum, verdictRight, type CapFacts, type CapState,
+  CAPACITY, CAPACITY_PARTS, CPU_RATIO, FREE_N1, FREE_NOW, NODE, NODE_NAMES, PODS, USED_MEMORY, after, cpuRequestRight, decisionRight, drainPlan, emptyCap, freeRight, headroomRight, machinesFor, num, smallQuota, smallerRight, sum, verdictRight, type CapFacts, type CapState,
 } from '../src/blocks/cozystack/c2/sim/capacity';
 import { lintRuStyle } from '../scripts/lint-ru-style.mjs';
 import { checkCourseModule } from './cozystack-c1-shape';
@@ -87,9 +87,14 @@ describe('the capacity model', () => {
     expect(decisionRight({ ...solved(), decision: 'move', move: 'tenant-vellum-nordline' })).toBe(true);
     expect(decisionRight({ ...solved(), decision: 'move', move: 'tenant-vellum-orders' })).toBe(false);
     expect(decisionRight({ ...solved(), decision: 'move', move: '' })).toBe(false);
-    expect(decisionRight({ ...solved(), decision: 'smaller', smallMachines: '3', smallMemory: '64' })).toBe(true);
-    expect(decisionRight({ ...solved(), decision: 'smaller', smallMachines: '4', smallMemory: '80' })).toBe(false);
-    expect(smallerRight({ ...solved(), smallMachines: '3', smallMemory: '48' })).toBe(false);
+    // A smaller quota of the customer's tenant: 16 CPUs and 64 GiB fit with one node freed (530 + 64 <= 600).
+    expect(decisionRight({ ...solved(), decision: 'smaller', smallCpu: '16', smallMemory: '64' })).toBe(true);
+    expect(decisionRight({ ...solved(), decision: 'smaller', smallCpu: '20', smallMemory: '70' })).toBe(true);
+    expect(decisionRight({ ...solved(), decision: 'smaller', smallCpu: '20', smallMemory: '80' })).toBe(false);
+    // The quota of part 2 is not a reduction, and a quota without room for one machine and its migration pod is no decision.
+    expect(smallerRight({ ...solved(), smallCpu: '44', smallMemory: '200' })).toBe(false);
+    expect(smallerRight({ ...solved(), smallCpu: '4', smallMemory: '64' })).toBe(false);
+    expect(smallerRight({ ...solved(), smallCpu: '16', smallMemory: '' })).toBe(false);
     expect(after({ ...solved(), decision: 'nodes', nodes: 2 }).n1).toBe(840);
   });
 
@@ -100,6 +105,18 @@ describe('the capacity model', () => {
     expect(goal('headroom').why!(facts({ ...solved(), quotaCpu: '40' }))!.ru).toMatch(/migrationRejectedByResourceQuota/);
     expect(goal('decision').why!(facts({ ...solved(), quotaMemory: '200', nodes: 1 }))!.ru).toMatch(/не хватает 10\u00a0ГиБ/);
     expect(headroomRight({ ...solved(), quotaMemory: '160' })).toBe(false);
+    expect(goal('decision').why!(facts({ ...solved(), decision: 'smaller', smallCpu: '44', smallMemory: '176' }))!.ru).toMatch(/176\u00a0ГиБ больше/);
+    expect(goal('decision').why!(facts({ ...solved(), decision: 'smaller', smallCpu: '4', smallMemory: '16' }))!.ru).toMatch(/не помещается даже одна машина/);
+  });
+
+  it('shows what a reduced quota of the customer holds', () => {
+    // u1.xlarge is 4 CPUs and 16 GiB; one machine's worth stays free for the target pod of a migration.
+    expect(machinesFor(44, 176)).toBe(10);
+    expect(machinesFor(16, 64)).toBe(3);
+    expect(machinesFor(8, 64)).toBe(1);
+    expect(machinesFor(4, 16)).toBe(0);
+    expect(smallQuota({ ...solved(), smallCpu: '16', smallMemory: '64Gi' })).toEqual({ cpu: 16, memory: 64, machines: 3 });
+    expect(after({ ...solved(), decision: 'smaller', smallCpu: '16', smallMemory: '64' })).toMatchObject({ quota: 64, fits: true, used: USED_MEMORY });
   });
 });
 

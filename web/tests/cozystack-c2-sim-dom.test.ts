@@ -77,4 +77,20 @@ it('draws the capacity model and takes the learner numbers', async () => {
   radio.checked = true;
   radio.dispatchEvent(new Event('change'));
   expect(root.querySelectorAll('.csim-node')).toHaveLength(7);
+  // Reducing the customer's quota starts from the quota of part 2 and shows what the tenant then holds.
+  for (const [label, v] of [[/CPUs \(limit\)|Процессоры \(лимит\)/, '44'], [/^(Memory, GiB|Память, ГиБ)$/, '176']] as const) {
+    const f = [...root.querySelectorAll<HTMLInputElement>('.csim-field input')].find((i) => label.test(i.getAttribute('aria-label') ?? ''))!;
+    f.value = v;
+    f.dispatchEvent(new Event('input'));
+  }
+  const smaller = root.querySelector<HTMLInputElement>('input[name=csim-decision][value=smaller]')!;
+  smaller.checked = true;
+  smaller.dispatchEvent(new Event('change'));
+  expect((await stage.facts(new Map())).s).toMatchObject({ smallCpu: '44', smallMemory: '176' });
+  const mem = [...root.querySelectorAll<HTMLInputElement>('.csim-field input')].find((i) => /^(new memory quota, GiB|новая квота памяти, ГиБ)$/.test(i.getAttribute('aria-label') ?? ''))!;
+  mem.value = '64';
+  mem.dispatchEvent(new Event('input'));
+  mem.dispatchEvent(new Event('change'));
+  expect(root.querySelector('.csim-effect')?.textContent).toMatch(/\b3\b/);
+  expect(root.querySelector('.csim-quota')?.textContent).toMatch(/64/);
 });
