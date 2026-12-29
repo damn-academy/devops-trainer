@@ -88,13 +88,14 @@ export function pickExplain(exam: Exam, seed: string): ExamExplain[] {
  * variant of the practical tasks: every pool of real tasks (the names of the
  * apps, the ports, which fault is planted) differs from the last attempt
  * whose seed is known, so the learner cannot repeat a memorised variant
- * (10 §6.1). Quiz pools may repeat. When no seed changes every such pool,
+ * (10 §6.1), and, while a pool has variants left, differs from every earlier
+ * attempt too. Quiz pools may repeat. When no seed changes every such pool,
  * the seed that changes the most of them wins.
  */
 export function retakeSeed(exam: Exam, history: readonly { mode: 'exam' | 'training'; seed?: string }[], fresh: () => string = newSeed, tries = 4000): string {
-  const last = [...history].reverse().find((h) => h.mode === 'exam' && h.seed)?.seed;
+  const past = history.filter((h) => h.mode === 'exam' && h.seed).map((h) => h.seed!);
   const first = fresh();
-  if (!last) return first;
+  if (!past.length) return first;
   const realPools = [...new Set(exam.tasks.filter((t) => t.pool && t.kind === 'real').map((t) => t.pool!))];
   if (!realPools.length) return first;
   const choice = (seed: string) => {
@@ -102,15 +103,20 @@ export function retakeSeed(exam: Exam, history: readonly { mode: 'exam' | 'train
     for (const t of pickTasks(exam, seed)) if (t.pool) m.set(t.pool, [m.get(t.pool), t.id].filter(Boolean).join(' '));
     return m;
   };
-  const before = choice(last);
+  const before = choice(past[past.length - 1]);
+  const seen = new Map<string, Set<string>>(realPools.map((p) => [p, new Set<string>()]));
+  for (const s of past) { const c = choice(s); for (const p of realPools) seen.get(p)!.add(c.get(p) ?? ''); }
+  // Ranked first by the pools that differ from the last attempt, then by the
+  // pools whose choice no earlier attempt had: a third attempt does not get
+  // back the first one's tasks while a pool still has a variant left.
+  const rank = (now: Map<string, string>) => [realPools.filter((p) => now.get(p) !== before.get(p)).length, realPools.filter((p) => !seen.get(p)!.has(now.get(p) ?? '')).length];
   let best = first;
-  let bestChanged = -1;
+  let bestRank = [-1, -1];
   for (let i = 0; i < tries; i++) {
     const seed = i === 0 ? first : fresh();
-    const now = choice(seed);
-    const changed = realPools.filter((p) => now.get(p) !== before.get(p)).length;
-    if (changed === realPools.length) return seed;
-    if (changed > bestChanged) [best, bestChanged] = [seed, changed];
+    const r = rank(choice(seed));
+    if (r[1] === realPools.length) return seed;
+    if (r[0] > bestRank[0] || (r[0] === bestRank[0] && r[1] > bestRank[1])) [best, bestRank] = [seed, r];
   }
   return best;
 }
