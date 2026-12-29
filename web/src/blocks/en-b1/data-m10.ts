@@ -21,26 +21,27 @@ import type { Scenario } from '../../engine/trainers/scenario';
 
 export const WORDS_M10: LexItem[] = [
   { id: 'opinion#view', word: 'opinion', pos: 'noun', forms: ['opinions'], meaning: 'what you think about something', example: 'They’ve asked for our opinion before they decide.', audio: 'word-opinion', ru: 'мнение' },
-  { id: 'agree#same-view', word: 'agree', pos: 'verb', forms: ['agreed', 'agreeing', 'agrees'], meaning: 'to have the same opinion as someone; agree with a person, agree to a plan', example: 'I agree with Omar up to a point.', audio: 'word-agree', ru: 'соглашаться' },
+  { id: 'agree#same-view', word: 'agree', pos: 'verb', forms: ['agreed', 'agreeing', 'agrees'], meaning: 'to have the same opinion as someone else', example: 'I agree with Omar up to a point.', audio: 'word-agree', ru: 'соглашаться' },
   { id: 'concentrate#attention', word: 'concentrate', pos: 'verb', forms: ['concentrated', 'concentrating', 'concentrates'], meaning: 'to give all your attention to what you are doing', example: 'My flat is tiny, and I can’t concentrate there.', audio: 'word-concentrate', ru: 'сосредоточиться' },
   { id: 'advantage#good-side', word: 'advantage', pos: 'noun', forms: ['advantages'], meaning: 'something good about a plan or a thing that helps you', example: 'There are advantages and drawbacks.', audio: 'word-advantage', ru: 'преимущество, плюс' },
   { id: 'drawback#bad-side', word: 'drawback', pos: 'noun', forms: ['drawbacks'], meaning: 'something bad about a plan or a thing, a problem it brings', example: 'The main drawback is for new people.', audio: 'word-drawback', ru: 'недостаток, минус' },
   { id: 'interrupt#cut-in', word: 'interrupt', pos: 'verb', forms: ['interrupted', 'interrupting', 'interrupts'], meaning: 'to start speaking while another person is still speaking', example: 'Sorry to interrupt, but could I just add something?', audio: 'word-interrupt', ru: 'перебивать' },
   { id: 'convinced#sure', word: 'convinced', pos: 'adjective', meaning: 'completely sure that something is true or right', example: 'I wasn’t completely convinced either way.', audio: 'word-convinced', ru: 'убеждённый, уверенный' },
   { id: 'trial#test', word: 'trial', pos: 'noun', forms: ['trials'], meaning: 'a short time when you try something new to see if it works', example: 'We’ll suggest a trial.', audio: 'word-trial', ru: 'пробный период, испытание' },
-  { id: 'heating#warm', word: 'heating', pos: 'noun', meaning: 'the system that keeps a building warm; save on heating: pay less for it', example: 'The company would save a lot on heating and electricity.', audio: 'word-heating', ru: 'отопление' },
+  { id: 'heating#warm', word: 'heating', pos: 'noun', meaning: 'the system that keeps a building warm', example: 'The company would save a lot on heating and electricity.', audio: 'word-heating', ru: 'отопление' },
   { id: 'compromise#middle', word: 'compromise', pos: 'noun', forms: ['compromises'], meaning: 'an agreement in which each side gets part of what it wants', example: 'It’s a fair compromise.', audio: 'word-compromise', ru: 'компромисс' },
 ];
 
 export const PARTICLES_M10: ParticleMeaning[] = [
-  { id: 'up-raise', particle: 'up', meaning: 'up into view: everyone can now see it and talk about it', motion: 'up' },
-  { id: 'forward-front', particle: 'forward', meaning: 'forward: to the front of the group, for everyone to look at', motion: 'away' },
-  { id: 'up-hold', particle: 'up', meaning: 'up from below: something holds an idea up so that it does not fall', motion: 'hold' },
-  { id: 'along-with', particle: 'along with', meaning: 'along with: you move the same way as someone else', motion: 'away' },
-  { id: 'round-to', particle: 'round to', meaning: 'round to: you turn round and arrive at another view', motion: 'back' },
-  { id: 'in-middle', particle: 'in', meaning: 'in: into the middle of something that is going on', motion: 'in' },
+  // The meanings come in another order than the verbs, so matching them needs the meaning, not the position (persona Kamila).
   { id: 'out-end', particle: 'out', meaning: 'out: right to the end, until nothing is left', motion: 'empty' },
+  { id: 'up-hold', particle: 'up', meaning: 'up from below: something holds an idea up so that it does not fall', motion: 'hold' },
   { id: 'across-gap', particle: 'across', meaning: 'across: over the gap between you and the listener, into their head', motion: 'in' },
+  { id: 'up-raise', particle: 'up', meaning: 'up into view: everyone can now see it and talk about it', motion: 'up' },
+  { id: 'round-to', particle: 'round to', meaning: 'round to: you turn round and arrive at another view', motion: 'back' },
+  { id: 'forward-front', particle: 'forward', meaning: 'forward: to the front of the group, for everyone to look at', motion: 'away' },
+  { id: 'in-middle', particle: 'in', meaning: 'in: into the middle of something that is going on', motion: 'in' },
+  { id: 'along-with', particle: 'along with', meaning: 'along with: you move the same way as someone else', motion: 'away' },
 ];
 
 export const PHRASAL_M10: PhrasalVerb[] = [
@@ -100,7 +101,7 @@ export const NEG_VIEW = /\b(i think (it is|it's|that is|that's|this is|it will b
 /** A polite opener before a disagreement: what you understand or accept comes first. */
 export const SOFT_OPEN = /\b(i see what you mean|i see your point|i take your point|i know what you mean|i understand|(that is|that's) (a (good|fair) point|true)|good point|fair point|up to a point|(i am|i'm) not (so |really |completely )?sure|(i am|i'm) afraid)\b/;
 /** A suggestion as a question or with a modal: wouldn't it be better, couldn't we, how about, we could. */
-export const SUGGEST = /\b((would|could|should) not (it|we|that|you)|is not it (better|easier|a good idea)|(could|might|may) (we|it|that)|(how|what) about|maybe we|perhaps we|why do not we|would it be|do not you think|it (might|would) be (better|easier|a good idea)|i (would|had) suggest|we (could|might))\b/;
+export const SUGGEST = /\b((would|could|should) not (it|we|that|you)|is not it (better|easier|a good idea)|(could|might|may) (we|it|that)|(how|what) about|why do not we|would it be|do not you think|it (might|would) be (better|easier|a good idea)|i (would|had) suggest|we (could|might))\b/;
 /** Interrupting politely: sorry to interrupt, can I just add something. */
 export const INTERRUPT = /\b(sorry (to interrupt|for interrupting|to cut in|to jump in)|(can|could|may) i (just )?(add|say|come in|interrupt|ask|cut in)|if i (could|can|may) (just )?(add|say|come in)|excuse me|sorry (but )?(can|could|may) i)\b/;
 /** Summing up: so, to sum up; in short; overall; so the plan is. */
@@ -154,16 +155,16 @@ export const SPEAKERS_M10 = { marta: 'Marta', george: bi('Вы', 'You') };
 export const MEETING_SCENARIO: Scenario = {
   id: 'en-b1.team-meeting',
   // Without an AI, pasted replies count only when they are about this situation (scenario.ts onScenarioTopic).
-  topic: ['Hannah', 'meeting', 'meetings', 'monday', 'chat', 'update', 'updates', 'written', 'write', 'team', 'talk', 'talking', 'time', 'questions', 'problems', 'people', 'week', 'idea', 'plan', 'trial', 'office', 'call', 'online', 'messages', 'colleagues', 'work', 'project', 'projects', 'agree', 'opinion', 'think', 'point', 'sum'],
+  topic: ['Hannah', 'meeting', 'meetings', 'monday', 'chat', 'update', 'updates', 'written', 'write', 'team', 'talk', 'talking', 'time', 'questions', 'problems', 'people', 'week', 'idea', 'plan', 'trial', 'office', 'call', 'online', 'messages', 'colleagues', 'work', 'project', 'projects', 'agree', 'opinion', 'think', 'point', 'sum', 'because', 'example', 'sure', 'mean', 'better', 'hour', 'long', 'short', 'minutes', 'new', 'remote', 'read', 'quick', 'face', 'together', 'decide', 'suggest', 'month'],
   title: bi('Нужна ли еженедельная планёрка', 'Do we need the weekly meeting?'),
-  task: bi('Руководитель вашей команды Ханна предлагает отменить планёрку по понедельникам и вместо неё писать короткие отчёты в чате команды. Она хочет услышать ваше мнение. Скажите, согласны вы или нет, объясните почему и приведите пример. Ханна будет говорить много, поэтому хотя бы раз вежливо перебейте её, а в конце подведите итог тому, о чём вы договорились. Вам понадобятся I think или in my opinion, вежливое несогласие (I see what you mean, but…), because и for example, вежливое вмешательство (Sorry to interrupt, but…) и итог (So, to sum up…).', 'Your team leader, Hannah, wants to stop the Monday team meeting and ask everyone to write short updates in the team chat instead. She wants your opinion. Say whether you agree or not, explain why and give an example. Hannah talks a lot, so interrupt her politely at least once, and at the end sum up what you have agreed. You will need I think or in my opinion, a polite way to disagree (I see what you mean, but…), because and for example, a polite interruption (Sorry to interrupt, but…) and a summary (So, to sum up…).'),
+  task: bi('Руководитель вашей команды Ханна предлагает отменить планёрку по понедельникам и вместо неё писать короткие отчёты в чате команды. Она хочет услышать ваше мнение. Скажите, согласны вы или нет, объясните почему и приведите пример. Ханна будет говорить много, поэтому хотя бы раз вежливо вступите со своим замечанием, не дожидаясь её вопроса (Sorry to interrupt, but…), а в конце подведите итог тому, о чём вы договорились. Вам понадобятся I think или in my opinion, вежливое несогласие (I see what you mean, but…), because и for example, вежливое вмешательство (Sorry to interrupt, but…) и итог (So, to sum up…).', 'Your team leader, Hannah, wants to stop the Monday team meeting and ask everyone to write short updates in the team chat instead. She wants your opinion. Say whether you agree or not, explain why and give an example. Hannah talks a lot, so at least once come in politely with your own point without waiting for her question (Sorry to interrupt, but…), and at the end sum up what you have agreed. You will need I think or in my opinion, a polite way to disagree (I see what you mean, but…), because and for example, a polite interruption (Sorry to interrupt, but…) and a summary (So, to sum up…).'),
   character: 'Hannah, the learner’s team leader in her forties, energetic and a little talkative. She likes new ideas and is ready to change her mind if she hears good reasons.',
   goal: 'Discuss your idea of replacing the Monday team meeting with short written updates in the team chat. Ask for the learner’s opinion, so the learner gives it with I think, in my opinion or I don’t think. Give your own reasons (meetings take too long, people can read updates when they want), and disagree with one of the learner’s points politely, so the learner answers with a reason and an example. Once, speak for a long time, two or three sentences, and leave a natural place for the learner to interrupt politely (Sorry to interrupt, but…). Accept good reasons. At the end, ask the learner to sum up what you have agreed, so the learner says something like “So, to sum up, we keep a short meeting and write updates too.”',
   limits: 'Level B1: everyday office vocabulary, sentences of up to 15 words, no idioms beyond common ones. Model polite discussion language in your own turns (I see what you mean, but…; That’s a good point; Wouldn’t it be better to…?).',
   opening: 'Thanks for joining me. I have an idea: what if we stopped the Monday meeting and just wrote updates in the chat? What do you think?',
   // Without an AI the character answers with these lines (scenario.ts scriptedAnswer); the last one closes the conversation.
   script: [
-    'I see what you mean. But our meetings often take an hour, and half of it is not about my work. Can you give me an example?',
+    'I see what you mean. But our meetings often take an hour, and half of it is not about my work. Why do you think we still need it?',
     'That’s a good point, but people can read the chat when they want. Wouldn’t that save time for everyone?',
     'Hmm, what about the new people on the team? How would they ask their questions?',
     'OK, I think I can see why you are worried. What would you suggest?',
@@ -195,7 +196,7 @@ export const MEETING_SCENARIO: Scenario = {
 export const DOG_SCENARIO: Scenario = {
   id: 'en-b1.flat-dog',
   // Without an AI, pasted replies count only when they are about this situation (scenario.ts onScenarioTopic).
-  topic: ['Sam', 'dog', 'dogs', 'puppy', 'pet', 'pets', 'cat', 'flat', 'landlord', 'walk', 'walks', 'walking', 'park', 'garden', 'work', 'time', 'money', 'food', 'vet', 'noise', 'barking', 'allergic', 'hair', 'clean', 'cleaning', 'holiday', 'holidays', 'idea', 'trial', 'agree', 'opinion', 'think', 'week', 'weekend', 'morning', 'evening', 'small', 'big', 'friend', 'neighbours', 'rules', 'plan', 'compromise'],
+  topic: ['Sam', 'dog', 'dogs', 'puppy', 'pet', 'pets', 'cat', 'flat', 'landlord', 'walk', 'walks', 'walking', 'park', 'garden', 'work', 'time', 'money', 'food', 'vet', 'noise', 'barking', 'allergic', 'hair', 'clean', 'cleaning', 'holiday', 'holidays', 'idea', 'trial', 'agree', 'opinion', 'think', 'week', 'weekend', 'morning', 'evening', 'small', 'big', 'friend', 'neighbours', 'rules', 'plan', 'compromise', 'puppies', 'home', 'nobody', 'alone', 'office', 'lunch', 'lunchtime', 'cousin', 'ready', 'busy', 'ask', 'tomorrow', 'night', 'day', 'all day', 'tired', 'mess', 'sofa', 'because', 'example', 'sure', 'mean', 'better', 'yes', 'idea', 'first', 'look after', 'responsible', 'expensive', 'cost'],
   title: bi('Заводить ли собаку', 'Shall we get a dog?'),
   task: bi('Вы снимаете квартиру вместе с другом Сэмом, и Сэм очень хочет завести собаку. Вы не уверены, что это хорошая идея. Выслушайте Сэма, скажите, с чем вы согласны, а с чем нет, объясните почему и приведите пример. Возражайте мягко, а в конце договоритесь о решении, которое устроит обоих, и подведите итог. Вам понадобятся I think или I don’t think, I agree, вежливое несогласие (I see what you mean, but…; I’m not sure), because и for example, предложение в виде вопроса (Wouldn’t it be better to…?) и итог (So, to sum up…).', 'You share a flat with your friend Sam, and Sam really wants to get a dog. You are not sure it is a good idea. Listen to Sam, say what you agree with and what you don’t, explain why and give an example. Disagree gently, and at the end agree on a plan that works for you both, then sum it up. You will need I think or I don’t think, I agree, a polite way to disagree (I see what you mean, but…; I’m not sure), because and for example, a suggestion as a question (Wouldn’t it be better to…?) and a summary (So, to sum up…).'),
   character: 'Sam, the learner’s cheerful flatmate in their late twenties, who grew up with dogs and gets very excited about the idea. Sam listens to reasons but hates a flat “no”.',
@@ -209,7 +210,7 @@ export const DOG_SCENARIO: Scenario = {
     'That’s true, I suppose. But what about the landlord? Don’t you think he might say yes?',
     'OK, that sounds fair. What should we do first?',
     'So, can you sum up what we have decided?',
-    'Deal! I’ll call my cousin tonight.',
+    'Deal! Let’s talk to the landlord first, and then I’ll call my cousin.',
   ],
   watch: 'opinion',
   variations: [
@@ -323,7 +324,9 @@ export const WRITE_CHECK_M10: WriteTask = {
   watch: 'opinion',
   needs: [
     u('согласие, несогласие или мнение: I agree, I don’t think, in my opinion', 'agreeing, disagreeing or an opinion: I agree, I don’t think, in my opinion', [AGREE, DISAGREE, OPINION]),
-    u('причина и пример: because или since и for example или for instance', 'a reason and an example: because or since, and for example or for instance', [new RegExp(String.raw`(${REASON.source}).*(${EXAMPLE.source})|(${EXAMPLE.source}).*(${REASON.source})`)]),
+    // A reason and an example are two lines, so the learner sees which of the two is missing (persona Denis, round of module 10).
+    u('причина: because, since, the main reason is, that’s why', 'a reason: because, since, the main reason is, that’s why', [REASON]),
+    u('пример: for example, for instance, such as', 'an example: for example, for instance, such as', [EXAMPLE]),
     u('вежливое признание довода соседа: I see what you mean, but; That’s a good point, but; без You are wrong', 'politely accepting your neighbour’s point: I see what you mean, but; That’s a good point, but; no You are wrong', [ACCEPT]),
   ],
   rubric: {

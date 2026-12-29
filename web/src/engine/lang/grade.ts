@@ -773,6 +773,21 @@ export function fadePrompt(model: string, keys: readonly string[], round: number
  * after a known slip, whose own message is the explanation (review rounds of
  * modules 6 and 7, 24.12.2026).
  */
+/**
+ * The words before a gap typed again inside it ("I agree with you" for "I ___" when I is already printed):
+ * the rest of the answer is right, so the note says what is repeated instead of "check the spelling"
+ * (persona Galina, round of module 10, 29.12.2026). Returns the repeated words, or null.
+ */
+export function repeatedBefore(typed: string, answer: string, variants: readonly string[], before: string): string | null {
+  const x = normalise(typed).replace(/[.,!?;:]+$/, '').split(' ').filter(Boolean);
+  const b = normalise(before).replace(/[.,!?;:"“”«»]+/g, ' ').split(' ').filter(Boolean);
+  for (let n = Math.min(3, b.length, x.length - 1); n >= 1; n--) {
+    const lead = b.slice(-n);
+    if (lead.every((w, i) => w === x[i]) && checkGap(x.slice(n).join(' '), answer, variants) === 'ok') return before.trim().split(/\s+/).slice(-n).join(' ');
+  }
+  return null;
+}
+
 export type GapMiss =
   | { kind: 'slip'; slip: { family: 'deduction' | 'relative' | 'conditional' | 'reported' | 'pattern' | 'articles' | 'opinion'; kind: string; phrase: string } }
   | { kind: 'negationNeeded' | 'negationExtra' | 'articleLeftOut' | 'articleExtra' | 'articleOther' | 'missingWord' | 'extraWord' | 'form' | 'soundsLike' | 'other' };

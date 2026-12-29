@@ -16,6 +16,7 @@ import './lang.css';
 
 /** Base and past forms of common verbs whose past is not base + -ed: one of them for another is a form mistake, not a typo. */
 const VERB_FORMS = new Set(['come', 'came', 'give', 'gave', 'given', 'go', 'went', 'gone', 'take', 'took', 'taken', 'run', 'ran', 'get', 'got', 'make', 'made', 'find', 'found', 'think', 'thought', 'bring', 'brought', 'sit', 'sat']);
+const PREPOSITIONS = new Set(['to', 'with', 'of', 'on', 'at', 'for', 'from', 'about', 'in', 'into']);
 
 export type Motion = 'away' | 'in' | 'out' | 'up' | 'back' | 'down' | 'empty' | 'hold';
 
@@ -148,6 +149,8 @@ export function mountPhrasal(el: HTMLElement, p: PhrasalProps, ctx: WidgetCtx): 
         const otherVerb = sameParticle && !formOnly;
         // The verb is right but the particle is missing (settled for settled in): say that, not "wrong verb".
         const noParticle = r === 'wrong' && tw.length >= 1 && x.answers.some((a) => { const aw = a.toLowerCase().split(' '); return aw.length > tw.length && aw.slice(0, tw.length).join(' ') === tw.join(' '); });
+        // Only the preposition at the end is missing ("came round" for "came round to"): name it, the particle is there.
+        const lostPrep = noParticle ? x.answers.find((a) => { const aw = a.toLowerCase().split(' '); return aw.length === tw.length + 1 && tw.length >= 2 && aw.slice(0, tw.length).join(' ') === tw.join(' ') && PREPOSITIONS.has(aw[aw.length - 1]); }) : undefined;
         // The verb and particle are right, but a pronoun follows although the sentence already has its object (turned down it the offer).
         const extraPronoun = r === 'wrong' && x.answers.some((a) => new RegExp(`^${a}\\s+(it|them|her|him)$`, 'i').test(typed.trim()));
         // The answer has a pronoun between verb and particle (sort it out), and the learner left it out or put it after the particle, in any form of the verb.
@@ -157,7 +160,7 @@ export function mountPhrasal(el: HTMLElement, p: PhrasalProps, ctx: WidgetCtx): 
         const limit = formOnly || noParticle || extraPronoun || otherVerb || lostPronoun ? 3 : 2;
         // After can, does or to the verb takes its base form: "sums up" there is not a tense question.
         const afterModal = /\b(?:can|could|does|do|did|will|would|to|should|must|might|may)\s*$/i.test(before ?? '');
-        mark.textContent = r === 'typo' ? ` ${t(S.typo)}: ${x.answers[0]}` : r === 'wrong' ? (misses >= limit ? ` ${t(fmt(S.phrasalAnswer, { answer: x.answers[0] }))}` : ` ${t(lostPronoun ? S.phrasalPronounInside : extraPronoun ? S.phrasalPronoun : noParticle ? S.phrasalParticle : formOnly ? (afterModal ? S.phrasalBase : S.phrasalForm) : otherVerb ? S.phrasalOtherVerb : S.phrasalTryAgain)}`) : ' ✓';
+        mark.textContent = r === 'typo' ? ` ${t(S.typo)}: ${x.answers[0]}` : r === 'wrong' ? (misses >= limit ? ` ${t(fmt(S.phrasalAnswer, { answer: x.answers[0] }))}` : ` ${(lostPrep ? t(fmt(S.phrasalPreposition, { word: lostPrep.split(' ').at(-1)!, answer: lostPrep })) : lostPronoun ? t(fmt(S.phrasalPronounInside, { example: x.answers.find((a) => pronounOf(a)) ?? x.answers[0] })) : t(extraPronoun ? S.phrasalPronoun : noParticle ? S.phrasalParticle : formOnly ? (afterModal ? S.phrasalBase : S.phrasalForm) : otherVerb ? S.phrasalOtherVerb : S.phrasalTryAgain))}`) : ' ✓';
         if (r !== 'wrong') { solved.add(i); saveDraft(`${key}.used`, [...solved]); input.readOnly = true; maybeComplete(); }
       };
       input.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') go(); });

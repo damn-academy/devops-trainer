@@ -128,6 +128,15 @@ export function dueLexCardsOf(cards: Map<string, LexCard>, items: ReadonlySet<st
   return dueLexCards(new Map([...cards].filter(([, c]) => items.has(c.item))), now, max, today);
 }
 
+/**
+ * Two words that name each other in their ids ("interrupt#cut-in" and "cut-in#interrupt") mean the same:
+ * the meaning of one is never a wrong option on the card of the other (persona Kamila, round of module 10).
+ */
+export function synonyms(a: string, b: string): boolean {
+  const [ha, ta] = a.split('#'), [hb, tb] = b.split('#');
+  return (ta !== undefined && ta === hb) || (tb !== undefined && tb === ha);
+}
+
 /** Seconds a card of each direction normally takes (the time norm of ratingFor). */
 export const LEX_SECONDS: Record<Direction, number> = { recognition: 12, production: 25, listening: 25 };
 

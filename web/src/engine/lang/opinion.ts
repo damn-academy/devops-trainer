@@ -19,7 +19,9 @@
 //   sorry for interrupt («извините за то, что перебиваю»): after for the verb
 //     takes -ing (sorry for interrupting), or sorry to interrupt;
 //   a bit of + an adjective ("a bit of expensive", «немного дорого»): a bit
-//     goes straight before an adjective, a bit of only before a noun.
+//     goes straight before an adjective, a bit of only before a noun;
+//   less + a plural that can be counted ("less copies", «меньше копий»):
+//     English says fewer copies, and keeps less for what is not counted.
 // The detectors read each sentence apart, with contractions written out
 // (grade.ts replyText). Every false alarm costs a learner a right answer, so
 // each pattern is narrow and skips the frames where the same words are right
@@ -30,7 +32,7 @@
 
 import { replyText } from './grade';
 
-export interface OpinionSlip { kind: 'beAgree' | 'howThink' | 'opinionTwice' | 'accordingToMe' | 'dependOf' | 'discussAbout' | 'agreeToPerson' | 'explainMe' | 'sorryFor' | 'bitOf'; phrase: string }
+export interface OpinionSlip { kind: 'beAgree' | 'howThink' | 'opinionTwice' | 'accordingToMe' | 'dependOf' | 'discussAbout' | 'agreeToPerson' | 'explainMe' | 'sorryFor' | 'bitOf' | 'lessCount'; phrase: string }
 
 /**
  * A person or what a person says, after agree to: "agree to you", "agree to
@@ -91,7 +93,8 @@ export function opinionSlips(reply: string): OpinionSlip[] {
     const twice = find(s, /\b(in my opinion|in my view|from my point of view|to my mind)\s+i (think|believe|suppose|guess|feel)\b/) ?? find(s, /\bi (think|believe) (that )?in my (opinion|view)\b/);
     if (twice) out.push({ kind: 'opinionTwice', phrase: twice });
     // "According to me", or "to my opinion" / "for my opinion" / "on my mind" as an opener of the sentence or a clause.
-    const according = find(s, /\baccording to me\b/);
+    // "According to my opinion" joins two slips in one and is the commonest of them (persona Natalya, round of module 10).
+    const according = find(s, /\baccording to (me|my (opinion|view|mind))\b/);
     if (according) out.push({ kind: 'accordingToMe', phrase: according });
     for (const c of clauses(sentence)) {
       const x = replyText(c);
@@ -120,6 +123,9 @@ export function opinionSlips(reply: string): OpinionSlip[] {
     // "It's a bit of expensive": a bit goes straight before an adjective. "A bit of a problem", "a bit of time" are right.
     const bit = find(s, new RegExp(String.raw`\ba (bit|little) of (too\b|${ADJ})`));
     if (bit) out.push({ kind: 'bitOf', phrase: bit });
+    // "Less copies": with a plural that can be counted English says fewer. "Less time", "less money" are right.
+    const less = find(s, /\bless (copies|people|cars|meetings|hours|days|weeks|things|mistakes|questions|customers|pages|emails|books|chairs|desks|options|problems|calls|messages|staff members|colleagues|dogs|trips|workers|users|clients|reports|events)\b/);
+    if (less) out.push({ kind: 'lessCount', phrase: less });
   }
   return out;
 }

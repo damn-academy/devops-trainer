@@ -1562,8 +1562,8 @@ export const QUIZ_RU_M10: QuizRu = {
   ],
   'op.3': [
     'In my opinion и I think значат одно и то же, поэтому берите что-то одно. К тому же I think it’s a bad idea звучит резче, чем I don’t think it’s a good idea.',
-    'No так перед good idea не ставят, а по-английски говорят I don’t think it’s a good idea.',
-    'Not ставят при think, а не при второй части: I don’t think it’s a good idea.',
+    'Перед good idea не ставят no: по-английски говорят I don’t think it’s a good idea.',
+    'Так обычно возражают на работе: несогласие звучит как ваше мнение, а не как приговор.',
   ],
   'op.4': [
     'Such as ставят перед существительным (problems such as noise), а не перед целым предложением.',
@@ -1578,7 +1578,7 @@ export const QUIZ_RU_M10: QuizRu = {
   'ag.1': [
     'Agree — глагол, и am перед ним не ставят: I agree with you.',
     'Здесь нужно present simple: I agree with you.',
-    'Agree — глагол: I agree with you.',
+    'С человеком agree берёт with: I agree with you, I agree with Tom.',
   ],
   'ag.2': [
     'So do I отвечает на утвердительную фразу (I like it), а после отрицательной говорят Neither do I.',
@@ -1641,7 +1641,7 @@ export const QUIZ_RU_M10: QuizRu = {
     'What do you think? спрашивает о мнении.',
   ],
   'tr.4': [
-    'По-английски говорят to sum up, а не for summary, и перед three months нужно for.',
+    'По-английски говорят to sum up, а не for summary, перед three months нужно for, а о плане на будущее обычно говорят с will: we’ll try it.',
     'In the end of all по-английски не говорят: скажите to sum up или so, the plan is.',
     'So, to sum up… коротко повторяет решение.',
   ],

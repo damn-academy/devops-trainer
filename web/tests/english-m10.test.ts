@@ -9,16 +9,16 @@ import { join } from 'node:path';
 import { setLang, t } from '../src/core/i18n';
 import { isQuizCheck } from '../src/app/status';
 import { AUDIO, WORDS } from '../src/blocks/en-b1/data';
-import { AGREE, DIALOGUE_M10, DISAGREE, DOG_SCENARIO, EXAMPLE, INTERRUPT, MEETING_SCENARIO, OPINION, PARTICLES_M10, PHRASAL_SENTENCES_M10, PHRASAL_WORDS_M10, REASON, SOFT_OPEN, SUGGEST, SUMUP, WRITE_CHECK_M10, WRITE_OPINION, WRITE_RELAY } from '../src/blocks/en-b1/data-m10';
+import { AGREE, DIALOGUE_M10, DISAGREE, DOG_SCENARIO, WORDS_M10, EXAMPLE, INTERRUPT, MEETING_SCENARIO, OPINION, PARTICLES_M10, PHRASAL_SENTENCES_M10, PHRASAL_WORDS_M10, REASON, SOFT_OPEN, SUGGEST, SUMUP, WRITE_CHECK_M10, WRITE_OPINION, WRITE_RELAY } from '../src/blocks/en-b1/data-m10';
 import { LESSONS_M10, MODULE10_EXAM } from '../src/blocks/en-b1/lessons-m10';
 import { SCALE, SOFTEN, TURNS, runTone, toneScene } from '../src/blocks/en-b1/tone';
 import { QUIZ_RU_M10 } from '../src/blocks/en-b1/quiz-ru';
 import { STORY_RU } from '../src/blocks/en-b1/stories-ru';
 import { onTopic, unitsLine } from '../src/engine/lang/dialogue';
-import { buildLexCards, dueLexCards, dueLexCardsOf, LEX_ADD } from '../src/engine/lang/lexicon';
+import { buildLexCards, dueLexCards, dueLexCardsOf, LEX_ADD, synonyms } from '../src/engine/lang/lexicon';
 import type { StoreEvent } from '../src/core/types';
-import { onScenarioTopic, minReplies } from '../src/engine/trainers/scenario';
-import { checkGap, checkReply, fullForms, gapMiss, gradeDictation, replyText } from '../src/engine/lang/grade';
+import { onScenarioTopic, minReplies, scriptedAnswer } from '../src/engine/trainers/scenario';
+import { checkGap, checkReply, fullForms, gapMiss, gradeDictation, repeatedBefore, replyText } from '../src/engine/lang/grade';
 import { parseGaps, type Gap } from '../src/engine/lang/gaps';
 import { opinionSlip, opinionSlips } from '../src/engine/lang/opinion';
 import { checkWrite } from '../src/engine/lang/write';
@@ -548,5 +548,88 @@ describe('the interactives review of module 10', () => {
     const prompts = MODULE10_EXAM.tasks.flatMap((x) => (x.kind === 'quiz' ? [x.item.prompt.en] : []));
     expect(prompts.some((x) => /weather/.test(x))).toBe(false);
     expect(prompts.some((x) => /Sorry ___, but could I just say something/.test(x))).toBe(false);
+  });
+});
+
+describe('the persona round of module 10', () => {
+  it('understands natural on-topic replies in the dog role-play', () => {
+    const lines = DOG_SCENARIO.script!;
+    for (const [pos, reply] of [
+      [-1, 'Because nobody is at home all day. For example, yesterday I came home at nine.'],
+      [0, 'Oh, puppies! I see what you mean, but I’m not sure we are ready.'],
+      [1, 'Maybe he says yes, I don’t know. We can ask him tomorrow.'],
+    ] as const) {
+      const r = scriptedAnswer(DOG_SCENARIO, pos, reply, false)!;
+      expect(r.again, reply).toBe(false);
+      expect(r.text).toBe(lines[pos + 1]);
+    }
+    // A reply about something else is still asked again.
+    expect(scriptedAnswer(DOG_SCENARIO, -1, 'The football match was great.', false)!.again).toBe(true);
+    expect(lines.at(-1)).toMatch(/landlord/);
+    expect(MEETING_SCENARIO.script!.some((l) => /Can you give me an example\?/.test(l))).toBe(false);
+  });
+
+  it('does not take Maybe we… for a Wouldn’t-it suggestion and flags less with a plural', () => {
+    const unit = DIALOGUE_M10.find((l) => l.clip === 'dlg-m10-08')!.units!;
+    expect(checkReply('Maybe we print fewer copies, only for our best customers.', unit, 'opinion').ok).toBe(false);
+    expect(checkReply('Couldn’t we print fewer copies, only for our best customers?', unit, 'opinion').ok).toBe(true);
+    expect(opinionSlips('Wouldn’t it be better to print less copies?').map((x) => x.kind)).toContain('lessCount');
+    expect(opinionSlips('We would spend less time and less money.').map((x) => x.kind)).not.toContain('lessCount');
+  });
+
+  it('catches According to my opinion', () => {
+    expect(opinionSlip('According to my opinion, it is a good idea.')?.kind).toBe('accordingToMe');
+    expect(opinionSlip('According to my mind, we should wait.')?.kind).toBe('accordingToMe');
+    expect(opinionSlip('According to the report, sales went up.')).toBeNull();
+  });
+
+  it('takes the main reason is as a reason and asks for the reason and the example on two lines', () => {
+    const ok = 'I see what you mean, but I don’t think we need a shed. The main reason is that the shops are far, so we use our bikes every day. For example, I ride to work at seven. Maybe we could put a few hooks in the hallway instead?';
+    expect(checkWrite(WRITE_CHECK_M10, ok).passed).toBe(true);
+    const noExample = checkWrite(WRITE_CHECK_M10, ok.replace('For example, I ride to work at seven.', 'I ride to work at seven.'));
+    expect(noExample.missing.map((u) => (typeof u.label === 'string' ? u.label : u.label.en)).join(' | ')).toMatch(/^an example/);
+  });
+
+  it('counts wasn’t and I’m as one word each', async () => {
+    const { words } = await import('../src/engine/quiz/rubric');
+    expect(words('I wasn’t sure, but I’m ready.').length).toBe(6);
+  });
+
+  it('says what is repeated when the printed words are typed again in a gap', () => {
+    expect(repeatedBefore('I agree with you', 'agree with you', [], 'Sorry, but I')).toBe('I');
+    expect(repeatedBefore('agree with you', 'agree with you', [], 'Sorry, but I')).toBeNull();
+    expect(repeatedBefore('I agree to you', 'agree with you', [], 'Sorry, but I')).toBeNull();
+  });
+
+  it('keeps the meaning of a synonym out of the wrong options', () => {
+    expect(synonyms('interrupt#cut-in', 'cut-in#interrupt')).toBe(true);
+    expect(synonyms('cut-in#interrupt', 'agree#same-view')).toBe(false);
+  });
+
+  it('writes every gap hint in both languages and the cue sentences in one gender', () => {
+    const src = readFileSync(join(__dirname, '../src/blocks/en-b1/lessons-m10.ts'), 'utf8');
+    const hints = src.match(/\|\?[^\]]*\]/g) ?? [];
+    expect(hints.length).toBeGreaterThan(30);
+    for (const x of hints) expect(x, x).toMatch(/ \/\/ /);
+    expect(src).not.toMatch(/ru: 'Я не уверен,|не согласен\.'/);
+    expect(src).toMatch(/I think it won’t work\* is correct too, but it sounds firmer/);
+    expect(src).toMatch(/Can I \*\*just\*\* add something/);
+  });
+
+  it('does not order the particle meanings like the verbs and keeps the dictionary word out of its own definition', () => {
+    const verbs = PHRASAL_WORDS_M10.map((w) => w.id);
+    const parts = PARTICLES_M10.map((p) => p.id);
+    expect(parts[0]).not.toBe('up-raise');
+    expect(verbs.length).toBeGreaterThan(0);
+    const agree = WORDS_M10.find((w) => w.id === 'agree#same-view')!;
+    expect(agree.meaning).not.toMatch(/\bagree\b/);
+    const heating = WORDS_M10.find((w) => w.id === 'heating#warm')!;
+    expect(heating.meaning).not.toMatch(/heating/);
+  });
+
+  it('sums up the story without repeating the word итог', () => {
+    const story = JSON.stringify(STORY_RU);
+    expect(story).toMatch(/подвела итог: «Итак, большинству/);
+    expect(story).not.toMatch(/подведём итог: большинству/);
   });
 });

@@ -12,7 +12,7 @@ import { fmt, lang, t, type Bi } from '../../core/i18n';
 import type { Mounted, WidgetCtx } from '../../core/types';
 import { mountPlayer, type Player } from '../audio/player';
 import { loadDraft, saveDraft } from '../trainers/storage';
-import { checkGap, gapMiss, type GapMiss } from './grade';
+import { checkGap, gapMiss, repeatedBefore, type GapMiss } from './grade';
 import { S } from './strings';
 import { attachGloss, closeGloss, glossWords } from './gloss';
 import './lang.css';
@@ -123,12 +123,15 @@ export function mountGaps(el: HTMLElement, p: GapsProps, ctx: WidgetCtx): Mounte
   const runCheck = (restoring = false) => {
     let right = 0;
     inputs.forEach(({ input, gap }, k) => {
-      const r = checkGap(input.value, gap.answer, gap.variants);
+      const typedOk = checkGap(input.value, gap.answer, gap.variants);
+      const repeated = typedOk !== 'ok' && input.value.trim() ? repeatedBefore(input.value, gap.answer, gap.variants, before[k]) : null;
+      const r = repeated ? 'wrong' : typedOk;
       input.classList.toggle('lang-gap-ok', r === 'ok');
       input.classList.toggle('lang-gap-typo', r === 'typo');
       input.classList.toggle('lang-gap-err', r === 'wrong');
       // The note names the learner's own mistake (a lost negation, a missing word, a known slip), then the gap's hint about the right answer.
-      if (r === 'wrong' && input.value.trim()) {
+      if (repeated) notes[k].replaceChildren(h('span.lang-gap-head', { lang: lang() }, t(fmt(S.gapRepeated, { words: repeated }))));
+      else if (r === 'wrong' && input.value.trim()) {
         const n = gapNoteParts(gapMiss(input.value, gap.answer, gap.variants, before[k], after[k]), gap.why);
         notes[k].replaceChildren(h('span.lang-gap-head', { lang: lang() }, n.head), ...(n.hint ? [' ', h('span.lang-gap-hint', n.hintLang ? { lang: n.hintLang } : { lang: lang() }, n.hint)] : []));
       } else notes[k].textContent = r === 'typo' ? t(S.typo) : r === 'wrong' ? t(S.gapEmpty) : '';
