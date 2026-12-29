@@ -210,9 +210,15 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
       const f = await stage.facts(done);
       // Before this round's checks: only the goals the stage restored decide where a reload opens.
       let moved = false;
-      // New arrivals of a queue: the list grows; the open part stays where the learner is.
+      // New arrivals of a queue: the list grows. A learner on the last ticket, already closed, is taken to
+      // the one that has just arrived; one who went back to an earlier ticket stays there.
       const nowShown = arrivedParts();
-      if (nowShown !== shown) { shown = nowShown; moved = true; }
+      if (nowShown !== shown) {
+        const onLast = current === visible() - 1 && (pages[current]?.goals ?? []).every((g) => done.has(g.id));
+        shown = nowShown;
+        if (onLast && positioned) current = visible() - 1;
+        moved = true;
+      }
       if (!positioned) {
         // After a reload the stage brings back the reached goals: open the part
         // the learner was on in this tab, or else the first part with goals

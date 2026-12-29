@@ -43,8 +43,8 @@ export const labTickets: Lesson = {
     ...after(
       text(
         'saw',
-        'Быстрее всего закрывались обращения, в которых вы начали с точного текста ошибки и с условий приложения: сообщения квоты, чарта групп узлов и восстановления называли причину сами. Дольше всего тянулись бакет без ключей и пропавший NATS, потому что платформа не показывала в них ошибки, и причину пришлось искать по объекту, которого нет.',
-        'The tickets that closed fastest were those where you started from the exact error text and the application’s conditions: the messages of the quota, the node pool chart and the restore named the cause themselves. The bucket without keys and the missing NATS dragged on longest, because the platform showed no error in them, and the cause had to be found by an object that was not there.',
+        'Быстрее всего закрывались обращения, в которых вы начали с точного текста ошибки и с условий приложения: сообщения квоты, класса копий и восстановления называли причину сами. Дольше всего тянулись бакет без ключей и пропавший NATS, потому что платформа не показывала в них ошибки, и причину пришлось искать по объекту, которого нет.',
+        'The tickets that closed fastest were those where you started from the exact error text and the application’s conditions: the messages of the quota, the backup class and the restore named the cause themselves. The bucket without keys and the missing NATS dragged on longest, because the platform showed no error in them, and the cause had to be found by an object that was not there.',
         'review',
       ),
       text(
