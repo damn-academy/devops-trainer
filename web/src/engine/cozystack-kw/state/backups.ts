@@ -18,7 +18,21 @@ const GROUP = 'backups.cozystack.io/v1alpha1';
 const STRATEGY = 'strategy.backups.cozystack.io/v1alpha1';
 const PLUGIN = 'barman-cloud.cloudnative-pg.io';
 // driverMetadata keys of the CNPG strategy (cnpgstrategy_controller.go of v1.8.0).
-const CNPG_MD = { backup: 'cnpg.io/backup-name', server: 'cnpg.io/server-name', destination: 'cnpg.io/destination-path', endpoint: 'cnpg.io/endpoint-url', cluster: 'cnpg.io/cluster-name' } as const;
+const CNPG_MD = { backup: 'cnpg.io/backup-name', server: 'cnpg.io/server-name', destination: 'cnpg.io/destination-path', endpoint: 'cnpg.io/endpoint-url', cluster: 'cnpg.io/cluster-name', major: 'cnpg.io/major-version' } as const;
+/** cnpgImageMajor (cnpgstrategy_controller.go:2645, v1.8.0): the major version in an image tag, `…/postgresql:18.1-standard-trixie` → 18; 0 when there is none. */
+export const imageMajor = (image: string | undefined): number => {
+  const name = String(image ?? '').split('/').pop()!.split('@')[0];
+  const m = /:(\d+)/.exec(name);
+  return m ? Number(m[1]) : 0;
+};
+/**
+ * The major version the strategy records for a backup (cnpgstrategy_controller.go:1808, from the
+ * cnpg.io Backup's status.majorVersion, which CloudNativePG always fills): the cluster's image,
+ * else the application's spec.version, else the operator's default image (postgresql:18, cnpg.ts).
+ */
+const backupMajorOf = (cluster: Obj, app: Obj): number => imageMajor(cluster.spec?.imageName) || appMajor(app.spec?.version) || 18;
+/** postgresAppMajorVersion (cnpgstrategy_controller.go:2919): spec.version `v16` → 16; 0 when empty or not in that form. */
+export const appMajor = (version: unknown): number => { const v = Number(String(version ?? '').replace(/^v/, '')); return Number.isInteger(v) && v > 0 ? v : 0; };
 const BARMAN = 'barmancloud.cnpg.io/v1';
 /**
  * The re-bootstrapped target gets a new owner password: CloudNativePG creates the Secret
@@ -535,7 +549,7 @@ export function startBackups(env: EmulatorEnv) {
       }
       const saved = databaseBackups().find((x) => x.cluster === `${ns}/${clusterName}` && x.id === b.status.backupId);
       if (!saved) return;
-      await kube.ensure(apiPath(GROUP, 'backups', ns), { apiVersion: GROUP, kind: 'Backup', metadata: { name: artifactName, namespace: ns }, spec: { applicationRef: application, strategyRef: entry.strategyRef, takenAt: new Date(saved.at).toISOString(), driverMetadata: { [CNPG_MD.backup]: b.metadata.name, [CNPG_MD.server]: serverName, [CNPG_MD.destination]: config.destinationPath, [CNPG_MD.endpoint]: config.endpointURL ?? '', [CNPG_MD.cluster]: clusterName }, ...(j.spec.planRef ? { planRef: j.spec.planRef } : {}) }, status: { phase: 'Ready', artifact: { uri: `cnpg://${serverName}/${b.metadata.name}` }, underlyingResources: { apiVersion: GROUP, kind: 'CNPGBackupSnapshot', databases: app.spec.databases ?? {}, users: app.spec.users ?? {}, flavor: app.spec.flavor ?? 'postgresql', ...(cluster.spec?.imageName ? { imageName: cluster.spec.imageName } : {}) } } });
+      await kube.ensure(apiPath(GROUP, 'backups', ns), { apiVersion: GROUP, kind: 'Backup', metadata: { name: artifactName, namespace: ns }, spec: { applicationRef: application, strategyRef: entry.strategyRef, takenAt: new Date(saved.at).toISOString(), driverMetadata: { [CNPG_MD.backup]: b.metadata.name, [CNPG_MD.server]: serverName, [CNPG_MD.destination]: config.destinationPath, [CNPG_MD.endpoint]: config.endpointURL ?? '', [CNPG_MD.cluster]: clusterName, [CNPG_MD.major]: String(backupMajorOf(cluster, app)) }, ...(j.spec.planRef ? { planRef: j.spec.planRef } : {}) }, status: { phase: 'Ready', artifact: { uri: `cnpg://${serverName}/${b.metadata.name}` }, underlyingResources: { apiVersion: GROUP, kind: 'CNPGBackupSnapshot', databases: app.spec.databases ?? {}, users: app.spec.users ?? {}, flavor: app.spec.flavor ?? 'postgresql', ...(cluster.spec?.imageName ? { imageName: cluster.spec.imageName } : {}) } } });
       await status(GROUP, 'backupjobs', j, { phase: 'Succeeded', completedAt: now(), backupRef: { name: artifactName }, conditions: condition(j, true, 'BackupCompleted', 'cnpg.io Backup completed') });
     }
   };
@@ -600,8 +614,8 @@ export function startBackups(env: EmulatorEnv) {
     for (const pod of pods) await kube.del(`/api/v1/namespaces/${ns}/pods/${pod.metadata.name}`).catch(() => {});
   };
   /** restorejob_controller.go markRestoreJobFailed: phase Failed, the message, and Ready=False with reason RestoreFailed. */
-  const failRestore = async (j: Obj, message: string) => {
-    await status(GROUP, 'restorejobs', j, { phase: 'Failed', completedAt: now(), message, conditions: setCondition(j.status?.conditions, { type: 'Ready', status: 'False', reason: 'RestoreFailed', message }) });
+  const failRestore = async (j: Obj, message: string, reason = 'RestoreFailed') => {
+    await status(GROUP, 'restorejobs', j, { phase: 'Failed', completedAt: now(), message, conditions: setCondition(j.status?.conditions, { type: 'Ready', status: 'False', reason, message }) });
   };
   const restore = async (j: Obj) => {
     const path = apiPath(GROUP, 'restorejobs', j.metadata.namespace, j.metadata.name);
@@ -630,6 +644,19 @@ export function startBackups(env: EmulatorEnv) {
       }
       if (target.kind === 'Postgres') {
         const md = b.spec.driverMetadata ?? {};
+        // cnpgstrategy_controller.go:2021–2047 (v1.8.0): a physical restore opens only on the major
+        // version that wrote the data files, so before the purge the strategy compares the backup's
+        // major version (driver metadata, else the snapshot's image) with the target's spec.version
+        // and fails with MajorVersionMismatch, leaving the target untouched; an unknown side skips the check.
+        if (!(j.status?.conditions ?? []).some((x: Obj) => x.type === 'TargetPurged')) {
+          const app = await kube.getOr(apiPath('apps.cozystack.io/v1alpha1', plural, ns, target.name));
+          const backupMajor = Number(md[CNPG_MD.major]) > 0 ? Number(md[CNPG_MD.major]) : imageMajor(b.status?.underlyingResources?.imageName);
+          const targetMajor = appMajor(app?.spec?.version);
+          if (backupMajor && targetMajor && backupMajor !== targetMajor) {
+            await failRestore(j, `Backup ${b.metadata.namespace}/${b.metadata.name} was taken on PostgreSQL ${backupMajor} and cannot be restored into ${ns}/${target.name}, which runs PostgreSQL ${targetMajor} (spec.version="${app?.spec?.version}"): a physical restore needs the same major version; the target was left untouched`, 'MajorVersionMismatch');
+            return;
+          }
+        }
         const source = `${ns}/${md[CNPG_MD.cluster] ?? md.clusterName}`;
         // The CNPG strategy finds the base backup through the cnpg.io Backup named in
         // the driver metadata (cnpgstrategy_controller.go); Backups saved by an older
