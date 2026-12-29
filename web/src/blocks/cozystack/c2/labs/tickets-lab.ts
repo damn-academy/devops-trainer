@@ -52,8 +52,8 @@ export const ticketsLab: CozyLab = {
   id: LAB_ID,
   title: bi('Десять обращений', 'Ten tickets'),
   intro: bi(
-    'Вы дежурите в платформенной команде «Веллума» и работаете суперадминистратором тенанта `vellum`, а для дел всей платформы — её администратором. Обращения клиентов и команд приходят в очередь слева по одному: следующее поступает, когда закрыто предыдущее. Подсказок с командами нет, и каждое обращение засчитывается, когда платформа пришла в нужное состояние, а ваши команды показывают, что вы нашли причину.',
-    'You are on duty in Vellum’s platform team and work as the super-admin of the tenant `vellum`, and as the platform administrator for matters of the whole platform. Tickets from customers and teams arrive one at a time in the queue on the left: the next one comes when the previous one is closed. There are no hints with commands, and each ticket counts when the platform has reached the right state and your commands show that you found the cause.',
+    'Вы дежурите в платформенной команде «Веллума» и работаете суперадминистратором тенанта `vellum`, а для дел всей платформы — её администратором. Обращения клиентов и команд приходят в очередь обращений по одному: следующее поступает, когда закрыто предыдущее. Подсказок с командами нет, и каждое обращение засчитывается, когда платформа пришла в нужное состояние, а ваши команды показывают, что вы нашли причину.',
+    'You are on duty in Vellum’s platform team and work as the super-admin of the tenant `vellum`, and as the platform administrator for matters of the whole platform. Tickets from customers and teams arrive one at a time in the ticket queue: the next one comes when the previous one is closed. There are no hints with commands, and each ticket counts when the platform has reached the right state and your commands show that you found the cause.',
   ),
   identity: 'vellum-super-admin',
   panel: 'terminal',
@@ -62,10 +62,10 @@ export const ticketsLab: CozyLab = {
   prepare: TICKETS_TREE,
   files: Object.assign({}, ...LAB_TICKETS.map((d) => d.files ?? {})),
   tickets: LAB_TICKETS.map((d) => ({ part: d.id, ...d.prepare })),
-  // stand-c2-2026-12-24/01: the refusal of a child tenant, with its three terms.
+  // stand-c2-2026-12-24/01: the refusal of a child tenant, with its three terms, under the names of the course story.
   sample: {
     command: 'kubectl apply -f staging.yaml',
-    output: 'The Tenant "staging" is invalid: spec.resourceQuotas[cpu]: Forbidden: requested 5 exceeds the remaining "cpu" quota of 4 of the tenant owning namespace tenant-c2rec-acme (it allows 6, 2 already allocated to other sub-tenants, 0 currently in use by its pool); a tenant may not be granted more quota than its nearest ancestor bounding a resource has left',
+    output: 'The Tenant "staging" is invalid: spec.resourceQuotas[cpu]: Forbidden: requested 5 exceeds the remaining "cpu" quota of 4 of the tenant owning namespace tenant-vellum-nordline (it allows 6, 2 already allocated to other sub-tenants, 0 currently in use by its pool); a tenant may not be granted more quota than its nearest ancestor bounding a resource has left',
   },
   parts: LAB_TICKETS.map((d, i) => ticketPart(d, MINUTES[i])),
 };

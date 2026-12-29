@@ -36,6 +36,7 @@ const L = {
   switching: bi('Эта работа идёт на своей платформе, а во вкладке помещается только одна платформа, поэтому страница сохранит текущую и перезагрузится. После перезагрузки откройте работу ещё раз.', 'This work runs on a platform of its own, and a tab holds only one platform, so the page will save the current one and reload. After the reload, open the work again.'),
   starting: bi('Платформа запускается', 'The platform is starting'),
   preparing: bi('Готовим лабораторную', 'Preparing the lab'),
+  nextTicket: bi('Готовим следующее обращение…', 'Preparing the next ticket…'),
   missing: bi('Лабораторные этого курса на сайте пока не опубликованы: файлов платформы нет, поэтому запустить её здесь нельзя.', 'The labs of this course are not published on this site yet: the platform files are missing, so the lab cannot run here.'),
   who: bi('Работать как', 'Act as'),
   nodes: bi('Серверы', 'Servers'),
@@ -282,11 +283,14 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
       status(t(L.preparing));
       const [shellMod, panes, factsMod, { splitArgs }] = await Promise.all([import('./shell'), import('../cloudlab/panes'), import('./facts'), import('../kube-wasm/loader')]);
       const prepared = performance.now();
-      await prepareLab(p, o.lab, (x) => status(`${t(L.preparing)}: ${x}`));
+      // A lab with a ticket queue does not name what it prepares: the line named the place of the next fault, though
+      // the lab promises no hints (review round 29.12.2026, СХЕ-6/4).
+      const quiet = !!o.lab.tickets?.length;
+      await prepareLab(p, o.lab, (x) => status(quiet ? t(L.preparing) : `${t(L.preparing)}: ${x}`));
       session.opened[o.lab.id] ??= p.record.clock();
       if (o.lab.tickets?.length && !o.exam) {
         const pl = p;
-        queue = new TicketQueue(pl, o.lab, () => pl.record.clock(), (x) => { toast.textContent = `${t(L.preparing)}: ${x}`; }, () => saveSoon(false));
+        queue = new TicketQueue(pl, o.lab, () => pl.record.clock(), () => { toast.textContent = t(L.nextTicket); }, () => saveSoon(false));
         // The escalation form of a ticket (c2/labs/tickets/escalate.ts) sends its note as an event.
         const onEscalate = (e: Event) => {
           const d = (e as CustomEvent<EscalateDetail>).detail;
