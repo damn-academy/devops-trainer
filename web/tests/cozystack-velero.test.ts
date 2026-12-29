@@ -339,3 +339,10 @@ describe('the resource archive', () => {
     expect([field(345, 155), field(0, 100)]).toEqual(['resources/helmreleases.helm.toolkit.fluxcd.io/namespaces/tenant-vellum-nordline', 'vm-instance-legacy.json']);
   });
 });
+
+describe('the resource archive, past the ustar prefix', () => {
+  it('names a path that does not split with a PAX extended header', async () => {
+    const long = `resources/secrets/namespaces/tenant-vellum-nordline/${'s'.repeat(120)}`;
+    expect(await readArchive(await resourceArchive({ [long]: 'x', 'metadata/version': '1' }))).toEqual({ [long]: 'x', 'metadata/version': '1' });
+  });
+});
