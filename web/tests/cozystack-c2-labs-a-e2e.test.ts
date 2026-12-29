@@ -148,8 +148,10 @@ lab('c2.quota-tickets', async (h) => {
   expect(await why(h, l, 'reports-upgraded')).toContain('tenant-root');
   expect((await h.run('kubectl patch tenants.apps.cozystack.io -n tenant-vellum analytics --type=merge -p \'{"spec":{"resourceQuotas":{"cpu":"4"}}}\'')).code).toBe(0);
   await h.reach(l, 'reports-upgraded', 900_000);
-  // Ticket 2. stand-luks-2026-12-24/06: «Running=False ErrExceededQuota: Error starting pod 'importer-prime-…'»
-  await h.until('the importer refusal', async () => /ErrExceededQuota/.test((await h.run('kubectl get dv -n tenant-vellum-nordline vm-disk-legacy -o yaml')).out), 600_000);
+  // Ticket 2. stand-luks-2026-12-24/06: «Running=False ErrExceededQuota: Error starting pod 'importer-prime-…'».
+  // Wrong path: a tenant role may not read DataVolumes (tenant roles of 1.8.0), the events of the namespace it may.
+  expect((await h.run('kubectl get dv -n tenant-vellum-nordline vm-disk-legacy -o yaml')).out).toContain('cannot get resource "datavolumes"');
+  await h.until('the importer refusal', async () => /ErrExceededQuota/.test((await h.run('kubectl get events -n tenant-vellum-nordline --sort-by=.lastTimestamp')).out), 600_000);
   await h.reach(l, 'disk-found');
   expect((await h.run('kubectl patch tenants.apps.cozystack.io -n tenant-vellum nordline --type=merge -p \'{"spec":{"resourceQuotas":{"cpu":"7"}}}\'')).code).toBe(0);
   await h.reach(l, 'disk-loaded', 900_000);

@@ -150,10 +150,12 @@ export const quotaTickets: CozyLab = {
     }
     s.say(t(bi('обращения готовы', 'the tickets are ready')));
   },
+  // stand-luks-2026-12-24/06: the Warning events of the namespace, which a tenant role may read.
   sample: {
-    command: 'kubectl get dv -n tenant-cozystand-academy-teama vm-disk-cirros -o jsonpath=\'{range .status.conditions[*]}{.type}={.status} {.reason}: {.message}{"\\n"}{end}\'',
-    output: "Bound=False Pending: target PVC vm-disk-cirros Pending and [prime-12d3f54f-c7cb-4a91-ab33-871e04ecb7e7] : Successfully provisioned volume pvc-a0afa305-0a63-4215-9007-a541a1278348\nReady=False : \nRunning=False ErrExceededQuota: Error starting pod 'importer-prime-12d3f54f-c7cb-4a91-ab33-871e04ecb7e7': For more information, request access to cdi-deploy logs from your sysadmin",
+    command: "kubectl get events -n tenant-cozystand-academy-teama --field-selector type=Warning -o custom-columns=LAST:.lastTimestamp,COUNT:.count,REASON:.reason,KIND:.involvedObject.kind,NAME:.involvedObject.name,MESSAGE:.message",
+    output: "LAST                   COUNT   REASON               KIND                    NAME                                         MESSAGE\n2026-12-24T07:30:02Z   1       ProvisioningFailed   PersistentVolumeClaim   prime-12d3f54f-c7cb-4a91-ab33-871e04ecb7e7   Error saving claim: Operation cannot be fulfilled on persistentvolumeclaims \"prime-12d3f54f-c7cb-4a91-ab33-871e04ecb7e7\": the object has been modified; please apply your changes to the latest version and try again\n2026-12-24T07:30:16Z   16      ErrExceededQuota     PersistentVolumeClaim   prime-12d3f54f-c7cb-4a91-ab33-871e04ecb7e7   Error starting pod 'importer-prime-12d3f54f-c7cb-4a91-ab33-871e04ecb7e7': For more information, request access to cdi-deploy logs from your sysadmin\n2026-12-24T07:30:02Z   1       ProvisioningFailed   PersistentVolumeClaim   vm-disk-cirros                               [prime-12d3f54f-c7cb-4a91-ab33-871e04ecb7e7] : Error saving claim: Operation cannot be fulfilled on persistentvolumeclaims \"prime-12d3f54f-c7cb-4a91-ab33-871e04ecb7e7\": the object has been modified; please apply your changes to the latest version and try again\n2026-12-24T07:30:02Z   1       ErrExceededQuota     PersistentVolumeClaim   vm-disk-cirros                               [prime-12d3f54f-c7cb-4a91-ab33-871e04ecb7e7] : Error starting pod 'importer-prime-12d3f54f-c7cb-4a91-ab33-871e04ecb7e7': For more information, request access to cdi-deploy logs from your sysadmin\n2026-12-24T07:30:08Z   10      importFailed         PersistentVolumeClaim   vm-disk-cirros                               import into vm-disk-cirros failed",
   },
+
   parts: [
     {
       id: 'analytics',
@@ -189,15 +191,15 @@ export const quotaTickets: CozyLab = {
       minutes: '15–30',
       body: [
         bi(
-          'Администратор Nordline пишет: «Заказали диск `legacy` для машины, он уже десять минут не загружается». Диск загружает в том CDI: он создаёт DataVolume `vm-disk-legacy`, заявку `prime-…` и под загрузчика `importer-prime-…`. Прочтите условия DataVolume и события пространства имён `tenant-vellum-nordline`, найдите, кто и почему не дал загрузчику запуститься, и закройте обращение так, чтобы диск загрузился до конца.',
-          'Nordline’s administrator writes: “We ordered the disk `legacy` for a machine, and it has not loaded for ten minutes.” CDI loads a disk into its volume: it creates the DataVolume `vm-disk-legacy`, the claim `prime-…` and the importer pod `importer-prime-…`. Read the DataVolume’s conditions and the events of the namespace `tenant-vellum-nordline`, find who kept the importer from starting and why, and close the ticket so that the disk loads completely.',
+          'Администратор Nordline пишет: «Заказали диск `legacy` для машины, он уже десять минут не загружается». Диск загружает в том CDI: он создаёт DataVolume `vm-disk-legacy`, заявку на том и под загрузчика `importer-…`. Роли тенанта не дают читать сами DataVolume, зато события пространства имён `tenant-vellum-nordline` вам видны, и CDI пишет туда о каждой неудачной попытке. Прочтите эти события, найдите, кто и почему не дал загрузчику запуститься, и закройте обращение так, чтобы диск загрузился до конца.',
+          'Nordline’s administrator writes: “We ordered the disk `legacy` for a machine, and it has not loaded for ten minutes.” CDI loads a disk into its volume: it creates the DataVolume `vm-disk-legacy`, a claim for the volume and the importer pod `importer-…`. The tenant roles do not let you read DataVolumes themselves, but you can read the events of the namespace `tenant-vellum-nordline`, and CDI records every failed attempt there. Read those events, find who kept the importer from starting and why, and close the ticket so that the disk loads completely.',
         ),
       ],
       goals: [
         {
           id: 'disk-found',
           text: bi('Найден отказ квоты загрузчику диска', 'The quota’s refusal of the disk importer is found'),
-          hint: bi('Наберите `kubectl get dv -n tenant-vellum-nordline vm-disk-legacy -o yaml` и найдите условие Running.', 'Type `kubectl get dv -n tenant-vellum-nordline vm-disk-legacy -o yaml` and find the Running condition.'),
+          hint: bi('Наберите `kubectl get events -n tenant-vellum-nordline --sort-by=.lastTimestamp` и найдите предупреждение с причиной `ErrExceededQuota`.', 'Type `kubectl get events -n tenant-vellum-nordline --sort-by=.lastTimestamp` and find the warning with the reason `ErrExceededQuota`.'),
           why: wrongPath,
           check: (f) => typedIn(f.c, NORDLINE, /ErrExceededQuota|exceeded quota/),
         },
