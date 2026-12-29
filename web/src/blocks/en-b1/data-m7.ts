@@ -140,6 +140,16 @@ export const MISSING_SCENARIO: Scenario = {
   goal: 'Find out where the learner thinks Omar is, and make the learner speculate with must, might/may/could and can’t, about now and about the past. The facts the learner knows: Omar’s coat is on his chair, his laptop is open, his coffee is cold; his phone goes to voicemail; his calendar says “Dentist” at nine; yesterday he had a toothache. Nobody knows more. Ask for the learner’s best guess (So where do you think he is?), then test it with one idea that the clues rule out (Could he be at home in bed?), so the learner has to say “He can’t be at home: his coat is here”. Ask once about the past (When do you think he came in?), so the learner has to say “He must have come in early”. At the end, ask what you should tell the client, and see whether the learner gives a careful guess (He might be back in half an hour).',
   limits: 'Level B1: everyday office vocabulary, sentences of up to 15 words, no idioms beyond common ones. Use modals of deduction naturally in your own turns (He might be…, That can’t be right).',
   opening: 'The client is here, and Omar still isn’t. Have you seen him this morning?',
+  // Without an AI the character answers with these lines (scenario.ts scriptedAnswer); the last one closes the conversation.
+  script: [
+    'So where do you think he is?',
+    'Could he be at home in bed?',
+    'When do you think he came in this morning?',
+    'Why isn’t he answering his phone, do you think?',
+    'So what should I tell the client?',
+    'OK, I’ll tell them that. Thanks, you’re a lifesaver.',
+  ],
+  watch: 'deduction',
   variations: [
     'Start with a theory of your own that the clues rule out: “Maybe he forgot and stayed at home?”',
     'Mention a new clue halfway through: his car is in the car park.',
@@ -172,6 +182,16 @@ export const PARTY_SCENARIO: Scenario = {
   goal: 'Hold up the three things one by one and ask whose each one might be, so the learner guesses with must, might/may/could and can’t and gives reasons. The facts the learner knows: Ana came by bike; Tom’s phone was running out of battery all evening; Kate left first, when it started to snow, and she always wears blue. Once, suggest a person the clues rule out (Could the bike key be Tom’s? He came by bus), so the learner has to say “It can’t be Tom’s”. Once, ask about the past (How did Kate go home without her scarf?), so the learner says something like “She must have forgotten it because she left in a hurry”.',
   limits: 'Level B1: everyday home vocabulary, sentences of up to 15 words, no idioms beyond common ones. Use modals of deduction naturally in your own turns.',
   opening: 'Morning! Look what I found on the sofa: a blue scarf, a bike key and a phone charger. Whose do you think they are?',
+  // Without an AI the character answers with these lines (scenario.ts scriptedAnswer); the last one closes the conversation.
+  script: [
+    'Let’s start with the blue scarf. Whose might it be?',
+    'Could the bike key be Tom’s? He came by bus.',
+    'So whose is the bike key, then?',
+    'And the phone charger?',
+    'How did Kate go home without her scarf?',
+    'Great, mystery solved! I’ll send them all a message.',
+  ],
+  watch: 'deduction',
   variations: [
     'Start with the scarf and say you think it is your own, then remember yours is red.',
     'Say that Ana phoned this morning and sounded worried, and ask why that might be.',

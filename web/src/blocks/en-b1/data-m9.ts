@@ -128,6 +128,16 @@ export const OFFICE_SCENARIO: Scenario = {
   goal: 'Ask the learner where things are and how things work in the office, so the learner uses a/an for new things, the for known or unique things, and no article for general statements and set phrases. The facts the learner knows: the kitchen is on the second floor, next to the lift; there is a printer by the window, but it often jams, so people use the one in the meeting room; lunch is at one, and on Fridays the team has lunch together in the park across the road; most people come to work by train or by bike, and there is a bike rack behind the building; the office closes at seven. Ask where you can make a coffee, where you can print something, when people have lunch, and how people get to work. Once, ask about something new so the learner has to introduce it with a or an (Is there anywhere to leave my bike?). At the end, ask what time you can go home.',
   limits: 'Level B1: everyday office vocabulary, sentences of up to 15 words, no idioms beyond common ones. Use articles naturally and correctly in your own turns.',
   opening: 'Hi! I’m Kai, it’s my first day. Where can I get a coffee around here?',
+  // Without an AI the character answers with these lines (scenario.ts scriptedAnswer); the last one closes the conversation.
+  script: [
+    'Thanks! And where can I print something?',
+    'When do people have lunch here?',
+    'How do most people get to work?',
+    'Is there anywhere to leave my bike?',
+    'And what time can I go home?',
+    'Great, thanks for the tour! See you at lunch.',
+  ],
+  watch: 'articles',
   variations: [
     'Start by asking where the toilets are, then ask about coffee.',
     'Say that you came by car today and ask where people park.',
@@ -160,6 +170,16 @@ export const BROTHER_SCENARIO: Scenario = {
   goal: 'Ask about Max so the learner uses articles with places and set phrases. The facts the learner knows: on Saturday Max hurt his knee playing football; he spent two nights in hospital and came home yesterday; the learner went to the hospital every evening after work; this week the learner is working from home to help him; the doctor said he must stay in bed for a week, and he can’t go back to work until next month. Ask what happened, whether he is still in hospital, how often the learner visited him, and when he can go back to work. Once, ask about the hospital as a building (Was the hospital nice? Was it far?), so the learner says the hospital. At the end, offer to bring something round, and see whether the learner answers with a or an for something new (a cake, a book).',
   limits: 'Level B1: everyday vocabulary, sentences of up to 15 words, no idioms beyond common ones. Use articles naturally and correctly in your own turns.',
   opening: 'Hi! I’ve just heard about Max. What happened? Is he all right?',
+  // Without an AI the character answers with these lines (scenario.ts scriptedAnswer); the last one closes the conversation.
+  script: [
+    'Oh no! Is he still in hospital?',
+    'How often did you go and see him?',
+    'Was the hospital nice? Was it far?',
+    'When can he go back to work?',
+    'Poor Max. Can I bring something round for him?',
+    'Then I’ll come on Saturday. Give him a hug from me!',
+  ],
+  watch: 'articles',
   variations: [
     'Say that your own sister was in hospital last year and ask if the nurses were kind.',
     'Ask whether the learner can still go to work this week.',

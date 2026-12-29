@@ -12,6 +12,7 @@
 
 import { matchQuote, verifyScores, clampScore, type CriterionScore } from '../quiz/rubric';
 import { lang, type Bi } from '../../core/i18n';
+import type { TenseWatch } from '../lang/grade';
 
 export interface ScenarioCriterion {
   id: string;
@@ -59,6 +60,35 @@ export interface Scenario {
   topic?: string[];
   /** Replies the learner must give before the role-play counts (MIN_REPLIES when absent). */
   minTurns?: number;
+  /**
+   * The character's next lines after the opening, in order, the last one
+   * closing the conversation. Without an AI the character answers with them,
+   * so the role-play is still a conversation: each reply about the situation
+   * brings the next line, a reply about something else brings the same
+   * question again (review round of module 9, 25.12.2026).
+   */
+  script?: string[];
+  /** The slips of the language module to note under the learner's replies when no AI is there to give feedback (grade.ts). */
+  watch?: TenseWatch;
+}
+
+/** The line the scripted partner says when a reply is not about the situation, before asking the same question again. */
+export const SCRIPT_AGAIN = 'Sorry, I’m not sure I follow.';
+
+/**
+ * The scripted partner's answer to a reply: the next line of the script, or
+ * the same line again, with a short apology, when the reply has nothing of the
+ * situation in it. A line is asked again at most once, so an unusual answer
+ * never locks the conversation. `pos` is the index of the line the learner is
+ * answering (-1 for the opening); the result says which line comes now.
+ */
+export function scriptedAnswer(s: Pick<Scenario, 'script' | 'topic' | 'opening'>, pos: number, reply: string, askedAgain: boolean): { text: string; pos: number; again: boolean; end: boolean } | null {
+  const lines = s.script ?? [];
+  if (!lines.length || pos >= lines.length - 1) return null;
+  if (!askedAgain && s.topic?.length && !onScenarioTopic(reply, s.topic)) {
+    return { text: `${SCRIPT_AGAIN} ${pos < 0 ? s.opening : lines[pos]}`, pos, again: true, end: false };
+  }
+  return { text: lines[pos + 1], pos: pos + 1, again: false, end: pos + 1 === lines.length - 1 };
 }
 
 /**

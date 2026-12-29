@@ -139,6 +139,16 @@ export const MESSAGES_SCENARIO: Scenario = {
   goal: 'Ask who called while you were out. For each message the learner mentions, ask one follow-up question about the details (Did he say why? What exactly did she ask? Did they say when?), so the learner has to report statements, questions and requests. The facts the learner knows: Paolo said the order would be two days late (no reason given); Nina asked if Sam could send her the new price list; IT support asked Sam not to turn off his computer that night. If the learner does not mention all three messages, ask “Anything else?”. Once, ask about something the learner cannot know (Did Paolo say why?), so the learner has to say “He didn’t say”. At the end, ask the learner to pass on a message for you: “If Nina calls again, could you tell her I’ll send the list tomorrow?”, and see whether the learner confirms with a report (I’ll tell her you’ll send it…).',
   limits: 'Level B1: everyday office vocabulary, sentences of up to 15 words, no idioms beyond common ones. Use reported speech naturally in your own turns (So he said…, She asked if…).',
   opening: 'Hi, I’m back at last. Did anyone call while I was in the meeting?',
+  // Without an AI the character answers with these lines (scenario.ts scriptedAnswer); the last one closes the conversation.
+  script: [
+    'Who was it? What did they say exactly?',
+    'Did they say why?',
+    'Anything else? Did anyone ask me something?',
+    'What exactly did they ask? And did anyone want me to do anything?',
+    'OK. If Nina calls again, could you tell her I’ll send the list tomorrow?',
+    'Perfect, thanks a lot. I’ll write it all down.',
+  ],
+  watch: 'reported',
   variations: [
     'Start by asking about Paolo: “Did Paolo call? I’m waiting for that order.”',
     'Mishear one detail on purpose (So Nina wants the old price list?) and let the learner correct you.',
@@ -167,6 +177,16 @@ export const HOME_SCENARIO: Scenario = {
   goal: 'Ask whether anything happened while you were away. For each piece of news the learner mentions, ask one follow-up question (Did he say what time? What did you tell him? Did she say why?), so the learner has to report a statement, a question and a request. The facts the learner knows: the landlord said the plumber would come on Tuesday morning (no time given); the neighbour downstairs asked if the washing machine was still leaking; Liz’s mum asked Liz to call her back tonight. If the learner forgets one, ask “Anything else?”. Once, ask about something the learner cannot know, so the learner has to say “She didn’t say”.',
   limits: 'Level B1: everyday home vocabulary, sentences of up to 15 words, no idioms beyond common ones. Use reported speech naturally in your own turns.',
   opening: 'Hi, I’m back! The weekend was lovely. Did anything happen while I was away?',
+  // Without an AI the character answers with these lines (scenario.ts scriptedAnswer); the last one closes the conversation.
+  script: [
+    'Oh really? What did they say?',
+    'Did they say what time?',
+    'Anything else? Did anyone ask anything?',
+    'And did my mum call? What did she want?',
+    'Did she say why?',
+    'Thanks for passing it all on. I’ll call her back tonight.',
+  ],
+  watch: 'reported',
   variations: [
     'Start by asking about the washing machine: “Oh no, I forgot about the washing machine. Did anyone say anything?”',
     'Be worried about your mum’s call and ask several questions about it.',

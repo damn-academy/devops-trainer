@@ -122,7 +122,8 @@ export function mountDialogue(el: HTMLElement, p: DialogueProps, ctx: WidgetCtx)
       const check = h('button.btn', { type: 'button' }, t(S.check)) as HTMLButtonElement;
       // A reply typed but not checked survives a reload or a closed tab.
       const typedKey = `${key}.typed.${round}.${i}`;
-      if (!solved.has(i)) input.value = loadDraft<string>(typedKey, '');
+      // An accepted reply comes back with its text: a return showed «Ответ подходит» over an empty field (persona Kamila, round of module 8).
+      input.value = loadDraft<string>(typedKey, '');
       const syncCheck = () => { if (!solved.has(i)) check.disabled = !input.value.trim(); };
       input.addEventListener('input', () => { saveDraft(typedKey, input.value); syncCheck(); });
       syncCheck();
@@ -201,7 +202,8 @@ export function mountDialogue(el: HTMLElement, p: DialogueProps, ctx: WidgetCtx)
     if (state.step < 3) { step3.replaceChildren(h('h4.muted', {}, t(S.stepFree))); return; }
     const host = h('div');
     step3.replaceChildren(h('h4', {}, t(S.stepFree)), host);
-    scenarioMount = mountScenario(host, p.scenario, ctx);
+    // The drill's slips are the ones the scripted partner's notes look for when no AI is connected.
+    scenarioMount = mountScenario(host, p.scenario.watch ? p.scenario : { ...p.scenario, watch: p.watch ?? 'past' }, ctx);
   };
 
   drawStep1();

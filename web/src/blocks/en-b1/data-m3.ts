@@ -127,6 +127,15 @@ export const TOUR_SCENARIO: Scenario = {
   goal: 'Find out how the product is made, step by step, how its quality is checked, what happened to one recent order, and when a new order can be delivered. Ask "How is it made?" or "How are they checked?", so the learner needs the present passive; ask what happened to a recent order, so the learner needs the past passive; ask when something will be ready, so the learner needs the future passive.',
   limits: 'Level B1: everyday vocabulary, sentences of up to 15 words, no idioms beyond common ones. Use the passive naturally in your own turns (Is it made here? When was it sent?).',
   opening: 'Thanks for showing me round. So what exactly is made here?',
+  // Without an AI the character answers with these lines (scenario.ts scriptedAnswer); the last one closes the conversation.
+  script: [
+    'Interesting. How is it made, step by step?',
+    'And how is the quality checked? Who checks it?',
+    'What happened to your last big order? Was it delivered on time?',
+    'If I order today, when will it be ready?',
+    'Great, that’s very clear. Thank you for the tour, I’ll be in touch.',
+  ],
+  watch: 'passive',
   variations: [
     'Say that a product you bought from a similar company broke after a week, and ask how the learner’s products are tested.',
     'Ask whether anything is made by machines or whether it is all done by hand.',

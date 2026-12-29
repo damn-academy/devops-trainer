@@ -159,6 +159,17 @@ export const SHOWROUND_SCENARIO: Scenario = {
   goal: 'Ask the learner about people, things, places and words of the job, so the learner has to define them with relative clauses: Who’s the man by the window? Which printer do I use? What’s this cupboard for? Where do people have lunch? Who should I ask about invoices? What does “rush order” mean? The facts the learner knows: Marco runs the warehouse (people call him when an order is late); Sofia has the desk by the window and knows everything about invoices; the blue printer prints labels, the grey one never works on Mondays; everybody eats at the little café round the corner; a rush order is an order a client needs very quickly, so it is sent first. Once, point at two similar things and ask “Which one?”, so the learner needs a defining clause (the one that…). Once, mention someone by name (Oh, I met Sofia this morning) so the learner can add information with a clause between commas. Once, ask about something the learner cannot know (Who sits at that empty desk?), so the learner has to say they do not know.',
   limits: 'Level B1: everyday office vocabulary, sentences of up to 15 words, no idioms beyond common ones. Use relative clauses naturally in your own turns (Is that the woman who…? The one that…?).',
   opening: 'Hi! Thanks for showing me around. So, who’s the man over there by the window?',
+  // Without an AI the character answers with these lines (scenario.ts scriptedAnswer); the last one closes the conversation.
+  script: [
+    'OK, and which printer do I use? There are two over there.',
+    'What’s this cupboard for?',
+    'Oh, I met Sofia this morning. What does she do?',
+    'Where do people have lunch around here?',
+    'And what does “rush order” mean?',
+    'Who sits at that empty desk?',
+    'Great, I’ve written it all down. Thank you so much!',
+  ],
+  watch: 'relative',
   variations: [
     'Start with the printers: “There are two printers here. Which one should I use?”',
     'Mix up two people on purpose (So Sofia is the one who runs the warehouse?) and let the learner correct you.',
@@ -188,6 +199,17 @@ export const WORDGAME_SCENARIO: Scenario = {
   goal: 'Ask the learner to explain their first word without saying it. Guess wrongly at least once (Is it a doctor? A nurse?), so the learner has to add a defining detail (No, it’s a doctor who looks after your teeth). Do the same for the other two words: key and library. If the learner says the word itself, laugh and say it does not count. Then explain one word yourself with relative clauses (It’s a place where you buy bread early in the morning: a bakery) and let the learner guess, and ask the learner to explain why they guessed it.',
   limits: 'Level B1: everyday home vocabulary, sentences of up to 15 words, no idioms beyond common ones. Use relative clauses naturally in your own turns (Is it a thing that…? Is it someone who…?).',
   opening: 'OK, your turn! You’ve got three words. Explain the first one, but don’t say it!',
+  // Without an AI the character answers with these lines (scenario.ts scriptedAnswer); the last one closes the conversation.
+  script: [
+    'Is it a doctor? Or a nurse?',
+    'Ha, got it! Next word: explain it without saying it.',
+    'Hmm, is it a person or a thing? Tell me a bit more.',
+    'Yes! OK, the last one. Go on.',
+    'My turn now: it’s a place where you buy bread early in the morning. What is it?',
+    'Right, a bakery! How did you guess it so fast?',
+    'That was fun. Same time tomorrow?',
+  ],
+  watch: 'relative',
   variations: [
     'Guess very wrong answers first (Is it a cat?), so the learner has to add more detail.',
     'Ask the learner to explain a word in one sentence only.',
