@@ -246,7 +246,18 @@ export function mountPlayer(el: HTMLElement, o: PlayerOptions): Player {
 
   const seekBy = (d: number) => { audio.currentTime = Math.max(0, Math.min((side?.duration ?? audio.duration) || 0, audio.currentTime + d)); tick(); };
   const setRate = (v: number) => { audio.playbackRate = v; speed.value = String(v); lastRate = v; };
-  const setLoop = (on: boolean) => { looping = on && a !== null && b !== null && b > a; loopBtn.setAttribute('aria-pressed', String(looping)); draw(); };
+  // The repeat says on its face whether it is on and which part it repeats: a pressed look alone was missed,
+  // and a learner who pressed it after B (which already turns it on) turned it off (persona Galina, round of module 9).
+  const loopState = h('span.au-loop-state.small', { 'aria-live': 'polite' });
+  loopBtn.after(loopState);
+  const setLoop = (on: boolean) => {
+    looping = on && a !== null && b !== null && b > a;
+    loopBtn.setAttribute('aria-pressed', String(looping));
+    loopBtn.textContent = t(looping ? S.loopOn : S.loop);
+    loopState.textContent = looping ? t(fmt(S.loopRange, { a: fmtTime(a!), b: fmtTime(b!) })) : a !== null && b === null ? t(fmt(S.loopFrom, { a: fmtTime(a) })) : '';
+    if (looping && !audio.paused && (audio.currentTime < a! - 0.05 || audio.currentTime >= b!)) audio.currentTime = a!;
+    draw();
+  };
   const markA = () => { a = audio.currentTime; if (b !== null && b <= a) b = null; setLoop(looping); draw(); };
   const markB = () => { b = audio.currentTime; if (a === null) a = 0; if (b <= a) { b = null; } setLoop(b !== null); draw(); };
   const clearLoop = () => { a = b = null; setLoop(false); };
