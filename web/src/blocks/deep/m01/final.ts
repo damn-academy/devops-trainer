@@ -37,9 +37,14 @@ export const FINAL_QUIZ: QuizItem[] = [
       'nsenter --target 4242 --net ip address',
       'nsenter -n -t 4242 ip addr',
       'nsenter -n -t 4242 ip a',
+      'nsenter -t 4242 -n ip addr show',
+      'nsenter -t 4242 -n ip -br a',
+      'nsenter -t 4242 -n ip -br addr',
     ],
     misconceptions: [
       { match: '^nsenter .*(-a|--all)\\b', why: bi('Флаг `-a` входит во все пространства имён процесса, а нужно только сетевое.', 'The `-a` flag enters every namespace of the process, while only the network one is needed.') },
+      // «nsenter -t 4242 -n» alone was sent as a correct answer that was not accepted (report of 29.12.2026).
+      { match: '^\\s*nsenter((\\s+(-t|--target)[\\s=]*4242)|(\\s+(-n|--net)))+\\s*$', why: bi('Без команды в конце `nsenter` запускает в сетевом пространстве контейнера оболочку и ничего не показывает: адреса пришлось бы смотреть второй командой уже в ней. Чтобы сделать это одной командой, допишите после флагов саму команду, которая покажет адреса интерфейсов.', 'Without a command at the end, `nsenter` starts a shell in the container’s network namespace and shows nothing: the addresses would take a second command inside it. To do it with one command, add after the flags the command that shows the interface addresses.') },
       { match: '^ip netns exec', why: bi('`ip netns exec` работает с именованными пространствами из `/run/netns`, а у этого контейнера пространство безымянное: до него добираются по номеру процесса.', '`ip netns exec` works with named namespaces from `/run/netns`, while this container’s namespace has no name: you reach it by the process number.') },
     ],
     explain: bi(
