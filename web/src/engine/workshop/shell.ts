@@ -182,7 +182,7 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
             const answer = text(t(g.answer));
             answer.classList.add('cl-answer');
             answer.hidden = true;
-            const reveal = h('button.btn.small.ghost.cl-reveal', { type: 'button' }, t(UI.showAnswer)) as HTMLButtonElement;
+            const reveal = h('button.btn.small.ghost.cl-reveal', { type: 'button' }, t(g.answerLabel ?? UI.showAnswer)) as HTMLButtonElement;
             reveal.addEventListener('click', () => { answer.hidden = false; reveal.remove(); });
             hint.append(reveal, answer);
           }
