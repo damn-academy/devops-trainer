@@ -1,0 +1,71 @@
+// Lab c2.tickets «Десять обращений» (module 11, lesson
+// cozystack-platform-operator.lab-tickets; C2-DESIGN «Лабораторная «Десять
+// обращений»», engine work item 11). On a platform of its own with the tree
+// of Vellum and Nordline (tickets/pool.ts TICKETS_TREE), ten customer tickets
+// and the OVN alert arrive one at a time in the queue on the left
+// (lab-types.ts CozyLab.tickets, engine tickets.ts): each is prepared on the
+// platform from its golden in the background while the previous one is open,
+// and arrives once that one is closed. There are no command hints. A
+// ticket's goal ticks when the platform has reached the state that closes it
+// and the commands typed since it arrived show that the cause was read; a
+// wrong path the facts show is told in the goal's `why`. The eleventh
+// message counts only as an escalation with a record of what was checked.
+
+import { bi } from '../../../../core/i18n';
+import type { CozyLab, CozyPart, CozyStepFacts } from '../../../../engine/cozystack-kw/lab-types';
+import type { TicketDef } from './tickets/kit';
+import { LAB_ID, LAB_TICKETS, TICKETS_TREE } from './tickets/pool';
+
+/** When ticket `part` arrived (stage clock), from the `tickets` fact; Infinity before it arrived. */
+export const arrivedAt = (f: CozyStepFacts, part: string) => f.c.tickets?.items.find((x) => x.part === part)?.arrivedAt ?? Infinity;
+
+const NOT_READ = bi('Платформа уже в нужном состоянии, но по командам, набранным с прихода обращения, не видно, где вы нашли причину. Покажите её себе так же, как показали бы коллеге.', 'The platform is already in the right state, but the commands typed since the ticket arrived do not show where you found the cause. Show it to yourself as you would to a colleague.');
+
+/** One ticket as a part of the queue: its message, its widgets and one goal. */
+export function ticketPart(d: TicketDef, minutes: string): CozyPart {
+  return {
+    id: d.id,
+    title: d.title,
+    minutes,
+    body: [d.message, ...(d.blocks ?? [])],
+    goals: [{
+      id: d.id,
+      text: d.goal,
+      hint: d.hint,
+      why: (f) => {
+        const since = arrivedAt(f, d.id);
+        const w = d.why?.(f.c, since);
+        if (w) return w;
+        return d.fixed(f.c, since) && !d.read(f.c, since) ? NOT_READ : undefined;
+      },
+      check: (f) => {
+        const since = arrivedAt(f, d.id);
+        return since !== Infinity && d.fixed(f.c, since) && d.read(f.c, since) && !d.why?.(f.c, since) && (d.labOnly?.() ?? true);
+      },
+    }],
+  };
+}
+
+const MINUTES = ['0–10', '10–20', '20–30', '30–42', '42–55', '55–68', '68–80', '80–95', '95–105', '105–115', '115–120'];
+
+export const ticketsLab: CozyLab = {
+  id: LAB_ID,
+  title: bi('Десять обращений', 'Ten tickets'),
+  intro: bi(
+    'Вы дежурите в платформенной команде «Веллума» и работаете суперадминистратором тенанта `vellum`, а для дел всей платформы — её администратором. Обращения клиентов и команд приходят в очередь слева по одному: следующее поступает, когда закрыто предыдущее. Подсказок с командами нет, и каждое обращение засчитывается, когда платформа пришла в нужное состояние, а ваши команды показывают, что вы нашли причину.',
+    'You are on duty in Vellum’s platform team and work as the super-admin of the tenant `vellum`, and as the platform administrator for matters of the whole platform. Tickets from customers and teams arrive one at a time in the queue on the left: the next one comes when the previous one is closed. There are no hints with commands, and each ticket counts when the platform has reached the right state and your commands show that you found the cause.',
+  ),
+  identity: 'vellum-super-admin',
+  panel: 'terminal',
+  // A platform of its own: ten failures at once would break the course platform the other labs continue.
+  platform: 'own',
+  prepare: TICKETS_TREE,
+  files: Object.assign({}, ...LAB_TICKETS.map((d) => d.files ?? {})),
+  tickets: LAB_TICKETS.map((d) => ({ part: d.id, ...d.prepare })),
+  // stand-c2-2026-12-24/01: the refusal of a child tenant, with its three terms.
+  sample: {
+    command: 'kubectl apply -f staging.yaml',
+    output: 'The Tenant "staging" is invalid: spec.resourceQuotas[cpu]: Forbidden: requested 5 exceeds the remaining "cpu" quota of 4 of the tenant owning namespace tenant-c2rec-acme (it allows 6, 2 already allocated to other sub-tenants, 0 currently in use by its pool); a tenant may not be granted more quota than its nearest ancestor bounding a resource has left',
+  },
+  parts: LAB_TICKETS.map((d, i) => ticketPart(d, MINUTES[i])),
+};
