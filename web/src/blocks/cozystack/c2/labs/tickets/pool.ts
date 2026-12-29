@@ -120,8 +120,11 @@ export function ticketPrepare(defs: TicketDef[]): Pick<CozyLab, 'prepare' | 'fil
   };
 }
 
-/** The exam task of one ticket (pool 'ticket'): its message as the prompt, one goal judged by `fixed` and `read`. */
-export function ticketTask(d: TicketDef, weight: number): ExamTask {
+/**
+ * The exam task of one ticket (pool 'ticket'): its message as the prompt, one goal judged by `fixed` and `read`.
+ * `extra` overrides fields of the task (another pool, `critical`, `apart`), `more` adds goals after that one.
+ */
+export function ticketTask(d: TicketDef, weight: number, extra: Partial<ExamTask> = {}, more: RealGoal[] = []): ExamTask {
   const goal: RealGoal = {
     id: `${d.id}-closed`,
     label: d.goal,
@@ -131,5 +134,5 @@ export function ticketTask(d: TicketDef, weight: number): ExamTask {
       fail: [{ if: (f: Facts) => !!d.why?.(cozy(f), 0), say: bi('Обращение закрыто не тем путём, которого ждал клиент.', 'The ticket was closed in a way the customer did not ask for.') }],
     },
   };
-  return { id: d.id, weight, pool: 'ticket', kind: 'real', real: { prompt: d.message, concepts: ['cozy.ticket-triage'], goals: [goal] } } as ExamTask;
+  return { id: d.id, weight, pool: 'ticket', kind: 'real', real: { prompt: d.message, concepts: ['cozy.ticket-triage'], goals: [goal, ...more] }, ...extra } as ExamTask;
 }

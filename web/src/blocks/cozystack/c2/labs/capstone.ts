@@ -1,0 +1,329 @@
+// Lab c2.capstone «Новое подразделение» (the capstone of course C2;
+// C2-DESIGN «Итоговый проект»). Vellum takes in a new department, Logistics:
+// the platform team has created the tenant logistics with its quota, and the
+// department brought its database ledger, its tenant cluster routes and its
+// scanning machine scanner. As the platform administrator the learner builds
+// the department's tree, gives four people their access through Keycloak,
+// adds one image for the warehouse, puts the database on nightly backups,
+// upgrades the cluster, frees a node for the server administrator and writes
+// the handover note for the next shift. The parts have no step-by-step
+// commands; their hints name the module where the subject was taught.
+// Sources, as in the module labs:
+// - the tree and the refusal of a child too big for its parent's remainder:
+//   golden stand-c2-2026-12-24/01; quota.go:120–194 (lab c2.tenant-tree);
+// - four groups per tenant and KeycloakRealmUser.spec.groups: goldens 02, 09
+//   (lab c2.onboard-team);
+// - the image collection with one image: golden 08 (lab c2.catalog);
+// - a Plan's cron in UTC, cozy-default, the first BackupJob: workshop-2026-12-
+//   23/14-plan-utc.txt, golden 03 (lab c2.backup-policy);
+// - the upgrade, control plane first, surge 1: golden 04 (lab
+//   c2.cluster-upgrade);
+// - a drain moves a machine by live migration when the tenant quota holds a
+//   second launcher pod: stand-luks-2026-12-24/05 (lab c2.drain-vms).
+
+import { clear, h } from '../../../../core/dom';
+import { bi, t, type Bi } from '../../../../core/i18n';
+import type { CozyFacts, CozyLab, CozyStepFacts, PrepareStep } from '../../../../engine/cozystack-kw/lab-types';
+import type { WorkshopWidget } from '../../../../engine/workshop/types';
+import { SYSTEM_BUCKET } from '../../c1/labs/backup-orders';
+import { DRAIN_NODE, VELLUM_FOR_EXAM, alpineCollection, alpineDisk, askedFor, cirrosDisk, clusterOrder, evacuated, machineOnNode, poolRefusal, untilClusterUp, upgraded } from './exam-tasks';
+import { filled, submit, type FieldSpec } from './field';
+import { cores, groupsOf, realmUser, tenantYaml } from './tickets/kit';
+import { TENANT_VELLUM, VELLUM, untilAppReady } from './vellum';
+
+const ID = 'c2.capstone';
+export const LOGISTICS = `${VELLUM}-logistics`;
+const WAREHOUSE = `${LOGISTICS}-warehouse`;
+const ROUTING = `${LOGISTICS}-routing`;
+const CLUSTER = 'routes';
+const VM = 'scanner';
+const DISK = 'base';
+
+/** Logistics' quota: the cluster routes takes about 30 CPUs (golden 04), the machine and its migration 2, the children 6. */
+const TENANT_LOGISTICS = tenantYaml(VELLUM, 'logistics', '  resourceQuotas:\n    cpu: "60"\n    memory: 120Gi\n    storage: 400Gi\n');
+
+const LEDGER = `apiVersion: apps.cozystack.io/v1alpha1
+kind: Postgres
+metadata:
+  name: ledger
+  namespace: ${LOGISTICS}
+spec:
+  replicas: 1
+  size: 2Gi
+`;
+const SEED: PrepareStep = { sql: { cluster: `${LOGISTICS}/postgres-ledger`, sql: "CREATE TABLE IF NOT EXISTS entries (id int, item text); INSERT INTO entries SELECT * FROM (VALUES (1, 'pallet'), (2, 'crate'), (3, 'van')) v WHERE NOT EXISTS (SELECT 1 FROM entries);" } } as PrepareStep;
+
+export const PEOPLE = [
+  { user: 'irina', email: 'irina@vellum.example.org', group: `${LOGISTICS}-admin` },
+  { user: 'mark', email: 'mark@vellum.example.org', group: `${WAREHOUSE}-admin` },
+  { user: 'leo', email: 'leo@vellum.example.org', group: `${LOGISTICS}-use` },
+  { user: 'kemal', email: 'kemal@routing-partner.example.net', group: `${ROUTING}-admin` },
+] as const;
+
+// ── checks ──
+
+const tenantOf = (c: CozyFacts, ns: string) => c.tenants.find((x) => x.namespace === ns);
+export const treeBuilt = (c: CozyFacts) => {
+  const w = tenantOf(c, WAREHOUSE);
+  const r = tenantOf(c, ROUTING);
+  return !!w && w.ready && w.parentNs === LOGISTICS && cores(w.quotas.cpu) === 4
+    && !!r && r.ready && r.parentNs === LOGISTICS && cores(r.quotas.cpu) === 2 && String(r.quotas.pods ?? '') === '10';
+};
+export const peoplePlaced = (c: CozyFacts) => PEOPLE.every((p) => { const g = groupsOf(c, p.user); return g.length === 1 && g[0] === p.group; });
+export const peopleChecked = (c: CozyFacts) => peoplePlaced(c) && PEOPLE.every((p) => askedFor(c, p, p.group));
+
+const daily = (cron: string) => {
+  const f = cron.trim().split(/\s+/);
+  if (f.length !== 5 || f.slice(2).some((x) => x !== '*') || !/^\d+$/.test(f[0]) || !/^\d+$/.test(f[1])) return undefined;
+  return { minute: Number(f[0]), hour: Number(f[1]) };
+};
+const plans = (c: CozyFacts) => (c.plans ?? []).filter((p) => p.namespace === LOGISTICS && p.kind === 'Postgres' && p.app === 'ledger');
+export const nightly = (c: CozyFacts) => plans(c).some((p) => { const d = daily(p.cron); return p.backupClassName === 'cozy-default' && p.scheduleType === 'cron' && d?.hour === 23 && d.minute === 0; });
+export const firstCopy = (c: CozyFacts) => (c.backupJobs ?? []).some((j) => j.namespace === LOGISTICS && j.kind === 'Postgres' && j.app === 'ledger' && j.backupClassName === 'cozy-default' && j.phase === 'Succeeded');
+
+// ── the handover note ──
+
+/** The key points the next shift needs; each one is found in the note by its pattern. */
+export const NOTE_POINTS: { label: Bi; test: RegExp }[] = [
+  { label: bi('дочерние тенанты `warehouse` и `routing`', 'the child tenants `warehouse` and `routing`'), test: /warehouse[\s\S]*routing|routing[\s\S]*warehouse/i },
+  { label: bi('квоты детей: 4 и 2\u00a0процессора', 'the children’s quotas: 4 and 2 CPUs'), test: /\b4\b[\s\S]*\b2\b|\b2\b[\s\S]*\b4\b/ },
+  { label: bi('кто какой доступ получил: irina, mark, leo, kemal', 'who got which access: irina, mark, leo, kemal'), test: /(?=[\s\S]*irina)(?=[\s\S]*mark)(?=[\s\S]*leo)(?=[\s\S]*kemal)/i },
+  { label: bi('ночная копия `ledger` в классе `cozy-default` в 23:00 UTC', 'the nightly backup of `ledger` in the class `cozy-default` at 23:00 UTC'), test: /(?=[\s\S]*cozy-default)(?=[\s\S]*(23:00|0 23 \* \* \*|02:00))/i },
+  { label: bi('кластер `routes` на версии v1.35', 'the cluster `routes` on v1.35'), test: /(?=[\s\S]*routes)(?=[\s\S]*1\.35)/i },
+  { label: bi('узел `srv2` возвращён в работу', 'the node `srv2` is back in service'), test: /srv2/i },
+];
+
+export const NOTE_KEY = 'c2-capstone-handover';
+export const NOTE_SPEC: FieldSpec = {
+  accept: (v) => NOTE_POINTS.every((p) => p.test.test(v)),
+  right: bi('Записка называет всё, что нужно следующей смене.', 'The note names everything the next shift needs.'),
+  wrong: (v) => {
+    const missing = NOTE_POINTS.filter((p) => !p.test.test(v)).map((p) => p.label);
+    return bi(`В записке ещё нет: ${missing.map((m) => m.ru).join('; ')}.`, `The note does not have yet: ${missing.map((m) => m.en).join('; ')}.`);
+  },
+};
+
+const UI = {
+  check: bi('Проверить записку', 'Check the note'),
+  empty: bi('Напишите записку и нажмите «Проверить записку».', 'Write the note and press “Check the note”.'),
+  right: bi('Принято.', 'Accepted.'),
+  wrong: bi('Не всё.', 'Not everything.'),
+};
+
+/** A handover note in a part's text: a free text checked by key points, with the answer field's `submit` and `filled` (field.ts). */
+export function noteField(key: string, question: Bi, spec: FieldSpec): WorkshopWidget & { field: { key: string; spec: FieldSpec } } {
+  return {
+    field: { key, spec },
+    widget(ctx) {
+      let last: CozyStepFacts | null = null;
+      const note = h('p.ws-an-note', { 'aria-live': 'polite' }, t(UI.empty));
+      const area = h('textarea.ws-an-input', { rows: '8', 'aria-label': t(question), spellcheck: 'true', 'data-field': key }) as HTMLTextAreaElement;
+      const button = h('button.ws-an-tab', { type: 'button' }, t(UI.check)) as HTMLButtonElement;
+      button.addEventListener('click', () => {
+        const v = area.value.trim();
+        clear(note);
+        if (!v) { note.append(t(UI.empty)); return; }
+        const ok = submit(key, spec, v, last);
+        const said = ok ? (typeof spec.right === 'function' ? spec.right(last) : spec.right) : (typeof spec.wrong === 'function' ? spec.wrong(v, last) : spec.wrong);
+        note.append(`${t(ok ? UI.right : UI.wrong)} ${t(said)}`);
+      });
+      ctx.subscribe((f) => { last = f as CozyStepFacts; });
+      return h('figure.ws-anatomy', { 'data-widget': 'note' }, h('figcaption.ws-an-title', {}, t(question)), area, h('div.ws-an-tabs', {}, button), note);
+    },
+  };
+}
+
+const NOTE = noteField(NOTE_KEY, bi('Записка следующей смене', 'The note for the next shift'), NOTE_SPEC);
+
+const wrongChild = (f: CozyStepFacts) => {
+  const flat = ['warehouse', 'routing'].find((n) => tenantOf(f.c, `${VELLUM}-${n}`));
+  return flat ? bi(`Тенант \`${flat}\` создан в \`${VELLUM}\` и стал ребёнком \`vellum\`, а не \`logistics\`: родителя задаёт пространство имён заказа.`, `The tenant \`${flat}\` was created in \`${VELLUM}\` and became a child of \`vellum\` rather than of \`logistics\`: the namespace of the order sets the parent.`) : undefined;
+};
+
+export const capstoneLab: CozyLab = {
+  id: ID,
+  title: bi('Итоговый проект «Новое подразделение»', 'Capstone: a new department'),
+  intro: bi(
+    'В «Веллум» переходит подразделение «Логистика». Платформенная команда уже завела ему тенант `logistics`, а подразделение принесло свою базу, свой кластер и машину. За смену вы строите его дерево, раздаёте доступ, добавляете образ для склада, ставите базу на ночное копирование, обновляете кластер, освобождаете узел для администратора серверов и пишете записку следующей смене.',
+    'The Logistics department is moving to Vellum. The platform team has already set up the tenant `logistics` for it, and the department brought its database, its cluster and a machine. In one shift you build its tree, hand out access, add an image for the warehouse, put the database on nightly backups, upgrade the cluster, free a node for the server administrator and write the note for the next shift.',
+  ),
+  identity: 'platform-admin',
+  panel: 'terminal',
+  platform: 'own',
+  preparePatches: [
+    { resource: 'tenants.apps.cozystack.io', name: 'root', namespace: 'tenant-root', patch: { spec: { seaweedfs: true } } },
+    // golden 06: OIDC is turned on with authentication.oidc.enabled in the platform Package.
+    { resource: 'packages.cozystack.io', name: 'cozystack.cozystack-platform', patch: { spec: { components: { platform: { values: { authentication: { oidc: { enabled: true } } } } } } } },
+  ],
+  prepare: [
+    TENANT_VELLUM,
+    VELLUM_FOR_EXAM,
+    TENANT_LOGISTICS,
+    ...SYSTEM_BUCKET,
+    LEDGER,
+    clusterOrder(LOGISTICS, CLUSTER),
+    cirrosDisk(LOGISTICS, VM),
+    { wait: { args: ['hr', '-n', 'cozy-keycloak', 'keycloak-configure'], match: '\\sTrue\\s', timeoutSec: 900 } } as PrepareStep,
+    { wait: { args: ['keycloakrealmgroups', '-n', LOGISTICS], match: `${LOGISTICS}-admin\\s+OK`, timeoutSec: 300 } } as PrepareStep,
+    ...PEOPLE.map((p) => realmUser(p.user, p.email, [])),
+    SEED,
+  ],
+  async setup(s) {
+    await untilAppReady(s, 'postgreses', 'ledger', LOGISTICS, 600_000);
+    await untilClusterUp(s, LOGISTICS, CLUSTER);
+    if (!s.reached.includes('moved')) await machineOnNode(s, LOGISTICS, VM, 'u1.medium');
+  },
+  sample: {
+    command: 'kubectl get tenants.apps.cozystack.io -A',
+    output: 'NAMESPACE        NAME        READY   VERSION\ntenant-root      root        True    0.0.0+56441c085b4a\ntenant-root      vellum      True    0.0.0+56441c085b4a\ntenant-vellum    logistics   True    0.0.0+56441c085b4a',
+  },
+  parts: [
+    {
+      id: 'tree',
+      title: bi('Дерево подразделения', 'The department’s tree'),
+      minutes: '0–20',
+      body: [
+        bi(
+          'Внутри «Логистики» работают две команды. Складу нужен свой тенант `warehouse` на 4\u00a0процессора, 8\u00a0ГиБ памяти и 40\u00a0ГиБ хранилища. Подрядчику, который пишет для подразделения расчёт маршрутов, нужен тенант `routing` на 2\u00a0процессора, 4\u00a0ГиБ памяти, 20\u00a0ГиБ хранилища и не больше 10\u00a0подов. Оба тенанта — дети `logistics`, и их квоты берутся из пула подразделения.',
+          'Two teams work inside Logistics. The warehouse needs a tenant of its own, `warehouse`, with 4 CPUs, 8\u00a0GiB of memory and 40\u00a0GiB of storage. The contractor who writes route planning for the department needs the tenant `routing` with 2 CPUs, 4\u00a0GiB of memory, 20\u00a0GiB of storage and no more than 10 pods. Both tenants are children of `logistics`, and their quotas come out of the department’s pool.',
+        ),
+      ],
+      goals: [{
+        id: 'tree',
+        text: bi('Тенанты `warehouse` и `routing` готовы под `logistics` с заданными квотами', 'The tenants `warehouse` and `routing` are ready under `logistics` with the quotas asked'),
+        hint: bi('Дерево тенантов и квоты разбирались в модулях 2 и 3: родителя задаёт пространство имён заказа, а лимит подов задаётся в тех же `resourceQuotas`.', 'The tenant tree and quotas were covered in modules 2 and 3: the namespace of the order sets the parent, and the pod limit goes into the same `resourceQuotas`.'),
+        why: wrongChild,
+        check: (f) => treeBuilt(f.c),
+      }],
+    },
+    {
+      id: 'people',
+      title: bi('Доступ для людей подразделения', 'Access for the department’s people'),
+      minutes: '20–40',
+      body: [
+        bi(
+          'Отдел кадров завёл в Keycloak четырёх человек без групп. Ирина (`irina`) руководит «Логистикой» и администрирует всё подразделение. Марк (`mark`) администрирует только склад. Лео (`leo`) работает с приложениями подразделения, но не администрирует их. Кемаль (`kemal`) из компании-подрядчика администрирует только `routing` и не должен видеть остальное подразделение. Положите каждого ровно в одну группу и проверьте права каждого вопросом к API-серверу.',
+          'HR has set up four people in Keycloak without groups. Irina (`irina`) leads Logistics and administers the whole department. Mark (`mark`) administers the warehouse only. Leo (`leo`) works with the department’s applications but does not administer them. Kemal (`kemal`) from the contractor company administers `routing` only and must not see the rest of the department. Put each of them into exactly one group and check each person’s rights by asking the API server.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'placed',
+          text: bi('Каждый из четырёх в одной группе своего уровня и своего тенанта', 'Each of the four is in one group of their level and their tenant'),
+          hint: bi('Группы тенантов и объекты KeycloakRealmUser разбирались в модуле 4. Группа тенанта действует и во всех его потомках.', 'Tenant groups and KeycloakRealmUser objects were covered in module 4. A tenant’s group holds in all its descendants too.'),
+          why: (f) => (groupsOf(f.c, 'kemal').some((g) => g.startsWith(`${LOGISTICS}-`) && !g.startsWith(ROUTING)) ? bi('Группа `tenant-vellum-logistics-*` действует во всём подразделении, поэтому Кемаль увидит и склад. Ему нужна группа самого `routing`.', 'A group `tenant-vellum-logistics-*` holds in the whole department, so Kemal would see the warehouse too. He needs a group of `routing` itself.') : undefined),
+          check: (f) => peoplePlaced(f.c),
+        },
+        {
+          id: 'checked',
+          text: bi('Права каждого проверены командой `kubectl auth can-i`', 'Each person’s rights are checked with `kubectl auth can-i`'),
+          hint: bi('Спросите `kubectl auth can-i` от имени каждого: выбрав его в списке ролей над терминалом или с ключами `--as` и `--as-group`.', 'Ask `kubectl auth can-i` as each person: by picking them in the role list above the terminal or with the flags `--as` and `--as-group`.'),
+          check: (f) => peopleChecked(f.c),
+        },
+      ],
+    },
+    {
+      id: 'image',
+      title: bi('Образ для склада', 'An image for the warehouse'),
+      minutes: '40–60',
+      body: [
+        bi(
+          'Складу нужен готовый образ Alpine 3.21 для терминалов. Включите на платформе коллекцию образов с одним образом `alpine-3.21`, а не со всеми шестнадцатью образами чарта, и закажите в `warehouse` диск `base` из этого образа.',
+          'The warehouse needs a ready Alpine 3.21 image for its terminals. Turn on the platform’s image collection with the one image `alpine-3.21` rather than all sixteen images of the chart, and order the disk `base` from this image in `warehouse`.',
+        ),
+      ],
+      goals: [{
+        id: 'image',
+        text: bi('Коллекция образов включена с одним образом, и диск `base` из него готов', 'The image collection is on with one image, and the disk `base` from it is ready'),
+        hint: bi('Свой объект Package коллекции с одним образом и метаданными владения разбирался в модуле 5; адрес образа — в уроке о коллекции образов.', 'A Package of your own for the collection with one image and the ownership metadata was covered in module 5; the image’s address is in the lesson on the image collection.'),
+        check: (f) => alpineCollection(f.c) && alpineDisk(f.c, WAREHOUSE, DISK)?.ready?.status === 'True',
+      }],
+    },
+    {
+      id: 'backups',
+      title: bi('Ночные копии бухгалтерской базы', 'Nightly backups of the ledger database'),
+      minutes: '60–85',
+      body: [
+        bi(
+          'База `ledger` пока не копируется. Подразделение просит копию каждую ночь в 02:00 по своему времени, а его часовой пояс UTC+3. Поставьте базу на такое расписание в классе платформы и убедитесь, что первая копия прошла.',
+          'The database `ledger` is not backed up yet. The department asks for a backup every night at 02:00 its local time, and it is in the UTC+3 zone. Put the database on that schedule in the platform’s class and make sure the first backup went through.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'plan',
+          text: bi('План копирования `ledger` в классе `cozy-default` срабатывает в 02:00 по UTC+3', 'The backup plan of `ledger` in the class `cozy-default` fires at 02:00 UTC+3'),
+          hint: bi('Планы копирования разбирались в модуле 6. Расписание плана читается в UTC.', 'Backup plans were covered in module 6. A plan’s schedule is read in UTC.'),
+          check: (f) => nightly(f.c),
+        },
+        {
+          id: 'copy',
+          text: bi('Первая копия `ledger` прошла', 'The first backup of `ledger` went through'),
+          hint: bi('Первую копию не ждут до ночи: её заказывают сразу объектом BackupJob в том же классе.', 'The first backup does not wait for the night: it is ordered right away with a BackupJob in the same class.'),
+          check: (f) => firstCopy(f.c),
+        },
+      ],
+    },
+    {
+      id: 'upgrade',
+      title: bi('Обновление кластера маршрутов', 'Upgrading the routes cluster'),
+      minutes: '85–110',
+      body: [
+        bi(
+          'Кластер `routes` подразделения работает на `v1.34`, и до конца недели его нужно перевести на `v1.35`. Группа рабочих узлов `routes-workers` указывает версию явно. Обновите кластер так, чтобы работа подразделения не прерывалась и ни один узел не остался на старой версии.',
+          'The department’s cluster `routes` runs `v1.34`, and it has to move to `v1.35` by the end of the week. The worker node group `routes-workers` sets its version explicitly. Upgrade the cluster so that the department’s work is not interrupted and no node stays on the old version.',
+        ),
+      ],
+      goals: [{
+        id: 'upgraded',
+        text: bi('Control plane и все узлы `routes` работают на v1.35.6, и узлы заменены с запасом', 'The control plane and every node of `routes` run v1.35.6, and the nodes were replaced with a surge'),
+        hint: bi('Порядок обновления разбирался в модуле 10: сначала control plane, потом группа узлов.', 'The order of an upgrade was covered in module 10: the control plane first, then the node group.'),
+        why: (f) => (/is ahead of parent cluster/.test(poolRefusal(f.c, LOGISTICS, CLUSTER)) ? bi('Чарт группы узлов отказал: группа не может обогнать control plane. Сначала обновите сам кластер.', 'The node group’s chart refused: a group may not run ahead of its control plane. Upgrade the cluster itself first.') : undefined),
+        check: (f) => upgraded(f.c, LOGISTICS, CLUSTER).nodes,
+      }],
+    },
+    {
+      id: 'drain',
+      title: bi('Узел для администратора серверов', 'A node for the server administrator'),
+      minutes: '110–130',
+      body: [
+        bi(
+          'Администратор серверов просит освободить `srv2` для замены диска. На нём работает машина `scanner` подразделения, и её работа не должна прерываться. Освободите узел, а когда администратор сообщит, что закончил, верните узел в работу.',
+          'The server administrator asks to free `srv2` to replace a disk. The department’s machine `scanner` runs on it, and its work must not be interrupted. Free the node, and when the administrator reports that he is done, put the node back into service.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'moved',
+          text: bi('Машина `scanner` переехала с `srv2` живой миграцией', 'The machine `scanner` moved off `srv2` by live migration'),
+          hint: bi('Обслуживание узлов разбиралось в модуле 10: переносит машину без остановки только вытеснение.', 'Node maintenance was covered in module 10: only an eviction moves a machine without stopping it.'),
+          check: (f) => evacuated(f.c, LOGISTICS, VM),
+        },
+        {
+          id: 'back',
+          text: bi('Узел `srv2` снова принимает поды', 'The node `srv2` takes pods again'),
+          hint: bi('Узел, с которого всё вытеснили, остаётся закрытым для новых подов, пока его не откроют.', 'A node everything was evicted from stays closed to new pods until it is opened again.'),
+          check: (f) => f.done.has('moved') && f.c.nodes.find((n) => n.name === DRAIN_NODE)?.unschedulable === false,
+        },
+      ],
+    },
+    {
+      id: 'handover',
+      title: bi('Записка следующей смене', 'The note for the next shift'),
+      minutes: '130–150',
+      body: [
+        bi(
+          'Смена кончается, и следующей смене нужно знать, что вы сделали для «Логистики». Напишите записку так, чтобы коллега, который не видел вашей работы, понял, какие тенанты появились и с какими квотами, кто какой доступ получил, когда и в каком классе копируется база, на какой версии кластер и что стало с узлом.',
+          'The shift is ending, and the next shift needs to know what you did for Logistics. Write the note so that a colleague who did not see your work understands which tenants appeared and with which quotas, who got which access, when and in which class the database is backed up, which version the cluster runs and what happened to the node.',
+        ),
+        NOTE,
+      ],
+      goals: [{
+        id: 'note',
+        text: bi('Записка называет всё, что нужно следующей смене', 'The note names everything the next shift needs'),
+        hint: bi('Записка проверяется по ключевым пунктам: тенанты и их квоты, люди, расписание и класс копий, версия кластера и узел.', 'The note is checked by key points: the tenants and their quotas, the people, the backup schedule and class, the cluster version and the node.'),
+        check: () => filled(NOTE_KEY),
+      }],
+    },
+  ],
+};

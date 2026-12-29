@@ -21,7 +21,7 @@ import { DECISION_CONCEPTS } from './c0/decision';
 import { C0_EXAMS } from './c0/exam';
 import { C0_PLACEMENT } from './c0/placement';
 import { C1_BLOCK, C1_CONCEPTS, C1_EXAMS, C1_EXPLAINERS, C1_LESSONS, C1_QUIZ } from './c1';
-import { C2_BLOCK, C2_CONCEPTS, C2_EXPLAINERS, C2_LESSONS, C2_QUIZ } from './c2';
+import { C2_BLOCK, C2_CONCEPTS, C2_EXAMS, C2_EXPLAINERS, C2_LESSONS, C2_QUIZ } from './c2';
 
 export const C0_ID = 'cozystack-fundamentals';
 
@@ -81,7 +81,7 @@ export default defineModule({
   lessons: [...C0_LESSONS, ...C1_LESSONS, ...C2_LESSONS],
   concepts: [...C0_CONCEPTS, ...C1_CONCEPTS, ...C2_CONCEPTS],
   quiz: [...M1_QUIZ, ...M2_QUIZ, ...M3_QUIZ, ...M4_QUIZ, ...M5_QUIZ, ...M6_QUIZ, ...FINAL_QUIZ, ...C1_QUIZ, ...C2_QUIZ],
-  exams: [...C0_EXAMS, ...C1_EXAMS],
+  exams: [...C0_EXAMS, ...C1_EXAMS, ...C2_EXAMS],
   explainers: [...M1_EXPLAINERS, ...M2_EXPLAINERS, ...M3_EXPLAINERS, ...M4_EXPLAINERS, ...M5_EXPLAINERS, ...M6_EXPLAINERS, ...C1_EXPLAINERS, ...C2_EXPLAINERS],
   widgets: [
     lazyWidget('cozystack.lab', async () => {
