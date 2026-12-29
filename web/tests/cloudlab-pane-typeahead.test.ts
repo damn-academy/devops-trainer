@@ -10,6 +10,7 @@ vi.mock('../src/core/dom', () => ({
 vi.mock('../src/engine/terminal/widget', () => ({
   readTheme: () => ({}),
   bindClipboard: () => {},
+  clipboardKeys: () => () => undefined,
   loadXterm: async () => ({
     FitAddon: class { fit() {} },
     Terminal: class {
