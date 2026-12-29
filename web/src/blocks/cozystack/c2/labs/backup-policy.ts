@@ -43,11 +43,34 @@ spec:
     cron: ""        # 02:00 UTC+3, written in UTC
 `;
 
-/** The UTC hour and minute a daily cron fires at, or undefined for another shape. */
-const daily = (cron: string) => {
-  const f = cron.trim().split(/\s+/);
+/** Minutes the zone `tz` is ahead of UTC on the lab's night (2026-12-03), or undefined for a zone Intl does not know. */
+const zoneOffset = (tz: string) => {
+  try {
+    const at = Date.UTC(2026, 11, 3, 12);
+    const parts = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(at));
+    const g = (k: string) => Number(parts.find((x) => x.type === k)?.value);
+    return (Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - at) / 60000;
+  } catch { return undefined; }
+};
+/**
+ * The UTC hour and minute a daily cron fires at, or undefined for another shape. The plan controller parses the
+ * schedule with cron.ParseStandard (internal/backupcontroller/plan_controller.go:49, v1.8.0), and robfig/cron v3
+ * takes a `CRON_TZ=<zone>` or `TZ=<zone>` prefix there, so the time of the next run is compared, not the fields
+ * (review round 29.12.2026, ПРА-4/2).
+ */
+export const daily = (cron: string) => {
+  let rest = cron.trim(), offset = 0;
+  const tz = /^(?:CRON_TZ|TZ)=(\S+)\s+(.*)$/.exec(rest);
+  if (tz) {
+    const o = zoneOffset(tz[1]);
+    if (o === undefined) return undefined;
+    offset = o;
+    rest = tz[2];
+  }
+  const f = rest.split(/\s+/);
   if (f.length !== 5 || f.slice(2).some((x) => x !== '*') || !/^\d+$/.test(f[0]) || !/^\d+$/.test(f[1])) return undefined;
-  return { minute: Number(f[0]), hour: Number(f[1]) };
+  const utc = (((Number(f[1]) * 60 + Number(f[0]) - offset) % 1440) + 1440) % 1440;
+  return { minute: utc % 60, hour: Math.floor(utc / 60) };
 };
 const planFor = (c: CozyFacts, kind: string, app: string) => (c.plans ?? []).filter((p) => p.namespace === NORDLINE && p.kind === kind && p.app === app);
 const goodPlan = (c: CozyFacts, kind: string, app: string) => planFor(c, kind, app).some((p) => { const d = daily(p.cron); return p.backupClassName === 'cozy-default' && p.scheduleType === 'cron' && d?.hour === 23 && d.minute === 0; });
@@ -91,7 +114,8 @@ export const backupPolicy: CozyLab = {
   identity: 'nordline-super-admin',
   panel: 'terminal',
   preparePatches: ROOT_SEAWEEDFS,
-  prepare: [...SYSTEM_BUCKET, ...TREE_FULL, ROOM_FOR_NORDLINE, POSTGRES_SHOP, REDIS_CACHE, VMDISK_LEGACY, VM_LEGACY],
+  // The room for Nordline comes before nordline-dev, which takes its share from Nordline's quota (r05 ПРА-1/1).
+  prepare: [...SYSTEM_BUCKET, ...TREE_FULL.slice(0, -1), ROOM_FOR_NORDLINE, ...TREE_FULL.slice(-1), POSTGRES_SHOP, REDIS_CACHE, VMDISK_LEGACY, VM_LEGACY],
   async setup(s) {
     await untilAppReady(s, 'postgreses', 'shop', NORDLINE, 600_000);
     await untilAppReady(s, 'redises', 'cache', NORDLINE, 600_000);
@@ -106,18 +130,21 @@ export const backupPolicy: CozyLab = {
     {
       id: 'plans',
       title: bi('Три плана', 'Three plans'),
+      // 35 minutes of work in the 45 of the lesson: the other 10 are the preparation (r05 ПРА-12/1).
       minutes: '0–15',
       body: [
         bi(
-          'Вы работаете суперадминистратором Nordline. Класс копирования `cozy-default` — объект уровня кластера, и прочесть его может только администратор платформы; пример над терминалом показывает, какой стратегией этот класс копирует каждый вид приложений. Клиент просит копировать всё каждую ночь в 02:00 по своему времени, а его пояс UTC+3. Заготовка плана для базы лежит в `plan.yaml`: впишите расписание по UTC, примените её и сделайте такие же планы для Redis `cache` и машины `legacy`.',
-          'You work as Nordline’s super-admin. The backup class `cozy-default` is a cluster-level object that only the platform administrator can read; the example above the terminal shows which strategy this class uses for each kind of application. The customer asks to back up everything every night at 02:00 its local time, and its zone is UTC+3. The draft plan for the database is in `plan.yaml`: type the schedule in UTC, apply it and make the same plans for the Redis `cache` and the machine `legacy`.',
+          'Вы работаете суперадминистратором Nordline. Класс копирования `cozy-default` — объект уровня кластера: прочесть его может любой вошедший пользователь, а менять — только администратор платформы. Какой стратегией класс копирует каждый вид приложений, покажет `kubectl get backupclass cozy-default -o yaml`. Клиент просит копировать всё каждую ночь в 02:00 по своему времени, а его пояс UTC+3. Заготовка плана для базы лежит в `plan.yaml`: впишите расписание по UTC, примените её и сделайте такие же планы для Redis `cache` и машины `legacy`.',
+          'You work as Nordline’s super-admin. The backup class `cozy-default` is a cluster-level object: any signed-in user can read it, and only the platform administrator can change it. Which strategy the class uses for each kind of application, `kubectl get backupclass cozy-default -o yaml` shows. The customer asks to back up everything every night at 02:00 its local time, and its zone is UTC+3. The draft plan for the database is in `plan.yaml`: type the schedule in UTC, apply it and make the same plans for the Redis `cache` and the machine `legacy`.',
         ),
       ],
       goals: [
         {
           id: 'plans',
           text: bi('У shop, cache и legacy есть план на cozy-default в 02:00 по времени клиента', '`shop`, `cache` and `legacy` each have a plan on `cozy-default` at 02:00 the customer’s time'),
-          hint: bi('02:00 UTC+3 — это 23:00 UTC предыдущих суток, то есть `cron: "0 23 * * *"`. В плане для Redis укажите `kind: Redis`, для машины — `kind: VMInstance`.', '02:00 UTC+3 is 23:00 UTC of the day before, that is `cron: "0 23 * * *"`. In the plan for Redis put `kind: Redis`, for the machine `kind: VMInstance`.'),
+          // The hint gives the method, the value only comes on a second request (r05 ПРА-13/1).
+          hint: bi('Контроллер читает расписание по UTC. Вычтите из 02:00 сдвиг пояса клиента и помните, что время может уйти на предыдущие сутки. В плане для Redis укажите `kind: Redis`, для машины — `kind: VMInstance`.', 'The controller reads the schedule in UTC. Subtract the customer’s zone offset from 02:00 and keep in mind that the time can fall on the day before. In the plan for Redis put `kind: Redis`, for the machine `kind: VMInstance`.'),
+          answer: bi('02:00 UTC+3 — это 23:00 UTC предыдущих суток: `cron: "0 23 * * *"`. Подойдёт и расписание с поясом, `cron: "CRON_TZ=Etc/GMT-3 0 2 * * *"`.', '02:00 UTC+3 is 23:00 UTC of the day before: `cron: "0 23 * * *"`. A schedule with the zone works too, `cron: "CRON_TZ=Etc/GMT-3 0 2 * * *"`.'),
           why: planWhy,
           check: (f) => APPS.every(([kind, app]) => goodPlan(f.c, kind, app)),
         },
@@ -146,7 +173,7 @@ export const backupPolicy: CozyLab = {
     {
       id: 'what',
       title: bi('Что сохранила каждая стратегия', 'What each strategy saved'),
-      minutes: '30–40',
+      minutes: '30–35',
       body: [
         bi(
           'Сравните объекты Backup машины и Redis: у машины в `driverMetadata` записано имя копии Velero, у Redis — ключ объекта в хранилище. Ответьте на два вопроса.',

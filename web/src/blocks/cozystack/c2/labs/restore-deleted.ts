@@ -24,6 +24,7 @@ import { bi, t } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab, CozyStepFacts } from '../../../../engine/cozystack-kw/lab-types';
 import { ROOT_SEAWEEDFS, SYSTEM_BUCKET } from '../../c1/labs/backup-orders';
 import { field, filled } from './field';
+import { quotaNumber } from '../../../../engine/cozystack-kw/facts-c2';
 import { POSTGRES_SHOP, ROOM_FOR_NORDLINE, SEED_SHOP, VMDISK_LEGACY, VM_LEGACY, backupJob } from './nordline-apps';
 import { NORDLINE, NORDLINE_DEV, ORDERS_NS, TREE_FULL, appIn, createMissing, getJson, ready, untilAppReady } from './vellum';
 
@@ -71,7 +72,10 @@ const REASON = field('c2-restore-reason', bi('Почему первое восс
 
 const shopWhy = (f: CozyStepFacts) => {
   const a = appIn(f.c, 'Postgres', 'shop', NORDLINE);
-  if (a && (String(a.spec.size ?? '1Gi') !== '1Gi' || (a.spec.version && a.spec.version !== 'v18'))) return bi('Заказ `shop` должен совпадать с исходным: том `1Gi` и версия по умолчанию `v18`. Копия восстанавливается в базу той же версии и такого же размера, иначе восстановление не сойдётся. Пересоздайте `shop` с прежними значениями.', 'The order of `shop` must match the source one: the volume `1Gi` and the default version `v18`. A backup is restored into a database of the same version and size, otherwise the restore does not converge. Recreate `shop` with the former values.');
+  // cnpgstrategy_controller.go:2021–2047 (v1.8.0) checks only the PostgreSQL major version (MajorVersionMismatch);
+  // a target with a larger volume is valid, a smaller one may not hold the data (r03 ЭКС/6, r04 ФАК-1/m6-3).
+  if (a && a.spec.version && a.spec.version !== 'v18') return bi(`Копия снята с PostgreSQL 18, а \`shop\` заказан на \`${a.spec.version}\`. Копия Postgres восстанавливается только в базу той же мажорной версии, иначе RestoreJob отказывает с \`MajorVersionMismatch\` и цель не трогает. Пересоздайте \`shop\` с версией по умолчанию \`v18\`.`, `The backup was taken on PostgreSQL 18, while \`shop\` is ordered on \`${a.spec.version}\`. A Postgres backup is restored only into a database of the same major version; otherwise the RestoreJob refuses with \`MajorVersionMismatch\` and leaves the target untouched. Recreate \`shop\` with the default version \`v18\`.`);
+  if (a && quotaNumber('storage', String(a.spec.size ?? '1Gi')) < quotaNumber('storage', '1Gi')) return bi(`У \`shop\` том \`${a.spec.size}\`, а у исходной базы был \`1Gi\`. Том цели должен быть не меньше прежнего, чтобы данные копии поместились; больший том подходит.`, `\`shop\` has the volume \`${a.spec.size}\`, while the original database had \`1Gi\`. The target’s volume must be no smaller than before, so that the backup’s data fits; a larger volume will do.`);
   return undefined;
 };
 const vmWhy = (f: CozyStepFacts) => {
@@ -89,7 +93,8 @@ export const restoreDeleted: CozyLab = {
   identity: 'nordline-super-admin',
   panel: 'terminal',
   preparePatches: ROOT_SEAWEEDFS,
-  prepare: [...SYSTEM_BUCKET, ...TREE_FULL, ROOM_FOR_NORDLINE, POSTGRES_SHOP, SEED_SHOP, VMDISK_LEGACY, VM_LEGACY],
+  // The room for Nordline comes before nordline-dev, which takes its share from Nordline's quota (r05 ПРА-1/1).
+  prepare: [...SYSTEM_BUCKET, ...TREE_FULL.slice(0, -1), ROOM_FOR_NORDLINE, ...TREE_FULL.slice(-1), POSTGRES_SHOP, SEED_SHOP, VMDISK_LEGACY, VM_LEGACY],
   async setup(s) {
     if (s.reached.includes('shop-restored')) return;
     await untilAppReady(s, 'vminstances', 'legacy', NORDLINE, 600_000);
