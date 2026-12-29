@@ -348,10 +348,24 @@ describe('the exam task checks', () => {
     const c = base();
     const ns = 'tenant-vellum-atlas';
     c.vms = [{ name: 'proxy', ns, ready: true, node: 'srv3', interrupted: false }] as unknown as CozyFacts['vms'];
-    c.migrations = [{ name: 'm', ns, vmi: 'vm-instance-proxy', phase: 'Succeeded', origin: 'evacuation', conditions: [] }] as unknown as CozyFacts['migrations'];
+    c.migrations = [{ name: 'm', ns, vmi: 'vm-instance-proxy', phase: 'Succeeded', origin: 'evacuation', sourceNode: 'srv2', targetNode: 'srv3', conditions: [] }] as unknown as CozyFacts['migrations'];
     c.nodes = [{ name: 'srv1', unschedulable: true }, { name: 'srv2', unschedulable: false }, { name: 'srv3', unschedulable: false }] as unknown as CozyFacts['nodes'];
     expect(goal('fleet-drain-proxy', 'back').check.when(asFacts(c))).toBe(true);
     c.nodes[0] = { name: 'srv1', unschedulable: false } as unknown as CozyFacts['nodes'][number];
     expect(goal('fleet-drain-proxy', 'back').check.when(asFacts(c))).toBe(false);
+  });
+
+  it('counts the machine moved by any live migration off srv2, while a database of another task still holds the drain', () => {
+    const c = base();
+    const ns = 'tenant-vellum-harbor';
+    const moved = goal('fleet-drain-router', 'moved');
+    c.vms = [{ name: 'router', ns, ready: true, node: 'srv3', interrupted: false }] as unknown as CozyFacts['vms'];
+    // srv2 still carries a one-instance postgres pod; the old check wanted the whole node drained.
+    c.migrations = [{ name: 'm', ns, vmi: 'vm-instance-router', phase: 'Succeeded', origin: 'manual', sourceNode: 'srv2', targetNode: 'srv3', conditions: [] }] as unknown as CozyFacts['migrations'];
+    expect(moved.check.when(asFacts(c))).toBe(true);
+    c.migrations![0] = { ...c.migrations![0], origin: 'workload-update' };
+    expect(moved.check.when(asFacts(c))).toBe(false);
+    c.migrations![0] = { ...c.migrations![0], origin: 'evacuation', sourceNode: 'srv1' };
+    expect(moved.check.when(asFacts(c))).toBe(false);
   });
 });

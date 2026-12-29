@@ -511,6 +511,18 @@ export async function machineOnNode(s: LabSetup, ns: string, vm: string, type: s
   }
 }
 
+/**
+ * The machine left srv2 by a live migration, whether a drain's eviction or a
+ * migration ordered by hand started it, runs elsewhere and never stopped. The
+ * exam does not wait for the whole node to drain: a database with one
+ * instance of another task may sit on srv2, and its PodDisruptionBudget holds
+ * `kubectl drain` until its owner moves it (review round 29.12.2026 e2e).
+ */
+export const migratedOff = (c: CozyFacts, ns: string, vm: string) => {
+  const v = (c.vms ?? []).find((x) => x.ns === ns && x.name === vm);
+  return (c.migrations ?? []).some((m) => m.ns === ns && m.vmi === `vm-instance-${vm}` && m.sourceNode === DRAIN_NODE && m.phase === 'Succeeded' && m.origin !== 'workload-update') && !!v && v.ready && v.node !== DRAIN_NODE && !v.interrupted;
+};
+
 /** The machine left srv2 by an evacuation (a drain), runs elsewhere and never stopped. */
 export const evacuated = (c: CozyFacts, ns: string, vm: string) => {
   const v = (c.vms ?? []).find((x) => x.ns === ns && x.name === vm);
@@ -535,14 +547,14 @@ export function drainTask(n: DrainNames): C2ExamTask {
     ? bi(` Узел \`${FIRMWARE}\` сейчас обновляет прошивку и должен остаться закрытым для новых подов, а \`${FORGOTTEN}\` администратор вернул вчера после замены диска.`, ` The node \`${FIRMWARE}\` is updating its firmware right now and must stay closed to new pods, while the administrator gave \`${FORGOTTEN}\` back yesterday after a disk replacement.`)
     : bi('', '');
   const task = real(n.id, 13, 'fleet', bi(
-    `Администратор серверов просит освободить узел \`${DRAIN_NODE}\` для замены памяти. На нём работает машина \`${n.vm}\` тенанта \`${n.tenant}\`, и клиент не должен заметить переезда.${story.ru} Освободите узел, не перезапуская машину, а когда администратор сообщит, что работы закончены, верните узел в работу. Если переезду что-то помешает, найдите причину и устраните её в пределах пула тенанта \`vellum\`.`,
-    `The server administrator asks to free the node \`${DRAIN_NODE}\` to replace its memory. The machine \`${n.vm}\` of the tenant \`${n.tenant}\` runs on it, and the customer must not notice the move.${story.en} Free the node without restarting the machine, and when the administrator reports that the work is done, put the node back into service. If something holds the move, find the cause and remove it within the pool of the tenant \`vellum\`.`,
+    `Администратор серверов закрывает узел \`${DRAIN_NODE}\` на замену памяти и сам переносит с него поды платформы и баз данных по своему плану. На узле работает машина \`${n.vm}\` тенанта \`${n.tenant}\`, и её администратор просит перенести вам: клиент не должен заметить переезда.${story.ru} Закройте узел для новых подов и перенесите с него машину, не перезапуская её, а когда администратор сообщит, что работы закончены, верните узел в работу. Если переезду что-то помешает, найдите причину и устраните её в пределах пула тенанта \`vellum\`.`,
+    `The server administrator is closing the node \`${DRAIN_NODE}\` to replace its memory and moves the platform’s and the databases’ pods off it himself, by his own plan. The machine \`${n.vm}\` of the tenant \`${n.tenant}\` runs on the node, and he asks you to move it: the customer must not notice the move.${story.en} Close the node to new pods and move the machine off it without restarting it, and when the administrator reports that the work is done, put the node back into service. If something holds the move, find the cause and remove it within the pool of the tenant \`vellum\`.`,
   ), ['cozy.live-migration', 'cozy.migration-headroom', 'cozy.eviction-interceptor'], [
-    goal('moved', bi(`Машина \`${n.vm}\` переехала с \`${DRAIN_NODE}\` живой миграцией и не перезапускалась`, `The machine \`${n.vm}\` moved off \`${DRAIN_NODE}\` by live migration and did not restart`), (c) => evacuated(c, ns, n.vm), [
-      { if: (c) => !!(c.vms ?? []).find((x) => x.ns === ns && x.name === n.vm)?.interrupted, say: bi('Машина перезапускалась. Так бывает, когда под virt-launcher удаляют или узел освобождают в обход вытеснения: без остановки машину переносит только вытеснение, которое KubeVirt превращает в миграцию.', 'The machine restarted. This happens when the virt-launcher pod is deleted or the node is freed bypassing eviction: only an eviction, which KubeVirt turns into a migration, moves a machine without stopping it.') },
+    goal('moved', bi(`Машина \`${n.vm}\` переехала с \`${DRAIN_NODE}\` живой миграцией и не перезапускалась`, `The machine \`${n.vm}\` moved off \`${DRAIN_NODE}\` by live migration and did not restart`), (c) => migratedOff(c, ns, n.vm), [
+      { if: (c) => !!(c.vms ?? []).find((x) => x.ns === ns && x.name === n.vm)?.interrupted, say: bi('Машина перезапускалась. Так бывает, когда под virt-launcher удаляют или узел освобождают в обход вытеснения: без остановки машину переносит только живая миграция, которую запускает вытеснение или заказ миграции.', 'The machine restarted. This happens when the virt-launcher pod is deleted or the node is freed bypassing eviction: only a live migration, started by an eviction or by an ordered migration, moves a machine without stopping it.') },
       { if: (c) => n.obstacle !== 'cordon' && (c.migrations ?? []).some((m) => m.ns === ns && m.conditions.includes('migrationRejectedByResourceQuota')) && !raised(c, n.obstacle === 'pods' ? 'pods' : 'memory'), say: bi('Миграция ждёт: второму поду virt-launcher не хватает квоты тенанта.', 'The migration waits: the second virt-launcher pod does not fit the tenant’s quota.') },
     ]),
-    goal('back', bi(`Узел \`${DRAIN_NODE}\` снова принимает поды${n.obstacle === 'cordon' ? `, а \`${FIRMWARE}\` по-прежнему закрыт` : ''}`, `The node \`${DRAIN_NODE}\` takes pods again${n.obstacle === 'cordon' ? `, and \`${FIRMWARE}\` is still closed` : ''}`), (c) => evacuated(c, ns, n.vm) && node(c, DRAIN_NODE)?.unschedulable === false && (n.obstacle !== 'cordon' || node(c, FIRMWARE)?.unschedulable === true), [
+    goal('back', bi(`Узел \`${DRAIN_NODE}\` снова принимает поды${n.obstacle === 'cordon' ? `, а \`${FIRMWARE}\` по-прежнему закрыт` : ''}`, `The node \`${DRAIN_NODE}\` takes pods again${n.obstacle === 'cordon' ? `, and \`${FIRMWARE}\` is still closed` : ''}`), (c) => migratedOff(c, ns, n.vm) && node(c, DRAIN_NODE)?.unschedulable === false && (n.obstacle !== 'cordon' || node(c, FIRMWARE)?.unschedulable === true), [
       { if: (c) => n.obstacle === 'cordon' && node(c, FIRMWARE)?.unschedulable === false, say: bi(`Узел \`${FIRMWARE}\` открыт для подов посреди обновления прошивки. Его закрывали не вы, и открывать его было нельзя.`, `The node \`${FIRMWARE}\` is open to pods in the middle of its firmware update. You did not close it, and it was not yours to open.`) },
     ]),
   ], { apart: [ns, 'node-drain'] });

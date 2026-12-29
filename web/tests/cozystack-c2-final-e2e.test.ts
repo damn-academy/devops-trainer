@@ -244,8 +244,11 @@ async function drain(h: Harness, ns: string, vm: string, quota: string, tenant: 
     await h.until('the migration waits for a node', async () => (await h.facts()).migrations?.some((m) => m.ns === ns) ?? false, 600_000);
     expect((await h.run('kubectl uncordon srv3')).code).toBe(0);
   }
-  await h.until('srv2 drained', async () => (await once()).out.includes('node/srv2 drained'), 1_200_000);
-  await h.until(`${vm} evacuated`, async () => (await h.facts()).migrations?.some((m) => m.ns === ns && m.vmi === `vm-instance-${vm}` && m.origin === 'evacuation' && m.phase === 'Succeeded') ?? false, 1_200_000);
+  // Another task's one-instance database may sit on srv2: its PodDisruptionBudget holds
+  // the drain, and the task leaves that pod to the server administrator. Each new drain
+  // re-evicts the launcher, so the migration starts again once the obstacle is gone.
+  await h.until(`${vm} evacuated`, async () => { await once(); return (await h.facts()).migrations?.some((m) => m.ns === ns && m.vmi === `vm-instance-${vm}` && m.sourceNode === 'srv2' && m.phase === 'Succeeded') ?? false; }, 1_200_000);
+  await h.until(`${vm} evacuated (facts)`, async () => (await h.facts()).migrations?.some((m) => m.ns === ns && m.vmi === `vm-instance-${vm}` && m.origin === 'evacuation' && m.phase === 'Succeeded') ?? false, 1_200_000);
   await h.until('srv2 empty of the machine', async () => (await h.facts()).vms?.some((v) => v.ns === ns && v.name === vm && v.node !== 'srv2') ?? false, 600_000);
   expect((await h.run('kubectl uncordon srv2')).code).toBe(0);
 }
