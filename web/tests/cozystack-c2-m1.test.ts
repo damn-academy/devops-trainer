@@ -89,7 +89,7 @@ describe('the model «Цепочка пакетов»', () => {
 
   it('resolves every prediction to the expected option', () => {
     const expected: Record<string, [Record<string, unknown>, Set<string>, string]> = {
-      'api-msg': [{}, new Set(['no-sc']), 'controller'],
+      'keycloak-msg': [{}, new Set(['no-sc']), 'own'],
       'artifact-count': [{}, new Set(['artifact']), 'none'],
       'oidc-off': [{ oidc: false }, new Set(), 'no'],
     };
