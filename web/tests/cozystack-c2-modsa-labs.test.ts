@@ -8,9 +8,9 @@ import type { CozyFacts, CozyStepFacts, TypedFact } from '../src/engine/cozystac
 const base = (): CozyFacts => ({ nodes: [], tenants: [], apps: [], releases: [], pods: [], pvcs: [], postgres: [], vms: [], dataVolumes: [], storageClasses: [], sql: {}, typed: [], console: { requests: [] }, vmConsole: { sessions: [] } } as unknown as CozyFacts);
 const typed = (line: string, out: string, who = 'platform-admin', at = 1): TypedFact => ({ line, out, who, at, exit: 0 });
 const goal = (lab: string, id: string) => C2_LABS[lab].parts.flatMap((p) => p.goals).find((g) => g.id === id)!;
-const step = (c: CozyFacts): CozyStepFacts => ({ c } as CozyStepFacts);
+const step = (c: CozyFacts, done: string[] = []): CozyStepFacts => ({ c, done: new Map(done.map((d) => [d, 1])) } as unknown as CozyStepFacts);
 const ready = { type: 'Ready', status: 'True', reason: '', message: '' };
-const app = (kind: string, name: string, ns: string, spec: Record<string, unknown> = {}, ok = true) => ({ kind, name, ns, ready: ok ? ready : null, workloadsReady: null, spec, managers: [] });
+const app = (kind: string, name: string, ns: string, spec: Record<string, unknown> = {}, ok = true) => ({ kind, name, ns, ready: ok ? ready : null, workloadsReady: null, spec, managers: [], deleting: false });
 const tenant = (name: string, parentNs: string, namespace: string, cpu: string) => ({ name, parentNs, namespace, ready: true, quotas: { cpu }, nsExists: true, nsLabels: {}, quotaObject: null });
 
 describe('ПРА-4/1: c2.trace-app counts every way of reading the HelmRelease by its labels', () => {
@@ -84,5 +84,47 @@ describe('c2.onboard-team', () => {
     expect(g.why?.(step(c))?.ru).toMatch(/Helm не тронет/);
     c.typed = [typed('kubectl apply -f rb.yaml', 'rolebinding.rbac.authorization.k8s.io/cozy:tenant:admin configured')];
     expect(g.why?.(step(c))?.ru).toMatch(/вернёт их к шаблону/);
+  });
+});
+
+describe('c2.offboard', () => {
+  it('ЭКС/2: the machine of the child tenant dev has to be stopped first', () => {
+    const g = goal('c2.offboard', 'stopped');
+    const c = base();
+    c.apps = [app('VMInstance', 'legacy', 'tenant-vellum-pilot-dev', { runStrategy: 'Always' })];
+    expect(g.check(step(c))).toBe(false);
+    c.apps = [app('VMInstance', 'legacy', 'tenant-vellum-pilot-dev', { runStrategy: 'Halted' })];
+    expect(g.check(step(c))).toBe(true);
+  });
+  it('ЭКС/1: the step asks where the CNPG archive stays, read from the Backup object', () => {
+    const g = goal('c2.offboard', 'saved');
+    const c = base();
+    // The old step: the machine's Backup saved to a file is no longer enough.
+    c.typed = [{ ...typed('kubectl get backups -n tenant-vellum-pilot-dev legacy-1 -o yaml > legacy-1.yaml', ''), wrote: { path: 'legacy-1.yaml', content: 'kind: Backup\nvelero://cozy-velero/legacy' } } as TypedFact];
+    expect(g.check(step(c))).toBe(false);
+  });
+});
+
+describe('c2.catalog', () => {
+  it('ПРА-4/3: `get -A natses` finds the orders as well as `get natses -A`', () => {
+    const g = goal('c2.catalog', 'found');
+    const c = base();
+    c.typed = [typed('kubectl get -A natses', 'NAMESPACE                NAME     READY\ntenant-vellum-nordline   events   True')];
+    // answered() reads the choice store; without an answer the goal stays open, so check the command part through the why-free path:
+    expect(g.check(step(c))).toBe(false);
+    expect(C2_LABS['c2.catalog'].parts[0].goals.map((x) => x.id)).toEqual(['found', 'closed']);
+  });
+  it('ЭКС/19: deleting the Package while Nordline’s order lives is a wrong path with the way back', () => {
+    const g = goal('c2.catalog', 'closed');
+    const c = base();
+    c.releases = [{ ns: 'tenant-vellum-nordline', name: 'nats-events' } as never];
+    c.catalog = { kinds: [], images: [], instanceTypes: [] } as never;
+    expect(g.check(step(c, ['found']))).toBe(false);
+    expect(g.why?.(step(c, ['found']))?.ru).toMatch(/disabledPackages/);
+    c.releases = [];
+    c.catalog = { kinds: ['NATS'], images: [], instanceTypes: [] } as never;
+    expect(g.check(step(c, ['found']))).toBe(true);
+    const gone = goal('c2.catalog', 'gone');
+    expect(gone.check(step({ ...c, catalog: { kinds: [], images: [], instanceTypes: [] }, bundles: { enabled: [], disabled: ['cozystack.nats-application'] }, packages: [] } as unknown as CozyFacts, []))).toBe(false);
   });
 });
