@@ -27,7 +27,10 @@ const CHART = 'cozystack-postgres-application-default-postgres';
 const sawChart = (c: CozyFacts) => kubectlTyped(c, (k) => readsResource(k, APPDEF) && (k.args.includes('postgres') || k.args.some((a) => a.endsWith('/postgres')) || !k.args[1]), [CHART]).length > 0;
 const readDefinition = (c: CozyFacts) => kubectlTyped(c, (k) => readsResource(k, APPDEF)).length > 0;
 /** The learner read the HelmRelease of orders with its labels. */
-const sawLabels = (c: CozyFacts) => kubectlTyped(c, (k) => readsResource(k, HR) && (k.ns === ORDERS_NS || k.flags.has('all-namespaces')), [/apps\.cozystack\.io\/application\.name[=:]\s*"?orders\b/]).length > 0;
+// ПРА-4/1: the label in any output form (--show-labels, describe, -o yaml, -o json or a jsonpath of the labels),
+// or a selection by that label whose output names the HelmRelease postgres-orders.
+const sawLabels = (c: CozyFacts) => kubectlTyped(c, (k) => readsResource(k, HR) && (k.ns === ORDERS_NS || k.flags.has('all-namespaces')), [/apps\.cozystack\.io\/application\.name"?\s*[=:]\s*"?orders\b/]).length > 0
+  || kubectlTyped(c, (k) => readsResource(k, HR) && (k.ns === ORDERS_NS || k.flags.has('all-namespaces')) && (k.flags.get('selector') ?? []).some((l) => /(^|,)apps\.cozystack\.io\/application\.name=orders(,|$)/.test(l)), [/\bpostgres-orders\b/]).length > 0;
 /** A read of a HelmRelease named orders, without the prefix: kubectl answers NotFound. */
 const unprefixed = (c: CozyFacts) => kubectlTyped(c, (k) => readsResource(k, HR) && k.args.slice(1).some((a) => a === 'orders' || a.endsWith('/orders')), [/NotFound|not found/]).length > 0;
 const sawOperatorRelease = (c: CozyFacts) => kubectlTyped(c, (k) => readsResource(k, HR) && (k.ns === 'cozy-postgres-operator' || k.flags.has('all-namespaces')), [/postgres-operator\s+.*True/]).length > 0
@@ -98,7 +101,7 @@ export const traceApp: CozyLab = {
           id: 'labels',
           text: bi('HelmRelease базы orders найден, и по меткам видно его приложение', 'The HelmRelease of `orders` is found, and its labels show the application'),
           hint: bi('Выведите HelmRelease в пространстве имён `tenant-vellum-orders` командой `kubectl get hr -n tenant-vellum-orders --show-labels`.', 'Print the HelmReleases in the namespace `tenant-vellum-orders` with `kubectl get hr -n tenant-vellum-orders --show-labels`.'),
-          why: (f) => (unprefixed(f.c)
+          why: (f) => (unprefixed(f.c) && !kubectlTyped(f.c, (k) => readsResource(k, HR), [/\bpostgres-orders\b/]).length
             ? bi('HelmRelease с именем `orders` нет: его имя начинается с префикса вида из `spec.release.prefix` описания, который вы нашли в первой части.', 'There is no HelmRelease named `orders`: its name starts with the kind’s prefix from `spec.release.prefix` of the description you found in the first part.')
             : undefined),
           check: (f) => sawLabels(f.c),

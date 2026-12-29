@@ -19,7 +19,7 @@ export const M11_FINAL_QUIZ: QuizItem[] = [
     lang: 'text',
     code: `Nordline, обновление базы orders висит с 10:40.
 Задание preflight: FailedCreate, exceeded quota, limits.cpu=1.
-Квота nordline увеличена с 8 до 10 с согласия клиента.
+Квота nordline увеличена с 8 до 10 решением владельца пула vellum.
 Виноват Пётр, он ставил квоту.
 Закрыть, когда HelmRelease postgres-orders станет Ready.`,
     bug: [4],
@@ -48,7 +48,7 @@ export const M11_FINAL_QUIZ: QuizItem[] = [
       { id: 'ask', text: bi('уточнить у клиента приложение, тенант, время и текст ошибки', 'ask the customer for the application, the tenant, the time and the error text') },
       { id: 'hr', text: bi('прочитать условия приложения и статус HelmRelease', 'read the application’s conditions and the HelmRelease status') },
       { id: 'events', text: bi('прочитать задания и их события', 'read the jobs and their events') },
-      { id: 'fix', text: bi('с согласия клиента изменить квоту', 'change the quota with the customer’s consent') },
+      { id: 'fix', text: bi('с одобрения владельца пула изменить квоту', 'change the quota with the approval of the pool’s owner') },
       { id: 'record', text: bi('дождаться Ready и записать разбор', 'wait for Ready and record the analysis') },
     ],
     explain: bi('Метод идёт от слов клиента к платформе сверху вниз, а запись завершает разбор, когда результат подтверждён.', 'The method goes from the customer’s words to the platform from the top down, and the record ends the analysis once the result is confirmed.'),
