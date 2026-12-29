@@ -9,7 +9,7 @@ const base = (): CozyFacts => ({ nodes: [], tenants: [], apps: [], releases: [],
 const typed = (line: string, out: string, who = 'platform-admin', at = 1): TypedFact => ({ line, out, who, at, exit: 0 });
 const goal = (lab: string, id: string) => C2_LABS[lab].parts.flatMap((p) => p.goals).find((g) => g.id === id)!;
 const step = (c: CozyFacts, done: string[] = []): CozyStepFacts => ({ c, done: new Map(done.map((d) => [d, 1])) } as unknown as CozyStepFacts);
-const ready = { type: 'Ready', status: 'True', reason: '', message: '' };
+const ready = { type: 'Ready', status: 'True' as const, reason: '', message: '' };
 const app = (kind: string, name: string, ns: string, spec: Record<string, unknown> = {}, ok = true) => ({ kind, name, ns, ready: ok ? ready : null, workloadsReady: null, spec, managers: [], deleting: false });
 const tenant = (name: string, parentNs: string, namespace: string, cpu: string) => ({ name, parentNs, namespace, ready: true, quotas: { cpu }, nsExists: true, nsLabels: {}, quotaObject: null });
 

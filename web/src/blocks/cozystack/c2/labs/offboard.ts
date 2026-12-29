@@ -123,7 +123,7 @@ const WHERE = field('c2-offboard-where', bi('Где останется архи�
   placeholder: 's3://…',
   accept: (v) => /cozy-backups/.test(v),
   right: bi('Стратегия CNPG пишет базовые копии и журналы WAL в бакет платформы `cozy-backups` под префиксом `tenant-vellum-pilot/db/`. При удалении объекта Backup она удаляет только объект Backup оператора CloudNativePG, а архив оставляет, поэтому он переживёт тенант. Платформенная команда записывает этот префикс, чтобы через год удалить архив через хранилище объектов.', 'The CNPG strategy writes the base backups and the WAL files to the platform bucket `cozy-backups` under the prefix `tenant-vellum-pilot/db/`. When a Backup object is deleted, it deletes only the CloudNativePG operator’s Backup object and leaves the archive, so the archive outlives the tenant. The platform team records this prefix to delete the archive through the object store a year later.'),
-  wrong: bi('Прочтите `spec.driverMetadata` объекта Backup последней копии базы: там названо, куда стратегия пишет архив.', 'Read `spec.driverMetadata` of the Backup object of the database’s last backup: it names where the strategy writes the archive.'),
+  wrong: bi('Прочтите `spec.driverMetadata` объекта Backup последней копии базы, где названо, куда стратегия пишет архив.', 'Read `spec.driverMetadata` of the Backup object of the database’s last backup: it names where the strategy writes the archive.'),
 });
 
 const WHY = field('c2-offboard-why', bi('Почему копии машины `legacy` после удаления тенанта не останется?', 'Why is no backup of the machine `legacy` left after the tenant is deleted?'), {
