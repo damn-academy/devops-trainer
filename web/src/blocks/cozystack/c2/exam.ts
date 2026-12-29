@@ -17,8 +17,13 @@
 //     because modules 7 and 8 run in the simulator.
 // The critical tasks with their questions give 51 points, the tasks alone 43.
 // The practical tasks and what the exam platform prepares for each are in
-// labs/exam-tasks.ts; a retake after a day draws another variant of names in
-// every pool (engine/quiz/exam.ts retakeSeed).
+// labs/exam-tasks.ts. Every pool of practical tasks has three variants that
+// differ in the fault or the request, not only in names, and a retake after a
+// day draws a variant no earlier attempt had while one is left
+// (engine/quiz/exam.ts retakeSeed). The two tickets are beyond the course:
+// each needs a field of an order that no lesson names (labs/tickets/beyond.ts).
+// Health and capacity stay questions because modules 7 and 8 run in the
+// simulator (C2-DESIGN «Итоговый урок и экзамен»).
 
 import { bi } from '../../../core/i18n';
 import type { Exam, ExamTask, QuizItem } from '../../../core/types';
@@ -249,7 +254,7 @@ const TASKS: ExamTask[] = [
   ...byPool('restore'), ...quiz('q-backups'),
   ...byPool('catalog'), ...quiz('q-catalog'),
   ...byPool('fleet'), ...quiz('q-fleet'),
-  ...byPool('ticket').map((t) => ({ ...t, beyond: true })),
+  ...byPool('ticket'),
   ...quiz('q-health'), ...quiz('q-capacity'),
 ];
 
@@ -258,12 +263,12 @@ export const C2_EXAM: Exam = {
   block: BLOCK,
   title: bi('Экзамен курса «Оператор платформы Cozystack»', 'Course exam: Cozystack Platform Operator'),
   intro: bi(
-    'Экзамен идёт на свежей платформе Cozystack в этой вкладке, где уже работает дерево тенантов «Веллума» с клиентом Nordline, а вы работаете администратором платформы. Семь задач выполняются на платформе, и засчитывается её состояние вместе с тем, что показывают набранные вами команды. Три задачи критические, и без любой из них экзамен не сдан: починить пакет платформы, который держит остальные, подключить клиента с деревом, квотами и доступом и вернуть клиенту удалённую базу. Начните с пакета платформы: пока он не готов, новые тома не создаются и Keycloak не работает. Два обращения клиентов не встречались в лабораторной модуля 11, хотя причины у них те же, что у разобранных там. Восемь вопросов проверяют, как вы понимаете платформу, а когда вы сдадите практику, экзамен задаст ещё два вопроса «объясните»: они не приносят баллов, но показывают, готовы ли вы объяснить решение коллеге. Экзамен сдан при 70 баллах из 100 и всех критических задачах; пересдать его можно через сутки, и тогда в задачах будут другие имена.',
-    'The exam runs on a fresh Cozystack platform in this tab, where Vellum’s tenant tree with the customer Nordline already runs, and you act as the platform administrator. Seven tasks are done on the platform, and what counts is its state together with what the commands you typed show. Three tasks are critical, and you fail the exam if any one of them is not done: repairing the platform package that holds the others, onboarding a customer with its tree, quotas and access, and bringing back a customer’s deleted database. Start with the platform package: until it is ready, no new volumes are created and Keycloak does not work. The two customer tickets did not appear in the lab of module 11, although their causes are those worked there. Eight questions check how you understand the platform, and when you submit the practice, the exam asks two more questions of the “explain” kind: they earn no points but show whether you are ready to explain a decision to a colleague. You pass with 70 points of 100 and every critical task; you can retake the exam after a day, and the tasks will then use other names.',
+    'Экзамен идёт на свежей платформе Cozystack в этой вкладке, где уже работает дерево тенантов «Веллума» с клиентом Nordline и включён вход через Keycloak, а вы работаете администратором платформы. Семь задач выполняются на платформе, и засчитывается её состояние вместе с тем, что показывают набранные вами команды. Задачи не зависят друг от друга, поэтому браться за них можно в любом порядке. Три задачи критические, и без любой из них экзамен не сдан: подключить клиента с деревом тенантов, квотами и доступом, вернуть пакет платформы в готовое состояние и восстановить базу клиента из резервной копии. Ни одна задача не повторяет лабораторную курса: неисправности и просьбы в них новые, а для двух обращений клиентов нужна настройка, которой в уроках не было, и найти её придётся в описании полей заказа, которое отдаёт API-сервер. Восемь вопросов проверяют, как вы понимаете платформу, а когда вы сдадите практику, экзамен задаст ещё два вопроса «объясните»: они не приносят баллов, но показывают, готовы ли вы объяснить решение коллеге. Экзамен сдан при 70 баллах из 100 и всех критических задачах. Пересдать его можно через сутки, и тогда в каждой практической задаче будет другой вариант, с другой неисправностью или просьбой и другими именами.',
+    'The exam runs on a fresh Cozystack platform in this tab, where Vellum’s tenant tree with the customer Nordline already runs and people sign in through Keycloak, and you act as the platform administrator. Seven tasks are done on the platform, and what counts is its state together with what the commands you typed show. The tasks do not depend on one another, so you can take them in any order. Three tasks are critical, and you fail the exam if any one of them is not done: onboarding a customer with its tenant tree, quotas and access, bringing a platform package back to ready, and restoring a customer’s database from a backup. No task repeats a lab of the course: the faults and requests in them are new, and two customer tickets need a setting the lessons did not show, which you will have to find in the description of the order’s fields that the API server serves. Eight questions check how you understand the platform, and when you submit the practice, the exam asks two more questions of the “explain” kind: they earn no points but show whether you are ready to explain a decision to a colleague. You pass with 70 points of 100 and every critical task. You can retake the exam after a day, and every practical task will then come in another variant, with another fault or request and other names.',
   ),
   story: bi(
-    'Вы выходите на смену в платформенную команду «Веллума». Платформу только что перевели на вход через Keycloak, и сразу после этого что-то пошло не так. В очереди ждут подключение нового клиента или команды, просьба вернуть удалённую базу, решение о каталоге, работа с кластером или узлом клиента и два обычных обращения клиентов.',
-    'You start a shift in Vellum’s platform team. The platform has just been switched to sign-in through Keycloak, and right after that something went wrong. The queue holds the onboarding of a new customer or team, a request to bring back a deleted database, a decision about the catalog, work on a customer’s cluster or node, and two ordinary customer tickets.',
+    'Вы выходите на смену в платформенную команду «Веллума». В очереди ждут подключение нового клиента или команды, пакет платформы, который не становится готовым, просьба о базе из резервной копии, машина клиента, которая не запускается, освобождение узла для обслуживания и два обращения клиентов с просьбами, каких в уроках не было.',
+    'You start a shift in Vellum’s platform team. The queue holds the onboarding of a new customer or team, a platform package that does not become ready, a request about a database from a backup, a customer’s machine that does not start, freeing a node for maintenance, and two customer tickets with requests of a kind the lessons did not show.',
   ),
   minutes: 120,
   pass: 0.7,

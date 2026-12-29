@@ -11,8 +11,8 @@ import { FINAL_LESSONS, FINAL_QUIZ } from '../src/blocks/cozystack/c2/final';
 import { C2_LABS } from '../src/blocks/cozystack/c2/labs';
 import { LOGISTICS, NOTE_KEY, NOTE_SPEC, PEOPLE, capstoneLab, firstCopy, nightly, peopleChecked, peoplePlaced, treeBuilt } from '../src/blocks/cozystack/c2/labs/capstone';
 import { examLab } from '../src/blocks/cozystack/c2/labs/exam-lab';
-import { EXAM_PRACTICE, EXAM_TICKET_ROWS, examPrep } from '../src/blocks/cozystack/c2/labs/exam-tasks';
-import { EXAM_TICKETS } from '../src/blocks/cozystack/c2/labs/tickets/pool';
+import { EXAM_PRACTICE, examPrep, KEYCLOAK_ON } from '../src/blocks/cozystack/c2/labs/exam-tasks';
+import { BEYOND_TICKETS } from '../src/blocks/cozystack/c2/labs/tickets/beyond';
 import { filled, resetFields, submit } from '../src/blocks/cozystack/c2/labs/field';
 import type { Facts } from '../src/core/types';
 import type { CozyFacts } from '../src/engine/cozystack-kw/lab-types';
@@ -74,29 +74,48 @@ describe('the course exam', () => {
     }
   });
 
-  it('draws two tickets that do not touch the same thing, never rows 1, 6 and 9', () => {
-    expect(EXAM_TICKET_ROWS).not.toContain(1);
-    expect(EXAM_TICKET_ROWS).not.toContain(6);
-    expect(EXAM_TICKET_ROWS).not.toContain(9);
-    for (let i = 0; i < 60; i++) {
+  it('draws two tickets beyond the course that do not touch the same thing, and reaches every ticket', () => {
+    const seen = new Set<string>();
+    for (let i = 0; i < 200; i++) {
       const tasks = pickTasks(C2_EXAM, `seed-${i}`);
       const tickets = tasks.filter((t) => t.pool === 'ticket');
-      const [a, b] = tickets.map((t) => EXAM_TICKETS.find((d) => d.id === t.id)!);
+      for (const t of tickets) { expect(t.beyond, t.id).toBe(true); seen.add(t.id); }
+      const [a, b] = tickets.map((t) => BEYOND_TICKETS.find((d) => d.id === t.id)!);
       expect(a.touches.filter((x) => b.touches.includes(x)), `seed-${i}`).toEqual([]);
       // No two drawn tasks share an apart tag.
       const tags = tasks.flatMap((t) => t.apart ?? []);
       expect(new Set(tags).size, `seed-${i}: ${tags.join(' ')}`).toBe(tags.length);
     }
+    expect([...seen].sort()).toEqual(BEYOND_TICKETS.map((d) => d.id).sort());
+    // Every practical task of every pool is reachable too.
+    const drawn = new Set<string>();
+    for (let i = 0; i < 400; i++) for (const t of pickTasks(C2_EXAM, `r-${i}`)) drawn.add(t.id);
+    for (const x of EXAM_PRACTICE) expect(drawn.has(x.task.id), x.task.id).toBe(true);
   });
 
-  it('gives a retake other names in every practical pool with two variants', () => {
+  it('has three variants that differ in more than names in every practical pool', () => {
+    for (const pool of ['onboard', 'package', 'restore', 'catalog', 'fleet']) {
+      const list = EXAM_PRACTICE.filter((x) => x.task.pool === pool);
+      expect(list.length, pool).toBeGreaterThanOrEqual(3);
+      for (const x of list) expect(x.task.weight).toBe(list[0].task.weight);
+    }
+    // The package pool plants three different faults, none of them the missing default storage class of lab c2.stuck-package.
+    const pkg = EXAM_PRACTICE.filter((x) => x.task.pool === 'package');
+    expect(new Set(pkg.map((x) => (x.task.kind === 'real' ? x.task.real.goals![0].label.en : ''))).size).toBe(3);
+    for (const x of pkg) expect(JSON.stringify(x.prep.prepare ?? []) + String(x.prep.setup), x.task.id).not.toMatch(/is-default-class|storageclass/i);
+  });
+
+  it('gives a retake another variant in every practical pool, and a third attempt one neither earlier attempt had', () => {
     let n = 0;
     const fresh = () => `retake-${n++}`;
+    const pools = ['onboard', 'package', 'restore', 'catalog', 'fleet'];
+    const id = (tasks: ReturnType<typeof pickTasks>, pool: string) => tasks.find((t) => t.pool === pool)!.id;
     const first = pickTasks(C2_EXAM, 'learner-1');
-    const again = pickTasks(C2_EXAM, retakeSeed(C2_EXAM, [{ mode: 'exam', seed: 'learner-1' }], fresh));
-    for (const pool of ['onboard', 'package', 'restore', 'catalog', 'fleet']) {
-      expect(again.find((t) => t.pool === pool)!.id, pool).not.toBe(first.find((t) => t.pool === pool)!.id);
-    }
+    const s2 = retakeSeed(C2_EXAM, [{ mode: 'exam', seed: 'learner-1' }], fresh);
+    const again = pickTasks(C2_EXAM, s2);
+    for (const pool of pools) expect(id(again, pool), pool).not.toBe(id(first, pool));
+    const third = pickTasks(C2_EXAM, retakeSeed(C2_EXAM, [{ mode: 'exam', seed: 'learner-1' }, { mode: 'exam', seed: s2 }], fresh));
+    for (const pool of pools) expect([id(first, pool), id(again, pool)], pool).not.toContain(id(third, pool));
   });
 
   it('draws every quiz item from the questions written for the exam', () => {
@@ -115,20 +134,21 @@ describe('the course exam', () => {
     expect(s.passed).toBe(false);
   });
 
-  it('prepares only the drawn tasks, the package fault last', () => {
+  it('prepares only the drawn tasks on a base with Keycloak on, the package fault last', () => {
     const tasks = pickTasks(C2_EXAM, 'prep').map((t) => t.id);
     const p = examPrep(tasks);
     const drawnLab = examLab.drawn!(tasks);
     expect(drawnLab.prepare!.length).toBe((examLab.prepare ?? []).length + p.prepare.length);
+    // Onboarding and the restore do not wait for the package task: the base signs in through Keycloak (СЕР-1/1).
+    for (const step of KEYCLOAK_ON) expect(examLab.prepare).toContainEqual(step);
     const onboard = EXAM_PRACTICE.find((x) => x.task.pool === 'onboard' && tasks.includes(x.task.id))!;
     expect(Object.keys(p.files)).toContain('users.yaml');
     expect(String(p.files['users.yaml'])).toContain('KeycloakRealmUser');
     expect(onboard.prep.files).toBeDefined();
-    const pkg = EXAM_PRACTICE.find((x) => x.task.pool === 'package')!;
-    expect(pkg.prep.last).toBe(true);
-    // A variant without the restore task does not order its database.
-    const other = EXAM_PRACTICE.filter((x) => x.task.pool === 'restore').map((x) => x.task.id).find((id) => !tasks.includes(id))!;
-    expect(p.prepare.join('\n')).not.toContain(other.replace('restore-', 'name: '));
+    for (const pkg of EXAM_PRACTICE.filter((x) => x.task.pool === 'package')) expect(pkg.prep.last, pkg.task.id).toBe(true);
+    // A variant without a restore task does not order its database.
+    const app: Record<string, string> = { 'restore-copy-receipts': 'receipts', 'restore-copy-ledger': 'ledger', 'restore-major-cases': 'cases' };
+    for (const other of Object.keys(app).filter((id) => !tasks.includes(id))) expect(p.prepare.join('\n'), other).not.toContain(`name: ${app[other]}\n`);
   });
 
   it('has Russian text with no style findings', () => {
@@ -179,7 +199,10 @@ describe('the capstone goals', () => {
     c.identities = PEOPLE.map((p) => ({ realm: 'cozy', username: p.user, enabled: true, groups: [p.group] }));
     expect(peoplePlaced(c)).toBe(true);
     expect(peopleChecked(c)).toBe(false);
-    c.accessChecks = PEOPLE.map((p, i) => ({ via: 'can-i' as const, user: p.user, groups: [], verb: 'create', resource: 'postgreses', namespace: LOGISTICS, allowed: true, who: 'platform-admin', at: i }));
+    c.accessChecks = PEOPLE.map((p, i) => ({ via: 'can-i' as const, user: p.user, groups: [], verb: 'create', resource: 'postgreses', namespace: LOGISTICS, allowed: false, who: 'platform-admin', at: i }));
+    // Asked as the person but without the group, the API server answers no at any level (f5/2).
+    expect(peopleChecked(c)).toBe(false);
+    c.accessChecks = PEOPLE.map((p, i) => ({ via: 'can-i' as const, user: p.user, groups: [p.group], verb: 'create', resource: 'postgreses', namespace: LOGISTICS, allowed: true, who: 'platform-admin', at: i }));
     expect(peopleChecked(c)).toBe(true);
     // The contractor in the department's group sees the whole department.
     c.identities[3] = { realm: 'cozy', username: 'kemal', enabled: true, groups: [`${LOGISTICS}-admin`] };
@@ -218,31 +241,68 @@ describe('the exam task checks', () => {
     return { check: { when: x.check!.when as (f: Facts) => boolean } };
   };
 
-  it('counts the onboarding only with the child under the new tenant', () => {
+  it('counts the onboarding only with the child under the new tenant and the whole quota', () => {
     const c = base();
-    c.tenants.push(tenant('tenant-vellum-kestrel', 'tenant-vellum', { cpu: '8' }), tenant('tenant-vellum-kestrel-qa', 'tenant-vellum-kestrel', { cpu: '2' }));
+    c.tenants.push(tenant('tenant-vellum-kestrel', 'tenant-vellum', { cpu: '8', memory: '16Gi', storage: '80Gi' }), tenant('tenant-vellum-kestrel-qa', 'tenant-vellum-kestrel', { cpu: '2', memory: '4Gi', storage: '20Gi' }));
     expect(goal('onboard-kestrel', 'tree').check.when(asFacts(c))).toBe(true);
-    c.tenants[1] = tenant('tenant-vellum-qa', 'tenant-vellum', { cpu: '2' });
+    c.tenants[0] = tenant('tenant-vellum-kestrel', 'tenant-vellum', { cpu: '8' });
+    expect(goal('onboard-kestrel', 'tree').check.when(asFacts(c))).toBe(false);
+    c.tenants[0] = tenant('tenant-vellum-kestrel', 'tenant-vellum', { cpu: '8', memory: '16Gi', storage: '80Gi' });
+    c.tenants[1] = tenant('tenant-vellum-qa', 'tenant-vellum', { cpu: '2', memory: '4Gi', storage: '20Gi' });
     expect(goal('onboard-kestrel', 'tree').check.when(asFacts(c))).toBe(false);
   });
 
-  it('does not count the package fix done with ignoreDependencies', () => {
+  it('counts a can-i check only with the person’s group', () => {
     const c = base();
-    c.releases = [{ ns: 'cozy-keycloak', name: 'keycloak', ready: { status: 'True' } }, { ns: 'cozy-system', name: 'cozystack-api', ready: { status: 'True' } }] as unknown as CozyFacts['releases'];
-    expect(goal('package-signin', 'ready').check.when(asFacts(c))).toBe(true);
-    c.typed.push({ line: 'kubectl patch package cozystack.keycloak --type merge -p \'{"spec":{"ignoreDependencies":true}}\'', at: 1, exit: 0, out: 'package.cozystack.io/cozystack.keycloak patched', who: 'platform-admin' } as CozyFacts['typed'][number]);
-    expect(goal('package-signin', 'ready').check.when(asFacts(c))).toBe(false);
+    const people = [['anna', 'tenant-vellum-kestrel-admin'], ['boris', 'tenant-vellum-kestrel-use'], ['sven', 'tenant-vellum-kestrel-qa-view']];
+    c.identities = people.map(([u, g]) => ({ realm: 'cozy', username: u, enabled: true, groups: [g] }));
+    c.accessChecks = people.map(([u], i) => ({ via: 'can-i' as const, user: `${u}@kestrel.example.net`, groups: [], verb: 'get', resource: 'pods', namespace: 'tenant-vellum-kestrel', allowed: false, who: 'platform-admin', at: i }));
+    expect(goal('onboard-kestrel', 'checked').check.when(asFacts(c))).toBe(false);
+    c.accessChecks = people.map(([u, g], i) => ({ via: 'can-i' as const, user: u, groups: [g, 'system:authenticated'], verb: 'get', resource: 'pods', namespace: 'tenant-vellum-kestrel', allowed: true, who: 'platform-admin', at: i }));
+    expect(goal('onboard-kestrel', 'checked').check.when(asFacts(c))).toBe(true);
   });
 
-  it('switches a catalog kind off only through the disabled list with the Package gone', () => {
+  it('does not count a package fix done with ignoreDependencies', () => {
     const c = base();
-    c.bundles = { enabled: [], disabled: ['cozystack.clickhouse-application'] };
-    c.packages = [{ name: 'cozystack.clickhouse-application', keep: true } as unknown as NonNullable<CozyFacts['packages']>[number]];
-    c.catalog = { kinds: ['ClickHouse'], instanceTypes: [], images: [] };
-    expect(goal('catalog-clickhouse', 'off').check.when(asFacts(c))).toBe(true);
-    expect(goal('catalog-clickhouse', 'gone').check.when(asFacts(c))).toBe(false);
-    c.packages = [];
-    c.catalog.kinds = [];
-    expect(goal('catalog-clickhouse', 'gone').check.when(asFacts(c))).toBe(true);
+    c.releases = [{ ns: 'cozy-keycloak', name: 'keycloak', ready: { status: 'True' } }, { ns: 'cozy-system', name: 'cozystack-api', ready: { status: 'True' } }] as unknown as CozyFacts['releases'];
+    c.packages = [{ name: 'cozystack.kubevirt-cdi', variant: 'default', ready: { status: 'True' } }, { name: 'cozystack.vm-disk-application', variant: 'default', ready: { status: 'True' } }] as unknown as CozyFacts['packages'];
+    expect(goal('package-variant', 'ready').check.when(asFacts(c))).toBe(true);
+    c.typed.push({ line: 'kubectl patch package cozystack.vm-disk-application --type merge -p \'{"spec":{"ignoreDependencies":true}}\'', at: 1, exit: 0, out: 'package.cozystack.io/cozystack.vm-disk-application patched', who: 'platform-admin' } as CozyFacts['typed'][number]);
+    expect(goal('package-variant', 'ready').check.when(asFacts(c))).toBe(false);
+  });
+
+  it('keeps the truststore: removing the entry does not fix the Keycloak package', () => {
+    const c = base();
+    c.releases = [{ ns: 'cozy-keycloak', name: 'keycloak', ready: { status: 'True' } }] as unknown as CozyFacts['releases'];
+    c.packages = [{ name: 'cozystack.keycloak', variant: 'default', ready: { status: 'True' }, values: {} }] as unknown as CozyFacts['packages'];
+    expect(goal('package-truststore', 'ready').check.when(asFacts(c))).toBe(false);
+    c.packages![0].values = { keycloak: { truststores: [{ configMapName: 'vellum-corp-ca' }] } };
+    expect(goal('package-truststore', 'ready').check.when(asFacts(c))).toBe(true);
+  });
+
+  it('counts a copy restore only into the copy, with the live database untouched', () => {
+    const c = base();
+    const ns = 'tenant-vellum-billing';
+    c.apps = [
+      { kind: 'Postgres', name: 'receipts', ns, ready: { status: 'True' }, spec: {}, deleting: false },
+      { kind: 'Postgres', name: 'receipts-check', ns, ready: { status: 'True' }, spec: {}, deleting: false },
+    ] as unknown as CozyFacts['apps'];
+    c.sql = { [`${ns}/postgres-receipts`]: { orders: 4 }, [`${ns}/postgres-receipts-check`]: { orders: 3 } };
+    c.restoreJobs = [{ namespace: ns, name: 'check', backup: 'receipts-nightly', target: 'receipts-check', recoveryTime: '', phase: 'Succeeded' }];
+    expect(goal('restore-copy-receipts', 'copy').check.when(asFacts(c))).toBe(true);
+    expect(goal('restore-copy-receipts', 'live').check.when(asFacts(c))).toBe(true);
+    c.restoreJobs.push({ namespace: ns, name: 'oops', backup: 'receipts-nightly', target: 'receipts', recoveryTime: '', phase: 'Succeeded' });
+    expect(goal('restore-copy-receipts', 'live').check.when(asFacts(c))).toBe(false);
+  });
+
+  it('wants the drained machine moved by evacuation and, in the cordon variant, the firmware node left closed', () => {
+    const c = base();
+    const ns = 'tenant-vellum-atlas';
+    c.vms = [{ name: 'proxy', ns, ready: true, node: 'srv3', interrupted: false }] as unknown as CozyFacts['vms'];
+    c.migrations = [{ name: 'm', ns, vmi: 'vm-instance-proxy', phase: 'Succeeded', origin: 'evacuation', conditions: [] }] as unknown as CozyFacts['migrations'];
+    c.nodes = [{ name: 'srv1', unschedulable: true }, { name: 'srv2', unschedulable: false }, { name: 'srv3', unschedulable: false }] as unknown as CozyFacts['nodes'];
+    expect(goal('fleet-drain-proxy', 'back').check.when(asFacts(c))).toBe(true);
+    c.nodes[0] = { name: 'srv1', unschedulable: false } as unknown as CozyFacts['nodes'][number];
+    expect(goal('fleet-drain-proxy', 'back').check.when(asFacts(c))).toBe(false);
   });
 });

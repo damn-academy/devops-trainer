@@ -7,11 +7,11 @@
 //
 // The capstone: a reference solution through the learner's doors ticks every
 // goal, and a child ordered in the wrong namespace does not tick the tree.
-// The exam: one variant is drawn and prepared as the exam page prepares it
-// (the lab's `drawn` hook with the drawn task ids); the faults of the drawn
-// tasks are there, the three critical tasks are solved on their intended
-// path and judged with the tasks' own goals, and the score says passed only
-// once they hold.
+// The exam: the variant of C2_EXAM_WANT is drawn and prepared as the exam
+// page prepares it (the lab's `drawn` hook with the drawn task ids); every
+// practical task is solved on its intended path and judged with its own
+// goals, and the score says passed only once the critical tasks and enough of
+// the rest hold. Three runs with the variants listed at WANT solve every task.
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { C2_EXAM } from '../src/blocks/cozystack/c2/exam';
@@ -107,25 +107,152 @@ describe.skipIf(!enabled || PART !== 'capstone')('c2.capstone', () => {
   }, 3 * 60 * 60_000);
 });
 
+/**
+ * The variant to run (C2_EXAM_WANT, ids separated by commas): the first seed
+ * whose draw holds all of them. Three runs cover every task of the practice
+ * pools and every ticket (review round 29.12.2026: each kind solved once):
+ *   C2_EXAM_WANT=onboard-kestrel,package-truststore,restore-copy-receipts,catalog-type-render,fleet-drain-router,e-audit
+ *   C2_EXAM_WANT=onboard-depot,package-deleted-dep,restore-major-cases,catalog-type-lab,fleet-drain-gateway,e-prewarm
+ *   C2_EXAM_WANT=onboard-orbit,package-variant,restore-copy-ledger,catalog-type-batch,fleet-drain-proxy,e-redis-tls
+ */
+const WANT = (process.env.C2_EXAM_WANT ?? 'onboard-kestrel,package-truststore,restore-copy-receipts,catalog-type-render,fleet-drain-router,e-audit').split(',').filter(Boolean);
+
+type Solver = (h: Harness) => Promise<void>;
+const yamlTenant = (ns: string, name: string, cpu: number) => `apiVersion: apps.cozystack.io/v1alpha1\nkind: Tenant\nmetadata:\n  name: ${name}\n  namespace: ${ns}\nspec:\n  resourceQuotas:\n    cpu: "${cpu}"\n    memory: ${cpu * 2}Gi\n    storage: ${cpu * 10}Gi\n`;
+const apply = async (h: Harness, file: string, text: string) => { h.home.files[file] = text; const r = await h.run(`kubectl apply -f ${file}`); expect(r.code, `${file}: ${r.out}`).toBe(0); };
+const pg = (ns: string, name: string, size = '1Gi') => `apiVersion: apps.cozystack.io/v1alpha1\nkind: Postgres\nmetadata:\n  name: ${name}\n  namespace: ${ns}\nspec:\n  replicas: 1\n  size: ${size}\n  resourcesPreset: t1.micro\n`;
+const restoreJob = (ns: string, name: string, backup: string, target?: string) => `apiVersion: backups.cozystack.io/v1alpha1\nkind: RestoreJob\nmetadata:\n  name: ${name}\n  namespace: ${ns}\nspec:\n  backupRef:\n    name: ${backup}\n${target ? `  targetApplicationRef:\n    apiGroup: apps.cozystack.io\n    kind: Postgres\n    name: ${target}\n` : ''}`;
+
+const onboard = (tenant: string, cpu: number, child: string, childCpu: number, people: [string, string, boolean][]): Solver => async (h) => {
+  const ns = `tenant-vellum-${tenant}`;
+  const childNs = `${ns}-${child}`;
+  await apply(h, `${tenant}.yaml`, yamlTenant('tenant-vellum', tenant, cpu));
+  await h.until(`${tenant} ready`, async () => (await h.facts()).tenants.some((x) => x.namespace === ns && x.ready), 600_000);
+  await apply(h, `${child}.yaml`, yamlTenant(ns, child, childCpu));
+  await h.until(`${child} groups`, async () => new RegExp(`${childNs}-view\\s+OK`).test((await h.run(`kubectl get keycloakrealmgroups -n ${childNs}`)).out), 900_000);
+  expect((await h.run('kubectl apply -f users.yaml')).code).toBe(0);
+  const last = people.at(-1)![0];
+  await h.until('the users', async () => new RegExp(`^${last}\\s+OK`, 'm').test((await h.run('kubectl get keycloakrealmusers -n cozy-keycloak')).out), 300_000);
+  for (const [user, level, inChild] of people) await groups(h, user, [`${inChild ? childNs : ns}-${level}`]);
+  await h.until('the people placed', async () => (await h.facts()).identities?.filter((i) => people.some(([u]) => u === i.username) && i.groups.length === 1).length === people.length, 300_000);
+  for (const [user, , inChild] of people) {
+    h.as(`kc:${user}`);
+    await h.run(`kubectl auth can-i create postgreses.apps.cozystack.io -n ${inChild ? childNs : ns}`);
+  }
+  h.as('platform-admin');
+};
+
+const SOLVE: Record<string, Solver> = {
+  'onboard-kestrel': onboard('kestrel', 8, 'qa', 2, [['anna', 'admin', false], ['boris', 'use', false], ['sven', 'view', true]]),
+  'onboard-depot': onboard('depot', 6, 'night', 2, [['lina', 'admin', false], ['omar', 'use', true], ['petra', 'view', false]]),
+  'onboard-orbit': onboard('orbit', 4, 'stage', 2, [['mira', 'use', false], ['tomas', 'admin', true], ['ines', 'view', true]]),
+
+  // The truststore names a ConfigMap nobody created: the pod's event says so; the ConfigMap with the key ca.crt starts it.
+  async 'package-truststore'(h) {
+    await h.until('the FailedMount event', async () => /configmap "vellum-corp-ca" not found/.test((await h.run('kubectl get events -n cozy-keycloak --field-selector reason=FailedMount')).out), 600_000);
+    const pem = h.home.files['vellum-corp-ca.crt'];
+    expect(pem).toContain('BEGIN CERTIFICATE');
+    await apply(h, 'ca.yaml', `apiVersion: v1\nkind: ConfigMap\nmetadata:\n  name: vellum-corp-ca\n  namespace: cozy-keycloak\ndata:\n  ca.crt: |\n${String(pem).trimEnd().split('\n').map((l) => `    ${l}`).join('\n')}\n`);
+  },
+  // A deleted dependency: the dependent waits; a forced reconcile of the platform release creates the Package again.
+  async 'package-deleted-dep'(h) {
+    expect((await h.run('kubectl get packages cozystack.rabbitmq-application')).out).toMatch(/One or more dependencies are not ready/);
+    expect((await h.run('kubectl get package cozystack.rabbitmq-operator')).out).toMatch(/packages\.cozystack\.io "cozystack\.rabbitmq-operator" not found/);
+    const t = new Date().toISOString();
+    expect((await h.run(`kubectl annotate hr -n cozy-system cozystack-platform reconcile.fluxcd.io/requestedAt=${t} reconcile.fluxcd.io/forceAt=${t} --overwrite`)).code).toBe(0);
+  },
+  // A variant the PackageSource does not have: the root package says so; the variant back to default.
+  async 'package-variant'(h) {
+    expect((await h.run('kubectl get package cozystack.kubevirt-cdi -o yaml')).out).toMatch(/Variant linstor not found in PackageSource cozystack\.kubevirt-cdi/);
+    expect((await h.run(`kubectl patch package cozystack.kubevirt-cdi --type merge -p '{"spec":{"variant":"default"}}'`)).code).toBe(0);
+  },
+
+  async 'restore-copy-receipts'(h) { await copyRestore(h, 'tenant-vellum-billing', 'receipts', 'receipts-check', '1Gi'); },
+  async 'restore-copy-ledger'(h) { await copyRestore(h, 'tenant-vellum-payments', 'ledger', 'ledger-load', '5Gi'); },
+  // The colleague's restore failed with MajorVersionMismatch: the target on v17 goes, a v18 one comes, the restore runs again.
+  async 'restore-major-cases'(h) {
+    const ns = 'tenant-vellum-support';
+    expect((await h.run(`kubectl get restorejob -n ${ns} cases-back -o yaml`)).out).toMatch(/MajorVersionMismatch/);
+    expect((await h.run(`kubectl delete postgres -n ${ns} cases`)).code).toBe(0);
+    await h.until('cases gone', async () => !/^cases\s/m.test((await h.run(`kubectl get postgres -n ${ns}`)).out), 600_000);
+    await apply(h, 'cases.yaml', pg(ns, 'cases'));
+    await h.until('cases ready', async () => /^cases\s+True/m.test((await h.run(`kubectl get postgres -n ${ns}`)).out), 900_000);
+    await apply(h, 'cases-restore.yaml', restoreJob(ns, 'cases-again', 'cases-nightly'));
+    await h.until('the restore', async () => /Succeeded/.test((await h.run(`kubectl get restorejob -n ${ns} cases-again`)).out), 1_200_000);
+  },
+
+  async 'catalog-type-render'(h) { await instanceType(h, 'render.c4', 4, '8Gi'); },
+  async 'catalog-type-lab'(h) { await instanceType(h, 'notebook.c3', 3, '6Gi'); },
+  async 'catalog-type-batch'(h) { await instanceType(h, 'batch.c2', 2, '6Gi'); },
+
+  async 'fleet-drain-router'(h) { await drain(h, 'tenant-vellum-harbor', 'router', '{"spec":{"resourceQuotas":{"cpu":"6","memory":"24Gi","storage":"60Gi"}}}', 'harbor'); },
+  async 'fleet-drain-gateway'(h) { await drain(h, 'tenant-vellum-foundry', 'gateway', '{"spec":{"resourceQuotas":{"cpu":"6","memory":"16Gi","storage":"60Gi","pods":"3"}}}', 'foundry'); },
+  async 'fleet-drain-proxy'(h) { await drain(h, 'tenant-vellum-atlas', 'proxy', '', 'atlas'); },
+
+  async 'e-audit'(h) {
+    expect((await h.run('kubectl explain postgres.spec.audit')).out).toMatch(/Enable PostgreSQL auditing/);
+    expect((await h.run(`kubectl patch postgres -n tenant-vellum-treasury journal --type merge -p '{"spec":{"audit":{"enabled":true}}}'`)).code).toBe(0);
+  },
+  async 'e-prewarm'(h) {
+    expect((await h.run('kubectl explain postgres.spec.postgresql')).out).toMatch(/sharedPreloadLibraries/);
+    expect((await h.run(`kubectl patch postgres -n tenant-vellum-reporting warehouse --type merge -p '{"spec":{"postgresql":{"sharedPreloadLibraries":["pg_prewarm"]}}}'`)).code).toBe(0);
+  },
+  async 'e-redis-tls'(h) {
+    expect((await h.run('kubectl explain redis.spec.tls')).out).toMatch(/Enable TLS for Redis and Sentinel connections/);
+    expect((await h.run(`kubectl patch redis -n tenant-vellum-sessions tokens --type merge -p '{"spec":{"tls":{"enabled":true}}}'`)).code).toBe(0);
+  },
+};
+
+async function copyRestore(h: Harness, ns: string, app: string, copy: string, size: string) {
+  expect((await h.run(`kubectl get backups.backups.cozystack.io -n ${ns}`)).out).toContain(`${app}-nightly`);
+  await apply(h, `${copy}.yaml`, pg(ns, copy, size));
+  await h.until(`${copy} ready`, async () => new RegExp(`^${copy}\\s+True`, 'm').test((await h.run(`kubectl get postgres -n ${ns}`)).out), 900_000);
+  await apply(h, `${copy}-restore.yaml`, restoreJob(ns, `${copy}-from-nightly`, `${app}-nightly`, copy));
+  await h.until('the copy restore', async () => /Succeeded/.test((await h.run(`kubectl get restorejob -n ${ns} ${copy}-from-nightly`)).out), 1_200_000);
+}
+
+async function instanceType(h: Harness, name: string, cpu: number, memory: string) {
+  await apply(h, `${name}.yaml`, `apiVersion: instancetype.kubevirt.io/v1beta1\nkind: VirtualMachineClusterInstancetype\nmetadata:\n  name: ${name}\nspec:\n  cpu:\n    guest: ${cpu}\n  memory:\n    guest: ${memory}\n`);
+}
+
+async function drain(h: Harness, ns: string, vm: string, quota: string, tenant: string) {
+  // golden 05: drain with the eviction path; the obstacle shows in the migration's conditions or as no node to go to.
+  const once = () => h.run('kubectl drain srv2 --ignore-daemonsets --delete-emptydir-data --timeout=60s');
+  expect((await once()).out).not.toContain('node/srv2 drained');
+  if (quota) {
+    await h.until('the migration refused by the quota', async () => (await h.facts()).migrations?.some((m) => m.ns === ns && m.conditions.includes('migrationRejectedByResourceQuota')) ?? false, 600_000);
+    expect((await h.run(`kubectl patch tenant -n tenant-vellum ${tenant} --type merge -p '${quota}'`)).code).toBe(0);
+  } else {
+    await h.until('the migration waits for a node', async () => (await h.facts()).migrations?.some((m) => m.ns === ns) ?? false, 600_000);
+    expect((await h.run('kubectl uncordon srv3')).code).toBe(0);
+  }
+  await h.until('srv2 drained', async () => (await once()).out.includes('node/srv2 drained'), 1_200_000);
+  await h.until(`${vm} evacuated`, async () => (await h.facts()).migrations?.some((m) => m.ns === ns && m.vmi === `vm-instance-${vm}` && m.origin === 'evacuation' && m.phase === 'Succeeded') ?? false, 1_200_000);
+  await h.until('srv2 empty of the machine', async () => (await h.facts()).vms?.some((v) => v.ns === ns && v.name === vm && v.node !== 'srv2') ?? false, 600_000);
+  expect((await h.run('kubectl uncordon srv2')).code).toBe(0);
+}
+
 describe.skipIf(!enabled || PART !== 'exam')('c2.exam', () => {
   const h = harness('c2.exam');
   beforeAll(() => h.boot(), 300_000);
   afterAll(() => h.stop());
-  it('prepares the drawn variant, fails without the critical tasks and passes with them', async () => {
-    // A variant with the first onboarding, the first package prompt and the first restore.
+  it(`prepares the variant with ${WANT.join(' ')}, fails without the critical tasks and passes with every task solved`, async () => {
     let seed = '';
     let tasks: ExamTask[] = [];
-    for (let i = 0; i < 500 && !seed; i++) {
+    for (let i = 0; i < 20000 && !seed; i++) {
       tasks = pickTasks(C2_EXAM, `e2e-${i}`);
       const ids = tasks.map((t) => t.id);
-      if (ids.includes('onboard-kestrel') && ids.includes('restore-receipts') && ids.includes('package-signin')) seed = `e2e-${i}`;
+      if (WANT.every((w) => ids.includes(w))) seed = `e2e-${i}`;
     }
-    expect(seed).toBeTruthy();
+    expect(seed, WANT.join(',')).toBeTruthy();
     const ids = tasks.map((t) => t.id);
+    const real = tasks.filter((t) => t.kind === 'real');
     h.log.push(`variant ${seed}: ${ids.join(' ')}`);
     const lab: CozyLab = { ...examLab, ...examLab.drawn!(ids) };
     await h.start(lab);
     expect(h.home.identity).toBe('platform-admin');
+    // The base signs in through Keycloak before any task is touched (СЕР-1/1).
+    expect((await h.run('kubectl get hr -n cozy-keycloak keycloak-configure')).out).toMatch(/\sTrue\s/);
     const facts = async () => ({ cozy: await h.facts() } as unknown as Facts);
     const holds = async (id: string) => {
       const t = tasks.find((x) => x.id === id)!;
@@ -139,57 +266,29 @@ describe.skipIf(!enabled || PART !== 'exam')('c2.exam', () => {
       for (const t of tasks) m.set(t.id, t.kind === 'real' ? await holds(t.id) : 1);
       return scoreExam(C2_EXAM, tasks, m);
     };
-
-    // The faults of the variant are there (golden 06), and the restore's database is gone (golden 03).
-    expect((await h.run('kubectl get hr -n cozy-keycloak keycloak')).out).toMatch(/failed early due to stalled resources/);
-    expect((await h.run('kubectl get postgres -n tenant-vellum-billing')).out).not.toMatch(/^receipts\s/m);
-    expect(h.home.files['users.yaml']).toContain('name: anna');
     const before = await score();
+    h.log.push(`before ${JSON.stringify(before)}`);
     expect(before.criticalOk).toBe(false);
-    expect(before.passed).toBe(false);
+    for (const t of real) expect(await holds(t.id), t.id).toBeLessThan(1);
 
-    // package: the cause in the events, then the default storage class back.
-    await h.until('the claim event', async () => (await h.run('kubectl get events -n cozy-keycloak --field-selector involvedObject.name=keycloak-db-1')).out.includes('no storage class is set'), 180_000);
-    expect((await h.run('kubectl annotate storageclass local storageclass.kubernetes.io/is-default-class=true --overwrite')).code).toBe(0);
-    await h.until('the package task', async () => (await holds('package-signin')) === 1, 1_800_000);
-
-    // onboard: the tree, the users with their groups, can-i for each.
-    const tenant = (ns: string, name: string, cpu: number) => `apiVersion: apps.cozystack.io/v1alpha1\nkind: Tenant\nmetadata:\n  name: ${name}\n  namespace: ${ns}\nspec:\n  resourceQuotas:\n    cpu: "${cpu}"\n    memory: ${cpu * 2}Gi\n    storage: ${cpu * 10}Gi\n`;
-    h.home.files['kestrel.yaml'] = tenant('tenant-vellum', 'kestrel', 8);
-    expect((await h.run('kubectl apply -f kestrel.yaml')).code).toBe(0);
-    await h.until('kestrel ready', async () => (await h.facts()).tenants.some((x) => x.namespace === 'tenant-vellum-kestrel' && x.ready), 600_000);
-    h.home.files['qa.yaml'] = tenant('tenant-vellum-kestrel', 'qa', 2);
-    expect((await h.run('kubectl apply -f qa.yaml')).code).toBe(0);
-    await h.until('keycloak-configure ready', async () => /keycloak-configure\s.*True/.test((await h.run('kubectl get hr -n cozy-keycloak keycloak-configure')).out), 900_000);
-    expect((await h.run('kubectl apply -f users.yaml')).code).toBe(0);
-    await h.until('the groups of qa', async () => /tenant-vellum-kestrel-qa-view\s+OK/.test((await h.run('kubectl get keycloakrealmgroups -n tenant-vellum-kestrel-qa')).out), 600_000);
-    await h.until('the users', async () => /^sven\s+OK/m.test((await h.run('kubectl get keycloakrealmusers -n cozy-keycloak')).out), 300_000);
-    for (const [user, group] of [['anna', 'tenant-vellum-kestrel-admin'], ['boris', 'tenant-vellum-kestrel-use'], ['sven', 'tenant-vellum-kestrel-qa-view']]) await groups(h, user, [group]);
-    await h.until('the people placed', async () => (await holds('onboard-kestrel')) >= 2 / 3, 300_000);
-    for (const [user, ns] of [['anna', 'tenant-vellum-kestrel'], ['boris', 'tenant-vellum-kestrel'], ['sven', 'tenant-vellum-kestrel-qa']]) {
-      h.as(`kc:${user}`);
-      await h.run(`kubectl auth can-i create postgreses.apps.cozystack.io -n ${ns}`);
+    // The critical tasks first, then the rest; each task is solved on its intended path and judged by its own goals.
+    const order = [...real.filter((t) => t.critical), ...real.filter((t) => !t.critical)];
+    for (const t of order) {
+      h.log.push(`solve ${t.id}`);
+      await SOLVE[t.id](h);
+      await h.until(`task ${t.id}`, async () => (await holds(t.id)) === 1, 1_800_000);
+      if (t.critical && t === order.filter((x) => x.critical).at(-1)) {
+        const mid = await score();
+        h.log.push(`critical done ${JSON.stringify(mid)}`);
+        expect(mid.criticalOk).toBe(true);
+        // The critical tasks (43) and the questions (16) alone stay below 70.
+        expect(mid.passed).toBe(false);
+      }
     }
-    h.as('platform-admin');
-    await h.until('the onboarding task', async () => (await holds('onboard-kestrel')) === 1, 300_000);
-
-    // restore (golden 03): the empty database with the same values, then the RestoreJob; the task counts the rows itself.
-    const ns = 'tenant-vellum-billing';
-    // The ticket counts only once the backup left after the deletion was read (rows.ts restoreTicket `read`).
-    expect((await h.run(`kubectl get backups.backups.cozystack.io -n ${ns}`)).out).toContain('receipts-1');
-    h.home.files['receipts.yaml'] = `apiVersion: apps.cozystack.io/v1alpha1\nkind: Postgres\nmetadata:\n  name: receipts\n  namespace: ${ns}\nspec:\n  replicas: 1\n  size: 1Gi\n  resourcesPreset: t1.micro\n`;
-    expect((await h.run('kubectl apply -f receipts.yaml')).out).toContain('postgres.apps.cozystack.io/receipts created');
-    await h.until('receipts ready', async () => /^receipts\s+True/m.test((await h.run(`kubectl get postgres -n ${ns}`)).out), 600_000);
-    h.home.files['restore.yaml'] = `apiVersion: backups.cozystack.io/v1alpha1\nkind: RestoreJob\nmetadata:\n  name: receipts-back\n  namespace: ${ns}\nspec:\n  backupRef:\n    name: receipts-1\n  targetApplicationRef:\n    apiGroup: apps.cozystack.io\n    kind: Postgres\n    name: receipts\n`;
-    expect((await h.run('kubectl apply -f restore.yaml')).code).toBe(0);
-    await h.until('the restore', async () => /Succeeded/.test((await h.run(`kubectl get restorejob -n ${ns} receipts-back`)).out), 1_200_000);
-    await h.until('the restore task', async () => (await holds('restore-receipts')) === 1, 300_000);
-
+    // Solving one task did not undo another.
+    for (const t of real) expect(await holds(t.id), t.id).toBe(1);
     const after = await score();
     h.log.push(`score ${JSON.stringify(after)}`);
-    expect(after.criticalOk).toBe(true);
-    // The critical tasks (43) and the questions (16) alone stay below 70; with the rest of the variant it passes.
-    expect(after.passed).toBe(false);
-    expect(scoreExam(C2_EXAM, tasks, new Map(tasks.map((t) => [t.id, 1]))).passed).toBe(true);
+    expect(after.passed).toBe(true);
   }, 3 * 60 * 60_000);
 });

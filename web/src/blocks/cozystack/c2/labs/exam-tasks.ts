@@ -1,57 +1,67 @@
 // The practical tasks of the exam of course C2 (C2-DESIGN «Итоговый урок и
-// экзамен»): one builder per pool of the weight table, each with two variants
-// of names, and what the exam platform must prepare for the variant drawn
+// экзамен»): one builder per pool of the weight table, three variants in
+// every pool, and what the exam platform must prepare for the variant drawn
 // (labs/exam-lab.ts builds the lab c2.exam from it). Every task is judged on
 // the platform's facts as the labs judge their goals; the exam has no answer
 // fields.
 //
-// Pools and their sources (paths from goldens/1.8.0/, «golden NN» =
-// stand-c2-2026-12-24/NN):
+// The exam checks transfer, not recall (review round 29.12.2026, СЕР-3): no
+// task repeats a lab's failure with its fix. Pools and their sources (paths
+// from goldens/1.8.0/, «golden NN» = stand-c2-2026-12-24/NN; v1.8.0 = the
+// Cozystack sources at tag v1.8.0):
 // - onboard (20, critical): a tenant with a child in the parent's pool and
-//   three people in Keycloak groups checked with `kubectl auth can-i`
-//   (golden 01, golden 02, golden 09; the lab c2.onboard-team);
-// - package (10, critical): the DependenciesNotReady chain held by
-//   cozy-keycloak/keycloak, whose database claim has no storage class
-//   (golden 06; platform-components.ts STUCK_KEYCLOAK_PREPARE; the lab
-//   c2.stuck-package). Golden 06 has one such chain, so the two variants
-//   differ in what the platform team saw first and what a colleague already
-//   tried, not in the root;
-// - restore (13, critical): a deleted database brought back from its backup,
-//   and its rows read (golden 03; the ticket builder restoreTicket);
-// - catalog (11): a kind switched off for the platform (golden 07) or one
-//   image added through the image collection and a disk ordered from it
-//   (golden 08; the lab c2.catalog);
-// - fleet (13): a tenant cluster upgraded, control plane first (golden 04),
-//   or a node freed whose machine waits on the tenant quota
-//   (stand-luks-2026-12-24/05-drain-quota-migration.txt; golden 05);
-// - ticket (8 + 8): two tickets of EXAM_TICKETS (tickets/pool.ts) on the
-//   tree TICKETS_TREE.
+//   three people in Keycloak groups whose rights are asked with
+//   `kubectl auth can-i` as them, that is with their group (golden 01,
+//   golden 02, golden 09);
+// - package (10, critical): a platform package that is not ready for a cause
+//   the course did not show. Keycloak's truststore names a ConfigMap nobody
+//   created (v1.8.0 packages/system/keycloak/templates/sts.yaml:256–275,
+//   values.yaml «Missing objects/keys prevent the pod from starting»); a
+//   dependency Package was deleted, so the package that needs it waits with
+//   DependenciesNotReady (internal/operator/package_reconciler.go:692–702 and
+//   :236–247, golden 06 for the message); a Package names a variant its
+//   PackageSource does not have (package_reconciler.go:209–213). None of them
+//   is the lab c2.stuck-package's missing default storage class, and none
+//   touches Keycloak sign-in or the volumes of the other tasks;
+// - restore (13, critical): a backup restored into a copy next to the live
+//   database (targetApplicationRef, workshop-2026-12-23/09-backup-restore.txt),
+//   once with a bigger volume (the CNPG strategy compares only the major
+//   version, cnpgstrategy_controller.go:2021–2047), and a restore that failed
+//   with MajorVersionMismatch because the empty target was ordered on another
+//   major version (the same lines);
+// - catalog (11): a customer's machine waits on an instance type the
+//   platform does not have (golden 08: «Specified instanceType does not exist
+//   in the cluster»), and the operator adds the type the customer needs;
+// - fleet (13): a node freed for maintenance while something holds the live
+//   migration of a customer's machine: the tenant's memory quota
+//   (stand-luks-2026-12-24/05-drain-quota-migration.txt), its pods quota (the
+//   same refusal of the ResourceQuota admission for another resource), or a
+//   node left cordoned after earlier work (golden 05);
+// - ticket (8 + 8): two tickets of tickets/beyond.ts, each needing a field the
+//   lessons did not show, found with `kubectl explain` (beyond the course).
 //
-// The package fault takes the default storage class away, so it is prepared
-// last, after every task that needs a volume has its applications running.
-// It also needs Keycloak not installed yet, so the tickets that need the
-// realm before the exam starts (rows 1 and 9) are not drawn here; row 6 is
-// the restore pool's own ground. `apart` keeps tasks that change the same
-// thing out of one variant (engine/quiz/exam.ts pickTasks).
+// The exam platform starts with sign-in through Keycloak on and the default
+// storage class in place (exam-lab.ts EXAM_BASE), so no task waits for
+// another. `apart` keeps tasks that change the same thing out of one variant
+// (engine/quiz/exam.ts pickTasks).
 
 import { bi, type Bi } from '../../../../core/i18n';
 import type { ExamTask, Facts, RealGoal } from '../../../../core/types';
 import type { CozyFacts, LabSetup, PrepareStep } from '../../../../engine/cozystack-kw/lab-types';
-import { STUCK_KEYCLOAK_PREPARE } from '../../../../engine/cozystack-kw/platform-components';
 import { quotaNumber } from '../../../../engine/cozystack-kw/facts-c2';
 import { cozy } from '../../c0/m5/shared';
-import { kubectlCalls, readsEvents, readsResource } from '../../labs/cmd';
+import { kubectlCalls, readsResource } from '../../labs/cmd';
 import { cores, groupsOf, realmUser, tenantYaml } from './tickets/kit';
-import { EXAM_TICKETS, VELLUM, ticketTask } from './tickets/pool';
-import { VDI_FILE } from './catalog';
-import { restoreTicket } from './tickets/rows';
+import { VELLUM, ticketTask } from './tickets/pool';
+import { BACKUP_STORAGE } from './tickets/rows';
+import { BEYOND_TICKETS } from './tickets/beyond';
 
 /** What a drawn task asks of the exam platform: manifests and steps, files, and a setup run after `prepare`. */
 export interface ExamPrep {
   prepare?: (string | PrepareStep)[];
   files?: Record<string, string | Bi>;
   setup?: (s: LabSetup) => Promise<void>;
-  /** Runs after every other task's setup (the package fault takes the default storage class away). */
+  /** Runs after every other task's setup. */
   last?: boolean;
 }
 
@@ -80,19 +90,48 @@ const untilApp = (s: LabSetup, plural: string, name: string, ns: string, timeout
 const appIn = (c: CozyFacts, kind: string, name: string, ns: string) => c.apps.find((a) => a.kind === kind && a.name === name && a.ns === ns && !a.deleting);
 const ready = (a: ReturnType<typeof appIn>) => a?.ready?.status === 'True';
 const tenantOf = (c: CozyFacts, ns: string) => c.tenants.find((t) => t.namespace === ns);
-const quotaBody = (cpu: string, memory: string, storage: string) => `  resourceQuotas:\n    cpu: "${cpu}"\n    memory: ${memory}\n    storage: ${storage}\n`;
+const quotaBody = (q: Record<string, string>) => `  resourceQuotas:\n${Object.entries(q).map(([k, v]) => `    ${k}: ${/^\d/.test(v) && !/[a-zA-Z]/.test(v) ? `"${v}"` : v}\n`).join('')}`;
+/** Typed output since the start that passes `re`. */
+const sawOut = (c: CozyFacts, re: RegExp) => c.typed.some((x) => re.test(x.out));
+const typedOk = (c: CozyFacts, re: RegExp) => c.typed.some((x) => re.test(x.line) && x.exit === 0);
 
-/** Vellum grows for the exam: the tickets' tree takes 66 of its 80 CPU, and the exam's own tenants need about 50 more (a tenant cluster takes 30, golden 04). */
+/** Vellum grows for the exam: the tickets' tree takes 66 of its 80 CPU, and the exam's own tenants need about 40 more. */
 export const VELLUM_FOR_EXAM: PrepareStep = { kubectl: ['patch', 'tenants.apps.cozystack.io', '-n', 'tenant-root', 'vellum', '--type=merge', '-p', '{"spec":{"resourceQuotas":{"cpu":"120","memory":"240Gi","storage":"1200Gi"}}}'], required: true };
+
+const PLATFORM_PKG = 'cozystack.cozystack-platform';
+/**
+ * The exam platform signs people in through Keycloak from the start: the
+ * platform package's authentication.oidc.enabled (golden 06, golden 09), with
+ * the default storage class of a fresh platform in place, so keycloak-db gets
+ * its volume and keycloak-configure becomes ready before the attempt opens.
+ */
+export const KEYCLOAK_ON: PrepareStep[] = [
+  { kubectl: ['patch', 'packages.cozystack.io', PLATFORM_PKG, '--type=merge', '-p', JSON.stringify({ spec: { components: { platform: { values: { authentication: { oidc: { enabled: true } } } } } } })], required: true },
+  { wait: { args: ['hr', '-n', 'cozy-keycloak', 'keycloak-configure'], match: '\\sTrue\\s', timeoutSec: 1500 } },
+];
 
 // ── onboard (20, critical) ──
 
 export interface OnboardPerson { user: string; email: string; level: 'admin' | 'use' | 'view'; inChild: boolean; role: Bi }
 export interface OnboardNames { id: string; tenant: string; title: Bi; cpu: string; child: string; childCpu: string; people: OnboardPerson[] }
 
-/** Whether `kubectl auth can-i` was asked for this person: as them, with --as, or with --as-group of their group (facts-c2.ts canIChecks). */
+/**
+ * Whether `kubectl auth can-i` was asked as this person: their name (the
+ * Keycloak username the API server takes from preferred_username) or e-mail
+ * together with their group, by `--as` with `--as-group` or by acting as them
+ * in «Act as» (facts-c2.ts canIChecks). Without the group the API server knows
+ * only system:authenticated and answers no for every level (kubernetes.io
+ * «User impersonation»; golden 02 asks with `--as-group`), so such a question
+ * does not check the person's rights (review round 29.12.2026, f5/2).
+ */
 export const askedFor = (c: CozyFacts, p: { user: string; email: string }, group: string) =>
-  (c.accessChecks ?? []).some((a) => a.via === 'can-i' && (a.user === p.user || a.user === p.email || a.groups.includes(group)));
+  (c.accessChecks ?? []).some((a) => a.via === 'can-i' && (a.user === p.user || a.user === p.email) && a.groups.includes(group));
+const askedWithoutGroup = (c: CozyFacts, p: { user: string; email: string }) =>
+  (c.accessChecks ?? []).some((a) => a.via === 'can-i' && (a.user === p.user || a.user === p.email) && !a.groups.some((g) => g.startsWith('tenant-')));
+
+/** A tenant's quota as asked: CPU, memory and storage (review round 29.12.2026, ЗАД-3/1). */
+const quotaIs = (q: Record<string, unknown> | undefined, cpu: number) =>
+  cores(q?.cpu) === cpu && quotaNumber('memory', String(q?.memory ?? '')) === quotaNumber('memory', `${cpu * 2}Gi`) && quotaNumber('storage', String(q?.storage ?? '')) === quotaNumber('storage', `${cpu * 10}Gi`);
 
 export function onboardTask(n: OnboardNames): C2ExamTask {
   const ns = `${VELLUM}-${n.tenant}`;
@@ -101,8 +140,8 @@ export function onboardTask(n: OnboardNames): C2ExamTask {
   const tree = (c: CozyFacts) => {
     const parent = tenantOf(c, ns);
     const child = tenantOf(c, childNs);
-    return !!parent && parent.ready && parent.parentNs === VELLUM && cores(parent.quotas.cpu) === cores(n.cpu)
-      && !!child && child.ready && child.parentNs === ns && cores(child.quotas.cpu) === cores(n.childCpu);
+    return !!parent && parent.ready && parent.parentNs === VELLUM && quotaIs(parent.quotas, cores(n.cpu))
+      && !!child && child.ready && child.parentNs === ns && quotaIs(child.quotas, cores(n.childCpu));
   };
   const placed = (c: CozyFacts) => n.people.every((p) => { const g = groupsOf(c, p.user); return g.length === 1 && g[0] === group(p); });
   const who = n.people.map((p) => bi(
@@ -110,16 +149,19 @@ export function onboardTask(n: OnboardNames): C2ExamTask {
     `\`${p.user}\` (${p.role.en}) — the \`${p.level}\` level in the tenant \`${p.inChild ? n.child : n.tenant}\``,
   ));
   const task = real(n.id, 20, 'onboard', bi(
-    `«Веллум» подключает ${n.title.ru}. Создайте в \`${VELLUM}\` тенант \`${n.tenant}\` с квотой в ${n.cpu}\u00a0процессоров, ${cores(n.cpu) * 2}\u00a0ГиБ памяти и ${cores(n.cpu) * 10}\u00a0ГиБ хранилища, а в нём дочерний тенант \`${n.child}\` на ${n.childCpu}\u00a0процессора, ${cores(n.childCpu) * 2}\u00a0ГиБ памяти и ${cores(n.childCpu) * 10}\u00a0ГиБ хранилища. Отдел кадров уже описал учётные записи трёх человек в файле \`users.yaml\`, но не указал групп. Дайте каждому ровно тот уровень, который ему нужен: ${who.map((x) => x.ru).join('; ')}. Затем проверьте права каждого вопросом к API-серверу командой \`kubectl auth can-i\`. Пользователи появятся в Keycloak только тогда, когда заработает вход через Keycloak, поэтому эту задачу решают после задачи о пакете платформы.`,
-    `Vellum is onboarding ${n.title.en}. Create the tenant \`${n.tenant}\` in \`${VELLUM}\` with a quota of ${n.cpu} CPUs, ${cores(n.cpu) * 2}\u00a0GiB of memory and ${cores(n.cpu) * 10}\u00a0GiB of storage, and in it the child tenant \`${n.child}\` with ${n.childCpu} CPUs, ${cores(n.childCpu) * 2}\u00a0GiB of memory and ${cores(n.childCpu) * 10}\u00a0GiB of storage. HR has already described the accounts of three people in the file \`users.yaml\`, but named no groups. Give each of them exactly the level they need: ${who.map((x) => x.en).join('; ')}. Then check each person’s rights by asking the API server with \`kubectl auth can-i\`. The users appear in Keycloak only once sign-in through Keycloak works, so this task is solved after the task about the platform package.`,
+    `«Веллум» подключает ${n.title.ru}. Создайте в \`${VELLUM}\` тенант \`${n.tenant}\` с квотой в ${n.cpu}\u00a0процессоров, ${cores(n.cpu) * 2}\u00a0ГиБ памяти и ${cores(n.cpu) * 10}\u00a0ГиБ хранилища, а в нём дочерний тенант \`${n.child}\` на ${n.childCpu}\u00a0процессора, ${cores(n.childCpu) * 2}\u00a0ГиБ памяти и ${cores(n.childCpu) * 10}\u00a0ГиБ хранилища. Отдел кадров уже описал учётные записи трёх человек в файле \`users.yaml\`, но не указал групп. Дайте каждому ровно тот уровень, который ему нужен: ${who.map((x) => x.ru).join('; ')}. Затем проверьте права каждого вопросом к API-серверу командой \`kubectl auth can-i\`, задав его так, как спросил бы сам этот человек.`,
+    `Vellum is onboarding ${n.title.en}. Create the tenant \`${n.tenant}\` in \`${VELLUM}\` with a quota of ${n.cpu} CPUs, ${cores(n.cpu) * 2}\u00a0GiB of memory and ${cores(n.cpu) * 10}\u00a0GiB of storage, and in it the child tenant \`${n.child}\` with ${n.childCpu} CPUs, ${cores(n.childCpu) * 2}\u00a0GiB of memory and ${cores(n.childCpu) * 10}\u00a0GiB of storage. HR has already described the accounts of three people in the file \`users.yaml\`, but named no groups. Give each of them exactly the level they need: ${who.map((x) => x.en).join('; ')}. Then check each person’s rights by asking the API server with \`kubectl auth can-i\`, phrased the way that person would be asking.`,
   ), ['cozy.quota-pool', 'cozy.tenant-groups', 'cozy.keycloak-realm-user', 'cozy.access-inheritance'], [
-    goal('tree', bi(`Тенант \`${n.tenant}\` и его ребёнок \`${n.child}\` готовы с заданными квотами`, `The tenant \`${n.tenant}\` and its child \`${n.child}\` are ready with the quotas asked`), tree, [
+    goal('tree', bi(`Тенант \`${n.tenant}\` и его ребёнок \`${n.child}\` готовы с заданными квотами процессора, памяти и хранилища`, `The tenant \`${n.tenant}\` and its child \`${n.child}\` are ready with the CPU, memory and storage quotas asked`), tree, [
       { if: (c) => !!tenantOf(c, `${VELLUM}-${n.child}`), say: bi(`Тенант \`${n.child}\` создан в \`${VELLUM}\` и стал ребёнком \`vellum\`, а не \`${n.tenant}\`: родителя задаёт пространство имён заказа.`, `The tenant \`${n.child}\` was created in \`${VELLUM}\` and became a child of \`vellum\` rather than of \`${n.tenant}\`: the namespace of the order sets the parent.`) },
+      { if: (c) => [tenantOf(c, ns), tenantOf(c, childNs)].some((t) => !!t && cores(t.quotas.cpu) > 0 && !quotaIs(t.quotas, cores(t.namespace === ns ? n.cpu : n.childCpu))), say: bi('Квота одного из тенантов не совпадает с заданной: сверьте процессор, память и хранилище.', 'The quota of one of the tenants differs from the one asked: compare the CPU, the memory and the storage.') },
     ]),
     goal('people', bi('Каждый из трёх человек состоит ровно в одной группе своего уровня', 'Each of the three people is in exactly one group of their level'), placed, [
       { if: (c) => n.people.some((p) => groupsOf(c, p.user).some((g) => g !== group(p) && g.startsWith(VELLUM))), say: bi('Кто-то попал в группу не того уровня или не того тенанта. Группа тенанта действует и во всех его потомках, а уровень выше нужного даёт лишние права.', 'Someone is in a group of the wrong level or the wrong tenant. A tenant’s group holds in all its descendants too, and a level above the needed one gives extra rights.') },
     ]),
-    goal('checked', bi('Права каждого проверены вопросом `kubectl auth can-i`', 'Each person’s rights are checked with `kubectl auth can-i`'), (c) => placed(c) && n.people.every((p) => askedFor(c, p, group(p)))),
+    goal('checked', bi('Права каждого проверены вопросом `kubectl auth can-i` от его имени и с его группой', 'Each person’s rights are checked with `kubectl auth can-i` as that person and with their group'), (c) => placed(c) && n.people.every((p) => askedFor(c, p, group(p))), [
+      { if: (c) => n.people.some((p) => askedWithoutGroup(c, p) && !askedFor(c, p, group(p))), say: bi('Вопрос задан от имени человека, но без его группы. Группы приходят в токене Keycloak, а при подмене имени API-сервер знает только `system:authenticated` и отвечает `no` на любом уровне, поэтому такой ответ ничего не говорит о правах.', 'The question was asked as the person but without their group. Groups arrive in the Keycloak token, and under impersonation the API server knows only `system:authenticated` and answers `no` at any level, so such an answer says nothing about the rights.') },
+    ]),
   ], { critical: true, apart: [ns] });
   const users = n.people.map((p) => realmUser(p.user, p.email, [])).join('---\n');
   return { task, prep: { files: { 'users.yaml': users } } };
@@ -129,46 +171,239 @@ export function onboardTask(n: OnboardNames): C2ExamTask {
 
 const isTrue = (c: CozyFacts, ns: string, name: string) => c.releases.find((r) => r.ns === ns && r.name === name)?.ready?.status === 'True';
 const notReady = (c: CozyFacts) => c.releases.filter((r) => r.ns.startsWith('cozy-') && r.ready?.status !== 'True');
-/** The learner read the cause: the claim keycloak-db-1 without a storage class (golden 06). */
-export const sawStorageCause = (c: CozyFacts) => c.typed.some((x) => kubectlCalls(x.line).some((k) => readsEvents(k) || readsResource(k, ['pvc', 'persistentvolumeclaim', 'persistentvolumeclaims', 'pod', 'pods', 'po']))
-  && /no storage class is set|no persistent volumes available for this claim/.test(x.out));
-const ignoredDeps = (c: CozyFacts) => c.typed.some((x) => /ignoreDependencies/.test(x.line) && x.exit === 0);
+const pkgOf = (c: CozyFacts, name: string) => (c.packages ?? []).find((p) => p.name === name);
+const packagesReady = (c: CozyFacts) => (c.packages ?? []).length > 0 && (c.packages ?? []).every((p) => p.ready?.status === 'True');
+const ignoredDeps = (c: CozyFacts) => typedOk(c, /ignoreDependencies/);
+const platformReady = (c: CozyFacts) => c.releases.some((r) => r.ns.startsWith('cozy-')) && notReady(c).length === 0 && packagesReady(c) && !ignoredDeps(c);
+const IGNORED = { if: ignoredDeps, say: bi('`ignoreDependencies` только убирает ожидание: зависимый пакет перестаёт ждать, но то, чего он ждал, от этого не становится готовым. Уберите ключ и устраните причину.', '`ignoreDependencies` only removes the wait: the dependent package stops waiting, but what it waited for does not become ready because of that. Remove the key and remove the cause.') };
 
-/** The package fault of golden 06 on the exam platform: run last; a stuck or repaired Keycloak is left alone (a reload runs it again). */
-async function stuckKeycloak(s: LabSetup): Promise<void> {
-  const hr = await getJson(s, 'hr', '-n', 'cozy-keycloak', 'keycloak');
-  const r = (hr?.status?.conditions ?? []).find((c: { type: string }) => c.type === 'Ready');
-  if (r && (r.status === 'True' || /failed early due to stalled resources/.test(r.message ?? ''))) return;
-  for (const step of STUCK_KEYCLOAK_PREPARE) {
-    if ('kubectl' in step) {
-      const x = await s.kubectl(step.kubectl);
-      if (x.code !== 0 && step.required) throw new Error(x.stderr || x.stdout);
-      continue;
-    }
-    const { args, match, timeoutSec } = step.wait;
-    await s.until(bi('HelmRelease keycloak останавливается с ошибкой', 'the keycloak HelmRelease stops with an error'), async () => new RegExp(match).test((await s.kubectl(args)).stdout), (timeoutSec ?? 600) * 1000);
-  }
+const until = (s: LabSetup, what: Bi, args: string[], re: RegExp, timeout = 600_000) =>
+  s.until(what, async () => re.test((await s.kubectl(args)).stdout), timeout);
+
+/** Golden-free certificate the security team «sent»: a self-signed CA in PEM, as the truststore takes it (values.yaml: public certificates only). */
+export const CORP_CA_PEM = `-----BEGIN CERTIFICATE-----
+MIIBszCCAVmgAwIBAgIUB2Vsb3VtLWNvcnAtY2EtMjAyNjAKBggqhkjOPQQDAjAf
+MR0wGwYDVQQDDBRWZWxsdW0gQ29ycG9yYXRlIENBMB4XDTI2MTIwMTAwMDAwMFoX
+DTM2MTIwMTAwMDAwMFowHzEdMBsGA1UEAwwUVmVsbHVtIENvcnBvcmF0ZSBDQTBZ
+MBMGByqGSM49AgEGCCqGSM49AwEHA0IABHZlbGx1bS1jb3JwLWNhLWZvci10aGUt
+ZXhhbS1vZi1jb3Vyc2UtYzItbm90LWEtcmVhbC1rZXktMjAyNi0xMi0yOaNTMFEw
+HQYDVR0OBBYEFFZlbGx1bUNvcnBDQUtleUlkMjAyNjAfBgNVHSMEGDAWgBRWZWxs
+dW1Db3JwQ0FLZXlJZDIwMjYwDwYDVR0TAQH/BAUwAwEB/zAKBggqhkjOPQQDAgNI
+ADBFAiEAkZWxsdW0tY29ycC1jYS1zaWduYXR1cmUtcGFydC1vbmUCIFZlbGx1bS1j
+b3JwLWNhLXNpZ25hdHVyZS1wYXJ0LXR3bw==
+-----END CERTIFICATE-----
+`;
+
+export interface TruststoreNames { id: string; configMap: string; file: string }
+/**
+ * A truststore that names a ConfigMap nobody created: the Keycloak pod the
+ * StatefulSet rolls first waits in ContainerCreating with «MountVolume.SetUp
+ * failed for volume "truststore-0" : configmap "<name>" not found», and the
+ * release keycloak waits for it (sts.yaml:256–275; the kubelet's FailedMount
+ * of nodes.ts). The other pod keeps the old template and signs people in.
+ * The fix keeps the CA trusted: the ConfigMap with the key `ca.crt` (or the
+ * entry's `key` set to the key used). Needs a stand run (fixes-exam.ru.md).
+ */
+export function truststoreTask(n: TruststoreNames): C2ExamTask {
+  const stores = (c: CozyFacts) => ((pkgOf(c, 'cozystack.keycloak')?.values?.keycloak as { truststores?: { configMapName?: string; secretName?: string }[] } | undefined)?.truststores ?? []);
+  const trusted = (c: CozyFacts) => stores(c).some((t) => t.configMapName === n.configMap || !!t.secretName);
+  const task = real(n.id, 10, 'package', bi(
+    `Служба безопасности попросила, чтобы Keycloak доверял корпоративному центру сертификации «Веллума»: через него Keycloak будет ходить в каталог сотрудников. Коллега дописал для этого доверенное хранилище в значения пакета \`cozystack.keycloak\`, и с тех пор HelmRelease \`keycloak\` не становится готовым, а один из двух подов Keycloak так и не запустился. Сертификат центра, который прислала служба безопасности, лежит в файле \`${n.file}\`. Найдите, почему под не запускается, исправьте так, чтобы Keycloak доверял этому центру, и дождитесь, пока все HelmRelease и все пакеты платформы станут готовы.`,
+    `The security team asked for Keycloak to trust Vellum’s corporate certificate authority, through which Keycloak will reach the staff directory. A colleague added a truststore to the values of the package \`cozystack.keycloak\` for this, and since then the HelmRelease \`keycloak\` does not become ready, and one of the two Keycloak pods has never started. The authority’s certificate the security team sent is in the file \`${n.file}\`. Find why the pod does not start, fix it so that Keycloak trusts this authority, and wait until every HelmRelease and every package of the platform is ready.`,
+  ), ['cozy.platform-package', 'cozy.dependencies-not-ready'], [
+    goal('cause', bi('Причина найдена в состоянии или событиях пода Keycloak', 'The cause is found in the Keycloak pod’s state or events'), (c) => sawOut(c, new RegExp(`configmap "${n.configMap}" not found|non-existent config key`))),
+    goal('ready', bi('Keycloak доверяет центру сертификации, и все HelmRelease и пакеты платформы готовы', 'Keycloak trusts the certificate authority, and every HelmRelease and package of the platform is ready'), (c) => trusted(c) && isTrue(c, 'cozy-keycloak', 'keycloak') && platformReady(c), [
+      { if: (c) => !trusted(c), say: bi('Доверенное хранилище убрано из значений, и Keycloak больше не доверяет корпоративному центру, о котором просила служба безопасности. Верните запись и создайте объект, который она называет.', 'The truststore was taken out of the values, and Keycloak no longer trusts the corporate authority the security team asked for. Put the entry back and create the object it names.') },
+      { if: (c) => trusted(c) && sawOut(c, /non-existent config key/), say: bi('Объект создан, но в нём нет ключа, который запись хранилища ждёт по умолчанию. Назовите ключ так, как его ждёт запись, или укажите в записи свой ключ.', 'The object exists, but it lacks the key the truststore entry expects by default. Name the key the way the entry expects it, or set your key in the entry.') },
+      IGNORED,
+    ]),
+  ], { critical: true, apart: ['cozy-keycloak'] });
+  const setup = async (s: LabSetup) => {
+    if (s.reached.includes('ready')) return;
+    await s.kubectl(['patch', 'packages.cozystack.io', 'cozystack.keycloak', '--type=merge', '-p', JSON.stringify({ spec: { components: { keycloak: { values: { truststores: [{ configMapName: n.configMap }] } } } } })]);
+    await until(s, bi('под Keycloak ждёт доверенное хранилище', 'a Keycloak pod waits for its truststore'), ['get', 'events', '-n', 'cozy-keycloak', '--field-selector', 'reason=FailedMount'], new RegExp(`configmap "${n.configMap}" not found`), 900_000);
+  };
+  return { task, prep: { files: { [n.file]: CORP_CA_PEM }, setup, last: true } };
 }
 
-export function packageTask(id: string, prompt: Bi): C2ExamTask {
-  const task = real(id, 10, 'package', prompt, ['cozy.dependencies-not-ready', 'cozy.platform-package'], [
-    goal('cause', bi('Причина найдена в событиях пространства имён корневого HelmRelease', 'The cause is found in the events of the root HelmRelease’s namespace'), sawStorageCause),
-    goal('ready', bi('Корневой HelmRelease и все HelmRelease платформы готовы', 'The root HelmRelease and every HelmRelease of the platform are ready'), (c) => isTrue(c, 'cozy-keycloak', 'keycloak') && c.releases.some((r) => r.ns.startsWith('cozy-')) && notReady(c).length === 0 && !ignoredDeps(c), [
-      { if: ignoredDeps, say: bi('`ignoreDependencies` только убирает ожидание: зависимый пакет перестаёт ждать, но то, чего он ждал, от этого не становится готовым. Уберите ключ и устраните причину в корне цепочки.', '`ignoreDependencies` only removes the wait: the dependent package stops waiting, but what it waited for does not become ready because of that. Remove the key and remove the cause at the root of the chain.') },
+export interface DeletedDepNames { id: string; dep: string; dependent: string }
+/**
+ * A dependency Package deleted by a colleague: the package that needs it
+ * records it as not ready and creates no HelmRelease (package_reconciler.go
+ * updateDependenciesStatus :692–702, «One or more dependencies are not ready»
+ * :236–247). The platform release creates the Package again at its next
+ * upgrade (a forced reconcile, `reconcile.fluxcd.io/forceAt` with
+ * requestedAt, taught in C1 module 6), or the operator creates it as the
+ * platform renders it. Golden 06 shows the message; the deletion needs a
+ * stand run (fixes-exam.ru.md).
+ */
+export function deletedDependencyTask(n: DeletedDepNames): C2ExamTask {
+  const task = real(n.id, 10, 'package', bi(
+    'Вчера коллега убирал с платформы, как он сказал, лишнее и удалил несколько объектов, а сегодня утренняя проверка показывает, что один из пакетов платформы не готов, хотя значения платформы никто не менял. Найдите, с какого пакета начинается ожидание и почему, верните платформу в то состояние, которое описывает её релиз, и дождитесь, пока все пакеты и все HelmRelease платформы станут готовы.',
+    'Yesterday a colleague was removing what he called clutter from the platform and deleted a few objects, and this morning’s check shows that one of the platform’s packages is not ready, although nobody changed the platform’s values. Find which package the waiting starts with and why, bring the platform back to the state its release describes, and wait until every package and every HelmRelease of the platform is ready.',
+  ), ['cozy.platform-package', 'cozy.dependencies-not-ready'], [
+    goal('cause', bi('Найдено, какого пакета не хватает', 'The missing package is found'), (c) => sawOut(c, new RegExp(`packages?\\.cozystack\\.io "${n.dep.replace(/\./g, '\\.')}" not found|"${n.dep.replace(/\./g, '\\.')}":\\s*\\{\\s*"?ready"?:\\s*false|${n.dep.replace(/\./g, '\\.')}:\\s*\\n\\s*ready: false`))),
+    goal('ready', bi('Пакет снова на месте, и все пакеты и HelmRelease платформы готовы', 'The package is back, and every package and HelmRelease of the platform is ready'), (c) => !!pkgOf(c, n.dep) && pkgOf(c, n.dep)!.ready?.status === 'True' && pkgOf(c, n.dependent)?.ready?.status === 'True' && platformReady(c), [
+      IGNORED,
+      { if: (c) => !pkgOf(c, n.dependent), say: bi('Удалён и зависимый пакет: клиенты теряют вид приложения из каталога, а задача была вернуть платформу к её релизу.', 'The dependent package is deleted too: customers lose the application kind from the catalog, while the task was to bring the platform back to its release.') },
     ]),
-  ], { critical: true, apart: ['cozy-keycloak', 'storage-default'] });
-  return { task, prep: { setup: stuckKeycloak, last: true } };
+  ], { critical: true, apart: ['platform-release'] });
+  const setup = async (s: LabSetup) => {
+    if (s.reached.includes('ready')) return;
+    await s.kubectl(['delete', 'packages.cozystack.io', n.dep, '--ignore-not-found']);
+    await until(s, bi(`пакет ${n.dependent} ждёт зависимость`, `the package ${n.dependent} waits for a dependency`), ['get', 'packages.cozystack.io', n.dependent], /One or more dependencies are not ready/);
+  };
+  return { task, prep: { setup, last: true } };
+}
+
+export interface VariantNames { id: string; pkg: string; wrong: string; right: string }
+/**
+ * A Package whose variant its PackageSource does not have: the operator sets
+ * Ready=False VariantNotFound «Variant <v> not found in PackageSource <name>»
+ * and leaves its HelmReleases as they are (package_reconciler.go:209–219),
+ * and the packages that depend on it wait with DependenciesNotReady. The
+ * PackageSource lists its variants in status. Needs a stand run.
+ */
+export function variantTask(n: VariantNames): C2ExamTask {
+  const task = real(n.id, 10, 'package', bi(
+    'Коллега пробовал на этой платформе инструкцию к другой версии Cozystack, поправил руками несколько объектов и ушёл в отпуск. С тех пор `kubectl get packages` показывает несколько неготовых пакетов платформы, хотя их HelmRelease работают. Найдите, с какого пакета начинается ожидание и почему он не готов, исправьте это и дождитесь, пока все пакеты и все HelmRelease платформы станут готовы.',
+    'A colleague tried the instructions for another version of Cozystack on this platform, edited a few objects by hand and went on holiday. Since then `kubectl get packages` shows several platform packages that are not ready, although their HelmReleases work. Find which package the waiting starts with and why it is not ready, fix that and wait until every package and every HelmRelease of the platform is ready.',
+  ), ['cozy.platform-package', 'cozy.dependencies-not-ready'], [
+    goal('cause', bi('Причина найдена в состоянии корневого пакета', 'The cause is found in the root package’s state'), (c) => sawOut(c, new RegExp(`Variant ${n.wrong} not found in PackageSource ${n.pkg.replace(/\./g, '\\.')}`))),
+    goal('ready', bi('Корневой пакет и все остальные пакеты и HelmRelease платформы готовы', 'The root package and every other package and HelmRelease of the platform are ready'), (c) => pkgOf(c, n.pkg)?.variant === n.right && platformReady(c), [IGNORED]),
+  ], { critical: true, apart: ['platform-release'] });
+  const setup = async (s: LabSetup) => {
+    if (s.reached.includes('ready')) return;
+    await s.kubectl(['patch', 'packages.cozystack.io', n.pkg, '--type=merge', '-p', JSON.stringify({ spec: { variant: n.wrong } })]);
+    await until(s, bi(`пакет ${n.pkg} не находит вариант`, `the package ${n.pkg} does not find its variant`), ['get', 'packages.cozystack.io', n.pkg], /not found in PackageSource/);
+  };
+  return { task, prep: { setup, last: true } };
 }
 
 // ── restore (13, critical) ──
 
-export function restoreTask(id: string, tenant: string, app: string, who: Bi): C2ExamTask {
-  const ns = `${VELLUM}-${tenant}`;
-  const d = restoreTicket({ id, ns, app, backup: `${app}-1`, who });
-  // The ticket's own check counts the three orders in the restored database (the SQL facts), as lab c2.restore-deleted does.
+const SEED_ROWS = "CREATE TABLE IF NOT EXISTS orders (id int, item text); INSERT INTO orders SELECT * FROM (VALUES (1, 'lamp'), (2, 'desk'), (3, 'chair')) v WHERE NOT EXISTS (SELECT 1 FROM orders);";
+const pg = (ns: string, name: string, extra = '') => `apiVersion: apps.cozystack.io/v1alpha1
+kind: Postgres
+metadata:
+  name: ${name}
+  namespace: ${ns}
+spec:
+  replicas: 1
+  size: 1Gi
+  resourcesPreset: t1.micro
+${extra}`;
+const backupJobYaml = (ns: string, app: string, name: string) => `apiVersion: backups.cozystack.io/v1alpha1
+kind: BackupJob
+metadata:
+  name: ${name}
+  namespace: ${ns}
+spec:
+  applicationRef:
+    apiGroup: apps.cozystack.io
+    kind: Postgres
+    name: ${app}
+  backupClassName: cozy-default
+`;
+const orderRows = (c: CozyFacts, ns: string, app: string) => { const t0 = c.sql[`${ns}/postgres-${app}`] ?? {}; return Math.max(t0.orders ?? 0, ...Object.entries(t0).filter(([k]) => k.endsWith('.orders')).map(([, v]) => v)); };
+const majorOf = (a: ReturnType<typeof appIn>) => Number(String(a?.spec.version ?? 'v18').replace(/^v/, ''));
+/** The backup BackupJob `job` of `app` exists (golden 03: the Backup is named after the job). */
+const backupTaken = async (s: LabSetup, ns: string, app: string, job: string) => {
+  if (await getJson(s, 'backups.backups.cozystack.io', '-n', ns, job)) return;
+  await untilApp(s, 'postgreses', app, ns);
+  await createMissing(s, backupJobYaml(ns, app, job));
+  await s.until(bi(`копия ${job}`, `backup ${job}`), async () => (await getJson(s, 'backupjobs.backups.cozystack.io', '-n', ns, job))?.status?.phase === 'Succeeded', 900_000);
+};
+
+export interface CopyNames { id: string; tenant: string; app: string; copy: string; size?: string; who: Bi; why: Bi }
+/**
+ * A backup restored into a new database next to the live one: the target is
+ * ordered empty first (cnpgstrategy_controller.go:1913–1920, «deploy it before
+ * requesting a copy restore»), on the same major version (:2021–2047), and
+ * named in targetApplicationRef (resolveCNPGRestoreTarget :2433–2453; the
+ * to-copy restore of workshop-2026-12-23/09-backup-restore.txt). The strategy
+ * does not compare volume sizes, so a bigger copy restores too. The live
+ * database got a fourth row after the backup and must keep it.
+ */
+export function copyRestoreTask(n: CopyNames): C2ExamTask {
+  const ns = `${VELLUM}-${n.tenant}`;
+  const backup = `${n.app}-nightly`;
+  const size = n.size ?? '1Gi';
+  const copyJob = (c: CozyFacts) => (c.restoreJobs ?? []).find((j) => j.namespace === ns && j.backup === backup && j.target === n.copy && j.phase === 'Succeeded');
+  const inPlace = (c: CozyFacts) => (c.restoreJobs ?? []).some((j) => j.namespace === ns && (j.target === '' || j.target === n.app));
+  const copy = (c: CozyFacts) => appIn(c, 'Postgres', n.copy, ns);
+  const task = real(n.id, 13, 'restore', bi(
+    `${n.who.ru} пишет: «${n.why.ru} Нам нужна отдельная база \`${n.copy}\` в нашем тенанте \`${n.tenant}\`${n.size ? ` с томом \`${size}\`` : ''}, в которой лежит то, что попало в ночную копию базы \`${n.app}\`. Рабочую базу \`${n.app}\` трогать нельзя, потому что в неё уже пишут сегодняшние заказы».`,
+    `${n.who.en} writes: “${n.why.en} We need a separate database \`${n.copy}\` in our tenant \`${n.tenant}\`${n.size ? ` with a \`${size}\` volume` : ''} holding what went into the nightly backup of the database \`${n.app}\`. The live database \`${n.app}\` must not be touched, because today’s orders are already being written to it.”`,
+  ), ['cozy.restore-target', 'cozy.backup-plan'], [
+    goal('copy', bi(`База \`${n.copy}\` восстановлена из ночной копии \`${n.app}\`, и в ней три заказа из копии`, `The database \`${n.copy}\` is restored from the nightly backup of \`${n.app}\` and holds the backup’s three orders`), (c) => ready(copy(c)) && !!copyJob(c) && orderRows(c, ns, n.copy) === 3 && (!n.size || String(copy(c)?.spec.size ?? '') === size), [
+      { if: (c) => !!copy(c) && majorOf(copy(c)) !== 18, say: bi('Копия восстанавливается только в базу той же старшей версии PostgreSQL, на которой её сняли.', 'A backup restores only into a database of the same PostgreSQL major version it was taken on.') },
+      { if: (c) => (c.restoreJobs ?? []).some((j) => j.namespace === ns && j.target === n.copy && /target Postgres application not found/.test(j.message ?? '')), say: bi('Восстановление в копию тоже требует существующей цели: сначала закажите пустую базу.', 'A restore into a copy needs an existing target too: order the empty database first.') },
+    ]),
+    goal('live', bi(`Рабочая база \`${n.app}\` не тронута, и в ней по-прежнему четыре заказа`, `The live database \`${n.app}\` is untouched and still holds four orders`), (c) => !!copyJob(c) && !inPlace(c) && ready(appIn(c, 'Postgres', n.app, ns)) && orderRows(c, ns, n.app) === 4, [
+      { if: inPlace, say: bi(`Восстановление направлено в саму \`${n.app}\`: стратегия удаляет кластер цели и восстанавливает его из копии, и сегодняшние заказы пропадают.`, `The restore targets \`${n.app}\` itself: the strategy deletes the target’s cluster and recovers it from the backup, and today’s orders are lost.`) },
+    ]),
+  ], { critical: true, apart: [ns] });
   return {
-    task: ticketTask(d, 13, { pool: 'restore', critical: true, apart: [ns] }),
-    prep: { prepare: [tenantYaml(VELLUM, tenant, quotaBody('4', '8Gi', '40Gi')), ...(d.prepare.prepare ?? [])], setup: d.prepare.setup },
+    task,
+    prep: {
+      prepare: [...BACKUP_STORAGE, tenantYaml(VELLUM, n.tenant, quotaBody({ cpu: '4', memory: '8Gi', storage: '40Gi' })), pg(ns, n.app), { sql: { cluster: `${ns}/postgres-${n.app}`, sql: SEED_ROWS } }],
+      async setup(s) {
+        if (s.reached.includes('copy')) return;
+        await backupTaken(s, ns, n.app, backup);
+        await s.sql(ns, n.app, "INSERT INTO orders SELECT 4, 'shelf' WHERE NOT EXISTS (SELECT 1 FROM orders WHERE id = 4);");
+      },
+    },
+  };
+}
+
+export interface MajorNames { id: string; tenant: string; app: string; wrong: string; who: Bi }
+/**
+ * A deleted database whose restore a colleague started into an empty target
+ * ordered on another major version: the strategy fails the RestoreJob with
+ * MajorVersionMismatch and leaves the target untouched
+ * (cnpgstrategy_controller.go:2021–2047, emulated in state/backups.ts). The
+ * operator orders the target on the backup's major version and restores
+ * again. Needs a stand run.
+ */
+export function majorRestoreTask(n: MajorNames): C2ExamTask {
+  const ns = `${VELLUM}-${n.tenant}`;
+  const backup = `${n.app}-nightly`;
+  const done = (c: CozyFacts) => (c.restoreJobs ?? []).some((j) => j.namespace === ns && j.backup === backup && (j.target === '' || j.target === n.app) && j.phase === 'Succeeded');
+  const task = real(n.id, 13, 'restore', bi(
+    `${n.who.ru} пишет: «Мы удалили базу \`${n.app}\`, и ваш коллега взялся вернуть её из ночной копии, но восстановление не прошло, а сам он уже ушёл со смены. Верните, пожалуйста, базу \`${n.app}\` с её заказами». Заказ и восстановление коллеги остались в тенанте \`${n.tenant}\`.`,
+    `${n.who.en} writes: “We deleted the database \`${n.app}\`, and your colleague started bringing it back from the nightly backup, but the restore failed, and he has already left his shift. Please bring the database \`${n.app}\` back with its orders.” The colleague’s order and restore are still in the tenant \`${n.tenant}\`.`,
+  ), ['cozy.restore-target', 'cozy.backup-plan'], [
+    goal('cause', bi('Прочитано, почему восстановление коллеги не прошло', 'You read why the colleague’s restore failed'), (c) => sawOut(c, /MajorVersionMismatch|cannot be restored into .* which runs PostgreSQL/)),
+    goal('restored', bi(`База \`${n.app}\` восстановлена, и в ней снова три заказа`, `The database \`${n.app}\` is restored and holds three orders again`), (c) => ready(appIn(c, 'Postgres', n.app, ns)) && majorOf(appIn(c, 'Postgres', n.app, ns)) === 18 && done(c) && orderRows(c, ns, n.app) === 3, [
+      { if: (c) => majorOf(appIn(c, 'Postgres', n.app, ns)) !== 18 && !!appIn(c, 'Postgres', n.app, ns), say: bi('Цель всё ещё на другой старшей версии, чем копия: физическое восстановление открывается только на той версии, которая записала файлы.', 'The target still runs another major version than the backup: a physical restore opens only on the version that wrote the files.') },
+    ]),
+  ], { critical: true, apart: [ns] });
+  const wrongOrder = pg(ns, n.app, `  version: ${n.wrong}\n`);
+  const restoreYaml = `apiVersion: backups.cozystack.io/v1alpha1
+kind: RestoreJob
+metadata:
+  name: ${n.app}-back
+  namespace: ${ns}
+spec:
+  backupRef:
+    name: ${backup}
+`;
+  return {
+    task,
+    prep: {
+      prepare: [...BACKUP_STORAGE, tenantYaml(VELLUM, n.tenant, quotaBody({ cpu: '4', memory: '8Gi', storage: '40Gi' })), pg(ns, n.app), { sql: { cluster: `${ns}/postgres-${n.app}`, sql: SEED_ROWS } }],
+      async setup(s) {
+        if (s.reached.includes('restored') || await getJson(s, 'restorejobs.backups.cozystack.io', '-n', ns, `${n.app}-back`)) return;
+        await backupTaken(s, ns, n.app, backup);
+        await s.kubectl(['delete', 'postgreses.apps.cozystack.io', '-n', ns, n.app]);
+        await s.until(bi(`база ${n.app} удалена`, `the database ${n.app} is deleted`), async () => !(await getJson(s, 'postgreses.apps.cozystack.io', '-n', ns, n.app)), 300_000);
+        await createMissing(s, wrongOrder);
+        await untilApp(s, 'postgreses', n.app, ns);
+        await createMissing(s, restoreYaml);
+        await s.until(bi('восстановление коллеги завершилось ошибкой', 'the colleague’s restore failed'), async () => (await getJson(s, 'restorejobs.backups.cozystack.io', '-n', ns, `${n.app}-back`))?.status?.phase === 'Failed', 600_000);
+      },
+    },
   };
 }
 
@@ -188,41 +423,128 @@ export const alpineCollection = (c: CozyFacts) => {
 };
 export const alpineDisk = (c: CozyFacts, ns: string, disk: string) => c.apps.find((a) => a.kind === 'VMDisk' && a.ns === ns && a.name === disk && (a.spec.source as { image?: { name?: string } } | undefined)?.image?.name === ALPINE);
 
-export function catalogOffTask(id: string, pkg: string, kind: string, why: Bi): C2ExamTask {
-  const off = (c: CozyFacts) => (c.bundles?.disabled ?? []).includes(pkg);
-  const gone = (c: CozyFacts) => !(c.packages ?? []).some((p) => p.name === pkg) && !(c.catalog?.kinds ?? []).includes(kind);
-  const task = real(id, 11, 'catalog', bi(
-    `${why.ru} Выключите вид \`${kind}\` для всей платформы так, чтобы его не осталось ни в каталоге, ни в API и чтобы платформа не вернула его при следующей сверке.`,
-    `${why.en} Switch the kind \`${kind}\` off for the whole platform so that it is gone from both the catalog and the API, and so that the platform does not bring it back at its next reconciliation.`,
-  ), ['cozy.bundles', 'cozy.keep-policy'], [
-    goal('off', bi(`Пакет \`${pkg}\` в списке выключенных пакетов платформы`, `The package \`${pkg}\` is on the platform’s list of disabled packages`), off, [
-      { if: (c) => !off(c) && !(c.packages ?? []).some((p) => p.name === pkg), say: bi('Пакет удалён, но его нет в списке выключенных, и релиз платформы создаст его заново при следующей сверке.', 'The package is deleted, but it is not on the disabled list, and the platform release creates it again at its next reconciliation.') },
-    ]),
-    goal('gone', bi(`Вида \`${kind}\` больше нет в каталоге`, `The kind \`${kind}\` is gone from the catalog`), (c) => off(c) && gone(c), [
-      { if: (c) => off(c) && (c.packages ?? []).some((p) => p.name === pkg && p.keep), say: bi('Пакет в списке выключенных, но сам объект `Package` остался: на нём стоит аннотация `helm.sh/resource-policy: keep`, поэтому релиз платформы его не удаляет.', 'The package is on the disabled list, but the `Package` object itself remains: it carries the annotation `helm.sh/resource-policy: keep`, so the platform release does not delete it.') },
-    ]),
-  ], { apart: ['cozy-system'] });
-  return { task, prep: {} };
-}
+/** A CirrOS disk on replicated storage, so the machine can migrate (lab c2.drain-vms). */
+export const cirrosDisk = (ns: string, name: string) => `apiVersion: apps.cozystack.io/v1alpha1
+kind: VMDisk
+metadata:
+  name: ${name}
+  namespace: ${ns}
+spec:
+  source:
+    http:
+      url: https://download.cirros-cloud.net/0.6.3/cirros-0.6.3-x86_64-disk.img
+  storage: 1Gi
+  storageClass: replicated
+`;
+export const cirrosVm = (ns: string, name: string, type: string) => `apiVersion: apps.cozystack.io/v1alpha1
+kind: VMInstance
+metadata:
+  name: ${name}
+  namespace: ${ns}
+spec:
+  runStrategy: Always
+  instanceType: ${type}
+  instanceProfile: cirros
+  disks:
+  - name: ${name}
+`;
 
-export function catalogImageTask(id: string, tenant: string, disk: string, team: Bi): C2ExamTask {
-  const ns = `${VELLUM}-${tenant}`;
-  const pkg = (c: CozyFacts) => (c.packages ?? []).find((p) => p.name === VDI_PKG);
-  const own = (c: CozyFacts) => ((pkg(c)?.values?.['vm-default-images'] as { images?: { name: string }[] } | undefined)?.images ?? []);
-  const task = real(id, 11, 'catalog', bi(
-    `${team.ru} просит готовый образ Alpine 3.21 для своих машин. Включите на платформе коллекцию образов так, чтобы в ней был только образ \`${ALPINE}\` (адрес \`${ALPINE_URL}\`, том \`1Gi\` в классе \`replicated\`), а не все шестнадцать образов чарта. Заготовка объекта Package с этим образом лежит в файле \`vdi.yaml\`. Затем закажите в тенанте \`${tenant}\` диск \`${disk}\` из этого образа и дождитесь, пока он будет готов.`,
-    `${team.en} asks for a ready Alpine 3.21 image for its machines. Turn on the platform’s image collection so that it holds only the \`${ALPINE}\` image (the address \`${ALPINE_URL}\`, a \`1Gi\` volume in the \`replicated\` class) rather than all sixteen images of the chart. A draft of the Package object with this image is in the file \`vdi.yaml\`. Then order the disk \`${disk}\` from this image in the tenant \`${tenant}\` and wait until it is ready.`,
-  ), ['cozy.helm-adoption', 'cozy.bundles'], [
-    goal('collection', bi(`Коллекция образов включена с одним образом \`${ALPINE}\`, и он загружен`, `The image collection is on with the one image \`${ALPINE}\`, and it is imported`), alpineCollection, [
-      { if: (c) => (c.bundles?.enabled ?? []).includes(VDI_PKG) && own(c).length === 0, say: bi('Коллекция включена без своего списка образов, и платформа загружает все образы чарта. Сначала нужен свой объект `Package` с одним образом.', 'The collection is on without a list of its own, and the platform imports every image of the chart. A `Package` object of your own with one image comes first.') },
-      { if: (c) => !!pkg(c) && !pkg(c)!.ownedByPlatform, say: bi('Свой объект `Package` создан без меток и аннотаций, по которым релиз платформы берёт его под своё управление, поэтому Helm отказывается его принять.', 'Your own `Package` object was created without the labels and annotations by which the platform release takes it over, so Helm refuses to adopt it.') },
+export interface TypeNames { id: string; tenant: string; vm: string; type: string; cpu: number; memory: string; who: Bi }
+/**
+ * A customer's machine ordered with an instance type the platform does not
+ * have: cozystack-api accepts the order, and the vm-instance chart refuses it
+ * with «Specified instanceType does not exist in the cluster» (golden 08).
+ * The operator adds the cluster-wide type of the size the customer needs
+ * (VirtualMachineClusterInstancetype, lesson 5.2), and the waiting order runs.
+ */
+export function instanceTypeTask(n: TypeNames): C2ExamTask {
+  const ns = `${VELLUM}-${n.tenant}`;
+  const type = (c: CozyFacts) => (c.catalog?.instanceTypes ?? []).find((x) => x.name === n.type);
+  const task = real(n.id, 11, 'catalog', bi(
+    `${n.who.ru} пишет: «Нам нужна машина на ${n.cpu}\u00a0${n.cpu < 5 ? 'процессора' : 'процессоров'} и ${n.memory.replace('Gi', '\u00a0ГиБ')} памяти. Нам подсказали тип \`${n.type}\`, и мы уже заказали машину \`${n.vm}\` в тенанте \`${n.tenant}\`, но она не появляется». Сделайте так, чтобы этот тип был в каталоге платформы с тем размером, который нужен клиенту, и машина клиента заработала.`,
+    `${n.who.en} writes: “We need a machine with ${n.cpu} CPUs and ${n.memory.replace('Gi', '\u00a0GiB')} of memory. We were told to use the type \`${n.type}\`, and we have already ordered the machine \`${n.vm}\` in the tenant \`${n.tenant}\`, but it does not appear.” Make this type part of the platform’s catalog with the size the customer needs, and get the customer’s machine running.`,
+  ), ['cozy.cluster-instancetype'], [
+    goal('type', bi(`Тип \`${n.type}\` на ${n.cpu}\u00a0процессора и ${n.memory.replace('Gi', '\u00a0ГиБ')} памяти есть на платформе`, `The type \`${n.type}\` with ${n.cpu} CPUs and ${n.memory.replace('Gi', '\u00a0GiB')} of memory exists on the platform`), (c) => !!type(c) && type(c)!.cpu === n.cpu && quotaNumber('memory', type(c)!.memory) === quotaNumber('memory', n.memory), [
+      { if: (c) => !!type(c) && (type(c)!.cpu !== n.cpu || quotaNumber('memory', type(c)!.memory) !== quotaNumber('memory', n.memory)), say: bi('Тип создан, но его размер не тот, о котором просил клиент.', 'The type exists, but its size is not the one the customer asked for.') },
     ]),
-    goal('disk', bi(`Диск \`${disk}\` из образа \`${ALPINE}\` готов`, `The disk \`${disk}\` from the image \`${ALPINE}\` is ready`), (c) => alpineCollection(c) && ready(alpineDisk(c, ns, disk))),
-  ], { apart: [ns, 'vm-default-images', 'cozy-system'] });
-  return { task, prep: { prepare: [tenantYaml(VELLUM, tenant, quotaBody('4', '8Gi', '40Gi'))], files: { 'vdi.yaml': VDI_FILE } } };
+    goal('vm', bi(`Машина \`${n.vm}\` клиента работает с этим типом`, `The customer’s machine \`${n.vm}\` runs with this type`), (c) => !!type(c) && ready(appIn(c, 'VMInstance', n.vm, ns)) && (c.vms ?? []).some((v) => v.ns === ns && v.name === n.vm && v.ready) && appIn(c, 'VMInstance', n.vm, ns)?.spec.instanceType === n.type, [
+      { if: (c) => !!appIn(c, 'VMInstance', n.vm, ns) && appIn(c, 'VMInstance', n.vm, ns)!.spec.instanceType !== n.type, say: bi('Заказ клиента переделан на другой тип, а клиенту подсказали этот: тип должен появиться в каталоге, чтобы им пользовались и другие заказы.', 'The customer’s order was changed to another type, while the customer was told to use this one: the type has to appear in the catalog so that other orders can use it too.') },
+    ]),
+  ], { apart: [ns, `type:${n.type}`] });
+  const memGi = quotaNumber('memory', n.memory) / 2 ** 30;
+  return { task, prep: { prepare: [tenantYaml(VELLUM, n.tenant, quotaBody({ cpu: String(n.cpu + 2), memory: `${Math.ceil(memGi) + 4}Gi`, storage: '40Gi' })), cirrosDisk(ns, n.vm), cirrosVm(ns, n.vm, n.type)] } };
 }
 
 // ── fleet (13) ──
+
+export const DRAIN_NODE = 'srv2';
+const OTHERS = ['srv1', 'srv3'];
+
+/** Orders the machine (its disk is in `prepare`) and puts it on srv2, cordoning the other nodes for the move and lifting them again (lab c2.drain-vms). */
+export async function machineOnNode(s: LabSetup, ns: string, vm: string, type: string): Promise<void> {
+  await untilApp(s, 'vmdisks', vm, ns, 600_000);
+  await createMissing(s, cirrosVm(ns, vm, type));
+  const where = async () => (await getJson(s, 'vmi', '-n', ns, `vm-instance-${vm}`))?.status;
+  await s.until(bi(`машина ${vm} запущена`, `the machine ${vm} is running`), async () => (await where())?.phase === 'Running', 900_000);
+  if ((await where())?.nodeName === DRAIN_NODE) return;
+  for (const n of OTHERS) await s.kubectl(['cordon', n]);
+  try {
+    await s.kubectl(['delete', 'vmi', '-n', ns, `vm-instance-${vm}`, '--ignore-not-found', '--wait=false']);
+    await s.until(bi(`машина ${vm} запускается на ${DRAIN_NODE}`, `the machine ${vm} starts on ${DRAIN_NODE}`), async () => { const st = await where(); return st?.phase === 'Running' && st.nodeName === DRAIN_NODE; }, 600_000);
+  } finally {
+    for (const n of OTHERS) await s.kubectl(['uncordon', n]);
+  }
+}
+
+/** The machine left srv2 by an evacuation (a drain), runs elsewhere and never stopped. */
+export const evacuated = (c: CozyFacts, ns: string, vm: string) => {
+  const v = (c.vms ?? []).find((x) => x.ns === ns && x.name === vm);
+  return (c.migrations ?? []).some((m) => m.ns === ns && m.vmi === `vm-instance-${vm}` && m.origin === 'evacuation' && m.phase === 'Succeeded') && !!v && v.ready && v.node !== DRAIN_NODE && !v.interrupted;
+};
+
+export interface DrainNames { id: string; tenant: string; vm: string; type: string; obstacle: 'memory' | 'pods' | 'cordon' }
+/** The node srv3 was given back after a disk replacement, and srv1 is in a firmware update (variant `cordon`). */
+const FIRMWARE = 'srv1';
+const FORGOTTEN = 'srv3';
+
+export function drainTask(n: DrainNames): C2ExamTask {
+  const ns = `${VELLUM}-${n.tenant}`;
+  // stand-luks-2026-12-24/05: 12Gi holds one launcher pod of u1.large (8Gi) and not a second one, so the evacuation waits on the quota.
+  const quota: Record<string, string> = n.obstacle === 'memory' ? { cpu: '6', memory: '12Gi', storage: '60Gi' }
+    : n.obstacle === 'pods' ? { cpu: '6', memory: '16Gi', storage: '60Gi', pods: '1' }
+    : { cpu: '6', memory: '24Gi', storage: '60Gi' };
+  const tree = (c: CozyFacts) => (c.tenantTree ?? []).find((t) => t.namespace === ns)?.quota;
+  const raised = (c: CozyFacts, k: 'memory' | 'pods') => quotaNumber(k, String(tree(c)?.[k] ?? quota[k])) > quotaNumber(k, quota[k]);
+  const node = (c: CozyFacts, name: string) => c.nodes.find((x) => x.name === name);
+  const story = n.obstacle === 'cordon'
+    ? bi(` Узел \`${FIRMWARE}\` сейчас обновляет прошивку и должен остаться закрытым для новых подов, а \`${FORGOTTEN}\` администратор вернул вчера после замены диска.`, ` The node \`${FIRMWARE}\` is updating its firmware right now and must stay closed to new pods, while the administrator gave \`${FORGOTTEN}\` back yesterday after a disk replacement.`)
+    : bi('', '');
+  const task = real(n.id, 13, 'fleet', bi(
+    `Администратор серверов просит освободить узел \`${DRAIN_NODE}\` для замены памяти. На нём работает машина \`${n.vm}\` тенанта \`${n.tenant}\`, и клиент не должен заметить переезда.${story.ru} Освободите узел, не перезапуская машину, а когда администратор сообщит, что работы закончены, верните узел в работу. Если переезду что-то помешает, найдите причину и устраните её в пределах пула тенанта \`vellum\`.`,
+    `The server administrator asks to free the node \`${DRAIN_NODE}\` to replace its memory. The machine \`${n.vm}\` of the tenant \`${n.tenant}\` runs on it, and the customer must not notice the move.${story.en} Free the node without restarting the machine, and when the administrator reports that the work is done, put the node back into service. If something holds the move, find the cause and remove it within the pool of the tenant \`vellum\`.`,
+  ), ['cozy.live-migration', 'cozy.migration-headroom', 'cozy.eviction-interceptor'], [
+    goal('moved', bi(`Машина \`${n.vm}\` переехала с \`${DRAIN_NODE}\` живой миграцией и не перезапускалась`, `The machine \`${n.vm}\` moved off \`${DRAIN_NODE}\` by live migration and did not restart`), (c) => evacuated(c, ns, n.vm), [
+      { if: (c) => !!(c.vms ?? []).find((x) => x.ns === ns && x.name === n.vm)?.interrupted, say: bi('Машина перезапускалась. Так бывает, когда под virt-launcher удаляют или узел освобождают в обход вытеснения: без остановки машину переносит только вытеснение, которое KubeVirt превращает в миграцию.', 'The machine restarted. This happens when the virt-launcher pod is deleted or the node is freed bypassing eviction: only an eviction, which KubeVirt turns into a migration, moves a machine without stopping it.') },
+      { if: (c) => n.obstacle !== 'cordon' && (c.migrations ?? []).some((m) => m.ns === ns && m.conditions.includes('migrationRejectedByResourceQuota')) && !raised(c, n.obstacle === 'pods' ? 'pods' : 'memory'), say: bi('Миграция ждёт: второму поду virt-launcher не хватает квоты тенанта.', 'The migration waits: the second virt-launcher pod does not fit the tenant’s quota.') },
+    ]),
+    goal('back', bi(`Узел \`${DRAIN_NODE}\` снова принимает поды${n.obstacle === 'cordon' ? `, а \`${FIRMWARE}\` по-прежнему закрыт` : ''}`, `The node \`${DRAIN_NODE}\` takes pods again${n.obstacle === 'cordon' ? `, and \`${FIRMWARE}\` is still closed` : ''}`), (c) => evacuated(c, ns, n.vm) && node(c, DRAIN_NODE)?.unschedulable === false && (n.obstacle !== 'cordon' || node(c, FIRMWARE)?.unschedulable === true), [
+      { if: (c) => n.obstacle === 'cordon' && node(c, FIRMWARE)?.unschedulable === false, say: bi(`Узел \`${FIRMWARE}\` открыт для подов посреди обновления прошивки. Его закрывали не вы, и открывать его было нельзя.`, `The node \`${FIRMWARE}\` is open to pods in the middle of its firmware update. You did not close it, and it was not yours to open.`) },
+    ]),
+  ], { apart: [ns, 'node-drain'] });
+  return {
+    task,
+    prep: {
+      prepare: [tenantYaml(VELLUM, n.tenant, quotaBody(quota)), cirrosDisk(ns, n.vm)],
+      async setup(s) {
+        if (s.reached.includes('moved')) return;
+        await machineOnNode(s, ns, n.vm, n.type);
+        if (n.obstacle === 'cordon') { await s.kubectl(['cordon', FIRMWARE]); await s.kubectl(['cordon', FORGOTTEN]); }
+      },
+    },
+  };
+}
+
+// ── the cluster of lab c2.cluster-upgrade, kept for the capstone ──
 
 const FROM = 'v1.34';
 const TO = 'v1.35';
@@ -279,150 +601,56 @@ export const untilClusterUp = (s: LabSetup, ns: string, cluster: string) => s.un
   return !!kcp?.status?.ready && (md?.status?.readyReplicas ?? 0) >= 1;
 }, 1_200_000);
 
-export function upgradeTask(id: string, tenant: string, cluster: string, who: Bi): C2ExamTask {
-  const ns = `${VELLUM}-${tenant}`;
-  const pool = `${cluster}-workers`;
-  const task = real(id, 13, 'fleet', bi(
-    `${who.ru} просит обновить кластер \`${cluster}\` в тенанте \`${tenant}\` с \`${FROM}\` до \`${TO}\`. В кластере одна группа рабочих узлов, \`${pool}\`, и её версия указана явно. Обновите кластер так, чтобы ни один узел не остался на старой версии, а работа клиента не прерывалась.`,
-    `${who.en} asks to upgrade the cluster \`${cluster}\` in the tenant \`${tenant}\` from \`${FROM}\` to \`${TO}\`. The cluster has one group of worker nodes, \`${pool}\`, and its version is set explicitly. Upgrade the cluster so that no node stays on the old version and the customer’s work is not interrupted.`,
-  ), ['cozy.pool-version-check', 'cozy.surge-rollout', 'cozy.minor-version'], [
-    goal('cp', bi(`Control plane кластера \`${cluster}\` работает на ${TO_FULL}`, `The control plane of \`${cluster}\` runs ${TO_FULL}`), (c) => upgraded(c, ns, cluster).cp),
-    goal('pool', bi('Группа узлов обновлена после control plane, и новый узел поднялся раньше, чем ушёл старый', 'The node group is upgraded after the control plane, and the new node came up before the old one left'), (c) => upgraded(c, ns, cluster).pool, [
-      { if: (c) => /is ahead of parent cluster/.test(poolRefusal(c, ns, cluster)), say: bi('Чарт группы узлов отказал: группа не может обогнать версию control plane. Сначала обновите сам кластер.', 'The node group’s chart refused: a group may not run ahead of its control plane. Upgrade the cluster itself first.') },
-      { if: (c) => /value must be one of/.test(poolRefusal(c, ns, cluster)), say: bi(`Релиз группы отказал: в \`spec.version\` пишут минорную версию \`${TO}\`, а не полный номер.`, `The group’s release refused: \`spec.version\` takes the minor version \`${TO}\`, not the full number.`) },
-    ]),
-    goal('nodes', bi(`Все узлы кластера работают на ${TO_FULL}`, `Every node of the cluster runs ${TO_FULL}`), (c) => upgraded(c, ns, cluster).nodes),
-  ], { apart: [ns, 'tenant-cluster'] });
-  return {
-    task,
-    prep: { prepare: [tenantYaml(VELLUM, tenant, quotaBody('30', '40Gi', '150Gi')), clusterOrder(ns, cluster)], setup: (s) => untilClusterUp(s, ns, cluster) },
-  };
-}
-
-export const DRAIN_NODE = 'srv2';
-const OTHERS = ['srv1', 'srv3'];
-
-/** A CirrOS disk on replicated storage, so the machine can migrate (lab c2.drain-vms). */
-export const cirrosDisk = (ns: string, name: string) => `apiVersion: apps.cozystack.io/v1alpha1
-kind: VMDisk
-metadata:
-  name: ${name}
-  namespace: ${ns}
-spec:
-  source:
-    http:
-      url: https://download.cirros-cloud.net/0.6.3/cirros-0.6.3-x86_64-disk.img
-  storage: 1Gi
-  storageClass: replicated
-`;
-export const cirrosVm = (ns: string, name: string, type: string) => `apiVersion: apps.cozystack.io/v1alpha1
-kind: VMInstance
-metadata:
-  name: ${name}
-  namespace: ${ns}
-spec:
-  runStrategy: Always
-  instanceType: ${type}
-  instanceProfile: cirros
-  disks:
-  - name: ${name}
-`;
-
-/** Orders the machine (its disk is in `prepare`) and puts it on srv2, cordoning the other nodes for the move and lifting them again (lab c2.drain-vms). */
-export async function machineOnNode(s: LabSetup, ns: string, vm: string, type: string): Promise<void> {
-  await untilApp(s, 'vmdisks', vm, ns, 600_000);
-  await createMissing(s, cirrosVm(ns, vm, type));
-  const where = async () => (await getJson(s, 'vmi', '-n', ns, `vm-instance-${vm}`))?.status;
-  await s.until(bi(`машина ${vm} запущена`, `the machine ${vm} is running`), async () => (await where())?.phase === 'Running', 900_000);
-  if ((await where())?.nodeName === DRAIN_NODE) return;
-  for (const n of OTHERS) await s.kubectl(['cordon', n]);
-  try {
-    await s.kubectl(['delete', 'vmi', '-n', ns, `vm-instance-${vm}`, '--ignore-not-found', '--wait=false']);
-    await s.until(bi(`машина ${vm} запускается на ${DRAIN_NODE}`, `the machine ${vm} starts on ${DRAIN_NODE}`), async () => { const st = await where(); return st?.phase === 'Running' && st.nodeName === DRAIN_NODE; }, 600_000);
-  } finally {
-    for (const n of OTHERS) await s.kubectl(['uncordon', n]);
-  }
-}
-
-/** The machine left srv2 by an evacuation (a drain), runs elsewhere and never stopped. */
-export const evacuated = (c: CozyFacts, ns: string, vm: string) => {
-  const v = (c.vms ?? []).find((x) => x.ns === ns && x.name === vm);
-  return (c.migrations ?? []).some((m) => m.ns === ns && m.vmi === `vm-instance-${vm}` && m.origin === 'evacuation' && m.phase === 'Succeeded') && !!v && v.ready && v.node !== DRAIN_NODE && !v.interrupted;
-};
-
-export function drainTask(id: string, tenant: string, vm: string): C2ExamTask {
-  const ns = `${VELLUM}-${tenant}`;
-  // stand-luks-2026-12-24/05: 12Gi holds one launcher pod of u1.large (8Gi) and not a second one, so the evacuation waits on the quota.
-  const quota = { cpu: '6', memory: '12Gi', storage: '60Gi' };
-  const memory = (c: CozyFacts) => quotaNumber('memory', (c.tenantTree ?? []).find((t) => t.namespace === ns)?.quota.memory ?? quota.memory);
-  const task = real(id, 13, 'fleet', bi(
-    `Администратор серверов просит освободить узел \`${DRAIN_NODE}\` для замены памяти. На нём работает машина \`${vm}\` тенанта \`${tenant}\`, и клиент не должен заметить переезда. Освободите узел, не перезапуская машину, а когда администратор сообщит, что работы закончены, верните узел в работу. Если переезду что-то помешает, найдите причину и устраните её в пределах пула тенанта \`vellum\`.`,
-    `The server administrator asks to free the node \`${DRAIN_NODE}\` to replace its memory. The machine \`${vm}\` of the tenant \`${tenant}\` runs on it, and the customer must not notice the move. Free the node without restarting the machine, and when the administrator reports that the work is done, put the node back into service. If something holds the move, find the cause and remove it within the pool of the tenant \`vellum\`.`,
-  ), ['cozy.live-migration', 'cozy.migration-headroom', 'cozy.eviction-interceptor'], [
-    goal('moved', bi(`Машина \`${vm}\` переехала с \`${DRAIN_NODE}\` живой миграцией и не перезапускалась`, `The machine \`${vm}\` moved off \`${DRAIN_NODE}\` by live migration and did not restart`), (c) => evacuated(c, ns, vm), [
-      { if: (c) => !!(c.vms ?? []).find((x) => x.ns === ns && x.name === vm)?.interrupted, say: bi('Машина перезапускалась. Так бывает, когда под virt-launcher удаляют или узел освобождают в обход вытеснения: без остановки машину переносит только вытеснение, которое KubeVirt превращает в миграцию.', 'The machine restarted. This happens when the virt-launcher pod is deleted or the node is freed bypassing eviction: only an eviction, which KubeVirt turns into a migration, moves a machine without stopping it.') },
-      { if: (c) => (c.migrations ?? []).some((m) => m.ns === ns && m.conditions.includes('migrationRejectedByResourceQuota')) && memory(c) <= quotaNumber('memory', quota.memory), say: bi('Миграция ждёт: второму поду virt-launcher не хватает квоты памяти тенанта.', 'The migration waits: the second virt-launcher pod lacks the tenant’s memory quota.') },
-    ]),
-    goal('back', bi(`Узел \`${DRAIN_NODE}\` снова принимает поды`, `The node \`${DRAIN_NODE}\` takes pods again`), (c) => evacuated(c, ns, vm) && c.nodes.find((n) => n.name === DRAIN_NODE)?.unschedulable === false),
-  ], { apart: [ns, 'node-drain'] });
-  return {
-    task,
-    prep: {
-      prepare: [tenantYaml(VELLUM, tenant, quotaBody(quota.cpu, quota.memory, quota.storage)), cirrosDisk(ns, vm)],
-      async setup(s) { if (!s.reached.includes('moved')) await machineOnNode(s, ns, vm, 'u1.large'); },
-    },
-  };
-}
-
-// ── tickets (8 + 8) ──
-
-/**
- * Rows the exam draws: not 1 and 9 (they need Keycloak before the package fault), not 6 (the restore pool's ground).
- * Row 8 runs a tenant cluster, whose machines a drain of srv2 would move too, so it stays apart from both fleet tasks;
- * row 10 edits the platform's package lists, as both catalog tasks do (tag cozy-system).
- */
-export const EXAM_TICKET_ROWS = [2, 3, 4, 5, 7, 8, 10];
+// ── tickets (8 + 8, beyond the course) ──
 
 export function ticketTasks(): C2ExamTask[] {
-  return EXAM_TICKETS.filter((d) => EXAM_TICKET_ROWS.includes(d.row)).map((d) => ({
-    task: ticketTask(d, 8, { apart: [`row:${d.row}`, ...d.touches, ...(d.row === 8 ? ['tenant-cluster', 'node-drain'] : [])] }),
+  return BEYOND_TICKETS.map((d) => ({
+    task: ticketTask(d, 8, { beyond: true, apart: [`row:${d.row}`, ...d.touches] }),
     prep: { prepare: d.prepare.prepare, files: d.files, setup: d.prepare.setup },
   }));
 }
 
 // ── the variants ──
 
+const person = (user: string, domain: string, level: OnboardPerson['level'], inChild: boolean, role: Bi): OnboardPerson => ({ user, email: `${user}@${domain}`, level, inChild, role });
+
 export const EXAM_PRACTICE: C2ExamTask[] = [
   onboardTask({
     id: 'onboard-kestrel', tenant: 'kestrel', title: bi('нового клиента Kestrel', 'the new customer Kestrel'), cpu: '8', child: 'qa', childCpu: '2',
     people: [
-      { user: 'anna', email: 'anna@kestrel.example.net', level: 'admin', inChild: false, role: bi('администратор клиента', 'the customer’s administrator') },
-      { user: 'boris', email: 'boris@kestrel.example.net', level: 'use', inChild: false, role: bi('разработчик клиента', 'the customer’s developer') },
-      { user: 'sven', email: 'sven@kestrel.example.net', level: 'view', inChild: true, role: bi('тестировщик, которому нужно только смотреть', 'a tester who only needs to look') },
+      person('anna', 'kestrel.example.net', 'admin', false, bi('администратор клиента', 'the customer’s administrator')),
+      person('boris', 'kestrel.example.net', 'use', false, bi('разработчик клиента', 'the customer’s developer')),
+      person('sven', 'kestrel.example.net', 'view', true, bi('тестировщик, которому нужно только смотреть', 'a tester who only needs to look')),
     ],
   }),
   onboardTask({
     id: 'onboard-depot', tenant: 'depot', title: bi('команду «Склад»', 'the Depot team'), cpu: '6', child: 'night', childCpu: '2',
     people: [
-      { user: 'lina', email: 'lina@vellum.example.org', level: 'admin', inChild: false, role: bi('руководитель команды', 'the team lead') },
-      { user: 'omar', email: 'omar@vellum.example.org', level: 'use', inChild: true, role: bi('инженер ночной смены', 'a night-shift engineer') },
-      { user: 'petra', email: 'petra@vellum.example.org', level: 'view', inChild: false, role: bi('аудитор', 'an auditor') },
+      person('lina', 'vellum.example.org', 'admin', false, bi('руководитель команды', 'the team lead')),
+      person('omar', 'vellum.example.org', 'use', true, bi('инженер ночной смены', 'a night-shift engineer')),
+      person('petra', 'vellum.example.org', 'view', false, bi('аудитор', 'an auditor')),
     ],
   }),
-  packageTask('package-signin', bi(
-    'Платформенная команда включила вход через Keycloak (`authentication.oidc.enabled` в пакете `cozystack.cozystack-platform`), но через четверть часа люди по-прежнему не могут войти, а многие HelmRelease платформы не готовы. Найдите, с какого HelmRelease начинается цепочка ожидания и почему он не готов, устраните причину и дождитесь, пока все HelmRelease платформы станут готовы. Пока это не сделано, новые тома не создаются, поэтому начните экзамен с этой задачи.',
-    'The platform team turned on sign-in through Keycloak (`authentication.oidc.enabled` in the package `cozystack.cozystack-platform`), but a quarter of an hour later people still cannot sign in, and many HelmReleases of the platform are not ready. Find which HelmRelease the waiting chain starts with and why it is not ready, remove the cause and wait until every HelmRelease of the platform is ready. Until this is done no new volumes are created, so start the exam with this task.',
-  )),
-  packageTask('package-restart', bi(
-    'После того как на платформе включили вход через Keycloak, дежурный коллега увидел, что `cozystack-api` и `cozystack-controller` не готовы, перезапустил их и передал вам смену со словами «API-сервер платформы висит». Проверьте, прав ли он: найдите HelmRelease, с которого начинается цепочка ожидания, и причину, по которой он не готов, устраните её и дождитесь, пока все HelmRelease платформы станут готовы. Пока это не сделано, новые тома не создаются, поэтому начните экзамен с этой задачи.',
-    'After sign-in through Keycloak was turned on for the platform, the colleague on duty saw that `cozystack-api` and `cozystack-controller` were not ready, restarted them and handed the shift over to you, saying that the platform’s API server was hanging. Check whether he is right: find the HelmRelease the waiting chain starts with and the reason it is not ready, remove that reason and wait until every HelmRelease of the platform is ready. Until this is done no new volumes are created, so start the exam with this task.',
-  )),
-  restoreTask('restore-receipts', 'billing', 'receipts', bi('Бухгалтерия «Веллума»', 'Vellum’s accounting')),
-  restoreTask('restore-cases', 'support', 'cases', bi('Служба поддержки «Веллума»', 'Vellum’s support desk')),
-  catalogOffTask('catalog-clickhouse', 'cozystack.clickhouse-application', 'ClickHouse', bi('Платформенная команда решила больше не предлагать клиентам ClickHouse: заказов этого вида нет, а сопровождать его некому.', 'The platform team decided to stop offering ClickHouse to customers: there are no orders of this kind, and nobody is left to look after it.')),
-  catalogImageTask('catalog-alpine', 'studio', 'base', bi('Команда «Студия»', 'The Studio team')),
-  upgradeTask('fleet-upgrade-maps', 'atlas', 'maps', bi('Клиент Atlas', 'The customer Atlas')),
-  drainTask('fleet-drain-router', 'harbor', 'router'),
+  onboardTask({
+    id: 'onboard-orbit', tenant: 'orbit', title: bi('нового клиента Orbit', 'the new customer Orbit'), cpu: '4', child: 'stage', childCpu: '2',
+    people: [
+      person('mira', 'orbit.example.com', 'use', false, bi('разработчица клиента', 'the customer’s developer')),
+      person('tomas', 'orbit.example.com', 'admin', true, bi('инженер, который ведёт предпродакшен клиента', 'the engineer who runs the customer’s staging')),
+      person('ines', 'orbit.example.com', 'view', true, bi('менеджер, которой нужно только смотреть на предпродакшен', 'a manager who only needs to look at staging')),
+    ],
+  }),
+  truststoreTask({ id: 'package-truststore', configMap: 'vellum-corp-ca', file: 'vellum-corp-ca.crt' }),
+  deletedDependencyTask({ id: 'package-deleted-dep', dep: 'cozystack.rabbitmq-operator', dependent: 'cozystack.rabbitmq-application' }),
+  variantTask({ id: 'package-variant', pkg: 'cozystack.kubevirt-cdi', wrong: 'linstor', right: 'default' }),
+  copyRestoreTask({ id: 'restore-copy-receipts', tenant: 'billing', app: 'receipts', copy: 'receipts-check', who: bi('Бухгалтерия «Веллума»', 'Vellum’s accounting'), why: bi('Аудиторы просят показать им вчерашние чеки такими, какими они были в копии.', 'The auditors ask to see yesterday’s receipts as they were in the backup.') }),
+  copyRestoreTask({ id: 'restore-copy-ledger', tenant: 'payments', app: 'ledger', copy: 'ledger-load', size: '5Gi', who: bi('Команда платежей «Веллума»', 'Vellum’s payments team'), why: bi('Мы готовим нагрузочный тест и будем дописывать в копию много данных.', 'We are preparing a load test and will write a lot of data into the copy.') }),
+  majorRestoreTask({ id: 'restore-major-cases', tenant: 'support', app: 'cases', wrong: 'v17', who: bi('Служба поддержки «Веллума»', 'Vellum’s support desk') }),
+  instanceTypeTask({ id: 'catalog-type-render', tenant: 'render', vm: 'encoder', type: 'render.c4', cpu: 4, memory: '8Gi', who: bi('Команда видеосервиса «Веллума»', 'Vellum’s video team') }),
+  instanceTypeTask({ id: 'catalog-type-lab', tenant: 'research', vm: 'notebook', type: 'notebook.c3', cpu: 3, memory: '6Gi', who: bi('Исследовательская группа «Веллума»', 'Vellum’s research group') }),
+  instanceTypeTask({ id: 'catalog-type-batch', tenant: 'batch', vm: 'worker', type: 'batch.c2', cpu: 2, memory: '6Gi', who: bi('Команда ночной обработки «Веллума»', 'Vellum’s batch team') }),
+  drainTask({ id: 'fleet-drain-router', tenant: 'harbor', vm: 'router', type: 'u1.large', obstacle: 'memory' }),
+  drainTask({ id: 'fleet-drain-gateway', tenant: 'foundry', vm: 'gateway', type: 'u1.medium', obstacle: 'pods' }),
+  drainTask({ id: 'fleet-drain-proxy', tenant: 'atlas', vm: 'proxy', type: 'u1.medium', obstacle: 'cordon' }),
   ...ticketTasks(),
 ];
 
@@ -436,3 +664,6 @@ export function examPrep(ids: string[]): { prepare: (string | PrepareStep)[]; fi
     async setup(s) { for (const x of ordered) await x.prep.setup?.(s); },
   };
 }
+
+/** Typed `kubectl` calls that read a resource of `types` (for the tickets of beyond.ts). */
+export const readsAny = (c: CozyFacts, types: string[]) => c.typed.some((x) => kubectlCalls(x.line).some((k) => readsResource(k, types)));
