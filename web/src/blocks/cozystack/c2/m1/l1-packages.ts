@@ -27,7 +27,7 @@ export const PACKAGES_QUIZ: QuizItem[] = [
     options(
       [bi('Это вариант `oidc` из PackageSource, в котором к движку добавлен `keycloak-configure`, а движок ждёт пакеты Keycloak', 'The `oidc` variant of the PackageSource, which adds `keycloak-configure` and makes the engine wait for the Keycloak packages'), bi('Вариант выбирает набор компонентов и зависимостей, описанный в PackageSource. У варианта `default` пять компонентов, у `oidc` шесть, поэтому в строке написано про шесть HelmRelease.', 'The variant picks a set of components and dependencies described in the PackageSource. The `default` variant has five components and `oidc` has six, which is why the line speaks of six HelmReleases.')],
       [bi('Так называется версия движка, которую оператор поставил вместе с платформой', 'It is the name of the engine version the operator installed along with the platform'), bi('Версию в объекте Package не задают, потому что её определяет версия самой платформы. Поле VARIANT называет вариант из PackageSource.', 'A Package does not set a version: the platform’s own version decides it. The VARIANT field names a variant of the PackageSource.')],
-      [bi('Так называется пространство имён, в которое оператор пакетов поставил компоненты движка', 'It is the name of the namespace the package operator installed the engine’s components into'), bi('Пакет — объект уровня кластера, у него нет пространства имён. Где ставить каждый компонент, пишет PackageSource, и у движка это `cozy-system` и `cozy-dashboard`.', 'A Package is a cluster-level object with no namespace. The PackageSource says where to install each component, and for the engine that is `cozy-system` and `cozy-dashboard`.')],
+      [bi('Так называется пространство имён, в которое оператор пакетов поставил компоненты движка', 'It is the name of the namespace the package operator installed the engine’s components into'), bi('Пакет — объект уровня кластера, у него нет пространства имён. Где ставить каждый компонент, пишет PackageSource, и у движка в варианте `oidc` это `cozy-system`, `cozy-dashboard` и `cozy-keycloak`.', 'A Package is a cluster-level object with no namespace. The PackageSource says where to install each component, and for the engine in the `oidc` variant that is `cozy-system`, `cozy-dashboard` and `cozy-keycloak`.')],
     ),
     ['cozy.package', 'cozy.variant', 'cozy.package-source'],
   ),
@@ -47,18 +47,20 @@ export const PACKAGES_QUIZ: QuizItem[] = [
     options(
       [bi('Helm не удалит такой пакет, когда перестанет им управлять, и объект останется на месте', 'Helm does not delete such a package when it stops managing it, and the object stays in place'), bi('Аннотация запрещает Helm удалять объект при обновлении или удалении релиза. Поэтому пакет, который убрали из набора, продолжает работать, пока его не удалят руками, и об этом подробно рассказывает модуль о каталоге.', 'The annotation forbids Helm to delete the object on an upgrade or an uninstall of the release. So a package taken out of the set keeps running until someone deletes it by hand, which the module on the catalog covers in detail.')],
       [bi('Пакет нельзя удалить командой `kubectl delete`, пока на нём стоит эта аннотация', 'The package cannot be deleted with `kubectl delete` while the annotation is on it'), bi('Аннотация действует только на Helm. Удаление руками она не запрещает, для этого у платформы есть отдельная защита от удаления.', 'The annotation acts on Helm only. It does not forbid a deletion by hand; the platform has a separate deletion guard for that.')],
-      [bi('Значения пакета нельзя менять после установки, потому что Helm их больше не обновляет', 'The package’s values cannot be changed after the install, since Helm no longer updates them'), bi('Значения меняют и после установки: оператор пакетов заново создаёт HelmRelease компонентов с новыми значениями.', 'Values can be changed after the install: the package operator recreates the components’ HelmReleases with the new values.')],
+      [bi('Значения пакета нельзя менять после установки, потому что Helm их больше не обновляет', 'The package’s values cannot be changed after the install, since Helm no longer updates them'), bi('Значения меняют и после установки: оператор пакетов обновляет HelmRelease компонентов новыми значениями.', 'Values can be changed after the install: the package operator updates the components’ HelmReleases with the new values.')],
     ),
     ['cozy.platform-package', 'cozy.package'],
   ),
 ];
 
 /** transcripts/01-platform-overview.txt, cut to the lines the lesson reads. */
-const PACKAGES = `$ kubectl get packagesources.cozystack.io | head -4
+const PACKAGES = `$ kubectl get packagesources.cozystack.io
 NAME                                        VARIANTS              READY   STATUS
 cozystack.address-controller                default               True    reconciliation succeeded, generated 1 artifact(s)
 cozystack.backup-controller                 default               True    reconciliation succeeded, generated 1 artifact(s)
+…
 cozystack.capi-provider-bootstrap-kubeadm   default,kubevirt      True    reconciliation succeeded, generated 2 artifact(s)
+…
 
 $ kubectl get packages.cozystack.io
 NAME                                        VARIANT          READY   STATUS
@@ -159,8 +161,8 @@ export const packages: Lesson = {
   sections: [
     text(
       'hook',
-      'Утром команда «Аналитика» пишет, что в консоли пропал Postgres, а вчера он был. Платформенная команда «Веллума», в которой вы теперь работаете, первым делом спрашивает не у команды, а у самой платформы: какие части Cozystack на ней стоят, в каком варианте и в каком они состоянии. Ответ на этот вопрос даёт одна команда `kubectl get packages`, и этот модуль учит читать её вывод так, как читает его оператор платформы.',
-      'In the morning the Analytics team writes that Postgres has disappeared from the console, although it was there yesterday. The platform team of Vellum, where you now work, first asks the platform itself rather than the team: which parts of Cozystack are installed, in which variant and in what state. A single command, `kubectl get packages`, answers that question, and this module teaches you to read its output the way a platform operator reads it.',
+      'Утром команда «Заказы» пишет, что в консоли пропал Postgres, а вчера он был. Платформенная команда «Веллума», в которой вы теперь работаете, первым делом спрашивает не у команды, а у самой платформы: какие части Cozystack на ней стоят, в каком варианте и в каком они состоянии. Ответ на этот вопрос даёт одна команда `kubectl get packages`, и этот модуль учит читать её вывод так, как читает его оператор платформы.',
+      'In the morning the Orders team writes that Postgres has disappeared from the console, although it was there yesterday. The platform team of Vellum, where you now work, first asks the platform itself rather than the team: which parts of Cozystack are installed, in which variant and in what state. A single command, `kubectl get packages`, answers that question, and this module teaches you to read its output the way a platform operator reads it.',
       'hook',
     ),
     text(

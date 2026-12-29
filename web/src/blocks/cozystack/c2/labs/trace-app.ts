@@ -41,14 +41,14 @@ const PACKAGE = field('c2-trace-package', bi('Какой пакет ставит
   placeholder: 'cozystack.…',
   accept: (v) => v.replace(/^packages?\.cozystack\.io\//, '').replace(/^package\//, '') === 'cozystack.postgres-operator',
   right: bi('Пакет `cozystack.postgres-operator` оператор `cozystack-operator` превратил в HelmRelease `postgres-operator` в пространстве имён `cozy-postgres-operator`.', 'The `cozystack-operator` turned the package `cozystack.postgres-operator` into the HelmRelease `postgres-operator` in the namespace `cozy-postgres-operator`.'),
-  wrong: bi('Выведите пакеты командой `kubectl get packages` и найдите тот, в имени которого есть оператор Postgres. Имя пакета начинается с `cozystack.`.', 'List the packages with `kubectl get packages` and find the one whose name mentions the Postgres operator. A package name starts with `cozystack.`.'),
+  wrong: bi('Ищите среди объектов Package платформы тот, в имени которого назван оператор Postgres. Имя пакета начинается с `cozystack.`.', 'Look among the platform’s Package objects for the one whose name names the Postgres operator. A package name starts with `cozystack.`.'),
 });
 
 const PRIMARY = field('c2-trace-primary', bi('Как называется под основного экземпляра базы orders?', 'What is the name of the pod of the primary instance of orders?'), {
   placeholder: 'postgres-orders-…',
   accept: (v, f) => !!primary(f) && v.replace(/^pod\//, '') === primary(f),
   right: (f) => bi(`Сейчас основной экземпляр — \`${primary(f)}\`, второй под держит реплику. Основной может смениться при переключении, поэтому его каждый раз читают из столбца PRIMARY.`, `The primary instance is \`${primary(f)}\` now; the other pod holds a replica. The primary can change on a switchover, so it is read from the PRIMARY column every time.`),
-  wrong: bi('Под основного экземпляра называет столбец PRIMARY объекта Cluster оператора CloudNativePG в пространстве имён `tenant-vellum-orders`: `kubectl get clusters.postgresql.cnpg.io -n tenant-vellum-orders`.', 'The PRIMARY column of the CloudNativePG Cluster object in the namespace `tenant-vellum-orders` names the primary pod: `kubectl get clusters.postgresql.cnpg.io -n tenant-vellum-orders`.'),
+  wrong: bi('Под основного экземпляра называет столбец PRIMARY объекта Cluster оператора CloudNativePG в пространстве имён `tenant-vellum-orders`.', 'The PRIMARY column of the CloudNativePG Cluster object in the namespace `tenant-vellum-orders` names the primary instance’s pod.'),
 });
 
 export const traceApp: CozyLab = {

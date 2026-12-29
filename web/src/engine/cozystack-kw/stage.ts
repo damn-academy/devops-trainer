@@ -17,6 +17,7 @@ import { clear, h } from '../../core/dom';
 import { bi, t } from '../../core/i18n';
 import type { Stage } from '../workshop/types';
 import type { CozyFacts, CozyLab, CozyStepFacts, IdentityId } from './lab-types';
+import { LAB_FIELDS_KEY } from './lab-types';
 import type { CozystackTab, Identity } from './platform';
 import type { Recorder } from './record';
 import { prepareLab, type LaidOut } from './prepare';
@@ -110,6 +111,7 @@ export async function resetPlatform(scope: PlatformScope = 'course', reopen?: st
   else if (scope !== null) await indexedDBStore(scope).clear();
   // Without it the reload left the learner at the bottom of the lesson with the lab closed,
   // and the clean start looked like a hang (final pass, 18.12.2026).
+  try { localStorage.removeItem(LAB_FIELDS_KEY); } catch { /* private mode: nothing was kept */ }
   if (reopen) try { sessionStorage.setItem(REOPEN_KEY, reopen); } catch { /* private mode: the card stays closed */ }
   location.reload();
 }

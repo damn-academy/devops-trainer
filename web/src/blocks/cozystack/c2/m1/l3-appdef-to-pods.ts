@@ -89,10 +89,11 @@ $ kubectl get clusters.postgresql.cnpg.io -n tenant-academy
 NAME              AGE     INSTANCES   READY   STATUS                     PRIMARY
 postgres-orders   2m29s   2           2       Cluster in healthy state   postgres-orders-1
 
-$ kubectl get pods -n tenant-academy -l cnpg.io/cluster=postgres-orders
-NAME                READY   STATUS    RESTARTS   AGE
-postgres-orders-1   1/1     Running   0          115s
-postgres-orders-2   1/1     Running   0          55s`;
+$ kubectl get pods -n tenant-academy
+NAME                                     READY   STATUS      RESTARTS   AGE
+postgres-orders-1                        1/1     Running     0          115s
+postgres-orders-2                        1/1     Running     0          55s
+postgres-orders-collation-repair-2c4tp   0/1     Completed   0          11s`;
 
 export const appdefToPods: Lesson = {
   id: `${BLOCK}.appdef-to-pods`,
@@ -111,8 +112,8 @@ export const appdefToPods: Lesson = {
   sections: [
     text(
       'hook',
-      'Обращение команды «Аналитика» о пропавшем Postgres оператор начнёт разбирать с того, что пройдёт путь одного заказа: от описания вида в каталоге до пода базы. Каждое звено этого пути создаёт следующее, и неисправность прячется в том звене, где цепочка оборвалась. Путь вы уже видели со стороны команды: в [уроке о пути заказа](' + c0Link('order-path') + ') курса «Основы Cozystack» заказ шёл от консоли через cozystack-api и HelmRelease к оператору. Теперь тот же путь виден со стороны платформы, со всеми объектами, которых команда не видит.',
-      'The platform operator will start the Analytics team’s ticket about the missing Postgres by walking the path of one order: from the kind’s description in the catalog to the database’s pod. Each link of this path creates the next one, and the fault hides in the link where the chain broke. You have already seen the path from the team’s side: in [the lesson on the order path](' + c0Link('order-path') + ') of the course Cozystack Fundamentals an order went from the console through cozystack-api and a HelmRelease to the operator. Now the same path shows from the platform’s side, with all the objects the team does not see.',
+      'Обращение команды «Заказы» о пропавшем Postgres оператор начнёт разбирать с того, что пройдёт путь одного заказа: от описания вида в каталоге до пода базы. Каждое звено этого пути создаёт следующее, и неисправность прячется в том звене, где цепочка оборвалась. Путь вы уже видели со стороны команды: в [уроке о пути заказа](' + c0Link('order-path') + ') курса «Основы Cozystack» заказ шёл от консоли через cozystack-api и HelmRelease к оператору. Теперь тот же путь виден со стороны платформы, со всеми объектами, которых команда не видит.',
+      'The platform operator will start the Orders team’s ticket about the missing Postgres by walking the path of one order: from the kind’s description in the catalog to the database’s pod. Each link of this path creates the next one, and the fault hides in the link where the chain broke. You have already seen the path from the team’s side: in [the lesson on the order path](' + c0Link('order-path') + ') of the course Cozystack Fundamentals an order went from the console through cozystack-api and a HelmRelease to the operator. Now the same path shows from the platform’s side, with all the objects the team does not see.',
       'hook',
     ),
     text(

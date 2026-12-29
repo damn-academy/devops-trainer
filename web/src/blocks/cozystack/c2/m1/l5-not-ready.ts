@@ -85,10 +85,17 @@ Warning   Unhealthy          keycloak-0                   Startup probe failed: 
 Warning   BackOff            keycloak-0                   Back-off restarting failed container keycloak in pod keycloak-0_cozy-keycloak(416db145-261d-4a9a-8d4d-4a70c2f0cff5)`;
 
 /** stand-c2-2026-12-24/06, after the fix. */
-const AFTER = `$ kubectl get pvc -n cozy-keycloak
-NAME            STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS
-keycloak-db-1   Bound    pvc-52b417bf-c1c0-49ad-b226-3e5759c60804   20Gi       RWO            local
-keycloak-db-2   Bound    pvc-b2c91ef1-c0cf-41f4-bdb3-5f34637fa81d   20Gi       RWO            local
+const AFTER = `$ kubectl get pvc,pods -n cozy-keycloak
+NAME                                  STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
+persistentvolumeclaim/keycloak-db-1   Bound    pvc-52b417bf-c1c0-49ad-b226-3e5759c60804   20Gi       RWO            local          <unset>                 14m
+persistentvolumeclaim/keycloak-db-2   Bound    pvc-b2c91ef1-c0cf-41f4-bdb3-5f34637fa81d   20Gi       RWO            local          <unset>                 7m20s
+
+NAME                                     READY   STATUS    RESTARTS        AGE
+pod/keycloak-0                           1/1     Running   6 (9m43s ago)   14m
+pod/keycloak-1                           1/1     Running   6 (10m ago)     14m
+pod/keycloak-db-1                        1/1     Running   0               7m34s
+pod/keycloak-db-2                        1/1     Running   0               6m15s
+pod/keycloak-operator-7d45b89c76-z2jbn   1/1     Running   0               5m24s
 
 $ kubectl get hr -A --no-headers | awk '{print $4}' | sort | uniq -c   # at 18:53 UTC
       1 False
@@ -99,8 +106,8 @@ export const notReady: Lesson = {
   block: BLOCK,
   title: bi('Как найти корень цепочки, когда пакет не готов', 'When a package is not ready: finding the root of the chain'),
   summary: bi(
-    'Ожидание бывает на двух уровнях: пакет с причиной `DependenciesNotReady` ещё не создал HelmRelease, а HelmRelease с сообщением `dependency … is not ready` создан и ждёт. Корень цепочки — единственный HelmRelease с сообщением о собственной ошибке, и чинят его, а не тех, кто его ждёт. Поле `ignoreDependencies` ожидание убирает, но корень не чинит.',
-    'Waiting happens on two levels: a package with reason `DependenciesNotReady` has not created its HelmReleases yet, while a HelmRelease with the message `dependency … is not ready` exists and waits. The root of the chain is the one HelmRelease with a message about its own error, and it is the root you repair, not those who wait for it. The `ignoreDependencies` field removes the wait but does not repair the root.',
+    'Ожидание бывает на двух уровнях: пакет с причиной `DependenciesNotReady` ещё не создал HelmRelease, а HelmRelease с сообщением `dependency … is not ready` создан и ждёт. Каждый HelmRelease с сообщением о собственной ошибке — отдельный корень, и чинят корни, а не тех, кто их ждёт, повторяя `kubectl get hr -A | grep -v True`, пока список не опустеет. Поле `ignoreDependencies` ожидание убирает, но корень не чинит.',
+    'Waiting happens on two levels: a package with reason `DependenciesNotReady` has not created its HelmReleases yet, while a HelmRelease with the message `dependency … is not ready` exists and waits. Every HelmRelease with a message about its own error is a separate root, and you repair the roots, not those who wait for them, repeating `kubectl get hr -A | grep -v True` until the list is empty. The `ignoreDependencies` field removes the wait but does not repair the root.',
   ),
   introduces: ['cozy.dependencies-not-ready'],
   uses: ['cozy.package', 'cozy.package-helmrelease', 'cozy.cozystack-operator', 'cozy.flux', 'cozy.cloudnative-pg', 'k8s.helm-release', 'k8s.events', 'k8s.pvc', 'k8s.storageclass'],
@@ -129,8 +136,8 @@ export const notReady: Lesson = {
     figure('snap2', SNAP2),
     text(
       'method',
-      'Корень цепочки находят так. В выводе выше почти каждая строка говорит «dependency … is not ready», а значит, этот HelmRelease сам исправен и только ждёт соседа. Если отбросить такие строки, остаются две. HelmRelease `observability-proxy` со статусом Unknown ещё ставится и об ошибке не сообщает. У HelmRelease `keycloak` сообщение о собственной ошибке, потому что его StatefulSet не поднялся. Это и есть корень, и к тому же выводу приводит обратный путь от любой строки: `cozystack-api` ждёт контроллер, контроллер ждёт `application-definition-crd`, а она ждёт Keycloak.',
-      'The root of a chain is found like this. In the output above almost every line says “dependency … is not ready”, which means that HelmRelease is fine in itself and only waits for a neighbour. Drop such lines, and two remain. The `observability-proxy` HelmRelease, with status Unknown, is still installing and reports no error. The `keycloak` HelmRelease has a message about its own error: its StatefulSet did not come up. This is the root, and the backward walk from any line leads to the same conclusion: `cozystack-api` waits for the controller, the controller waits for `application-definition-crd`, and that one waits for Keycloak.',
+      'Корень цепочки находят так. В выводе выше почти каждая строка говорит «dependency … is not ready», а значит, этот HelmRelease сам исправен и только ждёт соседа. Если отбросить такие строки, остаются две. HelmRelease `observability-proxy` со статусом Unknown ещё ставится и об ошибке не сообщает. У HelmRelease `keycloak` сообщение о собственной ошибке, потому что его StatefulSet не поднялся. На этом стенде корень был один, но после неудачной установки их бывает два или три, и корнем бывает и HelmRelease, у которого кончились попытки. Это и есть корень, и к тому же выводу приводит обратный путь от любой строки: `cozystack-api` ждёт контроллер, контроллер ждёт `application-definition-crd`, а она ждёт Keycloak.',
+      'The root of a chain is found like this. In the output above almost every line says “dependency … is not ready”, which means that HelmRelease is fine in itself and only waits for a neighbour. Drop such lines, and two remain. The `observability-proxy` HelmRelease, with status Unknown, is still installing and reports no error. The `keycloak` HelmRelease has a message about its own error: its StatefulSet did not come up. On this stand there was one root, but after a failed install there are often two or three, and a HelmRelease that ran out of retries can be a root too. This is the root, and the backward walk from any line leads to the same conclusion: `cozystack-api` waits for the controller, the controller waits for `application-definition-crd`, and that one waits for Keycloak.',
     ),
     quiz('check-root', 'cozy.q.c2-nr-root'),
     text(
@@ -141,8 +148,8 @@ export const notReady: Lesson = {
     figure('events', EVENTS),
     text(
       'fix',
-      'На стенде классы хранения создали позже, чем велит инструкция по установке, где это шаг 3, сразу после пакета платформы. Как только появились классы `local` (по умолчанию) и `replicated`, тома получили класс, Keycloak запустился, и примерно через восемь минут сто HelmRelease из ста одного были готовы. Последний, `vm-disk-rd`, ещё ждал CDI и встал следом. За минуту появились все двадцать восемь ApplicationDefinition. Чинить пришлось одну вещь, а остальные сорок с лишним HelmRelease встали сами, в порядке своих зависимостей.',
-      'On the stand the storage classes were created later than the install guide says, where this is step 3, right after the platform package. As soon as the classes `local` (default) and `replicated` appeared, the volumes got a class, Keycloak started, and about eight minutes later a hundred of the hundred and one HelmReleases were ready. The last one, `vm-disk-rd`, was still waiting for CDI and came up next. All twenty-eight ApplicationDefinitions appeared within a minute. One thing had to be repaired, and the other forty-odd HelmReleases came up by themselves, in the order of their dependencies.',
+      'На стенде классы хранения создали позже, чем велит инструкция по установке, где это шаг 3, сразу после пакета платформы. Как только появились классы `local` (по умолчанию) и `replicated`, тома получили класс, Keycloak запустился, и примерно через восемь минут сто HelmRelease из ста одного были готовы. Последний, `vm-disk-rd`, к концу записи ещё ждал CDI, поэтому из двадцати девяти HelmRelease `*-rd` готовы были двадцать восемь, и появились двадцать восемь ApplicationDefinition. Чинить пришлось одну вещь, а остальные сорок с лишним HelmRelease встали сами, в порядке своих зависимостей.',
+      'On the stand the storage classes were created later than the install guide says, where this is step 3, right after the platform package. As soon as the classes `local` (default) and `replicated` appeared, the volumes got a class, Keycloak started, and about eight minutes later a hundred of the hundred and one HelmReleases were ready. The last one, `vm-disk-rd`, was still waiting for CDI when the record ended, so twenty-eight of the twenty-nine `*-rd` HelmReleases were ready, and twenty-eight ApplicationDefinitions appeared. One thing had to be repaired, and the other forty-odd HelmReleases came up by themselves, in the order of their dependencies.',
     ),
     figure('after', AFTER),
     text(

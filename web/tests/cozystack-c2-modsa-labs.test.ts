@@ -128,3 +128,44 @@ describe('c2.catalog', () => {
     expect(gone.check(step({ ...c, catalog: { kinds: [], images: [], instanceTypes: [] }, bundles: { enabled: [], disabled: ['cozystack.nats-application'] }, packages: [] } as unknown as CozyFacts, []))).toBe(false);
   });
 });
+
+describe('МЕТ-12/1: the C2 level check', async () => {
+  const { C2_BLOCK, C2_MODULES, C2_QUIZ } = await import('../src/blocks/cozystack/c2');
+  const tasks = C2_BLOCK.placement ?? [];
+  it('offers Intermediate and Experienced with questions from every module, key ones among them', () => {
+    for (const level of ['intermediate', 'experienced'] as const) {
+      const mine = tasks.filter((t) => t.level === level);
+      expect(mine.length, level).toBeGreaterThanOrEqual(C2_MODULES.length);
+      for (let m = 1; m <= C2_MODULES.length; m++) expect(mine.some((t) => t.id.includes(`.m${m}`)), `${level} m${m}`).toBe(true);
+      expect(mine.some((t) => t.key), level).toBe(true);
+    }
+  });
+  it('gives placement items ids of their own and keeps their concepts', () => {
+    const ids = tasks.map((t) => (t.kind === 'quiz' ? t.item.id : t.id));
+    expect(new Set(ids).size).toBe(ids.length);
+    const lesson = new Set(C2_QUIZ.map((q) => q.id));
+    for (const t of tasks) {
+      if (t.kind !== 'quiz') continue;
+      expect(lesson.has(t.item.id), t.item.id).toBe(false);
+      expect(t.concepts.length, t.id).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('ПРА-9/2: answer fields survive a page reload', () => {
+  it('keeps a right answer in the page storage and reads it back in a fresh module', async () => {
+    const { vi } = await import('vitest');
+    const store = new Map<string, string>();
+    const ls = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v); }, removeItem: (k: string) => { store.delete(k); } };
+    vi.stubGlobal('localStorage', ls);
+    vi.resetModules();
+    const a = await import('../src/blocks/cozystack/c2/labs/field');
+    expect(a.submit('t-field', { accept: (v) => v === 'yes', right: { ru: '', en: '' }, wrong: { ru: '', en: '' } }, 'yes', null)).toBe(true);
+    vi.resetModules();
+    const b = await import('../src/blocks/cozystack/c2/labs/field');
+    expect(b.filledWith('t-field')).toBe('yes');
+    b.resetFields();
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+});

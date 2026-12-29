@@ -577,3 +577,6 @@ export interface ClientsFact {
   rabbitmq: Record<string, string[]>;
   buckets: Record<string, { key: string; size: number }[]>;
 }
+
+/** The storage key of the answers typed into the answer fields of lab steps (c2/labs/field.ts); a platform reset (stage.ts) forgets them with the platform. */
+export const LAB_FIELDS_KEY = 'ckl-fields';
