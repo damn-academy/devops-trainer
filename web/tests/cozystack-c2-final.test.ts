@@ -306,7 +306,8 @@ describe('the exam task checks', () => {
     c.identities = people.map(([u, g]) => ({ realm: 'cozy', username: u, enabled: true, groups: [g] }));
     c.accessChecks = people.map(([u], i) => ({ via: 'can-i' as const, user: `${u}@kestrel.example.net`, groups: [], verb: 'get', resource: 'pods', namespace: 'tenant-vellum-kestrel', allowed: false, who: 'platform-admin', at: i }));
     expect(goal('onboard-kestrel', 'checked').check.when(asFacts(c))).toBe(false);
-    c.accessChecks = people.map(([u, g], i) => ({ via: 'can-i' as const, user: u, groups: [g, 'system:authenticated'], verb: 'get', resource: 'pods', namespace: 'tenant-vellum-kestrel', allowed: true, who: 'platform-admin', at: i }));
+    // Acting as the person in the terminal: the user name the API server builds from the token, with the person's groups.
+    c.accessChecks = people.map(([u, g], i) => ({ via: 'can-i' as const, user: `https://keycloak.example.org/realms/cozy#${u}`, groups: [g, 'system:authenticated'], verb: 'get', resource: 'pods', namespace: 'tenant-vellum-kestrel', allowed: true, who: 'platform-admin', at: i }));
     expect(goal('onboard-kestrel', 'checked').check.when(asFacts(c))).toBe(true);
   });
 

@@ -291,7 +291,15 @@ describe.skipIf(!enabled || PART !== 'exam')('c2.exam', () => {
     for (const t of order) {
       h.log.push(`solve ${t.id}`);
       await SOLVE[t.id](h);
-      await h.until(`task ${t.id}`, async () => (await holds(t.id)) === 1, 1_800_000);
+      try {
+        await h.until(`task ${t.id}`, async () => (await holds(t.id)) === 1, 1_800_000);
+      } catch (e) {
+        // Say which goal is missing and what the facts it reads hold.
+        const f = await facts();
+        const c = (f as unknown as { cozy: Awaited<ReturnType<typeof h.facts>> }).cozy;
+        const goals = t.kind === 'real' ? t.real.goals!.map((g) => `${g.id}=${(g.check!.when as (x: Facts) => boolean)(f)}`) : [];
+        throw new Error(`${(e as Error).message}; goals ${goals.join(' ')}; accessChecks ${JSON.stringify(c.accessChecks ?? [])}; identities ${JSON.stringify(c.identities ?? [])}; tenants ${JSON.stringify(c.tenants.filter((x) => x.namespace.startsWith('tenant-vellum-')).map((x) => [x.namespace, x.ready, x.quotas]))}`);
+      }
       if (t.critical && t === order.filter((x) => x.critical).at(-1)) {
         const mid = await score();
         h.log.push(`critical done ${JSON.stringify(mid)}`);

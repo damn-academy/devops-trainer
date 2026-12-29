@@ -116,16 +116,17 @@ export interface OnboardPerson { user: string; email: string; level: 'admin' | '
 export interface OnboardNames { id: string; tenant: string; title: Bi; cpu: string; child: string; childCpu: string; people: OnboardPerson[] }
 
 /**
- * Whether `kubectl auth can-i` was asked as this person: their name (the
- * Keycloak username the API server takes from preferred_username) or e-mail
- * together with their group, by `--as` with `--as-group` or by acting as them
+ * Whether `kubectl auth can-i` was asked as this person: their name, their
+ * e-mail or the user name the API server builds from the token
+ * (`<issuer>#<name>`, keycloak.ts realmIdentities), together with their group, by `--as` with `--as-group` or by acting as them
  * in «Act as» (facts-c2.ts canIChecks). Without the group the API server knows
  * only system:authenticated and answers no for every level (kubernetes.io
  * «User impersonation»; golden 02 asks with `--as-group`), so such a question
  * does not check the person's rights (review round 29.12.2026, f5/2).
  */
 export const askedFor = (c: CozyFacts, p: { user: string; email: string }, group: string, scope: string) =>
-  (c.accessChecks ?? []).some((a) => a.via === 'can-i' && (a.user === p.user || a.user === p.email) && a.groups.includes(group) && inScope(a.namespace, scope));
+  (c.accessChecks ?? []).some((a) => a.via === 'can-i' && isPerson(a.user, p) && a.groups.includes(group) && inScope(a.namespace, scope));
+const isPerson = (user: string, p: { user: string; email: string }) => user === p.user || user === p.email || user.endsWith(`#${p.user}`);
 /**
  * Whether a question was asked where the answer says something about the
  * task: in the customer's tenant or one of its descendants. A question in
@@ -134,7 +135,7 @@ export const askedFor = (c: CozyFacts, p: { user: string; email: string }, group
  */
 const inScope = (ns: string, scope: string) => ns === scope || ns.startsWith(`${scope}-`);
 const askedWithoutGroup = (c: CozyFacts, p: { user: string; email: string }) =>
-  (c.accessChecks ?? []).some((a) => a.via === 'can-i' && (a.user === p.user || a.user === p.email) && !a.groups.some((g) => g.startsWith('tenant-')));
+  (c.accessChecks ?? []).some((a) => a.via === 'can-i' && isPerson(a.user, p) && !a.groups.some((g) => g.startsWith('tenant-')));
 
 /** A tenant's quota as asked: CPU, memory and storage (review round 29.12.2026, ЗАД-3/1). */
 const quotaIs = (q: Record<string, unknown> | undefined, cpu: number) =>
