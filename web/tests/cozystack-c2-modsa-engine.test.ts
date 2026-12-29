@@ -72,3 +72,11 @@ describe('ПРА-4/2: plan schedules with CRON_TZ, as robfig/cron v3 in the back
     expect(at('0 2 * *')).toBeUndefined();
   });
 });
+
+describe('ПРА-6/1 (rejected): the terminal splits words as bash does', async () => {
+  const { splitArgs } = await import('../src/engine/kube-wasm/loader');
+  it('drops an unquoted backslash before a dot, as bash does, and keeps it in single quotes', () => {
+    expect(splitArgs('kubectl get quota -o custom-columns=CPU:.spec.hard.limits\\.cpu')[4]).toBe('custom-columns=CPU:.spec.hard.limits.cpu');
+    expect(splitArgs("kubectl get quota -o 'custom-columns=CPU:.spec.hard.limits\\.cpu'")[4]).toBe('custom-columns=CPU:.spec.hard.limits\\.cpu');
+  });
+});

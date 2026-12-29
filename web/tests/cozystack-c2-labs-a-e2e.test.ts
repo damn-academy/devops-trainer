@@ -189,6 +189,8 @@ lab('c2.onboard-team', async (h) => {
     h.as(`kc:${user}`);
     expect((await h.run('kubectl auth can-i create postgreses.apps.cozystack.io -n tenant-vellum-analytics')).out.trim()).toBe(order);
     expect((await h.run('kubectl auth can-i create tenants.apps.cozystack.io -n tenant-vellum-analytics')).out.trim()).toBe('no');
+    // golden 02:68–79: can-i with --subresource=console answered no on every level, while the SubjectAccessReview below says true from use.
+    expect((await h.run('kubectl auth can-i get virtualmachineinstances.subresources.kubevirt.io --subresource=console -n tenant-vellum-analytics 2>/dev/null | head -1')).out.trim(), user).toBe('no');
     h.as('platform-admin');
     h.home.files['sar.yaml'] = h.home.files['sar.yaml'].replace(/user: \S+/, `user: ${user}`).replace(/tenant-vellum-analytics-\w+(?=,)/, `tenant-vellum-analytics-${level}`);
     expect((await h.run('kubectl create -f sar.yaml -o yaml')).out).toMatch(new RegExp(`allowed: ${console}\\b`));
