@@ -100,6 +100,14 @@ describe('orientation labs are solvable', () => {
     const r = evaluateCheck(tasks[1].check, await m2.facts());
     expect(r.pass).toBe(false);
     expect(r.say?.en).toMatch(/need not be typed/);
+    // a file name with a typo (report of 29.12.2026, typed on a phone without spaces) is named, not left unexplained
+    const m3 = await createSimMachine(setup);
+    await sh(m3, 'ping -c 3 shop.example', 'echo 198.51.100.20>shop-adress.txt');
+    const r3 = evaluateCheck(tasks[1].check, await m3.facts());
+    expect(r3.pass).toBe(false);
+    expect(r3.say?.ru).toMatch(/shop-address\.txt/);
+    await sh(m3, 'echo 198.51.100.20>shop-address.txt');
+    expect(evaluateCheck(tasks[1].check, await m3.facts()).pass).toBe(true);
   });
 
   it('requests', async () => {
