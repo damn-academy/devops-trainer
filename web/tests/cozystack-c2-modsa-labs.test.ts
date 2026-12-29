@@ -135,8 +135,10 @@ describe('МЕТ-12/1: the C2 level check', async () => {
   it('offers Intermediate and Experienced with questions from every module, key ones among them', () => {
     for (const level of ['intermediate', 'experienced'] as const) {
       const mine = tasks.filter((t) => t.level === level);
-      expect(mine.length, level).toBeGreaterThanOrEqual(C2_MODULES.length);
-      for (let m = 1; m <= C2_MODULES.length; m++) expect(mine.some((t) => t.id.includes(`.m${m}`)), `${level} m${m}`).toBe(true);
+      // Modules 1–11; the last course module is the final project without a module test.
+      const modules = C2_MODULES.length - 1;
+      expect(mine.length, level).toBeGreaterThanOrEqual(modules);
+      for (let m = 1; m <= modules; m++) expect(mine.some((t) => t.id.includes(`.m${m}`)), `${level} m${m}`).toBe(true);
       expect(mine.some((t) => t.key), level).toBe(true);
     }
   });
