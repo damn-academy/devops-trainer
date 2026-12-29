@@ -42,9 +42,9 @@ describe.skipIf(!enabled || PART !== 'capstone')('c2.capstone', () => {
     const lab = await h.start('c2.capstone');
     expect(C2_LABS['c2.capstone']).toBe(capstoneLab);
     expect(h.home.identity).toBe('platform-admin');
-    // The department's machine runs on srv2 and its cluster on v1.34.9 (golden 04).
+    // The department's machine runs on srv2; the cluster is the learner's to order (r05 ПРА-1/2).
     expect((await h.run(`kubectl get vmi -n ${LOGISTICS} -o wide`)).out).toMatch(/vm-instance-scanner\s+\S+\s+Running\s+\S+\s+srv2/);
-    expect((await h.run(`kubectl get kamajicontrolplane -n ${LOGISTICS}`)).out).toMatch(/kubernetes-routes\s.*v1\.34\.9/);
+    expect((await h.run(`kubectl get kubernetes -n ${LOGISTICS}`)).out).not.toMatch(/^routes\s/m);
 
     // 1. The tree; wrong path first: warehouse ordered in Vellum's namespace.
     const tenant = (ns: string, name: string, q: string) => `apiVersion: apps.cozystack.io/v1alpha1\nkind: Tenant\nmetadata:\n  name: ${name}\n  namespace: ${ns}\nspec:\n  resourceQuotas:\n${q}`;
@@ -64,6 +64,11 @@ describe.skipIf(!enabled || PART !== 'capstone')('c2.capstone', () => {
       expect((await groups(h, user, [group])).out).toContain(`keycloakrealmuser.v1.edp.epam.com/${user} patched`);
     }
     await h.reach(lab, 'placed', 120_000);
+    // A question in default answers no for everyone and does not count (r05 ПРА-5/5).
+    h.as('kc:irina');
+    expect((await h.run('kubectl auth can-i list pods -n default')).out.trim()).toBe('no');
+    h.as('platform-admin');
+    expect(await h.holds(lab, 'checked')).toBe(false);
     for (const [user, ns, answer] of [['irina', LOGISTICS, 'yes'], ['mark', `${LOGISTICS}-warehouse`, 'yes'], ['leo', LOGISTICS, 'no'], ['kemal', LOGISTICS, 'no']]) {
       h.as(`kc:${user}`);
       expect((await h.run(`kubectl auth can-i create postgreses.apps.cozystack.io -n ${ns}`)).out.trim(), user).toBe(answer);
@@ -87,8 +92,18 @@ describe.skipIf(!enabled || PART !== 'capstone')('c2.capstone', () => {
     h.home.files['first.yaml'] = `apiVersion: backups.cozystack.io/v1alpha1\nkind: BackupJob\nmetadata:\n  name: ledger-first\n  namespace: ${LOGISTICS}\nspec:\n  applicationRef:\n    apiGroup: apps.cozystack.io\n    kind: Postgres\n    name: ledger\n  backupClassName: cozy-default\n`;
     expect((await h.run('kubectl apply -f first.yaml')).code).toBe(0);
     await h.reach(lab, 'copy', 1_200_000);
+    // The test restore into a copy (workshop-2026-12-23/09): the empty ledger-check first, then the RestoreJob naming it.
+    h.home.files['check.yaml'] = `apiVersion: apps.cozystack.io/v1alpha1\nkind: Postgres\nmetadata:\n  name: ledger-check\n  namespace: ${LOGISTICS}\nspec:\n  replicas: 1\n  size: 2Gi\n`;
+    expect((await h.run('kubectl apply -f check.yaml')).code).toBe(0);
+    await h.until('ledger-check ready', async () => /^ledger-check\s+True/m.test((await h.run(`kubectl get postgres -n ${LOGISTICS}`)).out), 900_000);
+    h.home.files['check-restore.yaml'] = `apiVersion: backups.cozystack.io/v1alpha1\nkind: RestoreJob\nmetadata:\n  name: ledger-check\n  namespace: ${LOGISTICS}\nspec:\n  backupRef:\n    name: ledger-first\n  targetApplicationRef:\n    apiGroup: apps.cozystack.io\n    kind: Postgres\n    name: ledger-check\n`;
+    expect((await h.run('kubectl apply -f check-restore.yaml')).code).toBe(0);
+    await h.reach(lab, 'restored', 1_200_000);
 
-    // 5. The upgrade, control plane first (golden 04).
+    // 5. The cluster ordered on v1.34 (golden 04), then the upgrade, control plane first.
+    h.home.files['routes.yaml'] = `apiVersion: apps.cozystack.io/v1alpha1\nkind: Kubernetes\nmetadata:\n  name: routes\n  namespace: ${LOGISTICS}\nspec:\n  version: v1.34\n  controlPlane:\n    replicas: 2\n---\napiVersion: apps.cozystack.io/v1alpha1\nkind: KubernetesNodes\nmetadata:\n  name: routes-workers\n  namespace: ${LOGISTICS}\nspec:\n  cluster: routes\n  version: v1.34\n  minReplicas: 1\n  maxReplicas: 2\n  instanceType: u1.medium\n`;
+    expect((await h.run('kubectl apply -f routes.yaml')).code).toBe(0);
+    await h.reach(lab, 'ordered', 1_800_000);
     await h.run(`kubectl patch kubernetes -n ${LOGISTICS} routes --type merge -p '{"spec":{"version":"v1.35"}}'`);
     await h.until('the control plane on v1.35.6', async () => (await h.facts()).clusters?.find((x) => x.name === 'routes')?.versions?.controlPlane === 'v1.35.6', 900_000);
     await h.run(`kubectl patch kubernetesnodes -n ${LOGISTICS} routes-workers --type merge -p '{"spec":{"version":"v1.35"}}'`);

@@ -9,7 +9,7 @@ import { C2_BLOCK, C2_EXAMS, C2_MODULES } from '../src/blocks/cozystack/c2';
 import { C2_EXAM, EXAM_QUIZ, QUIZ_POOLS } from '../src/blocks/cozystack/c2/exam';
 import { FINAL_LESSONS, FINAL_QUIZ } from '../src/blocks/cozystack/c2/final';
 import { C2_LABS } from '../src/blocks/cozystack/c2/labs';
-import { LOGISTICS, NOTE_KEY, NOTE_SPEC, PEOPLE, capstoneLab, firstCopy, nightly, peopleChecked, peoplePlaced, treeBuilt } from '../src/blocks/cozystack/c2/labs/capstone';
+import { COPY, LOGISTICS, NOTE_KEY, NOTE_SPEC, PEOPLE, capstoneLab, clusterUp, firstCopy, nightly, peopleChecked, peoplePlaced, restoreChecked, treeBuilt } from '../src/blocks/cozystack/c2/labs/capstone';
 import { examLab } from '../src/blocks/cozystack/c2/labs/exam-lab';
 import { EXAM_PRACTICE, examPrep, KEYCLOAK_ON } from '../src/blocks/cozystack/c2/labs/exam-tasks';
 import { BEYOND_TICKETS } from '../src/blocks/cozystack/c2/labs/tickets/beyond';
@@ -220,6 +220,9 @@ describe('the capstone goals', () => {
     c.accessChecks = PEOPLE.map((p, i) => ({ via: 'can-i' as const, user: p.user, groups: [], verb: 'create', resource: 'postgreses', namespace: LOGISTICS, allowed: false, who: 'platform-admin', at: i }));
     // Asked as the person but without the group, the API server answers no at any level (f5/2).
     expect(peopleChecked(c)).toBe(false);
+    // With the group but in default, every answer is no and says nothing about the department (r05 ПРА-5/5).
+    c.accessChecks = PEOPLE.map((p, i) => ({ via: 'can-i' as const, user: p.user, groups: [p.group], verb: 'list', resource: 'pods', namespace: 'default', allowed: false, who: 'platform-admin', at: i }));
+    expect(peopleChecked(c)).toBe(false);
     c.accessChecks = PEOPLE.map((p, i) => ({ via: 'can-i' as const, user: p.user, groups: [p.group], verb: 'create', resource: 'postgreses', namespace: LOGISTICS, allowed: true, who: 'platform-admin', at: i }));
     expect(peopleChecked(c)).toBe(true);
     // The contractor in the department's group sees the whole department.
@@ -235,6 +238,20 @@ describe('the capstone goals', () => {
     expect(nightly(c)).toBe(true);
     c.backupJobs = [{ namespace: LOGISTICS, name: 'ledger-first', kind: 'Postgres', app: 'ledger', backupClassName: 'cozy-default', phase: 'Succeeded', plan: '' }];
     expect(firstCopy(c)).toBe(true);
+  });
+
+  it('wants the cluster ordered by the learner and a restore into the copy with the live database untouched (r05 ПРА-1/2)', () => {
+    expect(capstoneLab.prepare!.join('\n')).not.toContain('kind: Kubernetes\n');
+    const c = base();
+    expect(clusterUp(c)).toBe(false);
+    c.clusters = [{ name: 'routes', ns: LOGISTICS, versions: { app: 'v1.34', controlPlane: 'v1.34.9', controlPlaneReady: true, pools: [{ name: 'routes-workers', version: 'v1.34', machineDeployment: 'v1.34.9', ready: 1, replicas: 1 }] } }] as unknown as CozyFacts['clusters'];
+    expect(clusterUp(c)).toBe(true);
+    c.apps = [{ kind: 'Postgres', name: COPY, ns: LOGISTICS, ready: { status: 'True' }, spec: {}, deleting: false }] as unknown as CozyFacts['apps'];
+    c.sql = { [`${LOGISTICS}/postgres-${COPY}`]: { entries: 3 } };
+    c.restoreJobs = [{ namespace: LOGISTICS, name: 'check', backup: 'ledger-first', target: COPY, recoveryTime: '', phase: 'Succeeded' }];
+    expect(restoreChecked(c)).toBe(true);
+    c.restoreJobs.push({ namespace: LOGISTICS, name: 'over', backup: 'ledger-first', target: 'ledger', recoveryTime: '', phase: 'Succeeded' });
+    expect(restoreChecked(c)).toBe(false);
   });
 
   it('accepts the handover note only with every key point tied to its value', () => {

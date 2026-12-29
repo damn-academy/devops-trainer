@@ -124,8 +124,15 @@ export interface OnboardNames { id: string; tenant: string; title: Bi; cpu: stri
  * «User impersonation»; golden 02 asks with `--as-group`), so such a question
  * does not check the person's rights (review round 29.12.2026, f5/2).
  */
-export const askedFor = (c: CozyFacts, p: { user: string; email: string }, group: string) =>
-  (c.accessChecks ?? []).some((a) => a.via === 'can-i' && (a.user === p.user || a.user === p.email) && a.groups.includes(group));
+export const askedFor = (c: CozyFacts, p: { user: string; email: string }, group: string, scope: string) =>
+  (c.accessChecks ?? []).some((a) => a.via === 'can-i' && (a.user === p.user || a.user === p.email) && a.groups.includes(group) && inScope(a.namespace, scope));
+/**
+ * Whether a question was asked where the answer says something about the
+ * task: in the customer's tenant or one of its descendants. A question in
+ * `default` answers no for every person and checks nothing (review round
+ * 29.12.2026, r05 ПРА-5/5).
+ */
+const inScope = (ns: string, scope: string) => ns === scope || ns.startsWith(`${scope}-`);
 const askedWithoutGroup = (c: CozyFacts, p: { user: string; email: string }) =>
   (c.accessChecks ?? []).some((a) => a.via === 'can-i' && (a.user === p.user || a.user === p.email) && !a.groups.some((g) => g.startsWith('tenant-')));
 
@@ -159,8 +166,9 @@ export function onboardTask(n: OnboardNames): C2ExamTask {
     goal('people', bi('Каждый из трёх человек состоит ровно в одной группе своего уровня', 'Each of the three people is in exactly one group of their level'), placed, [
       { if: (c) => n.people.some((p) => groupsOf(c, p.user).some((g) => g !== group(p) && g.startsWith(VELLUM))), say: bi('Кто-то попал в группу не того уровня или не того тенанта. Группа тенанта действует и во всех его потомках, а уровень выше нужного даёт лишние права.', 'Someone is in a group of the wrong level or the wrong tenant. A tenant’s group holds in all its descendants too, and a level above the needed one gives extra rights.') },
     ]),
-    goal('checked', bi('Права каждого проверены вопросом `kubectl auth can-i` от его имени и с его группой', 'Each person’s rights are checked with `kubectl auth can-i` as that person and with their group'), (c) => placed(c) && n.people.every((p) => askedFor(c, p, group(p))), [
-      { if: (c) => n.people.some((p) => askedWithoutGroup(c, p) && !askedFor(c, p, group(p))), say: bi('Вопрос задан от имени человека, но без его группы. Группы приходят в токене Keycloak, а при подмене имени API-сервер знает только `system:authenticated` и отвечает `no` на любом уровне, поэтому такой ответ ничего не говорит о правах.', 'The question was asked as the person but without their group. Groups arrive in the Keycloak token, and under impersonation the API server knows only `system:authenticated` and answers `no` at any level, so such an answer says nothing about the rights.') },
+    goal('checked', bi('Права каждого проверены вопросом `kubectl auth can-i` от его имени и с его группой в тенантах клиента', 'Each person’s rights are checked with `kubectl auth can-i` as that person and with their group in the customer’s tenants'), (c) => placed(c) && n.people.every((p) => askedFor(c, p, group(p), ns)), [
+      { if: (c) => n.people.some((p) => askedFor(c, p, group(p), 'default') && !askedFor(c, p, group(p), ns)), say: bi('Вопрос задан в пространстве имён, где у человека нет прав ни на каком уровне, поэтому ответ ничего не говорит о его доступе. Спрашивайте в тенантах клиента.', 'The question was asked in a namespace where the person has no rights at any level, so the answer says nothing about their access. Ask in the customer’s tenants.') },
+      { if: (c) => n.people.some((p) => askedWithoutGroup(c, p) && !askedFor(c, p, group(p), ns)), say: bi('Вопрос задан от имени человека, но без его группы. Группы приходят в токене Keycloak, а при подмене имени API-сервер знает только `system:authenticated` и отвечает `no` на любом уровне, поэтому такой ответ ничего не говорит о правах.', 'The question was asked as the person but without their group. Groups arrive in the Keycloak token, and under impersonation the API server knows only `system:authenticated` and answers `no` at any level, so such an answer says nothing about the rights.') },
     ]),
   ], { critical: true, apart: [ns] });
   const users = n.people.map((p) => realmUser(p.user, p.email, [])).join('---\n');
@@ -544,37 +552,12 @@ export function drainTask(n: DrainNames): C2ExamTask {
   };
 }
 
-// ── the cluster of lab c2.cluster-upgrade, kept for the capstone ──
+// ── the upgrade check of lab c2.cluster-upgrade, used by the capstone ──
 
-const FROM = 'v1.34';
 const TO = 'v1.35';
 /** Golden 04: v1.34 → KamajiControlPlane v1.34.9, v1.35 → MachineDeployment v1.35.6. */
 const FROM_FULL = 'v1.34.9';
 const TO_FULL = 'v1.35.6';
-
-/** A tenant cluster and its node group, both on v1.34 (lab c2.cluster-upgrade). */
-export const clusterOrder = (ns: string, cluster: string, version = FROM) => `apiVersion: apps.cozystack.io/v1alpha1
-kind: Kubernetes
-metadata:
-  name: ${cluster}
-  namespace: ${ns}
-spec:
-  version: ${version}
-  controlPlane:
-    replicas: 2
----
-apiVersion: apps.cozystack.io/v1alpha1
-kind: KubernetesNodes
-metadata:
-  name: ${cluster}-workers
-  namespace: ${ns}
-spec:
-  cluster: ${cluster}
-  version: ${version}
-  minReplicas: 1
-  maxReplicas: 2
-  instanceType: u1.medium
-`;
 
 /** The upgrade of golden 04 as the facts show it: control plane first, then the pool, a new machine Running before each old one went, every node on the new version. */
 export function upgraded(c: CozyFacts, ns: string, cluster: string): { cp: boolean; pool: boolean; nodes: boolean } {
@@ -594,12 +577,6 @@ export function upgraded(c: CozyFacts, ns: string, cluster: string): { cp: boole
 
 /** The refusal of a node group's release, if it is not ready. */
 export const poolRefusal = (c: CozyFacts, ns: string, cluster: string) => { const r = c.releases.find((x) => x.ns === ns && x.name === `kubernetes-nodes-${cluster}-workers`); return r?.ready?.status === 'False' ? r.ready.message ?? '' : ''; };
-
-export const untilClusterUp = (s: LabSetup, ns: string, cluster: string) => s.until(bi(`кластер ${cluster} и его узел готовы`, `the cluster ${cluster} and its node are ready`), async () => {
-  const kcp = await getJson(s, 'kamajicontrolplane', '-n', ns, `kubernetes-${cluster}`);
-  const md = await getJson(s, 'machinedeployment', '-n', ns, `kubernetes-${cluster}-workers`);
-  return !!kcp?.status?.ready && (md?.status?.readyReplicas ?? 0) >= 1;
-}, 1_200_000);
 
 // ── tickets (8 + 8, beyond the course) ──
 
