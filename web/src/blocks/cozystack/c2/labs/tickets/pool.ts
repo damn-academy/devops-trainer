@@ -46,24 +46,8 @@ const NORD = bi('Администратор Nordline', 'Nordline’s administrat
 const ORDERS = bi('«Заказы»', 'Orders');
 const ANALYTICS = bi('«Аналитика»', 'Analytics');
 
-export const LAB_ID = 'c2.tickets';
-
-/** The lab's ten tickets and the alert, in the order they arrive. */
-export const LAB_TICKETS: TicketDef[] = [
-  accessTicket({ id: 't1-access', ns: NORDLINE, customer: bi('Nordline', 'Nordline'), user: 'leon', email: 'leon@nordline.example.net', child: 'contractor' }),
-  quotaTicket({ id: 't2-quota', parentNs: ORDERS_NS, who: ORDERS, kids: [{ name: 'ci', cpu: '2' }, { name: 'load', cpu: '1' }], child: 'qa', childCpu: '2' }),
-  preflightTicket({ id: 't3-preflight', ns: ANALYTICS_NS, tenant: 'analytics', parentNs: VELLUM, cpu: '2', app: 'reports', who: ANALYTICS }),
-  importTicket({ id: 't4-import', ns: NORDLINE_DEV, tenant: 'dev', parentNs: NORDLINE, cpu: '2', filler: 'catalog', fillerReplicas: 3, fillerPreset: 't1.micro', disk: 'legacy', who: NORD }),
-  bucketTicket({ id: 't5-bucket', parentNs: NORDLINE, tenant: 'media', bucket: 'assets', user: 'uploader', who: NORD }),
-  restoreTicket({ id: 't6-restore', ns: NORDLINE, app: 'shop', backup: 'shop-1', who: NORD }),
-  backupTicket({ id: 't7-backup', ns: ANALYTICS_NS, app: 'reports', plan: 'reports-nightly', wrongClass: 'default', who: ANALYTICS }),
-  poolTicket({ id: 't8-pool', ns: NORDLINE, cluster: 'front', pool: 'front-workers', version: 'v1.34', who: NORD }),
-  consoleTicket({ id: 't9-console', ns: NORDLINE, user: 'oskar', email: 'oskar@nordline.example.net', vm: 'legacy', who: NORD }),
-  natsTicket({ id: 't10-nats', ns: NORDLINE, app: 'events', who: NORD }),
-  ovnTicket({ id: 't11-ovn', lab: LAB_ID, node: 'srv3', ip: '192.168.100.13', db: 'OVN_Southbound', sid: '9b7d', since: '03:09' }),
-];
-
-const shopFor = (ns: string, name: string) => `apiVersion: apps.cozystack.io/v1alpha1
+/** A one-instance Postgres on t1.micro (nordline-apps.ts POSTGRES_SHOP of C2 lab restore-deleted). */
+const postgresFor = (ns: string, name: string) => `apiVersion: apps.cozystack.io/v1alpha1
 kind: Postgres
 metadata:
   name: ${name}
@@ -74,6 +58,24 @@ spec:
   resourcesPreset: t1.micro
 `;
 
+export const LAB_ID = 'c2.tickets';
+
+/** The lab's ten tickets and the alert, in the order they arrive. */
+export const LAB_TICKETS: TicketDef[] = [
+  accessTicket({ id: 't1-access', ns: NORDLINE, customer: bi('Nordline', 'Nordline'), user: 'leon', email: 'leon@nordline.example.net', child: 'contractor' }),
+  quotaTicket({ id: 't2-quota', parentNs: ORDERS_NS, who: ORDERS, kids: [{ name: 'ci', cpu: '2' }, { name: 'load', cpu: '1' }], child: 'qa', childCpu: '2' }),
+  preflightTicket({ id: 't3-preflight', ns: ANALYTICS_NS, tenant: 'analytics', parentNs: VELLUM, cpu: '2', app: 'reports', who: ANALYTICS }),
+  importTicket({ id: 't4-import', ns: NORDLINE_DEV, tenant: 'dev', parentNs: NORDLINE, cpu: '2', filler: 'catalog', fillerReplicas: 3, fillerPreset: 't1.micro', disk: 'legacy', who: NORD }),
+  bucketTicket({ id: 't5-bucket', parentNs: NORDLINE, tenant: 'media', bucket: 'assets', user: 'uploader', who: NORD }),
+  restoreTicket({ id: 't6-restore', ns: NORDLINE, app: 'shop', backup: 'shop-1', who: NORD }),
+  // reports comes from ticket 3; the manifest is only for a queue that starts later (it is AlreadyExists otherwise).
+  backupTicket({ id: 't7-backup', ns: ANALYTICS_NS, app: 'reports', plan: 'reports-nightly', wrongClass: 'default', who: ANALYTICS, appManifest: postgresFor(ANALYTICS_NS, 'reports') }),
+  poolTicket({ id: 't8-pool', ns: NORDLINE, cluster: 'front', pool: 'front-workers', version: 'v1.34', who: NORD }),
+  consoleTicket({ id: 't9-console', ns: NORDLINE, user: 'oskar', email: 'oskar@nordline.example.net', vm: 'legacy', who: NORD }),
+  natsTicket({ id: 't10-nats', ns: NORDLINE, app: 'events', who: NORD }),
+  ovnTicket({ id: 't11-ovn', lab: LAB_ID, node: 'srv3', ip: '192.168.100.13', db: 'OVN_Southbound', sid: '9b7d', since: '03:09' }),
+];
+
 /** The exam's pool `ticket`: the same rows with names the lab does not use. */
 export const EXAM_TICKETS: TicketDef[] = [
   accessTicket({ id: 'e-access', ns: ORDERS_NS, customer: bi('«Заказов»', 'Orders'), user: 'iris', email: 'iris@vellum.example.org', child: 'sandbox' }),
@@ -82,7 +84,7 @@ export const EXAM_TICKETS: TicketDef[] = [
   importTicket({ id: 'e-import', ns: ORDERS_NS, tenant: 'orders', parentNs: VELLUM, cpu: '4', filler: 'archive', fillerReplicas: 2, fillerPreset: 't1.medium', disk: 'tools', who: bi('Инженер «Заказов»', 'An Orders engineer') }),
   bucketTicket({ id: 'e-bucket', parentNs: NORDLINE, tenant: 'archive', bucket: 'scans', user: 'scanner', who: NORD }),
   restoreTicket({ id: 'e-restore', ns: ORDERS_NS, app: 'invoices', backup: 'invoices-1', who: bi('Инженер «Заказов»', 'An Orders engineer') }),
-  backupTicket({ id: 'e-backup', ns: NORDLINE, app: 'shop', plan: 'shop-nightly', wrongClass: 'default', who: bi('В Nordline', 'At Nordline, they'), appManifest: shopFor(NORDLINE, 'shop') }),
+  backupTicket({ id: 'e-backup', ns: NORDLINE, app: 'shop', plan: 'shop-nightly', wrongClass: 'default', who: bi('В Nordline', 'At Nordline, they'), appManifest: postgresFor(NORDLINE, 'shop') }),
   poolTicket({ id: 'e-pool', ns: NORDLINE, cluster: 'edge', pool: 'edge-workers', version: 'v1.34', who: NORD }),
   consoleTicket({ id: 'e-console', ns: ANALYTICS_NS, user: 'pavel', email: 'pavel@vellum.example.org', vm: 'notebook', who: bi('Инженер «Аналитики»', 'An Analytics engineer') }),
   natsTicket({ id: 'e-nats', ns: ORDERS_NS, app: 'bus', who: bi('Инженер «Заказов»', 'An Orders engineer') }),

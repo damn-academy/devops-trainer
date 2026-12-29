@@ -105,13 +105,14 @@ export function accessTicket(n: AccessNames): TicketDef {
       const canI = (c.accessChecks ?? []).some((a) => a.at >= since && !a.allowed && /^tenants?(\.apps\.cozystack\.io)?$/.test(a.resource) && a.verb === 'create' && (a.user === n.user || a.user === n.email || a.groups.includes(admin)));
       return canI || t.some((x) => x.who === `kc:${n.user}` && /forbidden/i.test(x.out) && /"tenants"/.test(x.out));
     },
-    fixed: (c) => groupsOf(c, n.user).includes(superAdmin) || !!c.tenants.find((x) => x.namespace === `${n.ns}-${n.child}` && x.ready),
+    // The customer asked that the user manage the tree himself: the level that creates tenants, in his own tenant.
+    fixed: (c) => groupsOf(c, n.user).includes(superAdmin) && !aboveGroups(groupsOf(c, n.user), n.ns).length,
     why: (c, since) => {
       if (aboveGroups(groupsOf(c, n.user), n.ns).length) return bi(`Группа \`${aboveGroups(groupsOf(c, n.user), n.ns)[0]}\` действует во всём тенанте над тенантом клиента, поэтому \`${n.user}\` получил бы права на чужие тенанты компании. Клиент согласился только на управление своим деревом.`, `The group \`${aboveGroups(groupsOf(c, n.user), n.ns)[0]}\` holds in the whole tenant above the customer’s tenant, so \`${n.user}\` would get rights on other tenants of the company. The customer agreed only to managing its own tree.`);
-      if (handRoleBinding(c, since)) return bi('RoleBinding, созданный руками в пространстве имён тенанта, Helm вернёт к шаблону чарта при следующем обновлении. Доступ живёт в группах Keycloak.', 'A RoleBinding made by hand in a tenant’s namespace is put back to the chart’s template by Helm at the next upgrade. Access lives in Keycloak groups.');
+      if (handRoleBinding(c, since) && !groupsOf(c, n.user).includes(superAdmin)) return bi('RoleBinding, созданный руками в пространстве имён тенанта, Helm вернёт к шаблону чарта при следующем обновлении. Доступ живёт в группах Keycloak.', 'A RoleBinding made by hand in a tenant’s namespace is put back to the chart’s template by Helm at the next upgrade. Access lives in Keycloak groups.');
       return undefined;
     },
-    goal: bi(`Найдено, чего не хватает уровню \`${n.user}\`, и у клиента есть тенант для подрядчика или право его создать`, `You found what \`${n.user}\`’s level lacks, and the customer has the contractor’s tenant or the right to create it`),
+    goal: bi(`Найдено, чего не хватает уровню \`${n.user}\`, и он получил в своём тенанте уровень, с которого создают тенанты`, `You found what \`${n.user}\`’s level lacks, and he got the level that creates tenants in his own tenant`),
     hint: bi('Метод разбора начинается с вопроса, кто и что делал. Здесь клиент получает отказ на заказ, поэтому сравните его уровень доступа с тем, что этот уровень разрешает.', 'The method starts with who did what. Here the customer is refused an order, so compare his access level with what that level allows.'),
   };
 }
