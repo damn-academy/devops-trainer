@@ -39,8 +39,32 @@ export function definitionsByRelease(definitions: string): Map<string, Obj[]> {
 
 const KEYCLOAK_LABELS = { app: 'keycloak-ha' };
 
-/** The objects of packages/system/keycloak (v1.8.0) the tab models, in namespace cozy-keycloak. */
-export function keycloakObjects(): Obj[] {
+/** A truststore entry of the keycloak values (packages/system/keycloak/values.yaml `truststores`). */
+interface Truststore { secretName?: string; configMapName?: string; key?: string }
+
+/**
+ * The truststore volumes of templates/sts.yaml (v1.8.0, lines 217–227 and
+ * 256–275): entry i mounts its Secret or ConfigMap read-only at
+ * /opt/keycloak/conf/truststores/cozystack-<i>, with the one key (ca.crt by
+ * default) as its only item. A missing object or key keeps the pod from
+ * starting (values.yaml: «Missing objects/keys prevent the pod from starting»).
+ */
+export function truststoreVolumes(values: Obj | undefined): { volumes: Obj[]; mounts: Obj[] } {
+  const stores: Truststore[] = Array.isArray(values?.truststores) ? values!.truststores : [];
+  const volumes = stores.map((st, i) => {
+    const key = st.key || 'ca.crt';
+    const items = [{ key, path: key }];
+    return st.secretName !== undefined
+      ? { name: `truststore-${i}`, secret: { secretName: st.secretName, items } }
+      : { name: `truststore-${i}`, configMap: { name: st.configMapName, items } };
+  });
+  const mounts = stores.map((_, i) => ({ name: `truststore-${i}`, mountPath: `/opt/keycloak/conf/truststores/cozystack-${i}`, readOnly: true }));
+  return { volumes, mounts };
+}
+
+/** The objects of packages/system/keycloak (v1.8.0) the tab models, in namespace cozy-keycloak, from the release's values. */
+export function keycloakObjects(hr?: Obj): Obj[] {
+  const trust = truststoreVolumes(hr?.spec?.values);
   return [
     { apiVersion: 'v1', kind: 'Secret', metadata: { name: 'keycloak-credentials', namespace: 'cozy-keycloak' }, stringData: { username: 'admin', password: Math.random().toString(36).slice(2, 18) } },
     { apiVersion: 'v1', kind: 'Service', metadata: { name: 'keycloak-http', namespace: 'cozy-keycloak' }, spec: { type: 'ClusterIP', ports: [{ name: 'http', port: 8080, protocol: 'TCP' }], selector: KEYCLOAK_LABELS } },
@@ -63,7 +87,9 @@ export function keycloakObjects(): Obj[] {
               startupProbe: { httpGet: { path: '/health/ready', port: 'management' }, failureThreshold: 30, periodSeconds: 10 },
               livenessProbe: { httpGet: { path: '/health/live', port: 'management' } },
               resources: { requests: { cpu: '100m', memory: '500Mi' } },
+              ...(trust.mounts.length ? { volumeMounts: trust.mounts } : {}),
             }],
+            ...(trust.volumes.length ? { volumes: trust.volumes } : {}),
           },
         },
       },
@@ -100,7 +126,7 @@ export function keycloakConfigureObjects(): Obj[] {
  * cozy-public for every image of its values (vm/images.ts).
  */
 export const COMPONENT_OBJECTS: Record<string, (hr?: Obj) => Obj[]> = {
-  'cozy-keycloak/keycloak': keycloakObjects,
+  'cozy-keycloak/keycloak': (hr) => keycloakObjects(hr),
   'cozy-keycloak/keycloak-operator': () => KEYCLOAK_CRDS.map((c) => structuredClone(c) as Obj),
   'cozy-keycloak/keycloak-configure': keycloakConfigureObjects,
   'cozy-system/vm-default-images': (hr) => defaultImageDataVolumes(hr?.spec?.values ?? {}),

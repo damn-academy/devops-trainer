@@ -99,6 +99,38 @@ registerState('nodes', {
   },
 });
 
+/**
+ * Namespaces whose pods the virtual kubelet mounts volumes for: a ConfigMap or
+ * Secret volume whose object or item key is missing keeps the pod in
+ * ContainerCreating with the kubelet's FailedMount event, until the object
+ * appears. Only cozy-keycloak: the Keycloak chart is the one component of the
+ * tab whose values add such volumes (truststores, packages/system/keycloak
+ * v1.8.0 templates/sts.yaml:256–275); the charts of the catalog mount objects
+ * their operators create, which the tab does not all model.
+ */
+export const VOLUME_CHECKED_NAMESPACES = new Set(['cozy-keycloak']);
+
+/**
+ * The first volume of `pod` the kubelet cannot set up, as its FailedMount
+ * message (pkg/volume/configmap and secret, kubelet 1.3x): «MountVolume.SetUp
+ * failed for volume "<v>" : configmap "<name>" not found», or «…: configmap
+ * references non-existent config key: <key>»; undefined when all mount.
+ */
+export async function missingVolume(kube: Kube, pod: Obj): Promise<string | undefined> {
+  const ns = pod.metadata.namespace;
+  for (const v of (pod.spec?.volumes ?? []) as Obj[]) {
+    const src = v.configMap ? { kind: 'configmap', plural: 'configmaps', name: v.configMap.name, items: v.configMap.items, optional: v.configMap.optional }
+      : v.secret ? { kind: 'secret', plural: 'secrets', name: v.secret.secretName, items: v.secret.items, optional: v.secret.optional } : undefined;
+    if (!src || src.optional) continue;
+    const obj = await kube.getOr(apiPath('v1', src.plural, ns, src.name));
+    const fail = `MountVolume.SetUp failed for volume "${v.name}" : `;
+    if (!obj) return `${fail}${src.kind} "${src.name}" not found`;
+    const keys = new Set([...Object.keys(obj.data ?? {}), ...Object.keys(obj.binaryData ?? {}), ...Object.keys(obj.stringData ?? {})]);
+    for (const it of (src.items ?? []) as Obj[]) if (!keys.has(it.key)) return `${fail}${src.kind} references non-existent ${src.kind === 'configmap' ? 'config' : 'secret'} key: ${it.key}`;
+  }
+  return undefined;
+}
+
 /** How long a pod stays Pending before it runs, and Terminating before it goes; zero by default. */
 export interface PodTiming { startMs?: number; graceMs?: number }
 
@@ -162,11 +194,50 @@ export async function startNodes(kube: Kube, onLog: (s: string) => void = () => 
   const onVisible = () => { if (typeof document !== 'undefined' && document.visibilityState === 'visible') void beat(); };
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisible);
 
+  // A pod whose volume cannot be set up waits in ContainerCreating; the kubelet repeats the
+  // FailedMount event while it retries (the event's count grows), and the recheck below runs the pod again.
+  const mountFailed = async (pod: Obj, message: string) => {
+    const ns = pod.metadata.namespace;
+    const path = apiPath('v1', 'pods', ns, pod.metadata.name);
+    const t = now();
+    const waiting = (pod.status?.containerStatuses ?? []).every((c: Obj) => c.state?.waiting?.reason === 'ContainerCreating') && (pod.status?.containerStatuses ?? []).length > 0;
+    if (!waiting) {
+      await kube.merge(`${path}/status`, {
+        status: {
+          phase: 'Pending', hostIP: byName.get(pod.spec.nodeName)?.ip, startTime: pod.status?.startTime ?? t,
+          conditions: [
+            { type: 'PodReadyToStartContainers', status: 'False', lastTransitionTime: t },
+            { type: 'Initialized', status: 'True', lastTransitionTime: t },
+            { type: 'Ready', status: 'False', reason: 'ContainersNotReady', message: `containers with unready status: [${(pod.spec.containers ?? []).map((c: Obj) => c.name).join(' ')}]`, lastTransitionTime: t },
+            { type: 'ContainersReady', status: 'False', reason: 'ContainersNotReady', message: `containers with unready status: [${(pod.spec.containers ?? []).map((c: Obj) => c.name).join(' ')}]`, lastTransitionTime: t },
+            { type: 'PodScheduled', status: 'True', lastTransitionTime: t },
+          ],
+          containerStatuses: (pod.spec.containers ?? []).map((c: Obj) => ({ name: c.name, image: c.image, imageID: '', ready: false, started: false, restartCount: 0, state: { waiting: { reason: 'ContainerCreating' } } })),
+        },
+      }).catch((e) => onLog(`pod ${pod.metadata.name}: ${String(e)}`));
+    }
+    const name = `${pod.metadata.name}.failedmount`;
+    const ev = apiPath('v1', 'events', ns, name);
+    const cur = await kube.getOr(ev);
+    if (cur && cur.involvedObject?.uid === pod.metadata.uid) {
+      if (Date.now() - Date.parse(cur.lastTimestamp ?? t) >= 20_000) await kube.merge(ev, { count: (cur.count ?? 1) + 1, lastTimestamp: t, message }).catch(() => {});
+      return;
+    }
+    if (cur) await kube.del(ev).catch(() => {});
+    await kube.create(apiPath('v1', 'events', ns), { apiVersion: 'v1', kind: 'Event', metadata: { name, namespace: ns }, involvedObject: { apiVersion: 'v1', kind: 'Pod', name: pod.metadata.name, namespace: ns, uid: pod.metadata.uid }, type: 'Warning', reason: 'FailedMount', message, source: { component: 'kubelet', host: pod.spec?.nodeName }, reportingComponent: 'kubelet', firstTimestamp: t, lastTimestamp: t, count: 1 }).catch(() => {});
+  };
+  const mountTimer = setInterval(() => void (async () => {
+    for (const ns of VOLUME_CHECKED_NAMESPACES) {
+      const pods: Obj[] = (await kube.get(`/api/v1/namespaces/${ns}/pods`).catch(() => ({ items: [] }))).items ?? [];
+      for (const p of pods) if (p.status?.phase === 'Pending' && !p.status?.podIP && p.spec?.nodeName && !p.metadata.deletionTimestamp) await onPod('MODIFIED', p).catch(() => {});
+    }
+  })(), 5_000);
+
   // Pods bound to our nodes: Running (Job pods: Succeeded after a moment); deleted ones confirmed.
   const podAddresses = new Map<string, string>();
   const dying = new Set<string>();
   const starting = new Map<string, number>();
-  const stopPods = kube.informer('/api/v1/pods', async (type, pod) => {
+  const onPod = async (type: string, pod: Obj) => {
     if (type === 'DELETED') { podAddresses.delete(pod.metadata.uid); return; }
     if (pod.status?.podIP) podAddresses.set(pod.metadata.uid, pod.status.podIP);
     const node = byName.get(pod.spec?.nodeName ?? '');
@@ -194,6 +265,13 @@ export async function startNodes(kube: Kube, onLog: (s: string) => void = () => 
       }
       if (Date.now() < starting.get(uid)! - 200) return;
       starting.delete(uid);
+    }
+    if (phase === 'Pending' && !pod.status?.podIP && VOLUME_CHECKED_NAMESPACES.has(pod.metadata.namespace)) {
+      const missing = await missingVolume(kube, pod);
+      if (missing) {
+        await mountFailed(pod, missing);
+        return;
+      }
     }
     if (phase === 'Pending' && !pod.status?.podIP) {
       // Kube-OVN gives the address a pod asks for (a VM keeps its own across nodes); otherwise the next one of the node's range.
@@ -229,7 +307,8 @@ export async function startNodes(kube: Kube, onLog: (s: string) => void = () => 
         }, 2000);
       }
     }
-  });
+  };
+  const stopPods = kube.informer('/api/v1/pods', onPod);
 
   // Storage: LINSTOR provisions a volume for every claim of its classes; two replicas on two nodes.
   const stopPvc = kube.informer('/api/v1/persistentvolumeclaims', async (type, pvc) => {
@@ -310,7 +389,7 @@ export async function startNodes(kube: Kube, onLog: (s: string) => void = () => 
     },
     failed: () => [...down],
     stop() {
-      clearInterval(timer); clearInterval(healTimer);
+      clearInterval(timer); clearInterval(healTimer); clearInterval(mountTimer);
       if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisible);
       stopPods();
       stopPvc();
