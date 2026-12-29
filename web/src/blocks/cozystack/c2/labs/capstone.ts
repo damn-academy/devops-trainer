@@ -30,6 +30,7 @@ import { DRAIN_NODE, VELLUM_FOR_EXAM, alpineCollection, alpineDisk, askedFor, ci
 import { VDI_FILE } from './catalog';
 import { filled, submit, type FieldSpec } from './field';
 import { cores, groupsOf, realmUser, tenantYaml } from './tickets/kit';
+import { quotaNumber } from '../../../../engine/cozystack-kw/facts-c2';
 import { TENANT_VELLUM, VELLUM, untilAppReady } from './vellum';
 
 const ID = 'c2.capstone';
@@ -67,8 +68,11 @@ const tenantOf = (c: CozyFacts, ns: string) => c.tenants.find((x) => x.namespace
 export const treeBuilt = (c: CozyFacts) => {
   const w = tenantOf(c, WAREHOUSE);
   const r = tenantOf(c, ROUTING);
-  return !!w && w.ready && w.parentNs === LOGISTICS && cores(w.quotas.cpu) === 4
-    && !!r && r.ready && r.parentNs === LOGISTICS && cores(r.quotas.cpu) === 2 && String(r.quotas.pods ?? '') === '10';
+  // All three values of the quota the part asks for (r06 ЗАД-3/1: memory and storage were not compared).
+  const sized = (t: NonNullable<typeof w>, cpu: number, memory: string, storage: string) => cores(t.quotas.cpu) === cpu
+    && quotaNumber('memory', String(t.quotas.memory ?? '0')) === quotaNumber('memory', memory) && quotaNumber('storage', String(t.quotas.storage ?? '0')) === quotaNumber('storage', storage);
+  return !!w && w.ready && w.parentNs === LOGISTICS && sized(w, 4, '8Gi', '40Gi')
+    && !!r && r.ready && r.parentNs === LOGISTICS && sized(r, 2, '4Gi', '20Gi') && String(r.quotas.pods ?? '') === '10';
 };
 export const peoplePlaced = (c: CozyFacts) => PEOPLE.every((p) => { const g = groupsOf(c, p.user); return g.length === 1 && g[0] === p.group; });
 export const peopleChecked = (c: CozyFacts) => peoplePlaced(c) && PEOPLE.every((p) => askedFor(c, p, p.group));
@@ -84,23 +88,36 @@ export const firstCopy = (c: CozyFacts) => (c.backupJobs ?? []).some((j) => j.na
 
 // ── the handover note ──
 
-/** The key points the next shift needs; each one is found in the note by its pattern. */
-export const NOTE_POINTS: { label: Bi; test: RegExp }[] = [
-  { label: bi('дочерние тенанты `warehouse` и `routing`', 'the child tenants `warehouse` and `routing`'), test: /warehouse[\s\S]*routing|routing[\s\S]*warehouse/i },
-  { label: bi('квоты детей: 4 и 2\u00a0процессора', 'the children’s quotas: 4 and 2 CPUs'), test: /\b4\b[\s\S]*\b2\b|\b2\b[\s\S]*\b4\b/ },
-  { label: bi('кто какой доступ получил: irina, mark, leo, kemal', 'who got which access: irina, mark, leo, kemal'), test: /(?=[\s\S]*irina)(?=[\s\S]*mark)(?=[\s\S]*leo)(?=[\s\S]*kemal)/i },
-  { label: bi('ночная копия `ledger` в классе `cozy-default` в 23:00 UTC', 'the nightly backup of `ledger` in the class `cozy-default` at 23:00 UTC'), test: /(?=[\s\S]*cozy-default)(?=[\s\S]*(23:00|0 23 \* \* \*|02:00))/i },
-  { label: bi('кластер `routes` на версии v1.35', 'the cluster `routes` on v1.35'), test: /(?=[\s\S]*routes)(?=[\s\S]*1\.35)/i },
-  { label: bi('узел `srv2` возвращён в работу', 'the node `srv2` is back in service'), test: /srv2/i },
+/**
+ * The key points the next shift needs. Each point is a name tied to its value
+ * within one sentence (r06 ЗАД-11/1: a bare «4» and «2» anywhere, a time without
+ * its zone, names without levels were accepted), and a refusal names the topic
+ * of a missing point, not the ready line to paste.
+ */
+const sentences = (v: string) => v.split(/(?<=[.!?;])\s+|\n+/).map((x) => x.trim()).filter(Boolean);
+/** Some sentence of the note holds the name and passes the value's pattern. */
+const near = (v: string, name: RegExp, value: RegExp) => sentences(v).some((x) => name.test(x) && value.test(x));
+const LEVEL = /\b(super-admin|admin|use|view)\b|администр|разработ|просмотр|только смотр|full|developer|read-only/i;
+export const NOTE_POINTS: { label: Bi; test: (v: string) => boolean }[] = [
+  { label: bi('какие дочерние тенанты созданы и с какими квотами', 'which child tenants were created and with which quotas'),
+    test: (v) => near(v, /warehouse/i, /\b4\b/) && near(v, /routing/i, /\b2\b/) },
+  { label: bi('кто какой доступ получил', 'who got which access'),
+    test: (v) => PEOPLE.every((p) => near(v, new RegExp(`\\b${p.user}\\b`, 'i'), LEVEL)) && near(v, /\bkemal\b/i, /routing/i) },
+  // The plan's cron is read in UTC: 23:00 UTC is 02:00 at UTC+3, so 02:00 counts only next to its zone.
+  { label: bi('когда и в каком классе копируется база', 'when and in which class the database is backed up'),
+    test: (v) => near(v, /ledger|cozy-default/i, /cozy-default/i) && near(v, /ledger|cozy-default|копи|backup/i, /23:00\s*(UTC|по UTC)|0 23 \* \* \*|02:00\s*(по\s*)?(UTC\s*\+\s*3|UTC\+3)/i) },
+  { label: bi('на какой версии теперь кластер', 'which version the cluster runs now'), test: (v) => near(v, /routes/i, /1\.35/) },
+  { label: bi('что стало с освобождённым узлом', 'what became of the node that was freed'),
+    test: (v) => near(v, /srv2/i, /возвращ|снова|в работ|uncordon|back in service|returned|schedulable|принимает/i) },
 ];
 
 export const NOTE_KEY = 'c2-capstone-handover';
 export const NOTE_SPEC: FieldSpec = {
-  accept: (v) => NOTE_POINTS.every((p) => p.test.test(v)),
+  accept: (v) => NOTE_POINTS.every((p) => p.test(v)),
   right: bi('Записка называет всё, что нужно следующей смене.', 'The note names everything the next shift needs.'),
   wrong: (v) => {
-    const missing = NOTE_POINTS.filter((p) => !p.test.test(v)).map((p) => p.label);
-    return bi(`В записке ещё нет: ${missing.map((m) => m.ru).join('; ')}.`, `The note does not have yet: ${missing.map((m) => m.en).join('; ')}.`);
+    const missing = NOTE_POINTS.filter((p) => !p.test(v)).map((p) => p.label);
+    return bi(`В записке не сказано: ${missing.map((m) => m.ru).join('; ')}.`, `The note does not say: ${missing.map((m) => m.en).join('; ')}.`);
   },
 };
 
@@ -279,7 +296,7 @@ export const capstoneLab: CozyLab = {
       goals: [{
         id: 'upgraded',
         text: bi('Control plane и все узлы `routes` работают на v1.35.6, и узлы заменены с запасом', 'The control plane and every node of `routes` run v1.35.6, and the nodes were replaced with a surge'),
-        hint: bi('Порядок обновления разбирался в модуле 10: сначала control plane, потом группа узлов.', 'The order of an upgrade was covered in module 10: the control plane first, then the node group.'),
+        hint: bi('Порядок обновления разбирался в модуле 9: сначала control plane, потом группа узлов.', 'The order of an upgrade was covered in module 9: the control plane first, then the node group.'),
         why: (f) => (/is ahead of parent cluster/.test(poolRefusal(f.c, LOGISTICS, CLUSTER)) ? bi('Чарт группы узлов отказал: группа не может обогнать control plane. Сначала обновите сам кластер.', 'The node group’s chart refused: a group may not run ahead of its control plane. Upgrade the cluster itself first.') : undefined),
         check: (f) => upgraded(f.c, LOGISTICS, CLUSTER).nodes,
       }],

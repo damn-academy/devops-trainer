@@ -13,8 +13,9 @@ export const M5_FINAL_QUIZ: QuizItem[] = [
   {
     id: 'cozy.q.c2-m5f-bug',
     kind: 'bugfind',
-    prompt: bi('Этот Package инженер создал заранее, чтобы платформа загрузила один образ Alpine, а затем внёс пакет в `enabledPackages`. Обновление релиза платформы отказало из-за чужого объекта. Найдите строку, которой не хватает до правильной.', 'An engineer created this Package beforehand so that the platform loads one Alpine image, and then added the package to `enabledPackages`. The platform release upgrade refused because of a foreign object. Find the line that falls short of the right one.'),
+    prompt: bi('Этот Package инженер создал заранее, чтобы платформа загрузила один образ Alpine, а затем внёс пакет в `enabledPackages`. Обновление релиза платформы отказало из-за чужого объекта. Найдите строку с ошибкой.', 'An engineer created this Package beforehand so that the platform loads one Alpine image, and then added the package to `enabledPackages`. The platform release upgrade refused because of a foreign object. Find the line with the error.'),
     lang: 'yaml',
+    // Helm 3.20.1 checkOwnership (engine helm.ts ownershipConflict): «key "meta.helm.sh/release-namespace" must equal "cozy-system": current value is "default"»; the platform release lives in cozy-system (golden 08).
     code: `apiVersion: cozystack.io/v1alpha1
 kind: Package
 metadata:
@@ -22,14 +23,16 @@ metadata:
   labels: {app.kubernetes.io/managed-by: Helm}
   annotations:
     meta.helm.sh/release-name: cozystack-platform
+    meta.helm.sh/release-namespace: default
     helm.sh/resource-policy: keep
 spec:
   variant: default`,
-    bug: [7],
+    bug: [8],
     why: {
-      7: bi('Helm принимает объект в релиз, только если у него есть и имя релиза, и его пространство имён. Рядом нужна аннотация `meta.helm.sh/release-namespace: cozy-system`.', 'Helm adopts an object into a release only if it has both the release name and its namespace. The annotation `meta.helm.sh/release-namespace: cozy-system` is needed next to it.'),
+      8: bi('Релиз платформы `cozystack-platform` установлен в пространство имён `cozy-system`, и Helm принимает объект, только если аннотация называет его самого, поэтому здесь нужно `meta.helm.sh/release-namespace: cozy-system`.', 'The platform release `cozystack-platform` is installed in the namespace `cozy-system`, and Helm adopts an object only if the annotation names exactly that one: `meta.helm.sh/release-namespace: cozy-system` is needed here.'),
       5: bi('Метка `managed-by: Helm` здесь нужна, и она на месте.', 'The label `managed-by: Helm` is needed here, and it is in place.'),
-      8: bi('Аннотация `keep` стоит на всех Package платформы и принятию не мешает.', 'The `keep` annotation sits on every platform Package and does not get in the way of adoption.'),
+      7: bi('Имя релиза платформы указано верно.', 'The platform release name is right.'),
+      9: bi('Аннотация `keep` стоит на всех Package платформы и принятию не мешает.', 'The `keep` annotation sits on every platform Package and does not get in the way of adoption.'),
     },
     concepts: ['cozy.helm-adoption'],
   },

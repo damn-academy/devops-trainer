@@ -32,10 +32,10 @@ export const RESTORE_QUIZ: QuizItem[] = [
     kind: 'order',
     prompt: bi('Расставьте по порядку, как вернуть Nordline удалённую базу `shop` из копии.', 'Put in order how to give Nordline back the deleted database `shop` from a backup.'),
     steps: [
-      { id: 'check', text: bi('Убедиться, что Backup `shop-1` остался в пространстве имён', 'Make sure the Backup `shop-1` is still in the namespace') },
       { id: 'order', text: bi('Заказать пустой `shop` с прежними значениями', 'Order an empty `shop` with the same values') },
       { id: 'ready', text: bi('Дождаться, пока `shop` станет Ready', 'Wait until `shop` is Ready') },
       { id: 'restore', text: bi('Создать RestoreJob из `shop-1`', 'Create a RestoreJob from `shop-1`') },
+      { id: 'done', text: bi('Дождаться, пока RestoreJob дойдёт до фазы Succeeded', 'Wait until the RestoreJob reaches the Succeeded phase') },
       { id: 'verify', text: bi('Войти в базу и проверить данные', 'Log in to the database and check the data') },
     ],
     explain: bi('Восстановление очищает цель и заливает в неё копию, поэтому цель сначала должна существовать и быть готовой. В конце RestoreJob сам напоминает проверить вход пользователем приложения.', 'A restore purges the target and loads the backup into it, so the target first has to exist and be ready. At the end the RestoreJob itself reminds you to check logging in as an application user.'),

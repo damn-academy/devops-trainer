@@ -62,9 +62,10 @@ export const M11_FINAL_QUIZ: QuizItem[] = [
       { id: 'ovn', left: bi('оповещение `OVNMemberNotConnected`', 'the `OVNMemberNotConnected` alert'), right: bi('администратор серверов по эскалации', 'the server administrator, by escalation') },
       { id: 'console', left: bi('пользователь клиента не открывает консоль машины', 'a customer’s user cannot open a machine’s console'), right: bi('оператор платформы, группой `use`', 'the platform operator, with the `use` group') },
       { id: 'tenant', left: bi('пользователь клиента не может создать тенант', 'a customer’s user cannot create a tenant'), right: bi('оператор платформы с согласия клиента', 'the platform operator with the customer’s consent') },
-      { id: 'volume', left: bi('поду не достаётся том, а квоты в порядке', 'a pod gets no volume, while the quotas are fine'), right: bi('администратор хранилища по эскалации', 'the storage administrator, by escalation') },
+      // A claim with the class `replicated` that LINSTOR cannot provision is a failure below the platform; a claim without a class waits for a default class, which the operator sets himself (golden 06).
+      { id: 'volume', left: bi('у заявки с классом `replicated` том не создаётся: LINSTOR не находит места в пулах узлов', 'a claim of the class `replicated` gets no volume: LINSTOR finds no room in the nodes’ pools'), right: bi('администратор хранилища по эскалации', 'the storage administrator, by escalation') },
     ],
-    explain: bi('Всё, что ниже платформы, уходит эскалацией, а права, квоты и заказы оператор чинит сам.', 'Everything below the platform goes out by escalation, while rights, quotas and orders are fixed by the operator.'),
+    explain: bi('Всё, что ниже платформы, уходит эскалацией, а права, квоты, заказы и настройки самой платформы, например класс хранения по умолчанию, оператор чинит сам.', 'Everything below the platform goes out by escalation, while rights, quotas, orders and the platform’s own settings, such as the default storage class, are fixed by the operator.'),
     concepts: ['cozy.escalation'],
   },
   {

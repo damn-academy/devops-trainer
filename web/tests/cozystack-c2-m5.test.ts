@@ -35,9 +35,12 @@ it('quotes the recorded refusals verbatim', () => {
   expect(all).toContain('error: the server doesn\'t have a resource type \\"nats\\"');
 });
 
-it('adopts the Package with both release annotations in the lesson and keeps one out in the bug item', () => {
+// ЗАД-2/1 of the review of 29.12.2026: the bug item names a wrong release namespace (one error, one line),
+// not a missing annotation, which left a second answer in the line of the other annotation.
+it('adopts the Package with both release annotations in the lesson and gives the bug item a wrong release namespace', () => {
   const lesson = JSON.stringify(M5_LESSONS.find((l) => l.id.endsWith('.default-images')));
   expect(lesson).toContain('meta.helm.sh/release-namespace: cozy-system');
   const bug = M5_QUIZ.find((q) => q.id === 'cozy.q.c2-m5f-bug');
-  expect(bug && 'code' in bug && bug.code).not.toContain('release-namespace');
+  expect(bug && 'code' in bug && bug.code).toContain('meta.helm.sh/release-namespace: default');
+  expect(bug && 'code' in bug && bug.code).not.toContain('release-namespace: cozy-system');
 });

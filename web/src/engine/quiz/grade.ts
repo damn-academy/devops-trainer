@@ -210,10 +210,28 @@ const canonicalJson = (v: unknown): string => Array.isArray(v)
  * are case-sensitive, so the type before the first dot of an explain argument is folded
  * and the rest is not (review rounds 23.12.2026 and 24.12.2026, ЗАД-11/1).
  */
+/**
+ * kubectl reads its output flag in every form pflag accepts: `-o yaml`, `-oyaml`, `-o=yaml`,
+ * `--output yaml` and `--output=yaml` are one flag (review round 29.12.2026, ЗАД-11/2).
+ * The words are brought to `-o <format>`.
+ */
+export function kubectlOutputWords(words: string[]): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    if ((w === '-o' || w === '--output') && i + 1 < words.length) { out.push('-o', words[++i]); continue; }
+    const m = /^(?:--output=|-o=?)(.+)$/.exec(w);
+    if (m) { out.push('-o', m[1]); continue; }
+    out.push(w);
+  }
+  return out;
+}
+
 export function sameCommand(expected: string, given: string): boolean {
-  const a = shellWords(expected), b = shellWords(given);
+  let a = shellWords(expected), b = shellWords(given);
   // A line that is not shell (a quote left open, as in a Vim register `"a`) is compared as text.
   if (!a || !b) return normalizeCommand(expected) === normalizeCommand(given);
+  if (a[0] === 'kubectl' && b[0] === 'kubectl') { a = kubectlOutputWords(a); b = kubectlOutputWords(b); }
   if (a.length !== b.length) return false;
   const explain = a[0] === 'kubectl' && a[1] === 'explain';
   return a.every((w, i) => {
