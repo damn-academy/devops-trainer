@@ -1,21 +1,12 @@
-// The variants of the tickets: the names of the lab c2.tickets and the
-// exam's pool `ticket` (C2-DESIGN «Итоговый урок и экзамен»: two tickets that
-// were not in the lab, on the same goldens). Both run on the tree
+// The variants of the tickets of the lab c2.tickets. They run on the tree
 // TICKETS_TREE, which the lab prepares on a platform of its own and the exam
-// on its fresh platform.
-//
-// The exam API (for the exam task of the course):
-// - EXAM_TICKETS: one TicketDef per row 1–10 with names the lab does not use;
-// - drawTickets(seed, n): n tickets of different rows whose `touches` do not
-//   overlap, picked by the attempt's seed (a retake gets another pair);
-// - ticketPrepare(defs): the exam lab's `prepare`, `files` and `setup` for the
-//   drawn tickets, after TICKETS_TREE;
-// - ticketTask(def, weight): the ExamTask of kind 'real' (pool 'ticket'),
-//   judged on the exam platform's facts by `fixed` and `read` since the start.
+// on its fresh platform. The exam's pool `ticket` does not repeat them: its
+// tickets are beyond the course (beyond.ts, review round 29.12.2026, СЕР-3/2).
+// ticketTask(def, weight) is the ExamTask of kind 'real' (pool 'ticket')
+// judged on the exam platform's facts by `fixed` and `read` since the start.
 
 import { bi } from '../../../../../core/i18n';
 import type { ExamTask, Facts, RealGoal } from '../../../../../core/types';
-import type { CozyLab, LabSetup } from '../../../../../engine/cozystack-kw/lab-types';
 import { cozy } from '../../../c0/m5/shared';
 import { tenantYaml, type TicketDef } from './kit';
 import { accessTicket, backupTicket, bucketTicket, consoleTicket, importTicket, natsTicket, ovnTicket, poolTicket, preflightTicket, quotaTicket, restoreTicket } from './rows';
@@ -75,50 +66,6 @@ export const LAB_TICKETS: TicketDef[] = [
   natsTicket({ id: 't10-nats', ns: NORDLINE, app: 'events', who: NORD }),
   ovnTicket({ id: 't11-ovn', lab: LAB_ID, node: 'srv3', ip: '192.168.100.13', db: 'OVN_Southbound', sid: '9b7d', since: '03:09' }),
 ];
-
-/** The exam's pool `ticket`: the same rows with names the lab does not use. */
-export const EXAM_TICKETS: TicketDef[] = [
-  accessTicket({ id: 'e-access', ns: ORDERS_NS, customer: bi('«Заказов»', 'Orders'), user: 'iris', email: 'iris@vellum.example.org', child: 'sandbox' }),
-  quotaTicket({ id: 'e-quota', parentNs: NORDLINE_DEV, who: bi('Разработчики Nordline', 'Nordline’s developers'), kids: [{ name: 'perf', cpu: '1' }, { name: 'demo', cpu: '500m' }], child: 'ml', childCpu: '1' }),
-  preflightTicket({ id: 'e-preflight', ns: ANALYTICS_NS, tenant: 'analytics', parentNs: VELLUM, cpu: '2', app: 'ledger', who: ANALYTICS }),
-  importTicket({ id: 'e-import', ns: ORDERS_NS, tenant: 'orders', parentNs: VELLUM, cpu: '4', filler: 'archive', fillerReplicas: 2, fillerPreset: 't1.medium', disk: 'tools', who: bi('Инженер «Заказов»', 'An Orders engineer') }),
-  bucketTicket({ id: 'e-bucket', parentNs: NORDLINE, tenant: 'archive', bucket: 'scans', user: 'scanner', who: NORD }),
-  restoreTicket({ id: 'e-restore', ns: ORDERS_NS, app: 'invoices', backup: 'invoices-1', who: bi('Инженер «Заказов»', 'An Orders engineer') }),
-  backupTicket({ id: 'e-backup', ns: NORDLINE, app: 'shop', plan: 'shop-nightly', wrongClass: 'default', who: bi('В Nordline', 'At Nordline, they'), appManifest: postgresFor(NORDLINE, 'shop') }),
-  poolTicket({ id: 'e-pool', ns: NORDLINE, cluster: 'edge', pool: 'edge-workers', version: 'v1.34', who: NORD }),
-  consoleTicket({ id: 'e-console', ns: ANALYTICS_NS, user: 'pavel', email: 'pavel@vellum.example.org', vm: 'notebook', who: bi('Инженер «Аналитики»', 'An Analytics engineer') }),
-  natsTicket({ id: 'e-nats', ns: ORDERS_NS, app: 'bus', who: bi('Инженер «Заказов»', 'An Orders engineer') }),
-];
-
-/** `n` tickets of different rows whose namespaces do not overlap, picked by `seed` (the attempt's seed). */
-export function drawTickets(seed: number, n = 2, pool: TicketDef[] = EXAM_TICKETS): TicketDef[] {
-  // mulberry32: neighbouring seeds give unrelated orders.
-  let x = seed >>> 0;
-  const rnd = () => {
-    x = (x + 0x6d2b79f5) >>> 0;
-    let t = x;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32;
-  };
-  const order = pool.map((d) => ({ d, k: rnd() })).sort((a, b) => a.k - b.k).map((o) => o.d);
-  const out: TicketDef[] = [];
-  for (const d of order) {
-    if (out.length >= n) break;
-    if (out.some((o) => o.row === d.row || o.touches.some((t) => d.touches.includes(t)))) continue;
-    out.push(d);
-  }
-  return out;
-}
-
-/** The exam lab's preparation for the drawn tickets, after TICKETS_TREE (CozyLab fields). */
-export function ticketPrepare(defs: TicketDef[]): Pick<CozyLab, 'prepare' | 'files' | 'setup'> {
-  return {
-    prepare: [...TICKETS_TREE, ...defs.flatMap((d) => d.prepare.prepare ?? [])],
-    files: Object.assign({}, ...defs.map((d) => d.files ?? {})),
-    async setup(s: LabSetup) { for (const d of defs) await d.prepare.setup?.(s); },
-  };
-}
 
 /**
  * The exam task of one ticket (pool 'ticket'): its message as the prompt, one goal judged by `fixed` and `read`.

@@ -1,0 +1,125 @@
+// The exam's pool `ticket` (C2-DESIGN «Итоговый урок и экзамен»): tickets
+// beyond the course. Each asks for a setting of an application that no lesson
+// of courses C0–C2 names; the learner finds the field in the order's own
+// description, which the API server serves (`kubectl explain`, the
+// ApplicationDefinition's openAPISchema). The fields and their descriptions
+// are those of v1.8.0:
+//  - Postgres audit.enabled / audit.log: packages/apps/postgres/values.yaml:171–180
+//    («Enable PostgreSQL auditing. Loads the pgaudit extension … turns on
+//    log_connections/log_disconnections»; default log "write, ddl, role");
+//  - Postgres postgresql.sharedPreloadLibraries: values.yaml:120–131
+//    (allowlist pg_stat_statements, auto_explain, pgaudit, pg_prewarm;
+//    shared_preload_libraries is BLOCKED in postgresql.parameters);
+//  - Redis tls.enabled: packages/apps/redis/values.yaml:104–110 («Enable TLS
+//    for Redis and Sentinel connections. Disabled unless set»).
+// None of them repeats a ticket of the lab c2.tickets: the symptom is a
+// request, and the cause is a field the learner has not met.
+
+import { bi, type Bi } from '../../../../../core/i18n';
+import type { CozyFacts } from '../../../../../engine/cozystack-kw/lab-types';
+import { saw, tenantYaml, type TicketDef } from './kit';
+
+const VELLUM = 'tenant-vellum';
+const appIn = (c: CozyFacts, kind: string, name: string, ns: string) => c.apps.find((a) => a.kind === kind && a.name === name && a.ns === ns && !a.deleting);
+const ready = (a: ReturnType<typeof appIn>) => a?.ready?.status === 'True';
+const spec = (c: CozyFacts, kind: string, name: string, ns: string) => (appIn(c, kind, name, ns)?.spec ?? {}) as Record<string, any>;
+const tenant = (name: string) => tenantYaml(VELLUM, name, '  resourceQuotas:\n    cpu: "4"\n    memory: 8Gi\n    storage: 40Gi\n');
+const postgres = (ns: string, name: string) => `apiVersion: apps.cozystack.io/v1alpha1
+kind: Postgres
+metadata:
+  name: ${name}
+  namespace: ${ns}
+spec:
+  replicas: 1
+  size: 1Gi
+  resourcesPreset: t1.micro
+`;
+
+/** Whether pgaudit's class list records `cls` ("all" holds every class unless subtracted). */
+const logs = (log: string, cls: string) => { const parts = log.split(',').map((x) => x.trim()); return parts.includes(cls) || (parts.includes('all') && !parts.includes(`-${cls}`)); };
+
+export interface AuditNames { id: string; tenant: string; app: string; who: Bi }
+export function auditTicket(n: AuditNames): TicketDef {
+  const ns = `${VELLUM}-${n.tenant}`;
+  const audit = (c: CozyFacts) => (spec(c, 'Postgres', n.app, ns).audit ?? {}) as { enabled?: boolean; log?: string };
+  const classes = (c: CozyFacts) => audit(c).log ?? 'write, ddl, role';
+  return {
+    row: 1, id: n.id, goldens: [],
+    touches: [ns],
+    title: bi('«Аудиторам нужно видеть, кто подключался к базе и кто менял её схему»', '“The auditors need to see who connected to the database and who changed its schema”'),
+    message: bi(
+      `${n.who.ru} пишет: «Пришедшим к нам аудиторам нужно, чтобы по базе \`${n.app}\` в тенанте \`${n.tenant}\` было видно, кто к ней подключался, кто менял её таблицы и кто раздавал права. Журналы платформы мы уже читаем, но о самой базе в них ничего такого нет. Включите, пожалуйста, это для \`${n.app}\`, базу при этом пересоздавать нельзя».`,
+      `${n.who.en} writes: “The auditors who have come to us need to see, for the database \`${n.app}\` in the tenant \`${n.tenant}\`, who connected to it, who changed its tables and who granted rights. We already read the platform’s logs, but there is nothing like that about the database itself in them. Please turn this on for \`${n.app}\`; the database must not be recreated for it.”`,
+    ),
+    prepare: { prepare: [tenant(n.tenant), postgres(ns, n.app)] },
+    read: (c, since) => saw(c, since, /Enable PostgreSQL auditing|pgaudit session audit classes/),
+    fixed: (c) => ready(appIn(c, 'Postgres', n.app, ns)) && audit(c).enabled === true && logs(classes(c), 'ddl') && logs(classes(c), 'role'),
+    why: (c) => {
+      if (audit(c).enabled === true && !(logs(classes(c), 'ddl') && logs(classes(c), 'role'))) return bi('Аудит включён, но в списке классов нет изменений схемы или раздачи прав, о которых просили аудиторы.', 'Auditing is on, but the list of classes lacks the schema changes or the granting of rights the auditors asked about.');
+      return undefined;
+    },
+    goal: bi(`Аудит базы \`${n.app}\` включён, и в журнал попадают подключения, изменения схемы и раздача прав`, `Auditing of the database \`${n.app}\` is on, and connections, schema changes and grants go into the log`),
+    hint: bi('В уроках такой настройки не было. Описание каждого поля заказа есть у самого API-сервера, и найти в нём нужное поле можно по словам из просьбы клиента.', 'The lessons did not show this setting. The API server itself describes every field of an order, and the needed field can be found in that description by the words of the customer’s request.'),
+  };
+}
+
+export interface PreloadNames { id: string; tenant: string; app: string; who: Bi }
+export function preloadTicket(n: PreloadNames): TicketDef {
+  const ns = `${VELLUM}-${n.tenant}`;
+  const pgConf = (c: CozyFacts) => (spec(c, 'Postgres', n.app, ns).postgresql ?? {}) as { sharedPreloadLibraries?: string[]; parameters?: Record<string, unknown> };
+  return {
+    row: 2, id: n.id, goldens: [],
+    touches: [ns],
+    title: bi('«После каждого перезапуска база долго работает медленно»', '“After every restart the database is slow for a long time”'),
+    message: bi(
+      `${n.who.ru} пишет: «После каждого перезапуска база \`${n.app}\` в тенанте \`${n.tenant}\` полчаса отвечает медленно, пока снова не наберёт в память горячие данные. Наш администратор баз данных хочет, чтобы PostgreSQL при старте сам загружал модуль pg_prewarm и после перезапуска возвращал в память то, что было там до него. Сами мы такое включить не можем, сделайте это, пожалуйста, в заказе».`,
+      `${n.who.en} writes: “After every restart the database \`${n.app}\` in the tenant \`${n.tenant}\` is slow for half an hour, until it gets the hot data back into memory. Our database administrator wants PostgreSQL to load the module pg_prewarm at start-up and, after a restart, bring back into memory what was there before it. We cannot turn this on ourselves; please do it in the order.”`,
+    ),
+    prepare: { prepare: [tenant(n.tenant), postgres(ns, n.app)] },
+    read: (c, since) => saw(c, since, /Libraries loaded at server start|pg_prewarm/i) && saw(c, since, /sharedPreloadLibraries/),
+    fixed: (c) => ready(appIn(c, 'Postgres', n.app, ns)) && (pgConf(c).sharedPreloadLibraries ?? []).includes('pg_prewarm') && !Object.keys(pgConf(c).parameters ?? {}).includes('shared_preload_libraries'),
+    why: (c) => {
+      if (Object.keys(pgConf(c).parameters ?? {}).includes('shared_preload_libraries')) return bi('Модуль задан через параметры сервера, а описание этого поля называет `shared_preload_libraries` среди запрещённых параметров. Для загружаемых модулей у заказа есть отдельный список.', 'The module is set through the server parameters, while the description of that field lists `shared_preload_libraries` among the blocked parameters. The order has a separate list for the modules to load.');
+      return undefined;
+    },
+    goal: bi(`База \`${n.app}\` загружает pg_prewarm при старте`, `The database \`${n.app}\` loads pg_prewarm at start-up`),
+    hint: bi('В уроках такой настройки не было. Описание каждого поля заказа есть у самого API-сервера, и в разделе о настройках сервера PostgreSQL сказано, какие модули можно загружать при старте и как.', 'The lessons did not show this setting. The API server itself describes every field of an order, and the part about the PostgreSQL server’s configuration says which modules may be loaded at start-up and how.'),
+  };
+}
+
+export interface TlsNames { id: string; tenant: string; app: string; who: Bi }
+export function redisTlsTicket(n: TlsNames): TicketDef {
+  const ns = `${VELLUM}-${n.tenant}`;
+  const tls = (c: CozyFacts) => (spec(c, 'Redis', n.app, ns).tls ?? {}) as { enabled?: boolean };
+  return {
+    row: 3, id: n.id, goldens: [],
+    touches: [ns],
+    title: bi('«Соединения с Redis должны быть зашифрованы»', '“Connections to Redis must be encrypted”'),
+    message: bi(
+      `${n.who.ru} пишет: «Служба безопасности нашла, что приложения ходят в наш Redis \`${n.app}\` в тенанте \`${n.tenant}\` без шифрования, и требует это исправить до конца недели. Данные в нём терять нельзя, а свои приложения на шифрованные соединения мы переключим сами в тот же день. Включите, пожалуйста, шифрование соединений с ним».`,
+      `${n.who.en} writes: “The security team found that our applications reach our Redis \`${n.app}\` in the tenant \`${n.tenant}\` without encryption and demands that we fix it by the end of the week. The data in it must not be lost, and we will switch our applications to encrypted connections ourselves the same day. Please turn on encryption of the connections to it.”`,
+    ),
+    prepare: {
+      prepare: [tenant(n.tenant), `apiVersion: apps.cozystack.io/v1alpha1
+kind: Redis
+metadata:
+  name: ${n.app}
+  namespace: ${ns}
+spec:
+  replicas: 2
+  size: 1Gi
+`],
+    },
+    read: (c, since) => saw(c, since, /Enable TLS for Redis and Sentinel connections|TLS is opt-in/),
+    fixed: (c) => ready(appIn(c, 'Redis', n.app, ns)) && tls(c).enabled === true,
+    goal: bi(`Соединения с Redis \`${n.app}\` зашифрованы`, `Connections to the Redis \`${n.app}\` are encrypted`),
+    hint: bi('В уроках такой настройки не было. Описание каждого поля заказа есть у самого API-сервера, и в нём сказано, как включить шифрование и что при этом меняется.', 'The lessons did not show this setting. The API server itself describes every field of an order, and it says how to turn encryption on and what changes when you do.'),
+  };
+}
+
+/** The exam's tickets, one row each (the pool draws two of them). */
+export const BEYOND_TICKETS: TicketDef[] = [
+  auditTicket({ id: 'e-audit', tenant: 'treasury', app: 'journal', who: bi('Казначейство «Веллума»', 'Vellum’s treasury') }),
+  preloadTicket({ id: 'e-prewarm', tenant: 'reporting', app: 'warehouse', who: bi('Команда отчётности «Веллума»', 'Vellum’s reporting team') }),
+  redisTlsTicket({ id: 'e-redis-tls', tenant: 'sessions', app: 'tokens', who: bi('Команда входа «Веллума»', 'Vellum’s sign-in team') }),
+];

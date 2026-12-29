@@ -51,7 +51,7 @@ const keycloakFor = (ns: string): PrepareStep[] => [
 ];
 
 /** Backup storage for cozy-default: the root tenant's SeaweedFS and the bucket cozy-backups (C1 lab backup-orders). */
-const BACKUP_STORAGE: (string | PrepareStep)[] = [
+export const BACKUP_STORAGE: (string | PrepareStep)[] = [
   { kubectl: ['patch', 'tenants.apps.cozystack.io', 'root', '-n', 'tenant-root', '--type=merge', '-p', '{"spec":{"seaweedfs":true}}'], required: true },
   `apiVersion: apps.cozystack.io/v1alpha1
 kind: Bucket

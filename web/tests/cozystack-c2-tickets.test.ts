@@ -10,7 +10,8 @@ import { parseAllDocuments } from 'yaml';
 import { lintRuStyle } from '../scripts/lint-ru-style.mjs';
 import { C2_LABS } from '../src/blocks/cozystack/c2/labs';
 import { ticketsLab, ticketPart } from '../src/blocks/cozystack/c2/labs/tickets-lab';
-import { drawTickets, EXAM_TICKETS, LAB_TICKETS, NORDLINE, ORDERS_NS, ANALYTICS_NS, NORDLINE_DEV, ticketPrepare, ticketTask, TICKETS_TREE } from '../src/blocks/cozystack/c2/labs/tickets/pool';
+import { LAB_TICKETS, NORDLINE, ORDERS_NS, ANALYTICS_NS, NORDLINE_DEV, ticketTask, TICKETS_TREE } from '../src/blocks/cozystack/c2/labs/tickets/pool';
+import { BEYOND_TICKETS } from '../src/blocks/cozystack/c2/labs/tickets/beyond';
 import type { TicketDef } from '../src/blocks/cozystack/c2/labs/tickets/kit';
 import { examFacts } from '../src/engine/cozystack-kw/stage';
 import { recordEscalation, ticketState, ticketsFact, TicketQueue } from '../src/engine/cozystack-kw/tickets';
@@ -52,7 +53,7 @@ describe('lab c2.tickets', () => {
 
   it('is bilingual, with Russian free of style findings and forbidden forms and English free of Cyrillic', () => {
     const findings: string[] = [];
-    const all = [{ where: 'intro', t: ticketsLab.intro }, { where: 'title', t: ticketsLab.title }, ...[...LAB_TICKETS, ...EXAM_TICKETS].flatMap(texts)];
+    const all = [{ where: 'intro', t: ticketsLab.intro }, { where: 'title', t: ticketsLab.title }, ...[...LAB_TICKETS, ...BEYOND_TICKETS].flatMap(texts)];
     for (const { where, t } of all) {
       expect(t.ru.trim(), where).toBeTruthy();
       expect(/[а-яё]/i.test(t.en), `${where}: ${t.en}`).toBe(false);
@@ -65,19 +66,20 @@ describe('lab c2.tickets', () => {
   });
 
   it('gives no command in any message, hint or wrong-path text', () => {
-    for (const d of [...LAB_TICKETS, ...EXAM_TICKETS]) for (const t of [d.message, d.hint]) for (const s of [t.ru, t.en]) expect(COMMAND.test(s), `${d.id}: ${s}`).toBe(false);
+    for (const d of [...LAB_TICKETS, ...BEYOND_TICKETS]) for (const t of [d.message, d.hint]) for (const s of [t.ru, t.en]) expect(COMMAND.test(s), `${d.id}: ${s}`).toBe(false);
     for (const p of ticketsLab.parts) for (const g of p.goals) expect(g.hint, g.id).toBeTruthy();
   });
 
   it('attaches only English drafts and keeps every manifest parseable', () => {
     for (const [name, f] of Object.entries(ticketsLab.files ?? {})) expect(/[а-яё]/i.test(typeof f === 'string' ? f : f.en), name).toBe(false);
-    for (const d of [...LAB_TICKETS, ...EXAM_TICKETS]) {
+    for (const d of [...LAB_TICKETS, ...BEYOND_TICKETS]) {
       for (const m of [...(d.prepare.prepare ?? []), ...Object.values(d.files ?? {})]) {
         if (typeof m !== 'string') continue;
         for (const doc of parseAllDocuments(m)) expect(doc.errors, `${d.id}: ${m.slice(0, 80)}`).toEqual([]);
       }
-      expect(d.goldens.length, d.id).toBeGreaterThan(0);
     }
+    // The lab's tickets rest on goldens; the exam's tickets beyond the course rest on the v1.8.0 field descriptions (beyond.ts).
+    for (const d of LAB_TICKETS) expect(d.goldens.length, d.id).toBeGreaterThan(0);
   });
 
   it('ticks a goal only after its ticket arrived and once the cause was read', () => {
@@ -270,44 +272,58 @@ describe('the ten tickets on facts after their goldens', () => {
   });
 });
 
-describe('the exam’s pool ticket', () => {
-  it('has one variant per row 1–10 with ids and namespaces of its own', () => {
-    expect(EXAM_TICKETS.map((d) => d.row)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-    const ids = new Set([...LAB_TICKETS, ...EXAM_TICKETS].map((d) => d.id));
-    expect(ids.size).toBe(LAB_TICKETS.length + EXAM_TICKETS.length);
-    // A variant differs from the lab’s ticket of the same row in what the customer names.
-    for (const e of EXAM_TICKETS) expect(e.message.en, e.id).not.toBe(LAB_TICKETS.find((l) => l.row === e.row)!.message.en);
+describe('the exam’s pool ticket (beyond the course)', () => {
+  it('has tickets of their own rows, ids and namespaces, none of them a lab ticket', () => {
+    expect(BEYOND_TICKETS.length).toBeGreaterThanOrEqual(3);
+    expect(new Set(BEYOND_TICKETS.map((d) => d.row)).size).toBe(BEYOND_TICKETS.length);
+    const ids = new Set([...LAB_TICKETS, ...BEYOND_TICKETS].map((d) => d.id));
+    expect(ids.size).toBe(LAB_TICKETS.length + BEYOND_TICKETS.length);
+    const labNs = new Set(LAB_TICKETS.flatMap((d) => d.touches));
+    for (const d of BEYOND_TICKETS) for (const t of d.touches) expect(labNs.has(t), `${d.id}: ${t}`).toBe(false);
+    for (const d of BEYOND_TICKETS) expect(d.message.en, d.id).not.toBe(LAB_TICKETS.find((l) => l.row === d.row)!.message.en);
   });
 
-  it('draws two tickets of different rows that touch different namespaces, the same for one seed', () => {
-    const pairs = new Set<string>();
-    for (let seed = 1; seed <= 300; seed++) {
-      const two = drawTickets(seed);
-      expect(two, String(seed)).toHaveLength(2);
-      expect(two[0].row).not.toBe(two[1].row);
-      expect(two[0].touches.some((t) => two[1].touches.includes(t)), `${seed}: ${two.map((d) => d.id)}`).toBe(false);
-      expect(drawTickets(seed).map((d) => d.id)).toEqual(two.map((d) => d.id));
-      pairs.add(two.map((d) => d.id).sort().join('+'));
-    }
-    expect(pairs.size).toBeGreaterThan(10);
-  });
-
-  it('prepares the drawn tickets after the tree and judges each by its facts', async () => {
-    const two = [def('e-quota', EXAM_TICKETS), def('e-nats', EXAM_TICKETS)];
-    const p = ticketPrepare(two);
-    expect(p.prepare!.slice(0, TICKETS_TREE.length)).toEqual(TICKETS_TREE);
-    expect(Object.keys(p.files!)).toEqual(['ml.yaml']);
-    const task = ticketTask(two[1], 3);
-    expect(task).toMatchObject({ id: 'e-nats', pool: 'ticket', kind: 'real', weight: 3 });
+  it('closes a ticket only when the field is set and its description was read', () => {
+    const audit = BEYOND_TICKETS.find((d) => d.id === 'e-audit')!;
+    const task = ticketTask(audit, 8, { beyond: true });
+    expect(task).toMatchObject({ id: 'e-audit', pool: 'ticket', kind: 'real', weight: 8, beyond: true });
     const goal = (task as unknown as { real: { goals: { check: { when: (f: unknown) => boolean } }[] } }).real.goals[0];
+    const ns = 'tenant-vellum-treasury';
     const c = base();
+    c.apps = [app('Postgres', 'journal', ns, { audit: { enabled: true } })];
     expect(goal.check.when(examFacts(c))).toBe(false);
-    c.typed = [typed('kubectl get package cozystack.nats-application', 'packages.cozystack.io "cozystack.nats-application" not found', { exit: 1 })];
-    c.bundles = { enabled: [], disabled: [] };
-    c.catalog = { kinds: ['NATS'], instanceTypes: [], images: [] } as never;
-    c.releases = [{ name: 'nats-bus', ns: ORDERS_NS, ready: { status: 'True' } }];
-    c.apps = [app('NATS', 'bus', ORDERS_NS)];
+    c.typed = [typed('kubectl explain postgres.spec.audit', 'FIELD: audit <Object>\n  enabled <boolean>\n    Enable PostgreSQL auditing. Loads the pgaudit extension')];
     expect(goal.check.when(examFacts(c))).toBe(true);
+    c.apps = [app('Postgres', 'journal', ns, { audit: { enabled: true, log: 'write' } })];
+    expect(goal.check.when(examFacts(c))).toBe(false);
+    expect(audit.why!(c, 0)?.en).toMatch(/schema changes or the granting of rights/);
+
+    const pre = BEYOND_TICKETS.find((d) => d.id === 'e-prewarm')!;
+    const p = base();
+    p.typed = [typed('kubectl explain postgres.spec.postgresql', 'sharedPreloadLibraries <[]string>\n    Libraries loaded at server start, restricted to an allowlist')];
+    p.apps = [app('Postgres', 'warehouse', 'tenant-vellum-reporting', { postgresql: { parameters: { shared_preload_libraries: 'pg_prewarm' } } })];
+    expect(pre.fixed(p, 0)).toBe(false);
+    expect(pre.why!(p, 0)?.en).toMatch(/blocked parameters/);
+    p.apps = [app('Postgres', 'warehouse', 'tenant-vellum-reporting', { postgresql: { sharedPreloadLibraries: ['pg_prewarm'] } })];
+    expect(pre.fixed(p, 0) && pre.read(p, 0)).toBe(true);
+
+    const tls = BEYOND_TICKETS.find((d) => d.id === 'e-redis-tls')!;
+    const r = base();
+    r.apps = [app('Redis', 'tokens', 'tenant-vellum-sessions', { tls: { enabled: true } })];
+    r.typed = [typed('kubectl explain redis.spec.tls', 'enabled <boolean>\n    Enable TLS for Redis and Sentinel connections. Disabled unless set.')];
+    expect(tls.fixed(r, 0) && tls.read(r, 0)).toBe(true);
+  });
+
+  it('asks for fields no lesson of courses C0–C2 names', async () => {
+    const { readdirSync, readFileSync, statSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const root = join(__dirname, '../src/blocks/cozystack');
+    const skip = /c2\/(exam\.ts|labs\/exam-tasks\.ts|labs\/tickets\/beyond\.ts)$/;
+    const files: string[] = [];
+    const walk = (d: string) => { for (const f of readdirSync(d)) { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (p.endsWith('.ts') && !skip.test(p.replace(/\\/g, '/'))) files.push(p); } };
+    for (const c of ['c0', 'c1', 'c2']) walk(join(root, c));
+    const text = files.map((f) => readFileSync(f, 'utf8')).join('\n');
+    for (const field of ['pgaudit', 'sharedPreloadLibraries', 'pg_prewarm', 'tls.enabled', 'Enable TLS for Redis']) expect(text.includes(field), field).toBe(false);
   });
 });
 
