@@ -26,197 +26,340 @@ import { EXAM_PRACTICE } from './labs/exam-tasks';
 import { EXAM_LAB_ID } from './labs/exam-lab';
 import { BLOCK, mcq, options } from './shared';
 
-/** The refusal of a child tenant bigger than the parent has left (stand-luks-2026-12-24/07, golden 01; quota.go:120–194), with this question's numbers. */
-const REFUSAL = `* spec.resourceQuotas[cpu]: Forbidden: requested 6 exceeds the remaining "cpu" quota of 4 of the tenant owning namespace tenant-vellum-kestrel (it allows 20, 14 already allocated to other sub-tenants, 2 currently in use by its pool)`;
+// Alert lists of the q-health questions. Rule names, severities and «for» durations are those of
+// packages/system/monitoring-agents/alerts in v1.8.0; the subjects are of the course's story.
+/** Two firings of KubePersistentVolumeFillingUp on one volume (kubernetes-storage.yaml:10–55: warning below 15 % free with a four-day forecast, for 1h; critical below 3 %, for 1m) among background alerts (golden 11; kubernetes-resources.yaml:85–100 KubeQuotaFullyUsed is informational). */
+const STORAGE_ALERTS = `вчера 21:10  warning        KubePersistentVolumeFillingUp  tenant-vellum-analytics/postgres-reports-1
+вчера 18:02  informational  KubeQuotaFullyUsed             tenant-vellum-nordline
+03:41        critical       KubePersistentVolumeFillingUp  tenant-vellum-analytics/postgres-reports-1
+03:44        warning        HelmReleaseSuspended           tenant-vellum-nordline/kubernetes-front-cilium
+всегда       major          Watchdog`;
+const STORAGE_ALERTS_EN = `yesterday 21:10  warning        KubePersistentVolumeFillingUp  tenant-vellum-analytics/postgres-reports-1
+yesterday 18:02  informational  KubeQuotaFullyUsed             tenant-vellum-nordline
+03:41            critical       KubePersistentVolumeFillingUp  tenant-vellum-analytics/postgres-reports-1
+03:44            warning        HelmReleaseSuspended           tenant-vellum-nordline/kubernetes-front-cilium
+always           major          Watchdog`;
+/** A node lost at about 02:50: TargetDown and etcdMembersDown wait 10m (general.rules.yaml:10, etcd.yaml:10), KubeNodeUnreachable and KubeNodeNotReady 15m (kubernetes-system-kubelet.yaml:10–35), so the alerts that name the node come last. */
+const NODE_ALERTS = `03:00  critical       etcdMembersDown       tenant-vellum-nordline: etcd кластера front, 1 участник из 3
+03:00  warning        TargetDown            kubelet: недоступно 33,33 % целей
+03:01  warning        TargetDown            node-exporter: недоступно 33,33 % целей
+03:05  warning        KubeNodeUnreachable   srv3
+03:05  warning        KubeNodeNotReady      srv3
+вчера  informational  KubeQuotaFullyUsed    tenant-vellum-analytics`;
+const NODE_ALERTS_EN = `03:00      critical       etcdMembersDown       tenant-vellum-nordline: etcd of the cluster front, 1 member of 3
+03:00      warning        TargetDown            kubelet: 33.33% of the targets down
+03:01      warning        TargetDown            node-exporter: 33.33% of the targets down
+03:05      warning        KubeNodeUnreachable   srv3
+03:05      warning        KubeNodeNotReady      srv3
+yesterday  informational  KubeQuotaFullyUsed    tenant-vellum-analytics`;
+/** PodReplicasColocated (workload-placement.yaml:10–71: more than one running pod of one StatefulSet, ReplicaSet, CNPG Cluster, StrimziPodSet or EtcdCluster on one node, for 1h, warning). */
+const COLOCATED_ALERTS = `вчера 14:20  warning  PodReplicasColocated  tenant-vellum-nordline  Cluster/postgres-shop  srv2
+вчера 14:20  warning  PodReplicasColocated  tenant-vellum-nordline  EtcdCluster/etcd       srv2
+вчера 09:00  warning  HelmReleaseSuspended  tenant-vellum-orders/bucket-media-system`;
+const COLOCATED_ALERTS_EN = `yesterday 14:20  warning  PodReplicasColocated  tenant-vellum-nordline  Cluster/postgres-shop  srv2
+yesterday 14:20  warning  PodReplicasColocated  tenant-vellum-nordline  EtcdCluster/etcd       srv2
+yesterday 09:00  warning  HelmReleaseSuspended  tenant-vellum-orders/bucket-media-system`;
 
-/** Questions written for the exam: situations the lessons did not show, so a learner does not meet a question already seen with its explanation (the C1 re-check of 24.12.2026, ЗАД-3/2). */
+/**
+ * Questions written for the exam: situations the lessons did not show, so a learner does not meet a
+ * question already seen with its explanation (СЕР-3/3 of the review of 29.12.2026: every question was
+ * checked against the module questions of the course). Three per pool, one drawn per variant. None of
+ * them shows how to repair what the critical tasks break (ЗАД-6/1). Each claim cites v1.8.0 code or a
+ * golden of goldens/1.8.0/stand-c2-2026-12-24.
+ */
 export const EXAM_QUIZ: QuizItem[] = [
   // ── q-tree ──
+  // validation.go:60–67 (tenantNameRegex, «dashes are not allowed»); pool.go:66–80 recovers the parent by stripping the last «-x» of the namespace.
   mcq(
-    'cozy.q.c2-exam-remainder',
-    bi(
-      `У тенанта \`kestrel\` квота 20\u00a0процессоров, двум его детям отдано 8 и 6, а собственные поды \`kestrel\` занимают 2. Клиент заказывает третьего ребёнка на 6\u00a0процессоров и получает отказ:\n\n\`\`\`\n${REFUSAL}\n\`\`\`\n\nСколько процессоров можно дать третьему ребёнку, не меняя квоту \`kestrel\`?`,
-      `The tenant \`kestrel\` has a quota of 20 CPUs, its two children have 8 and 6, and the own pods of \`kestrel\` take 2. The customer orders a third child with 6 CPUs and is refused:\n\n\`\`\`\n${REFUSAL}\n\`\`\`\n\nHow many CPUs can the third child get without changing the quota of \`kestrel\`?`,
-    ),
+    'cozy.q.c2-exam-tenant-dash',
+    bi('Nordline просит дочерний тенант с именем `eu-prod` для своего европейского окружения. Что ответит API-сервер на заказ этого тенанта в `tenant-vellum-nordline`?', 'Nordline asks for a child tenant named `eu-prod` for its European environment. What does the API server answer to an order of this tenant in `tenant-vellum-nordline`?'),
     options(
-      [bi('Не больше 4: это квота минус отданное детям и занятое подами', 'At most 4: the quota minus what the children got and the pods take'), bi('Остаток в отказе уже вычел и квоты детей, и то, что занимают поды самого тенанта.', 'The remainder in the refusal has already taken off both the children’s quotas and what the tenant’s own pods take.')],
-      [bi('До 6, если сначала остановить поды самого тенанта `kestrel`', 'Up to 6, if the own pods of the tenant `kestrel` are stopped first'), bi('Остановка подов освободит 2, но тогда остаток станет 6 только после того, как поды уйдут, а задача — не трогать работу клиента.', 'Stopping the pods frees 2, but the remainder becomes 6 only once they are gone, and the task is not to touch the customer’s work.')],
-      [bi('До 12, потому что занятое подами в остаток не входит', 'Up to 12, because what the pods take is not part of the remainder'), bi('Поды тенанта занимают его пул, и отказ прямо называет их: «2 currently in use by its pool».', 'The tenant’s pods take its pool, and the refusal names them outright: “2 currently in use by its pool”.')],
-      [bi('Ни одного: ребёнок не может быть меньше уже созданных', 'None: a child cannot be smaller than the ones already created'), bi('Размер детей не связан между собой, проверяется только остаток родителя.', 'The sizes of the children are not tied to each other; only the parent’s remainder is checked.')],
+      [bi('Откажет: в имени тенанта допустимы только строчные буквы и цифры, потому что дефис в имени пространства имён разделяет уровни дерева', 'It refuses: a tenant name may hold only lowercase letters and digits, because a dash in the namespace name separates the levels of the tree'), bi('Из `tenant-vellum-nordline-eu-prod` нельзя было бы понять, `eu-prod` ли это у Nordline или `prod` у тенанта `eu`, поэтому cozystack-api отклоняет такие имена.', 'From `tenant-vellum-nordline-eu-prod` one could not tell whether it is `eu-prod` of Nordline or `prod` of a tenant `eu`, so cozystack-api refuses such names.')],
+      [bi('Создаст тенант с пространством имён `tenant-vellum-nordline-eu-prod`', 'It creates the tenant with the namespace `tenant-vellum-nordline-eu-prod`'), bi('Так получилось бы, если бы дефис был разрешён, но проверка имени отклоняет заказ раньше.', 'This would happen if a dash were allowed, but the name check refuses the order before that.')],
+      [bi('Создаст тенант `eu` и внутри него тенант `prod`', 'It creates a tenant `eu` and a tenant `prod` inside it'), bi('Платформа не раскладывает одно имя на несколько тенантов: каждый тенант заказывают своим объектом.', 'The platform does not split one name into several tenants: each tenant is ordered with its own object.')],
+      [bi('Примет заказ и заменит дефис на точку', 'It accepts the order and replaces the dash with a dot'), bi('Имена платформа не исправляет, а точка в имени пространства имён тоже недопустима.', 'The platform does not correct names, and a dot is not allowed in a namespace name either.')],
     ),
-    ['cozy.quota-pool'],
+    ['cozy.tenant-namespace'],
   ),
+  // Golden 12, lines 38–78: the child dev went Terminating after about a minute, acme followed, both namespaces were gone about two minutes after the delete; volumes went 3 → 0 within a minute.
   mcq(
-    'cozy.q.c2-exam-child-namespace',
-    bi('Оператор заказывает тенант `lab` манифестом с `namespace: tenant-vellum-kestrel`. Какое пространство имён получит новый тенант и кто станет его родителем?', 'The operator orders the tenant `lab` with a manifest that has `namespace: tenant-vellum-kestrel`. Which namespace does the new tenant get, and who becomes its parent?'),
+    'cozy.q.c2-exam-offboard-wait',
+    bi('Договор с Nordline закончился, копии выгружены, и оператор удалил объект Tenant `nordline` в `tenant-vellum`. Через 40\u00a0секунд он видит, что `tenant-vellum-nordline` всё ещё `Active`, `tenant-vellum-nordline-dev` перешло в `Terminating`, а томов клиента осталось один из трёх. Что ему делать?', 'The contract with Nordline has ended, the backups have been exported, and the operator deleted the Tenant object `nordline` in `tenant-vellum`. After 40 seconds the operator sees that `tenant-vellum-nordline` is still `Active`, `tenant-vellum-nordline-dev` has gone `Terminating`, and one of the customer’s three volumes is left. What should the operator do?'),
     options(
-      [bi('`tenant-vellum-kestrel-lab`, а родителем станет `kestrel`', '`tenant-vellum-kestrel-lab`, and `kestrel` becomes its parent'), bi('Родителя задаёт пространство имён заказа, а имя нового пространства имён складывается из имени родителя и имени тенанта.', 'The namespace of the order sets the parent, and the new namespace’s name is made of the parent’s name and the tenant’s.')],
-      [bi('`tenant-lab`, а родителем станет корневой тенант', '`tenant-lab`, and the root tenant becomes its parent'), bi('Так называются только дети корневого тенанта, заказанные в `tenant-root`.', 'Only children of the root tenant, ordered in `tenant-root`, get such names.')],
-      [bi('`tenant-vellum-lab`, а родителем станет `vellum`', '`tenant-vellum-lab`, and `vellum` becomes its parent'), bi('Так вышло бы, если бы тенант заказали в `tenant-vellum`.', 'That would happen if the tenant were ordered in `tenant-vellum`.')],
-      [bi('`lab`, а родителя оператор назначит позже меткой', '`lab`, and the operator assigns the parent later with a label'), bi('Родителя не назначают меткой: его задаёт пространство имён, в котором заказан тенант.', 'The parent is not assigned with a label: the namespace where the tenant is ordered sets it.')],
+      [bi('Подождать: платформа удаляет поддерево снизу вверх, и через пару минут проверить, что не осталось пространств имён и томов', 'Wait: the platform deletes the subtree from the bottom up, and in a couple of minutes check that no namespaces and volumes are left'), bi('На эталонной платформе дочерний тенант ушёл первым примерно через минуту, а оба пространства имён пропали через две минуты после удаления.', 'On the reference platform the child tenant went first after about a minute, and both namespaces were gone two minutes after the delete.')],
+      [bi('Снять финализаторы с `tenant-vellum-nordline`, потому что удаление зависло', 'Remove the finalizers from `tenant-vellum-nordline`, because the deletion is stuck'), bi('Ничего не зависло: родитель ждёт, пока уйдёт ребёнок. Снятые финализаторы оставили бы объекты без уборки.', 'Nothing is stuck: the parent waits for the child to go. Removed finalizers would leave objects without cleanup.')],
+      [bi('Удалить объект Tenant `dev` отдельно, иначе Nordline не удалится', 'Delete the Tenant object `dev` separately, or Nordline is not deleted'), bi('Удаление тенанта само удаляет всё его поддерево, и `dev` уже удаляется.', 'Deleting a tenant deletes its whole subtree by itself, and `dev` is already being deleted.')],
+      [bi('Создать тенант заново и удалить сначала его приложения', 'Create the tenant again and delete its applications first'), bi('Приложения уходят вместе с пространством имён, и том из трёх уже остался один.', 'The applications go together with the namespace, and only one of the three volumes is left already.')],
     ),
-    ['cozy.tenant-groups'],
+    ['cozy.offboarding'],
+  ),
+  // Golden 12, line 106: the parent's pool grew back by the deleted tenant's quota; the remainder is the quota minus the children's quotas and what the parent's own pods use (golden 01; quota.go:120–194).
+  mcq(
+    'cozy.q.c2-exam-offboard-pool',
+    bi('У тенанта `vellum` квота 24\u00a0процессора. Его детям выданы `nordline` 6 (из них 2 у его тенанта `dev`), `orders` 4 и `analytics` 8, а собственные поды `vellum` занимают 2. Nordline отключили, и оба его тенанта удалены. Сколько процессоров `vellum` теперь может выдать новому дочернему тенанту?', 'The tenant `vellum` has a quota of 24 CPUs. Its children have `nordline` 6 (of which 2 are held by its tenant `dev`), `orders` 4 and `analytics` 8, and the own pods of `vellum` take 2. Nordline was offboarded, and both its tenants are deleted. How many CPUs can `vellum` now give a new child tenant?'),
+    options(
+      [bi('10', '10'), bi('В пул вернулись все 6 процессоров Nordline, вместе с выданными `dev`. Остаток: 24 − 4 − 8 − 2 = 10.', 'All 6 CPUs of Nordline came back to the pool, the ones given to `dev` included. The remainder: 24 − 4 − 8 − 2 = 10.')],
+      [bi('8', '8'), bi('Квота `dev` была частью квоты Nordline и вернулась вместе с ней, отдельно её вычитать не нужно.', 'The quota of `dev` was a part of the quota of Nordline and came back with it; it is not taken off separately.')],
+      [bi('12', '12'), bi('Собственные поды `vellum` по-прежнему занимают его пул, и отказ называет их «in use by its pool».', 'The own pods of `vellum` still take its pool, and the refusal names them “in use by its pool”.')],
+      [bi('4, пока квоту Nordline не вернут руками', '4, until Nordline’s quota is given back by hand'), bi('Возвращать ничего не нужно: пул родителя считается от квот существующих детей.', 'Nothing has to be given back: the parent’s pool is computed from the quotas of the children that exist.')],
+    ),
+    ['cozy.offboarding', 'cozy.quota-pool'],
   ),
   // ── q-access ──
+  // cozystack-basics/templates/clusterroles.yaml: cozy:tenant:view:base reads credentials (who set a password and when, never the value) but not tenantsecrets; cozy:tenant:use:base adds tenantsecrets (lines 209–242); no level reads Secret (golden 02).
   mcq(
-    'cozy.q.c2-exam-group-scope',
-    bi('Пользователь состоит в группе Keycloak `tenant-vellum-kestrel-admin`. Где у него есть права администратора?', 'A user is in the Keycloak group `tenant-vellum-kestrel-admin`. Where does the user have the rights of an administrator?'),
+    'cozy.q.c2-exam-password-level',
+    bi('Аналитику «Аналитики» с уровнем `view` нужен пароль базы `reports`, чтобы подключить к ней отчёты. Заказывать и удалять приложения ему не нужно. Что ему выдать?', 'An analyst of Analytics at the level `view` needs the password of the database `reports` to connect reports to it. The analyst does not need to order or delete applications. What should the analyst get?'),
     options(
-      [bi('В тенанте `kestrel` и во всех его потомках, но не в `vellum`', 'In the tenant `kestrel` and all its descendants, but not in `vellum`'), bi('Права тенанта спускаются вниз по дереву и никогда не поднимаются к родителю и не уходят к соседям.', 'A tenant’s rights flow down the tree and never go up to the parent or sideways to the siblings.')],
-      [bi('Только в пространстве имён `tenant-vellum-kestrel`, без его потомков', 'Only in the namespace `tenant-vellum-kestrel`, without its descendants'), bi('RoleBinding группы ставится и в дочерних тенантах, поэтому права действуют и там.', 'The group’s RoleBinding is set in the child tenants too, so the rights hold there as well.')],
-      [bi('Во всём «Веллуме», раз `kestrel` входит в его дерево', 'In the whole of Vellum, since `kestrel` belongs to its tree'), bi('Вверх по дереву права не идут: в `tenant-vellum` этой группы нет.', 'Rights do not go up the tree: this group is absent in `tenant-vellum`.')],
-      [bi('Нигде, пока группа не связана с ролью отдельным RoleBinding', 'Nowhere until the group is tied to a role with a RoleBinding of its own'), bi('Чарт тенанта сам ставит RoleBinding для своих четырёх групп.', 'The tenant chart itself sets the RoleBindings of its four groups.')],
+      [bi('Уровень `use`: с него начинается чтение паролей приложений через tenantsecrets', 'The level `use`: reading application passwords through tenantsecrets starts with it'), bi('Уровень `view` только смотрит, а `use` добавляет то, чем пользуются, не заказывая: консоль машины и пароли приложений.', 'The level `view` only looks, and `use` adds what one uses without ordering: a machine’s console and application passwords.')],
+      [bi('Ничего: на уровне `view` пароль виден в объекте Credential', 'Nothing: at the level `view` the password is visible in the Credential object'), bi('Credential хранит, кто и когда задал пароль, но не сам пароль.', 'A Credential holds who set the password and when, but not the password itself.')],
+      [bi('Уровень `admin`, чтобы он прочитал Secret базы', 'The level `admin`, so that the analyst reads the database’s Secret'), bi('Secret через API не читает ни один уровень тенанта, а `admin` дал бы ещё и право удалять базы.', 'No level of a tenant reads Secrets through the API, and `admin` would also give the right to delete databases.')],
+      [bi('Уровень `super-admin`, потому что пароли выдаёт только он', 'The level `super-admin`, because only it gives out passwords'), bi('Выпускать пароли может уже `admin`, а читать готовые — `use`. Уровень `super-admin` нужен для дочерних тенантов.', 'Issuing passwords starts at `admin`, and reading existing ones at `use`. The level `super-admin` is for child tenants.')],
     ),
-    ['cozy.access-inheritance'],
+    ['cozy.access-level', 'cozy.tenantsecrets'],
   ),
+  // clusterroles.yaml: cozy:tenant:admin:base lists the application kinds it may create and delete and has no tenants; cozy:tenant:super-admin:base allows every verb on apps.cozystack.io. Golden 01: a customer's super-admin cannot read its own Tenant object in the parent namespace.
   mcq(
-    'cozy.q.c2-exam-hand-binding',
-    bi('Чтобы срочно пустить подрядчика, коллега дописал его имя в субъекты RoleBinding `cozy:tenant:use` тенанта. Что будет с этим доступом?', 'To let a contractor in quickly, a colleague added his name to the subjects of the tenant’s RoleBinding `cozy:tenant:use`. What happens to this access?'),
+    'cozy.q.c2-exam-tenant-delete-level',
+    bi('Nordline закрывает своё окружение `dev` и хочет сам удалить тенант `dev` вместе с его приложениями. Объект Tenant `dev` лежит в `tenant-vellum-nordline`. У кого из сотрудников клиента это получится?', 'Nordline closes its environment `dev` and wants to delete the tenant `dev` with its applications by itself. The Tenant object `dev` is in `tenant-vellum-nordline`. Which of the customer’s staff can do it?'),
     options(
-      [bi('Он пропадёт при следующем обновлении релиза тенанта', 'It disappears at the next upgrade of the tenant’s release'), bi('Субъекты этих RoleBinding задаёт чарт тенанта, и Helm возвращает их к шаблону. Долговечный путь — группа Keycloak.', 'The tenant chart sets the subjects of these RoleBindings, and Helm puts them back to the template. The lasting way is a Keycloak group.')],
-      [bi('Он останется навсегда, потому что RoleBinding уже существует', 'It stays for good, because the RoleBinding already exists'), bi('Объект существует, но им владеет Helm, и правка руками живёт до следующего обновления.', 'The object exists, but Helm owns it, and a hand edit lives until the next upgrade.')],
-      [bi('API-сервер отклонит правку, потому что объект защищён от изменений', 'The API server rejects the edit because the object is protected from changes'), bi('Правку API-сервер примет: защита платформы касается удаления, а не изменения.', 'The API server accepts the edit: the platform’s protection is about deletion, not change.')],
-      [bi('Подрядчик получит права во всём дереве над этим тенантом', 'The contractor gets rights in the whole tree above this tenant'), bi('RoleBinding действует в своём пространстве имён, вверх по дереву он прав не даёт.', 'A RoleBinding holds in its own namespace and gives no rights up the tree.')],
+      [bi('У того, кто состоит в группе `super-admin` тенанта `nordline`', 'The one who is in the `super-admin` group of the tenant `nordline`'), bi('Объект Tenant `dev` лежит в пространстве имён Nordline, а тенанты создаёт и удаляет только уровень `super-admin`.', 'The Tenant object `dev` is in Nordline’s namespace, and only the level `super-admin` creates and deletes tenants.')],
+      [bi('У того, кто состоит в группе `admin` тенанта `nordline`, потому что `admin` удаляет приложения', 'The one who is in the `admin` group of the tenant `nordline`, because `admin` deletes applications'), bi('Уровень `admin` удаляет базы, машины и другие приложения из своего списка, а тенантов в этом списке нет.', 'The level `admin` deletes databases, machines and the other applications on its list, and tenants are not on it.')],
+      [bi('У того, кто состоит в группе `super-admin` самого тенанта `dev`', 'The one who is in the `super-admin` group of the tenant `dev` itself'), bi('Группы `dev` действуют в `tenant-vellum-nordline-dev` и ниже, а объект `dev` лежит уровнем выше, где у них прав нет.', 'The groups of `dev` hold in `tenant-vellum-nordline-dev` and below, while the object `dev` lies one level up, where they have no rights.')],
+      [bi('Ни у кого: тенанты клиентов удаляет только платформенная команда', 'Nobody: only the platform team deletes customers’ tenants'), bi('Дочерние тенанты клиента — его собственные, и суперадминистратор клиента управляет ими сам.', 'A customer’s child tenants are its own, and the customer’s super-admin manages them.')],
     ),
-    ['cozy.tenant-groups'],
+    ['cozy.access-level', 'cozy.access-inheritance'],
+  ),
+  // Golden 10, lines 5–11 and 64–89: the policy cozystack-no-delete-guardrail matches only DELETE; removing the label from the app lets the delete through. clusterroles.yaml: cozy:tenant:admin:base may update and patch postgreses.
+  mcq(
+    'cozy.q.c2-exam-guard-owner',
+    bi('Платформенная команда поставила метку `platform.cozystack.io/no-delete=true` на Postgres `shop` клиента Nordline. Может ли администратор Nordline с уровнем `admin` всё же удалить эту базу?', 'The platform team put the label `platform.cozystack.io/no-delete=true` on the Postgres `shop` of the customer Nordline. Can an administrator of Nordline at the level `admin` still delete this database?'),
+    options(
+      [bi('Может: сначала снимет метку, на что у него есть право, а потом удалит базу', 'Yes: the administrator first removes the label, which the level allows, and then deletes the database'), bi('Уровень `admin` может менять объект базы, а политика проверяет только удаление. Метка защищает от удаления по ошибке, а не от владельца.', 'The level `admin` may change the database object, and the policy checks only deletion. The label protects from a deletion by mistake, not from the owner.')],
+      [bi('Не может: снять метку вправе только платформенная команда', 'No: only the platform team may remove the label'), bi('Права на метку отдельно не выдаются: она часть объекта, а объект базы `admin` менять может.', 'There is no separate right for the label: it is a part of the object, and `admin` may change the database object.')],
+      [bi('Не может: политика отклоняет и изменение метки', 'No: the policy also refuses a change of the label'), bi('Политика `cozystack-no-delete-guardrail` смотрит только на запросы DELETE.', 'The policy `cozystack-no-delete-guardrail` looks only at DELETE requests.')],
+      [bi('Может, потому что метка действует только на пробное удаление `--dry-run=server`', 'Yes, because the label works only on a trial deletion `--dry-run=server`'), bi('На эталонной платформе настоящее удаление с меткой было отклонено так же, как пробное.', 'On the reference platform a real deletion with the label was refused just like the trial one.')],
+    ),
+    ['cozy.no-delete-label', 'cozy.access-level'],
   ),
   // ── q-packages ──
+  // internal/operator/package_reconciler.go:458–510 (createOrUpdateHelmRelease writes the whole spec from the package and keeps only spec.suspend of the existing object), 233–247 (it does so only while the package's dependencies are ready) and 1576–1580 (Owns HelmRelease: a change of a generated HelmRelease starts a reconcile of its package).
   mcq(
-    'cozy.q.c2-exam-wait-message',
-    bi('После обновления платформы `kubectl get hr -A` показывает у `cozystack-api` сообщение «dependency \'cozy-system/cozystack-controller\' is not ready». Что делать оператору?', 'After a platform upgrade `kubectl get hr -A` shows the message “dependency \'cozy-system/cozystack-controller\' is not ready” for `cozystack-api`. What should the operator do?'),
+    'cozy.q.c2-exam-timeout-edit',
+    bi('На работающей платформе, где все пакеты готовы, коллега увеличил у HelmRelease `cert-manager` поле `spec.timeout`, чтобы установка не обрывалась. Что будет с этой правкой?', 'On a running platform where every package is ready, a colleague raised the field `spec.timeout` of the HelmRelease `cert-manager` so that the installation is not cut short. What happens to this edit?'),
     options(
-      [bi('Идти по названной зависимости вниз до HelmRelease с собственной ошибкой', 'Follow the named dependency down to the HelmRelease with an error of its own'), bi('Такое сообщение значит, что релиз ждёт, а не сломан; причина лежит в начале цепочки.', 'Such a message means that the release is waiting, not broken; the cause lies at the start of the chain.')],
-      [bi('Перезапустить `cozystack-api`, чтобы он заново проверил зависимости', 'Restart `cozystack-api` so that it checks its dependencies again'), bi('Перезапуск ничего не меняет: HelmRelease ждёт другой релиз, а не свой под.', 'A restart changes nothing: the HelmRelease waits for another release, not for its own pod.')],
-      [bi('Поставить пакету `ignoreDependencies`, чтобы снять ожидание', 'Set `ignoreDependencies` on the package to lift the wait'), bi('Ключ снимает только ожидание, а то, чего ждали, готовым от этого не становится.', 'The key lifts only the wait, and what was waited for does not become ready because of it.')],
-      [bi('Удалить HelmRelease `cozystack-api`, чтобы оператор пакетов создал его заново', 'Delete the HelmRelease `cozystack-api` so that the package operator creates it again'), bi('Новый HelmRelease будет ждать ту же зависимость.', 'A new HelmRelease waits for the same dependency.')],
+      [bi('Через несколько секунд поле вернётся к прежнему значению', 'In a few seconds the field goes back to its old value'), bi('Оператор пакетов следит за HelmRelease, которые создал, и при любом их изменении сводит пакет, записывая спецификацию из пакета заново.', 'The package operator watches the HelmReleases it created and reconciles the package at any change of them, writing the spec from the package again.')],
+      [bi('Правка останется до следующего обновления Cozystack', 'The edit stays until the next upgrade of Cozystack'), bi('Ждать обновления не нужно: изменение HelmRelease само запускает сведение пакета.', 'No upgrade is needed: a change of the HelmRelease starts a reconcile of the package by itself.')],
+      [bi('Правка останется навсегда, потому что оператор пакетов только создаёт HelmRelease', 'The edit stays for good, because the package operator only creates HelmReleases'), bi('Оператор не только создаёт HelmRelease, но и обновляет существующие по своему пакету.', 'The operator not only creates HelmReleases but also updates the existing ones from its package.')],
+      [bi('API-сервер отклонит правку, потому что HelmRelease платформы защищены меткой', 'The API server refuses the edit, because the platform’s HelmReleases are protected with a label'), bi('Метка `no-delete` защищает от удаления, а не от изменения, и на этом HelmRelease её нет.', 'The `no-delete` label protects from deletion, not from change, and this HelmRelease does not carry it.')],
     ),
-    ['cozy.dependencies-not-ready'],
+    ['cozy.package-helmrelease'],
   ),
+  // package_reconciler.go:498 (hr.Spec.Suspend = existing.Spec.Suspend); alerts/flux.yaml HelmReleaseSuspended; golden 11 (HelmReleaseSuspended in platform namespaces).
   mcq(
-    'cozy.q.c2-exam-disabled-stays',
-    bi('Оператор добавил `cozystack.rabbitmq-application` в `disabledPackages`, релиз платформы обновился, но через десять минут вид RabbitMQ всё ещё в каталоге. Почему?', 'The operator added `cozystack.rabbitmq-application` to `disabledPackages`, the platform release upgraded, but ten minutes later the RabbitMQ kind is still in the catalog. Why?'),
+    'cozy.q.c2-exam-suspend-stays',
+    bi('Ночью коллега приостановил HelmRelease `monitoring-agents` пакета платформы (`spec.suspend: true`) и забыл об этом. С тех пор оператор пакетов сводил пакет уже несколько раз. Что утром покажет этот HelmRelease?', 'At night a colleague suspended the HelmRelease `monitoring-agents` of a platform package (`spec.suspend: true`) and forgot about it. Since then the package operator has reconciled the package several times. What does this HelmRelease show in the morning?'),
     options(
-      [bi('На объекте Package стоит `helm.sh/resource-policy: keep`, его удаляют руками', 'The Package object carries `helm.sh/resource-policy: keep` and is deleted by hand'), bi('Релиз платформы перестаёт управлять пакетом, но не удаляет его; вид уходит, когда удалён сам Package.', 'The platform release stops managing the package but does not delete it; the kind goes once the Package itself is deleted.')],
-      [bi('Список выключенных пакетов применяется только при установке платформы', 'The list of disabled packages applies only when the platform is installed'), bi('Список действует и на работающей платформе: релиз сразу перестал управлять пакетом.', 'The list works on a running platform too: the release stopped managing the package at once.')],
-      [bi('Вид держится, пока у клиентов остаются заказы RabbitMQ', 'The kind stays while customers still have RabbitMQ orders'), bi('Заказы клиентов на это не влияют, держит вид сам объект Package.', 'Customers’ orders have no effect on this; the Package object itself holds the kind.')],
-      [bi('Нужно подождать сутки до следующей полной сверки платформы', 'One has to wait a day for the platform’s next full reconciliation'), bi('Ждать бесполезно: когда на эталонной платформе так выключали NATS, за четыре минуты ничего не изменилось, пока Package не удалили.', 'Waiting does not help: when NATS was switched off this way on the reference platform, nothing changed in four minutes until the Package was deleted.')],
+      [bi('Он всё ещё приостановлен, а в Alerta горит `HelmReleaseSuspended`', 'It is still suspended, and `HelmReleaseSuspended` is firing in Alerta'), bi('Оператор пакетов переписывает спецификацию из пакета, но поле `suspend` переносит с существующего объекта. Снимать приостановку нужно руками.', 'The package operator writes the spec from the package but carries the field `suspend` over from the existing object. The suspension has to be lifted by hand.')],
+      [bi('Приостановка снята, потому что оператор переписал спецификацию из пакета', 'The suspension is lifted, because the operator wrote the spec from the package'), bi('Это единственное поле, которое оператор не переписывает, чтобы приостановку можно было использовать.', 'This is the one field the operator does not write over, so that a suspension can be used.')],
+      [bi('HelmRelease удалён, и оператор создал его заново', 'The HelmRelease was deleted, and the operator created it again'), bi('Приостановленный HelmRelease никто не удаляет: Flux просто перестаёт его сводить.', 'Nobody deletes a suspended HelmRelease: Flux just stops reconciling it.')],
+      [bi('Пакет `Ready=False`, и оператор пакетов ждёт снятия приостановки', 'The package is `Ready=False`, and the package operator waits for the suspension to be lifted'), bi('Ready пакета говорит, что его HelmRelease созданы, и приостановка его не меняет.', 'A package’s Ready says that its HelmReleases are created, and a suspension does not change it.')],
     ),
-    ['cozy.keep-policy'],
+    ['cozy.package-helmrelease', 'cozy.alert-background'],
+  ),
+  // package_reconciler.go:261 (a component with enabled: false is skipped) and 1523–1574 (cleanupOrphanedHelmReleases deletes the package's HelmReleases that are no longer desired); api/v1alpha1/package_types.go:65–82.
+  mcq(
+    'cozy.q.c2-exam-component-off',
+    bi('На работающей платформе, где все пакеты готовы, оператор в пакете с тремя компонентами записал одному из них `components.<имя>.enabled: false` в объекте Package. Что станет с HelmRelease этого компонента?', 'On a running platform where every package is ready, the operator set `components.<name>.enabled: false` for one of the three components of a package in its Package object. What happens to the HelmRelease of this component?'),
+    options(
+      [bi('Оператор пакетов удалит его, а HelmRelease двух других компонентов останутся', 'The package operator deletes it, and the HelmReleases of the other two components stay'), bi('Оператор удаляет HelmRelease своего пакета, которых больше нет в желаемом списке. Аннотация keep защищает объект Package, но не его HelmRelease.', 'The operator deletes the HelmReleases of its package that are no longer in the desired list. The keep annotation protects the Package object, not its HelmReleases.')],
+      [bi('Он останется благодаря аннотации `helm.sh/resource-policy: keep`', 'It stays thanks to the annotation `helm.sh/resource-policy: keep`'), bi('Эта аннотация стоит на объектах Package, которые создал чарт пакета платформы, а HelmRelease компонентов удаляет оператор пакетов.', 'This annotation is on the Package objects the platform package’s chart created, while the package operator deletes the components’ HelmReleases.')],
+      [bi('Он будет приостановлен, а его ресурсы продолжат работать', 'It is suspended, and its resources keep running'), bi('Выключенный компонент оператор не приостанавливает, а удаляет его HelmRelease.', 'The operator does not suspend a disabled component; it deletes its HelmRelease.')],
+      [bi('Ничего не изменится, пока не поменяют вариант пакета', 'Nothing changes until the package’s variant is changed'), bi('Поле `components` читается при каждом сведении пакета, вариант для этого менять не нужно.', 'The field `components` is read at every reconcile of the package; the variant does not have to change.')],
+    ),
+    ['cozy.package', 'cozy.package-helmrelease'],
   ),
   // ── q-backups ──
+  // backup-controller/templates/tenant-clusterroles.yaml: cozy:backups:view reads plans, backupjobs, restorejobs, backups and backupclasses; cozy:backups:admin creates and deletes only plans, backupjobs and restorejobs.
   mcq(
-    'cozy.q.c2-exam-cron-local',
-    bi('Клиент из часового пояса UTC+3 хочет, чтобы копии делались в 03:00 по его времени. Какое расписание записать в `Plan`?', 'A customer in the UTC+3 time zone wants backups at 03:00 its time. Which schedule goes into the `Plan`?'),
+    'cozy.q.c2-exam-backup-delete',
+    bi('Администратор Nordline с уровнем `super-admin` хочет удалить старую копию `shop-1`, чтобы она не занимала место, и отправляет `kubectl delete backup shop-1`. Что ответит API-сервер?', 'An administrator of Nordline at the level `super-admin` wants to delete the old backup `shop-1` so that it takes no space, and sends `kubectl delete backup shop-1`. What does the API server answer?'),
     options(
-      [bi('`0 0 * * *`, потому что расписание `Plan` читается в UTC', '`0 0 * * *`, because the schedule of a `Plan` is read in UTC'), bi('Контроллер планов разбирает cron в UTC, поэтому 03:00 по UTC+3 — это полночь по UTC.', 'The plan controller parses the cron in UTC, so 03:00 at UTC+3 is midnight UTC.')],
-      [bi('`0 3 * * *`, потому что расписание идёт по времени клиента', '`0 3 * * *`, because the schedule follows the customer’s time'), bi('Часовой пояс клиента платформе неизвестен: cron читается в UTC, и копия пройдёт в 06:00 по времени клиента.', 'The platform does not know the customer’s time zone: the cron is read in UTC, and the backup runs at 06:00 the customer’s time.')],
-      [bi('`0 6 * * *`, потому что к времени клиента прибавляют три часа', '`0 6 * * *`, because three hours are added to the customer’s time'), bi('Три часа не прибавляют, а вычитают: UTC отстаёт от UTC+3.', 'The three hours are not added but taken away: UTC is behind UTC+3.')],
-      [bi('`0 21 * * *`, потому что из суток вычитают три часа', '`0 21 * * *`, because three hours are taken off the day'), bi('21:00 по UTC — это полночь по UTC+3, а не 03:00.', '21:00 UTC is midnight at UTC+3, not 03:00.')],
+      [bi('Откажет: ни один уровень тенанта не удаляет объекты Backup, и удалить копию может только платформенная команда', 'It refuses: no level of a tenant deletes Backup objects, and only the platform team can delete a backup'), bi('Уровни тенанта создают и удаляют планы, заказы копий и восстановлений, а сами копии только читают.', 'The tenant levels create and delete plans, backup orders and restores, and only read the backups themselves.')],
+      [bi('Удалит копию, потому что `super-admin` может всё в своём тенанте', 'It deletes the backup, because `super-admin` may do anything in its tenant'), bi('Уровень `super-admin` может всё с приложениями `apps.cozystack.io`, а копии лежат в другой группе API, `backups.cozystack.io`.', 'The level `super-admin` may do anything with the applications of `apps.cozystack.io`, while backups are in another API group, `backups.cozystack.io`.')],
+      [bi('Удалит объект Backup, а сама копия останется в хранилище', 'It deletes the Backup object, and the backup itself stays in the storage'), bi('До удаления дело не доходит: API-сервер отказывает по правам.', 'It does not come to a deletion: the API server refuses for lack of rights.')],
+      [bi('Откажет, пока не удалён план, по которому снята копия', 'It refuses until the plan that took the backup is deleted'), bi('План не держит копии: даже без плана удалить копию тенант не может.', 'A plan does not hold backups: even without a plan the tenant cannot delete a backup.')],
     ),
-    ['cozy.backup-strategy'],
+    ['cozy.backup-job', 'cozy.access-level'],
   ),
+  // plan_controller.go:85 (a BackupJob gets the Plan as its controller owner); velerostrategy_controller.go:593–594 («No OwnerReferences set on Backup. The Backup must survive BackupJob deletion»); cnpgstrategy_controller.go:1816–1840 (no owner either).
   mcq(
-    'cozy.q.c2-exam-restore-missing',
-    bi('Клиент удалил базу `ledger`, и RestoreJob из её копии завершился с сообщением «target Postgres application not found». Что делает оператор?', 'The customer deleted the database `ledger`, and a RestoreJob from its backup failed with “target Postgres application not found”. What does the operator do?'),
+    'cozy.q.c2-exam-plan-deleted',
+    bi('Nordline переходит на новое расписание и удалил старый план `shop-nightly`, по которому снято двенадцать копий базы `shop`. Что стало с ними?', 'Nordline moves to a new schedule and deleted the old plan `shop-nightly`, which took twelve backups of the database `shop`. What happened to them?'),
     options(
-      [bi('Заказывает пустую `ledger` с прежними значениями и повторяет восстановление', 'Orders an empty `ledger` with the old values and repeats the restore'), bi('Восстановление копии в Cozystack 1.8.0 требует существующей цели, а пустой заказ с прежними значениями её даёт.', 'Restoring a backup in Cozystack 1.8.0 needs an existing target, and an empty order with the old values provides one.')],
-      [bi('Восстанавливает копию в базу другого тенанта, где приложение есть', 'Restores the backup into a database of another tenant where the application exists'), bi('Восстановление в соседний или родительский тенант платформа отклоняет с сообщением «a cross-tenant restore is not allowed».', 'The platform refuses a restore into a sibling or parent tenant with “a cross-tenant restore is not allowed”.')],
-      [bi('Сообщает клиенту, что после удаления копия больше не годится', 'Tells the customer that after the deletion the backup is no longer usable'), bi('Копия цела: не хватает только цели, в которую её восстановить.', 'The backup is intact: only the target to restore it into is missing.')],
-      [bi('Заказывает `ledger` с томом побольше, чтобы копия точно поместилась', 'Orders `ledger` with a bigger volume so that the backup surely fits'), bi('Пустую базу заказывают с прежними значениями: копия восстанавливается в такую же базу, какая была.', 'The empty database is ordered with the old values: the backup is restored into the same database as before.')],
+      [bi('Копии остались, ушли только заказы копий плана', 'The backups stayed; only the plan’s backup orders went'), bi('BackupJob принадлежат плану и удаляются вместе с ним, а у объектов Backup владельца нет, чтобы копии пережили уборку заказов.', 'BackupJobs belong to the plan and are deleted with it, while Backup objects have no owner, so that backups survive the cleanup of the orders.')],
+      [bi('Все двенадцать копий удалились вместе с планом', 'All twelve backups were deleted with the plan'), bi('Копии не связаны с планом владением, и сборщик мусора Kubernetes их не трогает.', 'The backups are not tied to the plan by ownership, and the Kubernetes garbage collector leaves them alone.')],
+      [bi('Копии остались, но восстановить их можно только по новому плану', 'The backups stayed, but they can be restored only through the new plan'), bi('RestoreJob ссылается на копию, а не на план, и план для восстановления не нужен.', 'A RestoreJob refers to a backup, not to a plan, and no plan is needed for a restore.')],
+      [bi('Осталась только последняя копия, а остальные удалились', 'Only the last backup stayed, and the others were deleted'), bi('Хранить только последнюю копию план не умеет: в Cozystack 1.8.0 у плана нет настройки хранения.', 'A plan cannot keep only the last backup: in Cozystack 1.8.0 a plan has no retention setting.')],
     ),
-    ['cozy.restore-target'],
+    ['cozy.backup-plan'],
+  ),
+  // Golden 03 summary: deleting the Postgres app deleted its volume, but its Backup objects stayed in the namespace. Golden 12: they go only with the namespace.
+  mcq(
+    'cozy.q.c2-exam-app-deleted-backups',
+    bi('Сотрудник Nordline по ошибке удалил базу `shop` час назад. Клиент спрашивает, пропали ли вместе с ней и её копии. Что ему ответить?', 'A member of Nordline’s staff deleted the database `shop` by mistake an hour ago. The customer asks whether its backups are gone with it. What should the customer be told?'),
+    options(
+      [bi('Копии на месте: объекты Backup остаются в пространстве имён тенанта, пока жив сам тенант', 'The backups are in place: Backup objects stay in the tenant’s namespace as long as the tenant itself exists'), bi('На эталонной платформе удаление базы удалило её том, а копии остались. Они уходят только вместе с пространством имён.', 'On the reference platform the deletion of the database deleted its volume, and the backups stayed. They go only together with the namespace.')],
+      [bi('Копии удалились вместе с базой, потому что принадлежат ей', 'The backups were deleted with the database, because they belong to it'), bi('Копия ссылается на приложение, но не принадлежит ему, поэтому удаление базы её не трогает.', 'A backup refers to the application but does not belong to it, so the deletion of the database leaves it alone.')],
+      [bi('Копии остались вместе с томом базы', 'The backups stayed together with the database’s volume'), bi('Том ушёл вместе с базой. Остались только копии.', 'The volume went with the database. Only the backups stayed.')],
+      [bi('Копии остались только в Velero, а объектов Backup больше нет', 'The backups stayed only in Velero, and the Backup objects are gone'), bi('Базы Postgres копирует CloudNativePG, а не Velero, и объекты Backup остаются в пространстве имён.', 'Postgres databases are backed up by CloudNativePG, not Velero, and the Backup objects stay in the namespace.')],
+    ),
+    ['cozy.backup-strategy', 'cozy.offboarding'],
   ),
   // ── q-catalog ──
+  // Golden 10, lines 5–11 and 38–47: the binding selects platform.cozystack.io/no-delete=true; the app's label reaches its HelmRelease as apps.cozystack.io-platform.cozystack.io/no-delete=true, which the binding does not select. The app is the view of its HelmRelease (pkg/registry/apps/application/rest.go, convertHelmReleaseToApplication).
   mcq(
-    'cozy.q.c2-exam-unknown-type',
-    bi('Клиент заказал машину с `instanceType: u1.mega`, которого нет на платформе. Что он увидит?', 'A customer ordered a machine with `instanceType: u1.mega`, which the platform does not have. What does the customer see?'),
+    'cozy.q.c2-exam-guard-hr',
+    bi('На Postgres `shop` клиента стоит метка `platform.cozystack.io/no-delete=true`. Коллега из платформенной команды удаляет напрямую HelmRelease `postgres-shop` в пространстве имён клиента. Что произойдёт?', 'The customer’s Postgres `shop` carries the label `platform.cozystack.io/no-delete=true`. A colleague of the platform team deletes the HelmRelease `postgres-shop` in the customer’s namespace directly. What happens?'),
     options(
-      [bi('Заказ принят, а HelmRelease машины не готов из-за неизвестного типа', 'The order is accepted, and the machine’s HelmRelease fails on the unknown type'), bi('cozystack-api типы не проверяет, а чарт машины отказывает с сообщением «Specified instanceType does not exist in the cluster».', 'cozystack-api does not check types, and the machine’s chart refuses with “Specified instanceType does not exist in the cluster”.')],
-      [bi('Отказ `kubectl apply` от cozystack-api с перечнем допустимых типов', 'A refusal of `kubectl apply` from cozystack-api listing the allowed types'), bi('API заказ примет: в эталоне ошибка появилась в HelmRelease через минуту.', 'The API accepts the order: in the recording the error appeared in the HelmRelease a minute later.')],
-      [bi('Машину ближайшего типа `u1.large`, подобранную платформой', 'A machine of the nearest type, `u1.large`, picked by the platform'), bi('Платформа не подбирает тип за клиента.', 'The platform does not pick a type for the customer.')],
-      [bi('Машину без типа, которой назначен пресет приложений по умолчанию', 'A machine without a type that gets the default application preset'), bi('Пресеты приложений к машинам не применяются, а тип не подменяется.', 'Application presets do not apply to machines, and the type is not replaced.')],
+      [bi('Удаление пройдёт, и база удалится вместе с HelmRelease', 'The deletion goes through, and the database is deleted with the HelmRelease'), bi('На HelmRelease метка приложения стоит с приставкой `apps.cozystack.io-`, а политика выбирает объекты только по `platform.cozystack.io/no-delete=true`. Чтобы защитить и HelmRelease, метку ставят на него самого.', 'On the HelmRelease the application’s label carries the prefix `apps.cozystack.io-`, while the policy selects objects only by `platform.cozystack.io/no-delete=true`. To protect the HelmRelease too, the label is put on it directly.')],
+      [bi('Политика отклонит удаление, потому что метка приложения есть и на его HelmRelease', 'The policy refuses the deletion, because the application’s label is on its HelmRelease too'), bi('На HelmRelease она стоит под другим ключом, с приставкой `apps.cozystack.io-`, и под выбор политики не попадает.', 'On the HelmRelease it is under another key, with the prefix `apps.cozystack.io-`, and the policy does not select it.')],
+      [bi('HelmRelease удалится, а база продолжит работать и останется видна клиенту', 'The HelmRelease is deleted, and the database keeps running and stays visible to the customer'), bi('Приложение — это вид на его HelmRelease. Без HelmRelease Flux удаляет релиз, и объекта Postgres тоже нет.', 'An application is a view of its HelmRelease. Without the HelmRelease Flux removes the release, and the Postgres object is gone too.')],
+      [bi('Удаление пройдёт только с `--dry-run=server`', 'The deletion goes through only with `--dry-run=server`'), bi('Пробное удаление ничего не удаляет, а настоящее политика здесь не остановит.', 'A trial deletion deletes nothing, and the policy does not stop the real one here.')],
     ),
-    ['cozy.cluster-instancetype'],
+    ['cozy.deletion-guardrail', 'cozy.no-delete-label'],
   ),
+  // Golden 08, lines 148–167: a VMDisk with source.image got a DataVolume with source pvc vm-default-images-alpine-3.21 in cozy-public and was ready in about 40 s.
   mcq(
-    'cozy.q.c2-exam-all-images',
-    bi('Оператор включил `cozystack.vm-default-images` в `enabledPackages`, не создав заранее свой Package. Что произойдёт?', 'The operator added `cozystack.vm-default-images` to `enabledPackages` without creating a Package of his own beforehand. What happens?'),
+    'cozy.q.c2-exam-image-clone',
+    bi('Клиент спрашивает, почему его диск из образа `alpine-3.21` коллекции платформы готов за 40\u00a0секунд, а диск, который он загрузил по ссылке с сайта дистрибутива, готовился десять минут. Что ответить?', 'The customer asks why its disk from the image `alpine-3.21` of the platform’s collection was ready in 40 seconds, while the disk it loaded from a link on the distribution’s site took ten minutes. What should the customer be told?'),
     options(
-      [bi('Платформа загрузит все шестнадцать образов чарта, около 320\u00a0ГиБ', 'The platform imports all sixteen images of the chart, about 320\u00a0GiB'), bi('Без своего списка пакет берёт список чарта целиком, поэтому свой Package с нужными образами создают до включения.', 'Without a list of its own the package takes the chart’s whole list, so a Package of your own with the images needed is created before turning it on.')],
-      [bi('Коллекция включится пустой, и образы добавят по одному', 'The collection turns on empty, and images are added one at a time'), bi('Пустой коллекции не бывает: у чарта есть свой список образов.', 'There is no empty collection: the chart has a list of images of its own.')],
-      [bi('Релиз платформы откажет, пока не задан список образов', 'The platform release refuses until a list of images is set'), bi('Релиз не отказывает: он ставит пакет со списком чарта.', 'The release does not refuse: it installs the package with the chart’s list.')],
-      [bi('Загрузится только образ Ubuntu, который стоит в чарте первым', 'Only the Ubuntu image, the first in the chart, is imported'), bi('Чарт загружает весь список, а не первый образ.', 'The chart imports the whole list, not the first image.')],
+      [bi('Диск из образа коллекции клонирует уже загруженный том из `cozy-public`, а диск по ссылке скачивает образ', 'A disk from a collection image clones a volume already loaded in `cozy-public`, while a disk from a link downloads the image'), bi('На эталонной платформе DataVolume такого диска ссылался на том `vm-default-images-alpine-3.21` в `cozy-public`.', 'On the reference platform the DataVolume of such a disk pointed at the volume `vm-default-images-alpine-3.21` in `cozy-public`.')],
+      [bi('Образы коллекции хранятся на каждом узле и копируются с локального диска', 'Collection images are kept on every node and copied from the local disk'), bi('Коллекция — это тома в `cozy-public`, а не файлы на узлах.', 'The collection is volumes in `cozy-public`, not files on the nodes.')],
+      [bi('Диск из образа создаётся пустым и заполняется при первом запуске машины', 'A disk from an image is created empty and filled at the machine’s first start'), bi('Диск становится готовым, когда клон тома закончен, и машина получает уже заполненный диск.', 'The disk becomes ready when the volume clone is done, and the machine gets a filled disk.')],
+      [bi('Платформа ограничивает скорость загрузки по ссылке для дисков клиентов', 'The platform limits the download speed from links for customers’ disks'), bi('Такого ограничения нет, разница в том, что диску из коллекции нечего скачивать.', 'There is no such limit; the difference is that a disk from the collection has nothing to download.')],
     ),
-    ['cozy.helm-adoption'],
+    ['cozy.vm-image-collection'],
+  ),
+  // packages/system/kubevirt-instancetypes/templates/instancetypes.yaml: cx1.* set dedicatedCPUPlacement: true, isolateEmulatorThread and hugepages; o1.medium sets memory overcommitPercent: 50; u1.* set neither.
+  mcq(
+    'cozy.q.c2-exam-type-cx1',
+    bi('База клиента на машине `u1.xlarge` замедляется, когда соседние машины на узле нагружают процессор. Клиент готов платить за машину, которой соседи не мешают. Какую серию типов экземпляров ему предложить?', 'The customer’s database on a `u1.xlarge` machine slows down when neighbouring machines on the node load the CPU. The customer is ready to pay for a machine that neighbours do not disturb. Which series of instance types should be offered?'),
+    options(
+      [bi('`cx1`, проверив, что узлы дают выделенные ядра и hugepages', '`cx1`, after checking that the nodes provide dedicated cores and hugepages'), bi('Типы `cx1` закрепляют за машиной ядра процессора и берут память в hugepages, поэтому соседи на них не влияют.', 'The `cx1` types pin CPU cores to the machine and take memory in hugepages, so neighbours do not affect them.')],
+      [bi('`o1`, потому что эта серия рассчитана на нагрузку', '`o1`, because this series is meant for load'), bi('Серия `o1` перепродаёт память на 50\u00a0%, то есть делит узел с соседями ещё сильнее.', 'The `o1` series overcommits memory by 50%, so it shares the node with neighbours even more.')],
+      [bi('`u1.2xlarge`, чтобы у базы было вдвое больше процессоров', '`u1.2xlarge`, so that the database has twice as many CPUs'), bi('Больше процессоров у `u1` не делает их выделенными: соседи по-прежнему делят те же ядра.', 'More CPUs in `u1` do not make them dedicated: neighbours still share the same cores.')],
+      [bi('Свой тип экземпляра с тем же размером, что у `u1.xlarge`', 'An instance type of its own with the size of `u1.xlarge`'), bi('Размер тот же, а выделенных ядер у такого типа нет, пока их не задали так же, как у `cx1`.', 'The size is the same, and such a type has no dedicated cores unless they are set as in `cx1`.')],
+    ),
+    ['cozy.cluster-instancetype', 'cozy.instance-type'],
   ),
   // ── q-fleet ──
+  // packages/apps/kubernetes-nodes/values.yaml:95 («With 0, a rollout needs room for one extra VM: a pool short of quota or capacity for it stalls, with the new Machine Pending») and templates/nodegroup.yaml:1122–1142 (maxSurge 1, maxUnavailable 0 without gpus). The pod size of u1.xlarge is that of m8 (c2-m8-inst-match).
   mcq(
-    'cozy.q.c2-exam-pool-ahead',
-    bi('Оператор поднял `spec.version` группы узлов кластера клиента до `v1.35`, а control plane оставил на `v1.34`. Что произойдёт?', 'The operator raised `spec.version` of a customer cluster’s node group to `v1.35` and left the control plane on `v1.34`. What happens?'),
+    'cozy.q.c2-exam-rollout-quota',
+    bi('У Nordline квота памяти 48\u00a0ГиБ, из них занято 44: две машины `u1.xlarge` группы `front-workers` резервируют чуть больше 16\u00a0ГиБ каждая, остальное — база. Группа без GPU и без `maxUnavailable`. Оператор переводит её на `v1.35`. Что произойдёт?', 'Nordline has a memory quota of 48 GiB, of which 44 are used: the two `u1.xlarge` machines of the group `front-workers` reserve slightly more than 16 GiB each, the rest is a database. The group has no GPUs and no `maxUnavailable`. The operator moves it to `v1.35`. What happens?'),
     options(
-      [bi('Чарт группы откажет: группа не может обогнать control plane', 'The group’s chart refuses: a group may not run ahead of its control plane'), bi('Чарт `kubernetes-nodes` сверяет версию группы с версией кластера, поэтому сначала обновляют control plane.', 'The `kubernetes-nodes` chart compares the group’s version with the cluster’s, so the control plane is upgraded first.')],
-      [bi('Узлы обновятся, и control plane подтянется за ними сам', 'The nodes upgrade, and the control plane follows them by itself'), bi('Control plane сам не обновляется, а группу чарт до этого не пустит.', 'The control plane does not upgrade by itself, and the chart does not let the group go first.')],
-      [bi('Узлы обновятся, и кластер будет работать с разницей версий', 'The nodes upgrade, and the cluster runs with the versions apart'), bi('Чарт не даёт узлам обогнать control plane, поэтому такой разницы не будет.', 'The chart does not let the nodes run ahead of the control plane, so there is no such gap.')],
-      [bi('Cluster API удалит все старые узлы сразу и создаст новые', 'Cluster API deletes all old nodes at once and creates new ones'), bi('До Cluster API дело не дойдёт: откажет чарт группы.', 'It does not get as far as Cluster API: the group’s chart refuses.')],
+      [bi('Новая машина останется в Pending, и обновление встанет, пока в квоте не найдётся ещё около 16\u00a0ГиБ или пока не зададут `maxUnavailable: 1`', 'The new machine stays Pending, and the rollout stalls until about 16 more GiB are found in the quota or `maxUnavailable: 1` is set'), bi('Замена создаётся до того, как уходит старая машина, а в квоте свободно 4\u00a0ГиБ.', 'The replacement is created before the old machine goes, and 4 GiB of the quota are free.')],
+      [bi('Сначала удалится старая машина, и на её место встанет новая', 'The old machine is deleted first, and the new one takes its place'), bi('Так идёт группа с GPU или с `maxUnavailable: 1`. У этой группы старый узел уходит, только когда новый готов.', 'This is how a group with GPUs or with `maxUnavailable: 1` goes. In this group the old node leaves only once the new one is ready.')],
+      [bi('Платформа на время обновления позволит квоте превыситься', 'The platform lets the quota be exceeded for the time of the rollout'), bi('Квоту тенанта API-сервер проверяет для каждого пода, и исключений для обновлений нет.', 'The API server checks the tenant quota for every pod, and there are no exceptions for rollouts.')],
+      [bi('Обновление пройдёт, потому что квота считает только процессоры', 'The rollout goes through, because the quota counts only CPUs'), bi('Квота тенанта считает и память, и под новой машины просит те же 16\u00a0ГиБ.', 'The tenant quota counts memory too, and the new machine’s pod asks for the same 16 GiB.')],
     ),
-    ['cozy.pool-version-check'],
+    ['cozy.surge-rollout', 'cozy.kubernetes-nodes'],
+  ),
+  // Golden 04: the control plane on Kamaji answered v1.35.6 at +31 s while the workers stayed v1.34.9 until the pool's version was raised; raising the pool first is refused («pool version ... is ahead of parent cluster»).
+  mcq(
+    'cozy.q.c2-exam-cp-first',
+    bi('Оператор перевёл кластер `front` на `v1.35`. Через минуту API-сервер кластера отвечает `v1.35.6`, а `kubectl get nodes` в кластере клиента показывает оба узла на `v1.34.9`. Что это значит?', 'The operator moved the cluster `front` to `v1.35`. A minute later the cluster’s API server answers `v1.35.6`, while `kubectl get nodes` in the customer’s cluster shows both nodes on `v1.34.9`. What does this mean?'),
+    options(
+      [bi('Так и должно быть: узлы останутся на `v1.34`, пока не поднимут версию их группы, а отставать от API-сервера kubelet может', 'This is as it should be: the nodes stay on `v1.34` until the version of their group is raised, and the kubelet may lag behind the API server'), bi('На эталонной платформе control plane обновился примерно за 30\u00a0секунд, а рабочие узлы сменились только после того, как подняли версию группы.', 'On the reference platform the control plane was upgraded in about 30 seconds, and the workers changed only after the group’s version was raised.')],
+      [bi('Обновление сорвалось, и кластер нужно вернуть на `v1.34`', 'The upgrade failed, and the cluster has to go back to `v1.34`'), bi('Ничего не сорвалось: control plane и группы узлов обновляются отдельно.', 'Nothing failed: the control plane and the node groups are upgraded separately.')],
+      [bi('Узлы обновятся сами через несколько минут', 'The nodes upgrade by themselves in a few minutes'), bi('Группа с заданной `version: v1.34` держит свою версию, пока её не поменяют.', 'A group with `version: v1.34` set keeps its version until it is changed.')],
+      [bi('Надо было начинать с группы узлов, а теперь их не обновить', 'The node group had to come first, and now the nodes cannot be upgraded'), bi('Всё наоборот: группу, которая опережает control plane, чарт не обновит.', 'It is the other way round: the chart does not upgrade a group that runs ahead of the control plane.')],
+    ),
+    ['cozy.pool-version-check', 'cozy.minor-version'],
+  ),
+  // nodegroup.yaml:1122–1142 (maxSurge 1, maxUnavailable 0 without gpus); golden 04: one worker was replaced in about 4 minutes with no moment without a Ready worker.
+  mcq(
+    'cozy.q.c2-exam-rollout-time',
+    bi('В группе `front-workers` три узла без GPU, `maxUnavailable` не задан. На эталонной платформе замена одного узла заняла около 4\u00a0минут. Сколько примерно займёт смена версии всей группы и сколько готовых узлов останется у клиента в худший момент?', 'The group `front-workers` has three nodes without GPUs, and `maxUnavailable` is not set. On the reference platform replacing one node took about 4 minutes. About how long does a version change of the whole group take, and how many ready nodes does the customer keep at the worst moment?'),
+    options(
+      [bi('Около 12\u00a0минут, и все три узла останутся готовыми', 'About 12 minutes, and all three nodes stay ready'), bi('Узлы меняются по одному, потому что `maxSurge` равен единице, а старый узел уходит только после того, как новый готов.', 'The nodes change one at a time, because `maxSurge` is one, and an old node leaves only after the new one is ready.')],
+      [bi('Около 4\u00a0минут, потому что все узлы меняются одновременно', 'About 4 minutes, because all the nodes change at once'), bi('Сверх нужного числа платформа создаёт одну машину, а не три.', 'The platform creates one machine above the needed number, not three.')],
+      [bi('Около 12\u00a0минут, и на это время готовыми останутся два узла', 'About 12 minutes, with two nodes ready during this time'), bi('Два узла остались бы при `maxUnavailable: 1`, а здесь он равен нулю.', 'Two nodes would stay with `maxUnavailable: 1`, and here it is zero.')],
+      [bi('Около 8\u00a0минут, потому что машины заменяются парами', 'About 8 minutes, because the machines are replaced in pairs'), bi('`maxSurge` равен единице при любом размере группы.', '`maxSurge` is one whatever the size of the group.')],
+    ),
+    ['cozy.surge-rollout'],
+  ),
+  // ── q-health ──
+  mcq(
+    'cozy.q.c2-exam-storm-volume',
+    bi(`Дежурный открыл Alerta платформы в 03:50\u00a0UTC и видит вот что:\n\n\`\`\`\n${STORAGE_ALERTS}\n\`\`\`\n\nЧто из этого он берёт в работу сейчас?`, `The on-call operator opened the platform’s Alerta at 03:50 UTC and sees this:\n\n\`\`\`\n${STORAGE_ALERTS_EN}\n\`\`\`\n\nWhich of these does the operator take up now?`),
+    options(
+      [bi('Том `postgres-reports-1`: вчерашний прогноз о заполнении сбылся, и с 03:41 у базы «Аналитики» осталось меньше 3\u00a0% места', 'The volume `postgres-reports-1`: yesterday’s fill-up forecast came true, and since 03:41 the Analytics database has less than 3% of space left'), bi('Вчерашнее предупреждение говорило, что том заполнится за четыре дня. Новое критическое срабатывание того же правила значит, что места почти нет, и это причина, а не фон.', 'Yesterday’s warning said that the volume would fill up within four days. A new critical firing of the same rule means that there is almost no space, and this is a cause, not background.')],
+      [bi('Ничего: оба оповещения о томе горят со вчерашнего дня и уже известны', 'Nothing: both volume alerts have been firing since yesterday and are known'), bi('Со вчерашнего дня горит только прогноз. Критическое оповещение пришло в 03:41.', 'Only the forecast has been firing since yesterday. The critical alert came at 03:41.')],
+      [bi('`HelmReleaseSuspended` кластера Nordline, потому что оно самое свежее', 'The `HelmReleaseSuspended` of Nordline’s cluster, because it is the latest'), bi('Приостановленный HelmRelease ничего не ломает прямо сейчас, и его разбирают днём.', 'A suspended HelmRelease breaks nothing right now, and it is worked in the daytime.')],
+      [bi('Квоту Nordline, потому что она заполнена целиком', 'Nordline’s quota, because it is fully used'), bi('`KubeQuotaFullyUsed` носит важность informational и горит со вчерашнего вечера: это фон.', '`KubeQuotaFullyUsed` has the severity informational and has been firing since yesterday evening: it is background.')],
+    ),
+    ['cozy.alert-background', 'cozy.vmrule'],
   ),
   mcq(
-    'cozy.q.c2-exam-launcher-delete',
-    bi('Чтобы быстрее освободить узел, коллега удалил под `virt-launcher` машины клиента. Что произошло с машиной?', 'To free a node faster, a colleague deleted the `virt-launcher` pod of a customer’s machine. What happened to the machine?'),
+    'cozy.q.c2-exam-storm-node',
+    bi(`Ночью дежурный видит в Alerta платформы такие оповещения:\n\n\`\`\`\n${NODE_ALERTS}\n\`\`\`\n\nСколько за ними причин и какое оповещение называет место причины?`, `At night the on-call operator sees these alerts in the platform’s Alerta:\n\n\`\`\`\n${NODE_ALERTS_EN}\n\`\`\`\n\nHow many causes are behind them, and which alert names the place of the cause?`),
     options(
-      [bi('Она остановилась и запустилась заново на другом узле', 'It stopped and started again on another node'), bi('Без остановки машину переносит только вытеснение, которое KubeVirt превращает в живую миграцию.', 'Only an eviction, which KubeVirt turns into a live migration, moves a machine without stopping it.')],
-      [bi('Она переехала живой миграцией, как при `kubectl drain`', 'It moved by live migration, as with `kubectl drain`'), bi('Удаление пода — не вытеснение, и миграции не будет.', 'Deleting a pod is not an eviction, and there is no migration.')],
-      [bi('Под вернулся на тот же узел, и машина не заметила', 'The pod came back on the same node, and the machine did not notice'), bi('Новый под запускает машину заново, а её память теряется.', 'A new pod starts the machine anew, and its memory is lost.')],
-      [bi('Машина осталась работать без пода до конца обслуживания', 'The machine kept running without a pod until the maintenance ended'), bi('Машина работает внутри пода и без него работать не может.', 'The machine runs inside the pod and cannot run without it.')],
+      [bi('Одна новая причина, узел `srv3`: оповещения о нём пришли позже остальных, потому что их правила ждут 15\u00a0минут, а `TargetDown` и `etcdMembersDown` — 10', 'One new cause, the node `srv3`: its alerts came later than the others, because their rules wait 15 minutes, while `TargetDown` and `etcdMembersDown` wait 10'), bi('Треть целей kubelet и node-exporter — это один узел из трёх, и etcd кластера потерял участника на нём же. Квота «Аналитики» горит со вчерашнего дня и к ночи отношения не имеет.', 'A third of the kubelet and node-exporter targets is one node of three, and the cluster’s etcd lost the member on it. The Analytics quota has been firing since yesterday and has nothing to do with the night.')],
+      [bi('Одна причина, `etcdMembersDown`, потому что оно пришло первым и самое важное', 'One cause, `etcdMembersDown`, because it came first and is the most severe'), bi('Первым оно пришло только из-за более короткого ожидания правила, а etcd кластера Nordline потерял участника вместе с узлом.', 'It came first only because its rule waits less, and the etcd of Nordline’s cluster lost its member together with the node.')],
+      [bi('Три причины: etcd, сбор метрик и узел', 'Three causes: etcd, metrics collection and the node'), bi('Все три говорят об одном узле: на нём стояли и цели сбора метрик, и участник etcd.', 'All three speak of one node: both the scrape targets and the etcd member were on it.')],
+      [bi('Две причины, узел `srv3` и квота «Аналитики»', 'Two causes, the node `srv3` and the Analytics quota'), bi('Квота горит со вчерашнего дня с важностью informational. Это фон, а не ночная причина.', 'The quota has been firing since yesterday with the severity informational. It is background, not a cause of the night.')],
     ),
-    ['cozy.eviction-interceptor'],
-  ),
-  // ── q-health (3) ──
-  mcq(
-    'cozy.q.c2-exam-root-alert',
-    bi('Ночью сработали сразу двенадцать оповещений платформы. Какое из них оператор берёт первым?', 'At night twelve platform alerts fired at once. Which of them does the operator take first?'),
-    options(
-      [bi('Самое раннее оповещение об узле или о HelmRelease с ошибкой', 'The earliest alert, about a node or a HelmRelease with an error'), bi('Корень узнают по времени и по предмету, а остальные оповещения — его следствия.', 'The root is recognised by time and by subject, and the other alerts are its consequences.')],
-      [bi('То, у которого больше всего повторов за ночь', 'The one with the most repeats during the night'), bi('Число повторов говорит о длительности, а не о причине.', 'The number of repeats speaks of duration, not of the cause.')],
-      [bi('То, что касается самого крупного клиента платформы', 'The one about the platform’s largest customer'), bi('Клиент важен для сообщения, но причину ищут по времени и предмету.', 'The customer matters for the message, but the cause is found by time and subject.')],
-      [bi('Последнее по времени, потому что оно самое свежее', 'The latest one, because it is the freshest'), bi('Последние оповещения обычно и есть следствия.', 'The latest alerts are usually the consequences.')],
-    ),
-    ['cozy.root-alert'],
+    ['cozy.root-alert', 'cozy.vmrule'],
   ),
   mcq(
-    'cozy.q.c2-exam-background',
-    bi('На платформе неделями горят двести оповещений `HelmReleaseSuspended` о HelmRelease внутри тенантов. Как поступает дежурный ночью?', 'Two hundred `HelmReleaseSuspended` alerts about HelmReleases inside tenants have been firing for weeks on the platform. What does the person on duty do at night?'),
+    'cozy.q.c2-exam-colocated',
+    bi(`Утром администратор серверов собирается освободить узел \`srv2\`, чтобы заменить в нём диск. В Alerta платформы со вчерашнего дня горят такие оповещения:\n\n\`\`\`\n${COLOCATED_ALERTS}\n\`\`\`\n\nЧто дежурный оператор делает с ними до начала работ?`, `In the morning the server administrator is going to drain the node \`srv2\` to replace a disk in it. These alerts have been firing in the platform’s Alerta since yesterday:\n\n\`\`\`\n${COLOCATED_ALERTS_EN}\n\`\`\`\n\nWhat does the on-call operator do with them before the work starts?`),
     options(
-      [bi('Отделяет их от новых оповещений по времени начала и разбирает днём', 'Tells them apart from new alerts by start time and works them in the day'), bi('Это фон долго работающей платформы: ночью он не требует действия.', 'This is the background of a long-running platform: at night it needs no action.')],
-      [bi('Снимает приостановку со всех HelmRelease сразу', 'Lifts the suspension of every HelmRelease at once'), bi('Приостановку ставят клиенты и сама платформа намеренно, снимать её всем сразу нельзя.', 'Customers and the platform itself suspend releases on purpose, so lifting it for all at once is wrong.')],
-      [bi('Выключает правило, чтобы оно не мешало видеть новое', 'Turns the rule off so that it does not hide anything new'), bi('Правило нужно: без него не видно настоящей приостановки.', 'The rule is needed: without it a real suspension goes unseen.')],
-      [bi('Будит администратора серверов, потому что оповещений слишком много', 'Wakes the server administrator because there are too many alerts'), bi('Число оповещений само по себе не повод для эскалации.', 'The number of alerts by itself is no reason to escalate.')],
+      [bi('Считает первые два риском для работ: обе реплики базы `shop` и больше одного участника etcd кластера Nordline стоят на `srv2`, и его освобождение остановит их сразу', 'Treats the first two as a risk to the work: both replicas of the database `shop` and more than one etcd member of Nordline’s cluster run on `srv2`, and draining it stops them at once'), bi('`PodReplicasColocated` горит, когда несколько подов одной базы или одного etcd стоят на одном узле. Перед освобождением этого узла такое оповещение перестаёт быть фоном.', '`PodReplicasColocated` fires when several pods of one database or one etcd run on one node. Before that node is drained, such an alert stops being background.')],
+      [bi('Откладывает все три как фон: они горят со вчерашнего дня', 'Puts all three aside as background: they have been firing since yesterday'), bi('Давность здесь не решает: работы на `srv2` затронут именно те поды, о которых говорят первые два.', 'The age does not decide here: the work on `srv2` affects exactly the pods the first two speak of.')],
+      [bi('Начинает с `HelmReleaseSuspended`, потому что бакет перестал работать', 'Starts with `HelmReleaseSuspended`, because the bucket stopped working'), bi('Приостановленный HelmRelease Flux перестаёт сводить, а бакет продолжает работать.', 'Flux stops reconciling a suspended HelmRelease, and the bucket keeps working.')],
+      [bi('Эскалирует первые два администратору серверов как сбой узла', 'Escalates the first two to the server administrator as a node failure'), bi('Узел исправен: оповещение говорит о том, как поды разложены по узлам, а это видно и решается на уровне платформы.', 'The node is healthy: the alert speaks of how pods are laid out over the nodes, which is seen and handled at the platform level.')],
     ),
-    ['cozy.alert-background'],
+    ['cozy.root-alert', 'cozy.alert-background'],
   ),
   // ── q-capacity ──
+  // The pod of u1.xlarge reserves slightly more than 16 GiB (c2-m8-inst-match, golden of m8); the N−1 rule of m8 (cozy.n-minus-one).
   mcq(
-    'cozy.q.c2-exam-cpu-overcommit',
-    bi('На узле сумма лимитов процессора всех подов в шесть раз больше того, что узел отдаёт подам, а новые поды на него всё ещё ставятся. Почему?', 'On a node the sum of all pods’ CPU limits is six times what the node gives to pods, and new pods still land on it. Why?'),
+    'cozy.q.c2-exam-n1-count',
+    bi('На платформе четыре узла, каждый отдаёт подам 96\u00a0ГиБ, а запросы памяти всех подов занимают 250\u00a0ГиБ. Новый клиент просит машины `u1.xlarge`, каждая резервирует чуть больше 16\u00a0ГиБ. Сколько таких машин можно дать, сохранив запас на освобождение одного узла?', 'The platform has four nodes, each gives 96 GiB to pods, and the memory requests of all pods take 250 GiB. A new customer asks for `u1.xlarge` machines, each reserving slightly more than 16 GiB. How many such machines can be given while keeping room to drain one node?'),
     options(
-      [bi('Скедулер считает запросы, а платформа делает их в 10\u00a0раз меньше лимита', 'The scheduler counts requests, which are a tenth of the limit'), bi('Лимиты при размещении не учитываются, поэтому процессор узлов распределён с запасом сверх ёмкости.', 'Limits are not counted when placing pods, so the nodes’ CPU is given out beyond its capacity.')],
-      [bi('Узел сломан и неверно сообщает свою ёмкость', 'The node is broken and reports its capacity wrongly'), bi('Ёмкость верна: превышение лимитов — обычное состояние платформы.', 'The capacity is right: limits above it are the platform’s normal state.')],
-      [bi('Скедулер считает лимиты, но только у подов платформы', 'The scheduler counts limits, but only of the platform’s pods'), bi('Скедулер не делит поды на платформенные и клиентские и считает только запросы.', 'The scheduler does not split pods into platform and customer ones and counts requests only.')],
-      [bi('Квота тенанта разрешает узлу брать больше подов', 'The tenant quota allows the node to take more pods'), bi('Квота тенанта ограничивает тенант, а не узел.', 'A tenant quota limits the tenant, not the node.')],
+      [bi('Две', 'Two'), bi('Три узла дают 288\u00a0ГиБ, свободно 38, а три машины заняли бы больше 48.', 'Three nodes give 288 GiB, 38 are free, and three machines would take more than 48.')],
+      [bi('Восемь', 'Eight'), bi('Столько поместится на все четыре узла (384 − 250 = 134), но тогда освобождать узел будет некуда.', 'This many fit on all four nodes (384 − 250 = 134), but then there is nowhere to drain a node to.')],
+      [bi('Ни одной', 'None'), bi('Запас на один узел есть: три узла дают 288\u00a0ГиБ при 250 занятых.', 'There is room for one node: three nodes give 288 GiB with 250 used.')],
+      [bi('Шесть', 'Six'), bi('Это 96\u00a0ГиБ, ёмкость одного узла, но место считают от свободного, а не от размера узла.', 'This is 96 GiB, the capacity of one node, but the room is counted from what is free, not from the size of a node.')],
     ),
-    ['cozy.node-allocation'],
+    ['cozy.n-minus-one', 'cozy.node-allocation'],
   ),
+  // cpuAllocationRatio 10 (m8; golden 01: requests.cpu is a tenth of the CPU quota); the pod of u1.xlarge reserves 400m and slightly more than 16 GiB (c2-m8-inst-match).
   mcq(
-    'cozy.q.c2-exam-headroom',
-    bi('Квота клиента заполнена машинами доверху, и при обслуживании узла ни одна машина не переезжает. Чего не хватает?', 'A customer’s quota is filled with machines to the brim, and during node maintenance none of its machines moves. What is missing?'),
+    'cozy.q.c2-exam-node-fit',
+    bi('Пустой узел отдаёт подам 48\u00a0процессоров и 120\u00a0ГиБ памяти. Сколько машин `u1.xlarge` (4\u00a0процессора и 16\u00a0ГиБ) на него встанет?', 'An empty node gives 48 CPUs and 120 GiB of memory to pods. How many `u1.xlarge` machines (4 CPUs and 16 GiB) fit on it?'),
     options(
-      [bi('Места в квоте под второй под virt-launcher самой большой машины', 'Room in the quota for a second virt-launcher pod of the largest machine'), bi('Во время миграции работают два пода, и второй просит столько же, сколько первый.', 'During a migration two pods run, and the second asks as much as the first.')],
-      [bi('Свободного узла, на котором нет ни одной машины клиента', 'A free node without a single machine of the customer'), bi('Свободные узлы есть, а держит миграцию квота тенанта.', 'There are free nodes; the tenant quota is what holds the migration.')],
-      [bi('Разрешения клиента на живую миграцию его машин', 'The customer’s permission for live migration of its machines'), bi('Разрешения не нужно: миграцию запускает вытеснение при освобождении узла.', 'No permission is needed: the eviction during node maintenance starts the migration.')],
-      [bi('Копии дисков машин на целевом узле', 'Copies of the machines’ disks on the target node'), bi('Диски на реплицируемом хранилище доступны со всех узлов.', 'Disks on replicated storage are reachable from every node.')],
+      [bi('Семь: раньше кончится память', 'Seven: memory runs out first'), bi('Под машины резервирует 400m процессора и чуть больше 16\u00a0ГиБ: восемь машин заняли бы больше 128\u00a0ГиБ, а процессора хватило бы на сто двадцать.', 'The machine’s pod reserves 400m CPU and slightly more than 16 GiB: eight machines would take more than 128 GiB, while the CPU would last for a hundred and twenty.')],
+      [bi('Двенадцать: раньше кончится процессор', 'Twelve: the CPU runs out first'), bi('На узле машина резервирует десятую часть своих процессоров, 400m, а не четыре.', 'On a node a machine reserves a tenth of its CPUs, 400m, not four.')],
+      [bi('Сто двадцать, потому что процессор перепродаётся', 'A hundred and twenty, because the CPU is overcommitted'), bi('Процессор и правда позволил бы, но память не перепродаётся, и её хватит на семь.', 'The CPU would indeed allow it, but memory is not overcommitted, and it lasts for seven.')],
+      [bi('Семь с половиной, то есть восемь, если одна машина возьмёт меньше памяти', 'Seven and a half, that is eight if one machine takes less memory'), bi('Под резервирует память машины целиком, и половины машины на узел не поставить.', 'A pod reserves the machine’s memory in full, and half a machine cannot be put on a node.')],
     ),
-    ['cozy.migration-headroom'],
+    ['cozy.node-allocation', 'cozy.allocation-ratio'],
+  ),
+  // packages/apps/postgres/values.yaml:59,68 (replicas 2, size 10Gi) and templates/db.yaml:475–476 (every CNPG instance gets a volume of `size`); a storage quota becomes requests.storage (golden 01).
+  mcq(
+    'cozy.q.c2-exam-storage-replicas',
+    bi('У тенанта «Заказов» квота хранилища 40\u00a0ГиБ, и 12\u00a0ГиБ уже заняли диски машин. Команда заказывает Postgres с `size: 15Gi`, не меняя число реплик. Хватит ли квоты?', 'The Orders tenant has a storage quota of 40 GiB, and machine disks already take 12 GiB. The team orders a Postgres with `size: 15Gi` without changing the number of replicas. Is the quota enough?'),
+    options(
+      [bi('Нет: у базы две реплики, каждая получает свой том на 15\u00a0ГиБ, и базе нужно 30\u00a0ГиБ при 28 свободных', 'No: the database has two replicas, each gets its own 15 GiB volume, and the database needs 30 GiB with 28 free'), bi('По умолчанию `replicas: 2`, и CloudNativePG даёт каждому экземпляру том размера `size`.', 'By default `replicas: 2`, and CloudNativePG gives each instance a volume of the size `size`.')],
+      [bi('Да: база просит 15\u00a0ГиБ, а свободно 28', 'Yes: the database asks for 15 GiB, and 28 are free'), bi('15\u00a0ГиБ просит каждая из двух реплик.', 'Each of the two replicas asks for 15 GiB.')],
+      [bi('Нет: реплицируемое хранилище считается в квоте трижды, по числу копий', 'No: replicated storage is counted three times in the quota, by the number of copies'), bi('Квота считает размер заявок на тома, а не копии, которые держит под ними хранилище.', 'The quota counts the size of volume claims, not the copies the storage keeps under them.')],
+      [bi('Да, потому что диски машин в квоту хранилища не входят', 'Yes, because machine disks are not part of the storage quota'), bi('Диски машин — такие же заявки на тома в пространстве имён тенанта, и квота их считает.', 'Machine disks are volume claims in the tenant’s namespace like any other, and the quota counts them.')],
+    ),
+    ['cozy.tenant-quota'],
   ),
 ];
 
@@ -227,16 +370,16 @@ const item = (id: string): QuizItem => {
 };
 const q = (id: string, pool: string, weight: number): ExamTask => ({ id: id.replace('cozy.q.', 'q-'), weight, pool, kind: 'quiz', item: item(id) });
 
-/** The quiz pools of the design's table, two questions each, one drawn per variant, with their weights. */
+/** The quiz pools of the design's table, three questions each, one drawn per variant, with their weights. */
 export const QUIZ_POOLS: Record<string, { weight: number; ids: string[] }> = {
-  'q-tree': { weight: 2, ids: ['cozy.q.c2-exam-remainder', 'cozy.q.c2-exam-child-namespace'] },
-  'q-access': { weight: 2, ids: ['cozy.q.c2-exam-group-scope', 'cozy.q.c2-exam-hand-binding'] },
-  'q-packages': { weight: 2, ids: ['cozy.q.c2-exam-wait-message', 'cozy.q.c2-exam-disabled-stays'] },
-  'q-backups': { weight: 2, ids: ['cozy.q.c2-exam-cron-local', 'cozy.q.c2-exam-restore-missing'] },
-  'q-catalog': { weight: 2, ids: ['cozy.q.c2-exam-unknown-type', 'cozy.q.c2-exam-all-images'] },
-  'q-fleet': { weight: 2, ids: ['cozy.q.c2-exam-pool-ahead', 'cozy.q.c2-exam-launcher-delete'] },
-  'q-health': { weight: 3, ids: ['cozy.q.c2-exam-root-alert', 'cozy.q.c2-exam-background'] },
-  'q-capacity': { weight: 2, ids: ['cozy.q.c2-exam-cpu-overcommit', 'cozy.q.c2-exam-headroom'] },
+  'q-tree': { weight: 2, ids: ['cozy.q.c2-exam-tenant-dash', 'cozy.q.c2-exam-offboard-wait', 'cozy.q.c2-exam-offboard-pool'] },
+  'q-access': { weight: 2, ids: ['cozy.q.c2-exam-password-level', 'cozy.q.c2-exam-tenant-delete-level', 'cozy.q.c2-exam-guard-owner'] },
+  'q-packages': { weight: 2, ids: ['cozy.q.c2-exam-timeout-edit', 'cozy.q.c2-exam-suspend-stays', 'cozy.q.c2-exam-component-off'] },
+  'q-backups': { weight: 2, ids: ['cozy.q.c2-exam-backup-delete', 'cozy.q.c2-exam-plan-deleted', 'cozy.q.c2-exam-app-deleted-backups'] },
+  'q-catalog': { weight: 2, ids: ['cozy.q.c2-exam-guard-hr', 'cozy.q.c2-exam-image-clone', 'cozy.q.c2-exam-type-cx1'] },
+  'q-fleet': { weight: 2, ids: ['cozy.q.c2-exam-rollout-quota', 'cozy.q.c2-exam-cp-first', 'cozy.q.c2-exam-rollout-time'] },
+  'q-health': { weight: 3, ids: ['cozy.q.c2-exam-storm-volume', 'cozy.q.c2-exam-storm-node', 'cozy.q.c2-exam-colocated'] },
+  'q-capacity': { weight: 2, ids: ['cozy.q.c2-exam-n1-count', 'cozy.q.c2-exam-node-fit', 'cozy.q.c2-exam-storage-replicas'] },
 };
 
 const byPool = (pool: string) => EXAM_PRACTICE.filter((x) => x.task.pool === pool).map((x) => x.task);
@@ -280,6 +423,7 @@ export const C2_EXAM: Exam = {
         bi('квота родителя — потолок для всего поддерева: API отказывает ребёнку, которому не хватает остатка родителя', 'the parent’s quota is the ceiling for the whole subtree: the API refuses a child for which the parent’s remainder is too small'),
         bi('остаток родителя — его квота минус квоты детей и то, что занимают его собственные поды, и отказ называет эти числа', 'the parent’s remainder is its quota minus the children’s quotas and what its own pods take, and the refusal names these numbers'),
         bi('так родитель не может пообещать детям больше, чем получил сам, а оператор видит, сколько ещё можно раздать', 'this way the parent cannot promise its children more than it got itself, and the operator sees how much is left to hand out'),
+        bi('когда остатка не хватает, увеличивают квоту родителя или уменьшают квоту другого ребёнка, а квоты детей родитель меняет сам', 'when the remainder is too small, the parent’s quota is raised or another child’s quota is lowered, and the parent changes its children’s quotas itself'),
       ],
     },
     {
@@ -289,7 +433,7 @@ export const C2_EXAM: Exam = {
       keyPoints: [
         bi('субъекты RoleBinding тенанта задаёт его чарт, и Helm возвращает их к шаблону при обновлении релиза', 'the tenant chart sets the subjects of the tenant’s RoleBindings, and Helm puts them back to the template at a release upgrade'),
         bi('у каждого тенанта четыре группы Keycloak по уровням, и человека кладут в группу нужного уровня', 'every tenant has four Keycloak groups by level, and a person is put into the group of the right level'),
-        bi('права группы действуют в тенанте и во всех его потомках, поэтому подрядчику дают группу самого нижнего тенанта, который ему нужен', 'a group’s rights hold in the tenant and all its descendants, so a contractor gets the group of the lowest tenant he needs'),
+        bi('права группы действуют в тенанте и во всех его потомках, поэтому подрядчику дают группу самого нижнего тенанта, который ему нужен', 'a group’s rights hold in the tenant and all its descendants, so a contractor gets the group of the lowest tenant they need'),
         bi('после изменения права проверяют вопросом к API-серверу, например `kubectl auth can-i`', 'after a change the rights are checked by asking the API server, for example with `kubectl auth can-i`'),
       ],
     },
@@ -304,13 +448,17 @@ export const C2_EXAM: Exam = {
       ],
     },
     {
+      // ЭКС/35 and ЗАД-12/1 of the review of 29.12.2026: the question no longer presupposes an escalation
+      // the learner made, and names the addressee as the course line does (C3 owns Kube-OVN).
+      // OVNMemberNotConnected: packages/system/monitoring-agents/alerts/kubeovn-plunger.yaml:10–16
+      // (ovn_member_connected == 0 for 2m, «Member <sid> (ip=<ip>) reports no cluster connectivity»).
       id: 'e-escalate',
       pool: 'e-duty',
-      prompt: bi('«Почему ты передал оповещение о сети узла администратору, а не починил сам?» — спрашивает руководитель смены.', '“Why did you hand the node network alert to the administrator instead of fixing it yourself?” the shift lead asks.'),
+      prompt: bi('Ночью в Alerta платформы горит `OVNMemberNotConnected` с адресом одного из узлов. «Почему такое оповещение оператор не чинит сам и что он передаёт дальше?» — спрашивает новый оператор смены.', 'At night `OVNMemberNotConnected` with the address of one of the nodes is firing in the platform’s Alerta. “Why does an operator not fix such an alert themselves, and what do they hand on?” a new operator of the shift asks.'),
       keyPoints: [
-        bi('сеть узла и его компоненты принадлежат администратору серверов, а оператор платформы не заходит на узлы', 'the node’s network and its components belong to the server administrator, and the platform operator does not log in to nodes'),
-        bi('оператор проверяет то, что видно с уровня платформы: какой это узел, его состояние и что видят клиенты на нём', 'the operator checks what the platform level shows: which node it is, its state and what customers on it see'),
-        bi('в записи эскалации названы оповещение, время, узел и то, что уже проверено, чтобы администратор не начинал заново', 'the escalation record names the alert, the time, the node and what has been checked, so that the administrator does not start over'),
+        bi('оповещение говорит, что участник кластера баз OVN, компонента ovn-central системного пакета Kube-OVN, потерял связь с остальными участниками; этот слой сопровождает инженер, который отвечает за сеть и хранилище платформы, а оператор с правами администратора кластера его не перенастраивает', 'the alert says that a member of the OVN database cluster, the component ovn-central of the system package Kube-OVN, lost its connection to the other members; this layer is maintained by the engineer who is responsible for the platform’s network and storage, and an operator with cluster administrator rights does not reconfigure it'),
+        bi('до передачи оператор проверяет то, что видно с уровня платформы: какой это участник и узел, с какого времени горит оповещение и какие оповещения о клиентах пришли после него', 'before handing it on, the operator checks what the platform level shows: which member and node it is, since when the alert has been firing and which alerts about customers came after it'),
+        bi('в записи для инженера названы оповещение, время, адрес узла и то, что уже проверено, чтобы он не начинал заново', 'the record for the engineer names the alert, the time, the node’s address and what has been checked, so that the engineer does not start over'),
       ],
     },
   ],
