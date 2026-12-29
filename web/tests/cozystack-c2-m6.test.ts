@@ -9,7 +9,7 @@ import { checkCourseModule } from './cozystack-c1-shape';
 import { C2_SHAPE } from './cozystack-c2-shape';
 
 /** Labs of this module whose lesson exists but whose lab is not yet registered in c2/labs/index.ts (built by the lab task). */
-export const PENDING_C2_M6_LABS = ['c2.backup-policy', 'c2.restore-deleted'] as const;
+export const PENDING_C2_M6_LABS = [] as const;
 
 checkCourseModule(C2_SHAPE, 'C2 module 6', M6_LESSONS, M6_CONCEPTS, M6_QUIZ, {
   'cozystack-platform-operator.lab-backup-policy': 'c2.backup-policy',

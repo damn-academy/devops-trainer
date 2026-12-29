@@ -63,7 +63,7 @@ export interface Harness {
   /** The learner's edit of a home file: each `<field>:` line with an empty value (or `""`) gets its value. */
   fill(file: string, values: Record<string, string>): void;
   facts(): Promise<CozyFacts>;
-  /** Prepares a C1 lab as the stage does and returns it. */
+  /** Prepares a C1 or C2 lab as the stage does and returns it. */
   start(id: string): Promise<CozyLab>;
   /** Polls until every goal (or every goal up to `upTo`) of the lab holds. */
   reach(lab: CozyLab, upTo?: string, timeout?: number): Promise<Map<string, number>>;
@@ -71,6 +71,8 @@ export interface Harness {
   holds(lab: CozyLab, goal: string): Promise<boolean>;
   /** Picks option `index` of the lab's question `key` in the steps panel, with the facts of the moment; returns whether it was right. */
   pick(lab: CozyLab, key: string, index: number): Promise<boolean>;
+  /** Types `value` into the lab's answer field `key` (C2 labs, c2/labs/field.ts) with the facts of the moment; returns whether it was right. */
+  answer(lab: CozyLab, key: string, value: string): Promise<boolean>;
 }
 
 export function harness(label: string): Harness {
@@ -86,7 +88,9 @@ export function harness(label: string): Harness {
     log,
     home: { tab: undefined as unknown as CozystackTab, files: {} as Record<string, string>, identity: 'platform-admin' as IdentityId },
   } as Harness;
-  const identity = () => ids.find((i) => i.id === h.home.identity)!;
+  // A user of the Keycloak realm (kc:<name>, course C2) is an identity once the realm has it.
+  let find: (id: string) => Identity | undefined = (id) => ids.find((i) => i.id === id);
+  const identity = () => find(h.home.identity)!;
   if (WALK) { shared.c1Walk = h; (h.home as { goals?: Record<string, [string, number][]> }).goals = {}; }
 
   h.until = async <T>(what: string, fn: () => Promise<T | undefined | false>, timeout = 240_000): Promise<T> => {
@@ -109,6 +113,7 @@ export function harness(label: string): Harness {
     const [kubeMod, cozyMod] = await Promise.all([WebAssembly.compile(readFileSync(`${DIR}/kube.wasm`)), WebAssembly.compile(readFileSync(`${DIR}/cozy.wasm`))]);
     const platform = await import('../src/engine/cozystack-kw/platform');
     ids = platform.IDENTITIES;
+    find = platform.findIdentity;
     h.tab = await platform.bootCozystack({
       kube: { wasmUrl: '', wasmModule: kubeMod, wasmExecUrl: '' },
       cozy: cozyMod,
@@ -227,6 +232,16 @@ export function harness(label: string): Harness {
     const done = reached.get(lab.id) ?? new Map<string, number>();
     const ok = answer(key, w!.choice.options, index, { c: await collect(h.tab, h.record), done, now: h.record.clock() });
     log.push(`${Date.now() - t0} pick ${key} #${index} -> ${ok}`);
+    return ok;
+  };
+
+  h.answer = async (lab, key, value) => {
+    const { submit } = await import('../src/blocks/cozystack/c2/labs/field');
+    const w = lab.parts.flatMap((p) => p.body).find((b) => (b as { field?: { key: string } }).field?.key === key) as { field: { key: string; spec: Parameters<typeof submit>[1] } } | undefined;
+    expect(w, key).toBeTruthy();
+    const done = reached.get(lab.id) ?? new Map<string, number>();
+    const ok = submit(key, w!.field.spec, value, { c: await collect(h.tab, h.record), done, now: h.record.clock() });
+    log.push(`${Date.now() - t0} answer ${key} ${JSON.stringify(value)} -> ${ok}`);
     return ok;
   };
 

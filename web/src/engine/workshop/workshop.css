@@ -74,6 +74,7 @@
 .ws-an-tabs { display: flex; flex-wrap: wrap; gap: .25rem; margin: .3rem 0; }
 .ws-an-tab { font: .78rem var(--mono, monospace); padding: .15rem .4rem; border: 1px solid var(--line-2); border-radius: 4px; background: var(--bg-2); color: var(--ink); cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ws-an-tab[aria-selected="true"] { border-color: var(--focus); background: var(--focus); color: #fff; }
+.ws-an-input { font: .8rem var(--mono, monospace); padding: .2rem .4rem; border: 1px solid var(--line-2); border-radius: 4px; background: var(--bg); color: var(--ink); min-width: 0; flex: 1 1 14rem; }
 .ws-an-line { display: flex; flex-wrap: wrap; gap: .25rem; margin: .35rem 0; font-family: var(--mono, monospace); }
 .ws-an-pattern { opacity: .9; }
 .ws-an-tok { font: inherit; font-size: .88rem; padding: .1rem .35rem; border: 1px solid var(--role, var(--line-2)); border-bottom-width: 3px; border-radius: 4px; background: var(--bg); color: var(--ink); cursor: pointer; }

@@ -48,7 +48,7 @@ const crds = [
   ...ls('packages/system/cozystack-controller/definitions'),
   ...ls('packages/system/backup-controller/definitions'),
   // E3: the CNPG and Velero strategies the tab runs, and the Velero objects they create.
-  ...ls('packages/system/backupstrategy-controller/definitions').filter((f) => /_(cnpgs|veleroes)\.yaml$/.test(f)),
+  ...ls('packages/system/backupstrategy-controller/definitions').filter((f) => /_(cnpgs|veleroes|redis)\.yaml$/.test(f)),
   ...ls('packages/system/velero/charts/velero/crds').filter((f) => /\/(backups|restores|backupstoragelocations)\.yaml$/.test(f)),
   ...ls('packages/system/cozystack-scheduler/charts/cozystack-scheduler/crds'),
 ].flatMap((f) => docs(read(f)));

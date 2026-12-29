@@ -351,7 +351,7 @@ export interface CozyFacts {
   backups?: { kind: string; namespace: string; name: string; app: string; phase: string; bucket: string; prefix: string }[];
   restores?: { source: string; target: string; dataMatched: boolean; at?: number }[];
   /** BackupJobs, Plans and RestoreJobs of backups.cozystack.io as the learner wrote them, with their phase. */
-  backupJobs?: { namespace: string; name: string; kind: string; app: string; backupClassName: string; phase: string; plan: string }[];
+  backupJobs?: { namespace: string; name: string; kind: string; app: string; backupClassName: string; phase: string; plan: string; reason?: string }[];
   plans?: { namespace: string; name: string; kind: string; app: string; backupClassName: string; scheduleType: string; cron: string }[];
   restoreJobs?: { namespace: string; name: string; backup: string; target: string; recoveryTime: string; phase: string; targetNamespace?: string; reason?: string; message?: string }[];
 
