@@ -205,6 +205,8 @@ export class V86Machine implements Machine {
   private rebooting = false;
   /** True when start() continued the learner's own saved machine. */
   resumed = false;
+  /** Where start() found the state of a freshly booted machine (the boot cache and the published snapshot). */
+  private fresh: { key: string; load: () => Promise<ArrayBuffer | null> } | null = null;
   /** Settles when the boot snapshot of a cold start is stored (other machines of a lab wait for it). */
   bootSaved: Promise<void> = Promise.resolve();
   private downloaded = 0;
@@ -322,12 +324,17 @@ export class V86Machine implements Machine {
       if (diskState) this.bootFrom = 'disk';
       const resumed = diskState ?? (this.stateKey ? await loadState(this.stateKey) : null);
       this.resumed = !!resumed;
-      let saved = resumed ?? (this.bootCache ? await loadState(key) : null);
-      if (!saved && this.bootCache && a.bootSnapshots) {
-        const entry = a.bootSnapshots[this.cacheKey()];
-        saved = await fetchBootSnapshot(entry, this.cacheKey(), a.kernelSha, labAssetUrl, (gz) => saveCompressedState(key, gz));
-        if (saved) this.downloaded += entry.size;
-      }
+      const bootState = async (): Promise<ArrayBuffer | null> => {
+        let st = this.bootCache ? await loadState(key) : null;
+        if (!st && this.bootCache && a.bootSnapshots) {
+          const entry = a.bootSnapshots[this.cacheKey()];
+          st = await fetchBootSnapshot(entry, this.cacheKey(), a.kernelSha, labAssetUrl, (gz) => saveCompressedState(key, gz));
+          if (st) this.downloaded += entry.size;
+        }
+        return st;
+      };
+      this.fresh = { key, load: bootState };
+      const saved = resumed ?? (await bootState());
       const ready = this.spawn(this.config(a, saved ?? undefined), saved);
       const r = await ready;
       if (this.bootFrom === 'disk') {
@@ -885,6 +892,42 @@ export class V86Machine implements Machine {
     if (this.bootFrom === 'image') await this.svcRun(`date -s @${Math.floor(Date.now() / 1000)} >/dev/null`);
     this.write('\r', false);
     if (this.editorWatch) this.pollEditorsSoon(300, true);
+  }
+
+  /**
+   * Bring a resumed machine back to a freshly booted one: the state of the boot snapshot with this
+   * machine's identity, as a first start without a saved state gives it. A reset of a resumed lab
+   * used to return to the learner's saved state, with the learner's own mounts and files in it
+   * (report of 29.12.2026). False when there is no boot snapshot to return to.
+   */
+  async restoreFresh(): Promise<boolean> {
+    if (this.bootFrom !== 'image' || !this.fresh) return false;
+    const st = await this.fresh.load();
+    if (!st) return false;
+    // A new emulator starts from the boot state, as start() does: restoring that state into the running
+    // emulator leaves its 9p file system inconsistent («I/O error» on every program).
+    this.rebooting = true;
+    try {
+      this.send({ op: 'destroy' });
+      const old = this.worker;
+      setTimeout(() => old?.terminate(), 500);
+      this.forwarding = false;
+      this.svc = new ServiceParser();
+      this.replies.clear();
+      this.workerReplies.clear();
+      const a = this.assets ?? (await defaultAssets(this.profile.id));
+      this.setPhase('boot');
+      const r = await this.spawn(this.config(a, st), st);
+      if (!r.restored) throw new Error('the boot snapshot did not restore');
+      this.resumed = false;
+      this.forwarding = true;
+      await this.afterRestore();
+      this.setPhase('ready');
+    } finally {
+      this.rebooting = false;
+    }
+    if (this.editorWatch) this.pollEditorsSoon(300, true);
+    return true;
   }
 
   /** Save the whole machine to OPFS under this lab's key (after a passed goal, on leaving). */

@@ -40,7 +40,7 @@ export interface Progress {
   explainers: Record<string, { maxStep: number; total: number; done: boolean; predictions: number; right: number }>;
   quiz: Record<string, { firstCorrect: boolean; attempts: number; lastAt: string; confidence: number[]; /** The last answer given in a lesson, to show it again after a reload. */ last?: unknown }>;
   tasks: Record<string, { passedAt: string; hintLevel: number; docStep: DocStep; docOpened: boolean }>;
-  exams: Record<string, { mode: 'exam' | 'training'; score: number; passed: boolean; at: string; seed?: string }[]>;
+  exams: Record<string, { mode: 'exam' | 'training'; score: number; passed: boolean; at: string; seed?: string; complete?: boolean }[]>;
   /** Pages opened, newest last (the doc trail for the mentor and the exam review). */
   docTrail: { page: string; anchor?: string; at: string }[];
   /** Calibration: confidence vs correctness, counted per confidence level. */
@@ -184,7 +184,7 @@ export function apply(p: Progress, e: StoreEvent): Progress {
       break;
     }
     case 'exam.result':
-      (p.exams[e.exam] ??= []).push({ mode: e.mode, score: e.score, passed: e.passed, at: e.t, ...(e.seed ? { seed: e.seed } : {}) });
+      (p.exams[e.exam] ??= []).push({ mode: e.mode, score: e.score, passed: e.passed, at: e.t, ...(e.seed ? { seed: e.seed } : {}), ...(e.complete ? { complete: true } : {}) });
       break;
     case 'progress.export':
       p.meta.lastExportAt = e.t;

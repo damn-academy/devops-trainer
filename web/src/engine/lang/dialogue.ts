@@ -48,6 +48,11 @@ export interface DialogueProps {
   watch?: TenseWatch;
 }
 
+/** A list ending in a question (Can I just add something?) needs no full stop after it: "something?." reads as a typo. */
+export function unitsLine(line: string): string {
+  return line.replace(/([?!])\.(\s|$)/g, '$1$2');
+}
+
 /**
  * Whether a reply answers this line: at least one content word of the line's
  * keys (by its first letters, so miss and missed both count). Lines without
@@ -122,7 +127,8 @@ export function mountDialogue(el: HTMLElement, p: DialogueProps, ctx: WidgetCtx)
       const check = h('button.btn', { type: 'button' }, t(S.check)) as HTMLButtonElement;
       // A reply typed but not checked survives a reload or a closed tab.
       const typedKey = `${key}.typed.${round}.${i}`;
-      if (!solved.has(i)) input.value = loadDraft<string>(typedKey, '');
+      // An accepted reply comes back with its text: a return showed «Ответ подходит» over an empty field (persona Kamila, round of module 8).
+      input.value = loadDraft<string>(typedKey, '');
       const syncCheck = () => { if (!solved.has(i)) check.disabled = !input.value.trim(); };
       input.addEventListener('input', () => { saveDraft(typedKey, input.value); syncCheck(); });
       syncCheck();
@@ -160,8 +166,13 @@ export function mountDialogue(el: HTMLElement, p: DialogueProps, ctx: WidgetCtx)
           : r.missingBe ? t(fmt(S.missingBe, { phrase: r.missingBe }))
           : r.conditional ? t(fmt(S[r.conditional.kind], { phrase: r.conditional.phrase }))
           : r.reported ? t(fmt(S[r.reported.kind], { phrase: r.reported.phrase }))
-          : t(fmt(r.near ? S.nearUnits : S.missingUnits, { list: r.missing.map(label).join('; ') }));
-        const knownMistake = !r.ok && Boolean(r.bareVerb || r.presentFor || r.sinceLength || r.perfectDated || r.missingBe || r.conditional || r.reported);
+          : r.deduction ? t(fmt(S[r.deduction.kind], { phrase: r.deduction.phrase }))
+          : r.relative ? t(fmt(S[r.relative.kind], { phrase: r.relative.phrase }))
+          : r.pattern ? t(fmt(S[r.pattern.kind], { phrase: r.pattern.phrase }))
+          : r.articles ? t(fmt(S[r.articles.kind], { phrase: r.articles.phrase }))
+          : r.opinion ? t(fmt(S[r.opinion.kind], { phrase: r.opinion.phrase }))
+          : unitsLine(t(fmt(r.near ? S.nearUnits : S.missingUnits, { list: r.missing.map(label).join('; ') })));
+        const knownMistake = !r.ok && Boolean(r.bareVerb || r.presentFor || r.sinceLength || r.perfectDated || r.missingBe || r.conditional || r.reported || r.deduction || r.relative || r.pattern || r.articles || r.opinion);
         // A reply about something else is never accepted by the learner's own word: the grammar alone does not answer the line.
         const mine = r.ok || knownMistake || offTopic || tries < 2 ? null : h('button.btn.ghost.small', { type: 'button', onclick: () => { out.className = 'lang-feedback lang-good'; out.replaceChildren(t(S.replyMine)); accept(true); } }, t(S.mineToo));
         out.replaceChildren(why, ' ', h('span.small.muted', {}, `${t(S.model)}: `), h('span.small', { lang: 'en' }, l.text), mine ? h('div', {}, mine) : '');
@@ -197,7 +208,8 @@ export function mountDialogue(el: HTMLElement, p: DialogueProps, ctx: WidgetCtx)
     if (state.step < 3) { step3.replaceChildren(h('h4.muted', {}, t(S.stepFree))); return; }
     const host = h('div');
     step3.replaceChildren(h('h4', {}, t(S.stepFree)), host);
-    scenarioMount = mountScenario(host, p.scenario, ctx);
+    // The drill's slips are the ones the scripted partner's notes look for when no AI is connected.
+    scenarioMount = mountScenario(host, p.scenario.watch ? p.scenario : { ...p.scenario, watch: p.watch ?? 'past' }, ctx);
   };
 
   drawStep1();

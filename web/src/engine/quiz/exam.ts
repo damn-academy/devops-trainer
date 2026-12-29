@@ -139,14 +139,22 @@ export interface PastExam {
   at: string;
   /** The variant seed of the attempt (attempts recorded before it was kept have none). */
   seed?: string;
+  /** Every required task of the attempt earned something (recorded since 24.12.2026). */
+  complete?: boolean;
 }
 
-/** Retake in 24 hours with a new variant, attempts unlimited (10 §6.1). Training is always open. */
-export function examGate(history: readonly PastExam[], now: Date, hours = RETAKE_HOURS): { allowed: boolean; opensAt?: string; passed: boolean } {
+/**
+ * Retake in 24 hours with a new variant, attempts unlimited (10 §6.1). Training is always open.
+ * With `requireComplete` (an exam with required tasks) only a failed attempt that was finished
+ * as the exam asks locks the retake: before 24.12.2026 a module check could be finished without
+ * its required free answer, and a learner let through by that bug is not locked out for a day.
+ */
+export function examGate(history: readonly PastExam[], now: Date, hours = RETAKE_HOURS, requireComplete = false): { allowed: boolean; opensAt?: string; passed: boolean } {
   const exams = history.filter((h) => h.mode === 'exam');
   const passed = exams.some((h) => h.passed);
   const last = exams[exams.length - 1];
   if (!last || last.passed) return { allowed: true, passed };
+  if (requireComplete && !last.complete) return { allowed: true, passed };
   const opens = Date.parse(last.at) + hours * 3600 * 1000;
   return opens <= now.getTime() ? { allowed: true, passed } : { allowed: false, opensAt: new Date(opens).toISOString(), passed };
 }

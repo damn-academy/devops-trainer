@@ -130,6 +130,8 @@ export function words(s: string): string[] {
   return s
     .toLowerCase()
     .replace(/ё/g, 'е')
+    // An apostrophe inside a word keeps it one word: wasn't, I'm and it's are counted once, as a reader counts them.
+    .replace(/(?<=\p{L})['’](?=\p{L})/gu, '')
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .split(' ')
     .filter(Boolean);

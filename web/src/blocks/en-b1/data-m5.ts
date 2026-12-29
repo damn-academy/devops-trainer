@@ -131,12 +131,24 @@ export const SPEAKERS_M5 = { marta: 'Marta', george: bi('Вы', 'You') };
 
 export const MESSAGES_SCENARIO: Scenario = {
   id: 'en-b1.messages',
+  // Without an AI, pasted replies count only when they are about this situation (scenario.ts onScenarioTopic).
+  topic: ['Sam', 'Paolo', 'Nina', 'supplier', 'client', 'order', 'late', 'days', 'price', 'list', 'computer', 'support', 'tonight', 'called', 'phoned', 'rang', 'message', 'messages', 'note', 'notes'],
   title: bi('Кто звонил, пока меня не было?', 'Did anyone call while I was out?'),
   task: bi('Вы весь день отвечали на звонки вместо коллеги Сэма, и у вас есть три записки. Поставщик Паоло сказал: «The order will be two days late». Клиентка Нина спросила: «Can you send me the new price list?» Техническая поддержка попросила: «Please don’t turn off your computer tonight». Сэм вернулся и спрашивает, кто звонил. Передайте ему все три сообщения своими словами, ответьте на его вопросы, а если чего-то не знаете, так и скажите. Вам понадобятся said и told, asked if и asked when, а для просьб asked и told с to. Сэм вернулся в тот же день, поэтому tonight остаётся tonight.', 'You answered the phone all day for your colleague Sam, and you have three notes. Paolo, the supplier, said: “The order will be two days late.” Nina, a client, asked: “Can you send me the new price list?” IT support asked: “Please don’t turn off your computer tonight.” Sam is back and asks who called. Pass on all three messages in your own words, answer his questions, and say so when you do not know something. You will need said and told, asked if and asked when, and asked or told with to for requests. Sam is back on the same day, so tonight stays tonight.'),
   character: 'Sam, the learner’s friendly colleague in his forties, back from a long meeting. He is a little tired, asks short questions, takes notes and wants exact details: who called, what they said, what they wanted.',
   goal: 'Ask who called while you were out. For each message the learner mentions, ask one follow-up question about the details (Did he say why? What exactly did she ask? Did they say when?), so the learner has to report statements, questions and requests. The facts the learner knows: Paolo said the order would be two days late (no reason given); Nina asked if Sam could send her the new price list; IT support asked Sam not to turn off his computer that night. If the learner does not mention all three messages, ask “Anything else?”. Once, ask about something the learner cannot know (Did Paolo say why?), so the learner has to say “He didn’t say”. At the end, ask the learner to pass on a message for you: “If Nina calls again, could you tell her I’ll send the list tomorrow?”, and see whether the learner confirms with a report (I’ll tell her you’ll send it…).',
   limits: 'Level B1: everyday office vocabulary, sentences of up to 15 words, no idioms beyond common ones. Use reported speech naturally in your own turns (So he said…, She asked if…).',
   opening: 'Hi, I’m back at last. Did anyone call while I was in the meeting?',
+  // Without an AI the character answers with these lines (scenario.ts scriptedAnswer); the last one closes the conversation.
+  script: [
+    'Who was it? What did they say exactly?',
+    'Did they say why?',
+    'Anything else? Did anyone ask me something?',
+    'What exactly did they ask? And did anyone want me to do anything?',
+    'OK. If Nina calls again, could you tell her I’ll send the list tomorrow?',
+    'Perfect, thanks a lot. I’ll write it all down.',
+  ],
+  watch: 'reported',
   variations: [
     'Start by asking about Paolo: “Did Paolo call? I’m waiting for that order.”',
     'Mishear one detail on purpose (So Nina wants the old price list?) and let the learner correct you.',
@@ -157,12 +169,24 @@ export const MESSAGES_SCENARIO: Scenario = {
 /** The same skill at home: a flatmate back from a weekend away asks what happened, and the learner passes on three messages. */
 export const HOME_SCENARIO: Scenario = {
   id: 'en-b1.messages-home',
+  // Without an AI, pasted replies count only when they are about this situation (scenario.ts onScenarioTopic).
+  topic: ['Liz', 'landlord', 'plumber', 'Tuesday', 'neighbour', 'downstairs', 'washing', 'machine', 'leaking', 'mum', 'mother', 'parents', 'call', 'called', 'phone', 'phoned', 'tonight', 'weekend'],
   title: bi('Пока тебя не было', 'While you were away'),
   task: bi('Ваша соседка по квартире Лиза вернулась домой после выходных у родителей. Пока её не было, случилось три вещи. Хозяин квартиры сказал: «The plumber will come on Tuesday morning». Сосед снизу спросил: «Is your washing machine still leaking?» Мама Лизы позвонила на домашний телефон и попросила: «Please call me back tonight». Расскажите Лизе всё это своими словами и ответьте на её вопросы. Сегодня воскресенье, вечер.', 'Your flatmate Liz is back home after a weekend at her parents’. While she was away, three things happened. The landlord said: “The plumber will come on Tuesday morning.” The neighbour from downstairs asked: “Is your washing machine still leaking?” Liz’s mum called the home phone and asked: “Please call me back tonight.” Tell Liz all this in your own words and answer her questions. It is Sunday evening.'),
   character: 'Liz, the learner’s cheerful flatmate in her late twenties, just back from a weekend at her parents’. She drops her bag, asks what happened, and reacts to each piece of news.',
   goal: 'Ask whether anything happened while you were away. For each piece of news the learner mentions, ask one follow-up question (Did he say what time? What did you tell him? Did she say why?), so the learner has to report a statement, a question and a request. The facts the learner knows: the landlord said the plumber would come on Tuesday morning (no time given); the neighbour downstairs asked if the washing machine was still leaking; Liz’s mum asked Liz to call her back tonight. If the learner forgets one, ask “Anything else?”. Once, ask about something the learner cannot know, so the learner has to say “She didn’t say”.',
   limits: 'Level B1: everyday home vocabulary, sentences of up to 15 words, no idioms beyond common ones. Use reported speech naturally in your own turns.',
   opening: 'Hi, I’m back! The weekend was lovely. Did anything happen while I was away?',
+  // Without an AI the character answers with these lines (scenario.ts scriptedAnswer); the last one closes the conversation.
+  script: [
+    'Oh really? What did they say?',
+    'Did they say what time?',
+    'Anything else? Did anyone ask anything?',
+    'And did my mum call? What did she want?',
+    'Did she say why?',
+    'Thanks for passing it all on. I’ll call her back tonight.',
+  ],
+  watch: 'reported',
   variations: [
     'Start by asking about the washing machine: “Oh no, I forgot about the washing machine. Did anyone say anything?”',
     'Be worried about your mum’s call and ask several questions about it.',

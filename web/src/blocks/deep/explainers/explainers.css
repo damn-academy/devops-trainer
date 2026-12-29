@@ -181,6 +181,10 @@
   .dx-bar .dx-caption { margin: 6px 0 0; min-height: 0; font-size: 0.9rem; line-height: 1.45; }
 }
 .dx-bar-compact .dx-caption { margin: 6px 0 0; min-height: 0; font-size: 0.9rem; line-height: 1.45; }
+/* Stuck to the top of a phone screen, the bar keeps three lines of its caption, so it covers as little of the drawing as it can. */
+@media (max-width: 600px) {
+  .dx-bar.dx-stuck .dx-caption:not(.dx-caption-open) { display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+}
 /* A long caption on a phone folds to four lines inside the sticky bar; the button under it opens the rest. */
 .dx-caption-fold { display: -webkit-box; -webkit-line-clamp: 4; line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .dx-cap-more { margin: 2px 0 0; padding: 2px 6px; min-height: 32px; font-size: 0.8rem; }

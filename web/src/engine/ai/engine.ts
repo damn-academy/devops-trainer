@@ -3,7 +3,7 @@
 // holds it again; tests drive it directly with an in-memory store and a fake
 // fetch. While an exam attempt is on, the engine refuses every chat request.
 
-import { AiError, listModels, streamChat, testEndpoint, type ChatRequest, type Endpoint, type Fetch, type TestResult } from './client';
+import { AiError, listModels, streamChat, testEndpoint, type ChatRequest, type Endpoint, type Fetch, type StreamMeta, type TestResult } from './client';
 import { KeyStore, type Kv } from './keystore';
 import { normalizeBase, preset, type ProviderId } from './providers';
 
@@ -23,6 +23,8 @@ export interface AiStatus {
 }
 
 const SETTINGS = 'settings';
+/** The least answer length for a model that reasons first (its reasoning counts against max_tokens). */
+const THINKING_TOKENS = 2048;
 
 export class AiEngine {
   private keys: KeyStore;
@@ -30,6 +32,8 @@ export class AiEngine {
   private loaded = false;
   private locked = false;
   private aborts = new Map<number, AbortController>();
+  /** Models seen reasoning before they answer: they get more room for an answer, since the reasoning takes it first. */
+  private thinkers = new Set<string>();
 
   constructor(
     private kv: Kv,
@@ -89,7 +93,10 @@ export class AiEngine {
 
   async test(): Promise<TestResult> {
     try {
-      return await testEndpoint(await this.endpoint(), this.f);
+      const ep = await this.endpoint();
+      const r = await testEndpoint(ep, this.f);
+      if (r.thinking) this.thinkers.add(ep.model);
+      return r;
     } catch (e) {
       const err = e instanceof AiError ? e : new AiError('other', (e as Error).message);
       return { ok: false, ms: 0, streamed: false, text: '', error: err.code, detail: err.detail };
@@ -110,11 +117,19 @@ export class AiEngine {
     const ac = new AbortController();
     this.aborts.set(id, ac);
     let text = '';
+    const meta: StreamMeta = { reasoningChars: 0 };
     try {
-      for await (const d of streamChat(await this.endpoint(), req, ac.signal, this.f)) {
+      const ep = await this.endpoint();
+      const room = this.thinkers.has(ep.model) ? { ...req, maxTokens: Math.max(req.maxTokens * 4, THINKING_TOKENS) } : req;
+      for await (const d of streamChat(ep, room, ac.signal, this.f, meta)) {
         if (this.locked) throw new AiError('locked');
         text += d;
         onDelta(d);
+      }
+      // The reasoning is never shown; an answer that is all reasoning says why it is empty.
+      if (!text.trim() && meta.reasoningChars > 0) {
+        this.thinkers.add(ep.model);
+        throw new AiError('thinking', meta.finish ?? '');
       }
       return text;
     } finally {

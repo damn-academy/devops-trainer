@@ -10,7 +10,7 @@
 
 import { h } from '../../core/dom';
 import { bi, t } from '../../core/i18n';
-import { bindClipboard, loadXterm, readTheme } from '../terminal/widget';
+import { clipboardKeys, loadXterm, readTheme } from '../terminal/widget';
 import type { ShellIO } from './shell';
 
 /** What a pane runs: LabShell here, the Cozystack lab shell (engine/cozystack-kw/shell.ts) there. */
@@ -147,13 +147,15 @@ export class Pane {
     this.fit = fit;
     this.term.loadAddon(fit);
     this.term.open(box);
-    bindClipboard(this.term, { ctrlV: true });
+    // One key handler for the pane: xterm keeps only the last one attached, so the clipboard keys go first in it.
+    const clip = clipboardKeys(this.term, { ctrlV: true });
     this.term.textarea?.addEventListener('focus', () => { this.el.classList.add('focused'); this.onFocus(); });
     this.term.textarea?.addEventListener('blur', () => this.el.classList.remove('focused'));
     if (this.o.shell) this.term.textarea?.setAttribute('aria-describedby', this.leave.id);
     let prefix = false;
     let escAt = 0;
     this.term.attachCustomKeyEventHandler((e) => {
+      if (clip(e) === false) return false;
       if (e.type !== 'keydown') return true;
       // Escape still reaches the shell (an editor may use it); a Tab right after it is not
       // completion: the handler refuses it, so xterm does not cancel it and the browser moves

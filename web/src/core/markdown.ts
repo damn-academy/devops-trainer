@@ -58,8 +58,8 @@ export interface MdOptions {
 function inline(src: string, o: MdOptions): Node[] {
   const out: Node[] = [];
   const l = o.lang ?? currentLang();
-  // tokens: `code`, [[concept]], [text](url) (external, #, /<lang>/<path> site links, media/), **bold**, *em* (which may hold **bold**: *the train **had** left*)
-  const re = /(`[^`]+`)|(\[\[[a-z0-9][\w.-]*(?:\|[^\]]+)?\]\])|(\[[^\]]+\]\((?:https?:\/\/|#|\/[a-z]|media\/|templates\/)[^)\s]+\))|(\*\*[^*]+\*\*)|(\*(?!\s)(?:[^*]|\*\*[^*]+\*\*)+?\*(?!\*))/g;
+  // tokens: `code`, [[concept]], [text](url) (external, #, /<lang>/<path> site links, media/), **bold**, *em* (which may hold **bold**: *the train **had** left*), ~~struck out~~ (a wrong form beside the right one)
+  const re = /(`[^`]+`)|(\[\[[a-z0-9][\w.-]*(?:\|[^\]]+)?\]\])|(\[[^\]]+\]\((?:https?:\/\/|#|\/[a-z]|media\/|templates\/)[^)\s]+\))|(\*\*[^*]+\*\*)|(\*(?!\s)(?:[^*]|\*\*[^*]+\*\*)+?\*(?!\*))|(~~[^~]+~~)/g;
   let last = 0;
   for (const m of src.matchAll(re)) {
     if (m.index! > last) out.push(document.createTextNode(typeset(src.slice(last, m.index), l)));
@@ -77,6 +77,7 @@ function inline(src: string, o: MdOptions): Node[] {
       out.push(h('a', { href: media ? mediaUrl(mm[2]) : mm[2], download, ...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {}) }, ...inline(mm[1], o)));
     } else if (m[4]) out.push(h('strong', {}, ...inline(tok.slice(2, -2), o)));
     else if (m[5]) out.push(h('em', {}, ...inline(tok.slice(1, -1), o)));
+    else if (m[6]) out.push(h('s', {}, ...inline(tok.slice(2, -2), o)));
     last = m.index! + tok.length;
   }
   if (last < src.length) out.push(document.createTextNode(typeset(src.slice(last), l)));

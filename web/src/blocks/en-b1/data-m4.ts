@@ -125,12 +125,24 @@ export const SPEAKERS_M4 = { emma: 'Emma', george: bi('Вы', 'You') };
 
 export const WHATIF_SCENARIO: Scenario = {
   id: 'en-b1.what-if',
+  // Without an AI, pasted replies count only when they are about this situation (scenario.ts onScenarioTopic).
+  topic: ['Sophie', 'work', 'job', 'live', 'life', 'money', 'holiday', 'travel', 'country', 'city', 'house', 'change', 'free', 'time', 'learn', 'world', 'wish', 'sea', 'beach', 'family', 'advice'],
   title: bi('Что бы вы сделали, если бы…', 'What would you do if…'),
   task: bi('За кофе коллега Софи задаёт вам вопросы «что бы вы сделали, если бы…»: если бы вам не нужно было работать, если бы можно было жить где угодно, если бы вы могли изменить одну вещь в своей жизни. Отвечайте честно и объясняйте почему, рассказывайте, чего вам хотелось бы, посоветуйте ей, когда она попросит совета, и задавайте ей те же вопросы. Вам понадобятся if + прошедшая форма, I’d или would и I wish.', 'Over coffee, your colleague Sophie asks you “what would you do if…” questions: if you didn’t have to work, if you could live anywhere, if you could change one thing in your life. Answer honestly and say why, talk about what you wish were different, give her advice when she asks for it, and ask her the same questions. You need if + past form, I’d or would, and I wish.'),
   character: 'Sophie, the learner’s cheerful colleague, in her thirties. She loves “what if” questions over coffee, listens with interest, shares her own dreams and asks “Why?” and “Really? What would you miss?”.',
   goal: 'Ask the learner at least three imagined questions (What would you do if…? Where would you live if…? If you could change one thing, what would it be?), so the learner needs the second conditional. Ask once what the learner wishes were different now, so the learner needs wish + past. Then ask about one real plan for the near future (What will you do if the weather is good this weekend?), so the learner has to choose the first conditional for something real. Once, tell the learner about a small problem of yours (your sister offered you a job in her café in another town, and you can’t decide) and ask: What would you do if you were me? The learner then needs If I were you, I’d… Ask for a reason when an answer is short.',
   limits: 'Level B1: everyday vocabulary, sentences of up to 15 words, no idioms beyond common ones. Use the second conditional naturally in your own turns (If I were you, I’d… I wish I had…).',
   opening: 'Can I ask you a silly question? What would you do if you didn’t have to work?',
+  // Without an AI the character answers with these lines (scenario.ts scriptedAnswer); the last one closes the conversation.
+  script: [
+    'Really? Why? What would you miss?',
+    'Here’s another one: where would you live if you could live anywhere?',
+    'Is there anything you wish were different now?',
+    'Can I ask your advice? My sister has offered me a job in her café in another town, and I can’t decide. What would you do if you were me?',
+    'And something real: what will you do if the weather is good this weekend?',
+    'Ha, I love these questions. Thanks, that really helped. Back to work, I suppose!',
+  ],
+  watch: 'conditional',
   variations: [
     'Ask what the learner would do if they won a lot of money, and say what you would do yourself.',
     'Ask where the learner would live if they could live anywhere in the world for a year.',

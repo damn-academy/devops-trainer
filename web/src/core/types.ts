@@ -1364,6 +1364,12 @@ export interface WidgetCtx {
   openDoc(ref: DocRef): void;
   /** Set by exam pages with `Exam.inTab`: a lab widget reports the facts of its machines by id. */
   reportFacts?(machines: Record<string, Facts>): void;
+  /**
+   * Set by exam pages with `Exam.inTab`: the ids of the tasks this attempt drew. It lives in the
+   * context, not in the props, because widget props of their own named `tasks` carry the goals
+   * with their checks (a string list there broke every in-tab exam lab on 24.12.2026).
+   */
+  examTasks?: string[];
 }
 
 /** An engine-specific section kind (`{ kind: 'widget', widget: id }`). */
@@ -1466,7 +1472,7 @@ export type NewEvent =
   | { kind: 'explainer.step'; explainer: string; step: number; total: number }
   | { kind: 'explainer.predict'; explainer: string; about: string; choice: string; correct: boolean }
   | { kind: 'explainer.done'; explainer: string }
-  | { kind: 'exam.result'; exam: string; mode: 'exam' | 'training'; score: number; passed: boolean; seed?: string }
+  | { kind: 'exam.result'; exam: string; mode: 'exam' | 'training'; score: number; passed: boolean; seed?: string; /** Every required task earned something: the attempt was finished as the exam asks. */ complete?: boolean }
   | { kind: 'mentor.ask'; mode: MentorMode; task?: string }
   | { kind: 'progress.export' }
   | { kind: 'progress.import'; added: number }

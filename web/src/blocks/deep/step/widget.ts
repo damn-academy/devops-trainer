@@ -57,6 +57,10 @@ interface Step {
   owner(mine: boolean): void;
   state(): void;
   check(): Promise<void>;
+  /** The step still has a goal to pass. */
+  open(): boolean;
+  /** The step's element, to order the steps as the page shows them. */
+  el: HTMLElement;
   visible: boolean;
 }
 
@@ -150,12 +154,24 @@ class Hub {
     this.timer = window.setTimeout(() => void this.checkHolder(), ms);
   }
 
-  /** After a command, only the step that holds the terminal is judged: probes cost seconds in emulation. */
+  /**
+   * After a command one step is judged, because probes cost seconds in emulation: the step that holds
+   * the terminal, or, once its goals are done, the first step on the page that still has a goal. A learner
+   * who went on typing in the terminal of the step above passed nothing in the next step (report of 29.12.2026).
+   */
+  judged(): Step | null {
+    if (!this.holder) return null;
+    if (this.holder.open()) return this.holder;
+    const order = [...this.steps].sort((a, b) => (a.el.compareDocumentPosition(b.el) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+    return order.find((x) => x.open()) ?? null;
+  }
+
   private async checkHolder(): Promise<void> {
-    if (!this.ready || this.checking || !this.holder) return;
+    const step = this.judged();
+    if (!this.ready || this.checking || !step) return;
     this.checking = true;
     try {
-      await this.holder.check();
+      await step.check();
     } finally {
       this.checking = false;
     }
@@ -235,7 +251,9 @@ export function mountDeepStep(root: HTMLElement, raw: unknown, ctx?: WidgetCtx):
 
   const step: Step = {
     slot,
+    el: root,
     visible: false,
+    open: () => !disposed && tasks.some((x) => !passed.has(x.id)),
     claim: () => H.give(step),
     owner(mine) {
       if (disposed) return;

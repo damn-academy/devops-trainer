@@ -13,6 +13,11 @@ import { LESSONS_M1, MODULE1_EXAM } from '../src/blocks/en-b1/lessons-m1';
 import { LESSONS_M3, MODULE3_EXAM } from '../src/blocks/en-b1/lessons-m3';
 import { LESSONS_M4 } from '../src/blocks/en-b1/lessons-m4';
 import { LESSONS_M5 } from '../src/blocks/en-b1/lessons-m5';
+import { LESSONS_M7 } from '../src/blocks/en-b1/lessons-m7';
+import { LESSONS_M9 } from '../src/blocks/en-b1/lessons-m9';
+import { LESSONS_M8 } from '../src/blocks/en-b1/lessons-m8';
+import { LESSONS_M10 } from '../src/blocks/en-b1/lessons-m10';
+import { LESSONS_M6 } from '../src/blocks/en-b1/lessons-m6';
 import { DIALOGUE_M1, NEWCOMER_SCENARIO } from '../src/blocks/en-b1/data-m1';
 import { TOUR_SCENARIO } from '../src/blocks/en-b1/data-m3';
 import { forPhrase, nowSentence, nowTenseFor, runNow, nowlineScene, sincePhrase, startMonth } from '../src/blocks/en-b1/nowline';
@@ -56,17 +61,22 @@ describe('the languages shelf and the track kind', () => {
     expect(el.querySelector('a.course-card')?.getAttribute('href')).toBe(localHref('#/course/en-b1'));
   });
 
-  it('renders the B1 course with modules 1 to 5 and the other modules coming', () => {
+  it('renders the B1 course with all ten modules', () => {
     const el = coursePage('en-b1').el;
-    expect([...el.querySelectorAll('a.course-card')].filter((a) => a.getAttribute('href')?.includes('/lesson/'))).toHaveLength(LESSONS_M1.length + 9 + LESSONS_M3.length + LESSONS_M4.length + LESSONS_M5.length);
+    expect([...el.querySelectorAll('a.course-card')].filter((a) => a.getAttribute('href')?.includes('/lesson/'))).toHaveLength(LESSONS_M1.length + 9 + LESSONS_M3.length + LESSONS_M4.length + LESSONS_M5.length + LESSONS_M6.length + LESSONS_M7.length + LESSONS_M8.length + LESSONS_M9.length + LESSONS_M10.length);
     // Each module ends with its check, which counts towards the certificate.
     expect(el.querySelector('a[href*="en-b1.m1.check"]')).not.toBeNull();
     expect(el.querySelector('a[href*="en-b1.m2.check"]')).not.toBeNull();
     expect(el.querySelector('a[href*="en-b1.m3.check"]')).not.toBeNull();
     expect(el.querySelector('a[href*="en-b1.m4.check"]')).not.toBeNull();
     expect(el.querySelector('a[href*="en-b1.m5.check"]')).not.toBeNull();
+    expect(el.querySelector('a[href*="en-b1.m6.check"]')).not.toBeNull();
+    expect(el.querySelector('a[href*="en-b1.m7.check"]')).not.toBeNull();
+    expect(el.querySelector('a[href*="en-b1.m8.check"]')).not.toBeNull();
+    expect(el.querySelector('a[href*="en-b1.m9.check"]')).not.toBeNull();
+    expect(el.querySelector('a[href*="en-b1.m10.check"]')).not.toBeNull();
     expect(el.querySelector('a[href*="en-b1.m2.check"]')?.textContent).not.toMatch(/машин|machine/);
-    expect(el.querySelectorAll('.course-module.coming')).toHaveLength(5);
+    expect(el.querySelectorAll('.course-module.coming')).toHaveLength(0);
     expect(el.querySelector('nav.crumbs a')?.getAttribute('href')).toBe(localHref('#/track/english'));
   });
 });
@@ -402,7 +412,8 @@ describe('module check result page (persona pass of 11.12.2026)', () => {
     const { examPage } = await import('../src/app/exam-page');
     const page = examPage(MODULE1_EXAM.id);
     document.body.append(page.el);
-    page.el.querySelector<HTMLButtonElement>('.row .btn.primary')!.click();
+    // Training: "Exam" mode does not finish without the free answer (engine fixes of 24.12.2026), and the order of the result list is the same in both.
+    page.el.querySelector<HTMLButtonElement>('.row .btn.ghost')!.click();
     // Answer every question with its first option: some are right, some are not.
     for (const item of page.el.querySelectorAll('.quiz-item')) {
       item.querySelector<HTMLButtonElement>('.q-option, input[type=radio]')?.click();
@@ -410,10 +421,13 @@ describe('module check result page (persona pass of 11.12.2026)', () => {
     }
     // Only the first question explains how to answer.
     expect([...page.el.querySelectorAll<HTMLElement>('.quiz-item .task-guide')].filter((g) => !g.hidden)).toHaveLength(1);
-    [...page.el.querySelectorAll<HTMLButtonElement>('button')].find((b) => /Завершить проверку|Finish the check/.test(b.textContent ?? ''))!.click();
+    // The free answer is left empty: the first press warns about it, the second finishes the training.
+    const finish = () => [...page.el.querySelectorAll<HTMLButtonElement>('button')].find((b) => /Завершить проверку|Finish the check/.test(b.textContent ?? ''))!.click();
+    finish();
+    finish();
     const items = [...page.el.querySelectorAll('.ex2-results li')];
-    // Ten questions and the listening question at the end.
-    expect(items.length).toBe(11);
+    // Ten questions, the listening question and the free answer.
+    expect(items.length).toBe(12);
     expect(page.el.querySelectorAll('.ex2-results li.skip')).toHaveLength(0);
     const missed = items.filter((li) => !li.classList.contains('ok'));
     expect(missed.length).toBeGreaterThan(0);
@@ -613,7 +627,7 @@ describe('module 3: processes', () => {
   });
 
   it('has a module check of ten questions that credits the module lessons', () => {
-    expect(MODULE3_EXAM.tasks.filter((x) => x.kind !== 'quiz' || !x.listen)).toHaveLength(10);
+    expect(MODULE3_EXAM.tasks.filter((x) => x.kind === 'quiz' && !x.listen)).toHaveLength(10);
     store.record({ kind: 'exam.result', exam: MODULE3_EXAM.id, mode: 'exam', score: 1, passed: true });
     expect(creditedByModuleCheck(LESSONS_M3[0].id)).toBe(true);
   });

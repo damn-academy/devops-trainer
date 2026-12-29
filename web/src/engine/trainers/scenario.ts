@@ -12,6 +12,7 @@
 
 import { matchQuote, verifyScores, clampScore, type CriterionScore } from '../quiz/rubric';
 import { lang, type Bi } from '../../core/i18n';
+import type { TenseWatch } from '../lang/grade';
 
 export interface ScenarioCriterion {
   id: string;
@@ -51,8 +52,64 @@ export interface Scenario {
    * straight apostrophes). Its label says what is missing.
    */
   selfNeeds?: { label: Bi; re: RegExp }[];
+  /**
+   * The key words of the situation (names, things, places): without an AI a
+   * pasted reply counts as part of this conversation only when it mentions one
+   * of them, so replies about something else do not pass on their grammar alone.
+   */
+  topic?: string[];
   /** Replies the learner must give before the role-play counts (MIN_REPLIES when absent). */
   minTurns?: number;
+  /**
+   * The character's next lines after the opening, in order, the last one
+   * closing the conversation. Without an AI the character answers with them,
+   * so the role-play is still a conversation: each reply about the situation
+   * brings the next line, a reply about something else brings the same
+   * question again (review round of module 9, 25.12.2026).
+   */
+  script?: string[];
+  /** The slips of the language module to note under the learner's replies when no AI is there to give feedback (grade.ts). */
+  watch?: TenseWatch;
+}
+
+/** The line the scripted partner says when a reply is not about the situation, before asking the same question again. */
+export const SCRIPT_AGAIN = 'Sorry, I’m not sure I follow.';
+
+/** Long words every line may have, which say nothing about the situation. */
+const COMMON = new Set(['really', 'should', 'something', 'anything', 'everyone', 'because', 'before', 'people', 'little', 'thanks', 'please', 'though', 'through', 'without', 'another', 'actually', 'probably', 'suppose', 'thought', 'always', 'around']);
+
+/**
+ * The scripted partner's answer to a reply: the next line of the script, or
+ * the same line again, with a short apology, when the reply has nothing of the
+ * situation in it. A line is asked again at most once, so an unusual answer
+ * never locks the conversation. `pos` is the index of the line the learner is
+ * answering (-1 for the opening); the result says which line comes now.
+ */
+export function scriptedAnswer(s: Pick<Scenario, 'script' | 'topic' | 'opening'>, pos: number, reply: string, askedAgain: boolean): { text: string; pos: number; again: boolean; end: boolean } | null {
+  const lines = s.script ?? [];
+  if (!lines.length || pos >= lines.length - 1) return null;
+  // A reply that takes up a word of the line it answers ("my flat is small" after "isn't your flat too small?") is on topic too,
+  // so a natural answer is not met with "Sorry, I'm not sure I follow" (persona Kamila, round of module 10).
+  const heard = (pos < 0 ? s.opening : lines[pos]).toLowerCase().replace(/[’‘]/g, "'").split(/[^\p{L}']+/u).filter((w) => w.length >= 6 && !COMMON.has(w));
+  if (!askedAgain && s.topic?.length && !onScenarioTopic(reply, [...s.topic, ...heard])) {
+    return { text: `${SCRIPT_AGAIN} ${pos < 0 ? s.opening : lines[pos]}`, pos, again: true, end: false };
+  }
+  return { text: lines[pos + 1], pos: pos + 1, again: false, end: pos + 1 === lines.length - 1 };
+}
+
+/**
+ * Whether a pasted reply is about the situation of the scenario: it mentions
+ * one of its key words. A short word must match whole (key, not keyboard; a
+ * plural s is fine), a longer one by its beginning (dentist, dentist's).
+ */
+export function onScenarioTopic(reply: string, topic: readonly string[]): boolean {
+  const said = reply.toLowerCase().replace(/[’‘]/g, "'").split(/[^\p{L}']+/u).map((w) => w.replace(/'s$/, '')).filter(Boolean);
+  return topic.some((k) => {
+    const w = k.toLowerCase();
+    if (w.length <= 4) return said.some((x) => x === w || x === `${w}s` || x === `${w}es`);
+    const stem = w.slice(0, Math.max(5, w.length - 2));
+    return said.some((x) => x.startsWith(stem));
+  });
 }
 
 /** The replies a role-play needs before it counts, whichever way it is finished. */

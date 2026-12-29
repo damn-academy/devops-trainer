@@ -52,7 +52,6 @@ const withCues = (text: string, cued: Cued[]): Bi => ({
  * options stay English in both interfaces: they are the language itself.
  */
 export function mcqMaker(ru: QuizRu = {}) {
-  let count = 0;
   return function mcq(id: string, prompt: string, right: string, wrong: [string, string][], explain: string): QuizItem {
     const full = `${BLOCK}.${id}`;
     const r = ru[id];
@@ -60,7 +59,10 @@ export function mcqMaker(ru: QuizRu = {}) {
     // Options as prose (a Bi), not as strings: the quiz sets a plain string in the code font.
     const correct = { id: 'a', text: same(right), correct: true };
     const others = wrong.map(([w, why], i) => ({ id: String.fromCharCode(98 + i), text: same(w), why: say(why, i) }));
-    const target = count++ % (others.length + 1);
+    // The right option's place comes from the question's id, not its number: a place that cycles 1, 2, 3 can be guessed.
+    let hash = 2166136261;
+    for (const ch of `${full}:place`) hash = Math.imul(hash ^ ch.charCodeAt(0), 16777619) >>> 0;
+    const target = hash % (others.length + 1);
     const orders = Array.from({ length: others.length + 1 }, (_, at) => [...others.slice(0, at), correct, ...others.slice(at)]);
     const options = orders.find((o) => shuffle(o, full).findIndex((x) => x === correct) === target) ?? orders[0];
     return { id: full, kind: 'mcq', prompt: same(prompt), explain: say(explain, wrong.length), options };

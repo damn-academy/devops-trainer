@@ -39,12 +39,14 @@ export function orderSections(sections: Section[], level: Level): Section[] {
 
 /** What a section is called in the "what is left" note at the end of a lesson. */
 /** Names of the trainers by what the learner does in them, so «still to do» lists can tell two trainers apart. */
-const WIDGET_NAMES: Record<string, ReturnType<typeof bi>> = {
+export const WIDGET_NAMES: Record<string, ReturnType<typeof bi>> = {
   'lang.rule': bi('правило', 'the rule'),
   'lang.vocab': bi('карточки слов', 'the word cards'),
   'lang.gaps': bi('текст с пропусками', 'the gap fill'),
   'lang.dictation': bi('диктант', 'the dictation'),
-  'lang.shadowing': bi('повтор за диктором', 'the repeat-after-the-speaker trainer'),
+  'lang.shadowing': bi('повтор за диктором', 'repeating after the speaker'),
+  'lang.write': bi('письменное задание', 'the writing task'),
+  'roleplay': bi('ролевая игра', 'the role-play'),
   'lang.phrasal': bi('фразовые глаголы', 'the phrasal verbs'),
   'lang.dialogue': bi('диалог', 'the dialogue'),
   'audio.player': bi('прослушивание записи', 'the recording'),
@@ -72,7 +74,8 @@ export function sectionName(s: Section, n: number): string {
       return title ? q(t(title)) : t(bi('схема', 'the diagram'));
     }
     case 'widget':
-      return t(WIDGET_NAMES[s.widget] ?? bi('тренажёр', 'the exercise'));
+      // A widget without a name of its own is called by its kind of work, never «тренажёр», which is the name of the whole site.
+      return t(WIDGET_NAMES[s.widget] ?? bi('задание', 'the exercise'));
     case 'text':
       // Sections are not numbered on the page, so "section 5" cannot be found; a text is named by its first words, which the learner can find on the page.
       {
@@ -204,8 +207,11 @@ export function lessonPage(id: string, focusSection?: string): Page {
       leftList.append(h('a', { href: `#s-${s.id}`, onclick: (e: Event) => { e.preventDefault(); document.getElementById(`s-${s.id}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }, name));
     });
     if (left.length) leftList.append('.');
-    // A model counts once every step of its first run was shown; trying the knobs alone does not count it (persona round 24.12.2026).
-    if (left.some((s) => s.kind === 'explainer')) leftList.append(' ', t(bi('Схема засчитывается, когда вы прошли все шаги её первого показа, например кнопкой «Проиграть».', 'A model counts once you have gone through every step of its first run, for example with “Play”.')));
+    // A model counts once every step of one of its runs was shown; trying the knobs alone does not count it (persona round 24.12.2026).
+    // In a language course it also counts once every exercise of the lesson is done (review round of module 8, 25.12.2026).
+    if (left.some((s) => s.kind === 'explainer')) leftList.append(' ', t(cefr
+      ? bi('Схема засчитывается, когда вы прошли все её шаги, например кнопкой «Проиграть», или когда выполнены все остальные задания урока.', 'A model counts once you have gone through all its steps, for example with “Play”, or once every other exercise of the lesson is done.')
+      : bi('Схема засчитывается, когда вы прошли все шаги одного её показа, например кнопкой «Проиграть».', 'A model counts once you have gone through every step of one of its runs, for example with “Play”.')));
   };
   // Text and callouts count when they are seen. A learner who goes straight to
   // a task (a click into its field scrolls the page past the text) has passed
@@ -223,6 +229,9 @@ export function lessonPage(id: string, focusSection?: string): Page {
     const at = sections.findIndex((s) => s.id === sid);
     if (at >= 0 && !readByView(sections[at])) sections.slice(0, at).filter(readByView).forEach((s) => record(s.id));
     record(sid);
+    // In a language course the model shows the rule the exercises train: a learner who has done every exercise of the
+    // lesson has shown the rule, so the model counts too and does not keep the lesson open (persona Natalya, round of module 8).
+    if (cefr && sections.every((s) => s.kind === 'explainer' || doneSet.has(s.id))) sections.filter((s) => s.kind === 'explainer').forEach((s) => record(s.id));
     updateBar();
     updateLeft();
     if (!finished() && sections.every((s) => doneSet.has(s.id))) {

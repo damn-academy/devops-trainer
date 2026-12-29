@@ -113,6 +113,15 @@ export const browserProvider: LabProvider = {
           const vm = lab.machine(m.name);
           const snap = snaps.get(m.name);
           if (vm.bootFrom === 'disk' || !snap) return m.name;
+          // The snapshot of a resumed machine is the learner's saved state, not the start of the exercise:
+          // such a machine boots fresh, gets the setup again, and later resets return to that.
+          if (vm.resumed) {
+            if (!(await vm.restoreFresh())) return m.name;
+            for (const cmd of m.setup ?? []) await lab.exec(m.name, cmd);
+            for (const cmd of m.everyStart ?? []) await lab.exec(m.name, cmd);
+            snaps.set(m.name, await vm.snapshot());
+            continue;
+          }
           await vm.restore(snap);
         }
         await lab.persist();

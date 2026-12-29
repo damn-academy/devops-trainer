@@ -280,6 +280,17 @@ describe('linux labs are solvable', () => {
     expect(await sh(m, 'ls /lab/merged')).not.toContain('old.txt');
   });
 
+  it('chroot: a directory made with mkdir where the file should be is explained (report of 29.12.2026)', async () => {
+    const { setup, tasks } = lab('linux.rootfs');
+    const m = await createSimMachine(setup);
+    await sh(m, 'sudo chroot /lab/rootfs', 'mkdir /tmp/from-inside', 'touch /tmp/from-inside', 'exit', 'sudo chroot /lab/rootfs /bin/sh', 'touch /tmp/from-inside', 'exit', 'ls /lab/rootfs/tmp');
+    const r = evaluateCheck(tasks[0].check, await m.facts());
+    expect(r.pass).toBe(false);
+    expect(r.say?.ru).toMatch(/каталог, а не файл/);
+    await sh(m, 'sudo rmdir /lab/rootfs/tmp/from-inside', 'sudo chroot /lab/rootfs /bin/sh', 'touch /tmp/from-inside', 'exit');
+    expect(evaluateCheck(tasks[0].check, await m.facts()).pass).toBe(true);
+  });
+
   it('ssh', async () => {
     const m = await solve('linux.ssh', 'lab', 0, ['sudo ss -ltnp']);
     await solve('linux.ssh', 'lab', 1, ["ssh-keygen -t ed25519 -N ''"], m);

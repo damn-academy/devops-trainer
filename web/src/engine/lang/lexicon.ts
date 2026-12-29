@@ -87,9 +87,26 @@ export function buildLexCards(events: readonly StoreEvent[], f = scheduler()): M
   return cards;
 }
 
-/** Cards due now, new ones after the reviews that are overdue, at most `max`; one direction of an item per session. */
-export function dueLexCards(cards: Map<string, LexCard>, now: Date, max = 20): LexCard[] {
-  const due = [...cards.values()].filter((c) => c.card.due.getTime() <= now.getTime());
+/** The directions of each item answered today (local day of `now`): a reload must not open another direction of the same word the same day. */
+export function gradedToday(events: readonly StoreEvent[], now: Date): Map<string, Set<Direction>> {
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const out = new Map<string, Set<Direction>>();
+  for (const e of events) {
+    if (e.kind !== LEX_GRADE || Date.parse(e.t) < start) continue;
+    const g = e as unknown as LexGradeEvent;
+    (out.get(g.item) ?? out.set(g.item, new Set()).get(g.item)!).add(g.dir);
+  }
+  return out;
+}
+
+/**
+ * Cards due now, new ones after the reviews that are overdue, at most `max`; one direction of an item per session.
+ * With `today` (gradedToday) a word answered today comes back only in the direction it was answered in (a card
+ * missed today is due again): the session is the day, not the page, so a reload does not quiz the same words again
+ * from the other side (review rounds of modules 6 and 7, 24.12.2026).
+ */
+export function dueLexCards(cards: Map<string, LexCard>, now: Date, max = 20, today?: Map<string, Set<Direction>>): LexCard[] {
+  const due = [...cards.values()].filter((c) => c.card.due.getTime() <= now.getTime() && (!today?.has(c.item) || today.get(c.item)!.has(c.dir)));
   due.sort((a, b) => Number(a.card.state === State.New) - Number(b.card.state === State.New) || a.card.due.getTime() - b.card.due.getTime() || a.item.localeCompare(b.item) || DIRECTIONS.indexOf(a.dir) - DIRECTIONS.indexOf(b.dir));
   const seen = new Set<string>();
   const out: LexCard[] = [];
@@ -100,6 +117,24 @@ export function dueLexCards(cards: Map<string, LexCard>, now: Date, max = 20): L
     if (out.length >= max) break;
   }
   return out;
+}
+
+/**
+ * The cards of one set of words (a lesson's word block) due now, at most `max`. The words are chosen before
+ * the limit: when the limit came first, ten cards due from earlier modules filled it, the lesson's own new
+ * words were cut away, and the block reported nothing to review (review round of module 10, 29.12.2026).
+ */
+export function dueLexCardsOf(cards: Map<string, LexCard>, items: ReadonlySet<string>, now: Date, max = 20, today?: Map<string, Set<Direction>>): LexCard[] {
+  return dueLexCards(new Map([...cards].filter(([, c]) => items.has(c.item))), now, max, today);
+}
+
+/**
+ * Two words that name each other in their ids ("interrupt#cut-in" and "cut-in#interrupt") mean the same:
+ * the meaning of one is never a wrong option on the card of the other (persona Kamila, round of module 10).
+ */
+export function synonyms(a: string, b: string): boolean {
+  const [ha, ta] = a.split('#'), [hb, tb] = b.split('#');
+  return (ta !== undefined && ta === hb) || (tb !== undefined && tb === ha);
 }
 
 /** Seconds a card of each direction normally takes (the time norm of ratingFor). */
