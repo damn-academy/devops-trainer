@@ -22,7 +22,7 @@ export const RESTORE_QUIZ: QuizItem[] = [
     bi('Nordline удалил Postgres `shop`, и администратор сразу создал RestoreJob из копии `shop-1` без `targetApplicationRef`. Чем он кончится?', 'Nordline deleted the Postgres `shop`, and the administrator at once created a RestoreJob from the backup `shop-1` without `targetApplicationRef`. How does it end?'),
     options(
       [bi('Отказом, потому что целевого приложения нет', 'A refusal, because the target application does not exist'), bi('Без `targetApplicationRef` целью становится исходное приложение, а его удалили. Сообщение прямо говорит заказать его до восстановления.', 'Without `targetApplicationRef` the target is the source application, which was deleted. The message says outright to order it before the restore.')],
-      [bi('Платформа сама закажет `shop` и восстановит его', 'The platform orders `shop` itself and restores it'), bi('Заказывать приложение восстановление не умеет. RestoreJob завершился отказом в ту же секунду.', 'A restore cannot order an application. The RestoreJob failed within the same second.')],
+      [bi('Платформа сама закажет `shop` и восстановит в него копию', 'The platform orders `shop` itself and restores the backup into it'), bi('Заказывать приложение восстановление не умеет. RestoreJob завершился отказом в ту же секунду.', 'A restore cannot order an application. The RestoreJob failed within the same second.')],
       [bi('RestoreJob будет ждать, пока появится `shop`', 'The RestoreJob waits until `shop` appears'), bi('Он не ждёт, а сразу переходит в фазу Failed, и после заказа базы нужен новый RestoreJob.', 'It does not wait: it goes to the Failed phase at once, and after the database is ordered a new RestoreJob is needed.')],
     ),
     ['cozy.restore-target', 'cozy.restore-job'],
@@ -46,7 +46,7 @@ export const RESTORE_QUIZ: QuizItem[] = [
     bi('Клиент просит восстановить базу на момент через минуту после последней записи в архив WAL. Что покажет RestoreJob с таким `options.recoveryTime`?', 'A customer asks to restore the database to a moment one minute after the last write to the WAL archive. What does a RestoreJob with such an `options.recoveryTime` show?'),
     options(
       [bi('Фазу Failed с причиной `RecoveryTargetUnreachable`', 'The Failed phase with the reason `RecoveryTargetUnreachable`'), bi('Восстановление проиграло весь доступный WAL и не дошло до заданного момента, поэтому завершилось отказом.', 'The recovery replayed all available WAL and did not reach the given moment, so it failed.')],
-      [bi('Базу на последний момент из архива', 'The database at the last moment in the archive'), bi('Подставлять ближайший момент восстановление не стало, а завершилось отказом.', 'The restore did not substitute the nearest moment: it failed.')],
+      [bi('Базу на последний момент, который есть в архиве WAL, без ошибки', 'The database at the last moment in the WAL archive, with no error'), bi('Подставлять ближайший момент восстановление не стало, а завершилось отказом.', 'The restore did not substitute the nearest moment: it failed.')],
       [bi('Отказ API-сервера при создании RestoreJob', 'The API server refusing the RestoreJob at creation'), bi('API-сервер время не проверяет, а ошибка видна в статусе RestoreJob.', 'The API server does not check the time; the error shows in the RestoreJob status.')],
     ),
     ['cozy.pitr', 'cozy.restore-job'],

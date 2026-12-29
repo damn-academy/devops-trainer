@@ -33,7 +33,7 @@ export const PLANS_QUIZ: QuizItem[] = [
     options(
       [bi('По тому, что BackupJob плана не появляются, и по журналу контроллера', 'By the plan’s BackupJobs not appearing, and by the controller log'), bi('План принят, статуса и событий у него нет, а ошибку «end of range (25) above maximum (23)» пишет только журнал `backup-controller`.', 'The plan is accepted, it has no status and no events, and only the `backup-controller` log writes the error “end of range (25) above maximum (23)”.')],
       [bi('По отказу `kubectl apply`', 'By `kubectl apply` refusing'), bi('API-сервер расписание не проверяет и создаёт план.', 'The API server does not check the schedule and creates the plan.')],
-      [bi('По условию `Ready=False` в статусе плана', 'By the `Ready=False` condition in the plan’s status'), bi('Статуса у плана нет вовсе, даже у плана с верным расписанием.', 'The plan has no status at all, even a plan with a valid schedule.')],
+      [bi('По условию `Ready=False` с причиной `InvalidSchedule` в статусе объекта плана', 'By the `Ready=False` condition with the reason `InvalidSchedule` in the plan’s status'), bi('Статуса у плана нет вовсе, даже у плана с верным расписанием.', 'The plan has no status at all, even a plan with a valid schedule.')],
     ),
     ['cozy.backup-plan'],
   ),
@@ -43,7 +43,7 @@ export const PLANS_QUIZ: QuizItem[] = [
     options(
       [bi('Удалить BackupJob и создать заново с `cozy-default`', 'Delete the BackupJob and create it again with `cozy-default`'), bi('Поле `backupClassName` нельзя менять после создания, поэтому заказ пересоздают.', 'The field `backupClassName` cannot be changed after creation, so the order is recreated.')],
       [bi('Поправить класс через `kubectl patch`', 'Fix the class with `kubectl patch`'), bi('API-сервер отклонит правку сообщением «backupClassName is immutable».', 'The API server refuses the edit with the message “backupClassName is immutable”.')],
-      [bi('Подождать, пока платформа закончит загрузку', 'Wait until the platform finishes bootstrapping'), bi('Сообщение упоминает загрузку платформы, но класса `default` нет, и через минуту условие было тем же.', 'The message mentions bootstrapping, but there is no class `default`, and a minute later the condition was the same.')],
+      [bi('Подождать, пока платформа закончит загрузку и создаст класс `default`', 'Wait until the platform finishes bootstrapping and creates the `default` class'), bi('Сообщение упоминает загрузку платформы, но класса `default` нет, и через минуту условие было тем же.', 'The message mentions bootstrapping, but there is no class `default`, and a minute later the condition was the same.')],
     ),
     ['cozy.backup-job', 'cozy.backup-class'],
   ),

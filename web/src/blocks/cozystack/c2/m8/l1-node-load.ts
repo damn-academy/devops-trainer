@@ -21,7 +21,7 @@ export const NODE_LOAD_QUIZ: QuizItem[] = [
     options(
       [bi('Поместится, если 2\u00a0ГиБ укладываются в оставшиеся 29% по запросам', 'It fits if 2 GiB fit into the remaining 29% by requests'), bi('Скедулер сравнивает с ёмкостью узла только запросы. Лимиты он не учитывает, поэтому их сумма может быть любой.', 'The scheduler compares only requests with the node’s capacity. It ignores limits, so their sum can be anything.')],
       [bi('Не поместится, потому что лимиты уже в 86\u00a0раз больше узла', 'It does not fit, since the limits are already 86 times the node'), bi('Лимиты ограничивают каждый контейнер в отдельности, но места на узле не занимают.', 'Limits cap each container on its own, but take no room on the node.')],
-      [bi('Поместится всегда, потому что память на платформе перепродаётся', 'It always fits, because memory is overcommitted on the platform'), bi('Память платформа не перепродаёт: запрос памяти равен лимиту, и скедулер не поставит под, если его запрос не помещается.', 'The platform does not overcommit memory: a memory request equals its limit, and the scheduler does not place a pod whose request does not fit.')],
+      [bi('Поместится всегда, потому что память узлов на платформе перепродаётся', 'It always fits, because the nodes’ memory is overcommitted on the platform'), bi('Память платформа не перепродаёт: запрос памяти равен лимиту, и скедулер не поставит под, если его запрос не помещается.', 'The platform does not overcommit memory: a memory request equals its limit, and the scheduler does not place a pod whose request does not fit.')],
     ),
     ['cozy.node-allocation'],
   ),
@@ -30,7 +30,7 @@ export const NODE_LOAD_QUIZ: QuizItem[] = [
     bi('Шесть одинаковых узлов по 120\u00a0ГиБ, и запросы памяти всех подов в сумме — 640\u00a0ГиБ. Что случится, когда администратор освободит один узел для обслуживания?', 'Six identical nodes of 120 GiB, and the memory requests of all pods sum to 640 GiB. What happens when the administrator frees one node for maintenance?'),
     options(
       [bi('Часть подов не поместится на пять оставшихся узлов', 'Some pods do not fit onto the five remaining nodes'), bi('Пять узлов дают 600\u00a0ГиБ, а подам нужно 640. Запас на один узел исчерпан, и правило `KubeMemoryOvercommit` уже должно гореть.', 'Five nodes give 600 GiB, while the pods need 640. The room for one node is used up, and the `KubeMemoryOvercommit` rule should already be firing.')],
-      [bi('Поды переедут, потому что занято меньше 720\u00a0ГиБ', 'The pods move, because less than 720 GiB is taken'), bi('720\u00a0ГиБ — ёмкость всех шести узлов, а при обслуживании работают пять.', '720 GiB is the capacity of all six nodes, while during maintenance five are running.')],
+      [bi('Поды переедут, потому что запросами занято меньше 720\u00a0ГиБ', 'The pods move, because requests take less than 720 GiB'), bi('720\u00a0ГиБ — ёмкость всех шести узлов, а при обслуживании работают пять.', '720 GiB is the capacity of all six nodes, while during maintenance five are running.')],
       [bi('Поды переедут, а память узлов сожмётся', 'The pods move, and the nodes’ memory gets compressed'), bi('Запрос памяти пода резервируется целиком, и скедулер не ставит под на узел, где его запрос не помещается.', 'A pod’s memory request is reserved in full, and the scheduler does not place a pod on a node where its request does not fit.')],
     ),
     ['cozy.n-minus-one'],
@@ -40,7 +40,7 @@ export const NODE_LOAD_QUIZ: QuizItem[] = [
     bi('У Nordline квота памяти 64\u00a0ГиБ, и она занята четырьмя машинами `u1.xlarge` по 16\u00a0ГиБ. Что будет, когда освободят узел с одной из них?', 'Nordline has a memory quota of 64 GiB, taken by four `u1.xlarge` machines of 16 GiB. What happens when the node with one of them is freed?'),
     options(
       [bi('Миграция этой машины останется в Pending, пока в квоте не найдётся места на её второй под', 'The machine’s migration stays Pending until the quota has room for its second pod'), bi('Под назначения просит столько же, сколько исходный, и оба работают одновременно. В заполненной квоте места для него нет.', 'The target pod asks as much as the source pod, and both run at once. A full quota has no room for it.')],
-      [bi('Машина переедет, потому что квота считает только работающие машины', 'The machine moves, because the quota counts only running machines'), bi('Квота считает поды, а во время переноса подов у машины два.', 'The quota counts pods, and during a move the machine has two of them.')],
+      [bi('Машина переедет без задержки, потому что квота тенанта считает машины, а не их поды virt-launcher', 'The machine moves without delay, because the tenant quota counts machines, not their virt-launcher pods'), bi('Квота считает поды, а во время переноса подов у машины два.', 'The quota counts pods, and during a move the machine has two of them.')],
       [bi('Машина переедет, если на узлах есть свободная память', 'The machine moves if the nodes have free memory'), bi('Свободная память узлов нужна, но квота тенанта проверяется раньше скедулера.', 'Free node memory is needed, but the tenant quota is checked before the scheduler.')],
     ),
     ['cozy.migration-headroom'],

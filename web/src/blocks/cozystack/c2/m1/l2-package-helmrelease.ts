@@ -43,7 +43,7 @@ export const HR_QUIZ: QuizItem[] = [
     options(
       ["dependency 'cozy-system/cozystack-controller' is not ready", bi('Flux называет первую неготовую запись в порядке списка. Поэтому сообщение показывает ближайшее звено цепочки, а не её корень.', 'Flux names the first entry that is not ready, in list order. So the message shows the nearest link of the chain, not its root.')],
       ["dependency 'cozy-keycloak/keycloak' is not ready", bi('Keycloak стоит в списке дальше контроллера, и Flux до него не доходит.', 'Keycloak comes later in the list than the controller, and Flux does not get to it.')],
-      [bi('Список всех неготовых зависимостей через запятую', 'A comma-separated list of every dependency that is not ready'), bi('Flux пишет одну зависимость, первую неготовую, поэтому корень приходится искать по цепочке.', 'Flux writes one dependency, the first one not ready, so the root has to be found along the chain.')],
+      [bi('Список всех неготовых зависимостей через запятую, начиная с Keycloak', 'A comma-separated list of every dependency that is not ready, Keycloak first'), bi('Flux пишет одну зависимость, первую неготовую, поэтому корень приходится искать по цепочке.', 'Flux writes one dependency, the first one not ready, so the root has to be found along the chain.')],
     ),
     ['cozy.package-helmrelease'],
   ),

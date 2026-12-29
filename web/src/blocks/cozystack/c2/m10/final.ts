@@ -36,7 +36,7 @@ spec:
     bi(`Drain узла завершился по таймауту, и оператор видит этот объект. Что делать?\n\n\`\`\`\n${PENDING}\n\`\`\``, `The node drain ended on its timeout, and the operator sees this object. What next?\n\n\`\`\`\n${PENDING}\n\`\`\``),
     options(
       [bi('Освободить в квоте клиента место на целый под машины, и миграция завершится сама', 'Free room for a whole machine pod in the customer’s quota, and the migration finishes by itself'), bi('Миграция ждёт, пока под назначения поместится в квоту, и не исчезает после таймаута drain. На отдельном стенде она завершилась через несколько секунд после того, как квоту увеличили.', 'The migration waits until the target pod fits into the quota and does not disappear after the drain’s timeout. On the separate stand it finished a few seconds after the quota was raised.')],
-      [bi('Удалить миграцию и повторить drain с `--disable-eviction`', 'Delete the migration and repeat the drain with `--disable-eviction`'), bi('Этот ключ удаляет поды мимо выселения, и машина остановится вместо переноса.', 'That flag deletes pods past the eviction, and the machine stops instead of moving.')],
+      [bi('Удалить зависшую миграцию и повторить drain с ключом `--disable-eviction`, чтобы обойти вебхук', 'Delete the stuck migration and repeat the drain with `--disable-eviction` so that it bypasses the webhook'), bi('Этот ключ удаляет поды мимо выселения, и машина остановится вместо переноса.', 'That flag deletes pods past the eviction, and the machine stops instead of moving.')],
       [bi('Создать PodDisruptionBudget для машины', 'Create a PodDisruptionBudget for the machine'), bi('PodDisruptionBudget не добавит места в квоте, а поду назначения не хватает как раз места.', 'A PodDisruptionBudget adds no room in the quota, and room is what the target pod lacks.')],
     ),
     ['cozy.vmim', 'cozy.eviction-interceptor'],
@@ -98,7 +98,7 @@ spec:
     bi('Машина Nordline с `instanceProfile: windows.11` не запускается на типе `u1.small` с одним процессором. Почему?', 'Nordline’s machine with `instanceProfile: windows.11` does not start on the `u1.small` type with one CPU. Why?'),
     options(
       [bi('Предпочтение требует не меньше двух процессоров и 4\u00a0ГиБ памяти', 'The preference requires at least two CPUs and 4 GiB of memory'), bi('Требования к машине записаны в самом предпочтении, и тип экземпляра должен им удовлетворять.', 'The machine requirements are written in the preference itself, and the instance type has to meet them.')],
-      [bi('Windows на платформе не поддерживается', 'Windows is not supported on the platform'), bi('Для Windows есть двадцать предпочтений, и машина с Windows заказывается обычным VMInstance.', 'There are twenty Windows preferences, and a Windows machine is ordered as an ordinary VMInstance.')],
+      [bi('Windows на платформе не поддерживается ни в одном типе и ни в одном предпочтении', 'Windows is not supported on the platform, in no instance type and no preference'), bi('Для Windows есть двадцать предпочтений, и машина с Windows заказывается обычным VMInstance.', 'There are twenty Windows preferences, and a Windows machine is ordered as an ordinary VMInstance.')],
       [bi('Для Windows нужен вариант `.virtio`', 'Windows needs the `.virtio` variant'), bi('Вариант `.virtio` меняет устройства, а требования к процессору и памяти у пары одинаковые.', 'The `.virtio` variant changes the devices, while the pair’s CPU and memory requirements are the same.')],
     ),
     ['cozy.vm-preference'],

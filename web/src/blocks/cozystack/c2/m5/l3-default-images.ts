@@ -21,7 +21,7 @@ export const IMAGES_QUIZ: QuizItem[] = [
     bi('Инженер внёс `cozystack.vm-default-images` в `bundles.enabledPackages`, ничего больше не задав. Что начнёт происходить на платформе?', 'An engineer added `cozystack.vm-default-images` to `bundles.enabledPackages` without setting anything else. What starts happening on the platform?'),
     options(
       [bi('Начнут загружаться все шестнадцать образов, около 320\u00a0ГиБ', 'All sixteen images start loading, about 320\u00a0GiB'), bi('В пакете платформы нет значения, которое передало бы свой список образов, поэтому пакет ставится со списком по умолчанию.', 'The platform package has no value that would pass a list of your own, so the package is installed with the default list.')],
-      [bi('Ничего, пока не выбраны образы', 'Nothing until images are chosen'), bi('Пакет не ждёт выбора, а сразу создаёт DataVolume на каждый образ своего списка.', 'The package does not wait for a choice: it creates a DataVolume for every image of its list at once.')],
+      [bi('Ничего не произойдёт, пока в пакете не выбраны нужные образы', 'Nothing happens until the needed images are chosen in the package'), bi('Пакет не ждёт выбора, а сразу создаёт DataVolume на каждый образ своего списка.', 'The package does not wait for a choice: it creates a DataVolume for every image of its list at once.')],
       [bi('Загрузится один образ Ubuntu', 'One Ubuntu image loads'), bi('Список по умолчанию содержит шестнадцать образов, и загружаются все.', 'The default list holds sixteen images, and all of them load.')],
     ),
     ['cozy.vm-image-collection', 'cozy.bundles'],

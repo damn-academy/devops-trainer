@@ -40,7 +40,7 @@ spec:
     options(
       [bi('Вернуть группе `v1.34`, обновить кластер до `v1.35`, затем снова сменить версию группы', 'Set the pool back to `v1.34`, upgrade the cluster to `v1.35`, then raise the pool again'), bi('Группа не может обгонять control plane, а тот ещё на `v1.34.9`. Узлы не тронуты, поэтому достаточно соблюсти порядок и обновить сначала кластер, а потом группу.', 'A pool cannot lead its control plane, which is still on `v1.34.9`. The nodes are untouched, so it is enough to keep the order: the cluster first, then the pool.')],
       [bi('Удалить HelmRelease группы, чтобы он пересоздался', 'Delete the pool’s HelmRelease so that it is recreated'), bi('Пересозданный HelmRelease упадёт на той же проверке, потому что версии остались прежними.', 'A recreated HelmRelease fails on the same check, because the versions are unchanged.')],
-      [bi('Подождать, пока узлы обновятся и сообщение уйдёт само', 'Wait until the nodes update and the message goes away by itself'), bi('Узлы не обновляются, MachineDeployment остался на `v1.34.9`, и сам этот отказ не пройдёт.', 'The nodes are not updating, the MachineDeployment stayed on `v1.34.9`, and the refusal does not pass by itself.')],
+      [bi('Подождать, пока узлы группы обновятся до `v1.35`, а сообщение об ошибке уйдёт само собой', 'Wait until the pool’s nodes update to `v1.35` and the error message goes away by itself'), bi('Узлы не обновляются, MachineDeployment остался на `v1.34.9`, и сам этот отказ не пройдёт.', 'The nodes are not updating, the MachineDeployment stayed on `v1.34.9`, and the refusal does not pass by itself.')],
     ),
     ['cozy.pool-version-check'],
   ),
@@ -101,7 +101,7 @@ spec:
     bi('Клиент с единственной машиной GPU в группе просит обновить кластер. О чём его предупредить?', 'A customer with a single GPU machine in its pool asks for a cluster upgrade. What do you warn it about?'),
     options(
       [bi('На время обновления группы кластер останется без GPU', 'During the pool upgrade the cluster will be without a GPU'), bi('У группы с GPU `maxUnavailable` равен единице: старая машина уходит раньше, чем готова новая, потому что новой нужен тот же GPU.', 'A GPU pool has `maxUnavailable` at one: the old machine leaves before the new one is ready, because the new one needs the same GPU.')],
-      [bi('Обновление требует второй карты GPU на время замены', 'The upgrade needs a second GPU card during the replacement'), bi('Второй карты как раз нет, поэтому группа с GPU обновляется без запаса.', 'Because there is no second card, a GPU pool upgrades without a surge.')],
+      [bi('Обновление требует второй карты GPU на всё время замены узла', 'The upgrade needs a second GPU card for the whole node replacement'), bi('Второй карты как раз нет, поэтому группа с GPU обновляется без запаса.', 'Because there is no second card, a GPU pool upgrades without a surge.')],
       [bi('GPU-группы не обновляются, их пересоздают вручную', 'GPU pools are not upgraded, they are recreated by hand'), bi('Группа обновляется сменой `version`, как любая другая, только с `maxUnavailable: 1`.', 'The pool upgrades by changing `version`, like any other, only with `maxUnavailable: 1`.')],
     ),
     ['cozy.kubernetes-nodes', 'cozy.surge-rollout'],
