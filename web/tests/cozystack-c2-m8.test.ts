@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { M8_CONCEPTS, M8_LESSONS, M8_MODULE, M8_QUIZ } from '../src/blocks/cozystack/c2/m8';
 import { C2_SIM_LABS } from '../src/blocks/cozystack/c2/sim';
 import {
+  altairMachines, layout, placementShort,
   CAPACITY, CAPACITY_PARTS, CPU_RATIO, FREE_N1, FREE_NOW, NODE, NODE_NAMES, PODS, USED_MEMORY, after, cpuRequestRight, decisionRight, drainPlan, emptyCap, freeRight, headroomRight, machinesFor, num, smallQuota, smallerRight, sum, verdictRight, type CapFacts, type CapState,
 } from '../src/blocks/cozystack/c2/sim/capacity';
 import { lintRuStyle } from '../scripts/lint-ru-style.mjs';
@@ -117,6 +118,36 @@ describe('the capacity model', () => {
     expect(machinesFor(4, 16)).toBe(0);
     expect(smallQuota({ ...solved(), smallCpu: '16', smallMemory: '64Gi' })).toEqual({ cpu: 16, memory: 64, machines: 3 });
     expect(after({ ...solved(), decision: 'smaller', smallCpu: '16', smallMemory: '64' })).toMatchObject({ quota: 64, fits: true, used: USED_MEMORY });
+  });
+});
+
+describe('the capacity model places pods (review round 29.12.2026)', () => {
+  const solved = (): CapState => ({ ...emptyCap(), cpuRequest: '4', freeNow: '190', freeN1: '70', verdictCpu: 'yes', verdictMemory: 'no', quotaCpu: '44', quotaMemory: '176', decision: 'nodes', nodes: 1 });
+  it('shows a shortage when a node is freed with the customer’s machines and no decision (СХЕ-2/4)', () => {
+    const s = { ...solved(), decision: '' as const };
+    expect(altairMachines(s)).toBe(10);
+    const l = layout({ drain: 'srv2', altair: altairMachines(s) });
+    expect(l.stuck.length).toBeGreaterThan(0);
+    expect(l.stuck.some((p) => p.tenant === 'tenant-vellum-altair')).toBe(true);
+  });
+  it('fits every drain with the decisions the lab accepts', () => {
+    for (const s of [solved(), { ...solved(), quotaMemory: '200', nodes: 2 }, { ...solved(), decision: 'move' as const, move: 'tenant-vellum-analytics' }, { ...solved(), decision: 'smaller' as const, smallCpu: '16', smallMemory: '64' }]) expect(placementShort(s), JSON.stringify(s)).toBeNull();
+  });
+  it('agrees with the sum check: every decision that fits by the sum also places every pod on every drain', () => {
+    const base = solved();
+    const tries: CapState[] = [];
+    for (const q of ['176', '192', '200', '216']) {
+      for (const nodes of [1, 2]) tries.push({ ...base, quotaMemory: q, decision: 'nodes', nodes });
+      for (const move of ['tenant-vellum-analytics', 'tenant-vellum-nordline', 'tenant-vellum-orders', 'tenant-vellum-front']) tries.push({ ...base, quotaMemory: q, decision: 'move', move });
+    }
+    for (const c of [8, 12, 16, 20, 24]) for (const m of [32, 48, 64, 70]) tries.push({ ...base, decision: 'smaller', smallCpu: String(c), smallMemory: String(m) });
+    for (const s of tries) if (after(s).fits) expect(placementShort(s), JSON.stringify(s)).toBeNull();
+  });
+  it('lets DaemonSet pods leave with a freed node instead of moving (СХЕ-1/3)', () => {
+    const plan = drainPlan('srv2');
+    expect(plan.gone.map((p) => p.name)).toEqual(['ds-srv2']);
+    expect(plan.placed.map(([p]) => p.name)).not.toContain('ds-srv2');
+    expect(plan.placed.map(([p]) => p.name)).toContain('platform-srv2');
   });
 });
 

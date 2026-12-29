@@ -47,8 +47,8 @@ export const labCapacity: Lesson = {
       ),
       text(
         'saw-next',
-        'Переключатель «Освободить узел» показывал, куда переедут поды узла. При нынешней занятости они ещё помещаются, но после заказа без нового места часть машин осталась бы без узла, и правило `KubeMemoryOvercommit` загорелось бы сразу после выдачи квоты.',
-        'The «Free a node» switch showed where a node’s pods would go. At the current load they still fit, but after the order without new room some machines would be left without a node, and the `KubeMemoryOvercommit` rule would fire right after the quota was granted.',
+        'Переключатель «Освободить узел» показывал, куда переедут поды узла. При нынешней занятости они ещё помещаются, но если поставить машины «Альтаира» на узлы без нового места, модель показывает часть подов в строке «не помещаются», и правило `KubeMemoryOvercommit` загорелось бы сразу после выдачи квоты.',
+        'The «Free a node» switch showed where a node’s pods would go. At the current load they still fit, but once Altair’s machines are put on the nodes without new room, the model shows some pods under «do not fit», and the `KubeMemoryOvercommit` rule would fire right after the quota was granted.',
         'review',
       ),
     ),
