@@ -207,8 +207,11 @@ export function lessonPage(id: string, focusSection?: string): Page {
       leftList.append(h('a', { href: `#s-${s.id}`, onclick: (e: Event) => { e.preventDefault(); document.getElementById(`s-${s.id}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }); } }, name));
     });
     if (left.length) leftList.append('.');
-    // A model counts once every step of its first run was shown; trying the knobs alone does not count it (persona round 24.12.2026).
-    if (left.some((s) => s.kind === 'explainer')) leftList.append(' ', t(bi('Схема засчитывается, когда вы прошли все шаги её первого показа, например кнопкой «Проиграть».', 'A model counts once you have gone through every step of its first run, for example with “Play”.')));
+    // A model counts once every step of one of its runs was shown; trying the knobs alone does not count it (persona round 24.12.2026).
+    // In a language course it also counts once every exercise of the lesson is done (review round of module 8, 25.12.2026).
+    if (left.some((s) => s.kind === 'explainer')) leftList.append(' ', t(cefr
+      ? bi('Схема засчитывается, когда вы прошли все её шаги, например кнопкой «Проиграть», или когда выполнены все остальные задания урока.', 'A model counts once you have gone through all its steps, for example with “Play”, or once every other exercise of the lesson is done.')
+      : bi('Схема засчитывается, когда вы прошли все шаги одного её показа, например кнопкой «Проиграть».', 'A model counts once you have gone through every step of one of its runs, for example with “Play”.')));
   };
   // Text and callouts count when they are seen. A learner who goes straight to
   // a task (a click into its field scrolls the page past the text) has passed
@@ -226,6 +229,9 @@ export function lessonPage(id: string, focusSection?: string): Page {
     const at = sections.findIndex((s) => s.id === sid);
     if (at >= 0 && !readByView(sections[at])) sections.slice(0, at).filter(readByView).forEach((s) => record(s.id));
     record(sid);
+    // In a language course the model shows the rule the exercises train: a learner who has done every exercise of the
+    // lesson has shown the rule, so the model counts too and does not keep the lesson open (persona Natalya, round of module 8).
+    if (cefr && sections.every((s) => s.kind === 'explainer' || doneSet.has(s.id))) sections.filter((s) => s.kind === 'explainer').forEach((s) => record(s.id));
     updateBar();
     updateLeft();
     if (!finished() && sections.every((s) => doneSet.has(s.id))) {

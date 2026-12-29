@@ -136,6 +136,15 @@ export const TRIP_SCENARIO: Scenario = {
   goal: 'Find out one thing that went wrong on the trip and how it ended, and whether the learner would go there again. Ask what the learner was doing when something happened, and what had happened before it, so the learner needs the past continuous and the past perfect.',
   limits: 'Level B1: everyday vocabulary, sentences of up to 15 words, no idioms beyond common ones. Use the past simple, the past continuous and the past perfect naturally in your own turns.',
   opening: 'Hey, you’re back! How was the trip? Tell me everything!',
+  // Without an AI the character answers with these lines (scenario.ts scriptedAnswer); the last one closes the conversation.
+  script: [
+    'Oh no! What were you doing when it happened?',
+    'And what had happened before that? Had you planned everything?',
+    'So how did it all end?',
+    'Would you go there again?',
+    'What a trip! Thanks for telling me. Let’s have a coffee soon and you can show me the photos.',
+  ],
+  watch: 'past',
   variations: [
     'Mention that you went to the same city years ago and ask whether a place you remember is still there.',
     'Say that you are planning a trip yourself and ask for one piece of advice.',

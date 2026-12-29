@@ -133,6 +133,16 @@ export const WHATIF_SCENARIO: Scenario = {
   goal: 'Ask the learner at least three imagined questions (What would you do if…? Where would you live if…? If you could change one thing, what would it be?), so the learner needs the second conditional. Ask once what the learner wishes were different now, so the learner needs wish + past. Then ask about one real plan for the near future (What will you do if the weather is good this weekend?), so the learner has to choose the first conditional for something real. Once, tell the learner about a small problem of yours (your sister offered you a job in her café in another town, and you can’t decide) and ask: What would you do if you were me? The learner then needs If I were you, I’d… Ask for a reason when an answer is short.',
   limits: 'Level B1: everyday vocabulary, sentences of up to 15 words, no idioms beyond common ones. Use the second conditional naturally in your own turns (If I were you, I’d… I wish I had…).',
   opening: 'Can I ask you a silly question? What would you do if you didn’t have to work?',
+  // Without an AI the character answers with these lines (scenario.ts scriptedAnswer); the last one closes the conversation.
+  script: [
+    'Really? Why? What would you miss?',
+    'Here’s another one: where would you live if you could live anywhere?',
+    'Is there anything you wish were different now?',
+    'Can I ask your advice? My sister has offered me a job in her café in another town, and I can’t decide. What would you do if you were me?',
+    'And something real: what will you do if the weather is good this weekend?',
+    'Ha, I love these questions. Thanks, that really helped. Back to work, I suppose!',
+  ],
+  watch: 'conditional',
   variations: [
     'Ask what the learner would do if they won a lot of money, and say what you would do yourself.',
     'Ask where the learner would live if they could live anywhere in the world for a year.',

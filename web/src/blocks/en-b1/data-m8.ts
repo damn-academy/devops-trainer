@@ -140,6 +140,15 @@ export const REVIEW_SCENARIO: Scenario = {
   goal: 'Find out what the learner enjoyed doing this year, what they would like to stop doing, and what they want to do next year, so the learner uses verb + -ing (enjoy, like, don’t mind, can’t stand), stop + -ing, and want/would like/hope/decide + to. Then offer two projects: a new client website or training the new people in the team. Ask which one they would prefer and why, so the learner says something like “I’m interested in working with clients” or “I’d prefer to train the new people”. Once, ask something with remember or forget (Did you remember to send the holiday form?), and see whether the learner uses the form for the meaning they want.',
   limits: 'Level B1: everyday office vocabulary, sentences of up to 15 words, no idioms beyond common ones. Use verb patterns naturally in your own turns (Would you mind…, I’d like you to…).',
   opening: 'Thanks for coming. So, looking back on this year, what have you enjoyed doing most?',
+  // Without an AI the character answers with these lines (scenario.ts scriptedAnswer); the last one closes the conversation.
+  script: [
+    'That’s great to hear. And is there anything you’d like to stop doing?',
+    'What do you want to do next year?',
+    'I have two projects for you: a new client website, or training the new people in the team. Which one would you prefer, and why?',
+    'By the way, did you remember to send the holiday form?',
+    'Thanks, this was really useful. I’ll send you a short summary tomorrow.',
+  ],
+  watch: 'pattern',
   variations: [
     'Be in a hurry: ask for one thing to stop and one plan, in one sentence each.',
     'Suggest a course the company could pay for, and ask whether the learner would like to do it.',
@@ -171,6 +180,16 @@ export const WEEKEND_SCENARIO: Scenario = {
   goal: 'Plan a weekend away in February together. Suggest three ideas one by one (a spa hotel, hiking in the mountains, a city with museums) and ask what the learner thinks, so the learner says what they enjoy, don’t mind or can’t stand doing (-ing). Once, suggest something with how about + -ing, and wait for the learner to suggest something too. Ask what they would like to do on the first evening (to). Agree on one plan, and at the end ask what the learner is looking forward to, so the learner says “I’m looking forward to + -ing”.',
   limits: 'Level B1: everyday vocabulary, sentences of up to 15 words, no idioms beyond common ones. Use verb patterns naturally in your own turns (How about going…, I’d love to…, I can’t stand…).',
   opening: 'So, February! I really need a break. Do you fancy going to the mountains for a weekend?',
+  // Without an AI the character answers with these lines (scenario.ts scriptedAnswer); the last one closes the conversation.
+  script: [
+    'OK, what about a spa hotel instead? What do you think?',
+    'Or how about visiting a city with lots of museums?',
+    'Have you got any ideas? What would you suggest?',
+    'And what would you like to do on the first evening?',
+    'Perfect, let’s do it! What are you looking forward to most?',
+    'Me too! I’ll book it tonight.',
+  ],
+  watch: 'pattern',
   variations: [
     'Say you can’t stand cold weather, so the mountains might be a bad idea, and ask for another idea.',
     'Say you have to save up, so the plan must be cheap.',

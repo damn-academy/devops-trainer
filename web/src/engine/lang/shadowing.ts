@@ -55,6 +55,8 @@ export function mountShadowing(el: HTMLElement, p: ShadowingProps, ctx: WidgetCt
   const key = `lang.shadowing.${ctx.lessonId}.${ctx.sectionId}`;
   let index = Math.min(loadDraft(key, 0), p.items.length - 1);
   const done = new Set<number>(loadDraft<number[]>(`${key}.done`, []));
+  // A return opens the first phrase not done yet, not the last one that was counted (persona Artem, round of module 9).
+  if (done.has(index)) { const open = p.items.findIndex((_, k) => k > index && !done.has(k)); const any = p.items.findIndex((_, k) => !done.has(k)); index = open >= 0 ? open : any >= 0 ? any : index; }
   let player: Player | null = null;
   let rec: RecorderUi | null = null;
   const models = new Map<string, Promise<Float32Array>>();

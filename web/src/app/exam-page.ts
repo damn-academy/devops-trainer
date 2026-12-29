@@ -30,6 +30,7 @@ import './exam.css';
 import { addedLexItems, vocabOfLessons } from '../engine/lang/vocab';
 import { LEX_ADD } from '../engine/lang/lexicon';
 import { crumbProfession } from './common';
+import { loadDraft } from '../engine/trainers/storage';
 
 /** Exams of a block: the one named in Block.exam first, then any other exam whose `block` is this block. */
 export function examsOfBlock(blockId: string): Exam[] {
@@ -71,6 +72,7 @@ const E = {
   beyond: bi('вне курса', 'beyond the course'),
   pts: bi('балл.', 'pts'),
   earned: bi('{n} из {of}', '{n} of {of}'),
+  yourText: bi('Ваш текст', 'Your text'),
   gate: bi('Пересдача новым вариантом откроется {d}. Тренировка открыта всегда.', 'You can retake it with a new set of tasks on {d}. Training is always open.'),
   passedBefore: bi('Экзамен уже сдан. Можно пройти его ещё раз новым вариантом.', 'You have already passed this exam. You can take it again with a new set of tasks.'),
   passedBeforeCheck: bi('Проверка уже сдана. Её можно пройти ещё раз с новыми вопросами.', 'You have already passed this check. You can take it again with new questions.'),
@@ -439,8 +441,12 @@ export function examPage(id: string): Page {
           // A task scored in part (a free answer graded on a rubric) says how much it earned, not just a cross.
           const part = r > 0 && r < 1;
           const earned = Math.round(r * x.weight * 10) / 10;
-          const worth = part ? t(fmt(E.earned, { n: String(earned).replace('.', lang() === 'ru' ? ',' : '.'), of: count(x.weight, ['балла', 'баллов', 'баллов'], ['point', 'points']) })) : count(x.weight, ['балл', 'балла', 'баллов'], ['point', 'points']);
-          return h('li', { class: ok ? 'ok' : part ? 'part' : x.critical ? 'err' : 'miss' }, h('span.st-icon', { 'aria-hidden': 'true' }, ok ? '✓' : part ? '◐' : '⨯'), h('div', {}, ...renderInline(taskTitle(x)), x.kind === 'quiz' ? referenceAnswer(x.item, lastAnswers.get(x.id)) : null), h('span.muted.small', {}, ` — ${worth}${x.critical ? ', ' + t(E.critical) : ''}${x.beyond ? ', ' + t(E.beyond) : ''}`));
+          // Every task says what it earned out of what it was worth: a bare «— 1 point» under a wrong answer read as a point taken away (persona Denis, round of module 9).
+          const worth = t(fmt(E.earned, { n: String(earned).replace('.', lang() === 'ru' ? ',' : '.'), of: count(x.weight, ['балла', 'баллов', 'баллов'], ['point', 'points']) }));
+          // A free answer shows its short title and the learner's own text, not the whole brief with its «in the box below».
+          const written = x.kind === 'write' ? loadDraft<string>(`exam/${exam.id}/${seed}/${x.id}`, '') : '';
+          const head = x.kind === 'write' ? [h('strong', {}, t(x.write.title)), written.trim() ? h('details.ex2-written', {}, h('summary.small', {}, t(E.yourText)), h('p.small', { lang: 'en' }, written)) : null] : renderInline(taskTitle(x));
+          return h('li', { class: ok ? 'ok' : part ? 'part' : x.critical ? 'err' : 'miss' }, h('span.st-icon', { 'aria-hidden': 'true' }, ok ? '✓' : part ? '◐' : '⨯'), h('div', {}, ...head, x.kind === 'quiz' ? referenceAnswer(x.item, lastAnswers.get(x.id)) : null), h('span.muted.small', {}, ` — ${worth}${x.critical ? ', ' + t(E.critical) : ''}${x.beyond ? ', ' + t(E.beyond) : ''}`));
         }),
       ),
       explain.length ? h('p', {}, t(proto.readinessMark ? E.ready : E.notReady)) : null,

@@ -128,6 +128,16 @@ export const NEWCOMER_SCENARIO: Scenario = {
   goal: 'Find out how long the learner has lived and worked here, what they have done since they arrived, one thing they have not done yet, and whether they have ever lived abroad before. Ask "How long have you…?" at least once, so the learner needs for or since with the present perfect, and ask about one finished past event (when they arrived, what they did before), so the learner needs the past simple.',
   limits: 'Level B1: everyday vocabulary, sentences of up to 15 words, no idioms beyond common ones. Use the present perfect, the present perfect continuous and the past simple naturally in your own turns.',
   opening: 'Hi! I don’t think we’ve met. Are you new here?',
+  // Without an AI the character answers with these lines (scenario.ts scriptedAnswer); the last one closes the conversation.
+  script: [
+    'Welcome! How long have you lived here?',
+    'And when did you arrive? What did you do before you came here?',
+    'What have you done since you arrived? Have you seen much of the city yet?',
+    'Is there anything you haven’t done yet?',
+    'Have you ever lived abroad before?',
+    'Well, it’s lovely to meet you. If you need any local tips, just ask me!',
+  ],
+  watch: 'perfect',
   variations: [
     'Mention that you moved here yourself ten years ago and ask whether the learner has found a favourite café yet.',
     'Say that you are thinking of taking up a new hobby and ask whether the learner has taken up anything since they moved.',
