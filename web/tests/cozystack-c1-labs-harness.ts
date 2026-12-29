@@ -63,8 +63,8 @@ export interface Harness {
   /** The learner's edit of a home file: each `<field>:` line with an empty value (or `""`) gets its value. */
   fill(file: string, values: Record<string, string>): void;
   facts(): Promise<CozyFacts>;
-  /** Prepares a C1 or C2 lab as the stage does and returns it. */
-  start(id: string): Promise<CozyLab>;
+  /** Prepares a C1 or C2 lab (by id, or a lab object such as an exam lab built for its drawn tasks) as the stage does and returns it. */
+  start(id: string | CozyLab): Promise<CozyLab>;
   /** Polls until every goal (or every goal up to `upTo`) of the lab holds. */
   reach(lab: CozyLab, upTo?: string, timeout?: number): Promise<Map<string, number>>;
   /** Whether a goal holds now on fresh facts (without marking it reached). */
@@ -176,8 +176,9 @@ export function harness(label: string): Harness {
 
   h.facts = () => collect(h.tab, h.record);
 
-  h.start = async (id) => {
-    const lab = C1_LABS[id] ?? C2_LABS[id];
+  h.start = async (which) => {
+    const lab = typeof which === 'string' ? C1_LABS[which] ?? C2_LABS[which] : which;
+    const id = typeof which === 'string' ? which : which.id;
     expect(lab, id).toBeTruthy();
     await prepareLab(h.home, lab, (s) => log.push(`prepare ${id}: ${s}`));
     return lab;

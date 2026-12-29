@@ -43,6 +43,7 @@ import { cozy } from '../../c0/m5/shared';
 import { kubectlCalls, readsEvents, readsResource } from '../../labs/cmd';
 import { cores, groupsOf, realmUser, tenantYaml } from './tickets/kit';
 import { EXAM_TICKETS, VELLUM, ticketTask } from './tickets/pool';
+import { VDI_FILE } from './catalog';
 import { restoreTicket } from './tickets/rows';
 
 /** What a drawn task asks of the exam platform: manifests and steps, files, and a setup run after `prepare`. */
@@ -164,10 +165,9 @@ export function packageTask(id: string, prompt: Bi): C2ExamTask {
 export function restoreTask(id: string, tenant: string, app: string, who: Bi): C2ExamTask {
   const ns = `${VELLUM}-${tenant}`;
   const d = restoreTicket({ id, ns, app, backup: `${app}-1`, who });
-  // The learner reads the three orders back in the restored database.
-  const rows = goal('rows', bi(`Заказы прочитаны в восстановленной базе \`${app}\``, `The orders are read back in the restored database \`${app}\``), (c) => d.fixed(c, 0) && c.typed.some((x) => /\(3 rows\)/.test(x.out) && (x.line.includes(`postgres-${app}`) || x.line.startsWith('psql>'))));
+  // The ticket's own check counts the three orders in the restored database (the SQL facts), as lab c2.restore-deleted does.
   return {
-    task: ticketTask(d, 13, { pool: 'restore', critical: true, apart: [ns] }, [rows]),
+    task: ticketTask(d, 13, { pool: 'restore', critical: true, apart: [ns] }),
     prep: { prepare: [tenantYaml(VELLUM, tenant, quotaBody('4', '8Gi', '40Gi')), ...(d.prepare.prepare ?? [])], setup: d.prepare.setup },
   };
 }
@@ -210,16 +210,16 @@ export function catalogImageTask(id: string, tenant: string, disk: string, team:
   const pkg = (c: CozyFacts) => (c.packages ?? []).find((p) => p.name === VDI_PKG);
   const own = (c: CozyFacts) => ((pkg(c)?.values?.['vm-default-images'] as { images?: { name: string }[] } | undefined)?.images ?? []);
   const task = real(id, 11, 'catalog', bi(
-    `${team.ru} просит готовый образ Alpine 3.21 для своих машин. Включите на платформе коллекцию образов так, чтобы в ней был только образ \`${ALPINE}\` (адрес \`${ALPINE_URL}\`, том \`1Gi\` в классе \`replicated\`), а не все шестнадцать образов чарта. Затем закажите в тенанте \`${tenant}\` диск \`${disk}\` из этого образа и дождитесь, пока он будет готов.`,
-    `${team.en} asks for a ready Alpine 3.21 image for its machines. Turn on the platform’s image collection so that it holds only the \`${ALPINE}\` image (the address \`${ALPINE_URL}\`, a \`1Gi\` volume in the \`replicated\` class) rather than all sixteen images of the chart. Then order the disk \`${disk}\` from this image in the tenant \`${tenant}\` and wait until it is ready.`,
+    `${team.ru} просит готовый образ Alpine 3.21 для своих машин. Включите на платформе коллекцию образов так, чтобы в ней был только образ \`${ALPINE}\` (адрес \`${ALPINE_URL}\`, том \`1Gi\` в классе \`replicated\`), а не все шестнадцать образов чарта. Заготовка объекта Package с этим образом лежит в файле \`vdi.yaml\`. Затем закажите в тенанте \`${tenant}\` диск \`${disk}\` из этого образа и дождитесь, пока он будет готов.`,
+    `${team.en} asks for a ready Alpine 3.21 image for its machines. Turn on the platform’s image collection so that it holds only the \`${ALPINE}\` image (the address \`${ALPINE_URL}\`, a \`1Gi\` volume in the \`replicated\` class) rather than all sixteen images of the chart. A draft of the Package object with this image is in the file \`vdi.yaml\`. Then order the disk \`${disk}\` from this image in the tenant \`${tenant}\` and wait until it is ready.`,
   ), ['cozy.helm-adoption', 'cozy.bundles'], [
     goal('collection', bi(`Коллекция образов включена с одним образом \`${ALPINE}\`, и он загружен`, `The image collection is on with the one image \`${ALPINE}\`, and it is imported`), alpineCollection, [
       { if: (c) => (c.bundles?.enabled ?? []).includes(VDI_PKG) && own(c).length === 0, say: bi('Коллекция включена без своего списка образов, и платформа загружает все образы чарта. Сначала нужен свой объект `Package` с одним образом.', 'The collection is on without a list of its own, and the platform imports every image of the chart. A `Package` object of your own with one image comes first.') },
       { if: (c) => !!pkg(c) && !pkg(c)!.ownedByPlatform, say: bi('Свой объект `Package` создан без меток и аннотаций, по которым релиз платформы берёт его под своё управление, поэтому Helm отказывается его принять.', 'Your own `Package` object was created without the labels and annotations by which the platform release takes it over, so Helm refuses to adopt it.') },
     ]),
     goal('disk', bi(`Диск \`${disk}\` из образа \`${ALPINE}\` готов`, `The disk \`${disk}\` from the image \`${ALPINE}\` is ready`), (c) => alpineCollection(c) && ready(alpineDisk(c, ns, disk))),
-  ], { apart: [ns, 'vm-default-images'] });
-  return { task, prep: { prepare: [tenantYaml(VELLUM, tenant, quotaBody('4', '8Gi', '40Gi'))] } };
+  ], { apart: [ns, 'vm-default-images', 'cozy-system'] });
+  return { task, prep: { prepare: [tenantYaml(VELLUM, tenant, quotaBody('4', '8Gi', '40Gi'))], files: { 'vdi.yaml': VDI_FILE } } };
 }
 
 // ── fleet (13) ──
@@ -376,12 +376,16 @@ export function drainTask(id: string, tenant: string, vm: string): C2ExamTask {
 
 // ── tickets (8 + 8) ──
 
-/** Rows the exam draws: not 1 and 9 (they need Keycloak before the package fault), not 6 (the restore pool's ground). */
+/**
+ * Rows the exam draws: not 1 and 9 (they need Keycloak before the package fault), not 6 (the restore pool's ground).
+ * Row 8 runs a tenant cluster, whose machines a drain of srv2 would move too, so it stays apart from both fleet tasks;
+ * row 10 edits the platform's package lists, as both catalog tasks do (tag cozy-system).
+ */
 export const EXAM_TICKET_ROWS = [2, 3, 4, 5, 7, 8, 10];
 
 export function ticketTasks(): C2ExamTask[] {
   return EXAM_TICKETS.filter((d) => EXAM_TICKET_ROWS.includes(d.row)).map((d) => ({
-    task: ticketTask(d, 8, { apart: [`row:${d.row}`, ...d.touches, ...(d.row === 8 ? ['tenant-cluster'] : [])] }),
+    task: ticketTask(d, 8, { apart: [`row:${d.row}`, ...d.touches, ...(d.row === 8 ? ['tenant-cluster', 'node-drain'] : [])] }),
     prep: { prepare: d.prepare.prepare, files: d.files, setup: d.prepare.setup },
   }));
 }

@@ -41,7 +41,7 @@ spec:
 `;
 
 /** golden 08 vdi.yaml without the ownership metadata: the learner adds it (lesson cozy.helm-adoption). */
-const VDI_FILE = bi(`# The image collection with one image (goldens 1.8.0, transcript 08).
+export const VDI_FILE = bi(`# The image collection with one image (goldens 1.8.0, transcript 08).
 # Enabling cozystack.vm-default-images without a Package of your own imports
 # all sixteen images of the chart, about 320Gi.
 # Add what the platform release needs to adopt this Package.

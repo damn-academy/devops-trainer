@@ -27,6 +27,7 @@ import type { CozyFacts, CozyLab, CozyStepFacts, PrepareStep } from '../../../..
 import type { WorkshopWidget } from '../../../../engine/workshop/types';
 import { SYSTEM_BUCKET } from '../../c1/labs/backup-orders';
 import { DRAIN_NODE, VELLUM_FOR_EXAM, alpineCollection, alpineDisk, askedFor, cirrosDisk, clusterOrder, evacuated, machineOnNode, poolRefusal, untilClusterUp, upgraded } from './exam-tasks';
+import { VDI_FILE } from './catalog';
 import { filled, submit, type FieldSpec } from './field';
 import { cores, groupsOf, realmUser, tenantYaml } from './tickets/kit';
 import { TENANT_VELLUM, VELLUM, untilAppReady } from './vellum';
@@ -168,6 +169,7 @@ export const capstoneLab: CozyLab = {
     ...PEOPLE.map((p) => realmUser(p.user, p.email, [])),
     SEED,
   ],
+  files: { 'vdi.yaml': VDI_FILE },
   async setup(s) {
     await untilAppReady(s, 'postgreses', 'ledger', LOGISTICS, 600_000);
     await untilClusterUp(s, LOGISTICS, CLUSTER);
@@ -228,14 +230,14 @@ export const capstoneLab: CozyLab = {
       minutes: '40–60',
       body: [
         bi(
-          'Складу нужен готовый образ Alpine 3.21 для терминалов. Включите на платформе коллекцию образов с одним образом `alpine-3.21`, а не со всеми шестнадцатью образами чарта, и закажите в `warehouse` диск `base` из этого образа.',
-          'The warehouse needs a ready Alpine 3.21 image for its terminals. Turn on the platform’s image collection with the one image `alpine-3.21` rather than all sixteen images of the chart, and order the disk `base` from this image in `warehouse`.',
+          'Складу нужен готовый образ Alpine 3.21 для терминалов. Включите на платформе коллекцию образов с одним образом `alpine-3.21`, а не со всеми шестнадцатью образами чарта, и закажите в `warehouse` диск `base` из этого образа. Объект Package со списком из одного образа лежит в домашней папке в файле `vdi.yaml`, но релиз платформы пока не сможет взять его под своё управление.',
+          'The warehouse needs a ready Alpine 3.21 image for its terminals. Turn on the platform’s image collection with the one image `alpine-3.21` rather than all sixteen images of the chart, and order the disk `base` from this image in `warehouse`. A Package object with a list of one image is in the file `vdi.yaml` in the home folder, but the platform release cannot take it over yet.',
         ),
       ],
       goals: [{
         id: 'image',
         text: bi('Коллекция образов включена с одним образом, и диск `base` из него готов', 'The image collection is on with one image, and the disk `base` from it is ready'),
-        hint: bi('Свой объект Package коллекции с одним образом и метаданными владения разбирался в модуле 5; адрес образа — в уроке о коллекции образов.', 'A Package of your own for the collection with one image and the ownership metadata was covered in module 5; the image’s address is in the lesson on the image collection.'),
+        hint: bi('Метаданные, по которым релиз платформы берёт объект под своё управление, разбирались в модуле 5.', 'The metadata by which the platform release takes an object over were covered in module 5.'),
         check: (f) => alpineCollection(f.c) && alpineDisk(f.c, WAREHOUSE, DISK)?.ready?.status === 'True',
       }],
     },
