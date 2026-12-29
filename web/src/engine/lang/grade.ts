@@ -198,14 +198,49 @@ function splitModalHave(ref: string[], got: string[]): string[] {
 }
 
 /**
+ * The reverse of joinFullForms: the learner who writes a contraction for the
+ * full form of the reference ("she's been" or "shes been" for "She has been")
+ * heard the same words, said the way they are said. The typed contraction is
+ * split into the two words of the reference, so it neither shows as a missing
+ * word nor as another word (persona Artem, round of module 9, 25.12.2026).
+ * Without the apostrophe only the forms that are no other word are read:
+ * shes, hes, its, thats, ive, im; shed, well, were and ill are words.
+ */
+function splitContractions(ref: string[], got: string[]): string[] {
+  const pairs = new Set(ref.slice(1).map((r, i) => `${bare(ref[i])} ${bare(r)}`));
+  // A contraction the reference itself has ("I'd" in "If I had more time, I'd…") is the reference's word, not two words.
+  const own = new Set(ref.map((r) => bare(r).replace(/’/g, "'")));
+  return got.flatMap((g) => {
+    const w = bare(g).replace(/’/g, "'");
+    if (own.has(w)) return [g];
+    const m = /^(i|you|he|she|it|we|they|there|that|who|what|where|here)'(s|re|ve|d|ll|m)$/.exec(w) ?? /^(he|she|it|that|what|there|who|here)(s)$|^(i|you|we|they)(ve)$|^(i)(m)$/.exec(w);
+    if (!m) return [g];
+    const stem = m[1] ?? m[3] ?? m[5], suf = m[2] ?? m[4] ?? m[6];
+    const full = (FULL[suf] ?? []).find((f) => pairs.has(`${stem} ${f}`));
+    if (!full) return [g];
+    const lead = g.match(/^[^\p{L}\p{N}]*/u)?.[0] ?? '';
+    const head = g.slice(lead.length, lead.length + stem.length);
+    return [lead + head, full + g.replace(/^[^\p{L}\p{N}]*[\p{L}\p{N}'’]+/u, '')];
+  });
+}
+
+/**
+ * Spoken spellings of two words, "wanna" for want to: the learner heard both
+ * words, so after the alignment the second one, which shows as missing, is
+ * counted as heard and the first one as a spelling of the pair.
+ */
+const SPOKEN: Record<string, [string, string]> = { wanna: ['want', 'to'], gonna: ['going', 'to'], gotta: ['got', 'to'], hafta: ['have', 'to'], kinda: ['kind', 'of'], lotta: ['lot', 'of'], outta: ['out', 'of'] };
+
+/**
  * With `commas`, a comma the learner added or left out is an error of its own
  * kind and fails the sentence: round a relative clause the comma changes the
  * meaning (the colleague who… against Marco, who…), and the pauses that mark
  * it are what the dictation trains the ear to hear.
  */
 export function gradeDictation(reference: string, typed: string, opts: { commas?: boolean } = {}): DictationResult {
-  const ref = tokens(reference), got = splitModalHave(ref, joinFullForms(ref, tokens(typed)));
-  const subCost = (r: string, g: string) => (bare(r) === bare(g) ? 0 : bare(r).replace(/'/g, '') === bare(g).replace(/'/g, '') || homophone(bare(r), bare(g)) || isTypo(g, r) || sameLemma(g, r) ? 0.6 : 1);
+  const ref = tokens(reference), got = splitContractions(ref, splitModalHave(ref, joinFullForms(ref, tokens(typed))));
+  const spoken = (r: string, g: string) => SPOKEN[bare(g)]?.[0] === bare(r);
+  const subCost = (r: string, g: string) => (bare(r) === bare(g) ? 0 : bare(r).replace(/'/g, '') === bare(g).replace(/'/g, '') || homophone(bare(r), bare(g)) || spoken(r, g) || isTypo(g, r) || sameLemma(g, r) ? 0.6 : 1);
   const n = ref.length, m = got.length;
   const d = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
   for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + subCost(ref[i - 1], got[j - 1]));
@@ -220,6 +255,8 @@ export function gradeDictation(reference: string, typed: string, opts: { commas?
       else if (bare(r).replace(/'/g, '') === bare(g).replace(/'/g, '')) ops.push({ kind: 'spelling', word: r, typed: g });
       // "too" for "to": the word was heard; only its spelling is another word's.
       else if (homophone(bare(r), bare(g))) ops.push({ kind: 'spelling', word: r, typed: g });
+      // "wanna" for want to: the pair is heard and written the way it sounds.
+      else if (spoken(r, g)) ops.push({ kind: 'spelling', word: r, typed: g });
       else if (bare(r).replace(/'(s|ve|d|ll|re|m)$/, '') === bare(g) && bare(r) !== bare(g)) ops.push({ kind: 'contraction', word: r, typed: g });
       // "movink" or "movin" for moving: the ending the drill is about was misheard, so it is not a spelling slip.
       else if (/ing$/.test(bare(r)) && [bare(r).replace(/g$/, 'k'), bare(r).replace(/g$/, ''), bare(r).replace(/ng$/, 'nk')].includes(bare(g))) ops.push({ kind: 'form', word: r, typed: g });
@@ -236,6 +273,11 @@ export function gradeDictation(reference: string, typed: string, opts: { commas?
     }
   }
   ops.reverse();
+  // The second word of a spoken spelling ("to" of wanna) was heard with the first one.
+  for (let k = 0; k + 1 < ops.length; k++) {
+    const o = ops[k], nx = ops[k + 1];
+    if (o.kind === 'spelling' && nx.kind === 'missing' && SPOKEN[bare(o.typed)]?.[1] === bare(nx.word)) ops[k + 1] = { kind: 'ok', word: nx.word };
+  }
   const counts = { spelling: 0, form: 0, contraction: 0, wrong: 0, missing: 0, extra: 0, punctuation: 0, comma: 0 };
   for (const o of ops) if (o.kind !== 'ok') counts[o.kind]++;
   const right = ops.filter((o) => o.kind === 'ok' || o.kind === 'punctuation').length;
