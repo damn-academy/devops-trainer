@@ -18,7 +18,7 @@ export const M8_FINAL_QUIZ: QuizItem[] = [
   {
     id: 'cozy.q.c2-m8f-bug',
     kind: 'bugfind',
-    prompt: bi('Инженер записал расчёт для заявки клиента на десять машин `u1.xlarge` на платформе с шестью узлами по 120\u00a0ГиБ, где запросы памяти занимают 530\u00a0ГиБ. Найдите строку с ошибкой.', 'An engineer wrote down the numbers for a customer’s request for ten `u1.xlarge` machines on a platform with six nodes of 120 GiB, where memory requests take 530 GiB. Find the line with the mistake.'),
+    prompt: bi('Инженер записал расчёт по гостевой памяти для заявки клиента на десять машин `u1.xlarge` на платформе с шестью узлами по 120\u00a0ГиБ, где запросы памяти занимают 530\u00a0ГиБ. Накладные расходы virt-launcher, около 300\u00a0МиБ на машину, он добавит к квоте отдельно. Найдите строку с ошибкой.', 'An engineer wrote down the numbers by guest memory for a customer’s request for ten `u1.xlarge` machines on a platform with six nodes of 120 GiB, where memory requests take 530 GiB. The virt-launcher overhead, about 300 MiB per machine, will be added to the quota separately. Find the line with the mistake.'),
     lang: 'text',
     code: `quota limits.cpu        = 10 x 4 = 40
 quota requests.cpu      = 40 / 10 = 4
@@ -30,7 +30,7 @@ verdict: 160Gi fits`,
     why: {
       5: bi('Когда один узел освобождают, из ёмкости уходят его 120\u00a0ГиБ, а поды остаются: свободно 600 − 530 = 70\u00a0ГиБ.', 'When one node is freed, its 120 GiB leave the capacity while the pods stay: 600 − 530 = 70 GiB are free.'),
       2: bi('Запрос процессора — лимит, делённый на `cpuAllocationRatio`, и 4 здесь верно.', 'The CPU request is the limit divided by `cpuAllocationRatio`, and 4 is right here.'),
-      3: bi('Запрос памяти равен лимиту, и десять машин по 16\u00a0ГиБ дают 160\u00a0ГиБ.', 'The memory request equals the limit, and ten machines of 16 GiB give 160 GiB.'),
+      3: bi('Запрос памяти равен лимиту, и по гостевой памяти десять машин по 16\u00a0ГиБ дают 160\u00a0ГиБ. В настоящей квоте к ним добавляют накладные расходы virt-launcher: под машины с гостевой памятью 2\u00a0ГиБ на стенде просил 2316Mi.', 'The memory request equals the limit, and by guest memory ten machines of 16 GiB give 160 GiB. A real quota adds the virt-launcher overhead to that: the pod of a machine with 2 GiB of guest memory asked 2316Mi on the stand.'),
     },
     concepts: ['cozy.n-minus-one'],
   },

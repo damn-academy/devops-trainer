@@ -14,10 +14,21 @@
 import { bi } from '../../../../core/i18n';
 import type { CozyLab, CozyPart, CozyStepFacts } from '../../../../engine/cozystack-kw/lab-types';
 import type { TicketDef } from './tickets/kit';
-import { LAB_ID, LAB_TICKETS, TICKETS_TREE } from './tickets/pool';
+import { LAB_ID, LAB_TICKETS as ROWS, TICKETS_TREE } from './tickets/pool';
+
+/**
+ * The order the tickets arrive in. It is not the order of the table of lesson
+ * ten-tickets, so the queue cannot be worked by reading the table row by row
+ * (review round 29.12.2026, МЕТ-16/1). Ticket 7 comes after ticket 3, whose
+ * database it backs up, and the monitoring alert stays last, as the lesson says.
+ */
+export const QUEUE = ['t2-quota', 't9-console', 't3-preflight', 't6-restore', 't1-access', 't5-bucket', 't10-nats', 't4-import', 't8-pool', 't7-backup', 't11-ovn'];
+const LAB_TICKETS: TicketDef[] = QUEUE.map((id) => ROWS.find((d) => d.id === id)!);
 
 /** When ticket `part` arrived (stage clock), from the `tickets` fact; Infinity before it arrived. */
 export const arrivedAt = (f: CozyStepFacts, part: string) => f.c.tickets?.items.find((x) => x.part === part)?.arrivedAt ?? Infinity;
+
+const ANSWER_LABEL = bi('Показать, где видна причина', 'Show where the cause shows');
 
 const NOT_READ = bi('Платформа уже в нужном состоянии, но по командам, набранным с прихода обращения, не видно, где вы нашли причину. Покажите её себе так же, как показали бы коллеге.', 'The platform is already in the right state, but the commands typed since the ticket arrived do not show where you found the cause. Show it to yourself as you would to a colleague.');
 
@@ -32,6 +43,8 @@ export function ticketPart(d: TicketDef, minutes: string): CozyPart {
       id: d.id,
       text: d.goal,
       hint: d.hint,
+      answer: d.answer,
+      answerLabel: ANSWER_LABEL,
       why: (f) => {
         const since = arrivedAt(f, d.id);
         const w = d.why?.(f.c, since);
@@ -46,14 +59,17 @@ export function ticketPart(d: TicketDef, minutes: string): CozyPart {
   };
 }
 
-const MINUTES = ['0–10', '10–20', '20–30', '30–42', '42–55', '55–68', '68–80', '80–95', '95–105', '105–115', '115–120'];
+// The lab runs longer than the 40 minutes of an ordinary lesson: the design asks for ten tickets in one queue on a
+// platform of its own, and splitting the queue in two lessons would prepare that platform twice; the stretch is
+// accepted for this lab as for the capstone (review round 29.12.2026, МЕТ-7/1). The minutes follow the queue order.
+const MINUTES = ['0–10', '10–20', '20–30', '30–42', '42–52', '52–65', '65–75', '75–87', '87–102', '102–112', '112–120'];
 
 export const ticketsLab: CozyLab = {
   id: LAB_ID,
   title: bi('Десять обращений', 'Ten tickets'),
   intro: bi(
-    'Вы дежурите в платформенной команде «Веллума» и работаете суперадминистратором тенанта `vellum`, а для дел всей платформы — её администратором. Обращения клиентов и команд приходят в очередь слева по одному: следующее поступает, когда закрыто предыдущее. Подсказок с командами нет, и каждое обращение засчитывается, когда платформа пришла в нужное состояние, а ваши команды показывают, что вы нашли причину.',
-    'You are on duty in Vellum’s platform team and work as the super-admin of the tenant `vellum`, and as the platform administrator for matters of the whole platform. Tickets from customers and teams arrive one at a time in the queue on the left: the next one comes when the previous one is closed. There are no hints with commands, and each ticket counts when the platform has reached the right state and your commands show that you found the cause.',
+    'Вы дежурите в платформенной команде «Веллума» и работаете суперадминистратором тенанта `vellum`, а для дел всей платформы — оператором с правами администратора кластера. Обращения клиентов и команд приходят в очередь обращений по одному и не в том порядке, в каком их перечисляет таблица урока: следующее поступает, когда закрыто предыдущее. Подсказок с командами нет, и каждое обращение засчитывается, когда платформа пришла в нужное состояние, а ваши команды показывают, что вы нашли причину. Если вы застряли, под подсказкой цели есть вторая, «Показать, где видна причина».',
+    'You are on duty in Vellum’s platform team and work as the super-admin of the tenant `vellum`, and for matters of the whole platform as an operator with cluster administrator rights. Tickets from customers and teams arrive one at a time in the ticket queue, not in the order the lesson’s table lists them: the next one comes when the previous one is closed. There are no hints with commands, and each ticket counts when the platform has reached the right state and your commands show that you found the cause. If you are stuck, the goal’s hint has a second one under it, “Show where the cause shows”.',
   ),
   identity: 'vellum-super-admin',
   panel: 'terminal',

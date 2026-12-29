@@ -19,7 +19,7 @@ checkCourseModule(C2_SHAPE, 'C2 module 6', M6_LESSONS, M6_CONCEPTS, M6_QUIZ, {
 it('lists the module 6 lessons in order', () => {
   expect(M6_MODULE.lessons).toEqual(['backup-class', 'backup-plans', 'lab-backup-policy', 'restore-deleted', 'restore-other-tenant', 'lab-restore-deleted', 'm6-final'].map((s) => `cozystack-platform-operator.${s}`));
   expect(M6_MODULE.title.ru).toBe('Модуль 6. Резервные копии как услуга');
-  expect(M6_LESSONS.map((l) => l.minutes)).toEqual([25, 20, 35, 25, 20, 40, 15]);
+  expect(M6_LESSONS.map((l) => l.minutes)).toEqual([25, 20, 45, 25, 20, 40, 15]);
 });
 
 it('uses the story customer Nordline, not ACME, in its own prose', () => {

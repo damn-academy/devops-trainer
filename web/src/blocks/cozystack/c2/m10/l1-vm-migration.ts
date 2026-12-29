@@ -36,6 +36,16 @@ export const MIGRATION_QUIZ: QuizItem[] = [
     ),
     ['cozy.vmim', 'cozy.live-migration'],
   ),
+  mcq(
+    'cozy.q.c2-mig-state',
+    bi('Утром клиент Nordline спрашивает, почему его машина `legacy` ночью оказалась на другом узле и не терялись ли данные. Где оператор найдёт, откуда и куда она переехала и как копировалась её память?', 'In the morning Nordline asks why its machine `legacy` ended up on another node overnight and whether any data was lost. Where does the operator find where it moved from and to and how its memory was copied?'),
+    options(
+      [bi('В `status.migrationState` самой машины', 'In the machine’s own `status.migrationState`'), bi('Там записаны узлы источника и назначения, начало и конец копирования, `completed=true` и режим `PreCopy`, при котором память копируется, пока машина работает.', 'It records the source and target nodes, the start and end of the copy, `completed=true` and the `PreCopy` mode, in which the memory is copied while the machine runs.')],
+      [bi('В журнале пода virt-launcher на старом узле', 'In the log of the virt-launcher pod on the old node'), bi('Старый под удаляется после переноса, и его журнал уже не прочесть, а итог переноса остаётся у машины.', 'The old pod is deleted after the move and its log can no longer be read, while the result of the move stays on the machine.')],
+      [bi('В поле `spec.vmiName` объекта миграции', 'In the `spec.vmiName` field of the migration object'), bi('Это поле называет машину в заказе переноса, но не говорит, куда и как она переехала.', 'This field names the machine in the move order but does not say where or how it moved.')],
+    ),
+    ['cozy.vmim', 'cozy.live-migration'],
+  ),
 ];
 
 /** stand-c2-2026-12-24/05: the tenant roles and the migration object. */
@@ -114,15 +124,15 @@ export const vmMigration: Lesson = {
     ),
     text(
       'who',
-      `[[cozy.live-migration|Живую миграцию]] вы видели в курсе «Cozystack для команд приложений» ([урок «Изменения машины и её доступность»](${c1Link('vm-changes')})): KubeVirt запускает на другом узле новый под virt-launcher, копирует в него память машины и переключает её туда. Клиент сам заказать перенос не может. Объект [[cozy.vmim|VirtualMachineInstanceMigration]] не разрешён ни уровню \`admin\`, ни уровню \`super-admin\` тенанта, потому что узлы — общий ресурс всех клиентов, и переносом распоряжается платформенная команда:`,
-      `You saw [[cozy.live-migration|live migration]] in the course Cozystack for Application Teams ([lesson «Changing a machine and reaching it»](${c1Link('vm-changes')})): KubeVirt starts a new virt-launcher pod on another node, copies the machine’s memory into it and switches the machine over. A customer cannot order a move itself. The [[cozy.vmim|VirtualMachineInstanceMigration]] object is allowed neither to the tenant’s \`admin\` level nor to \`super-admin\`, because nodes are a resource shared by all customers, and the platform team decides on moves:`,
+      `[[cozy.live-migration|Живую миграцию]] вы видели в курсе «Cozystack для команд приложений» ([урок «Изменения машины и её доступность»](${c1Link('vm-changes')})): KubeVirt запускает на другом узле новый под virt-launcher, копирует в него память машины и переключает её туда. Клиент сам заказать перенос не может. Объект [[cozy.vmim|VirtualMachineInstanceMigration]] не разрешён ни уровню \`admin\`, ни уровню \`super-admin\` тенанта, потому что узлы — общий ресурс всех клиентов, и переносом распоряжается платформенная команда. На эталонной платформе «Веллум» назывался \`c2rec\`, а Nordline — \`acme\`, поэтому в выводах пространство имён клиента называется \`tenant-c2rec-acme\`:`,
+      `You saw [[cozy.live-migration|live migration]] in the course Cozystack for Application Teams ([lesson «Changing a machine and reaching it»](${c1Link('vm-changes')})): KubeVirt starts a new virt-launcher pod on another node, copies the machine’s memory into it and switches the machine over. A customer cannot order a move itself. The [[cozy.vmim|VirtualMachineInstanceMigration]] object is allowed neither to the tenant’s \`admin\` level nor to \`super-admin\`, because nodes are a resource shared by all customers, and the platform team decides on moves. On the reference platform Vellum was called \`c2rec\` and Nordline \`acme\`, so in the outputs the customer’s namespace is called \`tenant-c2rec-acme\`:`,
     ),
     figure('who-out', WHO),
     quiz('check-who', 'cozy.q.c2-mig-who'),
     text(
       'before',
-      'Перед переносом оператор проверяет две вещи. Столбец LIVE-MIGRATABLE и условие `LiveMigratable=True` говорят, что машину можно перенести, а `evictionStrategy=LiveMigrateIfPossible` показывает стратегию, которую платформа задаёт всем машинам. Машина `legacy` работала на `ws3` с адресом `10.244.7.104`:',
-      'Before a move the operator checks two things. The LIVE-MIGRATABLE column and the condition `LiveMigratable=True` say that the machine can be moved, and `evictionStrategy=LiveMigrateIfPossible` shows the strategy the platform gives every machine. The machine `legacy` ran on `ws3` with the address `10.244.7.104`:',
+      'Перед переносом оператор проверяет две вещи. Столбец LIVE-MIGRATABLE и условие `LiveMigratable=True` говорят, что машину можно перенести, а `evictionStrategy=LiveMigrateIfPossible` показывает стратегию, которую платформа задаёт машинам приложения VMInstance. Машина `legacy` работала на `ws3` с адресом `10.244.7.104`:',
+      'Before a move the operator checks two things. The LIVE-MIGRATABLE column and the condition `LiveMigratable=True` say that the machine can be moved, and `evictionStrategy=LiveMigrateIfPossible` shows the strategy the platform gives the machines of the VMInstance application. The machine `legacy` ran on `ws3` with the address `10.244.7.104`:',
     ),
     figure('before-out', BEFORE),
     text(
@@ -137,6 +147,7 @@ export const vmMigration: Lesson = {
       'The result of the move is recorded on the machine itself in `status.migrationState`: the source and target nodes, the start and end of the copy and the mode. The `PreCopy` mode means that the memory was copied while the machine ran, and the switch to the new node took the last moments. Copying a small machine took two seconds, and the address stayed the same, so the customer may not have noticed the move at all:',
     ),
     figure('after-out', AFTER),
+    quiz('check-state', 'cozy.q.c2-mig-state'),
     text(
       'events',
       'События машины рассказывают ту же историю шаг за шагом: цель подготовлена и слушает порт, машина переезжает, машина переехала на `ws1`, старый под удаляется. Среди них два предупреждения `SyncFailed`, первое о том, что связь с новым подом ещё не установлена, второе о том, что связь со старым закрывается. Они входят в обычную передачу машины между подами и о сбое не говорят:',

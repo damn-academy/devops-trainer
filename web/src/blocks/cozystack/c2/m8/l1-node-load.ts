@@ -7,7 +7,12 @@
 // stand-luks-2026-12-24/05-drain-quota-migration.txt:133, :186, :206.
 // N-1: packages/system/monitoring-agents/alerts/kubernetes-resources.yaml
 // (KubeMemoryOvercommit, KubeCPUOvercommit). Scheduling by requests: the
-// Kubernetes documentation.
+// Kubernetes documentation. The panels «% Actual CPU Usage» of
+// dashboards/main/capacity-planning.json and «Storage Pools», «Space Usage» of
+// dashboards/storage/linstor.json; the class replicated places three copies
+// (autoPlace "3", docs v1.8 install/cozystack/platform.md:437–462). The N-1
+// sum is necessary, not sufficient: every pod has to fit on one node (the
+// scheduler places whole pods), and pods on local volumes do not move.
 
 import { bi } from '../../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../../core/types';
@@ -24,6 +29,16 @@ export const NODE_LOAD_QUIZ: QuizItem[] = [
       [bi('Поместится всегда, потому что память узлов на платформе перепродаётся', 'It always fits, because the nodes’ memory is overcommitted on the platform'), bi('Память платформа не перепродаёт: запрос памяти равен лимиту, и скедулер не поставит под, если его запрос не помещается.', 'The platform does not overcommit memory: a memory request equals its limit, and the scheduler does not place a pod whose request does not fit.')],
     ),
     ['cozy.node-allocation'],
+  ),
+  mcq(
+    'cozy.q.c2-m8-load-ratio',
+    bi('Клиент заказал машину `u1.xlarge` с четырьмя процессорами и 16\u00a0ГиБ памяти. Сколько она резервирует на узле по запросам?', 'A customer ordered a `u1.xlarge` machine with four CPUs and 16 GiB of memory. How much does it reserve on a node by requests?'),
+    options(
+      [bi('400m процессора и все 16\u00a0ГиБ памяти', '400m of CPU and all 16 GiB of memory'), bi('Запрос процессора в 10\u00a0раз меньше лимита по `cpuAllocationRatio: 10`, а запрос памяти равен лимиту по `memoryAllocationRatio: 1`. Поэтому процессор узлов перепродаётся, а память нет.', 'The CPU request is ten times smaller than the limit by `cpuAllocationRatio: 10`, and the memory request equals the limit by `memoryAllocationRatio: 1`. That is why the nodes’ CPU is overcommitted and memory is not.')],
+      [bi('4\u00a0процессора и 16\u00a0ГиБ памяти, столько же, сколько заказано', '4 CPUs and 16 GiB of memory, as much as ordered'), bi('Так было бы без коэффициентов, а платформа делит запрос процессора на `cpuAllocationRatio`.', 'That would be so without the ratios, while the platform divides the CPU request by `cpuAllocationRatio`.')],
+      [bi('400m процессора и 1,6\u00a0ГиБ памяти', '400m of CPU and 1.6 GiB of memory'), bi('Коэффициент памяти равен единице, поэтому запрос памяти не уменьшается.', 'The memory ratio is one, so the memory request is not reduced.')],
+    ),
+    ['cozy.allocation-ratio', 'cozy.node-allocation'],
   ),
   mcq(
     'cozy.q.c2-m8-load-n1',
@@ -102,9 +117,10 @@ export const nodeLoad: Lesson = {
     figure('ratios-out', RATIOS),
     text(
       'ratios-read',
-      'Запрос процессора в 10\u00a0раз меньше лимита, а запрос памяти равен лимиту. Поэтому машина `u1.xlarge` с четырьмя процессорами резервирует на узле 400m процессора и все свои 16\u00a0ГиБ памяти. Процессор узлов перепродаётся в десять раз: клиенты могут заказать в сумме вдесятеро больше процессоров, чем есть, и это работает, пока они не нагружают машины одновременно. Память не перепродаётся, и её на платформе почти всегда не хватает раньше процессора.',
-      'The CPU request is ten times smaller than the limit, and the memory request equals the limit. So a `u1.xlarge` machine with four CPUs reserves 400m of CPU and all of its 16 GiB of memory on a node. The nodes’ CPU is overcommitted tenfold: customers can order ten times more CPUs in total than there are, and this works as long as they do not load their machines all at once. Memory is not overcommitted, and on the platform it almost always runs out before CPU.',
+      'Запрос процессора в 10\u00a0раз меньше лимита, а запрос памяти равен лимиту. Поэтому машина `u1.xlarge` с четырьмя процессорами резервирует на узле 400m процессора и все свои 16\u00a0ГиБ памяти. Процессор узлов перепродаётся в десять раз: клиенты могут заказать в сумме вдесятеро больше процессоров, чем есть, и это работает, пока они не нагружают машины одновременно. Поэтому по процессору смотрят не только запросы, но и фактическую загрузку узлов на графике «% Actual CPU Usage» панели `main/capacity-planning`: когда она подходит к ёмкости, машины клиентов замедляются задолго до того, как кончатся запросы. Память не перепродаётся, и её на платформе почти всегда не хватает раньше процессора.',
+      'The CPU request is ten times smaller than the limit, and the memory request equals the limit. So a `u1.xlarge` machine with four CPUs reserves 400m of CPU and all of its 16 GiB of memory on a node. The nodes’ CPU is overcommitted tenfold: customers can order ten times more CPUs in total than there are, and this works as long as they do not load their machines all at once. So for CPU the team watches not only requests but also the actual load of the nodes on the «% Actual CPU Usage» graph of the `main/capacity-planning` dashboard: when it nears the capacity, customers’ machines slow down long before the requests run out. Memory is not overcommitted, and on the platform it almost always runs out before CPU.',
     ),
+    quiz('check-ratio', 'cozy.q.c2-m8-load-ratio'),
     text(
       'nodes',
       'Занятость узлов по запросам и лимитам показывает `kubectl describe nodes`, а для всей платформы — панель `main/capacity-planning`. Вот строки памяти двух узлов стенда Cozystack 1.8.0, где работали машины клиентов:',
@@ -119,8 +135,8 @@ export const nodeLoad: Lesson = {
     quiz('check-limits', 'cozy.q.c2-m8-load-limits'),
     text(
       'n1',
-      'Узлы платформы иногда освобождают: администратор обновляет на них систему, меняет диск или узел выходит из строя. Тогда его поды должны поместиться на остальных узлах, и для одинаковых узлов это значит, что сумма запросов не должна превышать ёмкость всех узлов без одного. Это и есть [[cozy.n-minus-one|запас на один узел]]. Правила `KubeMemoryOvercommit` и `KubeCPUOvercommit` платформы сравнивают сумму запросов с ёмкостью узлов за вычетом самого большого и срабатывают, когда запас исчерпан.',
-      'The platform’s nodes are freed from time to time: the administrator updates their system, replaces a disk, or a node fails. Then its pods have to fit on the other nodes, and for nodes of the same size this means the sum of requests must not exceed the capacity of all nodes but one. This is the [[cozy.n-minus-one|room for one node]]. The platform’s `KubeMemoryOvercommit` and `KubeCPUOvercommit` rules compare the sum of requests with the capacity of the nodes minus the largest one and fire when the room is used up.',
+      'Узлы платформы иногда освобождают: администратор обновляет на них систему, меняет диск или узел выходит из строя. Тогда его поды должны поместиться на остальных узлах, и для одинаковых узлов это значит, что сумма запросов не должна превышать ёмкость всех узлов без одного. Это и есть [[cozy.n-minus-one|запас на один узел]]. Правила `KubeMemoryOvercommit` и `KubeCPUOvercommit` платформы сравнивают сумму запросов с ёмкостью узлов за вычетом самого большого и срабатывают, когда запас исчерпан. Сравнение сумм — необходимое условие, но не достаточное, и это упрощение стоит помнить. Скедулер ставит под целиком на один узел, поэтому самый большой под должен поместиться в свободную часть хотя бы одного из оставшихся узлов: машина `u1.2xlarge` на 32\u00a0ГиБ может не найти узла и при соблюдённой сумме. Поды с томами в классе `local` вообще не переезжают и вернутся только вместе со своим узлом, поэтому их из такого расчёта вычитают.',
+      'The platform’s nodes are freed from time to time: the administrator updates their system, replaces a disk, or a node fails. Then its pods have to fit on the other nodes, and for nodes of the same size this means the sum of requests must not exceed the capacity of all nodes but one. This is the [[cozy.n-minus-one|room for one node]]. The platform’s `KubeMemoryOvercommit` and `KubeCPUOvercommit` rules compare the sum of requests with the capacity of the nodes minus the largest one and fire when the room is used up. Comparing sums is a necessary condition but not a sufficient one, and this simplification is worth remembering. The scheduler places a whole pod on one node, so the largest pod has to fit into the free part of at least one of the remaining nodes: a `u1.2xlarge` machine of 32 GiB may find no node even when the sum holds. Pods with volumes in the `local` class do not move at all and come back only with their node, so they are left out of this sum.',
     ),
     quiz('check-n1', 'cozy.q.c2-m8-load-n1'),
     text(
@@ -131,8 +147,8 @@ export const nodeLoad: Lesson = {
     figure('headroom-out', MIGRATION),
     text(
       'headroom-read',
-      'Под машины с гостевой памятью 2\u00a0ГиБ просит 2316Mi, а во время переноса тенант занимал вдвое больше, 4632Mi. Поэтому [[cozy.migration-headroom|место под миграцию]] — это свободная часть квоты размером с под самой большой машины клиента. Квоту, которую клиент заполнил машинами доверху, при обслуживании узла приходится временно увеличивать, как вы делали в модуле о машинах клиентов, и об этом лучше договориться при заказе.',
-      'The pod of a machine with 2 GiB of guest memory asks 2316Mi, and during the move the tenant took twice as much, 4632Mi. So [[cozy.migration-headroom|migration headroom]] is a free part of the quota the size of the customer’s largest machine pod. A quota the customer filled to the brim with machines has to be raised for a while during node maintenance, as you did in the module on customers’ machines, and this is better agreed when the order is placed.',
+      'Под машины с гостевой памятью 2\u00a0ГиБ просит 2316Mi, а во время переноса тенант занимал вдвое больше, 4632Mi. Поэтому [[cozy.migration-headroom|место под миграцию]] — это свободная часть квоты размером с под самой большой машины клиента. Квоту, которую клиент заполнил машинами доверху, при обслуживании узла приходится временно увеличивать, как вы сделаете в модуле о машинах клиентов, и об этом лучше договориться при заказе. Кроме процессора и памяти заявка клиента занимает место в пулах хранения LINSTOR: том в классе `replicated` хранит три копии, поэтому диск машины на 50\u00a0ГиБ занимает 150\u00a0ГиБ пулов узлов. Свободное место пулов показывают графики «Storage Pools» и «Space Usage» панели `storage/linstor`, и заявку с дисками сверяют и с ними.',
+      'The pod of a machine with 2 GiB of guest memory asks 2316Mi, and during the move the tenant took twice as much, 4632Mi. So [[cozy.migration-headroom|migration headroom]] is a free part of the quota the size of the customer’s largest machine pod. A quota the customer filled to the brim with machines has to be raised for a while during node maintenance, as you will in the module on customers’ machines, and this is better agreed when the order is placed. Besides CPU and memory, a customer’s order takes room in the LINSTOR storage pools: a volume in the `replicated` class keeps three copies, so a 50 GiB machine disk takes 150 GiB of the nodes’ pools. The free room of the pools is shown by the «Storage Pools» and «Space Usage» graphs of the `storage/linstor` dashboard, and an order with disks is checked against them too.',
     ),
     quiz('check-quota', 'cozy.q.c2-m8-load-quota'),
     summary(

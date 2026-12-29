@@ -43,3 +43,13 @@ it('asks for the minor version in the fill-in item', () => {
   const fill = M9_QUIZ.find((q) => q.id === 'cozy.q.c2-m9f-fill');
   expect(fill && 'answers' in fill && fill.answers).toEqual(['v1.35']);
 });
+
+it('teaches one minor version per step, the three-minor lag and the drain held by a PDB (r03 ЭКС/28–30)', () => {
+  const all = JSON.stringify(M9_LESSONS) + JSON.stringify(M9_CONCEPTS) + JSON.stringify(M9_QUIZ);
+  expect(all).not.toMatch(/младш/);
+  const l = M9_LESSONS.find((x) => x.id.endsWith('.versions-upgrades'))!;
+  const body = (id: string) => { const s = l.sections.find((x) => x.id === id); return s && s.kind === 'text' ? s.body.ru : ''; };
+  expect(body('cp')).toContain('на одну минорную версию за шаг');
+  expect(body('order')).toContain('не больше чем на три минорные версии');
+  expect(body('roll-room')).toContain('nodeDrainTimeout');
+});

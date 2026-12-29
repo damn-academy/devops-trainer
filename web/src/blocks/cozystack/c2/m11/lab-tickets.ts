@@ -24,6 +24,8 @@ export const labTickets: Lesson = {
   introduces: [],
   uses: ['cozy.ticket-triage', 'cozy.escalation', 'cozy.quota-pool', 'cozy.access-level', 'cozy.restore-target', 'cozy.pool-version-check', 'cozy.bundles'],
   tier: 'core',
+  // Longer than an ordinary lesson by design: ten tickets in one queue on one prepared platform; splitting the queue
+  // would prepare that platform twice (review round 29.12.2026, МЕТ-7/1).
   minutes: 120,
   verifiedVersion: VERIFIED,
   sources: src([S.quotaCheck, S.restoreJobTypes, S.planController, OPS.nodesHelpers, OPS.kubeovnAlerts, OPS.googleSre]),
@@ -49,8 +51,8 @@ export const labTickets: Lesson = {
       ),
       text(
         'saw-next',
-        'Оповещение о сети OVN засчитывалось только эскалацией. Попытка разобраться с сетью узла силами оператора платформы не закрывала его, потому что эта часть принадлежит администратору серверов, а от оператора ему нужна запись проверенного.',
-        'The OVN network alert counted only as an escalation. An attempt to deal with the node’s network as the platform operator did not close it, because that part belongs to the server administrator, who needs a record of what was checked from the operator.',
+        'Оповещение о сети OVN засчитывалось только эскалацией. Попытка починить базы OVN силами оператора не закрывала его, потому что пакет Kube-OVN сопровождает администратор платформы, а от оператора ему нужна запись проверенного, где назван узел за адресом из оповещения.',
+        'The OVN network alert counted only as an escalation. An attempt to repair the OVN databases as the operator did not close it, because the platform administrator runs the Kube-OVN package and needs from the operator a record of what was checked, naming the node behind the address in the alert.',
         'review',
       ),
     ),

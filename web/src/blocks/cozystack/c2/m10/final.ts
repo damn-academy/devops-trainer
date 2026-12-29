@@ -1,7 +1,8 @@
 // Module 10, the final lesson: a recap and the module test. Outputs are those
 // of stand-c2-2026-12-24/05 and stand-luks-2026-12-24/05-drain-quota-migration.txt;
 // the machine that cannot move follows the KubeVirt v1.9.0 code
-// (pod-eviction-admitter.go:152–162).
+// (pod-eviction-admitter.go:152–162); a machine on a node-bound `local` volume
+// stays down until the node returns (docs v1.8 operations/cluster/upgrade-to-v1.7.md:216).
 
 import { bi } from '../../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../../core/types';
@@ -87,7 +88,7 @@ spec:
     options: [
       { id: 'team', text: bi('переносить машины клиентов может только платформенная команда', 'only the platform team can move customers’ machines'), correct: true, why: bi('Ни `admin`, ни `super-admin` тенанта не может создать объект миграции.', 'Neither `admin` nor `super-admin` of a tenant can create a migration object.') },
       { id: 'room', text: bi('для переноса в квоте клиента нужно место на целый под машины', 'a move needs room for a whole machine pod in the customer’s quota'), correct: true, why: bi('Под назначения просит столько же, сколько исходный, и оба работают одновременно.', 'The target pod requests as much as the source pod, and both run at once.') },
-      { id: 'rwo', text: bi('машина с диском в классе `local` при освобождении узла перезапускается', 'a machine with a disk in the `local` class restarts when its node is freed'), correct: true, why: bi('Она не может переехать, и стратегия `LiveMigrateIfPossible` её выселяет.', 'It cannot move, and the `LiveMigrateIfPossible` strategy evicts it.') },
+      { id: 'rwo', text: bi('машина с диском в классе `local` не работает, пока освобождённый узел не вернётся', 'a machine with a disk in the `local` class is down until its freed node returns'), correct: true, why: bi('Класс `local` хранит том на диске одного узла и не разрешает подключать его с других, поэтому под машины не встанет на другой узел.', 'The `local` class keeps the volume on one node’s disk and does not allow attaching it from others, so the machine’s pod cannot start on another node.') },
       { id: 'pdb', text: bi('у каждой машины есть PodDisruptionBudget', 'every machine has a PodDisruptionBudget'), why: bi('У машин на платформе PodDisruptionBudget нет.', 'Machines on the platform have no PodDisruptionBudget.') },
       { id: 'syncfailed', text: bi('предупреждение `SyncFailed` при переносе означает сбой', 'a `SyncFailed` warning during a move means a failure'), why: bi('Два таких предупреждения входят в обычную передачу машины между подами.', 'Two such warnings belong to the normal handover of a machine between pods.') },
     ],
@@ -119,15 +120,15 @@ export const m10Final: Lesson = {
   sections: [
     text(
       'recap',
-      'В этом модуле вы работали с машинами клиентов. Переносит их платформенная команда объектом VirtualMachineInstanceMigration, а результат читает в `migrationState`. При освобождении узла вебхук выселения KubeVirt превращает выселение переносимой машины в перенос, и если перенос не идёт, причину показывают объект миграции и события, например нехватка квоты на под назначения. Машина, которая переехать не может, выселяется и перезапускается на другом узле, а предпочтение машины задаёт настройки под её гостевую систему.',
-      'In this module you worked with customers’ machines. The platform team moves them with a VirtualMachineInstanceMigration object and reads the result in `migrationState`. While a node is freed, the KubeVirt eviction webhook turns the eviction of a movable machine into a move, and if the move does not go, the cause is shown by the migration object and the events, such as a lack of quota for the target pod. A machine that cannot move is evicted and restarted on another node, and a machine’s preference sets the settings for its guest system.',
+      'В этом модуле вы работали с машинами клиентов. Переносит их платформенная команда объектом VirtualMachineInstanceMigration, а результат читает в `migrationState`. При освобождении узла вебхук выселения KubeVirt превращает выселение переносимой машины в перенос, и если перенос не идёт, причину показывают объект миграции и события, например нехватка квоты на под назначения. Машина, которая переехать не может, выселяется и запускается снова, а с томом в классе `local` ждёт возвращения узла; drain держат и бюджеты первичных экземпляров баз. Предпочтение машины задаёт настройки под её гостевую систему.',
+      'In this module you worked with customers’ machines. The platform team moves them with a VirtualMachineInstanceMigration object and reads the result in `migrationState`. While a node is freed, the KubeVirt eviction webhook turns the eviction of a movable machine into a move, and if the move does not go, the cause is shown by the migration object and the events, such as a lack of quota for the target pod. A machine that cannot move is evicted and started again, and with a volume in the `local` class it waits for the node to return; the budgets of database primaries hold the drain too. A machine’s preference sets the settings for its guest system.',
       'review',
     ),
     moduleQuiz(10, M10_FINAL_QUIZ.map((q) => q.id)),
     text(
       'transfer',
-      'Прежде чем идти дальше, посмотрите на машины своей платформы. Сколько из них не может переехать, и знают ли их владельцы, что машина перезапустится при обслуживании узла? Хватит ли клиентам квоты на под назначения? В следующем модуле вы соберёте всё пройденное в метод разбора обращений клиентов.',
-      'Before you go on, look at the machines of your own platform. How many of them cannot move, and do their owners know the machine will restart during node maintenance? Do customers have enough quota for the target pod? In the next module you will gather everything covered so far into a method for working customers’ tickets.',
+      'Прежде чем идти дальше, посмотрите на машины своей платформы. Сколько из них не может переехать, и знают ли их владельцы, что машина перезапустится или, с томом в классе `local`, простоит всё обслуживание узла? Хватит ли клиентам квоты на под назначения? В следующем модуле вы соберёте всё пройденное в метод разбора обращений клиентов.',
+      'Before you go on, look at the machines of your own platform. How many of them cannot move, and do their owners know the machine will restart, or, with a volume in the `local` class, stay down for the whole node maintenance? Do customers have enough quota for the target pod? In the next module you will gather everything covered so far into a method for working customers’ tickets.',
       'review',
     ),
   ],

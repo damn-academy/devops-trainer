@@ -1,7 +1,11 @@
 // Module 7, the final lesson: a recap and the module test. Outputs and rule
 // texts: stand-c2-2026-12-24/11-platform-alerts.txt; packages/system/
 // monitoring-agents/alerts/ and values.yaml; packages/extra/monitoring/
-// values.yaml of v1.8.0.
+// values.yaml of v1.8.0. NIGHT: the HelmReleases that depend on
+// cozy-keycloak/keycloak directly are keycloak-configure, keycloak-operator
+// and application-definition-crd (stand-c2-2026-12-24/06-package-dependencies.txt:99–106);
+// the traces question follows packages/apps/tenant/values.yaml:16–17 and
+// packages/extra/monitoring/values.yaml:127–131.
 
 import { bi } from '../../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../../core/types';
@@ -15,8 +19,8 @@ const NIGHT = `    209 HelmReleaseSuspended	warning	firing
       1 Watchdog	major	firing
 # new since 03:00 UTC
 03:12:00  HelmReleaseNotReady  major  cozy-keycloak/keycloak
-03:15:04  HelmReleaseNotReady  major  cozy-system/application-definition-crd
-03:16:12  HelmReleaseNotReady  major  cozy-system/cozystack-controller`;
+03:15:04  HelmReleaseNotReady  major  cozy-keycloak/keycloak-configure
+03:16:12  HelmReleaseNotReady  major  cozy-system/application-definition-crd`;
 
 export const M7_FINAL_QUIZ: QuizItem[] = [
   {
@@ -68,7 +72,7 @@ export const M7_FINAL_QUIZ: QuizItem[] = [
     prompt: bi('Сопоставьте вопрос оператора с местом платформы, где на него отвечают.', 'Match each question of the operator with the place in the platform that answers it.'),
     pairs: [
       { id: 'logs', left: bi('почему HelmRelease не установился', 'why a HelmRelease failed to install'), right: bi('журнал `helm-controller` в VictoriaLogs `tenant-root`', 'the `helm-controller` log in VictoriaLogs of `tenant-root`') },
-      { id: 'rules', left: bi('какие правила оповещения поставляет платформа', 'which alert rules the platform ships'), right: bi('объекты VMRule в `cozy-monitoring`', 'the VMRule objects in `cozy-monitoring`') },
+      { id: 'rules', left: bi('какие правила оповещения поставляет платформа', 'which alert rules the platform ships'), right: bi('объекты VMRule, в основном в `cozy-monitoring` (`kubectl get vmrules -A`)', 'the VMRule objects, mostly in `cozy-monitoring` (`kubectl get vmrules -A`)') },
       { id: 'dash', left: bi('хватает ли узлам памяти', 'whether the nodes have enough memory'), right: bi('панель `main/capacity-planning`', 'the `main/capacity-planning` dashboard') },
       { id: 'chan', left: bi('куда уходят оповещения платформы', 'where the platform’s alerts go'), right: bi('раздел `alerta.alerts` приложения Monitoring', 'the `alerta.alerts` section of the Monitoring application') },
     ],
@@ -97,10 +101,20 @@ export const M7_FINAL_QUIZ: QuizItem[] = [
       { id: 'for', text: bi('правило `HelmReleaseNotReady` срабатывает через пять минут, хотя его описание говорит о пятнадцати', 'the `HelmReleaseNotReady` rule fires after five minutes, although its description speaks of fifteen'), correct: true, why: bi('У правила `for: 5m`, а текст описания с ним расходится.', 'The rule has `for: 5m`, and its description text disagrees with it.') },
       { id: 'drop', text: bi('без мониторинга корневого тенанта журналы платформы теряются', 'without the root tenant’s monitoring the platform’s logs are lost'), correct: true, why: bi('Адрес `vlinsert-generic`, куда пишет fluent-bit, тогда никуда не ведёт.', 'The `vlinsert-generic` address fluent-bit writes to then leads nowhere.') },
       { id: 'suspended', text: bi('`HelmReleaseSuspended` означает, что приложение клиента не работает', '`HelmReleaseSuspended` means the customer’s application is down'), why: bi('Приостановленный HelmRelease Flux перестаёт сводить, а приложение продолжает работать.', 'Flux simply does not reconcile a suspended HelmRelease, while the application keeps running.') },
-      { id: 'watchdog', text: bi('`Watchdog` горит, когда мониторинг сломан', '`Watchdog` fires when monitoring is broken'), why: bi('Он горит всегда, а тревожно как раз его исчезновение.', 'It always fires, and its disappearance is what is alarming.') },
+      { id: 'watchdog', text: bi('`Watchdog` горит, когда мониторинг сломан', '`Watchdog` fires when monitoring is broken'), why: bi('Он горит всегда как сердцебиение, а тревожное оповещение Alerta создаёт, когда сердцебиение пропадает дольше чем на пять минут.', 'It always fires as a heartbeat, and Alerta raises the alarm when the heartbeat is missing for longer than five minutes.') },
     ],
     concepts: ['cozy.infra-dashboards', 'cozy.vmrule', 'cozy.platform-logs', 'cozy.alert-background'],
   },
+  mcq(
+    'cozy.q.c2-m7f-traces',
+    bi('Nordline попросил собирать трассы его приложений в общем хранилище платформы. Оператор включил у тенанта Nordline `tracingCentral`, и после этого Monitoring Nordline перестал устанавливаться. Что проверить первым?', 'Nordline asked to gather its applications’ traces in the platform’s shared store. The operator turned on `tracingCentral` for Nordline’s tenant, and after that Nordline’s Monitoring stopped installing. What do you check first?'),
+    options(
+      [bi('Monitoring тенанта `tenant-root`: включено ли в нём `tracingCentralHost` и есть ли хранилище `generic` в режиме `cluster`', 'The Monitoring of the tenant `tenant-root`: whether it has `tracingCentralHost` on and a store `generic` in `cluster` mode'), bi('Общее хранилище трасс находится в корневом тенанте, и пока корень его не принимает, шаблоны Monitoring клиента отказываются отрисоваться.', 'The shared trace store lives in the root tenant, and until the root accepts it, the templates of the customer’s Monitoring refuse to render.')],
+      [bi('Сервис `otel-traces` в пространстве имён Nordline', 'The service `otel-traces` in Nordline’s namespace'), bi('Сервис сборщика появится, когда Monitoring установится, а установку останавливает проверка настроек корня.', 'The collector’s service appears once Monitoring installs, and the installation is stopped by the check of the root’s settings.')],
+      [bi('Права приложений Nordline на запись в VictoriaTraces', 'The rights of Nordline’s applications to write to VictoriaTraces'), bi('Приложения пишут в сборщик своего тенанта, а сбой установки говорит о настройке, а не о правах приложений.', 'Applications write to their tenant’s collector, and an installation failure points to a setting, not to the applications’ rights.')],
+    ),
+    ['cozy.platform-logs'],
+  ),
 ];
 
 export const m7Final: Lesson = {

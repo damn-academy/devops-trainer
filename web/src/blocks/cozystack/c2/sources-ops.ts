@@ -20,7 +20,7 @@ export const OPS = {
   nodesGroup: gh('The KubernetesNodes application: the MachineDeployment and its rollout', 'packages/apps/kubernetes-nodes/templates/nodegroup.yaml'),
   iaasBundle: gh('The platform package: the iaas bundle (gpu-operator, HAMi)', 'packages/core/platform/templates/bundles/iaas.yaml'),
   versionSkew: ext('Version Skew Policy — Kubernetes documentation', 'https://kubernetes.io/releases/version-skew-policy/'),
-  capiRollout: ext('MachineDeployment rolling update — Cluster API book', 'https://cluster-api.sigs.k8s.io/tasks/updating-machine-templates'),
+  capiRollout: ext('The MachineDeployment controller: replacing machines through new MachineSets — Cluster API book', 'https://cluster-api.sigs.k8s.io/developer/core/controllers/machine-deployment'),
   hami: ext('HAMi: heterogeneous AI computing virtualization middleware (CNCF Sandbox)', 'https://project-hami.io/docs/'),
   k8sDocs: ext('Managed Kubernetes — Cozystack documentation v1.8', 'https://cozystack.io/docs/v1.8/kubernetes/'),
   // Module 10: customers' virtual machines.
@@ -31,8 +31,10 @@ export const OPS = {
   preferences: gh('KubeVirt preferences of the platform', 'packages/system/kubevirt-instancetypes/templates/preferences.yaml'),
   evictionAdmitter: kv('The pod eviction admitter (virt-launcher-eviction-interceptor)', 'pkg/virt-api/webhooks/validating-webhook/admitters/pod-eviction-admitter.go'),
   migratableCondition: kv('virt-handler: the LiveMigratable condition', 'pkg/virt-handler/vm.go'),
-  kubevirtMigration: ext('Live migration — KubeVirt user guide', 'https://kubevirt.io/user-guide/compute/live_migration/'),
-  kubevirtEviction: ext('Node maintenance and eviction strategies — KubeVirt user guide', 'https://kubevirt.io/user-guide/cluster_admin/node_maintenance/'),
+  kubevirtMigration: ext('Live migration — KubeVirt user guide (describes the latest KubeVirt; the course is checked on v1.9.0)', 'https://kubevirt.io/user-guide/compute/live_migration/'),
+  kubevirtEviction: ext('Node maintenance and eviction strategies — KubeVirt user guide (describes the latest KubeVirt; the course is checked on v1.9.0)', 'https://kubevirt.io/user-guide/cluster_admin/node_maintenance/'),
+  upgradeDocs: ext('Upgrading to v1.7: drains stopped by PodDisruptionBudgets, LiveMigrateIfPossible — Cozystack documentation v1.8', 'https://cozystack.io/docs/v1.8/operations/cluster/upgrade-to-v1.7/'),
+  storageClasses: ext('The storage classes local and replicated — Cozystack documentation v1.8', 'https://cozystack.io/docs/v1.8/install/cozystack/platform/'),
   drain: ext('Safely drain a node — Kubernetes documentation', 'https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/'),
   commonInstancetypes: ext('KubeVirt common-instancetypes', 'https://github.com/kubevirt/common-instancetypes'),
   // Module 11: tickets.

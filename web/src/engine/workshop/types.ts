@@ -29,6 +29,8 @@ export interface WorkshopGoal<F extends GoalFacts> {
    * The hint then names the parts of the command without giving it away.
    */
   answer?: Text;
+  /** The label of the button that shows `answer`, when the answer is not a command («Show the whole command» otherwise). */
+  answerLabel?: Text;
   /** True once the goal is reached; a reached goal stays reached. */
   check(f: F): boolean;
   /**
