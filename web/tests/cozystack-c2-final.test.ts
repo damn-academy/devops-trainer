@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { C2_BLOCK, C2_EXAMS, C2_MODULES } from '../src/blocks/cozystack/c2';
-import { C2_EXAM, QUIZ_POOLS } from '../src/blocks/cozystack/c2/exam';
+import { C2_EXAM, EXAM_QUIZ, QUIZ_POOLS } from '../src/blocks/cozystack/c2/exam';
 import { FINAL_LESSONS, FINAL_QUIZ } from '../src/blocks/cozystack/c2/final';
 import { C2_LABS } from '../src/blocks/cozystack/c2/labs';
 import { LOGISTICS, NOTE_KEY, NOTE_SPEC, PEOPLE, capstoneLab, firstCopy, nightly, peopleChecked, peoplePlaced, treeBuilt } from '../src/blocks/cozystack/c2/labs/capstone';
@@ -17,7 +17,7 @@ import { filled, resetFields, submit } from '../src/blocks/cozystack/c2/labs/fie
 import type { Facts } from '../src/core/types';
 import type { CozyFacts } from '../src/engine/cozystack-kw/lab-types';
 import { lintExam, pickExplain, pickTasks, retakeSeed, scoreExam } from '../src/engine/quiz/exam';
-import { checkCourseModule } from './cozystack-c1-shape';
+import { FORBIDDEN, checkCourseModule } from './cozystack-c1-shape';
 import { C2_SHAPE } from './cozystack-c2-shape';
 import { lintRuStyle } from '../scripts/lint-ru-style.mjs';
 
@@ -138,6 +138,19 @@ describe('the course exam', () => {
       ...(/выпуск|(^|[^а-яё])молча|(^|[^а-яё])против([^а-яё]|$)/i.test(ru) ? [`forbidden form: ${ru.slice(0, 80)}`] : []),
       ...(/\d (ГиБ|процессор|мин)/.test(ru) ? [`no non-breaking space: ${ru.slice(0, 80)}`] : []),
     ]);
+    expect(findings).toEqual([]);
+  });
+
+  // The exam questions were not linted before the review of 29.12.2026; they are now, with the rules of the modules.
+  it('writes the exam questions in Russian without style findings', () => {
+    const texts = EXAM_QUIZ.flatMap((q) => [q.prompt.ru, ...('options' in q ? q.options.flatMap((o) => [typeof o.text === 'string' ? o.text : o.text.ru, o.why?.ru ?? '']) : [])]);
+    const findings = texts.flatMap((raw) => {
+      const ru = raw.replace(/```[\s\S]*?```/g, 'код');
+      return [
+        ...lintRuStyle(ru.replace(/`[^`]*`/g, 'код')).map((x: { rules: string[]; sentence: string }) => `[${x.rules.join(',')}] ${x.sentence}`),
+        ...FORBIDDEN.filter(([re]) => re.test(ru)).map(([, rule]) => `${rule}: ${ru.slice(0, 80)}`),
+      ];
+    });
     expect(findings).toEqual([]);
   });
 
