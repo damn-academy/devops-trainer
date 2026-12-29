@@ -42,14 +42,14 @@ const L = {
 
 const NARROW = 700;
 
-export function mountCozyLab(el: HTMLElement, props: { lab: string; mode?: 'lesson' | 'exam'; tasks?: string[] }, ctx: WidgetCtx, labs: Record<string, CozyLab>): Mounted {
+export function mountCozyLab(el: HTMLElement, props: { lab: string; mode?: 'lesson' | 'exam' }, ctx: WidgetCtx, labs: Record<string, CozyLab>): Mounted {
   clear(el);
   const lab = labs[props.lab];
   if (!lab) {
     el.append(h('p.err', {}, `${t(L.unknown)}: ${props.lab}`));
     return { dispose() {} };
   }
-  if (props.mode === 'exam' || ctx.exam) return mountExam(el, props.tasks ? drawnFiles(lab, props.tasks) : lab, ctx);
+  if (props.mode === 'exam' || ctx.exam) return mountExam(el, ctx.examTasks ? drawnFiles(lab, ctx.examTasks) : lab, ctx);
 
   const card = h('section.ckl-card', { 'aria-label': t(lab.title) });
   const doneLine = h('p.ckl-done', { role: 'status', hidden: true }, t(L.done));

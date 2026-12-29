@@ -688,7 +688,7 @@ export const DRILL_CRASHLOOP: Drill = {
           text: bi('Добавить переменную DATABASE_URL из Secret в манифест в Git, выложить через конвейер и проверить, что поды перешли в состояние Ready', 'Add DATABASE_URL from a Secret to the manifest in Git and release through the pipeline; check the pods are Ready'),
           tags: ['fix', 'verify'],
           rightFor: ['env'],
-          why: { env: bi('Причину устранили там, где хранится желаемое состояние, то есть в Git, а секрет не попал в репозиторий открытым текстом.', 'The cause is fixed where the desired state lives — in Git; the secret did not land in the repository as plain text.'), oom: bi('Переменные на месте, а процесс завершает ядро из-за нехватки памяти.', 'The variables are there: the kernel kills it for memory.') },
+          why: { env: bi('Причину устранили там, где хранится желаемое состояние, то есть в Git, а секрет не попал в репозиторий открытым текстом.', 'The cause is fixed where the desired state lives — in Git; the secret did not land in the repository as plain text.'), oom: bi('Переменные на месте, а ядро завершает процесс из-за нехватки памяти.', 'The variables are there: the kernel kills it for memory.') },
         },
         {
           id: 'mem-fix',

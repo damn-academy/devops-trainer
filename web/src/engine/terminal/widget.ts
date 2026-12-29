@@ -52,6 +52,17 @@ export function loadXterm() {
  * right mouse button.
  */
 export function bindClipboard(term: XTerm, o: { ctrlV?: boolean } = {}): void {
+  const key = clipboardKeys(term, o);
+  term.attachCustomKeyEventHandler((ev) => key(ev) ?? true);
+}
+
+/**
+ * The clipboard keys of bindClipboard as a function, for a terminal that has a key handler of its own:
+ * xterm keeps only the last handler attached, so the cloud lab's panes, which attach theirs after
+ * bindClipboard, lost copying, and Ctrl+Shift+C opened the developer tools (report of 29.12.2026).
+ * Returns false for a key it took, undefined for a key it leaves to the caller.
+ */
+export function clipboardKeys(term: Pick<XTerm, 'getSelection' | 'hasSelection' | 'clearSelection'>, o: { ctrlV?: boolean } = {}): (ev: KeyboardEvent) => false | undefined {
   const copy = () => {
     const text = term.getSelection();
     if (!text) return false;
@@ -60,8 +71,8 @@ export function bindClipboard(term: XTerm, o: { ctrlV?: boolean } = {}): void {
     else done();
     return true;
   };
-  term.attachCustomKeyEventHandler((ev) => {
-    if (ev.type !== 'keydown' || ev.metaKey || ev.altKey) return true;
+  return (ev) => {
+    if (ev.type !== 'keydown' || ev.metaKey || ev.altKey) return undefined;
     const key = ev.key.toLowerCase();
     if (ev.ctrlKey && ev.shiftKey && key === 'c') {
       ev.preventDefault();
@@ -81,8 +92,8 @@ export function bindClipboard(term: XTerm, o: { ctrlV?: boolean } = {}): void {
     // Leave the paste keys to the browser: its paste event reaches xterm's textarea.
     if (ev.ctrlKey && key === 'v' && (ev.shiftKey || o.ctrlV)) return false;
     if (ev.shiftKey && !ev.ctrlKey && key === 'insert') return false;
-    return true;
-  });
+    return undefined;
+  };
 }
 
 /** Terminal colours from the CSS tokens (styles/tokens.css, 08 §6.5). */

@@ -24,7 +24,7 @@ export interface Endpoint {
   headers?: Record<string, string>;
 }
 
-export type AiErrorCode = 'auth' | 'quota' | 'rate' | 'model' | 'bad-url' | 'cors' | 'local-down' | 'server' | 'empty' | 'aborted' | 'locked' | 'no-provider' | 'other';
+export type AiErrorCode = 'auth' | 'quota' | 'rate' | 'model' | 'bad-url' | 'cors' | 'local-down' | 'server' | 'empty' | 'thinking' | 'aborted' | 'locked' | 'no-provider' | 'other';
 
 export class AiError extends Error {
   constructor(
@@ -63,17 +63,40 @@ export class SseParser {
   }
 }
 
-/** Text deltas of one chat.completion.chunk payload; null at [DONE]. */
-export function deltaOf(payload: string): string | null {
+/** One chat.completion.chunk payload: the answer's text, the model's reasoning text (never shown) and why the answer ended. */
+export interface Chunk {
+  text: string;
+  reasoning: string;
+  finish?: string;
+}
+
+type ChoicePart = { content?: string | null; reasoning_content?: string | null; reasoning?: string | null };
+
+/** The parts of one chat.completion.chunk payload; null at [DONE]. */
+export function chunkOf(payload: string): Chunk | null {
   if (payload.trim() === '[DONE]') return null;
   try {
-    const j = JSON.parse(payload) as { choices?: { delta?: { content?: string | null }; message?: { content?: string } }[]; error?: { message?: string; code?: string | number } };
+    const j = JSON.parse(payload) as { choices?: { delta?: ChoicePart; message?: ChoicePart; finish_reason?: string | null }[]; error?: { message?: string; code?: string | number } };
     if (j.error) throw new AiError(classifyBody(String(j.error.code ?? ''), j.error.message ?? ''), j.error.message ?? '');
-    return j.choices?.[0]?.delta?.content ?? j.choices?.[0]?.message?.content ?? '';
+    const c = j.choices?.[0];
+    const part = c?.delta ?? c?.message;
+    // Reasoning models (llama.cpp, vLLM, DeepSeek) stream their thinking as reasoning_content or reasoning, apart from the answer.
+    return { text: part?.content ?? '', reasoning: part?.reasoning_content ?? part?.reasoning ?? '', ...(c?.finish_reason ? { finish: c.finish_reason } : {}) };
   } catch (e) {
     if (e instanceof AiError) throw e;
-    return '';
+    return { text: '', reasoning: '' };
   }
+}
+
+/** Text deltas of one chat.completion.chunk payload; null at [DONE]. */
+export function deltaOf(payload: string): string | null {
+  return chunkOf(payload)?.text ?? null;
+}
+
+/** What a stream said besides its text: how much the model reasoned and why it stopped. */
+export interface StreamMeta {
+  reasoningChars: number;
+  finish?: string;
 }
 
 function classifyBody(code: string, message: string): AiErrorCode {
@@ -131,7 +154,17 @@ function networkError(e: unknown, base: string, signal?: AbortSignal): AiError {
 export type Fetch = typeof fetch;
 
 /** Stream the answer: yields text deltas as they arrive. */
-export async function* streamChat(ep: Endpoint, req: ChatRequest, signal?: AbortSignal, f: Fetch = fetch): AsyncGenerator<string> {
+export async function* streamChat(ep: Endpoint, req: ChatRequest, signal?: AbortSignal, f: Fetch = fetch, meta?: StreamMeta): AsyncGenerator<string> {
+  const part = (p: string): string | null => {
+    if (ep.api === 'anthropic') return anthropicDelta(p);
+    const c = chunkOf(p);
+    if (!c) return null;
+    if (meta) {
+      meta.reasoningChars += c.reasoning.length;
+      if (c.finish) meta.finish = c.finish;
+    }
+    return c.text;
+  };
   const base = checkUrl(ep.baseUrl);
   let res: Response;
   try {
@@ -151,7 +184,7 @@ export async function* streamChat(ep: Endpoint, req: ChatRequest, signal?: Abort
   const type = res.headers.get('content-type') ?? '';
   if (!res.body || !type.includes('event-stream')) {
     // Some gateways ignore stream: true and answer with one JSON object.
-    const text = ep.api === 'anthropic' ? anthropicDelta(await res.text()) : deltaOf(await res.text());
+    const text = part(await res.text());
     if (text) yield text;
     return;
   }
@@ -163,7 +196,7 @@ export async function* streamChat(ep: Endpoint, req: ChatRequest, signal?: Abort
       const { done, value } = await reader.read();
       const payloads = done ? sse.flush() : sse.feed(dec.decode(value, { stream: true }));
       for (const p of payloads) {
-        const d = ep.api === 'anthropic' ? anthropicDelta(p) : deltaOf(p);
+        const d = part(p);
         if (d === null) return;
         if (d) yield d;
       }
@@ -206,6 +239,8 @@ export interface TestResult {
   /** More than one delta arrived: streaming really works. */
   streamed: boolean;
   text: string;
+  /** The model answered with its reasoning first: the short check ran out of tokens before the answer, which is fine. */
+  thinking?: boolean;
   error?: AiErrorCode;
   detail?: string;
 }
@@ -216,12 +251,16 @@ export async function testEndpoint(ep: Endpoint, f: Fetch = fetch, now: () => nu
   let firstMs: number | undefined;
   let parts = 0;
   let text = '';
+  const meta: StreamMeta = { reasoningChars: 0 };
   try {
-    for await (const d of streamChat(ep, { messages: [{ role: 'user', content: 'Reply with one word: ready' }], maxTokens: 8, temperature: 0 }, undefined, f)) {
+    for await (const d of streamChat(ep, { messages: [{ role: 'user', content: 'Reply with one word: ready' }], maxTokens: 8, temperature: 0 }, undefined, f, meta)) {
       firstMs ??= Math.round(now() - t0);
       parts++;
       text += d;
     }
+    // A reasoning model spends the eight tokens of the check on its thinking and stops with finish_reason "length"
+    // before any answer text (learner report of 29.12.2026, llama.cpp): it answered, so the connection works.
+    if (!text.trim() && meta.reasoningChars > 0) return { ok: true, ms: Math.round(now() - t0), firstMs, streamed: true, text: '', thinking: true };
     if (!text.trim()) return { ok: false, ms: Math.round(now() - t0), streamed: false, text, error: 'empty' };
     return { ok: true, ms: Math.round(now() - t0), firstMs, streamed: parts > 1, text: text.trim() };
   } catch (e) {

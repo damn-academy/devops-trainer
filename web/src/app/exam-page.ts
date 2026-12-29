@@ -142,7 +142,9 @@ function mountTabLab(exam: Exam, onFacts: (m: Record<string, Facts>) => void, ta
   const el = h('div.widget-host.ex2-tablab');
   let feedbackFacts: unknown = null;
   const unregisterFeedback = registerFeedbackSnapshot(el, () => ({ facts: feedbackFacts }));
-  const mounted = w.mount(el, { ...(inTab.props ?? {}), tasks }, { exam: true, level: 'experienced', complete() {}, record: (e) => store.record(e), openDoc: (r) => openDoc(r, { mode: 'exam', allowed: exam.allowedDocs, via: 'exam' }), reportFacts: facts => { feedbackFacts = facts; onFacts(facts); } });
+  // The props go to the widget as the exam wrote them: the drawn task ids travel in ctx.examTasks, because
+  // a lab's own `tasks` prop holds goals with checks, and replacing it with ids broke every in-tab lab (learner reports of 29.12.2026).
+  const mounted = w.mount(el, inTab.props ?? {}, { exam: true, examTasks: tasks, level: 'experienced', complete() {}, record: (e) => store.record(e), openDoc: (r) => openDoc(r, { mode: 'exam', allowed: exam.allowedDocs, via: 'exam' }), reportFacts: facts => { feedbackFacts = facts; onFacts(facts); } });
   return { el, mounted: { ...mounted, dispose() { unregisterFeedback(); mounted.dispose(); } } };
 }
 

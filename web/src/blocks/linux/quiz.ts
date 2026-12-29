@@ -364,7 +364,7 @@ export const QUIZ: QuizItem[] = [
     prompt: W('Сопоставьте каждый сигнал с тем, что с ним происходит.', 'Match each signal with what happens to it.'),
     pairs: [
       { id: 'term', left: 'TERM (kill PID)', right: W('просит процесс завершиться, и процесс может перехватить сигнал и проигнорировать его', 'asks the process to finish, and the process may catch the signal and ignore it') },
-      { id: 'kill', left: 'KILL (kill -9)', right: W('процесс завершает ядро, и перехватить сигнал нельзя', 'the kernel ends the process, and the signal cannot be caught') },
+      { id: 'kill', left: 'KILL (kill -9)', right: W('ядро сразу завершает процесс, и процесс не может перехватить этот сигнал', 'the kernel ends the process at once, and the process cannot catch this signal') },
       { id: 'int', left: 'INT (Ctrl+C)', right: W('прерывает процесс по нажатию Ctrl+C на клавиатуре', 'interrupts the process when Ctrl+C is pressed') },
       { id: 'tstp', left: 'TSTP (Ctrl+Z)', right: W('приостанавливает процесс, он переходит в состояние T, а команда fg продолжит его работу', 'pauses the process, which goes into state T, and fg resumes it') },
     ],
