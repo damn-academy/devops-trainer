@@ -196,6 +196,7 @@ export const L = {
   right: bi('Совпало', 'Right'),
   wrong: bi('Не совпало', 'Not quite'),
   skip: bi('Пропустить прогноз', 'Skip prediction'),
+  answerBelow: bi('Сначала ответьте на вопрос под этой панелью', 'Answer the question under this bar first'),
   cardWho: bi('Кто создаёт', 'Who creates it'),
   cardSee: bi('Как посмотреть', 'How to look at it'),
   close: bi('Закрыть карточку', 'Close the card'),
@@ -319,6 +320,9 @@ interface Pending {
   change?: Change;
 }
 
+/** One id per page load: a step kept in sessionStorage is restored only after a reload, never on a second mount in the same page. */
+const PAGE_LOAD = Math.random().toString(36).slice(2);
+
 export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: ExplainerCtx): Mounted {
   const p: Params = Object.fromEntries(scene.knobs.map((k) => [k.id, k.default]));
   for (const [k, v] of Object.entries(ctx.params ?? {})) p[k] = v;
@@ -335,8 +339,30 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
   let verdict: { ask: Ask; choice: string; right: string } | null = null;
   const asked = new Set<string>();
   const seen = new Set<number>([0]);
-  const firstCount = frames.length;
-  let complete = false;
+  /**
+   * The steps seen of each run (parameters and breaks): the model counts once every step of any
+   * one run was shown. Counting only the run with the default parameters left a learner who had
+   * tried the knobs first and then pressed «Проиграть» without the credit (persona Igor, round of
+   * module 9, 25.12.2026).
+   */
+  const runKey = () => JSON.stringify([Object.entries(p).sort(([x], [y]) => x.localeCompare(y)), [...broken].sort()]);
+  const firstRun = runKey();
+  const runs = new Map<string, Set<number>>([[firstRun, new Set([0])]]);
+  const runSeen = () => runs.get(runKey()) ?? runs.set(runKey(), new Set()).get(runKey())!;
+  /**
+   * Where the learner was in the first run, kept so a reload goes on from that step (round of module 9).
+   * Only a reload restores it: a model mounted again in the same page load (another lesson with the
+   * same model, a test) starts from step 1, as before.
+   */
+  const stepKey = `dx.step.${scene.id}.${JSON.stringify(ctx.params ?? {})}`;
+  const keptStep = (() => { try { return JSON.parse(sessionStorage.getItem(stepKey) ?? 'null') as { index: number; seen: number[]; load?: string } | null; } catch { return null; } })();
+  const restored = !!keptStep && keptStep.load !== PAGE_LOAD && keptStep.index > 0 && keptStep.index < frames.length;
+  if (restored) {
+    index = keptStep!.index;
+    for (const i of keptStep!.seen) if (i < frames.length) { seen.add(i); runs.get(firstRun)!.add(i); }
+  }
+  // A run seen to the end before the reload was counted then; it is not counted a second time.
+  let complete = restored && frames.every((_, i) => runs.get(firstRun)!.has(i));
   let narrow = false;
   let breaksOpen = !scene.breaksAfter;
   let foldOpen = false;
@@ -412,8 +438,11 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
 
   const markSeen = () => {
     seen.add(index);
+    const run = runSeen();
+    run.add(index);
+    if (runKey() === firstRun) { try { sessionStorage.setItem(stepKey, JSON.stringify({ index, seen: [...run], load: PAGE_LOAD })); } catch { /* storage may be off */ } }
     ctx.record({ kind: 'explainer.step', explainer: scene.id, step: index, total: frames.length });
-    if (!complete && [...Array(firstCount).keys()].every((i) => seen.has(i))) {
+    if (!complete && frames.every((_, i) => run.has(i))) {
       complete = true;
       ctx.record({ kind: 'explainer.done', explainer: scene.id });
       ctx.onComplete();
@@ -527,6 +556,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
       changes++;
     }
     seen.add(index);
+    runSeen().add(index);
   };
 
   const api: SceneApi = {
@@ -698,7 +728,33 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     // The line about the last change is hidden while a prediction is open: it describes the run before the question and would read as a hint.
     if (deltaText && !pending) wrapEl.append(h('p.dx-delta', { role: 'status' }, h('strong', {}, `${t(L.changed)}. `), ...inline(t(deltaText))));
 
-    // Prediction.
+    // Step bar: sticky above the drawing, with the caption of the frame.
+    const btn = (label: Bi, icon: string, on: () => void, dis: boolean, key: string) =>
+      h('button.btn.small', { type: 'button', 'aria-label': t(label), title: t(label), disabled: dis || !!pending, 'data-dx-key': key, onclick: on }, icon);
+    // On a phone the caption sticks with the buttons, folded to a few lines, so the learner sees the caption and the change on the drawing together.
+    if (capStep !== index) { capStep = index; capOpen = false; }
+    const capText = t(f.caption);
+    // Any scene folds a long caption on a phone: the sticky bar with a whole caption took a third of
+    // the screen (review round 23.12.2026, ДОС-5/1).
+    const foldable = narrow && capText.length > 150;
+    const caption = h(`p.dx-caption${foldable && !capOpen ? '.dx-caption-fold' : ''}${capOpen ? '.dx-caption-open' : ''}`, { 'aria-live': 'polite', id: `${scene.id}-cap` }, ...inline(capText));
+    const capBtn = foldable
+      ? h('button.btn.ghost.small.dx-cap-more', { type: 'button', 'aria-expanded': String(capOpen), 'aria-controls': `${scene.id}-cap`, 'data-dx-key': 'cap-more', onclick: () => { capOpen = !capOpen; render(); } }, t(capOpen ? L.capLess : L.capMore))
+      : null;
+    const bar = h(`div.dx-bar${compact ? '.dx-bar-compact' : ''}`, {},
+      h('div.dx-bar-btns', {},
+        btn(L.first, '⏮', () => { stopPlay(); go(0); }, index === 0, 'first'),
+        btn(L.back, '◀', () => { stopPlay(); go(index - 1); }, index === 0, 'back'),
+        h('button.btn.small.primary', { type: 'button', disabled: !!pending, title: pending ? t(L.answerBelow) : undefined, 'data-dx-key': 'play', onclick: () => (playing ? (stopPlay(), render()) : (index >= frames.length - 1 ? (go(0), schedule()) : schedule())) }, t(playing ? L.pause : L.play)),
+        btn(L.fwd, '▶', () => { stopPlay(); go(index + 1, true); }, index >= frames.length - 1, 'fwd'),
+        stage?.hasTime && scene.time ? (stage.relabel(), stage.controls) : null,
+        h('span.dx-count', {}, `${t(L.step)} ${index + 1} ${t(L.of)} ${frames.length}`)),
+      caption, capBtn);
+    wrapEl.append(bar);
+
+    // The prediction and its answer come right under the step bar: above it they were scrolled away
+    // under the stuck bar, and the run stopped with grey buttons and nothing on screen to say why
+    // (persona Natalya, round of module 8, 25.12.2026).
     if (pending) {
       const a = pending.ask;
       wrapEl.append(h('div.dx-ask', { role: 'group', 'aria-label': t(L.predict) },
@@ -717,29 +773,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
         h('p', {}, ...inline(t(ask.why)))));
     }
 
-    // Step bar: sticky above the drawing, with the caption of the frame.
-    const btn = (label: Bi, icon: string, on: () => void, dis: boolean, key: string) =>
-      h('button.btn.small', { type: 'button', 'aria-label': t(label), title: t(label), disabled: dis || !!pending, 'data-dx-key': key, onclick: on }, icon);
-    // On a phone the caption sticks with the buttons, folded to a few lines, so the learner sees the caption and the change on the drawing together.
-    if (capStep !== index) { capStep = index; capOpen = false; }
-    const capText = t(f.caption);
-    // Any scene folds a long caption on a phone: the sticky bar with a whole caption took a third of
-    // the screen (review round 23.12.2026, ДОС-5/1).
-    const foldable = narrow && capText.length > 150;
-    const caption = h(`p.dx-caption${foldable && !capOpen ? '.dx-caption-fold' : ''}${capOpen ? '.dx-caption-open' : ''}`, { 'aria-live': 'polite', id: `${scene.id}-cap` }, ...inline(capText));
-    const capBtn = foldable
-      ? h('button.btn.ghost.small.dx-cap-more', { type: 'button', 'aria-expanded': String(capOpen), 'aria-controls': `${scene.id}-cap`, 'data-dx-key': 'cap-more', onclick: () => { capOpen = !capOpen; render(); } }, t(capOpen ? L.capLess : L.capMore))
-      : null;
-    const bar = h(`div.dx-bar${compact ? '.dx-bar-compact' : ''}`, {},
-      h('div.dx-bar-btns', {},
-        btn(L.first, '⏮', () => { stopPlay(); go(0); }, index === 0, 'first'),
-        btn(L.back, '◀', () => { stopPlay(); go(index - 1); }, index === 0, 'back'),
-        h('button.btn.small.primary', { type: 'button', disabled: !!pending, 'data-dx-key': 'play', onclick: () => (playing ? (stopPlay(), render()) : (index >= frames.length - 1 ? (go(0), schedule()) : schedule())) }, t(playing ? L.pause : L.play)),
-        btn(L.fwd, '▶', () => { stopPlay(); go(index + 1, true); }, index >= frames.length - 1, 'fwd'),
-        stage?.hasTime && scene.time ? (stage.relabel(), stage.controls) : null,
-        h('span.dx-count', {}, `${t(L.step)} ${index + 1} ${t(L.of)} ${frames.length}`)),
-      caption, capBtn);
-    wrapEl.append(bar);
+
 
     // The drawing.
     const size = scene.size(narrow);
@@ -797,13 +831,31 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
       const stopAt = frames.findIndex((x) => x.stop);
       const outcome = scene.doneFor?.(frames, p)
         ?? (stopAt >= 0 ? { ok: false, text: L.doneStopped(stopAt + 1) } : { ok: true, text: scene.done ?? L.done });
-      wrapEl.append(h(`p.task-completion.${outcome.ok ? 'lab-ok' : 'lab-fail'}`, { role: 'status' }, ...inline(t(outcome.text))));
+      // Only on the last step: going back to step 2 under «Просмотр завершён» read as a run that is over (round of module 9).
+      if (index === frames.length - 1) wrapEl.append(h(`p.task-completion.${outcome.ok ? 'lab-ok' : 'lab-fail'}`, { role: 'status' }, ...inline(t(outcome.text))));
     }
 
     if (keep) (wrapEl.querySelector(`[data-dx-key="${keep}"]`) as HTMLElement | null)?.focus({ preventScroll: true });
     wrapEl.style.minHeight = '';
     if (Math.abs(window.scrollY - scrollY) > 1) window.scrollTo({ top: scrollY });
     markStuck();
+    revealAsk();
+  };
+
+  /** A new prediction is brought into view: under the bar when the bar is stuck, inside the window when it is below. */
+  let askShown: string | null = null;
+  const revealAsk = () => {
+    const box = wrapEl.querySelector<HTMLElement>('.dx-ask:not(.dx-verdict)');
+    const id = pending?.ask.id ?? null;
+    if (!box || !id || askShown === id) { if (!id) askShown = null; return; }
+    askShown = id;
+    const bar = wrapEl.querySelector<HTMLElement>('.dx-bar');
+    const at = parseFloat(bar ? getComputedStyle(bar).top : '0') || 0;
+    const stuck = bar && Math.abs(bar.getBoundingClientRect().top - at) < 2;
+    const top = stuck ? bar!.getBoundingClientRect().bottom + 8 : 8;
+    const r = box.getBoundingClientRect();
+    if (r.top < top) window.scrollBy({ top: r.top - top });
+    else if (r.bottom > window.innerHeight - 8) window.scrollBy({ top: Math.min(r.top - top, r.bottom - window.innerHeight + 8) });
   };
 
   // Presenter keys: arrows and space step, Home goes to step 1. Inputs keep their own keys.
