@@ -229,7 +229,7 @@ export async function bootCozystack(o: BootOptions): Promise<CozystackTab> {
     current = { api: next.api, loaded: next };
     linkPipe = nextLink;
     apiPipe?.closeAll();
-    old.link?.closeAll();
+    old.link?.stop();
     // The pipes close in microtasks; the old program must still answer them.
     await new Promise((r) => setTimeout(r, 50));
     old.loaded.kill();

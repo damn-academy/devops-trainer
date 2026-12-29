@@ -102,12 +102,21 @@ type Connect = (addr: string, onData: (b: Uint8Array) => void, onClose: (err?: s
 export interface Pipe {
   /** Closes every connection open through the pipe now (new ones are still accepted). */
   closeAll(): void;
+  /**
+   * Closes every open connection and every one accepted from now on. Used
+   * before the program behind the pipe is killed: a connection it opens in
+   * its last moments would otherwise receive bytes after it exited, and
+   * wasm_exec.js throws "Go program has already exited" on such a write.
+   */
+  stop(): void;
 }
 
 export function pipeListener(listen: (addr: string, onConn: (c: Accepted) => void) => string | null, listenAddr: string, connect: Connect, targetAddr: string): Pipe {
   const open = new Set<() => void>();
+  let stopped = false;
   const err = listen(listenAddr, (raw) => {
     const accepted = guarded(raw);
+    if (stopped) { queueMicrotask(() => accepted.close()); return; }
     let closed = false;
     const close = () => {
       if (closed) return;
@@ -120,5 +129,6 @@ export function pipeListener(listen: (addr: string, onConn: (c: Accepted) => voi
     raw.start((b) => queueMicrotask(() => { if (!closed) far.write(b); }), () => close());
   });
   if (err) throw new Error(`listen ${listenAddr}: ${err}`);
-  return { closeAll() { for (const close of [...open]) close(); } };
+  const closeAll = () => { for (const close of [...open]) close(); };
+  return { closeAll, stop() { stopped = true; closeAll(); } };
 }
