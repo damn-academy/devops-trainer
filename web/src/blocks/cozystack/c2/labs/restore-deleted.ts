@@ -65,7 +65,8 @@ const crossRefused = (c: CozyFacts) => restoresOf(c, 'legacy-1').some((j) => j.t
 
 const REASON = field('c2-restore-reason', bi('Почему первое восстановление завершилось отказом?', 'Why did the first restore fail?'), {
   placeholder: bi('цели…', 'the target…').ru,
-  accept: (v, f) => !!f && failedMissing(f.c) && /(нет|не найден|не существ|отсутств|удал|not found|missing|deleted|gone|no such|doesn|does not exist)/i.test(v),
+  // The answer has to name the cause, the missing target, not only a word of absence (r05 ПРА-5/6).
+  accept: (v, f) => !!f && failedMissing(f.c) && /(цел|приложени|баз|shop|target|application|database|app\b)/i.test(v) && /(нет|не найден|не существ|отсутств|удал|not found|missing|deleted|gone|no such|doesn|does not exist)/i.test(v),
   right: bi('RestoreJob для Postgres не создаёт приложение, а восстанавливает копию в уже существующее. Цель `shop` удалена, поэтому стратегия отказала сразу и просит сначала заказать приложение.', 'A RestoreJob for Postgres does not create the application, it restores the backup into one that exists. The target `shop` is deleted, so the strategy refused at once and asks you to order the application first.'),
   wrong: (_v, f) => (f && failedMissing(f.c) ? bi('Прочтите `status.message` упавшего RestoreJob: он называет, чего не хватило.', 'Read `status.message` of the failed RestoreJob: it names what was missing.') : bi('Сначала примените `restore.yaml` и дождитесь, чем закончится восстановление.', 'Apply `restore.yaml` first and wait for the restore to finish.')),
 });

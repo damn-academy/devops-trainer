@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vitest';
 import { C2_LABS } from '../src/blocks/cozystack/c2/labs';
 import { daily } from '../src/blocks/cozystack/c2/labs/backup-policy';
+import { resetFields, submit } from '../src/blocks/cozystack/c2/labs/field';
 import { QUEUE } from '../src/blocks/cozystack/c2/labs/tickets-lab';
 import { LAB_TICKETS } from '../src/blocks/cozystack/c2/labs/tickets/pool';
 import { M11_LESSONS, M11_QUIZ } from '../src/blocks/cozystack/c2/m11';
@@ -41,6 +42,15 @@ describe('restore-deleted: a larger volume is a valid target (r03 ЭКС/6)', ()
     expect(why(shop({ size: '5Gi' }))).toBeUndefined();
     expect(why(shop({ size: '1Gi', version: 'v17' }))?.en).toMatch(/MajorVersionMismatch/);
     expect(why(shop({ size: '512Mi' }))?.en).toMatch(/no smaller than before/);
+  });
+  it('takes a reason only when it names the missing target (r05 ПРА-5/6)', () => {
+    resetFields();
+    const part = C2_LABS['c2.restore-deleted'].parts.find((p: CozyPart) => p.id === 'shop')!;
+    const w = part.body.find((b) => (b as { field?: { key: string } }).field?.key === 'c2-restore-reason') as unknown as { field: { key: string; spec: Parameters<typeof submit>[1] } } | undefined;
+    expect(w, 'the reason field').toBeTruthy();
+    const f = facts({ restoreJobs: [{ namespace: NORDLINE, name: 'shop-back', backup: 'shop-1', target: 'shop', recoveryTime: '', phase: 'Failed', message: `target Postgres application not found: ${NORDLINE}/shop (deploy it before requesting a copy restore)` }] as never });
+    expect(submit(w!.field.key, w!.field.spec, 'нет', f)).toBe(false);
+    expect(submit(w!.field.key, w!.field.spec, 'целевой базы shop нет, её удалили', f)).toBe(true);
   });
 });
 
