@@ -7,6 +7,7 @@
 import { deductionSlip, type DeductionSlip } from './deduction';
 import { patternSlip, type PatternSlip } from './patterns';
 import { articleSlip, type ArticleSlip } from './articles';
+import { opinionSlip, type OpinionSlip } from './opinion';
 
 /** Lowercase, curly quotes to straight ones, collapsed spaces. */
 export function normalise(s: string): string {
@@ -197,6 +198,21 @@ function splitModalHave(ref: string[], got: string[]): string[] {
   });
 }
 
+const NUMBER_WORDS = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ');
+
+/**
+ * "3 months" for "three months": the number was heard, and a digit is the same number written
+ * another way. A digit up to twenty is read as the reference's number word when the reference has it.
+ */
+function digitsAsWords(ref: string[], got: string[]): string[] {
+  const words = new Set(ref.map((r) => bare(r)));
+  return got.map((g) => {
+    const m = /^(\d{1,2})([^\p{L}\p{N}]*)$/u.exec(g);
+    const w = m ? NUMBER_WORDS[Number(m[1])] : undefined;
+    return w && words.has(w) ? w + m![2] : g;
+  });
+}
+
 /**
  * The reverse of joinFullForms: the learner who writes a contraction for the
  * full form of the reference ("she's been" or "shes been" for "She has been")
@@ -238,7 +254,7 @@ const SPOKEN: Record<string, [string, string]> = { wanna: ['want', 'to'], gonna:
  * it are what the dictation trains the ear to hear.
  */
 export function gradeDictation(reference: string, typed: string, opts: { commas?: boolean } = {}): DictationResult {
-  const ref = tokens(reference), got = splitContractions(ref, splitModalHave(ref, joinFullForms(ref, tokens(typed))));
+  const ref = tokens(reference), got = digitsAsWords(ref, splitContractions(ref, splitModalHave(ref, joinFullForms(ref, tokens(typed)))));
   const spoken = (r: string, g: string) => SPOKEN[bare(g)]?.[0] === bare(r);
   const subCost = (r: string, g: string) => (bare(r) === bare(g) ? 0 : bare(r).replace(/'/g, '') === bare(g).replace(/'/g, '') || homophone(bare(r), bare(g)) || spoken(r, g) || isTypo(g, r) || sameLemma(g, r) ? 0.6 : 1);
   const n = ref.length, m = got.length;
@@ -297,6 +313,13 @@ function caseOk(r: string, g: string, first: boolean): boolean {
   return true;
 }
 
+/** Short forms written out: don't to do not, I'm to I am, it's to it is; 'd and a noun's 's are kept. */
+export function fullForms(s: string): string {
+  return s.replace(/\bwon't\b/g, 'will not').replace(/\bcan't\b/g, 'cannot').replace(/\bcan not\b/g, 'cannot').replace(/\bshan't\b/g, 'shall not').replace(/n't\b/g, ' not')
+    .replace(/'m\b/g, ' am').replace(/'re\b/g, ' are').replace(/'ll\b/g, ' will').replace(/'ve\b/g, ' have')
+    .replace(/\b(it|that|what|there|here|he|she|where|who|how|this)'s\b/g, '$1 is').replace(/\blet's\b/g, 'let us').replace(/\s+/g, ' ');
+}
+
 /** A listening gap: the typed word matches the answer or one of its variants (case and spaces ignored). */
 export function checkGap(typed: string, answer: string, variants: readonly string[] = []): 'ok' | 'typo' | 'wrong' {
   const x = normalise(typed).replace(/[.,!?;:]+$/, '');
@@ -304,6 +327,10 @@ export function checkGap(typed: string, answer: string, variants: readonly strin
   // "cannot" and "can not" are the full forms of can't: the same words, written out.
   const cant = (w: string) => w.replace(/\bcan ?not\b/g, "can't");
   if ([answer, ...variants].some((a) => cant(x) === cant(normalise(a)))) return 'ok';
+  // A full form for a short one, or the other way round ("I do not agree" for "I don't agree",
+  // "it is" for "it's"): the same words, so every key need not list both. 'd and a bare 's after
+  // a noun stay as they are: would or had, is or a possessive, is the choice there.
+  if ([answer, ...variants].some((a) => fullForms(x) === fullForms(normalise(a)))) return 'ok';
   // Only the commas differ: in a relative clause the comma changes the meaning, so it is the point of the task, not a typo.
   const relComma = /,\s*(?:who|whom|which|whose|where|that)\b/;
   if ([answer, ...variants].some((a) => (relComma.test(x) || relComma.test(normalise(a))) && x.replace(/\s*,\s*/g, ' ') === normalise(a).replace(/\s*,\s*/g, ' '))) return 'wrong';
@@ -332,6 +359,9 @@ export function checkGap(typed: string, answer: string, variants: readonly strin
     return wa.join(' ') !== wx.join(' ') && bareA === bareX;
   };
   if ([answer, ...variants].some(articleOnly)) return 'wrong';
+  // "a bit of expensive" for "a bit expensive": the of is the slip the softening lesson names, not a spelling slip.
+  const bitOf = /\b(bit|little) of\b/;
+  if (bitOf.test(x) && [answer, ...variants].every((a) => !bitOf.test(normalise(a)))) return 'wrong';
   // A lost or added negation ("can be" for "can't be") or maybe for may be is the opposite meaning or
   // another word, not a spelling slip, even when only a letter or two differ.
   const negative = (w: string) => /\b(\w+n't|not|never|cannot|cant|couldnt|wouldnt|shouldnt|mustnt|mightnt|isnt|arent|wasnt|werent|dont|doesnt|didnt|wont|havent|hasnt|hadnt)\b/.test(normalise(w));
@@ -363,7 +393,7 @@ export interface ReplyUnit {
 
 export type ReplyVerdict =
   | { ok: true; missing: ReplyUnit[]; near?: false }
-  | { ok: false; missing: ReplyUnit[]; bareVerb?: string; presentFor?: string; sinceLength?: string; perfectDated?: string; missingBe?: string; conditional?: ConditionalSlip; reported?: ReportedSlip; deduction?: DeductionSlip; relative?: RelativeSlip; pattern?: PatternSlip; articles?: ArticleSlip; near: boolean };
+  | { ok: false; missing: ReplyUnit[]; bareVerb?: string; presentFor?: string; sinceLength?: string; perfectDated?: string; missingBe?: string; conditional?: ConditionalSlip; reported?: ReportedSlip; deduction?: DeductionSlip; relative?: RelativeSlip; pattern?: PatternSlip; articles?: ArticleSlip; opinion?: OpinionSlip; near: boolean };
 
 /**
  * Which tense slip a dialogue watches for: `past` (a story about the past,
@@ -395,8 +425,12 @@ export type ReplyVerdict =
  * want going"), want that + a sentence, a bare verb after asked me or want
  * you, to after make and let, and a bare verb after a preposition ("before
  * leave", "look forward to hear").
+ *
+ * `opinion` (discussion) flags the slips of opinion.ts: be + agree ("I am
+ * agree"), how do you think, an opinion said twice, according to me, depend
+ * of, discuss about, agree to + a person and explain me.
  */
-export type TenseWatch = 'past' | 'perfect' | 'passive' | 'conditional' | 'reported' | 'deduction' | 'relative' | 'pattern' | 'articles' | 'none';
+export type TenseWatch = 'past' | 'perfect' | 'passive' | 'conditional' | 'reported' | 'deduction' | 'relative' | 'pattern' | 'articles' | 'opinion' | 'none';
 
 /** Verbs a B1 story often needs in the past; after a subject their bare form is a tense slip. */
 const STORY_VERBS = ['start', 'miss', 'take', 'find', 'arrive', 'walk', 'sit', 'get', 'go', 'come', 'see', 'give', 'leave', 'stay', 'decide', 'realise', 'realize', 'happen', 'begin', 'catch', 'lose', 'forget', 'book', 'wait'];
@@ -697,11 +731,12 @@ export function checkReply(reply: string, units: readonly ReplyUnit[], watch: Te
   const relative = watch === 'relative' ? relativeSlip(reply) : null;
   const pattern = watch === 'pattern' ? patternSlip(reply) : null;
   const articles = watch === 'articles' ? articleSlip(reply) : null;
-  if (!missing.length && !bareVerb && !presentFor && !sinceLength && !perfectDated && !missingBe && !conditional && !reported && !deduction && !relative && !pattern && !articles) return { ok: true, missing };
+  const opinion = watch === 'opinion' ? opinionSlip(reply) : null;
+  if (!missing.length && !bareVerb && !presentFor && !sinceLength && !perfectDated && !missingBe && !conditional && !reported && !deduction && !relative && !pattern && !articles && !opinion) return { ok: true, missing };
   // Near: every unit but one is there and nothing is broken; the drill then shows the model gently.
-  const broken = Boolean(bareVerb || presentFor || sinceLength || perfectDated || missingBe || conditional || reported || deduction || relative || pattern || articles);
+  const broken = Boolean(bareVerb || presentFor || sinceLength || perfectDated || missingBe || conditional || reported || deduction || relative || pattern || articles || opinion);
   const q = (x: string | null) => (x ? quoteFromReply(reply, x) : undefined);
-  return { ok: false, missing, bareVerb: bareVerb ?? undefined, presentFor: q(presentFor), sinceLength: q(sinceLength), perfectDated: q(perfectDated), missingBe: q(missingBe), conditional: conditional ? { ...conditional, phrase: conditional.phrase.split(' … ').map((part) => quoteFromReply(reply, part)).join(' … ') } : undefined, reported: reported ? { ...reported, phrase: quoteFromReply(reply, reported.phrase) } : undefined, deduction: deduction ? { ...deduction, phrase: quoteFromReply(reply, deduction.phrase) } : undefined, relative: relative ? { ...relative, phrase: quoteFromReply(reply, relative.phrase.replace(/[.,!?;:]/g, ' ')) } : undefined, pattern: pattern ? { ...pattern, phrase: quoteFromReply(reply, pattern.phrase) } : undefined, articles: articles ? { ...articles, phrase: articles.phrase.split(' … ').map((part) => quoteFromReply(reply, part)).join(' … ') } : undefined, near: !broken && missing.length === 1 && units.length > 1 };
+  return { ok: false, missing, bareVerb: bareVerb ?? undefined, presentFor: q(presentFor), sinceLength: q(sinceLength), perfectDated: q(perfectDated), missingBe: q(missingBe), conditional: conditional ? { ...conditional, phrase: conditional.phrase.split(' … ').map((part) => quoteFromReply(reply, part)).join(' … ') } : undefined, reported: reported ? { ...reported, phrase: quoteFromReply(reply, reported.phrase) } : undefined, deduction: deduction ? { ...deduction, phrase: quoteFromReply(reply, deduction.phrase) } : undefined, relative: relative ? { ...relative, phrase: quoteFromReply(reply, relative.phrase.replace(/[.,!?;:]/g, ' ')) } : undefined, pattern: pattern ? { ...pattern, phrase: quoteFromReply(reply, pattern.phrase) } : undefined, articles: articles ? { ...articles, phrase: articles.phrase.split(' … ').map((part) => quoteFromReply(reply, part)).join(' … ') } : undefined, opinion: opinion ? { ...opinion, phrase: quoteFromReply(reply, opinion.phrase) } : undefined, near: !broken && missing.length === 1 && units.length > 1 };
 }
 
 /** A typed answer with accepted variants: exact, a typo (counts, with a spelling note), or wrong. */
@@ -738,8 +773,23 @@ export function fadePrompt(model: string, keys: readonly string[], round: number
  * after a known slip, whose own message is the explanation (review rounds of
  * modules 6 and 7, 24.12.2026).
  */
+/**
+ * The words before a gap typed again inside it ("I agree with you" for "I ___" when I is already printed):
+ * the rest of the answer is right, so the note says what is repeated instead of "check the spelling"
+ * (persona Galina, round of module 10, 29.12.2026). Returns the repeated words, or null.
+ */
+export function repeatedBefore(typed: string, answer: string, variants: readonly string[], before: string): string | null {
+  const x = normalise(typed).replace(/[.,!?;:]+$/, '').split(' ').filter(Boolean);
+  const b = normalise(before).replace(/[.,!?;:"“”«»]+/g, ' ').split(' ').filter(Boolean);
+  for (let n = Math.min(3, b.length, x.length - 1); n >= 1; n--) {
+    const lead = b.slice(-n);
+    if (lead.every((w, i) => w === x[i]) && checkGap(x.slice(n).join(' '), answer, variants) === 'ok') return before.trim().split(/\s+/).slice(-n).join(' ');
+  }
+  return null;
+}
+
 export type GapMiss =
-  | { kind: 'slip'; slip: { family: 'deduction' | 'relative' | 'conditional' | 'reported' | 'pattern' | 'articles'; kind: string; phrase: string } }
+  | { kind: 'slip'; slip: { family: 'deduction' | 'relative' | 'conditional' | 'reported' | 'pattern' | 'articles' | 'opinion'; kind: string; phrase: string } }
   | { kind: 'negationNeeded' | 'negationExtra' | 'articleLeftOut' | 'articleExtra' | 'articleOther' | 'missingWord' | 'extraWord' | 'form' | 'soundsLike' | 'other' };
 
 const NEGATIVE = /\b(\w+n't|not|never|cannot|cant|couldnt|wouldnt|shouldnt|mustnt|mightnt|isnt|arent|wasnt|werent|dont|doesnt|didnt|wont|havent|hasnt|hadnt)\b/;
@@ -772,17 +822,23 @@ export function gapMiss(typed: string, answer: string, variants: readonly string
   }
   // A slip the detectors know, in the sentence as the learner made it; one the right answer would show too is the detector's, not the learner's.
   const sentence = (fill: string) => `${before} ${fill} ${after}`.replace(/\s+/g, ' ').trim();
+  // Every detector is asked: the few words before a gap can show a slip of another family that the right
+  // answer shows too ("report is a" without its "The"), and that one must not hide the learner's own slip.
   const detect = (text: string) => {
-    const d = deductionSlip(text); if (d) return { family: 'deduction' as const, kind: d.kind, phrase: d.phrase };
-    const r = relativeSlip(text); if (r) return { family: 'relative' as const, kind: r.kind, phrase: r.phrase };
-    const c = conditionalSlip(text); if (c) return { family: 'conditional' as const, kind: c.kind, phrase: c.phrase };
-    const p = reportedSlip(text); if (p) return { family: 'reported' as const, kind: p.kind, phrase: p.phrase };
-    const v = patternSlip(text); if (v) return { family: 'pattern' as const, kind: v.kind, phrase: v.phrase };
-    const a = articleSlip(text); if (a) return { family: 'articles' as const, kind: a.kind, phrase: a.phrase };
-    return null;
+    const out: { family: 'deduction' | 'relative' | 'conditional' | 'reported' | 'pattern' | 'articles' | 'opinion'; kind: string; phrase: string }[] = [];
+    const d = deductionSlip(text); if (d) out.push({ family: 'deduction', kind: d.kind, phrase: d.phrase });
+    const r = relativeSlip(text); if (r) out.push({ family: 'relative', kind: r.kind, phrase: r.phrase });
+    const c = conditionalSlip(text); if (c) out.push({ family: 'conditional', kind: c.kind, phrase: c.phrase });
+    const p = reportedSlip(text); if (p) out.push({ family: 'reported', kind: p.kind, phrase: p.phrase });
+    const v = patternSlip(text); if (v) out.push({ family: 'pattern', kind: v.kind, phrase: v.phrase });
+    const a = articleSlip(text); if (a) out.push({ family: 'articles', kind: a.kind, phrase: a.phrase });
+    const o = opinionSlip(text); if (o) out.push({ family: 'opinion', kind: o.kind, phrase: o.phrase });
+    return out;
   };
-  const slip = typed.trim() ? detect(sentence(typed)) : null;
-  if (slip && !accepted.some((a) => detect(sentence(a))?.kind === slip.kind) && x.flatMap((w) => replyText(w).split(/\s+/)).some((w) => w && replyText(slip.phrase).split(/\s+/).includes(w))) {
+  const rightKinds = new Set(accepted.flatMap((a) => detect(sentence(a)).map((s) => s.kind)));
+  const typedWords = x.flatMap((w) => replyText(w).split(/\s+/));
+  const slip = typed.trim() ? detect(sentence(typed)).find((s) => !rightKinds.has(s.kind) && typedWords.some((w) => w && replyText(s.phrase).split(/\s+/).includes(w))) : undefined;
+  if (slip) {
     return { kind: 'slip', slip: { ...slip, phrase: quoteFromReply(sentence(typed), slip.phrase.replace(/[.,!?;:]/g, ' ')) } };
   }
   // The same verb in another pattern: buying for to buy, to meet for meeting. The to is part of the form here, not another word.

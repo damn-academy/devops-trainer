@@ -75,6 +75,9 @@ export interface Scenario {
 /** The line the scripted partner says when a reply is not about the situation, before asking the same question again. */
 export const SCRIPT_AGAIN = 'Sorry, I’m not sure I follow.';
 
+/** Long words every line may have, which say nothing about the situation. */
+const COMMON = new Set(['really', 'should', 'something', 'anything', 'everyone', 'because', 'before', 'people', 'little', 'thanks', 'please', 'though', 'through', 'without', 'another', 'actually', 'probably', 'suppose', 'thought', 'always', 'around']);
+
 /**
  * The scripted partner's answer to a reply: the next line of the script, or
  * the same line again, with a short apology, when the reply has nothing of the
@@ -85,7 +88,10 @@ export const SCRIPT_AGAIN = 'Sorry, I’m not sure I follow.';
 export function scriptedAnswer(s: Pick<Scenario, 'script' | 'topic' | 'opening'>, pos: number, reply: string, askedAgain: boolean): { text: string; pos: number; again: boolean; end: boolean } | null {
   const lines = s.script ?? [];
   if (!lines.length || pos >= lines.length - 1) return null;
-  if (!askedAgain && s.topic?.length && !onScenarioTopic(reply, s.topic)) {
+  // A reply that takes up a word of the line it answers ("my flat is small" after "isn't your flat too small?") is on topic too,
+  // so a natural answer is not met with "Sorry, I'm not sure I follow" (persona Kamila, round of module 10).
+  const heard = (pos < 0 ? s.opening : lines[pos]).toLowerCase().replace(/[’‘]/g, "'").split(/[^\p{L}']+/u).filter((w) => w.length >= 6 && !COMMON.has(w));
+  if (!askedAgain && s.topic?.length && !onScenarioTopic(reply, [...s.topic, ...heard])) {
     return { text: `${SCRIPT_AGAIN} ${pos < 0 ? s.opening : lines[pos]}`, pos, again: true, end: false };
   }
   return { text: lines[pos + 1], pos: pos + 1, again: false, end: pos + 1 === lines.length - 1 };

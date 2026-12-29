@@ -119,6 +119,24 @@ export function dueLexCards(cards: Map<string, LexCard>, now: Date, max = 20, to
   return out;
 }
 
+/**
+ * The cards of one set of words (a lesson's word block) due now, at most `max`. The words are chosen before
+ * the limit: when the limit came first, ten cards due from earlier modules filled it, the lesson's own new
+ * words were cut away, and the block reported nothing to review (review round of module 10, 29.12.2026).
+ */
+export function dueLexCardsOf(cards: Map<string, LexCard>, items: ReadonlySet<string>, now: Date, max = 20, today?: Map<string, Set<Direction>>): LexCard[] {
+  return dueLexCards(new Map([...cards].filter(([, c]) => items.has(c.item))), now, max, today);
+}
+
+/**
+ * Two words that name each other in their ids ("interrupt#cut-in" and "cut-in#interrupt") mean the same:
+ * the meaning of one is never a wrong option on the card of the other (persona Kamila, round of module 10).
+ */
+export function synonyms(a: string, b: string): boolean {
+  const [ha, ta] = a.split('#'), [hb, tb] = b.split('#');
+  return (ta !== undefined && ta === hb) || (tb !== undefined && tb === ha);
+}
+
 /** Seconds a card of each direction normally takes (the time norm of ratingFor). */
 export const LEX_SECONDS: Record<Direction, number> = { recognition: 12, production: 25, listening: 25 };
 

@@ -68,13 +68,14 @@ export function slipMessage(r: ReplyVerdict): string | null {
   if (r.relative) return t(fmt(S[r.relative.kind], { phrase: r.relative.phrase }));
   if (r.pattern) return t(fmt(S[r.pattern.kind], { phrase: r.pattern.phrase }));
   if (r.articles) return t(fmt(S[r.articles.kind], { phrase: r.articles.phrase }));
+  if (r.opinion) return t(fmt(S[r.opinion.kind], { phrase: r.opinion.phrase }));
   return null;
 }
 
 /** The learner's words a known slip was found in, without the rule that fixes it. */
 export function slipPhrase(r: ReplyVerdict): string | null {
   if (r.ok) return null;
-  return r.bareVerb ?? r.presentFor ?? r.sinceLength ?? r.perfectDated ?? r.missingBe ?? r.conditional?.phrase ?? r.reported?.phrase ?? r.deduction?.phrase ?? r.relative?.phrase ?? r.pattern?.phrase ?? r.articles?.phrase ?? null;
+  return r.bareVerb ?? r.presentFor ?? r.sinceLength ?? r.perfectDated ?? r.missingBe ?? r.conditional?.phrase ?? r.reported?.phrase ?? r.deduction?.phrase ?? r.relative?.phrase ?? r.pattern?.phrase ?? r.articles?.phrase ?? r.opinion?.phrase ?? null;
 }
 
 /**
@@ -268,9 +269,10 @@ export function mountWriting(host: HTMLElement, task: WriteTask, o: WritingOptio
       })),
       h('p', {}, t(fmt(S.writeTotal, { n: scores.reduce((a, x) => a + x.score, 0), max: task.rubric.criteria.length * 3 }))),
       ...(() => {
-        // The weakest criterion and what its next score asks for: the one thing to add to lift the text.
-        const weak = task.rubric.criteria.map((c) => ({ c, n: scores.find((x) => x.id === c.id)?.score ?? 0 })).filter((x) => x.n < 3).sort((a, b) => a.n - b.n)[0];
-        return weak ? [h('p.small', {}, t(fmt(S.writeNextStep, { title: t(weak.c.title), next: t(weak.c.anchors[(weak.n + 1) as Score]) })))] : [];
+        // Every criterion below the top score and what its next score asks for, the weakest first: naming only
+        // one left the learner guessing about the others (personas Natalya and Denis, round of module 10).
+        const weak = task.rubric.criteria.map((c) => ({ c, n: scores.find((x) => x.id === c.id)?.score ?? 0 })).filter((x) => x.n < 3).sort((a, b) => a.n - b.n);
+        return weak.map((w) => h('p.small.lw-next', {}, t(fmt(S.writeNextStep, { title: t(w.c.title), next: t(w.c.anchors[(w.n + 1) as Score]) }))));
       })(),
       h('p', {}, h('strong', {}, t(!lastCheck?.passed ? S.writeRubricEngineFirst : passed ? S.writeRubricPass : !o.exam && mean === 0 ? S.writeRubricZero : how === 'self' ? S.writeRubricMoreSelf : S.writeRubricMore))),
       o.exam && how === 'self' ? h('p.small', {}, t(S.writeSelfCap)) : null,

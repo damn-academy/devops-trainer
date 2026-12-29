@@ -37,7 +37,7 @@ for (const [label, width, lang] of [['desktop', 1366, 'ru'], ['phone', 390, 'ru'
       await expect(page.locator('.track-level.coming')).toHaveCount(5);
       await shot(page, `${label}-02-track`);
       await page.locator('a.course-card[href$="/course/en-b1"]').click();
-      await expect(page.locator('.course-module:not(.coming) a.course-card[href*="/lesson/"]')).toHaveCount(81);
+      await expect(page.locator('.course-module:not(.coming) a.course-card[href*="/lesson/"]')).toHaveCount(92);
       await shot(page, `${label}-03-course-b1`);
     });
 
@@ -291,6 +291,35 @@ test.describe('module 4, round of 17.12.2026', () => {
     await write.locator('textarea.lw-text').fill('If I could live anywhere for a year, I would live in Lisbon because I love the light, the river and the old streets. I would walk a lot, learn Portuguese and work from a small café every morning. I would miss my friends and my family, and I wish I had more holidays in my normal life. If my boss agrees, I will work from Lisbon for one week next spring.');
     await write.getByRole('button', { name: 'Проверить текст' }).click();
     await expect(write.locator('.lw-checks')).not.toContainText('will стоит в части с if');
+  });
+});
+
+// Module 10, "Discussion": the tone model, the slips of the writing check and the module check.
+test.describe('module 10', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('dt.lang', 'ru'));
+    await page.setViewportSize({ width: 1366, height: 900 });
+  });
+
+  test('the tone model asks where the reply lands on the scale before it moves', async ({ page }) => {
+    await page.goto('/#/lesson/en-b1.agree');
+    await page.locator('[data-dx-key="fwd"]').first().click();
+    await expect(page.locator('.dx-ask').first()).toBeVisible();
+  });
+
+  test('the writing check names I am agree', async ({ page }) => {
+    await page.goto('/#/lesson/en-b1.writing-m10');
+    const write = page.locator('#s-write .lang-write');
+    await write.locator('textarea.lw-text').fill('In my opinion, working from home two days a week is a really good idea for our team. The main reason is that I spend almost two hours on the bus every day. For example, last month I was late four times because of the traffic. Of course, some people think it depends on the job, and I am agree that new people need the office. However, the company could try it for three months and then decide. So, to sum up, I think a trial would be fair for everyone.');
+    await write.getByRole('button', { name: 'Проверить текст' }).click();
+    await expect(write.locator('.lw-checks')).toContainText('I am agree');
+  });
+
+  test('the module check has two listening questions without a transcript', async ({ page }) => {
+    await page.goto('/#/exam/en-b1.m10.check');
+    await page.getByRole('button', { name: 'Экзамен', exact: true }).click();
+    await expect(page.locator('.ex2-listen-how')).toHaveCount(2);
+    await expect(page.locator('.au-player').first().getByRole('button', { name: 'Показать текст' })).toHaveCount(0);
   });
 });
 

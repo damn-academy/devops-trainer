@@ -4371,6 +4371,503 @@
           "text": "Hi, it's Sam from reception. A parcel came for you this morning. It was too big for reception, so I've put it in the kitchen, on the table by the window. Oh, and there's a letter from a client too. I've put that on your desk. See you later!"
         }
       ]
+    },
+    {
+      "id": "story-fridays",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "On Monday morning Mrs Okafor called the whole team into the meeting room. “The owners want to close the office on Fridays,” she said. “Everyone would work from home that day, and the company would save a lot on heating and electricity. They've asked for our opinion before they decide, so I'd like to hear what you all think.”"
+        },
+        {
+          "voice": "emma",
+          "text": "Tom spoke first, as usual. “In my opinion, it's a great idea,” he said. “I spend almost two hours a day on the train. If I worked from home on Fridays, I'd have more time with my kids.” Priya shook her head. “I see what you mean, Tom, but I don't think it's a good idea for everyone. My flat is tiny, and I can't concentrate there. For example, last week I tried working at home, and my neighbour's dog barked all morning.”"
+        },
+        {
+          "voice": "emma",
+          "text": "Omar wasn't so sure. “It seems to me that there are advantages and drawbacks,” he said. “The main drawback is for new people. When Rita joined us, she learned a lot just by sitting next to us and asking questions.” “That's a good point,” said Tom, “but we could always…” “Sorry to interrupt,” said Rita, “but could I just add something? I agree with Omar up to a point. I did learn a lot here. But a quiet day at home might help us finish the big reports.”"
+        },
+        {
+          "voice": "emma",
+          "text": "Then Mrs Okafor turned to me. “Emma, you haven't said anything yet. What do you think?” I said that I wasn't completely convinced either way. “Wouldn't it be better to try it for a few months first? Then we could see whether it really works.” Priya brought up one more problem: who would answer the phone on Fridays? Tom said the calls could go to his mobile, and in the end he came round to the idea of a trial."
+        },
+        {
+          "voice": "emma",
+          "text": "Finally Mrs Okafor summed up. “So, to sum up: most of us like the idea, but we're worried about new people and about quiet places to work. We'll suggest a trial. The office will close on Fridays from March to May, and anyone who needs a desk can use the library next door. In June we'll meet again and decide.” “It's a fair compromise,” said Priya. Everyone agreed, and Tom said he was already looking forward to his first Friday without the train."
+        }
+      ]
+    },
+    {
+      "id": "dict-m10-1",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "I don't think it's a good idea."
+        }
+      ]
+    },
+    {
+      "id": "dict-m10-2",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "I see what you mean, but I'm not so sure."
+        }
+      ]
+    },
+    {
+      "id": "dict-m10-3",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Sorry to interrupt, but can I just add something?"
+        }
+      ]
+    },
+    {
+      "id": "dict-m10-4",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Wouldn't it be better to wait until June?"
+        }
+      ]
+    },
+    {
+      "id": "dict-m10-5",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "So, to sum up, we're going to try it for three months."
+        }
+      ]
+    },
+    {
+      "id": "gaps-fridays",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "Hi Rita, it's Emma. You had to leave early, so here's what we decided. In the end, we all agreed to suggest a trial. Priya wasn't sure at first, but Mrs Okafor made a good point about the library next door. Personally, I think it's a fair compromise. Call me if you disagree!"
+        }
+      ]
+    },
+    {
+      "id": "shadow-m10-1",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "I see what you mean, but I'm not so sure.",
+          "speed": 0.88,
+          "chunks": [
+            "I see what you mean,",
+            "but I'm not so sure."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m10-2",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "That's a good point.",
+          "speed": 0.88
+        }
+      ]
+    },
+    {
+      "id": "shadow-m10-3",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "I don't think it's a good idea.",
+          "speed": 0.88,
+          "chunks": [
+            "I don't think",
+            "it's a good idea."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m10-4",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Sorry to interrupt, but could I just add something?",
+          "speed": 0.88,
+          "chunks": [
+            "Sorry to interrupt,",
+            "but could I just add something?"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m10-5",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "Wouldn't it be better to wait?",
+          "speed": 0.88,
+          "chunks": [
+            "Wouldn't it be better",
+            "to wait?"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m10-6",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Well, I'm not sure about that.",
+          "speed": 0.88,
+          "chunks": [
+            "Well,",
+            "I'm not sure about that."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m10-ph-1",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Could I just bring something up?",
+          "speed": 0.88,
+          "chunks": [
+            "Could I just",
+            "bring something up?"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shadow-m10-ph-2",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "Please hear me out.",
+          "speed": 0.88
+        }
+      ]
+    },
+    {
+      "id": "shadow-m10-ph-3",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "He came round to the idea in the end.",
+          "speed": 0.88,
+          "chunks": [
+            "He came round to the idea",
+            "in the end."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dlg-m10-01",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "George, the owners want to stop printing the catalogue and only put it online. What do you think?",
+          "speed": 0.9
+        }
+      ]
+    },
+    {
+      "id": "dlg-m10-02",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "I see what you mean, but I don't think it's a good idea.",
+          "speed": 0.9
+        }
+      ]
+    },
+    {
+      "id": "dlg-m10-03",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "Why not? Printing is very expensive.",
+          "speed": 0.9
+        }
+      ]
+    },
+    {
+      "id": "dlg-m10-04",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Because a lot of our customers don't use the website. For example, the lamp shop in town only orders from the paper catalogue.",
+          "speed": 0.9
+        }
+      ]
+    },
+    {
+      "id": "dlg-m10-05",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "That's a good point, but we could send them a link and…",
+          "speed": 0.9
+        }
+      ]
+    },
+    {
+      "id": "dlg-m10-06",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Sorry to interrupt, but could I just add something?",
+          "speed": 0.9
+        }
+      ]
+    },
+    {
+      "id": "dlg-m10-07",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "Of course. Go ahead.",
+          "speed": 0.9
+        }
+      ]
+    },
+    {
+      "id": "dlg-m10-08",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Wouldn't it be better to print fewer copies, only for our best customers?",
+          "speed": 0.9
+        }
+      ]
+    },
+    {
+      "id": "dlg-m10-09",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "Hmm. That might work. Do you agree with the owners about anything?",
+          "speed": 0.9
+        }
+      ]
+    },
+    {
+      "id": "dlg-m10-10",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Yes, I agree that the website needs to be better. It's quite hard to find things on it.",
+          "speed": 0.9
+        }
+      ]
+    },
+    {
+      "id": "dlg-m10-11",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "Fair enough. So what shall I tell them?",
+          "speed": 0.9
+        }
+      ]
+    },
+    {
+      "id": "dlg-m10-12",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "So, to sum up: we print fewer copies, and we make the website better.",
+          "speed": 0.9
+        }
+      ]
+    },
+    {
+      "id": "lst-m10-1",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "Hi Emma, it's Tom. About the Friday trial: I've changed my mind a bit. I still think it's a good idea, but I don't think three months is enough. Wouldn't it be better to try it until the summer? Let me know what you think."
+        }
+      ]
+    },
+    {
+      "id": "lst-m10-2",
+      "lines": [
+        {
+          "voice": "emma",
+          "text": "Hello Mrs Okafor, it's Priya. I've been thinking about the plan for Fridays. I agree with the plan up to a point. A trial is fine, but I'm not sure the library will work for me, because it closes at five. Could we keep one room open on Fridays instead?"
+        }
+      ]
+    },
+    {
+      "id": "word-opinion",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "opinion. They've asked for our opinion before they decide."
+        }
+      ]
+    },
+    {
+      "id": "word-agree",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "agree. I agree with Omar up to a point."
+        }
+      ]
+    },
+    {
+      "id": "word-concentrate",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "concentrate. My flat is tiny, and I can't concentrate there."
+        }
+      ]
+    },
+    {
+      "id": "word-advantage",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "advantage. There are advantages and drawbacks."
+        }
+      ]
+    },
+    {
+      "id": "word-drawback",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "drawback. The main drawback is for new people."
+        }
+      ]
+    },
+    {
+      "id": "word-interrupt",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "interrupt. Sorry to interrupt, but could I just add something?"
+        }
+      ]
+    },
+    {
+      "id": "word-convinced",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "convinced. I wasn't completely convinced either way."
+        }
+      ]
+    },
+    {
+      "id": "word-trial",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "trial. We'll suggest a trial."
+        }
+      ]
+    },
+    {
+      "id": "word-heating",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "heating. The company would save a lot on heating and electricity."
+        }
+      ]
+    },
+    {
+      "id": "word-compromise",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "compromise. It's a fair compromise."
+        }
+      ]
+    },
+    {
+      "id": "word-bring-up",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "bring up. Priya brought up one more problem."
+        }
+      ]
+    },
+    {
+      "id": "word-put-forward",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "put forward. Emma put forward the idea of a trial."
+        }
+      ]
+    },
+    {
+      "id": "word-back-up",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "back up. Can you back that up with some numbers?"
+        }
+      ]
+    },
+    {
+      "id": "word-go-along-with",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "go along with. I wasn't sure, but I went along with the plan."
+        }
+      ]
+    },
+    {
+      "id": "word-come-round-to",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "come round to. Tom came round to the idea of a trial."
+        }
+      ]
+    },
+    {
+      "id": "word-cut-in",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "cut in. Sorry to cut in, but the client is here."
+        }
+      ]
+    },
+    {
+      "id": "word-hear-out",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "hear out. Please hear me out before you decide."
+        }
+      ]
+    },
+    {
+      "id": "word-get-across",
+      "lines": [
+        {
+          "voice": "george",
+          "text": "get across. A good example helps you get your point across."
+        }
+      ]
     }
   ]
 }

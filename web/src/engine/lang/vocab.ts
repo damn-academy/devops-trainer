@@ -12,7 +12,7 @@ import { store } from '../../core/store';
 import { mountPlayer, type Player } from '../audio/player';
 import { shuffle } from '../quiz/shuffle';
 import { checkTyped } from './grade';
-import { buildLexCards, cardKey, daysUntil, dueLexCards, gapExample, gapForm, gradedToday, LEX_ADD, LEX_GRADE, lexRating, type LexCard, type LexItem } from './lexicon';
+import { buildLexCards, cardKey, daysUntil, dueLexCardsOf, synonyms, gapExample, gapForm, gradedToday, LEX_ADD, LEX_GRADE, lexRating, type LexCard, type LexItem } from './lexicon';
 import { S } from './strings';
 import './lang.css';
 
@@ -66,7 +66,7 @@ export function mountVocab(el: HTMLElement, p: VocabProps, ctx: WidgetCtx): Moun
   };
 
   const start = () => {
-    queue = dueLexCards(cards(), new Date(), p.max ?? 10, gradedToday(store.log, new Date())).filter((c) => byId.has(c.item));
+    queue = dueLexCardsOf(cards(), new Set(byId.keys()), new Date(), p.max ?? 10, gradedToday(store.log, new Date()));
     pos = 0;
     drawCard();
   };
@@ -117,7 +117,7 @@ export function mountVocab(el: HTMLElement, p: VocabProps, ctx: WidgetCtx): Moun
     };
     const dirLine = h('p.small.muted', {}, t(S.dirNames[c.dir]));
     if (c.dir === 'recognition') {
-      const others = shuffle(p.items.filter((x) => x.id !== it.id), `${it.id}:${c.reviews}`).slice(0, 3);
+      const others = shuffle(p.items.filter((x) => x.id !== it.id && !synonyms(x.id, it.id)), `${it.id}:${c.reviews}`).slice(0, 3);
       const options = shuffle([it, ...others], `${it.id}:o${c.reviews}`);
       const buttons = options.map((o) => h('button.q-option', { type: 'button', lang: 'en' }, o.meaning) as HTMLButtonElement);
       buttons.forEach((b, i) => b.addEventListener('click', () => {
