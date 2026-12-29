@@ -17,7 +17,7 @@
 //   (internal/backupcontroller/backup_controller.go:211–252, DeleteBackupRequest),
 //   while for Postgres it deletes only the postgresql.cnpg.io Backup and leaves
 //   the Barman archive in the platform bucket (backup_controller.go:254–262):
-//   s3://cozy-backups/<namespace>/<app>/ (backupstrategy-controller
+//   s3://<bucket of BucketClaim bucket-cozy-backups>/<namespace>/<app>/ (backupstrategy-controller
 //   templates/strategy-cnpg-default.yaml:18–20). Golden 12 did not inspect the
 //   bucket; the emulator keeps the archive as the code does (state/backups.ts).
 // - The VM backup through cozy-default (golden 03: VMInstance → Velero/cozy-default-velero-vminstance).
@@ -121,8 +121,8 @@ const deletedNamespace = (c: CozyFacts) => c.typed.some((x) => kubectlCalls(x.li
 
 const WHERE = field('c2-offboard-where', bi('Где останется архив базы `db` после удаления тенанта?', 'Where does the archive of the database `db` stay after the tenant is deleted?'), {
   placeholder: 's3://…',
-  accept: (v) => /cozy-backups/.test(v),
-  right: bi('Стратегия CNPG пишет базовые копии и журналы WAL в бакет платформы `cozy-backups` под префиксом `tenant-vellum-pilot/db/`. При удалении объекта Backup она удаляет только объект Backup оператора CloudNativePG, а архив оставляет, поэтому он переживёт тенант. Платформенная команда записывает этот префикс, чтобы через год удалить архив через хранилище объектов.', 'The CNPG strategy writes the base backups and the WAL files to the platform bucket `cozy-backups` under the prefix `tenant-vellum-pilot/db/`. When a Backup object is deleted, it deletes only the CloudNativePG operator’s Backup object and leaves the archive, so the archive outlives the tenant. The platform team records this prefix to delete the archive through the object store a year later.'),
+  accept: (v) => /tenant-vellum-pilot\/db\b/.test(v),
+  right: bi('Стратегия CNPG пишет базовые копии и журналы WAL в системный бакет платформы, заказанный заявкой BucketClaim `bucket-cozy-backups`, под префиксом `tenant-vellum-pilot/db/`; настоящее имя бакета стоит в пути первым. При удалении объекта Backup она удаляет только объект Backup оператора CloudNativePG, а архив оставляет, поэтому он переживёт тенант. Платформенная команда записывает этот префикс, чтобы через год удалить архив через хранилище объектов.', 'The CNPG strategy writes the base backups and the WAL files to the platform’s system bucket, ordered by the BucketClaim `bucket-cozy-backups`, under the prefix `tenant-vellum-pilot/db/`; the bucket’s real name comes first in the path. When a Backup object is deleted, it deletes only the CloudNativePG operator’s Backup object and leaves the archive, so the archive outlives the tenant. The platform team records this prefix to delete the archive through the object store a year later.'),
   wrong: bi('Прочтите `spec.driverMetadata` объекта Backup последней копии базы, где названо, куда стратегия пишет архив.', 'Read `spec.driverMetadata` of the Backup object of the database’s last backup: it names where the strategy writes the archive.'),
 });
 

@@ -131,9 +131,11 @@ lab('c2.offboard', async (h) => {
   await h.reach(l, 'unlabelled');
   // golden 03: «legacy-1  VMInstance  velero://cozy-velero/tenant-c2rec-acme.legacy-1-kszv6»;
   // strategy-cnpg-default.yaml: destinationPath s3://<bucket>/<namespace>/<app>/.
-  expect((await h.run('kubectl get backups.backups.cozystack.io -n tenant-vellum-pilot -o yaml')).out).toMatch(/cnpg\.io\/destination-path: s3:\/\/cozy-backups\/tenant-vellum-pilot\/db\//);
+  const backupsYaml = (await h.run('kubectl get backups.backups.cozystack.io -n tenant-vellum-pilot -o yaml')).out;
+  const archive = /cnpg\.io\/destination-path: (s3:\/\/[^/\s]+\/tenant-vellum-pilot\/db\/)/.exec(backupsYaml)?.[1];
+  expect(archive, backupsYaml.slice(0, 4000)).toBeTruthy();
   expect(await h.answer(l, 'c2-offboard-where', 'в тенанте')).toBe(false);
-  expect(await h.answer(l, 'c2-offboard-where', 's3://cozy-backups/tenant-vellum-pilot/db/')).toBe(true);
+  expect(await h.answer(l, 'c2-offboard-where', archive!)).toBe(true);
   expect(await h.answer(l, 'c2-offboard-why', 'потому что тенант удалят')).toBe(false);
   expect(await h.answer(l, 'c2-offboard-why', 'объекты Backup лежат в пространстве имён тенанта и удаляются вместе с ним')).toBe(true);
   await h.reach(l, 'saved');
