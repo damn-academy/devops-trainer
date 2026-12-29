@@ -35,7 +35,7 @@ export const WORDS_M10: LexItem[] = [
 export const PARTICLES_M10: ParticleMeaning[] = [
   { id: 'up-raise', particle: 'up', meaning: 'up into view: everyone can now see it and talk about it', motion: 'up' },
   { id: 'forward-front', particle: 'forward', meaning: 'forward: to the front of the group, for everyone to look at', motion: 'away' },
-  { id: 'up-hold', particle: 'up', meaning: 'up from below: something holds an idea up so that it does not fall', motion: 'up' },
+  { id: 'up-hold', particle: 'up', meaning: 'up from below: something holds an idea up so that it does not fall', motion: 'hold' },
   { id: 'along-with', particle: 'along with', meaning: 'along with: you move the same way as someone else', motion: 'away' },
   { id: 'round-to', particle: 'round to', meaning: 'round to: you turn round and arrive at another view', motion: 'back' },
   { id: 'in-middle', particle: 'in', meaning: 'in: into the middle of something that is going on', motion: 'in' },
@@ -68,13 +68,13 @@ export const PHRASAL_WORDS_M10: LexItem[] = [
 
 export const PHRASAL_SENTENCES_M10: { text: string; answers: string[] }[] = [
   { text: 'I didn’t want to ___ money at dinner, but someone had to.', answers: ['bring up'] },
-  { text: 'At the meeting, Rita ___ a new plan for the website.', answers: ['put forward'] },
+  { text: 'At the meeting, Rita ___ a new plan for the website.', answers: ['put forward', 'brought up'] },
   { text: 'That’s an interesting idea. Can you ___ your opinion with some numbers?', answers: ['back up'] },
   { text: 'I wasn’t sure about the plan, but in the end I decided to ___ the others.', answers: ['go along with'] },
   { text: 'Dan didn’t like the idea at first, but he ___ it after a week.', answers: ['came round to', 'came around to'] },
   { text: 'Sorry to ___, but the client is waiting on the phone.', answers: ['cut in'] },
   { text: 'I know you don’t agree yet, but please ___ before you say no.', answers: ['hear me out', 'hear us out'] },
-  { text: 'Her idea was good, but she needed a clear example to ___.', answers: ['get it across', 'get her point across', 'get the idea across', 'get her idea across', 'get her message across', 'get the point across', 'get the message across'] },
+  { text: 'She explained her idea three times, but she still couldn’t ___: nobody understood what she meant.', answers: ['get it across', 'get her point across', 'get the idea across', 'get her idea across', 'get her message across', 'get the point across', 'get the message across'] },
 ];
 
 // Meaning units of the learner's replies: grammar patterns over the reply
@@ -161,6 +161,16 @@ export const MEETING_SCENARIO: Scenario = {
   goal: 'Discuss your idea of replacing the Monday team meeting with short written updates in the team chat. Ask for the learner’s opinion, so the learner gives it with I think, in my opinion or I don’t think. Give your own reasons (meetings take too long, people can read updates when they want), and disagree with one of the learner’s points politely, so the learner answers with a reason and an example. Once, speak for a long time, two or three sentences, and leave a natural place for the learner to interrupt politely (Sorry to interrupt, but…). Accept good reasons. At the end, ask the learner to sum up what you have agreed, so the learner says something like “So, to sum up, we keep a short meeting and write updates too.”',
   limits: 'Level B1: everyday office vocabulary, sentences of up to 15 words, no idioms beyond common ones. Model polite discussion language in your own turns (I see what you mean, but…; That’s a good point; Wouldn’t it be better to…?).',
   opening: 'Thanks for joining me. I have an idea: what if we stopped the Monday meeting and just wrote updates in the chat? What do you think?',
+  // Without an AI the character answers with these lines (scenario.ts scriptedAnswer); the last one closes the conversation.
+  script: [
+    'I see what you mean. But our meetings often take an hour, and half of it is not about my work. Can you give me an example?',
+    'That’s a good point, but people can read the chat when they want. Wouldn’t that save time for everyone?',
+    'Hmm, what about the new people on the team? How would they ask their questions?',
+    'OK, I think I can see why you are worried. What would you suggest?',
+    'Good. So could you sum up what we have agreed?',
+    'Great, thanks. Let’s try it and talk again in a month.',
+  ],
+  watch: 'opinion',
   variations: [
     'Be in a hurry: ask for the learner’s opinion and one reason, then ask them to sum up.',
     'Say that another team already tried written updates and loved them, and ask whether the learner would like to try it for a month.',
@@ -192,6 +202,16 @@ export const DOG_SCENARIO: Scenario = {
   goal: 'Persuade the learner to get a dog together. Give your reasons one by one (a dog is great company, you would walk more, the park is near), and ask what the learner thinks, so the learner gives an opinion with a reason and an example. When the learner disagrees, do not give up at once: answer one of their points, so the learner has to disagree politely again (I see what you mean, but…; I’m not sure that…). Accept a compromise if the learner suggests one (looking after a friend’s dog for a weekend first, asking the landlord, a smaller dog). At the end ask “So what do we do?”, so the learner sums up the plan.',
   limits: 'Level B1: everyday vocabulary, sentences of up to 15 words, no idioms beyond common ones. Model discussion language in your own turns (In my opinion…; That’s a good point, but…; Don’t you think…?).',
   opening: 'Guess what! My cousin’s dog has had puppies, and she says we can have one. I think it’s a brilliant idea. What do you think?',
+  // Without an AI the character answers with these lines (scenario.ts scriptedAnswer); the last one closes the conversation.
+  script: [
+    'Really? But a dog is great company, and we would both walk more. Why don’t you like the idea?',
+    'I see what you mean, but the park is only five minutes away. Who do you think would walk it at lunchtime?',
+    'That’s true, I suppose. But what about the landlord? Don’t you think he might say yes?',
+    'OK, that sounds fair. What should we do first?',
+    'So, can you sum up what we have decided?',
+    'Deal! I’ll call my cousin tonight.',
+  ],
+  watch: 'opinion',
   variations: [
     'Say that you would do all the walks yourself, and ask whether that changes the learner’s mind.',
     'Admit that the landlord might say no, and ask the learner what you should do.',

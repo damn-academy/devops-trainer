@@ -1753,7 +1753,7 @@ export const QUIZ_RU_M10: QuizRu = {
   'x10.6': [
     'Depend of повторяет русское «зависит от», а по-английски говорят depend on.',
     'Depend from повторяет русское «зависит от», а по-английски говорят depend on.',
-    'Depend on: it depends on the weather.',
+    'Depend on: the price depends on the number of people.',
   ],
   'x10.7': [
     'Discuss берёт дополнение сразу: discuss the new rules.',
@@ -1771,9 +1771,9 @@ export const QUIZ_RU_M10: QuizRu = {
     'Wouldn’t it be easier to…? — вежливый способ предложить что-то вопросом.',
   ],
   'x10.10': [
-    'После for глагол берёт -ing (sorry for interrupting), или скажите sorry to interrupt.',
-    'После sorry перед глаголом нужно to: sorry to interrupt.',
-    'Sorry to interrupt, but… — вежливый способ вступить в разговор.',
+    'После for глагол берёт -ing (sorry for stopping you), или скажите sorry to stop you.',
+    'После sorry перед глаголом нужно to: sorry to stop you.',
+    'Sorry to stop you, but… — вежливый способ вступить в разговор, как и sorry to interrupt.',
   ],
   'x10.11': [
     'Bring up значит «заговорить о чём-то», а принять план, в котором не уверен, — go along with.',

@@ -198,6 +198,21 @@ function splitModalHave(ref: string[], got: string[]): string[] {
   });
 }
 
+const NUMBER_WORDS = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ');
+
+/**
+ * "3 months" for "three months": the number was heard, and a digit is the same number written
+ * another way. A digit up to twenty is read as the reference's number word when the reference has it.
+ */
+function digitsAsWords(ref: string[], got: string[]): string[] {
+  const words = new Set(ref.map((r) => bare(r)));
+  return got.map((g) => {
+    const m = /^(\d{1,2})([^\p{L}\p{N}]*)$/u.exec(g);
+    const w = m ? NUMBER_WORDS[Number(m[1])] : undefined;
+    return w && words.has(w) ? w + m![2] : g;
+  });
+}
+
 /**
  * The reverse of joinFullForms: the learner who writes a contraction for the
  * full form of the reference ("she's been" or "shes been" for "She has been")
@@ -239,7 +254,7 @@ const SPOKEN: Record<string, [string, string]> = { wanna: ['want', 'to'], gonna:
  * it are what the dictation trains the ear to hear.
  */
 export function gradeDictation(reference: string, typed: string, opts: { commas?: boolean } = {}): DictationResult {
-  const ref = tokens(reference), got = splitContractions(ref, splitModalHave(ref, joinFullForms(ref, tokens(typed))));
+  const ref = tokens(reference), got = digitsAsWords(ref, splitContractions(ref, splitModalHave(ref, joinFullForms(ref, tokens(typed)))));
   const spoken = (r: string, g: string) => SPOKEN[bare(g)]?.[0] === bare(r);
   const subCost = (r: string, g: string) => (bare(r) === bare(g) ? 0 : bare(r).replace(/'/g, '') === bare(g).replace(/'/g, '') || homophone(bare(r), bare(g)) || spoken(r, g) || isTypo(g, r) || sameLemma(g, r) ? 0.6 : 1);
   const n = ref.length, m = got.length;
@@ -298,6 +313,13 @@ function caseOk(r: string, g: string, first: boolean): boolean {
   return true;
 }
 
+/** Short forms written out: don't to do not, I'm to I am, it's to it is; 'd and a noun's 's are kept. */
+export function fullForms(s: string): string {
+  return s.replace(/\bwon't\b/g, 'will not').replace(/\bcan't\b/g, 'cannot').replace(/\bcan not\b/g, 'cannot').replace(/\bshan't\b/g, 'shall not').replace(/n't\b/g, ' not')
+    .replace(/'m\b/g, ' am').replace(/'re\b/g, ' are').replace(/'ll\b/g, ' will').replace(/'ve\b/g, ' have')
+    .replace(/\b(it|that|what|there|here|he|she|where|who|how|this)'s\b/g, '$1 is').replace(/\blet's\b/g, 'let us').replace(/\s+/g, ' ');
+}
+
 /** A listening gap: the typed word matches the answer or one of its variants (case and spaces ignored). */
 export function checkGap(typed: string, answer: string, variants: readonly string[] = []): 'ok' | 'typo' | 'wrong' {
   const x = normalise(typed).replace(/[.,!?;:]+$/, '');
@@ -305,6 +327,10 @@ export function checkGap(typed: string, answer: string, variants: readonly strin
   // "cannot" and "can not" are the full forms of can't: the same words, written out.
   const cant = (w: string) => w.replace(/\bcan ?not\b/g, "can't");
   if ([answer, ...variants].some((a) => cant(x) === cant(normalise(a)))) return 'ok';
+  // A full form for a short one, or the other way round ("I do not agree" for "I don't agree",
+  // "it is" for "it's"): the same words, so every key need not list both. 'd and a bare 's after
+  // a noun stay as they are: would or had, is or a possessive, is the choice there.
+  if ([answer, ...variants].some((a) => fullForms(x) === fullForms(normalise(a)))) return 'ok';
   // Only the commas differ: in a relative clause the comma changes the meaning, so it is the point of the task, not a typo.
   const relComma = /,\s*(?:who|whom|which|whose|where|that)\b/;
   if ([answer, ...variants].some((a) => (relComma.test(x) || relComma.test(normalise(a))) && x.replace(/\s*,\s*/g, ' ') === normalise(a).replace(/\s*,\s*/g, ' '))) return 'wrong';

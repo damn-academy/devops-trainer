@@ -17,7 +17,7 @@ import './lang.css';
 /** Base and past forms of common verbs whose past is not base + -ed: one of them for another is a form mistake, not a typo. */
 const VERB_FORMS = new Set(['come', 'came', 'give', 'gave', 'given', 'go', 'went', 'gone', 'take', 'took', 'taken', 'run', 'ran', 'get', 'got', 'make', 'made', 'find', 'found', 'think', 'thought', 'bring', 'brought', 'sit', 'sat']);
 
-export type Motion = 'away' | 'in' | 'out' | 'up' | 'back' | 'down' | 'empty';
+export type Motion = 'away' | 'in' | 'out' | 'up' | 'back' | 'down' | 'empty' | 'hold';
 
 export interface ParticleMeaning {
   id: string;
@@ -54,6 +54,8 @@ export function motionSvg(m: Motion): SVGElement {
     case 'up': parts.push(s('path', { class: 'ph-ground', d: 'M8 56H112' }), s('path', { class: 'ph-goal', d: 'M40 10H80' }), dot('up')); break;
     case 'back': parts.push(s('path', { class: 'ph-ground', d: 'M8 46H112' }), s('circle', { class: 'ph-home', cx: 20, cy: 34, r: 8 }), dot('back')); break;
     case 'down': parts.push(s('path', { class: 'ph-ground', d: 'M8 56H112' }), dot('down')); break;
+    // Up as support: a prop grows from the ground under a bar and holds it up (back up an idea), unlike up into view, where the dot rises on its own.
+    case 'hold': parts.push(s('path', { class: 'ph-ground', d: 'M8 56H112' }), s('rect', { class: 'ph-box', x: 34, y: 12, width: 52, height: 8, rx: 2 }), s('rect', { class: 'ph-prop', x: 56, y: 20, width: 8, height: 36, rx: 1 })); break;
     case 'empty': parts.push(s('rect', { class: 'ph-box', x: 44, y: 6, width: 32, height: 52, rx: 4 }), s('rect', { class: 'ph-level', x: 46, y: 8, width: 28, height: 48, rx: 2 })); break;
   }
   return s('svg', { class: 'ph-model', viewBox: '0 0 120 64', width: 120, height: 64, 'aria-hidden': 'true' }, ...parts);

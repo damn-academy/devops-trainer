@@ -37,7 +37,7 @@ for (const [label, width, lang] of [['desktop', 1366, 'ru'], ['phone', 390, 'ru'
       await expect(page.locator('.track-level.coming')).toHaveCount(5);
       await shot(page, `${label}-02-track`);
       await page.locator('a.course-card[href$="/course/en-b1"]').click();
-      await expect(page.locator('.course-module:not(.coming) a.course-card[href*="/lesson/"]')).toHaveCount(91);
+      await expect(page.locator('.course-module:not(.coming) a.course-card[href*="/lesson/"]')).toHaveCount(92);
       await shot(page, `${label}-03-course-b1`);
     });
 
@@ -309,7 +309,7 @@ test.describe('module 10', () => {
 
   test('the writing check names I am agree', async ({ page }) => {
     await page.goto('/#/lesson/en-b1.writing-m10');
-    const write = page.locator('.lang-write');
+    const write = page.locator('#s-write .lang-write');
     await write.locator('textarea.lw-text').fill('In my opinion, working from home two days a week is a really good idea for our team. The main reason is that I spend almost two hours on the bus every day. For example, last month I was late four times because of the traffic. Of course, some people think it depends on the job, and I am agree that new people need the office. However, the company could try it for three months and then decide. So, to sum up, I think a trial would be fair for everyone.');
     await write.getByRole('button', { name: 'Проверить текст' }).click();
     await expect(write.locator('.lw-checks')).toContainText('I am agree');

@@ -174,7 +174,7 @@ export const TURNS: TurnMoment[] = [
   M({ id: 'add', from: 'Tom', to: 'You', ctx: bi('Том рассказывает о своём плане на пятницы, а вам нужно добавить что-то важное.', 'Tom is explaining his plan for Fridays, and you have something important to add.'), say: 'Sorry to interrupt, but could I just add something?', rude: 'Stop, I want to say something.', calque: 'Wait, listen to me now.', at: 1,
     why: bi('Словами Sorry to interrupt, but… вы извиняетесь за то, что вмешиваетесь, а could I just add something? спрашивает разрешения. Том может закончить фразу и уступить вам слово.', 'Sorry to interrupt, but… apologises for coming in, and could I just add something? asks for permission. Tom can finish his sentence and give you the floor.'),
     after: bi('Том кивает и говорит Sure, go ahead. Слово переходит к вам, и никто не обижен.', 'Tom nods and says Sure, go ahead. The floor passes to you, and nobody is hurt.'),
-    rudeWhy: bi('Stop, listen to me обрывает Тома на полуслове. Слово у вас, но Том обижен, и остальные слушают уже не довод, а ссору.', 'Stop, listen to me cuts Tom off in the middle of a sentence. You have the floor, but Tom is hurt, and the others now listen to a quarrel, not to your point.') }),
+    rudeWhy: bi('Stop, I want to say something обрывает Тома на полуслове. Слово у вас, но Том обижен, и остальные слушают уже не довод, а ссору.', 'Stop, I want to say something cuts Tom off in the middle of a sentence. You have the floor, but Tom is hurt, and the others now listen to a quarrel, not to your point.') }),
   M({ id: 'finish', from: 'You', to: 'Priya', ctx: bi('Вы объясняете свою идею, а Прия начинает говорить, не дождавшись, пока вы закончите.', 'You are explaining your idea, and Priya starts talking before you have finished.'), say: 'Sorry, could I just finish?', rude: 'Don’t interrupt me!', calque: 'Be quiet, I am speaking.', at: 2,
     why: bi('Sorry, could I just finish? вежливо просит дать вам договорить. Прия ждёт, а когда вы закончите, вы сами отдадите ей слово: Go ahead, Priya.', 'Sorry, could I just finish? politely asks to be allowed to finish. Priya waits, and when you have finished you give her the floor yourself: Go ahead, Priya.'),
     after: bi('Вы договариваете мысль и говорите Go ahead, Priya. Слово переходит к Прии, и она не чувствует, что её оборвали.', 'You finish your point and say Go ahead, Priya. The floor passes to Priya, and she does not feel cut off.'),
@@ -183,7 +183,7 @@ export const TURNS: TurnMoment[] = [
     why: bi('What do you think, Omar? приглашает Омара в разговор. О мнении по-английски спрашивают what, а не how, как в русском «как ты думаешь?».', 'What do you think, Omar? invites Omar into the discussion. English asks for an opinion with what, not how.'),
     after: bi('Омар получает слово и рассказывает о новых сотрудниках: без вашего вопроса этот довод никто бы не услышал.', 'Omar gets the floor and talks about new staff: without your question nobody would have heard that point.'),
     rudeWhy: bi('Omar, say your opinion звучит как приказ, и Омар отвечает односложно, чтобы от него отстали.', 'Omar, say your opinion sounds like an order, and Omar answers in one word so that you leave him alone.') }),
-  M({ id: 'sumup', from: 'Mrs Okafor', to: 'You', ctx: bi('Все высказались, и госпожа Окафор просит вас подвести итог, чтобы закрыть совещание решением.', 'Everyone has spoken, and Mrs Okafor asks you to sum up so that the meeting ends with a decision.'), say: 'So, to sum up: we try it from March to May.', rude: 'OK, whatever, we do it.', calque: 'So, for summary, we try it.', at: 1,
+  M({ id: 'sumup', from: 'Mrs Okafor', to: 'You', ctx: bi('Все высказались, и госпожа Окафор просит вас подвести итог, чтобы закрыть совещание решением.', 'Everyone has spoken, and Mrs Okafor asks you to sum up so that the meeting ends with a decision.'), say: 'So, to sum up: we’ll try it from March to May.', rude: 'OK, whatever, we do it.', calque: 'So, for summary, we try it.', at: 1,
     why: bi('So, to sum up: … коротко повторяет решение, чтобы все ушли с одинаковым пониманием. После итога спорить уже не о чем: доводы собраны в одно решение.', 'So, to sum up: … repeats the decision briefly, so that everyone leaves with the same understanding. After the summary there is nothing left to argue about: the points have become one decision.'),
     after: bi('Вы коротко повторяете решение, и доводы всех участников сходятся к нему в середине стола: пробный период с марта по май.', 'You repeat the decision briefly, and everyone’s points come together into it in the middle of the table: a trial from March to May.'),
     rudeWhy: bi('OK, whatever, we do it закрывает разговор без решения: госпожа Окафор недовольна, а каждый уходит со своим пониманием того, о чём договорились.', 'OK, whatever, we do it closes the meeting without a decision: Mrs Okafor is annoyed, and everyone leaves with their own idea of what was agreed.') }),
@@ -229,6 +229,8 @@ function runScale(x: ScaleReply, broken: Set<string>): Frame<TState>[] {
     { id: 'place', focus: 'reply', caption: x.place, state: st('place', x.text) },
   ];
   if (broken.has('slip')) {
+    // The slip is on: say so at once, or the learner watches the right reply for two steps and wonders what the switch did.
+    frames[0] = { ...frames[0], caption: bi(`Том говорит: ${qe(STATEMENT)} Ваш ответ, ${q(x.text)}, пока ждёт внизу. Переключатель «Частая ошибка» включён, поэтому на шаге 3 вы услышите этот ответ с типичной ошибкой или сказанный резко: ${qe(x.wrong)}`, `Tom says: “${STATEMENT}” Your reply, “${x.text}”, is waiting below. The “A common mistake” switch is on, so at step 3 you hear the reply with a common slip or said bluntly: “${x.wrong}”`) };
     frames.push({ id: 'b-slip', focus: 'listener', caption: x.wrongWhy, state: st('lands', x.wrong, { broken: true }), stop: { tool: x.wrong, note: bi(`Лучше так: ${q(x.text)}`, `Better: “${x.text}”`) } });
     return frames;
   }
@@ -354,6 +356,13 @@ export const toneScene: Scene<TState> = {
   ],
   breakTitle: bi('Частая ошибка', 'A common mistake'),
   stopTitle: bi('Что здесь не так', 'What goes wrong'),
+  // The kit's own line about a stopped run speaks of breaks and failures; a language learner chose a common mistake.
+  doneFor: (frames) => {
+    const stopAt = frames.findIndex((x) => x.stop);
+    return stopAt >= 0
+      ? { ok: false, text: bi(`Просмотр завершён. На шаге ${stopAt + 1} видно, что не так в этой фразе. Выключите переключатель в разделе «Частая ошибка», чтобы услышать, как сказать вежливо и верно.`, `Walkthrough complete. Step ${stopAt + 1} shows what is wrong with this sentence. Turn off the switch under “A common mistake” to hear how to say it politely and correctly.`) }
+      : { ok: true, text: bi('Просмотр завершён. Можно выбрать другой вариант или частую ошибку и сравнить.', 'Walkthrough complete. You can choose another option or a common mistake and compare.') };
+  },
   asks,
   cards,
   compactPhone: true,
@@ -411,7 +420,7 @@ export const toneScene: Scene<TState> = {
       for (const who of PEOPLE) {
         const seat = seats[who];
         const hurt = st.broken && who === (x.from === 'You' ? x.to : x.from);
-        out.push({ key: `p-${who}`, kind: 'box', x: seat.x, y: seat.y, w: bw, h: bh, label: t(PERSON_LABEL[who]), sub: hurt ? t(who === 'Mrs Okafor' ? bi('недовольна', 'annoyed') : who === 'Priya' ? bi('обижена', 'hurt') : bi('обижен', 'hurt')) : who === holder ? t(bi('говорит', 'speaking')) : t(bi('слушает', 'listening')), state: hurt ? 'err' : who === holder || who === x.to || who === x.from ? undefined : 'off', card: 'table', props: { fam: who === 'You' ? 'flow' : 'store' } });
+        out.push({ key: `p-${who}`, kind: 'box', x: seat.x, y: seat.y, w: bw, h: bh, label: t(PERSON_LABEL[who]), sub: hurt ? t(who === 'Mrs Okafor' ? bi('недовольна', 'annoyed') : who === 'Priya' ? bi('обижена', 'hurt') : bi('обижен', 'hurt')) : who === holder ? t(who === 'You' ? bi('говорите', 'speaking') : bi('говорит', 'speaking')) : t(who === 'You' ? bi('слушаете', 'listening') : bi('слушает', 'listening')), state: hurt ? 'err' : who === holder || who === x.to || who === x.from ? undefined : 'off', card: 'table', props: { fam: who === 'You' ? 'flow' : 'store' } });
       }
       const seat = seats[holder];
       out.push({ key: 'token', kind: 'chip', x: seat.x + bw - (n ? 50 : 70), y: seat.y - 14, w: n ? 50 : 70, h: 22, label: t(bi('говорит', 'speaking')), state: st.broken ? 'err' : undefined, card: 'token', props: { fam: 'flow' } });

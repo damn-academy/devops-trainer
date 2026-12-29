@@ -8,17 +8,19 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setLang, t } from '../src/core/i18n';
 import { isQuizCheck } from '../src/app/status';
-import { AUDIO } from '../src/blocks/en-b1/data';
-import { AGREE, DIALOGUE_M10, DISAGREE, DOG_SCENARIO, EXAMPLE, INTERRUPT, MEETING_SCENARIO, OPINION, PHRASAL_SENTENCES_M10, REASON, SOFT_OPEN, SUGGEST, SUMUP, WRITE_CHECK_M10, WRITE_OPINION, WRITE_RELAY } from '../src/blocks/en-b1/data-m10';
+import { AUDIO, WORDS } from '../src/blocks/en-b1/data';
+import { AGREE, DIALOGUE_M10, DISAGREE, DOG_SCENARIO, EXAMPLE, INTERRUPT, MEETING_SCENARIO, OPINION, PARTICLES_M10, PHRASAL_SENTENCES_M10, PHRASAL_WORDS_M10, REASON, SOFT_OPEN, SUGGEST, SUMUP, WRITE_CHECK_M10, WRITE_OPINION, WRITE_RELAY } from '../src/blocks/en-b1/data-m10';
 import { LESSONS_M10, MODULE10_EXAM } from '../src/blocks/en-b1/lessons-m10';
 import { SCALE, SOFTEN, TURNS, runTone, toneScene } from '../src/blocks/en-b1/tone';
 import { QUIZ_RU_M10 } from '../src/blocks/en-b1/quiz-ru';
 import { STORY_RU } from '../src/blocks/en-b1/stories-ru';
-import { onTopic } from '../src/engine/lang/dialogue';
+import { onTopic, unitsLine } from '../src/engine/lang/dialogue';
+import { buildLexCards, dueLexCards, dueLexCardsOf, LEX_ADD } from '../src/engine/lang/lexicon';
+import type { StoreEvent } from '../src/core/types';
 import { onScenarioTopic, minReplies } from '../src/engine/trainers/scenario';
-import { checkGap, checkReply, gapMiss, gradeDictation, replyText } from '../src/engine/lang/grade';
+import { checkGap, checkReply, fullForms, gapMiss, gradeDictation, replyText } from '../src/engine/lang/grade';
 import { parseGaps, type Gap } from '../src/engine/lang/gaps';
-import { opinionSlip } from '../src/engine/lang/opinion';
+import { opinionSlip, opinionSlips } from '../src/engine/lang/opinion';
 import { checkWrite } from '../src/engine/lang/write';
 import { glossKey, lookup, type Glossary } from '../src/engine/lang/gloss';
 import { registry } from '../src/core/registry';
@@ -430,5 +432,121 @@ describe('module 10', () => {
       const longestWrong = Math.max(...it.options.filter((o) => !o.correct).map((o) => t(o.text).length));
       expect(right / longestWrong, id).toBeLessThan(1.3);
     }
+  });
+});
+
+// Findings of the interactives review of module 10 (report 04, 29.12.2026).
+describe('the interactives review of module 10', () => {
+  const allGaps = (): Gap[] => LESSONS_M10.flatMap((l) => l.sections.flatMap((s) => {
+    if (s.kind !== 'widget' || s.widget !== 'lang.gaps') return [];
+    const text = (s.props as { text: string | { en: string } }).text;
+    return parseGaps(typeof text === 'string' ? text : text.en).filter((x): x is Gap => typeof x !== 'string');
+  }));
+  const gap = (answer: string) => allGaps().find((g) => g.answer === answer)!;
+
+  it('catches how do you think with a comma, agree to you that and agree to the people of the discussion', () => {
+    const cases: [string, string][] = [
+      ['How do you think, is it a good idea?', 'howThink'],
+      ['So how do you think, should we print it?', 'howThink'],
+      ['I agree to you that they should come in more often.', 'agreeToPerson'],
+      ['I agree to the owners that the website is not good.', 'agreeToPerson'],
+      ['I agree to everyone here.', 'agreeToPerson'],
+      ['I agree to her that the price is high.', 'agreeToPerson'],
+      ['We agreed to my colleagues.', 'agreeToPerson'],
+    ];
+    for (const [text, kind] of cases) expect(opinionSlip(text)?.kind, text).toBe(kind);
+    for (const text of ['How do you think we should start?', 'We agreed to the trial.', 'They agreed to the owners selling the shop.', 'I agreed to the plan that the boss put forward.', 'What do you think, is it a good idea?', 'How did you think of that?']) expect(opinionSlip(text), text).toBeNull();
+  });
+
+  it('names every slip of a sentence at once', () => {
+    const text = 'Some people think that it depends of the job, and they want to discuss about it.';
+    expect(opinionSlips(text).map((x) => x.kind)).toEqual(['dependOf', 'discussAbout']);
+    const long = `${'In my opinion, working from home is good because it saves time, for example two hours a day. '.repeat(2)}${text} However, I see why some people like the office. So, to sum up, I think a mix is best.`;
+    const c = checkWrite(WRITE_OPINION, long);
+    expect(c.slips.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('accepts a full form for a short one in a gap, and not another word', () => {
+    expect(checkGap('I do not agree', 'I don’t agree')).toBe('ok');
+    expect(checkGap('it is going to work', 'it’s going to work')).toBe('ok');
+    expect(checkGap('I am not sure', 'I’m not sure')).toBe('ok');
+    expect(checkGap('I would', 'I’d')).not.toBe('ok');
+    expect(fullForms("we won't, they can't, it's, i've")).toBe('we will not, they cannot, it is, i have');
+    const g = gap('I don’t agree');
+    expect(checkGap('I do not agree', g.answer, g.variants)).toBe('ok');
+  });
+
+  it('takes the natural answers the reviewer found refused', () => {
+    const cases: [string, string][] = [
+      ['because of the traffic', 'due to the traffic'], ['because of the traffic', 'due to the traffic jam'], ['because of the traffic', 'because the traffic was heavy'],
+      ['be better to ask the client', 'be better to ask the client first'], ['to interrupt', 'for the interruption'],
+    ];
+    for (const [answer, typed] of cases) {
+      const g = gap(answer);
+      expect(g, answer).toBeTruthy();
+      expect(checkGap(typed, g.answer, g.variants), `${answer}: ${typed}`).toBe('ok');
+    }
+    // The hint for depend is about its form, not about on, which is already in the text.
+    expect(gap('depends').why).toMatch(/takes -s/);
+  });
+
+  it('keeps one right verb for each phrasal sentence and gives the two meanings of up different models', () => {
+    const across = PHRASAL_SENTENCES_M10.find((x) => x.answers.includes('get it across'))!;
+    expect(across.text).not.toMatch(/example/);
+    expect(PHRASAL_SENTENCES_M10.find((x) => x.answers.includes('put forward'))!.answers).toContain('brought up');
+    const up = PARTICLES_M10.filter((m) => m.particle === 'up');
+    expect(new Set(up.map((m) => m.motion)).size).toBe(up.length);
+  });
+
+  it('shows the new words of a lesson even when older cards fill the session', () => {
+    let n = 0;
+    const ev = (t: string, item: string): StoreEvent => ({ id: `e${++n}`, t, kind: LEX_ADD, item, source: 'x' }) as unknown as StoreEvent;
+    const events = [...WORDS.map((w) => ev('2026-12-01T10:00:00Z', w.id)), ...PHRASAL_WORDS_M10.map((w) => ev('2026-12-01T12:00:00Z', w.id))];
+    const cards = buildLexCards(events);
+    const ids = new Set(PHRASAL_WORDS_M10.map((w) => w.id));
+    const now = new Date('2026-12-01T12:05:00Z');
+    expect(dueLexCards(cards, now, 10).filter((c) => ids.has(c.item))).toHaveLength(0);
+    expect(dueLexCardsOf(cards, ids, now, 10)).toHaveLength(PHRASAL_WORDS_M10.length);
+  });
+
+  it('takes digits for a number in the dictation', () => {
+    expect(gradeDictation('So, to sum up, we’re going to try it for three months.', 'So, to sum up, we are going to try it for 3 months.').passed).toBe(true);
+    expect(gradeDictation('We need two more chairs.', 'We need 3 more chairs.').passed).toBe(false);
+  });
+
+  it('puts no full stop after a question that ends the list of missing parts', () => {
+    expect(unitsLine('В ответе пока нет: Can I just add something?.')).toBe('В ответе пока нет: Can I just add something?');
+    expect(unitsLine('Not in your reply yet: a reason.')).toBe('Not in your reply yet: a reason.');
+  });
+
+  it('keeps the tone model consistent with its texts', () => {
+    // The soften prediction comes before the third step, and the howto says so.
+    for (const x of SOFTEN) {
+      const p = { set: 'soften', situation: x.id };
+      const frames = runTone(p, new Set());
+      const at = frames.findIndex((f) => toneScene.asks!.some((a) => a.trigger({ kind: 'frame', id: f.id }, p, new Set())));
+      expect(at, x.id).toBe(2);
+    }
+    const howto = LESSONS_M10.find((l) => l.id.endsWith('.softening'))!.sections.find((s) => s.id === 'tone') as unknown as { howto: { ru: string; en: string } };
+    expect(howto.howto.ru).toMatch(/перед третьим шагом/);
+    expect(howto.howto.en).toMatch(/before the third step/);
+    // With the slip on, the first step already names the slip.
+    for (const x of SCALE) expect(t(runTone({ set: 'scale', reply: x.id }, new Set(['slip']))[0].caption), x.id).toContain(x.wrong.replace(/[.!?]$/, ''));
+    // The rude phrase of the caption is the phrase the model shows, the summary is about the future, and you listen.
+    for (const x of TURNS) expect(x.rudeWhy.en.startsWith(x.rude.replace(/[.!?]$/, '')), x.id).toBe(true);
+    expect(TURNS.find((x) => x.id === 'sumup')!.say).toMatch(/we’ll try it/);
+    const p = { set: 'turns', moment: 'add' };
+    const you = toneScene.objects!(runTone(p, new Set())[0], { narrow: false, p, animate: false }).find((o) => o.key === 'p-You')!;
+    expect(you.sub).toBe('слушаете');
+    // The line under a stopped run speaks of a common mistake, not of a break or a failure.
+    const stopped = runTone({ set: 'scale', reply: SCALE[0].id }, new Set(['slip']));
+    const done = toneScene.doneFor!(stopped, { set: 'scale' });
+    expect(t(done!.text)).not.toMatch(/поломк|прогон/);
+  });
+
+  it('builds the check on sentences that are not in the lessons', () => {
+    const prompts = MODULE10_EXAM.tasks.flatMap((x) => (x.kind === 'quiz' ? [x.item.prompt.en] : []));
+    expect(prompts.some((x) => /weather/.test(x))).toBe(false);
+    expect(prompts.some((x) => /Sorry ___, but could I just say something/.test(x))).toBe(false);
   });
 });

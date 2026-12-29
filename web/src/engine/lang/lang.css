@@ -75,6 +75,7 @@
 .ph-model .ph-goal { stroke: var(--c-ok); stroke-width: 3; stroke-dasharray: 4 3; }
 .ph-model .ph-level { fill: var(--c-cp); transform-origin: 60px 56px; animation: ph-empty 3s ease-in infinite; }
 .ph-model .ph-dot { fill: var(--c-cp); }
+.ph-model .ph-prop { fill: var(--c-cp); transform-origin: 60px 56px; animation: ph-hold 2.6s ease-out infinite; }
 .ph-away { animation: ph-away 2.6s ease-in infinite; }
 .ph-in { animation: ph-in 2.6s ease-in-out infinite; }
 .ph-out { animation: ph-out 2.6s ease-in-out infinite; }
@@ -87,6 +88,7 @@
 @keyframes ph-up { 0% { transform: translate(60px, 50px); } 60%, 100% { transform: translate(60px, 10px); } }
 @keyframes ph-back { 0% { transform: translate(20px, 34px); } 45% { transform: translate(104px, 34px); } 100% { transform: translate(20px, 34px); } }
 @keyframes ph-down { 0% { transform: translate(60px, 8px); } 70%, 100% { transform: translate(60px, 50px); } }
+@keyframes ph-hold { 0% { transform: scaleY(0); } 60%, 100% { transform: scaleY(1); } }
 @keyframes ph-empty { 0% { transform: scaleY(1); } 80%, 100% { transform: scaleY(0.04); } }
 .ph-sentence { margin: 0 0 8px; font: 1.05rem/2 var(--font-text); }
 @media (prefers-reduced-motion: reduce) {
@@ -97,6 +99,7 @@
   .ph-back { animation: none; transform: translate(20px, 34px); }
   .ph-down { animation: none; transform: translate(60px, 50px); }
   .ph-model .ph-level { animation: none; transform: scaleY(.2); }
+  .ph-model .ph-prop { animation: none; transform: none; }
 }
 
 /* Dialogue drill */
