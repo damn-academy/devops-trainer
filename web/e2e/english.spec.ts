@@ -524,3 +524,70 @@ test.describe('engine fixes of 24.12.2026', () => {
     await shot(page, 'engine-phone-stuck-bar', false);
   });
 });
+
+// Engine fixes of the rounds of modules 8 and 9 (25.12.2026), in the Russian interface on a desktop and the English one on a phone.
+for (const [label, width, lang] of [['desktop', 1366, 'ru'], ['phone', 390, 'en']] as const) {
+  test.describe(`engine round 2, ${label}`, () => {
+    test.beforeEach(async ({ page }) => {
+      await page.addInitScript((l) => localStorage.setItem('dt.lang', l), lang);
+      await page.setViewportSize({ width, height: label === 'phone' ? 844 : 900 });
+    });
+
+    test('without an AI the role-play partner answers from the script and asks again after an off-topic reply', async ({ page }) => {
+      await page.goto(`/${lang}/lesson/en-b1.talk-m9`);
+      const rp = page.locator('.sc-roleplay').last();
+      await rp.scrollIntoViewIfNeeded();
+      await expect(rp.locator('.sc-noai')).toContainText(lang === 'ru' ? 'отвечает по сценарию' : 'answers from a script');
+      const input = rp.getByLabel(lang === 'ru' ? 'Ваша реплика по-английски' : 'Your turn, in English');
+      const send = rp.getByRole('button', { name: lang === 'ru' ? 'Отправить' : 'Send', exact: true });
+      await input.fill('My cat sleeps all day.');
+      await send.click();
+      await expect(rp.locator('.sc-character').last()).toContainText('Sorry, I’m not sure I follow.');
+      await input.fill('Max broke his arm, so he is in the hospital since Monday.');
+      await send.click();
+      await expect(rp.locator('.sc-character').last()).toContainText('Is he still in hospital?');
+      await shot(page, `engine2-${label}-scripted`, false);
+    });
+
+    test('the prediction opens under the step bar and on screen', async ({ page }) => {
+      await page.goto(`/${lang}/lesson/en-b1.a-or-the`);
+      const dx = page.locator('section.dx').first();
+      await dx.scrollIntoViewIfNeeded();
+      await dx.locator('[data-dx-key="play"]').click();
+      const ask = dx.locator('.dx-ask');
+      await expect(ask).toBeVisible({ timeout: 60_000 });
+      const pos = await page.evaluate(() => {
+        const a = document.querySelector('section.dx .dx-ask')!.getBoundingClientRect();
+        const b = document.querySelector('section.dx .dx-bar')!.getBoundingClientRect();
+        return { top: a.top, barBottom: b.bottom, h: window.innerHeight };
+      });
+      expect(pos.top).toBeGreaterThanOrEqual(pos.barBottom - 1);
+      expect(pos.top).toBeLessThan(pos.h);
+      await shot(page, `engine2-${label}-prediction`, false);
+    });
+
+    test('the A–B repeat says that it is on', async ({ page }) => {
+      await page.goto(`/${lang}/lesson/en-b1.messages`);
+      const player = page.locator('.au-player').first();
+      await player.scrollIntoViewIfNeeded();
+      // A and B at two points of the recording, as if marked while it plays.
+      const audio = player.locator('audio');
+      await audio.evaluate((a: HTMLAudioElement) => new Promise<void>((ok) => { if (a.readyState >= 1) ok(); else { a.addEventListener('loadedmetadata', () => ok(), { once: true }); a.load(); } }));
+      await audio.evaluate((a: HTMLAudioElement) => { a.currentTime = 1; });
+      await player.locator('.au-mark').first().click();
+      await expect(player.locator('.au-loop-state')).toContainText(lang === 'ru' ? 'Начало отрезка' : 'The part starts at');
+      await audio.evaluate((a: HTMLAudioElement) => { a.currentTime = 3; });
+      await player.locator('.au-mark').nth(1).click();
+      await expect(player.locator('.au-loop')).toHaveAttribute('aria-pressed', 'true');
+      await expect(player.locator('.au-loop')).toContainText(lang === 'ru' ? 'Повтор включён' : 'Repeat is on');
+    });
+
+    test('empty gap fields of a text have one width', async ({ page }) => {
+      await page.goto(`/${lang}/lesson/en-b1.a-or-the`);
+      const box = page.locator('.lang-trainer').filter({ has: page.locator('.lang-gaps') }).first();
+      await box.scrollIntoViewIfNeeded();
+      const widths = await box.locator('input.lang-gap').evaluateAll((xs) => xs.map((x) => Math.round(x.getBoundingClientRect().width)));
+      expect(new Set(widths).size).toBe(1);
+    });
+  });
+}
