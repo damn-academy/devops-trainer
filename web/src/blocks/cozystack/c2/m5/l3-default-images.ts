@@ -31,13 +31,13 @@ export const IMAGES_QUIZ: QuizItem[] = [
     kind: 'order',
     prompt: bi('Расставьте по порядку шаги, после которых в `cozy-public` загрузится только образ Alpine.', 'Put in order the steps after which only the Alpine image loads into `cozy-public`.'),
     steps: [
-      { id: 'pkg', text: bi('Создать Package `cozystack.vm-default-images` со списком из одного образа', 'Create the Package `cozystack.vm-default-images` with a list of one image') },
-      { id: 'meta', text: bi('Поставить на него метаданные владения релиза `cozystack-platform`', 'Give it the ownership metadata of the release `cozystack-platform`') },
+      { id: 'pkg', text: bi('Создать Package `cozystack.vm-default-images` со списком из одного образа и метаданными владения релиза `cozystack-platform`', 'Create the Package `cozystack.vm-default-images` with a list of one image and the ownership metadata of the release `cozystack-platform`') },
       { id: 'enable', text: bi('Внести пакет в `bundles.enabledPackages`', 'Add the package to `bundles.enabledPackages`') },
       { id: 'adopt', text: bi('Helm принимает Package в релиз и сохраняет список', 'Helm adopts the Package into the release and keeps the list') },
       { id: 'dv', text: bi('DataVolume `vm-default-images-alpine-3.21` доходит до Succeeded', 'The DataVolume `vm-default-images-alpine-3.21` reaches Succeeded') },
+      { id: 'check', text: bi('Убедиться, что других DataVolume в `cozy-public` не появилось', 'Make sure that no other DataVolume has appeared in `cozy-public`') },
     ],
-    explain: bi('Метаданные ставят в том же манифесте, где создают объект, поэтому первые два шага делаются одной командой. Если внести пакет в список раньше, Helm успеет создать его со списком по умолчанию.', 'The metadata goes into the same manifest that creates the object, so the first two steps are one command. If the package goes into the list first, Helm creates it with the default list.'),
+    explain: bi('Свой Package с метаданными владения создают до того, как пакет попадёт в список: если внести пакет в список раньше, Helm успеет создать его со списком по умолчанию. Проверить, что лишних образов нет, можно только после того, как загрузка закончилась.', 'Your own Package with the ownership metadata is created before the package goes into the list: if the package goes into the list first, Helm creates it with the default list. Whether there are no extra images can be checked only once the import has finished.'),
     concepts: ['cozy.helm-adoption'],
   },
   mcq(
