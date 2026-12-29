@@ -2065,10 +2065,16 @@ export class SimMachine implements SimMachineApi {
     this.aliases = new Map(s.aliases ?? []);
     this.offset = s.offset ?? this.offset;
     this.pendingExt = { ...s.ext };
-    for (const [k, v] of this.extState) {
-      if (isSnapshotable(v) && k in this.pendingExt) {
+    for (const [k, v] of [...this.extState]) {
+      if (!isSnapshotable(v)) continue;
+      if (k in this.pendingExt) {
         v.restore(this.pendingExt[k]);
         delete this.pendingExt[k];
+      } else if (k !== 'kernel') {
+        // The snapshot was taken before this state existed (the lab reset
+        // returns to the start, before the first `apt install`): forget it, so
+        // the next use starts fresh and agrees with the restored files.
+        this.extState.delete(k);
       }
     }
   }
