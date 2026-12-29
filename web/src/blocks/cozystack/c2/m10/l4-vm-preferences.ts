@@ -24,7 +24,7 @@ export const PREFERENCES_QUIZ: QuizItem[] = [
     options(
       [bi('«Specified instanceProfile does not exist in the cluster: windows11»', '“Specified instanceProfile does not exist in the cluster: windows11”'), bi('Чарт ищет предпочтение с таким именем и отказывает, если его нет. Правильное имя предпочтения пишется с точкой, `windows.11`.', 'The chart looks for a preference of that name and refuses if there is none. The right name is `windows.11` with a dot.')],
       [bi('Отказ API-сервера при заказе', 'An API server refusal at the order'), bi('API-сервер принимает любое имя, а проверку делает чарт при рендере.', 'The API server accepts any name, while the chart makes the check at render time.')],
-      [bi('Ничего, машина запустится с предпочтением `ubuntu`', 'Nothing, the machine starts with the `ubuntu` preference'), bi('Значение по умолчанию действует, только когда поле не задано, а заданное неверное имя приводит к отказу.', 'The default applies only when the field is not set, and a wrong name that is set leads to a refusal.')],
+      [bi('Ничего, машина запустится с предпочтением `ubuntu` вместо отсутствующего', 'Nothing, the machine starts with the `ubuntu` preference in place of the missing one'), bi('Значение по умолчанию действует, только когда поле не задано, а заданное неверное имя приводит к отказу.', 'The default applies only when the field is not set, and a wrong name that is set leads to a refusal.')],
     ),
     ['cozy.vm-preference'],
   ),

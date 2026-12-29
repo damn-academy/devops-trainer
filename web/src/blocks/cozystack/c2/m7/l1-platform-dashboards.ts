@@ -8,6 +8,13 @@
 // of v1.8.0; what each group shows follows from the projects the dashboards
 // come from (Flux, etcd, LINSTOR, goldpinger, VictoriaMetrics, Hubble).
 // The morning round is the course's method, not a platform feature.
+// Screenshots (public/media/cozystack-c2/m7/grafana-*.png): Grafana of Cozystack
+// 1.8.0 in a disposable child tenant of tenant-root on the workshop cluster,
+// 29.12.2026, with monitoring: true and the dashboards of dashboards-infra.list
+// added by the same GrafanaDashboard objects templates/dashboards.yaml creates
+// in tenant-root. The shared cluster had no memory left for the tenant's
+// metrics storage (its vmselect and database pods stayed Pending), so the
+// dashboards are shown without data, as the captions say.
 
 import { bi } from '../../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../../core/types';
@@ -126,6 +133,11 @@ export const platformDashboards: Lesson = {
       'Here is the whole list, as it lies in the Cozystack 1.8.0 source. The part before the slash is the dashboard’s folder in Grafana, and the part after it is the dashboard itself:',
     ),
     figure('list-out', INFRA),
+    text(
+      'list-shot',
+      'В Grafana каждая часть до косой черты становится папкой, и панели инфраструктуры лежат рядом с папками панелей приложений.\n\n![Список панелей Grafana по папкам: cache, clickhouse, control-plane, db, dotdc, flux, goldpinger, gpu, hubble, ingress, kafka, kubevirt, main, mongodb, nats, seaweedfs, storage, tenants, victoria-metrics](media/cozystack-c2/m7/grafana-infra-folders.png "Папки панелей в Grafana Cozystack 1.8.0. Снимок сделан 29.12.2026 на кластере воркшопов в Grafana учебного тенанта, в который панели из dashboards-infra.list добавлены теми же объектами GrafanaDashboard, какими пакет monitoring ставит их в tenant-root.")',
+      'In Grafana each part before the slash becomes a folder, and the infrastructure dashboards sit next to the folders of the application dashboards.\n\n![The Grafana dashboard list by folder: cache, clickhouse, control-plane, db, dotdc, flux, goldpinger, gpu, hubble, ingress, kafka, kubevirt, main, mongodb, nats, seaweedfs, storage, tenants, victoria-metrics](media/cozystack-c2/m7/grafana-infra-folders.png "Dashboard folders in the Grafana of Cozystack 1.8.0. Taken on 29.12.2026 on the workshop cluster in the Grafana of a test tenant, to which the dashboards of dashboards-infra.list were added by the same GrafanaDashboard objects the monitoring package uses to install them in tenant-root.")',
+    ),
     quiz('check-tenant', 'cozy.q.c2-m7-dash-tenant'),
     text(
       'groups',
@@ -137,6 +149,11 @@ export const platformDashboards: Lesson = {
       'round',
       'Утренний обход идёт сверху вниз по слоям, от того, что ломает всю платформу, к тому, что задевает одного клиента. Сначала оператор открывает `flux/flux-stats` и проверяет, что все HelmRelease платформы готовы: неготовый пакет платформы держит за собой другие, как в первом модуле. Затем `control-plane/control-plane-status` и `control-plane/kube-etcd`, потому что без API-сервера и etcd не работает ничего. Потом `main/nodes` и `main/capacity-planning`, где видно, не упёрлись ли узлы в память, и `storage/linstor`, где видно, не заполнены ли пулы. В конце `goldpinger/goldpinger` показывает сеть между узлами, а `victoria-metrics/vmalert` подтверждает, что правила оповещений вычисляются и без мониторинга вы не остались.',
       'The morning round goes top down through the layers, from what breaks the whole platform to what touches one customer. First the operator opens `flux/flux-stats` and checks that every HelmRelease of the platform is ready: a platform package that is not ready holds others behind it, as in the first module. Then `control-plane/control-plane-status` and `control-plane/kube-etcd`, because nothing works without the API server and etcd. Then `main/nodes` and `main/capacity-planning`, which show whether the nodes have run into their memory, and `storage/linstor`, which shows whether the pools are full. At the end `goldpinger/goldpinger` shows the network between nodes, and `victoria-metrics/vmalert` confirms that the alert rules are being evaluated and that you are not left without monitoring.',
+    ),
+    text(
+      'round-shots',
+      'Первая и третья остановки обхода выглядят так. Наверху панели `flux/flux-stats` стоят счётчики HelmRelease и источников, в том числе неуспешных, а ниже — готовность каждого из них и список приостановленных объектов. Панель `main/capacity-planning` показывает долю процессора и памяти, зарезервированную запросами подов, и сколько ещё можно отдать.\n\n![Панель Flux Cluster Stats: счётчики Cluster Reconcilers, Failing Reconcilers, Kubernetes Manifests Sources и Failing Sources, графики готовности и Suspended Objects](media/cozystack-c2/m7/grafana-flux-stats.png "Панель flux/flux-stats из Cozystack 1.8.0, снятая 29.12.2026 в Grafana учебного тенанта на кластере воркшопов. Метрики Flux и узлов собирает мониторинг tenant-root, а общему кластеру не хватило памяти, чтобы хранилище метрик учебного тенанта заработало, поэтому панели пусты или показывают ноль и отмечены ошибкой запроса. В Grafana tenant-root на этих местах стоят числа и графики.")\n\n![Панель Capacity Planning: Ready Nodes, All Nodes, Namespaces, доли запрошенных и занятых процессора и памяти, Allocatable CPU, Unrequested CPU, Unused Requested CPU](media/cozystack-c2/m7/grafana-capacity-planning.png "Панель main/capacity-planning в том же учебном тенанте и тоже без данных. Справа вверху панель сама подсказывает, что делать с подами в Pending, когда узлам не хватает памяти или процессора.")',
+      'This is how the first and the third stops of the round look. At the top of the `flux/flux-stats` dashboard stand the counts of HelmReleases and sources, failing ones included, and below them the readiness of each and the list of suspended objects. The `main/capacity-planning` dashboard shows the share of CPU and memory reserved by pod requests and how much more can be given.\n\n![The Flux Cluster Stats dashboard: the counters Cluster Reconcilers, Failing Reconcilers, Kubernetes Manifests Sources and Failing Sources, readiness graphs and Suspended Objects](media/cozystack-c2/m7/grafana-flux-stats.png "The flux/flux-stats dashboard of Cozystack 1.8.0, taken on 29.12.2026 in the Grafana of a test tenant on the workshop cluster. The metrics of Flux and of the nodes are collected by the monitoring of tenant-root, and the shared cluster had no memory left to start the test tenant’s metrics storage, so the panels are empty or show zero and are marked with a query error. In the Grafana of tenant-root these places hold numbers and graphs.")\n\n![The Capacity Planning dashboard: Ready Nodes, All Nodes, Namespaces, the shares of requested and used CPU and memory, Allocatable CPU, Unrequested CPU, Unused Requested CPU](media/cozystack-c2/m7/grafana-capacity-planning.png "The main/capacity-planning dashboard in the same test tenant, also without data. At the top right the dashboard itself suggests what to do with Pending pods when the nodes lack memory or CPU.")',
     ),
     quiz('check-match', 'cozy.q.c2-m7-dash-match'),
     text(

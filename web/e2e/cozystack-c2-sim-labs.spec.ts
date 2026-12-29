@@ -1,0 +1,161 @@
+import { expect, test, type Page } from '@playwright/test';
+import { CAUSE_PLACE, MUST_BE_BACKGROUND, STORM, type Action } from '../src/blocks/cozystack/c2/sim/alert-storm-data';
+
+// The simulator labs of course C2, module 7 (c2.alert-storm) and module 8
+// (c2.capacity), walked in a real browser in both languages: open the lab from
+// its lesson, solve it through the controls a learner uses, and see every goal
+// tick. Until 29.12.2026 these labs were checked only in jsdom
+// (tests/cozystack-c2-sim-dom.test.ts). The labs load nothing, so no in-tab
+// platform is needed.
+
+const LANGS = ['ru', 'en'] as const;
+const L = {
+  ru: { cause: 'Причина', where: 'Где причина', action: 'Действие', bg: 'Фон', journal: 'Журнал дежурства' },
+  en: { cause: 'Cause', where: 'Where the cause lies', action: 'Action', bg: 'Background', journal: 'Shift log' },
+};
+
+async function openLab(page: Page, lang: string, lesson: string) {
+  await page.goto(`/${lang}/lesson/cozystack-platform-operator.${lesson}`);
+  await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith('dt.c2sim.') || k.startsWith('csim-part:')) localStorage.removeItem(k); });
+  await page.reload();
+  await page.locator('.ckl-card button.btn.primary').click();
+  await page.locator('.ckl-overlay .csim-stage').waitFor();
+}
+
+const doneGoals = (page: Page) => page.evaluate(() => [...((globalThis as unknown as { __cozySim?: { done: Map<string, number> } }).__cozySim?.done.keys() ?? [])].sort());
+
+/** The action a learner gives each alert: the first accepted one, and «escalate» for the first node alert that allows it. */
+function plannedActions(): Record<string, Action> {
+  const out: Record<string, Action> = {};
+  let escalated = false;
+  for (const a of STORM) {
+    if (a.cause === 'node' && !escalated && a.accept.includes('escalate')) { out[a.id] = 'escalate'; escalated = true; } else out[a.id] = a.accept[0]!;
+  }
+  return out;
+}
+
+const GROUP = { node: 1, package: 2, namespace: 3 } as const;
+
+for (const lang of LANGS) {
+  test(`c2.alert-storm is solved in a browser (${lang})`, async ({ page }) => {
+    const u = L[lang];
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    await openLab(page, lang, 'lab-alert-storm');
+    const stage = page.locator('.ckl-overlay .csim-stage');
+
+    // Part 1: set the background aside.
+    for (const key of MUST_BE_BACKGROUND) {
+      const [rule, severity, state] = key.split('/');
+      const row = stage.locator('tr').filter({ has: page.locator('td', { hasText: new RegExp(`^${rule}$`) }) }).filter({ has: page.locator('td', { hasText: new RegExp(`^${severity}$`) }) }).filter({ has: page.locator('td', { hasText: new RegExp(`^${state}$`) }) });
+      await row.getByRole('button', { name: u.bg, exact: true }).click();
+    }
+    await expect.poll(() => doneGoals(page)).toContain('bg');
+
+    // Part 2: the node's alerts go to cause 1 through the bulk bar, the rest one by one.
+    const rows = stage.locator('.csim-list .csim-row');
+    await expect(rows).toHaveCount(STORM.length);
+    // On a desktop screen every row keeps its selects on the line of its checkbox, however long its labels are.
+    const misplaced = await rows.evaluateAll((els) => els.filter((r) => {
+      const box = r.querySelector('input[type=checkbox]')!.getBoundingClientRect();
+      return [...r.querySelectorAll('select')].some((s) => Math.abs(s.getBoundingClientRect().top - box.top) > 24);
+    }).length);
+    expect(misplaced).toBe(0);
+    for (const [i, a] of STORM.entries()) if (a.cause === 'node') await rows.nth(i).locator('input[type=checkbox]').check();
+    const bulk = stage.locator('.csim-bulk');
+    await expect(bulk).toBeVisible();
+    await bulk.getByRole('combobox').first().selectOption(String(GROUP.node));
+    await bulk.locator('button.primary').click();
+    for (const [i, a] of STORM.entries()) if (a.cause !== 'node') await rows.nth(i).getByRole('combobox', { name: u.cause, exact: true }).selectOption(String(GROUP[a.cause]));
+    await expect.poll(() => doneGoals(page)).toContain('groups');
+    for (const [cause, g] of Object.entries(GROUP)) await stage.getByRole('combobox', { name: `${u.where} ${g}`, exact: true }).selectOption(CAUSE_PLACE[cause as keyof typeof CAUSE_PLACE]);
+    await expect.poll(() => doneGoals(page)).toContain('where');
+
+    // Part 3: an action for every alert.
+    const plan = plannedActions();
+    for (const [i, a] of STORM.entries()) await rows.nth(i).getByRole('combobox', { name: u.action, exact: true }).selectOption(plan[a.id]!);
+    await expect.poll(() => doneGoals(page)).toContain('actions');
+
+    // Part 4: the shift log entry.
+    await stage.getByRole('textbox', { name: u.journal }).fill(lang === 'ru'
+      ? 'В 03:11 UTC узел srv3 (10.0.0.13) потерял связь OVN, и я эскалировал это администратору серверов. HelmRelease keycloak в cozy-keycloak не готов по своей ошибке, чиню его сам, остальные HelmRelease ждут его. Пространство имён tenant-vellum-pilot-dev клиента pilot держит финализатор, снимаю его сам.'
+      : 'At 03:11 UTC the node srv3 (10.0.0.13) lost its OVN connection, and I escalated it to the server administrator. The HelmRelease keycloak in cozy-keycloak is not ready by its own error, and I fix it myself while the other HelmReleases wait for it. The namespace tenant-vellum-pilot-dev of the customer pilot is held by a finalizer, which I remove myself.');
+    await expect.poll(() => doneGoals(page)).toEqual(['actions', 'bg', 'groups', 'journal', 'where']);
+    await page.screenshot({ path: `test-results/c2-alert-storm-${lang}.png` });
+
+    // The work survives a reload of the page.
+    await page.reload();
+    await page.locator('.ckl-card button.btn.primary').click();
+    await page.locator('.ckl-overlay .csim-stage').waitFor();
+    await expect.poll(() => doneGoals(page)).toEqual(['actions', 'bg', 'groups', 'journal', 'where']);
+    expect(errors).toEqual([]);
+  });
+
+  test(`c2.capacity is solved in a browser by reducing the customer's quota (${lang})`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    await openLab(page, lang, 'lab-capacity');
+    const stage = page.locator('.ckl-overlay .csim-stage');
+    const field = async (label: RegExp, value: string) => {
+      const box = stage.getByRole('textbox', { name: label });
+      await box.fill(value);
+      await box.press('Tab');
+    };
+    await expect(stage.locator('.csim-node')).toHaveCount(6);
+
+    // Part 1: the numbers.
+    await field(/^(CPU request of the customer’s quota, CPUs|Запрос процессора по квоте клиента, процессоров)$/, '4');
+    await field(/^(Memory free by requests now, GiB|Свободно памяти по запросам сейчас, ГиБ)$/, '190');
+    await field(/^(Memory free with one node freed, GiB|Свободно памяти при освобождённом узле, ГиБ)$/, '70');
+    await stage.getByRole('group', { name: /^(There is room by CPU|Хватает места по процессору)$/ }).getByRole('radio', { name: lang === 'ru' ? 'да' : 'yes' }).check();
+    await stage.getByRole('group', { name: /^(There is room by memory with a node to spare|Хватает места по памяти с запасом на узел)$/ }).getByRole('radio', { name: lang === 'ru' ? 'нет' : 'no' }).check();
+    await expect.poll(() => doneGoals(page)).toEqual(['cpu', 'free', 'verdict']);
+
+    // Part 2: a quota with room for a migration.
+    await field(/^(CPUs \(limit\)|Процессоры \(лимит\))$/, '44');
+    await field(/^(Memory, GiB|Память, ГиБ)$/, '176');
+    await expect.poll(() => doneGoals(page)).toContain('headroom');
+
+    // Freeing a node shows where its pods go.
+    await stage.getByRole('combobox', { name: /^(Free a node|Освободить узел)$/ }).selectOption('srv2');
+    await expect(stage.locator('.csim-node[data-drained]')).toHaveCount(1);
+
+    // Part 3: reduce the customer's quota; it starts from the quota of part 2.
+    await stage.locator('input[name=csim-decision][value=smaller]').check();
+    const cpu = stage.getByRole('textbox', { name: /^(new CPU limit|новый лимит процессора)$/ });
+    const mem = stage.getByRole('textbox', { name: /^(new memory quota, GiB|новая квота памяти, ГиБ)$/ });
+    await expect(cpu).toHaveValue('44');
+    await expect(mem).toHaveValue('176');
+    // Too large a quota does not fit with a node freed, and the goal says why.
+    await expect.poll(() => doneGoals(page)).not.toContain('decision');
+    await field(/^(new CPU limit|новый лимит процессора)$/, '16');
+    await field(/^(new memory quota, GiB|новая квота памяти, ГиБ)$/, '64');
+    await expect(stage.locator('.csim-effect')).toContainText(lang === 'ru' ? 'работают 3 из 10' : 'runs 3 of the 10');
+    await expect(stage.locator('.csim-quota')).toContainText('64');
+    await expect.poll(() => doneGoals(page)).toEqual(['cpu', 'decision', 'free', 'headroom', 'verdict']);
+    await page.screenshot({ path: `test-results/c2-capacity-${lang}.png` });
+    expect(errors).toEqual([]);
+  });
+}
+
+test('c2.capacity fits a phone screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openLab(page, 'en', 'lab-capacity');
+  const overflow = await page.locator('.ckl-overlay .csim-stage').evaluate((el) => el.scrollWidth - el.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+});
+
+for (const lang of LANGS) {
+  test(`the module 7 dashboards lesson shows its Grafana screenshots (${lang})`, async ({ page }) => {
+    await page.goto(`/${lang}/lesson/cozystack-platform-operator.platform-dashboards`);
+    const imgs = page.locator('figure.md-image img');
+    await expect(imgs).toHaveCount(3);
+    for (const img of await imgs.all()) {
+      await img.scrollIntoViewIfNeeded();
+      await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth)).toBe(1600);
+    }
+    await expect(page.locator('figure.md-image figcaption').first()).toContainText('29.12.2026');
+    await imgs.nth(1).scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `test-results/c2-dashboards-lesson-${lang}.png` });
+  });
+}

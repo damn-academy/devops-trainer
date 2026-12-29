@@ -4,7 +4,9 @@
 // learner counts the request in what the scheduler reserves (requests, not
 // limits), checks the memory with room to free one node, sizes the quota with
 // room for a migration pod and picks a decision (a smaller quota, new nodes,
-// moving a tenant to another site). Goals are checked against the numbers the
+// moving a tenant to another site). For «a smaller quota» the learner lowers
+// the quota of the customer's tenant in the model, and the model shows what
+// the tenant then holds and whether it fits with one node freed. Goals are checked against the numbers the
 // learner enters and the decision the model then carries.
 //
 // The rules of the model are those of Cozystack v1.8.0: a tenant quota and an
@@ -83,8 +85,8 @@ export interface CapState {
   quotaCpu: string;
   quotaMemory: string;
   decision: Decision;
-  /** For «smaller»: how many machines the customer starts with, and the memory quota for them. */
-  smallMachines: string;
+  /** For «smaller»: the reduced quota of the customer's tenant, CPU limit and memory. */
+  smallCpu: string;
   smallMemory: string;
   nodes: number;
   move: string;
@@ -94,7 +96,7 @@ export interface CapState {
 
 export type CapFacts = GoalFacts & { s: CapState };
 
-export const emptyCap = (): CapState => ({ cpuRequest: '', freeNow: '', freeN1: '', verdictCpu: '', verdictMemory: '', quotaCpu: '', quotaMemory: '', decision: '', smallMachines: '', smallMemory: '', nodes: 1, move: '', drain: '' });
+export const emptyCap = (): CapState => ({ cpuRequest: '', freeNow: '', freeN1: '', verdictCpu: '', verdictMemory: '', quotaCpu: '', quotaMemory: '', decision: '', smallCpu: '', smallMemory: '', nodes: 1, move: '', drain: '' });
 
 /** A number the learner typed: «4», «4,5», «4000m», «190Gi», «190 ГиБ». */
 export function num(v: string): number | null {
@@ -126,11 +128,28 @@ export function after(s: CapState): { capacity: number; n1: number; used: number
   return { capacity, n1, used, quota, fits: used + quota <= n1 };
 }
 
-/** For «smaller»: a whole number of machines and a memory quota that holds them with room for one more pod. */
-export function smallerRight(s: CapState): boolean {
-  const n = num(s.smallMachines);
+/**
+ * How many machines of the requested type a tenant quota runs while it keeps
+ * room for the second pod of one of them during a live migration: the quota
+ * must hold every machine pod and one more of the same size, by CPU limit and
+ * by memory alike.
+ */
+export function machinesFor(cpu: number, memory: number): number {
+  return Math.max(0, Math.min(Math.floor(cpu / REQUEST.vcpu + 1e-9), Math.floor(memory / REQUEST.memory + 1e-9)) - 1);
+}
+
+/** The reduced quota of the customer's tenant, if both fields hold numbers. */
+export function smallQuota(s: CapState): { cpu: number; memory: number; machines: number } | null {
+  const c = num(s.smallCpu);
   const m = num(s.smallMemory);
-  return n !== null && n >= 1 && Number.isInteger(n) && m !== null && m >= (n + 1) * REQUEST.memory;
+  if (c === null || m === null || c <= 0 || m <= 0) return null;
+  return { cpu: c, memory: m, machines: machinesFor(c, m) };
+}
+
+/** For «smaller»: a quota below the request that still runs at least one machine with room for its migration. */
+export function smallerRight(s: CapState): boolean {
+  const q = smallQuota(s);
+  return q !== null && q.machines >= 1 && q.memory < REQUEST.quotaMemory;
 }
 
 export const decisionRight = (s: CapState) => s.decision !== '' && (s.decision !== 'move' || !!s.move) && (s.decision !== 'smaller' || smallerRight(s)) && headroomRight(s) && after(s).fits;
@@ -155,8 +174,11 @@ const choiceWhy = (s: CapState): Bi | undefined => {
   if (s.decision === 'move' && !s.move) return bi('Выберите тенант, который переезжает на другую площадку.', 'Pick the tenant that moves to another site.');
   const a = after(s);
   if (s.decision === 'smaller') {
-    if (!smallerRight(s)) return bi(`Задайте, со скольких машин клиент начнёт, и квоту памяти, в которую они поместятся вместе с подом ещё одной машины на время миграции: по ${REQUEST.memory}\u00a0ГиБ на машину и ещё ${REQUEST.memory}\u00a0ГиБ.`, `Set how many machines the customer starts with and a memory quota that holds them together with one more machine’s pod for a migration: ${REQUEST.memory} GiB per machine and ${REQUEST.memory} GiB more.`);
-    if (!a.fits) return bi(`При освобождённом узле свободно ${FREE_N1}\u00a0ГиБ, а квота ${a.quota}\u00a0ГиБ больше. Уменьшите число машин, с которых начнёт клиент.`, `With one node freed ${FREE_N1} GiB are free, and the quota of ${a.quota} GiB is more. Lower the number of machines the customer starts with.`);
+    const q = smallQuota(s);
+    if (!q) return bi('Задайте уменьшенную квоту тенанта клиента: лимит процессора и память.', 'Set the reduced quota of the customer’s tenant: the CPU limit and the memory.');
+    if (q.memory >= REQUEST.quotaMemory) return bi(`Квота ${q.memory}\u00a0ГиБ не меньше той, что просит клиент. Уменьшите её.`, `A quota of ${q.memory} GiB is not smaller than the one the customer asks for. Reduce it.`);
+    if (q.machines < 1) return bi(`В квоте ${q.cpu}\u00a0процессоров и ${q.memory}\u00a0ГиБ не помещается даже одна машина \`u1.xlarge\` вместе с подом назначения её миграции: для этого нужно ${2 * REQUEST.vcpu}\u00a0процессоров и ${2 * REQUEST.memory}\u00a0ГиБ.`, `A quota of ${q.cpu} CPUs and ${q.memory} GiB does not hold even one \`u1.xlarge\` machine together with the target pod of its migration: that takes ${2 * REQUEST.vcpu} CPUs and ${2 * REQUEST.memory} GiB.`);
+    if (!a.fits) return bi(`При освобождённом узле свободно ${FREE_N1}\u00a0ГиБ, а квота ${a.quota}\u00a0ГиБ больше. Уменьшите квоту ещё.`, `With one node freed ${FREE_N1} GiB are free, and the quota of ${a.quota} GiB is more. Reduce the quota further.`);
   }
   if (!a.fits) return bi(`После решения занято ${a.used}\u00a0ГиБ и квота клиента ${a.quota}\u00a0ГиБ, вместе ${a.used + a.quota}\u00a0ГиБ, а при освобождённом узле остаётся ${a.n1}\u00a0ГиБ: не хватает ${a.used + a.quota - a.n1}\u00a0ГиБ.`, `After the decision ${a.used} GiB are taken and the customer’s quota is ${a.quota} GiB, together ${a.used + a.quota} GiB, while with one node freed ${a.n1} GiB remain: ${a.used + a.quota - a.n1} GiB short.`);
   return undefined;
@@ -234,8 +256,8 @@ export const CAPACITY_PARTS: WorkshopPart<CapFacts>[] = [
     minutes: '15',
     body: [
       bi(
-        'Выберите решение и задайте его в модели: договориться с клиентом начать с меньшего числа машин и меньшей квоты, добавить узлы или перевести один из тенантов на другую площадку «Веллума». Модель пересчитывает ёмкость, а переключатель «Освободить узел» показывает, куда переедут поды выбранного узла.',
-        'Pick a decision and set it in the model: agree with the customer to start with fewer machines and a smaller quota, add nodes or move one of the tenants to another Vellum site. The model recounts the capacity, and the «Free a node» switch shows where the pods of the chosen node would go.',
+        'Выберите решение и задайте его в модели: уменьшить квоту тенанта клиента, добавить узлы или перевести один из тенантов на другую площадку «Веллума». Когда вы уменьшаете квоту, модель показывает, сколько машин клиента в неё поместится вместе с местом под миграцию одной из них. Модель пересчитывает ёмкость, а переключатель «Освободить узел» показывает, куда переедут поды выбранного узла.',
+        'Pick a decision and set it in the model: reduce the quota of the customer’s tenant, add nodes or move one of the tenants to another Vellum site. When you reduce the quota, the model shows how many of the customer’s machines it holds together with room for the migration of one of them. The model recounts the capacity, and the «Free a node» switch shows where the pods of the chosen node would go.',
       ),
     ],
     goals: [
@@ -272,9 +294,11 @@ const U = {
   quotaCpu: bi('Процессоры (лимит)', 'CPUs (limit)'),
   quotaMemory: bi('Память, ГиБ', 'Memory, GiB'),
   decision: bi('Решение', 'Decision'),
-  smaller: bi('Начать с меньшего числа машин и меньшей квоты', 'Start with fewer machines and a smaller quota'),
-  smallMachines: bi('машин', 'machines'),
-  smallMemory: bi('квота памяти, ГиБ', 'memory quota, GiB'),
+  smaller: bi('Уменьшить квоту тенанта клиента', 'Reduce the quota of the customer’s tenant'),
+  smallCpu: bi('новый лимит процессора', 'new CPU limit'),
+  smallMemory: bi('новая квота памяти, ГиБ', 'new memory quota, GiB'),
+  smallEffect: bi('С квотой {c}\u00a0процессоров и {m}\u00a0ГиБ в тенанте `tenant-vellum-altair` работают {n} из {r}\u00a0машин `u1.xlarge` из заявки, и остаётся место для пода назначения миграции одной из них.', 'With a quota of {c} CPUs and {m} GiB the tenant `tenant-vellum-altair` runs {n} of the {r} `u1.xlarge` machines of the request and keeps room for the migration target pod of one of them.'),
+  quotaRow: bi('tenant-vellum-altair (квота)', 'tenant-vellum-altair (quota)'),
   addNodes: bi('Добавить узлы', 'Add nodes'),
   move: bi('Перевести тенант на другую площадку', 'Move a tenant to another site'),
   howMany: bi('сколько', 'how many'),
@@ -299,7 +323,7 @@ export function capacityStage(onComplete: () => void, ids: string[]): Stage<CapF
   const status = h('p.small.csim-status', { role: 'status', 'aria-live': 'polite' });
   const persist = () => save(CAPACITY_ID, s, lastDone);
 
-  const field = (label: Bi, key: 'cpuRequest' | 'freeNow' | 'freeN1' | 'quotaCpu' | 'quotaMemory' | 'smallMachines' | 'smallMemory') => {
+  const field = (label: Bi, key: 'cpuRequest' | 'freeNow' | 'freeN1' | 'quotaCpu' | 'quotaMemory' | 'smallCpu' | 'smallMemory') => {
     const inp = h('input', { type: 'text', inputmode: 'decimal', value: s[key], 'aria-label': t(label), size: 6 }) as HTMLInputElement;
     inp.addEventListener('input', () => { s[key] = inp.value; persist(); });
     inp.addEventListener('change', () => draw());
@@ -347,7 +371,9 @@ export function capacityStage(onComplete: () => void, ids: string[]): Stage<CapF
     const tenants = [...new Set(PODS.map((p) => p.tenant))];
     root.append(h('details.csim-box', {}, h('summary', {}, t(U.tenants)), h('table.csim-table', {},
       h('thead', {}, h('tr', {}, ...U.tenantCols.map((c) => h('th', {}, t(c))))),
-      h('tbody', {}, ...tenants.map((tn) => { const ps = PODS.filter((p) => p.tenant === tn); return h('tr', {}, h('td', {}, tn), h('td.csim-num', {}, String(ps.length)), h('td.csim-num', {}, fmt(sum(ps, 'memory'))), h('td.csim-num', {}, fmt(sum(ps, 'cpuLimit'))), h('td.csim-num', {}, fmt(sum(ps, 'cpuRequest')))); })))));
+      h('tbody', {}, ...tenants.map((tn) => { const ps = PODS.filter((p) => p.tenant === tn); return h('tr', {}, h('td', {}, tn), h('td.csim-num', {}, String(ps.length)), h('td.csim-num', {}, fmt(sum(ps, 'memory'))), h('td.csim-num', {}, fmt(sum(ps, 'cpuLimit'))), h('td.csim-num', {}, fmt(sum(ps, 'cpuRequest')))); }),
+        // The customer's tenant, counted by its whole quota: the customer may fill it at any time.
+        ...(() => { const a = after(s); const c = s.decision === 'smaller' ? smallQuota(s)?.cpu ?? REQUEST.quotaCpu : num(s.quotaCpu) ?? REQUEST.quotaCpu; return [h('tr.csim-quota', {}, h('td', {}, t(U.quotaRow)), h('td.csim-num', {}, '—'), h('td.csim-num', {}, fmt(a.quota)), h('td.csim-num', {}, fmt(c)), h('td.csim-num', {}, fmt(c / CPU_RATIO)))]; })()))));
 
     // Request and the learner's numbers.
     root.append(h('section.csim-box', {}, h('h3', {}, t(U.request)), h('p', {}, t(U.requestText).replace(/`/g, ''))));
@@ -357,7 +383,12 @@ export function capacityStage(onComplete: () => void, ids: string[]): Stage<CapF
     // Decision.
     const dec = (v: Decision, label: Bi, extraEl?: HTMLElement) => {
       const r = h('input', { type: 'radio', name: 'csim-decision', value: v, checked: s.decision === v ? true : undefined }) as HTMLInputElement;
-      r.addEventListener('change', () => { s.decision = v; persist(); draw(); });
+      r.addEventListener('change', () => {
+        s.decision = v;
+        // Reducing starts from the quota proposed in part 2, so the learner lowers it rather than types a new one.
+        if (v === 'smaller' && !s.smallCpu.trim() && !s.smallMemory.trim()) { s.smallCpu = s.quotaCpu; s.smallMemory = s.quotaMemory; }
+        persist(); draw();
+      });
       return h('div.csim-decision', {}, h('label', {}, r, ` ${t(label)}`), extraEl ?? '');
     };
     const nodesIn = h('input', { type: 'number', min: 0, max: 6, value: String(s.nodes), 'aria-label': t(U.howMany), size: 3 }) as HTMLInputElement;
@@ -365,8 +396,10 @@ export function capacityStage(onComplete: () => void, ids: string[]): Stage<CapF
     const moveSel = h('select', { 'aria-label': t(U.which) }, h('option', { value: '' }, '—'), ...tenants.filter((x) => x !== 'tenant-root').map((x) => h('option', { value: x, selected: s.move === x ? true : undefined }, x))) as HTMLSelectElement;
     moveSel.addEventListener('change', () => { s.move = moveSel.value; persist(); draw(); });
     const a = after(s);
+    const q = s.decision === 'smaller' ? smallQuota(s) : null;
+    const effect = q ? h('p.small.csim-effect', {}, t(U.smallEffect).replace(/`/g, '').replace('{c}', fmt(q.cpu)).replace('{m}', fmt(q.memory)).replace('{n}', String(q.machines)).replace('{r}', String(REQUEST.machines))) : '';
     root.append(h('section.csim-box', {}, h('h3', {}, t(U.decision)),
-      dec('smaller', U.smaller, h('span.small', {}, field(U.smallMachines, 'smallMachines'), field(U.smallMemory, 'smallMemory'))), dec('nodes', U.addNodes, h('label.small', {}, ` ${t(U.howMany)}: `, nodesIn)), dec('move', U.move, h('label.small', {}, ` ${t(U.which)}: `, moveSel)),
+      dec('smaller', U.smaller, h('span.small', {}, field(U.smallCpu, 'smallCpu'), field(U.smallMemory, 'smallMemory'))), effect, dec('nodes', U.addNodes, h('label.small', {}, ` ${t(U.howMany)}: `, nodesIn)), dec('move', U.move, h('label.small', {}, ` ${t(U.which)}: `, moveSel)),
       s.decision ? h('p.small', {}, t(U.afterLine).replace('{c}', fmt(a.capacity)).replace('{n}', fmt(a.n1)).replace('{u}', fmt(a.used))) : ''));
     root.scrollTop = keep;
   };
@@ -395,8 +428,8 @@ export const CAPACITY: SimLab<CapFacts> = {
   id: CAPACITY_ID,
   title: bi('Обзор ёмкости', 'A capacity review'),
   intro: bi(
-    'Новый клиент просит тенант на 40\u00a0процессоров и 200\u00a0ГиБ. Вы считаете на модели кластера «Веллума» из шести узлов, хватит ли места по запросам процессора и по памяти с запасом на освобождение одного узла, задаёте квоту с местом под миграцию машины и выбираете решение: меньше квота, новые узлы или переезд тенанта.',
-    'A new customer asks for a tenant of 40 CPUs and 200 GiB. On a model of Vellum’s six-node cluster you work out whether there is room by CPU requests and by memory with one node to spare, set a quota with room for a machine’s migration and pick a decision: a smaller quota, new nodes or moving a tenant.',
+    'Новый клиент просит тенант на 40\u00a0процессоров и 200\u00a0ГиБ. Вы считаете на модели кластера «Веллума» из шести узлов, хватит ли места по запросам процессора и по памяти с запасом на освобождение одного узла, задаёте квоту с местом под миграцию машины и выбираете решение: уменьшить квоту клиента, добавить узлы или перевести тенант на другую площадку.',
+    'A new customer asks for a tenant of 40 CPUs and 200 GiB. On a model of Vellum’s six-node cluster you work out whether there is room by CPU requests and by memory with one node to spare, set a quota with room for a machine’s migration and pick a decision: reduce the customer’s quota, add nodes or move a tenant to another site.',
   ),
   note: bi('Это модель кластера с правилами Cozystack 1.8.0, а не работающая платформа, поэтому лабораторная идёт и на телефоне. Ваши числа сохраняются в браузере.', 'This is a model of a cluster with the rules of Cozystack 1.8.0, not a running platform, so the lab works on a phone as well. Your numbers are saved in the browser.'),
   parts: CAPACITY_PARTS,

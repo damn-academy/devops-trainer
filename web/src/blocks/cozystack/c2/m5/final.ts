@@ -100,7 +100,7 @@ spec:
     bi('Зачем платформенная команда создаёт Package `cozystack.vm-default-images` руками до того, как внести его в `enabledPackages`?', 'Why does the platform team create the Package `cozystack.vm-default-images` by hand before adding it to `enabledPackages`?'),
     options(
       [bi('Чтобы задать свой список образов, которого пакет платформы не передаёт', 'To set a list of images of its own, which the platform package does not pass'), bi('Без этого пакет начнёт загружать все шестнадцать образов, около 320\u00a0ГиБ.', 'Without this the package starts loading all sixteen images, about 320\u00a0GiB.')],
-      [bi('Без ручного Package пакет не включится', 'Without a hand-made Package the package does not switch on'), bi('Включится, но со списком по умолчанию.', 'It does switch on, but with the default list.')],
+      [bi('Без ручного Package пакет из `enabledPackages` вообще не включится на платформе', 'Without a hand-made Package, a package listed in `enabledPackages` does not switch on at all'), bi('Включится, но со списком по умолчанию.', 'It does switch on, but with the default list.')],
       [bi('Чтобы защитить образы от удаления', 'To protect the images from deletion'), bi('От удаления защищает метка `no-delete`, а не способ создания пакета.', 'Deletion is guarded by the `no-delete` label, not by how the package is created.')],
     ),
     ['cozy.helm-adoption', 'cozy.vm-image-collection'],

@@ -42,7 +42,7 @@ export const CATALOG_QUIZ: QuizItem[] = [
     options(
       [bi('Его поды работают, но Nordline больше не видит и не может удалить заказ через API', 'Its pods keep running, but Nordline can no longer see or delete the order through the API'), bi('Вид NATS пропал из `apps.cozystack.io`, а HelmRelease заказа и его поды остались. Убрать их теперь может только платформенная команда, поэтому заказы проверяют до выключения.', 'The kind NATS disappeared from `apps.cozystack.io`, while the order’s HelmReleases and pods stayed. Only the platform team can remove them now, so orders are checked before switching off.')],
       [bi('Он удалился вместе с пакетом', 'It was deleted together with the package'), bi('Удаление пакета убирает вид и описание приложения, но не трогает уже созданные HelmRelease клиентов.', 'Deleting the package removes the kind and the application definition but does not touch customers’ HelmReleases already created.')],
-      [bi('Он остался виден Nordline, но новые заказы NATS запрещены', 'Nordline still sees it, but new NATS orders are forbidden'), bi('Вида больше нет, поэтому `kubectl get nats` отвечает «the server doesn’t have a resource type».', 'The kind is gone, so `kubectl get nats` answers “the server doesn’t have a resource type”.')],
+      [bi('Он остался виден Nordline и работает, но новые заказы NATS платформа больше не принимает', 'Nordline still sees it and it keeps working, but the platform no longer accepts new NATS orders'), bi('Вида больше нет, поэтому `kubectl get nats` отвечает «the server doesn’t have a resource type».', 'The kind is gone, so `kubectl get nats` answers “the server doesn’t have a resource type”.')],
     ),
     ['cozy.keep-policy', 'cozy.application-definition'],
   ),

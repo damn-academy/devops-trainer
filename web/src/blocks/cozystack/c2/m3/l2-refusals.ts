@@ -42,7 +42,7 @@ export const REFUSALS_QUIZ: QuizItem[] = [
     bi('Nordline пишет, что диск машины не загружается уже десять минут, а приложение VMDisk показывает Ready=True. Где искать причину?', 'Nordline writes that a machine’s disk has not loaded for ten minutes, while the VMDisk application shows Ready=True. Where do you look for the cause?'),
     options(
       [bi('В условиях DataVolume: Running=False с причиной ErrExceededQuota', 'In the DataVolume conditions: Running=False with reason ErrExceededQuota'), bi('Ready приложения говорит только об установке чарта. Загрузку ведёт CDI, и его отказ по квоте виден в условиях DataVolume и в условии WorkloadsReady приложения.', 'The application’s Ready speaks only of the chart install. CDI runs the import, and its quota refusal shows in the DataVolume conditions and in the application’s WorkloadsReady condition.')],
-      [bi('В ответе cozystack-api на заказ диска', 'In cozystack-api’s reply to the disk order'), bi('Заказ диска cozystack-api принял, потому что квоты приложений он не проверяет.', 'cozystack-api accepted the disk order, because it does not check application quotas.')],
+      [bi('В ответе cozystack-api на заказ диска, где квота назвала бы нехватку места', 'In cozystack-api’s reply to the disk order, where the quota would name the missing space'), bi('Заказ диска cozystack-api принял, потому что квоты приложений он не проверяет.', 'cozystack-api accepted the disk order, because it does not check application quotas.')],
       [bi('В событиях пода машины', 'In the machine pod’s events'), bi('До пода машины дело не дошло, потому что не запустился загрузчик образа.', 'Things did not get as far as the machine pod: the image importer did not start.')],
     ),
     ['cozy.cdi', 'cozy.pod-quota-refusal'],

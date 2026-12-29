@@ -22,7 +22,7 @@ export const AUDIT_QUIZ: QuizItem[] = [
     options(
       [bi('Только на первое, то есть кто, когда и с какого адреса удалил объект', 'Only the first: who deleted the object, when and from which address'), bi('Политика Talos пишет всё на уровне Metadata: пользователя, группы, действие, объект и код ответа, но не тело запроса. Значения заказа надо искать в Git или в копии.', 'The Talos policy writes everything at the Metadata level: the user, groups, action, object and response code, but not the request body. The order’s values have to be found in Git or in a backup.')],
       [bi('На оба вопроса', 'Both questions'), bi('Тела запросов в журнал не попадают: на эталонной платформе метку из данных ConfigMap в журнале не нашли.', 'Request bodies do not get into the log: on the reference platform a marker from a ConfigMap’s data was not found in it.')],
-      [bi('Ни на один, потому что аудит в Cozystack выключен', 'Neither, because audit is off in Cozystack'), bi('Аудит включён политикой Talos на каждом узле control plane. От пакетов платформы зависит только сбор журнала в VictoriaLogs.', 'Audit is on through the Talos policy on every control plane node. Only collecting the log into VictoriaLogs depends on the platform packages.')],
+      [bi('Ни на один, потому что журнал аудита в Cozystack по умолчанию выключен', 'Neither, because the audit log is switched off in Cozystack by default'), bi('Аудит включён политикой Talos на каждом узле control plane. От пакетов платформы зависит только сбор журнала в VictoriaLogs.', 'Audit is on through the Talos policy on every control plane node. Only collecting the log into VictoriaLogs depends on the platform packages.')],
     ),
     ['cozy.audit-log'],
   ),
@@ -32,7 +32,7 @@ export const AUDIT_QUIZ: QuizItem[] = [
     options(
       [bi('У корневого тенанта не был включён `monitoring: true`, и fluent-bit отбрасывал записи', 'The root tenant did not have `monitoring: true`, and fluent-bit dropped the records'), bi('Без мониторинга корня нет `vlinsert-generic` в `tenant-root`, и fluent-bit пишет «cannot be retried». Журнал при этом остаётся в файлах на узлах control plane.', 'Without root monitoring there is no `vlinsert-generic` in `tenant-root`, and fluent-bit logs “cannot be retried”. The log itself stays in files on the control plane nodes.')],
       [bi('Журнал аудита хранится только один день', 'The audit log is kept only for one day'), bi('Файлы журнала на узлах хранятся до 30 дней (`--audit-log-maxage=30`), а VictoriaLogs держит записи по своей настройке хранения.', 'The log files on the nodes are kept for up to 30 days (`--audit-log-maxage=30`), and VictoriaLogs keeps records by its own retention.')],
-      [bi('Записи аудита попадают в VictoriaLogs тенанта, где было действие', 'Audit records go to the VictoriaLogs of the tenant where the action happened'), bi('Аудит всей платформы собирается в одно место, в VictoriaLogs корневого тенанта.', 'The whole platform’s audit goes to one place, the VictoriaLogs of the root tenant.')],
+      [bi('Записи аудита попадают не в `tenant-root`, а в VictoriaLogs тенанта, где выполнялось действие', 'Audit records go not to `tenant-root` but to the VictoriaLogs of the tenant where the action happened'), bi('Аудит всей платформы собирается в одно место, в VictoriaLogs корневого тенанта.', 'The whole platform’s audit goes to one place, the VictoriaLogs of the root tenant.')],
     ),
     ['cozy.audit-log', 'cozy.tenant-monitoring'],
   ),

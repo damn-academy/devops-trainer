@@ -40,7 +40,7 @@ verdict: 160Gi fits`,
     options(
       [bi('Не встанет, потому что по запросам занято 82% и свободно меньше 2\u00a0ГиБ', 'It will not: 82% is taken by requests, and less than 2 GiB is free'), bi('Скедулер смотрит на первое число, сумму запросов. 8608Mi из примерно 10,2\u00a0ГиБ оставляют меньше 2\u00a0ГиБ.', 'The scheduler looks at the first number, the sum of requests. 8608Mi of about 10.2 GiB leave less than 2 GiB.')],
       [bi('Не встанет, потому что лимиты уже 12688%', 'It will not: limits are already at 12688%'), bi('Вывод верный, а причина неверная, потому что лимиты скедулер не учитывает.', 'The conclusion is right but the reason is not: the scheduler ignores limits.')],
-      [bi('Встанет, потому что память на платформе перепродаётся', 'It will, because memory is overcommitted on the platform'), bi('Память платформа не перепродаёт, потому что запрос памяти равен лимиту.', 'The platform does not overcommit memory: the memory request equals the limit.')],
+      [bi('Встанет, потому что память на платформе перепродаётся и лимиты не проверяются', 'It will, because memory is overcommitted on the platform and limits are not checked'), bi('Память платформа не перепродаёт, потому что запрос памяти равен лимиту.', 'The platform does not overcommit memory: the memory request equals the limit.')],
     ),
     ['cozy.node-allocation'],
   ),

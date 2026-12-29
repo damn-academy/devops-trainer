@@ -18,7 +18,7 @@ export const CLASS_QUIZ: QuizItem[] = [
     bi('Клиент спрашивает, можно ли копировать его FoundationDB классом `cozy-default`. Что ответить?', 'A customer asks whether their FoundationDB can be backed up with the class `cozy-default`. What is the answer?'),
     options(
       [bi('Нет, потому что в `cozy-default` нет маршрута для FoundationDB', 'No, because `cozy-default` has no route for FoundationDB'), bi('Маршрут убран намеренно, потому что восстановление FoundationDB через этот класс пока не работает. Стратегия есть, и администратор может подключить её в своём классе.', 'The route is left out on purpose, because restoring FoundationDB through this class does not work yet. The strategy exists, and an administrator can wire it into a class of their own.')],
-      [bi('Да, класс покрывает все приложения каталога', 'Yes, the class covers every catalog application'), bi('Класс покрывает двенадцать видов, и FoundationDB среди них нет.', 'The class covers twelve kinds, and FoundationDB is not among them.')],
+      [bi('Да, класс `cozy-default` покрывает все приложения каталога платформы', 'Yes, the `cozy-default` class covers every application in the platform catalog'), bi('Класс покрывает двенадцать видов, и FoundationDB среди них нет.', 'The class covers twelve kinds, and FoundationDB is not among them.')],
       [bi('Да, через Velero, как машины', 'Yes, through Velero, like machines'), bi('Velero в `cozy-default` получает только VMInstance и VMDisk.', 'In `cozy-default` Velero gets only VMInstance and VMDisk.')],
     ),
     ['cozy.backup-class', 'cozy.backup-strategy'],
@@ -38,7 +38,7 @@ export const CLASS_QUIZ: QuizItem[] = [
     bi('Для отдельного бакета клиента команда пишет свой BackupClass. Куда положить ключи доступа к бакету?', 'For a customer’s separate bucket the team writes a BackupClass of its own. Where do the bucket’s access keys go?'),
     options(
       [bi('В Secret, на который ссылается шаблон стратегии', 'Into a Secret that the strategy template refers to'), bi('Параметры класса копируются в статус Backup, который читает клиент, поэтому секреты в них класть нельзя.', 'The class parameters are copied into the Backup status, which the customer can read, so secrets must not go into them.')],
-      [bi('В `parameters` маршрута класса', 'Into the route’s `parameters` in the class'), bi('Значения `parameters` попадают в статус каждого Backup и видны клиенту.', 'The values of `parameters` end up in every Backup’s status and are visible to the customer.')],
+      [bi('В `parameters` маршрута класса рядом с именем бакета и адресом', 'Into the route’s `parameters` in the class, next to the bucket name and endpoint'), bi('Значения `parameters` попадают в статус каждого Backup и видны клиенту.', 'The values of `parameters` end up in every Backup’s status and are visible to the customer.')],
       [bi('В аннотацию BackupJob', 'Into an annotation of the BackupJob'), bi('BackupJob создаёт клиент, а доступ к бакету настраивает платформенная команда.', 'The customer creates the BackupJob, while access to the bucket is set up by the platform team.')],
     ),
     ['cozy.backup-class'],

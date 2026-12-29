@@ -49,7 +49,8 @@ export const FORBIDDEN: [RegExp, string][] = [
   [/(^|[^а-яё])(реально|по-настоящему|конкретно|ровно|по сути)([^а-яё]|$)/i, 'filler word'],
   [/облак[оа] Cozystack|Cozystack\s*—\s*облако/i, 'Cozystack is a platform for building clouds'],
   [/\d (ГиБ|МиБ|ГБ|МБ|мин|секунд|с\b|мс\b|процессор)/, 'a non-breaking space between a number and its unit'],
-  [/"[а-яё]/i, '«ёлочки», not straight quotes'],
+  // The caption of a Markdown image is a title in straight quotes by the syntax (core/markdown-image.ts).
+  [/(?<!\.(?:png|jpg|gif|webp|mp4|webm) )"[а-яё]/i, '«ёлочки», not straight quotes'],
 ];
 
 /** What differs between the courses of the line: the block, the id prefixes and the lab registry. */
