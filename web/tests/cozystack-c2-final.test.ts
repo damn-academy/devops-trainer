@@ -143,7 +143,7 @@ describe('the course exam', () => {
 
   // The exam questions were not linted before the review of 29.12.2026; they are now, with the rules of the modules.
   it('writes the exam questions in Russian without style findings', () => {
-    const texts = EXAM_QUIZ.flatMap((q) => [q.prompt.ru, ...('options' in q ? q.options.flatMap((o) => [typeof o.text === 'string' ? o.text : o.text.ru, o.why?.ru ?? '']) : [])]);
+    const texts = EXAM_QUIZ.flatMap((q) => [q.prompt.ru, ...('options' in q ? (q.options ?? []).flatMap((o) => [typeof o.text === 'string' ? o.text : o.text.ru, o.why?.ru ?? '']) : [])]);
     const findings = texts.flatMap((raw) => {
       const ru = raw.replace(/```[\s\S]*?```/g, 'код');
       return [
