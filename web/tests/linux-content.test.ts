@@ -190,6 +190,22 @@ describe('linux labs are solvable', () => {
     await solve('linux.packages', 'files', 0, ['dpkg -L jq > ~/jq-files.txt']);
   });
 
+  it('packages: after the lab reset apt forgets jq together with its files', async () => {
+    // Learner report e41276f0: install jq, press reset, install again —
+    // apt answered "jq is already the newest version" while /usr/bin/jq was gone.
+    const { setup, tasks } = lab('linux.packages');
+    const m = await createSimMachine(setup);
+    const start = await m.snapshot();
+    await solve('linux.packages', 'lab', 0, ['sudo apt update', 'sudo apt install -y jq'], m);
+    await m.restore(start);
+    expect(await sh(m, 'jq .')).toContain('command not found');
+    expect(await sh(m, 'sudo apt install jq')).toContain('Unable to locate package jq');
+    const again = await sh(m, 'sudo apt update', 'sudo apt install jq');
+    expect(again).not.toContain('already the newest version');
+    expect(await passes(m, tasks[0])).toBe(true);
+    expect(await sh(m, "jq -r '.items[].name' ~/orders.json")).toBe('espresso\nlatte\ntea\n');
+  });
+
   it('services', async () => {
     const { setup, tasks } = lab('linux.services');
     const m = await createSimMachine(setup);
