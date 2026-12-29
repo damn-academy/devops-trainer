@@ -281,8 +281,8 @@ describe.skipIf(!enabled)('E3: backup and restore against real API schemas', () 
     const child = 'tenant-check';
     await tab.client.create(apiPath(GROUP, 'backupjobs', child), { apiVersion: GROUP, kind: 'BackupJob', metadata: { name: 'legacy-1', namespace: child }, spec: { applicationRef: { apiGroup: 'apps.cozystack.io', kind: 'VMInstance', name: 'billing' }, backupClassName: 'tenant-vms' } });
     await until('child VM backup Succeeded', async () => (await tab.client.get(apiPath(GROUP, 'backupjobs', child, 'legacy-1'))).status?.phase === 'Succeeded', 240_000);
-    const backup = await tab.client.get(apiPath(GROUP, 'backups', child, 'legacy-1'));
-    expect(backup.metadata.finalizers).toContain('backups.cozystack.io/cleanup');
+    // backup_controller.go adds the finalizer on its own reconcile, after the BackupJob controller made the Backup.
+    const backup = await until('child VM backup has its cleanup finalizer', async () => { const b = await tab.client.get(apiPath(GROUP, 'backups', child, 'legacy-1')); return (b.metadata.finalizers ?? []).includes('backups.cozystack.io/cleanup') && b; });
     const veleroName = backup.spec.driverMetadata['velero.io/backup-name'];
     expect(veleroName).toMatch(/^tenant-check\.legacy-1-[a-z0-9]{5}$/);
     await tab.client.create(apiPath(APPS, 'tenants', ns), { apiVersion: APPS, kind: 'Tenant', metadata: { name: 'side', namespace: ns }, spec: {} });
