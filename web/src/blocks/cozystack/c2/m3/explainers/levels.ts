@@ -31,8 +31,10 @@ export interface LevelsState {
   nordline: Level;
   dev: number;
   staging: number;
-  /** The order of this run and what became of it. */
-  order: 'none' | 'sent' | 'accepted' | 'refused';
+  /** The order of this run and what became of it; an application is accepted and then its pods are refused or run. */
+  order: 'none' | 'sent' | 'accepted' | 'refused' | 'running' | 'pods-refused';
+  /** The order laid on Nordline's bar while it is checked: what it asks, where it starts and what is left for it. */
+  want: { name: string; n: number; start: number; left: number } | null;
   message: string;
 }
 
@@ -63,15 +65,23 @@ export function start(p: Params): LevelsState {
     dev: DEV,
     staging: 0,
     order: 'none',
+    want: null,
     message: '',
   };
 }
 
-const ORDERS: Record<string, { name: 'staging' | 'dev'; want: number; label: Bi }> = {
+type OrderId = 'staging-2' | 'staging-5' | 'dev-3' | 'app-2';
+const ORDERS: Record<OrderId, { name: 'staging' | 'dev' | 'app'; want: number; label: Bi }> = {
   'staging-2': { name: 'staging', want: 2, label: bi('тенант staging на 2\u00a0процессора', 'a staging tenant of 2\u00a0CPUs') },
   'staging-5': { name: 'staging', want: 5, label: bi('тенант staging на 5\u00a0процессоров', 'a staging tenant of 5\u00a0CPUs') },
   'dev-3': { name: 'dev', want: 3, label: bi('увеличить dev до 3\u00a0процессоров', 'raise dev to 3\u00a0CPUs') },
+  'app-2': { name: 'app', want: 2, label: bi('Postgres, поды которого просят 2\u00a0процессора лимитов', 'a Postgres whose pods ask for 2\u00a0CPUs of limits') },
 };
+
+/** The pods of the ordered Postgres refused by the pool, in the layout of transcripts/10-change-and-events.txt:45. */
+export function podsRefusal(want: number, used: number, limited: number): string {
+  return `Warning   FailedCreate   job/postgres-reports-1-initdb   Error creating: pods "postgres-reports-1-initdb-7xk2q" is forbidden: exceeded quota: tenant-quota-allocated, requested: limits.cpu=${want}, used: limits.cpu=${used}, limited: limits.cpu=${limited}`;
+}
 
 export function levelsRun(p: Params, broken: Set<string>): Frame<LevelsState>[] {
   const params: Params = { ...p, ...(broken.has('shrink') ? { nordlineCpu: 1 } : {}) };
@@ -92,24 +102,57 @@ export function levelsRun(p: Params, broken: Set<string>): Frame<LevelsState>[] 
       stop: { tool: [...quotaOut(NS, s.nordline), '', `$ kubectl get resourcequota -n ${NS}-dev`, 'NAME           LIMIT', `tenant-quota   limits.cpu: 0/2`].join('\n'), note: bi('Уменьшение квоты родителя ниже суммы детей принимается без ошибки, дети сохраняют свои квоты, а пул родителя становится нулевым. Теперь администратор клиента не сможет ни увеличить ребёнка, ни создать нового.', 'Shrinking a parent below what its children hold is accepted without an error, the children keep their quotas, and the parent’s pool drops to zero. Now the customer’s administrator can neither raise a child nor create a new one.') },
     });
   }
-  const o = ORDERS[String(params.order ?? 'none')];
+  const o = ORDERS[String(params.order ?? 'none') as OrderId];
   if (!o) return out;
   s.order = 'sent';
-  out.push({ id: 'order', focus: o.name, caption: bi(`Администратор Nordline отправляет заказ, и это ${o.label.ru}. Квоту дочернего тенанта cozystack-api проверяет сразу, ещё до того, как создаст тенант.`, `Nordline’s administrator sends the order: ${o.label.en}. cozystack-api checks a child tenant’s quota at once, before it creates the tenant.`), state: snap() });
-  const others = o.name === 'dev' ? 0 : s.nordline.children;
+  if (o.name === 'app') {
+    // An application is not checked at the order: cozystack-api checks quotas only for a Tenant
+    // (pkg/registry/apps/application/quota.go:133–137), and the ResourceQuota of the pool refuses its pods.
+    const limited = pool(s.nordline);
+    const left = limited - s.nordline.used;
+    s.want = { name: 'Postgres', n: o.want, start: s.nordline.children + s.nordline.used, left };
+    out.push({ id: 'order', focus: 'nordline', caption: bi(`Администратор Nordline заказывает ${o.label.ru}. Квоту приложения cozystack-api при заказе не проверяет, поэтому заказ принят сразу, а проверка придёт позже, когда оператор Postgres начнёт создавать поды.`, `Nordline’s administrator orders ${o.label.en}. cozystack-api does not check an application’s quota at the order, so the order is accepted at once, and the check comes later, when the Postgres operator starts creating pods.`), state: snap() });
+    if (o.want > left) {
+      s.order = 'pods-refused';
+      s.message = podsRefusal(o.want, s.nordline.used, limited);
+      const both = s.nordline.used + o.want > s.nordline.quota;
+      out.push({
+        id: 'pods-refused', focus: 'nordline',
+        caption: bi(`Поды Postgres не создаются: пул \`tenant-quota-allocated\` разрешает ${limited}, из них ${s.nordline.used} уже заняты, а поды просят ${o.want}. Приложение висит в списке заказанных, а его HelmRelease через десять минут завершится ошибкой по таймауту установки.`, `The Postgres pods are not created: the pool \`tenant-quota-allocated\` allows ${limited}, ${s.nordline.used} of it is taken, and the pods ask for ${o.want}. The application stays on the list of ordered ones, and its HelmRelease fails after the ten-minute install timeout.`),
+        state: snap(),
+        stop: { tool: `$ kubectl get events -n ${NS} | grep FailedCreate\n${s.message}`, note: both
+          // The admission plugin stops at the first ResourceQuota that is exceeded, and the order in which it reads them is not fixed.
+          ? bi('Приложение платформа принимает без проверки квоты, а отказывают его подам. Здесь превышены обе квоты пространства имён, `tenant-quota` и `tenant-quota-allocated`, и событие FailedCreate называет ту, которую API-сервер проверил первой.', 'The platform accepts an application without a quota check, and its pods are refused. Here both quotas of the namespace are exceeded, `tenant-quota` and `tenant-quota-allocated`, and the FailedCreate event names the one the API server checked first.')
+          : bi('Приложение платформа принимает без проверки квоты, а отказывают его подам: событие FailedCreate называет квоту пула, запрошенное, занятое и предел. Клиент видит не ошибку заказа, а приложение, которое не становится готовым.', 'The platform accepts an application without a quota check, and its pods are refused: the FailedCreate event names the pool’s quota, what was requested, what is used and the limit. The customer sees no order error, only an application that never becomes ready.') },
+      });
+      return out;
+    }
+    s.order = 'running';
+    s.nordline.used += o.want;
+    s.want = null;
+    out.push({ id: 'running', focus: 'nordline', caption: bi(`Поды Postgres поместились в пул: заняты ${s.nordline.used} из ${limited}. Свободного в пуле стало меньше, и следующему заказу тенанта cozystack-api оставит на ${o.want} меньше.`, `The Postgres pods fit the pool: ${s.nordline.used} of ${limited} are taken. The pool has less free room now, and cozystack-api leaves ${o.want} less for the next tenant order.`), state: snap() });
+    return out;
+  }
+  const others = o.name === 'dev' ? s.nordline.children - s.dev : s.nordline.children;
   const remaining = s.nordline.quota - others - s.nordline.used;
+  s.want = { name: o.name, n: o.want, start: others + s.nordline.used, left: remaining };
+  out.push({ id: 'order', focus: 'nordline', caption: bi(`Администратор Nordline отправляет заказ, и это ${o.label.ru}. Заказ лёг на полосу Nordline пунктиром: квоту дочернего тенанта cozystack-api проверяет сразу, ещё до того, как создаст тенант.`, `Nordline’s administrator sends the order: ${o.label.en}. The order lies on Nordline’s bar as a dashed part: cozystack-api checks a child tenant’s quota at once, before it creates the tenant.`), state: snap() });
   if (o.want > remaining) {
     s.order = 'refused';
     s.message = refusal(o.name, o.want, s.nordline.quota, others, s.nordline.used);
+    const negative = remaining < 0
+      ? bi(' Остаток отрицательный, потому что дети держат больше, чем осталось у родителя.', ' The remainder is negative: the children hold more than the parent has left.')
+      : bi('', '');
     out.push({
-      id: 'refused', focus: o.name,
-      caption: bi(`cozystack-api отказал, потому что осталось ${s.nordline.quota} − ${others} − ${s.nordline.used} = ${remaining}, а просят ${o.want}. В сообщении все три слагаемых, и по ним видно, что мешает: квота родителя, выданное другим детям или занятое его подами.`, `cozystack-api refused: what is left is ${s.nordline.quota} − ${others} − ${s.nordline.used} = ${remaining}, and ${o.want} is asked. The message names all three terms, and they show what stands in the way: the parent’s quota, what other children got or what its pods use.`),
+      id: 'refused', focus: 'nordline',
+      caption: bi(`cozystack-api отказал: осталось ${s.nordline.quota} − ${others} − ${s.nordline.used} = ${remaining}, а просят ${o.want}, и красная часть заказа лежит за границей остатка.${negative.ru} Сообщение называет все три слагаемых: квоту родителя, выданное другим детям и занятое его подами.`, `cozystack-api refused: ${s.nordline.quota} − ${others} − ${s.nordline.used} = ${remaining} is left, ${o.want} is asked, and the red part of the order lies past the remainder.${negative.en} The message names all three terms: the parent’s quota, what other children got, what its pods use.`),
       state: snap(),
       stop: { tool: `$ kubectl apply -f ${o.name}.yaml\n${s.message}`, note: bi('Квоту ребёнка ограничивает остаток ближайшего предка, у которого эта квота задана: его квота за вычетом выданного другим детям и занятого его собственным пулом.', 'A child’s quota is bounded by what is left at the nearest ancestor that sets this quota: its quota minus what other children got and what its own pool uses.') },
     });
     return out;
   }
   s.order = 'accepted';
+  s.want = null;
   if (o.name === 'dev') { s.nordline.children += o.want - s.dev; s.dev = o.want; } else { s.staging = o.want; s.nordline.children += o.want; }
   out.push({ id: 'accepted', focus: o.name, caption: bi(`Заказ помещается в остаток ${remaining}, и тенант создан. Пул Nordline уменьшился до ${pool(s.nordline)}, а квота \`vellum\` не изменилась, потому что Nordline делит свою собственную.`, `The order fits the remainder of ${remaining}, and the tenant is created. Nordline’s pool shrank to ${pool(s.nordline)}, while the quota of \`vellum\` did not change, because Nordline shares out its own.`), state: snap() });
   return out;
@@ -118,38 +161,62 @@ export function levelsRun(p: Params, broken: Set<string>): Frame<LevelsState>[] 
 // ── drawing ──
 
 const X0 = 170, W = 600, ROW = [40, 170, 300];
-const scale = (n: number, of: number) => (n / of) * W;
 
-function bar(g: SVGGElement, id: string, y: number, name: string, l: Level, focus: boolean, kids: { id: string; label: string; n: number }[]) {
-  const of = Math.max(l.quota, l.children + l.used);
-  const parts: SVGElement[] = [rect(X0, y, W, 34, 'box box-ns', 4), text(20, y + 14, name, 'dx-mono'), text(20, y + 30, t(bi(`квота ${l.quota}`, `quota ${l.quota}`)), 'dx-small dx-muted')];
+interface Share { id: string; label: string; n: number }
+
+/** One tenant's bar: the children's shares (blue), its own pods (yellow), the part not given out (white), an order on it (dashed). */
+function bar(g: SVGGElement, id: string, y: number, name: string, l: Level, focus: boolean, kids: Share[], want: LevelsState['want'] = null): number {
+  const end = want ? want.start + want.n : 0;
+  const of = Math.max(l.quota, l.children + l.used, end);
+  const sc = (n: number) => (n / of) * W;
+  const parts: SVGElement[] = [rect(X0, y, sc(l.quota), 34, 'box x2-free', 4), text(20, y + 14, name, 'dx-mono'), text(20, y + 30, t(bi(`квота ${l.quota}`, `quota ${l.quota}`)), 'dx-small dx-muted')];
   let x = X0;
   for (const k of kids) {
-    const w = scale(k.n, of);
-    parts.push(rect(x, y, w, 34, 'box box-proc', 0), text(x + 4, y + 21, `${k.label} ${k.n}`, 'dx-small', w - 6));
+    const w = sc(k.n);
+    parts.push(rect(x, y, w, 34, 'box x2-kid', 0));
+    // A share too narrow for its name is signed above the bar (СХЕ-4/2: «analytics 2» was cut to «analy»).
+    parts.push(w >= 64 ? text(x + 4, y + 21, `${k.label} ${k.n}`, 'dx-small', w - 6) : text(x + 2, y - 5, `${k.label} ${k.n}`, 'dx-small'));
     x += w;
   }
-  if (l.used > 0) { const w = scale(l.used, of); parts.push(rect(x, y, w, 34, 'box box-warn', 0), text(x + 4, y + 21, t(bi(`свои поды ${l.used}`, `own pods ${l.used}`)), 'dx-small', w - 6)); x += w; }
-  const over = l.children + l.used > l.quota;
-  if (over) parts.push(line([X0 + scale(l.quota, of), y - 6], [X0 + scale(l.quota, of), y + 40], 'wire-err'), text(X0 + scale(l.quota, of) + 4, y - 8, t(bi('граница квоты', 'quota limit')), 'dx-small dx-errt'));
+  if (l.used > 0) { const w = sc(l.used); parts.push(rect(x, y, w, 34, 'box box-warn', 0), text(x + 4, y + 21, t(bi(`свои поды ${l.used}`, `own pods ${l.used}`)), 'dx-small', w - 6)); x += w; }
+  const edge = X0 + sc(l.quota);
+  if (l.children + l.used > l.quota) parts.push(line([edge, y - 6], [edge, y + 40], 'wire-err'), text(edge + 4, y - 8, t(bi('граница квоты', 'quota limit')), 'dx-small dx-errt'));
+  if (want) {
+    // The order, laid where it would go: the part that fits the remainder dashed yellow, the part past it red.
+    const x0 = X0 + sc(want.start);
+    const fit = Math.max(0, Math.min(want.n, want.left));
+    if (fit > 0) parts.push(rect(x0, y + 3, sc(fit), 28, 'x2-want', 0));
+    if (want.n > fit) parts.push(rect(x0 + sc(fit), y + 3, sc(want.n - fit), 28, 'x2-over', 0));
+    parts.push(text(x0 + 4, y + 21, `${want.name} ${want.n}`, want.n > fit ? 'dx-small dx-errt' : 'dx-small', Math.max(0, sc(want.n) - 6)));
+    const at = X0 + sc(Math.max(0, want.start + Math.max(0, want.left)));
+    parts.push(line([at, y - 4], [at, y + 38], 'x2-edge'), text(at + 3, y + 50, t(bi(`остаток ${want.left}`, `remainder ${want.left}`)), want.n > fit ? 'dx-small dx-errt' : 'dx-small'));
+  }
   g.append(el(id, scene, focus ? 'dx-pop' : '', ...parts));
   const free = l.quota - l.children - l.used;
-  g.append(el(`pool-${id}`, scene, '', rect(X0, y + 40, W, 22, free > 0 ? 'box box-ok' : 'box box-err', 4), text(X0 + 8, y + 55, t(bi(`пул tenant-quota-allocated: ${pool(l)}, свободно ${Math.max(0, free)}`, `pool tenant-quota-allocated: ${pool(l)}, free ${Math.max(0, free)}`)), free > 0 ? 'dx-small' : 'dx-small dx-errt')));
+  const py = want ? y + 56 : y + 40;
+  g.append(el(`pool-${id}`, scene, '', rect(X0, py, W, 22, free > 0 ? 'box box-ok' : 'box box-err', 4), text(X0 + 8, py + 15, t(bi(`пул tenant-quota-allocated: ${pool(l)}, свободно ${Math.max(0, free)}`, `pool tenant-quota-allocated: ${pool(l)}, free ${Math.max(0, free)}`)), free > 0 ? 'dx-small' : 'dx-small dx-errt')));
+  return of;
 }
 
 function draw(g: SVGGElement, f: Frame<LevelsState>) {
   const s = f.state;
-  bar(g, 'vellum', ROW[0], 'vellum', s.vellum, f.focus === 'vellum', [{ id: 'orders', label: 'orders', n: TEAMS.orders }, { id: 'analytics', label: 'analytics', n: TEAMS.analytics }, { id: 'nordline', label: 'nordline', n: s.nordline.quota }]);
-  g.append(line([X0 + scale(6, Math.max(44, s.vellum.children)), ROW[0] + 62], [X0, ROW[1]], 'wire-thin'));
-  const kids = [{ id: 'dev', label: 'dev', n: s.dev }, ...(s.staging ? [{ id: 'staging', label: 'staging', n: s.staging }] : [])];
-  bar(g, 'nordline', ROW[1], 'nordline', s.nordline, f.focus === 'nordline', kids);
-  // The order of the run, on the third row.
+  const vkids: Share[] = [{ id: 'orders', label: 'orders', n: TEAMS.orders }, { id: 'analytics', label: 'analytics', n: TEAMS.analytics }, { id: 'nordline', label: 'nordline', n: s.nordline.quota }];
+  const of = bar(g, 'vellum', ROW[0], 'vellum', s.vellum, f.focus === 'vellum', vkids);
+  // The thread from Nordline's share of `vellum` down to Nordline's own bar.
+  const nx = X0 + ((TEAMS.orders + TEAMS.analytics + s.nordline.quota / 2) / of) * W;
+  g.append(line([nx, ROW[0] + 62], [X0, ROW[1]], 'wire-thin'));
+  // While dev's resize is checked, its old share gives way to the order.
+  const resizing = s.want?.name === 'dev';
+  const kids: Share[] = [...(resizing ? [] : [{ id: 'dev', label: 'dev', n: s.dev }]), ...(s.staging ? [{ id: 'staging', label: 'staging', n: s.staging }] : [])];
+  bar(g, 'nordline', ROW[1], 'nordline', s.nordline, f.focus === 'nordline', kids, s.want);
+  // What became of the order, on the third row.
   const o = s.order;
-  if (o !== 'none') {
-    const cls = o === 'refused' ? 'box box-err' : o === 'accepted' ? 'box box-ok' : 'box box-warn';
-    const what = s.staging || f.focus === 'staging' ? 'staging' : 'dev';
-    const label = o === 'refused' ? bi('отклонён cozystack-api', 'refused by cozystack-api') : o === 'accepted' ? bi('создан', 'created') : bi('заказ отправлен', 'order sent');
-    g.append(el(what, scene, f.focus === what ? 'dx-pop' : '', rect(X0, ROW[2], 260, 44, cls, 4), text(X0 + 10, ROW[2] + 18, `Tenant ${what}`, 'dx-mono dx-small'), text(X0 + 10, ROW[2] + 36, t(label), o === 'refused' ? 'dx-small dx-errt' : 'dx-small')));
+  if (o !== 'none' && o !== 'sent') {
+    const bad = o === 'refused' || o === 'pods-refused';
+    const what = o === 'running' || o === 'pods-refused' ? 'Postgres reports' : `Tenant ${s.staging || f.focus === 'staging' || s.message.includes('"staging"') ? 'staging' : 'dev'}`;
+    const label = o === 'refused' ? bi('отклонён cozystack-api', 'refused by cozystack-api') : o === 'pods-refused' ? bi('принят, а поды отклонены квотой пула', 'accepted, its pods refused by the pool quota') : o === 'running' ? bi('принят, поды работают', 'accepted, its pods run') : bi('создан', 'created');
+    const id = o === 'running' || o === 'pods-refused' ? 'app' : s.message.includes('"staging"') || s.staging ? 'staging' : 'dev';
+    g.append(el(id, scene, f.focus === id ? 'dx-pop' : '', rect(X0, ROW[2], 300, 44, bad ? 'box box-err' : 'box box-ok', 4), text(X0 + 10, ROW[2] + 18, what, 'dx-mono dx-small'), text(X0 + 10, ROW[2] + 36, t(label), bad ? 'dx-small dx-errt' : 'dx-small')));
   }
 }
 
@@ -157,12 +224,15 @@ export const levelsScene: Scene<LevelsState> = {
   id: 'cozy.x.c2-quota-levels',
   title: bi('Квота в три уровня', 'A quota on three levels'),
   summary: bi(
-    'Полосы показывают квоты двух уровней дерева «Веллума» и заказ на третьем. Синие части полосы выданы дочерним тенантам, жёлтая занята собственными подами, а зелёная строка под полосой — пул `tenant-quota-allocated`, из которого можно выдать новым детям. Под схемой видно, что в этот момент покажет `kubectl get resourcequota`.',
-    'The bars show the quotas of two levels of Vellum’s tree and an order on the third. The blue parts of a bar are given to child tenants, the yellow part is used by the tenant’s own pods, and the green line under the bar is the `tenant-quota-allocated` pool from which new children can be given quota. Under the diagram is what `kubectl get resourcequota` shows at that moment.',
+    'Полосы показывают квоты двух уровней дерева «Веллума», а третий ряд — чем закончился заказ. Синие части полосы выданы дочерним тенантам, жёлтая занята собственными подами, белая ещё никому не выдана, а зелёная строка под полосой — пул `tenant-quota-allocated`, из которого выдают новым детям. Заказ ложится на полосу Nordline пунктиром, и его часть за границей остатка краснеет. Под схемой видно, что в этот момент покажет `kubectl get resourcequota`.',
+    'The bars show the quotas of two levels of Vellum’s tree, and the third row shows how the order ended. The blue parts of a bar are given to child tenants, the yellow part is used by the tenant’s own pods, the white part is not given to anyone yet, and the green line under the bar is the `tenant-quota-allocated` pool from which new children get their quota. An order lies on Nordline’s bar as a dashed part, and the part of it past the edge of the remainder turns red. Under the diagram is what `kubectl get resourcequota` shows at that moment.',
   ),
   legend: [
-    { cls: 'sw-run', text: bi('Синяя часть: квота, выданная дочернему тенанту', 'Blue part: quota given to a child tenant') },
+    { cls: 'sw-x2-kid', text: bi('Синяя часть: квота, выданная дочернему тенанту', 'Blue part: quota given to a child tenant') },
     { cls: 'sw-warn', text: bi('Жёлтая часть: лимиты собственных подов тенанта', 'Yellow part: limits of the tenant’s own pods') },
+    { cls: 'sw-x2-plain', text: bi('Белая часть: квота, которую тенант ещё никому не выдал', 'White part: quota the tenant has not given to anyone yet') },
+    { cls: 'sw-x2-want', text: bi('Пунктир: заказ, который проверяется, в пределах остатка', 'Dashed part: the order being checked, within the remainder') },
+    { cls: 'sw-x2-over', text: bi('Красный пунктир: часть заказа за границей остатка', 'Red dashed part: the part of the order past the edge of the remainder') },
     { cls: 'sw-ok', text: bi('Зелёная строка: свободный остаток пула', 'Green line: what is free in the pool') },
     { cls: 'sw-err', text: bi('Красная строка: пул пуст, новых квот выдать нельзя', 'Red line: the pool is empty, no new quota can be given') },
   ],
@@ -202,11 +272,12 @@ export const levelsScene: Scene<LevelsState> = {
     analytics: { title: 'analytics', what: bi('Тенант команды «Аналитика» с квотой 2\u00a0процессора и запретом на балансировщики нагрузки.', 'The Analytics team’s tenant with a quota of 2\u00a0CPUs and no load balancers allowed.'), who: bi('Квоту задаёт суперадминистратор `vellum`.', 'A super-admin of `vellum` sets the quota.'), see: 'kubectl get resourcequota -n tenant-vellum-analytics' },
     nordline: { title: 'nordline', what: bi('Тенант клиента Nordline. Его квота взята из квоты `vellum`, а своим детям он выдаёт из своей. Если квоту уменьшить ниже выданного детям, пул станет нулевым.', 'The tenant of the customer Nordline. Its quota is taken from the quota of `vellum`, and it gives its children quota out of its own. If the quota is cut below what the children got, the pool drops to zero.'), who: bi('Объект Tenant `nordline` лежит в `tenant-vellum`, и меняет его платформенная команда «Веллума».', 'The Tenant object `nordline` lives in `tenant-vellum`, and Vellum’s platform team changes it.'), see: 'kubectl get resourcequota -n tenant-vellum-nordline' },
     dev: { title: 'dev', what: bi('Дочерний тенант Nordline с квотой 2\u00a0процессора. Своя квота `dev` не входит в остаток, когда его увеличивают.', 'Nordline’s child tenant with a quota of 2\u00a0CPUs. The own quota of `dev` is not counted in the remainder when it is raised.'), who: bi('Создал и меняет его администратор Nordline с уровнем `super-admin`.', 'Nordline’s administrator with the `super-admin` level created and changes it.'), see: 'kubectl get resourcequota -n tenant-vellum-nordline-dev' },
+    app: { title: 'Postgres reports', what: bi('Приложение, которое заказывает администратор Nordline. Его квоту cozystack-api при заказе не проверяет: поды приложения берут лимиты из пула Nordline, и если пул не вмещает их, ResourceQuota отказывает подам событием FailedCreate.', 'The application Nordline’s administrator orders. cozystack-api does not check its quota at the order: the application’s pods take their limits from Nordline’s pool, and if the pool does not hold them, the ResourceQuota refuses the pods with a FailedCreate event.'), who: bi('Заказ отправляет администратор Nordline, а поды создаёт оператор Postgres.', 'Nordline’s administrator sends the order, and the Postgres operator creates the pods.'), see: 'kubectl get events -n tenant-vellum-nordline | grep FailedCreate' },
     staging: { title: 'staging', what: bi('Тенант, который администратор Nordline заказывает для стенда. cozystack-api проверяет его квоту сразу.', 'The tenant Nordline’s administrator orders for a test environment. cozystack-api checks its quota at once.'), who: bi('Заказ отправляет администратор Nordline в `tenant-vellum-nordline`.', 'Nordline’s administrator sends the order to `tenant-vellum-nordline`.'), see: 'kubectl get tenants -n tenant-vellum-nordline' },
     'pool-vellum': { title: 'tenant-quota-allocated', what: bi('Пул `vellum` равен его квоте за вычетом квот детей. Kubernetes применяет самую строгую из квот пространства имён, поэтому поды `vellum` ограничены пулом.', 'The pool of `vellum`: its quota minus its children’s quotas. Kubernetes applies the strictest of a namespace’s quotas, so the pods of `vellum` are bounded by the pool.'), who: bi('Объект создаёт контроллер квот тенантов, как только у тенанта появляются дети.', 'The tenant quota controller creates the object as soon as the tenant has children.'), see: 'kubectl get resourcequota -n tenant-vellum tenant-quota-allocated' },
     'pool-nordline': { title: 'tenant-quota-allocated', what: bi('Пул Nordline равен его квоте за вычетом квоты `dev`. Из него выдают квоты новым детям и берут лимиты для своих подов.', 'Nordline’s pool: its quota minus the quota of `dev`. New children get their quota from it, and its own pods take their limits from it.'), who: bi('Объект создаёт контроллер квот тенантов.', 'The tenant quota controller creates the object.'), see: 'kubectl get resourcequota -n tenant-vellum-nordline tenant-quota-allocated' },
   },
-  size: () => ({ w: 800, h: 360 }),
+  size: () => ({ w: 800, h: 370 }),
   scrollOnPhone: true,
   cardUnderStage: true,
   run: levelsRun,
@@ -214,22 +285,28 @@ export const levelsScene: Scene<LevelsState> = {
   below(f) {
     const s = f.state;
     const lines = [...quotaOut(NS, s.nordline), ...(s.message ? ['', s.message] : [])];
-    return h('div.dx-below', {}, h('h5', {}, t(bi('Что покажет kubectl', 'What kubectl shows'))), h('pre.dx-term.dx-wrap', {}, lines.join('\n')));
+    return h('div.dx-below', {}, h('h5', {}, t(bi('Что покажет kubectl', 'What kubectl shows'))), h('pre.dx-term.dx-wrap.x2-cols', {}, lines.join('\n')));
   },
   jump(c, frames) {
-    const stop = frames.findIndex((x) => x.stop);
-    if (stop >= 0 && (c.kind === 'break' || c.kind === 'param')) return frames.findIndex((x) => x.id === 'refused') >= 0 ? frames.findIndex((x) => x.id === 'refused') : stop;
+    // Turning the shrink on shows the shrink first, with its trap, and only then the order (СХЕ-3/1).
+    const shrink = frames.findIndex((x) => x.id === 'shrink');
+    if (c.kind === 'break' && c.on && shrink >= 0) return shrink;
+    const end = frames.findIndex((x) => x.id === 'refused' || x.id === 'pods-refused');
+    if (end >= 0 && (c.kind === 'break' || c.kind === 'param')) return end;
     return frames.length - 1;
   },
   done: bi('Попробуйте другие заказы, займите пул собственными подами Nordline или уменьшите его квоту в разделе «Сломать».', 'Try other orders, fill the pool with Nordline’s own pods or cut its quota under “Break it”.'),
   doneFor(frames) {
     const s = frames[frames.length - 1].state;
     if (s.order === 'refused') return { ok: false, text: bi('Заказ не поместился в остаток Nordline. Выберите заказ меньше или освободите пул.', 'The order did not fit Nordline’s remainder. Choose a smaller order or free the pool.') };
+    if (s.order === 'pods-refused') return { ok: false, text: bi('Приложение принято, но его поды не помещаются в пул Nordline. Освободите пул или закажите приложение меньше.', 'The application is accepted, but its pods do not fit Nordline’s pool. Free the pool or order a smaller application.') };
     return null;
   },
   delta(_prev, next) {
     const s = next[next.length - 1].state;
     if (s.order === 'refused') return bi('Теперь заказ отклонён, и сообщение называет три слагаемых остатка.', 'Now the order is refused, and the message names the three terms of the remainder.');
+    if (s.order === 'pods-refused') return bi('Теперь приложение принято, а его поды отклонены квотой пула `tenant-quota-allocated`.', 'Now the application is accepted, and its pods are refused by the pool quota `tenant-quota-allocated`.');
+    if (s.order === 'running') return bi(`Теперь поды приложения работают, и в пуле Nordline занято ${s.nordline.used}.`, `Now the application’s pods run, and ${s.nordline.used} of Nordline’s pool is taken.`);
     if (s.order === 'accepted') return bi(`Теперь заказ принят, и пул Nordline равен ${pool(s.nordline)}.`, `Now the order is accepted, and Nordline’s pool is ${pool(s.nordline)}.`);
     return bi(`Теперь пул Nordline равен ${pool(s.nordline)}.`, `Now Nordline’s pool is ${pool(s.nordline)}.`);
   },
