@@ -144,3 +144,18 @@ test('c2.capacity fits a phone screen', async ({ page }) => {
   const overflow = await page.locator('.ckl-overlay .csim-stage').evaluate((el) => el.scrollWidth - el.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
 });
+
+for (const lang of LANGS) {
+  test(`the module 7 dashboards lesson shows its Grafana screenshots (${lang})`, async ({ page }) => {
+    await page.goto(`/${lang}/lesson/cozystack-platform-operator.platform-dashboards`);
+    const imgs = page.locator('figure.md-image img');
+    await expect(imgs).toHaveCount(3);
+    for (const img of await imgs.all()) {
+      await img.scrollIntoViewIfNeeded();
+      await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth)).toBe(1600);
+    }
+    await expect(page.locator('figure.md-image figcaption').first()).toContainText('29.12.2026');
+    await imgs.nth(1).scrollIntoViewIfNeeded();
+    await page.screenshot({ path: `test-results/c2-dashboards-lesson-${lang}.png` });
+  });
+}
