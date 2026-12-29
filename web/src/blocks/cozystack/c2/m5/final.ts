@@ -29,7 +29,7 @@ spec:
   variant: default`,
     bug: [8],
     why: {
-      8: bi('Релиз платформы `cozystack-platform` установлен в пространство имён `cozy-system`, и Helm принимает объект, только если аннотация называет именно его: здесь нужно `meta.helm.sh/release-namespace: cozy-system`.', 'The platform release `cozystack-platform` is installed in the namespace `cozy-system`, and Helm adopts an object only if the annotation names exactly that one: `meta.helm.sh/release-namespace: cozy-system` is needed here.'),
+      8: bi('Релиз платформы `cozystack-platform` установлен в пространство имён `cozy-system`, и Helm принимает объект, только если аннотация называет его самого, поэтому здесь нужно `meta.helm.sh/release-namespace: cozy-system`.', 'The platform release `cozystack-platform` is installed in the namespace `cozy-system`, and Helm adopts an object only if the annotation names exactly that one: `meta.helm.sh/release-namespace: cozy-system` is needed here.'),
       5: bi('Метка `managed-by: Helm` здесь нужна, и она на месте.', 'The label `managed-by: Helm` is needed here, and it is in place.'),
       7: bi('Имя релиза платформы указано верно.', 'The platform release name is right.'),
       9: bi('Аннотация `keep` стоит на всех Package платформы и принятию не мешает.', 'The `keep` annotation sits on every platform Package and does not get in the way of adoption.'),
