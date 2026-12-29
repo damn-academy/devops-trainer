@@ -34,7 +34,7 @@ describe('in-tab exam labs', () => {
       expect(real, id).toBeTruthy();
       saved.set(id, real!);
       const calls: { props: unknown; ctx: WidgetCtx }[] = [];
-      registry.widgets.set(id, { ...real!, mount: (el: HTMLElement, props: unknown, ctx: WidgetCtx): Mounted => { calls.push({ props, ctx }); return { dispose() {} }; } });
+      registry.widgets.set(id, { ...real!, mount: (_el: HTMLElement, props: unknown, ctx: WidgetCtx): Mounted => { calls.push({ props, ctx }); return { dispose() {} }; } });
       const { examPage } = await import('../src/app/exam-page');
       const page = examPage(exam.id);
       document.body.append(page.el);

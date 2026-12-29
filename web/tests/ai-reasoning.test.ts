@@ -23,7 +23,7 @@ function sse(body: string | ((req: { max_tokens: number }) => string), seen: { m
   }) as Fetch;
 }
 
-const ep = { baseUrl: 'http://localhost:8080', model: 'unsloth/gemma-4-26B-A4B-it-qat', api: 'openai' as const };
+const ep = { baseUrl: 'http://localhost:8080', model: 'unsloth/gemma-4-26B-A4B-it-qat' };
 
 describe('reasoning models (llama.cpp)', () => {
   it('reads the reasoning and the finish reason of a chunk apart from the answer text', () => {
