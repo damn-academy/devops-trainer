@@ -28,6 +28,11 @@ import { ANALYTICS_NS, NORDLINE, ORDERS_NS, POSTGRES_ORDERS, TREE_FULL, appIn, c
 
 const ID = 'c2.quota-tickets';
 
+/**
+ * Analytics' database. The user and the database matter: the chart renders its pre-upgrade hook
+ * postgres-<app>-preflight only for a release with users or databases (templates/hooks/preflight-job.yaml,
+ * `if and .Release.IsUpgrade (not .Values.bootstrap.enabled) (or .Values.users .Values.databases)`).
+ */
 export const POSTGRES_REPORTS = `apiVersion: apps.cozystack.io/v1alpha1
 kind: Postgres
 metadata:
@@ -37,6 +42,13 @@ spec:
   replicas: 3
   size: 1Gi
   resourcesPreset: t1.micro
+  users:
+    analyst: {}
+  databases:
+    reports:
+      roles:
+        readonly:
+        - analyst
 `;
 
 /** Nordline's shop database: two t1.medium instances, 4 CPU, the whole pool Nordline keeps for itself. */
@@ -124,6 +136,8 @@ export const quotaTickets: CozyLab = {
         if (!reports) { await quota('analytics', '3'); await createMissing(s, POSTGRES_REPORTS); }
         await untilAppReady(s, 'postgreses', 'reports', ANALYTICS_NS, 600_000);
         await quota('analytics', '2');
+        // The preset change must meet the reduced quota, not the room left for the install.
+        await s.until(t(bi('квота analytics снижена до 2 CPU', 'the quota of analytics is down to 2 CPU')), async () => cores((await getJson(s, 'resourcequotas', '-n', ANALYTICS_NS, 'tenant-quota'))?.spec?.hard?.['limits.cpu']) === 2, 300_000);
         // The team's own upgrade, which stops on the quota (transcript 10).
         await s.kubectl(['patch', 'postgreses.apps.cozystack.io', '-n', ANALYTICS_NS, 'reports', '--type=merge', '-p', '{"spec":{"resourcesPreset":"t1.small"}}']);
       }
