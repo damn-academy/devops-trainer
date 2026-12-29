@@ -98,6 +98,11 @@ describe.skipIf(!enabled)('c2.cluster-upgrade', () => {
     expect(await why(h, lab, 'cp')).toContain('value must be one of');
     // The order of the lesson.
     await h.run(`kubectl patch kubernetes -n ${NS} front --type merge -p '{"spec":{"version":"v1.35"}}'`);
+    await h.until('the control plane on v1.35.6', async () => {
+      const c = (await h.facts()).clusters?.find((x) => x.name === 'front');
+      h.log.push(`FRONT ${JSON.stringify({ phase: c?.controlPlane, versions: c?.versions })}`);
+      return c?.versions?.controlPlane === 'v1.35.6';
+    }, 600_000);
     const done = await h.reach(lab, 'cp', 1_200_000);
     expect(done.has('pool')).toBe(false);
     await h.run(`kubectl patch kubernetesnodes -n ${NS} front-workers --type merge -p '{"spec":{"version":"v1.35"}}'`);

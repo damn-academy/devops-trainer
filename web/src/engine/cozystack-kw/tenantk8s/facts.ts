@@ -28,8 +28,9 @@ registerFacts('e4-clusters', async (tab, rec) => {
     active.push({ name, ns: cp.metadata.namespace, controlPlane: 'Pending', nodes: [], inside: { namespaces: [], deployments: [], pods: [], services: [], ingresses: [], flux: [], certificates: [], clusterIssuers: [], secrets: [], ingressRules: [] } });
   }
   // C2: versions of the application, the control plane and each pool, and the machine history (history.ts).
+  // The plurals cozystack-api serves (facts.ts APP_PLURALS).
   const [apps, pools, mds] = await Promise.all([
-    tab.client.getOr('/apis/apps.cozystack.io/v1alpha1/kubernetes'), tab.client.getOr('/apis/apps.cozystack.io/v1alpha1/kubernetesnodes'), tab.client.getOr('/apis/cluster.x-k8s.io/v1beta1/machinedeployments'),
+    tab.client.getOr('/apis/apps.cozystack.io/v1alpha1/kuberneteses'), tab.client.getOr('/apis/apps.cozystack.io/v1alpha1/kubernetesnodeses'), tab.client.getOr('/apis/cluster.x-k8s.io/v1beta1/machinedeployments'),
   ]);
   const history = machineHistory();
   for (const c of active as Obj[]) {
