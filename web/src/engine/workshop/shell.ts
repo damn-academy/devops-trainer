@@ -41,7 +41,8 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
   const learn = def.landing.learn?.length
     ? h('section.cl-learn', {}, h('h2', {}, t(def.landing.learnTitle ?? UI.learn)), h('ul', {}, ...def.landing.learn.map((x) => h('li', {}, inlineCode(t(x))))))
     : null;
-  const plan = h('section.cl-plan', {}, h('h2', {}, t(def.landing.planTitle ?? UI.plan)),
+  // A queue does not tell its parts in advance: they arrive one at a time.
+  const plan = def.queue ? null : h('section.cl-plan', {}, h('h2', {}, t(def.landing.planTitle ?? UI.plan)),
     h('ol', {}, ...def.parts.map((p) => h('li', {}, h('span.cl-plan-min', {}, t(UI.minutes).replace('{m}', p.minutes)), ' ', t(p.title)))));
   const landing = h('div.cl-landing', {},
     h('h1', {}, t(def.landing.title)),
@@ -83,6 +84,16 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
     const offset = intro ? 1 : 0;
     let current = 0;
     let last: F | null = null;
+    // A queue (def.queue): the parts that have arrived, in order; without a queue, all of them.
+    const queued = !!def.queue && typeof stage.arrived === 'function';
+    const arrivedParts = () => {
+      if (!queued) return parts.length;
+      let n = 0;
+      while (n < parts.length && stage.arrived!(n)) n++;
+      return n;
+    };
+    let shown = arrivedParts();
+    const visible = () => offset + shown;
     const typeCmd = (cmd: string) => stage.type(cmd);
     // Live widgets hear the facts after every check, until the part is drawn again.
     let listeners: ((f: unknown) => void)[] = [];
@@ -119,11 +130,30 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
         if (stacked) title?.scrollIntoView?.({ block: 'nearest' });
       }
     };
+    const queueNav = () => {
+      const q = def.queue!;
+      const list = h('ol.cl-queue-list');
+      pages.slice(0, visible()).forEach((p, i) => {
+        const all = p.goals.length > 0 && p.goals.every((g) => done.has(g.id));
+        const b = h('button.cl-queue-item', { type: 'button', 'aria-current': i === current ? 'step' : undefined, 'data-done': all ? '1' : undefined },
+          h('span.cl-queue-num', {}, p.isIntro ? '0' : String(i - offset + 1)), h('span.cl-queue-title', {}, inlineCode(t(p.title))), h('span.cl-queue-state', {}, p.isIntro ? '' : t(all ? q.closed : q.open))) as HTMLButtonElement;
+        b.addEventListener('click', (e) => open(i, e));
+        list.append(h('li', {}, b));
+      });
+      const rest = parts.length - shown;
+      const lastDone = shown === 0 || parts[shown - 1].goals.every((g) => done.has(g.id));
+      const note = rest > 0 ? h('p.small.muted.cl-queue-note', { role: 'status' }, lastDone ? t(q.waiting) : t(q.left).replace('{n}', String(rest))) : null;
+      return h('nav.cl-queue', { 'aria-label': t(q.title) }, h('b.cl-queue-head', {}, t(q.title)), list, note);
+    };
     const render = () => {
       listeners = [];
       pop.hide();
       clear(steps);
-      steps.append(h('nav.cl-parts', { 'aria-label': t(UI.parts) }, ...pages.map((p, i) => {
+      if (queued) {
+        steps.append(queueNav());
+        if (visible() === 0) return;
+        if (current >= visible()) current = visible() - 1;
+      } else steps.append(h('nav.cl-parts', { 'aria-label': t(UI.parts) }, ...pages.map((p, i) => {
         const all = p.goals.length > 0 && p.goals.every((g) => done.has(g.id));
         const b = h('button.cl-part-tab', { type: 'button', 'aria-current': i === current ? 'step' : undefined, 'data-done': all ? '1' : undefined, title: t(p.title), 'aria-label': `${p.isIntro ? '0' : String(i - offset + 1)}. ${t(p.title)}` }, p.isIntro ? '0' : String(i - offset + 1)) as HTMLButtonElement;
         b.addEventListener('click', (e) => open(i, e));
@@ -162,7 +192,7 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
         }
         steps.append(h('p.small.muted', {}, t(def.goalsNote)), ul);
       } else steps.append(recapBox(def, done));
-      if (current < pages.length - 1) {
+      if (current < visible() - 1) {
         // A complete part stays open, so the learner still sees the answers to its
         // questions («Верно» and the explanation); the way on is the highlighted button.
         const complete = p.goals.length > 0 && p.goals.every((g) => done.has(g.id));
@@ -180,6 +210,9 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
       const f = await stage.facts(done);
       // Before this round's checks: only the goals the stage restored decide where a reload opens.
       let moved = false;
+      // New arrivals of a queue: the list grows; the open part stays where the learner is.
+      const nowShown = arrivedParts();
+      if (nowShown !== shown) { shown = nowShown; moved = true; }
       if (!positioned) {
         // After a reload the stage brings back the reached goals: open the part
         // the learner was on in this tab, or else the first part with goals
@@ -187,7 +220,9 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
         positioned = true;
         const stored = Number(sessionStorage.getItem(def.partKey) ?? NaN);
         const left = pages.findIndex((p) => p.goals.length > 0 && !p.goals.every((g) => done.has(g.id)));
-        const target = Number.isInteger(stored) && stored >= 0 && stored < pages.length ? stored : done.size === 0 ? current : left < 0 ? pages.length - 1 : left;
+        const target0 = Number.isInteger(stored) && stored >= 0 && stored < pages.length ? stored : done.size === 0 ? current : left < 0 ? pages.length - 1 : left;
+        // A queue opens no further than the last part that has arrived.
+        const target = Math.max(0, Math.min(target0, visible() - 1));
         if (target !== current) { current = target; moved = true; }
       }
       last = f;
@@ -199,7 +234,7 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
         }
       }
       let changed = moved || done.size !== previousCount;
-      for (const part of def.parts) for (const g of part.goals) {
+      for (const part of def.parts.slice(0, shown)) for (const g of part.goals) {
         if (done.has(g.id)) continue;
         let ok = false;
         try {

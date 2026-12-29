@@ -38,6 +38,13 @@ const L = {
   typeLabel: bi('Набрать в терминале', 'Type it into the terminal'),
   unknown: bi('Такой лабораторной в курсе нет', 'This course has no such lab'),
   examTitle: bi('Платформа экзамена', 'The exam platform'),
+  queue: {
+    title: bi('Очередь обращений', 'Ticket queue'),
+    open: bi('открыто', 'open'),
+    closed: bi('закрыто', 'closed'),
+    waiting: bi('Следующее обращение поступит, как только платформа будет к нему готова.', 'The next ticket arrives as soon as the platform is ready for it.'),
+    left: bi('Ещё обращений в очереди: {n}', 'Tickets still in the queue: {n}'),
+  },
 };
 
 const NARROW = 700;
@@ -128,6 +135,7 @@ export function mountCozyLab(el: HTMLElement, props: { lab: string; mode?: 'less
       typeLabel: L.typeLabel,
       goalsNote: L.goalsNote,
       partKey: `ckl-part:${lab.id}`,
+      ...(lab.tickets?.length ? { queue: L.queue } : {}),
       debugGlobal: '__cozyLab',
       autostart: true,
       describe: `Cozystack lab ${lab.id}`,

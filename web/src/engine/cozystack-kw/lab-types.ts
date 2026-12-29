@@ -317,10 +317,38 @@ export interface MigrationFact {
   origin: 'evacuation' | 'workload-update' | 'manual';
   createdBy?: string;
 }
+/**
+ * The ticket queue of a lab (C2-DESIGN «Работы движка», item 11; tickets.ts): which ticket is
+ * open, when each was prepared, arrived and was closed, what the learner typed while it was
+ * open (reads: commands that change nothing; changes: commands that changed the platform and
+ * succeeded), and the escalations the learner wrote.
+ */
+export interface TicketsFact {
+  /** The part id of the ticket on duty now (arrived, not closed), or null. */
+  open: string | null;
+  items: {
+    part: string;
+    state: 'waiting' | 'preparing' | 'arrived' | 'closed';
+    preparedAt?: number;
+    arrivedAt?: number;
+    closedAt?: number;
+    /** The lines typed while the ticket was open (from its arrival to its closing). */
+    reads: string[];
+    changes: string[];
+    /** The last preparation error, while it is retried. */
+    error?: string;
+  }[];
+  escalations: { part: string; note: string; who: string; at: number }[];
+}
+
 /** A Keycloak realm user (keycloak.ts) and the groups it is in. */
 export interface IdentityFact { realm: string; username: string; enabled: boolean; groups: string[]; by?: string }
 
 export interface CozyFacts {
+  /** The credentials Secret of every user of every Bucket (facts-c2.ts), present or not. */
+  bucketKeys?: { ns: string; bucket: string; user: string; secret: string; present: boolean }[];
+  /** The ticket queue of a lab with `tickets` (tickets.ts); absent elsewhere. */
+  tickets?: TicketsFact;
   // C2 facts (facts-c2.ts, keycloak.ts); optional for older fixtures.
   packages?: PackageFact[];
   bundles?: { enabled: string[]; disabled: string[] };
@@ -452,6 +480,35 @@ export interface CozyLab {
   /** The lab's key command and what the real platform printed for it (goldens/1.8.0): shown instead of the lab on a phone. */
   sample?: { command: string; output: string };
   parts: CozyPart[];
+  /**
+   * A queue of tickets (C2 module 11): the parts named here arrive one at a
+   * time in the steps panel, each after the one before it is closed, and each
+   * is prepared on the platform only then (CozyTicket). Every part of such a
+   * lab is a ticket, in the order of `parts`.
+   */
+  tickets?: CozyTicket[];
+}
+
+/**
+ * One ticket of a lab's queue (CozyLab.tickets): the part of the lab that
+ * shows it, and how its failure is prepared on the platform. The stage
+ * prepares a ticket in the background (tickets.ts) once the ticket before
+ * it has arrived, and the ticket arrives (its part appears in the queue on
+ * the left and its goals start to be checked) when it is prepared and the
+ * ticket before it is closed. A ticket is prepared once per platform: the
+ * stage keeps that it was prepared with the saved platform, so a reload does
+ * not break again what the learner has started to fix. The preparation must
+ * still be idempotent, because a reload in the middle of it runs it again.
+ */
+export interface CozyTicket {
+  /** The id of the CozyPart that is this ticket. */
+  part: string;
+  /** Manifests and steps, as CozyLab.prepare. */
+  prepare?: (string | PrepareStep)[];
+  /** What a manifest cannot do (break a quota after an install, delete an application), as CozyLab.setup. */
+  setup?: (s: LabSetup) => Promise<void>;
+  /** Whether it may be prepared while the ticket before it is still open (default true); false waits for that ticket's closing. */
+  early?: boolean;
 }
 
 /** What a lab's `setup` gets (prepare.ts). */

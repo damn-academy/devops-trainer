@@ -87,6 +87,11 @@ export interface Stage<F extends GoalFacts> {
   type(command: string, run?: boolean): void;
   /** Puts the keyboard focus back where the learner works (e.g. after closing a panel). */
   focus?(): void;
+  /**
+   * A queue of parts (WorkshopDef.queue): whether part `index` has arrived.
+   * The shell shows the parts that arrived and checks only their goals.
+   */
+  arrived?(index: number): boolean;
   /** Tells the learner a goal was reached (e.g. a line in the stage's log). */
   announce(goal: string): void;
   /** Calls back with the name of a file the learner printed (e.g. with cat), so the shell can explain it. */
@@ -126,6 +131,12 @@ export interface WorkshopDef<F extends GoalFacts> {
   partKey: string;
   /** A global name for tests and the presenter's console: { done, facts, parts, type }. */
   debugGlobal?: string;
+  /**
+   * The parts are a queue that arrives one part at a time (tickets of a duty shift): the
+   * steps panel lists the parts that have arrived instead of the part numbers, and the
+   * stage's `arrived` says which have. The texts name the list and its states.
+   */
+  queue?: { title: Text; open: Text; closed: Text; waiting: Text; left: Text };
   /** Start at once, without waiting for a click on the landing (the lab widget has its own Start). */
   autostart?: boolean;
   describe: string;

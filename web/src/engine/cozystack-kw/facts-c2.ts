@@ -5,8 +5,9 @@
 // administrator and from what the stage recorded, like facts.ts; keycloak.ts
 // adds `identities`, state/backups.ts the backup classes and restores,
 // tenantk8s/facts.ts the versions and machine history of tenant clusters.
-// The tickets of module 11 come with its ticket queue (work item 11), which
-// this file does not have.
+// The tickets of module 11 come from the stage's ticket queue (tickets.ts);
+// this file adds what they read on the platform: the credentials Secrets of
+// the tenants' buckets.
 
 import { parse } from 'yaml';
 import type { Obj } from './client';
@@ -161,5 +162,14 @@ registerFacts('c2', async (tab, rec) => {
     };
   });
 
-  return { packages: packageFacts, bundles: { enabled: [...(bundles.enabledPackages ?? [])], disabled: [...(bundles.disabledPackages ?? [])] }, tenantTree, accessChecks, catalog, migrations };
+  // The keys of each user of each Bucket (system/bucket/templates/user-credentials.yaml: bucket-<name>-<user>-credentials),
+  // present or not: a bucket that is Ready without them is ticket 5 of module 11.
+  const buckets = await list('/apis/apps.cozystack.io/v1alpha1/buckets');
+  const bucketKeys = (await Promise.all(buckets.flatMap((b) => Object.keys(b.spec?.users ?? {}).map(async (user) => {
+    const name = `bucket-${b.metadata.name}-${user}-credentials`;
+    const secret = await k.getOr(`/api/v1/namespaces/${b.metadata.namespace}/secrets/${name}`).catch(() => undefined);
+    return { ns: b.metadata.namespace as string, bucket: b.metadata.name as string, user, secret: name, present: !!secret };
+  })))).slice(0, 64);
+
+  return { bucketKeys, packages: packageFacts, bundles: { enabled: [...(bundles.enabledPackages ?? [])], disabled: [...(bundles.disabledPackages ?? [])] }, tenantTree, accessChecks, catalog, migrations };
 });

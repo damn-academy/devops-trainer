@@ -86,7 +86,27 @@ export async function prepareLab(p: LabHome, lab: CozyLab, say: (s: string) => v
       await new Promise((res) => setTimeout(res, 1000));
     }
   }
-  for (const m of lab.prepare ?? []) {
+  await runPrepare(p, lab, lab.prepare ?? [], say);
+  // Every lab starts in the home folder, not where `cd` left the previous one (personas C1, 17.12.2026).
+  const { workspace } = await import('./gitops/repository');
+  const { HOME } = await import('../cloudlab/gitops/fs');
+  workspace.fs.cwd = HOME;
+  const files = { ...p.files };
+  const origins = p.origins ?? {};
+  p.laidOut = layOutFiles(files, origins, lab.id, Object.fromEntries(Object.entries(lab.files ?? {}).map(([k, v]) => [k, t(v)])));
+  p.files = files;
+  p.origins = origins;
+  if (lab.setup) await lab.setup(labSetup(p, lab, say));
+  p.identity = lab.identity;
+}
+
+/**
+ * Runs a list of manifests and steps (CozyLab.prepare, or a ticket's
+ * preparation, CozyTicket.prepare): each manifest is created as the platform
+ * administrator unless its object exists, after the namespace it names exists.
+ */
+export async function runPrepare(p: LabHome, lab: CozyLab, items: (string | PrepareStep)[], say: (s: string) => void = () => {}): Promise<void> {
+  for (const m of items) {
     if (typeof m !== 'string') { await step(p, lab, m, say); continue; }
     const ns = namespaceOf(m);
     if (ns) await namespace(p, ns, say);
@@ -100,17 +120,6 @@ export async function prepareLab(p: LabHome, lab: CozyLab, say: (s: string) => v
       await new Promise((res) => setTimeout(res, 1000));
     }
   }
-  // Every lab starts in the home folder, not where `cd` left the previous one (personas C1, 17.12.2026).
-  const { workspace } = await import('./gitops/repository');
-  const { HOME } = await import('../cloudlab/gitops/fs');
-  workspace.fs.cwd = HOME;
-  const files = { ...p.files };
-  const origins = p.origins ?? {};
-  p.laidOut = layOutFiles(files, origins, lab.id, Object.fromEntries(Object.entries(lab.files ?? {}).map(([k, v]) => [k, t(v)])));
-  p.files = files;
-  p.origins = origins;
-  if (lab.setup) await lab.setup(labSetup(p, lab, say));
-  p.identity = lab.identity;
 }
 
 async function namespace(p: LabHome, ns: string, say: (s: string) => void): Promise<void> {

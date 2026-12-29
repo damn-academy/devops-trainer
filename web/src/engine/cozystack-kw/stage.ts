@@ -20,6 +20,7 @@ import type { CozyFacts, CozyLab, CozyStepFacts, IdentityId } from './lab-types'
 import type { CozystackTab, Identity } from './platform';
 import type { Recorder } from './record';
 import { prepareLab, type LaidOut } from './prepare';
+import { changes, ESCALATE_EVENT, recordEscalation, TicketQueue, type EscalateDetail } from './tickets';
 import { ASSETS, countOf, identityLabel, kubeSource } from './widget';
 import { resetButton } from './reset-confirm';
 import './stage.css';
@@ -226,6 +227,8 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
   const goalIds = o.lab.parts.flatMap((x) => x.goals.map((g) => g.id));
   let completed = false;
   let last: CozyFacts | null = null;
+  /** The ticket queue of a lab with tickets (tickets.ts); none in exam mode, where the exam lab prepares its tickets itself. */
+  let queue: TicketQueue | null = null;
   const nodesBar = h('div.ckl-nodes', { role: 'group' });
   const saveStatus = h('span.small', { role: 'status' });
   const toast = h('p.ckl-toast', { role: 'status', 'aria-live': 'polite' });
@@ -281,6 +284,19 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
       const prepared = performance.now();
       await prepareLab(p, o.lab, (x) => status(`${t(L.preparing)}: ${x}`));
       session.opened[o.lab.id] ??= p.record.clock();
+      if (o.lab.tickets?.length && !o.exam) {
+        const pl = p;
+        queue = new TicketQueue(pl, o.lab, () => pl.record.clock(), (x) => { toast.textContent = `${t(L.preparing)}: ${x}`; }, () => saveSoon(false));
+        // The escalation form of a ticket (c2/labs/tickets/escalate.ts) sends its note as an event.
+        const onEscalate = (e: Event) => {
+          const d = (e as CustomEvent<EscalateDetail>).detail;
+          if (d?.lab !== o.lab.id) return;
+          recordEscalation(o.lab.id, d.part, d.note, identity().user, pl.record.clock());
+          saveSoon(false);
+        };
+        globalThis.addEventListener?.(ESCALATE_EVENT, onEscalate);
+        stops.push(() => globalThis.removeEventListener?.(ESCALATE_EVENT, onEscalate));
+      }
       console.info(`[cozystack-kw] lab ${o.lab.id} prepared in ${Math.round(performance.now() - prepared)} ms (${Math.round(performance.now())} ms after navigation)`);
       Pane = panes.Pane;
       collect = factsMod.collectFacts;
@@ -415,7 +431,15 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
       // Commands typed before this lab was first prepared belong to other labs: a quota listed in the
       // previous lab marked this lab's goal before the learner typed anything (persona round 24.12.2026).
       const own = since ? { ...c, typed: c.typed.filter((x) => x.at >= since) } : c;
+      if (queue) {
+        queue.tick(done);
+        own.tickets = queue.fact(own.typed);
+      }
       return { c: own, done, now: p!.record.clock(), since };
+    },
+
+    arrived(index) {
+      return queue ? queue.arrived(index) : true;
     },
 
     clock: () => p?.record.clock() ?? 0,
@@ -457,11 +481,8 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
 
 let lastAt = 0;
 
-/** A command line that changes the platform or the home files, not one that only reads. */
-export const changes = (line: string): boolean =>
-  /^(?:\S+=\S*\s+)*(?:kubectl|k)\s+(?:\S+\s+)*?(apply|create|delete|patch|replace|label|annotate|scale|cordon|uncordon|drain|rollout|set|edit)\b/.test(line)
-  || /^(?:nano|vi|vim|edit|cp|rm|mv|git|flux|node|psql|aws|mysql|clickhouse-client|redis-cli|rabbitmqadmin)(?=\s|$)|^(?:kafka-|amqp-)|^sed\s+(?:\S+\s+)*-i\b/.test(line)
-  || /^psql>\s*(insert|update|delete|create|drop|alter|grant|revoke|truncate)\b/i.test(line);
+/** A command line that changes the platform or the home files (tickets.ts). */
+export { changes };
 
 let saveTimer: ReturnType<typeof setTimeout> | undefined;
 let settleTimer: ReturnType<typeof setTimeout> | undefined;
