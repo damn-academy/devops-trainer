@@ -175,6 +175,8 @@ describe.skipIf(!enabled || PART !== 'exam')('c2.exam', () => {
 
     // restore (golden 03): the empty database with the same values, then the RestoreJob; the task counts the rows itself.
     const ns = 'tenant-vellum-billing';
+    // The ticket counts only once the backup left after the deletion was read (rows.ts restoreTicket `read`).
+    expect((await h.run(`kubectl get backups.backups.cozystack.io -n ${ns}`)).out).toContain('receipts-1');
     h.home.files['receipts.yaml'] = `apiVersion: apps.cozystack.io/v1alpha1\nkind: Postgres\nmetadata:\n  name: receipts\n  namespace: ${ns}\nspec:\n  replicas: 1\n  size: 1Gi\n  resourcesPreset: t1.micro\n`;
     expect((await h.run('kubectl apply -f receipts.yaml')).out).toContain('postgres.apps.cozystack.io/receipts created');
     await h.until('receipts ready', async () => /^receipts\s+True/m.test((await h.run(`kubectl get postgres -n ${ns}`)).out), 600_000);
