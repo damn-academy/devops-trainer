@@ -239,7 +239,8 @@ lab('c2.restore-deleted', async (h) => {
   expect(h.home.identity).toBe('nordline-super-admin');
   // golden 03: the restore into the deleted app fails at once.
   await h.run('kubectl apply -f restore.yaml');
-  await h.until('shop-back failed', async () => /target Postgres application not found: tenant-vellum-nordline\/shop \(deploy it before requesting a copy restore\)/.test((await h.run('kubectl get restorejob -n tenant-vellum-nordline shop-back -o yaml')).out), 120_000);
+  // kubectl wraps the long message over two lines of YAML, so the check joins the lines.
+  await h.until('shop-back failed', async () => /target Postgres application not found: tenant-vellum-nordline\/shop \(deploy it before requesting a copy restore\)/.test((await h.run('kubectl get restorejob -n tenant-vellum-nordline shop-back -o yaml')).out.replace(/\s+/g, ' ')), 120_000);
   expect(await h.answer(l, 'c2-restore-reason', 'сеть')).toBe(false);
   expect(await h.answer(l, 'c2-restore-reason', 'целевое приложение не найдено, его удалили')).toBe(true);
   await h.reach(l, 'reason');
