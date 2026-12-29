@@ -136,7 +136,7 @@ type Solver = (h: Harness) => Promise<void>;
 const yamlTenant = (ns: string, name: string, cpu: number) => `apiVersion: apps.cozystack.io/v1alpha1\nkind: Tenant\nmetadata:\n  name: ${name}\n  namespace: ${ns}\nspec:\n  resourceQuotas:\n    cpu: "${cpu}"\n    memory: ${cpu * 2}Gi\n    storage: ${cpu * 10}Gi\n`;
 const apply = async (h: Harness, file: string, text: string) => { h.home.files[file] = text; const r = await h.run(`kubectl apply -f ${file}`); expect(r.code, `${file}: ${r.out}`).toBe(0); };
 const pg = (ns: string, name: string, size = '1Gi') => `apiVersion: apps.cozystack.io/v1alpha1\nkind: Postgres\nmetadata:\n  name: ${name}\n  namespace: ${ns}\nspec:\n  replicas: 1\n  size: ${size}\n  resourcesPreset: t1.micro\n`;
-const restoreJob = (ns: string, name: string, backup: string, target?: string) => `apiVersion: backups.cozystack.io/v1alpha1\nkind: RestoreJob\nmetadata:\n  name: ${name}\n  namespace: ${ns}\nspec:\n  backupRef:\n    name: ${backup}\n${target ? `  targetApplicationRef:\n    apiGroup: apps.cozystack.io\n    kind: Postgres\n    name: ${target}\n` : ''}`;
+const restoreJob = (ns: string, name: string, backup: string, target?: string, at?: string) => `apiVersion: backups.cozystack.io/v1alpha1\nkind: RestoreJob\nmetadata:\n  name: ${name}\n  namespace: ${ns}\nspec:\n  backupRef:\n    name: ${backup}\n${target ? `  targetApplicationRef:\n    apiGroup: apps.cozystack.io\n    kind: Postgres\n    name: ${target}\n` : ''}${at ? `  options:\n    recoveryTime: "${at}"\n` : ''}`;
 
 const onboard = (tenant: string, cpu: number, child: string, childCpu: number, people: [string, string, boolean][]): Solver => async (h) => {
   const ns = `tenant-vellum-${tenant}`;
@@ -182,7 +182,8 @@ const SOLVE: Record<string, Solver> = {
     expect((await h.run(`kubectl patch package cozystack.kubevirt-cdi --type merge -p '{"spec":{"variant":"default"}}'`)).code).toBe(0);
   },
 
-  async 'restore-copy-receipts'(h) { await copyRestore(h, 'tenant-vellum-billing', 'receipts', 'receipts-check', '1Gi'); },
+  // The auditors want the backup's state: the recovery point is the backup's own time (workshop-2026-12-23/09 restores with recoveryTime).
+  async 'restore-copy-receipts'(h) { await copyRestore(h, 'tenant-vellum-billing', 'receipts', 'receipts-check', '1Gi', true); },
   async 'restore-copy-ledger'(h) { await copyRestore(h, 'tenant-vellum-payments', 'ledger', 'ledger-load', '5Gi'); },
   // The colleague's restore failed with MajorVersionMismatch: the target on v17 goes, a v18 one comes, the restore runs again.
   async 'restore-major-cases'(h) {
@@ -218,11 +219,13 @@ const SOLVE: Record<string, Solver> = {
   },
 };
 
-async function copyRestore(h: Harness, ns: string, app: string, copy: string, size: string) {
+async function copyRestore(h: Harness, ns: string, app: string, copy: string, size: string, asOfBackup = false) {
   expect((await h.run(`kubectl get backups.backups.cozystack.io -n ${ns}`)).out).toContain(`${app}-nightly`);
+  const takenAt = asOfBackup ? /takenAt:\s*"?([^"\s]+)/.exec((await h.run(`kubectl get backups.backups.cozystack.io -n ${ns} ${app}-nightly -o yaml`)).out)?.[1] : undefined;
+  if (asOfBackup) expect(takenAt).toBeTruthy();
   await apply(h, `${copy}.yaml`, pg(ns, copy, size));
   await h.until(`${copy} ready`, async () => new RegExp(`^${copy}\\s+True`, 'm').test((await h.run(`kubectl get postgres -n ${ns}`)).out), 900_000);
-  await apply(h, `${copy}-restore.yaml`, restoreJob(ns, `${copy}-from-nightly`, `${app}-nightly`, copy));
+  await apply(h, `${copy}-restore.yaml`, restoreJob(ns, `${copy}-from-nightly`, `${app}-nightly`, copy, takenAt));
   await h.until('the copy restore', async () => /Succeeded/.test((await h.run(`kubectl get restorejob -n ${ns} ${copy}-from-nightly`)).out), 1_200_000);
 }
 

@@ -324,7 +324,8 @@ const backupTaken = async (s: LabSetup, ns: string, app: string, job: string) =>
   await s.until(bi(`копия ${job}`, `backup ${job}`), async () => (await getJson(s, 'backupjobs.backups.cozystack.io', '-n', ns, job))?.status?.phase === 'Succeeded', 900_000);
 };
 
-export interface CopyNames { id: string; tenant: string; app: string; copy: string; size?: string; who: Bi; why: Bi }
+/** `asOfBackup`: the copy must hold the backup's state, without the order written after it (a recovery target at the backup's time). */
+export interface CopyNames { id: string; tenant: string; app: string; copy: string; size?: string; asOfBackup?: boolean; who: Bi; why: Bi }
 /**
  * A backup restored into a new database next to the live one: the target is
  * ordered empty first (cnpgstrategy_controller.go:1913–1920, «deploy it before
@@ -345,7 +346,12 @@ export function copyRestoreTask(n: CopyNames): C2ExamTask {
     `${n.who.ru} пишет: «${n.why.ru} Нам нужна отдельная база \`${n.copy}\` в нашем тенанте \`${n.tenant}\`${n.size ? ` с томом \`${size}\`` : ''}, в которой лежит то, что попало в ночную копию базы \`${n.app}\`. Рабочую базу \`${n.app}\` трогать нельзя, потому что в неё уже пишут сегодняшние заказы».`,
     `${n.who.en} writes: “${n.why.en} We need a separate database \`${n.copy}\` in our tenant \`${n.tenant}\`${n.size ? ` with a \`${size}\` volume` : ''} holding what went into the nightly backup of the database \`${n.app}\`. The live database \`${n.app}\` must not be touched, because today’s orders are already being written to it.”`,
   ), ['cozy.restore-target', 'cozy.backup-plan'], [
-    goal('copy', bi(`База \`${n.copy}\` восстановлена из ночной копии \`${n.app}\`, и в ней три заказа из копии`, `The database \`${n.copy}\` is restored from the nightly backup of \`${n.app}\` and holds the backup’s three orders`), (c) => ready(copy(c)) && !!copyJob(c) && orderRows(c, ns, n.copy) === 3 && (!n.size || String(copy(c)?.spec.size ?? '') === size), [
+    goal('copy', n.asOfBackup
+      ? bi(`База \`${n.copy}\` восстановлена из ночной копии \`${n.app}\` и держит её состояние: три заказа, без сегодняшнего`, `The database \`${n.copy}\` is restored from the nightly backup of \`${n.app}\` and holds its state: three orders, without today’s`)
+      : bi(`База \`${n.copy}\` восстановлена из ночной копии \`${n.app}\`, и в ней есть заказы из копии`, `The database \`${n.copy}\` is restored from the nightly backup of \`${n.app}\` and holds the backup’s orders`),
+    (c) => ready(copy(c)) && !!copyJob(c) && (n.asOfBackup ? orderRows(c, ns, n.copy) === 3 : orderRows(c, ns, n.copy) >= 3) && (!n.size || String(copy(c)?.spec.size ?? '') === size), [
+      // state/backups.ts after cnpgstrategy: without options.recoveryTime the strategy sets no recovery target and CloudNativePG replays the whole WAL archive.
+      { if: (c) => !!n.asOfBackup && !!copyJob(c) && orderRows(c, ns, n.copy) === 4, say: bi('В копии есть и сегодняшний заказ: без момента восстановления CloudNativePG воспроизводит весь архив журнала, а просили состояние на момент ночной копии.', 'The copy holds today’s order too: without a recovery point CloudNativePG replays the whole WAL archive, while the state at the time of the nightly backup was asked for.') },
       { if: (c) => !!copy(c) && majorOf(copy(c)) !== 18, say: bi('Копия восстанавливается только в базу той же старшей версии PostgreSQL, на которой её сняли.', 'A backup restores only into a database of the same PostgreSQL major version it was taken on.') },
       { if: (c) => (c.restoreJobs ?? []).some((j) => j.namespace === ns && j.target === n.copy && /target Postgres application not found/.test(j.message ?? '')), say: bi('Восстановление в копию тоже требует существующей цели: сначала закажите пустую базу.', 'A restore into a copy needs an existing target too: order the empty database first.') },
     ]),
@@ -620,7 +626,7 @@ export const EXAM_PRACTICE: C2ExamTask[] = [
   truststoreTask({ id: 'package-truststore', configMap: 'vellum-corp-ca', file: 'vellum-corp-ca.crt' }),
   deletedDependencyTask({ id: 'package-deleted-dep', dep: 'cozystack.rabbitmq-operator', dependent: 'cozystack.rabbitmq-application' }),
   variantTask({ id: 'package-variant', pkg: 'cozystack.kubevirt-cdi', wrong: 'linstor', right: 'default' }),
-  copyRestoreTask({ id: 'restore-copy-receipts', tenant: 'billing', app: 'receipts', copy: 'receipts-check', who: bi('Бухгалтерия «Веллума»', 'Vellum’s accounting'), why: bi('Аудиторы просят показать им вчерашние чеки такими, какими они были в копии.', 'The auditors ask to see yesterday’s receipts as they were in the backup.') }),
+  copyRestoreTask({ id: 'restore-copy-receipts', tenant: 'billing', app: 'receipts', copy: 'receipts-check', who: bi('Бухгалтерия «Веллума»', 'Vellum’s accounting'), asOfBackup: true, why: bi('Аудиторы просят показать им чеки такими, какими они были в ночной копии, без сегодняшних.', 'The auditors ask to see the receipts as they were in the nightly backup, without today’s.') }),
   copyRestoreTask({ id: 'restore-copy-ledger', tenant: 'payments', app: 'ledger', copy: 'ledger-load', size: '5Gi', who: bi('Команда платежей «Веллума»', 'Vellum’s payments team'), why: bi('Мы готовим нагрузочный тест и будем дописывать в копию много данных.', 'We are preparing a load test and will write a lot of data into the copy.') }),
   majorRestoreTask({ id: 'restore-major-cases', tenant: 'support', app: 'cases', wrong: 'v17', who: bi('Служба поддержки «Веллума»', 'Vellum’s support desk') }),
   instanceTypeTask({ id: 'catalog-type-render', tenant: 'render', vm: 'encoder', type: 'render.c4', cpu: 4, memory: '8Gi', who: bi('Команда видеосервиса «Веллума»', 'Vellum’s video team') }),
