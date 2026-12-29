@@ -146,6 +146,9 @@ export function orderedHooks(set: string[]): string[] {
   return [...set].sort((a, b) => hookWeight(a) - hookWeight(b) || (name(a) < name(b) ? -1 : name(a) > name(b) ? 1 : 0));
 }
 
+/** How long a tenant's new SeaweedFS takes to come up (workshop-labs-2026-12-24/02 B2: bucket claim provisioned at +137 s). */
+export const STORE_START_MS = 120_000;
+
 /** The longest the install of a <bucket>-system release waits for its BucketAccess Secrets (see bucketSecretsLatency). */
 export const BUCKET_INSTALL_LATENCY_MS = 30_000;
 
@@ -565,6 +568,7 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
       // application.kind to that kind's chart.
       // A chart may look up its operator's objects while it renders.
       if (CHART_GROUPS[chartName]) await crds?.ensureGroup(CHART_GROUPS[chartName]);
+      const started = Date.now();
       if (chartName === 'bucket-system' && action === 'install') await bucketSecretsLatency(hr);
       const rendered = (await releaseDocs(hr, chartName)).map((d) => /^kind:\s*HelmRelease\s*$/m.test(d) ? withLabels(d, nsLabels) : withLabels(d, /^kind:\s*Namespace\s*$/m.test(d) ? nsLabels : labels));
       // An operator's CRDs are registered before its first object is applied.
@@ -709,6 +713,13 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
         }
       };
       await waitReady();
+      // A tenant's new SeaweedFS: helm-controller waits for the store's own release, whose pods took
+      // minutes on the v1.8.0 stand (workshop-labs-2026-12-24/02 B2: HelmRelease seaweedfs Ready at
+      // +247 s). The tab starts them in seconds, so the install holds until the store has been up for
+      // STORE_START_MS; the COSI driver provisions buckets from then on (apps/bucket.ts).
+      if (chartName === 'seaweedfs' && action === 'install') {
+        while (!cancelled(hr) && Date.now() - started < STORE_START_MS) await new Promise((r) => setTimeout(r, 1000));
+      }
       const hookError = await runHooks(post);
       if (hookError) {
         // The release fails as helm fails it: the hook objects stay for inspection, the history entry says failed.

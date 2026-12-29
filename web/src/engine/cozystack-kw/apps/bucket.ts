@@ -3,27 +3,29 @@ import { apiPath, now, type Obj } from '../client';
 import { registerEmulator } from '../ext';
 import { ownedMeta, watchOperator, writeStatus } from './operator';
 import { s3store } from './s3store';
+import { STORE_START_MS } from '../helm';
 
 const version = 'objectstorage.k8s.io/v1alpha1';
-/** How long a new store takes before its driver provisions (scenario B2 of workshop-labs-2026-12-24/02: +137 s). */
-export const STORE_START_MS = 120_000;
 /** The bucket whose <bucket>-system release backupstrategy-controller of 1.8.0 forces: cozy-backups in tenant-root. */
 export const isPlatformBucket = (ns: string, claim: string) => ns === 'tenant-root' && claim === 'bucket-cozy-backups';
 registerEmulator('bucket', (env) => {
   /**
-   * Whether the store's COSI driver can provision: its Deployment is available and the store has had
-   * the time a new SeaweedFS takes to come up on a stand. The tab starts the store's pods in seconds,
-   * while on the v1.8.0 stand the claim of a bucket ordered with its store was provisioned only at
-   * +137 s (workshop-labs-2026-12-24/02, scenario B2). A store without a driver (older bundles) counts
-   * as available.
+   * Whether the store's COSI driver provisions: its Deployment is available and the store has come
+   * up, that is its HelmRelease seaweedfs is Ready (helm.ts holds a new store's install for
+   * STORE_START_MS) or the driver is that old. On the v1.8.0 stand the claim of a bucket ordered with
+   * the tenant's new SeaweedFS was provisioned at +137 s (workshop-labs-2026-12-24/02, scenario B2),
+   * while the tab starts the store's pods in seconds. A store without a driver (older bundles)
+   * provisions at once.
    */
-  const driverAvailable = async (driverName: string): Promise<boolean> => {
+  const driverProvisions = async (driverName: string): Promise<boolean> => {
     const ns = driverName.replace('.seaweedfs.objectstorage.k8s.io', '');
     const deployments: Obj[] = (await env.client.get(apiPath('apps/v1', 'deployments', ns)).catch(() => ({ items: [] }))).items ?? [];
     const driver = deployments.find((d) => (d.spec?.template?.spec?.containers ?? []).some((c: Obj) => c.name === 'seaweedfs-cosi-driver'));
     if (!driver) return true;
-    const age = Date.now() - Date.parse(driver.metadata?.creationTimestamp ?? '');
-    return (driver.status?.availableReplicas ?? 0) >= 1 && !(age < STORE_START_MS);
+    if ((driver.status?.availableReplicas ?? 0) < 1) return false;
+    if (!(Date.now() - Date.parse(driver.metadata?.creationTimestamp ?? '') < STORE_START_MS)) return true;
+    const store = await env.client.getOr(apiPath('helm.toolkit.fluxcd.io/v2', 'helmreleases', ns, 'seaweedfs'));
+    return (store?.status?.conditions ?? []).some((c: Obj) => c.type === 'Ready' && c.status === 'True');
   };
   const claims = watchOperator(env, 'bucket', version, 'bucketclaims', async (o) => {
     const cls = await env.client.getOr(apiPath(version, 'bucketclasses', undefined, o.spec.bucketClassName));
@@ -32,10 +34,8 @@ registerEmulator('bucket', (env) => {
       await env.client.ensure(apiPath('v1', 'events', o.metadata.namespace), { apiVersion: 'v1', kind: 'Event', metadata: { name: `${o.metadata.name}.failed-create-bucket`, namespace: o.metadata.namespace }, involvedObject: { apiVersion: version, kind: o.kind, name: o.metadata.name, namespace: o.metadata.namespace, uid: o.metadata.uid }, type: 'Warning', reason: 'FailedCreateBucket', message: `bucketclasses.objectstorage.k8s.io "${o.spec.bucketClassName}" not found`, source: { component: 'cosi-controller-manager' }, firstTimestamp: now(), lastTimestamp: now(), count: 1 });
       return;
     }
-    // The provisioner sidecar runs in the driver's pod (seaweedfs chart templates/cosi/cosi-deployment.yaml):
-    // until that Deployment is available nothing provisions the claim. A store ordered together with its
-    // tenant takes minutes to get there (workshop-labs-2026-12-24/02 B2: claim ready at +137 s).
-    if (!(await driverAvailable(cls.driverName))) return;
+    // The provisioner sidecar runs in the driver's pod (seaweedfs chart templates/cosi/cosi-deployment.yaml).
+    if (!(await driverProvisions(cls.driverName))) return;
     // COSI names the backing bucket from the claim UID, rather than its display name.
     const bucketName = o.status?.bucketName ?? `bc-${o.metadata.uid}`;
     s3store.ensureBucket(bucketName);
