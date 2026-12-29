@@ -898,6 +898,8 @@ export interface Exam {
   /** Doc sources open in the DL5 viewer; nothing else is reachable. */
   allowedDocs: DocSource[];
   tasks: ExamTask[];
+  /** How many tasks a pool gives one variant (default 1), e.g. two tickets from the pool `ticket`. */
+  draws?: Record<string, number>;
   /** The situation in business words, as cards from a tracker (10 §6.1). */
   story?: Bi;
   /** 'block' (default); 'oncall' — the on-call shift; 'capstone' — the final exam. */
@@ -945,6 +947,8 @@ export type ExamTask = {
   required?: boolean;
   beyond?: boolean;
   pool?: string;
+  /** Tags of what the task changes on a shared platform: a variant never draws two tasks with a common tag (engine/quiz/exam.ts pickTasks). */
+  apart?: string[];
 } & (
   | { kind: 'task'; setup: TerminalSetup; task: Task }
   | { kind: 'quiz'; item: QuizItem; listen?: ExamListen }

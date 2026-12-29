@@ -167,6 +167,8 @@ export function mountCozyLab(el: HTMLElement, props: { lab: string; mode?: 'less
 
 /** The exam lab with only the files of the tasks this attempt drew (CozyLab.taskFiles). */
 export function drawnFiles(lab: CozyLab, tasks: string[]): CozyLab {
+  // An exam lab whose preparation depends on the drawn tasks (C2: the tickets, the stuck package) builds it here.
+  if (lab.drawn) lab = { ...lab, ...lab.drawn(tasks) };
   if (!lab.taskFiles || !lab.files) return lab;
   const map = lab.taskFiles;
   return { ...lab, files: Object.fromEntries(Object.entries(lab.files).filter(([name]) => !map[name] || tasks.includes(map[name]))) };

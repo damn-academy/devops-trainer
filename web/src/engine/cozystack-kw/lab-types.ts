@@ -475,6 +475,11 @@ export interface CozyLab {
    * draw is not laid out, so the home folder holds no manifest that no task mentions.
    */
   taskFiles?: Record<string, string>;
+  /**
+   * For an exam: the preparation of the drawn tasks (the exam page passes their ids). What it
+   * returns replaces the lab's own fields, so a variant prepares only the failures its tasks need.
+   */
+  drawn?: (tasks: string[]) => Partial<Pick<CozyLab, 'prepare' | 'preparePatches' | 'setup' | 'files'>>;
   /** The panel the stage opens on (console by default). */
   panel?: 'console' | 'terminal' | 'monitoring';
   /** The lab's key command and what the real platform printed for it (goldens/1.8.0): shown instead of the lab on a phone. */
