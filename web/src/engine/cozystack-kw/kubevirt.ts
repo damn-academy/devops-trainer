@@ -781,7 +781,11 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
         if (!ready(vmi)) await vmiStatus(vmi, { conditions: setCondition(vmi.status.conditions, { type: 'Ready', status: 'True', reason: '', message: '' }) });
       }
       const migrating = vmi.status?.migrationState && !vmi.status.migrationState.completed;
-      if ((migrating || node.spec?.unschedulable || vmi.status?.evacuationNodeName) && ready(vmi, 'LiveMigratable')) await once(key, () => migrate(vmi, 'evacuation'));
+      // Each VMI migrates on its own, as the migration controller of KubeVirt handles every VMI in
+      // its own work item: a migration that waits for quota room must not hold the evacuation of
+      // the other machines on the node (exam e2e 29.12.2026: a refused machine of one tenant kept
+      // another tenant's machine on srv2 for twenty minutes).
+      if ((migrating || node.spec?.unschedulable || vmi.status?.evacuationNodeName) && ready(vmi, 'LiveMigratable')) void once(key, () => migrate(vmi, 'evacuation'));
     }
     // Finalizer of the VMI: KubeVirt removes it once the domain is gone.
     for (const vmi of vmis) {
