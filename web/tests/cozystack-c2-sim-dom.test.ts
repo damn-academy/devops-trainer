@@ -1,0 +1,80 @@
+// @vitest-environment jsdom
+// The simulator labs of C2 modules 7 and 8 in a DOM: the stages mount, draw
+// the model, take the learner's input through their controls, keep it across
+// a reload (localStorage) and report completion once every goal is done.
+
+import { beforeEach, expect, it } from 'vitest';
+import { STORM_PARTS, stormStage } from '../src/blocks/cozystack/c2/sim/alert-storm';
+import { BACKGROUND, STORM } from '../src/blocks/cozystack/c2/sim/alert-storm-data';
+import { CAPACITY_PARTS, capacityStage } from '../src/blocks/cozystack/c2/sim/capacity';
+
+beforeEach(() => localStorage.clear());
+
+const ids = (parts: { goals: { id: string }[] }[]) => parts.flatMap((p) => p.goals.map((g) => g.id));
+
+it('draws the alert storm and sorts alerts with the bulk bar', async () => {
+  const stage = stormStage(() => {}, ids(STORM_PARTS));
+  const root = stage.mount();
+  document.body.append(root);
+  await stage.attached();
+  expect(root.querySelectorAll('.csim-row')).toHaveLength(STORM.length);
+  expect(root.textContent).toContain('HelmReleaseSuspended');
+  // Set the background aside.
+  const bgButtons = [...root.querySelectorAll<HTMLButtonElement>('table.csim-table tbody tr button')];
+  expect(bgButtons.length).toBe(BACKGROUND.length);
+  bgButtons[0].click();
+  // Tick the first two alerts and put them into cause 1.
+  const boxes = [...root.querySelectorAll<HTMLInputElement>('.csim-row input[type=checkbox]')];
+  boxes[0].click();
+  root.querySelectorAll<HTMLInputElement>('.csim-row input[type=checkbox]')[1].click();
+  const bar = root.querySelector<HTMLElement>('.csim-bulk')!;
+  expect(bar.hidden).toBe(false);
+  const [group] = [...bar.querySelectorAll<HTMLSelectElement>('select')];
+  group.value = '1';
+  bar.querySelector<HTMLButtonElement>('button.primary')!.click();
+  const f = await stage.facts(new Map());
+  expect(f.s.group).toEqual({ a01: 1, a02: 1 });
+  expect(f.s.bg).toHaveLength(1);
+  stage.dispose();
+  // A reload keeps the sorting.
+  const again = stormStage(() => {}, ids(STORM_PARTS));
+  expect((await again.facts(new Map())).s.group).toEqual({ a01: 1, a02: 1 });
+});
+
+it('completes the alert storm once every goal is in done, and restores done after a reload', async () => {
+  let completed = 0;
+  const all = ids(STORM_PARTS);
+  const stage = stormStage(() => completed++, all);
+  document.body.append(stage.mount());
+  await stage.attached();
+  const done = new Map(all.map((g, i) => [g, i] as [string, number]));
+  await stage.facts(done);
+  await stage.facts(done);
+  expect(completed).toBe(1);
+  const again = stormStage(() => completed++, all);
+  const restored = await again.facts(new Map());
+  expect([...restored.done.keys()].sort()).toEqual([...all].sort());
+});
+
+it('draws the capacity model and takes the learner numbers', async () => {
+  const stage = capacityStage(() => {}, ids(CAPACITY_PARTS));
+  const root = stage.mount();
+  document.body.append(root);
+  await stage.attached();
+  expect(root.querySelectorAll('.csim-node')).toHaveLength(6);
+  const input = root.querySelector<HTMLInputElement>('.csim-field input')!;
+  input.value = '4';
+  input.dispatchEvent(new Event('input'));
+  expect((await stage.facts(new Map())).s.cpuRequest).toBe('4');
+  // Freeing a node shows where its pods go.
+  const drain = [...root.querySelectorAll<HTMLSelectElement>('select')].find((s) => s.getAttribute('aria-label')?.match(/node|узел/i))!;
+  drain.value = 'srv2';
+  drain.dispatchEvent(new Event('change'));
+  expect(root.textContent).toMatch(/srv2/);
+  expect(root.querySelector('.csim-node[data-drained]')).not.toBeNull();
+  // Adding nodes draws them.
+  const radio = root.querySelector<HTMLInputElement>('input[name=csim-decision][value=nodes]')!;
+  radio.checked = true;
+  radio.dispatchEvent(new Event('change'));
+  expect(root.querySelectorAll('.csim-node')).toHaveLength(7);
+});

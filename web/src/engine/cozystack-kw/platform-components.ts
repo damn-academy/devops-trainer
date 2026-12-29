@@ -23,6 +23,7 @@ import { parse } from 'yaml';
 import { apiPath, Kube, now, type Obj } from './client';
 import { registerEmulator } from './ext';
 import { KEYCLOAK_CRDS } from './keycloak-crds';
+import { defaultImageDataVolumes } from './vm/images';
 
 /** The ApplicationDefinitions of the bundle by the *-rd release that installs them: `nats-rd` → definition `nats`. */
 export function definitionsByRelease(definitions: string): Map<string, Obj[]> {
@@ -92,11 +93,17 @@ export function keycloakConfigureObjects(): Obj[] {
   ];
 }
 
-/** Objects a component release creates, by `<namespace>/<release>`. The keycloak-operator release brings its CRDs (charts/keycloak-operator/crds). */
-export const COMPONENT_OBJECTS: Record<string, () => Obj[]> = {
+/**
+ * Objects a component release creates, by `<namespace>/<release>`, from the
+ * release (its values). The keycloak-operator release brings its CRDs
+ * (charts/keycloak-operator/crds); vm-default-images renders a DataVolume in
+ * cozy-public for every image of its values (vm/images.ts).
+ */
+export const COMPONENT_OBJECTS: Record<string, (hr?: Obj) => Obj[]> = {
   'cozy-keycloak/keycloak': keycloakObjects,
   'cozy-keycloak/keycloak-operator': () => KEYCLOAK_CRDS.map((c) => structuredClone(c) as Obj),
   'cozy-keycloak/keycloak-configure': keycloakConfigureObjects,
+  'cozy-system/vm-default-images': (hr) => defaultImageDataVolumes(hr?.spec?.values ?? {}),
 };
 
 const readyCond = (o: Obj | undefined) => (o?.status?.conditions ?? []).some((c: Obj) => c.type === 'Ready' && c.status === 'True');
@@ -121,6 +128,11 @@ export async function waitComponent(kube: Kube, objs: Obj[], deadline: number, c
         const pods: Obj[] = (await kube.get(`/api/v1/namespaces/${o.metadata.namespace}/pods?labelSelector=${encodeURIComponent(Object.entries(o.spec.selector.matchLabels).map(([k, v]) => `${k}=${v}`).join(','))}`)).items ?? [];
         if (pods.some(crashing)) return `failed early due to stalled resources: [StatefulSet/${o.metadata.namespace}/${o.metadata.name} status: 'Failed']`;
         if ((sts?.status?.readyReplicas ?? 0) < (o.spec.replicas ?? 1)) pending++;
+      } else if (o.kind === 'DataVolume') {
+        // sources/vm-default-images.yaml healthCheckExprs: current when Succeeded, failed when Failed, anything else waits.
+        const phase = (await kube.getOr(apiPath(o.apiVersion, 'datavolumes', o.metadata.namespace, o.metadata.name)))?.status?.phase;
+        if (phase === 'Failed') return `failed early due to stalled resources: [DataVolume/${o.metadata.namespace}/${o.metadata.name} status: 'Failed']`;
+        if (phase !== 'Succeeded') pending++;
       }
     }
     if (!pending) return undefined;

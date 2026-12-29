@@ -5,5 +5,6 @@
 
 import type { CozyLab } from '../../../../engine/cozystack-kw/lab-types';
 import { LABS_A } from './labs-a';
+import { LABS_B } from './labs-b';
 
-export const C2_LABS: Record<string, CozyLab> = Object.fromEntries([...LABS_A].map((l) => [l.id, l]));
+export const C2_LABS: Record<string, CozyLab> = Object.fromEntries([...LABS_A, ...LABS_B].map((l) => [l.id, l]));

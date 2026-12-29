@@ -1,0 +1,187 @@
+// Lab c2.cluster-upgrade «Обновить кластер клиента» (module 9, lesson
+// lab-cluster-upgrade). C2-DESIGN «Модуль 9»; goldens/1.8.0/stand-c2-2026-12-24/
+// 04-tenant-cluster-upgrade.txt.
+//
+// Start: Nordline's cluster front on v1.34 (control plane v1.34.9) with the
+// pool front-workers pinned to v1.34 and one node; Nordline has the quota of
+// golden 04 for it (30 CPU, 40Gi, 150Gi). The learner, the platform
+// administrator, upgrades the control plane to v1.35 first and waits for it,
+// then the pool; the machine history shows the new node Running before the
+// old one went (maxSurge 1), and every node reports v1.35.6. Wrong paths,
+// told in `why`: the pool first (the kubernetes-nodes chart refuses a pool
+// ahead of its control plane, nodegroup.yaml:28), and a full version
+// v1.35.6 in spec.version (cozystack-api accepts it, the chart's schema
+// refuses: "value must be one of 'v1.35', …").
+
+import { bi } from '../../../../core/i18n';
+import type { CozyFacts, CozyLab, TenantClusterFact } from '../../../../engine/cozystack-kw/lab-types';
+import { NORDLINE, TREE, createIfMissing, json, patch } from './b-common';
+
+const ID = 'c2.cluster-upgrade';
+const WHO = 'platform-admin';
+const FROM = 'v1.34';
+const TO = 'v1.35';
+/** The patch versions the charts pin for a minor (golden 04: v1.34 → KamajiControlPlane v1.34.9, v1.35 → MachineDeployment v1.35.6). */
+const FROM_FULL = 'v1.34.9';
+const TO_FULL = 'v1.35.6';
+const POOL = 'front-workers';
+/** Golden 04, line 3: the tenant of the recording had 30 CPU, 40Gi and 150Gi for its cluster. */
+const CLUSTER_QUOTA = { cpu: '30', memory: '40Gi', storage: '150Gi' };
+
+const FRONT = `apiVersion: apps.cozystack.io/v1alpha1
+kind: Kubernetes
+metadata:
+  name: front
+  namespace: ${NORDLINE}
+spec:
+  version: ${FROM}
+  controlPlane:
+    replicas: 2
+`;
+const WORKERS = `apiVersion: apps.cozystack.io/v1alpha1
+kind: KubernetesNodes
+metadata:
+  name: ${POOL}
+  namespace: ${NORDLINE}
+spec:
+  cluster: front
+  version: ${FROM}
+  minReplicas: 1
+  maxReplicas: 2
+  instanceType: u1.medium
+`;
+
+const CP_PATCH = `kubectl patch kubernetes -n ${NORDLINE} front --type merge -p '{"spec":{"version":"${TO}"}}'`;
+const POOL_PATCH = `kubectl patch kubernetesnodes -n ${NORDLINE} ${POOL} --type merge -p '{"spec":{"version":"${TO}"}}'`;
+const WATCH = `kubectl get kamajicontrolplane,machinedeployment,machine -n ${NORDLINE}`;
+
+const front = (c: CozyFacts): TenantClusterFact | undefined => (c.clusters ?? []).find((x) => x.name === 'front' && x.ns === NORDLINE);
+const pool = (c: CozyFacts) => front(c)?.versions?.pools.find((p) => p.name === POOL);
+const release = (c: CozyFacts, name: string) => c.releases.find((r) => r.ns === NORDLINE && r.name === name);
+const refusal = (c: CozyFacts, name: string) => { const r = release(c, name); return r?.ready?.status === 'False' ? r.ready.message ?? '' : ''; };
+
+/** The control plane runs v1.35.6 and is ready. */
+const cpDone = (c: CozyFacts) => { const v = front(c)?.versions; return !!v && v.app === TO && v.controlPlane === TO_FULL && v.controlPlaneReady; };
+
+/**
+ * The pool's rollout as the machine history recorded it: a machine on the
+ * new version became Running before the last machine on the old version
+ * went, and that new machine came after the control plane was ready.
+ */
+function surge(c: CozyFacts, cpAt: number): boolean {
+  const ms = (front(c)?.machines ?? []).filter((m) => m.pool === `kubernetes-front-${POOL.replace(/^front-/, '')}`);
+  const fresh = ms.filter((m) => m.version === TO_FULL && m.running !== undefined && m.created >= cpAt);
+  const old = ms.filter((m) => m.version === FROM_FULL);
+  return fresh.length > 0 && old.length > 0 && old.every((o) => o.deleted !== undefined && fresh.some((n) => n.running! <= o.deleted!));
+}
+
+export const clusterUpgradeLab: CozyLab = {
+  id: ID,
+  title: bi('Обновить кластер клиента', 'Upgrade a customer’s cluster'),
+  intro: bi(
+    'Кластер `front` клиента Nordline работает на Kubernetes v1.34, и клиент просит перейти на v1.35. Вы обновите сначала control plane, затем пул воркеров и по истории машин покажете, что новый узел поднялся раньше, чем ушёл старый.',
+    'Nordline’s cluster `front` runs Kubernetes v1.34, and the customer asks to move to v1.35. You will upgrade the control plane first, then the worker pool, and show from the machine history that the new node came up before the old one left.',
+  ),
+  identity: WHO,
+  panel: 'terminal',
+  prepare: TREE,
+  async setup(p) {
+    const reached = new Set(p.reached);
+    // The platform team gave Nordline the quota of golden 04 for its cluster (the drain lab of module 10 takes it back).
+    const nordline = await json(p, 'tenants.apps.cozystack.io', '-n', 'tenant-vellum', 'nordline');
+    if (String(nordline?.spec?.resourceQuotas?.cpu) !== CLUSTER_QUOTA.cpu) await patch(p, ['tenants.apps.cozystack.io', '-n', 'tenant-vellum', 'nordline'], { spec: { resourceQuotas: CLUSTER_QUOTA } });
+    // Machines of other labs in Nordline would take the cluster's room: they go, and the learner is told.
+    const vms = (await json(p, 'vminstances.apps.cozystack.io', '-n', NORDLINE))?.items ?? [];
+    for (const vm of vms) await p.kubectl(['delete', 'vminstances.apps.cozystack.io', '-n', NORDLINE, vm.metadata.name, '--wait=false']);
+    if (vms.length) p.notice(bi(`Подготовка удалила машины Nordline из прошлых лабораторных (${vms.map((v: { metadata: { name: string } }) => v.metadata.name).join(', ')}), чтобы кластеру хватило квоты.`, `The preparation deleted Nordline’s machines of earlier labs (${vms.map((v: { metadata: { name: string } }) => v.metadata.name).join(', ')}) so that the cluster has room in the quota.`));
+    if (!reached.has('cp')) {
+      // A cluster that is not on v1.34 at a fresh start is ordered again: Kamaji does not go back a minor.
+      const app = await json(p, 'kubernetes.apps.cozystack.io', '-n', NORDLINE, 'front');
+      if (app && app.spec?.version !== FROM) {
+        await p.kubectl(['delete', 'kubernetesnodes.apps.cozystack.io', '-n', NORDLINE, POOL, '--ignore-not-found']);
+        await p.kubectl(['delete', 'kubernetes.apps.cozystack.io', '-n', NORDLINE, 'front']);
+        await p.until(bi('старый кластер front удалён', 'the old cluster front is deleted'), async () => !(await json(p, 'kubernetes.apps.cozystack.io', '-n', NORDLINE, 'front')), 600_000);
+        p.notice(bi('Подготовка заказала кластер front заново на v1.34, потому что он уже был на другой версии.', 'The preparation ordered the cluster front again on v1.34, because it was on another version.'));
+      }
+      await createIfMissing(p, FRONT);
+      await createIfMissing(p, WORKERS);
+      const nodes = await json(p, 'kubernetesnodes.apps.cozystack.io', '-n', NORDLINE, POOL);
+      if (nodes && nodes.spec?.version !== FROM) await patch(p, ['kubernetesnodes.apps.cozystack.io', '-n', NORDLINE, POOL], { spec: { version: FROM } });
+    }
+    await p.until(bi('кластер front и его узел готовы', 'the cluster front and its node are ready'), async () => {
+      const kcp = await json(p, 'kamajicontrolplane', '-n', NORDLINE, 'kubernetes-front');
+      const md = await json(p, 'machinedeployment', '-n', NORDLINE, `kubernetes-${POOL}`);
+      return !!kcp?.status?.ready && (md?.status?.readyReplicas ?? 0) >= 1;
+    }, 1_200_000);
+  },
+  sample: {
+    command: `kubectl get kamajicontrolplane,machinedeployment -n ${NORDLINE}`,
+    output: `NAME                                                                VERSION   INITIALIZED   READY   AGE\nkamajicontrolplane.controlplane.cluster.x-k8s.io/kubernetes-front   v1.34.9   true          true    7m11s\n\nNAME                                                          CLUSTER            AVAILABLE   DESIRED   CURRENT   READY   AVAILABLE   UP-TO-DATE   PHASE     AGE     VERSION\nmachinedeployment.cluster.x-k8s.io/kubernetes-front-workers   kubernetes-front   True        1         1         1       1           1            Running   7m11s   v1.34.9`,
+  },
+  parts: [
+    {
+      id: 'control-plane',
+      title: bi('Сначала control plane', 'The control plane first'),
+      minutes: '0–12',
+      body: [
+        bi(
+          'Посмотрите, на каких версиях сейчас control plane и пул, командой `' + WATCH + '`. Воркер не может работать на версии новее, чем API-сервер его кластера, поэтому порядок обновления такой: сначала control plane, потом пул. В поле `spec.version` приложения Kubernetes пишут только минорную версию, точную версию выбирает чарт. Обновите control plane командой `' + CP_PATCH + '` и дождитесь, когда KamajiControlPlane покажет `' + TO_FULL + '` и READY true.',
+          'See which versions the control plane and the pool run now with `' + WATCH + '`. A worker may not run a newer version than its cluster’s API server, so the upgrade order is the control plane first, then the pool. The `spec.version` field of a Kubernetes application takes only the minor version; the chart picks the exact one. Upgrade the control plane with `' + CP_PATCH + '` and wait until the KamajiControlPlane shows `' + TO_FULL + '` and READY true.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'cp',
+          text: bi('Control plane кластера front работает на v1.35.6 и готов', 'The control plane of front runs v1.35.6 and is ready'),
+          hint: bi('Наберите `' + CP_PATCH + '`, затем следите за `' + WATCH + '`.', 'Type `' + CP_PATCH + '`, then watch `' + WATCH + '`.'),
+          check: (f) => cpDone(f.c),
+          why: (f) => {
+            const m = refusal(f.c, 'kubernetes-front');
+            if (/value must be one of/.test(m)) return bi(`Релиз кластера отказал: «${m}». API приняло точную версию, а схема чарта знает только минорные. Запишите в \`spec.version\` значение \`${TO}\`.`, `The cluster’s release refused: “${m}”. The API accepted the full version, but the chart’s schema knows only minor ones. Put \`${TO}\` into \`spec.version\`.`);
+            const v = front(f.c)?.versions;
+            if (v?.app === TO && v.controlPlane === TO_FULL && !v.controlPlaneReady) return bi('Control plane обновляется: KamajiControlPlane уже на новой версии, но ещё не готов.', 'The control plane is upgrading: the KamajiControlPlane is on the new version but not ready yet.');
+            return undefined;
+          },
+        },
+      ],
+    },
+    {
+      id: 'pool',
+      title: bi('Потом пул', 'Then the pool'),
+      minutes: '12–30',
+      body: [
+        bi(
+          'Теперь обновите пул командой `' + POOL_PATCH + '`. Cluster API заменяет машины по одной: сначала создаёт машину на новой версии, ждёт, пока она станет Running, и только потом удаляет старую. Следите за этим командой `' + WATCH + '`, а когда старая машина уйдёт, проверьте версии узлов внутри кластера командой `kubectl get nodes` с kubeconfig кластера front.',
+          'Now upgrade the pool with `' + POOL_PATCH + '`. Cluster API replaces machines one at a time: it creates a machine on the new version first, waits for it to be Running, and only then deletes the old one. Watch it with `' + WATCH + '`, and when the old machine is gone, check the node versions inside the cluster with `kubectl get nodes` and the cluster front’s kubeconfig.',
+        ),
+      ],
+      goals: [
+        {
+          id: 'pool',
+          text: bi('Пул обновлён после control plane: новый узел поднялся раньше, чем ушёл старый', 'The pool is upgraded after the control plane: the new node came up before the old one left'),
+          hint: bi('Наберите `' + POOL_PATCH + '` после того, как control plane стал готов, и следите за машинами командой `' + WATCH + '`.', 'Type `' + POOL_PATCH + '` once the control plane is ready, and watch the machines with `' + WATCH + '`.'),
+          check: (f) => {
+            const cpAt = f.done.get('cp');
+            const p = pool(f.c);
+            return cpAt !== undefined && p?.version === TO && p.machineDeployment === TO_FULL && surge(f.c, cpAt);
+          },
+          why: (f) => {
+            const m = refusal(f.c, `kubernetes-nodes-${POOL}`);
+            if (/is ahead of parent cluster/.test(m)) return bi(`Чарт пула отказал: «${m}». Сначала обновите control plane, затем пул.`, `The pool’s chart refused: “${m}”. Upgrade the control plane first, then the pool.`);
+            if (/value must be one of/.test(m)) return bi(`Релиз пула отказал: «${m}». В \`spec.version\` пишут минорную версию \`${TO}\`.`, `The pool’s release refused: “${m}”. \`spec.version\` takes the minor version \`${TO}\`.`);
+            return undefined;
+          },
+        },
+        {
+          id: 'nodes',
+          text: bi('Все узлы кластера front работают на v1.35.6', 'Every node of front runs v1.35.6'),
+          hint: bi('Дождитесь, когда старая машина уйдёт, и посмотрите версии узлов внутри кластера front, подключившись к нему по его kubeconfig.', 'Wait until the old machine is gone and look at the node versions inside the cluster front, connecting to it with its kubeconfig.'),
+          check: (f) => {
+            const n = front(f.c)?.nodes ?? [];
+            return f.done.has('pool') && n.length > 0 && n.every((x) => x.ready && x.version === TO_FULL);
+          },
+        },
+      ],
+    },
+  ],
+};
