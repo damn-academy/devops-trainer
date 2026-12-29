@@ -15,11 +15,20 @@
 // virt-launcher pod and `drain --disable-eviction` stop the machine instead
 // of moving it (KubeVirt v1.9.0 pod-eviction-admitter.go:152–162 is the only
 // place that turns an eviction into a migration).
+// Review round 29.12.2026: the setup frees Nordline's namespace of what the
+// labs before it left (they prepare their own state again), so web fits the
+// quota of module 2 on the course platform (ПРА-1/1); before the drain the
+// learner lists the machines of the node that cannot move (ЭКС/47); the quota
+// goal judges the room the target pod really has, as the platform does
+// (ФАК m8-10/12: a u1.large pod asks about 8.3Gi, golden stand-luks/05:109 asks
+// 2316Mi for 2Gi of guest memory); after the work the temporary quota goes
+// back to 12Gi (ПРА-5/2).
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab, LabSetup } from '../../../../engine/cozystack-kw/lab-types';
 import { NORDLINE, NORDLINE_QUOTA, ORDERS, TREE, createIfMissing, json, patch, typedSince, untilAppReady } from './b-common';
 import { quotaNumber } from '../../../../engine/cozystack-kw/facts-c2';
+import { field, filled } from './field';
 
 const ID = 'c2.drain-vms';
 const WHO = 'platform-admin';
@@ -51,6 +60,8 @@ spec:
   disks:
   - name: ${name}
 `;
+/** Applications of the catalog that earlier labs order in Nordline's namespace (plural, kind). */
+const OTHER_APPS: [string, string][] = [['vminstances', 'VMInstance'], ['vmdisks', 'VMDisk'], ['postgreses', 'Postgres'], ['redises', 'Redis'], ['natses', 'NATS'], ['clickhouses', 'ClickHouse'], ['rabbitmqs', 'RabbitMQ'], ['kafkas', 'Kafka']];
 const MACHINES: { ns: string; name: string; type: string }[] = [
   { ns: NORDLINE, name: 'web', type: 'u1.large' },
   { ns: ORDERS, name: 'jobs', type: 'u1.small' },
@@ -72,6 +83,38 @@ const node = (c: CozyFacts, name: string) => c.nodes.find((n) => n.name === name
 const nordlineMemory = (c: CozyFacts) => quotaNumber('memory', (c.tenantTree ?? []).find((t) => t.namespace === NORDLINE)?.quota.memory ?? NORDLINE_QUOTA.memory);
 const manualMove = (c: CozyFacts) => (c.migrations ?? []).find((m) => m.origin === 'manual' && m.phase === 'Succeeded' && m.sourceNode && m.targetNode && m.sourceNode !== m.targetNode);
 const restarted = (c: CozyFacts) => MACHINES.filter((m) => vmOf(c, m.ns, m.name)?.interrupted).map((m) => m.name);
+/** The memory of web's virt-launcher pod: the guest's 8Gi and the launcher's overhead (2316Mi for 2Gi in stand-luks/05:109). */
+const WEB_POD = quotaNumber('memory', '8Gi') + quotaNumber('memory', '268Mi');
+const nordline = (c: CozyFacts) => c.tenants.find((x) => x.namespace === NORDLINE);
+/**
+ * Free memory in Nordline's quota now, or undefined when the facts have no numbers. tenant-quota bounds both
+ * requests.memory and limits.memory (cozy-lib.resources.flatten, packages/apps/tenant/templates/quota.yaml), so the
+ * smaller remainder is the one a new pod meets.
+ */
+const freeMemory = (c: CozyFacts) => {
+  const t = nordline(c);
+  const free = ['requests.memory', 'limits.memory'].flatMap((k) => {
+    const hard = t?.quotaObject?.[k], used = t?.quotaUsed?.[k];
+    return hard ? [quotaNumber('memory', hard) - quotaNumber('memory', used ?? '0')] : [];
+  });
+  return t?.quotaUsed && free.length ? Math.min(...free) : undefined;
+};
+const webMoved = (c: CozyFacts) => (c.migrations ?? []).some((m) => m.vmi === 'vm-instance-web' && m.origin === 'evacuation' && m.phase === 'Succeeded');
+const gib = (n: number) => (n / 2 ** 30).toFixed(1).replace(/\.0$/, '');
+/** The first `kubectl drain` the learner typed (stage clock), Infinity before it. */
+const firstDrain = (c: CozyFacts, since: number) => Math.min(Infinity, ...c.typed.filter((x) => x.at >= since && /^(?:\S+=\S*\s+)*(?:kubectl|k)\s+(?:\S+\s+)*?drain\b/.test(x.line)).map((x) => x.at));
+/** The machines of the node read with their LIVE-MIGRATABLE column before the first drain. */
+const listedBefore = (c: CozyFacts, since: number) => typedSince(c, since, /\b(vmi|virtualmachineinstances?)\b/, (o) => /LIVE-MIGRATABLE/.test(o) && o.includes(NODE)).some((x) => x.at < firstDrain(c, since));
+
+/** How many machines on srv2 cannot move: none here, their disks are replicated (lesson node-maintenance). */
+const STUCK_KEY = 'c2-drain-unmovable';
+const UNMOVABLE = field(STUCK_KEY, bi(`Сколько машин на узле ${NODE} не может переехать живой миграцией?`, `How many machines on the node ${NODE} cannot live-migrate?`), {
+  placeholder: '0',
+  // Both machines have replicated disks (`disk` above), so every one of them can move.
+  accept: (v) => /^(0|ноль|none|zero|no)$/i.test(v.trim()),
+  right: bi('Столбец LIVE-MIGRATABLE у всех машин узла показывает True: их диски в классе `replicated` доступны с любого узла, и перезапуск никому не грозит. Машину с `False` пришлось бы согласовать с её владельцем до работ.', 'The LIVE-MIGRATABLE column shows True for every machine of the node: their disks in the `replicated` class are reachable from any node, and no one faces a restart. A machine with `False` would have to be agreed with its owner before the work.'),
+  wrong: bi(`Посмотрите на машины узла ${NODE} вместе со столбцом LIVE-MIGRATABLE и посчитайте те, у которых там не True.`, `Look at the machines of the node ${NODE} with the LIVE-MIGRATABLE column and count those where it is not True.`),
+});
 
 /** The machines run on srv2, each moved there with the other nodes cordoned, which the setup lifts again. */
 async function onNode(p: LabSetup): Promise<void> {
@@ -98,8 +141,8 @@ export const drainVmsLab: CozyLab = {
   id: ID,
   title: bi('Освободить узел с машинами клиентов', 'Free a node with customers’ machines'),
   intro: bi(
-    'Администратор серверов просит освободить узел `srv2` для работ. На нём работают машины Nordline и команды «Заказы». Вы перенесёте одну машину вручную, освободите узел, найдёте машину, которой не хватило квоты, договоритесь о временном увеличении квоты и откроете узел после работ, не перезапустив ни одной машины.',
-    'The server administrator asks to free the node `srv2` for maintenance. Machines of Nordline and of the Orders team run on it. You will move one machine by hand, free the node, find the machine that lacked quota, agree on a temporary quota increase and open the node after the work, without restarting any machine.',
+    'Администратор серверов просит освободить узел `srv2` для работ. На нём работают машины Nordline и команды «Заказы». Вы перенесёте одну машину вручную, до работ проверите, какие машины узла не смогут переехать, освободите узел, найдёте машину, которой не хватило квоты, договоритесь о временном увеличении квоты, а после работ откроете узел и вернёте квоту, не перезапустив ни одной машины.',
+    'The server administrator asks to free the node `srv2` for maintenance. Machines of Nordline and of the Orders team run on it. You will move one machine by hand, check before the work which machines of the node will not be able to move, free the node, find the machine that lacked quota, agree on a temporary quota increase, and after the work open the node and return the quota, without restarting any machine.',
   ),
   identity: WHO,
   panel: 'terminal',
@@ -114,13 +157,26 @@ export const drainVmsLab: CozyLab = {
         await p.kubectl(['delete', 'kubernetes.apps.cozystack.io', '-n', NORDLINE, 'front', '--wait=false']);
         gone.push('Kubernetes front');
       }
-      for (const v of (await json(p, 'vminstances.apps.cozystack.io', '-n', NORDLINE))?.items ?? []) {
-        if (v.metadata.name === 'web') continue;
-        await p.kubectl(['delete', 'vminstances.apps.cozystack.io', '-n', NORDLINE, v.metadata.name, '--wait=false']);
-        gone.push(`VMInstance ${v.metadata.name}`);
+      // Every application of the earlier labs takes room in Nordline's namespace (the database shop and the Redis
+      // cache of module 6, the disk legacy of module 3, NATS of module 5): with the quota of module 2 the disk of web
+      // would not import (review round 29.12.2026, ПРА-1/1). Those labs order them again when they are opened.
+      const left = async () => {
+        const out: { plural: string; kind: string; name: string }[] = [];
+        for (const [plural, kind] of OTHER_APPS) {
+          for (const v of (await json(p, `${plural}.apps.cozystack.io`, '-n', NORDLINE))?.items ?? []) {
+            if ((kind === 'VMInstance' || kind === 'VMDisk') && v.metadata.name === 'web') continue;
+            out.push({ plural, kind, name: v.metadata.name });
+          }
+        }
+        return out;
+      };
+      for (const a of await left()) {
+        await p.kubectl(['delete', `${a.plural}.apps.cozystack.io`, '-n', NORDLINE, a.name, '--wait=false']);
+        gone.push(`${a.kind} ${a.name}`);
       }
-      if (gone.length) p.notice(bi(`Подготовка удалила из тенанта Nordline то, что осталось от прошлых лабораторных: ${gone.join(', ')}.`, `The preparation deleted what earlier labs left in Nordline’s tenant: ${gone.join(', ')}.`));
+      if (gone.length) p.notice(bi(`Подготовка удалила из тенанта Nordline то, что осталось от прошлых лабораторных, чтобы машине web хватило квоты: ${gone.join(', ')}. Эти лабораторные закажут всё нужное заново, когда вы их откроете.`, `The preparation deleted what earlier labs left in Nordline’s tenant, so that the machine web fits the quota: ${gone.join(', ')}. Those labs order what they need again when you open them.`));
       await p.until(bi('кластер front Nordline удалён', 'Nordline’s cluster front is deleted'), async () => !(await json(p, 'kubernetes.apps.cozystack.io', '-n', NORDLINE, 'front')), 600_000);
+      await p.until(bi('приложения прошлых лабораторных удалены из Nordline', 'the applications of earlier labs are gone from Nordline'), async () => !(await left()).length, 600_000);
       // Nordline's quota of module 2: no room for a second launcher pod of web.
       await patch(p, ['tenants.apps.cozystack.io', '-n', 'tenant-vellum', 'nordline'], { spec: { resourceQuotas: NORDLINE_QUOTA } });
       await p.kubectl(['uncordon', NODE]);
@@ -176,11 +232,23 @@ export const drainVmsLab: CozyLab = {
       minutes: '8–25',
       body: [
         bi(
-          'Освободите узел командой `' + DRAIN + '`. Под virt-launcher машины не выселяется сразу: вебхук KubeVirt отказывает в выселении и вместо этого запускает перенос машины. Если drain закончится по таймауту, а машина осталась на узле, найдите её миграцию командой `' + VMIM_ALL + '` и прочитайте её условия. Решите, что нужно изменить, чтобы она прошла, не удаляя поды и не обходя выселение. В этой лабораторной договорённость с клиентом означает временное увеличение квоты Nordline в пределах пула `vellum`.',
-          'Free the node with `' + DRAIN + '`. A machine’s virt-launcher pod is not evicted at once: KubeVirt’s webhook refuses the eviction and starts moving the machine instead. If the drain ends by timeout while a machine is still on the node, find its migration with `' + VMIM_ALL + '` and read its conditions. Decide what has to change for it to go through, without deleting pods and without going around the eviction. In this lab, agreeing with the customer means raising Nordline’s quota for a while within the pool of `vellum`.',
+          'До начала работ составьте список машин узла, которые не смогут переехать: их владельцев предупреждают заранее. Посмотрите машины узла `' + NODE + '` со столбцом LIVE-MIGRATABLE и ответьте в поле, сколько из них переехать не может.',
+          'Before the work starts, list the machines of the node that will not be able to move: their owners are warned in advance. Look at the machines of the node `' + NODE + '` with the LIVE-MIGRATABLE column and answer in the field how many of them cannot move.',
+        ),
+        UNMOVABLE,
+        bi(
+          'Затем освободите узел командой `' + DRAIN + '`. Под virt-launcher машины не выселяется сразу: вебхук KubeVirt отказывает в выселении и вместо этого запускает перенос машины. Если drain закончится по таймауту, а машина осталась на узле, найдите её миграцию командой `' + VMIM_ALL + '` и прочитайте её условия. Решите, что нужно изменить, чтобы она прошла, не удаляя поды и не обходя выселение. В этой лабораторной договорённость с клиентом означает временное увеличение квоты Nordline в пределах пула `vellum`.',
+          'Then free the node with `' + DRAIN + '`. A machine’s virt-launcher pod is not evicted at once: KubeVirt’s webhook refuses the eviction and starts moving the machine instead. If the drain ends by timeout while a machine is still on the node, find its migration with `' + VMIM_ALL + '` and read its conditions. Decide what has to change for it to go through, without deleting pods and without going around the eviction. In this lab, agreeing with the customer means raising Nordline’s quota for a while within the pool of `vellum`.',
         ),
       ],
       goals: [
+        {
+          id: 'listed',
+          text: bi('До освобождения узла найдены его машины, которые не могут переехать', 'Before the node is freed, its machines that cannot move are found'),
+          hint: bi('Список машин с узлом и столбцом LIVE-MIGRATABLE даёт широкий вывод `kubectl get vmi`. Посмотрите его до первого drain.', 'The wide output of `kubectl get vmi` gives the machines with their node and the LIVE-MIGRATABLE column. Look at it before the first drain.'),
+          check: (f) => filled(STUCK_KEY) && listedBefore(f.c, f.since ?? 0),
+          why: (f) => (filled(STUCK_KEY) && !listedBefore(f.c, f.since ?? 0) && firstDrain(f.c, f.since ?? 0) !== Infinity ? bi('Список машин, которые не могут переехать, составляют до работ, а drain уже запущен. На этой платформе таких машин нет, но в работе такой порядок означал бы перезапуск, о котором клиент не знал.', 'The list of machines that cannot move is made before the work, and the drain has already started. This platform has no such machines, but in real work this order would mean a restart the customer did not know about.') : undefined),
+        },
         {
           id: 'found',
           text: bi('Найдена машина, которая не переехала, и причина', 'You found the machine that did not move and why'),
@@ -192,12 +260,15 @@ export const drainVmsLab: CozyLab = {
         {
           id: 'quota',
           text: bi('Квота Nordline временно увеличена в пределах пула vellum', 'Nordline’s quota is raised for a while within vellum’s pool'),
-          hint: bi('Памяти в квоте должно хватить на второй под virt-launcher машины web, примерно ещё 8\u00a0ГиБ. Квоту дочернего тенанта меняет суперадминистратор vellum или платформенная команда.', 'The quota must have memory for a second virt-launcher pod of web, about 8\u00a0GiB more. The child tenant’s quota is changed by vellum’s super-admin or the platform team.'),
+          hint: bi('Свободной памяти в квоте должно хватить на весь второй под virt-launcher машины web: гостевые 8\u00a0ГиБ и накладные расходы самого virt-launcher. Сколько свободно сейчас, показывает ResourceQuota тенанта. Квоту дочернего тенанта меняет суперадминистратор vellum или платформенная команда.', 'The free memory in the quota must hold the whole second virt-launcher pod of web: the guest’s 8\u00a0GiB and the overhead of virt-launcher itself. How much is free now, the tenant’s ResourceQuota shows. The child tenant’s quota is changed by vellum’s super-admin or the platform team.'),
           answer: bi('Наберите `' + RAISE + '`.', 'Type `' + RAISE + '`.'),
-          check: (f) => f.done.has('found') && nordlineMemory(f.c) >= quotaNumber('memory', '20Gi'),
+          // Judged by the room the target pod has, not by a fixed number: the migration went through, or the quota has
+          // the whole pod free (ФАК m8-10/12).
+          check: (f) => { const free = freeMemory(f.c); return f.done.has('found') && nordlineMemory(f.c) > quotaNumber('memory', NORDLINE_QUOTA.memory) && (webMoved(f.c) || (free !== undefined && free >= WEB_POD)); },
           why: (f) => {
-            const m = nordlineMemory(f.c);
-            return m > quotaNumber('memory', NORDLINE_QUOTA.memory) && m < quotaNumber('memory', '20Gi') ? bi(`В квоте Nordline теперь ${m / 2 ** 30}Gi памяти, а второму поду машины web нужно ещё около 8Gi сверх того, что занято.`, `Nordline’s quota now has ${m / 2 ** 30}Gi of memory, while web’s second pod needs about 8Gi more than is used.`) : undefined;
+            const m = nordlineMemory(f.c), free = freeMemory(f.c);
+            if (m <= quotaNumber('memory', NORDLINE_QUOTA.memory) || webMoved(f.c) || free === undefined || free >= WEB_POD) return undefined;
+            return bi(`В квоте Nordline теперь ${gib(m)}Gi памяти, из них свободно ${gib(free)}Gi, а поду назначения машины web нужно около ${gib(WEB_POD)}Gi.`, `Nordline’s quota now has ${gib(m)}Gi of memory, ${gib(free)}Gi of it free, while the target pod of web needs about ${gib(WEB_POD)}Gi.`);
           },
         },
         {
@@ -219,8 +290,8 @@ export const drainVmsLab: CozyLab = {
       minutes: '25–30',
       body: [
         bi(
-          'Администратор серверов закончил работы. Откройте узел командой `kubectl uncordon ' + NODE + '`, чтобы скедулер снова ставил на него поды. Временно увеличенную квоту Nordline верните к прежним 12\u00a0ГиБ, когда клиенту она больше не нужна.',
-          'The server administrator has finished. Open the node with `kubectl uncordon ' + NODE + '` so that the scheduler places pods on it again. Return Nordline’s temporarily raised quota to the former 12\u00a0GiB once the customer no longer needs it.',
+          'Администратор серверов закончил работы. Верните узел в работу, чтобы скедулер снова ставил на него поды, и снимите временное увеличение квоты Nordline: клиент согласился на него только на время работ, и прежде в квоте было 12\u00a0ГиБ памяти.',
+          'The server administrator has finished. Put the node back into work, so that the scheduler places pods on it again, and lift the temporary increase of Nordline’s quota: the customer agreed to it only for the time of the work, and the quota had 12\u00a0GiB of memory before.',
         ),
       ],
       goals: [
@@ -229,6 +300,12 @@ export const drainVmsLab: CozyLab = {
           text: bi('Узел srv2 снова открыт', 'The node srv2 is open again'),
           hint: bi('Узел открывает команда kubectl, обратная cordon.', 'The node is opened by the kubectl command that undoes cordon.'),
           check: (f) => f.done.has('drained') && node(f.c, NODE)?.unschedulable === false,
+        },
+        {
+          id: 'quota-back',
+          text: bi('Квота Nordline снова 12\u00a0ГиБ памяти', 'Nordline’s quota is back to 12\u00a0GiB of memory'),
+          hint: bi('Квоту меняют тем же способом, каким её увеличивали, и пишут прежнее значение.', 'The quota is changed the same way it was raised, with the former value.'),
+          check: (f) => f.done.has('drained') && nordlineMemory(f.c) <= quotaNumber('memory', NORDLINE_QUOTA.memory),
         },
       ],
     },

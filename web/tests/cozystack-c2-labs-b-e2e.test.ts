@@ -130,6 +130,12 @@ describe.skipIf(!enabled)('c2.drain-vms', () => {
     for (const e of ['VirtualMachineInstance Migration Target Prepared.', 'VirtualMachineInstance is migrating.', 'The VirtualMachineInstance migrated to node srv', 'Signaled Deletion']) expect(events).toContain(e);
     await h.reach(lab, 'moved');
 
+    // Before the work: the machines of srv2 with their LIVE-MIGRATABLE column, none of them stuck (r03 ЭКС/47).
+    expect((await h.run('kubectl get vmi -A -o wide')).out).toMatch(/LIVE-MIGRATABLE[\s\S]*vm-instance-web\s.*srv2\s+True\s+True/);
+    expect(await h.answer(lab, 'c2-drain-unmovable', '1')).toBe(false);
+    expect(await h.answer(lab, 'c2-drain-unmovable', '0')).toBe(true);
+    await h.reach(lab, 'listed');
+
     const drain = await h.run('kubectl drain srv2 --ignore-daemonsets --delete-emptydir-data --timeout=60s');
     expect(drain.out).toContain('Eviction triggered evacuation of VMI "tenant-vellum-nordline/vm-instance-web"');
     expect(await h.holds(lab, 'drained')).toBe(false);
@@ -141,6 +147,10 @@ describe.skipIf(!enabled)('c2.drain-vms', () => {
     expect((await h.run('kubectl drain srv2 --ignore-daemonsets --delete-emptydir-data --timeout=120s')).out).toContain('node/srv2 drained');
     await h.reach(lab, 'drained');
     expect((await h.run('kubectl uncordon srv2')).out).toContain('node/srv2 uncordoned');
+    await h.reach(lab, 'uncordoned');
+    // The temporary quota goes back after the work (r05 ПРА-5/2).
+    expect(await h.holds(lab, 'quota-back')).toBe(false);
+    await h.run(`kubectl patch tenants.apps.cozystack.io -n tenant-vellum nordline --type=merge -p '{"spec":{"resourceQuotas":{"memory":"12Gi"}}}'`);
     await h.reach(lab);
   }, 2_400_000);
 });
