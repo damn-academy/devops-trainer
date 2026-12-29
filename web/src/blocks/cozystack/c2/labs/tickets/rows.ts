@@ -269,14 +269,14 @@ spec:
       `${n.who.en} writes: “We created the tenant \`${n.tenant}\` with its own storage and ordered the bucket \`${n.bucket}\` with the user \`${n.user}\` in it right away. The bucket has long been Ready, and the user’s keys are still not there. The bucket is empty, you may change it as you like.”`,
     ),
     prepare: {
-      prepare: [tenantYaml(n.parentNs, n.tenant, '  seaweedfs: true\n  resourceQuotas:\n    cpu: "16"\n    memory: 20Gi\n    storage: 80Gi\n')],
+      // Scenario B2: the bucket is ordered together with the tenant, before the tenant's own store
+      // serves COSI, so the <bucket>-system release renders while the access Secret does not exist yet.
+      prepare: [tenantYaml(n.parentNs, n.tenant, '  seaweedfs: true\n  resourceQuotas:\n    cpu: "16"\n    memory: 20Gi\n    storage: 80Gi\n'), bucket],
       async setup(s) {
         if (s.reached.includes(n.id)) return;
-        // Scenario B2: the bucket is ordered as soon as the namespace appears, before the tenant's own store is ready.
-        await s.until(bi(`пространство имён ${ns}`, `namespace ${ns}`), async () => (await s.kubectl(['get', 'ns', ns])).code === 0, 300_000);
-        await createMissing(s, bucket);
         await untilApp(s, 'buckets', n.bucket, ns, 1_200_000);
         await s.until(bi(`релиз bucket-${n.bucket}-system установлен`, `release bucket-${n.bucket}-system installed`), async () => condOf(await getJson(s, 'hr', '-n', ns, `bucket-${n.bucket}-system`), 'Ready') === 'True', 1_200_000);
+        await s.until(bi(`доступ к бакету ${n.bucket} выдан`, `access to the bucket ${n.bucket} is granted`), async () => !!(await getJson(s, 'secret', '-n', ns, `bucket-${n.bucket}-${n.user}`)), 1_200_000);
       },
     },
     read: (c, since) => calls(c, since, (k) => (k.ns === ns || k.flags.has('all-namespaces')) && readsResource(k, ['tenantsecret', 'tenantsecrets', 'tenantsecrets.core.cozystack.io', 'secret', 'secrets'])).length > 0,

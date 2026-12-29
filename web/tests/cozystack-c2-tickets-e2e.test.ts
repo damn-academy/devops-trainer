@@ -137,6 +137,8 @@ group('5–8', 4, async (h, lab, q) => {
 
   // 8. golden 04: the pool without a version runs ahead of its control plane.
   await q.arrive('t8-pool', 2_400_000);
+  // Cluster API objects are read by the platform administrator (cluster-upgrade lab of module 9).
+  h.as('platform-admin');
   const versions = (await h.run(`kubectl get kamajicontrolplane,machinedeployment -n ${NORDLINE}`)).out;
   expect(versions).toMatch(/kubernetes-front\s+v1\.34\.9/);
   expect(versions).toMatch(/kubernetes-front-workers\s.*v1\.35\.6/);
