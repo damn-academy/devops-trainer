@@ -41,6 +41,7 @@ const L = {
   nodes: bi('Серверы', 'Servers'),
   console: bi('Консоль', 'Console'),
   terminal: bi('Терминал', 'Terminal'),
+  sample: bi('Пример вывода с эталонной платформы Cozystack 1.8.0', 'An example of the output of the reference Cozystack 1.8.0 platform'),
   monitoring: bi('Мониторинг', 'Monitoring'), // ru-review
   off: bi('Выключить', 'Power off'),
   on: bi('Включить', 'Power on'),
@@ -241,8 +242,9 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
     nodesBar.setAttribute('aria-label', t(L.nodes));
     for (const n of [...f.nodes].sort((a, b) => a.name.localeCompare(b.name))) {
       const state = n.off ? 'off' : n.ready ? 'ready' : 'notready';
-      const btn = h('button.btn.small.ghost.ckl-power', { type: 'button', title: n.off ? t(L.on) : t(L.offTitle), 'aria-label': `${t(n.off ? L.onNamed : L.offNamed)} ${n.name}` }, t(n.off ? L.on : L.off)) as HTMLButtonElement;
-      btn.addEventListener('click', () => {
+      const power = o.lab.power ?? !o.lab.id.startsWith('c2.');
+      const btn = !power ? '' : h('button.btn.small.ghost.ckl-power', { type: 'button', title: n.off ? t(L.on) : t(L.offTitle), 'aria-label': `${t(n.off ? L.onNamed : L.offNamed)} ${n.name}` }, t(n.off ? L.on : L.off)) as HTMLButtonElement;
+      if (btn) btn.addEventListener('click', () => {
         btn.disabled = true;
         const name = n.name;
         void (n.off ? p!.tab.nodes.recover(name) : Promise.resolve(p!.tab.nodes.fail(name))).then(refresh);
@@ -385,9 +387,14 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
       pane = new Pane!({ title: t(L.terminal), shell: sh, prompt: () => sh.prompt(), fontSize: window.innerWidth >= 1700 ? 15 : 13 });
       termBox.append(pane.el);
       const files = filesNote(p!.laidOut);
+      // ПРА-10/1: the lab's text may refer to the reference platform's output; it is in the window on any screen.
+      const sample = o.lab.sample && !o.exam
+        ? h('details.ckl-sample-box', {}, h('summary.small', {}, t(L.sample)), h('pre.ckl-sample', {}, h('code', {}, `$ ${o.lab.sample.command}\n${o.lab.sample.output}`)))
+        : null;
       return h('div.ckl-stage', { 'data-exam': o.exam ? '1' : undefined },
         h('div.ckl-bar', {}, h('label.ckl-who', { for: who.id }, h('span', {}, t(L.who)), who), contextLabel, tabs, reset, saveStatus, toast),
         ...(files ? [files.el] : []),
+        ...(sample ? [sample] : []),
         nodesBar,
         work);
     },

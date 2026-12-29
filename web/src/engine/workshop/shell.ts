@@ -21,7 +21,7 @@ const UI = {
   next: bi("Дальше:", 'Next:'),
   goalsReached: bi("Достигнуто целей", 'Goals reached'),
   of: bi("из", 'of'),
-  didNotStart: bi("Лаборатория не запустилась:", 'The lab did not start:'),
+  didNotStart: bi('Лабораторная не запустилась:', 'The lab did not start:'),
   learn: bi("Что вы узнаете", 'What you will learn'),
   plan: bi("Как устроено занятие", 'How the session goes'),
   close: bi("Закрыть", 'Close'),
@@ -52,7 +52,8 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
   start.addEventListener('click', () => {
     start.disabled = true;
     void boot().catch((e) => {
-      landing.append(h('p.err', {}, `${t(UI.didNotStart)} ${String((e as Error)?.message ?? e)}`));
+      landing.querySelectorAll('.cl-failed').forEach((x) => x.remove());
+      landing.append(h('div.cl-failed', {}, h('p.err', {}, `${t(UI.didNotStart)} ${String((e as Error)?.message ?? e)}`), ...(def.failed?.(e) ?? [])));
       // A part of the site that no longer exists after a deploy: say so and offer the reload (app/network-notice.ts).
       if (isChunkLoadError(e)) void import('../../app/network-notice').then((m) => m.noticeForChunk(e)).catch(() => {});
       start.disabled = false;

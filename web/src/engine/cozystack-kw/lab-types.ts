@@ -482,8 +482,16 @@ export interface CozyLab {
   drawn?: (tasks: string[]) => Partial<Pick<CozyLab, 'prepare' | 'preparePatches' | 'setup' | 'files'>>;
   /** The panel the stage opens on (console by default). */
   panel?: 'console' | 'terminal' | 'monitoring';
-  /** The lab's key command and what the real platform printed for it (goldens/1.8.0): shown instead of the lab on a phone. */
+  /**
+   * The lab's key command and what the real platform printed for it (goldens/1.8.0): shown on
+   * the lab card on a phone, and in the lab window on any screen as «an example from the reference platform».
+   */
   sample?: { command: string; output: string };
+  /**
+   * Whether the servers carry a power button. Course C2 hides it unless the lab asks for it:
+   * powering a node off is the server administrator's work (course C3), not the platform operator's (ПРА-7/1).
+   */
+  power?: boolean;
   parts: CozyPart[];
   /**
    * A queue of tickets (C2 module 11): the parts named here arrive one at a

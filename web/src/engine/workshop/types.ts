@@ -111,6 +111,8 @@ export interface Recap {
 export interface WorkshopDef<F extends GoalFacts> {
   /** The landing before Start; `learn` lists what the session teaches, and the plan is drawn from the parts. */
   landing: { title: Text; intro: Text; note: Text; start: Text; learn?: Text[]; learnTitle?: Text; planTitle?: Text };
+  /** What the landing shows under the error when the start failed: an explanation and a way out (the lab's reset). */
+  failed?: (error: unknown) => (Node | null)[];
   /** A short section before the first part (tab 0): what the session teaches and how it goes. */
   intro?: { title: Text; body: Block[] };
   parts: WorkshopPart<F>[];

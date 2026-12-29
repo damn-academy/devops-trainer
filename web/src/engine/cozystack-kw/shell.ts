@@ -119,6 +119,18 @@ export interface ShellOptions {
   trustDatabaseOwner?: boolean;
 }
 
+/** The impersonation flags of a kubectl command line: [resource, value] with resource users, groups or uids. */
+export function impersonated(args: string[]): [string, string][] {
+  const out: [string, string][] = [];
+  const kinds: Record<string, string> = { '--as': 'users', '--as-group': 'groups', '--as-uid': 'uids' };
+  for (let i = 0; i < args.length; i++) {
+    const m = /^(--as(?:-group|-uid)?)(?:=(.*))?$/.exec(args[i]);
+    if (!m) continue;
+    out.push([kinds[m[1]], m[2] ?? args[++i] ?? '']);
+  }
+  return out;
+}
+
 export class CozyShell implements Machine {
   readonly kind = 'vm' as const;
   readonly id = 'cozystack-kw';
@@ -545,9 +557,33 @@ export class CozyShell implements Machine {
     };
   }
 
-  private asArgs(): string[] {
+  /**
+   * The identity's own --as/--as-group for the tab's kubectl. When the learner
+   * typed impersonation flags, they stay alone: kubectl sends them, and the
+   * API server acts as the impersonated user once impersonationDenied let them.
+   */
+  private asArgs(args: string[] = []): string[] {
     const who = this.identity();
-    return who.groups.includes('system:masters') ? [] : [`--as=${who.user}`, ...who.groups.filter((g) => g !== 'system:authenticated').map((g) => `--as-group=${g}`)];
+    return who.groups.includes('system:masters') || impersonated(args).length ? [] : [`--as=${who.user}`, ...who.groups.filter((g) => g !== 'system:authenticated').map((g) => `--as-group=${g}`)];
+  }
+
+  /**
+   * kubectl --as/--as-group/--as-uid from an identity that is not the cluster
+   * administrator: the API server's impersonation filter asks RBAC for the verb
+   * `impersonate` on users, then on each group and uid, and refuses the whole
+   * request with its own Forbidden when one of them is not allowed
+   * (k8s.io/apiserver pkg/endpoints/filters/impersonation.go). No tenant level
+   * of Cozystack 1.8.0 grants `impersonate` (packages/system/cozystack-basics/templates/clusterroles.yaml).
+   */
+  private async impersonationDenied(args: string[]): Promise<string | undefined> {
+    const flags = impersonated(args);
+    if (!flags.length || this.identity().groups.includes('system:masters')) return undefined;
+    for (const [kind, name] of [...flags.filter(([k]) => k === 'users'), ...flags.filter(([k]) => k !== 'users')]) {
+      const group = kind === 'uids' ? 'authentication.k8s.io' : '';
+      if (await this.allowed({ verb: 'impersonate', resource: kind, group, namespace: '', name })) continue;
+      return `Error from server (Forbidden): ${kind} "${name}" is forbidden: User "${this.identity().user}" cannot impersonate resource "${kind}" in API group "${group}" at the cluster scope\n`;
+    }
+    return undefined;
   }
 
   /** A SubjectAccessReview for the chosen identity, sent as the platform administrator. */
@@ -601,6 +637,10 @@ export class CozyShell implements Machine {
       }
     } catch (e) { io.err(`${(e as Error).message}\n`); return 1; }
     const target = selected.endpoint;
+    if (!target) {
+      const denied = await this.impersonationDenied(args);
+      if (denied) { io.err(denied); return 1; }
+    }
     if (selected.namespace && !args.some((a) => a === '-n' || a.startsWith('--namespace'))) args = [...args, '-n', selected.namespace];
     // Text home files become literal values for native kubectl create secret/configmap.
     // This preserves the real API's validation and encoding without exposing the host filesystem.
@@ -697,7 +737,7 @@ export class CozyShell implements Machine {
     // delete itself runs with --wait=false and the terminal waits here (deleteWait).
     const waitDelete = args[0] === 'delete' && !args.includes('--wait=false') && !args.some((a) => a.startsWith('--dry-run'));
     if (args[0] === 'delete') args = [...args.filter((a) => a !== '--wait' && !a.startsWith('--wait=')), '--wait=false'];
-    const r = target ? await target.kubectl(args, stdin) : await this.tab.kubectl([...args, ...this.asArgs()], stdin);
+    const r = target ? await target.kubectl(args, stdin) : await this.tab.kubectl([...args, ...this.asArgs(args)], stdin);
     const file = fi >= 0 && stdin !== undefined && !many ? this.fileArg(args0, fi) : undefined;
     const err = this.tidy(r.stderr, args, file);
     if (args[0] === 'drain') {
@@ -941,7 +981,7 @@ export class CozyShell implements Machine {
     const once = [...(ti < 0 ? args : args.filter((_, i) => i !== ti && !(args[ti] === '--timeout' && i === ti + 1))), '--timeout=0s'];
     const end = Date.now() + timeoutMs;
     for (;;) {
-      const r = target ? await target.kubectl(once) : await this.tab.kubectl([...once, ...this.asArgs()]);
+      const r = target ? await target.kubectl(once) : await this.tab.kubectl([...once, ...this.asArgs(once)]);
       // kubectl 1.37 says «condition not met» for a check with --timeout=0s.
       const timedOut = r.code !== 0 && /timed out waiting for the condition|condition not met/.test(r.stderr);
       if (!timedOut || Date.now() >= end || io.signal.aborted) {
@@ -968,7 +1008,7 @@ export class CozyShell implements Machine {
     // The AGE column's value, wherever it is: 5s, 2m30s, 3h, 12d...
     const same = (row: string) => row.replace(/(^|\s)\d+(?:d\d+h|h\d+m|m\d+s|[smhd])(?=\s|$)/g, '$1~').replace(/\s+/g, ' ').trim();
     while (!io.signal.aborted) {
-      const r = target ? await target.kubectl(args) : await this.tab.kubectl([...args, ...this.asArgs()]);
+      const r = target ? await target.kubectl(args) : await this.tab.kubectl([...args, ...this.asArgs(args)]);
       if (r.code !== 0) {
         io.err(this.tidy(r.stderr || r.stdout, args));
         return r.code;

@@ -115,6 +115,9 @@ export async function runPrepare(p: LabHome, lab: CozyLab, items: (string | Prep
     for (let attempt = 0; ; attempt++) {
       const r = await p.tab.kubectl(['create', '--save-config', '-f', '-'], m);
       if (r.code === 0 || /AlreadyExists|already exists/.test(r.stderr)) break;
+      // After «Start from a clean platform» the tenant controller creates the
+      // namespaces of the tree a while after the Tenant objects (ПРА-8/1): wait for it.
+      if (ns && /namespaces? "[^"]+" not found/.test(r.stderr) && attempt < 600) { await namespace(p, ns, say); await new Promise((res) => setTimeout(res, 1000)); continue; }
       // An application whose namespace was just created may meet a cache that does not know it yet.
       if (attempt > 20) throw new Error(`prepare ${lab.id}: ${r.stderr || r.stdout}`);
       await new Promise((res) => setTimeout(res, 1000));
@@ -122,8 +125,9 @@ export async function runPrepare(p: LabHome, lab: CozyLab, items: (string | Prep
   }
 }
 
-async function namespace(p: LabHome, ns: string, say: (s: string) => void): Promise<void> {
-  for (let i = 0; i < 240; i++) {
+/** Waits up to ten minutes for a namespace: a tenant's appears when its chart is installed. */
+export async function namespace(p: Pick<LabHome, 'tab'>, ns: string, say: (s: string) => void): Promise<void> {
+  for (let i = 0; i < 1200; i++) {
     if (await p.tab.client.getOr(`/api/v1/namespaces/${ns}`)) return;
     if (i % 10 === 0) say(ns);
     await new Promise((r) => setTimeout(r, 500));

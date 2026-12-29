@@ -291,7 +291,7 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
           metadata: { name: pod, namespace: ns, labels: { app: 'containerized-data-importer', 'app.kubernetes.io/component': 'storage', 'cdi.kubevirt.io': 'importer' }, ownerReferences: [{ apiVersion: 'v1', kind: 'PersistentVolumeClaim', name, uid: (await kube.get(pvcPath)).metadata.uid, controller: true, blockOwnerDeletion: true }] },
           spec: {
             restartPolicy: 'OnFailure',
-            containers: [{ name: 'importer', image: 'quay.io/kubevirt/cdi-importer:v1.66.1', args: ['-v=1'], resources: { requests: { cpu: '10m', memory: '60M' }, limits: { cpu: '750m', memory: '600M' } } }],
+            containers: [{ name: 'importer', image: 'quay.io/kubevirt/cdi-importer:v1.66.1', args: ['-v=1'], resources: { requests: { cpu: '100m', memory: '60M' }, limits: { cpu: '750m', memory: '600M' } } }], // v1.8.0 packages/system/kubevirt-cdi/values.yaml:28–34
             volumes: [{ name: 'cdi-data-vol', persistentVolumeClaim: { claimName: name } }],
           },
         });
