@@ -160,7 +160,7 @@ export const restoreDeleted: Lesson = {
   sections: [
     text(
       'hook',
-      'Администратор Nordline пишет в обращении, что сотрудник по ошибке удалил базу `shop` и магазин стоит. Копия `shop-1` у клиента есть, и от платформенной команды ждут, что база вернётся быстро и с теми же данными. Пространство имён клиента в выводах ниже — `tenant-vellum-nordline`.',
+      'Администратор Nordline пишет в обращении, что сотрудник по ошибке удалил базу `shop` и магазин стоит. Копия `shop-1` у клиента есть, и от платформенной команды ждут, что база вернётся быстро и с теми же данными. В выводах ниже пространство имён клиента называется `tenant-vellum-nordline`.',
       'Nordline’s administrator writes a ticket: an employee deleted the database `shop` by mistake, and the shop is down. The customer has the backup `shop-1`, and the platform team is expected to bring the database back quickly and with the same data. The customer’s namespace in the outputs below is `tenant-vellum-nordline`.',
       'hook',
     ),
