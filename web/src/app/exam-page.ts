@@ -66,6 +66,7 @@ const E = {
   soft: bi('Мягкий таймер: время пишется в протокол, но не обрывает экзамен.', 'Soft timer: your time is recorded with your results, but the exam does not stop when it runs out.'),
   softCheck: bi('Таймер мягкий: время записывается в результаты, но проверку не прерывает.', 'Soft timer: your time is recorded with your results, but the check does not stop when it runs out.'),
   hard: bi('Жёсткий таймер: когда время выйдет, работа сдаётся сама.', 'Hard timer: when time is up the work is submitted automatically.'),
+  clockWaits: bi('Время пойдёт, когда платформа будет готова', 'The clock starts when the platform is ready'),
   pass: bi('Зачёт: {p}\u00a0% и все критические задачи.', 'Pass mark: {p}% and every critical task.'),
   passOnly: bi('Зачёт: {p}\u00a0%.', 'Pass mark: {p}%.'),
   critical: bi('критическая: без неё экзамен не сдан', 'critical: the exam fails without it'),
@@ -135,7 +136,7 @@ function taskConcepts(x: ExamTask): string[] {
 }
 
 /** The in-tab lab of an exam (Exam.inTab): the widget reports facts of its machines, the real cards judge them. */
-function mountTabLab(exam: Exam, onFacts: (m: Record<string, Facts>) => void, tasks: string[] = []): { el: HTMLElement; mounted: Mounted } | null {
+function mountTabLab(exam: Exam, onFacts: (m: Record<string, Facts>) => void, tasks: string[] = [], onReady?: () => void): { el: HTMLElement; mounted: Mounted; reportsReady: boolean } | null {
   const inTab = exam.inTab;
   const w = inTab ? registry.widgets.get(inTab.widget) : undefined;
   if (!inTab || !w) return null;
@@ -144,8 +145,8 @@ function mountTabLab(exam: Exam, onFacts: (m: Record<string, Facts>) => void, ta
   const unregisterFeedback = registerFeedbackSnapshot(el, () => ({ facts: feedbackFacts }));
   // The props go to the widget as the exam wrote them: the drawn task ids travel in ctx.examTasks, because
   // a lab's own `tasks` prop holds goals with checks, and replacing it with ids broke every in-tab lab (learner reports of 29.12.2026).
-  const mounted = w.mount(el, inTab.props ?? {}, { exam: true, examTasks: tasks, level: 'experienced', complete() {}, record: (e) => store.record(e), openDoc: (r) => openDoc(r, { mode: 'exam', allowed: exam.allowedDocs, via: 'exam' }), reportFacts: facts => { feedbackFacts = facts; onFacts(facts); } });
-  return { el, mounted: { ...mounted, dispose() { unregisterFeedback(); mounted.dispose(); } } };
+  const mounted = w.mount(el, inTab.props ?? {}, { exam: true, examTasks: tasks, level: 'experienced', complete() {}, record: (e) => store.record(e), openDoc: (r) => openDoc(r, { mode: 'exam', allowed: exam.allowedDocs, via: 'exam' }), reportFacts: facts => { feedbackFacts = facts; onFacts(facts); }, ready: () => onReady?.() });
+  return { el, mounted: { ...mounted, dispose() { unregisterFeedback(); mounted.dispose(); } }, reportsReady: !!w.reportsReady };
 }
 
 export function examPage(id: string): Page {
@@ -206,7 +207,7 @@ export function examPage(id: string): Page {
     // A new attempt replaces the result kept from the last one.
     clearDraft(`exam/${exam.id}/last`);
     const key = `exam/${exam.id}/${mode}`;
-    const draft = readDraft<{ seed: string; started: string; results: [string, number][]; answers?: [string, unknown][]; elapsedMs?: number; plays?: [string, number][] }>(key);
+    const draft = readDraft<{ seed: string; started: string; results: [string, number][]; answers?: [string, unknown][]; elapsedMs?: number; plays?: [string, number][]; waitedMs?: number }>(key);
     const seed = draft?.seed ?? (mode === 'exam' ? retakeSeed(exam, store.state.exams[exam.id] ?? []) : newSeed());
     const tasks = pickTasks(exam, seed);
     const started = draft ? new Date(draft.started) : new Date();
@@ -218,13 +219,24 @@ export function examPage(id: string): Page {
     // What the learner answered, by task: a quiz keeps its answer so that a reload shows it again; a free answer is marked once it is graded.
     const answers = new Map<string, unknown>(draft?.answers ?? []);
     lastAnswers = answers;
-    const save = () => writeDraft(key, { seed, started: started.toISOString(), results: [...results], answers: [...answers], ...(canPause ? { elapsedMs: activeTimer.elapsed() } : {}), ...(plays.size ? { plays: [...plays] } : {}) });
+    // An in-tab platform boots and prepares the drawn tasks before the learner can work, which took minutes in
+    // the C2 exam (review round 29.12.2026, СЕР-2/4): the clock does not count that time, on the first load and
+    // on every reload of a saved attempt, once the widget says it reports readiness (WidgetReg.reportsReady).
+    let waitedMs = draft?.waitedMs ?? 0;
+    let waitingSince: number | null = exam.inTab ? Date.now() : null;
+    const waiting = () => (waitingSince === null ? 0 : Date.now() - waitingSince);
+    const save = () => writeDraft(key, { seed, started: started.toISOString(), results: [...results], answers: [...answers], ...(canPause ? { elapsedMs: activeTimer.elapsed() } : {}), ...(plays.size ? { plays: [...plays] } : {}), ...(waitedMs || waitingSince !== null ? { waitedMs: waitedMs + waiting() } : {}) });
     const setResult = (id: string, score: number) => { results.set(id, score); save(); };
     save();
     let submitted = false;
     const timer = h('span.exam-timer', { 'aria-live': 'off' });
     const tick = () => {
-      const elapsed = (canPause ? activeTimer.elapsed() : Date.now() - started.getTime()) / 60000;
+      if (waitingSince !== null) {
+        timer.textContent = t(E.clockWaits);
+        timer.classList.remove('over');
+        return;
+      }
+      const elapsed = Math.max(0, (canPause ? activeTimer.elapsed() : Date.now() - started.getTime()) - waitedMs) / 60000;
       if (canPause) save();
       if (!exam.minutes) {
         timer.textContent = `${Math.floor(elapsed)} ${t(E.minutes)}`;
@@ -249,8 +261,17 @@ export function examPage(id: string): Page {
     // With an in-tab lab the machines report their facts themselves: no paste panel.
     const lab = exam.real && !exam.inTab ? mountRealLab({ ...exam, real: exam.real }, seed, (m) => realCards.forEach((c) => c.update(m))) : null;
     if (lab) mounts.push(lab);
-    const tabLab = mountTabLab(exam, (m) => realCards.forEach((c) => c.update(m)), tasks.map((x) => x.id));
+    const platformReady = () => {
+      if (waitingSince === null) return;
+      waitedMs += waiting();
+      waitingSince = null;
+      save();
+      tick();
+    };
+    const tabLab = mountTabLab(exam, (m) => realCards.forEach((c) => c.update(m)), tasks.map((x) => x.id), platformReady);
     if (tabLab) mounts.push(tabLab.mounted);
+    // A widget that never says it is ready (or no widget) starts the clock at once, as before.
+    if (!tabLab?.reportsReady) platformReady();
     // A listening question: a recording without a transcript above the question, with a limited number of plays.
     const mountListen = (host: HTMLElement, id: string, l: import('../core/types').ExamListen) => {
       const slot = h('div.ex2-listen');
@@ -337,7 +358,8 @@ export function examPage(id: string): Page {
       }
       submitted = true;
       disposeAll();
-      explainStep(mode, seed, tasks, results, started);
+      // The protocol counts the attempt from the moment the clock started, without the platform's preparation.
+      explainStep(mode, seed, tasks, results, new Date(started.getTime() + waitedMs + waiting()));
     };
     const pauseBtn = canPause ? h('button.btn', { type: 'button', onclick: () => {
       activeTimer.toggle();

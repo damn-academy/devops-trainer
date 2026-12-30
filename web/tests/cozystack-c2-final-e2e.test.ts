@@ -199,11 +199,23 @@ const SOLVE: Record<string, Solver> = {
     await h.until('the restore', async () => /Succeeded/.test((await h.run(`kubectl get restorejob -n ${ns} cases-again`)).out), 1_200_000);
   },
 
-  async 'catalog-type-render'(h) { await instanceType(h, 'render.c4', 4, '8Gi'); },
-  async 'catalog-type-lab'(h) { await instanceType(h, 'notebook.c3', 3, '6Gi'); },
-  async 'catalog-type-batch'(h) { await instanceType(h, 'batch.c2', 2, '6Gi'); },
+  // The catalog rule decides the way (v02-06 Н-2): the type's name comes from the machine's HelmRelease.
+  async 'catalog-type-render'(h) {
+    await refusedType(h, 'tenant-vellum-render', 'encoder', 'render.c4');
+    await instanceType(h, 'render.c4', 4, '6Gi');
+  },
+  async 'catalog-type-lab'(h) {
+    await refusedType(h, 'tenant-vellum-research', 'notebook', 'notebook.c2');
+    expect((await h.run(`kubectl get vmcf u1.large -o jsonpath='{.spec}'`)).out).toContain('"guest":"8Gi"');
+    expect((await h.run(`kubectl patch vminstances.apps.cozystack.io -n tenant-vellum-research notebook --type merge -p '{"spec":{"instanceType":"u1.large"}}'`)).code).toBe(0);
+  },
+  async 'catalog-type-batch'(h) {
+    await refusedType(h, 'tenant-vellum-batch', 'worker', 'batch.c3');
+    expect((await h.run(`kubectl patch vminstances.apps.cozystack.io -n tenant-vellum-batch worker --type merge -p '{"spec":{"instanceType":"","resources":{"cpu":3,"sockets":1,"memory":"5Gi"}}}'`)).code).toBe(0);
+  },
 
-  async 'fleet-drain-router'(h) { await drain(h, 'tenant-vellum-harbor', 'router', '{"spec":{"resourceQuotas":{"cpu":"6","memory":"24Gi","storage":"60Gi"}}}', 'harbor'); },
+  // srv3 this time; the target pod has no node until the taint forgotten on srv2 goes, and srv1 keeps the ML team's taint.
+  async 'fleet-drain-router'(h) { await drain(h, 'tenant-vellum-harbor', 'router', '', 'harbor', 'srv3', 'kubectl taint nodes srv2 vellum.example.org/network-test-'); },
   async 'fleet-drain-gateway'(h) { await drain(h, 'tenant-vellum-foundry', 'gateway', '{"spec":{"resourceQuotas":{"cpu":"6","memory":"16Gi","storage":"60Gi","pods":"3"}}}', 'foundry'); },
   async 'fleet-drain-proxy'(h) { await drain(h, 'tenant-vellum-atlas', 'proxy', '', 'atlas'); },
 
@@ -246,28 +258,34 @@ async function copyRestore(h: Harness, ns: string, app: string, copy: string, si
   await h.until('the copy restore', async () => /Succeeded/.test((await h.run(`kubectl get restorejob -n ${ns} ${copy}-from-nightly`)).out), 1_200_000);
 }
 
+/** The machine's HelmRelease names the type the order asked for (golden 08). */
+async function refusedType(h: Harness, ns: string, vm: string, type: string) {
+  await h.until(`${vm} refused`, async () => (await h.run(`kubectl get hr -n ${ns} vm-instance-${vm}`)).out.includes(`Specified instanceType does not exist in the cluster: ${type}`), 600_000);
+}
+
 async function instanceType(h: Harness, name: string, cpu: number, memory: string) {
   await apply(h, `${name}.yaml`, `apiVersion: instancetype.kubevirt.io/v1beta1\nkind: VirtualMachineClusterInstancetype\nmetadata:\n  name: ${name}\nspec:\n  cpu:\n    guest: ${cpu}\n  memory:\n    guest: ${memory}\n`);
 }
 
-async function drain(h: Harness, ns: string, vm: string, quota: string, tenant: string) {
+async function drain(h: Harness, ns: string, vm: string, quota: string, tenant: string, node = 'srv2', fix = 'kubectl uncordon srv3') {
   // golden 05: drain with the eviction path; the obstacle shows in the migration's conditions or as no node to go to.
-  const once = () => h.run('kubectl drain srv2 --ignore-daemonsets --delete-emptydir-data --timeout=60s');
-  expect((await once()).out).not.toContain('node/srv2 drained');
+  const once = () => h.run(`kubectl drain ${node} --ignore-daemonsets --delete-emptydir-data --timeout=60s`);
+  expect((await once()).out).not.toContain(`node/${node} drained`);
   if (quota) {
     await h.until('the migration refused by the quota', async () => (await h.facts()).migrations?.some((m) => m.ns === ns && m.conditions.includes('migrationRejectedByResourceQuota')) ?? false, 600_000);
     expect((await h.run(`kubectl patch tenant -n tenant-vellum ${tenant} --type merge -p '${quota}'`)).code).toBe(0);
   } else {
     await h.until('the migration waits for a node', async () => (await h.facts()).migrations?.some((m) => m.ns === ns) ?? false, 600_000);
-    expect((await h.run('kubectl uncordon srv3')).code).toBe(0);
+    if (node === 'srv3') expect((await h.run(`kubectl get events -n ${ns} --field-selector reason=FailedScheduling`)).out).toMatch(/untolerated taint/);
+    expect((await h.run(fix)).code).toBe(0);
   }
   // Another task's one-instance database may sit on srv2: its PodDisruptionBudget holds
   // the drain, and the task leaves that pod to the server administrator. Each new drain
   // re-evicts the launcher, so the migration starts again once the obstacle is gone.
-  await h.until(`${vm} evacuated`, async () => { await once(); return (await h.facts()).migrations?.some((m) => m.ns === ns && m.vmi === `vm-instance-${vm}` && m.sourceNode === 'srv2' && m.phase === 'Succeeded') ?? false; }, 1_200_000);
+  await h.until(`${vm} evacuated`, async () => { await once(); return (await h.facts()).migrations?.some((m) => m.ns === ns && m.vmi === `vm-instance-${vm}` && m.sourceNode === node && m.phase === 'Succeeded') ?? false; }, 1_200_000);
   await h.until(`${vm} evacuated (facts)`, async () => (await h.facts()).migrations?.some((m) => m.ns === ns && m.vmi === `vm-instance-${vm}` && m.origin === 'evacuation' && m.phase === 'Succeeded') ?? false, 1_200_000);
-  await h.until('srv2 empty of the machine', async () => (await h.facts()).vms?.some((v) => v.ns === ns && v.name === vm && v.node !== 'srv2') ?? false, 600_000);
-  expect((await h.run('kubectl uncordon srv2')).code).toBe(0);
+  await h.until(`${node} empty of the machine`, async () => (await h.facts()).vms?.some((v) => v.ns === ns && v.name === vm && v.node !== node) ?? false, 600_000);
+  expect((await h.run(`kubectl uncordon ${node}`)).code).toBe(0);
 }
 
 describe.skipIf(!enabled || PART !== 'exam')('c2.exam', () => {

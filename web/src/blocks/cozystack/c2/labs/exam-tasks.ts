@@ -31,12 +31,15 @@
 //   major version (the same lines);
 // - catalog (11): a customer's machine waits on an instance type the
 //   platform does not have (golden 08: «Specified instanceType does not exist
-//   in the cluster»), and the operator adds the type the customer needs;
+//   in the cluster»), and by the catalog rule the prompt states the operator
+//   adds a cluster type, moves the order to a standard type, or sizes the one
+//   machine in its order (lesson 5.2; the lab c2.catalog only adds a named type);
 // - fleet (13): a node freed for maintenance while something holds the live
-//   migration of a customer's machine: the tenant's memory quota
-//   (stand-luks-2026-12-24/05-drain-quota-migration.txt), its pods quota (the
-//   same refusal of the ResourceQuota admission for another resource), or a
-//   node left cordoned after earlier work (golden 05);
+//   migration of a customer's machine: the tenant's pods quota (the refusal
+//   of the ResourceQuota admission of stand-luks-2026-12-24/05 for another
+//   resource), a node left cordoned after earlier work (golden 05), or, on
+//   srv3, a taint forgotten on srv2 next to a taint srv1 must keep (the lab
+//   c2.drain-vms raises a memory quota, so none of them repeats it);
 // - ticket (8 + 8): two tickets of tickets/beyond.ts, each needing a field the
 //   lessons did not show, found with `kubectl explain` (beyond the course).
 //
@@ -464,50 +467,99 @@ spec:
   - name: ${name}
 `;
 
-export interface TypeNames { id: string; tenant: string; vm: string; type: string; cpu: number; memory: string; who: Bi }
 /**
- * A customer's machine ordered with an instance type the platform does not
- * have: cozystack-api accepts the order, and the vm-instance chart refuses it
- * with «Specified instanceType does not exist in the cluster» (golden 08).
- * The operator adds the cluster-wide type of the size the customer needs
- * (VirtualMachineClusterInstancetype, lesson 5.2), and the waiting order runs.
+ * How the customer's need is met, by the catalog rule every variant states: a standard type of the platform when one
+ * has the size (`standard`), a cluster type of the platform team when the customer will order more such machines
+ * (`new`), and a size in the order itself for a single machine of an odd size (`resources`).
+ */
+export type CatalogWay = 'new' | 'standard' | 'resources';
+export interface TypeNames { id: string; way: CatalogWay; tenant: string; vm: string; ordered: string; cpu: number; memory: string; who: Bi; need: Bi }
+/** The types the package kubevirt-instancetypes installs carry this vendor label (v1.8.0 packages/system/kubevirt-instancetypes/templates/instancetypes.yaml). */
+const shipped = (t: { labels: Record<string, string> }) => t.labels['instancetype.kubevirt.io/vendor'] === 'kubevirt.io';
+const sizeIs = (t: { cpu: number; memory: string }, cpu: number, memory: string) => t.cpu === cpu && quotaNumber('memory', t.memory) === quotaNumber('memory', memory);
+/** The rule of Vellum's catalog, said the same way in every variant. */
+const CATALOG_RULE = bi(
+  'В «Веллуме» действует правило каталога: если клиенту подходит стандартный тип платформы, заказ переводят на него; свой тип платформенная команда добавляет, когда клиент будет заказывать такие машины и дальше; размер единственной машины необычного размера задают в самом заказе.',
+  'Vellum’s catalog has a rule: when a standard type of the platform fits the customer, the order is moved to it; the platform team adds a type of its own when the customer will keep ordering such machines; the size of a single machine of an odd size is given in the order itself.',
+);
+/**
+ * A customer's machine ordered with an instance type the platform does not have: cozystack-api accepts the order,
+ * and the vm-instance chart refuses it with «Specified instanceType does not exist in the cluster: <name>» (golden
+ * 08). The prompt names neither the type nor, for `new`, the size: the learner reads the type's name in the
+ * machine's HelmRelease, works the size out of the customer's need and picks the way by the catalog rule. The lab
+ * c2.catalog adds a type whose name and size it gives (review round 30.12.2026, v02-06 Н-2); here the three variants
+ * take the three ways of lesson 5.2: a cluster type (VirtualMachineClusterInstancetype), a standard type of the
+ * series the platform ships (golden 08: 69 types, u1.large 2 CPUs and 8Gi in instancetypes.yaml), and a size by
+ * `resources` with an empty `instanceType` (golden 08, the order `sized`).
  */
 export function instanceTypeTask(n: TypeNames): C2ExamTask {
   const ns = `${VELLUM}-${n.tenant}`;
-  const type = (c: CozyFacts) => (c.catalog?.instanceTypes ?? []).find((x) => x.name === n.type);
+  const types = (c: CozyFacts) => c.catalog?.instanceTypes ?? [];
+  const typeOf = (c: CozyFacts, name: unknown) => types(c).find((x) => x.name === name);
+  const order = (c: CozyFacts) => appIn(c, 'VMInstance', n.vm, ns);
+  const runs = (c: CozyFacts) => ready(order(c)) && (c.vms ?? []).some((v) => v.ns === ns && v.name === n.vm && v.ready);
+  const res = (c: CozyFacts) => (order(c)?.spec.resources ?? {}) as { cpu?: unknown; sockets?: unknown; memory?: unknown };
+  // The chart sizes the machine by a full resources block and drops the type (vm/chart.ts after _helpers.tpl); lesson 5.2 and golden 08 leave instanceType empty.
+  const sized = (c: CozyFacts) => { const r = res(c); return r.cpu !== undefined && r.sockets !== undefined && Number(r.cpu ?? 0) * Number(r.sockets ?? 1) === n.cpu && quotaNumber('memory', String(r.memory ?? '')) === quotaNumber('memory', n.memory); };
+  const newOfSize = (c: CozyFacts) => types(c).filter((x) => !shipped(x) && sizeIs(x, n.cpu, n.memory));
+  const gib = n.memory.replace('Gi', '\u00a0ГиБ');
+  const gibEn = n.memory.replace('Gi', '\u00a0GiB');
+  const cpuRu = `${n.cpu}\u00a0${pluralRu(n.cpu, ['процессор', 'процессора', 'процессоров'])}`;
+  const met: Record<CatalogWay, (c: CozyFacts) => boolean> = {
+    new: (c) => order(c)?.spec.instanceType === n.ordered && !!typeOf(c, n.ordered) && sizeIs(typeOf(c, n.ordered)!, n.cpu, n.memory),
+    standard: (c) => { const t = typeOf(c, order(c)?.spec.instanceType); return !!t && shipped(t) && sizeIs(t, n.cpu, n.memory); },
+    resources: sized,
+  };
+  const label: Record<CatalogWay, Bi> = {
+    new: bi(`Тип, с которым заказана машина, есть в каталоге платформы на ${cpuRu} и ${gib} памяти`, `The type the machine is ordered with is in the platform’s catalog with ${n.cpu} CPUs and ${gibEn} of memory`),
+    standard: bi(`Заказ переведён на стандартный тип платформы на ${cpuRu} и ${gib} памяти`, `The order is moved to a standard type of the platform with ${n.cpu} CPUs and ${gibEn} of memory`),
+    resources: bi(`Размер машины, ${cpuRu} и ${gib} памяти, задан в самом заказе`, `The machine’s size, ${n.cpu} CPUs and ${gibEn} of memory, is given in the order itself`),
+  };
+  const fails: Record<CatalogWay, { if: (c: CozyFacts) => boolean; say: Bi }[]> = {
+    new: [
+      { if: (c) => !!typeOf(c, n.ordered) && !sizeIs(typeOf(c, n.ordered)!, n.cpu, n.memory), say: bi('Тип создан, но его размер не тот, который нужен кодировщику: сверьте число потоков и память каждого.', 'The type exists, but its size is not the one the encoder needs: check the number of threads and the memory of each.') },
+      { if: (c) => !!order(c) && order(c)!.spec.instanceType !== n.ordered, say: bi('Заказ клиента переделан на другой тип, а клиент будет заказывать такие машины и дальше с тем типом, который назвал ему коллега: по правилу каталога этот тип добавляют в каталог.', 'The customer’s order was changed to another type, while the customer will keep ordering such machines with the type the colleague named: by the catalog rule this type is added to the catalog.') },
+    ],
+    standard: [
+      { if: (c) => newOfSize(c).length > 0, say: bi('Свой тип этого размера платформе не нужен: среди стандартных типов уже есть подходящий, и по правилу каталога заказ переводят на него.', 'The platform needs no type of its own for this size: a standard type already fits, and by the catalog rule the order is moved to it.') },
+      { if: (c) => { const t = typeOf(c, order(c)?.spec.instanceType); return !!t && shipped(t) && !sizeIs(t, n.cpu, n.memory); }, say: bi('Стандартный тип выбран, но его размер не совпадает с тем, о котором просил клиент.', 'A standard type is chosen, but its size differs from the one the customer asked for.') },
+    ],
+    resources: [
+      { if: (c) => newOfSize(c).length > 0, say: bi('Ради одной машины тип в каталог не добавляют: по правилу каталога её размер задают в самом заказе.', 'A type is not added to the catalog for a single machine: by the catalog rule its size is given in the order itself.') },
+      { if: (c) => !sized(c) && !!typeOf(c, order(c)?.spec.instanceType) && !sizeIs(typeOf(c, order(c)?.spec.instanceType)!, n.cpu, n.memory), say: bi('Заказ переведён на тип другого размера: клиент получит не ту машину, о которой просил.', 'The order was moved to a type of another size: the customer gets a machine other than the one asked for.') },
+    ],
+  };
   const task = real(n.id, 11, 'catalog', bi(
-    `${n.who.ru} пишет: «Нам нужна машина на ${n.cpu}\u00a0${n.cpu < 5 ? 'процессора' : 'процессоров'} и ${n.memory.replace('Gi', '\u00a0ГиБ')} памяти. Нам подсказали тип \`${n.type}\`, и мы уже заказали машину \`${n.vm}\` в тенанте \`${n.tenant}\`, но она не появляется». Сделайте так, чтобы этот тип был в каталоге платформы с тем размером, который нужен клиенту, и машина клиента заработала.`,
-    `${n.who.en} writes: “We need a machine with ${n.cpu} CPUs and ${n.memory.replace('Gi', '\u00a0GiB')} of memory. We were told to use the type \`${n.type}\`, and we have already ordered the machine \`${n.vm}\` in the tenant \`${n.tenant}\`, but it does not appear.” Make this type part of the platform’s catalog with the size the customer needs, and get the customer’s machine running.`,
-  ), ['cozy.cluster-instancetype'], [
-    goal('type', bi(`Тип \`${n.type}\` на ${n.cpu}\u00a0процессора и ${n.memory.replace('Gi', '\u00a0ГиБ')} памяти есть на платформе`, `The type \`${n.type}\` with ${n.cpu} CPUs and ${n.memory.replace('Gi', '\u00a0GiB')} of memory exists on the platform`), (c) => !!type(c) && type(c)!.cpu === n.cpu && quotaNumber('memory', type(c)!.memory) === quotaNumber('memory', n.memory), [
-      { if: (c) => !!type(c) && (type(c)!.cpu !== n.cpu || quotaNumber('memory', type(c)!.memory) !== quotaNumber('memory', n.memory)), say: bi('Тип создан, но его размер не тот, о котором просил клиент.', 'The type exists, but its size is not the one the customer asked for.') },
-    ]),
-    goal('vm', bi(`Машина \`${n.vm}\` клиента работает с этим типом`, `The customer’s machine \`${n.vm}\` runs with this type`), (c) => !!type(c) && ready(appIn(c, 'VMInstance', n.vm, ns)) && (c.vms ?? []).some((v) => v.ns === ns && v.name === n.vm && v.ready) && appIn(c, 'VMInstance', n.vm, ns)?.spec.instanceType === n.type, [
-      { if: (c) => !!appIn(c, 'VMInstance', n.vm, ns) && appIn(c, 'VMInstance', n.vm, ns)!.spec.instanceType !== n.type, say: bi('Заказ клиента переделан на другой тип, а клиенту подсказали этот: тип должен появиться в каталоге, чтобы им пользовались и другие заказы.', 'The customer’s order was changed to another type, while the customer was told to use this one: the type has to appear in the catalog so that other orders can use it too.') },
-    ]),
-  ], { apart: [ns, `type:${n.type}`] });
+    `${n.who.ru} пишет: «Мы заказали машину \`${n.vm}\` в тенанте \`${n.tenant}\`, но она не появляется. ${n.need.ru}». ${CATALOG_RULE.ru} Найдите, почему машина не появляется, решите по правилу каталога, как дать клиенту нужный размер, и добейтесь, чтобы машина клиента заработала.`,
+    `${n.who.en} writes: “We ordered the machine \`${n.vm}\` in the tenant \`${n.tenant}\`, but it does not appear. ${n.need.en}” ${CATALOG_RULE.en} Find why the machine does not appear, decide by the catalog rule how to give the customer the size it needs, and get the customer’s machine running.`,
+  ), n.way === 'new' ? ['cozy.cluster-instancetype'] : ['cozy.instance-type', 'cozy.cluster-instancetype'], [
+    goal('cause', bi('Причина найдена в HelmRelease машины', 'The cause is found in the machine’s HelmRelease'), (c) => sawOut(c, new RegExp(`Specified instanceType does not exist in the cluster: ${n.ordered.replace(/\./g, '\\.')}`))),
+    goal('size', label[n.way], met[n.way], fails[n.way]),
+    goal('vm', bi(`Машина \`${n.vm}\` клиента работает в этом размере`, `The customer’s machine \`${n.vm}\` runs with this size`), (c) => met[n.way](c) && runs(c)),
+  ], { apart: [ns, `type:${n.ordered}`] });
   const memGi = quotaNumber('memory', n.memory) / 2 ** 30;
-  return { task, prep: { prepare: [tenantYaml(VELLUM, n.tenant, quotaBody({ cpu: String(n.cpu + 2), memory: `${Math.ceil(memGi) + 4}Gi`, storage: '40Gi' })), cirrosDisk(ns, n.vm), cirrosVm(ns, n.vm, n.type)] } };
+  return { task, prep: { prepare: [tenantYaml(VELLUM, n.tenant, quotaBody({ cpu: String(n.cpu + 2), memory: `${Math.ceil(memGi) + 4}Gi`, storage: '40Gi' })), cirrosDisk(ns, n.vm), cirrosVm(ns, n.vm, n.ordered)] } };
 }
 
 // ── fleet (13) ──
 
 export const DRAIN_NODE = 'srv2';
-const OTHERS = ['srv1', 'srv3'];
+const NODES = ['srv1', 'srv2', 'srv3'];
 
-/** Orders the machine (its disk is in `prepare`) and puts it on srv2, cordoning the other nodes for the move and lifting them again (lab c2.drain-vms). */
-export async function machineOnNode(s: LabSetup, ns: string, vm: string, type: string): Promise<void> {
+/** Orders the machine (its disk is in `prepare`) and puts it on `node`, cordoning the other nodes for the move and lifting them again (lab c2.drain-vms). */
+export async function machineOnNode(s: LabSetup, ns: string, vm: string, type: string, node = DRAIN_NODE): Promise<void> {
+  const others = NODES.filter((x) => x !== node);
   await untilApp(s, 'vmdisks', vm, ns, 600_000);
   await createMissing(s, cirrosVm(ns, vm, type));
   const where = async () => (await getJson(s, 'vmi', '-n', ns, `vm-instance-${vm}`))?.status;
   await s.until(bi(`машина ${vm} запущена`, `the machine ${vm} is running`), async () => (await where())?.phase === 'Running', 900_000);
-  if ((await where())?.nodeName === DRAIN_NODE) return;
-  for (const n of OTHERS) await s.kubectl(['cordon', n]);
+  if ((await where())?.nodeName === node) return;
+  for (const n of others) await s.kubectl(['cordon', n]);
   try {
     await s.kubectl(['delete', 'vmi', '-n', ns, `vm-instance-${vm}`, '--ignore-not-found', '--wait=false']);
-    await s.until(bi(`машина ${vm} запускается на ${DRAIN_NODE}`, `the machine ${vm} starts on ${DRAIN_NODE}`), async () => { const st = await where(); return st?.phase === 'Running' && st.nodeName === DRAIN_NODE; }, 600_000);
+    await s.until(bi(`машина ${vm} запускается на ${node}`, `the machine ${vm} starts on ${node}`), async () => { const st = await where(); return st?.phase === 'Running' && st.nodeName === node; }, 600_000);
   } finally {
-    for (const n of OTHERS) await s.kubectl(['uncordon', n]);
+    for (const n of others) await s.kubectl(['uncordon', n]);
   }
 }
 
@@ -518,49 +570,68 @@ export async function machineOnNode(s: LabSetup, ns: string, vm: string, type: s
  * instance of another task may sit on srv2, and its PodDisruptionBudget holds
  * `kubectl drain` until its owner moves it (review round 29.12.2026 e2e).
  */
-export const migratedOff = (c: CozyFacts, ns: string, vm: string) => {
+export const migratedOff = (c: CozyFacts, ns: string, vm: string, node = DRAIN_NODE) => {
   const v = (c.vms ?? []).find((x) => x.ns === ns && x.name === vm);
-  return (c.migrations ?? []).some((m) => m.ns === ns && m.vmi === `vm-instance-${vm}` && m.sourceNode === DRAIN_NODE && m.phase === 'Succeeded' && m.origin !== 'workload-update') && !!v && v.ready && v.node !== DRAIN_NODE && !v.interrupted;
+  return (c.migrations ?? []).some((m) => m.ns === ns && m.vmi === `vm-instance-${vm}` && m.sourceNode === node && m.phase === 'Succeeded' && m.origin !== 'workload-update') && !!v && v.ready && v.node !== node && !v.interrupted;
 };
 
 
-export interface DrainNames { id: string; tenant: string; vm: string; type: string; obstacle: 'memory' | 'pods' | 'cordon' }
+/**
+ * What holds the move. `pods`: the tenant's pods quota refuses the second virt-launcher pod, as the memory quota does
+ * in the lab c2.drain-vms (the same refusal of the ResourceQuota admission for another resource). `cordon`: srv1 is in
+ * a firmware update and srv3 was left cordoned after a disk replacement (golden 05). `taint`: another node is freed,
+ * srv3, while srv1 carries the NoSchedule taint of the machine learning team, which must stay, and srv2 a taint a
+ * colleague forgot after a network test, so the scheduler finds no node for the target pod (FailedScheduling «had
+ * untolerated taint»). The lab moves a machine off srv2 by raising a memory quota; the variants keep another resource,
+ * another node and nodes closed by hand (review round 30.12.2026, v02-06 Н-1). The taint path needs a stand run.
+ */
+export interface DrainNames { id: string; tenant: string; vm: string; type: string; obstacle: 'pods' | 'cordon' | 'taint'; node?: string }
 /** The node srv3 was given back after a disk replacement, and srv1 is in a firmware update (variant `cordon`). */
 const FIRMWARE = 'srv1';
 const FORGOTTEN = 'srv3';
+/** Variant `taint`: the taint srv1 keeps and the one forgotten on srv2. */
+export const ML_TAINT = { node: 'srv1', key: 'vellum.example.org/dedicated', value: 'ml', effect: 'NoSchedule' };
+export const TEST_TAINT = { node: 'srv2', key: 'vellum.example.org/network-test', value: 'running', effect: 'NoSchedule' };
+const tainted = (c: CozyFacts, t: typeof ML_TAINT) => !!c.nodes.find((x) => x.name === t.node)?.taints?.some((x) => x.key === t.key && x.effect === t.effect);
 
 export function drainTask(n: DrainNames): C2ExamTask {
   const ns = `${VELLUM}-${n.tenant}`;
-  // stand-luks-2026-12-24/05: 12Gi holds one launcher pod of u1.large (8Gi) and not a second one, so the evacuation waits on the quota.
-  const quota: Record<string, string> = n.obstacle === 'memory' ? { cpu: '6', memory: '12Gi', storage: '60Gi' }
-    : n.obstacle === 'pods' ? { cpu: '6', memory: '16Gi', storage: '60Gi', pods: '1' }
-    : { cpu: '6', memory: '24Gi', storage: '60Gi' };
+  const at = n.node ?? DRAIN_NODE;
+  const quota: Record<string, string> = n.obstacle === 'pods' ? { cpu: '6', memory: '16Gi', storage: '60Gi', pods: '1' } : { cpu: '6', memory: '24Gi', storage: '60Gi' };
   const tree = (c: CozyFacts) => (c.tenantTree ?? []).find((t) => t.namespace === ns)?.quota;
-  const raised = (c: CozyFacts, k: 'memory' | 'pods') => quotaNumber(k, String(tree(c)?.[k] ?? quota[k])) > quotaNumber(k, quota[k]);
+  const raised = (c: CozyFacts) => quotaNumber('pods', String(tree(c)?.pods ?? quota.pods)) > quotaNumber('pods', quota.pods);
   const node = (c: CozyFacts, name: string) => c.nodes.find((x) => x.name === name);
   const story = n.obstacle === 'cordon'
     ? bi(` Узел \`${FIRMWARE}\` сейчас обновляет прошивку и должен остаться закрытым для новых подов, а \`${FORGOTTEN}\` администратор вернул вчера после замены диска.`, ` The node \`${FIRMWARE}\` is updating its firmware right now and must stay cordoned, while the platform administrator gave \`${FORGOTTEN}\` back yesterday after a disk replacement.`)
-    : bi('', '');
+    : n.obstacle === 'taint'
+      ? bi(` Узел \`${ML_TAINT.node}\` отдан команде машинного обучения: ограничение taint \`${ML_TAINT.key}=${ML_TAINT.value}:${ML_TAINT.effect}\` не пускает на него чужие поды и должно остаться.`, ` The node \`${ML_TAINT.node}\` is given to the machine learning team: the taint \`${ML_TAINT.key}=${ML_TAINT.value}:${ML_TAINT.effect}\` keeps other pods off it and must stay.`)
+      : bi('', '');
+  const why = n.obstacle === 'taint' ? bi('замену дисков', 'replace its disks') : bi('замену памяти', 'replace its memory');
   const task = real(n.id, 13, 'fleet', bi(
-    `Администратор платформы закрывает узел \`${DRAIN_NODE}\` на замену памяти и сам переносит с него поды платформы и баз данных по своему плану. На узле работает машина \`${n.vm}\` тенанта \`${n.tenant}\`, и администратор этого тенанта просит вас перенести машину так, чтобы клиент не заметил переезда.${story.ru} Закройте узел для новых подов и перенесите с него машину, не перезапуская её, а когда администратор платформы сообщит, что работы закончены, верните узел в работу. Если переезду что-то помешает, найдите причину и устраните её в пределах пула тенанта \`vellum\`.`,
-    `The platform administrator is taking the node \`${DRAIN_NODE}\` out of service to replace its memory and moves the platform and database pods off it according to their own plan. The machine \`${n.vm}\` of the tenant \`${n.tenant}\` runs on the node, and the tenant’s administrator asks you to move it so that the customer does not notice the move.${story.en} Cordon the node and move the machine off it without restarting it, and when the platform administrator reports that the work is done, put the node back into service. If something holds up the move, find the cause and remove it within the pool of the tenant \`vellum\`.`,
+    `Администратор платформы закрывает узел \`${at}\` на ${why.ru} и сам переносит с него поды платформы и баз данных по своему плану. На узле работает машина \`${n.vm}\` тенанта \`${n.tenant}\`, и администратор этого тенанта просит вас перенести машину так, чтобы клиент не заметил переезда.${story.ru} Закройте узел для новых подов и перенесите с него машину, не перезапуская её, а когда администратор платформы сообщит, что работы закончены, верните узел в работу. Если переезду что-то помешает, найдите причину и устраните её в пределах пула тенанта \`vellum\`.`,
+    `The platform administrator is taking the node \`${at}\` out of service to ${why.en} and moves the platform and database pods off it according to their own plan. The machine \`${n.vm}\` of the tenant \`${n.tenant}\` runs on the node, and the tenant’s administrator asks you to move it so that the customer does not notice the move.${story.en} Cordon the node and move the machine off it without restarting it, and when the platform administrator reports that the work is done, put the node back into service. If something holds up the move, find the cause and remove it within the pool of the tenant \`vellum\`.`,
   ), ['cozy.live-migration', 'cozy.migration-headroom', 'cozy.eviction-interceptor'], [
-    goal('moved', bi(`Машина \`${n.vm}\` переехала с \`${DRAIN_NODE}\` живой миграцией и не перезапускалась`, `The machine \`${n.vm}\` moved off \`${DRAIN_NODE}\` by live migration and did not restart`), (c) => migratedOff(c, ns, n.vm), [
+    goal('moved', bi(`Машина \`${n.vm}\` переехала с \`${at}\` живой миграцией и не перезапускалась`, `The machine \`${n.vm}\` moved off \`${at}\` by live migration and did not restart`), (c) => migratedOff(c, ns, n.vm, at), [
       { if: (c) => !!(c.vms ?? []).find((x) => x.ns === ns && x.name === n.vm)?.interrupted, say: bi('Машина перезапускалась. Так бывает, когда под virt-launcher удаляют или узел освобождают в обход вытеснения: без остановки машину переносит только живая миграция, которую запускает вытеснение или заказ миграции.', 'The machine restarted. This happens when the virt-launcher pod is deleted or the node is freed bypassing eviction: only a live migration, started by an eviction or by an ordered migration, moves a machine without stopping it.') },
-      { if: (c) => n.obstacle !== 'cordon' && (c.migrations ?? []).some((m) => m.ns === ns && m.conditions.includes('migrationRejectedByResourceQuota')) && !raised(c, n.obstacle === 'pods' ? 'pods' : 'memory'), say: bi('Миграция ждёт: второму поду virt-launcher не хватает квоты тенанта.', 'The migration waits: the second virt-launcher pod does not fit the tenant’s quota.') },
+      { if: (c) => n.obstacle === 'pods' && (c.migrations ?? []).some((m) => m.ns === ns && m.conditions.includes('migrationRejectedByResourceQuota')) && !raised(c), say: bi('Миграция ждёт: второму поду virt-launcher не хватает квоты тенанта.', 'The migration waits: the second virt-launcher pod does not fit the tenant’s quota.') },
+      { if: (c) => n.obstacle === 'taint' && tainted(c, TEST_TAINT) && (c.migrations ?? []).some((m) => m.ns === ns && m.vmi === `vm-instance-${n.vm}` && m.phase === 'Failed'), say: bi('Миграции некуда ехать: скедулер не находит узла для пода назначения. Почему, говорят события этого пода.', 'The migration has nowhere to go: the scheduler finds no node for the target pod. The events of that pod say why.') },
     ]),
-    goal('back', bi(`Узел \`${DRAIN_NODE}\` снова принимает поды${n.obstacle === 'cordon' ? `, а \`${FIRMWARE}\` по-прежнему закрыт` : ''}`, `The node \`${DRAIN_NODE}\` takes pods again${n.obstacle === 'cordon' ? `, and \`${FIRMWARE}\` is still cordoned` : ''}`), (c) => migratedOff(c, ns, n.vm) && node(c, DRAIN_NODE)?.unschedulable === false && (n.obstacle !== 'cordon' || node(c, FIRMWARE)?.unschedulable === true), [
-      { if: (c) => n.obstacle === 'cordon' && node(c, FIRMWARE)?.unschedulable === false, say: bi(`Узел \`${FIRMWARE}\` открыт для подов посреди обновления прошивки. Его закрывали не вы, и открывать его было нельзя.`, `The node \`${FIRMWARE}\` was uncordoned in the middle of its firmware update. You did not cordon it, and it was not yours to uncordon.`) },
-    ]),
+    goal('back', bi(`Узел \`${at}\` снова принимает поды${n.obstacle === 'cordon' ? `, а \`${FIRMWARE}\` по-прежнему закрыт` : n.obstacle === 'taint' ? `, а ограничение узла \`${ML_TAINT.node}\` на месте` : ''}`, `The node \`${at}\` takes pods again${n.obstacle === 'cordon' ? `, and \`${FIRMWARE}\` is still cordoned` : n.obstacle === 'taint' ? `, and the taint of \`${ML_TAINT.node}\` is in place` : ''}`),
+      (c) => migratedOff(c, ns, n.vm, at) && node(c, at)?.unschedulable === false && (n.obstacle !== 'cordon' || node(c, FIRMWARE)?.unschedulable === true) && (n.obstacle !== 'taint' || tainted(c, ML_TAINT)), [
+        { if: (c) => n.obstacle === 'cordon' && node(c, FIRMWARE)?.unschedulable === false, say: bi(`Узел \`${FIRMWARE}\` открыт для подов посреди обновления прошивки. Его закрывали не вы, и открывать его было нельзя.`, `The node \`${FIRMWARE}\` was uncordoned in the middle of its firmware update. You did not cordon it, and it was not yours to uncordon.`) },
+        { if: (c) => n.obstacle === 'taint' && !tainted(c, ML_TAINT), say: bi(`С узла \`${ML_TAINT.node}\` снято ограничение команды машинного обучения, и на него теперь попадают чужие поды. Это ограничение ставили не вы, и снимать его было нельзя.`, `The machine learning team’s taint was removed from \`${ML_TAINT.node}\`, and other pods now land on it. You did not set this taint, and it was not yours to remove.`) },
+      ]),
   ], { apart: [ns, 'node-drain'] });
+  const taint = async (s: LabSetup, t: typeof ML_TAINT) => { await s.kubectl(['taint', 'nodes', t.node, `${t.key}=${t.value}:${t.effect}`, '--overwrite']); };
   return {
     task,
     prep: {
       prepare: [tenantYaml(VELLUM, n.tenant, quotaBody(quota)), cirrosDisk(ns, n.vm)],
       async setup(s) {
         if (s.reached.includes('moved')) return;
-        await machineOnNode(s, ns, n.vm, n.type);
+        await machineOnNode(s, ns, n.vm, n.type, at);
         if (n.obstacle === 'cordon') { await s.kubectl(['cordon', FIRMWARE]); await s.kubectl(['cordon', FORGOTTEN]); }
+        if (n.obstacle === 'taint') { await taint(s, ML_TAINT); await taint(s, TEST_TAINT); }
       },
     },
   };
@@ -636,10 +707,13 @@ export const EXAM_PRACTICE: C2ExamTask[] = [
   copyRestoreTask({ id: 'restore-copy-receipts', tenant: 'billing', app: 'receipts', copy: 'receipts-check', who: bi('Бухгалтерия «Веллума»', 'Vellum’s accounting'), asOfBackup: true, why: bi('Аудиторы просят показать им чеки такими, какими они были в ночной копии, без сегодняшних.', 'The auditors ask to see the receipts as they were in the nightly backup, without today’s.') }),
   copyRestoreTask({ id: 'restore-copy-ledger', tenant: 'payments', app: 'ledger', copy: 'ledger-load', size: '5Gi', who: bi('Команда платежей «Веллума»', 'Vellum’s payments team'), why: bi('Мы готовим нагрузочный тест и будем дописывать в копию много данных.', 'We are preparing a load test and will write a lot of data into the copy.') }),
   majorRestoreTask({ id: 'restore-major-cases', tenant: 'support', app: 'cases', wrong: 'v17', who: bi('Служба поддержки «Веллума»', 'Vellum’s support desk') }),
-  instanceTypeTask({ id: 'catalog-type-render', tenant: 'render', vm: 'encoder', type: 'render.c4', cpu: 4, memory: '8Gi', who: bi('Команда видеосервиса «Веллума»', 'Vellum’s video team') }),
-  instanceTypeTask({ id: 'catalog-type-lab', tenant: 'research', vm: 'notebook', type: 'notebook.c3', cpu: 3, memory: '6Gi', who: bi('Исследовательская группа «Веллума»', 'Vellum’s research group') }),
-  instanceTypeTask({ id: 'catalog-type-batch', tenant: 'batch', vm: 'worker', type: 'batch.c2', cpu: 2, memory: '6Gi', who: bi('Команда ночной обработки «Веллума»', 'Vellum’s batch team') }),
-  drainTask({ id: 'fleet-drain-router', tenant: 'harbor', vm: 'router', type: 'u1.large', obstacle: 'memory' }),
+  // 4 threads × (1 core, 1.5 GiB) = 4 CPUs, 6 GiB: no standard type has it (cx1.xlarge and n1.large have 8Gi, u1.xlarge 16Gi).
+  instanceTypeTask({ id: 'catalog-type-render', way: 'new', tenant: 'render', vm: 'encoder', ordered: 'render.c4', cpu: 4, memory: '6Gi', who: bi('Команда видеосервиса «Веллума»', 'Vellum’s video team'), need: bi('Тип нам назвал ваш коллега. Кодировщик работает в четыре потока, и каждому потоку нужны своё ядро и 1,5\u00a0ГиБ памяти. Таких кодировщиков мы закажем ещё десяток с тем же типом', 'Your colleague told us the type. The encoder runs four threads, and each thread needs a core of its own and 1.5\u00a0GiB of memory. We will order a dozen more such encoders with the same type.') }),
+  // 2 CPUs, 8 GiB: u1.large, o1.large, d1.large and rt1.large of the shipped series have it.
+  instanceTypeTask({ id: 'catalog-type-lab', way: 'standard', tenant: 'research', vm: 'notebook', ordered: 'notebook.c2', cpu: 2, memory: '8Gi', who: bi('Исследовательская группа «Веллума»', 'Vellum’s research group'), need: bi('Тип мы придумали сами. Машине нужны два процессора и 8\u00a0ГиБ памяти, и больше ничего особенного', 'We made up the type ourselves. The machine needs two CPUs and 8\u00a0GiB of memory, and nothing else special.') }),
+  // 3 CPUs, 5 GiB for one machine: no standard type has it, and one machine is sized in its order.
+  instanceTypeTask({ id: 'catalog-type-batch', way: 'resources', tenant: 'batch', vm: 'worker', ordered: 'batch.c3', cpu: 3, memory: '5Gi', who: bi('Команда ночной обработки «Веллума»', 'Vellum’s batch team'), need: bi('Тип мы придумали сами. Машина пересчитывает отчёты раз в месяц, ей нужны три процессора и 5\u00a0ГиБ памяти, и других таких машин у нас не будет', 'We made up the type ourselves. The machine recalculates reports once a month, it needs three CPUs and 5\u00a0GiB of memory, and we will have no other machines like it.') }),
+  drainTask({ id: 'fleet-drain-router', tenant: 'harbor', vm: 'router', type: 'u1.medium', obstacle: 'taint', node: 'srv3' }),
   drainTask({ id: 'fleet-drain-gateway', tenant: 'foundry', vm: 'gateway', type: 'u1.medium', obstacle: 'pods' }),
   drainTask({ id: 'fleet-drain-proxy', tenant: 'atlas', vm: 'proxy', type: 'u1.medium', obstacle: 'cordon' }),
   ...ticketTasks(),

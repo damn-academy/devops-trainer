@@ -118,10 +118,11 @@ export const NOTE_POINTS: { label: Bi; test: (v: string) => boolean }[] = [
   // The plan's cron is read in UTC: 23:00 UTC is 02:00 at UTC+3, so 02:00 counts only next to its zone,
   // or as the CRON_TZ= form the plan controller takes (robfig/cron v3, backup-policy.ts daily).
   { label: bi('когда и в каком классе копируется база', 'when and in which class the database is backed up'),
-    test: (v) => near(v, /ledger|cozy-default/i, /cozy-default/i) && near(v, /ledger|cozy-default|копи|backup/i, /23:00\s*(UTC|по UTC)|0 23 \* \* \*|02:00\s*(по\s*)?(UTC\s*\+\s*3|UTC\+3)|(CRON_TZ|TZ)=\S+\s+0 2 \* \* \*/i) },
+    test: (v) => near(v, /\bledger\b/i, /cozy-default/i) && near(v, /ledger|cozy-default|копи|backup/i, /23:00\s*(UTC|по UTC)|0 23 \* \* \*|02:00\s*(по\s*)?(UTC\s*\+\s*3|UTC\+3)|(CRON_TZ|TZ)=\S+\s+0 2 \* \* \*/i) },
   { label: bi('на какой версии теперь кластер', 'which version the cluster runs now'), test: (v) => near(v, /routes/i, /1\.35/) },
   { label: bi('что стало с освобождённым узлом', 'what became of the node that was freed'),
-    test: (v) => near(v, /srv2/i, /возвращ|снова|в работ|принимает|uncordon|back in(to)? service|returned|re-?opened|open(ed)? again|schedulable|takes pods|accepts pods|again/i) },
+    // The restore meaning only: a bare «again» or «снова» also fits «srv2 failed again» (review round 30.12.2026, v09-13 Н-3).
+    test: (v) => near(v, /srv2/i, /возвращ|снова (в работ|принима|открыт)|в работ|принимает|открыт|uncordon|back in(to)? service|returned (to|into) (service|work)|re-?opened|open(ed)? again|schedulable|takes pods|accepts pods/i) },
 ];
 
 export const NOTE_KEY = 'c2-capstone-handover';
@@ -205,7 +206,8 @@ export const capstoneLab: CozyLab = {
   },
   sample: {
     command: 'kubectl get tenants.apps.cozystack.io -A',
-    output: 'NAMESPACE        NAME        READY   VERSION\ntenant-root      root        True    0.0.0+56441c085b4a\ntenant-root      vellum      True    0.0.0+56441c085b4a\ntenant-vellum    logistics   True    0.0.0+56441c085b4a',
+    // The columns and the version of transcripts/02-tenants.txt:87–91 (Cozystack 1.8.0, review round 30.12.2026, r04 f5/4).
+    output: 'NAMESPACE       NAME        READY   WORKLOADS   AGE   VERSION\ntenant-root     root        True    <none>      12d   9aa47a033229\ntenant-root     vellum      True    <none>      12d   9aa47a033229\ntenant-vellum   logistics   True    <none>      4m    9aa47a033229',
   },
   parts: [
     {
