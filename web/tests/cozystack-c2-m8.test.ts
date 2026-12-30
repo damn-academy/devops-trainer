@@ -152,7 +152,7 @@ describe('the capacity model places pods (review round 29.12.2026)', () => {
 });
 
 it('writes the simulator lab texts in plain Russian', () => {
-  const texts = [CAPACITY.title.ru, CAPACITY.intro.ru, CAPACITY.note.ru, ...CAPACITY_PARTS.flatMap((p) => [p.title.ru, ...p.body.flatMap((b) => ('ru' in b ? [b.ru] : [])), ...p.goals.flatMap((g) => [g.text.ru, g.hint.ru])])];
+  const texts = [CAPACITY.title.ru, CAPACITY.intro.ru, ...(CAPACITY.note ? [CAPACITY.note.ru] : []), ...CAPACITY_PARTS.flatMap((p) => [p.title.ru, ...p.body.flatMap((b) => ('ru' in b ? [b.ru] : [])), ...p.goals.flatMap((g) => [g.text.ru, g.hint.ru])])];
   const findings = texts.flatMap((ru) => lintRuStyle(ru.replace(/`[^`]*`/g, 'код')).map((x: { rules: string[]; sentence: string }) => `[${x.rules.join(',')}] ${x.sentence}`));
   expect(findings).toEqual([]);
   for (const ru of texts) expect(ru).not.toMatch(/(^|[^а-яё])(молча|против|плоскост[а-яё]*|сервер API|планировщик|выпуск|еще|все равно)(?=[^а-яё]|$)/i);
