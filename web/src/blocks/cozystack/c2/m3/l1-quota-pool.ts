@@ -80,8 +80,8 @@ export const quotaPool: Lesson = {
   sections: [
     text(
       'hook',
-      'Nordline жалуется, что ему продали 6\u00a0процессоров, а `kubectl describe quota` показывает какие-то 600m. Финансовый директор «Веллума» спрашивает, сколько процессоров компания ещё может раздать. Чтобы ответить обоим, нужно знать, во что платформа превращает квоту тенанта и откуда берётся вторая квота в пространстве имён родителя.',
-      'Nordline complains that it was sold 6\u00a0CPUs while `kubectl describe quota` shows some 600m. Vellum’s finance director asks how many CPUs the company can still hand out. To answer both, you need to know what the platform turns a tenant’s quota into and where the second quota in the parent’s namespace comes from.',
+      'Nordline жалуется, что ему продали 6\u00a0процессоров, а `kubectl describe quota` показывает какие-то 600m. Финансовый директор «Веллума» спрашивает, сколько процессоров компания ещё может раздать. Чтобы ответить обоим, нужно знать, во что платформа превращает квоту тенанта и откуда берётся вторая квота в пространстве имён родителя. К концу модуля вы будете считать квоту и пул тенанта, находить по следу отказа место, где отказала квота, и уменьшать квоту клиента, не обнуляя пул родителя; это проверят лабораторная и тест модуля.',
+      'Nordline complains that it was sold 6\u00a0CPUs while `kubectl describe quota` shows some 600m. Vellum’s finance director asks how many CPUs the company can still hand out. To answer both, you need to know what the platform turns a tenant’s quota into and where the second quota in the parent’s namespace comes from. By the end of the module you will work out a tenant’s quota and pool, find from the trace of a refusal where the quota refused, and shrink a customer’s quota without leaving the parent a zero pool; the lab and the module quiz check this.',
       'hook',
     ),
     text(

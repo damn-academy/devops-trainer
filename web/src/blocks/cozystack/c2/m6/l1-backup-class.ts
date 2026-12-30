@@ -93,8 +93,8 @@ export const backupClass: Lesson = {
   sections: [
     text(
       'hook',
-      'Nordline хочет записать в договор, что платформа хранит копии всех его приложений. Прежде чем обещать, платформенной команде нужно знать, какие приложения платформа копирует, что попадает в копию и что останется за её пределами.',
-      'Nordline wants its contract to say that the platform keeps backups of all its applications. Before promising, the platform team needs to know which applications the platform can back up, what goes into a backup and what stays outside it.',
+      'Nordline хочет записать в договор, что платформа хранит копии всех его приложений. Прежде чем обещать, платформенной команде нужно знать, какие приложения платформа копирует, что попадает в копию и что останется за её пределами. К концу модуля вы будете ставить базы клиентов на копирование по плану в UTC, находить неработающий план и восстанавливать удалённую базу и машину; это проверят лабораторные и тест модуля.',
+      'Nordline wants its contract to say that the platform keeps backups of all its applications. Before promising, the platform team needs to know which applications the platform can back up, what goes into a backup and what stays outside it. By the end of the module you will put customers’ databases on backups with a plan in UTC, find a plan that does not work and restore a deleted database and a machine; the labs and the module quiz check this.',
       'hook',
     ),
     text(

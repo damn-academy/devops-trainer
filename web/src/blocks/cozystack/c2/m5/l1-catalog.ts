@@ -110,8 +110,8 @@ export const catalog: Lesson = {
   sections: [
     text(
       'hook',
-      'Платформенная команда «Веллума» решила больше не предлагать клиентам NATS: специалистов по нему в команде нет, и поддерживать его некому. Задача кажется одной строкой в настройках платформы, но у Nordline уже работает заказанный NATS, и от того, в каком порядке команда всё сделает, зависит, что станет с его заказом.',
-      'Vellum’s platform team decided to stop offering NATS to customers: nobody on the team knows it, and there is no one to support it. The task looks like one line in the platform settings, but Nordline already runs an ordered NATS, and what becomes of that order depends on the sequence in which the team does things.',
+      'Платформенная команда «Веллума» решила больше не предлагать клиентам NATS: специалистов по нему в команде нет, и поддерживать его некому. Задача кажется одной строкой в настройках платформы, но у Nordline уже работает заказанный NATS, и от того, в каком порядке команда всё сделает, зависит, что станет с его заказом. К концу модуля вы будете выключать и включать приложения каталога с учётом заказов клиентов, добавлять типы экземпляров и образы и защищать объекты клиентов от удаления; это проверят лабораторная и тест модуля.',
+      'Vellum’s platform team decided to stop offering NATS to customers: nobody on the team knows it, and there is no one to support it. The task looks like one line in the platform settings, but Nordline already runs an ordered NATS, and what becomes of that order depends on the sequence in which the team does things. By the end of the module you will switch catalog applications off and on with the customers’ orders in mind, add instance types and images and protect customers’ objects from deletion; the lab and the module quiz check this.',
       'hook',
     ),
     text(

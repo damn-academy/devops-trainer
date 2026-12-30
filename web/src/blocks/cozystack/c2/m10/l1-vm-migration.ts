@@ -118,8 +118,8 @@ export const vmMigration: Lesson = {
   sections: [
     text(
       'hook',
-      'Узел `ws3` перегружен, и платформенная команда хочет освободить его от машины `legacy` клиента Nordline, не останавливая её. Клиент о переносе знать не обязан, но вопросы задаст, если машина пропадёт из сети или поменяет адрес. Поэтому оператору платформы нужно уметь перенести машину, проверить, куда и как она переехала, и спокойно объяснить клиенту события, которые останутся после переноса.',
-      'The node `ws3` is overloaded, and the platform team wants to free it of Nordline’s machine `legacy` without stopping the machine. The customer does not have to know about the move, but it will ask questions if the machine drops off the network or changes its address. So a platform operator needs to move a machine, check where and how it moved, and calmly explain to the customer the events the move leaves behind.',
+      'Узел `ws3` перегружен, и платформенная команда хочет освободить его от машины `legacy` клиента Nordline, не останавливая её. Клиент о переносе знать не обязан, но вопросы задаст, если машина пропадёт из сети или поменяет адрес. Поэтому оператору платформы нужно уметь перенести машину, проверить, куда и как она переехала, и спокойно объяснить клиенту события, которые останутся после переноса. К концу модуля вы будете переносить машины клиентов и освобождать узел для обслуживания так, чтобы машины по возможности не останавливались; это проверят лабораторная и тест модуля.',
+      'The node `ws3` is overloaded, and the platform team wants to free it of Nordline’s machine `legacy` without stopping the machine. The customer does not have to know about the move, but it will ask questions if the machine drops off the network or changes its address. So a platform operator needs to move a machine, check where and how it moved, and calmly explain to the customer the events the move leaves behind. By the end of the module you will move customers’ machines and drain a node for maintenance so that the machines keep running where possible; the lab and the module quiz check this.',
       'hook',
     ),
     text(

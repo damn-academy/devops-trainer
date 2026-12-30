@@ -118,8 +118,8 @@ export const platformDashboards: Lesson = {
   sections: [
     text(
       'hook',
-      'Платформенная команда, которая не смотрит на панели, узнаёт о заполненном пуле хранения или отстающем etcd из обращения клиента, когда у того уже не создаётся диск или медленно работает кластер. Если каждое утро пять минут просматривать панели, команда узнаёт о таком сбое на несколько часов или дней раньше и успевает устранить его до того, как его заметят клиенты.',
-      'A platform team that does not look at its dashboards learns about a full storage pool or a lagging etcd from a customer’s ticket, when the customer can no longer create a disk or its cluster has slowed down. Five minutes over the dashboards every morning let the team learn about such a failure hours or days earlier and fix it before customers notice.',
+      'Платформенная команда, которая не смотрит на панели, узнаёт о заполненном пуле хранения или отстающем etcd из обращения клиента, когда у того уже не создаётся диск или медленно работает кластер. Если каждое утро пять минут просматривать панели, команда узнаёт о таком сбое на несколько часов или дней раньше и успевает устранить его до того, как его заметят клиенты. К концу модуля вы будете отделять фон от новых оповещений, раскладывать шторм оповещений по причинам и находить ошибку пакета в журналах платформы; это проверят симулятор и тест модуля.',
+      'A platform team that does not look at its dashboards learns about a full storage pool or a lagging etcd from a customer’s ticket, when the customer can no longer create a disk or its cluster has slowed down. Five minutes over the dashboards every morning let the team learn about such a failure hours or days earlier and fix it before customers notice. By the end of the module you will tell the background from new alerts, sort an alert storm by its causes and find a package’s error in the platform’s logs; the simulator and the module quiz check this.',
       'hook',
     ),
     text(

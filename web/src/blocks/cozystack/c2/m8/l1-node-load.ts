@@ -112,8 +112,8 @@ export const nodeLoad: Lesson = {
   sections: [
     text(
       'hook',
-      'Платформенная команда, которую спрашивают, хватит ли места новому клиенту, обычно смотрит на графики загрузки процессора и памяти и видит, что узлы загружены наполовину. Но новый под может не встать и на полупустой узел, потому что скедулер смотрит не на то, сколько поды потребляют, а на то, сколько они заказали. Чтобы отвечать на вопрос о месте, нужно читать узлы так же, как их читает скедулер.',
-      'A platform team asked whether there is room for a new customer usually looks at the CPU and memory usage graphs and sees the nodes half loaded. Yet a new pod may fail to land even on a half-empty node, because the scheduler looks not at what pods consume but at what they ordered. To answer the question about room, you need to read the nodes the way the scheduler reads them.',
+      'Платформенная команда, которую спрашивают, хватит ли места новому клиенту, обычно смотрит на графики загрузки процессора и памяти и видит, что узлы загружены наполовину. Но новый под может не встать и на полупустой узел, потому что скедулер смотрит не на то, сколько поды потребляют, а на то, сколько они заказали. Чтобы отвечать на вопрос о месте, нужно читать узлы так же, как их читает скедулер. К концу модуля вы будете переводить заявку клиента в запросы ресурсов и решать, поместится ли она на платформе, когда один узел освобождён; это проверят симулятор и тест модуля.',
+      'A platform team asked whether there is room for a new customer usually looks at the CPU and memory usage graphs and sees the nodes half loaded. Yet a new pod may fail to land even on a half-empty node, because the scheduler looks not at what pods consume but at what they ordered. To answer the question about room, you need to read the nodes the way the scheduler reads them. By the end of the module you will turn a customer’s request into resource requests and decide whether it fits on the platform while one node is drained; the simulator and the module quiz check this.',
       'hook',
     ),
     text(
