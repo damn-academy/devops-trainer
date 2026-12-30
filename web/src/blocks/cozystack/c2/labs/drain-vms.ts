@@ -29,7 +29,7 @@ import type { CozyFacts, CozyLab, LabSetup } from '../../../../engine/cozystack-
 import { NORDLINE, NORDLINE_QUOTA, ORDERS, TREE, createIfMissing, json, patch, typedSince, untilAppReady } from './b-common';
 import { quotaNumber } from '../../../../engine/cozystack-kw/facts-c2';
 import { field, filled } from './field';
-import { TENANT_NORDLINE_DEV, clearLeftovers, noticeCleared } from './vellum';
+import { NORDLINE_DEV, TENANT_NORDLINE_DEV, clearLeftovers, cores, noticeCleared } from './vellum';
 
 const ID = 'c2.drain-vms';
 const WHO = 'platform-admin';
@@ -63,6 +63,8 @@ spec:
 `;
 /** Room for web and its restart onto srv2 (old and new launcher pods together) next to dev's 4Gi: tenant-quota-allocated is this less dev's share. */
 const START_MEMORY = '24Gi';
+/** The Orders team's quota in the tree of module 2 (b-common ORDERS_TENANT). */
+const ORDERS_BASE = { cpu: '4', memory: '8Gi', storage: '40Gi' };
 const MACHINES: { ns: string; name: string; type: string }[] = [
   { ns: NORDLINE, name: 'web', type: 'u1.large' },
   { ns: ORDERS, name: 'jobs', type: 'u1.small' },
@@ -121,6 +123,26 @@ const UNMOVABLE = field(STUCK_KEY, bi(`Сколько машин на узле $
 });
 
 /** The machines run on srv2, each moved there with the other nodes cordoned, which the setup lifts again. */
+/**
+ * The child tenant stand of module 3 takes its share of the Orders team's quota (tenant-quota-allocated), and the
+ * hand-made migration of jobs then waited with «the target pod exceeds the quota» (the course walk of 30.12.2026).
+ * The Orders team keeps the room of the tree of module 2 next to its children: its quota grows by what the children
+ * hold, as the platform team would agree within vellum's pool, and never shrinks.
+ */
+async function ordersRoom(p: LabSetup): Promise<void> {
+  const children: Record<string, any>[] = (await json(p, 'tenants.apps.cozystack.io', '-n', ORDERS))?.items ?? [];
+  if (!children.length) return;
+  const q = (await json(p, 'tenants.apps.cozystack.io', '-n', 'tenant-vellum', 'orders'))?.spec?.resourceQuotas ?? {};
+  const sum = (k: 'cpu' | 'memory' | 'storage') => children.reduce((n, c) => n + (k === 'cpu' ? cores(c.spec?.resourceQuotas?.cpu ?? 0) : quotaNumber(k, String(c.spec?.resourceQuotas?.[k] ?? '0'))), 0);
+  const want = {
+    cpu: Math.max(cores(q.cpu ?? 0), cores(ORDERS_BASE.cpu) + sum('cpu')),
+    memory: Math.max(quotaNumber('memory', String(q.memory ?? '0')), quotaNumber('memory', ORDERS_BASE.memory) + sum('memory')),
+    storage: Math.max(quotaNumber('storage', String(q.storage ?? '0')), quotaNumber('storage', ORDERS_BASE.storage) + sum('storage')),
+  };
+  const gi = (bytes: number) => `${Math.ceil(bytes / 2 ** 30)}Gi`;
+  await patch(p, ['tenants.apps.cozystack.io', '-n', 'tenant-vellum', 'orders'], { spec: { resourceQuotas: { cpu: String(Math.ceil(want.cpu)), memory: gi(want.memory), storage: gi(want.storage) } } });
+}
+
 async function onNode(p: LabSetup): Promise<void> {
   const where = async (m: { ns: string; name: string }) => (await json(p, 'vmi', '-n', m.ns, `vm-instance-${m.name}`))?.status?.nodeName as string | undefined;
   const away: { ns: string; name: string }[] = [];
@@ -161,10 +183,14 @@ export const drainVmsLab: CozyLab = {
       // module 2 the disk of web would not import (review round 29.12.2026, ПРА-1/1). In Orders only the team's
       // database stays next to jobs. Those labs order what they need again when they are opened.
       const mine = (name: string) => (kind: string, o: Record<string, any>) => (kind === 'VMInstance' || kind === 'VMDisk') && o.metadata.name === name;
+      // Nordline's dev too: the copy of legacy that module 6 restores there would be moved onto srv2 with web and
+      // jobs, and the drain would have a third machine to move (the course walk of 30.12.2026).
       noticeCleared(p, [
         ...await clearLeftovers(p, NORDLINE, mine('web')),
+        ...await clearLeftovers(p, NORDLINE_DEV, () => false),
         ...await clearLeftovers(p, ORDERS, (kind, o) => mine('jobs')(kind, o) || (kind === 'Postgres' && o.metadata.name === 'orders')),
       ]);
+      await ordersRoom(p);
       // web started before dev took its share: with dev holding 4Gi, tenant-quota-allocated of the quota of module 2
       // is 8Gi, and the launcher pod of web (about 8.3Gi) was refused by it, so the preparation waited for the
       // machines until it failed (review round 30.12.2026, ПРА-1/1; the walk found the 403 of tenant-quota-allocated).
