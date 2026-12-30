@@ -178,7 +178,9 @@ export const mariadbBilling: CozyLab = {
           id: 'primary',
           text: bi('Основной экземпляр назвал своё имя', 'The primary reported its name'),
           hint: bi('Наберите `mysql -h mariadb-billing-primary.tenant-academy -u app -p invoices`, введите пароль и выполните `SELECT @@hostname;`.', 'Type `mysql -h mariadb-billing-primary.tenant-academy -u app -p invoices`, enter the password and run `SELECT @@hostname;`.'),
-          check: (f) => f.c.typed.some((x) => x.who === WHO && /(^|\s)mysql\b.*mariadb-billing-primary/.test(x.line) && /@@hostname\s*\n\s*mariadb-billing-\d+/.test(x.out)),
+          // The answer as `mysql -e` prints it (a tab-separated column) or as the interactive client
+          // prints it (a bordered table: `| @@hostname |`, a rule, `| mariadb-billing-0 |`).
+          check: (f) => f.c.typed.some((x) => x.who === WHO && /(^|\s)mysql\b.*mariadb-billing-primary/.test(x.line) && /@@hostname[ |]*\r?\n(?:\+[-+]+\+\r?\n)?\|?\s*mariadb-billing-\d+/.test(x.out)),
         },
       ],
     },
