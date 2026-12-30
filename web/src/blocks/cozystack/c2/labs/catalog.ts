@@ -67,7 +67,7 @@ spec:
           os: {family: Linux, name: Alpine, version: "3.21"}
           architecture: amd64
 `, `# The image collection of Cozystack 1.8.0 with one image.
-# Enabling cozystack.vm-default-images without a Package of your own imports
+# Enabling cozystack.vm-default-images without a custom Package imports
 # all sixteen images of the chart, about 320Gi.
 # Add what the platform release needs to adopt this Package.
 apiVersion: cozystack.io/v1alpha1
@@ -118,7 +118,7 @@ const typeVm = (c: CozyFacts) => c.apps.find((a) => a.kind === 'VMInstance' && a
 const WHO_HAS: ChoiceOption[] = [
   { text: bi('Nordline, заказ events', 'Nordline, the order events'), right: true, why: bi('`kubectl get natses -A` показывает один заказ: `events` в `tenant-vellum-nordline`. Это клиент, которого нужно предупредить до выключения.', '`kubectl get natses -A` shows one order: `events` in `tenant-vellum-nordline`. That is the customer to warn before switching off.') },
   { text: bi('Команда «Заказы»', 'The Orders team'), right: false, why: bi('В `tenant-vellum-orders` нет заказов NATS. Посмотрите на столбец NAMESPACE в выводе `kubectl get natses -A`.', 'There are no NATS orders in `tenant-vellum-orders`. Look at the NAMESPACE column of `kubectl get natses -A`.') },
-  { text: bi('Ни у кого, выключать можно сразу', 'Nobody, it can be switched off at once'), right: false, why: bi('Список не пуст: в `tenant-vellum-nordline` есть заказ `events`.', 'The list is not empty: `tenant-vellum-nordline` has the order `events`.') },
+  { text: bi('Ни у кого, выключать можно сразу', 'Nobody; it can be switched off at once'), right: false, why: bi('Список не пуст: в `tenant-vellum-nordline` есть заказ `events`.', 'The list is not empty: `tenant-vellum-nordline` has the order `events`.') },
 ];
 
 const FATE: ChoiceOption[] = [
@@ -143,7 +143,7 @@ export const catalogLab: CozyLab = {
   title: bi('Каталог для клиентов', 'The catalog for customers'),
   intro: bi(
     'Вы оператор платформы «Веллума». За одну смену вы уберёте из каталога NATS так, чтобы ничьи данные не пропали без предупреждения, включите коллекцию образов с одним образом вместо шестнадцати и добавите клиентам свой тип машины.',
-    'You are Vellum’s platform operator. In one shift you will take NATS out of the catalog so that nobody’s data is lost without warning, switch on the image collection with one image instead of sixteen and add a machine type of your own for customers.',
+    'You are Vellum’s platform operator. In one shift you will take NATS out of the catalog so that nobody’s data is lost without warning, switch on the image collection with one image instead of sixteen and add a custom machine type for customers.',
   ),
   identity: WHO,
   panel: 'terminal',
@@ -184,7 +184,7 @@ export const catalogLab: CozyLab = {
       body: [
         bi(
           'Вы работаете в терминале от имени администратора кластера. Прежде чем убирать вид из каталога, найдите всех, кто его уже заказал: заказы видны во всех тенантах командой `kubectl get natses -A`. С каждым таким клиентом договариваются заранее, чтобы он перенёс данные и сам удалил заказ. Nordline уже перенёс свои события в другую систему, поэтому переключитесь в списке «Работать как» на администратора Nordline и удалите заказ: `kubectl delete natses -n ' + NORDLINE + ' events`.',
-          'You work in the terminal as the cluster administrator. Before taking a kind out of the catalog, find everyone who has already ordered it: the orders of all tenants show with `kubectl get natses -A`. Each such customer is told in advance, so that it moves its data and deletes the order itself. Nordline has already moved its events to another system, so switch to Nordline’s administrator in the “Act as” list and delete the order: `kubectl delete natses -n ' + NORDLINE + ' events`.',
+          'You work in the terminal as the cluster administrator. Before taking a kind out of the catalog, find everyone who has already ordered it: `kubectl get natses -A` lists the orders in all tenants. Ask each such customer in advance to move their data and delete the order themselves. Nordline has already moved its events to another system, so switch to Nordline’s administrator in the “Act as” list and delete the order: `kubectl delete natses -n ' + NORDLINE + ' events`.',
         ),
         choice(`${ID}/who`, bi('У кого есть заказы NATS?', 'Who has NATS orders?'), WHO_HAS),
       ],
@@ -200,7 +200,7 @@ export const catalogLab: CozyLab = {
           text: bi('Nordline удалил свой заказ events', 'Nordline deleted its order events'),
           hint: bi('Переключитесь на администратора Nordline и наберите `kubectl delete natses -n ' + NORDLINE + ' events`.', 'Switch to Nordline’s administrator and type `kubectl delete natses -n ' + NORDLINE + ' events`.'),
           check: (f) => f.done.has('found') && natsKind(f.c) && ordersClosed(f.c),
-          why: (f) => (!natsKind(f.c) && natsRelease(f.c) ? bi('Package NATS удалён, пока заказ `events` ещё существует: вида `NATS` в API больше нет, и Nordline не может удалить свой заказ. Уберите `' + NATS_PKG + '` из `bundles.disabledPackages`, дождитесь, пока релиз платформы вернёт Package и вид, и тогда удалите заказ от имени Nordline.', 'The NATS Package was deleted while the order `events` still exists: the kind `NATS` is gone from the API, and Nordline cannot delete its order. Take `' + NATS_PKG + '` out of `bundles.disabledPackages`, wait until the platform release brings the Package and the kind back, and then delete the order as Nordline.') : undefined),
+          why: (f) => (!natsKind(f.c) && natsRelease(f.c) ? bi('Package NATS удалён, пока заказ `events` ещё существует: вида `NATS` в API больше нет, и Nordline не может удалить свой заказ. Уберите `' + NATS_PKG + '` из `bundles.disabledPackages`, дождитесь, пока релиз платформы вернёт Package и вид, и тогда удалите заказ от имени Nordline.', 'The NATS Package has been deleted while the order `events` still exists: the kind `NATS` is gone from the API, and Nordline cannot delete its order. Take `' + NATS_PKG + '` out of `bundles.disabledPackages`, wait until the platform release brings the Package and the kind back, and then delete the order as Nordline.') : undefined),
         },
       ],
     },
@@ -213,7 +213,7 @@ export const catalogLab: CozyLab = {
           'Вернитесь к роли администратора кластера и выключите пакет для всей платформы: внесите `' + NATS_PKG + '` в `bundles.disabledPackages` пакета `' + PLATFORM_PKG + '` командой `' + DISABLE + '`. Затем проверьте, пропал ли вид, командой `kubectl api-resources --api-group=apps.cozystack.io | grep -i nats`. Если вид на месте, посмотрите на сам объект Package командой `kubectl get package ' + NATS_PKG + ' -o yaml` и решите, что ещё нужно сделать.',
           'Go back to the cluster administrator role and switch the package off for the whole platform: add `' + NATS_PKG + '` to `bundles.disabledPackages` of the package `' + PLATFORM_PKG + '` with `' + DISABLE + '`. Then check whether the kind is gone with `kubectl api-resources --api-group=apps.cozystack.io | grep -i nats`. If the kind is still there, look at the Package object itself with `kubectl get package ' + NATS_PKG + ' -o yaml` and decide what else needs doing.',
         ),
-        choice(`${ID}/fate`, bi('Что стало бы с заказом `events`, если бы вы удалили Package, пока заказ ещё существует?', 'What would have become of the order `events` had you deleted the Package while it was alive?'), FATE),
+        choice(`${ID}/fate`, bi('Что стало бы с заказом `events`, если бы вы удалили Package, пока заказ ещё существует?', 'What would have become of the order `events` if you had deleted the Package while the order still existed?'), FATE),
       ],
       goals: [
         {
@@ -238,7 +238,7 @@ export const catalogLab: CozyLab = {
         },
         {
           id: 'fate',
-          text: bi('Названо, что стало бы с заказом, оставленным при выключении', 'You named what would become of an order left alive at the switch-off'),
+          text: bi('Названо, что стало бы с заказом, оставленным при выключении', 'You named what would become of an order still in place when the Package was deleted'),
           hint: bi('Удаление Package убирает определение вида и релиз `nats-rd`. Подумайте, кто удаляет релизы заказов в тенантах клиентов, и ответьте на вопрос под текстом шага.', 'Deleting the Package removes the kind’s definition and the release `nats-rd`. Think about who deletes the releases of the orders in the customers’ tenants, and answer the question below the step’s text.'),
           check: (f) => f.done.has('gone') && answered(`${ID}/fate`),
         },
@@ -251,7 +251,7 @@ export const catalogLab: CozyLab = {
       body: [
         bi(
           'Включите коллекцию образов так, чтобы в неё попал один образ Alpine, а не все шестнадцать на 320\u00a0ГиБ. В домашней папке лежит `vdi.yaml`: это объект Package со списком из одного образа. Релиз платформы примет такой Package, только если на нём есть метаданные владения этого релиза, поэтому сначала допишите их, затем создайте объект и только потом внесите пакет в `bundles.enabledPackages` командой `' + ENABLE + '`. Ход загрузки видно командой `kubectl get dv -n cozy-public`. Когда образ загрузится, переключитесь в списке «Работать как» на администратора Nordline и закажите диск `VMDisk` на 2\u00a0ГиБ с `source.image.name: ' + IMAGE + '` и классом `replicated`.',
-          'Switch on the image collection so that it gets one Alpine image, not all sixteen of 320\u00a0GiB. Your home folder holds `vdi.yaml`: a Package object with a list of one image. The platform release accepts such a Package only if it carries that release’s ownership metadata, so first add it, then create the object, and only then add the package to `bundles.enabledPackages` with `' + ENABLE + '`. The import progress shows with `kubectl get dv -n cozy-public`. Once the image is loaded, switch to Nordline’s administrator in the “Act as” list and order a 2\u00a0GiB `VMDisk` with `source.image.name: ' + IMAGE + '` and the class `replicated`.',
+          'Switch on the image collection so that it gets one Alpine image, not all sixteen, 320\u00a0GiB in total. Your home folder holds `vdi.yaml`: a Package object with a list of one image. The platform release accepts such a Package only if it carries that release’s ownership metadata, so first add it, then create the object, and only then add the package to `bundles.enabledPackages` with `' + ENABLE + '`. You can follow the import with `kubectl get dv -n cozy-public`. Once the image is loaded, switch to Nordline’s administrator in the “Act as” list and order a 2\u00a0GiB `VMDisk` with `source.image.name: ' + IMAGE + '` and the class `replicated`.',
         ),
       ],
       goals: [
@@ -264,7 +264,7 @@ export const catalogLab: CozyLab = {
           why: (f) => {
             const hr = platformRelease(f.c);
             if (hr?.ready?.status === 'False' && /invalid ownership metadata/.test(hr.ready.message ?? '')) return bi('Helm не принял ваш Package в релиз платформы: «' + hr.ready.message + '». Допишите метку и аннотации владения и примените файл снова.', 'Helm did not adopt your Package into the platform release: “' + hr.ready.message + '”. Add the ownership label and annotations and apply the file again.');
-            if (images(f.c).length > 1) return bi(`В cozy-public загружается ${images(f.c).length} ${pluralRu(images(f.c).length, ['образ', 'образа', 'образов'])}: пакет включили без своего списка, и чарт взял все образы по умолчанию. Оставьте в Package один образ, лишние тома удалит обновление релиза.`, `${images(f.c).length} images are loading into cozy-public: the package was enabled without a list of its own, and the chart took all its default images. Leave one image in the Package; the release upgrade deletes the extra volumes.`);
+            if (images(f.c).length > 1) return bi(`В cozy-public загружается ${images(f.c).length} ${pluralRu(images(f.c).length, ['образ', 'образа', 'образов'])}: пакет включили без своего списка, и чарт взял все образы по умолчанию. Оставьте в Package один образ, лишние тома удалит обновление релиза.`, `${images(f.c).length} images are loading into cozy-public: the package was enabled without a custom list, and the chart took all its default images. Leave one image in the Package; the release upgrade deletes the extra volumes.`);
             if (enabled(f.c) && images(f.c).length === 1 && images(f.c)[0].phase !== 'Succeeded') return bi(`Образ загружается: ${images(f.c)[0].phase || 'Pending'} ${images(f.c)[0].progress}.`, `The image is loading: ${images(f.c)[0].phase || 'Pending'} ${images(f.c)[0].progress}.`);
             return undefined;
           },
@@ -283,7 +283,7 @@ export const catalogLab: CozyLab = {
     },
     {
       id: 'type',
-      title: bi('Свой тип машины', 'A machine type of your own'),
+      title: bi('Свой тип машины', 'A custom machine type'),
       minutes: '30–40',
       body: [
         bi(
@@ -300,7 +300,7 @@ export const catalogLab: CozyLab = {
           check: (f) => (f.c.catalog?.instanceTypes ?? []).some((x) => x.name === TYPE && x.cpu === 4 && x.memory === '8Gi'),
           why: (f) => {
             const x = (f.c.catalog?.instanceTypes ?? []).find((i) => i.name === TYPE);
-            return x ? bi(`Тип есть, но в нём ${x.cpu} ${pluralRu(Number(x.cpu), ['процессор', 'процессора', 'процессоров'])} и ${x.memory}, а нужно 4 и 8Gi.`, `The type exists, but it has ${x.cpu} CPUs and ${x.memory}, while 4 and 8Gi are wanted.`) : undefined;
+            return x ? bi(`Тип есть, но в нём ${x.cpu} ${pluralRu(Number(x.cpu), ['процессор', 'процессора', 'процессоров'])} и ${x.memory}, а нужно 4 и 8Gi.`, `The type exists, but it has ${x.cpu} ${Number(x.cpu) === 1 ? 'CPU' : 'CPUs'} and ${x.memory}; the task needs 4 CPUs and 8Gi.`) : undefined;
           },
         },
         {

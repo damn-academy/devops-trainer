@@ -66,7 +66,7 @@ export async function patch(p: LabSetup, args: string[], body: unknown): Promise
 
 /** Waits until an application of apps.cozystack.io is Ready. */
 export async function untilAppReady(p: LabSetup, plural: string, name: string, ns: string, timeoutMs?: number): Promise<void> {
-  await p.until(t(bi(`приложение ${name} становится готовым`, `application ${name} is getting ready`)), async () => {
+  await p.until(t(bi(`приложение ${name} становится готовым`, `waiting for application ${name} to become Ready`)), async () => {
     const o = await json(p, `${plural}.apps.cozystack.io`, '-n', ns, name);
     return (o?.status?.conditions ?? []).some((c: { type: string; status: string }) => c.type === 'Ready' && c.status === 'True');
   }, timeoutMs);

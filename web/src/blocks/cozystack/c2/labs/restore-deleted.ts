@@ -132,7 +132,7 @@ export const restoreDeleted: CozyLab = {
       goals: [
         {
           id: 'reason',
-          text: bi('Причина отказа первого восстановления названа', 'The reason of the first restore’s failure is named'),
+          text: bi('Причина отказа первого восстановления названа', 'The reason for the first restore’s failure is named'),
           hint: bi('Примените `restore.yaml` и прочтите `status.message` RestoreJob `shop-back`.', 'Apply `restore.yaml` and read `status.message` of the RestoreJob `shop-back`.'),
           check: (f) => (failedMissing(f.c) ? filled('c2-restore-reason') : shopRestored(f.c)),
         },
@@ -159,7 +159,7 @@ export const restoreDeleted: CozyLab = {
         {
           id: 'vm-copy',
           text: bi('Машина legacy восстановлена в tenant-vellum-nordline-dev и работает рядом с оригиналом', 'The machine `legacy` is restored into `tenant-vellum-nordline-dev` and runs next to the original'),
-          hint: bi('Впишите `tenant-vellum-nordline-dev` в `restore-vm.yaml` и наберите `kubectl apply -f restore-vm.yaml`.', 'Type `tenant-vellum-nordline-dev` into `restore-vm.yaml` and type `kubectl apply -f restore-vm.yaml`.'),
+          hint: bi('Впишите `tenant-vellum-nordline-dev` в `restore-vm.yaml` и наберите `kubectl apply -f restore-vm.yaml`.', 'Type `tenant-vellum-nordline-dev` into `restore-vm.yaml` and run `kubectl apply -f restore-vm.yaml`.'),
           why: vmWhy,
           check: (f) => vmCopy(f.c),
         },

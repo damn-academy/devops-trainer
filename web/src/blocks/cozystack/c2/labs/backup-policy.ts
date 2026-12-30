@@ -82,7 +82,7 @@ const planWhy = (f: CozyStepFacts) => {
     const d = daily(p.cron);
     if (d && !(d.hour === 23 && d.minute === 0)) {
       const local = `${String((d.hour + 3) % 24).padStart(2, '0')}:${String(d.minute).padStart(2, '0')}`;
-      return bi(`Расписание плана \`${p.name}\` контроллер читает по UTC, и следующая копия пойдёт в ${local} по времени клиента, а не в 02:00. Переведите 02:00 UTC+3 в UTC.`, `The controller reads the schedule of the plan \`${p.name}\` in UTC, and the next backup will start at ${local} the customer’s time, not at 02:00. Convert 02:00 UTC+3 to UTC.`);
+      return bi(`Расписание плана \`${p.name}\` контроллер читает по UTC, и следующая копия пойдёт в ${local} по времени клиента, а не в 02:00. Переведите 02:00 UTC+3 в UTC.`, `The controller reads the schedule of the plan \`${p.name}\` in UTC, and the next backup will start at ${local} customer time, not at 02:00. Convert 02:00 UTC+3 to UTC.`);
     }
   }
   return undefined;
@@ -100,7 +100,7 @@ const VELERO_SAVES = choice(`${ID}/velero`, bi('Что Velero сохраняет
 ]);
 const REDIS_SAVES = choice(`${ID}/redis`, bi('Что сохраняет стратегия Redis?', 'What does the Redis strategy save?'), [
   { text: bi('Снимок RDB основного узла, выгруженный в хранилище копий', 'An RDB snapshot of the master, uploaded to the backup storage'), right: true, why: bi('Задание `<имя BackupJob>-backup` снимает дамп командой `redis-cli --rdb` и выгружает его под ключом `<пространство имён>/<приложение>/<BackupJob>.rdb`, который записан в объекте Backup.', 'The job `<BackupJob name>-backup` takes the dump with `redis-cli --rdb` and uploads it under the key `<namespace>/<application>/<BackupJob>.rdb`, which the Backup object records.') },
-  { text: bi('Снимки томов всех узлов Redis', 'Snapshots of the volumes of all Redis nodes'), right: false, why: bi('Стратегия Redis тома не снимает, она запускает разовое задание, которое забирает дамп у основного узла.', 'The Redis strategy takes no volume snapshots, it runs a one-shot job that takes the dump from the master.') },
+  { text: bi('Снимки томов всех узлов Redis', 'Snapshots of the volumes of all Redis nodes'), right: false, why: bi('Стратегия Redis тома не снимает, она запускает разовое задание, которое забирает дамп у основного узла.', 'The Redis strategy takes no volume snapshots; it runs a one-shot job that takes the dump from the master.') },
   { text: bi('Журнал AOF с начала работы', 'The AOF log since the start'), right: false, why: bi('Копия состоит из одного снимка RDB, снятого в момент задания.', 'A backup is one RDB snapshot taken at the time of the job.') },
 ]);
 
@@ -109,7 +109,7 @@ export const backupPolicy: CozyLab = {
   title: bi('Политика копирования для клиента', 'A backup policy for a customer'),
   intro: bi(
     'От имени суперадминистратора Nordline вы ставите базу `shop`, Redis `cache` и машину `legacy` на ночное копирование в 02:00 по времени клиента, проверяете первую копию каждого приложения и разбираете, что сохраняет каждая стратегия.',
-    'As Nordline’s super-admin you put the database `shop`, the Redis `cache` and the machine `legacy` on nightly backups at 02:00 the customer’s time, check the first backup of each application and work out what each strategy saves.',
+    'As Nordline’s super-admin you put the database `shop`, the Redis `cache` and the machine `legacy` on nightly backups at 02:00 customer time, check the first backup of each application and work out what each strategy saves.',
   ),
   identity: 'nordline-super-admin',
   panel: 'terminal',
@@ -135,17 +135,17 @@ export const backupPolicy: CozyLab = {
       body: [
         bi(
           'Вы работаете суперадминистратором Nordline. Класс копирования `cozy-default` — объект уровня кластера: прочесть его может любой вошедший пользователь, а менять — только администратор кластера. Какой стратегией класс копирует каждый вид приложений, покажет `kubectl get backupclass cozy-default -o yaml`. Клиент просит копировать всё каждую ночь в 02:00 по своему времени, а его пояс UTC+3. Заготовка плана для базы лежит в `plan.yaml`: впишите расписание по UTC, примените её и сделайте такие же планы для Redis `cache` и машины `legacy`.',
-          'You work as Nordline’s super-admin. The backup class `cozy-default` is a cluster-level object: any signed-in user can read it, and only the cluster administrator can change it. Which strategy the class uses for each kind of application, `kubectl get backupclass cozy-default -o yaml` shows. The customer asks to back up everything every night at 02:00 its local time, and its zone is UTC+3. The draft plan for the database is in `plan.yaml`: type the schedule in UTC, apply it and make the same plans for the Redis `cache` and the machine `legacy`.',
+          'You work as Nordline’s super-admin. The backup class `cozy-default` is a cluster-level object: any signed-in user can read it, and only the cluster administrator can change it. `kubectl get backupclass cozy-default -o yaml` shows which strategy the class uses for each kind of application. The customer asks to back up everything every night at 02:00 local time, and its time zone is UTC+3. The draft plan for the database is in `plan.yaml`: type the schedule in UTC, apply it and make the same plans for the Redis `cache` and the machine `legacy`.',
         ),
       ],
       goals: [
         {
           id: 'plans',
-          text: bi('У shop, cache и legacy есть план с классом cozy-default на 02:00 по времени клиента', '`shop`, `cache` and `legacy` each have a plan on `cozy-default` at 02:00 the customer’s time'),
+          text: bi('У shop, cache и legacy есть план с классом cozy-default на 02:00 по времени клиента', '`shop`, `cache` and `legacy` each have a plan with `cozy-default` at 02:00 customer time'),
           // The hint gives the method, the value only comes on a second request (r05 ПРА-13/1).
           hint: bi('Контроллер читает расписание по UTC. Вычтите из 02:00 сдвиг пояса клиента и помните, что время может уйти на предыдущие сутки. В плане для Redis укажите `kind: Redis`, для машины — `kind: VMInstance`.', 'The controller reads the schedule in UTC. Subtract the customer’s zone offset from 02:00 and keep in mind that the time can fall on the day before. In the plan for Redis put `kind: Redis`, for the machine `kind: VMInstance`.'),
           // The tab's plan controller takes the CRON_TZ= prefix as robfig/cron v3 does (state/backups.ts cronZone, mods-a 1d931c1f).
-          answer: bi('02:00 UTC+3 — это 23:00 UTC предыдущих суток: `cron: "0 23 * * *"`. Подойдёт и расписание с поясом, `cron: "CRON_TZ=Etc/GMT-3 0 2 * * *"`.', '02:00 UTC+3 is 23:00 UTC of the day before: `cron: "0 23 * * *"`. A schedule with the zone works too, `cron: "CRON_TZ=Etc/GMT-3 0 2 * * *"`.'),
+          answer: bi('02:00 UTC+3 — это 23:00 UTC предыдущих суток: `cron: "0 23 * * *"`. Подойдёт и расписание с поясом, `cron: "CRON_TZ=Etc/GMT-3 0 2 * * *"`.', '02:00 UTC+3 is 23:00 UTC of the day before: `cron: "0 23 * * *"`. A schedule with a time zone prefix also works: `cron: "CRON_TZ=Etc/GMT-3 0 2 * * *"`.'),
           why: planWhy,
           check: (f) => APPS.every(([kind, app]) => goodPlan(f.c, kind, app)),
         },
@@ -158,7 +158,7 @@ export const backupPolicy: CozyLab = {
       body: [
         bi(
           'План сработает только ночью, а политику проверяют сразу. Закажите первую копию каждого приложения разовым BackupJob: заготовка для базы лежит в `backup.yaml`. Сделайте такие же для `cache` и `legacy` и дождитесь, пока все три перейдут в `Succeeded`: `kubectl get backupjobs -n tenant-vellum-nordline`. Посмотрите и на объекты Backup, которые они оставили: `kubectl get backups -n tenant-vellum-nordline -o yaml`.',
-          'The plan fires only at night, and a policy is checked at once. Order the first backup of each application with a one-off BackupJob: the draft for the database is in `backup.yaml`. Make the same for `cache` and `legacy` and wait until all three reach `Succeeded`: `kubectl get backupjobs -n tenant-vellum-nordline`. Look at the Backup objects they left too: `kubectl get backups -n tenant-vellum-nordline -o yaml`.',
+          'The plan fires only at night, but a policy has to be checked now. Order the first backup of each application with a one-off BackupJob: the draft for the database is in `backup.yaml`. Make the same for `cache` and `legacy` and wait until all three reach `Succeeded`: `kubectl get backupjobs -n tenant-vellum-nordline`. Look at the Backup objects they left too: `kubectl get backups -n tenant-vellum-nordline -o yaml`.',
         ),
       ],
       goals: [

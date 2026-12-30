@@ -25,11 +25,11 @@ export const PLANS_QUIZ: QuizItem[] = [
   {
     id: 'cozy.q.c2-plan-utc',
     kind: 'fill-command',
-    prompt: bi('Nordline просит копировать базу каждую ночь в 02:00 по своему времени, а его часовой пояс UTC+3. Допишите расписание плана.', 'Nordline asks to back up its database every night at 02:00 its local time, and it is in the UTC+3 zone. Complete the plan’s schedule.'),
+    prompt: bi('Nordline просит копировать базу каждую ночь в 02:00 по своему времени, а его часовой пояс UTC+3. Допишите расписание плана.', 'Nordline asks to back up its database every night at 02:00 local time, and its time zone is UTC+3. Complete the plan’s schedule.'),
     template: 'schedule: {type: cron, cron: "___"}',
     answers: ['0 23 * * *'],
     misconceptions: [
-      { match: '^\\s*0 2 ', why: bi('Расписание плана читается по UTC, и `0 2` запустит копию в 05:00 по времени клиента.', 'A plan’s schedule is read in UTC, and `0 2` starts the backup at 05:00 the customer’s time.') },
+      { match: '^\\s*0 2 ', why: bi('Расписание плана читается по UTC, и `0 2` запустит копию в 05:00 по времени клиента.', 'A plan’s schedule is read in UTC, and `0 2` starts the backup at 05:00 customer time.') },
       { match: '^\\s*0 5 ', why: bi('Три часа нужно вычесть, а не прибавить, потому что время клиента опережает UTC.', 'Three hours are subtracted, not added, because the customer’s time is ahead of UTC.') },
     ],
     explain: bi('02:00 в поясе UTC+3 соответствует 23:00 по UTC предыдущего дня.', '02:00 in UTC+3 is 23:00 UTC of the previous day.'),
@@ -110,7 +110,7 @@ export const backupPlans: Lesson = {
   title: bi('Планы копирования клиентов и как найти неработающий план', 'Customers’ backup plans and how to find one that does not work'),
   summary: bi(
     'Расписание плана Plan читается по UTC, и время клиента пересчитывают. Статуса у плана нет, поэтому план с неверным расписанием заметен только по двум признакам: он не создаёт BackupJob, а журнал контроллера пишет ошибку разбора расписания. BackupJob с несуществующим классом остаётся с условием `BackupClassNotFound`, а исправляют его пересозданием.',
-    'A Plan’s schedule is read in UTC, and the customer’s time is converted. A plan has no status, so a plan with a wrong schedule gives itself away only by creating no BackupJobs, and in the controller log. A BackupJob with a class that does not exist stays with the condition `BackupClassNotFound`, and it is fixed by recreating it.',
+    'A Plan’s schedule is read in UTC, and the customer’s time is converted. A plan has no status, so a plan with a wrong schedule shows itself in only two ways: it creates no BackupJobs, and the controller log reports a schedule parse error. A BackupJob with a class that does not exist stays with the condition `BackupClassNotFound`, and it is fixed by recreating it.',
   ),
   introduces: [],
   uses: ['cozy.backup-plan', 'cozy.backup-job', 'cozy.backup-class'],
@@ -122,7 +122,7 @@ export const backupPlans: Lesson = {
     text(
       'hook',
       'Nordline заказал ночные копии на 02:00 и через неделю обнаружил, что копии делаются в 05:00, а у его соседа по платформе план не сделал ни одной копии за месяц, хотя никто не видел ошибок. Обе истории касаются планов, за которыми платформенная команда должна следить.',
-      'Nordline ordered nightly backups at 02:00 and a week later found the backups being made at 05:00, while another customer on the platform had a plan that made not a single backup in a month, although nobody saw any errors. Both stories are about plans the platform team has to be able to watch.',
+      'Nordline ordered nightly backups at 02:00 and a week later found the backups being made at 05:00, while another customer on the platform had a plan that made not a single backup in a month, although nobody saw any errors. Both stories are about plans the platform team has to watch.',
       'hook',
     ),
     text(
@@ -135,12 +135,12 @@ export const backupPlans: Lesson = {
     text(
       'keep',
       'План только создаёт BackupJob и никогда не удаляет старые копии: в объекте Plan 1.8.0 нет поля срока хранения, у него есть только `applicationRef`, `backupClassName` и `schedule`. Историю копий ограничивает сама стратегия, и делают это не все. Стратегия CloudNativePG хранит архив Postgres 30\u00a0дней (`retentionPolicy: "30d"`), а стратегии Velero хранят копии машин и дисков 720 часов (`ttl: 720h`). У остальных стратегий класса `cozy-default`, в том числе у Redis, RabbitMQ и etcd, срока хранения нет, и с каждым ночным запуском общий бакет копий растёт без предела. Поэтому платформенная команда сама следит за заполнением бакета, удаляет устаревшие объекты Backup и задаёт для бакета правило жизненного цикла S3, как советует документация 1.8.',
-      'A plan only creates BackupJobs and never deletes old backups: the 1.8.0 Plan object has no retention field, only `applicationRef`, `backupClassName` and `schedule`. The history of backups is bounded by the strategy itself, and not every strategy does it. The CNPG strategy keeps the Postgres archive for 30 days (`retentionPolicy: "30d"`), and the Velero strategies keep machine and disk backups for 720 hours (`ttl: 720h`). The other strategies of the class `cozy-default`, Redis, RabbitMQ and etcd among them, have no retention, and a nightly plan grows the shared backup bucket without limit. So the platform team itself watches how full the bucket is, deletes outdated Backup objects and sets an S3 lifecycle rule on the bucket, as the 1.8 documentation advises.',
+      'A plan only creates BackupJobs and never deletes old backups: the 1.8.0 Plan object has no retention field, only `applicationRef`, `backupClassName` and `schedule`. The history of backups is bounded by the strategy itself, and not every strategy does it. The CloudNativePG strategy keeps the Postgres archive for 30 days (`retentionPolicy: "30d"`), and the Velero strategies keep machine and disk backups for 720 hours (`ttl: 720h`). The other strategies of the class `cozy-default`, Redis, RabbitMQ and etcd among them, have no retention, and a nightly plan grows the shared backup bucket without limit. So the platform team itself watches how full the bucket is, deletes outdated Backup objects and sets an S3 lifecycle rule on the bucket, as the 1.8 documentation advises.',
     ),
     text(
       'bad-cron',
       'Статуса у плана нет даже тогда, когда он работает, поэтому неверное расписание ничем себя не выдаёт. План с часом 25 API-сервер принял, условий и событий у него не появилось, и только журнал `backup-controller` каждые несколько секунд писал «could not parse cron». Для платформенной команды такой план выдаёт себя только тем, что не создаёт BackupJob. Поэтому планы проверяют по времени последнего созданного ими BackupJob, а не по статусу:',
-      'A plan has no status even when it works, so a wrong schedule gives itself away in no way. The API server accepted a plan with an hour of 25, no conditions or events appeared on it, and only the `backup-controller` log wrote “could not parse cron” every few seconds. For the platform team such a plan has one sign: it creates no BackupJobs. So plans are checked by the time of the last BackupJob they created, not by status:',
+      'A plan has no status even when it works, so nothing in the plan gives a wrong schedule away. The API server accepted a plan with an hour of 25, no conditions or events appeared on it, and only the `backup-controller` log wrote “could not parse cron” every few seconds. For the platform team such a plan has one sign: it creates no BackupJobs. So plans are checked by the time of the last BackupJob they created, not by status:',
     ),
     figure('bad-cron-out', BAD),
     quiz('check-bad-cron', 'cozy.q.c2-plan-bad-cron'),

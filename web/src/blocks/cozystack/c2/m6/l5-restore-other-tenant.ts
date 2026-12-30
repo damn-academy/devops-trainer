@@ -20,11 +20,11 @@ import { OPS } from '../sources-ops';
 export const OTHER_TENANT_QUIZ: QuizItem[] = [
   mcq(
     'cozy.q.c2-other-sibling',
-    bi('Администратор Nordline создаёт в своём пространстве имён RestoreJob машины `legacy` с `options.targetNamespace: tenant-vellum-orders`, пространством имён соседнего клиента. Что произойдёт?', 'Nordline’s administrator creates in his namespace a RestoreJob of the machine `legacy` with `options.targetNamespace: tenant-vellum-orders`, a neighbouring customer’s namespace. What happens?'),
+    bi('Администратор Nordline создаёт в своём пространстве имён RestoreJob машины `legacy` с `options.targetNamespace: tenant-vellum-orders`, пространством имён соседнего клиента. Что произойдёт?', 'Nordline’s administrator creates a RestoreJob for the machine `legacy` in his own namespace, with `options.targetNamespace: tenant-vellum-orders`, a neighboring customer’s namespace. What happens?'),
     options(
-      [bi('Отказ с сообщением, что восстановление между тенантами запрещено', 'A refusal saying that a restore across tenants is not allowed'), bi('Стратегия Velero пускает копию только в пространства имён того же тенанта и его потомков, потому что сам Velero работает с правами всего кластера.', 'The Velero strategy lets a backup only into namespaces of the same tenant and its descendants, because Velero itself runs with cluster-wide rights.')],
-      [bi('Машина появится у соседа', 'The machine appears at the neighbour’s'), bi('Так и было бы без проверки, поэтому стратегия её делает.', 'That is what would happen without the check, so the strategy makes it.')],
-      [bi('Отказ API-сервера, потому что у администратора нет прав в чужом тенанте', 'An API server refusal, because the administrator has no rights in the other tenant'), bi('RestoreJob создаётся в его собственном пространстве имён, и API-сервер его принимает. Отказ присылает стратегия, и он виден в статусе RestoreJob.', 'The RestoreJob is created in his own namespace, and the API server accepts it. The refusal comes from the strategy, in the status.')],
+      [bi('Отказ с сообщением, что восстановление между тенантами запрещено', 'A refusal saying that a restore across tenants is not allowed'), bi('Стратегия Velero пускает копию только в пространства имён того же тенанта и его потомков, потому что сам Velero работает с правами всего кластера.', 'The Velero strategy lets a backup into namespaces of the same tenant and its descendants only, because Velero itself runs with cluster-wide permissions.')],
+      [bi('Машина появится у соседа', 'The machine appears at the neighbor’s'), bi('Так и было бы без проверки, поэтому стратегия её делает.', 'That is what would happen without the check, which is why the strategy runs it.')],
+      [bi('Отказ API-сервера, потому что у администратора нет прав в чужом тенанте', 'An API server refusal, because the administrator has no permissions in the other tenant'), bi('RestoreJob создаётся в его собственном пространстве имён, и API-сервер его принимает. Отказ присылает стратегия, и он виден в статусе RestoreJob.', 'The RestoreJob is created in his own namespace, and the API server accepts it. The refusal comes from the strategy and shows in the RestoreJob status.')],
     ),
     ['cozy.tenant-restore-boundary'],
   ),
@@ -32,9 +32,9 @@ export const OTHER_TENANT_QUIZ: QuizItem[] = [
     'cozy.q.c2-other-copy',
     bi('Машина `legacy` восстановлена из копии в `tenant-vellum-nordline-dev` рядом с работающим оригиналом. Что верно о восстановленной машине?', 'The machine `legacy` is restored from a backup into `tenant-vellum-nordline-dev` next to the running original. What is true about the restored machine?'),
     options(
-      [bi('У неё новый адрес, и она занимает квоту `dev`', 'It has a new address and takes the quota of `dev`'), bi('На платформе Cozystack 1.8.0 восстановленная машина получила другой IP, а квота дочернего тенанта показала её поды, процессор и память.', 'On Cozystack 1.8.0 the restored machine got a different IP, and the child tenant’s quota showed its pods, CPU and memory.')],
+      [bi('У неё новый адрес, и она занимает квоту `dev`', 'It has a new address and counts against the quota of `dev`'), bi('На платформе Cozystack 1.8.0 восстановленная машина получила другой IP, а квота дочернего тенанта показала её поды, процессор и память.', 'On Cozystack 1.8.0 the restored machine got a different IP, and the child tenant’s quota showed its pods, CPU and memory.')],
       [bi('Она получила адрес оригинала, а оригинал остановлен', 'It got the original’s address, and the original was stopped'), bi('Оригинал продолжил работать, а у восстановленной машины свой адрес.', 'The original kept running, and the restored machine has its own address.')],
-      [bi('Она занимает квоту родительского тенанта', 'It takes the parent tenant’s quota'), bi('Восстановленная машина находится в пространстве имён `dev` и считается в его квоте.', 'The restored machine is in the namespace of `dev` and counts against its quota.')],
+      [bi('Она занимает квоту родительского тенанта', 'It counts against the parent tenant’s quota'), bi('Восстановленная машина находится в пространстве имён `dev` и считается в его квоте.', 'The restored machine is in the namespace of `dev` and counts against its quota.')],
     ),
     ['cozy.tenant-restore-boundary', 'cozy.velero'],
   ),
@@ -96,25 +96,25 @@ export const restoreOtherTenant: Lesson = {
     text(
       'hook',
       'Администратор Nordline просит копию старой машины `legacy` в тенанте `dev`, чтобы проверить на ней обновление, не трогая работающую. Заодно он спрашивает, нельзя ли отдать такую же копию соседней команде «Заказы». Ответ на оба вопроса даёт [[cozy.tenant-restore-boundary|граница тенанта]], которую соблюдает стратегия Velero. В выводах ниже тенант «Веллума» называется `c2rec`, а тенант Nordline — `acme`, поэтому пространство имён Nordline там называется `tenant-c2rec-acme`, его тенант `dev` — `tenant-c2rec-acme-dev`, а «Заказы» — `tenant-c2rec-orders`.',
-      'Nordline’s administrator asks for a copy of the old machine `legacy` in the tenant `dev`, to test an upgrade on it without touching the running one. He also asks whether the same copy could be given to the neighbouring Orders team. Both questions are answered by the [[cozy.tenant-restore-boundary|tenant boundary]] that the Velero strategy keeps. In the outputs below Vellum’s tenant is called `c2rec` and Nordline’s `acme`, so Nordline’s namespace there is called `tenant-c2rec-acme`, its tenant `dev` is `tenant-c2rec-acme-dev`, and Orders is `tenant-c2rec-orders`.',
+      'Nordline’s administrator asks for a copy of the old machine `legacy` in the tenant `dev`, to test an upgrade on it without touching the running one. He also asks whether the same copy could be given to the neighboring Orders team. Both questions are answered by the [[cozy.tenant-restore-boundary|tenant boundary]] that the Velero strategy keeps. In the outputs below Vellum’s tenant is called `c2rec` and Nordline’s `acme`, so Nordline’s namespace there is called `tenant-c2rec-acme`, its tenant `dev` is `tenant-c2rec-acme-dev`, and Orders is `tenant-c2rec-orders`.',
       'hook',
     ),
     text(
       'dev',
       'Копию машины восстанавливают в другое пространство имён полем `options.targetNamespace` RestoreJob. На платформе Cozystack 1.8.0 копия `legacy` в `dev` была готова меньше чем через минуту и запустилась рядом с работающим оригиналом. У неё свой IP, а квота дочернего тенанта показала её под, процессор и память, поэтому место под копию должно быть в квоте `dev`:',
-      'A machine’s backup is restored into another namespace with the RestoreJob field `options.targetNamespace`. On Cozystack 1.8.0 the copy of `legacy` in `dev` was ready in under a minute and started next to the running original. It has its own IP, and the child tenant’s quota showed its pod, CPU and memory, so the room for the copy has to be in the quota of `dev`:',
+      'A machine’s backup is restored into another namespace with the RestoreJob field `options.targetNamespace`. On Cozystack 1.8.0 the copy of `legacy` in `dev` was ready in under a minute and started next to the running original. It has its own IP, and the child tenant’s quota showed its pod, CPU and memory, so the quota of `dev` must have room for the copy:',
     ),
     figure('dev-out', DEV),
     quiz('check-dev', 'cozy.q.c2-other-copy'),
     text(
       'twin',
       'Восстановленная машина становится двойником оригинала. У неё тот же диск, а значит, те же учётные записи, ключи SSH, пароли к внешним базам и задания по расписанию, и работать она начинает сразу после восстановления. Она может писать в те же очереди и базы и отправлять те же письма, что и оригинал. Поэтому клиенту заранее говорят, что машина в `dev` работает с теми же учётными данными. Если она не должна касаться внешних систем, её останавливают сразу после восстановления, задав восстановленному VMInstance `runStrategy: Halted`, и запускают снова только после того, как клиент поменял в ней то, что делает её двойником.',
-      'The restored machine is a twin of the original. It has the same disk, and so the same accounts, SSH keys, passwords to external databases and scheduled jobs, and it starts working right after the restore. It can write into the same queues and databases and send the same emails as the original. So the customer is told in advance that the machine in `dev` runs with the same credentials. If it must not touch external systems, it is stopped right after the restore by setting `runStrategy: Halted` on the restored VMInstance, and started again only after the customer has changed in it whatever makes it a twin.',
+      'The restored machine is a twin of the original. It has the same disk, and so the same accounts, SSH keys, passwords for external databases and scheduled jobs, and it starts working right after the restore. It can write into the same queues and databases and send the same emails as the original. So the customer is told in advance that the machine in `dev` runs with the same credentials. If it must not touch external systems, it is stopped right after the restore by setting `runStrategy: Halted` on the restored VMInstance, and started again only after the customer has changed in it whatever makes it a twin.',
     ),
     text(
       'sibling',
       'Сам Velero восстанавливает объекты с правами всего кластера, поэтому стратегия проверяет, что целевое пространство имён принадлежит тому же тенанту или его потомку. Соседний тенант этой проверки не проходит, как и родительский или системный, и RestoreJob завершается отказом, хотя API-сервер его принял:',
-      'Velero itself restores objects with cluster-wide rights, so the strategy checks that the target namespace belongs to the same tenant or to a descendant of it. A sibling tenant fails this check, as does a parent or a system namespace, and the RestoreJob fails, although the API server accepted it:',
+      'Velero itself restores objects with cluster-wide permissions, so the strategy checks that the target namespace belongs to the same tenant or to a descendant of it. A sibling tenant fails this check, as does a parent or a system namespace, and the RestoreJob fails, although the API server accepted it:',
     ),
     figure('sibling-out', SIB),
     quiz('check-sibling', 'cozy.q.c2-other-sibling'),
@@ -125,7 +125,7 @@ export const restoreOtherTenant: Lesson = {
     ),
     summary(
       'Копию машины восстанавливают в пространство имён дочернего тенанта полем `options.targetNamespace`, и она работает рядом с оригиналом, с новым адресом и в квоте дочернего тенанта. Стратегия Velero отказывает в восстановлении в соседний, родительский или системный тенант, потому что сам Velero работает с правами всего кластера. В то же пространство имён под другим именем копию не восстановить, а переименование работает только для VMInstance.',
-      'A machine’s backup is restored into a child tenant’s namespace with the field `options.targetNamespace`, and it runs next to the original, with a new address and in the child tenant’s quota. The Velero strategy refuses a restore into a sibling, parent or system namespace, because Velero itself runs with cluster-wide rights. A backup cannot be restored into the same namespace under another name, and renaming works only for VMInstance.',
+      'A machine’s backup is restored into a child tenant’s namespace with the field `options.targetNamespace`, and it runs next to the original, with a new address and in the child tenant’s quota. The Velero strategy refuses a restore into a sibling, parent or system namespace, because Velero itself runs with cluster-wide permissions. A backup cannot be restored into the same namespace under another name, and renaming works only for VMInstance.',
     ),
   ],
 };
