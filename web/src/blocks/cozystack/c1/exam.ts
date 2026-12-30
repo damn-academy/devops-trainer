@@ -178,7 +178,7 @@ export const vmTask = (id: string, disk: string, vm: string): ExamTask => {
     ['cozy.vmdisk', 'cozy.vminstance', 'cozy.storage-class-local-replicated'],
     [
       goal('disk', bi(`Диск \`${disk}\` в классе \`replicated\` наполнен и готов.`, `Disk \`${disk}\` in the \`replicated\` class is filled and ready.`), (c) => ok(d(c)) && ((d(c)?.spec.storageClass as string | undefined) || 'replicated') === 'replicated', [
-        { if: (c) => d(c)?.spec.storageClass === 'local', say: bi('Диск в классе `local` лежит на одном узле, и машина не сможет уйти с него живой миграцией.', 'A disk in the `local` class sits on one node, and the machine cannot leave it by live migration.') },
+        { if: (c) => d(c)?.spec.storageClass === 'local', say: bi('Диск в классе `local` не наполнится: для диска заказывается том в режиме ReadWriteMany, а этот класс такой том не выдаёт, поэтому машина не запустится.', 'A disk in the `local` class will not fill: a disk asks for a ReadWriteMany volume, and this class does not provide one, so the machine will not start.') },
       ]),
       goal('vm', bi(`Машина \`${vm}\` с типом \`u1.small\` и диском \`${disk}\` готова и работает.`, `Machine \`${vm}\` with the \`u1.small\` type and the \`${disk}\` disk is ready and running.`), (c) => {
         const a = m(c);

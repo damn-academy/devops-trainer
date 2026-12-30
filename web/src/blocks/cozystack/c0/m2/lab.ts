@@ -20,7 +20,7 @@ export const LAB_INSPECT_QUIZ: QuizItem[] = [
     ),
     options(
       [bi('`replicated`: копии тома лежат на нескольких узлах', '`replicated`: copies of the volume sit on several nodes'), bi('Копия на другом узле позволяет запустить машину там с теми же данными.', 'A copy on another node lets the machine start there with the same data.')],
-      [bi('`local`: том лежит на диске того узла, где работает машина', '`local`: the volume sits on the disk of the node where the machine runs'), bi('Том класса `local` остаётся на одном узле, и, когда узел выключен, данные машины недоступны.', 'A `local` volume stays on one node, and when that node is off, the machine’s data is unavailable.')],
+      [bi('`local`: том лежит на диске того узла, где работает машина', '`local`: the volume sits on the disk of the node where the machine runs'), bi('Том `local` лежит на одном узле и не выдаётся в режиме ReadWriteMany, нужном диску машины, поэтому машина не запустится.', 'A `local` volume sits on one node and is not provided in the ReadWriteMany mode a machine’s disk needs, so the machine will not start.')],
       [bi('Любой: Kubernetes сам скопирует диск на другой узел при выключении', 'Either: Kubernetes copies the disk to another node itself on shutdown'), bi('Kubernetes не копирует данные томов. Копии тома хранит хранилище, и только для томов класса `replicated`.', 'Kubernetes does not copy volume data. Storage keeps the copies, and only for `replicated` volumes.')],
     ),
     ['cozy.storage-class-local-replicated'],

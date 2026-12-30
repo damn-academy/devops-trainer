@@ -122,7 +122,7 @@ const vmTask = (id: string, disk: string, vm: string): ExamTask => {
     ['cozy.vmdisk', 'cozy.vminstance', 'cozy.storage-class-local-replicated'],
     [
       goal('disk', bi(`Диск VMDisk \`${disk}\` в классе \`replicated\` наполнен и готов (Ready).`, `The \`${disk}\` VMDisk in the \`replicated\` class is filled and Ready.`), (c) => ok(d(c)) && diskClass(c) === 'replicated', [
-        { if: (c) => !!d(c) && diskClass(c) === 'local', say: bi('Диск создан в классе `local`: такой том лежит на одном узле, и машина не сможет уйти с этого узла живой миграцией. Поле `storageClass` менять нельзя, поэтому диск придётся создать заново.', 'The disk was created in the `local` class: such a volume sits on one node, and the machine cannot leave that node by live migration. The `storageClass` field cannot be changed, so the disk has to be created again.') },
+        { if: (c) => !!d(c) && diskClass(c) === 'local', say: bi('Диск создан в классе `local`: для диска заказывается том в режиме ReadWriteMany, а этот класс такой том не выдаёт, поэтому диск не наполнится и машина не запустится. Поле `storageClass` менять нельзя, поэтому диск придётся создать заново.', 'The disk was created in the `local` class: a disk asks for a ReadWriteMany volume, and this class does not provide one, so the disk will not fill and the machine will not start. The `storageClass` field cannot be changed, so the disk has to be created again.') },
       ]),
       goal('vm', bi(`Машина VMInstance \`${vm}\` с типом \`u1.small\` и диском \`${disk}\` готова (Ready) и работает.`, `The \`${vm}\` VMInstance with the \`u1.small\` type and the \`${disk}\` disk is Ready and running.`), (c) => {
         const a = m(c);
@@ -352,11 +352,11 @@ const EXAM_QUIZ: QuizItem[] = [
   // module 5: virtual machines
   mcq(
     'cozy.q.exam-vm-class',
-    bi('Диск машины по ошибке заказали в классе `local`, и при обслуживании узла машина не переезжает. Как это исправить?', 'A machine’s disk was ordered in the `local` class by mistake, and the machine does not move during node maintenance. How do you fix it?'),
+    bi('Диск машины по ошибке заказали в классе `local`, и машина так и не запустилась: заявка тома осталась в Pending. Как это исправить?', 'A machine’s disk was ordered in the `local` class by mistake, and the machine never started: the volume claim stayed Pending. How do you fix it?'),
     options(
-      [bi('Заказать новый диск в классе `replicated`, например копией старого, и пересоздать машину с ним', 'Order a new `replicated` disk, for example a copy of the old one, and recreate the machine'), bi('Класс у созданного диска не меняется, а CDI может наполнить новый диск копией другого диска.', 'The class of an existing disk cannot be changed, and CDI can fill a new disk with a copy of another disk.')],
+      [bi('Заказать новый диск в классе `replicated` из того же образа и пересоздать машину с ним', 'Order a new `replicated` disk from the same image and recreate the machine with it'), bi('Класс у созданного диска не меняется, а класс `replicated` выдаёт том ReadWriteMany.', 'The class of an existing disk cannot be changed, and `replicated` provides a ReadWriteMany volume.')],
       [bi('Поменять в VMDisk поле `storageClass` на `replicated`', 'Change the `storageClass` field of the VMDisk to `replicated`'), bi('Класс хранения задаётся при создании диска, и потом его не меняют.', 'The storage class is set when the disk is created and is not changed afterwards.')],
-      [bi('Включить в VMInstance живую миграцию, чтобы машина переехала сама', 'Turn on live migration in the VMInstance so the machine moves by itself'), bi('Платформа уже задаёт машинам стратегию `LiveMigrateIfPossible`. Мешает том, который лежит на одном узле.', 'The platform already gives machines the `LiveMigrateIfPossible` strategy. What stands in the way is a volume that sits on one node.')],
+      [bi('Включить в VMInstance живую миграцию, чтобы машина переехала сама', 'Turn on live migration in the VMInstance so the machine moves by itself'), bi('Миграция переносит работающую машину, а эта не запустилась. Мешает том: класс `local` не выдаёт ReadWriteMany.', 'Migration moves a running machine, and this one never started. The volume is the problem: `local` does not provide ReadWriteMany.')],
     ),
     ['cozy.vmdisk', 'cozy.storage-class-local-replicated'],
   ),
