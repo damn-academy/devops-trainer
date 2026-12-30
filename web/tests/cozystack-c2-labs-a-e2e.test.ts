@@ -218,7 +218,8 @@ lab('c2.onboard-team', async (h) => {
   expect((await h.run('kubectl get postgreses -n tenant-vellum-nordline')).out).toContain('cannot list resource "postgreses"');
   await h.reach(l, 'contractor');
   h.as('kc:tomas');
-  expect((await h.run('kubectl get postgreses -n tenant-vellum-analytics')).out).toContain('No resources found');
+  // On the course platform the database reports of module 3 is listed; what matters is that tomas may list (C2 walk).
+  expect((await h.run('kubectl get postgreses -n tenant-vellum-analytics')).out).toMatch(/No resources found|^NAME\s+READY/m);
   h.as('platform-admin');
   await groups('tomas', []);
   await h.until('tomas without groups', async () => (await h.facts()).identities?.find((i) => i.username === 'tomas')?.groups.length === 0, 60_000);
