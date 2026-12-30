@@ -202,7 +202,7 @@ export const drainVmsLab: CozyLab = {
       minutes: '0–8',
       body: [
         bi(
-          'Посмотрите, где работают машины, командой `kubectl get vmi -A -o wide`: `vm-instance-web` Nordline и `vm-instance-jobs` команды «Заказы» на узле `' + NODE + '`. Перенесите машину `jobs` вручную, для этого создайте в `' + ORDERS + '` объект `VirtualMachineInstanceMigration` с `spec.vmiName: vm-instance-jobs`. Клиенты такой объект создать не могут, это действие платформенной команды. Когда миграция дойдёт до Succeeded, покажите, откуда и куда переехала машина, командой `' + WHERE + '`.',
+          'Посмотрите, где работают машины, командой `kubectl get vmi -A -o wide`: `vm-instance-web` Nordline и `vm-instance-jobs` команды «Заказы» на узле `' + NODE + '`. Перенесите машину `jobs` вручную: для этого создайте в `' + ORDERS + '` объект `VirtualMachineInstanceMigration` с `spec.vmiName: vm-instance-jobs`. Клиенты такой объект создать не могут, потому что это действие платформенной команды. Когда миграция дойдёт до Succeeded, покажите, откуда и куда переехала машина, командой `' + WHERE + '`.',
           'See where the machines run with `kubectl get vmi -A -o wide`: Nordline’s `vm-instance-web` and the Orders team’s `vm-instance-jobs` are on the node `' + NODE + '`. Move the machine `jobs` by hand: create a `VirtualMachineInstanceMigration` object with `spec.vmiName: vm-instance-jobs` in `' + ORDERS + '`. Customers cannot create such an object; it is the platform team’s action. When the migration reaches Succeeded, show where the machine moved from and to with `' + WHERE + '`.',
         ),
       ],
@@ -268,7 +268,7 @@ export const drainVmsLab: CozyLab = {
           why: (f) => {
             const m = nordlineMemory(f.c), free = freeMemory(f.c);
             if (m <= quotaNumber('memory', NORDLINE_QUOTA.memory) || webMoved(f.c) || free === undefined || free >= WEB_POD) return undefined;
-            return bi(`В квоте Nordline теперь ${gib(m)}\u00a0ГиБ памяти, из них свободно ${gib(free)}\u00a0ГиБ, а поду назначения машины web нужно около ${gib(WEB_POD)}\u00a0ГиБ.`, `Nordline’s quota now has ${gib(m)}Gi of memory, ${gib(free)}Gi of it free, while the target pod of web needs about ${gib(WEB_POD)}Gi.`);
+            return bi(`В квоте Nordline теперь ${gib(m)}\u00a0ГиБ памяти, из них свободно ${gib(free)}\u00a0ГиБ, а поду назначения машины web нужно около ${gib(WEB_POD)}\u00a0ГиБ.`, `Nordline’s quota now has ${gib(m)}\u00a0GiB of memory, ${gib(free)}\u00a0GiB of it free, while the target pod of web needs about ${gib(WEB_POD)}\u00a0GiB.`);
           },
         },
         {
@@ -279,7 +279,13 @@ export const drainVmsLab: CozyLab = {
             && !(f.c.vms ?? []).some((v) => v.node === NODE),
           why: (f) => {
             const r = restarted(f.c);
-            return r.length ? bi(`Машина ${r.join(', ')} перезапустилась: её под virt-launcher удалили или вытеснили в обход проверки вытеснения (например, \`kubectl drain --disable-eviction\`), и KubeVirt не перенёс её, а остановил. Нажмите «Начать с чистой платформы», чтобы пройти шаг заново.`, `The machine ${r.join(', ')} restarted: its virt-launcher pod was deleted or evicted around the webhook (for example with \`kubectl drain --disable-eviction\`), so KubeVirt stopped it instead of moving it. Press “Start from a clean platform” to take the step again.`) : undefined;
+            if (!r.length) return undefined;
+            const many = r.length > 1;
+            return bi(many
+              ? `Машины ${r.join(', ')} перезапустились: их поды virt-launcher удалили или вытеснили в обход проверки вытеснения (например, \`kubectl drain --disable-eviction\`), и KubeVirt не перенёс машины, а остановил. Нажмите «Начать с чистой платформы», чтобы пройти шаг заново.`
+              : `Машина ${r[0]} перезапустилась: её под virt-launcher удалили или вытеснили в обход проверки вытеснения (например, \`kubectl drain --disable-eviction\`), и KubeVirt не перенёс её, а остановил. Нажмите «Начать с чистой платформы», чтобы пройти шаг заново.`, many
+              ? `The machines ${r.join(', ')} restarted: their virt-launcher pods were deleted or evicted around the webhook (for example with \`kubectl drain --disable-eviction\`), so KubeVirt stopped them instead of moving them. Press “Start from a clean platform” to take the step again.`
+              : `The machine ${r[0]} restarted: its virt-launcher pod was deleted or evicted around the webhook (for example with \`kubectl drain --disable-eviction\`), so KubeVirt stopped it instead of moving it. Press “Start from a clean platform” to take the step again.`);
           },
         },
       ],

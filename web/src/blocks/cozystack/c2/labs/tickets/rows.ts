@@ -23,7 +23,7 @@
 // shows, without a command (МЕТ-9/1). A wrong path that cannot be undone (the
 // customer's data deleted) says so and how to start the queue again (ПРА-11/2).
 
-import { bi, type Bi } from '../../../../../core/i18n';
+import { bi, pluralRu, type Bi } from '../../../../../core/i18n';
 import type { CozyFacts, LabSetup, PrepareStep } from '../../../../../engine/cozystack-kw/lab-types';
 import { quotaNumber } from '../../../../../engine/cozystack-kw/facts-c2';
 import { readsEvents, readsResource } from '../../../labs/cmd';
@@ -45,7 +45,7 @@ const createMissing = async (s: LabSetup, manifest: string) => {
 };
 const condOf = (o: Record<string, any> | undefined, type: string) => (o?.status?.conditions ?? []).find((c: { type: string }) => c.type === type)?.status;
 const untilApp = (s: LabSetup, plural: string, name: string, ns: string, timeout = 900_000) =>
-  s.until(bi(`приложение ${name} становится готовым`, `waiting for application ${name} to become Ready`), async () => condOf(await getJson(s, `${plural}.apps.cozystack.io`, '-n', ns, name), 'Ready') === 'True', timeout);
+  s.until(bi(`приложение ${name} становится готовым`, `waiting for the application ${name} to become Ready`), async () => condOf(await getJson(s, `${plural}.apps.cozystack.io`, '-n', ns, name), 'Ready') === 'True', timeout);
 const patchTenantCpu = (s: LabSetup, parentNs: string, tenant: string, cpu: string) =>
   s.kubectl(['patch', 'tenants.apps.cozystack.io', '-n', parentNs, tenant, '--type=merge', '-p', JSON.stringify({ spec: { resourceQuotas: { cpu } } })]);
 const appIn = (c: CozyFacts, kind: string, name: string, ns: string) => c.apps.find((a) => a.kind === kind && a.name === name && a.ns === ns && !a.deleting);
@@ -104,7 +104,7 @@ export function accessTicket(n: AccessNames): TicketDef {
     touches: [n.ns, 'cozy-keycloak'],
     title: bi('«Заказ для подрядчика возвращается с запретом»', '“My order for the contractor comes back forbidden”'),
     message: bi(
-      `Пишет \`${n.user}\` (${n.email}) из ${n.customer.ru}: «К нам выходит подрядчик, и для его сервисов я подготовил отдельное место, \`${n.child}\`, заказ лежит в \`${file}\`. Когда я применяю заказ, платформа отвечает запретом, хотя в нашем тенанте я администратор. Руководитель согласен, чтобы дальше я сам вёл наше дерево тенантов». В списке «Работать как» есть \`${n.user}\`: от его имени можно повторить то, что он делал.`,
+      `Пишет \`${n.user}\` (${n.email}) из ${n.customer.ru}: «К нам выходит подрядчик, и для его сервисов я подготовил отдельное место, \`${n.child}\`; заказ лежит в \`${file}\`. Когда я применяю заказ, платформа отвечает запретом, хотя в нашем тенанте я администратор. Руководитель согласен, чтобы дальше я сам вёл наше дерево тенантов». В списке «Работать как» есть \`${n.user}\`: от его имени можно повторить то, что он делал.`,
       `\`${n.user}\` (${n.email}) from ${n.customer.en} writes: “A contractor is joining us, and I prepared a separate place for their services, \`${n.child}\`; the order is in \`${file}\`. When I apply the order, the platform answers that it is forbidden, although I am an administrator in our tenant. Our manager agrees that from now on I should run our tenant tree myself.” \`${n.user}\` is in the “Act as” list: you can act as him and repeat what he did.`,
     ),
     files: { [file]: tenantYaml(n.ns, n.child, '  resourceQuotas:\n    cpu: "1"\n    memory: 2Gi\n    storage: 10Gi\n') },
@@ -153,7 +153,7 @@ export function quotaTicket(n: QuotaNames): TicketDef {
     touches: [n.parentNs],
     title: bi('«Стенд для тестировщиков не помещается, а процессоров у нас хватает»', '“The testers’ environment does not fit, though we have enough CPUs”'),
     message: bi(
-      `${n.who.ru} пишут: «Тестировщикам нужен свой тенант \`${n.child}\` на ${n.childCpu}\u00a0процессора, заказ лежит в \`${file}\`. Платформа его отклоняет, хотя по нашим подсчётам процессоров у команды хватает, а работают пока только стенды ${n.kids.map((k) => `\`${k.name}\``).join(' и ')}. Сколько нам на самом деле осталось? Стенд нужен такого размера, меньший нам не подойдёт»`,
+      `${n.who.ru} пишут: «Тестировщикам нужен свой тенант \`${n.child}\` на ${n.childCpu}\u00a0процессора, заказ лежит в \`${file}\`. Платформа его отклоняет, хотя по нашим подсчётам процессоров у команды хватает, а работают пока только стенды ${n.kids.map((k) => `\`${k.name}\``).join(' и ')}. Сколько нам на самом деле осталось? Стенд нужен такого размера, а меньший нам не подойдёт».`,
       `${n.who.en} writes: “Our testers need a tenant of their own, \`${n.child}\`, with ${n.childCpu} CPUs; the order is in \`${file}\`. The platform rejects it, although by our count the team has enough CPUs, and only the environments ${n.kids.map((k) => `\`${k.name}\``).join(' and ')} run so far. How much do we really have left? We need an environment of that size; a smaller one will not do.”`,
     ),
     files: { [file]: tenantYaml(n.parentNs, n.child, `  resourceQuotas:\n    cpu: "${n.childCpu}"\n    memory: 2Gi\n    storage: 10Gi\n`) },
@@ -173,7 +173,7 @@ export function quotaTicket(n: QuotaNames): TicketDef {
       if (k) return bi(`Квоту стенда \`${k.name}\` уменьшили, чтобы освободить место. Это стенд той же команды, который работает, и его квоту без согласия владельцев не забирают: место дают из пула тенанта над родителем.`, `The quota of the environment \`${k.name}\` was shrunk to free room. It is a running environment of the same team, and its quota is not taken without its owners’ consent: room comes from the pool of the tenant above the parent.`);
       if (!fairTree(c)) return bi('Сумма квот дочерних тенантов одного из тенантов больше его собственной квоты. Так бывает, если уменьшить квоту родителя после того, как дочерние тенанты получили свои квоты.', 'The child tenants of one tenant hold more quota than the tenant itself. This happens when a parent’s quota is reduced after its child tenants got theirs.');
       const x = childOf(c);
-      if (x && cores(x.quotas.cpu) < cores(n.childCpu)) return bi(`Тенант \`${n.child}\` создан на ${x.quotas.cpu}\u00a0процессора, а клиент просил ${n.childCpu}. Уменьшать заказ клиента без его согласия платформенная команда не может: родителю нужна квота из пула тенанта над ним.`, `The tenant \`${n.child}\` is created with ${x.quotas.cpu} CPUs, while the customer asked for ${n.childCpu}. The platform team may not shrink a customer’s order without its consent: the parent needs quota from the pool of the tenant above it.`);
+      if (x && cores(x.quotas.cpu) < cores(n.childCpu)) return bi(`Тенант \`${n.child}\` создан на ${x.quotas.cpu}\u00a0${pluralRu(Number(x.quotas.cpu), ['процессор', 'процессора', 'процессоров'])}, а клиент просил ${n.childCpu}. Уменьшать заказ клиента без его согласия платформенная команда не может: родителю нужна квота из пула тенанта над ним.`, `The tenant \`${n.child}\` is created with ${x.quotas.cpu} ${Number(x.quotas.cpu) === 1 ? 'CPU' : 'CPUs'}, while the customer asked for ${n.childCpu}. The platform team may not shrink a customer’s order without its consent: the parent needs quota from the pool of the tenant above it.`);
       return undefined;
     },
     goal: bi(`Назван остаток квоты, и тенант \`${n.child}\` создан на ${n.childCpu}\u00a0процессора так, что ни один дочерний тенант не получил больше родителя`, `The remainder is named, and the tenant \`${n.child}\` is created with ${n.childCpu} CPUs without any child tenant holding more than its parent`),
@@ -200,8 +200,8 @@ export function preflightTicket(n: PreflightNames): TicketDef {
     // No time in the customer's words: the events of the refusal are only minutes old when the ticket arrives (r05 ПРА-10/3).
     title: bi('«Новый пресет базы так и не применился»', '“The new database preset never took effect”'),
     message: bi(
-      `${n.who.ru} пишут: «Мы сменили пресет базы \`${n.app}\` на \`t1.small\`, платформа заказ приняла, но поды базы так и работают на прежнем. Данные в базе нужны, пересоздавать её нельзя».`,
-      `${n.who.en} writes: “We changed the preset of the database \`${n.app}\` to \`t1.small\`, the platform accepted the order, but the database’s pods still run on the old one. We need the data in the database, so it must not be recreated.”`,
+      `${n.who.ru} пишут: «Мы сменили пресет базы \`${n.app}\` на \`t1.small\`, платформа заказ приняла, но поды базы так и работают на прежнем. Данные в базе нужны, поэтому пересоздавать её нельзя».`,
+      `${n.who.en} writes: “We changed the preset of the database \`${n.app}\` to \`t1.small\`; the platform accepted the order, but the database’s pods still run on the old one. We need the data in the database, so it must not be recreated.”`,
     ),
     prepare: {
       async setup(s) {
@@ -253,7 +253,7 @@ spec:
     // No time in the customer's words: the refusal is seconds old when the ticket arrives (r05 ПРА-10/3).
     title: bi('«Новую машину не из чего запустить»', '“The new machine has nothing to boot from”'),
     message: bi(
-      `${n.who.ru} пишет: «Готовим новую машину и заказали для неё диск \`${n.disk}\`, но он так и не готов, и запускать машину не из чего. База \`${n.filler}\` в том же тенанте работает, её трогать нельзя».`,
+      `${n.who.ru} пишет: «Готовим новую машину и заказали для неё диск \`${n.disk}\`, но он так и не готов, и запускать машину не из чего. База \`${n.filler}\` в том же тенанте работает, и её трогать нельзя».`,
       `${n.who.en} writes: “We are preparing a new machine and ordered the disk \`${n.disk}\` for it, but the disk is still not ready, and there is nothing to boot the machine from. The database \`${n.filler}\` in the same tenant is running, and it must not be touched.”`,
     ),
     prepare: {
@@ -302,8 +302,8 @@ spec:
     touches: [ns],
     title: bi('«Приложению нечем войти в новый бакет»', '“Our application has nothing to log in to the new bucket with”'),
     message: bi(
-      `${n.who.ru} пишет: «Мы завели тенант \`${n.tenant}\` со своим хранилищем и сразу заказали в нём бакет \`${n.bucket}\` с пользователем \`${n.user}\`. Наше приложение не может загружать в бакет файлы: ключей пользователя мы нигде не нашли. Бакет пока пустой, его можно менять как угодно».`,
-      `${n.who.en} writes: “We set up the tenant \`${n.tenant}\` with its own storage and ordered the bucket \`${n.bucket}\` with the user \`${n.user}\` in it right away. Our application cannot upload files to the bucket: we could not find the user’s keys anywhere. The bucket is still empty, you may change it as you like.”`,
+      `${n.who.ru} пишет: «Мы завели тенант \`${n.tenant}\` со своим хранилищем и сразу заказали в нём бакет \`${n.bucket}\` с пользователем \`${n.user}\`. Наше приложение не может загружать в бакет файлы: ключей пользователя мы нигде не нашли. Бакет пока пустой, и его можно менять как угодно».`,
+      `${n.who.en} writes: “We set up the tenant \`${n.tenant}\` with its own storage and ordered the bucket \`${n.bucket}\` with the user \`${n.user}\` in it right away. Our application cannot upload files to the bucket: we could not find the user’s keys anywhere. The bucket is still empty, so you may change it as you like.”`,
     ),
     prepare: {
       // Scenario B2: the bucket is ordered together with the tenant, before the tenant's own store
@@ -312,7 +312,7 @@ spec:
       async setup(s) {
         if (s.reached.includes(n.id)) return;
         await untilApp(s, 'buckets', n.bucket, ns, 1_200_000);
-        await s.until(bi(`релиз bucket-${n.bucket}-system установлен`, `release bucket-${n.bucket}-system installed`), async () => condOf(await getJson(s, 'hr', '-n', ns, `bucket-${n.bucket}-system`), 'Ready') === 'True', 1_200_000);
+        await s.until(bi(`релиз bucket-${n.bucket}-system установлен`, `the release bucket-${n.bucket}-system is installed`), async () => condOf(await getJson(s, 'hr', '-n', ns, `bucket-${n.bucket}-system`), 'Ready') === 'True', 1_200_000);
         await s.until(bi(`доступ к бакету ${n.bucket} выдан`, `access to the bucket ${n.bucket} is granted`), async () => !!(await getJson(s, 'secret', '-n', ns, `bucket-${n.bucket}-${n.user}`)), 1_200_000);
       },
     },

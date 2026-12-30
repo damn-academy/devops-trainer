@@ -48,7 +48,7 @@ export function auditTicket(n: AuditNames): TicketDef {
     touches: [ns],
     title: bi('«Аудиторам нужно видеть, кто подключался к базе и кто менял её схему»', '“The auditors need to see who connected to the database and who changed its schema”'),
     message: bi(
-      `${n.who.ru} пишет: «Пришедшим к нам аудиторам нужно, чтобы по базе \`${n.app}\` в тенанте \`${n.tenant}\` было видно, кто к ней подключался, кто менял её таблицы и кто раздавал права. Журналы платформы мы уже читаем, но о самой базе в них ничего такого нет. Включите, пожалуйста, это для \`${n.app}\`, базу при этом пересоздавать нельзя».`,
+      `${n.who.ru} пишет: «Пришедшим к нам аудиторам нужно, чтобы по базе \`${n.app}\` в тенанте \`${n.tenant}\` было видно, кто к ней подключался, кто менял её таблицы и кто раздавал права. Журналы платформы мы уже читаем, но о самой базе в них ничего такого нет. Включите, пожалуйста, это для \`${n.app}\`; базу при этом пересоздавать нельзя».`,
       `${n.who.en} writes: “The auditors who have come to us need to see, for the database \`${n.app}\` in the tenant \`${n.tenant}\`, who connected to it, who changed its tables and who granted permissions. We already read the platform’s logs, but there is nothing like that about the database itself in them. Please turn this on for \`${n.app}\`; the database must not be recreated for it.”`,
     ),
     prepare: { prepare: [tenant(n.tenant), postgres(ns, n.app)] },
@@ -72,7 +72,7 @@ export function preloadTicket(n: PreloadNames): TicketDef {
     touches: [ns],
     title: bi('«После каждого перезапуска база долго работает медленно»', '“After every restart the database is slow for a long time”'),
     message: bi(
-      `${n.who.ru} пишет: «После каждого перезапуска база \`${n.app}\` в тенанте \`${n.tenant}\` полчаса отвечает медленно, пока снова не наберёт в память горячие данные. Наш администратор баз данных хочет, чтобы PostgreSQL при старте сам загружал модуль pg_prewarm и после перезапуска возвращал в память то, что было там до него. Сами мы такое включить не можем, сделайте это, пожалуйста, в заказе».`,
+      `${n.who.ru} пишет: «После каждого перезапуска база \`${n.app}\` в тенанте \`${n.tenant}\` полчаса отвечает медленно, пока снова не наберёт в память горячие данные. Наш администратор баз данных хочет, чтобы PostgreSQL при старте сам загружал модуль pg_prewarm и после перезапуска возвращал в память то, что было там до него. Сами мы такое включить не можем; сделайте это, пожалуйста, в заказе».`,
       `${n.who.en} writes: “After every restart the database \`${n.app}\` in the tenant \`${n.tenant}\` is slow for half an hour, until it gets the hot data back into memory. Our database administrator wants PostgreSQL to load the module pg_prewarm at start-up and, after a restart, bring back into memory what was there before it. We cannot turn this on ourselves; please do it in the order.”`,
     ),
     prepare: { prepare: [tenant(n.tenant), postgres(ns, n.app)] },

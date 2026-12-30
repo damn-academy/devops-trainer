@@ -61,7 +61,7 @@ export const MAINTENANCE_QUIZ: QuizItem[] = [
   ),
   mcq(
     'cozy.q.c2-maint-room',
-    bi('Машине Nordline нужен под virt-launcher на 2316\u00a0МиБ памяти, квота тенанта 4\u00a0ГиБ, занято 3816\u00a0МиБ. Коллега удалил лишний под клиента на 1500\u00a0МиБ. Переедет ли машина?', 'Nordline’s machine needs a 2316 MiB virt-launcher pod, the tenant’s quota is 4 GiB, and 3816 MiB is used. A colleague deleted a spare pod of the customer’s worth 1500 MiB. Will the machine move?'),
+    bi('Машине Nordline нужен под virt-launcher на 2316\u00a0МиБ памяти, квота тенанта 4\u00a0ГиБ, занято 3816\u00a0МиБ. Коллега удалил лишний под клиента на 1500\u00a0МиБ. Переедет ли машина?', 'Nordline’s machine needs a 2316 MiB virt-launcher pod, the tenant’s quota is 4 GiB, and 3816 MiB is used. A colleague deleted a spare 1500 MiB pod of the customer’s. Will the machine move?'),
     options(
       [bi('Не переедет, потому что под назначения просит столько же, сколько исходный, и вместе им нужно 4632\u00a0МиБ', 'No: the target pod requests as much as the source pod, and together they need 4632 MiB'), bi('Во время миграции оба пода существуют одновременно, поэтому в квоте должно быть свободно столько, сколько занимает весь под машины. На платформе Cozystack 1.8.0 машина переехала только после того, как квоту увеличили до 6\u00a0ГиБ.', 'During a migration both pods exist at once, so the quota must have as much free as the machine’s whole pod takes. On Cozystack 1.8.0 the machine moved only after the quota was raised to 6 GiB.')],
       [bi('Переедет, потому что освободилось 1500\u00a0МиБ и этого места в квоте хватает поду назначения', 'Yes: 1500\u00a0MiB was freed, and that is enough room in the quota for the target pod'), bi('После удаления занято 2316\u00a0МиБ, свободно около 1780\u00a0МиБ, а поду назначения нужно 2316\u00a0МиБ.', 'After the deletion 2316 MiB is used and about 1780 MiB is free, while the target pod needs 2316 MiB.')],
@@ -148,7 +148,7 @@ export const nodeMaintenance: Lesson = {
     text(
       'hook',
       'Администратор платформы сообщает, что узлу `srv2` нужна замена памяти, и просит освободить его к вечеру. На узле работают машины Nordline и команды «Заказы». Узел выключает и чинит сам администратор платформы (этому учит следующий курс линейки, «Администратор платформы»), а дело оператора платформы — увести с узла нагрузку клиентов так, чтобы машины по возможности не останавливались, а о тех, что остановятся, клиенты знали заранее.',
-      'The platform administrator reports that the node `srv2` needs a memory replacement and asks for it to be freed by the evening. Machines of Nordline and of the Orders team run on the node. The platform administrator powers the node off and repairs it (the next course of the line, Platform Administrator, teaches that), while the platform operator’s job is to move the customers’ load off the node so that the machines keep running where possible, and the customers know in advance about those that will stop.',
+      'The platform administrator reports that the node `srv2` needs a memory replacement and asks for it to be freed by the evening. Machines of Nordline and of the Orders team run on the node. The platform administrator powers the node off and repairs it (the next course of the line, “Platform Administrator,” teaches that), while the platform operator’s job is to move the customers’ load off the node so that the machines keep running where possible, and the customers know in advance about those that will stop.',
       'hook',
     ),
     text(
