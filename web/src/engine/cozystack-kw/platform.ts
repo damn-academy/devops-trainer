@@ -37,6 +37,7 @@ import { platformWorkloads } from './platform-pods';
 import { lazyCrds, splitCrds, type LazyCrds } from './crd-families';
 import { realmIdentities } from './keycloak';
 import { ensureGuardrail } from './platform-components';
+import { seedDefaultImages } from './vm/images';
 
 export const API_IP = '10.96.100.100';
 const PKI = '/etc/cozy/pki';
@@ -338,6 +339,8 @@ export async function bootCozystack(o: BootOptions): Promise<CozystackTab> {
   if (o.restore && Object.hasOwn(o.restore.parts, 'e4-service-accounts')) await saState.load(o.restore.parts['e4-service-accounts']);
   await ensureGuardrail(kubectl, log);
   const extensions = startExtensions({ client, kubectl, log, stepMs: o.stepMs });
+  // The C0 and C1 image collection, in place before any lab prepares (vm/images.ts).
+  if (!o.restore) { await seedDefaultImages(client).catch((e) => log(`vm-images: ${String(e)}`)); mark('image collection seeded'); }
   // The platform release's manifest: the chart's Packages and PackageSources as the bundle has them rendered.
   if (bundle.packages) seedInventory('cozy-system/cozystack-platform', platformManifest(bundle.packages));
   // cozystack-operator: a fresh tab writes the healthy platform at once, then the operator works on events.

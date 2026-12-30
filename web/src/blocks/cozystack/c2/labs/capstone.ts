@@ -31,7 +31,7 @@ import type { CozyFacts, CozyLab, CozyStepFacts, PrepareStep } from '../../../..
 import type { WorkshopWidget } from '../../../../engine/workshop/types';
 import { SYSTEM_BUCKET } from '../../c1/labs/backup-orders';
 import { DRAIN_NODE, VELLUM_FOR_EXAM, alpineCollection, alpineDisk, askedFor, cirrosDisk, machineOnNode, migratedOff, poolRefusal, upgraded } from './exam-tasks';
-import { VDI_FILE } from './catalog';
+import { VDI_FILE, withoutBootCollection } from './catalog';
 import { filled, submit, type FieldSpec } from './field';
 import { cores, groupsOf, realmUser, tenantYaml } from './tickets/kit';
 import { quotaNumber } from '../../../../engine/cozystack-kw/facts-c2';
@@ -201,6 +201,8 @@ export const capstoneLab: CozyLab = {
   ],
   files: { 'vdi.yaml': VDI_FILE },
   async setup(s) {
+    // The warehouse's image goal wants a collection of one image: the boot's sixteen go first.
+    await withoutBootCollection(s);
     await untilAppReady(s, 'postgreses', 'ledger', LOGISTICS, 600_000);
     if (!s.reached.includes('moved')) await machineOnNode(s, LOGISTICS, VM, 'u1.medium');
   },

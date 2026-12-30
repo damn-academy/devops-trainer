@@ -21,7 +21,7 @@
 // collection enabled without a list (sixteen images, 320Gi).
 
 import { bi, pluralRu } from '../../../../core/i18n';
-import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
+import type { CozyFacts, CozyLab, LabSetup } from '../../../../engine/cozystack-kw/lab-types';
 import { answered, choice, type ChoiceOption } from '../../c1/labs/common';
 import { kubectlTyped, readsResource } from '../../labs/cmd';
 import { NORDLINE, TREE, createIfMissing, isReady, json, patch } from './b-common';
@@ -137,6 +137,20 @@ const collectionDone = (c: CozyFacts) => {
   const list = images(c);
   return enabled(c) && !!p?.ownedByPlatform && vdiImages(c).length === 1 && list.length === 1 && list[0].image === IMAGE && list[0].phase === 'Succeeded';
 };
+
+/**
+ * A C2 lab that starts without the image collection: the boot seeds the C0 and C1
+ * collection of sixteen images on every fresh platform (vm/images.ts), so while
+ * the collection is not enabled its volumes are deleted. Once the learner has
+ * enabled it, nothing is touched.
+ */
+export async function withoutBootCollection(p: LabSetup): Promise<void> {
+  const platform = await json(p, 'package', PLATFORM_PKG);
+  const on: string[] = platform?.spec?.components?.platform?.values?.bundles?.enabledPackages ?? [];
+  if (on.includes(VDI_PKG)) return;
+  await p.kubectl(['delete', 'datavolumes.cdi.kubevirt.io', '-n', 'cozy-public', '--all', '--wait=false']);
+  await p.kubectl(['delete', 'pvc', '-n', 'cozy-public', '--all', '--wait=false']);
+}
 
 export const catalogLab: CozyLab = {
   id: ID,
