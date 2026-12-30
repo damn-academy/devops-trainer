@@ -48,7 +48,7 @@ export function resetFields(): void { answers.clear(); save(); }
 
 const UI = {
   right: bi('Верно.', 'Right.'),
-  wrong: bi('Не совсем.', 'Not quite.'),
+  wrong: bi('Ответ не подходит. Перечитайте подсказку шага и попробуйте ещё раз.', 'That answer does not fit. Reread the step’s hint and try again.'),
   check: bi('Проверить', 'Check'),
   empty: bi('Впишите ответ и нажмите «Проверить».', 'Type the answer and press “Check”.'),
 };

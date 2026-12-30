@@ -233,7 +233,7 @@ registerEmulator('keycloak-pods', ({ client, log, stepMs }) => {
 });
 
 /**
- * The starting state of the lab «a package that holds the platform»
+ * The starting state of the lab «a package that keeps the platform from starting»
  * (C2-DESIGN, lab c2.stuck-package; golden 06): the platform signs people in
  * through Keycloak (authentication.oidc.enabled in the platform Package, so
  * the platform chart adds the Packages cozystack.keycloak and

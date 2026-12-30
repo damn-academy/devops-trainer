@@ -1,4 +1,4 @@
-// Module 1, the lab lesson «Пакет, который держит платформу» (lab
+// Module 1, the lab lesson «Пакет, который не даёт платформе запуститься» (lab
 // c2.stuck-package, built by the lab agent on the C2 engine): a platform with
 // OIDC on whose keycloak HelmRelease is not ready because its database got no
 // volume (no default storage class), with keycloak-operator,
@@ -15,7 +15,7 @@ import { BLOCK, VERIFIED, after, lab, S, src, text } from '../shared';
 export const labStuckPackage: Lesson = {
   id: `${BLOCK}.lab-stuck-package`,
   block: BLOCK,
-  title: bi('Лабораторная работа «Пакет, который держит платформу»', 'Lab: the package that holds the platform'),
+  title: bi('Лабораторная работа «Пакет, который не даёт платформе запуститься»', 'Lab: the package that keeps the platform from starting'),
   summary: bi(
     'На платформе с включённым входом через Keycloak консоль не открывается, а каталог пуст. Вы находите корневой HelmRelease цепочки, причину в событиях его пространства имён, устраняете её и дожидаетесь, пока все пакеты и HelmRelease станут готовы.',
     'On a platform with sign-in through Keycloak on, the console does not open and the catalog is empty. You find the root HelmRelease of the chain and the cause in the events of its namespace, fix it and wait until every package and HelmRelease is ready.',
