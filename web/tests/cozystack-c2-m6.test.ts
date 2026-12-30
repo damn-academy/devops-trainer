@@ -31,7 +31,7 @@ it('uses the story customer Nordline, not ACME, in its own prose', () => {
 
 it('quotes the recorded refusals verbatim', () => {
   const all = JSON.stringify(M6_LESSONS) + JSON.stringify(M6_QUIZ);
-  expect(all).toContain('target namespace \\"tenant-c2rec-orders\\" is not within tenant \\"tenant-c2rec-acme\\"; a cross-tenant restore is not allowed');
+  expect(all).toContain('target namespace \\"tenant-vellum-orders\\" is not within tenant \\"tenant-vellum-nordline\\"; a cross-tenant restore is not allowed');
   expect(all).toContain('BackupClass \\"default\\" not found; the platform may still be bootstrapping');
   expect(all).toContain('backupClassName is immutable');
   expect(all).toContain('end of range (25) above maximum (23): 25');

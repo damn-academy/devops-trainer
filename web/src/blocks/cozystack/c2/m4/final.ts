@@ -128,7 +128,7 @@ export const m4Final: Lesson = {
     moduleQuiz(4, M4_FINAL_QUIZ.map((q) => q.id)),
     text(
       'transfer',
-      'Прежде чем идти дальше, посмотрите на доступ своей платформы. Кто состоит в группах `super-admin` и нужен ли им этот уровень? Есть ли RoleBinding, вписанные руками мимо групп? Собирается ли журнал аудита туда, где его можно найти? В следующем модуле вы решите, что видят в каталоге клиенты, которым выдали доступ.',
+      'Прежде чем идти дальше, посмотрите на доступ своей платформы. Кто состоит в группах `super-admin` и нужен ли им этот уровень? Есть ли RoleBinding, вписанные вручную мимо групп? Собирается ли журнал аудита туда, где его можно найти? В следующем модуле вы решите, что видят в каталоге клиенты, которым выдали доступ.',
       'Before you go on, look at the access of your own platform. Who is in the `super-admin` groups, and do they need that level? Are there RoleBindings written by hand, bypassing the groups? Is the audit log collected where it can be found? In the next module you will decide what the customers you granted access see in the catalog.',
       'review',
     ),

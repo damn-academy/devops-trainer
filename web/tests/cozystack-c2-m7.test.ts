@@ -74,8 +74,10 @@ describe('the alert storm model', () => {
     expect(render(RULES.TargetDown.description, { job: 'kubelet', namespace: 'kube-system', service: 'kubelet' }, 100 / 6)).toContain('16.67% of the kubelet/kubelet targets');
   });
 
-  it('has twenty-one node alerts and ties srv3 to the address the OVN alerts name', () => {
-    expect(STORM.filter((a) => a.cause === 'node')).toHaveLength(21);
+  it('has thirteen node alerts and ties srv3 to the address the OVN alerts name', () => {
+    expect(STORM.filter((a) => a.cause === 'node')).toHaveLength(13);
+    // The member still reports through exec, so the node's kubelet answers and no TargetDown fires (v03-04 ФАК-1/m7-1).
+    expect(STORM.some((a) => a.rule === 'TargetDown')).toBe(false);
     expect(STORM.filter((a) => a.cause === 'package')).toHaveLength(7);
     expect(STORM.filter((a) => a.cause === 'namespace')).toHaveLength(2);
     expect(NODES.find((n) => n.name === 'srv3')!.ip).toBe('10.0.0.13');
@@ -122,7 +124,7 @@ describe('the alert storm model', () => {
     const t = solved();
     t.action.a10 = 'escalate';
     expect(actionsRight(t)).toBe(false);
-    expect(goal('actions').why!(facts(t))!.ru).toMatch(/чинит сам оператор платформы/);
+    expect(goal('actions').why!(facts(t))!.ru).toMatch(/оператор платформы чинит сам/);
   });
 
   it('needs at least one escalation for the node', () => {

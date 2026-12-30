@@ -8,11 +8,11 @@ import type { Lesson, QuizItem } from '../../../../core/types';
 import { BLOCK, VERIFIED, finalTitle, mcq, moduleQuiz, options, src, text } from '../shared';
 import { OPS } from '../sources-ops';
 
-/** stand-c2-2026-12-24/04: the pool's HelmRelease after the pool was raised first (the pool lines and the end of the message left out, …). */
-const AHEAD = `$ sleep 45; kubectl get kubernetesnodes -n tenant-c2rec-kube front-workers; kubectl get hr -n tenant-c2rec-kube kubernetes-nodes-front-workers 2>/dev/null || kubectl get hr -n tenant-c2rec-kube | grep -i worker
+/** stand-c2-2026-12-24/04: the pool's HelmRelease after the pool was raised first (the pool lines and the end of the message left out, …); names replaced with the course's: tenant-c2rec-kube → tenant-vellum-nordline. */
+const AHEAD = `$ sleep 45; kubectl get kubernetesnodes -n tenant-vellum-nordline front-workers; kubectl get hr -n tenant-vellum-nordline kubernetes-nodes-front-workers 2>/dev/null || kubectl get hr -n tenant-vellum-nordline | grep -i worker
 …
 NAME                             AGE     READY   STATUS
-kubernetes-nodes-front-workers   7m59s   False   Helm upgrade failed for release tenant-c2rec-kube/kubernetes-nodes-front-workers with chart kubernetes-nodes@0.0.0+56441c085b4a: execution error at (kubernetes-nodes/templates/nodegroup.yaml:28:4): kubernetes-nodes: pool version "v1.35" is ahead of parent cluster "kubernetes-front" version "v1.34.9" — a worker kubelet may not run ahead of the apiserver. …`;
+kubernetes-nodes-front-workers   7m59s   False   Helm upgrade failed for release tenant-vellum-nordline/kubernetes-nodes-front-workers with chart kubernetes-nodes@0.0.0+56441c085b4a: execution error at (kubernetes-nodes/templates/nodegroup.yaml:28:4): kubernetes-nodes: pool version "v1.35" is ahead of parent cluster "kubernetes-front" version "v1.34.9" — a worker kubelet may not run ahead of the apiserver. …`;
 
 export const M9_FINAL_QUIZ: QuizItem[] = [
   {
@@ -36,7 +36,7 @@ spec:
   },
   mcq(
     'cozy.q.c2-m9f-ahead',
-    bi(`Коллега прислал этот вывод после того, как начал обновление кластера Nordline. Вывод снят на платформе Cozystack 1.8.0, где тенант «Веллума» назывался \`c2rec\`, а кластер клиента находился в дочернем тенанте \`kube\`, поэтому пространство имён называется \`tenant-c2rec-kube\`. Что делать дальше?\n\n\`\`\`\n${AHEAD}\n\`\`\``, `A colleague sent this output after starting the upgrade of Nordline’s cluster. It was taken on Cozystack 1.8.0, where Vellum’s tenant was called \`c2rec\` and the customer’s cluster sat in its child tenant \`kube\`, so the namespace is called \`tenant-c2rec-kube\`. What next?\n\n\`\`\`\n${AHEAD}\n\`\`\``),
+    bi(`Коллега прислал этот вывод после того, как начал обновление кластера Nordline. Что делать дальше?\n\n\`\`\`\n${AHEAD}\n\`\`\``, `A colleague sent this output after starting the upgrade of Nordline’s cluster. What next?\n\n\`\`\`\n${AHEAD}\n\`\`\``),
     options(
       [bi('Вернуть группе `v1.34`, обновить кластер до `v1.35`, затем снова сменить версию группы', 'Set the node group back to `v1.34`, upgrade the cluster to `v1.35`, then raise the node group again'), bi('Группа не может обгонять control plane, а тот ещё на `v1.34.9`. Узлы не тронуты, поэтому достаточно соблюсти порядок и обновить сначала кластер, а потом группу.', 'A node group cannot lead its control plane, which is still on `v1.34.9`. The nodes are untouched, so it is enough to keep the order: the cluster first, then the node group.')],
       [bi('Удалить HelmRelease группы, чтобы он пересоздался', 'Delete the node group’s HelmRelease so that it is recreated'), bi('Пересозданный HelmRelease упадёт на той же проверке, потому что версии остались прежними.', 'A recreated HelmRelease fails on the same check, because the versions are unchanged.')],

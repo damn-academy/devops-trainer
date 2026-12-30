@@ -19,6 +19,14 @@
 // A Package is Ready when the operator has created its HelmReleases
 // (internal/operator/package_reconciler.go:434), not when they are installed.
 // The gateway-api-crds break is snapshot 1: its chart source was not yet there.
+// Keycloak's variant depends on cozystack.networking and cozystack.postgres-operator
+// (packages/core/platform/sources/keycloak.yaml:14–16), and the postgres-operator
+// variant on networking, prometheus-operator-crds and cert-manager
+// (sources/postgres-operator.yaml:14–17); the package operator lists the
+// components of those packages in the dependsOn of the keycloak HelmRelease
+// (package_reconciler.go:599–652), so Keycloak installs after the CloudNativePG
+// operator (v03-04 recheck, m1-2/3). cilium-networkpolicy and
+// prometheus-operator-crds are not drawn.
 
 import { h } from '../../../../../core/dom';
 import { bi, t, type Bi } from '../../../../../core/i18n';
@@ -40,7 +48,8 @@ export const NODES: Spec[] = [
   { id: 'cilium', ns: 'cozy-cilium', name: 'cilium', deps: ['gateway'] },
   { id: 'kubeovn', ns: 'cozy-kubeovn', name: 'kubeovn', deps: ['cilium'] },
   { id: 'certmgr', ns: 'cozy-cert-manager', name: 'cert-manager-crds', deps: ['cilium'] },
-  { id: 'keycloak', ns: 'cozy-keycloak', name: 'keycloak', deps: ['cilium'], oidc: true },
+  { id: 'pgop', ns: 'cozy-postgres-operator', name: 'postgres-operator', deps: ['cilium', 'kubeovn', 'certmgr'] },
+  { id: 'keycloak', ns: 'cozy-keycloak', name: 'keycloak', deps: ['cilium', 'kubeovn', 'pgop'], oidc: true },
   { id: 'kcop', ns: 'cozy-keycloak', name: 'keycloak-operator', deps: ['keycloak'], oidc: true },
   { id: 'adcrd', ns: 'cozy-system', name: 'application-definition-crd', deps: ['cilium', 'kubeovn', 'certmgr', 'keycloak', 'kcop'] },
   { id: 'controller', ns: 'cozy-system', name: 'cozystack-controller', deps: ['adcrd', 'cilium', 'kubeovn', 'certmgr', 'keycloak', 'kcop'] },
@@ -84,9 +93,11 @@ function waveCaption(ids: string[], oidc: boolean): Bi {
   const k = ids.join(',');
   if (k === 'gateway') return cap('Первым ставится HelmRelease `gateway-api-crds`, потому что его список `dependsOn` пуст и ждать ему некого. Как только он стал Ready, Flux проверяет тех, кто его ждал.', 'The first to install is `gateway-api-crds`: its `dependsOn` list is empty, so it waits for nobody. As soon as it is Ready, Flux checks the HelmReleases that were waiting for it.');
   if (k === 'cilium') return cap('Cilium ждал только `gateway-api-crds` и теперь ставится. За ним стоит почти вся платформа, потому что без сети подов не запустится ни один компонент.', 'Cilium waited only for `gateway-api-crds` and now installs. Almost the whole platform waits behind it, because no component starts without the pod network.');
-  if (ids.includes('kubeovn')) return oidc && ids.includes('keycloak')
-    ? cap('Kube-OVN, cert-manager и Keycloak ждали только Cilium и ставятся одновременно. База Keycloak получила том от класса хранения по умолчанию, поэтому Keycloak запустился.', 'Kube-OVN, cert-manager and Keycloak waited only for Cilium and install at the same time. Keycloak’s database got a volume from the default storage class, so Keycloak started.')
+  if (ids.includes('kubeovn')) return oidc
+    ? cap('Kube-OVN и cert-manager ждали только Cilium и ставятся одновременно. Keycloak ждёт ещё оператор CloudNativePG, а тот ждёт сеть и cert-manager.', 'Kube-OVN and cert-manager waited only for Cilium and install at the same time. Keycloak also waits for the CloudNativePG operator, which waits for the network and cert-manager.')
     : cap('Kube-OVN и cert-manager ждали только Cilium и ставятся одновременно. Keycloak в этом варианте нет, поэтому движку больше ждать некого.', 'Kube-OVN and cert-manager waited only for Cilium and install at the same time. This variant has no Keycloak, so the engine waits for nobody else.');
+  if (k === 'pgop') return cap('Оператор CloudNativePG ждал сеть и cert-manager и теперь ставится. Его ждёт Keycloak, потому что база Keycloak — кластер CloudNativePG, и без оператора её некому создать.', 'The CloudNativePG operator waited for the network and cert-manager and now installs. Keycloak waits for it, because Keycloak’s database is a CloudNativePG cluster, and without the operator nobody creates it.');
+  if (k === 'pgop,adcrd') return cap('Оператор CloudNativePG и HelmRelease `application-definition-crd` ждали сеть и cert-manager и ставятся одновременно. Движок в этом варианте оператора CloudNativePG не ждёт, а `application-definition-crd` ставит CRD видов приложений.', 'The CloudNativePG operator and `application-definition-crd` waited for the network and cert-manager and install at the same time. In this variant the engine does not wait for the CloudNativePG operator, and `application-definition-crd` installs the CRDs of the application kinds.');
   if (k === 'keycloak') return cap('Keycloak поставился, потому что база получила том, поды запустились и HelmRelease стал Ready. Теперь Flux проверяет всех, кто ждал Keycloak.', 'Keycloak installed: its database got a volume, the pods started, and the HelmRelease became Ready. Now Flux checks every HelmRelease that was waiting for Keycloak.');
   if (k === 'kcop') return cap('Оператор Keycloak ждал сам Keycloak и теперь ставится. Последняя запись в списке `dependsOn` компонентов движка стала готовой.', 'The Keycloak operator waited for Keycloak itself and now installs. The last entry of the engine components’ `dependsOn` lists is ready.');
   if (k === 'adcrd') return cap('HelmRelease `application-definition-crd` ставит CRD видов приложений. Он ждал сеть, cert-manager и, при включённом входе через Keycloak, оба HelmRelease Keycloak.', '`application-definition-crd` installs the CRDs of the application kinds. It waited for the network, cert-manager and, with sign-in through Keycloak on, both Keycloak HelmReleases.');
@@ -148,7 +159,7 @@ export function chainRun(p: Params, broken: Set<string>): Frame<ChainState>[] {
     if (root && w.ready.includes(root) && nodes[root].st === 'fail') {
       const others = w.got;
       push(`fall-${root}`, root === 'keycloak'
-        ? cap(`${others.length ? 'Kube-OVN и cert-manager поставились, а' : 'А'} Keycloak не поставился. Его база просит том без класса хранения, класса по умолчанию нет, том не создаётся, и HelmRelease \`keycloak\` завершается ошибкой о собственных ресурсах.`, `${others.length ? 'Kube-OVN and cert-manager installed, but' : 'But'} Keycloak did not. Its database asks for a volume without a storage class, there is no default class, the volume is not created, and the \`keycloak\` HelmRelease fails with an error about its own resources.`)
+        ? cap(`${others.length ? 'Остальные костяшки этой волны поставились, а' : 'Оператор CloudNativePG готов, а'} Keycloak не поставился. Его база просит том без класса хранения, класса по умолчанию нет, том не создаётся, и HelmRelease \`keycloak\` завершается ошибкой о собственных ресурсах.`, `${others.length ? 'The other dominoes of this wave installed, but' : 'The CloudNativePG operator is ready, but'} Keycloak did not. Its database asks for a volume without a storage class, there is no default class, the volume is not created, and the \`keycloak\` HelmRelease fails with an error about its own resources.`)
         : cap('HelmRelease `gateway-api-crds` не может получить чарт, потому что его источник ExternalArtifact ещё не создан. Сообщение говорит о собственной ошибке этой костяшки, а не о зависимости.', 'The `gateway-api-crds` HelmRelease cannot get its chart: its ExternalArtifact source has not been created yet. The message speaks of this domino’s own trouble, not of a dependency.'), root);
       // Everything behind the dropped domino settles into waiting.
       for (let g2 = 0; g2 < 12 && wave(); g2++);
@@ -188,14 +199,16 @@ function tool(s: ChainState, oidc: boolean, root: string): string {
 const W = 190, H = 66;
 const POS: Record<string, Pt> = {
   gateway: [20, 34], cilium: [235, 34], kubeovn: [450, 34], certmgr: [665, 34],
-  keycloak: [235, 158], kcop: [450, 158],
+  pgop: [20, 158], keycloak: [235, 158], kcop: [450, 158],
   adcrd: [20, 282], controller: [235, 282], api: [450, 282], dashboard: [665, 282],
   rd: [665, 400],
 };
 /** The threads drawn: one per dependency the eye needs (the full lists are in the cards). */
-const THREADS: [string, string][] = [['gateway', 'cilium'], ['cilium', 'kubeovn'], ['cilium', 'certmgr'], ['cilium', 'keycloak'], ['keycloak', 'kcop'], ['kcop', 'adcrd'], ['certmgr', 'adcrd'], ['adcrd', 'controller'], ['controller', 'api'], ['api', 'dashboard'], ['dashboard', 'rd']];
+const THREADS: [string, string][] = [['gateway', 'cilium'], ['cilium', 'kubeovn'], ['cilium', 'certmgr'], ['certmgr', 'pgop'], ['pgop', 'keycloak'], ['keycloak', 'kcop'], ['kcop', 'adcrd'], ['certmgr', 'adcrd'], ['adcrd', 'controller'], ['controller', 'api'], ['api', 'dashboard'], ['dashboard', 'rd']];
 /** Threads that would cross other dominoes go round them (СХЕ-4/3: cert-manager-crds → application-definition-crd ran behind Keycloak). */
-const ROUTES: Record<string, string> = { 'certmgr>adcrd': 'M 760 100 V 134 H 140 V 282' };
+// cert-manager-crds → postgres-operator runs above the middle row, and cert-manager-crds → application-definition-crd
+// goes round the operator on the left.
+const ROUTES: Record<string, string> = { 'certmgr>pgop': 'M 760 100 V 128 H 115 V 158', 'certmgr>adcrd': 'M 760 100 V 140 H 8 V 315 H 20' };
 
 const short = (s: Slot): Bi => {
   if (s.st === 'ready') return bi('Ready', 'Ready');
@@ -337,7 +350,8 @@ export const chainScene: Scene<ChainState> = {
     cilium: card('cilium', bi('HelmRelease `cilium` ставит сеть подов Cilium из пакета `cozystack.networking`. Его ждёт почти каждый HelmRelease платформы, поэтому, пока он не готов, сообщение `dependency \'cozy-cilium/cilium\' is not ready` стоит у десятков релизов.', 'The Cilium pod network from the `cozystack.networking` package. Almost every HelmRelease of the platform waits for it, so while it is not ready the message `dependency \'cozy-cilium/cilium\' is not ready` sits on dozens of releases.')),
     kubeovn: card('kubeovn', bi('HelmRelease `kubeovn` ставит Kube-OVN, вторую половину сети `kubeovn-cilium`, и ждёт Cilium.', '`kubeovn` installs Kube-OVN, the second half of the `kubeovn-cilium` network, and waits for Cilium.')),
     certmgr: card('certmgr', bi('Пакет `cozystack.cert-manager` ставится тремя HelmRelease: первый ставит CRD, второй — сам cert-manager, третий — его издателей сертификатов (Issuer). Движок ждёт все три.', 'The first of the three HelmReleases of the `cozystack.cert-manager` package: the CRDs, then cert-manager itself and its issuers. The engine waits for all three.')),
-    keycloak: card('keycloak', bi('HelmRelease `keycloak` ставит Keycloak из пакета `cozystack.keycloak`. База данных Keycloak — кластер CloudNativePG `keycloak-db`, которому нужен том. Пока базы нет, поды Keycloak перезапускаются, и HelmRelease завершается ошибкой о собственных ресурсах.', 'Keycloak from the `cozystack.keycloak` package. Its database is the CloudNativePG cluster `keycloak-db`, which needs a volume. While there is no database the Keycloak pods restart, and the HelmRelease fails with an error about its own resources.')),
+    pgop: card('pgop', bi('HelmRelease `postgres-operator` ставит оператор CloudNativePG из пакета `cozystack.postgres-operator`. Пакет зависит от сети, CRD Prometheus и cert-manager, а его ждёт Keycloak, потому что база Keycloak — кластер CloudNativePG.', '`postgres-operator` installs the CloudNativePG operator from the `cozystack.postgres-operator` package. The package depends on the network, the Prometheus CRDs and cert-manager, and Keycloak waits for it, because Keycloak’s database is a CloudNativePG cluster.')),
+    keycloak: card('keycloak', bi('HelmRelease `keycloak` ставит Keycloak из пакета `cozystack.keycloak`, который зависит от сети и от оператора CloudNativePG. База данных Keycloak — кластер CloudNativePG `keycloak-db`, которому нужен том. Пока базы нет, поды Keycloak перезапускаются, и HelmRelease завершается ошибкой о собственных ресурсах.', '`keycloak` installs Keycloak from the `cozystack.keycloak` package, which depends on the network and the CloudNativePG operator. Its database is the CloudNativePG cluster `keycloak-db`, which needs a volume. While there is no database the Keycloak pods restart, and the HelmRelease fails with an error about its own resources.')),
     kcop: card('kcop', bi('HelmRelease `keycloak-operator` ставит оператор EDP Keycloak, который заводит группы и пользователей Keycloak по объектам Kubernetes. Этот HelmRelease ждёт сам Keycloak.', 'The EDP Keycloak operator, which creates Keycloak groups and users from Kubernetes objects. It waits for Keycloak itself.')),
     adcrd: card('adcrd', bi('HelmRelease `application-definition-crd` ставит CRD видов приложений каталога. При включённом входе через Keycloak в его `dependsOn` восемь записей: Cilium и его сетевые политики, Kube-OVN, три HelmRelease cert-manager и два HelmRelease Keycloak.', 'The CRDs of the catalog’s application kinds. With sign-in through Keycloak on, its `dependsOn` has eight entries: Cilium and its network policies, Kube-OVN, the three cert-manager HelmReleases and the two Keycloak ones.')),
     controller: card('controller', bi('`cozystack-controller`, контроллер платформы: он считает пулы квот тенантов, следит за состоянием приложений и ведёт другие служебные объекты платформы. Он ждёт CRD видов приложений.', '`cozystack-controller`, the platform’s controller: it computes tenants’ quota pools, watches the state of applications and manages other service objects of the platform. It waits for the CRDs of the application kinds.')),

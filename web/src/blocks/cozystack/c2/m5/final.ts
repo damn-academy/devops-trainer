@@ -54,7 +54,7 @@ spec:
       { id: 'find', text: bi('Найти заказы командой `kubectl get natses.apps.cozystack.io -A`', 'Find the orders with `kubectl get natses.apps.cozystack.io -A`') },
       { id: 'agree', text: bi('Договориться с владельцами, чтобы они перенесли данные и удалили заказы', 'Ask the owners to move their data and delete the orders') },
       { id: 'disable', text: bi('Внести `cozystack.nats-application` в `bundles.disabledPackages`', 'Add `cozystack.nats-application` to `bundles.disabledPackages`') },
-      { id: 'delete', text: bi('Удалить объект Package руками', 'Delete the Package object by hand') },
+      { id: 'delete', text: bi('Удалить объект Package вручную', 'Delete the Package object by hand') },
       { id: 'check', text: bi('Проверить, что вида NATS нет в `apps.cozystack.io`', 'Check that the kind NATS is gone from `apps.cozystack.io`') },
     ],
     explain: bi('Пакет в `disabledPackages` не даёт релизу платформы создать его снова, а удаление Package убирает вид. Заказы, оставшиеся к этому моменту, продолжат работать без доступа клиента.', 'The package in `disabledPackages` keeps the platform release from creating it again, and deleting the Package removes the kind. Orders left by then keep running without the customer’s access.'),
@@ -100,7 +100,7 @@ spec:
   },
   mcq(
     'cozy.q.c2-m5f-images',
-    bi('Зачем платформенная команда создаёт Package `cozystack.vm-default-images` руками до того, как внести его в `enabledPackages`?', 'Why does the platform team create the Package `cozystack.vm-default-images` by hand before adding it to `enabledPackages`?'),
+    bi('Зачем платформенная команда создаёт Package `cozystack.vm-default-images` вручную до того, как внести его в `enabledPackages`?', 'Why does the platform team create the Package `cozystack.vm-default-images` by hand before adding it to `enabledPackages`?'),
     options(
       [bi('Чтобы задать свой список образов, которого пакет платформы не передаёт', 'To set a custom image list, which the platform package cannot pass'), bi('Без этого пакет начнёт загружать все шестнадцать образов, около 320\u00a0ГиБ.', 'Without this the package starts loading all sixteen images, about 320\u00a0GiB.')],
       [bi('Без ручного Package пакет из `enabledPackages` вообще не включится на платформе', 'Without a hand-made Package, a package listed in `enabledPackages` does not switch on at all'), bi('Включится, но со списком по умолчанию.', 'It does switch on, but with the default list.')],
@@ -124,7 +124,7 @@ export const m5Final: Lesson = {
   sections: [
     text(
       'recap',
-      'В этом модуле вы вели каталог «Веллума». Вид приложения приходит в каталог из пакета `*-application`, списки `enabledPackages` и `disabledPackages` решают, какие пакеты создаются, а уже установленный пакет из-за аннотации `keep` уходит, только когда его объект Package удаляют руками, поэтому заказы клиентов закрывают заранее. Размер машин задают типами экземпляров KubeVirt, а размер приложений — пресетами `cozy-lib`, и свой размер добавляют объектом VirtualMachineClusterInstancetype. Свой список образов задают через Package, созданный заранее с метаданными релиза платформы, а объект клиента защищают меткой `platform.cozystack.io/no-delete=true`.',
+      'В этом модуле вы вели каталог «Веллума». Вид приложения приходит в каталог из пакета `*-application`, списки `enabledPackages` и `disabledPackages` решают, какие пакеты создаются, а уже установленный пакет из-за аннотации `keep` уходит, только когда его объект Package удаляют вручную, поэтому заказы клиентов закрывают заранее. Размер машин задают типами экземпляров KubeVirt, а размер приложений — пресетами `cozy-lib`, и свой размер добавляют объектом VirtualMachineClusterInstancetype. Свой список образов задают через Package, созданный заранее с метаданными релиза платформы, а объект клиента защищают меткой `platform.cozystack.io/no-delete=true`.',
       'In this module you ran Vellum’s catalog. An application kind comes into the catalog from a `*-application` package, the lists `enabledPackages` and `disabledPackages` decide which packages are created, and a package already installed leaves, because of the `keep` annotation, only when its Package object is deleted by hand, so customers’ orders are closed beforehand. Machines are measured by KubeVirt instance types, applications by `cozy-lib` presets, and a custom size is added as a VirtualMachineClusterInstancetype object. A custom image list is set through a Package created beforehand with the platform release’s metadata, and a customer’s object is protected with the label `platform.cozystack.io/no-delete=true`.',
       'review',
     ),

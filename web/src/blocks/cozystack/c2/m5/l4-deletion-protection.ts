@@ -26,7 +26,7 @@ export const GUARD_QUIZ: QuizItem[] = [
       { id: 'hr', text: bi('HelmRelease `tenant-root`', 'the HelmRelease `tenant-root`'), correct: true, why: bi('Удаление этого HelmRelease удалило бы корневой тенант со всеми потомками, поэтому он защищён.', 'Deleting this HelmRelease would delete the root tenant with all its descendants, so it is protected.') },
       { id: 'crd', text: bi('CRD `packages.cozystack.io` и `packagesources.cozystack.io`', 'the CRDs `packages.cozystack.io` and `packagesources.cozystack.io`'), correct: true, why: bi('Эти два CRD ставит сам оператор Cozystack, и он же ставит на них метку.', 'The Cozystack operator installs these two CRDs itself and puts the label on them.') },
       { id: 'all-crd', text: bi('все 32\u00a0CRD группы `cozystack.io`', 'all 32\u00a0CRDs of the `cozystack.io` group'), why: bi('На остальных тридцати CRD метки нет: на платформе Cozystack 1.8.0 их было 32, а с меткой два.', 'The other thirty CRDs carry no label: Cozystack 1.8.0 had 32 of them, two with the label.') },
-      { id: 'apps', text: bi('приложения клиентов', 'customers’ applications'), why: bi('Приложения защищают руками, ставя ту же метку на объект приложения.', 'Applications are protected by hand, by putting the same label on the application object.') },
+      { id: 'apps', text: bi('приложения клиентов', 'customers’ applications'), why: bi('Приложения защищают вручную, ставя ту же метку на объект приложения.', 'Applications are protected by hand, by putting the same label on the application object.') },
     ],
     concepts: ['cozy.deletion-guardrail'],
   },
