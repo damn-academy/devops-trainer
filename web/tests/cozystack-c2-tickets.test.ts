@@ -139,7 +139,7 @@ describe('the ten tickets on facts after their goldens', () => {
     // Room taken from a running stand of the team does not either (r05 ПРА-5/1 for the tickets).
     c.tenants = [tenant('tenant-root', 'vellum', '80'), tenant('tenant-vellum', 'orders', '4'), tenant(ORDERS_NS, 'ci', '1'), tenant(ORDERS_NS, 'load', '1'), tenant(ORDERS_NS, 'qa', '2')];
     expect(d.fixed(c, T0)).toBe(false);
-    expect(d.why!(c, T0)?.en).toMatch(/quota of the stand `ci` was shrunk/);
+    expect(d.why!(c, T0)?.en).toMatch(/quota of the environment `ci` was shrunk/);
     // The parent raised within vellum's pool: the tenant of the asked size.
     c.tenants = [tenant('tenant-root', 'vellum', '80'), tenant('tenant-vellum', 'orders', '5'), tenant(ORDERS_NS, 'ci', '2'), tenant(ORDERS_NS, 'load', '1'), tenant(ORDERS_NS, 'qa', '2')];
     expect(d.fixed(c, T0)).toBe(true);
