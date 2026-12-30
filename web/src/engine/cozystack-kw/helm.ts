@@ -660,8 +660,7 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
       // whose policy says hook-succeeded are deleted, their pods with them.
       // kstatus wait (helm-controller runs Helm actions with wait): after the manifests are applied and
       // before the post hooks run, every applied object that has a Ready condition must report True.
-      // Here: the CloudNativePG Cluster, the CDI DataVolume and the KubeVirt VirtualMachine, the kinds whose
-      // emulators write Ready. A Cluster counts as ready once its instances run with its current resources:
+      // Here: the CloudNativePG Cluster and the KubeVirt VirtualMachine, the kinds whose emulators write Ready. A Cluster counts as ready once its instances run with its current resources:
       // during a rolling update CloudNativePG reports the cluster as upgrading, so the post-upgrade hooks of
       // transcript 10 met the grown instances (collation-repair-start refused after the rollout).
       /** The instances of a CloudNativePG Cluster all run, Ready, with the Cluster's current resources. */
@@ -675,10 +674,14 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
         const live = pods.filter((p) => !p.metadata.deletionTimestamp && (p.status?.conditions ?? []).some((x: Obj) => x.type === 'Ready' && x.status === 'True'));
         return live.length >= (c.spec?.instances ?? 1) && live.every((p) => matches(p.spec?.containers?.[0]?.resources));
       };
+      // A DataVolume does not hold the release: on the stand a VMDisk in the class `local`, whose
+      // claim LINSTOR never provisions and whose DataVolume shows no phase, reported READY True nine
+      // minutes after the order (stand-c2-2026-12-30/12-vm-local-disk.txt). Its release is therefore
+      // installed at once, and a disk deleted while its import waits is uninstalled at once too.
       const waitReady = async () => {
-        const plural: Record<string, string> = { Cluster: 'clusters', DataVolume: 'datavolumes', VirtualMachine: 'virtualmachines' };
+        const plural: Record<string, string> = { Cluster: 'clusters', VirtualMachine: 'virtualmachines' };
         const waitFor = main.map((d) => ({ apiVersion: /^apiVersion:\s*(\S+)/m.exec(d)?.[1] ?? '', kind: /^kind:\s*(\S+)/m.exec(d)?.[1] ?? '', name: metadataField(d, 'name') ?? '' }))
-          .filter((o) => (o.kind === 'Cluster' && o.apiVersion.startsWith('postgresql.cnpg.io')) || (o.kind === 'DataVolume' && o.apiVersion.startsWith('cdi.kubevirt.io')) || (o.kind === 'VirtualMachine' && o.apiVersion.startsWith('kubevirt.io')));
+          .filter((o) => (o.kind === 'Cluster' && o.apiVersion.startsWith('postgresql.cnpg.io')) || (o.kind === 'VirtualMachine' && o.apiVersion.startsWith('kubevirt.io')));
         const deadline = Date.now() + durationMs(timeout);
         for (const o of waitFor) {
           for (;;) {
