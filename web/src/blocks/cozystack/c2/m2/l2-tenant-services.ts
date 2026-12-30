@@ -30,7 +30,7 @@ export const SERVICES_QUIZ: QuizItem[] = [
     'cozy.q.c2-svc-cost',
     bi('Nordline просит включить своему тенанту мониторинг. Что изменится для квоты клиента?', 'Nordline asks for monitoring to be switched on for its tenant. What changes for the customer’s quota?'),
     options(
-      [bi('Поды мониторинга будут работать в пространстве имён `tenant-vellum-nordline` и займут часть квоты Nordline', 'The monitoring pods run in the namespace `tenant-vellum-nordline` and take part of Nordline’s quota'), bi('Свой сервис ставится модулем тенанта, HelmRelease в его пространстве имён, поэтому ResourceQuota тенанта считает и его поды. Квоту для мониторинга закладывают заранее.', 'An own service is installed as a tenant module, a HelmRelease in its namespace, so the tenant’s ResourceQuota counts its pods too. Quota for monitoring is planned in advance.')],
+      [bi('Поды мониторинга будут работать в пространстве имён `tenant-vellum-nordline` и займут часть квоты Nordline', 'The monitoring pods run in the namespace `tenant-vellum-nordline` and take part of Nordline’s quota'), bi('Свой сервис ставится модулем тенанта, то есть отдельным HelmRelease в пространстве имён тенанта, поэтому ResourceQuota тенанта считает и его поды. Квоту для мониторинга закладывают заранее.', 'An own service is installed as a tenant module, a HelmRelease in its namespace, so the tenant’s ResourceQuota counts its pods too. Quota for monitoring is planned in advance.')],
       [bi('Ничего не изменится, потому что сервисы тенанта платформа оплачивает из собственных ресурсов в `tenant-root`', 'Nothing changes for the customer: the platform pays for tenant services from its own resources in `tenant-root`'), bi('Поды модуля работают в пространстве имён тенанта, а значит, под его квотой.', 'The module’s pods run in the tenant’s namespace, and so under its quota.')],
       [bi('Квота перейдёт к ближайшему предку со своим мониторингом', 'The quota moves to the nearest ancestor with monitoring of its own'), bi('Квота тенанта никуда не переходит. К ближайшему предку переходит только обслуживание тех, у кого своего сервиса нет.', 'A tenant’s quota does not move anywhere. Only the service of those without one of their own goes to the nearest ancestor.')],
     ),
@@ -46,18 +46,18 @@ export const SERVICES_QUIZ: QuizItem[] = [
       { id: 'monitoring', left: 'monitoring', right: bi('клиент хочет свою Grafana и свои метрики, отдельные от метрик родителя', 'the customer wants its own Grafana and metrics, separate from the parent’s') },
       { id: 'seaweedfs', left: 'seaweedfs', right: bi('бакеты тенанта должны храниться в его собственном хранилище S3', 'the tenant’s buckets have to be kept in an S3 store of its own') },
     ],
-    explain: bi('Каждый включённый сервис ставится в пространство имён тенанта и обслуживает его поддерево, а выключенный тенант берёт у ближайшего предка.', 'Each service that is switched on is installed in the tenant’s namespace and serves its subtree, while a tenant with it off takes it from the nearest ancestor.'),
+    explain: bi('Каждый включённый сервис ставится в пространство имён тенанта и обслуживает его поддерево, а тенант, у которого сервис выключен, пользуется сервисом ближайшего предка.', 'Each service that is switched on is installed in the tenant’s namespace and serves its subtree, while a tenant with it off takes it from the nearest ancestor.'),
     concepts: ['cozy.inherited-service'],
   },
 ];
 
-/** stand-c2-2026-12-24/01. */
-const LABELS = `$ kubectl get ns -l tenant.cozystack.io/tenant-c2rec -L namespace.cozystack.io/ingress,namespace.cozystack.io/monitoring
-NAME                     STATUS   AGE     INGRESS       MONITORING
-tenant-c2rec             Active   3m12s   tenant-root   tenant-root
-tenant-c2rec-acme        Active   38s     tenant-root   tenant-root
-tenant-c2rec-analytics   Active   38s     tenant-root   tenant-root
-tenant-c2rec-orders      Active   38s     tenant-root   tenant-root`;
+/** stand-c2-2026-12-24/01; names and hosts replaced with the course's: c2rec → vellum, acme → nordline. */
+const LABELS = `$ kubectl get ns -l tenant.cozystack.io/tenant-vellum -L namespace.cozystack.io/ingress,namespace.cozystack.io/monitoring
+NAME                      STATUS   AGE     INGRESS       MONITORING
+tenant-vellum             Active   3m12s   tenant-root   tenant-root
+tenant-vellum-analytics   Active   38s     tenant-root   tenant-root
+tenant-vellum-nordline    Active   38s     tenant-root   tenant-root
+tenant-vellum-orders      Active   38s     tenant-root   tenant-root`;
 
 /** packages/apps/tenant/values.yaml at v1.8.0, an excerpt: the switches without their comments; tracingCentral and gatewayClass are left out. */
 const VALUES = `host: ""
@@ -95,29 +95,29 @@ export const tenantServices: Lesson = {
     ),
     text(
       'switches',
-      'Переключатели сервисов лежат в спецификации объекта Tenant рядом с хостом и квотами. `etcd` ставит хранилище, которое нужно control plane кластеров Kubernetes тенанта. `monitoring` даёт свою Grafana и свои хранилища метрик и журналов. `ingress` ставит свой ingress-контроллер со своим адресом, а `gateway` — свой Gateway API Gateway со своим адресом и сертификатом. `seaweedfs` даёт тенанту своё хранилище S3 для бакетов. `computeplane` в версии 1.8.0 создаёт отдельный кластер для недоверенного кода, но приложения каталога ещё не умеют туда попадать.',
-      'The service switches sit in the Tenant object’s spec next to the host and the quotas. `etcd` installs the store that the control plane of the tenant’s Kubernetes clusters needs. `monitoring` gives the tenant its own Grafana and its own metric and log stores. `ingress` installs an ingress controller of its own with its own address, and `gateway` a Gateway API Gateway of its own with its own address and certificate. `seaweedfs` gives the tenant its own S3 store for buckets. In version 1.8.0 `computeplane` creates a separate cluster for untrusted code, but catalog applications cannot be placed there yet.',
+      'Переключатели сервисов лежат в спецификации объекта Tenant рядом с хостом и квотами. `etcd` ставит хранилище, которое нужно control plane кластеров Kubernetes тенанта. `monitoring` даёт свою Grafana и свои хранилища метрик и журналов. `ingress` ставит свой ingress-контроллер со своим адресом, а `gateway` — свой Gateway API Gateway со своим адресом и сертификатом. `seaweedfs` даёт тенанту своё хранилище S3 для бакетов. `computeplane` в версии 1.8.0 создаёт отдельный кластер для недоверенного кода, но в версии 1.8.0 приложения каталога в этот кластер не размещаются. Ниже переключатели показаны по файлу `packages/apps/tenant/values.yaml` версии 1.8.0 в сокращённом виде: комментарии и поля `tracingCentral` и `gatewayClass` из него убраны.',
+      'The service switches sit in the Tenant object’s spec next to the host and the quotas. `etcd` installs the store that the control plane of the tenant’s Kubernetes clusters needs. `monitoring` gives the tenant its own Grafana and its own metric and log stores. `ingress` installs an ingress controller of its own with its own address, and `gateway` a Gateway API Gateway of its own with its own address and certificate. `seaweedfs` gives the tenant its own S3 store for buckets. In version 1.8.0 `computeplane` creates a separate cluster for untrusted code, but catalog applications cannot be placed there yet. Below the switches are shown from `packages/apps/tenant/values.yaml` of version 1.8.0, shortened: the comments and the fields `tracingCentral` and `gatewayClass` are left out.',
     ),
     figure('values', VALUES),
     text(
       'inherit',
-      'Сервис, который выключен, тенант берёт у ближайшего предка, где он включён. Шаблон тенанта записывает имя этого предка в метки пространства имён `namespace.cozystack.io/etcd`, `ingress`, `gateway`, `monitoring` и `seaweedfs`, и по этим меткам сетевые политики пускают поды тенанта к чужому сервису. В записях эталонной платформы «Веллум» назывался `c2rec`, а Nordline — `acme`. На эталонной платформе ни у кого в дереве `c2rec` своих сервисов не было, поэтому все дети смотрели в корень:',
-      'A service that is switched off the tenant takes from the nearest ancestor where it is on. The tenant template writes that ancestor’s name into the namespace labels `namespace.cozystack.io/etcd`, `ingress`, `gateway`, `monitoring` and `seaweedfs`, and by these labels the network policies let the tenant’s pods reach the other tenant’s service. In the reference platform’s records Vellum was called `c2rec`, and Nordline `acme`. On the reference platform nobody in the `c2rec` tree had services of their own, so every child looked to the root:',
+      'Сервис, который выключен, тенант берёт у ближайшего предка, где он включён. Шаблон тенанта записывает имя этого предка в метки пространства имён `namespace.cozystack.io/etcd`, `ingress`, `gateway`, `monitoring` и `seaweedfs`, и по этим меткам сетевые политики пускают поды тенанта к чужому сервису. Сразу после установки ни у кого в дереве «Веллума» своих сервисов не было, поэтому все дочерние тенанты пользовались сервисами корневого тенанта `tenant-root`:',
+      'A service that is switched off the tenant takes from the nearest ancestor where it is on. The tenant template writes that ancestor’s name into the namespace labels `namespace.cozystack.io/etcd`, `ingress`, `gateway`, `monitoring` and `seaweedfs`, and by these labels the network policies let the tenant’s pods reach the other tenant’s service. Right after the install nobody in Vellum’s tree had services of their own, so every child tenant used the services of the root tenant `tenant-root`:',
     ),
     figure('labels', LABELS),
     quiz('check-inherit', 'cozy.q.c2-svc-inherit'),
     text(
       'cost',
-      'Включённый сервис ставится модулем тенанта, отдельным HelmRelease в пространстве имён самого тенанта. Его поды работают там же, поэтому ResourceQuota тенанта считает их наравне с приложениями. Значит, у сервиса есть цена в квоте самого клиента, и прежде чем включать Nordline мониторинг или etcd, ему выдают квоту, в которую поместятся и сервис, и его приложения. На эталонной платформе корневой тенант после установки работал без своего мониторинга, пока шаг 5.1 инструкции по установке его не включил.',
-      'A service that is switched on is installed as a tenant module, a separate HelmRelease in the tenant’s own namespace. Its pods run there too, so the tenant’s ResourceQuota counts them alongside the applications. A service therefore has a price in the customer’s own quota, and before switching monitoring or etcd on for Nordline it is given a quota that fits both the service and its applications. On the reference platform the root tenant ran without monitoring after the install until step 5.1 of the install guide switched it on.',
+      'Включённый сервис ставится модулем тенанта, отдельным HelmRelease в пространстве имён самого тенанта. Его поды работают там же, поэтому ResourceQuota тенанта считает их наравне с приложениями. Значит, у сервиса есть цена в квоте самого клиента, и прежде чем включать Nordline мониторинг или etcd, ему выдают квоту, в которую поместятся и сервис, и его приложения. На свежей платформе Cozystack 1.8.0 корневой тенант работает без своего мониторинга, пока его не включит шаг 5.1 инструкции по установке.',
+      'A service that is switched on is installed as a tenant module, a separate HelmRelease in the tenant’s own namespace. Its pods run there too, so the tenant’s ResourceQuota counts them alongside the applications. A service therefore has a price in the customer’s own quota, and before switching monitoring or etcd on for Nordline it is given a quota that fits both the service and its applications. On a fresh Cozystack 1.8.0 platform the root tenant runs without monitoring until step 5.1 of the install guide switches it on.',
     ),
     quiz('check-cost', 'cozy.q.c2-svc-cost', 'cozy.q.c2-svc-match'),
     ...look(
       'tree-model',
       'cozy.x.tenant-tree',
       bi(
-        'Эту модель вы видели в курсе «Основы Cozystack»: корневой тенант, тенант academy и его дочерний тенант teama. Теперь смотрите на неё глазами платформенной команды. Каждый сервис показан там, где он запущен, а запрос клиента к сайту teama идёт через ingress ближайшего предка, у которого он есть. Шкала процессоров родителя показывает, что он выдал детям.',
-        'You saw this model in the course Cozystack Fundamentals: the root tenant, the academy tenant and its child tenant teama. Now look at it with the eyes of the platform team. Each service is drawn where it runs, and a client’s request to a site of teama goes through the ingress of the nearest ancestor that has one. The parent’s CPU bar shows what it handed to its children.',
+        'Эту модель вы видели в курсе «Основы Cozystack»: в ней под корневым тенантом стоит тенант academy, который играет роль «Веллума», а под ним дочерний тенант команды teama. Теперь смотрите на неё глазами платформенной команды. Каждый сервис показан там, где он запущен, а запрос клиента к сайту teama идёт через ingress ближайшего предка, у которого он есть. Шкала процессоров родителя показывает, сколько он выдал дочерним тенантам.',
+        'You saw this model in the course Cozystack Fundamentals: under the root tenant stands the academy tenant, which plays the part of Vellum, and under it the child tenant of the team teama. Now look at it with the eyes of the platform team. Each service is drawn where it runs, and a client’s request to a site of teama goes through the ingress of the nearest ancestor that has one. The parent’s CPU bar shows how much it handed to its child tenants.',
       ),
       bi(
         'Нажмите «Проиграть», затем включите «Тенант academy запускает свой ingress» и проследите, куда переместится конверт запроса к сайту teama. Щелчок по тенанту или сервису открывает карточку с командой kubectl, которая показывает метку `namespace.cozystack.io/ingress`.',

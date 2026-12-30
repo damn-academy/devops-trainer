@@ -20,7 +20,7 @@ export const M2_FINAL_QUIZ: QuizItem[] = [
     options(
       [bi('У Nordline включён свой ingress, и через него идут запросы и к сайтам его тенанта `dev`', 'Nordline has its own ingress switched on, and requests to the sites of its `dev` tenant go through it too'), bi('Метка `ingress` называет ближайшего предка со своим ingress. У `nordline` и `nordline-dev` это `tenant-vellum-nordline`, а у `vellum` и `orders` — корень.', 'The `ingress` label names the nearest ancestor with an ingress of its own. For `nordline` and `nordline-dev` it is `tenant-vellum-nordline`, and for `vellum` and `orders` it is the root.')],
       [bi('У тенанта `dev` свой ingress', 'The `dev` tenant has an ingress of its own'), bi('Тогда в его метке стояло бы его собственное пространство имён `tenant-vellum-nordline-dev`.', 'Then its label would name its own namespace, `tenant-vellum-nordline-dev`.')],
-      [bi('Хост Nordline выдан по ошибке, потому что он не оканчивается хостом `vellum.cloud.example.org`', 'Nordline’s host was given by mistake, because it does not end with `vellum.cloud.example.org`, the host of `vellum`'), bi('Поле `host` задаёт хост целиком, а хосты детей Nordline продолжают уже его.', 'The `host` field sets the host entirely, and the hosts of Nordline’s children extend it.')],
+      [bi('Хост Nordline выдан по ошибке, потому что он не оканчивается хостом `vellum.cloud.example.org`', 'Nordline’s host was given by mistake, because it does not end with `vellum.cloud.example.org`, the host of `vellum`'), bi('Поле `host` задаёт хост целиком, а хосты дочерних тенантов Nordline продолжают уже его.', 'The `host` field sets the host entirely, and the hosts of Nordline’s children extend it.')],
     ),
     ['cozy.inherited-service', 'cozy.tenant-host'],
   ),
@@ -65,7 +65,7 @@ spec:
     prompt: bi('Платформенная команда удалила объект Tenant клиента `nordline`, у которого был дочерний тенант `dev`. Что удалилось вместе с ним?', 'The platform team deleted the Tenant object of the customer `nordline`, which had a child tenant `dev`. What was deleted together with it?'),
     options: [
       { id: 'dev', text: bi('тенант `dev` и его пространство имён', 'the `dev` tenant and its namespace'), correct: true, why: bi('Удаление тенанта удаляет всё поддерево, и дочерний тенант уходит первым.', 'Deleting a tenant removes the whole subtree, and the child tenant goes first.') },
-      { id: 'pv', text: bi('тома приложений клиента', 'the volumes of the customer’s applications'), correct: true, why: bi('На эталонной платформе тома обоих пространств имён освободились за минуту.', 'On the reference platform the volumes of both namespaces were released within a minute.') },
+      { id: 'pv', text: bi('тома приложений клиента', 'the volumes of the customer’s applications'), correct: true, why: bi('На платформе Cozystack 1.8.0 тома обоих пространств имён освобождаются примерно за минуту.', 'On Cozystack 1.8.0 the volumes of both namespaces are released within about a minute.') },
       { id: 'velero', text: bi('копии машин клиента в Velero', 'the customer’s machine backups in Velero'), correct: true, why: bi('Копия Velero удаляется вместе со своим объектом Backup.', 'A Velero backup is deleted together with its Backup object.') },
       { id: 'groups', text: bi('группы Keycloak клиента', 'the customer’s Keycloak groups'), correct: true, why: bi('Четыре группы каждого удалённого тенанта удалились.', 'The four groups of each deleted tenant were removed.') },
       { id: 'quota', text: bi('квота, которую `vellum` выдавал клиенту', 'the quota `vellum` gave the customer'), why: bi('Квота не пропадает, а возвращается в пул `vellum`.', 'The quota does not vanish but returns to the pool of `vellum`.') },
@@ -91,7 +91,7 @@ spec:
     options(
       [bi('Пропустит, потому что класс приложения совпадает с классом тенанта', 'It lets it through: the application’s class is the tenant’s class'), bi('Политика разрешает класс тенанта, разрешённые классы и прежний класс приложения.', 'The policy allows the tenant’s class, the allowed classes and the application’s previous class.')],
       [bi('Откажет, потому что список разрешённых пуст', 'It refuses, because the allowed list is empty'), bi('Пустой список запрещает другие классы, а класс самого тенанта разрешён всегда.', 'An empty list forbids other classes, while the tenant’s own class is always allowed.')],
-      [bi('Откажет, потому что приложениям в тенанте нельзя задавать свой класс размещения', 'It refuses, because applications in a tenant may not set a scheduling class of their own'), bi('Задавать можно, если класс разрешён, и класс тенанта разрешён.', 'They may, if the class is allowed, and the tenant’s class is.')],
+      [bi('Откажет, потому что приложениям в тенанте нельзя задавать свой класс размещения', 'It refuses, because applications in a tenant may not set a scheduling class of their own'), bi('Приложение может задать свой класс, если этот класс разрешён, а класс самого тенанта разрешён всегда.', 'An application may set its own class if that class is allowed, and the tenant’s own class is always allowed.')],
     ),
     ['cozy.scheduling-class'],
   ),

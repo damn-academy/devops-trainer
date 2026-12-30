@@ -17,7 +17,7 @@ measurements is in the course plan's `SPIKE.md`.
   OpenAPI schemas, validation, defaults and the RBAC decisions of
   cozystack-api, which creates Flux HelmReleases as on a real platform.
 - The real console and the terminal, acting as one of seven identities
-  instead of Keycloak: the platform administrator, the super-admin,
+  instead of Keycloak: the cluster administrator (`platform-admin`), the super-admin,
   administrator and viewer of tenant `root`, and the super-admin,
   administrator and viewer of tenant `academy` of the course labs. The groups
   are those the tenant chart binds.

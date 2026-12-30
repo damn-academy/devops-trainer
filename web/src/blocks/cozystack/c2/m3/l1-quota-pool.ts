@@ -30,11 +30,11 @@ export const POOL_QUIZ: QuizItem[] = [
   ),
   mcq(
     'cozy.q.c2-pool-size',
-    bi('У тенанта `vellum` квота 44\u00a0процессора, детям выдано 4, 2 и 6, а его собственные поды занимают 1750m лимитов. Что покажет `tenant-quota-allocated` для limits.cpu?', 'The `vellum` tenant has a quota of 44\u00a0CPUs, its children got 4, 2 and 6, and its own pods take 1750m of limits. What does `tenant-quota-allocated` show for limits.cpu?'),
+    bi('У тенанта `vellum` квота 44\u00a0процессора, дочерним тенантам выдано 4, 2 и 6, а его собственные поды занимают 1750m лимитов. Что покажет `tenant-quota-allocated` для limits.cpu?', 'The `vellum` tenant has a quota of 44\u00a0CPUs, its children got 4, 2 and 6, and its own pods take 1750m of limits. What does `tenant-quota-allocated` show for limits.cpu?'),
     options(
-      ['1750m/32', bi('Пул — квота за вычетом квот детей, 44 − 12 = 32, а занятое считают собственные поды тенанта. Так и было на эталонной платформе.', 'The pool is the quota minus the children’s quotas, 44 − 12 = 32, and the used part counts the tenant’s own pods. That is what the reference platform showed.')],
-      ['1750m/44', bi('Число 44 показывает `tenant-quota`, общую квоту. Пул меньше на то, что выдано детям.', '44 is `tenant-quota`, the total quota. The pool is smaller by what the children got.')],
-      ['13750m/44', bi('Квоты детей не считаются занятым, а вычитаются из предела пула.', 'The children’s quotas do not count as used: they are taken off the pool’s limit.')],
+      ['1750m/32', bi('Пул равен квоте за вычетом квот дочерних тенантов, 44 − 12 = 32, а в графе занятого учитываются собственные поды тенанта.', 'The pool is the quota minus the child tenants’ quotas, 44 − 12 = 32, and the used part counts the tenant’s own pods.')],
+      ['1750m/44', bi('Число 44 показывает `tenant-quota`, общую квоту. Пул меньше её на то, что выдано дочерним тенантам.', '44 is `tenant-quota`, the total quota. The pool is smaller by what the children got.')],
+      ['13750m/44', bi('Квоты дочерних тенантов не считаются занятыми, а вычитаются из предела пула.', 'The children’s quotas do not count as used: they are taken off the pool’s limit.')],
     ),
     ['cozy.quota-pool'],
   ),
@@ -50,13 +50,13 @@ export const POOL_QUIZ: QuizItem[] = [
   ),
 ];
 
-/** stand-c2-2026-12-24/01. */
-const POOL = `$ kubectl get resourcequota -n tenant-c2rec
+/** stand-c2-2026-12-24/01; names and hosts replaced with the course's: c2rec → vellum, acme → nordline. */
+const POOL = `$ kubectl get resourcequota -n tenant-vellum
 NAME                     REQUEST                                                                                                   LIMIT
 tenant-quota             requests.cpu: 200m/4400m, requests.memory: 328435456/107374182400, requests.storage: 356912201728/600Gi   limits.cpu: 1750m/44, limits.memory: 1673741824/100Gi
 tenant-quota-allocated   requests.cpu: 200m/3200m, requests.memory: 328435456/81604378624, requests.storage: 356912201728/480Gi    limits.cpu: 1750m/32, limits.memory: 1673741824/76Gi
 
-$ kubectl get resourcequota -n tenant-c2rec-analytics
+$ kubectl get resourcequota -n tenant-vellum-analytics
 NAME           REQUEST                                                                                                      LIMIT
 tenant-quota   requests.cpu: 0/200m, requests.memory: 0/4294967296, requests.storage: 0/20Gi, services.loadbalancers: 0/0   limits.cpu: 0/2, limits.memory: 0/4Gi`;
 
@@ -68,7 +68,7 @@ export const quotaPool: Lesson = {
   block: BLOCK,
   title: bi('Квота, пул и коэффициенты', 'Quota, pool and ratios'),
   summary: bi(
-    'Квота тенанта превращается в ResourceQuota `tenant-quota`: процессор становится лимитами и запросами, поделёнными на коэффициент 10, память — лимитами и равными им запросами, а счётчики объектов переходят без изменений. Как только у тенанта появляются дети, контроллер создаёт вторую квоту, `tenant-quota-allocated`, — пул, равный квоте за вычетом квот детей.',
+    'Квота тенанта превращается в ResourceQuota `tenant-quota`. Процессор становится лимитами и запросами, поделёнными на коэффициент 10, память становится лимитами и равными им запросами, а счётчики объектов переходят без изменений. Как только у тенанта появляются дочерние тенанты, контроллер создаёт вторую квоту, `tenant-quota-allocated`, то есть пул, равный квоте за вычетом их квот.',
     'A tenant’s quota becomes the ResourceQuota `tenant-quota`: CPU becomes limits and requests divided by a ratio of 10, memory becomes limits and equal requests, and object counts go over unchanged. As soon as a tenant has children, the controller creates a second quota, `tenant-quota-allocated`, a pool equal to the quota minus the children’s quotas.',
   ),
   introduces: ['cozy.allocation-ratio', 'cozy.quota-pool'],
@@ -86,14 +86,14 @@ export const quotaPool: Lesson = {
     ),
     text(
       'flatten',
-      'В [курсе «Cozystack для команд приложений»](' + c1Link('quota-refusals') + ') квота тенанта была границей, о которую команда упирается. Платформа строит её так. Поле `resourceQuotas` объекта Tenant превращается в ResourceQuota `tenant-quota` в пространстве имён тенанта. Квота на процессор становится `limits.cpu` как есть и `requests.cpu`, поделённым на [[cozy.allocation-ratio|коэффициент распределения]] `cpuAllocationRatio`, по умолчанию 10. Память становится `limits.memory` и равным ей `requests.memory`, потому что её коэффициент равен 1. Хранилище становится `requests.storage`, а счётчики объектов вроде `pods` и `services.loadbalancers` переходят без изменений. Рядом шаблон ставит LimitRange, который даёт контейнерам без своих значений запросы и лимиты по умолчанию, чтобы такие поды тоже проходили квоту.',
+      'В [курсе «Cozystack для команд приложений»](' + c1Link('quota-refusals') + ') квота тенанта была границей, в которую упирается команда. Платформа строит эту границу так. Поле `resourceQuotas` объекта Tenant превращается в ResourceQuota `tenant-quota` в пространстве имён тенанта. Квота на процессор становится `limits.cpu` как есть и `requests.cpu`, поделённым на [[cozy.allocation-ratio|коэффициент распределения]] `cpuAllocationRatio`, по умолчанию 10. Память становится `limits.memory` и равным ей `requests.memory`, потому что её коэффициент равен 1. Хранилище становится `requests.storage`, а счётчики объектов вроде `pods` и `services.loadbalancers` переходят без изменений. Рядом шаблон ставит LimitRange, который даёт контейнерам без своих значений запросы и лимиты по умолчанию, чтобы такие поды тоже проходили квоту.',
       'In [the course Cozystack for Application Teams](' + c1Link('quota-refusals') + ') a tenant’s quota was a boundary the team runs into. The platform builds it like this. The Tenant object’s `resourceQuotas` field becomes the ResourceQuota `tenant-quota` in the tenant’s namespace. The CPU quota becomes `limits.cpu` as is and `requests.cpu` divided by the [[cozy.allocation-ratio|allocation ratio]] `cpuAllocationRatio`, 10 by default. Memory becomes `limits.memory` and an equal `requests.memory`, because its ratio is 1. Storage becomes `requests.storage`, and object counts such as `pods` and `services.loadbalancers` go over unchanged. Next to it the template puts a LimitRange that gives containers without values of their own default requests and limits, so that such pods pass the quota too.',
     ),
     quiz('check-ratio', 'cozy.q.c2-pool-ratio'),
     text(
       'pool',
-      'Как только у тенанта появляется первый дочерний тенант, контроллер квот тенантов создаёт в его пространстве имён вторую квоту, `tenant-quota-allocated`. Это [[cozy.quota-pool|пул тенанта]]: его квота за вычетом квот детей. Kubernetes применяет самую строгую из квот пространства имён, поэтому собственные поды родителя ограничены пулом, а не всей квотой. В записях эталонной платформы «Веллум» назывался `c2rec`, а Nordline — `acme`. У корня компании на эталонной платформе было 44\u00a0процессора, детям ушло 12, и пул составил 32:',
-      'As soon as a tenant has its first child tenant, the tenant quota controller creates a second quota in its namespace, `tenant-quota-allocated`. This is the [[cozy.quota-pool|tenant pool]]: its quota minus its children’s quotas. Kubernetes applies the strictest of a namespace’s quotas, so the parent’s own pods are bounded by the pool, not by the whole quota. In the reference platform’s records Vellum was called `c2rec`, and Nordline `acme`. On the reference platform the company root had 44\u00a0CPUs, 12 went to its children, and the pool came to 32:',
+      'Как только у тенанта появляется первый дочерний тенант, контроллер квот тенантов создаёт в его пространстве имён вторую квоту, `tenant-quota-allocated`. Это [[cozy.quota-pool|пул тенанта]], равный его квоте за вычетом квот дочерних тенантов. Kubernetes применяет самую строгую из квот пространства имён, поэтому собственные поды родителя ограничены пулом, а не всей квотой. У `vellum` квота 44\u00a0процессора, дочерним тенантам выдано 12, и пул составляет 32:',
+      'As soon as a tenant has its first child tenant, the tenant quota controller creates a second quota in its namespace, `tenant-quota-allocated`. This is the [[cozy.quota-pool|tenant pool]]: its quota minus its children’s quotas. Kubernetes applies the strictest of a namespace’s quotas, so the parent’s own pods are bounded by the pool, not by the whole quota. `vellum` has a quota of 44\u00a0CPUs, 12 went to its child tenants, and the pool is 32:',
     ),
     figure('pool-out', POOL),
     quiz('check-pool', 'cozy.q.c2-pool-size'),
@@ -108,17 +108,17 @@ export const quotaPool: Lesson = {
       'levels',
       'cozy.x.c2-quota-levels',
       bi(
-        'Модель показывает квоты трёх уровней дерева «Веллума»: `vellum` с командами и клиентом, Nordline с его тенантом `dev` и заказ, который отправляет администратор Nordline. Синие части полосы выданы детям, жёлтая занята собственными подами тенанта, а строка под полосой показывает пул `tenant-quota-allocated`.',
-        'The model shows the quotas of three levels of Vellum’s tree: `vellum` with its teams and customer, Nordline with its `dev` tenant, and an order sent by Nordline’s administrator. The blue parts of a bar are given to children, the yellow part is used by the tenant’s own pods, and the line under the bar shows the `tenant-quota-allocated` pool.',
+        'Модель показывает квоты двух уровней дерева «Веллума», `vellum` с командами и клиентом и Nordline с его тенантом `dev`, а третий ряд показывает заказ, который отправляет суперадминистратор Nordline. Синие части полосы выданы дочерним тенантам, жёлтая занята собственными подами тенанта, а строка под полосой показывает пул `tenant-quota-allocated`.',
+        'The model shows the quotas of two levels of Vellum’s tree, `vellum` with its teams and customer and Nordline with its `dev` tenant, and a third row shows an order sent by Nordline’s super-admin. The blue parts of a bar are given to child tenants, the yellow part is used by the tenant’s own pods, and the line under the bar shows the `tenant-quota-allocated` pool.',
       ),
       bi(
-        'Нажмите «Проиграть», затем выберите заказ: тенант staging на 2 или на 5\u00a0процессоров. Посмотрите, при каком заказе cozystack-api откажет и какие три слагаемых назовёт. Займите пул собственными подами Nordline и повторите заказ на 2. В разделе «Сломать» уменьшите квоту Nordline до 1\u00a0процессора и попробуйте увеличить `dev`.',
+        'Нажмите «Проиграть», затем выберите заказ: тенант staging на 2 или на 5\u00a0процессоров. Посмотрите, при каком заказе cozystack-api откажет и какие три слагаемых назовёт. Займите пул собственными подами Nordline и повторите заказ на 2. В разделе «Сломать» уменьшите квоту Nordline до 1\u00a0процессора и попробуйте увеличить квоту `dev`.',
         'Press “Play”, then choose an order: a staging tenant of 2 or of 5\u00a0CPUs. See for which order cozystack-api refuses and which three terms it names. Fill the pool with Nordline’s own pods and repeat the order of 2. Under “Break it” cut Nordline’s quota to 1\u00a0CPU and try to raise `dev`.',
       ),
-      bi('Сообщения модели — те же, что записаны на эталонной платформе. В следующем уроке вы разберёте остальные места, где квота отказывает.', 'The model’s messages are the ones recorded on the reference platform. In the next lesson you will go through the other places where the quota refuses.'),
+      bi('Сообщения модели совпадают с сообщениями Cozystack 1.8.0. В следующем уроке вы разберёте остальные места, где квота отказывает.', 'The model’s messages are those of Cozystack 1.8.0. In the next lesson you will go through the other places where the quota refuses.'),
     ),
     summary(
-      'Квота тенанта становится ResourceQuota `tenant-quota`: лимиты процессора как есть, запросы процессора поделены на коэффициент 10, память — лимиты и равные им запросы, счётчики объектов без изменений, а LimitRange даёт контейнерам значения по умолчанию. У тенанта с детьми контроллер создаёт пул `tenant-quota-allocated`, равный квоте за вычетом квот детей, и собственные поды тенанта ограничены этим пулом.',
+      'Квота тенанта становится ResourceQuota `tenant-quota`. Лимиты процессора переходят в неё как есть, запросы процессора делятся на коэффициент 10, у памяти лимиты и запросы равны, счётчики объектов переходят без изменений, а LimitRange даёт контейнерам значения по умолчанию. У тенанта с дочерними тенантами контроллер создаёт пул `tenant-quota-allocated`, равный квоте за вычетом их квот, и собственные поды тенанта ограничены этим пулом.',
       'A tenant’s quota becomes the ResourceQuota `tenant-quota`: CPU limits as is, CPU requests divided by a ratio of 10, memory as limits and equal requests, object counts unchanged, and a LimitRange gives containers default values. For a tenant with children the controller creates the pool `tenant-quota-allocated`, equal to the quota minus the children’s quotas, and the tenant’s own pods are bounded by this pool.',
     ),
   ],
