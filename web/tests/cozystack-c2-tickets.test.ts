@@ -172,7 +172,7 @@ describe('the ten tickets on facts after their goldens', () => {
     c.typed.push(typed(`kubectl delete postgres catalog -n ${NORDLINE_DEV}`, 'deleted'));
     expect(d.fixed(c, T0)).toBe(false);
     expect(d.why!(c, T0)?.en).toMatch(/must not|asked not to touch/);
-    expect(d.why!(c, T0)?.en).toMatch(/will not close any more/);
+    expect(d.why!(c, T0)?.en).toMatch(/Start the ticket again/);
     // Shrinking the database frees the quota just as well and is refused too (r05 ПРА-5/1).
     const s2 = base();
     s2.dataVolumes = [{ name: 'vm-disk-legacy', ns: NORDLINE_DEV, phase: 'Succeeded', progress: '100.0%' }];
