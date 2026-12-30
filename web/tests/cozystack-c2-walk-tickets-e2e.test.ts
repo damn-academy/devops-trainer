@@ -62,11 +62,16 @@ describe.skipIf(!enabled)('C2 walk: the ticket queue on its own platform', () =>
         q.restart();
         await arrive(part);
         // Н-2: the ticket comes back broken: the database is there, the quota is back at 2 and the disk does not load.
-        expect((await h.run(`kubectl get dv -n ${DEV} vm-disk-legacy`)).out).not.toMatch(/Succeeded/);
-        expect((await h.run(`kubectl get tenants.apps.cozystack.io -n ${NORDLINE} dev -o jsonpath='{.spec.resourceQuotas.cpu}'`)).out.trim()).toBe('2');
-        expect((await h.run(`kubectl get postgreses.apps.cozystack.io -n ${DEV} catalog`)).out).toMatch(/^catalog\s/m);
-        expect(await q.holds(part)).toBe(false);
+        // Soft checks: a ticket that came back solved is reported, and the walk goes on to ticket 8 (Н-1).
+        const broken = [
+          !/Succeeded/.test((await h.run(`kubectl get dv -n ${DEV} vm-disk-legacy`)).out),
+          (await h.run(`kubectl get tenants.apps.cozystack.io -n ${NORDLINE} dev -o jsonpath='{.spec.resourceQuotas.cpu}'`)).out.trim() === '2',
+          /^catalog\s/m.test((await h.run(`kubectl get postgreses.apps.cozystack.io -n ${DEV} catalog`)).out),
+          !(await q.holds(part)),
+        ];
+        expect.soft(broken, 'Н-2: ticket 4 started again comes back broken (disk not loaded, dev cpu 2, catalog there, goal open)').toEqual([true, true, true, true]);
         h.as(who);
+        if (broken.includes(false)) { h.log.push('Н-2: ticket 4 came back solved; its steps are skipped'); continue; }
       }
       if (part === 't8-pool') {
         // Wrong path: the node group deleted to be ordered again; the learner starts the ticket again instead.
