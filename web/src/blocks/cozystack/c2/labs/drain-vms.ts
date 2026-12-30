@@ -202,7 +202,7 @@ export const drainVmsLab: CozyLab = {
       minutes: '0–8',
       body: [
         bi(
-          'Посмотрите, где работают машины, командой `kubectl get vmi -A -o wide`: `vm-instance-web` Nordline и `vm-instance-jobs` команды «Заказы» на узле `' + NODE + '`. Перенесите машину `jobs` вручную: для этого создайте в `' + ORDERS + '` объект `VirtualMachineInstanceMigration` с `spec.vmiName: vm-instance-jobs`. Клиенты такой объект создать не могут: это действие платформенной команды. Когда миграция дойдёт до Succeeded, покажите, откуда и куда переехала машина, командой `' + WHERE + '`.',
+          'Посмотрите, где работают машины, командой `kubectl get vmi -A -o wide`: `vm-instance-web` Nordline и `vm-instance-jobs` команды «Заказы» на узле `' + NODE + '`. Перенесите машину `jobs` вручную: для этого создайте в `' + ORDERS + '` объект `VirtualMachineInstanceMigration` с `spec.vmiName: vm-instance-jobs`. Клиенты такой объект создать не могут, потому что это действие платформенной команды. Когда миграция дойдёт до Succeeded, покажите, откуда и куда переехала машина, командой `' + WHERE + '`.',
           'See where the machines run with `kubectl get vmi -A -o wide`: Nordline’s `vm-instance-web` and the Orders team’s `vm-instance-jobs` are on the node `' + NODE + '`. Move the machine `jobs` by hand: create a `VirtualMachineInstanceMigration` object with `spec.vmiName: vm-instance-jobs` in `' + ORDERS + '`. Customers cannot create such an object; it is the platform team’s action. When the migration reaches Succeeded, show where the machine moved from and to with `' + WHERE + '`.',
         ),
       ],

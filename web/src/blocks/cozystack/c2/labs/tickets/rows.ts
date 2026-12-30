@@ -153,7 +153,7 @@ export function quotaTicket(n: QuotaNames): TicketDef {
     touches: [n.parentNs],
     title: bi('«Стенд для тестировщиков не помещается, а процессоров у нас хватает»', '“The testers’ environment does not fit, though we have enough CPUs”'),
     message: bi(
-      `${n.who.ru} пишут: «Тестировщикам нужен свой тенант \`${n.child}\` на ${n.childCpu}\u00a0процессора, заказ лежит в \`${file}\`. Платформа его отклоняет, хотя по нашим подсчётам процессоров у команды хватает, а работают пока только стенды ${n.kids.map((k) => `\`${k.name}\``).join(' и ')}. Сколько нам на самом деле осталось? Стенд нужен такого размера: меньший нам не подойдёт».`,
+      `${n.who.ru} пишут: «Тестировщикам нужен свой тенант \`${n.child}\` на ${n.childCpu}\u00a0процессора, заказ лежит в \`${file}\`. Платформа его отклоняет, хотя по нашим подсчётам процессоров у команды хватает, а работают пока только стенды ${n.kids.map((k) => `\`${k.name}\``).join(' и ')}. Сколько нам на самом деле осталось? Стенд нужен такого размера, а меньший нам не подойдёт».`,
       `${n.who.en} writes: “Our testers need a tenant of their own, \`${n.child}\`, with ${n.childCpu} CPUs; the order is in \`${file}\`. The platform rejects it, although by our count the team has enough CPUs, and only the environments ${n.kids.map((k) => `\`${k.name}\``).join(' and ')} run so far. How much do we really have left? We need an environment of that size; a smaller one will not do.”`,
     ),
     files: { [file]: tenantYaml(n.parentNs, n.child, `  resourceQuotas:\n    cpu: "${n.childCpu}"\n    memory: 2Gi\n    storage: 10Gi\n`) },
