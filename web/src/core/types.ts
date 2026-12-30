@@ -1375,6 +1375,11 @@ export interface WidgetCtx {
    * with their checks (a string list there broke every in-tab exam lab on 24.12.2026).
    */
   examTasks?: string[];
+  /**
+   * Set by exam pages with `Exam.inTab`: a widget whose registration sets `reportsReady` calls it once its
+   * platform is prepared and the learner can work, and the exam clock starts then (СЕР-2/4 of 29.12.2026).
+   */
+  ready?(): void;
 }
 
 /** An engine-specific section kind (`{ kind: 'widget', widget: id }`). */
@@ -1385,6 +1390,8 @@ export interface WidgetReg {
    * progress), so a page that shows it loads the whole course first.
    */
   wholeCourse?: boolean;
+  /** The widget calls `WidgetCtx.ready` in exam mode once the learner can work, so the exam clock waits for it. */
+  reportsReady?: boolean;
   mount(el: HTMLElement, props: unknown, ctx: WidgetCtx): Mounted;
 }
 

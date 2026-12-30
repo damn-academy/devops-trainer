@@ -229,6 +229,8 @@ function mountExam(el: HTMLElement, lab: CozyLab, ctx: WidgetCtx): Mounted {
     clear(box);
     box.append(stage.mount());
     await stage.attached();
+    // The platform is prepared and its console attached: the exam clock starts now (exam-page.ts).
+    if (!disposed) ctx.ready?.();
     // The stage refreshes its facts every 3 s; ask for a round now and then as well.
     timer = window.setInterval(() => void stage?.facts(new Map()), 5000);
   })();

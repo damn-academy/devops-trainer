@@ -278,6 +278,10 @@ describe('the capstone goals', () => {
     // Numbers and names without what they belong to do not count.
     expect(submit(NOTE_KEY, NOTE_SPEC, full.replace('Сделал тенанты warehouse (4 CPU) и routing (2 CPU).', 'Сделал тенанты warehouse и routing. Квоты 4 и 2.'), null)).toBe(false);
     expect(submit(NOTE_KEY, NOTE_SPEC, full.replace('Узел srv2 возвращён в работу.', 'Про srv2 не забыть.'), null)).toBe(false);
+    // v02-06 Н-6: the point about backups names the database, not only the class.
+    expect(submit(NOTE_KEY, NOTE_SPEC, full.replace('База ledger копируется', 'База копируется'), null)).toBe(false);
+    // v09-13 Н-3: «снова» alone may mean the node failed again.
+    expect(submit(NOTE_KEY, NOTE_SPEC, full.replace('Узел srv2 возвращён в работу.', 'Узел srv2 снова упал.'), null)).toBe(false);
     expect(submit(NOTE_KEY, NOTE_SPEC, full.replace(people, 'Доступ получили irina, mark, leo, kemal.'), null)).toBe(false);
     resetFields();
   });
@@ -360,15 +364,62 @@ describe('the exam task checks', () => {
 
   it('counts the machine moved by any live migration off srv2, while a database of another task still holds the drain', () => {
     const c = base();
-    const ns = 'tenant-vellum-harbor';
-    const moved = goal('fleet-drain-router', 'moved');
-    c.vms = [{ name: 'router', ns, ready: true, node: 'srv3', interrupted: false }] as unknown as CozyFacts['vms'];
+    const ns = 'tenant-vellum-foundry';
+    const moved = goal('fleet-drain-gateway', 'moved');
+    c.vms = [{ name: 'gateway', ns, ready: true, node: 'srv3', interrupted: false }] as unknown as CozyFacts['vms'];
     // srv2 still carries a one-instance postgres pod; the old check wanted the whole node drained.
-    c.migrations = [{ name: 'm', ns, vmi: 'vm-instance-router', phase: 'Succeeded', origin: 'manual', sourceNode: 'srv2', targetNode: 'srv3', conditions: [] }] as unknown as CozyFacts['migrations'];
+    c.migrations = [{ name: 'm', ns, vmi: 'vm-instance-gateway', phase: 'Succeeded', origin: 'manual', sourceNode: 'srv2', targetNode: 'srv3', conditions: [] }] as unknown as CozyFacts['migrations'];
     expect(moved.check.when(asFacts(c))).toBe(true);
     c.migrations![0] = { ...c.migrations![0], origin: 'workload-update' };
     expect(moved.check.when(asFacts(c))).toBe(false);
     c.migrations![0] = { ...c.migrations![0], origin: 'evacuation', sourceNode: 'srv1' };
     expect(moved.check.when(asFacts(c))).toBe(false);
+  });
+
+  // v02-06 Н-1 (30.12.2026): the router variant frees srv3, and the move needs the taint forgotten on srv2 gone while srv1 keeps its own.
+  it('frees srv3 in the taint variant and wants the machine learning team’s taint on srv1 kept', () => {
+    const c = base();
+    const ns = 'tenant-vellum-harbor';
+    const ml = { key: 'vellum.example.org/dedicated', value: 'ml', effect: 'NoSchedule' };
+    c.vms = [{ name: 'router', ns, ready: true, node: 'srv2', interrupted: false }] as unknown as CozyFacts['vms'];
+    c.migrations = [{ name: 'm', ns, vmi: 'vm-instance-router', phase: 'Succeeded', origin: 'evacuation', sourceNode: 'srv3', targetNode: 'srv2', conditions: [] }] as unknown as CozyFacts['migrations'];
+    c.nodes = [{ name: 'srv1', unschedulable: false, taints: [ml] }, { name: 'srv2', unschedulable: false, taints: [] }, { name: 'srv3', unschedulable: false, taints: [] }] as unknown as CozyFacts['nodes'];
+    expect(goal('fleet-drain-router', 'moved').check.when(asFacts(c))).toBe(true);
+    expect(goal('fleet-drain-router', 'back').check.when(asFacts(c))).toBe(true);
+    // A move off srv2 is not the task's move.
+    c.migrations![0] = { ...c.migrations![0], sourceNode: 'srv2', targetNode: 'srv1' };
+    expect(goal('fleet-drain-router', 'moved').check.when(asFacts(c))).toBe(false);
+    c.migrations![0] = { ...c.migrations![0], sourceNode: 'srv3', targetNode: 'srv1' };
+    c.vms![0] = { ...c.vms![0], node: 'srv1' };
+    c.nodes[0] = { name: 'srv1', unschedulable: false, taints: [] } as unknown as CozyFacts['nodes'][number];
+    expect(goal('fleet-drain-router', 'back').check.when(asFacts(c))).toBe(false);
+  });
+
+  // v02-06 Н-2 (30.12.2026): one situation, three ways by the catalog rule; the prompt names neither the type nor the size.
+  it('wants the catalog rule applied: a new type, a standard type, a size in the order', () => {
+    const vendor = { 'instancetype.kubevirt.io/vendor': 'kubevirt.io' };
+    const types = [{ name: 'u1.large', cpu: 2, memory: '8Gi', labels: vendor }, { name: 'u1.xlarge', cpu: 4, memory: '16Gi', labels: vendor }];
+    const vm = (ns: string, name: string, spec: Record<string, unknown>) => {
+      const c = base();
+      c.catalog = { instanceTypes: [...types], images: [] } as unknown as CozyFacts['catalog'];
+      c.apps = [{ kind: 'VMInstance', name, ns, ready: { status: 'True' }, spec, deleting: false }] as unknown as CozyFacts['apps'];
+      c.vms = [{ name, ns, ready: true, node: 'srv1', interrupted: false }] as unknown as CozyFacts['vms'];
+      return c;
+    };
+    let c = vm('tenant-vellum-render', 'encoder', { instanceType: 'render.c4' });
+    expect(goal('catalog-type-render', 'vm').check.when(asFacts(c))).toBe(false);
+    c.catalog!.instanceTypes.push({ name: 'render.c4', cpu: 4, memory: '6Gi', labels: {} });
+    expect(goal('catalog-type-render', 'vm').check.when(asFacts(c))).toBe(true);
+    c.catalog!.instanceTypes.at(-1)!.memory = '8Gi';
+    expect(goal('catalog-type-render', 'size').check.when(asFacts(c))).toBe(false);
+    c = vm('tenant-vellum-research', 'notebook', { instanceType: 'u1.large' });
+    expect(goal('catalog-type-lab', 'vm').check.when(asFacts(c))).toBe(true);
+    c.catalog!.instanceTypes.push({ name: 'notebook.c2', cpu: 2, memory: '8Gi', labels: {} });
+    c.apps[0].spec = { instanceType: 'notebook.c2' };
+    expect(goal('catalog-type-lab', 'size').check.when(asFacts(c))).toBe(false);
+    c = vm('tenant-vellum-batch', 'worker', { instanceType: '', resources: { cpu: 3, sockets: 1, memory: '5Gi' } });
+    expect(goal('catalog-type-batch', 'vm').check.when(asFacts(c))).toBe(true);
+    c.apps[0].spec = { instanceType: 'u1.xlarge' };
+    expect(goal('catalog-type-batch', 'size').check.when(asFacts(c))).toBe(false);
   });
 });

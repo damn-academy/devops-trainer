@@ -28,6 +28,8 @@ export interface NodeFact {
   ready: boolean;
   /** Cordoned or drained: spec.unschedulable. */
   unschedulable: boolean;
+  /** spec.taints: key, value and effect. */
+  taints?: { key: string; value?: string; effect: string }[];
   /** Powered off in the tab (`node fail`). */
   off: boolean;
   /** Allocatable CPU in millicores and memory in MiB. */

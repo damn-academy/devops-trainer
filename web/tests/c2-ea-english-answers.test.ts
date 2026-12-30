@@ -57,6 +57,8 @@ describe('capstone: the handover note about the freed node (r09c ENG-4/2)', () =
   });
   it('still needs the node and its state', () => {
     expect(node.test('srv2 was drained.')).toBe(false);
+    // v09-13 Н-3 (30.12.2026): a bare «again» also fits a node that failed again.
+    expect(node.test('srv2 failed again.')).toBe(false);
   });
 });
 

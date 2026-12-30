@@ -84,10 +84,11 @@ export default defineModule({
   exams: [...C0_EXAMS, ...C1_EXAMS, ...C2_EXAMS],
   explainers: [...M1_EXPLAINERS, ...M2_EXPLAINERS, ...M3_EXPLAINERS, ...M4_EXPLAINERS, ...M5_EXPLAINERS, ...M6_EXPLAINERS, ...C1_EXPLAINERS, ...C2_EXPLAINERS],
   widgets: [
-    lazyWidget('cozystack.lab', async () => {
+    // The exam clock waits for the platform: mountExam calls ctx.ready once the drawn tasks are prepared.
+    { reportsReady: true, ...lazyWidget('cozystack.lab', async () => {
       const [{ mountCozyLab }, { C0_LABS }, { C1_LABS }, { C2_LABS }] = await Promise.all([import('../../engine/cozystack-kw/lab'), import('./c0/labs'), import('./c1/labs'), import('./c2/labs')]);
       return (el, props, ctx) => mountCozyLab(el, props as { lab: string; mode?: 'lesson' | 'exam' }, ctx, { ...C0_LABS, ...C1_LABS, ...C2_LABS });
-    }),
+    }) },
     // The simulator labs of C2 modules 7 and 8 (c2/sim): the lab shell with a model instead of the platform.
     lazyWidget('cozystack.sim', async () => {
       const { mountSimLab, C2_SIM_LABS } = await import('./c2/sim');
