@@ -48,7 +48,7 @@ describe('licences of the published lab engine', () => {
       '--wasm-exec', `${inp}/wasm_exec.js`, '--console', `${inp}/console`, '--out', out];
     const r = run('tools/cozy-wasm/publish.mjs', args);
     expect(r.status, r.stderr).toBe(0);
-    const notice = checkNotice(out, ['cozystack.LICENSE', 'go.LICENSE', 'kamaji.NOTICE', 'kubernetes.LICENSE', 'mariadb-operator.LICENSE', 'rabbitmq-cluster-operator.LICENSE']);
+    const notice = checkNotice(out, ['cozystack.LICENSE', 'go.LICENSE', 'kamaji.LICENSE', 'kamaji.NOTICE', 'kubernetes.LICENSE', 'mariadb-operator.LICENSE', 'rabbitmq-cluster-operator.LICENSE']);
     for (const f of ['cozy.wasm', 'cozystack-bundle.json', 'kube.wasm, wasm_exec.js', 'console/']) expect(notice).toContain(`\n${f}\n`);
     for (const p of ['tools/cozy-wasm/patches/*.patch', 'tools/kube-wasm/patches/*.patch', 'https://github.com/cozystack/cozystack/tree/v1.8.0', 'Kamaji']) expect(notice).toContain(p);
     // Every path of this repository the notice names exists.

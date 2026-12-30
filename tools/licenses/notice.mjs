@@ -31,7 +31,7 @@ export const COMPONENTS = {
   },
   kamaji: {
     name: 'Kamaji (CRDs TenantControlPlane, DataStore, as vendored by Cozystack v1.8.0 in packages/system/kamaji)', version: '26.9.4-edge',
-    url: 'https://github.com/clastix/kamaji/tree/26.9.4-edge', licence: 'Apache-2.0', texts: ['kamaji.NOTICE'],
+    url: 'https://github.com/clastix/kamaji/tree/26.9.4-edge', licence: 'Apache-2.0', texts: ['kamaji.LICENSE', 'kamaji.NOTICE'],
   },
   mariadb: {
     name: 'mariadb-operator (CRDs k8s.mariadb.com, as vendored by Cozystack v1.8.0 in packages/system/mariadb-operator)', version: '25.10.2',
