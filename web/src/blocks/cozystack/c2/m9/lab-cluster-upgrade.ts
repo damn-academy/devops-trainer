@@ -44,13 +44,13 @@ export const labClusterUpgrade: Lesson = {
     ...after(
       text(
         'saw',
-        'Если вы начали с группы, HelmRelease `kubernetes-nodes-front-workers` стал `Ready=False` с сообщением «pool version "v1.35" is ahead of parent cluster», а MachineDeployment остался на `v1.34.9`. Если вы записали в `version` полную версию `v1.35.6`, API-сервер принял заказ, но HelmRelease кластера упал на схеме чарта с перечнем разрешённых значений, и control plane не изменился, пока вы не вернули минорную версию.',
+        'Если вы начали с группы, HelmRelease `kubernetes-nodes-front-workers` стал `Ready=False` с сообщением «pool version "v1.35" is ahead of parent cluster», а MachineDeployment остался на `v1.34.9`. Если вы записали в `version` полную версию `v1.35.6`, API-сервер принял заказ, но HelmRelease кластера не прошёл проверку по схеме чарта и показал перечень разрешённых значений, и control plane не изменился, пока вы не вернули минорную версию.',
         'If you started with the pool, the HelmRelease `kubernetes-nodes-front-workers` went `Ready=False` with the message “pool version "v1.35" is ahead of parent cluster”, and the MachineDeployment stayed on `v1.34.9`. If you wrote the full version `v1.35.6` into `version`, the API server accepted the order, but the cluster’s HelmRelease failed on the chart schema with the list of allowed values, and the control plane did not change until you returned the minor version.',
         'review',
       ),
       text(
         'saw-next',
-        'При правильном порядке control plane обновился за полминуты, а группа заменила узел с запасом: новая машина появилась сразу, старый узел закрылся для подов только после того, как новый стал Ready, и кластер ни в какой момент не остался без готового рабочего узла. В кластере клиента с PodDisruptionBudget, который не разрешает ни одного нарушения, старый узел задержался бы: Cluster API освобождает его перед удалением и ждёт без ограничения времени, поэтому до обновления бюджеты клиента проверяют командой `kubectl get pdb -A`.',
+        'При правильном порядке control plane обновился за полминуты, а группа заменила узел с запасом: новая машина появилась сразу, старый узел закрылся для подов только после того, как новый стал Ready, и кластер ни в какой момент не остался без готового рабочего узла. В кластере клиента с PodDisruptionBudget, который не разрешает вытеснить ни одного пода, старый узел задержался бы: Cluster API освобождает его перед удалением и ждёт без ограничения времени, поэтому до обновления бюджеты клиента проверяют командой `kubectl get pdb -A`.',
         'In the right order the control plane upgraded in half a minute, and the pool replaced its node with a surge: the new machine appeared at once, the old node closed to pods only after the new one became Ready, and the cluster was never left without a ready worker. In a customer cluster with a PodDisruptionBudget that allows no disruption the old node would have lingered: Cluster API drains it before the deletion and waits without a time limit, so the customer’s budgets are checked with `kubectl get pdb -A` before an upgrade.',
         'review',
       ),

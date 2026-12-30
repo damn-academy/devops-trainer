@@ -32,7 +32,7 @@ it('lists ten tickets and escalates the eleventh, the OVN alert', () => {
   const rows = table && table.kind === 'text' ? table.body.ru.split('\n').filter((r) => /^\| \d+ \|/.test(r)) : [];
   expect(rows).toHaveLength(10);
   const ovn = l.sections.find((s) => s.id === 'ovn');
-  expect(ovn && ovn.kind === 'text' ? ovn.body.ru : '').toMatch(/OVNMemberNotConnected[\s\S]*эскалация администратору/);
+  expect(ovn && ovn.kind === 'text' ? ovn.body.ru : '').toMatch(/OVNMemberNotConnected[\s\S]*передать обращение администратору платформы/);
 });
 
 it('quotes the recorded messages verbatim', () => {

@@ -60,10 +60,10 @@ export const S = {
   tenantRbac: gh('The tenant chart: RoleBindings', 'packages/apps/tenant/templates/tenant.yaml'),
   kubernetesValues: gh('The Kubernetes application: oidc.mode', 'packages/apps/kubernetes/values.yaml'),
   keycloakOperator: ext('EDP Keycloak Operator 1.32.0: KeycloakRealmUser and KeycloakRealmGroup', 'https://github.com/epam/edp-keycloak-operator/tree/v1.32.0'),
-  keycloakAdmin: ext('Managing users and groups — Keycloak Server Administration Guide', 'https://www.keycloak.org/docs/latest/server_admin/#assigning-permissions-using-groups'),
+  keycloakAdmin: ext('Managing users and groups — Keycloak Server Administration Guide', 'https://www.keycloak.org/docs/latest/server_admin/#assigning-permissions-using-roles-and-groups'),
   sar: ext('SubjectAccessReview — Kubernetes API reference', 'https://kubernetes.io/docs/reference/kubernetes-api/authorization-resources/subject-access-review-v1/'),
   impersonation: ext('User impersonation — Kubernetes documentation', 'https://kubernetes.io/docs/reference/access-authn-authz/authentication/#user-impersonation'),
-  auditDocs: ext('Auditing — Kubernetes documentation', 'https://kubernetes.io/docs/tasks/debug/cluster/audit/'),
+  auditDocs: ext('Auditing — Kubernetes documentation', 'https://kubernetes.io/docs/tasks/debug/debug-cluster/audit/'),
   monitoringAgents: gh('monitoring-agents: the audit log input of fluent-bit', 'packages/system/monitoring-agents/values.yaml'),
   oidcDocs: { title: 'OIDC: users and roles — Cozystack documentation v1.8', url: 'https://cozystack.io/docs/v1.8/operations/oidc/users_and_roles/' },
   // Module 5: the catalog.

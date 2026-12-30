@@ -441,11 +441,11 @@ export const PRODUCTS: Product[] = [
     hidden: true,
     title: bi('Оператор платформы Cozystack', 'Cozystack Platform Operator'),
     card: bi(
-      'Как платформенной команде обслуживать Cozystack для своей компании или внешних клиентов: пакеты платформы, дерево тенантов, подключение и отключение клиентов, квоты, доступ, каталог, резервные копии, здоровье и ёмкость, разбор обращений.',
-      'How a platform team runs Cozystack for its company or for external customers: platform packages, the tenant tree, onboarding and offboarding customers, quotas, access, the catalog, backups, health and capacity, working tickets.',
+      'Как платформенной команде обслуживать Cozystack для своей компании или внешних клиентов: пакеты платформы, дерево тенантов, подключение и отключение клиентов, квоты, доступ, каталог, резервные копии, здоровье и ёмкость, кластеры и машины клиентов, разбор обращений.',
+      'How a platform team runs Cozystack for its company or for external customers: platform packages, the tenant tree, onboarding and offboarding customers, quotas, access, the catalog, backups, health and capacity, customers’ clusters and machines, working tickets.',
     ),
     summary: bi(
-      'Курс для платформенной команды, которая обслуживает Cozystack для своей компании или для внешних клиентов: как собрана платформа из пакетов, дерево тенантов, подключение и отключение клиентов, квоты, доступ через Keycloak, каталог, резервные копии как услуга, здоровье и ёмкость платформы, кластеры и машины клиентов и разбор обращений. Платформа с тремя узлами работает во вкладке браузера.',
+      'Курс для платформенной команды, которая обслуживает Cozystack для своей компании или для внешних клиентов. Он разбирает, как платформа собрана из пакетов, как строить дерево тенантов, подключать и отключать клиентов, раздавать квоты и доступ через Keycloak, вести каталог и резервные копии как услугу, следить за здоровьем и ёмкостью платформы, обслуживать кластеры и машины клиентов и разбирать обращения. Платформа с тремя узлами работает во вкладке браузера.',
       'A course for the platform team that runs Cozystack for its company or for external customers: how the platform is built from packages, the tenant tree, onboarding and offboarding customers, quotas, access through Keycloak, the catalog, backups as a service, platform health and capacity, customers’ clusters and virtual machines, and working tickets. A platform with three nodes runs in your browser tab.',
     ),
     subtitle: bi(

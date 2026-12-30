@@ -33,8 +33,8 @@ export const labDrainVms: Lesson = {
   sections: [
     text(
       'why',
-      'Работы на узле назначает администратор серверов, но клиенты узнают о них по своим машинам. Если оператор уводит нагрузку переносом, клиенты не замечают работ, а если обходит выселение, их машины перезапускаются без предупреждения. Эта лабораторная учит освобождать узел первым способом и находить, что ему мешает.',
-      'Work on a node is scheduled by the server administrator, but customers learn about it through their machines. If the operator moves the load away by migration, customers do not notice the work, and if the operator goes around the eviction, their machines restart without warning. This lab teaches freeing a node the first way and finding what stands in its way.',
+      'Работы на узле назначает администратор платформы, но клиенты узнают о них по своим машинам. Если оператор платформы уводит нагрузку переносом, клиенты не замечают работ, а если обходит вытеснение, их машины перезапускаются без предупреждения. Эта лабораторная учит освобождать узел первым способом и находить, что ему мешает.',
+      'Work on a node is scheduled by the platform administrator, but customers learn about it through their machines. If the operator moves the load away by migration, customers do not notice the work, and if the operator goes around the eviction, their machines restart without warning. This lab teaches freeing a node the first way and finding what stands in its way.',
       'hook',
     ),
     text(
@@ -46,7 +46,7 @@ export const labDrainVms: Lesson = {
     ...after(
       text(
         'saw',
-        'Машина Nordline не переехала, потому что её миграция осталась в фазе Pending с условием `migrationRejectedByResourceQuota`: поду назначения не хватило квоты, а `kubectl drain` показывал только отказы вебхука. После того как квоту увеличили, миграция, которая продолжала ждать, сама дошла до Succeeded. Если вы удалили под virt-launcher, проверка показала остановку машины вместо переноса, а ключ `--disable-eviction` остановил бы все машины узла.',
+        'Машина Nordline не переехала, потому что её миграция осталась в фазе Pending с условием `migrationRejectedByResourceQuota`: поду назначения не хватило квоты, а `kubectl drain` показывал только отказы проверки вытеснения. После того как квоту увеличили, миграция, которая продолжала ждать, сама дошла до Succeeded. Если вы удалили под virt-launcher, проверка показала остановку машины вместо переноса, а ключ `--disable-eviction` остановил бы все машины узла.',
         'Nordline’s machine did not move because its migration stayed in the Pending phase with the condition `migrationRejectedByResourceQuota`: the target pod lacked quota, while `kubectl drain` showed only the webhook’s refusals. Once the quota was raised, the migration, which had kept waiting, reached Succeeded by itself. If you deleted the virt-launcher pod, the check showed the machine stopping instead of moving, and the `--disable-eviction` flag would have stopped every machine on the node.',
         'review',
       ),

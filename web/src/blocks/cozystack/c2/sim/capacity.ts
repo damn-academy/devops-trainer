@@ -252,7 +252,7 @@ const choiceWhy = (s: CapState): Bi | undefined => {
   if (short) {
     const names = short.stuck.map((p) => `${p.name} (${p.memory}\u00a0ГиБ)`).join(', ');
     const namesEn = short.stuck.map((p) => `${p.name} (${p.memory} GiB)`).join(', ');
-    return bi(`По сумме памяти места хватает с запасом ${a.n1 - a.used - a.quota}\u00a0ГиБ, но при освобождении узла ${short.node} не находят узла ${names}: свободная память разбита по узлам кусками меньше этих подов. Включите «Машины «Альтаира» на узлах», освободите ${short.node} и посмотрите сами, затем возьмите решение с бо́льшим запасом.`, `By the sum of memory there is room with ${a.n1 - a.used - a.quota} GiB to spare, but when ${short.node} is freed, ${namesEn} find no node: the free memory is split over the nodes in pieces smaller than these pods. Turn on «Altair’s machines on the nodes», free ${short.node} and see for yourself, then take a decision with more room.`);
+    return bi(`По сумме памяти места хватает с запасом ${a.n1 - a.used - a.quota}\u00a0ГиБ, но при освобождении узла ${short.node} поды ${names} не находят себе узла: свободная память разбита по узлам кусками меньше этих подов. Включите «Машины «Альтаира» на узлах», освободите ${short.node} и посмотрите сами, затем выберите решение с бо́льшим запасом.`, `By the sum of memory there is room with ${a.n1 - a.used - a.quota} GiB to spare, but when ${short.node} is freed, ${namesEn} find no node: the free memory is split over the nodes in pieces smaller than these pods. Turn on «Altair’s machines on the nodes», free ${short.node} and see for yourself, then take a decision with more room.`);
   }
   return undefined;
 };
@@ -283,7 +283,7 @@ export const CAPACITY_PARTS: WorkshopPart<CapFacts>[] = [
       {
         id: 'free',
         text: bi('Свободная память посчитана сейчас и с освобождённым узлом', 'Free memory is worked out now and with one node freed'),
-        hint: bi('Сложите запросы памяти всех подов из таблицы узлов и вычтите из памяти шести узлов. Если один узел освобождают, его поды переезжают на остальные пять, поэтому из ёмкости уходит целый узел. Поды DaemonSet уходят вместе с узлом, но их немного, и расчёт с запасом считает занятое прежним.', 'Add up the memory requests of all pods from the nodes table and subtract them from the memory of six nodes. When one node is freed, its pods move to the other five, so a whole node leaves the capacity. DaemonSet pods leave with the node, but they are few, and a count with room to spare keeps the used memory as it was.'),
+        hint: bi('Сложите запросы памяти всех подов из таблицы узлов и вычтите из памяти шести узлов. Если один узел освобождают, его поды переезжают на остальные пять, поэтому из ёмкости уходит целый узел. Поды DaemonSet уходят вместе с узлом, но их немного, поэтому для расчёта с запасом занятую память считают прежней.', 'Add up the memory requests of all pods from the nodes table and subtract them from the memory of six nodes. When one node is freed, its pods move to the other five, so a whole node leaves the capacity. DaemonSet pods leave with the node, but they are few, and a count with room to spare keeps the used memory as it was.'),
         check: (f) => freeRight(f.s),
         why: (f) => (near(f.s.freeN1, FREE_NOW) ? bi('Во втором поле стоит свободная память при всех шести узлах. При освобождённом узле из ёмкости уходит 120\u00a0ГиБ, а поды остаются.', 'The second field holds the free memory with all six nodes. With one node freed, 120 GiB leave the capacity while the pods stay.') : f.s.freeNow.trim() && !near(f.s.freeNow, FREE_NOW) ? bi('Свободная память сейчас посчитана неверно: проверьте сумму запросов по узлам.', 'The free memory now is wrong: check the sum of requests over the nodes.') : undefined),
       },
@@ -315,9 +315,9 @@ export const CAPACITY_PARTS: WorkshopPart<CapFacts>[] = [
         check: (f) => headroomRight(f.s),
         why: (f) => {
           const c = num(f.s.quotaCpu);
-          if (c !== null && c < PLANNED.cpu + LARGEST_MACHINE.cpu) return bi(`С квотой ${c}\u00a0процессоров под второй под машины не хватит лимита процессора: миграция останется в Pending с условием \`migrationRejectedByResourceQuota\`.`, `With a quota of ${c} CPUs the machine’s second pod lacks CPU limit: the migration stays Pending with the condition \`migrationRejectedByResourceQuota\`.`);
+          if (c !== null && c < PLANNED.cpu + LARGEST_MACHINE.cpu) return bi(`С квотой ${c}\u00a0процессоров для второго пода машины не хватит лимита процессора: миграция останется в Pending с условием \`migrationRejectedByResourceQuota\`.`, `With a quota of ${c} CPUs the machine’s second pod lacks CPU limit: the migration stays Pending with the condition \`migrationRejectedByResourceQuota\`.`);
           const m = num(f.s.quotaMemory);
-          if (m !== null && m < PLANNED.memory + LARGEST_MACHINE.memory) return bi(`С квотой ${m}\u00a0ГиБ десять машин и копия одной из них не помещаются по памяти.`, `With a quota of ${m} GiB the ten machines and a copy of one of them do not fit by memory.`);
+          if (m !== null && m < PLANNED.memory + LARGEST_MACHINE.memory) return bi(`С квотой ${m}\u00a0ГиБ десять машин и под назначения миграции одной из них не помещаются по памяти.`, `With a quota of ${m} GiB the ten machines and the migration target pod of one of them do not fit by memory.`);
           return undefined;
         },
       },
@@ -329,8 +329,8 @@ export const CAPACITY_PARTS: WorkshopPart<CapFacts>[] = [
     minutes: '15',
     body: [
       bi(
-        'Выберите решение и задайте его в модели: уменьшить квоту тенанта клиента, добавить узлы или перевести один из тенантов на другую площадку «Веллума». Когда вы уменьшаете квоту, модель показывает, сколько машин клиента в неё поместится вместе с местом под миграцию одной из них. Модель пересчитывает ёмкость. Флажок «Машины «Альтаира» на узлах» ставит машины клиента на узлы, а переключатель «Освободить узел» показывает, куда переедут поды выбранного узла и каким не хватит места.',
-        'Pick a decision and set it in the model: reduce the quota of the customer’s tenant, add nodes or move one of the tenants to another Vellum site. When you reduce the quota, the model shows how many of the customer’s machines it holds together with room for the migration of one of them. The model recounts the capacity. The «Altair’s machines on the nodes» box puts the customer’s machines on the nodes, and the «Free a node» switch shows where the pods of the chosen node would go and which of them find no room.',
+        'Выберите решение и задайте его в модели: уменьшить квоту тенанта клиента, добавить узлы или перевести один из тенантов на другую площадку «Веллума». Когда вы уменьшаете квоту, модель пересчитывает ёмкость и показывает, сколько машин клиента в неё поместится вместе с местом под миграцию одной из них. Флажок «Машины «Альтаира» на узлах» ставит машины клиента на узлы, а переключатель «Освободить узел» показывает, куда переедут поды выбранного узла и каким не хватит места.',
+        'Pick a decision and set it in the model: reduce the quota of the customer’s tenant, add nodes or move one of the tenants to another Vellum site. When you reduce the quota, the model recounts the capacity and shows how many of the customer’s machines it holds together with room for the migration of one of them. The «Altair’s machines on the nodes» box puts the customer’s machines on the nodes, and the «Free a node» switch shows where the pods of the chosen node would go and which of them find no room.',
       ),
     ],
     goals: [
@@ -386,7 +386,7 @@ const U = {
   legendAlt: bi('машины «Альтаира»', 'Altair’s machines'),
   freed: bi('освобождён: поды переезжают, поды DaemonSet уходят вместе с узлом', 'freed: its pods move, DaemonSet pods leave with the node'),
   leaves: bi('уходит вместе с узлом', 'leaves with the node'),
-  fitsAll: bi('Все поды нашли узел.', 'Every pod found a node.'),
+  fitsAll: bi('Всем подам нашлось место на других узлах.', 'Every pod found room on the other nodes.'),
   afterLine: bi('После решения: ёмкость {c}\u00a0ГиБ, при освобождённом узле {n}\u00a0ГиБ, занято {u}\u00a0ГиБ.', 'After the decision: capacity {c} GiB, with one node freed {n} GiB, used {u} GiB.'),
 };
 

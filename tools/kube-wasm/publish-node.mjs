@@ -16,6 +16,8 @@
 //                             <id>: the first 16 hex digits of the SHA-256 of smp.json
 // <out>/disk-<version>.json   the medium's identity, join placeholder and chunk index
 // <out>/node.json             what node.html?node=<url> loads; the only mutable file
+// <out>/NOTICE, LICENSES/      the upstream licences and what was changed
+//                             (tools/licenses/notice.mjs; Apache 2.0, section 4)
 // <out>/SHA256SUMS            of every other file, for `sha256sum -c`
 //
 // Objects already in <out>/objects are kept, so publishing into the same
@@ -26,6 +28,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
 import { promisify } from 'node:util';
+import { writeNotice } from '../licenses/notice.mjs';
 
 const CHUNK_BYTES = 256 * 1024; // web/src/engine/rv64/block.ts
 const gzip = promisify(zlib.gzip);
@@ -136,6 +139,15 @@ const wasmExec = await put(fs.readFileSync(args['wasm-exec']), 'js');
 const bundle = { format: 'dt.kube-node/v1', objects: 'objects/', encoding, kubeWasm, wasmExec: { sha256: wasmExec.sha256 },
   checkpoint: `kube-node-${id}/`, media: mediaName, coreSha256: coreSha };
 fs.writeFileSync(path.join(out, 'node.json'), JSON.stringify(bundle, null, 1) + '\n');
+writeNotice(out, { script: 'tools/kube-wasm/publish-node.mjs', files: [
+  { name: `objects/${kubeWasm.sha256}.${encoding} (kube.wasm), objects/${wasmExec.sha256}.js (wasm_exec.js)`, from: ['kubernetes', 'go'],
+    changes: 'kube-apiserver with an in-memory etcd, a reduced kube-controller-manager and kubectl built for GOOS=js with an entry point of '
+      + 'this repository (tools/kube-wasm/src); patches tools/kube-wasm/patches/*.patch; the Go standard library overlaid by '
+      + 'tools/kube-wasm/overlay.py. wasm_exec.js is unchanged. Build: tools/kube-wasm/build.sh.' },
+  { name: `${mediaName}, kube-node-${id}/ and the other objects/ (the worker node's medium and checkpoint)`, from: [],
+    source: `the kuberoot RV64 worker medium ${media.version}, derived by tools/kube-wasm/node/node-media.py from the medium ${media.source ?? '(not recorded)'}, `
+      + 'and a checkpoint of it taken by web/src/engine/kube-wasm/node.html?capture=1. The software inside the medium keeps its own licences, which this notice does not list.' },
+] });
 const sums = [];
 const walk = (dir) => { for (const e of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name < b.name ? -1 : 1)) {
   const p = path.join(dir, e.name);

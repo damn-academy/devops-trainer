@@ -44,7 +44,7 @@ export const NODE_LOAD_QUIZ: QuizItem[] = [
     'cozy.q.c2-m8-load-n1',
     bi('Шесть одинаковых узлов по 120\u00a0ГиБ, и запросы памяти всех подов в сумме — 640\u00a0ГиБ. Что случится, когда администратор освободит один узел для обслуживания?', 'Six identical nodes of 120 GiB, and the memory requests of all pods sum to 640 GiB. What happens when the administrator frees one node for maintenance?'),
     options(
-      [bi('Часть подов не поместится на пять оставшихся узлов', 'Some pods do not fit onto the five remaining nodes'), bi('Пять узлов дают 600\u00a0ГиБ, а подам нужно 640. Запас на один узел исчерпан, и правило `KubeMemoryOvercommit` уже должно гореть.', 'Five nodes give 600 GiB, while the pods need 640. The room for one node is used up, and the `KubeMemoryOvercommit` rule should already be firing.')],
+      [bi('Часть подов не поместится на пять оставшихся узлов', 'Some pods do not fit onto the five remaining nodes'), bi('Пять узлов дают 600\u00a0ГиБ, а подам нужно 640. Запас на один узел исчерпан, и правило `KubeMemoryOvercommit` уже должно было сработать.', 'Five nodes give 600 GiB, while the pods need 640. The room for one node is used up, and the `KubeMemoryOvercommit` rule should already be firing.')],
       [bi('Поды переедут, потому что запросами занято меньше 720\u00a0ГиБ', 'The pods move, because requests take less than 720 GiB'), bi('720\u00a0ГиБ — ёмкость всех шести узлов, а при обслуживании работают пять.', '720 GiB is the capacity of all six nodes, while during maintenance five are running.')],
       [bi('Поды переедут, а память узлов сожмётся', 'The pods move, and the nodes’ memory gets compressed'), bi('Запрос памяти пода резервируется целиком, и скедулер не ставит под на узел, где его запрос не помещается.', 'A pod’s memory request is reserved in full, and the scheduler does not place a pod on a node where its request does not fit.')],
     ),
@@ -123,13 +123,13 @@ export const nodeLoad: Lesson = {
     quiz('check-ratio', 'cozy.q.c2-m8-load-ratio'),
     text(
       'nodes',
-      'Занятость узлов по запросам и лимитам показывает `kubectl describe nodes`, а для всей платформы — панель `main/capacity-planning`. Вот строки памяти двух узлов стенда Cozystack 1.8.0, где работали машины клиентов:',
+      'Занятость узлов по запросам и лимитам показывает `kubectl describe nodes`, а для всей платформы — панель `main/capacity-planning`. Вот строки памяти двух узлов платформы Cozystack 1.8.0, где работали машины клиентов:',
       'The load of nodes by requests and limits is shown by `kubectl describe nodes`, and for the whole platform by the `main/capacity-planning` dashboard. Here are the memory lines of two nodes of a Cozystack 1.8.0 stand where customers’ machines ran:',
     ),
     figure('nodes-out', NODES),
     text(
       'nodes-read',
-      'Первое число — сумма запросов и её доля от того, что узел отдаёт подам, второе — сумма лимитов. Лимиты памяти превышают ёмкость узла в 86 и в 127\u00a0раз, потому что некоторые служебные поды заказывают огромные лимиты, и это ничего не значит для места. Значат запросы: на втором узле занято 82%, и машина, которой нужно больше оставшихся 18%, на него не встанет, хотя графики потребления могут показывать, что узел почти свободен.',
+      'Первое число — сумма запросов и её доля от того, что узел отдаёт подам, второе — сумма лимитов. Лимиты памяти превышают ёмкость узла в 86 и в 127\u00a0раз, потому что некоторые служебные поды заказывают огромные лимиты, но на место на узле это не влияет. Место определяют запросы: на втором узле занято 82%, и машина, которой нужно больше оставшихся 18%, на него не встанет, хотя графики потребления могут показывать, что узел почти свободен.',
       'The first number is the sum of requests and its share of what the node gives to pods, the second is the sum of limits. Memory limits exceed the node’s capacity 86 and 127 times over because some system pods order huge limits, and this means nothing for room. Requests do: on the second node 82% is taken, and a machine needing more than the remaining 18% will not land on it, even if the usage graphs show the node nearly free.',
     ),
     quiz('check-limits', 'cozy.q.c2-m8-load-limits'),
@@ -141,13 +141,13 @@ export const nodeLoad: Lesson = {
     quiz('check-n1', 'cozy.q.c2-m8-load-n1'),
     text(
       'headroom',
-      'Тот же запас нужен в квоте каждого клиента с машинами. Когда узел освобождают, машины переезжают живой миграцией, и на время переезда у машины два пода virt-launcher. На отдельном стенде машина `u1.small` в тенанте с квотой 4\u00a0ГиБ не смогла переехать, пока квоту не подняли до 6\u00a0ГиБ:',
-      'The same room is needed in the quota of every customer with machines. When a node is freed, the machines move by live migration, and for the time of the move a machine has two virt-launcher pods. On a separate stand a `u1.small` machine in a tenant with a 4 GiB quota could not move until the quota was raised to 6 GiB:',
+      'Тот же запас нужен в квоте каждого клиента с машинами. Когда узел освобождают, машины переезжают живой миграцией, и на время переезда у машины два пода virt-launcher. На платформе Cozystack 1.8.0 машина `u1.small` в тенанте с квотой 4\u00a0ГиБ не переехала, пока квоту не увеличили до 6\u00a0ГиБ:',
+      'The same room is needed in the quota of every customer with machines. When a node is freed, the machines move by live migration, and for the time of the move a machine has two virt-launcher pods. On Cozystack 1.8.0 a `u1.small` machine in a tenant with a 4 GiB quota could not move until the quota was raised to 6 GiB:',
     ),
     figure('headroom-out', MIGRATION),
     text(
       'headroom-read',
-      'Под машины с гостевой памятью 2\u00a0ГиБ просит 2316Mi, а во время переноса тенант занимал вдвое больше, 4632Mi. Поэтому [[cozy.migration-headroom|место под миграцию]] — это свободная часть квоты размером с под самой большой машины клиента. Квоту, которую клиент заполнил машинами доверху, при обслуживании узла приходится временно увеличивать, как вы сделаете в модуле о машинах клиентов, и об этом лучше договориться при заказе. Кроме процессора и памяти заявка клиента занимает место в пулах хранения LINSTOR: том в классе `replicated` хранит три копии, поэтому диск машины на 50\u00a0ГиБ занимает 150\u00a0ГиБ пулов узлов. Свободное место пулов показывают графики «Storage Pools» и «Space Usage» панели `storage/linstor`, и заявку с дисками сверяют и с ними.',
+      'Под virt-launcher машины с гостевой памятью 2\u00a0ГиБ просит 2316\u00a0МиБ, а во время переноса тенант занимал вдвое больше, 4632\u00a0МиБ. Поэтому [[cozy.migration-headroom|место под миграцию]] — это свободная часть квоты размером с под самой большой машины клиента. Квоту, которую клиент заполнил машинами доверху, при обслуживании узла приходится временно увеличивать, как вы сделаете в модуле о машинах клиентов, и об этом лучше договориться при заказе. Кроме процессора и памяти заявка клиента занимает место в пулах хранения LINSTOR: том в классе `replicated` хранит три копии, поэтому диск машины на 50\u00a0ГиБ занимает 150\u00a0ГиБ пулов узлов. Свободное место пулов показывают графики «Storage Pools» и «Space Usage» панели `storage/linstor`, и заявку с дисками сверяют и с ними.',
       'The pod of a machine with 2 GiB of guest memory asks 2316Mi, and during the move the tenant took twice as much, 4632Mi. So [[cozy.migration-headroom|migration headroom]] is a free part of the quota the size of the customer’s largest machine pod. A quota the customer filled to the brim with machines has to be raised for a while during node maintenance, as you will in the module on customers’ machines, and this is better agreed when the order is placed. Besides CPU and memory, a customer’s order takes room in the LINSTOR storage pools: a volume in the `replicated` class keeps three copies, so a 50 GiB machine disk takes 150 GiB of the nodes’ pools. The free room of the pools is shown by the «Storage Pools» and «Space Usage» graphs of the `storage/linstor` dashboard, and an order with disks is checked against them too.',
     ),
     quiz('check-quota', 'cozy.q.c2-m8-load-quota'),
