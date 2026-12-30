@@ -13,7 +13,9 @@ import type { CozyLab } from '../src/engine/cozystack-kw/lab-types';
 import { enabled, harness, type Harness } from './cozystack-c1-labs-harness';
 import { hardTimeout } from './heavy-timeout';
 
-hardTimeout('cozystack-c2-labs-a-e2e', 60 * 60_000);
+/** The C2 walk (cozystack-c2-walk-e2e.test.ts) imports this file for its lab bodies and runs them in course order on one platform. */
+export const C2_WALK = !!process.env.C2_WALK;
+if (!C2_WALK) hardTimeout('cozystack-c2-labs-a-e2e', 60 * 60_000);
 
 /** The hint a goal shows for the current facts (its `why`), in Russian, or ''. */
 async function why(h: Harness, lab: CozyLab, goal: string): Promise<string> {
@@ -21,12 +23,19 @@ async function why(h: Harness, lab: CozyLab, goal: string): Promise<string> {
   return g.why?.({ c: await h.facts(), done: new Map(), now: h.record.clock() })?.ru ?? '';
 }
 
-const lab = (id: string, body: (h: Harness) => Promise<void>, timeout = 1_800_000) => describe.skipIf(!enabled)(id, () => {
-  const h = harness(id);
-  beforeAll(() => h.boot(), 300_000);
-  afterAll(() => h.stop());
-  it('reaches every goal on the intended path, and a wrong path does not tick its goal', () => body(h), timeout);
-});
+/** The body of each lab, by id, for the walk. */
+export const BODIES_A = new Map<string, { body: (h: Harness) => Promise<void>; timeout: number }>();
+
+const lab = (id: string, body: (h: Harness) => Promise<void>, timeout = 1_800_000) => {
+  BODIES_A.set(id, { body, timeout });
+  if (C2_WALK) return;
+  describe.skipIf(!enabled)(id, () => {
+    const h = harness(id);
+    beforeAll(() => h.boot(), 300_000);
+    afterAll(() => h.stop());
+    it('reaches every goal on the intended path, and a wrong path does not tick its goal', () => body(h), timeout);
+  });
+};
 
 lab('c2.trace-app', async (h) => {
   const l = await h.start('c2.trace-app');
