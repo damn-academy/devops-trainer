@@ -6,7 +6,7 @@
 // four people their access through Keycloak, adds one image for the
 // warehouse, puts the database on nightly backups and checks a restore into a
 // copy, orders the department's tenant cluster and upgrades it, frees a node
-// for the server administrator and writes the handover note for the next
+// for the platform administrator and writes the handover note for the next
 // shift (C2-DESIGN: the learner orders the cluster and checks one restore,
 // review round 29.12.2026 r05 ПРА-1/2). The parts have no step-by-step
 // commands; their hints name the module where the subject was taught.
@@ -176,7 +176,7 @@ export const capstoneLab: CozyLab = {
   title: bi('Итоговый проект «Новое подразделение»', 'Capstone: a new department'),
   intro: bi(
     'В «Веллум» переходит подразделение «Логистика». Платформенная команда уже завела ему тенант `logistics`, а подразделение принесло свою базу и машину. За смену вы строите его дерево, раздаёте доступ, добавляете образ для склада, ставите базу на ночное копирование и проверяете восстановление, заказываете кластер подразделения и обновляете его, освобождаете узел для администратора серверов и пишете записку следующей смене.',
-    'The Logistics department is moving to Vellum. The platform team has already set up the tenant `logistics` for it, and the department brought its database and a machine. In one shift you build its tree, hand out access, add an image for the warehouse, put the database on nightly backups and check a restore, order the department’s cluster and upgrade it, free a node for the server administrator and write the note for the next shift.',
+    'The Logistics department is moving to Vellum. The platform team has already set up the tenant `logistics` for it, and the department brought its database and a machine. In one shift you build its tree, hand out access, add an image for the warehouse, put the database on nightly backups and check a restore, order the department’s cluster and upgrade it, free a node for the platform administrator and write the note for the next shift.',
   ),
   identity: 'platform-admin',
   panel: 'terminal',
@@ -326,12 +326,12 @@ export const capstoneLab: CozyLab = {
     },
     {
       id: 'drain',
-      title: bi('Узел для администратора серверов', 'A node for the server administrator'),
+      title: bi('Узел для администратора серверов', 'A node for the platform administrator'),
       minutes: '125–140',
       body: [
         bi(
           'Администратор серверов закрывает `srv2` на замену диска и сам переносит с него поды платформы и баз данных по своему плану. На узле работает машина `scanner` подразделения, и её работа не должна прерываться. Закройте узел для новых подов и перенесите с него машину, а когда администратор сообщит, что закончил, верните узел в работу.',
-          'The server administrator is closing `srv2` to replace a disk and moves the platform’s and the databases’ pods off it himself, by his own plan. The department’s machine `scanner` runs on the node, and its work must not be interrupted. Close the node to new pods and move the machine off it, and when the administrator reports that he is done, put the node back into service.',
+          'The platform administrator is closing `srv2` to replace a disk and moves the platform’s and the databases’ pods off it himself, by his own plan. The department’s machine `scanner` runs on the node, and its work must not be interrupted. Close the node to new pods and move the machine off it, and when the administrator reports that he is done, put the node back into service.',
         ),
       ],
       goals: [

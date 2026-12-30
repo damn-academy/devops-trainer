@@ -32,7 +32,7 @@ export const MIGRATION_QUIZ: QuizItem[] = [
     options(
       [bi('Это обычная часть передачи машины между подами, сбоя нет', 'This is a normal part of handing the machine between pods; there is no failure'), bi('KubeVirt пишет их, когда связь с одним из подов virt-launcher ещё не установлена или уже закрывается. На платформе Cozystack 1.8.0 оба предупреждения пришли при успешной миграции.', 'KubeVirt writes them when the connection to one of the virt-launcher pods is not yet up or is already closing. On Cozystack 1.8.0 both warnings came during a successful migration.')],
       [bi('Миграция прошла частично, и машину нужно перезапустить вручную', 'The migration went through only partly, and the machine has to be restarted by hand'), bi('Фаза Succeeded и `completed=true` в `migrationState` говорят, что перенос завершён.', 'The Succeeded phase and `completed=true` in `migrationState` say that the move is complete.')],
-      [bi('Нужно эскалировать администратору узлов', 'It has to be escalated to the nodes’ administrator'), bi('Эскалировать нечего, потому что события описывают нормальный ход миграции.', 'There is nothing to escalate: the events describe a normal migration.')],
+      [bi('Нужно передать обращение администратору платформы', 'It has to be handed over to the platform administrator'), bi('Передавать администратору платформы нечего, потому что события описывают нормальный ход миграции.', 'There is nothing to hand over to the platform administrator: the events describe a normal migration.')],
     ),
     ['cozy.vmim', 'cozy.live-migration'],
   ),

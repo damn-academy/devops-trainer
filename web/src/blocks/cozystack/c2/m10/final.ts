@@ -34,10 +34,10 @@ spec:
   },
   mcq(
     'cozy.q.c2-m10f-pending',
-    bi(`Drain узла завершился по таймауту, и оператор видит этот объект. Что делать?\n\n\`\`\`\n${PENDING}\n\`\`\``, `The node drain ended on its timeout, and the operator sees this object. What next?\n\n\`\`\`\n${PENDING}\n\`\`\``),
+    bi(`Drain узла завершился по истечении времени ожидания, и оператор платформы видит этот объект. Что делать?\n\n\`\`\`\n${PENDING}\n\`\`\``, `The node drain ended on its timeout, and the operator sees this object. What next?\n\n\`\`\`\n${PENDING}\n\`\`\``),
     options(
-      [bi('Освободить в квоте клиента место на целый под машины, и миграция завершится сама', 'Free room for a whole machine pod in the customer’s quota, and the migration finishes by itself'), bi('Миграция ждёт, пока под назначения поместится в квоту, и не исчезает после таймаута drain. На платформе Cozystack 1.8.0 она завершилась через несколько секунд после того, как квоту увеличили.', 'The migration waits until the target pod fits into the quota and does not disappear after the drain’s timeout. On Cozystack 1.8.0 it finished a few seconds after the quota was raised.')],
-      [bi('Удалить зависшую миграцию и повторить drain с ключом `--disable-eviction`, чтобы обойти вебхук', 'Delete the stuck migration and repeat the drain with `--disable-eviction` so that it bypasses the webhook'), bi('Этот ключ удаляет поды мимо выселения, и машина остановится вместо переноса.', 'That flag deletes pods past the eviction, and the machine stops instead of moving.')],
+      [bi('Освободить в квоте клиента место на целый под машины, и миграция завершится сама', 'Free room for a whole machine pod in the customer’s quota, and the migration finishes by itself'), bi('Миграция ждёт, пока под назначения поместится в квоту, и не исчезает, когда у drain истекает время ожидания. На платформе Cozystack 1.8.0 она завершилась через несколько секунд после того, как квоту увеличили.', 'The migration waits until the target pod fits into the quota and does not disappear after the drain’s timeout. On Cozystack 1.8.0 it finished a few seconds after the quota was raised.')],
+      [bi('Удалить зависшую миграцию и повторить drain с ключом `--disable-eviction`, чтобы обойти проверку вытеснения', 'Delete the stuck migration and repeat the drain with `--disable-eviction` so that it bypasses the webhook'), bi('Этот ключ удаляет поды в обход вытеснения, и машина остановится вместо переноса.', 'That flag deletes pods past the eviction, and the machine stops instead of moving.')],
       [bi('Создать PodDisruptionBudget для машины', 'Create a PodDisruptionBudget for the machine'), bi('PodDisruptionBudget не добавит места в квоте, а поду назначения не хватает как раз места.', 'A PodDisruptionBudget adds no room in the quota, and room is what the target pod lacks.')],
     ),
     ['cozy.vmim', 'cozy.eviction-interceptor'],
@@ -62,10 +62,10 @@ spec:
     pairs: [
       { id: 'drain', left: bi('`kubectl drain` узла', '`kubectl drain` of the node'), right: bi('машина переезжает живой миграцией', 'the machine live-migrates') },
       { id: 'delete', left: bi('удаление пода virt-launcher', 'deleting the virt-launcher pod'), right: bi('машина останавливается и запускается заново', 'the machine stops and starts again') },
-      { id: 'disable', left: bi('`kubectl drain --disable-eviction`', '`kubectl drain --disable-eviction`'), right: bi('поды удаляются мимо вебхука, машины останавливаются', 'the pods are deleted past the webhook, the machines stop') },
+      { id: 'disable', left: bi('`kubectl drain --disable-eviction`', '`kubectl drain --disable-eviction`'), right: bi('поды удаляются в обход проверки вытеснения, машины останавливаются', 'the pods are deleted past the webhook, the machines stop') },
       { id: 'vmim', left: bi('VirtualMachineInstanceMigration', 'VirtualMachineInstanceMigration'), right: bi('машина переезжает, узел остаётся открытым', 'the machine moves, the node stays open') },
     ],
-    explain: bi('Только выселение через вебхук и ручная миграция переносят машину без остановки.', 'Only an eviction through the webhook and a manual migration move a machine without stopping it.'),
+    explain: bi('Без остановки машину переносят только вытеснение, которое проверка KubeVirt превращает в перенос, и ручная миграция.', 'Only an eviction through the webhook and a manual migration move a machine without stopping it.'),
     concepts: ['cozy.eviction-interceptor', 'cozy.vmim'],
   },
   {
@@ -86,9 +86,9 @@ spec:
     kind: 'multi',
     prompt: bi('Какие утверждения о машинах клиентов на Cozystack 1.8.0 верны?', 'Which statements about customers’ machines on Cozystack 1.8.0 are true?'),
     options: [
-      { id: 'team', text: bi('переносить машины клиентов может только платформенная команда', 'only the platform team can move customers’ machines'), correct: true, why: bi('Ни `admin`, ни `super-admin` тенанта не может создать объект миграции.', 'Neither `admin` nor `super-admin` of a tenant can create a migration object.') },
+      { id: 'team', text: bi('переносить машины клиентов может только платформенная команда', 'only the platform team can move customers’ machines'), correct: true, why: bi('Ни `admin`, ни `super-admin` тенанта не могут создать объект миграции.', 'Neither `admin` nor `super-admin` of a tenant can create a migration object.') },
       { id: 'room', text: bi('для переноса в квоте клиента нужно место на целый под машины', 'a move needs room for a whole machine pod in the customer’s quota'), correct: true, why: bi('Под назначения просит столько же, сколько исходный, и оба работают одновременно.', 'The target pod requests as much as the source pod, and both run at once.') },
-      { id: 'rwo', text: bi('машина с диском в классе `local` не работает, пока освобождённый узел не вернётся', 'a machine with a disk in the `local` class is down until its freed node returns'), correct: true, why: bi('Класс `local` хранит том на диске одного узла и не разрешает подключать его с других, поэтому под машины не встанет на другой узел.', 'The `local` class keeps the volume on one node’s disk and does not allow attaching it from others, so the machine’s pod cannot start on another node.') },
+      { id: 'rwo', text: bi('машина с диском в классе `local` не работает, пока освобождённый узел не вернётся', 'a machine with a disk in the `local` class is down until its freed node returns'), correct: true, why: bi('Класс `local` хранит том на диске одного узла и не разрешает подключать его с других, поэтому под virt-launcher этой машины не запустится на другом узле.', 'The `local` class keeps the volume on one node’s disk and does not allow attaching it from others, so the machine’s pod cannot start on another node.') },
       { id: 'pdb', text: bi('у каждой машины есть PodDisruptionBudget', 'every machine has a PodDisruptionBudget'), why: bi('У машин на платформе PodDisruptionBudget нет.', 'Machines on the platform have no PodDisruptionBudget.') },
       { id: 'syncfailed', text: bi('предупреждение `SyncFailed` при переносе означает сбой', 'a `SyncFailed` warning during a move means a failure'), why: bi('Два таких предупреждения входят в обычную передачу машины между подами.', 'Two such warnings belong to the normal handover of a machine between pods.') },
     ],
@@ -120,7 +120,7 @@ export const m10Final: Lesson = {
   sections: [
     text(
       'recap',
-      'В этом модуле вы работали с машинами клиентов. Переносит их платформенная команда объектом VirtualMachineInstanceMigration, а результат читает в `migrationState`. При освобождении узла вебхук выселения KubeVirt превращает выселение переносимой машины в перенос, и если перенос не идёт, причину показывают объект миграции и события, например нехватка квоты на под назначения. Машина, которая переехать не может, выселяется и запускается снова, а с томом в классе `local` ждёт возвращения узла; drain держат и бюджеты первичных экземпляров баз. Предпочтение машины задаёт настройки под её гостевую систему.',
+      'В этом модуле вы работали с машинами клиентов. Переносит их платформенная команда объектом VirtualMachineInstanceMigration, а результат читает в `migrationState`. При освобождении узла проверка вытеснения KubeVirt превращает вытеснение переносимой машины в перенос, и если перенос не идёт, причину показывают объект миграции и события, например нехватка квоты на под назначения. Машина, которая переехать не может, вытесняется и запускается снова, а с томом в классе `local` ждёт возвращения узла; drain задерживают и бюджеты первичных экземпляров баз. Предпочтение машины задаёт настройки под её гостевую систему.',
       'In this module you worked with customers’ machines. The platform team moves them with a VirtualMachineInstanceMigration object and reads the result in `migrationState`. While a node is freed, the KubeVirt eviction webhook turns the eviction of a movable machine into a move, and if the move does not go, the cause is shown by the migration object and the events, such as a lack of quota for the target pod. A machine that cannot move is evicted and started again, and with a volume in the `local` class it waits for the node to return; the budgets of database primaries hold the drain too. A machine’s preference sets the settings for its guest system.',
       'review',
     ),
