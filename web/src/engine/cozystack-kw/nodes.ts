@@ -311,6 +311,7 @@ export async function startNodes(kube: Kube, onLog: (s: string) => void = () => 
   const stopPods = kube.informer('/api/v1/pods', onPod);
 
   // Storage: LINSTOR provisions a volume for every claim of its classes; two replicas on two nodes.
+  const refusedClaims = new Set<string>();
   const stopPvc = kube.informer('/api/v1/persistentvolumeclaims', async (type, pvc) => {
     // The claim is gone: its volume's reclaim policy is Delete, so the CSI provisioner deletes the volume and LINSTOR frees its replicas.
     if (type === 'DELETED') {
@@ -334,6 +335,23 @@ export async function startNodes(kube: Kube, onLog: (s: string) => void = () => 
     const sc: string | undefined = pvc.spec?.storageClassName;
     if (!sc || !/^(replicated|local)$/.test(sc)) return;
     const pvName = `pvc-${pvc.metadata.uid}`;
+    // `local` is LINSTOR with the storage layer only and allowRemoteVolumeAccess false: the driver refuses a
+    // ReadWriteMany claim, which is what CDI asks for a VMDisk (stand-c2-2026-12-30/12-vm-local-disk.txt).
+    // On the stand the refusal came once the importer pod had a node; here it comes at once, since the
+    // in-tab CDI creates its importer only after the claim is bound.
+    if (sc === 'local' && (pvc.spec?.accessModes ?? []).includes('ReadWriteMany')) {
+      if (refusedClaims.has(pvc.metadata.uid)) return;
+      refusedClaims.add(pvc.metadata.uid);
+      const t = now();
+      await kube.create(apiPath('v1', 'events', pvc.metadata.namespace), {
+        apiVersion: 'v1', kind: 'Event', metadata: { name: `${pvc.metadata.name}.${pvc.metadata.uid.slice(0, 8)}`, namespace: pvc.metadata.namespace },
+        involvedObject: { apiVersion: 'v1', kind: 'PersistentVolumeClaim', name: pvc.metadata.name, namespace: pvc.metadata.namespace, uid: pvc.metadata.uid },
+        type: 'Warning', reason: 'ProvisioningFailed', source: { component: 'linstor.csi.linbit.com_linstor-csi-controller' },
+        message: 'Volume provisioning failed with infeasible error. Retries will be delayed. rpc error: code = InvalidArgument desc = ReadWriteMany volumes require a DRBD layer or shared storage',
+        firstTimestamp: t, lastTimestamp: t, count: 1,
+      }).catch((e) => onLog(`event ${pvc.metadata.name}: ${String(e)}`));
+      return;
+    }
     const nodes = NODES.map((n) => n.name);
     // `local` binds when the first pod is scheduled (WaitForFirstConsumer): the
     // scheduler names the node in this annotation and the volume lives there.

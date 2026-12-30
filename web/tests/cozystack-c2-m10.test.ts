@@ -41,7 +41,7 @@ it('quotes the recorded migration and drain verbatim', () => {
 
 it('teaches the machine that cannot move from the KubeVirt code, not from a recorded run', () => {
   const l = M10_LESSONS.find((x) => x.id.endsWith('.node-maintenance'))!;
-  const cannot = l.sections.find((s) => s.id === 'cannot');
+  const cannot = l.sections.find((s) => s.id === 'unmovable');
   const body = cannot && cannot.kind === 'text' ? cannot.body.ru : '';
   // pkg/virt-handler/vm.go:1882 (KubeVirt v1.9.0)
   expect(body).toContain('live migration requires that all PVCs must be shared (using ReadWriteMany access mode)');
@@ -51,11 +51,15 @@ it('teaches the machine that cannot move from the KubeVirt code, not from a reco
 
 it('does not promise that a machine on a local volume restarts on another node (r03 ЭКС/4, r04 m8-10/5)', () => {
   const lessons = JSON.stringify(M10_LESSONS) + JSON.stringify(M10_CONCEPTS) + JSON.stringify(M10_QUIZ);
+  const l = M10_LESSONS.find((x) => x.id.endsWith('.node-maintenance'))!;
   expect(lessons).not.toContain('перезапускается на другом узле');
   expect(lessons).not.toContain('задаёт всем машинам');
+  // stand-c2-2026-12-30/12: a VMDisk claim is ReadWriteMany in every class, and in `local` LINSTOR refuses it, so the machine never starts.
+  expect(lessons).not.toContain('пока узел не вернётся');
   const rwo = M10_QUIZ.find((q) => q.id === 'cozy.q.c2-maint-rwo')!;
-  expect(JSON.stringify(rwo)).toContain('пока узел не вернётся');
-  const l = M10_LESSONS.find((x) => x.id.endsWith('.node-maintenance'))!;
+  expect(JSON.stringify(rwo)).toContain('ProvisioningFailed');
+  const local = l.sections.find((s) => s.id === 'cannot');
+  expect(local && local.kind === 'text' ? local.body.ru : '').toMatch(/READY True и WORKLOADS False/);
   const pdb = l.sections.find((s) => s.id === 'pdb');
   expect(pdb && pdb.kind === 'text' ? pdb.body.ru : '').toContain('postgres-orders-primary');
   const workers = l.sections.find((s) => s.id === 'workers');
