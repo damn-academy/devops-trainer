@@ -24,7 +24,7 @@ export const CLASS_QUIZ: QuizItem[] = [
     'cozy.q.c2-class-route',
     bi('Клиент спрашивает, можно ли копировать его FoundationDB классом `cozy-default`. Что ответить?', 'A customer asks whether their FoundationDB can be backed up with the class `cozy-default`. What is the answer?'),
     options(
-      [bi('Нет, потому что в `cozy-default` нет маршрута для FoundationDB', 'No, because `cozy-default` has no route for FoundationDB'), bi('Маршрут убран намеренно, потому что восстановление FoundationDB через этот класс пока не работает. Стратегия есть, и администратор может подключить её в своём классе.', 'The route is left out on purpose, because restoring FoundationDB through this class does not work yet. The strategy exists, and an administrator can wire it into a class of their own.')],
+      [bi('Нет, потому что в `cozy-default` нет маршрута для FoundationDB', 'No, because `cozy-default` has no route for FoundationDB'), bi('Маршрут убран намеренно, потому что восстановление FoundationDB через этот класс пока не работает. Стратегия есть, и администратор кластера может подключить её в своём классе.', 'The route is left out on purpose, because restoring FoundationDB through this class does not work yet. The strategy exists, and a cluster administrator can wire it into a class of their own.')],
       [bi('Да, класс `cozy-default` покрывает все приложения каталога платформы', 'Yes, the `cozy-default` class covers every application in the platform catalog'), bi('Класс покрывает двенадцать видов, и FoundationDB среди них нет.', 'The class covers twelve kinds, and FoundationDB is not among them.')],
       [bi('Да, через Velero, как машины', 'Yes, through Velero, like machines'), bi('Velero в `cozy-default` получает только VMInstance и VMDisk.', 'In `cozy-default` Velero gets only VMInstance and VMDisk.')],
     ),
@@ -35,16 +35,16 @@ export const CLASS_QUIZ: QuizItem[] = [
     bi('Nordline сделал копию Kafka `events` классом `cozy-default`, а потом потерял топик `orders` с пятью сообщениями. Что вернёт восстановление?', 'Nordline backed up its Kafka `events` with the class `cozy-default` and then lost the topic `orders` with five messages. What does a restore bring back?'),
     options(
       [bi('Описание топика без сообщений', 'The topic’s description without messages'), bi('Стратегия Kafka сохраняет только описания топиков с числом разделов, реплик и настройками. Сообщений в копии нет.', 'The Kafka strategy saves only topic descriptions with partitions, replicas and settings. The backup holds no messages.')],
-      [bi('Топик со всеми пятью сообщениями', 'The topic with all five messages'), bi('На эталонной платформе в файле копии не нашлось ни одного сообщения.', 'On the reference platform the backup file held not a single message.')],
-      [bi('Ничего, потому что Kafka класс не копирует', 'Nothing, because the class does not back up Kafka'), bi('Маршрут для Kafka в классе есть, но копирует он только описания.', 'The class has a route for Kafka, but it copies only descriptions.')],
+      [bi('Топик со всеми пятью сообщениями', 'The topic with all five messages'), bi('На платформе Cozystack 1.8.0 в файле копии не нашлось ни одного сообщения.', 'On Cozystack 1.8.0 the backup file held not a single message.')],
+      [bi('Ничего, потому что класс не копирует Kafka', 'Nothing, because the class does not back up Kafka'), bi('Маршрут для Kafka в классе есть, но копирует он только описания.', 'The class has a route for Kafka, but it copies only descriptions.')],
     ),
     ['cozy.backup-strategy'],
   ),
   mcq(
     'cozy.q.c2-class-secret',
-    bi('Для отдельного бакета клиента команда пишет свой BackupClass. Куда положить ключи доступа к бакету?', 'For a customer’s separate bucket the team writes a BackupClass of its own. Where do the bucket’s access keys go?'),
+    bi('Для отдельного бакета клиента команда пишет свой BackupClass. Где хранить ключи доступа к бакету?', 'For a customer’s separate bucket the team writes a BackupClass of its own. Where do the bucket’s access keys go?'),
     options(
-      [bi('В Secret, на который ссылается шаблон стратегии', 'Into a Secret that the strategy template refers to'), bi('Параметры класса копируются в статус Backup, который читает клиент, поэтому секреты в них класть нельзя.', 'The class parameters are copied into the Backup status, which the customer can read, so secrets must not go into them.')],
+      [bi('В Secret, на который ссылается шаблон стратегии', 'Into a Secret that the strategy template refers to'), bi('Параметры класса копируются в статус Backup, который читает клиент, поэтому секреты в них записывать нельзя.', 'The class parameters are copied into the Backup status, which the customer can read, so secrets must not go into them.')],
       [bi('В `parameters` маршрута класса рядом с именем бакета и адресом', 'Into the route’s `parameters` in the class, next to the bucket name and endpoint'), bi('Значения `parameters` попадают в статус каждого Backup и видны клиенту.', 'The values of `parameters` end up in every Backup’s status and are visible to the customer.')],
       [bi('В аннотацию BackupJob', 'Into an annotation of the BackupJob'), bi('BackupJob создаёт клиент, а доступ к бакету настраивает платформенная команда.', 'The customer creates the BackupJob, while access to the bucket is set up by the platform team.')],
     ),
@@ -68,11 +68,11 @@ VMInstance  ->  Velero/cozy-default-velero-vminstance
 VMDisk  ->  Velero/cozy-default-velero-vmdisk`;
 
 /** stand-luks-2026-12-24/04: what the Kafka backup holds after five messages went into topic orders. */
-const KAFKA = `$ kubectl exec -n tenant-cozystand-brokers s3get -- aws --endpoint-url https://s3.workshop.aenix.io s3 cp s3://bucket-7c1457c2-9338-4ae3-ab1a-e46faeaf620e/tenant-cozystand-brokers/events/events-adhoc/kafka-metadata.txt -
+const KAFKA = `$ kubectl exec -n tenant-cozystand-brokers s3get -- aws --endpoint-url https://s3.vellum.cloud.example.org s3 cp s3://bucket-7c1457c2-9338-4ae3-ab1a-e46faeaf620e/tenant-cozystand-brokers/events/events-adhoc/kafka-metadata.txt -
 T	orders	3	1
 C	orders	retention.ms	86400000
 
-$ kubectl exec -n tenant-cozystand-brokers s3get -- aws --endpoint-url https://s3.workshop.aenix.io s3 cp s3://bucket-7c1457c2-9338-4ae3-ab1a-e46faeaf620e/tenant-cozystand-brokers/events/events-adhoc/kafka-metadata.txt - | grep -c -E 'order-[0-9]'
+$ kubectl exec -n tenant-cozystand-brokers s3get -- aws --endpoint-url https://s3.vellum.cloud.example.org s3 cp s3://bucket-7c1457c2-9338-4ae3-ab1a-e46faeaf620e/tenant-cozystand-brokers/events/events-adhoc/kafka-metadata.txt - | grep -c -E 'order-[0-9]'
 0
 [exit code 1]`;
 
@@ -81,7 +81,7 @@ export const backupClass: Lesson = {
   block: BLOCK,
   title: bi('Класс резервного копирования, его стратегии и что он не покрывает', 'The backup class, its strategies and what it does not cover'),
   summary: bi(
-    'Класс `cozy-default` связывает двенадцать видов приложений со стратегиями копирования. FoundationDB и виды без маршрута он не копирует, а для Kafka и RabbitMQ сохраняет только описания, без сообщений. Свой класс для отдельного бакета собирают из тех же маршрутов, не кладя секретов в параметры.',
+    'Класс `cozy-default` связывает двенадцать видов приложений со стратегиями копирования. FoundationDB и виды без маршрута он не копирует, а для Kafka и RabbitMQ сохраняет только описания, без сообщений. Свой класс для отдельного бакета собирают из тех же маршрутов и не записывают секретов в параметры.',
     'The class `cozy-default` ties twelve application kinds to backup strategies. It does not back up FoundationDB or kinds without a route, and for Kafka and RabbitMQ it saves only descriptions, without messages. A class of your own for a separate bucket is built from the same routes, with no secrets in the parameters.',
   ),
   introduces: ['cozy.backup-strategy'],
@@ -93,42 +93,42 @@ export const backupClass: Lesson = {
   sections: [
     text(
       'hook',
-      'Nordline хочет записать в договор, что платформа хранит копии всех его приложений. Прежде чем обещать, платформенной команде нужно знать, какие приложения платформа умеет копировать, что попадает в копию и что останется за её пределами.',
+      'Nordline хочет записать в договор, что платформа хранит копии всех его приложений. Прежде чем обещать, платформенной команде нужно знать, какие приложения платформа копирует, что попадает в копию и что останется за её пределами.',
       'Nordline wants its contract to say that the platform keeps backups of all its applications. Before promising, the platform team needs to know which applications the platform can back up, what goes into a backup and what stays outside it.',
       'hook',
     ),
     text(
       'routes',
-      'В курсе для команд приложений вы [заказывали копии](' + c1Link('backup-what-where') + ') со стороны клиента. Со стороны платформы за копиями стоит класс BackupClass `cozy-default`, один на всю платформу. Он перечисляет маршруты: каждый связывает вид приложения со [[cozy.backup-strategy|стратегией]], которая знает, как этот вид сохранить и восстановить. Postgres копирует стратегия CNPG, машины и диски Velero, Valkey та же стратегия, что Redis:',
+      'В курсе для команд приложений вы [заказывали копии](' + c1Link('backup-what-where') + ') со стороны клиента. Со стороны платформы за копиями стоит класс BackupClass `cozy-default`, один на всю платформу. Он перечисляет маршруты: каждый связывает вид приложения со [[cozy.backup-strategy|стратегией]], которая знает, как этот вид сохранить и восстановить. Postgres копирует стратегия CloudNativePG (объект `CNPG`), машины и диски — стратегия Velero, а Valkey копирует та же стратегия, что и Redis:',
       'In the course for application teams you [ordered backups](' + c1Link('backup-what-where') + ') from the customer’s side. On the platform’s side the backups rest on the BackupClass `cozy-default`, one for the whole platform. It lists routes: each ties an application kind to a [[cozy.backup-strategy|strategy]] that knows how to save and restore this kind. Postgres is backed up by the CNPG strategy, machines and disks by Velero, Valkey by the same strategy as Redis:',
     ),
     figure('routes-out', ROUTES),
     text(
       'gaps',
-      'Всё, чего нет в этом списке, класс не копирует. FoundationDB убран из класса намеренно: стратегия для него поставляется, но восстановление через оператор FoundationDB пока не получает ключей от хранилища копий, и администратор может подключить её только в своём классе. NATS, бакеты и другие виды без маршрута стратегии не имеют вовсе. Поэтому обещание «копируем всё» платформенная команда сверяет с этим списком.',
-      'Whatever is missing from this list, the class does not back up. FoundationDB is left out of the class on purpose: its strategy is shipped, but a restore through the FoundationDB operator does not yet get the keys to the backup storage, and an administrator can wire it in only in a class of their own. NATS, buckets and other kinds without a route have no strategy at all. So the platform team checks the promise “we back up everything” against this list.',
+      'Всё, чего нет в этом списке, класс не копирует. FoundationDB убран из класса намеренно: стратегия для него поставляется, но восстановление через оператор FoundationDB пока не получает ключей от хранилища копий, и администратор кластера может подключить её только в своём классе. NATS, бакеты и другие виды без маршрута стратегии не имеют вовсе. Поэтому обещание «копируем всё» платформенная команда сверяет с этим списком.',
+      'Whatever is missing from this list, the class does not back up. FoundationDB is left out of the class on purpose: its strategy is shipped, but a restore through the FoundationDB operator does not yet get the keys to the backup storage, and a cluster administrator can wire it in only in a class of their own. NATS, buckets and other kinds without a route have no strategy at all. So the platform team checks the promise “we back up everything” against this list.',
     ),
     quiz('check-routes', 'cozy.q.c2-class-route'),
     text(
       'content',
-      'Маршрут в классе ещё не значит, что копия содержит данные. Для Kafka стратегия сохраняет описания топиков, их разделы, реплики и настройки, а для RabbitMQ файл `definitions.json` с пользователями, виртуальными хостами, правами и очередями. Сообщений нет ни в той, ни в другой копии. На эталонной платформе в Kafka записали пять сообщений, и в копии не нашлось ни одного. Redis стратегия сохраняет снимком RDB, а машины Velero сохраняет вместе с данными дисков:',
-      'A route in the class does not yet mean the backup holds data. For Kafka the strategy saves topic descriptions, their partitions, replicas and settings, and for RabbitMQ the file `definitions.json` with users, virtual hosts, permissions and queues. Neither backup holds messages. On the reference platform five messages were written to Kafka, and the backup held none of them. Redis is saved by its strategy as an RDB snapshot, and machines are saved by Velero together with their disks’ data:',
+      'Маршрут в классе ещё не значит, что копия содержит данные. Для Kafka стратегия сохраняет описания топиков, их разделы, реплики и настройки, а для RabbitMQ файл `definitions.json` с пользователями, виртуальными хостами, правами и очередями. Сообщений нет ни в той, ни в другой копии. На платформе Cozystack 1.8.0 в Kafka записали пять сообщений, и в копии не нашлось ни одного. Стратегия Redis сохраняет снимок RDB, а Velero сохраняет машины вместе с данными дисков:',
+      'A route in the class does not yet mean the backup holds data. For Kafka the strategy saves topic descriptions, their partitions, replicas and settings, and for RabbitMQ the file `definitions.json` with users, virtual hosts, permissions and queues. Neither backup holds messages. On Cozystack 1.8.0 five messages were written to Kafka, and the backup held none of them. Redis is saved by its strategy as an RDB snapshot, and machines are saved by Velero together with their disks’ data:',
     ),
     figure('kafka', KAFKA),
     quiz('check-content', 'cozy.q.c2-class-kafka'),
     text(
       'own',
-      'Если копии клиента нужно хранить в отдельном бакете, команда пишет свой BackupClass из тех же маршрутов и задаёт в поле `parameters` маршрута значения, которые подставляет шаблон стратегии. По коду 1.8.0 параметры класса копируются в статус каждого Backup, а этот статус читает клиент. Поэтому ключи доступа к бакету кладут в Secret, на который ссылается шаблон стратегии, а в параметрах оставляют только имена.',
+      'Если копии клиента нужно хранить в отдельном бакете, команда пишет свой BackupClass из тех же маршрутов и задаёт в поле `parameters` маршрута значения, которые подставляет шаблон стратегии. По коду 1.8.0 параметры класса копируются в статус каждого Backup, а этот статус читает клиент. Поэтому ключи доступа к бакету хранят в Secret, на который ссылается шаблон стратегии, а в параметрах оставляют только имена.',
       'If a customer’s backups have to be kept in a separate bucket, the team writes a BackupClass of its own from the same routes and sets in the route’s `parameters` field the values that the strategy template fills in. In the 1.8.0 code the class parameters are copied into the status of every Backup, and the customer reads that status. So the bucket’s access keys go into a Secret that the strategy template refers to, and the parameters keep only names.',
     ),
     quiz('check-own', 'cozy.q.c2-class-secret'),
     text(
       'where',
-      'Обещая копии в договоре, платформенная команда должна знать и то, где они лежат. По умолчанию все стратегии класса `cozy-default` пишут в один бакет `cozy-backups`, который платформа заказывает в хранилище SeaweedFS тенанта `tenant-root` на той же платформе. Если пропадёт платформа или её хранилище, копии пропадут вместе с данными, которые они должны были спасти. Поэтому прежде, чем записать копии в договор, хранилище выносят за пределы платформы. Для этого в значении `backupStorage` пакета платформы `cozystack.cozystack-platform` задают адрес внешнего S3 и `provisionBucket: false`, чтобы платформа не заказывала бакет в SeaweedFS, а Secret с ключами доступа к внешнему бакету администратор создаёт сам.',
-      'When backups go into a contract, the platform team also has to know where they live. By default every strategy of the class `cozy-default` writes into one bucket, `cozy-backups`, which the platform orders in the SeaweedFS storage of the tenant `tenant-root` on the same platform. If the platform or its storage is lost, the backups are lost together with the data they were meant to save. So before backups are written into a contract, their storage is moved outside the platform. For this the value `backupStorage` of the platform package `cozystack.cozystack-platform` gets the address of an external S3 and `provisionBucket: false`, so that the platform does not order a bucket in SeaweedFS, and the administrator creates the Secret with the external bucket’s access keys by hand.',
+      'Обещая копии в договоре, платформенная команда должна знать и то, где они лежат. По умолчанию все стратегии класса `cozy-default` пишут в один бакет `cozy-backups`, который платформа заказывает в хранилище SeaweedFS тенанта `tenant-root` на той же платформе. Если пропадёт платформа или её хранилище, копии пропадут вместе с данными, которые они должны были спасти. Поэтому прежде, чем записать копии в договор, хранилище выносят за пределы платформы. Для этого в значении `backupStorage` пакета платформы `cozystack.cozystack-platform` задают адрес внешнего S3 и `provisionBucket: false`, чтобы платформа не заказывала бакет в SeaweedFS, а Secret с ключами доступа к внешнему бакету администратор кластера создаёт сам.',
+      'When backups go into a contract, the platform team also has to know where they live. By default every strategy of the class `cozy-default` writes into one bucket, `cozy-backups`, which the platform orders in the SeaweedFS storage of the tenant `tenant-root` on the same platform. If the platform or its storage is lost, the backups are lost together with the data they were meant to save. So before backups are written into a contract, their storage is moved outside the platform. For this the value `backupStorage` of the platform package `cozystack.cozystack-platform` gets the address of an external S3 and `provisionBucket: false`, so that the platform does not order a bucket in SeaweedFS, and the cluster administrator creates the Secret with the external bucket’s access keys by hand.',
     ),
     summary(
-      'Класс `cozy-default` связывает двенадцать видов приложений со стратегиями копирования, и всё, чего в нём нет, включая FoundationDB, он не копирует. Для Kafka и RabbitMQ копия хранит только описания топиков, очередей и пользователей, без сообщений, для Redis снимок RDB, а для машин объекты и данные дисков. Свой класс собирают из тех же маршрутов, а секреты держат в Secret, потому что параметры класса видны клиенту в статусе Backup. По умолчанию копии лежат в бакете `cozy-backups` на той же платформе, поэтому для обещания в договоре их выносят во внешний S3 значением `backupStorage` пакета платформы.',
+      'Класс `cozy-default` связывает двенадцать видов приложений со стратегиями копирования, и всё, чего в нём нет, включая FoundationDB, он не копирует. Для Kafka и RabbitMQ копия хранит только описания топиков, очередей и пользователей, без сообщений, для Redis снимок RDB, а для машин объекты и данные дисков. Свой класс собирают из тех же маршрутов, а секреты хранят в Secret, потому что параметры класса видны клиенту в статусе Backup. По умолчанию копии лежат в бакете `cozy-backups` на той же платформе, поэтому для обещания в договоре их выносят во внешний S3 значением `backupStorage` пакета платформы.',
       'The class `cozy-default` ties twelve application kinds to backup strategies, and whatever it lacks, FoundationDB included, it does not back up. For Kafka and RabbitMQ the backup keeps only descriptions of topics, queues and users, without messages, for Redis an RDB snapshot, and for machines the objects and the disks’ data. A class of your own is built from the same routes, and secrets stay in a Secret, because the class parameters are visible to the customer in the Backup status. By default the backups live in the bucket `cozy-backups` on the same platform, so for a promise in a contract they are moved to an external S3 with the value `backupStorage` of the platform package.',
     ),
   ],

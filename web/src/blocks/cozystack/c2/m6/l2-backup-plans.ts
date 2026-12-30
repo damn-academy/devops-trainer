@@ -47,7 +47,7 @@ export const PLANS_QUIZ: QuizItem[] = [
   ),
   mcq(
     'cozy.q.c2-plan-wrong-class',
-    bi('BackupJob Nordline с `backupClassName: default` висит с условием `BackupClassNotFound`. Как его исправить?', 'Nordline’s BackupJob with `backupClassName: default` hangs with the condition `BackupClassNotFound`. How is it fixed?'),
+    bi('BackupJob Nordline с `backupClassName: default` остаётся с условием `BackupClassNotFound`. Как его исправить?', 'Nordline’s BackupJob with `backupClassName: default` hangs with the condition `BackupClassNotFound`. How is it fixed?'),
     options(
       [bi('Удалить BackupJob и создать заново с `cozy-default`', 'Delete the BackupJob and create it again with `cozy-default`'), bi('Поле `backupClassName` нельзя менять после создания, поэтому заказ пересоздают.', 'The field `backupClassName` cannot be changed after creation, so the order is recreated.')],
       [bi('Поправить класс через `kubectl patch`', 'Fix the class with `kubectl patch`'), bi('API-сервер отклонит правку сообщением «backupClassName is immutable».', 'The API server refuses the edit with the message “backupClassName is immutable”.')],
@@ -109,7 +109,7 @@ export const backupPlans: Lesson = {
   block: BLOCK,
   title: bi('Планы копирования клиентов и как найти неработающий план', 'Customers’ backup plans and how to find one that does not work'),
   summary: bi(
-    'Расписание плана Plan читается по UTC, и время клиента пересчитывают. Статуса у плана нет, поэтому план с неверным расписанием выдаёт себя только тем, что не создаёт BackupJob, и журналом контроллера. BackupJob с несуществующим классом остаётся с условием `BackupClassNotFound`, а исправляют его пересозданием.',
+    'Расписание плана Plan читается по UTC, и время клиента пересчитывают. Статуса у плана нет, поэтому план с неверным расписанием заметен только по двум признакам: он не создаёт BackupJob, а журнал контроллера пишет ошибку разбора расписания. BackupJob с несуществующим классом остаётся с условием `BackupClassNotFound`, а исправляют его пересозданием.',
     'A Plan’s schedule is read in UTC, and the customer’s time is converted. A plan has no status, so a plan with a wrong schedule gives itself away only by creating no BackupJobs, and in the controller log. A BackupJob with a class that does not exist stays with the condition `BackupClassNotFound`, and it is fixed by recreating it.',
   ),
   introduces: [],
@@ -121,20 +121,20 @@ export const backupPlans: Lesson = {
   sections: [
     text(
       'hook',
-      'Nordline заказал ночные копии на 02:00 и через неделю обнаружил, что копии делаются в 05:00, а у его соседа по платформе план не сделал ни одной копии за месяц, хотя никто не видел ошибок. Обе истории о планах, за которыми платформенная команда должна уметь следить.',
+      'Nordline заказал ночные копии на 02:00 и через неделю обнаружил, что копии делаются в 05:00, а у его соседа по платформе план не сделал ни одной копии за месяц, хотя никто не видел ошибок. Обе истории касаются планов, за которыми платформенная команда должна следить.',
       'Nordline ordered nightly backups at 02:00 and a week later found the backups being made at 05:00, while another customer on the platform had a plan that made not a single backup in a month, although nobody saw any errors. Both stories are about plans the platform team has to be able to watch.',
       'hook',
     ),
     text(
       'utc',
-      'План Plan создаёт BackupJob по расписанию cron, и контроллер читает это расписание по UTC, как часы подов и время в API. На эталонной платформе план с расписанием `35 0 * * *` создал BackupJob в 00:35:00 по UTC. Клиент же называет время по своему поясу, поэтому его пересчитывают: 02:00 в поясе UTC+3 становится `0 23 * * *`. Заметьте пустой статус плана в конце вывода, он ещё понадобится:',
-      'A Plan creates BackupJobs on a cron schedule, and the controller reads that schedule in UTC, like the pods’ clocks and the time in the API. On the reference platform a plan with the schedule `35 0 * * *` created a BackupJob at 00:35:00 UTC. The customer, however, names the time in their own zone, so it is converted: 02:00 in UTC+3 becomes `0 23 * * *`. Note the plan’s empty status at the end of the output; it will matter later:',
+      'План Plan создаёт BackupJob по расписанию cron, и контроллер читает это расписание по UTC, как часы подов и время в API. На платформе Cozystack 1.8.0 план с расписанием `35 0 * * *` создал BackupJob в 00:35:00 по UTC. Клиент же называет время по своему поясу, поэтому его пересчитывают: 02:00 в поясе UTC+3 становится `0 23 * * *`. Заметьте пустой статус плана в конце вывода, он ещё понадобится:',
+      'A Plan creates BackupJobs on a cron schedule, and the controller reads that schedule in UTC, like the pods’ clocks and the time in the API. On Cozystack 1.8.0 a plan with the schedule `35 0 * * *` created a BackupJob at 00:35:00 UTC. The customer, however, names the time in their own zone, so it is converted: 02:00 in UTC+3 becomes `0 23 * * *`. Note the plan’s empty status at the end of the output; it will matter later:',
     ),
     figure('utc-out', UTC),
     quiz('check-utc', 'cozy.q.c2-plan-utc'),
     text(
       'keep',
-      'План только создаёт BackupJob и никогда не удаляет старые копии: в объекте Plan 1.8.0 нет поля срока хранения, у него есть только `applicationRef`, `backupClassName` и `schedule`. Историю копий ограничивает сама стратегия, и делают это не все. Стратегия CNPG держит архив Postgres 30 дней (`retentionPolicy: "30d"`), а стратегии Velero хранят копии машин и дисков 720 часов (`ttl: 720h`). У остальных стратегий класса `cozy-default`, в том числе у Redis, RabbitMQ и etcd, срока хранения нет, и ночной план растит общий бакет копий без предела. Поэтому платформенная команда сама следит за заполнением бакета, удаляет устаревшие объекты Backup и задаёт для бакета правило жизненного цикла S3, как советует документация 1.8.',
+      'План только создаёт BackupJob и никогда не удаляет старые копии: в объекте Plan 1.8.0 нет поля срока хранения, у него есть только `applicationRef`, `backupClassName` и `schedule`. Историю копий ограничивает сама стратегия, и делают это не все. Стратегия CloudNativePG хранит архив Postgres 30\u00a0дней (`retentionPolicy: "30d"`), а стратегии Velero хранят копии машин и дисков 720 часов (`ttl: 720h`). У остальных стратегий класса `cozy-default`, в том числе у Redis, RabbitMQ и etcd, срока хранения нет, и с каждым ночным запуском общий бакет копий растёт без предела. Поэтому платформенная команда сама следит за заполнением бакета, удаляет устаревшие объекты Backup и задаёт для бакета правило жизненного цикла S3, как советует документация 1.8.',
       'A plan only creates BackupJobs and never deletes old backups: the 1.8.0 Plan object has no retention field, only `applicationRef`, `backupClassName` and `schedule`. The history of backups is bounded by the strategy itself, and not every strategy does it. The CNPG strategy keeps the Postgres archive for 30 days (`retentionPolicy: "30d"`), and the Velero strategies keep machine and disk backups for 720 hours (`ttl: 720h`). The other strategies of the class `cozy-default`, Redis, RabbitMQ and etcd among them, have no retention, and a nightly plan grows the shared backup bucket without limit. So the platform team itself watches how full the bucket is, deletes outdated Backup objects and sets an S3 lifecycle rule on the bucket, as the 1.8 documentation advises.',
     ),
     text(
@@ -152,7 +152,7 @@ export const backupPlans: Lesson = {
     figure('class-out', CLASS),
     quiz('check-class', 'cozy.q.c2-plan-wrong-class'),
     summary(
-      'Расписание плана Plan читается по UTC, поэтому время клиента пересчитывают в UTC. У плана нет статуса, и план с неверным расписанием выдаёт только отсутствие новых BackupJob и журнал `backup-controller`, поэтому планы проверяют по времени последнего BackupJob. Срока хранения у плана нет, и старые копии ограничивает только стратегия, а где её нет, платформенная команда. BackupJob с несуществующим классом остаётся с `BackupClassNotFound`, а поле класса неизменяемо, и заказ пересоздают.',
+      'Расписание плана Plan читается по UTC, поэтому время клиента пересчитывают в UTC. У плана нет статуса, и неверное расписание видно только по тому, что новых BackupJob нет, и по журналу `backup-controller`, поэтому планы проверяют по времени последнего BackupJob. Срока хранения у плана нет: старые копии ограничивает стратегия, а там, где стратегия срока не задаёт, их удаляет платформенная команда. BackupJob с несуществующим классом остаётся с `BackupClassNotFound`, а поле класса неизменяемо, и заказ пересоздают.',
       'A Plan’s schedule is read in UTC, so the customer’s time is converted to UTC. A plan has no status, and a plan with a wrong schedule shows only through missing new BackupJobs and the `backup-controller` log, so plans are checked by the time of the last BackupJob. A plan has no retention, and old backups are bounded only by the strategy or, where it has none, by the platform team. A BackupJob with a class that does not exist stays with `BackupClassNotFound`, the class field is immutable, and the order is recreated.',
     ),
   ],

@@ -13,7 +13,7 @@ export const M5_FINAL_QUIZ: QuizItem[] = [
   {
     id: 'cozy.q.c2-m5f-bug',
     kind: 'bugfind',
-    prompt: bi('Этот Package инженер создал заранее, чтобы платформа загрузила один образ Alpine, а затем внёс пакет в `enabledPackages`. Обновление релиза платформы отказало из-за чужого объекта. Найдите строку с ошибкой.', 'An engineer created this Package beforehand so that the platform loads one Alpine image, and then added the package to `enabledPackages`. The platform release upgrade refused because of a foreign object. Find the line with the error.'),
+    prompt: bi('Этот Package инженер создал заранее, чтобы платформа загрузила один образ Alpine, а затем внёс пакет в `enabledPackages`. Helm отказался обновлять релиз платформы, потому что счёл этот Package чужим объектом. Найдите строку с ошибкой.', 'An engineer created this Package beforehand so that the platform loads one Alpine image, and then added the package to `enabledPackages`. The platform release upgrade refused because of a foreign object. Find the line with the error.'),
     lang: 'yaml',
     // Helm 3.20.1 checkOwnership (engine helm.ts ownershipConflict): «key "meta.helm.sh/release-namespace" must equal "cozy-system": current value is "default"»; the platform release lives in cozy-system (golden 08).
     code: `apiVersion: cozystack.io/v1alpha1
@@ -29,7 +29,7 @@ spec:
   variant: default`,
     bug: [8],
     why: {
-      8: bi('Релиз платформы `cozystack-platform` установлен в пространство имён `cozy-system`, и Helm принимает объект, только если аннотация называет его самого, поэтому здесь нужно `meta.helm.sh/release-namespace: cozy-system`.', 'The platform release `cozystack-platform` is installed in the namespace `cozy-system`, and Helm adopts an object only if the annotation names exactly that one: `meta.helm.sh/release-namespace: cozy-system` is needed here.'),
+      8: bi('Релиз платформы `cozystack-platform` установлен в пространство имён `cozy-system`, и Helm принимает объект, только если аннотация называет пространство имён этого релиза, поэтому здесь нужно `meta.helm.sh/release-namespace: cozy-system`.', 'The platform release `cozystack-platform` is installed in the namespace `cozy-system`, and Helm adopts an object only if the annotation names the namespace of this release: `meta.helm.sh/release-namespace: cozy-system` is needed here.'),
       5: bi('Метка `managed-by: Helm` здесь нужна, и она на месте.', 'The label `managed-by: Helm` is needed here, and it is in place.'),
       7: bi('Имя релиза платформы указано верно.', 'The platform release name is right.'),
       9: bi('Аннотация `keep` стоит на всех Package платформы и принятию не мешает.', 'The `keep` annotation sits on every platform Package and does not get in the way of adoption.'),
@@ -49,7 +49,7 @@ spec:
   {
     id: 'cozy.q.c2-m5f-order',
     kind: 'order',
-    prompt: bi('Расставьте по порядку, как убрать NATS из каталога, не оставив клиентам заказов без доступа.', 'Put in order how to take NATS out of the catalog without leaving customers with orders they cannot reach.'),
+    prompt: bi('Расставьте по порядку шаги, которые убирают NATS из каталога так, чтобы ни один заказ клиента не остался без доступа.', 'Put in order how to take NATS out of the catalog without leaving customers with orders they cannot reach.'),
     steps: [
       { id: 'find', text: bi('Найти заказы командой `kubectl get natses.apps.cozystack.io -A`', 'Find the orders with `kubectl get natses.apps.cozystack.io -A`') },
       { id: 'agree', text: bi('Договориться с владельцами, чтобы они перенесли данные и удалили заказы', 'Agree with the owners that they move their data and delete the orders') },
@@ -63,7 +63,7 @@ spec:
   {
     id: 'cozy.q.c2-m5f-match',
     kind: 'match',
-    prompt: bi('Сопоставьте действие с тем, что эталонная платформа показала после него.', 'Match each action with what the reference platform showed after it.'),
+    prompt: bi('Сопоставьте действие с тем, что платформа Cozystack 1.8.0 показала после него.', 'Match each action with what Cozystack 1.8.0 showed after it.'),
     pairs: [
       { id: 'disable', left: bi('NATS внесли в `disabledPackages`', 'NATS added to `disabledPackages`'), right: bi('через четыре минуты всё на месте', 'everything in place four minutes later') },
       { id: 'delete', left: bi('удалили Package NATS', 'the NATS Package deleted'), right: bi('вида нет через 15\u00a0секунд, поды заказа работают', 'the kind gone within 15\u00a0seconds, the order’s pods running') },
@@ -124,7 +124,7 @@ export const m5Final: Lesson = {
   sections: [
     text(
       'recap',
-      'В этом модуле вы вели каталог «Веллума». Вид приложения приходит в каталог из пакета `*-application`, списки `enabledPackages` и `disabledPackages` решают, какие пакеты создаются, а уже стоящий пакет из-за аннотации `keep` уходит, только когда его объект Package удаляют руками, поэтому заказы клиентов закрывают заранее. Машины меряют типами экземпляров KubeVirt, приложения пресетами `cozy-lib`, а свой размер добавляют объектом VirtualMachineClusterInstancetype. Свой список образов задают через Package, созданный заранее с метаданными релиза платформы, а объект клиента защищают меткой `platform.cozystack.io/no-delete=true`.',
+      'В этом модуле вы вели каталог «Веллума». Вид приложения приходит в каталог из пакета `*-application`, списки `enabledPackages` и `disabledPackages` решают, какие пакеты создаются, а уже установленный пакет из-за аннотации `keep` уходит, только когда его объект Package удаляют руками, поэтому заказы клиентов закрывают заранее. Размер машин задают типами экземпляров KubeVirt, а размер приложений — пресетами `cozy-lib`, и свой размер добавляют объектом VirtualMachineClusterInstancetype. Свой список образов задают через Package, созданный заранее с метаданными релиза платформы, а объект клиента защищают меткой `platform.cozystack.io/no-delete=true`.',
       'In this module you ran Vellum’s catalog. An application kind comes into the catalog from a `*-application` package, the lists `enabledPackages` and `disabledPackages` decide which packages are created, and a package already installed leaves, because of the `keep` annotation, only when its Package object is deleted by hand, so customers’ orders are closed beforehand. Machines are measured by KubeVirt instance types, applications by `cozy-lib` presets, and a size of your own is added as a VirtualMachineClusterInstancetype object. A list of images of your own is set through a Package created beforehand with the platform release’s metadata, and a customer’s object is protected with the label `platform.cozystack.io/no-delete=true`.',
       'review',
     ),

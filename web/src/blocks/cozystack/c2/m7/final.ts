@@ -46,7 +46,7 @@ export const M7_FINAL_QUIZ: QuizItem[] = [
     'cozy.q.c2-m7f-night',
     bi(`Дежурный открыл Alerta платформы в 03:20 UTC и видит вот что. С чего он начнёт?\n\n\`\`\`\n${NIGHT}\n\`\`\``, `The on-call operator opened the platform’s Alerta at 03:20 UTC and sees this. Where does the operator start?\n\n\`\`\`\n${NIGHT}\n\`\`\``),
     options(
-      [bi('С HelmRelease `keycloak`: он не готов первым, а два других, скорее всего, ждут его', 'With the HelmRelease `keycloak`: it went not ready first, and the other two most likely wait for it'), bi('Самое раннее из новых оповещений — кандидат в корень, а сообщения двух других HelmRelease покажут, ждут ли они зависимость. Фон из 209 предупреждений и старые строки к ночному сбою не относятся.', 'The earliest of the new alerts is the candidate root, and the messages of the other two HelmReleases show whether they wait for a dependency. The background of 209 warnings and the old lines have nothing to do with the night’s failure.')],
+      [bi('С HelmRelease `keycloak`: два других зависят от него и, скорее всего, ждут его', 'With the HelmRelease `keycloak`: the other two depend on it and most likely wait for it'), bi('Корень ищут по слою, а не по времени: `keycloak-configure` и `application-definition-crd` зависят от `keycloak` по цепочке dependsOn, как в первом модуле, поэтому причиной будет тот HelmRelease, которого ждут. То, что `keycloak` первым перестал быть готовым, это лишь подтверждает, а сообщения двух других HelmRelease покажут, ждут ли они зависимость. Фон из 209 предупреждений и старые строки к ночному сбою не относятся.', 'The root is found by layer, not by time: `keycloak-configure` and `application-definition-crd` depend on `keycloak` through the dependsOn chain, as in the first module, so the cause is the HelmRelease they wait for. That `keycloak` went not ready first only confirms this, and the messages of the other two HelmReleases show whether they wait for a dependency. The background of 209 warnings and the old lines have nothing to do with the night’s failure.')],
       [bi('С двухсот девяти `HelmReleaseSuspended`, потому что их больше всего', 'With the two hundred and nine `HelmReleaseSuspended`: there are the most of them'), bi('Это фон, который горел и днём. Число строк не говорит о срочности.', 'This is background that was firing during the day as well. The number of lines says nothing about urgency.')],
       [bi('С `Watchdog`, потому что у него важность major и он горит дольше всех остальных оповещений', 'With `Watchdog`: its severity is major and it has been firing longer than any other alert on the platform'), bi('`Watchdog` горит всегда и доказывает, что оповещения доходят.', '`Watchdog` always fires and proves that alerts get through.')],
     ),
@@ -60,7 +60,7 @@ export const M7_FINAL_QUIZ: QuizItem[] = [
       { id: 'bg', text: bi('отделить фон от оповещений, которые начались ночью', 'tell the background apart from the alerts that started at night') },
       { id: 'group', text: bi('разложить новые оповещения по причинам', 'sort the new alerts by cause') },
       { id: 'root', text: bi('найти в каждой причине корневое оповещение и место причины', 'find the root alert and the place of each cause') },
-      { id: 'act', text: bi('починить причину самому или эскалировать, следствия закрыть', 'fix the cause yourself or escalate it, close the consequences') },
+      { id: 'act', text: bi('починить причину самому или передать администратору платформы, следствия закрыть', 'fix the cause yourself or hand it to the platform administrator, close the consequences') },
       { id: 'log', text: bi('записать причины и действия в журнал дежурства', 'write the causes and actions to the shift log') },
     ],
     explain: bi('Действия назначают только после того, как понятно, сколько за штормом причин: иначе работа уходит на следствия.', 'Actions are given only once it is clear how many causes stand behind the storm: otherwise the work goes into consequences.'),
@@ -69,7 +69,7 @@ export const M7_FINAL_QUIZ: QuizItem[] = [
   {
     id: 'cozy.q.c2-m7f-match',
     kind: 'match',
-    prompt: bi('Сопоставьте вопрос оператора с местом платформы, где на него отвечают.', 'Match each question of the operator with the place in the platform that answers it.'),
+    prompt: bi('Сопоставьте вопрос оператора платформы с местом платформы, где на него отвечают.', 'Match each question of the platform operator with the place in the platform that answers it.'),
     pairs: [
       { id: 'logs', left: bi('почему HelmRelease не установился', 'why a HelmRelease failed to install'), right: bi('журнал `helm-controller` в VictoriaLogs `tenant-root`', 'the `helm-controller` log in VictoriaLogs of `tenant-root`') },
       { id: 'rules', left: bi('какие правила оповещения поставляет платформа', 'which alert rules the platform ships'), right: bi('объекты VMRule, в основном в `cozy-monitoring` (`kubectl get vmrules -A`)', 'the VMRule objects, mostly in `cozy-monitoring` (`kubectl get vmrules -A`)') },
@@ -107,9 +107,9 @@ export const M7_FINAL_QUIZ: QuizItem[] = [
   },
   mcq(
     'cozy.q.c2-m7f-traces',
-    bi('Nordline попросил собирать трассы его приложений в общем хранилище платформы. Оператор включил у тенанта Nordline `tracingCentral`, и после этого Monitoring Nordline перестал устанавливаться. Что проверить первым?', 'Nordline asked to gather its applications’ traces in the platform’s shared store. The operator turned on `tracingCentral` for Nordline’s tenant, and after that Nordline’s Monitoring stopped installing. What do you check first?'),
+    bi('Nordline попросил собирать трассы его приложений в общем хранилище платформы. Оператор платформы включил у тенанта Nordline `tracingCentral`, и после этого Monitoring Nordline перестал устанавливаться. Что проверить первым?', 'Nordline asked to gather its applications’ traces in the platform’s shared store. The platform operator turned on `tracingCentral` for Nordline’s tenant, and after that Nordline’s Monitoring stopped installing. What do you check first?'),
     options(
-      [bi('Monitoring тенанта `tenant-root`: включено ли в нём `tracingCentralHost` и есть ли хранилище `generic` в режиме `cluster`', 'The Monitoring of the tenant `tenant-root`: whether it has `tracingCentralHost` on and a store `generic` in `cluster` mode'), bi('Общее хранилище трасс находится в корневом тенанте, и пока корень его не принимает, шаблоны Monitoring клиента отказываются отрисоваться.', 'The shared trace store lives in the root tenant, and until the root accepts it, the templates of the customer’s Monitoring refuse to render.')],
+      [bi('Monitoring тенанта `tenant-root`: включено ли в нём `tracingCentralHost` и есть ли хранилище `generic` в режиме `cluster`', 'The Monitoring of the tenant `tenant-root`: whether it has `tracingCentralHost` on and a store `generic` in `cluster` mode'), bi('Общее хранилище трасс находится в корневом тенанте, и пока корень его не принимает, Helm не может собрать шаблоны Monitoring клиента, и приложение не устанавливается.', 'The shared trace store lives in the root tenant, and until the root accepts it, the templates of the customer’s Monitoring refuse to render.')],
       [bi('Сервис `otel-traces` в пространстве имён Nordline', 'The service `otel-traces` in Nordline’s namespace'), bi('Сервис сборщика появится, когда Monitoring установится, а установку останавливает проверка настроек корня.', 'The collector’s service appears once Monitoring installs, and the installation is stopped by the check of the root’s settings.')],
       [bi('Права приложений Nordline на запись в VictoriaTraces', 'The rights of Nordline’s applications to write to VictoriaTraces'), bi('Приложения пишут в сборщик своего тенанта, а сбой установки говорит о настройке, а не о правах приложений.', 'Applications write to their tenant’s collector, and an installation failure points to a setting, not to the applications’ rights.')],
     ),
@@ -121,7 +121,7 @@ export const m7Final: Lesson = {
   id: `${BLOCK}.m7-final`,
   block: BLOCK,
   title: finalTitle(7),
-  summary: bi('Тест модуля проверяет, как оператор читает панели инфраструктуры, отделяет фон от нового сбоя, находит корневое оповещение, выбирает действие и ищет журналы компонентов платформы.', 'The module quiz checks how the operator reads the infrastructure dashboards, tells the background from a new failure, finds the root alert, picks an action and searches the logs of platform components.'),
+  summary: bi('Тест модуля проверяет, как оператор платформы читает панели инфраструктуры, отделяет фон от нового сбоя, находит корневое оповещение, выбирает действие и ищет журналы компонентов платформы.', 'The module quiz checks how the platform operator reads the infrastructure dashboards, tells the background from a new failure, finds the root alert, picks an action and searches the logs of platform components.'),
   introduces: [],
   uses: ['cozy.infra-dashboards', 'cozy.vmrule', 'cozy.alert-background', 'cozy.root-alert', 'cozy.platform-logs', 'cozy.alerta'],
   tier: 'core',
@@ -131,8 +131,8 @@ export const m7Final: Lesson = {
   sections: [
     text(
       'recap',
-      'В этом модуле вы следили за здоровьем самой платформы. Каждое утро панели инфраструктуры тенанта `tenant-root` показывают готовность HelmRelease, control plane, узлы и ёмкость, хранилище и сеть. Ночью о сбое сообщают оповещения из объектов VMRule, и дежурный отделяет фон долго работающей платформы от нового, раскладывает новое по причинам, находит корневое оповещение и решает, чинить самому или передать администратору серверов. Подробности сбоя лежат в журналах платформы в VictoriaLogs корневого тенанта.',
-      'In this module you watched the health of the platform itself. Every morning the infrastructure dashboards of the tenant `tenant-root` show HelmRelease readiness, the control plane, nodes and capacity, storage and the network. At night failures are reported by the alerts of the VMRule objects, and the on-call operator tells the background of a long-running platform apart from what is new, sorts the new alerts by cause, finds the root alert and decides whether to fix the cause or hand it to the server administrator. The details of a failure lie in the platform’s logs in the root tenant’s VictoriaLogs.',
+      'В этом модуле вы следили за здоровьем самой платформы. Каждое утро панели инфраструктуры тенанта `tenant-root` показывают готовность HelmRelease, control plane, узлы и ёмкость, хранилище и сеть. Ночью о сбое сообщают оповещения из объектов VMRule, и дежурный отделяет фон долго работающей платформы от нового, раскладывает новое по причинам, находит корневое оповещение и решает, чинить самому или передать администратору платформы. Подробности сбоя лежат в журналах платформы в VictoriaLogs корневого тенанта.',
+      'In this module you watched the health of the platform itself. Every morning the infrastructure dashboards of the tenant `tenant-root` show HelmRelease readiness, the control plane, nodes and capacity, storage and the network. At night failures are reported by the alerts of the VMRule objects, and the on-call operator tells the background of a long-running platform apart from what is new, sorts the new alerts by cause, finds the root alert and decides whether to fix the cause or hand it to the platform administrator. The details of a failure lie in the platform’s logs in the root tenant’s VictoriaLogs.',
       'review',
     ),
     moduleQuiz(7, M7_FINAL_QUIZ.map((q) => q.id)),
