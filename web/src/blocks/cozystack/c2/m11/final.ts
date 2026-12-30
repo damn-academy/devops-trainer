@@ -25,7 +25,7 @@ export const M11_FINAL_QUIZ: QuizItem[] = [
 Виноват Пётр, он ставил квоту.
 Закрыть, когда HelmRelease postgres-reports станет Ready.`, `Analytics: the upgrade of the reports database has been stuck since 10:40.
 Job preflight: FailedCreate, exceeded quota, limits.cpu=1.
-The analytics quota was raised from 2 to 3 by decision of the vellum pool owner.
+The analytics quota was raised from 2 to 3 by a decision of the owner of the vellum pool.
 Peter is to blame: he set the quota.
 Close when HelmRelease postgres-reports becomes Ready.`),
     bug: [4],
