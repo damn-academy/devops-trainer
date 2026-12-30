@@ -29,7 +29,7 @@ export const labQuotaTickets: Lesson = {
   sections: [
     text(
       'why',
-      'Обращения по квотам — самые частые в работе платформенной команды, и почти ни одно из них не называет квоту прямо. Лабораторная собирает три типичных случая в одну очередь, чтобы вы потренировались узнавать место отказа по его следу и закрывать обращение так, чтобы квоты дерева остались честными.',
+      'Обращения по квотам — самые частые в работе платформенной команды, и почти ни одно из них не называет квоту прямо. Лабораторная собирает три типичных случая в одну очередь, чтобы вы потренировались узнавать место отказа по его следу и закрывать обращение так, чтобы ни одна квота не вышла за остаток родителя.',
       'Quota tickets are the most frequent in a platform team’s work, and almost none of them names the quota outright. The lab puts three typical cases into one queue, so that you practise recognising the place of refusal by its trace and closing a ticket so that the tree’s quotas stay sound.',
       'hook',
     ),
@@ -42,8 +42,8 @@ export const labQuotaTickets: Lesson = {
     ...after(
       text(
         'saw',
-        'Если вы начали с того, что подняли квоту `vellum`, вы увидели, что прав на это у суперадминистратора `vellum` нет: квоту `vellum` задаёт объект Tenant в `tenant-root`, и меняет её администратор платформы. Если удалили и заказали заново базу «Аналитики», вы потеряли её данные, а HelmRelease повторил бы обновление сам, как только в пуле нашёлся бы процессор для задания preflight.',
-        'If you started by raising the quota of `vellum`, you saw that the super-admin of `vellum` has no permission for it: the quota of `vellum` is set by the Tenant object in `tenant-root`, and the platform administrator changes it. If you deleted and reordered the Analytics database, you lost its data, while the HelmRelease would have retried the upgrade by itself as soon as the pool had a CPU for the preflight job.',
+        'Если вы начали с того, что увеличили квоту `vellum`, вы увидели, что прав на это у суперадминистратора `vellum` нет: квоту `vellum` задаёт объект Tenant в `tenant-root`, и меняют её в роли администратора кластера. Если удалили и заказали заново базу «Аналитики», вы потеряли её данные, а HelmRelease повторил бы обновление сам, как только в пуле нашёлся бы процессор для задания preflight.',
+        'If you started by raising the quota of `vellum`, you saw that the super-admin of `vellum` has no permission for it: the quota of `vellum` is set by the Tenant object in `tenant-root`, and it is changed in the cluster administrator role. If you deleted and reordered the Analytics database, you lost its data, while the HelmRelease would have retried the upgrade by itself as soon as the pool had a CPU for the preflight job.',
         'review',
       ),
       text(

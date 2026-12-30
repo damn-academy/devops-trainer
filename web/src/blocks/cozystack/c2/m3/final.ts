@@ -14,7 +14,7 @@ export const M3_FINAL_QUIZ: QuizItem[] = [
     'cozy.q.c2-m3f-terms',
     bi(`Суперадминистратор получил такой отказ. Сколько процессоров можно выдать новому тенанту и что мешает выдать больше?\n\n\`\`\`\n${TOOBIG}\n\`\`\``, `A super-admin got this refusal. How many CPUs can a new tenant be given, and what keeps it from more?\n\n\`\`\`\n${TOOBIG}\n\`\`\``),
     options(
-      [bi('5, потому что из 8 процессоров родителя 2 выданы другим детям, а 1 занят его собственными подами', '5: of the parent’s 8 CPUs, 2 are given to other children and 1 is used by its own pods'), bi('Остаток равен 8 − 2 − 1 = 5. Чтобы выдать больше, нужно освободить пул родителя или увеличить его квоту у его родителя.', 'The remainder is 8 − 2 − 1 = 5. To give more, the parent’s pool has to be freed or its quota raised at its own parent.')],
+      [bi('5, потому что из 8 процессоров родителя 2 выданы другим дочерним тенантам, а 1 занят его собственными подами', '5: of the parent’s 8 CPUs, 2 are given to other children and 1 is used by its own pods'), bi('Остаток равен 8 − 2 − 1 = 5. Чтобы выдать больше, нужно освободить пул родителя или увеличить его квоту у его родителя.', 'The remainder is 8 − 2 − 1 = 5. To give more, the parent’s pool has to be freed or its quota raised at its own parent.')],
       [bi('8, потому что столько процессоров записано в квоте родителя, и выдать можно все восемь', '8, because that is what the parent’s quota says, and all of it can be given'), bi('Из восьми уже выдано 2 и занято 1, и остаток меньше.', 'Of the eight, 2 are given and 1 is used, so the remainder is smaller.')],
       [bi('20, если подождать, пока собственные поды родителя освободят свои процессоры', '20, if you wait until the parent’s own pods free their CPUs'), bi('Даже с пустым пулом остаток будет 8 − 2 = 6, меньше двадцати.', 'Even with an empty pool the remainder is 8 − 2 = 6, less than twenty.')],
     ),
@@ -23,7 +23,7 @@ export const M3_FINAL_QUIZ: QuizItem[] = [
   {
     id: 'cozy.q.c2-m3f-bug',
     kind: 'bugfind',
-    prompt: bi('У Nordline квота 6\u00a0процессоров, у его тенанта `dev` — 2, своих подов у Nordline нет. Администратор Nordline отправляет этот манифест и получает отказ. Найдите строку, из-за которой.', 'Nordline has a quota of 6\u00a0CPUs, its `dev` tenant has 2, and Nordline runs no pods of its own. Nordline’s administrator sends this manifest and gets a refusal. Find the line that causes it.'),
+    prompt: bi('У Nordline квота 6\u00a0процессоров, у его тенанта `dev` — 2, своих подов у Nordline нет. Суперадминистратор Nordline отправляет этот манифест и получает отказ. Найдите строку, из-за которой пришёл отказ.', 'Nordline has a quota of 6\u00a0CPUs, its `dev` tenant has 2, and Nordline runs no pods of its own. Nordline’s super-admin sends this manifest and gets a refusal. Find the line that causes it.'),
     lang: 'yaml',
     code: `apiVersion: apps.cozystack.io/v1alpha1
 kind: Tenant
@@ -53,23 +53,23 @@ spec:
     misconceptions: [
       { match: '^\\s*vmdisk', why: bi('Приложение VMDisk показывает только установку чарта, а загрузку ведёт CDI.', 'The VMDisk application shows only the chart install, while CDI runs the import.') },
       { match: '^\\s*(dv|datavolume)', why: bi('Роли тенанта не дают читать DataVolume: команда закончится отказом Forbidden. Отказ загрузчика тенанту виден в событиях.', 'The tenant roles do not allow reading DataVolumes: the command ends with Forbidden. The importer’s refusal is visible to a tenant in the events.') },
-      { match: '^\\s*pvc', why: bi('У тома нет условий загрузки.', 'The volume has no import conditions.') },
+      { match: '^\\s*pvc', why: bi('У заявки на том нет условий загрузки: их пишет CDI в DataVolume.', 'The volume has no import conditions.') },
     ],
-    explain: bi('В событиях пространства имён отказ по квоте виден как предупреждение ErrExceededQuota о DataVolume. Условия самого DataVolume читает только администратор платформы.', 'In the namespace’s events a quota refusal shows as an ErrExceededQuota warning about the DataVolume. Only the platform administrator reads the conditions of the DataVolume itself.'),
+    explain: bi('В событиях пространства имён отказ по квоте виден как предупреждение ErrExceededQuota о DataVolume. Условия самого DataVolume видны только в роли администратора кластера.', 'In the namespace’s events a quota refusal shows as an ErrExceededQuota warning about the DataVolume. Only the cluster administrator role reads the conditions of the DataVolume itself.'),
     concepts: ['cozy.cdi'],
   },
   {
     id: 'cozy.q.c2-m3f-order',
     kind: 'order',
-    prompt: bi('Квота «Аналитики» 2\u00a0процессора, и её Postgres обновляется. Расставьте по порядку то, что происходит, когда в квоте не хватает процессора для задания preflight.', 'Analytics has a quota of 2\u00a0CPUs, and its Postgres is being upgraded. Put in order what happens when the quota lacks a CPU for the preflight job.'),
+    prompt: bi('Квота «Аналитики» составляет 2\u00a0процессора, и в ней обновляется Postgres. Расставьте по порядку то, что происходит, когда в квоте не хватает процессора для задания preflight.', 'Analytics has a quota of 2\u00a0CPUs, and its Postgres is being upgraded. Put in order what happens when the quota lacks a CPU for the preflight job.'),
     steps: [
       { id: 'hr', text: bi('HelmRelease начинает обновление и запускает задание preflight', 'The HelmRelease starts the upgrade and runs the preflight job') },
       { id: 'quota', text: bi('ResourceQuota отклоняет под задания с текстом exceeded quota', 'The ResourceQuota refuses the job’s pod with the text exceeded quota') },
-      { id: 'failed', text: bi('HelmRelease пишет pre-upgrade hooks failed', 'The HelmRelease writes pre-upgrade hooks failed') },
+      { id: 'failed', text: bi('HelmRelease пишет `pre-upgrade hooks failed`', 'The HelmRelease writes `pre-upgrade hooks failed`') },
       { id: 'free', text: bi('В квоте освобождается процессор', 'A CPU is freed in the quota') },
       { id: 'retry', text: bi('Flux повторяет обновление, и оно проходит', 'Flux retries the upgrade, and it goes through') },
     ],
-    explain: bi('Задание останавливает обновление, но не ломает приложение: оно повторится само, как только квоте хватит места.', 'The job stops the upgrade but does not break the application: it is retried by itself as soon as the quota has room.'),
+    explain: bi('Задание останавливает обновление, но не ломает приложение: обновление повторится само, как только в квоте найдётся место.', 'The job stops the upgrade but does not break the application: it is retried by itself as soon as the quota has room.'),
     concepts: ['cozy.upgrade-hooks', 'cozy.quota-pool'],
   },
   {
@@ -87,11 +87,11 @@ spec:
   },
   mcq(
     'cozy.q.c2-m3f-zero',
-    bi('Платформенная команда уменьшила квоту Nordline с 6 до 1, хотя `dev` держит 2. Что покажет `tenant-quota-allocated` Nordline для limits.cpu?', 'The platform team cut Nordline’s quota from 6 to 1, although `dev` holds 2. What does Nordline’s `tenant-quota-allocated` show for limits.cpu?'),
+    bi('Платформенная команда уменьшила квоту Nordline с 6 до 1, хотя у `dev` квота 2. Что покажет `tenant-quota-allocated` Nordline для limits.cpu?', 'The platform team cut Nordline’s quota from 6 to 1, although `dev` has a quota of 2. What does Nordline’s `tenant-quota-allocated` show for limits.cpu?'),
     options(
-      ['0/0', bi('Пул равен квоте за вычетом детей, но не меньше нуля. Так было на эталонной платформе, и после этого любое увеличение `dev` отклонялось.', 'The pool is the quota minus the children, but not below zero. That is what the reference platform showed, and after that any raise of `dev` was refused.')],
+      ['0/0', bi('Пул равен квоте за вычетом квот дочерних тенантов, но не бывает меньше нуля. На платформе Cozystack 1.8.0 после этого любое увеличение квоты `dev` отклоняется.', 'The pool is the quota minus the child tenants’ quotas, but not below zero. On Cozystack 1.8.0 any raise of the quota of `dev` is refused after that.')],
       ['0/-1', bi('Отрицательного пула не бывает, и контроллер ставит ноль.', 'There is no negative pool: the controller puts zero.')],
-      ['0/1', bi('Единица здесь показывает `tenant-quota`. Пул меньше на квоту `dev`.', '1 is `tenant-quota`. The pool is smaller by the quota of `dev`.')],
+      ['0/1', bi('Единицу показывает `tenant-quota`, а пул меньше её на квоту `dev` и потому равен нулю.', '1 is `tenant-quota`. The pool is smaller by the quota of `dev`.')],
     ),
     ['cozy.zero-pool'],
   ),
@@ -111,7 +111,7 @@ export const m3Final: Lesson = {
   sections: [
     text(
       'recap',
-      'В этом модуле вы разобрали квоты дерева «Веллума». Квота тенанта становится ResourceQuota `tenant-quota`, где запросы процессора поделены на коэффициент 10, память переходит как есть, а счётчики объектов без изменений. У тенанта с детьми контроллер создаёт пул `tenant-quota-allocated`, равный квоте за вычетом квот детей. Дочерний тенант больше остатка cozystack-api отклоняет сразу и называет три слагаемых, а всё остальное квота останавливает у подов: приложения, задания preflight, загрузчика CDI и пода назначения миграции, и работа продолжается сама, когда место появляется. Уменьшение родителя ниже суммы детей принимается и оставляет нулевой пул, поэтому квоту клиенту уменьшают начиная с детей.',
+      'В этом модуле вы разобрали квоты дерева «Веллума». Квота тенанта становится ResourceQuota `tenant-quota`, где запросы процессора поделены на коэффициент 10, память переходит как есть, а счётчики объектов без изменений. У тенанта с дочерними тенантами контроллер создаёт пул `tenant-quota-allocated`, равный квоте за вычетом их квот. Дочерний тенант с квотой больше остатка cozystack-api отклоняет сразу и называет три слагаемых, а во всех остальных случаях квота отказывает подам: подам приложения, заданию preflight, загрузчику CDI и поду назначения миграции, и работа продолжается сама, когда место появляется. Уменьшение квоты родителя ниже суммы квот дочерних тенантов принимается и оставляет нулевой пул, поэтому квоту клиенту уменьшают, начиная с его дочерних тенантов.',
       'In this module you took apart the quotas of Vellum’s tree. A tenant’s quota becomes the ResourceQuota `tenant-quota`, with CPU requests divided by a ratio of 10, memory going over as is and object counts unchanged. For a tenant with children the controller creates the pool `tenant-quota-allocated`, equal to the quota minus the children’s quotas. cozystack-api refuses a child tenant larger than the remainder at once and names the three terms, while everything else the quota stops at the pods: an application’s, the preflight job’s, the CDI importer’s and the migration target’s, and the work goes on by itself once there is room. A cut of a parent below its children’s sum is accepted and leaves a zero pool, so a customer’s quota is cut starting with the children.',
       'review',
     ),

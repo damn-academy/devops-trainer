@@ -20,7 +20,7 @@ export const M2_FINAL_QUIZ: QuizItem[] = [
     options(
       [bi('У Nordline включён свой ingress, и через него идут запросы и к сайтам его тенанта `dev`', 'Nordline has its own ingress switched on, and requests to the sites of its `dev` tenant go through it too'), bi('Метка `ingress` называет ближайшего предка со своим ingress. У `nordline` и `nordline-dev` это `tenant-vellum-nordline`, а у `vellum` и `orders` — корень.', 'The `ingress` label names the nearest ancestor with an ingress of its own. For `nordline` and `nordline-dev` it is `tenant-vellum-nordline`, and for `vellum` and `orders` it is the root.')],
       [bi('У тенанта `dev` свой ingress', 'The `dev` tenant has an ingress of its own'), bi('Тогда в его метке стояло бы его собственное пространство имён `tenant-vellum-nordline-dev`.', 'Then its label would name its own namespace, `tenant-vellum-nordline-dev`.')],
-      [bi('Хост Nordline выдан по ошибке, потому что он не оканчивается хостом `vellum.cloud.example.org`', 'Nordline’s host was given by mistake, because it does not end with `vellum.cloud.example.org`, the host of `vellum`'), bi('Поле `host` задаёт хост целиком, а хосты детей Nordline продолжают уже его.', 'The `host` field sets the host entirely, and the hosts of Nordline’s children extend it.')],
+      [bi('Хост Nordline выдан по ошибке, потому что он не оканчивается хостом `vellum.cloud.example.org`', 'Nordline’s host was given by mistake, because it does not end with `vellum.cloud.example.org`, the host of `vellum`'), bi('Поле `host` задаёт хост целиком, а хосты дочерних тенантов Nordline продолжают уже его.', 'The `host` field sets the host entirely, and the hosts of Nordline’s children extend it.')],
     ),
     ['cozy.inherited-service', 'cozy.tenant-host'],
   ),
