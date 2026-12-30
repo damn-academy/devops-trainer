@@ -27,7 +27,7 @@ export const INSTANCE_LOAD_QUIZ: QuizItem[] = [
     'cozy.q.c2-m8-inst-what',
     bi('Квоты всех тенантов в сумме дают по памяти в полтора раза больше, чем есть на узлах, но запросы занимают 60% узлов, а клиенты просят ещё. Что сделать первым?', 'The quotas of all tenants add up to one and a half times the nodes’ memory, but requests take 60% of the nodes, and customers ask for more. What do you do first?'),
     options(
-      [bi('Сверить запросы с запасом на один узел и выдавать квоты, пока он есть', 'Check the requests against the room for one node and grant quotas while it lasts'), bi('Квоту клиенты выбирают не целиком, и узлы занимают только запросы. Решение о новых узлах принимают по запросам с запасом на освобождение узла, а не по сумме квот.', 'Customers do not use their quotas in full, and only requests take the nodes. The decision about new nodes is made by requests with room to free a node, not by the sum of quotas.')],
+      [bi('Сверить запросы с запасом на один узел и выдавать квоты, пока он есть', 'Check the requests against the room for one node and grant quotas while it lasts'), bi('Клиенты обычно используют квоту не целиком, а узлы занимают только запросы. Решение о новых узлах принимают по запросам с запасом на освобождение узла, а не по сумме квот.', 'Customers do not use their quotas in full, and only requests take the nodes. The decision about new nodes is made by requests with room to free a node, not by the sum of quotas.')],
       [bi('Срезать квоты всем клиентам так, чтобы их сумма уложилась в размер узлов', 'Cut every customer’s quota so that the sum of the quotas fits into the size of the nodes'), bi('Это отберёт у клиентов место, которое они не используют, но могут занять в любой момент, и не освободит ни одного запроса.', 'This takes away room customers are not using but may take at any time, and frees not a single request.')],
       [bi('Купить узлы, чтобы сумма квот поместилась', 'Buy nodes so that the sum of quotas fits'), bi('Сумма квот показывает худший случай. Покупать узлы под него дорого, пока запросы далеки от предела.', 'The sum of quotas shows the worst case. Buying nodes for it is expensive while requests are far from the limit.')],
     ),
@@ -43,7 +43,7 @@ export const INSTANCE_LOAD_QUIZ: QuizItem[] = [
       { id: 'xlarge', left: bi('`u1.xlarge`', '`u1.xlarge`'), right: bi('400m процессора и чуть больше 16\u00a0ГиБ памяти', '400m of CPU and a little over 16 GiB of memory') },
       { id: 'x2', left: bi('`u1.2xlarge`', '`u1.2xlarge`'), right: bi('800m процессора и чуть больше 32\u00a0ГиБ памяти', '800m of CPU and a little over 32 GiB of memory') },
     ],
-    explain: bi('Процессор пода — десятая часть процессоров машины, а память — вся гостевая память и накладные расходы virt-launcher, у машины на 2\u00a0ГиБ это 268Mi.', 'A pod’s CPU is a tenth of the machine’s CPUs, and its memory is all of the guest memory plus the virt-launcher overhead, which is 268Mi for a 2 GiB machine.'),
+    explain: bi('Под, в котором работает машина, резервирует десятую часть её процессоров и всю гостевую память вместе с накладными расходами virt-launcher, которые у машины на 2\u00a0ГиБ составляют 268\u00a0МиБ.', 'A pod’s CPU is a tenth of the machine’s CPUs, and its memory is all of the guest memory plus the virt-launcher overhead, which is 268Mi for a 2 GiB machine.'),
     concepts: ['cozy.node-allocation', 'cozy.instance-type'],
   },
 ];
@@ -59,7 +59,7 @@ tenant-quota   requests.cpu: 2345m/3, requests.memory: 8911261184/42949672960, r
 export const instanceLoad: Lesson = {
   id: `${BLOCK}.instance-load`,
   block: BLOCK,
-  title: bi('Типы машин и настоящая нагрузка', 'Machine types and the real load'),
+  title: bi('Типы экземпляров и настоящая нагрузка', 'Instance types and the real load'),
   summary: bi(
     'Клиент заказывает машины и кластеры по типам, а узлы платформы занимают запросы их подов. Урок разбирает, сколько процессора и памяти берёт клиентский кластер Kubernetes по лимитам и по запросам, почему квота клиента кончается в запросах раньше, чем в лимитах, и когда платформе нужны новые узлы, а когда хватает изменить квоты.',
     'A customer orders machines and clusters by type, while the platform’s nodes are taken by the requests of their pods. The lesson works out how much CPU and memory a customer’s Kubernetes cluster takes by limits and by requests, why a customer’s quota runs out in requests before limits, and when the platform needs new nodes and when changing quotas is enough.',
@@ -73,13 +73,13 @@ export const instanceLoad: Lesson = {
   sections: [
     text(
       'hook',
-      'Клиент говорит о своих машинах в типах: десять `u1.xlarge`, кластер с тремя рабочими узлами `u1.large`. Платформенной команде нужно перевести это в запросы процессора и памяти, иначе она либо пообещает место, которого нет, либо откажет там, где места хватает.',
+      'Клиент описывает свои машины типами экземпляров: десять `u1.xlarge`, кластер с тремя рабочими узлами `u1.large`. Платформенной команде нужно перевести это в запросы процессора и памяти, иначе она либо пообещает место, которого нет, либо откажет там, где места хватает.',
       'A customer talks about its machines in types: ten `u1.xlarge`, a cluster with three `u1.large` workers. The platform team has to translate this into CPU and memory requests, otherwise it either promises room that does not exist or refuses where there is enough.',
       'hook',
     ),
     text(
       'types',
-      'Тип машины задаёт число процессоров и гостевую память. В Cozystack 1.8.0 `u1.small` — это один процессор и 2\u00a0ГиБ, `u1.medium` — один процессор и 4\u00a0ГиБ, а у `u1.large`, `u1.xlarge` и `u1.2xlarge` на процессор приходится 4\u00a0ГиБ: два процессора и 8\u00a0ГиБ, четыре и 16, восемь и 32. Под машины просит десятую часть её процессоров и всю гостевую память, к которой virt-launcher добавляет свои накладные расходы, у машины на 2\u00a0ГиБ это 268Mi.',
+      '[[cozy.instance-type|Тип экземпляра]] задаёт число процессоров и гостевую память машины. В Cozystack 1.8.0 `u1.small` — это один процессор и 2\u00a0ГиБ, `u1.medium` — один процессор и 4\u00a0ГиБ, а у `u1.large`, `u1.xlarge` и `u1.2xlarge` на процессор приходится 4\u00a0ГиБ: два процессора и 8\u00a0ГиБ, четыре и 16, восемь и 32. Под, в котором работает машина, просит десятую часть её процессоров и всю гостевую память, к которой virt-launcher добавляет свои накладные расходы: у машины на 2\u00a0ГиБ они составляют 268\u00a0МиБ.',
       'A machine type sets the number of CPUs and the guest memory. In Cozystack 1.8.0 `u1.small` is one CPU and 2 GiB, `u1.medium` is one CPU and 4 GiB, and `u1.large`, `u1.xlarge` and `u1.2xlarge` have 4 GiB per CPU: two CPUs and 8 GiB, four and 16, eight and 32. A machine’s pod asks for a tenth of its CPUs and all of its guest memory, to which virt-launcher adds its own overhead, which is 268Mi for a 2 GiB machine.',
     ),
     quiz('check-match', 'cozy.q.c2-m8-inst-match'),
@@ -91,18 +91,18 @@ export const instanceLoad: Lesson = {
     figure('front-out', FRONT),
     text(
       'front-read',
-      'В первой попытке лимиты были заняты меньше чем на половину, 4858m из 12, а запросы почти целиком, 1150m из 1200m, и под etcd получил отказ квоты. Служебные поды кластера задают запросы процессора сами, и в сумме они составили почти четверть лимитов, а не десятую часть, поэтому квота клиента с кластером кончается в запросах раньше, чем в лимитах. Во второй попытке кластер взял по лимитам 16,5\u00a0процессора, а по запросам 2,3. Запросы памяти, 8,3\u00a0ГиБ, здесь меньше лимитов, 12,9\u00a0ГиБ: запрос равен лимиту только у ресурсов, которые задаёт платформа, а служебные поды задают их сами.',
+      'В первой попытке лимиты были заняты меньше чем наполовину, 4858m из 12, а запросы почти целиком, 1150m из 1200m, и под etcd получил отказ квоты. Служебные поды кластера задают запросы процессора сами, и в сумме они составили почти четверть лимитов, а не десятую часть, поэтому квота клиента с кластером кончается в запросах раньше, чем в лимитах. Во второй попытке кластер взял по лимитам 16,5\u00a0процессора, а по запросам 2,3. Запросы памяти, 8,3\u00a0ГиБ, здесь меньше лимитов, 12,9\u00a0ГиБ: запрос равен лимиту только у ресурсов, которые задаёт платформа, а служебные поды задают их сами.',
       'In the first attempt the limits were less than half taken, 4858m of 12, while the requests were nearly full, 1150m of 1200m, and the etcd pod was refused by the quota. The cluster’s system pods set their CPU requests themselves, and together they came to nearly a quarter of the limits, not a tenth, so the quota of a customer with a cluster runs out in requests before limits. In the second attempt the cluster took 16.5 CPUs by limits and 2.3 by requests. Memory requests, 8.3 GiB, are smaller here than the limits, 12.9 GiB: a request equals its limit only for the resources the platform sets, while system pods set theirs themselves.',
     ),
     quiz('check-etcd', 'cozy.q.c2-m8-inst-etcd'),
     text(
       'decide',
-      'Из этого следует правило, по которому решают, что делать с местом. Узлы занимают только запросы, а квоты — это обещания, которые клиенты выбирают не целиком, поэтому сумма квот может превышать ёмкость узлов. Новые узлы нужны, когда запросы подбираются к ёмкости узлов без одного и запаса на освобождение узла не остаётся. Квоты меняют, когда клиент упирается в свою квоту, а узлы свободны, или когда новый заказ без запаса на один узел не помещается, а клиент готов начать с меньшего. Если одному клиенту место нужно, а другой его почти не использует, тенант с ним можно перевести на другую площадку.',
+      'Из этого следует правило, по которому решают, что делать с местом. Узлы занимают только запросы, а квоты — это обещания, которые клиенты используют не целиком, поэтому сумма квот может превышать ёмкость узлов. Новые узлы нужны, когда запросы подбираются к ёмкости узлов без одного и запаса на освобождение узла не остаётся. Квоты меняют, когда клиент упирается в свою квоту, а узлы свободны, или когда новый заказ без запаса на один узел не помещается, а клиент готов начать с меньшего. Если одному клиенту место нужно, а другой почти не использует своё, тенант второго клиента можно перевести на другую площадку.',
       'This gives a rule for deciding what to do about room. Only requests take the nodes, while quotas are promises customers do not use in full, so the sum of quotas can exceed the nodes’ capacity. New nodes are needed when requests approach the capacity of the nodes but one and no room is left to free a node. Quotas are changed when a customer runs into its quota while the nodes are free, or when a new order does not fit with room for one node and the customer is ready to start smaller. If one customer needs room and another barely uses its own, the latter’s tenant can be moved to another site.',
     ),
     quiz('check-what', 'cozy.q.c2-m8-inst-what'),
     summary(
-      'Под машины просит десятую часть её процессоров и всю гостевую память с накладными расходами virt-launcher. Клиентский кластер Kubernetes занимает больше, чем его рабочие узлы, потому что control plane и etcd работают в тенанте, а служебные поды задают запросы процессора сами и берут их больше десятой доли лимита, так что квота с кластером кончается в запросах раньше лимитов. Узлы добавляют, когда запросы съедают запас на один узел, квоты меняют, когда клиент упирается в квоту или новый заказ не помещается, а тенант, который мало использует своё место, можно перевести на другую площадку.',
+      'Под, в котором работает машина, просит десятую часть её процессоров и всю гостевую память с накладными расходами virt-launcher. Клиентский кластер Kubernetes занимает больше, чем его рабочие узлы, потому что control plane и etcd работают в тенанте, а служебные поды задают запросы процессора сами и берут их больше десятой доли лимита, так что квота с кластером кончается в запросах раньше лимитов. Узлы добавляют, когда запросы съедают запас на один узел, квоты меняют, когда клиент упирается в квоту или новый заказ не помещается, а тенант, который мало использует своё место, можно перевести на другую площадку.',
       'A machine’s pod asks for a tenth of its CPUs and all of its guest memory plus the virt-launcher overhead. A customer’s Kubernetes cluster takes more than its workers, because the control plane and etcd run in the tenant, while system pods set their CPU requests themselves and take more than a tenth of the limit, so a quota with a cluster runs out in requests before limits. Nodes are added when requests eat the room for one node, quotas are changed when a customer runs into its quota or a new order does not fit, and a tenant that barely uses its room can be moved to another site.',
     ),
   ],

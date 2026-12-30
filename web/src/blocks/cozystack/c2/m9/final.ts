@@ -36,7 +36,7 @@ spec:
   },
   mcq(
     'cozy.q.c2-m9f-ahead',
-    bi(`Коллега прислал этот вывод после того, как начал обновление кластера Nordline. Вывод снят на эталонной платформе, где «Веллум» назывался \`c2rec\`, поэтому пространство имён называется \`tenant-c2rec-kube\`. Что делать дальше?\n\n\`\`\`\n${AHEAD}\n\`\`\``, `A colleague sent this output after starting the upgrade of Nordline’s cluster. It was taken on the reference platform, where Vellum was called \`c2rec\`, so the namespace is called \`tenant-c2rec-kube\`. What next?\n\n\`\`\`\n${AHEAD}\n\`\`\``),
+    bi(`Коллега прислал этот вывод после того, как начал обновление кластера Nordline. Вывод снят на платформе Cozystack 1.8.0, где тенант «Веллума» назывался \`c2rec\`, а кластер клиента находился в дочернем тенанте \`kube\`, поэтому пространство имён называется \`tenant-c2rec-kube\`. Что делать дальше?\n\n\`\`\`\n${AHEAD}\n\`\`\``, `A colleague sent this output after starting the upgrade of Nordline’s cluster. It was taken on Cozystack 1.8.0, where Vellum’s tenant was called \`c2rec\` and the customer’s cluster sat in its child tenant \`kube\`, so the namespace is called \`tenant-c2rec-kube\`. What next?\n\n\`\`\`\n${AHEAD}\n\`\`\``),
     options(
       [bi('Вернуть группе `v1.34`, обновить кластер до `v1.35`, затем снова сменить версию группы', 'Set the pool back to `v1.34`, upgrade the cluster to `v1.35`, then raise the pool again'), bi('Группа не может обгонять control plane, а тот ещё на `v1.34.9`. Узлы не тронуты, поэтому достаточно соблюсти порядок и обновить сначала кластер, а потом группу.', 'A pool cannot lead its control plane, which is still on `v1.34.9`. The nodes are untouched, so it is enough to keep the order: the cluster first, then the pool.')],
       [bi('Удалить HelmRelease группы, чтобы он пересоздался', 'Delete the pool’s HelmRelease so that it is recreated'), bi('Пересозданный HelmRelease упадёт на той же проверке, потому что версии остались прежними.', 'A recreated HelmRelease fails on the same check, because the versions are unchanged.')],
@@ -47,14 +47,14 @@ spec:
   {
     id: 'cozy.q.c2-m9f-order',
     kind: 'order',
-    prompt: bi('Расставьте по порядку то, что эталонная платформа показала при обновлении группы `front-workers` из одного узла.', 'Put in order what the reference platform showed while upgrading the one-node pool `front-workers`.'),
+    prompt: bi('Расставьте по порядку то, что платформа Cozystack 1.8.0 показала при обновлении группы `front-workers` из одного узла.', 'Put in order what Cozystack 1.8.0 showed while upgrading the one-node pool `front-workers`.'),
     steps: [
       { id: 'new', text: bi('новая машина на `v1.35.6` создаётся, старый узел работает', 'a new machine on `v1.35.6` is created while the old node runs') },
       { id: 'ready', text: bi('узел новой машины становится Ready', 'the new machine’s node becomes Ready') },
       { id: 'cordon', text: bi('старый узел получает `SchedulingDisabled`, его машина удаляется', 'the old node gets `SchedulingDisabled`, its machine is deleted') },
       { id: 'done', text: bi('в кластере остаётся один узел на `v1.35.6`', 'one node on `v1.35.6` remains in the cluster') },
     ],
-    explain: bi('С `maxSurge: 1` и `maxUnavailable: 0` замена входит в кластер раньше, чем уходит старый узел, поэтому готовых рабочих узлов не бывает ноль.', 'With `maxSurge: 1` and `maxUnavailable: 0` the replacement joins the cluster before the old node leaves, so the number of ready workers never drops to zero.'),
+    explain: bi('С `maxSurge: 1` и `maxUnavailable: 0` замена входит в кластер раньше, чем уходит старый узел, поэтому в кластере всё время есть хотя бы один готовый рабочий узел.', 'With `maxSurge: 1` and `maxUnavailable: 0` the replacement joins the cluster before the old node leaves, so the number of ready workers never drops to zero.'),
     concepts: ['cozy.surge-rollout'],
   },
   {
@@ -122,7 +122,7 @@ export const m9Final: Lesson = {
   id: `${BLOCK}.m9-final`,
   block: BLOCK,
   title: finalTitle(9),
-  summary: bi('Тест модуля проверяет, где работают части кластера клиента, как читать его версии, в каком порядке обновлять кластер и группы, как катятся узлы и что делают поля групп узлов.', 'The module quiz checks where the parts of a customer’s cluster run, how to read its versions, in which order to upgrade the cluster and its pools, how nodes roll and what node pool fields do.'),
+  summary: bi('Тест модуля проверяет, где работают части кластера клиента, как читать его версии, в каком порядке обновлять кластер и группы, как заменяются узлы и что делают поля групп узлов.', 'The module quiz checks where the parts of a customer’s cluster run, how to read its versions, in which order to upgrade the cluster and its pools, how nodes roll and what node pool fields do.'),
   introduces: [],
   uses: ['cozy.cluster-fleet', 'cozy.minor-version', 'cozy.pool-version-check', 'cozy.surge-rollout', 'cozy.hami', 'cozy.kubernetes-nodes'],
   tier: 'core',
@@ -132,7 +132,7 @@ export const m9Final: Lesson = {
   sections: [
     text(
       'recap',
-      'В этом модуле вы обслуживали парк кластеров клиентов. Control plane и etcd каждого кластера работают в кластере платформы, а рабочие узлы — машины KubeVirt, и версии этих частей видны у KamajiControlPlane и MachineDeployment. Поле `version` принимает только минорную версию. Сначала обновляют кластер, по одной минорной версии за шаг, потом каждую группу, и чарт не пускает группу вперёд control plane, кроме случая, когда группу заказали одним файлом с кластером и без явной версии; отставание групп больше чем на три минорные версии чарт не ловит. Узлы катятся с запасом в одну машину, группа с GPU отпускает одну старую машину, не дожидаясь замены, а старый узел уходит только после освобождения, которое может держать PodDisruptionBudget клиента.',
+      'В этом модуле вы обслуживали парк кластеров клиентов. Control plane и etcd каждого кластера работают в кластере платформы, а рабочие узлы — машины KubeVirt, и версии этих частей видны у KamajiControlPlane и MachineDeployment. Поле `version` принимает только минорную версию. Сначала обновляют кластер, по одной минорной версии за шаг, потом каждую группу, и чарт не пускает группу вперёд control plane, кроме случая, когда группу заказали одним файлом с кластером и без явной версии; отставание групп больше чем на три минорные версии чарт не проверяет. Узлы заменяются по одному, с запасом в одну машину, группа с GPU удаляет одну старую машину, не дожидаясь замены, а старый узел уходит только после освобождения, которое может задержать PodDisruptionBudget клиента.',
       'In this module you ran the fleet of customers’ clusters. The control plane and etcd of each cluster run in the platform cluster, the worker nodes are KubeVirt machines, and the versions of these parts are visible on the KamajiControlPlane and MachineDeployment. The `version` field takes only a minor version. The cluster is upgraded first, one minor version per step, then each pool, and the chart does not let a pool ahead of the control plane, except when the pool was ordered in one file with the cluster and without an explicit version; the chart does not catch pools lagging by more than three minor versions. Nodes roll with a surge of one machine, a GPU pool lets one old machine go without waiting for its replacement, and an old node leaves only after it is drained, which a customer PodDisruptionBudget can hold up.',
       'review',
     ),
