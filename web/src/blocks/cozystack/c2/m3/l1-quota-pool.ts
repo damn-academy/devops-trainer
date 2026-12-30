@@ -30,11 +30,11 @@ export const POOL_QUIZ: QuizItem[] = [
   ),
   mcq(
     'cozy.q.c2-pool-size',
-    bi('У тенанта `vellum` квота 44\u00a0процессора, дочерним тенантам выдано 4, 2 и 6, а его собственные поды занимают 1750m лимитов. Что покажет `tenant-quota-allocated` для limits.cpu?', 'The `vellum` tenant has a quota of 44\u00a0CPUs, its children got 4, 2 and 6, and its own pods take 1750m of limits. What does `tenant-quota-allocated` show for limits.cpu?'),
+    bi('У тенанта `vellum` квота 44\u00a0процессора, дочерним тенантам выдано 4, 2 и 6, а его собственные поды занимают 1750m лимитов. Что покажет `tenant-quota-allocated` для limits.cpu?', 'The `vellum` tenant has a quota of 44\u00a0CPUs, its child tenants got 4, 2 and 6, and its own pods take 1750m of limits. What does `tenant-quota-allocated` show for limits.cpu?'),
     options(
       ['1750m/32', bi('Пул равен квоте за вычетом квот дочерних тенантов, 44 − 12 = 32, а в графе занятого учитываются собственные поды тенанта.', 'The pool is the quota minus the child tenants’ quotas, 44 − 12 = 32, and the used part counts the tenant’s own pods.')],
-      ['1750m/44', bi('Число 44 показывает `tenant-quota`, общую квоту. Пул меньше её на то, что выдано дочерним тенантам.', '44 is `tenant-quota`, the total quota. The pool is smaller by what the children got.')],
-      ['13750m/44', bi('Квоты дочерних тенантов не считаются занятыми, а вычитаются из предела пула.', 'The children’s quotas do not count as used: they are taken off the pool’s limit.')],
+      ['1750m/44', bi('Число 44 показывает `tenant-quota`, общую квоту. Пул меньше её на то, что выдано дочерним тенантам.', '`tenant-quota` shows 44, the total quota. The pool is smaller by what the child tenants got.')],
+      ['13750m/44', bi('Квоты дочерних тенантов не считаются занятыми, а вычитаются из предела пула.', 'The child tenants’ quotas do not count as used: they are taken off the pool’s limit.')],
     ),
     ['cozy.quota-pool'],
   ),
@@ -69,7 +69,7 @@ export const quotaPool: Lesson = {
   title: bi('Квота, пул и коэффициенты', 'Quota, pool and ratios'),
   summary: bi(
     'Квота тенанта превращается в ResourceQuota `tenant-quota`. Процессор становится лимитами и запросами, поделёнными на коэффициент 10, память становится лимитами и равными им запросами, а счётчики объектов переходят без изменений. Как только у тенанта появляются дочерние тенанты, контроллер создаёт вторую квоту, `tenant-quota-allocated`, то есть пул, равный квоте за вычетом их квот.',
-    'A tenant’s quota becomes the ResourceQuota `tenant-quota`: CPU becomes limits and requests divided by a ratio of 10, memory becomes limits and equal requests, and object counts go over unchanged. As soon as a tenant has children, the controller creates a second quota, `tenant-quota-allocated`, a pool equal to the quota minus the children’s quotas.',
+    'A tenant’s quota becomes the ResourceQuota `tenant-quota`: CPU becomes limits and requests divided by a ratio of 10, memory becomes limits and equal requests, and object counts go over unchanged. As soon as a tenant has child tenants, the controller creates a second quota, `tenant-quota-allocated`, a pool equal to the quota minus the child tenants’ quotas.',
   ),
   introduces: ['cozy.allocation-ratio', 'cozy.quota-pool'],
   uses: ['cozy.tenant-quota', 'cozy.hierarchical-quota', 'cozy.tenant', 'k8s.resources'],
@@ -93,14 +93,14 @@ export const quotaPool: Lesson = {
     text(
       'pool',
       'Как только у тенанта появляется первый дочерний тенант, контроллер квот тенантов создаёт в его пространстве имён вторую квоту, `tenant-quota-allocated`. Это [[cozy.quota-pool|пул тенанта]], равный его квоте за вычетом квот дочерних тенантов. Kubernetes применяет самую строгую из квот пространства имён, поэтому собственные поды родителя ограничены пулом, а не всей квотой. У `vellum` квота 44\u00a0процессора, дочерним тенантам выдано 12, и пул составляет 32:',
-      'As soon as a tenant has its first child tenant, the tenant quota controller creates a second quota in its namespace, `tenant-quota-allocated`. This is the [[cozy.quota-pool|tenant pool]]: its quota minus its children’s quotas. Kubernetes applies the strictest of a namespace’s quotas, so the parent’s own pods are bounded by the pool, not by the whole quota. `vellum` has a quota of 44\u00a0CPUs, 12 went to its child tenants, and the pool is 32:',
+      'As soon as a tenant has its first child tenant, the tenant quota controller creates a second quota in its namespace, `tenant-quota-allocated`. This is the [[cozy.quota-pool|tenant pool]]: its quota minus its child tenants’ quotas. Kubernetes applies the strictest of a namespace’s quotas, so the parent’s own pods are bounded by the pool, not by the whole quota. `vellum` has a quota of 44\u00a0CPUs, 12 went to its child tenants, and the pool is 32:',
     ),
     figure('pool-out', POOL),
     quiz('check-pool', 'cozy.q.c2-pool-size'),
     text(
       'counts',
       'Счётчики объектов работают так же, как ресурсы: ключ `services.loadbalancers: "0"` в квоте «Аналитики» запрещает команде балансировщики нагрузки. Приложение с внешним адресом при этом создаётся, а Service типа LoadBalancer отклоняет ResourceQuota, и ошибку показывает HelmRelease приложения:',
-      'Object counts work the same way as resources: the key `services.loadbalancers: "0"` in the Analytics quota forbids the team load balancers. An application with an external address is still created, while the ResourceQuota refuses the LoadBalancer Service, and the application’s HelmRelease shows the error:',
+      'Object counts work the same way as resources: the key `services.loadbalancers: "0"` in the Analytics quota forbids the team to create load balancers. An application with an external address is still created, while the ResourceQuota refuses the LoadBalancer Service, and the application’s HelmRelease shows the error:',
     ),
     figure('lb', LB),
     quiz('check-lb', 'cozy.q.c2-pool-lb'),
@@ -113,13 +113,13 @@ export const quotaPool: Lesson = {
       ),
       bi(
         'Нажмите «Проиграть», затем выберите заказ: тенант staging на 2 или на 5\u00a0процессоров. Посмотрите, при каком заказе cozystack-api откажет и какие три слагаемых назовёт. Займите пул собственными подами Nordline и повторите заказ на 2. В разделе «Сломать» уменьшите квоту Nordline до 1\u00a0процессора и попробуйте увеличить квоту `dev`.',
-        'Press “Play”, then choose an order: a staging tenant of 2 or of 5\u00a0CPUs. See for which order cozystack-api refuses and which three terms it names. Fill the pool with Nordline’s own pods and repeat the order of 2. Under “Break it” cut Nordline’s quota to 1\u00a0CPU and try to raise `dev`.',
+        'Press “Play”, then choose an order: a staging tenant of 2 or of 5\u00a0CPUs. See for which order cozystack-api refuses and which three terms it names. Fill the pool with Nordline’s own pods and repeat the order of 2. Under “Break it” cut Nordline’s quota to 1\u00a0CPU and try to raise the quota of `dev`.',
       ),
       bi('Сообщения модели совпадают с сообщениями Cozystack 1.8.0. В следующем уроке вы разберёте остальные места, где квота отказывает.', 'The model’s messages are those of Cozystack 1.8.0. In the next lesson you will go through the other places where the quota refuses.'),
     ),
     summary(
       'Квота тенанта становится ResourceQuota `tenant-quota`. Лимиты процессора переходят в неё как есть, запросы процессора делятся на коэффициент 10, у памяти лимиты и запросы равны, счётчики объектов переходят без изменений, а LimitRange даёт контейнерам значения по умолчанию. У тенанта с дочерними тенантами контроллер создаёт пул `tenant-quota-allocated`, равный квоте за вычетом их квот, и собственные поды тенанта ограничены этим пулом.',
-      'A tenant’s quota becomes the ResourceQuota `tenant-quota`: CPU limits as is, CPU requests divided by a ratio of 10, memory as limits and equal requests, object counts unchanged, and a LimitRange gives containers default values. For a tenant with children the controller creates the pool `tenant-quota-allocated`, equal to the quota minus the children’s quotas, and the tenant’s own pods are bounded by this pool.',
+      'A tenant’s quota becomes the ResourceQuota `tenant-quota`: CPU limits as is, CPU requests divided by a ratio of 10, memory as limits and equal requests, object counts unchanged, and a LimitRange gives containers default values. For a tenant with child tenants the controller creates the pool `tenant-quota-allocated`, equal to the quota minus the child tenants’ quotas, and the tenant’s own pods are bounded by this pool.',
     ),
   ],
 };

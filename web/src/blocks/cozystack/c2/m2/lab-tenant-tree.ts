@@ -21,7 +21,7 @@ export const labTenantTree: Lesson = {
   title: bi('Лабораторная работа «Дерево для „Веллума“ и Nordline»', 'Lab: a tree for Vellum and Nordline'),
   summary: bi(
     'От имени суперадминистратора `vellum` вы создаёте тенант команды «Аналитика» без балансировщиков нагрузки и тенант клиента Nordline со своим хостом, а от имени суперадминистратора Nordline — его тенант `dev`, читаете пул `vellum` и получаете отказ, когда заказываете тенант с квотой больше остатка пула.',
-    'As the super-admin of `vellum` you create a tenant for the Analytics team without load balancers and a tenant for the customer Nordline with its own host, then as Nordline’s super-admin its `dev` tenant, read the pool of `vellum` and get the refusal of a tenant larger than what is left.',
+    'As the `vellum` super-admin you create a tenant for the Analytics team without load balancers and a tenant for the customer Nordline with its own host, then, as Nordline’s super-admin, its `dev` tenant; you read the pool of `vellum` and get a refusal when you order a tenant with a quota larger than what is left of the pool.',
   ),
   introduces: [],
   uses: ['cozy.tenant', 'cozy.tenant-host', 'cozy.tenant-namespace', 'cozy.tenant-quota', 'cozy.hierarchical-quota', 'cozy.access-level'],
@@ -39,7 +39,7 @@ export const labTenantTree: Lesson = {
     text(
       'what',
       'У тенанта `vellum` квота 44 процессора, 100 ГиБ памяти и 600 ГиБ хранилища, и в нём уже есть тенант `orders`. Вы работаете суперадминистратором `vellum`. Создайте тенант `analytics` с квотой, в которой запрещены балансировщики нагрузки (`services.loadbalancers: "0"`), и тенант `nordline` со своим хостом `nordline.example.net`. Затем переключитесь на роль суперадминистратора Nordline и создайте у него тенант `dev`. Вернитесь к своей роли, найдите пул `tenant-quota-allocated` тенанта `vellum` и впишите его размер по процессору. В конце от имени Nordline попробуйте создать тенант `staging` с квотой больше остатка и впишите остаток, который назовёт отказ.',
-      'The `vellum` tenant has a quota of 44 CPUs, 100 GiB of memory and 600 GiB of storage, and it already holds the `orders` tenant. You work as the super-admin of `vellum`. Create the tenant `analytics` with a quota that forbids load balancers (`services.loadbalancers: "0"`), and the tenant `nordline` with its own host `nordline.example.net`. Then switch to the role of Nordline’s super-admin and create its tenant `dev`. Go back to your role, find the `tenant-quota-allocated` pool of `vellum` and type its CPU size. Finally, as Nordline, try to create a tenant `staging` larger than what is left and type the remainder the refusal names.',
+      'The `vellum` tenant has a quota of 44 CPUs, 100 GiB of memory and 600 GiB of storage, and it already holds the `orders` tenant. You work as the `vellum` super-admin. Create the tenant `analytics` with a quota that forbids load balancers (`services.loadbalancers: "0"`), and the tenant `nordline` with its own host `nordline.example.net`. Then switch to the role of Nordline’s super-admin and create its tenant `dev`. Go back to your role, find the `tenant-quota-allocated` pool of `vellum` and type its CPU size. Finally, as Nordline, try to create a tenant `staging` larger than what is left and type the remainder the refusal names.',
     ),
     lab('c2.tenant-tree'),
     ...after(
@@ -53,7 +53,7 @@ export const labTenantTree: Lesson = {
       text(
         'saw-next',
         'Отказ `staging` пришёл от cozystack-api сразу, ещё до создания тенанта, и назвал три слагаемых: сколько разрешено родителю, сколько уже выдано другим дочерним тенантам и сколько занято его собственными подами. Этот расчёт подробно разбирает модуль 3, посвящённый квотам.',
-        'The refusal of `staging` came from cozystack-api at once, before the tenant was created, and named three terms: how much the parent is allowed, how much is already given to other children and how much its own pods take. Module 3, on quotas, takes this calculation apart in detail.',
+        'The refusal of `staging` came from cozystack-api at once, before the tenant was created, and named three terms: how much the parent is allowed, how much is already given to other child tenants and how much its own pods take. Module 3, on quotas, explains this calculation in detail.',
         'review',
       ),
     ),

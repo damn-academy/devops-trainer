@@ -26,7 +26,7 @@ export const labTraceApp: Lesson = {
   title: bi('Лабораторная работа «Путь одного приложения»', 'Lab: the path of one application'),
   summary: bi(
     'В роли администратора кластера вы проходите путь базы Postgres команды «Заказы»: находите ApplicationDefinition вида и его чарт, затем HelmRelease базы, по меткам которого видно приложение, потом пакет оператора CloudNativePG с его HelmRelease и в конце под основного экземпляра.',
-    'As the cluster administrator you walk the path of the Orders team’s Postgres database: you find the kind’s ApplicationDefinition and chart, the database’s HelmRelease and, by its labels, the application, the package and HelmRelease of the CloudNativePG operator, and the pod of the primary instance.',
+    'As the cluster administrator you walk the path of the Orders team’s Postgres database: you find the kind’s ApplicationDefinition and its chart, then the database’s HelmRelease, whose labels show the application, then the CloudNativePG operator’s package with its HelmRelease, and finally the pod of the primary instance.',
   ),
   introduces: [],
   uses: ['cozy.application-definition', 'cozy.release-prefix', 'cozy.package', 'cozy.package-helmrelease', 'cozy.cloudnative-pg', 'cozy.application', 'k8s.helm-release', 'k8s.label', 'k8s.pod'],
