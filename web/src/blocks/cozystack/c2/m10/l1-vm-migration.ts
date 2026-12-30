@@ -150,7 +150,7 @@ export const vmMigration: Lesson = {
     quiz('check-state', 'cozy.q.c2-mig-state'),
     text(
       'events',
-      'События машины рассказывают ту же историю шаг за шагом: цель подготовлена и слушает порт, машина переезжает, машина переехала на `ws1`, старый под удаляется. Среди них два предупреждения `SyncFailed`, первое о том, что связь с новым подом ещё не установлена, второе о том, что связь со старым закрывается. Они входят в обычную передачу машины между подами и о сбое не говорят:',
+      'События машины рассказывают ту же историю шаг за шагом: цель подготовлена и слушает порт, машина переезжает, машина переехала на `ws1`, старый под удаляется. Среди них два предупреждения `SyncFailed`: первое о том, что связь с новым подом ещё не установлена, второе — о том, что связь со старым закрывается. Они входят в обычную передачу машины между подами и о сбое не говорят:',
       'The machine’s events tell the same story step by step: the target is prepared and listens on a port, the machine is migrating, the machine has migrated to `ws1`, the old pod is being deleted. Among them are two `SyncFailed` warnings, the first saying that the connection to the new pod is not up yet, the second that the connection to the old one is closing. They belong to the normal handover of a machine between pods and do not mean a failure:',
     ),
     figure('events-out', EVENTS),

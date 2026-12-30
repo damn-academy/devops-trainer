@@ -77,14 +77,14 @@ Close when HelmRelease postgres-reports becomes Ready.`),
   {
     id: 'cozy.q.c2-m11f-fill',
     kind: 'fill-command',
-    prompt: bi('Клиент пишет, что сотрудник `ivan@nordline.example` не может создать тенант. Допишите команду, которая проверит это право от его имени.', 'The customer writes that the employee `ivan@nordline.example` cannot create a tenant. Complete the command that checks this right on his behalf.'),
+    prompt: bi('Клиент пишет, что сотрудник `ivan@nordline.example` не может создать тенант. Допишите команду, которая проверит это право от его имени.', 'The customer writes that the employee `ivan@nordline.example` cannot create a tenant. Complete the command that checks this on their behalf.'),
     // Without the group the API server knows none of his Keycloak groups, and every answer is «no» (r04 f5/2).
     template: 'kubectl auth ___ create tenants.apps.cozystack.io -n tenant-vellum-nordline --as=ivan@nordline.example --as-group=tenant-vellum-nordline-admin',
     answers: ['can-i'],
     misconceptions: [
       { match: '^\\s*whoami', why: bi('`whoami` показывает, кто вы, а право проверяет `can-i`.', '`whoami` shows who you are, while `can-i` checks a right.') },
     ],
-    explain: bi('Права в Cozystack выдаются группам, поэтому проверяют от имени пользователя вместе с его группой из Keycloak: без `--as-group` API-сервер не знает его групп и ответит `no` на любой вопрос. Ответ `no` для группы уровня `admin` объясняет обращение, потому что тенанты создаёт только `super-admin`.', 'Permissions in Cozystack are given to groups, so the check is made as the user together with their group from Keycloak: without `--as-group` the API server knows none of his groups and answers `no` to any question. The answer `no` for the group of the level `admin` explains the ticket: only `super-admin` creates tenants.'),
+    explain: bi('Права в Cozystack выдаются группам, поэтому проверяют от имени пользователя вместе с его группой из Keycloak: без `--as-group` API-сервер не знает его групп и ответит `no` на любой вопрос. Ответ `no` для группы уровня `admin` объясняет обращение, потому что тенанты создаёт только `super-admin`.', 'Permissions in Cozystack are given to groups, so the check is made as the user together with their group from Keycloak: without `--as-group` the API server knows none of their groups and answers `no` to any question. The answer `no` for the group of the level `admin` explains the ticket: only `super-admin` creates tenants.'),
     concepts: ['cozy.ticket-triage', 'cozy.access-level'],
   },
   {
@@ -103,9 +103,9 @@ Close when HelmRelease postgres-reports becomes Ready.`),
     'cozy.q.c2-m11f-customer',
     bi('Какой ответ клиенту о бакете без ключей лучше?', 'Which answer to the customer about the bucket without keys is better?'),
     options(
-      [bi('«Бакет создали раньше, чем хранилище тенанта стало готово, и ключи не были выданы. Мы выдали их заново, они в консоли»', '“The bucket was created before the tenant’s storage was ready, so no keys were issued. We issued them again, and they are in the console”'), bi('Ответ называет причину простыми словами, говорит, что сделано, и где теперь ключи.', 'The answer names the cause in plain words and says what was done and where the keys are now.')],
+      [bi('«Бакет создали раньше, чем хранилище тенанта стало готово, и ключи не были выданы. Мы выдали их заново, они в консоли»', '“The bucket was created before the tenant’s storage was ready, so no keys were issued. We issued them again, and they are in the console”'), bi('Ответ называет причину простыми словами, говорит, что сделано и где теперь ключи.', 'The answer names the cause in plain words and says what was done and where the keys are now.')],
       [bi('«Релиз bucket-exports-system v1 не переустанавливался из-за интервала HelmRelease в 5\u00a0минут»', '“The release bucket-exports-system v1 was not reinstalled because of the 5-minute HelmRelease interval”'), bi('Это верно, но внутренние имена платформы клиенту ничего не говорят.', 'It is true, but the platform’s internal names tell the customer nothing.')],
-      [bi('«Проблема на нашей стороне, мы уже разбираемся и сообщим, когда всё заработает»', '“The problem is on our side, we are looking into it and will let you know once it is fixed”'), bi('Такой ответ не говорит ни причины, ни того, что сделано, хотя обращение уже закрыто.', 'Such an answer gives neither the cause nor what was done, although the ticket is already closed.')],
+      [bi('«Проблема на нашей стороне, мы уже разбираемся и сообщим, когда всё заработает»', '“The problem is on our side; we are looking into it and will let you know once it is fixed”'), bi('Такой ответ не говорит ни причины, ни того, что сделано, хотя обращение уже закрыто.', 'Such an answer gives neither the cause nor what was done, although the ticket is already closed.')],
     ),
     ['cozy.shift-handover'],
   ),

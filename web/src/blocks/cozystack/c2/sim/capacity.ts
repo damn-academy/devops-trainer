@@ -245,14 +245,14 @@ const choiceWhy = (s: CapState): Bi | undefined => {
     if (!q) return bi('Задайте уменьшенную квоту тенанта клиента: лимит процессора и память.', 'Set the reduced quota of the customer’s tenant: the CPU limit and the memory.');
     if (q.memory >= REQUEST.quotaMemory) return bi(`Квота ${q.memory}\u00a0ГиБ не меньше той, что просит клиент. Уменьшите её.`, `A quota of ${q.memory} GiB is not smaller than the one the customer asks for. Reduce it.`);
     if (q.machines < 1) return bi(`В квоте ${q.cpu}\u00a0процессоров и ${q.memory}\u00a0ГиБ не помещается даже одна машина \`u1.xlarge\` вместе с подом назначения её миграции: для этого нужно ${2 * REQUEST.vcpu}\u00a0процессоров и ${2 * REQUEST.memory}\u00a0ГиБ.`, `A quota of ${q.cpu} CPUs and ${q.memory} GiB does not hold even one \`u1.xlarge\` machine together with the target pod of its migration: that takes ${2 * REQUEST.vcpu} CPUs and ${2 * REQUEST.memory} GiB.`);
-    if (!a.fits) return bi(`При освобождённом узле свободно ${FREE_N1}\u00a0ГиБ, а квота ${a.quota}\u00a0ГиБ больше. Уменьшите квоту ещё.`, `With one node freed ${FREE_N1} GiB are free, and the quota of ${a.quota} GiB is more. Reduce the quota further.`);
+    if (!a.fits) return bi(`При освобождённом узле свободно ${FREE_N1}\u00a0ГиБ, а квота ${a.quota}\u00a0ГиБ больше. Уменьшите квоту ещё.`, `With one node freed ${FREE_N1} GiB are free, and the quota of ${a.quota} GiB is larger. Reduce the quota further.`);
   }
   if (!a.fits) return bi(`После решения занято ${a.used}\u00a0ГиБ и квота клиента ${a.quota}\u00a0ГиБ, вместе ${a.used + a.quota}\u00a0ГиБ, а при освобождённом узле остаётся ${a.n1}\u00a0ГиБ: не хватает ${a.used + a.quota - a.n1}\u00a0ГиБ.`, `After the decision ${a.used} GiB are taken and the customer’s quota is ${a.quota} GiB, together ${a.used + a.quota} GiB, while with one node freed ${a.n1} GiB remain: ${a.used + a.quota - a.n1} GiB short.`);
   const short = placementShort(s);
   if (short) {
     const names = short.stuck.map((p) => `${p.name} (${p.memory}\u00a0ГиБ)`).join(', ');
     const namesEn = short.stuck.map((p) => `${p.name} (${p.memory} GiB)`).join(', ');
-    return bi(`По сумме памяти места хватает с запасом ${a.n1 - a.used - a.quota}\u00a0ГиБ, но при освобождении узла ${short.node} поды ${names} не находят себе узла: свободная память разбита по узлам кусками меньше этих подов. Включите «Машины «Альтаира» на узлах», освободите ${short.node} и посмотрите сами, затем выберите решение с бо́льшим запасом.`, `By the sum of memory there is room with ${a.n1 - a.used - a.quota} GiB to spare, but when ${short.node} is freed, ${namesEn} find no node: the free memory is split over the nodes in pieces smaller than these pods. Turn on “Altair’s machines on the nodes”, free ${short.node} and see for yourself, then pick a decision with more headroom.`);
+    return bi(`По сумме памяти места хватает с запасом ${a.n1 - a.used - a.quota}\u00a0ГиБ, но при освобождении узла ${short.node} поды ${names} не находят себе узла: свободная память разбита по узлам кусками меньше этих подов. Включите «Машины „Альтаира“ на узлах», освободите ${short.node} и посмотрите сами, затем выберите решение с бо́льшим запасом.`, `By the sum of memory there is room with ${a.n1 - a.used - a.quota} GiB to spare, but when ${short.node} is freed, ${namesEn} find no node: the free memory is split over the nodes in pieces smaller than these pods. Turn on “Altair’s machines on the nodes”, free ${short.node} and see for yourself, then pick a decision with more headroom.`);
   }
   return undefined;
 };
@@ -311,7 +311,7 @@ export const CAPACITY_PARTS: WorkshopPart<CapFacts>[] = [
       {
         id: 'headroom',
         text: bi('Квота клиента оставляет место для пода назначения миграции', 'The customer’s quota leaves room for a migration target pod'),
-        hint: bi('К плану клиента прибавьте одну самую большую машину: её процессоры к лимиту процессора и её память к памяти.', 'Add one more of the largest machine to the customer’s plan: its CPUs to the CPU limit and its memory to the memory.'),
+        hint: bi('К плану клиента прибавьте одну самую большую машину: её процессоры к лимиту процессора и её память к памяти.', 'Add one more machine of the largest type to the customer’s plan: its CPUs to the CPU limit and its memory to the memory.'),
         check: (f) => headroomRight(f.s),
         why: (f) => {
           const c = num(f.s.quotaCpu);
@@ -329,7 +329,7 @@ export const CAPACITY_PARTS: WorkshopPart<CapFacts>[] = [
     minutes: '15',
     body: [
       bi(
-        'Выберите решение и задайте его в модели: уменьшить квоту тенанта клиента, добавить узлы или перевести один из тенантов на другую площадку «Веллума». Когда вы уменьшаете квоту, модель пересчитывает ёмкость и показывает, сколько машин клиента в неё поместится вместе с местом под миграцию одной из них. Флажок «Машины «Альтаира» на узлах» ставит машины клиента на узлы, а переключатель «Освободить узел» показывает, куда переедут поды выбранного узла и каким не хватит места.',
+        'Выберите решение и задайте его в модели: уменьшить квоту тенанта клиента, добавить узлы или перевести один из тенантов на другую площадку «Веллума». Когда вы уменьшаете квоту, модель пересчитывает ёмкость и показывает, сколько машин клиента в неё поместится вместе с местом под миграцию одной из них. Флажок «Машины „Альтаира“ на узлах» ставит машины клиента на узлы, а переключатель «Освободить узел» показывает, куда переедут поды выбранного узла и каким не хватит места.',
         'Pick a decision and set it in the model: reduce the quota of the customer’s tenant, add nodes or move one of the tenants to another Vellum site. When you reduce the quota, the model recounts the capacity and shows how many of the customer’s machines it holds together with room for the migration of one of them. The “Altair’s machines on the nodes” box puts the customer’s machines on the nodes, and the “Free a node” switch shows where the pods of the chosen node would go and which of them find no room.',
       ),
     ],

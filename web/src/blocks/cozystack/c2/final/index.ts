@@ -54,7 +54,7 @@ export const capstoneLesson: Lesson = {
       text(
         'saw',
         'Части проекта зависели друг от друга. Квоты дочерних тенантов поместились в пул `logistics` только потому, что кластер и машина подразделения оставили в нём место, а Кемаль не увидел склада, потому что получил группу самого `routing`, а не всего подразделения. Расписание копий вы записали в UTC, поэтому копия пойдёт в 02:00 по времени подразделения. Кластер обновился без перерыва, потому что сначала обновился control plane, а потом группа узлов заменила машины с запасом. Машина `scanner` переехала с `srv2` живой миграцией, потому что в квоте тенанта нашлось место под второй под virt-launcher.',
-        'The parts of the project depended on each other. The child tenants’ quotas fitted into the pool of `logistics` only because the department’s cluster and machine left room in it, and Kemal did not see the warehouse because he got a group of `routing` itself rather than of the whole department. You wrote the backup schedule in UTC, so the backup runs at 02:00 the department’s time. The cluster upgraded without a break because the control plane went first and then the node group replaced its machines with a surge. The machine `scanner` moved off `srv2` by live migration because the tenant quota had room for a second virt-launcher pod.',
+        'The parts of the project depended on each other. The child tenants’ quotas fit into the pool of `logistics` only because the department’s cluster and machine left room in it, and Kemal did not see the warehouse because he got a group of `routing` itself rather than of the whole department. You wrote the backup schedule in UTC, so the backup runs at 02:00 the department’s local time. The cluster upgraded without a break because the control plane went first and then the node group replaced its machines with a surge. The machine `scanner` moved off `srv2` by live migration because the tenant quota had room for a second virt-launcher pod.',
         'review',
       ),
       text(
@@ -108,12 +108,12 @@ export const FINAL_QUIZ: QuizItem[] = [
   {
     id: 'cozy.q.c2-final-cron',
     kind: 'fill-command',
-    prompt: bi('Клиент из часового пояса UTC+3 просит копию базы каждую ночь в 02:00 по своему времени. Допишите расписание плана копирования.', 'A customer in the UTC+3 zone asks for a database backup every night at 02:00 its time. Complete the backup plan’s schedule.'),
+    prompt: bi('Клиент из часового пояса UTC+3 просит копию базы каждую ночь в 02:00 по своему времени. Допишите расписание плана копирования.', 'A customer in the UTC+3 zone asks for a database backup every night at 02:00 its local time. Complete the backup plan’s schedule.'),
     template: 'cron: "0 ___ * * *"',
     answers: ['23'],
     misconceptions: [
-      { match: '^\\s*2\\s*$', why: bi('Расписание плана читается в UTC, и `0 2` запустит копию в 05:00 по времени клиента.', 'A plan’s schedule is read in UTC, and `0 2` runs the backup at 05:00 the customer’s time.') },
-      { match: '^\\s*5\\s*$', why: bi('К времени клиента три часа не прибавляют, а вычитают: UTC отстаёт от UTC+3.', 'Three hours are not added to the customer’s time but taken away: UTC is behind UTC+3.') },
+      { match: '^\\s*2\\s*$', why: bi('Расписание плана читается в UTC, и `0 2` запустит копию в 05:00 по времени клиента.', 'A plan’s schedule is read in UTC, and `0 2` runs the backup at 05:00 the customer’s local time.') },
+      { match: '^\\s*5\\s*$', why: bi('Ко времени клиента три часа не прибавляют, а вычитают: UTC отстаёт от UTC+3.', 'Three hours are not added to the customer’s time but taken away: UTC is behind UTC+3.') },
     ],
     explain: bi('Контроллер планов разбирает cron в UTC, поэтому 02:00 по UTC+3 записывают как 23:00 предыдущего дня по UTC.', 'The plan controller parses the cron in UTC, so 02:00 at UTC+3 is written as 23:00 UTC of the day before.'),
     concepts: ['cozy.backup-strategy'],
@@ -188,8 +188,8 @@ export const courseFinal: Lesson = {
       'exam',
       'note',
       ['Экзамен курса', 'The course exam'],
-      `На [экзамене курса](${EXAM_HREF}) вы работаете администратором на свежей платформе в этой вкладке, как в итоговом проекте, только без подсказок к целям. Задачи экзамена покрывают весь курс: пакеты платформы, подключение клиента с деревом и доступом, восстановление удалённой базы, каталог, кластеры и узлы клиентов и два обращения. Засчитывается состояние платформы вместе с тем, что показывают набранные вами команды. Экзамен сдан при 70 баллах из 100 и трёх выполненных критических задачах, а пересдать его можно через сутки, и тогда в задачах будут другие имена.`,
-      `In [the course exam](${EXAM_HREF}) you work as a platform operator with cluster administrator permissions on a fresh platform in this tab, as in the capstone, but without hints for the goals. The exam tasks cover the whole course: the platform packages, onboarding a customer with its tree and access, restoring a deleted database, the catalog, customers’ clusters and nodes, and two tickets. What counts is the state of the platform together with what the commands you typed show. You pass with 70 points of 100 and the three critical tasks done, and you can retake the exam after a day, when the tasks will use other names.`,
+      `На [экзамене курса](${EXAM_HREF}) вы работаете в роли администратора кластера на свежей платформе в этой вкладке, как в итоговом проекте, только без подсказок к целям. Задачи экзамена покрывают весь курс: пакеты платформы, подключение клиента с деревом и доступом, восстановление удалённой базы, каталог, кластеры и узлы клиентов и два обращения. Засчитывается состояние платформы вместе с тем, что показывают набранные вами команды. Экзамен сдан при 70 баллах из 100 и трёх выполненных критических задачах, а пересдать его можно через сутки, и тогда в задачах будут другие имена.`,
+      `In [the course exam](${EXAM_HREF}) you work in the cluster administrator role on a fresh platform in this tab, as in the capstone, but without hints for the goals. The exam tasks cover the whole course: the platform packages, onboarding a customer with its tree and access, restoring a deleted database, the catalog, customers’ clusters and nodes, and two tickets. What counts is the state of the platform together with what the commands you typed show. You pass with 70 points of 100 and the three critical tasks done, and you can retake the exam after a day, when the tasks will use other names.`,
     ), bi('Перейти к экзамену курса', 'Go to the course exam'), EXAM_HREF),
   ],
 };

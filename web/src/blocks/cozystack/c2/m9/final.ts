@@ -92,7 +92,7 @@ spec:
       { id: 'onefile', text: bi('группа без поля `version`, заказанная одним файлом с кластером `v1.34`, может получить `v1.35.6`', 'a node group without the `version` field, ordered in one file with a `v1.34` cluster, can get `v1.35.6`'), correct: true, why: bi('Проверка чарта пропускается, пока control plane не создан.', 'The chart’s check is skipped while the control plane has not been created.') },
       { id: 'room', text: bi('обновлению группы нужно место в квоте ещё на одну машину', 'a node group upgrade needs room in the quota for one more machine'), correct: true, why: bi('Замена создаётся сверх нужного числа машин.', 'The replacement is created on top of the needed number of machines.') },
       { id: 'appver', text: bi('столбец VERSION приложения `Kubernetes` показывает версию Kubernetes', 'the VERSION column of the `Kubernetes` application shows the Kubernetes version'), why: bi('Он показывает сборку чарта, а версию видно у KamajiControlPlane.', 'It shows the chart build, while the version is visible on the KamajiControlPlane.') },
-      { id: 'admin', text: bi('уровень `admin` тенанта может менять группы узлов', 'the tenant’s `admin` level can change node pools'), why: bi('Группы узлов заказывает и меняет только `super-admin`.', 'Only `super-admin` orders and changes node groups.') },
+      { id: 'admin', text: bi('уровень `admin` тенанта может менять группы узлов', 'the tenant’s `admin` level can change node groups'), why: bi('Группы узлов заказывает и меняет только `super-admin`.', 'Only `super-admin` orders and changes node groups.') },
     ],
     concepts: ['cozy.cluster-fleet', 'cozy.pool-version-check', 'cozy.surge-rollout'],
   },
