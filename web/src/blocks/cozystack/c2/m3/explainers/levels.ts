@@ -174,9 +174,10 @@ function bar(g: SVGGElement, id: string, y: number, name: string, l: Level, focu
   const sc = (n: number) => (n / of) * W;
   const parts: SVGElement[] = [rect(X0, y, sc(l.quota), 34, 'box x2-free', 4), text(20, y + 14, name, 'dx-mono'), text(20, y + 30, t(bi(`квота ${l.quota}`, `quota ${l.quota}`)), 'dx-small dx-muted')];
   let x = X0;
-  // Labels above the bar go up a row while they would run into the label before them (v07 Н-2:
-  // «analytics 2» and «nordline 1» printed over each other). Widths are estimated at 6.4 px a sign.
-  let aboveEnd = -Infinity, aboveRow = 0;
+  // Labels above the bar take one of two rows: the first where they clear the label before them, or,
+  // when neither does, the row that ends first, moved right past its last label (v07 Н-2: «analytics 2»
+  // and «nordline 1» printed over each other). Widths are estimated at 6.4 px a sign.
+  const rowEnd = [-Infinity, -Infinity];
   for (const k of kids) {
     const w = sc(k.n);
     parts.push(rect(x, y, w, 34, 'box x2-kid', 0));
@@ -184,9 +185,11 @@ function bar(g: SVGGElement, id: string, y: number, name: string, l: Level, focu
     const label = `${k.label} ${k.n}`;
     if (w >= 64) parts.push(text(x + 4, y + 21, label, 'dx-small', w - 6));
     else {
-      aboveRow = x + 2 < aboveEnd + 4 ? aboveRow + 1 : 0;
-      parts.push(text(x + 2, y - 5 - aboveRow * 12, label, 'dx-small'));
-      aboveEnd = x + 2 + label.length * 6.4;
+      let row = rowEnd.findIndex((end) => x + 2 >= end + 4);
+      if (row < 0) row = rowEnd[0] <= rowEnd[1] ? 0 : 1;
+      const lx = Math.max(x + 2, rowEnd[row] + 4);
+      parts.push(text(lx, y - 5 - row * 14, label, 'dx-small'));
+      rowEnd[row] = lx + label.length * 6.4;
     }
     x += w;
   }
