@@ -122,7 +122,7 @@ describe('the alert storm model', () => {
     const t = solved();
     t.action.a10 = 'escalate';
     expect(actionsRight(t)).toBe(false);
-    expect(goal('actions').why!(facts(t))!.ru).toMatch(/работа оператора/);
+    expect(goal('actions').why!(facts(t))!.ru).toMatch(/чинит сам оператор платформы/);
   });
 
   it('needs at least one escalation for the node', () => {
