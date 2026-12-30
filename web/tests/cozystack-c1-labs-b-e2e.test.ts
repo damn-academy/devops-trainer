@@ -9,7 +9,7 @@
 
 import { writeFileSync } from 'node:fs';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { enabled, harness } from './cozystack-c1-labs-harness';
+import { enabled, harness, WALK } from './cozystack-c1-labs-harness';
 import { hardTimeout } from './heavy-timeout';
 
 hardTimeout('cozystack-c1-labs-b-e2e');
@@ -326,15 +326,23 @@ describe.skipIf(!enabled)('c1.restore-orders', () => {
     const webPassword = /"password":\s*"([^"]+)"/.exec(mint.out)![1];
     await h.until('web signs in to the restored database', async () => { const r = await h.run(`PGPASSWORD=${webPassword} psql -h postgres-orders-restored-rw.tenant-academy -U web orders`); if (r.code === 0) await h.run('\\q'); return r.code === 0; }, 120_000);
     // Personas 24.12.2026 (Leyla, Mira): web's session answers as PostgreSQL would. \l lists the owner's
-    // database app next to orders, \dt lists only the tables of orders (empty in this lab), and the orders
+    // database app next to orders, \dt lists only the tables of orders (empty on a fresh platform), and the orders
     // of the lab, which live in app, are not visible from orders, qualified or not.
     await h.run(`PGPASSWORD=${webPassword} psql -h postgres-orders-restored-rw.tenant-academy -U web orders`);
     const dbs = (await h.run('\\l')).out;
     expect(dbs).toMatch(/^ app\s+\| app\s/m);
     expect(dbs).toMatch(/^ orders\s+\|/m);
-    expect((await h.run('\\dt')).out).toContain('Did not find any tables.');
-    expect((await h.run('SELECT * FROM orders;')).out).toContain('relation "orders" does not exist');
-    expect((await h.run('SELECT * FROM public.orders;')).out).toContain('relation "public.orders" does not exist');
+    const dt = (await h.run('\\dt')).out;
+    if (WALK) {
+      // In course order the restored orders database holds what web itself created there in earlier labs
+      // (ticks of c1.change-app and c1.failover-service), as the step's text says, and nothing of the owner's.
+      const rows = dt.split('\n').filter((l) => /^ public \|/.test(l));
+      expect(rows.every((l) => /\|\s*web\s*$/.test(l)), dt).toBe(true);
+    } else {
+      expect(dt).toContain('Did not find any tables.');
+      expect((await h.run('SELECT * FROM orders;')).out).toContain('relation "orders" does not exist');
+      expect((await h.run('SELECT * FROM public.orders;')).out).toContain('relation "public.orders" does not exist');
+    }
     await h.run('\\q');
     // In the owner's database web is refused on the owner's table, as PostgreSQL refuses it.
     await h.run(`PGPASSWORD=${webPassword} psql -h postgres-orders-restored-rw.tenant-academy -U web app`);
