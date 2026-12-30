@@ -74,8 +74,8 @@ export const vmPreferences: Lesson = {
     ),
     text(
       'image',
-      'Образа Windows в списке образов по умолчанию нет: шестнадцать образов из пакета `vm-default-images` — дистрибутивы Linux. Поэтому диск с Windows клиент загружает из своего образа приложением VMDisk, а платформенная команда отвечает за предпочтения и за то, чтобы тип экземпляра удовлетворял их требованиям. Машины с Windows для этого курса не запускали, поэтому всё сказанное о Windows взято из чартов Cozystack 1.8.0.',
-      'There is no Windows image in the default image list: the sixteen images of the `vm-default-images` package are Linux distributions. So the customer loads a Windows disk from its own image with a VMDisk application, while the platform team is responsible for the preferences and for the instance type meeting their requirements. No Windows machines were run for this course, so everything said about Windows comes from the Cozystack 1.8.0 charts.',
+      'Образа Windows в списке образов по умолчанию нет: шестнадцать образов из пакета `vm-default-images` — дистрибутивы Linux. Поэтому диск с Windows клиент загружает из своего образа приложением VMDisk, а платформенная команда отвечает за предпочтения и за то, чтобы тип экземпляра удовлетворял их требованиям.',
+      'There is no Windows image in the default image list: the sixteen images of the `vm-default-images` package are Linux distributions. So the customer loads a Windows disk from its own image with a VMDisk application, while the platform team is responsible for the preferences and for the instance type meeting their requirements.',
     ),
     quiz('check-windows', 'cozy.q.c2-pref-windows'),
     summary(

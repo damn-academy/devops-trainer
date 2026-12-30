@@ -27,7 +27,7 @@ export const REALM_QUIZ: QuizItem[] = [
   ),
   mcq(
     'cozy.q.c2-realm-names',
-    bi('Администратор Nordline создал дочерний тенант `dev` в пространстве имён `tenant-vellum-nordline`. Как называется группа, которая даёт право заказывать приложения только в `dev`?', 'Nordline’s administrator created a child tenant `dev` in the namespace `tenant-vellum-nordline`. What is the name of the group that grants permission to order applications only in `dev`?'),
+    bi('Суперадминистратор Nordline создал дочерний тенант `dev` в пространстве имён `tenant-vellum-nordline`. Как называется группа, которая даёт право заказывать приложения только в `dev`?', 'Nordline’s super-admin created a child tenant `dev` in the namespace `tenant-vellum-nordline`. What is the name of the group that grants permission to order applications only in `dev`?'),
     options(
       ['`tenant-vellum-nordline-dev-admin`', bi('Имя группы — это имя пространства имён тенанта и уровень. Заказывать и удалять приложения разрешает уровень `admin`.', 'A group’s name is the tenant’s namespace name plus the level. The `admin` level grants ordering and deleting applications.')],
       ['`tenant-vellum-nordline-admin`', bi('Это группа Nordline: она действует в Nordline и во всех его потомках, а не только в `dev`.', 'This is Nordline’s group: it applies in Nordline and all its descendants, not only in `dev`.')],
