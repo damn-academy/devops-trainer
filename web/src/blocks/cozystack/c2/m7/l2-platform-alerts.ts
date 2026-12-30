@@ -18,7 +18,12 @@
 // order of firing follows `for`, so «first is the root» is a heuristic and
 // the subject (node, package, namespace) decides. Watchdog is a heartbeat
 // (labels event: Heartbeat, timeout "300"; tests/watchdog_heartbeat_test.yaml)
-// that Alerta raises an alarm for when it stops. Email goes from Alertmanager,
+// that Alerta raises an alarm for when it stops: the Cozystack Alerta image sets
+// HEARTBEAT_SEVERITY=major (images/alerta/Containerfile:58), so the supervisord
+// template of alerta/docker-alerta runs «alerta heartbeats --alert --severity
+// major» every minute; Alertmanager resends the heartbeat every minute
+// (templates/alerta/alerta.yaml:414–418). Not recorded yet: needs a run on
+// Cozystack 1.8.0 with vmalert stopped for six minutes. Email goes from Alertmanager,
 // not Alerta, only for alerts with notify_email="true" of the severities in
 // alerta.alerts.email.severities (default critical and major) or named in
 // alertnames (packages/system/monitoring/templates/alerta/alerta.yaml:10–11,
