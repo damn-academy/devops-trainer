@@ -72,8 +72,8 @@ export const bucketExports: CozyLab = {
   id: 'c1.bucket-exports',
   title: bi('Бакет для выгрузок', 'A bucket for exports'),
   intro: bi(
-    'Партнёры ждут ночные выгрузки заказов. Вы закажете бакет `exports` в тенанте, где хранилище ещё не включено, найдёте причину, по которой бакет не создаётся, включите тенанту хранилище от имени администратора платформы, добьётесь, чтобы бакет создался в новом хранилище, загрузите файл выгрузки и проверите, что только читающий пользователь загрузить файл не может.',
-    'Partners are waiting for the nightly order exports. You will order the `exports` bucket in a tenant where the store is not turned on yet, find the reason the bucket is not created, turn on the store for the tenant as the platform administrator, get the bucket created in the new store, upload an export file and check that the read-only user cannot upload.',
+    'Партнёры ждут ночные выгрузки заказов. Вы закажете бакет `exports` в тенанте, где хранилище ещё не включено, найдёте причину, по которой бакет не создаётся, включите тенанту хранилище от имени администратора кластера, добьётесь, чтобы бакет создался в новом хранилище, загрузите файл выгрузки и проверите, что только читающий пользователь загрузить файл не может.',
+    'Partners are waiting for the nightly order exports. You will order the `exports` bucket in a tenant where the store is not turned on yet, find the reason the bucket is not created, turn on the store for the tenant as the cluster administrator, get the bucket created in the new store, upload an export file and check that the read-only user cannot upload.',
   ),
   identity: 'academy-admin',
   panel: 'terminal',
@@ -151,19 +151,19 @@ export const bucketExports: CozyLab = {
       minutes: '14–20',
       body: [
         bi(
-          'Объект Tenant тенанта academy лежит в пространстве имён `tenant-root`, поэтому включить ему хранилище может только пользователь с уровнем доступа `super-admin` в корневом тенанте. На платформе «Веллума» такой доступ есть у администратора платформы `admin` и у суперадминистратора корневого тенанта `carol@example.org`. Выберите одного из них в строке «Работать как» над терминалом и включите тенанту academy собственный SeaweedFS: `kubectl patch tenants.apps.cozystack.io academy -n tenant-root --type=merge -p \'{"spec":{"seaweedfs":true}}\'`.',
-          'The Tenant object of the academy tenant lives in the `tenant-root` namespace, so only a user with the `super-admin` access level in the root tenant can turn on a store for it. On Vellum’s platform that access belongs to the platform administrator `admin` and to the root tenant’s super-admin `carol@example.org`. Choose one of them in the “Act as” bar above the terminal and turn on a SeaweedFS of academy’s own: `kubectl patch tenants.apps.cozystack.io academy -n tenant-root --type=merge -p \'{"spec":{"seaweedfs":true}}\'`.',
+          'Объект Tenant тенанта academy лежит в пространстве имён `tenant-root`, поэтому включить ему хранилище может только пользователь с уровнем доступа `super-admin` в корневом тенанте. На платформе «Веллума» такой доступ есть у администратора кластера `admin` и у суперадминистратора корневого тенанта `carol@example.org`. Выберите одного из них в строке «Работать как» над терминалом и включите тенанту academy собственный SeaweedFS: `kubectl patch tenants.apps.cozystack.io academy -n tenant-root --type=merge -p \'{"spec":{"seaweedfs":true}}\'`.',
+          'The Tenant object of the academy tenant lives in the `tenant-root` namespace, so only a user with the `super-admin` access level in the root tenant can turn on a store for it. On Vellum’s platform that access belongs to the cluster administrator `admin` and to the root tenant’s super-admin `carol@example.org`. Choose one of them in the “Act as” bar above the terminal and turn on a SeaweedFS of academy’s own: `kubectl patch tenants.apps.cozystack.io academy -n tenant-root --type=merge -p \'{"spec":{"seaweedfs":true}}\'`.',
         ),
         bi(
-          'Платформа развернёт SeaweedFS в пространстве имён `tenant-academy`, создаст классы `tenant-academy` и `tenant-academy-readonly` и поменяет метку пространства имён. Дождитесь, пока команда `kubectl get hr -n tenant-academy seaweedfs` покажет READY True, и снова выберите в той же строке erin. Объекты HelmRelease читает только администратор платформы, а `carol@example.org` получит на эту команду отказ Forbidden, поэтому, если вы включали хранилище от её имени, для наблюдения выберите `admin`.',
-          'The platform deploys SeaweedFS in the `tenant-academy` namespace, creates the classes `tenant-academy` and `tenant-academy-readonly` and changes the namespace label. Wait until `kubectl get hr -n tenant-academy seaweedfs` shows READY True, and choose erin in the same bar again. Only the platform administrator reads HelmRelease objects, and `carol@example.org` gets Forbidden for this command, so if you turned the store on as her, choose `admin` to watch it.',
+          'Платформа развернёт SeaweedFS в пространстве имён `tenant-academy`, создаст классы `tenant-academy` и `tenant-academy-readonly` и поменяет метку пространства имён. Дождитесь, пока команда `kubectl get hr -n tenant-academy seaweedfs` покажет READY True, и снова выберите в той же строке erin. Объекты HelmRelease читает только администратор кластера, а `carol@example.org` получит на эту команду отказ Forbidden, поэтому, если вы включали хранилище от её имени, для наблюдения выберите `admin`.',
+          'The platform deploys SeaweedFS in the `tenant-academy` namespace, creates the classes `tenant-academy` and `tenant-academy-readonly` and changes the namespace label. Wait until `kubectl get hr -n tenant-academy seaweedfs` shows READY True, and choose erin in the same bar again. Only the cluster administrator reads HelmRelease objects, and `carol@example.org` gets Forbidden for this command, so if you turned the store on as her, choose `admin` to watch it.',
         ),
       ],
       goals: [
         {
           id: 'seaweedfs',
           text: bi('У тенанта academy включён свой SeaweedFS, и он готов', 'The academy tenant has its own SeaweedFS turned on, and it is ready'),
-          hint: bi('Выберите роль администратора платформы и наберите команду `kubectl patch` из текста шага.', 'Choose the platform administrator’s role and type the `kubectl patch` command of the step’s text.'),
+          hint: bi('Выберите роль администратора кластера и наберите команду `kubectl patch` из текста шага.', 'Choose the cluster administrator’s role and type the `kubectl patch` command of the step’s text.'),
           check: (f) => String(academy(f.c)?.spec.seaweedfs) === 'true' && store(f.c)?.ready?.status === 'True',
         },
       ],
