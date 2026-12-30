@@ -44,6 +44,8 @@ export interface TicketDef {
   goal: Bi;
   /** What the goal shows when clicked: where to look by the method, never a command. */
   hint: Bi;
+  /** The second hint, on a second request: where the cause shows and what closes the ticket, still no command (МЕТ-9/1). */
+  answer?: Bi;
   /** Widgets the lab puts under the message (an answer field, the escalation form); keys are unique per variant. */
   blocks?: Block[];
   /** Extra condition the lab adds to the goal (an answer field filled); the exam has no fields. */

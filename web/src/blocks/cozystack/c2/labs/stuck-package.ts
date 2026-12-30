@@ -35,7 +35,7 @@ const sawCause = (c: CozyFacts) => c.typed.some((x) => kubectlCalls(x.line).some
 const ROOT = field('c2-stuck-root', bi('С какого HelmRelease начинается цепочка ожидания? Впишите его как `<пространство имён>/<имя>`.', 'Which HelmRelease does the waiting chain start with? Type it as `<namespace>/<name>`.'), {
   placeholder: '<namespace>/<name>',
   accept: (v) => v.toLowerCase().replace(/^(hr|helmrelease)\//, '') === 'cozy-keycloak/keycloak',
-  right: bi('У `cozy-keycloak/keycloak` единственного сообщение о собственной ошибке: Helm не дождался StatefulSet `keycloak`. Остальные HelmRelease ждут его по цепочке `dependsOn`.', '`cozy-keycloak/keycloak` is the only one with a message about its own error: Helm gave up waiting for the StatefulSet `keycloak`. The other HelmReleases wait for it along the `dependsOn` chain.'),
+  right: bi('На этом стенде только у `cozy-keycloak/keycloak` сообщение о собственной ошибке: Helm не дождался StatefulSet `keycloak`. Остальные HelmRelease ждут его по цепочке `dependsOn`.', 'On this stand only `cozy-keycloak/keycloak` has a message about its own error: Helm gave up waiting for the StatefulSet `keycloak`. The other HelmReleases wait for it along the `dependsOn` chain.'),
   wrong: (v) => bi(
     `У \`${v}\` сообщение, скорее всего, говорит о зависимости: «dependency '…' is not ready». Пройдите по названной зависимости дальше и найдите HelmRelease, сообщение которого говорит о его собственной ошибке, а не о другом HelmRelease.`,
     `The message of \`${v}\` most likely speaks of a dependency: “dependency '…' is not ready”. Follow the named dependency further and find the HelmRelease whose message is about its own error rather than another HelmRelease.`,

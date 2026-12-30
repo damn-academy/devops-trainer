@@ -106,6 +106,11 @@ const wrongPath = (f: CozyStepFacts) => {
   return undefined;
 };
 
+/** The databases the tickets must not touch: Orders' orders (one instance) and Nordline's shop (two t1.medium), Ready. */
+const ordersKept = (c: CozyFacts) => ready(appIn(c, 'Postgres', 'orders', ORDERS_NS));
+const shopKept = (c: CozyFacts) => { const a = appIn(c, 'Postgres', 'shop', NORDLINE); return ready(a) && a!.spec.resourcesPreset === 't1.medium' && Number(a!.spec.replicas) === 2; };
+const quotaOf = (c: CozyFacts, ns: string) => cores(c.tenants.find((x) => x.namespace === ns)?.quotas.cpu);
+
 const reportsUpgraded = (c: CozyFacts) => {
   const a = appIn(c, 'Postgres', 'reports', ANALYTICS_NS);
   const r = c.releases.find((x) => x.ns === ANALYTICS_NS && x.name === 'postgres-reports');
@@ -145,8 +150,14 @@ export const quotaTickets: CozyLab = {
     if (!s.reached.includes('disk-loaded')) {
       if (!(await getJson(s, 'postgreses.apps.cozystack.io', '-n', NORDLINE, 'shop'))) { await quota('nordline', '7'); await createMissing(s, POSTGRES_SHOP); }
       await untilAppReady(s, 'postgreses', 'shop', NORDLINE, 600_000);
-      if (!(await getJson(s, 'vmdisks.apps.cozystack.io', '-n', NORDLINE, 'legacy'))) await quota('nordline', '6');
-      await createMissing(s, VMDISK_LEGACY);
+      if (!(await getJson(s, 'vmdisks.apps.cozystack.io', '-n', NORDLINE, 'legacy'))) {
+        await quota('nordline', '6');
+        // ПРА-2/1: the importer must meet the reduced pool (6 − 2 for dev = 4, all of it taken by shop),
+        // not the room left for shop's install, or the ticket closes itself before the learner's first command.
+        await s.until(t(bi('пул nordline снижен до 4 CPU', 'the pool of nordline is down to 4 CPU')), async () => cores((await getJson(s, 'resourcequotas', '-n', NORDLINE, 'tenant-quota-allocated'))?.spec?.hard?.['limits.cpu']) === 4, 300_000);
+        await createMissing(s, VMDISK_LEGACY);
+        await s.until(t(bi('квота отказывает загрузчику диска legacy', 'the quota refuses the importer of the disk legacy')), async () => ((await getJson(s, 'events', '-n', NORDLINE))?.items ?? []).some((e: { reason?: string }) => e.reason === 'ErrExceededQuota'), 600_000);
+      }
     }
     s.say(t(bi('обращения готовы', 'the tickets are ready')));
   },
@@ -180,7 +191,10 @@ export const quotaTickets: CozyLab = {
           text: bi('База reports готова на пресете t1.small', 'The database `reports` is ready on the preset t1.small'),
           hint: bi('Посмотрите, сколько процессоров осталось в пуле `vellum`, и увеличьте квоту `analytics` правкой объекта Tenant `analytics` в пространстве имён `tenant-vellum`. После этого HelmRelease сам повторит обновление.', 'See how many CPUs are left in the pool of `vellum` and raise the quota of `analytics` by editing the Tenant object `analytics` in the namespace `tenant-vellum`. The HelmRelease then repeats the upgrade by itself.'),
           answer: bi('Наберите `kubectl patch tenants.apps.cozystack.io -n tenant-vellum analytics --type=merge -p \'{"spec":{"resourceQuotas":{"cpu":"4"}}}\'`.', 'Type `kubectl patch tenants.apps.cozystack.io -n tenant-vellum analytics --type=merge -p \'{"spec":{"resourceQuotas":{"cpu":"4"}}}\'`.'),
-          why: wrongPath,
+          why: (f) => wrongPath(f) ?? (!reportsUpgraded(f.c) && quotaOf(f.c, ANALYTICS_NS) === 3
+            // ПРА-9/1: three t1.small instances take the 3 CPU, and the chart's post-upgrade job postgres-reports-init-job asks for one more (_postgresjobs.tpl).
+            ? bi('Квоты в 3\u00a0процессора хватает трём экземплярам `t1.small`, но после проверки preflight чарт запускает ещё задание `postgres-reports-init-job` с тем же запросом в один процессор, и квота отказывает уже ему. Прочтите события `tenant-vellum-analytics`: в квоте нужен запас и на это задание.', 'A quota of 3\u00a0CPUs fits three `t1.small` instances, but after the preflight check the chart runs one more job, `postgres-reports-init-job`, with the same request of one CPU, and now the quota refuses that one. Read the events of `tenant-vellum-analytics`: the quota needs room for this job as well.')
+            : undefined),
           check: (f) => !deletedReports(f.c) && reportsUpgraded(f.c),
         },
       ],
@@ -191,8 +205,8 @@ export const quotaTickets: CozyLab = {
       minutes: '15–30',
       body: [
         bi(
-          'Администратор Nordline пишет: «Заказали диск `legacy` для машины, он уже десять минут не загружается». Диск загружает в том CDI: он создаёт DataVolume `vm-disk-legacy`, заявку на том и под загрузчика `importer-…`. Роли тенанта не дают читать сами DataVolume, зато события пространства имён `tenant-vellum-nordline` вам видны, и CDI пишет туда о каждой неудачной попытке. Прочтите эти события, найдите, кто и почему не дал загрузчику запуститься, и закройте обращение так, чтобы диск загрузился до конца.',
-          'Nordline’s administrator writes: “We ordered the disk `legacy` for a machine, and it has not loaded for ten minutes.” CDI loads a disk into its volume: it creates the DataVolume `vm-disk-legacy`, a claim for the volume and the importer pod `importer-…`. The tenant roles do not let you read DataVolumes themselves, but you can read the events of the namespace `tenant-vellum-nordline`, and CDI records every failed attempt there. Read those events, find who kept the importer from starting and why, and close the ticket so that the disk loads completely.',
+          'Администратор Nordline пишет: «Заказали диск `legacy` для машины, он уже десять минут не загружается». Диск загружает в том CDI: он создаёт DataVolume `vm-disk-legacy`, заявку на том и под загрузчика `importer-…`. Роли тенанта не дают читать сами DataVolume, зато события пространства имён `tenant-vellum-nordline` вам видны, и CDI пишет туда о каждой неудачной попытке. Прочтите эти события, найдите, кто и почему не дал загрузчику запуститься, и закройте обращение так, чтобы диск загрузился до конца. Квоту клиента увеличивают только решением владельца пула: менеджер Nordline в «Веллуме» уже согласовал с клиентом ещё один процессор по договору.',
+          'Nordline’s administrator writes: “We ordered the disk `legacy` for a machine, and it has not loaded for ten minutes.” CDI loads a disk into its volume: it creates the DataVolume `vm-disk-legacy`, a claim for the volume and the importer pod `importer-…`. The tenant roles do not let you read DataVolumes themselves, but you can read the events of the namespace `tenant-vellum-nordline`, and CDI records every failed attempt there. Read those events, find who kept the importer from starting and why, and close the ticket so that the disk loads completely. A customer’s quota is raised only by the decision of the pool’s owner: Nordline’s account manager at Vellum has already agreed one more CPU with the customer under the contract.',
         ),
       ],
       goals: [
@@ -206,9 +220,11 @@ export const quotaTickets: CozyLab = {
         {
           id: 'disk-loaded',
           text: bi('Диск legacy загрузился: Succeeded 100.0%', 'The disk `legacy` has loaded: Succeeded 100.0%'),
-          hint: bi('Пул Nordline для его собственных подов — `tenant-quota-allocated` в `tenant-vellum-nordline`. Его целиком занимает база `shop`. Дайте Nordline ещё процессор из пула `vellum`; загрузчик запустится при следующей попытке CDI.', 'Nordline’s pool for its own pods is `tenant-quota-allocated` in `tenant-vellum-nordline`. The database `shop` takes all of it. Give Nordline one more CPU from the pool of `vellum`; the importer starts on CDI’s next try.'),
-          why: wrongPath,
-          check: (f) => diskLoaded(f.c),
+          hint: bi('Пул Nordline для его собственных подов — `tenant-quota-allocated` в `tenant-vellum-nordline`. Его целиком занимает база `shop`. Квота клиента — граница договора, и увеличивает её решением владелец пула `vellum`; менеджер уже согласовал с Nordline ещё один процессор. Выдайте его из пула `vellum`, и загрузчик запустится при следующей попытке CDI.', 'Nordline’s pool for its own pods is `tenant-quota-allocated` in `tenant-vellum-nordline`. The database `shop` takes all of it. A customer’s quota is a limit of the contract, and the owner of the pool `vellum` decides to raise it; the account manager has already agreed one more CPU with Nordline. Give it from the pool of `vellum`, and the importer starts on CDI’s next try.'),
+          why: (f) => wrongPath(f) ?? (!shopKept(f.c)
+            ? bi('База `shop` — рабочая база клиента. Квоту освобождают из пула `vellum`, а не уменьшением или удалением приложений клиента: верните `shop` на два экземпляра `t1.medium`.', 'The database `shop` is the customer’s working database. Quota is freed from the pool of `vellum`, not by shrinking or deleting the customer’s applications: put `shop` back on two `t1.medium` instances.')
+            : undefined),
+          check: (f) => diskLoaded(f.c) && shopKept(f.c),
         },
       ],
     },
@@ -233,8 +249,10 @@ export const quotaTickets: CozyLab = {
           id: 'stand-created',
           text: bi('Тенант stand создан, и ни один ребёнок не держит больше родителя', 'The tenant `stand` is created, and no child holds more than its parent'),
           hint: bi('Отказ назвал, сколько осталось у «Заказов». Увеличьте квоту `orders` из пула `vellum` или создайте `stand` не больше остатка, если команде этого хватит.', 'The refusal named what Orders has left. Raise the quota of `orders` from the pool of `vellum`, or create `stand` no bigger than the remainder if that is enough for the team.'),
-          why: (f) => (fair(f.c) ? wrongPath(f) : bi('Сумма квот детей одного из тенантов больше его собственной квоты: так бывает, если уменьшить родителя после того, как дети получили свои квоты. Сначала уменьшают детей, потом родителя.', 'The children of one tenant hold more quota than the tenant itself: this happens when a parent is shrunk after its children got their quotas. Children are shrunk first, then the parent.')),
-          check: (f) => { const s = f.c.tenants.find((x) => x.namespace === `${ORDERS_NS}-stand`); return !!s && s.ready && fair(f.c); },
+          why: (f) => (!ordersKept(f.c)
+            ? bi('База `orders` — рабочая база «Заказов». Место для `stand` дают из пула `vellum`, а не удалением приложений команды: закажите `orders` снова и восстановите её данные из резервной копии.', 'The database `orders` is Orders’ working database. Room for `stand` comes from the pool of `vellum`, not from deleting the team’s applications: order `orders` again and restore its data from a backup.')
+            : fair(f.c) ? wrongPath(f) : bi('Сумма квот детей одного из тенантов больше его собственной квоты: так бывает, если уменьшить родителя после того, как дети получили свои квоты. Сначала уменьшают детей, потом родителя.', 'The children of one tenant hold more quota than the tenant itself: this happens when a parent is shrunk after its children got their quotas. Children are shrunk first, then the parent.')),
+          check: (f) => { const s = f.c.tenants.find((x) => x.namespace === `${ORDERS_NS}-stand`); return !!s && s.ready && fair(f.c) && ordersKept(f.c); },
         },
       ],
     },

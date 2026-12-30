@@ -6,7 +6,14 @@
 // (stand-luks-2026-12-24/04); Redis as an RDB snapshot
 // (internal/backupcontroller/redisstrategy_controller.go:245); a class of
 // one's own as a list of routes with parameters that must not hold secrets
-// (api/backups/v1alpha1/backupclass_types.go:49–75).
+// (api/backups/v1alpha1/backupclass_types.go:49–75). Where the backups live:
+// every default strategy writes into the bucket cozy-backups, which the
+// platform orders in SeaweedFS of tenant-root
+// (packages/system/backupstrategy-controller/values.yaml:77–96); an external
+// S3 is set in backupStorage of the platform package, with provisionBucket:
+// false and the credentials Secret managed by the administrator
+// (packages/core/platform/values.yaml:870–879; values.yaml of the controller
+// :83–86).
 
 import { bi } from '../../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../../core/types';
@@ -82,7 +89,7 @@ export const backupClass: Lesson = {
   tier: 'core',
   minutes: 25,
   verifiedVersion: VERIFIED,
-  sources: src([S.backupClassDefault, S.backupClassTypes, S.redisStrategy, S.rabbitmqStrategy, S.backupDocs]),
+  sources: src([S.backupClassDefault, S.backupClassTypes, S.redisStrategy, S.rabbitmqStrategy, S.platformValues, S.backupDocs]),
   sections: [
     text(
       'hook',
@@ -115,9 +122,14 @@ export const backupClass: Lesson = {
       'If a customer’s backups have to be kept in a separate bucket, the team writes a BackupClass of its own from the same routes and sets in the route’s `parameters` field the values that the strategy template fills in. In the 1.8.0 code the class parameters are copied into the status of every Backup, and the customer reads that status. So the bucket’s access keys go into a Secret that the strategy template refers to, and the parameters keep only names.',
     ),
     quiz('check-own', 'cozy.q.c2-class-secret'),
+    text(
+      'where',
+      'Обещая копии в договоре, платформенная команда должна знать и то, где они лежат. По умолчанию все стратегии класса `cozy-default` пишут в один бакет `cozy-backups`, который платформа заказывает в хранилище SeaweedFS тенанта `tenant-root` на той же платформе. Если пропадёт платформа или её хранилище, копии пропадут вместе с данными, которые они должны были спасти. Поэтому прежде, чем записать копии в договор, хранилище выносят за пределы платформы. Для этого в значении `backupStorage` пакета платформы `cozystack.cozystack-platform` задают адрес внешнего S3 и `provisionBucket: false`, чтобы платформа не заказывала бакет в SeaweedFS, а Secret с ключами доступа к внешнему бакету администратор создаёт сам.',
+      'When backups go into a contract, the platform team also has to know where they live. By default every strategy of the class `cozy-default` writes into one bucket, `cozy-backups`, which the platform orders in the SeaweedFS storage of the tenant `tenant-root` on the same platform. If the platform or its storage is lost, the backups are lost together with the data they were meant to save. So before backups are written into a contract, their storage is moved outside the platform. For this the value `backupStorage` of the platform package `cozystack.cozystack-platform` gets the address of an external S3 and `provisionBucket: false`, so that the platform does not order a bucket in SeaweedFS, and the administrator creates the Secret with the external bucket’s access keys by hand.',
+    ),
     summary(
-      'Класс `cozy-default` связывает двенадцать видов приложений со стратегиями копирования, и всё, чего в нём нет, включая FoundationDB, он не копирует. Для Kafka и RabbitMQ копия хранит только описания топиков, очередей и пользователей, без сообщений, для Redis снимок RDB, а для машин объекты и данные дисков. Свой класс собирают из тех же маршрутов, а секреты держат в Secret, потому что параметры класса видны клиенту в статусе Backup.',
-      'The class `cozy-default` ties twelve application kinds to backup strategies, and whatever it lacks, FoundationDB included, it does not back up. For Kafka and RabbitMQ the backup keeps only descriptions of topics, queues and users, without messages, for Redis an RDB snapshot, and for machines the objects and the disks’ data. A class of your own is built from the same routes, and secrets stay in a Secret, because the class parameters are visible to the customer in the Backup status.',
+      'Класс `cozy-default` связывает двенадцать видов приложений со стратегиями копирования, и всё, чего в нём нет, включая FoundationDB, он не копирует. Для Kafka и RabbitMQ копия хранит только описания топиков, очередей и пользователей, без сообщений, для Redis снимок RDB, а для машин объекты и данные дисков. Свой класс собирают из тех же маршрутов, а секреты держат в Secret, потому что параметры класса видны клиенту в статусе Backup. По умолчанию копии лежат в бакете `cozy-backups` на той же платформе, поэтому для обещания в договоре их выносят во внешний S3 значением `backupStorage` пакета платформы.',
+      'The class `cozy-default` ties twelve application kinds to backup strategies, and whatever it lacks, FoundationDB included, it does not back up. For Kafka and RabbitMQ the backup keeps only descriptions of topics, queues and users, without messages, for Redis an RDB snapshot, and for machines the objects and the disks’ data. A class of your own is built from the same routes, and secrets stay in a Secret, because the class parameters are visible to the customer in the Backup status. By default the backups live in the bucket `cozy-backups` on the same platform, so for a promise in a contract they are moved to an external S3 with the value `backupStorage` of the platform package.',
     ),
   ],
 };

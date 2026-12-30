@@ -9,6 +9,20 @@
 // values.yaml alerta.alerts.telegram/slack/email. The split «fix yourself /
 // escalate / consequence» is the course's method (C2-DESIGN «Здоровье
 // платформы»), not a platform feature.
+// Review round 29.12.2026: ovn_member_connected is written by kubeovn-plunger
+// from each ovn-central pod's own report taken by exec, and a pod that does
+// not answer is skipped (internal/controller/kubeovnplunger/kubeovn_plunger.go:84–110),
+// so a node gone from the network gets OVNMemberMissingSelfReporter (for 10m,
+// kubeovn-plunger.yaml:34–39) instead, and KubeNodeNotReady and
+// KubeNodeUnreachable wait 15m (kubernetes-system-kubelet.yaml:10–35); the
+// order of firing follows `for`, so «first is the root» is a heuristic and
+// the subject (node, package, namespace) decides. Watchdog is a heartbeat
+// (labels event: Heartbeat, timeout "300"; tests/watchdog_heartbeat_test.yaml)
+// that Alerta raises an alarm for when it stops. Email goes from Alertmanager,
+// not Alerta, only for alerts with notify_email="true" of the severities in
+// alerta.alerts.email.severities (default critical and major) or named in
+// alertnames (packages/system/monitoring/templates/alerta/alerta.yaml:10–11,
+// 425–448).
 
 import { bi } from '../../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../../core/types';
@@ -28,9 +42,9 @@ export const ALERTS_QUIZ: QuizItem[] = [
   ),
   mcq(
     'cozy.q.c2-m7-alerts-root',
-    bi('За пять минут пришли `OVNMemberNotConnected` с адресом `10.0.0.13`, затем три `etcdMembersDown` и восемь `TargetDown` по разным заданиям. Какое из них корневое?', 'Within five minutes came `OVNMemberNotConnected` with the address `10.0.0.13`, then three `etcdMembersDown` and eight `TargetDown` for different jobs. Which one is the root?'),
+    bi('За пять минут пришли `OVNMemberNotConnected` с адресом `10.0.0.13`, затем три `etcdMembersDown` и восемь `TargetDown` по разным заданиям, и все они касаются подов на узле с этим адресом. Какое из них корневое?', 'Within five minutes came `OVNMemberNotConnected` with the address `10.0.0.13`, then three `etcdMembersDown` and eight `TargetDown` for different jobs, all of them about pods on the node with that address. Which one is the root?'),
     options(
-      [bi('`OVNMemberNotConnected`, потому что оно пришло первым и называет адрес узла', '`OVNMemberNotConnected`: it came first and names a node’s address'), bi('У правила `for: 2m`, поэтому оно срабатывает раньше остальных, а адрес указывает на узел. `TargetDown` с `for: 10m` и `etcdMembersDown` — следствия того, что узел пропал из сети.', 'The rule has `for: 2m`, so it fires before the others, and the address points to a node. `TargetDown` with `for: 10m` and `etcdMembersDown` are consequences of the node dropping off the network.')],
+      [bi('`OVNMemberNotConnected`, потому что оно называет узел, на котором сходятся остальные оповещения', '`OVNMemberNotConnected`: it names the node on which the other alerts converge'), bi('Оповещение говорит о самом нижнем слое, об участнике кластера баз OVN на узле `10.0.0.13`, а `etcdMembersDown` и `TargetDown` — следствия на том же узле. То, что оно пришло первым, лишь подсказка, потому что у правила `for: 2m`. Прежде чем эскалировать, дежурный проверяет узел командой `kubectl get nodes -o wide`.', 'The alert speaks of the lowest layer, a member of the OVN database cluster on the node `10.0.0.13`, while `etcdMembersDown` and `TargetDown` are consequences on the same node. That it came first is only a hint: the rule has `for: 2m`. Before escalating, the on-call operator checks the node with `kubectl get nodes -o wide`.')],
       [bi('`etcdMembersDown`, потому что без etcd не работает control plane и всё остальное', '`etcdMembersDown`: without etcd the control plane and everything else stop working'), bi('etcd в трёх тенантах сразу не падает по своей причине: общая у них только сеть, а сеть указывает на один узел.', 'etcd in three tenants does not fail at once for its own reasons: all they share is the network, and the network points to one node.')],
       [bi('`TargetDown`, потому что таких оповещений больше всего', '`TargetDown`: there are the most of them'), bi('Число оповещений говорит о размере последствий, а не о причине. Восемь заданий по одной шестой целей — это один узел из шести.', 'The number of alerts tells the size of the consequences, not the cause. Eight jobs each missing one sixth of their targets are one node out of six.')],
     ),
@@ -46,9 +60,19 @@ export const ALERTS_QUIZ: QuizItem[] = [
       { id: 'dep', left: bi('`HelmReleaseNotReady` с сообщением «dependency … is not ready»', '`HelmReleaseNotReady` with the message «dependency … is not ready»'), right: bi('закрыть как следствие', 'close as a consequence') },
       { id: 'wd', left: bi('`Watchdog`', '`Watchdog`'), right: bi('оставить гореть', 'leave it firing') },
     ],
-    explain: bi('Пакет платформы — работа оператора, узел и его сеть — администратора серверов, ожидание зависимости проходит само, а `Watchdog` горит всегда и доказывает, что оповещения доходят.', 'A platform package is the operator’s work, a node and its network are the server administrator’s, a wait for a dependency passes by itself, and `Watchdog` always fires and proves that alerts get through.'),
+    explain: bi('Пакет платформы — работа оператора, узел и его сеть — администратора серверов, ожидание зависимости проходит само, а `Watchdog` горит всегда и доказывает, что оповещения доходят, а тревожно как раз его исчезновение.', 'A platform package is the operator’s work, a node and its network are the server administrator’s, a wait for a dependency passes by itself, and `Watchdog` always fires and proves that alerts get through; it is its disappearance that raises the alarm.'),
     concepts: ['cozy.root-alert', 'cozy.vmrule'],
   },
+  mcq(
+    'cozy.q.c2-m7-alerts-for',
+    bi('HelmRelease `cozy-keycloak/keycloak` перестал быть готовым в 03:10. Когда по правилу выше загорится оповещение и как его найти в кластере?', 'The HelmRelease `cozy-keycloak/keycloak` stopped being ready at 03:10. When does the alert of the rule above fire, and how is it found in the cluster?'),
+    options(
+      [bi('Около 03:15, по метке `exported_instance` со значением `cozy-keycloak/keycloak`', 'At about 03:15, by the label `exported_instance` with the value `cozy-keycloak/keycloak`'), bi('Правило ждёт `for: 5m`, метка `severity: major` отличает оповещение от предупреждений `warning`, а `exported_instance` называет пространство имён и имя HelmRelease.', 'The rule waits `for: 5m`, the label `severity: major` sets the alert apart from `warning` ones, and `exported_instance` names the namespace and name of the HelmRelease.')],
+      [bi('В 03:25, как пишет описание оповещения', 'At 03:25, as the alert’s description says'), bi('Описание говорит о пятнадцати минутах, но срабатывает правило по `for: 5m`. Текст оповещения не всегда совпадает с правилом, поэтому время начала берут из самого оповещения.', 'The description speaks of fifteen minutes, but the rule fires by `for: 5m`. The alert text does not always match the rule, so the start time is taken from the alert itself.')],
+      [bi('Сразу в 03:10, по имени правила', 'Right at 03:10, by the rule’s name'), bi('Пять минут `for` оповещение остаётся в состоянии pending и в Alerta не попадает.', 'For the five minutes of `for` the alert stays pending and does not reach Alerta.')],
+    ),
+    ['cozy.vmrule', 'cozy.alert-rule'],
+  ),
 ];
 
 /** stand-c2-2026-12-24/11: VMRule objects of the platform, shortened in the middle. */
@@ -115,7 +139,12 @@ const CHANNELS = `alerta:
     email:
       to: ""
       from: ""
-      smarthost: ""`;
+      smarthost: ""
+      authUsername: ""
+      repeatInterval: ""
+      alertnames: []
+      severities: []
+      template: ""`;
 
 export const platformAlerts: Lesson = {
   id: `${BLOCK}.platform-alerts`,
@@ -150,11 +179,7 @@ export const platformAlerts: Lesson = {
       'Most of these rules are general Kubernetes rules about pods, nodes and quotas. Cozystack’s own rules are few: `alerts-flux-resources` watches HelmReleases and Flux sources, `alerts-namespace-deletion` watches namespaces stuck in deletion, `alerts-workload-placement` watches replicas on one node, and `alerts-kubeovn-plunger` watches the OVN quorum through which the machines’ network works. Here is the rule about a HelmRelease that is not ready, in full:',
     ),
     figure('rule-out', RULE),
-    text(
-      'rule-read',
-      'Правило срабатывает, когда HelmRelease не готов дольше пяти минут, хотя его описание говорит о пятнадцати: текст оповещения не всегда совпадает с правилом, и время начала надёжнее брать из самого оповещения. Метка `severity: major` отличает его от предупреждений `warning`, а `exported_instance` называет пространство имён и имя HelmRelease, по которым оповещение находят в кластере.',
-      'The rule fires when a HelmRelease has not been ready for longer than five minutes, although its description speaks of fifteen: the alert text does not always match the rule, and the start time is better taken from the alert itself. The label `severity: major` sets it apart from `warning` alerts, and `exported_instance` names the namespace and name of the HelmRelease by which the alert is found in the cluster.',
-    ),
+    quiz('check-for', 'cozy.q.c2-m7-alerts-for'),
     text(
       'background',
       'На том же кластере список горящих оповещений выглядел так. Его сгруппировали по правилу, важности и состоянию, а пространства имён чужих тенантов в записи опустили:',
@@ -163,14 +188,14 @@ export const platformAlerts: Lesson = {
     figure('background-out', STORMLESS),
     text(
       'background-read',
-      'Двести девять строк из двухсот семидесяти восьми — `HelmReleaseSuspended`, и 207 из них касаются HelmRelease внутри тенантов: дополнений их кластеров Kubernetes и служебных релизов бакетов. Это [[cozy.alert-background|фон оповещений]]: приостановленный HelmRelease ничего не ломает прямо сейчас, а предупреждения о нём копятся неделями. Туда же относится `Watchdog`, который горит всегда и доказывает, что оповещения доходят до Alerta. Фон разбирают днём, а ночью отделяют от нового по времени начала: всё, что горело до полуночи, к ночному сбою не относится.',
-      'Two hundred and nine lines out of two hundred and seventy-eight are `HelmReleaseSuspended`, and 207 of them concern HelmReleases inside tenants: the add-ons of their Kubernetes clusters and the system releases of buckets. This is the [[cozy.alert-background|alert background]]: a suspended HelmRelease breaks nothing right now, while the warnings about it pile up for weeks. `Watchdog` belongs to it as well, firing always and proving that alerts reach Alerta. The background is worked during the day, and at night it is told apart from what is new by the start time: everything that was firing before midnight has nothing to do with the night’s failure.',
+      'Двести девять строк из двухсот семидесяти восьми — `HelmReleaseSuspended`, и 207 из них касаются HelmRelease внутри тенантов: дополнений их кластеров Kubernetes и служебных релизов бакетов. Это [[cozy.alert-background|фон оповещений]]: приостановленный HelmRelease ничего не ломает прямо сейчас, а предупреждения о нём копятся неделями. Туда же относится `Watchdog`, который горит всегда и доказывает, что оповещения доходят до Alerta. Он работает как сердцебиение: если оно не приходило дольше пяти минут, Alerta создаёт тревожное оповещение, и такую аварию самого мониторинга разбирают первой, потому что без неё другие оповещения не доходят. Ночью фон отделяют от нового по времени начала: то, что горело до полуночи, к ночному сбою обычно не относится. Старое оповещение о том же предмете, что и новые, о том же узле или пространстве имён, всё же проверяют, потому что заполняющийся с вечера том или отстающая реплика часто и становится причиной ночного сбоя. Днём фон не только разбирают, но и гасят: устраняют причину или ставят для оповещения тишину в Alerta.',
+      'Two hundred and nine lines out of two hundred and seventy-eight are `HelmReleaseSuspended`, and 207 of them concern HelmReleases inside tenants: the add-ons of their Kubernetes clusters and the system releases of buckets. This is the [[cozy.alert-background|alert background]]: a suspended HelmRelease breaks nothing right now, while the warnings about it pile up for weeks. `Watchdog` belongs to it as well, firing always and proving that alerts reach Alerta. It works as a heartbeat: if it has not come for longer than five minutes, Alerta raises an alarm, and such a failure of monitoring itself is dealt with first, because without monitoring the other alerts do not get through. At night the background is told apart from what is new by the start time: what was firing before midnight usually has nothing to do with the night’s failure. An old alert about the same subject as the new ones, the same node or namespace, is still checked, because a volume filling up since the evening or a lagging replica often turns out to be the cause of the night’s failure. During the day the background is not only worked but also silenced: its cause is removed, or the alert gets a blackout in Alerta.',
     ),
     quiz('check-bg', 'cozy.q.c2-m7-alerts-bg'),
     text(
       'root',
-      'Новые оповещения редко приходят по одному. Когда узел пропадает из сети, первым срабатывает правило с самым коротким `for`: `OVNMemberNotConnected` ждёт две минуты и называет адрес узла. Через несколько минут перестают отвечать etcd в тенантах, у которых на этом узле была реплика, а через десять минут `TargetDown` сообщает по каждому заданию сбора метрик, что одна шестая его целей не отвечает. Из двадцати оповещений [[cozy.root-alert|корневое]] одно: оно пришло раньше других и называет саму причину, а остальные — следствия.',
-      'New alerts seldom come one at a time. When a node drops off the network, the rule with the shortest `for` fires first: `OVNMemberNotConnected` waits two minutes and names the node’s address. A few minutes later etcd stops answering in the tenants that had a replica on that node, and after ten minutes `TargetDown` reports for every metrics job that one sixth of its targets do not answer. Out of twenty alerts one is the [[cozy.root-alert|root]]: it came before the others and names the cause itself, while the rest are consequences.',
+      'Новые оповещения редко приходят по одному. Когда на узле, где работает ovn-central, у участника кластера баз OVN пропадает связь с остальными участниками, через две минуты срабатывает `OVNMemberNotConnected` с адресом этого узла. Через несколько минут перестают отвечать etcd в тенантах, у которых на этом узле была реплика, а через десять минут `TargetDown` сообщает по каждому заданию сбора метрик, что одна шестая его целей не отвечает. Из двадцати оповещений [[cozy.root-alert|корневое]] одно: оно называет предмет самого нижнего слоя, здесь узел, а остальные оповещения сходятся на том же узле и служат следствиями. Время начала подсказывает, но не доказывает, потому что раньше других срабатывает правило с коротким `for`, а не обязательно причина. Если узел пропал из сети целиком, `OVNMemberNotConnected` о нём не загорится вовсе: эту метрику kubeovn-plunger пишет по отчёту самого участника, а пропавший узел отчитаться не может. Тогда через десять минут о нём скажет `OVNMemberMissingSelfReporter`, а через пятнадцать `KubeNodeNotReady`. Поэтому корень ищут по слою, сначала среди узлов, затем среди пакетов и только потом среди пространств имён, а прежде чем передать узел администратору, дежурный сам смотрит его состояние командой `kubectl get nodes -o wide`.',
+      'New alerts seldom come one at a time. When, on a node that runs ovn-central, a member of the OVN database cluster loses its connection to the other members, `OVNMemberNotConnected` fires two minutes later with that node’s address. A few minutes later etcd stops answering in the tenants that had a replica on that node, and after ten minutes `TargetDown` reports for every metrics job that one sixth of its targets do not answer. Out of twenty alerts one is the [[cozy.root-alert|root]]: it names the subject of the lowest layer, a node here, while the other alerts converge on the same node and are consequences. The start time hints but does not prove, because the rule with a short `for` fires before the others, which is not necessarily the cause. If a node has dropped off the network entirely, `OVNMemberNotConnected` does not fire for it at all: kubeovn-plunger writes this metric from the member’s own report, and a vanished node cannot report. Then `OVNMemberMissingSelfReporter` speaks of it after ten minutes, and `KubeNodeNotReady` after fifteen. So the root is looked for by layer, first among nodes, then among packages and only then among namespaces, and before handing a node to the administrator the on-call operator checks its state personally with `kubectl get nodes -o wide`.',
     ),
     quiz('check-root', 'cozy.q.c2-m7-alerts-root'),
     text(
@@ -181,8 +206,8 @@ export const platformAlerts: Lesson = {
     quiz('check-match', 'cozy.q.c2-m7-alerts-match'),
     text(
       'channels',
-      'Куда оповещения уходят из Alerta платформы, задаётся в приложении Monitoring тенанта `tenant-root`, в разделе `alerta.alerts`. У Telegram это токен бота, идентификатор чата и список важностей, которые в чат не попадают, у Slack — адрес входящего вебхука, а у почты — получатель, отправитель и почтовый сервер:',
-      'Where alerts go from the platform’s Alerta is set in the Monitoring application of the tenant `tenant-root`, in the section `alerta.alerts`. For Telegram this is the bot token, the chat ID and a list of severities that are kept out of the chat, for Slack the address of an incoming webhook, and for email the recipient, the sender and the mail server:',
+      'Куда оповещения уходят из Alerta платформы, задаётся в приложении Monitoring тенанта `tenant-root`, в разделе `alerta.alerts`. У Telegram это токен бота, идентификатор чата и список важностей, которые в чат не попадают, у Slack — адрес входящего вебхука, а почту отправляет не Alerta, а Alertmanager, и только тем оповещениям, у которых есть метка `notify_email: "true"` и важность из списка `severities` (по умолчанию critical и major) или имя из списка `alertnames`. У почты обязательны все три поля: получатель, отправитель и почтовый сервер:',
+      'Where alerts go from the platform’s Alerta is set in the Monitoring application of the tenant `tenant-root`, in the section `alerta.alerts`. For Telegram this is the bot token, the chat ID and a list of severities that are kept out of the chat, for Slack the address of an incoming webhook, while email is sent not by Alerta but by Alertmanager, and only for alerts that carry the label `notify_email: "true"` and a severity from the list `severities` (critical and major by default) or a name from the list `alertnames`. Email needs all three fields at once: the recipient, the sender and the mail server:',
     ),
     figure('channels-out', CHANNELS),
     text(
@@ -191,8 +216,8 @@ export const platformAlerts: Lesson = {
       'If everything is sent to the on-call chat, two hundred and nine background warnings teach the team not to read that chat. That is why the `warning` and `informational` severities are usually switched off for the night chat in `disabledSeverity`, and warnings are looked at in Alerta itself during the day.',
     ),
     summary(
-      'Правила платформы лежат в объектах VMRule, их вычисляет vmalert тенанта `tenant-root`, а оповещения приходят в Alerta платформы и оттуда в Telegram, Slack или на почту. На долго работающей платформе список оповещений состоит в основном из фона, прежде всего из сотен `HelmReleaseSuspended`, и ночью фон отделяют от нового по времени начала. За многими новыми оповещениями обычно стоит одна причина: корневое оповещение пришло первым и называет её, а остальные — следствия. Причину на уровне платформы оператор чинит сам, причину в узле или его сети передаёт администратору серверов, а следствия закрывает.',
-      'The platform’s rules live in VMRule objects, the vmalert of the tenant `tenant-root` evaluates them, and alerts arrive in the platform’s Alerta and go from there to Telegram, Slack or email. On a long-running platform the alert list consists mostly of background, above all hundreds of `HelmReleaseSuspended`, and at night the background is told apart from what is new by the start time. Many new alerts usually stand behind one cause: the root alert came first and names it, and the rest are consequences. A cause at the platform level the operator fixes personally, a cause in a node or its network goes to the server administrator, and the consequences are closed.',
+      'Правила платформы лежат в объектах VMRule, их вычисляет vmalert тенанта `tenant-root`, а оповещения приходят в Alerta платформы и оттуда в Telegram и Slack, а почту отправляет Alertmanager отмеченным оповещениям. На долго работающей платформе список оповещений состоит в основном из фона, прежде всего из сотен `HelmReleaseSuspended`, и ночью фон отделяют от нового по времени начала, а пропавший `Watchdog` разбирают первым. За многими новыми оповещениями обычно стоит одна причина: корневое оповещение называет предмет самого нижнего слоя, и время начала только подсказывает его, а остальные — следствия. Причину на уровне платформы оператор чинит сам, причину в узле или его сети передаёт администратору серверов, а следствия закрывает.',
+      'The platform’s rules live in VMRule objects, the vmalert of the tenant `tenant-root` evaluates them, and alerts arrive in the platform’s Alerta and go from there to Telegram and Slack, while Alertmanager sends email for the alerts marked for it. On a long-running platform the alert list consists mostly of background, above all hundreds of `HelmReleaseSuspended`, and at night the background is told apart from what is new by the start time, while a missing `Watchdog` is dealt with first. Many new alerts usually stand behind one cause: the root alert names the subject of the lowest layer, the start time only hinting at it, and the rest are consequences. A cause at the platform level the operator fixes personally, a cause in a node or its network goes to the server administrator, and the consequences are closed.',
     ),
   ],
 };

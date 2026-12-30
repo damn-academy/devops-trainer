@@ -109,6 +109,33 @@ export class TicketQueue {
     })();
   }
 
+  /**
+   * Starts the open ticket again (r05 ПРА-11/2): its preparation runs once more and puts back
+   * what the ticket needs (the preparations of the rows create what is missing, as after a
+   * reload), and it arrives anew, so the commands typed before, a deletion among them, no longer
+   * count for it. The tickets closed before it stay closed. Returns the ids of the ticket's
+   * goals, which the caller takes off the reached goals; none when no ticket is open.
+   */
+  restart(): string[] {
+    const st = ticketState(this.lab.id);
+    const open = this.tickets.find((t) => st.arrived[t.part] && !st.closed[t.part]);
+    if (!open || this.running === open.part) return [];
+    delete st.arrived[open.part];
+    delete st.prepared[open.part];
+    (st.restarted ??= {})[open.part] = this.clock();
+    this.errors.delete(open.part);
+    this.retryAt.delete(open.part);
+    this.onChange();
+    this.prepareNext();
+    return this.goalsOf(open.part).map((g) => g.id);
+  }
+
+  /** The part of the open ticket, if one is open. */
+  openPart(): string | null {
+    const st = ticketState(this.lab.id);
+    return this.tickets.find((t) => st.arrived[t.part] && !st.closed[t.part])?.part ?? null;
+  }
+
   /** Whether part `index` of the lab has arrived. */
   arrived(index: number): boolean {
     const part = this.lab.parts[index]?.id;

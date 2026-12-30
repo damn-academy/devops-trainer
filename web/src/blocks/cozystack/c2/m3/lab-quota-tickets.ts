@@ -48,8 +48,8 @@ export const labQuotaTickets: Lesson = {
       ),
       text(
         'saw-next',
-        'Во всех трёх обращениях место нашлось по следу: события задания `postgres-…-preflight`, условия DataVolume с ErrExceededQuota и три слагаемых в ответе cozystack-api. Закрыть каждое можно двумя путями: освободить место в квоте или выдать её из пула родителя, если там есть остаток.',
-        'In all three tickets the place was found by its trace: the events of the job `postgres-…-preflight`, the DataVolume conditions with ErrExceededQuota and the three terms in cozystack-api’s reply. Each can be closed in two ways: free room in the quota or give quota from the parent’s pool if it has a remainder.',
+        'Во всех трёх обращениях место нашлось по следу: события задания `postgres-…-preflight`, условия DataVolume с ErrExceededQuota и три слагаемых в ответе cozystack-api. Закрыть каждое можно двумя путями: освободить место в квоте или выдать её из пула родителя, если там есть остаток. Второй путь решает владелец пула, а не клиент: квота внешнего клиента — граница его договора, а квота команды — её доля общей ёмкости, и платформенная команда выдаёт больше только по договору или с одобрения того, кто отвечает за пул.',
+        'In all three tickets the place was found by its trace: the events of the job `postgres-…-preflight`, the DataVolume conditions with ErrExceededQuota and the three terms in cozystack-api’s reply. Each can be closed in two ways: free room in the quota or give quota from the parent’s pool if it has a remainder. The owner of the pool decides on the second way, not the customer: an external customer’s quota is a limit of its contract, a team’s quota is its share of the common capacity, and the platform team gives more only under the contract or with the approval of whoever answers for the pool.',
         'review',
       ),
     ),

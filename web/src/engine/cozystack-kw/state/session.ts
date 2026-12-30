@@ -9,6 +9,8 @@ export interface TicketState {
   arrived: Record<string, number>;
   closed: Record<string, number>;
   escalations: { part: string; note: string; who: string; at: number }[];
+  /** When each ticket was last started again by the learner (TicketQueue.restart). */
+  restarted?: Record<string, number>;
 }
 
 export const session = {

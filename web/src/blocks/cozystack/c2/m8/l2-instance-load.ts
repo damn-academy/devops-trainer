@@ -85,8 +85,8 @@ export const instanceLoad: Lesson = {
     quiz('check-match', 'cozy.q.c2-m8-inst-match'),
     text(
       'front',
-      'С кластером Kubernetes клиента сложнее, потому что кроме рабочих узлов в тенанте работают его control plane, etcd и служебные поды. На отдельной платформе заказали кластер `front` с двумя рабочими узлами сначала в тенанте с квотой 12\u00a0процессоров, а потом с квотой 30:',
-      'A customer’s Kubernetes cluster is more involved, because besides its workers the tenant runs its control plane, etcd and system pods. On a separate platform a cluster `front` with two workers was ordered first in a tenant with a quota of 12 CPUs, and then with a quota of 30:',
+      'С кластером Kubernetes клиента сложнее, потому что кроме рабочих узлов в тенанте работают его control plane, etcd и служебные поды. На другой платформе Cozystack 1.8.0 заказали кластер `front` с двумя рабочими узлами `u1.medium` сначала в тенанте с квотой 12\u00a0процессоров, а потом с квотой 30:',
+      'A customer’s Kubernetes cluster is more involved, because besides its workers the tenant runs its control plane, etcd and system pods. On another Cozystack 1.8.0 platform a cluster `front` with two `u1.medium` workers was ordered first in a tenant with a quota of 12 CPUs, and then with a quota of 30:',
     ),
     figure('front-out', FRONT),
     text(

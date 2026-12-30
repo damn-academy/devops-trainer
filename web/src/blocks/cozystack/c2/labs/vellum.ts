@@ -94,8 +94,15 @@ export async function untilAppReady(p: LabSetup, plural: string, name: string, n
 
 /** Creates a manifest as the platform administrator unless its object exists. */
 export async function createMissing(p: LabSetup, manifest: string): Promise<void> {
-  const r = await p.kubectl(['create', '--save-config', '-f', '-'], manifest);
-  if (r.code !== 0 && !/AlreadyExists|already exists/.test(r.stderr)) throw new Error(r.stderr || r.stdout);
+  const ns = /^\s+namespace:\s*(\S+)/m.exec(manifest)?.[1];
+  for (let attempt = 0; ; attempt++) {
+    const r = await p.kubectl(['create', '--save-config', '-f', '-'], manifest);
+    if (r.code === 0 || /AlreadyExists|already exists/.test(r.stderr)) return;
+    // ПРА-8/1: right after a reset the namespace of a tenant comes a while after its Tenant object.
+    if (!ns || attempt > 30 || !/namespaces? "[^"]+" not found/.test(r.stderr)) throw new Error(r.stderr || r.stdout);
+    if (attempt) await new Promise((res) => setTimeout(res, 1000));
+    await p.until(bi(`появляется пространство имён ${ns}`, `namespace ${ns} appears`), async () => (await p.kubectl(['get', 'namespace', ns])).code === 0);
+  }
 }
 
 /** Typed facts as `who` (any when omitted) whose line matches and whose output has each of `out`. */

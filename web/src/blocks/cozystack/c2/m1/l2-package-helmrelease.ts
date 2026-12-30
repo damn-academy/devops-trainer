@@ -108,8 +108,8 @@ export const packageHelmRelease: Lesson = {
     quiz('check-first', 'cozy.q.c2-hr-first'),
     text(
       'pkg-ready',
-      'Условие Ready есть и у пакета, но значит оно другое. Оператор пакетов ставит пакету Ready=True с причиной ReconciliationSucceeded, как только создал его HelmRelease, и не ждёт, пока чарты поставятся. Вот пакет cert-manager через минуту после установки: пакет готов, а все три его HelmRelease ещё ждут.',
-      'A package has a Ready condition too, but it means something else. The package operator gives a package Ready=True with reason ReconciliationSucceeded as soon as it has created its HelmReleases, and does not wait for the charts to install. Here is the cert-manager package a minute after the install: the package is ready, while all three of its HelmReleases still wait.',
+      'Условие Ready есть и у пакета, но значит оно другое. Оператор пакетов ставит пакету Ready=True с причиной ReconciliationSucceeded, как только создал его HelmRelease, и не ждёт, пока чарты поставятся. Вот пакет cert-manager через 45\u00a0секунд после установки: пакет готов, а все три его HelmRelease ещё ждут.',
+      'A package has a Ready condition too, but it means something else. The package operator gives a package Ready=True with reason ReconciliationSucceeded as soon as it has created its HelmReleases, and does not wait for the charts to install. Here is the cert-manager package 45 seconds after the install: the package is ready, while all three of its HelmReleases still wait.',
     ),
     figure('ready-but', READY_BUT),
     quiz('check-pkg-ready', 'cozy.q.c2-hr-pkg-ready'),

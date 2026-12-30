@@ -7,8 +7,11 @@
 // empty shop with the same values ordered, the restore done, three rows in it;
 // the machine restored into tenant-vellum-nordline-dev, running next to the
 // original; a restore into tenant-vellum-orders refused at the tenant
-// boundary. Wrong paths: shop ordered with another volume size or version
-// (the hint shows the target must match the source order); the machine
+// boundary. Wrong paths: shop ordered with another major version or a
+// smaller volume (the hint says a Postgres backup is restored only into the
+// same major version, MajorVersionMismatch in
+// internal/backupcontroller/cnpgstrategy_controller.go:2021–2047, and needs a
+// volume no smaller than the source; a larger volume is valid); the machine
 // restored under another name into the same namespace (the check shows the
 // 1.8.0 refusal). C2-DESIGN «Модуль 6»; golden stand-c2-2026-12-24/03.
 
@@ -46,8 +49,8 @@ export const labRestoreDeleted: Lesson = {
     ...after(
       text(
         'saw',
-        'Если вы заказали `shop` с другим размером тома или другой версией, подсказка показала, что цель восстановления должна совпадать с исходным заказом. Если вы восстанавливали машину под другим именем в то же пространство имён, проверка показала отказ 1.8.0: Velero записывает данные в тома с исходными именами, и копию под новым именем нужно восстанавливать в другое пространство имён.',
-        'If you ordered `shop` with another volume size or another version, the hint showed that the restore target has to match the source order. If you restored the machine under another name into the same namespace, the check showed the 1.8.0 refusal: Velero writes the data into volumes with the original names, and a copy under a new name has to be restored into another namespace.',
+        'Если вы заказали `shop` с другой мажорной версией PostgreSQL или с томом меньше прежнего, подсказка показала, что копия Postgres восстанавливается только в ту же мажорную версию, а данным нужен том не меньше исходного, а том больше прежнего восстановлению не мешает. Если вы восстанавливали машину под другим именем в то же пространство имён, проверка показала отказ 1.8.0: Velero записывает данные в тома с исходными именами, и копию под новым именем нужно восстанавливать в другое пространство имён.',
+        'If you ordered `shop` with another PostgreSQL major version or a smaller volume, the hint showed that a Postgres backup is restored only into the same major version and that the data needs a volume no smaller than the source, while a larger volume does not get in the restore’s way. If you restored the machine under another name into the same namespace, the check showed the 1.8.0 refusal: Velero writes the data into volumes with the original names, and a copy under a new name has to be restored into another namespace.',
         'review',
       ),
       text(

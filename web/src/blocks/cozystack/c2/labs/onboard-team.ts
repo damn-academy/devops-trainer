@@ -73,12 +73,20 @@ const askedCanI = (c: CozyFacts, name: string, group: string, resource: RegExp) 
 const askedConsole = (c: CozyFacts, group: string, allowed: string) => c.typed.some((x) => /SubjectAccessReview/.test(x.out) && x.out.includes(group) && /subresource: console/.test(x.out) && new RegExp(`allowed: ${allowed}\\b`).test(x.out));
 const checked = (c: CozyFacts) => STAFF.every((s) => askedCanI(c, s.user, GROUP(s.level), /^postgres/) && askedCanI(c, s.user, GROUP(s.level), /^tenants?/) && askedConsole(c, GROUP(s.level), s.console));
 
-const handRoleBinding = (c: CozyFacts) => c.typed.some((x) => /rolebinding\.rbac\.authorization\.k8s\.io\/\S+ (created|configured)/.test(x.out) || (kubectlCalls(x.line).some((k) => k.verb === 'create' && /^rolebindings?$/.test(k.args[0] ?? '')) && x.exit === 0));
+/** A RoleBinding the learner made by hand: a new one (created), or a change to one of the chart's `cozy:tenant:*` (configured, patched). */
+const handRoleBinding = (c: CozyFacts) => c.typed.some((x) => /rolebinding\.rbac\.authorization\.k8s\.io\/\S+ created/.test(x.out) || (kubectlCalls(x.line).some((k) => k.verb === 'create' && /^rolebindings?$/.test(k.args[0] ?? '')) && x.exit === 0));
+const chartRoleBindingEdited = (c: CozyFacts) => c.typed.some((x) => /rolebinding\.rbac\.authorization\.k8s\.io\/cozy:tenant\S* (configured|patched|edited)/.test(x.out));
 
+// ФАК-1/m4-3: the tenant chart renders only cozy:tenant and cozy:tenant:{view,use,admin,super-admin}
+// (packages/apps/tenant/templates/tenant.yaml:8–114) and the HelmRelease has no drift detection, so Helm
+// puts back the subjects of those on the next upgrade but leaves a RoleBinding of another name alone.
 const wrongPath = (f: CozyStepFacts) => {
-  if (handRoleBinding(f.c)) return bi('RoleBinding, созданный руками в пространстве имён тенанта, долго не проживёт: субъекты RoleBinding `cozy:tenant:*` расставляет чарт тенанта, и при следующем обновлении релиза Helm вернёт их к шаблону. Удалите свой RoleBinding и положите пользователя в группу Keycloak: она переживёт любое обновление.', 'A RoleBinding made by hand in the tenant’s namespace will not last: the tenant chart sets the subjects of the RoleBindings `cozy:tenant:*`, and at the next release upgrade Helm puts them back to the template. Delete your RoleBinding and put the user into a Keycloak group: it survives any upgrade.');
+  if (chartRoleBindingEdited(f.c)) return bi('Субъекты RoleBinding `cozy:tenant:*` расставляет чарт тенанта, и при следующем обновлении релиза Helm вернёт их к шаблону. Верните RoleBinding к прежнему виду и положите пользователя в группу Keycloak.', 'The subjects of the RoleBindings `cozy:tenant:*` are set by the tenant chart, and at the next release upgrade Helm puts them back to the template. Put the RoleBinding back as it was and add the user to a Keycloak group.');
+  if (handRoleBinding(f.c)) return bi('Отдельный RoleBinding Helm не тронет, но он выдаёт доступ мимо групп Keycloak: его не видно в группах пользователя, он не действует в дочерних тенантах и останется, когда человека уберут из группы. Удалите свой RoleBinding и положите пользователя в группу Keycloak.', 'Helm leaves a RoleBinding of its own name alone, but it grants access past the Keycloak groups: it does not show in the user’s groups, it does not hold in child tenants, and it stays when the person is taken out of the group. Delete your RoleBinding and add the user to a Keycloak group.');
   return undefined;
 };
+/** When the learner last changed tomas's groups (the stage clock of that command), or -1. */
+const tomasChangedAt = (c: CozyFacts) => Math.max(-1, ...c.typed.filter((x) => x.exit === 0 && (/keycloakrealmuser\S*\/tomas (configured|patched|edited|replaced)/.test(x.out) || kubectlCalls(x.line).some((k) => ['patch', 'apply', 'replace', 'label'].includes(k.verb) && /keycloakrealmusers?|kcru/.test(k.args[0] ?? '') && k.args.some((a) => a === 'tomas' || a.endsWith('/tomas'))))).map((x) => x.at));
 
 export const onboardTeam: CozyLab = {
   id: ID,
@@ -181,8 +189,8 @@ export const onboardTeam: CozyLab = {
       minutes: '33–40',
       body: [
         bi(
-          'Аналитик `tomas` уходит из компании. Сначала от его имени выведите приложения «Аналитики»: `kubectl get postgreses -n tenant-vellum-analytics` — уровень `use` это позволяет. Затем от имени администратора платформы уберите его из группы, оставив пустой список `spec.groups`, и повторите тот же запрос от его имени: теперь он должен получить отказ.',
-          'The analyst `tomas` is leaving the company. First list the applications of Analytics as him: `kubectl get postgreses -n tenant-vellum-analytics` — the `use` level allows it. Then, as the platform administrator, take him out of the group by leaving the list `spec.groups` empty, and repeat the same request as him: now he must be refused.',
+          'Аналитик `tomas` уходит из компании. Сначала от его имени выведите приложения «Аналитики»: `kubectl get postgreses -n tenant-vellum-analytics` — уровень `use` это позволяет. Затем от имени администратора платформы уберите его из группы, оставив пустой список `spec.groups`, и повторите тот же запрос от его имени: теперь он должен получить отказ. У настоящего человека группы приходят в токене, и уже выданный токен действует до конца своего срока, поэтому при уходе сотрудника его ещё выключают полем `enabled: false` того же объекта и завершают его сессии в консоли Keycloak.',
+          'The analyst `tomas` is leaving the company. First list the applications of Analytics as him: `kubectl get postgreses -n tenant-vellum-analytics` — the `use` level allows it. Then, as the platform administrator, take him out of the group by leaving the list `spec.groups` empty, and repeat the same request as him: now he must be refused. A real person’s groups come in a token, and a token already issued holds until it expires, so when an employee leaves, he is also switched off with the field `enabled: false` of the same object and his sessions are ended in the Keycloak console.',
         ),
       ],
       goals: [
@@ -191,7 +199,8 @@ export const onboardTeam: CozyLab = {
           text: bi('tomas убран из группы, и его запрос получил отказ', '`tomas` is out of the group, and his request was refused'),
           hint: bi('Оставьте у объекта KeycloakRealmUser `tomas` пустой список групп, затем повторите запрос от его имени.', 'Leave the KeycloakRealmUser object `tomas` with an empty list of groups, then repeat the request as him.'),
           why: wrongPath,
-          check: (f) => !(groupsOf(f.c, 'tomas') ?? []).some((g) => g.startsWith(ANALYTICS_NS)) && f.c.typed.some((x) => x.who === 'kc:tomas' && x.line.includes(ANALYTICS_NS) && /forbidden|cannot/i.test(x.out)),
+          // ПРА-8/2: only a refusal asked after the change of his groups shows that the access is closed.
+          check: (f) => !(groupsOf(f.c, 'tomas') ?? []).some((g) => g.startsWith(ANALYTICS_NS)) && f.c.typed.some((x) => x.who === 'kc:tomas' && x.at > tomasChangedAt(f.c) && tomasChangedAt(f.c) >= 0 && x.line.includes(ANALYTICS_NS) && /forbidden|cannot/i.test(x.out)),
         },
       ],
     },

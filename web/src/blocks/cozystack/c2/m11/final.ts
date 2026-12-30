@@ -17,14 +17,15 @@ export const M11_FINAL_QUIZ: QuizItem[] = [
     kind: 'bugfind',
     prompt: bi('Это запись для следующей смены. Найдите строку, которой в ней не место.', 'This is a record for the next shift. Find the line that does not belong in it.'),
     lang: 'text',
-    code: `Nordline, обновление базы orders висит с 10:40.
+    // The numbers follow the lab tree: Analytics in vellum, its database reports and its quota of 2 CPUs (r03 ЭКС/49).
+    code: `Аналитика, обновление базы reports висит с 10:40.
 Задание preflight: FailedCreate, exceeded quota, limits.cpu=1.
-Квота nordline увеличена с 8 до 10 с согласия клиента.
+Квота analytics увеличена с 2 до 3 решением владельца пула vellum.
 Виноват Пётр, он ставил квоту.
-Закрыть, когда HelmRelease postgres-orders станет Ready.`,
+Закрыть, когда HelmRelease postgres-reports станет Ready.`,
     bug: [4],
     why: {
-      4: bi('Запись разбора называет причину на платформе, а не виноватого среди людей: поиск виноватого мешает следующему разбору.', 'An analysis record names the cause on the platform, not someone to blame: hunting for the guilty gets in the way of the next analysis.'),
+      4: bi('В разборе записывают, кто и что изменил и когда, но не ищут виноватого: запись называет причину на платформе, а поиск виноватого мешает следующему разбору.', 'An analysis records who changed what and when, but does not look for someone to blame: the record names the cause on the platform, and hunting for the guilty gets in the way of the next analysis.'),
       2: bi('Это строка сообщения, на которую опирается вывод о причине.', 'This is the message line the conclusion about the cause rests on.'),
       5: bi('Признак закрытия говорит следующей смене, чего ждать.', 'The closing sign tells the next shift what to wait for.'),
     },
@@ -48,7 +49,7 @@ export const M11_FINAL_QUIZ: QuizItem[] = [
       { id: 'ask', text: bi('уточнить у клиента приложение, тенант, время и текст ошибки', 'ask the customer for the application, the tenant, the time and the error text') },
       { id: 'hr', text: bi('прочитать условия приложения и статус HelmRelease', 'read the application’s conditions and the HelmRelease status') },
       { id: 'events', text: bi('прочитать задания и их события', 'read the jobs and their events') },
-      { id: 'fix', text: bi('с согласия клиента изменить квоту', 'change the quota with the customer’s consent') },
+      { id: 'fix', text: bi('с одобрения владельца пула изменить квоту', 'change the quota with the approval of the pool’s owner') },
       { id: 'record', text: bi('дождаться Ready и записать разбор', 'wait for Ready and record the analysis') },
     ],
     explain: bi('Метод идёт от слов клиента к платформе сверху вниз, а запись завершает разбор, когда результат подтверждён.', 'The method goes from the customer’s words to the platform from the top down, and the record ends the analysis once the result is confirmed.'),
@@ -72,12 +73,13 @@ export const M11_FINAL_QUIZ: QuizItem[] = [
     id: 'cozy.q.c2-m11f-fill',
     kind: 'fill-command',
     prompt: bi('Клиент пишет, что сотрудник `ivan@nordline.example` не может создать тенант. Допишите команду, которая проверит это право от его имени.', 'The customer writes that the employee `ivan@nordline.example` cannot create a tenant. Complete the command that checks this right on his behalf.'),
-    template: 'kubectl auth ___ create tenants.apps.cozystack.io -n tenant-vellum-nordline --as=ivan@nordline.example',
+    // Without the group the API server knows none of his Keycloak groups, and every answer is «no» (r04 f5/2).
+    template: 'kubectl auth ___ create tenants.apps.cozystack.io -n tenant-vellum-nordline --as=ivan@nordline.example --as-group=tenant-vellum-nordline-admin',
     answers: ['can-i'],
     misconceptions: [
       { match: '^\\s*whoami', why: bi('`whoami` показывает, кто вы, а право проверяет `can-i`.', '`whoami` shows who you are, while `can-i` checks a right.') },
     ],
-    explain: bi('Ответ `no` при уровне `admin` объясняет обращение, потому что тенанты создаёт только `super-admin`.', 'The answer `no` with the `admin` level explains the ticket: only `super-admin` creates tenants.'),
+    explain: bi('Права в Cozystack выдаются группам, поэтому проверяют от имени пользователя вместе с его группой из Keycloak: без `--as-group` API-сервер не знает его групп и ответит `no` на любой вопрос. Ответ `no` для группы уровня `admin` объясняет обращение, потому что тенанты создаёт только `super-admin`.', 'Rights in Cozystack are given to groups, so the check is made as the user together with his group from Keycloak: without `--as-group` the API server knows none of his groups and answers `no` to any question. The answer `no` for the group of the level `admin` explains the ticket: only `super-admin` creates tenants.'),
     concepts: ['cozy.ticket-triage', 'cozy.access-level'],
   },
   {

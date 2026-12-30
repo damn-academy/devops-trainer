@@ -97,7 +97,7 @@ spec:
   },
   mcq(
     'cozy.q.c2-m4f-rolebinding',
-    bi('Чтобы быстрее закрыть обращение, коллега вписал пользователя `kai@vellum.example.org` прямо в RoleBinding `cozy:tenant:admin` пространства имён «Аналитики». Что будет дальше?', 'To close the ticket faster, a colleague wrote the user `kai@vellum.example.org` straight into the RoleBinding `cozy:tenant:admin` of the Analytics namespace. What happens next?'),
+    bi('Чтобы быстрее закрыть обращение, коллега вписал пользователя `kai` прямо в RoleBinding `cozy:tenant:admin` пространства имён «Аналитики». Что будет дальше?', 'To close the ticket faster, a colleague wrote the user `kai` straight into the RoleBinding `cozy:tenant:admin` of the Analytics namespace. What happens next?'),
     options(
       [bi('При следующем обновлении релиза тенанта Helm вернёт субъекты к шаблону, и доступ пропадёт', 'At the tenant release’s next upgrade Helm resets the subjects to the template, and the access is gone'), bi('Субъекты этих RoleBinding принадлежат чарту тенанта. Доступ, который переживёт обновления, даёт только группа Keycloak.', 'The subjects of these RoleBindings belong to the tenant chart. Only a Keycloak group gives access that survives upgrades.')],
       [bi('Доступ останется навсегда, как у группы Keycloak, и переживёт обновления', 'The access stays forever, like a Keycloak group’s, and survives every upgrade'), bi('Чарт тенанта расставляет субъекты при каждом обновлении, а ручную правку никто не сохранит.', 'The tenant chart sets the subjects at every upgrade, and nothing keeps a manual edit.')],

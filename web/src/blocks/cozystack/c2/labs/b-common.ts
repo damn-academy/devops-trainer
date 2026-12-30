@@ -10,6 +10,7 @@
 
 import { bi, t } from '../../../../core/i18n';
 import type { AppFact, CozyFacts, LabSetup } from '../../../../engine/cozystack-kw/lab-types';
+import { createMissing } from './vellum';
 
 export const VELLUM_NS = 'tenant-vellum';
 export const ORDERS = 'tenant-vellum-orders';
@@ -54,11 +55,8 @@ export async function json(p: LabSetup, ...args: string[]): Promise<Record<strin
   try { return JSON.parse(r.stdout); } catch { return undefined; }
 }
 
-/** Creates a manifest as the platform administrator unless its object exists. */
-export async function createIfMissing(p: LabSetup, manifest: string): Promise<void> {
-  const r = await p.kubectl(['create', '--save-config', '-f', '-'], manifest);
-  if (r.code !== 0 && !/AlreadyExists|already exists/.test(r.stderr)) throw new Error(r.stderr || r.stdout);
-}
+/** Creates a manifest as the platform administrator unless its object exists; waits for its namespace after a reset (vellum.ts). */
+export const createIfMissing = (p: LabSetup, manifest: string): Promise<void> => createMissing(p, manifest);
 
 /** Merge-patches an object as the platform administrator; throws with kubectl's message. */
 export async function patch(p: LabSetup, args: string[], body: unknown): Promise<void> {

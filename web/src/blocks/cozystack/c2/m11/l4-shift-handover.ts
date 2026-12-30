@@ -11,6 +11,17 @@ import { BLOCK, VERIFIED, mcq, options, quiz, src, summary, text } from '../shar
 import { OPS } from '../sources-ops';
 
 export const HANDOVER_QUIZ: QuizItem[] = [
+  // A question after the list of what the record answers (review round 29.12.2026, МЕТ-6/1, ЭКС/48).
+  mcq(
+    'cozy.q.c2-hand-revert',
+    bi('Для загрузки диска новой машины квоту тенанта увеличили с согласия клиента. Что записать об этом изменении для следующей смены?', 'The tenant’s quota was raised with the customer’s consent so that the disk of a new machine could load. What do you record about this change for the next shift?'),
+    options(
+      [bi('На сколько увеличили и с чьего согласия, и что увеличение оставлено под машину, которую клиент запустит из диска', 'By how much it was raised and with whose consent, and that the increase is kept for the machine the customer will start from the disk'), bi('Машине из этого диска тоже нужна квота, поэтому возврат квоты сразу после загрузки оставил бы её без места. Размер, который понадобится машине, согласуют с клиентом.', 'The machine from this disk needs quota too, so reverting the quota right after the import would leave it no room. The size the machine will need is agreed with the customer.')],
+      [bi('Что квоту нужно вернуть, как только диск загрузится', 'That the quota must be reverted as soon as the disk has loaded'), bi('Диск заказан для новой машины, и после загрузки ей самой понадобится место в квоте.', 'The disk is ordered for a new machine, and after the import the machine itself needs room in the quota.')],
+      [bi('Ничего, ведь изменение и так видно в объекте тенанта', 'Nothing: the change shows in the tenant object'), bi('Объект показывает новое значение, но не говорит, зачем и с чьего согласия его поменяли и нужно ли его возвращать.', 'The object shows the new value, but not why and with whose consent it was changed and whether it has to be reverted.')],
+    ),
+    ['cozy.shift-handover'],
+  ),
   mcq(
     'cozy.q.c2-hand-next',
     bi('Смена кончается, а обращение Nordline о диске машины не закрыто: квоту увеличили, загрузка идёт. Что записать для следующей смены?', 'The shift is ending, and Nordline’s ticket about the machine’s disk is not closed: the quota was raised, the import is running. What do you record for the next shift?'),
@@ -74,10 +85,11 @@ export const shiftHandover: Lesson = {
 - what is left to do and by which sign to tell that the ticket can be closed;
 - if the ticket went out as an escalation, to whom and with which record.`,
     ),
+    quiz('check-revert', 'cozy.q.c2-hand-revert'),
     text(
       'shift-example',
-      'Например, по обращению о диске машины запись может звучать так: «Nordline, диск `legacy-data` не загружался с 10:40. Условие DataVolume `Running=False`, причина `ErrExceededQuota`, загрузчику CDI не хватало процессора в квоте тенанта. С согласия администратора клиента квота процессора `nordline` увеличена с 4 до 6 в пределах пула `vellum` до конца недели. Закрыть, когда DataVolume дойдёт до Succeeded, а квоту вернуть в понедельник». Следующая смена знает из неё и причину, и то, что изменено, и то, когда обращение закрывать.',
-      'For example, for the ticket about the machine’s disk the record may read: “Nordline, the disk `legacy-data` has not been loading since 10:40. DataVolume condition `Running=False`, reason `ErrExceededQuota`: the CDI importer lacked CPU in the tenant’s quota. With the consent of the customer’s administrator the CPU quota of `nordline` was raised from 4 to 6 within the pool of `vellum` until the end of the week. Close when the DataVolume reaches Succeeded, and revert the quota on Monday.” From it the next shift knows the cause, what was changed and when to close the ticket.',
+      'Например, по обращению о диске машины запись может звучать так: «Nordline, диск `legacy` в `nordline-dev` не загружался с 10:40. Условие DataVolume `Running=False`, причина `ErrExceededQuota`, загрузчику CDI не хватало процессора в квоте тенанта. По решению администратора клиента, владельца пула `nordline`, квота процессора `nordline-dev` увеличена с 2 до 3 в пределах квоты `nordline`. Увеличение оставлено и для машины, которую клиент запустит из этого диска; если машине понадобится больше, размер согласуем с клиентом. Закрыть, когда DataVolume дойдёт до Succeeded». Следующая смена знает из неё и причину, и то, что изменено, и то, когда обращение закрывать.',
+      'For example, for the ticket about the machine’s disk the record may read: “Nordline, the disk `legacy` in `nordline-dev` has not been loading since 10:40. DataVolume condition `Running=False`, reason `ErrExceededQuota`: the CDI importer lacked CPU in the tenant’s quota. By the decision of the customer’s administrator, the owner of the pool `nordline`, the CPU quota of `nordline-dev` was raised from 2 to 3 within the quota of `nordline`. The increase is kept for the machine the customer will start from this disk as well; if the machine needs more, the size is agreed with the customer. Close when the DataVolume reaches Succeeded.” From it the next shift knows the cause, what was changed and when to close the ticket.',
     ),
     quiz('check-next', 'cozy.q.c2-hand-next'),
     text(

@@ -16,7 +16,7 @@ export const M3_CONCEPTS: Concept[] = [
     'A tenant pool is the ResourceQuota `tenant-quota-allocated` that the tenant quota controller creates for a tenant with children: its quota minus its children’s quotas, but not below zero. Kubernetes applies a namespace’s strictest quota, so the tenant’s own pods are bounded by the pool, and cozystack-api gives new children only what is left of the pool after those pods.',
   ], { ru: ['пула тенанта', 'пул тенанта', 'пулом'], en: ['tenant-quota-allocated', 'pool'] }),
   c('cozy.zero-pool', 'shrink', ['нулевой пул', 'zero pool'], [
-    'Нулевой пул — состояние тенанта, квоту которого уменьшили ниже суммы квот его детей. Платформа принимает такое изменение без ошибки, дети сохраняют свои квоты, `tenant-quota-allocated` показывает 0/0, и любое увеличение ребёнка или новый ребёнок отклоняются, пока родителю не вернут квоту.',
-    'A zero pool is the state of a tenant whose quota was cut below the sum of its children’s quotas. The platform accepts such a change without an error, the children keep their quotas, `tenant-quota-allocated` shows 0/0, and any raise of a child or a new child is refused until the parent gets its quota back.',
+    'Нулевой пул — состояние тенанта, квоту которого уменьшили ниже суммы квот его детей. Платформа принимает такое изменение без ошибки, дети сохраняют свои квоты, `tenant-quota-allocated` показывает 0/0, любое увеличение ребёнка или новый ребёнок отклоняются, пока родителю не вернут квоту, а собственные поды родителя при пересоздании получают отказ квоты.',
+    'A zero pool is the state of a tenant whose quota was cut below the sum of its children’s quotas. The platform accepts such a change without an error, the children keep their quotas, `tenant-quota-allocated` shows 0/0, any raise of a child or a new child is refused until the parent gets its quota back, and the parent’s own pods are refused by the quota when they are recreated.',
   ]),
 ];

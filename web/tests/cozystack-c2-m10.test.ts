@@ -48,3 +48,16 @@ it('teaches the machine that cannot move from the KubeVirt code, not from a reco
   expect(body).toContain('по коду KubeVirt v1.9.0');
   expect(body).not.toMatch(/эталонн|на стенде|записан/);
 });
+
+it('does not promise that a machine on a local volume restarts on another node (r03 ЭКС/4, r04 m8-10/5)', () => {
+  const lessons = JSON.stringify(M10_LESSONS) + JSON.stringify(M10_CONCEPTS) + JSON.stringify(M10_QUIZ);
+  expect(lessons).not.toContain('перезапускается на другом узле');
+  expect(lessons).not.toContain('задаёт всем машинам');
+  const rwo = M10_QUIZ.find((q) => q.id === 'cozy.q.c2-maint-rwo')!;
+  expect(JSON.stringify(rwo)).toContain('пока узел не вернётся');
+  const l = M10_LESSONS.find((x) => x.id.endsWith('.node-maintenance'))!;
+  const pdb = l.sections.find((s) => s.id === 'pdb');
+  expect(pdb && pdb.kind === 'text' ? pdb.body.ru : '').toContain('postgres-orders-primary');
+  const workers = l.sections.find((s) => s.id === 'workers');
+  expect(workers && workers.kind === 'text' ? workers.body.ru : '').toContain('`External`');
+});

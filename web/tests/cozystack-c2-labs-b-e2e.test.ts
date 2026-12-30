@@ -30,10 +30,16 @@ describe.skipIf(!enabled)('c2.catalog', () => {
   it('takes NATS out, enables one image through an adopted Package, and adds an instance type', async () => {
     const lab = await h.start('c2.catalog');
     expect(h.home.identity).toBe('platform-admin');
-    expect((await h.run('kubectl get natses -A')).out).toMatch(/^tenant-vellum-nordline\s+events\s/m);
+    // ПРА-4/3: the flag before the kind counts as well.
+    expect((await h.run('kubectl get -A natses')).out).toMatch(/^tenant-vellum-nordline\s+events\s/m);
     expect(await h.pick(lab, 'c2.catalog/who', 1)).toBe(false);
     expect(await h.pick(lab, 'c2.catalog/who', 0)).toBe(true);
     await h.reach(lab, 'found');
+    // ЭКС/19: Nordline closes its order before the package goes.
+    h.as('nordline-admin');
+    expect((await h.run('kubectl delete natses -n tenant-vellum-nordline events')).out).toContain('nats.apps.cozystack.io "events" deleted');
+    h.as('platform-admin');
+    await h.reach(lab, 'closed', 300_000);
 
     // golden 07: disabledPackages alone leaves the Package (keep) and the kind.
     expect((await h.run(`kubectl patch package cozystack.cozystack-platform --type merge -p '{"spec":{"components":{"platform":{"values":{"bundles":{"disabledPackages":["cozystack.nats-application"]}}}}}}'`)).out).toContain('package.cozystack.io/cozystack.cozystack-platform patched');
@@ -47,7 +53,6 @@ describe.skipIf(!enabled)('c2.catalog', () => {
     await h.reach(lab, 'gone');
     // golden 07: within 15 s cozystack-api stops serving the kind.
     await h.until('the kind leaves the API', async () => (await h.run('kubectl get nats -n tenant-vellum-nordline')).out.includes('error: the server doesn\'t have a resource type "nats"'), 120_000);
-    expect((await h.run('kubectl get hr -n tenant-vellum-nordline')).out).toMatch(/^nats-events\s/m);
     expect(await h.pick(lab, 'c2.catalog/fate', 0)).toBe(true);
     await h.reach(lab, 'fate');
 
@@ -66,15 +71,15 @@ describe.skipIf(!enabled)('c2.catalog', () => {
     await h.reach(lab, 'disk', 600_000);
 
     h.as('platform-admin');
-    h.home.files['it.yaml'] = 'apiVersion: instancetype.kubevirt.io/v1beta1\nkind: VirtualMachineClusterInstancetype\nmetadata: {name: u1.c2large}\nspec: {cpu: {guest: 4}, memory: {guest: 8Gi}}\n';
-    expect((await h.run('kubectl apply -f it.yaml')).out).toContain('virtualmachineclusterinstancetype.instancetype.kubevirt.io/u1.c2large created');
+    h.home.files['it.yaml'] = 'apiVersion: instancetype.kubevirt.io/v1beta1\nkind: VirtualMachineClusterInstancetype\nmetadata: {name: x1.large}\nspec: {cpu: {guest: 4}, memory: {guest: 8Gi}}\n';
+    expect((await h.run('kubectl apply -f it.yaml')).out).toContain('virtualmachineclusterinstancetype.instancetype.kubevirt.io/x1.large created');
     await h.reach(lab, 'instancetype');
     h.as('nordline-admin');
-    h.home.files['vm.yaml'] = 'apiVersion: apps.cozystack.io/v1alpha1\nkind: VMInstance\nmetadata: {name: big, namespace: tenant-vellum-nordline}\nspec: {runStrategy: Always, instanceType: u1.c2large, instanceProfile: alpine, disks: [{name: from-image}]}\n';
+    h.home.files['vm.yaml'] = 'apiVersion: apps.cozystack.io/v1alpha1\nkind: VMInstance\nmetadata: {name: big, namespace: tenant-vellum-nordline}\nspec: {runStrategy: Always, instanceType: x1.large, instanceProfile: alpine, disks: [{name: from-image}]}\n';
     expect((await h.run('kubectl apply -f vm.yaml')).out).toContain('vminstance.apps.cozystack.io/big created');
     await h.reach(lab, 'vm', 600_000);
     h.as('platform-admin');
-    expect((await h.run("kubectl get vm -n tenant-vellum-nordline vm-instance-big -o jsonpath='{.status.instancetypeRef.name}'")).out.trim()).toBe('u1.c2large');
+    expect((await h.run("kubectl get vm -n tenant-vellum-nordline vm-instance-big -o jsonpath='{.status.instancetypeRef.name}'")).out.trim()).toBe('x1.large');
     await h.reach(lab);
   }, 2_400_000);
 });
@@ -130,6 +135,12 @@ describe.skipIf(!enabled)('c2.drain-vms', () => {
     for (const e of ['VirtualMachineInstance Migration Target Prepared.', 'VirtualMachineInstance is migrating.', 'The VirtualMachineInstance migrated to node srv', 'Signaled Deletion']) expect(events).toContain(e);
     await h.reach(lab, 'moved');
 
+    // Before the work: the machines of srv2 with their LIVE-MIGRATABLE column, none of them stuck (r03 ЭКС/47).
+    expect((await h.run('kubectl get vmi -A -o wide')).out).toMatch(/LIVE-MIGRATABLE[\s\S]*vm-instance-web\s.*srv2\s+True\s+True/);
+    expect(await h.answer(lab, 'c2-drain-unmovable', '1')).toBe(false);
+    expect(await h.answer(lab, 'c2-drain-unmovable', '0')).toBe(true);
+    await h.reach(lab, 'listed');
+
     const drain = await h.run('kubectl drain srv2 --ignore-daemonsets --delete-emptydir-data --timeout=60s');
     expect(drain.out).toContain('Eviction triggered evacuation of VMI "tenant-vellum-nordline/vm-instance-web"');
     expect(await h.holds(lab, 'drained')).toBe(false);
@@ -141,6 +152,10 @@ describe.skipIf(!enabled)('c2.drain-vms', () => {
     expect((await h.run('kubectl drain srv2 --ignore-daemonsets --delete-emptydir-data --timeout=120s')).out).toContain('node/srv2 drained');
     await h.reach(lab, 'drained');
     expect((await h.run('kubectl uncordon srv2')).out).toContain('node/srv2 uncordoned');
+    await h.reach(lab, 'uncordoned');
+    // The temporary quota goes back after the work (r05 ПРА-5/2).
+    expect(await h.holds(lab, 'quota-back')).toBe(false);
+    await h.run(`kubectl patch tenants.apps.cozystack.io -n tenant-vellum nordline --type=merge -p '{"spec":{"resourceQuotas":{"memory":"12Gi"}}}'`);
     await h.reach(lab);
   }, 2_400_000);
 });

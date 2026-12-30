@@ -25,14 +25,16 @@ export const labBackupPolicy: Lesson = {
   introduces: [],
   uses: ['cozy.backup-plan', 'cozy.backup-job', 'cozy.backup-class', 'cozy.backup-strategy', 'cozy.velero'],
   tier: 'core',
-  minutes: 35,
+  // 35 minutes of work plus about 10 minutes of preparation on the course
+  // platform (review round 29.12.2026, ПРА-12/1).
+  minutes: 45,
   verifiedVersion: VERIFIED,
   sources: src([S.backupClassDefault, S.planController, S.veleroStrategy, S.redisStrategy]),
   sections: [
     text(
       'why',
-      'Политику копирования клиент вспоминает в тот день, когда что-то потерял. Если план стоит не в том часовом поясе или не работает вовсе, это выяснится в тот же день, поэтому платформенная команда проверяет политику сразу, по первой копии.',
-      'A customer remembers the backup policy on the day they lose something. If a plan is in the wrong time zone or does not work at all, that comes out exactly then, so the platform team checks the policy at once, by the first backup.',
+      'Политику копирования клиент вспоминает в тот день, когда что-то потерял. Если план стоит не в том часовом поясе или не работает вовсе, это выяснится в тот же день, поэтому платформенная команда проверяет политику сразу: сначала то, что первая копия каждого приложения прошла, а в следующей лабораторной то, что из копии база действительно восстанавливается.',
+      'A customer remembers the backup policy on the day they lose something. If a plan is in the wrong time zone or does not work at all, that comes out exactly then, so the platform team checks the policy at once: first that the first backup of each application went through, and in the next lab that a database really comes back from a backup.',
       'hook',
     ),
     text(

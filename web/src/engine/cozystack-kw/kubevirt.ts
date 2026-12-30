@@ -291,7 +291,7 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
           metadata: { name: pod, namespace: ns, labels: { app: 'containerized-data-importer', 'app.kubernetes.io/component': 'storage', 'cdi.kubevirt.io': 'importer' }, ownerReferences: [{ apiVersion: 'v1', kind: 'PersistentVolumeClaim', name, uid: (await kube.get(pvcPath)).metadata.uid, controller: true, blockOwnerDeletion: true }] },
           spec: {
             restartPolicy: 'OnFailure',
-            containers: [{ name: 'importer', image: 'quay.io/kubevirt/cdi-importer:v1.66.1', args: ['-v=1'], resources: { requests: { cpu: '10m', memory: '60M' }, limits: { cpu: '750m', memory: '600M' } } }],
+            containers: [{ name: 'importer', image: 'quay.io/kubevirt/cdi-importer:v1.66.1', args: ['-v=1'], resources: { requests: { cpu: '100m', memory: '60M' }, limits: { cpu: '750m', memory: '600M' } } }], // v1.8.0 packages/system/kubevirt-cdi/values.yaml:28–34
             volumes: [{ name: 'cdi-data-vol', persistentVolumeClaim: { claimName: name } }],
           },
         });
@@ -418,9 +418,11 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
     const unshared = await unsharedClaim(vmi);
     const migratable = !unshared;
     let conds = setCondition([], { type: 'Ready', status: 'True', reason: '', message: '' });
-    // KubeVirt v1.9.0 pkg/virt-controller/watch/vmi/vm.go:1882 (the condition's message) and types.go:746 (its reason).
+    // KubeVirt v1.9.0 pkg/virt-handler/vm.go:1882 (the condition's message) and types.go:746 (its reason).
     conds = setCondition(conds, migratable ? { type: 'LiveMigratable', status: 'True', reason: '', message: '' } : { type: 'LiveMigratable', status: 'False', reason: 'DisksNotLiveMigratable', message: `cannot migrate VMI: PVC ${unshared} is not shared, live migration requires that all PVCs must be shared (using ReadWriteMany access mode)` });
-    conds = setCondition(conds, { type: 'StorageLiveMigratable', status: migratable ? 'True' : 'False', reason: '', message: '' });
+    // StorageLiveMigratable is computed apart and a ReadWriteOnce claim does not lower it: storage migration is meant for such
+    // volumes (KubeVirt v1.9.0 pkg/virt-handler/vm.go:1367–1400, calculateLiveStorageMigrationCondition; r04 m8-10/13).
+    conds = setCondition(conds, { type: 'StorageLiveMigratable', status: 'True', reason: '', message: '' });
     await kube.merge(apiPath(KV, 'virtualmachineinstances', ns, vmi.metadata.name), { metadata: { labels: { 'kubevirt.io/nodeName': node } } });
     await vmiStatus(vmi, {
       phase: 'Running', nodeName: node, conditions: conds, activePods: { [running.metadata.uid]: node },

@@ -10,6 +10,7 @@ import { clear, h } from '../../../../core/dom';
 import { bi, t, type Bi } from '../../../../core/i18n';
 import type { CozyStepFacts } from '../../../../engine/cozystack-kw/lab-types';
 import type { WorkshopWidget } from '../../../../engine/workshop/types';
+import { LAB_FIELDS_KEY } from '../../../../engine/cozystack-kw/lab-types';
 
 export interface FieldSpec {
   /** Whether the typed answer is right now; `value` is trimmed. */
@@ -22,13 +23,19 @@ export interface FieldSpec {
   placeholder?: string;
 }
 
-const answers = new Map<string, string>();
+// ПРА-9/2: the right answers are kept with the page's storage, so that a reload (the platform comes
+// back from its last snapshot) does not send the learner back to fields they already answered.
+const load = (): Map<string, string> => {
+  try { return new Map(Object.entries(JSON.parse(globalThis.localStorage?.getItem(LAB_FIELDS_KEY) ?? '{}') as Record<string, string>)); } catch { return new Map(); }
+};
+const answers = load();
+const save = () => { try { globalThis.localStorage?.setItem(LAB_FIELDS_KEY, JSON.stringify(Object.fromEntries(answers))); } catch { /* private mode: the answers live as long as the page */ } };
 
 /** Submits `value` to field `key` with the facts of the moment; returns whether it was right. The steps panel and the tests call it. */
 export function submit(key: string, spec: FieldSpec, value: string, f: CozyStepFacts | null): boolean {
   const v = value.trim();
   const ok = !!v && spec.accept(v, f);
-  if (ok) answers.set(key, v);
+  if (ok) { answers.set(key, v); save(); }
   return ok;
 }
 
@@ -37,7 +44,7 @@ export const filled = (key: string) => answers.has(key);
 /** The right answer given to field `key`, if any. */
 export const filledWith = (key: string) => answers.get(key);
 /** Tests: forget the answers. */
-export function resetFields(): void { answers.clear(); }
+export function resetFields(): void { answers.clear(); save(); }
 
 const UI = {
   right: bi('Верно.', 'Right.'),
