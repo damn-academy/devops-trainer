@@ -23,7 +23,7 @@ export const CHECK_QUIZ: QuizItem[] = [
       { match: '^\\s*admin\\s*$', why: bi('Группа называется по пространству имён тенанта и уровню, а не одним уровнем.', 'The group is named after the tenant’s namespace and the level, not by the level alone.') },
       { match: 'cozy:tenant', why: bi('`cozy:tenant:admin` — это ClusterRole и RoleBinding, а в `--as-group` пишут группу Keycloak, которая придёт в токене.', '`cozy:tenant:admin` is the ClusterRole and the RoleBinding, while `--as-group` takes the Keycloak group that arrives in the token.') },
     ],
-    explain: bi('Команда ответит `no`, потому что создавать тенанты может только `super-admin`. Так и должно быть, потому что инженеру выдали право администрировать приложения, а не дерево.', 'The command answers `no`: only `super-admin` creates tenants. That is as it should be: the engineer was given the right to administer applications, not the tree.'),
+    explain: bi('Команда ответит `no`, потому что создавать тенанты может только `super-admin`. Так и должно быть, потому что инженеру выдали право администрировать приложения, а не дерево.', 'The command answers `no`: only `super-admin` creates tenants. That is as it should be: the engineer was given permission to administer applications, not the tree.'),
     concepts: ['cozy.subject-access-review', 'cozy.tenant-groups'],
   },
   mcq(
@@ -32,7 +32,7 @@ export const CHECK_QUIZ: QuizItem[] = [
     options(
       [bi('О поде с именем `log`. Для журналов нужен ключ `--subresource=log`', 'About a pod named `log`. Logs need the flag `--subresource=log`'), bi('Форма `ресурс/имя` у can-i означает конкретный объект. Подресурс задают отдельным ключом, и тогда API-сервер ответит `no` для любого уровня тенанта.', 'The form `resource/name` in can-i means one object. A subresource is given with a separate flag, and then the API server answers `no` for every tenant level.')],
       [bi('О журналах всех подов пространства имён `tenant-vellum-analytics`', 'About the logs of all pods in the namespace `tenant-vellum-analytics`'), bi('Так можно было бы подумать по записи, но kubectl читает часть после косой черты как имя объекта.', 'The notation suggests it, but kubectl reads the part after the slash as an object name.')],
-      [bi('О праве смотреть поды в целом', 'About the right to look at pods in general'), bi('Это спросила бы команда без `/log`. Здесь вопрос о поде с именем `log`.', 'That is what the command without `/log` asks. Here the question is about a pod named `log`.')],
+      [bi('О праве смотреть поды в целом', 'About permission to look at pods in general'), bi('Это спросила бы команда без `/log`. Здесь вопрос о поде с именем `log`.', 'That is what the command without `/log` asks. Here the question is about a pod named `log`.')],
     ),
     ['cozy.subject-access-review'],
   ),
@@ -107,7 +107,7 @@ export const checkingAccess: Lesson = {
   title: bi('Как проверить доступ вопросом к API-серверу', 'How to check access by asking the API server'),
   summary: bi(
     'Доступ проверяют, а не угадывают: `kubectl auth can-i` с `--as` и `--as-group` спрашивает API-сервер от имени группы, `--subresource=log` нужен для журналов, `--list` показывает все права уровня, а консоль машины проверяют объектом SubjectAccessReview.',
-    'Access is checked, not guessed: `kubectl auth can-i` with `--as` and `--as-group` asks the API server on behalf of a group, `--subresource=log` is needed for logs, `--list` shows all rights of a level, and a machine’s console is checked with a SubjectAccessReview object.',
+    'Access is checked, not guessed: `kubectl auth can-i` with `--as` and `--as-group` asks the API server on behalf of a group, `--subresource=log` is needed for logs, `--list` shows all permissions of a level, and a VM console is checked with a SubjectAccessReview object.',
   ),
   introduces: ['cozy.subject-access-review'],
   uses: ['cozy.tenant-groups', 'cozy.access-level', 'cozy.access-inheritance', 'k8s.serviceaccount', 'cozy.console'],
@@ -119,20 +119,20 @@ export const checkingAccess: Lesson = {
     text(
       'hook',
       'Аналитик «Веллума» пишет, что не может открыть консоль машины, а администратор Nordline уверяет, что его подрядчик видит лишнее. Входить на платформу под чужим паролем нельзя, и не нужно: API-сервер может ответить на вопрос «может ли человек с такими группами сделать это», не выполняя самого действия.',
-      'A Vellum analyst writes that he cannot open a machine’s console, and Nordline’s administrator insists that his contractor sees too much. Logging in with someone else’s password is not allowed, and it is not needed: the API server can answer “may a person with these groups do this” without doing the action itself.',
+      'A Vellum analyst writes that he cannot open a VM console, and Nordline’s administrator insists that his contractor sees too much. Logging in with someone else’s password is not allowed, and it is not needed: the API server can answer “may a person with these groups do this” without doing the action itself.',
       'hook',
     ),
     text(
       'can-i',
       'Команда `kubectl auth can-i` с ключом `--as` выдаёт себя за пользователя, а ключи `--as-group` перечисляют его группы так, как их принёс бы токен Keycloak. Группу `system:authenticated` добавляют всегда, потому что её получает любой вошедший пользователь. Выдавать себя за другого может только тот, у кого есть право `impersonate`, то есть платформенная команда. На платформе Cozystack 1.8.0 двух человек клиента проверили так; в этом выводе тенант «Веллума» называется `c2rec`, а тенант Nordline — `acme`:',
-      'The command `kubectl auth can-i` with the `--as` flag poses as a user, and the `--as-group` flags list their groups the way a Keycloak token would bring them. The group `system:authenticated` is always added, because every logged-in user gets it. Only someone with the `impersonate` right may pose as another user, that is, the platform team. On Cozystack 1.8.0 two of the customer’s people were checked like this; in this output Vellum’s tenant is called `c2rec` and Nordline’s `acme`:',
+      'The command `kubectl auth can-i` with the `--as` flag poses as a user, and the `--as-group` flags list their groups the way a Keycloak token would bring them. The group `system:authenticated` is always added, because every logged-in user gets it. Only someone with the `impersonate` permission may pose as another user, that is, the platform team. On Cozystack 1.8.0 two of the customer’s people were checked like this; in this output Vellum’s tenant is called `c2rec` and Nordline’s `acme`:',
     ),
     figure('can-i-out', CANI),
     quiz('check-can-i', 'cozy.q.c2-check-fill'),
     text(
       'subresource',
       'Журналы пода и консоль машины — подресурсы, и о них спрашивают отдельно. Запись `pods/log` команда can-i прочтёт как под с именем `log`, поэтому подресурс задают ключом `--subresource=log`. Консоль машины спрашивают в той же форме, в какой спрашивает сама консоль: объектом [[cozy.subject-access-review|SubjectAccessReview]] с группой `subresources.kubevirt.io` и подресурсом `console`. API-сервер отвечает на него полем `status.allowed`, ничего не сохраняя. На платформе Cozystack 1.8.0 журналы не открылись ни одному уровню, а консоль открылась с уровня `use`:',
-      'A pod’s logs and a machine’s console are subresources, and they are asked about separately. can-i reads the notation `pods/log` as a pod named `log`, so a subresource is given with the flag `--subresource=log`. A machine’s console is asked about in the same form the console itself asks: with a [[cozy.subject-access-review|SubjectAccessReview]] object with the group `subresources.kubevirt.io` and the subresource `console`. The API server answers it in the field `status.allowed` and stores nothing. On Cozystack 1.8.0 logs opened for no level, while the console opened from the `use` level:',
+      'A pod’s logs and a VM console are subresources, and they are asked about separately. can-i reads the notation `pods/log` as a pod named `log`, so a subresource is given with the flag `--subresource=log`. Ask about a VM console the way the console itself asks: with a [[cozy.subject-access-review|SubjectAccessReview]] object with the group `subresources.kubevirt.io` and the subresource `console`. The API server answers it in the field `status.allowed` and stores nothing. On Cozystack 1.8.0 no level could read logs, while the console was available from the `use` level up:',
     ),
     figure('log', LOG),
     figure('sar', SAR),
@@ -146,13 +146,13 @@ export const checkingAccess: Lesson = {
     text(
       'sa',
       'Программы проверяют так же, только в `--as` пишут сервисную учётную запись в форме `system:serviceaccount:<пространство имён>:<имя>`. У каждого тенанта есть учётная запись `tenant-<путь>`, и она подчиняется тому же правилу дерева: в своём пространстве имён у неё уровень `super-admin`, а у родителя прав нет:',
-      'Programs are checked the same way, only `--as` takes a service account in the form `system:serviceaccount:<namespace>:<name>`. Every tenant has an account `tenant-<path>`, and it follows the same tree rule: in its own namespace it has the `super-admin` level, and at the parent it has no rights:',
+      'Programs are checked the same way, only `--as` takes a service account in the form `system:serviceaccount:<namespace>:<name>`. Every tenant has an account `tenant-<path>`, and it follows the same tree rule: in its own namespace it has the `super-admin` level, and at the parent it has no permissions:',
     ),
     figure('sa-out', SA),
     quiz('check-sa', 'cozy.q.c2-check-sa'),
     summary(
       'Доступ человека проверяют командой `kubectl auth can-i` с `--as`, группами в `--as-group` и группой `system:authenticated`. Подресурсы задают ключом `--subresource`, потому что `pods/log` означает под с именем `log`, а консоль машины проверяют объектом SubjectAccessReview с подресурсом `console`. Ключ `--list` показывает все права уровня, а программы проверяют, выдавая себя за `system:serviceaccount:<пространство имён>:<имя>`.',
-      'A person’s access is checked with `kubectl auth can-i` with `--as`, the groups in `--as-group` and the group `system:authenticated`. Subresources are given with the `--subresource` flag, because `pods/log` means a pod named `log`, and a machine’s console is checked with a SubjectAccessReview with the subresource `console`. The `--list` flag shows all rights of a level, and programs are checked by posing as `system:serviceaccount:<namespace>:<name>`.',
+      'A person’s access is checked with `kubectl auth can-i` with `--as`, the groups in `--as-group` and the group `system:authenticated`. Subresources are given with the `--subresource` flag, because `pods/log` means a pod named `log`, and a VM console is checked with a SubjectAccessReview with the subresource `console`. The `--list` flag shows all permissions of a level, and programs are checked by posing as `system:serviceaccount:<namespace>:<name>`.',
     ),
   ],
 };

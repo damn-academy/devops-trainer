@@ -21,7 +21,7 @@ export const AUDIT_QUIZ: QuizItem[] = [
     bi('Nordline спрашивает, кто удалил его базу `shop` и какие значения были в её заказе до удаления. На что из этого ответит журнал аудита платформы?', 'Nordline asks who deleted its database `shop` and which values its order held before the deletion. Which of these does the platform’s audit log answer?'),
     options(
       [bi('Только на первое, то есть кто, когда и с какого адреса удалил объект', 'Only the first: who deleted the object, when and from which address'), bi('Политика Talos пишет всё на уровне Metadata: пользователя, группы, действие, объект и код ответа, но не тело запроса. Значения заказа надо искать в Git или в копии.', 'The Talos policy writes everything at the Metadata level: the user, groups, action, object and response code, but not the request body. The order’s values have to be found in Git or in a backup.')],
-      [bi('На оба вопроса', 'Both questions'), bi('Тела запросов в журнал не попадают: на платформе Cozystack 1.8.0 метку из данных ConfigMap в журнале не нашли.', 'Request bodies do not get into the log: on Cozystack 1.8.0 a marker from a ConfigMap’s data was not found in it.')],
+      [bi('На оба вопроса', 'Both questions'), bi('Тела запросов в журнал не попадают: на платформе Cozystack 1.8.0 метку из данных ConfigMap в журнале не нашли.', 'Request bodies do not get into the log: on Cozystack 1.8.0 a test marker placed in a ConfigMap’s data did not appear in the log.')],
       [bi('Ни на один, потому что журнал аудита в Cozystack по умолчанию выключен', 'Neither, because the audit log is switched off in Cozystack by default'), bi('Аудит включён политикой Talos на каждом узле control plane. От пакетов платформы зависит только сбор журнала в VictoriaLogs.', 'Audit is on through the Talos policy on every control plane node. Only collecting the log into VictoriaLogs depends on the platform packages.')],
     ),
     ['cozy.audit-log'],
@@ -78,13 +78,13 @@ export const audit: Lesson = {
     text(
       'hook',
       'Через неделю после того, как вы выдали доступ, Nordline пишет, что из его тенанта пропала база, и спрашивает, кто её удалил. Права выданы группам, людей в группах несколько, и ответить можно, только если платформа записала, кто отправил запрос на удаление.',
-      'A week after you granted access, Nordline writes that a database has disappeared from its tenant and asks who deleted it. Rights are given to groups, a group has several people in it, and you can answer only if the platform recorded who sent the delete request.',
+      'A week after you granted access, Nordline writes that a database has disappeared from its tenant and asks who deleted it. Permissions are given to groups, a group has several people in it, and you can answer only if the platform recorded who sent the delete request.',
       'hook',
     ),
     text(
       'policy',
       'Такую запись ведёт API-сервер платформы. Политику аудита в Cozystack 1.8.0 задаёт не платформа, а Talos, и в ней одно правило: уровень Metadata для всех запросов. Запись хранит пользователя и его группы, адрес, действие, объект с ресурсом, пространством имён и именем, время и код ответа, но не тело запроса и не тело ответа. Поэтому журнал скажет, кто и когда удалил базу, но не скажет, какие значения были в её заказе. Файлы журнала лежат на каждом узле control plane в `/var/log/audit/kube/` и хранятся до 30\u00a0дней:',
-      'This record is kept by the platform’s API server. In Cozystack 1.8.0 the audit policy is set not by the platform but by Talos, and it has one rule: the Metadata level for all requests. A record keeps the user and their groups, the address, the action, the object with its resource, namespace and name, the time and the response code, but neither the request body nor the response body. So the log tells who deleted the database and when, but not which values its order held. The log files lie on every control plane node in `/var/log/audit/kube/` and are kept for up to 30\u00a0days:',
+      'The platform’s API server keeps this record. In Cozystack 1.8.0 the audit policy is set not by the platform but by Talos, and it has one rule: the Metadata level for all requests. A record keeps the user and their groups, the address, the action, the object with its resource, namespace and name, the time and the response code, but neither the request body nor the response body. So the log tells who deleted the database and when, but not which values its order held. The log files lie on every control plane node in `/var/log/audit/kube/` and are kept for up to 30\u00a0days:',
     ),
     figure('policy-out', POLICY),
     quiz('check-policy', 'cozy.q.c2-audit-body'),
