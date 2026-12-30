@@ -106,5 +106,9 @@ describe.skipIf(!enabled)('C2 walk on the course platform', () => {
     const cpu = Number((await h.run("kubectl get tenants.apps.cozystack.io -n tenant-vellum nordline -o jsonpath='{.spec.resourceQuotas.cpu}'")).out.trim());
     expect((await h.run(`kubectl patch tenants.apps.cozystack.io -n tenant-vellum nordline --type=merge -p '{"spec":{"resourceQuotas":{"cpu":"${cpu + 1}"}}}'`)).code).toBe(0);
     await h.until('disk-loaded', async () => h.holds(lab, 'disk-loaded'), 900_000);
+    // Н-5: the platform's kubectl and API server are v1.37.2 (kube.wasm), not «v0.0.0-master» with a parse error.
+    const v = await h.run('kubectl version');
+    expect(v.code).toBe(0);
+    expect(v.out).toMatch(/^Client Version: v1\.37\.2\nServer Version: v1\.37\.2$/m);
   }, PREPARE_LIMIT + 30 * 60_000);
 });
