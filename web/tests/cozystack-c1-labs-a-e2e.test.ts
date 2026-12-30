@@ -103,11 +103,15 @@ describe.skipIf(!enabled)('C1 labs end to end', () => {
       // The tenant administrator may not touch jobs.
       expect((await h.run('kubectl delete job -n tenant-academy postgres-reports-1-initdb')).out).toMatch(/forbidden/i);
       // Right path: delete the empty database and order it again within the quota.
-      expect((await h.run('kubectl delete postgreses.apps.cozystack.io -n tenant-academy reports')).code).toBe(0);
-      // As on the live v1.8.0 platform (golden 02-oversized-order-fix.txt:101–111): the install
-      // attempt in flight is finished first, so the database stays listed for a while and
-      // `kubectl apply` addresses the object that is being deleted instead of ordering a new one.
-      await sleep(5000);
+      // `kubectl delete` holds the prompt until the database is gone (up to ten minutes on the live
+      // v1.8.0 platform, reviews/round-2026-12-23/fix-c1a-live-initdb-2.log); the step's text tells
+      // the learner that Ctrl+C ends the wait and the deletion goes on. As on the live platform
+      // (golden 02-oversized-order-fix.txt:101–111): the install attempt in flight is finished first,
+      // so the database stays listed for a while and `kubectl apply` addresses the object that is
+      // being deleted instead of ordering a new one.
+      const del = await h.run('kubectl delete postgreses.apps.cozystack.io -n tenant-academy reports', [], 5000);
+      expect(del.out).toContain('postgres.apps.cozystack.io "reports" deleted');
+      expect(del.code).toBe(130);
       expect((await h.run('kubectl get postgreses.apps.cozystack.io -n tenant-academy')).out).toMatch(/\breports\b/);
       const early = (await h.run('kubectl apply -f postgres-reports.yaml')).out;
       expect(early).toContain('Warning: Detected changes to resource reports which is currently being deleted.');
