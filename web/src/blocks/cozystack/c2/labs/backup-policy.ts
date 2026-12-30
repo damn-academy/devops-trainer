@@ -24,7 +24,10 @@ import type { CozyFacts, CozyLab, CozyStepFacts } from '../../../../engine/cozys
 import { ROOT_SEAWEEDFS, SYSTEM_BUCKET } from '../../c1/labs/backup-orders';
 import { answered, choice } from '../../c1/labs/common';
 import { POSTGRES_SHOP, REDIS_CACHE, ROOM_FOR_NORDLINE, VMDISK_LEGACY, VM_LEGACY, backupJob } from './nordline-apps';
-import { NORDLINE, TREE_FULL, untilAppReady } from './vellum';
+import { NORDLINE, TREE_FULL, clearLeftovers, noticeCleared, untilAppReady } from './vellum';
+
+/** The applications this lab backs up (kind, name). */
+const OWN: [string, string][] = [['Postgres', 'shop'], ['Redis', 'cache'], ['VMDisk', 'legacy'], ['VMInstance', 'legacy']];
 
 const ID = 'c2.backup-policy';
 const APPS = [['Postgres', 'shop'], ['Redis', 'cache'], ['VMInstance', 'legacy']] as const;
@@ -115,6 +118,9 @@ export const backupPolicy: CozyLab = {
   // The room for Nordline comes before nordline-dev, which takes its share from Nordline's quota (r05 ПРА-1/1).
   prepare: [...SYSTEM_BUCKET, ...TREE_FULL.slice(0, -1), ROOM_FOR_NORDLINE, ...TREE_FULL.slice(-1), POSTGRES_SHOP, REDIS_CACHE, VMDISK_LEGACY, VM_LEGACY],
   async setup(s) {
+    // Other labs' applications in Nordline (the machine of module 5, the cluster of module 9) would take the room the
+    // three applications and their backup jobs need on the course platform (review round 30.12.2026, ПРА-1/1, Н-3).
+    noticeCleared(s, await clearLeftovers(s, NORDLINE, (kind, o) => OWN.some(([k, name]) => k === kind && o.metadata.name === name)));
     await untilAppReady(s, 'postgreses', 'shop', NORDLINE, 600_000);
     await untilAppReady(s, 'redises', 'cache', NORDLINE, 600_000);
     await untilAppReady(s, 'vminstances', 'legacy', NORDLINE, 600_000);

@@ -26,7 +26,7 @@ import { ROOT_SEAWEEDFS, SYSTEM_BUCKET } from '../../c1/labs/backup-orders';
 import { field, filled } from './field';
 import { quotaNumber } from '../../../../engine/cozystack-kw/facts-c2';
 import { POSTGRES_SHOP, ROOM_FOR_NORDLINE, SEED_SHOP, VMDISK_LEGACY, VM_LEGACY, backupJob } from './nordline-apps';
-import { NORDLINE, NORDLINE_DEV, ORDERS_NS, TREE_FULL, appIn, createMissing, getJson, ready, untilAppReady } from './vellum';
+import { NORDLINE, NORDLINE_DEV, ORDERS_NS, TREE_FULL, appIn, clearLeftovers, createMissing, getJson, noticeCleared, ready, untilAppReady } from './vellum';
 
 const ID = 'c2.restore-deleted';
 const MISSING = /target Postgres application not found: tenant-vellum-nordline\/shop/;
@@ -98,6 +98,9 @@ export const restoreDeleted: CozyLab = {
   prepare: [...SYSTEM_BUCKET, ...TREE_FULL.slice(0, -1), ROOM_FOR_NORDLINE, ...TREE_FULL.slice(-1), POSTGRES_SHOP, SEED_SHOP, VMDISK_LEGACY, VM_LEGACY],
   async setup(s) {
     if (s.reached.includes('shop-restored')) return;
+    // Other labs' applications in Nordline take the room the database, the machine and their copies need (as in the
+    // lab of module 6, review round 30.12.2026).
+    noticeCleared(s, await clearLeftovers(s, NORDLINE, (kind, o) => (kind === 'Postgres' && o.metadata.name === 'shop') || ((kind === 'VMDisk' || kind === 'VMInstance') && o.metadata.name === 'legacy')));
     await untilAppReady(s, 'vminstances', 'legacy', NORDLINE, 600_000);
     // The backups the customer had (golden 03: shop-1 and legacy-1 on cozy-default), then the deletion.
     if (!(await getJson(s, 'backups.backups.cozystack.io', '-n', NORDLINE, 'shop-1'))) {

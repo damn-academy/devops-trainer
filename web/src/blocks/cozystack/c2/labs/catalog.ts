@@ -24,6 +24,8 @@ import type { CozyFacts, CozyLab, LabSetup } from '../../../../engine/cozystack-
 import { answered, choice, type ChoiceOption } from '../../c1/labs/common';
 import { kubectlTyped, readsResource } from '../../labs/cmd';
 import { NORDLINE, TREE, createIfMissing, isReady, json, patch } from './b-common';
+import { clearLeftovers, cores, noticeCleared } from './vellum';
+import { quotaNumber } from '../../../../engine/cozystack-kw/facts-c2';
 
 const ID = 'c2.catalog';
 const WHO = 'platform-admin';
@@ -31,6 +33,8 @@ const NATS_PKG = 'cozystack.nats-application';
 const VDI_PKG = 'cozystack.vm-default-images';
 const PLATFORM_PKG = 'cozystack.cozystack-platform';
 const TYPE = 'x1.large';
+/** Nordline's room for the machine of the last part, as module 6 gives it (nordline-apps.ts ROOM_FOR_NORDLINE). */
+const ROOM = { cpu: '12', memory: '24Gi', storage: '100Gi' };
 const IMAGE = 'alpine-3.21';
 
 /** The order of golden 07, in Nordline's namespace. */
@@ -170,6 +174,18 @@ export const catalogLab: CozyLab = {
       await p.kubectl(['delete', 'pvc', '-n', 'cozy-public', '--all', '--wait=false']);
     }
     if (!reached.has('instancetype')) await p.kubectl(['delete', 'virtualmachineclusterinstancetype', TYPE, '--ignore-not-found']);
+    if (!reached.has('vm')) {
+      // The machine of the last part (4 CPU, 8Gi of guest memory) needs Nordline's room. On the course platform dev
+      // holds 2 CPU and 4Gi of Nordline's 6 CPU and 12Gi, and the database shop of module 3 took 4 CPU more: the
+      // walk of 30.12.2026 found the machine refused by tenant-quota. Other labs' applications go, as in the labs of
+      // modules 3 and 10, and the platform team gives Nordline the room of module 6 (nordline-apps.ts ROOM_FOR_NORDLINE).
+      noticeCleared(p, await clearLeftovers(p, NORDLINE, (kind, o) => kind === 'NATS'
+        || (kind === 'VMDisk' && o.spec?.source?.image?.name === IMAGE) || (kind === 'VMInstance' && o.spec?.instanceType === TYPE)));
+      const q = (await json(p, 'tenants.apps.cozystack.io', '-n', 'tenant-vellum', 'nordline'))?.spec?.resourceQuotas ?? {};
+      if (cores(q.cpu) < cores(ROOM.cpu) || quotaNumber('memory', String(q.memory ?? '0')) < quotaNumber('memory', ROOM.memory) || quotaNumber('storage', String(q.storage ?? '0')) < quotaNumber('storage', ROOM.storage)) {
+        await patch(p, ['tenants.apps.cozystack.io', '-n', 'tenant-vellum', 'nordline'], { spec: { resourceQuotas: ROOM } });
+      }
+    }
     if (!reached.has('gone')) {
       await p.until(bi('вид NATS возвращается в каталог', 'the kind NATS comes back to the catalog'), async () => /\bnatses\b/.test((await p.kubectl(['api-resources', '--api-group=apps.cozystack.io'])).stdout), 300_000);
       await createIfMissing(p, NATS_EVENTS);

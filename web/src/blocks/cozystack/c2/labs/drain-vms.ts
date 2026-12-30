@@ -61,6 +61,8 @@ spec:
   disks:
   - name: ${name}
 `;
+/** Room for web and its restart onto srv2 (old and new launcher pods together) next to dev's 4Gi: tenant-quota-allocated is this less dev's share. */
+const START_MEMORY = '24Gi';
 const MACHINES: { ns: string; name: string; type: string }[] = [
   { ns: NORDLINE, name: 'web', type: 'u1.large' },
   { ns: ORDERS, name: 'jobs', type: 'u1.small' },
@@ -163,8 +165,12 @@ export const drainVmsLab: CozyLab = {
         ...await clearLeftovers(p, NORDLINE, mine('web')),
         ...await clearLeftovers(p, ORDERS, (kind, o) => mine('jobs')(kind, o) || (kind === 'Postgres' && o.metadata.name === 'orders')),
       ]);
-      // Nordline's quota of module 2: no room for a second launcher pod of web.
-      await patch(p, ['tenants.apps.cozystack.io', '-n', 'tenant-vellum', 'nordline'], { spec: { resourceQuotas: NORDLINE_QUOTA } });
+      // web started before dev took its share: with dev holding 4Gi, tenant-quota-allocated of the quota of module 2
+      // is 8Gi, and the launcher pod of web (about 8.3Gi) was refused by it, so the preparation waited for the
+      // machines until it failed (review round 30.12.2026, ПРА-1/1; the walk found the 403 of tenant-quota-allocated).
+      // The machines start with room, and Nordline's quota of module 2 comes back once they run on srv2: a quota
+      // admits new pods only, so web keeps running, and a second launcher pod of web does not fit.
+      await patch(p, ['tenants.apps.cozystack.io', '-n', 'tenant-vellum', 'nordline'], { spec: { resourceQuotas: { ...NORDLINE_QUOTA, memory: START_MEMORY } } });
       await p.kubectl(['uncordon', NODE]);
       // The disks first: an order of a machine whose disk does not exist yet fails its first install (vm.yaml:143).
       for (const m of MACHINES) await createIfMissing(p, disk(m.ns, m.name));
@@ -175,6 +181,9 @@ export const drainVmsLab: CozyLab = {
         return true;
       }, 900_000);
       if (!reached.has('moved')) await onNode(p);
+      await patch(p, ['tenants.apps.cozystack.io', '-n', 'tenant-vellum', 'nordline'], { spec: { resourceQuotas: NORDLINE_QUOTA } });
+      await p.until(bi('квота Nordline снова 12\u00a0ГиБ памяти', 'Nordline’s quota is 12\u00a0GiB of memory again'), async () =>
+        quotaNumber('memory', String((await json(p, 'resourcequota', '-n', NORDLINE, 'tenant-quota'))?.spec?.hard?.['limits.memory'] ?? '0')) === quotaNumber('memory', NORDLINE_QUOTA.memory), 300_000);
     }
   },
   sample: {
