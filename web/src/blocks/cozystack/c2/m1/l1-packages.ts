@@ -56,10 +56,10 @@ export const PACKAGES_QUIZ: QuizItem[] = [
     'cozy.q.c2-pkg-generated',
     bi('В списке пакетов у `cert-manager` в столбце STATUS написано «generated 3 helmrelease(s)». Что значит это число?', 'In the list of packages, the STATUS column of `cert-manager` says “generated 3 helmrelease(s)”. What does that number mean?'),
     options(
-      [bi('Столько HelmRelease оператор пакетов создал по этому пакету', 'How many HelmReleases the package operator created from this package'), bi('Оператор пакетов создаёт по HelmRelease на каждый компонент выбранного варианта, и в варианте `cert-manager` их три.', 'The package operator creates one HelmRelease for each component of the chosen variant, and the variant of `cert-manager` has three.')],
+      [bi('Столько HelmRelease оператор Cozystack создал по этому пакету', 'How many HelmReleases the Cozystack operator created from this package'), bi('Оператор Cozystack создаёт по HelmRelease на каждый компонент выбранного варианта, и в варианте `cert-manager` их три.', 'The Cozystack operator creates one HelmRelease for each component of the chosen variant, and the variant of `cert-manager` has three.')],
       [bi('Столько вариантов описано в источнике `cert-manager`', 'How many variants the source of `cert-manager` describes'), bi('Варианты видны в списке источников, а у пакета выбран один вариант.', 'The variants show in the list of sources, while a package has one variant picked.')],
       [bi('Столько раз пакет устанавливали с начала работы платформы', 'How many times the package was installed since the platform started'), bi('Столбец говорит о созданных объектах, а не об истории установок.', 'The column speaks of the objects created, not of the history of installs.')],
-      [bi('Столько подов `cert-manager` сейчас работает на платформе', 'How many `cert-manager` pods run on the platform now'), bi('Поды создают чарты этих HelmRelease, а оператор пакетов считает только HelmRelease.', 'The pods are created by the charts of those HelmReleases, while the package operator counts only HelmReleases.')],
+      [bi('Столько подов `cert-manager` сейчас работает на платформе', 'How many `cert-manager` pods run on the platform now'), bi('Поды создают чарты этих HelmRelease, а оператор Cozystack считает только HelmRelease.', 'The pods are created by the charts of those HelmReleases, while the Cozystack operator counts only HelmReleases.')],
     ),
     ['cozy.package', 'cozy.package-source'],
   ),
@@ -208,6 +208,8 @@ export const packages: Lesson = {
       'The platform operator does not create all these packages one by one. At install time they apply a single package, the [[cozy.platform-package|platform package]] `cozystack.cozystack-platform`, and its values describe the whole installation: the platform address, the pod and service networks, whether sign-in through Keycloak is on, and which packages to switch on or off. The platform package’s variant names a predefined set of packages, and `isp-full` is the full set for a provider: virtual machines, customers’ Kubernetes clusters and every application of the catalog. Here is the platform package of a Cozystack 1.8.0 installation with sign-in through Keycloak on:',
     ),
     figure('platform', PLATFORM),
+    // The question on the platform package right after its figure, so seven sections do not run without the learner (v02-06 МЕТ-6/1).
+    quiz('check-who', 'cozy.q.c2-pkg-who'),
     text(
       'keep',
       'Чарт пакета платформы создаёт остальные объекты Package, и у каждого из них стоят метаданные Helm и аннотация `helm.sh/resource-policy: keep`:',
@@ -219,7 +221,7 @@ export const packages: Lesson = {
       'Аннотация `keep` говорит Helm, что объект нельзя удалять, даже когда релиз перестаёт им управлять. Так платформа защищает себя от случайности: если в новой версии чарта пакет переименуют или ошибочно уберут из набора, то движок, сеть и базы клиентов не исчезнут вместе с ним. У этой защиты есть обратная сторона, которую вы встретите в модуле о каталоге: выключенный в наборе пакет тоже остаётся на месте, пока оператор платформы не удалит его вручную.',
       'The `keep` annotation tells Helm that the object must not be deleted, even when the release stops managing it. This is how the platform guards itself against accidents: if a new chart version renames a package or drops it from the set by mistake, the engine, the network and the customers’ databases do not disappear with it. This guard has a flip side that you will meet in the module on the catalog: a package switched off in the set also stays in place until the platform operator deletes it by hand.',
     ),
-    quiz('check-who', 'cozy.q.c2-pkg-who', 'cozy.q.c2-pkg-keep'),
+    quiz('check-keep', 'cozy.q.c2-pkg-keep'),
     summary(
       'Платформа ставит себя из объектов уровня кластера. PackageSource описывает варианты установки, их зависимости и компоненты, а Package выбирает вариант и меняет значения компонентов. Вариант узнают по столбцу VARIANT или полю `spec.variant`: движок стоит в `default` или `oidc`, сеть обычно в `kubeovn-cilium`. Оператор платформы применяет только пакет платформы `cozystack.cozystack-platform` (в варианте `isp-full` это полный набор провайдера), а остальные пакеты создаёт его чарт с аннотацией `helm.sh/resource-policy: keep`, поэтому Helm сам их не удаляет.',
       'The platform installs itself from cluster-level objects. A PackageSource describes install variants, their dependencies and components, and a Package picks a variant and changes the components’ values. You find the variant in the VARIANT column or the `spec.variant` field: the engine runs `default` or `oidc`, the network usually `kubeovn-cilium`. The platform operator applies only the platform package `cozystack.cozystack-platform`, which in the `isp-full` variant is a provider’s full set, and its chart creates the other packages with the annotation `helm.sh/resource-policy: keep`, so Helm never deletes them by itself.',
