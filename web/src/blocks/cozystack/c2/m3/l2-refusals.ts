@@ -89,7 +89,7 @@ export const refusals: Lesson = {
     text(
       'hook',
       'В очереди три обращения, и во всех виновата квота, хотя ни в одном это слово не звучит. «Аналитика» пишет, что обновление базы зависло, Nordline — что диск не загружается, а «Заказы» — что платформа не даёт создать тенант для стенда. Квота отказывает в разных местах, и у каждого места свой след, по которому его узнают за минуту.',
-      'There are three tickets in the queue, and the quota is to blame in all of them, though none uses the word. Analytics writes that a database upgrade hangs, Nordline that a disk does not load, and Orders that the platform will not let them create a tenant for a test environment. The quota refuses in different places, and each place leaves its own trace by which it is recognized within a minute.',
+      'There are three tickets in the queue, and the quota is to blame in all of them, though none uses the word. Analytics writes that a database upgrade hangs, Nordline that a disk never finishes importing, and Orders that the platform will not let them create a tenant for a test environment. The quota refuses in different places, and each place leaves its own trace by which it is recognized within a minute.',
       'hook',
     ),
     text(

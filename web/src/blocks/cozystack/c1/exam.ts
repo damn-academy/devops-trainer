@@ -598,7 +598,7 @@ export const C1_EXAM: Exam = {
     // The exam mode of the widget boots a fresh platform by itself (engine/cozystack-kw/lab.ts, mountExam): there are no machines to start.
     how: [
       bi('Платформа Cozystack выше запускается сама, как только начинается попытка, и когда она готова, над консолью появляются её три узла. Задания выполняйте в консоли или в терминале платформы, а переключаются они кнопками «Консоль» и «Терминал» над окном.', 'The Cozystack platform above starts by itself when the attempt begins, and once it is ready its three nodes appear above the console. Do the tasks in the platform’s console or terminal; the buttons “Console” and “Terminal” above the window switch between them.'),
-      bi('Пункты в карточках отмечаются сами, как только платформа придёт в нужное состояние. Когда закончите, нажмите «Сдать практику» внизу страницы.', 'The items on the cards tick themselves as soon as the platform reaches the required state. When you are done, press “Submit the practice” at the bottom of the page.'),
+      bi('Пункты в карточках отмечаются сами, как только платформа придёт в нужное состояние. Когда закончите, нажмите «Сдать практику» внизу страницы.', 'The items on the cards tick themselves as soon as the platform reaches the required state. When you are done, press “Submit the practical part” at the bottom of the page.'),
     ],
   },
 };

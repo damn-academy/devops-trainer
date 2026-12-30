@@ -123,7 +123,7 @@ export const quotaTickets: CozyLab = {
   title: bi('Обращения по квотам', 'Quota tickets'),
   intro: bi(
     'В очереди три обращения: у «Аналитики» не обновляется Postgres, у Nordline не загружается диск машины, а «Заказам» не дают создать тенант для стенда. Вы находите место отказа в каждом и закрываете обращение, не выдав никому больше, чем осталось у его родителя.',
-    'Three tickets wait in the queue: Analytics cannot upgrade its Postgres, Nordline’s machine disk does not load, and the Orders team cannot create a tenant for a test environment. You find the place of refusal in each and close the ticket without giving anyone more than its parent has left.',
+    'Three tickets wait in the queue: Analytics cannot upgrade its Postgres, Nordline’s machine disk never finishes importing, and the Orders team cannot create a tenant for a test environment. You find the place of refusal in each and close the ticket without giving anyone more than its parent has left.',
   ),
   identity: 'vellum-super-admin',
   panel: 'terminal',
@@ -201,7 +201,7 @@ export const quotaTickets: CozyLab = {
     },
     {
       id: 'disk',
-      title: bi('У Nordline не загружается диск', 'Nordline’s disk does not load'),
+      title: bi('У Nordline не загружается диск', 'Nordline’s disk never finishes importing'),
       minutes: '15–30',
       body: [
         bi(

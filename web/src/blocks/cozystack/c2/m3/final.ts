@@ -47,7 +47,7 @@ spec:
   {
     id: 'cozy.q.c2-m3f-dv',
     kind: 'fill-command',
-    prompt: bi('Диск клиента не загружается, а приложение VMDisk показывает Ready=True. Вы суперадминистратор `vellum`. Допишите команду, которая покажет отказ загрузчика.', 'A customer’s disk does not load, while the VMDisk application shows Ready=True. You are the `vellum` super-admin. Complete the command that shows the importer’s refusal.'),
+    prompt: bi('Диск клиента не загружается, а приложение VMDisk показывает Ready=True. Вы суперадминистратор `vellum`. Допишите команду, которая покажет отказ загрузчика.', 'A customer’s disk never finishes importing, while the VMDisk application shows Ready=True. You are the `vellum` super-admin. Complete the command that shows the importer’s refusal.'),
     template: 'kubectl get ___ -n tenant-vellum-nordline --sort-by=.lastTimestamp',
     answers: ['events', 'event', 'ev', 'events.events.k8s.io'],
     misconceptions: [

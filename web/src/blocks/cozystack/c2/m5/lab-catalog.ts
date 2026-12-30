@@ -21,8 +21,8 @@ export const labCatalog: Lesson = {
   block: BLOCK,
   title: bi('Лабораторная работа «Каталог для клиентов»', 'Lab: the catalog for customers'),
   summary: bi(
-    'Вы убираете NATS из каталога так, чтобы ничьи данные не пропали без предупреждения, включаете коллекцию образов с одним образом и добавляете клиентам свой тип машины.',
-    'You take NATS out of the catalog so that nobody’s data is lost without warning, switch on the image collection with one image and add a custom machine type for customers.',
+    'Вы убираете NATS из каталога так, чтобы ничьи данные не пропали без предупреждения, включаете коллекцию образов с одним образом и добавляете клиентам свой тип экземпляра для машин.',
+    'You take NATS out of the catalog so that nobody’s data is lost without warning, switch on the image collection with one image and add a custom instance type for customers.',
   ),
   introduces: [],
   uses: ['cozy.bundles', 'cozy.keep-policy', 'cozy.helm-adoption', 'cozy.cluster-instancetype', 'cozy.vm-image-collection', 'cozy.application-definition'],

@@ -142,8 +142,8 @@ export const catalogLab: CozyLab = {
   id: ID,
   title: bi('Каталог для клиентов', 'The catalog for customers'),
   intro: bi(
-    'Вы оператор платформы «Веллума». За одну смену вы уберёте из каталога NATS так, чтобы ничьи данные не пропали без предупреждения, включите коллекцию образов с одним образом вместо шестнадцати и добавите клиентам свой тип машины.',
-    'You are Vellum’s platform operator. In one shift you will take NATS out of the catalog so that nobody’s data is lost without warning, switch on the image collection with one image instead of sixteen and add a custom machine type for customers.',
+    'Вы оператор платформы «Веллума». За одну смену вы уберёте из каталога NATS так, чтобы ничьи данные не пропали без предупреждения, включите коллекцию образов с одним образом вместо шестнадцати и добавите клиентам свой тип экземпляра для машин.',
+    'You are Vellum’s platform operator. In one shift you will take NATS out of the catalog so that nobody’s data is lost without warning, switch on the image collection with one image instead of sixteen and add a custom instance type for customers.',
   ),
   identity: WHO,
   panel: 'terminal',
@@ -283,7 +283,7 @@ export const catalogLab: CozyLab = {
     },
     {
       id: 'type',
-      title: bi('Свой тип машины', 'A custom machine type'),
+      title: bi('Свой тип экземпляра', 'A custom instance type'),
       minutes: '30–40',
       body: [
         bi(

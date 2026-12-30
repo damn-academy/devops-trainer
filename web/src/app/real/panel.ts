@@ -51,11 +51,11 @@ const L = {
   howOwn: [
     bi('Выполняйте задания в терминале своей машины: в лаборатории dtlab или заказанной в облаке. Адреса и команды — в разделе «Ваши машины».', 'Do the tasks in the terminal of your own machine, in the dtlab lab or ordered in a cloud. Addresses and commands are in “Your machines”.'),
     bi('После каждого шага снимайте факты: кнопкой «Забрать из dtlab» или запустив проверочный скрипт и вставив его блок в поле машины.', 'After each step take the facts: with “Take from dtlab”, or run the check script and paste its block into the machine’s box.'),
-    bi('Пункты в карточках отмечаются сами. Точка у пункта означает, что данные с машины ещё не пришли. Когда закончите, нажмите «Сдать практику» внизу страницы.', 'The items on the cards tick themselves. A dot next to an item means the machine’s data has not arrived yet. When you are done, press “Submit the practice” at the bottom of the page.'),
+    bi('Пункты в карточках отмечаются сами. Точка у пункта означает, что данные с машины ещё не пришли. Когда закончите, нажмите «Сдать практику» внизу страницы.', 'The items on the cards tick themselves. A dot next to an item means the machine’s data has not arrived yet. When you are done, press “Submit the practical part” at the bottom of the page.'),
   ],
   howTab: [
     bi('Запустите машины выше и выполняйте задания в их терминалах на этой странице.', 'Start the machines above and do the tasks in their terminals on this page.'),
-    bi('Пункты в карточках отмечаются сами, как только машина придёт в нужное состояние. Когда закончите, нажмите «Сдать практику» внизу страницы.', 'The items on the cards tick themselves as soon as a machine reaches the required state. When you are done, press “Submit the practice” at the bottom of the page.'),
+    bi('Пункты в карточках отмечаются сами, как только машина придёт в нужное состояние. Когда закончите, нажмите «Сдать практику» внизу страницы.', 'The items on the cards tick themselves as soon as a machine reaches the required state. When you are done, press “Submit the practical part” at the bottom of the page.'),
   ],
   privacy: bi('Блок разбирается здесь, в браузере, и никуда не уходит.', 'The block is decoded here, in the browser, and goes nowhere.'),
   code: bi('Одноразовый код этой попытки', 'The one-time code of this attempt'),

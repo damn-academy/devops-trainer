@@ -18,7 +18,7 @@ export const labQuotaTickets: Lesson = {
   title: bi('Лабораторная работа «Обращения по квотам»', 'Lab: quota tickets'),
   summary: bi(
     'В очереди три обращения: у «Аналитики» не обновляется Postgres, у Nordline не загружается диск машины, а «Заказам» не дают создать тенант для стенда. Вы находите место отказа в каждом и закрываете обращение, не выдав никому больше, чем осталось у его родителя.',
-    'There are three tickets in the queue: Analytics’ Postgres does not upgrade, Nordline’s machine disk does not load, and the Orders team is not allowed to create a tenant for a test environment. You find the place of refusal in each and close the ticket without giving anyone more than its parent has left.',
+    'There are three tickets in the queue: Analytics’ Postgres does not upgrade, Nordline’s machine disk never finishes importing, and the Orders team is not allowed to create a tenant for a test environment. You find the place of refusal in each and close the ticket without giving anyone more than its parent has left.',
   ),
   introduces: [],
   uses: ['cozy.quota-pool', 'cozy.hierarchical-quota', 'cozy.pod-quota-refusal', 'cozy.upgrade-hooks', 'cozy.cdi', 'cozy.zero-pool'],
