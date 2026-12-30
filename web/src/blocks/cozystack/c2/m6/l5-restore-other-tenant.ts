@@ -10,7 +10,7 @@
 // machine starts at once with the original's disk (03: Running 115 s after
 // the restore); runStrategy Halted is a VMInstance value
 // (packages/apps/vm-instance/values.yaml:55–63).
-// On the reference platform c2rec was Vellum and acme was Nordline.
+// On Cozystack 1.8.0 c2rec was Vellum and acme was Nordline.
 
 import { bi } from '../../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../../core/types';
@@ -24,7 +24,7 @@ export const OTHER_TENANT_QUIZ: QuizItem[] = [
     options(
       [bi('Отказ с сообщением, что восстановление между тенантами запрещено', 'A refusal saying that a restore across tenants is not allowed'), bi('Стратегия Velero пускает копию только в пространства имён того же тенанта и его потомков, потому что сам Velero работает с правами всего кластера.', 'The Velero strategy lets a backup only into namespaces of the same tenant and its descendants, because Velero itself runs with cluster-wide rights.')],
       [bi('Машина появится у соседа', 'The machine appears at the neighbour’s'), bi('Так и было бы без проверки, поэтому стратегия её делает.', 'That is what would happen without the check, so the strategy makes it.')],
-      [bi('Отказ API-сервера, потому что у администратора нет прав в чужом тенанте', 'An API server refusal, because the administrator has no rights in the other tenant'), bi('RestoreJob создаётся в его собственном пространстве имён, и API-сервер его принимает. Отказ приходит от стратегии в статусе.', 'The RestoreJob is created in his own namespace, and the API server accepts it. The refusal comes from the strategy, in the status.')],
+      [bi('Отказ API-сервера, потому что у администратора нет прав в чужом тенанте', 'An API server refusal, because the administrator has no rights in the other tenant'), bi('RestoreJob создаётся в его собственном пространстве имён, и API-сервер его принимает. Отказ присылает стратегия, и он виден в статусе RestoreJob.', 'The RestoreJob is created in his own namespace, and the API server accepts it. The refusal comes from the strategy, in the status.')],
     ),
     ['cozy.tenant-restore-boundary'],
   ),
@@ -32,7 +32,7 @@ export const OTHER_TENANT_QUIZ: QuizItem[] = [
     'cozy.q.c2-other-copy',
     bi('Машина `legacy` восстановлена из копии в `tenant-vellum-nordline-dev` рядом с работающим оригиналом. Что верно о восстановленной машине?', 'The machine `legacy` is restored from a backup into `tenant-vellum-nordline-dev` next to the running original. What is true about the restored machine?'),
     options(
-      [bi('У неё новый адрес, и она занимает квоту `dev`', 'It has a new address and takes the quota of `dev`'), bi('На эталонной платформе восстановленная машина получила другой IP, а квота дочернего тенанта показала её поды, процессор и память.', 'On the reference platform the restored machine got a different IP, and the child tenant’s quota showed its pods, CPU and memory.')],
+      [bi('У неё новый адрес, и она занимает квоту `dev`', 'It has a new address and takes the quota of `dev`'), bi('На платформе Cozystack 1.8.0 восстановленная машина получила другой IP, а квота дочернего тенанта показала её поды, процессор и память.', 'On Cozystack 1.8.0 the restored machine got a different IP, and the child tenant’s quota showed its pods, CPU and memory.')],
       [bi('Она получила адрес оригинала, а оригинал остановлен', 'It got the original’s address, and the original was stopped'), bi('Оригинал продолжил работать, а у восстановленной машины свой адрес.', 'The original kept running, and the restored machine has its own address.')],
       [bi('Она занимает квоту родительского тенанта', 'It takes the parent tenant’s quota'), bi('Восстановленная машина находится в пространстве имён `dev` и считается в его квоте.', 'The restored machine is in the namespace of `dev` and counts against its quota.')],
     ),
@@ -95,14 +95,14 @@ export const restoreOtherTenant: Lesson = {
   sections: [
     text(
       'hook',
-      'Администратор Nordline просит копию старой машины `legacy` в тенанте `dev`, чтобы проверить на ней обновление, не трогая работающую. Заодно он спрашивает, нельзя ли отдать такую же копию соседней команде «Заказы». Ответ на оба вопроса даёт [[cozy.tenant-restore-boundary|граница тенанта]], которую держит стратегия Velero. На эталонной платформе «Веллум» назывался `c2rec`, а Nordline — `acme`, поэтому в выводах ниже пространство имён Nordline называется `tenant-c2rec-acme`, его тенант `dev` — `tenant-c2rec-acme-dev`, а «Заказы» — `tenant-c2rec-orders`.',
-      'Nordline’s administrator asks for a copy of the old machine `legacy` in the tenant `dev`, to test an upgrade on it without touching the running one. He also asks whether the same copy could be given to the neighbouring Orders team. Both questions are answered by the [[cozy.tenant-restore-boundary|tenant boundary]] that the Velero strategy keeps. On the reference platform Vellum was called `c2rec` and Nordline `acme`, so in the outputs below Nordline’s namespace is called `tenant-c2rec-acme`, its tenant `dev` is `tenant-c2rec-acme-dev`, and Orders is `tenant-c2rec-orders`.',
+      'Администратор Nordline просит копию старой машины `legacy` в тенанте `dev`, чтобы проверить на ней обновление, не трогая работающую. Заодно он спрашивает, нельзя ли отдать такую же копию соседней команде «Заказы». Ответ на оба вопроса даёт [[cozy.tenant-restore-boundary|граница тенанта]], которую соблюдает стратегия Velero. В выводах ниже тенант «Веллума» называется `c2rec`, а тенант Nordline — `acme`, поэтому пространство имён Nordline там называется `tenant-c2rec-acme`, его тенант `dev` — `tenant-c2rec-acme-dev`, а «Заказы» — `tenant-c2rec-orders`.',
+      'Nordline’s administrator asks for a copy of the old machine `legacy` in the tenant `dev`, to test an upgrade on it without touching the running one. He also asks whether the same copy could be given to the neighbouring Orders team. Both questions are answered by the [[cozy.tenant-restore-boundary|tenant boundary]] that the Velero strategy keeps. In the outputs below Vellum’s tenant is called `c2rec` and Nordline’s `acme`, so Nordline’s namespace there is called `tenant-c2rec-acme`, its tenant `dev` is `tenant-c2rec-acme-dev`, and Orders is `tenant-c2rec-orders`.',
       'hook',
     ),
     text(
       'dev',
-      'Копию машины восстанавливают в другое пространство имён полем `options.targetNamespace` RestoreJob. На эталонной платформе копия `legacy` в `dev` была готова меньше чем через минуту и запустилась рядом с работающим оригиналом. У неё свой IP, а квота дочернего тенанта показала её под, процессор и память, поэтому место под копию должно быть в квоте `dev`:',
-      'A machine’s backup is restored into another namespace with the RestoreJob field `options.targetNamespace`. On the reference platform the copy of `legacy` in `dev` was ready in under a minute and started next to the running original. It has its own IP, and the child tenant’s quota showed its pod, CPU and memory, so the room for the copy has to be in the quota of `dev`:',
+      'Копию машины восстанавливают в другое пространство имён полем `options.targetNamespace` RestoreJob. На платформе Cozystack 1.8.0 копия `legacy` в `dev` была готова меньше чем через минуту и запустилась рядом с работающим оригиналом. У неё свой IP, а квота дочернего тенанта показала её под, процессор и память, поэтому место под копию должно быть в квоте `dev`:',
+      'A machine’s backup is restored into another namespace with the RestoreJob field `options.targetNamespace`. On Cozystack 1.8.0 the copy of `legacy` in `dev` was ready in under a minute and started next to the running original. It has its own IP, and the child tenant’s quota showed its pod, CPU and memory, so the room for the copy has to be in the quota of `dev`:',
     ),
     figure('dev-out', DEV),
     quiz('check-dev', 'cozy.q.c2-other-copy'),

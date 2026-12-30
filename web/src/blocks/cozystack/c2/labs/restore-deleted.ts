@@ -68,7 +68,7 @@ const REASON = field('c2-restore-reason', bi('Почему первое восс
   // The answer has to name the cause, the missing target, not only a word of absence (r05 ПРА-5/6).
   accept: (v, f) => !!f && failedMissing(f.c) && /(цел|приложени|баз|shop|target|application|database|app\b)/i.test(v) && /(нет|не найден|не существ|отсутств|удал|not found|missing|deleted|gone|no such|doesn|does not exist)/i.test(v),
   right: bi('RestoreJob для Postgres не создаёт приложение, а восстанавливает копию в уже существующее. Цель `shop` удалена, поэтому стратегия отказала сразу и просит сначала заказать приложение.', 'A RestoreJob for Postgres does not create the application, it restores the backup into one that exists. The target `shop` is deleted, so the strategy refused at once and asks you to order the application first.'),
-  wrong: (_v, f) => (f && failedMissing(f.c) ? bi('Прочтите `status.message` упавшего RestoreJob: он называет, чего не хватило.', 'Read `status.message` of the failed RestoreJob: it names what was missing.') : bi('Сначала примените `restore.yaml` и дождитесь, чем закончится восстановление.', 'Apply `restore.yaml` first and wait for the restore to finish.')),
+  wrong: (_v, f) => (f && failedMissing(f.c) ? bi('Прочтите `status.message` RestoreJob, который завершился отказом: он называет, чего не хватило.', 'Read `status.message` of the failed RestoreJob: it names what was missing.') : bi('Сначала примените `restore.yaml` и дождитесь, чем закончится восстановление.', 'Apply `restore.yaml` first and wait for the restore to finish.')),
 });
 
 const shopWhy = (f: CozyStepFacts) => {
@@ -80,7 +80,7 @@ const shopWhy = (f: CozyStepFacts) => {
   return undefined;
 };
 const vmWhy = (f: CozyStepFacts) => {
-  if (restoresOf(f.c, 'legacy-1').some((j) => RENAME.test(j.message ?? ''))) return bi('Под другим именем в то же пространство имён 1.8.0 машину не восстанавливает: Velero записывает данные в тома с исходными именами. Копию рядом с оригиналом восстанавливают в другое пространство имён того же тенанта, через `options.targetNamespace`.', '1.8.0 does not restore a machine under another name into the same namespace: Velero writes the data into volumes with the original names. A copy next to the original is restored into another namespace of the same tenant, through `options.targetNamespace`.');
+  if (restoresOf(f.c, 'legacy-1').some((j) => RENAME.test(j.message ?? ''))) return bi('Cozystack 1.8.0 не восстанавливает машину под другим именем в то же пространство имён: Velero записывает данные в тома с исходными именами. Копию рядом с оригиналом восстанавливают в другое пространство имён того же тенанта, через `options.targetNamespace`.', '1.8.0 does not restore a machine under another name into the same namespace: Velero writes the data into volumes with the original names. A copy next to the original is restored into another namespace of the same tenant, through `options.targetNamespace`.');
   return undefined;
 };
 

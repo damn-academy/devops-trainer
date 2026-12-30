@@ -16,7 +16,7 @@
 // is a valid target; spec.databases and spec.users are replaced by the
 // snapshot kept in the Backup (:2596–2602), while size and preset stay those
 // of the order.
-// On the reference platform c2rec was Vellum and acme was Nordline.
+// On Cozystack 1.8.0 c2rec was Vellum and acme was Nordline.
 
 import { bi } from '../../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../../core/types';
@@ -28,8 +28,8 @@ export const RESTORE_QUIZ: QuizItem[] = [
     bi('Nordline удалил Postgres `shop`, и администратор сразу создал RestoreJob из копии `shop-1` без `targetApplicationRef`. Чем он кончится?', 'Nordline deleted the Postgres `shop`, and the administrator at once created a RestoreJob from the backup `shop-1` without `targetApplicationRef`. How does it end?'),
     options(
       [bi('Отказом, потому что целевого приложения нет', 'A refusal, because the target application does not exist'), bi('Без `targetApplicationRef` целью становится исходное приложение, а его удалили. Сообщение прямо говорит заказать его до восстановления.', 'Without `targetApplicationRef` the target is the source application, which was deleted. The message says outright to order it before the restore.')],
-      [bi('Платформа сама закажет `shop` и восстановит в него копию', 'The platform orders `shop` itself and restores the backup into it'), bi('Заказывать приложение восстановление не умеет. RestoreJob завершился отказом в ту же секунду.', 'A restore cannot order an application. The RestoreJob failed within the same second.')],
-      [bi('RestoreJob будет ждать, пока появится `shop`', 'The RestoreJob waits until `shop` appears'), bi('Он не ждёт, а сразу переходит в фазу Failed, и после заказа базы нужен новый RestoreJob.', 'It does not wait: it goes to the Failed phase at once, and after the database is ordered a new RestoreJob is needed.')],
+      [bi('Платформа сама закажет `shop` и восстановит в него копию', 'The platform orders `shop` itself and restores the backup into it'), bi('Восстановление не заказывает приложений. RestoreJob завершился отказом в ту же секунду.', 'A restore cannot order an application. The RestoreJob failed within the same second.')],
+      [bi('RestoreJob будет ждать, пока появится `shop`', 'The RestoreJob waits until `shop` appears'), bi('Он не ждёт, а сразу переходит в фазу `Failed`, и после заказа базы нужен новый RestoreJob.', 'It does not wait: it goes to the Failed phase at once, and after the database is ordered a new RestoreJob is needed.')],
     ),
     ['cozy.restore-target', 'cozy.restore-job'],
   ),
@@ -39,20 +39,20 @@ export const RESTORE_QUIZ: QuizItem[] = [
     prompt: bi('Расставьте по порядку, как вернуть Nordline удалённую базу `shop` из копии.', 'Put in order how to give Nordline back the deleted database `shop` from a backup.'),
     steps: [
       { id: 'order', text: bi('Заказать пустой `shop` с прежними значениями', 'Order an empty `shop` with the same values') },
-      { id: 'ready', text: bi('Дождаться, пока `shop` станет Ready', 'Wait until `shop` is Ready') },
+      { id: 'ready', text: bi('Дождаться, пока `shop` перейдёт в состояние `Ready`', 'Wait until `shop` is Ready') },
       { id: 'restore', text: bi('Создать RestoreJob из `shop-1`', 'Create a RestoreJob from `shop-1`') },
-      { id: 'done', text: bi('Дождаться, пока RestoreJob дойдёт до фазы Succeeded', 'Wait until the RestoreJob reaches the Succeeded phase') },
+      { id: 'done', text: bi('Дождаться, пока RestoreJob дойдёт до фазы `Succeeded`', 'Wait until the RestoreJob reaches the Succeeded phase') },
       { id: 'verify', text: bi('Войти в базу и проверить данные', 'Log in to the database and check the data') },
     ],
-    explain: bi('Восстановление очищает цель и заливает в неё копию, поэтому цель сначала должна существовать и быть готовой. В конце RestoreJob сам напоминает проверить вход пользователем приложения.', 'A restore purges the target and loads the backup into it, so the target first has to exist and be ready. At the end the RestoreJob itself reminds you to check logging in as an application user.'),
+    explain: bi('Восстановление очищает цель и записывает в неё данные копии, поэтому цель сначала должна существовать и быть готовой. В конце RestoreJob сам напоминает проверить вход пользователем приложения.', 'A restore purges the target and loads the backup into it, so the target first has to exist and be ready. At the end the RestoreJob itself reminds you to check logging in as an application user.'),
     concepts: ['cozy.restore-target'],
   },
   mcq(
     'cozy.q.c2-rest-pitr',
     bi('Клиент просит восстановить базу на момент через минуту после последней записи в архив WAL. Что покажет RestoreJob с таким `options.recoveryTime`?', 'A customer asks to restore the database to a moment one minute after the last write to the WAL archive. What does a RestoreJob with such an `options.recoveryTime` show?'),
     options(
-      [bi('Фазу Failed с причиной `RecoveryTargetUnreachable`', 'The Failed phase with the reason `RecoveryTargetUnreachable`'), bi('Восстановление проиграло весь доступный WAL и не дошло до заданного момента, поэтому завершилось отказом.', 'The recovery replayed all available WAL and did not reach the given moment, so it failed.')],
-      [bi('Базу на последний момент, который есть в архиве WAL, без ошибки', 'The database at the last moment in the WAL archive, with no error'), bi('Подставлять ближайший момент восстановление не стало, а завершилось отказом.', 'The restore did not substitute the nearest moment: it failed.')],
+      [bi('Фазу `Failed` с причиной `RecoveryTargetUnreachable`', 'The Failed phase with the reason `RecoveryTargetUnreachable`'), bi('Восстановление применило весь доступный WAL и не дошло до заданного момента, поэтому завершилось отказом.', 'The recovery replayed all available WAL and did not reach the given moment, so it failed.')],
+      [bi('Базу на последний момент, который есть в архиве WAL, без ошибки', 'The database at the last moment in the WAL archive, with no error'), bi('Восстановление не подставило ближайший доступный момент, а завершилось отказом.', 'The restore did not substitute the nearest moment: it failed.')],
       [bi('Отказ API-сервера при создании RestoreJob', 'The API server refusing the RestoreJob at creation'), bi('API-сервер время не проверяет, а ошибка видна в статусе RestoreJob.', 'The API server does not check the time; the error shows in the RestoreJob status.')],
     ),
     ['cozy.pitr', 'cozy.restore-job'],
@@ -148,7 +148,7 @@ export const restoreDeleted: Lesson = {
   block: BLOCK,
   title: bi('Восстановление удалённого приложения из копии', 'Restoring a deleted application from a backup'),
   summary: bi(
-    'Копии переживают удаление приложения, но восстановить их можно только в существующее приложение. Поэтому удалённую базу сначала заказывают пустой с прежними значениями, ждут готовности и только потом создают RestoreJob, который очищает цель и заливает в неё копию. Восстановление на момент времени задают полем `options.recoveryTime`.',
+    'Копии остаются после удаления приложения, но восстановить их можно только в существующее приложение. Поэтому удалённую базу сначала заказывают пустой с прежними значениями, ждут готовности и только потом создают RestoreJob, который очищает цель и записывает в неё данные копии. Восстановление на момент времени задают полем `options.recoveryTime`.',
     'Backups survive the deletion of an application, but they can be restored only into an existing application. So a deleted database is first ordered empty with the same values, you wait until it is ready and only then create a RestoreJob, which purges the target and loads the backup into it. A point-in-time restore is set with the field `options.recoveryTime`.',
   ),
   introduces: ['cozy.restore-target'],
@@ -160,33 +160,33 @@ export const restoreDeleted: Lesson = {
   sections: [
     text(
       'hook',
-      'Администратор Nordline пишет в обращении, что сотрудник по ошибке удалил базу `shop` и магазин стоит. Копия `shop-1` у клиента есть, и от платформенной команды ждут, что база вернётся быстро и с теми же данными. На эталонной платформе «Веллум» назывался `c2rec`, а Nordline — `acme`, поэтому в выводах пространство имён клиента называется `tenant-c2rec-acme`.',
-      'Nordline’s administrator writes a ticket: an employee deleted the database `shop` by mistake, and the shop is down. The customer has the backup `shop-1`, and the platform team is expected to bring the database back quickly and with the same data. On the reference platform Vellum was called `c2rec` and Nordline `acme`, so in the outputs the customer’s namespace is called `tenant-c2rec-acme`.',
+      'Администратор Nordline пишет в обращении, что сотрудник по ошибке удалил базу `shop` и магазин стоит. Копия `shop-1` у клиента есть, и от платформенной команды ждут, что база вернётся быстро и с теми же данными. В выводах ниже тенант «Веллума» называется `c2rec`, а тенант Nordline — `acme`, поэтому пространство имён клиента там называется `tenant-c2rec-acme`.',
+      'Nordline’s administrator writes a ticket: an employee deleted the database `shop` by mistake, and the shop is down. The customer has the backup `shop-1`, and the platform team is expected to bring the database back quickly and with the same data. In the outputs below Vellum’s tenant is called `c2rec` and Nordline’s `acme`, so the customer’s namespace there is called `tenant-c2rec-acme`.',
       'hook',
     ),
     text(
       'stays',
-      'Удаление приложения забирает его том, но не копии: объекты Backup остаются в пространстве имён клиента. Восстановление же пишет в [[cozy.restore-target|цель]], и без поля `targetApplicationRef` целью становится исходное приложение. Раз его нет, первый RestoreJob завершился отказом в ту же секунду, и сообщение прямо говорит, что делать:',
+      'При удалении приложения удаляется его том, а копии остаются: объекты Backup лежат в пространстве имён клиента. Восстановление же пишет в [[cozy.restore-target|цель]], и без поля `targetApplicationRef` целью становится исходное приложение. Раз его нет, первый RestoreJob завершился отказом в ту же секунду, и сообщение прямо говорит, что делать:',
       'Deleting an application takes its volume but not its backups: the Backup objects stay in the customer’s namespace. A restore, however, writes into a [[cozy.restore-target|target]], and without the field `targetApplicationRef` the target is the source application. Since it is gone, the first RestoreJob failed within the same second, and the message says outright what to do:',
     ),
     figure('deleted', DELETED),
     quiz('check-missing', 'cozy.q.c2-rest-missing'),
     text(
       'restore',
-      'Поэтому сначала заказывают пустую базу `shop` с прежними значениями: той же мажорной версией PostgreSQL, тем же пресетом и томом не меньше прежнего. Если версия другая, RestoreJob отказывает с причиной `MajorVersionMismatch` и цель не трогает, а том больше прежнего восстановлению не мешает. Пользователей и базы стратегия CNPG при восстановлении заменит теми, что записаны в копии, а размер тома и пресет не хранят ни журнал аудита, ни объект Backup. Их берут из Git клиента или из манифеста, сохранённого до аварии, поэтому манифесты приложений держат в Git заранее. Когда пустая база стала Ready, новый RestoreJob очистил её, запустил под полного восстановления и через минуту перешёл в Succeeded, а три строки, записанные до копии, вернулись. Причина `RestoreCompletedCredentialsPending` напоминает, что пароли пользователей приложения выставит следующее обновление релиза, поэтому вход пользователем приложения проверяют отдельно:',
+      'Поэтому сначала заказывают пустую базу `shop` с прежними значениями: той же мажорной версией PostgreSQL, тем же пресетом и томом не меньше прежнего. Если версия другая, RestoreJob отказывает с причиной `MajorVersionMismatch` и цель не трогает, а том больше прежнего восстановлению не мешает. Пользователей и базы стратегия CloudNativePG при восстановлении заменит теми, что записаны в копии, а размер тома и пресет не хранят ни журнал аудита, ни объект Backup. Их берут из Git клиента или из манифеста, сохранённого до аварии, поэтому манифесты приложений заранее хранят в Git. Когда пустая база перешла в состояние `Ready`, новый RestoreJob очистил её, запустил под полного восстановления и через минуту перешёл в фазу `Succeeded`, а три строки, записанные до копии, вернулись. Причина `RestoreCompletedCredentialsPending` напоминает, что пароли пользователей приложения выставит следующее обновление релиза, поэтому вход пользователем приложения проверяют отдельно:',
       'So first an empty database `shop` is ordered with the same values: the same PostgreSQL major version, the same preset and a volume no smaller than before. With another version the RestoreJob refuses with the reason `MajorVersionMismatch` and leaves the target untouched, while a larger volume does not get in the restore’s way. Users and databases are replaced on restore by the CNPG strategy with those recorded in the backup, while the volume size and preset are kept neither by the audit log nor by the Backup object. They are taken from the customer’s Git or from a manifest saved before the outage, which is why application manifests are kept in Git in advance. Once the empty database was Ready, a new RestoreJob purged it, started a full recovery pod and went to Succeeded a minute later, and the three rows written before the backup were back. The reason `RestoreCompletedCredentialsPending` reminds you that the next release upgrade sets the application users’ passwords, so logging in as an application user is checked separately:',
     ),
     figure('restored', RESTORED),
     quiz('check-order', 'cozy.q.c2-rest-order'),
     text(
       'pitr',
-      'Если данные испортили, а не удалили, Postgres можно вернуть на момент перед ошибкой. Для этого в RestoreJob задают `options.recoveryTime`, а чтобы не трогать работающую базу, целью делают другое приложение полем `targetApplicationRef`. Момент должен попадать в архив WAL: восстановление на время позже последней записи в архив завершилось на эталонной платформе фазой Failed с причиной `RecoveryTargetUnreachable`.',
-      'If data was spoiled rather than deleted, Postgres can be taken back to a moment before the mistake. For this the RestoreJob sets `options.recoveryTime`, and to leave the running database alone, another application is made the target with the field `targetApplicationRef`. The moment has to fall within the WAL archive: on the reference platform a restore to a time after the last write to the archive ended in the Failed phase with the reason `RecoveryTargetUnreachable`.',
+      'Если данные испортили, а не удалили, Postgres можно вернуть на момент перед ошибкой. Для этого в RestoreJob задают `options.recoveryTime`, а чтобы не трогать работающую базу, целью делают другое приложение полем `targetApplicationRef`. Момент должен попадать в архив WAL: восстановление на время позже последней записи в архив завершилось на платформе Cozystack 1.8.0 фазой `Failed` с причиной `RecoveryTargetUnreachable`.',
+      'If data was spoiled rather than deleted, Postgres can be taken back to a moment before the mistake. For this the RestoreJob sets `options.recoveryTime`, and to leave the running database alone, another application is made the target with the field `targetApplicationRef`. The moment has to fall within the WAL archive: on Cozystack 1.8.0 a restore to a time after the last write to the archive ended in the Failed phase with the reason `RecoveryTargetUnreachable`.',
     ),
     figure('pitr-out', PITR),
     quiz('check-pitr', 'cozy.q.c2-rest-pitr'),
     summary(
-      'Копии остаются после удаления приложения, но RestoreJob без `targetApplicationRef` пишет в исходное приложение, и для удалённого он сразу завершается отказом. Удалённую базу заказывают пустой с прежними значениями, ждут Ready и создают новый RestoreJob, который очищает цель и заливает копию, после чего вход пользователем приложения проверяют отдельно. Испорченные данные Postgres возвращают на момент времени полем `options.recoveryTime`, в другое приложение и в пределах архива WAL.',
+      'Копии остаются после удаления приложения, но RestoreJob без `targetApplicationRef` пишет в исходное приложение, и для удалённого он сразу завершается отказом. Удалённую базу заказывают пустой с прежними значениями, ждут, пока она перейдёт в состояние `Ready`, и создают новый RestoreJob, который очищает цель и записывает в неё данные копии, после чего вход пользователем приложения проверяют отдельно. Испорченные данные Postgres возвращают на момент времени полем `options.recoveryTime`, в другое приложение и в пределах архива WAL.',
       'Backups stay after an application is deleted, but a RestoreJob without `targetApplicationRef` writes into the source application and fails at once for a deleted one. A deleted database is ordered empty with the same values, you wait for Ready and create a new RestoreJob, which purges the target and loads the backup, after which logging in as an application user is checked separately. Spoiled Postgres data is taken back to a point in time with the field `options.recoveryTime`, into another application and within the WAL archive.',
     ),
   ],

@@ -49,13 +49,13 @@ export const labRestoreDeleted: Lesson = {
     ...after(
       text(
         'saw',
-        'Если вы заказали `shop` с другой мажорной версией PostgreSQL или с томом меньше прежнего, подсказка показала, что копия Postgres восстанавливается только в ту же мажорную версию, а данным нужен том не меньше исходного, а том больше прежнего восстановлению не мешает. Если вы восстанавливали машину под другим именем в то же пространство имён, проверка показала отказ 1.8.0: Velero записывает данные в тома с исходными именами, и копию под новым именем нужно восстанавливать в другое пространство имён.',
+        'Если вы заказали `shop` с другой мажорной версией PostgreSQL или с томом меньше прежнего, подсказка показала, что копия Postgres восстанавливается только в базу той же мажорной версии и данным нужен том не меньше исходного. Том больше прежнего восстановлению не мешает. Если вы восстанавливали машину под другим именем в то же пространство имён, проверка показала отказ 1.8.0: Velero записывает данные в тома с исходными именами, и копию под новым именем нужно восстанавливать в другое пространство имён.',
         'If you ordered `shop` with another PostgreSQL major version or a smaller volume, the hint showed that a Postgres backup is restored only into the same major version and that the data needs a volume no smaller than the source, while a larger volume does not get in the restore’s way. If you restored the machine under another name into the same namespace, the check showed the 1.8.0 refusal: Velero writes the data into volumes with the original names, and a copy under a new name has to be restored into another namespace.',
         'review',
       ),
       text(
         'saw-next',
-        'Первый RestoreJob без существующей цели завершился отказом сразу, и база вернулась только после заказа пустого `shop` и нового RestoreJob. Копия машины в `dev` получила свой адрес и заняла квоту дочернего тенанта, а восстановление в «Заказы» стратегия отклонила у границы тенанта.',
+        'Первый RestoreJob без существующей цели завершился отказом сразу, и база вернулась только после заказа пустого `shop` и нового RestoreJob. Копия машины в `dev` получила свой адрес и заняла квоту дочернего тенанта, а восстановление в «Заказы» стратегия отклонила, потому что «Заказы» лежат за границей тенанта Nordline.',
         'The first RestoreJob without an existing target failed at once, and the database came back only after an empty `shop` was ordered and a new RestoreJob created. The machine’s copy in `dev` got its own address and took the child tenant’s quota, while the strategy refused the restore into Orders at the tenant boundary.',
         'review',
       ),

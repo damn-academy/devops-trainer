@@ -4,8 +4,8 @@
 // pods/log (workshop-2026-12-23/13-access-checks.txt; the bare form pods/log
 // asks about a pod named log, 02 summary), the VM console checked with a
 // SubjectAccessReview with subresource console (02: view false, use true,
-// admin true), --list (02, cut: the extra ai.aenix.io kinds of that cluster
-// are not in a stock 1.8.0) and the tenant service account
+// admin true), --list (02, cut: API groups of other products installed on that
+// cluster are not in a stock 1.8.0) and the tenant service account
 // (02: yes in its own namespace, no at the parent).
 
 import { bi } from '../../../../core/i18n';
@@ -16,7 +16,7 @@ export const CHECK_QUIZ: QuizItem[] = [
   {
     id: 'cozy.q.c2-check-fill',
     kind: 'fill-command',
-    prompt: bi('Инженера «Аналитики», пользователя Keycloak `kai`, положили в группу уровня `admin`. Допишите команду, которая проверит, может ли он создать дочерний тенант.', 'The Analytics engineer, the Keycloak user `kai`, was put into the group of the `admin` level. Complete the command that checks whether he may create a child tenant.'),
+    prompt: bi('Инженера «Аналитики», пользователя Keycloak `kai`, добавили в группу уровня `admin`. Допишите команду, которая проверит, может ли он создать дочерний тенант.', 'The Analytics engineer, the Keycloak user `kai`, was put into the group of the `admin` level. Complete the command that checks whether he may create a child tenant.'),
     template: 'kubectl auth can-i create tenants.apps.cozystack.io -n tenant-vellum-analytics --as=kai --as-group=___ --as-group=system:authenticated',
     answers: ['tenant-vellum-analytics-admin'],
     misconceptions: [
@@ -40,7 +40,7 @@ export const CHECK_QUIZ: QuizItem[] = [
     'cozy.q.c2-check-sa',
     bi('Конвейер Nordline работает с kubeconfig сервисной учётной записи тенанта `dev`. Что ответит `kubectl auth can-i --as=system:serviceaccount:tenant-vellum-nordline-dev:tenant-vellum-nordline-dev -n tenant-vellum-nordline get tenants.apps.cozystack.io`?', 'Nordline’s pipeline works with the kubeconfig of the `dev` tenant’s service account. What does `kubectl auth can-i --as=system:serviceaccount:tenant-vellum-nordline-dev:tenant-vellum-nordline-dev -n tenant-vellum-nordline get tenants.apps.cozystack.io` answer?'),
     options(
-      ['no', bi('Учётная запись тенанта связана в своём пространстве имён и в потомках, а `tenant-vellum-nordline` — её родитель. На эталонной платформе ответ был `no`.', 'The tenant’s account is bound in its own namespace and its descendants, and `tenant-vellum-nordline` is its parent. On the reference platform the answer was `no`.')],
+      ['no', bi('RoleBinding дают учётной записи тенанта права в её пространстве имён и в потомках, а `tenant-vellum-nordline` — её родитель. На платформе Cozystack 1.8.0 ответ был `no`.', 'The tenant’s account is bound in its own namespace and its descendants, and `tenant-vellum-nordline` is its parent. On Cozystack 1.8.0 the answer was `no`.')],
       ['yes', bi('`yes` эта учётная запись получит в своём пространстве имён `tenant-vellum-nordline-dev`, где у неё уровень `super-admin`.', 'This account gets `yes` in its own namespace `tenant-vellum-nordline-dev`, where it has the `super-admin` level.')],
     ),
     ['cozy.subject-access-review'],
@@ -118,21 +118,21 @@ export const checkingAccess: Lesson = {
   sections: [
     text(
       'hook',
-      'Аналитик «Веллума» пишет, что не может открыть консоль машины, а администратор Nordline уверяет, что его подрядчик видит лишнее. Входить на платформу под чужим паролем нельзя, и не нужно: API-сервер умеет ответить на вопрос «может ли человек с такими группами сделать это», не выполняя самого действия.',
+      'Аналитик «Веллума» пишет, что не может открыть консоль машины, а администратор Nordline уверяет, что его подрядчик видит лишнее. Входить на платформу под чужим паролем нельзя, и не нужно: API-сервер может ответить на вопрос «может ли человек с такими группами сделать это», не выполняя самого действия.',
       'A Vellum analyst writes that he cannot open a machine’s console, and Nordline’s administrator insists that his contractor sees too much. Logging in with someone else’s password is not allowed, and it is not needed: the API server can answer “may a person with these groups do this” without doing the action itself.',
       'hook',
     ),
     text(
       'can-i',
-      'Команда `kubectl auth can-i` с ключом `--as` выдаёт себя за пользователя, а ключи `--as-group` перечисляют его группы так, как их принёс бы токен Keycloak. Группу `system:authenticated` добавляют всегда, потому что её получает любой вошедший пользователь. Выдавать себя за другого может только тот, у кого есть право `impersonate`, то есть платформенная команда. В записях эталонной платформы «Веллум» назывался `c2rec`, а Nordline — `acme`. На эталонной платформе двух человек клиента проверили так:',
-      'The command `kubectl auth can-i` with the `--as` flag poses as a user, and the `--as-group` flags list their groups the way a Keycloak token would bring them. The group `system:authenticated` is always added, because every logged-in user gets it. Only someone with the `impersonate` right may pose as another user, that is, the platform team. In the reference platform’s records Vellum was called `c2rec`, and Nordline `acme`. On the reference platform two of the customer’s people were checked like this:',
+      'Команда `kubectl auth can-i` с ключом `--as` выдаёт себя за пользователя, а ключи `--as-group` перечисляют его группы так, как их принёс бы токен Keycloak. Группу `system:authenticated` добавляют всегда, потому что её получает любой вошедший пользователь. Выдавать себя за другого может только тот, у кого есть право `impersonate`, то есть платформенная команда. На платформе Cozystack 1.8.0 двух человек клиента проверили так; в этом выводе тенант «Веллума» называется `c2rec`, а тенант Nordline — `acme`:',
+      'The command `kubectl auth can-i` with the `--as` flag poses as a user, and the `--as-group` flags list their groups the way a Keycloak token would bring them. The group `system:authenticated` is always added, because every logged-in user gets it. Only someone with the `impersonate` right may pose as another user, that is, the platform team. On Cozystack 1.8.0 two of the customer’s people were checked like this; in this output Vellum’s tenant is called `c2rec` and Nordline’s `acme`:',
     ),
     figure('can-i-out', CANI),
     quiz('check-can-i', 'cozy.q.c2-check-fill'),
     text(
       'subresource',
-      'Журналы пода и консоль машины — подресурсы, и о них спрашивают отдельно. Запись `pods/log` команда can-i прочтёт как под с именем `log`, поэтому подресурс задают ключом `--subresource=log`. Консоль машины спрашивают в той же форме, в какой спрашивает сама консоль: объектом [[cozy.subject-access-review|SubjectAccessReview]] с группой `subresources.kubevirt.io` и подресурсом `console`. API-сервер отвечает на него полем `status.allowed`, ничего не сохраняя. На эталонной платформе журналы не открылись ни одному уровню, а консоль открылась с уровня `use`:',
-      'A pod’s logs and a machine’s console are subresources, and they are asked about separately. can-i reads the notation `pods/log` as a pod named `log`, so a subresource is given with the flag `--subresource=log`. A machine’s console is asked about in the same form the console itself asks: with a [[cozy.subject-access-review|SubjectAccessReview]] object with the group `subresources.kubevirt.io` and the subresource `console`. The API server answers it in the field `status.allowed` and stores nothing. On the reference platform logs opened for no level, while the console opened from the `use` level:',
+      'Журналы пода и консоль машины — подресурсы, и о них спрашивают отдельно. Запись `pods/log` команда can-i прочтёт как под с именем `log`, поэтому подресурс задают ключом `--subresource=log`. Консоль машины спрашивают в той же форме, в какой спрашивает сама консоль: объектом [[cozy.subject-access-review|SubjectAccessReview]] с группой `subresources.kubevirt.io` и подресурсом `console`. API-сервер отвечает на него полем `status.allowed`, ничего не сохраняя. На платформе Cozystack 1.8.0 журналы не открылись ни одному уровню, а консоль открылась с уровня `use`:',
+      'A pod’s logs and a machine’s console are subresources, and they are asked about separately. can-i reads the notation `pods/log` as a pod named `log`, so a subresource is given with the flag `--subresource=log`. A machine’s console is asked about in the same form the console itself asks: with a [[cozy.subject-access-review|SubjectAccessReview]] object with the group `subresources.kubevirt.io` and the subresource `console`. The API server answers it in the field `status.allowed` and stores nothing. On Cozystack 1.8.0 logs opened for no level, while the console opened from the `use` level:',
     ),
     figure('log', LOG),
     figure('sar', SAR),

@@ -89,7 +89,7 @@ const planWhy = (f: CozyStepFacts) => {
 };
 const jobWhy = (f: CozyStepFacts) => {
   const wrong = (f.c.backupJobs ?? []).find((j) => j.namespace === NORDLINE && j.reason === 'BackupClassNotFound');
-  if (wrong) return bi(`BackupJob \`${wrong.name}\` стоит с условием \`BackupClassNotFound\`: класса \`${wrong.backupClassName}\` нет. Поле \`backupClassName\` поменять нельзя, API ответит «backupClassName is immutable», поэтому заказ удаляют и создают заново с классом \`cozy-default\`.`, `The BackupJob \`${wrong.name}\` sits with the condition \`BackupClassNotFound\`: there is no class \`${wrong.backupClassName}\`. The field \`backupClassName\` cannot be changed, the API answers “backupClassName is immutable”, so the order is deleted and created again with the class \`cozy-default\`.`);
+  if (wrong) return bi(`BackupJob \`${wrong.name}\` остаётся с условием \`BackupClassNotFound\`: класса \`${wrong.backupClassName}\` нет. Поле \`backupClassName\` поменять нельзя, API ответит «backupClassName is immutable», поэтому заказ удаляют и создают заново с классом \`cozy-default\`.`, `The BackupJob \`${wrong.name}\` sits with the condition \`BackupClassNotFound\`: there is no class \`${wrong.backupClassName}\`. The field \`backupClassName\` cannot be changed, the API answers “backupClassName is immutable”, so the order is deleted and created again with the class \`cozy-default\`.`);
   return undefined;
 };
 
@@ -134,14 +134,14 @@ export const backupPolicy: CozyLab = {
       minutes: '0–15',
       body: [
         bi(
-          'Вы работаете суперадминистратором Nordline. Класс копирования `cozy-default` — объект уровня кластера: прочесть его может любой вошедший пользователь, а менять — только администратор платформы. Какой стратегией класс копирует каждый вид приложений, покажет `kubectl get backupclass cozy-default -o yaml`. Клиент просит копировать всё каждую ночь в 02:00 по своему времени, а его пояс UTC+3. Заготовка плана для базы лежит в `plan.yaml`: впишите расписание по UTC, примените её и сделайте такие же планы для Redis `cache` и машины `legacy`.',
-          'You work as Nordline’s super-admin. The backup class `cozy-default` is a cluster-level object: any signed-in user can read it, and only the platform administrator can change it. Which strategy the class uses for each kind of application, `kubectl get backupclass cozy-default -o yaml` shows. The customer asks to back up everything every night at 02:00 its local time, and its zone is UTC+3. The draft plan for the database is in `plan.yaml`: type the schedule in UTC, apply it and make the same plans for the Redis `cache` and the machine `legacy`.',
+          'Вы работаете суперадминистратором Nordline. Класс копирования `cozy-default` — объект уровня кластера: прочесть его может любой вошедший пользователь, а менять — только администратор кластера. Какой стратегией класс копирует каждый вид приложений, покажет `kubectl get backupclass cozy-default -o yaml`. Клиент просит копировать всё каждую ночь в 02:00 по своему времени, а его пояс UTC+3. Заготовка плана для базы лежит в `plan.yaml`: впишите расписание по UTC, примените её и сделайте такие же планы для Redis `cache` и машины `legacy`.',
+          'You work as Nordline’s super-admin. The backup class `cozy-default` is a cluster-level object: any signed-in user can read it, and only the cluster administrator can change it. Which strategy the class uses for each kind of application, `kubectl get backupclass cozy-default -o yaml` shows. The customer asks to back up everything every night at 02:00 its local time, and its zone is UTC+3. The draft plan for the database is in `plan.yaml`: type the schedule in UTC, apply it and make the same plans for the Redis `cache` and the machine `legacy`.',
         ),
       ],
       goals: [
         {
           id: 'plans',
-          text: bi('У shop, cache и legacy есть план на cozy-default в 02:00 по времени клиента', '`shop`, `cache` and `legacy` each have a plan on `cozy-default` at 02:00 the customer’s time'),
+          text: bi('У shop, cache и legacy есть план с классом cozy-default на 02:00 по времени клиента', '`shop`, `cache` and `legacy` each have a plan on `cozy-default` at 02:00 the customer’s time'),
           // The hint gives the method, the value only comes on a second request (r05 ПРА-13/1).
           hint: bi('Контроллер читает расписание по UTC. Вычтите из 02:00 сдвиг пояса клиента и помните, что время может уйти на предыдущие сутки. В плане для Redis укажите `kind: Redis`, для машины — `kind: VMInstance`.', 'The controller reads the schedule in UTC. Subtract the customer’s zone offset from 02:00 and keep in mind that the time can fall on the day before. In the plan for Redis put `kind: Redis`, for the machine `kind: VMInstance`.'),
           // The tab's plan controller takes the CRON_TZ= prefix as robfig/cron v3 does (state/backups.ts cronZone, mods-a 1d931c1f).

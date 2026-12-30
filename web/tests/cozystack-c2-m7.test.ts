@@ -118,11 +118,11 @@ describe('the alert storm model', () => {
     const s = solved();
     s.action.a01 = 'fix';
     expect(actionsRight(s)).toBe(false);
-    expect(goal('actions').why!(facts(s))!.ru).toMatch(/администратору серверов/);
+    expect(goal('actions').why!(facts(s))!.ru).toMatch(/администратор платформы/);
     const t = solved();
     t.action.a10 = 'escalate';
     expect(actionsRight(t)).toBe(false);
-    expect(goal('actions').why!(facts(t))!.ru).toMatch(/работа оператора/);
+    expect(goal('actions').why!(facts(t))!.ru).toMatch(/чинит сам оператор платформы/);
   });
 
   it('needs at least one escalation for the node', () => {
@@ -161,7 +161,7 @@ describe('the alert storm model', () => {
       s.closedAt = Object.fromEntries(STORM.filter((a) => s.action[a.id] === 'consequence').map((a) => [a.id, 0]));
       expect(STORM.filter((a) => a.cause === 'node').every((a) => alertStatus(at(s, 0), a).st !== 'resolved')).toBe(true);
       expect(STORM.every((a) => alertStatus(at(s, 15), a).st === 'resolved')).toBe(true);
-      expect(streamEvents(at(s, 15)).map((e) => e.text.ru).join(' ')).toMatch(/вернул `srv3` в сеть/);
+      expect(streamEvents(at(s, 15)).map((e) => e.text.ru).join(' ')).toMatch(/восстановил связь `srv3` с кластером OVN/);
     });
     it('brings closed consequences back while their cause is not removed', () => {
       const s = solved();

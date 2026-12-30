@@ -19,7 +19,7 @@ export const labBackupPolicy: Lesson = {
   block: BLOCK,
   title: bi('Лабораторная работа «Политика копирования для Nordline»', 'Lab: a backup policy for Nordline'),
   summary: bi(
-    'Вы настраиваете Nordline ночные копии базы, кэша и машины в его часовом поясе и проверяете, что первая копия каждого приложения прошла.',
+    'Вы настраиваете для Nordline ночные копии базы, кэша и машины в его часовом поясе и проверяете, что первая копия каждого приложения прошла.',
     'You set up nightly backups of Nordline’s database, cache and machine in its time zone and check that the first backup of each application went through.',
   ),
   introduces: [],
@@ -33,13 +33,13 @@ export const labBackupPolicy: Lesson = {
   sections: [
     text(
       'why',
-      'Политику копирования клиент вспоминает в тот день, когда что-то потерял. Если план стоит не в том часовом поясе или не работает вовсе, это выяснится в тот же день, поэтому платформенная команда проверяет политику сразу: сначала то, что первая копия каждого приложения прошла, а в следующей лабораторной то, что из копии база действительно восстанавливается.',
+      'Политику копирования клиент вспоминает в тот день, когда что-то потерял. Если расписание плана записано не в том часовом поясе или план не работает вовсе, это выяснится в тот же день, поэтому платформенная команда проверяет политику сразу: сначала то, что первая копия каждого приложения прошла, а в следующей лабораторной то, что из копии база действительно восстанавливается.',
       'A customer remembers the backup policy on the day they lose something. If a plan is in the wrong time zone or does not work at all, that comes out exactly then, so the platform team checks the policy at once: first that the first backup of each application went through, and in the next lab that a database really comes back from a backup.',
       'hook',
     ),
     text(
       'what',
-      'У Nordline есть Postgres `shop`, Redis `cache` и машина `legacy`, а копий нет. Клиент просит копировать всё каждую ночь в 02:00 по своему времени, а его пояс UTC+3. Создайте для каждого приложения план на классе `cozy-default` с расписанием по UTC, добейтесь, чтобы первая копия каждого приложения прошла, и назовите, что сохраняет Velero для машины и что сохраняет стратегия Redis.',
+      'У Nordline есть Postgres `shop`, Redis `cache` и машина `legacy`, а копий нет. Клиент просит копировать всё каждую ночь в 02:00 по своему времени, а его пояс UTC+3. Создайте для каждого приложения план с классом `cozy-default` с расписанием по UTC, добейтесь, чтобы первая копия каждого приложения прошла, и назовите, что сохраняет Velero для машины и что сохраняет стратегия Redis.',
       'Nordline has the Postgres `shop`, the Redis `cache` and the machine `legacy`, and no backups. The customer asks to back up everything every night at 02:00 its local time, and its zone is UTC+3. Create a plan on the class `cozy-default` for each application with a schedule in UTC, get the first backup of each application to go through, and say what Velero saves for the machine and what the Redis strategy saves.',
     ),
     lab('c2.backup-policy'),
@@ -52,7 +52,7 @@ export const labBackupPolicy: Lesson = {
       ),
       text(
         'saw-next',
-        'Для машины Velero сохраняет её объекты вместе с данными дисков, а стратегия Redis сохраняет снимок RDB в хранилище копий. Статуса у планов нет, поэтому работу политики дальше проверяют по тому, что каждую ночь появляются новые BackupJob в фазе Succeeded.',
+        'Для машины Velero сохраняет её объекты вместе с данными дисков, а стратегия Redis сохраняет снимок RDB в хранилище копий. Статуса у планов нет, поэтому работу политики дальше проверяют по тому, что каждую ночь появляются новые BackupJob в фазе `Succeeded`.',
         'For the machine Velero saves its objects together with the disks’ data, and the Redis strategy saves an RDB snapshot to the backup storage. Plans have no status, so from now on the policy is checked by new BackupJobs in the Succeeded phase appearing every night.',
         'review',
       ),

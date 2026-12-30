@@ -111,6 +111,9 @@ export interface RightsState {
 
 const ORDER: TenantId[] = ['vellum', 'orders', 'analytics', 'nordline', 'dev'];
 
+/** Counts of tenants below a group, as words for the Russian caption. */
+const COUNT_RU: Record<number, string> = { 2: 'два', 3: 'три', 4: 'четыре' };
+
 export function rightsRun(p: Params, broken: Set<string>): Frame<RightsState>[] {
   const wrong = broken.has('contractor-wide');
   const group = wrong ? 'nordline-admin' : String(p.group ?? 'nordline-admin');
@@ -120,12 +123,12 @@ export function rightsRun(p: Params, broken: Set<string>): Frame<RightsState>[] 
   const s: RightsState = { group, lit: [], where, action, answer: 'none' };
   const snap = (): RightsState => JSON.parse(JSON.stringify(s));
   const out: Frame<RightsState>[] = [];
-  out.push({ id: 'tree', focus: 'vellum', caption: bi('Дерево «Веллума»: под `vellum` команды «Заказы» и «Аналитика» и клиент Nordline, у которого свой тенант `dev`. У каждого тенанта четыре группы Keycloak и четыре RoleBinding, которые связывают группы с ролями.', 'Vellum’s tree: under `vellum` are the Orders and Analytics teams and the customer Nordline, which has a tenant `dev` of its own. Every tenant has four Keycloak groups and four RoleBindings that tie the groups to roles.'), state: snap() });
+  out.push({ id: 'tree', focus: 'vellum', caption: bi('Дерево «Веллума»: ниже `vellum` стоят команды «Заказы» и «Аналитика» и клиент Nordline, у которого свой тенант `dev`. У каждого тенанта четыре группы Keycloak и четыре RoleBinding, которые связывают группы с ролями.', 'Vellum’s tree: under `vellum` are the Orders and Analytics teams and the customer Nordline, which has a tenant `dev` of its own. Every tenant has four Keycloak groups and four RoleBindings that tie the groups to roles.'), state: snap() });
   s.lit = [g.tenant];
   out.push({
     id: 'group', focus: 'group',
     caption: wrong
-      ? bi('Подрядчика положили в группу `tenant-vellum-nordline-admin`, хотя просили доступ только в `dev`. Группа принадлежит тенанту Nordline, а не его ребёнку. Пока поломка включена, группу, действие и тенант задаёт она, а чтобы снова выбирать их, выключите поломку.', 'The contractor was put into the group `tenant-vellum-nordline-admin`, though access was asked only for `dev`. The group belongs to Nordline’s tenant, not to its child. While the break is on, it sets the group, the action and the tenant; turn it off to choose them again.')
+      ? bi('Подрядчика добавили в группу `tenant-vellum-nordline-admin`, хотя просили доступ только в `dev`. Группа принадлежит тенанту Nordline, а не его дочернему тенанту `dev`. Пока поломка включена, группу, действие и тенант задаёт она, а чтобы снова выбирать их, выключите поломку.', 'The contractor was put into the group `tenant-vellum-nordline-admin`, though access was asked only for `dev`. The group belongs to Nordline’s tenant, not to its child tenant `dev`. While the break is on, it sets the group, the action and the tenant; turn it off to choose them again.')
       : bi(`Группа \`${groupName(group)}\` принадлежит тенанту ${TNAME[g.tenant].ru} и даёт уровень \`${g.level}\`. RoleBinding этого тенанта перечисляет её, поэтому здесь она действует.`, `The group \`${groupName(group)}\` belongs to the tenant ${TNAME[g.tenant].en} and gives the level \`${g.level}\`. That tenant’s RoleBinding lists it, so it holds here.`),
     state: snap(),
   });
@@ -136,7 +139,7 @@ export function rightsRun(p: Params, broken: Set<string>): Frame<RightsState>[] 
     caption: below.length
       ? (below.length === 1
         ? bi('Цвет группы стекает вниз, в дочерний тенант: RoleBinding потомка перечисляет группы предков того же уровня и выше. Вверх и вбок цвет не идёт.', 'The group’s colour runs down into the child tenant: a descendant’s RoleBinding lists the ancestors’ groups of the same level and above. The colour goes neither up nor sideways.')
-        : bi(`Цвет группы стекает вниз, во все ${below.length} тенанта ниже: RoleBinding каждого потомка перечисляет группы предков того же уровня и выше. Вверх и вбок цвет не идёт.`, `The group’s colour runs down into all ${below.length} tenants below: the RoleBinding of every descendant lists the ancestors’ groups of the same level and above. The colour goes neither up nor sideways.`))
+        : bi(`Цвет группы стекает вниз, во все ${COUNT_RU[below.length] ?? below.length} тенанта ниже: RoleBinding каждого потомка перечисляет группы предков того же уровня и выше. Вверх и вбок цвет не идёт.`, `The group’s colour runs down into all ${below.length} tenants below: the RoleBinding of every descendant lists the ancestors’ groups of the same level and above. The colour goes neither up nor sideways.`))
       : bi('Потомков у этого тенанта нет, поэтому группа действует только в нём самом. У родителя и у соседей RoleBinding её не перечисляют, и цвет туда не идёт.', 'This tenant has no descendants, so the group holds only in it. The RoleBindings of the parent and the siblings do not list it, and the colour does not go there.'),
     state: snap(),
     ...(wrong ? { stop: { tool: [`$ kubectl get rolebinding -n ${NS.nordline} cozy:tenant:admin -o jsonpath='{range .subjects[*]}{.name}{"\\n"}{end}' | grep nordline`, 'tenant-vellum-nordline', 'tenant-vellum-nordline-admin', 'tenant-vellum-nordline-super-admin'].join('\n'), note: bi('Группа тенанта действует в нём и во всех его потомках. Подрядчик в группе Nordline получил уровень `admin` во всём тенанте клиента, а не только в `dev`; ему нужна группа `tenant-vellum-nordline-dev-admin`.', 'A tenant’s group holds in it and all its descendants. The contractor in Nordline’s group got the `admin` level in the customer’s whole tenant, not only in `dev`; he needs the group `tenant-vellum-nordline-dev-admin`.') } } : {}),
@@ -164,7 +167,7 @@ const levelOf = (s: RightsState, x: TenantId) => (s.lit.includes(x) ? GROUPS[s.g
 function node(g: SVGGElement, id: TenantId | 'root', s: RightsState, focus: string) {
   const [x, y] = POS[id];
   if (id === 'root') {
-    g.append(el('root', scene, '', rect(x, y, NW, 44, 'box', 6), text(x + 10, y + 18, 'tenant-root', 'dx-mono dx-small'), text(x + 10, y + 36, t(bi('администраторы платформы', 'platform administrators')), 'dx-small dx-muted')));
+    g.append(el('root', scene, '', rect(x, y, NW, 44, 'box', 6), text(x + 10, y + 18, 'tenant-root', 'dx-mono dx-small'), text(x + 10, y + 36, t(bi('администраторы кластера', 'cluster administrators')), 'dx-small dx-muted')));
     return;
   }
   const lit = s.lit.includes(id);
@@ -222,7 +225,7 @@ export const treeRightsScene: Scene<RightsState> = {
     { id: 'action', label: bi('Что он хочет сделать', 'What they want to do'), kind: 'choice', default: 'order', options: (Object.keys(ACTIONS) as Action[]).map((id) => ({ id, label: ACTIONS[id].label })), group: bi('Что', 'What') },
     { id: 'where', label: bi('В каком тенанте', 'In which tenant'), kind: 'choice', default: 'dev', options: ORDER.map((id) => ({ id, label: bi(NS[id], NS[id]) })), group: bi('Где', 'Where') },
   ],
-  breaks: [{ id: 'contractor-wide', label: bi('Подрядчика Nordline кладут в группу Nordline вместо группы `dev`', 'Nordline’s contractor is put into Nordline’s group instead of the `dev` group') }],
+  breaks: [{ id: 'contractor-wide', label: bi('Подрядчика Nordline добавляют в группу Nordline вместо группы `dev`', 'Nordline’s contractor is put into Nordline’s group instead of the `dev` group') }],
   asks: [
     {
       id: 'up',
@@ -233,7 +236,7 @@ export const treeRightsScene: Scene<RightsState> = {
       ],
       trigger: (c, p) => c.kind === 'param' && ((c.id === 'where' && c.value === 'vellum' && p.group === 'nordline-super-admin') || (c.id === 'group' && c.value === 'nordline-super-admin' && p.where === 'vellum')),
       resolve: (frames) => ((frames[frames.length - 1].state as RightsState).answer === 'yes' ? 'yes' : 'no'),
-      why: bi('RoleBinding тенанта `vellum` перечисляет группы `vellum` и `tenant-root`, но не группы его детей. На эталонной платформе суперадминистратор клиента получил «нет» на всё в тенанте родителя и в соседнем.', 'The RoleBindings of the `vellum` tenant list the groups of `vellum` and `tenant-root`, not those of its children. On the reference platform the customer’s super-admin got “no” for everything in the parent’s tenant and in the sibling’s.'),
+      why: bi('RoleBinding тенанта `vellum` перечисляет группы `vellum` и `tenant-root`, но не группы его дочерних тенантов. На платформе Cozystack 1.8.0 API-сервер отказал суперадминистратору клиента во всех действиях и в тенанте родителя, и в соседнем тенанте.', 'The RoleBindings of the `vellum` tenant list the groups of `vellum` and `tenant-root`, not those of its child tenants. On Cozystack 1.8.0 the API server refused the customer’s super-admin every action both in the parent’s tenant and in the sibling’s.'),
     },
     {
       id: 'console-use',
@@ -248,14 +251,14 @@ export const treeRightsScene: Scene<RightsState> = {
     },
   ],
   cards: {
-    root: { title: 'tenant-root', what: bi('Корень дерева. Его группы `tenant-root-*` перечислены в RoleBinding каждого тенанта платформы, поэтому администраторы платформы видят всё.', 'The root of the tree. Its groups `tenant-root-*` are listed in the RoleBindings of every tenant of the platform, so platform administrators see everything.'), who: bi('Ставит пакет `cozystack-basics` при установке платформы.', 'The package `cozystack-basics` creates it when the platform is installed.'), see: 'kubectl get rolebindings -n tenant-root' },
-    vellum: tenantCard('vellum', bi('Тенант компании «Веллум». Его группы действуют во всех тенантах под ним: в командах и у клиента Nordline.', 'The tenant of the company Vellum. Its groups hold in every tenant under it: in the teams and at the customer Nordline.'), bi('Создал администратор платформы в `tenant-root`, а группы создаёт чарт тенанта.', 'The platform administrator created it in `tenant-root`, and the tenant chart creates the groups.')),
-    orders: tenantCard('orders', bi('Тенант команды «Заказы». Группы Nordline и «Аналитики» здесь не действуют, потому что это соседний тенант.', 'The Orders team’s tenant. The groups of Nordline and Analytics do not hold here, because it is a sibling tenant.'), bi('Создал суперадминистратор `vellum`.', 'A super-admin of `vellum` created it.')),
-    analytics: tenantCard('analytics', bi('Тенант команды «Аналитика». Руководителю нужен уровень `view`, аналитику `use`, инженеру `admin`.', 'The Analytics team’s tenant. The lead needs the `view` level, the analyst `use`, the engineer `admin`.'), bi('Создал суперадминистратор `vellum`.', 'A super-admin of `vellum` created it.')),
-    nordline: tenantCard('nordline', bi('Тенант клиента Nordline. Группа `tenant-vellum-nordline-admin` действует здесь и в `dev`, поэтому подрядчику, которому нужен только `dev`, её не дают.', 'The tenant of the customer Nordline. The group `tenant-vellum-nordline-admin` holds here and in `dev`, so a contractor who needs only `dev` does not get it.'), bi('Создала платформенная команда «Веллума».', 'Vellum’s platform team created it.')),
-    dev: tenantCard('dev', bi('Дочерний тенант Nordline. Его группы действуют только в нём, а группы Nordline и `vellum` действуют здесь тоже.', 'Nordline’s child tenant. Its groups hold only in it, while the groups of Nordline and `vellum` hold here too.'), bi('Создал администратор Nordline с уровнем `super-admin`.', 'Nordline’s administrator with the `super-admin` level created it.')),
-    group: { title: bi('Группа Keycloak', 'Keycloak group'), what: bi('Группа realm `cozy`, в которую кладут человека. Её имя — пространство имён тенанта и уровень, и в токене она приходит в поле `groups`.', 'A group of the `cozy` realm that a person is put into. Its name is the tenant’s namespace and the level, and in the token it arrives in the `groups` claim.'), who: bi('Создаёт чарт тенанта объектом KeycloakRealmGroup, а человека в неё кладут в Keycloak.', 'The tenant chart creates it as a KeycloakRealmGroup, and a person is put into it in Keycloak.'), see: 'kubectl get keycloakrealmgroups -n tenant-vellum-nordline' },
-    answer: { title: bi('Ответ API-сервера', 'The API server’s answer'), what: bi('То, что API-сервер ответил бы на этот запрос по настоящему RBAC. Терминал под схемой показывает команду, которая задаёт тот же вопрос.', 'What the API server would answer to this request by the real RBAC. The terminal under the diagram shows the command that asks the same question.'), who: bi('Решает API-сервер по RoleBinding тенанта и ClusterRole уровня.', 'The API server decides by the tenant’s RoleBinding and the level’s ClusterRole.'), see: 'kubectl auth can-i --list -n tenant-vellum-nordline-dev --as=u@example.org --as-group=tenant-vellum-nordline-dev-admin' },
+    root: { title: 'tenant-root', what: bi('Это корень дерева: его группы `tenant-root-*` перечислены в RoleBinding каждого тенанта платформы, поэтому администраторы кластера видят всё.', 'The root of the tree. Its groups `tenant-root-*` are listed in the RoleBindings of every tenant of the platform, so cluster administrators see everything.'), who: bi('Корневой тенант создаёт пакет `cozystack-basics` при установке платформы.', 'The package `cozystack-basics` creates it when the platform is installed.'), see: 'kubectl get rolebindings -n tenant-root' },
+    vellum: tenantCard('vellum', bi('Это тенант компании «Веллум», и его группы действуют во всех тенантах ниже него: в командах и у клиента Nordline.', 'The tenant of the company Vellum. Its groups hold in every tenant under it: in the teams and at the customer Nordline.'), bi('Этот тенант создал администратор кластера в `tenant-root`, а группы создаёт чарт тенанта.', 'The cluster administrator created it in `tenant-root`, and the tenant chart creates the groups.')),
+    orders: tenantCard('orders', bi('Это тенант команды «Заказы». Группы Nordline и «Аналитики» здесь не действуют, потому что это соседний для них тенант.', 'The Orders team’s tenant. The groups of Nordline and Analytics do not hold here, because it is a sibling tenant.'), bi('Этот тенант создал суперадминистратор `vellum`.', 'A super-admin of `vellum` created it.')),
+    analytics: tenantCard('analytics', bi('Это тенант команды «Аналитика», в котором руководителю нужен уровень `view`, аналитику `use`, а инженеру `admin`.', 'The Analytics team’s tenant. The lead needs the `view` level, the analyst `use`, the engineer `admin`.'), bi('Этот тенант создал суперадминистратор `vellum`.', 'A super-admin of `vellum` created it.')),
+    nordline: tenantCard('nordline', bi('Это тенант клиента Nordline. Группа `tenant-vellum-nordline-admin` действует здесь и в `dev`, поэтому подрядчику, которому нужен только `dev`, её не дают.', 'The tenant of the customer Nordline. The group `tenant-vellum-nordline-admin` holds here and in `dev`, so a contractor who needs only `dev` does not get it.'), bi('Этот тенант создала платформенная команда «Веллума».', 'Vellum’s platform team created it.')),
+    dev: tenantCard('dev', bi('Это дочерний тенант Nordline. Его собственные группы действуют только в нём, а группы Nordline и `vellum` действуют здесь тоже.', 'Nordline’s child tenant. Its groups hold only in it, while the groups of Nordline and `vellum` hold here too.'), bi('Этот тенант создал администратор Nordline с уровнем `super-admin`.', 'Nordline’s administrator with the `super-admin` level created it.')),
+    group: { title: bi('Группа Keycloak', 'Keycloak group'), what: bi('Это группа realm `cozy`, в которую добавляют человека. Её имя — пространство имён тенанта и уровень, и в токене она приходит в поле `groups`.', 'A group of the `cozy` realm that a person is put into. Its name is the tenant’s namespace and the level, and in the token it arrives in the `groups` claim.'), who: bi('Группу создаёт чарт тенанта объектом KeycloakRealmGroup, а человека в неё добавляют в Keycloak.', 'The tenant chart creates it as a KeycloakRealmGroup, and a person is put into it in Keycloak.'), see: 'kubectl get keycloakrealmgroups -n tenant-vellum-nordline' },
+    answer: { title: bi('Ответ API-сервера', 'The API server’s answer'), what: bi('Здесь показано, что API-сервер ответил бы на этот запрос по настоящему RBAC. Терминал под схемой показывает команду, которая задаёт тот же вопрос.', 'What the API server would answer to this request by the real RBAC. The terminal under the diagram shows the command that asks the same question.'), who: bi('Решает API-сервер по RoleBinding тенанта и ClusterRole уровня.', 'The API server decides by the tenant’s RoleBinding and the level’s ClusterRole.'), see: 'kubectl auth can-i --list -n tenant-vellum-nordline-dev --as=u@example.org --as-group=tenant-vellum-nordline-dev-admin' },
   },
   size: () => ({ w: 1000, h: 370 }),
   scrollOnPhone: true,
@@ -274,7 +277,7 @@ export const treeRightsScene: Scene<RightsState> = {
     if (c.kind === 'break') { const i = frames.findIndex((x) => x.stop); return i >= 0 ? i : frames.length - 1; }
     return frames.length - 1;
   },
-  done: bi('Выберите другую группу и спросите о соседнем тенанте или о родителе, а в разделе «Сломать» положите подрядчика не в ту группу.', 'Pick another group and ask about a sibling tenant or the parent, and under “Break it” put the contractor into the wrong group.'),
+  done: bi('Выберите другую группу и спросите о соседнем тенанте или о родителе, а в разделе «Сломать» включите поломку, при которой подрядчика добавляют не в ту группу.', 'Pick another group and ask about a sibling tenant or the parent, and under “Break it” put the contractor into the wrong group.'),
   doneFor(frames) {
     const s = frames[frames.length - 1].state;
     if (s.answer === 'no') return { ok: false, text: bi('API-сервер ответил «нет». Посмотрите, где действует группа и какой уровень нужен для этого действия.', 'The API server answered “no”. See where the group holds and which level this action needs.') };
@@ -283,8 +286,8 @@ export const treeRightsScene: Scene<RightsState> = {
   delta(_prev, next) {
     const s = next[next.length - 1].state;
     return s.answer === 'yes'
-      ? bi(`Теперь ответ «да»: группа действует в ${NS[s.where]} с нужным уровнем.`, `Now the answer is “yes”: the group holds in ${NS[s.where]} with the level needed.`)
-      : bi(`Теперь ответ «нет» для ${NS[s.where]}.`, `Now the answer is “no” for ${NS[s.where]}.`);
+      ? bi(`Теперь API-сервер отвечает «да»: группа действует в ${NS[s.where]} с нужным уровнем.`, `Now the answer is “yes”: the group holds in ${NS[s.where]} with the level needed.`)
+      : bi(`Теперь API-сервер отвечает «нет» для ${NS[s.where]}.`, `Now the answer is “no” for ${NS[s.where]}.`);
   },
 };
 

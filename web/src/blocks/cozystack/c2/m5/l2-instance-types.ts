@@ -23,7 +23,7 @@ export const TYPES_QUIZ: QuizItem[] = [
     bi('Nordline заказал машину с `instanceType: u1.medium` и Postgres с `resourcesPreset: u1.medium`. Сколько процессоров получит каждый?', 'Nordline ordered a machine with `instanceType: u1.medium` and a Postgres with `resourcesPreset: u1.medium`. How many CPUs does each get?'),
     options(
       [bi('Машина 1\u00a0процессор и 4\u00a0ГиБ, Postgres 2\u00a0процессора и 8\u00a0ГиБ', 'The machine 1 CPU and 4\u00a0GiB, the Postgres 2 CPUs and 8\u00a0GiB'), bi('Имена совпадают, но тип экземпляра KubeVirt и пресет `cozy-lib` берутся из разных справочников. Поэтому размер проверяют в том справочнике, к которому относится поле.', 'The names match, but these are different tables: a KubeVirt instance type and a `cozy-lib` preset. So the size is checked in the table the field belongs to.')],
-      [bi('И машина, и Postgres получат по 2\u00a0процессора и 8\u00a0ГиБ', 'Both the machine and the Postgres get 2 CPUs and 8\u00a0GiB'), bi('Так размечен пресет приложений. Тип экземпляра машины `u1.medium` на эталонной платформе дал 1\u00a0процессор и 4\u00a0ГиБ.', 'That is the application preset. The machine instance type `u1.medium` gave 1 CPU and 4\u00a0GiB on the reference platform.')],
+      [bi('И машина, и Postgres получат по 2\u00a0процессора и 8\u00a0ГиБ', 'Both the machine and the Postgres get 2 CPUs and 8\u00a0GiB'), bi('Так размечен пресет приложений. Тип экземпляра машины `u1.medium` на платформе Cozystack 1.8.0 дал 1\u00a0процессор и 4\u00a0ГиБ.', 'That is the application preset. The machine instance type `u1.medium` gave 1 CPU and 4\u00a0GiB on Cozystack 1.8.0.')],
       [bi('И машина, и Postgres получат по 1\u00a0процессору и 4\u00a0ГиБ', 'Both the machine and the Postgres get 1 CPU and 4\u00a0GiB'), bi('Так размечен тип экземпляра KubeVirt, а пресет приложений с тем же именем вдвое больше.', 'That is the KubeVirt instance type, while the application preset of the same name is twice as large.')],
     ),
     ['cozy.instance-type', 'cozy.resources-preset'],
@@ -33,7 +33,7 @@ export const TYPES_QUIZ: QuizItem[] = [
     bi('Клиент заказал машину с `instanceType: u1.huge`, которого на платформе нет. Что он увидит?', 'A customer ordered a machine with `instanceType: u1.huge`, which the platform does not have. What do they see?'),
     options(
       [bi('Заказ принят, а HelmRelease машины завершился ошибкой «Specified instanceType does not exist in the cluster»', 'The order is accepted, while the machine’s HelmRelease fails with “Specified instanceType does not exist in the cluster”'), bi('cozystack-api типы экземпляров не проверяет. Проверка стоит в чарте `vm-instance`, поэтому отказ виден в HelmRelease и в `READY False` приложения.', 'cozystack-api does not check instance types. The check is in the `vm-instance` chart, so the refusal shows in the HelmRelease and in the application’s `READY False`.')],
-      [bi('Ошибку от cozystack-api о неизвестном типе сразу при `kubectl apply`, и заказ не примут', 'An error from cozystack-api about an unknown type right at `kubectl apply`, and the order is refused'), bi('API принял заказ на эталонной платформе, и ошибка появилась в HelmRelease через минуту.', 'The API accepted the order on the reference platform, and the error appeared in the HelmRelease a minute later.')],
+      [bi('Ошибку от cozystack-api о неизвестном типе сразу при `kubectl apply`, и заказ не примут', 'An error from cozystack-api about an unknown type right at `kubectl apply`, and the order is refused'), bi('На платформе Cozystack 1.8.0 API принял заказ, и ошибка появилась в HelmRelease через минуту.', 'The API accepted the order on Cozystack 1.8.0, and the error appeared in the HelmRelease a minute later.')],
       [bi('Машину с ближайшим похожим типом, который платформа подберёт вместо `u1.huge`', 'A machine of the nearest similar type, which the platform picks instead of `u1.huge`'), bi('Платформа не подбирает тип за клиента.', 'The platform does not pick a type for the customer.')],
     ),
     ['cozy.cluster-instancetype'],
@@ -42,7 +42,7 @@ export const TYPES_QUIZ: QuizItem[] = [
     'cozy.q.c2-types-partial',
     bi('Клиент оставил тип по умолчанию и дописал в заказ машины только `resources: {memory: 2Gi}`. Что ответит платформа?', 'A customer kept the default type and added only `resources: {memory: 2Gi}` to a machine order. What does the platform answer?'),
     options(
-      [bi('HelmRelease откажет и назовёт, что `resources.cpu` и `resources.sockets` не заданы', 'The HelmRelease refuses and names that `resources.cpu` and `resources.sockets` are not set'), bi('KubeVirt не принимает машину, у которой есть и тип, и явный размер, поэтому чарт отказывает сразу. Размер по `resources` задают целыми `cpu` и `sockets` вместе с `memory` и пустым `instanceType`.', 'KubeVirt does not accept a machine that has both a type and an explicit size, so the chart refuses at once. A size by `resources` is given with whole `cpu` and `sockets` together with `memory` and an empty `instanceType`.')],
+      [bi('Чарт откажет, и HelmRelease назовёт незаданные поля `resources.cpu` и `resources.sockets`', 'The chart refuses, and the HelmRelease names that `resources.cpu` and `resources.sockets` are not set'), bi('KubeVirt не принимает машину, у которой есть и тип, и явный размер, поэтому чарт отказывает сразу. Размер по `resources` задают целыми `cpu` и `sockets` вместе с `memory` и пустым `instanceType`.', 'KubeVirt does not accept a machine that has both a type and an explicit size, so the chart refuses at once. A size by `resources` is given with whole `cpu` and `sockets` together with `memory` and an empty `instanceType`.')],
       [bi('Машина получит тип `u1.medium`, но с 2\u00a0ГиБ памяти вместо положенных по типу', 'The machine gets the type `u1.medium`, but with 2\u00a0GiB of memory instead of the type’s'), bi('Смешать тип и часть размера нельзя, и чарт это проверяет.', 'A type and part of a size cannot be mixed, and the chart checks this.')],
       [bi('Поле `resources` будет пропущено без ошибки, и машина получит размер типа', 'The field `resources` is skipped without an error, and the machine gets the type’s size'), bi('Чарт не пропускает частичный размер, а отказывает длинным сообщением, которое называет недостающие поля.', 'The chart does not skip a partial size: it refuses with a long message that names the missing fields.')],
     ),
@@ -105,8 +105,8 @@ export const instanceTypes: Lesson = {
   block: BLOCK,
   title: bi('Типы экземпляров машин и пресеты приложений', 'Machine instance types and application presets'),
   summary: bi(
-    'Размер машины задаёт тип экземпляра KubeVirt, а размер приложения — пресет `cozy-lib`, и одинаковые имена в них значат разное. Свой тип оператор добавляет объектом VirtualMachineClusterInstancetype, несуществующий тип и частичный размер отказывают в HelmRelease машины, а полный размер задают через `resources` с пустым типом.',
-    'A machine’s size is set by a KubeVirt instance type and an application’s size by a `cozy-lib` preset, and the same names mean different things in them. The operator adds a type of their own as a VirtualMachineClusterInstancetype object, an unknown type and a partial size fail in the machine’s HelmRelease, and a full size is given through `resources` with an empty type.',
+    'Размер машины задаёт тип экземпляра KubeVirt, а размер приложения — пресет `cozy-lib`, и одинаковые имена в них значат разное. Свой тип оператор платформы добавляет объектом VirtualMachineClusterInstancetype. Заказ с несуществующим типом или с частичным размером чарт `vm-instance` отклоняет, и ошибка видна в HelmRelease машины, а полный размер задают через `resources` с пустым типом.',
+    'A machine’s size is set by a KubeVirt instance type and an application’s size by a `cozy-lib` preset, and the same names mean different things in them. The platform operator adds a type of their own as a VirtualMachineClusterInstancetype object, an unknown type and a partial size fail in the machine’s HelmRelease, and a full size is given through `resources` with an empty type.',
   ),
   introduces: ['cozy.cluster-instancetype'],
   uses: ['cozy.instance-type', 'cozy.resources-preset', 'cozy.vminstance', 'cozy.kubevirt', 'cozy.catalog'],
@@ -117,7 +117,7 @@ export const instanceTypes: Lesson = {
   sections: [
     text(
       'hook',
-      'Nordline переносит на платформу старый сервер с тремя процессорами и 6\u00a0ГиБ памяти и не находит такого размера в списке машин. Заодно клиент спрашивает, почему его Postgres с пресетом `u1.medium` занял вдвое больше, чем машина `u1.medium`. Оба вопроса о справочниках размеров, которые ведёт платформенная команда.',
+      'Nordline переносит на платформу старый сервер с тремя процессорами и 6\u00a0ГиБ памяти и не находит такого размера в списке машин. Заодно клиент спрашивает, почему его Postgres с пресетом `u1.medium` занял вдвое больше, чем машина `u1.medium`. Оба вопроса касаются справочников размеров, которые ведёт платформенная команда.',
       'Nordline is moving an old server with three CPUs and 6\u00a0GiB of memory to the platform and does not find such a size in the machine list. The customer also asks why its Postgres with the preset `u1.medium` took twice as much as a `u1.medium` machine. Both questions are about the size tables the platform team keeps.',
       'hook',
     ),
@@ -130,8 +130,8 @@ export const instanceTypes: Lesson = {
     quiz('check-tables', 'cozy.q.c2-types-u1'),
     text(
       'own',
-      'Размер, которого нет в списке, оператор добавляет сам [[cozy.cluster-instancetype|типом экземпляра кластера]], объектом VirtualMachineClusterInstancetype. Тип уровня кластера виден во всех тенантах, и машина с ним сразу получает ссылку на него в `status.instancetypeRef`. На эталонной платформе тип `x1.medium` на 3\u00a0процессора и 6\u00a0ГиБ заработал без перезапуска чего-либо:',
-      'A size missing from the list the operator adds themselves as a [[cozy.cluster-instancetype|cluster instance type]], a VirtualMachineClusterInstancetype object. A cluster-wide type is visible in every tenant, and a machine with it gets a reference to it in `status.instancetypeRef` at once. On the reference platform the type `x1.medium` of 3\u00a0CPUs and 6\u00a0GiB worked without restarting anything:',
+      'Размер, которого нет в списке, оператор платформы добавляет сам [[cozy.cluster-instancetype|типом экземпляра кластера]], объектом VirtualMachineClusterInstancetype. Тип уровня кластера виден во всех тенантах, и машина с ним сразу получает ссылку на него в `status.instancetypeRef`. На платформе Cozystack 1.8.0 тип `x1.medium` на 3\u00a0процессора и 6\u00a0ГиБ заработал сразу, и ничего перезапускать не пришлось:',
+      'A size missing from the list the platform operator adds themselves as a [[cozy.cluster-instancetype|cluster instance type]], a VirtualMachineClusterInstancetype object. A cluster-wide type is visible in every tenant, and a machine with it gets a reference to it in `status.instancetypeRef` at once. On Cozystack 1.8.0 the type `x1.medium` of 3\u00a0CPUs and 6\u00a0GiB worked without restarting anything:',
     ),
     figure('own-out', OWN),
     text(
@@ -142,8 +142,8 @@ export const instanceTypes: Lesson = {
     figure('refusals-out', REFUSALS),
     quiz('check-refusals', 'cozy.q.c2-types-unknown', 'cozy.q.c2-types-partial'),
     summary(
-      'Машины меряют типами экземпляров KubeVirt, а приложения пресетами `cozy-lib`, и одно имя `u1.medium` значит в них 1 и 2\u00a0процессора. Свой размер оператор добавляет объектом VirtualMachineClusterInstancetype, и машина использует его сразу. Несуществующий тип и частичный блок `resources` рядом с типом отклоняет чарт `vm-instance` в HelmRelease машины, а полный размер задают через `resources` с целыми `cpu`, `sockets`, `memory` и пустым `instanceType`.',
-      'Machines are measured by KubeVirt instance types and applications by `cozy-lib` presets, and the same name `u1.medium` means 1 and 2\u00a0CPUs in them. The operator adds a size of their own as a VirtualMachineClusterInstancetype object, and a machine uses it at once. An unknown type and a partial `resources` block next to a type are rejected by the `vm-instance` chart in the machine’s HelmRelease, and a full size is given through `resources` with whole `cpu`, `sockets`, `memory` and an empty `instanceType`.',
+      'Размер машин задают типами экземпляров KubeVirt, а размер приложений — пресетами `cozy-lib`, и одно и то же имя `u1.medium` означает в справочнике машин 1\u00a0процессор, а в справочнике приложений 2\u00a0процессора. Свой размер оператор платформы добавляет объектом VirtualMachineClusterInstancetype, и машина использует его сразу. Несуществующий тип и частичный блок `resources` рядом с типом отклоняет чарт `vm-instance` в HelmRelease машины, а полный размер задают через `resources` с целыми `cpu`, `sockets`, `memory` и пустым `instanceType`.',
+      'Machines are measured by KubeVirt instance types and applications by `cozy-lib` presets, and the same name `u1.medium` means 1 and 2\u00a0CPUs in them. The platform operator adds a size of their own as a VirtualMachineClusterInstancetype object, and a machine uses it at once. An unknown type and a partial `resources` block next to a type are rejected by the `vm-instance` chart in the machine’s HelmRelease, and a full size is given through `resources` with whole `cpu`, `sockets`, `memory` and an empty `instanceType`.',
     ),
   ],
 };
