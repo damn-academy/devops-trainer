@@ -89,7 +89,7 @@ const cond = (o: Record<string, any> | undefined, type: string) => (o?.status?.c
 
 /** Waits until an application of apps.cozystack.io is Ready. */
 export async function untilAppReady(p: LabSetup, plural: string, name: string, ns: string, timeoutMs?: number): Promise<void> {
-  await p.until(t(bi(`приложение ${name} становится готовым`, `application ${name} is getting ready`)), async () => cond(await getJson(p, `${plural}.apps.cozystack.io`, '-n', ns, name), 'Ready') === 'True', timeoutMs);
+  await p.until(t(bi(`приложение ${name} становится готовым`, `waiting for application ${name} to become Ready`)), async () => cond(await getJson(p, `${plural}.apps.cozystack.io`, '-n', ns, name), 'Ready') === 'True', timeoutMs);
 }
 
 /** Creates a manifest as the platform administrator unless its object exists. */

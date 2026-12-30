@@ -52,7 +52,7 @@ const cond = (o: Record<string, any> | undefined, type: string) => (o?.status?.c
 
 /** Waits until an application of apps.cozystack.io is Ready and WorkloadsReady. */
 export async function untilReady(p: LabSetup, plural: string, name: string, ns = 'tenant-academy', timeoutMs?: number): Promise<void> {
-  await p.until(t(bi(`приложение ${name} становится готовым`, `application ${name} is getting ready`)), async () => {
+  await p.until(t(bi(`приложение ${name} становится готовым`, `waiting for application ${name} to become Ready`)), async () => {
     const a = await getJson(p, `${plural}.apps.cozystack.io`, '-n', ns, name);
     return cond(a, 'Ready') === 'True' && cond(a, 'WorkloadsReady') === 'True';
   }, timeoutMs);
