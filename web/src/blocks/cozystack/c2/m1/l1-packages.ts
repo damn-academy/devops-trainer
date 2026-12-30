@@ -51,6 +51,18 @@ export const PACKAGES_QUIZ: QuizItem[] = [
     ),
     ['cozy.platform-package', 'cozy.package'],
   ),
+  // A question between prose sections, so three of them do not run in a row (review round 29.12.2026, v02-06 МЕТ-6/1).
+  mcq(
+    'cozy.q.c2-pkg-generated',
+    bi('В списке пакетов у `cert-manager` в столбце STATUS написано «generated 3 helmrelease(s)». Что значит это число?', 'In the list of packages, the STATUS column of `cert-manager` says “generated 3 helmrelease(s)”. What does that number mean?'),
+    options(
+      [bi('Столько HelmRelease оператор пакетов создал по этому пакету', 'How many HelmReleases the package operator created from this package'), bi('Оператор пакетов создаёт по HelmRelease на каждый компонент выбранного варианта, и в варианте `cert-manager` их три.', 'The package operator creates one HelmRelease for each component of the chosen variant, and the variant of `cert-manager` has three.')],
+      [bi('Столько вариантов описано в источнике `cert-manager`', 'How many variants the source of `cert-manager` describes'), bi('Варианты видны в списке источников, а у пакета выбран один вариант.', 'The variants show in the list of sources, while a package has one variant picked.')],
+      [bi('Столько раз пакет устанавливали с начала работы платформы', 'How many times the package was installed since the platform started'), bi('Столбец говорит о созданных объектах, а не об истории установок.', 'The column speaks of the objects created, not of the history of installs.')],
+      [bi('Столько подов `cert-manager` сейчас работает на платформе', 'How many `cert-manager` pods run on the platform now'), bi('Поды создают чарты этих HelmRelease, а оператор пакетов считает только HelmRelease.', 'The pods are created by the charts of those HelmReleases, while the package operator counts only HelmReleases.')],
+    ),
+    ['cozy.package', 'cozy.package-source'],
+  ),
 ];
 
 /** transcripts/01-platform-overview.txt, cut to the lines the lesson reads. */
@@ -176,6 +188,7 @@ export const packages: Lesson = {
       'В первом списке у источника перечислены его варианты: у `capi-provider-bootstrap-kubeadm` их два, `default` и `kubevirt`. Во втором списке у пакета стоит один вариант, тот, который выбран. Столбец STATUS пишет оператор пакетов `cozystack-operator`, и в строке «generated 3 helmrelease(s)» сказано, сколько HelmRelease он создал по пакету: у `cert-manager` их три, потому что в его варианте три компонента. Как пакет превращается в HelmRelease, разбирает следующий урок.',
       'In the first list a source shows its variants: `capi-provider-bootstrap-kubeadm` has two, `default` and `kubevirt`. In the second list a package shows one variant, the one that was picked. The STATUS column is written by the package operator `cozystack-operator`, and the line “generated 3 helmrelease(s)” says how many HelmReleases it created from the package: `cert-manager` has three, because its variant has three components. The next lesson shows how a package becomes HelmReleases.',
     ),
+    quiz('check-generated', 'cozy.q.c2-pkg-generated'),
     text(
       'variant',
       'Вариант — это готовый набор компонентов и зависимостей внутри одного источника. Посмотрим на источник движка Cozystack; движком называют `cozystack-api`, `cozystack-controller`, CRD видов приложений и консоль. В варианте `default` движок ждёт сеть и cert-manager, а вариант `oidc` вдобавок ждёт пакеты Keycloak и ставит ещё один компонент, `keycloak-configure`, который заводит в Keycloak всё нужное консоли. Ниже источник движка показан по файлу `packages/core/platform/sources/cozystack-engine.yaml` из исходников Cozystack 1.8.0, сокращённому до варианта `default` и добавок варианта `oidc`:',

@@ -42,6 +42,18 @@ export const KUBECONFIG_QUIZ: QuizItem[] = [
     ),
     ['cozy.keycloak-realm', 'cozy.tenant-kubernetes'],
   ),
+  // A question between prose sections, so three of them do not run in a row (review round 29.12.2026, v02-06 МЕТ-6/1).
+  mcq(
+    'cozy.q.c2-kc-same-file',
+    bi('Инженер с уровнем `use` и инженер с уровнем `admin` одного тенанта скачали из tenantsecrets файл `kubeconfig-tenant-…`. Чем различаются их файлы?', 'An engineer with the `use` level and an engineer with the `admin` level in one tenant downloaded the file `kubeconfig-tenant-…` from tenantsecrets. How do their files differ?'),
+    options(
+      [bi('Ничем, а права каждому даёт группа в токене, который выдаёт Keycloak при входе', 'In nothing, and each one’s permissions come from the group in the token that Keycloak issues at sign-in'), bi('Файл один на тенант и пароля не содержит: токен с группами человека получает команда `kubectl oidc-login get-token`.', 'There is one file per tenant, with no password in it: the token with the person’s groups is fetched by `kubectl oidc-login get-token`.')],
+      [bi('В файле инженера `admin` записан токен с большими правами', 'The `admin` engineer’s file holds a token with more permissions'), bi('В файле нет ни пароля, ни токена, токен получают при каждом входе.', 'The file holds neither a password nor a token, and the token is fetched at each sign-in.')],
+      [bi('Инженер `use` такого файла не получит, его выдают с уровня `admin`', 'The `use` engineer gets no such file, it is given from `admin` upwards'), bi('Tenantsecrets читает уровень `use` и выше, поэтому файл есть у обоих.', 'Tenantsecrets is read from the `use` level upwards, so both have the file.')],
+      [bi('Файлы ведут на разные API-серверы для разных уровней', 'The files lead to different API servers for different levels'), bi('Файл ведёт на API-сервер платформы, один для всех уровней, а уровни различает RBAC по группам из токена.', 'The file leads to the platform’s API server, the same for all levels, and RBAC tells the levels apart by the groups in the token.')],
+    ),
+    ['cozy.tenant-kubeconfig', 'cozy.tenantsecrets'],
+  ),
 ];
 
 /** workshop-2026-12-23/13-access-checks.txt, cut: what a tenant admin may not create. */
@@ -79,6 +91,7 @@ export const kubeconfigs: Lesson = {
       'Людям подходит [kubeconfig тенанта](' + c1Link('sign-in') + ') `kubeconfig-tenant-<путь>` из tenantsecrets. Чарт `info` создаёт его в каждом тенанте, и пароля в нём нет: пользователь описан командой `kubectl oidc-login get-token`, которая открывает вход в realm `cozy` через клиент `kubernetes` и получает токен с группами человека. Файл одинаков для всех сотрудников тенанта, а права у каждого свои, потому что их определяет группа в токене. На платформе без Keycloak этот файл тоже лежит в тенанте, но ведёт на адрес `keycloak.<домен>`, которого нет, поэтому по его наличию нельзя судить, включён ли Keycloak. Читать tenantsecrets может уровень `use` и выше.',
       'People get the [tenant kubeconfig](' + c1Link('sign-in') + ') `kubeconfig-tenant-<path>` from tenantsecrets. The `info` chart puts it into every tenant, and it holds no password: the user is described by the command `kubectl oidc-login get-token`, which opens a login to the `cozy` realm through the client `kubernetes` and gets a token with the person’s groups. The file is the same for all of the tenant’s staff, while each has their own permissions, because the group in the token decides them. On a platform without Keycloak this file lies in the tenant too, but it points at the address `keycloak.<domain>`, which does not exist, so its presence does not tell you whether Keycloak is on. The `use` level and above may read tenantsecrets.',
     ),
+    quiz('check-same-file', 'cozy.q.c2-kc-same-file'),
     text(
       'programs',
       'Программа не может войти в Keycloak через браузер, поэтому ей нужен токен. У каждого тенанта есть [[cozy.tenant-service-account|сервисная учётная запись]] `tenant-<путь>` с уровнем `super-admin` в тенанте и во всех потомках, но секрет с её токеном чарт `info` создаёт только на платформе без Keycloak. Даже там конвейеру такие права велики. Поэтому платформенная команда заводит конвейеру свою учётную запись, привязывает её к роли нужного уровня, обычно `cozy:tenant:admin`, и передаёт её kubeconfig прямо в хранилище секретов конвейера. Через tenantsecrets такой файл не отдают: их читает каждый с уровнем `use`, и любой такой сотрудник получил бы токен уровня `admin`. Токен из Secret типа `kubernetes.io/service-account-token` не истекает, поэтому его меняют по графику и сразу, как только кто-то, кто его видел, уходит из команды. Сама команда клиента завести себе такую учётную запись не может:',

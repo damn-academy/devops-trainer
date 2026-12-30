@@ -89,6 +89,18 @@ export const MAINTENANCE_QUIZ: QuizItem[] = [
     ),
     ['cozy.eviction-strategy', 'cozy.storage-class-local-replicated'],
   ),
+  // A question between prose sections, so three of them do not run in a row (review round 29.12.2026, v02-06 МЕТ-6/1).
+  mcq(
+    'cozy.q.c2-maint-cordon',
+    bi('Оператор платформы выполнил `kubectl cordon srv2`. Что стало с машинами клиентов на этом узле?', 'The platform operator ran `kubectl cordon srv2`. What happened to the customers’ machines on that node?'),
+    options(
+      [bi('Они работают на месте, а новые поды на узел больше не встают', 'They run where they were, and new pods no longer land on the node'), bi('`kubectl cordon` только закрывает узел для новых подов, а уводит с него нагрузку `kubectl drain`.', '`kubectl cordon` only closes the node to new pods, while `kubectl drain` moves the load off it.')],
+      [bi('Они переехали на другие узлы живой миграцией', 'They moved to other nodes by live migration'), bi('Перенос начинается, когда под virt-launcher вытесняют при `drain`, а `cordon` ничего не вытесняет.', 'A move starts when the virt-launcher pod is evicted during `drain`, and `cordon` evicts nothing.')],
+      [bi('Они остановились, а поды DaemonSet остались на узле', 'They stopped, while the DaemonSet pods stayed on the node'), bi('Так выглядит вытеснение без переноса машин, а `cordon` подов не трогает.', 'That is what an eviction without moving machines looks like, while `cordon` does not touch pods.')],
+      [bi('С узла ушли все поды, кроме подов DaemonSet', 'Every pod except the DaemonSet pods left the node'), bi('Это делает `kubectl drain`, которому `cordon` только предшествует.', 'That is what `kubectl drain` does, and `cordon` only comes before it.')],
+    ),
+    ['k8s.drain', 'cozy.virt-launcher'],
+  ),
 ];
 
 /** stand-luks-2026-12-24/05: the drain, with the repeated refusals left out (…). */
@@ -156,6 +168,7 @@ export const nodeMaintenance: Lesson = {
       'Освобождение узла начинают командой `kubectl cordon`, которая закрывает узел для новых подов. Затем [[k8s.drain|`kubectl drain`]] вытесняет с узла поды, кроме подов DaemonSet, и сам закрывает узел для новых подов, если этого ещё не сделали. Поды под управлением контроллеров обычно вытесняются легко, потому что контроллеры создают замену на других узлах; исключения, о которых речь пойдёт ниже, — бюджеты PodDisruptionBudget и тома, привязанные к узлу. В поде virt-launcher работает машина, поэтому от того, как этот под вытеснят, зависит судьба машины.',
       'Freeing a node starts with `kubectl cordon`, which cordons the node so that no new pods land on it. Then [[k8s.drain|`kubectl drain`]] evicts the pods from the node, except DaemonSet pods, and cordons the node itself if that has not been done. Pods managed by controllers usually leave easily, since their controllers create replacements on other nodes; the exceptions, covered below, are PodDisruptionBudgets and volumes pinned to the node. A virt-launcher pod holds a running machine, and the machine’s fate depends on how its eviction goes.',
     ),
+    quiz('check-cordon', 'cozy.q.c2-maint-cordon'),
     text(
       'strategy',
       'Что делать с машиной при вытеснении, говорит [[cozy.eviction-strategy|стратегия вытеснения]], и машинам приложения VMInstance платформа задаёт `LiveMigrateIfPossible`. Машина, которая может переехать, переезжает живой миграцией, а машина, которая не может, вытесняется, чтобы не задерживать освобождение узла. Запрос на вытеснение пода virt-launcher перехватывает admission webhook `virt-launcher-eviction-interceptor.kubevirt.io`, который дальше мы будем называть [[cozy.eviction-interceptor|проверкой вытеснения]]. Для переносимой машины проверка отказывает в вытеснении, а вместо него отмечает машину и заказывает её перенос, поэтому `kubectl drain` печатает отказ за отказом, пока перенос не завершится. На платформе Cozystack 1.8.0 машине `web` не хватило квоты, и drain завершился по истечении времени ожидания:',

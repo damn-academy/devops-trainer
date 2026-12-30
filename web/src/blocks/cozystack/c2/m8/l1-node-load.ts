@@ -60,6 +60,18 @@ export const NODE_LOAD_QUIZ: QuizItem[] = [
     ),
     ['cozy.migration-headroom'],
   ),
+  // A question between prose sections, so three of them do not run in a row (review round 29.12.2026, v02-06 МЕТ-6/1).
+  mcq(
+    'cozy.q.c2-load-requests',
+    bi('Узел отдаёт подам 16\u00a0процессоров, поды на нём заказали 14, а потребляют 5. Новый под запрашивает 3\u00a0процессора с лимитом 8. Встанет ли он на этот узел?', 'A node gives its pods 16 CPUs, the pods on it requested 14 and use 5. A new pod requests 3 CPUs with a limit of 8. Will it land on this node?'),
+    options(
+      [bi('Не встанет, потому что 14 и 3 вместе больше 16', 'It will not, because 14 and 3 together are more than 16'), bi('Скедулер складывает запросы подов с запросом нового и сравнивает сумму с allocatable узла, а потребление не смотрит.', 'The scheduler adds the pods’ requests to the new one’s request and compares the sum with the node’s allocatable, without looking at usage.')],
+      [bi('Встанет, потому что потребляется всего 5 из 16', 'It will, because only 5 of 16 are used'), bi('Потребление показывают графики, а скедулер решает по запросам.', 'Usage shows on the graphs, while the scheduler decides by requests.')],
+      [bi('Не встанет, потому что лимит 8 больше свободных 2', 'It will not, because the limit of 8 is more than the 2 free'), bi('Вывод верный, а причина нет: лимиты скедулер не учитывает вовсе.', 'The conclusion is right, the reason is not: the scheduler ignores limits altogether.')],
+      [bi('Встанет, если поды узла потребляют меньше своих лимитов', 'It will, if the node’s pods use less than their limits'), bi('Ни лимиты, ни потребление не меняют того, сколько узла уже зарезервировано запросами.', 'Neither limits nor usage change how much of the node the requests already reserve.')],
+    ),
+    ['cozy.node-allocation', 'k8s.scheduler'],
+  ),
 ];
 
 /** packages/core/platform/values.yaml:941–945 of v1.8.0. */
@@ -109,6 +121,7 @@ export const nodeLoad: Lesson = {
       'У каждого контейнера есть запрос и лимит. Лимит — это потолок, выше которого контейнеру не дадут процессора, а при превышении памяти его завершат. Запрос — это доля узла, которую скедулер резервирует за подом. Под встаёт только на узел, где сумма запросов вместе с ним не превышает того, что узел отдаёт подам (allocatable). Лимиты скедулер не учитывает вовсе, и [[cozy.node-allocation|занятость узла по запросам]] — единственное, что решает, поместится ли новый под.',
       'Every container has a request and a limit. The limit is a ceiling above which the container gets no more CPU, and when it exceeds its memory limit it is terminated. The request is the share of the node that the scheduler reserves for the pod. A pod lands only on a node where the sum of requests including it does not exceed what the node gives to pods (allocatable). The scheduler ignores limits completely, and [[cozy.node-allocation|node allocation by requests]] is the only thing that decides whether a new pod fits.',
     ),
+    quiz('check-requests', 'cozy.q.c2-load-requests'),
     text(
       'ratios',
       'Ресурсы приложений и машин клиентов задают лимит, а запрос из него получает платформа. В курсе вы уже встречали [[cozy.allocation-ratio|коэффициент распределения]] в модуле о квотах: квота в 6\u00a0процессоров становится запросом в 600m. Те же коэффициенты лежат в значениях пакета платформы:',

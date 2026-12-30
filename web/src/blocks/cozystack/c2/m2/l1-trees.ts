@@ -43,6 +43,18 @@ export const TREES_QUIZ: QuizItem[] = [
     ),
     ['cozy.access-level', 'cozy.tenant'],
   ),
+  // A question between prose sections, so three of them do not run in a row (review round 29.12.2026, v02-06 МЕТ-6/1).
+  mcq(
+    'cozy.q.c2-tree-cut',
+    bi('«Веллум» продаёт место на платформе клиенту Nordline, у которого есть разработка и тестирование. Как разложить Nordline в дереве?', 'Vellum sells space on its platform to the customer Nordline, which has development and testing. How is Nordline placed in the tree?'),
+    options(
+      [bi('Свой тенант Nordline под `vellum`, а разработку и тестирование клиент заводит в нём сам', 'A tenant of Nordline’s own under `vellum`, in which the customer creates development and testing itself'), bi('Граница доступа и денег клиента проходит по его тенанту, а внутри него администраторы Nordline делят квоту и доступ сами.', 'The boundary of the customer’s access and money runs along its tenant, and inside it Nordline’s administrators share out quota and access themselves.')],
+      [bi('Отдельные тенанты разработки и тестирования Nordline прямо под `vellum`', 'Separate tenants for Nordline’s development and testing directly under `vellum`'), bi('Тогда у клиента нет общего тенанта, и делить квоту между своими окружениями ему пришлось бы через платформенную команду.', 'Then the customer has no tenant of its own above them, and it would have to share quota between its environments through the platform team.')],
+      [bi('Один тенант с командами «Веллума», где Nordline получает свои пространства имён', 'One tenant with Vellum’s teams, in which Nordline gets namespaces of its own'), bi('Граница доступа и квоты проходит по тенанту, поэтому в общем тенанте клиент видел бы приложения «Веллума».', 'The boundary of access and quota runs along a tenant, so in a shared tenant the customer would see Vellum’s applications.')],
+      [bi('Отдельный тенант на каждое приложение Nordline', 'A separate tenant for each application of Nordline'), bi('Тенант режут по границам доступа и денег, а не по приложениям, и такое дерево пришлось бы перерисовывать при каждом заказе.', 'A tenant is cut along the boundaries of access and money, not by application, and such a tree would have to be redrawn at every order.')],
+    ),
+    ['cozy.tenant'],
+  ),
 ];
 
 /** stand-c2-2026-12-24/01, the tree of c2rec; names and hosts replaced with the course's: c2rec → vellum, acme → nordline. */
@@ -92,6 +104,7 @@ export const trees: Lesson = {
       'В [уроке о тенантах](' + c0Link('tenants') + ') курса «Основы Cozystack» тенант был единицей изоляции: у него своё пространство имён, своя квота и свои группы доступа, а дочерний тенант получает часть квоты родителя. Компания обычно режет дерево по отделам, а внутри отдела — по окружениям: `orders` и под ним `dev` и `prod`. Провайдер режет его по клиентам, и каждый клиент получает свой тенант, внутри которого сам заводит подразделения и окружения. Граница проходит там, где должна проходить граница доступа и денег: всё, что внутри тенанта, его администраторы видят и делят сами, а за его пределы не выходят.',
       'In [the lesson on tenants](' + c0Link('tenants') + ') of the Cozystack Fundamentals course a tenant was the unit of isolation: it has its own namespace, its own quota and its own access groups, and a child tenant gets part of the parent’s quota. A company usually cuts the tree by departments and, inside a department, by environments: `orders` with `dev` and `prod` under it. A provider cuts it by customers, and each customer gets a tenant of its own in which it creates its divisions and environments itself. The boundary runs where the boundary of access and money has to run: everything inside a tenant its administrators see and share out themselves, and they do not reach beyond it.',
     ),
+    quiz('check-cut', 'cozy.q.c2-tree-cut'),
     text(
       'names',
       'Тенант заказывают как приложение, в пространстве имён родителя, и родителем его делает это пространство имён. Пространство имён нового тенанта называется `tenant-<родитель>-<имя>`: тенант `dev` в пространстве имён `tenant-vellum-nordline` получает `tenant-vellum-nordline-dev`. [[cozy.tenant-host|Хост тенанта]] без поля `host` складывается из его имени и хоста родителя, а с полем `host` берётся как задан. Само поле только называет домен. Записи DNS, например `*.nordline.example.net`, заводит владелец домена и направляет их на адрес ingress или gateway, через который публикуется тенант. Адрес для этих записей платформенная команда сообщает владельцу домена; его показывает `kubectl get svc` для ingress или gateway ближайшего предка, у которого эти сервисы включены. Сертификат предка не покрывает собственный домен клиента, поэтому тенанту со своим `host`, которому нужен публичный адрес, включают `gateway: true`, и он получает свой адрес балансировщика и свой сертификат. Так выглядит дерево «Веллума», в котором у Nordline свой домен:',

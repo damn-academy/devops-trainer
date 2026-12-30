@@ -47,6 +47,18 @@ export const HR_QUIZ: QuizItem[] = [
     ),
     ['cozy.package-helmrelease'],
   ),
+  // A question between prose sections, so three of them do not run in a row (review round 29.12.2026, v02-06 МЕТ-6/1).
+  mcq(
+    'cozy.q.c2-hr-which-package',
+    bi('Дежурный нашёл на платформе HelmRelease, которого не знает, и хочет понять, какой пакет его поставил. Где это видно?', 'The engineer on duty found a HelmRelease they do not know and wants to learn which package installed it. Where does that show?'),
+    options(
+      [bi('В метке `cozystack.io/package` этого HelmRelease', 'In the label `cozystack.io/package` of that HelmRelease'), bi('Оператор пакетов ставит эту метку с именем пакета на каждый HelmRelease, который создаёт, поэтому её показывает `--show-labels`.', 'The package operator puts this label with the package’s name on every HelmRelease it creates, so `--show-labels` shows it.')],
+      [bi('В имени HelmRelease, которое совпадает с именем пакета', 'In the HelmRelease’s name, which matches the package’s name'), bi('Имя HelmRelease берётся из `releaseName` компонента и с именем пакета обычно не совпадает.', 'The HelmRelease’s name comes from the component’s `releaseName` and usually differs from the package’s name.')],
+      [bi('В пространстве имён, где лежит HelmRelease', 'In the namespace the HelmRelease lives in'), bi('Пространство имён задаёт раздел `install` компонента, и в одном пространстве имён бывают HelmRelease разных пакетов.', 'The namespace is set by the component’s `install` section, and one namespace can hold HelmReleases of different packages.')],
+      [bi('В поле `spec.dependsOn` этого HelmRelease', 'In the field `spec.dependsOn` of that HelmRelease'), bi('Поле перечисляет HelmRelease, которых он ждёт, а не пакет, который его создал.', 'The field lists the HelmReleases it waits for, not the package that created it.')],
+    ),
+    ['cozy.package-helmrelease', 'cozy.package'],
+  ),
 ];
 
 /** stand-c2-2026-12-24/06, after the fix. */
@@ -93,6 +105,7 @@ export const packageHelmRelease: Lesson = {
       'Оператор пакетов `cozystack-operator` читает пакет, находит его источник и выбранный вариант и по каждому компоненту варианта, у которого есть раздел `install`, создаёт [[cozy.package-helmrelease|HelmRelease компонента]]. Имя HelmRelease берётся из `releaseName`, пространство имён — из `namespace` того же раздела, значения — из источника, поверх которых накладываются значения, заданные в пакете. На каждый такой HelmRelease оператор пакетов ставит метку `cozystack.io/package` с именем пакета, а на компоненты, которым нужны особые права, ещё и метку `cozystack.io/privileged`. Поэтому, увидев незнакомый HelmRelease, оператор платформы находит его пакет одной командой `kubectl get hr -n <пространство имён> <имя> --show-labels`.',
       'The package operator `cozystack-operator` reads a package, finds its source and the chosen variant, and for every component of the variant that has an `install` section it creates a [[cozy.package-helmrelease|component HelmRelease]]. The HelmRelease name comes from `releaseName`, the namespace from `namespace` of the same section, the values from the source, with the values set in the package laid over them. On every such HelmRelease the package operator puts the label `cozystack.io/package` with the package name, and on components that need special privileges also the label `cozystack.io/privileged`. So when a platform operator meets an unfamiliar HelmRelease, one command, `kubectl get hr -n <namespace> <name> --show-labels`, finds its package.',
     ),
+    quiz('check-which-package', 'cozy.q.c2-hr-which-package'),
     text(
       'depends',
       'Поле `spec.dependsOn` оператор пакетов собирает из двух частей. Первая часть — зависимости самого компонента внутри варианта: `cozystack-api` в источнике движка ждёт `cozystack-controller` и `application-definition-crd`. Вторую часть составляют зависимости варианта. Каждый пакет из `dependsOn` варианта оператор пакетов раскрывает в список всех его установленных компонентов и добавляет этот список к каждому HelmRelease варианта. Так у `application-definition-crd`, компонента без собственных зависимостей, набирается восемь записей из четырёх пакетов:',

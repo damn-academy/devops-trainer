@@ -50,6 +50,18 @@ export const IMAGES_QUIZ: QuizItem[] = [
     ),
     ['cozy.vm-image-collection', 'cozy.vmdisk'],
   ),
+  // A question between prose sections, so three of them do not run in a row (review round 29.12.2026, v02-06 МЕТ-6/1).
+  mcq(
+    'cozy.q.c2-img-one-down',
+    bi('Платформенная команда включила `cozystack.vm-default-images` со списком по умолчанию, и один из адресов образов недоступен. Что она увидит?', 'The platform team switched on `cozystack.vm-default-images` with the default list, and one of the image addresses is unreachable. What does the team see?'),
+    options(
+      [bi('Пакет останется неготовым, хотя остальные образы загружены и работают', 'The package stays not ready, although the other images are imported and work'), bi('Пакет считается готовым, только когда загрузились все образы его списка, а готовые образы клиенты уже могут клонировать.', 'The package counts as ready only when every image of its list has been imported, while customers can already clone the ready images.')],
+      [bi('Пакет станет готовым, а недоступный образ уберётся из списка', 'The package becomes ready, and the unreachable image leaves the list'), bi('Список меняет только тот, кто ведёт пакет, а готовность ждёт всех образов.', 'Only whoever runs the package changes the list, and readiness waits for all images.')],
+      [bi('Ни один образ не будет доступен, пока не загрузится последний', 'No image is available until the last one has been imported'), bi('Каждый образ становится своим DataVolume, и загруженные образы работают независимо от остальных.', 'Each image becomes a DataVolume of its own, and the imported images work regardless of the rest.')],
+      [bi('Диски клиентов загрузят этот образ сами по его адресу', 'The customers’ disks import that image themselves from its address'), bi('Диск с `source.image.name` клонирует том DataVolume коллекции, а не загружает образ по адресу.', 'A disk with `source.image.name` clones the volume of the collection’s DataVolume rather than importing the image from an address.')],
+    ),
+    ['cozy.vm-image-collection', 'cozy.package'],
+  ),
 ];
 
 /** stand-c2-2026-12-24/08: the Package created beforehand, then enabled. */
@@ -155,6 +167,7 @@ export const defaultImages: Lesson = {
       'Коллекцию ставит необязательный пакет `cozystack.vm-default-images`. Каждый образ из его списка `images` становится DataVolume `vm-default-images-<имя>` в пространстве имён `cozy-public`, а диск клиента с полем `source.image.name` клонирует том этого DataVolume. Список по умолчанию содержит шестнадцать образов по 20\u00a0ГиБ, всего около 320\u00a0ГиБ. Пакет считается готовым, только когда загрузились все образы списка, и если один адрес недоступен, пакет остаётся неготовым, хотя остальные образы уже работают.',
       'The collection is installed by the optional package `cozystack.vm-default-images`. Every image in its `images` list becomes a DataVolume `vm-default-images-<name>` in the namespace `cozy-public`, and a customer’s disk with the field `source.image.name` clones that DataVolume’s volume. The default list holds sixteen images of 20\u00a0GiB each, about 320\u00a0GiB in all. The package counts as ready only once every image of the list has loaded, and one unreachable address keeps it not ready, although the other images already work.',
     ),
+    quiz('check-one-down', 'cozy.q.c2-img-one-down'),
     text(
       'adopt',
       'Своего списка образов пакет платформы в Cozystack 1.8.0 не передаёт: шаблон включает пакет без значений, и пакет, включённый без своего списка, начнёт загружать все шестнадцать образов. В 1.8.0 это обходят тем, что [[cozy.helm-adoption|принимают в релиз]] объект, созданный заранее. Это обход, а не настройка платформы: список хранится в объекте, которого нет в шаблоне релиза, поэтому после каждого обновления Cozystack список проверяют командами `kubectl get package cozystack.vm-default-images -o yaml` и `kubectl get dv -n cozy-public`. Оператор платформы сам создаёт Package `cozystack.vm-default-images` с нужным списком и метаданными владения релиза платформы, а потом вносит пакет в `enabledPackages`. Helm видит, что объект помечен как его собственный, принимает его в релиз и сохраняет список. На платформе Cozystack 1.8.0 так загрузился один образ Alpine, примерно за две минуты:',

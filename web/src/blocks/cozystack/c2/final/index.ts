@@ -171,6 +171,9 @@ export const courseFinal: Lesson = {
       'You can now look after a working Cozystack installation for many teams or external customers. You find which package holds up the others and remove the cause at the root of the chain instead of lifting the wait. You build a tenant tree so that the child tenants’ quotas do not exceed what the parent got itself, and you give every person exactly the access level they need in the lowest tenant. You change the catalog so that the platform does not bring back what was switched off at its next reconciliation, you tell the root of an alert storm from its consequences, and you know when a ticket has to go to the platform administrator.',
       'review',
     ),
+    // The first item of the self-check between the summary of the course and the way on, so four prose sections do not
+    // run in a row (review round 29.12.2026, v02-06 МЕТ-6/1).
+    quiz('self-check-first', FINAL_QUIZ[0].id),
     text(
       'next',
       'Следующий курс линейки, «Администратор платформы», готовится для того, кто ставит и обновляет саму платформу: серверы и их операционную систему, сеть и хранилище узлов, установку Cozystack и переход между её версиями. В этом курсе вы передавали такие вопросы администратору платформы, а там будете решать их сами.',
@@ -183,7 +186,7 @@ export const courseFinal: Lesson = {
       'Before the exam, apply the course to your own work. Draw the tenant tree you would build for your company or your customers, and write down which quota each parent gets and how much of it goes to its child tenants. Decide who in each team gets the `admin` level and who needs only `use` or `view`, when the nightly backups of each database run in UTC, and how much quota headroom customers with machines need so that the nodes can be serviced without stopping them.',
       'exit',
     ),
-    quiz('self-check', ...FINAL_QUIZ.map((q) => q.id)),
+    quiz('self-check', ...FINAL_QUIZ.slice(1).map((q) => q.id)),
     withAction(callout(
       'exam',
       'note',
