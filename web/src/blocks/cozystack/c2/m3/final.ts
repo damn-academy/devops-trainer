@@ -53,7 +53,7 @@ spec:
     misconceptions: [
       { match: '^\\s*vmdisk', why: bi('Приложение VMDisk показывает только установку чарта, а загрузку ведёт CDI.', 'The VMDisk application shows only the chart install, while CDI runs the import.') },
       { match: '^\\s*(dv|datavolume)', why: bi('Роли тенанта не дают читать DataVolume: команда закончится отказом Forbidden. Отказ загрузчика тенанту виден в событиях.', 'The tenant roles do not allow reading DataVolumes: the command ends with Forbidden. The importer’s refusal is visible to a tenant in the events.') },
-      { match: '^\\s*pvc', why: bi('У заявки на том нет условий загрузки: их пишет CDI в DataVolume.', 'The volume has no import conditions.') },
+      { match: '^\\s*pvc', why: bi('У заявки на том нет условий загрузки, потому что их пишет CDI в DataVolume.', 'The volume has no import conditions.') },
     ],
     explain: bi('В событиях пространства имён отказ по квоте виден как предупреждение ErrExceededQuota о DataVolume. Условия самого DataVolume видны только в роли администратора кластера.', 'In the namespace’s events a quota refusal shows as an ErrExceededQuota warning about the DataVolume. Only the cluster administrator role reads the conditions of the DataVolume itself.'),
     concepts: ['cozy.cdi'],
