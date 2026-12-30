@@ -18,7 +18,7 @@ const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'publish-licenses-'));
 /** The licence files NOTICE points to exist and are the vendored texts. */
 function checkNotice(out: string, names: string[]) {
   const notice = fs.readFileSync(path.join(out, 'NOTICE'), 'utf8');
-  const refs = [...new Set([...notice.matchAll(/LICENSES\/([\w.-]+)/g)].map((m) => m[1]))].sort();
+  const refs = [...new Set([...notice.matchAll(/LICENSES\/(\w[\w.-]*\w)/g)].map((m) => m[1]))].sort();
   expect(refs).toEqual([...names].sort());
   for (const n of names) {
     expect(fs.readFileSync(path.join(out, 'LICENSES', n))).toEqual(fs.readFileSync(path.join(ROOT, 'tools/licenses/texts', n)));
