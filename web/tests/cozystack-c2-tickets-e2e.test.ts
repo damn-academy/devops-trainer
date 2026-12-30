@@ -155,8 +155,19 @@ group('B (1, 13, 5, 10, 4)', 4, async (h, lab, q) => {
   await q.arrive('t10-nats');
   expect((await h.run('kubectl get package cozystack.nats-application')).out).toContain('packages.cozystack.io "cozystack.nats-application" not found');
   expect((await h.run('kubectl get hr -n tenant-vellum-nordline')).out).toMatch(/^nats-events\s/m);
+  // A Package made by hand, without Helm metadata, brings the kind back while the package is still switched off.
+  h.home.files['nats-package.yaml'] = 'apiVersion: cozystack.io/v1alpha1\nkind: Package\nmetadata:\n  name: cozystack.nats-application\n  labels:\n    made-by: hand\nspec:\n  variant: default\n';
+  expect((await h.run('kubectl apply -f nats-package.yaml')).code).toBe(0);
+  await h.until('the kind back by hand', async () => /^natses\s/m.test((await h.run('kubectl api-resources --api-group=apps.cozystack.io')).out), 600_000);
+  expect(await q.why('t10-nats')).toMatch(/still switched off/);
+  expect(await q.holds('t10-nats')).toBe(false);
+  // stand-c2-2026-12-30/02: the release adopts it once the package leaves disabledPackages.
   expect((await h.run(`kubectl patch package cozystack.cozystack-platform --type merge -p '{"spec":{"components":{"platform":{"values":{"bundles":{"disabledPackages":[]}}}}}}'`)).code).toBe(0);
-  await h.until('the kind back', async () => /^natses\s/m.test((await h.run('kubectl api-resources --api-group=apps.cozystack.io')).out), 600_000);
+  await h.until('the release adopts the Package', async () => /meta\.helm\.sh\/release-name: cozystack-platform/.test((await h.run('kubectl get package cozystack.nats-application -o yaml')).out), 600_000);
+  const adopted = (await h.run('kubectl get package cozystack.nats-application -o yaml')).out;
+  expect(adopted).toMatch(/app\.kubernetes\.io\/managed-by: Helm/);
+  expect(adopted).toMatch(/made-by: hand/);
+  expect((await h.run('kubectl get hr -n cozy-system cozystack-platform')).out).not.toMatch(/invalid ownership metadata/);
   await q.close('t10-nats');
 
   // 4. stand-luks/06: the importer is refused with ErrExceededQuota.

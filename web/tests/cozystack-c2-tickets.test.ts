@@ -274,21 +274,26 @@ describe('the tickets on facts after their goldens', () => {
     expect(d.why!(c, T0)?.en).toMatch(/lowest level that opens the console/);
   });
 
-  it('10 NATS: the deleted package is read; closed by the kind back and the release kept', () => {
+  it('10 NATS: the deleted package is read; closed by the package back in the platform values, its Package owned by the release', () => {
     const d = def('t10-nats');
     const c = base();
     // Golden 07: «packages.cozystack.io "cozystack.nats-application" not found».
     c.typed = [typed('kubectl get package cozystack.nats-application', 'Error from server (NotFound): packages.cozystack.io "cozystack.nats-application" not found', { exit: 1 })];
     expect(d.read(c, T0)).toBe(true);
+    // A Package made by hand while the package is still switched off: the kind is back, the release does not manage it.
     c.bundles = { enabled: [], disabled: ['cozystack.nats-application'] };
     c.catalog = { kinds: ['NATS'], instanceTypes: [], images: [] } as never;
+    c.packages = [{ name: 'cozystack.nats-application', variant: 'default', ready: null, dependencies: {}, releases: [], keep: false, ownedByPlatform: false, values: {} }];
     c.releases = [{ name: 'nats-events', ns: NORDLINE, ready: { status: 'True' } }];
     c.apps = [app('NATS', 'events', NORDLINE)];
     expect(d.fixed(c, T0)).toBe(false);
-    expect(d.why!(c, T0)?.en).toMatch(/still switched off[\s\S]*does not belong to the platform release/);
-    // Helm refuses a release over an object it does not own, so the hand-made Package goes first (v03-04 С).
-    expect(d.why!(c, T0)?.en).toMatch(/First delete the Package made by hand, then take the package off `disabledPackages`/);
+    expect(d.why!(c, T0)?.en).toMatch(/still switched off[\s\S]*the platform release does not manage it/);
+    // stand-c2-2026-12-30/02: helm-controller v1.5.0 adopts the object made by hand; no deletion order is taught.
+    expect(d.why!(c, T0)?.en).toMatch(/adopts the hand-made Package without an error/);
+    expect(d.why!(c, T0)?.en).not.toMatch(/First delete the Package/);
     c.bundles.disabled = [];
+    expect(d.fixed(c, T0)).toBe(false);
+    c.packages[0].ownedByPlatform = true;
     expect(d.fixed(c, T0)).toBe(true);
     c.releases = [];
     expect(d.why!(c, T0)?.en).toMatch(/release `nats-events` is deleted/);

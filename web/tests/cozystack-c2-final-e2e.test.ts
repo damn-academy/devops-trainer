@@ -184,7 +184,7 @@ const SOLVE: Record<string, Solver> = {
     expect((await h.run(`kubectl patch package cozystack.kubevirt-cdi --type merge -p '{"spec":{"variant":"default"}}'`)).code).toBe(0);
   },
 
-  // The auditors want the backup's state: the recovery point is the backup's own time (workshop-2026-12-23/09 restores with recoveryTime).
+  // The auditors want the backup's state: the recovery point is just after the backup's end (stand-c2-2026-12-30/08, restore job at3).
   async 'restore-copy-receipts'(h) { await copyRestore(h, 'tenant-vellum-billing', 'receipts', 'receipts-check', '1Gi', true); },
   async 'restore-copy-ledger'(h) { await copyRestore(h, 'tenant-vellum-payments', 'ledger', 'ledger-load', '5Gi'); },
   // The colleague's restore failed with MajorVersionMismatch: the target on v17 goes, a v18 one comes, the restore runs again.
@@ -250,8 +250,11 @@ spec:
 
 async function copyRestore(h: Harness, ns: string, app: string, copy: string, size: string, asOfBackup = false) {
   expect((await h.run(`kubectl get backups.backups.cozystack.io -n ${ns}`)).out).toContain(`${app}-nightly`);
-  const takenAt = asOfBackup ? /takenAt:\s*"?([^"\s]+)/.exec((await h.run(`kubectl get backups.backups.cozystack.io -n ${ns} ${app}-nightly -o yaml`)).out)?.[1] : undefined;
-  if (asOfBackup) expect(takenAt).toBeTruthy();
+  // stand-c2-2026-12-30/08: spec.takenAt is the start rounded down and lies before the backup's real start (the restore
+  // never finishes); a point after the end of the backup and before today's order restores its state.
+  const completed = asOfBackup ? (await h.run(`kubectl get backupjobs.backups.cozystack.io -n ${ns} ${app}-nightly -o jsonpath='{.status.completedAt}'`)).out.trim() : '';
+  if (asOfBackup) expect(completed).toMatch(/^\d{4}-/);
+  const takenAt = asOfBackup ? new Date(Date.parse(completed) + 2000).toISOString().replace(/\.\d+Z$/, 'Z') : undefined;
   await apply(h, `${copy}.yaml`, pg(ns, copy, size));
   await h.until(`${copy} ready`, async () => new RegExp(`^${copy}\\s+True`, 'm').test((await h.run(`kubectl get postgres -n ${ns}`)).out), 900_000);
   await apply(h, `${copy}-restore.yaml`, restoreJob(ns, `${copy}-from-nightly`, `${app}-nightly`, copy, takenAt));

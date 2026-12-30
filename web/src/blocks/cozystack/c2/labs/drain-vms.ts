@@ -35,7 +35,7 @@ const WHO = 'platform-admin';
 const NODE = 'srv2';
 const OTHERS = ['srv1', 'srv3'];
 
-/** The disk of the C0 lab vm (goldens/1.8.0/yaml/vm-disk-cirros.yaml) in a tenant; replicated volumes are shared, so the machines can migrate. */
+/** The disk of the C0 lab vm (goldens/1.8.0/yaml/vm-disk-cirros.yaml) in a tenant; a VMDisk claim is ReadWriteMany Block, which only replicated serves (goldens/1.8.0/stand-c2-2026-12-30/12), so the machines can migrate. */
 const disk = (ns: string, name: string) => `apiVersion: apps.cozystack.io/v1alpha1
 kind: VMDisk
 metadata:

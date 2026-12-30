@@ -208,7 +208,10 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
     const st = (s: Obj) => kube.merge(`${dvPath}/status`, { status: s });
     const sc: string = dv.spec?.storage?.storageClassName ?? dv.spec?.pvc?.storageClassName ?? 'replicated';
     const size: string = dv.spec?.storage?.resources?.requests?.storage ?? dv.spec?.pvc?.resources?.requests?.storage ?? '1Gi';
-    const rwx = sc === 'replicated';
+    // The vm-disk chart sets no access mode, so CDI takes the first claim property set of the class's
+    // StorageProfile, which for the LINSTOR driver is ReadWriteMany/Block in every class, `local` included
+    // (stand-c2-2026-12-30/12-vm-local-disk.txt: «prime-… local [ReadWriteMany] Block Pending»).
+    const rwx = true;
     const source = dv.spec?.source ?? {};
     // CDI permits prepopulated claims (vm-default-images are already imported
     // at platform boot). Keep image bytes out of the in-tab Kubernetes store.
@@ -234,7 +237,8 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
     let conds = setCondition([], { type: 'Bound', status: 'False', reason: 'Pending', message: 'PVC vm-disk is Pending' });
     conds = setCondition(conds, { type: 'Ready', status: 'False', reason: '', message: '' });
     conds = setCondition(conds, { type: 'Running', status: 'False', reason: '', message: '' });
-    if (!dv.status?.phase) await st({ phase: 'Pending', progress: 'N/A', claimName: name, conditions: conds });
+    // A disk in `local` never gets a volume (nodes.ts), and its DataVolume shows no phase (golden 12).
+    if (!dv.status?.phase) await st({ ...(sc === 'local' ? {} : { phase: 'Pending' }), progress: 'N/A', claimName: name, conditions: conds });
     const owner = [{ apiVersion: CDI, kind: 'DataVolume', name, uid: dv.metadata.uid, controller: true, blockOwnerDeletion: true }];
     await ensure(`/api/v1/namespaces/${ns}/persistentvolumeclaims`, {
       apiVersion: 'v1', kind: 'PersistentVolumeClaim',
@@ -695,7 +699,7 @@ export function startKubevirt(kube: Kube, onLog: (s: string) => void = () => {},
             restartRequired = true;
             restartMessage = 'memory updated in template spec to a value lower than what the VM started with';
           } else if (!(await liveMigratable(vmi))) {
-            // vm.go: a path seen only in the code; Cozystack's VMDisk refuses classes without ReadWriteMany.
+            // vm.go: a path seen only in the code; a VMDisk claim is ReadWriteMany in every class (golden 12).
             restartRequired = true;
             restartMessage = 'memory updated in template spec. Memory-hotplug is only available for migratable VMs';
           } else {

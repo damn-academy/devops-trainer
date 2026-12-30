@@ -52,8 +52,8 @@ export const labCatalog: Lesson = {
       ),
       text(
         'saw-next',
-        'Заказ, оставленный при выключении, продолжил бы работать: его HelmRelease и поды остались бы на месте, а клиент потерял бы к нему доступ через API, поэтому заказы находят и закрывают до выключения. Свой список образов прошёл в релиз потому, что Package был создан заранее с метаданными владения релиза платформы. Свой тип экземпляра заработал сразу, потому что тип уровня кластера виден во всех тенантах.',
-        'An order still in place when the Package was deleted would survive it: its HelmReleases and pods would keep running, while the customer would lose access to it through the API, so orders are found and closed before switching off. The custom image list made it into the release because the Package was created beforehand with the platform release’s ownership metadata. The custom instance type worked at once, because a cluster-wide type is visible in every tenant.',
+        'Заказ, оставленный при выключении, продолжил бы работать: его HelmRelease и поды остались бы на месте, а клиент потерял бы к нему доступ через API, поэтому заказы находят и закрывают до выключения. Свой список образов прошёл в релиз потому, что Package создали заранее, до того как пакет внесли в список, и релиз платформы принял этот объект в свой состав. Свой тип экземпляра заработал сразу, потому что тип уровня кластера виден во всех тенантах.',
+        'An order still in place when the Package was deleted would survive it: its HelmReleases and pods would keep running, while the customer would lose access to it through the API, so orders are found and closed before switching off. The custom image list made it into the release because the Package was created beforehand, before the package went into the list, and the platform release adopted that object. The custom instance type worked at once, because a cluster-wide type is visible in every tenant.',
         'review',
       ),
     ),

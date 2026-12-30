@@ -9,7 +9,10 @@
 // point-in-time restore with options.recoveryTime into another application
 // and a recovery time past the archived WAL failing with
 // RecoveryTargetUnreachable (workshop-2026-12-23/09;
-// api/backups/v1alpha1/restorejob_types.go). What the target takes from where
+// api/backups/v1alpha1/restorejob_types.go); recoveryTime = spec.takenAt
+// (the start rounded down) never finishing, a point after the backup's end
+// restoring its state, and no recoveryTime bringing back what reached the
+// archive (stand-c2-2026-12-30/08). What the target takes from where
 // (internal/backupcontroller/cnpgstrategy_controller.go): the major version is
 // compared and a mismatch fails with MajorVersionMismatch, leaving the target
 // untouched (:2021–2047); the volume size is not checked, so a larger volume
@@ -180,8 +183,8 @@ export const restoreDeleted: Lesson = {
     quiz('check-order', 'cozy.q.c2-rest-order'),
     text(
       'pitr',
-      'Если данные испортили, а не удалили, Postgres можно вернуть на момент перед ошибкой. Для этого в RestoreJob задают `options.recoveryTime`, а чтобы не трогать работающую базу, целью делают другое приложение полем `targetApplicationRef`. Момент должен попадать в архив WAL: восстановление на время позже последней записи в архив завершилось на платформе Cozystack 1.8.0 фазой `Failed` с причиной `RecoveryTargetUnreachable`.',
-      'If data was corrupted rather than deleted, Postgres can be taken back to a moment before the mistake. To do this, set `options.recoveryTime` in the RestoreJob, and to leave the running database alone, another application is made the target with the field `targetApplicationRef`. The moment has to fall within the WAL archive: on Cozystack 1.8.0 a restore to a time after the last write to the archive ended in the `Failed` phase with the reason `RecoveryTargetUnreachable`.',
+      'Если данные испортили, а не удалили, Postgres можно вернуть на момент перед ошибкой. Для этого в RestoreJob задают `options.recoveryTime`, а чтобы не трогать работающую базу, целью делают другое приложение полем `targetApplicationRef`. Момент должен попадать в архив WAL: восстановление на время позже последней записи в архив завершилось на платформе Cozystack 1.8.0 фазой `Failed` с причиной `RecoveryTargetUnreachable`. Не подходит и время самой копии из поля `spec.takenAt` объекта Backup. Это начало копии, округлённое вниз до секунды, и оно раньше её настоящего начала, поэтому восстановление на этот момент не нашло базовую копию: кластер базы сообщил «Cluster is unrecoverable and needs manual intervention», а RestoreJob остался в Running без ошибки. Состояние копии вернул момент через несколько секунд после её конца, а восстановление без `recoveryTime` вернуло всё, что успело дойти до архива.',
+      'If data was corrupted rather than deleted, Postgres can be taken back to a moment before the mistake. To do this, set `options.recoveryTime` in the RestoreJob, and to leave the running database alone, another application is made the target with the field `targetApplicationRef`. The moment has to fall within the WAL archive: on Cozystack 1.8.0 a restore to a time after the last write to the archive ended in the `Failed` phase with the reason `RecoveryTargetUnreachable`. The time of the backup itself, the field `spec.takenAt` of the Backup object, does not work either. It is the backup’s start rounded down to the second, earlier than its real start, so a restore to that moment found no base backup: the database cluster reported “Cluster is unrecoverable and needs manual intervention”, and the RestoreJob stayed Running with no error. The backup’s state came back with a moment a few seconds after its end, and a restore without `recoveryTime` brought back everything that had reached the archive.',
     ),
     figure('pitr-out', PITR),
     quiz('check-pitr', 'cozy.q.c2-rest-pitr'),

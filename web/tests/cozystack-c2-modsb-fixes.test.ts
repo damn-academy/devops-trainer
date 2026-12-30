@@ -16,12 +16,20 @@ const facts = (c: Partial<CozyFacts>): CozyStepFacts => ({ c: { typed: [], tenan
 const goal = (lab: string, id: string) => C2_LABS[lab].parts.flatMap((p: CozyPart) => p.goals).find((g) => g.id === id)!;
 
 describe('backup-policy: the schedule is judged by the time of the next run (r05 ПРА-4/2)', () => {
-  it('takes a CRON_TZ or TZ prefix as robfig/cron does', () => {
+  it('counts a plain schedule and CRON_TZ=UTC, and no other zone, which the backup controller cannot load (stand-c2-2026-12-30/09)', () => {
     expect(daily('0 23 * * *')).toEqual({ hour: 23, minute: 0 });
-    expect(daily('CRON_TZ=Etc/GMT-3 0 2 * * *')).toEqual({ hour: 23, minute: 0 });
-    expect(daily('TZ=Europe/Istanbul 0 2 * * *')).toEqual({ hour: 23, minute: 0 });
+    expect(daily('CRON_TZ=UTC 0 23 * * *')).toEqual({ hour: 23, minute: 0 });
+    expect(daily('CRON_TZ=Etc/GMT-3 0 2 * * *')).toBeUndefined();
+    expect(daily('TZ=Europe/Istanbul 0 2 * * *')).toBeUndefined();
     expect(daily('0 2 * * *')).toEqual({ hour: 2, minute: 0 });
-    expect(daily('CRON_TZ=Nowhere/City 0 2 * * *')).toBeUndefined();
+  });
+  it('tells a plan with a zone that it never fires, and the answer gives the UTC schedule only', () => {
+    const g = goal('c2.backup-policy', 'plans');
+    const plan = { namespace: NORDLINE, name: 'shop-nightly', kind: 'Postgres', app: 'shop', backupClassName: 'cozy-default', scheduleType: 'cron', cron: 'CRON_TZ=Etc/GMT-3 0 2 * * *' };
+    const f = facts({ plans: [plan] } as never);
+    expect(g.check(f)).toBe(false);
+    expect((g.why!(f) as Bi).en).toMatch(/never fire[\s\S]*unknown time zone Etc\/GMT-3/);
+    expect((g.answer as Bi).ru).not.toMatch(/Подойдёт и расписание с поясом/);
   });
   it('keeps the value out of the first hint and gives it on the second (r05 ПРА-13/1)', () => {
     const g = goal('c2.backup-policy', 'plans');

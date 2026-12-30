@@ -11,13 +11,12 @@
 // Package carries helm.sh/resource-policy: keep), names what would have become
 // of an order left alive (golden 07: the HelmReleases and pods stay, the kind
 // is gone from the API), enables vm-default-images with one
-// image through a Package created beforehand with the platform release's
-// ownership metadata, orders a disk from that image as Nordline, adds the
+// image through a Package created beforehand (helm-controller v1.5.0 adopts it
+// with or without the release's ownership metadata, stand-c2-2026-12-30/02), orders a disk from that image as Nordline, adds the
 // instance type x1.large and sees Nordline's machine of that type Ready.
 // Wrong paths, told in `why`: deleting the Package while the order is alive
 // (the order loses its kind; the way back is the package out of the list
-// again), waiting after disabledPackages (keep), deleting the Package without the list (the platform release creates it again), a
-// Package without the ownership metadata (Helm refuses to adopt it) and the
+// again), waiting after disabledPackages (keep), deleting the Package without the list (the platform release creates it again) and the
 // collection enabled without a list (sixteen images, 320Gi).
 
 import { bi, pluralRu } from '../../../../core/i18n';
@@ -45,11 +44,11 @@ spec:
   storageClass: local
 `;
 
-/** golden 08 vdi.yaml without the ownership metadata: the learner adds it (lesson cozy.helm-adoption). */
+/** golden 08 vdi.yaml without the ownership metadata: the platform release adopts it as it is (stand-c2-2026-12-30/02). */
 export const VDI_FILE = bi(`# The image collection of Cozystack 1.8.0 with one image.
 # Enabling cozystack.vm-default-images without a Package of your own imports
 # all sixteen images of the chart, about 320Gi.
-# Add what the platform release needs to adopt this Package.
+# Create this Package before the package goes into enabledPackages.
 apiVersion: cozystack.io/v1alpha1
 kind: Package
 metadata:
@@ -69,7 +68,7 @@ spec:
 `, `# The image collection of Cozystack 1.8.0 with one image.
 # Enabling cozystack.vm-default-images without a custom Package imports
 # all sixteen images of the chart, about 320Gi.
-# Add what the platform release needs to adopt this Package.
+# Create this Package before the package goes into enabledPackages.
 apiVersion: cozystack.io/v1alpha1
 kind: Package
 metadata:
@@ -88,14 +87,6 @@ spec:
           architecture: amd64
 `);
 
-const PKG_ADOPT = `metadata:
-  name: ${VDI_PKG}
-  labels: {app.kubernetes.io/managed-by: Helm}
-  annotations:
-    meta.helm.sh/release-name: cozystack-platform
-    meta.helm.sh/release-namespace: cozy-system
-    helm.sh/resource-policy: keep`;
-
 const DISABLE = `kubectl patch package ${PLATFORM_PKG} --type merge -p '{"spec":{"components":{"platform":{"values":{"bundles":{"disabledPackages":["${NATS_PKG}"]}}}}}}'`;
 const ENABLE = `kubectl patch package ${PLATFORM_PKG} --type merge -p '{"spec":{"components":{"platform":{"values":{"bundles":{"enabledPackages":["${VDI_PKG}"]}}}}}}'`;
 
@@ -104,7 +95,6 @@ const disabled = (c: CozyFacts) => (c.bundles?.disabled ?? []).includes(NATS_PKG
 const enabled = (c: CozyFacts) => (c.bundles?.enabled ?? []).includes(VDI_PKG);
 const natsKind = (c: CozyFacts) => (c.catalog?.kinds ?? []).includes('NATS');
 const images = (c: CozyFacts) => c.catalog?.images ?? [];
-const platformRelease = (c: CozyFacts) => c.releases.find((r) => r.ns === 'cozy-system' && r.name === 'cozystack-platform');
 const natsRelease = (c: CozyFacts) => c.releases.find((r) => r.ns === NORDLINE && r.name === 'nats-events');
 const NATS_TYPES = ['nats', 'natses', 'natses.apps.cozystack.io'];
 /** ПРА-4/3: every order of all tenants read in any word order (`get natses -A`, `get -A natses`), or the HelmReleases of all tenants. */
@@ -264,20 +254,18 @@ export const catalogLab: CozyLab = {
       minutes: '15–30',
       body: [
         bi(
-          'Включите коллекцию образов так, чтобы в неё попал один образ Alpine, а не все шестнадцать на 320\u00a0ГиБ. В домашней папке лежит `vdi.yaml`: это объект Package со списком из одного образа. Релиз платформы примет такой Package, только если на нём есть метаданные владения этого релиза, поэтому сначала допишите их, затем создайте объект и только потом внесите пакет в `bundles.enabledPackages` командой `' + ENABLE + '`. Ход загрузки видно командой `kubectl get dv -n cozy-public`. Когда образ загрузится, переключитесь в списке «Работать как» на администратора Nordline и закажите диск `VMDisk` на 2\u00a0ГиБ с `source.image.name: ' + IMAGE + '` и классом `replicated`.',
-          'Switch on the image collection so that it gets one Alpine image, not all sixteen, 320\u00a0GiB in total. Your home folder holds `vdi.yaml`: a Package object with a list of one image. The platform release accepts such a Package only if it carries that release’s ownership metadata, so first add it, then create the object, and only then add the package to `bundles.enabledPackages` with `' + ENABLE + '`. You can follow the import with `kubectl get dv -n cozy-public`. Once the image is loaded, switch to Nordline’s administrator in the “Act as” list and order a 2\u00a0GiB `VMDisk` with `source.image.name: ' + IMAGE + '` and the class `replicated`.',
+          'Включите коллекцию образов так, чтобы в неё попал один образ Alpine, а не все шестнадцать на 320\u00a0ГиБ. В домашней папке лежит `vdi.yaml`: это объект Package со списком из одного образа. Создайте этот объект до того, как внесёте пакет в `bundles.enabledPackages` командой `' + ENABLE + '`: тогда релиз платформы примет Package в свой состав и сохранит его список, а метаданные владения релиза helm-controller допишет на объект сам. Ход загрузки видно командой `kubectl get dv -n cozy-public`. Когда образ загрузится, переключитесь в списке «Работать как» на администратора Nordline и закажите диск `VMDisk` на 2\u00a0ГиБ с `source.image.name: ' + IMAGE + '` и классом `replicated`.',
+          'Switch on the image collection so that it gets one Alpine image, not all sixteen, 320\u00a0GiB in total. Your home folder holds `vdi.yaml`: a Package object with a list of one image. Create this object before you add the package to `bundles.enabledPackages` with `' + ENABLE + '`: the platform release then adopts the Package and keeps its list, and helm-controller writes the release’s ownership metadata onto the object itself. You can follow the import with `kubectl get dv -n cozy-public`. Once the image is loaded, switch to Nordline’s administrator in the “Act as” list and order a 2\u00a0GiB `VMDisk` with `source.image.name: ' + IMAGE + '` and the class `replicated`.',
         ),
       ],
       goals: [
         {
           id: 'collection',
           text: bi('Коллекция включена, в cozy-public загружен один образ', 'The collection is on, and one image is loaded into cozy-public'),
-          hint: bi('В `vdi.yaml` не хватает метки `app.kubernetes.io/managed-by: Helm` и аннотаций `meta.helm.sh/release-name`, `meta.helm.sh/release-namespace` и `helm.sh/resource-policy: keep`. Создайте Package до того, как внесёте пакет в список.', '`vdi.yaml` lacks the label `app.kubernetes.io/managed-by: Helm` and the annotations `meta.helm.sh/release-name`, `meta.helm.sh/release-namespace` and `helm.sh/resource-policy: keep`. Create the Package before adding the package to the list.'),
-          answer: bi('Замените блок metadata в `vdi.yaml` на\n```\n' + PKG_ADOPT + '\n```\nнаберите `kubectl apply -f vdi.yaml`, затем `' + ENABLE + '`.', 'Replace the metadata block of `vdi.yaml` with\n```\n' + PKG_ADOPT + '\n```\ntype `kubectl apply -f vdi.yaml`, then `' + ENABLE + '`.'),
+          hint: bi('Создайте Package из `vdi.yaml` до того, как внесёте пакет в список: если внести пакет раньше, релиз платформы создаст Package сам, со списком по умолчанию.', 'Create the Package from `vdi.yaml` before adding the package to the list: if the package goes into the list first, the platform release creates the Package itself, with the default list.'),
+          answer: bi('Наберите `kubectl apply -f vdi.yaml`, затем `' + ENABLE + '`.', 'Type `kubectl apply -f vdi.yaml`, then `' + ENABLE + '`.'),
           check: (f) => collectionDone(f.c),
           why: (f) => {
-            const hr = platformRelease(f.c);
-            if (hr?.ready?.status === 'False' && /invalid ownership metadata/.test(hr.ready.message ?? '')) return bi('Helm не принял ваш Package в релиз платформы: «' + hr.ready.message + '». Допишите метку и аннотации владения и примените файл снова.', 'Helm did not adopt your Package into the platform release: “' + hr.ready.message + '”. Add the ownership label and annotations and apply the file again.');
             if (images(f.c).length > 1) return bi(`В cozy-public загружается ${images(f.c).length} ${pluralRu(images(f.c).length, ['образ', 'образа', 'образов'])}: пакет включили без своего списка, и чарт взял все образы по умолчанию. Оставьте в Package один образ, лишние тома удалит обновление релиза.`, `${images(f.c).length} images are loading into cozy-public: the package was enabled without a custom list, and the chart took all its default images. Leave one image in the Package; the release upgrade deletes the extra volumes.`);
             if (enabled(f.c) && images(f.c).length === 1 && images(f.c)[0].phase !== 'Succeeded') return bi(`Образ загружается: ${images(f.c)[0].phase || 'Pending'} ${images(f.c)[0].progress}.`, `The image is loading: ${images(f.c)[0].phase || 'Pending'} ${images(f.c)[0].progress}.`);
             return undefined;

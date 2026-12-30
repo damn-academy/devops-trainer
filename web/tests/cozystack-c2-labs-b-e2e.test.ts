@@ -27,7 +27,7 @@ describe.skipIf(!enabled)('c2.catalog', () => {
   const h = harness('c2.catalog');
   beforeAll(() => h.boot(), 300_000);
   afterAll(() => h.stop());
-  it('takes NATS out, enables one image through an adopted Package, and adds an instance type', async () => {
+  it('takes NATS out, enables one image through a Package the release adopts, and adds an instance type', async () => {
     const lab = await h.start('c2.catalog');
     expect(h.home.identity).toBe('platform-admin');
     // ПРА-4/3: the flag before the kind counts as well.
@@ -56,11 +56,12 @@ describe.skipIf(!enabled)('c2.catalog', () => {
     expect(await h.pick(lab, 'c2.catalog/fate', 0)).toBe(true);
     await h.reach(lab, 'fate');
 
-    // golden 08: the Package created beforehand with the ownership metadata, then enabledPackages.
-    h.home.files['vdi.yaml'] = h.home.files['vdi.yaml'].replace('metadata:\n  name: cozystack.vm-default-images\n', 'metadata:\n  name: cozystack.vm-default-images\n  labels: {app.kubernetes.io/managed-by: Helm}\n  annotations:\n    meta.helm.sh/release-name: cozystack-platform\n    meta.helm.sh/release-namespace: cozy-system\n    helm.sh/resource-policy: keep\n');
+    // golden 08 and stand-c2-2026-12-30/02: the Package created beforehand without any ownership
+    // metadata, then enabledPackages; the platform release adopts it.
     expect((await h.run('kubectl apply -f vdi.yaml')).out).toContain('package.cozystack.io/cozystack.vm-default-images created');
     expect((await h.run(`kubectl patch package cozystack.cozystack-platform --type merge -p '{"spec":{"components":{"platform":{"values":{"bundles":{"enabledPackages":["cozystack.vm-default-images"]}}}}}}'`)).code).toBe(0);
     await h.reach(lab, 'collection', 600_000);
+    expect((await h.run("kubectl get package cozystack.vm-default-images -o jsonpath='{.metadata.annotations.meta\\.helm\\.sh/release-name}'")).out.trim()).toBe('cozystack-platform');
     expect((await h.run('kubectl get dv -n cozy-public')).out).toMatch(/^vm-default-images-alpine-3\.21\s+Succeeded\s+100\.0%/m);
     expect((await h.run('kubectl get hr -n cozy-system cozystack-platform')).out).toMatch(/\bTrue\b/);
 
@@ -137,6 +138,8 @@ describe.skipIf(!enabled)('c2.drain-vms', () => {
 
     // Before the work: the machines of srv2 with their LIVE-MIGRATABLE column, none of them stuck (r03 ЭКС/47).
     expect((await h.run('kubectl get vmi -A -o wide')).out).toMatch(/LIVE-MIGRATABLE[\s\S]*vm-instance-web\s.*srv2\s+True\s+True/);
+    // stand-c2-2026-12-30/12: CDI asks ReadWriteMany/Block for every VMDisk claim.
+    expect((await h.run("kubectl get pvc -n tenant-vellum-nordline -o jsonpath='{range .items[?(@.metadata.name==\"vm-disk-web\")]}{.spec.accessModes} {.spec.volumeMode}{end}'")).out).toContain('["ReadWriteMany"] Block');
     expect(await h.answer(lab, 'c2-drain-unmovable', '1')).toBe(false);
     expect(await h.answer(lab, 'c2-drain-unmovable', '0')).toBe(true);
     await h.reach(lab, 'listed');

@@ -10,7 +10,9 @@
 //   Redis/cozy-default-redis, VMInstance → Velero/cozy-default-velero-vminstance
 //   (golden stand-c2-2026-12-24/03).
 // - A Plan's cron is read in UTC (workshop-2026-12-23/14-plan-utc.txt;
-//   internal/backupcontroller/plan_controller.go uses robfig/cron in UTC).
+//   internal/backupcontroller/plan_controller.go uses robfig/cron in UTC), and a
+//   CRON_TZ= zone other than UTC never fires: the image has no time zone database
+//   (stand-c2-2026-12-30/09).
 // - backupClassName: default → Ready=False BackupClassNotFound, no phase, and
 //   the field is immutable (workshop-labs-2026-12-24/01-backupjob-wrong-class.txt).
 // - The Redis strategy dumps an RDB snapshot with a one-shot Job
@@ -43,34 +45,28 @@ spec:
     cron: ""        # 02:00 UTC+3, written in UTC
 `;
 
-/** Minutes the zone `tz` is ahead of UTC on the lab's night (2026-12-03), or undefined for a zone Intl does not know. */
-const zoneOffset = (tz: string) => {
-  try {
-    const at = Date.UTC(2026, 11, 3, 12);
-    const parts = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(at));
-    const g = (k: string) => Number(parts.find((x) => x.type === k)?.value);
-    return (Date.UTC(g('year'), g('month') - 1, g('day'), g('hour'), g('minute')) - at) / 60000;
-  } catch { return undefined; }
-};
 /**
  * The UTC hour and minute a daily cron fires at, or undefined for another shape. The plan controller parses the
- * schedule with cron.ParseStandard (internal/backupcontroller/plan_controller.go:49, v1.8.0), and robfig/cron v3
- * takes a `CRON_TZ=<zone>` or `TZ=<zone>` prefix there, so the time of the next run is compared, not the fields
- * (review round 29.12.2026, ПРА-4/2).
+ * schedule with cron.ParseStandard (internal/backupcontroller/plan_controller.go:49, v1.8.0); robfig/cron v3 takes a
+ * `CRON_TZ=<zone>` or `TZ=<zone>` prefix there, but the controller's image has no time zone database, so only UTC
+ * loads: a Plan with any other zone never fires and gets no status and no event, and only the controller's log says
+ * «unknown time zone» (stand-c2-2026-12-30/09-redis-backup-plan-tls.txt). Such a plan does not count.
  */
 export const daily = (cron: string) => {
-  let rest = cron.trim(), offset = 0;
-  const tz = /^(?:CRON_TZ|TZ)=(\S+)\s+(.*)$/.exec(rest);
+  let rest = cron.trim();
+  const tz = /^(?:CRON_TZ|TZ)=(\S*)\s+(.*)$/.exec(rest);
   if (tz) {
-    const o = zoneOffset(tz[1]);
-    if (o === undefined) return undefined;
-    offset = o;
+    if (tz[1] !== '' && tz[1] !== 'UTC') return undefined;
     rest = tz[2];
   }
   const f = rest.split(/\s+/);
   if (f.length !== 5 || f.slice(2).some((x) => x !== '*') || !/^\d+$/.test(f[0]) || !/^\d+$/.test(f[1])) return undefined;
-  const utc = (((Number(f[1]) * 60 + Number(f[0]) - offset) % 1440) + 1440) % 1440;
-  return { minute: utc % 60, hour: Math.floor(utc / 60) };
+  return { minute: Number(f[0]), hour: Number(f[1]) };
+};
+/** The zone of a `CRON_TZ=`/`TZ=` prefix other than UTC, which the backup controller of v1.8.0 cannot load. */
+export const unknownZone = (cron: string) => {
+  const tz = /^(?:CRON_TZ|TZ)=(\S*)\s/.exec(cron.trim())?.[1];
+  return tz && tz !== 'UTC' ? tz : undefined;
 };
 const planFor = (c: CozyFacts, kind: string, app: string) => (c.plans ?? []).filter((p) => p.namespace === NORDLINE && p.kind === kind && p.app === app);
 const goodPlan = (c: CozyFacts, kind: string, app: string) => planFor(c, kind, app).some((p) => { const d = daily(p.cron); return p.backupClassName === 'cozy-default' && p.scheduleType === 'cron' && d?.hour === 23 && d.minute === 0; });
@@ -79,6 +75,8 @@ const firstBackup = (c: CozyFacts, kind: string, app: string) => (c.backupJobs ?
 const planWhy = (f: CozyStepFacts) => {
   for (const [kind, app] of APPS) for (const p of planFor(f.c, kind, app)) {
     if (p.backupClassName !== 'cozy-default') return bi(`План \`${p.name}\` ссылается на класс \`${p.backupClassName}\`, а такого класса в платформе нет. Класс, который ставит платформа, называется \`cozy-default\`.`, `The plan \`${p.name}\` refers to the class \`${p.backupClassName}\`, and the platform has no such class. The class the platform ships is called \`cozy-default\`.`);
+    const zone = unknownZone(p.cron);
+    if (zone) return bi(`План \`${p.name}\` не сработает никогда: в образе контроллера копий нет базы часовых поясов, и пояс \`${zone}\` для него неизвестен. Статуса и событий у такого плана нет, а журнал контроллера пишет «unknown time zone ${zone}». Запишите расписание по UTC, переведя в него время клиента.`, `The plan \`${p.name}\` will never fire: the backup controller’s image has no time zone database, and the zone \`${zone}\` is unknown to it. Such a plan gets no status and no events, and the controller’s log says “unknown time zone ${zone}”. Write the schedule in UTC, converting the customer’s time into it.`);
     const d = daily(p.cron);
     if (d && !(d.hour === 23 && d.minute === 0)) {
       const local = `${String((d.hour + 3) % 24).padStart(2, '0')}:${String(d.minute).padStart(2, '0')}`;
@@ -144,8 +142,9 @@ export const backupPolicy: CozyLab = {
           text: bi('У `shop`, `cache` и `legacy` есть план с классом `cozy-default` на 02:00 по времени клиента', '`shop`, `cache` and `legacy` each have a plan with `cozy-default` at 02:00 customer time'),
           // The hint gives the method, the value only comes on a second request (r05 ПРА-13/1).
           hint: bi('Контроллер читает расписание по UTC. Вычтите из 02:00 сдвиг пояса клиента и помните, что время может уйти на предыдущие сутки. В плане для Redis укажите `kind: Redis`, для машины — `kind: VMInstance`.', 'The controller reads the schedule in UTC. Subtract the customer’s zone offset from 02:00 and keep in mind that the time can fall on the day before. In the plan for Redis put `kind: Redis`, for the machine `kind: VMInstance`.'),
-          // The tab's plan controller takes the CRON_TZ= prefix as robfig/cron v3 does (state/backups.ts cronZone, mods-a 1d931c1f).
-          answer: bi('02:00 UTC+3 — это 23:00 UTC предыдущих суток: `cron: "0 23 * * *"`. Подойдёт и расписание с поясом, `cron: "CRON_TZ=Etc/GMT-3 0 2 * * *"`.', '02:00 UTC+3 is 23:00 UTC of the day before: `cron: "0 23 * * *"`. A schedule with a time zone prefix also works: `cron: "CRON_TZ=Etc/GMT-3 0 2 * * *"`.'),
+          // A CRON_TZ= prefix other than UTC never fires on v1.8.0: the controller's image has no time zone database
+          // (stand-c2-2026-12-30/09; state/backups.ts cronZone).
+          answer: bi('02:00 UTC+3 — это 23:00 UTC предыдущих суток: `cron: "0 23 * * *"`. Пояс клиента в расписании указывать нельзя: в образе контроллера копий нет базы часовых поясов, и план с `CRON_TZ=Etc/GMT-3` не сработает ни разу.', '02:00 UTC+3 is 23:00 UTC of the day before: `cron: "0 23 * * *"`. The customer’s zone cannot go into the schedule: the backup controller’s image has no time zone database, and a plan with `CRON_TZ=Etc/GMT-3` never fires.'),
           why: planWhy,
           check: (f) => APPS.every(([kind, app]) => goodPlan(f.c, kind, app)),
         },

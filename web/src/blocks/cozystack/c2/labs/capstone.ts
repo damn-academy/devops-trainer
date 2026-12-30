@@ -115,10 +115,10 @@ export const NOTE_POINTS: { label: Bi; test: (v: string) => boolean }[] = [
     test: (v) => near(v, /warehouse/i, /\b4\b/) && near(v, /routing/i, /\b2\b/) },
   { label: bi('кто какой доступ получил', 'who got which access'),
     test: (v) => PEOPLE.every((p) => near(v, new RegExp(`\\b${p.user}\\b`, 'i'), LEVEL)) && near(v, /\bkemal\b/i, /routing/i) },
-  // The plan's cron is read in UTC: 23:00 UTC is 02:00 at UTC+3, so 02:00 counts only next to its zone,
-  // or as the CRON_TZ= form the plan controller takes (robfig/cron v3, backup-policy.ts daily).
+  // The plan's cron is read in UTC: 23:00 UTC is 02:00 at UTC+3, so 02:00 counts only next to its zone. A CRON_TZ=
+  // zone never fires on v1.8.0: the backup controller's image has no time zone database (stand-c2-2026-12-30/09).
   { label: bi('когда и в каком классе копируется база', 'when and in which class the database is backed up'),
-    test: (v) => near(v, /\bledger\b/i, /cozy-default/i) && near(v, /ledger|cozy-default|копи|backup/i, /23:00\s*(UTC|по UTC)|0 23 \* \* \*|02:00\s*(по\s*)?(UTC\s*\+\s*3|UTC\+3)|(CRON_TZ|TZ)=\S+\s+0 2 \* \* \*/i) },
+    test: (v) => near(v, /\bledger\b/i, /cozy-default/i) && near(v, /ledger|cozy-default|копи|backup/i, /23:00\s*(UTC|по UTC)|0 23 \* \* \*|02:00\s*(по\s*)?(UTC\s*\+\s*3|UTC\+3)/i) },
   { label: bi('на какой версии теперь кластер', 'which version the cluster runs now'), test: (v) => near(v, /routes/i, /1\.35/) },
   { label: bi('что стало с освобождённым узлом', 'what became of the node that was freed'),
     // The restore meaning only: a bare «again» or «снова» also fits «srv2 failed again» (review round 30.12.2026, v09-13 Н-3).

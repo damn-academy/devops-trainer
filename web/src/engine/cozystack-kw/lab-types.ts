@@ -378,7 +378,8 @@ export interface CozyFacts {
   /** Applications the learner looked at on the Monitoring tab (`<ns>/<app>`), with the identity. */
   monitoring?: { app: string; who: string; at: number; picked?: boolean }[];
   // E3: backup objects and verified restore provenance.
-  backups?: { kind: string; namespace: string; name: string; app: string; phase: string; bucket: string; prefix: string }[];
+  /** `takenAt`: spec.takenAt of a Cozystack Backup, the start rounded down to the second (status.takenAt is empty). */
+  backups?: { kind: string; namespace: string; name: string; app: string; phase: string; bucket: string; prefix: string; takenAt?: string }[];
   restores?: { source: string; target: string; dataMatched: boolean; at?: number }[];
   /** BackupJobs, Plans and RestoreJobs of backups.cozystack.io as the learner wrote them, with their phase. */
   backupJobs?: { namespace: string; name: string; kind: string; app: string; backupClassName: string; phase: string; plan: string; reason?: string }[];
