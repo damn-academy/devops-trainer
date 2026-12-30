@@ -31,7 +31,7 @@ export const CATALOG_QUIZ: QuizItem[] = [
     bi('Платформенная команда внесла `cozystack.nats-application` в `bundles.disabledPackages`, и HelmRelease `cozystack-platform` обновился. Что через четыре минуты покажет `kubectl api-resources --api-group=apps.cozystack.io | grep -i nats`?', 'The platform team added `cozystack.nats-application` to `bundles.disabledPackages`, and the HelmRelease `cozystack-platform` was upgraded. What does `kubectl api-resources --api-group=apps.cozystack.io | grep -i nats` show four minutes later?'),
     options(
       [bi('Строку `natses … NATS`, потому что вид на месте', 'The line `natses … NATS`, because the kind is in place'), bi('На Package стоит аннотация `helm.sh/resource-policy: keep`, поэтому Helm перестал им управлять, но не удалил. Пакет, его HelmRelease и вид остались.', 'The Package carries the annotation `helm.sh/resource-policy: keep`, so Helm stopped managing it but did not delete it. The package, its HelmRelease and the kind stayed.')],
-      [bi('Пустой вывод, потому что вид исчез', 'Empty output, because the kind is gone'), bi('Так будет только после того, как объект Package удалят руками.', 'That happens only after the Package object is deleted by hand.')],
+      [bi('Пустой вывод, потому что вид исчез', 'Empty output, because the kind is gone'), bi('Так будет только после того, как объект Package удалят вручную.', 'That happens only after the Package object is deleted by hand.')],
       [bi('Ошибку: API-сервер не отвечает, пока пакет удаляется', 'An error: the API server does not answer while the package is being deleted'), bi('Ничего не удаляется, и API-сервер отвечает как обычно.', 'Nothing is being deleted, and the API server answers as usual.')],
     ),
     ['cozy.keep-policy'],
@@ -98,7 +98,7 @@ export const catalog: Lesson = {
   block: BLOCK,
   title: bi('Что видят клиенты в каталоге и как убрать из него приложение', 'What customers see in the catalog and how to take an application out of it'),
   summary: bi(
-    'Вид приложения появляется в каталоге из пакета `*-application` через HelmRelease, ApplicationDefinition и API `apps.cozystack.io`. Списки `enabledPackages` и `disabledPackages` решают, какие пакеты создаёт платформа, но выключение уже установленного пакета ничего не убирает, пока объект Package не удалят руками, а заказы клиентов этого вида после этого продолжают работать без доступа клиента к ним.',
+    'Вид приложения появляется в каталоге из пакета `*-application` через HelmRelease, ApplicationDefinition и API `apps.cozystack.io`. Списки `enabledPackages` и `disabledPackages` решают, какие пакеты создаёт платформа, но выключение уже установленного пакета ничего не убирает, пока объект Package не удалят вручную, а заказы клиентов этого вида после этого продолжают работать без доступа клиента к ним.',
     'An application kind appears in the catalog from a `*-application` package through a HelmRelease, an ApplicationDefinition and the `apps.cozystack.io` API. The lists `enabledPackages` and `disabledPackages` decide which packages the platform creates, but switching off a package already installed removes nothing until the Package object is deleted by hand, and customers’ orders of that kind keep running afterwards without the customer having access to them.',
   ),
   introduces: ['cozy.bundles', 'cozy.keep-policy'],
@@ -135,18 +135,18 @@ export const catalog: Lesson = {
     quiz('check-keep', 'cozy.q.c2-cat-keep'),
     text(
       'delete',
-      'Вид пропадает из каталога, только когда объект Package удаляют руками. Через 15\u00a0секунд после этого исчезли ApplicationDefinition и HelmRelease `nats-rd`, и `nats` перестал быть видом API. Заказанный раньше NATS при этом не удалился: его HelmRelease и поды продолжили работать, а клиент больше не может ни увидеть заказ, ни удалить его, потому что вида нет. Если вернуть пакет в каталог, вид появится примерно через минуту, и старый заказ снова станет виден под тем же именем:',
+      'Вид пропадает из каталога, только когда объект Package удаляют вручную. Через 15\u00a0секунд после этого исчезли ApplicationDefinition и HelmRelease `nats-rd`, и `nats` перестал быть видом API. Заказанный раньше NATS при этом не удалился: его HelmRelease и поды продолжили работать, а клиент больше не может ни увидеть заказ, ни удалить его, потому что вида нет. Если вернуть пакет в каталог, вид появится примерно через минуту, и старый заказ снова станет виден под тем же именем:',
       'The kind leaves the catalog only when the Package object is deleted by hand. Fifteen seconds after that, the ApplicationDefinition and the HelmRelease `nats-rd` disappeared, and `nats` stopped being an API kind. The NATS ordered earlier was not deleted: its HelmReleases and pods kept running, while the customer can no longer see the order or delete it, because the kind is gone. If the package is put back into the catalog, the kind returns in about a minute, and the old order becomes visible again under the same name:',
     ),
     figure('gone', GONE),
     text(
       'before',
-      'Отсюда порядок, в котором приложение убирают из каталога. Сначала команда находит все заказы этого вида командой `kubectl get natses.apps.cozystack.io -A` и договаривается с их владельцами, чтобы те перенесли данные и удалили заказы сами. Затем вносит пакет в `disabledPackages`, чтобы обновление релиза платформы не создало его снова. И только потом удаляет объект Package руками.',
+      'Отсюда порядок, в котором приложение убирают из каталога. Сначала команда находит все заказы этого вида командой `kubectl get natses.apps.cozystack.io -A` и договаривается с их владельцами, чтобы те перенесли данные и удалили заказы сами. Затем вносит пакет в `disabledPackages`, чтобы обновление релиза платформы не создало его снова. И только потом удаляет объект Package вручную.',
       'Hence the sequence in which an application is taken out of the catalog. First the team finds all orders of this kind with `kubectl get natses.apps.cozystack.io -A` and asks their owners to move their data and delete the orders themselves. Then it adds the package to `disabledPackages`, so that an upgrade of the platform release does not create it again. And only then does it delete the Package object by hand.',
     ),
     quiz('check-delete', 'cozy.q.c2-cat-orphan'),
     summary(
-      'Вид приложения приходит в каталог из пакета `*-application` через HelmRelease `<вид>-rd` и ApplicationDefinition. Списки `enabledPackages` и `disabledPackages` решают, какие пакеты создаются, и выключение побеждает включение. Выключение установленного пакета ничего не убирает из-за аннотации `helm.sh/resource-policy: keep`, вид пропадает только после удаления объекта Package руками, а заказы клиентов этого вида продолжают работать без доступа клиента. Поэтому заказы находят и закрывают до выключения.',
+      'Вид приложения приходит в каталог из пакета `*-application` через HelmRelease `<вид>-rd` и ApplicationDefinition. Списки `enabledPackages` и `disabledPackages` решают, какие пакеты создаются, и выключение побеждает включение. Выключение установленного пакета ничего не убирает из-за аннотации `helm.sh/resource-policy: keep`, вид пропадает только после удаления объекта Package вручную, а заказы клиентов этого вида продолжают работать без доступа клиента. Поэтому заказы находят и закрывают до выключения.',
       'An application kind comes into the catalog from a `*-application` package through the HelmRelease `<kind>-rd` and an ApplicationDefinition. The lists `enabledPackages` and `disabledPackages` decide which packages are created, and switching off beats switching on. Switching off an installed package removes nothing because of the annotation `helm.sh/resource-policy: keep`, the kind leaves only after the Package object is deleted by hand, and customers’ orders of that kind keep running without the customer’s access. So orders are found and closed before switching off.',
     ),
   ],

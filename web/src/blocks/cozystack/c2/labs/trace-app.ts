@@ -40,7 +40,7 @@ const primary = (f: CozyStepFacts | null) => f?.c.postgres.find((p) => p.ns === 
 const PACKAGE = field('c2-trace-package', bi('Какой пакет ставит оператор CloudNativePG?', 'Which package installs the CloudNativePG operator?'), {
   placeholder: 'cozystack.…',
   accept: (v) => v.replace(/^packages?\.cozystack\.io\//, '').replace(/^package\//, '') === 'cozystack.postgres-operator',
-  right: bi('Пакет `cozystack.postgres-operator` оператор пакетов `cozystack-operator` превратил в HelmRelease `postgres-operator` в пространстве имён `cozy-postgres-operator`.', 'The package operator `cozystack-operator` turned the package `cozystack.postgres-operator` into the HelmRelease `postgres-operator` in the namespace `cozy-postgres-operator`.'),
+  right: bi('Пакет `cozystack.postgres-operator` оператор Cozystack (`cozystack-operator`) превратил в HelmRelease `postgres-operator` в пространстве имён `cozy-postgres-operator`.', 'The Cozystack operator (`cozystack-operator`) turned the package `cozystack.postgres-operator` into the HelmRelease `postgres-operator` in the namespace `cozy-postgres-operator`.'),
   wrong: bi('Ищите среди объектов Package платформы тот, в имени которого есть слова `postgres` и `operator`. Имя пакета начинается с `cozystack.`.', 'Look among the platform’s Package objects for the one whose name has the words `postgres` and `operator`. A package name starts with `cozystack.`.'),
 });
 
@@ -114,8 +114,8 @@ export const traceApp: CozyLab = {
       minutes: '15–23',
       body: [
         bi(
-          'Объект Cluster создаёт чарт базы, а поды экземпляров по этому объекту создаёт оператор CloudNativePG, и этот оператор платформа поставила из своего пакета. Выведите пакеты платформы командой `kubectl get packages`, найдите пакет оператора CloudNativePG и впишите его имя в поле ниже. Затем найдите HelmRelease, который из этого пакета создал оператор пакетов `cozystack-operator`: он лежит в пространстве имён `cozy-postgres-operator`.',
-          'The database’s chart creates the Cluster object, the CloudNativePG operator creates the instance pods from that object, and the platform installed this operator from one of its packages. List the platform’s packages with `kubectl get packages`, find the package of the CloudNativePG operator and type its name into the field below. Then find the HelmRelease the package operator `cozystack-operator` created from this package: it lives in the namespace `cozy-postgres-operator`.',
+          'Объект Cluster создаёт чарт базы, а поды экземпляров по этому объекту создаёт оператор CloudNativePG, и этот оператор платформа поставила из своего пакета. Выведите пакеты платформы командой `kubectl get packages`, найдите пакет оператора CloudNativePG и впишите его имя в поле ниже. Затем найдите HelmRelease, который из этого пакета создал оператор Cozystack (`cozystack-operator`): он лежит в пространстве имён `cozy-postgres-operator`.',
+          'The database’s chart creates the Cluster object, the CloudNativePG operator creates the instance pods from that object, and the platform installed this operator from one of its packages. List the platform’s packages with `kubectl get packages`, find the package of the CloudNativePG operator and type its name into the field below. Then find the HelmRelease the Cozystack operator (`cozystack-operator`) created from this package: it lives in the namespace `cozy-postgres-operator`.',
         ),
         PACKAGE,
       ],

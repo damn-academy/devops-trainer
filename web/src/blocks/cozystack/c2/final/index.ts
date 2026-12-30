@@ -80,7 +80,7 @@ export const FINAL_QUIZ: QuizItem[] = [
       { id: 'quota', left: bi('миграция машины ждёт квоту тенанта', 'a machine’s migration waits on the tenant quota'), right: bi('даёт тенанту место под второй под virt-launcher', 'gives the tenant room for a second virt-launcher pod') },
       { id: 'node', left: bi('у узла пропала сеть', 'a node lost its network'), right: bi('передаёт обращение администратору платформы', 'hands the ticket to the platform administrator') },
     ],
-    explain: bi('Пакеты, каталог и квоты оператор платформы чинит сам, а всё, что ниже платформы, передаёт администратору платформы.', 'The platform operator fixes packages, the catalog and quotas himself, and hands everything below the platform to the platform administrator.'),
+    explain: bi('Пакеты, каталог и квоты оператор платформы чинит сам, а всё, что лежит ниже, в узлах, хранилище и сети, передаёт администратору платформы.', 'The platform operator fixes packages, the catalog and quotas himself, and hands everything below the platform to the platform administrator.'),
     concepts: ['cozy.dependencies-not-ready', 'cozy.escalation'],
   },
   mcq(
