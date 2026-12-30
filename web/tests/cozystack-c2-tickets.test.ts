@@ -46,8 +46,8 @@ describe('lab c2.tickets', () => {
   it('is registered with a ticket for every part, in order, ending with the OVN alert', () => {
     expect(C2_LABS['c2.tickets']).toBe(ticketsLab);
     expect(ticketsLab.parts.map((p) => p.id)).toEqual(ticketsLab.tickets!.map((t) => t.part));
-    expect(ticketsLab.parts).toHaveLength(11);
-    expect(LAB_TICKETS.map((d) => d.row)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(ticketsLab.parts).toHaveLength(13);
+    expect(LAB_TICKETS.map((d) => d.row)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 11]);
     expect(ticketsLab.platform).toBe('own');
     expect(ticketsLab.prepare).toEqual(TICKETS_TREE);
   });
@@ -96,7 +96,7 @@ describe('lab c2.tickets', () => {
   });
 });
 
-describe('the ten tickets on facts after their goldens', () => {
+describe('the tickets on facts after their goldens', () => {
   it('1 access: forbidden for an admin, closed by the tenant’s super-admin group, not by a group of Vellum', () => {
     const d = def('t1-access');
     const c = base();
@@ -286,10 +286,65 @@ describe('the ten tickets on facts after their goldens', () => {
     c.apps = [app('NATS', 'events', NORDLINE)];
     expect(d.fixed(c, T0)).toBe(false);
     expect(d.why!(c, T0)?.en).toMatch(/still switched off[\s\S]*does not belong to the platform release/);
+    // Helm refuses a release over an object it does not own, so the hand-made Package goes first (v03-04 С).
+    expect(d.why!(c, T0)?.en).toMatch(/First delete the Package made by hand, then take the package off `disabledPackages`/);
     c.bundles.disabled = [];
     expect(d.fixed(c, T0)).toBe(true);
     c.releases = [];
     expect(d.why!(c, T0)?.en).toMatch(/release `nats-events` is deleted/);
+  });
+
+  it('12 address: the refused LoadBalancer is read; closed by one address in the quota, not by removing the key', () => {
+    const d = def('t12-address');
+    const c = base();
+    // stand-recheck-2026-12-24/04: the HelmRelease message of the refused external Service.
+    c.typed = [typed('kubectl get hr -n tenant-vellum-analytics postgres-bi', 'postgres-bi   2m   False   Helm install failed for release tenant-vellum-analytics/postgres-bi with chart postgres@0.0.0: services "postgres-bi-external-write" is forbidden: exceeded quota: tenant-quota, requested: services.loadbalancers=1, used: services.loadbalancers=0, limited: services.loadbalancers=0')];
+    expect(d.read(c, T0)).toBe(true);
+    expect(d.read({ ...base(), typed: [typed('kubectl get postgres -n tenant-vellum-analytics', 'bi   False   True   2m')] } as CozyFacts, T0)).toBe(false);
+    const quotaOf = (q: Record<string, string>) => [{ ...tenant('tenant-vellum', 'analytics', '6'), quotas: q }];
+    c.tenants = quotaOf({ cpu: '6', 'services.loadbalancers': '0' }) as never;
+    c.apps = [app('Postgres', 'bi', ANALYTICS_NS, { external: true }, false)];
+    expect(d.fixed(c, T0)).toBe(false);
+    expect(d.why!(c, T0)).toBeUndefined();
+    c.tenants = quotaOf({ cpu: '6', 'services.loadbalancers': '1' }) as never;
+    c.apps = [app('Postgres', 'bi', ANALYTICS_NS, { external: true })];
+    c.services = [{ ns: ANALYTICS_NS, name: 'postgres-bi-external-write', type: 'LoadBalancer', addresses: ['192.168.100.101'] }];
+    expect(d.fixed(c, T0)).toBe(true);
+    // Without the key the addresses are not counted at all (packages/apps/tenant/README.md:113, 125).
+    c.tenants = quotaOf({ cpu: '6' }) as never;
+    expect(d.fixed(c, T0)).toBe(false);
+    expect(d.why!(c, T0)?.en).toMatch(/no longer counted for this tenant at all/);
+    c.tenants = quotaOf({ cpu: '6', 'services.loadbalancers': '1' }) as never;
+    c.apps = [app('Postgres', 'bi', ANALYTICS_NS, { external: false })];
+    expect(d.fixed(c, T0)).toBe(false);
+    expect(d.why!(c, T0)?.en).toMatch(/External access of the database `bi` is switched off/);
+  });
+
+  it('13 domain: the publishing ingress and its address are read; the field takes that address; nothing on the platform changes', () => {
+    const d = def('t13-domain');
+    const c = base();
+    const labels = (ingress: string, host = 'nordline.example.net') => [{ ...tenant('tenant-vellum', 'nordline', '60'), nsLabels: { 'namespace.cozystack.io/ingress': ingress, 'namespace.cozystack.io/host': host } }];
+    c.tenants = labels('tenant-root') as never;
+    c.services = [{ ns: 'tenant-root', name: 'root-ingress-controller', type: 'LoadBalancer', addresses: ['192.168.100.100'] }];
+    const field = (d.blocks![0] as unknown as { field: { spec: { accept: (v: string, f?: unknown) => boolean } } }).field;
+    expect(field.spec.accept('192.168.100.100', { c, done: new Map(), now: 0 })).toBe(true);
+    expect(field.spec.accept('192.168.100.13', { c, done: new Map(), now: 0 })).toBe(false);
+    expect(d.read(c, T0)).toBe(false);
+    // transcripts/02:39: the label in --show-labels; then the controller's Service with its address.
+    c.typed = [typed('kubectl get ns tenant-vellum-nordline --show-labels', 'tenant-vellum-nordline   Active   1h   namespace.cozystack.io/host=nordline.example.net,namespace.cozystack.io/ingress=tenant-root')];
+    expect(d.read(c, T0)).toBe(false);
+    c.typed.push(typed('kubectl get svc -n tenant-root', 'root-ingress-controller   LoadBalancer   10.96.0.20   192.168.100.100   80:31080/TCP,443:31443/TCP   1h', { who: 'platform-admin' }));
+    expect(d.read(c, T0)).toBe(true);
+    expect(d.fixed(c, T0)).toBe(true);
+    expect(d.why!(c, T0)).toBeUndefined();
+    // The -L column reads as well.
+    expect(d.read({ ...c, typed: [typed('kubectl get ns tenant-vellum-nordline -L namespace.cozystack.io/ingress', 'NAME                     STATUS   AGE   INGRESS\ntenant-vellum-nordline   Active   1h    tenant-root'), c.typed[1]] } as CozyFacts, T0)).toBe(true);
+    c.tenants = labels('tenant-vellum-nordline') as never;
+    expect(d.fixed(c, T0)).toBe(false);
+    expect(d.why!(c, T0)?.en).toMatch(/An ingress of its own is switched on for Nordline/);
+    c.tenants = labels('tenant-root', 'nordline.vellum.cloud.example.org') as never;
+    expect(d.fixed(c, T0)).toBe(false);
+    expect(d.why!(c, T0)?.en).toMatch(/host of the customer’s tenant was changed/);
   });
 
   it('11 OVN: closed only by an escalation that names the node and the alert; a repair is told', () => {

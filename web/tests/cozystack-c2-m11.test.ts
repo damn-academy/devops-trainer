@@ -16,7 +16,7 @@ checkCourseModule(C2_SHAPE, 'C2 module 11', M11_LESSONS, M11_CONCEPTS, M11_QUIZ,
 it('lists the module 11 lessons in order', () => {
   expect(M11_MODULE.lessons).toEqual(['ticket-method', 'ten-tickets', 'lab-tickets', 'shift-handover', 'm11-final'].map((s) => `cozystack-platform-operator.${s}`));
   expect(M11_MODULE.title.ru).toBe('Модуль 11. Обращения и их разбор');
-  expect(M11_LESSONS.map((l) => l.minutes)).toEqual([25, 30, 120, 20, 15]);
+  expect(M11_LESSONS.map((l) => l.minutes)).toEqual([25, 30, 140, 20, 15]);
 });
 
 it('uses the story customer Nordline, not ACME, in its own prose', () => {
@@ -26,11 +26,11 @@ it('uses the story customer Nordline, not ACME, in its own prose', () => {
   }
 });
 
-it('lists ten tickets and escalates the eleventh, the OVN alert', () => {
+it('lists twelve tickets and escalates the last message, the OVN alert', () => {
   const l = M11_LESSONS.find((x) => x.id.endsWith('.ten-tickets'))!;
   const table = l.sections.find((s) => s.id === 'table');
   const rows = table && table.kind === 'text' ? table.body.ru.split('\n').filter((r) => /^\| \d+ \|/.test(r)) : [];
-  expect(rows).toHaveLength(10);
+  expect(rows).toHaveLength(12);
   const ovn = l.sections.find((s) => s.id === 'ovn');
   expect(ovn && ovn.kind === 'text' ? ovn.body.ru : '').toMatch(/OVNMemberNotConnected[\s\S]*передать обращение администратору платформы/);
 });

@@ -9,7 +9,7 @@ import { bi } from '../../../../../core/i18n';
 import type { ExamTask, Facts, RealGoal } from '../../../../../core/types';
 import { cozy } from '../../../c0/m5/shared';
 import { tenantYaml, type TicketDef } from './kit';
-import { accessTicket, backupTicket, bucketTicket, consoleTicket, importTicket, natsTicket, ovnTicket, poolTicket, preflightTicket, quotaTicket, restoreTicket } from './rows';
+import { accessTicket, addressTicket, backupTicket, bucketTicket, consoleTicket, domainTicket, importTicket, natsTicket, ovnTicket, poolTicket, preflightTicket, quotaTicket, restoreTicket } from './rows';
 
 export const VELLUM = 'tenant-vellum';
 export const ORDERS_NS = 'tenant-vellum-orders';
@@ -51,7 +51,7 @@ spec:
 
 export const LAB_ID = 'c2.tickets';
 
-/** The lab's ten tickets and the alert, in the order they arrive. */
+/** The lab's tickets by the rows of the design's table, the alert, then the address and domain tickets (r03 ЭКС/37); the order they arrive in is QUEUE (tickets-lab.ts). */
 export const LAB_TICKETS: TicketDef[] = [
   accessTicket({ id: 't1-access', ns: NORDLINE, customer: bi('Nordline', 'Nordline'), user: 'leon', email: 'leon@nordline.example.net', child: 'contractor' }),
   quotaTicket({ id: 't2-quota', parentNs: ORDERS_NS, who: ORDERS, kids: [{ name: 'ci', cpu: '2' }, { name: 'load', cpu: '1' }], child: 'qa', childCpu: '2' }),
@@ -64,6 +64,9 @@ export const LAB_TICKETS: TicketDef[] = [
   poolTicket({ id: 't8-pool', ns: NORDLINE, cluster: 'front', pool: 'front-workers', version: 'v1.34', who: NORD }),
   consoleTicket({ id: 't9-console', ns: NORDLINE, user: 'oskar', email: 'oskar@nordline.example.net', vm: 'legacy', who: NORD }),
   natsTicket({ id: 't10-nats', ns: NORDLINE, app: 'events', who: NORD }),
+  // Analytics keeps `services.loadbalancers: "0"` from the tree (TICKETS_TREE), as in golden 01.
+  addressTicket({ id: 't12-address', ns: ANALYTICS_NS, tenant: 'analytics', parentNs: VELLUM, app: 'bi', who: ANALYTICS }),
+  domainTicket({ id: 't13-domain', ns: NORDLINE, domain: 'nordline.example.net', who: NORD }),
   ovnTicket({ id: 't11-ovn', lab: LAB_ID, node: 'srv3', ip: '192.168.100.13', db: 'OVN_Southbound', sid: '9b7d', since: '03:09' }),
 ];
 

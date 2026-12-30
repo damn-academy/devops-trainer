@@ -1,8 +1,8 @@
-// Module 11, the lab lesson «Десять обращений» (lab c2.tickets, built by the
+// Module 11, the lab lesson «Двенадцать обращений» (lab c2.tickets, built by the
 // lab task on the C2 engine). The platform with the tree of Vellum and
-// Nordline and a queue of ten tickets arriving one at a time, no hints with
+// Nordline and a queue of twelve tickets arriving one at a time, no hints with
 // commands; a ticket counts when the platform reached the right state and
-// the typed commands show that the learner read the cause; the eleventh
+// the typed commands show that the learner read the cause; the last
 // message, the alert OVNMemberNotConnected, counts when the learner escalates
 // it with a record of what was checked rather than tries to repair the
 // network. C2-DESIGN «Лабораторная «Десять обращений»» and the goldens named
@@ -16,24 +16,24 @@ import { OPS } from '../sources-ops';
 export const labTickets: Lesson = {
   id: `${BLOCK}.lab-tickets`,
   block: BLOCK,
-  title: bi('Лабораторная работа «Десять обращений»', 'Lab: ten tickets'),
+  title: bi('Лабораторная работа «Двенадцать обращений»', 'Lab: twelve tickets'),
   summary: bi(
     'Вы дежурите в платформенной команде «Веллума»: обращения клиентов приходят по одному, подсказок с командами нет, и каждое обращение засчитывается, когда платформа пришла в нужное состояние, а ваши команды показывают, что вы нашли причину.',
     'You are on duty in Vellum’s platform team: customer tickets arrive one at a time, there are no hints with commands, and each ticket counts when the platform has reached the right state and your commands show that you found the cause.',
   ),
   introduces: [],
-  uses: ['cozy.ticket-triage', 'cozy.escalation', 'cozy.quota-pool', 'cozy.access-level', 'cozy.restore-target', 'cozy.pool-version-check', 'cozy.bundles'],
+  uses: ['cozy.ticket-triage', 'cozy.escalation', 'cozy.quota-pool', 'cozy.access-level', 'cozy.restore-target', 'cozy.pool-version-check', 'cozy.bundles', 'cozy.tenant-host'],
   tier: 'core',
-  // Longer than an ordinary lesson by design: ten tickets in one queue on one prepared platform; splitting the queue
+  // Longer than an ordinary lesson by design: twelve tickets in one queue on one prepared platform; splitting the queue
   // would prepare that platform twice (review round 29.12.2026, МЕТ-7/1).
-  minutes: 120,
+  minutes: 140,
   verifiedVersion: VERIFIED,
   sources: src([S.quotaCheck, S.restoreJobTypes, S.planController, OPS.nodesHelpers, OPS.kubeovnAlerts, OPS.googleSre]),
   sections: [
     text(
       'why',
-      'На дежурстве обращения не приходят по темам модулей и не подписаны причиной. Клиент пишет, что у него не работает, и между этой фразой и исправлением лежит только ваш метод. Лабораторная проверяет его на десяти обращениях, взятых из записей настоящей платформы.',
-      'On duty, tickets do not arrive by module topic and are not labeled with their cause. A customer writes what is not working, and only your method stands between that sentence and the fix. The lab tests it on ten tickets taken from recordings of a real platform.',
+      'На дежурстве обращения не приходят по темам модулей и не подписаны причиной. Клиент пишет, что у него не работает, и между этой фразой и исправлением лежит только ваш метод. Лабораторная проверяет его на двенадцати обращениях, взятых из записей настоящей платформы.',
+      'On duty, tickets do not arrive by module topic and are not labeled with their cause. A customer writes what is not working, and only your method stands between that sentence and the fix. The lab tests it on twelve tickets taken from recordings of a real platform.',
       'hook',
     ),
     text(

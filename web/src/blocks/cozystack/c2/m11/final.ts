@@ -90,7 +90,7 @@ Close when HelmRelease postgres-reports becomes Ready.`),
   {
     id: 'cozy.q.c2-m11f-quiet',
     kind: 'multi',
-    prompt: bi('В каких обращениях из десяти платформа не показывает ошибки, и причину ищут по объекту, которого нет?', 'In which of the ten tickets does the platform show no error, so the cause is found by an object that is missing?'),
+    prompt: bi('В каких обращениях из таблицы частых обращений платформа не показывает ошибки, и причину ищут по объекту, которого нет?', 'In which tickets of the table of common tickets does the platform show no error, so the cause is found by an object that is missing?'),
     options: [
       { id: 'bucket', text: bi('бакет Ready, а ключей нет', 'the bucket is Ready, but there are no keys'), correct: true, why: bi('Бакет Ready, а секрета с ключами нет, и ничто не сообщает об ошибке.', 'The bucket is Ready, the keys secret is missing, and nothing reports an error.') },
       { id: 'nats', text: bi('NATS пропал из каталога', 'NATS disappeared from the catalog'), correct: true, why: bi('HelmRelease и поды работают, а вида `nats` нет в API.', 'The HelmRelease and pods run, while the kind `nats` is gone from the API.') },
@@ -115,7 +115,7 @@ export const m11Final: Lesson = {
   id: `${BLOCK}.m11-final`,
   block: BLOCK,
   title: finalTitle(11),
-  summary: bi('Тест модуля проверяет метод разбора обращений, десять частых обращений и их следы, передачу обращений администратору платформы и записи для смены и для клиента.', 'The module quiz checks the method for working tickets, the ten common tickets and their traces, handing tickets to the platform administrator and the records for the shift and for the customer.'),
+  summary: bi('Тест модуля проверяет метод разбора обращений, двенадцать частых обращений и их следы, передачу обращений администратору платформы и записи для смены и для клиента.', 'The module quiz checks the method for working tickets, the twelve common tickets and their traces, handing tickets to the platform administrator and the records for the shift and for the customer.'),
   introduces: [],
   uses: ['cozy.ticket-triage', 'cozy.escalation', 'cozy.shift-handover', 'cozy.quota-pool', 'cozy.access-level'],
   tier: 'core',
@@ -125,8 +125,8 @@ export const m11Final: Lesson = {
   sections: [
     text(
       'recap',
-      'В этом модуле вы собрали курс в метод. Обращение начинается с вопросов клиенту о приложении, тенанте, времени и тексте ошибки, а платформу читают сверху вниз, от условий приложения и HelmRelease к событиям, квотам и пакетам. Десять частых обращений сводятся к правам, квотам, порядку заказа, версиям и спискам пакетов, а причины ниже платформы передают администратору платформы. Разбор заканчивается записью для следующей смены и коротким ответом клиенту.',
-      'In this module you turned the course into a method. A ticket starts with questions to the customer about the application, the tenant, the time and the error text, and the platform is read from the top down, from the application’s conditions and HelmRelease to the events, quotas and packages. The ten common tickets come down to permissions, quotas, the order in which things are ordered, versions and package lists, while causes below the platform go to the platform administrator. An analysis ends with a record for the next shift and a short answer to the customer.',
+      'В этом модуле вы собрали курс в метод. Обращение начинается с вопросов клиенту о приложении, тенанте, времени и тексте ошибки, а платформу читают сверху вниз, от условий приложения и HelmRelease к событиям, квотам и пакетам. Двенадцать частых обращений сводятся к правам, квотам, порядку заказа, версиям, спискам пакетов и адресам, а причины ниже платформы передают администратору платформы. Разбор заканчивается записью для следующей смены и коротким ответом клиенту.',
+      'In this module you turned the course into a method. A ticket starts with questions to the customer about the application, the tenant, the time and the error text, and the platform is read from the top down, from the application’s conditions and HelmRelease to the events, quotas and packages. The twelve common tickets come down to permissions, quotas, the order in which things are ordered, versions, package lists and addresses, while causes below the platform go to the platform administrator. An analysis ends with a record for the next shift and a short answer to the customer.',
       'review',
     ),
     moduleQuiz(11, M11_FINAL_QUIZ.map((q) => q.id)),

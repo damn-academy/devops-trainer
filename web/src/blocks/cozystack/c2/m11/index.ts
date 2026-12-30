@@ -1,5 +1,5 @@
 // Module 11 «Обращения и их разбор» of the course «Оператор платформы
-// Cozystack»: the method for working a ticket, ten common tickets, the lab
+// Cozystack»: the method for working a ticket, twelve common tickets, the lab
 // c2.tickets, the shift handover and the module test.
 
 import { bi } from '../../../../core/i18n';

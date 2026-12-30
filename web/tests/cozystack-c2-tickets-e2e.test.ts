@@ -12,6 +12,7 @@
 //
 //   COZYSTACK_KW=/w/kw flock /w/heavy.lock nice -n 10 npx vitest run tests/cozystack-c2-tickets-e2e.test.ts -t "c2.tickets A" --maxWorkers=1
 //   (… -t "c2.tickets B", … -t "c2.tickets C"; -t c2.tickets runs all three, one after another)
+// Tickets 12 (address) and 13 (domain) were added in review round 29.12.2026 (r03 ЭКС/37).
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { CozyFacts, CozyLab, CozyStepFacts, IdentityId } from '../src/engine/cozystack-kw/lab-types';
@@ -109,8 +110,7 @@ group('A (2, 9, 3, 6)', 0, async (h, lab, q) => {
   await q.close('t6-restore', 1_200_000);
 }, 2 * 60 * 60_000);
 
-group('B (1, 5, 10, 4)', 4, async (h, lab, q) => {
-  void lab;
+group('B (1, 13, 5, 10, 4)', 4, async (h, lab, q) => {
   // 1. golden 02: an admin of a tenant may not create tenants; super-admin may.
   await q.arrive('t1-access');
   h.as('kc:leon' as IdentityId);
@@ -125,6 +125,19 @@ group('B (1, 5, 10, 4)', 4, async (h, lab, q) => {
   await q.close('t1-access');
   h.as('kc:leon' as IdentityId);
   expect((await h.run('kubectl apply -f contractor.yaml')).out).toContain('tenant.apps.cozystack.io/contractor created');
+  h.as('vellum-super-admin');
+
+  // 13. transcripts/02: the namespace label names the tenant whose ingress publishes Nordline; its Service has the address.
+  await q.arrive('t13-domain');
+  h.as('platform-admin');
+  expect((await h.run(`kubectl get ns ${NORDLINE} --show-labels`)).out).toMatch(/namespace\.cozystack\.io\/ingress=tenant-root/);
+  const ingressSvc = (await h.run('kubectl get svc -n tenant-root root-ingress-controller')).out;
+  const ingressIp = ingressSvc.match(/LoadBalancer\s+\S+\s+(192\.168\.100\.\d+)/)?.[1];
+  expect(ingressIp, ingressSvc).toBeTruthy();
+  expect(await h.answer(lab, 'c2-tickets/t13-domain/address', '192.168.100.13')).toBe(false);
+  expect(await q.why('t13-domain')).toBe('');
+  expect(await h.answer(lab, 'c2-tickets/t13-domain/address', ingressIp!)).toBe(true);
+  await q.close('t13-domain', 120_000);
   h.as('vellum-super-admin');
 
   // 5. workshop-labs/02 B2: the bucket is Ready, its user's credentials never appear.
@@ -153,7 +166,7 @@ group('B (1, 5, 10, 4)', 4, async (h, lab, q) => {
   await q.close('t4-import', 1_200_000);
 }, 3 * 60 * 60_000);
 
-group('C (8, 7, 11)', 8, async (h, lab, q) => {
+group('C (8, 12, 7, 11)', 9, async (h, lab, q) => {
   void lab;
   // 8. golden 04: the pool without a version runs ahead of its control plane.
   await q.arrive('t8-pool', 2_400_000);
@@ -165,6 +178,17 @@ group('C (8, 7, 11)', 8, async (h, lab, q) => {
   expect(await q.holds('t8-pool')).toBe(false);
   expect((await h.run(`kubectl patch kubernetesnodes -n ${NORDLINE} front-workers --type merge -p '{"spec":{"version":"v1.34"}}'`)).code).toBe(0);
   await q.close('t8-pool', 1_800_000);
+
+  // 12. stand-recheck/04: services.loadbalancers "0" refuses the LoadBalancer of external: true.
+  await q.arrive('t12-address', 1_800_000);
+  expect((await h.run(`kubectl get hr -n ${ANALYTICS} postgres-bi`)).out).toMatch(/exceeded quota: tenant-quota, requested: services\.loadbalancers=1, used: services\.loadbalancers=0, limited: services\.loadbalancers=0/);
+  expect(await q.holds('t12-address')).toBe(false);
+  // Wrong path: the key removed, so the addresses are not counted at all.
+  expect((await h.run(`kubectl patch tenants.apps.cozystack.io -n tenant-vellum analytics --type=merge -p '{"spec":{"resourceQuotas":{"services.loadbalancers":null}}}'`)).code).toBe(0);
+  await h.until('the key removed', async () => (await q.why('t12-address')).includes('no longer counted'), 300_000);
+  expect((await h.run(`kubectl patch tenants.apps.cozystack.io -n tenant-vellum analytics --type=merge -p '{"spec":{"resourceQuotas":{"services.loadbalancers":"1"}}}'`)).code).toBe(0);
+  await q.close('t12-address', 1_200_000);
+  expect((await h.run(`kubectl get svc -n ${ANALYTICS} postgres-bi-external-write`)).out).toMatch(/LoadBalancer\s+\S+\s+192\.168\.100\.\d+/);
 
   // 7. workshop-labs/01: the plan's job stops on BackupClassNotFound.
   await q.arrive('t7-backup');

@@ -13,14 +13,19 @@
 // workshop-labs-2026-12-24/01-backupjob-wrong-class.txt; 8
 // stand-c2-2026-12-24/04 (a pool ahead of its cluster); 9
 // stand-c2-2026-12-24/02 (the console from use upwards); 10
-// stand-c2-2026-12-24/07 (disabledPackages and the deleted Package). The
-// eleventh message, the alert OVNMemberNotConnected
+// stand-c2-2026-12-24/07 (disabledPackages and the deleted Package). Rows 11
+// and 12 were added in review round 29.12.2026 (r03 ЭКС/37): 11
+// stand-recheck-2026-12-24/04-loadbalancer-quota.txt (services.loadbalancers in
+// the tenant quota refuses the LoadBalancer of external: true), 12
+// transcripts/02-tenants.txt (the label namespace.cozystack.io/ingress names the
+// tenant whose ingress publishes the namespace). The last
+// message, the alert OVNMemberNotConnected
 // (packages/system/monitoring-agents/alerts/kubeovn-plunger.yaml:10–16), is
 // escalated.
 
 import { bi } from '../../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../../core/types';
-import { BLOCK, VERIFIED, c2Link, mcq, quiz, options, S, src, summary, text } from '../shared';
+import { BLOCK, VERIFIED, c1Link, c2Link, mcq, quiz, options, S, src, summary, text } from '../shared';
 import { OPS } from '../sources-ops';
 
 export const TICKETS_QUIZ: QuizItem[] = [
@@ -34,6 +39,18 @@ export const TICKETS_QUIZ: QuizItem[] = [
       [bi('Когда клиент подтвердит, что отказов в событиях больше нет', 'When the customer confirms there are no more refusals in the events'), bi('События читает оператор платформы, а признак закрытия для обновления — готовый HelmRelease.', 'The events are read by the platform operator, and the closing condition of an upgrade is a ready HelmRelease.')],
     ),
     ['cozy.upgrade-hooks', 'cozy.ticket-triage'],
+  ),
+  // A question right after the table, so the hook, the table and the quota rows do not run as three prose sections (v02-06 МЕТ-6/1).
+  mcq(
+    'cozy.q.c2-tix-address',
+    bi('«Аналитика» заказала базу с `external: true`. База не готова, а сообщение её HelmRelease заканчивается словами `exceeded quota: tenant-quota, requested: services.loadbalancers=1, used: services.loadbalancers=0, limited: services.loadbalancers=0`. Что делает платформенная команда, если команде нужен один внешний адрес?', 'Analytics ordered a database with `external: true`. The database is not ready, and its HelmRelease’s message ends with `exceeded quota: tenant-quota, requested: services.loadbalancers=1, used: services.loadbalancers=0, limited: services.loadbalancers=0`. What does the platform team do if the team needs one external address?'),
+    options(
+      [bi('Поднимает `services.loadbalancers` в объекте Tenant команды до одного', 'Raises `services.loadbalancers` in the team’s Tenant object to one'), bi('Ключ в квоте тенанта считает адреса пула, и при нуле Service типа LoadBalancer создать нельзя. С одним адресом в квоте HelmRelease повторяет установку сам, и база получает адрес.', 'The key in the tenant quota counts the pool’s addresses, and at zero no LoadBalancer Service can be created. With one address in the quota the HelmRelease retries the installation by itself, and the database gets its address.')],
+      [bi('Убирает ключ `services.loadbalancers` из квоты тенанта совсем', 'Removes the key `services.loadbalancers` from the tenant quota altogether'), bi('Без ключа адреса пула для тенанта не считаются вовсе, и команда сможет занять их сколько угодно, а ей нужен один.', 'Without the key the pool’s addresses are not counted for the tenant at all, and the team could take as many as it likes, while it needs one.')],
+      [bi('Увеличивает команде квоту процессоров, потому что база не поместилась', 'Raises the team’s CPU quota, because the database did not fit'), bi('Сообщение называет счётчик адресов, а не процессоры: поды базы квота пропустила.', 'The message names the counter of addresses, not CPUs: the quota let the database’s pods through.')],
+      [bi('Выключает у базы `external`, чтобы релиз установился', 'Switches `external` off on the database, so that the release installs'), bi('Релиз установится, но без внешнего адреса, а партнёр команды подключается к базе снаружи платформы.', 'The release installs, but without an external address, while the team’s partner connects to the database from outside the platform.')],
+    ),
+    ['cozy.tenant-quota', 'cozy.ticket-triage'],
   ),
   {
     id: 'cozy.q.c2-tix-match',
@@ -63,13 +80,13 @@ export const TICKETS_QUIZ: QuizItem[] = [
 export const tenTickets: Lesson = {
   id: `${BLOCK}.ten-tickets`,
   block: BLOCK,
-  title: bi('Десять частых обращений и их причины', 'Ten common tickets and their causes'),
+  title: bi('Двенадцать частых обращений и их причины', 'Twelve common tickets and their causes'),
   summary: bi(
-    'Урок сводит в одну таблицу десять обращений, которые чаще всего приходят платформенной команде, с местом, где видна причина, самой причиной и способом закрыть обращение. Каждая строка опирается на запись настоящей платформы, а одиннадцатое сообщение, оповещение о сети OVN, учит вовремя передать обращение администратору.',
-    'The lesson brings into one table the ten tickets that most often reach the platform team, with the place where the cause shows, the cause itself and the way to close the ticket. Each row rests on a recording of a real platform, and the eleventh message, an alert about the OVN network, teaches handing a ticket to the platform administrator in time.',
+    'Урок сводит в одну таблицу двенадцать обращений, которые чаще всего приходят платформенной команде, с местом, где видна причина, самой причиной и способом закрыть обращение. Каждая строка опирается на запись настоящей платформы, а последнее сообщение, оповещение о сети OVN, учит вовремя передать обращение администратору.',
+    'The lesson brings into one table the twelve tickets that most often reach the platform team, with the place where the cause shows, the cause itself and the way to close the ticket. Each row rests on a recording of a real platform, and the last message, an alert about the OVN network, teaches handing a ticket to the platform administrator in time.',
   ),
   introduces: [],
-  uses: ['cozy.ticket-triage', 'cozy.escalation', 'cozy.access-level', 'cozy.quota-pool', 'cozy.upgrade-hooks', 'cozy.cdi', 'cozy.bucket-keys', 'cozy.restore-target', 'cozy.backup-plan', 'cozy.pool-version-check', 'cozy.bundles', 'cozy.package'],
+  uses: ['cozy.ticket-triage', 'cozy.escalation', 'cozy.access-level', 'cozy.quota-pool', 'cozy.upgrade-hooks', 'cozy.cdi', 'cozy.bucket-keys', 'cozy.restore-target', 'cozy.backup-plan', 'cozy.pool-version-check', 'cozy.bundles', 'cozy.package', 'cozy.tenant-quota', 'cozy.tenant-host'],
   tier: 'core',
   minutes: 30,
   verifiedVersion: VERIFIED,
@@ -94,7 +111,9 @@ export const tenTickets: Lesson = {
 | 7 | «Ночные копии не делаются» | журнал \`backup-controller\` с «could not parse cron» или BackupJob с \`BackupClassNotFound\` | неверный cron в плане или неверный класс в заказе | исправить план или пересоздать заказ с классом \`cozy-default\` |
 | 8 | «Кластер собрался, но рабочий узел на другой версии» | версии KamajiControlPlane и MachineDeployment | группа узлов заказана одним файлом с кластером и обогнала его версию | указать версию группы явно и дождаться узлов на версии control plane |
 | 9 | «Руководитель не может открыть консоль машины» | SubjectAccessReview на подресурс \`console\` | у пользователя уровень \`view\`, а консоль открывается с уровня \`use\` | добавить пользователя в группу \`use\` |
-| 10 | «NATS пропал из маркетплейса, а наш NATS работает, и мы не можем его удалить» | \`packages.cozystack.io "cozystack.nats-application" not found\` и вид \`nats\` вне API | коллега внёс пакет в \`disabledPackages\` и удалил объект \`Package\` | убрать пакет из списка, и вид вернётся в каталог вместе с заказом клиента |`,
+| 10 | «NATS пропал из маркетплейса, а наш NATS работает, и мы не можем его удалить» | \`packages.cozystack.io "cozystack.nats-application" not found\` и вид \`nats\` вне API | коллега внёс пакет в \`disabledPackages\` и удалил объект \`Package\` | убрать пакет из списка, и вид вернётся в каталог вместе с заказом клиента |
+| 11 | «Базе с внешним доступом не выдали адрес» | сообщение HelmRelease с \`exceeded quota: tenant-quota, requested: services.loadbalancers=1\` | в квоте тенанта задан ключ \`services.loadbalancers\`, и адреса пула в ней кончились | поднять \`services.loadbalancers\` в объекте Tenant на столько адресов, сколько нужно клиенту, после чего HelmRelease сам повторит установку |
+| 12 | «Наш домен перестал открываться» | метка \`namespace.cozystack.io/ingress\` пространства имён клиента и адрес Service \`<имя>-ingress-controller\` названного в ней тенанта | запись DNS домена клиента не указывает на адрес ingress, через который публикуется его тенант | назвать клиенту адрес этого ingress, а запись DNS он заводит сам |`,
       `| # | What the customer writes | Where the cause shows | Cause | How to close it |
 | --- | --- | --- | --- | --- |
 | 1 | “I cannot create a tenant for a contractor” | \`kubectl auth can-i create tenants.apps.cozystack.io\` as the user and their groups | the user has the \`admin\` level, and only \`super-admin\` creates tenants | move the user into the \`super-admin\` group with the customer’s consent, or have the platform operator create the tenant |
@@ -106,12 +125,15 @@ export const tenTickets: Lesson = {
 | 7 | “Nightly backups are not made” | the \`backup-controller\` log with “could not parse cron”, or a BackupJob with \`BackupClassNotFound\` | a wrong cron in the plan or a wrong class in the order | fix the plan, or recreate the order with the class \`cozy-default\` |
 | 8 | “The cluster came up, but a worker node is on another version” | the versions of the KamajiControlPlane and the MachineDeployment | the node group was ordered in one file with the cluster and got ahead of its version | set the node group’s version explicitly and wait for the nodes on the control plane version |
 | 9 | “The manager cannot open the machine’s console” | a SubjectAccessReview on the \`console\` subresource | the user has the \`view\` level, while the console opens from \`use\` upwards | add the user to the \`use\` group |
-| 10 | “NATS disappeared from the marketplace, while our NATS runs and we cannot delete it” | \`packages.cozystack.io "cozystack.nats-application" not found\` and the kind \`nats\` gone from the API | a colleague put the package into \`disabledPackages\` and deleted the \`Package\` object | take the package off the list, and the kind returns to the catalog together with the customer’s order |`,
+| 10 | “NATS disappeared from the marketplace, while our NATS runs and we cannot delete it” | \`packages.cozystack.io "cozystack.nats-application" not found\` and the kind \`nats\` gone from the API | a colleague put the package into \`disabledPackages\` and deleted the \`Package\` object | take the package off the list, and the kind returns to the catalog together with the customer’s order |
+| 11 | “Our database with external access got no address” | the HelmRelease message with \`exceeded quota: tenant-quota, requested: services.loadbalancers=1\` | the tenant quota sets the key \`services.loadbalancers\`, and the pool addresses in it have run out | raise \`services.loadbalancers\` in the Tenant object by as many addresses as the customer needs, and the HelmRelease retries the installation by itself |
+| 12 | “Our domain stopped opening” | the label \`namespace.cozystack.io/ingress\` of the customer’s namespace and the address of the Service \`<name>-ingress-controller\` of the tenant it names | the DNS record of the customer’s domain does not point at the address of the ingress its tenant is published through | tell the customer that ingress’s address; the customer creates the DNS record itself |`,
     ),
+    quiz('check-address', 'cozy.q.c2-tix-address'),
     text(
       'quota',
-      `Четыре строки из десяти — квоты, и у каждой свой след. Отказ при заказе тенанта приходит сразу и называет остаток, а поды заданий и загрузчиков получают отказ позже, и его видно только в событиях или условиях, пока клиент ждёт ([урок «Где квота отказывает и где искать след отказа»](${c2Link('refusals')})). В строке 3 есть подвох: HelmRelease повторяет обновление сам, но каждый повтор снова запускает задание проверки, а новые, более крупные поды базы могут занять освобождённое место. Поэтому после правки квоты оператор платформы дожидается, пока HelmRelease станет Ready, а не закрывает обращение сразу.`,
-      `Four rows out of ten are quotas, and each leaves its own trace. A refusal when a tenant is ordered comes at once and names the remainder, while job and importer pods are refused later, and that shows only in the events or conditions while the customer waits ([the lesson “Where the quota refuses and where to find the trace”](${c2Link('refusals')})). Row 3 hides a catch: the HelmRelease retries the upgrade by itself, but each retry runs the check job again, and the new, larger database pods can take the freed room. So after the quota fix the platform operator waits until the HelmRelease is Ready instead of closing the ticket at once.`,
+      `Четыре строки из первых десяти — квоты процессоров и памяти, и у каждой свой след. Отказ при заказе тенанта приходит сразу и называет остаток, а поды заданий и загрузчиков получают отказ позже, и его видно только в событиях или условиях, пока клиент ждёт ([урок «Где квота отказывает и где искать след отказа»](${c2Link('refusals')})). В строке 3 есть подвох: HelmRelease повторяет обновление сам, но каждый повтор снова запускает задание проверки, а новые, более крупные поды базы могут занять освобождённое место. Поэтому после правки квоты оператор платформы дожидается, пока HelmRelease станет Ready, а не закрывает обращение сразу.`,
+      `Four of the first ten rows are quotas of CPU and memory, and each leaves its own trace. A refusal when a tenant is ordered comes at once and names the remainder, while job and importer pods are refused later, and that shows only in the events or conditions while the customer waits ([the lesson “Where the quota refuses and where to find the trace”](${c2Link('refusals')})). Row 3 hides a catch: the HelmRelease retries the upgrade by itself, but each retry runs the check job again, and the new, larger database pods can take the freed room. So after the quota fix the platform operator waits until the HelmRelease is Ready instead of closing the ticket at once.`,
     ),
     quiz('check-quota-done', 'cozy.q.c2-tix-quota-done'),
     text(
@@ -121,14 +143,19 @@ export const tenTickets: Lesson = {
     ),
     quiz('check-bucket', 'cozy.q.c2-tix-bucket'),
     text(
+      'network',
+      `Строки 11 и 12 приходят от клиентов, которые публикуют свои приложения наружу. В строке 11 платформа принимает заказ базы с \`external: true\`, но Service типа LoadBalancer не создаётся, потому что ключ \`services.loadbalancers\` в квоте тенанта считает адреса пула и при нуле не пропускает ни одного ([урок «Свой адрес из пула и балансировщик TCP»](${c1Link('own-address')}) курса «Cozystack для команд приложений»). Причина видна только в сообщении HelmRelease, а база остаётся неготовой. В строке 12 платформа исправна, и причина лежит у клиента: запись DNS его домена должна указывать на адрес ingress, через который публикуется его тенант. Своего ingress у клиента обычно нет, и тогда метка \`namespace.cozystack.io/ingress\` его пространства имён называет ближайшего предка, у которого ingress включён ([урок «Дерево тенантов для компании и для провайдера»](${c2Link('trees')})). Адрес этого ingress платформенная команда сообщает клиенту и ничего на платформе для этого не меняет.`,
+      `Rows 11 and 12 come from customers who publish their applications to the outside. In row 11 the platform accepts the order of a database with \`external: true\`, but no LoadBalancer Service is created, because the key \`services.loadbalancers\` in the tenant quota counts the pool’s addresses and at zero lets none through ([the lesson “An address of its own and the TCP Balancer”](${c1Link('own-address')}) of the course Cozystack for Application Teams). The cause shows only in the HelmRelease’s message, and the database stays not ready. In row 12 the platform works, and the cause lies with the customer: the DNS record of its domain has to point at the address of the ingress its tenant is published through. A customer usually has no ingress of its own, and then the label \`namespace.cozystack.io/ingress\` of its namespace names the nearest ancestor that has ingress switched on ([the lesson “A tenant tree for a company and for a provider”](${c2Link('trees')})). The platform team tells the customer that ingress’s address and changes nothing on the platform for it.`,
+    ),
+    text(
       'ovn',
-      'Одиннадцатое сообщение в очереди обычно приходит не от клиента, а от мониторинга. Оповещение `OVNMemberNotConnected` срабатывает, когда участник кластера баз OVN (Northbound или Southbound) две минуты сообщает, что потерял связь с остальными участниками. Базы OVN входят в системный пакет Kube-OVN, который ставит и обновляет сама платформа, а сопровождает администратор платформы. Ни квота, ни права, ни версии этого не объясняют, и чинить базы OVN оператор платформы не должен. Правильное действие — передать обращение администратору платформы вместе с записью: какое оповещение и с какого времени, какой узел стоит за адресом из оповещения (само оповещение узел не называет), жалуются ли клиенты этого узла и что вы проверили на уровне платформы.',
-      'The eleventh message in the queue usually comes not from a customer but from monitoring. The `OVNMemberNotConnected` alert fires when a member of the OVN database cluster (Northbound or Southbound) reports for two minutes that it has lost its connection to the other members. The OVN databases belong to the system package Kube-OVN, which the platform installs and upgrades itself and the platform administrator runs. Neither quotas nor permissions nor versions explain this, and the platform operator should not repair the OVN databases. The right action is a hand-over to the platform administrator with a record: which alert and since when, which node stands behind the address in the alert (the alert itself does not name the node), whether customers on that node complain and what you checked at the platform level.',
+      'Последнее сообщение в очереди обычно приходит не от клиента, а от мониторинга. Оповещение `OVNMemberNotConnected` срабатывает, когда участник кластера баз OVN (Northbound или Southbound) две минуты сообщает, что потерял связь с остальными участниками. Базы OVN входят в системный пакет Kube-OVN, который ставит и обновляет сама платформа, а сопровождает администратор платформы. Ни квота, ни права, ни версии этого не объясняют, и чинить базы OVN оператор платформы не должен. Правильное действие — передать обращение администратору платформы вместе с записью: какое оповещение и с какого времени, какой узел стоит за адресом из оповещения (само оповещение узел не называет), жалуются ли клиенты этого узла и что вы проверили на уровне платформы.',
+      'The last message in the queue usually comes not from a customer but from monitoring. The `OVNMemberNotConnected` alert fires when a member of the OVN database cluster (Northbound or Southbound) reports for two minutes that it has lost its connection to the other members. The OVN databases belong to the system package Kube-OVN, which the platform installs and upgrades itself and the platform administrator runs. Neither quotas nor permissions nor versions explain this, and the platform operator should not repair the OVN databases. The right action is a hand-over to the platform administrator with a record: which alert and since when, which node stands behind the address in the alert (the alert itself does not name the node), whether customers on that node complain and what you checked at the platform level.',
     ),
     quiz('check-match', 'cozy.q.c2-tix-match'),
     summary(
-      'Десять частых обращений сводятся к уровням доступа, квотам, порядку заказа, версиям групп узлов, планам и классам копий и спискам пакетов платформы, и у каждой причины свой след: проверка прав, сообщение отказа, события, условия, журнал контроллера или версии объектов. Бакет без ключей и пропавший из каталога вид платформа не отмечает ошибкой, поэтому их ищут по отсутствию ожидаемого объекта. Оповещение о базах OVN передают администратору платформы вместе с записью того, что проверено.',
-      'The ten common tickets come down to access levels, quotas, the order in which things are ordered, node group versions, backup plans and classes and the platform’s package lists, and each cause has its own trace: a permissions check, a refusal message, events, conditions, a controller log or object versions. The platform marks neither a bucket without keys nor a kind gone from the catalog as an error, so they are found by the absence of an expected object. An alert about the OVN network is handed over to the platform administrator with a record of what was checked.',
+      'Двенадцать частых обращений сводятся к уровням доступа, квотам, порядку заказа, версиям групп узлов, планам и классам копий и спискам пакетов платформы, и у каждой причины свой след: проверка прав, сообщение отказа, события, условия, журнал контроллера или версии объектов. Бакет без ключей и пропавший из каталога вид платформа не отмечает ошибкой, поэтому их ищут по отсутствию ожидаемого объекта. Оповещение о базах OVN передают администратору платформы вместе с записью того, что проверено.',
+      'The twelve common tickets come down to access levels, quotas, the order in which things are ordered, node group versions, backup plans and classes and the platform’s package lists, and each cause has its own trace: a permissions check, a refusal message, events, conditions, a controller log or object versions. The platform marks neither a bucket without keys nor a kind gone from the catalog as an error, so they are found by the absence of an expected object. An alert about the OVN network is handed over to the platform administrator with a record of what was checked.',
     ),
   ],
 };

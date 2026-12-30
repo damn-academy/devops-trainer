@@ -1,5 +1,5 @@
-// The ten tickets of C2-DESIGN «Лабораторная «Десять обращений»» and the
-// OVN alert, each a builder over the names of one variant (kit.ts
+// The tickets of C2-DESIGN «Лабораторная «Десять обращений»» (ten, and two
+// more on addresses and domains, r03 ЭКС/37) and the OVN alert, each a builder over the names of one variant (kit.ts
 // TicketDef). Every failure is prepared from its golden (paths from
 // goldens/1.8.0/, «golden NN» = stand-c2-2026-12-24/NN):
 //  1 access    transcripts/09-access-levels.txt, golden 02: tenants are created only by super-admin
@@ -12,6 +12,8 @@
 //  8 pool      golden 04: a pool without a version ordered with its cluster runs ahead of the control plane
 //  9 console   golden 02: the console (SubjectAccessReview, subresource console) opens from `use` upwards
 // 10 nats      golden 07: disabledPackages and the deleted Package; the customer's NATS runs on, out of the API
+// 12 address   stand-recheck-2026-12-24/04: services.loadbalancers "0" refuses the LoadBalancer of external: true
+// 13 domain    transcripts/02: the namespace label namespace.cozystack.io/ingress names the publishing tenant
 // 11 ovn       packages/system/monitoring-agents/alerts/kubeovn-plunger.yaml:10–16 (OVNMemberNotConnected), escalated
 //              to the platform administrator who runs the platform's network (course C3); the label db is nb or sb
 //              (internal/controller/kubeovnplunger/kubeovn_plunger.go:124–125)
@@ -622,13 +624,123 @@ spec:
     why: (c, since) => {
       if (!release(c) || calls(c, since, (k, x) => x.exit === 0 && k.verb === 'delete' && /^(hr|helmreleases?)/.test(k.args[0] ?? '') && x.line.includes(`nats-${n.app}`)).length) return bi(`Релиз \`nats-${n.app}\` клиента удалён, а с ним и его работающий NATS. Клиент просил вернуть ему доступ к заказу, а не убрать его.`, `The customer’s release \`nats-${n.app}\` is deleted, and with it its running NATS. The customer asked to get access to its order back, not to remove it.`);
       // The platform release does not delete a disabled Package: _helpers.tpl:9–29 only stops emitting it, and the
-      // object carries helm.sh/resource-policy: keep; a Package made by hand is not the release's (r04 f5/1).
-      if (disabled(c) && kind(c)) return bi('Вид вернулся в API, но в значениях платформы пакет по-прежнему выключен, а объект Package создан вручную и релизу платформы не принадлежит. Уберите пакет из `disabledPackages`, чтобы его снова вёл релиз платформы.', 'The kind is back in the API, but in the platform’s values the package is still switched off, and the Package object was made by hand and does not belong to the platform release. Take the package off `disabledPackages`, so that the platform release runs it again.');
+      // object carries helm.sh/resource-policy: keep; a Package made by hand is not the release's (r04 f5/1). Helm 3
+      // refuses to upgrade a release over an object without its meta.helm.sh/release-name and release-namespace
+      // annotations («invalid ownership metadata»), so the hand-made Package goes first and the release creates its
+      // own, as in golden 07:155–178, where the Package was deleted and came back with the release (v03-04, С).
+      if (disabled(c) && kind(c)) return bi('Вид вернулся в API, но в значениях платформы пакет по-прежнему выключен, а объект Package создан вручную и релизу платформы не принадлежит. Если просто убрать пакет из `disabledPackages`, Helm откажется обновлять релиз платформы, потому что объект с тем же именем уже есть и не помечен как объект релиза. Сначала удалите созданный вручную Package, затем уберите пакет из `disabledPackages`: релиз платформы создаст Package сам и дальше будет его вести.', 'The kind is back in the API, but in the platform’s values the package is still switched off, and the Package object was made by hand and does not belong to the platform release. If you only take the package off `disabledPackages`, Helm refuses to upgrade the platform release, because an object of that name already exists and is not marked as the release’s own. First delete the Package made by hand, then take the package off `disabledPackages`: the platform release creates the Package itself and runs it from then on.');
       return undefined;
     },
     goal: bi(`Найдено, кто убрал вид из каталога, и клиент снова видит свой NATS \`${n.app}\``, `You found who took the kind out of the catalog, and the customer sees its NATS \`${n.app}\` again`),
     hint: bi('Ошибки здесь нет, потому что вид пропал целиком. Посмотрите, откуда платформа берёт виды каталога и что о нём сейчас говорит набор пакетов платформы.', 'There is no error here: the whole kind is gone. Look at where the platform gets the catalog’s kinds from and what the platform’s package set says about it now.'),
     answer: bi(`Виды каталога приходят из объектов Package. Посмотрите, есть ли Package \`${NATS_PKG}\`, и что о нём говорит список \`bundles.disabledPackages\` в значениях пакета \`${PLATFORM_PKG}\`. Заказ клиента и его поды при этом на месте.`, `The catalog’s kinds come from Package objects. Look at whether the Package \`${NATS_PKG}\` exists and what the list \`bundles.disabledPackages\` in the values of the package \`${PLATFORM_PKG}\` says about it. The customer’s order and its pods are still there.`),
+  };
+}
+
+// ── 12. «Базе с внешним доступом так и не выдали адрес» ──
+// stand-recheck-2026-12-24/04-loadbalancer-quota.txt: with services.loadbalancers in a tenant's resourceQuotas the
+// LoadBalancer Service of `external: true` is refused at the limit («exceeded quota: tenant-quota, requested:
+// services.loadbalancers=1, used: services.loadbalancers=0, limited: services.loadbalancers=0»), and the application
+// stays READY False; without the key the Service is not counted (packages/apps/tenant/README.md:113, 125 at v1.8.0).
+// The HelmRelease retries by itself once the quota has room, as after the preflight refusal (transcripts/10).
+// Added in review round 29.12.2026 (r03 ЭКС/37): row 11 of the lesson's table.
+
+export interface AddressNames { id: string; ns: string; tenant: string; parentNs: string; app: string; who: Bi }
+export function addressTicket(n: AddressNames): TicketDef {
+  const manifest = postgres(n.ns, n.app, 1, 't1.micro', '  external: true\n');
+  const svc = `postgres-${n.app}-external-write`;
+  const LB = 'services.loadbalancers';
+  const lbQuota = (c: CozyFacts) => c.tenants.find((t) => t.namespace === n.ns)?.quotas[LB];
+  const address = (c: CozyFacts) => (c.services ?? c.net?.services ?? []).find((s) => s.ns === n.ns && s.name === svc)?.addresses.find(Boolean);
+  return {
+    row: 12, id: n.id, goldens: ['stand-recheck-2026-12-24/04-loadbalancer-quota.txt', 'stand-c2-2026-12-24/01-tenant-tree-quotas.txt'],
+    touches: [n.ns],
+    title: bi('«Базе с внешним доступом так и не выдали адрес»', '“Our database with external access never got an address”'),
+    message: bi(
+      `${n.who.ru} пишут: «Мы заказали базу \`${n.app}\` с внешним доступом, чтобы к ней подключался BI-сервис нашего партнёра, который работает за пределами платформы. Заказ платформа приняла, но база так и не стала готовой, и внешнего адреса у неё нет. Нам нужен один адрес, только для этой базы».`,
+      `${n.who.en} writes: “We ordered the database \`${n.app}\` with external access, so that our partner’s BI service, which runs outside the platform, can connect to it. The platform accepted the order, but the database never became ready and has no external address. We need one address, for this database only.”`,
+    ),
+    prepare: {
+      async setup(s) {
+        if (s.reached.includes(n.id)) return;
+        if (!(await getJson(s, 'postgreses.apps.cozystack.io', '-n', n.ns, n.app))) {
+          // Room in CPU for the instance and its init job, so that only the address is refused (the team's other
+          // databases may already fill the quota after ticket 3).
+          const t = await getJson(s, 'tenants.apps.cozystack.io', '-n', n.parentNs, n.tenant);
+          await patchTenantCpu(s, n.parentNs, n.tenant, String(cores(t?.spec?.resourceQuotas?.cpu ?? '2') + 2));
+          await createMissing(s, manifest);
+        }
+        await s.until(bi(`релиз postgres-${n.app} упирается в квоту адресов`, `the release postgres-${n.app} hits the quota of addresses`), async () => {
+          const hr = await getJson(s, 'hr', '-n', n.ns, `postgres-${n.app}`);
+          const r = (hr?.status?.conditions ?? []).find((x: { type: string }) => x.type === 'Ready');
+          return r?.status === 'False' && /services\.loadbalancers/.test(r.message ?? '');
+        }, 900_000);
+      },
+    },
+    read: (c, since) => saw(c, since, /requested: services\.loadbalancers=1\b/) || saw(c, since, /services\.loadbalancers: \d+\/0\b/),
+    fixed: (c) => {
+      const a = appIn(c, 'Postgres', n.app, n.ns);
+      const q = lbQuota(c);
+      return ready(a) && a!.spec.external === true && !!address(c) && q !== undefined && Number(q) >= 1;
+    },
+    why: (c) => {
+      const a = appIn(c, 'Postgres', n.app, n.ns);
+      if (a && a.spec.external !== true) return bi(`У базы \`${n.app}\` выключен внешний доступ, а клиенту нужен адрес, к которому подключится сервис партнёра за пределами платформы.`, `External access of the database \`${n.app}\` is switched off, while the customer needs an address that the partner’s service outside the platform can connect to.`);
+      if (c.tenants.some((t) => t.namespace === n.ns) && lbQuota(c) === undefined) return bi(`Ключ \`${LB}\` убран из квоты тенанта \`${n.tenant}\`, и адреса пула для этого тенанта теперь не считаются вовсе: он может занять их сколько угодно. Клиенту нужен один адрес, поэтому ограничение поднимают, а не снимают.`, `The key \`${LB}\` is gone from the quota of the tenant \`${n.tenant}\`, and the pool’s addresses are no longer counted for this tenant at all: it can take as many as it likes. The customer needs one address, so the limit is raised, not removed.`);
+      return undefined;
+    },
+    goal: bi(`Найдено, почему базе \`${n.app}\` не выдан внешний адрес, и у неё есть адрес из пула`, `You found why the database \`${n.app}\` got no external address, and it has an address from the pool`),
+    hint: bi('Заказ принят, но база не готова. Посмотрите, чем закончилась установка её релиза, и сравните это с квотой тенанта: квота считает не только процессоры и память.', 'The order was accepted, but the database is not ready. Look at how its release’s installation ended, and compare that with the tenant’s quota: a quota counts more than CPUs and memory.'),
+    answer: bi(`Релиз \`postgres-${n.app}\` не смог создать Service \`${svc}\` типа LoadBalancer, потому что квота тенанта \`${n.tenant}\` разрешает \`${LB}: 0\`. Это ограничение задано в объекте Tenant \`${n.tenant}\` в пространстве имён \`${n.parentNs}\`: поднимите его на один адрес, и HelmRelease повторит установку сам.`, `The release \`postgres-${n.app}\` could not create the LoadBalancer Service \`${svc}\`, because the quota of the tenant \`${n.tenant}\` allows \`${LB}: 0\`. That limit is set in the Tenant object \`${n.tenant}\` in the namespace \`${n.parentNs}\`: raise it by one address, and the HelmRelease retries the installation by itself.`),
+  };
+}
+
+// ── 13. «Наш домен перестал открываться после переезда» ──
+// A tenant is published through the ingress of the nearest ancestor that has it switched on: the namespace label
+// namespace.cozystack.io/ingress names that tenant (packages/apps/tenant/templates/namespace.yaml, transcripts/02:39,
+// :124), and the ingress controller's Service `<tenant>-ingress-controller` there has the address from the pool
+// (packages/extra/ingress/templates/nginx-ingress.yaml: fullnameOverride). The DNS records of a customer's domain
+// are the domain owner's and point at that address (lesson trees of module 2). The cause is outside the platform:
+// the ticket closes when the customer is told the address and nothing on the platform was changed for it.
+// Added in review round 29.12.2026 (r03 ЭКС/37): row 12 of the lesson's table.
+
+export interface DomainNames { id: string; ns: string; domain: string; who: Bi }
+export function domainTicket(n: DomainNames): TicketDef {
+  const key = `c2-tickets/${n.id}/address`;
+  const ROOT = 'tenant-root';
+  const labels = (c: CozyFacts) => c.tenants.find((t) => t.namespace === n.ns)?.nsLabels ?? {};
+  const owner = (c: CozyFacts) => labels(c)['namespace.cozystack.io/ingress'];
+  const controller = (ns: string) => `${ns.replace(/^tenant-/, '')}-ingress-controller`;
+  const address = (c: CozyFacts, ns = ROOT) => (c.services ?? c.net?.services ?? []).find((s) => s.ns === ns && s.name === controller(ns))?.addresses.find(Boolean);
+  const unchanged = (c: CozyFacts) => labels(c)['namespace.cozystack.io/host'] === n.domain && owner(c) === ROOT;
+  const sawOwner = (c: CozyFacts, since: number) => typedSince(c, since).some((x) => x.out.includes(n.ns) && (/namespace\.cozystack\.io\/ingress["=:\s]+"?tenant-root\b/.test(x.out) || (/\bINGRESS\b/.test(x.out) && /\btenant-root\b/.test(x.out))));
+  return {
+    row: 13, id: n.id, goldens: ['transcripts/02-tenants.txt', 'stand-c2-2026-12-24/01-tenant-tree-quotas.txt'],
+    touches: [n.ns],
+    title: bi('«Наш домен перестал открываться после переезда к новому регистратору»', '“Our domain stopped opening after we moved to a new registrar”'),
+    message: bi(
+      `${n.who.ru} пишет: «Вчера мы перенесли домен \`${n.domain}\` к новому регистратору, и с утра наши приложения по этому домену не открываются из интернета. Похоже, при переносе потерялась запись DNS для \`*.${n.domain}\`. Подскажите, на какой адрес её направить, чтобы всё открывалось, как раньше».`,
+      `${n.who.en} writes: “Yesterday we moved the domain \`${n.domain}\` to a new registrar, and since this morning our applications on that domain do not open from the internet. It looks as if the DNS record for \`*.${n.domain}\` was lost in the move. Please tell us which address to point it at, so that everything opens as before.”`,
+    ),
+    prepare: {},
+    blocks: [field(key, bi(`На какой адрес должна указывать запись DNS \`*.${n.domain}\`?`, `Which address should the DNS record \`*.${n.domain}\` point at?`), {
+      placeholder: '192.168.100.…',
+      accept: (v, f) => !!f && !!address(f.c) && v === address(f.c),
+      right: bi('Это адрес ingress-контроллера тенанта `tenant-root`. Своего ingress у Nordline нет, поэтому тенант публикуется через ближайшего предка, у которого ingress включён, и этот контроллер принимает имена домена клиента по хосту тенанта.', 'It is the address of the ingress controller of the tenant `tenant-root`. Nordline has no ingress of its own, so the tenant is published through the nearest ancestor that has ingress switched on, and that controller takes the names of the customer’s domain by the tenant’s host.'),
+      wrong: bi('Этот адрес не принадлежит ingress, через который публикуется тенант клиента. Сначала найдите, какой тенант называет метка ingress пространства имён клиента.', 'That address does not belong to the ingress the customer’s tenant is published through. First find which tenant the ingress label of the customer’s namespace names.'),
+    })],
+    labOnly: () => filled(key),
+    read: (c, since) => { const a = address(c); return sawOwner(c, since) && !!a && saw(c, since, new RegExp(controller(ROOT)), new RegExp(a.replace(/\./g, '\\.'))); },
+    fixed: (c) => unchanged(c) && !!address(c),
+    why: (c) => {
+      const l = labels(c);
+      if (owner(c) === n.ns) return bi('Для Nordline включён собственный ingress: у тенанта появились свой контроллер и свой адрес из пула, хотя клиент просил только сказать, куда направить запись DNS. Верните тенанту прежние сервисы и назовите адрес ingress, через который он публиковался.', 'An ingress of its own is switched on for Nordline: the tenant got its own controller and its own address from the pool, although the customer only asked where to point the DNS record. Give the tenant its former services back and name the address of the ingress it was published through.');
+      if (l['namespace.cozystack.io/host'] !== undefined && l['namespace.cozystack.io/host'] !== n.domain) return bi(`Хост тенанта клиента изменён на \`${l['namespace.cozystack.io/host']}\`, и адреса его приложений теперь строятся от другого домена. Клиенту нужен его прежний домен \`${n.domain}\`, а записи DNS этого домена ведёт он сам.`, `The host of the customer’s tenant was changed to \`${l['namespace.cozystack.io/host']}\`, and the addresses of its applications are now built from another domain. The customer needs its former domain \`${n.domain}\`, and the DNS records of that domain are its own to keep.`);
+      return undefined;
+    },
+    goal: bi(`Найден ingress, через который публикуется тенант клиента, и клиенту назван адрес для записи \`*.${n.domain}\``, `You found the ingress the customer’s tenant is published through, and told the customer the address for the record \`*.${n.domain}\``),
+    hint: bi('Имена домена клиента принимает ingress, через который публикуется его тенант. Узнайте, чей это ingress, и найдите его адрес; ничего на платформе для этого менять не нужно.', 'The names of the customer’s domain are taken by the ingress its tenant is published through. Find out whose ingress that is and find its address; nothing on the platform needs to change for that.'),
+    answer: bi(`Метка \`namespace.cozystack.io/ingress\` пространства имён \`${n.ns}\` называет тенант, через ingress которого публикуется клиент. Адрес из пула есть у Service \`<имя>-ingress-controller\` в пространстве имён этого тенанта, а сервисы \`tenant-root\` видит администратор кластера.`, `The label \`namespace.cozystack.io/ingress\` of the namespace \`${n.ns}\` names the tenant whose ingress publishes the customer. The Service \`<name>-ingress-controller\` in that tenant’s namespace has the address from the pool, and the services of \`tenant-root\` are seen by the cluster administrator.`),
   };
 }
 

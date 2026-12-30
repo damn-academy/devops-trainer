@@ -18,7 +18,7 @@ import type { CozyFacts, CozyTicket, TypedFact } from '../../../../../engine/coz
 import { kubectlCalls, type KubectlCall } from '../../../labs/cmd';
 
 export interface TicketDef {
-  /** The row of the design's table (1–10), 11 for the OVN alert. */
+  /** The row of the design's table (1–10), 11 for the OVN alert, 12 and 13 for the address and domain tickets (rows 11 and 12 of the lesson's table). */
   row: number;
   /** Unique per variant: the part id in a lab, the task id in an exam. */
   id: string;
