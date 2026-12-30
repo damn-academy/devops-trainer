@@ -145,7 +145,7 @@ describe('the ten tickets on facts after their goldens', () => {
     expect(d.fixed(c, T0)).toBe(true);
     c.tenants = c.tenants.filter((x) => x.name !== 'load');
     expect(d.fixed(c, T0)).toBe(false);
-    expect(d.why!(c, T0)?.en).toMatch(/children that already share the quota was deleted/);
+    expect(d.why!(c, T0)?.en).toMatch(/child tenants that already share the quota was deleted/);
   });
 
   it('3 preflight: the exceeded quota of the check job is read; closed by the upgrade, not by a deletion', () => {
