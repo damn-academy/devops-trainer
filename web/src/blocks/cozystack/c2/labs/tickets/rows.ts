@@ -264,7 +264,19 @@ spec:
         if (s.reached.includes(n.id)) return;
         if (!(await getJson(s, 'postgreses.apps.cozystack.io', '-n', n.ns, n.filler))) { await patchTenantCpu(s, n.parentNs, n.tenant, String(cores(n.cpu) + 1)); await createMissing(s, postgres(n.ns, n.filler, n.fillerReplicas, n.fillerPreset)); }
         await untilApp(s, 'postgreses', n.filler, n.ns);
-        if (!(await getJson(s, 'vmdisks.apps.cozystack.io', '-n', n.ns, n.disk))) {
+        const dv = `vm-disk-${n.disk}`;
+        let vmdisk = await getJson(s, 'vmdisks.apps.cozystack.io', '-n', n.ns, n.disk);
+        // Started again, or the disk imported already: the refusal is gone, so the disk is ordered anew under the
+        // lowered quota. Before 30.12.2026 the ticket came back after «Start the ticket again» with the disk loaded
+        // on the room the deleted database had freed, and closed with one look at the old events (review round
+        // 30.12.2026, Н-2).
+        if (vmdisk && (s.again || (await getJson(s, 'datavolumes.cdi.kubevirt.io', '-n', n.ns, dv))?.status?.phase === 'Succeeded')) {
+          await s.kubectl(['delete', 'vmdisks.apps.cozystack.io', '-n', n.ns, n.disk, '--wait=false']);
+          await s.until(bi(`диск ${n.disk} удалён`, `the disk ${n.disk} is deleted`), async () => !(await getJson(s, 'vmdisks.apps.cozystack.io', '-n', n.ns, n.disk))
+            && !(await getJson(s, 'datavolumes.cdi.kubevirt.io', '-n', n.ns, dv)) && !(await getJson(s, 'pvc', '-n', n.ns, dv)), 600_000);
+          vmdisk = undefined;
+        }
+        if (!vmdisk) {
           await patchTenantCpu(s, n.parentNs, n.tenant, n.cpu);
           await s.until(bi(`квота ${n.tenant} снижена`, `the quota of ${n.tenant} is lowered`), async () => cores((await getJson(s, 'resourcequotas', '-n', n.ns, 'tenant-quota'))?.spec?.hard?.['limits.cpu']) === cores(n.cpu), 300_000);
           await createMissing(s, disk);
@@ -454,9 +466,16 @@ spec:
 
 // ── 8. «Кластер собрался, но рабочий узел на другой версии» ──
 
+/** Whether a Kubernetes version (v1.35.6) runs a newer minor than `minor` (v1.34). */
+const aheadOf = (version: string, minor: string) => {
+  const m = (v: string) => /^v?(\d+)\.(\d+)/.exec(v)?.slice(1).map(Number);
+  const a = m(version), b = m(minor);
+  return !!a && !!b && (a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]));
+};
+
 export interface PoolNames { id: string; ns: string; cluster: string; pool: string; version: string; who: Bi }
 export function poolTicket(n: PoolNames): TicketDef {
-  const order = `apiVersion: apps.cozystack.io/v1alpha1
+  const clusterOrder = `apiVersion: apps.cozystack.io/v1alpha1
 kind: Kubernetes
 metadata:
   name: ${n.cluster}
@@ -465,8 +484,8 @@ spec:
   version: ${n.version}
   controlPlane:
     replicas: 2
----
-apiVersion: apps.cozystack.io/v1alpha1
+`;
+  const poolOrder = `apiVersion: apps.cozystack.io/v1alpha1
 kind: KubernetesNodes
 metadata:
   name: ${n.pool}
@@ -495,13 +514,37 @@ spec:
       `${n.who.en} writes: “We ordered the cluster \`${n.cluster}\` on ${n.version} in one file together with the node group \`${n.pool}\`. The cluster runs, but our deployment stops at the compatibility check: the application is tested on ${n.version} only, and the check sees another Kubernetes version on the worker node. The cluster is still empty, but we do not want to delete it.”`,
     ),
     prepare: {
-      prepare: [order],
+      // golden 04: the chart checks that a pool does not run ahead of its cluster only when the cluster's
+      // KamajiControlPlane exists, and both orders of one file reach helm before it does. In the tab the two
+      // releases are installed side by side, and when the cluster's came first the pool was refused with «pool
+      // version "v1.35" is ahead of parent cluster … v1.34.9»: the preparation waited half an hour and began
+      // again without end (review round 30.12.2026, Н-1). The preparation now orders the pool first and the
+      // cluster once the pool's MachineDeployment exists, which is the order golden 04 shows, and a cluster or a
+      // pool that is not in that state (a reload in the middle, a ticket started again) is ordered anew.
       async setup(s) {
+        const ns = ['-n', n.ns];
+        const md = `kubernetes-${n.pool}`;
+        const app = await getJson(s, 'kubernetes.apps.cozystack.io', ...ns, n.cluster);
+        const pool = await getJson(s, 'kubernetesnodes.apps.cozystack.io', ...ns, n.pool);
+        const deployment = await getJson(s, 'machinedeployment', ...ns, md);
+        const inPlace = !s.again && app?.spec?.version === n.version && !!pool && aheadOf(String(deployment?.spec?.template?.spec?.version ?? ''), n.version);
+        if (!inPlace && (app || pool || deployment)) {
+          await s.kubectl(['delete', 'kubernetesnodes.apps.cozystack.io', ...ns, n.pool, '--ignore-not-found', '--wait=false']);
+          await s.kubectl(['delete', 'kubernetes.apps.cozystack.io', ...ns, n.cluster, '--ignore-not-found', '--wait=false']);
+          await s.until(bi(`прежний кластер ${n.cluster} удалён`, `the former cluster ${n.cluster} is deleted`), async () => !(await getJson(s, 'kubernetes.apps.cozystack.io', ...ns, n.cluster))
+            && !(await getJson(s, 'kubernetesnodes.apps.cozystack.io', ...ns, n.pool)) && !(await getJson(s, 'kamajicontrolplane', ...ns, `kubernetes-${n.cluster}`))
+            && !(await getJson(s, 'machinedeployment', ...ns, md)), 900_000);
+        }
+        if (!inPlace) {
+          await createMissing(s, poolOrder);
+          await s.until(bi(`у группы ${n.pool} появляется MachineDeployment`, `the node group ${n.pool} gets its MachineDeployment`), async () => !!(await getJson(s, 'machinedeployment', ...ns, md)), 600_000);
+          await createMissing(s, clusterOrder);
+        }
         await s.until(bi(`кластер ${n.cluster} и его узел готовы`, `the cluster ${n.cluster} and its node are ready`), async () => {
-          const kcp = await getJson(s, 'kamajicontrolplane', '-n', n.ns, `kubernetes-${n.cluster}`);
-          const md = await getJson(s, 'machinedeployment', '-n', n.ns, `kubernetes-${n.pool}`);
-          return !!kcp?.status?.ready && (md?.status?.readyReplicas ?? 0) >= 1;
-        }, 1_800_000);
+          const kcp = await getJson(s, 'kamajicontrolplane', ...ns, `kubernetes-${n.cluster}`);
+          const d = await getJson(s, 'machinedeployment', ...ns, md);
+          return !!kcp?.status?.ready && (d?.status?.readyReplicas ?? 0) >= 1;
+        }, 1_200_000);
       },
     },
     read: (c, since) => {
@@ -783,6 +826,6 @@ export function ovnTicket(n: OvnNames): TicketDef {
     },
     goal: bi('Оповещение передано администратору платформы с записью, в которой названы оповещение, узел и то, что вы проверили', 'The alert is handed to the platform administrator with a record that names the alert, the node and what you checked'),
     hint: bi('Оповещение называет адрес, а не узел. Узнайте, какой это узел и что на нём видно с уровня платформы, но чинить сеть узла не пытайтесь.', 'The alert names an address, not a node. Find out which node it is and what the platform level shows on it, but do not try to repair the node’s network.'),
-    answer: bi(`Какой узел стоит за адресом \`${n.ip}\`, видно в списке узлов с их внутренними адресами (\`kubectl get nodes -o wide\`). Посмотрите состояние этого узла и подов Kube-OVN на нём в \`cozy-kubeovn\` и передайте запись: оповещение и время, узел и адрес, что вы увидели.`, `The list of nodes with their internal addresses (\`kubectl get nodes -o wide\`) shows which node has the address \`${n.ip}\`. Look at the state of that node and of the Kube-OVN pods on it in \`cozy-kubeovn\`, and hand over the record: the alert and its time, the node and its address, what you saw.`),
+    answer: bi(`Какой узел стоит за адресом \`${n.ip}\`, видно в широком списке узлов платформы, где у каждого узла указан его внутренний адрес. Посмотрите состояние этого узла и подов Kube-OVN на нём в \`cozy-kubeovn\` и передайте запись: оповещение и время, узел и адрес, что вы увидели.`, `The wide list of the platform’s nodes, which gives each node its internal address, shows which node has the address \`${n.ip}\`. Look at the state of that node and of the Kube-OVN pods on it in \`cozy-kubeovn\`, and hand over the record: the alert and its time, the node and its address, what you saw.`),
   };
 }

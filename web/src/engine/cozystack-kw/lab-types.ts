@@ -539,6 +539,11 @@ export interface LabSetup {
   files: Record<string, string>;
   /** Goals of this lab the learner has already reached. */
   reached: string[];
+  /**
+   * The ticket is prepared again after «Start the ticket again» or after its preparation failed
+   * (TicketQueue.restart): what the learner changed must be broken again, not taken as prepared.
+   */
+  again?: boolean;
   /** A kubeconfig of tenant academy's administrator, for programs such as Flux (context `academy`). */
   managementKubeconfig(): string;
   /** A kubeconfig that acts as a ServiceAccount of a tenant namespace (the account and its RoleBindings are the lab's to create). */

@@ -656,6 +656,7 @@ export class CozyShell implements Machine {
       if (content === undefined) { io.err(`error: the path "${path}" does not exist\n`); return 1; }
       args.splice(i, separate ? 2 : 1, `--from-literal=${key}=${content}`);
     }
+    if (args[0] === 'version') return this.kubectlVersion(args, io, target);
     const args0 = args;
     const w = args.findIndex((a) => a === '-w' || a === '--watch' || a === '--watch-only');
     if (w >= 0 && args[0] === 'get') return this.kubectlWatch(args.filter((_, i) => i !== w), args[w] === '--watch-only', io, target);
@@ -806,6 +807,30 @@ export class CozyShell implements Machine {
    * that is not a cluster administrator, and --disable-eviction, keep the
    * real kubectl (kubectlDrainRounds).
    */
+  /**
+   * kubectl version. kube.wasm is built without the version ldflags, so kubectl printed «v0.0.0-master+$Format:%H$»
+   * and failed to parse its own version (review round 30.12.2026, Н-5). The lab platform runs Kubernetes v1.37.2
+   * (nodes.ts KUBELET); a tenant cluster answers with its control plane's version. The form follows golden
+   * stand-c2-2026-12-24/04: «Client Version: v1.37.4», «Server Version: v1.34.9» and the skew warning.
+   */
+  private async kubectlVersion(args: string[], io: ShellIO, target?: ClusterEndpoint): Promise<number> {
+    const { KUBELET } = await import('./nodes');
+    const client = KUBELET;
+    if (args.includes('--client') || args.includes('--client=true')) { io.out(`Client Version: ${client}\n`); return 0; }
+    let server = KUBELET;
+    if (target) {
+      const { tenantClusters } = await import('./tenantk8s/controller');
+      const c = [...tenantClusters.values()].find((x) => x.endpoint === target);
+      const kcp = c ? await this.tab.client.getOr(`/apis/controlplane.cluster.x-k8s.io/v1alpha1/namespaces/${c.ns}/kamajicontrolplanes/kubernetes-${c.name}`) : undefined;
+      server = String(kcp?.status?.version ?? kcp?.spec?.version ?? '');
+      if (!server) { io.out(`Client Version: ${client}\n`); io.err('The connection to the server was refused - did you specify the right host or port?\n'); return 1; }
+    }
+    io.out(`Client Version: ${client}\nServer Version: ${server}\n`);
+    const minor = (v: string) => Number(/^v\d+\.(\d+)/.exec(v)?.[1] ?? NaN);
+    if (Math.abs(minor(client) - minor(server)) > 1) io.err(`Warning: version difference between client (${client.replace(/^v(\d+\.\d+).*/, '$1')}) and server (${server.replace(/^v(\d+\.\d+).*/, '$1')}) exceeds the supported minor version skew of +/-1\n`);
+    return 0;
+  }
+
   private async kubectlDrain(args: string[], io: ShellIO): Promise<number> {
     if (!this.identity().groups.includes('system:masters') || args.includes('--disable-eviction')) return this.kubectlDrainRounds(args, io);
     const ti = args.findIndex((a) => a === '--timeout' || a.startsWith('--timeout='));

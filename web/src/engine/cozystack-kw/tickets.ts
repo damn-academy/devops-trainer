@@ -12,6 +12,7 @@
 // what the learner typed while it was open and the escalations; the goals of
 // the lab judge the platform's state and the commands' output themselves.
 
+import { bi } from '../../core/i18n';
 import type { CozyLab, CozyTicket, TicketsFact, TypedFact } from './lab-types';
 import { labSetup, runPrepare, type LabHome } from './prepare';
 import { session, type TicketState } from './state/session';
@@ -25,6 +26,9 @@ export const changes = (line: string): boolean =>
 /** The event a lab's escalation form sends (c2/labs/tickets/escalate.ts); the stage records it. */
 export const ESCALATE_EVENT = 'cozystack-escalate';
 export interface EscalateDetail { lab: string; part: string; note: string }
+
+/** What a ticket's preparation that gave up waiting tells the learner (prepare.ts labSetup `advice`). */
+const RETRY_ADVICE = bi('Нажмите «Подготовить обращение заново», и тренажёр подготовит его ещё раз.', 'Press “Prepare the ticket again”, and the trainer prepares it once more.');
 
 /** The saved state of a lab's queue, created on first use. */
 export function ticketState(labId: string): TicketState {
@@ -43,9 +47,11 @@ export function recordEscalation(labId: string, part: string, note: string, who:
  * how many parts to show.
  */
 export class TicketQueue {
-  private running: string | null = null;
+  /** The parts whose preparation runs now: the next ticket, and the open one while it is started again. */
+  private running = new Set<string>();
   private errors = new Map<string, string>();
-  private retryAt = new Map<string, number>();
+  /** Parts to prepare as LabSetup.again (started again, or tried again after a failure). */
+  private again = new Set<string>();
   constructor(
     private home: LabHome,
     private lab: CozyLab,
@@ -79,55 +85,78 @@ export class TicketQueue {
     this.prepareNext();
   }
 
-  /** The first ticket not yet prepared, when its turn has come. */
+  /**
+   * The first ticket not yet prepared, when its turn has come. A ticket started again is prepared at
+   * once, even while the next ticket's preparation runs: before 30.12.2026 it waited for that one, and
+   * «Start the ticket again» seemed to do nothing for half an hour (review round 30.12.2026, ПРА-11/2).
+   * A preparation that failed is not repeated by itself: it repeated every half a minute without end
+   * while the learner saw only «Preparing the next ticket…» (Н-1); now the stage tells the learner and
+   * offers to prepare it again (failedPart, restart).
+   */
   private prepareNext(): void {
-    if (this.running) return;
     const st = ticketState(this.lab.id);
     const i = this.tickets.findIndex((t) => !st.prepared[t.part]);
     if (i < 0) return;
     const t = this.tickets[i];
+    if (this.running.has(t.part) || this.errors.has(t.part)) return;
+    // Another preparation runs: only a ticket started again goes alongside it.
+    if (this.running.size && !this.again.has(t.part)) return;
     const prev = i > 0 ? this.tickets[i - 1] : null;
     // The ticket before it must have arrived (prepared early) or, for a ticket that must wait, be closed.
     if (prev && !(t.early === false ? st.closed[prev.part] : st.arrived[prev.part])) return;
-    if ((this.retryAt.get(t.part) ?? 0) > Date.now()) return;
-    this.running = t.part;
+    this.running.add(t.part);
+    const again = this.again.has(t.part);
     void (async () => {
       try {
         await runPrepare(this.home, this.lab, t.prepare ?? [], this.say);
-        if (t.setup) await t.setup(labSetup(this.home, this.lab, this.say));
+        if (t.setup) await t.setup(labSetup(this.home, this.lab, this.say, { again, advice: RETRY_ADVICE }));
         st.prepared[t.part] = this.clock();
         this.errors.delete(t.part);
+        this.again.delete(t.part);
         this.onChange();
       } catch (e) {
-        // A preparation that gave up (a wait that timed out) is tried again in half a minute.
         this.errors.set(t.part, String((e as Error)?.message ?? e));
-        this.retryAt.set(t.part, Date.now() + 30_000);
         this.say(String((e as Error)?.message ?? e));
+        this.onChange();
       } finally {
-        this.running = null;
+        this.running.delete(t.part);
       }
     })();
   }
 
   /**
-   * Starts the open ticket again (r05 ПРА-11/2): its preparation runs once more and puts back
-   * what the ticket needs (the preparations of the rows create what is missing, as after a
-   * reload), and it arrives anew, so the commands typed before, a deletion among them, no longer
-   * count for it. The tickets closed before it stay closed. Returns the ids of the ticket's
-   * goals, which the caller takes off the reached goals; none when no ticket is open.
+   * Starts the open ticket again (r05 ПРА-11/2): its preparation runs once more with LabSetup.again
+   * and breaks again what the learner changed, and it arrives anew, so the commands typed before, a
+   * deletion among them, no longer count for it. The tickets closed before it stay closed. Without an
+   * open ticket, a ticket whose preparation failed is prepared again. Returns the ids of the restarted
+   * ticket's goals, which the caller takes off the reached goals; none when nothing was started again.
    */
   restart(): string[] {
     const st = ticketState(this.lab.id);
     const open = this.tickets.find((t) => st.arrived[t.part] && !st.closed[t.part]);
-    if (!open || this.running === open.part) return [];
+    if (!open) {
+      const failed = this.failedPart();
+      if (!failed) return [];
+      this.errors.delete(failed);
+      this.again.add(failed);
+      this.onChange();
+      this.prepareNext();
+      return [];
+    }
+    if (this.running.has(open.part)) return [];
     delete st.arrived[open.part];
     delete st.prepared[open.part];
     (st.restarted ??= {})[open.part] = this.clock();
     this.errors.delete(open.part);
-    this.retryAt.delete(open.part);
+    this.again.add(open.part);
     this.onChange();
     this.prepareNext();
     return this.goalsOf(open.part).map((g) => g.id);
+  }
+
+  /** The part of a ticket whose preparation failed and waits for the learner to prepare it again, if any. */
+  failedPart(): string | null {
+    return this.tickets.find((t) => this.errors.has(t.part))?.part ?? null;
   }
 
   /** The part of the open ticket, if one is open. */
@@ -144,7 +173,7 @@ export class TicketQueue {
 
   /** Waits until no preparation runs (tests). */
   async idle(): Promise<void> {
-    while (this.running) await new Promise((r) => setTimeout(r, 200));
+    while (this.running.size) await new Promise((r) => setTimeout(r, 200));
   }
 
   /** The `tickets` fact for the typed lines of the lab. */
@@ -154,13 +183,13 @@ export class TicketQueue {
 }
 
 /** The `tickets` fact of a lab from its saved queue state and the typed lines. */
-export function ticketsFact(lab: CozyLab, typed: TypedFact[], running: string | null = null, errors: Map<string, string> = new Map()): TicketsFact {
+export function ticketsFact(lab: CozyLab, typed: TypedFact[], running: ReadonlySet<string> = new Set(), errors: Map<string, string> = new Map()): TicketsFact {
   const st = ticketState(lab.id);
   const items = (lab.tickets ?? []).map((t) => {
     const arrivedAt = st.arrived[t.part];
     const closedAt = st.closed[t.part];
     const window = arrivedAt === undefined ? [] : typed.filter((x) => x.at >= arrivedAt && (closedAt === undefined || x.at <= closedAt));
-    const state: TicketsFact['items'][number]['state'] = closedAt !== undefined ? 'closed' : arrivedAt !== undefined ? 'arrived' : running === t.part ? 'preparing' : 'waiting';
+    const state: TicketsFact['items'][number]['state'] = closedAt !== undefined ? 'closed' : arrivedAt !== undefined ? 'arrived' : running.has(t.part) ? 'preparing' : 'waiting';
     return {
       part: t.part, state,
       ...(st.prepared[t.part] !== undefined ? { preparedAt: st.prepared[t.part] } : {}),

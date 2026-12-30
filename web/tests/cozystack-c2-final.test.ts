@@ -223,7 +223,10 @@ describe('the capstone goals', () => {
     // With the group but in default, every answer is no and says nothing about the department (r05 ПРА-5/5).
     c.accessChecks = PEOPLE.map((p, i) => ({ via: 'can-i' as const, user: p.user, groups: [p.group], verb: 'list', resource: 'pods', namespace: 'default', allowed: false, who: 'platform-admin', at: i }));
     expect(peopleChecked(c)).toBe(false);
-    c.accessChecks = PEOPLE.map((p, i) => ({ via: 'can-i' as const, user: p.user, groups: [p.group], verb: 'create', resource: 'postgreses', namespace: LOGISTICS, allowed: true, who: 'platform-admin', at: i }));
+    // Kemal asked only about routing, where he may act: whether he sees the rest of the department is not checked (r05 ПРА-5/5).
+    c.accessChecks = PEOPLE.map((p, i) => ({ via: 'can-i' as const, user: p.user, groups: [p.group], verb: 'create', resource: 'postgreses', namespace: p.user === 'kemal' ? `${LOGISTICS}-routing` : LOGISTICS, allowed: true, who: 'platform-admin', at: i }));
+    expect(peopleChecked(c)).toBe(false);
+    c.accessChecks = PEOPLE.map((p, i) => ({ via: 'can-i' as const, user: p.user, groups: [p.group], verb: 'create', resource: 'postgreses', namespace: LOGISTICS, allowed: p.user !== 'kemal', who: 'platform-admin', at: i }));
     expect(peopleChecked(c)).toBe(true);
     // The contractor in the department's group sees the whole department.
     c.identities[3] = { realm: 'cozy', username: 'kemal', enabled: true, groups: [`${LOGISTICS}-admin`] };

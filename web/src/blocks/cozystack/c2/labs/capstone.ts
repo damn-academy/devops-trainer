@@ -79,7 +79,15 @@ export const treeBuilt = (c: CozyFacts) => {
     && !!r && r.ready && r.parentNs === LOGISTICS && sized(r, 2, '4Gi', '20Gi') && String(r.quotas.pods ?? '') === '10';
 };
 export const peoplePlaced = (c: CozyFacts) => PEOPLE.every((p) => { const g = groupsOf(c, p.user); return g.length === 1 && g[0] === p.group; });
-export const peopleChecked = (c: CozyFacts) => peoplePlaced(c) && PEOPLE.every((p) => askedFor(c, p, p.group, LOGISTICS));
+/**
+ * Kemal must not see the rest of the department: a question as him, with his group, about the department or the
+ * warehouse, answered no, shows it; a question about routing alone shows only what he may (review round 30.12.2026,
+ * r05 ПРА-5/5, closing the part left open on 29.12).
+ */
+const KEMAL = PEOPLE[3];
+export const kemalShutOut = (c: CozyFacts) => (c.accessChecks ?? []).some((a) => a.via === 'can-i' && (a.user === KEMAL.user || a.user === KEMAL.email || a.user.endsWith(`#${KEMAL.user}`))
+  && a.groups.includes(KEMAL.group) && (a.namespace === LOGISTICS || a.namespace.startsWith(`${LOGISTICS}-`)) && !a.namespace.startsWith(ROUTING) && !a.allowed);
+export const peopleChecked = (c: CozyFacts) => peoplePlaced(c) && PEOPLE.every((p) => askedFor(c, p, p.group, LOGISTICS)) && kemalShutOut(c);
 
 const daily = (cron: string) => {
   const f = cron.trim().split(/\s+/);
@@ -253,6 +261,9 @@ export const capstoneLab: CozyLab = {
           text: bi('Права каждого проверены командой `kubectl auth can-i` в тенантах подразделения', 'Each person’s permissions are checked with `kubectl auth can-i` in the department’s tenants'),
           hint: bi('Спросите `kubectl auth can-i` от имени каждого: выбрав его в списке ролей над терминалом или с ключами `--as` и `--as-group`.', 'Ask `kubectl auth can-i` as each person: by picking them in the role list above the terminal or with the flags `--as` and `--as-group`.'),
           check: (f) => peopleChecked(f.c),
+          why: (f) => (peoplePlaced(f.c) && PEOPLE.every((p) => askedFor(f.c, p, p.group, LOGISTICS)) && !kemalShutOut(f.c)
+            ? bi('Права Кемаля проверены только там, где он работает. Задание требует ещё, чтобы он не видел остального подразделения: спросите от его имени о тенанте `logistics` или `warehouse` и убедитесь, что ответ — `no`.', 'Kemal’s permissions are checked only where he works. The task also asks that he must not see the rest of the department: ask as him about the tenant `logistics` or `warehouse` and make sure the answer is `no`.')
+            : undefined),
         },
       ],
     },

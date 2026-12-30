@@ -27,7 +27,8 @@ export const NODES: NodeSpec[] = [
 ];
 
 const TALOS = 'v1.14.4';
-const KUBELET = 'v1.37.2';
+/** The Kubernetes of the lab platform: kube.wasm is built from tag v1.37.2 (THIRD-PARTY.md), kubectl and the API server alike. */
+export const KUBELET = 'v1.37.2';
 const LEASE_SECONDS = 40;
 
 function nodeObject(n: NodeSpec): Obj {

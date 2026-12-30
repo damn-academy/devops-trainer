@@ -29,6 +29,7 @@ import type { CozyFacts, CozyLab, LabSetup } from '../../../../engine/cozystack-
 import { NORDLINE, NORDLINE_QUOTA, ORDERS, TREE, createIfMissing, json, patch, typedSince, untilAppReady } from './b-common';
 import { quotaNumber } from '../../../../engine/cozystack-kw/facts-c2';
 import { field, filled } from './field';
+import { TENANT_NORDLINE_DEV, clearLeftovers, noticeCleared } from './vellum';
 
 const ID = 'c2.drain-vms';
 const WHO = 'platform-admin';
@@ -60,8 +61,6 @@ spec:
   disks:
   - name: ${name}
 `;
-/** Applications of the catalog that earlier labs order in Nordline's namespace (plural, kind). */
-const OTHER_APPS: [string, string][] = [['vminstances', 'VMInstance'], ['vmdisks', 'VMDisk'], ['postgreses', 'Postgres'], ['redises', 'Redis'], ['natses', 'NATS'], ['clickhouses', 'ClickHouse'], ['rabbitmqs', 'RabbitMQ'], ['kafkas', 'Kafka']];
 const MACHINES: { ns: string; name: string; type: string }[] = [
   { ns: NORDLINE, name: 'web', type: 'u1.large' },
   { ns: ORDERS, name: 'jobs', type: 'u1.small' },
@@ -76,7 +75,7 @@ spec:
 const WHERE = `kubectl get vmi -n ${ORDERS} vm-instance-jobs -o jsonpath='{.status.migrationState.sourceNode} -> {.status.migrationState.targetNode}{"\\n"}'`;
 const DRAIN = `kubectl drain ${NODE} --ignore-daemonsets --delete-emptydir-data --timeout=120s`;
 const VMIM_ALL = 'kubectl get vmim -A -o yaml';
-const RAISE = `kubectl patch tenants.apps.cozystack.io -n tenant-vellum nordline --type=merge -p '{"spec":{"resourceQuotas":{"memory":"20Gi"}}}'`;
+const RAISE = `kubectl patch tenants.apps.cozystack.io -n tenant-vellum nordline --type=merge -p '{"spec":{"resourceQuotas":{"memory":"24Gi"}}}'`;
 
 const vmOf = (c: CozyFacts, ns: string, name: string) => (c.vms ?? []).find((v) => v.ns === ns && v.name === name);
 const node = (c: CozyFacts, name: string) => c.nodes.find((n) => n.name === name);
@@ -89,14 +88,17 @@ const nordline = (c: CozyFacts) => c.tenants.find((x) => x.namespace === NORDLIN
 /**
  * Free memory in Nordline's quota now, or undefined when the facts have no numbers. tenant-quota bounds both
  * requests.memory and limits.memory (cozy-lib.resources.flatten, packages/apps/tenant/templates/quota.yaml), so the
- * smaller remainder is the one a new pod meets.
+ * smaller remainder is the one a new pod meets. A tenant with a child also has tenant-quota-allocated, its quota less
+ * what it gave the child (dev holds 4Gi of Nordline's), and the pod must fit that one too: at 20Gi the goal was
+ * marked while that quota (16Gi) still refused the move, which passed only at 22Gi (review round 30.12.2026, Н-4).
  */
 const freeMemory = (c: CozyFacts) => {
   const t = nordline(c);
-  const free = ['requests.memory', 'limits.memory'].flatMap((k) => {
-    const hard = t?.quotaObject?.[k], used = t?.quotaUsed?.[k];
-    return hard ? [quotaNumber('memory', hard) - quotaNumber('memory', used ?? '0')] : [];
+  const room = (hard: Record<string, string> | null | undefined, used: Record<string, string> | undefined) => ['requests.memory', 'limits.memory'].flatMap((k) => {
+    const h = hard?.[k];
+    return h ? [quotaNumber('memory', h) - quotaNumber('memory', used?.[k] ?? '0')] : [];
   });
+  const free = [...room(t?.quotaObject, t?.quotaUsed), ...room(t?.allocatedQuota, t?.allocatedUsed)];
   return t?.quotaUsed && free.length ? Math.min(...free) : undefined;
 };
 const webMoved = (c: CozyFacts) => (c.migrations ?? []).some((m) => m.vmi === 'vm-instance-web' && m.origin === 'evacuation' && m.phase === 'Succeeded');
@@ -146,37 +148,21 @@ export const drainVmsLab: CozyLab = {
   ),
   identity: WHO,
   panel: 'terminal',
-  prepare: TREE,
+  // Nordline's dev is part of the tree the learner built in module 2 and holds 4Gi of Nordline's memory, so a fresh
+  // platform shows the same two quotas, tenant-quota and tenant-quota-allocated, as the course platform (Н-4).
+  prepare: [...TREE, TENANT_NORDLINE_DEV],
   async setup(p) {
     const reached = new Set(p.reached);
     if (!reached.has('drained')) {
-      // The cluster of module 9 and machines of other labs would hold Nordline's room: they go, and the learner is told.
-      const gone: string[] = [];
-      if (await json(p, 'kubernetes.apps.cozystack.io', '-n', NORDLINE, 'front')) {
-        await p.kubectl(['delete', 'kubernetesnodes.apps.cozystack.io', '-n', NORDLINE, '--all', '--wait=false']);
-        await p.kubectl(['delete', 'kubernetes.apps.cozystack.io', '-n', NORDLINE, 'front', '--wait=false']);
-        gone.push('Kubernetes front');
-      }
-      // Every application of the earlier labs takes room in Nordline's namespace (the database shop and the Redis
-      // cache of module 6, the disk legacy of module 3, NATS of module 5): with the quota of module 2 the disk of web
-      // would not import (review round 29.12.2026, ПРА-1/1). Those labs order them again when they are opened.
-      const left = async () => {
-        const out: { plural: string; kind: string; name: string }[] = [];
-        for (const [plural, kind] of OTHER_APPS) {
-          for (const v of (await json(p, `${plural}.apps.cozystack.io`, '-n', NORDLINE))?.items ?? []) {
-            if ((kind === 'VMInstance' || kind === 'VMDisk') && v.metadata.name === 'web') continue;
-            out.push({ plural, kind, name: v.metadata.name });
-          }
-        }
-        return out;
-      };
-      for (const a of await left()) {
-        await p.kubectl(['delete', `${a.plural}.apps.cozystack.io`, '-n', NORDLINE, a.name, '--wait=false']);
-        gone.push(`${a.kind} ${a.name}`);
-      }
-      if (gone.length) p.notice(bi(`Подготовка удалила из тенанта Nordline то, что осталось от прошлых лабораторных, чтобы машине web хватило квоты: ${gone.join(', ')}. Эти лабораторные закажут всё нужное заново, когда вы их откроете.`, `The preparation deleted what earlier labs left in Nordline’s tenant, so that the machine web fits the quota: ${gone.join(', ')}. Those labs order what they need again when you open them.`));
-      await p.until(bi('кластер front Nordline удалён', 'Nordline’s cluster front is deleted'), async () => !(await json(p, 'kubernetes.apps.cozystack.io', '-n', NORDLINE, 'front')), 600_000);
-      await p.until(bi('приложения прошлых лабораторных удалены из Nordline', 'the applications of earlier labs are gone from Nordline'), async () => !(await left()).length, 600_000);
+      // The cluster of module 9 and every application of the earlier labs take room in Nordline's namespace (the
+      // database shop and the Redis cache of module 6, the disk legacy of module 3, NATS of module 5): with the quota of
+      // module 2 the disk of web would not import (review round 29.12.2026, ПРА-1/1). In Orders only the team's
+      // database stays next to jobs. Those labs order what they need again when they are opened.
+      const mine = (name: string) => (kind: string, o: Record<string, any>) => (kind === 'VMInstance' || kind === 'VMDisk') && o.metadata.name === name;
+      noticeCleared(p, [
+        ...await clearLeftovers(p, NORDLINE, mine('web')),
+        ...await clearLeftovers(p, ORDERS, (kind, o) => mine('jobs')(kind, o) || (kind === 'Postgres' && o.metadata.name === 'orders')),
+      ]);
       // Nordline's quota of module 2: no room for a second launcher pod of web.
       await patch(p, ['tenants.apps.cozystack.io', '-n', 'tenant-vellum', 'nordline'], { spec: { resourceQuotas: NORDLINE_QUOTA } });
       await p.kubectl(['uncordon', NODE]);
@@ -260,7 +246,7 @@ export const drainVmsLab: CozyLab = {
         {
           id: 'quota',
           text: bi('Квота Nordline временно увеличена в пределах пула vellum', 'Nordline’s quota is raised for a while within vellum’s pool'),
-          hint: bi('Свободной памяти в квоте должно хватить на весь второй под virt-launcher машины web: гостевые 8\u00a0ГиБ и накладные расходы самого virt-launcher. Сколько свободно сейчас, показывает ResourceQuota тенанта. Квоту дочернего тенанта меняет суперадминистратор vellum или платформенная команда.', 'The free memory in the quota must hold the whole second virt-launcher pod of web: the guest’s 8\u00a0GiB and the overhead of virt-launcher itself. The tenant’s ResourceQuota shows how much is free now. The child tenant’s quota is changed by vellum’s super-admin or the platform team.'),
+          hint: bi('Свободной памяти в квоте должно хватить на весь второй под virt-launcher машины web: гостевые 8\u00a0ГиБ и накладные расходы самого virt-launcher. Сколько свободно сейчас, показывают обе ResourceQuota тенанта: `tenant-quota` и `tenant-quota-allocated`, из которой вычтено то, что отдано дочернему тенанту `dev`. Квоту дочернего тенанта меняет суперадминистратор vellum или платформенная команда.', 'The free memory in the quota must hold the whole second virt-launcher pod of web: the guest’s 8\u00a0GiB and the overhead of virt-launcher itself. Both ResourceQuotas of the tenant show how much is free now: `tenant-quota` and `tenant-quota-allocated`, which subtracts what was given to the child tenant `dev`. The child tenant’s quota is changed by vellum’s super-admin or the platform team.'),
           answer: bi('Наберите `' + RAISE + '`.', 'Type `' + RAISE + '`.'),
           // Judged by the room the target pod has, not by a fixed number: the migration went through, or the quota has
           // the whole pod free (ФАК m8-10/12).

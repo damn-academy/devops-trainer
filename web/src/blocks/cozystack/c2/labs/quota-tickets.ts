@@ -24,7 +24,7 @@
 import { bi, t } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab, CozyStepFacts } from '../../../../engine/cozystack-kw/lab-types';
 import { kubectlCalls, kubectlTyped, readsEvents, readsResource } from '../../labs/cmd';
-import { ANALYTICS_NS, NORDLINE, ORDERS_NS, POSTGRES_ORDERS, TREE_FULL, appIn, cores, createMissing, getJson, ready, untilAppReady } from './vellum';
+import { ANALYTICS_NS, NORDLINE, ORDERS_NS, POSTGRES_ORDERS, TREE_FULL, appIn, clearLeftovers, cores, createMissing, getJson, noticeCleared, ready, untilAppReady } from './vellum';
 
 const ID = 'c2.quota-tickets';
 
@@ -135,6 +135,19 @@ export const quotaTickets: CozyLab = {
     // does (_postgresjobs.tpl), so each database is installed while its tenant has a CPU of room and
     // the tenant's quota is set back afterwards: then the instances fill it and the next job is refused.
     const quota = (tenant: string, cpu: string) => s.kubectl(['patch', 'tenants.apps.cozystack.io', '-n', 'tenant-vellum', tenant, '--type=merge', '-p', JSON.stringify({ spec: { resourceQuotas: { cpu } } })]);
+    // What later labs left in the three tenants of the tickets (the machines web and jobs of module 10, the
+    // database shop of one t1.micro instance and the machine legacy of module 6, the cluster of module 9) takes the
+    // room the refusals are built on: the lab did not start after module 10 (review round 30.12.2026, Н-3). Each
+    // ticket not solved yet keeps only its own objects; the disk legacy is kept only while it is still refused.
+    const gone: string[] = [];
+    if (!s.reached.includes('reports-upgraded')) gone.push(...await clearLeftovers(s, ANALYTICS_NS, (kind, o) => kind === 'Postgres' && o.metadata.name === 'reports'));
+    if (!s.reached.includes('disk-loaded')) {
+      const dv = await getJson(s, 'datavolumes.cdi.kubevirt.io', '-n', NORDLINE, 'vm-disk-legacy');
+      gone.push(...await clearLeftovers(s, NORDLINE, (kind, o) => (kind === 'Postgres' && o.metadata.name === 'shop' && o.spec?.resourcesPreset === 't1.medium' && Number(o.spec?.replicas) === 2)
+        || (kind === 'VMDisk' && o.metadata.name === 'legacy' && !!dv && dv.status?.phase !== 'Succeeded')));
+    }
+    if (!s.reached.includes('stand-created')) gone.push(...await clearLeftovers(s, ORDERS_NS, (kind, o) => kind === 'Postgres' && o.metadata.name === 'orders'));
+    noticeCleared(s, gone);
     if (!s.reached.includes('reports-upgraded')) {
       const reports = await getJson(s, 'postgreses.apps.cozystack.io', '-n', ANALYTICS_NS, 'reports');
       if (reports?.spec?.resourcesPreset !== 't1.small') {

@@ -40,6 +40,16 @@ const L = {
     yes: bi('Начать заново', 'Start again'), // ru-review
     working: bi('Обращение готовится заново и придёт, когда платформа будет готова.', 'The ticket is being prepared again and arrives when the platform is ready.'), // ru-review
   },
+  // Н-1 (review round 30.12.2026): a ticket whose preparation failed is prepared again by the learner, not in an endless loop.
+  retryTicket: {
+    ...RESET_TEXT,
+    reset: bi('Подготовить обращение заново', 'Prepare the ticket again'), // ru-review
+    question: bi('Подготовить следующее обращение ещё раз? Тренажёр уберёт то, что осталось от неудачной подготовки, и начнёт её сначала.', 'Prepare the next ticket once more? The trainer removes what the failed preparation left and starts it from the beginning.'), // ru-review
+    yes: bi('Подготовить заново', 'Prepare again'), // ru-review
+    working: bi('Обращение готовится заново и придёт, когда платформа будет готова.', 'The ticket is being prepared again and arrives when the platform is ready.'), // ru-review
+  },
+  // The cause is not named: it would give away the next ticket's fault (СХЕ-6/4).
+  ticketFailed: bi('Следующее обращение подготовить не удалось: платформа не пришла в нужное состояние за отведённое время. Нажмите «Подготовить обращение заново».', 'The next ticket could not be prepared: the platform did not reach the state it needs in the time allowed. Press “Prepare the ticket again”.'), // ru-review
   saved: bi('Платформа сохранена', 'Platform saved'), // ru-review
   checking: bi('Проверяем файлы платформы', 'Checking the platform files'),
   switching: bi('Эта работа идёт на своей платформе, а во вкладке помещается только одна платформа, поэтому страница сохранит текущую и перезагрузится. После перезагрузки откройте работу ещё раз.', 'This work runs on a platform of its own, and a tab holds only one platform, so the page will save the current one and reload. After the reload, open the work again.'),
@@ -244,6 +254,7 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
   /** Goals of a ticket started again, taken off the reached goals at the next round (TicketQueue.restart). */
   const pendingUndone = new Set<string>();
   let restartTicketBox: HTMLElement | null = null;
+  let retryTicketBox: HTMLElement | null = null;
   const nodesBar = h('div.ckl-nodes', { role: 'group' });
   const saveStatus = h('span.small', { role: 'status' });
   const toast = h('p.ckl-toast', { role: 'status', 'aria-live': 'polite' });
@@ -409,6 +420,8 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
         }, t(L.saveFailed), true, L.restartTicket);
         restartBox.hidden = !q.openPart();
         restartTicketBox = restartBox;
+        retryTicketBox = resetButton(async () => { q.restart(); toast.textContent = t(L.nextTicket); saveSoon(false); }, t(L.saveFailed), true, L.retryTicket);
+        retryTicketBox.hidden = !!q.openPart() || !q.failedPart();
       }
       const sh = shell!;
       pane = new Pane!({ title: t(L.terminal), shell: sh, prompt: () => sh.prompt(), fontSize: window.innerWidth >= 1700 ? 15 : 13 });
@@ -419,7 +432,7 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
         ? h('details.ckl-sample-box', {}, h('summary.small', {}, t(L.sample)), h('pre.ckl-sample', {}, h('code', {}, `$ ${o.lab.sample.command}\n${o.lab.sample.output}`)))
         : null;
       return h('div.ckl-stage', { 'data-exam': o.exam ? '1' : undefined },
-        h('div.ckl-bar', {}, h('label.ckl-who', { for: who.id }, h('span', {}, t(L.who)), who), contextLabel, tabs, reset, ...(restartBox ? [restartBox] : []), saveStatus, toast),
+        h('div.ckl-bar', {}, h('label.ckl-who', { for: who.id }, h('span', {}, t(L.who)), who), contextLabel, tabs, reset, ...(restartBox ? [restartBox] : []), ...(retryTicketBox ? [retryTicketBox] : []), saveStatus, toast),
         ...(files ? [files.el] : []),
         ...(sample ? [sample] : []),
         nodesBar,
@@ -474,6 +487,10 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
         queue.tick(done);
         own.tickets = queue.fact(own.typed);
         if (restartTicketBox) restartTicketBox.hidden = !queue.openPart();
+        // A failed preparation of the next ticket is told once no ticket is open: the learner works on the open one first.
+        const failed = !queue.openPart() && !!queue.failedPart();
+        if (retryTicketBox) retryTicketBox.hidden = !failed;
+        if (failed) toast.textContent = t(L.ticketFailed);
       }
       return { c: own, done, now: p!.record.clock(), since };
     },
