@@ -10,7 +10,9 @@
 // isolation by network policies. The living model «Путь запроса». The second
 // and the third way (an address from the pool, the TCP Balancer) are lesson 2,
 // l2-own-address.ts, right before the lab c1.db-external.
-// Facts: golden 02-tenants.txt (namespace labels), packages/apps/kubernetes
+// Facts: golden 02-tenants.txt (namespace labels; the recorded host and
+// address of the stand are replaced with the fictional
+// academy.vellum.example.org and 203.0.113.10), packages/apps/kubernetes
 // (templates/ingress.yaml, helmreleases/ingress-nginx.yaml, NOTES.txt),
 // packages/apps/kubernetes-nodes (values.yaml minReplicas 0, nodegroup.yaml:
 // roles in the machine template labels, the content-hash template name,
@@ -73,7 +75,7 @@ export const REQUEST_QUIZ: QuizItem[] = [
 
 const LABELS = `$ kubectl get namespace tenant-academy --show-labels
 NAME             STATUS   AGE   LABELS
-tenant-academy   Active   7s    …,namespace.cozystack.io/gateway=,namespace.cozystack.io/host=academy.185-126-159-236.sslip.io,namespace.cozystack.io/ingress=tenant-root,namespace.cozystack.io/monitoring=tenant-root,…`;
+tenant-academy   Active   7s    …,namespace.cozystack.io/gateway=,namespace.cozystack.io/host=academy.vellum.example.org,namespace.cozystack.io/ingress=tenant-root,namespace.cozystack.io/monitoring=tenant-root,…`;
 
 const ADDON = `apiVersion: apps.cozystack.io/v1alpha1
 kind: Kubernetes
@@ -180,8 +182,8 @@ export const requestPath = lesson({
     figure('labels', LABELS),
     text(
       'names',
-      `Этот вывод получен от имени администратора кластера, потому что API-сервер не показывает сотрудникам тенанта метки пространства имён. Сотрудник тенанта прочитает ту же метку у объекта TenantNamespace, который cozystack-api показывает ему для каждого пространства имён его тенанта: команда \`kubectl get tenantnamespaces.core.cozystack.io tenant-academy -o jsonpath='{.metadata.labels.namespace\\.cozystack\\.io/host}'\` печатает домен тенанта. Домен \`academy.185-126-159-236.sslip.io\` построен от корневого имени платформы, а зона sslip.io отвечает тем адресом, который записан в самом имени, поэтому любое [[cozy.app-hostname|имя приложения в домене тенанта]] ведёт на 185.126.159.236, адрес контроллера ingress. Учебная платформа устроена так же, только её адрес ${NAMES.ingressIp}, а домен тенанта \`${NAMES.tenantHost}\`. В рабочей установке вместо sslip.io стоит своя зона DNS с записью на адрес контроллера.`,
-      `This output is what the cluster administrator sees: the API server does not show tenant users the namespace labels. A tenant user reads the same label on the TenantNamespace object, which cozystack-api shows for every namespace of the user’s tenant: \`kubectl get tenantnamespaces.core.cozystack.io tenant-academy -o jsonpath='{.metadata.labels.namespace\\.cozystack\\.io/host}'\` prints the tenant’s domain. The domain \`academy.185-126-159-236.sslip.io\` is built from the platform’s root name, and the sslip.io zone responds with the address written in the name itself, so every [[cozy.app-hostname|application name in the tenant domain]] points to 185.126.159.236, the address of the ingress controller. The training platform works the same way, only its address is ${NAMES.ingressIp} and the tenant domain is \`${NAMES.tenantHost}\`. A production installation uses a DNS zone of its own with a record for the controller’s address instead of sslip.io.`,
+      `Этот вывод получен от имени администратора кластера, потому что API-сервер не показывает сотрудникам тенанта метки пространства имён. Сотрудник тенанта прочитает ту же метку у объекта TenantNamespace, который cozystack-api показывает ему для каждого пространства имён его тенанта: команда \`kubectl get tenantnamespaces.core.cozystack.io tenant-academy -o jsonpath='{.metadata.labels.namespace\\.cozystack\\.io/host}'\` печатает домен тенанта. Домен \`academy.vellum.example.org\` построен от корневого имени платформы \`vellum.example.org\`, а зона DNS платформы направляет все имена под \`vellum.example.org\` на 203.0.113.10, адрес контроллера ingress, поэтому любое [[cozy.app-hostname|имя приложения в домене тенанта]] ведёт на этот адрес. Учебная платформа устроена так же, только своей зоны DNS у неё нет: её домен тенанта \`${NAMES.tenantHost}\` обслуживает зона sslip.io, которая отвечает адресом, записанным в самом имени, то есть ${NAMES.ingressIp}.`,
+      `This output is what the cluster administrator sees: the API server does not show tenant users the namespace labels. A tenant user reads the same label on the TenantNamespace object, which cozystack-api shows for every namespace of the user’s tenant: \`kubectl get tenantnamespaces.core.cozystack.io tenant-academy -o jsonpath='{.metadata.labels.namespace\\.cozystack\\.io/host}'\` prints the tenant’s domain. The domain \`academy.vellum.example.org\` is built from the platform’s root name \`vellum.example.org\`, and the platform’s DNS zone points every name under \`vellum.example.org\` to 203.0.113.10, the address of the ingress controller, so every [[cozy.app-hostname|application name in the tenant domain]] leads to that address. The training platform works the same way, except that it has no DNS zone of its own: its tenant domain \`${NAMES.tenantHost}\` is served by the sslip.io zone, which answers with the address written in the name itself, that is ${NAMES.ingressIp}.`,
     ),
     quiz('check-hostname', 'cozy.q.c1-m10-hostname'),
     text(
