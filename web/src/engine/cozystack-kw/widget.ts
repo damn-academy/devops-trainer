@@ -25,7 +25,7 @@ const L = {
 };
 
 export const IDENTITY_LABELS: Record<string, ReturnType<typeof bi>> = {
-  'platform-admin': bi('администратор платформы', 'platform administrator'),
+  'platform-admin': bi('администратор кластера', 'cluster administrator'),
   'root-super-admin': bi('суперадминистратор тенанта root', 'super-administrator of tenant root'),
   'root-admin': bi('администратор тенанта root', 'administrator of tenant root'),
   'root-view': bi('наблюдатель тенанта root', 'viewer of tenant root'),
