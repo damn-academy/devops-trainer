@@ -5,8 +5,8 @@
 // (packages/apps/tenant/templates/namespace.yaml:20–27). The customer's
 // super-admin builds its own subtree but cannot read or change its own Tenant
 // object in the parent namespace. Everything is stand-c2-2026-12-24/01: the
-// company root c2rec («Веллум» in the course) with the teams orders and
-// analytics and the external customer acme (Nordline in the course) with dev.
+// company root c2rec (vellum in the course and in the outputs) with the teams
+// orders and analytics and the external customer acme (nordline) with dev.
 
 import { bi } from '../../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../../core/types';
@@ -15,7 +15,7 @@ import { BLOCK, VERIFIED, c0Link, figure, mcq, options, quiz, S, src, summary, t
 export const TREES_QUIZ: QuizItem[] = [
   mcq(
     'cozy.q.c2-tree-ns',
-    bi('Суперадминистратор «Веллума» хочет создать для Nordline дочерний тенант `dev` и отправляет объект Tenant `dev` в пространство имён `tenant-vellum`. Что получится?', 'A super-admin of Vellum wants to create a child tenant `dev` for Nordline and sends the Tenant object `dev` to the namespace `tenant-vellum`. What happens?'),
+    bi('Суперадминистратор `vellum` хочет создать для Nordline дочерний тенант `dev` и отправляет объект Tenant `dev` в пространство имён `tenant-vellum`. Что получится?', 'The `vellum` super-admin wants to create a child tenant `dev` for Nordline and sends the Tenant object `dev` to the namespace `tenant-vellum`. What happens?'),
     options(
       [bi('Тенант `dev` станет дочерним для `vellum` с пространством имён `tenant-vellum-dev`, а не для Nordline', 'The `dev` tenant becomes a child of `vellum`, with the namespace `tenant-vellum-dev`, not a child of Nordline'), bi('Родителя тенанта задаёт пространство имён, в которое отправлен заказ. Для Nordline объект нужно отправить в `tenant-vellum-nordline`, и тогда пространство имён будет `tenant-vellum-nordline-dev`.', 'A tenant’s parent is set by the namespace the order is sent to. For Nordline the object has to go to `tenant-vellum-nordline`, and then the namespace is `tenant-vellum-nordline-dev`.')],
       [bi('Платформа сама найдёт Nordline по имени и создаст `tenant-vellum-nordline-dev`', 'The platform finds Nordline by name by itself and creates `tenant-vellum-nordline-dev`'), bi('Платформа не угадывает родителя, им всегда становится тенант пространства имён заказа.', 'The platform does not guess the parent: it is always the tenant of the order’s namespace.')],
@@ -35,9 +35,9 @@ export const TREES_QUIZ: QuizItem[] = [
   ),
   mcq(
     'cozy.q.c2-tree-self',
-    bi('Администратор Nordline с уровнем `super-admin` в своём тенанте хочет сам увеличить квоту `nordline` с 6 до 20 процессоров. Что ответит платформа?', 'Nordline’s administrator, with the `super-admin` level in their tenant, wants to raise the quota of `nordline` from 6 to 20 CPUs themselves. What does the platform reply?'),
+    bi('Суперадминистратор Nordline, у которого в своём тенанте уровень `super-admin`, хочет сам увеличить квоту `nordline` с 6 до 20 процессоров. Что ответит платформа?', 'Nordline’s super-admin, with the `super-admin` level in their tenant, wants to raise the quota of `nordline` from 6 to 20 CPUs themselves. What does the platform reply?'),
     options(
-      [bi('Forbidden: объект Tenant `nordline` лежит в пространстве имён `vellum`, куда у него нет доступа', 'Forbidden: the Tenant object `nordline` is in the namespace of `vellum`, where the administrator has no access'), bi('Права суперадминистратора действуют в своём тенанте и ниже. Собственный объект Tenant лежит у родителя, поэтому квоту клиента меняет только платформенная команда.', 'Super-admin permissions hold in one’s own tenant and below. One’s own Tenant object lives at the parent, so only the platform team changes the customer’s quota.')],
+      [bi('Forbidden: объект Tenant `nordline` лежит в пространстве имён `tenant-vellum`, куда у суперадминистратора Nordline нет доступа', 'Forbidden: the Tenant object `nordline` is in the namespace `tenant-vellum`, where Nordline’s super-admin has no access'), bi('Права суперадминистратора действуют в своём тенанте и ниже. Собственный объект Tenant лежит у родителя, поэтому квоту клиента меняет только платформенная команда.', 'Super-admin permissions hold in one’s own tenant and below. One’s own Tenant object lives at the parent, so only the platform team changes the customer’s quota.')],
       [bi('Квота увеличится, потому что у него высший уровень доступа в своём тенанте', 'The quota grows, because the administrator has the highest access level in the tenant'), bi('Высший уровень тенанта даёт права только внутри поддерева, а свой объект Tenant в него не входит.', 'A tenant’s highest level grants permissions only inside the subtree, and one’s own Tenant object is not part of it.')],
       [bi('Отказ по квоте, потому что у родителя `vellum` не осталось столько свободных процессоров', 'A quota refusal, because the parent `vellum` has not got that many free CPUs left'), bi('До проверки квоты запрос не доходит, потому что его останавливают права.', 'The request does not get as far as the quota check: the permissions stop it.')],
     ),
@@ -45,26 +45,26 @@ export const TREES_QUIZ: QuizItem[] = [
   ),
 ];
 
-/** stand-c2-2026-12-24/01, the tree of c2rec. */
-const TREE = `$ kubectl get tenants -n tenant-c2rec
+/** stand-c2-2026-12-24/01, the tree of c2rec; names and hosts replaced with the course's: c2rec → vellum, acme → nordline. */
+const TREE = `$ kubectl get tenants -n tenant-vellum
 NAME        READY   WORKLOADS   AGE   VERSION
-acme        True    <none>      40s   9aa47a033229
 analytics   True    <none>      40s   9aa47a033229
+nordline    True    <none>      40s   9aa47a033229
 orders      True    <none>      40s   9aa47a033229
 
-$ kubectl get ns -l tenant.cozystack.io/tenant-c2rec -L namespace.cozystack.io/host
-NAME                     STATUS   AGE     HOST
-tenant-c2rec             Active   3m12s   c2rec.workshop.aenix.io
-tenant-c2rec-acme        Active   38s     acme.example.net
-tenant-c2rec-analytics   Active   38s     analytics.c2rec.workshop.aenix.io
-tenant-c2rec-orders      Active   38s     orders.c2rec.workshop.aenix.io`;
+$ kubectl get ns -l tenant.cozystack.io/tenant-vellum -L namespace.cozystack.io/host
+NAME                      STATUS   AGE     HOST
+tenant-vellum             Active   3m12s   vellum.cloud.example.org
+tenant-vellum-analytics   Active   38s     analytics.vellum.cloud.example.org
+tenant-vellum-nordline    Active   38s     nordline.example.net
+tenant-vellum-orders      Active   38s     orders.vellum.cloud.example.org`;
 
-/** stand-c2-2026-12-24/01, the customer's administrator. */
-const CUSTOMER = `$ kubectl --as=ops@acme.example.net --as-group=tenant-c2rec-acme-super-admin --as-group=system:authenticated apply -f dev.yaml
+/** stand-c2-2026-12-24/01, the customer's administrator; names and hosts replaced with the course's: c2rec → vellum, acme → nordline. */
+const CUSTOMER = `$ kubectl --as=ops@nordline.example.net --as-group=tenant-vellum-nordline-super-admin --as-group=system:authenticated apply -f dev.yaml
 tenant.apps.cozystack.io/dev created
 
-$ kubectl --as=ops@acme.example.net --as-group=tenant-c2rec-acme-super-admin --as-group=system:authenticated get tenants -n tenant-c2rec
-Error from server (Forbidden): tenants.apps.cozystack.io is forbidden: User "ops@acme.example.net" cannot list resource "tenants" in API group "apps.cozystack.io" in the namespace "tenant-c2rec"`;
+$ kubectl --as=ops@nordline.example.net --as-group=tenant-vellum-nordline-super-admin --as-group=system:authenticated get tenants -n tenant-vellum
+Error from server (Forbidden): tenants.apps.cozystack.io is forbidden: User "ops@nordline.example.net" cannot list resource "tenants" in API group "apps.cozystack.io" in the namespace "tenant-vellum"`;
 
 export const trees: Lesson = {
   id: `${BLOCK}.trees`,
@@ -83,8 +83,8 @@ export const trees: Lesson = {
   sections: [
     text(
       'hook',
-      'Платформенная команда «Веллума» получила от администраторов платформы поддерево `vellum` и должна разложить в нём всех, кто будет заказывать приложения: команду «Заказы», команду «Аналитика» и внешнего клиента Nordline, которому «Веллум» продаёт место на своей платформе. От того, как нарисовано дерево, зависит, кто чьи приложения видит, кто кому может выдать квоту и что останется у клиента, если его отключить. Перерисовывать дерево потом дорого, потому что тенант нельзя перенести к другому родителю, поэтому его проектируют до первого заказа.',
-      'Vellum’s platform team got the subtree `vellum` from the platform administrators and has to place in it everyone who will order applications: the Orders team, the Analytics team and the external customer Nordline, to whom Vellum sells room on its platform. The shape of the tree decides who sees whose applications, who can grant quota to whom and what the customer is left with when it is disconnected. Redrawing the tree later is expensive, because a tenant cannot be moved to another parent, so it is designed before the first order.',
+      'Платформенная команда «Веллума» получила поддерево `vellum` с правами суперадминистратора и должна разложить в нём всех, кто будет заказывать приложения: команду «Заказы», команду «Аналитика» и внешнего клиента Nordline, которому «Веллум» продаёт место на своей платформе. От того, как нарисовано дерево, зависит, кто чьи приложения видит, кто кому может выдать квоту и что останется у клиента, если его отключить. Перерисовывать дерево потом дорого, потому что тенант нельзя перенести к другому родителю, поэтому его проектируют до первого заказа.',
+      'Vellum’s platform team got the subtree `vellum` with super-admin rights and has to place in it everyone who will order applications: the Orders team, the Analytics team and the external customer Nordline, to whom Vellum sells room on its platform. The shape of the tree decides who sees whose applications, who can grant quota to whom and what the customer is left with when it is disconnected. Redrawing the tree later is expensive, because a tenant cannot be moved to another parent, so it is designed before the first order.',
       'hook',
     ),
     text(
@@ -94,8 +94,8 @@ export const trees: Lesson = {
     ),
     text(
       'names',
-      'Тенант заказывают как приложение, в пространстве имён родителя, и родителем его делает это пространство имён. Пространство имён нового тенанта называется `tenant-<родитель>-<имя>`: тенант `dev` в пространстве имён `tenant-vellum-nordline` получает `tenant-vellum-nordline-dev`. [[cozy.tenant-host|Хост тенанта]] без поля `host` складывается из его имени и хоста родителя, а с полем `host` берётся как задан. Само поле только называет домен. Записи DNS, например `*.nordline.example.net`, заводит владелец домена и направляет их на адрес ingress или gateway, через который публикуется тенант; адрес ему называют по выводу `kubectl get svc` ingress или gateway ближайшего предка, у которого они свои. Сертификат предка свой домен клиента не покрывает, поэтому тенанту со своим `host`, которому нужен публичный адрес, включают `gateway: true`, и он получает свой адрес балансировщика и свой сертификат. На эталонной платформе корень компании назывался `c2rec`, а клиент `acme` получил свой домен:',
-      'A tenant is ordered as an application in the parent’s namespace, and it is that namespace that makes the parent. The new tenant’s namespace is called `tenant-<parent>-<name>`: the tenant `dev` in the namespace `tenant-vellum-nordline` gets `tenant-vellum-nordline-dev`. The [[cozy.tenant-host|tenant host]] without a `host` field is made of its name and the parent’s host, and with a `host` field it is taken as given. The field itself only names the domain. The DNS records, such as `*.nordline.example.net`, are created by the domain’s owner and pointed at the address of the ingress or gateway through which the tenant is published; that address is taken from `kubectl get svc` of the ingress or gateway of the nearest ancestor that has its own. An ancestor’s certificate does not cover the customer’s own domain, so a tenant with its own `host` that needs a public address gets `gateway: true`, and with it an address of its own on a load balancer and a certificate of its own. On the reference platform the company root was called `c2rec`, and the customer `acme` got a domain of its own:',
+      'Тенант заказывают как приложение, в пространстве имён родителя, и родителем его делает это пространство имён. Пространство имён нового тенанта называется `tenant-<родитель>-<имя>`: тенант `dev` в пространстве имён `tenant-vellum-nordline` получает `tenant-vellum-nordline-dev`. [[cozy.tenant-host|Хост тенанта]] без поля `host` складывается из его имени и хоста родителя, а с полем `host` берётся как задан. Само поле только называет домен. Записи DNS, например `*.nordline.example.net`, заводит владелец домена и направляет их на адрес ingress или gateway, через который публикуется тенант. Адрес для этих записей платформенная команда сообщает владельцу домена; его показывает `kubectl get svc` для ingress или gateway ближайшего предка, у которого эти сервисы включены. Сертификат предка не покрывает собственный домен клиента, поэтому тенанту со своим `host`, которому нужен публичный адрес, включают `gateway: true`, и он получает свой адрес балансировщика и свой сертификат. Так выглядит дерево «Веллума», в котором у Nordline свой домен:',
+      'A tenant is ordered as an application in the parent’s namespace, and it is that namespace that makes the parent. The new tenant’s namespace is called `tenant-<parent>-<name>`: the tenant `dev` in the namespace `tenant-vellum-nordline` gets `tenant-vellum-nordline-dev`. The [[cozy.tenant-host|tenant host]] without a `host` field is made of its name and the parent’s host, and with a `host` field it is taken as given. The field itself only names the domain. The DNS records, such as `*.nordline.example.net`, are created by the domain’s owner and pointed at the address of the ingress or gateway through which the tenant is published; that address is taken from `kubectl get svc` of the ingress or gateway of the nearest ancestor that has its own. An ancestor’s certificate does not cover the customer’s own domain, so a tenant with its own `host` that needs a public address gets `gateway: true`, and with it an address of its own on a load balancer and a certificate of its own. This is Vellum’s tree, in which Nordline has a domain of its own:',
     ),
     figure('tree', TREE),
     quiz('check-names', 'cozy.q.c2-tree-ns', 'cozy.q.c2-tree-host'),

@@ -18,7 +18,7 @@ export const labOffboard: Lesson = {
   block: BLOCK,
   title: bi('Лабораторная работа «Отключить клиента»', 'Lab: offboard a customer'),
   summary: bi(
-    'Договор с временным клиентом `pilot` закончился. Вы останавливаете его машину, снимаете последнюю копию базы, снимаете защиту от удаления, выясняете, какие копии переживут тенант, удаляете тенант вместе с дочерним и проверяете, что от клиента не осталось пространств имён и томов.',
+    'Договор с временным клиентом `pilot` закончился. Вы останавливаете его машину, делаете последнюю копию базы, снимаете защиту от удаления, выясняете, какие копии останутся после тенанта, удаляете тенант вместе с дочерним и проверяете, что от клиента не осталось пространств имён и томов.',
     'The contract with the temporary customer `pilot` has ended. You stop its machine, take the last backup of the database, remove the deletion protection, find out which backups outlive the tenant, delete the tenant with its child and check that no namespaces and volumes of the customer are left.',
   ),
   introduces: [],
@@ -30,13 +30,13 @@ export const labOffboard: Lesson = {
   sections: [
     text(
       'why',
-      'Отключение клиента делают нечасто, и поэтому в нём легко пропустить шаг: забыть последнюю копию, удалить пространство имён руками или не знать, какие копии уйдут вместе с тенантом, а какие останутся. Лабораторная проводит весь порядок на клиенте, которого не жалко.',
+      'Отключение клиента делают нечасто, и поэтому в нём легко пропустить шаг: забыть последнюю копию, удалить пространство имён вручную или не знать, какие копии уйдут вместе с тенантом, а какие останутся. Лабораторная проводит весь порядок на клиенте, которого не жалко.',
       'Offboarding a customer is done rarely, and so it is easy to miss a step in it: forget the last backup, delete the namespace by hand or not know which backups go with the tenant and which stay. The lab walks the whole order on a customer you can afford to lose.',
       'hook',
     ),
     text(
       'what',
-      'У временного клиента `pilot`, дочернего тенанта `vellum`, есть база Postgres с меткой `platform.cozystack.io/no-delete=true`, дочерний тенант `dev` (пространство имён `tenant-vellum-pilot-dev`) с машиной и копии базы и машины. Договор закончился, и по нему копию базы нужно хранить ещё год. Остановите машину клиента, снимите последнюю копию базы и дождитесь, пока она пройдёт. Попробуйте удалить базу, прочтите отказ и снимите метку. Прочтите объекты Backup и ответьте в полях шага, где останется архив базы и почему не останется копии машины. Затем удалите тенант `pilot` и убедитесь, что от клиента не осталось тенантов и томов.',
+      'У временного клиента `pilot`, дочернего тенанта `vellum`, есть база Postgres с меткой `platform.cozystack.io/no-delete=true`, дочерний тенант `dev` (пространство имён `tenant-vellum-pilot-dev`) с машиной и копии базы и машины. Договор закончился, и по нему копию базы нужно хранить ещё год. Остановите машину клиента, сделайте последнюю копию базы и дождитесь, пока она пройдёт. Попробуйте удалить базу, прочтите отказ и снимите метку. Прочтите объекты Backup и ответьте в полях шага, где останется архив базы и почему не останется копии машины. Затем удалите тенант `pilot` и убедитесь, что от клиента не осталось тенантов и томов.',
       'The temporary customer `pilot`, a child tenant of `vellum`, has a Postgres database labelled `platform.cozystack.io/no-delete=true`, a child tenant `dev` (namespace `tenant-vellum-pilot-dev`) with a machine, and backups of the database and the machine. The contract has ended, and under it a copy of the database has to be kept for another year. Stop the customer’s machine, take the last backup of the database and wait until it succeeds. Try to delete the database, read the refusal and remove the label. Read the Backup objects and answer in the step’s fields where the database’s archive stays and why no backup of the machine is left. Then delete the `pilot` tenant and make sure no tenants and volumes of the customer are left.',
     ),
     lab('c2.offboard'),

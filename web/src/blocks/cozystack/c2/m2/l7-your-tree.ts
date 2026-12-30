@@ -11,7 +11,7 @@ import { BLOCK, VERIFIED, mcq, options, quiz, S, src, summary, text } from '../s
 export const YOUR_TREE_QUIZ: QuizItem[] = [
   mcq(
     'cozy.q.c2-your-envs',
-    bi('В вашей компании три отдела, и у каждого есть окружения разработки и рабочее. Рабочие окружения разных отделов не должны видеть друг друга, а квоту отделу выдаёт финансовый отдел раз в квартал. Какое дерево подойдёт?', 'Your company has three departments, each with a development and a production environment. The production environments of different departments must not see each other, and the finance department gives each department its quota once a quarter. Which tree fits?'),
+    bi('В вашей компании три отдела, и у каждого есть окружение разработки и рабочее окружение. Рабочие окружения разных отделов не должны видеть друг друга, а квоту отделу выдаёт финансовый отдел раз в квартал. Какое дерево подойдёт?', 'Your company has three departments, each with a development and a production environment. The production environments of different departments must not see each other, and the finance department gives each department its quota once a quarter. Which tree fits?'),
     options(
       [bi('Тенант на отдел, а под ним тенанты `dev` и `prod`', 'A tenant per department, with `dev` and `prod` tenants under it'), bi('Квота выдаётся отделу целиком, и его администратор сам делит её между окружениями. Окружения разных отделов разделены границей тенанта отдела.', 'The quota is given to the department as a whole, and its administrator shares it out between the environments. The environments of different departments are separated by the department tenant’s boundary.')],
       [bi('Тенанты `dev` и `prod` в корне, а под ними тенанты отделов', '`dev` and `prod` tenants at the root, with the department tenants under them'), bi('Тогда квоту отдела пришлось бы выдавать дважды, в двух ветках, и финансовому отделу некого было бы назвать владельцем квоты.', 'Then a department’s quota would have to be given twice, in two branches, and the finance department would have nobody to name as the quota’s owner.')],
@@ -31,11 +31,11 @@ export const YOUR_TREE_QUIZ: QuizItem[] = [
   ),
   mcq(
     'cozy.q.c2-your-contract',
-    bi('По договору вы обязаны хранить копии данных клиента 90 дней после окончания договора. Как это совместить с отключением?', 'By contract you have to keep backups of a customer’s data for 90 days after the contract ends. How does that fit with offboarding?'),
+    bi('По договору вы обязаны хранить копии данных клиента 90 дней после окончания договора. Как это совместить с отключением?', 'By contract you have to keep backups of a customer’s data for 90 days after the contract ends. How does that fit with offboarding?'),
     options(
       [bi('Выгрузить нужные копии за пределы тенанта клиента до его удаления', 'Export the needed backups outside the customer’s tenant before it is deleted'), bi('Объекты Backup и копии машин в Velero удаляются вместе с тенантом, поэтому всё, что нужно хранить, выводят из него заранее.', 'The Backup objects and the machines’ backups in Velero are deleted together with the tenant, so whatever has to be kept is taken out of it beforehand.')],
-      [bi('Удалить тенант, а копии останутся в `cozy-velero` на 90 дней', 'Delete the tenant: the backups stay in `cozy-velero` for 90 days'), bi('Копии машин в Velero удаляются вместе с объектами Backup, срока хранения после удаления тенанта у них нет.', 'The machines’ backups in Velero are deleted together with the Backup objects; they have no retention period after the tenant is deleted.')],
-      [bi('Поставить на тенант метку `platform.cozystack.io/no-delete=true` на 90 дней', 'Put the label `platform.cozystack.io/no-delete=true` on the tenant for 90 days'), bi('Метка не даст удалить тенант, но и клиент продолжит занимать квоту, а договор требует хранить копии, а не тенант.', 'The label keeps the tenant from being deleted, but the customer keeps taking quota, while the contract asks to keep the backups, not the tenant.')],
+      [bi('Удалить тенант, а копии останутся в `cozy-velero` на 90 дней', 'Delete the tenant: the backups stay in `cozy-velero` for 90 days'), bi('Копии машин в Velero удаляются вместе с объектами Backup, срока хранения после удаления тенанта у них нет.', 'The machines’ backups in Velero are deleted together with the Backup objects; they have no retention period after the tenant is deleted.')],
+      [bi('Поставить на тенант метку `platform.cozystack.io/no-delete=true` на 90 дней', 'Put the label `platform.cozystack.io/no-delete=true` on the tenant for 90 days'), bi('Метка не даст удалить тенант, но и клиент продолжит занимать квоту, а договор требует хранить копии, а не тенант.', 'The label keeps the tenant from being deleted, but the customer keeps taking quota, while the contract asks to keep the backups, not the tenant.')],
     ),
     ['cozy.offboarding'],
   ),
@@ -46,7 +46,7 @@ export const yourTree: Lesson = {
   block: BLOCK,
   title: bi('Как дерево тенантов выглядит у вас', 'What the tenant tree looks like for you'),
   summary: bi(
-    'Три вопроса переносят модуль на вашу компанию или ваших клиентов: как разложить отделы и окружения, что выдать клиенту, который хочет свой домен и Grafana, и как совместить отключение с договорными сроками хранения копий.',
+    'Три вопроса помогают применить модуль к вашей компании или вашим клиентам: как разложить отделы и окружения, что выдать клиенту, который хочет свой домен и Grafana, и как совместить отключение с договорными сроками хранения копий.',
     'Three questions carry the module over to your company or your customers: how to lay out departments and environments, what to give a customer who wants its own domain and Grafana, and how to fit offboarding with the contractual retention of backups.',
   ),
   introduces: [],
@@ -65,8 +65,8 @@ export const yourTree: Lesson = {
     quiz('check-company', 'cozy.q.c2-your-envs'),
     text(
       'provider',
-      'Провайдеру приходится думать ещё и о том, что клиент получает как услугу, а что берёт у провайдера. Свой домен, своя Grafana и право заводить свои проекты — три разных настройки тенанта, и у каждой своя цена в квоте клиента.',
-      'A provider also has to think about what the customer gets as a service and what it takes from the provider. Its own domain, its own Grafana and the right to create its own projects are three different tenant settings, and each has its price in the customer’s quota.',
+      'Провайдеру приходится думать ещё и о том, что клиент получает в своё отдельное пользование, а чем пользуется вместе с провайдером и другими клиентами. Свой домен, своя Grafana и право заводить свои проекты — три разных настройки тенанта, и у каждой своя цена в квоте клиента.',
+      'A provider also has to think about what the customer gets for its own use and what it shares with the provider and the other customers. Its own domain, its own Grafana and the right to create its own projects are three different tenant settings, and each has its price in the customer’s quota.',
     ),
     quiz('check-provider', 'cozy.q.c2-your-customer', 'cozy.q.c2-your-contract'),
     text(

@@ -50,13 +50,13 @@ export const POOL_QUIZ: QuizItem[] = [
   ),
 ];
 
-/** stand-c2-2026-12-24/01. */
-const POOL = `$ kubectl get resourcequota -n tenant-c2rec
+/** stand-c2-2026-12-24/01; names and hosts replaced with the course's: c2rec → vellum, acme → nordline. */
+const POOL = `$ kubectl get resourcequota -n tenant-vellum
 NAME                     REQUEST                                                                                                   LIMIT
 tenant-quota             requests.cpu: 200m/4400m, requests.memory: 328435456/107374182400, requests.storage: 356912201728/600Gi   limits.cpu: 1750m/44, limits.memory: 1673741824/100Gi
 tenant-quota-allocated   requests.cpu: 200m/3200m, requests.memory: 328435456/81604378624, requests.storage: 356912201728/480Gi    limits.cpu: 1750m/32, limits.memory: 1673741824/76Gi
 
-$ kubectl get resourcequota -n tenant-c2rec-analytics
+$ kubectl get resourcequota -n tenant-vellum-analytics
 NAME           REQUEST                                                                                                      LIMIT
 tenant-quota   requests.cpu: 0/200m, requests.memory: 0/4294967296, requests.storage: 0/20Gi, services.loadbalancers: 0/0   limits.cpu: 0/2, limits.memory: 0/4Gi`;
 

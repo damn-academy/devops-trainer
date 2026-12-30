@@ -47,19 +47,19 @@ export const SHRINK_QUIZ: QuizItem[] = [
   ),
 ];
 
-/** stand-c2-2026-12-24/01. */
-const SHRINK = `$ kubectl patch tenant -n tenant-c2rec acme --type merge -p '{"spec":{"resourceQuotas":{"cpu":"1","memory":"12Gi","storage":"60Gi"}}}'
-tenant.apps.cozystack.io/acme patched
+/** stand-c2-2026-12-24/01; names and hosts replaced with the course's: c2rec → vellum, acme → nordline. */
+const SHRINK = `$ kubectl patch tenant -n tenant-vellum nordline --type merge -p '{"spec":{"resourceQuotas":{"cpu":"1","memory":"12Gi","storage":"60Gi"}}}'
+tenant.apps.cozystack.io/nordline patched
 
-$ sleep 30; kubectl get tenant -n tenant-c2rec acme; kubectl get resourcequota -n tenant-c2rec-acme
-NAME   READY   WORKLOADS   AGE    VERSION
-acme   True    <none>      114s   9aa47a033229
+$ sleep 30; kubectl get tenant -n tenant-vellum nordline; kubectl get resourcequota -n tenant-vellum-nordline
+NAME       READY   WORKLOADS   AGE    VERSION
+nordline   True    <none>      114s   9aa47a033229
 NAME                     REQUEST                                                                          LIMIT                                    AGE
 tenant-quota             requests.cpu: 0/100m, requests.memory: 0/12884901888, requests.storage: 0/60Gi   limits.cpu: 0/1, limits.memory: 0/12Gi   112s
 tenant-quota-allocated   requests.cpu: 0/0, requests.memory: 0/8589934592, requests.storage: 0/40Gi       limits.cpu: 0/0, limits.memory: 0/8Gi    61s
 
-$ kubectl --as=ops@acme.example.net --as-group=tenant-c2rec-acme-super-admin --as-group=system:authenticated patch tenant -n tenant-c2rec-acme dev --type merge -p '{"spec":{"resourceQuotas":{"cpu":"3","memory":"4Gi","storage":"20Gi","pods":"10"}}}'
-The Tenant "dev" is invalid: spec.resourceQuotas[cpu]: Forbidden: requested 3 exceeds the remaining "cpu" quota of 1 of the tenant owning namespace tenant-c2rec-acme (it allows 1, 0 already allocated to other sub-tenants, 0 currently in use by its pool); a tenant may not be granted more quota than its nearest ancestor bounding a resource has left`;
+$ kubectl --as=ops@nordline.example.net --as-group=tenant-vellum-nordline-super-admin --as-group=system:authenticated patch tenant -n tenant-vellum-nordline dev --type merge -p '{"spec":{"resourceQuotas":{"cpu":"3","memory":"4Gi","storage":"20Gi","pods":"10"}}}'
+The Tenant "dev" is invalid: spec.resourceQuotas[cpu]: Forbidden: requested 3 exceeds the remaining "cpu" quota of 1 of the tenant owning namespace tenant-vellum-nordline (it allows 1, 0 already allocated to other sub-tenants, 0 currently in use by its pool); a tenant may not be granted more quota than its nearest ancestor bounding a resource has left`;
 
 export const shrink: Lesson = {
   id: `${BLOCK}.shrink`,
