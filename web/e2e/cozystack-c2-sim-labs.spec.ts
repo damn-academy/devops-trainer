@@ -48,7 +48,8 @@ for (const lang of LANGS) {
     for (const key of MUST_BE_BACKGROUND) {
       const [rule, severity, state] = key.split('/');
       const row = stage.locator('tr').filter({ has: page.locator('td', { hasText: new RegExp(`^${rule}$`) }) }).filter({ has: page.locator('td', { hasText: new RegExp(`^${severity}$`) }) }).filter({ has: page.locator('td', { hasText: new RegExp(`^${state}$`) }) });
-      await row.getByRole('button', { name: u.bg, exact: true }).click();
+      // The button reads «Фон»; its accessible name says what it sets aside (A11Y.bgSet in alert-storm.ts).
+      await row.getByRole('button', { name: new RegExp(`^${u.bg}: `) }).click();
     }
     await expect.poll(() => doneGoals(page)).toContain('bg');
 
@@ -61,7 +62,13 @@ for (const lang of LANGS) {
       return [...r.querySelectorAll('select')].some((s) => Math.abs(s.getBoundingClientRect().top - box.top) > 24);
     }).length);
     expect(misplaced).toBe(0);
-    for (const [i, a] of STORM.entries()) if (a.cause === 'node') await rows.nth(i).locator('input[type=checkbox]').check();
+    // Once a row is ticked, the sticky bulk bar stands over the bottom of the column. Playwright scrolls a row
+    // only until it touches that edge, so the row is brought to the middle, as a learner scrolls it above the bar
+    // (every row can be: see «the bulk bar leaves every row reachable» below).
+    for (const [i, a] of STORM.entries()) if (a.cause === 'node') {
+      await rows.nth(i).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      await rows.nth(i).locator('input[type=checkbox]').check();
+    }
     const bulk = stage.locator('.csim-bulk');
     await expect(bulk).toBeVisible();
     await bulk.getByRole('combobox').first().selectOption(String(GROUP.node));
@@ -161,6 +168,36 @@ test('c2.capacity fits a phone screen', async ({ page }) => {
   expect(overflow).toBeLessThanOrEqual(1);
 });
 
+// The bulk bar is sticky at the bottom of the column (sim.css .csim-bulk). It must never hide a row for
+// good: at the end of the list it stands in its own place below the last row, and every row can be scrolled
+// to a position where a click on its checkbox reaches the checkbox, on a desktop and on a phone.
+for (const vp of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
+  test(`c2.alert-storm: the bulk bar leaves every row reachable (${vp.width} px)`, async ({ page }) => {
+    await page.setViewportSize(vp);
+    await openLab(page, 'ru', 'lab-alert-storm');
+    const stage = page.locator('.ckl-overlay .csim-stage');
+    for (const key of MUST_BE_BACKGROUND) await stage.locator(`[data-k="bg-${key}"]`).click();
+    await stage.locator('.csim-list .csim-row').first().locator('input[type=checkbox]').check();
+    await expect(stage.locator('.csim-bulk')).toBeVisible();
+    const blocked = await page.evaluate(() => {
+      const bar = document.querySelector<HTMLElement>('.ckl-overlay .csim-bulk:not([hidden])')!;
+      const rows = [...document.querySelectorAll<HTMLElement>('.ckl-overlay .csim-stage .csim-list .csim-row')];
+      const out: string[] = [];
+      for (const [i, r] of rows.entries()) {
+        r.scrollIntoView({ block: 'start' });
+        const cb = r.querySelector('input[type=checkbox]')!.getBoundingClientRect();
+        const hit = document.elementFromPoint(cb.left + cb.width / 2, cb.top + cb.height / 2);
+        if (!hit || !r.contains(hit) || bar.contains(hit)) out.push(`row ${i}`);
+      }
+      rows.at(-1)!.scrollIntoView({ block: 'end' });
+      for (let p = bar.parentElement; p; p = p.parentElement) p.scrollTop = p.scrollHeight;
+      if (rows.at(-1)!.getBoundingClientRect().bottom > bar.getBoundingClientRect().top + 1) out.push('last row under the bar at the end');
+      return out;
+    });
+    expect(blocked).toEqual([]);
+  });
+}
+
 for (const lang of LANGS) {
   test(`the module 7 dashboards lesson shows its Grafana screenshots (${lang})`, async ({ page }) => {
     await page.goto(`/${lang}/lesson/cozystack-platform-operator.platform-dashboards`);
@@ -170,7 +207,7 @@ for (const lang of LANGS) {
       await img.scrollIntoViewIfNeeded();
       await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth)).toBe(1600);
     }
-    await expect(page.locator('figure.md-image figcaption').first()).toContainText('29.12.2026');
+    await expect(page.locator('figure.md-image figcaption').first()).toContainText('Cozystack 1.8.0');
     await imgs.nth(1).scrollIntoViewIfNeeded();
     await page.screenshot({ path: `test-results/c2-dashboards-lesson-${lang}.png` });
   });
