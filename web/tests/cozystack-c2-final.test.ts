@@ -272,8 +272,10 @@ describe('the capstone goals', () => {
     expect(submit(NOTE_KEY, NOTE_SPEC, full.replace('23:00 UTC', '02:00'), null)).toBe(false);
     expect(submit(NOTE_KEY, NOTE_SPEC, full.replace('23:00 UTC', '02:00 по UTC+3'), null)).toBe(true);
     resetFields();
-    // The plan controller takes the CRON_TZ= prefix (backup-policy.ts daily), so the note may give the plan itself.
-    expect(submit(NOTE_KEY, NOTE_SPEC, full.replace('в 23:00 UTC', 'по расписанию CRON_TZ=Etc/GMT-3 0 2 * * *'), null)).toBe(true);
+    // A CRON_TZ= zone other than UTC never fires on v1.8.0 (stand-c2-2026-12-30/09), so the note may not give it as the plan.
+    expect(submit(NOTE_KEY, NOTE_SPEC, full.replace('в 23:00 UTC', 'по расписанию CRON_TZ=Etc/GMT-3 0 2 * * *'), null)).toBe(false);
+    resetFields();
+    expect(submit(NOTE_KEY, NOTE_SPEC, full.replace('в 23:00 UTC', 'по расписанию 0 23 * * *'), null)).toBe(true);
     resetFields();
     // Numbers and names without what they belong to do not count.
     expect(submit(NOTE_KEY, NOTE_SPEC, full.replace('Сделал тенанты warehouse (4 CPU) и routing (2 CPU).', 'Сделал тенанты warehouse и routing. Квоты 4 и 2.'), null)).toBe(false);

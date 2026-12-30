@@ -327,7 +327,7 @@ const backupTaken = async (s: LabSetup, ns: string, app: string, job: string) =>
   await s.until(bi(`копия ${job}`, `backup ${job}`), async () => (await getJson(s, 'backupjobs.backups.cozystack.io', '-n', ns, job))?.status?.phase === 'Succeeded', 900_000);
 };
 
-/** `asOfBackup`: the copy must hold the backup's state, without the order written after it (a recovery target at the backup's time). */
+/** `asOfBackup`: the copy must hold the backup's state, without the order written after it (a recovery target just after the backup's end). */
 export interface CopyNames { id: string; tenant: string; app: string; copy: string; size?: string; asOfBackup?: boolean; who: Bi; why: Bi }
 /**
  * A backup restored into a new database next to the live one: the target is
@@ -345,6 +345,9 @@ export function copyRestoreTask(n: CopyNames): C2ExamTask {
   const copyJob = (c: CozyFacts) => (c.restoreJobs ?? []).find((j) => j.namespace === ns && j.backup === backup && j.target === n.copy && j.phase === 'Succeeded');
   const inPlace = (c: CozyFacts) => (c.restoreJobs ?? []).some((j) => j.namespace === ns && (j.target === '' || j.target === n.app));
   const copy = (c: CozyFacts) => appIn(c, 'Postgres', n.copy, ns);
+  const takenAt = (c: CozyFacts) => (c.backups ?? []).find((b) => b.kind === 'Backup.backups.cozystack.io' && b.namespace === ns && b.name === backup)?.takenAt ?? '';
+  /** A copy restore still Running with a recovery point not after spec.takenAt, which lies before the backup's real start. */
+  const beforeBackup = (c: CozyFacts) => (c.restoreJobs ?? []).some((j) => j.namespace === ns && j.target === n.copy && j.phase !== 'Succeeded' && j.phase !== 'Failed' && !!j.recoveryTime && !!takenAt(c) && Date.parse(j.recoveryTime) <= Date.parse(takenAt(c)));
   const task = real(n.id, 13, 'restore', bi(
     `${n.who.ru} пишет: «${n.why.ru} Нам нужна отдельная база \`${n.copy}\` в нашем тенанте \`${n.tenant}\`${n.size ? ` с томом \`${size}\`` : ''}, в которой лежит то, что попало в ночную копию базы \`${n.app}\`. Рабочую базу \`${n.app}\` трогать нельзя, потому что в неё уже пишут сегодняшние заказы».`,
     `${n.who.en} writes: “${n.why.en} We need a separate database \`${n.copy}\` in our tenant \`${n.tenant}\`${n.size ? ` with a \`${size}\` volume` : ''} holding what went into the nightly backup of the database \`${n.app}\`. The live database \`${n.app}\` must not be touched, because today’s orders are already being written to it.”`,
@@ -353,8 +356,11 @@ export function copyRestoreTask(n: CopyNames): C2ExamTask {
       ? bi(`База \`${n.copy}\` восстановлена из ночной копии \`${n.app}\` и хранит её состояние: три заказа, без сегодняшнего`, `The database \`${n.copy}\` is restored from the nightly backup of \`${n.app}\` and holds its state: three orders, without today’s`)
       : bi(`База \`${n.copy}\` восстановлена из ночной копии \`${n.app}\`, и в ней есть заказы из копии`, `The database \`${n.copy}\` is restored from the nightly backup of \`${n.app}\` and holds the backup’s orders`),
     (c) => ready(copy(c)) && !!copyJob(c) && (n.asOfBackup ? orderRows(c, ns, n.copy) === 3 : orderRows(c, ns, n.copy) >= 3) && (!n.size || String(copy(c)?.spec.size ?? '') === size), [
-      // state/backups.ts after cnpgstrategy: without options.recoveryTime the strategy sets no recovery target and CloudNativePG replays the whole WAL archive.
-      { if: (c) => !!n.asOfBackup && !!copyJob(c) && orderRows(c, ns, n.copy) === 4, say: bi('В копии есть и сегодняшний заказ: без момента восстановления CloudNativePG воспроизводит весь архив журнала, а просили состояние на момент ночной копии.', 'The copy holds today’s order too: without a recovery point CloudNativePG replays the whole WAL archive, while the customer asked for the state as of the nightly backup.') },
+      // state/backups.ts after cnpgstrategy: without options.recoveryTime the strategy sets no recovery target and CloudNativePG
+      // replays all the WAL that has reached the archive (stand-c2-2026-12-30/08: four rows six minutes after the fourth one).
+      { if: (c) => !!n.asOfBackup && !!copyJob(c) && orderRows(c, ns, n.copy) === 4, say: bi(`В копии есть и сегодняшний заказ: без момента восстановления CloudNativePG воспроизводит весь журнал, который дошёл до архива, а просили состояние на момент ночной копии. Задайте \`options.recoveryTime\` через несколько секунд после конца копии, то есть после \`status.completedAt\` у BackupJob \`${backup}\`.`, `The copy holds today’s order too: without a recovery point CloudNativePG replays all the WAL that has reached the archive, while the customer asked for the state as of the nightly backup. Set \`options.recoveryTime\` a few seconds after the end of the backup, that is after \`status.completedAt\` of the BackupJob \`${backup}\`.`) },
+      // stand-c2-2026-12-30/08, restore job at2: recoveryTime = spec.takenAt lies before the backup's real start.
+      { if: (c) => !!n.asOfBackup && beforeBackup(c), say: bi(`Восстановление на момент \`spec.takenAt\` копии не завершится. Это начало копии, округлённое вниз до секунды, и оно раньше её настоящего начала, поэтому barman не находит базовую копию на этот момент. Кластер базы-копии пишет «Cluster is unrecoverable and needs manual intervention», а RestoreJob остаётся в Running без ошибки. Удалите этот RestoreJob и базу-копию, закажите её заново и задайте момент через несколько секунд после \`status.completedAt\` у BackupJob \`${backup}\`.`, `A restore to the backup’s \`spec.takenAt\` never finishes. That is the backup’s start rounded down to the second, earlier than its real start, so barman finds no base backup for that moment. The copy’s cluster reports “Cluster is unrecoverable and needs manual intervention”, and the RestoreJob stays Running with no error. Delete this RestoreJob and the copy database, order the copy again and set a moment a few seconds after \`status.completedAt\` of the BackupJob \`${backup}\`.`) },
       { if: (c) => !!copy(c) && majorOf(copy(c)) !== 18, say: bi('Копия восстанавливается только в базу той же мажорной версии PostgreSQL, на которой её сняли.', 'A backup restores only into a database of the same PostgreSQL major version it was taken on.') },
       { if: (c) => (c.restoreJobs ?? []).some((j) => j.namespace === ns && j.target === n.copy && /target Postgres application not found/.test(j.message ?? '')), say: bi('Восстановление в отдельную базу тоже требует существующей цели: сначала закажите пустую базу.', 'A restore into a separate database needs an existing target too: order the empty database first.') },
     ]),
@@ -369,6 +375,12 @@ export function copyRestoreTask(n: CopyNames): C2ExamTask {
       async setup(s) {
         if (s.reached.includes('copy')) return;
         await backupTaken(s, ns, n.app, backup);
+        // Today's order comes some time after the backup ended, so that a recovery point a few seconds after the
+        // BackupJob's completedAt holds the backup's state only.
+        if (n.asOfBackup) {
+          const done = Date.parse((await getJson(s, 'backupjobs.backups.cozystack.io', '-n', ns, backup))?.status?.completedAt ?? '') || Date.now();
+          await s.until(bi('сегодняшний заказ', 'today’s order'), async () => Date.now() > done + 20_000, 120_000);
+        }
         await s.sql(ns, n.app, "INSERT INTO orders SELECT 4, 'shelf' WHERE NOT EXISTS (SELECT 1 FROM orders WHERE id = 4);");
       },
     },

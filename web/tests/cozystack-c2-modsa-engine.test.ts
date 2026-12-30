@@ -56,21 +56,24 @@ describe('ПРА-6/2: kubectl --as in the terminal behaves like the platform', (
   });
 });
 
-describe('ПРА-4/2: plan schedules with CRON_TZ, as robfig/cron v3 in the backup controller 1.8.0', async () => {
+describe('ПРА-4/2: plan schedules with CRON_TZ in the backup controller 1.8.0, whose image has no time zone database (stand-c2-2026-12-30/09)', async () => {
   const { cronError, cronDue, cronNextRun } = await import('../src/engine/cozystack-kw/state/backups');
-  it('accepts CRON_TZ= and TZ= before five fields and reads the fields in that zone', () => {
-    expect(cronError('CRON_TZ=Etc/GMT-3 0 2 * * *', true)).toBeUndefined();
-    expect(cronError('TZ=Europe/Istanbul 0 2 * * *', true)).toBeUndefined();
-    expect(cronError('CRON_TZ=Mars/Olympus 0 2 * * *', true)).toMatch(/provided bad location Mars\/Olympus/);
-    expect(cronDue('CRON_TZ=Etc/GMT-3 0 2 * * *', new Date('2026-12-29T23:00:00Z'))).toBe(true);
-    expect(cronDue('CRON_TZ=Etc/GMT-3 0 2 * * *', new Date('2026-12-29T02:00:00Z'))).toBe(false);
+  it('refuses every zone but UTC with the controller\'s text, so such a plan never fires', () => {
+    // golden 09: «could not parse cron: provided bad location Etc/GMT-3: unknown time zone Etc/GMT-3», the same for Europe/Moscow.
+    expect(cronError('CRON_TZ=Etc/GMT-3 0 2 * * *', true)).toBe('provided bad location Etc/GMT-3: unknown time zone Etc/GMT-3');
+    expect(cronError('CRON_TZ=Europe/Moscow 35 14 * * *', true)).toBe('provided bad location Europe/Moscow: unknown time zone Europe/Moscow');
+    expect(cronError('TZ=Europe/Istanbul 0 2 * * *', true)).toMatch(/unknown time zone Europe\/Istanbul/);
+    expect(cronDue('CRON_TZ=Etc/GMT-3 0 2 * * *', new Date('2026-12-29T23:00:00Z'))).toBe(false);
+    expect(cronNextRun('CRON_TZ=Etc/GMT-3 0 2 * * *', new Date('2026-12-29T10:00:00Z'))).toBeUndefined();
   });
-  it('gives the next run in UTC, so that 0 23 * * * and CRON_TZ=Etc/GMT-3 0 2 * * * are the same plan and 0 2 * * * is not', () => {
+  it('fires a plain schedule and CRON_TZ=UTC on time in UTC (golden 09: tokens-plain and tokens-utc at 11:35 UTC)', () => {
+    expect(cronError('CRON_TZ=UTC 35 11 * * *', true)).toBeUndefined();
+    expect(cronDue('CRON_TZ=UTC 35 11 * * *', new Date('2026-12-30T11:35:00Z'))).toBe(true);
+    expect(cronDue('35 11 * * *', new Date('2026-12-30T11:35:00Z'))).toBe(true);
     const from = new Date('2026-12-29T10:00:00Z');
     const at = (s: string) => cronNextRun(s, from)?.toISOString();
     expect(at('0 23 * * *')).toBe('2026-12-29T23:00:00.000Z');
-    expect(at('CRON_TZ=Etc/GMT-3 0 2 * * *')).toBe('2026-12-29T23:00:00.000Z');
-    expect(at('TZ=Europe/Istanbul 0 2 * * *')).toBe('2026-12-29T23:00:00.000Z');
+    expect(at('CRON_TZ=UTC 0 23 * * *')).toBe('2026-12-29T23:00:00.000Z');
     expect(at('0 2 * * *')).toBe('2026-12-30T02:00:00.000Z');
     expect(at('0 2 * *')).toBeUndefined();
   });

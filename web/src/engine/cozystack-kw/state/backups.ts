@@ -65,6 +65,8 @@ const configured = new Map<string, string>();
  * past the archive left the target in "Setting up primary" with no ready instance).
  */
 const purged = new Set<string>();
+/** The CloudNativePG Cluster phase when its recovery cannot find the base backup (stand-c2-2026-12-30/08). */
+const UNRECOVERABLE = 'Cluster is unrecoverable and needs manual intervention';
 const purgeKey = (o: Obj) => `${o.metadata.namespace}/${o.metadata.name}/${o.metadata.uid}`;
 const keyOf = (o: Obj) => `${o.metadata.namespace}/${o.metadata.name}`;
 const appPlural = (kind: string) => ({ Postgres: 'postgreses', VMInstance: 'vminstances', VMDisk: 'vmdisks', Redis: 'redises' } as Record<string, string>)[kind];
@@ -114,15 +116,20 @@ const CRON_ALIASES: Record<string, string> = { '@hourly': '0 0 * * * *', '@daily
  * robfig/cron v3 Parse: a leading `CRON_TZ=<zone>` or `TZ=<zone>` names the
  * time zone the fields are read in (parser.go, «Extract timezone if present»);
  * without it they are read in time.Local, which is UTC in the controller's
- * container. A zone time.LoadLocation does not know is an error.
+ * container. A zone time.LoadLocation does not know is an error, and the
+ * backup-controller image of v1.8.0 has no time zone database, so every zone
+ * but UTC is unknown: «could not parse cron: provided bad location
+ * Etc/GMT-3: unknown time zone Etc/GMT-3», the same for Europe/Moscow, and the
+ * Plan never fires (stand-c2-2026-12-30/09-redis-backup-plan-tls.txt).
  */
 function cronZone(schedule: string): { spec: string; zone: string } {
   const s = schedule.trim();
   if (!/^(CRON_TZ|TZ)=/.test(s)) return { spec: s, zone: 'UTC' };
   const i = s.indexOf(' '), eq = s.indexOf('=');
   const zone = i < 0 ? s.slice(eq + 1) : s.slice(eq + 1, i);
-  try { new Intl.DateTimeFormat('en-US', { timeZone: zone }); } catch { throw new Error(`provided bad location ${zone}: unknown time zone ${zone}`); }
-  return { spec: i < 0 ? '' : s.slice(i).trim(), zone };
+  // time.LoadLocation answers "" and "UTC" without the database.
+  if (zone !== '' && zone !== 'UTC') throw new Error(`provided bad location ${zone}: unknown time zone ${zone}`);
+  return { spec: i < 0 ? '' : s.slice(i).trim(), zone: 'UTC' };
 }
 function cronFields(schedule: string, standard = false): string[] {
   const { spec } = cronZone(schedule);
@@ -185,7 +192,7 @@ export function cronDue(schedule: string, date: Date): boolean {
 /**
  * The first moment after `from` (whole minutes, within eight days) at which a
  * plan's standard schedule fires, in UTC: lab checks compare this, so that
- * `0 23 * * *` and `CRON_TZ=Etc/GMT-3 0 2 * * *` count as the same plan.
+ * `0 23 * * *` and `CRON_TZ=UTC 0 23 * * *` count as the same plan.
  */
 export function cronNextRun(schedule: string, from: Date): Date | undefined {
   if (cronError(schedule, true)) return undefined;
@@ -583,7 +590,9 @@ export function startBackups(env: EmulatorEnv) {
       }
       const saved = databaseBackups().find((x) => x.cluster === `${ns}/${clusterName}` && x.id === b.status.backupId);
       if (!saved) return;
-      await kube.ensure(apiPath(GROUP, 'backups', ns), { apiVersion: GROUP, kind: 'Backup', metadata: { name: artifactName, namespace: ns }, spec: { applicationRef: application, strategyRef: entry.strategyRef, takenAt: new Date(saved.at).toISOString(), driverMetadata: { [CNPG_MD.backup]: b.metadata.name, [CNPG_MD.server]: serverName, [CNPG_MD.destination]: config.destinationPath, [CNPG_MD.endpoint]: config.endpointURL ?? '', [CNPG_MD.cluster]: clusterName, [CNPG_MD.major]: String(backupMajorOf(cluster, app)) }, ...(j.spec.planRef ? { planRef: j.spec.planRef } : {}) }, status: { phase: 'Ready', artifact: { uri: `cnpg://${serverName}/${b.metadata.name}` }, underlyingResources: { apiVersion: GROUP, kind: 'CNPGBackupSnapshot', databases: app.spec.databases ?? {}, users: app.spec.users ?? {}, flavor: app.spec.flavor ?? 'postgresql', ...(cluster.spec?.imageName ? { imageName: cluster.spec.imageName } : {}) } } });
+      // spec.takenAt is the backup's start rounded down to the second, and status.takenAt stays empty
+      // (stand-c2-2026-12-30/08: spec.takenAt=2026-12-30T08:53:28Z for a backup that began at 08:53:28.139).
+      await kube.ensure(apiPath(GROUP, 'backups', ns), { apiVersion: GROUP, kind: 'Backup', metadata: { name: artifactName, namespace: ns }, spec: { applicationRef: application, strategyRef: entry.strategyRef, takenAt: new Date(Math.floor(saved.at / 1000) * 1000).toISOString().replace(/\.000Z$/, 'Z'), driverMetadata: { [CNPG_MD.backup]: b.metadata.name, [CNPG_MD.server]: serverName, [CNPG_MD.destination]: config.destinationPath, [CNPG_MD.endpoint]: config.endpointURL ?? '', [CNPG_MD.cluster]: clusterName, [CNPG_MD.major]: String(backupMajorOf(cluster, app)) }, ...(j.spec.planRef ? { planRef: j.spec.planRef } : {}) }, status: { phase: 'Ready', artifact: { uri: `cnpg://${serverName}/${b.metadata.name}` }, underlyingResources: { apiVersion: GROUP, kind: 'CNPGBackupSnapshot', databases: app.spec.databases ?? {}, users: app.spec.users ?? {}, flavor: app.spec.flavor ?? 'postgresql', ...(cluster.spec?.imageName ? { imageName: cluster.spec.imageName } : {}) } } });
       await status(GROUP, 'backupjobs', j, { phase: 'Succeeded', completedAt: now(), backupRef: { name: artifactName }, conditions: condition(j, true, 'BackupCompleted', 'cnpg.io Backup completed') });
     }
   };
@@ -734,6 +743,17 @@ export function startBackups(env: EmulatorEnv) {
           await status(GROUP, 'restorejobs', j, { phase: 'Failed', completedAt: now(), message: msg, conditions });
           return;
         }
+        // A recoveryTime before the base backup's real start, such as spec.takenAt, which is rounded down to the
+        // second: barman answers «no target backup found», the full-recovery pod fails again and again, the
+        // CloudNativePG Cluster reports «Cluster is unrecoverable and needs manual intervention», and the
+        // RestoreJob stays Running with no error (stand-c2-2026-12-30/08, restore job at2, watched for 20 minutes).
+        const base = databaseBackups().find((x) => x.cluster === source && x.id === backupID);
+        if (!restored.has(restoreKey) && wanted && base && Date.parse(wanted) < base.at) {
+          if (targetCluster && !purged.has(purgeKey(targetCluster))) await purgeTarget(targetCluster);
+          const now2 = targetCluster ? await kube.getOr(apiPath(CNPG, 'clusters', ns, targetCluster.metadata.name)) : undefined;
+          if (now2 && now2.status?.phase !== UNRECOVERABLE) await kube.merge(apiPath(CNPG, 'clusters', ns, now2.metadata.name, 'status'), { status: { phase: UNRECOVERABLE, phaseReason: 'no target backup found' } }).catch(() => {});
+          return;
+        }
         if (targetCluster && purged.delete(purgeKey(targetCluster))) {
           // A later restore into a purged target lets CloudNativePG provision it again.
           await kube.merge(apiPath(CNPG, 'clusters', ns, targetCluster.metadata.name, 'status'), { status: { phase: 'Setting up primary' } });
@@ -869,7 +889,7 @@ registerFacts('backups', async (tab) => {
       const md = b.spec?.driverMetadata ?? {};
       const dest = /^s3:\/\/([^/]+)\/(.*?)\/?$/.exec(md[CNPG_MD.destination] ?? '');
       const legacy = /^s3:\/\/([^/]+)\/(.*)$/.exec(b.status?.artifact?.uri ?? '');
-      return { kind: 'Backup.backups.cozystack.io', namespace: b.metadata.namespace, name: b.metadata.name, app: b.spec.applicationRef.name, phase: b.status?.phase ?? '', bucket: dest?.[1] ?? legacy?.[1] ?? '', prefix: dest?.[2] ?? legacy?.[2]?.replace(/\/[^/]+$/, '') ?? '' };
+      return { kind: 'Backup.backups.cozystack.io', namespace: b.metadata.namespace, name: b.metadata.name, app: b.spec.applicationRef.name, phase: b.status?.phase ?? '', bucket: dest?.[1] ?? legacy?.[1] ?? '', prefix: dest?.[2] ?? legacy?.[2]?.replace(/\/[^/]+$/, '') ?? '', takenAt: b.spec?.takenAt ?? '' };
     })],
     restores: [...databaseRestores(), ...veleroState.restores.values()],
   };
