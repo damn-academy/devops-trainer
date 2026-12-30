@@ -25,10 +25,10 @@ describe('kubectl -o forms (ЗАД-11/2)', () => {
 
 describe('keys of the module items with a second solution', () => {
   const find = (bank: QuizItem[], id: string) => bank.find((q) => q.id === id) as Record<string, unknown> | undefined;
-  it('m5 c2-m5f-bug marks only the release namespace line (ЗАД-2/1)', () => {
+  it('m5 c2-m5f-bug marks only the disabledPackages entry (ЗАД-2/1; stand-c2-2026-12-30/02)', () => {
     const q = find(M5_FINAL_QUIZ, 'cozy.q.c2-m5f-bug')!;
-    expect(q.bug).toEqual([8]);
-    expect(String(q.code).split('\n')[7]).toContain('meta.helm.sh/release-namespace: default');
+    expect(q.bug).toEqual([13]);
+    expect(String(q.code).split('\n')[12]).toContain('- cozystack.nats-application');
   });
   it('m5 c2-img-adopt has one order: package, enable, adopt, import, check (ЗАД-2/2)', () => {
     const q = find(IMAGES_QUIZ, 'cozy.q.c2-img-adopt')!;

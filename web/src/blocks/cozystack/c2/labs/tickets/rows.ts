@@ -11,7 +11,8 @@
 //  7 backup    workshop-labs-2026-12-24/01: BackupClassNotFound for backupClassName: default
 //  8 pool      golden 04: a pool without a version ordered with its cluster runs ahead of the control plane
 //  9 console   golden 02: the console (SubjectAccessReview, subresource console) opens from `use` upwards
-// 10 nats      golden 07: disabledPackages and the deleted Package; the customer's NATS runs on, out of the API
+// 10 nats      golden 07: disabledPackages and the deleted Package; the customer's NATS runs on, out of the API;
+//              stand-c2-2026-12-30/02: a Package made by hand is adopted by the platform release
 // 12 address   stand-recheck-2026-12-24/04: services.loadbalancers "0" refuses the LoadBalancer of external: true
 // 13 domain    transcripts/02: the namespace label namespace.cozystack.io/ingress names the publishing tenant
 // 11 ovn       packages/system/monitoring-agents/alerts/kubeovn-plunger.yaml:10–16 (OVNMemberNotConnected), escalated
@@ -599,8 +600,10 @@ spec:
   const disabled = (c: CozyFacts) => (c.bundles?.disabled ?? []).includes(NATS_PKG);
   const kind = (c: CozyFacts) => (c.catalog?.kinds ?? []).includes('NATS');
   const release = (c: CozyFacts) => c.releases.some((r) => r.ns === n.ns && r.name === `nats-${n.app}`);
+  // The Package carries the platform release's ownership metadata: the release made it or adopted one made by hand.
+  const owned = (c: CozyFacts) => !!(c.packages ?? []).find((p) => p.name === NATS_PKG)?.ownedByPlatform;
   return {
-    row: 10, id: n.id, goldens: ['stand-c2-2026-12-24/07-bundles-disable-enable.txt'],
+    row: 10, id: n.id, goldens: ['stand-c2-2026-12-24/07-bundles-disable-enable.txt', 'stand-c2-2026-12-30/02-helm-adopts-hand-made-object.txt'],
     touches: [n.ns, 'cozy-system'],
     title: bi('«Наш брокер сообщений исчез из консоли, хотя работает»', '“Our message broker vanished from the console, though it runs”'),
     message: bi(
@@ -620,20 +623,22 @@ spec:
       },
     },
     read: (c, since) => saw(c, since, /packages\.cozystack\.io "cozystack\.nats-application" not found/) || saw(c, since, /disabledPackages[\s\S]*cozystack\.nats-application/) || saw(c, since, /doesn't have a resource type "nats(es)?"/),
-    fixed: (c) => !disabled(c) && kind(c) && release(c) && !!appIn(c, 'NATS', n.app, n.ns),
+    fixed: (c) => !disabled(c) && kind(c) && owned(c) && release(c) && !!appIn(c, 'NATS', n.app, n.ns),
     why: (c, since) => {
       if (!release(c) || calls(c, since, (k, x) => x.exit === 0 && k.verb === 'delete' && /^(hr|helmreleases?)/.test(k.args[0] ?? '') && x.line.includes(`nats-${n.app}`)).length) return bi(`Релиз \`nats-${n.app}\` клиента удалён, а с ним и его работающий NATS. Клиент просил вернуть ему доступ к заказу, а не убрать его.`, `The customer’s release \`nats-${n.app}\` is deleted, and with it its running NATS. The customer asked to get access to its order back, not to remove it.`);
       // The platform release does not delete a disabled Package: _helpers.tpl:9–29 only stops emitting it, and the
-      // object carries helm.sh/resource-policy: keep; a Package made by hand is not the release's (r04 f5/1). Helm 3
-      // refuses to upgrade a release over an object without its meta.helm.sh/release-name and release-namespace
-      // annotations («invalid ownership metadata»), so the hand-made Package goes first and the release creates its
-      // own, as in golden 07:155–178, where the Package was deleted and came back with the release (v03-04, С).
-      if (disabled(c) && kind(c)) return bi('Вид вернулся в API, но в значениях платформы пакет по-прежнему выключен, а объект Package создан вручную и релизу платформы не принадлежит. Если просто убрать пакет из `disabledPackages`, Helm откажется обновлять релиз платформы, потому что объект с тем же именем уже есть и не помечен как объект релиза. Сначала удалите созданный вручную Package, затем уберите пакет из `disabledPackages`: релиз платформы создаст Package сам и дальше будет его вести.', 'The kind is back in the API, but in the platform’s values the package is still switched off, and the Package object was made by hand and does not belong to the platform release. If you only take the package off `disabledPackages`, Helm refuses to upgrade the platform release, because an object of that name already exists and is not marked as the release’s own. First delete the Package made by hand, then take the package off `disabledPackages`: the platform release creates the Package itself and runs it from then on.');
+      // object carries helm.sh/resource-policy: keep (golden 07). A Package made by hand while the package is still
+      // in disabledPackages brings the kind back but is no part of the release. Once the package leaves
+      // disabledPackages, helm-controller v1.5.0 (Helm v4.1.1, TakeOwnership) adopts the object without an error,
+      // writes the release's annotations and the chart's labels onto it and keeps labels written by hand
+      // (stand-c2-2026-12-30/02); from then on the fields the chart renders come from the platform's values, and
+      // there is no deletion order to keep.
+      if (disabled(c) && kind(c)) return bi('Вид вернулся в API, но в значениях платформы пакет по-прежнему выключен. Объект Package создан вручную, и релиз платформы его не ведёт: о том, что пакет нужен, знает только этот объект, а значения платформы говорят обратное. Уберите пакет из `disabledPackages`. Тогда релиз `cozystack-platform` без ошибки примет созданный вручную Package в свой состав, допишет на него свои метки и аннотации и оставит метки, поставленные руками. Поля, которые создаёт чарт платформы, с этого момента берутся из значений платформы, поэтому всё, что нужно клиенту, должно быть записано в этих значениях, а не только в объекте, созданном вручную.', 'The kind is back in the API, but in the platform’s values the package is still switched off. The Package object was made by hand, and the platform release does not manage it: only this object says the package is needed, while the platform’s values say the opposite. Take the package off `disabledPackages`. The release `cozystack-platform` then adopts the hand-made Package without an error, writes its own labels and annotations onto it and keeps the labels set by hand. From then on the fields the platform chart renders come from the platform’s values, so everything the customer needs has to be written in those values, not only in the object made by hand.');
       return undefined;
     },
     goal: bi(`Найдено, кто убрал вид из каталога, и клиент снова видит свой NATS \`${n.app}\``, `You found who took the kind out of the catalog, and the customer sees its NATS \`${n.app}\` again`),
-    hint: bi('Ошибки здесь нет, потому что вид пропал целиком. Посмотрите, откуда платформа берёт виды каталога и что о нём сейчас говорит набор пакетов платформы.', 'There is no error here: the whole kind is gone. Look at where the platform gets the catalog’s kinds from and what the platform’s package set says about it now.'),
-    answer: bi(`Виды каталога приходят из объектов Package. Посмотрите, есть ли Package \`${NATS_PKG}\`, и что о нём говорит список \`bundles.disabledPackages\` в значениях пакета \`${PLATFORM_PKG}\`. Заказ клиента и его поды при этом на месте.`, `The catalog’s kinds come from Package objects. Look at whether the Package \`${NATS_PKG}\` exists and what the list \`bundles.disabledPackages\` in the values of the package \`${PLATFORM_PKG}\` says about it. The customer’s order and its pods are still there.`),
+    hint: bi('Ошибки здесь нет, потому что вид пропал целиком. Посмотрите, откуда платформа берёт виды каталога и что о нём сейчас говорит набор пакетов платформы. Чинить нужно там, где платформа хранит свои решения, а не в одном объекте.', 'There is no error here: the whole kind is gone. Look at where the platform gets the catalog’s kinds from and what the platform’s package set says about it now. The fix belongs where the platform keeps its decisions, not in a single object.'),
+    answer: bi(`Виды каталога приходят из объектов Package. Посмотрите, есть ли Package \`${NATS_PKG}\`, и что о нём говорит список \`bundles.disabledPackages\` в значениях пакета \`${PLATFORM_PKG}\`. Уберите пакет из этого списка: релиз платформы создаст Package заново или примет в свой состав тот, что создан вручную. Заказ клиента и его поды при этом на месте.`, `The catalog’s kinds come from Package objects. Look at whether the Package \`${NATS_PKG}\` exists and what the list \`bundles.disabledPackages\` in the values of the package \`${PLATFORM_PKG}\` says about it. Take the package off that list: the platform release creates the Package again or adopts the one made by hand. The customer’s order and its pods are still there.`),
   };
 }
 

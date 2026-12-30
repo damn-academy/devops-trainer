@@ -85,33 +85,18 @@ export async function ensureExtraCharts(bundle: Bundle, hr: Obj): Promise<void> 
   for (const [name, chart] of Object.entries(extra)) bundle.charts[name] ??= chart;
 }
 
-/**
- * Helm 3.20.1 pkg/action/validate.go existingResourceConflict and
- * checkOwnership: an object the release is about to create that already
- * exists is adopted only if it carries the label app.kubernetes.io/managed-by:
- * Helm and the release's name and namespace annotations; otherwise the action
- * stops with this error (wrapped by upgrade.go:353 or install.go:357). Only the
- * objects the previous manifest does not list are checked.
+/*
+ * Adoption. helm-controller v1.5.0 of Cozystack 1.8.0 links the Helm v4.1.1
+ * library with TakeOwnership on, so an object the release is about to create
+ * that already exists is taken into the release whatever metadata it carries:
+ * the upgrade or install succeeds, the object gets the release's annotations
+ * meta.helm.sh/release-name and release-namespace and the chart's labels, and
+ * labels written by hand stay (stand-c2-2026-12-30/02-helm-adopts-hand-made-object.txt:
+ * a ServiceAccount made by hand without Helm metadata, adopted on upgrade and
+ * on install, no «invalid ownership metadata»). The rendered documents carry
+ * the release annotations (helm-render.ts releaseAnnotations) and the labels
+ * (withLabels), so the patch below writes them onto the adopted object.
  */
-export async function ownershipConflict(kube: Kube, docs: string[], previous: string[], release: string, namespace: string, action: 'install' | 'upgrade'): Promise<string | undefined> {
-  const had = new Set(previous.map((d) => manifestIdentity(d, namespace)));
-  for (const d of docs) {
-    if (had.has(manifestIdentity(d, namespace))) continue;
-    const o = parse(d) as Obj;
-    const ns = o.metadata?.namespace ?? '';
-    const plural = `${String(o.kind).toLowerCase()}s`;
-    const existing = await kube.getOr(apiPath(o.apiVersion, plural, ns || undefined, o.metadata.name));
-    if (!existing) continue;
-    const need = (meta: Record<string, string> | undefined, k: string, v: string) => meta?.[k] === undefined ? `missing key ${JSON.stringify(k)}: must be set to ${JSON.stringify(v)}` : meta[k] !== v ? `key ${JSON.stringify(k)} must equal ${JSON.stringify(v)}: current value is ${JSON.stringify(meta[k])}` : undefined;
-    const errs = [
-      ['label', need(existing.metadata.labels, 'app.kubernetes.io/managed-by', 'Helm')],
-      ['annotation', need(existing.metadata.annotations, 'meta.helm.sh/release-name', release)],
-      ['annotation', need(existing.metadata.annotations, 'meta.helm.sh/release-namespace', namespace)],
-    ].filter(([, e]) => e).map(([what, e]) => `${what} validation error: ${e}`);
-    if (errs.length) return `Unable to continue with ${action === 'upgrade' ? 'update' : 'install'}: ${o.kind} ${JSON.stringify(o.metadata.name)} in namespace ${JSON.stringify(ns)} exists and cannot be imported into the current release: invalid ownership metadata; ${errs.join('; ')}`;
-  }
-  return undefined;
-}
 /**
  * The JSON merge patch Helm 3.20.1 sends for a custom resource that exists
  * (pkg/kube/client.go createPatch, CreateThreeWayJSONMergePatch with the
@@ -574,11 +559,7 @@ export function startHelmEmulator(kube: Kube, kubectl: Kubectl, bundle: Bundle, 
       // An operator's CRDs are registered before its first object is applied.
       await crds?.ensureFor(rendered);
       const main = rendered.filter((d) => !isHook(d));
-      // The platform release adopts a Package created beforehand only with Helm's ownership metadata (golden 08).
-      if (chartName === 'cozy-platform') {
-        const conflict = await ownershipConflict(kube, main, inventories.get(key) ?? [], hr.metadata.name, hr.metadata.namespace, action);
-        if (conflict) throw new Error(conflict);
-      }
+      // A Package made beforehand, with or without Helm's ownership metadata, is adopted (see «Adoption» above).
       await validateStorage(kube, main, hr.metadata.namespace);
       validateVirtualMachines(main);
       const pre = rendered.filter((d) => new RegExp(`pre-${action}`).test(isHook(d) ?? ''));

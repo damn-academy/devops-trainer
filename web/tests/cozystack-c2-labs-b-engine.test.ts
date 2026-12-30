@@ -8,49 +8,23 @@
 
 import { describe, expect, it } from 'vitest';
 import { stringify } from 'yaml';
-import { Kube, type Obj } from '../src/engine/cozystack-kw/client';
-import { ownershipConflict, threeWayPatch } from '../src/engine/cozystack-kw/helm';
+import type { Obj } from '../src/engine/cozystack-kw/client';
+import { threeWayPatch } from '../src/engine/cozystack-kw/helm';
 import { defaultImageDataVolumes, DEFAULT_VM_IMAGES } from '../src/engine/cozystack-kw/vm/images';
 import { machineHistory, observeMachines } from '../src/engine/cozystack-kw/tenantk8s/history';
 import { canIChecks, quotaNumber, sarChecks, words } from '../src/engine/cozystack-kw/facts-c2';
 import { COMPONENT_OBJECTS } from '../src/engine/cozystack-kw/platform-components';
 
-function getOnly(objects: Record<string, Obj>): Kube {
-  return new Kube((async (path: string) => {
-    const o = objects[path.replace(/\?.*$/, '')];
-    return new Response(JSON.stringify(o ?? { kind: 'Status', code: 404 }), { status: o ? 200 : 404, headers: { 'content-type': 'application/json' } });
-  }) as never);
-}
-
-const pkg = (name: string, meta: Obj = {}): Obj => ({ apiVersion: 'cozystack.io/v1alpha1', kind: 'Package', metadata: { name, ...meta }, spec: { variant: 'default' } });
-const doc = (o: Obj) => stringify(o);
-
-describe('item 5: the platform release adopts a Package only with Helm ownership metadata', () => {
-  const PATH = '/apis/cozystack.io/v1alpha1/packages/cozystack.vm-default-images';
-  const rendered = [doc(pkg('cozystack.vm-default-images'))];
-
-  it('adopts the Package the platform team created with the release metadata (golden 08: "was adopted when the package was added to enabledPackages: the platform HelmRelease stayed Ready")', async () => {
-    const kube = getOnly({ [PATH]: pkg('cozystack.vm-default-images', { labels: { 'app.kubernetes.io/managed-by': 'Helm' }, annotations: { 'meta.helm.sh/release-name': 'cozystack-platform', 'meta.helm.sh/release-namespace': 'cozy-system', 'helm.sh/resource-policy': 'keep' } }) });
-    expect(await ownershipConflict(kube, rendered, [], 'cozystack-platform', 'cozy-system', 'upgrade')).toBeUndefined();
-  });
-
-  it('refuses a Package without the metadata with Helm 3.20.1 validate.go text', async () => {
-    const kube = getOnly({ [PATH]: pkg('cozystack.vm-default-images') });
-    expect(await ownershipConflict(kube, rendered, [], 'cozystack-platform', 'cozy-system', 'upgrade')).toBe(
-      'Unable to continue with update: Package "cozystack.vm-default-images" in namespace "" exists and cannot be imported into the current release: invalid ownership metadata; '
-      + 'label validation error: missing key "app.kubernetes.io/managed-by": must be set to "Helm"; annotation validation error: missing key "meta.helm.sh/release-name": must be set to "cozystack-platform"; '
-      + 'annotation validation error: missing key "meta.helm.sh/release-namespace": must be set to "cozy-system"');
-  });
-
-  it('names a wrong value (validate.go requireValue: "key %q must equal %q: current value is %q")', async () => {
-    const kube = getOnly({ [PATH]: pkg('cozystack.vm-default-images', { labels: { 'app.kubernetes.io/managed-by': 'Helm' }, annotations: { 'meta.helm.sh/release-name': 'other', 'meta.helm.sh/release-namespace': 'cozy-system' } }) });
-    expect(await ownershipConflict(kube, rendered, [], 'cozystack-platform', 'cozy-system', 'install')).toContain('Unable to continue with install: Package "cozystack.vm-default-images"');
-    expect(await ownershipConflict(kube, rendered, [], 'cozystack-platform', 'cozy-system', 'install')).toContain('annotation validation error: key "meta.helm.sh/release-name" must equal "cozystack-platform": current value is "other"');
-  });
-
-  it('does not check objects the previous manifest already lists (upgrade.go: only the new objects are checked)', async () => {
-    const kube = getOnly({ [PATH]: pkg('cozystack.vm-default-images') });
-    expect(await ownershipConflict(kube, rendered, rendered, 'cozystack-platform', 'cozy-system', 'upgrade')).toBeUndefined();
+describe('item 5: the platform release adopts a Package made by hand, with or without Helm metadata (stand-c2-2026-12-30/02)', () => {
+  it('writes the release annotations and the chart labels onto the adopted object and keeps a label written by hand', () => {
+    // golden 02: after the upgrade the object made by hand carries meta.helm.sh/release-name and release-namespace,
+    // app.kubernetes.io/managed-by: Helm and the helm.toolkit.fluxcd.io labels, and its own label made-by: hand stays.
+    const rendered = { apiVersion: 'cozystack.io/v1alpha1', kind: 'Package', metadata: { name: 'cozystack.nats-application', labels: { 'app.kubernetes.io/managed-by': 'Helm', 'helm.toolkit.fluxcd.io/name': 'cozystack-platform', 'helm.toolkit.fluxcd.io/namespace': 'cozy-system' }, annotations: { 'helm.sh/resource-policy': 'keep', 'meta.helm.sh/release-name': 'cozystack-platform', 'meta.helm.sh/release-namespace': 'cozy-system' } }, spec: { variant: 'default' } };
+    const patch = threeWayPatch(undefined, rendered);
+    expect(patch.metadata.annotations).toMatchObject({ 'meta.helm.sh/release-name': 'cozystack-platform', 'meta.helm.sh/release-namespace': 'cozy-system' });
+    expect(patch.metadata.labels).toMatchObject({ 'app.kubernetes.io/managed-by': 'Helm' });
+    expect(JSON.stringify(patch)).not.toContain('null');
+    expect(patch.spec).toEqual({ variant: 'default' });
   });
 });
 
