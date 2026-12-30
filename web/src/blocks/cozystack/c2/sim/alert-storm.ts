@@ -318,6 +318,15 @@ export const STORM_PARTS: WorkshopPart<StormFacts>[] = [
   },
 ];
 
+// Names for screen readers and keyboard users (accessibility review C2, 30.12.2026, ДОС-9/1).
+const A11Y = {
+  bgSet: bi('Фон: отложить оповещения {rule} ({sev}, {state})', 'Background: set the {rule} alerts aside ({sev}, {state})'),
+  bgUndo: bi('Вернуть оповещения {rule} ({sev}, {state}) в разбор', 'Restore the {rule} alerts ({sev}, {state}) to the triage'),
+  more: bi('Подробности оповещения {at} {rule}', 'Details of the alert {at} {rule}'),
+  less: bi('Скрыть подробности оповещения {at} {rule}', 'Hide the details of the alert {at} {rule}'),
+};
+const fill = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (m, k: string) => v[k] ?? m);
+
 const U = {
   clock: bi('Alerta платформы, тенант tenant-root', 'The platform’s Alerta, tenant tenant-root'),
   firing: bi('Горит', 'Firing'),
@@ -373,6 +382,8 @@ export function stormStage(onComplete: () => void, ids: string[]): Stage<StormFa
   const t0 = Date.now();
   let root: HTMLElement | null = null;
   let view: 'time' | 'rule' = 'time';
+  // The control that gets the focus after the next redraw, when the one pressed disappears (the bulk bar hides).
+  let focusNext: string | null = null;
   const selected = new Set<string>();
   const open = new Set<string>();
   const status = h('p.small.csim-status', { role: 'status', 'aria-live': 'polite' });
@@ -404,7 +415,8 @@ export function stormStage(onComplete: () => void, ids: string[]): Stage<StormFa
     if (!root) return;
     const keepScroll = root.scrollTop;
     // The control in focus is found again after the redraw by its key, so a keyboard learner keeps the place (СХЕ-7/2).
-    const keep = (document.activeElement as HTMLElement | null)?.closest?.('[data-k]')?.getAttribute('data-k');
+    const keep = focusNext ?? (document.activeElement as HTMLElement | null)?.closest?.('[data-k]')?.getAttribute('data-k');
+    focusNext = null;
     clear(root);
     const bgCount = BACKGROUND.filter((b) => s.bg.includes(bgKey(b))).reduce((n, b) => n + b.count, 0);
     const bgAll = BACKGROUND.reduce((n, b) => n + b.count, 0);
@@ -422,7 +434,7 @@ export function stormStage(onComplete: () => void, ids: string[]): Stage<StormFa
     const bgRows = BACKGROUND.map((b) => {
       const k = bgKey(b);
       const on = s.bg.includes(k);
-      const btn = h('button.btn.small', { type: 'button', 'aria-pressed': String(on) }, t(on ? U.bgUndo : U.bgBtn)) as HTMLButtonElement;
+      const btn = h('button.btn.small', { type: 'button', 'data-k': `bg-${k}`, 'aria-pressed': String(on), 'aria-label': fill(t(on ? A11Y.bgUndo : A11Y.bgSet), { rule: b.rule, sev: b.severity, state: b.state }) }, t(on ? U.bgUndo : U.bgBtn)) as HTMLButtonElement;
       btn.addEventListener('click', () => { s.bg = on ? s.bg.filter((x) => x !== k) : [...s.bg, k]; persist(); draw(); });
       return h('tr', { 'data-bg': on ? '1' : undefined }, h('td.csim-num', {}, String(b.count)), h('td', {}, b.rule), h('td', {}, h('span', { class: sevClass(b.severity) }, b.severity)), h('td', {}, b.state), h('td', {}, btn));
     });
@@ -430,7 +442,7 @@ export function stormStage(onComplete: () => void, ids: string[]): Stage<StormFa
 
     // New alerts.
     const viewBtn = (v: 'time' | 'rule', label: Bi) => {
-      const b = h('button.btn.small', { type: 'button', 'aria-pressed': String(view === v) }, t(label)) as HTMLButtonElement;
+      const b = h('button.btn.small', { type: 'button', 'data-k': `view-${v}`, 'aria-pressed': String(view === v) }, t(label)) as HTMLButtonElement;
       b.addEventListener('click', () => { view = v; draw(); });
       return b;
     };
@@ -480,7 +492,7 @@ export function stormStage(onComplete: () => void, ids: string[]): Stage<StormFa
     root.append(h('section.csim-box', {}, h('h3', {}, t(U.journal)), ta, sampleSlot));
     showSample();
     root.scrollTop = keepScroll;
-    if (keep) root.querySelector<HTMLElement>(`[data-k="${keep}"]`)?.focus({ preventScroll: true });
+    if (keep) root.querySelector<HTMLElement>(`[data-k="${CSS.escape(keep)}"]`)?.focus({ preventScroll: true });
   };
 
   function alertRow(a: StormAlert): HTMLElement {
@@ -491,12 +503,13 @@ export function stormStage(onComplete: () => void, ids: string[]): Stage<StormFa
     grp.addEventListener('change', () => { if (grp.value) s.group[a.id] = Number(grp.value); else delete s.group[a.id]; persist(); draw(); });
     const act = h('select', { 'aria-label': t(U.action), 'data-k': `act-${a.id}` }, h('option', { value: '' }, `${t(U.action)}: ${t(U.none)}`), ...(Object.keys(U.actions) as Action[]).map((k) => h('option', { value: k, selected: s.action[a.id] === k ? true : undefined }, t(U.actions[k])))) as HTMLSelectElement;
     act.addEventListener('change', () => { setAction(a.id, act.value as Action | ''); persist(); draw(); });
-    const more = h('button.btn.small.ghost', { type: 'button', 'data-k': `more-${a.id}`, 'aria-expanded': String(open.has(a.id)) }, open.has(a.id) ? '−' : '+') as HTMLButtonElement;
+    const more = h('button.btn.small.ghost', { type: 'button', 'data-k': `more-${a.id}`, 'aria-expanded': String(open.has(a.id)), 'aria-label': fill(t(open.has(a.id) ? A11Y.less : A11Y.more), { at: a.at, rule: a.rule }) }, open.has(a.id) ? '−' : '+') as HTMLButtonElement;
     more.addEventListener('click', () => { if (open.has(a.id)) open.delete(a.id); else open.add(a.id); draw(); });
     const st = alertStatus(s, a);
     const stText = `${t(U.st[st.st])}${st.st === 'resolved' ? ` ${clockAt(st.at)}` : ''}`;
     const head = h('div.csim-row', { 'data-group': s.group[a.id] ? String(s.group[a.id]) : undefined, 'data-st': st.st },
-      cb, h('span.csim-time', {}, a.at), h('span', { class: sevClass(r.severity) }, r.severity), h('b.csim-rule', {}, a.rule), h('span.csim-labels', {}, short(a), h('span.csim-st', {}, ` · ${stText}`)), more, grp, act);
+      // The time belongs to the checkbox's label, so a click on it ticks the row (ДОС-4/2).
+      h('label.csim-pick', {}, cb, h('span.csim-time', {}, a.at)), h('span', { class: sevClass(r.severity) }, r.severity), h('b.csim-rule', {}, a.rule), h('span.csim-labels', {}, short(a), h('span.csim-st', {}, ` · ${stText}`)), more, grp, act);
     if (!open.has(a.id)) return head;
     const labels = Object.entries({ alertname: a.rule, severity: r.severity, ...a.labels }).map(([k, v]) => `${k}=${v}`).join(' ');
     return h('div.csim-alert', {}, head, h('div.csim-detail', {},
@@ -508,10 +521,13 @@ export function stormStage(onComplete: () => void, ids: string[]): Stage<StormFa
 
   function bulkBar(): HTMLElement {
     const bar = h('div.csim-bulk', { hidden: selected.size === 0 });
-    const g = h('select', { 'aria-label': t(U.toGroup) }, h('option', { value: '' }, `${t(U.toGroup)}…`), ...[1, 2, 3].map((n) => h('option', { value: String(n) }, `${t(U.cause)} ${n}`))) as HTMLSelectElement;
-    const a = h('select', { 'aria-label': t(U.setAction) }, h('option', { value: '' }, `${t(U.setAction)}…`), ...(Object.keys(U.actions) as Action[]).map((k) => h('option', { value: k }, t(U.actions[k])))) as HTMLSelectElement;
-    const apply = h('button.btn.small.primary', { type: 'button' }, t(U.apply)) as HTMLButtonElement;
+    const g = h('select', { 'aria-label': t(U.toGroup), 'data-k': 'bulk-group' }, h('option', { value: '' }, `${t(U.toGroup)}…`), ...[1, 2, 3].map((n) => h('option', { value: String(n) }, `${t(U.cause)} ${n}`))) as HTMLSelectElement;
+    const a = h('select', { 'aria-label': t(U.setAction), 'data-k': 'bulk-action' }, h('option', { value: '' }, `${t(U.setAction)}…`), ...(Object.keys(U.actions) as Action[]).map((k) => h('option', { value: k }, t(U.actions[k])))) as HTMLSelectElement;
+    const apply = h('button.btn.small.primary', { type: 'button', 'data-k': 'bulk-apply' }, t(U.apply)) as HTMLButtonElement;
+    // The bar hides once nothing is selected: the focus goes to the first row that was selected.
+    const firstSelected = () => { const id = STORM.find((x) => selected.has(x.id))?.id; return id ? `cb-${id}` : null; };
     apply.addEventListener('click', () => {
+      focusNext = firstSelected();
       for (const id of selected) {
         if (g.value) s.group[id] = Number(g.value);
         if (a.value) setAction(id, a.value as Action);
@@ -520,8 +536,8 @@ export function stormStage(onComplete: () => void, ids: string[]): Stage<StormFa
       persist();
       draw();
     });
-    const none = h('button.btn.small.ghost', { type: 'button' }, t(U.clearSel)) as HTMLButtonElement;
-    none.addEventListener('click', () => { selected.clear(); draw(); });
+    const none = h('button.btn.small.ghost', { type: 'button', 'data-k': 'bulk-none' }, t(U.clearSel)) as HTMLButtonElement;
+    none.addEventListener('click', () => { focusNext = firstSelected(); selected.clear(); draw(); });
     bar.append(h('b', {}, `${t(U.selected)}: ${selected.size}`), g, a, apply, none);
     return bar;
   }
@@ -530,6 +546,9 @@ export function stormStage(onComplete: () => void, ids: string[]): Stage<StormFa
     async boot() {},
     mount() {
       root = h('div.csim-stage', { 'aria-label': t(U.clock) });
+      // The bulk bar sticks to the bottom of the model: a control that gets the focus under it is
+      // scrolled up above the bar, so the learner sees which row is in focus (ДОС-4/1).
+      root.addEventListener('focusin', (e) => liftAboveBulk(root, e.target as HTMLElement));
       return root;
     },
     async attached() { draw(); },
@@ -560,3 +579,18 @@ export const ALERT_STORM: SimLab<StormFacts> = {
   parts: STORM_PARTS,
   stage: (onComplete) => stormStage(onComplete, STORM_PARTS.flatMap((p) => p.goals.map((g) => g.id))),
 };
+
+/** Scrolls the model so the focused control stands above the sticky bulk bar. */
+function liftAboveBulk(root: HTMLElement | null, el: HTMLElement | null): void {
+  if (!root || !el) return;
+  const bar = root.querySelector<HTMLElement>('.csim-bulk:not([hidden])');
+  if (!bar || bar.contains(el)) return;
+  const over = el.getBoundingClientRect().bottom - bar.getBoundingClientRect().top + 8;
+  if (over <= 0) return;
+  // The model scrolls in its own column on a wide screen and with the whole window on a phone.
+  for (let p: HTMLElement | null = root; p; p = p.parentElement) {
+    const y = getComputedStyle(p).overflowY;
+    if ((y === 'auto' || y === 'scroll') && p.scrollHeight > p.clientHeight) { p.scrollTop += over; return; }
+  }
+  window.scrollBy(0, over);
+}

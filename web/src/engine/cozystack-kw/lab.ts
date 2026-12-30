@@ -18,6 +18,7 @@ import type { Mounted, WidgetCtx } from '../../core/types';
 import type { CozyLab } from './lab-types';
 import { resetButton } from './reset-confirm';
 import './stage.css';
+import { setModalInert } from '../workshop/modal';
 
 const L = {
   resetFailed: bi('Не удалось очистить платформу.', 'Could not clear the platform.'), // ru-review
@@ -69,7 +70,8 @@ export function mountCozyLab(el: HTMLElement, props: { lab: string; mode?: 'less
   // screen readers, the focus goes into the window and, on closing, back to the button that
   // opened it (review round 23.12.2026, ДОС-1/2).
   const app = () => document.getElementById('app');
-  const shut = (on: boolean) => { const a = app(); if (a && !a.contains(overlay)) a.inert = on; };
+  // The buttons other modules put into <body> are covered by the window as well (ДОС-1/3, C2).
+  const shut = (on: boolean) => { const a = app(); if (a && !a.contains(overlay)) a.inert = on; setModalInert(overlay, on); };
   const onComplete = () => {
     if (completed) return;
     completed = true;
@@ -79,7 +81,7 @@ export function mountCozyLab(el: HTMLElement, props: { lab: string; mode?: 'less
 
   const renderCard = () => {
     clear(card);
-    card.append(h('h3', {}, t(lab.title)), h('p', {}, ...renderInline(t(lab.intro))));
+    card.append(h('h2', {}, t(lab.title)), h('p', {}, ...renderInline(t(lab.intro))));
     // On a phone the lab starts as well (the exam runs the same platform there); the note says
     // what is harder on a small screen, and the sample shows what the lab is about (persona report reviews/C1/15-olga).
     const narrow = window.innerWidth < NARROW;

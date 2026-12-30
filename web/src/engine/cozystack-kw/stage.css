@@ -1,6 +1,6 @@
 /* The lab card in a lesson, the full-screen lab workspace and the Cozystack stage (stage.ts, lab.ts). */
 .ckl-card { border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.2rem; margin: 1rem 0; background: var(--surface); display: flex; flex-direction: column; gap: .6rem; align-items: flex-start; }
-.ckl-card h3 { margin: 0; }
+.ckl-card h2 { margin: 0; font-size: 1.17em; }
 .ckl-card p { margin: 0; }
 .ckl-done { color: var(--c-ok); font-weight: 600; }
 .ckl-sample { width: 100%; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .78rem; background: var(--term-bg, #1f2228); color: #e6e6e6; padding: .6rem; border-radius: 6px; margin: 0; }

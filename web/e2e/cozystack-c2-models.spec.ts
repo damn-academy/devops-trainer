@@ -21,7 +21,7 @@ const SCENES = {
 async function scene(page: Page, key: keyof typeof SCENES, lang: 'ru' | 'en' = 'ru'): Promise<Locator> {
   const s = SCENES[key];
   await page.goto(`/${lang}/lesson/cozystack-platform-operator.${s.lesson}`);
-  const dx = page.locator('section.dx', { has: page.locator('h3', { hasText: s.title[lang] }) });
+  const dx = page.locator('section.dx', { has: page.locator('h2', { hasText: s.title[lang] }) });
   await dx.scrollIntoViewIfNeeded();
   await expect(dx.locator('svg.dx-svg')).toBeVisible();
   return dx;

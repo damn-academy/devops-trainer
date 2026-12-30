@@ -24,7 +24,7 @@
 .dx-sw.sw-x2-wire, .dx-sw.sw-x2-wire-dash, .dx-sw.sw-x2-wire-thin, .dx-sw.sw-x2-wire-err { background: none; border: 0; height: 0; width: 22px; }
 .dx-sw.sw-x2-wire { border-top: 2px solid var(--ink-2); }
 .dx-sw.sw-x2-wire-dash { border-top: 2px dashed var(--muted); }
-.dx-sw.sw-x2-wire-thin { border-top: 2px solid var(--line-2); }
+.dx-sw.sw-x2-wire-thin { border-top: 2px solid color-mix(in oklch, var(--muted) 75%, var(--surface)); }
 .dx-sw.sw-x2-wire-err { border-top: 2px dashed var(--c-err); }
 
 /* On a phone the kubectl output under a model keeps its columns and scrolls by itself (ДОС-5/1). */

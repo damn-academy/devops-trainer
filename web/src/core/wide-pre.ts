@@ -19,9 +19,30 @@ export function markWidePre(pre: HTMLElement): void {
   const fade = `${Math.round(Math.min(48, Math.max(0, pre.scrollLeft - padLeft)))}px`;
   if (hiddenLeft && pre.style.getPropertyValue('--fade-left') !== fade) pre.style.setProperty('--fade-left', fade);
   const v = [hiddenLeft ? 'left' : '', hiddenRight ? 'right' : ''].filter(Boolean).join(' ');
+  scrollableByKeys(pre, pre.scrollWidth > pre.clientWidth + 1);
   if (v) {
     if (pre.getAttribute('data-wide') !== v) pre.setAttribute('data-wide', v);
   } else if (pre.hasAttribute('data-wide')) pre.removeAttribute('data-wide');
+}
+
+// A block that scrolls sideways takes the keyboard focus, so the arrow keys scroll it in every
+// browser (Safari does not put scrollable blocks in the Tab order by itself), and it is named as
+// a region, like the wide tables (accessibility review C2, 30.12.2026, ДОС-1/4). Only blocks this
+// code marked lose the mark again; a block with its own tabindex is left as it is.
+const KEYS = 'data-wide-keys';
+function scrollableByKeys(pre: HTMLElement, wide: boolean): void {
+  if (wide && !pre.hasAttribute(KEYS) && !pre.hasAttribute('tabindex')) {
+    const ru = (pre.closest('[lang]')?.getAttribute('lang') ?? document.documentElement.lang ?? '').startsWith('ru');
+    pre.setAttribute(KEYS, '');
+    pre.tabIndex = 0;
+    pre.setAttribute('role', 'region');
+    pre.setAttribute('aria-label', ru ? 'Код: прокрутка по горизонтали' : 'Code: scroll horizontally');
+  } else if (!wide && pre.hasAttribute(KEYS)) {
+    pre.removeAttribute(KEYS);
+    pre.removeAttribute('tabindex');
+    pre.removeAttribute('role');
+    pre.removeAttribute('aria-label');
+  }
 }
 
 /** Watches every `pre` on the page, now and later. Returns a function that stops watching. */
