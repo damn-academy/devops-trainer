@@ -127,9 +127,10 @@ const WHERE = field('c2-offboard-where', bi('Где останется архи�
 });
 
 const WHY = field('c2-offboard-why', bi('Почему копии машины `legacy` после удаления тенанта не останется?', 'Why is no backup of the machine `legacy` left after the tenant is deleted?'), {
-  placeholder: bi('объект Backup лежит в…', 'the Backup object lives in…').ru,
+  placeholder: bi('объект Backup лежит в…', 'the Backup object lives in…'),
   // ПРА-5/6: the key reason, that the Backup object lives in the tenant's namespace and is deleted with it.
-  accept: (v) => /(backup|копи)/i.test(v) && /(пространств\S* имён|namespace)/i.test(v) && /(удал|delet|уход|уйд|исчез|gone|removed)/i.test(v),
+  // ENG-4/1 (r09a): the English forms the course itself teaches («goes with the tenant») count as the Russian «уйдёт» does.
+  accept: (v) => /(backup|cop(y|ies)|копи)/i.test(v) && /(пространств\S* имён|namespace)/i.test(v) && /(удал|delet|уход|уйд|исчез|gone|goes|go away|removed|disappear|vanish|destroy)/i.test(v),
   right: bi('Объект Backup `legacy-1` лежит в пространстве имён `tenant-vellum-pilot-dev` и удаляется вместе с ним, а его финализатор создаёт запрос DeleteBackupRequest, по которому Velero удаляет копию машины вместе с данными в хранилище.', 'The Backup object `legacy-1` lives in the namespace `tenant-vellum-pilot-dev` and is deleted with it, and its finalizer creates a DeleteBackupRequest, by which Velero deletes the machine’s backup together with its data in the storage.'),
   wrong: bi('Назовите, в каком пространстве имён лежит объект Backup машины и что с ним станет, когда тенант удалят.', 'Name the namespace the machine’s Backup object lives in and what happens to it when the tenant is deleted.'),
 });

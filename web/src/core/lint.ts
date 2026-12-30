@@ -156,7 +156,8 @@ export function lintQuizItem(q: QuizItem, where: string, issues: LintIssue[]): v
       }
       break;
     case 'bugfind': {
-      const n = q.code.split('\n').length;
+      const n = typeof q.code === 'string' ? q.code.split('\n').length : q.code.ru.split('\n').length;
+      if (typeof q.code !== 'string' && q.code.en.split('\n').length !== n) issues.push({ level: 'error', where, msg: 'bugfind code must have the same lines in both languages' });
       if (!q.bug.length || q.bug.some((b) => b < 1 || b > n)) issues.push({ level: 'error', where, msg: 'bug lines must exist in the code' });
       for (const b of q.bug) if (!q.why[b]) issues.push({ level: 'error', where, msg: `the buggy line ${b} needs a "why"` });
       break;
