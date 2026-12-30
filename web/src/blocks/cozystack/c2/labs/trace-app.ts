@@ -40,14 +40,14 @@ const primary = (f: CozyStepFacts | null) => f?.c.postgres.find((p) => p.ns === 
 const PACKAGE = field('c2-trace-package', bi('Какой пакет ставит оператор CloudNativePG?', 'Which package installs the CloudNativePG operator?'), {
   placeholder: 'cozystack.…',
   accept: (v) => v.replace(/^packages?\.cozystack\.io\//, '').replace(/^package\//, '') === 'cozystack.postgres-operator',
-  right: bi('Пакет `cozystack.postgres-operator` оператор `cozystack-operator` превратил в HelmRelease `postgres-operator` в пространстве имён `cozy-postgres-operator`.', 'The `cozystack-operator` turned the package `cozystack.postgres-operator` into the HelmRelease `postgres-operator` in the namespace `cozy-postgres-operator`.'),
-  wrong: bi('Ищите среди объектов Package платформы тот, в имени которого назван оператор Postgres. Имя пакета начинается с `cozystack.`.', 'Look among the platform’s Package objects for the one whose name names the Postgres operator. A package name starts with `cozystack.`.'),
+  right: bi('Пакет `cozystack.postgres-operator` оператор пакетов `cozystack-operator` превратил в HelmRelease `postgres-operator` в пространстве имён `cozy-postgres-operator`.', 'The package operator `cozystack-operator` turned the package `cozystack.postgres-operator` into the HelmRelease `postgres-operator` in the namespace `cozy-postgres-operator`.'),
+  wrong: bi('Ищите среди объектов Package платформы тот, в имени которого есть слова `postgres` и `operator`. Имя пакета начинается с `cozystack.`.', 'Look among the platform’s Package objects for the one whose name has the words `postgres` and `operator`. A package name starts with `cozystack.`.'),
 });
 
 const PRIMARY = field('c2-trace-primary', bi('Как называется под основного экземпляра базы orders?', 'What is the name of the pod of the primary instance of orders?'), {
   placeholder: 'postgres-orders-…',
   accept: (v, f) => !!primary(f) && v.replace(/^pod\//, '') === primary(f),
-  right: (f) => bi(`Сейчас основной экземпляр — \`${primary(f)}\`, второй под держит реплику. Основной может смениться при переключении, поэтому его каждый раз читают из столбца PRIMARY.`, `The primary instance is \`${primary(f)}\` now; the other pod holds a replica. The primary can change on a switchover, so it is read from the PRIMARY column every time.`),
+  right: (f) => bi(`Сейчас основной экземпляр — \`${primary(f)}\`, а во втором поде работает реплика. Основной может смениться при переключении, поэтому его каждый раз читают из столбца PRIMARY.`, `The primary instance is \`${primary(f)}\` now; the other pod holds a replica. The primary can change on a switchover, so it is read from the PRIMARY column every time.`),
   wrong: bi('Под основного экземпляра называет столбец PRIMARY объекта Cluster оператора CloudNativePG в пространстве имён `tenant-vellum-orders`.', 'The PRIMARY column of the CloudNativePG Cluster object in the namespace `tenant-vellum-orders` names the primary instance’s pod.'),
 });
 
@@ -55,7 +55,7 @@ export const traceApp: CozyLab = {
   id: ID,
   title: bi('Путь одного приложения', 'The path of one application'),
   intro: bi(
-    'Вы проходите путь базы Postgres команды «Заказы» от описания вида в ApplicationDefinition до пода основного экземпляра: находите чарт вида, HelmRelease базы и по его меткам приложение, пакет и HelmRelease оператора CloudNativePG и под основного экземпляра.',
+    'Вы проходите путь базы Postgres команды «Заказы» от описания вида в ApplicationDefinition до пода основного экземпляра: находите чарт вида, затем HelmRelease базы, по меткам которого видно приложение, потом пакет оператора CloudNativePG с его HelmRelease и в конце под основного экземпляра.',
     'You walk the path of the Orders team’s Postgres database from the kind’s description in the ApplicationDefinition to the pod of the primary instance: you find the kind’s chart, the database’s HelmRelease and, by its labels, the application, the package and HelmRelease of the CloudNativePG operator, and the primary pod.',
   ),
   identity: 'platform-admin',
@@ -72,8 +72,8 @@ export const traceApp: CozyLab = {
       minutes: '0–7',
       body: [
         bi(
-          'Вы работаете администратором платформы «Веллума». В тенанте `orders` работает база Postgres `orders`, и вы пройдёте её путь в обратную сторону, начиная с того, как платформа описывает сам вид Postgres. Это описание лежит в объекте ApplicationDefinition с именем `postgres`. Его таблица в выводе `kubectl get applicationdefinitions` показывает только имя и возраст, поэтому прочтите объект целиком с ключом `-o yaml` и найдите в разделе `spec.release` две вещи: ссылку `chartRef` на чарт, по которому ставятся заказы, и префикс `prefix`, который получает имя HelmRelease каждого заказа.',
-          'You work as Vellum’s platform administrator. The Postgres database `orders` runs in the tenant `orders`, and you will walk its path backwards, starting with how the platform describes the Postgres kind itself. That description lives in the ApplicationDefinition object named `postgres`. Its table in the output of `kubectl get applicationdefinitions` shows only the name and the age, so read the whole object with `-o yaml` and find two things in the section `spec.release`: the reference `chartRef` to the chart the orders are installed from, and the `prefix` that the HelmRelease of every order gets in its name.',
+          'Вы работаете оператором платформы «Веллума», в этой лабораторной в роли администратора кластера. В тенанте `orders` работает база Postgres `orders`, и вы пройдёте её путь в обратную сторону, начиная с того, как платформа описывает сам вид Postgres. Это описание лежит в объекте ApplicationDefinition с именем `postgres`. Его таблица в выводе `kubectl get applicationdefinitions` показывает только имя и возраст, поэтому прочтите объект целиком с ключом `-o yaml` и найдите в разделе `spec.release` две вещи: ссылку `chartRef` на чарт, по которому ставятся заказы, и префикс `prefix`, с которого начинается имя HelmRelease каждого заказа.',
+          'You work as Vellum’s platform operator, in this lab in the role of the cluster administrator. The Postgres database `orders` runs in the tenant `orders`, and you will walk its path backwards, starting with how the platform describes the Postgres kind itself. That description lives in the ApplicationDefinition object named `postgres`. Its table in the output of `kubectl get applicationdefinitions` shows only the name and the age, so read the whole object with `-o yaml` and find two things in the section `spec.release`: the reference `chartRef` to the chart the orders are installed from, and the `prefix` that the HelmRelease of every order gets in its name.',
         ),
       ],
       goals: [
@@ -110,12 +110,12 @@ export const traceApp: CozyLab = {
     },
     {
       id: 'operator',
-      title: bi('Пакет оператора', 'The operator’s package'),
+      title: bi('Пакет оператора CloudNativePG', 'The CloudNativePG operator’s package'),
       minutes: '15–23',
       body: [
         bi(
-          'Сам кластер базы создаёт не Flux, а оператор CloudNativePG, и его поставила платформа из своего пакета. Выведите пакеты платформы командой `kubectl get packages`, найдите пакет оператора Postgres и впишите его имя в поле ниже. Затем найдите HelmRelease, который из этого пакета создал `cozystack-operator`: он лежит в пространстве имён `cozy-postgres-operator`.',
-          'The database cluster itself is created not by Flux but by the CloudNativePG operator, and the platform installed it from one of its packages. List the platform’s packages with `kubectl get packages`, find the package of the Postgres operator and type its name into the field below. Then find the HelmRelease the `cozystack-operator` created from this package: it lives in the namespace `cozy-postgres-operator`.',
+          'Объект Cluster создаёт чарт базы, а поды экземпляров по этому объекту создаёт оператор CloudNativePG, и этот оператор платформа поставила из своего пакета. Выведите пакеты платформы командой `kubectl get packages`, найдите пакет оператора CloudNativePG и впишите его имя в поле ниже. Затем найдите HelmRelease, который из этого пакета создал оператор пакетов `cozystack-operator`: он лежит в пространстве имён `cozy-postgres-operator`.',
+          'The database’s chart creates the Cluster object, the CloudNativePG operator creates the instance pods from that object, and the platform installed this operator from one of its packages. List the platform’s packages with `kubectl get packages`, find the package of the CloudNativePG operator and type its name into the field below. Then find the HelmRelease the package operator `cozystack-operator` created from this package: it lives in the namespace `cozy-postgres-operator`.',
         ),
         PACKAGE,
       ],
@@ -135,7 +135,7 @@ export const traceApp: CozyLab = {
       minutes: '23–30',
       body: [
         bi(
-          'Последним звеном пути служат поды. Оператор CloudNativePG держит у базы `orders` два экземпляра, и запись принимает только основной. Найдите его под и впишите имя в поле.',
+          'Последним звеном пути служат поды. Оператор CloudNativePG поддерживает у базы `orders` два экземпляра, и запись принимает только основной. Найдите его под и впишите имя в поле.',
           'The last link of the path is the pods. The CloudNativePG operator keeps two instances of the `orders` database, and only the primary accepts writes. Find its pod and type the name into the field.',
         ),
         PRIMARY,
