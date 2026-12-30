@@ -14,12 +14,12 @@ const EVENT = 'cozystack-escalate';
 
 const UI = {
   // The OVN databases belong to the platform's network, run by the platform administrator of course C3 (r03 ЭКС/35).
-  title: bi('Эскалация администратору платформы', 'Escalation to the platform administrator'),
-  label: bi('Запись для администратора', 'The record for the administrator'),
-  send: bi('Передать администратору', 'Hand over to the administrator'),
+  title: bi('Передача администратору платформы', 'Handing over to the platform administrator'),
+  label: bi('Запись для администратора платформы', 'The record for the platform administrator'),
+  send: bi('Передать администратору платформы', 'Hand over to the platform administrator'),
   empty: bi('Напишите запись, прежде чем передавать обращение.', 'Write the record before you hand the ticket over.'),
-  sent: bi('Обращение передано администратору вместе с вашей записью.', 'The ticket is handed over to the administrator with your record.'),
-  short: bi('Запись слишком короткая: администратор должен понять из неё, что случилось и что вы уже проверили.', 'The record is too short: the administrator should learn from it what happened and what you have already checked.'),
+  sent: bi('Обращение передано администратору платформы вместе с вашей записью.', 'The ticket is handed over to the platform administrator with your record.'),
+  short: bi('Запись слишком короткая: администратор платформы должен понять из неё, что случилось и что вы уже проверили.', 'The record is too short: the administrator should learn from it what happened and what you have already checked.'),
 };
 
 const drafts = new Map<string, string>();

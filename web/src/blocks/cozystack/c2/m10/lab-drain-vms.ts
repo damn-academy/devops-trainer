@@ -33,7 +33,7 @@ export const labDrainVms: Lesson = {
   sections: [
     text(
       'why',
-      'Работы на узле назначает администратор платформы, но клиенты узнают о них по своим машинам. Если оператор уводит нагрузку переносом, клиенты не замечают работ, а если обходит вытеснение, их машины перезапускаются без предупреждения. Эта лабораторная учит освобождать узел первым способом и находить, что ему мешает.',
+      'Работы на узле назначает администратор платформы, но клиенты узнают о них по своим машинам. Если оператор платформы уводит нагрузку переносом, клиенты не замечают работ, а если обходит вытеснение, их машины перезапускаются без предупреждения. Эта лабораторная учит освобождать узел первым способом и находить, что ему мешает.',
       'Work on a node is scheduled by the platform administrator, but customers learn about it through their machines. If the operator moves the load away by migration, customers do not notice the work, and if the operator goes around the eviction, their machines restart without warning. This lab teaches freeing a node the first way and finding what stands in its way.',
       'hook',
     ),

@@ -99,7 +99,7 @@ export const m8Final: Lesson = {
   id: `${BLOCK}.m8-final`,
   block: BLOCK,
   title: finalTitle(8),
-  summary: bi('Тест модуля проверяет, как оператор читает занятость узлов по запросам, считает заявку клиента с запасом на один узел и местом под миграцию и выбирает решение, когда места не хватает.', 'The module quiz checks how the operator reads node load by requests, works out a customer’s request with room for one node and for a migration, and picks a decision when room is short.'),
+  summary: bi('Тест модуля проверяет, как оператор платформы читает занятость узлов по запросам, считает заявку клиента с запасом на один узел и местом под миграцию и выбирает решение, когда места не хватает.', 'The module quiz checks how the operator reads node load by requests, works out a customer’s request with room for one node and for a migration, and picks a decision when room is short.'),
   introduces: [],
   uses: ['cozy.node-allocation', 'cozy.n-minus-one', 'cozy.migration-headroom', 'cozy.allocation-ratio', 'cozy.tenant-quota'],
   tier: 'core',

@@ -35,8 +35,8 @@ export const M11_FINAL_QUIZ: QuizItem[] = [
     'cozy.q.c2-m11f-toobig',
     bi(`Клиент пишет, что «дочерний тенант не создаётся, хотя у нас 8\u00a0процессоров». Что ответить, прочитав этот отказ?\n\n\`\`\`\n${TOOBIG}\n\`\`\``, `A customer writes: “the child tenant is not created, though we have 8 CPUs”. What do you answer after reading this refusal?\n\n\`\`\`\n${TOOBIG}\n\`\`\``),
     options(
-      [bi('Свободно 5\u00a0процессоров: 2 отданы другим детям, 1 занят пулом. Уменьшить заказ до 5 или увеличить квоту родителя', '5 CPUs are free: 2 went to other children, 1 is used by the pool. Shrink the order to 5 or raise the parent’s quota'), bi('Сообщение само раскладывает квоту родителя на отданное детям, занятое и остаток, так что ответ берётся прямо из него.', 'The message itself splits the parent’s quota into what is given to children, what is used and the remainder, so the answer comes straight from it.')],
-      [bi('Передать обращение администратору серверов, потому что в кластере не хватает процессоров', 'Hand the ticket to the platform administrator, because the cluster itself lacks free CPUs'), bi('Это отказ квоты тенанта, а не нехватка железа, и разбирает его оператор платформы.', 'This is a tenant quota refusal, not a hardware shortage, and the platform operator works it.')],
+      [bi('Свободно 5\u00a0процессоров: 2 отданы другим дочерним тенантам, 1 занят пулом. Уменьшить заказ до 5 или увеличить квоту родителя', '5 CPUs are free: 2 went to other children, 1 is used by the pool. Shrink the order to 5 or raise the parent’s quota'), bi('Сообщение само раскладывает квоту родителя на отданное дочерним тенантам, занятое и остаток, так что ответ берётся прямо из него.', 'The message itself splits the parent’s quota into what is given to children, what is used and the remainder, so the answer comes straight from it.')],
+      [bi('Передать обращение администратору платформы, потому что в кластере не хватает процессоров', 'Hand the ticket to the platform administrator, because the cluster itself lacks free CPUs'), bi('Это отказ квоты тенанта, а не нехватка железа, и разбирает его оператор платформы.', 'This is a tenant quota refusal, not a hardware shortage, and the platform operator works it.')],
       [bi('Повторить заказ, и квота пересчитается', 'Repeat the order later, once the quota has been recalculated'), bi('Остаток не изменится, пока не изменят заказ или квоты, и повтор получит тот же отказ.', 'The remainder does not change until the order or the quotas change, and a repeat gets the same refusal.')],
     ),
     ['cozy.ticket-triage', 'cozy.quota-pool'],
@@ -60,13 +60,13 @@ export const M11_FINAL_QUIZ: QuizItem[] = [
     kind: 'match',
     prompt: bi('Сопоставьте обращение с тем, кто его закрывает.', 'Match each ticket with who closes it.'),
     pairs: [
-      { id: 'ovn', left: bi('оповещение `OVNMemberNotConnected`', 'the `OVNMemberNotConnected` alert'), right: bi('администратор платформы по эскалации', 'the platform administrator, by escalation') },
-      { id: 'console', left: bi('пользователь клиента не открывает консоль машины', 'a customer’s user cannot open a machine’s console'), right: bi('оператор платформы, группой `use`', 'the platform operator, with the `use` group') },
+      { id: 'ovn', left: bi('оповещение `OVNMemberNotConnected`', 'the `OVNMemberNotConnected` alert'), right: bi('администратор платформы, которому передают сбой сети Kube-OVN', 'the platform administrator, who is handed the Kube-OVN network failure') },
+      { id: 'console', left: bi('пользователь клиента не может открыть консоль машины', 'a customer’s user cannot open a machine’s console'), right: bi('оператор платформы, группой `use`', 'the platform operator, with the `use` group') },
       { id: 'tenant', left: bi('пользователь клиента не может создать тенант', 'a customer’s user cannot create a tenant'), right: bi('оператор платформы с согласия клиента', 'the platform operator with the customer’s consent') },
       // A claim with the class `replicated` that LINSTOR cannot provision is a failure below the platform; a claim without a class waits for a default class, which the operator sets himself (golden 06).
-      { id: 'volume', left: bi('у заявки с классом `replicated` том не создаётся: LINSTOR не находит места в пулах узлов', 'a claim of the class `replicated` gets no volume: LINSTOR finds no room in the nodes’ pools'), right: bi('администратор хранилища по эскалации', 'the storage administrator, by escalation') },
+      { id: 'volume', left: bi('у заявки с классом `replicated` том не создаётся: LINSTOR не находит места в пулах узлов', 'a claim of the class `replicated` gets no volume: LINSTOR finds no room in the nodes’ pools'), right: bi('администратор платформы, которому передают нехватку места в LINSTOR', 'the platform administrator, who is handed the lack of room in LINSTOR') },
     ],
-    explain: bi('Всё, что ниже платформы, уходит эскалацией, а права, квоты, заказы и настройки самой платформы, например класс хранения по умолчанию, оператор чинит сам.', 'Everything below the platform goes out by escalation, while rights, quotas, orders and the platform’s own settings, such as the default storage class, are fixed by the operator.'),
+    explain: bi('Всё, что ниже платформы, передают администратору платформы, а права, квоты, заказы и настройки самой платформы, например класс хранения по умолчанию, оператор платформы чинит сам.', 'Everything below the platform is handed to the platform administrator, while rights, quotas, orders and the platform’s own settings, such as the default storage class, are fixed by the platform operator.'),
     concepts: ['cozy.escalation'],
   },
   {
@@ -88,7 +88,7 @@ export const M11_FINAL_QUIZ: QuizItem[] = [
     prompt: bi('В каких обращениях из десяти платформа не показывает ошибки, и причину ищут по объекту, которого нет?', 'In which of the ten tickets does the platform show no error, so the cause is found by an object that is missing?'),
     options: [
       { id: 'bucket', text: bi('бакет Ready, а ключей нет', 'the bucket is Ready, but there are no keys'), correct: true, why: bi('Бакет Ready, а секрета с ключами нет, и ничто не сообщает об ошибке.', 'The bucket is Ready, the keys secret is missing, and nothing reports an error.') },
-      { id: 'nats', text: bi('NATS пропал из маркетплейса', 'NATS disappeared from the marketplace'), correct: true, why: bi('HelmRelease и поды работают, а вида `nats` нет в API.', 'The HelmRelease and pods run, while the kind `nats` is gone from the API.') },
+      { id: 'nats', text: bi('NATS пропал из каталога', 'NATS disappeared from the catalog'), correct: true, why: bi('HelmRelease и поды работают, а вида `nats` нет в API.', 'The HelmRelease and pods run, while the kind `nats` is gone from the API.') },
       { id: 'cron', text: bi('ночные копии не делаются из-за неверного cron', 'nightly backups are not made because of a wrong cron'), why: bi('Контроллер пишет «could not parse cron» в журнал, то есть ошибка есть, хотя искать её надо в журнале.', 'The controller writes “could not parse cron” to its log, so there is an error, though it has to be looked for in the log.') },
       { id: 'restore', text: bi('восстановление удалённой базы', 'restoring a deleted database'), why: bi('RestoreJob отказывает с сообщением «target Postgres application not found».', 'The RestoreJob refuses with the message “target Postgres application not found”.') },
     ],
@@ -110,7 +110,7 @@ export const m11Final: Lesson = {
   id: `${BLOCK}.m11-final`,
   block: BLOCK,
   title: finalTitle(11),
-  summary: bi('Тест модуля проверяет метод разбора обращений, десять частых обращений и их следы, эскалацию администратору и записи для смены и для клиента.', 'The module quiz checks the method for working tickets, the ten common tickets and their traces, escalation to the administrator and the records for the shift and for the customer.'),
+  summary: bi('Тест модуля проверяет метод разбора обращений, десять частых обращений и их следы, передачу обращений администратору платформы и записи для смены и для клиента.', 'The module quiz checks the method for working tickets, the ten common tickets and their traces, handing tickets to the platform administrator and the records for the shift and for the customer.'),
   introduces: [],
   uses: ['cozy.ticket-triage', 'cozy.escalation', 'cozy.shift-handover', 'cozy.quota-pool', 'cozy.access-level'],
   tier: 'core',
@@ -120,8 +120,8 @@ export const m11Final: Lesson = {
   sections: [
     text(
       'recap',
-      'В этом модуле вы собрали курс в метод. Обращение начинается с вопросов клиенту о приложении, тенанте, времени и тексте ошибки, а платформу читают сверху вниз, от условий приложения и HelmRelease к событиям, квотам и пакетам. Десять частых обращений сводятся к правам, квотам, порядку заказа, версиям и спискам пакетов, а причины ниже платформы уходят администратору эскалацией. Разбор заканчивается записью для следующей смены и коротким ответом клиенту.',
-      'In this module you turned the course into a method. A ticket starts with questions to the customer about the application, the tenant, the time and the error text, and the platform is read from the top down, from the application’s conditions and HelmRelease to the events, quotas and packages. The ten common tickets come down to rights, quotas, the order of ordering, versions and package lists, while causes below the platform go to the administrator as an escalation. An analysis ends with a record for the next shift and a short answer to the customer.',
+      'В этом модуле вы собрали курс в метод. Обращение начинается с вопросов клиенту о приложении, тенанте, времени и тексте ошибки, а платформу читают сверху вниз, от условий приложения и HelmRelease к событиям, квотам и пакетам. Десять частых обращений сводятся к правам, квотам, порядку заказа, версиям и спискам пакетов, а причины ниже платформы передают администратору платформы. Разбор заканчивается записью для следующей смены и коротким ответом клиенту.',
+      'In this module you turned the course into a method. A ticket starts with questions to the customer about the application, the tenant, the time and the error text, and the platform is read from the top down, from the application’s conditions and HelmRelease to the events, quotas and packages. The ten common tickets come down to rights, quotas, the order of ordering, versions and package lists, while causes below the platform go to the platform administrator. An analysis ends with a record for the next shift and a short answer to the customer.',
       'review',
     ),
     moduleQuiz(11, M11_FINAL_QUIZ.map((q) => q.id)),

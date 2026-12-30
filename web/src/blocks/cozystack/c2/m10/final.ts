@@ -45,7 +45,7 @@ spec:
   {
     id: 'cozy.q.c2-m10f-order',
     kind: 'order',
-    prompt: bi('Расставьте по порядку фазы объекта миграции, которые эталонная платформа показала при переносе машины `legacy`.', 'Put in order the phases of the migration object that the reference platform showed while moving the machine `legacy`.'),
+    prompt: bi('Расставьте по порядку фазы объекта миграции, которые платформа Cozystack 1.8.0 показала при переносе машины `legacy`.', 'Put in order the phases of the migration object that Cozystack 1.8.0 showed while moving the machine `legacy`.'),
     steps: [
       { id: 'pending', text: bi('Pending, второй под virt-launcher ещё без узла', 'Pending, the second virt-launcher pod has no node yet') },
       { id: 'scheduling', text: bi('Scheduling, второй под создаётся на узле назначения', 'Scheduling, the second pod is being created on the target node') },
@@ -58,7 +58,7 @@ spec:
   {
     id: 'cozy.q.c2-m10f-match',
     kind: 'match',
-    prompt: bi('Сопоставьте действие оператора с тем, что случится с переносимой машиной клиента.', 'Match each operator action with what happens to a customer’s movable machine.'),
+    prompt: bi('Сопоставьте действие оператора платформы с тем, что случится с переносимой машиной клиента.', 'Match each operator action with what happens to a customer’s movable machine.'),
     pairs: [
       { id: 'drain', left: bi('`kubectl drain` узла', '`kubectl drain` of the node'), right: bi('машина переезжает живой миграцией', 'the machine live-migrates') },
       { id: 'delete', left: bi('удаление пода virt-launcher', 'deleting the virt-launcher pod'), right: bi('машина останавливается и запускается заново', 'the machine stops and starts again') },

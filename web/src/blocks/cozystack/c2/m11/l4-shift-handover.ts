@@ -41,7 +41,7 @@ export const HANDOVER_QUIZ: QuizItem[] = [
       { id: 'others', text: bi('что NATS заодно пропал у трёх других клиентов, и назвать их', 'that NATS also disappeared for three other customers, naming them'), correct: true, why: bi('Сведения о других клиентах в ответ одному клиенту не попадают.', 'Information about other customers does not go into the answer to one customer.') },
       { id: 'internal', text: bi('полный вывод `kubectl` из кластера платформы с системными пространствами имён', 'the full `kubectl` output from the platform cluster with the system namespaces'), correct: true, why: bi('Внутреннее устройство платформы клиенту не нужно, а лишние подробности вызывают лишние вопросы.', 'The customer does not need the platform’s internals, and extra details raise extra questions.') },
       { id: 'cause', text: bi('что приложение NATS временно убрали из каталога платформы, а теперь вернули', 'that the NATS application was temporarily taken out of the platform catalog and has now been returned'), why: bi('Это причина и исправление простыми словами, и их клиенту написать нужно.', 'This is the cause and the fix in plain words, and the customer should get them.') },
-      { id: 'check', text: bi('что его NATS всё это время работал, а теперь снова виден и управляем', 'that its NATS ran all along and is now visible and manageable again'), why: bi('Это ответ на главный вопрос клиента о его данных и приложении.', 'This answers the customer’s main question about its data and application.') },
+      { id: 'check', text: bi('что его NATS всё это время работал, а теперь снова виден, и им снова можно управлять', 'that its NATS ran all along and is now visible and manageable again'), why: bi('Это ответ на главный вопрос клиента о его данных и приложении.', 'This answers the customer’s main question about its data and application.') },
     ],
     concepts: ['cozy.shift-handover'],
   },
@@ -76,7 +76,7 @@ export const shiftHandover: Lesson = {
 - что проверено и что это показало, со строкой сообщения, на которую опирается вывод;
 - что изменено на платформе, на сколько и с чьего согласия, и нужно ли вернуть изменение после работ;
 - что осталось сделать и по какому признаку понять, что обращение можно закрыть;
-- если обращение ушло эскалацией, кому и с какой записью.`,
+- если обращение передали администратору платформы, то с какой записью.`,
       `The [[cozy.shift-handover|record for the shift]] answers the questions that would otherwise be put to its author:
 
 - which ticket, from which customer and since when;
@@ -88,18 +88,18 @@ export const shiftHandover: Lesson = {
     quiz('check-revert', 'cozy.q.c2-hand-revert'),
     text(
       'shift-example',
-      'Например, по обращению о диске машины запись может звучать так: «Nordline, диск `legacy` в `nordline-dev` не загружался с 10:40. Условие DataVolume `Running=False`, причина `ErrExceededQuota`, загрузчику CDI не хватало процессора в квоте тенанта. По решению администратора клиента, владельца пула `nordline`, квота процессора `nordline-dev` увеличена с 2 до 3 в пределах квоты `nordline`. Увеличение оставлено и для машины, которую клиент запустит из этого диска; если машине понадобится больше, размер согласуем с клиентом. Закрыть, когда DataVolume дойдёт до Succeeded». Следующая смена знает из неё и причину, и то, что изменено, и то, когда обращение закрывать.',
+      'Например, по обращению о диске машины запись может выглядеть так: «Nordline, диск `legacy` в `nordline-dev` не загружался с 10:40. Условие DataVolume `Running=False`, причина `ErrExceededQuota`, загрузчику CDI не хватало процессора в квоте тенанта. По решению администратора клиента, владельца пула `nordline`, квота процессора `nordline-dev` увеличена с 2 до 3 в пределах квоты `nordline`. Увеличение оставлено и для машины, которую клиент запустит из этого диска; если машине понадобится больше, размер согласуем с клиентом. Закрыть, когда DataVolume дойдёт до Succeeded». Следующая смена знает из неё и причину, и то, что изменено, и то, когда обращение закрывать.',
       'For example, for the ticket about the machine’s disk the record may read: “Nordline, the disk `legacy` in `nordline-dev` has not been loading since 10:40. DataVolume condition `Running=False`, reason `ErrExceededQuota`: the CDI importer lacked CPU in the tenant’s quota. By the decision of the customer’s administrator, the owner of the pool `nordline`, the CPU quota of `nordline-dev` was raised from 2 to 3 within the quota of `nordline`. The increase is kept for the machine the customer will start from this disk as well; if the machine needs more, the size is agreed with the customer. Close when the DataVolume reaches Succeeded.” From it the next shift knows the cause, what was changed and when to close the ticket.',
     ),
     quiz('check-next', 'cozy.q.c2-hand-next'),
     text(
       'customer',
-      'Клиенту пишут короче и другими словами. Ответ говорит, что случилось, простым языком, что сделано и что клиенту нужно сделать самому, если нужно. В нём нет внутренних имён платформы, которых клиент не видит, нет сведений о других клиентах и нет поиска виноватого среди сотрудников: клиенту важно, что причина найдена и устранена, а не кто ошибся. Обещания давать только те, которые команда может выполнить, и без сроков, которых никто не знает.',
+      'Клиенту пишут короче и другими словами. Ответ говорит, что случилось, простым языком, что сделано и, если требуется, что клиенту сделать самому. В нём нет внутренних имён платформы, которых клиент не видит, нет сведений о других клиентах и нет поиска виноватого среди сотрудников: клиенту важно, что причина найдена и устранена, а не кто ошибся. Обещания давать только те, которые команда может выполнить, и без сроков, которых никто не знает.',
       'The customer gets a shorter answer in different words. It says in plain language what happened, what was done and what the customer has to do itself, if anything. It contains no internal platform names the customer does not see, no information about other customers and no search for someone to blame among the staff, because the customer cares that the cause was found and removed, not who made the mistake. Promises are given only when the team can keep them, and without dates nobody knows.',
     ),
     text(
       'customer-example',
-      'Для обращения о пропавшем NATS такой ответ может быть таким: «Приложение NATS было временно убрано из каталога платформы, и поэтому ваш NATS перестал отображаться в консоли и его нельзя было удалить. Сам NATS всё это время работал, данные не затронуты. Мы вернули приложение в каталог, и ваш NATS снова виден и управляется как обычно». Разбор внутри команды при этом записан подробно, вместе с тем, кто и зачем менял список пакетов, чтобы это не повторилось.',
+      'Для обращения о пропавшем NATS ответ клиенту может выглядеть так: «Приложение NATS было временно убрано из каталога платформы, и поэтому ваш NATS перестал отображаться в консоли и его нельзя было удалить. Сам NATS всё это время работал, данные не затронуты. Мы вернули приложение в каталог, и ваш NATS снова виден и управляется как обычно». Разбор внутри команды при этом записан подробно, вместе с тем, кто и зачем менял список пакетов, чтобы это не повторилось.',
       'For the ticket about the missing NATS such an answer may read: “The NATS application was temporarily taken out of the platform catalog, which is why your NATS stopped showing in the console and could not be deleted. NATS itself ran all along, and the data was not affected. We returned the application to the catalog, and your NATS is visible and managed as usual again.” Inside the team the analysis is recorded in detail, including who changed the package list and why, so that it does not happen again.',
     ),
     quiz('check-customer', 'cozy.q.c2-hand-customer'),

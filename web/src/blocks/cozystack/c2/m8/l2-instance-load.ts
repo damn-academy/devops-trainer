@@ -36,7 +36,7 @@ export const INSTANCE_LOAD_QUIZ: QuizItem[] = [
   {
     id: 'cozy.q.c2-m8-inst-match',
     kind: 'match',
-    prompt: bi('Сопоставьте тип машины с тем, что её под резервирует на узле.', 'Match each machine type with what its pod reserves on a node.'),
+    prompt: bi('Сопоставьте тип экземпляра с тем, сколько резервирует на узле под машины этого типа.', 'Match each instance type with what its pod reserves on a node.'),
     pairs: [
       { id: 'small', left: bi('`u1.small`', '`u1.small`'), right: bi('100m процессора и около 2,3\u00a0ГиБ памяти', '100m of CPU and about 2.3 GiB of memory') },
       { id: 'large', left: bi('`u1.large`', '`u1.large`'), right: bi('200m процессора и чуть больше 8\u00a0ГиБ памяти', '200m of CPU and a little over 8 GiB of memory') },
