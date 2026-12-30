@@ -6,7 +6,7 @@
 // four people their access through Keycloak, adds one image for the
 // warehouse, puts the database on nightly backups and checks a restore into a
 // copy, orders the department's tenant cluster and upgrades it, frees a node
-// for the server administrator and writes the handover note for the next
+// for the platform administrator and writes the handover note for the next
 // shift (C2-DESIGN: the learner orders the cluster and checks one restore,
 // review round 29.12.2026 r05 ПРА-1/2). The parts have no step-by-step
 // commands; their hints name the module where the subject was taught.
@@ -127,18 +127,18 @@ export const NOTE_POINTS: { label: Bi; test: (v: string) => boolean }[] = [
 export const NOTE_KEY = 'c2-capstone-handover';
 export const NOTE_SPEC: FieldSpec = {
   accept: (v) => NOTE_POINTS.every((p) => p.test(v)),
-  right: bi('Записка называет всё, что нужно следующей смене.', 'The note names everything the next shift needs.'),
+  right: bi('Запись называет всё, что нужно следующей смене.', 'The note names everything the next shift needs.'),
   wrong: (v) => {
     const missing = NOTE_POINTS.filter((p) => !p.test(v)).map((p) => p.label);
-    return bi(`В записке не сказано: ${missing.map((m) => m.ru).join('; ')}.`, `The note does not say: ${missing.map((m) => m.en).join('; ')}.`);
+    return bi(`В записи не сказано: ${missing.map((m) => m.ru).join('; ')}.`, `The note does not say: ${missing.map((m) => m.en).join('; ')}.`);
   },
 };
 
 const UI = {
-  check: bi('Проверить записку', 'Check the note'),
-  empty: bi('Напишите записку и нажмите «Проверить записку».', 'Write the note and press “Check the note”.'),
-  right: bi('Принято.', 'Accepted.'),
-  wrong: bi('Не всё.', 'Not everything.'),
+  check: bi('Проверить запись', 'Check the note'),
+  empty: bi('Напишите запись для следующей смены и нажмите «Проверить запись».', 'Write the note and press “Check the note”.'),
+  right: bi('Запись принята: в ней названо всё, что нужно следующей смене.', 'The note is accepted: it names everything the next shift needs.'),
+  wrong: bi('В записи названо не всё, что нужно следующей смене.', 'The note does not name everything the next shift needs.'),
 };
 
 /** A handover note in a part's text: a free text checked by key points, with the answer field's `submit` and `filled` (field.ts). */
@@ -164,19 +164,19 @@ export function noteField(key: string, question: Bi, spec: FieldSpec): WorkshopW
   };
 }
 
-const NOTE = noteField(NOTE_KEY, bi('Записка следующей смене', 'The note for the next shift'), NOTE_SPEC);
+const NOTE = noteField(NOTE_KEY, bi('Запись для следующей смены', 'The note for the next shift'), NOTE_SPEC);
 
 const wrongChild = (f: CozyStepFacts) => {
   const flat = ['warehouse', 'routing'].find((n) => tenantOf(f.c, `${VELLUM}-${n}`));
-  return flat ? bi(`Тенант \`${flat}\` создан в \`${VELLUM}\` и стал ребёнком \`vellum\`, а не \`logistics\`: родителя задаёт пространство имён заказа.`, `The tenant \`${flat}\` was created in \`${VELLUM}\` and became a child of \`vellum\` rather than of \`logistics\`: the namespace of the order sets the parent.`) : undefined;
+  return flat ? bi(`Тенант \`${flat}\` создан в \`${VELLUM}\` и стал дочерним тенантом \`vellum\`, а не \`logistics\`: родителя задаёт пространство имён заказа.`, `The tenant \`${flat}\` was created in \`${VELLUM}\` and became a child of \`vellum\` rather than of \`logistics\`: the namespace of the order sets the parent.`) : undefined;
 };
 
 export const capstoneLab: CozyLab = {
   id: ID,
   title: bi('Итоговый проект «Новое подразделение»', 'Capstone: a new department'),
   intro: bi(
-    'В «Веллум» переходит подразделение «Логистика». Платформенная команда уже завела ему тенант `logistics`, а подразделение принесло свою базу и машину. За смену вы строите его дерево, раздаёте доступ, добавляете образ для склада, ставите базу на ночное копирование и проверяете восстановление, заказываете кластер подразделения и обновляете его, освобождаете узел для администратора серверов и пишете записку следующей смене.',
-    'The Logistics department is moving to Vellum. The platform team has already set up the tenant `logistics` for it, and the department brought its database and a machine. In one shift you build its tree, hand out access, add an image for the warehouse, put the database on nightly backups and check a restore, order the department’s cluster and upgrade it, free a node for the server administrator and write the note for the next shift.',
+    'В «Веллум» переходит подразделение «Логистика». Платформенная команда уже завела ему тенант `logistics`, а подразделение принесло свою базу и машину. За смену вы строите его дерево, раздаёте доступ, добавляете образ для склада, ставите базу на ночное копирование и проверяете восстановление, заказываете кластер подразделения и обновляете его, освобождаете узел для администратора платформы и пишете запись для следующей смены.',
+    'The Logistics department is moving to Vellum. The platform team has already set up the tenant `logistics` for it, and the department brought its database and a machine. In one shift you build its tree, hand out access, add an image for the warehouse, put the database on nightly backups and check a restore, order the department’s cluster and upgrade it, free a node for the platform administrator and write the note for the next shift.',
   ),
   identity: 'platform-admin',
   panel: 'terminal',
@@ -214,7 +214,7 @@ export const capstoneLab: CozyLab = {
       minutes: '0–20',
       body: [
         bi(
-          'Внутри «Логистики» работают две команды. Складу нужен свой тенант `warehouse` на 4\u00a0процессора, 8\u00a0ГиБ памяти и 40\u00a0ГиБ хранилища. Подрядчику, который пишет для подразделения расчёт маршрутов, нужен тенант `routing` на 2\u00a0процессора, 4\u00a0ГиБ памяти, 20\u00a0ГиБ хранилища и не больше 10\u00a0подов. Оба тенанта — дети `logistics`, и их квоты берутся из пула подразделения.',
+          'Внутри «Логистики» работают две команды. Складу нужен свой тенант `warehouse` на 4\u00a0процессора, 8\u00a0ГиБ памяти и 40\u00a0ГиБ хранилища. Подрядчику, который пишет для подразделения расчёт маршрутов, нужен тенант `routing` на 2\u00a0процессора, 4\u00a0ГиБ памяти, 20\u00a0ГиБ хранилища и не больше 10\u00a0подов. Оба тенанта будут дочерними тенантами `logistics`, и их квоты берутся из пула подразделения.',
           'Two teams work inside Logistics. The warehouse needs a tenant of its own, `warehouse`, with 4 CPUs, 8\u00a0GiB of memory and 40\u00a0GiB of storage. The contractor who writes route planning for the department needs the tenant `routing` with 2 CPUs, 4\u00a0GiB of memory, 20\u00a0GiB of storage and no more than 10 pods. Both tenants are children of `logistics`, and their quotas come out of the department’s pool.',
         ),
       ],
@@ -232,7 +232,7 @@ export const capstoneLab: CozyLab = {
       minutes: '20–40',
       body: [
         bi(
-          'Отдел кадров завёл в Keycloak четырёх человек без групп. Ирина (`irina`) руководит «Логистикой» и администрирует всё подразделение. Марк (`mark`) администрирует только склад. Лео (`leo`) работает с приложениями подразделения, но не администрирует их. Кемаль (`kemal`) из компании-подрядчика администрирует только `routing` и не должен видеть остальное подразделение. Положите каждого ровно в одну группу и проверьте права каждого вопросом к API-серверу в тенантах подразделения.',
+          'Отдел кадров завёл в Keycloak четырёх человек без групп. Ирина (`irina`) руководит «Логистикой» и администрирует всё подразделение. Марк (`mark`) администрирует только склад. Лео (`leo`) работает с приложениями подразделения, но не администрирует их. Кемаль (`kemal`) из компании-подрядчика администрирует только `routing` и не должен видеть остальное подразделение. Добавьте каждого ровно в одну группу и проверьте права каждого вопросом к API-серверу в тенантах подразделения.',
           'HR has set up four people in Keycloak without groups. Irina (`irina`) leads Logistics and administers the whole department. Mark (`mark`) administers the warehouse only. Leo (`leo`) works with the department’s applications but does not administer them. Kemal (`kemal`) from the contractor company administers `routing` only and must not see the rest of the department. Put each of them into exactly one group and check each person’s rights by asking the API server in the department’s tenants.',
         ),
       ],
@@ -295,7 +295,7 @@ export const capstoneLab: CozyLab = {
         {
           id: 'restored',
           text: bi('Первая копия восстановлена в `ledger-check`, и в ней три записи, а `ledger` не тронута', 'The first backup is restored into `ledger-check` with its three rows, and `ledger` is untouched'),
-          hint: bi('Восстановление в копию разбиралось в модуле 6: сначала заказывают пустую базу, а потом называют её целью восстановления.', 'A restore into a copy was covered in module 6: the empty database is ordered first and then named as the restore’s target.'),
+          hint: bi('Восстановление в отдельную базу разбиралось в модуле 6: сначала заказывают пустую базу, а потом называют её целью восстановления.', 'A restore into a separate database was covered in module 6: the empty database is ordered first and then named as the restore’s target.'),
           why: (f) => (overLedger(f.c) ? bi('Восстановление направлено в саму `ledger`: стратегия удаляет кластер цели и восстанавливает его из копии, а просили проверить копию рядом с рабочей базой.', 'The restore targets `ledger` itself: the strategy deletes the target’s cluster and recovers it from the backup, while the task was to check the backup next to the live database.') : undefined),
           check: (f) => restoreChecked(f.c),
         },
@@ -326,12 +326,12 @@ export const capstoneLab: CozyLab = {
     },
     {
       id: 'drain',
-      title: bi('Узел для администратора серверов', 'A node for the server administrator'),
+      title: bi('Узел для администратора платформы', 'A node for the platform administrator'),
       minutes: '125–140',
       body: [
         bi(
-          'Администратор серверов закрывает `srv2` на замену диска и сам переносит с него поды платформы и баз данных по своему плану. На узле работает машина `scanner` подразделения, и её работа не должна прерываться. Закройте узел для новых подов и перенесите с него машину, а когда администратор сообщит, что закончил, верните узел в работу.',
-          'The server administrator is closing `srv2` to replace a disk and moves the platform’s and the databases’ pods off it himself, by his own plan. The department’s machine `scanner` runs on the node, and its work must not be interrupted. Close the node to new pods and move the machine off it, and when the administrator reports that he is done, put the node back into service.',
+          'Администратор платформы закрывает `srv2` на замену диска и сам переносит с него поды платформы и баз данных по своему плану. На узле работает машина `scanner` подразделения, и её работа не должна прерываться. Закройте узел для новых подов и перенесите с него машину, а когда администратор платформы сообщит, что закончил, верните узел в работу.',
+          'The platform administrator is closing `srv2` to replace a disk and moves the platform’s and the databases’ pods off it himself, by his own plan. The department’s machine `scanner` runs on the node, and its work must not be interrupted. Close the node to new pods and move the machine off it, and when the administrator reports that he is done, put the node back into service.',
         ),
       ],
       goals: [
@@ -351,19 +351,19 @@ export const capstoneLab: CozyLab = {
     },
     {
       id: 'handover',
-      title: bi('Записка следующей смене', 'The note for the next shift'),
+      title: bi('Запись для следующей смены', 'The note for the next shift'),
       minutes: '140–150',
       body: [
         bi(
-          'Смена кончается, и следующей смене нужно знать, что вы сделали для «Логистики». Напишите записку так, чтобы коллега, который не видел вашей работы, понял, какие тенанты появились и с какими квотами, кто какой доступ получил, когда и в каком классе копируется база, на какой версии кластер и что стало с узлом.',
+          'Смена кончается, и следующей смене нужно знать, что вы сделали для «Логистики». Напишите запись так, чтобы коллега, который не видел вашей работы, понял, какие тенанты появились и с какими квотами, кто какой доступ получил, когда и в каком классе копируется база, на какой версии кластер и что стало с узлом.',
           'The shift is ending, and the next shift needs to know what you did for Logistics. Write the note so that a colleague who did not see your work understands which tenants appeared and with which quotas, who got which access, when and in which class the database is backed up, which version the cluster runs and what happened to the node.',
         ),
         NOTE,
       ],
       goals: [{
         id: 'note',
-        text: bi('Записка называет всё, что нужно следующей смене', 'The note names everything the next shift needs'),
-        hint: bi('Записка проверяется по ключевым пунктам: тенанты и их квоты, люди, расписание и класс копий, версия кластера и узел.', 'The note is checked by key points: the tenants and their quotas, the people, the backup schedule and class, the cluster version and the node.'),
+        text: bi('Запись называет всё, что нужно следующей смене', 'The note names everything the next shift needs'),
+        hint: bi('Запись проверяется по ключевым пунктам: тенанты и их квоты, люди, расписание и класс копий, версия кластера и узел.', 'The note is checked by key points: the tenants and their quotas, the people, the backup schedule and class, the cluster version and the node.'),
         check: () => filled(NOTE_KEY),
       }],
     },

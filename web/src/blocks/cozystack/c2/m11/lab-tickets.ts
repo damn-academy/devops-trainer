@@ -38,7 +38,7 @@ export const labTickets: Lesson = {
     ),
     text(
       'what',
-      'На платформе работает дерево «Веллума» с клиентом Nordline и командами компании. Обращения появляются в очереди обращений по одному, и следующее приходит, когда закрыто предыдущее. Для каждого найдите причину по методу разбора, приведите платформу в нужное состояние и не делайте того, на что у вас нет согласия клиента; квоту увеличивают только решением владельца пула. Цель обращения засчитывается, когда платформа пришла в нужное состояние, а набранные команды показывают, что вы прочитали причину. Последним в очереди придёт сообщение мониторинга, и его правильное решение — не починка, а эскалация администратору с записью того, что вы проверили.',
+      'На платформе работает дерево «Веллума» с клиентом Nordline и командами компании. Обращения появляются в очереди обращений по одному, и следующее приходит, когда закрыто предыдущее. Для каждого найдите причину по методу разбора, приведите платформу в нужное состояние и не делайте того, на что у вас нет согласия клиента; квоту увеличивают только решением владельца пула. Цель обращения засчитывается, когда платформа пришла в нужное состояние, а набранные команды показывают, что вы прочитали причину. Последним в очереди придёт сообщение мониторинга, и его правильное решение — не починка, а передача администратору платформы с записью того, что вы проверили.',
       'The platform runs the Vellum tree with the customer Nordline and the company’s teams. Tickets appear one at a time in the ticket queue, and the next one comes when the previous one is closed. For each, find the cause by the analysis method, bring the platform to the right state and do nothing you lack the customer’s consent for; a quota is raised only by the decision of the pool’s owner. A ticket’s goal counts when the platform has reached the right state and the commands you typed show that you read the cause. The last item in the queue is a monitoring message, and the right answer to it is not a repair but an escalation to the administrator with a record of what you checked.',
     ),
     lab('c2.tickets'),
@@ -51,7 +51,7 @@ export const labTickets: Lesson = {
       ),
       text(
         'saw-next',
-        'Оповещение о сети OVN засчитывалось только эскалацией. Попытка починить базы OVN силами оператора не закрывала его, потому что пакет Kube-OVN сопровождает администратор платформы, а от оператора ему нужна запись проверенного, где назван узел за адресом из оповещения.',
+        'Оповещение о сети OVN засчитывалось только передачей администратору платформы. Попытка починить базы OVN силами оператора платформы не закрывала его, потому что пакет Kube-OVN сопровождает администратор платформы, а от оператора платформы ему нужна запись проверенного, где назван узел за адресом из оповещения.',
         'The OVN network alert counted only as an escalation. An attempt to repair the OVN databases as the operator did not close it, because the platform administrator runs the Kube-OVN package and needs from the operator a record of what was checked, naming the node behind the address in the alert.',
         'review',
       ),
