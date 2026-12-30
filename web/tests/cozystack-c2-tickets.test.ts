@@ -447,3 +447,17 @@ describe('the platform can install what the beyond tickets render', () => {
     expect(kinds).toContain('ClusterIssuer/Cluster');
   });
 });
+
+describe('the ticket queue gives nothing away (review round 29.12.2026)', () => {
+  it('does not name what it prepares in a lab with a queue (СХЕ-6/4)', async () => {
+    const src = (await import('node:fs')).readFileSync('src/engine/cozystack-kw/stage.ts', 'utf8');
+    // The preparation line of a queue lab and the toast of the queue carry no detail of the next fault.
+    expect(src).toMatch(/status\(quiet \? t\(L\.preparing\)/);
+    expect(src).toMatch(/new TicketQueue\([^\n]*\(\) => \{ toast\.textContent = t\(L\.nextTicket\); \}/);
+  });
+  it('says «the ticket queue», not «on the left», and shows a sample with the story’s names (СХЕ-8/1)', () => {
+    expect(`${ticketsLab.intro.ru} ${ticketsLab.intro.en}`).not.toMatch(/слева|on the left/);
+    expect(ticketsLab.sample!.output).toContain('tenant-vellum-nordline');
+    expect(ticketsLab.sample!.output).not.toMatch(/c2rec|acme/);
+  });
+});

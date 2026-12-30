@@ -8,7 +8,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { M7_CONCEPTS, M7_LESSONS, M7_MODULE, M7_QUIZ } from '../src/blocks/cozystack/c2/m7';
 import { C2_SIM_LABS } from '../src/blocks/cozystack/c2/sim';
-import { ALERT_STORM, STORM_PARTS, actionsRight, backgroundSet, emptyStorm, groupsRight, journalMissing, placesRight, type StormFacts, type StormState } from '../src/blocks/cozystack/c2/sim/alert-storm';
+import { ALERT_STORM, STORM_PARTS, actionsRight, alertStatus, alertsRu, sentences, streamEvents, backgroundSet, emptyStorm, groupsRight, journalMissing, placesRight, type StormFacts, type StormState } from '../src/blocks/cozystack/c2/sim/alert-storm';
 import { BACKGROUND, CAUSE_PLACE, MUST_BE_BACKGROUND, NODES, RULES, STORM, render } from '../src/blocks/cozystack/c2/sim/alert-storm-data';
 import { lintRuStyle } from '../scripts/lint-ru-style.mjs';
 import { checkCourseModule } from './cozystack-c1-shape';
@@ -139,6 +139,50 @@ describe('the alert storm model', () => {
     t.place['2'] = 'hr:cozy-system/cozystack-api';
     expect(placesRight(t)).toBe(false);
     expect(goal('where').why!(facts(t))).toBeTruthy();
+  });
+
+  it('judges the journal by its content, not by keywords (СХЕ-6/2)', () => {
+    expect(journalMissing('srv3 keycloak pilot admin ' + 'x'.repeat(120)).length).toBeGreaterThan(0);
+    expect(journalMissing('srv3 03:09 keycloak pilot-dev admin. srv3 03:09 keycloak pilot-dev admin. srv3 03:09 keycloak pilot-dev admin.').length).toBeGreaterThan(0);
+    expect(sentences('Один два три четыре пять. Шесть.')).toHaveLength(1);
+    // Without the time the node’s trouble began, the entry is not complete.
+    expect(journalMissing(solved().journal.replace('03:09', 'ночью')).map((m) => m.ru).join(' ')).toMatch(/время/);
+  });
+
+  it('declines Russian numbers of alerts (КОР-1/1)', () => {
+    expect([1, 2, 5, 21, 11, 22].map(alertsRu)).toEqual(['1 оповещение', '2 оповещения', '5 оповещений', '21 оповещение', '11 оповещений', '22 оповещения']);
+  });
+
+  describe('the alert stream answers the actions (СХЕ-2/3)', () => {
+    const at = (s: StormState, minute: number) => ({ ...s, minute });
+    it('puts out the node’s alerts once the node is handed over and the administrator has had time', () => {
+      const s = solved();
+      s.handled = { node: 0, package: 0, namespace: 0 };
+      s.closedAt = Object.fromEntries(STORM.filter((a) => s.action[a.id] === 'consequence').map((a) => [a.id, 0]));
+      expect(STORM.filter((a) => a.cause === 'node').every((a) => alertStatus(at(s, 0), a).st !== 'resolved')).toBe(true);
+      expect(STORM.every((a) => alertStatus(at(s, 15), a).st === 'resolved')).toBe(true);
+      expect(streamEvents(at(s, 15)).map((e) => e.text.ru).join(' ')).toMatch(/вернул `srv3` в сеть/);
+    });
+    it('brings closed consequences back while their cause is not removed', () => {
+      const s = solved();
+      for (const a of STORM) if (a.cause === 'node') s.action[a.id] = 'consequence';
+      s.handled = { package: 0, namespace: 0 };
+      s.closedAt = Object.fromEntries(STORM.filter((a) => s.action[a.id] === 'consequence').map((a) => [a.id, 0]));
+      const node = STORM.filter((a) => a.cause === 'node');
+      expect(node.every((a) => alertStatus(at(s, 2), a).st === 'closed')).toBe(true);
+      expect(node.every((a) => alertStatus(at(s, 10), a).st === 'reopened')).toBe(true);
+      expect(streamEvents(at(s, 10)).some((e) => e.bad && /пришли снова/.test(e.text.ru))).toBe(true);
+    });
+    it('teaches to find why the controller keeps the finalizer, not to remove it as routine (ЭКС/5)', () => {
+      const s = solved();
+      s.handled = { namespace: 0 };
+      const text = streamEvents(at(s, 5)).map((e) => e.text.ru).join(' ');
+      expect(text).toMatch(/контроллер, который должен его снять/);
+      expect(text).not.toMatch(/сняли финализатор|снимаете финализатор/);
+      const t = solved();
+      t.action.a17 = 'consequence';
+      expect(STORM_PARTS.flatMap((p) => p.goals).find((g) => g.id === 'actions')!.why!(facts(t))!.ru).toMatch(/только убедившись, что внешний ресурс уже удалён/);
+    });
   });
 
   it('asks the journal for the causes and the escalation', () => {

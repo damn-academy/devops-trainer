@@ -37,14 +37,19 @@ export const CPU_RATIO = 10;
 export const NODE = { cpu: 32, memory: 120 };
 export const NODE_NAMES = ['srv1', 'srv2', 'srv3', 'srv4', 'srv5', 'srv6'];
 
-export interface Pod { tenant: string; name: string; memory: number; cpuLimit: number; cpuRequest: number; node: string }
+export interface Pod { tenant: string; name: string; memory: number; cpuLimit: number; cpuRequest: number; node: string; /** A DaemonSet pod: it does not move off a freed node, it leaves with it. */ daemon?: boolean }
 
 const vm = (tenant: string, name: string, vcpu: number, node: string): Pod => ({ tenant, name, memory: vcpu * 4, cpuLimit: vcpu, cpuRequest: vcpu / CPU_RATIO, node });
-const sys = (node: string): Pod => ({ tenant: 'tenant-root', name: `platform-${node}`, memory: 18, cpuLimit: 6, cpuRequest: 3, node });
+// The platform's share of a node is two pods: the DaemonSets (node-exporter, Cilium, Kube-OVN, the LINSTOR satellite),
+// which leave with a freed node, and the platform's other pods, which move (review round 29.12.2026, СХЕ-1/3).
+const sys = (node: string): Pod[] => [
+  { tenant: 'tenant-root', name: `ds-${node}`, memory: 10, cpuLimit: 3, cpuRequest: 1.5, node, daemon: true },
+  { tenant: 'tenant-root', name: `platform-${node}`, memory: 8, cpuLimit: 3, cpuRequest: 1.5, node },
+];
 
 /** The pods of the model: the platform's share on each node, the machines and clusters of the tenants. */
 export const PODS: Pod[] = [
-  ...NODE_NAMES.map(sys),
+  ...NODE_NAMES.flatMap(sys),
   // Team «Заказы»: six u1.xlarge machines.
   vm('tenant-vellum-orders', 'orders-1', 4, 'srv1'), vm('tenant-vellum-orders', 'orders-2', 4, 'srv1'), vm('tenant-vellum-orders', 'orders-3', 4, 'srv3'),
   vm('tenant-vellum-orders', 'orders-4', 4, 'srv4'), vm('tenant-vellum-orders', 'orders-5', 4, 'srv5'), vm('tenant-vellum-orders', 'orders-6', 4, 'srv6'),
@@ -92,6 +97,8 @@ export interface CapState {
   move: string;
   /** The node the model frees, to see where its pods go. */
   drain: string;
+  /** The new customer's machines are put on the nodes (as many as its quota runs). */
+  altair?: boolean;
 }
 
 export type CapFacts = GoalFacts & { s: CapState };
@@ -152,21 +159,81 @@ export function smallerRight(s: CapState): boolean {
   return q !== null && q.machines >= 1 && q.memory < REQUEST.quotaMemory;
 }
 
-export const decisionRight = (s: CapState) => s.decision !== '' && (s.decision !== 'move' || !!s.move) && (s.decision !== 'smaller' || smallerRight(s)) && headroomRight(s) && after(s).fits;
-
-/** Where the pods of a freed node go, by first fit from the largest pod. */
-export function drainPlan(node: string, extraNodes = 0, gone = ''): { placed: [Pod, string][]; stuck: Pod[] } {
-  const names = [...NODE_NAMES, ...Array.from({ length: extraNodes }, (_, i) => `new${i + 1}`)];
-  const pods = PODS.filter((p) => p.tenant !== gone);
-  const free = new Map(names.filter((n) => n !== node).map((n) => [n, NODE.memory - sum(pods.filter((p) => p.node === n), 'memory')]));
-  const placed: [Pod, string][] = [];
-  const stuck: Pod[] = [];
-  for (const p of pods.filter((x) => x.node === node).sort((a, b) => b.memory - a.memory)) {
-    const target = [...free].find(([, f]) => f >= p.memory);
-    if (target) { placed.push([p, target[0]]); free.set(target[0], target[1] - p.memory); } else stuck.push(p);
-  }
-  return { placed, stuck };
+/** The machines of the new customer the model puts on the nodes: what its quota runs with room for one migration. */
+export function altairMachines(s: CapState): number {
+  if (s.decision === 'smaller') return smallQuota(s)?.machines ?? 0;
+  const c = num(s.quotaCpu), m = num(s.quotaMemory);
+  return c !== null && m !== null && c > 0 && m > 0 ? machinesFor(c, m) : REQUEST.machines;
 }
+const altairPods = (n: number): Pod[] => Array.from({ length: n }, (_, i) => ({ tenant: REQUEST.tenant, name: `altair-${i + 1}`, memory: REQUEST.memory, cpuLimit: REQUEST.vcpu, cpuRequest: REQUEST.vcpu / CPU_RATIO, node: '' }));
+
+export interface Layout {
+  /** Node → the pods standing on it before the drain (the cluster's own and the customer's). */
+  on: Map<string, Pod[]>;
+  /** The pods of the freed node and where they went. */
+  placed: [Pod, string][];
+  /** DaemonSet pods that left with the freed node. */
+  gone: Pod[];
+  /** Pods that found no node: the customer's machines that did not fit, and pods of the freed node. */
+  stuck: Pod[];
+}
+
+/**
+ * The model's placement: the customer's machines go first (they run before the
+ * maintenance), then the pods of the freed node move, the largest first, and
+ * each pod goes to the fullest node that still has room for it (modelled; the
+ * scheduler scores nodes its own way). DaemonSet pods do not move.
+ */
+export function layout(opts: { drain?: string; extraNodes?: number; gone?: string; altair?: number }): Layout {
+  const names = [...NODE_NAMES, ...Array.from({ length: opts.extraNodes ?? 0 }, (_, i) => `new${i + 1}`)];
+  const pods = PODS.filter((p) => p.tenant !== opts.gone);
+  const on = new Map(names.map((n) => [n, pods.filter((p) => p.node === n)]));
+  const free = new Map(names.map((n) => [n, NODE.memory - sum(on.get(n)!, 'memory')]));
+  const fit = (p: Pod) => {
+    const target = [...free].sort((a, b) => a[1] - b[1]).find(([, f]) => f >= p.memory);
+    if (target) free.set(target[0], target[1] - p.memory);
+    return target?.[0];
+  };
+  const stuck: Pod[] = [];
+  for (const p of altairPods(opts.altair ?? 0)) {
+    const n = fit(p);
+    if (n) on.get(n)!.push({ ...p, node: n }); else stuck.push(p);
+  }
+  const placed: [Pod, string][] = [];
+  const gone: Pod[] = [];
+  if (opts.drain) {
+    free.delete(opts.drain);
+    for (const p of [...on.get(opts.drain)!].sort((a, b) => b.memory - a.memory)) {
+      if (p.daemon) { gone.push(p); continue; }
+      const n = fit(p);
+      if (n) placed.push([p, n]); else stuck.push(p);
+    }
+  }
+  return { on, placed, gone, stuck };
+}
+
+/** Where the pods of a freed node go, before the order. */
+export function drainPlan(node: string, extraNodes = 0, gone = ''): { placed: [Pod, string][]; stuck: Pod[]; gone: Pod[] } {
+  const l = layout({ drain: node, extraNodes, gone });
+  return { placed: l.placed, stuck: l.stuck, gone: l.gone };
+}
+
+const layoutOf = (s: CapState, drain: string, altair = altairMachines(s)) => layout({ drain, extraNodes: s.decision === 'nodes' ? Math.max(0, Math.floor(s.nodes)) : 0, gone: s.decision === 'move' ? s.move : '', altair });
+
+/**
+ * The first node whose maintenance leaves a pod without room once the customer's
+ * machines run: the sums of the decision can fit while a 16 GiB machine finds
+ * no node with 16 GiB free in one piece.
+ */
+export function placementShort(s: CapState): { node: string; stuck: Pod[] } | null {
+  for (const n of NODE_NAMES) {
+    const l = layoutOf(s, n);
+    if (l.stuck.length) return { node: n, stuck: l.stuck };
+  }
+  return null;
+}
+
+export const decisionRight = (s: CapState) => s.decision !== '' && (s.decision !== 'move' || !!s.move) && (s.decision !== 'smaller' || smallerRight(s)) && headroomRight(s) && after(s).fits && !placementShort(s);
 
 const choiceWhy = (s: CapState): Bi | undefined => {
   if (!s.decision) return undefined;
@@ -181,6 +248,12 @@ const choiceWhy = (s: CapState): Bi | undefined => {
     if (!a.fits) return bi(`При освобождённом узле свободно ${FREE_N1}\u00a0ГиБ, а квота ${a.quota}\u00a0ГиБ больше. Уменьшите квоту ещё.`, `With one node freed ${FREE_N1} GiB are free, and the quota of ${a.quota} GiB is more. Reduce the quota further.`);
   }
   if (!a.fits) return bi(`После решения занято ${a.used}\u00a0ГиБ и квота клиента ${a.quota}\u00a0ГиБ, вместе ${a.used + a.quota}\u00a0ГиБ, а при освобождённом узле остаётся ${a.n1}\u00a0ГиБ: не хватает ${a.used + a.quota - a.n1}\u00a0ГиБ.`, `After the decision ${a.used} GiB are taken and the customer’s quota is ${a.quota} GiB, together ${a.used + a.quota} GiB, while with one node freed ${a.n1} GiB remain: ${a.used + a.quota - a.n1} GiB short.`);
+  const short = placementShort(s);
+  if (short) {
+    const names = short.stuck.map((p) => `${p.name} (${p.memory}\u00a0ГиБ)`).join(', ');
+    const namesEn = short.stuck.map((p) => `${p.name} (${p.memory} GiB)`).join(', ');
+    return bi(`По сумме памяти места хватает с запасом ${a.n1 - a.used - a.quota}\u00a0ГиБ, но при освобождении узла ${short.node} не находят узла ${names}: свободная память разбита по узлам кусками меньше этих подов. Включите «Машины «Альтаира» на узлах», освободите ${short.node} и посмотрите сами, затем возьмите решение с бо́льшим запасом.`, `By the sum of memory there is room with ${a.n1 - a.used - a.quota} GiB to spare, but when ${short.node} is freed, ${namesEn} find no node: the free memory is split over the nodes in pieces smaller than these pods. Turn on «Altair’s machines on the nodes», free ${short.node} and see for yourself, then take a decision with more room.`);
+  }
   return undefined;
 };
 
@@ -210,7 +283,7 @@ export const CAPACITY_PARTS: WorkshopPart<CapFacts>[] = [
       {
         id: 'free',
         text: bi('Свободная память посчитана сейчас и с освобождённым узлом', 'Free memory is worked out now and with one node freed'),
-        hint: bi('Сложите запросы памяти всех подов из таблицы узлов и вычтите из памяти шести узлов. Если один узел освобождают, его поды переезжают на остальные пять, поэтому из ёмкости уходит целый узел, а занятое остаётся прежним.', 'Add up the memory requests of all pods from the nodes table and subtract them from the memory of six nodes. When one node is freed, its pods move to the other five, so a whole node leaves the capacity while the used memory stays the same.'),
+        hint: bi('Сложите запросы памяти всех подов из таблицы узлов и вычтите из памяти шести узлов. Если один узел освобождают, его поды переезжают на остальные пять, поэтому из ёмкости уходит целый узел. Поды DaemonSet уходят вместе с узлом, но их немного, и расчёт с запасом считает занятое прежним.', 'Add up the memory requests of all pods from the nodes table and subtract them from the memory of six nodes. When one node is freed, its pods move to the other five, so a whole node leaves the capacity. DaemonSet pods leave with the node, but they are few, and a count with room to spare keeps the used memory as it was.'),
         check: (f) => freeRight(f.s),
         why: (f) => (near(f.s.freeN1, FREE_NOW) ? bi('Во втором поле стоит свободная память при всех шести узлах. При освобождённом узле из ёмкости уходит 120\u00a0ГиБ, а поды остаются.', 'The second field holds the free memory with all six nodes. With one node freed, 120 GiB leave the capacity while the pods stay.') : f.s.freeNow.trim() && !near(f.s.freeNow, FREE_NOW) ? bi('Свободная память сейчас посчитана неверно: проверьте сумму запросов по узлам.', 'The free memory now is wrong: check the sum of requests over the nodes.') : undefined),
       },
@@ -256,15 +329,15 @@ export const CAPACITY_PARTS: WorkshopPart<CapFacts>[] = [
     minutes: '15',
     body: [
       bi(
-        'Выберите решение и задайте его в модели: уменьшить квоту тенанта клиента, добавить узлы или перевести один из тенантов на другую площадку «Веллума». Когда вы уменьшаете квоту, модель показывает, сколько машин клиента в неё поместится вместе с местом под миграцию одной из них. Модель пересчитывает ёмкость, а переключатель «Освободить узел» показывает, куда переедут поды выбранного узла.',
-        'Pick a decision and set it in the model: reduce the quota of the customer’s tenant, add nodes or move one of the tenants to another Vellum site. When you reduce the quota, the model shows how many of the customer’s machines it holds together with room for the migration of one of them. The model recounts the capacity, and the «Free a node» switch shows where the pods of the chosen node would go.',
+        'Выберите решение и задайте его в модели: уменьшить квоту тенанта клиента, добавить узлы или перевести один из тенантов на другую площадку «Веллума». Когда вы уменьшаете квоту, модель показывает, сколько машин клиента в неё поместится вместе с местом под миграцию одной из них. Модель пересчитывает ёмкость. Флажок «Машины «Альтаира» на узлах» ставит машины клиента на узлы, а переключатель «Освободить узел» показывает, куда переедут поды выбранного узла и каким не хватит места.',
+        'Pick a decision and set it in the model: reduce the quota of the customer’s tenant, add nodes or move one of the tenants to another Vellum site. When you reduce the quota, the model shows how many of the customer’s machines it holds together with room for the migration of one of them. The model recounts the capacity. The «Altair’s machines on the nodes» box puts the customer’s machines on the nodes, and the «Free a node» switch shows where the pods of the chosen node would go and which of them find no room.',
       ),
     ],
     goals: [
       {
         id: 'decision',
         text: bi('Выбрано решение, при котором квота клиента помещается с запасом на освобождение узла', 'A decision is chosen with which the customer’s quota fits with room to free a node'),
-        hint: bi('Сравните сумму занятой памяти и квоты клиента с памятью всех узлов, кроме одного. Новый узел добавляет 120\u00a0ГиБ, а переезд тенанта освобождает его запросы.', 'Compare the sum of the used memory and the customer’s quota with the memory of every node but one. A new node adds 120 GiB, and moving a tenant frees its requests.'),
+        hint: bi('Сравните сумму занятой памяти и квоты клиента с памятью всех узлов, кроме одного. Новый узел добавляет 120\u00a0ГиБ, а переезд тенанта освобождает его запросы. Чтобы увидеть решение на узлах, поставьте машины «Альтаира» на узлы и освободите любой узел.', 'Compare the sum of the used memory and the customer’s quota with the memory of every node but one. A new node adds 120 GiB, and moving a tenant frees its requests. To see the decision on the nodes, put Altair’s machines on the nodes and free any node.'),
         check: (f) => decisionRight(f.s),
         why: (f) => choiceWhy(f.s),
       },
@@ -307,6 +380,13 @@ const U = {
   noDrain: bi('не освобождать', 'none'),
   stuck: bi('не помещаются', 'do not fit'),
   movesTo: bi('переедет на', 'moves to'),
+  altair: bi('Машины «Альтаира» на узлах', 'Altair’s machines on the nodes'),
+  legendOwn: bi('поды, которые стоят на узле', 'pods standing on the node'),
+  legendIn: bi('переехали с освобождённого узла', 'moved in from the freed node'),
+  legendAlt: bi('машины «Альтаира»', 'Altair’s machines'),
+  freed: bi('освобождён: поды переезжают, поды DaemonSet уходят вместе с узлом', 'freed: its pods move, DaemonSet pods leave with the node'),
+  leaves: bi('уходит вместе с узлом', 'leaves with the node'),
+  fitsAll: bi('Все поды нашли узел.', 'Every pod found a node.'),
   afterLine: bi('После решения: ёмкость {c}\u00a0ГиБ, при освобождённом узле {n}\u00a0ГиБ, занято {u}\u00a0ГиБ.', 'After the decision: capacity {c} GiB, with one node freed {n} GiB, used {u} GiB.'),
 };
 
@@ -322,11 +402,19 @@ export function capacityStage(onComplete: () => void, ids: string[]): Stage<CapF
   let completed = false;
   const status = h('p.small.csim-status', { role: 'status', 'aria-live': 'polite' });
   const persist = () => save(CAPACITY_ID, s, lastDone);
+  // The fields and switches are built once; a change redraws only the parts that depend on it. A redraw of the
+  // whole panel on `change` lost the field the learner had just clicked, and with it the number typed there
+  // (review round 29.12.2026, СХЕ-7/2).
+  const nodesBox = h('div.csim-nodes');
+  const planBox = h('div.csim-plan');
+  const tenantsBody = h('tbody');
+  const effectBox = h('div.csim-effect-slot');
+  const afterBox = h('div.csim-after-slot');
 
   const field = (label: Bi, key: 'cpuRequest' | 'freeNow' | 'freeN1' | 'quotaCpu' | 'quotaMemory' | 'smallCpu' | 'smallMemory') => {
-    const inp = h('input', { type: 'text', inputmode: 'decimal', value: s[key], 'aria-label': t(label), size: 6 }) as HTMLInputElement;
+    const inp = h('input', { type: 'text', inputmode: 'decimal', value: s[key], 'aria-label': t(label), size: 6, 'data-k': key }) as HTMLInputElement;
     inp.addEventListener('input', () => { s[key] = inp.value; persist(); });
-    inp.addEventListener('change', () => draw());
+    inp.addEventListener('change', () => refresh());
     return h('label.csim-field', {}, h('span', {}, t(label)), inp);
   };
   const yesNo = (label: Bi, key: 'verdictCpu' | 'verdictMemory') => {
@@ -338,42 +426,73 @@ export function capacityStage(onComplete: () => void, ids: string[]): Stage<CapF
     };
     return h('fieldset.csim-yesno', {}, h('legend', {}, t(label)), opt('yes', U.yes), opt('no', U.no));
   };
+  const extraNodes = () => (s.decision === 'nodes' ? Math.max(0, Math.floor(s.nodes)) : 0);
+  const tenants = [...new Set(PODS.map((p) => p.tenant))];
 
-  const draw = () => {
+  /** The nodes with their bars: the node's own pods, the pods moved in from a freed node, the customer's machines. */
+  const drawNodes = () => {
+    clear(nodesBox);
+    clear(planBox);
+    const l = layout({ drain: s.drain || undefined, extraNodes: extraNodes(), gone: s.decision === 'move' ? s.move : '', altair: s.altair ? altairMachines(s) : 0 });
+    for (const [n, pods] of l.on) {
+      const drained = s.drain === n;
+      const own = drained ? [] : pods.filter((p) => p.tenant !== REQUEST.tenant);
+      const alt = drained ? [] : pods.filter((p) => p.tenant === REQUEST.tenant);
+      const incoming = l.placed.filter(([, to]) => to === n).map(([p]) => p);
+      const all = [...own, ...alt, ...incoming];
+      const w = (x: number) => `width:${(Math.max(0, x) / NODE.memory) * 100}%`;
+      const mOwn = sum(own, 'memory'), mAlt = sum(alt, 'memory'), mIn = sum(incoming, 'memory');
+      const bar = h('div.csim-bar', { role: 'img', 'aria-label': `${n}: ${fmt(mOwn + mAlt + mIn)} / ${NODE.memory} GiB` },
+        h('span.csim-bar-used', { style: w(mOwn) }), h('span.csim-bar-alt', { style: w(mAlt) }), h('span.csim-bar-in', { style: w(Math.min(mIn, NODE.memory - mOwn - mAlt)) }));
+      nodesBox.append(h('div.csim-node', { 'data-drained': drained ? '1' : undefined },
+        h('b', {}, n), bar,
+        h('span.small', {}, `${t(U.memory)} ${fmt(sum(all, 'memory'))}/${NODE.memory} · ${t(U.cpuReq)} ${fmt(sum(all, 'cpuRequest'))}/${NODE.cpu} · ${t(U.cpuLim)} ${fmt(sum(all, 'cpuLimit'))}`),
+        h('span.small.muted.csim-pods', {}, drained ? t(U.freed) : all.map((p) => `${p.name} ${p.memory}`).join(', '))));
+    }
+    if (!s.drain && !l.stuck.length) return;
+    const parts: (HTMLElement | string)[] = [];
+    if (l.placed.length) parts.push(l.placed.map(([p, to]) => `${p.name} ${t(U.movesTo)} ${to}`).join('; '));
+    if (l.gone.length) parts.push(`${parts.length ? '; ' : ''}${l.gone.map((p) => `${p.name} ${t(U.leaves)}`).join('; ')}`);
+    if (l.stuck.length) parts.push(h('b.csim-bad', {}, ` · ${t(U.stuck)}: ${l.stuck.map((p) => `${p.name} ${p.memory}`).join(', ')}`));
+    else parts.push(` · ${t(U.fitsAll)}`);
+    planBox.append(h('p.small.csim-planline', {}, ...parts));
+  };
+
+  const drawTenants = () => {
+    clear(tenantsBody);
+    for (const tn of tenants) { const ps = PODS.filter((p) => p.tenant === tn); tenantsBody.append(h('tr', {}, h('td', {}, tn), h('td.csim-num', {}, String(ps.length)), h('td.csim-num', {}, fmt(sum(ps, 'memory'))), h('td.csim-num', {}, fmt(sum(ps, 'cpuLimit'))), h('td.csim-num', {}, fmt(sum(ps, 'cpuRequest'))))); }
+    // The customer's tenant, counted by its whole quota: the customer may fill it at any time.
+    const a = after(s);
+    const c = s.decision === 'smaller' ? smallQuota(s)?.cpu ?? REQUEST.quotaCpu : num(s.quotaCpu) ?? REQUEST.quotaCpu;
+    tenantsBody.append(h('tr.csim-quota', {}, h('td', {}, t(U.quotaRow)), h('td.csim-num', {}, '—'), h('td.csim-num', {}, fmt(a.quota)), h('td.csim-num', {}, fmt(c)), h('td.csim-num', {}, fmt(c / CPU_RATIO))));
+  };
+
+  const drawDecision = () => {
+    clear(effectBox);
+    clear(afterBox);
+    const q = s.decision === 'smaller' ? smallQuota(s) : null;
+    if (q) effectBox.append(h('p.small.csim-effect', {}, t(U.smallEffect).replace(/`/g, '').replace('{c}', fmt(q.cpu)).replace('{m}', fmt(q.memory)).replace('{n}', String(q.machines)).replace('{r}', String(REQUEST.machines))));
+    const a = after(s);
+    if (s.decision) afterBox.append(h('p.small', {}, t(U.afterLine).replace('{c}', fmt(a.capacity)).replace('{n}', fmt(a.n1)).replace('{u}', fmt(a.used))));
+  };
+
+  const refresh = () => { drawNodes(); drawTenants(); drawDecision(); };
+
+  const build = () => {
     if (!root) return;
-    const keep = root.scrollTop;
     clear(root);
     root.append(h('div.csim-top', {}, h('b', {}, t(U.title))), status);
 
-    // Nodes with bars; the freed node's pods are shown where they would go.
-    const extra = s.decision === 'nodes' ? Math.max(0, Math.floor(s.nodes)) : 0;
-    const plan = s.drain ? drainPlan(s.drain, extra, s.decision === 'move' ? s.move : '') : null;
-    const nodeRows = [...NODE_NAMES, ...Array.from({ length: extra }, (_, i) => `new${i + 1}`)].map((n) => {
-      const pods = PODS.filter((p) => p.node === n && !(s.decision === 'move' && p.tenant === s.move));
-      const incoming = plan ? plan.placed.filter(([, to]) => to === n).map(([p]) => p) : [];
-      const mem = sum(pods, 'memory');
-      const inMem = sum(incoming, 'memory');
-      const bar = h('div.csim-bar', { role: 'img', 'aria-label': `${n}: ${fmt(mem + inMem)} / ${NODE.memory} GiB` },
-        h('span.csim-bar-used', { style: `width:${(Math.min(mem, NODE.memory) / NODE.memory) * 100}%` }),
-        h('span.csim-bar-in', { style: `width:${(Math.min(inMem, NODE.memory - mem) / NODE.memory) * 100}%` }));
-      const drained = s.drain === n;
-      return h('div.csim-node', { 'data-drained': drained ? '1' : undefined },
-        h('b', {}, n), bar,
-        h('span.small', {}, `${t(U.memory)} ${fmt(drained ? 0 : mem + inMem)}/${NODE.memory} · ${t(U.cpuReq)} ${fmt(sum(pods, 'cpuRequest'))}/${NODE.cpu} · ${t(U.cpuLim)} ${fmt(sum(pods, 'cpuLimit'))}`),
-        h('span.small.muted.csim-pods', {}, pods.map((p) => `${p.name} ${p.memory}`).join(', ')));
-    });
     const drainSel = h('select', { 'aria-label': t(U.drain) }, h('option', { value: '' }, t(U.noDrain)), ...NODE_NAMES.map((n) => h('option', { value: n, selected: s.drain === n ? true : undefined }, n))) as HTMLSelectElement;
-    drainSel.addEventListener('change', () => { s.drain = drainSel.value; persist(); draw(); });
-    const planLine = plan ? h('p.small', {}, plan.placed.map(([p, to]) => `${p.name} ${t(U.movesTo)} ${to}`).join('; '), plan.stuck.length ? h('b.csim-bad', {}, ` · ${t(U.stuck)}: ${plan.stuck.map((p) => p.name).join(', ')}`) : '') : null;
-    root.append(h('section.csim-box', {}, h('h3', {}, t(U.nodes)), ...nodeRows, h('label.small', {}, `${t(U.drain)}: `, drainSel), planLine));
+    drainSel.addEventListener('change', () => { s.drain = drainSel.value; persist(); refresh(); });
+    const altBox = h('input', { type: 'checkbox', checked: s.altair ? true : undefined }) as HTMLInputElement;
+    altBox.addEventListener('change', () => { s.altair = altBox.checked; persist(); refresh(); });
+    const legend = h('p.csim-legend', {}, h('span', {}, h('i.csim-bar-used'), t(U.legendOwn)), h('span', {}, h('i.csim-bar-in'), t(U.legendIn)), h('span', {}, h('i.csim-bar-alt'), t(U.legendAlt)));
+    root.append(h('section.csim-box', {}, h('h3', {}, t(U.nodes)), legend, nodesBox,
+      h('div.csim-views', {}, h('label.small', {}, `${t(U.drain)}: `, drainSel), h('label.small', {}, altBox, ` ${t(U.altair)}`)), planBox));
 
-    // Tenants.
-    const tenants = [...new Set(PODS.map((p) => p.tenant))];
     root.append(h('details.csim-box', {}, h('summary', {}, t(U.tenants)), h('table.csim-table', {},
-      h('thead', {}, h('tr', {}, ...U.tenantCols.map((c) => h('th', {}, t(c))))),
-      h('tbody', {}, ...tenants.map((tn) => { const ps = PODS.filter((p) => p.tenant === tn); return h('tr', {}, h('td', {}, tn), h('td.csim-num', {}, String(ps.length)), h('td.csim-num', {}, fmt(sum(ps, 'memory'))), h('td.csim-num', {}, fmt(sum(ps, 'cpuLimit'))), h('td.csim-num', {}, fmt(sum(ps, 'cpuRequest')))); }),
-        // The customer's tenant, counted by its whole quota: the customer may fill it at any time.
-        ...(() => { const a = after(s); const c = s.decision === 'smaller' ? smallQuota(s)?.cpu ?? REQUEST.quotaCpu : num(s.quotaCpu) ?? REQUEST.quotaCpu; return [h('tr.csim-quota', {}, h('td', {}, t(U.quotaRow)), h('td.csim-num', {}, '—'), h('td.csim-num', {}, fmt(a.quota)), h('td.csim-num', {}, fmt(c)), h('td.csim-num', {}, fmt(c / CPU_RATIO)))]; })()))));
+      h('thead', {}, h('tr', {}, ...U.tenantCols.map((c) => h('th', {}, t(c))))), tenantsBody)));
 
     // Request and the learner's numbers.
     root.append(h('section.csim-box', {}, h('h3', {}, t(U.request)), h('p', {}, t(U.requestText).replace(/`/g, ''))));
@@ -381,33 +500,35 @@ export function capacityStage(onComplete: () => void, ids: string[]): Stage<CapF
     root.append(h('section.csim-box', {}, h('h3', {}, t(U.quota)), field(U.quotaCpu, 'quotaCpu'), field(U.quotaMemory, 'quotaMemory')));
 
     // Decision.
+    const smallCpu = field(U.smallCpu, 'smallCpu'), smallMemory = field(U.smallMemory, 'smallMemory');
     const dec = (v: Decision, label: Bi, extraEl?: HTMLElement) => {
       const r = h('input', { type: 'radio', name: 'csim-decision', value: v, checked: s.decision === v ? true : undefined }) as HTMLInputElement;
       r.addEventListener('change', () => {
         s.decision = v;
         // Reducing starts from the quota proposed in part 2, so the learner lowers it rather than types a new one.
-        if (v === 'smaller' && !s.smallCpu.trim() && !s.smallMemory.trim()) { s.smallCpu = s.quotaCpu; s.smallMemory = s.quotaMemory; }
-        persist(); draw();
+        if (v === 'smaller' && !s.smallCpu.trim() && !s.smallMemory.trim()) {
+          s.smallCpu = s.quotaCpu; s.smallMemory = s.quotaMemory;
+          smallCpu.querySelector('input')!.value = s.smallCpu;
+          smallMemory.querySelector('input')!.value = s.smallMemory;
+        }
+        persist(); refresh();
       });
       return h('div.csim-decision', {}, h('label', {}, r, ` ${t(label)}`), extraEl ?? '');
     };
     const nodesIn = h('input', { type: 'number', min: 0, max: 6, value: String(s.nodes), 'aria-label': t(U.howMany), size: 3 }) as HTMLInputElement;
-    nodesIn.addEventListener('change', () => { s.nodes = Math.max(0, Math.min(6, Number(nodesIn.value) || 0)); persist(); draw(); });
+    nodesIn.addEventListener('change', () => { s.nodes = Math.max(0, Math.min(6, Number(nodesIn.value) || 0)); persist(); refresh(); });
     const moveSel = h('select', { 'aria-label': t(U.which) }, h('option', { value: '' }, '—'), ...tenants.filter((x) => x !== 'tenant-root').map((x) => h('option', { value: x, selected: s.move === x ? true : undefined }, x))) as HTMLSelectElement;
-    moveSel.addEventListener('change', () => { s.move = moveSel.value; persist(); draw(); });
-    const a = after(s);
-    const q = s.decision === 'smaller' ? smallQuota(s) : null;
-    const effect = q ? h('p.small.csim-effect', {}, t(U.smallEffect).replace(/`/g, '').replace('{c}', fmt(q.cpu)).replace('{m}', fmt(q.memory)).replace('{n}', String(q.machines)).replace('{r}', String(REQUEST.machines))) : '';
+    moveSel.addEventListener('change', () => { s.move = moveSel.value; persist(); refresh(); });
     root.append(h('section.csim-box', {}, h('h3', {}, t(U.decision)),
-      dec('smaller', U.smaller, h('span.small', {}, field(U.smallCpu, 'smallCpu'), field(U.smallMemory, 'smallMemory'))), effect, dec('nodes', U.addNodes, h('label.small', {}, ` ${t(U.howMany)}: `, nodesIn)), dec('move', U.move, h('label.small', {}, ` ${t(U.which)}: `, moveSel)),
-      s.decision ? h('p.small', {}, t(U.afterLine).replace('{c}', fmt(a.capacity)).replace('{n}', fmt(a.n1)).replace('{u}', fmt(a.used))) : ''));
-    root.scrollTop = keep;
+      dec('smaller', U.smaller, h('span.small', {}, smallCpu, smallMemory)), effectBox, dec('nodes', U.addNodes, h('label.small', {}, ` ${t(U.howMany)}: `, nodesIn)), dec('move', U.move, h('label.small', {}, ` ${t(U.which)}: `, moveSel)),
+      afterBox));
+    refresh();
   };
 
   return {
     async boot() {},
     mount() { root = h('div.csim-stage', { 'aria-label': t(U.title) }); return root; },
-    async attached() { draw(); },
+    async attached() { build(); },
     async facts(done) {
       for (const [k, v] of restored) if (!done.has(k)) done.set(k, v);
       restored.clear();

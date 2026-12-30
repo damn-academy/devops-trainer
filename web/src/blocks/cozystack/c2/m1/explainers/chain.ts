@@ -22,7 +22,7 @@
 
 import { h } from '../../../../../core/dom';
 import { bi, t, type Bi } from '../../../../../core/i18n';
-import { el, line, rect, text, type Frame, type Params, type Pt, type Scene } from '../../../../deep/explainers/kit';
+import { el, line, path, rect, text, type Frame, type Params, type Pt, type Scene } from '../../../../deep/explainers/kit';
 
 export type St = 'none' | 'wait' | 'fail' | 'ready';
 export interface Slot { st: St; msg: string }
@@ -44,7 +44,11 @@ export const NODES: Spec[] = [
   { id: 'kcop', ns: 'cozy-keycloak', name: 'keycloak-operator', deps: ['keycloak'], oidc: true },
   { id: 'adcrd', ns: 'cozy-system', name: 'application-definition-crd', deps: ['cilium', 'kubeovn', 'certmgr', 'keycloak', 'kcop'] },
   { id: 'controller', ns: 'cozy-system', name: 'cozystack-controller', deps: ['adcrd', 'cilium', 'kubeovn', 'certmgr', 'keycloak', 'kcop'] },
-  { id: 'rd', ns: 'cozy-system', name: 'postgres-rd', deps: ['adcrd'], label: bi('и ещё 27 HelmRelease *-rd', 'and 27 more *-rd HelmReleases') },
+  // A kind's package depends on cozystack.cozystack-engine (packages/core/platform/sources/postgres-application.yaml:14–18),
+  // and the package operator lists every installed component of a dependency package in dependsOn
+  // (internal/operator/package_reconciler.go:599–652): a `*-rd` waits for the whole engine, the console included
+  // (review round 29.12.2026, m1-2/1). In snapshot 2 it names application-definition-crd, the first entry not ready.
+  { id: 'rd', ns: 'cozy-system', name: 'postgres-rd', deps: ['cilium', 'adcrd', 'controller', 'api', 'dashboard'], label: bi('и ещё 28 HelmRelease *-rd', 'and 28 more *-rd HelmReleases') },
   { id: 'api', ns: 'cozy-system', name: 'cozystack-api', deps: ['controller', 'adcrd', 'cilium', 'kubeovn', 'certmgr', 'keycloak', 'kcop'] },
   { id: 'dashboard', ns: 'cozy-dashboard', name: 'dashboard', deps: ['api'] },
 ];
@@ -86,9 +90,10 @@ function waveCaption(ids: string[], oidc: boolean): Bi {
   if (k === 'keycloak') return cap('Keycloak поставился, потому что база получила том, поды запустились и HelmRelease стал Ready. Теперь Flux проверяет всех, кто ждал Keycloak.', 'Keycloak installed: its database got a volume, the pods started, and the HelmRelease became Ready. Now Flux checks everyone who was waiting for Keycloak.');
   if (k === 'kcop') return cap('Оператор Keycloak ждал сам Keycloak и теперь ставится. Последняя запись в списке dependsOn компонентов движка стала готовой.', 'The Keycloak operator waited for Keycloak itself and now installs. The last entry of the engine components’ dependsOn lists is ready.');
   if (k === 'adcrd') return cap('`application-definition-crd` ставит CRD видов приложений. Она ждала сеть, cert-manager и, при включённом входе через Keycloak, оба HelmRelease Keycloak.', '`application-definition-crd` installs the CRDs of the application kinds. It waited for the network, cert-manager and, with sign-in through Keycloak on, both Keycloak HelmReleases.');
-  if (ids.includes('controller')) return cap('Теперь ставятся `cozystack-controller` и двадцать восемь HelmRelease `*-rd`, по одному на вид приложения. Каждый `*-rd` создаёт свой ApplicationDefinition.', 'Now `cozystack-controller` and twenty-eight `*-rd` HelmReleases, one per application kind, install. Each `*-rd` creates its ApplicationDefinition.');
-  if (k === 'api') return cap('`cozystack-api` ждал контроллер и теперь ставится. С этого момента группа `apps.cozystack.io` отвечает на запросы, и в ней есть все виды каталога.', '`cozystack-api` waited for the controller and now installs. From now on the `apps.cozystack.io` group answers requests and holds every kind of the catalog.');
-  return cap('Последней ставится консоль `dashboard`, которая ждала `cozystack-api`. Вся цепочка стоит, и `kubectl get hr -A | grep -v True` выводит только заголовок.', 'The console `dashboard`, which waited for `cozystack-api`, installs last. The whole chain stands, and `kubectl get hr -A | grep -v True` prints only the header.');
+  if (k === 'controller') return cap('`cozystack-controller` ждал CRD видов приложений и теперь ставится. За ним по очереди встанут `cozystack-api` и консоль, и только потом виды каталога.', '`cozystack-controller` waited for the CRDs of the application kinds and now installs. `cozystack-api` and the console stand up after it in turn, and only then the catalog kinds.');
+  if (k === 'api') return cap('`cozystack-api` ждал контроллер и теперь ставится. Группа `apps.cozystack.io` начинает отвечать на запросы, но видов в каталоге ещё нет: их ставят HelmRelease `*-rd`, а те ждут весь движок.', '`cozystack-api` waited for the controller and now installs. The `apps.cozystack.io` group starts answering requests, but the catalog has no kinds yet: the `*-rd` HelmReleases install them, and those wait for the whole engine.');
+  if (k === 'dashboard') return cap('Консоль `dashboard` ждала `cozystack-api` и теперь ставится. Движок готов целиком, и HelmRelease `*-rd` больше некого ждать.', 'The console `dashboard` waited for `cozystack-api` and now installs. The engine is ready as a whole, and the `*-rd` HelmReleases have nobody left to wait for.');
+  return cap('Последними ставятся двадцать девять HelmRelease `*-rd`, по одному на вид приложения, и каждый создаёт свой ApplicationDefinition. На записанной платформе после этого ещё ждал `vm-disk-rd`: ему нужен CDI, которого на схеме нет.', 'The twenty-nine `*-rd` HelmReleases, one per application kind, install last, and each creates its ApplicationDefinition. On the recorded platform `vm-disk-rd` still waited after that: it needs CDI, which is not on the diagram.');
 }
 
 export function chainRun(p: Params, broken: Set<string>): Frame<ChainState>[] {
@@ -185,10 +190,12 @@ const POS: Record<string, Pt> = {
   gateway: [20, 34], cilium: [235, 34], kubeovn: [450, 34], certmgr: [665, 34],
   keycloak: [235, 158], kcop: [450, 158],
   adcrd: [20, 282], controller: [235, 282], api: [450, 282], dashboard: [665, 282],
-  rd: [235, 400],
+  rd: [665, 400],
 };
 /** The threads drawn: one per dependency the eye needs (the full lists are in the cards). */
-const THREADS: [string, string][] = [['gateway', 'cilium'], ['cilium', 'kubeovn'], ['cilium', 'certmgr'], ['cilium', 'keycloak'], ['keycloak', 'kcop'], ['kcop', 'adcrd'], ['certmgr', 'adcrd'], ['adcrd', 'controller'], ['controller', 'api'], ['api', 'dashboard'], ['adcrd', 'rd']];
+const THREADS: [string, string][] = [['gateway', 'cilium'], ['cilium', 'kubeovn'], ['cilium', 'certmgr'], ['cilium', 'keycloak'], ['keycloak', 'kcop'], ['kcop', 'adcrd'], ['certmgr', 'adcrd'], ['adcrd', 'controller'], ['controller', 'api'], ['api', 'dashboard'], ['dashboard', 'rd']];
+/** Threads that would cross other dominoes go round them (СХЕ-4/3: cert-manager-crds → application-definition-crd ran behind Keycloak). */
+const ROUTES: Record<string, string> = { 'certmgr>adcrd': 'M 760 100 V 134 H 140 V 282' };
 
 const short = (s: Slot): Bi => {
   if (s.st === 'ready') return bi('Ready', 'Ready');
@@ -196,6 +203,13 @@ const short = (s: Slot): Bi => {
   const m = /dependency '[^/]+\/([^']+)'/.exec(s.msg);
   return m ? bi(`ждёт ${m[1]}`, `waits for ${m[1]}`) : bi('ставится', 'installing');
 };
+
+/** A thread's style says what the dependency does to the domino behind it; the legend has the same four. */
+export function threadCls(s: ChainState, a: string, b: string): string {
+  if (s.nodes[b].st === 'ready') return 'wire';
+  if (s.nodes[a].st === 'fail') return 'wire-err';
+  return s.nodes[a].st === 'ready' ? 'wire-dash' : 'wire-thin';
+}
 
 function draw(g: SVGGElement, f: Frame<ChainState>, v: { p: Params }) {
   const s = f.state;
@@ -209,10 +223,8 @@ function draw(g: SVGGElement, f: Frame<ChainState>, v: { p: Params }) {
     const [ax, ay] = POS[a], [bx, by] = POS[b];
     const from: Pt = ay === by ? [ax + W, ay + H / 2] : [ax + W / 2, ay + H];
     const to: Pt = ay === by ? [bx, by + H / 2] : [bx + W / 2, by];
-    const cls = s.nodes[b].st === 'ready' ? 'wire' : s.nodes[a].st === 'ready' ? 'wire-dash' : 'wire-err';
-    add(line(from, to, cls));
+    add(ROUTES[`${a}>${b}`] ? path(ROUTES[`${a}>${b}`], threadCls(s, a, b)) : line(from, to, threadCls(s, a, b)));
   }
-  if (!oidc && s.nodes.certmgr && s.nodes.adcrd) add(line([POS.certmgr[0] + W / 2, POS.certmgr[1] + H], [POS.adcrd[0] + W / 2, POS.adcrd[1]], s.nodes.adcrd.st === 'ready' ? 'wire' : 'wire-dash'));
   for (const n of NODES) {
     const slot = s.nodes[n.id];
     const [x, y] = POS[n.id];
@@ -234,7 +246,7 @@ function draw(g: SVGGElement, f: Frame<ChainState>, v: { p: Params }) {
   if (oidc) {
     const [x, y] = POS.kcop;
     const pv = s.pvc === 'pending' ? bi('том keycloak-db-1: Pending, нет класса хранения', 'volume keycloak-db-1: Pending, no storage class') : s.pvc === 'bound' ? bi('том keycloak-db-1: Bound, класс local', 'volume keycloak-db-1: Bound, class local') : bi('том keycloak-db-1 ещё не заказан', 'volume keycloak-db-1 not claimed yet');
-    g.append(el('pvc', scene, '', rect(x + W + 25, y + 8, 190, 50, s.pvc === 'pending' ? 'box box-err' : 'box box-ns', 4), text(x + W + 35, y + 28, 'PVC keycloak-db-1', 'dx-mono dx-small'), text(x + W + 35, y + 46, t(pv), s.pvc === 'pending' ? 'dx-small dx-errt' : 'dx-small dx-muted', 28)));
+    g.append(el('pvc', scene, '', rect(x + W + 25, y + 4, 190, 66, s.pvc === 'pending' ? 'box box-err' : 'box box-ns', 4), text(x + W + 35, y + 22, 'PVC keycloak-db-1', 'dx-mono dx-small'), text(x + W + 35, y + 40, t(pv), s.pvc === 'pending' ? 'dx-small dx-errt' : 'dx-small dx-muted', 170)));
   }
 }
 
@@ -256,7 +268,10 @@ export const chainScene: Scene<ChainState> = {
     { cls: 'sw-ok', text: bi('Зелёная: HelmRelease готов', 'Green: the HelmRelease is ready') },
     { cls: 'sw-warn', text: bi('Жёлтая, наклонённая: ждёт зависимость, сообщение dependency … is not ready', 'Yellow, leaning: waits for a dependency, message dependency … is not ready') },
     { cls: 'sw-err', text: bi('Красная: собственная ошибка, корень цепочки', 'Red: its own error, the root of the chain') },
-    { cls: 'sw-idle', text: bi('Нить: запись dependsOn, правая или нижняя костяшка ждёт левую или верхнюю', 'Thread: a dependsOn entry, the right or lower domino waits for the left or upper one') },
+    { cls: 'sw-x2-wire', text: bi('Тёмная нить: запись dependsOn готова, и костяшка за ней стоит', 'Dark thread: the dependsOn entry is ready, and the domino behind it stands') },
+    { cls: 'sw-x2-wire-dash', text: bi('Серый пунктир: запись готова, а костяшка за ней ставится или ждёт другие записи', 'Grey dashed thread: the entry is ready, and the domino behind it installs or waits for other entries') },
+    { cls: 'sw-x2-wire-thin', text: bi('Светлая нить: запись ещё не готова, и костяшка за ней ждёт', 'Light thread: the entry is not ready yet, and the domino behind it waits') },
+    { cls: 'sw-x2-wire-err', text: bi('Красный пунктир: запись держит собственная ошибка', 'Red dashed thread: an error of its own holds the entry') },
   ],
   knobs: [
     { id: 'oidc', label: bi('Вход через Keycloak включён (authentication.oidc.enabled)', 'Sign-in through Keycloak is on (authentication.oidc.enabled)'), kind: 'toggle', default: true, group: bi('Пакет платформы', 'The platform package') },
@@ -272,20 +287,22 @@ export const chainScene: Scene<ChainState> = {
   ],
   asks: [
     {
-      id: 'api-msg',
-      prompt: bi('Класса хранения по умолчанию нет, и том базы Keycloak не создаётся. Какое сообщение покажет HelmRelease `cozystack-api`, когда цепочка остановится?', 'There is no default storage class, and the Keycloak database volume is not created. What message will the `cozystack-api` HelmRelease show once the chain stops?'),
+      // The question asks for what shows only once the chain stops: at the question the drawing and the kubectl output
+      // already showed the old answer, `cozystack-api` waiting for the controller (review round 29.12.2026, СХЕ-6/1).
+      id: 'keycloak-msg',
+      prompt: bi('Класса хранения по умолчанию нет, и том базы Keycloak не создаётся. Что напишет в STATUS сам HelmRelease `keycloak`, когда цепочка остановится?', 'There is no default storage class, and the Keycloak database volume is not created. What will the `keycloak` HelmRelease itself write in STATUS once the chain stops?'),
       options: [
-        { id: 'controller', text: bi("dependency 'cozy-system/cozystack-controller' is not ready", "dependency 'cozy-system/cozystack-controller' is not ready") },
-        { id: 'keycloak', text: bi("dependency 'cozy-keycloak/keycloak' is not ready", "dependency 'cozy-keycloak/keycloak' is not ready") },
-        { id: 'own', text: bi('Helm install failed … failed early due to stalled resources', 'Helm install failed … failed early due to stalled resources') },
-        { id: 'ready', text: bi('Helm install succeeded, потому что cozystack-api от Keycloak не зависит', 'Helm install succeeded, because cozystack-api does not depend on Keycloak') },
+        { id: 'own', text: bi('Helm upgrade failed … failed early due to stalled resources', 'Helm upgrade failed … failed early due to stalled resources') },
+        { id: 'pvc', text: bi('no persistent volumes available for this claim and no storage class is set', 'no persistent volumes available for this claim and no storage class is set') },
+        { id: 'dep', text: bi("dependency 'cozy-cilium/cilium' is not ready", "dependency 'cozy-cilium/cilium' is not ready") },
+        { id: 'ready', text: bi('Helm install succeeded, потому что том нужен базе, а не HelmRelease', 'Helm install succeeded, because the volume is needed by the database, not by the HelmRelease') },
       ],
       trigger: (c, p) => c.kind === 'break' && c.id === 'no-sc' && c.on && p.oidc !== false,
       resolve: (frames) => {
-        const m = stopOf(frames).nodes.api?.msg ?? '';
-        return m.includes('cozystack-controller') ? 'controller' : m.includes('keycloak') ? 'keycloak' : /failed/.test(m) ? 'own' : 'ready';
+        const m = stopOf(frames).nodes.keycloak?.msg ?? '';
+        return /stalled resources/.test(m) ? 'own' : /dependency/.test(m) ? 'dep' : /no storage class/.test(m) ? 'pvc' : 'ready';
       },
-      why: bi('Flux называет первую неготовую запись списка dependsOn. У `cozystack-api` первым стоит `cozystack-controller`, а тот сам ждёт CRD, которая ждёт Keycloak. Поэтому по сообщению `cozystack-api` корень не найти, и нужно идти по цепочке назад.', 'Flux names the first entry of dependsOn that is not ready. For `cozystack-api` the first one is `cozystack-controller`, which itself waits for the CRDs, which wait for Keycloak. So the message of `cozystack-api` does not show the root: you have to walk the chain back.'),
+      why: bi('HelmRelease говорит о своих ресурсах: StatefulSet Keycloak не запускается без базы, и Helm пишет «failed early due to stalled resources». Причину, отсутствие класса хранения, называет только событие FailedBinding тома. Костяшки за Keycloak называют первую неготовую запись своего dependsOn, и у `cozystack-api` это `cozystack-controller`, поэтому корень ищут по собственной ошибке, а не по ожиданию.', 'The HelmRelease speaks of its own resources: Keycloak’s StatefulSet does not start without its database, and Helm writes “failed early due to stalled resources”. The cause, the missing storage class, is named only by the FailedBinding event of the volume. The dominoes behind Keycloak name the first entry of their dependsOn that is not ready, and for `cozystack-api` that is `cozystack-controller`, so the root is found by an error of its own, not by a wait.'),
     },
     {
       id: 'artifact-count',
@@ -324,9 +341,9 @@ export const chainScene: Scene<ChainState> = {
     kcop: card('kcop', bi('Оператор EDP Keycloak, который заводит группы и пользователей Keycloak по объектам Kubernetes. Он ждёт сам Keycloak.', 'The EDP Keycloak operator, which creates Keycloak groups and users from Kubernetes objects. It waits for Keycloak itself.')),
     adcrd: card('adcrd', bi('CRD видов приложений каталога. При включённом входе через Keycloak её dependsOn — восемь записей: Cilium и его сетевые политики, Kube-OVN, три HelmRelease cert-manager и два HelmRelease Keycloak.', 'The CRDs of the catalog’s application kinds. With sign-in through Keycloak on, its dependsOn has eight entries: Cilium and its network policies, Kube-OVN, the three cert-manager HelmReleases and the two Keycloak ones.')),
     controller: card('controller', bi('`cozystack-controller`, контроллер платформы: он считает пулы квот тенантов, следит за состоянием приложений и много чего ещё. Он ждёт CRD видов приложений.', '`cozystack-controller`, the platform’s controller: it computes tenants’ quota pools, watches the state of applications and much more. It waits for the CRDs of the application kinds.')),
-    rd: card('rd', bi('Двадцать восемь HelmRelease `*-rd`, по одному на вид приложения, например `postgres-rd` и `tenant-rd`. Каждый ставит свой ApplicationDefinition, и пока они не готовы, в каталоге нет ни одного вида.', 'Twenty-eight `*-rd` HelmReleases, one per application kind: `postgres-rd`, `tenant-rd` and the others. Each installs its ApplicationDefinition, and until they are ready the catalog has no kind at all.')),
-    api: card('api', bi('`cozystack-api` обслуживает группу `apps.cozystack.io`. В его dependsOn первым стоит контроллер, поэтому при любой беде ниже по цепочке он пишет о контроллере.', '`cozystack-api` serves the `apps.cozystack.io` group. The controller is first in its dependsOn, so whatever breaks further down the chain, it reports the controller.')),
-    dashboard: card('dashboard', bi('Консоль Cozystack. Она ждёт `cozystack-api` и ставится последней.', 'The Cozystack console. It waits for `cozystack-api` and installs last.')),
+    rd: card('rd', bi('Двадцать девять HelmRelease `*-rd`, по одному на вид приложения, например `postgres-rd` и `tenant-rd`. Пакет каждого вида зависит от пакета движка, поэтому в dependsOn каждого `*-rd` стоят все компоненты движка, включая консоль. Каждый ставит свой ApplicationDefinition, и пока они не готовы, в каталоге нет ни одного вида.', 'Twenty-nine `*-rd` HelmReleases, one per application kind: `postgres-rd`, `tenant-rd` and the others. Each kind’s package depends on the engine package, so the dependsOn of every `*-rd` lists all the engine components, the console included. Each installs its ApplicationDefinition, and until they are ready the catalog has no kind at all.')),
+    api: card('api', bi('`cozystack-api` обслуживает группу `apps.cozystack.io`. Когда он ставится, видов в каталоге ещё нет: их приносят HelmRelease `*-rd`, которые ждут его и консоль. В его dependsOn первым стоит контроллер, поэтому при любой беде ниже по цепочке он пишет о контроллере.', '`cozystack-api` serves the `apps.cozystack.io` group. When it installs, the catalog has no kinds yet: the `*-rd` HelmReleases bring them, and they wait for it and for the console. The controller is first in its dependsOn, so whatever breaks further down the chain, it reports the controller.')),
+    dashboard: card('dashboard', bi('Консоль Cozystack. Она ждёт `cozystack-api` и ставится последней из компонентов движка, а за ней ставятся виды каталога.', 'The Cozystack console. It waits for `cozystack-api` and installs last of the engine components, and the catalog kinds install after it.')),
     pvc: { title: 'PVC keycloak-db-1', what: bi('Заявка на том для первого экземпляра базы Keycloak. В ней не указан класс хранения, поэтому без класса по умолчанию Kubernetes не может её выполнить и пишет событие FailedBinding.', 'The volume claim of the first instance of Keycloak’s database. It names no storage class, so without a default class Kubernetes cannot fulfil it and writes a FailedBinding event.'), who: bi('Заявку создаёт оператор CloudNativePG по кластеру `keycloak-db`, а классы хранения создаёт оператор платформы на шаге 3 установки.', 'The CloudNativePG operator creates the claim from the `keycloak-db` cluster, and the platform operator creates the storage classes in step 3 of the install.'), see: 'kubectl get pvc,events -n cozy-keycloak' },
   },
   size: () => ({ w: 880, h: 500 }),
@@ -352,7 +369,7 @@ export const chainScene: Scene<ChainState> = {
     const oidc = p.oidc !== false;
     const rows = present(oidc).filter((n) => f.state.nodes[n.id] && f.state.nodes[n.id].st !== 'ready');
     const lines = [`$ kubectl get hr -A | grep -v True`, `${'NAMESPACE'.padEnd(19)} ${'NAME'.padEnd(27)} READY   STATUS`, ...rows.map((n) => `${n.ns.padEnd(19)} ${n.name.padEnd(27)} ${f.state.nodes[n.id].st === 'wait' && f.state.nodes[n.id].msg === INSTALLING ? 'Unknown' : 'False  '} ${f.state.nodes[n.id].msg}`)];
-    return h('div.dx-below', {}, h('h5', {}, t(bi('Что покажет kubectl', 'What kubectl shows'))), h('pre.dx-term.dx-wrap', {}, lines.join('\n')));
+    return h('div.dx-below', {}, h('h5', {}, t(bi('Что покажет kubectl', 'What kubectl shows'))), h('pre.dx-term.dx-wrap.x2-cols', {}, lines.join('\n')));
   },
   delta(_prev, next, c) {
     const last = next[next.length - 1].state;

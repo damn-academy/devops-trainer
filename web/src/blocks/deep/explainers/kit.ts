@@ -203,6 +203,7 @@ export const L = {
   stoppedAt: bi('Остановилось', 'Stopped'),
   legend: bi('Как читать схему', 'How to read the diagram'),
   hint: bi('Нажмите на любой элемент схемы, и появится карточка с его объяснением.', 'Tap or click any element of the diagram to open a card that explains it.'),
+  wide: bi('Схема шире экрана: листайте её вбок. Она открывается на том месте, где идёт текущий шаг.', 'The diagram is wider than the screen: swipe it sideways. It opens at the place of the current step.'),
   done: bi('Просмотр завершён. Можно продолжить сравнивать параметры.', 'Walkthrough complete. You can continue comparing parameters.'),
   /** The completion line of a run that stopped: the scene's own `done` may describe the run that went through. */
   doneStopped: (step: number): Bi => bi(
@@ -813,7 +814,18 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
       if (scroll) stage.svg.setAttribute('style', `width:${size.w}px;max-width:none`);
       else stage.svg.removeAttribute('style');
     }
-    if (!stage) wrapEl.append(h(`div.dx-stage${scroll ? '.dx-scroll' : ''}`, {}, svg));
+    if (scroll) wrapEl.append(h('p.dx-hint.dx-wide', {}, t(L.wide)));
+    if (!stage) {
+      const box = h(`div.dx-stage${scroll ? '.dx-scroll' : ''}`, {}, svg);
+      wrapEl.append(box);
+      // A drawing wider than the phone opened at its left edge, and the element the step was about
+      // could be off screen (review round 29.12.2026, ДОС-5/1): the drawing scrolls to the focus of the frame.
+      const at = scroll && f.focus ? g.querySelector<SVGGraphicsElement>(`[data-card="${f.focus.replace(/"/g, '')}"]`) : null;
+      if (at && typeof at.getBBox === 'function') {
+        const bb = at.getBBox();
+        box.scrollLeft = Math.max(0, bb.x + bb.width / 2 - box.clientWidth / 2);
+      }
+    }
     wrapEl.append(h('p.dx-hint', {}, t(L.hint)));
     if (scene.cardUnderStage) cardEl();
 

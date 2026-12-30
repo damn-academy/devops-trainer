@@ -125,7 +125,7 @@ export function rightsRun(p: Params, broken: Set<string>): Frame<RightsState>[] 
   out.push({
     id: 'group', focus: 'group',
     caption: wrong
-      ? bi('Подрядчика положили в группу `tenant-vellum-nordline-admin`, хотя просили доступ только в `dev`. Группа принадлежит тенанту Nordline, а не его ребёнку.', 'The contractor was put into the group `tenant-vellum-nordline-admin`, though access was asked only for `dev`. The group belongs to Nordline’s tenant, not to its child.')
+      ? bi('Подрядчика положили в группу `tenant-vellum-nordline-admin`, хотя просили доступ только в `dev`. Группа принадлежит тенанту Nordline, а не его ребёнку. Пока поломка включена, группу, действие и тенант задаёт она, а чтобы снова выбирать их, выключите поломку.', 'The contractor was put into the group `tenant-vellum-nordline-admin`, though access was asked only for `dev`. The group belongs to Nordline’s tenant, not to its child. While the break is on, it sets the group, the action and the tenant; turn it off to choose them again.')
       : bi(`Группа \`${groupName(group)}\` принадлежит тенанту ${TNAME[g.tenant].ru} и даёт уровень \`${g.level}\`. RoleBinding этого тенанта перечисляет её, поэтому здесь она действует.`, `The group \`${groupName(group)}\` belongs to the tenant ${TNAME[g.tenant].en} and gives the level \`${g.level}\`. That tenant’s RoleBinding lists it, so it holds here.`),
     state: snap(),
   });
@@ -164,12 +164,14 @@ const levelOf = (s: RightsState, x: TenantId) => (s.lit.includes(x) ? GROUPS[s.g
 function node(g: SVGGElement, id: TenantId | 'root', s: RightsState, focus: string) {
   const [x, y] = POS[id];
   if (id === 'root') {
-    g.append(el('root', scene, '', rect(x, y, NW, 44, 'box box-ns', 6), text(x + 10, y + 18, 'tenant-root', 'dx-mono dx-small'), text(x + 10, y + 36, t(bi('администраторы платформы', 'platform administrators')), 'dx-small dx-muted')));
+    g.append(el('root', scene, '', rect(x, y, NW, 44, 'box', 6), text(x + 10, y + 18, 'tenant-root', 'dx-mono dx-small'), text(x + 10, y + 36, t(bi('администраторы платформы', 'platform administrators')), 'dx-small dx-muted')));
     return;
   }
   const lit = s.lit.includes(id);
   const target = s.where === id && s.answer !== 'none';
-  const cls = target ? (s.answer === 'yes' ? 'box box-ok' : 'box box-err') : lit ? 'box box-run' : 'box box-ns';
+  // The group's colour is the fill of the tenants where it holds; the others stay plain (review round 29.12.2026, СХЕ-2/1:
+  // `box-run` had no rule, and the tenants without the group were the coloured ones).
+  const cls = target ? (s.answer === 'yes' ? 'box box-ok' : 'box box-err') : lit ? 'box x2-run' : 'box';
   const lvl = levelOf(s, id);
   g.append(el(id, scene, focus === id ? 'dx-pop' : '', rect(x, y, NW, NH, cls, 6), text(x + 10, y + 20, NS[id], 'dx-mono dx-small', NW - 16), text(x + 10, y + 42, lvl ? t(bi(`группа действует: ${lvl}`, `group holds: ${lvl}`)) : t(bi('группа не действует', 'group does not hold')), lvl ? 'dx-small' : 'dx-small dx-muted', NW - 16)));
 }
@@ -186,8 +188,11 @@ function draw(g: SVGGElement, f: Frame<RightsState>) {
   if (s.lit.length) {
     const own = GROUPS[s.group].tenant;
     const [x, y] = POS[own];
-    const gx = own === 'nordline' || own === 'dev' ? x - 250 : x;
-    const gy = own === 'nordline' || own === 'dev' ? y + 14 : y + NH + 8;
+    // The chip stands where nothing else is drawn: right of Nordline, `dev` and `vellum`, under the two teams
+    // (it covered the name of the Analytics tenant and the answer, СХЕ-4/1).
+    const right = own === 'nordline' || own === 'dev' || own === 'vellum';
+    const gx = right ? x + NW + 12 : x;
+    const gy = right ? y + 14 : y + NH + 8;
     g.append(el('group', scene, f.focus === 'group' ? 'dx-pop' : '', rect(gx, gy, 240, 26, 'box box-warn', 13), text(gx + 10, gy + 17, groupName(s.group), 'dx-mono dx-small', 226)));
   }
   if (s.answer !== 'none') {
@@ -207,7 +212,8 @@ export const treeRightsScene: Scene<RightsState> = {
   ),
   legend: [
     { cls: 'sw-warn', text: bi('Жёлтая метка: группа Keycloak у своего тенанта', 'Yellow tag: a Keycloak group at its own tenant') },
-    { cls: 'sw-run', text: bi('Синий тенант: группа действует здесь с указанным уровнем', 'Blue tenant: the group holds here with the level shown') },
+    { cls: 'sw-x2-run', text: bi('Синий тенант: группа действует здесь с указанным уровнем', 'Blue tenant: the group holds here with the level shown') },
+    { cls: 'sw-x2-plain', text: bi('Белый тенант: группа здесь не действует', 'White tenant: the group does not hold here') },
     { cls: 'sw-ok', text: bi('Зелёный тенант: API-сервер ответил «да»', 'Green tenant: the API server answered “yes”') },
     { cls: 'sw-err', text: bi('Красный тенант: API-сервер ответил «нет»', 'Red tenant: the API server answered “no”') },
   ],
@@ -251,15 +257,18 @@ export const treeRightsScene: Scene<RightsState> = {
     group: { title: bi('Группа Keycloak', 'Keycloak group'), what: bi('Группа realm `cozy`, в которую кладут человека. Её имя — пространство имён тенанта и уровень, и в токене она приходит в поле `groups`.', 'A group of the `cozy` realm that a person is put into. Its name is the tenant’s namespace and the level, and in the token it arrives in the `groups` claim.'), who: bi('Создаёт чарт тенанта объектом KeycloakRealmGroup, а человека в неё кладут в Keycloak.', 'The tenant chart creates it as a KeycloakRealmGroup, and a person is put into it in Keycloak.'), see: 'kubectl get keycloakrealmgroups -n tenant-vellum-nordline' },
     answer: { title: bi('Ответ API-сервера', 'The API server’s answer'), what: bi('То, что API-сервер ответил бы на этот запрос по настоящему RBAC. Терминал под схемой показывает команду, которая задаёт тот же вопрос.', 'What the API server would answer to this request by the real RBAC. The terminal under the diagram shows the command that asks the same question.'), who: bi('Решает API-сервер по RoleBinding тенанта и ClusterRole уровня.', 'The API server decides by the tenant’s RoleBinding and the level’s ClusterRole.'), see: 'kubectl auth can-i --list -n tenant-vellum-nordline-dev --as=u@example.org --as-group=tenant-vellum-nordline-dev-admin' },
   },
-  size: () => ({ w: 760, h: 370 }),
+  size: () => ({ w: 1000, h: 370 }),
   scrollOnPhone: true,
   cardUnderStage: true,
+  // While the break is on, it sets the group, the action and the tenant, and the controls show its values
+  // instead of a choice the model ignores (СХЕ-7/1).
+  knobsFor: (f) => ({ group: f.state.group, where: f.state.where, action: f.state.action }),
   run: rightsRun,
   draw: (g, f) => draw(g, f),
   below(f) {
     const s = f.state;
     if (s.answer === 'none') return null;
-    return h('div.dx-below', {}, h('h5', {}, t(bi('Тот же вопрос в терминале', 'The same question in a terminal'))), h('pre.dx-term.dx-wrap', {}, canI(s.group, s.action, s.where)));
+    return h('div.dx-below', {}, h('h5', {}, t(bi('Тот же вопрос в терминале', 'The same question in a terminal'))), h('pre.dx-term.dx-wrap.x2-cols', {}, canI(s.group, s.action, s.where)));
   },
   jump(c, frames) {
     if (c.kind === 'break') { const i = frames.findIndex((x) => x.stop); return i >= 0 ? i : frames.length - 1; }

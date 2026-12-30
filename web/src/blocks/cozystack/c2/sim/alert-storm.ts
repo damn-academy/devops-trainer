@@ -30,11 +30,17 @@ export interface StormState {
   journal: string;
   /** Actions given while no alert was in a group yet: the «one by one from the top» path. */
   actedUngrouped: number;
+  /** Model minutes of the shift after 03:20 UTC; «Wait» moves them on. */
+  minute?: number;
+  /** Cause → the model minute its root got the right action (escalated, fixed). */
+  handled?: Partial<Record<Cause, number>>;
+  /** Alert id → the model minute it was closed as a consequence. */
+  closedAt?: Record<string, number>;
 }
 
 export type StormFacts = GoalFacts & { s: StormState };
 
-export const emptyStorm = (): StormState => ({ bg: [], group: {}, action: {}, place: {}, journal: '', actedUngrouped: 0 });
+export const emptyStorm = (): StormState => ({ bg: [], group: {}, action: {}, place: {}, journal: '', actedUngrouped: 0, minute: 0, handled: {}, closedAt: {} });
 
 const CAUSES: Cause[] = ['node', 'package', 'namespace'];
 
@@ -67,16 +73,105 @@ export function actionsRight(s: StormState): boolean {
   return STORM.some((a) => a.cause === 'node' && s.action[a.id] === 'escalate');
 }
 
-/** The journal entry names the three causes and the escalation. */
+/** The sentences of a text that carry content: five words or more, four of them different (СХЕ-6/2: a row of keywords and «xxxx» passed). */
+export function sentences(text: string): string[] {
+  return text.split(/(?<=[.!?…])\s+|\n+/).map((x) => x.trim()).filter((x) => {
+    const words = (x.match(/[\p{L}\d][\p{L}\d.:/_-]*/gu) ?? []).filter((w) => /\p{L}/u.test(w) || /\d/.test(w));
+    return words.length >= 5 && new Set(words.map((w) => w.toLowerCase())).size >= 4;
+  });
+}
+
+const NODE_RE = /srv3|10\.0\.0\.13/i;
+const ESC_RE = /эскал|администратор|escalat|administrator|admin/i;
+
+/**
+ * The journal entry is judged by its content: three sentences, the node with
+ * the time its trouble started and the hand-over in one sentence, the root of
+ * the HelmRelease chain and the child namespace that holds its parent.
+ */
 export function journalMissing(text: string): Bi[] {
   const miss: Bi[] = [];
-  if (!/srv3|10\.0\.0\.13/i.test(text)) miss.push(bi('узел `srv3` или его адрес', 'the node `srv3` or its address'));
+  const said = sentences(text);
+  if (!NODE_RE.test(text)) miss.push(bi('узел `srv3` или его адрес', 'the node `srv3` or its address'));
+  if (!/\b03[:.]0[789]\b/.test(text)) miss.push(bi('время, с которого начались беды узла (первые оповещения пришли в 03:09)', 'the time the node’s trouble began (the first alerts came at 03:09)'));
   if (!/keycloak/i.test(text)) miss.push(bi('HelmRelease `keycloak`', 'the HelmRelease `keycloak`'));
-  if (!/pilot/i.test(text)) miss.push(bi('пространства имён клиента `pilot`', 'the namespaces of the customer `pilot`'));
-  if (!/эскал|администратор|escalat|administrator|admin/i.test(text)) miss.push(bi('передачу причины на узле администратору', 'handing the node’s cause to the administrator'));
-  if (text.trim().length < 120) miss.push(bi('связный текст хотя бы из трёх предложений', 'connected text of at least three sentences'));
+  if (!/pilot-dev/i.test(text)) miss.push(bi('дочернее пространство имён клиента `pilot`, которое держит удаление (`tenant-vellum-pilot-dev`)', 'the child namespace of the customer `pilot` that holds the deletion (`tenant-vellum-pilot-dev`)'));
+  if (!ESC_RE.test(text)) miss.push(bi('передачу причины на узле администратору', 'handing the node’s cause to the administrator'));
+  else if (NODE_RE.test(text) && !said.some((x) => NODE_RE.test(x) && ESC_RE.test(x))) miss.push(bi('в одном предложении: что случилось с узлом и что это передано администратору', 'in one sentence: what happened to the node and that it was handed to the administrator'));
+  // Three different sentences and enough different words: the same line three times is not an entry.
+  const words = new Set((text.toLowerCase().match(/[\p{L}\d][\p{L}\d.:/_-]*/gu) ?? []));
+  if (new Set(said.map((x) => x.toLowerCase())).size < 3 || words.size < 20) miss.push(bi('связный текст хотя бы из трёх разных предложений по пять слов и больше', 'connected text of at least three different sentences of five words or more'));
   return miss;
 }
+
+/** A shift log entry to compare with, shown once the goal is reached. */
+export const JOURNAL_SAMPLE = bi(
+  '03:20 UTC. За девять минут пришло тридцать новых оповещений, и за ними стоят три причины. С 03:09 узел srv3 (10.0.0.13) потерял связь с кластером OVN, от него идёт двадцать одно оповещение (OVN, etcd в трёх тенантах, TargetDown по одной шестой целей), и эту причину я передал администратору серверов эскалацией по OVNMemberNotConnected. HelmRelease keycloak в cozy-keycloak не готов по собственной ошибке, его я чиню сам, а application-definition-crd, cozystack-controller и cozystack-api ждут его и встанут следом. Удаление клиента pilot держит tenant-vellum-pilot-dev: в нём остался объект с финализатором, и я выясняю, почему его контроллер не снимает финализатор, а tenant-vellum-pilot ждёт дочернее пространство имён.',
+  '03:20 UTC. Thirty new alerts arrived in nine minutes, and three causes stand behind them. Since 03:09 the node srv3 (10.0.0.13) has lost its link to the OVN cluster; twenty-one alerts come from it (OVN, etcd in three tenants, TargetDown for one sixth of the targets), and I handed this cause to the server administrator by escalating OVNMemberNotConnected. The HelmRelease keycloak in cozy-keycloak is not ready by its own error, which I am fixing myself, and application-definition-crd, cozystack-controller and cozystack-api wait for it and will follow. The offboarding of the customer pilot is held by tenant-vellum-pilot-dev: an object with a finalizer is left in it, I am finding out why its controller does not remove the finalizer, and tenant-vellum-pilot waits for its child namespace.',
+);
+
+// ── the alert stream: what the actions do to the alerts over the model's time ──
+
+/** The model minute (after 03:20) as a clock. */
+export const clockAt = (minute: number) => { const m = 20 + minute; return `${String(3 + Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+
+/** Minutes after the root's action until an alert's condition clears (modelled: the administrator takes 12 minutes to bring srv3 back; a chain stands up in the order of its dependsOn). */
+const CLEARS: Record<string, number> = {
+  a10: 3, a08: 3, a09: 3, a11: 3, a15: 4, a16: 5, a28: 6,
+  a17: 2, a18: 3,
+};
+const clearsAfter = (a: StormAlert) => CLEARS[a.id] ?? (a.rule.startsWith('OVN') || a.rule === 'NodeNetworkInterfaceFlapping' ? 12 : a.rule.startsWith('etcd') ? 13 : 14);
+
+/** Whether the root of a cause got the action that removes it: the node handed over, the chain's root and the child namespace fixed. */
+export function rootHandled(s: StormState, c: Cause): boolean {
+  if (c === 'node') return STORM.some((a) => a.cause === 'node' && s.action[a.id] === 'escalate');
+  if (c === 'package') return s.action.a10 === 'fix';
+  return s.action.a17 === 'fix';
+}
+
+/** Minutes after it was closed that a consequence of a cause still in place arrives again in Alerta (modelled). */
+export const REOPEN_AFTER = 5;
+
+export type AlertStatus = { st: 'firing' } | { st: 'closed' } | { st: 'reopened'; at: number } | { st: 'resolved'; at: number };
+
+/** The state of an alert at the model's minute, from the actions of the learner. */
+export function alertStatus(s: StormState, a: StormAlert): AlertStatus {
+  const now = s.minute ?? 0;
+  const h = s.handled?.[a.cause];
+  if (h !== undefined && rootHandled(s, a.cause) && now >= h + clearsAfter(a)) return { st: 'resolved', at: h + clearsAfter(a) };
+  const closed = s.action[a.id] === 'consequence' ? s.closedAt?.[a.id] : undefined;
+  if (closed === undefined) return { st: 'firing' };
+  return now >= closed + REOPEN_AFTER ? { st: 'reopened', at: closed + REOPEN_AFTER } : { st: 'closed' };
+}
+
+/** What happened on the shift so far, in the order of the model's time. */
+export function streamEvents(s: StormState): { at: number; text: Bi; bad?: boolean }[] {
+  const now = s.minute ?? 0;
+  const out: { at: number; text: Bi; bad?: boolean }[] = [];
+  const h = s.handled ?? {};
+  if (h.node !== undefined && rootHandled(s, 'node')) {
+    out.push({ at: h.node, text: bi('Эскалация ушла администратору серверов: узел `srv3` (10.0.0.13) с 03:09 не на связи с кластером OVN.', 'The escalation went to the server administrator: the node `srv3` (10.0.0.13) has been off the OVN cluster since 03:09.') });
+    if (now >= h.node + 12) out.push({ at: h.node + 12, text: bi('Администратор вернул `srv3` в сеть, и оповещения узла гаснут по мере того, как их условия перестают выполняться.', 'The administrator brought `srv3` back onto the network, and the node’s alerts go out as their conditions stop holding.') });
+  } else if (STORM.some((a) => a.cause === 'node' && s.action[a.id] === 'fix')) {
+    out.push({ at: now, bad: true, text: bi('«Починить самому» на узле ничего не меняет: сеть `srv3` принадлежит администратору серверов, и оповещения узла горят дальше.', '«Fix it yourself» changes nothing on the node: the network of `srv3` belongs to the server administrator, and the node’s alerts keep firing.') });
+  }
+  if (s.action.a10 === 'escalate') out.push({ at: now, bad: true, text: bi('Администратор серверов вернул эскалацию: HelmRelease `keycloak` — пакет платформы, и чинит его оператор.', 'The server administrator sent the escalation back: the HelmRelease `keycloak` is a platform package, and the operator fixes it.') });
+  if (h.package !== undefined && rootHandled(s, 'package')) {
+    out.push({ at: h.package, text: bi('Вы чините HelmRelease `keycloak` по его собственной ошибке.', 'You fix the HelmRelease `keycloak` by its own error.') });
+    if (now >= h.package + 3) out.push({ at: h.package + 3, text: bi('`keycloak` стал Ready, и HelmRelease за ним встают по цепочке dependsOn: `application-definition-crd`, затем `cozystack-controller` и `cozystack-api`.', '`keycloak` became Ready, and the HelmReleases behind it stand up along the dependsOn chain: `application-definition-crd`, then `cozystack-controller` and `cozystack-api`.') });
+  }
+  if (h.namespace !== undefined && rootHandled(s, 'namespace')) {
+    // Removing a finalizer by hand is not the routine fix: it leaves the external resource without an owner (review round 29.12.2026, ЭКС/5).
+    out.push({ at: h.namespace, text: bi('Вы нашли в `tenant-vellum-pilot-dev` объект с финализатором и контроллер, который должен его снять, и по условиям пространства имён и журналу контроллера выяснили, почему он этого не делает.', 'In `tenant-vellum-pilot-dev` you found the object with a finalizer and the controller that should remove it, and from the namespace’s conditions and the controller’s log you found out why it does not.') });
+    if (now >= h.namespace + 3) out.push({ at: h.namespace + 3, text: bi('Контроллер удалил внешний ресурс и сам снял финализатор: `tenant-vellum-pilot-dev` удалилось, а за ним и `tenant-vellum-pilot`.', 'The controller deleted the external resource and removed the finalizer itself: `tenant-vellum-pilot-dev` is gone, and `tenant-vellum-pilot` after it.') });
+  }
+  const back = STORM.filter((a) => alertStatus(s, a).st === 'reopened');
+  if (back.length) out.push({ at: Math.min(...back.map((a) => (alertStatus(s, a) as { at: number }).at)), bad: true, text: bi(`${alertsRu(back.length)}, закрытых как следствия, пришли снова: их причина не устранена.`, `${back.length} alert${back.length === 1 ? '' : 's'} closed as consequences came again: their cause is still in place.`) });
+  return out.sort((x, y) => x.at - y.at);
+}
+
+/** «1 оповещение», «2 оповещения», «21 оповещение», «5 оповещений». */
+export const alertsRu = (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'оповещение' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'оповещения' : 'оповещений'}`;
 
 const placeLabel = (p: string): string => {
   const [kind, name] = [p.slice(0, p.indexOf(':')), p.slice(p.indexOf(':') + 1)];
@@ -88,8 +183,8 @@ function groupsWhy(s: StormState): Bi | undefined {
   const free = STORM.filter((a) => !s.group[a.id]).length;
   if (s.actedUngrouped >= 4 && Object.keys(s.group).length === 0)
     return bi(
-      'Вы назначаете действия оповещениям по одному, сверху вниз. Сначала разложите их по причинам: двадцать одно из тридцати пришло с одного узла, и у них одна причина и одно действие.',
-      'You are giving actions to the alerts one by one, from the top. Sort them by cause first: twenty-one of the thirty came from one node, and they share one cause and one action.',
+      'Вы назначаете действия оповещениям по одному, сверху вниз. Сначала разложите их по причинам: двадцать одно из тридцати пришло с одного узла, и у них одна причина: одно оповещение передают администратору, а остальные закрывают как следствия.',
+      'You are giving actions to the alerts one by one, from the top. Sort them by cause first: twenty-one of the thirty came from one node, and they share one cause: one alert is handed to the administrator, and the rest are closed as consequences.',
     );
   if (free === STORM.length) return undefined;
   if (free) return bi(`Без причины осталось ${free} из 30 оповещений.`, `${free} of the 30 alerts have no cause yet.`);
@@ -108,7 +203,7 @@ function actionsWhy(s: StormState): Bi | undefined {
     if (a.id === 'a10') return bi('HelmRelease `keycloak` не готов по собственной ошибке, а пакет платформы — работа оператора: его чинят самому, как в модуле 1, а не передают администратору серверов.', 'The HelmRelease `keycloak` is not ready by its own error, and a platform package is the operator’s work: it is fixed by the operator, as in module 1, not handed to the server administrator.');
     if (a.cause === 'package') return bi(`${a.rule} для ${a.labels.name ?? a.labels.pod ?? a.labels.statefulset} ждёт одну и ту же причину. Его закрывают как следствие, когда починен корень цепочки.`, `${a.rule} for ${a.labels.name ?? a.labels.pod ?? a.labels.statefulset} waits for the same cause. It is closed as a consequence once the root of the chain is fixed.`);
     if (a.id === 'a18') return bi('`tenant-vellum-pilot` ждёт, пока удалится вложенное пространство имён: как в эталоне отключения клиента, дочернее уходит первым. Его закрывают как следствие.', '`tenant-vellum-pilot` waits until its child namespace is gone: as in the offboarding golden, the child goes first. It is closed as a consequence.');
-    if (a.id === 'a17') return bi('В `tenant-vellum-pilot-dev` остался объект с финализатором, и снять его — работа оператора: условия пространства имён называют, что держит удаление.', 'An object with a finalizer is left in `tenant-vellum-pilot-dev`, and removing it is the operator’s work: the namespace’s conditions name what holds the deletion.');
+    if (a.id === 'a17') return bi('В `tenant-vellum-pilot-dev` остался объект с финализатором, и разобраться с ним — работа оператора: найти объект и контроллер, который должен снять финализатор, и выяснить по условиям пространства имён и журналу контроллера, почему он этого не делает. Снимать финализатор руками можно, только убедившись, что внешний ресурс уже удалён, иначе том, бакет или адрес останутся без владельца.', 'An object with a finalizer is left in `tenant-vellum-pilot-dev`, and dealing with it is the operator’s work: find the object and the controller that should remove the finalizer, and find out from the namespace’s conditions and the controller’s log why it does not. Remove a finalizer by hand only once you are sure the external resource is already gone, or a volume, a bucket or an address is left without an owner.');
   }
   const left = STORM.filter((a) => !s.action[a.id]).length;
   if (left) return bi(`Действие не назначено ${left} оповещениям.`, `${left} alerts have no action yet.`);
@@ -224,7 +319,7 @@ export const STORM_PARTS: WorkshopPart<StormFacts>[] = [
 ];
 
 const U = {
-  clock: bi('Alerta платформы, тенант tenant-root · 03:20 UTC', 'The platform’s Alerta, tenant tenant-root · 03:20 UTC'),
+  clock: bi('Alerta платформы, тенант tenant-root', 'The platform’s Alerta, tenant tenant-root'),
   firing: bi('Горит', 'Firing'),
   bgShort: bi('отложено как фон', 'set aside as background'),
   newShort: bi('новых', 'new'),
@@ -248,7 +343,14 @@ const U = {
   clearSel: bi('Снять выбор', 'Clear selection'),
   groups: bi('Причины', 'Causes'),
   where: bi('Где причина', 'Where the cause lies'),
-  alertsIn: bi('оповещений', 'alerts'),
+  shift: bi('Ход смены', 'The shift so far'),
+  shiftNote: bi('Действия меняют поток оповещений не сразу: причина уходит, когда её устранили, а следствия гаснут, когда их условия перестают выполняться. Закрытое следствие, причина которого осталась, приходит снова.', 'Actions change the alert stream with a delay: a cause goes once it is removed, and its consequences go out once their conditions stop holding. A closed consequence whose cause is still there comes again.'),
+  wait: bi('Подождать 5 минут', 'Wait 5 minutes'),
+  restart: bi('Вернуться к 03:20', 'Back to 03:20'),
+  quiet: bi('Пока ничего не изменилось: назначьте действия корням причин и подождите.', 'Nothing has changed yet: give the roots of the causes their actions and wait.'),
+  st: { firing: bi('горит', 'firing'), closed: bi('закрыто', 'closed'), reopened: bi('пришло снова', 'came again'), resolved: bi('погасло', 'resolved') },
+  newFiring: bi('новых горит', 'new firing'),
+  sample: bi('Образец записи для сравнения', 'A sample entry to compare with'),
   journal: bi('Журнал дежурства', 'Shift log'),
   journalPh: bi('03:20 UTC. За девять минут пришло тридцать оповещений…', '03:20 UTC. Thirty alerts arrived in nine minutes…'),
   rule: bi('Правило', 'Rule'),
@@ -277,6 +379,12 @@ export function stormStage(onComplete: () => void, ids: string[]): Stage<StormFa
   let lastDone = new Map<string, number>();
   let completed = false;
   const persist = () => save(ALERT_STORM_ID, s, lastDone);
+  // Once the entry is accepted, a sample appears under it without redrawing the field the learner types in (СХЕ-6/2).
+  let sampleSlot: HTMLElement | null = null;
+  const showSample = () => {
+    if (!sampleSlot || sampleSlot.childElementCount || !lastDone.has('journal')) return;
+    sampleSlot.append(h('details.csim-sample', {}, h('summary', {}, t(U.sample)), h('p.small', {}, t(JOURNAL_SAMPLE))));
+  };
 
   const setAction = (id: string, act: Action | '') => {
     if (!act) delete s.action[id];
@@ -284,15 +392,24 @@ export function stormStage(onComplete: () => void, ids: string[]): Stage<StormFa
       if (Object.keys(s.group).length === 0) s.actedUngrouped++;
       s.action[id] = act;
     }
+    // The action enters the model at the current minute: a root handled starts its clearing, a closed consequence its reopening.
+    const now = s.minute ?? 0;
+    s.closedAt = { ...(s.closedAt ?? {}) };
+    if (act === 'consequence') s.closedAt[id] = now; else delete s.closedAt[id];
+    s.handled = { ...(s.handled ?? {}) };
+    for (const c of CAUSES) { if (!rootHandled(s, c)) delete s.handled[c]; else if (s.handled[c] === undefined) s.handled[c] = now; }
   };
 
   const draw = () => {
     if (!root) return;
     const keepScroll = root.scrollTop;
+    // The control in focus is found again after the redraw by its key, so a keyboard learner keeps the place (СХЕ-7/2).
+    const keep = (document.activeElement as HTMLElement | null)?.closest?.('[data-k]')?.getAttribute('data-k');
     clear(root);
     const bgCount = BACKGROUND.filter((b) => s.bg.includes(bgKey(b))).reduce((n, b) => n + b.count, 0);
-    const all = BACKGROUND.reduce((n, b) => n + b.count, 0) + STORM.length;
-    root.append(h('div.csim-top', {}, h('b', {}, t(U.clock)), h('span.small', {}, `${t(U.firing)}: ${all} · ${t(U.bgShort)}: ${bgCount} · ${t(U.newShort)}: ${STORM.length}`)), status);
+    const bgAll = BACKGROUND.reduce((n, b) => n + b.count, 0);
+    const live = STORM.filter((a) => ['firing', 'reopened'].includes(alertStatus(s, a).st)).length;
+    root.append(h('div.csim-top', {}, h('b', {}, `${t(U.clock)} · ${clockAt(s.minute ?? 0)} UTC`), h('span.small', {}, `${t(U.firing)}: ${bgAll + live} · ${t(U.bgShort)}: ${bgCount} · ${t(U.newFiring)}: ${live} / ${STORM.length}`)), status);
     if (s.actedUngrouped >= 4 && Object.keys(s.group).length === 0)
       root.append(h('p.csim-tip', { role: 'note' }, h('b', {}, `${t(U.tip)}. `), t(bi('Двадцать одно из этих тридцати оповещений — следствия одного узла. Разберите сначала, сколько за ними причин, а потом назначайте действия.', 'Twenty-one of these thirty alerts are consequences of one node. Work out first how many causes stand behind them, and only then give actions.'))));
 
@@ -331,32 +448,55 @@ export function stormStage(onComplete: () => void, ids: string[]): Stage<StormFa
     const groups = h('section.csim-box', { 'aria-label': t(U.groups) }, h('h3', {}, t(U.groups)));
     for (const g of [1, 2, 3]) {
       const n = STORM.filter((a) => s.group[a.id] === g).length;
-      const sel = h('select', { 'aria-label': `${t(U.where)} ${g}` }, h('option', { value: '' }, t(U.none)), ...PLACES.map((p) => h('option', { value: p, selected: s.place[String(g)] === p ? true : undefined }, placeLabel(p)))) as HTMLSelectElement;
+      const sel = h('select', { 'aria-label': `${t(U.where)} ${g}`, 'data-k': `place-${g}` }, h('option', { value: '' }, t(U.none)), ...PLACES.map((p) => h('option', { value: p, selected: s.place[String(g)] === p ? true : undefined }, placeLabel(p)))) as HTMLSelectElement;
       sel.addEventListener('change', () => { if (sel.value) s.place[String(g)] = sel.value; else delete s.place[String(g)]; persist(); });
-      groups.append(h('div.csim-group', {}, h('b', {}, `${t(U.cause)} ${g}`), h('span.small', {}, ` · ${n} ${t(U.alertsIn)}`), h('label.small', {}, `${t(U.where)}: `, sel)));
+      groups.append(h('div.csim-group', {}, h('b', {}, `${t(U.cause)} ${g}`), h('span.small', {}, ` · ${t(bi(alertsRu(n), `${n} alert${n === 1 ? '' : 's'}`))}`), h('label.small', {}, `${t(U.where)}: `, sel)));
     }
     root.append(groups);
+
+    // The shift: the model's clock and what the actions did to the stream.
+    const wait = h('button.btn.small.primary', { type: 'button', 'data-k': 'wait', disabled: (s.minute ?? 0) >= 60 ? true : undefined }, t(U.wait)) as HTMLButtonElement;
+    wait.addEventListener('click', () => { s.minute = Math.min(60, (s.minute ?? 0) + 5); persist(); draw(); });
+    const back = h('button.btn.small.ghost', { type: 'button', 'data-k': 'restart', disabled: !s.minute ? true : undefined }, t(U.restart)) as HTMLButtonElement;
+    back.addEventListener('click', () => {
+      // Back to the start of the shift: the actions stay, and they all count from 03:20 again.
+      s.minute = 0;
+      s.closedAt = Object.fromEntries(Object.keys(s.closedAt ?? {}).map((k) => [k, 0]));
+      s.handled = Object.fromEntries(Object.keys(s.handled ?? {}).map((k) => [k, 0]));
+      persist(); draw();
+    });
+    const events = streamEvents(s);
+    root.append(h('section.csim-box.csim-shift', { 'aria-label': t(U.shift) }, h('h3', {}, `${t(U.shift)} · ${clockAt(s.minute ?? 0)} UTC`), h('p.small.muted', {}, t(U.shiftNote)),
+      h('div.csim-views', {}, wait, back),
+      events.length
+        ? h('ul.csim-events', {}, ...events.map((e) => h(`li${e.bad ? '.csim-bad' : ''}`, {}, h('span.csim-time', {}, clockAt(e.at)), ' ', t(e.text).replace(/`/g, ''))))
+        : h('p.small', {}, t(U.quiet))));
 
     // Journal.
     const ta = h('textarea.csim-journal', { rows: 6, placeholder: t(U.journalPh), 'aria-label': t(U.journal) }) as HTMLTextAreaElement;
     ta.value = s.journal;
     ta.addEventListener('input', () => { s.journal = ta.value; persist(); });
-    root.append(h('section.csim-box', {}, h('h3', {}, t(U.journal)), ta));
+    sampleSlot = h('div.csim-sample-slot');
+    root.append(h('section.csim-box', {}, h('h3', {}, t(U.journal)), ta, sampleSlot));
+    showSample();
     root.scrollTop = keepScroll;
+    if (keep) root.querySelector<HTMLElement>(`[data-k="${keep}"]`)?.focus({ preventScroll: true });
   };
 
   function alertRow(a: StormAlert): HTMLElement {
     const r = RULES[a.rule];
-    const cb = h('input', { type: 'checkbox', 'aria-label': `${a.at} ${a.rule} ${short(a)}`, checked: selected.has(a.id) ? true : undefined }) as HTMLInputElement;
+    const cb = h('input', { type: 'checkbox', 'data-k': `cb-${a.id}`, 'aria-label': `${a.at} ${a.rule} ${short(a)}`, checked: selected.has(a.id) ? true : undefined }) as HTMLInputElement;
     cb.addEventListener('change', () => { if (cb.checked) selected.add(a.id); else selected.delete(a.id); draw(); });
-    const grp = h('select', { 'aria-label': t(U.cause) }, h('option', { value: '' }, `${t(U.cause)}: ${t(U.none)}`), ...[1, 2, 3].map((g) => h('option', { value: String(g), selected: s.group[a.id] === g ? true : undefined }, `${t(U.cause)} ${g}`))) as HTMLSelectElement;
+    const grp = h('select', { 'aria-label': t(U.cause), 'data-k': `grp-${a.id}` }, h('option', { value: '' }, `${t(U.cause)}: ${t(U.none)}`), ...[1, 2, 3].map((g) => h('option', { value: String(g), selected: s.group[a.id] === g ? true : undefined }, `${t(U.cause)} ${g}`))) as HTMLSelectElement;
     grp.addEventListener('change', () => { if (grp.value) s.group[a.id] = Number(grp.value); else delete s.group[a.id]; persist(); draw(); });
-    const act = h('select', { 'aria-label': t(U.action) }, h('option', { value: '' }, `${t(U.action)}: ${t(U.none)}`), ...(Object.keys(U.actions) as Action[]).map((k) => h('option', { value: k, selected: s.action[a.id] === k ? true : undefined }, t(U.actions[k])))) as HTMLSelectElement;
+    const act = h('select', { 'aria-label': t(U.action), 'data-k': `act-${a.id}` }, h('option', { value: '' }, `${t(U.action)}: ${t(U.none)}`), ...(Object.keys(U.actions) as Action[]).map((k) => h('option', { value: k, selected: s.action[a.id] === k ? true : undefined }, t(U.actions[k])))) as HTMLSelectElement;
     act.addEventListener('change', () => { setAction(a.id, act.value as Action | ''); persist(); draw(); });
-    const more = h('button.btn.small.ghost', { type: 'button', 'aria-expanded': String(open.has(a.id)) }, open.has(a.id) ? '−' : '+') as HTMLButtonElement;
+    const more = h('button.btn.small.ghost', { type: 'button', 'data-k': `more-${a.id}`, 'aria-expanded': String(open.has(a.id)) }, open.has(a.id) ? '−' : '+') as HTMLButtonElement;
     more.addEventListener('click', () => { if (open.has(a.id)) open.delete(a.id); else open.add(a.id); draw(); });
-    const head = h('div.csim-row', { 'data-group': s.group[a.id] ? String(s.group[a.id]) : undefined },
-      cb, h('span.csim-time', {}, a.at), h('span', { class: sevClass(r.severity) }, r.severity), h('b.csim-rule', {}, a.rule), h('span.csim-labels', {}, short(a)), more, grp, act);
+    const st = alertStatus(s, a);
+    const stText = `${t(U.st[st.st])}${st.st === 'resolved' ? ` ${clockAt(st.at)}` : ''}`;
+    const head = h('div.csim-row', { 'data-group': s.group[a.id] ? String(s.group[a.id]) : undefined, 'data-st': st.st },
+      cb, h('span.csim-time', {}, a.at), h('span', { class: sevClass(r.severity) }, r.severity), h('b.csim-rule', {}, a.rule), h('span.csim-labels', {}, short(a), h('span.csim-st', {}, ` · ${stText}`)), more, grp, act);
     if (!open.has(a.id)) return head;
     const labels = Object.entries({ alertname: a.rule, severity: r.severity, ...a.labels }).map(([k, v]) => `${k}=${v}`).join(' ');
     return h('div.csim-alert', {}, head, h('div.csim-detail', {},
@@ -398,6 +538,7 @@ export function stormStage(onComplete: () => void, ids: string[]): Stage<StormFa
       restored.clear();
       lastDone = done;
       persist();
+      showSample();
       if (!completed && ids.every((id) => done.has(id))) { completed = true; onComplete(); }
       return { done, now: Date.now() - t0, s: structuredClone(s) };
     },

@@ -78,9 +78,15 @@ for (const lang of LANGS) {
 
     // Part 4: the shift log entry.
     await stage.getByRole('textbox', { name: u.journal }).fill(lang === 'ru'
-      ? 'В 03:11 UTC узел srv3 (10.0.0.13) потерял связь OVN, и я эскалировал это администратору серверов. HelmRelease keycloak в cozy-keycloak не готов по своей ошибке, чиню его сам, остальные HelmRelease ждут его. Пространство имён tenant-vellum-pilot-dev клиента pilot держит финализатор, снимаю его сам.'
-      : 'At 03:11 UTC the node srv3 (10.0.0.13) lost its OVN connection, and I escalated it to the server administrator. The HelmRelease keycloak in cozy-keycloak is not ready by its own error, and I fix it myself while the other HelmReleases wait for it. The namespace tenant-vellum-pilot-dev of the customer pilot is held by a finalizer, which I remove myself.');
+      ? 'В 03:09 UTC узел srv3 (10.0.0.13) потерял связь OVN, и я эскалировал это администратору серверов. HelmRelease keycloak в cozy-keycloak не готов по своей ошибке, чиню его сам, остальные HelmRelease ждут его. Пространство имён tenant-vellum-pilot-dev клиента pilot держит финализатор, и я выясняю, почему контроллер его не снимает.'
+      : 'At 03:09 UTC the node srv3 (10.0.0.13) lost its OVN connection, and I escalated it to the server administrator. The HelmRelease keycloak in cozy-keycloak is not ready by its own error, and I fix it myself while the other HelmReleases wait for it. The namespace tenant-vellum-pilot-dev of the customer pilot is held by a finalizer, and I am finding out why its controller does not remove it.');
     await expect.poll(() => doneGoals(page)).toEqual(['actions', 'bg', 'groups', 'journal', 'where']);
+    // An accepted entry opens the sample entry for comparison.
+    await expect(stage.locator('details.csim-sample')).toHaveCount(1);
+    // The shift clock moves the stream on: the handled causes put their alerts out (СХЕ-2/3).
+    for (let i = 0; i < 3; i++) await stage.locator('[data-k="wait"]').click();
+    await expect(stage.locator('.csim-shift')).toContainText('03:35');
+    await expect.poll(() => rows.evaluateAll((els) => els.filter((r) => r.getAttribute('data-st') === 'resolved').length)).toBe(STORM.length);
     await page.screenshot({ path: `test-results/c2-alert-storm-${lang}.png` });
 
     // The work survives a reload of the page.
@@ -116,9 +122,19 @@ for (const lang of LANGS) {
     await field(/^(Memory, GiB|Память, ГиБ)$/, '176');
     await expect.poll(() => doneGoals(page)).toContain('headroom');
 
-    // Freeing a node shows where its pods go.
+    // A number typed in a field survives a click on the next field (СХЕ-7/2).
+    const quotaMem = stage.getByRole('textbox', { name: /^(Memory, GiB|Память, ГиБ)$/ });
+    await quotaMem.fill('180');
+    await stage.getByRole('textbox', { name: /^(CPUs \(limit\)|Процессоры \(лимит\))$/ }).click();
+    await expect(quotaMem).toHaveValue('180');
+    await field(/^(Memory, GiB|Память, ГиБ)$/, '176');
+
+    // Freeing a node shows where its pods go; with the customer's machines on the nodes some find no room (СХЕ-2/4).
     await stage.getByRole('combobox', { name: /^(Free a node|Освободить узел)$/ }).selectOption('srv2');
     await expect(stage.locator('.csim-node[data-drained]')).toHaveCount(1);
+    await stage.getByRole('checkbox', { name: lang === 'ru' ? 'Машины «Альтаира» на узлах' : 'Altair’s machines on the nodes' }).check();
+    await expect(stage.locator('.csim-planline .csim-bad')).toContainText('altair-');
+    await page.screenshot({ path: `test-results/c2-capacity-short-${lang}.png` });
 
     // Part 3: reduce the customer's quota; it starts from the quota of part 2.
     await stage.locator('input[name=csim-decision][value=smaller]').check();

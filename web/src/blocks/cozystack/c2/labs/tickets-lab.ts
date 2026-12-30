@@ -2,7 +2,7 @@
 // cozystack-platform-operator.lab-tickets; C2-DESIGN «Лабораторная «Десять
 // обращений»», engine work item 11). On a platform of its own with the tree
 // of Vellum and Nordline (tickets/pool.ts TICKETS_TREE), ten customer tickets
-// and the OVN alert arrive one at a time in the queue on the left
+// and the OVN alert arrive one at a time in the ticket queue
 // (lab-types.ts CozyLab.tickets, engine tickets.ts): each is prepared on the
 // platform from its golden in the background while the previous one is open,
 // and arrives once that one is closed. There are no command hints. A
@@ -81,7 +81,7 @@ export const ticketsLab: CozyLab = {
   // stand-c2-2026-12-24/01: the refusal of a child tenant, with its three terms.
   sample: {
     command: 'kubectl apply -f staging.yaml',
-    output: 'The Tenant "staging" is invalid: spec.resourceQuotas[cpu]: Forbidden: requested 5 exceeds the remaining "cpu" quota of 4 of the tenant owning namespace tenant-c2rec-acme (it allows 6, 2 already allocated to other sub-tenants, 0 currently in use by its pool); a tenant may not be granted more quota than its nearest ancestor bounding a resource has left',
+    output: 'The Tenant "staging" is invalid: spec.resourceQuotas[cpu]: Forbidden: requested 5 exceeds the remaining "cpu" quota of 4 of the tenant owning namespace tenant-vellum-nordline (it allows 6, 2 already allocated to other sub-tenants, 0 currently in use by its pool); a tenant may not be granted more quota than its nearest ancestor bounding a resource has left',
   },
   parts: LAB_TICKETS.map((d, i) => ticketPart(d, MINUTES[i])),
 };

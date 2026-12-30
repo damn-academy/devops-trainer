@@ -94,3 +94,49 @@ it('draws the capacity model and takes the learner numbers', async () => {
   expect(root.querySelector('.csim-effect')?.textContent).toMatch(/\b3\b/);
   expect(root.querySelector('.csim-quota')?.textContent).toMatch(/64/);
 });
+
+it('keeps the capacity fields in place when a number is entered, so the next click is not lost (СХЕ-7/2)', async () => {
+  const stage = capacityStage(() => {}, ids(CAPACITY_PARTS));
+  const root = stage.mount();
+  document.body.append(root);
+  await stage.attached();
+  const fields = [...root.querySelectorAll<HTMLInputElement>('.csim-field input')];
+  const [a, b] = [fields[3], fields[4]];
+  a.value = '190';
+  a.dispatchEvent(new Event('input'));
+  a.dispatchEvent(new Event('change'));
+  expect(b.isConnected).toBe(true);
+  b.focus();
+  b.value = '176';
+  b.dispatchEvent(new Event('input'));
+  expect((await stage.facts(new Map())).s).toMatchObject({ quotaCpu: '190', quotaMemory: '176' });
+  // Freeing a node empties its bar, and the customer's machines show a shortage.
+  const drain = [...root.querySelectorAll<HTMLSelectElement>('select')].find((x) => /node|узел/i.test(x.getAttribute('aria-label') ?? ''))!;
+  drain.value = 'srv2';
+  drain.dispatchEvent(new Event('change'));
+  expect(b.isConnected).toBe(true);
+  const freed = root.querySelector('.csim-node[data-drained]')!;
+  expect([...freed.querySelectorAll<HTMLElement>('.csim-bar span')].every((x) => /width:0%/.test(x.getAttribute('style') ?? ''))).toBe(true);
+  const alt = [...root.querySelectorAll<HTMLInputElement>('input[type=checkbox]')][0];
+  alt.checked = true;
+  alt.dispatchEvent(new Event('change'));
+  expect(root.querySelector('.csim-planline .csim-bad')?.textContent).toMatch(/altair-/);
+  stage.dispose();
+});
+
+it('moves the alert stream on with the shift clock and keeps the focused control', async () => {
+  const stage = stormStage(() => {}, ids(STORM_PARTS));
+  const root = stage.mount();
+  document.body.append(root);
+  await stage.attached();
+  const act = root.querySelector<HTMLSelectElement>('[data-k="act-a10"]')!;
+  act.focus();
+  act.value = 'fix';
+  act.dispatchEvent(new Event('change'));
+  expect((document.activeElement as HTMLElement).getAttribute('data-k')).toBe('act-a10');
+  for (let i = 0; i < 2; i++) root.querySelector<HTMLButtonElement>('[data-k="wait"]')!.click();
+  expect(root.querySelector('.csim-shift')!.textContent).toMatch(/keycloak/);
+  const row = [...root.querySelectorAll<HTMLElement>('.csim-row')].find((r) => r.querySelector('[data-k="act-a10"]'))!;
+  expect(row.getAttribute('data-st')).toBe('resolved');
+  stage.dispose();
+});

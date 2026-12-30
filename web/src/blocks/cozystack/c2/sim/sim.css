@@ -51,3 +51,15 @@
 .csim-yesno { border: 0; padding: .2rem 0; margin: 0; display: flex; gap: .8rem; flex-wrap: wrap; }
 .csim-yesno legend { padding: 0; margin-bottom: .1rem; }
 .csim-decision { padding: .15rem 0; }
+/* The alert stream over the shift (review round 29.12.2026, СХЕ-2/3): a resolved alert fades, one that came again is red. */
+.csim-row[data-st="resolved"] { opacity: .5; }
+.csim-row[data-st="resolved"] .csim-rule { text-decoration: line-through; }
+.csim-row[data-st="reopened"] .csim-st { color: var(--c-err); font-weight: 600; }
+.csim-st { font-family: var(--font-ui, inherit); color: var(--muted, inherit); }
+.csim-events { margin: .3rem 0 0; padding-left: 1.1rem; font-size: .85rem; }
+.csim-events li { margin: .15rem 0; }
+.csim-sample { margin-top: .4rem; }
+/* The capacity bars: the node's own pods, pods moved in from the freed node, the new customer's machines (СХЕ-4/5, СХЕ-2/4). */
+.csim-bar-alt { background: var(--c-ok); }
+.csim-legend { display: flex; flex-wrap: wrap; gap: .2rem .9rem; margin: .2rem 0 .4rem; font-size: .8rem; }
+.csim-legend i { display: inline-block; width: .9rem; height: .7rem; border: 1px solid var(--line); vertical-align: -1px; margin-right: .3rem; }
