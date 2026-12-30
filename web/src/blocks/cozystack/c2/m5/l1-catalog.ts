@@ -38,7 +38,7 @@ export const CATALOG_QUIZ: QuizItem[] = [
   ),
   mcq(
     'cozy.q.c2-cat-orphan',
-    bi('После выключения NATS платформенная команда удалила объект Package `cozystack.nats-application`, а у Nordline был заказан NATS `events`. Что стало с ним?', 'After switching NATS off, the platform team deleted the Package object `cozystack.nats-application`, while Nordline had a NATS `events` ordered. What became of it?'),
+    bi('После выключения NATS платформенная команда удалила объект Package `cozystack.nats-application`, а у Nordline был заказан NATS `events`. Что стало с ним?', 'After switching NATS off, the platform team deleted the Package object `cozystack.nats-application`, while Nordline had ordered a NATS instance `events`. What became of it?'),
     options(
       [bi('Его поды работают, но Nordline больше не видит и не может удалить заказ через API', 'Its pods keep running, but Nordline can no longer see or delete the order through the API'), bi('Вид NATS пропал из `apps.cozystack.io`, а HelmRelease заказа и его поды остались. Убрать их теперь может только платформенная команда, поэтому заказы проверяют до выключения.', 'The kind NATS disappeared from `apps.cozystack.io`, while the order’s HelmReleases and pods stayed. Only the platform team can remove them now, so orders are checked before switching off.')],
       [bi('Он удалился вместе с пакетом', 'It was deleted together with the package'), bi('Удаление пакета убирает вид и описание приложения, но не трогает уже созданные HelmRelease клиентов.', 'Deleting the package removes the kind and the application definition but does not touch customers’ HelmReleases already created.')],
@@ -111,13 +111,13 @@ export const catalog: Lesson = {
     text(
       'hook',
       'Платформенная команда «Веллума» решила больше не предлагать клиентам NATS: специалистов по нему в команде нет, и поддерживать его некому. Задача кажется одной строкой в настройках платформы, но у Nordline уже работает заказанный NATS, и от того, в каком порядке команда всё сделает, зависит, что станет с его заказом.',
-      'Vellum’s platform team decided to stop offering NATS to customers: nobody on the team knows it, and there is no one to support it. The task looks like one line in the platform settings, but Nordline already runs an ordered NATS, and what becomes of that order depends on the order in which the team does things.',
+      'Vellum’s platform team decided to stop offering NATS to customers: nobody on the team knows it, and there is no one to support it. The task looks like one line in the platform settings, but Nordline already runs an ordered NATS, and what becomes of that order depends on the sequence in which the team does things.',
       'hook',
     ),
     text(
       'route',
       'В [первом модуле](' + c2Link('appdef-to-pods') + ') вы прошли путь от ApplicationDefinition к подам. Каталог начинается на шаг раньше. Пакет `cozystack.nats-application` ставит в `cozy-system` HelmRelease `nats-rd`, тот создаёт ApplicationDefinition `nats`, а cozystack-api по нему открывает вид `NATS` в `apps.cozystack.io`, который клиент видит в каталоге и заказывает. Карточка в каталоге и вид в API существуют, пока существует этот пакет:',
-      'In [the first module](' + c2Link('appdef-to-pods') + ') you followed the path from an ApplicationDefinition to pods. The catalog starts one step earlier. The package `cozystack.nats-application` installs the HelmRelease `nats-rd` in `cozy-system`, which creates the ApplicationDefinition `nats`, and cozystack-api opens the kind `NATS` in `apps.cozystack.io` from it, which the customer sees in the catalog and orders. The catalog card and the kind in the API last as long as this package does:',
+      'In [the first module](' + c2Link('appdef-to-pods') + ') you followed the path from an ApplicationDefinition to pods. The catalog starts one step earlier. The package `cozystack.nats-application` installs the HelmRelease `nats-rd` in `cozy-system`. That release creates the ApplicationDefinition `nats`, and from it cozystack-api serves the kind `NATS` in `apps.cozystack.io`, which customers see in the catalog and order. The catalog card and the kind in the API last as long as this package does:',
     ),
     figure('route-out', ROUTE),
     text(
@@ -142,7 +142,7 @@ export const catalog: Lesson = {
     text(
       'before',
       'Отсюда порядок, в котором приложение убирают из каталога. Сначала команда находит все заказы этого вида командой `kubectl get natses.apps.cozystack.io -A` и договаривается с их владельцами, чтобы те перенесли данные и удалили заказы сами. Затем вносит пакет в `disabledPackages`, чтобы обновление релиза платформы не создало его снова. И только потом удаляет объект Package руками.',
-      'Hence the order in which an application is taken out of the catalog. First the team finds all orders of this kind with `kubectl get natses.apps.cozystack.io -A` and agrees with their owners that they move their data and delete the orders themselves. Then it adds the package to `disabledPackages`, so that an upgrade of the platform release does not create it again. And only then does it delete the Package object by hand.',
+      'Hence the sequence in which an application is taken out of the catalog. First the team finds all orders of this kind with `kubectl get natses.apps.cozystack.io -A` and asks their owners to move their data and delete the orders themselves. Then it adds the package to `disabledPackages`, so that an upgrade of the platform release does not create it again. And only then does it delete the Package object by hand.',
     ),
     quiz('check-delete', 'cozy.q.c2-cat-orphan'),
     summary(

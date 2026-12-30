@@ -37,7 +37,7 @@ export const labRestoreDeleted: Lesson = {
     text(
       'why',
       'Восстановление проверяют на учебной платформе до того, как оно понадобится на работающей платформе, потому что в день аварии каждая минута простоя клиента стоит денег, а ошибки в порядке действий отнимают эти минуты.',
-      'Restoring is practised on a training platform before it is needed in earnest, because on the day of an outage every minute of the customer’s downtime costs money, and mistakes in the order of steps take exactly those minutes.',
+      'Restoring is practiced on a training platform before it is needed in earnest, because on the day of an outage every minute of the customer’s downtime costs money, and mistakes in the order of steps take exactly those minutes.',
       'hook',
     ),
     text(
@@ -56,7 +56,7 @@ export const labRestoreDeleted: Lesson = {
       text(
         'saw-next',
         'Первый RestoreJob без существующей цели завершился отказом сразу, и база вернулась только после заказа пустого `shop` и нового RestoreJob. Копия машины в `dev` получила свой адрес и заняла квоту дочернего тенанта, а восстановление в «Заказы» стратегия отклонила, потому что «Заказы» лежат за границей тенанта Nordline.',
-        'The first RestoreJob without an existing target failed at once, and the database came back only after an empty `shop` was ordered and a new RestoreJob created. The machine’s copy in `dev` got its own address and took the child tenant’s quota, while the strategy refused the restore into Orders at the tenant boundary.',
+        'The first RestoreJob without an existing target failed at once, and the database came back only after an empty `shop` was ordered and a new RestoreJob created. The machine’s copy in `dev` got its own address and counted against the child tenant’s quota, while the strategy refused the restore into Orders at the tenant boundary.',
         'review',
       ),
     ),

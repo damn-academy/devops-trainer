@@ -18,7 +18,7 @@ export const M6_FINAL_QUIZ: QuizItem[] = [
   {
     id: 'cozy.q.c2-m6f-bug',
     kind: 'bugfind',
-    prompt: bi('Этот план должен копировать базу Nordline каждую ночь в 01:00 по времени клиента, пояс UTC+3. Найдите строку с ошибкой.', 'This plan should back up Nordline’s database every night at 01:00 the customer’s time, zone UTC+3. Find the line with the mistake.'),
+    prompt: bi('Этот план должен копировать базу Nordline каждую ночь в 01:00 по времени клиента, пояс UTC+3. Найдите строку с ошибкой.', 'This plan should back up Nordline’s database every night at 01:00 customer time (UTC+3). Find the line with the mistake.'),
     lang: 'yaml',
     code: `apiVersion: backups.cozystack.io/v1alpha1
 kind: Plan
@@ -31,8 +31,8 @@ spec:
     cron: "0 1 * * *"`,
     bug: [9],
     why: {
-      9: bi('Расписание читается по UTC, и `0 1` запустит копию в 04:00 по времени клиента. Нужно расписание `0 22 * * *`.', 'The schedule is read in UTC, and `0 1` starts the backup at 04:00 the customer’s time. It should be `0 22 * * *`.'),
-      6: bi('Класс `cozy-default` существует и копирует Postgres стратегией CloudNativePG.', 'The class `cozy-default` exists and backs up Postgres through CNPG.'),
+      9: bi('Расписание читается по UTC, и `0 1` запустит копию в 04:00 по времени клиента. Нужно расписание `0 22 * * *`.', 'The schedule is read in UTC, and `0 1` starts the backup at 04:00 customer time. It should be `0 22 * * *`.'),
+      6: bi('Класс `cozy-default` существует и копирует Postgres стратегией CloudNativePG.', 'The class `cozy-default` exists and backs up Postgres with the CloudNativePG strategy.'),
       5: bi('Ссылка на приложение записана верно.', 'The reference to the application is written correctly.'),
     },
     concepts: ['cozy.backup-plan'],
@@ -42,7 +42,7 @@ spec:
     bi(`Администратор Nordline прислал этот вывод, в котором тенант Nordline называется \`acme\`, тенант «Веллума» — \`c2rec\`, а тенант «Заказов» — \`orders\`, и спрашивает, как всё же отдать копию машины команде «Заказы». Что ответить?\n\n\`\`\`\n${SIB}\n\`\`\``, `Nordline’s administrator sent this output, in which Nordline’s tenant is called \`acme\`, Vellum’s \`c2rec\` and Orders’ \`orders\`, and asks how he can still give the machine’s copy to the Orders team. What is the answer?\n\n\`\`\`\n${SIB}\n\`\`\``),
     options(
       [bi('Через платформу никак, потому что стратегия не пускает копию за границу тенанта', 'Not through the platform, because the strategy does not let a backup across the tenant boundary'), bi('Копию можно восстановить только в тенант Nordline или его потомков, например в `dev`.', 'A backup can be restored only into Nordline’s tenant or its descendants, such as `dev`.')],
-      [bi('Выдать администратору Nordline права в тенанте «Заказов» и повторить восстановление', 'Give Nordline’s administrator rights in the Orders tenant and repeat the restore'), bi('Проверку делает стратегия по дереву тенантов, а не по правам пользователя.', 'The strategy makes the check by the tenant tree, not by the user’s rights.')],
+      [bi('Выдать администратору Nordline права в тенанте «Заказов» и повторить восстановление', 'Give Nordline’s administrator permissions in the Orders tenant and repeat the restore'), bi('Проверку делает стратегия по дереву тенантов, а не по правам пользователя.', 'The strategy checks the tenant tree, not the user’s permissions.')],
       [bi('Заранее создать в «Заказах» пространство имён с тем же именем', 'Create a namespace of the same name in Orders beforehand'), bi('Пространство имён уже существует: стратегия отказала из-за границы тенанта, а не потому, что пространства имён нет.', 'The namespace exists; the refusal is about the tenant boundary, not about its absence.')],
     ),
     ['cozy.tenant-restore-boundary'],
@@ -52,10 +52,10 @@ spec:
     kind: 'order',
     prompt: bi('Расставьте по порядку состояния RestoreJob, которые платформа Cozystack 1.8.0 показала при восстановлении `shop` в пустую базу.', 'Put in order the RestoreJob states Cozystack 1.8.0 showed while restoring `shop` into an empty database.'),
     steps: [
-      { id: 'running', text: bi('фаза `Running`, старый под базы завершается', 'Running, the old database pod terminating') },
+      { id: 'running', text: bi('фаза `Running`, старый под базы завершается', '`Running`, the old database pod terminating') },
       { id: 'purged', text: bi('`TargetPurged` с причиной `ClusterPurged`', '`TargetPurged` with the reason `ClusterPurged`') },
       { id: 'recovery', text: bi('под `full-recovery` работает и завершается', 'the `full-recovery` pod running and completing') },
-      { id: 'done', text: bi('фаза `Succeeded` с причиной `RestoreCompletedCredentialsPending`', 'Succeeded with the reason `RestoreCompletedCredentialsPending`') },
+      { id: 'done', text: bi('фаза `Succeeded` с причиной `RestoreCompletedCredentialsPending`', '`Succeeded` with the reason `RestoreCompletedCredentialsPending`') },
     ],
     explain: bi('Восстановление очищает цель, записывает в неё данные копии отдельным подом и только потом запускает базу заново.', 'The restore purges the target, loads the backup into it with a separate pod and only then starts the database again.'),
     concepts: ['cozy.restore-target'],
@@ -63,7 +63,7 @@ spec:
   {
     id: 'cozy.q.c2-m6f-match',
     kind: 'match',
-    prompt: bi('Сопоставьте приложение с тем, что сохраняет его копия классом `cozy-default`.', 'Match each application with what its backup with the class `cozy-default` saves.'),
+    prompt: bi('Сопоставьте приложение с тем, что сохраняет его копия классом `cozy-default`.', 'Match each application with what a `cozy-default` backup of it saves.'),
     pairs: [
       { id: 'kafka', left: bi('Kafka', 'Kafka'), right: bi('описания топиков без сообщений', 'topic descriptions without messages') },
       { id: 'rabbit', left: bi('RabbitMQ', 'RabbitMQ'), right: bi('пользователей, права и очереди без сообщений', 'users, permissions and queues without messages') },
@@ -83,13 +83,13 @@ spec:
       { match: '^\\s*targetApplicationRef', why: bi('Поле `targetApplicationRef` выбирает приложение-цель, а пространство имён задаёт `options.targetNamespace`.', 'The field `targetApplicationRef` picks the target application, while the namespace is set by `options.targetNamespace`.') },
       { match: '^\\s*namespace', why: bi('Поле `namespace` в метаданных задаёт, где лежит сам RestoreJob, а он остаётся в пространстве имён клиента.', 'The `namespace` field in the metadata sets where the RestoreJob itself lives, and it stays in the customer’s namespace.') },
     ],
-    explain: bi('Копия появится в `dev` с новым адресом и займёт квоту дочернего тенанта.', 'The copy appears in `dev` with a new address and takes the child tenant’s quota.'),
+    explain: bi('Копия появится в `dev` с новым адресом и займёт квоту дочернего тенанта.', 'The copy appears in `dev` with a new address and counts against the child tenant’s quota.'),
     concepts: ['cozy.tenant-restore-boundary'],
   },
   {
     id: 'cozy.q.c2-m6f-signs',
     kind: 'multi',
-    prompt: bi('По каким признакам платформенная команда находит план или заказ копии, который не работает?', 'By which signs does the platform team find a plan or a backup order that does not work?'),
+    prompt: bi('По каким признакам платформенная команда находит план или заказ копии, который не работает?', 'How does the platform team spot a plan or a backup order that does not work?'),
     options: [
       { id: 'jobs', text: bi('план давно не создавал новых BackupJob', 'the plan has not created new BackupJobs for a long time'), correct: true, why: bi('У плана нет статуса, поэтому главный признак неверного расписания — то, что план давно не создаёт новых BackupJob.', 'A plan has no status, so the main sign of a wrong schedule is that the plan has not created new BackupJobs for a long time.') },
       { id: 'log', text: bi('журнал `backup-controller` пишет «could not parse cron»', 'the `backup-controller` log writes “could not parse cron”'), correct: true, why: bi('Только журнал называет ошибку расписания.', 'Only the log names the schedule error.') },
@@ -103,7 +103,7 @@ spec:
     'cozy.q.c2-m6f-target',
     bi('Почему удалённую базу `shop` заказывают заново с прежними значениями, а не с удобными новыми?', 'Why is the deleted database `shop` ordered again with the same values rather than with convenient new ones?'),
     options(
-      [bi('Чтобы цель повторяла исходное приложение, копию которого восстанавливают', 'So that the target repeats the source application whose backup is restored'), bi('Восстановление записывает данные копии и переносит из неё пользователей и базы, а мажорную версию PostgreSQL, размер тома и пресет цель берёт из своего заказа. Поэтому заказ повторяет исходный по версии и пресету, том делают не меньше прежнего, и база возвращается прежней.', 'The restore loads the backup’s data and carries over its users and databases, while the target takes the PostgreSQL major version, volume size and preset from its own order. So the order repeats the source one in version and preset, the volume is made no smaller than before, and the database comes back as it was.')],
+      [bi('Чтобы цель повторяла исходное приложение, копию которого восстанавливают', 'So that the target matches the source application whose backup is restored'), bi('Восстановление записывает данные копии и переносит из неё пользователей и базы, а мажорную версию PostgreSQL, размер тома и пресет цель берёт из своего заказа. Поэтому заказ повторяет исходный по версии и пресету, том делают не меньше прежнего, и база возвращается прежней.', 'The restore loads the backup’s data and carries over its users and databases, while the target takes the PostgreSQL major version, volume size and preset from its own order. So the order matches the source one in version and preset, the volume is made no smaller than before, and the database comes back as it was.')],
       [bi('Иначе API-сервер не примет заказ, у которого значения отличаются от копии', 'Otherwise the API server refuses an order whose values differ from the backup'), bi('API-сервер примет заказ с любыми допустимыми значениями, а дело в том, что база должна вернуться прежней.', 'The API server accepts an order with any valid values; the point is that the database has to come back as it was.')],
       [bi('Так копия загрузится в новую базу быстрее', 'That way the backup loads into the new database faster'), bi('Скорость загрузки копии от значений заказа не зависит, а прежние значения нужны, чтобы база вернулась такой же.', 'The backup’s load speed does not depend on the order’s values, and the same values are needed so that the database comes back the same.')],
     ),
@@ -114,9 +114,9 @@ spec:
     kind: 'multi',
     prompt: bi('Nordline хочет записать в договор, что копии его приложений хранятся год. Что верно о копиях на платформе Cozystack 1.8.0 с настройками по умолчанию?', 'Nordline wants its contract to say that the backups of its applications are kept for a year. What is true about backups on a Cozystack 1.8.0 platform with default settings?'),
     options: [
-      { id: 'bucket', text: bi('копии лежат в бакете `cozy-backups` хранилища SeaweedFS той же платформы', 'the backups live in the bucket `cozy-backups` of the SeaweedFS storage of the same platform'), correct: true, why: bi('Бакет заказывает сама платформа в тенанте `tenant-root`, и с потерей платформы копии пропадут. Внешний S3 задают значением `backupStorage` пакета платформы.', 'The platform itself orders the bucket in the tenant `tenant-root`, and with the platform lost the backups are lost too. An external S3 is set with the value `backupStorage` of the platform package.') },
+      { id: 'bucket', text: bi('копии лежат в бакете `cozy-backups` хранилища SeaweedFS той же платформы', 'the backups live in the bucket `cozy-backups` in the same platform’s SeaweedFS storage'), correct: true, why: bi('Бакет заказывает сама платформа в тенанте `tenant-root`, и с потерей платформы копии пропадут. Внешний S3 задают значением `backupStorage` пакета платформы.', 'The platform itself orders the bucket in the tenant `tenant-root`, so if the platform is lost, so are the backups. An external S3 is set with the value `backupStorage` of the platform package.') },
       { id: 'plan', text: bi('объект Plan не удаляет старые копии', 'a Plan does not delete old backups'), correct: true, why: bi('У плана нет поля срока хранения, и он только создаёт BackupJob.', 'A plan has no retention field: it only creates BackupJobs.') },
-      { id: 'cnpg', text: bi('архив Postgres стратегия CloudNativePG хранит 30\u00a0дней', 'the CNPG strategy keeps the Postgres archive for 30 days'), correct: true, why: bi('В стратегии `cozy-default-cnpg` задано `retentionPolicy: "30d"`, поэтому год по умолчанию не получится.', 'The strategy `cozy-default-cnpg` sets `retentionPolicy: "30d"`, so a year does not come by default.') },
+      { id: 'cnpg', text: bi('архив Postgres стратегия CloudNativePG хранит 30\u00a0дней', 'the CloudNativePG strategy keeps the Postgres archive for 30 days'), correct: true, why: bi('В стратегии `cozy-default-cnpg` задано `retentionPolicy: "30d"`, поэтому год по умолчанию не получится.', 'The strategy `cozy-default-cnpg` sets `retentionPolicy: "30d"`, so the defaults cannot give a year.') },
       { id: 'year', text: bi('срок хранения задают полем `retention` плана', 'the retention is set with the plan’s field `retention`'), why: bi('Такого поля у плана в 1.8.0 нет, у него только `applicationRef`, `backupClassName` и `schedule`.', 'The 1.8.0 plan has no such field, only `applicationRef`, `backupClassName` and `schedule`.') },
       { id: 'tenant', text: bi('копии лежат в отдельном бакете в тенанте самого клиента', 'the backups live in a separate bucket in the customer’s own tenant'), why: bi('Стратегии класса `cozy-default` пишут в общий бакет платформы, а клиент видит только объекты Backup.', 'The strategies of the class `cozy-default` write into the platform’s shared bucket, and the customer sees only the Backup objects.') },
     ],
