@@ -285,7 +285,7 @@ export const levelsScene: Scene<LevelsState> = {
   below(f) {
     const s = f.state;
     const lines = [...quotaOut(NS, s.nordline), ...(s.message ? ['', s.message] : [])];
-    return h('div.dx-below', {}, h('h5', {}, t(bi('Что покажет kubectl', 'What kubectl shows'))), h('pre.dx-term.dx-wrap.x2-cols', {}, lines.join('\n')));
+    return h('div.dx-below', {}, h('h3', {}, t(bi('Что покажет kubectl', 'What kubectl shows'))), h('pre.dx-term.dx-wrap.x2-cols', {}, lines.join('\n')));
   },
   jump(c, frames) {
     // Turning the shrink on shows the shrink first, with its trap, and only then the order (СХЕ-3/1).

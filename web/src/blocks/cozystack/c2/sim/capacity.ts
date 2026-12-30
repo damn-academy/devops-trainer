@@ -384,6 +384,9 @@ const U = {
   legendOwn: bi('поды, которые стоят на узле', 'pods already on the node'),
   legendIn: bi('переехали с освобождённого узла', 'moved in from the freed node'),
   legendAlt: bi('машины «Альтаира»', 'Altair’s machines'),
+  // The bar says in words what its colours show (accessibility review C2, 30.12.2026, ДОС-7/3).
+  barSplit: bi('{n}: {total} из {max}\u00a0ГиБ; поды, которые стоят на узле, {own}\u00a0ГиБ; переехали с освобождённого узла {in}\u00a0ГиБ; машины «Альтаира» {alt}\u00a0ГиБ', '{n}: {total} of {max} GiB; pods already on the node {own} GiB; moved in from the freed node {in} GiB; Altair’s machines {alt} GiB'),
+  movedFrom: bi('с {n}', 'from {n}'),
   freed: bi('освобождён: поды переезжают, поды DaemonSet уходят вместе с узлом', 'freed: its pods move, DaemonSet pods leave with the node'),
   leaves: bi('уходит вместе с узлом', 'leaves with the node'),
   fitsAll: bi('Всем подам нашлось место на других узлах.', 'Every pod found room on the other nodes.'),
@@ -442,12 +445,13 @@ export function capacityStage(onComplete: () => void, ids: string[]): Stage<CapF
       const all = [...own, ...alt, ...incoming];
       const w = (x: number) => `width:${(Math.max(0, x) / NODE.memory) * 100}%`;
       const mOwn = sum(own, 'memory'), mAlt = sum(alt, 'memory'), mIn = sum(incoming, 'memory');
-      const bar = h('div.csim-bar', { role: 'img', 'aria-label': `${n}: ${fmt(mOwn + mAlt + mIn)} / ${NODE.memory} GiB` },
+      const split = t(U.barSplit).replace('{n}', n).replace('{total}', fmt(mOwn + mAlt + mIn)).replace('{max}', String(NODE.memory)).replace('{own}', fmt(mOwn)).replace('{in}', fmt(mIn)).replace('{alt}', fmt(mAlt));
+      const bar = h('div.csim-bar', { role: 'img', 'aria-label': split },
         h('span.csim-bar-used', { style: w(mOwn) }), h('span.csim-bar-alt', { style: w(mAlt) }), h('span.csim-bar-in', { style: w(Math.min(mIn, NODE.memory - mOwn - mAlt)) }));
       nodesBox.append(h('div.csim-node', { 'data-drained': drained ? '1' : undefined },
         h('b', {}, n), bar,
         h('span.small', {}, `${t(U.memory)} ${fmt(sum(all, 'memory'))}/${NODE.memory} · ${t(U.cpuReq)} ${fmt(sum(all, 'cpuRequest'))}/${NODE.cpu} · ${t(U.cpuLim)} ${fmt(sum(all, 'cpuLimit'))}`),
-        h('span.small.muted.csim-pods', {}, drained ? t(U.freed) : all.map((p) => `${p.name} ${p.memory}`).join(', '))));
+        h('span.small.muted.csim-pods', {}, drained ? t(U.freed) : all.map((p) => `${p.name} ${p.memory}${incoming.includes(p) ? ` (${t(U.movedFrom).replace('{n}', s.drain)})` : ''}`).join(', '))));
     }
     if (!s.drain && !l.stuck.length) return;
     const parts: (HTMLElement | string)[] = [];

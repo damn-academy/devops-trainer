@@ -14,6 +14,7 @@ import type { GoalFacts } from '../../../../engine/workshop/types';
 import type { SimLab } from './types';
 import '../../../../engine/cozystack-kw/stage.css';
 import './sim.css';
+import { setModalInert } from '../../../../engine/workshop/modal';
 
 const L = {
   start: bi('Запустить лабораторную', 'Start the lab'),
@@ -40,7 +41,8 @@ export function mountSimLab(el: HTMLElement, props: { lab: string }, ctx: Widget
   let completed = false;
   let startBtn: HTMLButtonElement | null = null;
   const app = () => document.getElementById('app');
-  const shut = (on: boolean) => { const a = app(); if (a && !a.contains(overlay)) a.inert = on; };
+  // The buttons other modules put into <body> are covered by the window as well (ДОС-1/3, C2).
+  const shut = (on: boolean) => { const a = app(); if (a && !a.contains(overlay)) a.inert = on; setModalInert(overlay, on); };
   const onComplete = () => {
     if (completed) return;
     completed = true;
@@ -53,7 +55,7 @@ export function mountSimLab(el: HTMLElement, props: { lab: string }, ctx: Widget
     const btn = h('button.btn.primary', { type: 'button' }, t(overlay ? L.open : L.start)) as HTMLButtonElement;
     startBtn = btn;
     btn.addEventListener('click', open);
-    card.append(h('h3', {}, t(lab.title)), h('p', {}, ...renderInline(t(lab.intro))), btn, ...(lab.note && t(lab.note) ? [h('p.small.muted', {}, t(lab.note))] : []), doneLine);
+    card.append(h('h2', {}, t(lab.title)), h('p', {}, ...renderInline(t(lab.intro))), btn, ...(lab.note && t(lab.note) ? [h('p.small.muted', {}, t(lab.note))] : []), doneLine);
   };
 
   const close = () => {

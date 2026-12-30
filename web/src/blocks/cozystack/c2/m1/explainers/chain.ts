@@ -369,7 +369,7 @@ export const chainScene: Scene<ChainState> = {
     const oidc = p.oidc !== false;
     const rows = present(oidc).filter((n) => f.state.nodes[n.id] && f.state.nodes[n.id].st !== 'ready');
     const lines = [`$ kubectl get hr -A | grep -v True`, `${'NAMESPACE'.padEnd(19)} ${'NAME'.padEnd(27)} READY   STATUS`, ...rows.map((n) => `${n.ns.padEnd(19)} ${n.name.padEnd(27)} ${f.state.nodes[n.id].st === 'wait' && f.state.nodes[n.id].msg === INSTALLING ? 'Unknown' : 'False  '} ${f.state.nodes[n.id].msg}`)];
-    return h('div.dx-below', {}, h('h5', {}, t(bi('Что покажет kubectl', 'What kubectl shows'))), h('pre.dx-term.dx-wrap.x2-cols', {}, lines.join('\n')));
+    return h('div.dx-below', {}, h('h3', {}, t(bi('Что покажет kubectl', 'What kubectl shows'))), h('pre.dx-term.dx-wrap.x2-cols', {}, lines.join('\n')));
   },
   delta(_prev, next, c) {
     const last = next[next.length - 1].state;

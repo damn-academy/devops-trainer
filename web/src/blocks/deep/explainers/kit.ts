@@ -666,7 +666,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     const c = scene.cards[card];
     const extra = scene.cardExtra?.(card, frames[index], p, api);
     wrapEl.append(h('div.dx-card', { tabindex: -1, role: 'region', 'aria-label': t(c.title) },
-      h('div.dx-card-head', {}, h('h4', {}, t(c.title)), h('button.btn.ghost.small', { type: 'button', 'aria-label': t(L.close), onclick: () => { card = null; render(); } }, '✕')),
+      h('div.dx-card-head', {}, h('h3', {}, t(c.title)), h('button.btn.ghost.small', { type: 'button', 'aria-label': t(L.close), onclick: () => { card = null; render(); } }, '✕')),
       h('p', {}, ...inline(t(c.what))),
       h('p', {}, h('strong', {}, `${t(c.whoLabel ?? L.cardWho)}. `), ...inline(t(c.who))),
       c.see ? h('p', {}, h('strong', {}, `${t(L.cardSee)}: `), h('code', {}, c.see)) : null,
@@ -681,7 +681,8 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
     clear(wrapEl);
     wrapEl.classList.toggle('dx-narrow', narrow);
     const f = frames[index];
-    wrapEl.append(h('header.dx-head', {}, h('h3', {}, t(title)), h('p.dx-summary', {}, ...renderInline(t(scene.summaryFor?.(p) ?? scene.summary)))));
+    // Level 2: a diagram often follows the lesson title directly, and a level 3 heading skipped a level (accessibility review C2, ДОС-9/2).
+    wrapEl.append(h('header.dx-head', {}, h('h2', {}, t(title)), h('p.dx-summary', {}, ...renderInline(t(scene.summaryFor?.(p) ?? scene.summary)))));
 
     // Knobs, grouped by the part of the system they change.
     const groups = new Map<string, HTMLElement[]>();

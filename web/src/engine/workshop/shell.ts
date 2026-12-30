@@ -28,6 +28,9 @@ const UI = {
   intro: bi("Введение", 'Introduction'),
   showAnswer: bi("Показать команду целиком", 'Show the whole command'),
   partsOf: bi("Из чего состоит команда", 'What the command is made of'),
+  goalReached: bi('цель достигнута', 'goal reached'),
+  goalOpen: bi('цель ещё не достигнута', 'goal not reached yet'),
+  partReached: bi('все цели достигнуты', 'every goal reached'),
   partDone: bi('Все цели этой части достигнуты. Когда будете готовы, переходите к следующей части.', 'Every goal of this part is reached. When you are ready, go on to the next part.'),
 };
 
@@ -136,7 +139,7 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
       const list = h('ol.cl-queue-list');
       pages.slice(0, visible()).forEach((p, i) => {
         const all = p.goals.length > 0 && p.goals.every((g) => done.has(g.id));
-        const b = h('button.cl-queue-item', { type: 'button', 'aria-current': i === current ? 'step' : undefined, 'data-done': all ? '1' : undefined },
+        const b = h('button.cl-queue-item', { type: 'button', 'data-sk': `part:${i}`, 'aria-current': i === current ? 'step' : undefined, 'data-done': all ? '1' : undefined },
           h('span.cl-queue-num', {}, p.isIntro ? '0' : String(i - offset + 1)), h('span.cl-queue-title', {}, inlineCode(t(p.title))), h('span.cl-queue-state', {}, p.isIntro ? '' : t(all ? q.closed : q.open))) as HTMLButtonElement;
         b.addEventListener('click', (e) => open(i, e));
         list.append(h('li', {}, b));
@@ -146,23 +149,44 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
       const note = rest > 0 ? h('p.small.muted.cl-queue-note', { role: 'status' }, lastDone ? t(q.waiting) : t(q.left).replace('{n}', String(rest))) : null;
       return h('nav.cl-queue', { 'aria-label': t(q.title) }, h('b.cl-queue-head', {}, t(q.title)), list, note);
     };
+    // Hints the learner opened and answers they revealed stay so when the panel is drawn again.
+    const openHints = new Set<string>();
+    const revealed = new Set<string>();
     const render = () => {
+      // The panel is drawn anew when a goal is reached or a ticket arrives: the element in focus
+      // keeps the focus (by its data-sk key, or else by its place among the panel's controls), and
+      // the column keeps its scroll (accessibility review C2, 30.12.2026, ДОС-1/2).
+      const focusable = 'button, input, select, textarea, a[href], [tabindex]';
+      const fe = document.activeElement as HTMLElement | null;
+      const inside = !!fe && fe !== steps && steps.contains(fe);
+      const key = inside ? (fe!.closest<HTMLElement>('[data-sk]')?.dataset.sk ?? null) : null;
+      const index = inside ? [...steps.querySelectorAll(focusable)].indexOf(fe!) : -1;
+      const scroll = steps.scrollTop;
       listeners = [];
       pop.hide();
       clear(steps);
+      draw();
+      steps.scrollTop = scroll;
+      if (!inside) return;
+      const back = (key ? steps.querySelector<HTMLElement>(`[data-sk="${CSS.escape(key)}"]`) : null)
+        ?? (index >= 0 && !key ? steps.querySelectorAll<HTMLElement>(focusable)[index] : null)
+        ?? steps.querySelector<HTMLElement>('.cl-part-title');
+      back?.focus({ preventScroll: true });
+    };
+    const draw = () => {
       if (queued) {
         steps.append(queueNav());
         if (visible() === 0) return;
         if (current >= visible()) current = visible() - 1;
       } else steps.append(h('nav.cl-parts', { 'aria-label': t(UI.parts) }, ...pages.map((p, i) => {
         const all = p.goals.length > 0 && p.goals.every((g) => done.has(g.id));
-        const b = h('button.cl-part-tab', { type: 'button', 'aria-current': i === current ? 'step' : undefined, 'data-done': all ? '1' : undefined, title: t(p.title), 'aria-label': `${p.isIntro ? '0' : String(i - offset + 1)}. ${t(p.title)}` }, p.isIntro ? '0' : String(i - offset + 1)) as HTMLButtonElement;
+        const b = h('button.cl-part-tab', { type: 'button', 'data-sk': `part:${i}`, 'aria-current': i === current ? 'step' : undefined, 'data-done': all ? '1' : undefined, title: t(p.title), 'aria-label': `${p.isIntro ? '0' : String(i - offset + 1)}. ${t(p.title)}${all ? `, ${t(UI.partReached)}` : ''}` }, p.isIntro ? '0' : String(i - offset + 1)) as HTMLButtonElement;
         b.addEventListener('click', (e) => open(i, e));
         return b;
       })));
       const file = drawerFile && def.files?.[drawerFile];
       if (file) {
-        const close = h('button.btn.small.ghost.cl-drawer-close', { type: 'button', 'aria-label': t(UI.close), title: t(UI.close) }, '×') as HTMLButtonElement;
+        const close = h('button.btn.small.ghost.cl-drawer-close', { type: 'button', 'data-sk': 'drawer-close', 'aria-label': t(UI.close), title: t(UI.close) }, '×') as HTMLButtonElement;
         close.addEventListener('click', () => { drawerFile = null; render(); stage.focus?.(); });
         steps.append(h('section.cl-drawer', { 'aria-label': t(file.title) }, h('div.cl-drawer-head', {}, h('b', {}, t(file.title)), close), file.widget.widget(ctx)));
       }
@@ -177,18 +201,27 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
         for (const g of p.goals) {
           const whyEl = h('p.cl-why', { hidden: !whyNow.get(g.id) || done.has(g.id) }, whyNow.get(g.id) ?? '');
           whyEls.set(g.id, whyEl);
-          const hint = h('div.cl-hint', { hidden: true }, text(t(g.hint)));
+          const hintOpen = openHints.has(g.id);
+          const hint = h('div.cl-hint', { hidden: !hintOpen }, text(t(g.hint)));
           if (g.answer) {
             // A command the learner builds alone: the parts first, the whole command only on a second request.
             const answer = text(t(g.answer));
             answer.classList.add('cl-answer');
-            answer.hidden = true;
-            const reveal = h('button.btn.small.ghost.cl-reveal', { type: 'button' }, t(g.answerLabel ?? UI.showAnswer)) as HTMLButtonElement;
-            reveal.addEventListener('click', () => { answer.hidden = false; reveal.remove(); });
-            hint.append(reveal, answer);
+            answer.hidden = !revealed.has(g.id);
+            if (revealed.has(g.id)) hint.append(answer);
+            else {
+              const reveal = h('button.btn.small.ghost.cl-reveal', { type: 'button', 'data-sk': `reveal:${g.id}` }, t(g.answerLabel ?? UI.showAnswer)) as HTMLButtonElement;
+              reveal.addEventListener('click', () => { answer.hidden = false; revealed.add(g.id); reveal.remove(); });
+              hint.append(reveal, answer);
+            }
           }
-          const btn = h('button.cl-goal', { type: 'button', 'aria-expanded': 'false' }, h('span.cl-tick', { 'aria-hidden': 'true' }, done.has(g.id) ? '✓' : ''), h('span', {}, inlineCode(t(g.text)))) as HTMLButtonElement;
-          btn.addEventListener('click', () => { hint.hidden = !hint.hidden; btn.setAttribute('aria-expanded', String(!hint.hidden)); });
+          // The tick is hidden from screen readers, so the state is said in words (ДОС-2/1, C2).
+          const btn = h('button.cl-goal', { type: 'button', 'data-sk': `goal:${g.id}`, 'aria-expanded': String(hintOpen) }, h('span.cl-tick', { 'aria-hidden': 'true' }, done.has(g.id) ? '✓' : ''), h('span', {}, inlineCode(t(g.text))), h('span.sr-only', {}, ` — ${t(done.has(g.id) ? UI.goalReached : UI.goalOpen)}`)) as HTMLButtonElement;
+          btn.addEventListener('click', () => {
+            hint.hidden = !hint.hidden;
+            btn.setAttribute('aria-expanded', String(!hint.hidden));
+            if (hint.hidden) openHints.delete(g.id); else openHints.add(g.id);
+          });
           ul.append(h('li', { 'data-done': done.has(g.id) ? '1' : undefined }, btn, whyEl, hint));
         }
         steps.append(h('p.small.muted', {}, t(def.goalsNote)), ul);
@@ -198,7 +231,7 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
         // questions («Верно» and the explanation); the way on is the highlighted button.
         const complete = p.goals.length > 0 && p.goals.every((g) => done.has(g.id));
         if (complete) steps.append(h('p.small.cl-part-done', { role: 'status' }, t(UI.partDone)));
-        const next = h(complete ? 'button.btn.small.primary.cl-next' : 'button.btn.small.cl-next', { type: 'button' }, `${t(UI.next)} ${t(pages[current + 1].title)}`) as HTMLButtonElement;
+        const next = h(complete ? 'button.btn.small.primary.cl-next' : 'button.btn.small.cl-next', { type: 'button', 'data-sk': 'next' }, `${t(UI.next)} ${t(pages[current + 1].title)}`) as HTMLButtonElement;
         next.addEventListener('click', (e) => open(current + 1, e));
         steps.append(next);
       }

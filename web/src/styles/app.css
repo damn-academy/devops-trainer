@@ -4,11 +4,13 @@
 .skip:focus { left: 8px; }
 
 .top { position: sticky; top: 0; z-index: 30; background: color-mix(in oklch, var(--bg) 92%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
-.topbar { max-width: 1180px; margin: 0 auto; padding: 8px var(--gutter); display: flex; align-items: center; gap: 8px; }
+/* The bar wraps by the width of its content, not only by the window: with the page text at 200 % the links and
+   tools no longer fit one row of 1366 px and overlapped (accessibility review C2, 30.12.2026, ДОС-5/4). */
+.topbar { max-width: 1180px; margin: 0 auto; padding: 8px var(--gutter); display: flex; flex-wrap: wrap; row-gap: 2px; align-items: center; gap: 8px; }
 .brand { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: var(--ink); font: 650 1rem/1 var(--font-ui); letter-spacing: -0.01em; white-space: nowrap; }
 .brand-mark { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 7px; background: var(--c-kernel); color: var(--bg); }
 .brand-mark .ic { width: 18px; height: 18px; }
-.topnav { display: flex; gap: 2px; margin-left: 4px; flex: 1; min-width: 0; }
+.topnav { display: flex; flex-wrap: wrap; gap: 2px; margin-left: 4px; flex: 1 1 auto; min-width: 0; }
 .nav-link { display: inline-flex; align-items: center; gap: 4px; padding: 7px 6px; border-radius: var(--r); color: var(--ink-2); text-decoration: none; font-size: 0.92rem; }
 .nav-link:hover { background: var(--bg-2); color: var(--ink); }
 .nav-link[aria-current='page'] { color: var(--ink); background: var(--bg-2); }
@@ -152,7 +154,7 @@
 .codeblock pre, pre.code { background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; font-size: 0.86rem; line-height: 1.5; margin: 0; }
 .code-lang { position: absolute; right: 8px; top: 6px; font: 600 0.68rem/1 var(--font-ui); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 
-.term { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: help; border-bottom: 1px dotted var(--ink-2); }
+.term { overflow-wrap: anywhere; font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: help; border-bottom: 1px dotted var(--ink-2); }
 .term:hover { border-bottom-style: solid; }
 .tip-btn { display: inline-grid; place-items: center; width: 18px; height: 18px; margin-left: 6px; padding: 0; border: 1px solid var(--line-2); border-radius: 50%; background: var(--bg); color: var(--muted); font: 700 0.72rem/1 var(--font-ui); cursor: help; vertical-align: 2px; }
 .tip-btn:hover, .tip-btn:focus-visible { color: var(--ink); border-color: var(--ink-2); }
