@@ -15,7 +15,7 @@ export const YOUR_TREE_QUIZ: QuizItem[] = [
     options(
       [bi('Тенант на отдел, а под ним тенанты `dev` и `prod`', 'A tenant per department, with `dev` and `prod` tenants under it'), bi('Квота выдаётся отделу целиком, и его администратор сам делит её между окружениями. Окружения разных отделов разделены границей тенанта отдела.', 'The quota is given to the department as a whole, and its administrator shares it out between the environments. The environments of different departments are separated by the department tenant’s boundary.')],
       [bi('Тенанты `dev` и `prod` в корне, а под ними тенанты отделов', '`dev` and `prod` tenants at the root, with the department tenants under them'), bi('Тогда квоту отдела пришлось бы выдавать дважды, в двух ветках, и финансовому отделу некого было бы назвать владельцем квоты.', 'Then a department’s quota would have to be given twice, in two branches, and the finance department would have nobody to name as the quota’s owner.')],
-      [bi('Один тенант на всю компанию, а окружения разделить метками', 'One tenant for the whole company, with the environments separated by labels'), bi('Метки не делят ни доступ, ни квоту: все в одном тенанте видят приложения друг друга.', 'Labels share out neither access nor quota: everyone in one tenant sees each other’s applications.')],
+      [bi('Один тенант на всю компанию, а окружения разделить метками', 'One tenant for the whole company, with the environments separated by labels'), bi('Метки не делят ни доступ, ни квоту: все в одном тенанте видят приложения друг друга.', 'Labels separate neither access nor quota: everyone in one tenant sees each other’s applications.')],
     ),
     ['cozy.tenant', 'cozy.hierarchical-quota'],
   ),
@@ -24,7 +24,7 @@ export const YOUR_TREE_QUIZ: QuizItem[] = [
     bi('Вы провайдер, и новый клиент просит свой домен, свою Grafana и право самому заводить проекты. Что ему дать?', 'You are a provider, and a new customer asks for its own domain, its own Grafana and the right to create projects itself. What do you give it?'),
     options(
       [bi('Свой тенант с `host`, включённым `monitoring`, квотой с запасом на мониторинг и `super-admin` для администратора', 'A tenant of its own with `host`, `monitoring` on, a quota with room for monitoring and `super-admin` for the customer’s administrator'), bi('Поле `host` называет домен клиента, а записи DNS на адрес публикации заводит владелец домена. Свой мониторинг ставится в его пространство имён и занимает его квоту, а `super-admin` создаёт дочерние тенанты.', 'The `host` field names the customer’s domain, while the DNS records pointing at the publishing address are created by the domain’s owner. Its own monitoring is installed in its namespace and takes its quota, and `super-admin` creates child tenants.')],
-      [bi('Уровень `admin` в общем тенанте провайдера, где уже работают другие клиенты', 'The `admin` level in the provider’s shared tenant, where other customers already run'), bi('В общем тенанте клиент увидит чужие приложения, а `admin` не создаёт дочерних тенантов.', 'In a shared tenant the customer sees other people’s applications, and `admin` does not create child tenants.')],
+      [bi('Уровень `admin` в общем тенанте провайдера, где уже работают другие клиенты', 'The `admin` level in the provider’s shared tenant, where other customers already run'), bi('В общем тенанте клиент увидит чужие приложения, а `admin` не создаёт дочерних тенантов.', 'In a shared tenant the customer sees other customers’ applications, and `admin` does not create child tenants.')],
       [bi('Свой тенант без своих сервисов, а Grafana провайдера — в общий доступ для всех клиентов', 'A tenant of its own without services of its own, and the provider’s Grafana shared with every customer'), bi('В общей Grafana клиенту видны метрики всех, кого обслуживает мониторинг провайдера.', 'In a shared Grafana the customer sees the metrics of everyone the provider’s monitoring serves.')],
     ),
     ['cozy.tenant-host', 'cozy.inherited-service', 'cozy.access-level'],
@@ -47,7 +47,7 @@ export const yourTree: Lesson = {
   title: bi('Как дерево тенантов выглядит у вас', 'What the tenant tree looks like for you'),
   summary: bi(
     'Три вопроса помогают применить модуль к вашей компании или вашим клиентам: как разложить отделы и окружения, что выдать клиенту, который хочет свой домен и Grafana, и как совместить отключение с договорными сроками хранения копий.',
-    'Three questions carry the module over to your company or your customers: how to lay out departments and environments, what to give a customer who wants its own domain and Grafana, and how to fit offboarding with the contractual retention of backups.',
+    'Three questions help you apply the module to your company or your customers: how to lay out departments and environments, what to give a customer who wants its own domain and Grafana, and how to fit offboarding with the contractual retention of backups.',
   ),
   introduces: [],
   uses: ['cozy.tenant', 'cozy.tenant-host', 'cozy.inherited-service', 'cozy.offboarding', 'cozy.hierarchical-quota', 'cozy.access-level'],

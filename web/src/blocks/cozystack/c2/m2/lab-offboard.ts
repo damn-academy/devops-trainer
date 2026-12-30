@@ -19,7 +19,7 @@ export const labOffboard: Lesson = {
   title: bi('Лабораторная работа «Отключить клиента»', 'Lab: offboard a customer'),
   summary: bi(
     'Договор с временным клиентом `pilot` закончился. Вы останавливаете его машину, делаете последнюю копию базы, снимаете защиту от удаления, выясняете, какие копии останутся после тенанта, удаляете тенант вместе с дочерним и проверяете, что от клиента не осталось пространств имён и томов.',
-    'The contract with the temporary customer `pilot` has ended. You stop its machine, take the last backup of the database, remove the deletion protection, find out which backups outlive the tenant, delete the tenant with its child and check that no namespaces and volumes of the customer are left.',
+    'The contract with the temporary customer `pilot` has ended. You stop its machine, take the last backup of the database, remove the deletion protection, find out which backups outlive the tenant, delete the tenant with its child tenant and check that no namespaces and volumes of the customer are left.',
   ),
   introduces: [],
   uses: ['cozy.offboarding', 'cozy.no-delete-label', 'cozy.backup-job', 'cozy.velero', 'cozy.tenant', 'k8s.namespace', 'k8s.pvc'],

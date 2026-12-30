@@ -19,8 +19,8 @@ export interface FieldSpec {
   right: Bi | ((f: CozyStepFacts | null) => Bi);
   /** Shown after a wrong answer: where to look, without the answer. */
   wrong: Bi | ((value: string, f: CozyStepFacts | null) => Bi);
-  /** The placeholder of the input, e.g. `<namespace>/<name>`. */
-  placeholder?: string;
+  /** The placeholder of the input, e.g. `<namespace>/<name>`; a `Bi` when it is words to translate. */
+  placeholder?: string | Bi;
 }
 
 // ПРА-9/2: the right answers are kept with the page's storage, so that a reload (the platform comes
@@ -69,7 +69,7 @@ export function field(key: string, question: Bi, spec: FieldSpec): FieldWidget {
         // `code` in the explanation is shown as code, as the question widget of C1 does.
         `${t(ok ? UI.right : UI.wrong)} ${t(text)}`.split(/(`[^`]+`)/).forEach((part) => note.append(part.startsWith('`') && part.endsWith('`') && part.length > 1 ? h('code', {}, part.slice(1, -1)) : part));
       };
-      const input = h('input.ws-an-input', { type: 'text', 'aria-label': t(question), placeholder: spec.placeholder ?? '', spellcheck: 'false', autocomplete: 'off', 'data-field': key }) as HTMLInputElement;
+      const input = h('input.ws-an-input', { type: 'text', 'aria-label': t(question), placeholder: t(spec.placeholder ?? ''), spellcheck: 'false', autocomplete: 'off', 'data-field': key }) as HTMLInputElement;
       input.value = answers.get(key) ?? '';
       const button = h('button.ws-an-tab', { type: 'button' }, t(UI.check)) as HTMLButtonElement;
       const run = () => {

@@ -121,23 +121,23 @@ const number = (v: string) => cores(v.replace(/\s|cpu|cores?|процессор\
 const POOL = field('c2-tree-pool', bi('Сколько процессоров в пуле `tenant-quota-allocated` тенанта `vellum`?', 'How many CPUs are there in the pool `tenant-quota-allocated` of the tenant `vellum`?'), {
   placeholder: '32',
   accept: (v, f) => { const p = pool(f?.c); return p !== undefined && number(v) === p; },
-  right: (f) => bi(`Пул \`vellum\` — ${pool(f?.c)} процессоров: квота \`vellum\` минус квоты его дочерних тенантов. Столько \`vellum\` может ещё раздать или занять своими подами.`, `The pool of \`vellum\` is ${pool(f?.c)} CPUs: the quota of \`vellum\` minus the quotas of its children. That is what \`vellum\` can still hand out or use for its own pods.`),
+  right: (f) => bi(`Пул \`vellum\` — ${pool(f?.c)} процессоров: квота \`vellum\` минус квоты его дочерних тенантов. Столько \`vellum\` может ещё раздать или занять своими подами.`, `The pool of \`vellum\` is ${pool(f?.c)} CPUs: the quota of \`vellum\` minus the quotas of its child tenants. That is what \`vellum\` can still hand out or use for its own pods.`),
   wrong: bi('Выведите квоты пространства имён `tenant-vellum` командой `kubectl get resourcequota -n tenant-vellum` и возьмите лимит `limits.cpu` из строки `tenant-quota-allocated`, после косой черты.', 'Print the quotas of the namespace `tenant-vellum` with `kubectl get resourcequota -n tenant-vellum` and take the `limits.cpu` limit of the line `tenant-quota-allocated`, after the slash.'),
 });
 
 const LEFT = field('c2-tree-left', bi('Какой остаток процессоров у Nordline назвал отказ?', 'What remainder of CPUs did the refusal name for Nordline?'), {
   placeholder: '4',
   accept: (v, f) => { const r = refusal(f?.c); return !!r && number(v) === cores(r.remaining); },
-  right: (f) => bi(`Остаток ${refusal(f?.c)?.remaining}: квота Nordline минус то, что уже выдано \`dev\`, минус то, что занимают поды самого Nordline. Тенант с квотой больше остатка cozystack-api не создаёт.`, `The remainder is ${refusal(f?.c)?.remaining}: Nordline’s quota minus what is already given to \`dev\`, minus what Nordline’s own pods take. The API creates no tenant bigger than the remainder.`),
+  right: (f) => bi(`Остаток ${refusal(f?.c)?.remaining}: квота Nordline минус то, что уже выдано \`dev\`, минус то, что занимают поды самого Nordline. Тенант с квотой больше остатка cozystack-api не создаёт.`, `The remainder is ${refusal(f?.c)?.remaining}: Nordline’s quota minus what is already given to \`dev\`, minus what Nordline’s own pods take. cozystack-api does not create a tenant with a quota larger than the remainder.`),
   wrong: (_v, f) => (refusal(f?.c)
-    ? bi('Остаток стоит в отказе после слов «the remaining "cpu" quota of».', 'The remainder stands in the refusal after the words “the remaining "cpu" quota of”.')
+    ? bi('Остаток стоит в отказе после слов «the remaining "cpu" quota of».', 'The remainder appears in the refusal after the words “the remaining "cpu" quota of”.')
     : bi('Сначала получите отказ: от имени суперадминистратора Nordline примените `staging.yaml`.', 'Get the refusal first: apply `staging.yaml` as Nordline’s super-admin.')),
 });
 
 const devWrong = (f: CozyStepFacts) => {
-  if (appIn(f.c, 'Tenant', 'dev', VELLUM)) return bi('Тенант `dev` создан в пространстве имён `tenant-vellum` и получил пространство имён `tenant-vellum-dev`, то есть стал дочерним тенантом `vellum`. Родителя задаёт пространство имён заказа, поэтому `kubectl get tenants -n tenant-vellum` показывает `dev` рядом с `orders`. Удалите этот `dev` и создайте его в `tenant-vellum-nordline`.', 'The tenant `dev` was created in the namespace `tenant-vellum` and got the namespace `tenant-vellum-dev`, so it became a child of `vellum`. The order’s namespace sets the parent, so `kubectl get tenants -n tenant-vellum` shows `dev` next to `orders`. Delete this `dev` and create it in `tenant-vellum-nordline`.');
+  if (appIn(f.c, 'Tenant', 'dev', VELLUM)) return bi('Тенант `dev` создан в пространстве имён `tenant-vellum` и получил пространство имён `tenant-vellum-dev`, то есть стал дочерним тенантом `vellum`. Родителя задаёт пространство имён заказа, поэтому `kubectl get tenants -n tenant-vellum` показывает `dev` рядом с `orders`. Удалите этот `dev` и создайте его в `tenant-vellum-nordline`.', 'The tenant `dev` was created in the namespace `tenant-vellum` and got the namespace `tenant-vellum-dev`, so it became a child tenant of `vellum`. The order’s namespace sets the parent, so `kubectl get tenants -n tenant-vellum` shows `dev` next to `orders`. Delete this `dev` and create it in `tenant-vellum-nordline`.');
   const dev = appIn(f.c, 'Tenant', 'dev', NORDLINE);
-  if (dev && dev.createdBy && dev.createdBy !== NORDLINE_USER) return bi('`dev` создан от имени `vellum`, а по заданию его создаёт сам клиент. Удалите его, переключитесь на роль суперадминистратора Nordline и создайте снова.', '`dev` was created as `vellum`, while the task has the customer create it. Delete it, switch to the role of Nordline’s super-admin and create it again.');
+  if (dev && dev.createdBy && dev.createdBy !== NORDLINE_USER) return bi('`dev` создан от имени `vellum`, а по заданию его создаёт сам клиент. Удалите его, переключитесь на роль суперадминистратора Nordline и создайте снова.', '`dev` was created by the `vellum` super-admin, while the task has the customer create it. Delete it, switch to the role of Nordline’s super-admin and create it again.');
   return undefined;
 };
 
@@ -146,7 +146,7 @@ export const tenantTree: CozyLab = {
   title: bi('Дерево для «Веллума» и Nordline', 'A tree for Vellum and Nordline'),
   intro: bi(
     'От имени суперадминистратора `vellum` вы создаёте тенант команды «Аналитика» без балансировщиков нагрузки и тенант клиента Nordline со своим хостом, от имени суперадминистратора Nordline — его тенант `dev`, читаете пул `vellum` и получаете отказ, когда заказываете тенант с квотой больше остатка пула.',
-    'As the super-admin of `vellum` you create the tenant of the Analytics team without load balancers and the tenant of the customer Nordline with its own host, as Nordline’s super-admin its tenant `dev`, read the pool of `vellum` and get the refusal of a tenant bigger than what is left.',
+    'As the `vellum` super-admin you create the tenant of the Analytics team without load balancers and the tenant of the customer Nordline with its own host, then, as Nordline’s super-admin, its `dev` tenant; you read the pool of `vellum` and get a refusal when you order a tenant with a quota larger than what is left of the pool.',
   ),
   identity: 'vellum-super-admin',
   panel: 'terminal',
@@ -164,14 +164,14 @@ export const tenantTree: CozyLab = {
       body: [
         bi(
           'У тенанта `vellum` квота 44 процессора, 100 ГиБ памяти и 600 ГиБ хранилища, и в нём уже есть тенант `orders`. Вы работаете суперадминистратором `vellum`. Откройте заготовку командой `nano tree.yaml`: в ней два тенанта. «Аналитике» балансировщики нагрузки не нужны, и квота должна их запрещать, поэтому впишите `"0"` в ключ `services.loadbalancers`. Клиенту Nordline нужен свой хост `nordline.example.net`, а не хост внутри домена «Веллума». Записи DNS этого домена Nordline заведёт сам, а свой `gateway` с сертификатом на этот домен ему включат, когда понадобится публичный адрес; в этой лабораторной достаточно поля `host`. Примените файл и выведите дочерние тенанты `vellum` командой `kubectl get tenants -n tenant-vellum`, а хост Nordline — командой `kubectl get tenants -n tenant-vellum nordline -o jsonpath=\'{.spec.host}\'`.',
-          'The tenant `vellum` has a quota of 44 CPUs, 100 GiB of memory and 600 GiB of storage, and it already has the tenant `orders`. You work as the super-admin of `vellum`. Open the draft with `nano tree.yaml`: it holds two tenants. Analytics needs no load balancers, and the quota must forbid them, so type `"0"` into the key `services.loadbalancers`. The customer Nordline needs its own host `nordline.example.net`, not a host inside Vellum’s domain. Nordline will create the DNS records of this domain itself, and its own `gateway` with a certificate for this domain is switched on when a public address is needed; in this lab the `host` field is enough. Apply the file and list the children of `vellum` with `kubectl get tenants -n tenant-vellum`, and Nordline’s host with `kubectl get tenants -n tenant-vellum nordline -o jsonpath=\'{.spec.host}\'`.',
+          'The tenant `vellum` has a quota of 44 CPUs, 100 GiB of memory and 600 GiB of storage, and it already has the tenant `orders`. You work as the `vellum` super-admin. Open the draft with `nano tree.yaml`: it holds two tenants. Analytics needs no load balancers, and the quota must forbid them, so type `"0"` into the key `services.loadbalancers`. The customer Nordline needs its own host `nordline.example.net`, not a host inside Vellum’s domain. Nordline will create the DNS records of this domain itself, and its own `gateway` with a certificate for this domain is switched on when a public address is needed; in this lab the `host` field is enough. Apply the file and list the child tenants of `vellum` with `kubectl get tenants -n tenant-vellum`, and Nordline’s host with `kubectl get tenants -n tenant-vellum nordline -o jsonpath=\'{.spec.host}\'`.',
         ),
       ],
       goals: [
         {
           id: 'analytics',
           text: bi('Тенант analytics готов, и его квота запрещает балансировщики нагрузки', 'The tenant `analytics` is ready, and its quota forbids load balancers'),
-          hint: bi('Впишите `"0"` в `services.loadbalancers` в `tree.yaml` и наберите `kubectl apply -f tree.yaml`.', 'Type `"0"` into `services.loadbalancers` in `tree.yaml` and type `kubectl apply -f tree.yaml`.'),
+          hint: bi('Впишите `"0"` в `services.loadbalancers` в `tree.yaml` и наберите `kubectl apply -f tree.yaml`.', 'Type `"0"` into `services.loadbalancers` in `tree.yaml` and run `kubectl apply -f tree.yaml`.'),
           why: (f) => { const a = tenantFact(f.c, 'tenant-vellum-analytics'); return a && a.quotas['services.loadbalancers'] !== '0' ? bi('Тенант `analytics` есть, но в его квоте нет `services.loadbalancers: "0"`.', 'The tenant `analytics` exists, but its quota has no `services.loadbalancers: "0"`.') : undefined; },
           check: (f) => { const a = tenantFact(f.c, 'tenant-vellum-analytics'); return !!a && a.ready && a.parentNs === VELLUM && a.quotas['services.loadbalancers'] === '0'; },
         },
@@ -190,14 +190,14 @@ export const tenantTree: CozyLab = {
       body: [
         bi(
           'Дочерние тенанты клиент создаёт сам. Переключитесь на роль суперадминистратора Nordline (`ops@nordline.example.net`) в списке над терминалом, откройте `nano dev.yaml` и впишите в `namespace` пространство имён тенанта Nordline: родителя тенанта задаёт пространство имён, в котором его заказали. Примените файл и выведите тенанты Nordline командой `kubectl get tenants -n tenant-vellum-nordline`. Затем попробуйте прочесть тенанты `vellum` командой `kubectl get tenants -n tenant-vellum` и посмотрите, что ответит API-сервер.',
-          'The customer creates its children itself. Switch to the role of Nordline’s super-admin (`ops@nordline.example.net`) in the list above the terminal, open `nano dev.yaml` and type the namespace of the Nordline tenant into `namespace`: the namespace where a tenant is ordered sets its parent. Apply the file and list Nordline’s tenants with `kubectl get tenants -n tenant-vellum-nordline`. Then try to read the tenants of `vellum` with `kubectl get tenants -n tenant-vellum` and see what the API server answers.',
+          'The customer creates its child tenants itself. Switch to the role of Nordline’s super-admin (`ops@nordline.example.net`) in the list above the terminal, open `nano dev.yaml` and type the namespace of the Nordline tenant into `namespace`: the namespace where a tenant is ordered sets its parent. Apply the file and list Nordline’s tenants with `kubectl get tenants -n tenant-vellum-nordline`. Then try to read the tenants of `vellum` with `kubectl get tenants -n tenant-vellum` and see what the API server answers.',
         ),
       ],
       goals: [
         {
           id: 'dev',
           text: bi('Суперадминистратор Nordline создал тенант dev в tenant-vellum-nordline', 'Nordline’s super-admin created the tenant `dev` in `tenant-vellum-nordline`'),
-          hint: bi('В роли `ops@nordline.example.net` впишите `tenant-vellum-nordline` в `dev.yaml` и наберите `kubectl apply -f dev.yaml`.', 'As `ops@nordline.example.net` type `tenant-vellum-nordline` into `dev.yaml` and type `kubectl apply -f dev.yaml`.'),
+          hint: bi('В роли `ops@nordline.example.net` впишите `tenant-vellum-nordline` в `dev.yaml` и наберите `kubectl apply -f dev.yaml`.', 'As `ops@nordline.example.net` type `tenant-vellum-nordline` into `dev.yaml` and run `kubectl apply -f dev.yaml`.'),
           why: devWrong,
           check: (f) => { const d = tenantFact(f.c, 'tenant-vellum-nordline-dev'); const a = appIn(f.c, 'Tenant', 'dev', NORDLINE); return !!d && d.ready && !!a && (!a.createdBy || a.createdBy === NORDLINE_USER); },
         },
@@ -210,7 +210,7 @@ export const tenantTree: CozyLab = {
       body: [
         bi(
           'Вернитесь к роли суперадминистратора `vellum`. Когда у тенанта появляются дочерние тенанты, контроллер квот тенантов считает его собственный пул, то есть квоту тенанта за вычетом квот дочерних тенантов. Он записывает пул во вторую квоту пространства имён, `tenant-quota-allocated`. Выведите квоты `tenant-vellum` и впишите в поле, сколько процессоров в пуле.',
-          'Switch back to the role of the super-admin of `vellum`. Once a tenant has children, the quota controller computes its own pool: the tenant’s quota minus the quotas of its children. It writes the pool into the namespace’s second quota, `tenant-quota-allocated`. Print the quotas of `tenant-vellum` and type into the field how many CPUs the pool holds.',
+          'Switch back to the role of the `vellum` super-admin. Once a tenant has child tenants, the quota controller computes its own pool: the tenant’s quota minus the quotas of its child tenants. It writes the pool into the namespace’s second quota, `tenant-quota-allocated`. Print the quotas of `tenant-vellum` and type into the field how many CPUs the pool holds.',
         ),
         POOL,
       ],
@@ -225,7 +225,7 @@ export const tenantTree: CozyLab = {
     },
     {
       id: 'refusal',
-      title: bi('Тенант с квотой больше остатка', 'A tenant bigger than what is left'),
+      title: bi('Тенант с квотой больше остатка', 'A tenant with a quota larger than what is left'),
       minutes: '30–40',
       body: [
         bi(
