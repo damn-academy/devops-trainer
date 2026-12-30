@@ -99,20 +99,20 @@ cozy-postgres-operator/cnpg-default-alerts
 tenant-root/etcd-rules
 tenant-root/seaweedfs-system-alerts`;
 
-/** stand-c2-2026-12-24/11: the alert list of a 134-day-old platform, the top of it; the tab-separated columns are aligned with spaces so that they line up on the page (proofreading C2, 30.12.2026). */
+/** stand-c2-2026-12-24/11: the alert list of a 134-day-old platform, the top of it. */
 const STORMLESS = `$ kubectl get --raw /api/v1/namespaces/tenant-root/services/vmalert-vmalert-shortterm:8080/proxy/api/v1/alerts | jq -r '.data.alerts[] | "\\(.labels.alertname)\\t\\(.labels.severity)\\t\\(.state)"' | sort | uniq -c | sort -rn
-    209  HelmReleaseSuspended            warning        firing
-     10  KubeContainerWaiting            warning        firing
-      7  KubeNamespaceStuckTerminating   warning        firing
-      6  KubeJobFailed                   warning        firing
-      5  KubePodNotReady                 warning        firing
-      5  HelmReleaseNotReady             major          firing
-      4  CPUThrottlingHigh               informational  pending
-      3  linstorStoragePoolAtCapacity    warning        firing
+    209 HelmReleaseSuspended	warning	firing
+     10 KubeContainerWaiting	warning	firing
+      7 KubeNamespaceStuckTerminating	warning	firing
+      6 KubeJobFailed	warning	firing
+      5 KubePodNotReady	warning	firing
+      5 HelmReleaseNotReady	major	firing
+      4 CPUThrottlingHigh	informational	pending
+      3 linstorStoragePoolAtCapacity	warning	firing
 …
-      1  Watchdog                        major          firing
+      1 Watchdog	major	firing
 …
-      1  CredentialsMigrationIncomplete  warning        firing`;
+      1 CredentialsMigrationIncomplete	warning	firing`;
 
 /** packages/system/monitoring-agents/alerts/flux.yaml:9–18 of v1.8.0. */
 const RULE = `- alert: HelmReleaseNotReady

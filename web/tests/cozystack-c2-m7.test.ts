@@ -171,7 +171,7 @@ describe('the alert storm model', () => {
       const node = STORM.filter((a) => a.cause === 'node');
       expect(node.every((a) => alertStatus(at(s, 2), a).st === 'closed')).toBe(true);
       expect(node.every((a) => alertStatus(at(s, 10), a).st === 'reopened')).toBe(true);
-      expect(streamEvents(at(s, 10)).some((e) => e.bad && /пришли снова/.test(e.text.ru))).toBe(true);
+      expect(streamEvents(at(s, 10)).some((e) => e.bad && /Снова пришли/.test(e.text.ru))).toBe(true);
     });
     it('teaches to find why the controller keeps the finalizer, not to remove it as routine (ЭКС/5)', () => {
       const s = solved();

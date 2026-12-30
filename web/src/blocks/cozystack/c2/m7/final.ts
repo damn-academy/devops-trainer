@@ -13,10 +13,10 @@ import { BLOCK, VERIFIED, finalTitle, mcq, moduleQuiz, options, src, text } from
 import { HEALTH } from '../sources-health';
 
 /** Golden 11 grouped list, the lines the question needs, plus three new alerts of the night. */
-const NIGHT = `    209  HelmReleaseSuspended           warning  firing
-      7  KubeNamespaceStuckTerminating  warning  firing
-      5  HelmReleaseNotReady            major    firing
-      1  Watchdog                       major    firing
+const NIGHT = `    209 HelmReleaseSuspended	warning	firing
+      7 KubeNamespaceStuckTerminating	warning	firing
+      5 HelmReleaseNotReady	major	firing
+      1 Watchdog	major	firing
 # new since 03:00 UTC
 03:12:00  HelmReleaseNotReady  major  cozy-keycloak/keycloak
 03:15:04  HelmReleaseNotReady  major  cozy-keycloak/keycloak-configure
