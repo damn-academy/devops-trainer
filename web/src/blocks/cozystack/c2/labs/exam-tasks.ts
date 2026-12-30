@@ -31,7 +31,9 @@
 //   major version (the same lines);
 // - catalog (11): a customer's machine waits on an instance type the
 //   platform does not have (golden 08: «Specified instanceType does not exist
-//   in the cluster»), and the operator adds the type the customer needs;
+//   in the cluster»), and by the catalog rule the prompt states the operator
+//   adds a cluster type, moves the order to a standard type, or sizes the one
+//   machine in its order (lesson 5.2; the lab c2.catalog only adds a named type);
 // - fleet (13): a node freed for maintenance while something holds the live
 //   migration of a customer's machine: the tenant's pods quota (the refusal
 //   of the ResourceQuota admission of stand-luks-2026-12-24/05 for another
