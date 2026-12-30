@@ -18,8 +18,8 @@ export interface SimLab<F extends GoalFacts = GoalFacts> {
   title: Bi;
   /** One paragraph on the card in the lesson and on the lab's landing. */
   intro: Bi;
-  /** What the learner should know about the model before starting (saved state, sources). */
-  note: Bi;
+  /** What the learner should know about the model before starting (saved state, sources); the card shows no paragraph when it is missing or empty. */
+  note?: Bi;
   parts: WorkshopPart<F>[];
   /** A new stage for each start; `onComplete` is called once every goal of every part is reached. */
   stage(onComplete: () => void): Stage<F>;

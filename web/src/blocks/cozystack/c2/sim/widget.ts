@@ -53,7 +53,7 @@ export function mountSimLab(el: HTMLElement, props: { lab: string }, ctx: Widget
     const btn = h('button.btn.primary', { type: 'button' }, t(overlay ? L.open : L.start)) as HTMLButtonElement;
     startBtn = btn;
     btn.addEventListener('click', open);
-    card.append(h('h3', {}, t(lab.title)), h('p', {}, ...renderInline(t(lab.intro))), btn, h('p.small.muted', {}, t(lab.note)), doneLine);
+    card.append(h('h3', {}, t(lab.title)), h('p', {}, ...renderInline(t(lab.intro))), btn, ...(lab.note && t(lab.note) ? [h('p.small.muted', {}, t(lab.note))] : []), doneLine);
   };
 
   const close = () => {
@@ -82,7 +82,7 @@ export function mountSimLab(el: HTMLElement, props: { lab: string }, ctx: Widget
     shut(true);
     back.focus();
     workshop = mountWorkshop(body, {
-      landing: { title: lab.title, intro: lab.intro, note: lab.note, start: L.start },
+      landing: { title: lab.title, intro: lab.intro, note: lab.note ?? bi('', ''), start: L.start },
       parts: lab.parts,
       stage: () => lab.stage(onComplete),
       typeLabel: L.typeLabel,
