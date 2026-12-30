@@ -2,7 +2,9 @@
 // the eviction strategy of the platform, the eviction webhook of KubeVirt and
 // the machine preference. Checked on Cozystack 1.8.0 with KubeVirt v1.9.0
 // (stand-c2-2026-12-24/05; stand-luks-2026-12-24/05-drain-quota-migration.txt;
-// packages/system/kubevirt/templates/kubevirt-cr.yaml:129;
+// packages/system/kubevirt/templates/kubevirt-cr.yaml:129, :134–142;
+// packages/apps/kubernetes-nodes/templates/nodegroup.yaml:739 (External);
+// docs v1.8 operations/cluster/upgrade-to-v1.7.md:216 (a VM on a node-bound disk stays down);
 // kubevirt pkg/virt-api/webhooks/validating-webhook/admitters/pod-eviction-admitter.go:127–183;
 // packages/system/kubevirt-instancetypes/templates/preferences.yaml).
 
@@ -15,8 +17,8 @@ export const M10_CONCEPTS: Concept[] = [
     'VirtualMachineInstanceMigration is a KubeVirt object that orders a running machine to move to another node by live migration. Its phase goes from Pending through Scheduling and Running to Succeeded, and the source and target nodes, the timing and the copy mode are recorded in the machine’s `status.migrationState`. On the platform only the platform team can create it.',
   ], { ru: ['VirtualMachineInstanceMigration'], en: ['migration object'] }),
   c('cozy.eviction-strategy', 'node-maintenance', ['стратегия выселения машин', 'VM eviction strategy'], [
-    'Стратегия выселения говорит KubeVirt, что делать с машиной, когда её под virt-launcher выселяют с узла. Платформа задаёт всем машинам `LiveMigrateIfPossible`: машина, которая может переехать, переезжает живой миграцией, а машина, которая не может, выселяется, останавливается и запускается заново на другом узле.',
-    'The eviction strategy tells KubeVirt what to do with a machine when its virt-launcher pod is evicted from a node. The platform gives every machine `LiveMigrateIfPossible`: a machine that can move is moved by live migration, and a machine that cannot is evicted, stops and starts again on another node.',
+    'Стратегия выселения говорит KubeVirt, что делать с машиной, когда её под virt-launcher выселяют с узла. Машинам приложения VMInstance платформа задаёт `LiveMigrateIfPossible`: машина, которая может переехать, переезжает живой миграцией, а машина, которая не может, выселяется, останавливается и запускается снова по своему `runStrategy` там, где доступен её том; с томом в классе `local` она ждёт возвращения узла. Рабочим узлам кластеров Kubernetes клиентов чарт группы узлов задаёт стратегию `External`, и их при освобождении узла заменяет Cluster API.',
+    'The eviction strategy tells KubeVirt what to do with a machine when its virt-launcher pod is evicted from a node. The platform gives the machines of the VMInstance application `LiveMigrateIfPossible`: a machine that can move is moved by live migration, and a machine that cannot is evicted, stops and starts again according to its `runStrategy` wherever its volume is reachable; with a volume in the `local` class it waits for the node to return. The workers of customers’ Kubernetes clusters get the `External` strategy from the node group chart, and Cluster API replaces them when a node is freed.',
   ], { ru: ['стратегии выселения', 'стратегию выселения', 'стратегия выселения'], en: ['eviction strategies'] }),
   c('cozy.eviction-interceptor', 'node-maintenance', ['вебхук выселения KubeVirt', 'KubeVirt eviction webhook'], [
     'Вебхук выселения `virt-launcher-eviction-interceptor.kubevirt.io` перехватывает запрос на выселение пода virt-launcher. Для машины, которая может переехать, он отказывает в выселении и вместо него заказывает перенос, поэтому `kubectl drain` печатает отказ за отказом, пока миграция не завершится. Для машины, которая переехать не может, он пропускает выселение.',

@@ -157,3 +157,17 @@ it('writes the simulator lab texts in plain Russian', () => {
   expect(findings).toEqual([]);
   for (const ru of texts) expect(ru).not.toMatch(/(^|[^а-яё])(молча|против|плоскост[а-яё]*|сервер API|планировщик|выпуск|еще|все равно)(?=[^а-яё]|$)/i);
 });
+
+it('does not claim a quota fires KubeMemoryOvercommit and marks N-1 as a simplification (r04 m8-10/2, r03 ЭКС/26–27)', () => {
+  const text = (lessonEnd: string, id: string) => {
+    const l = M8_LESSONS.find((x) => x.id.endsWith(lessonEnd))!;
+    const s = l.sections.find((x) => x.id === id);
+    return s && s.kind === 'text' ? s.body.ru : '';
+  };
+  const sawNext = text('.lab-capacity', 'saw-next');
+  expect(sawNext).toContain('«не помещаются»');
+  expect(sawNext).toContain('через десять минут');
+  expect(sawNext).not.toContain('сразу после выдачи квоты');
+  expect(text('.node-load', 'n1')).toContain('не достаточное');
+  expect(text('.node-load', 'headroom-read')).toContain('storage/linstor');
+});

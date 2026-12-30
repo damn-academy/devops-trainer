@@ -125,8 +125,8 @@ export const clusterUpgradeLab: CozyLab = {
       minutes: '0–12',
       body: [
         bi(
-          'Посмотрите, на каких версиях сейчас control plane и пул, командой `' + WATCH + '`. Воркер не может работать на версии новее, чем API-сервер его кластера, поэтому порядок обновления такой: сначала control plane, потом пул. В поле `spec.version` приложения Kubernetes пишут только минорную версию, точную версию выбирает чарт. Обновите control plane командой `' + CP_PATCH + '` и дождитесь, когда KamajiControlPlane покажет `' + TO_FULL + '` и READY true.',
-          'See which versions the control plane and the pool run now with `' + WATCH + '`. A worker may not run a newer version than its cluster’s API server, so the upgrade order is the control plane first, then the pool. The `spec.version` field of a Kubernetes application takes only the minor version; the chart picks the exact one. Upgrade the control plane with `' + CP_PATCH + '` and wait until the KamajiControlPlane shows `' + TO_FULL + '` and READY true.',
+          'Посмотрите, на каких версиях сейчас control plane и пул, командой `' + WATCH + '`. Воркер не может работать на версии новее, чем API-сервер его кластера, поэтому порядок обновления такой: сначала control plane, потом пул, и control plane поднимают на одну минорную версию за шаг: с v1.34 сразу на v1.35, но не через версию. В поле `spec.version` приложения Kubernetes пишут только минорную версию, точную версию выбирает чарт. Обновите control plane командой `' + CP_PATCH + '` и дождитесь, когда KamajiControlPlane покажет `' + TO_FULL + '`, а приложение `front` снова станет готовым.',
+          'See which versions the control plane and the pool run now with `' + WATCH + '`. A worker may not run a newer version than its cluster’s API server, so the upgrade order is the control plane first, then the pool, and the control plane goes up one minor version per step: from v1.34 to v1.35, never skipping one. The `spec.version` field of a Kubernetes application takes only the minor version; the chart picks the exact one. Upgrade the control plane with `' + CP_PATCH + '` and wait until the KamajiControlPlane shows `' + TO_FULL + '` and the application `front` is ready again.',
         ),
       ],
       goals: [
@@ -139,7 +139,9 @@ export const clusterUpgradeLab: CozyLab = {
             const m = refusal(f.c, 'kubernetes-front');
             if (/value must be one of/.test(m)) return bi(`Релиз кластера отказал: «${m}». API приняло точную версию, а схема чарта знает только минорные. Запишите в \`spec.version\` значение \`${TO}\`.`, `The cluster’s release refused: “${m}”. The API accepted the full version, but the chart’s schema knows only minor ones. Put \`${TO}\` into \`spec.version\`.`);
             const v = front(f.c)?.versions;
-            if (v?.app === TO && v.controlPlane === TO_FULL && !v.controlPlaneReady) return bi('Control plane обновляется: KamajiControlPlane уже на новой версии, но ещё не готов.', 'The control plane is upgrading: the KamajiControlPlane is on the new version but not ready yet.');
+            // Golden stand-c2-2026-12-24/04:93–95: the KamajiControlPlane stays ready on the new version, the application
+            // is not ready yet and the API server still answers the old one (r04 ФАК m8-10/10).
+            if (v?.app === TO && v.controlPlane === TO_FULL && !v.controlPlaneReady) return bi(`Control plane обновляется: KamajiControlPlane уже на \`${TO_FULL}\`, но приложение \`front\` ещё не готово, и API-сервер кластера может отвечать прежней версией. Дождитесь готовности приложения.`, `The control plane is upgrading: the KamajiControlPlane is on \`${TO_FULL}\` already, but the application \`front\` is not ready yet, and the cluster’s API server may still answer the old version. Wait until the application is ready.`);
             return undefined;
           },
         },
@@ -151,8 +153,8 @@ export const clusterUpgradeLab: CozyLab = {
       minutes: '12–30',
       body: [
         bi(
-          'Теперь обновите пул командой `' + POOL_PATCH + '`. Cluster API заменяет машины по одной: сначала создаёт машину на новой версии, ждёт, пока она станет Running, и только потом удаляет старую. Следите за этим командой `' + WATCH + '`, а когда старая машина уйдёт, проверьте версии узлов внутри кластера командой `kubectl get nodes` с kubeconfig кластера front.',
-          'Now upgrade the pool with `' + POOL_PATCH + '`. Cluster API replaces machines one at a time: it creates a machine on the new version first, waits for it to be Running, and only then deletes the old one. Watch it with `' + WATCH + '`, and when the old machine is gone, check the node versions inside the cluster with `kubectl get nodes` and the cluster front’s kubeconfig.',
+          'Теперь обновите пул командой `' + POOL_PATCH + '`. Cluster API заменяет машины по одной: сначала создаёт машину на новой версии, ждёт, пока её узел станет Ready, и только потом выводит старый узел из работы и удаляет его машину. Следите за этим командой `' + WATCH + '`, а когда старая машина уйдёт, проверьте версии узлов внутри кластера командой `kubectl get nodes` с kubeconfig кластера front.',
+          'Now upgrade the pool with `' + POOL_PATCH + '`. Cluster API replaces machines one at a time: it creates a machine on the new version first, waits until its node is Ready, and only then takes the old node out of work and deletes its machine. Watch it with `' + WATCH + '`, and when the old machine is gone, check the node versions inside the cluster with `kubectl get nodes` and the cluster front’s kubeconfig.',
         ),
       ],
       goals: [

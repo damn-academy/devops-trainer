@@ -17,12 +17,13 @@ import { clear, h } from '../../core/dom';
 import { bi, t } from '../../core/i18n';
 import type { Stage } from '../workshop/types';
 import type { CozyFacts, CozyLab, CozyStepFacts, IdentityId } from './lab-types';
+import { LAB_FIELDS_KEY } from './lab-types';
 import type { CozystackTab, Identity } from './platform';
 import type { Recorder } from './record';
 import { prepareLab, type LaidOut } from './prepare';
 import { changes, ESCALATE_EVENT, recordEscalation, TicketQueue, type EscalateDetail } from './tickets';
 import { ASSETS, countOf, identityLabel, kubeSource } from './widget';
-import { resetButton } from './reset-confirm';
+import { resetButton, RESET_TEXT } from './reset-confirm';
 import './stage.css';
 import { checkpoints, checkpointKey, indexedDBStore, platformScope, readCheckpoint, type PlatformScope } from './state/checkpoint';
 import { session } from './state/session';
@@ -31,6 +32,14 @@ const L = {
   discarded: bi('Версия платформы изменилась. Сохранённое состояние удалено.', 'The platform version changed. The saved state was discarded.'), // ru-review
   invalid: bi('Сохранённое состояние повреждено. Платформа запустится заново.', 'The saved state is damaged. The platform will start fresh.'), // ru-review
   saveFailed: bi('Не удалось сохранить платформу.', 'Could not save the platform.'), // ru-review
+  // r05 ПРА-11/2: a ticket broken past repair (the customer's database deleted) is started again alone.
+  restartTicket: {
+    ...RESET_TEXT,
+    reset: bi('Начать обращение заново', 'Start the ticket again'), // ru-review
+    question: bi('Подготовить открытое обращение заново и вернуть на платформу то, что ему нужно? Закрытые обращения останутся закрытыми, а команды, набранные до этого, для него не считаются.', 'Prepare the open ticket again and put back on the platform what it needs? The closed tickets stay closed, and the commands typed before no longer count for it.'), // ru-review
+    yes: bi('Начать заново', 'Start again'), // ru-review
+    working: bi('Обращение готовится заново и придёт, когда платформа будет готова.', 'The ticket is being prepared again and arrives when the platform is ready.'), // ru-review
+  },
   saved: bi('Платформа сохранена', 'Platform saved'), // ru-review
   checking: bi('Проверяем файлы платформы', 'Checking the platform files'),
   switching: bi('Эта работа идёт на своей платформе, а во вкладке помещается только одна платформа, поэтому страница сохранит текущую и перезагрузится. После перезагрузки откройте работу ещё раз.', 'This work runs on a platform of its own, and a tab holds only one platform, so the page will save the current one and reload. After the reload, open the work again.'),
@@ -42,6 +51,7 @@ const L = {
   nodes: bi('Серверы', 'Servers'),
   console: bi('Консоль', 'Console'),
   terminal: bi('Терминал', 'Terminal'),
+  sample: bi('Пример вывода с эталонной платформы Cozystack 1.8.0', 'An example of the output of the reference Cozystack 1.8.0 platform'),
   monitoring: bi('Мониторинг', 'Monitoring'), // ru-review
   off: bi('Выключить', 'Power off'),
   on: bi('Включить', 'Power on'),
@@ -110,6 +120,7 @@ export async function resetPlatform(scope: PlatformScope = 'course', reopen?: st
   else if (scope !== null) await indexedDBStore(scope).clear();
   // Without it the reload left the learner at the bottom of the lesson with the lab closed,
   // and the clean start looked like a hang (final pass, 18.12.2026).
+  try { localStorage.removeItem(LAB_FIELDS_KEY); } catch { /* private mode: nothing was kept */ }
   if (reopen) try { sessionStorage.setItem(REOPEN_KEY, reopen); } catch { /* private mode: the card stays closed */ }
   location.reload();
 }
@@ -230,6 +241,9 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
   let last: CozyFacts | null = null;
   /** The ticket queue of a lab with tickets (tickets.ts); none in exam mode, where the exam lab prepares its tickets itself. */
   let queue: TicketQueue | null = null;
+  /** Goals of a ticket started again, taken off the reached goals at the next round (TicketQueue.restart). */
+  const pendingUndone = new Set<string>();
+  let restartTicketBox: HTMLElement | null = null;
   const nodesBar = h('div.ckl-nodes', { role: 'group' });
   const saveStatus = h('span.small', { role: 'status' });
   const toast = h('p.ckl-toast', { role: 'status', 'aria-live': 'polite' });
@@ -242,8 +256,9 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
     nodesBar.setAttribute('aria-label', t(L.nodes));
     for (const n of [...f.nodes].sort((a, b) => a.name.localeCompare(b.name))) {
       const state = n.off ? 'off' : n.ready ? 'ready' : 'notready';
-      const btn = h('button.btn.small.ghost.ckl-power', { type: 'button', title: n.off ? t(L.on) : t(L.offTitle), 'aria-label': `${t(n.off ? L.onNamed : L.offNamed)} ${n.name}` }, t(n.off ? L.on : L.off)) as HTMLButtonElement;
-      btn.addEventListener('click', () => {
+      const power = o.lab.power ?? !o.lab.id.startsWith('c2.');
+      const btn = !power ? '' : h('button.btn.small.ghost.ckl-power', { type: 'button', title: n.off ? t(L.on) : t(L.offTitle), 'aria-label': `${t(n.off ? L.onNamed : L.offNamed)} ${n.name}` }, t(n.off ? L.on : L.off)) as HTMLButtonElement;
+      if (btn) btn.addEventListener('click', () => {
         btn.disabled = true;
         const name = n.name;
         void (n.off ? p!.tab.nodes.recover(name) : Promise.resolve(p!.tab.nodes.fail(name))).then(refresh);
@@ -385,13 +400,28 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
       });
       stops.push(() => clearTimeout(handTimer));
       const reset = resetButton(() => resetPlatform(p!.scope, o.lab.id), t(L.saveFailed));
+      let restartBox: HTMLElement | null = null;
+      if (queue) {
+        const q = queue;
+        restartBox = resetButton(async () => {
+          for (const id of q.restart()) pendingUndone.add(id);
+          saveSoon(false);
+        }, t(L.saveFailed), true, L.restartTicket);
+        restartBox.hidden = !q.openPart();
+        restartTicketBox = restartBox;
+      }
       const sh = shell!;
       pane = new Pane!({ title: t(L.terminal), shell: sh, prompt: () => sh.prompt(), fontSize: window.innerWidth >= 1700 ? 15 : 13 });
       termBox.append(pane.el);
       const files = filesNote(p!.laidOut);
+      // ПРА-10/1: the lab's text may refer to the reference platform's output; it is in the window on any screen.
+      const sample = o.lab.sample && !o.exam
+        ? h('details.ckl-sample-box', {}, h('summary.small', {}, t(L.sample)), h('pre.ckl-sample', {}, h('code', {}, `$ ${o.lab.sample.command}\n${o.lab.sample.output}`)))
+        : null;
       return h('div.ckl-stage', { 'data-exam': o.exam ? '1' : undefined },
-        h('div.ckl-bar', {}, h('label.ckl-who', { for: who.id }, h('span', {}, t(L.who)), who), contextLabel, tabs, reset, saveStatus, toast),
+        h('div.ckl-bar', {}, h('label.ckl-who', { for: who.id }, h('span', {}, t(L.who)), who), contextLabel, tabs, reset, ...(restartBox ? [restartBox] : []), saveStatus, toast),
         ...(files ? [files.el] : []),
+        ...(sample ? [sample] : []),
         nodesBar,
         work);
     },
@@ -418,6 +448,11 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
     },
 
     async facts(done) {
+      if (pendingUndone.size) {
+        for (const id of pendingUndone) done.delete(id);
+        session.goals[o.lab.id] = (session.goals[o.lab.id] ?? []).filter(([id]) => !pendingUndone.has(id));
+        pendingUndone.clear();
+      }
       for (const [id, at] of session.goals[o.lab.id] ?? []) if (!done.has(id)) done.set(id, at);
       // A goal reached by a command that changes nothing (curl, a SELECT) is saved too.
       if (done.size > (session.goals[o.lab.id]?.length ?? 0)) saveSoon(false);
@@ -438,6 +473,7 @@ export function cozyStage(o: CozyStageOptions): Stage<CozyStepFacts> {
       if (queue) {
         queue.tick(done);
         own.tickets = queue.fact(own.typed);
+        if (restartTicketBox) restartTicketBox.hidden = !queue.openPart();
       }
       return { c: own, done, now: p!.record.clock(), since };
     },

@@ -5,7 +5,7 @@
 // disabledPackages, then the Package deleted), the kind NATS gone from
 // apps.cozystack.io, and the learner names what became of the NATS ordered;
 // vm-default-images enabled with one image, its DataVolume in cozy-public
-// loaded, and Nordline's disk with source.image; the instance type u1.c2large
+// loaded, and Nordline's disk with source.image; the instance type x1.large
 // added and Nordline's machine of that type Ready. Wrong paths: waiting after
 // disabledPackages (the hint shows helm.sh/resource-policy: keep); deleting
 // the Package without the list (the platform release creates it again);
@@ -39,8 +39,8 @@ export const labCatalog: Lesson = {
     ),
     text(
       'what',
-      'Вы администратор платформы «Веллума». Сначала уберите NATS из каталога: найдите, у кого из клиентов есть заказы NATS, выключите пакет и добейтесь того, чтобы вид `NATS` пропал из `apps.cozystack.io`, а затем назовите, что стало с уже заказанным NATS. Потом включите коллекцию образов с одним образом Alpine и закажите от имени Nordline диск из этого образа. В конце добавьте тип экземпляра `u1.c2large` на 4\u00a0процессора и 8\u00a0ГиБ и убедитесь, что машина Nordline с этим типом стала Ready.',
-      'You are Vellum’s platform administrator. First take NATS out of the catalog: find which customers have NATS orders, switch the package off and get the kind `NATS` to disappear from `apps.cozystack.io`, then say what became of the NATS already ordered. Next switch on the image collection with one Alpine image and order a disk from this image on behalf of Nordline. Finally add the instance type `u1.c2large` of 4\u00a0CPUs and 8\u00a0GiB and make sure Nordline’s machine of this type has become Ready.',
+      'Вы администратор платформы «Веллума». Сначала уберите NATS из каталога: найдите, у кого из клиентов есть заказы NATS, дайте Nordline удалить свой заказ, выключите пакет и добейтесь того, чтобы вид `NATS` пропал из `apps.cozystack.io`, а затем назовите, что стало бы с заказом, оставленным при выключении. Потом включите коллекцию образов с одним образом Alpine и закажите от имени Nordline диск из этого образа. В конце добавьте тип экземпляра `x1.large` на 4\u00a0процессора и 8\u00a0ГиБ и убедитесь, что машина Nordline с этим типом стала Ready.',
+      'You are Vellum’s platform administrator. First take NATS out of the catalog: find which customers have NATS orders, let Nordline delete its order, switch the package off and get the kind `NATS` to disappear from `apps.cozystack.io`, then say what would become of an order left alive at the switch-off. Next switch on the image collection with one Alpine image and order a disk from this image on behalf of Nordline. Finally add the instance type `x1.large` of 4\u00a0CPUs and 8\u00a0GiB and make sure Nordline’s machine of this type has become Ready.',
     ),
     lab('c2.catalog'),
     ...after(
@@ -52,8 +52,8 @@ export const labCatalog: Lesson = {
       ),
       text(
         'saw-next',
-        'Заказанный NATS пережил выключение: его HelmRelease и поды продолжили работать, но клиент потерял к нему доступ через API, поэтому заказы находят и закрывают до выключения. Свой список образов прошёл в релиз потому, что Package был создан заранее с метаданными владения релиза платформы. Свой тип экземпляра заработал сразу, потому что тип уровня кластера виден во всех тенантах.',
-        'The ordered NATS survived the switch-off: its HelmReleases and pods kept running, but the customer lost access to it through the API, so orders are found and closed before switching off. The list of images of your own made it into the release because the Package was created beforehand with the platform release’s ownership metadata. The instance type of your own worked at once, because a cluster-wide type is visible in every tenant.',
+        'Заказ, оставленный при выключении, пережил бы его: его HelmRelease и поды продолжили бы работать, а клиент потерял бы к нему доступ через API, поэтому заказы находят и закрывают до выключения. Свой список образов прошёл в релиз потому, что Package был создан заранее с метаданными владения релиза платформы. Свой тип экземпляра заработал сразу, потому что тип уровня кластера виден во всех тенантах.',
+        'An order left alive at the switch-off would survive it: its HelmReleases and pods would keep running, while the customer would lose access to it through the API, so orders are found and closed before switching off. The list of images of your own made it into the release because the Package was created beforehand with the platform release’s ownership metadata. The instance type of your own worked at once, because a cluster-wide type is visible in every tenant.',
         'review',
       ),
     ),

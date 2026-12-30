@@ -96,13 +96,35 @@ export function archiveLocation(destination: string, server: string): ArchiveLoc
 // robfig/cron v3.0.1 parser.go (pinned by the backup controller): ranges,
 // steps, lists, month/day names, descriptors and the day OR rule.
 const CRON_ALIASES: Record<string, string> = { '@hourly': '0 0 * * * *', '@daily': '0 0 0 * * *', '@midnight': '0 0 0 * * *', '@weekly': '0 0 0 * * 0', '@monthly': '0 0 0 1 * *', '@yearly': '0 0 0 1 1 *', '@annually': '0 0 0 1 1 *' };
+/**
+ * robfig/cron v3 Parse: a leading `CRON_TZ=<zone>` or `TZ=<zone>` names the
+ * time zone the fields are read in (parser.go, «Extract timezone if present»);
+ * without it they are read in time.Local, which is UTC in the controller's
+ * container. A zone time.LoadLocation does not know is an error.
+ */
+function cronZone(schedule: string): { spec: string; zone: string } {
+  const s = schedule.trim();
+  if (!/^(CRON_TZ|TZ)=/.test(s)) return { spec: s, zone: 'UTC' };
+  const i = s.indexOf(' '), eq = s.indexOf('=');
+  const zone = i < 0 ? s.slice(eq + 1) : s.slice(eq + 1, i);
+  try { new Intl.DateTimeFormat('en-US', { timeZone: zone }); } catch { throw new Error(`provided bad location ${zone}: unknown time zone ${zone}`); }
+  return { spec: i < 0 ? '' : s.slice(i).trim(), zone };
+}
 function cronFields(schedule: string, standard = false): string[] {
-  if (CRON_ALIASES[schedule]) return CRON_ALIASES[schedule].split(' ');
-  let fields = schedule.trim().split(/\s+/);
+  const { spec } = cronZone(schedule);
+  if (CRON_ALIASES[spec]) return CRON_ALIASES[spec].split(' ');
+  let fields = spec.split(/\s+/).filter(Boolean);
   const expected = standard ? 5 : 6;
   if (fields.length === 5 && !standard) fields = ['0', ...fields];
   if (fields.length !== expected) throw new Error(`expected exactly ${expected} fields, found ${fields.length}: [${fields.join(' ')}]`);
   return standard ? ['0', ...fields] : fields;
+}
+/** Seconds, minutes, hours, day of month, month and weekday of a moment in a time zone. */
+function zonedParts(date: Date, zone: string): number[] {
+  if (zone === 'UTC') return [date.getUTCSeconds(), date.getUTCMinutes(), date.getUTCHours(), date.getUTCDate(), date.getUTCMonth() + 1, date.getUTCDay()];
+  const f = new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric', weekday: 'short' });
+  const p = Object.fromEntries(f.formatToParts(date).map((x) => [x.type, x.value]));
+  return [Number(p.second), Number(p.minute), Number(p.hour), Number(p.day), Number(p.month), ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday)];
 }
 function cronRange(term: string, field: number): { low: number; high: number; step: number } {
   const min = field === 3 || field === 4 ? 1 : 0;
@@ -136,7 +158,7 @@ export function cronError(schedule: string, standard = false): string | undefine
 export function cronDue(schedule: string, date: Date): boolean {
   if (cronError(schedule)) return false;
   const parts = cronFields(schedule);
-  const values = [date.getUTCSeconds(), date.getUTCMinutes(), date.getUTCHours(), date.getUTCDate(), date.getUTCMonth() + 1, date.getUTCDay()];
+  const values = zonedParts(date, cronZone(schedule).zone);
   const matches = parts.map((p, i) => p.split(',').some((term) => {
     const { low, high, step } = cronRange(term, i);
     return values[i] >= low && values[i] <= high && (values[i] - low) % step === 0;
@@ -144,6 +166,18 @@ export function cronDue(schedule: string, date: Date): boolean {
   const restricted = (p: string) => p !== '*' && p !== '?';
   const day = restricted(parts[3]) && restricted(parts[5]) ? matches[3] || matches[5] : matches[3] && matches[5];
   return matches[0] && matches[1] && matches[2] && matches[4] && day;
+}
+
+/**
+ * The first moment after `from` (whole minutes, within eight days) at which a
+ * plan's standard schedule fires, in UTC: lab checks compare this, so that
+ * `0 23 * * *` and `CRON_TZ=Etc/GMT-3 0 2 * * *` count as the same plan.
+ */
+export function cronNextRun(schedule: string, from: Date): Date | undefined {
+  if (cronError(schedule, true)) return undefined;
+  const start = Math.floor(from.getTime() / 60_000) * 60_000 + 60_000;
+  for (let t = start; t < start + 8 * 86400_000; t += 60_000) if (cronDue(schedule, new Date(t))) return new Date(t);
+  return undefined;
 }
 
 function template(value: string, app: Obj, parameters: Obj): string {

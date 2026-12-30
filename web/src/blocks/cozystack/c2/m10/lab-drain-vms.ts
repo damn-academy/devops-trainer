@@ -21,8 +21,8 @@ export const labDrainVms: Lesson = {
   block: BLOCK,
   title: bi('Лабораторная работа «Освободить узел с машинами клиентов»', 'Lab: free a node of customers’ machines'),
   summary: bi(
-    'Вы переносите машину клиента вручную, освобождаете узел `srv2`, находите машину, которой не хватило квоты на под назначения, договариваетесь с клиентом о квоте и после работ открываете узел.',
-    'You move a customer’s machine by hand, free the node `srv2`, find the machine whose tenant lacked quota for the target pod, agree on the quota with the customer and open the node after the work.',
+    'Вы переносите машину клиента вручную, находите машины, которые не могут переехать, освобождаете узел `srv2`, находите машину, которой не хватило квоты на под назначения, договариваетесь с клиентом о квоте и после работ открываете узел.',
+    'You move a customer’s machine by hand, find the machines that cannot move, free the node `srv2`, find the machine whose tenant lacked quota for the target pod, agree on the quota with the customer and open the node after the work.',
   ),
   introduces: [],
   uses: ['cozy.vmim', 'cozy.eviction-strategy', 'cozy.eviction-interceptor', 'cozy.live-migration', 'cozy.quota-pool', 'k8s.drain'],
@@ -39,8 +39,8 @@ export const labDrainVms: Lesson = {
     ),
     text(
       'what',
-      'На узле `srv2` работают машины Nordline и команды «Заказы». Сначала перенесите одну машину вручную и покажите, с какого узла на какой она переехала. Затем освободите `srv2`, найдите машину, которая не переехала, и выясните причину. Договоритесь с клиентом: в лабораторной это значит временно увеличить квоту Nordline в пределах пула `vellum`. Когда узел опустеет, откройте его снова.',
-      'Machines of Nordline and of the Orders team run on the node `srv2`. First move one machine by hand and show from which node to which it moved. Then free `srv2`, find the machine that did not move and find out why. Agree with the customer: in the lab that means raising Nordline’s quota for a while within the pool of `vellum`. When the node is empty, open it again.',
+      'На узле `srv2` работают машины Nordline и команды «Заказы». Сначала перенесите одну машину вручную и покажите, с какого узла на какой она переехала. Затем, ещё до освобождения узла, найдите машины `srv2`, которые не могут переехать, чтобы их владельцев можно было предупредить. После этого освободите `srv2`, найдите машину, которая не переехала, и выясните причину. Договоритесь с клиентом: в лабораторной это значит временно увеличить квоту Nordline в пределах пула `vellum`. Когда узел опустеет, откройте его снова.',
+      'Machines of Nordline and of the Orders team run on the node `srv2`. First move one machine by hand and show from which node to which it moved. Then, before freeing the node, find the machines on `srv2` that cannot move, so that their owners can be warned. After that free `srv2`, find the machine that did not move and find out why. Agree with the customer: in the lab that means raising Nordline’s quota for a while within the pool of `vellum`. When the node is empty, open it again.',
     ),
     lab('c2.drain-vms'),
     ...after(

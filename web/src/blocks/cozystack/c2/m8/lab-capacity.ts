@@ -4,6 +4,9 @@
 // 200 GiB; the rules of the model are those of Cozystack v1.8.0 (allocation
 // ratios of packages/core/platform/values.yaml:942–945, the migration pod of
 // stand-luks-2026-12-24/05). C2-DESIGN «Модуль 8», lab «Обзор ёмкости».
+// KubeMemoryOvercommit sums pod requests, for: 10m
+// (packages/system/monitoring-agents/alerts/kubernetes-resources.yaml:26–43);
+// the model rounds a machine pod down to its guest memory (sim/capacity.ts:25–27).
 
 import { bi } from '../../../../core/i18n';
 import type { Lesson } from '../../../../core/types';
@@ -47,8 +50,8 @@ export const labCapacity: Lesson = {
       ),
       text(
         'saw-next',
-        'Переключатель «Освободить узел» показывал, куда переедут поды узла. При нынешней занятости они ещё помещаются, но если поставить машины «Альтаира» на узлы без нового места, модель показывает часть подов в строке «не помещаются», и правило `KubeMemoryOvercommit` загорелось бы сразу после выдачи квоты.',
-        'The «Free a node» switch showed where a node’s pods would go. At the current load they still fit, but once Altair’s machines are put on the nodes without new room, the model shows some pods under «do not fit», and the `KubeMemoryOvercommit` rule would fire right after the quota was granted.',
+        'Переключатель «Освободить узел» показывал, куда переедут поды узла. При нынешней занятости они ещё помещаются, но если поставить машины «Альтаира» на узлы без нового места, модель показывает часть подов в строке «не помещаются». Правило `KubeMemoryOvercommit` считает запросы подов, а не квоты, поэтому выдача квоты сама его не зажжёт: оно загорится через десять минут после того, как клиент запустит машины и их запросы превысят память узлов без самого большого. Учтите и упрощение модели: она считает под машины равным её гостевой памяти, а на настоящей платформе он больше на накладные расходы virt-launcher.',
+        'The «Free a node» switch showed where a node’s pods would go. At the current load they still fit, but once Altair’s machines are put on the nodes without new room, the model shows some pods under «do not fit». The `KubeMemoryOvercommit` rule counts pod requests, not quotas, so granting the quota does not set it off by itself: it fires ten minutes after the customer starts the machines and their requests exceed the memory of the nodes without the largest one. Keep the model’s simplification in mind too: it counts a machine’s pod as equal to its guest memory, while on a real platform the pod is larger by the virt-launcher overhead.',
         'review',
       ),
     ),

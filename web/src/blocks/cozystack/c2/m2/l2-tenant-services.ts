@@ -59,7 +59,7 @@ tenant-c2rec-acme        Active   38s     tenant-root   tenant-root
 tenant-c2rec-analytics   Active   38s     tenant-root   tenant-root
 tenant-c2rec-orders      Active   38s     tenant-root   tenant-root`;
 
-/** packages/apps/tenant/values.yaml at v1.8.0, the switches without their comments. */
+/** packages/apps/tenant/values.yaml at v1.8.0, an excerpt: the switches without their comments; tracingCentral and gatewayClass are left out. */
 const VALUES = `host: ""
 etcd: false
 monitoring: false
@@ -69,7 +69,8 @@ seaweedfs: false
 computeplane: false
 schedulingClass: ""
 allowedSchedulingClasses: []
-resourceQuotas: {}`;
+resourceQuotas: {}
+…`;
 
 export const tenantServices: Lesson = {
   id: `${BLOCK}.tenant-services`,
@@ -100,8 +101,8 @@ export const tenantServices: Lesson = {
     figure('values', VALUES),
     text(
       'inherit',
-      'Сервис, который выключен, тенант берёт у ближайшего предка, где он включён. Шаблон тенанта записывает имя этого предка в метки пространства имён `namespace.cozystack.io/etcd`, `ingress`, `gateway`, `monitoring` и `seaweedfs`, и по этим меткам сетевые политики пускают поды тенанта к чужому сервису. На эталонной платформе ни у кого в дереве `c2rec` своих сервисов не было, поэтому все дети смотрели в корень:',
-      'A service that is switched off the tenant takes from the nearest ancestor where it is on. The tenant template writes that ancestor’s name into the namespace labels `namespace.cozystack.io/etcd`, `ingress`, `gateway`, `monitoring` and `seaweedfs`, and by these labels the network policies let the tenant’s pods reach the other tenant’s service. On the reference platform nobody in the `c2rec` tree had services of their own, so every child looked to the root:',
+      'Сервис, который выключен, тенант берёт у ближайшего предка, где он включён. Шаблон тенанта записывает имя этого предка в метки пространства имён `namespace.cozystack.io/etcd`, `ingress`, `gateway`, `monitoring` и `seaweedfs`, и по этим меткам сетевые политики пускают поды тенанта к чужому сервису. В записях эталонной платформы «Веллум» назывался `c2rec`, а Nordline — `acme`. На эталонной платформе ни у кого в дереве `c2rec` своих сервисов не было, поэтому все дети смотрели в корень:',
+      'A service that is switched off the tenant takes from the nearest ancestor where it is on. The tenant template writes that ancestor’s name into the namespace labels `namespace.cozystack.io/etcd`, `ingress`, `gateway`, `monitoring` and `seaweedfs`, and by these labels the network policies let the tenant’s pods reach the other tenant’s service. In the reference platform’s records Vellum was called `c2rec`, and Nordline `acme`. On the reference platform nobody in the `c2rec` tree had services of their own, so every child looked to the root:',
     ),
     figure('labels', LABELS),
     quiz('check-inherit', 'cozy.q.c2-svc-inherit'),

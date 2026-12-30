@@ -138,6 +138,11 @@ export function mountCozyLab(el: HTMLElement, props: { lab: string; mode?: 'less
       ...(lab.tickets?.length ? { queue: L.queue } : {}),
       debugGlobal: '__cozyLab',
       autostart: true,
+      // ПРА-11/1: the error says what stopped the preparation and offers the reset in the lab window itself.
+      failed: (e) => [h('p.small', {}, t(explainFailure(String((e as Error)?.message ?? e)))), resetButton(async () => {
+        const [{ resetPlatform }, { platformScope }] = await Promise.all([import('./stage'), import('./state/checkpoint')]);
+        await resetPlatform(platformScope(lab, false), lab.id);
+      }, t(L.resetFailed))],
       describe: `Cozystack lab ${lab.id}`,
     });
   }
@@ -163,6 +168,32 @@ export function mountCozyLab(el: HTMLElement, props: { lab: string; mode?: 'less
     },
     describe: () => `${t(lab.title)}. ${t(lab.intro)}${completed ? ` ${t(L.done)}` : ''}`,
   };
+}
+
+/**
+ * What a failed preparation means for the learner. cozystack-api refuses a
+ * tenant or an application with «exceeds the remaining "<resource>" quota … of
+ * the tenant owning namespace <ns>» (pkg/registry/apps/application/quota.go);
+ * a namespace that is not there yet comes right after a reset (ПРА-8/1).
+ */
+export function explainFailure(message: string) {
+  const quota = /exceeds the remaining "([^"]+)" quota of \S+ of the tenant owning namespace (\S+)/.exec(message);
+  if (quota) {
+    return bi(
+      `Подготовка не смогла создать свои объекты: в квоте тенанта \`${quota[2]}\` не осталось ресурса «${quota[1]}», его занимают приложения, которые остались от прошлых лабораторных. Удалите в этом тенанте приложения, которые вам больше не нужны, и запустите лабораторную снова или начните с чистой платформы.`,
+      `The preparation could not create its objects: the quota of the tenant \`${quota[2]}\` has no “${quota[1]}” left, because applications left from earlier labs take it. Delete the applications you no longer need in that tenant and start the lab again, or start from a clean platform.`,
+    );
+  }
+  if (/namespaces? "[^"]+" not found/.test(message)) {
+    return bi(
+      'Платформа ещё создаёт пространства имён тенантов. Подождите минуту и нажмите «Запустить лабораторную» ещё раз: подготовка продолжит с того места, где остановилась.',
+      'The platform is still creating the tenants’ namespaces. Wait a minute and press “Start the lab” again: the preparation goes on from where it stopped.',
+    );
+  }
+  return bi(
+    'Нажмите «Запустить лабораторную» ещё раз. Если ошибка повторится, начните с чистой платформы: лабораторная подготовит всё заново.',
+    'Press “Start the lab” again. If the error comes back, start from a clean platform: the lab prepares everything again.',
+  );
 }
 
 /** The exam lab with only the files of the tasks this attempt drew (CozyLab.taskFiles). */

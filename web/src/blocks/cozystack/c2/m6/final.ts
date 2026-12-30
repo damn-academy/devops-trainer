@@ -1,6 +1,10 @@
 // Module 6, the final lesson: a recap and the module test. Outputs are those
 // of stand-c2-2026-12-24/03, workshop-2026-12-23/14, stand-luks-2026-12-24/04
-// and 09 and workshop-labs-2026-12-24/01.
+// and 09 and workshop-labs-2026-12-24/01. The target question follows
+// internal/backupcontroller/cnpgstrategy_controller.go:2021–2047 (major version)
+// and :2596–2602 (users and databases from the backup); the storage question
+// packages/system/backupstrategy-controller/values.yaml:77–96 and
+// api/backups/v1alpha1/plan_types.go:66–79.
 
 import { bi } from '../../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../../core/types';
@@ -35,7 +39,7 @@ spec:
   },
   mcq(
     'cozy.q.c2-m6f-sib',
-    bi(`Администратор Nordline прислал этот вывод и спрашивает, как всё же отдать копию машины команде «Заказы». Что ответить?\n\n\`\`\`\n${SIB}\n\`\`\``, `Nordline’s administrator sent this output and asks how he can still give the machine’s copy to the Orders team. What is the answer?\n\n\`\`\`\n${SIB}\n\`\`\``),
+    bi(`Администратор Nordline прислал этот вывод с эталонной платформы, где Nordline назывался \`acme\`, «Веллум» — \`c2rec\`, а «Заказы» — \`orders\`, и спрашивает, как всё же отдать копию машины команде «Заказы». Что ответить?\n\n\`\`\`\n${SIB}\n\`\`\``, `Nordline’s administrator sent this output from the reference platform, where Nordline was called \`acme\`, Vellum \`c2rec\` and Orders \`orders\`, and asks how he can still give the machine’s copy to the Orders team. What is the answer?\n\n\`\`\`\n${SIB}\n\`\`\``),
     options(
       [bi('Через платформу никак, потому что стратегия не пускает копию за границу тенанта', 'Not through the platform, because the strategy does not let a backup across the tenant boundary'), bi('Копию можно восстановить только в тенант Nordline или его потомков, например в `dev`.', 'A backup can be restored only into Nordline’s tenant or its descendants, such as `dev`.')],
       [bi('Выдать администратору Nordline права в тенанте «Заказов» и повторить восстановление', 'Give Nordline’s administrator rights in the Orders tenant and repeat the restore'), bi('Проверку делает стратегия по дереву тенантов, а не по правам пользователя.', 'The strategy makes the check by the tenant tree, not by the user’s rights.')],
@@ -99,12 +103,25 @@ spec:
     'cozy.q.c2-m6f-target',
     bi('Почему удалённую базу `shop` заказывают заново с прежними значениями, а не с удобными новыми?', 'Why is the deleted database `shop` ordered again with the same values rather than with convenient new ones?'),
     options(
-      [bi('Чтобы цель повторяла исходное приложение, копию которого восстанавливают', 'So that the target repeats the source application whose backup is restored'), bi('Восстановление заливает в цель только данные копии, а размер тома, пресет, пользователей и базы цель берёт из своего заказа. Поэтому заказ повторяет исходный, и база возвращается прежней.', 'The restore loads only the backup’s data into the target, while the target takes its volume size, preset, users and databases from its own order. So the order repeats the source one, and the database comes back as it was.')],
+      [bi('Чтобы цель повторяла исходное приложение, копию которого восстанавливают', 'So that the target repeats the source application whose backup is restored'), bi('Восстановление заливает данные копии и переносит из неё пользователей и базы, а мажорную версию PostgreSQL, размер тома и пресет цель берёт из своего заказа. Поэтому заказ повторяет исходный по версии и пресету, том делают не меньше прежнего, и база возвращается прежней.', 'The restore loads the backup’s data and carries over its users and databases, while the target takes the PostgreSQL major version, volume size and preset from its own order. So the order repeats the source one in version and preset, the volume is made no smaller than before, and the database comes back as it was.')],
       [bi('Иначе API-сервер не примет заказ, у которого значения отличаются от копии', 'Otherwise the API server refuses an order whose values differ from the backup'), bi('API-сервер примет заказ с любыми допустимыми значениями, а дело в том, что база должна вернуться прежней.', 'The API server accepts an order with any valid values; the point is that the database has to come back as it was.')],
       [bi('Так копия загрузится в новую базу быстрее', 'That way the backup loads into the new database faster'), bi('Скорость загрузки копии от значений заказа не зависит, а прежние значения нужны, чтобы база вернулась такой же.', 'The backup’s load speed does not depend on the order’s values, and the same values are needed so that the database comes back the same.')],
     ),
     ['cozy.restore-target'],
   ),
+  {
+    id: 'cozy.q.c2-m6f-storage',
+    kind: 'multi',
+    prompt: bi('Nordline хочет записать в договор, что копии его приложений хранятся год. Что верно о копиях на платформе Cozystack 1.8.0 с настройками по умолчанию?', 'Nordline wants its contract to say that the backups of its applications are kept for a year. What is true about backups on a Cozystack 1.8.0 platform with default settings?'),
+    options: [
+      { id: 'bucket', text: bi('копии лежат в бакете `cozy-backups` хранилища SeaweedFS той же платформы', 'the backups live in the bucket `cozy-backups` of the SeaweedFS storage of the same platform'), correct: true, why: bi('Бакет заказывает сама платформа в тенанте `tenant-root`, и с потерей платформы копии пропадут. Внешний S3 задают значением `backupStorage` пакета платформы.', 'The platform itself orders the bucket in the tenant `tenant-root`, and with the platform lost the backups are lost too. An external S3 is set with the value `backupStorage` of the platform package.') },
+      { id: 'plan', text: bi('план Plan не удаляет старые копии', 'a Plan does not delete old backups'), correct: true, why: bi('У плана нет поля срока хранения, и он только создаёт BackupJob.', 'A plan has no retention field: it only creates BackupJobs.') },
+      { id: 'cnpg', text: bi('архив Postgres стратегия CNPG держит 30 дней', 'the CNPG strategy keeps the Postgres archive for 30 days'), correct: true, why: bi('В стратегии `cozy-default-cnpg` задано `retentionPolicy: "30d"`, поэтому год по умолчанию не получится.', 'The strategy `cozy-default-cnpg` sets `retentionPolicy: "30d"`, so a year does not come by default.') },
+      { id: 'year', text: bi('срок хранения задают полем `retention` плана', 'the retention is set with the plan’s field `retention`'), why: bi('Такого поля у плана в 1.8.0 нет, у него только `applicationRef`, `backupClassName` и `schedule`.', 'The 1.8.0 plan has no such field, only `applicationRef`, `backupClassName` and `schedule`.') },
+      { id: 'tenant', text: bi('копии лежат в отдельном бакете в тенанте самого клиента', 'the backups live in a separate bucket in the customer’s own tenant'), why: bi('Стратегии класса `cozy-default` пишут в общий бакет платформы, а клиент видит только объекты Backup.', 'The strategies of the class `cozy-default` write into the platform’s shared bucket, and the customer sees only the Backup objects.') },
+    ],
+    concepts: ['cozy.backup-class', 'cozy.backup-plan', 'cozy.backup-strategy'],
+  },
 ];
 
 export const m6Final: Lesson = {
@@ -121,8 +138,8 @@ export const m6Final: Lesson = {
   sections: [
     text(
       'recap',
-      'В этом модуле вы вели резервное копирование как услугу. Класс `cozy-default` связывает двенадцать видов приложений со стратегиями, и всё, чего в нём нет, не копируется, а для Kafka и RabbitMQ копия хранит только описания. Планы читают расписание по UTC и не имеют статуса, поэтому их проверяют по новым BackupJob и журналу контроллера, а заказ с неверным классом пересоздают. Удалённое приложение восстанавливают в заказанную заново пустую цель с прежними значениями, а копию машины в другое пространство имён того же тенанта или его потомков полем `options.targetNamespace`.',
-      'In this module you ran backups as a service. The class `cozy-default` ties twelve application kinds to strategies, and whatever it lacks is not backed up, while for Kafka and RabbitMQ the backup keeps only descriptions. Plans read their schedule in UTC and have no status, so they are checked by new BackupJobs and the controller log, and an order with a wrong class is recreated. A deleted application is restored into an empty target ordered again with the same values, and a machine’s copy into another namespace of the same tenant or its descendants with the field `options.targetNamespace`.',
+      'В этом модуле вы вели резервное копирование как услугу. Класс `cozy-default` связывает двенадцать видов приложений со стратегиями, и всё, чего в нём нет, не копируется, а для Kafka и RabbitMQ копия хранит только описания. Планы читают расписание по UTC и не имеют статуса, поэтому их проверяют по новым BackupJob и журналу контроллера, а заказ с неверным классом пересоздают. Копии по умолчанию лежат в бакете `cozy-backups` той же платформы, и план их не удаляет. Удалённое приложение восстанавливают в заказанную заново пустую цель с прежними значениями, а копию машины в другое пространство имён того же тенанта или его потомков полем `options.targetNamespace`.',
+      'In this module you ran backups as a service. The class `cozy-default` ties twelve application kinds to strategies, and whatever it lacks is not backed up, while for Kafka and RabbitMQ the backup keeps only descriptions. Plans read their schedule in UTC and have no status, so they are checked by new BackupJobs and the controller log, and an order with a wrong class is recreated. By default the backups live in the bucket `cozy-backups` of the same platform, and a plan does not delete them. A deleted application is restored into an empty target ordered again with the same values, and a machine’s copy into another namespace of the same tenant or its descendants with the field `options.targetNamespace`.',
       'review',
     ),
     moduleQuiz(6, M6_FINAL_QUIZ.map((q) => q.id)),

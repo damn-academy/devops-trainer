@@ -20,6 +20,7 @@ import { M11_CONCEPTS, M11_LESSONS, M11_MODULE, M11_QUIZ } from './m11';
 import { BLOCK } from './shared';
 import { C2_EXAMS } from './exam';
 import { FINAL_LESSONS, FINAL_QUIZ } from './final';
+import { c2Placement } from './placement';
 
 export { C2_EXAMS };
 
@@ -65,7 +66,7 @@ export const C2_BLOCK: Block = {
   ),
   checklistStep: null,
   levels: {
-    beginner: bi('Прошли курс «Cozystack для команд приложений»', 'You have done the course Cozystack for Application Teams'),
+    beginner: bi('Прошли курс «Cozystack для команд приложений» и знаете RBAC, CRD и контроллеры Kubernetes на уровне модулей 7 и 8 курса Kubernetes Deep Dive', 'You have done the course Cozystack for Application Teams and know Kubernetes RBAC, CRDs and controllers at the level of modules 7 and 8 of Kubernetes Deep Dive'),
     intermediate: bi('Обслуживаете Kubernetes и знаете Helm и Flux', 'You run Kubernetes and know Helm and Flux'),
     experienced: bi('Обслуживаете платформу на Kubernetes для нескольких команд или клиентов', 'You run a Kubernetes platform for several teams or customers'),
   },
@@ -75,6 +76,5 @@ export const C2_BLOCK: Block = {
     en: [{ title: 'Cozystack documentation v1.8', url: 'https://cozystack.io/docs/v1.8/' }],
     ru: [{ title: 'Cozystack documentation v1.8', url: 'https://cozystack.io/docs/v1.8/' }],
   },
-  // The level check comes with the later modules (C2-DESIGN: placement.ts).
-  placement: [],
+  placement: c2Placement([M1_QUIZ, M2_QUIZ, M3_QUIZ, M4_QUIZ, M5_QUIZ, M6_QUIZ, M7_QUIZ, M8_QUIZ, M9_QUIZ, M10_QUIZ, M11_QUIZ]),
 };

@@ -9,7 +9,13 @@
 // point-in-time restore with options.recoveryTime into another application
 // and a recovery time past the archived WAL failing with
 // RecoveryTargetUnreachable (workshop-2026-12-23/09;
-// api/backups/v1alpha1/restorejob_types.go).
+// api/backups/v1alpha1/restorejob_types.go). What the target takes from where
+// (internal/backupcontroller/cnpgstrategy_controller.go): the major version is
+// compared and a mismatch fails with MajorVersionMismatch, leaving the target
+// untouched (:2021–2047); the volume size is not checked, so a larger volume
+// is a valid target; spec.databases and spec.users are replaced by the
+// snapshot kept in the Backup (:2596–2602), while size and preset stay those
+// of the order.
 // On the reference platform c2rec was Vellum and acme was Nordline.
 
 import { bi } from '../../../../core/i18n';
@@ -109,6 +115,7 @@ restorejob.backups.cozystack.io/shop-back-2 created
 # 18:38:48 Running WALArchiveReady=True/ArchiveCaughtUp TargetPurged=True/ClusterPurged  | pods: postgres-shop-1-full-recovery-hhsbg:Running 
 # 18:39:03 Running WALArchiveReady=True/ArchiveCaughtUp TargetPurged=True/ClusterPurged  | pods: postgres-shop-1-full-recovery-hhsbg:Completed 
 # 18:39:18 Running WALArchiveReady=True/ArchiveCaughtUp TargetPurged=True/ClusterPurged  | pods: postgres-shop-1:Init:0/1 postgres-shop-1-full-recovery-hhsbg:Completed 
+# 18:39:34 Succeeded WALArchiveReady=True/ArchiveCaughtUp TargetPurged=True/ClusterPurged RecoveryConverged=True/RecoveryConverged Ready=True/RestoreCompletedCredentialsPending  | pods: postgres-shop-1:Running
 
 $ kubectl exec -n tenant-c2rec-acme postgres-shop-1 -c postgres -- psql -d shop -Atc 'SELECT * FROM orders ORDER BY id;'
 1|lamp
@@ -166,8 +173,8 @@ export const restoreDeleted: Lesson = {
     quiz('check-missing', 'cozy.q.c2-rest-missing'),
     text(
       'restore',
-      'Поэтому сначала заказывают пустую базу `shop` с прежними значениями: тем же размером тома, пресетом, пользователями и базами. Когда она стала Ready, новый RestoreJob очистил её, запустил под полного восстановления и через минуту перешёл в Succeeded, а три строки, записанные до копии, вернулись. Причина `RestoreCompletedCredentialsPending` напоминает, что пароли пользователей приложения выставит следующее обновление релиза, поэтому вход пользователем приложения проверяют отдельно:',
-      'So first an empty database `shop` is ordered with the same values: the same volume size, preset, users and databases. Once it was Ready, a new RestoreJob purged it, started a full recovery pod and went to Succeeded a minute later, and the three rows written before the backup were back. The reason `RestoreCompletedCredentialsPending` reminds you that the next release upgrade sets the application users’ passwords, so logging in as an application user is checked separately:',
+      'Поэтому сначала заказывают пустую базу `shop` с прежними значениями: той же мажорной версией PostgreSQL, тем же пресетом и томом не меньше прежнего. Если версия другая, RestoreJob отказывает с причиной `MajorVersionMismatch` и цель не трогает, а том больше прежнего восстановлению не мешает. Пользователей и базы стратегия CNPG при восстановлении заменит теми, что записаны в копии, а размер тома и пресет не хранят ни журнал аудита, ни объект Backup. Их берут из Git клиента или из манифеста, сохранённого до аварии, поэтому манифесты приложений держат в Git заранее. Когда пустая база стала Ready, новый RestoreJob очистил её, запустил под полного восстановления и через минуту перешёл в Succeeded, а три строки, записанные до копии, вернулись. Причина `RestoreCompletedCredentialsPending` напоминает, что пароли пользователей приложения выставит следующее обновление релиза, поэтому вход пользователем приложения проверяют отдельно:',
+      'So first an empty database `shop` is ordered with the same values: the same PostgreSQL major version, the same preset and a volume no smaller than before. With another version the RestoreJob refuses with the reason `MajorVersionMismatch` and leaves the target untouched, while a larger volume does not get in the restore’s way. Users and databases are replaced on restore by the CNPG strategy with those recorded in the backup, while the volume size and preset are kept neither by the audit log nor by the Backup object. They are taken from the customer’s Git or from a manifest saved before the outage, which is why application manifests are kept in Git in advance. Once the empty database was Ready, a new RestoreJob purged it, started a full recovery pod and went to Succeeded a minute later, and the three rows written before the backup were back. The reason `RestoreCompletedCredentialsPending` reminds you that the next release upgrade sets the application users’ passwords, so logging in as an application user is checked separately:',
     ),
     figure('restored', RESTORED),
     quiz('check-order', 'cozy.q.c2-rest-order'),

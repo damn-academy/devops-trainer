@@ -10,10 +10,28 @@
 // the all-in-one pod of flux-aio in cozy-fluxcd (packages/core/flux-aio/
 // flux-aio.cue); cozystack-operator is a Deployment in cozy-system
 // (transcripts/01-platform-overview.txt:13). LogsQL syntax: VictoriaLogs docs.
+// Review round 29.12.2026: with root monitoring off, the fluent-bit log writes
+// «no upstream connections available to vlinsert-generic.tenant-root.svc:9481»
+// for every chunk (stand-recheck-2026-12-24/02-audit-policy-and-collection.txt:101–108);
+// monitoring.rootEnabled of the platform package must match the monitoring
+// of tenant-root, else the vlinsert-generic ExternalName in cozy-monitoring is
+// not created or dead-ends (packages/core/platform/values.yaml:836–850).
+// helm-controller writes the error of an attempt into the Released condition
+// and the HelmRelease events; on a readiness timeout it says only «timed
+// out», and the cause is in the component's pods and events (Flux docs).
+// Traces: the Monitoring application renders VictoriaTraces and the OTLP
+// collector only when tracingStorages has an entry (empty by default,
+// packages/extra/monitoring/values.yaml:127–148), the collector Service is
+// otel-traces (templates/workloadmonitors.yaml:190; ports 4317 gRPC and 4318
+// HTTP per the documentation v1.8 operations/services/monitoring/
+// distributed-tracing.md); tracingCentral of the tenant sends spans to the
+// store of tenant-root, which needs tracingCentralHost: true and a cluster-mode
+// entry named generic there, else the tenant's monitoring render fails
+// (packages/apps/tenant/values.yaml:16–17; extra/monitoring/values.yaml:130).
 
 import { bi } from '../../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../../core/types';
-import { BLOCK, VERIFIED, c1Link, figure, howto, mcq, options, quiz, src, summary, text } from '../shared';
+import { BLOCK, VERIFIED, c1Link, figure, howto, mcq, options, quiz, S, src, summary, text } from '../shared';
 import { HEALTH } from '../sources-health';
 
 export const LOGS_QUIZ: QuizItem[] = [
@@ -21,7 +39,7 @@ export const LOGS_QUIZ: QuizItem[] = [
     'cozy.q.c2-m7-logs-where',
     bi('HelmRelease пакета платформы третий час не готов, а в его условиях только «install retries exhausted». Где оператор ищет подробности?', 'A platform package’s HelmRelease has not been ready for three hours, and its conditions say only «install retries exhausted». Where does the operator look for details?'),
     options(
-      [bi('В журнале контейнера `helm-controller` пода Flux в `cozy-fluxcd`, через VictoriaLogs тенанта `tenant-root`', 'In the log of the `helm-controller` container of the Flux pod in `cozy-fluxcd`, through VictoriaLogs of the tenant `tenant-root`'), bi('HelmRelease устанавливает helm-controller, и в его журнале остаются ошибки каждой попытки, а не только итог в условиях.', 'A HelmRelease is installed by helm-controller, and its log keeps the errors of every attempt, not only the outcome in the conditions.')],
+      [bi('В журнале контейнера `helm-controller` пода Flux в `cozy-fluxcd`, через VictoriaLogs тенанта `tenant-root`', 'In the log of the `helm-controller` container of the Flux pod in `cozy-fluxcd`, through VictoriaLogs of the tenant `tenant-root`'), bi('HelmRelease устанавливает helm-controller, и в его журнале остаются ошибки каждой попытки, а не только итог в условиях. Если же попытки кончались таймаутом ожидания готовности, причину ищут в журналах и событиях подов самого компонента.', 'A HelmRelease is installed by helm-controller, and its log keeps the errors of every attempt, not only the outcome in the conditions. If the attempts ended on a readiness timeout, the cause is looked for in the logs and events of the component’s own pods.')],
       [bi('В журнале `cozystack-operator` в `cozy-system`, потому что этот HelmRelease создал и обновляет оператор Cozystack', 'In the log of `cozystack-operator` in `cozy-system`, because the Cozystack operator created this HelmRelease and keeps updating it'), bi('Оператор Cozystack создаёт HelmRelease из пакетов, а устанавливает их Flux. Ошибка установки окажется в журнале helm-controller.', 'The Cozystack operator creates HelmReleases from packages, while Flux installs them. An install error ends up in helm-controller’s log.')],
       [bi('В VictoriaLogs тенанта клиента, чьё приложение ставит этот пакет', 'In VictoriaLogs of the customer tenant whose application this package installs'), bi('Журналы пространств имён `cozy-*` уходят только в VictoriaLogs `tenant-root`.', 'The logs of the `cozy-*` namespaces go only to VictoriaLogs of `tenant-root`.')],
     ),
@@ -31,7 +49,7 @@ export const LOGS_QUIZ: QuizItem[] = [
     'cozy.q.c2-m7-logs-empty',
     bi('В новой установке запрос к VictoriaLogs `tenant-root` возвращает пустой ответ на любой поток, хотя поды fluent-bit работают на всех узлах. Что проверить первым?', 'In a new installation a query to VictoriaLogs of `tenant-root` returns an empty answer for any stream, although the fluent-bit pods run on every node. What do you check first?'),
     options(
-      [bi('Включён ли мониторинг у тенанта `tenant-root`', 'Whether monitoring is on in the tenant `tenant-root`'), bi('Без мониторинга корневого тенанта адрес `vlinsert-generic`, куда пишет fluent-bit, никуда не ведёт, и журналы теряются без сообщения об ошибке. В значениях пакета платформы это описано прямо.', 'Without the root tenant’s monitoring, the `vlinsert-generic` address fluent-bit writes to leads nowhere, and the logs are lost without an error message. The platform package’s values say so plainly.')],
+      [bi('Включён ли мониторинг у тенанта `tenant-root`', 'Whether monitoring is on in the tenant `tenant-root`'), bi('Без мониторинга корневого тенанта адрес `vlinsert-generic`, куда пишет fluent-bit, никуда не ведёт, и журналы теряются. Ни API, ни консоль об этом не сообщают, но журнал самого fluent-bit пишет «no upstream connections available to vlinsert-generic…», а значение `monitoring.rootEnabled` пакета платформы должно совпадать с `monitoring` тенанта `tenant-root`.', 'Without the root tenant’s monitoring, the `vlinsert-generic` address fluent-bit writes to leads nowhere, and the logs are lost. Neither the API nor the console reports it, but the log of fluent-bit itself writes «no upstream connections available to vlinsert-generic…», and the value `monitoring.rootEnabled` of the platform package has to match `monitoring` of the tenant `tenant-root`.')],
       [bi('Хватает ли места на дисках узлов', 'Whether the nodes’ disks have room'), bi('fluent-bit читает журналы контейнеров и отправляет их дальше, а не копит на узле.', 'fluent-bit reads the container logs and sends them on, rather than keeping them on the node.')],
       [bi('Права суперадминистратора на чтение журналов тенанта `tenant-root`', 'The super-admin’s right to read the logs of the tenant `tenant-root`'), bi('Пустой ответ без ошибки доступа говорит о том, что журналов нет, а не о правах.', 'An empty answer without an access error says the logs are missing, not that rights are.')],
     ),
@@ -96,12 +114,12 @@ export const platformLogs: Lesson = {
   tier: 'core',
   minutes: 20,
   verifiedVersion: VERIFIED,
-  sources: src([HEALTH.agentsValues, HEALTH.fluxAio, HEALTH.logsqlDocs]),
+  sources: src([HEALTH.agentsValues, HEALTH.fluxAio, HEALTH.logsqlDocs, HEALTH.monitoringValues, S.tenantValues]),
   sections: [
     text(
       'hook',
-      'Условия HelmRelease и события Kubernetes говорят, что сломалось, но редко говорят почему: «install retries exhausted» означает только, что попытки кончились. Ошибку каждой попытки контроллер записал в свой журнал, а под контроллера мог за это время перезапуститься, и `kubectl logs` покажет уже чистый журнал нового пода. Поэтому платформа хранит журналы отдельно от подов.',
-      'A HelmRelease’s conditions and the Kubernetes events say what broke, but seldom say why: «install retries exhausted» means only that the attempts ran out. The controller wrote the error of every attempt to its log, and the controller’s pod may have restarted in the meantime, so `kubectl logs` shows the clean log of a new pod. That is why the platform keeps logs apart from pods.',
+      'Условия HelmRelease и события Kubernetes говорят, что сломалось, но не всегда говорят почему. helm-controller записывает ошибку попытки в условие `Released=False` и в события HelmRelease, а «install retries exhausted» означает только, что попытки кончились. Если установка упала по таймауту ожидания готовности, и условие, и журнал контроллера скажут лишь «timed out», а причину покажут поды и события самого компонента. По умолчанию API-сервер хранит события час, а под компонента или контроллера мог за это время перезапуститься, и `kubectl logs` покажет уже чистый журнал нового пода. Поэтому платформа хранит журналы и события отдельно от подов и дольше, чем существуют сами поды.',
+      'A HelmRelease’s conditions and the Kubernetes events say what broke, but not always why. helm-controller writes the error of an attempt into the `Released=False` condition and the HelmRelease events, while «install retries exhausted» means only that the attempts ran out. If an install failed on a readiness timeout, both the condition and the controller log say only «timed out», and the cause shows in the pods and events of the component itself. By default the API server keeps events for an hour, and the pod of the component or the controller may have restarted in the meantime, so `kubectl logs` shows the clean log of a new pod. That is why the platform keeps logs and events apart from pods and for longer than the pods live.',
       'hook',
     ),
     text(
@@ -130,13 +148,18 @@ export const platformLogs: Lesson = {
     quiz('check-fill', 'cozy.q.c2-m7-logs-fill'),
     text(
       'empty',
-      'Журналы собираются, только пока у тенанта `tenant-root` включён мониторинг. Адрес `vlinsert-generic`, куда пишет fluent-bit, ведёт в VictoriaLogs корневого тенанта, и если мониторинг там выключен, fluent-bit отправляет строки в никуда и не сообщает об ошибке. Значения пакета платформы описывают это прямо и ссылаются на задачу 3181 в трекере Cozystack, поэтому пустой ответ VictoriaLogs в новой установке первым делом проверяют здесь.',
-      'Logs are collected only while monitoring is on in the tenant `tenant-root`. The `vlinsert-generic` address fluent-bit writes to leads to the root tenant’s VictoriaLogs, and if monitoring is off there, fluent-bit sends the lines nowhere and reports no error. The platform package’s values describe this plainly and refer to issue 3181 in the Cozystack tracker, so an empty VictoriaLogs answer in a new installation is checked here first.',
+      'Журналы собираются, только пока у тенанта `tenant-root` включён мониторинг. Адрес `vlinsert-generic`, куда пишет fluent-bit, ведёт в VictoriaLogs корневого тенанта, и если мониторинг там выключен, fluent-bit не может доставить строки, и они пропадают. В API и в консоли ошибки нет, а журнал самого fluent-bit называет причину: команда `kubectl logs -n cozy-monitoring ds/monitoring-agents-fluent-bit` показывает на каждую порцию строк «no upstream connections available to vlinsert-generic…». Второе условие лежит в значениях пакета платформы: `monitoring.rootEnabled` должно совпадать с `monitoring` тенанта `tenant-root`, иначе адрес `vlinsert-generic` в `cozy-monitoring` не создаётся или ведёт в выключенный мониторинг. Значения пакета платформы описывают это прямо и ссылаются на задачу 3181 в трекере Cozystack, поэтому пустой ответ VictoriaLogs в новой установке первым делом проверяют здесь.',
+      'Logs are collected only while monitoring is on in the tenant `tenant-root`. The `vlinsert-generic` address fluent-bit writes to leads to the root tenant’s VictoriaLogs, and if monitoring is off there, fluent-bit cannot deliver the lines and loses them. The API and the console show no error, while the log of fluent-bit itself names the cause: `kubectl logs -n cozy-monitoring ds/monitoring-agents-fluent-bit` prints «no upstream connections available to vlinsert-generic…» for every chunk of lines. The second condition lies in the platform package’s values: `monitoring.rootEnabled` has to match `monitoring` of the tenant `tenant-root`, otherwise the `vlinsert-generic` address in `cozy-monitoring` is not created or leads to the switched-off monitoring. The platform package’s values describe this plainly and refer to issue 3181 in the Cozystack tracker, so an empty VictoriaLogs answer in a new installation is checked here first.',
     ),
     quiz('check-empty', 'cozy.q.c2-m7-logs-empty'),
+    text(
+      'traces',
+      'Метрики и журналы платформа собирает всегда, а третий сигнал, трассы запросов, включают по просьбе клиента. Трассировку ставит приложение Monitoring тенанта: если в его значении `tracingStorages` есть хранилище, Monitoring разворачивает хранилище трасс VictoriaTraces и сборщик OpenTelemetry, а приложения клиента отправляют трассы по OTLP на сервис `otel-traces` в своём пространстве имён, на порт 4318 по HTTP или 4317 по gRPC. По умолчанию список пуст, и трассировка выключена. Вместо отдельного хранилища в каждом тенанте трассы можно собирать в общее хранилище `tenant-root`. Для этого у тенанта клиента включают `tracingCentral`, а Monitoring корневого тенанта должен принимать чужие трассы: в нём задают `tracingCentralHost: true` и хранилище с именем `generic` в режиме `cluster`. Если корень к этому не готов, Monitoring клиента не устанавливается, потому что его шаблоны отказываются отрисоваться, поэтому обращение «трассы не видны» платформенная команда начинает с настроек корня.',
+      'Metrics and logs are collected by the platform always, while the third signal, request traces, is switched on when a customer asks. Tracing is set up by the tenant’s Monitoring application: if its value `tracingStorages` holds a store, Monitoring brings up a VictoriaTraces trace store and an OpenTelemetry collector, and the customer’s applications send traces over OTLP to the service `otel-traces` in their own namespace, on port 4318 over HTTP or 4317 over gRPC. By default the list is empty, and tracing is off. Instead of a store in every tenant, traces can be gathered in a shared store of `tenant-root`. For this the customer’s tenant gets `tracingCentral`, and the root tenant’s Monitoring has to accept other tenants’ traces: it is given `tracingCentralHost: true` and a store named `generic` in `cluster` mode. If the root is not ready for it, the customer’s Monitoring does not install, because its templates refuse to render, so the platform team starts a «traces are missing» ticket with the root’s settings.',
+    ),
     summary(
-      'fluent-bit пакета `monitoring-agents` собирает журналы контейнеров, события Kubernetes и журнал аудита в VictoriaLogs тенанта `tenant-root`, а поля потока позволяют найти журнал любого пода, контейнера или приложения. Журнал оператора Cozystack лежит у пода `cozystack-operator` в `cozy-system`, а ошибки установки HelmRelease — у контейнера `helm-controller` пода Flux в `cozy-fluxcd`. Без мониторинга корневого тенанта журналы теряются, не вызывая ошибки.',
-      'The fluent-bit of the `monitoring-agents` package collects container logs, Kubernetes events and the audit log into VictoriaLogs of the tenant `tenant-root`, and the stream fields find the log of any pod, container or application. The Cozystack operator’s log belongs to the `cozystack-operator` pod in `cozy-system`, and HelmRelease install errors to the `helm-controller` container of the Flux pod in `cozy-fluxcd`. Without the root tenant’s monitoring, the logs are lost without raising an error.',
+      'fluent-bit пакета `monitoring-agents` собирает журналы контейнеров, события Kubernetes и журнал аудита в VictoriaLogs тенанта `tenant-root`, а поля потока позволяют найти журнал любого пода, контейнера или приложения. Журнал оператора Cozystack лежит у пода `cozystack-operator` в `cozy-system`, а ошибки установки HelmRelease — у контейнера `helm-controller` пода Flux в `cozy-fluxcd`. Без мониторинга корневого тенанта журналы теряются, и об этом говорит только журнал самого fluent-bit. Трассы включают по просьбе клиента в его Monitoring, а общее хранилище трасс в `tenant-root` требует настройки корня.',
+      'The fluent-bit of the `monitoring-agents` package collects container logs, Kubernetes events and the audit log into VictoriaLogs of the tenant `tenant-root`, and the stream fields find the log of any pod, container or application. The Cozystack operator’s log belongs to the `cozystack-operator` pod in `cozy-system`, and HelmRelease install errors to the `helm-controller` container of the Flux pod in `cozy-fluxcd`. Without the root tenant’s monitoring, the logs are lost, and only the log of fluent-bit itself says so. Traces are switched on in the customer’s Monitoring when asked, and a shared trace store in `tenant-root` needs the root set up for it.',
     ),
   ],
 };

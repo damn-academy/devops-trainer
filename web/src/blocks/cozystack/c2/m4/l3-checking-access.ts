@@ -16,8 +16,8 @@ export const CHECK_QUIZ: QuizItem[] = [
   {
     id: 'cozy.q.c2-check-fill',
     kind: 'fill-command',
-    prompt: bi('Инженера «Аналитики» `kai@vellum.example.org` положили в группу уровня `admin`. Допишите команду, которая проверит, может ли он создать дочерний тенант.', 'The Analytics engineer `kai@vellum.example.org` was put into the group of the `admin` level. Complete the command that checks whether he may create a child tenant.'),
-    template: 'kubectl auth can-i create tenants.apps.cozystack.io -n tenant-vellum-analytics --as=kai@vellum.example.org --as-group=___ --as-group=system:authenticated',
+    prompt: bi('Инженера «Аналитики», пользователя Keycloak `kai`, положили в группу уровня `admin`. Допишите команду, которая проверит, может ли он создать дочерний тенант.', 'The Analytics engineer, the Keycloak user `kai`, was put into the group of the `admin` level. Complete the command that checks whether he may create a child tenant.'),
+    template: 'kubectl auth can-i create tenants.apps.cozystack.io -n tenant-vellum-analytics --as=kai --as-group=___ --as-group=system:authenticated',
     answers: ['tenant-vellum-analytics-admin'],
     misconceptions: [
       { match: '^\\s*admin\\s*$', why: bi('Группа называется по пространству имён тенанта и уровню, а не одним уровнем.', 'The group is named after the tenant’s namespace and the level, not by the level alone.') },
@@ -88,6 +88,7 @@ services                                                       []               
 …
 *.apps.cozystack.io                                            []                  []               [get list watch]
 backupjobs.backups.cozystack.io                                []                  []               [get list watch]
+…
 restorejobs.backups.cozystack.io                               []                  []               [get list watch]
 tenantsecrets.core.cozystack.io                                []                  []               [get list watch]
 …`;
@@ -105,8 +106,8 @@ export const checkingAccess: Lesson = {
   block: BLOCK,
   title: bi('Как проверить доступ вопросом к API-серверу', 'How to check access by asking the API server'),
   summary: bi(
-    'Доступ проверяют, а не угадывают: `kubectl auth can-i` с `--as` и `--as-group` спрашивает API-сервер от имени группы, `--subresource` нужен для журналов и консоли, `--list` показывает все права уровня, а SubjectAccessReview задаёт тот же вопрос объектом.',
-    'Access is checked, not guessed: `kubectl auth can-i` with `--as` and `--as-group` asks the API server on behalf of a group, `--subresource` is needed for logs and the console, `--list` shows all rights of a level, and a SubjectAccessReview asks the same question as an object.',
+    'Доступ проверяют, а не угадывают: `kubectl auth can-i` с `--as` и `--as-group` спрашивает API-сервер от имени группы, `--subresource=log` нужен для журналов, `--list` показывает все права уровня, а консоль машины проверяют объектом SubjectAccessReview.',
+    'Access is checked, not guessed: `kubectl auth can-i` with `--as` and `--as-group` asks the API server on behalf of a group, `--subresource=log` is needed for logs, `--list` shows all rights of a level, and a machine’s console is checked with a SubjectAccessReview object.',
   ),
   introduces: ['cozy.subject-access-review'],
   uses: ['cozy.tenant-groups', 'cozy.access-level', 'cozy.access-inheritance', 'k8s.serviceaccount', 'cozy.console'],
@@ -123,8 +124,8 @@ export const checkingAccess: Lesson = {
     ),
     text(
       'can-i',
-      'Команда `kubectl auth can-i` с ключом `--as` выдаёт себя за пользователя, а ключи `--as-group` перечисляют его группы так, как их принёс бы токен Keycloak. Группу `system:authenticated` добавляют всегда, потому что её получает любой вошедший пользователь. Выдавать себя за другого может только тот, у кого есть право `impersonate`, то есть платформенная команда. На эталонной платформе двух человек клиента проверили так:',
-      'The command `kubectl auth can-i` with the `--as` flag poses as a user, and the `--as-group` flags list their groups the way a Keycloak token would bring them. The group `system:authenticated` is always added, because every logged-in user gets it. Only someone with the `impersonate` right may pose as another user, that is, the platform team. On the reference platform two of the customer’s people were checked like this:',
+      'Команда `kubectl auth can-i` с ключом `--as` выдаёт себя за пользователя, а ключи `--as-group` перечисляют его группы так, как их принёс бы токен Keycloak. Группу `system:authenticated` добавляют всегда, потому что её получает любой вошедший пользователь. Выдавать себя за другого может только тот, у кого есть право `impersonate`, то есть платформенная команда. В записях эталонной платформы «Веллум» назывался `c2rec`, а Nordline — `acme`. На эталонной платформе двух человек клиента проверили так:',
+      'The command `kubectl auth can-i` with the `--as` flag poses as a user, and the `--as-group` flags list their groups the way a Keycloak token would bring them. The group `system:authenticated` is always added, because every logged-in user gets it. Only someone with the `impersonate` right may pose as another user, that is, the platform team. In the reference platform’s records Vellum was called `c2rec`, and Nordline `acme`. On the reference platform two of the customer’s people were checked like this:',
     ),
     figure('can-i-out', CANI),
     quiz('check-can-i', 'cozy.q.c2-check-fill'),

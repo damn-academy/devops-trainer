@@ -28,7 +28,7 @@ spec:
   controlPlane: {replicas: 2}`,
     bug: [5],
     why: {
-      5: bi('Поле ждёт младшую версию `v1.35`. Полную версию API-сервер принимает, но схема чарта её отклоняет, и кластер остаётся на прежней версии.', 'The field expects the minor version `v1.35`. The API server accepts a full version, but the chart schema refuses it, and the cluster stays on its former version.'),
+      5: bi('Поле ждёт минорную версию `v1.35`. Полную версию API-сервер принимает, но схема чарта её отклоняет, и кластер остаётся на прежней версии.', 'The field expects the minor version `v1.35`. The API server accepts a full version, but the chart schema refuses it, and the cluster stays on its former version.'),
       6: bi('Два экземпляра control plane — значение по умолчанию, оно верное.', 'Two control plane replicas is the default, and it is correct.'),
       3: bi('Имя и пространство имён кластера записаны верно.', 'The cluster’s name and namespace are written correctly.'),
     },
@@ -36,7 +36,7 @@ spec:
   },
   mcq(
     'cozy.q.c2-m9f-ahead',
-    bi(`Коллега прислал этот вывод после того, как начал обновление кластера Nordline. Что делать дальше?\n\n\`\`\`\n${AHEAD}\n\`\`\``, `A colleague sent this output after starting the upgrade of Nordline’s cluster. What next?\n\n\`\`\`\n${AHEAD}\n\`\`\``),
+    bi(`Коллега прислал этот вывод после того, как начал обновление кластера Nordline. Вывод снят на эталонной платформе, где «Веллум» назывался \`c2rec\`, поэтому пространство имён называется \`tenant-c2rec-kube\`. Что делать дальше?\n\n\`\`\`\n${AHEAD}\n\`\`\``, `A colleague sent this output after starting the upgrade of Nordline’s cluster. It was taken on the reference platform, where Vellum was called \`c2rec\`, so the namespace is called \`tenant-c2rec-kube\`. What next?\n\n\`\`\`\n${AHEAD}\n\`\`\``),
     options(
       [bi('Вернуть группе `v1.34`, обновить кластер до `v1.35`, затем снова сменить версию группы', 'Set the pool back to `v1.34`, upgrade the cluster to `v1.35`, then raise the pool again'), bi('Группа не может обгонять control plane, а тот ещё на `v1.34.9`. Узлы не тронуты, поэтому достаточно соблюсти порядок и обновить сначала кластер, а потом группу.', 'A pool cannot lead its control plane, which is still on `v1.34.9`. The nodes are untouched, so it is enough to keep the order: the cluster first, then the pool.')],
       [bi('Удалить HelmRelease группы, чтобы он пересоздался', 'Delete the pool’s HelmRelease so that it is recreated'), bi('Пересозданный HelmRelease упадёт на той же проверке, потому что версии остались прежними.', 'A recreated HelmRelease fails on the same check, because the versions are unchanged.')],
@@ -77,7 +77,7 @@ spec:
     template: `kubectl patch kubernetes -n tenant-vellum-nordline front --type merge -p '{"spec":{"version":"___"}}'`,
     answers: ['v1.35'],
     misconceptions: [
-      { match: '^\\s*v1\\.35\\.\\d+', why: bi('Полную версию схема чарта отклоняет. Поле ждёт младшую версию, а номер исправления подставляет чарт.', 'The chart schema refuses a full version. The field expects a minor version, and the chart supplies the patch number.') },
+      { match: '^\\s*v1\\.35\\.\\d+', why: bi('Полную версию схема чарта отклоняет. Поле ждёт минорную версию, а номер исправления подставляет чарт.', 'The chart schema refuses a full version. The field expects a minor version, and the chart supplies the patch number.') },
       { match: '^\\s*1\\.35', why: bi('Значение пишется с буквой `v`, как в списке разрешённых версий.', 'The value is written with the letter `v`, as in the list of allowed versions.') },
     ],
     explain: bi('Через полминуты KamajiControlPlane покажет `v1.35.6`, и тогда можно менять версию групп узлов.', 'Half a minute later the KamajiControlPlane shows `v1.35.6`, and then the node pools’ versions can be changed.'),
@@ -106,6 +106,16 @@ spec:
     ),
     ['cozy.kubernetes-nodes', 'cozy.surge-rollout'],
   ),
+  mcq(
+    'cozy.q.c2-m9f-skip',
+    bi('Кластер `reports` клиента работает на `v1.32`, и клиент просит сразу `v1.35`. Как платформенная команда проводит обновление?', 'A customer’s cluster `reports` runs `v1.32`, and the customer asks for `v1.35` right away. How does the platform team carry out the upgrade?'),
+    options(
+      [bi('Тремя шагами через `v1.33` и `v1.34`, на каждом дожидаясь готовности кластера и обновляя вслед за ним группы', 'In three steps through `v1.33` and `v1.34`, at each one waiting for the cluster to be ready and upgrading the pools after it'), bi('API-сервер Kubernetes обновляют на одну минорную версию за раз, а чарт 1.8.0 пропуск версий не проверяет, поэтому порядок держит команда. Группы идут следом, чтобы их отставание не копилось.', 'The Kubernetes API server is upgraded one minor version at a time, and the 1.8.0 chart does not check for a skipped version, so the team keeps the order. The pools follow so that their lag does not pile up.')],
+      [bi('Одной правкой `version: v1.35`, потому что чарт сам проведёт кластер через промежуточные версии', 'With one edit, `version: v1.35`, because the chart walks the cluster through the versions in between'), bi('Чарт ничего такого не делает и пропуск версий не проверяет, поэтому за порядком следит команда.', 'The chart does nothing of the kind and does not check for a skipped version, so the team watches the order.')],
+      [bi('Сначала переводит группы на `v1.35`, чтобы узлы были готовы заранее', 'First moves the pools to `v1.35` so that the nodes are ready in advance'), bi('Чарт группы откажет, потому что группа обгонит control plane.', 'The pool’s chart refuses, because the pool would lead the control plane.')],
+    ),
+    ['cozy.minor-version', 'cozy.pool-version-check'],
+  ),
 ];
 
 export const m9Final: Lesson = {
@@ -122,8 +132,8 @@ export const m9Final: Lesson = {
   sections: [
     text(
       'recap',
-      'В этом модуле вы обслуживали парк кластеров клиентов. Control plane и etcd каждого кластера работают в кластере платформы, а рабочие узлы — машины KubeVirt, и версии этих частей видны у KamajiControlPlane и MachineDeployment. Поле `version` принимает только младшую версию. Сначала обновляют кластер, потом каждую группу, и чарт не пускает группу вперёд control plane, кроме случая, когда группу заказали одним файлом с кластером и без явной версии. Узлы катятся с запасом в одну машину, а группа с GPU — без запаса.',
-      'In this module you ran the fleet of customers’ clusters. The control plane and etcd of each cluster run in the platform cluster, the worker nodes are KubeVirt machines, and the versions of these parts are visible on the KamajiControlPlane and MachineDeployment. The `version` field takes only a minor version. The cluster is upgraded first, then each pool, and the chart does not let a pool ahead of the control plane, except when the pool was ordered in one file with the cluster and without an explicit version. Nodes roll with a surge of one machine, and a GPU pool without a surge.',
+      'В этом модуле вы обслуживали парк кластеров клиентов. Control plane и etcd каждого кластера работают в кластере платформы, а рабочие узлы — машины KubeVirt, и версии этих частей видны у KamajiControlPlane и MachineDeployment. Поле `version` принимает только минорную версию. Сначала обновляют кластер, по одной минорной версии за шаг, потом каждую группу, и чарт не пускает группу вперёд control plane, кроме случая, когда группу заказали одним файлом с кластером и без явной версии; отставание групп больше чем на три минорные версии чарт не ловит. Узлы катятся с запасом в одну машину, группа с GPU отпускает одну старую машину, не дожидаясь замены, а старый узел уходит только после освобождения, которое может держать PodDisruptionBudget клиента.',
+      'In this module you ran the fleet of customers’ clusters. The control plane and etcd of each cluster run in the platform cluster, the worker nodes are KubeVirt machines, and the versions of these parts are visible on the KamajiControlPlane and MachineDeployment. The `version` field takes only a minor version. The cluster is upgraded first, one minor version per step, then each pool, and the chart does not let a pool ahead of the control plane, except when the pool was ordered in one file with the cluster and without an explicit version; the chart does not catch pools lagging by more than three minor versions. Nodes roll with a surge of one machine, a GPU pool lets one old machine go without waiting for its replacement, and an old node leaves only after it is drained, which a customer PodDisruptionBudget can hold up.',
       'review',
     ),
     moduleQuiz(9, M9_FINAL_QUIZ.map((q) => q.id)),

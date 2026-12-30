@@ -42,8 +42,10 @@ lab('c2.trace-app', async (h) => {
   expect((await h.run('kubectl get hr -n tenant-vellum-orders orders')).out).toMatch(/NotFound|not found/);
   expect(await h.holds(l, 'labels')).toBe(false);
   expect(await why(h, l, 'labels')).toContain('prefix');
-  expect((await h.run('kubectl get hr -n tenant-vellum-orders --show-labels')).out).toContain('apps.cozystack.io/application.name=orders');
+  // ПРА-4/1: the selection by the label counts as well as --show-labels.
+  expect((await h.run('kubectl get hr -A -l apps.cozystack.io/application.name=orders')).out).toMatch(/tenant-vellum-orders\s+postgres-orders\s/);
   await h.reach(l, 'labels');
+  expect((await h.run('kubectl get hr -n tenant-vellum-orders --show-labels')).out).toContain('apps.cozystack.io/application.name=orders');
   expect((await h.run('kubectl get packages')).out).toMatch(/^cozystack\.postgres-operator\s+default\s+True/m);
   expect(await h.answer(l, 'c2-trace-package', 'cozystack.postgres')).toBe(false);
   expect(await h.answer(l, 'c2-trace-package', 'cozystack.postgres-operator')).toBe(true);
@@ -117,7 +119,9 @@ lab('c2.offboard', async (h) => {
   expect(h.home.identity).toBe('vellum-super-admin');
   // Wrong path: the namespace by hand (a server-side dry run, so the tenant stays for the rest of the walk).
   await h.run('kubectl delete ns tenant-vellum-pilot --dry-run=server');
-  expect(await why(h, l, 'last-backup')).toContain('объект Tenant');
+  expect(await why(h, l, 'stopped')).toContain('объект Tenant');
+  expect((await h.run('kubectl patch vminstances.apps.cozystack.io -n tenant-vellum-pilot-dev legacy --type=merge -p \'{"spec":{"runStrategy":"Halted"}}\'')).code).toBe(0);
+  await h.reach(l, 'stopped');
   expect((await h.run('kubectl apply -f db-last.yaml')).out).toContain('backupjob.backups.cozystack.io/db-last created');
   await h.reach(l, 'last-backup', 900_000);
   // golden 10: «ValidatingAdmissionPolicy 'cozystack-no-delete-guardrail' with binding 'cozystack-no-delete-guardrail' denied request: Deletion blocked: …»
@@ -125,9 +129,14 @@ lab('c2.offboard', async (h) => {
   expect(await h.holds(l, 'unlabelled')).toBe(false);
   expect((await h.run('kubectl label postgres -n tenant-vellum-pilot db platform.cozystack.io/no-delete-')).code).toBe(0);
   await h.reach(l, 'unlabelled');
-  // golden 03: «legacy-1  VMInstance  velero://cozy-velero/tenant-c2rec-acme.legacy-1-kszv6»
-  await h.run('kubectl get backups -n tenant-vellum-pilot-dev legacy-1 -o yaml > legacy-1.yaml');
-  expect(await h.answer(l, 'c2-offboard-why', 'потому что так')).toBe(false);
+  // golden 03: «legacy-1  VMInstance  velero://cozy-velero/tenant-c2rec-acme.legacy-1-kszv6»;
+  // strategy-cnpg-default.yaml: destinationPath s3://<bucket>/<namespace>/<app>/.
+  const backupsYaml = (await h.run('kubectl get backups.backups.cozystack.io -n tenant-vellum-pilot -o yaml')).out;
+  const archive = /cnpg\.io\/destination-path: (s3:\/\/[^/\s]+\/tenant-vellum-pilot\/db\/)/.exec(backupsYaml)?.[1];
+  expect(archive, backupsYaml.slice(0, 4000)).toBeTruthy();
+  expect(await h.answer(l, 'c2-offboard-where', 'в тенанте')).toBe(false);
+  expect(await h.answer(l, 'c2-offboard-where', archive!)).toBe(true);
+  expect(await h.answer(l, 'c2-offboard-why', 'потому что тенант удалят')).toBe(false);
   expect(await h.answer(l, 'c2-offboard-why', 'объекты Backup лежат в пространстве имён тенанта и удаляются вместе с ним')).toBe(true);
   await h.reach(l, 'saved');
   expect((await h.run('kubectl delete tenants -n tenant-vellum pilot')).out).toContain('tenant.apps.cozystack.io "pilot" deleted');
@@ -135,6 +144,9 @@ lab('c2.offboard', async (h) => {
   // golden 12: «no tenant-c2rec-acme* namespaces» (the facts read the namespaces as the platform)
   expect((await h.run('kubectl get tenants -n tenant-vellum')).out).not.toMatch(/^pilot\s/m);
   expect((await h.facts()).tenants.some((x) => x.namespace.startsWith('tenant-vellum-pilot'))).toBe(false);
+  // ЭКС/1: the CNPG strategy leaves the Barman archive in the platform bucket (backup_controller.go:254–262).
+  const { databaseBackups } = await import('../src/engine/cozystack-kw/state/backup-data');
+  expect(databaseBackups().some((b) => b.cluster === 'tenant-vellum-pilot/postgres-db')).toBe(true);
 }, 2_400_000);
 
 lab('c2.quota-tickets', async (h) => {
@@ -169,7 +181,7 @@ lab('c2.onboard-team', async (h) => {
   const groups = (user: string, list: string[]) => h.run(`kubectl patch keycloakrealmuser -n cozy-keycloak ${user} --type merge -p '${JSON.stringify({ spec: { groups: list } })}'`);
   // Wrong path: a RoleBinding by hand.
   expect((await h.run('kubectl create rolebinding mira-view -n tenant-vellum-analytics --clusterrole=view --user=mira')).out).toContain('rolebinding.rbac.authorization.k8s.io/mira-view created');
-  expect(await why(h, l, 'groups')).toContain('чарт тенанта');
+  expect(await why(h, l, 'groups')).toContain('мимо групп Keycloak');
   await h.run('kubectl delete rolebinding -n tenant-vellum-analytics mira-view');
   // golden 09: «kubectl patch keycloakrealmuser … --type merge -p '{"spec":{"groups":[…]}}'» → «… patched»
   for (const [user, level] of [['mira', 'view'], ['tomas', 'use'], ['kai', 'admin']]) expect((await groups(user, [`tenant-vellum-analytics-${level}`])).out).toContain(`keycloakrealmuser.v1.edp.epam.com/${user} patched`);
@@ -179,6 +191,8 @@ lab('c2.onboard-team', async (h) => {
     h.as(`kc:${user}`);
     expect((await h.run('kubectl auth can-i create postgreses.apps.cozystack.io -n tenant-vellum-analytics')).out.trim()).toBe(order);
     expect((await h.run('kubectl auth can-i create tenants.apps.cozystack.io -n tenant-vellum-analytics')).out.trim()).toBe('no');
+    // golden 02:68–79: can-i with --subresource=console answered no on every level, while the SubjectAccessReview below says true from use.
+    expect((await h.run('kubectl auth can-i get virtualmachineinstances.subresources.kubevirt.io --subresource=console -n tenant-vellum-analytics')).out.trim().split('\n')[0], user).toBe('no');
     h.as('platform-admin');
     h.home.files['sar.yaml'] = h.home.files['sar.yaml'].replace(/user: \S+/, `user: ${user}`).replace(/tenant-vellum-analytics-\w+(?=,)/, `tenant-vellum-analytics-${level}`);
     expect((await h.run('kubectl create -f sar.yaml -o yaml')).out).toMatch(new RegExp(`allowed: ${console}\\b`));

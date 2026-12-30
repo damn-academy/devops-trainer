@@ -18,7 +18,7 @@ checkCourseModule(C2_SHAPE, 'C2 module 2', M2_LESSONS, M2_CONCEPTS, M2_QUIZ, {
 it('lists the module 2 lessons in order', () => {
   expect(M2_MODULE.lessons).toEqual(['trees', 'tenant-services', 'scheduling-classes', 'lab-tenant-tree', 'offboarding', 'lab-offboard', 'your-tree', 'm2-final'].map((s) => `cozystack-platform-operator.${s}`));
   expect(M2_MODULE.title.ru).toBe('Модуль 2. Дерево тенантов, подключение и отключение');
-  expect(M2_LESSONS.map((l) => l.minutes)).toEqual([25, 25, 20, 40, 15, 25, 15, 15]);
+  expect(M2_LESSONS.map((l) => l.minutes)).toEqual([25, 25, 20, 40, 15, 27, 15, 15]);
 });
 
 it('mounts the C0 model «Дерево тенантов» in the lesson on tenant services', () => {

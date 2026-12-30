@@ -27,7 +27,10 @@ const CHART = 'cozystack-postgres-application-default-postgres';
 const sawChart = (c: CozyFacts) => kubectlTyped(c, (k) => readsResource(k, APPDEF) && (k.args.includes('postgres') || k.args.some((a) => a.endsWith('/postgres')) || !k.args[1]), [CHART]).length > 0;
 const readDefinition = (c: CozyFacts) => kubectlTyped(c, (k) => readsResource(k, APPDEF)).length > 0;
 /** The learner read the HelmRelease of orders with its labels. */
-const sawLabels = (c: CozyFacts) => kubectlTyped(c, (k) => readsResource(k, HR) && (k.ns === ORDERS_NS || k.flags.has('all-namespaces')), [/apps\.cozystack\.io\/application\.name[=:]\s*"?orders\b/]).length > 0;
+// ПРА-4/1: the label in any output form (--show-labels, describe, -o yaml, -o json or a jsonpath of the labels),
+// or a selection by that label whose output names the HelmRelease postgres-orders.
+const sawLabels = (c: CozyFacts) => kubectlTyped(c, (k) => readsResource(k, HR) && (k.ns === ORDERS_NS || k.flags.has('all-namespaces')), [/apps\.cozystack\.io\/application\.name"?\s*[=:]\s*"?orders\b/]).length > 0
+  || kubectlTyped(c, (k) => readsResource(k, HR) && (k.ns === ORDERS_NS || k.flags.has('all-namespaces')) && (k.flags.get('selector') ?? []).some((l) => /(^|,)apps\.cozystack\.io\/application\.name=orders(,|$)/.test(l)), [/\bpostgres-orders\b/]).length > 0;
 /** A read of a HelmRelease named orders, without the prefix: kubectl answers NotFound. */
 const unprefixed = (c: CozyFacts) => kubectlTyped(c, (k) => readsResource(k, HR) && k.args.slice(1).some((a) => a === 'orders' || a.endsWith('/orders')), [/NotFound|not found/]).length > 0;
 const sawOperatorRelease = (c: CozyFacts) => kubectlTyped(c, (k) => readsResource(k, HR) && (k.ns === 'cozy-postgres-operator' || k.flags.has('all-namespaces')), [/postgres-operator\s+.*True/]).length > 0
@@ -38,14 +41,14 @@ const PACKAGE = field('c2-trace-package', bi('Какой пакет ставит
   placeholder: 'cozystack.…',
   accept: (v) => v.replace(/^packages?\.cozystack\.io\//, '').replace(/^package\//, '') === 'cozystack.postgres-operator',
   right: bi('Пакет `cozystack.postgres-operator` оператор `cozystack-operator` превратил в HelmRelease `postgres-operator` в пространстве имён `cozy-postgres-operator`.', 'The `cozystack-operator` turned the package `cozystack.postgres-operator` into the HelmRelease `postgres-operator` in the namespace `cozy-postgres-operator`.'),
-  wrong: bi('Выведите пакеты командой `kubectl get packages` и найдите тот, в имени которого есть оператор Postgres. Имя пакета начинается с `cozystack.`.', 'List the packages with `kubectl get packages` and find the one whose name mentions the Postgres operator. A package name starts with `cozystack.`.'),
+  wrong: bi('Ищите среди объектов Package платформы тот, в имени которого назван оператор Postgres. Имя пакета начинается с `cozystack.`.', 'Look among the platform’s Package objects for the one whose name names the Postgres operator. A package name starts with `cozystack.`.'),
 });
 
 const PRIMARY = field('c2-trace-primary', bi('Как называется под основного экземпляра базы orders?', 'What is the name of the pod of the primary instance of orders?'), {
   placeholder: 'postgres-orders-…',
   accept: (v, f) => !!primary(f) && v.replace(/^pod\//, '') === primary(f),
   right: (f) => bi(`Сейчас основной экземпляр — \`${primary(f)}\`, второй под держит реплику. Основной может смениться при переключении, поэтому его каждый раз читают из столбца PRIMARY.`, `The primary instance is \`${primary(f)}\` now; the other pod holds a replica. The primary can change on a switchover, so it is read from the PRIMARY column every time.`),
-  wrong: bi('Под основного экземпляра называет столбец PRIMARY объекта Cluster оператора CloudNativePG в пространстве имён `tenant-vellum-orders`: `kubectl get clusters.postgresql.cnpg.io -n tenant-vellum-orders`.', 'The PRIMARY column of the CloudNativePG Cluster object in the namespace `tenant-vellum-orders` names the primary pod: `kubectl get clusters.postgresql.cnpg.io -n tenant-vellum-orders`.'),
+  wrong: bi('Под основного экземпляра называет столбец PRIMARY объекта Cluster оператора CloudNativePG в пространстве имён `tenant-vellum-orders`.', 'The PRIMARY column of the CloudNativePG Cluster object in the namespace `tenant-vellum-orders` names the primary instance’s pod.'),
 });
 
 export const traceApp: CozyLab = {
@@ -98,7 +101,7 @@ export const traceApp: CozyLab = {
           id: 'labels',
           text: bi('HelmRelease базы orders найден, и по меткам видно его приложение', 'The HelmRelease of `orders` is found, and its labels show the application'),
           hint: bi('Выведите HelmRelease в пространстве имён `tenant-vellum-orders` командой `kubectl get hr -n tenant-vellum-orders --show-labels`.', 'Print the HelmReleases in the namespace `tenant-vellum-orders` with `kubectl get hr -n tenant-vellum-orders --show-labels`.'),
-          why: (f) => (unprefixed(f.c)
+          why: (f) => (unprefixed(f.c) && !kubectlTyped(f.c, (k) => readsResource(k, HR), [/\bpostgres-orders\b/]).length
             ? bi('HelmRelease с именем `orders` нет: его имя начинается с префикса вида из `spec.release.prefix` описания, который вы нашли в первой части.', 'There is no HelmRelease named `orders`: its name starts with the kind’s prefix from `spec.release.prefix` of the description you found in the first part.')
             : undefined),
           check: (f) => sawLabels(f.c),

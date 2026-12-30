@@ -29,6 +29,8 @@ export interface WorkshopGoal<F extends GoalFacts> {
    * The hint then names the parts of the command without giving it away.
    */
   answer?: Text;
+  /** The label of the button that shows `answer`, when the answer is not a command («Show the whole command» otherwise). */
+  answerLabel?: Text;
   /** True once the goal is reached; a reached goal stays reached. */
   check(f: F): boolean;
   /**
@@ -111,6 +113,8 @@ export interface Recap {
 export interface WorkshopDef<F extends GoalFacts> {
   /** The landing before Start; `learn` lists what the session teaches, and the plan is drawn from the parts. */
   landing: { title: Text; intro: Text; note: Text; start: Text; learn?: Text[]; learnTitle?: Text; planTitle?: Text };
+  /** What the landing shows under the error when the start failed: an explanation and a way out (the lab's reset). */
+  failed?: (error: unknown) => (Node | null)[];
   /** A short section before the first part (tab 0): what the session teaches and how it goes. */
   intro?: { title: Text; body: Block[] };
   parts: WorkshopPart<F>[];

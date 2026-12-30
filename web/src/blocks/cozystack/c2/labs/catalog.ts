@@ -4,29 +4,34 @@
 //
 // Start: the Vellum tree, Nordline has an order of kind NATS (events), the
 // catalog still offers NATS, the image collection is not enabled and there is
-// no type u1.c2large. The learner, the platform administrator, finds who has
-// NATS orders, takes NATS out of the catalog (disabledPackages first, then the
-// Package by hand, because the Package carries helm.sh/resource-policy: keep),
-// names what became of the ordered NATS, enables vm-default-images with one
+// no type x1.large. The learner, the platform administrator, finds who has
+// NATS orders, has Nordline close its order events (as Nordline's
+// administrator, after the customer moved its data), takes NATS out of the
+// catalog (disabledPackages first, then the Package by hand, because the
+// Package carries helm.sh/resource-policy: keep), names what would have become
+// of an order left alive (golden 07: the HelmReleases and pods stay, the kind
+// is gone from the API), enables vm-default-images with one
 // image through a Package created beforehand with the platform release's
 // ownership metadata, orders a disk from that image as Nordline, adds the
-// instance type u1.c2large and sees Nordline's machine of that type Ready.
-// Wrong paths, told in `why`: waiting after disabledPackages (keep), deleting
-// the Package without the list (the platform release creates it again), a
+// instance type x1.large and sees Nordline's machine of that type Ready.
+// Wrong paths, told in `why`: deleting the Package while the order is alive
+// (the order loses its kind; the way back is the package out of the list
+// again), waiting after disabledPackages (keep), deleting the Package without the list (the platform release creates it again), a
 // Package without the ownership metadata (Helm refuses to adopt it) and the
 // collection enabled without a list (sixteen images, 320Gi).
 
 import { bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab } from '../../../../engine/cozystack-kw/lab-types';
 import { answered, choice, type ChoiceOption } from '../../c1/labs/common';
-import { NORDLINE, TREE, createIfMissing, isReady, json, patch, typedSince } from './b-common';
+import { kubectlTyped, readsResource } from '../../labs/cmd';
+import { NORDLINE, TREE, createIfMissing, isReady, json, patch } from './b-common';
 
 const ID = 'c2.catalog';
 const WHO = 'platform-admin';
 const NATS_PKG = 'cozystack.nats-application';
 const VDI_PKG = 'cozystack.vm-default-images';
 const PLATFORM_PKG = 'cozystack.cozystack-platform';
-const TYPE = 'u1.c2large';
+const TYPE = 'x1.large';
 const IMAGE = 'alpine-3.21';
 
 /** The order of golden 07, in Nordline's namespace. */
@@ -101,6 +106,11 @@ const natsKind = (c: CozyFacts) => (c.catalog?.kinds ?? []).includes('NATS');
 const images = (c: CozyFacts) => c.catalog?.images ?? [];
 const platformRelease = (c: CozyFacts) => c.releases.find((r) => r.ns === 'cozy-system' && r.name === 'cozystack-platform');
 const natsRelease = (c: CozyFacts) => c.releases.find((r) => r.ns === NORDLINE && r.name === 'nats-events');
+const NATS_TYPES = ['nats', 'natses', 'natses.apps.cozystack.io'];
+/** ПРА-4/3: every order of all tenants read in any word order (`get natses -A`, `get -A natses`), or the HelmReleases of all tenants. */
+const foundOrders = (c: CozyFacts) => kubectlTyped(c, (k) => k.flags.has('all-namespaces') && (readsResource(k, NATS_TYPES, ['get']) || readsResource(k, ['hr', 'helmrelease', 'helmreleases', 'helmreleases.helm.toolkit.fluxcd.io'], ['get'])), [NORDLINE]).length > 0;
+/** Nordline's order events is closed: neither the application nor its release is left. */
+const ordersClosed = (c: CozyFacts) => !natsRelease(c) && !c.apps.some((a) => a.kind === 'NATS' && a.ns === NORDLINE);
 const vdiImages = (c: CozyFacts) => ((pkg(c, VDI_PKG)?.values?.['vm-default-images'] as { images?: { name: string }[] } | undefined)?.images ?? []);
 const imageDisk = (c: CozyFacts) => c.apps.find((a) => a.kind === 'VMDisk' && a.ns === NORDLINE && (a.spec.source as { image?: { name?: string } } | undefined)?.image?.name === IMAGE);
 const typeVm = (c: CozyFacts) => c.apps.find((a) => a.kind === 'VMInstance' && a.ns === NORDLINE && a.spec.instanceType === TYPE);
@@ -113,12 +123,12 @@ const WHO_HAS: ChoiceOption[] = [
 
 const FATE: ChoiceOption[] = [
   {
-    text: bi('Работает дальше, но клиент его больше не видит', 'It keeps running, but the customer no longer sees it'),
+    text: bi('Работал бы дальше, но клиент больше не видел бы его', 'It would keep running, but the customer would no longer see it'),
     right: true,
-    why: bi('Релизы `nats-events` и `nats-events-system` и их поды остались, а вида `NATS` в API больше нет, поэтому Nordline не может ни посмотреть, ни удалить свой заказ. Заказы закрывают до выключения.', 'The releases `nats-events` and `nats-events-system` and their pods remain, while the kind `NATS` is gone from the API, so Nordline can neither see nor delete its order. Orders are closed before switching off.'),
+    why: bi('Удаление Package убирает только определение вида и его релиз `nats-rd`. Релизы `nats-events` и `nats-events-system` и их поды остались бы, а вида `NATS` в API уже нет, поэтому Nordline не смог бы ни посмотреть, ни удалить свой заказ. Так было на эталонной платформе, и поэтому заказы закрывают до выключения.', 'Deleting the Package removes only the kind’s definition and its release `nats-rd`. The releases `nats-events` and `nats-events-system` and their pods would remain, while the kind `NATS` is gone from the API, so Nordline could neither see nor delete its order. That is what happened on the reference platform, and that is why orders are closed before switching off.'),
   },
-  { text: bi('Удалён вместе с пакетом', 'Deleted together with the package'), right: false, why: bi('Посмотрите `kubectl get hr -n tenant-vellum-nordline`: релиз `nats-events` на месте. Удаление пакета убирает только определение вида и его релиз `nats-rd`.', 'Look at `kubectl get hr -n tenant-vellum-nordline`: the release `nats-events` is in place. Deleting the package removes only the kind’s definition and its release `nats-rd`.') },
-  { text: bi('Остановлен, данные сохранены', 'Stopped, its data kept'), right: false, why: bi('Поды `nats-events` продолжают работать: `kubectl get pods -n tenant-vellum-nordline` показывает их. Платформа ничего не останавливает, она только перестаёт показывать вид.', 'The `nats-events` pods keep running: `kubectl get pods -n tenant-vellum-nordline` shows them. The platform stops nothing; it only stops showing the kind.') },
+  { text: bi('Удалился бы вместе с пакетом', 'It would be deleted together with the package'), right: false, why: bi('Удаление пакета убирает только определение вида и его релиз `nats-rd`, а релизы заказов в тенантах клиентов остаются.', 'Deleting the package removes only the kind’s definition and its release `nats-rd`, while the releases of the orders in the customers’ tenants remain.') },
+  { text: bi('Остановился бы, а данные сохранились', 'It would stop, and its data would be kept'), right: false, why: bi('Платформа ничего не останавливает: поды заказа продолжают работать, она только перестаёт показывать вид.', 'The platform stops nothing: the order’s pods keep running; it only stops showing the kind.') },
 ];
 
 /** The image collection the facts show is the lab's one image, imported. */
@@ -173,8 +183,8 @@ export const catalogLab: CozyLab = {
       minutes: '0–5',
       body: [
         bi(
-          'Вы работаете в терминале от имени администратора платформы. Прежде чем убирать вид из каталога, найдите всех, кто его уже заказал: заказы видны во всех тенантах командой `kubectl get natses -A`.',
-          'You work in the terminal as the platform administrator. Before taking a kind out of the catalog, find everyone who has already ordered it: the orders of all tenants show with `kubectl get natses -A`.',
+          'Вы работаете в терминале от имени администратора платформы. Прежде чем убирать вид из каталога, найдите всех, кто его уже заказал: заказы видны во всех тенантах командой `kubectl get natses -A`. С каждым таким клиентом договариваются заранее, чтобы он перенёс данные и сам удалил заказ. Nordline уже перенёс свои события в другую систему, поэтому переключитесь в списке «Работать как» на администратора Nordline и удалите заказ: `kubectl delete natses -n ' + NORDLINE + ' events`.',
+          'You work in the terminal as the platform administrator. Before taking a kind out of the catalog, find everyone who has already ordered it: the orders of all tenants show with `kubectl get natses -A`. Each such customer is told in advance, so that it moves its data and deletes the order itself. Nordline has already moved its events to another system, so switch to Nordline’s administrator in the “Act as” list and delete the order: `kubectl delete natses -n ' + NORDLINE + ' events`.',
         ),
         choice(`${ID}/who`, bi('У кого есть заказы NATS?', 'Who has NATS orders?'), WHO_HAS),
       ],
@@ -183,7 +193,14 @@ export const catalogLab: CozyLab = {
           id: 'found',
           text: bi('Найдены заказы NATS во всех тенантах', 'You found the NATS orders in all tenants'),
           hint: bi('Наберите `kubectl get natses -A` и ответьте на вопрос под текстом шага.', 'Type `kubectl get natses -A` and answer the question below the step’s text.'),
-          check: (f) => typedSince(f.c, f.since ?? 0, /\bget\s+(nats|natses|natses\.apps\.cozystack\.io)\b.*(-A\b|--all-namespaces)/, (o) => o.includes(NORDLINE)).length > 0 && answered(`${ID}/who`),
+          check: (f) => foundOrders(f.c) && answered(`${ID}/who`),
+        },
+        {
+          id: 'closed',
+          text: bi('Nordline удалил свой заказ events', 'Nordline deleted its order events'),
+          hint: bi('Переключитесь на администратора Nordline и наберите `kubectl delete natses -n ' + NORDLINE + ' events`.', 'Switch to Nordline’s administrator and type `kubectl delete natses -n ' + NORDLINE + ' events`.'),
+          check: (f) => f.done.has('found') && natsKind(f.c) && ordersClosed(f.c),
+          why: (f) => (!natsKind(f.c) && natsRelease(f.c) ? bi('Package NATS удалён, пока заказ `events` жив: вида `NATS` в API больше нет, и Nordline не может удалить свой заказ. Уберите `' + NATS_PKG + '` из `bundles.disabledPackages`, дождитесь, пока релиз платформы вернёт Package и вид, и тогда удалите заказ от имени Nordline.', 'The NATS Package was deleted while the order `events` is alive: the kind `NATS` is gone from the API, and Nordline cannot delete its order. Take `' + NATS_PKG + '` out of `bundles.disabledPackages`, wait until the platform release brings the Package and the kind back, and then delete the order as Nordline.') : undefined),
         },
       ],
     },
@@ -193,10 +210,10 @@ export const catalogLab: CozyLab = {
       minutes: '5–15',
       body: [
         bi(
-          'Выключите пакет для всей платформы: внесите `' + NATS_PKG + '` в `bundles.disabledPackages` пакета `' + PLATFORM_PKG + '` командой `' + DISABLE + '`. Затем проверьте, пропал ли вид, командой `kubectl api-resources --api-group=apps.cozystack.io | grep -i nats`. Если вид на месте, посмотрите на сам объект Package командой `kubectl get package ' + NATS_PKG + ' -o yaml` и решите, что ещё нужно сделать.',
-          'Switch the package off for the whole platform: add `' + NATS_PKG + '` to `bundles.disabledPackages` of the package `' + PLATFORM_PKG + '` with `' + DISABLE + '`. Then check whether the kind is gone with `kubectl api-resources --api-group=apps.cozystack.io | grep -i nats`. If the kind is still there, look at the Package object itself with `kubectl get package ' + NATS_PKG + ' -o yaml` and decide what else needs doing.',
+          'Вернитесь к администратору платформы и выключите пакет для всей платформы: внесите `' + NATS_PKG + '` в `bundles.disabledPackages` пакета `' + PLATFORM_PKG + '` командой `' + DISABLE + '`. Затем проверьте, пропал ли вид, командой `kubectl api-resources --api-group=apps.cozystack.io | grep -i nats`. Если вид на месте, посмотрите на сам объект Package командой `kubectl get package ' + NATS_PKG + ' -o yaml` и решите, что ещё нужно сделать.',
+          'Go back to the platform administrator and switch the package off for the whole platform: add `' + NATS_PKG + '` to `bundles.disabledPackages` of the package `' + PLATFORM_PKG + '` with `' + DISABLE + '`. Then check whether the kind is gone with `kubectl api-resources --api-group=apps.cozystack.io | grep -i nats`. If the kind is still there, look at the Package object itself with `kubectl get package ' + NATS_PKG + ' -o yaml` and decide what else needs doing.',
         ),
-        choice(`${ID}/fate`, bi('Что стало с NATS, который Nordline уже заказал?', 'What became of the NATS Nordline had already ordered?'), FATE),
+        choice(`${ID}/fate`, bi('Что стало бы с заказом `events`, если бы вы удалили Package, пока он жив?', 'What would have become of the order `events` had you deleted the Package while it was alive?'), FATE),
       ],
       goals: [
         {
@@ -210,8 +227,9 @@ export const catalogLab: CozyLab = {
           text: bi('Вида NATS больше нет в apps.cozystack.io', 'The kind NATS is gone from apps.cozystack.io'),
           hint: bi('У объекта Package есть аннотация `helm.sh/resource-policy: keep`: релиз платформы перестаёт им управлять, но не удаляет его. Удалите Package сами, когда пакет уже в списке выключенных.', 'The Package object carries the annotation `helm.sh/resource-policy: keep`: the platform release stops managing it but does not delete it. Delete the Package yourself once the package is in the disabled list.'),
           answer: bi('Наберите `kubectl delete package ' + NATS_PKG + '`.', 'Type `kubectl delete package ' + NATS_PKG + '`.'),
-          check: (f) => disabled(f.c) && !pkg(f.c, NATS_PKG) && !natsKind(f.c),
+          check: (f) => f.done.has('closed') && disabled(f.c) && !pkg(f.c, NATS_PKG) && !natsKind(f.c),
           why: (f) => {
+            if (!natsKind(f.c) && natsRelease(f.c)) return bi('Вид ушёл, а заказ Nordline `events` остался без него: его релизы и поды работают, но ни клиент, ни вы не управляете им через API. Уберите пакет из `bundles.disabledPackages`, дождитесь, пока вид вернётся, удалите заказ от имени Nordline и выключите пакет снова.', 'The kind is gone, and Nordline’s order `events` is left without it: its releases and pods run, but neither the customer nor you manage it through the API. Take the package out of `bundles.disabledPackages`, wait until the kind comes back, delete the order as Nordline and switch the package off again.');
             if (!disabled(f.c) && !pkg(f.c, NATS_PKG)) return bi('Package удалён, но пакета нет в `disabledPackages`, и при следующем обновлении релиз платформы создаст его снова.', 'The Package is deleted, but the package is not in `disabledPackages`, so the next upgrade of the platform release will create it again.');
             if (disabled(f.c) && pkg(f.c, NATS_PKG)?.keep) return bi('Пакет в списке выключенных, но объект Package остался: у него `helm.sh/resource-policy: keep`, и релиз платформы его не удаляет. Сколько ни ждите, вид не пропадёт сам.', 'The package is in the disabled list, but the Package object remains: it carries `helm.sh/resource-policy: keep`, and the platform release does not delete it. However long you wait, the kind will not go by itself.');
             if (!pkg(f.c, NATS_PKG) && natsKind(f.c)) return bi('Package удалён, определение вида уходит вместе с релизом `nats-rd`; через несколько секунд API-сервер перестанет показывать вид.', 'The Package is deleted; the kind’s definition goes with the release `nats-rd`, and in a few seconds the API server stops showing the kind.');
@@ -220,9 +238,9 @@ export const catalogLab: CozyLab = {
         },
         {
           id: 'fate',
-          text: bi('Найдено, что стало с заказанным NATS', 'You found what became of the ordered NATS'),
-          hint: bi('Посмотрите `kubectl get hr -n ' + NORDLINE + '` и `kubectl get pods -n ' + NORDLINE + '`, затем ответьте на вопрос под текстом шага.', 'Look at `kubectl get hr -n ' + NORDLINE + '` and `kubectl get pods -n ' + NORDLINE + '`, then answer the question below the step’s text.'),
-          check: (f) => f.done.has('gone') && !!natsRelease(f.c) && answered(`${ID}/fate`),
+          text: bi('Названо, что стало бы с заказом, оставленным при выключении', 'You named what would become of an order left alive at the switch-off'),
+          hint: bi('Удаление Package убирает определение вида и релиз `nats-rd`. Подумайте, кто удаляет релизы заказов в тенантах клиентов, и ответьте на вопрос под текстом шага.', 'Deleting the Package removes the kind’s definition and the release `nats-rd`. Think about who deletes the releases of the orders in the customers’ tenants, and answer the question below the step’s text.'),
+          check: (f) => f.done.has('gone') && answered(`${ID}/fate`),
         },
       ],
     },
@@ -276,7 +294,7 @@ export const catalogLab: CozyLab = {
       goals: [
         {
           id: 'instancetype',
-          text: bi('Добавлен тип u1.c2large: 4\u00a0процессора, 8\u00a0ГиБ', 'The type u1.c2large is added: 4\u00a0CPUs, 8\u00a0GiB'),
+          text: bi('Добавлен тип x1.large: 4\u00a0процессора, 8\u00a0ГиБ', 'The type x1.large is added: 4\u00a0CPUs, 8\u00a0GiB'),
           hint: bi('Создайте `VirtualMachineClusterInstancetype` с именем `' + TYPE + '`, `spec.cpu.guest: 4` и `spec.memory.guest: 8Gi`.', 'Create a `VirtualMachineClusterInstancetype` named `' + TYPE + '` with `spec.cpu.guest: 4` and `spec.memory.guest: 8Gi`.'),
           answer: bi('Наберите `kubectl apply -f -` и введите\n```\napiVersion: instancetype.kubevirt.io/v1beta1\nkind: VirtualMachineClusterInstancetype\nmetadata: {name: ' + TYPE + '}\nspec: {cpu: {guest: 4}, memory: {guest: 8Gi}}\n```\nзатем Ctrl+D.', 'Type `kubectl apply -f -` and enter\n```\napiVersion: instancetype.kubevirt.io/v1beta1\nkind: VirtualMachineClusterInstancetype\nmetadata: {name: ' + TYPE + '}\nspec: {cpu: {guest: 4}, memory: {guest: 8Gi}}\n```\nthen Ctrl+D.'),
           check: (f) => (f.c.catalog?.instanceTypes ?? []).some((x) => x.name === TYPE && x.cpu === 4 && x.memory === '8Gi'),
@@ -287,7 +305,7 @@ export const catalogLab: CozyLab = {
         },
         {
           id: 'vm',
-          text: bi('Машина Nordline с типом u1.c2large в состоянии Ready', 'Nordline’s machine of the type u1.c2large is Ready'),
+          text: bi('Машина Nordline с типом x1.large в состоянии Ready', 'Nordline’s machine of the type x1.large is Ready'),
           hint: bi('Закажите от имени администратора Nordline `VMInstance` с `instanceType: ' + TYPE + '`, `instanceProfile: alpine`, `runStrategy: Always` и диском из образа в `disks`.', 'As Nordline’s administrator, order a `VMInstance` with `instanceType: ' + TYPE + '`, `instanceProfile: alpine`, `runStrategy: Always` and the disk from the image in `disks`.'),
           check: (f) => f.done.has('instancetype') && isReady(typeVm(f.c)) && (f.c.vms ?? []).some((v) => v.ns === NORDLINE && v.name === typeVm(f.c)?.name && v.ready),
           why: (f) => {
