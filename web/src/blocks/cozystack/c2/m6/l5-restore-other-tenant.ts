@@ -40,43 +40,43 @@ export const OTHER_TENANT_QUIZ: QuizItem[] = [
   ),
 ];
 
-/** stand-c2-2026-12-24/03: the copy for dev, its address and the child's quota. */
+/** stand-c2-2026-12-24/03: the copy for dev, its address and the child's quota; names and hosts replaced with the course's: c2rec → vellum, acme → nordline. */
 const DEV = `$ cat rv-dev.yaml
 apiVersion: backups.cozystack.io/v1alpha1
 kind: RestoreJob
-metadata: {name: legacy-to-dev, namespace: tenant-c2rec-acme}
+metadata: {name: legacy-to-dev, namespace: tenant-vellum-nordline}
 spec:
   backupRef: {name: legacy-1}
-  options: {targetNamespace: tenant-c2rec-acme-dev}
+  options: {targetNamespace: tenant-vellum-nordline-dev}
 
 
-$ kubectl get restorejob -n tenant-c2rec-acme legacy-to-dev -o jsonpath='{.status.phase}  {.status.message}{"\\n"}'
+$ kubectl get restorejob -n tenant-vellum-nordline legacy-to-dev -o jsonpath='{.status.phase}  {.status.message}{"\\n"}'
 Succeeded  
 
-$ kubectl get vmi -n tenant-c2rec-acme -o wide
+$ kubectl get vmi -n tenant-vellum-nordline -o wide
 NAME                 AGE     PHASE     IP             NODENAME   READY   LIVE-MIGRATABLE   PAUSED
 vm-instance-legacy   9m16s   Running   10.244.7.104   ws3        True    True              
-
-$ sleep 45; kubectl get vmi -n tenant-c2rec-acme-dev -o wide; kubectl get vmi -n tenant-c2rec-acme-dev vm-instance-legacy -o jsonpath='{.metadata.annotations.ovn\\.kubernetes\\.io/mac_address}{"\\n"}'; kubectl get vmi -n tenant-c2rec-acme vm-instance-legacy -o jsonpath='{.metadata.annotations.ovn\\.kubernetes\\.io/mac_address}{"\\n"}'
+                                                                                           
+$ sleep 45; kubectl get vmi -n tenant-vellum-nordline-dev -o wide; kubectl get vmi -n tenant-vellum-nordline-dev vm-instance-legacy -o jsonpath='{.metadata.annotations.ovn\\.kubernetes\\.io/mac_address}{"\\n"}'; kubectl get vmi -n tenant-vellum-nordline vm-instance-legacy -o jsonpath='{.metadata.annotations.ovn\\.kubernetes\\.io/mac_address}{"\\n"}'
 NAME                 AGE    PHASE     IP             NODENAME   READY   LIVE-MIGRATABLE   PAUSED
 vm-instance-legacy   115s   Running   10.244.7.125   ws4        True    True              
-
-$ kubectl get resourcequota -n tenant-c2rec-acme-dev
+                                                                                          
+$ kubectl get resourcequota -n tenant-vellum-nordline-dev
 NAME           REQUEST                                                                                                     LIMIT                                       AGE
 tenant-quota   pods: 1/10, requests.cpu: 100m/200m, requests.memory: 780Mi/4294967296, requests.storage: 1073741824/20Gi   limits.cpu: 1/2, limits.memory: 780Mi/4Gi   21m`;
 
-/** stand-c2-2026-12-24/03: the same backup into the sibling's namespace. */
+/** stand-c2-2026-12-24/03: the same backup into the sibling's namespace; names and hosts replaced with the course's: c2rec → vellum, acme → nordline. */
 const SIB = `$ cat rv-sib.yaml
 apiVersion: backups.cozystack.io/v1alpha1
 kind: RestoreJob
-metadata: {name: legacy-to-sib, namespace: tenant-c2rec-acme}
+metadata: {name: legacy-to-sib, namespace: tenant-vellum-nordline}
 spec:
   backupRef: {name: legacy-1}
-  options: {targetNamespace: tenant-c2rec-orders}
+  options: {targetNamespace: tenant-vellum-orders}
 
 
-$ sleep 20; kubectl get restorejob -n tenant-c2rec-acme legacy-to-sib -o jsonpath='{.status.phase}  {.status.message}{"\\n"}'
-Failed  target namespace "tenant-c2rec-orders" is not within tenant "tenant-c2rec-acme"; a cross-tenant restore is not allowed`;
+$ sleep 20; kubectl get restorejob -n tenant-vellum-nordline legacy-to-sib -o jsonpath='{.status.phase}  {.status.message}{"\\n"}'
+Failed  target namespace "tenant-vellum-orders" is not within tenant "tenant-vellum-nordline"; a cross-tenant restore is not allowed`;
 
 export const restoreOtherTenant: Lesson = {
   id: `${BLOCK}.restore-other-tenant`,
@@ -95,8 +95,8 @@ export const restoreOtherTenant: Lesson = {
   sections: [
     text(
       'hook',
-      'Администратор Nordline просит копию старой машины `legacy` в тенанте `dev`, чтобы проверить на ней обновление, не трогая работающую. Заодно он спрашивает, нельзя ли отдать такую же копию соседней команде «Заказы». Ответ на оба вопроса даёт [[cozy.tenant-restore-boundary|граница тенанта]], которую соблюдает стратегия Velero. В выводах ниже тенант «Веллума» называется `c2rec`, а тенант Nordline — `acme`, поэтому пространство имён Nordline там называется `tenant-c2rec-acme`, его тенант `dev` — `tenant-c2rec-acme-dev`, а «Заказы» — `tenant-c2rec-orders`.',
-      'Nordline’s administrator asks for a copy of the old machine `legacy` in the tenant `dev`, to test an upgrade on it without touching the running one. He also asks whether the same copy could be given to the neighboring Orders team. Both questions are answered by the [[cozy.tenant-restore-boundary|tenant boundary]] that the Velero strategy keeps. In the outputs below Vellum’s tenant is called `c2rec` and Nordline’s `acme`, so Nordline’s namespace there is called `tenant-c2rec-acme`, its tenant `dev` is `tenant-c2rec-acme-dev`, and Orders is `tenant-c2rec-orders`.',
+      'Администратор Nordline просит копию старой машины `legacy` в тенанте `dev`, чтобы проверить на ней обновление, не трогая работающую. Заодно он спрашивает, нельзя ли отдать такую же копию соседней команде «Заказы». Ответ на оба вопроса даёт [[cozy.tenant-restore-boundary|граница тенанта]], которую соблюдает стратегия Velero. В выводах ниже пространство имён Nordline называется `tenant-vellum-nordline`, его дочернего тенанта `dev` — `tenant-vellum-nordline-dev`, а команды «Заказы» — `tenant-vellum-orders`.',
+      'Nordline’s administrator asks for a copy of the old machine `legacy` in the tenant `dev`, to test an upgrade on it without touching the running one. He also asks whether the same copy could be given to the neighboring Orders team. Both questions are answered by the [[cozy.tenant-restore-boundary|tenant boundary]] that the Velero strategy keeps. In the outputs below Nordline’s namespace is `tenant-vellum-nordline`, that of its child tenant `dev` is `tenant-vellum-nordline-dev`, and that of the Orders team is `tenant-vellum-orders`.',
       'hook',
     ),
     text(

@@ -40,8 +40,8 @@ export const FLEET_QUIZ: QuizItem[] = [
   ),
 ];
 
-/** stand-c2-2026-12-24/04: a cluster and its pool seven minutes after the order. */
-const FLEET = `$ kubectl get kubernetes,kubernetesnodes -n tenant-c2rec-kube; kubectl get kamajicontrolplane,machinedeployment,machine -n tenant-c2rec-kube
+/** stand-c2-2026-12-24/04: a cluster and its pool seven minutes after the order; names replaced with the course's: tenant-c2rec-kube → tenant-vellum-nordline. */
+const FLEET = `$ kubectl get kubernetes,kubernetesnodes -n tenant-vellum-nordline; kubectl get kamajicontrolplane,machinedeployment,machine -n tenant-vellum-nordline
 NAME    READY   WORKLOADS   AGE     VERSION
 front   True    True        7m13s   65807bd208bc
 
@@ -91,8 +91,8 @@ export const clusterFleet: Lesson = {
     quiz('check-where', 'cozy.q.c2-fleet-where'),
     text(
       'fleet',
-      'Все кластеры клиентов вместе называют [[cozy.cluster-fleet|парком кластеров]]. Платформенная команда видит парк одним списком приложений `Kubernetes` и `KubernetesNodes`, а за версиями смотрит в объекты Cluster API и Kamaji. Столбец VERSION у самих приложений показывает сборку чарта, а не Kubernetes. Версию control plane показывает KamajiControlPlane, а версию рабочих узлов — MachineDeployment каждой группы. Выводы в этом модуле сняты на платформе Cozystack 1.8.0, где тенант «Веллума» назывался `c2rec`, а кластер `front` заказали в его дочернем тенанте `kube`, поэтому пространство имён кластера в выводах называется `tenant-c2rec-kube`; в лабораторной тот же кластер Nordline находится в пространстве имён `tenant-vellum-nordline`. Через семь минут после заказа кластер выглядел так:',
-      'All the customers’ clusters together are called the [[cozy.cluster-fleet|cluster fleet]]. The platform team sees the fleet as one list of `Kubernetes` and `KubernetesNodes` applications, and looks at the Cluster API and Kamaji objects for the versions. The VERSION column of the applications themselves shows the chart build, not Kubernetes. The control plane version is shown by the KamajiControlPlane, and the worker version by each node group’s MachineDeployment. The outputs in this module were taken on Cozystack 1.8.0, where Vellum’s tenant was called `c2rec` and the cluster `front` was ordered in its child tenant `kube`, so in the outputs the cluster’s namespace is called `tenant-c2rec-kube`; in the lab the same Nordline cluster lives in the namespace `tenant-vellum-nordline`. Seven minutes after the order it looked like this:',
+      'Все кластеры клиентов вместе называют [[cozy.cluster-fleet|парком кластеров]]. Платформенная команда видит парк одним списком приложений `Kubernetes` и `KubernetesNodes`, а за версиями смотрит в объекты Cluster API и Kamaji. Столбец VERSION у самих приложений показывает сборку чарта, а не Kubernetes. Версию control plane показывает KamajiControlPlane, а версию рабочих узлов — MachineDeployment каждой группы. Кластер `front` клиента Nordline заказан в пространстве имён `tenant-vellum-nordline`, и на платформе Cozystack 1.8.0 через семь минут после заказа он выглядел так:',
+      'All the customers’ clusters together are called the [[cozy.cluster-fleet|cluster fleet]]. The platform team sees the fleet as one list of `Kubernetes` and `KubernetesNodes` applications, and looks at the Cluster API and Kamaji objects for the versions. The VERSION column of the applications themselves shows the chart build, not Kubernetes. The control plane version is shown by the KamajiControlPlane, and the worker version by each node group’s MachineDeployment. Nordline’s cluster `front` is ordered in the namespace `tenant-vellum-nordline`, and on Cozystack 1.8.0 it looked like this seven minutes after the order:',
     ),
     figure('fleet-out', FLEET),
     text(

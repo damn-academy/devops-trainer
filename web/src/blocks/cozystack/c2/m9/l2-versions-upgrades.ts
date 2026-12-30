@@ -83,30 +83,30 @@ export const VERSIONS_QUIZ: QuizItem[] = [
   ),
 ];
 
-/** stand-c2-2026-12-24/04: the pool raised before the cluster. */
-const AHEAD = `$ kubectl patch kubernetesnodes -n tenant-c2rec-kube front-workers --type merge -p '{"spec":{"version":"v1.35"}}'
+/** stand-c2-2026-12-24/04: the pool raised before the cluster; names replaced with the course's: tenant-c2rec-kube → tenant-vellum-nordline. */
+const AHEAD = `$ kubectl patch kubernetesnodes -n tenant-vellum-nordline front-workers --type merge -p '{"spec":{"version":"v1.35"}}'
 kubernetesnodes.apps.cozystack.io/front-workers patched
 
-$ sleep 45; kubectl get kubernetesnodes -n tenant-c2rec-kube front-workers; kubectl get hr -n tenant-c2rec-kube kubernetes-nodes-front-workers 2>/dev/null || kubectl get hr -n tenant-c2rec-kube | grep -i worker
+$ sleep 45; kubectl get kubernetesnodes -n tenant-vellum-nordline front-workers; kubectl get hr -n tenant-vellum-nordline kubernetes-nodes-front-workers 2>/dev/null || kubectl get hr -n tenant-vellum-nordline | grep -i worker
 NAME            READY   WORKLOADS   AGE     VERSION
 front-workers   False   True        7m59s   56441c085b4a
 NAME                             AGE     READY   STATUS
-kubernetes-nodes-front-workers   7m59s   False   Helm upgrade failed for release tenant-c2rec-kube/kubernetes-nodes-front-workers with chart kubernetes-nodes@0.0.0+56441c085b4a: execution error at (kubernetes-nodes/templates/nodegroup.yaml:28:4): kubernetes-nodes: pool version "v1.35" is ahead of parent cluster "kubernetes-front" version "v1.34.9" — a worker kubelet may not run ahead of the apiserver. A worker minor may lag the control plane (rolling upgrade) but not lead it; set .version to at most the parent Kubernetes CR's minor.
+kubernetes-nodes-front-workers   7m59s   False   Helm upgrade failed for release tenant-vellum-nordline/kubernetes-nodes-front-workers with chart kubernetes-nodes@0.0.0+56441c085b4a: execution error at (kubernetes-nodes/templates/nodegroup.yaml:28:4): kubernetes-nodes: pool version "v1.35" is ahead of parent cluster "kubernetes-front" version "v1.34.9" — a worker kubelet may not run ahead of the apiserver. A worker minor may lag the control plane (rolling upgrade) but not lead it; set .version to at most the parent Kubernetes CR's minor.
 
-$ kubectl get machinedeployment -n tenant-c2rec-kube
+$ kubectl get machinedeployment -n tenant-vellum-nordline
 NAME                       CLUSTER            AVAILABLE   DESIRED   CURRENT   READY   AVAILABLE   UP-TO-DATE   PHASE     AGE     VERSION
 kubernetes-front-workers   kubernetes-front   True        1         1         1       1           1            Running   7m57s   v1.34.9`;
 
-/** stand-c2-2026-12-24/04: the cluster first; kcp is the KamajiControlPlane, api the version the API server answers. */
-const CP = `$ kubectl patch kubernetes -n tenant-c2rec-kube front --type merge -p '{"spec":{"version":"v1.35"}}'
+/** stand-c2-2026-12-24/04: the cluster first; kcp is the KamajiControlPlane, api the version the API server answers; names replaced with the course's: tenant-c2rec-kube → tenant-vellum-nordline. */
+const CP = `$ kubectl patch kubernetes -n tenant-vellum-nordline front --type merge -p '{"spec":{"version":"v1.35"}}'
 kubernetes.apps.cozystack.io/front patched
 
 # +1s kcp=v1.34.9 init=true ready=true app=False api=v1.34.9
 # +16s kcp=v1.35.6 init=true ready=true app=Unknown api=v1.34.9
 # +31s kcp=v1.35.6 init=true ready=true app=True api=v1.35.6`;
 
-/** stand-c2-2026-12-24/04: the pool rolls; lines every 15 s, some left out (…). */
-const ROLL = `$ kubectl patch kubernetesnodes -n tenant-c2rec-kube front-workers --type merge -p '{"spec":{"version":"v1.35"}}'
+/** stand-c2-2026-12-24/04: the pool rolls; lines every 15 s, some left out (…); names replaced with the course's: tenant-c2rec-kube → tenant-vellum-nordline. */
+const ROLL = `$ kubectl patch kubernetesnodes -n tenant-vellum-nordline front-workers --type merge -p '{"spec":{"version":"v1.35"}}'
 kubernetesnodes.apps.cozystack.io/front-workers patched
 
 # +0s machines: x6br2-jrjbx:Running:7m | nodes: x6br2-jrjbx:Ready:v1.34.9
@@ -118,33 +118,33 @@ kubernetesnodes.apps.cozystack.io/front-workers patched
 # +229s machines: s8zkw-l72fx:Running:3m45s x6br2-jrjbx:Deleting:10m | nodes: s8zkw-l72fx:Ready:v1.35.6 x6br2-jrjbx:Ready,SchedulingDisabled:v1.34.9
 # +244s machines: s8zkw-l72fx:Running:4m | nodes: s8zkw-l72fx:Ready:v1.35.6 `;
 
-/** stand-c2-2026-12-24/04: a full version in version. */
-const FULL = `$ kubectl patch kubernetes -n tenant-c2rec-kube front --type merge -p '{"spec":{"version":"v1.35.6"}}'
+/** stand-c2-2026-12-24/04: a full version in version; names replaced with the course's: tenant-c2rec-kube → tenant-vellum-nordline. */
+const FULL = `$ kubectl patch kubernetes -n tenant-vellum-nordline front --type merge -p '{"spec":{"version":"v1.35.6"}}'
 kubernetes.apps.cozystack.io/front patched
 
-$ sleep 30; kubectl get kubernetes -n tenant-c2rec-kube front; kubectl get hr -n tenant-c2rec-kube kubernetes-front -o jsonpath='{.status.conditions[?(@.type=="Ready")].message}{"\\n"}'
+$ sleep 30; kubectl get kubernetes -n tenant-vellum-nordline front; kubectl get hr -n tenant-vellum-nordline kubernetes-front -o jsonpath='{.status.conditions[?(@.type=="Ready")].message}{"\\n"}'
 NAME    READY   WORKLOADS   AGE   VERSION
 front   False   True        14m   65807bd208bc
-Helm upgrade failed for release tenant-c2rec-kube/kubernetes-front with chart kubernetes@0.0.0+65807bd208bc: values don't meet the specifications of the schema(s) in the following chart(s):
+Helm upgrade failed for release tenant-vellum-nordline/kubernetes-front with chart kubernetes@0.0.0+65807bd208bc: values don't meet the specifications of the schema(s) in the following chart(s):
 kubernetes:
 - at '/version': value must be one of 'v1.35', 'v1.34', 'v1.33', 'v1.32', 'v1.31'
 
-$ kubectl get kamajicontrolplane -n tenant-c2rec-kube
+$ kubectl get kamajicontrolplane -n tenant-vellum-nordline
 NAME               VERSION   INITIALIZED   READY   AGE
 kubernetes-front   v1.35.6   true          true    14m`;
 
-/** stand-c2-2026-12-24/04: a v1.34 cluster and a pool without version, ordered in one file. */
+/** stand-c2-2026-12-24/04: a v1.34 cluster and a pool without version, ordered in one file; names replaced with the course's: tenant-c2rec-kube → tenant-vellum-nordline. */
 const ONEFILE = `$ cat front.yaml
 apiVersion: apps.cozystack.io/v1alpha1
 kind: Kubernetes
-metadata: {name: front, namespace: tenant-c2rec-kube}
+metadata: {name: front, namespace: tenant-vellum-nordline}
 spec:
   version: v1.34
   controlPlane: {replicas: 2}
 ---
 apiVersion: apps.cozystack.io/v1alpha1
 kind: KubernetesNodes
-metadata: {name: front-workers, namespace: tenant-c2rec-kube}
+metadata: {name: front-workers, namespace: tenant-vellum-nordline}
 spec:
   cluster: front
   minReplicas: 1
@@ -152,7 +152,7 @@ spec:
   instanceType: u1.medium
 
 # about a minute later
-$ kubectl get kamajicontrolplane,machinedeployment -n tenant-c2rec-kube
+$ kubectl get kamajicontrolplane,machinedeployment -n tenant-vellum-nordline
 NAME                                                                VERSION   INITIALIZED   READY   AGE
 kamajicontrolplane.controlplane.cluster.x-k8s.io/kubernetes-front   v1.34.9   false         false   58s
 
@@ -182,8 +182,8 @@ export const versionsUpgrades: Lesson = {
     ),
     text(
       'allowed',
-      'Cozystack 1.8.0 разрешает пять [[cozy.minor-version|минорных версий]]: `v1.35` (значение по умолчанию), `v1.34`, `v1.33`, `v1.32` и `v1.31`. Чарт превращает их в полные версии `v1.35.6`, `v1.34.9`, `v1.33.13`, `v1.32.13` и `v1.31.14`, поэтому номер исправления выбирает платформа, а не клиент. Полную версию в поле `version` API-сервер принимает, но HelmRelease кластера не проходит проверку по схеме чарта, и кластер продолжает работать на прежней версии. В выводах, снятых на платформе Cozystack 1.8.0, тенант «Веллума» называется `c2rec`, а кластер `front` заказан в его дочернем тенанте `kube`, поэтому пространство имён кластера называется `tenant-c2rec-kube`:',
-      'Cozystack 1.8.0 allows five [[cozy.minor-version|minor versions]]: `v1.35` (the default), `v1.34`, `v1.33`, `v1.32` and `v1.31`. The chart turns them into the full versions `v1.35.6`, `v1.34.9`, `v1.33.13`, `v1.32.13` and `v1.31.14`, so the patch number is chosen by the platform, not by the customer. The API server accepts a full version in the `version` field, but the cluster’s HelmRelease fails on the chart schema, and the cluster keeps running its former version. In the outputs, taken on Cozystack 1.8.0, Vellum’s tenant is called `c2rec` and the cluster `front` is ordered in its child tenant `kube`, so the cluster’s namespace is called `tenant-c2rec-kube`:',
+      'Cozystack 1.8.0 разрешает пять [[cozy.minor-version|минорных версий]]: `v1.35` (значение по умолчанию), `v1.34`, `v1.33`, `v1.32` и `v1.31`. Чарт превращает их в полные версии `v1.35.6`, `v1.34.9`, `v1.33.13`, `v1.32.13` и `v1.31.14`, поэтому номер исправления выбирает платформа, а не клиент. Полную версию в поле `version` API-сервер принимает, но HelmRelease кластера не проходит проверку по схеме чарта, и кластер продолжает работать на прежней версии. Так это выглядит на кластере `front` клиента Nordline:',
+      'Cozystack 1.8.0 allows five [[cozy.minor-version|minor versions]]: `v1.35` (the default), `v1.34`, `v1.33`, `v1.32` and `v1.31`. The chart turns them into the full versions `v1.35.6`, `v1.34.9`, `v1.33.13`, `v1.32.13` and `v1.31.14`, so the patch number is chosen by the platform, not by the customer. The API server accepts a full version in the `version` field, but the cluster’s HelmRelease fails on the chart schema, and the cluster keeps running its former version. This is how it looks on Nordline’s cluster `front`:',
     ),
     figure('full-out', FULL),
     text(

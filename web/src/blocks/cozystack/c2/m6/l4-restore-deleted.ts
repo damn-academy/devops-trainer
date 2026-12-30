@@ -59,46 +59,46 @@ export const RESTORE_QUIZ: QuizItem[] = [
   ),
 ];
 
-/** stand-c2-2026-12-24/03: the database deleted, the backups in place, the first restore refused. */
-const DELETED = `$ kubectl --as=ops@acme.example.net --as-group=tenant-c2rec-acme-super-admin --as-group=system:authenticated delete postgres -n tenant-c2rec-acme shop
-postgres.apps.cozystack.io "shop" deleted from tenant-c2rec-acme namespace
+/** stand-c2-2026-12-24/03: the database deleted, the backups in place, the first restore refused; names and hosts replaced with the course's: c2rec → vellum, acme → nordline. */
+const DELETED = `$ kubectl --as=ops@nordline.example.net --as-group=tenant-vellum-nordline-super-admin --as-group=system:authenticated delete postgres -n tenant-vellum-nordline shop
+postgres.apps.cozystack.io "shop" deleted from tenant-vellum-nordline namespace
 
-$ sleep 60; kubectl get postgres,pvc -n tenant-c2rec-acme; kubectl get backups -n tenant-c2rec-acme
+$ sleep 60; kubectl get postgres,pvc -n tenant-vellum-nordline; kubectl get backups -n tenant-vellum-nordline
 NAME                                   STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE
 persistentvolumeclaim/vm-disk-cirros   Bound    pvc-766a128d-80b7-4d49-94b2-fca42cbdda50   1Gi        RWX            replicated     <unset>                 5m8s
-NAME       AGE
-legacy-1   72s
-shop-1     81s
-
+NAME       AGE                                                                                                                                              
+legacy-1   72s                                                                                                                                              
+shop-1     81s                                                                                                                                              
+                                                                                                                                                            
 $ cat rs.yaml
 apiVersion: backups.cozystack.io/v1alpha1
 kind: RestoreJob
-metadata: {name: shop-back, namespace: tenant-c2rec-acme}
+metadata: {name: shop-back, namespace: tenant-vellum-nordline}
 spec:
   backupRef: {name: shop-1}
 
 # 18:36:52 Failed Ready=False/RestoreFailed 
-$ kubectl get restorejob -n tenant-c2rec-acme shop-back -o yaml
+$ kubectl get restorejob -n tenant-vellum-nordline shop-back -o yaml
 # …
 status:
   completedAt: "2026-12-24T18:36:52Z"
   conditions:
   - lastTransitionTime: "2026-12-24T18:36:52Z"
-    message: 'target Postgres application not found: tenant-c2rec-acme/shop (deploy
+    message: 'target Postgres application not found: tenant-vellum-nordline/shop (deploy
       it before requesting a copy restore)'
     reason: RestoreFailed
     status: "False"
     type: Ready
-  message: 'target Postgres application not found: tenant-c2rec-acme/shop (deploy
+  message: 'target Postgres application not found: tenant-vellum-nordline/shop (deploy
     it before requesting a copy restore)'
   phase: Failed
   startedAt: "2026-12-24T18:36:52Z"`;
 
-/** stand-c2-2026-12-24/03: the empty database ordered, then the restore into it. */
+/** stand-c2-2026-12-24/03: the empty database ordered, then the restore into it; names and hosts replaced with the course's: c2rec → vellum, acme → nordline. */
 const RESTORED = `$ cat shop.yaml
 apiVersion: apps.cozystack.io/v1alpha1
 kind: Postgres
-metadata: {name: shop, namespace: tenant-c2rec-acme}
+metadata: {name: shop, namespace: tenant-vellum-nordline}
 spec:
   replicas: 1
   size: 2Gi
@@ -107,7 +107,7 @@ spec:
   databases: {shop: {roles: {admin: [app]}}}
 
 # 18:38:17 Ready=True Released=True WorkloadsReady=True 
-$ kubectl --as=ops@acme.example.net --as-group=tenant-c2rec-acme-super-admin --as-group=system:authenticated apply -f rs2.yaml
+$ kubectl --as=ops@nordline.example.net --as-group=tenant-vellum-nordline-super-admin --as-group=system:authenticated apply -f rs2.yaml
 restorejob.backups.cozystack.io/shop-back-2 created
 
 # 18:38:18 Running  | pods: postgres-shop-1:Terminating 
@@ -117,7 +117,7 @@ restorejob.backups.cozystack.io/shop-back-2 created
 # 18:39:18 Running WALArchiveReady=True/ArchiveCaughtUp TargetPurged=True/ClusterPurged  | pods: postgres-shop-1:Init:0/1 postgres-shop-1-full-recovery-hhsbg:Completed 
 # 18:39:34 Succeeded WALArchiveReady=True/ArchiveCaughtUp TargetPurged=True/ClusterPurged RecoveryConverged=True/RecoveryConverged Ready=True/RestoreCompletedCredentialsPending  | pods: postgres-shop-1:Running
 
-$ kubectl exec -n tenant-c2rec-acme postgres-shop-1 -c postgres -- psql -d shop -Atc 'SELECT * FROM orders ORDER BY id;'
+$ kubectl exec -n tenant-vellum-nordline postgres-shop-1 -c postgres -- psql -d shop -Atc 'SELECT * FROM orders ORDER BY id;'
 1|lamp
 2|desk
 3|chair`;
@@ -160,8 +160,8 @@ export const restoreDeleted: Lesson = {
   sections: [
     text(
       'hook',
-      'Администратор Nordline пишет в обращении, что сотрудник по ошибке удалил базу `shop` и магазин стоит. Копия `shop-1` у клиента есть, и от платформенной команды ждут, что база вернётся быстро и с теми же данными. В выводах ниже тенант «Веллума» называется `c2rec`, а тенант Nordline — `acme`, поэтому пространство имён клиента там называется `tenant-c2rec-acme`.',
-      'Nordline’s administrator writes a ticket: an employee deleted the database `shop` by mistake, and the shop is down. The customer has the backup `shop-1`, and the platform team is expected to bring the database back quickly and with the same data. In the outputs below Vellum’s tenant is called `c2rec` and Nordline’s `acme`, so the customer’s namespace there is called `tenant-c2rec-acme`.',
+      'Администратор Nordline пишет в обращении, что сотрудник по ошибке удалил базу `shop` и магазин стоит. Копия `shop-1` у клиента есть, и от платформенной команды ждут, что база вернётся быстро и с теми же данными. Пространство имён клиента в выводах ниже — `tenant-vellum-nordline`.',
+      'Nordline’s administrator writes a ticket: an employee deleted the database `shop` by mistake, and the shop is down. The customer has the backup `shop-1`, and the platform team is expected to bring the database back quickly and with the same data. The customer’s namespace in the outputs below is `tenant-vellum-nordline`.',
       'hook',
     ),
     text(
