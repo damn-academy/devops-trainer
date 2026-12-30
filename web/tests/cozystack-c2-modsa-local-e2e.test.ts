@@ -34,7 +34,12 @@ spec: {runStrategy: Always, instanceType: u1.small, instanceProfile: cirros, dis
 `;
     expect((await h.run('kubectl apply -f pinned.yaml')).out).toContain('vminstance.apps.cozystack.io/pinned created');
     const nodeOf = async () => (await h.run("kubectl get vmi -n tenant-root vm-instance-pinned -o jsonpath='{.status.phase} {.status.nodeName}'")).out.trim();
-    await h.until('pinned runs', async () => /^Running srv\d$/.test(await nodeOf()), 600_000);
+    try {
+      await h.until('pinned runs', async () => /^Running srv\d$/.test(await nodeOf()), 600_000);
+    } catch (e) {
+      for (const c of ['kubectl get vmdisk,vminstance,dv,pvc,vm,vmi -n tenant-root -o wide', 'kubectl get pods -n tenant-root -o wide', 'kubectl get pv -o wide', 'kubectl get events -n tenant-root --sort-by=.lastTimestamp', 'kubectl get hr -n tenant-root']) console.log(`$ ${c}\n${(await h.run(c)).out}`);
+      throw e;
+    }
     const node = (await nodeOf()).split(' ')[1];
     const vmi = (await h.run('kubectl get vmi -n tenant-root vm-instance-pinned -o wide')).out;
     console.log(vmi);
