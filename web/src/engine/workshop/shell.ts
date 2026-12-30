@@ -216,7 +216,7 @@ export function mountWorkshop<F extends GoalFacts>(root: HTMLElement, def: Works
             }
           }
           // The tick is hidden from screen readers, so the state is said in words (ДОС-2/1, C2).
-          const btn = h('button.cl-goal', { type: 'button', 'data-sk': `goal:${g.id}`, 'aria-expanded': String(hintOpen) }, h('span.cl-tick', { 'aria-hidden': 'true' }, done.has(g.id) ? '✓' : ''), h('span', {}, inlineCode(t(g.text))), h('span.sr-only', {}, `, ${t(done.has(g.id) ? UI.goalReached : UI.goalOpen)}`)) as HTMLButtonElement;
+          const btn = h('button.cl-goal', { type: 'button', 'data-sk': `goal:${g.id}`, 'aria-expanded': String(hintOpen) }, h('span.cl-tick', { 'aria-hidden': 'true' }, done.has(g.id) ? '✓' : ''), h('span', {}, inlineCode(t(g.text))), h('span.sr-only', {}, ` — ${t(done.has(g.id) ? UI.goalReached : UI.goalOpen)}`)) as HTMLButtonElement;
           btn.addEventListener('click', () => {
             hint.hidden = !hint.hidden;
             btn.setAttribute('aria-expanded', String(!hint.hidden));

@@ -438,7 +438,8 @@ export function stormStage(onComplete: () => void, ids: string[]): Stage<StormFa
       btn.addEventListener('click', () => { s.bg = on ? s.bg.filter((x) => x !== k) : [...s.bg, k]; persist(); draw(); });
       return h('tr', { 'data-bg': on ? '1' : undefined }, h('td.csim-num', {}, String(b.count)), h('td', {}, b.rule), h('td', {}, h('span', { class: sevClass(b.severity) }, b.severity)), h('td', {}, b.state), h('td', {}, btn));
     });
-    root.append(h('details.csim-box', { open: !MUST_BE_BACKGROUND.every((k) => s.bg.includes(k)) }, h('summary', {}, `${t(U.before)} (${BACKGROUND.reduce((n, b) => n + b.count, 0)})`), h('p.small.muted', {}, t(U.beforeNote)), h('table.csim-table', {}, h('tbody', {}, ...bgRows))));
+    // The list folds once the background is set aside, but not under the learner's focus (ДОС-1/1).
+    root.append(h('details.csim-box', { open: !!keep?.startsWith('bg-') || !MUST_BE_BACKGROUND.every((k) => s.bg.includes(k)) }, h('summary', {}, `${t(U.before)} (${BACKGROUND.reduce((n, b) => n + b.count, 0)})`), h('p.small.muted', {}, t(U.beforeNote)), h('table.csim-table', {}, h('tbody', {}, ...bgRows))));
 
     // New alerts.
     const viewBtn = (v: 'time' | 'rule', label: Bi) => {

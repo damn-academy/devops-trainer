@@ -3,7 +3,7 @@
 // buttons other modules put straight into <body> («Сообщить о проблеме»,
 // «Спросить наставника»), which the window covers but Tab still reached
 // (accessibility review C2, 30.12.2026, ДОС-1/3). Popovers the lab itself puts
-// into <body> (role="tooltip") stay reachable.
+// into <body> (role="tooltip") and live regions stay reachable.
 
 const MARK = 'data-modal-inert';
 
@@ -19,7 +19,8 @@ export function setModalInert(overlay: HTMLElement | null, on: boolean): void {
   }
   for (const el of [...document.body.children] as HTMLElement[]) {
     if (el === overlay || (overlay && el.contains(overlay))) continue;
-    if (el.matches('[role="tooltip"], script, style, template')) continue;
+    // Tooltips of the lab and live regions (a notice that the site was updated) stay as they are.
+    if (el.matches('[role="tooltip"], [role="status"], [role="alert"], [aria-live], script, style, template')) continue;
     if (el.inert) continue;
     el.inert = true;
     el.setAttribute(MARK, '');
