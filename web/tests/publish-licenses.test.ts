@@ -90,7 +90,7 @@ describe('licences of the published lab engine', () => {
     const notice = checkNotice(out, ['go.LICENSE', 'kubernetes.LICENSE']);
     expect(notice).toContain('https://github.com/kubernetes/kubernetes/tree/v1.37.2');
     expect(notice).toContain('tools/kube-wasm/patches/*.patch');
-    expect(notice).toContain(`the kuberoot RV64 worker medium ${sha256(image)}`);
+    expect(notice.replace(/\s+/g, " ")).toContain(`the kuberoot RV64 worker medium ${sha256(image)}`);
     const sums = fs.readFileSync(path.join(out, 'SHA256SUMS'), 'utf8');
     for (const f of ['NOTICE', 'LICENSES/go.LICENSE', 'LICENSES/kubernetes.LICENSE']) expect(sums).toContain(`  ${f}\n`);
   });
