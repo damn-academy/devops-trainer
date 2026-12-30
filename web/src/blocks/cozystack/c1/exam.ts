@@ -281,7 +281,7 @@ const EXAM_QUIZ: QuizItem[] = [
     ),
     options(
       [bi('Исправляет значения, о которых говорит проверка, и ждёт повторной установки', 'Fixes the values the check names and waits for the install to be retried'), bi('Helm-контроллер сам повторяет установку, когда значения приложения изменились, поэтому пересоздавать ничего не нужно.', 'The Helm controller retries the install by itself once the application’s values change, so nothing has to be recreated.')],
-      [bi('Удаляет HelmRelease, чтобы платформа создала его заново', 'Deletes the HelmRelease so that the platform creates it again'), bi('HelmRelease роли тенанта не видят, и удалять его нечем; причина при этом в значениях, а не в самом релизе.', 'The tenant roles cannot see the HelmRelease, so there is nothing to delete it with; and the cause is in the values, not in the release itself.')],
+      [bi('Удаляет HelmRelease и ждёт, пока платформа создаст его заново с теми же значениями', 'Deletes the HelmRelease and waits for the platform to create it again with the same values'), bi('HelmRelease роли тенанта не видят, и удалять его нечем; причина при этом в значениях, а не в самом релизе.', 'The tenant roles cannot see the HelmRelease, so there is nothing to delete it with; and the cause is in the values, not in the release itself.')],
       [bi('Просит родительский тенант увеличить квоту для Redis', 'Asks the parent tenant to raise the quota for Redis'), bi('Нехватку квоты показало бы событие FailedCreate с `exceeded quota`, а здесь отказала проверка чарта.', 'A quota that is too small would show as a FailedCreate event with `exceeded quota`, while here a chart check rejected.')],
     ),
     ['cozy.app-conditions', 'cozy.not-ready-causes'],
@@ -320,7 +320,7 @@ const EXAM_QUIZ: QuizItem[] = [
     ),
     options(
       [bi('В событиях: FailedCreate с `exceeded quota` у подов или у задания проверки', 'In the events: FailedCreate with `exceeded quota` on the pods or the preflight Job'), bi('Заказ принимается, а отказ приходит от квоты, когда контроллер пытается создать под или задание проверки перед обновлением.', 'The order is accepted, and the rejection comes from the quota when a controller tries to create a pod or the preflight Job before the upgrade.')],
-      [bi('API сразу откажет при отправке заказа с ошибкой квоты', 'The API rejects right away when the order is sent, with a quota error'), bi('Квота считает поды и тома, а не заказ приложения, поэтому сам заказ проходит.', 'The quota counts pods and volumes, not the application order, so the order itself goes through.')],
+      [bi('API-сервер сразу откажет при отправке заказа и напишет в ответе об ошибке квоты', 'The API server rejects the order right away when it is sent and names the quota error in its reply'), bi('Квота считает поды и тома, а не заказ приложения, поэтому сам заказ проходит.', 'The quota counts pods and volumes, not the application order, so the order itself goes through.')],
       [bi('Нигде: платформа сама вернёт прежний пресет', 'Nowhere: the platform switches back to the old preset by itself'), bi('Платформа значения заказа не откатывает; отказ виден в событиях, пока команда не освободит место.', 'The platform does not roll back the order’s values; the rejection shows in the events until the team frees room.')],
     ),
     ['cozy.resources-preset', 'cozy.tenant-quota'],
@@ -347,7 +347,7 @@ const EXAM_QUIZ: QuizItem[] = [
     options(
       [bi('Файлы `.svc` ведут к внутреннему адресу Service в кластере платформы', 'The `.svc` files point to the internal address of a Service in the platform cluster'), bi('Файлы `.svc` нужны программам, которые работают в самом кластере платформы; с ноутбука подключаются по файлу `.conf`, который ведёт к внешнему адресу.', 'The `.svc` files are meant for programs that run in the platform cluster itself; from a laptop you connect with a `.conf` file, which points to the external address.')],
       [bi('Файл `.svc` действует только час после создания кластера', 'The `.svc` file is valid only for an hour after the cluster is created'), bi('Срок у файлов секрета не ограничен часом; дело в адресе, к которому ведёт файл.', 'The files of the secret are not limited to an hour; the cause is the address the file points to.')],
-      [bi('Файлы `.svc` может использовать только суперадминистратор тенанта', 'Only the tenant’s super-admin may use the `.svc` files'), bi('Все файлы секрета дают одни и те же права, а различаются адресом API-сервера.', 'All files of the secret grant the same permissions and differ in the API server address.')],
+      [bi('Файлы `.svc` может использовать только суперадминистратор тенанта, а не обычный администратор', 'Only the tenant’s super-admin may use the `.svc` files, not an ordinary administrator'), bi('Все файлы секрета дают одни и те же права, а различаются адресом API-сервера.', 'All files of the secret grant the same permissions and differ in the API server address.')],
     ),
     ['cozy.cluster-kubeconfig'],
   ),
@@ -360,7 +360,7 @@ const EXAM_QUIZ: QuizItem[] = [
     options(
       [bi('Kustomization не станет Ready: роль `admin` не разрешает создавать тенанты', 'The Kustomization does not become Ready: the `admin` role does not allow creating tenants'), bi('Flux заказывает от имени своей учётной записи, а дочерние тенанты создаёт только уровень `super-admin`.', 'Flux orders on behalf of its account, and only the `super-admin` access level creates child tenants.')],
       [bi('Flux создаст тенант, потому что применяет всё, что лежит в Git', 'Flux creates the tenant, because it applies everything in Git'), bi('Flux ограничен правами учётной записи из kubeconfig, а у роли `admin` прав на тенанты нет.', 'Flux is limited by the permissions of the account in the kubeconfig, and the `admin` role has no permissions on tenants.')],
-      [bi('Flux пропустит манифест, а остальные объекты папки применит без ошибок', 'Flux skips the manifest and applies the rest of the directory without errors'), bi('Отказ API делает всю сверку неуспешной, и Kustomization показывает его в своём состоянии.', 'The API’s rejection makes the whole reconciliation fail, and the Kustomization shows it in its state.')],
+      [bi('Flux пропустит манифест тенанта, применит остальные объекты папки без ошибок, и Kustomization станет Ready', 'Flux skips the tenant manifest, applies the rest of the directory without errors, and the Kustomization becomes Ready'), bi('Отказ API делает всю сверку неуспешной, и Kustomization показывает его в своём состоянии.', 'The API’s rejection makes the whole reconciliation fail, and the Kustomization shows it in its state.')],
     ),
     ['cozy.platform-from-git', 'cozy.access-level'],
   ),
@@ -373,7 +373,7 @@ const EXAM_QUIZ: QuizItem[] = [
     options(
       [bi('Выдают через Credentials API и кладут в Secret кластера, не записывая в Git', 'Mint it through the Credentials API and put it into a Secret of the cluster, never into Git'), bi('Пароль в Git увидит каждый, кто читает репозиторий, и он останется в его истории даже после отзыва.', 'A password in Git is visible to everyone who reads the repository, and it stays in its history even after it is revoked.')],
       [bi('Записывают в манифест Deployment в Git переменной окружения', 'Write it into the Deployment manifest in Git as an environment variable'), bi('Так пароль окажется в репозитории открытым текстом и в его истории.', 'That puts the password into the repository in plain text and into its history.')],
-      [bi('Кладут в Git в Secret с base64, потому что base64 уже шифрует', 'Put it into Git in a Secret with base64, because base64 already encrypts'), bi('base64 — кодировка, а не шифрование: строку раскодирует кто угодно.', 'base64 is an encoding, not encryption: anyone can decode the string.')],
+      [bi('Кладут в Git в объекте Secret со значением в base64, потому что base64 уже шифрует пароль', 'Put it into Git in a Secret object with the value in base64, because base64 already encrypts the password'), bi('base64 — кодировка, а не шифрование: строку раскодирует кто угодно.', 'base64 is an encoding, not encryption: anyone can decode the string.')],
     ),
     ['cozy.gitops', 'cozy.credential'],
   ),
@@ -398,7 +398,7 @@ const EXAM_QUIZ: QuizItem[] = [
     ),
     options(
       [bi('Нет, cloud-init применит описание при следующей загрузке', 'No, cloud-init applies the description at the next boot'), bi('Новый `cloudInitSeed` записан в объект машины, но гостевая система читает его только при загрузке.', 'The new `cloudInitSeed` is written into the machine object, but the guest reads it only at boot.')],
-      [bi('Да, cloud-init сразу применит изменённое описание', 'Yes, cloud-init applies the changed description at once'), bi('cloud-init работает при загрузке гостевой системы, а не следит за изменениями заказа.', 'cloud-init runs at the guest’s boot and does not watch the order for changes.')],
+      [bi('Да, cloud-init сразу применит изменённое описание к работающей машине', 'Yes, cloud-init applies the changed description to the running machine at once'), bi('cloud-init работает при загрузке гостевой системы, а не следит за изменениями заказа.', 'cloud-init runs at the guest’s boot and does not watch the order for changes.')],
       [bi('Нет, и после перезапуска тоже не появится', 'No, and it does not appear after a restart either'), bi('После перезапуска с новым `cloudInitSeed` cloud-init считает запуск первым и применит описание.', 'After a restart with a new `cloudInitSeed`, cloud-init treats the boot as the first one and applies the description.')],
     ),
     ['cozy.cloud-init', 'cozy.restart-required'],
@@ -411,7 +411,7 @@ const EXAM_QUIZ: QuizItem[] = [
     ),
     options(
       [bi('Полем `external: true`: Redis получит свой адрес из пула', 'With `external: true`: Redis gets an address of its own from the pool'), bi('Протокол Redis — не HTTP, поэтому ingress ему не подходит, а внешний адрес из пула даёт Service типа LoadBalancer.', 'The Redis protocol is not HTTP, so ingress does not suit it, and a LoadBalancer Service gives it an external address from the pool.')],
-      [bi('Через ingress тенанта по имени в домене тенанта', 'Through the tenant ingress by a name in the tenant domain'), bi('Ingress разбирает HTTP и HTTPS, а соединения Redis через него не пройдут.', 'Ingress handles HTTP and HTTPS, and Redis connections do not get through it.')],
+      [bi('Через ingress тенанта, по отдельному имени в домене тенанта', 'Through the tenant’s ingress, by a separate name of its own in the tenant domain'), bi('Ingress разбирает HTTP и HTTPS, а соединения Redis через него не пройдут.', 'Ingress handles HTTP and HTTPS, and Redis connections do not get through it.')],
       [bi('Через список `addons.ingressNginx.hosts` кластера `shop`', 'Through the list `addons.ingressNginx.hosts` of the `shop` cluster'), bi('Этот список открывает имена для ingress-nginx кластера тенанта, а Redis работает в тенанте, а не в этом кластере.', 'That list opens names for the ingress-nginx of the tenant cluster, while Redis runs in the tenant, not in that cluster.')],
     ),
     ['cozy.external-service'],
@@ -425,7 +425,7 @@ const EXAM_QUIZ: QuizItem[] = [
     options(
       [bi('От подмены сервера на пути, потому что сертификат не проверяется', 'Against a server swapped on the way, because the certificate is not checked'), bi('`require` только шифрует канал; проверку сертификата по центру тенанта даёт `verify-full`.', '`require` only encrypts the channel; checking the certificate against the tenant’s authority takes `verify-full`.')],
       [bi('От перехвата пароля, который идёт открытым текстом', 'Against intercepting the password, which travels in plain text'), bi('С `require` соединение зашифровано, и пароль открытым текстом не идёт.', 'With `require` the connection is encrypted, and the password does not travel in plain text.')],
-      [bi('От отказа сервера, который пускает только соединения с TLS', 'Against a rejection from a server that admits only TLS connections'), bi('С `require` клиент сам просит TLS, поэтому такой сервер его пустит.', 'With `require` the client asks for TLS itself, so such a server lets it in.')],
+      [bi('От отказа сервера, который пускает только соединения с TLS и закрывает остальные', 'Against a rejection from a server that admits only TLS connections and closes the rest'), bi('С `require` клиент сам просит TLS, поэтому такой сервер его пустит.', 'With `require` the client asks for TLS itself, so such a server lets it in.')],
     ),
     ['cozy.external-service'],
   ),
@@ -437,7 +437,7 @@ const EXAM_QUIZ: QuizItem[] = [
     ),
     options(
       [bi('Каждый день в 03:00 по часам контроллера, то есть в UTC', 'Every day at 03:00 by the controller’s clock, that is, in UTC'), bi('Расписание считается по часам контроллера, а контейнеры платформы работают в UTC.', 'The schedule follows the controller’s clock, and the platform containers run in UTC.')],
-      [bi('Каждый день в 03:00 по времени ноутбука администратора', 'Every day at 03:00 by the administrator’s laptop time'), bi('Ноутбук только отправил заказ; расписание выполняет контроллер в кластере платформы.', 'The laptop only sent the order; the controller in the platform cluster runs the schedule.')],
+      [bi('Каждый день в 03:00 по времени на ноутбуке администратора тенанта', 'Every day at 03:00 by the time on the tenant administrator’s laptop'), bi('Ноутбук только отправил заказ; расписание выполняет контроллер в кластере платформы.', 'The laptop only sent the order; the controller in the platform cluster runs the schedule.')],
       [bi('Каждые три часа, начиная с полуночи', 'Every three hours, starting at midnight'), bi('Каждые три часа записали бы как `0 */3 * * *`; здесь второе поле — час, равный трём.', 'Every three hours would be written `0 */3 * * *`; here the second field is the hour, equal to three.')],
     ),
     ['cozy.backup-plan'],
