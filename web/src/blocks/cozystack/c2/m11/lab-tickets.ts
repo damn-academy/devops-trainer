@@ -33,13 +33,13 @@ export const labTickets: Lesson = {
     text(
       'why',
       'На дежурстве обращения не приходят по темам модулей и не подписаны причиной. Клиент пишет, что у него не работает, и между этой фразой и исправлением лежит только ваш метод. Лабораторная проверяет его на десяти обращениях, взятых из записей настоящей платформы.',
-      'On duty, tickets do not arrive by module topic and are not labelled with their cause. A customer writes what is not working, and only your method stands between that sentence and the fix. The lab tests it on ten tickets taken from recordings of a real platform.',
+      'On duty, tickets do not arrive by module topic and are not labeled with their cause. A customer writes what is not working, and only your method stands between that sentence and the fix. The lab tests it on ten tickets taken from recordings of a real platform.',
       'hook',
     ),
     text(
       'what',
       'На платформе работает дерево «Веллума» с клиентом Nordline и командами компании. Обращения появляются в очереди обращений по одному, и следующее приходит, когда закрыто предыдущее. Для каждого найдите причину по методу разбора, приведите платформу в нужное состояние и не делайте того, на что у вас нет согласия клиента; квоту увеличивают только решением владельца пула. Цель обращения засчитывается, когда платформа пришла в нужное состояние, а набранные команды показывают, что вы прочитали причину. Последним в очереди придёт сообщение мониторинга, и его правильное решение — не починка, а передача администратору платформы с записью того, что вы проверили.',
-      'The platform runs the Vellum tree with the customer Nordline and the company’s teams. Tickets appear one at a time in the ticket queue, and the next one comes when the previous one is closed. For each, find the cause by the analysis method, bring the platform to the right state and do nothing you lack the customer’s consent for; a quota is raised only by the decision of the pool’s owner. A ticket’s goal counts when the platform has reached the right state and the commands you typed show that you read the cause. The last item in the queue is a monitoring message, and the right answer to it is not a repair but an escalation to the administrator with a record of what you checked.',
+      'The platform runs the Vellum tree with the customer Nordline and the company’s teams. Tickets appear one at a time in the ticket queue, and the next one comes when the previous one is closed. For each, find the cause by the analysis method, bring the platform to the right state and do nothing you lack the customer’s consent for; a quota is raised only by the decision of the pool’s owner. A ticket’s goal counts when the platform has reached the right state and the commands you typed show that you read the cause. The last item in the queue is a monitoring message, and the right answer to it is not a repair but a hand-over to the platform administrator with a record of what you checked.',
     ),
     lab('c2.tickets'),
     ...after(
@@ -52,7 +52,7 @@ export const labTickets: Lesson = {
       text(
         'saw-next',
         'Оповещение о сети OVN засчитывалось только передачей администратору платформы. Попытка починить базы OVN силами оператора платформы не закрывала его, потому что пакет Kube-OVN сопровождает администратор платформы, а от оператора платформы ему нужна запись проверенного, где назван узел за адресом из оповещения.',
-        'The OVN network alert counted only as an escalation. An attempt to repair the OVN databases as the operator did not close it, because the platform administrator runs the Kube-OVN package and needs from the operator a record of what was checked, naming the node behind the address in the alert.',
+        'The OVN network alert counted only as a hand-over to the platform administrator. An attempt to repair the OVN databases as the platform operator did not close it, because the platform administrator runs the Kube-OVN package and needs a record from the platform operator of what was checked, naming the node behind the address in the alert.',
         'review',
       ),
     ),

@@ -168,7 +168,7 @@ const NOTE = noteField(NOTE_KEY, bi('Запись для следующей см
 
 const wrongChild = (f: CozyStepFacts) => {
   const flat = ['warehouse', 'routing'].find((n) => tenantOf(f.c, `${VELLUM}-${n}`));
-  return flat ? bi(`Тенант \`${flat}\` создан в \`${VELLUM}\` и стал дочерним тенантом \`vellum\`, а не \`logistics\`: родителя задаёт пространство имён заказа.`, `The tenant \`${flat}\` was created in \`${VELLUM}\` and became a child of \`vellum\` rather than of \`logistics\`: the namespace of the order sets the parent.`) : undefined;
+  return flat ? bi(`Тенант \`${flat}\` создан в \`${VELLUM}\` и стал дочерним тенантом \`vellum\`, а не \`logistics\`: родителя задаёт пространство имён заказа.`, `The tenant \`${flat}\` was created in \`${VELLUM}\` and became a child tenant of \`vellum\` rather than of \`logistics\`: the namespace of the order sets the parent.`) : undefined;
 };
 
 export const capstoneLab: CozyLab = {
@@ -215,7 +215,7 @@ export const capstoneLab: CozyLab = {
       body: [
         bi(
           'Внутри «Логистики» работают две команды. Складу нужен свой тенант `warehouse` на 4\u00a0процессора, 8\u00a0ГиБ памяти и 40\u00a0ГиБ хранилища. Подрядчику, который пишет для подразделения расчёт маршрутов, нужен тенант `routing` на 2\u00a0процессора, 4\u00a0ГиБ памяти, 20\u00a0ГиБ хранилища и не больше 10\u00a0подов. Оба тенанта будут дочерними тенантами `logistics`, и их квоты берутся из пула подразделения.',
-          'Two teams work inside Logistics. The warehouse needs a tenant of its own, `warehouse`, with 4 CPUs, 8\u00a0GiB of memory and 40\u00a0GiB of storage. The contractor who writes route planning for the department needs the tenant `routing` with 2 CPUs, 4\u00a0GiB of memory, 20\u00a0GiB of storage and no more than 10 pods. Both tenants are children of `logistics`, and their quotas come out of the department’s pool.',
+          'Two teams work inside Logistics. The warehouse needs a tenant of its own, `warehouse`, with 4 CPUs, 8\u00a0GiB of memory and 40\u00a0GiB of storage. The contractor who writes route planning for the department needs the tenant `routing` with 2 CPUs, 4\u00a0GiB of memory, 20\u00a0GiB of storage and no more than 10 pods. Both tenants are child tenants of `logistics`, and their quotas come out of the department’s pool.',
         ),
       ],
       goals: [{
@@ -331,7 +331,7 @@ export const capstoneLab: CozyLab = {
       body: [
         bi(
           'Администратор платформы закрывает `srv2` на замену диска и сам переносит с него поды платформы и баз данных по своему плану. На узле работает машина `scanner` подразделения, и её работа не должна прерываться. Закройте узел для новых подов и перенесите с него машину, а когда администратор платформы сообщит, что закончил, верните узел в работу.',
-          'The platform administrator is closing `srv2` to replace a disk and moves the platform’s and the databases’ pods off it himself, by his own plan. The department’s machine `scanner` runs on the node, and its work must not be interrupted. Close the node to new pods and move the machine off it, and when the administrator reports that he is done, put the node back into service.',
+          'The platform administrator is taking `srv2` out of service to replace a disk and moves the platform and database pods off it according to their own plan. The department’s machine `scanner` runs on the node, and its work must not be interrupted. Cordon the node and move the machine off it, and when the platform administrator reports that the work is done, put the node back into service.',
         ),
       ],
       goals: [
@@ -344,7 +344,7 @@ export const capstoneLab: CozyLab = {
         {
           id: 'back',
           text: bi('Узел `srv2` снова принимает поды', 'The node `srv2` takes pods again'),
-          hint: bi('Узел, с которого всё вытеснили, остаётся закрытым для новых подов, пока его не откроют.', 'A node everything was evicted from stays closed to new pods until it is opened again.'),
+          hint: bi('Узел, с которого всё вытеснили, остаётся закрытым для новых подов, пока его не откроют.', 'A node everything was evicted from stays cordoned until it is uncordoned.'),
           check: (f) => f.done.has('moved') && f.c.nodes.find((n) => n.name === DRAIN_NODE)?.unschedulable === false,
         },
       ],

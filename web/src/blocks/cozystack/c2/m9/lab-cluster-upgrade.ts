@@ -20,7 +20,7 @@ export const labClusterUpgrade: Lesson = {
   title: bi('Лабораторная работа «Обновить кластер клиента»', 'Lab: upgrade a customer’s cluster'),
   summary: bi(
     'Вы переводите кластер Nordline и его группу узлов с `v1.34` на `v1.35` в правильном порядке и по истории машин проверяете, что новый узел вошёл в кластер раньше, чем ушёл старый.',
-    'You move Nordline’s cluster and its node pool from `v1.34` to `v1.35` in the right order and check by the machine history that the new node joined the cluster before the old one left.',
+    'You move Nordline’s cluster and its node group from `v1.34` to `v1.35` in the right order and check by the machine history that the new node joined the cluster before the old one left.',
   ),
   introduces: [],
   uses: ['cozy.minor-version', 'cozy.pool-version-check', 'cozy.surge-rollout', 'cozy.kubernetes-nodes', 'cozy.kamaji'],
@@ -38,20 +38,20 @@ export const labClusterUpgrade: Lesson = {
     text(
       'what',
       'У Nordline кластер `front` и группа узлов `front-workers` с одним узлом работают на `v1.34`, и клиент просит перейти на `v1.35`. Обновите control plane и дождитесь, пока приложение кластера снова станет готово, а KamajiControlPlane покажет `v1.35.6`. Затем обновите группу и проверьте по объектам Machine, что новый узел стал готов раньше, чем старый ушёл, и что все узлы кластера работают на `v1.35.6`.',
-      'Nordline’s cluster `front` and its node pool `front-workers` with one node run `v1.34`, and the customer asks to move to `v1.35`. Upgrade the control plane and wait until the cluster application is ready again and the KamajiControlPlane shows `v1.35.6`. Then upgrade the pool and check by the Machine objects that the new node became ready before the old one left, and that every node of the cluster runs `v1.35.6`.',
+      'Nordline’s cluster `front` and its node group `front-workers` with one node run `v1.34`, and the customer asks to move to `v1.35`. Upgrade the control plane and wait until the cluster application is ready again and the KamajiControlPlane shows `v1.35.6`. Then upgrade the node group and check by the Machine objects that the new node became ready before the old one left, and that every node of the cluster runs `v1.35.6`.',
     ),
     lab('c2.cluster-upgrade'),
     ...after(
       text(
         'saw',
         'Если вы начали с группы, HelmRelease `kubernetes-nodes-front-workers` стал `Ready=False` с сообщением «pool version "v1.35" is ahead of parent cluster», а MachineDeployment остался на `v1.34.9`. Если вы записали в `version` полную версию `v1.35.6`, API-сервер принял заказ, но HelmRelease кластера не прошёл проверку по схеме чарта и показал перечень разрешённых значений, и control plane не изменился, пока вы не вернули минорную версию.',
-        'If you started with the pool, the HelmRelease `kubernetes-nodes-front-workers` went `Ready=False` with the message “pool version "v1.35" is ahead of parent cluster”, and the MachineDeployment stayed on `v1.34.9`. If you wrote the full version `v1.35.6` into `version`, the API server accepted the order, but the cluster’s HelmRelease failed on the chart schema with the list of allowed values, and the control plane did not change until you returned the minor version.',
+        'If you started with the node group, the HelmRelease `kubernetes-nodes-front-workers` went `Ready=False` with the message “pool version "v1.35" is ahead of parent cluster”, and the MachineDeployment stayed on `v1.34.9`. If you wrote the full version `v1.35.6` into `version`, the API server accepted the order, but the cluster’s HelmRelease failed on the chart schema with the list of allowed values, and the control plane did not change until you returned the minor version.',
         'review',
       ),
       text(
         'saw-next',
         'При правильном порядке control plane обновился за полминуты, а группа заменила узел с запасом: новая машина появилась сразу, старый узел закрылся для подов только после того, как новый стал Ready, и кластер ни в какой момент не остался без готового рабочего узла. В кластере клиента с PodDisruptionBudget, который не разрешает вытеснить ни одного пода, старый узел задержался бы: Cluster API освобождает его перед удалением и ждёт без ограничения времени, поэтому до обновления бюджеты клиента проверяют командой `kubectl get pdb -A`.',
-        'In the right order the control plane upgraded in half a minute, and the pool replaced its node with a surge: the new machine appeared at once, the old node closed to pods only after the new one became Ready, and the cluster was never left without a ready worker. In a customer cluster with a PodDisruptionBudget that allows no disruption the old node would have lingered: Cluster API drains it before the deletion and waits without a time limit, so the customer’s budgets are checked with `kubectl get pdb -A` before an upgrade.',
+        'In the right order the control plane upgraded in half a minute, and the node group replaced its node with a surge: the new machine appeared at once, the old node was cordoned only after the new one became Ready, and the cluster was never left without a ready worker. In a customer cluster with a PodDisruptionBudget that allows no disruption the old node would have lingered: Cluster API drains it before the deletion and waits without a time limit, so the customer’s budgets are checked with `kubectl get pdb -A` before an upgrade.',
         'review',
       ),
     ),

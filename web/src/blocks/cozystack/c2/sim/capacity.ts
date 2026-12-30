@@ -252,7 +252,7 @@ const choiceWhy = (s: CapState): Bi | undefined => {
   if (short) {
     const names = short.stuck.map((p) => `${p.name} (${p.memory}\u00a0ГиБ)`).join(', ');
     const namesEn = short.stuck.map((p) => `${p.name} (${p.memory} GiB)`).join(', ');
-    return bi(`По сумме памяти места хватает с запасом ${a.n1 - a.used - a.quota}\u00a0ГиБ, но при освобождении узла ${short.node} поды ${names} не находят себе узла: свободная память разбита по узлам кусками меньше этих подов. Включите «Машины «Альтаира» на узлах», освободите ${short.node} и посмотрите сами, затем выберите решение с бо́льшим запасом.`, `By the sum of memory there is room with ${a.n1 - a.used - a.quota} GiB to spare, but when ${short.node} is freed, ${namesEn} find no node: the free memory is split over the nodes in pieces smaller than these pods. Turn on «Altair’s machines on the nodes», free ${short.node} and see for yourself, then take a decision with more room.`);
+    return bi(`По сумме памяти места хватает с запасом ${a.n1 - a.used - a.quota}\u00a0ГиБ, но при освобождении узла ${short.node} поды ${names} не находят себе узла: свободная память разбита по узлам кусками меньше этих подов. Включите «Машины «Альтаира» на узлах», освободите ${short.node} и посмотрите сами, затем выберите решение с бо́льшим запасом.`, `By the sum of memory there is room with ${a.n1 - a.used - a.quota} GiB to spare, but when ${short.node} is freed, ${namesEn} find no node: the free memory is split over the nodes in pieces smaller than these pods. Turn on “Altair’s machines on the nodes”, free ${short.node} and see for yourself, then pick a decision with more headroom.`);
   }
   return undefined;
 };
@@ -283,14 +283,14 @@ export const CAPACITY_PARTS: WorkshopPart<CapFacts>[] = [
       {
         id: 'free',
         text: bi('Свободная память посчитана сейчас и с освобождённым узлом', 'Free memory is worked out now and with one node freed'),
-        hint: bi('Сложите запросы памяти всех подов из таблицы узлов и вычтите из памяти шести узлов. Если один узел освобождают, его поды переезжают на остальные пять, поэтому из ёмкости уходит целый узел. Поды DaemonSet уходят вместе с узлом, но их немного, поэтому для расчёта с запасом занятую память считают прежней.', 'Add up the memory requests of all pods from the nodes table and subtract them from the memory of six nodes. When one node is freed, its pods move to the other five, so a whole node leaves the capacity. DaemonSet pods leave with the node, but they are few, and a count with room to spare keeps the used memory as it was.'),
+        hint: bi('Сложите запросы памяти всех подов из таблицы узлов и вычтите из памяти шести узлов. Если один узел освобождают, его поды переезжают на остальные пять, поэтому из ёмкости уходит целый узел. Поды DaemonSet уходят вместе с узлом, но их немного, поэтому для расчёта с запасом занятую память считают прежней.', 'Add up the memory requests of all pods from the nodes table and subtract them from the memory of six nodes. When one node is freed, its pods move to the other five, so a whole node leaves the capacity. DaemonSet pods leave with the node, but they are few, so a conservative estimate keeps the used memory unchanged.'),
         check: (f) => freeRight(f.s),
         why: (f) => (near(f.s.freeN1, FREE_NOW) ? bi('Во втором поле стоит свободная память при всех шести узлах. При освобождённом узле из ёмкости уходит 120\u00a0ГиБ, а поды остаются.', 'The second field holds the free memory with all six nodes. With one node freed, 120 GiB leave the capacity while the pods stay.') : f.s.freeNow.trim() && !near(f.s.freeNow, FREE_NOW) ? bi('Свободная память сейчас посчитана неверно: проверьте сумму запросов по узлам.', 'The free memory now is wrong: check the sum of requests over the nodes.') : undefined),
       },
       {
         id: 'verdict',
         text: bi('Решено, хватает ли места по процессору и по памяти', 'It is decided whether there is room by CPU and by memory'),
-        hint: bi('Сравните запрос процессора клиента со свободными запросами процессора, а его 200\u00a0ГиБ — со свободной памятью при освобождённом узле.', 'Compare the customer’s CPU request with the free CPU requests, and its 200 GiB with the free memory with one node freed.'),
+        hint: bi('Сравните запрос процессора клиента со свободными запросами процессора, а его 200\u00a0ГиБ — со свободной памятью при освобождённом узле.', 'Compare the customer’s CPU request with the free CPU requests, and its 200 GiB with the memory left free when one node is drained.'),
         check: (f) => verdictRight(f.s),
         why: (f) => (f.s.verdictMemory === 'yes' ? bi(`Квота клиента в 200\u00a0ГиБ больше ${FREE_N1}\u00a0ГиБ, которые остаются при освобождённом узле: после такого заказа узел для обслуживания освободить не получится.`, `The customer’s quota of 200 GiB is more than the ${FREE_N1} GiB left with one node freed: after such an order no node could be freed for maintenance.`) : f.s.verdictCpu === 'no' ? bi('Запросы процессора заняты меньше чем на одну шестую, а клиент добавит к ним 4\u00a0процессора.', 'Less than one sixth of the CPU requests is taken, and the customer adds 4 CPUs to them.') : undefined),
       },
@@ -303,7 +303,7 @@ export const CAPACITY_PARTS: WorkshopPart<CapFacts>[] = [
     body: [
       bi(
         'Десять машин `u1.xlarge` по 4\u00a0процессора и 16\u00a0ГиБ займут ровно 40\u00a0процессоров лимитов. Когда платформенная команда освобождает узел, машина клиента переезжает живой миграцией, а на время переезда в тенанте работают два её пода, и второй просит столько же, сколько первый.',
-        'Ten `u1.xlarge` machines of 4 CPUs and 16 GiB take exactly 40 CPUs of limits. When the platform team frees a node, a customer’s machine moves by live migration, and for the time of the move two of its pods run in the tenant, the second asking as much as the first.',
+        'Ten `u1.xlarge` machines of 4 CPUs and 16 GiB take exactly 40 CPUs of limits. When the platform team frees a node, a customer’s machine moves by live migration, and for the duration of the move two of its pods run in the tenant, the second asking as much as the first.',
       ),
       bi('Предложите квоту, с которой десять машин клиента работают и при этом переезжают при обслуживании узла.', 'Propose a quota with which the customer’s ten machines run and still move during node maintenance.'),
     ],
@@ -311,7 +311,7 @@ export const CAPACITY_PARTS: WorkshopPart<CapFacts>[] = [
       {
         id: 'headroom',
         text: bi('Квота клиента оставляет место для пода назначения миграции', 'The customer’s quota leaves room for a migration target pod'),
-        hint: bi('К плану клиента прибавьте одну самую большую машину: её процессоры к лимиту процессора и её память к памяти.', 'Add one largest machine to the customer’s plan: its CPUs to the CPU limit and its memory to the memory.'),
+        hint: bi('К плану клиента прибавьте одну самую большую машину: её процессоры к лимиту процессора и её память к памяти.', 'Add one more of the largest machine to the customer’s plan: its CPUs to the CPU limit and its memory to the memory.'),
         check: (f) => headroomRight(f.s),
         why: (f) => {
           const c = num(f.s.quotaCpu);
@@ -330,13 +330,13 @@ export const CAPACITY_PARTS: WorkshopPart<CapFacts>[] = [
     body: [
       bi(
         'Выберите решение и задайте его в модели: уменьшить квоту тенанта клиента, добавить узлы или перевести один из тенантов на другую площадку «Веллума». Когда вы уменьшаете квоту, модель пересчитывает ёмкость и показывает, сколько машин клиента в неё поместится вместе с местом под миграцию одной из них. Флажок «Машины «Альтаира» на узлах» ставит машины клиента на узлы, а переключатель «Освободить узел» показывает, куда переедут поды выбранного узла и каким не хватит места.',
-        'Pick a decision and set it in the model: reduce the quota of the customer’s tenant, add nodes or move one of the tenants to another Vellum site. When you reduce the quota, the model recounts the capacity and shows how many of the customer’s machines it holds together with room for the migration of one of them. The «Altair’s machines on the nodes» box puts the customer’s machines on the nodes, and the «Free a node» switch shows where the pods of the chosen node would go and which of them find no room.',
+        'Pick a decision and set it in the model: reduce the quota of the customer’s tenant, add nodes or move one of the tenants to another Vellum site. When you reduce the quota, the model recounts the capacity and shows how many of the customer’s machines it holds together with room for the migration of one of them. The “Altair’s machines on the nodes” box puts the customer’s machines on the nodes, and the “Free a node” switch shows where the pods of the chosen node would go and which of them find no room.',
       ),
     ],
     goals: [
       {
         id: 'decision',
-        text: bi('Выбрано решение, при котором квота клиента помещается с запасом на освобождение узла', 'A decision is chosen with which the customer’s quota fits with room to free a node'),
+        text: bi('Выбрано решение, при котором квота клиента помещается с запасом на освобождение узла', 'A decision is chosen with which the customer’s quota fits with N-1 headroom'),
         hint: bi('Сравните сумму занятой памяти и квоты клиента с памятью всех узлов, кроме одного. Новый узел добавляет 120\u00a0ГиБ, а переезд тенанта освобождает его запросы. Чтобы увидеть решение на узлах, поставьте машины «Альтаира» на узлы и освободите любой узел.', 'Compare the sum of the used memory and the customer’s quota with the memory of every node but one. A new node adds 120 GiB, and moving a tenant frees its requests. To see the decision on the nodes, put Altair’s machines on the nodes and free any node.'),
         check: (f) => decisionRight(f.s),
         why: (f) => choiceWhy(f.s),
@@ -353,7 +353,7 @@ const U = {
   cpuLim: bi('лимиты процессора', 'CPU limits'),
   tenants: bi('Тенанты', 'Tenants'),
   tenantCols: [bi('Тенант', 'Tenant'), bi('Подов', 'Pods'), bi('Запросы памяти, ГиБ', 'Memory requests, GiB'), bi('Лимиты процессора', 'CPU limits'), bi('Запросы процессора', 'CPU requests')],
-  request: bi('Заявка клиента «Альтаир»', 'The request of customer Altair'),
+  request: bi('Заявка клиента «Альтаир»', 'Altair’s order'),
   requestText: bi('Тенант `tenant-vellum-altair` с квотой 40\u00a0процессоров и 200\u00a0ГиБ памяти под десять машин `u1.xlarge` (4\u00a0процессора и 16\u00a0ГиБ каждая).', 'A tenant `tenant-vellum-altair` with a quota of 40 CPUs and 200 GiB of memory for ten `u1.xlarge` machines (4 CPUs and 16 GiB each).'),
   calc: bi('Ваш расчёт', 'Your numbers'),
   cpuRequest: bi('Запрос процессора по квоте клиента, процессоров', 'CPU request of the customer’s quota, CPUs'),
@@ -370,7 +370,7 @@ const U = {
   smaller: bi('Уменьшить квоту тенанта клиента', 'Reduce the quota of the customer’s tenant'),
   smallCpu: bi('новый лимит процессора', 'new CPU limit'),
   smallMemory: bi('новая квота памяти, ГиБ', 'new memory quota, GiB'),
-  smallEffect: bi('С квотой {c}\u00a0процессоров и {m}\u00a0ГиБ в тенанте `tenant-vellum-altair` работают {n} из {r}\u00a0машин `u1.xlarge` из заявки, и остаётся место для пода назначения миграции одной из них.', 'With a quota of {c} CPUs and {m} GiB the tenant `tenant-vellum-altair` runs {n} of the {r} `u1.xlarge` machines of the request and keeps room for the migration target pod of one of them.'),
+  smallEffect: bi('С квотой {c}\u00a0процессоров и {m}\u00a0ГиБ в тенанте `tenant-vellum-altair` работают {n} из {r}\u00a0машин `u1.xlarge` из заявки, и остаётся место для пода назначения миграции одной из них.', 'With a quota of {c} CPUs and {m} GiB the tenant `tenant-vellum-altair` runs {n} of the {r} `u1.xlarge` machines in the order and keeps room for the migration target pod of one of them.'),
   quotaRow: bi('tenant-vellum-altair (квота)', 'tenant-vellum-altair (quota)'),
   addNodes: bi('Добавить узлы', 'Add nodes'),
   move: bi('Перевести тенант на другую площадку', 'Move a tenant to another site'),
@@ -381,7 +381,7 @@ const U = {
   stuck: bi('не помещаются', 'do not fit'),
   movesTo: bi('переедет на', 'moves to'),
   altair: bi('Машины «Альтаира» на узлах', 'Altair’s machines on the nodes'),
-  legendOwn: bi('поды, которые стоят на узле', 'pods standing on the node'),
+  legendOwn: bi('поды, которые стоят на узле', 'pods already on the node'),
   legendIn: bi('переехали с освобождённого узла', 'moved in from the freed node'),
   legendAlt: bi('машины «Альтаира»', 'Altair’s machines'),
   freed: bi('освобождён: поды переезжают, поды DaemonSet уходят вместе с узлом', 'freed: its pods move, DaemonSet pods leave with the node'),
@@ -550,7 +550,7 @@ export const CAPACITY: SimLab<CapFacts> = {
   title: bi('Обзор ёмкости', 'A capacity review'),
   intro: bi(
     'Новый клиент просит тенант на 40\u00a0процессоров и 200\u00a0ГиБ. Вы считаете на модели кластера «Веллума» из шести узлов, хватит ли места по запросам процессора и по памяти с запасом на освобождение одного узла, задаёте квоту с местом под миграцию машины и выбираете решение: уменьшить квоту клиента, добавить узлы или перевести тенант на другую площадку.',
-    'A new customer asks for a tenant of 40 CPUs and 200 GiB. On a model of Vellum’s six-node cluster you work out whether there is room by CPU requests and by memory with one node to spare, set a quota with room for a machine’s migration and pick a decision: reduce the customer’s quota, add nodes or move a tenant to another site.',
+    'A new customer asks for a tenant of 40 CPUs and 200 GiB. On a model of Vellum’s six-node cluster you work out whether there is room by CPU requests and by memory with N-1 headroom, set a quota with room for a machine’s migration and pick a decision: reduce the customer’s quota, add nodes or move a tenant to another site.',
   ),
   note: bi('Это модель кластера с правилами Cozystack 1.8.0, а не работающая платформа, поэтому лабораторная идёт и на телефоне. Ваши числа сохраняются в браузере.', 'This is a model of a cluster with the rules of Cozystack 1.8.0, not a running platform, so the lab works on a phone as well. Your numbers are saved in the browser.'),
   parts: CAPACITY_PARTS,

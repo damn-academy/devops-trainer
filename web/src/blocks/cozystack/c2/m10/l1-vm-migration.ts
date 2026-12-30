@@ -38,7 +38,7 @@ export const MIGRATION_QUIZ: QuizItem[] = [
   ),
   mcq(
     'cozy.q.c2-mig-state',
-    bi('Утром клиент Nordline спрашивает, почему его машина `legacy` ночью оказалась на другом узле и не терялись ли данные. Где оператор платформы найдёт, откуда и куда она переехала и как копировалась её память?', 'In the morning Nordline asks why its machine `legacy` ended up on another node overnight and whether any data was lost. Where does the operator find where it moved from and to and how its memory was copied?'),
+    bi('Утром клиент Nordline спрашивает, почему его машина `legacy` ночью оказалась на другом узле и не терялись ли данные. Где оператор платформы найдёт, откуда и куда она переехала и как копировалась её память?', 'In the morning Nordline asks why its machine `legacy` ended up on another node overnight and whether any data was lost. Where does the platform operator find where it moved from and to and how its memory was copied?'),
     options(
       [bi('В `status.migrationState` самой машины', 'In the machine’s own `status.migrationState`'), bi('Там записаны узлы источника и назначения, начало и конец копирования, `completed=true` и режим `PreCopy`, при котором память копируется, пока машина работает.', 'It records the source and target nodes, the start and end of the copy, `completed=true` and the `PreCopy` mode, in which the memory is copied while the machine runs.')],
       [bi('В журнале пода virt-launcher на старом узле', 'In the log of the virt-launcher pod on the old node'), bi('Старый под удаляется после переноса, и его журнал уже не прочесть, а итог переноса остаётся у машины.', 'The old pod is deleted after the move and its log can no longer be read, while the result of the move stays on the machine.')],
@@ -119,7 +119,7 @@ export const vmMigration: Lesson = {
     text(
       'hook',
       'Узел `ws3` перегружен, и платформенная команда хочет освободить его от машины `legacy` клиента Nordline, не останавливая её. Клиент о переносе знать не обязан, но вопросы задаст, если машина пропадёт из сети или поменяет адрес. Поэтому оператору платформы нужно уметь перенести машину, проверить, куда и как она переехала, и спокойно объяснить клиенту события, которые останутся после переноса.',
-      'The node `ws3` is overloaded, and the platform team wants to free it of Nordline’s machine `legacy` without stopping the machine. The customer does not have to know about the move, but it will ask questions if the machine drops off the network or changes its address. So an operator needs to move a machine, check where and how it moved, and calmly explain to the customer the events the move leaves behind.',
+      'The node `ws3` is overloaded, and the platform team wants to free it of Nordline’s machine `legacy` without stopping the machine. The customer does not have to know about the move, but it will ask questions if the machine drops off the network or changes its address. So a platform operator needs to move a machine, check where and how it moved, and calmly explain to the customer the events the move leaves behind.',
       'hook',
     ),
     text(
@@ -132,7 +132,7 @@ export const vmMigration: Lesson = {
     text(
       'before',
       'Перед переносом оператор платформы проверяет две вещи. Столбец LIVE-MIGRATABLE и условие `LiveMigratable=True` говорят, что машину можно перенести, а `evictionStrategy=LiveMigrateIfPossible` показывает стратегию, которую платформа задаёт машинам приложения VMInstance. Машина `legacy` работала на `ws3` с адресом `10.244.7.104`:',
-      'Before a move the operator checks two things. The LIVE-MIGRATABLE column and the condition `LiveMigratable=True` say that the machine can be moved, and `evictionStrategy=LiveMigrateIfPossible` shows the strategy the platform gives the machines of the VMInstance application. The machine `legacy` ran on `ws3` with the address `10.244.7.104`:',
+      'Before a move the platform operator checks two things. The LIVE-MIGRATABLE column and the condition `LiveMigratable=True` say that the machine can be moved, and `evictionStrategy=LiveMigrateIfPossible` shows the strategy the platform gives the machines of the VMInstance application. The machine `legacy` ran on `ws3` with the address `10.244.7.104`:',
     ),
     figure('before-out', BEFORE),
     text(

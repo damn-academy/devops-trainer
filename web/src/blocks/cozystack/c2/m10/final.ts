@@ -34,7 +34,7 @@ spec:
   },
   mcq(
     'cozy.q.c2-m10f-pending',
-    bi(`Drain узла завершился по истечении времени ожидания, и оператор платформы видит этот объект. Что делать?\n\n\`\`\`\n${PENDING}\n\`\`\``, `The node drain ended on its timeout, and the operator sees this object. What next?\n\n\`\`\`\n${PENDING}\n\`\`\``),
+    bi(`Drain узла завершился по истечении времени ожидания, и оператор платформы видит этот объект. Что делать?\n\n\`\`\`\n${PENDING}\n\`\`\``, `The node drain ended on its timeout, and the platform operator sees this object. What next?\n\n\`\`\`\n${PENDING}\n\`\`\``),
     options(
       [bi('Освободить в квоте клиента место на целый под машины, и миграция завершится сама', 'Free room for a whole machine pod in the customer’s quota, and the migration finishes by itself'), bi('Миграция ждёт, пока под назначения поместится в квоту, и не исчезает, когда у drain истекает время ожидания. На платформе Cozystack 1.8.0 она завершилась через несколько секунд после того, как квоту увеличили.', 'The migration waits until the target pod fits into the quota and does not disappear after the drain’s timeout. On Cozystack 1.8.0 it finished a few seconds after the quota was raised.')],
       [bi('Удалить зависшую миграцию и повторить drain с ключом `--disable-eviction`, чтобы обойти проверку вытеснения', 'Delete the stuck migration and repeat the drain with `--disable-eviction` so that it bypasses the webhook'), bi('Этот ключ удаляет поды в обход вытеснения, и машина остановится вместо переноса.', 'That flag deletes pods past the eviction, and the machine stops instead of moving.')],
@@ -58,7 +58,7 @@ spec:
   {
     id: 'cozy.q.c2-m10f-match',
     kind: 'match',
-    prompt: bi('Сопоставьте действие оператора платформы с тем, что случится с переносимой машиной клиента.', 'Match each operator action with what happens to a customer’s movable machine.'),
+    prompt: bi('Сопоставьте действие оператора платформы с тем, что случится с переносимой машиной клиента.', 'Match each action of the platform operator with what happens to a customer’s movable machine.'),
     pairs: [
       { id: 'drain', left: bi('`kubectl drain` узла', '`kubectl drain` of the node'), right: bi('машина переезжает живой миграцией', 'the machine live-migrates') },
       { id: 'delete', left: bi('удаление пода virt-launcher', 'deleting the virt-launcher pod'), right: bi('машина останавливается и запускается заново', 'the machine stops and starts again') },
@@ -71,11 +71,11 @@ spec:
   {
     id: 'cozy.q.c2-m10f-fill',
     kind: 'fill-command',
-    prompt: bi('Работы на узле `srv2` закончены. Допишите команду, которая снова откроет узел для подов.', 'The work on the node `srv2` is finished. Complete the command that opens the node to pods again.'),
+    prompt: bi('Работы на узле `srv2` закончены. Допишите команду, которая снова откроет узел для подов.', 'The work on the node `srv2` is finished. Complete the command that lets pods land on the node again.'),
     template: 'kubectl ___ srv2',
     answers: ['uncordon'],
     misconceptions: [
-      { match: '^\\s*cordon', why: bi('`cordon` закрывает узел для новых подов, а открывает его `uncordon`.', '`cordon` closes the node to new pods, while `uncordon` opens it.') },
+      { match: '^\\s*cordon', why: bi('`cordon` закрывает узел для новых подов, а открывает его `uncordon`.', '`cordon` stops new pods from landing on the node, while `uncordon` lets them land again.') },
       { match: '^\\s*drain', why: bi('`drain` освобождает узел, а после работ узел нужно открыть.', '`drain` frees the node, and after the work the node has to be opened.') },
     ],
     explain: bi('Без этой команды скедулер так и не будет ставить поды на `srv2`.', 'Without this command the scheduler never puts pods on `srv2` again.'),

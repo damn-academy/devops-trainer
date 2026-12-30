@@ -80,7 +80,7 @@ export const clusterUpgradeLab: CozyLab = {
   title: bi('Обновить кластер клиента', 'Upgrade a customer’s cluster'),
   intro: bi(
     'Кластер `front` клиента Nordline работает на Kubernetes v1.34, и клиент просит перейти на v1.35. Вы обновите сначала control plane, затем группу рабочих узлов и по истории машин покажете, что новый узел вошёл в кластер раньше, чем ушёл старый.',
-    'Nordline’s cluster `front` runs Kubernetes v1.34, and the customer asks to move to v1.35. You will upgrade the control plane first, then the worker pool, and show from the machine history that the new node came up before the old one left.',
+    'Nordline’s cluster `front` runs Kubernetes v1.34, and the customer asks to move to v1.35. You will upgrade the control plane first, then the worker node group, and show from the machine history that the new node came up before the old one left.',
   ),
   identity: WHO,
   panel: 'terminal',
@@ -126,7 +126,7 @@ export const clusterUpgradeLab: CozyLab = {
       body: [
         bi(
           'Посмотрите, на каких версиях сейчас control plane и группа узлов, командой `' + WATCH + '`. Рабочий узел не может работать на версии новее, чем API-сервер его кластера, поэтому сначала обновляют control plane, потом группу узлов, а версию control plane меняют на одну минорную версию за шаг: с v1.34 на v1.35, не пропуская ни одной. В поле `spec.version` приложения Kubernetes пишут только минорную версию, а полную версию выбирает чарт. Обновите control plane командой `' + CP_PATCH + '` и дождитесь, когда KamajiControlPlane покажет `' + TO_FULL + '`, а приложение `front` снова станет готовым.',
-          'See which versions the control plane and the pool run now with `' + WATCH + '`. A worker may not run a newer version than its cluster’s API server, so the upgrade order is the control plane first, then the pool, and the control plane goes up one minor version per step: from v1.34 to v1.35, never skipping one. The `spec.version` field of a Kubernetes application takes only the minor version; the chart picks the exact one. Upgrade the control plane with `' + CP_PATCH + '` and wait until the KamajiControlPlane shows `' + TO_FULL + '` and the application `front` is ready again.',
+          'See which versions the control plane and the node group run now with `' + WATCH + '`. A worker may not run a newer version than its cluster’s API server, so the upgrade order is the control plane first, then the node group, and the control plane goes up one minor version per step: from v1.34 to v1.35, never skipping one. The `spec.version` field of a Kubernetes application takes only the minor version; the chart picks the exact one. Upgrade the control plane with `' + CP_PATCH + '` and wait until the KamajiControlPlane shows `' + TO_FULL + '` and the application `front` is ready again.',
         ),
       ],
       goals: [
@@ -154,7 +154,7 @@ export const clusterUpgradeLab: CozyLab = {
       body: [
         bi(
           'Теперь обновите группу узлов командой `' + POOL_PATCH + '`. Cluster API заменяет машины по одной: сначала создаёт машину на новой версии, ждёт, пока её узел станет Ready, и только потом выводит старый узел из работы и удаляет его машину. Следите за этим командой `' + WATCH + '`, а когда старая машина уйдёт, проверьте версии узлов внутри кластера командой `kubectl get nodes` с kubeconfig кластера front.',
-          'Now upgrade the pool with `' + POOL_PATCH + '`. Cluster API replaces machines one at a time: it creates a machine on the new version first, waits until its node is Ready, and only then takes the old node out of work and deletes its machine. Watch it with `' + WATCH + '`, and when the old machine is gone, check the node versions inside the cluster with `kubectl get nodes` and the cluster front’s kubeconfig.',
+          'Now upgrade the node group with `' + POOL_PATCH + '`. Cluster API replaces machines one at a time: it creates a machine on the new version first, waits until its node is Ready, and only then cordons and drains the old node and deletes its machine. Watch it with `' + WATCH + '`, and when the old machine is gone, check the node versions inside the cluster with `kubectl get nodes` and the cluster front’s kubeconfig.',
         ),
       ],
       goals: [

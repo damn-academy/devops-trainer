@@ -19,7 +19,7 @@ const UI = {
   send: bi('Передать администратору платформы', 'Hand over to the platform administrator'),
   empty: bi('Напишите запись, прежде чем передавать обращение.', 'Write the record before you hand the ticket over.'),
   sent: bi('Обращение передано администратору платформы вместе с вашей записью.', 'The ticket is handed over to the platform administrator with your record.'),
-  short: bi('Запись слишком короткая: администратор платформы должен понять из неё, что случилось и что вы уже проверили.', 'The record is too short: the administrator should learn from it what happened and what you have already checked.'),
+  short: bi('Запись слишком короткая: администратор платформы должен понять из неё, что случилось и что вы уже проверили.', 'The record is too short: the platform administrator should learn from it what happened and what you have already checked.'),
 };
 
 const drafts = new Map<string, string>();

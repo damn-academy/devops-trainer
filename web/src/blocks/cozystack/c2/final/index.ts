@@ -54,7 +54,7 @@ export const capstoneLesson: Lesson = {
       text(
         'saw',
         'Части проекта зависели друг от друга. Квоты дочерних тенантов поместились в пул `logistics` только потому, что кластер и машина подразделения оставили в нём место, а Кемаль не увидел склада, потому что получил группу самого `routing`, а не всего подразделения. Расписание копий вы записали в UTC, поэтому копия пойдёт в 02:00 по времени подразделения. Кластер обновился без перерыва, потому что сначала обновился control plane, а потом группа узлов заменила машины с запасом. Машина `scanner` переехала с `srv2` живой миграцией, потому что в квоте тенанта нашлось место под второй под virt-launcher.',
-        'The parts of the project depended on each other. The children’s quotas fitted into the pool of `logistics` only because the department’s cluster and machine left room in it, and Kemal did not see the warehouse because he got a group of `routing` itself rather than of the whole department. You wrote the backup schedule in UTC, so the backup runs at 02:00 the department’s time. The cluster upgraded without a break because the control plane went first and then the node group replaced its machines with a surge. The machine `scanner` moved off `srv2` by live migration because the tenant quota had room for a second virt-launcher pod.',
+        'The parts of the project depended on each other. The child tenants’ quotas fitted into the pool of `logistics` only because the department’s cluster and machine left room in it, and Kemal did not see the warehouse because he got a group of `routing` itself rather than of the whole department. You wrote the backup schedule in UTC, so the backup runs at 02:00 the department’s time. The cluster upgraded without a break because the control plane went first and then the node group replaced its machines with a surge. The machine `scanner` moved off `srv2` by live migration because the tenant quota had room for a second virt-launcher pod.',
         'review',
       ),
       text(
@@ -73,7 +73,7 @@ export const FINAL_QUIZ: QuizItem[] = [
   {
     id: 'cozy.q.c2-final-match',
     kind: 'match',
-    prompt: bi('Сопоставьте то, что увидел оператор платформы, с тем, что он делает дальше.', 'Match what the operator saw with what he does next.'),
+    prompt: bi('Сопоставьте то, что увидел оператор платформы, с тем, что он делает дальше.', 'Match what the platform operator saw with the next step.'),
     pairs: [
       { id: 'wait', left: bi('HelmRelease ждёт другой HelmRelease', 'a HelmRelease waits for another HelmRelease'), right: bi('идёт по названной зависимости к корню цепочки', 'follows the named dependency to the root of the chain') },
       { id: 'keep', left: bi('выключенный пакет остался в каталоге', 'a disabled package stayed in the catalog'), right: bi('удаляет объект Package, на котором стоит `keep`', 'deletes the Package object that carries `keep`') },
@@ -85,10 +85,10 @@ export const FINAL_QUIZ: QuizItem[] = [
   },
   mcq(
     'cozy.q.c2-final-remainder',
-    bi(`Платформа отказала в создании дочернего тенанта. Сколько процессоров ещё можно отдать дочерним тенантам этого родителя?\n\n\`\`\`\n${TOOBIG}\n\`\`\``, `The platform refused to create a child tenant. How many CPUs can still go to this parent’s children?\n\n\`\`\`\n${TOOBIG}\n\`\`\``),
+    bi(`Платформа отказала в создании дочернего тенанта. Сколько процессоров ещё можно отдать дочерним тенантам этого родителя?\n\n\`\`\`\n${TOOBIG}\n\`\`\``, `The platform refused to create a child tenant. How many CPUs can still go to this parent’s child tenants?\n\n\`\`\`\n${TOOBIG}\n\`\`\``),
     options(
-      [bi('5: из квоты в 8 отдано 2 другим дочерним тенантам и 1 занят пулом', '5: of the quota of 8, 2 went to other children and 1 is used by the pool'), bi('Отказ сам называет остаток и три слагаемых, из которых он сложился.', 'The refusal itself names the remainder and the three terms it is made of.')],
-      [bi('8, потому что такова квота родителя', '8, because that is the parent’s quota'), bi('Часть квоты уже отдана другим дочерним тенантам и занята пулом самого родителя.', 'Part of the quota already went to other children and is used by the parent’s own pool.')],
+      [bi('5: из квоты в 8 отдано 2 другим дочерним тенантам и 1 занят пулом', '5: of the quota of 8, 2 went to other child tenants and 1 is used by the pool'), bi('Отказ сам называет остаток и три слагаемых, из которых он сложился.', 'The refusal itself names the remainder and the three terms it is made of.')],
+      [bi('8, потому что такова квота родителя', '8, because that is the parent’s quota'), bi('Часть квоты уже отдана другим дочерним тенантам и занята пулом самого родителя.', 'Part of the quota already went to other child tenants and is used by the parent’s own pool.')],
       [bi('20, раз заказ на 20 дошёл до проверки квоты', '20, since an order of 20 reached the quota check'), bi('Двадцать процессоров просил сам заказ, и проверка его отклонила.', 'The order itself asked for twenty CPUs, and the check refused it.')],
       [bi('Ни одного, пока платформа не пересчитает квоты', 'None until the platform recalculates the quotas'), bi('Остаток уже посчитан и назван в самом отказе.', 'The remainder is already counted and named in the refusal itself.')],
     ),
@@ -168,7 +168,7 @@ export const courseFinal: Lesson = {
     text(
       'can-do',
       'Теперь вы можете обслуживать готовую установку Cozystack для многих команд или внешних клиентов. Вы находите, какой пакет задерживает остальные, и устраняете причину в корне цепочки, а не снимаете ожидание. Вы строите дерево тенантов так, чтобы квоты дочерних тенантов не превышали то, что родитель получил сам, и даёте каждому человеку тот уровень доступа, который ему нужен, в самом нижнем тенанте. Вы меняете каталог так, чтобы платформа не вернула выключенное при следующей сверке, отличаете корень шторма оповещений от его следствий и знаете, когда обращение нужно передать администратору платформы.',
-      'You can now look after a working Cozystack installation for many teams or external customers. You find which package holds the others and remove the cause at the root of the chain instead of lifting the wait. You build a tenant tree so that the children’s quotas do not exceed what the parent got itself, and you give every person exactly the access level they need in the lowest tenant. You change the catalog so that the platform does not bring back what was switched off at its next reconciliation, you tell the root of an alert storm from its consequences, and you know when a ticket has to go to the platform administrator.',
+      'You can now look after a working Cozystack installation for many teams or external customers. You find which package holds the others and remove the cause at the root of the chain instead of lifting the wait. You build a tenant tree so that the child tenants’ quotas do not exceed what the parent got itself, and you give every person exactly the access level they need in the lowest tenant. You change the catalog so that the platform does not bring back what was switched off at its next reconciliation, you tell the root of an alert storm from its consequences, and you know when a ticket has to go to the platform administrator.',
       'review',
     ),
     text(
@@ -180,7 +180,7 @@ export const courseFinal: Lesson = {
     text(
       'transfer',
       'Перед экзаменом перенесите курс на свою работу. Нарисуйте дерево тенантов, которое вы построили бы для своей компании или своих клиентов, и запишите, какую квоту получит каждый родитель и сколько из неё он раздаст дочерним тенантам. Решите, кто в каждой команде получит уровень `admin`, а кому хватит `use` или `view`, когда пойдут ночные копии каждой базы в UTC и какой запас квоты нужен клиентам с машинами, чтобы узлы можно было обслуживать без остановки.',
-      'Before the exam, apply the course to your own work. Draw the tenant tree you would build for your company or your customers, and write down which quota each parent gets and how much of it it hands to its children. Decide who in each team gets the `admin` level and who needs only `use` or `view`, when the nightly backups of each database run in UTC, and how much quota headroom customers with machines need so that the nodes can be serviced without stopping them.',
+      'Before the exam, apply the course to your own work. Draw the tenant tree you would build for your company or your customers, and write down which quota each parent gets and how much of it goes to its child tenants. Decide who in each team gets the `admin` level and who needs only `use` or `view`, when the nightly backups of each database run in UTC, and how much quota headroom customers with machines need so that the nodes can be serviced without stopping them.',
       'exit',
     ),
     quiz('self-check', ...FINAL_QUIZ.map((q) => q.id)),
@@ -189,7 +189,7 @@ export const courseFinal: Lesson = {
       'note',
       ['Экзамен курса', 'The course exam'],
       `На [экзамене курса](${EXAM_HREF}) вы работаете администратором на свежей платформе в этой вкладке, как в итоговом проекте, только без подсказок к целям. Задачи экзамена покрывают весь курс: пакеты платформы, подключение клиента с деревом и доступом, восстановление удалённой базы, каталог, кластеры и узлы клиентов и два обращения. Засчитывается состояние платформы вместе с тем, что показывают набранные вами команды. Экзамен сдан при 70 баллах из 100 и трёх выполненных критических задачах, а пересдать его можно через сутки, и тогда в задачах будут другие имена.`,
-      `In [the course exam](${EXAM_HREF}) you work as the administrator on a fresh platform in this tab, as in the capstone, but without hints to the goals. The exam tasks cover the whole course: the platform packages, onboarding a customer with its tree and access, restoring a deleted database, the catalog, customers’ clusters and nodes, and two tickets. What counts is the state of the platform together with what the commands you typed show. You pass with 70 points of 100 and the three critical tasks done, and you can retake the exam after a day, when the tasks will use other names.`,
+      `In [the course exam](${EXAM_HREF}) you work as a platform operator with cluster administrator rights on a fresh platform in this tab, as in the capstone, but without hints to the goals. The exam tasks cover the whole course: the platform packages, onboarding a customer with its tree and access, restoring a deleted database, the catalog, customers’ clusters and nodes, and two tickets. What counts is the state of the platform together with what the commands you typed show. You pass with 70 points of 100 and the three critical tasks done, and you can retake the exam after a day, when the tasks will use other names.`,
     ), bi('Перейти к экзамену курса', 'Go to the course exam'), EXAM_HREF),
   ],
 };

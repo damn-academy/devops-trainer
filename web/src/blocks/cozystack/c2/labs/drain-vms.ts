@@ -142,7 +142,7 @@ export const drainVmsLab: CozyLab = {
   title: bi('Освободить узел с машинами клиентов', 'Free a node with customers’ machines'),
   intro: bi(
     'Администратор платформы просит освободить узел `srv2` для работ. На нём работают машины Nordline и команды «Заказы». Вы перенесёте одну машину вручную, до работ проверите, какие машины узла не смогут переехать, освободите узел, найдёте машину, которой не хватило квоты, договоритесь о временном увеличении квоты, а после работ откроете узел и вернёте квоту, не перезапустив ни одной машины.',
-    'The platform administrator asks to free the node `srv2` for maintenance. Machines of Nordline and of the Orders team run on it. You will move one machine by hand, check before the work which machines of the node will not be able to move, free the node, find the machine that lacked quota, agree on a temporary quota increase, and after the work open the node and return the quota, without restarting any machine.',
+    'The platform administrator asks to free the node `srv2` for maintenance. Machines of Nordline and of the Orders team run on it. You will move one machine by hand, check before the work which machines of the node will not be able to move, free the node, find the machine that lacked quota, agree on a temporary quota increase, and after the work uncordon the node and return the quota, without restarting any machine.',
   ),
   identity: WHO,
   panel: 'terminal',
@@ -291,7 +291,7 @@ export const drainVmsLab: CozyLab = {
       body: [
         bi(
           'Администратор платформы закончил работы. Верните узел в работу, чтобы скедулер снова ставил на него поды, и снимите временное увеличение квоты Nordline: клиент согласился на него только на время работ, и прежде в квоте было 12\u00a0ГиБ памяти.',
-          'The platform administrator has finished. Put the node back into work, so that the scheduler places pods on it again, and lift the temporary increase of Nordline’s quota: the customer agreed to it only for the time of the work, and the quota had 12\u00a0GiB of memory before.',
+          'The platform administrator has finished. Put the node back into service, so that the scheduler places pods on it again, and lift the temporary increase of Nordline’s quota: the customer agreed to it only for the time of the work, and the quota had 12\u00a0GiB of memory before.',
         ),
       ],
       goals: [

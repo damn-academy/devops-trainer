@@ -18,7 +18,7 @@ export const M8_FINAL_QUIZ: QuizItem[] = [
   {
     id: 'cozy.q.c2-m8f-bug',
     kind: 'bugfind',
-    prompt: bi('Инженер записал расчёт по гостевой памяти для заявки клиента на десять машин `u1.xlarge` на платформе с шестью узлами по 120\u00a0ГиБ, где запросы памяти занимают 530\u00a0ГиБ. Накладные расходы virt-launcher, около 300\u00a0МиБ на машину, он добавит к квоте отдельно. Найдите строку с ошибкой.', 'An engineer wrote down the numbers by guest memory for a customer’s request for ten `u1.xlarge` machines on a platform with six nodes of 120 GiB, where memory requests take 530 GiB. The virt-launcher overhead, about 300 MiB per machine, will be added to the quota separately. Find the line with the mistake.'),
+    prompt: bi('Инженер записал расчёт по гостевой памяти для заявки клиента на десять машин `u1.xlarge` на платформе с шестью узлами по 120\u00a0ГиБ, где запросы памяти занимают 530\u00a0ГиБ. Накладные расходы virt-launcher, около 300\u00a0МиБ на машину, он добавит к квоте отдельно. Найдите строку с ошибкой.', 'An engineer worked out the numbers from guest memory for a customer’s order of ten `u1.xlarge` machines on a platform with six nodes of 120 GiB, where memory requests take 530 GiB. The virt-launcher overhead, about 300 MiB per machine, will be added to the quota separately. Find the line with the mistake.'),
     lang: 'text',
     code: `quota limits.cpu        = 10 x 4 = 40
 quota requests.cpu      = 40 / 10 = 4
@@ -47,11 +47,11 @@ verdict: 160Gi fits`,
   {
     id: 'cozy.q.c2-m8f-order',
     kind: 'order',
-    prompt: bi('Расставьте по порядку шаги проверки заявки нового клиента на ёмкость.', 'Put in order the steps of checking a new customer’s request for capacity.'),
+    prompt: bi('Расставьте по порядку шаги проверки заявки нового клиента на ёмкость.', 'Put the steps for checking a new customer’s order against capacity in order.'),
     steps: [
       { id: 'convert', text: bi('перевести типы экземпляров в запросы процессора и памяти', 'translate the instance types into CPU and memory requests') },
       { id: 'headroom', text: bi('добавить к квоте место на под самой большой машины', 'add room for the largest machine’s pod to the quota') },
-      { id: 'n1', text: bi('сравнить занятое вместе с квотой с ёмкостью узлов без одного', 'compare what is taken plus the quota with the capacity of the nodes but one') },
+      { id: 'n1', text: bi('сравнить занятое вместе с квотой с ёмкостью узлов без одного', 'compare what is taken plus the quota with the capacity of all nodes but one') },
       { id: 'decide', text: bi('выдать квоту или выбрать решение, например меньший старт, новые узлы или переезд тенанта', 'grant the quota or pick a decision: a smaller start, new nodes, moving a tenant') },
     ],
     explain: bi('Без места под миграцию квота выглядит меньше, чем понадобится при первом обслуживании узла.', 'Without room for a migration the quota looks smaller than it will need to be at the first node maintenance.'),
@@ -61,7 +61,7 @@ verdict: 160Gi fits`,
     'cozy.q.c2-m8f-move',
     bi('Новому клиенту не хватает 30\u00a0ГиБ при освобождённом узле, а команда «Аналитика» занимает 144\u00a0ГиБ и готова переехать на другую площадку «Веллума». Что даст переезд?', 'A new customer is 30 GiB short with one node freed, while the Analytics team takes 144 GiB and is ready to move to another Vellum site. What does the move give?'),
     options(
-      [bi('Запросы команды «Аналитика» уйдут с узлов, и клиент поместится с запасом на один узел', 'The Analytics requests leave the nodes, and the customer fits with room for one node'), bi('После переезда занято на 144\u00a0ГиБ меньше, и этого больше, чем не хватало клиенту.', 'After the move 144 GiB less is taken, which is more than the customer was short of.')],
+      [bi('Запросы команды «Аналитика» уйдут с узлов, и клиент поместится с запасом на один узел', 'The Analytics requests leave the nodes, and the customer fits with N-1 headroom'), bi('После переезда занято на 144\u00a0ГиБ меньше, и этого больше, чем не хватало клиенту.', 'After the move 144 GiB less is taken, which is more than the customer was short of.')],
       [bi('Ничего не даст, пока квоту команды «Аналитика» не уменьшат на те же 144\u00a0ГиБ', 'Nothing, as long as the Analytics quota is not cut by the same 144\u00a0GiB'), bi('Место на узлах занимают поды, а не квота. Когда поды переехали на другую площадку, место на узлах освободилось.', 'Room on the nodes is taken by pods, not by the quota. Once the pods have gone, the room is free.')],
       [bi('Освободится только место по процессору, а память останется занятой', 'Only room by CPU is freed, while the memory requests stay on the nodes'), bi('Вместе с подами уходят и их запросы памяти.', 'The pods take their memory requests with them.')],
     ),
@@ -77,7 +77,7 @@ verdict: 160Gi fits`,
       { match: '^\\s*top', why: bi('`kubectl top nodes` показывает потребление, а скедулер решает по запросам, которые выводит `describe`.', '`kubectl top nodes` shows usage, while the scheduler decides by requests, which `describe` prints.') },
       { match: '^\\s*get', why: bi('`kubectl get nodes` показывает состояние узлов, но не сумму запросов.', '`kubectl get nodes` shows the nodes’ state but not the sum of requests.') },
     ],
-    explain: bi('Раздел «Allocated resources» в выводе `describe` даёт сумму запросов и лимитов и их долю от ёмкости узла.', 'The «Allocated resources» section of the `describe` output gives the sum of requests and limits and their share of the node’s capacity.'),
+    explain: bi('Раздел «Allocated resources» в выводе `describe` даёт сумму запросов и лимитов и их долю от ёмкости узла.', 'The “Allocated resources” section of the `describe` output gives the sum of requests and limits and their share of the node’s capacity.'),
     concepts: ['cozy.node-allocation'],
   },
   {
@@ -99,7 +99,7 @@ export const m8Final: Lesson = {
   id: `${BLOCK}.m8-final`,
   block: BLOCK,
   title: finalTitle(8),
-  summary: bi('Тест модуля проверяет, как оператор платформы читает занятость узлов по запросам, считает заявку клиента с запасом на один узел и местом под миграцию и выбирает решение, когда места не хватает.', 'The module quiz checks how the operator reads node load by requests, works out a customer’s request with room for one node and for a migration, and picks a decision when room is short.'),
+  summary: bi('Тест модуля проверяет, как оператор платформы читает занятость узлов по запросам, считает заявку клиента с запасом на один узел и местом под миграцию и выбирает решение, когда места не хватает.', 'The module quiz checks how the platform operator reads node load by requests, works out a customer’s order with N-1 headroom and room for a migration, and picks a decision when room is short.'),
   introduces: [],
   uses: ['cozy.node-allocation', 'cozy.n-minus-one', 'cozy.migration-headroom', 'cozy.allocation-ratio', 'cozy.tenant-quota'],
   tier: 'core',
@@ -110,7 +110,7 @@ export const m8Final: Lesson = {
     text(
       'recap',
       'В этом модуле вы считали место на платформе. Скедулер ставит поды по запросам, платформа делает запрос процессора в 10\u00a0раз меньше лимита, а запрос памяти равным ему, поэтому процессор перепродаётся, а память кончается первой. Заявку клиента переводят в запросы, добавляют к квоте место на под самой большой машины и сравнивают занятое вместе с квотой с ёмкостью узлов без одного, а когда места не хватает, договариваются о меньшем старте, добавляют узлы или переводят тенант на другую площадку.',
-      'In this module you worked out room on the platform. The scheduler places pods by requests, and the platform makes the CPU request ten times smaller than the limit and the memory request equal to it, so CPU is overcommitted while memory runs out first. A customer’s request is translated into requests, room for the largest machine’s pod is added to the quota, and what is taken plus the quota is compared with the capacity of the nodes but one; when room is short, a smaller start is agreed, nodes are added or a tenant is moved to another site.',
+      'In this module you worked out room on the platform. The scheduler places pods by requests, and the platform makes the CPU request ten times smaller than the limit and the memory request equal to it, so CPU is overcommitted while memory runs out first. A customer’s order is translated into resource requests, room for the largest machine’s pod is added to the quota, and what is taken plus the quota is compared with the capacity of all nodes but one; when room is short, a smaller start is agreed, nodes are added or a tenant is moved to another site.',
       'review',
     ),
     moduleQuiz(8, M8_FINAL_QUIZ.map((q) => q.id)),

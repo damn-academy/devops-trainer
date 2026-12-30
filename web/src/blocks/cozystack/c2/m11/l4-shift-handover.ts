@@ -83,7 +83,7 @@ export const shiftHandover: Lesson = {
 - what was checked and what it showed, with the message line the conclusion rests on;
 - what was changed on the platform, by how much and with whose consent, and whether the change has to be reverted after the work;
 - what is left to do and by which sign to tell that the ticket can be closed;
-- if the ticket went out as an escalation, to whom and with which record.`,
+- if the ticket was handed to the platform administrator, with which record.`,
     ),
     quiz('check-revert', 'cozy.q.c2-hand-revert'),
     text(

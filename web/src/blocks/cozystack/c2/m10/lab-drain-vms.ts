@@ -22,7 +22,7 @@ export const labDrainVms: Lesson = {
   title: bi('Лабораторная работа «Освободить узел с машинами клиентов»', 'Lab: free a node of customers’ machines'),
   summary: bi(
     'Вы переносите машину клиента вручную, находите машины, которые не могут переехать, освобождаете узел `srv2`, находите машину, которой не хватило квоты на под назначения, договариваетесь с клиентом о квоте и после работ открываете узел.',
-    'You move a customer’s machine by hand, find the machines that cannot move, free the node `srv2`, find the machine whose tenant lacked quota for the target pod, agree on the quota with the customer and open the node after the work.',
+    'You move a customer’s machine by hand, find the machines that cannot move, free the node `srv2`, find the machine whose tenant lacked quota for the target pod, agree on the quota with the customer and uncordon the node after the work.',
   ),
   introduces: [],
   uses: ['cozy.vmim', 'cozy.eviction-strategy', 'cozy.eviction-interceptor', 'cozy.live-migration', 'cozy.quota-pool', 'k8s.drain'],
@@ -34,7 +34,7 @@ export const labDrainVms: Lesson = {
     text(
       'why',
       'Работы на узле назначает администратор платформы, но клиенты узнают о них по своим машинам. Если оператор платформы уводит нагрузку переносом, клиенты не замечают работ, а если обходит вытеснение, их машины перезапускаются без предупреждения. Эта лабораторная учит освобождать узел первым способом и находить, что ему мешает.',
-      'Work on a node is scheduled by the platform administrator, but customers learn about it through their machines. If the operator moves the load away by migration, customers do not notice the work, and if the operator goes around the eviction, their machines restart without warning. This lab teaches freeing a node the first way and finding what stands in its way.',
+      'Work on a node is scheduled by the platform administrator, but customers learn about it through their machines. If the platform operator moves the load away by migration, customers do not notice the work, and if the platform operator goes around the eviction, their machines restart without warning. This lab teaches freeing a node the first way and finding what stands in its way.',
       'hook',
     ),
     text(
