@@ -110,7 +110,9 @@ describe.skipIf(!enabled || PART !== 'capstone')('c2.capstone', () => {
     await h.reach(lab, 'upgraded', 1_800_000);
 
     // 6. The drain (stand-luks-2026-12-24/05; the quota leaves room for the second launcher pod).
-    await h.until('srv2 drained', async () => (await h.run('kubectl drain srv2 --ignore-daemonsets --delete-emptydir-data --timeout=120s')).out.includes('node/srv2 drained'), 1_200_000);
+    // The department's one-instance database may sit on srv2 with its PodDisruptionBudget: the part
+    // leaves it to the server administrator and wants the machine moved.
+    await h.until('scanner moved off srv2', async () => { await h.run('kubectl drain srv2 --ignore-daemonsets --delete-emptydir-data --timeout=60s'); return (await h.facts()).migrations?.some((m) => m.vmi === 'vm-instance-scanner' && m.sourceNode === 'srv2' && m.phase === 'Succeeded') ?? false; }, 1_200_000);
     await h.reach(lab, 'moved', 600_000);
     expect((await h.run('kubectl uncordon srv2')).out).toContain('node/srv2 uncordoned');
     await h.reach(lab, 'back');
@@ -216,6 +218,21 @@ const SOLVE: Record<string, Solver> = {
   async 'e-redis-tls'(h) {
     expect((await h.run('kubectl explain redis.spec.tls')).out).toMatch(/Enable TLS for Redis and Sentinel connections/);
     expect((await h.run(`kubectl patch redis -n tenant-vellum-sessions tokens --type merge -p '{"spec":{"tls":{"enabled":true}}}'`)).code).toBe(0);
+    // v1.8.0: the order takes the change and the release fails; TLS is chosen at creation.
+    await h.until('the release refuses TLS on the running Redis', async () => (await h.run('kubectl get hr -n tenant-vellum-sessions redis-tokens -o yaml')).out.includes('TLS cannot be enabled or disabled on an existing RedisFailover'), 600_000);
+    expect((await h.run('kubectl delete redis -n tenant-vellum-sessions tokens --wait=true --timeout=300s')).code).toBe(0);
+    await h.until('the old Redis is gone', async () => (await h.run('kubectl get redisfailovers -n tenant-vellum-sessions redis-tokens')).code !== 0, 600_000);
+    await apply(h, 'tokens-tls.yaml', `apiVersion: apps.cozystack.io/v1alpha1
+kind: Redis
+metadata:
+  name: tokens
+  namespace: tenant-vellum-sessions
+spec:
+  replicas: 2
+  size: 1Gi
+  tls:
+    enabled: true
+`);
   },
 };
 

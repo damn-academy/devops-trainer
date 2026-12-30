@@ -313,6 +313,10 @@ describe('the exam’s pool ticket (beyond the course)', () => {
     r.apps = [app('Redis', 'tokens', 'tenant-vellum-sessions', { tls: { enabled: true } })];
     r.typed = [typed('kubectl explain redis.spec.tls', 'enabled <boolean>\n    Enable TLS for Redis and Sentinel connections. Disabled unless set.')];
     expect(tls.fixed(r, 0) && tls.read(r, 0)).toBe(true);
+    // v1.8.0 refuses TLS on an existing RedisFailover: the patched order is not ready and the hint says so.
+    r.apps[0] = { ...r.apps[0], ready: { type: 'Ready', status: 'False', reason: 'UpgradeFailed', message: 'TLS cannot be enabled or disabled on an existing RedisFailover; create a new one' } } as typeof r.apps[number];
+    expect(tls.fixed(r, 0)).toBe(false);
+    expect(tls.why!(r, 0)?.en).toMatch(/cannot be turned on for a running Redis/);
   });
 
   it('asks for fields no lesson of courses C0–C2 names', async () => {

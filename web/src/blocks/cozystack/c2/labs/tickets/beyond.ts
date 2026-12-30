@@ -96,8 +96,8 @@ export function redisTlsTicket(n: TlsNames): TicketDef {
     touches: [ns],
     title: bi('«Соединения с Redis должны быть зашифрованы»', '“Connections to Redis must be encrypted”'),
     message: bi(
-      `${n.who.ru} пишет: «Служба безопасности нашла, что приложения ходят в наш Redis \`${n.app}\` в тенанте \`${n.tenant}\` без шифрования, и требует это исправить до конца недели. Данные в нём терять нельзя, а свои приложения на шифрованные соединения мы переключим сами в тот же день. Включите, пожалуйста, шифрование соединений с ним».`,
-      `${n.who.en} writes: “The security team found that our applications reach our Redis \`${n.app}\` in the tenant \`${n.tenant}\` without encryption and demands that we fix it by the end of the week. The data in it must not be lost, and we will switch our applications to encrypted connections ourselves the same day. Please turn on encryption of the connections to it.”`,
+      `${n.who.ru} пишет: «Служба безопасности нашла, что приложения ходят в наш Redis \`${n.app}\` в тенанте \`${n.tenant}\` без шифрования, и требует это исправить до конца недели. В нём лежат только токены входа: если они пропадут, пользователи просто войдут заново, а свои приложения на шифрованные соединения мы переключим сами в тот же день. Сделайте, пожалуйста, так, чтобы соединения с \`${n.app}\` были зашифрованы».`,
+      `${n.who.en} writes: “The security team found that our applications reach our Redis \`${n.app}\` in the tenant \`${n.tenant}\` without encryption and demands that we fix it by the end of the week. It holds only sign-in tokens: if they are lost, users simply sign in again, and we will switch our applications to encrypted connections ourselves the same day. Please make the connections to \`${n.app}\` encrypted.”`,
     ),
     prepare: {
       prepare: [tenant(n.tenant), `apiVersion: apps.cozystack.io/v1alpha1
@@ -111,9 +111,18 @@ spec:
 `],
     },
     read: (c, since) => saw(c, since, /Enable TLS for Redis and Sentinel connections|TLS is opt-in/),
+    // v1.8.0: the RedisFailover CRD refuses to turn TLS on for an existing instance
+    // (x-kubernetes-validations «TLS cannot be enabled or disabled on an existing
+    // RedisFailover; create a new one», redis-operator crds; README «TLS is chosen when
+    // the instance is created»). The Redis order takes the change, its release fails, and
+    // only a Redis ordered anew with tls.enabled comes up encrypted.
     fixed: (c) => ready(appIn(c, 'Redis', n.app, ns)) && tls(c).enabled === true,
+    why: (c) => {
+      if (tls(c).enabled === true && !ready(appIn(c, 'Redis', n.app, ns))) return bi('Заказ принял `tls.enabled`, но Redis не готов. Посмотрите, что сообщает его релиз: включить шифрование у работающего Redis нельзя.', 'The order took `tls.enabled`, but the Redis is not ready. Look at what its release reports: encryption cannot be turned on for a running Redis.');
+      return undefined;
+    },
     goal: bi(`Соединения с Redis \`${n.app}\` зашифрованы`, `Connections to the Redis \`${n.app}\` are encrypted`),
-    hint: bi('В уроках такой настройки не было. Описание каждого поля заказа есть у самого API-сервера, и в нём сказано, как включить шифрование и что при этом меняется.', 'The lessons did not show this setting. The API server itself describes every field of an order, and it says how to turn encryption on and what changes when you do.'),
+    hint: bi('В уроках такой настройки не было. Описание каждого поля заказа есть у самого API-сервера, и в нём сказано, как включить шифрование. Если после изменения Redis не готов, прочтите сообщение его релиза: оно говорит, как быть дальше.', 'The lessons did not show this setting. The API server itself describes every field of an order, and it says how to turn encryption on. If the Redis is not ready after the change, read the message of its release: it says what to do next.'),
   };
 }
 

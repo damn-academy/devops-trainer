@@ -523,11 +523,6 @@ export const migratedOff = (c: CozyFacts, ns: string, vm: string) => {
   return (c.migrations ?? []).some((m) => m.ns === ns && m.vmi === `vm-instance-${vm}` && m.sourceNode === DRAIN_NODE && m.phase === 'Succeeded' && m.origin !== 'workload-update') && !!v && v.ready && v.node !== DRAIN_NODE && !v.interrupted;
 };
 
-/** The machine left srv2 by an evacuation (a drain), runs elsewhere and never stopped. */
-export const evacuated = (c: CozyFacts, ns: string, vm: string) => {
-  const v = (c.vms ?? []).find((x) => x.ns === ns && x.name === vm);
-  return (c.migrations ?? []).some((m) => m.ns === ns && m.vmi === `vm-instance-${vm}` && m.origin === 'evacuation' && m.phase === 'Succeeded') && !!v && v.ready && v.node !== DRAIN_NODE && !v.interrupted;
-};
 
 export interface DrainNames { id: string; tenant: string; vm: string; type: string; obstacle: 'memory' | 'pods' | 'cordon' }
 /** The node srv3 was given back after a disk replacement, and srv1 is in a firmware update (variant `cordon`). */

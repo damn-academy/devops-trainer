@@ -30,7 +30,7 @@ import { bi, t, type Bi } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab, CozyStepFacts, PrepareStep } from '../../../../engine/cozystack-kw/lab-types';
 import type { WorkshopWidget } from '../../../../engine/workshop/types';
 import { SYSTEM_BUCKET } from '../../c1/labs/backup-orders';
-import { DRAIN_NODE, VELLUM_FOR_EXAM, alpineCollection, alpineDisk, askedFor, cirrosDisk, evacuated, machineOnNode, poolRefusal, upgraded } from './exam-tasks';
+import { DRAIN_NODE, VELLUM_FOR_EXAM, alpineCollection, alpineDisk, askedFor, cirrosDisk, machineOnNode, migratedOff, poolRefusal, upgraded } from './exam-tasks';
 import { VDI_FILE } from './catalog';
 import { filled, submit, type FieldSpec } from './field';
 import { cores, groupsOf, realmUser, tenantYaml } from './tickets/kit';
@@ -329,8 +329,8 @@ export const capstoneLab: CozyLab = {
       minutes: '125–140',
       body: [
         bi(
-          'Администратор серверов просит освободить `srv2` для замены диска. На нём работает машина `scanner` подразделения, и её работа не должна прерываться. Освободите узел, а когда администратор сообщит, что закончил, верните узел в работу.',
-          'The server administrator asks to free `srv2` to replace a disk. The department’s machine `scanner` runs on it, and its work must not be interrupted. Free the node, and when the administrator reports that he is done, put the node back into service.',
+          'Администратор серверов закрывает `srv2` на замену диска и сам переносит с него поды платформы и баз данных по своему плану. На узле работает машина `scanner` подразделения, и её работа не должна прерываться. Закройте узел для новых подов и перенесите с него машину, а когда администратор сообщит, что закончил, верните узел в работу.',
+          'The server administrator is closing `srv2` to replace a disk and moves the platform’s and the databases’ pods off it himself, by his own plan. The department’s machine `scanner` runs on the node, and its work must not be interrupted. Close the node to new pods and move the machine off it, and when the administrator reports that he is done, put the node back into service.',
         ),
       ],
       goals: [
@@ -338,7 +338,7 @@ export const capstoneLab: CozyLab = {
           id: 'moved',
           text: bi('Машина `scanner` переехала с `srv2` живой миграцией', 'The machine `scanner` moved off `srv2` by live migration'),
           hint: bi('Обслуживание узлов разбиралось в модуле 10: переносит машину без остановки только вытеснение.', 'Node maintenance was covered in module 10: only an eviction moves a machine without stopping it.'),
-          check: (f) => evacuated(f.c, LOGISTICS, VM),
+          check: (f) => migratedOff(f.c, LOGISTICS, VM),
         },
         {
           id: 'back',
