@@ -144,7 +144,8 @@ export const backupPolicy: CozyLab = {
           text: bi('У shop, cache и legacy есть план на cozy-default в 02:00 по времени клиента', '`shop`, `cache` and `legacy` each have a plan on `cozy-default` at 02:00 the customer’s time'),
           // The hint gives the method, the value only comes on a second request (r05 ПРА-13/1).
           hint: bi('Контроллер читает расписание по UTC. Вычтите из 02:00 сдвиг пояса клиента и помните, что время может уйти на предыдущие сутки. В плане для Redis укажите `kind: Redis`, для машины — `kind: VMInstance`.', 'The controller reads the schedule in UTC. Subtract the customer’s zone offset from 02:00 and keep in mind that the time can fall on the day before. In the plan for Redis put `kind: Redis`, for the machine `kind: VMInstance`.'),
-          answer: bi('02:00 UTC+3 — это 23:00 UTC предыдущих суток: `cron: "0 23 * * *"`.', '02:00 UTC+3 is 23:00 UTC of the day before: `cron: "0 23 * * *"`.'),
+          // The tab's plan controller takes the CRON_TZ= prefix as robfig/cron v3 does (state/backups.ts cronZone, mods-a 1d931c1f).
+          answer: bi('02:00 UTC+3 — это 23:00 UTC предыдущих суток: `cron: "0 23 * * *"`. Подойдёт и расписание с поясом, `cron: "CRON_TZ=Etc/GMT-3 0 2 * * *"`.', '02:00 UTC+3 is 23:00 UTC of the day before: `cron: "0 23 * * *"`. A schedule with the zone works too, `cron: "CRON_TZ=Etc/GMT-3 0 2 * * *"`.'),
           why: planWhy,
           check: (f) => APPS.every(([kind, app]) => goodPlan(f.c, kind, app)),
         },

@@ -1,9 +1,12 @@
 // Engine fixes of the C2 review round 2026-12-29 (fixes-modsa.ru.md): the
 // terminal's impersonation, and the other emulator places modules 1–5 rely on.
 import { describe, expect, it, vi } from 'vitest';
-import { CozyShell, impersonated } from '../src/engine/cozystack-kw/shell';
+import { CozyShell, goDuration, impersonated } from '../src/engine/cozystack-kw/shell';
 import { splitArgs } from '../src/engine/kube-wasm/loader';
 import type { CozystackTab } from '../src/engine/cozystack-kw/platform';
+import { ticketState, TicketQueue } from '../src/engine/cozystack-kw/tickets';
+import { session } from '../src/engine/cozystack-kw/state/session';
+import type { CozyLab } from '../src/engine/cozystack-kw/lab-types';
 
 const admin = () => ({ id: 'platform-admin', user: 'admin', groups: ['system:masters'] });
 const vellum = () => ({ id: 'vellum-super-admin', user: 'platform@vellum.example.org', groups: ['tenant-vellum-super-admin', 'system:authenticated'] });
@@ -78,5 +81,60 @@ describe('ПРА-6/1 (rejected): the terminal splits words as bash does', async 
   it('drops an unquoted backslash before a dot, as bash does, and keeps it in single quotes', () => {
     expect(splitArgs('kubectl get quota -o custom-columns=CPU:.spec.hard.limits\\.cpu')[4]).toBe('custom-columns=CPU:.spec.hard.limits.cpu');
     expect(splitArgs("kubectl get quota -o 'custom-columns=CPU:.spec.hard.limits\\.cpu'")[4]).toBe('custom-columns=CPU:.spec.hard.limits\\.cpu');
+  });
+});
+
+describe('ПРА-11/2: the open ticket is started again alone', () => {
+  const fakeLab = (): CozyLab => ({
+    id: 'test.restart', title: { ru: 'т', en: 't' }, intro: { ru: 'т', en: 't' },
+    parts: ['a', 'b', 'c'].map((id) => ({ id, title: { ru: id, en: id }, body: [], goals: [{ id: `${id}-g`, text: { ru: id, en: id }, check: () => false }, { id: `${id}-r`, text: { ru: id, en: id }, check: () => false }] })),
+    tickets: ['a', 'b', 'c'].map((part) => ({ part, async setup() { setups.push(part); } })),
+  } as unknown as CozyLab);
+  const setups: string[] = [];
+  const home = { tab: {} as never, files: {}, identity: 'platform-admin' } as never;
+
+  it('prepares the open ticket again, lets it arrive anew and keeps the closed one closed', async () => {
+    session.tickets = {};
+    setups.length = 0;
+    const lab = fakeLab();
+    let now = 100;
+    const q = new TicketQueue(home, lab, () => now);
+    const done = new Map<string, number>();
+    for (let i = 0; i < 3; i++) { now += 10; q.tick(done); await q.idle(); }
+    done.set('a-g', now); done.set('a-r', now);
+    for (let i = 0; i < 3; i++) { now += 10; q.tick(done); await q.idle(); }
+    expect(q.openPart()).toBe('b');
+    const firstArrival = ticketState(lab.id).arrived.b;
+    // The learner deleted the customer's database at now+5: the ticket cannot close any more.
+    now += 20;
+    expect(q.restart()).toEqual(['b-g', 'b-r']);
+    await q.idle();
+    expect(setups.filter((x) => x === 'b')).toHaveLength(2);
+    now += 10; q.tick(done); await q.idle();
+    const st = ticketState(lab.id);
+    expect(st.closed.a).toBeDefined();
+    expect(st.arrived.b).toBeGreaterThan(firstArrival + 5);
+    expect(st.restarted?.b).toBeDefined();
+    // The commands typed before the new arrival no longer count for the ticket.
+    const f = q.fact([{ line: 'kubectl delete postgres catalog', at: firstArrival + 5, exit: 0, out: '', who: 'x' }]);
+    expect(f.items[1]).toMatchObject({ part: 'b', state: 'arrived', changes: [] });
+  });
+
+  it('does nothing when no ticket is open', () => {
+    session.tickets = {};
+    expect(new TicketQueue(home, fakeLab(), () => 1).restart()).toEqual([]);
+  });
+});
+
+describe('m8-10/11: kubectl drain prints its timeout as a Go duration', () => {
+  it('formats as time.Duration.String does', () => {
+    // golden stand-luks-2026-12-24/05:62: --timeout=60s gives «global timeout reached: 1m0s».
+    expect(goDuration(60_000)).toBe('1m0s');
+    expect(goDuration(120_000)).toBe('2m0s');
+    expect(goDuration(12_000)).toBe('12s');
+    expect(goDuration(90_500)).toBe('1m30.5s');
+    expect(goDuration(3_600_000)).toBe('1h0m0s');
+    expect(goDuration(500)).toBe('500ms');
+    expect(goDuration(0)).toBe('0s');
   });
 });

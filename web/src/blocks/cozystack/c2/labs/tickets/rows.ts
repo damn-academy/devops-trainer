@@ -90,7 +90,7 @@ const aboveGroups = (groups: string[], ns: string) => groups.filter((g) => g.sta
 /** A RoleBinding typed by hand since `since`: `configured` changed one of the chart's, `created` made a new one. */
 const handRoleBinding = (c: CozyFacts, since: number, verb: 'created' | 'configured') => typedSince(c, since).some((x) => new RegExp(`rolebinding\\.rbac\\.authorization\\.k8s\\.io/\\S+ ${verb}`).test(x.out));
 /** Told after a wrong path that cannot be undone: the ticket will not close any more (ПРА-11/2). */
-const LOST = bi(' Это обращение уже не закроется: данные клиента не вернуть. Чтобы пройти очередь заново, нажмите «Начать с чистой платформы».', ' This ticket will not close any more: the customer’s data cannot be brought back. To take the queue again, press “Start from a clean platform”.');
+const LOST = bi(' На настоящей платформе данные клиента уже не вернуть. Чтобы решить обращение ещё раз, нажмите «Начать обращение заново»: тренажёр подготовит его снова, а закрытые обращения останутся закрытыми.', ' On a real platform the customer’s data could not be brought back. To solve the ticket again, press “Start the ticket again”: the trainer prepares it once more, and the closed tickets stay closed.');
 const lost = (b: Bi): Bi => bi(b.ru + LOST.ru, b.en + LOST.en);
 
 // ── 1. «Не могу создать тенант для подрядчика» ──

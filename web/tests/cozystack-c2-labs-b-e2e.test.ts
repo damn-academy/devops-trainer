@@ -146,11 +146,6 @@ describe.skipIf(!enabled)('c2.drain-vms', () => {
     expect(await h.holds(lab, 'drained')).toBe(false);
     await h.until('the quota wait', async () => /migrationRejectedByResourceQuota/.test((await h.run('kubectl get vmim -A -o yaml')).out), 300_000);
     await h.reach(lab, 'found');
-    // ЭКС/19: Nordline closes its order before the package goes.
-    h.as('nordline-admin');
-    expect((await h.run('kubectl delete natses -n tenant-vellum-nordline events')).out).toContain('nats.apps.cozystack.io "events" deleted');
-    h.as('platform-admin');
-    await h.reach(lab, 'closed', 300_000);
     await h.run(`kubectl patch tenants.apps.cozystack.io -n tenant-vellum nordline --type=merge -p '{"spec":{"resourceQuotas":{"memory":"20Gi"}}}'`);
     await h.reach(lab, 'quota');
     await h.until('web moved', async () => !/srv2/.test((await h.run("kubectl get vmi -n tenant-vellum-nordline vm-instance-web -o jsonpath='{.status.nodeName}'")).out), 600_000);

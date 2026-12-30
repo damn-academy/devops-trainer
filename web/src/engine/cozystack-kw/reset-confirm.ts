@@ -23,13 +23,14 @@ export const RESET_TEXT = {
  * The reset button with its in-page confirmation. `reset` deletes the saved
  * platform and reloads the page; a failure is shown with `failed` before it.
  */
-export function resetButton(reset: () => Promise<void>, failed: string, small = true): HTMLElement {
+export function resetButton(reset: () => Promise<void>, failed: string, small = true, text: typeof RESET_TEXT = RESET_TEXT): HTMLElement {
+  const RT = text;
   const box = h('span.ckl-reset-box');
-  const btn = h(`button.btn${small ? '.small' : ''}.ckl-reset`, { type: 'button', 'aria-expanded': 'false' }, t(RESET_TEXT.reset)) as HTMLButtonElement;
+  const btn = h(`button.btn${small ? '.small' : ''}.ckl-reset`, { type: 'button', 'aria-expanded': 'false' }, t(RT.reset)) as HTMLButtonElement;
   const status = h('span.small.ckl-reset-status', { role: 'status', 'aria-live': 'polite' });
-  const yes = h('button.btn.small.danger.ckl-reset-yes', { type: 'button' }, t(RESET_TEXT.yes)) as HTMLButtonElement;
-  const no = h('button.btn.small.ckl-reset-no', { type: 'button' }, t(RESET_TEXT.no)) as HTMLButtonElement;
-  const ask = h('span.ckl-reset-ask', { role: 'alertdialog', 'aria-label': t(RESET_TEXT.reset), hidden: true }, h('span.small', {}, t(RESET_TEXT.question)), yes, no);
+  const yes = h('button.btn.small.danger.ckl-reset-yes', { type: 'button' }, t(RT.yes)) as HTMLButtonElement;
+  const no = h('button.btn.small.ckl-reset-no', { type: 'button' }, t(RT.no)) as HTMLButtonElement;
+  const ask = h('span.ckl-reset-ask', { role: 'alertdialog', 'aria-label': t(RT.reset), hidden: true }, h('span.small', {}, t(RT.question)), yes, no);
   const close = () => { ask.hidden = true; btn.hidden = false; btn.setAttribute('aria-expanded', 'false'); btn.focus(); };
   btn.addEventListener('click', () => {
     status.textContent = '';
@@ -42,8 +43,15 @@ export function resetButton(reset: () => Promise<void>, failed: string, small = 
   ask.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
   yes.addEventListener('click', () => {
     yes.disabled = no.disabled = true;
-    status.textContent = t(RESET_TEXT.working);
-    void reset().catch((e) => {
+    status.textContent = t(RT.working);
+    // The platform reset reloads the page; a reset that keeps the page (a ticket started again) gets its buttons back.
+    void reset().then(() => {
+      if (text === RESET_TEXT) return;
+      yes.disabled = no.disabled = false;
+      ask.hidden = true;
+      btn.hidden = false;
+      btn.setAttribute('aria-expanded', 'false');
+    }, (e) => {
       yes.disabled = no.disabled = false;
       close();
       status.textContent = `${failed} ${String(e)}`;

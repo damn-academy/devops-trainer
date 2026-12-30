@@ -220,7 +220,7 @@ describe('the ten tickets on facts after their goldens', () => {
     // The backup deleted before the restore: the ticket cannot close any more, and the learner is told how to start again.
     const g = base();
     g.typed = [typed(`kubectl delete backup -n ${NORDLINE} shop-1`, 'backup.backups.cozystack.io "shop-1" deleted')];
-    expect(d.why!(g, T0)?.en).toMatch(/will not close any more[\s\S]*Start from a clean platform/);
+    expect(d.why!(g, T0)?.en).toMatch(/could not be brought back[\s\S]*Start the ticket again/);
   });
 
   it('7 backup: BackupClassNotFound is read; closed by the plan on cozy-default and a fresh backup', () => {

@@ -870,7 +870,7 @@ export class CozyShell implements Machine {
         if (!err && !left.length) { io.out(`node/${node} drained\n`); break; }
         if (!err && Date.now() >= end) {
           const p = left[0];
-          err = p.evicted ? `error when waiting for pod "${p.name}" in namespace "${p.ns}" to terminate: context deadline exceeded` : `error when evicting pods/"${p.name}" -n "${p.ns}": global timeout reached: ${raw}`;
+          err = p.evicted ? `error when waiting for pod "${p.name}" in namespace "${p.ns}" to terminate: context deadline exceeded` : `error when evicting pods/"${p.name}" -n "${p.ns}": global timeout reached: ${goDuration(limitMs)}`;
         }
         if (err) {
           io.err(`There are pending pods in node "${node}" when an error occurred: ${err}\n${left.map((x) => `pod/${x.name}\n`).join('')}error: unable to drain node "${node}" due to error: ${err}, continuing command...\n`);
@@ -958,7 +958,7 @@ export class CozyShell implements Machine {
       if (text) io.out(text);
       if (last) {
         if (io.signal.aborted) return 130;
-        if (rest && !(r.code === 0 && !rest.trim())) io.err(timedOut ? rest.replaceAll(`global timeout reached: ${round}s`, `global timeout reached: ${raw}`).replaceAll(`within ${round}s`, `within ${raw}`) : rest);
+        if (rest && !(r.code === 0 && !rest.trim())) io.err(timedOut ? rest.replaceAll(`global timeout reached: ${goDuration(round * 1000)}`, `global timeout reached: ${goDuration(limitMs)}`).replaceAll(`within ${goDuration(round * 1000)}`, `within ${goDuration(limitMs)}`) : rest);
         return r.code;
       }
       await reportGone();
@@ -1491,6 +1491,18 @@ export class CozyShell implements Machine {
  * was evicted. Returns the merged output and the stderr lines left over.
  */
 /** A kubectl --timeout value (Go duration, or a bare number of seconds) in ms; 0 checks once, negative waits a week. */
+/**
+ * A duration as Go's time.Duration.String prints it, the form kubectl's messages carry:
+ * `--timeout=60s` gives «global timeout reached: 1m0s» (golden stand-luks-2026-12-24/05:62; r04 m8-10/11).
+ */
+export function goDuration(ms: number): string {
+  if (ms === 0) return '0s';
+  if (ms < 1000) return `${ms}ms`;
+  const h = Math.floor(ms / 3_600_000), m = Math.floor((ms % 3_600_000) / 60_000), sec = (ms % 60_000) / 1000;
+  const s = `${Number.isInteger(sec) ? sec : String(Number(sec.toFixed(9)))}s`;
+  return h ? `${h}h${m}m${s}` : m ? `${m}m${s}` : s;
+}
+
 export function waitTimeoutMs(raw: string): number | undefined {
   if (/^-?\d+$/.test(raw)) { const n = Number(raw); return n < 0 ? 7 * 86400_000 : n * 1000; }
   const m = /^(-)?((?:\d+(?:\.\d+)?(?:ms|s|m|h))+)$/.exec(raw);
