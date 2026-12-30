@@ -67,7 +67,7 @@ export const NODE_LOAD_QUIZ: QuizItem[] = [
     options(
       [bi('Не встанет, потому что 14 и 3 вместе больше 16', 'It will not, because 14 and 3 together are more than 16'), bi('Скедулер складывает запросы подов с запросом нового и сравнивает сумму с allocatable узла, а потребление не смотрит.', 'The scheduler adds the pods’ requests to the new one’s request and compares the sum with the node’s allocatable, without looking at usage.')],
       [bi('Встанет, потому что потребляется всего 5 из 16', 'It will, because only 5 of 16 are used'), bi('Потребление показывают графики, а скедулер решает по запросам.', 'Usage shows on the graphs, while the scheduler decides by requests.')],
-      [bi('Не встанет, потому что лимит 8 больше свободных 2', 'It will not, because the limit of 8 is more than the 2 free'), bi('Вывод верный, а причина нет: лимиты скедулер не учитывает вовсе.', 'The conclusion is right, the reason is not: the scheduler ignores limits altogether.')],
+      [bi('Не встанет, потому что лимит 8 больше свободных 2', 'It will not, because the limit of 8 is more than the 2 free'), bi('Вывод верный, но лимиты скедулер не учитывает вовсе, и решает здесь сумма запросов.', 'The conclusion is right, but the scheduler ignores limits altogether, and the sum of requests decides here.')],
       [bi('Встанет, если поды узла потребляют меньше своих лимитов', 'It will, if the node’s pods use less than their limits'), bi('Ни лимиты, ни потребление не меняют того, сколько узла уже зарезервировано запросами.', 'Neither limits nor usage change how much of the node the requests already reserve.')],
     ),
     ['cozy.node-allocation', 'k8s.scheduler'],
