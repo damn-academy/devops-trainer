@@ -67,7 +67,7 @@ const REASON = field('c2-restore-reason', bi('Почему первое восс
   placeholder: bi('цели…', 'the target…'),
   // The answer has to name the cause, the missing target, not only a word of absence (r05 ПРА-5/6).
   accept: (v, f) => !!f && failedMissing(f.c) && /(цел|приложени|баз|shop|target|application|database|app\b)/i.test(v) && /(нет|не найден|не существ|отсутств|удал|not found|missing|deleted|removed|absent|no longer exist|nonexistent|not there|isn['’]t there|gone|no such|doesn|does not exist)/i.test(v),
-  right: bi('RestoreJob для Postgres не создаёт приложение, а восстанавливает копию в уже существующее. Цель `shop` удалена, поэтому стратегия отказала сразу и просит сначала заказать приложение.', 'A RestoreJob for Postgres does not create the application, it restores the backup into one that exists. The target `shop` is deleted, so the strategy refused at once and asks you to order the application first.'),
+  right: bi('RestoreJob для Postgres не создаёт приложение, а восстанавливает копию в уже существующее. Цель `shop` удалена, поэтому стратегия отказала сразу и просит сначала заказать приложение.', 'A RestoreJob for Postgres does not create the application; it restores the backup into one that exists. The target `shop` is deleted, so the strategy refused at once and asks you to order the application first.'),
   wrong: (_v, f) => (f && failedMissing(f.c) ? bi('Прочтите `status.message` RestoreJob, который завершился отказом: он называет, чего не хватило.', 'Read `status.message` of the failed RestoreJob: it names what was missing.') : bi('Сначала примените `restore.yaml` и дождитесь, чем закончится восстановление.', 'Apply `restore.yaml` first and wait for the restore to finish.')),
 });
 
@@ -80,7 +80,7 @@ const shopWhy = (f: CozyStepFacts) => {
   return undefined;
 };
 const vmWhy = (f: CozyStepFacts) => {
-  if (restoresOf(f.c, 'legacy-1').some((j) => RENAME.test(j.message ?? ''))) return bi('Cozystack 1.8.0 не восстанавливает машину под другим именем в то же пространство имён: Velero записывает данные в тома с исходными именами. Копию рядом с оригиналом восстанавливают в другое пространство имён того же тенанта, через `options.targetNamespace`.', '1.8.0 does not restore a machine under another name into the same namespace: Velero writes the data into volumes with the original names. A copy next to the original is restored into another namespace of the same tenant, through `options.targetNamespace`.');
+  if (restoresOf(f.c, 'legacy-1').some((j) => RENAME.test(j.message ?? ''))) return bi('Cozystack 1.8.0 не восстанавливает машину под другим именем в то же пространство имён: Velero записывает данные в тома с исходными именами. Копию рядом с оригиналом восстанавливают в другое пространство имён того же тенанта, через `options.targetNamespace`.', 'Cozystack 1.8.0 does not restore a machine under another name into the same namespace: Velero writes the data into volumes with the original names. A copy next to the original is restored into another namespace of the same tenant, through `options.targetNamespace`.');
   return undefined;
 };
 
@@ -138,7 +138,7 @@ export const restoreDeleted: CozyLab = {
         },
         {
           id: 'shop-restored',
-          text: bi('База shop восстановлена, и в orders снова три строки', 'The database `shop` is restored, and `orders` holds three rows again'),
+          text: bi('База `shop` восстановлена, и в `orders` снова три строки', 'The database `shop` is restored, and `orders` holds three rows again'),
           hint: bi('Наберите `kubectl apply -f shop.yaml`, дождитесь готовности базы и создайте RestoreJob с другим именем и тем же `backupRef: shop-1`.', 'Type `kubectl apply -f shop.yaml`, wait until the database is ready and create a RestoreJob with another name and the same `backupRef: shop-1`.'),
           why: shopWhy,
           check: (f) => shopRestored(f.c),
@@ -158,14 +158,14 @@ export const restoreDeleted: CozyLab = {
       goals: [
         {
           id: 'vm-copy',
-          text: bi('Машина legacy восстановлена в tenant-vellum-nordline-dev и работает рядом с оригиналом', 'The machine `legacy` is restored into `tenant-vellum-nordline-dev` and runs next to the original'),
+          text: bi('Машина `legacy` восстановлена в `tenant-vellum-nordline-dev` и работает рядом с оригиналом', 'The machine `legacy` is restored into `tenant-vellum-nordline-dev` and runs next to the original'),
           hint: bi('Впишите `tenant-vellum-nordline-dev` в `restore-vm.yaml` и наберите `kubectl apply -f restore-vm.yaml`.', 'Type `tenant-vellum-nordline-dev` into `restore-vm.yaml` and run `kubectl apply -f restore-vm.yaml`.'),
           why: vmWhy,
           check: (f) => vmCopy(f.c),
         },
         {
           id: 'cross-refused',
-          text: bi('Восстановление в tenant-vellum-orders получило отказ о границе тенанта', 'The restore into `tenant-vellum-orders` got the refusal about the tenant boundary'),
+          text: bi('Восстановление в `tenant-vellum-orders` получило отказ о границе тенанта', 'The restore into `tenant-vellum-orders` got the refusal about the tenant boundary'),
           hint: bi('Создайте RestoreJob `legacy-to-orders` с `targetNamespace: tenant-vellum-orders`.', 'Create a RestoreJob `legacy-to-orders` with `targetNamespace: tenant-vellum-orders`.'),
           why: vmWhy,
           check: (f) => crossRefused(f.c),

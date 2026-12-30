@@ -22,6 +22,6 @@ export const M1_CONCEPTS: Concept[] = [
   ], { ru: ['префикс вида', 'префикса вида', 'префиксом вида'], en: ['release prefix', 'kind’s prefix'] }),
   c('cozy.dependencies-not-ready', 'package-not-ready', ['DependenciesNotReady', 'DependenciesNotReady'], [
     '`DependenciesNotReady` — причина условия Ready=False у пакета, у которого хотя бы один пакет из `dependsOn` варианта не готов или не существует. В этом состоянии оператор пакетов не создаёт его HelmRelease. Уровнем ниже то же ожидание видно у HelmRelease в сообщении `dependency \'<пространство имён>/<имя>\' is not ready`, а корень цепочки — HelmRelease с сообщением о собственной ошибке.',
-    '`DependenciesNotReady` is the reason of the Ready=False condition of a package for which at least one package of the variant’s `dependsOn` is not ready or does not exist. In this state the package operator does not create its HelmReleases. One level down the same waiting shows on a HelmRelease as the message `dependency \'<namespace>/<name>\' is not ready`, and the root of the chain is the HelmRelease with a message about its own error.',
+    '`DependenciesNotReady` is the reason for the Ready=False condition of a package for which at least one package of the variant’s `dependsOn` is not ready or does not exist. In this state the package operator does not create its HelmReleases. One level down the same waiting shows on a HelmRelease as the message `dependency \'<namespace>/<name>\' is not ready`, and the root of the chain is the HelmRelease with a message about its own error.',
   ]),
 ];

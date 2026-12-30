@@ -106,8 +106,8 @@ export function journalMissing(text: string): Bi[] {
 
 /** A shift log entry to compare with, shown once the goal is reached. */
 export const JOURNAL_SAMPLE = bi(
-  '03:20 UTC. За девять минут пришло тридцать новых оповещений, и за ними стоят три причины. С 03:09 узел srv3 (10.0.0.13) потерял связь с кластером OVN, от него идёт двадцать одно оповещение (OVN, etcd в трёх тенантах, TargetDown по одной шестой целей), и эту причину я передал администратору платформы, указав на OVNMemberNotConnected. HelmRelease keycloak в cozy-keycloak не готов по собственной ошибке, его я чиню сам, а application-definition-crd, cozystack-controller и cozystack-api ждут его и станут готовыми следом. Удаление клиента pilot задерживает tenant-vellum-pilot-dev: в нём остался объект с финализатором, и я выясняю, почему его контроллер не снимает финализатор, а tenant-vellum-pilot ждёт дочернее пространство имён.',
-  '03:20 UTC. Thirty new alerts arrived in nine minutes, and three causes lie behind them. Since 03:09 the node srv3 (10.0.0.13) has lost its link to the OVN cluster; twenty-one alerts come from it (OVN, etcd in three tenants, TargetDown for one sixth of the targets), and I handed this cause to the platform administrator, pointing to OVNMemberNotConnected. The HelmRelease keycloak in cozy-keycloak is not ready because of its own error, which I am fixing myself, and application-definition-crd, cozystack-controller and cozystack-api wait for it and will follow. The offboarding of the customer pilot is held up by tenant-vellum-pilot-dev: an object with a finalizer is left in it, I am finding out why its controller does not remove the finalizer, and tenant-vellum-pilot waits for its child namespace.',
+  '03:20 UTC. За девять минут пришло тридцать новых оповещений, и за ними стоят три причины. В 03:09 узел srv3 (10.0.0.13) потерял связь с кластером OVN, от него идёт двадцать одно оповещение (OVN, etcd в трёх тенантах, TargetDown по одной шестой целей), и эту причину я передал администратору платформы, указав на OVNMemberNotConnected. HelmRelease keycloak в cozy-keycloak не готов по собственной ошибке, его я чиню сам, а application-definition-crd, cozystack-controller и cozystack-api ждут его и станут готовыми следом. Удаление клиента pilot задерживает tenant-vellum-pilot-dev: в нём остался объект с финализатором, и я выясняю, почему его контроллер не снимает финализатор, а tenant-vellum-pilot ждёт дочернее пространство имён.',
+  '03:20 UTC. Thirty new alerts arrived in nine minutes, and three causes lie behind them. Since 03:09 the node srv3 (10.0.0.13) has been cut off from the OVN cluster; twenty-one alerts come from it (OVN, etcd in three tenants, TargetDown for one sixth of the targets), and I handed this cause to the platform administrator, pointing to OVNMemberNotConnected. The HelmRelease keycloak in cozy-keycloak is not ready because of its own error, which I am fixing myself, and application-definition-crd, cozystack-controller and cozystack-api wait for it and will follow. The offboarding of the customer pilot is held up by tenant-vellum-pilot-dev: an object with a finalizer is left in it, I am finding out why its controller does not remove the finalizer, and tenant-vellum-pilot waits for its child namespace.',
 );
 
 // ── the alert stream: what the actions do to the alerts over the model's time ──
@@ -166,7 +166,7 @@ export function streamEvents(s: StormState): { at: number; text: Bi; bad?: boole
     if (now >= h.namespace + 3) out.push({ at: h.namespace + 3, text: bi('Контроллер удалил внешний ресурс и сам снял финализатор: `tenant-vellum-pilot-dev` удалилось, а за ним и `tenant-vellum-pilot`.', 'The controller deleted the external resource and removed the finalizer itself: `tenant-vellum-pilot-dev` is gone, and `tenant-vellum-pilot` after it.') });
   }
   const back = STORM.filter((a) => alertStatus(s, a).st === 'reopened');
-  if (back.length) out.push({ at: Math.min(...back.map((a) => (alertStatus(s, a) as { at: number }).at)), bad: true, text: bi(`${alertsRu(back.length)}, закрытых как следствия, пришли снова: их причина не устранена.`, `${back.length} alert${back.length === 1 ? '' : 's'} closed as consequences fired again: their cause is still in place.`) });
+  if (back.length) out.push({ at: Math.min(...back.map((a) => (alertStatus(s, a) as { at: number }).at)), bad: true, text: bi(`Снова пришли оповещения, закрытые как следствия (${alertsRu(back.length)}): их причина не устранена.`, back.length === 1 ? '1 alert closed as a consequence fired again: its cause is still in place.' : `${back.length} alerts closed as consequences fired again: their cause is still in place.`) });
   return out.sort((x, y) => x.at - y.at);
 }
 
@@ -187,7 +187,7 @@ function groupsWhy(s: StormState): Bi | undefined {
       'You are assigning actions to the alerts one by one, from the top. Sort them by cause first. Twenty-one of the thirty came from one node and share one cause, so one alert is handed to the platform administrator and the rest are closed as consequences.',
     );
   if (free === STORM.length) return undefined;
-  if (free) return bi(`Без причины осталось ${free} из 30 оповещений.`, `${free} of the 30 alerts have no cause yet.`);
+  if (free) return bi(`Без причины осталось ${free} из 30 оповещений.`, `${free} of the 30 alerts ${free === 1 ? 'has' : 'have'} no cause yet.`);
   for (const [g, cs] of groupCauses(s)) if (cs.size > 1) return bi(`В причине ${g} смешаны оповещения разных причин: посмотрите на время и на узел, HelmRelease или пространство имён, которые они называют.`, `Cause ${g} mixes alerts of different causes: look at the time and at the node, HelmRelease or namespace they name.`);
   return bi('Оповещения одной причины разнесены по разным группам: соберите их вместе.', 'Alerts of one cause are spread over several groups: bring them together.');
 }
@@ -206,7 +206,7 @@ function actionsWhy(s: StormState): Bi | undefined {
     if (a.id === 'a17') return bi('В `tenant-vellum-pilot-dev` остался объект с финализатором, и разобраться с ним — работа оператора платформы: найти объект и контроллер, который должен снять финализатор, и выяснить по условиям пространства имён и журналу контроллера, почему он этого не делает. Снимать финализатор руками можно, только убедившись, что внешний ресурс уже удалён, иначе том, бакет или адрес останутся без владельца.', 'An object with a finalizer is left in `tenant-vellum-pilot-dev`, and dealing with it is the platform operator’s work: find the object and the controller that should remove the finalizer, and find out from the namespace’s conditions and the controller’s log why it does not. Remove a finalizer by hand only once you are sure the external resource is already gone, or a volume, a bucket or an address is left without an owner.');
   }
   const left = STORM.filter((a) => !s.action[a.id]).length;
-  if (left) return bi(`Действие не назначено ${left} оповещениям.`, `${left} alerts have no action yet.`);
+  if (left) return bi(`Без действия осталось ${alertsRu(left)}.`, `${left} alert${left === 1 ? ' has' : 's have'} no action yet.`);
   return bi('Ни одно оповещение узла не передано администратору платформы.', 'None of the node’s alerts has been handed to the platform administrator.');
 }
 

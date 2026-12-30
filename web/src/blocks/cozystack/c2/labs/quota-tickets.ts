@@ -142,7 +142,7 @@ export const quotaTickets: CozyLab = {
         await untilAppReady(s, 'postgreses', 'reports', ANALYTICS_NS, 600_000);
         await quota('analytics', '2');
         // The preset change must meet the reduced quota, not the room left for the install.
-        await s.until(t(bi('квота analytics уменьшена до 2 процессоров', 'the quota of analytics is down to 2 CPUs')), async () => cores((await getJson(s, 'resourcequotas', '-n', ANALYTICS_NS, 'tenant-quota'))?.spec?.hard?.['limits.cpu']) === 2, 300_000);
+        await s.until(t(bi('квота analytics уменьшена до 2\u00a0процессоров', 'the quota of analytics is down to 2 CPUs')), async () => cores((await getJson(s, 'resourcequotas', '-n', ANALYTICS_NS, 'tenant-quota'))?.spec?.hard?.['limits.cpu']) === 2, 300_000);
         // The team's own upgrade, which stops on the quota (transcript 10).
         await s.kubectl(['patch', 'postgreses.apps.cozystack.io', '-n', ANALYTICS_NS, 'reports', '--type=merge', '-p', '{"spec":{"resourcesPreset":"t1.small"}}']);
       }
@@ -154,9 +154,9 @@ export const quotaTickets: CozyLab = {
         await quota('nordline', '6');
         // ПРА-2/1: the importer must meet the reduced pool (6 − 2 for dev = 4, all of it taken by shop),
         // not the room left for shop's install, or the ticket closes itself before the learner's first command.
-        await s.until(t(bi('пул nordline уменьшен до 4 процессоров', 'the pool of nordline is down to 4 CPUs')), async () => cores((await getJson(s, 'resourcequotas', '-n', NORDLINE, 'tenant-quota-allocated'))?.spec?.hard?.['limits.cpu']) === 4, 300_000);
+        await s.until(t(bi('пул nordline уменьшен до 4\u00a0процессоров', 'the pool of nordline is down to 4 CPUs')), async () => cores((await getJson(s, 'resourcequotas', '-n', NORDLINE, 'tenant-quota-allocated'))?.spec?.hard?.['limits.cpu']) === 4, 300_000);
         await createMissing(s, VMDISK_LEGACY);
-        await s.until(t(bi('квота отказывает загрузчику диска legacy', 'the quota refuses the importer of the `legacy` disk')), async () => ((await getJson(s, 'events', '-n', NORDLINE))?.items ?? []).some((e: { reason?: string }) => e.reason === 'ErrExceededQuota'), 600_000);
+        await s.until(t(bi('квота отказывает загрузчику диска `legacy`', 'the quota refuses the importer of the `legacy` disk')), async () => ((await getJson(s, 'events', '-n', NORDLINE))?.items ?? []).some((e: { reason?: string }) => e.reason === 'ErrExceededQuota'), 600_000);
       }
     }
     s.say(t(bi('обращения готовы', 'the tickets are ready')));
@@ -188,7 +188,7 @@ export const quotaTickets: CozyLab = {
         },
         {
           id: 'reports-upgraded',
-          text: bi('База reports готова на пресете t1.small', 'The database `reports` is ready on the preset t1.small'),
+          text: bi('База `reports` готова на пресете `t1.small`', 'The database `reports` is ready on the preset t1.small'),
           hint: bi('Посмотрите, сколько процессоров осталось в пуле `vellum`, и увеличьте квоту `analytics` правкой объекта Tenant `analytics` в пространстве имён `tenant-vellum`. После этого HelmRelease сам повторит обновление.', 'See how many CPUs are left in the pool of `vellum` and raise the quota of `analytics` by editing the Tenant object `analytics` in the namespace `tenant-vellum`. The HelmRelease then repeats the upgrade by itself.'),
           answer: bi('Наберите `kubectl patch tenants.apps.cozystack.io -n tenant-vellum analytics --type=merge -p \'{"spec":{"resourceQuotas":{"cpu":"4"}}}\'`.', 'Type `kubectl patch tenants.apps.cozystack.io -n tenant-vellum analytics --type=merge -p \'{"spec":{"resourceQuotas":{"cpu":"4"}}}\'`.'),
           why: (f) => wrongPath(f) ?? (!reportsUpgraded(f.c) && quotaOf(f.c, ANALYTICS_NS) === 3
@@ -219,7 +219,7 @@ export const quotaTickets: CozyLab = {
         },
         {
           id: 'disk-loaded',
-          text: bi('Диск legacy загрузился: Succeeded 100.0%', 'The disk `legacy` has loaded: Succeeded 100.0%'),
+          text: bi('Диск `legacy` загрузился: Succeeded 100.0%', 'The disk `legacy` has loaded: Succeeded 100.0%'),
           hint: bi('Пул Nordline для его собственных подов — `tenant-quota-allocated` в `tenant-vellum-nordline`. Его целиком занимает база `shop`. Квота клиента ограничена договором, и увеличивают её только по решению владельца пула `vellum`; менеджер уже согласовал с Nordline ещё один процессор. Выдайте его из пула `vellum`, и загрузчик запустится при следующей попытке CDI.', 'Nordline’s pool for its own pods is `tenant-quota-allocated` in `tenant-vellum-nordline`. The database `shop` takes all of it. A customer’s quota is a limit of its contract, and only the owner of the `vellum` pool can decide to raise it; the account manager has already agreed on one more CPU with Nordline. Give it from the pool of `vellum`, and the importer starts on CDI’s next try.'),
           why: (f) => wrongPath(f) ?? (!shopKept(f.c)
             ? bi('База `shop` — рабочая база клиента. Квоту освобождают из пула `vellum`, а не уменьшением или удалением приложений клиента: верните `shop` на два экземпляра `t1.medium`.', 'The database `shop` is the customer’s working database. The quota comes from the pool of `vellum`, not from shrinking or deleting the customer’s applications: put `shop` back on two `t1.medium` instances.')
@@ -247,7 +247,7 @@ export const quotaTickets: CozyLab = {
         },
         {
           id: 'stand-created',
-          text: bi('Тенант stand создан, и ни один дочерний тенант не получил больше, чем есть у родителя', 'The tenant `stand` is created, and no child tenant holds more than its parent'),
+          text: bi('Тенант `stand` создан, и ни один дочерний тенант не получил больше, чем есть у родителя', 'The tenant `stand` is created, and no child tenant holds more than its parent'),
           hint: bi('Отказ назвал, сколько осталось у «Заказов». Увеличьте квоту `orders` из пула `vellum` или создайте `stand` не больше остатка, если команде этого хватит.', 'The refusal named what the Orders team has left. Raise the quota of `orders` from the pool of `vellum`, or create `stand` no bigger than the remainder if that is enough for the team.'),
           why: (f) => (!ordersKept(f.c)
             ? bi('База `orders` — рабочая база «Заказов». Место для `stand` дают из пула `vellum`, а не удалением приложений команды: закажите `orders` снова и восстановите её данные из резервной копии.', 'The database `orders` is the Orders team’s production database. Room for `stand` comes from the pool of `vellum`, not from deleting the team’s applications: order `orders` again and restore its data from a backup.')

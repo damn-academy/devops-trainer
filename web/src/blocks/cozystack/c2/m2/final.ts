@@ -56,7 +56,7 @@ spec:
       { match: 'no-delete-\\s*$', why: bi('Минус в конце снимает метку, а здесь её нужно поставить.', 'A trailing minus removes the label, while here it has to be set.') },
       { match: 'resource-policy', why: bi('`helm.sh/resource-policy: keep` — аннотация Helm, которая не даёт Helm удалить объект, а удаление человеком останавливает метка `platform.cozystack.io/no-delete`.', '`helm.sh/resource-policy: keep` is a Helm annotation that keeps Helm from deleting an object, while a deletion by a person is stopped by the label `platform.cozystack.io/no-delete`.') },
     ],
-    explain: bi('Политика `cozystack-no-delete-guardrail` отклоняет удаление любого объекта с меткой `platform.cozystack.io/no-delete=true`, в том числе приложения клиента.', 'The policy `cozystack-no-delete-guardrail` rejects the deletion of any object labelled `platform.cozystack.io/no-delete=true`, a customer’s application included.'),
+    explain: bi('Политика `cozystack-no-delete-guardrail` отклоняет удаление любого объекта с меткой `platform.cozystack.io/no-delete=true`, в том числе приложения клиента.', 'The policy `cozystack-no-delete-guardrail` rejects the deletion of any object labeled `platform.cozystack.io/no-delete=true`, a customer’s application included.'),
     concepts: ['cozy.no-delete-label'],
   },
   {

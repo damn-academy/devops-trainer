@@ -44,7 +44,7 @@ export const ALERTS_QUIZ: QuizItem[] = [
     'cozy.q.c2-m7-alerts-root',
     bi('За пять минут пришли `OVNMemberNotConnected` с адресом `10.0.0.13`, затем три `etcdMembersDown` и восемь `TargetDown` по разным заданиям, и все они касаются подов на узле с этим адресом. Какое из них корневое?', 'Within five minutes, `OVNMemberNotConnected` arrives with the address `10.0.0.13`, then three `etcdMembersDown` and eight `TargetDown` for different jobs, all of them about pods on the node with that address. Which one is the root?'),
     options(
-      [bi('`OVNMemberNotConnected`, потому что оно называет узел, на котором сходятся остальные оповещения', '`OVNMemberNotConnected`: it names the node on which the other alerts converge'), bi('Оповещение говорит о самом нижнем слое, об участнике кластера баз OVN на узле `10.0.0.13`, а `etcdMembersDown` и `TargetDown` — следствия на том же узле. То, что оно пришло первым, лишь подсказка, потому что у правила `for: 2m`. Прежде чем передать узел администратору платформы, дежурный проверяет его командой `kubectl get nodes -o wide`.', 'The alert speaks of the lowest layer, a member of the OVN database cluster on the node `10.0.0.13`, while `etcdMembersDown` and `TargetDown` are consequences on the same node. That it came first is only a hint: the rule has `for: 2m`. Before handing the node to the platform administrator, the on-call operator checks it with `kubectl get nodes -o wide`.')],
+      [bi('`OVNMemberNotConnected`, потому что оно называет узел, на котором сходятся остальные оповещения', '`OVNMemberNotConnected`: it names the node on which the other alerts converge'), bi('Оповещение говорит о самом нижнем слое, об участнике кластера баз OVN на узле `10.0.0.13`, а `etcdMembersDown` и `TargetDown` — следствия на том же узле. То, что оно пришло первым, — лишь подсказка, потому что у правила `for: 2m`. Прежде чем передать узел администратору платформы, дежурный проверяет его командой `kubectl get nodes -o wide`.', 'The alert speaks of the lowest layer, a member of the OVN database cluster on the node `10.0.0.13`, while `etcdMembersDown` and `TargetDown` are consequences on the same node. That it came first is only a hint: the rule has `for: 2m`. Before handing the node to the platform administrator, the on-call operator checks it with `kubectl get nodes -o wide`.')],
       [bi('`etcdMembersDown`, потому что без etcd не работает control plane и всё остальное', '`etcdMembersDown`: without etcd the control plane and everything else stop working'), bi('Кластеры etcd трёх тенантов не могут отказать одновременно каждый по своей причине: общая у них только сеть, а сеть указывает на один узел.', 'The etcd clusters of three tenants cannot all fail at the same moment, each for its own reason: all they share is the network, and the network points to one node.')],
       [bi('`TargetDown`, потому что таких оповещений больше всего', '`TargetDown`: there are more of them than of any other alert'), bi('Число оповещений говорит о размере последствий, а не о причине. Каждое из восьми заданий потеряло одну шестую своих целей, а одна шестая и есть один узел из шести.', 'The number of alerts tells the size of the consequences, not the cause. Eight jobs each missing one sixth of their targets are one node out of six.')],
     ),
@@ -99,20 +99,20 @@ cozy-postgres-operator/cnpg-default-alerts
 tenant-root/etcd-rules
 tenant-root/seaweedfs-system-alerts`;
 
-/** stand-c2-2026-12-24/11: the alert list of a 134-day-old platform, the top of it. */
+/** stand-c2-2026-12-24/11: the alert list of a 134-day-old platform, the top of it; the tab-separated columns are aligned with spaces so that they line up on the page (proofreading C2, 30.12.2026). */
 const STORMLESS = `$ kubectl get --raw /api/v1/namespaces/tenant-root/services/vmalert-vmalert-shortterm:8080/proxy/api/v1/alerts | jq -r '.data.alerts[] | "\\(.labels.alertname)\\t\\(.labels.severity)\\t\\(.state)"' | sort | uniq -c | sort -rn
-    209 HelmReleaseSuspended	warning	firing
-     10 KubeContainerWaiting	warning	firing
-      7 KubeNamespaceStuckTerminating	warning	firing
-      6 KubeJobFailed	warning	firing
-      5 KubePodNotReady	warning	firing
-      5 HelmReleaseNotReady	major	firing
-      4 CPUThrottlingHigh	informational	pending
-      3 linstorStoragePoolAtCapacity	warning	firing
+    209  HelmReleaseSuspended            warning        firing
+     10  KubeContainerWaiting            warning        firing
+      7  KubeNamespaceStuckTerminating   warning        firing
+      6  KubeJobFailed                   warning        firing
+      5  KubePodNotReady                 warning        firing
+      5  HelmReleaseNotReady             major          firing
+      4  CPUThrottlingHigh               informational  pending
+      3  linstorStoragePoolAtCapacity    warning        firing
 …
-      1 Watchdog	major	firing
+      1  Watchdog                        major          firing
 …
-      1 CredentialsMigrationIncomplete	warning	firing`;
+      1  CredentialsMigrationIncomplete  warning        firing`;
 
 /** packages/system/monitoring-agents/alerts/flux.yaml:9–18 of v1.8.0. */
 const RULE = `- alert: HelmReleaseNotReady
@@ -194,7 +194,7 @@ export const platformAlerts: Lesson = {
     quiz('check-bg', 'cozy.q.c2-m7-alerts-bg'),
     text(
       'root',
-      'Новые оповещения редко приходят по одному. Когда на узле, где работает ovn-central, у участника кластера баз OVN пропадает связь с остальными участниками, через две минуты срабатывает `OVNMemberNotConnected` с адресом этого узла. Через несколько минут перестают отвечать etcd в тенантах, у которых на этом узле была реплика, а через десять минут `TargetDown` сообщает по каждому заданию сбора метрик, что одна шестая его целей не отвечает. Из двадцати оповещений [[cozy.root-alert|корневое]] одно: оно называет предмет самого нижнего слоя, здесь узел, а остальные оповещения сходятся на том же узле и служат следствиями. Время начала подсказывает, но не доказывает, потому что раньше других срабатывает правило с коротким `for`, а не обязательно причина. Если узел пропал из сети целиком, `OVNMemberNotConnected` о нём не загорится вовсе: эту метрику kubeovn-plunger пишет по отчёту самого участника, а пропавший узел отчитаться не может. Тогда через десять минут о нём скажет `OVNMemberMissingSelfReporter`, а через пятнадцать `KubeNodeNotReady`. Поэтому корень ищут по слою, сначала среди узлов, затем среди пакетов и только потом среди пространств имён, а прежде чем передать узел администратору платформы, дежурный сам смотрит его состояние командой `kubectl get nodes -o wide`.',
+      'Новые оповещения редко приходят по одному. Когда на узле, где работает ovn-central, у участника кластера баз OVN пропадает связь с остальными участниками, через две минуты срабатывает `OVNMemberNotConnected` с адресом этого узла. Через несколько минут перестают отвечать etcd в тенантах, у которых на этом узле была реплика, а через десять минут `TargetDown` сообщает по каждому заданию сбора метрик, что одна шестая его целей не отвечает. Из двадцати оповещений [[cozy.root-alert|корневое]] одно: оно называет предмет самого нижнего слоя, здесь узел, а остальные оповещения сходятся на том же узле и служат следствиями. Время начала подсказывает, но не доказывает, потому что раньше других срабатывает правило с коротким `for`, а не обязательно причина. Если узел пропал из сети целиком, `OVNMemberNotConnected` о нём не загорится вовсе: эту метрику kubeovn-plunger пишет по отчёту самого участника, а пропавший узел отчитаться не может. Тогда через десять минут о нём скажет `OVNMemberMissingSelfReporter`, а через пятнадцать — `KubeNodeNotReady`. Поэтому корень ищут по слою, сначала среди узлов, затем среди пакетов и только потом среди пространств имён, а прежде чем передать узел администратору платформы, дежурный сам смотрит его состояние командой `kubectl get nodes -o wide`.',
       'New alerts seldom come one at a time. When, on a node that runs ovn-central, a member of the OVN database cluster loses its connection to the other members, `OVNMemberNotConnected` fires two minutes later with that node’s address. A few minutes later etcd stops answering in the tenants that had a replica on that node, and after ten minutes `TargetDown` reports for every metrics job that one sixth of its targets do not answer. Out of twenty alerts one is the [[cozy.root-alert|root]]: it names the subject of the lowest layer, a node here, while the other alerts converge on the same node and are consequences. The start time is a hint, not proof: the first alert to fire comes from the rule with the shortest `for`, and that rule is not necessarily the cause. If a node has dropped off the network entirely, `OVNMemberNotConnected` does not fire for it at all: kubeovn-plunger writes this metric from the member’s own report, and a vanished node cannot report. Then `OVNMemberMissingSelfReporter` speaks of it after ten minutes, and `KubeNodeNotReady` after fifteen. So the root is looked for by layer, first among nodes, then among packages and only then among namespaces, and before handing a node to the platform administrator, the on-call operator checks the node’s state with `kubectl get nodes -o wide` first.',
     ),
     quiz('check-root', 'cozy.q.c2-m7-alerts-root'),

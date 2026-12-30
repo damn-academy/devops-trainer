@@ -31,7 +31,7 @@
 
 import { bi } from '../../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../../core/types';
-import { BLOCK, VERIFIED, c1Link, figure, howto, mcq, options, quiz, S, src, summary, text } from '../shared';
+import { BLOCK, VERIFIED, c1Link, figure, mcq, options, quiz, S, src, summary, text } from '../shared';
 import { HEALTH } from '../sources-health';
 
 export const LOGS_QUIZ: QuizItem[] = [
@@ -140,7 +140,7 @@ export const platformLogs: Lesson = {
       'The platform operator most often needs the logs of two components. The first of them, the Cozystack operator, runs as the Deployment `cozystack-operator` in the namespace `cozy-system` and turns packages into HelmReleases. Flux runs as one pod `flux` in `cozy-fluxcd`, where every controller is a separate container, and HelmReleases are installed by the `helm-controller` container. VictoriaLogs answers LogsQL queries and can be reached through the API server’s service proxy, the same way you read the audit log’s records in the lesson on the audit log:',
     ),
     figure('query-out', QUERY),
-    howto(
+    text(
       'query-how',
       'Каждый запрос LogsQL — это набор условий через пробел, и строка должна удовлетворить всем. `_time:1h` ограничивает время, `поле:значение` выбирает поток, звёздочка в конце значения ищет по началу, а слово без поля ищется в тексте строки. Тот же запрос можно ввести в Grafana `tenant-root`, где у VictoriaLogs есть свой источник данных.',
       'Every LogsQL query is a set of conditions separated by spaces, and a line has to meet all of them. `_time:1h` limits the time, `field:value` picks a stream, a star at the end of a value matches by prefix, and a word without a field is searched for in the line’s text. You can enter the same query in `tenant-root`’s Grafana, where VictoriaLogs has its own data source.',

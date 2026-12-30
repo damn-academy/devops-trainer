@@ -44,7 +44,7 @@ const PACKAGE = field('c2-trace-package', bi('Какой пакет ставит
   wrong: bi('Ищите среди объектов Package платформы тот, в имени которого есть слова `postgres` и `operator`. Имя пакета начинается с `cozystack.`.', 'Look among the platform’s Package objects for the one whose name has the words `postgres` and `operator`. A package name starts with `cozystack.`.'),
 });
 
-const PRIMARY = field('c2-trace-primary', bi('Как называется под основного экземпляра базы orders?', 'What is the name of the pod of the primary instance of the `orders` database?'), {
+const PRIMARY = field('c2-trace-primary', bi('Как называется под основного экземпляра базы `orders`?', 'What is the name of the pod of the primary instance of the `orders` database?'), {
   placeholder: 'postgres-orders-…',
   accept: (v, f) => !!primary(f) && v.replace(/^pod\//, '') === primary(f),
   right: (f) => bi(`Сейчас основной экземпляр — \`${primary(f)}\`, а во втором поде работает реплика. Основной может смениться при переключении, поэтому его каждый раз читают из столбца PRIMARY.`, `The primary instance is \`${primary(f)}\` now; the other pod holds a replica. The primary can change on a switchover, so it is read from the PRIMARY column every time.`),
@@ -99,7 +99,7 @@ export const traceApp: CozyLab = {
       goals: [
         {
           id: 'labels',
-          text: bi('HelmRelease базы orders найден, и по меткам видно его приложение', 'The HelmRelease of `orders` is found, and its labels show the application'),
+          text: bi('HelmRelease базы `orders` найден, и по меткам видно его приложение', 'The HelmRelease of `orders` is found, and its labels show the application'),
           hint: bi('Выведите HelmRelease в пространстве имён `tenant-vellum-orders` командой `kubectl get hr -n tenant-vellum-orders --show-labels`.', 'Print the HelmReleases in the namespace `tenant-vellum-orders` with `kubectl get hr -n tenant-vellum-orders --show-labels`.'),
           why: (f) => (unprefixed(f.c) && !kubectlTyped(f.c, (k) => readsResource(k, HR), [/\bpostgres-orders\b/]).length
             ? bi('HelmRelease с именем `orders` нет: его имя начинается с префикса вида из `spec.release.prefix` описания, который вы нашли в первой части.', 'There is no HelmRelease named `orders`: its name starts with the kind’s prefix from `spec.release.prefix` of the description you found in the first part.')

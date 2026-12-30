@@ -231,8 +231,8 @@ export const treeRightsScene: Scene<RightsState> = {
       id: 'up',
       prompt: bi('Суперадминистратор Nordline хочет посмотреть приложения в тенанте `vellum`, своём родителе. Что ответит API-сервер?', 'Nordline’s super-admin wants to look at applications in the tenant `vellum`, its parent. What does the API server answer?'),
       options: [
-        { id: 'no', text: bi('«Нет», потому что права идут только вниз по дереву', '“No”, because permissions go only down the tree') },
-        { id: 'yes', text: bi('«Да», потому что у `super-admin` самый высокий уровень', '“Yes”, because `super-admin` is the highest level') },
+        { id: 'no', text: bi('«Нет», потому что права идут только вниз по дереву', '“No,” because permissions go only down the tree') },
+        { id: 'yes', text: bi('«Да», потому что у `super-admin` самый высокий уровень', '“Yes,” because `super-admin` is the highest level') },
       ],
       trigger: (c, p) => c.kind === 'param' && ((c.id === 'where' && c.value === 'vellum' && p.group === 'nordline-super-admin') || (c.id === 'group' && c.value === 'nordline-super-admin' && p.where === 'vellum')),
       resolve: (frames) => ((frames[frames.length - 1].state as RightsState).answer === 'yes' ? 'yes' : 'no'),
@@ -242,8 +242,8 @@ export const treeRightsScene: Scene<RightsState> = {
       id: 'console-use',
       prompt: bi('Аналитик из группы `tenant-vellum-analytics-use` хочет открыть консоль машины своей команды. Что ответит API-сервер?', 'An analyst in the group `tenant-vellum-analytics-use` wants to open the console of his team’s VM. What does the API server answer?'),
       options: [
-        { id: 'yes', text: bi('«Да», консоль открывается с уровня `use`', '“Yes”, the console opens from the `use` level') },
-        { id: 'no', text: bi('«Нет», консоль открывают только администраторы', '“No”, only administrators open the console') },
+        { id: 'yes', text: bi('«Да», консоль открывается с уровня `use`', '“Yes,” the console opens from the `use` level') },
+        { id: 'no', text: bi('«Нет», консоль открывают только администраторы', '“No,” only administrators open the console') },
       ],
       trigger: (c, p) => c.kind === 'param' && c.id === 'action' && c.value === 'console' && p.group === 'analytics-use' && p.where === 'analytics',
       resolve: (frames) => ((frames[frames.length - 1].state as RightsState).answer === 'yes' ? 'yes' : 'no'),

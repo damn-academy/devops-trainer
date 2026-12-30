@@ -13,10 +13,10 @@ import { BLOCK, VERIFIED, finalTitle, mcq, moduleQuiz, options, src, text } from
 import { HEALTH } from '../sources-health';
 
 /** Golden 11 grouped list, the lines the question needs, plus three new alerts of the night. */
-const NIGHT = `    209 HelmReleaseSuspended	warning	firing
-      7 KubeNamespaceStuckTerminating	warning	firing
-      5 HelmReleaseNotReady	major	firing
-      1 Watchdog	major	firing
+const NIGHT = `    209  HelmReleaseSuspended           warning  firing
+      7  KubeNamespaceStuckTerminating  warning  firing
+      5  HelmReleaseNotReady            major    firing
+      1  Watchdog                       major    firing
 # new since 03:00 UTC
 03:12:00  HelmReleaseNotReady  major  cozy-keycloak/keycloak
 03:15:04  HelmReleaseNotReady  major  cozy-keycloak/keycloak-configure
@@ -46,7 +46,7 @@ export const M7_FINAL_QUIZ: QuizItem[] = [
     'cozy.q.c2-m7f-night',
     bi(`Дежурный открыл Alerta платформы в 03:20 UTC и видит вот что. С чего он начнёт?\n\n\`\`\`\n${NIGHT}\n\`\`\``, `The on-call operator opened the platform’s Alerta at 03:20 UTC and sees this. Where do they start?\n\n\`\`\`\n${NIGHT}\n\`\`\``),
     options(
-      [bi('С HelmRelease `keycloak`, потому что два других зависят от него и, скорее всего, ждут его', 'With the HelmRelease `keycloak`: the other two depend on it and are most likely waiting for it'), bi('Корень ищут по слою, а не по времени: `keycloak-configure` и `application-definition-crd` зависят от `keycloak` по цепочке dependsOn, как в первом модуле, поэтому причиной будет тот HelmRelease, которого ждут. То, что `keycloak` первым перестал быть готовым, это лишь подтверждает, а сообщения двух других HelmRelease покажут, ждут ли они зависимость. Фон из 209 предупреждений и старые строки к ночному сбою не относятся.', 'The root is found by layer, not by time: `keycloak-configure` and `application-definition-crd` depend on `keycloak` through the dependsOn chain, as in the first module, so the cause is the HelmRelease they wait for. That `keycloak` went not ready first only confirms this, and the messages of the other two HelmReleases show whether they wait for a dependency. The background of 209 warnings and the old lines have nothing to do with the night’s failure.')],
+      [bi('С HelmRelease `keycloak`, потому что два других зависят от него и, скорее всего, ждут его', 'With the HelmRelease `keycloak`: the other two depend on it and are most likely waiting for it'), bi('Корень ищут по слою, а не по времени: `keycloak-configure` и `application-definition-crd` зависят от `keycloak` по цепочке dependsOn, как в первом модуле, поэтому причиной будет тот HelmRelease, которого ждут. То, что `keycloak` первым перестал быть готовым, лишь подтверждает это, а сообщения двух других HelmRelease покажут, ждут ли они зависимость. Фон из 209 предупреждений и старые строки к ночному сбою не относятся.', 'The root is found by layer, not by time: `keycloak-configure` and `application-definition-crd` depend on `keycloak` through the dependsOn chain, as in the first module, so the cause is the HelmRelease they wait for. That `keycloak` went not ready first only confirms this, and the messages of the other two HelmReleases show whether they wait for a dependency. The background of 209 warnings and the old lines have nothing to do with the night’s failure.')],
       [bi('С двухсот девяти `HelmReleaseSuspended`, потому что их больше всего', 'With the two hundred and nine `HelmReleaseSuspended`: there are more of them than of anything else'), bi('Это фон, который горел и днём. Число строк не говорит о срочности.', 'This is background that was firing during the day as well. The number of lines says nothing about urgency.')],
       [bi('С `Watchdog`, потому что у него важность major и он горит дольше всех остальных оповещений', 'With `Watchdog`: its severity is major and it has been firing longer than any other alert on the platform'), bi('`Watchdog` горит всегда и доказывает, что оповещения доходят.', '`Watchdog` always fires and proves that alerts get through.')],
     ),

@@ -182,7 +182,7 @@ export const offboard: CozyLab = {
       goals: [
         {
           id: 'stopped',
-          text: bi('Машина legacy клиента остановлена', 'The customer’s machine `legacy` is stopped'),
+          text: bi('Машина `legacy` клиента остановлена', 'The customer’s machine `legacy` is stopped'),
           hint: bi('Наберите `kubectl patch vminstances.apps.cozystack.io -n tenant-vellum-pilot-dev legacy --type=merge -p \'{"spec":{"runStrategy":"Halted"}}\'`.', 'Type `kubectl patch vminstances.apps.cozystack.io -n tenant-vellum-pilot-dev legacy --type=merge -p \'{"spec":{"runStrategy":"Halted"}}\'`.'),
           why: (f) => wrongPath(f),
           check: (f) => stopped(f.c),
@@ -202,7 +202,7 @@ export const offboard: CozyLab = {
       goals: [
         {
           id: 'last-backup',
-          text: bi('Последняя копия базы db готова', 'The last backup of the database `db` has succeeded'),
+          text: bi('Последняя копия базы `db` готова', 'The last backup of the database `db` has succeeded'),
           hint: bi('Наберите `kubectl apply -f db-last.yaml`, затем `kubectl get backupjobs -n tenant-vellum-pilot`.', 'Type `kubectl apply -f db-last.yaml`, then `kubectl get backupjobs -n tenant-vellum-pilot`.'),
           why: wrongPath,
           check: (f) => !!lastBackup(f.c),
@@ -263,7 +263,7 @@ export const offboard: CozyLab = {
       goals: [
         {
           id: 'deleted',
-          text: bi('Тенант pilot удалён вместе с дочерним тенантом dev, пространств имён и томов клиента нет', 'The tenant `pilot` is deleted with its child tenant `dev`, and no namespaces and volumes of the customer are left'),
+          text: bi('Тенант `pilot` удалён вместе с дочерним тенантом `dev`; пространств имён и томов клиента не осталось', 'The tenant `pilot` is deleted with its child tenant `dev`, and no namespaces and volumes of the customer are left'),
           hint: bi('Удалите объект Tenant `pilot` в пространстве имён `tenant-vellum` и подождите пару минут.', 'Delete the Tenant object `pilot` in the namespace `tenant-vellum` and wait a couple of minutes.'),
           why: (f) => (pilotGone(f.c) && !f.done.has('last-backup') ? bi('Тенант удалён раньше, чем последняя копия базы стала готова: последней копии с данными, которые уже не менялись, у клиента теперь нет.', 'The tenant was deleted before the last backup of the database had succeeded: the customer now has no last backup of data that no longer changed.') : wrongPath(f)),
           check: (f) => pilotGone(f.c) && f.done.has('stopped') && f.done.has('last-backup') && f.done.has('saved'),

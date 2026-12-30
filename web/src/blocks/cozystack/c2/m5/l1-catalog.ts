@@ -136,7 +136,7 @@ export const catalog: Lesson = {
     text(
       'delete',
       'Вид пропадает из каталога, только когда объект Package удаляют руками. Через 15\u00a0секунд после этого исчезли ApplicationDefinition и HelmRelease `nats-rd`, и `nats` перестал быть видом API. Заказанный раньше NATS при этом не удалился: его HelmRelease и поды продолжили работать, а клиент больше не может ни увидеть заказ, ни удалить его, потому что вида нет. Если вернуть пакет в каталог, вид появится примерно через минуту, и старый заказ снова станет виден под тем же именем:',
-      'The kind leaves the catalog only when the Package object is deleted by hand. 15\u00a0seconds after that the ApplicationDefinition and the HelmRelease `nats-rd` disappeared, and `nats` stopped being an API kind. The NATS ordered earlier was not deleted: its HelmReleases and pods kept running, while the customer can no longer see the order or delete it, because the kind is gone. If the package is put back into the catalog, the kind returns in about a minute, and the old order becomes visible again under the same name:',
+      'The kind leaves the catalog only when the Package object is deleted by hand. Fifteen seconds after that, the ApplicationDefinition and the HelmRelease `nats-rd` disappeared, and `nats` stopped being an API kind. The NATS ordered earlier was not deleted: its HelmReleases and pods kept running, while the customer can no longer see the order or delete it, because the kind is gone. If the package is put back into the catalog, the kind returns in about a minute, and the old order becomes visible again under the same name:',
     ),
     figure('gone', GONE),
     text(

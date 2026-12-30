@@ -120,7 +120,7 @@ export const restoreOtherTenant: Lesson = {
     quiz('check-sibling', 'cozy.q.c2-other-sibling'),
     text(
       'rename',
-      'Есть ещё два ограничения 1.8.0, которые видны по коду стратегии. Восстановить копию в то же пространство имён под другим именем нельзя: Velero записывает данные в тома с исходными именами, и стратегия отклоняет такой RestoreJob с советом использовать `options.targetNamespace`. Переименование при восстановлении в другое пространство имён реализовано только для VMInstance, а для остальных видов стратегия отказывает сразу, а не оставляет приложение с прежним именем.',
+      'Есть ещё два ограничения Cozystack 1.8.0, которые видны по коду стратегии. Восстановить копию в то же пространство имён под другим именем нельзя: Velero записывает данные в тома с исходными именами, и стратегия отклоняет такой RestoreJob с советом использовать `options.targetNamespace`. Переименование при восстановлении в другое пространство имён реализовано только для VMInstance, а для остальных видов стратегия отказывает сразу, а не оставляет приложение с прежним именем.',
       'There are two more 1.8.0 limits that show in the strategy’s code. A backup cannot be restored into the same namespace under another name: Velero writes the data into volumes with the original names, and the strategy refuses such a RestoreJob with the advice to use `options.targetNamespace`. Renaming during a restore into another namespace is implemented only for VMInstance, and for other kinds the strategy refuses at once instead of leaving the application with its former name.',
     ),
     summary(

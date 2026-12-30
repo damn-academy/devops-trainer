@@ -89,18 +89,18 @@ const planWhy = (f: CozyStepFacts) => {
 };
 const jobWhy = (f: CozyStepFacts) => {
   const wrong = (f.c.backupJobs ?? []).find((j) => j.namespace === NORDLINE && j.reason === 'BackupClassNotFound');
-  if (wrong) return bi(`BackupJob \`${wrong.name}\` остаётся с условием \`BackupClassNotFound\`: класса \`${wrong.backupClassName}\` нет. Поле \`backupClassName\` поменять нельзя, API ответит «backupClassName is immutable», поэтому заказ удаляют и создают заново с классом \`cozy-default\`.`, `The BackupJob \`${wrong.name}\` sits with the condition \`BackupClassNotFound\`: there is no class \`${wrong.backupClassName}\`. The field \`backupClassName\` cannot be changed, the API answers “backupClassName is immutable”, so the order is deleted and created again with the class \`cozy-default\`.`);
+  if (wrong) return bi(`BackupJob \`${wrong.name}\` остаётся с условием \`BackupClassNotFound\`: класса \`${wrong.backupClassName}\` нет. Поле \`backupClassName\` поменять нельзя: API ответит «backupClassName is immutable», поэтому заказ удаляют и создают заново с классом \`cozy-default\`.`, `The BackupJob \`${wrong.name}\` sits with the condition \`BackupClassNotFound\`: there is no class \`${wrong.backupClassName}\`. The field \`backupClassName\` cannot be changed: the API answers “backupClassName is immutable”, so the order is deleted and created again with the class \`cozy-default\`.`);
   return undefined;
 };
 
-const VELERO_SAVES = choice(`${ID}/velero`, bi('Что Velero сохраняет для машины legacy?', 'What does Velero save for the machine `legacy`?'), [
+const VELERO_SAVES = choice(`${ID}/velero`, bi('Что Velero сохраняет для машины `legacy`?', 'What does Velero save for the machine `legacy`?'), [
   { text: bi('Объекты машины (VirtualMachine, DataVolume, заявки на тома, HelmRelease) вместе с данными её дисков', 'The machine’s objects (VirtualMachine, DataVolume, volume claims, HelmRelease) together with its disks’ data'), right: true, why: bi('Стратегия `cozy-default-velero-vminstance` перечисляет ресурсы машины и включает `snapshotMoveData`, поэтому данные дисков уходят в хранилище копий вместе с объектами.', 'The strategy `cozy-default-velero-vminstance` lists the machine’s resources and turns on `snapshotMoveData`, so the disks’ data goes to the backup storage with the objects.') },
   { text: bi('Только описание машины, без данных дисков', 'Only the machine’s description, without its disks’ data'), right: false, why: bi('У стратегии включены `snapshotVolumes` и `snapshotMoveData`, поэтому данные дисков тоже попадают в копию.', 'The strategy turns on `snapshotVolumes` and `snapshotMoveData`, so the disks’ data goes into the backup too.') },
   { text: bi('Образ CirrOS, из которого машину создали', 'The CirrOS image the machine was created from'), right: false, why: bi('Образ служит лишь источником диска, а Velero сохраняет сам диск машины в его нынешнем состоянии.', 'The image is only the disk’s source, and Velero saves the machine’s disk itself as it is now.') },
 ]);
 const REDIS_SAVES = choice(`${ID}/redis`, bi('Что сохраняет стратегия Redis?', 'What does the Redis strategy save?'), [
   { text: bi('Снимок RDB основного узла, выгруженный в хранилище копий', 'An RDB snapshot of the master, uploaded to the backup storage'), right: true, why: bi('Задание `<имя BackupJob>-backup` снимает дамп командой `redis-cli --rdb` и выгружает его под ключом `<пространство имён>/<приложение>/<BackupJob>.rdb`, который записан в объекте Backup.', 'The job `<BackupJob name>-backup` takes the dump with `redis-cli --rdb` and uploads it under the key `<namespace>/<application>/<BackupJob>.rdb`, which the Backup object records.') },
-  { text: bi('Снимки томов всех узлов Redis', 'Snapshots of the volumes of all Redis nodes'), right: false, why: bi('Стратегия Redis тома не снимает, она запускает разовое задание, которое забирает дамп у основного узла.', 'The Redis strategy takes no volume snapshots; it runs a one-shot job that takes the dump from the master.') },
+  { text: bi('Снимки томов всех узлов Redis', 'Snapshots of the volumes of all Redis nodes'), right: false, why: bi('Стратегия Redis тома не снимает: она запускает разовое задание, которое забирает дамп у основного узла.', 'The Redis strategy takes no volume snapshots; it runs a one-shot job that takes the dump from the master.') },
   { text: bi('Журнал AOF с начала работы', 'The AOF log since the start'), right: false, why: bi('Копия состоит из одного снимка RDB, снятого в момент задания.', 'A backup is one RDB snapshot taken at the time of the job.') },
 ]);
 
@@ -141,7 +141,7 @@ export const backupPolicy: CozyLab = {
       goals: [
         {
           id: 'plans',
-          text: bi('У shop, cache и legacy есть план с классом cozy-default на 02:00 по времени клиента', '`shop`, `cache` and `legacy` each have a plan with `cozy-default` at 02:00 customer time'),
+          text: bi('У `shop`, `cache` и `legacy` есть план с классом `cozy-default` на 02:00 по времени клиента', '`shop`, `cache` and `legacy` each have a plan with `cozy-default` at 02:00 customer time'),
           // The hint gives the method, the value only comes on a second request (r05 ПРА-13/1).
           hint: bi('Контроллер читает расписание по UTC. Вычтите из 02:00 сдвиг пояса клиента и помните, что время может уйти на предыдущие сутки. В плане для Redis укажите `kind: Redis`, для машины — `kind: VMInstance`.', 'The controller reads the schedule in UTC. Subtract the customer’s zone offset from 02:00 and keep in mind that the time can fall on the day before. In the plan for Redis put `kind: Redis`, for the machine `kind: VMInstance`.'),
           // The tab's plan controller takes the CRON_TZ= prefix as robfig/cron v3 does (state/backups.ts cronZone, mods-a 1d931c1f).
@@ -164,7 +164,7 @@ export const backupPolicy: CozyLab = {
       goals: [
         {
           id: 'first',
-          text: bi('Первая копия shop, cache и legacy прошла', 'The first backup of `shop`, `cache` and `legacy` has succeeded'),
+          text: bi('Первая копия `shop`, `cache` и `legacy` прошла', 'The first backup of `shop`, `cache` and `legacy` has succeeded'),
           hint: bi('Для каждого приложения нужен BackupJob с `backupClassName: cozy-default` в фазе `Succeeded`.', 'Each application needs a BackupJob with `backupClassName: cozy-default` in the `Succeeded` phase.'),
           why: jobWhy,
           check: (f) => APPS.every(([kind, app]) => firstBackup(f.c, kind, app)),

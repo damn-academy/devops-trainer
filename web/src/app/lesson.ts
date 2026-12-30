@@ -84,6 +84,14 @@ export function sectionName(s: Section, n: number): string {
         // section; an underscore inside a word is part of a name (`kubernetes_manifest`), only one
         // at a word's edge is emphasis (review round 23.12.2026, КОР-4/1, КОР-4/2).
         const body = t(s.body).replace(/<!--[\s\S]*?-->/g, '').trim();
+        // A section that is only a code block is named by what it shows, not by its first characters:
+        // «Осталось пройти: «host: "" etcd: false…»» told nothing (proofreading C2, 30.12.2026, КОР-4/5, КОР-4/7).
+        const fence = /^```[^\n]*\n([\s\S]*?)\n?```$/.exec(body);
+        if (fence) {
+          const first = fence[1].split('\n').find((l) => l.trim())?.trim() ?? '';
+          const cmd = /^\$\s+(\S+(?:\s+[^\s|>]+){0,2})/.exec(first);
+          return cmd ? `${t(bi('вывод команды', 'the output of'))} ${q(nameWords(cmd[1].split(/\s+/)).join(' '))}` : t(bi('фрагмент кода', 'the code sample'));
+        }
         const words = (x: string) => nameWords(x.replace(/\[\[[^\]|]+\|([^\]]+)\]\]/g, '$1').replace(/\[\[([^\]]+)\]\]/g, '$1').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[*`#>]/g, '').replace(/(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])/gu, '').trim().split(/\s+/).slice(0, 4)).join(' ').replace(/[.,:;!?]+$/, '');
         // A table starts with its header row, which a table shown as cards does not print:
         // the table is named by the first cell of its first row, the title of its first card.

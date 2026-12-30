@@ -179,14 +179,14 @@ export const packages: Lesson = {
     text(
       'variant',
       'Вариант — это готовый набор компонентов и зависимостей внутри одного источника. Посмотрим на источник движка Cozystack; движком называют `cozystack-api`, `cozystack-controller`, CRD видов приложений и консоль. В варианте `default` движок ждёт сеть и cert-manager, а вариант `oidc` вдобавок ждёт пакеты Keycloak и ставит ещё один компонент, `keycloak-configure`, который заводит в Keycloak всё нужное консоли. Ниже источник движка показан по файлу `packages/core/platform/sources/cozystack-engine.yaml` из исходников Cozystack 1.8.0, сокращённому до варианта `default` и добавок варианта `oidc`:',
-      'A variant is a predefined set of components and dependencies inside one source. Here is the source of the Cozystack engine, that is `cozystack-api`, `cozystack-controller`, the CRDs of the application kinds and the console. In the `default` variant the engine waits for the network and cert-manager, while the `oidc` variant also waits for the Keycloak packages and installs one more component, `keycloak-configure`, which sets up in Keycloak what the console needs. Below is the engine source from `packages/core/platform/sources/cozystack-engine.yaml` in the Cozystack 1.8.0 sources, shortened to the `default` variant and the additions of the `oidc` variant:',
+      'A variant is a predefined set of components and dependencies inside one source. Here is the source of the Cozystack engine, that is, `cozystack-api`, `cozystack-controller`, the CRDs of the application kinds and the console. In the `default` variant the engine waits for the network and cert-manager, while the `oidc` variant also waits for the Keycloak packages and installs one more component, `keycloak-configure`, which sets up in Keycloak what the console needs. Below is the engine source from `packages/core/platform/sources/cozystack-engine.yaml` in the Cozystack 1.8.0 sources, shortened to the `default` variant and the additions of the `oidc` variant:',
     ),
     figure('engine-source', ENGINE_SOURCE),
     quiz('check-variant', 'cozy.q.c2-pkg-variant'),
     text(
       'network-variant',
       'Так же выбирается и сеть платформы. Пакет `cozystack.networking` на большинстве установок стоит в варианте `kubeovn-cilium`, то есть Kube-OVN и Cilium вместе, как вы видели в [уроке о сети](' + c0Link('network-observability') + ') курса «Основы Cozystack». Узнать вариант любого пакета можно одним полем:',
-      'The platform’s network is picked the same way. On most installations the package `cozystack.networking` runs the `kubeovn-cilium` variant, that is Kube-OVN and Cilium together, as you saw in [the lesson on networking](' + c0Link('network-observability') + ') of the Cozystack Fundamentals course. The variant of any package is one field away:',
+      'The platform’s network is picked the same way. On most installations the package `cozystack.networking` runs the `kubeovn-cilium` variant, that is, Kube-OVN and Cilium together, as you saw in [the lesson on networking](' + c0Link('network-observability') + ') of the Cozystack Fundamentals course. The variant of any package is one field away:',
     ),
     figure('network', NETWORK),
     text(
@@ -208,7 +208,7 @@ export const packages: Lesson = {
     ),
     quiz('check-who', 'cozy.q.c2-pkg-who', 'cozy.q.c2-pkg-keep'),
     summary(
-      'Платформа ставит себя из объектов уровня кластера. PackageSource описывает варианты установки, их зависимости и компоненты, а Package выбирает вариант и меняет значения компонентов. Вариант узнают по столбцу VARIANT или полю `spec.variant`: движок стоит в `default` или `oidc`, сеть обычно в `kubeovn-cilium`. Оператор платформы применяет только пакет платформы `cozystack.cozystack-platform`, в варианте `isp-full` это полный набор провайдера, а остальные пакеты создаёт его чарт с аннотацией `helm.sh/resource-policy: keep`, поэтому Helm сам их не удаляет.',
+      'Платформа ставит себя из объектов уровня кластера. PackageSource описывает варианты установки, их зависимости и компоненты, а Package выбирает вариант и меняет значения компонентов. Вариант узнают по столбцу VARIANT или полю `spec.variant`: движок стоит в `default` или `oidc`, сеть обычно в `kubeovn-cilium`. Оператор платформы применяет только пакет платформы `cozystack.cozystack-platform` (в варианте `isp-full` это полный набор провайдера), а остальные пакеты создаёт его чарт с аннотацией `helm.sh/resource-policy: keep`, поэтому Helm сам их не удаляет.',
       'The platform installs itself from cluster-level objects. A PackageSource describes install variants, their dependencies and components, and a Package picks a variant and changes the components’ values. You find the variant in the VARIANT column or the `spec.variant` field: the engine runs `default` or `oidc`, the network usually `kubeovn-cilium`. The platform operator applies only the platform package `cozystack.cozystack-platform`, which in the `isp-full` variant is a provider’s full set, and its chart creates the other packages with the annotation `helm.sh/resource-policy: keep`, so Helm never deletes them by itself.',
     ),
   ],

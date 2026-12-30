@@ -13,7 +13,7 @@
 // vellum's namespace gets tenant-vellum-dev (the parent is the namespace of
 // the order).
 
-import { bi } from '../../../../core/i18n';
+import { bi, pluralRu } from '../../../../core/i18n';
 import type { CozyFacts, CozyLab, CozyStepFacts } from '../../../../engine/cozystack-kw/lab-types';
 import { kubectlTyped, readsQuota } from '../../labs/cmd';
 import { field, filled } from './field';
@@ -121,7 +121,7 @@ const number = (v: string) => cores(v.replace(/\s|cpu|cores?|процессор\
 const POOL = field('c2-tree-pool', bi('Сколько процессоров в пуле `tenant-quota-allocated` тенанта `vellum`?', 'How many CPUs are there in the pool `tenant-quota-allocated` of the tenant `vellum`?'), {
   placeholder: bi('число процессоров', 'number of CPUs'),
   accept: (v, f) => { const p = pool(f?.c); return p !== undefined && number(v) === p; },
-  right: (f) => bi(`Пул \`vellum\` — ${pool(f?.c)} процессоров: квота \`vellum\` минус квоты его дочерних тенантов. Столько \`vellum\` может ещё раздать или занять своими подами.`, `The pool of \`vellum\` is ${pool(f?.c)} CPUs: the quota of \`vellum\` minus the quotas of its child tenants. That is what \`vellum\` can still hand out or use for its own pods.`),
+  right: (f) => bi(`Пул \`vellum\` — ${pool(f?.c)}\u00a0${pluralRu(pool(f?.c) ?? 0, ['процессор', 'процессора', 'процессоров'])}: квота \`vellum\` минус квоты его дочерних тенантов. Столько \`vellum\` может ещё раздать или занять своими подами.`, `The pool of \`vellum\` is ${pool(f?.c)} CPU${pool(f?.c) === 1 ? '' : 's'}: the quota of \`vellum\` minus the quotas of its child tenants. That is what \`vellum\` can still hand out or use for its own pods.`),
   wrong: bi('Выведите квоты пространства имён `tenant-vellum` командой `kubectl get resourcequota -n tenant-vellum` и возьмите лимит `limits.cpu` из строки `tenant-quota-allocated`, после косой черты.', 'Print the quotas of the namespace `tenant-vellum` with `kubectl get resourcequota -n tenant-vellum` and take the `limits.cpu` limit of the line `tenant-quota-allocated`, after the slash.'),
 });
 
@@ -170,14 +170,14 @@ export const tenantTree: CozyLab = {
       goals: [
         {
           id: 'analytics',
-          text: bi('Тенант analytics готов, и его квота запрещает балансировщики нагрузки', 'The tenant `analytics` is ready, and its quota forbids load balancers'),
+          text: bi('Тенант `analytics` готов, и его квота запрещает балансировщики нагрузки', 'The tenant `analytics` is ready, and its quota forbids load balancers'),
           hint: bi('Впишите `"0"` в `services.loadbalancers` в `tree.yaml` и наберите `kubectl apply -f tree.yaml`.', 'Type `"0"` into `services.loadbalancers` in `tree.yaml` and run `kubectl apply -f tree.yaml`.'),
           why: (f) => { const a = tenantFact(f.c, 'tenant-vellum-analytics'); return a && a.quotas['services.loadbalancers'] !== '0' ? bi('Тенант `analytics` есть, но в его квоте нет `services.loadbalancers: "0"`.', 'The tenant `analytics` exists, but its quota has no `services.loadbalancers: "0"`.') : undefined; },
           check: (f) => { const a = tenantFact(f.c, 'tenant-vellum-analytics'); return !!a && a.ready && a.parentNs === VELLUM && a.quotas['services.loadbalancers'] === '0'; },
         },
         {
           id: 'nordline',
-          text: bi('Тенант nordline готов и получил хост nordline.example.net', 'The tenant `nordline` is ready and got the host `nordline.example.net`'),
+          text: bi('Тенант `nordline` готов и получил хост `nordline.example.net`', 'The tenant `nordline` is ready and got the host `nordline.example.net`'),
           hint: bi('Впишите `nordline.example.net` в `host` в `tree.yaml` и примените файл ещё раз.', 'Type `nordline.example.net` into `host` in `tree.yaml` and apply the file again.'),
           check: (f) => { const n = appIn(f.c, 'Tenant', 'nordline', VELLUM); return ready(n) && n!.spec.host === 'nordline.example.net'; },
         },
@@ -196,7 +196,7 @@ export const tenantTree: CozyLab = {
       goals: [
         {
           id: 'dev',
-          text: bi('Суперадминистратор Nordline создал тенант dev в tenant-vellum-nordline', 'Nordline’s super-admin created the tenant `dev` in `tenant-vellum-nordline`'),
+          text: bi('Суперадминистратор Nordline создал тенант `dev` в `tenant-vellum-nordline`', 'Nordline’s super-admin created the tenant `dev` in `tenant-vellum-nordline`'),
           hint: bi('В роли `ops@nordline.example.net` впишите `tenant-vellum-nordline` в `dev.yaml` и наберите `kubectl apply -f dev.yaml`.', 'As `ops@nordline.example.net` type `tenant-vellum-nordline` into `dev.yaml` and run `kubectl apply -f dev.yaml`.'),
           why: devWrong,
           check: (f) => { const d = tenantFact(f.c, 'tenant-vellum-nordline-dev'); const a = appIn(f.c, 'Tenant', 'dev', NORDLINE); return !!d && d.ready && !!a && (!a.createdBy || a.createdBy === NORDLINE_USER); },
@@ -217,7 +217,7 @@ export const tenantTree: CozyLab = {
       goals: [
         {
           id: 'pool',
-          text: bi('Назван пул vellum по процессору', 'The CPU pool of `vellum` is named'),
+          text: bi('Назван пул `vellum` по процессору', 'The CPU pool of `vellum` is named'),
           hint: bi('Наберите `kubectl get resourcequota -n tenant-vellum`.', 'Type `kubectl get resourcequota -n tenant-vellum`.'),
           check: (f) => filled('c2-tree-pool') && kubectlTyped(f.c, (k) => readsQuota(k) && k.ns === VELLUM, ['tenant-quota-allocated']).length > 0,
         },

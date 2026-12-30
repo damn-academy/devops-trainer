@@ -43,13 +43,22 @@ const Q = {
   slot: bi('Место', 'Slot'),
 };
 
-/** A select's option cannot hold markup: `code` spans lose their backticks there (personas C1, 17.12.2026). */
-export const optionText = (q: QText): string => (typeof q === 'string' ? q : t(q).replace(/`([^`]+)`/g, '$1'));
+/** Backticks of inline code, dropped where the text is shown without markup. */
+const unticked = (s: string): string => s.replace(/`([^`]+)`/g, '$1');
+
+/** A plain string is shown as code as it is; only a pair of backticks around the whole of it is dropped. */
+const plainCode = (s: string): string => s.replace(/^`([^`]+)`$/, '$1');
+
+/**
+ * A select's option cannot hold markup: `code` spans lose their backticks there (personas C1, 17.12.2026).
+ * A plain string is already code, so a pair of backticks an author put around it is dropped too (proofreading C2, 30.12.2026).
+ */
+export const optionText = (q: QText): string => (typeof q === 'string' ? plainCode(q) : unticked(t(q)));
 
 /** A match option up to this many characters fits a closed list on a phone, so it is not repeated under the list. */
 const MATCH_SHORT = 28;
 
-const qtext = (q: QText, cls = ''): HTMLElement => (typeof q === 'string' ? h(`code.qcode${cls}`, {}, q) : h(`span${cls}`, {}, ...renderInline(t(q))));
+const qtext = (q: QText, cls = ''): HTMLElement => (typeof q === 'string' ? h(`code.qcode${cls}`, {}, plainCode(q)) : h(`span${cls}`, {}, ...renderInline(t(q))));
 
 /**
  * Mount one quiz item. In a lesson an item answered before shows the last
@@ -121,7 +130,7 @@ export function mountQuiz(root: HTMLElement, source: QuizItem, ctx: QuizCtx, fre
             [next[i], next[j]] = [next[j], next[i]];
             order = next;
             draw(id);
-            moved.textContent = t(bi('{s}: место {n} из {m}', '{s}: place {n} of {m}')).replace('{s}', typeof st.text === 'string' ? st.text : t(st.text)).replace('{n}', String(j + 1)).replace('{m}', String(order.length));
+            moved.textContent = t(bi('{s}: место {n} из {m}', '{s}: place {n} of {m}')).replace('{s}', optionText(st.text)).replace('{n}', String(j + 1)).replace('{m}', String(order.length));
           };
           const li = h(
             'li.q-order-item',
@@ -161,14 +170,14 @@ export function mountQuiz(root: HTMLElement, source: QuizItem, ctx: QuizCtx, fre
       const rights = shuffle(item.pairs, item.id);
       const table = h('div.q-match');
       for (const p of item.pairs) {
-        const sel = h('select', { 'aria-label': typeof p.left === 'string' ? p.left : t(p.left) }, h('option', { value: '' }, t(Q.pick)), ...rights.map((r) => h('option', { value: r.id }, optionText(r.right)))) as HTMLSelectElement;
+        const sel = h('select', { 'aria-label': optionText(p.left) }, h('option', { value: '' }, t(Q.pick)), ...rights.map((r) => h('option', { value: r.id }, optionText(r.right)))) as HTMLSelectElement;
         const selectedText = h('p.q-selected', { 'aria-live': 'polite' });
         sel.addEventListener('change', () => {
           const right = rights.find((r) => r.id === sel.value)?.right;
           clear(selectedText);
           // The line under the list repeats the choice only where the list cannot show it whole:
           // a long option is cut off in the closed list, and code in it shows only as plain text.
-          if (right !== undefined && (typeof right === 'string' ? right.length > MATCH_SHORT : /`/.test(t(right)) || optionText(right).length > MATCH_SHORT)) selectedText.append(qtext(right));
+          if (right !== undefined && (typeof right === 'string' ? optionText(right).length > MATCH_SHORT : /`/.test(t(right)) || optionText(right).length > MATCH_SHORT)) selectedText.append(qtext(right));
           if (sel.value) chosen[p.id] = sel.value;
           else delete chosen[p.id];
           update();
@@ -290,7 +299,7 @@ export function mountQuiz(root: HTMLElement, source: QuizItem, ctx: QuizCtx, fre
           else delete placed[sl.id];
           const txt = svg.querySelectorAll('.q-slot text')[i];
           const lab = item.labels.find((l) => l.id === sel.value);
-          if (txt) txt.textContent = lab ? (typeof lab.text === 'string' ? lab.text : t(lab.text)) : String(i + 1);
+          if (txt) txt.textContent = lab ? optionText(lab.text) : String(i + 1);
           update();
         });
         selects.append(h('label.q-label-row', {}, h('span.q-order-n', {}, String(i + 1)), sel));

@@ -57,6 +57,10 @@ export type FieldWidget = WorkshopWidget & { field: { key: string; spec: FieldSp
 
 const pick = <A extends unknown[]>(x: Bi | ((...a: A) => Bi), ...a: A): Bi => (typeof x === 'function' ? x(...a) : x);
 
+/** Text with `code` spans as nodes: the code between backticks becomes a `code` element. */
+const inline = (text: string): (string | HTMLElement)[] =>
+  text.split(/(`[^`]+`)/).filter((part) => part !== '').map((part) => (part.startsWith('`') && part.endsWith('`') && part.length > 1 ? h('code', {}, part.slice(1, -1)) : part));
+
 /** An answer field in a part's text; its goal checks `filled(key)`. */
 export function field(key: string, question: Bi, spec: FieldSpec): FieldWidget {
   return {
@@ -67,9 +71,10 @@ export function field(key: string, question: Bi, spec: FieldSpec): FieldWidget {
       const say = (ok: boolean, text: Bi) => {
         clear(note);
         // `code` in the explanation is shown as code, as the question widget of C1 does.
-        `${t(ok ? UI.right : UI.wrong)} ${t(text)}`.split(/(`[^`]+`)/).forEach((part) => note.append(part.startsWith('`') && part.endsWith('`') && part.length > 1 ? h('code', {}, part.slice(1, -1)) : part));
+        note.append(...inline(`${t(ok ? UI.right : UI.wrong)} ${t(text)}`));
       };
-      const input = h('input.ws-an-input', { type: 'text', 'aria-label': t(question), placeholder: t(spec.placeholder ?? ''), spellcheck: 'false', autocomplete: 'off', 'data-field': key }) as HTMLInputElement;
+      // The question is shown with its code too; the input's label is read aloud, so it gets the plain words.
+      const input = h('input.ws-an-input', { type: 'text', 'aria-label': t(question).replace(/`([^`]+)`/g, '$1'), placeholder: t(spec.placeholder ?? ''), spellcheck: 'false', autocomplete: 'off', 'data-field': key }) as HTMLInputElement;
       input.value = answers.get(key) ?? '';
       const button = h('button.ws-an-tab', { type: 'button' }, t(UI.check)) as HTMLButtonElement;
       const run = () => {
@@ -85,7 +90,7 @@ export function field(key: string, question: Bi, spec: FieldSpec): FieldWidget {
         last = f as CozyStepFacts;
         if (first && answers.has(key)) say(true, pick(spec.right, last));
       });
-      return h('figure.ws-anatomy', { 'data-widget': 'field' }, h('figcaption.ws-an-title', {}, t(question)), h('div.ws-an-tabs', {}, input, button), note);
+      return h('figure.ws-anatomy', { 'data-widget': 'field' }, h('figcaption.ws-an-title', {}, ...inline(t(question))), h('div.ws-an-tabs', {}, input, button), note);
     },
   };
 }

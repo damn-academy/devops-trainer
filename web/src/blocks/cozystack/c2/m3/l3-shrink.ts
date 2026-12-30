@@ -67,7 +67,7 @@ export const shrink: Lesson = {
   title: bi('Как уменьшить квоту клиента и не оставить его с нулевым пулом', 'How to cut a customer’s quota without leaving it with a zero pool'),
   summary: bi(
     'Уменьшение квоты родителя ниже суммы квот дочерних тенантов принимается без ошибки. Дочерние тенанты сохраняют свои квоты, а пул родителя становится нулевым, и родитель больше не может ни увеличить квоту дочернего тенанта, ни создать новый, а его собственные поды при пересоздании получают отказ квоты. Поэтому по договору сначала уменьшают квоты дочерних тенантов, потом квоту родителя.',
-    'Cutting a parent’s quota below the sum of its child tenants’ quotas is accepted without an error: the child tenants keep their quotas, while the parent’s pool drops to zero, and the parent can neither raise a child tenant’s quota nor create a new child tenant, while its own pods are refused by the quota when they are recreated. So under a contract cut the child tenants’ quotas are reduced first, then the parent’s.',
+    'Cutting a parent’s quota below the sum of its child tenants’ quotas is accepted without an error: the child tenants keep their quotas, while the parent’s pool drops to zero, and the parent can neither raise a child tenant’s quota nor create a new child tenant, while its own pods are refused by the quota when they are recreated. So, when a contract is cut, the child tenants’ quotas are reduced first, then the parent’s.',
   ),
   introduces: ['cozy.zero-pool'],
   uses: ['cozy.quota-pool', 'cozy.hierarchical-quota', 'cozy.tenant-quota', 'cozy.tenant'],

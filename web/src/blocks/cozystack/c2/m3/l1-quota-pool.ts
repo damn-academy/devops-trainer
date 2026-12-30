@@ -108,8 +108,8 @@ export const quotaPool: Lesson = {
       'levels',
       'cozy.x.c2-quota-levels',
       bi(
-        'Модель показывает квоты двух уровней дерева «Веллума», `vellum` с командами и клиентом и Nordline с его тенантом `dev`, а третий ряд показывает заказ, который отправляет суперадминистратор Nordline. Синие части полосы выданы дочерним тенантам, жёлтая занята собственными подами тенанта, а строка под полосой показывает пул `tenant-quota-allocated`.',
-        'The model shows the quotas of two levels of Vellum’s tree, `vellum` with its teams and customer and Nordline with its `dev` tenant, and a third row shows an order sent by Nordline’s super-admin. The blue parts of a bar are given to child tenants, the yellow part is used by the tenant’s own pods, and the line under the bar shows the `tenant-quota-allocated` pool.',
+        'Модель показывает квоты двух уровней дерева «Веллума» — `vellum` с командами и клиентом и Nordline с его тенантом `dev`, — а третий ряд показывает заказ, который отправляет суперадминистратор Nordline. Синие части полосы выданы дочерним тенантам, жёлтая занята собственными подами тенанта, а строка под полосой показывает пул `tenant-quota-allocated`.',
+        'The model shows the quotas of two levels of Vellum’s tree (`vellum` with its teams and customer, and Nordline with its `dev` tenant), and a third row shows an order sent by Nordline’s super-admin. The blue parts of a bar are given to child tenants, the yellow part is used by the tenant’s own pods, and the line under the bar shows the `tenant-quota-allocated` pool.',
       ),
       bi(
         'Нажмите «Проиграть», затем выберите заказ: тенант staging на 2 или на 5\u00a0процессоров. Посмотрите, при каком заказе cozystack-api откажет и какие три слагаемых назовёт. Займите пул собственными подами Nordline и повторите заказ на 2. В разделе «Сломать» уменьшите квоту Nordline до 1\u00a0процессора и попробуйте увеличить квоту `dev`.',

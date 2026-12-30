@@ -18,7 +18,7 @@
 // 0/0, dev raised to 3 refused with a remainder of 1, and acme back to 6.
 
 import { h } from '../../../../../core/dom';
-import { bi, t, type Bi } from '../../../../../core/i18n';
+import { bi, pluralRu, t, type Bi } from '../../../../../core/i18n';
 import { el, line, rect, text, type Frame, type Params, type Scene } from '../../../../deep/explainers/kit';
 
 export const VELLUM = 44;
@@ -90,14 +90,14 @@ export function levelsRun(p: Params, broken: Set<string>): Frame<LevelsState>[] 
   const snap = (): LevelsState => JSON.parse(JSON.stringify(s));
   out.push({ id: 'vellum', focus: 'vellum', caption: bi('Тенант `vellum` получил 44\u00a0процессора и выдал командам «Заказы» и «Аналитика» 4 и 2, а клиенту Nordline 6. Его собственный пул, `tenant-quota-allocated`, равен 44 − 12 = 32\u00a0процессора.', 'The `vellum` tenant got 44\u00a0CPUs and gave the Orders and Analytics teams 4 and 2, and the customer Nordline 6. Its own pool, `tenant-quota-allocated`, is 44 − 12 = 32\u00a0CPUs.'), state: snap() });
   out.push({ id: 'nordline', focus: 'nordline', caption: bi('Суперадминистратор Nordline выдал своему тенанту `dev` 2\u00a0процессора, и у Nordline появился свой пул: 6 − 2 = 4. Квоту самого Nordline меняет только платформенная команда, потому что его объект Tenant лежит у `vellum`.', 'Nordline’s super-admin gave its `dev` tenant 2\u00a0CPUs, and Nordline got a pool of its own: 6 − 2 = 4. Only the platform team changes Nordline’s own quota, because its Tenant object lives at `vellum`.'), state: snap() });
-  if (s.nordline.used > 0) out.push({ id: 'used', focus: 'nordline', caption: bi(`Приложения самого Nordline заняли ${s.nordline.used}\u00a0процессора лимитов. Они берутся из того же пула, что и квоты будущих дочерних тенантов, и cozystack-api учтёт их при следующем заказе.`, `Nordline’s own applications took ${s.nordline.used}\u00a0CPUs of limits. They come from the same pool as the quotas of future child tenants, and cozystack-api counts them at the next order.`), state: snap() });
+  if (s.nordline.used > 0) out.push({ id: 'used', focus: 'nordline', caption: bi(`Приложения самого Nordline заняли ${s.nordline.used}\u00a0${pluralRu(s.nordline.used, ['процессор', 'процессора', 'процессоров'])} лимитов. Они берутся из того же пула, что и квоты будущих дочерних тенантов, и cozystack-api учтёт их при следующем заказе.`, `Nordline’s own applications took ${s.nordline.used}\u00a0CPU${s.nordline.used === 1 ? '' : 's'} of limits. They come from the same pool as the quotas of future child tenants, and cozystack-api counts them at the next order.`), state: snap() });
   const nq = Number(params.nordlineCpu ?? 6);
   if (nq !== 6) {
     s.nordline.quota = nq;
     s.vellum.children = TEAMS.orders + TEAMS.analytics + nq;
     out.push({
       id: 'shrink', focus: 'nordline',
-      caption: bi(`Платформенная команда уменьшила квоту Nordline до ${nq}\u00a0процессора, меньше, чем он уже выдал \`dev\`. Платформа приняла изменение, \`dev\` сохранил свои 2\u00a0процессора, а пул Nordline стал нулевым.`, `The platform team cut Nordline’s quota to ${nq}\u00a0CPU, less than it already gave \`dev\`. The platform accepted the change: \`dev\` kept its 2\u00a0CPUs, and Nordline’s pool became zero.`),
+      caption: bi(`Платформенная команда уменьшила квоту Nordline до ${nq}\u00a0${pluralRu(nq, ['процессор', 'процессора', 'процессоров'])}, меньше, чем он уже выдал \`dev\`. Платформа приняла изменение, \`dev\` сохранил свои 2\u00a0процессора, а пул Nordline стал нулевым.`, `The platform team cut Nordline’s quota to ${nq}\u00a0CPU${nq === 1 ? '' : 's'}, less than it already gave \`dev\`. The platform accepted the change: \`dev\` kept its 2\u00a0CPUs, and Nordline’s pool became zero.`),
       state: snap(),
       stop: { tool: [...quotaOut(NS, s.nordline), '', `$ kubectl get resourcequota -n ${NS}-dev`, 'NAME           LIMIT', `tenant-quota   limits.cpu: 0/2`].join('\n'), note: bi('Уменьшение квоты родителя ниже суммы квот дочерних тенантов принимается без ошибки. Дочерние тенанты сохраняют свои квоты, а пул родителя становится нулевым, и теперь суперадминистратор клиента не сможет ни увеличить квоту дочернего тенанта, ни создать новый.', 'Cutting a parent’s quota below what its child tenants hold is accepted without an error, the child tenants keep their quotas, and the parent’s pool drops to zero. Now the customer’s super-admin can neither raise a child tenant’s quota nor create a new child tenant.') },
     });

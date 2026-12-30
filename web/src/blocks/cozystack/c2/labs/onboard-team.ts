@@ -129,7 +129,7 @@ export const onboardTeam: CozyLab = {
       goals: [
         {
           id: 'groups',
-          text: bi('mira в группе view, tomas в use, kai в admin тенанта analytics', '`mira` is in the view group, `tomas` in use, `kai` in admin of the tenant `analytics`'),
+          text: bi('`mira` в группе `view`, `tomas` — в `use`, `kai` — в `admin` тенанта `analytics`', '`mira` is in the view group, `tomas` in use, `kai` in admin of the tenant `analytics`'),
           hint: bi('Поменяйте `spec.groups` у объектов KeycloakRealmUser `tomas` и `kai` так же, как у `mira`, с группами `tenant-vellum-analytics-use` и `tenant-vellum-analytics-admin`.', 'Change `spec.groups` of the KeycloakRealmUser objects `tomas` and `kai` as for `mira`, with the groups `tenant-vellum-analytics-use` and `tenant-vellum-analytics-admin`.'),
           why: wrongPath,
           check: (f) => STAFF.every((s) => only(f.c, s.user, GROUP(s.level))) || (f.done.has('groups') && only(f.c, 'mira', GROUP('view')) && only(f.c, 'kai', GROUP('admin'))),
@@ -176,7 +176,7 @@ export const onboardTeam: CozyLab = {
       goals: [
         {
           id: 'contractor',
-          text: bi('sam в группе tenant-vellum-nordline-dev-admin и получил отказ в tenant-vellum-nordline', '`sam` is in the group `tenant-vellum-nordline-dev-admin` and was refused in `tenant-vellum-nordline`'),
+          text: bi('`sam` в группе `tenant-vellum-nordline-dev-admin` и получил отказ в `tenant-vellum-nordline`', '`sam` is in the group `tenant-vellum-nordline-dev-admin` and was refused in `tenant-vellum-nordline`'),
           hint: bi('Добавьте `sam` в группу `tenant-vellum-nordline-dev-admin`, затем от его имени наберите `kubectl get postgreses -n tenant-vellum-nordline`.', 'Put `sam` into `tenant-vellum-nordline-dev-admin`, then as him type `kubectl get postgreses -n tenant-vellum-nordline`.'),
           why: (f) => ((groupsOf(f.c, 'sam') ?? []).some((g) => g.startsWith(`${NORDLINE}-`) && !g.startsWith(NORDLINE_DEV)) ? bi('Группа `tenant-vellum-nordline-*` действует в тенанте Nordline и во всех его потомках, поэтому `sam` видит весь тенант клиента. Чтобы пустить его только в `dev`, нужна группа самого `dev`: `tenant-vellum-nordline-dev-admin`.', 'A group `tenant-vellum-nordline-*` applies in the Nordline tenant and in all its descendants, so `sam` sees the customer’s whole tenant. To let him into `dev` only, he needs a group of `dev` itself: `tenant-vellum-nordline-dev-admin`.') : wrongPath(f)),
           check: (f) => only(f.c, 'sam', CONTRACTOR_GROUP) && f.c.typed.some((x) => x.who === 'kc:sam' && x.line.includes(NORDLINE) && !x.line.includes(NORDLINE_DEV) && /forbidden|cannot/i.test(x.out)),
@@ -196,7 +196,7 @@ export const onboardTeam: CozyLab = {
       goals: [
         {
           id: 'leaver',
-          text: bi('tomas убран из группы, и его запрос получил отказ', '`tomas` is out of the group, and his request was refused'),
+          text: bi('`tomas` убран из группы, и его запрос получил отказ', '`tomas` is out of the group, and his request was refused'),
           hint: bi('Оставьте у объекта KeycloakRealmUser `tomas` пустой список групп, затем повторите запрос от его имени.', 'Leave the KeycloakRealmUser object `tomas` with an empty list of groups, then repeat the request as him.'),
           why: wrongPath,
           // ПРА-8/2: only a refusal asked after the change of his groups shows that the access is closed.

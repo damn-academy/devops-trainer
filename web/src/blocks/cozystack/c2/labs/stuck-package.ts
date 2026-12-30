@@ -33,7 +33,7 @@ const sawCause = (c: CozyFacts) => c.typed.some((x) => kubectlCalls(x.line).some
   && /no storage class is set|no persistent volumes available for this claim/.test(x.out));
 
 const ROOT = field('c2-stuck-root', bi('С какого HelmRelease начинается цепочка ожидания? Впишите его как `<пространство имён>/<имя>`.', 'Which HelmRelease does the waiting chain start with? Type it as `<namespace>/<name>`.'), {
-  placeholder: '<namespace>/<name>',
+  placeholder: bi('<пространство имён>/<имя>', '<namespace>/<name>'),
   accept: (v) => v.toLowerCase().replace(/^(hr|helmrelease)\//, '') === 'cozy-keycloak/keycloak',
   right: bi('На этой платформе только у `cozy-keycloak/keycloak` сообщение о собственной ошибке: Helm не дождался StatefulSet `keycloak`. Остальные HelmRelease ждут его по цепочке `dependsOn`.', 'On this platform only `cozy-keycloak/keycloak` has a message about its own error: Helm gave up waiting for the StatefulSet `keycloak`. The other HelmReleases wait for it along the `dependsOn` chain.'),
   wrong: (v) => bi(
@@ -50,7 +50,7 @@ const wrongPath = (f: CozyStepFacts) => {
 
 export const stuckPackage: CozyLab = {
   id: ID,
-  title: bi('Пакет, который не даёт платформе запуститься', 'A package that keeps the platform from starting'),
+  title: bi('Пакет, который не даёт платформе запуститься', 'The package that keeps the platform from starting'),
   intro: bi(
     'На платформе с включённым входом через Keycloak консоль не открывается, а каталог пуст. Вы находите корневой HelmRelease цепочки ожидания, причину в событиях его пространства имён, устраняете её и дожидаетесь, пока все HelmRelease платформы станут готовы.',
     'On a platform with sign-in through Keycloak on, the console does not open and the catalog is empty. You find the root HelmRelease of the waiting chain and the cause in the events of its namespace, remove the cause and wait until every HelmRelease of the platform is ready.',
@@ -140,7 +140,7 @@ export const stuckPackage: CozyLab = {
             if (w) return w;
             const left = notReady(f.c);
             return left.length && isTrue(f.c, 'cozy-keycloak', 'keycloak')
-              ? bi(`Keycloak уже готов, и HelmRelease цепочки становятся готовыми по очереди: не готовы ещё ${left.length} HelmRelease, первый из них \`${left[0].ns}/${left[0].name}\`.`, `Keycloak is ready, the HelmReleases of the chain are becoming ready: ${left.length} HelmReleases are not ready yet, the first of them \`${left[0].ns}/${left[0].name}\`.`)
+              ? bi(`Keycloak уже готов, и HelmRelease цепочки становятся готовыми по очереди. Ещё не готово HelmRelease: ${left.length}, первый из них — \`${left[0].ns}/${left[0].name}\`.`, `Keycloak is ready, and the HelmReleases of the chain are becoming ready: ${left.length} ${left.length === 1 ? 'is' : 'are'} not ready yet, the first of them \`${left[0].ns}/${left[0].name}\`.`)
               : undefined;
           },
           check: (f) => f.done.has('root') && isTrue(f.c, 'cozy-keycloak', 'keycloak') && f.c.releases.some((r) => r.ns.startsWith('cozy-')) && notReady(f.c).length === 0,

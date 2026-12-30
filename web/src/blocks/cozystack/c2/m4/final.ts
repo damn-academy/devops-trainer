@@ -74,7 +74,7 @@ spec:
     id: 'cozy.q.c2-m4f-fill',
     kind: 'fill-command',
     prompt: bi('Допишите команду, которая правильно проверит, может ли руководитель «Аналитики» читать журналы подов.', 'Complete the command that correctly checks whether the Analytics lead may read pod logs.'),
-    template: 'kubectl auth can-i get pods ___ -n tenant-vellum-analytics --as=mira@vellum.example.org --as-group=tenant-vellum-analytics-view --as-group=system:authenticated',
+    template: 'kubectl auth can-i get pods ___ -n tenant-vellum-analytics --as=mira --as-group=tenant-vellum-analytics-view --as-group=system:authenticated',
     answers: ['--subresource=log', '--subresource log'],
     misconceptions: [
       { match: '^\\s*/log', why: bi('Запись `pods/log` спрашивает о поде с именем `log`. Подресурс задают ключом `--subresource`.', 'The notation `pods/log` asks about a pod named `log`. A subresource is given with the `--subresource` flag.') },
@@ -121,7 +121,7 @@ export const m4Final: Lesson = {
   sections: [
     text(
       'recap',
-      'В этом модуле вы выдавали доступ к дереву «Веллума». С включённым OIDC люди заведены в realm `cozy`, а чарт тенанта создаёт каждому тенанту четыре группы по уровням, и человека добавляют в группу в Keycloak или объектом KeycloakRealmUser. RoleBinding тенанта перечисляет группы этого уровня и выше у самого тенанта и у его предков, поэтому права идут вниз по дереву и никогда вверх или вбок. Доступ проверяют командой `kubectl auth can-i` с `--as` и `--as-group`, подресурсы ключом `--subresource`, а консоль объектом SubjectAccessReview. Людям дают kubeconfig тенанта с входом через Keycloak, программам свою сервисную учётную запись с нужным уровнем, а кто что сделал, показывает журнал аудита уровня Metadata.',
+      'В этом модуле вы выдавали доступ к дереву «Веллума». С включённым OIDC люди заведены в realm `cozy`, а чарт тенанта создаёт каждому тенанту четыре группы по уровням, и человека добавляют в группу в Keycloak или объектом KeycloakRealmUser. RoleBinding тенанта перечисляет группы этого уровня и выше у самого тенанта и у его предков, поэтому права идут вниз по дереву и никогда вверх или вбок. Доступ проверяют командой `kubectl auth can-i` с `--as` и `--as-group`, подресурсы — ключом `--subresource`, а консоль — объектом SubjectAccessReview. Людям дают kubeconfig тенанта с входом через Keycloak, программам — свою сервисную учётную запись с нужным уровнем, а кто что сделал, показывает журнал аудита уровня Metadata.',
       'In this module you granted access to Vellum’s tree. With OIDC on, people live in the `cozy` realm, the tenant chart creates four groups per tenant, one per level, and a person is put into a group in Keycloak or with a KeycloakRealmUser object. A tenant’s RoleBinding lists the groups of this level and above of the tenant itself and of its ancestors, so permissions go down the tree and never up or sideways. Access is checked with `kubectl auth can-i` with `--as` and `--as-group`, subresources with the `--subresource` flag and the console with a SubjectAccessReview. People get the tenant kubeconfig with login through Keycloak, programs a service account of their own with the needed level, and the Metadata-level audit log shows who did what.',
       'review',
     ),
