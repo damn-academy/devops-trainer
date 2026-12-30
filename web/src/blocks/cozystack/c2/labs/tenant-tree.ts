@@ -119,14 +119,14 @@ const refusal = (c: CozyFacts | undefined) => {
 const number = (v: string) => cores(v.replace(/\s|cpu|cores?|процессор\S*|ядер|ядра/gi, ''));
 
 const POOL = field('c2-tree-pool', bi('Сколько процессоров в пуле `tenant-quota-allocated` тенанта `vellum`?', 'How many CPUs are there in the pool `tenant-quota-allocated` of the tenant `vellum`?'), {
-  placeholder: '32',
+  placeholder: bi('число процессоров', 'number of CPUs'),
   accept: (v, f) => { const p = pool(f?.c); return p !== undefined && number(v) === p; },
   right: (f) => bi(`Пул \`vellum\` — ${pool(f?.c)} процессоров: квота \`vellum\` минус квоты его дочерних тенантов. Столько \`vellum\` может ещё раздать или занять своими подами.`, `The pool of \`vellum\` is ${pool(f?.c)} CPUs: the quota of \`vellum\` minus the quotas of its child tenants. That is what \`vellum\` can still hand out or use for its own pods.`),
   wrong: bi('Выведите квоты пространства имён `tenant-vellum` командой `kubectl get resourcequota -n tenant-vellum` и возьмите лимит `limits.cpu` из строки `tenant-quota-allocated`, после косой черты.', 'Print the quotas of the namespace `tenant-vellum` with `kubectl get resourcequota -n tenant-vellum` and take the `limits.cpu` limit of the line `tenant-quota-allocated`, after the slash.'),
 });
 
 const LEFT = field('c2-tree-left', bi('Какой остаток процессоров у Nordline назвал отказ?', 'What remainder of CPUs did the refusal name for Nordline?'), {
-  placeholder: '4',
+  placeholder: bi('число процессоров', 'number of CPUs'),
   accept: (v, f) => { const r = refusal(f?.c); return !!r && number(v) === cores(r.remaining); },
   right: (f) => bi(`Остаток ${refusal(f?.c)?.remaining}: квота Nordline минус то, что уже выдано \`dev\`, минус то, что занимают поды самого Nordline. Тенант с квотой больше остатка cozystack-api не создаёт.`, `The remainder is ${refusal(f?.c)?.remaining}: Nordline’s quota minus what is already given to \`dev\`, minus what Nordline’s own pods take. cozystack-api does not create a tenant with a quota larger than the remainder.`),
   wrong: (_v, f) => (refusal(f?.c)

@@ -50,8 +50,8 @@ export const labTraceApp: Lesson = {
     ...after(
       text(
         'saw',
-        'Вы прошли путь заказа в обратную сторону, от описания вида к поду. Если HelmRelease с именем `orders` не нашёлся, это ожидаемо: его имя начинается с префикса вида, `postgres-`. На платформе Cozystack 1.8.0 начало и конец этого пути выглядят так:',
-        'You walked the order’s path backwards, from the kind’s description to the pod. If a HelmRelease named `orders` did not turn up, that is expected: its name starts with the kind’s prefix, `postgres-`. On Cozystack 1.8.0 the start and the end of this path look like this:',
+        'Вы прошли путь заказа сверху вниз, от описания вида к поду, в том же порядке, в каком его проходит платформа. Если HelmRelease с именем `orders` не нашёлся, это ожидаемо: его имя начинается с префикса вида, `postgres-`. На платформе Cozystack 1.8.0 начало и конец этого пути выглядят так:',
+        'You walked the order’s path from the top down, from the kind’s description to the pod, in the same order the platform follows. If a HelmRelease named `orders` did not turn up, that is expected: its name starts with the kind’s prefix, `postgres-`. On Cozystack 1.8.0 the start and the end of this path look like this:',
         'review',
       ),
       figure('saw-path', SAW),
