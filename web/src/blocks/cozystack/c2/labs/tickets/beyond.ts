@@ -96,8 +96,8 @@ export function redisTlsTicket(n: TlsNames): TicketDef {
     touches: [ns],
     title: bi('«Соединения с Redis должны быть зашифрованы»', '“Connections to Redis must be encrypted”'),
     message: bi(
-      `${n.who.ru} пишет: «Служба безопасности нашла, что приложения ходят в наш Redis \`${n.app}\` в тенанте \`${n.tenant}\` без шифрования, и требует это исправить до конца недели. В нём лежат только токены входа: если они пропадут, пользователи просто войдут заново, а свои приложения на шифрованные соединения мы переключим сами в тот же день. Сделайте, пожалуйста, так, чтобы соединения с \`${n.app}\` были зашифрованы».`,
-      `${n.who.en} writes: “The security team found that our applications reach our Redis \`${n.app}\` in the tenant \`${n.tenant}\` without encryption and demands that we fix it by the end of the week. It holds only sign-in tokens: if they are lost, users simply sign in again, and we will switch our applications to encrypted connections ourselves the same day. Please make the connections to \`${n.app}\` encrypted.”`,
+      `${n.who.ru} пишет: «Служба безопасности нашла, что приложения ходят в наш Redis \`${n.app}\` в тенанте \`${n.tenant}\` без шифрования, и требует это исправить до конца недели. В нём лежат только токены входа: если они пропадут, пользователям придётся войти заново, а свои приложения на шифрованные соединения мы переключим сами в тот же день. Сделайте, пожалуйста, так, чтобы соединения с \`${n.app}\` были зашифрованы».`,
+      `${n.who.en} writes: “The security team found that our applications reach our Redis \`${n.app}\` in the tenant \`${n.tenant}\` without encryption and demands that we fix it by the end of the week. It holds only sign-in tokens: if they are lost, users will have to sign in again, and we will switch our applications to encrypted connections ourselves the same day. Please make the connections to \`${n.app}\` encrypted.”`,
     ),
     prepare: {
       prepare: [tenant(n.tenant), `apiVersion: apps.cozystack.io/v1alpha1
