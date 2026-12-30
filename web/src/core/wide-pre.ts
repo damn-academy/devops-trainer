@@ -75,7 +75,14 @@ export function installWidePre(root: HTMLElement = document.body): () => void {
   // Scroll events do not bubble, so one listener in the capture phase serves every block.
   const onScroll = (e: Event) => { if (e.target instanceof HTMLElement && e.target.tagName === 'PRE') markWidePre(e.target); };
   document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+  // A web font that arrives after a block was measured makes its lines longer without changing the
+  // block's box, so neither observer sees it: every block is measured again (ДОС-1/4, C2).
+  const fonts = typeof document !== 'undefined' ? (document as Document & { fonts?: FontFaceSet }).fonts : undefined;
+  const remeasure = () => root.querySelectorAll('pre').forEach((p) => markWidePre(p as HTMLElement));
+  fonts?.addEventListener?.('loadingdone', remeasure);
+  void fonts?.ready?.then(remeasure).catch(() => {});
   return () => {
+    fonts?.removeEventListener?.('loadingdone', remeasure);
     sizes?.disconnect();
     changes.disconnect();
     document.removeEventListener('scroll', onScroll, { capture: true });
