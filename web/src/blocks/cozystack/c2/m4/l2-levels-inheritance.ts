@@ -31,7 +31,7 @@ export const LEVELS_QUIZ: QuizItem[] = [
     bi('В RoleBinding `cozy:tenant:admin` пространства имён `tenant-vellum-nordline-dev` перечислена группа `tenant-vellum-super-admin`. Почему?', 'The RoleBinding `cozy:tenant:admin` of the namespace `tenant-vellum-nordline-dev` lists the group `tenant-vellum-super-admin`. Why?'),
     options(
       [bi('RoleBinding перечисляет группы всех предков того же уровня и выше, и `vellum` — предок `dev`', 'It lists the groups of every ancestor at this level and above, and `vellum` is an ancestor of `dev`'), bi('Так права переходят вниз по дереву: суперадминистратор `vellum` может администрировать любого потомка, не вступая в его группы.', 'This is how permissions pass down the tree: a super-admin of `vellum` can administer any descendant without joining its groups.')],
-      [bi('Её туда вписал руками администратор Nordline, чтобы дать доступ `vellum`', 'Nordline’s administrator wrote it in by hand to give `vellum` access'), bi('Субъекты RoleBinding расставляет чарт тенанта, а не люди, и после ручной правки Helm вернёт их к шаблону.', 'The tenant chart sets the RoleBinding’s subjects, not people, and Helm puts them back to the template after a manual edit.')],
+      [bi('Её туда вписал вручную администратор Nordline, чтобы дать доступ `vellum`', 'Nordline’s administrator wrote it in by hand to give `vellum` access'), bi('Субъекты RoleBinding расставляет чарт тенанта, а не люди, и после ручной правки Helm вернёт их к шаблону.', 'The tenant chart sets the RoleBinding’s subjects, not people, and Helm puts them back to the template after a manual edit.')],
       [bi('Группа `super-admin` любого тенанта действует во всех тенантах платформы', 'The `super-admin` group of any tenant applies in every tenant of the platform'), bi('Группа действует только в своём тенанте и ниже. На платформе Cozystack 1.8.0 API-сервер отказал суперадминистратору Nordline во всех действиях и в `vellum`, и в «Заказах».', 'A group applies only in its own tenant and below. On Cozystack 1.8.0 the API server refused Nordline’s super-admin every action both in `vellum` and in Orders.')],
     ),
     ['cozy.access-inheritance'],
@@ -48,39 +48,39 @@ export const LEVELS_QUIZ: QuizItem[] = [
   ),
 ];
 
-/** stand-c2-2026-12-24/02: the matrix for one namespace, cut: the vmcons column asked the console in a resource form the API server does not match, so it said «no» for every level; the console is checked with a SubjectAccessReview in the next lesson. */
-const MATRIX = `$ source matrix.sh tenant-c2rec-acme-dev …
-group in tenant-c2rec-acme-dev     order  del-app tenant secret logs
-tenant-c2rec-acme-dev-view         no     no     no     no     no
-tenant-c2rec-acme-dev-use          no     no     no     no     no
-tenant-c2rec-acme-dev-admin        yes    yes    no     no     no
-tenant-c2rec-acme-dev-super-admin  yes    yes    yes    no     no
-tenant-c2rec-acme-admin            yes    yes    no     no     no
-tenant-c2rec-acme-super-admin      yes    yes    yes    no     no
-tenant-c2rec-super-admin           yes    yes    yes    no     no
-tenant-c2rec-orders-super-admin    no     no     no     no     no`;
+/** stand-c2-2026-12-24/02: the matrix for one namespace, cut: the vmcons column asked the console in a resource form the API server does not match, so it said «no» for every level; the console is checked with a SubjectAccessReview in the next lesson; names and hosts replaced with the course's: c2rec → vellum, acme → nordline. */
+const MATRIX = `$ source matrix.sh tenant-vellum-nordline-dev …
+group in tenant-vellum-nordline-dev     order  del-app tenant secret logs
+tenant-vellum-nordline-dev-view         no     no     no     no     no
+tenant-vellum-nordline-dev-use          no     no     no     no     no
+tenant-vellum-nordline-dev-admin        yes    yes    no     no     no
+tenant-vellum-nordline-dev-super-admin  yes    yes    yes    no     no
+tenant-vellum-nordline-admin            yes    yes    no     no     no
+tenant-vellum-nordline-super-admin      yes    yes    yes    no     no
+tenant-vellum-super-admin               yes    yes    yes    no     no
+tenant-vellum-orders-super-admin        no     no     no     no     no`;
 
-/** stand-c2-2026-12-24/02: the subjects of one RoleBinding. */
-const SUBJECTS = `$ kubectl get rolebinding -n tenant-c2rec-acme-dev cozy:tenant:admin \\
+/** stand-c2-2026-12-24/02: the subjects of one RoleBinding; names and hosts replaced with the course's: c2rec → vellum, acme → nordline. */
+const SUBJECTS = `$ kubectl get rolebinding -n tenant-vellum-nordline-dev cozy:tenant:admin \\
     -o jsonpath='{range .subjects[*]}{.kind}{"  "}{.name}{"\\n"}{end}'
-ServiceAccount  tenant-c2rec
-Group  tenant-c2rec-admin
-Group  tenant-c2rec-super-admin
-ServiceAccount  tenant-c2rec-acme
-Group  tenant-c2rec-acme-admin
-Group  tenant-c2rec-acme-super-admin
-ServiceAccount  tenant-c2rec-acme-dev
-Group  tenant-c2rec-acme-dev-admin
-Group  tenant-c2rec-acme-dev-super-admin
+ServiceAccount  tenant-vellum
+Group  tenant-vellum-admin
+Group  tenant-vellum-super-admin
+ServiceAccount  tenant-vellum-nordline
+Group  tenant-vellum-nordline-admin
+Group  tenant-vellum-nordline-super-admin
+ServiceAccount  tenant-vellum-nordline-dev
+Group  tenant-vellum-nordline-dev-admin
+Group  tenant-vellum-nordline-dev-super-admin
 ServiceAccount  tenant-root
 Group  tenant-root-admin
 Group  tenant-root-super-admin`;
 
-/** stand-c2-2026-12-24/02: up the tree and sideways. */
-const UP = `group in tenant-c2rec              order  del-app tenant secret vmcons logs
-tenant-c2rec-acme-super-admin      no     no     no     no     no     no
-group in tenant-c2rec-orders       order  del-app tenant secret vmcons logs
-tenant-c2rec-acme-super-admin      no     no     no     no     no     no`;
+/** stand-c2-2026-12-24/02: up the tree and sideways; names and hosts replaced with the course's: c2rec → vellum, acme → nordline. */
+const UP = `group in tenant-vellum                  order  del-app tenant secret vmcons logs
+tenant-vellum-nordline-super-admin      no     no     no     no     no     no
+group in tenant-vellum-orders           order  del-app tenant secret vmcons logs
+tenant-vellum-nordline-super-admin      no     no     no     no     no     no`;
 
 export const levelsInheritance: Lesson = {
   id: `${BLOCK}.levels-inheritance`,
@@ -112,8 +112,8 @@ export const levelsInheritance: Lesson = {
     quiz('check-levels', 'cozy.q.c2-lvl-matrix'),
     text(
       'subjects',
-      'Права группы зависят и от того, чей это тенант. Чарт тенанта ставит в его пространство имён четыре RoleBinding `cozy:tenant:<уровень>`, и в каждом перечислены собственные группы тенанта этого уровня и выше, такие же группы всех его предков до `tenant-root` и их сервисные учётные записи. Отсюда [[cozy.access-inheritance|наследование прав по дереву]]: суперадминистратор `vellum` администрирует `dev` клиента Nordline, хотя не состоит ни в одной группе `dev`. Вот субъекты RoleBinding уровня `admin` в тенанте `dev` на платформе Cozystack 1.8.0; в этом выводе тенант «Веллума» называется `c2rec`, а тенант Nordline — `acme`:',
-      'A group’s permissions also depend on whose tenant it is. The tenant chart puts four RoleBindings `cozy:tenant:<level>` into its namespace, and each lists the tenant’s own groups of this level and above, the same groups of all its ancestors up to `tenant-root` and their service accounts. Hence [[cozy.access-inheritance|permission inheritance down the tree]]: a super-admin of `vellum` administers Nordline’s `dev`, though they are in none of the groups of `dev`. Here are the subjects of the `admin` RoleBinding in the `dev` tenant on Cozystack 1.8.0; in this output Vellum’s tenant is called `c2rec` and Nordline’s `acme`:',
+      'Права группы зависят и от того, чей это тенант. Чарт тенанта ставит в его пространство имён четыре RoleBinding `cozy:tenant:<уровень>`, и в каждом перечислены собственные группы тенанта этого уровня и выше, такие же группы всех его предков до `tenant-root` и их сервисные учётные записи. Отсюда [[cozy.access-inheritance|наследование прав по дереву]]: суперадминистратор `vellum` администрирует `dev` клиента Nordline, хотя не состоит ни в одной группе `dev`. Вот субъекты RoleBinding уровня `admin` в тенанте `dev` на платформе Cozystack 1.8.0:',
+      'A group’s permissions also depend on whose tenant it is. The tenant chart puts four RoleBindings `cozy:tenant:<level>` into its namespace, and each lists the tenant’s own groups of this level and above, the same groups of all its ancestors up to `tenant-root` and their service accounts. Hence [[cozy.access-inheritance|permission inheritance down the tree]]: a super-admin of `vellum` administers Nordline’s `dev`, though they are in none of the groups of `dev`. Here are the subjects of the `admin` RoleBinding in the `dev` tenant on Cozystack 1.8.0:',
     ),
     figure('subjects-out', SUBJECTS),
     quiz('check-subjects', 'cozy.q.c2-lvl-subjects'),

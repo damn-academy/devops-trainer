@@ -7,11 +7,15 @@
 // lab). 209 HelmReleaseSuspended warnings dominate it: 207 of them are for
 // HelmReleases in tenant namespaces, 2 in platform namespaces.
 //
-// The storm: thirty alerts that start firing within nine minutes of one night
+// The storm: twenty-two alerts that start firing within nine minutes of one night
 // on Vellum's platform, behind which stand three causes:
 //  - node: the node srv3 (10.0.0.13, one of the three nodes that carry the
 //    OVN databases) loses its connections to the other members of the OVN
-//    cluster at 03:07:40; twenty-one alerts follow from it;
+//    cluster at 03:07:40; thirteen alerts follow from it. The node itself
+//    stays reachable, which is why kubeovn-plunger still gets the member's own
+//    report through exec (kubeovn_plunger.go:84–110) and why no TargetDown
+//    fires for its kubelet and exporters: vmagent reaches them by the same
+//    node address as the API server (v03-04 recheck, ФАК-1/m7-1);
 //  - package: the HelmRelease cozy-keycloak/keycloak of the platform package
 //    fails by its own error, and the HelmReleases that list it in dependsOn
 //    (application-definition-crd, cozystack-controller, cozystack-api, as
@@ -26,9 +30,8 @@
 // the rule in Cozystack v1.8.0 (packages/system/monitoring-agents/alerts/,
 // file and line next to each rule), with the labels the rule keeps; the time
 // an alert goes firing is the start of its cause plus the rule's `for`.
-// Modelled, not recorded: the job and service names of the TargetDown alerts
-// follow the DaemonSets of the namespaces they name, the OVN server and
-// cluster ids are invented, and so are the node names and addresses.
+// Modelled, not recorded: the OVN server and cluster ids are invented, and so
+// are the node names and addresses.
 
 export type Cause = 'node' | 'package' | 'namespace';
 export type Action = 'fix' | 'escalate' | 'consequence';
@@ -92,11 +95,10 @@ export const NODES = [
 const node = (id: string, rule: string, at: string, labels: Record<string, string>, value?: number, accept: Action[] = ['consequence']): StormAlert => ({ id, rule, at, labels, value, cause: 'node', accept });
 const pkg = (id: string, rule: string, at: string, labels: Record<string, string>, accept: Action[] = ['consequence']): StormAlert => ({ id, rule, at, labels, cause: 'package', accept });
 const ns = (id: string, at: string, namespace: string, accept: Action[]): StormAlert => ({ id, rule: 'KubeNamespaceStuckTerminating', at, labels: { cluster: 'cozystack', namespace }, cause: 'namespace', accept });
-const target = (id: string, at: string, job: string, namespace: string) => node(id, 'TargetDown', at, { job, namespace, service: job }, 16.666666666666668);
 const hr = (id: string, at: string, exported_namespace: string, name: string, accept: Action[] = ['consequence']) => pkg(id, 'HelmReleaseNotReady', at, { exported_namespace, name, service: 'fluxcd' }, accept);
 
 /**
- * The thirty alerts in the order they started firing. The node srv3 lost its OVN
+ * The twenty-two alerts in the order they started firing. The node srv3 lost its OVN
  * connections at 03:07:40: the 2m rules fire from 03:09:40, the 5m rules from
  * 03:12:40, the 10m rules from 03:17:40. Keycloak's pods crash-loop from
  * 02:56, its HelmRelease failed at 03:07 and the HelmReleases behind it went
@@ -124,15 +126,7 @@ export const STORM: StormAlert[] = [
   node('a19', 'etcdMembersDown', '03:17:40', { job: 'tenant-root/etcd-pod-scrape' }, 1),
   node('a20', 'etcdMembersDown', '03:17:41', { job: 'tenant-vellum/etcd-pod-scrape' }, 1),
   node('a21', 'etcdMembersDown', '03:17:41', { job: 'tenant-vellum-nordline/etcd-pod-scrape' }, 1),
-  target('a22', '03:17:50', 'node-exporter', 'cozy-monitoring'),
-  target('a23', '03:17:51', 'kubelet', 'kube-system'),
-  target('a24', '03:17:55', 'kube-ovn-cni', 'cozy-kubeovn'),
-  target('a25', '03:17:58', 'kube-ovn-pinger', 'cozy-kubeovn'),
-  target('a26', '03:18:02', 'cilium-agent', 'cozy-cilium'),
-  target('a27', '03:18:10', 'linstor-satellite', 'cozy-linstor'),
   hr('a28', '03:18:14', 'cozy-system', 'cozystack-api'),
-  target('a29', '03:18:21', 'virt-handler', 'cozy-kubevirt'),
-  target('a30', '03:18:30', 'goldpinger', 'cozy-goldpinger'),
 ];
 
 /** Where each cause lies: the answer to «Где причина» of its group. */

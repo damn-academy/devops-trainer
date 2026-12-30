@@ -25,7 +25,7 @@ export const M11_FINAL_QUIZ: QuizItem[] = [
 Виноват Пётр, он ставил квоту.
 Закрыть, когда HelmRelease postgres-reports станет Ready.`, `Analytics: the upgrade of the reports database has been stuck since 10:40.
 Job preflight: FailedCreate, exceeded quota, limits.cpu=1.
-The analytics quota was raised from 2 to 3 by decision of the vellum pool owner.
+The analytics quota was raised from 2 to 3 by a decision of the owner of the vellum pool.
 Peter is to blame: he set the quota.
 Close when HelmRelease postgres-reports becomes Ready.`),
     bug: [4],
@@ -71,7 +71,7 @@ Close when HelmRelease postgres-reports becomes Ready.`),
       // A claim with the class `replicated` that LINSTOR cannot provision is a failure below the platform; a claim without a class waits for a default class, which the operator sets himself (golden 06).
       { id: 'volume', left: bi('у заявки с классом `replicated` том не создаётся: LINSTOR не находит места в пулах узлов', 'a claim of the class `replicated` gets no volume: LINSTOR finds no room in the nodes’ pools'), right: bi('администратор платформы, которому передают нехватку места в LINSTOR', 'the platform administrator, who is handed the lack of room in LINSTOR') },
     ],
-    explain: bi('Всё, что ниже платформы, передают администратору платформы, а права, квоты, заказы и настройки самой платформы, например класс хранения по умолчанию, оператор платформы чинит сам.', 'Everything below the platform is handed to the platform administrator, while permissions, quotas, orders and the platform’s own settings, such as the default storage class, are fixed by the platform operator.'),
+    explain: bi('Неисправности узлов, хранилища и сети передают администратору платформы, а права, квоты, заказы и настройки самой платформы, например класс хранения по умолчанию, оператор платформы чинит сам.', 'Everything below the platform is handed to the platform administrator, while permissions, quotas, orders and the platform’s own settings, such as the default storage class, are fixed by the platform operator.'),
     concepts: ['cozy.escalation'],
   },
   {

@@ -99,8 +99,8 @@ export const nodeGroupsGpu: Lesson = {
     ),
     text(
       'hami',
-      'Одна большая карта часто избыточна для небольшой модели, и тогда в кластере клиента включают [[cozy.hami|HAMi]]. HAMi делит GPU между подами по памяти и вычислительной доле, а в Cozystack 1.8.0 ставится дополнением `addons.hami`, которое требует включённого оператора GPU. На платформе есть и одноимённый необязательный пакет набора `iaas`, но для кластера клиента достаточно дополнения. Всё, что урок говорит о GPU, взято из чартов 1.8.0, потому что на платформе, где снимались выводы для уроков курса, GPU нет.',
-      'One large card is often too much for a small model, and then [[cozy.hami|HAMi]] is switched on in the customer’s cluster. HAMi shares a GPU between pods by memory and compute share, and in Cozystack 1.8.0 it is installed as the `addons.hami` add-on, which needs the GPU operator on. The platform also has an optional package of the same name in the `iaas` bundle, but for a customer’s cluster the add-on is enough. Everything the lesson says about GPUs comes from the 1.8.0 charts, because the platform on which the course outputs were recorded has no GPUs.',
+      'Одна большая карта часто избыточна для небольшой модели, и тогда в кластере клиента включают [[cozy.hami|HAMi]]. HAMi делит GPU между подами по памяти и вычислительной доле, а в Cozystack 1.8.0 ставится дополнением `addons.hami`, которое требует включённого оператора GPU. На платформе есть и одноимённый необязательный пакет набора `iaas`, но для кластера клиента достаточно дополнения.',
+      'One large card is often too much for a small model, and then [[cozy.hami|HAMi]] is switched on in the customer’s cluster. HAMi shares a GPU between pods by memory and compute share, and in Cozystack 1.8.0 it is installed as the `addons.hami` add-on, which needs the GPU operator on. The platform also has an optional package of the same name in the `iaas` bundle, but for a customer’s cluster the add-on is enough.',
     ),
     quiz('check-hami', 'cozy.q.c2-pool-hami'),
     summary(

@@ -114,11 +114,18 @@ describe('«Цепочка пакетов»', () => {
     expect(readyAt('rd')).toBeGreaterThan(readyAt('dashboard'));
     expect(readyAt('api')).toBeLessThan(readyAt('rd'));
   });
+  it('installs Keycloak after the CloudNativePG operator, as keycloak.yaml at v1.8.0 says (v03-04 m1-2/3)', () => {
+    expect(NODES.find((n) => n.id === 'keycloak')!.deps).toEqual(expect.arrayContaining(['cilium', 'pgop']));
+    const frames = run({});
+    const readyAt = (id: string) => frames.findIndex((f) => (f.state as ChainState).nodes[id].st === 'ready');
+    expect(readyAt('keycloak')).toBeGreaterThan(readyAt('pgop'));
+    expect(readyAt('pgop')).toBeGreaterThan(readyAt('certmgr'));
+  });
   it('draws a waiting thread differently from one held by an error (СХЕ-4/3)', () => {
     const stall = run({}, new Set(['no-sc'])).find((f) => f.id === 'stall')!.state as ChainState;
     expect(threadCls(stall, 'keycloak', 'kcop')).toBe('wire-err');
     expect(threadCls(stall, 'adcrd', 'controller')).toBe('wire-thin');
-    expect(threadCls(stall, 'cilium', 'keycloak')).toBe('wire-dash');
+    expect(threadCls(stall, 'pgop', 'keycloak')).toBe('wire-dash');
     expect(threadCls(stall, 'gateway', 'cilium')).toBe('wire');
   });
   it('keeps the answer of its prediction off the screen while the question is open (СХЕ-6/1)', () => {

@@ -137,7 +137,7 @@ export const clusterUpgradeLab: CozyLab = {
           check: (f) => cpDone(f.c),
           why: (f) => {
             const m = refusal(f.c, 'kubernetes-front');
-            if (/value must be one of/.test(m)) return bi(`HelmRelease кластера отклонил значения: «${m}». API-сервер принял полную версию, но схема чарта знает только минорные. Запишите в \`spec.version\` значение \`${TO}\`.`, `The cluster’s HelmRelease refused the values: “${m}”. The API server accepted the full version, but the chart’s schema accepts only minor versions. Put \`${TO}\` into \`spec.version\`.`);
+            if (/value must be one of/.test(m)) return bi(`Helm отклонил значения по схеме чарта, и HelmRelease кластера показывает ошибку: «${m}». API-сервер принял полную версию, но схема чарта знает только минорные. Запишите в \`spec.version\` значение \`${TO}\`.`, `Helm rejected the values against the chart’s schema, and the cluster’s HelmRelease shows the error: “${m}”. The API server accepted the full version, but the chart’s schema accepts only minor versions. Put \`${TO}\` into \`spec.version\`.`);
             const v = front(f.c)?.versions;
             // Golden stand-c2-2026-12-24/04:93–95: the KamajiControlPlane stays ready on the new version, the application
             // is not ready yet and the API server still answers the old one (r04 ФАК m8-10/10).
@@ -169,8 +169,8 @@ export const clusterUpgradeLab: CozyLab = {
           },
           why: (f) => {
             const m = refusal(f.c, `kubernetes-nodes-${POOL}`);
-            if (/is ahead of parent cluster/.test(m)) return bi(`HelmRelease группы узлов отклонил значения: «${m}». Сначала обновите control plane, затем группу узлов.`, `The node group’s HelmRelease refused the values: “${m}”. Upgrade the control plane first, then the node group.`);
-            if (/value must be one of/.test(m)) return bi(`HelmRelease группы узлов отклонил значения: «${m}». В \`spec.version\` пишут минорную версию \`${TO}\`.`, `The node group’s HelmRelease refused the values: “${m}”. \`spec.version\` takes the minor version \`${TO}\`.`);
+            if (/is ahead of parent cluster/.test(m)) return bi(`Шаблон чарта группы узлов остановил обновление, и HelmRelease группы узлов показывает ошибку: «${m}». Сначала обновите control plane, затем группу узлов.`, `The node group chart’s template stopped the upgrade, and the node group’s HelmRelease shows the error: “${m}”. Upgrade the control plane first, then the node group.`);
+            if (/value must be one of/.test(m)) return bi(`Helm отклонил значения по схеме чарта, и HelmRelease группы узлов показывает ошибку: «${m}». В \`spec.version\` пишут минорную версию \`${TO}\`.`, `Helm rejected the values against the chart’s schema, and the node group’s HelmRelease shows the error: “${m}”. \`spec.version\` takes the minor version \`${TO}\`.`);
             return undefined;
           },
         },

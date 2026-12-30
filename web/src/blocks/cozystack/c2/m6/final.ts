@@ -10,9 +10,9 @@ import { bi } from '../../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../../core/types';
 import { BLOCK, VERIFIED, finalTitle, mcq, moduleQuiz, options, S, src, text } from '../shared';
 
-/** stand-c2-2026-12-24/03: the restore into the sibling's namespace. */
-const SIB = `$ sleep 20; kubectl get restorejob -n tenant-c2rec-acme legacy-to-sib -o jsonpath='{.status.phase}  {.status.message}{"\\n"}'
-Failed  target namespace "tenant-c2rec-orders" is not within tenant "tenant-c2rec-acme"; a cross-tenant restore is not allowed`;
+/** stand-c2-2026-12-24/03: the restore into the sibling's namespace; names and hosts replaced with the course's: c2rec → vellum, acme → nordline. */
+const SIB = `$ sleep 20; kubectl get restorejob -n tenant-vellum-nordline legacy-to-sib -o jsonpath='{.status.phase}  {.status.message}{"\\n"}'
+Failed  target namespace "tenant-vellum-orders" is not within tenant "tenant-vellum-nordline"; a cross-tenant restore is not allowed`;
 
 export const M6_FINAL_QUIZ: QuizItem[] = [
   {
@@ -39,7 +39,7 @@ spec:
   },
   mcq(
     'cozy.q.c2-m6f-sib',
-    bi(`Администратор Nordline прислал этот вывод, в котором тенант Nordline называется \`acme\`, тенант «Веллума» — \`c2rec\`, а тенант «Заказов» — \`orders\`, и спрашивает, как всё же отдать копию машины команде «Заказы». Что ответить?\n\n\`\`\`\n${SIB}\n\`\`\``, `Nordline’s administrator sent this output, in which Nordline’s tenant is called \`acme\`, Vellum’s \`c2rec\` and Orders’ \`orders\`, and asks how he can still give the machine’s copy to the Orders team. What is the answer?\n\n\`\`\`\n${SIB}\n\`\`\``),
+    bi(`Администратор Nordline прислал этот вывод и спрашивает, как всё же отдать копию машины команде «Заказы». Что ответить?\n\n\`\`\`\n${SIB}\n\`\`\``, `Nordline’s administrator sent this output and asks how he can still give the machine’s copy to the Orders team. What is the answer?\n\n\`\`\`\n${SIB}\n\`\`\``),
     options(
       [bi('Через платформу никак, потому что стратегия не пускает копию за границу тенанта', 'Not through the platform, because the strategy does not let a backup across the tenant boundary'), bi('Копию можно восстановить только в тенант Nordline или его потомков, например в `dev`.', 'A backup can be restored only into Nordline’s tenant or its descendants, such as `dev`.')],
       [bi('Выдать администратору Nordline права в тенанте «Заказов» и повторить восстановление', 'Give Nordline’s administrator permissions in the Orders tenant and repeat the restore'), bi('Проверку делает стратегия по дереву тенантов, а не по правам пользователя.', 'The strategy checks the tenant tree, not the user’s permissions.')],

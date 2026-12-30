@@ -47,15 +47,15 @@ export const CHECK_QUIZ: QuizItem[] = [
   ),
 ];
 
-/** stand-c2-2026-12-24/09: what RBAC answers for the groups Keycloak would assert. */
-const CANI = `$ kubectl auth can-i --as=ann --as-group=tenant-acme-view --as-group=system:authenticated -n tenant-acme create postgreses.apps.cozystack.io
+/** stand-c2-2026-12-24/09: what RBAC answers for the groups Keycloak would assert; names replaced with the course's: tenant-acme → tenant-vellum-nordline. */
+const CANI = `$ kubectl auth can-i --as=ann --as-group=tenant-vellum-nordline-view --as-group=system:authenticated -n tenant-vellum-nordline create postgreses.apps.cozystack.io
 no
 [exit code 1]
 
-$ kubectl auth can-i --as=bob --as-group=tenant-acme-admin --as-group=system:authenticated -n tenant-acme create postgreses.apps.cozystack.io
+$ kubectl auth can-i --as=bob --as-group=tenant-vellum-nordline-admin --as-group=system:authenticated -n tenant-vellum-nordline create postgreses.apps.cozystack.io
 yes
 
-$ kubectl auth can-i --as=bob --as-group=tenant-acme-admin --as-group=system:authenticated -n tenant-acme create tenants.apps.cozystack.io
+$ kubectl auth can-i --as=bob --as-group=tenant-vellum-nordline-admin --as-group=system:authenticated -n tenant-vellum-nordline create tenants.apps.cozystack.io
 no
 [exit code 1]`;
 
@@ -64,20 +64,20 @@ const LOG = `$ kubectl auth can-i get pods --subresource=log -n tenant-cozycours
 no
 [exit code 1]`;
 
-/** stand-c2-2026-12-24/02: the console, asked as the console itself asks. */
+/** stand-c2-2026-12-24/02: the console, asked as the console itself asks; names and hosts replaced with the course's: c2rec → vellum, acme → nordline. */
 const SAR = `$ kubectl create -o jsonpath='{.status.allowed}{"\\n"}' -f - <<EOF
 apiVersion: authorization.k8s.io/v1
 kind: SubjectAccessReview
 spec:
   user: u@example.org
-  groups: [tenant-c2rec-acme-dev-use, system:authenticated]
-  resourceAttributes: {namespace: tenant-c2rec-acme-dev, verb: get, group: subresources.kubevirt.io, resource: virtualmachineinstances, subresource: console}
+  groups: [tenant-vellum-nordline-dev-use, system:authenticated]
+  resourceAttributes: {namespace: tenant-vellum-nordline-dev, verb: get, group: subresources.kubevirt.io, resource: virtualmachineinstances, subresource: console}
 EOF
 true
-# the same with tenant-c2rec-acme-dev-view: false`;
+# the same with tenant-vellum-nordline-dev-view: false`;
 
-/** stand-c2-2026-12-24/02, verbatim lines; … marks lines left out (other API groups). */
-const LIST = `$ kubectl auth can-i --list --as=u@example.org --as-group=tenant-c2rec-acme-dev-use --as-group=system:authenticated -n tenant-c2rec-acme-dev | grep -v -E '^(selfsubject|\\[|  )' | head -40
+/** stand-c2-2026-12-24/02, verbatim lines; … marks lines left out (other API groups); names and hosts replaced with the course's: c2rec → vellum, acme → nordline. */
+const LIST = `$ kubectl auth can-i --list --as=u@example.org --as-group=tenant-vellum-nordline-dev-use --as-group=system:authenticated -n tenant-vellum-nordline-dev | grep -v -E '^(selfsubject|\\[|  )' | head -40
 Resources                                                      Non-Resource URLs   Resource Names   Verbs
 endpoints                                                      []                  []               [get list watch]
 events                                                         []                  []               [get list watch]
@@ -85,19 +85,19 @@ persistentvolumes                                              []               
 pods                                                           []                  []               [get list watch]
 resourcequotas                                                 []                  []               [get list watch]
 services                                                       []                  []               [get list watch]
-…
+…                                                                                                   
 *.apps.cozystack.io                                            []                  []               [get list watch]
 backupjobs.backups.cozystack.io                                []                  []               [get list watch]
-…
+…                                                                                                   
 restorejobs.backups.cozystack.io                               []                  []               [get list watch]
 tenantsecrets.core.cozystack.io                                []                  []               [get list watch]
-…`;
+…                                                                                                   `;
 
-/** stand-c2-2026-12-24/02: the tenant's service account. */
-const SA = `$ kubectl auth can-i --as=system:serviceaccount:tenant-c2rec-acme-dev:tenant-c2rec-acme-dev -n tenant-c2rec-acme-dev create tenants.apps.cozystack.io
+/** stand-c2-2026-12-24/02: the tenant's service account; names and hosts replaced with the course's: c2rec → vellum, acme → nordline. */
+const SA = `$ kubectl auth can-i --as=system:serviceaccount:tenant-vellum-nordline-dev:tenant-vellum-nordline-dev -n tenant-vellum-nordline-dev create tenants.apps.cozystack.io
 yes
 
-$ kubectl auth can-i --as=system:serviceaccount:tenant-c2rec-acme-dev:tenant-c2rec-acme-dev -n tenant-c2rec-acme get tenants.apps.cozystack.io
+$ kubectl auth can-i --as=system:serviceaccount:tenant-vellum-nordline-dev:tenant-vellum-nordline-dev -n tenant-vellum-nordline get tenants.apps.cozystack.io
 no
 [exit code 1]`;
 
@@ -124,8 +124,8 @@ export const checkingAccess: Lesson = {
     ),
     text(
       'can-i',
-      'Команда `kubectl auth can-i` с ключом `--as` выдаёт себя за пользователя, а ключи `--as-group` перечисляют его группы так, как их принёс бы токен Keycloak. Группу `system:authenticated` добавляют всегда, потому что её получает любой вошедший пользователь. Выдавать себя за другого может только тот, у кого есть право `impersonate`, то есть платформенная команда. На платформе Cozystack 1.8.0 двух человек клиента проверили так; в этом выводе тенант «Веллума» называется `c2rec`, а тенант Nordline — `acme`:',
-      'The command `kubectl auth can-i` with the `--as` flag poses as a user, and the `--as-group` flags list their groups the way a Keycloak token would bring them. The group `system:authenticated` is always added, because every logged-in user gets it. Only someone with the `impersonate` permission may pose as another user, that is, the platform team. On Cozystack 1.8.0 two of the customer’s people were checked like this; in this output Vellum’s tenant is called `c2rec` and Nordline’s `acme`:',
+      'Команда `kubectl auth can-i` с ключом `--as` выдаёт себя за пользователя, а ключи `--as-group` перечисляют его группы так, как их принёс бы токен Keycloak. Группу `system:authenticated` добавляют всегда, потому что её получает любой вошедший пользователь. Выдавать себя за другого может только тот, у кого есть право `impersonate`, то есть платформенная команда. На платформе Cozystack 1.8.0 двух человек клиента проверили так:',
+      'The command `kubectl auth can-i` with the `--as` flag poses as a user, and the `--as-group` flags list their groups the way a Keycloak token would bring them. The group `system:authenticated` is always added, because every logged-in user gets it. Only someone with the `impersonate` permission may pose as another user, that is, the platform team. On Cozystack 1.8.0 two of the customer’s people were checked like this:',
     ),
     figure('can-i-out', CANI),
     quiz('check-can-i', 'cozy.q.c2-check-fill'),

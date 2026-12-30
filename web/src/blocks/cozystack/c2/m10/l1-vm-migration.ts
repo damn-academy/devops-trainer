@@ -48,29 +48,29 @@ export const MIGRATION_QUIZ: QuizItem[] = [
   ),
 ];
 
-/** stand-c2-2026-12-24/05: the tenant roles and the migration object. */
-const WHO = `$ kubectl auth can-i --as=ops@acme.example.net --as-group=tenant-c2rec-acme-admin --as-group=system:authenticated -n tenant-c2rec-acme create virtualmachineinstancemigrations.kubevirt.io
+/** stand-c2-2026-12-24/05: the tenant roles and the migration object; names and hosts replaced with the course's: c2rec → vellum, acme → nordline. */
+const WHO = `$ kubectl auth can-i --as=ops@nordline.example.net --as-group=tenant-vellum-nordline-admin --as-group=system:authenticated -n tenant-vellum-nordline create virtualmachineinstancemigrations.kubevirt.io
 no
 [exit code 1]
 
-$ kubectl auth can-i --as=ops@acme.example.net --as-group=tenant-c2rec-acme-super-admin --as-group=system:authenticated -n tenant-c2rec-acme create virtualmachineinstancemigrations.kubevirt.io
+$ kubectl auth can-i --as=ops@nordline.example.net --as-group=tenant-vellum-nordline-super-admin --as-group=system:authenticated -n tenant-vellum-nordline create virtualmachineinstancemigrations.kubevirt.io
 no
 [exit code 1]`;
 
-/** stand-c2-2026-12-24/05: the machine before the move. */
-const BEFORE = `$ kubectl get vmi -n tenant-c2rec-acme vm-instance-legacy -o wide
+/** stand-c2-2026-12-24/05: the machine before the move; names and hosts replaced with the course's: c2rec → vellum, acme → nordline. */
+const BEFORE = `$ kubectl get vmi -n tenant-vellum-nordline vm-instance-legacy -o wide
 NAME                 AGE   PHASE     IP             NODENAME   READY   LIVE-MIGRATABLE   PAUSED
 vm-instance-legacy   10m   Running   10.244.7.104   ws3        True    True              
-
-$ kubectl get vmi -n tenant-c2rec-acme vm-instance-legacy -o jsonpath='evictionStrategy={.spec.evictionStrategy}{"\\n"}{range .status.conditions[*]}{.type}={.status} {end}{"\\n"}'
+                                                                                         
+$ kubectl get vmi -n tenant-vellum-nordline vm-instance-legacy -o jsonpath='evictionStrategy={.spec.evictionStrategy}{"\\n"}{range .status.conditions[*]}{.type}={.status} {end}{"\\n"}'
 evictionStrategy=LiveMigrateIfPossible
 Ready=True DataVolumesReady=True LiveMigratable=True StorageLiveMigratable=True `;
 
-/** stand-c2-2026-12-24/05: the order and its phases, polled every few seconds. */
+/** stand-c2-2026-12-24/05: the order and its phases, polled every few seconds; names and hosts replaced with the course's: c2rec → vellum, acme → nordline. */
 const MOVE = `$ cat mig.yaml
 apiVersion: kubevirt.io/v1
 kind: VirtualMachineInstanceMigration
-metadata: {name: legacy-move-1, namespace: tenant-c2rec-acme}
+metadata: {name: legacy-move-1, namespace: tenant-vellum-nordline}
 spec:
   vmiName: vm-instance-legacy
 
@@ -82,16 +82,16 @@ virtualmachineinstancemigration.kubevirt.io/legacy-move-1 created
 # 18:43:14 phase=Running pods: virt-launcher-vm-instance-legacy-lbqlw:Running:ws3 virt-launcher-vm-instance-legacy-zz9l9:Running:ws1 
 # 18:43:19 phase=Succeeded pods: virt-launcher-vm-instance-legacy-lbqlw:Running:ws3 virt-launcher-vm-instance-legacy-zz9l9:Running:ws1 `;
 
-/** stand-c2-2026-12-24/05: where the machine is now and what the migration state says. */
-const AFTER = `$ kubectl get vmi -n tenant-c2rec-acme vm-instance-legacy -o wide
+/** stand-c2-2026-12-24/05: where the machine is now and what the migration state says; names and hosts replaced with the course's: c2rec → vellum, acme → nordline. */
+const AFTER = `$ kubectl get vmi -n tenant-vellum-nordline vm-instance-legacy -o wide
 NAME                 AGE   PHASE     IP             NODENAME   READY   LIVE-MIGRATABLE   PAUSED
 vm-instance-legacy   11m   Running   10.244.7.104   ws1        True    True              
-
-$ kubectl get vmi -n tenant-c2rec-acme vm-instance-legacy -o jsonpath='{.status.migrationState.sourceNode} -> {.status.migrationState.targetNode}  start={.status.migrationState.startTimestamp} end={.status.migrationState.endTimestamp} completed={.status.migrationState.completed} mode={.status.migrationState.mode}{"\\n"}'
+                                                                                         
+$ kubectl get vmi -n tenant-vellum-nordline vm-instance-legacy -o jsonpath='{.status.migrationState.sourceNode} -> {.status.migrationState.targetNode}  start={.status.migrationState.startTimestamp} end={.status.migrationState.endTimestamp} completed={.status.migrationState.completed} mode={.status.migrationState.mode}{"\\n"}'
 ws3 -> ws1  start=2026-12-24T18:43:12Z end=2026-12-24T18:43:14Z completed=true mode=PreCopy`;
 
-/** stand-c2-2026-12-24/05: the machine's events during the move. */
-const EVENTS = `$ kubectl get events -n tenant-c2rec-acme --field-selector involvedObject.name=vm-instance-legacy --sort-by=.lastTimestamp | tail -8
+/** stand-c2-2026-12-24/05: the machine's events during the move; names and hosts replaced with the course's: c2rec → vellum, acme → nordline. */
+const EVENTS = `$ kubectl get events -n tenant-vellum-nordline --field-selector involvedObject.name=vm-instance-legacy --sort-by=.lastTimestamp | tail -8
 10m         Normal    Started            virtualmachineinstance/vm-instance-legacy   VirtualMachineInstance started.
 8s          Warning   SyncFailed         virtualmachineinstance/vm-instance-legacy   unable to create virt-launcher client connection: No command socket found for vmi c8d42dd9-643c-40db-93b1-4f70de47bc9c
 8s          Normal    PreparingTarget    virtualmachineinstance/vm-instance-legacy   VirtualMachineInstance Migration Target Prepared.
@@ -124,8 +124,8 @@ export const vmMigration: Lesson = {
     ),
     text(
       'who',
-      `[[cozy.live-migration|Живую миграцию]] вы видели в курсе «Cozystack для команд приложений» ([урок «Изменения машины и её доступность»](${c1Link('vm-changes')})): KubeVirt запускает на другом узле новый под virt-launcher, копирует в него память машины и переключает её туда. Клиент сам заказать перенос не может. Объект [[cozy.vmim|VirtualMachineInstanceMigration]] не разрешён ни уровню \`admin\`, ни уровню \`super-admin\` тенанта, потому что узлы — общий ресурс всех клиентов, и переносом распоряжается платформенная команда. Выводы этого урока сняты на платформе Cozystack 1.8.0, где тенант «Веллума» назывался \`c2rec\`, а машину клиента заказали в его дочернем тенанте \`acme\`, поэтому пространство имён клиента в выводах называется \`tenant-c2rec-acme\`; в лабораторной машины Nordline находятся в пространстве имён \`tenant-vellum-nordline\`:`,
-      `You saw [[cozy.live-migration|live migration]] in the “Cozystack for Application Teams” course ([the lesson “Changing a machine and reaching it”](${c1Link('vm-changes')})): KubeVirt starts a new virt-launcher pod on another node, copies the machine’s memory into it and switches the machine over. A customer cannot order a move itself. The [[cozy.vmim|VirtualMachineInstanceMigration]] object is allowed neither to the tenant’s \`admin\` level nor to \`super-admin\`, because nodes are a resource shared by all customers, and the platform team decides on moves. The outputs of this lesson were taken on Cozystack 1.8.0, where Vellum’s tenant was called \`c2rec\` and the customer’s machine was ordered in its child tenant \`acme\`, so in the outputs the customer’s namespace is called \`tenant-c2rec-acme\`; in the lab Nordline’s machines live in the namespace \`tenant-vellum-nordline\`:`,
+      `[[cozy.live-migration|Живую миграцию]] вы видели в курсе «Cozystack для команд приложений» ([урок «Изменения машины и её доступность»](${c1Link('vm-changes')})): KubeVirt запускает на другом узле новый под virt-launcher, копирует в него память машины и переключает её туда. Клиент сам заказать перенос не может. Объект [[cozy.vmim|VirtualMachineInstanceMigration]] не разрешён ни уровню \`admin\`, ни уровню \`super-admin\` тенанта, потому что узлы — общий ресурс всех клиентов, и переносом распоряжается платформенная команда. Вот что ответил API-сервер Cozystack 1.8.0, когда у него спросили, может ли администратор или суперадминистратор Nordline заказать перенос:`,
+      `You saw [[cozy.live-migration|live migration]] in the “Cozystack for Application Teams” course ([the lesson “Changing a machine and reaching it”](${c1Link('vm-changes')})): KubeVirt starts a new virt-launcher pod on another node, copies the machine’s memory into it and switches the machine over. A customer cannot order a move itself. The [[cozy.vmim|VirtualMachineInstanceMigration]] object is allowed neither to the tenant’s \`admin\` level nor to \`super-admin\`, because nodes are a resource shared by all customers, and the platform team decides on moves. This is what the API server of Cozystack 1.8.0 answered when asked whether Nordline’s administrator or super-admin may order a move:`,
     ),
     figure('who-out', WHO),
     quiz('check-who', 'cozy.q.c2-mig-who'),

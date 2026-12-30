@@ -139,8 +139,8 @@ export const backupPlans: Lesson = {
     ),
     text(
       'bad-cron',
-      'Статуса у плана нет даже тогда, когда он работает, поэтому неверное расписание ничем себя не выдаёт. План с часом 25 API-сервер принял, условий и событий у него не появилось, и только журнал `backup-controller` каждые несколько секунд писал «could not parse cron». Для платформенной команды такой план выдаёт себя только тем, что не создаёт BackupJob. Поэтому планы проверяют по времени последнего созданного ими BackupJob, а не по статусу:',
-      'A plan has no status even when it works, so nothing in the plan gives a wrong schedule away. The API server accepted a plan with an hour of 25, no conditions or events appeared on it, and only the `backup-controller` log wrote “could not parse cron” every few seconds. For the platform team such a plan has one sign: it creates no BackupJobs. So plans are checked by the time of the last BackupJob they created, not by status:',
+      'Статуса у плана нет даже тогда, когда он работает, поэтому по самому плану неверное расписание не видно. План с часом 25 API-сервер принял, условий и событий у него не появилось, и только журнал `backup-controller` каждые несколько секунд писал «could not parse cron». Для платформенной команды такой план заметен по двум признакам: он не создаёт BackupJob, а журнал контроллера пишет ошибку разбора расписания. Поэтому планы проверяют по времени последнего созданного ими BackupJob, а не по статусу:',
+      'A plan has no status even when it works, so the plan itself does not show a wrong schedule. The API server accepted a plan with an hour of 25, no conditions or events appeared on it, and only the `backup-controller` log wrote “could not parse cron” every few seconds. For the platform team such a plan shows two signs: it creates no BackupJobs, and the controller’s log reports a schedule parse error. So plans are checked by the time of the last BackupJob they created, not by status:',
     ),
     figure('bad-cron-out', BAD),
     quiz('check-bad-cron', 'cozy.q.c2-plan-bad-cron'),
