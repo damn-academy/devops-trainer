@@ -13,8 +13,8 @@ test.beforeEach(async ({ page }) => {
 });
 
 const SCENES = {
-  tree: { lesson: 'levels-inheritance', title: { ru: 'Права по дереву', en: 'Rights down the tree' } },
-  quota: { lesson: 'quota-pool', title: { ru: 'Квота в три уровня', en: 'A quota on three levels' } },
+  tree: { lesson: 'levels-inheritance', title: { ru: 'Права по дереву', en: 'Permissions down the tree' } },
+  quota: { lesson: 'quota-pool', title: { ru: 'Квоты родителя, клиента и заказа', en: 'Quotas of the parent, the customer and the order' } },
   chain: { lesson: 'package-helmrelease', title: { ru: 'Цепочка пакетов', en: 'The package chain' } },
 } as const;
 
