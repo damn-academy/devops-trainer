@@ -121,7 +121,7 @@ export const NOTE_POINTS: { label: Bi; test: (v: string) => boolean }[] = [
     test: (v) => near(v, /ledger|cozy-default/i, /cozy-default/i) && near(v, /ledger|cozy-default|копи|backup/i, /23:00\s*(UTC|по UTC)|0 23 \* \* \*|02:00\s*(по\s*)?(UTC\s*\+\s*3|UTC\+3)|(CRON_TZ|TZ)=\S+\s+0 2 \* \* \*/i) },
   { label: bi('на какой версии теперь кластер', 'which version the cluster runs now'), test: (v) => near(v, /routes/i, /1\.35/) },
   { label: bi('что стало с освобождённым узлом', 'what became of the node that was freed'),
-    test: (v) => near(v, /srv2/i, /возвращ|снова|в работ|uncordon|back in service|returned|schedulable|принимает/i) },
+    test: (v) => near(v, /srv2/i, /возвращ|снова|в работ|принимает|uncordon|back in(to)? service|returned|re-?opened|open(ed)? again|schedulable|takes pods|accepts pods|again/i) },
 ];
 
 export const NOTE_KEY = 'c2-capstone-handover';

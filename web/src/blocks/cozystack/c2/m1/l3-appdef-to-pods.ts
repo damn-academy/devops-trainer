@@ -20,7 +20,7 @@ import { BLOCK, VERIFIED, c0Link, figure, mcq, options, quiz, S, src, summary, t
 export const APPDEF_QUIZ: QuizItem[] = [
   mcq(
     'cozy.q.c2-appdef-prefix',
-    bi('Команда «Заказы» заказала в тенанте `orders` компании «Веллум» базу Postgres с именем `orders`. Какой командой оператор платформы найдёт её HelmRelease?', 'The Orders team ordered a Postgres database named `orders` in Vellum’s `orders` tenant. With which command does the platform operator find its HelmRelease?'),
+    bi('Команда «Заказы» заказала в тенанте `orders` компании «Веллум» базу Postgres с именем `orders`. Какой командой оператор платформы найдёт её HelmRelease?', 'The Orders team ordered a Postgres database named `orders` in Vellum’s `orders` tenant. Which command does the platform operator use to find its HelmRelease?'),
     options(
       ['kubectl get hr -n tenant-vellum-orders postgres-orders', bi('cozystack-api называет HelmRelease по префиксу из `release.prefix` ApplicationDefinition и имени объекта. У Postgres префикс `postgres-`, а пространство имён тенанта `orders` под `vellum` — `tenant-vellum-orders`.', 'cozystack-api names the HelmRelease from the `release.prefix` of the ApplicationDefinition and the object’s name. Postgres has the prefix `postgres-`, and the namespace of the `orders` tenant under `vellum` is `tenant-vellum-orders`.')],
       ['kubectl get hr -n tenant-vellum-orders orders', bi('HelmRelease с именем `orders` нет, потому что к имени объекта cozystack-api добавляет префикс вида.', 'There is no HelmRelease named `orders`: cozystack-api adds the kind’s prefix to the object’s name.')],
@@ -39,7 +39,7 @@ export const APPDEF_QUIZ: QuizItem[] = [
       { id: 'cluster', text: bi('Чарт создаёт объект Cluster для оператора CloudNativePG', 'The chart creates a Cluster object for the CloudNativePG operator') },
       { id: 'pods', text: bi('Оператор CloudNativePG создаёт поды экземпляров', 'The CloudNativePG operator creates the instance pods') },
     ],
-    explain: bi('Каждое звено создаёт следующее: описание вида даёт API, API создаёт HelmRelease, чарт создаёт объект для оператора вида, а оператор вида создаёт поды. Поэтому неисправность ищут, идя по звеньям в этом порядке.', 'Each link creates the next one: the kind’s description gives the API, the API creates the HelmRelease, the chart creates the operator’s object, the operator creates the pods. So a fault is looked for by walking the links in this order.'),
+    explain: bi('Каждое звено создаёт следующее: описание вида даёт API, API создаёт HelmRelease, чарт создаёт объект для оператора вида, а оператор вида создаёт поды. Поэтому неисправность ищут, идя по звеньям в этом порядке.', 'Each link creates the next one: the kind’s description adds the kind to the API, the API creates the HelmRelease, the chart creates the object for the kind’s operator, and that operator creates the pods. So you look for a fault by walking the links in this order.'),
     concepts: ['cozy.application-definition', 'cozy.release-prefix'],
   },
   mcq(
@@ -47,8 +47,8 @@ export const APPDEF_QUIZ: QuizItem[] = [
     bi('По какому пакету ставится оператор CloudNativePG, который обслуживает все базы Postgres платформы, и где лежит его HelmRelease?', 'Which package installs the CloudNativePG operator that serves every Postgres database of the platform, and where is its HelmRelease?'),
     options(
       [bi('Пакет `cozystack.postgres-operator`, HelmRelease `postgres-operator` в `cozy-postgres-operator`', 'The package `cozystack.postgres-operator`, HelmRelease `postgres-operator` in `cozy-postgres-operator`'), bi('Оператор вида ставится отдельным пакетом. Пакет самого вида, `cozystack.postgres-application`, зависит от него и ставит только ApplicationDefinition.', 'The kind’s operator is installed by a separate package. The package of the kind itself, `cozystack.postgres-application`, depends on it and installs only the ApplicationDefinition.')],
-      [bi('Пакет `cozystack.postgres-application` вместе с описанием вида, HelmRelease `postgres-rd` в `cozy-system`', 'The package `cozystack.postgres-application` together with the kind’s description, HelmRelease `postgres-rd` in `cozy-system`'), bi('`postgres-rd` ставит описание вида, ApplicationDefinition, а не оператор CloudNativePG.', '`postgres-rd` installs the kind’s description, the ApplicationDefinition, not the operator.')],
-      [bi('Его ставит HelmRelease каждой базы в пространстве имён тенанта', 'The HelmRelease of each database installs it in the tenant’s namespace'), bi('Оператор CloudNativePG один на всю платформу, а HelmRelease базы создаёт только объекты этой базы.', 'There is one operator for the whole platform, and a database’s HelmRelease creates only that database’s objects.')],
+      [bi('Пакет `cozystack.postgres-application` вместе с описанием вида, HelmRelease `postgres-rd` в `cozy-system`', 'The package `cozystack.postgres-application` together with the kind’s description, HelmRelease `postgres-rd` in `cozy-system`'), bi('`postgres-rd` ставит описание вида, ApplicationDefinition, а не оператор CloudNativePG.', '`postgres-rd` installs the kind’s description, the ApplicationDefinition, not the CloudNativePG operator.')],
+      [bi('Его ставит HelmRelease каждой базы в пространстве имён тенанта', 'The HelmRelease of each database installs it in the tenant’s namespace'), bi('Оператор CloudNativePG один на всю платформу, а HelmRelease базы создаёт только объекты этой базы.', 'There is one CloudNativePG operator for the whole platform, and a database’s HelmRelease creates only that database’s objects.')],
     ),
     ['cozy.application-definition', 'cozy.package-helmrelease'],
   ),
@@ -101,7 +101,7 @@ export const appdefToPods: Lesson = {
   title: bi('Путь приложения от ApplicationDefinition до подов', 'An application’s path from the ApplicationDefinition to the pods'),
   summary: bi(
     'Пакет вида приложения ставит его ApplicationDefinition и готовит чарт, а оператор вида ставится другим пакетом. cozystack-api обслуживает вид в `apps.cozystack.io`, называет HelmRelease заказа префиксом вида и именем объекта и ставит на него метки `apps.cozystack.io/application.*`. Чарт создаёт объект для оператора вида, а оператор вида создаёт поды.',
-    'An application kind’s package installs its ApplicationDefinition and prepares the chart, while the kind’s operator comes from another package. cozystack-api serves the kind in `apps.cozystack.io`, names an order’s HelmRelease by the kind’s prefix and the object’s name and puts the `apps.cozystack.io/application.*` labels on it. The chart creates the operator’s object, and the operator creates the pods.',
+    'An application kind’s package installs its ApplicationDefinition and prepares the chart, while the kind’s operator comes from another package. cozystack-api serves the kind in `apps.cozystack.io`, names an order’s HelmRelease by the kind’s prefix and the object’s name and puts the `apps.cozystack.io/application.*` labels on it. The chart creates the object for the kind’s operator, and that operator creates the pods.',
   ),
   introduces: ['cozy.release-prefix'],
   uses: ['cozy.application-definition', 'cozy.apps-api', 'cozy.package', 'cozy.package-helmrelease', 'cozy.cloudnative-pg', 'cozy.application', 'k8s.helm-release', 'k8s.label', 'k8s.pod', 'k8s.operator'],
@@ -113,7 +113,7 @@ export const appdefToPods: Lesson = {
     text(
       'hook',
       'Обращение команды «Заказы» о пропавшем Postgres оператор платформы начнёт разбирать с того, что пройдёт путь одного заказа: от описания вида в каталоге до пода базы. Каждое звено этого пути создаёт следующее, и неисправность прячется в том звене, где цепочка оборвалась. Путь вы уже видели со стороны команды: в [уроке о пути заказа](' + c0Link('order-path') + ') курса «Основы Cozystack» заказ шёл от консоли через cozystack-api и HelmRelease к оператору CloudNativePG. Теперь тот же путь виден со стороны платформы, со всеми объектами, которых команда не видит.',
-      'The platform operator will start the Orders team’s ticket about the missing Postgres by walking the path of one order: from the kind’s description in the catalog to the database’s pod. Each link of this path creates the next one, and the fault hides in the link where the chain broke. You have already seen the path from the team’s side: in [the lesson on the order path](' + c0Link('order-path') + ') of the course Cozystack Fundamentals an order went from the console through cozystack-api and a HelmRelease to the CloudNativePG operator. Now the same path shows from the platform’s side, with all the objects the team does not see.',
+      'The platform operator will start working on the Orders team’s ticket about the missing Postgres by walking the path of one order: from the kind’s description in the catalog to the database’s pod. Each link of this path creates the next one, and the fault hides in the link where the chain broke. You have already seen the path from the team’s side: in [the lesson on the order path](' + c0Link('order-path') + ') of the Cozystack Fundamentals course an order went from the console through cozystack-api and a HelmRelease to the CloudNativePG operator. Now the same path shows from the platform’s side, with all the objects the team does not see.',
       'hook',
     ),
     text(
@@ -126,7 +126,7 @@ export const appdefToPods: Lesson = {
     text(
       'appdef',
       'ApplicationDefinition, которое вы встречали в курсе «Основы Cozystack», говорит cozystack-api три вещи: как называется вид в группе `apps.cozystack.io`, какой чарт ставить на каждый заказ и какой [[cozy.release-prefix|префикс]] ставить перед именем его HelmRelease. Имя ExternalArtifact в `chartRef` собрано из имени источника, варианта и компонента:',
-      'The ApplicationDefinition you met in the course Cozystack Fundamentals tells cozystack-api three things: the kind’s name in the `apps.cozystack.io` group, the chart to install for each order and the [[cozy.release-prefix|prefix]] to put in front of the name of its HelmRelease. The ExternalArtifact name in `chartRef` is made of the source name, the variant and the component:',
+      'The ApplicationDefinition you met in the Cozystack Fundamentals course tells cozystack-api three things: the kind’s name in the `apps.cozystack.io` group, the chart to install for each order and the [[cozy.release-prefix|prefix]] to put in front of the name of its HelmRelease. The ExternalArtifact name in `chartRef` is made of the source name, the variant and the component:',
     ),
     figure('appdef-out', APPDEF),
     text(
@@ -138,7 +138,7 @@ export const appdefToPods: Lesson = {
     quiz('check-path', 'cozy.q.c2-appdef-prefix', 'cozy.q.c2-appdef-path'),
     summary(
       'Пакет вида приложения готовит его чарт как ExternalArtifact и ставит ApplicationDefinition через HelmRelease `*-rd` в `cozy-system`, а оператор вида ставится отдельным пакетом, у CloudNativePG это `cozystack.postgres-operator` в `cozy-postgres-operator`. cozystack-api называет HelmRelease заказа префиксом из `release.prefix` и именем объекта, например `postgres-orders` или `tenant-analytics`, и ставит на него метки `apps.cozystack.io/application.kind`, `.group` и `.name`. Дальше чарт создаёт объект для оператора вида, а оператор вида создаёт поды.',
-      'An application kind’s package prepares its chart as an ExternalArtifact and installs the ApplicationDefinition through a `*-rd` HelmRelease in `cozy-system`, while the kind’s operator is installed by a separate package, for CloudNativePG `cozystack.postgres-operator` in `cozy-postgres-operator`. cozystack-api names an order’s HelmRelease by the prefix from `release.prefix` and the object’s name, such as `postgres-orders` or `tenant-analytics`, and puts the labels `apps.cozystack.io/application.kind`, `.group` and `.name` on it. Then the chart creates the operator’s object, and the operator creates the pods.',
+      'An application kind’s package prepares its chart as an ExternalArtifact and installs the ApplicationDefinition through a `*-rd` HelmRelease in `cozy-system`, while the kind’s operator is installed by a separate package, for CloudNativePG `cozystack.postgres-operator` in `cozy-postgres-operator`. cozystack-api names an order’s HelmRelease by the prefix from `release.prefix` and the object’s name, such as `postgres-orders` or `tenant-analytics`, and puts the labels `apps.cozystack.io/application.kind`, `.group` and `.name` on it. Then the chart creates the object for the kind’s operator, and that operator creates the pods.',
     ),
   ],
 };

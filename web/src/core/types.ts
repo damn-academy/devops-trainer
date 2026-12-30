@@ -828,7 +828,8 @@ export interface PredictOutputItem extends QuizBase {
 /** Click the line with the bug. `why` explains lines that are tempting but fine. */
 export interface BugfindItem extends QuizBase {
   kind: 'bugfind';
-  code: string;
+  /** The listing; a `Bi` when the lines are prose to translate. Both languages keep the same line numbers. */
+  code: string | Bi;
   lang?: string;
   /** 1-based numbers of the buggy lines (any one of them counts). */
   bug: number[];

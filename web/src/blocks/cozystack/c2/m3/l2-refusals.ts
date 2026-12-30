@@ -24,7 +24,7 @@ export const REFUSALS_QUIZ: QuizItem[] = [
       { id: 'cdi', left: 'Running=False ErrExceededQuota: Error starting pod \'importer-prime-…\'', right: bi('загрузчик образа диска CDI', 'the CDI disk image importer') },
       { id: 'migration', left: 'migrationRejectedByResourceQuota=True', right: bi('под назначения миграции машины при выводе узла', 'the migration target pod of a machine when a node is drained') },
     ],
-    explain: bi('Квота одна, но отказ видно в разных объектах: в ответе на заказ тенанта, в событиях задания, в условиях DataVolume и в условиях миграции. Зная, где квота отказала, оператор платформы знает, в каком объекте читать причину.', 'The quota is one, but the refusal shows in different objects: in the reply to a tenant order, in a job’s events, in the DataVolume conditions and in the migration conditions. Knowing the place, the operator knows where to read.'),
+    explain: bi('Квота одна, но отказ видно в разных объектах: в ответе на заказ тенанта, в событиях задания, в условиях DataVolume и в условиях миграции. Зная, где квота отказала, оператор платформы знает, в каком объекте читать причину.', 'There is one quota, but the refusal shows in different objects: in the reply to a tenant order, in a job’s events, in the DataVolume conditions and in the migration conditions. Once the platform operator knows where the quota refused, they know which object holds the cause.'),
     concepts: ['cozy.hierarchical-quota', 'cozy.pod-quota-refusal'],
   },
   mcq(
@@ -89,7 +89,7 @@ export const refusals: Lesson = {
     text(
       'hook',
       'В очереди три обращения, и во всех виновата квота, хотя ни в одном это слово не звучит. «Аналитика» пишет, что обновление базы зависло, Nordline — что диск не загружается, а «Заказы» — что платформа не даёт создать тенант для стенда. Квота отказывает в разных местах, и у каждого места свой след, по которому его узнают за минуту.',
-      'There are three tickets in the queue, and the quota is to blame in all of them, though none uses the word. Analytics writes that a database upgrade hangs, Nordline that a disk does not load, and Orders that the platform will not let them create a tenant for a test environment. The quota refuses in different places, and each place leaves its own trace by which it is recognised within a minute.',
+      'There are three tickets in the queue, and the quota is to blame in all of them, though none uses the word. Analytics writes that a database upgrade hangs, Nordline that a disk does not load, and Orders that the platform will not let them create a tenant for a test environment. The quota refuses in different places, and each place leaves its own trace by which it is recognized within a minute.',
       'hook',
     ),
     text(
@@ -101,7 +101,7 @@ export const refusals: Lesson = {
     text(
       'pods',
       'Второе место находится в приложении, которое больше квоты. Такое приложение cozystack-api принимает, а Kubernetes отклоняет поды, когда оператор приложения, например оператор CloudNativePG, пытается их создать. След остаётся в событиях FailedCreate с текстом exceeded quota, где часть `requested` показывает, что просил под, `used` — что занято, а `limited` — предел:',
-      'The second place is an application larger than the quota. cozystack-api accepts it, and Kubernetes refuses the pods when the operator tries to create them. The trace stays in FailedCreate events with the text exceeded quota, where the `requested` part shows what the pod asked for, `used` what is taken and `limited` the ceiling:',
+      'The second place is an application larger than the quota. cozystack-api accepts it, and Kubernetes refuses the pods when the application’s operator, such as the CloudNativePG operator, tries to create them. The trace stays in FailedCreate events with the text exceeded quota, where the `requested` part shows what the pod asked for, `used` what is taken and `limited` the ceiling:',
     ),
     figure('pods-out', PODS),
     text(
@@ -114,7 +114,7 @@ export const refusals: Lesson = {
     text(
       'cdi',
       'Четвёртое место находится в загрузке диска машины. Образ в том загружает под CDI `importer-prime-…`, и если квоте не хватает места для него, загрузка останавливается, а приложение VMDisk при этом показывает Ready=True, потому что чарт поставился. Отказ виден в условиях DataVolume с причиной ErrExceededQuota, но читать DataVolume можно только в роли администратора кластера: роли тенанта прав на группу `cdi.kubevirt.io` не дают. Суперадминистратору тенанта тот же отказ виден в событиях пространства имён (`kubectl get events`) и в условии WorkloadsReady приложения VMDisk. На платформе Cozystack 1.8.0 после того, как место освободили, диск загрузился за несколько минут:',
-      'The fourth place is loading a machine’s disk. A CDI pod `importer-prime-…` loads the image into the volume, and if the quota has no room for it, the load stands still, while the VMDisk application shows Ready=True, because the chart was installed. The refusal shows in the DataVolume conditions with reason ErrExceededQuota, but only the cluster administrator role can read a DataVolume: the tenant roles give no rights on the group `cdi.kubevirt.io`. A tenant’s super-admin sees the same refusal in the namespace’s events (`kubectl get events`) and in the WorkloadsReady condition of the VMDisk application. On Cozystack 1.8.0 the disk loaded within a few minutes once room was freed:',
+      'The fourth place is loading a machine’s disk. A CDI pod `importer-prime-…` loads the image into the volume, and if the quota has no room for it, the load stands still, while the VMDisk application shows Ready=True, because the chart was installed. The refusal shows in the DataVolume conditions with reason ErrExceededQuota, but only the cluster administrator role can read a DataVolume: the tenant roles give no permissions for the group `cdi.kubevirt.io`. A tenant’s super-admin sees the same refusal in the namespace’s events (`kubectl get events`) and in the WorkloadsReady condition of the VMDisk application. On Cozystack 1.8.0 the disk loaded within a few minutes once room was freed:',
     ),
     figure('cdi-out', CDI),
     text(

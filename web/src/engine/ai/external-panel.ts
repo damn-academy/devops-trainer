@@ -179,7 +179,7 @@ export function answeredQuiz(item: QuizItem, answer: unknown, grade: QuizGrade, 
     case 'fill-command': correct = item.answers?.join('\n') ?? ''; break;
     case 'predict-output': correct = actual ?? correct; break;
   }
-  const task = [t(item.prompt), item.kind === 'bugfind' ? item.code : item.kind === 'predict-output' ? item.command : item.kind === 'fill-command' ? item.template : ''].filter(Boolean).join('\n');
+  const task = [t(item.prompt), item.kind === 'bugfind' ? t(item.code) : item.kind === 'predict-output' ? item.command : item.kind === 'fill-command' ? item.template : ''].filter(Boolean).join('\n');
   // Items of a language lesson often carry no lesson reference; the page they were answered on is that lesson.
   const lessonId = item.refs?.lesson ?? (typeof location !== 'undefined' ? /^\/lesson\/([^?/#]+)/.exec(currentPath())?.[1] : undefined);
   const want = right

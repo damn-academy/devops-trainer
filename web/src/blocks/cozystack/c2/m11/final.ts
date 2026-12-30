@@ -18,11 +18,16 @@ export const M11_FINAL_QUIZ: QuizItem[] = [
     prompt: bi('Это запись для следующей смены. Найдите строку, которой в ней не место.', 'This is a record for the next shift. Find the line that does not belong in it.'),
     lang: 'text',
     // The numbers follow the lab tree: Analytics in vellum, its database reports and its quota of 2 CPUs (r03 ЭКС/49).
-    code: `Аналитика, обновление базы reports висит с 10:40.
+    // ENG-8/1 (r09c): the English record keeps the same five lines, so `bug` and `why` hold for both.
+    code: bi(`Аналитика, обновление базы reports висит с 10:40.
 Задание preflight: FailedCreate, exceeded quota, limits.cpu=1.
 Квота analytics увеличена с 2 до 3 решением владельца пула vellum.
 Виноват Пётр, он ставил квоту.
-Закрыть, когда HelmRelease postgres-reports станет Ready.`,
+Закрыть, когда HelmRelease postgres-reports станет Ready.`, `Analytics: the upgrade of the reports database has been stuck since 10:40.
+Job preflight: FailedCreate, exceeded quota, limits.cpu=1.
+The analytics quota was raised from 2 to 3 by decision of the vellum pool owner.
+Peter is to blame: he set the quota.
+Close when HelmRelease postgres-reports becomes Ready.`),
     bug: [4],
     why: {
       4: bi('В разборе записывают, кто и что изменил и когда, но не ищут виноватого: запись называет причину на платформе, а поиск виноватого мешает следующему разбору.', 'An analysis records who changed what and when, but does not look for someone to blame: the record names the cause on the platform, and hunting for the guilty gets in the way of the next analysis.'),

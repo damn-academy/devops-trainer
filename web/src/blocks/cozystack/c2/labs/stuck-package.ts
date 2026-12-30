@@ -38,7 +38,7 @@ const ROOT = field('c2-stuck-root', bi('С какого HelmRelease начина
   right: bi('На этой платформе только у `cozy-keycloak/keycloak` сообщение о собственной ошибке: Helm не дождался StatefulSet `keycloak`. Остальные HelmRelease ждут его по цепочке `dependsOn`.', 'On this platform only `cozy-keycloak/keycloak` has a message about its own error: Helm gave up waiting for the StatefulSet `keycloak`. The other HelmReleases wait for it along the `dependsOn` chain.'),
   wrong: (v) => bi(
     `У \`${v}\` сообщение, скорее всего, говорит о зависимости: «dependency '…' is not ready». Пройдите по названной зависимости дальше и найдите HelmRelease, сообщение которого говорит о его собственной ошибке, а не о другом HelmRelease.`,
-    `The message of \`${v}\` most likely speaks of a dependency: “dependency '…' is not ready”. Follow the named dependency further and find the HelmRelease whose message is about its own error rather than another HelmRelease.`,
+    `The message of \`${v}\` most likely speaks of a dependency: “dependency '…' is not ready”. Follow the named dependency further and find the HelmRelease whose message is about its own error rather than about another HelmRelease.`,
   ),
 });
 
@@ -53,7 +53,7 @@ export const stuckPackage: CozyLab = {
   title: bi('Пакет, который не даёт платформе запуститься', 'A package that keeps the platform from starting'),
   intro: bi(
     'На платформе с включённым входом через Keycloak консоль не открывается, а каталог пуст. Вы находите корневой HelmRelease цепочки ожидания, причину в событиях его пространства имён, устраняете её и дожидаетесь, пока все HelmRelease платформы станут готовы.',
-    'On a platform that signs people in through Keycloak the console does not open and the catalog is empty. You find the root HelmRelease of the waiting chain and the cause in the events of its namespace, remove the cause and wait until every HelmRelease of the platform is ready.',
+    'On a platform with sign-in through Keycloak on, the console does not open and the catalog is empty. You find the root HelmRelease of the waiting chain and the cause in the events of its namespace, remove the cause and wait until every HelmRelease of the platform is ready.',
   ),
   identity: 'platform-admin',
   panel: 'terminal',
@@ -94,7 +94,7 @@ export const stuckPackage: CozyLab = {
         {
           id: 'root',
           text: bi('Назван корневой HelmRelease цепочки', 'The root HelmRelease of the chain is named'),
-          hint: bi('Сообщение «dependency \'cozy-keycloak/keycloak\' is not ready» стоит у многих HelmRelease. Прочтите статус самого `keycloak` командой `kubectl get hr -n cozy-keycloak`.', 'The message “dependency \'cozy-keycloak/keycloak\' is not ready” stands at many HelmReleases. Read the status of `keycloak` itself with `kubectl get hr -n cozy-keycloak`.'),
+          hint: bi('Сообщение «dependency \'cozy-keycloak/keycloak\' is not ready» стоит у многих HelmRelease. Прочтите статус самого `keycloak` командой `kubectl get hr -n cozy-keycloak`.', 'The message “dependency \'cozy-keycloak/keycloak\' is not ready” appears on many HelmReleases. Read the status of `keycloak` itself with `kubectl get hr -n cozy-keycloak`.'),
           why: wrongPath,
           check: () => filled('c2-stuck-root'),
         },
@@ -107,7 +107,7 @@ export const stuckPackage: CozyLab = {
       body: [
         bi(
           'Helm сообщает, что поды StatefulSet `keycloak` не запустились, но не говорит почему. Причину ищут в событиях пространства имён `cozy-keycloak`: команда `kubectl get events -n cozy-keycloak --sort-by=.lastTimestamp` покажет, что происходит с подами Keycloak и с базой `keycloak-db`, которую для Keycloak создаёт оператор CloudNativePG. Найдите событие, которое объясняет остальные, и посмотрите, в каком состоянии заявка на том `keycloak-db-1`.',
-          'Helm reports that the StatefulSet `keycloak` did not come up but does not say why. The cause is looked for in the events of the namespace `cozy-keycloak`: `kubectl get events -n cozy-keycloak --sort-by=.lastTimestamp` shows what happens to the Keycloak pods and to the database `keycloak-db`, which the CloudNativePG operator creates for Keycloak. Find the event that explains the others and look at the state of the volume claim `keycloak-db-1`.',
+          'Helm reports that the pods of the StatefulSet `keycloak` did not start but does not say why. Look for the cause in the events of the namespace `cozy-keycloak`: `kubectl get events -n cozy-keycloak --sort-by=.lastTimestamp` shows what happens to the Keycloak pods and to the database `keycloak-db`, which the CloudNativePG operator creates for Keycloak. Find the event that explains the others and look at the state of the volume claim `keycloak-db-1`.',
         ),
       ],
       goals: [
@@ -127,7 +127,7 @@ export const stuckPackage: CozyLab = {
       body: [
         bi(
           'Заявка `keycloak-db-1` не называет класс хранения и ждёт класса по умолчанию, а такого класса на платформе нет. Классы `local` и `replicated` на ней есть, но ни один не помечен аннотацией `storageclass.kubernetes.io/is-default-class: "true"`. Сделайте класс `local` классом по умолчанию и проследите, как HelmRelease цепочки становятся готовыми: сначала заявка получит том, затем запустятся база и Keycloak, а за ними HelmRelease по порядку зависимостей. Цель засчитывается, когда готовы все HelmRelease платформы; на это уходит несколько минут.',
-          'The claim `keycloak-db-1` names no storage class and waits for a default class, and the platform has none. It has the classes `local` and `replicated`, but neither carries the annotation `storageclass.kubernetes.io/is-default-class: "true"`. Make `local` the default class and watch the chain come up: first the claim gets a volume, then the database and Keycloak start, and after them the HelmReleases in the order of their dependencies. The goal counts once every HelmRelease of the platform is ready; that takes a few minutes.',
+          'The claim `keycloak-db-1` names no storage class and waits for a default class, and the platform has none. It has the classes `local` and `replicated`, but neither carries the annotation `storageclass.kubernetes.io/is-default-class: "true"`. Make `local` the default class and watch the HelmReleases of the chain become ready: first the claim gets a volume, then the database and Keycloak start, and after them the HelmReleases in the order of their dependencies. The goal counts once every HelmRelease of the platform is ready; that takes a few minutes.',
         ),
       ],
       goals: [
@@ -140,7 +140,7 @@ export const stuckPackage: CozyLab = {
             if (w) return w;
             const left = notReady(f.c);
             return left.length && isTrue(f.c, 'cozy-keycloak', 'keycloak')
-              ? bi(`Keycloak уже готов, и HelmRelease цепочки становятся готовыми по очереди: не готовы ещё ${left.length} HelmRelease, первый из них \`${left[0].ns}/${left[0].name}\`.`, `Keycloak is ready, the chain is coming up: ${left.length} HelmReleases are not ready yet, the first of them \`${left[0].ns}/${left[0].name}\`.`)
+              ? bi(`Keycloak уже готов, и HelmRelease цепочки становятся готовыми по очереди: не готовы ещё ${left.length} HelmRelease, первый из них \`${left[0].ns}/${left[0].name}\`.`, `Keycloak is ready, the HelmReleases of the chain are becoming ready: ${left.length} HelmReleases are not ready yet, the first of them \`${left[0].ns}/${left[0].name}\`.`)
               : undefined;
           },
           check: (f) => f.done.has('root') && isTrue(f.c, 'cozy-keycloak', 'keycloak') && f.c.releases.some((r) => r.ns.startsWith('cozy-')) && notReady(f.c).length === 0,

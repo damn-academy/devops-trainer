@@ -233,7 +233,7 @@ export function mountQuiz(root: HTMLElement, source: QuizItem, ctx: QuizCtx, fre
       let line = 0;
       const caption = item.action ? Q.anyLine : Q.bugline;
       const code = h('ol.q-code', { 'aria-label': t(caption) });
-      item.code.split('\n').forEach((text, i) => {
+      t(item.code).split('\n').forEach((text, i) => {
         const b = h('button.q-codeline', { type: 'button', 'aria-pressed': 'false' }, h('span.ln', {}, String(i + 1)), h('code', {}, text || ' '));
         b.addEventListener('click', () => {
           line = i + 1;

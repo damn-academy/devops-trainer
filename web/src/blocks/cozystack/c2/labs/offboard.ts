@@ -122,20 +122,21 @@ const deletedNamespace = (c: CozyFacts) => c.typed.some((x) => kubectlCalls(x.li
 const WHERE = field('c2-offboard-where', bi('Где останется архив базы `db` после удаления тенанта?', 'Where does the archive of the database `db` stay after the tenant is deleted?'), {
   placeholder: 's3://…',
   accept: (v) => /tenant-vellum-pilot\/db\b/.test(v),
-  right: bi('Стратегия CloudNativePG пишет базовые копии и журналы WAL в системный бакет платформы, заказанный заявкой BucketClaim `bucket-cozy-backups`, под префиксом `tenant-vellum-pilot/db/`; настоящее имя бакета стоит в пути первым. При удалении объекта Backup она удаляет только объект Backup оператора CloudNativePG, а архив оставляет, поэтому он переживёт тенант. Платформенная команда записывает этот префикс, чтобы через год удалить архив через хранилище объектов.', 'The CloudNativePG strategy writes the base backups and the WAL files to the platform’s system bucket, ordered by the BucketClaim `bucket-cozy-backups`, under the prefix `tenant-vellum-pilot/db/`; the bucket’s real name comes first in the path. When a Backup object is deleted, it deletes only the CloudNativePG operator’s Backup object and leaves the archive, so the archive outlives the tenant. The platform team records this prefix to delete the archive through the object store a year later.'),
+  right: bi('Стратегия CloudNativePG пишет базовые копии и журналы WAL в системный бакет платформы, заказанный заявкой BucketClaim `bucket-cozy-backups`, под префиксом `tenant-vellum-pilot/db/`; настоящее имя бакета стоит в пути первым. При удалении объекта Backup она удаляет только объект Backup оператора CloudNativePG, а архив оставляет, поэтому он переживёт тенант. Платформенная команда записывает этот префикс, чтобы через год удалить архив через хранилище объектов.', 'The CloudNativePG strategy writes the base backups and the WAL files to the platform’s system bucket, ordered by the BucketClaim `bucket-cozy-backups`, under the prefix `tenant-vellum-pilot/db/`; the bucket’s real name comes first in the path. When a Backup object is deleted, the strategy deletes only the CloudNativePG operator’s Backup object and leaves the archive, so the archive outlives the tenant. The platform team records this prefix to delete the archive through the object store a year later.'),
   wrong: bi('Прочтите `spec.driverMetadata` объекта Backup последней копии базы, где названо, куда стратегия пишет архив.', 'Read `spec.driverMetadata` of the Backup object of the database’s last backup: it names where the strategy writes the archive.'),
 });
 
 const WHY = field('c2-offboard-why', bi('Почему копии машины `legacy` после удаления тенанта не останется?', 'Why is no backup of the machine `legacy` left after the tenant is deleted?'), {
-  placeholder: bi('объект Backup лежит в…', 'the Backup object lives in…').ru,
+  placeholder: bi('объект Backup лежит в…', 'the Backup object lives in…'),
   // ПРА-5/6: the key reason, that the Backup object lives in the tenant's namespace and is deleted with it.
-  accept: (v) => /(backup|копи)/i.test(v) && /(пространств\S* имён|namespace)/i.test(v) && /(удал|delet|уход|уйд|исчез|gone|removed)/i.test(v),
+  // ENG-4/1 (r09a): the English forms the course itself teaches («goes with the tenant») count as the Russian «уйдёт» does.
+  accept: (v) => /(backup|cop(y|ies)|копи)/i.test(v) && /(пространств\S* имён|namespace)/i.test(v) && /(удал|delet|уход|уйд|исчез|gone|goes|go away|removed|disappear|vanish|destroy)/i.test(v),
   right: bi('Объект Backup `legacy-1` лежит в пространстве имён `tenant-vellum-pilot-dev` и удаляется вместе с ним, а его финализатор создаёт запрос DeleteBackupRequest, по которому Velero удаляет копию машины вместе с данными в хранилище.', 'The Backup object `legacy-1` lives in the namespace `tenant-vellum-pilot-dev` and is deleted with it, and its finalizer creates a DeleteBackupRequest, by which Velero deletes the machine’s backup together with its data in the storage.'),
   wrong: bi('Назовите, в каком пространстве имён лежит объект Backup машины и что с ним станет, когда тенант удалят.', 'Name the namespace the machine’s Backup object lives in and what happens to it when the tenant is deleted.'),
 });
 
 const wrongPath = (f: CozyStepFacts) => {
-  if (deletedNamespace(f.c)) return bi('Пространство имён тенанта вручную не удаляют: тенант удаляют как приложение, объект Tenant `pilot` в пространстве имён `tenant-vellum`, и его пространство имён уходит вместе с ним, а заодно дочерний тенант, тома и группы Keycloak.', 'A tenant’s namespace is not deleted by hand: the tenant is deleted as an application, the Tenant object `pilot` in the namespace `tenant-vellum`, and its namespace goes with it, together with the child tenant, the volumes and the Keycloak groups.');
+  if (deletedNamespace(f.c)) return bi('Пространство имён тенанта вручную не удаляют: тенант удаляют как приложение, объект Tenant `pilot` в пространстве имён `tenant-vellum`, и его пространство имён уходит вместе с ним, а заодно дочерний тенант, тома и группы Keycloak.', 'A tenant’s namespace is not deleted by hand: the tenant is deleted as an application, by deleting the Tenant object `pilot` in the namespace `tenant-vellum`, and its namespace goes with it, together with the child tenant, the volumes and the Keycloak groups.');
   return undefined;
 };
 
@@ -144,7 +145,7 @@ export const offboard: CozyLab = {
   title: bi('Отключить клиента', 'Offboard a customer'),
   intro: bi(
     'Договор с временным клиентом `pilot` закончился. От имени суперадминистратора `vellum` вы останавливаете его машину, делаете последнюю копию базы, снимаете защиту от удаления, выясняете, какие копии переживут тенант, и удаляете тенант вместе с дочерним.',
-    'The contract with the temporary customer `pilot` has ended. As the super-admin of `vellum` you stop its machine, take the last backup of the database, remove the deletion protection, find out which backups outlive the tenant and delete the tenant with its child.',
+    'The contract with the temporary customer `pilot` has ended. As the `vellum` super-admin you stop its machine, take the last backup of the database, remove the deletion protection, find out which backups outlive the tenant and delete the tenant with its child tenant.',
   ),
   identity: 'vellum-super-admin',
   panel: 'terminal',
@@ -195,7 +196,7 @@ export const offboard: CozyLab = {
       body: [
         bi(
           'Вы работаете суперадминистратором `vellum`, а `pilot` — его дочерний тенант, поэтому права на него у вас есть. Посмотрите, что у клиента осталось: `kubectl get postgres,backupjobs,backups -n tenant-vellum-pilot` и то же для `tenant-vellum-pilot-dev`. Затем закажите последнюю копию базы по заготовке из файла `db-last.yaml`. Примените её и дождитесь, пока BackupJob перейдёт в `Succeeded`.',
-          'You work as the super-admin of `vellum`, and `pilot` is its child tenant, so you have rights on it. See what the customer has left: `kubectl get postgres,backupjobs,backups -n tenant-vellum-pilot` and the same for `tenant-vellum-pilot-dev`. Then order the last backup of the database: the draft is in `db-last.yaml`. Apply it and wait until the BackupJob reaches `Succeeded`.',
+          'You work as the `vellum` super-admin, and `pilot` is its child tenant, so you have access to it. See what the customer has left: `kubectl get postgres,backupjobs,backups -n tenant-vellum-pilot` and the same for `tenant-vellum-pilot-dev`. Then order the last backup of the database: the draft is in `db-last.yaml`. Apply it and wait until the BackupJob reaches `Succeeded`.',
         ),
       ],
       goals: [
@@ -235,7 +236,7 @@ export const offboard: CozyLab = {
       body: [
         bi(
           'По договору копию базы нужно хранить ещё год, а машину клиент забирать не стал. Копии лежат в разных местах, и удаление тенанта действует на них по-разному. Прочтите объекты Backup обоих тенантов: `kubectl get backups.backups.cozystack.io -n tenant-vellum-pilot -o yaml` и то же для `tenant-vellum-pilot-dev`. В `spec.driverMetadata` каждого названо, где стратегия хранит данные копии. Ответьте в полях, где останется архив базы и почему не останется копии машины.',
-          'Under the contract a copy of the database has to be kept for another year, while the customer did not take the machine. The backups live in different places, and deleting the tenant affects them differently. Read the Backup objects of both tenants: `kubectl get backups.backups.cozystack.io -n tenant-vellum-pilot -o yaml` and the same for `tenant-vellum-pilot-dev`. The `spec.driverMetadata` of each names where the strategy keeps the backup’s data. Answer in the fields where the archive of the database stays and why no backup of the machine is left.',
+          'Under the contract a copy of the database has to be kept for another year, and the customer chose not to keep the machine. The backups live in different places, and deleting the tenant affects them differently. Read the Backup objects of both tenants: `kubectl get backups.backups.cozystack.io -n tenant-vellum-pilot -o yaml` and the same for `tenant-vellum-pilot-dev`. The `spec.driverMetadata` of each names where the strategy keeps the backup’s data. Answer in the fields where the archive of the database stays and why no backup of the machine is left.',
         ),
         WHERE,
         WHY,
@@ -243,7 +244,7 @@ export const offboard: CozyLab = {
       goals: [
         {
           id: 'saved',
-          text: bi('Найдено, где лежит архив базы, и названо, почему копии машины не останется', 'You found where the database’s archive lives and named why no backup of the machine is left'),
+          text: bi('Найдено, где лежит архив базы, и названо, почему копии машины не останется', 'You found where the database’s archive lives and explained why no backup of the machine is left'),
           hint: bi('Выведите объект Backup базы `db` в виде YAML и найдите в `spec.driverMetadata` ключ `cnpg.io/destination-path`.', 'Print the Backup object of the database `db` as YAML and find the key `cnpg.io/destination-path` in its `spec.driverMetadata`.'),
           check: (f) => readArchive(f.c) && filled('c2-offboard-where') && filled('c2-offboard-why'),
         },

@@ -20,14 +20,14 @@ export const M2_FINAL_QUIZ: QuizItem[] = [
     options(
       [bi('У Nordline включён свой ingress, и через него идут запросы и к сайтам его тенанта `dev`', 'Nordline has its own ingress switched on, and requests to the sites of its `dev` tenant go through it too'), bi('Метка `ingress` называет ближайшего предка со своим ingress. У `nordline` и `nordline-dev` это `tenant-vellum-nordline`, а у `vellum` и `orders` — корень.', 'The `ingress` label names the nearest ancestor with an ingress of its own. For `nordline` and `nordline-dev` it is `tenant-vellum-nordline`, and for `vellum` and `orders` it is the root.')],
       [bi('У тенанта `dev` свой ingress', 'The `dev` tenant has an ingress of its own'), bi('Тогда в его метке стояло бы его собственное пространство имён `tenant-vellum-nordline-dev`.', 'Then its label would name its own namespace, `tenant-vellum-nordline-dev`.')],
-      [bi('Хост Nordline выдан по ошибке, потому что он не оканчивается хостом `vellum.cloud.example.org`', 'Nordline’s host was given by mistake, because it does not end with `vellum.cloud.example.org`, the host of `vellum`'), bi('Поле `host` задаёт хост целиком, а хосты дочерних тенантов Nordline продолжают уже его.', 'The `host` field sets the host entirely, and the hosts of Nordline’s children extend it.')],
+      [bi('Хост Nordline выдан по ошибке, потому что он не оканчивается хостом `vellum.cloud.example.org`', 'Nordline’s host was given by mistake, because it does not end with `vellum.cloud.example.org`, the host of `vellum`'), bi('Поле `host` задаёт хост целиком, а хосты дочерних тенантов Nordline продолжают уже его.', 'The `host` field sets the host entirely, and the hosts of Nordline’s child tenants extend it.')],
     ),
     ['cozy.inherited-service', 'cozy.tenant-host'],
   ),
   {
     id: 'cozy.q.c2-m2f-bug',
     kind: 'bugfind',
-    prompt: bi('Суперадминистратор `vellum` хотел создать тенант `staging` для Nordline, но получил пространство имён `tenant-vellum-staging`. Найдите строку, из-за которой тенант оказался не у того родителя.', 'The super-admin of `vellum` wanted to create a `staging` tenant for Nordline but got the namespace `tenant-vellum-staging`. Find the line that put the tenant under the wrong parent.'),
+    prompt: bi('Суперадминистратор `vellum` хотел создать тенант `staging` для Nordline, но получил пространство имён `tenant-vellum-staging`. Найдите строку, из-за которой тенант оказался не у того родителя.', 'The `vellum` super-admin wanted to create a `staging` tenant for Nordline but got the namespace `tenant-vellum-staging`. Find the line that put the tenant under the wrong parent.'),
     lang: 'yaml',
     code: `apiVersion: apps.cozystack.io/v1alpha1
 kind: Tenant
@@ -54,7 +54,7 @@ spec:
     answers: ['platform.cozystack.io/no-delete=true'],
     misconceptions: [
       { match: 'no-delete-\\s*$', why: bi('Минус в конце снимает метку, а здесь её нужно поставить.', 'A trailing minus removes the label, while here it has to be set.') },
-      { match: 'resource-policy', why: bi('`helm.sh/resource-policy: keep` — аннотация Helm, которая не даёт Helm удалить объект, а удаление человеком останавливает метка `platform.cozystack.io/no-delete`.', '`helm.sh/resource-policy: keep` is a Helm annotation that keeps Helm from deleting an object, while a person’s deletion is stopped by the label `platform.cozystack.io/no-delete`.') },
+      { match: 'resource-policy', why: bi('`helm.sh/resource-policy: keep` — аннотация Helm, которая не даёт Helm удалить объект, а удаление человеком останавливает метка `platform.cozystack.io/no-delete`.', '`helm.sh/resource-policy: keep` is a Helm annotation that keeps Helm from deleting an object, while a deletion by a person is stopped by the label `platform.cozystack.io/no-delete`.') },
     ],
     explain: bi('Политика `cozystack-no-delete-guardrail` отклоняет удаление любого объекта с меткой `platform.cozystack.io/no-delete=true`, в том числе приложения клиента.', 'The policy `cozystack-no-delete-guardrail` rejects the deletion of any object labelled `platform.cozystack.io/no-delete=true`, a customer’s application included.'),
     concepts: ['cozy.no-delete-label'],
@@ -75,7 +75,7 @@ spec:
   {
     id: 'cozy.q.c2-m2f-match',
     kind: 'match',
-    prompt: bi('Сопоставьте просьбу с настройкой тенанта, которая её выполняет.', 'Match each request with the tenant setting that meets it.'),
+    prompt: bi('Сопоставьте просьбу с настройкой тенанта, которая её выполняет.', 'Match each need with the tenant setting that meets it.'),
     pairs: [
       { id: 'host', left: bi('клиенту нужен свой домен', 'the customer needs its own domain'), right: '`host`' },
       { id: 'sched', left: bi('поды клиента должны работать только на его узлах', 'the customer’s pods must run only on its nodes'), right: '`schedulingClass`' },
@@ -112,14 +112,14 @@ export const m2Final: Lesson = {
     text(
       'recap',
       'В этом модуле вы построили дерево «Веллума». Родителя тенанта задаёт пространство имён заказа, пространство имён тенанта называется `tenant-<родитель>-<имя>`, а хост продолжает хост родителя, если не задан свой. Клиент с уровнем `super-admin` строит своё поддерево сам, но квоту, хост, сервисы и класс размещения ему меняет платформенная команда, потому что объект Tenant лежит у родителя. Свой сервис ставится в пространство имён тенанта и занимает его квоту, а без него тенант пользуется сервисом ближайшего предка. Класс размещения наследуется, а приложения могут выбрать только класс тенанта или разрешённый. Клиента отключают удалением объекта Tenant, и вместе с ним уходят поддерево, тома, группы Keycloak и копии, поэтому нужное выгружают заранее, а защиту `platform.cozystack.io/no-delete` снимают последней.',
-      'In this module you built Vellum’s tree. A tenant’s parent is set by the order’s namespace, the tenant’s namespace is called `tenant-<parent>-<name>`, and its host extends the parent’s unless one of its own is set. A customer with the `super-admin` level builds its subtree itself, but its quota, host, services and scheduling class are changed by the platform team, because the Tenant object lives at the parent. An own service is installed in the tenant’s namespace and takes its quota, and without one the tenant uses the nearest ancestor’s. The scheduling class is inherited, and applications may choose only the tenant’s class or an allowed one. A customer is offboarded by deleting the Tenant object, and with it go the subtree, the volumes, the Keycloak groups and the backups, so whatever is needed is exported beforehand, and the `platform.cozystack.io/no-delete` protection comes off last.',
+      'In this module you built Vellum’s tree. A tenant’s parent is set by the order’s namespace, the tenant’s namespace is called `tenant-<parent>-<name>`, and its host extends the parent’s unless one of its own is set. A customer with the `super-admin` level builds its subtree itself, but its quota, host, services and scheduling class are changed by the platform team, because the Tenant object lives at the parent. A service of its own is installed in the tenant’s namespace and takes its quota, and without one the tenant uses the nearest ancestor’s. The scheduling class is inherited, and applications may choose only the tenant’s class or an allowed one. A customer is offboarded by deleting the Tenant object, and with it go the subtree, the volumes, the Keycloak groups and the backups, so whatever is needed is exported beforehand, and the `platform.cozystack.io/no-delete` protection comes off last.',
       'review',
     ),
     moduleQuiz(2, M2_FINAL_QUIZ.map((q) => q.id)),
     text(
       'transfer',
       'Прежде чем идти дальше, сверьте дерево, которое вы нарисовали в прошлом уроке, с ответами теста. Есть ли в нём тенант, который вы захотите потом перенести к другому родителю? Какие из ваших приложений стоило бы защитить меткой от удаления? В следующем модуле вы разберёте квоты этого дерева: как считается пул родителя и где платформа отказывает.',
-      'Before you go on, check the tree you drew in the previous lesson against the quiz answers. Does it have a tenant you will later want to move to another parent? Which of your applications would be worth protecting from deletion with the label? In the next module you will take apart this tree’s quotas: how the parent’s pool is computed and where the platform refuses.',
+      'Before you go on, check the tree you drew in the previous lesson against the quiz answers. Does it have a tenant you will later want to move to another parent? Which of your applications would be worth protecting from deletion with the label? In the next module you will work through this tree’s quotas: how the parent’s pool is computed and where the platform refuses.',
       'review',
     ),
   ],
