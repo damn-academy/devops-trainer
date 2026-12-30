@@ -227,6 +227,13 @@ lab('c2.backup-policy', async (h) => {
   expect((await h.run('kubectl apply -f plan-local.yaml')).out).toContain('plan.backups.cozystack.io/shop-nightly created');
   await h.until('the plan in the facts', async () => (await h.facts()).plans?.some((p) => p.name === 'shop-nightly'), 60_000);
   expect(await why(h, l, 'plans')).toContain('05:00');
+  // Wrong path: the customer's zone in the schedule; stand-c2-2026-12-30/09: the controller's image has no time zone
+  // database, the plan never fires and gets no status.
+  h.home.files['plan-zone.yaml'] = plan('Postgres', 'shop', 'CRON_TZ=Etc/GMT-3 0 2 * * *');
+  expect((await h.run('kubectl apply -f plan-zone.yaml')).code).toBe(0);
+  await h.until('the zone plan in the facts', async () => (await h.facts()).plans?.some((p) => p.name === 'shop-nightly' && p.cron.startsWith('CRON_TZ=')), 60_000);
+  expect(await why(h, l, 'plans')).toContain('unknown time zone Etc/GMT-3');
+  expect((await h.run("kubectl get plan -n tenant-vellum-nordline shop-nightly -o jsonpath='{.status}'")).out.trim()).toBe('');
   for (const [kind, app] of [['Postgres', 'shop'], ['Redis', 'cache'], ['VMInstance', 'legacy']]) {
     h.home.files[`plan-${app}.yaml`] = plan(kind, app, '0 23 * * *');
     expect((await h.run(`kubectl apply -f plan-${app}.yaml`)).code).toBe(0);

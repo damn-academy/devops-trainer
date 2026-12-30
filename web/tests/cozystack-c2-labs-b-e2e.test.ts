@@ -137,6 +137,8 @@ describe.skipIf(!enabled)('c2.drain-vms', () => {
 
     // Before the work: the machines of srv2 with their LIVE-MIGRATABLE column, none of them stuck (r03 ЭКС/47).
     expect((await h.run('kubectl get vmi -A -o wide')).out).toMatch(/LIVE-MIGRATABLE[\s\S]*vm-instance-web\s.*srv2\s+True\s+True/);
+    // stand-c2-2026-12-30/12: CDI asks ReadWriteMany/Block for every VMDisk claim.
+    expect((await h.run("kubectl get pvc -n tenant-vellum-nordline -o jsonpath='{range .items[?(@.metadata.name==\"vm-disk-web\")]}{.spec.accessModes} {.spec.volumeMode}{end}'")).out).toContain('["ReadWriteMany"] Block');
     expect(await h.answer(lab, 'c2-drain-unmovable', '1')).toBe(false);
     expect(await h.answer(lab, 'c2-drain-unmovable', '0')).toBe(true);
     await h.reach(lab, 'listed');
