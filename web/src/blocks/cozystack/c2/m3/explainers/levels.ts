@@ -141,11 +141,11 @@ export function levelsRun(p: Params, broken: Set<string>): Frame<LevelsState>[] 
     s.order = 'refused';
     s.message = refusal(o.name, o.want, s.nordline.quota, others, s.nordline.used);
     const negative = remaining < 0
-      ? bi(' Остаток отрицательный, потому что дочерним тенантам выдано больше квоты родителя.', ' The remainder is negative because the child tenants got more than the parent’s quota.')
+      ? bi(' Остаток отрицательный, потому что дочерним тенантам выдано больше квоты родителя.', ' The remainder is negative: the child tenants got more than the parent’s quota.')
       : bi('', '');
     out.push({
       id: 'refused', focus: 'nordline',
-      caption: bi(`cozystack-api отказал: осталось ${s.nordline.quota} − ${others} − ${s.nordline.used} = ${remaining}, а просят ${o.want}, и красная часть заказа лежит за границей остатка.${negative.ru} Сообщение называет квоту родителя, выданное другим дочерним тенантам и занятое его подами.`, `cozystack-api refused: ${s.nordline.quota} − ${others} − ${s.nordline.used} = ${remaining} is left, the order asks for ${o.want}, and the red part of the order lies past the remainder.${negative.en} The message names all three terms: the parent’s quota, what other child tenants got, what its pods use.`),
+      caption: bi(`cozystack-api отказал: осталось ${s.nordline.quota} − ${others} − ${s.nordline.used} = ${remaining}, а просят ${o.want}, и красная часть заказа лежит за границей остатка.${negative.ru} Сообщение называет квоту родителя, выданное другим дочерним тенантам и занятое его подами.`, `cozystack-api refused: ${s.nordline.quota} − ${others} − ${s.nordline.used} = ${remaining} is left for an order of ${o.want}, and its red part lies past the remainder.${negative.en} The message names all three terms: the parent’s quota, what other child tenants got, what its pods use.`),
       state: snap(),
       stop: { tool: `$ kubectl apply -f ${o.name}.yaml\n${s.message}`, note: bi('Квоту дочернего тенанта ограничивает остаток ближайшего предка, у которого эта квота задана: его квота за вычетом квот, выданных другим дочерним тенантам, и лимитов, которые заняли его собственные поды.', 'A child tenant’s quota is bounded by what is left at the nearest ancestor that sets this quota: its quota minus what other child tenants got and the limits its own pods use.') },
     });
