@@ -148,3 +148,136 @@ test('«Цепочка пакетов» on a phone: the drawing opens at the ste
   await expect.poll(() => dx.locator('.dx-stage.dx-scroll').evaluate((el) => el.scrollLeft)).toBeGreaterThan(100);
   await page.screenshot({ path: 'test-results/c2-model-chain-phone.png' });
 });
+
+// ── Recheck of 30.12.2026 (reviews/C2/round-2026-12-29/v07-diagrams-recheck.ru.md), on a 390 px phone
+// unless the finding is about the desktop page. Each check failed on 422e16b5.
+
+/** Boxes of the visible text lines (tspans) inside a locator. */
+const textBoxes = (l: Locator) => l.evaluate((root) => [...root.querySelectorAll('text')].map((el) => { const r = el.getBoundingClientRect(); return { s: el.textContent ?? '', x: r.x, y: r.y, w: r.width, h: r.height }; }).filter((b) => b.w > 0));
+
+test('«Квота в три уровня» on a phone: the labels of narrow shares do not run into each other (Н-2)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const dx = await scene(page, 'quota');
+  await dx.locator('[data-dx-key="brk-shrink"]').check();
+  await stepTo(dx, 'last');
+  const labels = (await textBoxes(dx.locator('svg [data-card="vellum"]'))).filter((b) => /^(orders|analytics|nordline) \d+$/.test(b.s));
+  expect(labels.map((b) => b.s).sort()).toEqual(['analytics 2', 'nordline 1', 'orders 4']);
+  for (const [i, a] of labels.entries()) for (const b of labels.slice(i + 1)) expect(overlap(a, b), `${a.s} / ${b.s}`).toBe(false);
+  await page.screenshot({ path: 'test-results/c2-model-quota-shrink-phone.png' });
+});
+
+test('«Цепочка пакетов» on a phone: the volume claim says why it is Pending inside its frame (Н-3)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const dx = await scene(page, 'chain');
+  await dx.locator('[data-dx-key="brk-no-sc"]').click();
+  await dx.locator('[data-dx-key="ask-own"]').click();
+  await stepTo(dx, 'last');
+  const pvc = dx.locator('svg [data-card="pvc"]');
+  await expect(pvc).toContainText('Pending');
+  const frame = await box(pvc.locator('rect').first());
+  const svg = await box(dx.locator('svg.dx-svg'));
+  for (const b of await textBoxes(pvc)) {
+    expect(b.x + b.w, b.s).toBeLessThanOrEqual(frame.x + frame.w + 0.5);
+    expect(b.y + b.h, b.s).toBeLessThanOrEqual(frame.y + frame.h + 0.5);
+    expect(b.x + b.w, b.s).toBeLessThanOrEqual(svg.x + svg.w + 0.5);
+  }
+  await expect(pvc).toContainText('хранения');
+});
+
+test('«Цепочка пакетов»: the dashed threads of the legend are drawn dashed (СХЕ-4/3, Н-4)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const dx = await scene(page, 'chain');
+  /** Gaps along the middle row of a swatch: a dashed one has some, a solid one none. */
+  const gaps = async (cls: string) => {
+    const sw = dx.locator(`.dx-legend .dx-sw.${cls}`);
+    await sw.scrollIntoViewIfNeeded();
+    const png = (await sw.screenshot({ scale: 'css' })).toString('base64');
+    return page.evaluate(async (src) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${src}`;
+      await img.decode();
+      const c = document.createElement('canvas');
+      c.width = img.width; c.height = img.height;
+      const g = c.getContext('2d')!;
+      g.drawImage(img, 0, 0);
+      const row = g.getImageData(0, Math.floor(img.height / 2), img.width, 1).data;
+      const lum = (i: number) => (row[i * 4]! + row[i * 4 + 1]! + row[i * 4 + 2]!) / 3;
+      const vals = Array.from({ length: img.width }, (_, i) => lum(i));
+      const dark = Math.min(...vals), light = Math.max(...vals);
+      let runs = 0;
+      for (let i = 1; i < vals.length; i++) if (vals[i - 1]! < (dark + light) / 2 && vals[i]! >= (dark + light) / 2) runs++;
+      return runs;
+    }, png);
+  };
+  expect(await gaps('sw-x2-wire-dash')).toBeGreaterThanOrEqual(2);
+  expect(await gaps('sw-x2-wire-err')).toBeGreaterThanOrEqual(1);
+  expect(await gaps('sw-x2-wire')).toBe(0);
+});
+
+/** The fill of an element as [r, g, b]. */
+const rgbOf = (page: Page, l: Locator) => l.evaluate((el) => getComputedStyle(el).fill).then((fill) => page.evaluate((x) => {
+  const c = document.createElement('canvas').getContext('2d')!;
+  c.fillStyle = x; c.fillRect(0, 0, 1, 1);
+  return [...c.getImageData(0, 0, 1, 1).data].slice(0, 3);
+}, fill));
+
+test('the parts the legends call blue are blue (Н-5)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const quota = await scene(page, 'quota');
+  const [r1, g1, b1] = await rgbOf(page, quota.locator('svg rect.x2-kid').first());
+  expect(b1! - g1!, 'share').toBeGreaterThanOrEqual(15);
+  expect(b1! - r1!, 'share').toBeGreaterThanOrEqual(25);
+  const tree = await scene(page, 'tree');
+  await stepTo(tree, 'last');
+  const [r2, g2, b2] = await rgbOf(page, tree.locator('svg rect.x2-run').first());
+  expect(b2! - g2!, 'tenant').toBeGreaterThanOrEqual(15);
+  expect(b2! - r2!, 'tenant').toBeGreaterThanOrEqual(25);
+});
+
+test('the options of a prediction set code in code type, not in back quotes (Н-7)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const dx = await scene(page, 'quota');
+  await pick(dx, 'order', 'staging-5');
+  const opt = dx.locator('[data-dx-key="ask-accepted"]');
+  await expect(opt.locator('code')).toHaveText('vellum');
+  expect(await opt.textContent()).not.toContain('`');
+});
+
+test('«Права по дереву» on a phone: the answer’s step stays on the painted tenants (Н-10)', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const dx = await scene(page, 'tree');
+  await pick(dx, 'where', 'dev');
+  await stepTo(dx, 'last');
+  const stage = dx.locator('.dx-stage.dx-scroll');
+  const inView = async (id: string) => {
+    const b = await box(dx.locator(`svg [data-card="${id}"] rect`).first());
+    const v = await box(stage);
+    return b.x >= v.x - 1 && b.x + b.w <= v.x + v.w + 1;
+  };
+  await expect.poll(() => inView('dev')).toBe(true);
+  expect(await inView('nordline')).toBe(true);
+});
+
+for (const lang of ['ru', 'en'] as const) {
+  test(`the node maintenance lesson shows the \`local\` refusal without scrolling and names each table (Н-9, ${lang})`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/${lang}/lesson/cozystack-platform-operator.node-maintenance`);
+    const pre = page.locator('pre', { hasText: 'ReadWriteMany volumes' }).first();
+    await pre.scrollIntoViewIfNeeded();
+    const end = await pre.evaluate((el) => {
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+        const i = n.textContent!.indexOf('shared storage');
+        if (i < 0) continue;
+        const r = document.createRange();
+        r.setStart(n, i); r.setEnd(n, i + 'shared storage'.length);
+        return { right: r.getBoundingClientRect().right, edge: el.getBoundingClientRect().right };
+      }
+      return null;
+    });
+    expect(end).not.toBeNull();
+    expect(end!.right).toBeLessThanOrEqual(end!.edge);
+    await expect(pre).toContainText('$ kubectl get vmdisk -n tenant-academy');
+    await expect(pre).toContainText('$ kubectl get vminstance -n tenant-academy');
+  });
+}

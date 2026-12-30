@@ -99,8 +99,29 @@ describe('«Квота в три уровня»', () => {
     const frames = sc.run(p, new Set(['shrink']));
     expect(frames[sc.jump!({ kind: 'break', id: 'shrink', on: true }, frames, p)!].id).toBe('shrink');
     const refused = frames.find((f) => f.id === 'refused')!;
-    expect(refused.caption.ru).toMatch(/1 − 2 − 0 = -1/);
+    // The negative remainder is printed with the minus sign, like the other signs of the sum (v07 Н-6).
+    expect(refused.caption.ru).toMatch(/1 − 2 − 0 = −1/);
     expect(refused.caption.ru).toMatch(/Остаток отрицательный/);
+    expect(drawn(sc, refused).querySelector('[data-card="nordline"]')!.textContent).toContain('остаток −1');
+  });
+  it('says «до 1 процессора» after «до» (v07 Н-6)', () => {
+    const shrink = run({}, new Set(['shrink'])).find((f) => f.id === 'shrink')!;
+    expect(shrink.caption.ru).toContain('до 1\u00a0процессора,');
+  });
+  it('says that the quota of `dev` is raised, not that a tenant is created (v07 Н-8)', () => {
+    const accepted = run({ order: 'dev-3' }).find((f) => f.id === 'accepted')!;
+    expect(accepted.caption.ru).toContain('квота `dev` увеличена');
+    expect(accepted.caption.ru).not.toContain('тенант создан');
+    expect(accepted.caption.en).toContain('the quota of `dev` is raised');
+    expect(run({ order: 'staging-2' }).find((f) => f.id === 'accepted')!.caption.ru).toContain('тенант создан');
+  });
+  it('stacks the labels of narrow shares above the bar instead of printing them over each other (v07 Н-2)', () => {
+    const f = run({}, new Set(['shrink'])).find((x) => x.id === 'shrink')!;
+    const above = Array.from(drawn(sc, f).querySelectorAll('[data-card="vellum"] text')).filter((t) => /^(orders|analytics|nordline) \d+$/.test(t.textContent ?? ''));
+    expect(above).toHaveLength(3);
+    // Estimated at 6.4 px a sign: no two labels on one row share any width.
+    const boxes = above.map((t) => ({ x: Number(t.getAttribute('x')), y: Number(t.getAttribute('y')) - 10, w: (t.textContent ?? '').length * 6.4, h: 12 }));
+    for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) expect(overlap(a, b)).toBe(false);
   });
 });
 

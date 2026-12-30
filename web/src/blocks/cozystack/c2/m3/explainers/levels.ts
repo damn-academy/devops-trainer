@@ -83,6 +83,9 @@ export function podsRefusal(want: number, used: number, limited: number): string
   return `Warning   FailedCreate   job/postgres-reports-1-initdb   Error creating: pods "postgres-reports-1-initdb-7xk2q" is forbidden: exceeded quota: tenant-quota-allocated, requested: limits.cpu=${want}, used: limits.cpu=${used}, limited: limits.cpu=${limited}`;
 }
 
+/** A number as the captions print it: a negative one with the minus sign «−», not a hyphen (v07 Н-6). */
+const signed = (n: number) => (n < 0 ? `−${-n}` : String(n));
+
 export function levelsRun(p: Params, broken: Set<string>): Frame<LevelsState>[] {
   const params: Params = { ...p, ...(broken.has('shrink') ? { nordlineCpu: 1 } : {}) };
   const out: Frame<LevelsState>[] = [];
@@ -97,7 +100,7 @@ export function levelsRun(p: Params, broken: Set<string>): Frame<LevelsState>[] 
     s.vellum.children = TEAMS.orders + TEAMS.analytics + nq;
     out.push({
       id: 'shrink', focus: 'nordline',
-      caption: bi(`Платформенная команда уменьшила квоту Nordline до ${nq}\u00a0${pluralRu(nq, ['процессор', 'процессора', 'процессоров'])}, меньше, чем он уже выдал \`dev\`. Платформа приняла изменение, \`dev\` сохранил свои 2\u00a0процессора, а пул Nordline стал нулевым.`, `The platform team cut Nordline’s quota to ${nq}\u00a0CPU${nq === 1 ? '' : 's'}, less than it already gave \`dev\`. The platform accepted the change: \`dev\` kept its 2\u00a0CPUs, and Nordline’s pool became zero.`),
+      caption: bi(`Платформенная команда уменьшила квоту Nordline до ${nq}\u00a0${pluralRu(nq, ['процессора', 'процессоров', 'процессоров'])}, меньше, чем он уже выдал \`dev\`. Платформа приняла изменение, \`dev\` сохранил свои 2\u00a0процессора, а пул Nordline стал нулевым.`, `The platform team cut Nordline’s quota to ${nq}\u00a0CPU${nq === 1 ? '' : 's'}, less than it already gave \`dev\`. The platform accepted the change: \`dev\` kept its 2\u00a0CPUs, and Nordline’s pool became zero.`),
       state: snap(),
       stop: { tool: [...quotaOut(NS, s.nordline), '', `$ kubectl get resourcequota -n ${NS}-dev`, 'NAME           LIMIT', `tenant-quota   limits.cpu: 0/2`].join('\n'), note: bi('Уменьшение квоты родителя ниже суммы квот дочерних тенантов принимается без ошибки. Дочерние тенанты сохраняют свои квоты, а пул родителя становится нулевым, и теперь суперадминистратор клиента не сможет ни увеличить квоту дочернего тенанта, ни создать новый.', 'Cutting a parent’s quota below what its child tenants hold is accepted without an error, the child tenants keep their quotas, and the parent’s pool drops to zero. Now the customer’s super-admin can neither raise a child tenant’s quota nor create a new child tenant.') },
     });
@@ -145,7 +148,7 @@ export function levelsRun(p: Params, broken: Set<string>): Frame<LevelsState>[] 
       : bi('', '');
     out.push({
       id: 'refused', focus: 'nordline',
-      caption: bi(`cozystack-api отказал: осталось ${s.nordline.quota} − ${others} − ${s.nordline.used} = ${remaining}, а просят ${o.want}, и красная часть заказа лежит за границей остатка.${negative.ru} Сообщение называет квоту родителя, выданное другим дочерним тенантам и занятое его подами.`, `cozystack-api refused: ${s.nordline.quota} − ${others} − ${s.nordline.used} = ${remaining} is left for an order of ${o.want}, and its red part lies past the remainder.${negative.en} The message names all three terms: the parent’s quota, what other child tenants got, what its pods use.`),
+      caption: bi(`cozystack-api отказал: осталось ${s.nordline.quota} − ${others} − ${s.nordline.used} = ${signed(remaining)}, а просят ${o.want}, и красная часть заказа лежит за границей остатка.${negative.ru} Сообщение называет квоту родителя, выданное другим дочерним тенантам и занятое его подами.`, `cozystack-api refused: ${s.nordline.quota} − ${others} − ${s.nordline.used} = ${signed(remaining)} is left for an order of ${o.want}, and its red part lies past the remainder.${negative.en} The message names all three terms: the parent’s quota, what other child tenants got, what its pods use.`),
       state: snap(),
       stop: { tool: `$ kubectl apply -f ${o.name}.yaml\n${s.message}`, note: bi('Квоту дочернего тенанта ограничивает остаток ближайшего предка, у которого эта квота задана: его квота за вычетом квот, выданных другим дочерним тенантам, и лимитов, которые заняли его собственные поды.', 'A child tenant’s quota is bounded by what is left at the nearest ancestor that sets this quota: its quota minus what other child tenants got and the limits its own pods use.') },
     });
@@ -154,7 +157,7 @@ export function levelsRun(p: Params, broken: Set<string>): Frame<LevelsState>[] 
   s.order = 'accepted';
   s.want = null;
   if (o.name === 'dev') { s.nordline.children += o.want - s.dev; s.dev = o.want; } else { s.staging = o.want; s.nordline.children += o.want; }
-  out.push({ id: 'accepted', focus: o.name, caption: bi(`Заказ помещается в остаток ${remaining}, и тенант создан. Пул Nordline уменьшился до ${pool(s.nordline)}, а квота \`vellum\` не изменилась, потому что Nordline делит свою собственную.`, `The order fits the remainder of ${remaining}, and the tenant is created. Nordline’s pool shrank to ${pool(s.nordline)}, while the quota of \`vellum\` did not change, because Nordline shares out its own.`), state: snap() });
+  out.push({ id: 'accepted', focus: o.name, caption: bi(`Заказ помещается в остаток ${remaining}, и ${o.name === 'dev' ? 'квота `dev` увеличена' : 'тенант создан'}. Пул Nordline уменьшился до ${pool(s.nordline)}, а квота \`vellum\` не изменилась, потому что Nordline делит свою собственную.`, `The order fits the remainder of ${remaining}, and ${o.name === 'dev' ? 'the quota of `dev` is raised' : 'the tenant is created'}. Nordline’s pool shrank to ${pool(s.nordline)}, while the quota of \`vellum\` did not change, because Nordline shares out its own.`), state: snap() });
   return out;
 }
 
@@ -171,11 +174,20 @@ function bar(g: SVGGElement, id: string, y: number, name: string, l: Level, focu
   const sc = (n: number) => (n / of) * W;
   const parts: SVGElement[] = [rect(X0, y, sc(l.quota), 34, 'box x2-free', 4), text(20, y + 14, name, 'dx-mono'), text(20, y + 30, t(bi(`квота ${l.quota}`, `quota ${l.quota}`)), 'dx-small dx-muted')];
   let x = X0;
+  // Labels above the bar go up a row while they would run into the label before them (v07 Н-2:
+  // «analytics 2» and «nordline 1» printed over each other). Widths are estimated at 6.4 px a sign.
+  let aboveEnd = -Infinity, aboveRow = 0;
   for (const k of kids) {
     const w = sc(k.n);
     parts.push(rect(x, y, w, 34, 'box x2-kid', 0));
     // A share too narrow for its name is signed above the bar (СХЕ-4/2: «analytics 2» was cut to «analy»).
-    parts.push(w >= 64 ? text(x + 4, y + 21, `${k.label} ${k.n}`, 'dx-small', w - 6) : text(x + 2, y - 5, `${k.label} ${k.n}`, 'dx-small'));
+    const label = `${k.label} ${k.n}`;
+    if (w >= 64) parts.push(text(x + 4, y + 21, label, 'dx-small', w - 6));
+    else {
+      aboveRow = x + 2 < aboveEnd + 4 ? aboveRow + 1 : 0;
+      parts.push(text(x + 2, y - 5 - aboveRow * 12, label, 'dx-small'));
+      aboveEnd = x + 2 + label.length * 6.4;
+    }
     x += w;
   }
   if (l.used > 0) { const w = sc(l.used); parts.push(rect(x, y, w, 34, 'box box-warn', 0), text(x + 4, y + 21, t(bi(`свои поды ${l.used}`, `own pods ${l.used}`)), 'dx-small', w - 6)); x += w; }
@@ -189,7 +201,7 @@ function bar(g: SVGGElement, id: string, y: number, name: string, l: Level, focu
     if (want.n > fit) parts.push(rect(x0 + sc(fit), y + 3, sc(want.n - fit), 28, 'x2-over', 0));
     parts.push(text(x0 + 4, y + 21, `${want.name} ${want.n}`, want.n > fit ? 'dx-small dx-errt' : 'dx-small', Math.max(0, sc(want.n) - 6)));
     const at = X0 + sc(Math.max(0, want.start + Math.max(0, want.left)));
-    parts.push(line([at, y - 4], [at, y + 38], 'x2-edge'), text(at + 3, y + 50, t(bi(`остаток ${want.left}`, `remainder ${want.left}`)), want.n > fit ? 'dx-small dx-errt' : 'dx-small'));
+    parts.push(line([at, y - 4], [at, y + 38], 'x2-edge'), text(at + 3, y + 50, t(bi(`остаток ${signed(want.left)}`, `remainder ${signed(want.left)}`)), want.n > fit ? 'dx-small dx-errt' : 'dx-small'));
   }
   g.append(el(id, scene, focus ? 'dx-pop' : '', ...parts));
   const free = l.quota - l.children - l.used;

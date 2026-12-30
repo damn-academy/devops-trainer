@@ -212,3 +212,66 @@ for (const lang of LANGS) {
     await page.screenshot({ path: `test-results/c2-dashboards-lesson-${lang}.png` });
   });
 }
+
+// Review round of 30.12.2026 (reviews/C2/round-2026-12-29/v07-diagrams-recheck.ru.md, Н-1): a right
+// sorting, the roots first, must not bring the consequences back. Before the fix thirteen rows read
+// «пришло снова» five model minutes later, with a red event «их причина не устранена».
+test('c2.alert-storm: a right sorting brings no closed alert back', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openLab(page, 'ru', 'lab-alert-storm');
+  const stage = page.locator('.ckl-overlay .csim-stage');
+  await page.locator('.cl-part-tab').nth(2).click();
+  const plan = plannedActions();
+  for (const a of STORM) await stage.locator(`[data-k="grp-${a.id}"]`).selectOption(String(GROUP[a.cause]));
+  for (const a of STORM) await stage.locator(`[data-k="act-${a.id}"]`).selectOption(plan[a.id]!);
+  const rows = stage.locator('.csim-list .csim-row');
+  for (const minute of ['03:25', '03:30']) {
+    await stage.locator('[data-k="wait"]').click();
+    await expect(stage.locator('.csim-shift')).toContainText(minute);
+    expect(await rows.evaluateAll((els) => els.filter((r) => r.getAttribute('data-st') === 'reopened').length)).toBe(0);
+    await expect(stage.locator('.csim-events li.csim-bad')).toHaveCount(0);
+  }
+});
+
+// Accessibility recheck of 30.12.2026 (v10-accessibility-recheck.ru.md, Н-2): on a 390 px phone the
+// background table «До шторма» widened the whole model; it scrolls in its own named block now.
+for (const lang of LANGS) {
+  test(`c2.alert-storm: the background table scrolls by itself on a phone (${lang})`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openLab(page, lang, 'lab-alert-storm');
+    const stage = page.locator('.ckl-overlay .csim-stage');
+    await page.locator('.cl-part-tab').nth(1).click();
+    await expect(stage.locator('.csim-list .csim-row')).toHaveCount(STORM.length);
+    expect(await stage.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    const wrap = stage.locator('.csim-scroll', { has: page.locator('td.csim-num') }).first();
+    expect(await wrap.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeGreaterThan(20);
+    await expect(wrap).toHaveAttribute('tabindex', '0');
+    await expect(wrap).toHaveAttribute('role', 'region');
+    await expect(wrap).toHaveAttribute('aria-label', lang === 'ru' ? 'Таблица: прокрутка по горизонтали' : 'Table: scroll horizontally');
+    // The arrow keys scroll it.
+    await wrap.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(() => wrap.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+  });
+}
+
+// Accessibility recheck of 30.12.2026 (v10, Н-1): the lines of a «find the line» question scroll sideways
+// in a block the keyboard reaches, so the end of a long line can be read without a mouse.
+for (const lang of LANGS) {
+  test(`a «find the line» question scrolls its long lines from the keyboard at 390 px (${lang})`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/${lang}/lesson/cozystack-platform-operator.m6-final`);
+    const wrap = page.locator('.q-code-scroll').first();
+    await wrap.scrollIntoViewIfNeeded();
+    expect(await wrap.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeGreaterThan(20);
+    await expect(wrap).toHaveAttribute('tabindex', '0');
+    await expect(wrap).toHaveAttribute('role', 'region');
+    await expect(wrap).toHaveAttribute('aria-label', lang === 'ru' ? 'Код: прокрутка по горизонтали' : 'Code: scroll horizontally');
+    // The list of lines keeps its name, and a highlighted line spans the whole scrolled width.
+    await expect(wrap.locator('ol.q-code')).toHaveAttribute('aria-label', /.+/);
+    await wrap.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect.poll(() => wrap.evaluate((el) => el.scrollLeft)).toBeGreaterThan(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  });
+}

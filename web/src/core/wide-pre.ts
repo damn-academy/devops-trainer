@@ -45,7 +45,10 @@ function scrollableByKeys(pre: HTMLElement, wide: boolean): void {
   }
 }
 
-/** Watches every `pre` on the page, now and later. Returns a function that stops watching. */
+/** The blocks watched: code output, and the lines of a «find the line» question (v10 Н-1). */
+const WIDE = 'pre, .q-code-scroll';
+
+/** Watches every `pre` (and every block of WIDE) on the page, now and later. Returns a function that stops watching. */
 export function installWidePre(root: HTMLElement = document.body): () => void {
   if (typeof MutationObserver === 'undefined') return () => {};
   const seen = new WeakSet<HTMLElement>();
@@ -59,26 +62,26 @@ export function installWidePre(root: HTMLElement = document.body): () => void {
   };
   const scan = (n: Node) => {
     if (!(n instanceof HTMLElement)) return;
-    if (n.tagName === 'PRE') watch(n);
-    n.querySelectorAll?.('pre').forEach((p) => watch(p as HTMLElement));
+    if (n.matches(WIDE)) watch(n);
+    n.querySelectorAll?.(WIDE).forEach((p) => watch(p as HTMLElement));
   };
   scan(root);
   const changes = new MutationObserver((records) => {
     for (const r of records) {
       r.addedNodes.forEach(scan);
       // New text in a block already on the page may make it wider.
-      const pre = (r.target instanceof HTMLElement ? r.target : r.target.parentElement)?.closest('pre');
+      const pre = (r.target instanceof HTMLElement ? r.target : r.target.parentElement)?.closest(WIDE);
       if (pre) watch(pre as HTMLElement);
     }
   });
   changes.observe(root, { childList: true, subtree: true, characterData: true });
   // Scroll events do not bubble, so one listener in the capture phase serves every block.
-  const onScroll = (e: Event) => { if (e.target instanceof HTMLElement && e.target.tagName === 'PRE') markWidePre(e.target); };
+  const onScroll = (e: Event) => { if (e.target instanceof HTMLElement && e.target.matches(WIDE)) markWidePre(e.target); };
   document.addEventListener('scroll', onScroll, { capture: true, passive: true });
   // A web font that arrives after a block was measured makes its lines longer without changing the
   // block's box, so neither observer sees it: every block is measured again (ДОС-1/4, C2).
   const fonts = typeof document !== 'undefined' ? (document as Document & { fonts?: FontFaceSet }).fonts : undefined;
-  const remeasure = () => root.querySelectorAll('pre').forEach((p) => markWidePre(p as HTMLElement));
+  const remeasure = () => root.querySelectorAll(WIDE).forEach((p) => markWidePre(p as HTMLElement));
   fonts?.addEventListener?.('loadingdone', remeasure);
   void fonts?.ready?.then(remeasure).catch(() => {});
   return () => {

@@ -129,7 +129,7 @@ export function rootHandled(s: StormState, c: Cause): boolean {
   return s.action.a17 === 'fix';
 }
 
-/** Minutes after it was closed that a consequence of a cause still in place arrives again in Alerta (modelled). */
+/** Minutes after it was closed that a consequence arrives again in Alerta if the root of its cause has not got the right action by then (modelled). */
 export const REOPEN_AFTER = 5;
 
 export type AlertStatus = { st: 'firing' } | { st: 'closed' } | { st: 'reopened'; at: number } | { st: 'resolved'; at: number };
@@ -141,7 +141,11 @@ export function alertStatus(s: StormState, a: StormAlert): AlertStatus {
   if (h !== undefined && rootHandled(s, a.cause) && now >= h + clearsAfter(a)) return { st: 'resolved', at: h + clearsAfter(a) };
   const closed = s.action[a.id] === 'consequence' ? s.closedAt?.[a.id] : undefined;
   if (closed === undefined) return { st: 'firing' };
-  return now >= closed + REOPEN_AFTER ? { st: 'reopened', at: closed + REOPEN_AFTER } : { st: 'closed' };
+  const back = closed + REOPEN_AFTER;
+  // A consequence comes back only while its cause is in place: once the root got the right action before
+  // the moment it would fire again, it stays closed until its condition clears (review v07, Н-1).
+  if (h !== undefined && rootHandled(s, a.cause) && h <= back) return { st: 'closed' };
+  return now >= back ? { st: 'reopened', at: back } : { st: 'closed' };
 }
 
 /** What happened on the shift so far, in the order of the model's time. */
@@ -172,6 +176,11 @@ export function streamEvents(s: StormState): { at: number; text: Bi; bad?: boole
 
 /** «1 оповещение», «2 оповещения», «21 оповещение», «5 оповещений». */
 export const alertsRu = (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'оповещение' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'оповещения' : 'оповещений'}`;
+
+/** A table that scrolls sideways in its own block, reachable from the keyboard and named like the wide
+ *  tables of the lessons (core/markdown.ts): on a 390 px phone the background table widened the whole
+ *  model (accessibility review C2, v10 Н-2). */
+const scrollTable = (table: HTMLElement) => h('div.csim-scroll', { tabindex: 0, role: 'region', 'aria-label': t(bi('Таблица: прокрутка по горизонтали', 'Table: scroll horizontally')) }, table);
 
 const placeLabel = (p: string): string => {
   const [kind, name] = [p.slice(0, p.indexOf(':')), p.slice(p.indexOf(':') + 1)];
@@ -427,8 +436,8 @@ export function stormStage(onComplete: () => void, ids: string[]): Stage<StormFa
 
     // Nodes.
     root.append(h('details.csim-box', { open: true }, h('summary', {}, t(U.nodes)),
-      h('table.csim-table', {}, h('thead', {}, h('tr', {}, ...U.nodeCols.map((c) => h('th', {}, t(c))))),
-        h('tbody', {}, ...NODES.map((n) => h('tr', {}, h('td', {}, n.name), h('td', {}, n.ip), h('td', {}, n.exporter), h('td', {}, n.roles)))))));
+      scrollTable(h('table.csim-table', {}, h('thead', {}, h('tr', {}, ...U.nodeCols.map((c) => h('th', {}, t(c))))),
+        h('tbody', {}, ...NODES.map((n) => h('tr', {}, h('td', {}, n.name), h('td', {}, n.ip), h('td', {}, n.exporter), h('td', {}, n.roles))))))));
 
     // Background.
     const bgRows = BACKGROUND.map((b) => {
@@ -439,7 +448,7 @@ export function stormStage(onComplete: () => void, ids: string[]): Stage<StormFa
       return h('tr', { 'data-bg': on ? '1' : undefined }, h('td.csim-num', {}, String(b.count)), h('td', {}, b.rule), h('td', {}, h('span', { class: sevClass(b.severity) }, b.severity)), h('td', {}, b.state), h('td', {}, btn));
     });
     // The list folds once the background is set aside, but not under the learner's focus (ДОС-1/1).
-    root.append(h('details.csim-box', { open: !!keep?.startsWith('bg-') || !MUST_BE_BACKGROUND.every((k) => s.bg.includes(k)) }, h('summary', {}, `${t(U.before)} (${BACKGROUND.reduce((n, b) => n + b.count, 0)})`), h('p.small.muted', {}, t(U.beforeNote)), h('table.csim-table', {}, h('tbody', {}, ...bgRows))));
+    root.append(h('details.csim-box', { open: !!keep?.startsWith('bg-') || !MUST_BE_BACKGROUND.every((k) => s.bg.includes(k)) }, h('summary', {}, `${t(U.before)} (${BACKGROUND.reduce((n, b) => n + b.count, 0)})`), h('p.small.muted', {}, t(U.beforeNote)), scrollTable(h('table.csim-table', {}, h('tbody', {}, ...bgRows)))));
 
     // New alerts.
     const viewBtn = (v: 'time' | 'rule', label: Bi) => {

@@ -106,19 +106,27 @@ export const MAINTENANCE_QUIZ: QuizItem[] = [
   ),
 ];
 
-/** stand-c2-2026-12-30/12: a disk in `local` and its machine ten minutes after the order (columns trimmed). */
+/** stand-c2-2026-12-30/12: a disk in `local` and its machine ten minutes after the order (columns trimmed).
+ *  The event message is folded by words so that it is read without scrolling, and VMDisk and VMInstance
+ *  are asked one by one: in one `kubectl get vmdisk,vminstance` the two tables have the same headers
+ *  and nothing says which is which (review v07, Н-9). */
 const LOCAL = `$ kubectl get pvc -n tenant-academy -o custom-columns=NAME:.metadata.name,CLASS:.spec.storageClassName,MODES:.spec.accessModes,STATUS:.status.phase
 NAME             CLASS        MODES             STATUS
 vm-disk-moving   replicated   [ReadWriteMany]   Bound
 vm-disk-pinned   local        [ReadWriteMany]   Pending
 
-$ kubectl get events -n tenant-academy --field-selector reason=ProvisioningFailed -o jsonpath='{.items[-1].message}{"\\n"}'
-Volume provisioning failed with infeasible error. Retries will be delayed. rpc error: code = InvalidArgument desc = ReadWriteMany volumes require a DRBD layer or shared storage
+$ kubectl get events -n tenant-academy --field-selector reason=ProvisioningFailed \\
+    -o jsonpath='{.items[-1].message}{"\\n"}' | fold -s -w 72
+Volume provisioning failed with infeasible error. Retries will be
+delayed. rpc error: code = InvalidArgument desc = ReadWriteMany volumes
+require a DRBD layer or shared storage
 
-$ kubectl get vmdisk,vminstance -n tenant-academy
+$ kubectl get vmdisk -n tenant-academy
 NAME     READY   WORKLOADS   AGE
 moving   True    True        8m56s
 pinned   True    False       8m56s
+
+$ kubectl get vminstance -n tenant-academy
 NAME     READY   WORKLOADS   AGE
 mover    True    True        8m56s
 pinned   True    False       8m56s`;

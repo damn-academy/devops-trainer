@@ -3,9 +3,11 @@
 .csim-top { display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: baseline; }
 .csim-status { margin: 0; color: var(--c-ok); min-height: 1.2em; }
 .csim-tip { margin: 0; padding: .5rem .7rem; border-left: 3px solid var(--c-warn); background: var(--surface); }
-.csim-box { border: 1px solid var(--line); border-radius: 6px; padding: .5rem .7rem; background: var(--surface); }
+.csim-box { border: 1px solid var(--line); border-radius: 6px; padding: .5rem .7rem; background: var(--surface); min-width: 0; }
 .csim-box > summary { cursor: pointer; font-weight: 600; }
 .csim-box h3 { margin: 0 0 .4rem; font-size: 1rem; }
+.csim-scroll { overflow-x: auto; max-width: 100%; }
+.csim-scroll:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .csim-table { border-collapse: collapse; width: 100%; font-size: .85rem; }
 .csim-table th, .csim-table td { text-align: left; padding: .15rem .4rem; border-bottom: 1px solid var(--line); }
 .csim-table tr[data-bg] td { color: var(--ink-2); background: var(--bg); }

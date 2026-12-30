@@ -253,7 +253,9 @@ export function mountQuiz(root: HTMLElement, source: QuizItem, ctx: QuizCtx, fre
         code.append(h('li', {}, b));
       });
       // An item with its own action already says which line to click in the task guide.
-      body.append(...(item.action ? [] : [h('p.q-hint', {}, t(caption))]), code);
+      // The lines scroll sideways inside their own block, which core/wide-pre.ts makes reachable from the
+      // keyboard and names once it is wider than the screen (accessibility review C2, v10 Н-1).
+      body.append(...(item.action ? [] : [h('p.q-hint', {}, t(caption))]), h('div.q-code-scroll', {}, code));
       answer = () => line;
       hasAnswer = () => line > 0;
       restore = (a) => { if (typeof a === 'number') code.querySelectorAll<HTMLButtonElement>('.q-codeline')[a - 1]?.click(); };

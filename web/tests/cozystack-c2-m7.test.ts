@@ -175,6 +175,23 @@ describe('the alert storm model', () => {
       expect(node.every((a) => alertStatus(at(s, 10), a).st === 'reopened')).toBe(true);
       expect(streamEvents(at(s, 10)).some((e) => e.bad && /Снова пришли/.test(e.text.ru))).toBe(true);
     });
+    it('keeps the consequences closed once the root of their cause got the right action (v07 Н-1)', () => {
+      // A fresh right sorting at 03:20: the node handed over, keycloak and pilot-dev fixed, the rest closed as consequences.
+      const s = solved();
+      s.handled = { node: 0, package: 0, namespace: 0 };
+      s.closedAt = Object.fromEntries(STORM.filter((a) => s.action[a.id] === 'consequence').map((a) => [a.id, 0]));
+      for (const m of [0, 5, 10]) {
+        expect(STORM.filter((a) => alertStatus(at(s, m), a).st === 'reopened').map((a) => a.id)).toEqual([]);
+        expect(streamEvents(at(s, m)).some((e) => e.bad)).toBe(false);
+      }
+      // Consequences closed first and the root handed over later, before they would fire again: still closed.
+      const late = { ...s, handled: { node: 4, package: 0, namespace: 0 } };
+      expect(STORM.filter((a) => a.cause === 'node' && s.action[a.id] === 'consequence').every((a) => alertStatus(at(late, 8), a).st === 'closed')).toBe(true);
+      // Handed over after they had already fired again: they stay fired again until they clear.
+      const later = { ...s, handled: { node: 7, package: 0, namespace: 0 } };
+      expect(STORM.filter((a) => a.cause === 'node' && s.action[a.id] === 'consequence').every((a) => alertStatus(at(later, 8), a).st === 'reopened')).toBe(true);
+      expect(STORM.every((a) => alertStatus(at(later, 25), a).st === 'resolved')).toBe(true);
+    });
     it('teaches to find why the controller keeps the finalizer, not to remove it as routine (ЭКС/5)', () => {
       const s = solved();
       s.handled = { namespace: 0 };

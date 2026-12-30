@@ -259,7 +259,9 @@ function draw(g: SVGGElement, f: Frame<ChainState>, v: { p: Params }) {
   if (oidc) {
     const [x, y] = POS.kcop;
     const pv = s.pvc === 'pending' ? bi('том keycloak-db-1: Pending, нет класса хранения', 'volume keycloak-db-1: Pending, no storage class') : s.pvc === 'bound' ? bi('том keycloak-db-1: Bound, класс local', 'volume keycloak-db-1: Bound, class local') : bi('том keycloak-db-1 ещё не заказан', 'volume keycloak-db-1 not claimed yet');
-    g.append(el('pvc', scene, '', rect(x + W + 25, y + 4, 190, 66, s.pvc === 'pending' ? 'box box-err' : 'box box-ns', 4), text(x + W + 35, y + 22, 'PVC keycloak-db-1', 'dx-mono dx-small'), text(x + W + 35, y + 40, t(pv), s.pvc === 'pending' ? 'dx-small dx-errt' : 'dx-small dx-muted', 170)));
+    // The kit wraps by signs, not pixels: 24 signs of the small type fit the 170 pixels inside the frame,
+    // and the frame is tall enough for three lines (v07 Н-3: «хранения» ran past the frame and the canvas).
+    g.append(el('pvc', scene, '', rect(x + W + 25, y + 4, 190, 80, s.pvc === 'pending' ? 'box box-err' : 'box box-ns', 4), text(x + W + 35, y + 22, 'PVC keycloak-db-1', 'dx-mono dx-small'), text(x + W + 35, y + 40, t(pv), s.pvc === 'pending' ? 'dx-small dx-errt' : 'dx-small dx-muted', 24)));
   }
 }
 

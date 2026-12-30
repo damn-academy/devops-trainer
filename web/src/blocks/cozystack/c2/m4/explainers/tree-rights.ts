@@ -153,7 +153,9 @@ export function rightsRun(p: Params, broken: Set<string>): Frame<RightsState>[] 
   else if (need === null) why = bi(`Ответ «нет» на любом уровне: роли тенанта не дают права ${ACTIONS[action].label.ru} ни одному уровню, даже \`super-admin\`. Пароли приложений клиент читает через tenantsecrets, а журналы смотрит в мониторинге.`, `The answer is “no” at every level: the tenant roles do not let any level ${ACTIONS[action].label.en}, not even \`super-admin\`. The customer reads application passwords through tenantsecrets and views logs in monitoring.`);
   else if (!yes) why = bi(`Ответ «нет»: группа здесь действует, но с уровнем \`${g.level}\`, а для этого нужен \`${need}\` или выше.`, `The answer is “no”: the group applies here, but with the level \`${g.level}\`, and this needs \`${need}\` or above.`);
   else why = bi(`Ответ «да»: группа действует в этом тенанте с уровнем \`${g.level}\`, а для этого достаточно \`${need}\`.`, `The answer is “yes”: the group applies in this tenant with the level \`${g.level}\`, and \`${need}\` is enough for this.`);
-  out.push({ id: 'answer', focus: 'answer', caption: why, state: snap(), ...(yes ? {} : { stop: { tool: canI(group, action, where), note: why } }) });
+  // The answer's step looks at the tenant asked about, painted green or red: on a phone the frame
+  // scrolled to the answer block at the left and hid the painted tenants (v07 Н-10).
+  out.push({ id: 'answer', focus: where, caption: why, state: snap(), ...(yes ? {} : { stop: { tool: canI(group, action, where), note: why } }) });
   return out;
 }
 

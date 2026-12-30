@@ -762,7 +762,7 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
       wrapEl.append(h('div.dx-ask', { role: 'group', 'aria-label': t(L.predict) },
         h('p.dx-ask-title', {}, t(L.predict)),
         h('p', {}, ...inline(t(a.prompt))),
-        h('div.dx-ask-opts', {}, ...a.options.map((o) => h('button.btn.option', { type: 'button', 'data-dx-key': `ask-${o.id}`, onclick: () => answer(o.id) }, t(o.text)))),
+        h('div.dx-ask-opts', {}, ...a.options.map((o) => h('button.btn.option', { type: 'button', 'data-dx-key': `ask-${o.id}`, onclick: () => answer(o.id) }, ...inline(t(o.text))))),
         h('button.btn.ghost.small', { type: 'button', onclick: () => { const ap = pending!.apply; pending = null; ap(); render(); resumeAfterAsk(); } }, t(L.skip))));
     } else if (verdict) {
       const { ask, choice, right } = verdict;
@@ -770,8 +770,8 @@ export function mountScene<S>(scene: Scene<S>, root: HTMLElement, ctx: Explainer
       const was = ask.options.find((o) => o.id === right);
       wrapEl.append(h(`div.dx-ask.dx-verdict.${choice === right ? 'ok' : 'err'}`, { role: 'status' },
         h('p.dx-ask-title', {}, t(choice === right ? L.right : L.wrong)),
-        h('p', {}, h('strong', {}, `${t(L.youSaid)}: `), t(said?.text)),
-        h('p', {}, h('strong', {}, `${t(L.happened)}: `), t(was?.text)),
+        h('p', {}, h('strong', {}, `${t(L.youSaid)}: `), ...inline(t(said?.text))),
+        h('p', {}, h('strong', {}, `${t(L.happened)}: `), ...inline(t(was?.text))),
         h('p', {}, ...inline(t(ask.why)))));
     }
 
