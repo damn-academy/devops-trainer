@@ -40,7 +40,7 @@ export const labDrainVms: Lesson = {
     text(
       'what',
       'На узле `srv2` работают машины Nordline и команды «Заказы». Сначала перенесите одну машину вручную и покажите, с какого узла на какой она переехала. Затем, ещё до освобождения узла, найдите машины `srv2`, которые не могут переехать, чтобы их владельцев можно было предупредить. После этого освободите `srv2`, найдите машину, которая не переехала, и выясните причину. Договоритесь с клиентом: в лабораторной это значит временно увеличить квоту Nordline в пределах пула `vellum`. Когда узел опустеет, откройте его снова.',
-      'Machines of Nordline and of the Orders team run on the node `srv2`. First move one machine by hand and show from which node to which it moved. Then, before freeing the node, find the machines on `srv2` that cannot move, so that their owners can be warned. After that free `srv2`, find the machine that did not move and find out why. Agree with the customer: in the lab that means raising Nordline’s quota for a while within the pool of `vellum`. When the node is empty, open it again.',
+      'Machines of Nordline and of the Orders team run on the node `srv2`. First move one machine by hand and show from which node to which it moved. Then, before freeing the node, find the machines on `srv2` that cannot move, so that their owners can be warned. After that free `srv2`, find the machine that did not move and find out why. Reach an agreement with the customer: in the lab that means raising Nordline’s quota for a while within the pool of `vellum`. When the node is empty, open it again.',
     ),
     lab('c2.drain-vms'),
     ...after(

@@ -339,7 +339,7 @@ describe('the exam’s pool ticket (beyond the course)', () => {
     expect(goal.check.when(examFacts(c))).toBe(true);
     c.apps = [app('Postgres', 'journal', ns, { audit: { enabled: true, log: 'write' } })];
     expect(goal.check.when(examFacts(c))).toBe(false);
-    expect(audit.why!(c, 0)?.en).toMatch(/schema changes or the granting of rights/);
+    expect(audit.why!(c, 0)?.en).toMatch(/schema changes or permission grants/);
 
     const pre = BEYOND_TICKETS.find((d) => d.id === 'e-prewarm')!;
     const p = base();

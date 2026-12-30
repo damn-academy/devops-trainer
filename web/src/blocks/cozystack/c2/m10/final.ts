@@ -27,17 +27,17 @@ spec:
     bug: [5],
     why: {
       5: bi('Поле называет экземпляр VirtualMachineInstance, а у VMInstance `legacy` он называется `vm-instance-legacy`.', 'The field names the VirtualMachineInstance, and for the VMInstance `legacy` it is called `vm-instance-legacy`.'),
-      2: bi('Перенос заказывают объектом VirtualMachineInstanceMigration, и строка верна.', 'A move is ordered by a VirtualMachineInstanceMigration object.'),
+      2: bi('Перенос заказывают объектом VirtualMachineInstanceMigration, и строка верна.', 'A move is ordered with a VirtualMachineInstanceMigration object, so this line is correct.'),
       3: bi('Объект миграции лежит в пространстве имён машины, здесь это тенант Nordline.', 'The migration object lives in the machine’s namespace, here Nordline’s tenant.'),
     },
     concepts: ['cozy.vmim'],
   },
   mcq(
     'cozy.q.c2-m10f-pending',
-    bi(`Drain узла завершился по истечении времени ожидания, и оператор платформы видит этот объект. Что делать?\n\n\`\`\`\n${PENDING}\n\`\`\``, `The node drain ended on its timeout, and the platform operator sees this object. What next?\n\n\`\`\`\n${PENDING}\n\`\`\``),
+    bi(`Drain узла завершился по истечении времени ожидания, и оператор платформы видит этот объект. Что делать?\n\n\`\`\`\n${PENDING}\n\`\`\``, `The node drain timed out, and the platform operator sees this object. What next?\n\n\`\`\`\n${PENDING}\n\`\`\``),
     options(
       [bi('Освободить в квоте клиента место на целый под машины, и миграция завершится сама', 'Free room for a whole machine pod in the customer’s quota, and the migration finishes by itself'), bi('Миграция ждёт, пока под назначения поместится в квоту, и не исчезает, когда у drain истекает время ожидания. На платформе Cozystack 1.8.0 она завершилась через несколько секунд после того, как квоту увеличили.', 'The migration waits until the target pod fits into the quota and does not disappear after the drain’s timeout. On Cozystack 1.8.0 it finished a few seconds after the quota was raised.')],
-      [bi('Удалить зависшую миграцию и повторить drain с ключом `--disable-eviction`, чтобы обойти проверку вытеснения', 'Delete the stuck migration and repeat the drain with `--disable-eviction` so that it bypasses the webhook'), bi('Этот ключ удаляет поды в обход вытеснения, и машина остановится вместо переноса.', 'That flag deletes pods past the eviction, and the machine stops instead of moving.')],
+      [bi('Удалить зависшую миграцию и повторить drain с ключом `--disable-eviction`, чтобы обойти проверку вытеснения', 'Delete the stuck migration and repeat the drain with `--disable-eviction` so that it bypasses the webhook'), bi('Этот ключ удаляет поды в обход вытеснения, и машина остановится вместо переноса.', 'That flag deletes pods instead of evicting them, and the machine stops instead of moving.')],
       [bi('Создать PodDisruptionBudget для машины', 'Create a PodDisruptionBudget for the machine'), bi('PodDisruptionBudget не добавит места в квоте, а поду назначения не хватает как раз места.', 'A PodDisruptionBudget adds no room in the quota, and room is what the target pod lacks.')],
     ),
     ['cozy.vmim', 'cozy.eviction-interceptor'],
@@ -62,7 +62,7 @@ spec:
     pairs: [
       { id: 'drain', left: bi('`kubectl drain` узла', '`kubectl drain` of the node'), right: bi('машина переезжает живой миграцией', 'the machine live-migrates') },
       { id: 'delete', left: bi('удаление пода virt-launcher', 'deleting the virt-launcher pod'), right: bi('машина останавливается и запускается заново', 'the machine stops and starts again') },
-      { id: 'disable', left: bi('`kubectl drain --disable-eviction`', '`kubectl drain --disable-eviction`'), right: bi('поды удаляются в обход проверки вытеснения, машины останавливаются', 'the pods are deleted past the webhook, the machines stop') },
+      { id: 'disable', left: bi('`kubectl drain --disable-eviction`', '`kubectl drain --disable-eviction`'), right: bi('поды удаляются в обход проверки вытеснения, машины останавливаются', 'the pods are deleted, bypassing the webhook, and the machines stop') },
       { id: 'vmim', left: bi('VirtualMachineInstanceMigration', 'VirtualMachineInstanceMigration'), right: bi('машина переезжает, узел остаётся открытым', 'the machine moves, the node stays open') },
     ],
     explain: bi('Без остановки машину переносят только вытеснение, которое проверка KubeVirt превращает в перенос, и ручная миграция.', 'Only an eviction through the webhook and a manual migration move a machine without stopping it.'),
@@ -99,7 +99,7 @@ spec:
     bi('Машина Nordline с `instanceProfile: windows.11` не запускается на типе `u1.small` с одним процессором. Почему?', 'Nordline’s machine with `instanceProfile: windows.11` does not start on the `u1.small` type with one CPU. Why?'),
     options(
       [bi('Предпочтение требует не меньше двух процессоров и 4\u00a0ГиБ памяти', 'The preference requires at least two CPUs and 4 GiB of memory'), bi('Требования к машине записаны в самом предпочтении, и тип экземпляра должен им удовлетворять.', 'The machine requirements are written in the preference itself, and the instance type has to meet them.')],
-      [bi('Windows на платформе не поддерживается ни в одном типе и ни в одном предпочтении', 'Windows is not supported on the platform, in no instance type and no preference'), bi('Для Windows есть двадцать предпочтений, и машина с Windows заказывается обычным VMInstance.', 'There are twenty Windows preferences, and a Windows machine is ordered as an ordinary VMInstance.')],
+      [bi('Windows на платформе не поддерживается ни в одном типе и ни в одном предпочтении', 'Windows is not supported on the platform, in any instance type or preference'), bi('Для Windows есть двадцать предпочтений, и машина с Windows заказывается обычным VMInstance.', 'There are twenty Windows preferences, and a Windows machine is ordered as an ordinary VMInstance.')],
       [bi('Для Windows нужен вариант `.virtio`', 'Windows needs the `.virtio` variant'), bi('Вариант `.virtio` меняет устройства, а требования к процессору и памяти у пары одинаковые.', 'The `.virtio` variant changes the devices, while the pair’s CPU and memory requirements are the same.')],
     ),
     ['cozy.vm-preference'],
@@ -121,7 +121,7 @@ export const m10Final: Lesson = {
     text(
       'recap',
       'В этом модуле вы работали с машинами клиентов. Переносит их платформенная команда объектом VirtualMachineInstanceMigration, а результат читает в `migrationState`. При освобождении узла проверка вытеснения KubeVirt превращает вытеснение переносимой машины в перенос, и если перенос не идёт, причину показывают объект миграции и события, например нехватка квоты на под назначения. Машина, которая переехать не может, вытесняется и запускается снова, а с томом в классе `local` ждёт возвращения узла; drain задерживают и бюджеты первичных экземпляров баз. Предпочтение машины задаёт настройки под её гостевую систему.',
-      'In this module you worked with customers’ machines. The platform team moves them with a VirtualMachineInstanceMigration object and reads the result in `migrationState`. While a node is freed, the KubeVirt eviction webhook turns the eviction of a movable machine into a move, and if the move does not go, the cause is shown by the migration object and the events, such as a lack of quota for the target pod. A machine that cannot move is evicted and started again, and with a volume in the `local` class it waits for the node to return; the budgets of database primaries hold the drain too. A machine’s preference sets the settings for its guest system.',
+      'In this module you worked with customers’ machines. The platform team moves them with a VirtualMachineInstanceMigration object and reads the result in `migrationState`. While a node is freed, the KubeVirt eviction webhook turns the eviction of a movable machine into a move, and if the move does not proceed, the cause is shown by the migration object and the events, such as a lack of quota for the target pod. A machine that cannot move is evicted and started again, and with a volume in the `local` class it waits for the node to return; the PodDisruptionBudgets of database primaries also hold up the drain. A machine’s preference sets the settings for its guest system.',
       'review',
     ),
     moduleQuiz(10, M10_FINAL_QUIZ.map((q) => q.id)),

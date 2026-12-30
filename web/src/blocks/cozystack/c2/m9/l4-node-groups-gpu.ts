@@ -60,7 +60,7 @@ export const nodeGroupsGpu: Lesson = {
   title: bi('Группы узлов клиентов, GPU и HAMi', 'Customers’ node groups, GPUs and HAMi'),
   summary: bi(
     'Урок разбирает поля KubernetesNodes, о которых приходят обращения: границы автоматического масштабирования, тип экземпляра, роли узлов, GPU и `maxUnavailable`. Затем он показывает, как GPU доходит до подов клиента через оператор GPU и как HAMi делит одну карту между подами.',
-    'The lesson goes through the KubernetesNodes fields that tickets are about: the autoscaling bounds, the machine type, node roles, GPUs and `maxUnavailable`. Then it shows how a GPU reaches the customer’s pods through the GPU operator and how HAMi shares one card between pods.',
+    'The lesson goes through the KubernetesNodes fields that tickets are about: the autoscaling bounds, the instance type, node roles, GPUs and `maxUnavailable`. Then it shows how a GPU reaches the customer’s pods through the GPU operator and how HAMi shares one card between pods.',
   ),
   introduces: ['cozy.hami'],
   uses: ['cozy.kubernetes-nodes', 'cozy.cluster-autoscaler', 'cozy.instance-type', 'cozy.surge-rollout', 'cozy.cluster-addons', 'cozy.platform-package', 'cozy.bundles'],
@@ -72,7 +72,7 @@ export const nodeGroupsGpu: Lesson = {
     text(
       'hook',
       'Обращения о группах узлов звучат по-разному: «кластер не растёт под нагрузкой», «ingress не встаёт на нужные узлы», «новая машина с GPU не готова». За каждым стоит одно из полей приложения [[cozy.kubernetes-nodes|KubernetesNodes]], и платформенной команде достаточно знать, что делает каждое поле, чтобы найти причину по описанию группы, не заходя в кластер клиента.',
-      'Tickets about node groups sound different: “the cluster does not grow under load”, “the ingress does not land on the right nodes”, “the new GPU machine is not ready”. Behind each one is a field of the [[cozy.kubernetes-nodes|KubernetesNodes]] application, and knowing what each field does lets the platform team find the cause from the node group’s description without going into the customer’s cluster.',
+      'Tickets about node groups come in different words: “the cluster does not grow under load”, “the ingress does not land on the right nodes”, “the new GPU machine is not ready”. Behind each one is a field of the [[cozy.kubernetes-nodes|KubernetesNodes]] application, and knowing what each field does lets the platform team find the cause from the node group’s description without going into the customer’s cluster.',
       'hook',
     ),
     text(
@@ -95,7 +95,7 @@ export const nodeGroupsGpu: Lesson = {
     text(
       'platform',
       'Чтобы GPU можно было отдать машине, его сначала готовит платформа. Необязательный пакет `cozystack.gpu-operator` из набора `iaas`, который ставится, только если его имя перечислено в `bundles.enabledPackages` пакета платформы, ставит на узлы платформы оператор GPU в одном из трёх вариантов: `default` отдаёт машине карту целиком, `vgpu` делит её средствами драйвера vGPU, а `container` отдаёт GPU обычным подам платформы, а не машинам. Внутри кластера клиента устройство видят поды только тогда, когда в его `addons` включён `gpuOperator`.',
-      'For a GPU to be given to a machine at all, the platform prepares it. The optional `cozystack.gpu-operator` package of the `iaas` bundle, installed only when its name is listed in `bundles.enabledPackages` of the platform package, installs the GPU operator on the platform’s nodes in one of three variants: `default` gives a machine the whole card, `vgpu` splits it with the vGPU driver, and `container` gives GPUs to the platform’s ordinary pods rather than to machines. Inside a customer’s cluster the pods see the device only when `gpuOperator` is switched on in its `addons`.',
+      'Before a GPU can be given to a machine, the platform has to prepare it. The optional `cozystack.gpu-operator` package of the `iaas` bundle, installed only when its name is listed in `bundles.enabledPackages` of the platform package, installs the GPU operator on the platform’s nodes in one of three variants: `default` gives a machine the whole card, `vgpu` splits it with the vGPU driver, and `container` gives GPUs to the platform’s ordinary pods rather than to machines. Inside a customer’s cluster the pods see the device only when `gpuOperator` is switched on in its `addons`.',
     ),
     text(
       'hami',

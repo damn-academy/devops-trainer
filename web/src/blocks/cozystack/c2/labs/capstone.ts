@@ -233,20 +233,20 @@ export const capstoneLab: CozyLab = {
       body: [
         bi(
           'Отдел кадров завёл в Keycloak четырёх человек без групп. Ирина (`irina`) руководит «Логистикой» и администрирует всё подразделение. Марк (`mark`) администрирует только склад. Лео (`leo`) работает с приложениями подразделения, но не администрирует их. Кемаль (`kemal`) из компании-подрядчика администрирует только `routing` и не должен видеть остальное подразделение. Добавьте каждого ровно в одну группу и проверьте права каждого вопросом к API-серверу в тенантах подразделения.',
-          'HR has set up four people in Keycloak without groups. Irina (`irina`) leads Logistics and administers the whole department. Mark (`mark`) administers the warehouse only. Leo (`leo`) works with the department’s applications but does not administer them. Kemal (`kemal`) from the contractor company administers `routing` only and must not see the rest of the department. Put each of them into exactly one group and check each person’s rights by asking the API server in the department’s tenants.',
+          'HR has set up four people in Keycloak without groups. Irina (`irina`) leads Logistics and administers the whole department. Mark (`mark`) administers the warehouse only. Leo (`leo`) works with the department’s applications but does not administer them. Kemal (`kemal`) from the contractor company administers `routing` only and must not see the rest of the department. Put each of them into exactly one group and check each person’s permissions by asking the API server in the department’s tenants.',
         ),
       ],
       goals: [
         {
           id: 'placed',
           text: bi('Каждый из четырёх в одной группе своего уровня и своего тенанта', 'Each of the four is in one group of their level and their tenant'),
-          hint: bi('Группы тенантов и объекты KeycloakRealmUser разбирались в модуле 4. Группа тенанта действует и во всех его потомках.', 'Tenant groups and KeycloakRealmUser objects were covered in module 4. A tenant’s group holds in all its descendants too.'),
-          why: (f) => (groupsOf(f.c, 'kemal').some((g) => g.startsWith(`${LOGISTICS}-`) && !g.startsWith(ROUTING)) ? bi('Группа `tenant-vellum-logistics-*` действует во всём подразделении, поэтому Кемаль увидит и склад. Ему нужна группа самого `routing`.', 'A group `tenant-vellum-logistics-*` holds in the whole department, so Kemal would see the warehouse too. He needs a group of `routing` itself.') : undefined),
+          hint: bi('Группы тенантов и объекты KeycloakRealmUser разбирались в модуле 4. Группа тенанта действует и во всех его потомках.', 'Tenant groups and KeycloakRealmUser objects were covered in module 4. A tenant’s group applies in all its descendants too.'),
+          why: (f) => (groupsOf(f.c, 'kemal').some((g) => g.startsWith(`${LOGISTICS}-`) && !g.startsWith(ROUTING)) ? bi('Группа `tenant-vellum-logistics-*` действует во всём подразделении, поэтому Кемаль увидит и склад. Ему нужна группа самого `routing`.', 'A group `tenant-vellum-logistics-*` applies in the whole department, so Kemal would see the warehouse too. He needs a group of `routing` itself.') : undefined),
           check: (f) => peoplePlaced(f.c),
         },
         {
           id: 'checked',
-          text: bi('Права каждого проверены командой `kubectl auth can-i` в тенантах подразделения', 'Each person’s rights are checked with `kubectl auth can-i` in the department’s tenants'),
+          text: bi('Права каждого проверены командой `kubectl auth can-i` в тенантах подразделения', 'Each person’s permissions are checked with `kubectl auth can-i` in the department’s tenants'),
           hint: bi('Спросите `kubectl auth can-i` от имени каждого: выбрав его в списке ролей над терминалом или с ключами `--as` и `--as-group`.', 'Ask `kubectl auth can-i` as each person: by picking them in the role list above the terminal or with the flags `--as` and `--as-group`.'),
           check: (f) => peopleChecked(f.c),
         },
@@ -289,7 +289,7 @@ export const capstoneLab: CozyLab = {
         {
           id: 'copy',
           text: bi('Первая копия `ledger` прошла', 'The first backup of `ledger` went through'),
-          hint: bi('Первую копию не ждут до ночи: её заказывают сразу объектом BackupJob в том же классе.', 'The first backup does not wait for the night: it is ordered right away with a BackupJob in the same class.'),
+          hint: bi('Первую копию не ждут до ночи: её заказывают сразу объектом BackupJob в том же классе.', 'Do not wait for the night: order the first backup right away with a BackupJob in the same class.'),
           check: (f) => firstCopy(f.c),
         },
         {
@@ -320,7 +320,7 @@ export const capstoneLab: CozyLab = {
         id: 'upgraded',
         text: bi('Control plane и все узлы `routes` работают на v1.35.6, и узлы заменены с запасом', 'The control plane and every node of `routes` run v1.35.6, and the nodes were replaced with a surge'),
         hint: bi('Порядок обновления разбирался в модуле 9: сначала control plane, потом группа узлов.', 'The order of an upgrade was covered in module 9: the control plane first, then the node group.'),
-        why: (f) => (/is ahead of parent cluster/.test(poolRefusal(f.c, LOGISTICS, CLUSTER)) ? bi('Чарт группы узлов отказал: группа не может обогнать control plane. Сначала обновите сам кластер.', 'The node group’s chart refused: a group may not run ahead of its control plane. Upgrade the cluster itself first.') : undefined),
+        why: (f) => (/is ahead of parent cluster/.test(poolRefusal(f.c, LOGISTICS, CLUSTER)) ? bi('Чарт группы узлов отказал: группа не может обогнать control plane. Сначала обновите сам кластер.', 'The node group’s chart refused: a node group may not run ahead of its control plane. Upgrade the cluster itself first.') : undefined),
         check: (f) => upgraded(f.c, LOGISTICS, CLUSTER).nodes,
       }],
     },

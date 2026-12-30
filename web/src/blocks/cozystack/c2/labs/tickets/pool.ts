@@ -34,8 +34,8 @@ export const TICKETS_TREE = [
 ];
 
 const NORD = bi('Администратор Nordline', 'Nordline’s administrator');
-const ORDERS = bi('«Заказы»', 'Orders');
-const ANALYTICS = bi('«Аналитика»', 'Analytics');
+const ORDERS = bi('«Заказы»', 'The Orders team');
+const ANALYTICS = bi('«Аналитика»', 'The Analytics team');
 
 /** A one-instance Postgres on t1.micro (nordline-apps.ts POSTGRES_SHOP of C2 lab restore-deleted). */
 const postgresFor = (ns: string, name: string) => `apiVersion: apps.cozystack.io/v1alpha1

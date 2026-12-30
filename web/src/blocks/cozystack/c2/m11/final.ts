@@ -27,7 +27,7 @@ export const M11_FINAL_QUIZ: QuizItem[] = [
     why: {
       4: bi('В разборе записывают, кто и что изменил и когда, но не ищут виноватого: запись называет причину на платформе, а поиск виноватого мешает следующему разбору.', 'An analysis records who changed what and when, but does not look for someone to blame: the record names the cause on the platform, and hunting for the guilty gets in the way of the next analysis.'),
       2: bi('Это строка сообщения, на которую опирается вывод о причине.', 'This is the message line the conclusion about the cause rests on.'),
-      5: bi('Признак закрытия говорит следующей смене, чего ждать.', 'The closing sign tells the next shift what to wait for.'),
+      5: bi('Признак закрытия говорит следующей смене, чего ждать.', 'The closing condition tells the next shift what to wait for.'),
     },
     concepts: ['cozy.shift-handover'],
   },
@@ -37,7 +37,7 @@ export const M11_FINAL_QUIZ: QuizItem[] = [
     options(
       [bi('Свободно 5\u00a0процессоров: 2 отданы другим дочерним тенантам, 1 занят пулом. Уменьшить заказ до 5 или увеличить квоту родителя', '5 CPUs are free: 2 went to other child tenants, 1 is used by the pool. Shrink the order to 5 or raise the parent’s quota'), bi('Сообщение само раскладывает квоту родителя на отданное дочерним тенантам, занятое и остаток, так что ответ берётся прямо из него.', 'The message itself splits the parent’s quota into what is given to child tenants, what is used and the remainder, so the answer comes straight from it.')],
       [bi('Передать обращение администратору платформы, потому что в кластере не хватает процессоров', 'Hand the ticket to the platform administrator, because the cluster itself lacks free CPUs'), bi('Это отказ квоты тенанта, а не нехватка железа, и разбирает его оператор платформы.', 'This is a tenant quota refusal, not a hardware shortage, and the platform operator works it.')],
-      [bi('Повторить заказ, и квота пересчитается', 'Repeat the order later, once the quota has been recalculated'), bi('Остаток не изменится, пока не изменят заказ или квоты, и повтор получит тот же отказ.', 'The remainder does not change until the order or the quotas change, and a repeat gets the same refusal.')],
+      [bi('Повторить заказ, и квота пересчитается', 'Repeat the order, and the quota will be recalculated'), bi('Остаток не изменится, пока не изменят заказ или квоты, и повтор получит тот же отказ.', 'The remainder does not change until the order or the quotas change, and a repeat gets the same refusal.')],
     ),
     ['cozy.ticket-triage', 'cozy.quota-pool'],
   ),
@@ -66,7 +66,7 @@ export const M11_FINAL_QUIZ: QuizItem[] = [
       // A claim with the class `replicated` that LINSTOR cannot provision is a failure below the platform; a claim without a class waits for a default class, which the operator sets himself (golden 06).
       { id: 'volume', left: bi('у заявки с классом `replicated` том не создаётся: LINSTOR не находит места в пулах узлов', 'a claim of the class `replicated` gets no volume: LINSTOR finds no room in the nodes’ pools'), right: bi('администратор платформы, которому передают нехватку места в LINSTOR', 'the platform administrator, who is handed the lack of room in LINSTOR') },
     ],
-    explain: bi('Всё, что ниже платформы, передают администратору платформы, а права, квоты, заказы и настройки самой платформы, например класс хранения по умолчанию, оператор платформы чинит сам.', 'Everything below the platform is handed to the platform administrator, while rights, quotas, orders and the platform’s own settings, such as the default storage class, are fixed by the platform operator.'),
+    explain: bi('Всё, что ниже платформы, передают администратору платформы, а права, квоты, заказы и настройки самой платформы, например класс хранения по умолчанию, оператор платформы чинит сам.', 'Everything below the platform is handed to the platform administrator, while permissions, quotas, orders and the platform’s own settings, such as the default storage class, are fixed by the platform operator.'),
     concepts: ['cozy.escalation'],
   },
   {
@@ -79,7 +79,7 @@ export const M11_FINAL_QUIZ: QuizItem[] = [
     misconceptions: [
       { match: '^\\s*whoami', why: bi('`whoami` показывает, кто вы, а право проверяет `can-i`.', '`whoami` shows who you are, while `can-i` checks a right.') },
     ],
-    explain: bi('Права в Cozystack выдаются группам, поэтому проверяют от имени пользователя вместе с его группой из Keycloak: без `--as-group` API-сервер не знает его групп и ответит `no` на любой вопрос. Ответ `no` для группы уровня `admin` объясняет обращение, потому что тенанты создаёт только `super-admin`.', 'Rights in Cozystack are given to groups, so the check is made as the user together with his group from Keycloak: without `--as-group` the API server knows none of his groups and answers `no` to any question. The answer `no` for the group of the level `admin` explains the ticket: only `super-admin` creates tenants.'),
+    explain: bi('Права в Cozystack выдаются группам, поэтому проверяют от имени пользователя вместе с его группой из Keycloak: без `--as-group` API-сервер не знает его групп и ответит `no` на любой вопрос. Ответ `no` для группы уровня `admin` объясняет обращение, потому что тенанты создаёт только `super-admin`.', 'Permissions in Cozystack are given to groups, so the check is made as the user together with their group from Keycloak: without `--as-group` the API server knows none of his groups and answers `no` to any question. The answer `no` for the group of the level `admin` explains the ticket: only `super-admin` creates tenants.'),
     concepts: ['cozy.ticket-triage', 'cozy.access-level'],
   },
   {
@@ -121,7 +121,7 @@ export const m11Final: Lesson = {
     text(
       'recap',
       'В этом модуле вы собрали курс в метод. Обращение начинается с вопросов клиенту о приложении, тенанте, времени и тексте ошибки, а платформу читают сверху вниз, от условий приложения и HelmRelease к событиям, квотам и пакетам. Десять частых обращений сводятся к правам, квотам, порядку заказа, версиям и спискам пакетов, а причины ниже платформы передают администратору платформы. Разбор заканчивается записью для следующей смены и коротким ответом клиенту.',
-      'In this module you turned the course into a method. A ticket starts with questions to the customer about the application, the tenant, the time and the error text, and the platform is read from the top down, from the application’s conditions and HelmRelease to the events, quotas and packages. The ten common tickets come down to rights, quotas, the order of ordering, versions and package lists, while causes below the platform go to the platform administrator. An analysis ends with a record for the next shift and a short answer to the customer.',
+      'In this module you turned the course into a method. A ticket starts with questions to the customer about the application, the tenant, the time and the error text, and the platform is read from the top down, from the application’s conditions and HelmRelease to the events, quotas and packages. The ten common tickets come down to permissions, quotas, the order in which things are ordered, versions and package lists, while causes below the platform go to the platform administrator. An analysis ends with a record for the next shift and a short answer to the customer.',
       'review',
     ),
     moduleQuiz(11, M11_FINAL_QUIZ.map((q) => q.id)),

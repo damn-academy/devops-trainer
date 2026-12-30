@@ -137,7 +137,7 @@ export const clusterUpgradeLab: CozyLab = {
           check: (f) => cpDone(f.c),
           why: (f) => {
             const m = refusal(f.c, 'kubernetes-front');
-            if (/value must be one of/.test(m)) return bi(`HelmRelease кластера отклонил значения: «${m}». API-сервер принял полную версию, но схема чарта знает только минорные. Запишите в \`spec.version\` значение \`${TO}\`.`, `The cluster’s HelmRelease refused the values: “${m}”. The API server accepted the full version, but the chart’s schema knows only minor ones. Put \`${TO}\` into \`spec.version\`.`);
+            if (/value must be one of/.test(m)) return bi(`HelmRelease кластера отклонил значения: «${m}». API-сервер принял полную версию, но схема чарта знает только минорные. Запишите в \`spec.version\` значение \`${TO}\`.`, `The cluster’s HelmRelease refused the values: “${m}”. The API server accepted the full version, but the chart’s schema accepts only minor versions. Put \`${TO}\` into \`spec.version\`.`);
             const v = front(f.c)?.versions;
             // Golden stand-c2-2026-12-24/04:93–95: the KamajiControlPlane stays ready on the new version, the application
             // is not ready yet and the API server still answers the old one (r04 ФАК m8-10/10).

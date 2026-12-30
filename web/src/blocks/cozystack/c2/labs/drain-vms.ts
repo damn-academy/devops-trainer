@@ -112,7 +112,7 @@ const UNMOVABLE = field(STUCK_KEY, bi(`Сколько машин на узле $
   placeholder: '0',
   // Both machines have replicated disks (`disk` above), so every one of them can move.
   accept: (v) => /^(0|ноль|none|zero|no)$/i.test(v.trim()),
-  right: bi('Столбец LIVE-MIGRATABLE у всех машин узла показывает True: их диски в классе `replicated` доступны с любого узла, и перезапуск никому не грозит. Машину с `False` пришлось бы согласовать с её владельцем до работ.', 'The LIVE-MIGRATABLE column shows True for every machine of the node: their disks in the `replicated` class are reachable from any node, and no one faces a restart. A machine with `False` would have to be agreed with its owner before the work.'),
+  right: bi('Столбец LIVE-MIGRATABLE у всех машин узла показывает True: их диски в классе `replicated` доступны с любого узла, и перезапуск никому не грозит. Машину с `False` пришлось бы согласовать с её владельцем до работ.', 'The LIVE-MIGRATABLE column shows True for every machine of the node: their disks in the `replicated` class are reachable from any node, and no one faces a restart. For a machine showing `False`, the downtime would have to be agreed with its owner before the work.'),
   wrong: bi(`Посмотрите на машины узла ${NODE} вместе со столбцом LIVE-MIGRATABLE и посчитайте те, у которых там не True.`, `Look at the machines of the node ${NODE} with the LIVE-MIGRATABLE column and count those where it is not True.`),
 });
 
@@ -142,7 +142,7 @@ export const drainVmsLab: CozyLab = {
   title: bi('Освободить узел с машинами клиентов', 'Free a node with customers’ machines'),
   intro: bi(
     'Администратор платформы просит освободить узел `srv2` для работ. На нём работают машины Nordline и команды «Заказы». Вы перенесёте одну машину вручную, до работ проверите, какие машины узла не смогут переехать, освободите узел, найдёте машину, которой не хватило квоты, договоритесь о временном увеличении квоты, а после работ откроете узел и вернёте квоту, не перезапустив ни одной машины.',
-    'The platform administrator asks to free the node `srv2` for maintenance. Machines of Nordline and of the Orders team run on it. You will move one machine by hand, check before the work which machines of the node will not be able to move, free the node, find the machine that lacked quota, agree on a temporary quota increase, and after the work uncordon the node and return the quota, without restarting any machine.',
+    'The platform administrator asks you to free the node `srv2` for maintenance. Machines of Nordline and of the Orders team run on it. You will move one machine by hand, check before the work which machines of the node will not be able to move, free the node, find the machine that lacked quota, agree on a temporary quota increase, and after the work uncordon the node and return the quota, without restarting any machine.',
   ),
   identity: WHO,
   panel: 'terminal',
@@ -247,7 +247,7 @@ export const drainVmsLab: CozyLab = {
           text: bi('До освобождения узла найдены его машины, которые не могут переехать', 'Before the node is freed, its machines that cannot move are found'),
           hint: bi('Список машин с узлом и столбцом LIVE-MIGRATABLE даёт широкий вывод `kubectl get vmi`. Посмотрите его до первого drain.', 'The wide output of `kubectl get vmi` gives the machines with their node and the LIVE-MIGRATABLE column. Look at it before the first drain.'),
           check: (f) => filled(STUCK_KEY) && listedBefore(f.c, f.since ?? 0),
-          why: (f) => (filled(STUCK_KEY) && !listedBefore(f.c, f.since ?? 0) && firstDrain(f.c, f.since ?? 0) !== Infinity ? bi('Список машин, которые не могут переехать, составляют до работ, а drain уже запущен. На этой платформе таких машин нет, но в работе такой порядок означал бы перезапуск, о котором клиент не знал.', 'The list of machines that cannot move is made before the work, and the drain has already started. This platform has no such machines, but in real work this order would mean a restart the customer did not know about.') : undefined),
+          why: (f) => (filled(STUCK_KEY) && !listedBefore(f.c, f.since ?? 0) && firstDrain(f.c, f.since ?? 0) !== Infinity ? bi('Список машин, которые не могут переехать, составляют до работ, а drain уже запущен. На этой платформе таких машин нет, но в работе такой порядок означал бы перезапуск, о котором клиент не знал.', 'The list of machines that cannot move should be made before the work, but the drain has already started. This platform has no such machines, but in real work this order would mean a restart the customer did not know about.') : undefined),
         },
         {
           id: 'found',
@@ -260,7 +260,7 @@ export const drainVmsLab: CozyLab = {
         {
           id: 'quota',
           text: bi('Квота Nordline временно увеличена в пределах пула vellum', 'Nordline’s quota is raised for a while within vellum’s pool'),
-          hint: bi('Свободной памяти в квоте должно хватить на весь второй под virt-launcher машины web: гостевые 8\u00a0ГиБ и накладные расходы самого virt-launcher. Сколько свободно сейчас, показывает ResourceQuota тенанта. Квоту дочернего тенанта меняет суперадминистратор vellum или платформенная команда.', 'The free memory in the quota must hold the whole second virt-launcher pod of web: the guest’s 8\u00a0GiB and the overhead of virt-launcher itself. How much is free now, the tenant’s ResourceQuota shows. The child tenant’s quota is changed by vellum’s super-admin or the platform team.'),
+          hint: bi('Свободной памяти в квоте должно хватить на весь второй под virt-launcher машины web: гостевые 8\u00a0ГиБ и накладные расходы самого virt-launcher. Сколько свободно сейчас, показывает ResourceQuota тенанта. Квоту дочернего тенанта меняет суперадминистратор vellum или платформенная команда.', 'The free memory in the quota must hold the whole second virt-launcher pod of web: the guest’s 8\u00a0GiB and the overhead of virt-launcher itself. The tenant’s ResourceQuota shows how much is free now. The child tenant’s quota is changed by vellum’s super-admin or the platform team.'),
           answer: bi('Наберите `' + RAISE + '`.', 'Type `' + RAISE + '`.'),
           // Judged by the room the target pod has, not by a fixed number: the migration went through, or the quota has
           // the whole pod free (ФАК m8-10/12).

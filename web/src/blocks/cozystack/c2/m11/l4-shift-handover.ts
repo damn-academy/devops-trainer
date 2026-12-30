@@ -82,7 +82,7 @@ export const shiftHandover: Lesson = {
 - which ticket, from which customer and since when;
 - what was checked and what it showed, with the message line the conclusion rests on;
 - what was changed on the platform, by how much and with whose consent, and whether the change has to be reverted after the work;
-- what is left to do and by which sign to tell that the ticket can be closed;
+- what is left to do and which condition tells that the ticket can be closed;
 - if the ticket was handed to the platform administrator, with which record.`,
     ),
     quiz('check-revert', 'cozy.q.c2-hand-revert'),
@@ -105,7 +105,7 @@ export const shiftHandover: Lesson = {
     quiz('check-customer', 'cozy.q.c2-hand-customer'),
     summary(
       'Запись для следующей смены называет обращение, проверенное и его результат, сделанные изменения с согласием и сроком возврата, оставшиеся шаги и признак закрытия. Ответ клиенту простыми словами говорит, что случилось и что сделано, без внутренних имён платформы, без сведений о других клиентах и без поиска виноватого, а подробный разбор остаётся внутри команды.',
-      'The record for the next shift names the ticket, what was checked and its result, the changes made with consent and a revert date, the remaining steps and the sign for closing. The answer to the customer says in plain words what happened and what was done, without internal platform names, without information about other customers and without looking for someone to blame, while the detailed analysis stays inside the team.',
+      'The record for the next shift names the ticket, what was checked and its result, the changes made with consent and a revert date, the remaining steps and the closing condition. The answer to the customer says in plain words what happened and what was done, without internal platform names, without information about other customers and without looking for someone to blame, while the detailed analysis stays inside the team.',
     ),
   ],
 };

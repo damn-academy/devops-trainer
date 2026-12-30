@@ -28,7 +28,7 @@ const LAB_TICKETS: TicketDef[] = QUEUE.map((id) => ROWS.find((d) => d.id === id)
 /** When ticket `part` arrived (stage clock), from the `tickets` fact; Infinity before it arrived. */
 export const arrivedAt = (f: CozyStepFacts, part: string) => f.c.tickets?.items.find((x) => x.part === part)?.arrivedAt ?? Infinity;
 
-const ANSWER_LABEL = bi('Показать, где видна причина', 'Show where the cause shows');
+const ANSWER_LABEL = bi('Показать, где видна причина', 'Show where the cause is visible');
 
 const NOT_READ = bi('Платформа уже в нужном состоянии, но по командам, набранным с прихода обращения, не видно, где вы нашли причину. Покажите её себе так же, как показали бы коллеге.', 'The platform is already in the right state, but the commands typed since the ticket arrived do not show where you found the cause. Show it to yourself as you would to a colleague.');
 
@@ -69,7 +69,7 @@ export const ticketsLab: CozyLab = {
   title: bi('Десять обращений', 'Ten tickets'),
   intro: bi(
     'Вы дежурите в платформенной команде «Веллума» и работаете суперадминистратором тенанта `vellum`, а дела всей платформы ведёте в роли администратора кластера. Обращения клиентов и команд приходят в очередь обращений по одному и не в том порядке, в каком их перечисляет таблица урока: следующее поступает, когда закрыто предыдущее. Подсказок с командами нет, и каждое обращение засчитывается, когда платформа пришла в нужное состояние, а ваши команды показывают, что вы нашли причину. Если вы застряли, под подсказкой цели есть вторая, «Показать, где видна причина».',
-    'You are on duty in Vellum’s platform team and work as the super-admin of the tenant `vellum`; for matters of the whole platform you switch to the cluster administrator role. Tickets from customers and teams arrive one at a time in the ticket queue, not in the order the lesson’s table lists them: the next one comes when the previous one is closed. There are no hints with commands, and each ticket counts when the platform has reached the right state and your commands show that you found the cause. If you are stuck, the goal’s hint has a second one under it, “Show where the cause shows”.',
+    'You are on duty in Vellum’s platform team and work as the super-admin of the tenant `vellum`; for matters of the whole platform you switch to the cluster administrator role. Tickets from customers and teams arrive one at a time in the ticket queue, not in the order the lesson’s table lists them: the next one comes when the previous one is closed. There are no hints with commands, and each ticket counts when the platform has reached the right state and your commands show that you found the cause. If you are stuck, the goal’s hint has a second one under it, “Show where the cause is visible”.',
   ),
   identity: 'vellum-super-admin',
   panel: 'terminal',

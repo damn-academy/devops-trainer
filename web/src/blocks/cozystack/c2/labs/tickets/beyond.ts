@@ -49,17 +49,17 @@ export function auditTicket(n: AuditNames): TicketDef {
     title: bi('«Аудиторам нужно видеть, кто подключался к базе и кто менял её схему»', '“The auditors need to see who connected to the database and who changed its schema”'),
     message: bi(
       `${n.who.ru} пишет: «Пришедшим к нам аудиторам нужно, чтобы по базе \`${n.app}\` в тенанте \`${n.tenant}\` было видно, кто к ней подключался, кто менял её таблицы и кто раздавал права. Журналы платформы мы уже читаем, но о самой базе в них ничего такого нет. Включите, пожалуйста, это для \`${n.app}\`, базу при этом пересоздавать нельзя».`,
-      `${n.who.en} writes: “The auditors who have come to us need to see, for the database \`${n.app}\` in the tenant \`${n.tenant}\`, who connected to it, who changed its tables and who granted rights. We already read the platform’s logs, but there is nothing like that about the database itself in them. Please turn this on for \`${n.app}\`; the database must not be recreated for it.”`,
+      `${n.who.en} writes: “The auditors who have come to us need to see, for the database \`${n.app}\` in the tenant \`${n.tenant}\`, who connected to it, who changed its tables and who granted permissions. We already read the platform’s logs, but there is nothing like that about the database itself in them. Please turn this on for \`${n.app}\`; the database must not be recreated for it.”`,
     ),
     prepare: { prepare: [tenant(n.tenant), postgres(ns, n.app)] },
     read: (c, since) => saw(c, since, /Enable PostgreSQL auditing|pgaudit session audit classes/),
     fixed: (c) => ready(appIn(c, 'Postgres', n.app, ns)) && audit(c).enabled === true && logs(classes(c), 'ddl') && logs(classes(c), 'role'),
     why: (c) => {
-      if (audit(c).enabled === true && !(logs(classes(c), 'ddl') && logs(classes(c), 'role'))) return bi('Аудит включён, но в списке классов нет изменений схемы или раздачи прав, о которых просили аудиторы.', 'Auditing is on, but the list of classes lacks the schema changes or the granting of rights the auditors asked about.');
+      if (audit(c).enabled === true && !(logs(classes(c), 'ddl') && logs(classes(c), 'role'))) return bi('Аудит включён, но в списке классов нет изменений схемы или раздачи прав, о которых просили аудиторы.', 'Auditing is on, but the list of classes lacks schema changes or permission grants, which the auditors asked about.');
       return undefined;
     },
     goal: bi(`Аудит базы \`${n.app}\` включён, и в журнал попадают подключения, изменения схемы и раздача прав`, `Auditing of the database \`${n.app}\` is on, and connections, schema changes and grants go into the log`),
-    hint: bi('В уроках такой настройки не было. Описание каждого поля заказа есть у самого API-сервера, и найти в нём нужное поле можно по словам из просьбы клиента.', 'The lessons did not show this setting. The API server itself describes every field of an order, and the needed field can be found in that description by the words of the customer’s request.'),
+    hint: bi('В уроках такой настройки не было. Описание каждого поля заказа есть у самого API-сервера, и найти в нём нужное поле можно по словам из просьбы клиента.', 'The lessons did not show this setting. The API server itself describes every field of an order, and you can find the field by searching that description for words from the customer’s request.'),
   };
 }
 
@@ -118,7 +118,7 @@ spec:
     // only a Redis ordered anew with tls.enabled comes up encrypted.
     fixed: (c) => ready(appIn(c, 'Redis', n.app, ns)) && tls(c).enabled === true,
     why: (c) => {
-      if (tls(c).enabled === true && !ready(appIn(c, 'Redis', n.app, ns))) return bi('Заказ принял `tls.enabled`, но Redis не готов. Посмотрите, что сообщает его релиз: включить шифрование у работающего Redis нельзя.', 'The order took `tls.enabled`, but the Redis is not ready. Look at what its release reports: encryption cannot be turned on for a running Redis.');
+      if (tls(c).enabled === true && !ready(appIn(c, 'Redis', n.app, ns))) return bi('Заказ принял `tls.enabled`, но Redis не готов. Посмотрите, что сообщает его релиз: включить шифрование у работающего Redis нельзя.', 'The order accepted `tls.enabled`, but the Redis is not ready. Look at what its release reports: encryption cannot be turned on for a running Redis.');
       return undefined;
     },
     goal: bi(`Соединения с Redis \`${n.app}\` зашифрованы`, `Connections to the Redis \`${n.app}\` are encrypted`),

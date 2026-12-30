@@ -45,7 +45,7 @@ const createMissing = async (s: LabSetup, manifest: string) => {
 };
 const condOf = (o: Record<string, any> | undefined, type: string) => (o?.status?.conditions ?? []).find((c: { type: string }) => c.type === type)?.status;
 const untilApp = (s: LabSetup, plural: string, name: string, ns: string, timeout = 900_000) =>
-  s.until(bi(`приложение ${name} становится готовым`, `application ${name} is getting ready`), async () => condOf(await getJson(s, `${plural}.apps.cozystack.io`, '-n', ns, name), 'Ready') === 'True', timeout);
+  s.until(bi(`приложение ${name} становится готовым`, `waiting for application ${name} to become Ready`), async () => condOf(await getJson(s, `${plural}.apps.cozystack.io`, '-n', ns, name), 'Ready') === 'True', timeout);
 const patchTenantCpu = (s: LabSetup, parentNs: string, tenant: string, cpu: string) =>
   s.kubectl(['patch', 'tenants.apps.cozystack.io', '-n', parentNs, tenant, '--type=merge', '-p', JSON.stringify({ spec: { resourceQuotas: { cpu } } })]);
 const appIn = (c: CozyFacts, kind: string, name: string, ns: string) => c.apps.find((a) => a.kind === kind && a.name === name && a.ns === ns && !a.deleting);
@@ -105,7 +105,7 @@ export function accessTicket(n: AccessNames): TicketDef {
     title: bi('«Заказ для подрядчика возвращается с запретом»', '“My order for the contractor comes back forbidden”'),
     message: bi(
       `Пишет \`${n.user}\` (${n.email}) из ${n.customer.ru}: «К нам выходит подрядчик, и для его сервисов я подготовил отдельное место, \`${n.child}\`, заказ лежит в \`${file}\`. Когда я применяю заказ, платформа отвечает запретом, хотя в нашем тенанте я администратор. Руководитель согласен, чтобы дальше я сам вёл наше дерево тенантов». В списке «Работать как» есть \`${n.user}\`: от его имени можно повторить то, что он делал.`,
-      `\`${n.user}\` (${n.email}) from ${n.customer.en} writes: “A contractor is joining us, and I prepared a separate place for their services, \`${n.child}\`; the order is in \`${file}\`. When I apply the order, the platform answers that it is forbidden, although I am an administrator in our tenant. Our manager agrees that from now on I should run our tenant tree myself.” \`${n.user}\` is in the “Act as” list: you can repeat what he did as him.`,
+      `\`${n.user}\` (${n.email}) from ${n.customer.en} writes: “A contractor is joining us, and I prepared a separate place for their services, \`${n.child}\`; the order is in \`${file}\`. When I apply the order, the platform answers that it is forbidden, although I am an administrator in our tenant. Our manager agrees that from now on I should run our tenant tree myself.” \`${n.user}\` is in the “Act as” list: you can act as him and repeat what he did.`,
     ),
     files: { [file]: tenantYaml(n.ns, n.child, '  resourceQuotas:\n    cpu: "1"\n    memory: 2Gi\n    storage: 10Gi\n') },
     prepare: {
@@ -121,12 +121,12 @@ export function accessTicket(n: AccessNames): TicketDef {
     // The customer asked that the user manage the tree himself: the level that creates tenants, in his own tenant.
     fixed: (c) => groupsOf(c, n.user).includes(superAdmin) && !aboveGroups(groupsOf(c, n.user), n.ns).length,
     why: (c, since) => {
-      if (aboveGroups(groupsOf(c, n.user), n.ns).length) return bi(`Группа \`${aboveGroups(groupsOf(c, n.user), n.ns)[0]}\` действует во всём тенанте над тенантом клиента, поэтому \`${n.user}\` получил бы права на чужие тенанты компании. Клиент согласился только на управление своим деревом.`, `The group \`${aboveGroups(groupsOf(c, n.user), n.ns)[0]}\` holds in the whole tenant above the customer’s tenant, so \`${n.user}\` would get rights on other tenants of the company. The customer agreed only to managing its own tree.`);
+      if (aboveGroups(groupsOf(c, n.user), n.ns).length) return bi(`Группа \`${aboveGroups(groupsOf(c, n.user), n.ns)[0]}\` действует во всём тенанте над тенантом клиента, поэтому \`${n.user}\` получил бы права на чужие тенанты компании. Клиент согласился только на управление своим деревом.`, `The group \`${aboveGroups(groupsOf(c, n.user), n.ns)[0]}\` applies in the whole tenant above the customer’s tenant, so \`${n.user}\` would get permissions in other tenants of the company. The customer agreed only to managing its own tree.`);
       if (groupsOf(c, n.user).includes(superAdmin)) return undefined;
       // packages/apps/tenant/templates/tenant.yaml draws only the chart's own RoleBindings, and drift detection is off
       // on the HelmRelease (pkg/config/config.go:95): a new RoleBinding is left alone, a changed chart one is put back.
       if (handRoleBinding(c, since, 'configured')) return bi('RoleBinding из чарта тенанта, изменённый вручную, Helm вернёт к шаблону чарта при следующем обновлении релиза тенанта. Доступ выдают через группы Keycloak.', 'A RoleBinding of the tenant chart changed by hand is put back to the chart’s template by Helm at the next upgrade of the tenant’s release. Access is granted through Keycloak groups.');
-      if (handRoleBinding(c, since, 'created')) return bi('Новый RoleBinding, созданный вручную, Helm не тронет, но такой доступ идёт мимо групп Keycloak: его не видно в группах пользователя, он не действует в дочерних тенантах и останется, когда человека отключат. Доступ выдают через группы Keycloak.', 'Helm leaves a new RoleBinding made by hand alone, but such access goes around the Keycloak groups: it is not seen in the user’s groups, it does not hold in child tenants, and it stays when the person is offboarded. Access is granted with Keycloak groups.');
+      if (handRoleBinding(c, since, 'created')) return bi('Новый RoleBinding, созданный вручную, Helm не тронет, но такой доступ идёт мимо групп Keycloak: его не видно в группах пользователя, он не действует в дочерних тенантах и останется, когда человека отключат. Доступ выдают через группы Keycloak.', 'Helm leaves a new RoleBinding made by hand alone, but such access goes around the Keycloak groups: it is not seen in the user’s groups, it does not apply in child tenants, and it stays when the person is offboarded. Access is granted with Keycloak groups.');
       return undefined;
     },
     goal: bi(`Найдено, чего не хватает уровню \`${n.user}\`, и он получил в своём тенанте уровень, с которого создают тенанты`, `You found what \`${n.user}\`’s level lacks, and he got the level that creates tenants in his own tenant`),
@@ -154,7 +154,7 @@ export function quotaTicket(n: QuotaNames): TicketDef {
     title: bi('«Стенд для тестировщиков не помещается, а процессоров у нас хватает»', '“The testers’ environment does not fit, though we have enough CPUs”'),
     message: bi(
       `${n.who.ru} пишут: «Тестировщикам нужен свой тенант \`${n.child}\` на ${n.childCpu}\u00a0процессора, заказ лежит в \`${file}\`. Платформа его отклоняет, хотя по нашим подсчётам процессоров у команды хватает, а работают пока только стенды ${n.kids.map((k) => `\`${k.name}\``).join(' и ')}. Сколько нам на самом деле осталось? Стенд нужен такого размера, меньший нам не подойдёт»`,
-      `${n.who.en} write: “Our testers need a tenant of their own, \`${n.child}\`, with ${n.childCpu} CPUs; the order is in \`${file}\`. The platform rejects it, although by our count the team has enough CPUs, and only the environments ${n.kids.map((k) => `\`${k.name}\``).join(' and ')} run so far. How much do we really have left? We need an environment of that size; a smaller one will not do.”`,
+      `${n.who.en} writes: “Our testers need a tenant of their own, \`${n.child}\`, with ${n.childCpu} CPUs; the order is in \`${file}\`. The platform rejects it, although by our count the team has enough CPUs, and only the environments ${n.kids.map((k) => `\`${k.name}\``).join(' and ')} run so far. How much do we really have left? We need an environment of that size; a smaller one will not do.”`,
     ),
     files: { [file]: tenantYaml(n.parentNs, n.child, `  resourceQuotas:\n    cpu: "${n.childCpu}"\n    memory: 2Gi\n    storage: 10Gi\n`) },
     prepare: { prepare: n.kids.map((k) => tenantYaml(n.parentNs, k.name, `  resourceQuotas:\n    cpu: "${k.cpu}"\n    memory: 1Gi\n    storage: 5Gi\n`)) },
@@ -201,7 +201,7 @@ export function preflightTicket(n: PreflightNames): TicketDef {
     title: bi('«Новый пресет базы так и не применился»', '“The new database preset never took effect”'),
     message: bi(
       `${n.who.ru} пишут: «Мы сменили пресет базы \`${n.app}\` на \`t1.small\`, платформа заказ приняла, но поды базы так и работают на прежнем. Данные в базе нужны, пересоздавать её нельзя».`,
-      `${n.who.en} write: “We changed the preset of the database \`${n.app}\` to \`t1.small\`, the platform accepted the order, but the database’s pods still run on the old one. We need the data in the database, so it must not be recreated.”`,
+      `${n.who.en} writes: “We changed the preset of the database \`${n.app}\` to \`t1.small\`, the platform accepted the order, but the database’s pods still run on the old one. We need the data in the database, so it must not be recreated.”`,
     ),
     prepare: {
       async setup(s) {
@@ -214,7 +214,7 @@ export function preflightTicket(n: PreflightNames): TicketDef {
         if (!db) { await patchTenantCpu(s, n.parentNs, n.tenant, String(cores(n.cpu) + 1)); await createMissing(s, manifest); }
         await untilApp(s, 'postgreses', n.app, n.ns);
         await patchTenantCpu(s, n.parentNs, n.tenant, n.cpu);
-        await s.until(bi(`квота ${n.tenant} снижена`, `the quota of ${n.tenant} is down`), async () => cores((await getJson(s, 'resourcequotas', '-n', n.ns, 'tenant-quota'))?.spec?.hard?.['limits.cpu']) === cores(n.cpu), 300_000);
+        await s.until(bi(`квота ${n.tenant} снижена`, `the quota of ${n.tenant} is lowered`), async () => cores((await getJson(s, 'resourcequotas', '-n', n.ns, 'tenant-quota'))?.spec?.hard?.['limits.cpu']) === cores(n.cpu), 300_000);
         await s.kubectl(['patch', 'postgreses.apps.cozystack.io', '-n', n.ns, n.app, '--type=merge', '-p', '{"spec":{"resourcesPreset":"t1.small"}}']);
       },
     },
@@ -263,7 +263,7 @@ spec:
         await untilApp(s, 'postgreses', n.filler, n.ns);
         if (!(await getJson(s, 'vmdisks.apps.cozystack.io', '-n', n.ns, n.disk))) {
           await patchTenantCpu(s, n.parentNs, n.tenant, n.cpu);
-          await s.until(bi(`квота ${n.tenant} снижена`, `the quota of ${n.tenant} is down`), async () => cores((await getJson(s, 'resourcequotas', '-n', n.ns, 'tenant-quota'))?.spec?.hard?.['limits.cpu']) === cores(n.cpu), 300_000);
+          await s.until(bi(`квота ${n.tenant} снижена`, `the quota of ${n.tenant} is lowered`), async () => cores((await getJson(s, 'resourcequotas', '-n', n.ns, 'tenant-quota'))?.spec?.hard?.['limits.cpu']) === cores(n.cpu), 300_000);
           await createMissing(s, disk);
         }
       },
@@ -275,7 +275,7 @@ spec:
       if (shrunk(c)) return bi(`Базу \`${n.filler}\` уменьшили, чтобы освободить квоту, а клиент просил её не трогать. Верните ей прежние ${n.fillerReplicas} экземпляра на пресете \`${n.fillerPreset}\`: место для загрузчика диска дают квотой из пула родителя.`, `The database \`${n.filler}\` was shrunk to free quota, while the customer asked not to touch it. Give it back its ${n.fillerReplicas} instances on the preset \`${n.fillerPreset}\`: room for the disk importer comes as quota from the parent’s pool.`);
       return undefined;
     },
-    goal: bi(`Найден отказ загрузчику диска, и диск \`${n.disk}\` загрузился до конца`, `The refusal of the disk importer is found, and the disk \`${n.disk}\` has loaded completely`),
+    goal: bi(`Найден отказ загрузчику диска, и диск \`${n.disk}\` загрузился до конца`, `The refusal of the disk importer is found, and the disk \`${n.disk}\` has been fully imported`),
     hint: bi('Диск загружает отдельный под, и его отказ приходит не клиенту, а в события и условия объектов, которые этот под обслуживает.', 'A separate pod loads the disk, and its refusal goes not to the customer but into the events and conditions of the objects that pod serves.'),
     answer: bi(`Диск загружает под CDI в пространстве имён \`${n.ns}\`. Причину называют условия DataVolume \`vm-disk-${n.disk}\` и события этого пространства имён: загрузчику не хватило квоты тенанта. Квоту увеличивают в пределах пула родителя, а базу \`${n.filler}\` не трогают.`, `A CDI pod in the namespace \`${n.ns}\` loads the disk. The cause is named by the conditions of the DataVolume \`vm-disk-${n.disk}\` and the events of that namespace: the importer lacked the tenant’s quota. The quota is raised within the parent’s pool, and the database \`${n.filler}\` is left alone.`),
   };
@@ -303,7 +303,7 @@ spec:
     title: bi('«Приложению нечем войти в новый бакет»', '“Our application has nothing to log in to the new bucket with”'),
     message: bi(
       `${n.who.ru} пишет: «Мы завели тенант \`${n.tenant}\` со своим хранилищем и сразу заказали в нём бакет \`${n.bucket}\` с пользователем \`${n.user}\`. Наше приложение не может загружать в бакет файлы: ключей пользователя мы нигде не нашли. Бакет пока пустой, его можно менять как угодно».`,
-      `${n.who.en} writes: “We set up the tenant \`${n.tenant}\` with its own storage and ordered the bucket \`${n.bucket}\` with the user \`${n.user}\` in it right away. Our application cannot upload files to the bucket: we found the user’s keys nowhere. The bucket is still empty, you may change it as you like.”`,
+      `${n.who.en} writes: “We set up the tenant \`${n.tenant}\` with its own storage and ordered the bucket \`${n.bucket}\` with the user \`${n.user}\` in it right away. Our application cannot upload files to the bucket: we could not find the user’s keys anywhere. The bucket is still empty, you may change it as you like.”`,
     ),
     prepare: {
       // Scenario B2: the bucket is ordered together with the tenant, before the tenant's own store
@@ -320,8 +320,8 @@ spec:
     fixed: (c, since) => keys(c) && saw(c, since, new RegExp(secret)),
     why: (c, since) => (deleted(c, since, /^tenants?/, n.tenant) ? bi(`Тенант \`${n.tenant}\` удалили вместе с его хранилищем. Клиент разрешил менять бакет, а не тенант.`, `The tenant \`${n.tenant}\` was deleted together with its storage. The customer allowed changing the bucket, not the tenant.`) : undefined),
     goal: bi(`У пользователя \`${n.user}\` бакета \`${n.bucket}\` есть ключи, и вы их видели`, `The user \`${n.user}\` of the bucket \`${n.bucket}\` has keys, and you have seen them`),
-    hint: bi('Платформа не показывает здесь ошибки, поэтому ищите по отсутствию: какой объект должен был появиться и какой релиз создаёт его один раз.', 'The platform shows no error here, so search by absence: which object should have appeared, and which release draws it once.'),
-    answer: bi(`Ключи пользователя появляются в секретах тенанта \`${n.tenant}\` под именем \`${secret}\`. Их создаёт системный релиз бакета \`bucket-${n.bucket}-system\`, который установился один раз, пока хранилище тенанта ещё не было готово. Любое изменение заказа бакета устанавливает релиз заново.`, `The user’s keys appear in the secrets of the tenant \`${n.tenant}\` under the name \`${secret}\`. They are drawn by the bucket’s system release \`bucket-${n.bucket}-system\`, which was installed once while the tenant’s storage was not ready yet. Any change of the bucket order installs the release again.`),
+    hint: bi('Платформа не показывает здесь ошибки, поэтому ищите по отсутствию: какой объект должен был появиться и какой релиз создаёт его один раз.', 'The platform shows no error here, so search by absence: which object should have appeared, and which release creates it only once.'),
+    answer: bi(`Ключи пользователя появляются в секретах тенанта \`${n.tenant}\` под именем \`${secret}\`. Их создаёт системный релиз бакета \`bucket-${n.bucket}-system\`, который установился один раз, пока хранилище тенанта ещё не было готово. Любое изменение заказа бакета устанавливает релиз заново.`, `The user’s keys appear in the secrets of the tenant \`${n.tenant}\` under the name \`${secret}\`. They are created by the bucket’s system release \`bucket-${n.bucket}-system\`, which was installed once while the tenant’s storage was not ready yet. Any change of the bucket order installs the release again.`),
   };
 }
 
@@ -377,7 +377,7 @@ spec:
     },
     goal: bi(`База \`${n.app}\` восстановлена из копии, и в ней снова три заказа`, `The database \`${n.app}\` is restored from the backup, and it holds three orders again`),
     hint: bi('Начните с того, что осталось после удаления, и прочтите до конца, чем закончилось каждое восстановление.', 'Start with what was left after the deletion, and read to the end how each restore finished.'),
-    answer: bi(`После удаления в пространстве имён остался объект Backup \`${n.backup}\`. RestoreJob восстанавливает копию только в существующую базу: сначала заказывают пустую \`${n.app}\` той же мажорной версии и с томом не меньше прежнего, дожидаются Ready, а затем восстанавливают в неё копию новым RestoreJob.`, `After the deletion the Backup object \`${n.backup}\` was left in the namespace. A RestoreJob restores a backup only into an existing database: first an empty \`${n.app}\` of the same major version and with a volume no smaller than before is ordered and waited for until Ready, then the backup is restored into it with a new RestoreJob.`),
+    answer: bi(`После удаления в пространстве имён остался объект Backup \`${n.backup}\`. RestoreJob восстанавливает копию только в существующую базу: сначала заказывают пустую \`${n.app}\` той же мажорной версии и с томом не меньше прежнего, дожидаются Ready, а затем восстанавливают в неё копию новым RestoreJob.`, `After the deletion the Backup object \`${n.backup}\` was left in the namespace. A RestoreJob restores a backup only into an existing database: first order an empty \`${n.app}\` of the same major version and with a volume no smaller than before, wait until it is Ready, then restore the backup into it with a new RestoreJob.`),
   };
 }
 
@@ -424,7 +424,7 @@ spec:
     title: bi('«Хотели проверить копию базы, а копий нет»', '“We wanted to check a backup of the database, and there are none”'),
     message: bi(
       `${n.who.ru} пишут: «Мы поставили базу \`${n.app}\` на ночное копирование планом \`${n.plan}\`, а сегодня хотели проверить копию и не нашли ни одной. Нам нужна хотя бы одна свежая копия уже сегодня, а план пусть копирует каждую ночь, как задумано».`,
-      `${n.who.en} write: “We put the database \`${n.app}\` on nightly backups with the plan \`${n.plan}\`, and today we wanted to check a backup and found none. We need at least one fresh backup today, and the plan should go on backing up every night as intended.”`,
+      `${n.who.en} writes: “We put the database \`${n.app}\` on nightly backups with the plan \`${n.plan}\`, and today we wanted to check a backup and found none. We need at least one fresh backup today, and the plan should go on backing up every night as intended.”`,
     ),
     prepare: {
       prepare: [...BACKUP_STORAGE, ...(n.appManifest ? [n.appManifest] : [])],
@@ -572,7 +572,7 @@ spec:
     fixed: (c) => groupsOf(c, n.user).includes(use) && !tooMuch(c).length && !aboveGroups(groupsOf(c, n.user), n.ns).length,
     why: (c) => {
       if (tooMuch(c).length) return bi(`В группе \`${tooMuch(c)[0]}\` руководитель сможет заказывать и удалять приложения, а клиент просил только консоль. Нужен самый низкий уровень, с которого консоль открывается.`, `In the group \`${tooMuch(c)[0]}\` the manager could order and delete applications, while the customer asked only for the console. The lowest level that opens the console is the one needed.`);
-      if (aboveGroups(groupsOf(c, n.user), n.ns).length) return bi('Группа тенанта над клиентом даёт права на чужие тенанты компании.', 'A group of the tenant above the customer gives rights on other tenants of the company.');
+      if (aboveGroups(groupsOf(c, n.user), n.ns).length) return bi('Группа тенанта над клиентом даёт права на чужие тенанты компании.', 'A group of the tenant above the customer gives permissions in other tenants of the company.');
       return undefined;
     },
     goal: bi(`Проверено, что уровень \`${n.user}\` не открывает консоль, и руководитель получил уровень, который её открывает`, `You checked that \`${n.user}\`’s level does not open the console, and the manager got the level that does`),
@@ -626,8 +626,8 @@ spec:
       if (disabled(c) && kind(c)) return bi('Вид вернулся в API, но в значениях платформы пакет по-прежнему выключен, а объект Package создан вручную и релизу платформы не принадлежит. Уберите пакет из `disabledPackages`, чтобы его снова вёл релиз платформы.', 'The kind is back in the API, but in the platform’s values the package is still switched off, and the Package object was made by hand and does not belong to the platform release. Take the package off `disabledPackages`, so that the platform release runs it again.');
       return undefined;
     },
-    goal: bi(`Найдено, кто убрал вид из каталога, и клиент снова видит свой NATS \`${n.app}\``, `You found what took the kind out of the catalog, and the customer sees its NATS \`${n.app}\` again`),
-    hint: bi('Ошибки здесь нет, потому что вид пропал целиком. Посмотрите, откуда платформа берёт виды каталога и что о нём сейчас говорит набор пакетов платформы.', 'There is no error here: the whole kind is gone. Look at where the platform takes the catalog’s kinds from and what the platform’s package set says about it now.'),
+    goal: bi(`Найдено, кто убрал вид из каталога, и клиент снова видит свой NATS \`${n.app}\``, `You found who took the kind out of the catalog, and the customer sees its NATS \`${n.app}\` again`),
+    hint: bi('Ошибки здесь нет, потому что вид пропал целиком. Посмотрите, откуда платформа берёт виды каталога и что о нём сейчас говорит набор пакетов платформы.', 'There is no error here: the whole kind is gone. Look at where the platform gets the catalog’s kinds from and what the platform’s package set says about it now.'),
     answer: bi(`Виды каталога приходят из объектов Package. Посмотрите, есть ли Package \`${NATS_PKG}\`, и что о нём говорит список \`bundles.disabledPackages\` в значениях пакета \`${PLATFORM_PKG}\`. Заказ клиента и его поды при этом на месте.`, `The catalog’s kinds come from Package objects. Look at whether the Package \`${NATS_PKG}\` exists and what the list \`bundles.disabledPackages\` in the values of the package \`${PLATFORM_PKG}\` says about it. The customer’s order and its pods are still there.`),
   };
 }
@@ -659,13 +659,13 @@ export function ovnTicket(n: OvnNames): TicketDef {
     read: looked,
     fixed: (c) => escalation(c).some((e) => good(e.note)),
     why: (c, since) => {
-      if (repair(c, since)) return bi('Базы OVN и сеть узлов входят в системный пакет Kube-OVN, который сопровождает администратор платформы (курс «Администратор платформы»), и попытка починить их силами оператора платформы обращение не закрывает. От вас ему нужна запись того, что вы проверили.', 'The OVN databases and the nodes’ network belong to the system package Kube-OVN, which the platform administrator runs (the course Platform Administrator), and an attempt to repair them as the platform operator does not close the ticket. What the platform administrator needs from you is a record of what you checked.');
+      if (repair(c, since)) return bi('Базы OVN и сеть узлов входят в системный пакет Kube-OVN, который сопровождает администратор платформы (курс «Администратор платформы»), и попытка починить их силами оператора платформы обращение не закрывает. От вас ему нужна запись того, что вы проверили.', 'The OVN databases and the nodes’ network belong to the system package Kube-OVN, which the platform administrator runs (the “Platform Administrator” course), and an attempt to repair them as the platform operator does not close the ticket. What the platform administrator needs from you is a record of what you checked.');
       const e = escalation(c).at(-1);
       if (e && !good(e.note)) return bi('Запись передана, но из неё администратор не поймёт, о каком узле речь, какое это оповещение и что вы увидели на платформе: адрес из оповещения ещё не называет узел. Назовите узел, оповещение и то, что вы проверили, и передайте запись ещё раз.', 'The record is handed over, but the platform administrator will not learn from it which node and which alert it is about and what you saw on the platform: the address from the alert does not name the node yet. Name the node, the alert and what you checked, and hand the record over again.');
       return undefined;
     },
     goal: bi('Оповещение передано администратору платформы с записью, в которой названы оповещение, узел и то, что вы проверили', 'The alert is handed to the platform administrator with a record that names the alert, the node and what you checked'),
     hint: bi('Оповещение называет адрес, а не узел. Узнайте, какой это узел и что на нём видно с уровня платформы, но чинить сеть узла не пытайтесь.', 'The alert names an address, not a node. Find out which node it is and what the platform level shows on it, but do not try to repair the node’s network.'),
-    answer: bi(`Какой узел стоит за адресом \`${n.ip}\`, видно в списке узлов с их внутренними адресами (\`kubectl get nodes -o wide\`). Посмотрите состояние этого узла и подов Kube-OVN на нём в \`cozy-kubeovn\` и передайте запись: оповещение и время, узел и адрес, что вы увидели.`, `Which node stands behind the address \`${n.ip}\` shows in the list of nodes with their internal addresses (\`kubectl get nodes -o wide\`). Look at the state of that node and of the Kube-OVN pods on it in \`cozy-kubeovn\`, and hand over the record: the alert and its time, the node and its address, what you saw.`),
+    answer: bi(`Какой узел стоит за адресом \`${n.ip}\`, видно в списке узлов с их внутренними адресами (\`kubectl get nodes -o wide\`). Посмотрите состояние этого узла и подов Kube-OVN на нём в \`cozy-kubeovn\` и передайте запись: оповещение и время, узел и адрес, что вы увидели.`, `The list of nodes with their internal addresses (\`kubectl get nodes -o wide\`) shows which node has the address \`${n.ip}\`. Look at the state of that node and of the Kube-OVN pods on it in \`cozy-kubeovn\`, and hand over the record: the alert and its time, the node and its address, what you saw.`),
   };
 }
