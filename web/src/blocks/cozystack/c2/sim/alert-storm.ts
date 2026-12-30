@@ -107,7 +107,7 @@ export function journalMissing(text: string): Bi[] {
 /** A shift log entry to compare with, shown once the goal is reached. */
 export const JOURNAL_SAMPLE = bi(
   '03:20 UTC. За девять минут пришло тридцать новых оповещений, и за ними стоят три причины. С 03:09 узел srv3 (10.0.0.13) потерял связь с кластером OVN, от него идёт двадцать одно оповещение (OVN, etcd в трёх тенантах, TargetDown по одной шестой целей), и эту причину я передал администратору платформы, указав на OVNMemberNotConnected. HelmRelease keycloak в cozy-keycloak не готов по собственной ошибке, его я чиню сам, а application-definition-crd, cozystack-controller и cozystack-api ждут его и станут готовыми следом. Удаление клиента pilot задерживает tenant-vellum-pilot-dev: в нём остался объект с финализатором, и я выясняю, почему его контроллер не снимает финализатор, а tenant-vellum-pilot ждёт дочернее пространство имён.',
-  '03:20 UTC. Thirty new alerts arrived in nine minutes, and three causes stand behind them. Since 03:09 the node srv3 (10.0.0.13) has lost its link to the OVN cluster; twenty-one alerts come from it (OVN, etcd in three tenants, TargetDown for one sixth of the targets), and I handed this cause to the platform administrator, pointing to OVNMemberNotConnected. The HelmRelease keycloak in cozy-keycloak is not ready by its own error, which I am fixing myself, and application-definition-crd, cozystack-controller and cozystack-api wait for it and will follow. The offboarding of the customer pilot is held by tenant-vellum-pilot-dev: an object with a finalizer is left in it, I am finding out why its controller does not remove the finalizer, and tenant-vellum-pilot waits for its child namespace.',
+  '03:20 UTC. Thirty new alerts arrived in nine minutes, and three causes lie behind them. Since 03:09 the node srv3 (10.0.0.13) has lost its link to the OVN cluster; twenty-one alerts come from it (OVN, etcd in three tenants, TargetDown for one sixth of the targets), and I handed this cause to the platform administrator, pointing to OVNMemberNotConnected. The HelmRelease keycloak in cozy-keycloak is not ready because of its own error, which I am fixing myself, and application-definition-crd, cozystack-controller and cozystack-api wait for it and will follow. The offboarding of the customer pilot is held up by tenant-vellum-pilot-dev: an object with a finalizer is left in it, I am finding out why its controller does not remove the finalizer, and tenant-vellum-pilot waits for its child namespace.',
 );
 
 // ── the alert stream: what the actions do to the alerts over the model's time ──
@@ -150,15 +150,15 @@ export function streamEvents(s: StormState): { at: number; text: Bi; bad?: boole
   const out: { at: number; text: Bi; bad?: boolean }[] = [];
   const h = s.handled ?? {};
   if (h.node !== undefined && rootHandled(s, 'node')) {
-    out.push({ at: h.node, text: bi('Причина передана администратору платформы: узел `srv3` (10.0.0.13) с 03:09 не на связи с кластером OVN.', 'The cause went to the platform administrator: the node `srv3` (10.0.0.13) has been off the OVN cluster since 03:09.') });
-    if (now >= h.node + 12) out.push({ at: h.node + 12, text: bi('Администратор платформы восстановил связь `srv3` с кластером OVN, и оповещения узла гаснут по мере того, как их условия перестают выполняться.', 'The platform administrator restored the connection of `srv3` to the OVN cluster, and the node’s alerts go out as their conditions stop holding.') });
+    out.push({ at: h.node, text: bi('Причина передана администратору платформы: узел `srv3` (10.0.0.13) с 03:09 не на связи с кластером OVN.', 'The cause went to the platform administrator: the node `srv3` (10.0.0.13) has been cut off from the OVN cluster since 03:09.') });
+    if (now >= h.node + 12) out.push({ at: h.node + 12, text: bi('Администратор платформы восстановил связь `srv3` с кластером OVN, и оповещения узла гаснут по мере того, как их условия перестают выполняться.', 'The platform administrator restored the connection of `srv3` to the OVN cluster, and the node’s alerts resolve as their conditions stop being true.') });
   } else if (STORM.some((a) => a.cause === 'node' && s.action[a.id] === 'fix')) {
-    out.push({ at: now, bad: true, text: bi('«Починить самому» на узле ничего не меняет: сетью узла `srv3` занимается администратор платформы, и оповещения узла горят дальше.', '«Fix it yourself» changes nothing on the node: the network of `srv3` is the platform administrator’s, and the node’s alerts keep firing.') });
+    out.push({ at: now, bad: true, text: bi('«Починить самому» на узле ничего не меняет: сетью узла `srv3` занимается администратор платформы, и оповещения узла горят дальше.', '“Fix it yourself” changes nothing on the node: the network of `srv3` is the platform administrator’s, and the node’s alerts keep firing.') });
   }
   if (s.action.a10 === 'escalate') out.push({ at: now, bad: true, text: bi('Администратор платформы вернул обращение: HelmRelease `keycloak` — пакет платформы, и чинит его оператор платформы.', 'The platform administrator sent the ticket back: the HelmRelease `keycloak` is a platform package, and the platform operator fixes it.') });
   if (h.package !== undefined && rootHandled(s, 'package')) {
-    out.push({ at: h.package, text: bi('Вы чините HelmRelease `keycloak` по его собственной ошибке.', 'You fix the HelmRelease `keycloak` by its own error.') });
-    if (now >= h.package + 3) out.push({ at: h.package + 3, text: bi('`keycloak` перешёл в состояние `Ready`, и HelmRelease, которые его ждали, становятся готовыми по цепочке dependsOn: `application-definition-crd`, затем `cozystack-controller` и `cozystack-api`.', '`keycloak` became Ready, and the HelmReleases that waited for it become ready along the dependsOn chain: `application-definition-crd`, then `cozystack-controller` and `cozystack-api`.') });
+    out.push({ at: h.package, text: bi('Вы чините HelmRelease `keycloak` по его собственной ошибке.', 'You fix the HelmRelease `keycloak`, working from its own error message.') });
+    if (now >= h.package + 3) out.push({ at: h.package + 3, text: bi('`keycloak` перешёл в состояние `Ready`, и HelmRelease, которые его ждали, становятся готовыми по цепочке dependsOn: `application-definition-crd`, затем `cozystack-controller` и `cozystack-api`.', '`keycloak` became `Ready`, and the HelmReleases that waited for it become ready along the dependsOn chain: `application-definition-crd`, then `cozystack-controller` and `cozystack-api`.') });
   }
   if (h.namespace !== undefined && rootHandled(s, 'namespace')) {
     // Removing a finalizer by hand is not the routine fix: it leaves the external resource without an owner (review round 29.12.2026, ЭКС/5).
@@ -166,7 +166,7 @@ export function streamEvents(s: StormState): { at: number; text: Bi; bad?: boole
     if (now >= h.namespace + 3) out.push({ at: h.namespace + 3, text: bi('Контроллер удалил внешний ресурс и сам снял финализатор: `tenant-vellum-pilot-dev` удалилось, а за ним и `tenant-vellum-pilot`.', 'The controller deleted the external resource and removed the finalizer itself: `tenant-vellum-pilot-dev` is gone, and `tenant-vellum-pilot` after it.') });
   }
   const back = STORM.filter((a) => alertStatus(s, a).st === 'reopened');
-  if (back.length) out.push({ at: Math.min(...back.map((a) => (alertStatus(s, a) as { at: number }).at)), bad: true, text: bi(`${alertsRu(back.length)}, закрытых как следствия, пришли снова: их причина не устранена.`, `${back.length} alert${back.length === 1 ? '' : 's'} closed as consequences came again: their cause is still in place.`) });
+  if (back.length) out.push({ at: Math.min(...back.map((a) => (alertStatus(s, a) as { at: number }).at)), bad: true, text: bi(`${alertsRu(back.length)}, закрытых как следствия, пришли снова: их причина не устранена.`, `${back.length} alert${back.length === 1 ? '' : 's'} closed as consequences fired again: their cause is still in place.`) });
   return out.sort((x, y) => x.at - y.at);
 }
 
@@ -184,7 +184,7 @@ function groupsWhy(s: StormState): Bi | undefined {
   if (s.actedUngrouped >= 4 && Object.keys(s.group).length === 0)
     return bi(
       'Вы назначаете действия оповещениям по одному, сверху вниз. Сначала разложите их по причинам: двадцать одно из тридцати пришло с одного узла и вызвано одной причиной, поэтому одно оповещение передают администратору платформы, а остальные закрывают как следствия.',
-      'You are giving actions to the alerts one by one, from the top. Sort them by cause first: twenty-one of the thirty came from one node, and they share one cause: one alert is handed to the administrator, and the rest are closed as consequences.',
+      'You are assigning actions to the alerts one by one, from the top. Sort them by cause first. Twenty-one of the thirty came from one node and share one cause, so one alert is handed to the platform administrator and the rest are closed as consequences.',
     );
   if (free === STORM.length) return undefined;
   if (free) return bi(`Без причины осталось ${free} из 30 оповещений.`, `${free} of the 30 alerts have no cause yet.`);
@@ -199,15 +199,15 @@ function actionsWhy(s: StormState): Bi | undefined {
     const act = s.action[a.id];
     if (!act || a.accept.includes(act)) continue;
     if (a.cause === 'node' && act === 'fix') return bi(`Оповещение ${a.rule} (${a.at}) говорит о сети узла. Узлом и его сетью занимается администратор платформы, а оператор платформы передаёт ему эту причину.`, `${a.rule} (${a.at}) is about a node’s network. The node and its network are the platform administrator’s, and the platform operator hands this cause over to them.`);
-    if (a.cause === 'node' && act === 'escalate') return bi(`Оповещение ${a.rule} (${a.at}) — следствие сбоя того же узла. Администратору платформы передают одно оповещение, которое называет узел, а остальные закрывают как следствия.`, `${a.rule} (${a.at}) is a consequence of the same node. One alert that names the node is handed to the platform administrator, and the rest are closed as consequences.`);
-    if (a.id === 'a10') return bi('HelmRelease `keycloak` не готов по собственной ошибке, а пакет платформы чинит сам оператор платформы, как в первом модуле, и администратору платформы его не передают.', 'The HelmRelease `keycloak` is not ready by its own error, and a platform package is the platform operator’s work: the platform operator fixes it, as in module 1, and does not hand it to the platform administrator.');
-    if (a.cause === 'package') return bi(`${a.rule} для ${a.labels.name ?? a.labels.pod ?? a.labels.statefulset} ждёт устранения той же причины. Его закрывают как следствие, когда починен корень цепочки.`, `${a.rule} for ${a.labels.name ?? a.labels.pod ?? a.labels.statefulset} waits for the same cause. It is closed as a consequence once the root of the chain is fixed.`);
+    if (a.cause === 'node' && act === 'escalate') return bi(`Оповещение ${a.rule} (${a.at}) — следствие сбоя того же узла. Администратору платформы передают одно оповещение, которое называет узел, а остальные закрывают как следствия.`, `${a.rule} (${a.at}) is a consequence of the same node failure. One alert that names the node is handed to the platform administrator, and the rest are closed as consequences.`);
+    if (a.id === 'a10') return bi('HelmRelease `keycloak` не готов по собственной ошибке, а пакет платформы чинит сам оператор платформы, как в первом модуле, и администратору платформы его не передают.', 'The HelmRelease `keycloak` is not ready because of its own error, and a platform package is the platform operator’s work: the platform operator fixes it, as in module 1, and does not hand it to the platform administrator.');
+    if (a.cause === 'package') return bi(`${a.rule} для ${a.labels.name ?? a.labels.pod ?? a.labels.statefulset} ждёт устранения той же причины. Его закрывают как следствие, когда починен корень цепочки.`, `${a.rule} for ${a.labels.name ?? a.labels.pod ?? a.labels.statefulset} waits for the same cause to be fixed. It is closed as a consequence once the root of the chain is fixed.`);
     if (a.id === 'a18') return bi('`tenant-vellum-pilot` ждёт, пока удалится вложенное пространство имён: при отключении клиента в Cozystack 1.8.0 дочернее пространство имён тоже удалялось первым. Это оповещение закрывают как следствие.', '`tenant-vellum-pilot` waits until its child namespace is gone: when a customer was offboarded on Cozystack 1.8.0, the child namespace was deleted first too. It is closed as a consequence.');
     if (a.id === 'a17') return bi('В `tenant-vellum-pilot-dev` остался объект с финализатором, и разобраться с ним — работа оператора платформы: найти объект и контроллер, который должен снять финализатор, и выяснить по условиям пространства имён и журналу контроллера, почему он этого не делает. Снимать финализатор руками можно, только убедившись, что внешний ресурс уже удалён, иначе том, бакет или адрес останутся без владельца.', 'An object with a finalizer is left in `tenant-vellum-pilot-dev`, and dealing with it is the platform operator’s work: find the object and the controller that should remove the finalizer, and find out from the namespace’s conditions and the controller’s log why it does not. Remove a finalizer by hand only once you are sure the external resource is already gone, or a volume, a bucket or an address is left without an owner.');
   }
   const left = STORM.filter((a) => !s.action[a.id]).length;
   if (left) return bi(`Действие не назначено ${left} оповещениям.`, `${left} alerts have no action yet.`);
-  return bi('Ни одно оповещение узла не передано администратору платформы.', 'No alert of the node is handed to the platform administrator.');
+  return bi('Ни одно оповещение узла не передано администратору платформы.', 'None of the node’s alerts has been handed to the platform administrator.');
 }
 
 const goal = (g: WorkshopGoal<StormFacts>) => g;
@@ -220,18 +220,18 @@ export const STORM_PARTS: WorkshopPart<StormFacts>[] = [
     body: [
       bi(
         'Сейчас 03:20 UTC, вы дежурите по платформе «Веллума», и за последние девять минут Telegram дежурного принёс тридцать оповещений. Раздел «До шторма» справа показывает то, что горело и раньше: это список настоящей долго работающей платформы Cozystack 1.8.0, перенесённый построчно. Двести девять предупреждений `HelmReleaseSuspended` и вечно горящий `Watchdog` действий ночью не требуют, но занимают весь экран.',
-        'It is 03:20 UTC, you are on call for Vellum’s platform, and in the last nine minutes the on-call Telegram has brought thirty alerts. The «Before the storm» section on the right shows what was firing earlier: the list of a long-running platform, taken line for line from a recording. Two hundred and nine `HelmReleaseSuspended` warnings and the ever-firing `Watchdog` need no action at night, but they fill the whole screen.',
+        'It is 03:20 UTC, you are on call for Vellum’s platform, and in the last nine minutes the on-call Telegram chat has received thirty alerts. The “Before the storm” section on the right shows what was firing earlier: the list from a real long-running Cozystack 1.8.0 platform, copied line by line. Two hundred and nine `HelmReleaseSuspended` warnings and the ever-firing `Watchdog` need no action at night, but they fill the whole screen.',
       ),
       bi(
         'Отметьте фоном строки, которые не относятся к ночному шторму. Строки `HelmReleaseNotReady` и `KubeNamespaceStuckTerminating` в разделе «До шторма» тоже старые, а новые оповещения тех же правил стоят в разделе «Новые оповещения» со своим временем.',
-        'Mark as background the lines that are not part of the night’s storm. The `HelmReleaseNotReady` and `KubeNamespaceStuckTerminating` lines under «Before the storm» are old as well, while the new alerts of the same rules stand under «New alerts» with their own times.',
+        'Mark as background the lines that are not part of the night’s storm. The `HelmReleaseNotReady` and `KubeNamespaceStuckTerminating` lines under “Before the storm” are old as well, while the new alerts of the same rules appear under “New alerts” with their own times.',
       ),
     ],
     goals: [
       goal({
         id: 'bg',
-        text: bi('Фон `HelmReleaseSuspended` и `Watchdog` отложен', 'The background of `HelmReleaseSuspended` and `Watchdog` is set aside'),
-        hint: bi('Кнопка «Фон» стоит в каждой строке раздела «До шторма». `HelmReleaseSuspended` говорит о приостановленных HelmRelease, почти все из них в тенантах, а `Watchdog` горит всегда и доказывает, что оповещения доходят.', 'Every line under «Before the storm» has a «Background» button. `HelmReleaseSuspended` is about suspended HelmReleases, almost all of them in tenants, and `Watchdog` always fires and proves that alerts get through.'),
+        text: bi('Фон `HelmReleaseSuspended` и `Watchdog` отложен', 'The `HelmReleaseSuspended` and `Watchdog` background is set aside'),
+        hint: bi('Кнопка «Фон» стоит в каждой строке раздела «До шторма». `HelmReleaseSuspended` говорит о приостановленных HelmRelease, почти все из них в тенантах, а `Watchdog` горит всегда и доказывает, что оповещения доходят.', 'Every line under “Before the storm” has a “Background” button. `HelmReleaseSuspended` is about suspended HelmReleases, almost all of them in tenants, and `Watchdog` always fires and proves that alerts get through.'),
         check: (f) => backgroundSet(f.s),
         why: (f) => (f.s.bg.length ? bi('Ещё не отложены: ' + MUST_BE_BACKGROUND.filter((k) => !f.s.bg.includes(k)).map((k) => k.split('/')[0]).join(', ') + '.', 'Not set aside yet: ' + MUST_BE_BACKGROUND.filter((k) => !f.s.bg.includes(k)).map((k) => k.split('/')[0]).join(', ') + '.') : undefined),
       }),
@@ -244,9 +244,9 @@ export const STORM_PARTS: WorkshopPart<StormFacts>[] = [
     body: [
       bi(
         'За тридцатью новыми оповещениями стоят три причины. Разложите оповещения по группам «Причина 1», «Причина 2» и «Причина 3»: отметьте несколько строк и выберите группу внизу списка. Оповещения одной причины выдают общее время начала и общий предмет: адрес узла, пространство имён, имя HelmRelease. Таблица «Узлы платформы» связывает адреса и поды node-exporter с узлами.',
-        'Three causes stand behind the thirty new alerts. Sort the alerts into the groups «Cause 1», «Cause 2» and «Cause 3»: tick several rows and pick the group below the list. Alerts of one cause give themselves away by a common start time and a common subject: a node’s address, a namespace, a HelmRelease name. The «Platform nodes» table ties addresses and node-exporter pods to nodes.',
+        'Three causes lie behind the thirty new alerts. Sort the alerts into the groups “Cause 1”, “Cause 2” and “Cause 3”: tick several rows and pick the group below the list. Alerts of one cause give themselves away by a common start time and a common subject: a node’s address, a namespace, a HelmRelease name. The “Platform nodes” table ties addresses and node-exporter pods to nodes.',
       ),
-      bi('Когда группы собраны, назовите для каждой, где лежит причина: узел, HelmRelease или пространство имён.', 'Once the groups are built, name for each where its cause lies: a node, a HelmRelease or a namespace.'),
+      bi('Когда группы собраны, назовите для каждой, где лежит причина: узел, HelmRelease или пространство имён.', 'Once the groups are complete, name where each group’s cause lies: a node, a HelmRelease or a namespace.'),
     ],
     goals: [
       goal({
@@ -258,15 +258,15 @@ export const STORM_PARTS: WorkshopPart<StormFacts>[] = [
       }),
       goal({
         id: 'where',
-        text: bi('Для каждой причины названо, где она лежит', 'For each cause, the place where it lies is named'),
-        hint: bi('Адрес `10.0.0.13` из `OVNMemberNotConnected` найдите в таблице узлов. В цепочке HelmRelease корень тот, чьё сообщение — собственная ошибка, а не ожидание зависимости. Родительское пространство имён ждёт удаления дочернего пространства имён.', 'Find the address `10.0.0.13` from `OVNMemberNotConnected` in the nodes table. In the HelmRelease chain the root is the one whose message is its own error, not a wait for a dependency. The parent namespace waits for its child.'),
+        text: bi('Для каждой причины названо, где она лежит', 'Each cause has its place named'),
+        hint: bi('Адрес `10.0.0.13` из `OVNMemberNotConnected` найдите в таблице узлов. В цепочке HelmRelease корень тот, чьё сообщение — собственная ошибка, а не ожидание зависимости. Родительское пространство имён ждёт удаления дочернего пространства имён.', 'Find the address `10.0.0.13` from `OVNMemberNotConnected` in the nodes table. In the HelmRelease chain the root is the one whose message is its own error, not a wait for a dependency. The parent namespace waits for its child namespace to be deleted.'),
         check: (f) => placesRight(f.s),
         why: (f) => {
           if (!groupsRight(f.s)) return undefined;
           for (const c of CAUSES) {
             const g = groupOf(f.s, c)!;
             const p = f.s.place[String(g)];
-            if (p && p !== CAUSE_PLACE[c]) return bi(`Для причины ${g} выбрано «${placeLabel(p)}», но оповещения этой группы указывают на другое место.`, `For cause ${g} you chose «${placeLabel(p)}», but the alerts of this group point to another place.`);
+            if (p && p !== CAUSE_PLACE[c]) return bi(`Для причины ${g} выбрано «${placeLabel(p)}», но оповещения этой группы указывают на другое место.`, `For cause ${g} you chose “${placeLabel(p)}”, but the alerts of this group point to another place.`);
           }
           return undefined;
         },
@@ -280,14 +280,14 @@ export const STORM_PARTS: WorkshopPart<StormFacts>[] = [
     body: [
       bi(
         'У каждого оповещения одно из трёх действий. «Починить самому» — для причины на уровне платформы: пакета, HelmRelease, объекта в пространстве имён. «Передать администратору платформы» — для причины ниже платформы, в узле или его сети. «Закрыть как следствие» — для оповещения, которое пропадёт само, когда устранят причину.',
-        'Every alert gets one of three actions. «Fix it yourself» is for a cause at the platform level: a package, a HelmRelease, an object in a namespace. «Hand to the platform administrator» is for a cause below the platform, in a node or its network. «Close as a consequence» is for an alert that goes away by itself once the cause is removed.',
+        'Every alert gets one of three actions. “Fix it yourself” is for a cause at the platform level: a package, a HelmRelease, an object in a namespace. “Hand to the platform administrator” is for a cause below the platform, in a node or its network. “Close as a consequence” is for an alert that goes away by itself once the cause is fixed.',
       ),
     ],
     goals: [
       goal({
         id: 'actions',
         text: bi('Каждому оповещению назначено верное действие', 'Every alert has the right action'),
-        hint: bi('В каждой причине одно-два оповещения называют саму причину и получают «Починить самому» или «Передать администратору платформы», а остальные закрываются как следствия. Выберите несколько строк и задайте действие сразу всем.', 'In each cause one or two alerts name the cause itself and get «Fix it yourself» or «Hand to the platform administrator», and the rest are closed as consequences. Tick several rows and set the action for all of them at once.'),
+        hint: bi('В каждой причине одно-два оповещения называют саму причину и получают «Починить самому» или «Передать администратору платформы», а остальные закрываются как следствия. Выберите несколько строк и задайте действие сразу всем.', 'In each cause one or two alerts name the cause itself and get “Fix it yourself” or “Hand to the platform administrator”, and the rest are closed as consequences. Tick several rows and set the action for all of them at once.'),
         check: (f) => actionsRight(f.s),
         why: (f) => actionsWhy(f.s),
       }),
@@ -307,7 +307,7 @@ export const STORM_PARTS: WorkshopPart<StormFacts>[] = [
       goal({
         id: 'journal',
         text: bi('В журнале дежурства записаны три причины и передача узла администратору платформы', 'The shift log names the three causes and the hand-over of the node to the platform administrator'),
-        hint: bi('Назовите узел, HelmRelease и пространства имён, которые вы указали как места причин, и скажите, что передали администратору платформы и что чините сами.', 'Name the node, the HelmRelease and the namespaces you gave as the places of the causes, and say what you handed to the platform administrator and what you fix yourself.'),
+        hint: bi('Назовите узел, HelmRelease и пространства имён, которые вы указали как места причин, и скажите, что передали администратору платформы и что чините сами.', 'Name the node, the HelmRelease and the namespaces you named as the places of the causes, and say what you handed to the platform administrator and what you fix yourself.'),
         check: (f) => journalMissing(f.s.journal).length === 0,
         why: (f) => {
           const m = journalMissing(f.s.journal);
@@ -344,10 +344,10 @@ const U = {
   groups: bi('Причины', 'Causes'),
   where: bi('Где причина', 'Where the cause lies'),
   shift: bi('Ход смены', 'The shift so far'),
-  shiftNote: bi('Действия меняют поток оповещений не сразу: причина уходит, когда её устранили, а следствия гаснут, когда их условия перестают выполняться. Закрытое следствие, причина которого осталась, приходит снова. Ход смены сохраняется, а кнопка «Вернуться к 03:20» начинает смену заново.', 'Actions change the alert stream with a delay: a cause goes once it is removed, and its consequences go out once their conditions stop holding. A closed consequence whose cause is still there comes again. The shift is saved, and «Back to 03:20» starts it over.'),
+  shiftNote: bi('Действия меняют поток оповещений не сразу: причина уходит, когда её устранили, а следствия гаснут, когда их условия перестают выполняться. Закрытое следствие, причина которого осталась, приходит снова. Ход смены сохраняется, а кнопка «Вернуться к 03:20» начинает смену заново.', 'Actions change the alert stream with a delay: a cause clears once it is fixed, and its consequences resolve once their conditions stop being true. A closed consequence whose cause is still there fires again. The shift is saved, and “Back to 03:20” starts it over.'),
   wait: bi('Подождать 5 минут', 'Wait 5 minutes'),
   restart: bi('Вернуться к 03:20', 'Back to 03:20'),
-  quiet: bi('Пока ничего не изменилось: назначьте действия корням причин и подождите.', 'Nothing has changed yet: give the roots of the causes their actions and wait.'),
+  quiet: bi('Пока ничего не изменилось: назначьте действия корням причин и подождите.', 'Nothing has changed yet: give the root alerts their actions and wait.'),
   st: { firing: bi('горит', 'firing'), closed: bi('закрыто', 'closed'), reopened: bi('пришло снова', 'came again'), resolved: bi('погасло', 'resolved') },
   newFiring: bi('новых горит', 'new firing'),
   sample: bi('Образец записи для сравнения', 'A sample entry to compare with'),
@@ -411,7 +411,7 @@ export function stormStage(onComplete: () => void, ids: string[]): Stage<StormFa
     const live = STORM.filter((a) => ['firing', 'reopened'].includes(alertStatus(s, a).st)).length;
     root.append(h('div.csim-top', {}, h('b', {}, `${t(U.clock)} · ${clockAt(s.minute ?? 0)} UTC`), h('span.small', {}, `${t(U.firing)}: ${bgAll + live} · ${t(U.bgShort)}: ${bgCount} · ${t(U.newFiring)}: ${live} / ${STORM.length}`)), status);
     if (s.actedUngrouped >= 4 && Object.keys(s.group).length === 0)
-      root.append(h('p.csim-tip', { role: 'note' }, h('b', {}, `${t(U.tip)}. `), t(bi('Двадцать одно из этих тридцати оповещений — следствия одного узла. Разберите сначала, сколько за ними причин, а потом назначайте действия.', 'Twenty-one of these thirty alerts are consequences of one node. Work out first how many causes stand behind them, and only then give actions.'))));
+      root.append(h('p.csim-tip', { role: 'note' }, h('b', {}, `${t(U.tip)}. `), t(bi('Двадцать одно из этих тридцати оповещений — следствия одного узла. Разберите сначала, сколько за ними причин, а потом назначайте действия.', 'Twenty-one of these thirty alerts are consequences of one node’s failure. First work out how many causes lie behind them, and only then assign actions.'))));
 
     // Nodes.
     root.append(h('details.csim-box', { open: true }, h('summary', {}, t(U.nodes)),
