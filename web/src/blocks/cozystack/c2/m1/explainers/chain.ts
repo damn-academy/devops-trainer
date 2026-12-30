@@ -1,5 +1,5 @@
 // cozy.x.c2-package-chain — «Цепочка пакетов». The HelmReleases that the
-// package operator creates on a fresh install stand as dominoes tied by the
+// Cozystack operator creates on a fresh install stand as dominoes tied by the
 // threads of their spec.dependsOn: a HelmRelease is installed only when every
 // entry of its dependsOn is ready, and until then Flux keeps it Ready=False
 // with «dependency '<namespace>/<name>' is not ready», naming the first entry
@@ -22,7 +22,7 @@
 // Keycloak's variant depends on cozystack.networking and cozystack.postgres-operator
 // (packages/core/platform/sources/keycloak.yaml:14–16), and the postgres-operator
 // variant on networking, prometheus-operator-crds and cert-manager
-// (sources/postgres-operator.yaml:14–17); the package operator lists the
+// (sources/postgres-operator.yaml:14–17); the Cozystack operator lists the
 // components of those packages in the dependsOn of the keycloak HelmRelease
 // (package_reconciler.go:599–652), so Keycloak installs after the CloudNativePG
 // operator (v03-04 recheck, m1-2/3). cilium-networkpolicy and
@@ -54,7 +54,7 @@ export const NODES: Spec[] = [
   { id: 'adcrd', ns: 'cozy-system', name: 'application-definition-crd', deps: ['cilium', 'kubeovn', 'certmgr', 'keycloak', 'kcop'] },
   { id: 'controller', ns: 'cozy-system', name: 'cozystack-controller', deps: ['adcrd', 'cilium', 'kubeovn', 'certmgr', 'keycloak', 'kcop'] },
   // A kind's package depends on cozystack.cozystack-engine (packages/core/platform/sources/postgres-application.yaml:14–18),
-  // and the package operator lists every installed component of a dependency package in dependsOn
+  // and the Cozystack operator lists every installed component of a dependency package in dependsOn
   // (internal/operator/package_reconciler.go:599–652): a `*-rd` waits for the whole engine, the console included
   // (review round 29.12.2026, m1-2/1). In snapshot 2 it names application-definition-crd, the first entry not ready.
   { id: 'rd', ns: 'cozy-system', name: 'postgres-rd', deps: ['cilium', 'adcrd', 'controller', 'api', 'dashboard'], label: bi('и ещё 28 HelmRelease *-rd', 'and 28 more *-rd HelmReleases') },
@@ -131,8 +131,8 @@ export function chainRun(p: Params, broken: Set<string>): Frame<ChainState>[] {
   refresh();
   if (oidc) pvc = 'none';
   push('created', oidc
-    ? cap('Оператор платформы применил пакет платформы, и оператор пакетов создал по каждому компоненту HelmRelease с полем `dependsOn`. Пока ни один не готов, и каждая костяшка ждёт первую неготовую запись своего списка.', 'The platform operator applied the platform package, and the package operator created a HelmRelease with a `dependsOn` field for each component. None is ready yet, and every domino waits for the first entry of its list that is not ready.')
-    : cap('Вход через Keycloak выключен, и движок стоит в варианте `default`. Оператор пакетов создал HelmRelease без Keycloak, и в списках `dependsOn` движка остались только сеть и cert-manager.', 'Sign-in through Keycloak is off, and the engine runs the `default` variant. The package operator created the HelmReleases without Keycloak, and the engine’s `dependsOn` lists hold only the network and cert-manager.'), 'gateway');
+    ? cap('Оператор платформы применил пакет платформы, и оператор Cozystack создал по каждому компоненту HelmRelease с полем `dependsOn`. Пока ни один не готов, и каждая костяшка ждёт первую неготовую запись своего списка.', 'The platform operator applied the platform package, and the Cozystack operator created a HelmRelease with a `dependsOn` field for each component. None is ready yet, and every domino waits for the first entry of its list that is not ready.')
+    : cap('Вход через Keycloak выключен, и движок стоит в варианте `default`. Оператор Cozystack создал HelmRelease без Keycloak, и в списках `dependsOn` движка остались только сеть и cert-manager.', 'Sign-in through Keycloak is off, and the engine runs the `default` variant. The Cozystack operator created the HelmReleases without Keycloak, and the engine’s `dependsOn` lists hold only the network and cert-manager.'), 'gateway');
 
   const failAt = (id: string) => {
     nodes[id] = { st: 'fail', msg: FAIL[id] };
@@ -170,7 +170,7 @@ export function chainRun(p: Params, broken: Set<string>): Frame<ChainState>[] {
         : cap(`HelmRelease \`gateway-api-crds\` ждут все ${dominoesRu(waiting)} схемы, потому что его ждёт Cilium, а остальные ждут Cilium. Корнем цепочки остаётся единственная костяшка с собственной ошибкой.`, `All ${waiting} dominoes of the diagram wait for \`gateway-api-crds\`, because Cilium waits for it and the rest wait for Cilium. The root is the only domino with an error of its own.`),
       root, { tool: tool(snap(), oidc, root), note: root === 'keycloak'
         ? cap('Класса хранения по умолчанию нет, поэтому том базы Keycloak не создаётся, Keycloak не готов, а за ним ждут движок и все виды каталога. Узнают это по HelmRelease, у которого сообщение о своей ошибке, и по событию FailedBinding его тома.', 'No default storage class: the Keycloak database volume is not created, Keycloak is not ready, and the engine and every catalog kind wait behind it. You recognize it by the HelmRelease whose message is about its own error, and by the FailedBinding event of its volume.')
-        : cap('Источник чарта `gateway-api-crds` не создан, поэтому HelmRelease не может получить чарт, и за ним ждёт вся платформа. На свежей установке это состояние длится секунды, пока оператор пакетов создаёт источники.', 'The chart source of `gateway-api-crds` has not been created: the HelmRelease cannot get its chart, and the whole platform waits behind it. On a fresh install this state lasts seconds while the package operator creates the sources.') });
+        : cap('Источник чарта `gateway-api-crds` не создан, поэтому HelmRelease не может получить чарт, и за ним ждёт вся платформа. На свежей установке это состояние длится секунды, пока оператор Cozystack создаёт источники.', 'The chart source of `gateway-api-crds` has not been created: the HelmRelease cannot get its chart, and the whole platform waits behind it. On a fresh install this state lasts seconds while the Cozystack operator creates the sources.') });
       if (!fixed) return out;
       // The fix: the root installs, and the chain stands up wave by wave.
       {
@@ -266,7 +266,7 @@ function draw(g: SVGGElement, f: Frame<ChainState>, v: { p: Params }) {
 const card = (id: string, what: Bi, extra?: Bi) => ({
   title: byId[id].name,
   what,
-  who: extra ?? bi(`HelmRelease создал оператор пакетов из пакета платформы, а ставит его контроллер Helm из Flux. Полный список dependsOn виден в его поле \`spec.dependsOn\`.`, 'The package operator created the HelmRelease from a platform package, and Flux’s Helm controller installs it. The full dependsOn list is in its `spec.dependsOn` field.'),
+  who: extra ?? bi(`HelmRelease создал оператор Cozystack из пакета платформы, а ставит его контроллер Helm из Flux. Полный список dependsOn виден в его поле \`spec.dependsOn\`.`, 'The Cozystack operator created the HelmRelease from a platform package, and Flux’s Helm controller installs it. The full dependsOn list is in its `spec.dependsOn` field.'),
   see: `kubectl get hr -n ${byId[id].ns} ${byId[id].name} -o jsonpath='{.spec.dependsOn}'`,
 });
 
