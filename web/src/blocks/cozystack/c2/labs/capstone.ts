@@ -115,9 +115,10 @@ export const NOTE_POINTS: { label: Bi; test: (v: string) => boolean }[] = [
     test: (v) => near(v, /warehouse/i, /\b4\b/) && near(v, /routing/i, /\b2\b/) },
   { label: bi('кто какой доступ получил', 'who got which access'),
     test: (v) => PEOPLE.every((p) => near(v, new RegExp(`\\b${p.user}\\b`, 'i'), LEVEL)) && near(v, /\bkemal\b/i, /routing/i) },
-  // The plan's cron is read in UTC: 23:00 UTC is 02:00 at UTC+3, so 02:00 counts only next to its zone.
+  // The plan's cron is read in UTC: 23:00 UTC is 02:00 at UTC+3, so 02:00 counts only next to its zone,
+  // or as the CRON_TZ= form the plan controller takes (robfig/cron v3, backup-policy.ts daily).
   { label: bi('когда и в каком классе копируется база', 'when and in which class the database is backed up'),
-    test: (v) => near(v, /ledger|cozy-default/i, /cozy-default/i) && near(v, /ledger|cozy-default|копи|backup/i, /23:00\s*(UTC|по UTC)|0 23 \* \* \*|02:00\s*(по\s*)?(UTC\s*\+\s*3|UTC\+3)/i) },
+    test: (v) => near(v, /ledger|cozy-default/i, /cozy-default/i) && near(v, /ledger|cozy-default|копи|backup/i, /23:00\s*(UTC|по UTC)|0 23 \* \* \*|02:00\s*(по\s*)?(UTC\s*\+\s*3|UTC\+3)|(CRON_TZ|TZ)=\S+\s+0 2 \* \* \*/i) },
   { label: bi('на какой версии теперь кластер', 'which version the cluster runs now'), test: (v) => near(v, /routes/i, /1\.35/) },
   { label: bi('что стало с освобождённым узлом', 'what became of the node that was freed'),
     test: (v) => near(v, /srv2/i, /возвращ|снова|в работ|uncordon|back in service|returned|schedulable|принимает/i) },

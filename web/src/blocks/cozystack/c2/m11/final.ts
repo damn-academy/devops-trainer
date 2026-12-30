@@ -60,7 +60,7 @@ export const M11_FINAL_QUIZ: QuizItem[] = [
     kind: 'match',
     prompt: bi('Сопоставьте обращение с тем, кто его закрывает.', 'Match each ticket with who closes it.'),
     pairs: [
-      { id: 'ovn', left: bi('оповещение `OVNMemberNotConnected`', 'the `OVNMemberNotConnected` alert'), right: bi('администратор серверов по эскалации', 'the server administrator, by escalation') },
+      { id: 'ovn', left: bi('оповещение `OVNMemberNotConnected`', 'the `OVNMemberNotConnected` alert'), right: bi('администратор платформы по эскалации', 'the platform administrator, by escalation') },
       { id: 'console', left: bi('пользователь клиента не открывает консоль машины', 'a customer’s user cannot open a machine’s console'), right: bi('оператор платформы, группой `use`', 'the platform operator, with the `use` group') },
       { id: 'tenant', left: bi('пользователь клиента не может создать тенант', 'a customer’s user cannot create a tenant'), right: bi('оператор платформы с согласия клиента', 'the platform operator with the customer’s consent') },
       // A claim with the class `replicated` that LINSTOR cannot provision is a failure below the platform; a claim without a class waits for a default class, which the operator sets himself (golden 06).
