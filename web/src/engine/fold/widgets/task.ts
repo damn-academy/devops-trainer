@@ -5,35 +5,43 @@
 // stage animates the fold. With `free: true` there is no goal: the first
 // lesson's live sheet, where «Развернуть» shows the creases left behind.
 //
-// Props: { id?, mode?: 'lesson' | 'exam', prompt?: Bi, paper?: Partial<PaperDef>,
-//   start?: 'square' | { model, step } | { ops, sheet? }, goal?: { model, step } | { ops },
-//   hints?: Bi[], allow?: { mirror?, turnOver?, rotate? }, free?: boolean }
-// `step` counts steps done: { model, step: 3 } is the paper after the model's third step.
+// Props: { id?, mode?: 'lesson' | 'exam' | 'cut-draw', prompt?: Bi, paper?: Partial<PaperDef>,
+//   start?: 'square' | { model, step } | { ops, sheet? }, goal?: { model, step } | { ops } | { creases },
+//   accept?: 'any-diagonal', hints?: Bi[], allow?: { mirror?, turnOver?, rotate? }, free?: boolean }
+// `step` counts steps done: { model, step: 3 } is the paper after the model's third step, and
+// 'last' is the finished model. A crease goal names creases the paper must carry, folded or
+// opened out (see goal-creases.ts). Mode 'cut-draw' is an ungraded workshop: the learner draws
+// straight cuts through the folded stack, cuts off a part and unfolds the sheet.
 
 import { h } from '../../../core/dom';
 import { bi, t, type Bi } from '../../../core/i18n';
 import type { Mounted, WidgetCtx, WidgetReg } from '../../../core/types';
 import { opFrame, restFrame } from '../anim';
 import { applyOp } from '../ops/apply';
-import { mountain, turnOver, valley } from '../ops/index';
+import { cut, foldUnfold, mountain, turnOver, unfold, valley } from '../ops/index';
 import { timeline } from '../seq';
 import { initialState, paperToFolded } from '../state';
 import { pointInPolygon } from '../geom';
 import type { FlatState, LayerSel, ModelDef, Op, OpPlan, PaperDef, Vec2 } from '../types';
 import { Stage } from '../view3d/stage';
 import { extent, findModel, paintOf, stateSvg } from '../view3d/support';
+import { creasesMet, goalMarks } from './goal-creases';
 import '../fold.css';
 
-type StartSpec = 'square' | { model: string; step: number } | { ops: Op[]; sheet?: Partial<PaperDef> };
-type GoalSpec = { model: string; step: number } | { ops: Op[] };
+type StartSpec = 'square' | { model: string; step: number | 'last' } | { ops: Op[]; sheet?: Partial<PaperDef> | 'square' };
+type GoalSpec = { model: string; step: number | 'last' } | { ops: Op[] } | { creases: string[] };
+/** A resolved goal: a state to reach, or creases the paper must carry. */
+type Goal = { state: FlatState } | { creases: string[] } | null;
 
 export interface TaskProps {
   id?: string;
-  mode?: 'lesson' | 'exam';
+  mode?: 'lesson' | 'exam' | 'cut-draw';
   prompt?: Bi;
   paper?: Partial<PaperDef>;
   start?: StartSpec;
   goal?: GoalSpec;
+  /** 'any-diagonal': a crease goal on one diagonal is met by either diagonal. */
+  accept?: string;
   hints?: Bi[];
   allow?: { mirror?: boolean; turnOver?: boolean; rotate?: boolean };
   free?: boolean;
@@ -69,6 +77,17 @@ const T = {
   sheet: bi('Лист сверху: точки, на которые можно нажать, отмечены кружками', 'The sheet from above: the points you can tap are marked with circles'),
   stage: bi('Объёмный вид листа после сгиба', 'A 3D view of the sheet after the fold'),
   folds: (n: number): Bi => bi(`Сгибов: ${n}`, `Folds: ${n}`),
+  precrease: bi('Сложить и развернуть', 'Fold and unfold'),
+  cut: bi('Отрезать', 'Cut off'),
+  pickCutA: bi('Нажмите на первую точку разреза: на клине или на его краю.', 'Tap the first point of the cut: on the wedge or on its edge.'),
+  pickCutB: bi('Нажмите на вторую точку: разрез пройдёт по прямой через обе точки и рассечёт все слои.', 'Tap the second point: the cut runs straight through both points and goes through every layer.'),
+  pickKeep: bi('Нажмите на ту часть клина, которая останется.', 'Tap the part of the wedge that stays.'),
+  cutReady: bi('Нажмите «Отрезать», чтобы убрать другую часть.', 'Press «Cut off» to remove the other part.'),
+  cutOpen: bi(
+    'Лист развёрнут: так выглядит фигура, которую дают ваши разрезы. «Сложить обратно» вернёт клин, и можно резать дальше.',
+    'The sheet is unfolded: this is the shape your cuts give. «Fold back» returns the wedge, and you can keep cutting.',
+  ),
+  cuts: (n: number): Bi => bi(`Разрезов: ${n}`, `Cuts: ${n}`),
 };
 
 export function mountTask(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): Mounted {
@@ -95,26 +114,40 @@ export function mountTask(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx): M
   };
 }
 
-async function stateOf(spec: StartSpec | GoalSpec, paper: PaperDef, from: FlatState): Promise<{ state: FlatState; model?: ModelDef }> {
+async function stateOf(spec: StartSpec | { model: string; step: number | 'last' } | { ops: Op[] }, paper: PaperDef, from: FlatState): Promise<{ state: FlatState; model?: ModelDef }> {
   if (spec === 'square') return { state: initialState(paper) };
-  if ('ops' in spec) {
+  if ('ops' in spec || !('model' in spec)) {
     let s = from;
-    spec.ops.forEach((op, i) => (s = applyOp(s, op, i).state));
+    (('ops' in spec ? spec.ops : undefined) ?? []).forEach((op, i) => (s = applyOp(s, op, i).state));
     return { state: s };
   }
   const model = await findModel({ model: spec.model });
   const tl = timeline(model);
-  const k = Math.max(0, Math.min(tl.steps.length, spec.step));
+  const k = spec.step === 'last' ? tl.steps.length : Math.max(0, Math.min(tl.steps.length, Number(spec.step) || 0));
   return { state: k === 0 ? tl.start : tl.steps[k - 1].after, model };
 }
 
-async function resolveStates(p: TaskProps): Promise<{ start: FlatState; goal: FlatState | null; paper: PaperDef }> {
+/**
+ * Goal ops continue from the start state. A goal written as the whole op list
+ * from the sheet (the exam's pentagon wedge repeats the creased rays of its
+ * start) is accepted too: the start's ops at its head are skipped.
+ */
+function goalAfterStart(p: TaskProps): Exclude<NonNullable<TaskProps['goal']>, { creases: string[] }> {
+  const g = p.goal as Exclude<NonNullable<TaskProps['goal']>, { creases: string[] }>;
+  const startOps = p.start && p.start !== 'square' && 'ops' in p.start ? (p.start.ops ?? []) : [];
+  if (!('ops' in g) || !startOps.length || g.ops.length < startOps.length) return g;
+  const head = g.ops.slice(0, startOps.length);
+  return JSON.stringify(head) === JSON.stringify(startOps) ? { ...g, ops: g.ops.slice(startOps.length) } : g;
+}
+
+async function resolveStates(p: TaskProps): Promise<{ start: FlatState; goal: Goal; paper: PaperDef }> {
   const sheetSpec = p.start && p.start !== 'square' && 'ops' in p.start ? p.start.sheet : undefined;
-  let paper: PaperDef = { ...DEFAULT_PAPER, ...(sheetSpec ?? {}), ...(p.paper ?? {}) };
+  let paper: PaperDef = { ...DEFAULT_PAPER, ...(typeof sheetSpec === 'object' ? sheetSpec : {}), ...(p.paper ?? {}) };
   const sheet = initialState(paper);
   const st = await stateOf(p.start ?? 'square', paper, sheet);
   if (st.model) paper = { ...st.model.paper, ...(p.paper ?? {}) };
-  const goal = p.free || !p.goal ? null : (await stateOf(p.goal, paper, st.state)).state;
+  let goal: Goal = null;
+  if (!p.free && p.goal && p.mode !== 'cut-draw') goal = 'creases' in p.goal ? { creases: p.goal.creases } : { state: (await stateOf(goalAfterStart(p), paper, st.state)).state };
   return { start: st.state, goal, paper };
 }
 
@@ -233,6 +266,9 @@ async function equalFn(): Promise<(a: FlatState, b: FlatState, allow: TaskProps[
 
 // ── Snap points ───────────────────────────────────────────────────────────
 
+/** A coordinate for a label, without a minus sign on a rounded zero. */
+const coord = (x: number): string => (Math.abs(x) < 0.005 ? 0 : x).toFixed(2);
+
 /** Points the learner can tap: vertices of the folded state and middles of its outline and folded edges. */
 export function snapPoints(s: FlatState): Vec2[] {
   const out: Vec2[] = [];
@@ -247,8 +283,9 @@ export function snapPoints(s: FlatState): Vec2[] {
   return out;
 }
 
-function buildTask(root: HTMLElement, p: TaskProps, ctx: WidgetCtx, start: FlatState, goal: FlatState | null, paper: PaperDef): { dispose(): void; describe(): string } {
+function buildTask(root: HTMLElement, p: TaskProps, ctx: WidgetCtx, start: FlatState, goal: Goal, paper: PaperDef): { dispose(): void; describe(): string } {
   const exam = p.mode === 'exam' || !!ctx.exam;
+  const cutDraw = p.mode === 'cut-draw';
   const paint = paintOf({ paper });
   let history: FlatState[] = [start];
   let s = start;
@@ -269,24 +306,27 @@ function buildTask(root: HTMLElement, p: TaskProps, ctx: WidgetCtx, start: FlatS
   stage.show(restFrame(s));
   stage.frameOn([s]);
   const count = h('span', { class: 'muted small' });
-  const modeRow = h('div', { class: 'fold-task-controls', hidden: true });
+  const modeRow = h('div', { class: 'fold-task-controls', style: 'display: none' });
   const throughBtn = h('button', { type: 'button', class: 'btn small', onclick: () => setHow('through') }, t(T.through));
   const ontoBtn = h('button', { type: 'button', class: 'btn small', onclick: () => setHow('onto') }, t(T.onto));
   modeRow.append(throughBtn, ontoBtn);
   const foldRow = h('div', { class: 'fold-task-controls', hidden: true });
   const layerSel = h('select', { 'aria-label': t(bi('Какие слои сгибать', 'Which layers to fold')) }, h('option', { value: 'all' }, t(T.all)), h('option', { value: 'top' }, t(T.top))) as HTMLSelectElement;
   layerSel.addEventListener('change', () => (layers = layerSel.value === 'top' ? 'top' : 'all'));
-  foldRow.append(
-    h('button', { type: 'button', class: 'btn small primary', onclick: () => doFold('valley') }, t(T.valley)),
-    h('button', { type: 'button', class: 'btn small primary', onclick: () => doFold('mountain') }, t(T.mountain)),
-    layerSel,
-  );
+  if (cutDraw) foldRow.append(h('button', { type: 'button', class: 'btn small primary', onclick: () => doCut() }, t(T.cut)));
+  else
+    foldRow.append(
+      h('button', { type: 'button', class: 'btn small primary', onclick: () => doFold('valley') }, t(T.valley)),
+      h('button', { type: 'button', class: 'btn small primary', onclick: () => doFold('mountain') }, t(T.mountain)),
+      h('button', { type: 'button', class: 'btn small', onclick: () => doFold('precrease') }, t(T.precrease)),
+      layerSel,
+    );
   const unfoldBtn = h('button', { type: 'button', class: 'btn small ghost', onclick: () => toggleUnfold() }, t(T.unfold)) as HTMLButtonElement;
   unfoldBtn.setAttribute('aria-pressed', 'false');
   const general = h(
     'div',
     { class: 'fold-task-controls' },
-    p.allow?.turnOver === false ? null : h('button', { type: 'button', class: 'btn small ghost', onclick: () => apply(turnOver()) }, t(T.turn)),
+    p.allow?.turnOver === false || cutDraw ? null : h('button', { type: 'button', class: 'btn small ghost', onclick: () => apply(turnOver()) }, t(T.turn)),
     h('button', { type: 'button', class: 'btn small ghost', onclick: () => undo() }, t(T.undo)),
     h('button', { type: 'button', class: 'btn small ghost', onclick: () => reset() }, t(T.reset)),
     unfoldBtn,
@@ -304,7 +344,8 @@ function buildTask(root: HTMLElement, p: TaskProps, ctx: WidgetCtx, start: FlatS
           },
         }, t(T.hint)) as HTMLButtonElement)
       : null;
-  const goalBox = goal && !exam ? h('div', { class: 'fold-task-goal' }, h('p', { class: 'small muted' }, t(T.goal)), stateSvg(goal, paint, { size: 120 })) : null;
+  const goalPicture = !goal ? null : 'state' in goal ? stateSvg(goal.state, paint, { size: 120 }) : stateSvg(initialState(paper), paint, { size: 120, marks: goalMarks(start.sheet, goal.creases) });
+  const goalBox = goalPicture && !exam ? h('div', { class: 'fold-task-goal' }, h('p', { class: 'small muted' }, t(T.goal)), goalPicture) : null;
   root.append(
     ...[
       p.prompt ? h('p', { class: 'fold-task-prompt' }, t(p.prompt)) : null,
@@ -335,26 +376,43 @@ function buildTask(root: HTMLElement, p: TaskProps, ctx: WidgetCtx, start: FlatS
   }
 
   function prompt(): void {
-    if (unfolded) msg.textContent = t(T.creases);
-    else if (!a) msg.textContent = t(T.pickA);
-    else if (!b) msg.textContent = t(T.pickB);
-    else if (!movingAt) msg.textContent = `${t(T.pickMode)} ${t(T.pickSide)}`;
-    else msg.textContent = t(T.ready);
+    if (unfolded) msg.textContent = t(cutDraw ? T.cutOpen : T.creases);
+    else if (!a) msg.textContent = t(cutDraw ? T.pickCutA : T.pickA);
+    else if (!b) msg.textContent = t(cutDraw ? T.pickCutB : T.pickB);
+    else if (!movingAt) msg.textContent = cutDraw ? t(T.pickKeep) : `${t(T.pickMode)} ${t(T.pickSide)}`;
+    else msg.textContent = t(cutDraw ? T.cutReady : T.ready);
     msg.className = 'fold-task-msg';
-    modeRow.hidden = !(a && b) || unfolded;
+    // The controls row is a flex box, which overrides the hidden attribute, so the row is hidden by style.
+    modeRow.style.display = cutDraw || !(a && b) || unfolded ? 'none' : '';
     foldRow.hidden = !movingAt || unfolded;
-    count.textContent = t(T.folds(history.length - 1));
+    count.textContent = t(cutDraw ? T.cuts(history.length - 1) : T.folds(history.length - 1));
   }
 
+  /** The sheet as shown: in the cut workshop, «Развернуть» opens the cut paper out. */
+  let openCache: { from: FlatState; open: FlatState } | null = null;
+  function openState(): FlatState {
+    if (openCache?.from !== s) {
+      let open = s;
+      try {
+        open = applyOp(s, unfold({ all: true }), history.length - 1).state;
+      } catch {
+        /* a state that cannot be opened is shown folded */
+      }
+      openCache = { from: s, open };
+    }
+    return openCache.open;
+  }
+  const shown = (): FlatState => (cutDraw && unfolded ? openState() : s);
+
   function draw(): void {
-    const svg = stateSvg(s, paint, { pad: 0.08 });
+    const svg = stateSvg(shown(), paint, { pad: 0.08 });
     svg.setAttribute('role', 'group');
     svg.setAttribute('aria-label', t(T.sheet));
     const g = svg.firstChild as SVGGElement;
-    const [lo, hi] = extent(s);
+    const [lo, hi] = extent(shown());
     const size = Math.max(hi[0] - lo[0], hi[1] - lo[1]);
     const NS = 'http://www.w3.org/2000/svg';
-    const L = line();
+    const L = unfolded ? null : line();
     if (L) {
       const d: Vec2 = [L[1][0] - L[0][0], L[1][1] - L[0][1]];
       const len = Math.hypot(d[0], d[1]) || 1;
@@ -392,7 +450,7 @@ function buildTask(root: HTMLElement, p: TaskProps, ctx: WidgetCtx, start: FlatS
         c.setAttribute('class', 'fold-snap');
         c.setAttribute('tabindex', '0');
         c.setAttribute('role', 'button');
-        c.setAttribute('aria-label', `${q[0].toFixed(2)}, ${q[1].toFixed(2)}`);
+        c.setAttribute('aria-label', `${coord(q[0])}, ${coord(q[1])}`);
         const pick = (e: Event) => {
           e.stopPropagation();
           pickPoint(q);
@@ -414,14 +472,17 @@ function buildTask(root: HTMLElement, p: TaskProps, ctx: WidgetCtx, start: FlatS
         g.append(hit, c);
       }
     svg.addEventListener('click', (e) => {
-      if (!a || !b || unfolded) return;
+      if (unfolded) return;
+      // In the cut workshop any point of the sheet can start or end a cut.
+      if ((!a || !b) && !cutDraw) return;
       const pt = svg.createSVGPoint();
       pt.x = e.clientX;
       pt.y = e.clientY;
       const m = svg.getScreenCTM();
       if (!m) return;
       const q = pt.matrixTransform(m.inverse());
-      pickSide([q.x, -q.y]);
+      if (!a || !b) pickPoint([q.x, -q.y]);
+      else pickSide([q.x, -q.y]);
     });
     sheetHost.replaceChildren(svg);
     prompt();
@@ -472,11 +533,17 @@ function buildTask(root: HTMLElement, p: TaskProps, ctx: WidgetCtx, start: FlatS
     draw();
   }
 
-  function doFold(kind: 'valley' | 'mountain'): void {
+  function doFold(kind: 'valley' | 'mountain' | 'precrease'): void {
     const L = line();
     if (!L || !movingAt) return;
     const args = { line: { k: 'now' as const, a: L[0], b: L[1] }, moving: { k: 'now' as const, x: movingAt[0], y: movingAt[1] }, layers };
-    apply(kind === 'valley' ? valley(args) : mountain(args));
+    apply(kind === 'valley' ? valley(args) : kind === 'mountain' ? mountain(args) : foldUnfold({ ...args, as: 'valley' }));
+  }
+
+  function doCut(): void {
+    const L = line();
+    if (!L || !movingAt) return;
+    apply(cut({ line: { k: 'now', a: L[0], b: L[1] }, keep: { k: 'now', x: movingAt[0], y: movingAt[1] } }));
   }
 
   function apply(op: Op): void {
@@ -538,7 +605,11 @@ function buildTask(root: HTMLElement, p: TaskProps, ctx: WidgetCtx, start: FlatS
     unfolded = !unfolded;
     unfoldBtn.textContent = t(unfolded ? T.refold : T.unfold);
     unfoldBtn.setAttribute('aria-pressed', String(unfolded));
-    if (unfolded) stage.showCreases(s, history.length - 2);
+    if (cutDraw) {
+      const v = shown();
+      stage.show(restFrame(v));
+      stage.frameOn([v]);
+    } else if (unfolded) stage.showCreases(s, history.length - 2);
     else stage.show(restFrame(s));
     draw();
   }
@@ -546,7 +617,7 @@ function buildTask(root: HTMLElement, p: TaskProps, ctx: WidgetCtx, start: FlatS
   async function judge(): Promise<void> {
     if (!goal) return;
     const eq = await check;
-    const now = history.length > 1 && eq(s, goal, p.allow);
+    const now = history.length > 1 && ('creases' in goal ? creasesMet(s, goal.creases, { accept: p.accept, flip: p.allow?.turnOver !== false }) : eq(s, goal.state, p.allow));
     if (now) {
       msg.textContent = t(T.solved);
       msg.className = 'fold-task-msg ok';
