@@ -37,7 +37,7 @@ export const M09_EXAM: Exam = {
       options(
         [bi('Слоновью кожу 110 г/м² и сложить мокрой.', '110 gsm elephant hide, folded wet.'), bi('Плотная проклеенная бумага выдерживает воду и после высыхания держит изгиб лба.', 'A heavy sized paper takes water and holds the curve of the forehead once dry.')],
         [bi('Ками 60 г/м², сложить сухой.', '60 gsm kami, folded dry.'), bi('Сухая ками не держит плавный изгиб, и лоб распрямится.', 'Dry kami does not hold a smooth curve, and the forehead will straighten.')],
-        [bi('Фольгу 50 г/м² и сложить мокрой.', '50 gsm foil, folded wet.'), bi('Фольга не впитывает воду, так что мокрое складывание к ней не применяют.', 'Foil does not absorb water, so wet folding does not apply to it.')],
+        [bi('Фольгу 50 г/м² и сложить мокрой, чтобы лоб лучше держал изгиб.', '50 gsm foil, folded wet so that the forehead holds its curve.'), bi('Фольга не впитывает воду, так что мокрое складывание к ней не применяют.', 'Foil does not absorb water, so wet folding does not apply to it.')],
       ),
       ['origami.wet-folding', 'origami.paper-weight-gsm'],
     ), true),
@@ -67,7 +67,7 @@ export const M09_EXAM: Exam = {
       options(
         [bi('Плавно выгнуть щёки вперёд пальцами, не делая новых складок.', 'Curve the cheeks forward smoothly with your fingers, without making new folds.'), bi('Дуга без пунктира на схеме — это лепка: поверхность выгибают, а линий сгиба не добавляют.', 'An arc without a dashed line in a diagram is shaping: the surface is curved, and no fold lines are added.')],
         [bi('Сложить каждую щёку долиной по стрелке.', 'Valley-fold each cheek along the arrow.'), bi('Складку рисуют пунктиром. Здесь пунктира нет, значит, складывать не нужно.', 'A fold is drawn dashed. There is no dashed line here, so nothing is folded.')],
-        [bi('Перевернуть маску и повторить шаги на обороте.', 'Turn the mask over and repeat the steps on the back.'), bi('Переворот рисуют петлёй со стрелкой, а дуга поперёк поверхности просит изгиб.', 'Turning over is drawn as a looped arrow, while an arc across a surface asks for a curve.')],
+        [bi('Перевернуть маску и повторить на обороте все шаги, сделанные спереди.', 'Turn the mask over and repeat on the back every step that was made on the front.'), bi('Переворот рисуют петлёй со стрелкой, а дуга поперёк поверхности просит изгиб.', 'Turning over is drawn as a looped arrow, while an arc across a surface asks for a curve.')],
       ),
       ['origami.shaping'],
     )),

@@ -34,7 +34,7 @@ export const yoshimuraLesson: Lesson = {
     'A thin can compressed along its axis crumples into regular rhombi. The Japanese engineer Yoshimaru Yoshimura described this pattern, and it can be folded from paper. The lesson shows why the cylinder passes into rhombi with a jump: the pattern does not fold rigidly, and on the way the faces would have to stretch.',
   ),
   introduces: ['origami.yoshimura-pattern'],
-  uses: ['origami.rigid-origami'],
+  uses: ['origami.rigid-origami', 'origami.crease-pattern'],
   tier: 'core',
   minutes: 20,
   sources: src([S.yoshimuraNaca, S.yoshimuraWiki, S.gfa], [S.yoshimuraNaca, S.yoshimuraWiki]),
@@ -63,8 +63,8 @@ export const yoshimuraLesson: Lesson = {
         'The model shows a paper cylinder with the Yoshimura pattern. Start with the smooth cylinder and compress it with the slider, watching the colour of the faces: blue means a face is compressed, red that it is stretched, white that its size has not changed. Notice that at the start and at the end of the path all faces are white, while in the middle they take colour: this shows that there is no rigid path between the two states.',
       ),
       bi(
-        'Ползунок «Сжатие» ведёт цилиндр от гладкого состояния к полностью сложенному. Ползунок «Граней по кругу» меняет число ромбов в кольце. Переключатель «Показать узор» разворачивает цилиндр в плоский узор складок с горами и долинами; перетаскивание вращает модель.',
-        'The “Compression” slider takes the cylinder from the smooth state to the fully folded one. The “Faces round” slider changes the number of rhombi in a ring. The “Show the pattern” switch unrolls the cylinder into the flat crease pattern with mountains and valleys; dragging rotates the model.',
+        'Ползунок «Сжатие» ведёт цилиндр от гладкого состояния к полностью сложенному. Ползунок «Граней по кругу» меняет число ромбов в кольце. Переключатель «Показать узор» разворачивает цилиндр в плоский [[origami.crease-pattern|узор складок]] с горами и долинами; перетаскивание вращает модель.',
+        'The “Compression” slider takes the cylinder from the smooth state to the fully folded one. The “Faces round” slider changes the number of rhombi in a ring. The “Show the pattern” switch unrolls the cylinder into the flat [[origami.crease-pattern|crease pattern]] with mountains and valleys; dragging rotates the model.',
       ),
     ),
     text(

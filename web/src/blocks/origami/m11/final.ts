@@ -51,7 +51,7 @@ export const FINAL_QUIZ: QuizItem[] = [
         bi('Складка волнистая и в объёме тоже кривая, поэтому прямая линейка ляжет на неё только в одной точке.', 'The crease is wavy and curved in 3D too, so a straight ruler touches it at a single point.'),
       ],
       [
-        bi('В любом направлении, если бумага плотная.', 'In any direction, if the paper is heavy.'),
+        bi('В любом направлении, если бумага достаточно плотная и не мнётся.', 'In any direction, as long as the paper is heavy enough not to crumple.'),
         bi('Плотность не делает изогнутую бумагу плоской: поперёк линейчатых линий стенка изогнута у любой бумаги.', 'Weight does not make bent paper flat: across the rulings the wall is curved whatever the paper.'),
       ],
     ),

@@ -39,6 +39,8 @@ export const M11_CONCEPTS: Concept[] = [
       'A ruling is a straight segment on bent paper along which the sheet stays straight. A bent sheet without creases is made entirely of such segments: it does not bend along them, only across them.',
     ),
     introducedIn: 'origami.curved',
+    // The English term «ruling» is an ordinary word in business lessons earlier in the route.
+    scan: false,
     forms: {
       ru: ['линейчатой линии', 'линейчатую линию', 'линейчатой линией', 'линейчатые линии', 'линейчатых линий', 'линейчатыми линиями', 'линейчатым линиям'],
       en: ['rulings', 'rule line', 'rule lines', 'rule segment', 'rule segments'],

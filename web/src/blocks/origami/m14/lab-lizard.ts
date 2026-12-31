@@ -16,15 +16,15 @@ export const labLizard: Lesson = {
     'You design a lizard base with a head, four legs and a tail: draw the tree, pack the circles and the river of the body, build the molecules, then fold the course’s lizard from real paper.',
   ),
   introduces: [],
-  uses: ['origami.tree', 'origami.circle-packing', 'origami.river', 'origami.scale-of-base', 'origami.active-path', 'origami.molecule', 'origami.uniaxial-base'],
+  uses: ['origami.tree', 'origami.circle-packing', 'origami.river', 'origami.scale-of-base', 'origami.active-path', 'origami.molecule', 'origami.uniaxial-base', 'origami.crease-pattern'],
   tier: 'core',
   minutes: 60,
   sources: src([S.ods, S.algorithm]),
   sections: [
     text(
       'intro',
-      'Эта практика проходит путь проектировщика целиком. Сначала вы получите ящерицу на бумаге в виде дерева и упаковки, затем узор складок из молекул, а в конце сложите из квадрата модель, которую курс спроектировал тем же методом, и сравните её базу со своей. Для складывания возьмите тонкую бумагу, лучше всего кальку или тонкую упаковочную, квадрат со стороной от 25\u00a0см: в базе с шестью клапанами много слоёв, и на толстой бумаге они не лягут.',
-      'This practice walks the designer’s whole path. First you get the lizard on paper as a tree and a packing, then a crease pattern of molecules, and at the end you fold from a square a model the course designed with the same method and compare its base with yours. For folding take thin paper, ideally tracing paper or thin wrapping paper, a square with a side of 25\u00a0cm or more: a base with six flaps has many layers, and on thick paper they will not lie flat.',
+      'Эта практика проходит путь проектировщика целиком. Сначала вы получите ящерицу на бумаге в виде дерева и упаковки, затем [[origami.crease-pattern|узор складок]] из молекул, а в конце сложите из квадрата модель, которую курс спроектировал тем же методом, и сравните её базу со своей. Для складывания возьмите тонкую бумагу, лучше всего кальку или тонкую упаковочную, квадрат со стороной от 25\u00a0см: в базе с шестью клапанами много слоёв, и на толстой бумаге они не лягут.',
+      'This practice walks the designer’s whole path. First you get the lizard on paper as a tree and a packing, then a [[origami.crease-pattern|crease pattern]] of molecules, and at the end you fold from a square a model the course designed with the same method and compare its base with yours. For folding take thin paper, ideally tracing paper or thin wrapping paper, a square with a side of 25\u00a0cm or more: a base with six flaps has many layers, and on thick paper they will not lie flat.',
       'hook',
     ),
     ...design(

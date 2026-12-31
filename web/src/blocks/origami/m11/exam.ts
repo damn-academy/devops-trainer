@@ -137,7 +137,7 @@ const HYPAR_A = mcq(
   options(
     bi('Седло: два противоположных угла поднимутся, два других опустятся.', 'A saddle: two opposite corners go up, the other two go down.'),
     [
-      bi('Плоский квадрат меньшего размера, сложенный гармошкой.', 'A smaller flat square folded as an accordion.'),
+      bi('Плоский квадрат меньшего размера, сложенный гармошкой по всем четырём сторонам.', 'A smaller flat square folded as an accordion along all four sides.'),
       bi('Гармошки четырёх сторон не сходятся на диагоналях в плоском положении, поэтому лист выходит в объём.', 'The accordions of the four sides do not meet on the diagonals in a flat position, so the sheet rises into 3D.'),
     ],
     [
@@ -219,7 +219,7 @@ const BEYOND = mcq(
   options(
     bi('Меньше 10\u00a0см: сложенная складка изогнута в пространстве сильнее, чем нарисованная.', 'Less than 10\u00a0cm: the folded crease is bent more sharply in space than the drawn one.'),
     [
-      bi('Те же 10\u00a0см: бумага не растягивается, значит, и складка не меняется.', 'Exactly 10\u00a0cm: paper does not stretch, so the crease does not change either.'),
+      bi('Те же 10\u00a0см: бумага не растягивается и не сжимается, значит, складка остаётся такой же, как на чертеже.', 'Exactly 10\u00a0cm: paper neither stretches nor shrinks, so the crease stays just as it was drawn.'),
       bi('Длина складки сохраняется, а кривизна нет: часть её изгиба теперь уходит из плоскости листа, и в пространстве дуга круче.', 'The length of the crease is kept, but its curvature is not: part of its bend now leaves the plane of the sheet, and in space the arc is sharper.'),
     ],
     [

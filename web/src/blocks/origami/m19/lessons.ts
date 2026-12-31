@@ -95,7 +95,7 @@ export const projectTree: Lesson = {
       ),
     },
     {
-      id: 'tree',
+      id: 'tree-idea',
       kind: 'text',
       step: 'explain',
       title: bi('Из описания в дерево', 'From the description to a tree'),

@@ -33,7 +33,7 @@ export const riversLesson: Lesson = {
     'An inner stick of the tree, a stretch of body between two branchings, becomes a river on the sheet: a band of constant width that winds around the circles of one group of flaps and separates them from another. The width of the river equals the length of that stretch of body at the scale of the base, and the packing condition on tree paths accounts for it by itself.',
   ),
   introduces: ['origami.river'],
-  uses: ['origami.tree', 'origami.circle-packing', 'origami.scale-of-base', 'origami.uniaxial-base'],
+  uses: ['origami.tree', 'origami.circle-packing', 'origami.scale-of-base', 'origami.uniaxial-base', 'origami.flap'],
   tier: 'core',
   minutes: 30,
   sources: src([S.ods, S.treemaker, S.algorithm]),
@@ -95,8 +95,8 @@ export const riversLesson: Lesson = {
     ),
     text(
       'h-why',
-      'Лучшая расстановка, которую находит «Подобрать», ставит передние ноги в два угла нижнего края, но не в соседние, а с одной стороны: одна нога в углу, другая сдвинута по краю, и так же сверху. Река туловища ложится косо, по направлению диагонали, и масштаб вырастает примерно до 0,348. Выигрыш около пяти процентов кажется скромным, но так же растёт каждый клапан и туловище, а значит, и вся модель: из того же листа выйдет зверь крупнее, с более длинными ногами и туловищем.',
-      'The best arrangement “Fit” finds puts the front legs on the bottom edge, one in a corner and the other moved along the edge, and the hind legs the same way at the top. The river of the body then runs at a slant, along the direction of the diagonal, and the scale grows to about 0.348. A gain of about five per cent looks modest, but every flap and the body grow by as much, and so does the whole model: the same sheet gives a larger animal with longer legs and body.',
+      'Лучшая расстановка, которую находит «Подобрать», ставит передние ноги в два угла нижнего края, но не в соседние, а с одной стороны: одна нога в углу, другая сдвинута по краю, и так же сверху. Река туловища ложится косо, по направлению диагонали, и масштаб вырастает примерно до 0,348. Выигрыш около пяти процентов кажется скромным, но так же растёт каждый [[origami.flap|клапан]] и туловище, а значит, и вся модель: из того же листа выйдет зверь крупнее, с более длинными ногами и туловищем.',
+      'The best arrangement “Fit” finds puts the front legs on the bottom edge, one in a corner and the other moved along the edge, and the hind legs the same way at the top. The river of the body then runs at a slant, along the direction of the diagonal, and the scale grows to about 0.348. A gain of about five per cent looks modest, but every [[origami.flap|flap]] and the body grow by as much, and so does the whole model: the same sheet gives a larger animal with longer legs and body.',
     ),
     quiz('quiz', 'origami.q.m14-river-width'),
     note(

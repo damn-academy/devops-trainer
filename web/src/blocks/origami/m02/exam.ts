@@ -94,7 +94,7 @@ export const M02_EXAM: Exam = {
       options(
         [B('На шаге сужения: один край не дошёл до средней линии.', 'In the narrowing step: one edge did not reach the middle line.'), B('Расхождение появилось сразу после этого шага, значит, ошибка в нём: край нужно положить точно на среднюю линию.', 'The difference appeared right after this step, so the mistake is in it: the edge must lie exactly on the middle line.')],
         [B('На первом шаге: квадрат был неровным.', 'In the first step: the square was uneven.'), B('Неровный квадрат испортил бы и предыдущие шаги. Ошибку ищут там, где модель впервые разошлась с рисунком.', 'An uneven square would have spoilt the earlier steps too. The mistake is sought where the model first differed from the drawing.')],
-        [B('На последнем шаге: крылья опущены неровно.', 'In the last step: the wings were lowered unevenly.'), B('Крылья ещё не опускали: ошибка видна раньше, сразу после сужения.', 'The wings have not been lowered yet: the mistake shows earlier, right after the narrowing.')],
+        [B('На последнем шаге: крылья опущены неровно, и клапан перекосился.', 'In the last step: the wings were lowered unevenly and pulled the flap askew.'), B('Крылья ещё не опускали: ошибка видна раньше, сразу после сужения.', 'The wings have not been lowered yet: the mistake shows earlier, right after the narrowing.')],
       ), ['origami.diagram-step'])),
     q('wrong-a', 15, 'wrong', mcq('origami.x.m02-wrong-a',
       B('На базе «лягушка» три длинных клапана одинаковые, а четвёртый толще и короче. Где, скорее всего, ошибка?', 'On the frog base three long flaps match, but the fourth is thicker and shorter. Where is the mistake most likely?'),

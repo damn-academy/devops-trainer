@@ -69,7 +69,7 @@ export const CIRCLES_QUIZ: QuizItem[] = [
 ];
 
 export const circles: Lesson = {
-  id: 'origami.circles',
+  id: 'origami.concentric-circles',
   block: 'origami',
   title: bi('Концентрические круги', 'Concentric circles'),
   summary: bi(

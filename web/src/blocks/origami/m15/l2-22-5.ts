@@ -48,15 +48,15 @@ export const t225Lesson: Lesson = {
     'The second regular design system allows crease angles that are multiples of 22.5°. The bird base and the crane belong to it. Its reference points are built with bisectors, its designs are economical, and the 45° grid and 22.5° molecules can be combined in one pattern.',
   ),
   introduces: ['origami.22-5-grid'],
-  uses: ['origami.box-pleating', 'origami.molecule', 'origami.circle-packing'],
+  uses: ['origami.box-pleating', 'origami.molecule', 'origami.circle-packing', 'origami.flap', 'origami.crease-pattern'],
   tier: 'core',
   minutes: 30,
   sources: src([S.ods2, S.bpStudioApp, S.mathFolding]),
   sections: [
     text(
       'hook',
-      'Разверните журавля, которого вы сложили во втором модуле, и посмотрите на узор складок. Линии в нём идут не только под 45° и 90°: многие из них наклонены на 22,5° и 67,5°. Журавль не помещается на квадратную сетку, и всё же его узор регулярен, а все точки строятся одним приёмом. Это вторая большая система проектирования, и полезно знать, когда она выгоднее сетки.',
-      'Unfold the crane you folded in module 2 and look at its crease pattern. Its lines run not only at 45° and 90°: many of them lean at 22.5° and 67.5°. The crane does not fit a square grid, and yet its pattern is regular and all its points are built by one technique. This is the second large design system, and it pays to know when it beats the grid.',
+      'Разверните журавля, которого вы сложили во втором модуле, и посмотрите на [[origami.crease-pattern|узор складок]]. Линии в нём идут не только под 45° и 90°: многие из них наклонены на 22,5° и 67,5°. Журавль не помещается на квадратную сетку, и всё же его узор регулярен, а все точки строятся одним приёмом. Это вторая большая система проектирования, и полезно знать, когда она выгоднее сетки.',
+      'Unfold the crane you folded in module 2 and look at its [[origami.crease-pattern|crease pattern]]. Its lines run not only at 45° and 90°: many of them lean at 22.5° and 67.5°. The crane does not fit a square grid, and yet its pattern is regular and all its points are built by one technique. This is the second large design system, and it pays to know when it beats the grid.',
       'hook',
     ),
     text(
@@ -67,7 +67,7 @@ export const t225Lesson: Lesson = {
     text(
       'mixed',
       'На практике проектировщики часто смешивают обе системы. Основу кладут на сетку 45°, потому что её легко разметить, а в тех местах, где сетка тратит слишком много бумаги, например у основания длинного клапана в середине листа, вставляют молекулу 22,5°. Такой узор складывается в два приёма: сначала сетка и её ступеньки, затем отдельные молекулы. Документация Box Pleating Studio, программы, о которой пойдёт речь в конце модуля, прямо сравнивает эти подходы и называет сеточный более предсказуемым, чем систему 22,5° и упаковку кругов.',
-      'In practice designers often mix both systems. They lay the main structure on the 45° grid, because it is easy to mark out, and where the grid wastes too much paper, for example at the base of a long flap in the middle of the sheet, they insert a 22.5° molecule. Such a pattern folds in two stages: first the grid and its pleats, then the individual molecules. The documentation of Box Pleating Studio, the program discussed at the end of the module, compares these approaches directly and calls the grid approach more predictable than the 22.5° system and circle packing.',
+      'In practice designers often mix both systems. They lay the main structure on the 45° grid, because it is easy to mark out, and where the grid wastes too much paper, for example at the base of a long [[origami.flap|flap]] in the middle of the sheet, they insert a 22.5° molecule. Such a pattern folds in two stages: first the grid and its pleats, then the individual molecules. The documentation of Box Pleating Studio, the program discussed at the end of the module, compares these approaches directly and calls the grid approach more predictable than the 22.5° system and circle packing.',
     ),
     ...design(
       'look-225',
