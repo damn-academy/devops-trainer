@@ -383,8 +383,9 @@ const U = {
   quotaRow: bi('tenant-vellum-altair (квота)', 'tenant-vellum-altair (quota)'),
   addNodes: bi('Добавить узлы', 'Add nodes'),
   move: bi('Перевести тенант на другую площадку', 'Move a tenant to another site'),
-  howMany: bi('сколько', 'how many'),
-  which: bi('какой', 'which'),
+  // The extra field of a decision is named in full: «Добавить узлы» and «сколько:» read as one glued word «узлысколько» (persona p34 Горан, 31.12.2026).
+  howMany: bi('Сколько узлов', 'How many nodes'),
+  which: bi('Какой тенант', 'Which tenant'),
   drain: bi('Освободить узел', 'Free a node'),
   noDrain: bi('не освобождать', 'none'),
   stuck: bi('не помещаются', 'do not fit'),
@@ -530,6 +531,7 @@ export function capacityStage(onComplete: () => void, ids: string[]): Stage<CapF
       const r = h('input', { type: 'radio', name: 'csim-decision', value: v, checked: s.decision === v ? true : undefined }) as HTMLInputElement;
       r.addEventListener('change', () => {
         s.decision = v;
+        syncExtras();
         // Reducing starts from the quota proposed in part 2, so the learner lowers it rather than types a new one.
         if (v === 'smaller' && !s.smallCpu.trim() && !s.smallMemory.trim()) {
           s.smallCpu = s.quotaCpu; s.smallMemory = s.quotaMemory;
@@ -544,6 +546,10 @@ export function capacityStage(onComplete: () => void, ids: string[]): Stage<CapF
     nodesIn.addEventListener('change', () => { s.nodes = Math.max(0, Math.min(6, Number(nodesIn.value) || 0)); persist(); refresh(); });
     const moveSel = h('select', { 'aria-label': t(U.which) }, h('option', { value: '' }, '—'), ...tenants.filter((x) => x !== 'tenant-root').map((x) => h('option', { value: x, selected: s.move === x ? true : undefined }, x))) as HTMLSelectElement;
     moveSel.addEventListener('change', () => { s.move = moveSel.value; persist(); refresh(); });
+    // The field of a decision takes input only when its decision is chosen: on a phone the number field of
+    // «Добавить узлы» was the next field after the calculation and caught what the learner typed (Горан).
+    function syncExtras() { nodesIn.disabled = s.decision !== 'nodes'; moveSel.disabled = s.decision !== 'move'; }
+    syncExtras();
     root.append(h('section.csim-box', {}, h('h3', {}, t(U.decision)),
       dec('smaller', U.smaller, h('span.small', {}, smallCpu, smallMemory)), effectBox, dec('nodes', U.addNodes, h('label.small', {}, ` ${t(U.howMany)}: `, nodesIn)), dec('move', U.move, h('label.small', {}, ` ${t(U.which)}: `, moveSel)),
       afterBox));
