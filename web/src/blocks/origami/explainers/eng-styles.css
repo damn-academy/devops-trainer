@@ -56,3 +56,8 @@
 .sc-svg .eng-staple-free { fill: none; stroke: var(--c-warn); stroke-width: 3; stroke-linecap: round; stroke-opacity: 0.55; }
 .sc-svg .eng-pixel { fill: var(--ink); }
 .sc-svg .eng-target { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+
+/* petals of a deployable disk, hidden crease lines on the far side of a tube */
+.sc-svg .eng-petal { fill: none; stroke: color-mix(in oklch, var(--c-cp) 55%, var(--surface)); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.dx-narrow .sc-svg .eng-petal { stroke-width: 4; }
+.sc-svg .eng-hidden-line { fill: none; stroke: color-mix(in oklch, var(--c-cp) 25%, var(--surface)); stroke-width: 0.8; }

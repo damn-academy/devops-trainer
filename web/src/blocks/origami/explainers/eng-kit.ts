@@ -56,10 +56,10 @@ function toCamera(c: Cam): V3 {
 }
 
 /** A face of folded paper in 3D: its corners in order (the paper's front side is counter-clockwise from above when flat). */
-export interface Face3 { id: string; pts: V3[]; cls?: string }
+export interface Face3 { id: string; pts: V3[]; cls?: string; /** Lines drawn with this face (its creases), so faces in front hide them. */ edges?: Seg3[] }
 
 /** A face projected for drawing. */
-export interface Face2 { id: string; d: string; cls: string; depth: number }
+export interface Face2 { id: string; d: string; cls: string; depth: number; lines?: { id: string; d: string; cls: string }[] }
 
 /** Projects faces, shades them by the light and the side of the paper the camera sees, and sorts them back to front. */
 export function faces2(fs: Face3[], c: Cam): Face2[] {
@@ -74,7 +74,7 @@ export function faces2(fs: Face3[], c: Cam): Face2[] {
     const sh = Math.min(4, Math.floor(lit * 5));
     const depth = pr.reduce((a, q) => a + q.depth, 0) / pr.length;
     const d = pr.map((q, i) => `${i ? 'L' : 'M'}${q.x.toFixed(1)} ${q.y.toFixed(1)}`).join('') + 'Z';
-    return { id: f.id, d, cls: `eng-face ${front ? 'eng-front' : 'eng-back'} eng-sh-${sh}${f.cls ? ` ${f.cls}` : ''}`, depth };
+    return { id: f.id, d, cls: `eng-face ${front ? 'eng-front' : 'eng-back'} eng-sh-${sh}${f.cls ? ` ${f.cls}` : ''}`, depth, ...(f.edges ? { lines: segs2(f.edges.map((e) => ({ ...e, id: `${f.id}-${e.id}` })), c) } : {}) };
   });
   return out.sort((a, b) => b.depth - a.depth);
 }
@@ -121,7 +121,7 @@ defineKind('eng-geo', {
 
 /** A geometry object: faces (sorted) and lines on top. */
 export function geo(key: string, faces: Face2[], lines: { id: string; d: string; cls: string }[] = [], extra: Partial<Obj> = {}): Obj {
-  const paths = [...faces.map((f) => ({ id: `${key}-${f.id}`, d: f.d, cls: f.cls })), ...lines.map((l) => ({ id: `${key}-${l.id}`, d: l.d, cls: l.cls }))];
+  const paths = [...faces.flatMap((f) => [{ id: `${key}-${f.id}`, d: f.d, cls: f.cls }, ...(f.lines ?? []).map((l) => ({ id: `${key}-${l.id}`, d: l.d, cls: l.cls }))]), ...lines.map((l) => ({ id: `${key}-${l.id}`, d: l.d, cls: l.cls }))];
   const box = bboxOfPaths(paths.map((q) => q.d));
   return { key, kind: 'eng-geo', props: { paths, box: { x: box.x - 2, y: box.y - 2, w: box.w + 4, h: box.h + 4 } }, ...extra };
 }

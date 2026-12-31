@@ -20,7 +20,7 @@
 import { bi, t, type Bi } from '../../../core/i18n';
 import type { Obj } from '../../../engine/scene';
 import type { Ask, Frame, Knob, Params, Scene } from '../../deep/explainers/kit';
-import { faces2, geo, project, rad, segs2, type Cam, type Face3, type Seg3, type V3, cross, sub, dot , engRegister } from './eng-kit';
+import { faces2, geo, project, rad, type Cam, type Face3, type Seg3, type V3, cross, sub, dot, engRegister, bboxOfPaths } from './eng-kit';
 
 export interface MiuraGeo { verts: V3[][]; m: number; n: number; S: number; L: number; V: number; H: number }
 
@@ -119,8 +119,8 @@ export function runMiura(p: Params, broken: Set<string>): Frame<MState>[] {
   frames.push({
     id: 'flat', focus: 'sheet', state: st(0, 0, 'flat'),
     caption: grid
-      ? bi('Перед нами лист, расчерченный на одинаковые прямоугольники: так складывают обычную дорожную карту. Красные штрихпунктирные линии — горы, синие пунктирные — долины.', 'This sheet is ruled into equal rectangles, the way an ordinary road map is folded. Red dash-dot lines are mountains, blue dashed lines are valleys.')
-      : bi(`Перед нами лист, расчерченный на одинаковые параллелограммы с углом ${gamma}°: это узор Корё Миуры. Красные штрихпунктирные линии — горы, синие пунктирные — долины. Вдоль одного направления складки идут прямо, вдоль другого ломаются зигзагом.`, `This sheet is ruled into equal parallelograms with a ${gamma}° angle: this is Koryo Miura's pattern. Red dash-dot lines are mountains, blue dashed lines are valleys. In one direction the creases run straight, in the other they zigzag.`),
+      ? bi('Перед нами лист, расчерченный на одинаковые прямоугольники, как обычная дорожная карта, которую складывают в гармошку и потом ещё раз поперёк. Красные штрихпунктирные линии на нём обозначают горы, а синие пунктирные обозначают долины.', 'This sheet is ruled into equal rectangles, the way an ordinary road map is folded. Red dash-dot lines are mountains, blue dashed lines are valleys.')
+      : bi(`Перед нами лист, расчерченный на одинаковые параллелограммы с углом ${gamma}°: это узор Корё Миуры. Красные штрихпунктирные линии на нём обозначают горы, а синие пунктирные обозначают долины. Вдоль одного направления складки идут прямо, вдоль другого ломаются зигзагом.`, `This sheet is ruled into equal parallelograms with a ${gamma}° angle: this is Koryo Miura's pattern. Red dash-dot lines are mountains, blue dashed lines are valleys. In one direction the creases run straight, in the other they zigzag.`),
   });
   if (broken.has('flip')) {
     frames.push({
@@ -132,12 +132,12 @@ export function runMiura(p: Params, broken: Set<string>): Frame<MState>[] {
   }
   if (grid) {
     frames.push({ id: 'fold1', focus: 'sheet', state: st(45, 0, 'fold'), caption: bi('Начинаем сжимать лист. Складываются только складки одного направления, и лист собирается в гармошку. Складки второго направления остаются плоскими: при прямом угле они не могут повернуться одновременно с первыми.', 'We start to compress the sheet. Only the creases of one direction fold, and the sheet gathers into an accordion. The creases of the other direction stay flat: with a right angle they cannot turn together with the first ones.') });
-    frames.push({ id: 'packed', focus: 'width', state: st(85, 45, 'packed'), caption: bi(`Гармошка сложилась, но получилась длинная полоса: лист занимает ${pct(footprint(m, n, gamma, 85))} % прежней площади. Чтобы уменьшить его дальше, полосу придётся складывать второй раз поперёк, отдельным движением, как карту.`, `The accordion is folded, but it is a long strip: the sheet takes ${pct(footprint(m, n, gamma, 85))}% of its former area. To make it smaller, the strip has to be folded a second time across, in a separate motion, like a map.`) });
+    frames.push({ id: 'packed', focus: 'width', state: st(85, 45, 'packed'), caption: bi(`Гармошка сложилась, но вместо компактной стопки получилась длинная полоса, и лист по-прежнему занимает ${pct(footprint(m, n, gamma, 85))} % прежней площади. Чтобы уменьшить его дальше, полосу придётся складывать второй раз поперёк, отдельным движением, как карту.`, `The accordion is folded, but it is a long strip: the sheet takes ${pct(footprint(m, n, gamma, 85))}% of its former area. To make it smaller, the strip has to be folded a second time across, in a separate motion, like a map.`) });
     frames.push({ id: 'open', focus: 'sheet', state: st(0, 85, 'open'), caption: bi('Раскрываем обратно. Чтобы раскрыть настоящую карту, сложенную в двух направлениях, нужны два движения в обратном порядке. Переключите угол параллелограмма, и посмотрите, как узор Миуры обходится одним.', 'We open it back. A real map folded in two directions takes two motions in reverse order to open. Switch the parallelogram angle and see how the Miura pattern does it in one.') });
   } else {
     frames.push({ id: 'fold1', focus: 'sheet', state: st(35, 0, 'fold'), caption: bi('Начинаем сжимать лист. Поворачиваются сразу все складки, и прямые, и зигзагообразные, причём каждый параллелограмм остаётся плоским: бумага нигде не гнётся, она только поворачивается по складкам.', 'We start to compress the sheet. All creases turn at once, straight and zigzag alike, and every parallelogram stays flat: the paper bends nowhere, it only turns about the creases.') });
     frames.push({ id: 'fold2', focus: 'width', state: st(65, 35, 'fold'), caption: bi(`Лист продолжает складываться и сжимается сразу в обоих направлениях: ширина и длина уменьшаются одновременно. Сейчас он занимает ${pct(footprint(m, n, gamma, 65))} % прежней площади.`, `The sheet keeps folding and shrinks in both directions at once: the width and the length decrease together. It now takes ${pct(footprint(m, n, gamma, 65))}% of its former area.`) });
-    frames.push({ id: 'packed', focus: 'height', state: st(85, 65, 'packed'), caption: bi(`Лист почти сложен в плотную стопку: он занимает ${pct(footprint(m, n, gamma, 85))} % прежней площади, а толщину стопки задаёт только толщина самого материала. В таком виде панель везут на орбиту.`, `The sheet is almost folded into a tight stack: it takes ${pct(footprint(m, n, gamma, 85))}% of its former area, and only the thickness of the material sets the thickness of the stack. This is how a panel rides into orbit.`) });
+    frames.push({ id: 'packed', focus: 'height', state: st(85, 65, 'packed'), caption: bi(`Лист почти сложен в плотную стопку: он занимает ${pct(footprint(m, n, gamma, 85))} % прежней площади, а толщину стопки задаёт только толщина самого материала. В таком виде панель отправляют на орбиту.`, `The sheet is almost folded into a tight stack: it takes ${pct(footprint(m, n, gamma, 85))}% of its former area, and only the thickness of the material sets the thickness of the stack. This is how a panel rides into orbit.`) });
     frames.push({ id: 'pull', focus: 'corner', state: st(40, 85, 'pull', { pull: true }), caption: bi('Тянем только за два противоположных угла. Раскрывается весь лист сразу: каждая складка связана с соседними через жёсткие грани, и у узора одна степень свободы, поэтому одно движение управляет всеми складками.', 'We pull only at two opposite corners. The whole sheet opens at once: every crease is linked to its neighbours through rigid facets, the pattern has one degree of freedom, and so one motion drives every crease.') });
     frames.push({ id: 'open', focus: 'length', state: st(0, 40, 'open', { pull: true }), caption: bi('Лист раскрылся полностью. Обратите внимание на ширину и длину: при раскрытии они растут вместе, а обычный материал, если тянуть его вдоль, сужается поперёк. В этом и состоит отрицательный коэффициент Пуассона, о котором пишут Шенк и Гест.', 'The sheet is fully open. Look at the width and the length: they grew together as it opened, while an ordinary material pulled lengthwise narrows across. This is the negative Poisson ratio that Schenk and Guest describe.') });
   }
@@ -173,33 +173,38 @@ const cards: Scene<MState>['cards'] = {
   val: { title: bi('Долина', 'Valley'), what: bi('Складка, которая смотрит ребром вниз. На схеме её рисуют пунктиром.', 'A crease whose edge points down. Diagrams draw it dashed.'), whoLabel: bi('Где в узоре', 'Where in the pattern'), who: bi('В каждой вершине сходятся три складки одного вида и одна другого, как требует теорема Маэкавы.', 'At every vertex three creases of one kind meet one of the other, as Maekawa’s theorem requires.') },
   corner: { title: bi('Угол, за который тянут', 'The corner being pulled'), what: bi('Чтобы раскрыть панель, достаточно развести два противоположных угла. Остальные складки повернутся сами.', 'To open the panel it is enough to pull two opposite corners apart. The other creases turn by themselves.'), whoLabel: bi('Почему это важно', 'Why it matters'), who: bi('На спутнике меньше движений означает меньше моторов: так пишет статья о складке Миуры в Википедии.', 'On a satellite fewer motions mean fewer motors, as the Wikipedia article on the Miura fold puts it.') },
   width: { title: bi('Ширина', 'Width'), what: bi('Размер сложенного листа поперёк зигзагов в процентах от раскрытого листа.', 'The size of the folded sheet across the zigzags as a percentage of the open sheet.'), whoLabel: bi('Как меняется', 'How it changes'), who: bi('Уменьшается при складывании вместе с длиной.', 'It shrinks as the sheet folds, together with the length.') },
-  length: { title: bi('Длина', 'Length'), what: bi('Размер сложенного листа вдоль зигзагов в процентах от раскрытого листа.', 'The size of the folded sheet along the zigzags as a percentage of the open sheet.'), whoLabel: bi('Как меняется', 'How it changes'), who: bi('Растёт вместе с шириной, когда лист раскрывают: это отрицательный коэффициент Пуассона.', 'It grows together with the width as the sheet opens: this is the negative Poisson ratio.') },
+  length: { title: bi('Длина', 'Length'), what: bi('Размер сложенного листа вдоль зигзагов в процентах от раскрытого листа.', 'The size of the folded sheet along the zigzags as a percentage of the open sheet.'), whoLabel: bi('Как меняется', 'How it changes'), who: bi('Когда лист раскрывают, длина растёт вместе с шириной, и это свойство называют отрицательным коэффициентом Пуассона.', 'It grows together with the width as the sheet opens: this is the negative Poisson ratio.') },
   height: { title: bi('Высота', 'Height'), what: bi('Насколько гребни поднимаются над впадинами, в процентах от стороны клетки. В полностью сложенном виде высота равна стороне клетки, умноженной на синус угла параллелограмма.', 'How far the ridges rise above the troughs, as a percentage of a cell side. Fully folded, the height equals a cell side times the sine of the parallelogram angle.'), whoLabel: bi('Откуда формула', 'Where the formula comes from'), who: bi('Шенк и Гест, PNAS, 2013.', 'Schenk and Guest, PNAS, 2013.') },
   area: { title: bi('Занятая площадь', 'Area taken'), what: bi('Площадь прямоугольника, в который помещается сложенный лист, в процентах от площади раскрытого листа.', 'The area of the rectangle the folded sheet fits in, as a percentage of the open sheet.'), whoLabel: bi('Зачем считать', 'Why count it'), who: bi('Под обтекателем ракеты место ограничено, и инженеру важно, сколько его займёт панель.', 'Space under a rocket fairing is limited, and the engineer needs to know how much of it the panel takes.') },
   bad: { title: bi('Неверная складка', 'The wrong crease'), what: bi('Короткую складку согнули не в ту сторону. В обеих её вершинах теперь две горы и две долины.', 'A short crease was folded the wrong way. Each of its two vertices now has two mountains and two valleys.'), whoLabel: bi('Какое правило нарушено', 'Which rule is broken'), who: bi('Теорема Маэкавы из модуля 12: в плоско складываемой вершине число гор и долин различается на два.', 'Maekawa’s theorem from module 12: at a flat-foldable vertex the numbers of mountains and valleys differ by two.') },
 };
 
 function camFor(narrow: boolean): Cam {
-  return narrow ? { yaw: 32, pitch: 38, scale: 34, cx: 180, cy: 200 } : { yaw: 32, pitch: 38, scale: 46, cx: 270, cy: 230 };
+  return narrow ? { yaw: 32, pitch: 38, scale: 36, cx: 180, cy: 215 } : { yaw: 32, pitch: 38, scale: 52, cx: 290, cy: 245 };
 }
 
 /** The sheet as faces and crease lines, centred on the origin. */
-export function miuraDraw(key: string, m: number, n: number, gamma: number, theta: number, cam: Cam, opts: { flipped?: string; creases?: boolean } = {}): Obj {
+export function miuraDraw(key: string, m: number, n: number, gamma: number, theta: number, cam: Cam, opts: { flipped?: string; creases?: boolean; card?: string } = {}): Obj {
   const g = miura(m, n, gamma, theta);
   const box = miuraBox(g);
   const c0: V3 = [box.w / 2, box.l / 2, box.h / 2];
   const v = g.verts.map((col) => col.map((p) => sub(p, c0)));
-  const fs: Face3[] = [];
-  for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) fs.push({ id: `f${i}-${j}`, pts: [v[i][j], v[i + 1][j], v[i + 1][j + 1], v[i][j + 1]] });
-  const segs: Seg3[] = [];
+  const byEnd = new Map<string, Seg3>();
   if (opts.creases !== false) {
     for (const c of miuraCreases(m, n, gamma)) {
       const bad = c.id === opts.flipped;
       const as = bad ? (c.as === 'M' ? 'V' : 'M') : c.as;
-      segs.push({ id: c.id, a: v[c.i0][c.j0], b: v[c.i1][c.j1], cls: bad ? 'eng-bad' : as === 'M' ? 'eng-mtn' : 'eng-val' });
+      const sg: Seg3 = { id: c.id, a: v[c.i0][c.j0], b: v[c.i1][c.j1], cls: bad ? 'eng-bad' : as === 'M' ? 'eng-mtn' : 'eng-val' };
+      byEnd.set(`${c.i0},${c.j0},${c.i1},${c.j1}`, sg);
     }
   }
-  return geo(key, faces2(fs, cam), segs2(segs, cam), { card: 'sheet' });
+  const edge = (i0: number, j0: number, i1: number, j1: number) => byEnd.get(`${i0},${j0},${i1},${j1}`);
+  const fs: Face3[] = [];
+  for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) {
+    const edges = [edge(i, j, i + 1, j), edge(i + 1, j, i + 1, j + 1), edge(i, j + 1, i + 1, j + 1), edge(i, j, i, j + 1)].filter((e): e is Seg3 => !!e);
+    fs.push({ id: `f${i}-${j}`, pts: [v[i][j], v[i + 1][j], v[i + 1][j + 1], v[i][j + 1]], edges });
+  }
+  return geo(key, faces2(fs, cam), [], { card: opts.card ?? 'sheet' });
 }
 
 export const miuraScene: Scene<MState> = {
@@ -219,21 +224,30 @@ export const miuraScene: Scene<MState> = {
     const cam = camFor(v.narrow);
     const st = f.state;
     const flipped = st.locked ? flippedId(m, n) : undefined;
-    const out: Obj[] = [miuraDraw('sheet', m, n, gamma, st.theta, cam, { flipped })];
     const g = miura(m, n, gamma, st.theta);
     const box = miuraBox(g);
+    // The outline of the open sheet on the floor, so the learner sees how much room the folded one saves.
+    const g0 = miura(m, n, gamma, 0);
+    const b0 = miuraBox(g0);
+    const z0 = -box.h / 2;
+    const corners: V3[] = [[0, 0, 0], [b0.w, g0.V, 0], [b0.w, b0.l, 0], [0, b0.l - g0.V, 0]].map((q) => [q[0] - b0.w / 2, q[1] - b0.l / 2, z0] as V3);
+    const out: Obj[] = [
+      { key: 'floor', kind: 'eng-geo', card: 'area', props: (() => { const d = corners.map((q, i) => { const pr = project(q, cam); return `${i ? 'L' : 'M'}${pr.x.toFixed(1)} ${pr.y.toFixed(1)}`; }).join('') + 'Z'; const bb = bboxOfPaths([d]); return { paths: [{ id: 'floor-o', d, cls: 'eng-outline' }], box: { x: bb.x - 2, y: bb.y - 2, w: bb.w + 4, h: bb.h + 4 } }; })() },
+      miuraDraw('sheet', m, n, gamma, st.theta, cam, { flipped }),
+    ];
     // Crease labels on the sheet itself: one mountain and one valley, at the first zigzag.
     const cs = miuraCreases(m, n, gamma);
     const c0: V3 = [box.w / 2, box.l / 2, box.h / 2];
     const at = (i: number, j: number) => project(sub(g.verts[i][j], c0), cam);
-    const lab = (as: Assign) => cs.find((c) => c.as === as && c.id.startsWith('b'))!;
-    for (const as of ['M', 'V'] as Assign[]) {
-      const c = lab(as);
-      const a = at(c.i0, c.j0), b = at(c.i1, c.j1);
-      const x = (a.x + b.x) / 2, y = (a.y + b.y) / 2;
-      const W = v.narrow ? 300 : 520;
-      out.push({ key: `lab-${as}`, kind: 'chip', x: Math.max(4, Math.min(W - 70, x - 34)), y: Math.max(4, y - (as === 'M' ? 40 : -12)), w: 68, h: 24, label: as === 'M' ? t(bi('гора', 'mountain')) : t(bi('долина', 'valley')), card: as === 'M' ? 'mtn' : 'val', props: { fam: as === 'M' ? 'neutral' : 'cp' } });
-    }
+    // Crease labels: a chip in the margin with a leader to the nearest crease of its kind.
+    const mids = cs.map((c) => { const p0 = at(c.i0, c.j0), p1 = at(c.i1, c.j1); return { c, x: (p0.x + p1.x) / 2, y: (p0.y + p1.y) / 2 }; });
+    (['M', 'V'] as Assign[]).forEach((as, k) => {
+      const chip = v.narrow ? { x: 12 + k * 120, y: 12 } : { x: 16, y: 24 + k * 44 };
+      const anchor: [number, number] = [chip.x + 34, chip.y + 24];
+      const best = mids.filter((q) => q.c.as === as && q.c.id !== flipped).sort((q1, q2) => Math.hypot(q1.x - anchor[0], q1.y - anchor[1]) - Math.hypot(q2.x - anchor[0], q2.y - anchor[1]))[0];
+      out.push({ key: `lead-${as}`, kind: 'line', props: { pa: v.narrow ? anchor : [chip.x + 68, chip.y + 12], pb: [best.x, best.y] }, state: 'muted' });
+      out.push({ key: `lab-${as}`, kind: 'chip', x: chip.x, y: chip.y, w: 68, h: 24, label: as === 'M' ? t(bi('гора', 'mountain')) : t(bi('долина', 'valley')), card: as === 'M' ? 'mtn' : 'val', props: { fam: as === 'M' ? 'neutral' : 'cp' } });
+    });
     if (st.pull) {
       const a = at(0, 0), b = at(m, n);
       out.push({ key: 'grip-a', kind: 'chip', x: Math.max(2, a.x - 60), y: Math.min((v.narrow ? 380 : 430) - 26, a.y + 6), w: 56, h: 24, label: '←', card: 'corner', props: { fam: 'flow' } });
@@ -253,7 +267,7 @@ export const miuraScene: Scene<MState> = {
       ['height', t(bi('высота', 'height')), Math.round(box.h * 100), ' %'],
     ];
     items.forEach(([key, label, nval, suf], i) => out.push({ key: `c-${key}`, kind: 'counter', x: x0 + dx * i, y: y0 + dy * i, w: 104, h: 40, label, card: key, props: { n: nval, suffix: suf } }));
-    out.push({ key: 'c-area', kind: 'counter', x: v.narrow ? 16 : 560, y: v.narrow ? 470 : 60 + 76 * 3, w: 180, h: 40, label: t(bi('занимает площади', 'area taken')), card: 'area', props: { n: area, suffix: ' %' } });
+    out.push({ key: 'c-area', kind: 'counter', x: v.narrow ? 16 : 560, y: v.narrow ? 470 : 60 + 76 * 3, w: 180, h: 40, label: t(bi('доля прежней площади', 'share of the former area')), card: 'area', props: { n: area, suffix: ' %' } });
     return out;
   },
   done: bi('Просмотр завершён. Переключите угол параллелограмма на 90° и сравните: сетка карты складывается только в одном направлении.', 'Walkthrough complete. Switch the parallelogram angle to 90° and compare: a map grid folds in one direction only.'),
