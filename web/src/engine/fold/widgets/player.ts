@@ -202,21 +202,36 @@ export function mountPlayer(el: HTMLElement, rawProps: unknown, ctx: WidgetCtx):
 }
 
 /** The loop: the paper folds from the sheet to the model, rests on the model, and starts again. */
-function buildLoop(root: HTMLElement, model: ModelDef, tl: Timeline): { dispose(): void; describe(): string } {
+function buildLoop(root: HTMLElement, model: ModelDef, tl: Timeline, ctx: WidgetCtx): { dispose(): void; describe(): string } {
   const stage = new Stage({ paint: paintOf(model), label: t(bi(`${model.title.ru}: модель складывается из листа`, `${model.title.en}: the model folds from the sheet`)) });
   stage.orbitEnabled = false;
-  const v = model.final?.view;
-  if (v) stage.setView(((v.yaw ?? 0) * Math.PI) / 180, -((v.pitch ?? 30) * Math.PI) / 180);
+  stage.zoomEnabled = false;
+  // Nearly from above, as the learner sees the sheet on the table.
+  stage.setView(0, -0.3);
   stage.frameOn([tl.start, ...tl.steps.map((s) => s.after)]);
-  stage.zoomBy(1.5);
-  root.append(h('div', { class: 'fold-loop' }, stage.el));
+  stage.zoomBy(1.2);
+  const caption = h('p', { class: 'fold-loop-caption' });
+  root.append(h('figure', { class: 'fold-loop' }, stage.el, h('figcaption', {}, caption)));
+  // A picture to look at: the section counts as seen once it is shown.
+  if (!ctx.exam) ctx.complete();
+  let lastCap = '';
+  const setCap = (k: number, N: number) => {
+    const txt =
+      k >= N
+        ? t(bi(`Готово: ${model.title.ru.toLowerCase()}. Его вы и сложите в этом уроке.`, `Done: the ${model.title.en.toLowerCase()}. This is what you fold in this lesson.`))
+        : t(bi(`Шаг ${k + 1} из ${N}. ${tl.steps[k].def.say.ru}`, `Step ${k + 1} of ${N}. ${tl.steps[k].def.say.en}`));
+    if (txt !== lastCap) caption.textContent = lastCap = txt;
+  };
   const N = tl.steps.length;
   const durs = tl.steps.map((s) => stepDuration(s) * 700);
   const total = durs.reduce((a, b) => a + b, 0);
   const rest = 2600;
   let raf = 0;
   let t0 = 0;
-  if (calm() || !N) stage.show(frameAt(tl, N));
+  if (calm() || !N) {
+    stage.show(frameAt(tl, N));
+    setCap(N, N);
+  }
   else {
     const tick = (now: number) => {
       if (!t0) t0 = now;
@@ -234,6 +249,7 @@ function buildLoop(root: HTMLElement, model: ModelDef, tl: Timeline): { dispose(
         }
       }
       stage.show(frameAt(tl, Math.min(N, pos)));
+      setCap(Math.min(N, Math.floor(pos)), N);
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -249,7 +265,7 @@ function buildLoop(root: HTMLElement, model: ModelDef, tl: Timeline): { dispose(
 
 function buildPlayer(root: HTMLElement, model: ModelDef, tl: Timeline, props: PlayerProps, ctx: WidgetCtx): { dispose(): void; describe(): string } {
   const mode = props.mode ?? 'diagram';
-  if (mode === 'loop') return buildLoop(root, model, tl);
+  if (mode === 'loop') return buildLoop(root, model, tl, ctx);
   const exam = mode === 'exam' || !!ctx.exam;
   const paint = paintOf(model);
   const N = tl.steps.length;
