@@ -6,6 +6,7 @@
 
 import type { SourceLink, Sources } from '../../core/types';
 import { P8_MODEL_SOURCES } from './models/tessellations/sources';
+import { M08_SOURCES } from './m08/sources';
 
 export const ORIGAMI_SOURCES: Record<string, SourceLink> = {
   // Folding and design.
@@ -74,6 +75,7 @@ export const ORIGAMI_SOURCES: Record<string, SourceLink> = {
   'pphp-whale': { title: 'The History of the Simple Whale — Public Paperfolding History Project', url: 'https://www.origamiheaven.com/historyofthesimplewhale.htm' },
   'gilad-animal-faces': { title: 'Animal faces, traditional — Gilad’s Origami Page', url: 'https://giladorigami.com/origami-database/Animal+faces+Traditional' },
   ...P8_MODEL_SOURCES,
+  ...M08_SOURCES,
 };
 
 /** Other names packages use for the same sources. */
