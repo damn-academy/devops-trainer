@@ -245,13 +245,17 @@ function foldTest(m: ModelDef, alt?: AlternativeDef): Row {
         if (got !== want && !REVERSE_PENDING.has(alt?.id ?? m.id)) failures.push(`step ${st.index + 1} (${op.op}): the moved pieces ${where}, not ${want}`);
       }
       if (r.plan.anim.kind === 'rigid') {
-        for (let k = 1; k < SAMPLES; k++) {
-          const hit = collisions(rigidPose(r.state, r.plan.anim, k / SAMPLES), undefined, 1);
-          if (hit.length) {
-            failures.push(`step ${st.index + 1} (${op.op}): faces ${hit[0].faceA} and ${hit[0].faceB} pass through each other at ${Math.round((100 * k) / SAMPLES)}% of the motion`);
-            break;
+        // The body may turn about one common hinge or bend each layer at its own crease;
+        // the fold fails only when neither motion is free of collisions.
+        const firstHit = (hinges: 'common' | 'layers'): string | null => {
+          for (let k = 1; k < SAMPLES; k++) {
+            const hit = collisions(rigidPose(r.state, r.plan.anim, k / SAMPLES, undefined, hinges), undefined, 1);
+            if (hit.length) return `step ${st.index + 1} (${op.op}): faces ${hit[0].faceA} and ${hit[0].faceB} pass through each other at ${Math.round((100 * k) / SAMPLES)}% of the motion`;
           }
-        }
+          return null;
+        };
+        const hit = firstHit('common');
+        if (hit && firstHit('layers')) failures.push(hit);
       }
       s = r.state;
     }
