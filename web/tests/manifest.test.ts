@@ -16,6 +16,7 @@ const json = JSON.stringify(manifest);
 // Cozystack for Application Teams (about 60 lessons) took it past 190 kB,
 // and modules 8 and 9 of English B1 together (19 lessons and two checks) past 200 kB.
 // Modules 10 and 11 of origami (13 lessons and two exams) took it past 210 kB.
+// The hidden showcases of the machine, Turing machine and lambda engines add about 2 kB.
 const MANIFEST_BUDGET = 220_000;
 
 describe('course manifest', () => {

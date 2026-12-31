@@ -135,7 +135,7 @@ export class TM {
     if (this.outcome) return null;
     const read = this.heads.map((_, k) => this.read(k));
     const key = read.join('|');
-    let rule = this.spec.table[this.state]?.[key];
+    let rule: TMRule | undefined = this.spec.table[this.state]?.[key];
     if (this.spec.mode === 'dfa' && read[0] === this.spec.blank) rule = undefined;
     const info: StepInfo = { step: this.steps, state: this.state, read, key };
     if (!rule) {

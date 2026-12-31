@@ -21,10 +21,10 @@
 //   111 aaaaa  JN a          if N: PC ← a
 
 import { bi } from '../../../core/i18n';
-import type { Profile } from '../core';
+import type { Expr, Profile } from '../core';
 
-const A = ['reg', 'A'] as const;
-const cellA = ['mem', ['f', 'a']] as const;
+const A: ['reg', string] = ['reg', 'A'];
+const cellA: ['mem', Expr] = ['mem', ['f', 'a']];
 
 export const toycpu: Profile = {
   id: 'toycpu',

@@ -288,7 +288,7 @@ export function formatSpec(spec: TMSpec): string {
 export function ruleText(spec: TMSpec, state: string, r: TMRule): string {
   if (spec.mode === 'dfa') return q(r.next);
   if (spec.tapes === 2) {
-    const w = r.write.map((x, k) => x ?? '').every((x) => x === '') ? '' : `write: '${r.write.map((x) => x ?? '').join('|')}', `;
+    const w = r.write.map((x) => x ?? '').every((x) => x === '') ? '' : `write: '${r.write.map((x) => x ?? '').join('|')}', `;
     return `{${w}move: '${r.move.map(mv).join('|')}', next: ${q(r.next)}}`;
   }
   const w = r.write[0];

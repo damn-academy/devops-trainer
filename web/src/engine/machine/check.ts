@@ -82,7 +82,7 @@ export function checkProgram(task: MachineTask, program: string | number[], seed
     if ((task.mustHalt ?? true) && s.halted !== 'halt') {
       const why =
         s.halted === 'limit'
-          ? bi(`Программа не остановилась за ${task.limit} команд: похоже, она зациклилась.`, `The program did not stop within ${task.limit} instructions: it seems to loop forever.`)
+          ? bi(`Программа выполнила предельное число команд (${task.limit}) и не остановилась: похоже, она зациклилась.`, `The program did not stop within ${task.limit} instructions: it seems to loop forever.`)
           : s.halted === 'illegal'
             ? bi('Машина встретила число, которое не является командой, и остановилась: программа ушла в ячейки с данными.', 'The machine met a number that is not an instruction and stopped: the program ran into the data cells.')
             : bi('Программа попросила число на входе, а входные числа закончились.', 'The program asked for an input number, but the input ran out.');

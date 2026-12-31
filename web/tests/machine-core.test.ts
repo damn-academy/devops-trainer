@@ -8,7 +8,7 @@ import { evaluateCheck } from '../src/core/check';
 import { bi } from '../src/core/i18n';
 import { assemble } from '../src/engine/machine/asm';
 import { checkProgram, type MachineTask } from '../src/engine/machine/check';
-import { cloneState, createState, disasm, run, signed, step, undo, type Profile } from '../src/engine/machine/core';
+import { cloneState, createState, disasm, run, signed, step, undo, type Expr, type Profile } from '../src/engine/machine/core';
 import { machineFacts } from '../src/engine/machine/facts';
 import { KILBURN_A, kilburn1948, kilburnJuly1948, ssem } from '../src/engine/machine/profiles/ssem';
 import { TOY_SELF_MODIFY, TOY_SUM_1_TO_10, toycpu } from '../src/engine/machine/profiles/toycpu';
@@ -190,7 +190,7 @@ describe('ssem', () => {
 // profiles do not: a register file with a hard-wired zero, byte-addressed
 // little-endian memory with four-byte instructions, scattered immediate bits
 // and PC-relative branches.
-const R = (n: string) => ['rf', 'x', ['f', n]] as const;
+const R = (n: string): ['rf', string, Expr] => ['rf', 'x', ['f', n]];
 const rv32mini: Profile = {
   id: 'rv32-mini',
   title: bi('RV32I (подмножество)', 'RV32I (subset)'),

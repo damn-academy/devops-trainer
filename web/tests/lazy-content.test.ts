@@ -65,7 +65,8 @@ describe('load plan', () => {
       const own = registry.origin.get(`block:${b.id}`)!.match(/blocks\/([^/]+)\//)![1];
       expect(plan.blocks[b.id]?.[0], b.id).toBe(own);
     }
-    expect(JSON.stringify(plan).length).toBeLessThan(15_000);
+    // Raised from 15,000 when the showcases of the machine, Turing machine and lambda engines added three blocks.
+    expect(JSON.stringify(plan).length).toBeLessThan(16_000);
   });
 
   it('keeps a lesson of the Linux block away from unrelated blocks', () => {

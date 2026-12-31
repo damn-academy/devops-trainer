@@ -19,16 +19,17 @@
 // listing of 21 June 1948 is lost; KILBURN_1948 is the 17-instruction
 // reconstruction made by Tom Kilburn and Geoff Tootill on 31 March 1996 and
 // published by Tootill in "The Original Original Program", Resurrection 20
-// (Computer Conservation Society, 1998), http://www.cs.man.ac.uk/CCS/res/res20.htm.
+// (Computer Conservation Society, 1998),
+// https://www.computerconservationsociety.org/resurrection/res20.htm.
 // KILBURN_JULY_1948 is the "Amended Version" of 18 July 1948 from Tootill's
 // notebook, the only listing that survives from 1948 (same source). Both are
 // historical texts in the public domain as facts; the comments are ours.
 
 import { bi } from '../../../core/i18n';
-import type { Profile } from '../core';
+import type { Expr, Profile } from '../core';
 
-const A = ['reg', 'A'] as const;
-const S = ['mem', ['f', 's']] as const;
+const A: ['reg', string] = ['reg', 'A'];
+const S: ['mem', Expr] = ['mem', ['f', 's']];
 
 export const ssem: Profile = {
   id: 'ssem',

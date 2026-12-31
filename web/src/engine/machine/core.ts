@@ -151,6 +151,8 @@ export interface TraceEntry {
   text: string;
   fields: Record<string, number>;
   writes: Write[];
+  /** Writes before this index belong to the fetch phase (PC and the instruction register). */
+  fetchWrites: number;
   reads: { addr: number; value: number }[];
   alu?: AluEvent;
   out?: number;
@@ -579,7 +581,7 @@ export function step(s: MachineState, trace = true): TraceEntry | null {
   if (s.halted !== 'running') return null;
   const c = compile(s.profile);
   const p = s.profile;
-  const tr: TraceEntry | null = trace ? { step: s.steps, addr: 0, ir: 0, mnem: '', text: '', fields: {}, writes: [], reads: [] } : null;
+  const tr: TraceEntry | null = trace ? { step: s.steps, addr: 0, ir: 0, mnem: '', text: '', fields: {}, writes: [], fetchWrites: 0, reads: [] } : null;
   s.tr = tr;
   const pcBits = c.regBits[c.pc];
   const setPc = (v: number) => {
@@ -596,6 +598,7 @@ export function step(s: MachineState, trace = true): TraceEntry | null {
     if (tr && old !== s.regs[c.ir]) tr.writes.push({ kind: 'reg', name: c.ir, index: -1, old, value: s.regs[c.ir] });
   }
   if (p.fetch === 'post') setPc(s.regs[c.pc] + p.pcStep);
+  if (tr) tr.fetchWrites = tr.writes.length;
   const idx = decode(c, word);
   s.steps++;
   if (tr) {

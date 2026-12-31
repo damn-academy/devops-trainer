@@ -86,9 +86,9 @@ export function checkMachine(task: TmTask, source: string | TMSpec, seed = 'seed
     const live = spec.states.filter((q) => !finalStates(spec).includes(q));
     const r = runFast({ ...spec, input: '' }, task.beaver.steps + 1);
     const rep: TmCaseReport = { input: '', pass: false, outcome: r.outcome, steps: r.steps, tape: tapeText(r.tape, spec.blank), head: r.head };
-    if (live.length > task.beaver.states) rep.why = bi(`У машины ${live.length} рабочих состояний, а можно не больше ${task.beaver.states}.`, `The machine has ${live.length} working states, but at most ${task.beaver.states} are allowed.`);
-    else if (r.outcome === 'limit') rep.why = bi(`Машина не остановилась за ${task.beaver.steps} шагов.`, `The machine did not halt within ${task.beaver.steps} steps.`);
-    else if (r.steps !== task.beaver.steps) rep.why = bi(`Машина остановилась через ${r.steps} шагов, а нужно ровно ${task.beaver.steps}.`, `The machine halted after ${r.steps} steps, but exactly ${task.beaver.steps} are needed.`);
+    if (live.length > task.beaver.states) rep.why = bi(`Рабочих состояний у машины ${live.length}, а можно не больше ${task.beaver.states}.`, `The machine has ${live.length} working states, but at most ${task.beaver.states} are allowed.`);
+    else if (r.outcome === 'limit') rep.why = bi(`Машина сделала больше ${task.beaver.steps} шагов и не остановилась.`, `The machine did not halt within ${task.beaver.steps} steps.`);
+    else if (r.steps !== task.beaver.steps) rep.why = bi(`Число шагов до остановки равно ${r.steps}, а нужно ровно ${task.beaver.steps}.`, `The machine halted after ${r.steps} steps, but exactly ${task.beaver.steps} are needed.`);
     else rep.pass = true;
     return { id: task.id, pass: rep.pass, passed: rep.pass ? 1 : 0, total: 1, errors: [], cases: [rep] };
   }
@@ -96,7 +96,7 @@ export function checkMachine(task: TmTask, source: string | TMSpec, seed = 'seed
   const reports = tmCases(task, seed).map((cs): TmCaseReport => {
     const r = runCase(spec, cs.input, task.limit);
     const base = { input: cs.input, ...r };
-    if (r.outcome === 'limit') return { ...base, pass: false, why: bi(`Машина не остановилась за ${task.limit} шагов.`, `The machine did not halt within ${task.limit} steps.`) };
+    if (r.outcome === 'limit') return { ...base, pass: false, why: bi(`Машина сделала предельное число шагов (${task.limit}) и не остановилась.`, `The machine did not halt within ${task.limit} steps.`) };
     if (cs.accept !== undefined && (r.outcome === 'accept') !== cs.accept) return { ...base, pass: false, why: cs.accept ? bi('Эту строку нужно принять, а машина её отвергла.', 'This string must be accepted, but the machine rejected it.') : bi('Эту строку нужно отвергнуть, а машина её приняла.', 'This string must be rejected, but the machine accepted it.') };
     if (cs.halt && r.outcome !== 'halt') return { ...base, pass: false, why: bi('Машина остановилась, не дойдя до конечного состояния: для того, что она прочитала, в таблице нет правила.', 'The machine stopped before reaching a final state: the table has no rule for what it read.') };
     if (cs.tape !== undefined && r.tape !== cs.tape) return { ...base, pass: false, why: bi(`После остановки на ленте «${r.tape}», а должно быть «${cs.tape}».`, `After the halt the tape holds “${r.tape}”, but it must hold “${cs.tape}”.`) };

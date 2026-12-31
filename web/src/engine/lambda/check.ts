@@ -4,7 +4,7 @@
 // bound variables (de Bruijn indices). A reference is a term or an
 // expression over the library, reduced the same way.
 
-import { bi, type Bi } from '../../core/i18n';
+import { bi, pluralRu, type Bi } from '../../core/i18n';
 import { expandAll, normalize, STEP_LIMIT, type Env } from './reduce';
 import { LIBRARY } from './library';
 import { alphaEq, parse, parseDefs, show, LambdaSyntaxError, type Term } from './term';
@@ -79,7 +79,7 @@ export function checkDefinitions(task: LambdaTask, source: string): LambdaReport
         ? bi('Терм сводится сам к себе бесконечно: нормальной формы нет.', 'The term reduces to itself forever: there is no normal form.')
         : r.stop === 'size'
           ? bi('Терм разросся больше чем до 50 000 узлов, не дойдя до нормальной формы.', 'The term grew beyond 50,000 nodes before reaching a normal form.')
-          : bi(`Не дошло до нормальной формы за ${limit.toLocaleString('ru-RU')} шагов.`, `Did not reach a normal form within ${limit.toLocaleString('en-US')} steps.`);
+          : bi(`Не дошло до нормальной формы за ${limit.toLocaleString('ru-RU')} ${pluralRu(limit, ['шаг', 'шага', 'шагов'])}.`, `Did not reach a normal form within ${limit.toLocaleString('en-US')} steps.`);
       return { expr: cs.expr, pass: false, want: show(wantTerm), steps: r.steps, why };
     }
     const got = expandAll(r.term, learner);

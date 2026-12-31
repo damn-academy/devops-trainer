@@ -4,7 +4,7 @@
 // steps). It halts and judges exactly as TM in core.ts does; tests compare
 // the two on every machine of the library.
 
-import { finalStates, type Outcome, type TMSpec } from './core';
+import { finalStates, type Outcome, type TMRule, type TMSpec } from './core';
 
 export interface FastResult {
   steps: number;
@@ -53,7 +53,7 @@ function compile(spec: TMSpec, input: string): Compiled {
   states.forEach((q, qi) => {
     syms.forEach((s, si) => {
       const i = qi * S + si;
-      let r = spec.table[q]?.[s];
+      let r: TMRule | undefined = spec.table[q]?.[s];
       if (spec.mode === 'dfa' && si === 0) r = undefined;
       if (r) {
         write[i] = r.write[0] === null ? si : syms.indexOf(r.write[0]);
