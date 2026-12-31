@@ -49,6 +49,8 @@ export const ORIGAMI_SOURCES: Record<string, SourceLink> = {
   'wiki-history': { title: 'History of origami — Wikipedia', url: 'https://en.wikipedia.org/wiki/History_of_origami' },
   // Origin checks and rights.
   'gilad-db': { title: 'Gilad’s Origami Page — origami database', url: 'https://www.giladorigami.com' },
+  'wiki-froebel-star': { title: 'Froebel star — Wikipedia', url: 'https://en.wikipedia.org/wiki/Froebel_star' },
+  'wiki-pleated-hearts': { title: 'Pleated Christmas hearts — Wikipedia', url: 'https://en.wikipedia.org/wiki/Pleated_Christmas_hearts' },
   'gilad-traditional': { title: 'Traditional models — Gilad’s Origami Page', url: 'https://www.giladorigami.com/origami-database-designer/Traditional' },
   'lang-copyright': { title: 'Robert J. Lang, Copyright', url: 'https://langorigami.com/copyright/' },
   'met-open-access': { title: 'The Metropolitan Museum of Art, Open Access policy', url: 'https://www.metmuseum.org/about-the-met/policies-and-documents/open-access' },
