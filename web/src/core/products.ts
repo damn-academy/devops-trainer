@@ -574,6 +574,22 @@ export const PRODUCTS: Product[] = [
       'Every minor version of Kubernetes from v0.2 (2014) to v1.38 (2026) on one timeline. Each version’s page links its documentation and release notes, and its sandbox runs that version’s real kube-apiserver with its scheduler, controllers and the command-line tool of its time.',
     ),
   },
+  {
+    kind: 'course',
+    id: 'csmath',
+    category: 'science',
+    hidden: true,
+    title: bi('Математика для информатики и ИИ', 'Mathematics for computer science and AI'),
+    card: bi(
+      'Логика и доказательства, числа и шифры, комбинаторика и графы, вероятность, линейная алгебра, анализ, статистика, оптимизация и теория информации: математика, на которой стоят алгоритмы, криптография и машинное обучение.',
+      'Logic and proofs, numbers and ciphers, combinatorics and graphs, probability, linear algebra, calculus, statistics, optimization and information theory: the mathematics that algorithms, cryptography and machine learning stand on.',
+    ),
+    summary: bi(
+      'Курс ведёт от школьной алгебры к математике обучающейся машины. Сначала он возвращает числа, функции и графики, затем учит языку логики и доказательствам, числам и шифрам, счёту и графам, вероятности, линейной алгебре, анализу, статистике, оптимизации и теории информации, а в последнем модуле вы с нуля выводите линейную и логистическую регрессию и обратное распространение ошибки. Каждую трудную идею вы трогаете на живой модели, ответы и доказательства проверяются автоматически, а в лабораторных вы пишете на Python то, что модуль объяснил. Курс служит фундаментом для курсов по алгоритмам и по ИИ.',
+      'The course leads from school algebra to the mathematics of a learning machine. It first brings back numbers, functions and graphs, then teaches the language of logic and proofs, numbers and ciphers, counting and graphs, probability, linear algebra, calculus, statistics, optimization and information theory, and in the last module you derive linear and logistic regression and backpropagation from scratch. You touch every hard idea on a living model, answers and proofs are checked automatically, and in the labs you write in Python what the module has explained. The course is the foundation for the algorithms and AI courses.',
+    ),
+    subtitle: bi('Для программистов, аналитиков и инженеров, которым математика нужна для работы, и для тех, кто школьную математику забыл или не любил.', 'For programmers, analysts and engineers who need mathematics for their work, and for those who forgot or disliked school mathematics.'),
+  },
 ];
 
 export const visibleProducts = (kind: Product['kind']): Product[] => PRODUCTS.filter((p) => p.kind === kind && !p.hidden);

@@ -1,0 +1,190 @@
+// Helpers of the csmath lessons, shared by all module packages.
+//
+// - Text: `text`, `howto`, `history` (a «where the idea came from» portion
+//   that the intermediate and experienced levels see folded), `more`
+//   (secondary material under «Подробнее»). Lessons with formulas set
+//   `math: true`, and then `$…$` in text is typeset with KaTeX.
+// - Answers: `math` builds a quiz item of kind `math` (engine/mathcheck);
+//   `task` puts a mathcheck widget into a lesson; `formula` shows a displayed
+//   formula. Generators live in `m<NN>/problems/*.ts` and export
+//   `generators`, so the engine's tests run each on 1000 seeds and compare
+//   the reference with SymPy.
+// - Proofs: `proof` puts a proofsteps widget into a lesson. Every problem a
+//   lesson or exam uses is also exported in the module's `_PROOFS` list with
+//   its reference answer and wrong answers, and the course test runs them
+//   through the engine (tests/csmath-content.test.ts).
+// - Code: the shared runner (engine/code) with the CsTask of csintro: tests
+//   as data, reference solutions that must pass and wrong ones that must fail.
+// - Quiz: `mcq`, `options`, `quiz`.
+// - Exams: `mathTask` (a quiz task of kind `math`), `proofTask` and
+//   `codeTask` (tasks of kind `real` judged on the facts of their editor in
+//   the exam widget `csmath.exam`), and `examTab` for that widget.
+// - Living models: `scene` registers a scene of the deep kit, `plane` a model
+//   of the coordinate plane (engine/plane), both as csmath explainers;
+//   `model` puts one into a lesson with its «how to use» panel.
+
+import { bi, type Bi } from '../../core/i18n';
+import type { Exam, ExamTask, ExplainerReg, ExplainerSection, Level, MathItem, QuizItem, QuizOption, Section, TextSection } from '../../core/types';
+import type { MathGenerator } from '../../engine/mathcheck/gen';
+import type { MathSpec } from '../../engine/mathcheck/spec';
+import type { FormulaProps, MathcheckProps } from '../../engine/mathcheck/widget';
+import type { BlocksProblem } from '../../engine/proofsteps/blocks';
+import type { FindErrorAnswer, FindErrorProblem } from '../../engine/proofsteps/finderror';
+import type { FitchLine, FitchProblem } from '../../engine/proofsteps/fitch';
+import type { InductionAnswer, InductionProblem } from '../../engine/proofsteps/induction';
+import type { StepAnswer, StepsProblem } from '../../engine/proofsteps/steps';
+import type { ProofstepsProps } from '../../engine/proofsteps/widget';
+import { planeExplainer, type PlaneModel } from '../../engine/plane/model';
+import { editorProps, type CsTask } from '../csintro/shared';
+import { mountScene, type Scene } from '../deep/explainers/kit';
+import type { CsmathExamProps, ExamEditor } from './exam-widget';
+
+export { code, editorProps, starters, taskOf, type CsTask } from '../csintro/shared';
+
+// ── text ──
+
+export const text = (id: string, ru: string, en: string, step: TextSection['step'] = 'explain', title?: Bi): TextSection => ({ id, kind: 'text', step, body: bi(ru, en), ...(title ? { title } : {}) });
+
+/** The «how to use» panel of a model or an editor: the interface's font, not the lesson's (CLAUDE.md, explainers). */
+export const howto = (id: string, ru: string, en: string): TextSection => ({ id, kind: 'text', role: 'howto', title: bi('Как пользоваться', 'How to use it'), body: bi(ru, en) });
+
+/** A «where the idea came from» portion (plan §5.0): open for beginners, a one-line summary plus the full text folded for the other levels. */
+export function history(id: string, title: Bi, summary: Bi, body: Bi): Section[] {
+  return [
+    { id, kind: 'text', step: 'explain', title, body, levels: ['beginner'] },
+    { id: `${id}-short`, kind: 'text', step: 'explain', title, body: summary, levels: ['intermediate', 'experienced'] },
+    { id: `${id}-full`, kind: 'text', step: 'explain', title: bi('Подробнее об этой истории', 'More about this story'), body, levels: ['intermediate', 'experienced'], detail: true },
+  ];
+}
+
+/** Secondary material: rendered folded under «Подробнее», not needed to complete the lesson. */
+export function more(...parts: (Section | Section[])[]): Section[] {
+  return parts.flat().map((s) => ({ ...s, detail: true }));
+}
+
+/** A section only some levels see (the beginner's worked example, the experienced learner's challenge). */
+export function only(levels: Level[], ...parts: (Section | Section[])[]): Section[] {
+  return parts.flat().map((s) => ({ ...s, levels }));
+}
+
+// ── answers ──
+
+/** A quiz item of kind `math`: a fixed spec or a generator. */
+export function math(id: string, prompt: Bi, spec: MathSpec | MathGenerator, extra: { explain?: Bi; concepts?: string[]; key?: boolean; keyboard?: MathItem['keyboard'] } = {}): MathItem {
+  const isGen = 'generate' in spec;
+  return { id, kind: 'math', prompt, ...(isGen ? { gen: spec } : { spec }), ...extra };
+}
+
+/** A mathcheck task in a lesson. */
+export function task(props: MathcheckProps, o: { step?: Section['step']; levels?: Level[] } = {}): Section {
+  return { id: props.id, kind: 'widget', step: o.step ?? 'practice', widget: 'mathcheck', props, ...(o.levels ? { levels: o.levels } : {}) };
+}
+
+/** A displayed formula. */
+export function formula(id: string, tex: string, caption?: Bi): Section {
+  return { id, kind: 'widget', widget: 'formula', props: { tex, ...(caption ? { caption } : {}) } satisfies FormulaProps };
+}
+
+// ── proofs ──
+
+/**
+ * A proof problem with the answers the course test runs through the engine:
+ * `right` answers must pass and `wrong` ones must fail. The mode tells the
+ * test which checker to use.
+ */
+export type ProofCase =
+  | { mode: 'blocks'; problem: BlocksProblem; right: string[][]; wrong: string[][] }
+  | { mode: 'steps'; problem: StepsProblem; right: StepAnswer[][]; wrong: StepAnswer[][] }
+  | { mode: 'induction'; problem: InductionProblem; right: InductionAnswer[]; wrong: InductionAnswer[] }
+  | { mode: 'fitch'; problem: FitchProblem; right: FitchLine[][]; wrong: FitchLine[][] }
+  | { mode: 'finderror'; problem: FindErrorProblem; right: FindErrorAnswer[]; wrong: FindErrorAnswer[] };
+
+/** The widget props of a proof case. */
+export function proofProps(c: ProofCase, id: string, title: Bi, prompt?: Bi): ProofstepsProps {
+  return { id, title, ...(prompt ? { prompt } : {}), mode: c.mode, problem: c.problem } as ProofstepsProps;
+}
+
+/** A proofsteps widget in a lesson. */
+export function proof(sectionId: string, c: ProofCase, title: Bi, prompt?: Bi, o: { step?: Section['step']; levels?: Level[] } = {}): Section {
+  return { id: sectionId, kind: 'widget', step: o.step ?? 'practice', widget: 'proofsteps', props: proofProps(c, sectionId, title, prompt), ...(o.levels ? { levels: o.levels } : {}) };
+}
+
+// ── quiz ──
+
+/** Options of a single-answer item: the first is correct, the rest carry why they are wrong. */
+export function options(right: Bi | string | [Bi | string, Bi], ...wrong: [Bi | string, Bi][]): QuizOption[] {
+  const [txt, why] = Array.isArray(right) ? right : [right, undefined];
+  return [{ id: 'a', text: txt, correct: true, ...(why ? { why } : {}) }, ...wrong.map(([w, y], i) => ({ id: String.fromCharCode(98 + i), text: w, why: y }))];
+}
+
+export const mcq = (id: string, prompt: Bi, opts: QuizOption[], extra: { explain?: Bi; concepts?: string[]; key?: boolean } = {}): QuizItem => ({ id, kind: 'mcq', prompt, options: opts, ...extra });
+
+/** A quiz of bank items or inline items after the part they ask about. */
+export const quiz = (id: string, items: (string | QuizItem)[], title?: Bi): Section => ({ id, kind: 'quiz', step: 'exit', items, ...(title ? { title } : {}) });
+
+// ── exams ──
+
+interface TaskOpts {
+  weight: number;
+  critical?: boolean;
+  beyond?: boolean;
+  pool?: string;
+}
+
+const flags = (o: TaskOpts) => ({ weight: o.weight, ...(o.critical ? { critical: true } : {}), ...(o.beyond ? { beyond: true } : {}), ...(o.pool ? { pool: o.pool } : {}) });
+
+/** A math answer as an exam task: the same check as in a lesson, the explanation only in the results. */
+export function mathTask(id: string, item: MathItem, o: TaskOpts): ExamTask {
+  return { id, ...flags(o), kind: 'quiz', item };
+}
+
+/** A proof or program solved in the exam widget, judged by its editor's facts. */
+export interface ExamWork {
+  task: ExamTask;
+  editor: [string, ExamEditor];
+}
+
+export function proofTask(id: string, c: ProofCase, title: Bi, prompt: Bi, o: TaskOpts & { concepts?: string[] }): ExamWork {
+  return {
+    task: { id, ...flags(o), kind: 'real', real: { prompt, ...(o.concepts ? { concepts: o.concepts } : {}), goals: [{ id: 'pass', on: id, label: bi(`Доказательство «${title.ru}» принято проверкой`, `The proof “${title.en}” passes the check`), check: { when: `proofsteps.passed has '${c.problem.id}'` } }] } },
+    editor: [id, { kind: 'proof', props: proofProps(c, id, title) }],
+  };
+}
+
+export function codeTask(id: string, t: CsTask, prompt: Bi, o: TaskOpts & { concepts?: string[] }): ExamWork {
+  return {
+    task: { id, ...flags(o), kind: 'real', real: { prompt, ...(o.concepts ? { concepts: o.concepts } : {}), goals: [{ id: 'pass', on: id, label: bi(`Программа «${t.title.ru}» проходит проверку`, `The program “${t.title.en}” passes the check`), check: { when: `code.passed has '${t.id}'` } }] } },
+    editor: [id, { kind: 'code', props: editorProps(t, false) }],
+  };
+}
+
+/** The exam widget with an editor for each proof and code task. */
+export function examTab(works: ExamWork[]): NonNullable<Exam['inTab']> | undefined {
+  if (!works.length) return undefined;
+  return {
+    widget: 'csmath.exam',
+    props: { editors: Object.fromEntries(works.map((w) => w.editor)) } satisfies CsmathExamProps,
+    how: [
+      bi('Числовые ответы и формулы вписываются прямо в карточки заданий; поле формулы и обычное текстовое поле дают один ответ.', 'Numeric answers and formulas go straight into the task cards; the formula field and the plain text field give one answer.'),
+      bi('Доказательства и программы решаются в редакторах над списком заданий. Нажмите «Проверить», когда решение готово: проверка скажет только, принято ли оно, а разбор появится в итогах попытки.', 'Proofs and programs are solved in the editors above the list of tasks. Press Check when a solution is ready: the check says only whether it is accepted, and the review appears in the results of the attempt.'),
+      bi('Справочник курса открыт на всё время экзамена: в нём определения и теоремы пройденных модулей.', 'The course handbook is open for the whole exam: it holds the definitions and theorems of the modules you have passed.'),
+    ],
+  };
+}
+
+// ── living models ──
+
+/** A scene of the deep kit (deep/explainers/kit.ts) as an explainer of this course. */
+export function scene<S>(sc: Scene<S>, concepts?: string[]): ExplainerReg {
+  return { id: sc.id, title: sc.title, block: 'csmath', summary: sc.summary, ...(concepts ? { concepts } : {}), mount: (el, ctx) => mountScene(sc, el, ctx) };
+}
+
+/** A model of the coordinate plane (engine/plane) as an explainer of this course. */
+export function plane<S>(m: PlaneModel<S>, concepts?: string[]): ExplainerReg {
+  return { ...planeExplainer(m), ...(concepts ? { concepts } : {}) };
+}
+
+/** A living model in a lesson, with its «how to use» panel attached above it. */
+export function model(id: string, explainer: string, how: Bi, caption?: Bi, o: { step?: Section['step']; params?: ExplainerSection['params'] } = {}): Section {
+  return { id, kind: 'explainer', step: o.step ?? 'look', explainer, howto: how, ...(caption ? { caption } : {}), ...(o.params ? { params: o.params } : {}) };
+}

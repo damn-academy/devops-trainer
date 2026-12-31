@@ -140,7 +140,10 @@ export function mountProofsteps(el: HTMLElement, rawProps: unknown, ctx: WidgetC
   const verdict = h('div.ps-verdict', { 'aria-live': 'polite' });
   const goalsBox = h('div.ps-goals');
   const body = h('div.ps-body');
-  const root = h('section.ps', { 'data-mode': props.mode },
+  // In an exam (ctx.exam) the check says only whether the proof is correct:
+  // the first wrong line, the reasons and the partial credit stay hidden
+  // until the results of the attempt (proofsteps.css, [data-exam]).
+  const root = h('section.ps', { 'data-mode': props.mode, ...(ctx.exam ? { 'data-exam': '' } : {}) },
     props.title ? h('h3.ps-title', {}, t(props.title)) : null,
     props.prompt ? h('p.ps-prompt', {}, t(props.prompt)) : null,
     body,
@@ -394,7 +397,7 @@ export function mountProofsteps(el: HTMLElement, rawProps: unknown, ctx: WidgetC
     state.first = r.first;
     state.lines = r.lines;
     if (r.pass && !state.passed.includes(props.problem.id)) state.passed.push(props.problem.id);
-    verdict.replaceChildren(h('p', { class: r.pass ? 'ps-ok' : 'ps-fail' }, `${r.pass ? '✓' : '⨯'} ${t(r.pass ? T.pass : T.fail)}`), ...r.out);
+    verdict.replaceChildren(h('p', { class: r.pass ? 'ps-ok' : 'ps-fail' }, `${r.pass ? '✓' : '⨯'} ${t(r.pass ? T.pass : T.fail)}`), ...(ctx.exam ? [] : r.out));
     ctx.record({ kind: 'x.proofsteps.check', problem: props.problem.id, mode: props.mode, pass: r.pass, score: state.score });
     report();
   }
