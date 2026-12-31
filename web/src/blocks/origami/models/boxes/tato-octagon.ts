@@ -1,5 +1,5 @@
 import { bi } from '../../../../core/i18n';
-import type { ModelDef } from '../../../../engine/fold/types';
+import type { ModelDef, Shaping } from '../../../../engine/fold/types';
 import { foldUnfold, valley } from '../../../../engine/fold/ops';
 import { O1 } from '../../../../engine/fold/axioms';
 import { L, P } from '../../../../engine/fold/refs';
@@ -95,6 +95,14 @@ export const tatoOctagon: ModelDef = {
     },
   ],
   final: {
+    // The flaps open a little off the centre, as when the tato is pressed at its edges. They lock
+    // in a ring, so no flap lies on top of all the others, and an equal lift drives the flaps through
+    // one another (trial solves: 4 to 13 crossings for lifts of 10° to 60°). A staircase solves
+    // clean: the locking flap t7 opens most, and t0, t1, …, t6 in turn each open 3° less than the one before.
+    shaping: [
+      ...[0, 1, 2, 3, 4, 5, 6, 7].map((k): Shaping => ({ kind: 'fold', crease: `t${k}`, angle: 180 - 3 * (8 - ((k + 1) % 8)) })),
+      { kind: 'stand', at: P.paper(0.5, 0.5) },
+    ],
     view: { yaw: 0, pitch: 30 },
   },
   expect: {

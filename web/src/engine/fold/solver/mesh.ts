@@ -147,9 +147,17 @@ export function localHeights(s: FlatState): number[] {
   return h;
 }
 
-export function foldedPose(s: FlatState, m: Mesh, gap = GAP): Float64Array {
+/** The deepest stack a pose keeps at the full layer gap; a deeper one is pressed thinner. */
+export const MAX_GAP_LAYERS = 6;
+
+export function foldedPose(s: FlatState, m: Mesh, gap0 = GAP): Float64Array {
   const aff = faceAffines(s);
   const lh = localHeights(s);
+  // A deep stack at the full gap stands taller than a narrow model is wide, and its faces tilt
+  // through one another where they meet at shared vertices: deeper stacks are pressed so that
+  // the whole stack is as thick as MAX_GAP_LAYERS layers.
+  const depth = Math.max(0, ...lh);
+  const gap = depth > MAX_GAP_LAYERS ? (gap0 * MAX_GAP_LAYERS) / depth : gap0;
   const out = new Float64Array(m.paper.length * 3);
   // Height of a vertex: the mean rank of the faces of `m` around it, so a
   // folded edge sits between its layers.
@@ -199,10 +207,10 @@ export function foldedPose(s: FlatState, m: Mesh, gap = GAP): Float64Array {
     }
     const k = (dh / 2) * gap;
     m.paper.forEach((p, i) => {
-      if (onSeg(p, s.V[a], s.V[b])) {
-        push[i][0] += nx * k;
-        push[i][1] += ny * k;
-      }
+      if (!onSeg(p, s.V[a], s.V[b])) return;
+      // A vertex where several folded edges meet (a flap tip) moves with the deepest fold
+      // only: summing them would carry it far outside the model.
+      if (k > Math.hypot(push[i][0], push[i][1])) push[i] = [nx * k, ny * k];
     });
   });
   m.paper.forEach((p, i) => {

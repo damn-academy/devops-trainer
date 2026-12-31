@@ -70,6 +70,7 @@ export const S3: Record<string, SourceLink> = {
   'harbin-1956': { title: 'Robert Harbin, Paper Magic, 1956', url: 'https://openlibrary.org/works/OL1842283W' },
   'harbin-1963': { title: 'Robert Harbin, Secrets of Origami, 1963', url: 'https://openlibrary.org/works/OL1842284W/Secrets_of_Origami' },
   'gilad-db': { title: 'Gilad Aharoni, Origami Database', url: 'https://www.giladorigami.com/origami-database' },
+  'pphp-lily': { title: 'David Mitchell, Public Paperfolding History Project: The Lily / Iris', url: 'https://www.origamiheaven.com/historyofthelily.htm' },
   'senbazuru-1797': { title: 'Hiden Senbazuru Orikata (1797), The Metropolitan Museum of Art', url: 'https://www.metmuseum.org/art/collection/search/78714' },
   'yoshizawa-randlett': { title: 'Yoshizawa–Randlett system — Wikipedia', url: 'https://en.wikipedia.org/wiki/Yoshizawa%E2%80%93Randlett_system' },
   'math-paper-folding': { title: 'Mathematics of paper folding — Wikipedia', url: 'https://en.wikipedia.org/wiki/Mathematics_of_paper_folding' },

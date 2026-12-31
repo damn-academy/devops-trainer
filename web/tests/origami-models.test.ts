@@ -125,7 +125,7 @@ function poseOfShaping(s: FlatState, shaping: AnyShaping[]): { pose: Pose; input
     if (!ids.has(k)) ids.set(k, ids.size);
     return ids.get(k)!;
   });
-  return { pose: { pos, paper, tris, face }, input: { positions: pos } };
+  return { pose: { pos, paper, tris, face, apart: p.apart }, input: { positions: pos } };
 }
 
 function invert(m: Affine): Affine {
