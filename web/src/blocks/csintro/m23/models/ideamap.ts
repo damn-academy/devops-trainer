@@ -270,7 +270,7 @@ export const ideaMapScene: Scene<MapState> = {
       g.append(el(i.id, ideaMapScene, '',
         st.now === i.id ? s('circle', { cx: G.dotX, cy: y, r: 11, class: 'm23-now' }) : null,
         s('circle', { cx: G.dotX, cy: y, r: 6.5, class: `m23-dot ${on ? `m23-${i.lane}` : 'm23-off'}` }),
-        text(G.labX, y + 4, label, `${v.narrow ? 'dx-small ' : ''}${on ? '' : 'dx-muted'}${st.now === i.id ? ' dx-big' : ''}`)));
+        text(G.labX, y + 4, label, `${v.narrow ? 'dx-small ' : ''}${on ? '' : 'dx-muted'}${st.now === i.id && !v.narrow ? ' dx-big' : ''}`)));
     }
     // On a wide screen the arrows of this step say in a few words what passed along them, next to the idea that received it.
     if (!v.narrow && st.now) {

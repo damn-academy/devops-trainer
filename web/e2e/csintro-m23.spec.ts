@@ -58,7 +58,7 @@ for (const size of SIZES)
     await expect(w.locator('.dx-caption')).toContainText('Kilburn');
     await noOverflow(page, 'map');
     // Another line: computability, where three arrows meet at Turing.
-    await w.locator('input[name="csintro.ideamap-line"][value="comp"]').check({ force: true });
+    await w.locator('input[name="csintro.ideamap-line"][value="comp"]').evaluate((e) => (e as HTMLInputElement).click());
     await w.getByRole('button', { name: 'To the start' }).click();
     for (let i = 0; i < 3; i++) await w.getByRole('button', { name: 'Step forward' }).click();
     await expect(w.locator('.dx-caption')).toContainText('Turing described a machine');
