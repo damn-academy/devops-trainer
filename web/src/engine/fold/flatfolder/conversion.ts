@@ -603,11 +603,20 @@ export const X = {     // CONVERSION
             }
         }
         // damn.academy change: the cells of the pieces of the overlap graph that the BFS did not
-        // reach (separate stacks of a multi-sheet model) add every pair of their faces.
+        // reach (separate stacks of a multi-sheet model) add every pair of their faces, and so
+        // does every reached cell whose faces the walk did not pair: a face that lies in a cell
+        // without entering it across one of its own edges (a sliver beside a slit, where the cell
+        // and the face edges disagree within the tolerance) would otherwise give the transitivity
+        // constraints a pair that has no variable.
+        const known = new Set();
+        for (const k of BF_set) { const [a, b] = M.decode(k); known.add(a * 0x10000 + b); }
         for (const [ci, F] of CF.entries()) {
-            if (ci == 0 || seen.has(ci)) { continue; }
+            const all = ci != 0 && !seen.has(ci);
             for (let j = 1; j < F.length; ++j) {
                 for (let i = 0; i < j; ++i) {
+                    const a = Math.min(F[i], F[j]), b = Math.max(F[i], F[j]);
+                    if (!all && known.has(a * 0x10000 + b)) { continue; }
+                    known.add(a * 0x10000 + b);
                     BF_set.add(M.encode_order_pair([F[i], F[j]]));
                 }
             }
