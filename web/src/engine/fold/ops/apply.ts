@@ -1418,7 +1418,13 @@ function tagOp(s: FlatState, op: Extract<Op, { op: 'tag' }>): FlatState {
     if (sel.hinge) {
       const h = resolveLine(s, sel.hinge);
       const sg = Math.sign(side(h, q)) || 1;
-      faces = [...closure(s, h, sg, facesAt(s, q))];
+      // A flap tip lies on the outline of its faces, where the strict test finds none: a paper
+      // point names the faces that hold it, and a folded point falls back to the faces it touches.
+      const pp = paperPoint(s, sel.flapAt);
+      let seeds = facesAt(s, q);
+      if (pp) seeds = facesAt(s, q, false).filter((f) => pointInOrOn(pp, paperPoly(s, f), 1e-7));
+      else if (!seeds.length) seeds = facesAt(s, q, false);
+      faces = [...closure(s, h, sg, seeds)];
       for (const f of faces) {
         const kept = clipConvex(foldedPoly(s, f), h, sg > 0 ? 1 : -1);
         if (kept.length >= 3) polys.push(kept.map((x) => foldedToPaper(s, f, x)));

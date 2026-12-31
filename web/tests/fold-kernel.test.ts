@@ -17,6 +17,7 @@ import { expandSteps, registerModels } from '../src/engine/fold/seq';
 import { L, P } from '../src/engine/fold/refs';
 import { convexSeams, facesAt, foldedToPaper, initialState, interiorPaperOf, isSeam, paperToFolded, pieceAt } from '../src/engine/fold/state';
 import { timeline } from '../src/engine/fold/seq';
+import { facesOfTag } from '../src/engine/fold/ops/shape';
 import { froebelStar } from '../src/blocks/origami/models/new-year/froebel-star';
 import { wovenHeart } from '../src/blocks/origami/models/new-year/woven-heart';
 import { designWaterStrider } from '../src/blocks/origami/models/design/design-water-strider';
@@ -863,6 +864,53 @@ describe('fold kernel: frog base petals (R-NYF-1)', () => {
   const down = valley({ line: L.now([-1, HINGE], [2, HINGE]), moving: P.now(SP + 0.004, 0.45) });
   // Turn one page from left to right about the spine.
   const page = valley({ line: L.now([SP, -2], [SP, 2]), moving: P.now(SP - 0.05, 0.3), layers: 'page' });
+
+  it('tags one petal of the lily as a flap limited by its hinge, though all the tips meet at one point', async () => {
+    const { lily, tagPetals } = await import('../src/blocks/origami/models/traditional/lily');
+    registerModels([lily]);
+    const s = timeline(lily).final;
+    // The tips lie on the outline of their faces: the tag starts from the faces that hold the corner.
+    const sets = tagPetals().map((op) => op.op === 'tag' && op.name).map((name) => facesOfTag(s, name as string));
+    for (const f of sets) expect(f.size).toBeGreaterThan(0);
+    for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) for (const f of sets[i]) expect(sets[j].has(f)).toBe(false);
+    expect(sets.reduce((n, f) => n + f.size, 0)).toBeLessThan(s.FV.length / 2);
+  });
+
+  it('curls two stacked petals in opposite directions, each by its own bends', async () => {
+    const { lily } = await import('../src/blocks/origami/models/traditional/lily');
+    const { shapePose } = await import('../src/engine/fold/ops/shape');
+    registerModels([lily]);
+    const s = timeline(lily).final;
+    // The petals lie on one another, so their bend lines coincide: each bend must stay in its own petal.
+    const p = shapePose(s, [{ kind: 'curl', flap: 'petal.tl', radius: 0.07 }, { kind: 'curl', flap: 'petal.br', radius: -0.07 }]);
+    expect([...p.positions].every(Number.isFinite)).toBe(true);
+    const tipZ = (c: Vec2) => {
+      const i = p.paper.findIndex((q) => Math.hypot(q[0] - c[0], q[1] - c[1]) < 1e-7);
+      return p.positions[3 * i + 2];
+    };
+    expect(Math.abs(tipZ([0, 1]) - tipZ([1, 0]))).toBeGreaterThan(0.1);
+  }, 60000);
+
+  it('starts the shaped pose of the 70-layer lily without faces passing through each other', async () => {
+    const { lily } = await import('../src/blocks/origami/models/traditional/lily');
+    const { shapePose } = await import('../src/engine/fold/ops/shape');
+    const { collisions } = await import('../src/engine/fold/collide');
+    const { GAP } = await import('../src/engine/fold/solver/mesh');
+    registerModels([lily]);
+    const s = timeline(lily).final;
+    const p = shapePose(s, [{ kind: 'bend', flap: 'petal.tl', line: L.now([-1, 0], [2, 0]), angle: 1 }]);
+    const pos: [number, number, number][] = [];
+    for (let i = 0; i < p.positions.length / 3; i++) pos.push([p.positions[3 * i], p.positions[3 * i + 1], p.positions[3 * i + 2]]);
+    const tris: [number, number, number][] = [];
+    for (let t = 0; t < p.tris.length / 3; t++) tris.push([p.tris[3 * t], p.tris[3 * t + 1], p.tris[3 * t + 2]]);
+    const ids = new Map<string, number>();
+    const paper = p.paper.map((q) => {
+      const k = `${Math.round(q[0] * 1e7)},${Math.round(q[1] * 1e7)}`;
+      if (!ids.has(k)) ids.set(k, ids.size);
+      return ids.get(k)!;
+    });
+    expect(collisions({ pos, paper, tris, face: Array.from(p.faceOf) }, undefined, 1, 3 * GAP)).toEqual([]);
+  }, 60000);
 
   it('keeps an edge that runs along the line from cutting the segment', () => {
     // A face edge on the line, a hair off parallel after rounding, bounds nothing.

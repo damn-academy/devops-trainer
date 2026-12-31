@@ -141,6 +141,7 @@ export const frog: ModelDef = {
         { op: 'tag', name: 'flap.tl', sel: { flapAt: P.corner('tl') } },
       ],
       say: bi('Базовая форма «лягушка» готова.', 'The frog base is done.'),
+      check: bi('Получился узкий ромб, и все четыре угла листа сошлись в его верхней точке.', 'You have a narrow diamond, and all four corners of the sheet meet at its top point.'),
     },
   ],
   expect: { flat: { silhouette: [[0.39645, 0.10355], [0.54289, 0.25], [0.39645, 0.60355], [0.25, 0.25]], tol: 0.01 } },
