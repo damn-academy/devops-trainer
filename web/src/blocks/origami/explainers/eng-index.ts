@@ -6,6 +6,8 @@ import { miuraExplainer, miuraScene } from './eng-miura';
 import { fairingExplainer, fairingScene } from './eng-fairing';
 import { diskExplainer, diskScene } from './eng-disk';
 import { stentExplainer, stentScene } from './eng-stent';
+import { airbagExplainer, airbagScene } from './eng-airbag';
+import { dnaExplainer, dnaScene } from './eng-dna';
 
-export const ENG_SCENES: Scene<any>[] = [fairingScene, miuraScene, diskScene, stentScene];
-export const ENG_EXPLAINERS: ExplainerReg[] = [fairingExplainer, miuraExplainer, diskExplainer, stentExplainer];
+export const ENG_SCENES: Scene<any>[] = [fairingScene, miuraScene, diskScene, stentScene, airbagScene, dnaScene];
+export const ENG_EXPLAINERS: ExplainerReg[] = [fairingExplainer, miuraExplainer, diskExplainer, stentExplainer, airbagExplainer, dnaExplainer];

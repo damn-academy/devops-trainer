@@ -9,7 +9,8 @@ import '../../../styles/base.css';
 import '../../../styles/app.css';
 import '../../../styles/explainer.css';
 import { setLang } from '../../../core/i18n';
-import { ENG_EXPLAINERS } from './eng-index';
+import { mountScene } from '../../deep/explainers/kit';
+import { ENG_EXPLAINERS, ENG_SCENES } from './eng-index';
 
 const q = new URLSearchParams(location.search);
 setLang(q.get('lang') === 'en' ? 'en' : 'ru');
@@ -24,5 +25,10 @@ for (const id of ids) {
   host.style.marginBottom = '40px';
   root.append(host);
   const params = Object.fromEntries([...q].filter(([k]) => k.startsWith('p.')).map(([k, v]) => [k.slice(2), isNaN(Number(v)) ? v : Number(v)]));
+  const brk = q.get('b');
+  const sc = ENG_SCENES.find((x) => x.id === id);
+  const ctx = { level: 'intermediate', params, onComplete: () => host.setAttribute('data-done', '1'), record: () => {}, openDoc: () => {} } as never;
+  // ?b=<break> shows a break switched on from the start
+  if (brk && sc) { mountScene({ ...sc, run: (pp, b) => sc.run(pp, new Set([...b, brk])) }, host, ctx); continue; }
   reg.mount(host, { level: 'intermediate', params, onComplete: () => host.setAttribute('data-done', '1'), record: () => {}, openDoc: () => {} } as never);
 }
