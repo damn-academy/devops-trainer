@@ -52,7 +52,7 @@ const oneStep: Scene<{ on: boolean }> = {
   knobs: [{ id: 'on', kind: 'toggle', label: { ru: 'Свет', en: 'Light' }, default: false }],
   cards: {},
   size: () => ({ w: 200, h: 100 }),
-  run: (p) => [{ id: 'f', caption: { ru: p.on ? 'Лампа горит.' : 'Лампа погашена.', en: p.on ? 'The lamp is lit.' : 'The lamp is dark.' }, state: { on: !!p.on } }],
+  run: (p: Record<string, unknown>) => [{ id: 'f', caption: { ru: p.on ? 'Лампа горит.' : 'Лампа погашена.', en: p.on ? 'The lamp is lit.' : 'The lamp is dark.' }, state: { on: !!p.on } }],
   draw: () => [],
 } as unknown as Scene<{ on: boolean }>;
 
