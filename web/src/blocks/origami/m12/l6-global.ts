@@ -21,14 +21,14 @@ export const GLOBAL_QUIZ: QuizItem[] = [
     ['origami.local-vs-global'],
   ),
   mcq(
-    'origami.q.global-np',
-    bi('Что доказали Маршалл Берн и Барри Хейс в 1996 году?', 'What did Marshall Bern and Barry Hayes prove in 1996?'),
-    bi('Что в общем случае задача NP-трудна: быстрого способа проверить любой узор, по-видимому, нет.', 'That the problem is NP-hard in general: there seems to be no fast way to check every pattern.'),
+    'origami.q.global-search',
+    bi('Вы начертили узор на 400 вершин, каждая вершина прошла все три проверки, а решатель слоёв уже десять минут ищет порядок слоёв и не нашёл его. Что из этого следует?', 'You have drawn a pattern of 400 vertices, every vertex has passed all three checks, and the layer solver has been looking for a layer order for ten minutes without finding one. What follows from this?'),
+    bi('Пока ничего: в общем случае задача NP-трудна, поэтому поиск порядка слоёв для большого узора может занять часы, а неудача за десять минут не доказывает, что узор не сложится.', 'Nothing yet: the problem is NP-hard in general, so the search for a layer order in a big pattern may take hours, and failing for ten minutes does not prove that the pattern will not fold.'),
     [
-      [bi('Что ни один узор с сотней вершин не складывается плоско.', 'That no pattern with a hundred vertices folds flat.'), bi('Они говорили о трудности проверки, а не о том, что узоры не складываются: большие узоры прекрасно складываются, трудно бывает доказать это заранее.', 'They spoke about how hard checking is, not about patterns failing to fold: large patterns fold fine; proving it in advance is what can be hard.')],
-      [bi('Что теорем Маэкавы и Кавасаки достаточно, чтобы проверить любой узор, если проверить каждую его вершину.', 'That the theorems of Maekawa and Kawasaki are enough to check any pattern, provided each of its vertices is checked.'), bi('Наоборот, их результат показывает, что локальных теорем не хватает и для всего листа нужна проверка другого рода.', 'Quite the opposite: their result shows that local theorems are not enough and the whole sheet needs a check of another kind.')],
+      [bi('Узор не сложится: если бы порядок слоёв был, решатель нашёл бы его за пару секунд.', 'The pattern will not fold: if a layer order existed, the solver would find it in a couple of seconds.'), bi('Быстрого способа проверить любой узор, по-видимому, нет: Берн и Хейс доказали, что задача NP-трудна. Долгий поиск говорит о трудности узора, а не о том, что ответа нет.', 'There seems to be no fast way to check any pattern: Bern and Hayes proved that the problem is NP-hard. A long search says that the pattern is hard, not that there is no answer.')],
+      [bi('Узор сложится: раз каждая вершина прошла проверки, решатель лишь медленно работает.', 'The pattern will fold: since every vertex passed the checks, the solver is merely slow.'), bi('Проверки вершин смотрят только на кружок вокруг каждой вершины. Слои далёких частей листа всё ещё могут мешать друг другу, и тогда узор не сложится.', 'Vertex checks look only at a disc round each vertex. Layers from distant parts of the sheet may still get in each other’s way, and then the pattern will not fold.')],
     ],
-    ['origami.np-hard-flat-folding'],
+    ['origami.np-hard-flat-folding', 'origami.local-vs-global'],
   ),
 ];
 

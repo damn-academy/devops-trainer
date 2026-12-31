@@ -9,28 +9,9 @@
 import type { Lesson, QuizItem } from '../../../core/types';
 import { M11, src } from './sources';
 import { bi, mcq, note, options, text, howto, widget } from './shared';
+import { after, no, pick, yes } from '../pick-kit';
 
 export const HYPAR_QUIZ: QuizItem[] = [
-  mcq(
-    'origami.q.m11-hypar-pattern',
-    bi('Из каких складок состоит узор гиперпараболоида?', 'What creases make up the pattern of the hypar?'),
-    options(
-      bi('Из концентрических квадратов, которые чередуются горой и долиной, и двух диагоналей листа.', 'Concentric squares that alternate mountain and valley, and the two diagonals of the sheet.'),
-      [
-        bi('Из концентрических квадратов, сложенных одними долинами, без диагоналей.', 'Concentric squares folded as valleys only, without diagonals.'),
-        bi('Если все кольца сложить долиной, складки не образуют гармошку: соседние кольца должны чередоваться, а диагонали нужны, чтобы складки колец могли повернуть в углах.', 'If every ring is a valley, the creases do not form an accordion: neighbouring rings have to alternate, and the diagonals let the ring creases turn at the corners.'),
-      ],
-      [
-        bi('Из сетки 8 на 8 клеток, сложенной гармошкой в обе стороны.', 'An 8 by 8 grid folded as an accordion both ways.'),
-        bi('Сетку вы складывали в модуле о тесселяциях, а у гиперпараболоида складки идут только по сторонам вложенных квадратов и по диагоналям.', 'You folded grids in the tessellation module, while the hypar has creases only along the sides of the nested squares and along the diagonals.'),
-      ],
-    ),
-    ['origami.hypar'],
-    bi(
-      'Узор гиперпараболоида записывается в одну строку: квадраты, вложенные друг в друга, и обе диагонали. Каждое кольцо между соседними квадратами вместе с соседним образует складку-гармошку, а диагонали позволяют этим складкам повернуть на углах квадрата.',
-      'The pattern of the hypar fits on one line: squares nested inside each other and both diagonals. Each ring between neighbouring squares makes a pleat together with the next one, and the diagonals let these pleats turn at the corners of the square.',
-    ),
-  ),
   mcq(
     'origami.q.m11-hypar-shape',
     bi('Вы сложили все складки гиперпараболоида и отпустили модель. Как она выглядит?', 'You have put in all the creases of the hypar and let the model go. What does it look like?'),
@@ -49,32 +30,6 @@ export const HYPAR_QUIZ: QuizItem[] = [
     bi(
       'Бумага между складками стремится остаться ровной, а складки — остаться сложенными. Модель останавливается там, где эти стремления уравновесились, и это положение — седло с двумя поднятыми и двумя опущенными углами.',
       'The paper between creases tends to stay flat, and the creases tend to stay folded. The model settles where these tendencies balance, and that position is a saddle with two raised and two lowered corners.',
-    ),
-  ),
-  mcq(
-    'origami.q.m11-hypar-extra',
-    bi(
-      'Что доказали в 2011 году Эрик и Мартин Демейны, Ви Харт, Грегори Прайс и Томохиро Тати о гиперпараболоиде?',
-      'What did Erik and Martin Demaine, Vi Hart, Gregory Price and Tomohiro Tachi prove about the hypar in 2011?',
-    ),
-    options(
-      bi(
-        'Бумага нулевой толщины не может сложиться в эту модель только по её складкам; с дополнительными складками может, и настоящая бумага, видимо, добавляет их сама, мелкие, почти незаметные.',
-        'Zero-thickness paper cannot fold into this model along its creases alone; with additional creases it can, and real paper apparently adds them by itself, very small ones.',
-      ),
-      [
-        bi('Модель складывается в точный гиперболический параболоид.', 'The model folds into an exact hyperbolic paraboloid.'),
-        bi('Это давнее предположение так и не доказано, и авторы прямо пишут об этом; доказали они обратное утверждение о самих складках.', 'This old assumption has never been proved, and the authors say so; what they proved concerns the creases themselves.'),
-      ],
-      [
-        bi('Модель впервые сложили в их лаборатории.', 'The model was first folded in their laboratory.'),
-        bi('Модель известна с 1927–1928 годов, с подготовительного курса Йозефа Альберса в Баухаусе.', 'The model has been known since 1927–1928, from Josef Albers’ preliminary course at the Bauhaus.'),
-      ],
-    ),
-    ['origami.hypar'],
-    bi(
-      'Статья называется «(Non)existence of Pleated Folds». В строгой модели бумаги без толщины узор из квадратов и диагоналей не складывается, а если добавить складки, разбивающие кольца на треугольники, складывается. Отсюда вывод: настоящий лист складывается в гиперпараболоид благодаря мелким складкам, которых нет в узоре.',
-      'The paper is called “(Non)existence of Pleated Folds”. In the strict model of paper without thickness the pattern of squares and diagonals does not fold, and if creases that split the rings into triangles are added, it does. Hence the conclusion: a real sheet folds into the hypar thanks to small creases that are not in the pattern.',
     ),
   ),
   mcq(
@@ -160,5 +115,13 @@ export const hypar: Lesson = {
       bi('Сложить гипар', 'Fold the hypar'),
     ),
     { id: 'quiz', kind: 'quiz', step: 'exit', title: bi('Проверка по уроку', 'Lesson check'), items: HYPAR_QUIZ.map((q) => q.id) },
+    pick('exit-hypar-marking', {
+      prompt: bi('На каком листе разметка гипара закончена, и его уже можно собирать в седло?', 'On which sheet is the hypar marking finished, so that it can be gathered into a saddle?'),
+      options: [
+        yes({ pic: after('origami.model.hypar', 3) }, bi('Есть обе диагонали и вложенные квадраты, которые чередуются горой и долиной. Диагонали переводят гармошку колец с одной стороны квадрата на соседнюю, и лист закрутится в седло.', 'Both diagonals are there, and so are nested squares that alternate mountain and valley. The diagonals carry the accordion of the rings from one side of the square to the next, and the sheet will twist into a saddle.')),
+        no({ pic: after('origami.model.hypar', 2) }, bi('Здесь сложены только кольца-горы через нечётные отметки, а колец-долин между ними ещё нет. Пока горы и долины не чередуются, гармошка не сложится, и седла не будет.', 'Only the mountain rings through the odd marks are folded here, and the valley rings between them are still missing. Until mountains and valleys alternate, the accordion will not fold, and there will be no saddle.')),
+        no({ pic: after('origami.model.hypar', 1) }, bi('Здесь намечены только диагонали. Без вложенных квадратов складывать нечего: колец, которые дают гармошку, ещё нет.', 'Only the diagonals are marked here. Without the nested squares there is nothing to gather: the rings that make the accordion are not there yet.')),
+      ],
+    }),
   ],
 };

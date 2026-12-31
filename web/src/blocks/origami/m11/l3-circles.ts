@@ -6,7 +6,8 @@
 
 import type { Lesson, QuizItem } from '../../../core/types';
 import { M11, src } from './sources';
-import { bi, howto, match, mcq, options, text, widget } from './shared';
+import { bi, howto, mcq, options, text, widget } from './shared';
+import { after, dia, no, pick, yes } from '../pick-kit';
 
 export const CIRCLES_QUIZ: QuizItem[] = [
   mcq(
@@ -30,40 +31,6 @@ export const CIRCLES_QUIZ: QuizItem[] = [
     bi(
       'Дмитрий Фукс и Сергей Табачников показали, что замкнутая выпуклая кривая, например окружность, после складывания становится кривой, которая не лежит в одной плоскости. Поэтому каждое кольцо модели обязано пойти волной, а все кольца вместе выгибают лист в седло.',
       'Dmitry Fuchs and Serge Tabachnikov showed that a closed convex curve, such as a circle, becomes a curve that does not lie in one plane once it is folded. So every ring of the model has to go into a wave, and all the rings together bend the sheet into a saddle.',
-    ),
-  ),
-  mcq(
-    'origami.q.m11-circles-proof',
-    bi('Что известно о том, складывается ли модель из концентрических кругов в точности по своим складкам?', 'What is known about whether the concentric-circles model folds exactly along its creases?'),
-    options(
-      bi('Это предположение: авторы статьи 2011 года считают, что складывается, но не доказали этого.', 'It is a conjecture: the authors of the 2011 paper believe it does but have not proved it.'),
-      [
-        bi('Доказано, что не складывается, как и гиперпараболоид.', 'It has been proved that it does not fold, like the hypar.'),
-        bi('Невозможность доказана для гиперпараболоида из квадратов; для кругов авторы предполагают обратное.', 'The impossibility was proved for the hypar of squares; for circles the authors conjecture the opposite.'),
-      ],
-      [
-        bi('Доказано, что складывается в точный гиперболический параболоид.', 'It has been proved that it folds into an exact hyperbolic paraboloid.'),
-        bi('Даже для квадратного гипара сходство с гиперболическим параболоидом не доказано, а про круги такого утверждения нет вовсе.', 'Even for the square hypar the likeness to a hyperbolic paraboloid has not been proved, and there is no such claim for circles at all.'),
-      ],
-    ),
-    ['origami.hypar', 'origami.curved-crease'],
-    bi(
-      'Статья «(Non)existence of Pleated Folds» доказывает, что квадратный гипар без лишних складок не складывается, и предполагает, что круговой вариант, состоящий из одних концентрических окружностей, складывается без них. Доказательства этого предположения пока нет.',
-      'The paper “(Non)existence of Pleated Folds” proves that the square hypar does not fold without extra creases and conjectures that the circular version, made of concentric circles alone, folds without them. There is no proof of this conjecture yet.',
-    ),
-  ),
-  match(
-    'origami.q.m11-circles-people',
-    bi('Сопоставьте людей с тем, что они сделали для кривых складок', 'Match the people with what they did for curved creases'),
-    [
-      ['albers', bi('Йозеф Альберс', 'Josef Albers'), bi('вёл в Баухаусе курс, где в 1927–1928 годах появились гипар и концентрические круги', 'taught the Bauhaus course where the hypar and the concentric circles appeared in 1927–1928')],
-      ['huffman', bi('Дэвид Хаффман', 'David Huffman'), bi('с 1970-х складывал модели на кривых складках по коническим сечениям и в 1976 году описал, как ведёт себя бумага у складки', 'folded models on curved creases following conic sections from the 1970s and in 1976 described how paper behaves at a crease')],
-      ['demaines', bi('Эрик и Мартин Демейны', 'Erik and Martin Demaine'), bi('соединили несколько кругов с концентрическими складками в одну спираль; эти скульптуры хранятся в Музее современного искусства в Нью-Йорке', 'joined several circles with concentric creases into one spiral; these sculptures are in the Museum of Modern Art in New York')],
-    ],
-    ['origami.curved-crease'],
-    bi(
-      'Альберс дал модели начало, Хаффман первым подошёл к кривым складкам как исследователь, а Демейны продолжили модель Баухауса и вместе с коллегами восстанавливают работы Хаффмана по его моделям и записям.',
-      'Albers gave the model its start, Huffman was the first to approach curved creases as a researcher, and the Demaines continued the Bauhaus model and, with colleagues, are reconstructing Huffman’s work from his models and notes.',
     ),
   ),
 ];
@@ -134,5 +101,13 @@ export const circles: Lesson = {
       'Connect what you have seen with paper. The Bauhaus model, Huffman’s models and the Demaines’ sculptures rest on the same thing: a curved crease that makes the paper bend, and rulings along which the sheet stays straight. When you gather the ring wave in the practice lesson, do not try to lay the rings flat: fold them a little at a time all round the circle, from the centre to the rim, and let the sheet find the saddle by itself.',
     ),
     { id: 'quiz', kind: 'quiz', step: 'exit', title: bi('Проверка по уроку', 'Lesson check'), items: CIRCLES_QUIZ.map((q) => q.id) },
+    pick('exit-circles-marking', {
+      prompt: bi('По какой схеме размечают лист, из которого получится волнистое седло из концентрических кругов?', 'Which diagram marks the sheet that becomes the wavy saddle of concentric circles?'),
+      options: [
+        yes({ pic: dia('origami.model.concentric-circles', 1) }, bi('На круге продавлены окружности с общим центром. Каждая сложенная окружность уходит из плоскости волной, и вместе кольца закручивают лист в седло.', 'Circles with a common centre are scored on a round sheet. Each folded circle leaves the plane in a wave, and together the rings twist the sheet into a saddle.')),
+        no({ pic: dia('origami.model.shell', 1) }, bi('Здесь дуги идут вокруг угла квадрата, а не вокруг центра. Из такого листа складывают раковину: лист закручивается вокруг угла, как раковина улитки, а не в седло.', 'Here the arcs run round a corner of the square, not round the centre. Such a sheet folds into a shell: it curls round the corner like a snail shell instead of forming a saddle.')),
+        no({ pic: after('origami.model.hypar', 3) }, bi('Это разметка гипара: прямые вложенные квадраты и диагонали. Она тоже даёт седло, но складки в нём прямые, а не круговые.', 'This is the hypar marking: straight nested squares and diagonals. It gives a saddle too, but its creases are straight, not circular.')),
+      ],
+    }),
   ],
 };

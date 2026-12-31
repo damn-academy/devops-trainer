@@ -8,31 +8,9 @@ import { bi } from '../../../core/i18n';
 import type { Lesson, QuizItem } from '../../../core/types';
 import { BLOCK, NB, howto, mcq, multi, options, quiz, text, widget } from './kit';
 import { M10S, src } from './sources';
+import { dia, no, pick, yes } from '../pick-kit';
 
 export const MIURA_QUIZ: QuizItem[] = [
-  mcq(
-    'origami.q.m10-miura-pattern',
-    bi('Как устроен узор складки Миуры?', 'How is the pattern of the Miura fold built?'),
-    options(
-      [
-        bi('Из одинаковых параллелограммов: складки одного направления прямые, другого идут зигзагом.', 'Of identical parallelograms: the creases of one direction are straight, those of the other zigzag.'),
-        bi('Каждая зигзагообразная складка целиком гора или целиком долина, а прямые складки чередуют гору и долину по длине.', 'Each zigzag crease is all mountain or all valley, while the straight creases alternate mountain and valley along their length.'),
-      ],
-      [
-        bi('Из квадратов сетки, сложенных гармошкой в двух направлениях по очереди.', 'Of grid squares folded like an accordion in two directions in turn.'),
-        bi('Так складывают обычную дорожную карту, и её приходится раскрывать в два приёма; у Миуры квадратов нет, и лист раскрывается одним движением.', 'That is how an ordinary road map is folded, and it has to be opened in two goes; the Miura pattern has no squares, and the sheet opens in one motion.'),
-      ],
-      [
-        bi('Из квадратных поворотов, соединённых ступеньками.', 'Of square twists joined by pleats.'),
-        bi('Поворотов в складке Миуры нет: её вершины одинаковы и соединены прямыми и зигзагообразными складками.', 'The Miura fold has no twists: its vertices are all alike and joined by straight and zigzag creases.'),
-      ],
-    ),
-    ['origami.miura-ori'],
-    bi(
-      'Зигзаг сцепляет все складки: потянув лист за противоположные края, вы раскрываете все параллелограммы сразу.',
-      'The zigzag links all the creases: pulling the sheet by its opposite ends opens every parallelogram at once.',
-    ),
-  ),
   mcq(
     'origami.q.m10-miura-space',
     bi(
@@ -167,6 +145,14 @@ export const miuraLesson: Lesson = {
       'On paper the Miura fold is made in two stages. First the sheet is divided into equal strips like an accordion, as in the first lesson of the module, and then the zigzag creases are folded across: each strip is bent slightly askew, and the slant changes direction on every next strip. Then the sheet is pressed together from two sides, and all creases settle into place. Detailed steps of the Miura map are in the practice lesson, and if you want to start at once, the catalogue has a square Miura fold of 4 by 8 parallelograms.',
     ),
     quiz('quiz', MIURA_QUIZ),
+    pick('exit-miura-pattern', {
+      prompt: bi('На какой схеме лист складывают в складку Миуры?', 'Which diagram folds the sheet into a Miura fold?'),
+      options: [
+        yes({ pic: dia('origami.model.miura-map', 4) }, bi('Складки одного направления прямые, а складки другого идут зигзагом и делят лист на одинаковые параллелограммы. Зигзаг сцепляет все складки, и лист раскрывается одним движением.', 'The creases of one direction are straight, and those of the other zig-zag, dividing the sheet into identical parallelograms. The zig-zag links all the creases, and the sheet opens in one motion.')),
+        no({ pic: dia('origami.model.waterbomb-tess', 3) }, bi('Здесь лист делят горизонтальными полосами и диагоналями под 45° в каждой клетке. Зигзагов и параллелограммов на этой схеме нет.', 'Here the sheet is divided by horizontal strips and 45° diagonals in every cell. There are no zig-zags or parallelograms in this diagram.')),
+        no({ pic: dia('origami.model.square-twist', 5) }, bi('Это квадратная сетка с короткими складками вокруг центрального квадрата, то есть квадратный поворот. Лист Миуры делят не на квадраты, а на параллелограммы.', 'This is a square grid with short creases round a central square, that is, a square twist. A Miura sheet is divided into parallelograms, not squares.')),
+      ],
+    }),
     text(
       'exit',
       'exit',
