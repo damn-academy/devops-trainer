@@ -44,6 +44,7 @@ export async function lessonsOpen(page: Page, lang: 'ru' | 'en', ids: string[]):
 /** A scene opens already drawn, steps forward and changes its picture. */
 export async function stepScene(page: Page, lesson: string, sec: string, steps: number, shotName: string): Promise<void> {
   await page.goto(`./en/lesson/${lesson}`);
+  await expect(page.locator('main#main h1')).toBeVisible();
   await openDetails(page);
   const w = page.locator(`#s-${sec}`);
   await w.scrollIntoViewIfNeeded();
