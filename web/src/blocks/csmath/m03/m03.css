@@ -1,0 +1,47 @@
+/* Colours of the module 3 models (csmath): sets, relations, functions, the hotel and the diagonal. */
+.dx-svg .m3-set { fill: none; stroke: var(--ink-2); stroke-width: 1.6; }
+.dx-svg .m3-set-a { stroke: var(--c-process); }
+.dx-svg .m3-set-b { stroke: var(--c-ok); }
+.dx-svg .m3-set-c { stroke: var(--c-warn); }
+.dx-svg .m3-shade { fill: color-mix(in oklch, var(--focus) 26%, var(--surface)); }
+.dx-svg .m3-universe { fill: var(--surface); stroke: var(--line-2); stroke-width: 1.2; }
+.dx-svg .m3-dot { fill: var(--surface); stroke: var(--ink-2); stroke-width: 1.3; }
+.dx-svg .m3-dot-in { fill: var(--focus); stroke: var(--ink); stroke-width: 1.3; }
+.dx-svg .m3-dot-in + text { fill: var(--surface); font-weight: 650; }
+.dx-svg .m3-dot-bad { fill: var(--c-err-bg); stroke: var(--c-err); stroke-width: 2; }
+.dx-svg .m3-arrow .m3-shaft { stroke: var(--ink-2); stroke-width: 1.6; fill: none; }
+.dx-svg .m3-arrow .m3-head { fill: var(--ink-2); stroke: none; }
+.dx-svg .m3-arrow-bad .m3-shaft { stroke: var(--c-err); stroke-width: 2.4; fill: none; }
+.dx-svg .m3-arrow-bad .m3-head { fill: var(--c-err); stroke: none; }
+.dx-svg .m3-arrow-new .m3-shaft { stroke: var(--focus); stroke-width: 2.2; fill: none; stroke-dasharray: 5 3; }
+.dx-svg .m3-arrow-new .m3-head { fill: var(--focus); stroke: none; }
+.dx-svg .m3-arrow-pale .m3-shaft { stroke: var(--line-2); stroke-width: 1.2; fill: none; }
+.dx-svg .m3-arrow-pale .m3-head { fill: var(--line-2); stroke: none; }
+.dx-svg .m3-lamp-on { fill: var(--c-ok); stroke: color-mix(in oklch, var(--c-ok) 70%, var(--ink)); stroke-width: 1.2; }
+.dx-svg .m3-lamp-off { fill: var(--bg-2); stroke: var(--c-err); stroke-width: 1.4; }
+.dx-svg .m3-cell { fill: var(--surface); stroke: var(--line-2); stroke-width: 1; }
+.dx-svg .m3-cell-1 { fill: color-mix(in oklch, var(--c-process) 14%, var(--surface)); stroke: var(--line-2); stroke-width: 1; }
+.dx-svg .m3-cell-diag { fill: var(--c-warn-bg); stroke: var(--c-warn); stroke-width: 1.6; }
+.dx-svg .m3-cell-new { fill: var(--c-ok-bg); stroke: var(--c-ok); stroke-width: 1.6; }
+.dx-svg .m3-cell-diff { fill: var(--c-err-bg); stroke: var(--c-err); stroke-width: 1.6; }
+.dx-svg .m3-room { fill: var(--surface); stroke: var(--line-2); stroke-width: 1.1; }
+.dx-svg .m3-room-old { fill: color-mix(in oklch, var(--c-process) 14%, var(--surface)); stroke: var(--c-process); stroke-width: 1.2; }
+.dx-svg .m3-room-new { fill: var(--c-ok-bg); stroke: var(--c-ok); stroke-width: 1.4; }
+.dx-svg .m3-room-bad { fill: var(--c-err-bg); stroke: var(--c-err); stroke-width: 1.8; }
+.dx-svg .m3-class { fill: color-mix(in oklch, var(--c-ok) 9%, transparent); stroke: var(--c-ok); stroke-width: 1.2; stroke-dasharray: 4 3; }
+.dx-sw.sw-m3-shade { background: color-mix(in oklch, var(--focus) 26%, var(--surface)); }
+.dx-sw.sw-m3-dot { background: var(--focus); border-radius: 50%; }
+.dx-sw.sw-m3-lamp { background: var(--c-ok); border-radius: 50%; }
+.dx-sw.sw-m3-bad { background: var(--c-err-bg); border-color: var(--c-err); }
+.dx-sw.sw-m3-new { background: var(--c-ok-bg); border-color: var(--c-ok); }
+.dx-sw.sw-m3-old { background: color-mix(in oklch, var(--c-process) 14%, var(--surface)); border-color: var(--c-process); }
+.dx-sw.sw-m3-diag { background: var(--c-warn-bg); border-color: var(--c-warn); }
+.m3-ctl { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: center; margin: 0.5rem 0; font: var(--font-ui, inherit); font-size: 0.9rem; }
+.m3-ctl input[type='text'] { min-width: 12rem; font-family: var(--font-mono); padding: 0.25rem 0.4rem; }
+.m3-ctl .btn { padding: 0.2rem 0.6rem; }
+.m3-matrix { border-collapse: collapse; margin: 0.25rem 0; }
+.m3-matrix th { font-weight: 600; padding: 0.15rem 0.4rem; font-family: var(--font-mono); }
+.m3-matrix td button { width: 2.4rem; height: 2.4rem; font-family: var(--font-mono); font-size: 1rem; border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); cursor: pointer; }
+.m3-matrix td button[aria-pressed='true'] { background: color-mix(in oklch, var(--c-process) 22%, var(--surface)); font-weight: 700; }
+.m3-matrix td button:focus-visible { outline: 3px solid var(--focus); }
+.m3-note { color: var(--muted); font-size: 0.85rem; margin: 0.25rem 0; }
