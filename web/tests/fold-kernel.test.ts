@@ -664,9 +664,9 @@ describe('fold kernel: precreases, segments, pockets and slits (P1, P2, P3, P11)
 });
 
 describe('fold kernel: collapse of an unassigned box-pleated lattice (P10 item 8)', () => {
-  it('collapses the 5 × 5 lattice with every crease unassigned in a few seconds', async () => {
-    // The layer search is synchronous and cannot be interrupted inside the test process, so the
-    // collapse runs in its own node process, bundled with Vite, and is stopped after 60 s.
+  // The layer search is synchronous and cannot be interrupted inside the test process, so each
+  // collapse runs in its own node process, bundled with Vite, and is stopped after its limit.
+  const runLattice = async (n: number, limitMs: number) => {
     const { build } = await import('vite');
     const { spawnSync } = await import('node:child_process');
     const { mkdirSync, writeFileSync } = await import('node:fs');
@@ -682,13 +682,17 @@ describe('fold kernel: collapse of an unassigned box-pleated lattice (P10 item 8
     const chunk = (Array.isArray(res) ? res[0] : res).output.find((o) => o.type === 'chunk');
     const dir = join(root, 'test-results', 'fold-lattice');
     mkdirSync(dir, { recursive: true });
-    const file = join(dir, 'run.mjs');
+    const file = join(dir, `run-${n}.mjs`);
     writeFileSync(file, chunk?.code ?? '');
-    const run = spawnSync(process.execPath, [file], { encoding: 'utf8', timeout: 60000 });
-    expect(run.signal, 'the collapse did not finish within 60 s').toBeNull();
+    const run = spawnSync(process.execPath, [file, String(n)], { encoding: 'utf8', timeout: limitMs });
+    expect(run.signal, `the collapse did not finish within ${limitMs / 1000} s`).toBeNull();
     expect(run.status, run.stderr).toBe(0);
-    const r = JSON.parse(run.stdout.trim().split('\n').pop() ?? '{}') as { ms: number; faces: number; unassigned: number; w: number; h: number };
-    // About 1.7 s in the build pod; the bound leaves room for slower CI runners.
+    return JSON.parse(run.stdout.trim().split('\n').pop() ?? '{}') as { ms: number; faces: number; unassigned: number; w: number; h: number };
+  };
+
+  it('collapses the 5 × 5 lattice with every crease unassigned in a few seconds', async () => {
+    const r = await runLattice(5, 60000);
+    // About 0.5 s in the build pod; the bound leaves room for slower CI runners.
     expect(r.ms).toBeLessThan(10000);
     expect(r.faces).toBe(128);
     // Every crease folds: the solved layer order assigned each one mountain or valley.
@@ -696,6 +700,16 @@ describe('fold kernel: collapse of an unassigned box-pleated lattice (P10 item 8
     expect(r.w).toBeCloseTo(0.125, 6);
     expect(r.h).toBeCloseTo(0.125, 6);
   }, 90000);
+
+  it('collapses the 7 × 7 lattice with every crease unassigned', async () => {
+    const r = await runLattice(7, 120000);
+    // About 8 s in the build pod (26 s before the search kept its neighbours in typed arrays).
+    expect(r.ms).toBeLessThan(40000);
+    expect(r.faces).toBe(288);
+    expect(r.unassigned).toBe(0);
+    expect(r.w).toBeCloseTo(1 / 12, 6);
+    expect(r.h).toBeCloseTo(1 / 12, 6);
+  }, 180000);
 });
 
 describe('several sheets and weaving', () => {

@@ -31,6 +31,9 @@ const impliedTable = (type) => {
     return T;
 };
 
+// port: variable indices and flips of the pairs of a constraint array (see infer).
+const INFER_PAIRS = new WeakMap();
+
 // port: transitivity triples by face pair, per overlay (keyed by its faces-to-cells array).
 const TRANS = new WeakMap();
 
@@ -133,6 +136,22 @@ export const SOLVER = {    // STATE SOLVER
         //          | where a is assignment inferred for variable at index i
         // port: the configuration is read as a base-3 number into a dense table
         // instead of a string key, and the numeric pair index is fetched once.
+        if (type != CON.T.transitivity) {
+            // port: the variable index and flip of each pair of a constraint, read once per
+            // constraint array (they are fixed for one solve) instead of on every visit.
+            let P = INFER_PAIRS.get(F);
+            if (P === undefined) {
+                const pairs = CON.type_F_2_pairs(type, F);
+                P = { bi: pairs.map(([x, y]) => pairIndex(BI, x, y)), fl: pairs.map(([x, y]) => +(y < x)) };
+                INFER_PAIRS.set(F, P);
+            }
+            const pb = P.bi, pf = P.fl;
+            let code = 0;
+            for (let i = pb.length - 1; i >= 0; i--) { code = code * 3 + flip[pf[i]][BA[pb[i]]]; }
+            const I = impliedTable(type)[code];
+            if (!Array.isArray(I)) { return I; }
+            return I.map(([i, a]) => [pb[i], flip[pf[i]][a]]);
+        }
         const pairs = CON.type_F_2_pairs(type, F);
         const N = numIndex(BI);
         let code = 0;
@@ -172,6 +191,31 @@ export const SOLVER = {    // STATE SOLVER
                     // port: the transitivity triples without copying them (see transInfer).
                     const L3 = SOLVER.trans_list(f1, f2, FC, CF, CC);
                     const N3 = transIndex(BI);
+                    if (N3.D !== null) {
+                        // port: transInfer inlined over the dense index, the same cases in the same
+                        // order; (f1, f2) is assigned, so the case that infers it never applies.
+                        const T = N3.D.T, nD = N3.D.n, rb = f2 * nD;
+                        const vab = flip[+(f2 < f1)][BA[i]];
+                        for (let ci = 0; ci < L3.length; ci++) {
+                            const f3 = L3[ci];
+                            const tb = T[rb + f3], tc = T[f3 * nD + f1];
+                            const ibc = tb === 0 ? undefined : tb - 1, ica = tc === 0 ? undefined : tc - 1;
+                            const vbc = flip[+(f3 < f2)][BA[ibc]], vca = flip[+(f1 < f3)][BA[ica]];
+                            let j = -1, v = 0;
+                            if (vab != 0 && vab == vbc) {
+                                if (vca == vab) { for (const k of B) { BA[k] = 0; } return []; }
+                                if (vca == 0) { j = ica; v = flip[+(f1 < f3)][3 - vab]; }
+                            } else if (vbc != 0 && vbc == vca) {
+                                if (vab == 0) { j = i; v = flip[+(f2 < f1)][3 - vbc]; }
+                            } else if (vca != 0 && vca == vab) {
+                                if (vbc == 0) { j = ibc; v = flip[+(f3 < f2)][3 - vca]; }
+                            }
+                            if (j < 0) { continue; }
+                            if (BA[j] == 0) { B.push(j); BA[j] = v; }
+                            else if (BA[j] != v) { for (const k of B) { BA[k] = 0; } return []; }
+                        }
+                        continue;
+                    }
                     for (let ci = 0; ci < L3.length; ci++) {
                         const I = transInfer(f1, f2, L3[ci], BI, BA, N3, i);
                         if (I == CON.state.conflict) {
@@ -213,6 +257,9 @@ export const SOLVER = {    // STATE SOLVER
     },
     get_components: (BI, BF, BT, BA, FC, CF, CC, trans_count) => {
         const B0 = BA.map((_, i) => i).filter(i => BA[i] != 0);
+        const T3 = [0, 0, 0];
+        const N3 = transIndex(BI);
+        const TT = impliedTable(CON.T.transitivity);
         const GB = [];
         const seen = new Set();
         NOTE.start_check("variable", BF);
@@ -226,6 +273,25 @@ export const SOLVER = {    // STATE SOLVER
                     const C = BT[bi_];
                     const [f1, f2] = M.decode(BF[bi_]);
                     for (const type of CON.types) {
+                        if (type == CON.T.transitivity) {
+                            // port: the triples read from trans_list into one reused array.
+                            // The pairs (f1, f2), (f2, f3), (f3, f1) as in infer, read from the dense index.
+                            const L3 = SOLVER.trans_list(f1, f2, FC, CF, CC, trans_count);
+                            for (let ci = 0; ci < L3.length; ci++) {
+                                const f3 = L3[ci];
+                                T3[0] = transIdx(N3, BI, f1, f2); T3[1] = transIdx(N3, BI, f2, f3); T3[2] = transIdx(N3, BI, f3, f1);
+                                const code = (flip[+(f1 < f3)][BA[T3[2]]] * 3 + flip[+(f3 < f2)][BA[T3[1]]]) * 3 + flip[+(f2 < f1)][BA[T3[0]]];
+                                if (TT[code] == CON.state.dead) { continue; }
+                                for (let q = 0; q < 3; q++) {
+                                    const bi__ = T3[q];
+                                    if (!seen.has(bi__) && (BA[bi__] == 0)) {
+                                        stack.push(bi__);
+                                        seen.add(bi__);
+                                    }
+                                }
+                            }
+                            continue;
+                        }
                         const TF = SOLVER.unpack_cons(C, type, f1, f2,
                             FC, CF, CC, trans_count);
                         for (const F of TF) {
@@ -241,7 +307,6 @@ export const SOLVER = {    // STATE SOLVER
                                 NOTE.check(seen.size);
                             }
                         }
-                        if (type == CON.T.transitivity) { TF.length = 0; }
                     }
                     ++si;
                 }
@@ -354,38 +419,69 @@ export const SOLVER = {    // STATE SOLVER
     // keep the failure weights. Returns [] when the group has no solution.
     guess_dynamic: (G, BI, BF, BT, BA, FC, CF, CC, pref, hint) => {
         const first = (bi) => (pref && pref(bi)) || (hint && hint(bi)) || 1;
-        const inG = new Set(G);
-        const nbr = new Map();
-        for (const bi of G) {
+        // port: the variables of the group by their position in G, with the neighbours of each in
+        // one flat list (offsets NO, positions NL) and the counters in typed arrays; the
+        // transitivity triples are read from trans_list without building an array per triple.
+        // The picks, and so the solution, are the same as with sets and maps.
+        const n = G.length;
+        const TN = transIndex(BI);
+        const loc = new Int32Array(BF.length).fill(-1);
+        for (let k = 0; k < n; k++) { loc[G[k]] = k; }
+        const stamp = new Int32Array(n).fill(-1);
+        const NO = new Int32Array(n + 1);
+        let NL = new Int32Array(Math.max(16, n * 8));
+        let nl = 0;
+        const add = (k, j) => {
+            if (j === undefined) { return; }
+            const lj = loc[j];
+            if (lj < 0 || lj === k || stamp[lj] === k) { return; }
+            stamp[lj] = k;
+            if (nl === NL.length) { const T = new Int32Array(NL.length * 2); T.set(NL); NL = T; }
+            NL[nl++] = lj;
+        };
+        for (let k = 0; k < n; k++) {
+            const bi = G[k];
+            NO[k] = nl;
             const [f1, f2] = M.decode(BF[bi]);
             const C = BT[bi];
-            const S = new Set();
             for (const type of CON.types) {
-                for (const F of SOLVER.unpack_cons(C, type, f1, f2, FC, CF, CC)) {
-                    for (const p of CON.type_F_2_pairs(type, F)) {
-                        const j = pairIndex(BI, p[0], p[1]);
-                        if (j !== undefined && j !== bi && inG.has(j)) { S.add(j); }
+                if (type == CON.T.transitivity) {
+                    // the pairs of the triple (f1, f2, f3) are (f1, f2) itself, (f2, f3) and (f3, f1)
+                    const L3 = SOLVER.trans_list(f1, f2, FC, CF, CC);
+                    for (let ci = 0; ci < L3.length; ci++) {
+                        add(k, transIdx(TN, BI, f2, L3[ci]));
+                        add(k, transIdx(TN, BI, L3[ci], f1));
                     }
+                    continue;
+                }
+                for (const F of SOLVER.unpack_cons(C, type, f1, f2, FC, CF, CC)) {
+                    for (const p of CON.type_F_2_pairs(type, F)) { add(k, pairIndex(BI, p[0], p[1])); }
                 }
             }
-            nbr.set(bi, Array.from(S));
         }
-        const nAssigned = new Map(G.map((bi) => [bi, 0]));
-        const wdeg = new Map(G.map((bi) => [bi, 0]));
-        const hasPref = new Map(G.map((bi) => [bi, pref && pref(bi) ? 1 : 0]));
+        NO[n] = nl;
+        const nAssigned = new Int32Array(n);
+        const wdeg = new Int32Array(n);
+        const hasPref = new Uint8Array(n);
+        if (pref) { for (let k = 0; k < n; k++) { hasPref[k] = pref(G[k]) ? 1 : 0; } }
         const mark = (B, d) => {
-            for (const j of B) { const N = nbr.get(j); if (N) { for (const k of N) { nAssigned.set(k, nAssigned.get(k) + d); } } }
+            for (const j of B) {
+                const lj = loc[j];
+                if (lj < 0) { continue; }
+                for (let q = NO[lj], e = NO[lj + 1]; q < e; q++) { nAssigned[NL[q]] += d; }
+            }
         };
         for (const bi of G) { if (BA[bi] != 0) { mark([bi], 1); } }
         const pick = () => {
             let best = -1, score = -1;
-            for (const bi of G) {
-                if (BA[bi] != 0) { continue; }
-                const sc = hasPref.get(bi) * 1e9 + wdeg.get(bi) * 1e3 + nAssigned.get(bi);
-                if (sc > score) { score = sc; best = bi; }
+            for (let k = 0; k < n; k++) {
+                if (BA[G[k]] != 0) { continue; }
+                const sc = hasPref[k] * 1e9 + wdeg[k] * 1e3 + nAssigned[k];
+                if (sc > score) { score = sc; best = G[k]; }
             }
             return best;
         };
+        const fail = (bi) => { wdeg[loc[bi]]++; };
         const assign = (bi, a) => {
             const B = SOLVER.propagate(bi, a, BI, BF, BT, BA, FC, CF, CC);
             if (B.length > 0) { mark(B, 1); }
@@ -405,7 +501,7 @@ export const SOLVER = {    // STATE SOLVER
                 if (B.length > 0) { stack.push([v, a0, false, B]); continue; }
                 B = assign(v, 3 - a0);
                 if (B.length > 0) { stack.push([v, 3 - a0, true, B]); continue; }
-                wdeg.set(v, wdeg.get(v) + 1);
+                fail(v);
                 // Backtrack to the most recent frame with an untried value.
                 let resumed = false;
                 while (stack.length > 0) {
@@ -415,7 +511,7 @@ export const SOLVER = {    // STATE SOLVER
                     if (++fails > limit) { break; }
                     const B2 = assign(u, 3 - a);
                     if (B2.length > 0) { stack.push([u, 3 - a, true, B2]); resumed = true; break; }
-                    wdeg.set(u, wdeg.get(u) + 1);
+                    fail(u);
                 }
                 if (!resumed) {
                     if (fails > limit) { for (const [, , , Bu] of stack) { undo(Bu); } stack.length = 0; break; }
