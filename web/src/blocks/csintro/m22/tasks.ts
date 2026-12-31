@@ -117,6 +117,19 @@ def check_password(stored, password):
     salt, digest = stored.split('$')
     return hash_password(password, salt) == stored
 `;
+const HASH_ALT = `import hashlib
+
+
+def hash_password(password, salt):
+    return salt + '$' + hashlib.sha256((salt + password).encode()).hexdigest()
+
+
+def check_password(stored, password):
+    cut = stored.index('$')
+    salt = stored[:cut]
+    digest = stored[cut + 1:]
+    return hashlib.sha256((salt + password).encode()).hexdigest() == digest
+`;
 const HASH_STARTER = {
   ru: "import hashlib\n\n\ndef hash_password(password, salt):\n    # хеш SHA-256 от соли, к которой приписан пароль,\n    # и запись «соль$хеш»\n    ...\n\n\ndef check_password(stored, password):\n    # достаньте соль из записи и посчитайте запись заново\n    ...\n\n\nrecord = hash_password('мельник1', 'a1b2')\nprint(record)\nprint(check_password(record, 'мельник1'), check_password(record, 'мельник2'))\n",
   en: "import hashlib\n\n\ndef hash_password(password, salt):\n    # the SHA-256 hash of the salt with the password appended,\n    # and the record “salt$hash”\n    ...\n\n\ndef check_password(stored, password):\n    # take the salt out of the record and compute the record again\n    ...\n\n\nrecord = hash_password('miller1', 'a1b2')\nprint(record)\nprint(check_password(record, 'miller1'), check_password(record, 'miller2'))\n",
@@ -140,7 +153,7 @@ export const HASH_PASSWORD: CsTask = {
       { args: ['b$ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad', 'bc'], expect: false },
     ] },
   ],
-  pass: [HASH_REF, HASH_REF.replace("    salt, digest = stored.split('$')\n    return hash_password(password, salt) == stored", "    salt = stored[:stored.index('$')]\n    digest = stored[stored.index('$') + 1:]\n    return hashlib.sha256((salt + password).encode()).hexdigest() == digest")],
+  pass: [HASH_REF, HASH_ALT],
   fail: [
     HASH_REF.replace('(salt + password)', '(password + salt)'),
     HASH_REF.replace('(salt + password).encode()', 'password.encode()'),
@@ -374,7 +387,7 @@ export const EXAM_SALT: CsTask = {
     { kind: 'values', id: 'record', fn: 'new_record', compare: { checker: SALT_CHECK }, cases: [{ args: ['abc'], expect: null }, { args: ['мельник1'], expect: null }, { args: [''], expect: null }] },
   ],
   pass: [SALT_REF],
-  fail: [SALT_REF.replace('secrets.token_hex(8)', 'secrets.token_hex(16)'), SALT_REF.replace("return salt + '$' + hashlib.sha256((salt + password).encode()).hexdigest()", "x = secrets.token_hex(8)\n    return salt + '$' + hashlib.sha256((x + password).encode()).hexdigest()")],
+  fail: [SALT_REF.replace('secrets.token_hex(8)', 'secrets.token_hex(16)'), SALT_REF.split('(salt + password)').join('(secrets.token_hex(8) + password)')],
 };
 
 export const PLACE_CAESAR = CAESAR;
