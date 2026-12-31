@@ -16,7 +16,6 @@ import { foldUnfold, use, valley } from '../../../engine/fold/ops';
 import { O2, O3 } from '../../../engine/fold/axioms';
 import { L, P } from '../../../engine/fold/refs';
 import { businessCard } from '../models/units/business-card';
-import { sonobe } from '../models/units/sonobe';
 import { colourGroups, faceEdgeGroups, faceNeighbourGroups } from './colouring';
 import { counts, dihedrals, edges, type Polyhedron, type Vec3 } from './geometry';
 
@@ -113,7 +112,7 @@ export function faceUnit(n: 3 | 4 | 5 | 6): ModelDef {
         ),
         mistakes: [
           {
-            do: [foldUnfold({ line: O3(g.side(0), L.crease('half-1'), 0), moving: g.mid(0) })],
+            do: [foldUnfold({ line: O3(g.side(0), L.crease('half-1'), 0), moving: g.centre })],
             why: bi(
               'Сторону сложили к складке соседней стороны, а не к той, что идёт вдоль неё: полоса вышла клином, и плавник в сборке не встанет ровно. Наметьте полосу заново по параллельной складке.',
               'The side was folded to the crease of the neighbouring side, not to the one that runs along it: the strip is a wedge, and the fin will not stand straight in assembly. Mark the strip again from the parallel crease.',
@@ -262,7 +261,9 @@ function unitExpect(id: string): ModelDef['expect'] {
   if (id === businessCard.id) return businessCard.expect;
   const face = /^origami\.unit\.face-(\d)$/.exec(id);
   if (face) return faceUnit(Number(face[1]) as 3 | 4 | 5 | 6).expect;
-  if (id === 'origami.unit.sonobe') return sonobe.expect;
+  // The final shape of P2's Sonobe unit (models/units/sonobe.ts); kept here so
+  // module 8 builds without that file, the fold test compares both.
+  if (id === 'origami.unit.sonobe') return { flat: { silhouette: [[0.25, 1], [0.75, 0.5], [0.75, 0], [0.25, 0.5]], tol: 0.01 } };
   throw new Error(`no unit ${id}`);
 }
 
@@ -305,7 +306,7 @@ export function modularModel(spec: ModularSpec): ModelDef {
     paper: isSonobe
       ? { shape: 'square', sizeCm: [7.5, 15], front: palette[0] ?? 'paper.crimson', back: 'paper.white', kinds: ['kami'] }
       : isFace
-        ? faceUnit(spec.polyhedron.faces[0].length as 3 | 4 | 5 | 6).paper
+        ? faceUnit(Number(firstUnit.split('-').pop()) as 3 | 4 | 5 | 6).paper
         : { shape: 'rect', ratio: 85 / 55, sizeCm: [8.5, 9], front: 'paper.white', back: 'paper.white', kinds: ['card'] },
     difficulty: spec.difficulty,
     minutes: spec.minutes ?? estimateMinutes(units),

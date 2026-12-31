@@ -36,8 +36,8 @@ export const businessCard: ModelDef = {
   steps: [
     {
       do: [
-        foldUnfold({ line: O3(L.edge('right'), L.edge('top'), 0), moving: P.corner('tr'), name: 'diag-r' }),
-        foldUnfold({ line: O3(L.edge('left'), L.edge('top'), 1), moving: P.corner('tl'), name: 'diag-l' }),
+        foldUnfold({ line: O3(L.edge('right'), L.edge('top'), 0), moving: P.corner('br'), name: 'diag-r' }),
+        foldUnfold({ line: O3(L.edge('left'), L.edge('top'), 1), moving: P.corner('bl'), name: 'diag-l' }),
       ],
       say: bi(
         'Положите визитку длинной стороной к себе. Совместите правый край с верхним, чтобы правый верхний угол сложился под 45°, прогладьте и разверните. Повторите то же с левым верхним углом.',
