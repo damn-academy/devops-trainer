@@ -65,8 +65,10 @@ describe('load plan', () => {
       const own = registry.origin.get(`block:${b.id}`)!.match(/blocks\/([^/]+)\//)![1];
       expect(plan.blocks[b.id]?.[0], b.id).toBe(own);
     }
-    // Raised from 15,000 when the showcases of the machine, Turing machine and lambda engines added three blocks.
-    expect(JSON.stringify(plan).length).toBeLessThan(16_000);
+    // Raised from 15,000 when the showcases of the machine, Turing machine and lambda engines added three blocks,
+    // and to 18,000 for the explainers, exams and labs of csintro modules 1, 5 and 6; the manifest as a whole
+    // stays under MANIFEST_BUDGET (tests/manifest.test.ts).
+    expect(JSON.stringify(plan).length).toBeLessThan(18_000);
   });
 
   it('keeps a lesson of the Linux block away from unrelated blocks', () => {

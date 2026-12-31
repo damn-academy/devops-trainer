@@ -47,6 +47,14 @@ describe('python runs', () => {
     expect(after.stdout).toBe('4\n');
   });
 
+  it('text left in the output buffer by a stopped run stays with that run', async () => {
+    const r = await R.run({ lang: 'python', src: 'import sys\nsys.stdout.write("1")\nwhile True:\n    pass', limits: { timeMs: 300 } });
+    expect(r.error?.type).toBe('TimeLimit');
+    expect(r.stdout).toBe('1');
+    const after = await R.run({ lang: 'python', src: 'print(10)' });
+    expect(after.stdout).toBe('10\n');
+  });
+
   it('a learner except clause does not swallow the time limit', async () => {
     const r = await R.run({ lang: 'python', src: 'while True:\n    try:\n        pass\n    except Exception:\n        pass', limits: { timeMs: 300 } });
     expect(r.error?.type).toBe('TimeLimit');
