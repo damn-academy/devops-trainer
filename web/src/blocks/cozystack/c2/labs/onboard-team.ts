@@ -234,7 +234,7 @@ export const onboardTeam: CozyLab = {
         {
           id: 'leaver',
           text: bi('`tomas` убран из группы, и его запрос получил отказ', '`tomas` is out of the group, and his request was refused'),
-          hint: bi('Оставьте у объекта KeycloakRealmUser `tomas` пустой список групп, затем выберите `tomas` в списке ролей и повторите запрос `kubectl get postgreses -n tenant-vellum-analytics`. От имени администратора кластера тот же вопрос задают с ключом `--as=tomas` без группы «Аналитики».', 'Leave the KeycloakRealmUser object `tomas` with an empty list of groups, then pick `tomas` in the role list and repeat the request `kubectl get postgreses -n tenant-vellum-analytics`. As the cluster administrator you ask the same with `--as=tomas` and no Analytics group.'),
+          hint: bi('Оставьте у объекта KeycloakRealmUser `tomas` пустой список групп, затем выберите `tomas` в списке ролей и повторите от его имени запрос о приложениях «Аналитики». От имени администратора кластера тот же вопрос задают с ключом `--as=tomas` без группы «Аналитики».', 'Leave the KeycloakRealmUser object `tomas` with an empty list of groups, then pick `tomas` in the role list and repeat the request about Analytics’ applications as him. As the cluster administrator you ask the same with `--as=tomas` and no Analytics group.'),
           why: (f) => {
             const wrong = wrongPath(f);
             if (wrong) return wrong;
