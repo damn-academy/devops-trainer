@@ -64,24 +64,28 @@ export const arrowModel: PlaneModel<ArrowState> = {
   asks: [
     {
       id: 'sum-tip',
-      prompt: bi('Сейчас u = (2; 1), v = (1; 3) и k = 1. Когда вы включите «Сложить», модель приставит начало стрелки v к концу стрелки u. Где окажется конец суммы u + v?', 'Now u = (2, 1), v = (1, 3) and k = 1. When you turn on Add, the model will put the start of the arrow v at the tip of the arrow u. Where will the tip of u + v be?'),
+      prompt: bi('Вы видели, как модель построила сумму k·u + v. Сейчас вы сдвигаете одну из стрелок, и модель снова приставит начало v к концу k·u. Где окажется конец новой суммы?', 'You saw the model build the sum k·u + v. Now you move one of the arrows, and the model again puts the start of v at the tip of k·u. Where will the tip of the new sum be?'),
       options: [
-        { id: 's33', text: bi('В дальней вершине параллелограмма на u и v, в точке (3; 4)', 'At the far corner of the parallelogram on u and v, at (3, 4)') },
-        { id: 's23', text: bi('На конце более длинной стрелки v, в точке (1; 3)', 'At the tip of the longer arrow v, at (1, 3)') },
-        { id: 's12', text: bi('Посередине между концами u и v, в точке (1,5; 2)', 'Halfway between the tips of u and v, at (1.5, 2)') },
+        { id: 's33', text: bi('В дальней вершине параллелограмма на k·u и v', 'At the far corner of the parallelogram on k·u and v') },
+        { id: 's23', text: bi('На конце более длинной из двух стрелок', 'At the tip of the longer of the two arrows') },
+        { id: 's12', text: bi('Посередине между концами k·u и v', 'Halfway between the tips of k·u and v') },
       ],
-      trigger: (c, p) => c.kind === 'param' && c.id === 'sum' && c.value === true && p.ux === 2 && p.uy === 1 && p.vx === 1 && p.vy === 3 && p.k === 1,
+      // Asked once the sum is already on the drawing and the learner moves an arrow again (rule of 31.12.2026).
+      trigger: (c, p) => c.kind === 'param' && ['ux', 'uy', 'vx', 'vy', 'k'].includes(c.id) && p.sum === true,
       resolve: (f) => {
-        const s = f[f.length - 1].state.sum;
-        return s[0] === 3 && s[1] === 4 ? 's33' : s[0] === 2 && s[1] === 3 ? 's23' : 's12';
+        const st = f[f.length - 1].state;
+        const far = st.ku[0] + st.v[0] === st.sum[0] && st.ku[1] + st.v[1] === st.sum[1];
+        return far ? 's33' : 's12';
       },
-      why: bi('Чтобы сложить стрелки, начало v ставят в конец u: сначала два шага вправо и один вверх, потом один вправо и три вверх. Всего три вправо и четыре вверх, то есть координаты складываются: (2 + 1; 1 + 3) = (3; 4).', 'To add arrows, the start of v is put at the tip of u: first two steps right and one up, then one right and three up. In total three right and four up, so the coordinates add: (2 + 1; 1 + 3) = (3; 4).'),
+      why: bi('Чтобы сложить стрелки, начало v ставят в конец k·u: сначала проходят путь k·u, потом путь v. Шаги вправо и вверх складываются, поэтому конец суммы — дальняя вершина параллелограмма, а его координаты — суммы координат. Для u = (2; 1), v = (1; 3) и k = 1 это (2 + 1; 1 + 3) = (3; 4).', 'To add arrows, the start of v is put at the tip of k·u: first the path k·u is walked, then the path v. The steps right and up add up, so the tip of the sum is the far corner of the parallelogram, and its coordinates are the sums of the coordinates. For u = (2, 1), v = (1, 3) and k = 1 this is (2 + 1, 1 + 3) = (3, 4).'),
     },
   ],
   tasks: [
     { id: 'zero', label: bi('Подберите v так, чтобы сумма k·u + v попала в начало координат.', 'Choose v so that the sum k·u + v lands at the origin.'), check: { when: 'plane.values.sumx = 0 && plane.values.sumy = 0 && plane.values.ulen > 0' }, hint: bi('v должна вести из конца k·u обратно в начало: возьмите координаты k·u с обратными знаками.', 'v must lead from the tip of k·u back to the origin: take the coordinates of k·u with opposite signs.') },
     { id: 'flip', label: bi('Сделайте k отрицательным и посмотрите, куда повернулась стрелка k·u.', 'Make k negative and see where the arrow k·u turned.'), check: { when: 'plane.values.k < 0' } },
   ],
+  firstTouch: 'knob-sum',
+  firstTouchLabel: bi('Включите сложение', 'Turn on the sum'),
   run: (p, broken) => arrowRun(p, broken),
   size: (n) => (n ? { w: 360, h: 360 } : { w: 440, h: 440 }),
   plane: (f) => {

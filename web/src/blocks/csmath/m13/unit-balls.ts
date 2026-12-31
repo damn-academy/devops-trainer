@@ -73,13 +73,13 @@ export const unitBallsModel: PlaneModel<BallsState> = {
   asks: [
     {
       id: 'l1-corner',
-      prompt: bi('Сейчас p = 1, и шар — ромб. Вы включаете прямую x + 2y = 2. Где раздуваемый ромб впервые её коснётся?', 'Now p = 1, and the ball is a diamond. You turn on the line x + 2y = 2. Where will the inflating diamond first touch it?'),
+      prompt: bi('Вы видели, где раздутый шар касается прямой x + 2y = 2. Сейчас норма станет ℓ₁, и шар превратится в ромб. Где раздуваемый ромб впервые коснётся прямой?', 'You saw where the inflated ball touches the line x + 2y = 2. Now the norm becomes ℓ₁, and the ball turns into a diamond. Where will the inflating diamond first touch the line?'),
       options: [
         { id: 'corner', text: bi('Вершиной на оси: в точке, где x = 0', 'With a corner on an axis: at a point where x = 0') },
         { id: 'middle', text: bi('Серединой стороны, обе координаты ненулевые', 'With the middle of a side, both coordinates nonzero') },
         { id: 'nowhere', text: bi('Нигде: ромб пройдёт мимо прямой', 'Nowhere: the diamond will miss the line') },
       ],
-      trigger: (c, p) => c.kind === 'param' && c.id === 'line' && c.value === true && String(p.p) === '1',
+      trigger: (c, p) => c.kind === 'param' && c.id === 'p' && String(c.value) === '1' && p.line === true,
       resolve: (f) => {
         const t = f[f.length - 1].state.touchAt;
         return !t ? 'nowhere' : Math.abs(t[0]) < 1e-12 || Math.abs(t[1]) < 1e-12 ? 'corner' : 'middle';
@@ -91,6 +91,8 @@ export const unitBallsModel: PlaneModel<BallsState> = {
     { id: 'between', label: bi('Поставьте P внутрь квадрата ℓ∞, но снаружи ромба ℓ₁.', 'Put P inside the ℓ∞ square but outside the ℓ₁ diamond.'), check: { when: 'plane.values.ninf < 1 && plane.values.n1 > 1' }, hint: bi('Ищите у угла квадрата: в точке (0,5; 0,5) норма ℓ₁ равна 1, поэтому отойдите чуть дальше от осей, оставаясь внутри квадрата.', 'Look near a corner of the square: at (0.5; 0.5) the ℓ₁ norm is exactly 1, so move a little further from the axes while staying inside the square.') },
     { id: 'inf', label: bi('Переключите норму на ℓ∞ и найдите точку на границе квадрата, у которой обе координаты ненулевые.', 'Switch to the ℓ∞ norm and find a point on the boundary of the square with both coordinates nonzero.'), check: { when: 'plane.values.pinf = true && plane.values.np = 1 && plane.values.nz = true' } },
   ],
+  firstTouch: 'knob-line',
+  firstTouchLabel: bi('Включите прямую', 'Turn on the line'),
   run: (p, broken) => ballsRun(p, broken),
   size: (n) => (n ? { w: 360, h: 360 } : { w: 440, h: 440 }),
   plane: (f) => {

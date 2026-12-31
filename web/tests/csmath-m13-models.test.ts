@@ -158,3 +158,25 @@ describe('signals', () => {
     for (const y of s.samples) expect(y).toBe(1);
   });
 });
+
+describe('questions come after the learner has acted (rule of 31.12.2026)', () => {
+  const tr = (m: { asks?: { id: string }[] }, id: string) => ask(m, id).trigger as unknown as (c: unknown, p: unknown) => boolean;
+  it('no model asks on the first touch from its opening state', () => {
+    expect(tr(arrowModel, 'sum-tip')({ kind: 'param', id: 'sum', value: true }, defaults(arrowModel))).toBe(false);
+    expect(tr(arrowModel, 'sum-tip')({ kind: 'param', id: 'vx', value: 2 }, { ...defaults(arrowModel), sum: true })).toBe(true);
+    expect(tr(paintModel, 'what-fills')({ kind: 'action', id: 'spray' }, defaults(paintModel))).toBe(false);
+    expect(tr(paintModel, 'what-fills')({ kind: 'action', id: 'spray' }, { ...defaults(paintModel), spray: 0 })).toBe(true);
+    expect(tr(paint3Model, 'out-independent')({ kind: 'param', id: 'third', value: 'out' }, defaults(paint3Model))).toBe(false);
+    expect(tr(paint3Model, 'out-independent')({ kind: 'param', id: 'third', value: 'in' }, { ...defaults(paint3Model), third: 'out' })).toBe(true);
+    expect(tr(shadowModel, 'obtuse')({ kind: 'param', id: 'angle', value: 105 }, { ...defaults(shadowModel), angle: 60 })).toBe(false);
+    expect(tr(unitBallsModel, 'l1-corner')({ kind: 'param', id: 'line', value: true }, { ...defaults(unitBallsModel), p: '1' })).toBe(false);
+    expect(tr(unitBallsModel, 'l1-corner')({ kind: 'param', id: 'p', value: '1' }, { ...defaults(unitBallsModel), line: true })).toBe(true);
+    expect(tr(signalsModel, 'one-plus-one')({ kind: 'param', id: 'family', value: 'one' }, defaults(signalsModel))).toBe(false);
+    expect(tr(signalsModel, 'one-plus-one')({ kind: 'param', id: 'family', value: 'one' }, { ...defaults(signalsModel), family: 'zero' })).toBe(true);
+  });
+  it('the opened paint already shows sprayed mixes, and the 3D one resolves w back in the plane to dependent', () => {
+    expect(defaults(paintModel).spray).toBe(1);
+    const p = { ...defaults(paint3Model), third: 'in' };
+    expect(ask(paint3Model, 'out-independent').resolve(paint3Run(p) as never, p as never)).toBe('no');
+  });
+});

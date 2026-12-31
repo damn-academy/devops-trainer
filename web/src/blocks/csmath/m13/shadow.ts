@@ -72,13 +72,13 @@ export const shadowModel: PlaneModel<ShadowState> = {
   asks: [
     {
       id: 'obtuse',
-      prompt: bi('Угол θ вырастет больше 90°, длины u и v останутся прежними. Какой знак будет у скалярного произведения u·v?', 'The angle θ will grow past 90°, and the lengths of u and v stay the same. What sign will the dot product u·v have?'),
+      prompt: bi('Вы уже поворачивали u и видели, как меняется тень. Теперь угол θ вырастет больше 90°, а длины u и v останутся прежними. Какой знак будет у скалярного произведения u·v?', 'You have already turned u and seen the shadow change. Now the angle θ will grow past 90°, and the lengths of u and v stay the same. What sign will the dot product u·v have?'),
       options: [
         { id: 'neg', text: bi('Отрицательный: тень ляжет за начало координат', 'Negative: the shadow falls behind the origin') },
         { id: 'pos', text: bi('Положительный: длины ведь положительны', 'Positive: lengths are positive after all') },
         { id: 'zero', text: bi('Ноль: векторы уже не направлены друг на друга', 'Zero: the vectors no longer point towards each other') },
       ],
-      trigger: (c, p) => c.kind === 'param' && c.id === 'angle' && Number(c.value) > 90 && Number(p.angle) <= 90,
+      trigger: (c, p) => c.kind === 'param' && c.id === 'angle' && Number(c.value) > 90 && Number(p.angle) <= 90 && Number(p.angle) !== 60,
       resolve: (f) => {
         const d = f[f.length - 1].state.dot;
         return d < 0 ? 'neg' : d > 0 ? 'pos' : 'zero';
@@ -91,6 +91,8 @@ export const shadowModel: PlaneModel<ShadowState> = {
     { id: 'neg', label: bi('Добейтесь отрицательной тени.', 'Get a negative shadow.'), check: { when: 'plane.values.shadow < 0' } },
     { id: 'unit', label: bi('Сделайте длину v равной 1 и сравните длину тени со скалярным произведением.', 'Make the length of v equal to 1 and compare the length of the shadow with the dot product.'), check: { when: 'plane.values.vlen = 1' }, hint: bi('Например, v = (1; 0) или v = (0; −1).', 'For example, v = (1; 0) or v = (0; −1).') },
   ],
+  firstTouch: 'knob-angle',
+  firstTouchLabel: bi('Поверните u', 'Turn u'),
   run: (p, broken) => shadowRun(p, broken),
   size: (n) => (n ? { w: 360, h: 360 } : { w: 440, h: 440 }),
   plane: (f) => {

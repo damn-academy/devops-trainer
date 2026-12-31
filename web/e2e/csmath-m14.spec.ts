@@ -48,6 +48,8 @@ for (const width of [1280, 390])
       await host.scrollIntoViewIfNeeded();
       const svg = host.locator('svg').first();
       await expect(svg).toBeVisible();
+      // Rule of 31.12.2026: the first touch is guided by a «press here» mark on one control.
+      await expect(host.locator('.dx-touch-label'), `${name} guides the first touch`).toHaveCount(1);
       const box = await svg.boundingBox();
       expect(box!.width, `${name} fits ${width}`).toBeLessThanOrEqual(width);
       await expect(page.locator('main#main')).not.toContainText('NaN');
