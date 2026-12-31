@@ -2,7 +2,7 @@ import { bi } from '../../../../core/i18n';
 import type { ModelDef, Shaping } from '../../../../engine/fold/types';
 import { foldUnfold, valley } from '../../../../engine/fold/ops';
 import { O1, O2 } from '../../../../engine/fold/axioms';
-import { L, P } from '../../../../engine/fold/refs';
+import { P } from '../../../../engine/fold/refs';
 
 // A gift bag with a square bottom from an A4 sheet ([0, 1] × [0, 1/√2],
 // landscape). The top edge turns in first as a rim, so it ends inside the bag;
