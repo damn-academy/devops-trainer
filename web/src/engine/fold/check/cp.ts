@@ -16,7 +16,7 @@
 
 import type { Bi } from '../../../core/i18n';
 import { linesToCP } from '../flatfolder';
-import { interiorPoint } from '../geom';
+import { interiorPoint, pointInOrOn } from '../geom';
 import { initialState, rebuild } from '../state';
 import type { Assign, Crease, FlatState, PaperDef, Vec2 } from '../types';
 import type { CpAssign, CpDef, Pt } from './types';
@@ -401,4 +401,14 @@ export function cpFromState(s: FlatState): CpDef {
     if (as === 'M' || as === 'V' || as === 'U') creases.push([a, b, as]);
   });
   return { boundary: s.sheet.map((p) => [p[0], p[1]] as Pt), vertices, creases };
+}
+
+/** The crease pattern of every separate sheet of a multi-sheet state, each with its own outline. */
+export function cpsFromState(s: FlatState): CpDef[] {
+  if (!s.pieces?.length) return [cpFromState(s)];
+  const all = cpFromState(s);
+  return s.pieces.map((pc) => {
+    const inside = (v: number) => pointInOrOn(s.V[v], pc.outline);
+    return { boundary: pc.outline.map((p) => [p[0], p[1]] as Pt), vertices: all.vertices, creases: all.creases.filter(([a, b]) => inside(a) && inside(b)) };
+  });
 }

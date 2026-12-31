@@ -135,7 +135,6 @@ export const hexaflexagon: ModelDef = {
     },
   ],
   final: {
-    shaping: [{ kind: 'open', region: 'model', angle: 45 }],
     view: { yaw: 0, pitch: 60 },
     action: { kind: 'spin', frames: [[{ kind: 'open', region: 'model', angle: 10 }], [{ kind: 'open', region: 'model', angle: 45 }]] },
   },

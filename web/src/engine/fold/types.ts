@@ -127,7 +127,24 @@ export type Op =
   | { op: 'collapse'; creases?: CreaseSpec[] | 'all-existing'; cp?: CollapseCP; fixed?: PointRef; order?: number; flatten?: CreaseSpec[] }
   | { op: 'cut'; line: LineRef; keep?: PointRef; from?: PointRef; to?: PointRef }
   | { op: 'score'; curve: CurveDef; as: 'valley' | 'mountain'; name?: string }
-  | { op: 'repeat'; times?: number; behind?: boolean; note?: Bi };
+  | { op: 'repeat'; times?: number; behind?: boolean; note?: Bi }
+  | ({ op: 'weave' } & WeaveArgs);
+
+/**
+ * Moves one sheet of a multi-sheet model as a whole and threads it through the others:
+ * the sheet holding `piece` turns by `rotate` degrees about that point and then moves so
+ * that `piece` lands on `to` (a point of the paper that stays, or of the frame). Where it
+ * then overlaps other paper, each of `stacks` lists layers from top to bottom, every layer
+ * named by a paper point of it; a pair of layers no stack names keeps the moved sheet on
+ * top (`under: true`: below).
+ */
+export interface WeaveArgs {
+  piece: PointRef;
+  to?: PointRef;
+  rotate?: number;
+  stacks?: PointRef[][];
+  under?: boolean;
+}
 
 /**
  * A crease pattern given directly in paper coordinates; assignments as seen from the side that faced up at step 0.
@@ -285,6 +302,35 @@ export interface PaperDef {
   start?: 'white-up' | 'colour-up';
   /** The model cuts the paper (traditional slit models such as the connected cranes). */
   cuts?: boolean;
+  /**
+   * Several sheets (woven and multi-piece models). Sheet k has its own paper coordinates
+   * shifted by k × SHEET_GAP along x (`P.sheet(k, x, y)`), so no two sheets share a paper
+   * point; `shape`, `ratio` and `polygon` above describe nothing then. `P.corner`, `P.mid`
+   * and the other sheet references name sheet 0.
+   */
+  sheets?: SheetDef[];
+}
+
+/** One sheet of a multi-sheet model: its shape, colours and where it lies at step 0. */
+export interface SheetDef {
+  shape: SheetShape;
+  ratio?: number;
+  polygon?: Vec2[];
+  /** Colour tokens of this sheet (default: the model's front and back). */
+  front?: string;
+  back?: string;
+  /** Where the sheet's own origin (its paper point (0, 0)) lies at step 0, in the view frame. */
+  at?: Vec2;
+  /** Turn of the sheet about its origin at step 0, degrees counter-clockwise. */
+  rotate?: number;
+}
+
+/** One sheet of a multi-sheet state, in the state's paper coordinates. */
+export interface Piece {
+  /** The sheet's outline, counter-clockwise. */
+  outline: Vec2[];
+  front?: string;
+  back?: string;
 }
 
 export interface AlternativeDef {
@@ -347,6 +393,8 @@ export interface Crease {
   tag?: string;
   /** For a precrease (as 'F'): the assignment it was creased with, used by collapse('all-existing'). */
   pre?: 'M' | 'V';
+  /** A flat seam no one creased (weave): it only splits faces where woven sheets cross, and is not drawn. */
+  seam?: true;
 }
 
 export interface FlapTag {
@@ -402,6 +450,8 @@ export interface FlatState {
   orders: [number, number, 1][];
   /** A stacking rank per face (0 = bottom), consistent with `orders` where the order has no cycle. */
   z: number[];
+  /** The sheets of a multi-sheet model (absent for one sheet, whose outline is `sheet`). */
+  pieces?: Piece[];
   tags: Record<string, Tag>;
   /** Whether the coloured front faced up at step 0. */
   colourUp: boolean;
@@ -465,7 +515,10 @@ export interface Mark {
 
 /** How a step animates. */
 export interface AnimPlan {
-  kind: 'rigid' | 'solver' | 'crossfade' | 'none' | 'turn' | 'rotate';
+  kind: 'rigid' | 'solver' | 'crossfade' | 'none' | 'turn' | 'rotate' | 'slide';
+  /** For 'slide' (weave): the moved faces (in the state after the step) turn by `deg` about `from` and travel to `to`. */
+  from?: Vec2;
+  to?: Vec2;
   /** For rigid folds: the folded line, and which faces of the state after the step rotate (by index into its FV). */
   axis?: [Vec2, Vec2];
   moving?: number[];

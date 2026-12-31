@@ -7,14 +7,17 @@ import { bestMotion, checkExpect, polySegs, silhouette } from '../src/engine/fol
 import { collisions, convexOverlap, flatPose, reverseSide, rigidPose } from '../src/engine/fold/collide';
 import { area, lineAngle, lineThrough, reflect, side } from '../src/engine/fold/geom';
 import { applyOp } from '../src/engine/fold/ops/apply';
-import { collapse, cut, foldUnfold, insideReverse, mountain, outsideReverse, petal, rabbitEar, rotate, squash, tag, turnOver, unfold, valley } from '../src/engine/fold/ops';
+import { collapse, cut, foldUnfold, insideReverse, mountain, outsideReverse, petal, rabbitEar, rotate, squash, tag, turnOver, unfold, valley, weave } from '../src/engine/fold/ops';
 import { statesEqual } from '../src/engine/fold/check/state-equal';
 import { bird } from '../src/blocks/origami/models/bases/bird';
 import { kite } from '../src/blocks/origami/models/bases/kite';
 import { preliminary } from '../src/blocks/origami/models/bases/preliminary';
 import { expandSteps, registerModels } from '../src/engine/fold/seq';
 import { L, P } from '../src/engine/fold/refs';
-import { facesAt, initialState } from '../src/engine/fold/state';
+import { facesAt, initialState, interiorPaperOf, pieceAt } from '../src/engine/fold/state';
+import { timeline } from '../src/engine/fold/seq';
+import { froebelStar } from '../src/blocks/origami/models/new-year/froebel-star';
+import { wovenHeart } from '../src/blocks/origami/models/new-year/woven-heart';
 import type { FlatState, Op, PaperDef, Vec2 } from '../src/engine/fold/types';
 
 const PAPER: PaperDef = { shape: 'square', sizeCm: [15, 15], front: 'paper.red', back: 'paper.white' };
@@ -625,5 +628,61 @@ describe('fold kernel: precreases, segments, pockets and slits (P1, P2, P3, P11)
     expect(Math.abs(loops[1])).toBeLessThan(1e-3);
     expect(layers(inner, [0.5, 0.5])).toBe(0);
     expect(layers(inner, [0.2, 0.5])).toBe(1);
+  });
+});
+
+describe('several sheets and weaving', () => {
+  const w = 1 / 16;
+  const strips: PaperDef = {
+    shape: 'strip', sizeCm: [40, 2.5], front: 'paper.red', back: 'paper.red',
+    sheets: [
+      { shape: 'strip', ratio: 16, front: 'paper.red', back: 'paper.red' },
+      { shape: 'strip', ratio: 16, front: 'paper.blue', back: 'paper.blue', at: [0, 0.3] },
+    ],
+  };
+  const half = (k: number) => valley({ line: L.through(P.sheet(k, 0.5, 0), P.sheet(k, 0.5, w)), moving: P.sheet(k, 0.9, w / 2) });
+  const run = (s: FlatState, ops: Op[]) => ops.reduce((st, op, i) => applyOp(st, op, i).state, s);
+  /** The sheets at a folded point, from the top layer down. */
+  const sheetsAt = (s: FlatState, q: Vec2) => facesAt(s, q).sort((a, b) => s.z[b] - s.z[a]).map((f) => pieceAt(s, interiorPaperOf(s, f)));
+
+  it('starts with every sheet in its place, each with its own outline', () => {
+    const s = initialState(strips);
+    expect(s.pieces?.length).toBe(2);
+    expect(s.FV.length).toBe(2);
+    expect(s.orders).toEqual([]);
+    expect(sheetsAt(s, [0.5, 0.3 + w / 2])).toEqual([1]);
+    expect(pieceAt(s, interiorPaperOf(s, 1))).toBe(1);
+  });
+
+  it('folds one sheet and leaves the other where it lies', () => {
+    const s = run(initialState(strips), [half(1)]);
+    expect(sheetsAt(s, [0.25, w / 2])).toEqual([0]);
+    expect(sheetsAt(s, [0.25, 0.3 + w / 2])).toEqual([1, 1]);
+    expect(facesAt(s, [0.75, 0.3 + w / 2]).length).toBe(0);
+  });
+
+  it('weaves one folded strip between the layers of another as the stacks say', () => {
+    const top = (k: number, d: number) => P.sheet(k, 0.5 + d, w / 2);
+    const bot = (k: number, d: number) => P.sheet(k, 0.5 - d, w / 2);
+    const s = run(initialState(strips), [half(0), half(1), weave({ piece: P.sheet(1, 0.5, 0), rotate: 90, to: P.now(0.5, 2 * w), stacks: [[top(0, w / 2), top(1, 1.5 * w), bot(1, 1.5 * w), bot(0, w / 2)]] })]);
+    // Red holds blue: red, blue, blue, red at the crossing; blue alone below it.
+    expect(sheetsAt(s, [0.5 - w / 2, w / 2])).toEqual([0, 1, 1, 0]);
+    expect(sheetsAt(s, [0.5 - w / 2, -0.2])).toEqual([1, 1]);
+  });
+
+  it('draws a ring of four woven strips, each on top in its own cell', () => {
+    const s = timeline(froebelStar).final;
+    const fw = 1 / 25;
+    const cells: Vec2[] = [[0.5 - fw / 2, fw / 2], [0.5 - (3 * fw) / 2, fw / 2], [0.5 - (3 * fw) / 2, (3 * fw) / 2], [0.5 - fw / 2, (3 * fw) / 2]];
+    const tops = cells.map((q) => sheetsAt(s, q)[0]);
+    expect(new Set(tops).size).toBe(4);
+    for (const q of cells) expect(sheetsAt(s, q).length).toBe(4);
+  });
+
+  it('keeps both sheets through slits and weaves a heart with one outline', () => {
+    const s = timeline(wovenHeart).final;
+    expect(s.pieces?.length).toBe(2);
+    const loops = silhouette(s).loops;
+    expect(loops.length).toBe(1);
   });
 });

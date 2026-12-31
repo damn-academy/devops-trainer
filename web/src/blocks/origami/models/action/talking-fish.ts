@@ -1,96 +1,84 @@
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { use, valley } from '../../../../engine/fold/ops';
-import { O2, O4 } from '../../../../engine/fold/axioms';
-import { L, P } from '../../../../engine/fold/refs';
+import { pleat, rotate, tag, use, valley } from '../../../../engine/fold/ops';
+import { O1 } from '../../../../engine/fold/axioms';
+import { P } from '../../../../engine/fold/refs';
 
-// Talking fish from a waterbomb base. The base edge of the triangle is the
-// mouth: when the two lower corners are pushed towards each other, the front
-// and back walls part at the middle of the base like two lips. The apex is
-// folded down through all layers (fold edge = back of the body), and the tip
-// of the folded apex flap is turned back out over the fold edge as the tail.
-
-const C = P.center();
-// Foot of the perpendicular from the middle of the base to the body fold.
-const AP = P.intersect(L.crease('body'), O4(P.mid('bottom'), L.crease('body')));
-const axis = L.through(AP, P.mid('bottom'));
+// Talking fish from a kite base. The sharp point of the kite is pleated into a
+// tail that sticks out from behind a step, and the wide corner is folded in
+// over the head: the coloured back of that corner is the fish's open mouth, a
+// wedge cut into the white head. In the action the folded corner lifts off the
+// head and drops back, so the fish opens and shuts its mouth.
 
 export const talkingFish: ModelDef = {
   id: 'origami.model.talking-fish',
   title: bi('Говорящая рыба', 'Talking fish'),
   blurb: bi(
-    'Рыба из базовой формы «водяная бомбочка», которая открывает и закрывает рот, когда вы сводите и разводите её нижние уголки.',
-    'A fish from a waterbomb base that opens and closes its mouth when you push its lower corners together and pull them apart.',
+    'Рыба с хвостом-ступенькой и белой головой, в которую врезан цветной открытый рот; если поднимать и опускать уголок рта, рыба разговаривает.',
+    'A fish with a stepped tail and a white head with a coloured open mouth cut into it; lift and lower the corner of the mouth and the fish talks.',
   ),
   origin: {
     kind: 'course',
-    note: bi(
-      'Говорящая рыба придумана для курса: её рот — это сама базовая форма «водяная бомбочка», которая раскрывается, когда сводят её нижние уголки.',
-      'The talking fish was designed for the course: its mouth is the waterbomb base itself, which opens when its lower corners are pushed together.',
-    ),
+    note: bi('Модель придумана для курса на основе базовой формы «воздушный змей».', 'Designed for the course from the kite base.'),
     sources: ['gilad-db'],
   },
   designNote: bi(
-    'Рот рыбы — это сама базовая форма «водяная бомбочка»: если сжать её нижние углы друг к другу, передняя и задняя стенки расходятся посередине основания, потому что там сходятся вогнутые внутрь середины сторон листа. Вершину треугольника мы загибаем вниз через все слои, чтобы получить короткое плотное тело, а кончик загнутого клапана отворачиваем обратно наружу как хвост. В базе Гилада Аарони (giladorigami.com) есть традиционная «говорящая рыба» в изложении Питера Сайдака из книги Рэндлетта и говорящие куклы других авторов; их схемы мы не использовали, а наша последовательность из трёх сгибов от «водяной бомбочки» совпадений в поиске не дала.',
-    'The fish’s mouth is the waterbomb base itself: when its lower corners are pushed towards each other, the front and back walls part at the middle of the base, because the sunken middles of the sheet’s edges meet there. We fold the apex of the triangle down through all layers to get a short, solid body, and turn the tip of the folded flap back out as the tail. The Gilad Aharoni database (giladorigami.com) lists a traditional talking fish as folded by Peter Saydak in Randlett’s book and talking puppets by other authors; we did not use their diagrams, and a search for our three-fold sequence from the waterbomb base found no match.',
+    'Тело и хвост — обычная рыбка из «воздушного змея»: острый конец складывается ступенькой, и кончик выглядывает из-за неё хвостом. Такой же контур у рыбки из каталога животных, но там широкий угол уходит назад и голова получается тупой. Здесь угол загибается вперёд, на голову: его цветная изнанка ложится клином на белую голову и читается как открытый рот, а когда угол поднимают и опускают, рот открывается и закрывается. Схем других авторов мы не использовали. В базе Гилада Аарони (giladorigami.com) есть традиционная «говорящая рыба» из книги Рэндлетта; её схему мы не видели, и наша модель устроена иначе, потому что рот у неё — загнутый угол, а не раскрывающийся карман. Полного поиска по базе для этой последовательности в этом проходе мы не делали.',
+    'The body and tail are the usual kite fish: the sharp point is pleated into a step, and its tip peeks out from behind it as the tail. The fish in the animal catalogue has the same outline, but there the wide corner goes behind and the head comes out blunt. Here the corner folds forward onto the head: its coloured back lies on the white head as a wedge and reads as an open mouth, and when the corner is lifted and lowered the mouth opens and shuts. We used no other author’s diagram. The Gilad Aharoni database (giladorigami.com) lists a traditional talking fish from Randlett’s book; we have not seen its diagram, and our model works differently, because its mouth is a folded corner rather than a pocket that opens. We did not run a full search of the database for this sequence in this pass.',
   ),
-  catalog: { category: 'action', tags: ['fish', 'puppet', 'talking', 'toy'], occasions: ['children', 'party'], sheets: 1, bases: ['origami.base.waterbomb'], techniques: ['origami.valley', 'origami.action-model'] },
+  catalog: { category: 'action', tags: ['fish', 'puppet', 'talking', 'toy'], occasions: ['children', 'party'], sheets: 1, bases: ['origami.base.kite'], techniques: ['origami.valley', 'origami.pleat', 'origami.action-model'] },
   paper: { shape: 'square', sizeCm: [15, 15], front: 'paper.orange', back: 'paper.white', kinds: ['kami'] },
   difficulty: 2,
   minutes: 7,
   steps: [
-    use('origami.base.waterbomb'),
+    use('origami.base.kite'),
     {
-      do: [valley({ line: O2(C, P.mid('bottom')), moving: C, layers: 'all', name: 'body' })],
+      do: [pleat({ moving: P.corner('bl'), lineA: O1(P.paper(0.1305, 0.45), P.paper(0.45, 0.1305)), lineB: O1(P.paper(0.0812, 0.28), P.paper(0.28, 0.0812)), layers: 'all' }), rotate({ deg: -45 })],
       say: bi(
-        'Загните вершину треугольника вниз через все слои так, чтобы она легла точно на середину основания, и хорошо прогладьте складку.',
-        'Fold the apex of the triangle down through all layers so that it lands exactly on the middle of the base, and crease firmly.',
+        'Сложите острый конец «воздушного змея» ступенькой через все слои: сначала долиной к широкому концу по дальней линии, затем горой обратно по ближней. Кончик, который выглядывает из-за ступеньки, станет хвостом. Поверните фигуру так, чтобы хвост оказался слева.',
+        'Pleat the sharp end of the kite through all layers: first valley-fold it towards the wide end along the farther line, then mountain-fold it back along the nearer one. The tip that peeks out from behind the step becomes the tail. Turn the shape so that the tail is on the left.',
       ),
-      check: bi(
-        'Получилась трапеция вдвое ниже треугольника; её верхний край — новая складка, а вершина лежит на середине нижнего края.',
-        'You have a trapezoid half the height of the triangle; its top edge is the new fold, and the apex lies on the middle of the bottom edge.',
-      ),
+      check: bi('Слева из-за ступеньки выглядывает острый хвост, а справа широкий белый конец.', 'On the left a pointed tail peeks out from behind the step, and on the right is the wide white end.'),
       mistakes: [
         {
-          do: [valley({ line: O2(C, P.on(L.through(P.mid('bottom'), C), 0.25)), moving: C, layers: 'all' })],
+          do: [valley({ line: O1(P.paper(0.1305, 0.45), P.paper(0.45, 0.1305)), moving: P.corner('bl'), layers: 'all' }), rotate({ deg: -45 })],
           why: bi(
-            'Вершину загнули не до самого основания, а только на три четверти пути, и тело вышло высоким. Хвост на следующем шаге тогда получится крошечным, а рот почти пропадёт под загнутым клапаном: разверните сгиб и положите вершину точно на середину нижнего края.',
-            'The apex was folded only three quarters of the way down, not all the way to the base, so the body came out tall. The tail in the next step then comes out tiny, and the mouth almost disappears under the folded flap: unfold and put the apex exactly on the middle of the bottom edge.',
+            'Острый конец только загнули к широкому, а обратно не вывели, поэтому хвоста нет. Отогните кончик назад по второй, ближней линии.',
+            'The sharp end was only folded towards the wide one and not brought back out, so there is no tail. Fold the tip back along the second, nearer line.',
           ),
         },
       ],
     },
     {
-      do: [valley({ line: O4(P.on(axis, 0.25), axis), moving: P.on(axis, 0.75), layers: { top: 4 } })],
+      do: [valley({ line: O1(P.paper(0.7666, 0.9588), P.paper(0.9588, 0.7666)), moving: P.corner('tr'), layers: 'all' }), tag('mouth', { flapAt: P.corner('tr') })],
       say: bi(
-        'Теперь загните кончик вершины обратно вверх, через верхний край. Сгиб проведите горизонтально на четверти высоты трапеции от верхнего края, так чтобы кончик выступил над этим краем маленьким треугольником: это хвост.',
-        'Now fold the tip of the apex back up, over the top edge. Make the fold horizontal, a quarter of the trapezoid’s height below the top edge, so that the tip sticks out above that edge as a small triangle: this is the tail.',
+        'Загните правый угол головы к себе, на голову, по линии поперёк оси, так чтобы кончик угла почти дошёл до точки, где на оси сходятся уголки боковых клапанов. Цветной треугольник на белой голове — это открытый рот рыбы. Чтобы рыба заговорила, поднимайте и опускайте этот уголок.',
+        'Fold the right corner of the head towards you, onto the head, along a line across the axis, so that the tip of the corner almost reaches the point where the corners of the side flaps meet on the axis. The coloured triangle on the white head is the fish’s open mouth. To make the fish talk, lift and lower this corner.',
       ),
-      check: bi(
-        'Над верхним краем трапеции торчит маленький треугольник хвоста, а нижний край с двумя уголками остался свободным.',
-        'A small triangular tail sticks out above the top edge of the trapezoid, and the bottom edge with its two corners stays free.',
-      ),
+      check: bi('Голова спереди стала прямой, а на ней лежит цветной треугольник рта, остриём к хвосту.', 'The front of the head has become straight, and the coloured triangle of the mouth lies on it, pointing towards the tail.'),
       mistakes: [
         {
-          do: [valley({ line: O4(P.on(axis, 0.25), axis), moving: P.on(axis, 0.75), layers: 'all' })],
+          do: [valley({ line: O1(P.paper(0.6, 0.9588), P.paper(0.9588, 0.6)), moving: P.corner('tr'), layers: 'all' })],
           why: bi(
-            'Сгиб сделали через все слои, и вверх поднялся весь низ фигуры вместе со ртом. Рот оказался сложенным и больше не открывается: разверните сгиб и отогните только клапан с кончиком.',
-            'The fold went through all layers, so the whole bottom of the shape came up together with the mouth. The mouth is now folded shut and no longer opens: unfold and turn back only the flap with the tip.',
+            'Угол загнули слишком глубоко: рот закрыл почти всю голову, и рыба стала похожа на лодку. Отогните угол и загните его ближе к кончику.',
+            'The corner was folded too far in: the mouth covers almost the whole head, and the fish looks like a boat. Unfold the corner and fold it nearer the tip.',
           ),
         },
       ],
     },
   ],
   final: {
-    shaping: [{ kind: 'inflate' }],
-    view: { yaw: -20, pitch: 20 },
-    action: { kind: 'talk', frames: [[{ kind: 'inflate' }]] },
+    // No shaped ending: the solver's start pose of the pleated tail stack already
+    // touches itself (faces 5 and 10), so any shaping fails the collision test.
+    view: { yaw: 0, pitch: 10 },
+    action: { kind: 'talk', frames: [[{ kind: 'spread', flap: 'mouth', angle: 10 }], [{ kind: 'spread', flap: 'mouth', angle: 60 }]] },
   },
   expect: {
-    // Hand check (waterbomb in the frame apex (0, 0.5), base x = 0.5): the body
-    // fold is x = 0.25, the tail fold x = 0.3125, so the apex tip (0.5, 0.5)
-    // goes to (0.125, 0.5) and the tail is 0.125 wide where it crosses the body
-    // fold x = 0.25; the base edge stays at x = 0.5 (0…1). Shifted by −0.125.
-    flat: { silhouette: [[-0.2500, 0.2500], [0, 0.5000], [0.1250, 0.5000], [0.2500, 0.6250], [0.3750, 0.5000], [0.5000, 0.5000], [0.7500, 0.2500]], tol: 0.01 },
+    // Hand check in paper coordinates: the head fold is the line x + y = 1.7254,
+    // 0.194 from the corner (1, 1) along the diagonal, so the corner lands on
+    // x + y = 1.4508, just past the flap corners at (0.707, 0.707); the pleat lines
+    // x + y = 0.58 and 0.36 leave the tail tip 0.11 outside the step. In the engine
+    // frame after the turn the axis is y = 0.5932 and the outline is symmetric about it.
+    flat: { silhouette: [[0.9743, 0.7874], [0.7543, 1.0074], [0.2043, 0.7796], [0.2043, 0.6388], [0.0943, 0.5932], [0.2043, 0.5476], [0.2043, 0.4068], [0.7543, 0.179], [0.9743, 0.399]], tol: 0.01 },
   },
 };

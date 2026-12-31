@@ -23,3 +23,14 @@ Both ports are covered by the MIT licence, reproduced in full in their `LICENSE.
 > The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 >
 > THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+## Libraries of the math engine
+
+The math engine (`web/src/engine/mathcheck/`) uses three libraries from npm without changes. They load only on lessons that need them. The licence texts are in `web/src/engine/mathcheck/licenses/`, and a short notice stays in the built files.
+
+| Library | Version | Author | Licence | What it does here |
+|---|---|---|---|---|
+| KaTeX | 0.19.6 | Khan Academy and other contributors | MIT | Draws formulas as HTML with MathML for screen readers |
+| MathLive | 0.112.1 | Arno Gourdol | MIT | The formula field and the phone keyboard |
+| Algebrite | 1.4.0 | Algebrite contributors | MIT | Tells whether a polynomial is factored to the end |
+| big-integer | 1.6.52 | Peter Olson | The Unlicense | A dependency of Algebrite |

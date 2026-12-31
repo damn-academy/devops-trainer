@@ -99,7 +99,7 @@ export const catapult: ModelDef = {
     },
   ],
   final: {
-    shaping: [{ kind: 'inflate' }],
+    shaping: [{ kind: 'bend', line: L.now([0.5, 0], [0.5, 1]), angle: 35 }, { kind: 'bend', line: L.now([0.8, 0], [0.8, 1]), angle: 80 }],
     view: { yaw: -35, pitch: 20 },
     action: { kind: 'jump', frames: [[{ kind: 'inflate' }]] },
   },

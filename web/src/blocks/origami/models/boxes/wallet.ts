@@ -1,6 +1,6 @@
 import { bi } from '../../../../core/i18n';
 import type { ModelDef } from '../../../../engine/fold/types';
-import { foldUnfold, turnOver, valley } from '../../../../engine/fold/ops';
+import { foldUnfold, tag, turnOver, valley } from '../../../../engine/fold/ops';
 import { O1, O2 } from '../../../../engine/fold/axioms';
 import { P } from '../../../../engine/fold/refs';
 
@@ -26,7 +26,7 @@ export const wallet: ModelDef = {
     'The wallet was designed from its purpose: a card of 8.5 by 5.4\u00a0cm must fit a side pocket, and a banknote must fit the long section. The A4 sheet is divided only into halves and quarters, so every fold goes to an edge or to an existing crease, and accuracy does not depend on the eye. A web search showed that wallets made by folding the edges of a sheet to the middle and then folding it in half appear in many tutorials without a named author; our wallet relies on this well-known technique, with proportions worked out for the course.',
   ),
   catalog: { category: 'boxes', tags: ['wallet', 'useful', 'pocket'], occasions: ['gift-wrap', 'birthday'], sheets: 1, bases: [], techniques: ['origami.valley', 'origami.precrease'] },
-  paper: { shape: 'rect', ratio: Math.SQRT2, sizeCm: [21, 30], front: 'paper.kraft', back: 'paper.kraft', kinds: ['kraft', 'printer'] },
+  paper: { shape: 'rect', ratio: Math.SQRT2, sizeCm: [21, 30], front: 'paper.brown', back: 'paper.cream', kinds: ['kraft', 'kami', 'printer'] },
   difficulty: 2,
   minutes: 10,
   steps: [
@@ -70,6 +70,7 @@ export const wallet: ModelDef = {
       do: [
         valley({ line: O2(P.mid('left'), P.center()), moving: P.mid('left') }),
         valley({ line: O2(P.mid('right'), P.center()), moving: P.mid('right') }),
+        tag('cover', { region: [[0.2, 0.1], [0.5, 0.1], [0.5, 0.6], [0.2, 0.6]] }),
       ],
       say: bi(
         'Загните левый короткий край к поперечной средней складке, затем правый край к ней же. Края встречаются посередине, и в каждой загнутой половине между слоями открывается карман для карточек.',
@@ -99,6 +100,9 @@ export const wallet: ModelDef = {
     },
   ],
   final: {
+    shaping: [
+      { kind: 'spread', flap: 'cover', angle: 130 },
+    ],
     view: { yaw: 20, pitch: 25 },
   },
   expect: {
