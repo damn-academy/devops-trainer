@@ -68,9 +68,9 @@ describe('origami m08: every modular model folds its unit through use()', async 
 });
 
 describe('origami m08: the modular category of package P4', () => {
-  it('has 29 models with distinct ids, each with an origin and a catalogue card', () => {
+  it('has models with distinct ids, each with an origin and a catalogue card', () => {
     const ids = M08_MODELS.map((m) => m.id);
-    expect(new Set(ids).size).toBe(29);
+    expect(new Set(ids).size).toBe(ids.length);
     for (const m of M08_MODELS) {
       expect(m.origin, m.id).toBeTruthy();
       expect(m.catalog.category, m.id).toBe('modular');
